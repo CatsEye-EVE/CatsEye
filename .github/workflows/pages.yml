@@ -61,15 +61,20 @@ jobs:
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
           cp -r map.html app data assets _site/
-          python3 - "$base" <<'PY'
+          python3 - "$base" "${GITHUB_SHA::8}" <<'PY'
+          import re
           import sys
-          base = sys.argv[1]
+          base, build = sys.argv[1], sys.argv[2]
           tags = ('<meta property="og:title" content="Cat\'s Eye">\n'
                   '<meta property="og:description" content="EVE Online map of New Eden: routes, jump ranges, sovereignty and coalitions, gate camps, Turnur/Thera and Pochven.">\n'
                   f'<meta property="og:image" content="{base}assets/social.jpg">\n'
                   f'<meta property="og:url" content="{base}">\n'
                   '<meta name="twitter:card" content="summary_large_image">\n')
           page = open('_site/map.html', encoding='utf-8').read().replace('<!-- head -->', '<!-- head -->\n' + tags, 1)
+          # Browsers keep app/ and data/ files for 10 minutes; a build tag in every address makes a new page
+          # load the scripts of the same build (and window.WC_BUILD does the same for files loaded later).
+          page = re.sub(r'((?:src|href)="(?:app|data)/[^"?]+)"', lambda m: m.group(1) + '?v=' + build + '"', page)
+          page = page.replace('<!-- head -->', '<!-- head -->\n<script>window.WC_BUILD = "' + build + '";</script>', 1)
           for name in ('map.html', 'index.html'):
               open('_site/' + name, 'w', encoding='utf-8').write(page)
           PY

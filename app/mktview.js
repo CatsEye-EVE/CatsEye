@@ -67,7 +67,7 @@
   function loadScript(src) {
     return new Promise(function (ok, no) {
       var s = document.createElement('script');
-      s.src = src; s.async = true;
+      s.src = src + (window.WC_BUILD ? '?v=' + window.WC_BUILD : ''); s.async = true;   // the web build's tag (see pages.yml)
       s.onload = function () { ok(); }; s.onerror = function () { no(new Error(src)); };
       document.head.appendChild(s);
     });

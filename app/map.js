@@ -1275,7 +1275,7 @@
     if (!sysInfoP) {
       sysInfoP = (window.WC_SYS ? Promise.resolve() : fromJson
         ? fetch('sysinfo.json').then(function (r) { if (!r.ok) throw new Error('sysinfo ' + r.status); return r.json(); }).then(function (d) { window.WC_SYS = d; })
-        : loadScript('data/sysinfo.js'))
+        : loadScript('data/sysinfo.js' + (window.WC_BUILD ? '?v=' + window.WC_BUILD : '')))
         .then(function () { sysInfo = window.WC_SYS || null; return sysInfo; }, function (e) { sysInfoP = null; throw e; });
     }
     return sysInfoP;
