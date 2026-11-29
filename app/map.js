@@ -866,7 +866,7 @@
   function setLayer(layer, on) {
     state.layers[layer] = on; save('layers', state.layers);
     document.querySelectorAll('.layer').forEach(function (b) { b.setAttribute('aria-pressed', String(!!state.layers[b.dataset.layer])); });
-    buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend();
+    buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
   }
 
   // ---------- gate camps: zKillboard's last hour, lowsec and nullsec only ----------
@@ -972,9 +972,16 @@
         .then(function () { delete sgAsked[g.sg]; });
     });
   }
+  function gcCount() {   // red camps found so far, on the layer button
+    var el = $('gcCount'), n = 0;
+    if (!el) return;
+    if (state.layers.gatecamp) Object.keys(gateCamp).forEach(function (k) { var c = campOf(+k); if (c && c.status === 'camp') n++; });
+    el.textContent = n; el.hidden = !n;
+  }
   function gcChanged(i) {
     clearTimeout(gcTimer);
     gcTimer = setTimeout(function () {
+      gcCount();
       renderMeasure(state.cp);
       if (i === state.sel || i < 0) renderInfo();
       draw();
