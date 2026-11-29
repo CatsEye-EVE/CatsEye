@@ -1,56 +1,91 @@
 # Cat's Eye · 캣츠아이
 
-A 2D map of New Eden for EVE Online players — routes, jump drive ranges, sovereignty, activity,
-Turnur/Thera wormholes and Pochven exits in one window. Korean, English, Russian and Japanese.
+![Cat's Eye](assets/banner.jpg)
 
-EVE Online 플레이어를 위한 뉴 에덴 2D 지도예요. 경로, 점프 드라이브 사거리, 소버린티, 활동량,
-투르누르·테라 웜홀, 포시벤 출구를 한 화면에서 봅니다. 한국어·영어·러시아어·일본어.
+A 2D map of New Eden for EVE Online. Gate and jump routes, capital jump ranges, sovereignty and
+coalitions, last-hour activity, Turnur/Thera links and Pochven exits, all in one window.
+Korean, English, Russian and Japanese.
+
+EVE Online 뉴 에덴 2D 지도예요. Dotlan으로 캡 점프 경로를 짜는 게 너무 번거로워서 만들었어요.
+경로, 캡 점프 사거리, 소버린티와 코얼리전, 지난 1시간 활동, 투르누르·테라 연결, 포시벤 출구까지
+한 화면에서 봐요. 한국어, 영어, 러시아어, 일본어로 쓸 수 있어요.
+
+![Coalition view](assets/screenshot.jpg)
 
 ## Download · 받기
 
-**[Releases](../../releases/latest)** → `CatsEye-<version>.exe` (portable) or
-`CatsEye-<version>-win.zip` (unzip and run `CatsEye.exe`). Windows 10/11, 64-bit.
+Grab `CatsEye-<version>.exe` from [Releases](../../releases/latest) and run it. Nothing to install.
+If your antivirus doesn't like the portable exe, take `CatsEye-<version>-win.zip` instead, unzip it and
+run `CatsEye.exe`. Windows 10/11, 64-bit. It isn't code-signed yet, so SmartScreen will probably
+complain the first time: More info, then Run anyway.
 
-The program is not code-signed, so Windows SmartScreen may warn: *More info → Run anyway*.
-If your antivirus holds the portable .exe, use the zip.
+[Releases](../../releases/latest)에서 `CatsEye-<버전>.exe`를 받아 실행하면 끝이에요. 설치는 없어요.
+백신이 exe를 막으면 zip을 받아서 풀고 `CatsEye.exe`를 실행하세요. 코드 서명이 아직 없어서 처음 켤 때
+윈도우가 경고를 띄울 거예요. "추가 정보"를 누르고 "실행"을 누르면 돼요.
 
-서명되지 않은 프로그램이라 Windows가 경고할 수 있어요: *추가 정보 → 실행*. 백신이 포터블 exe를
-막으면 zip판을 쓰세요.
+## What it does · 기능
 
-## Features · 기능
+- Colour the map by security, sovereignty, coalition, pilots on kills (7 or 90 days), the last hour
+  (ship kills, NPC kills, jumps) or your own bookmarks. Busy systems get bigger and redder circles,
+  with the real numbers in a small scale on the map.
+- Shortest and safer routes side by side. Avoid systems, or cut through Turnur/Thera if your ship fits.
+- Gate camps: with the layer on, the app looks at zKillboard's last hour every 5 minutes. A gate with
+  2+ kills in 30 minutes, or a kill by 4+ pilots in the last 15, gets a red warning mark. On your route
+  it also gets a ring and a CAMP tag, and the route says whether the camp sits on a gate you'll use.
+- Light years between any two systems, the jump range of each capital class at your skill level, and a
+  jump path.
+- Live Turnur/Thera links from EVE-Scout, Pochven C729 exit odds, sovereignty hub fights with ADM and
+  vulnerability windows.
+- Right-click a system (long-press on a phone) to set start or destination, avoid it, bookmark it in
+  a colour, or show its jump range.
 
-- **Map**: CCP's own 2D layout, every k-space system plus Pochven; search in any of the four languages
-- **Colours**: security · sovereignty (blocs estimated from killmails, each independent alliance its own colour) ·
-  pilots on kills (7 / 90 days) · last hour (ship kills, NPC kills, jumps) · your bookmarks.
-  Activity views grow the circle and deepen the red with the value, with a scale of real numbers on the map
-- **Routes**: shortest and safer (highsec first) side by side, avoid systems, optional Turnur/Thera wormholes by ship size
-- **Jump drives**: light-year distance, jump range highlight and a jump path for each capital class and skill level
-- **Wormholes · Pochven**: live Turnur/Thera links (EVE-Scout); Pochven C729 exit candidates and their odds
-- **Sovereignty fights**: upcoming and running hub fights (ESI), hub ADM and vulnerability windows
-- **Refresh**: one click pulls ESI, EVE-Scout and the last 90 days of killmails (EVE Ref). The first refresh
-  downloads ~90 daily archives (a few minutes); later ones only fetch new days
-- **Right-click** a system (long-press on touch): set start/destination, avoid, bookmark colour, jump range
+색칠은 보안, 소버린티, 코얼리전, 킬 참여 캐릭(7일·90일), 지난 1시간(함선 킬, NPC 킬, 점프), 내
+즐겨찾기 중에 골라요. 활동이 많은 곳일수록 원이 커지고 빨개지고, 지도 위 작은 범례에 실제 숫자가
+나와요. 경로는 최단과 안전을 나란히 보여 주고, 피할 항성계를 빼거나 배 크기가 맞으면 투르누르·테라를
+거쳐 가요. 게이트 캠프 표시를 켜 두면 zKillboard의 최근 1시간 킬을 5분마다 보고, 같은 게이트에서 30분 안에
+2킬 넘게 났거나 15분 안에 4명 넘게 붙어서 잡은 곳에 빨간 경고를 띄워요. 내 경로 위면 고리와 "게캠" 글씨가 붙고,
+경로 칸에 그 게캠이 내가 지나갈 게이트인지도 나와요. 캡 점프는 광년, 함급·스킬별 사거리, 점프 경로까지 계산해요. 항성계를 우클릭(폰은 길게
+누르기)하면 출발·도착 지정, 피하기, 즐겨찾기 색, 점프 범위가 바로 떠요.
+
+## Coalitions · 코얼리전
+
+Coalition names and their core alliances come from a short list in
+[`data/coalitions.json`](data/coalitions.json). The app reads the latest copy from this repository every
+time it refreshes, so a fix there reaches everyone without a new release. Every other alliance is placed
+by who it actually fights alongside: if most of its kills over the last 90 days were shared with one
+coalition, it joins that one (marked * in the list). Groups that fight together outside any listed
+coalition show up on their own, named after their biggest alliance.
+
+코얼리전 이름과 핵심 얼라는 [`data/coalitions.json`](data/coalitions.json) 목록에서 가져와요. 앱이
+새로고침할 때마다 이 저장소의 최신 목록을 받으니까, 여기만 고치면 새 버전 없이 모두에게 반영돼요.
+나머지 얼라는 실제로 누구랑 같이 싸웠는지로 붙여요. 90일치 킬메일에서 한 코얼리전과 같이 찍힌 킬이
+대부분이면 그쪽으로 들어가고(목록에 * 표시), 어느 코얼리전에도 안 맞지만 자기들끼리 같이 싸우는
+얼라들은 제일 큰 얼라 이름으로 따로 묶여요. 목록에 빠진 코얼리전이나 바뀐 동맹이 있으면 알려 주세요.
 
 ## Refresh · 새로고침
 
-Refresh runs on your own PC; there is no server in between. The app asks three public sources directly —
-ESI (`esi.evetech.net`), EVE-Scout (`api.eve-scout.com`) and EVE Ref (`data.everef.net`) — through the same
-network path as Chrome or Edge, so your Windows proxy settings and certificates apply.
+The app refreshes on its own when it opens and every 30 minutes, and there's a button for when you
+don't want to wait. Everything happens on your PC, nothing goes through a server of mine: it talks
+straight to ESI (`esi.evetech.net`), EVE-Scout (`api.eve-scout.com`), EVE Ref (`data.everef.net`),
+zKillboard (`zkillboard.com`, gate camps only) and this repository, using the same network path as Chrome, so your Windows proxy and certificates apply.
+The first run pulls about 220 MB of daily killmail archives (90 days), which takes a few minutes. After
+that it only fetches the new days. Data lives in `%APPDATA%\CatsEye` (about 50 MB), so the map still
+opens offline. The badge in the top right says how old the map is: LIVE, then minutes or hours.
 
-- First refresh: about 220 MB of daily killmail archives (90 days), a few minutes; later ones fetch only new days
-- Data stays in `%APPDATA%\CatsEye` (about 50 MB); the map opens with the last data even offline
-- If a source is down (ESI's daily downtime starts 11:00 UTC), the map keeps the last data and shows what failed
-- A request that hangs gives up after a minute (three for a killmail archive)
-
-새로고침은 각자의 PC에서 돌아요(중간 서버 없음). ESI·EVE-Scout·EVE Ref에 바로 접속하고, 크롬·엣지와 같은
-네트워크 경로라 윈도우의 프록시·인증서 설정을 그대로 써요. 처음엔 킬메일 90일치(약 220MB)를 받느라 몇 분,
-그다음부터는 새 날짜만 받아요. 데이터는 `%APPDATA%\CatsEye`(약 50MB)에 남아 인터넷이 없어도 마지막 데이터로
-열려요. ESI 점검(매일 11:00 UTC, 한국 20:00) 등으로 실패하면 이전 데이터를 그대로 두고 무엇이 실패했는지 보여 줘요.
+켤 때 한 번, 그다음엔 30분마다 알아서 새로고침하고, 기다리기 싫으면 버튼을 누르면 돼요. 전부 각자
+PC에서 돌아가요. 중간에 서버 같은 건 없고 ESI, EVE-Scout, EVE Ref, 이 저장소에 바로 붙어요. 크롬과
+같은 네트워크 경로를 써서 윈도우 프록시·인증서 설정도 그대로 따라가요. 처음 한 번은 킬메일 90일치
+(약 220MB)를 받느라 몇 분 걸리고, 그다음부터는 새 날짜만 받아요. 데이터는 `%APPDATA%\CatsEye`
+(약 50MB)에 남아서 인터넷이 끊겨도 마지막 상태로 열려요. 오른쪽 위 표시가 지도가 얼마나 최신인지
+알려 줘요. 방금 받았으면 LIVE, 아니면 몇 분 전, 몇 시간 전. ESI 점검 시간(매일 11:00 UTC, 한국
+20:00)처럼 받기에 실패하면 이전 데이터를 그대로 두고 뭐가 실패했는지 띄워요.
 
 ## Data · 데이터
 
-ESI (CCP), EVE-Scout (Turnur/Thera), EVE Ref (killmails), Electus Matari's Pochven entry manual (C729 candidates),
-EVE University wiki (Pochven traits), CCP static data (map, names). Thanks to all of them.
+ESI (CCP), EVE-Scout (Turnur/Thera), EVE Ref (killmails), zKillboard (gate camps), Electus Matari's Pochven entry manual
+(C729 candidates), EVE University wiki (Pochven traits), CCP static data (map and names). The first
+coalition list followed the null-sec coalition influence map on verite.space (curated by
+StarFleetCommander). Thanks to all of them.
 
 ## Build · 직접 빌드
 
@@ -60,21 +95,26 @@ npm ci
 npm run dist          # release/CatsEye-<version>.exe and -win.zip
 ```
 
-Map data: `python3 tools/killers.py fetch CACHE` then
+Map data: `python3 tools/killers.py fetch CACHE`, then
 `python3 tools/build_map.py --sde eve-online-static-data-latest-jsonl.zip --killers CACHE`.
-`map.html` also opens directly in a browser.
+`map.html` also opens straight in a browser.
+
+## License · 라이선스
+
+All rights reserved. You can download Cat's Eye, run it and read the code here. Changing it, copying
+it into other projects or putting it up somewhere else needs permission from Enso Mighty. See
+[LICENSE](LICENSE).
+
+받아서 쓰고 코드를 읽는 건 자유예요. 고치거나, 다른 프로젝트에 가져다 쓰거나, 다른 곳에 다시 올리려면
+Enso Mighty의 허락이 필요해요. 자세한 내용은 [LICENSE](LICENSE)에 있어요.
 
 ## Credits · 만든 사람
 
-Made by **Enso Mighty**.
+Made by **Enso Mighty**. If it saves you a few jumps, donate ISK to Enso Mighty in game. Bugs and ideas
+go to the same name by in-game mail.
 
-- **Donate** — enjoying it? Donate ISK to *Enso Mighty* in game.
-- **Feedback** — suggestions or bugs? Send an in-game mail to *Enso Mighty*.
-
-만든 사람 **Enso Mighty**
-
-- **후원** — 도움이 됐다면 게임에서 *Enso Mighty*에게 ISK로 후원해 주세요.
-- **건의** — 건의사항·버그는 게임 안에서 *Enso Mighty*에게 메일로 보내 주세요.
+만든 사람은 **Enso Mighty**예요. 쓸 만했다면 게임에서 Enso Mighty에게 ISK로 후원해 주세요. 버그나
+건의사항도 같은 이름으로 게임 메일 주시면 돼요.
 
 EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
 All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all

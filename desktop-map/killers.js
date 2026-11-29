@@ -7,6 +7,9 @@ const path = require('path');
 const zlib = require('zlib');
 
 const BASE = 'https://data.everef.net/killmails';
+// Who fights alongside whom (see tools/killers.py coattack): alliances with this many kills, pairs
+// sharing this many kills and this share of the smaller alliance's kills.
+const CO_MIN_KILLS = 30, CO_MIN_PAIR = 15, CO_MIN_SHARE = 0.15;
 const DAY = 86400000;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 
@@ -42,7 +45,7 @@ function add(map, key, ch) {
  * opts: {dir, days, systems: {systemId: [constellationId, regionId]}, bzip2: path to app/bzip2.js, headers,
  *        fetch (optional; default the global fetch)}
  * onProgress({done, total}); total 0 = counting.
- * Returns {k, kc, kr, ka (by alliance id): [killers7, killers90], meta: [firstDay, lastDay, first7Day]}.
+ * Returns {k, kc, kr, ka (by alliance id): [killers7, killers90], co: {n, p}, meta: [firstDay, lastDay, first7Day]}.
  */
 async function update(opts, onProgress) {
   const { dir, days, systems, headers } = opts;
@@ -75,10 +78,19 @@ async function update(opts, onProgress) {
   onProgress({ done: 0, total: 0 });
   const m7 = { k: new Map(), kc: new Map(), kr: new Map(), ka: new Map() };
   const m90 = { k: new Map(), kc: new Map(), kr: new Map(), ka: new Map() };
+  const coN = new Map(), coPair = new Map(), coShot = new Map();
+  const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
   for (const d of in90) {
     const rows = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, `km-${d}.json.gz`))).toString('utf8'));
     const week = in7.has(d);
     for (const km of rows) {
+      const att = [...new Set(km[4].map((a) => a[2]).filter(Boolean))].sort((a, b) => a - b);
+      for (let x = 0; x < att.length; x++) {
+        bump(coN, att[x]);
+        for (let y = x + 1; y < att.length; y++) bump(coPair, att[x] + ',' + att[y]);
+      }
+      const victim = km[3][2];
+      if (victim && att.length && !att.includes(victim)) for (const a of att) bump(coShot, a < victim ? a + ',' + victim : victim + ',' + a);
       const info = systems[km[2]];
       for (const a of km[4]) {
         const ch = a[0];
@@ -95,7 +107,15 @@ async function update(opts, onProgress) {
     for (const [key, set] of m90[name]) { const w = m7[name].get(key); out[key] = [w ? w.size : 0, set.size]; }
     return out;
   };
-  return { k: pack('k'), kc: pack('kc'), kr: pack('kr'), ka: pack('ka'), meta: [in90[0], last, [...in7].sort()[0]] };
+  const co = { n: {}, p: [] };
+  for (const [key, shared] of coPair) {
+    const [a, b] = key.split(',').map(Number);
+    const na = coN.get(a), nb = coN.get(b);
+    if (na < CO_MIN_KILLS || nb < CO_MIN_KILLS || shared < CO_MIN_PAIR || shared < CO_MIN_SHARE * Math.min(na, nb)) continue;
+    co.p.push([a, b, shared, coShot.get(key) || 0]);
+    co.n[a] = na; co.n[b] = nb;
+  }
+  return { k: pack('k'), kc: pack('kc'), kr: pack('kr'), ka: pack('ka'), co, meta: [in90[0], last, [...in7].sort()[0]] };
 }
 
 module.exports = { update, compact };

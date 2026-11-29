@@ -5,7 +5,7 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..', '..');
 const web = path.resolve(__dirname, '..', 'web');
-const files = ['map.html', 'app/map.js', 'app/map.css', 'app/i18n.js', 'app/live.js', 'app/bzip2.js', 'data/map.js', 'data/map_live.js'];
+const files = ['map.html', 'app/map.js', 'app/map.css', 'app/i18n.js', 'app/live.js', 'app/coal.js', 'app/bzip2.js', 'app/mark.png', 'data/map.js', 'data/map_live.js'];
 
 fs.rmSync(web, { recursive: true, force: true });
 for (const f of files) {

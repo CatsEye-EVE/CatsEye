@@ -7,7 +7,7 @@ Writes
   data/map.js       window.WC_MAP  — static: regions, constellations, systems, gates (from CCP's SDE)
   data/map_live.js  window.WC_LIVE — snapshot: sovereignty + hub ADM/timers, FW occupiers (ESI),
                     distinct killer characters over 7 and 90 days (tools/killers.py cache),
-                    alliance blocs (estimated), our pins
+                    who fights alongside whom, the coalition list, default bookmarks
   dist/map/         with --bundle: index.html (page fragment for a claude.ai artifact, CSS/JS inline)
                     + map-static.json + map-live.json fetched by the page
 
@@ -27,17 +27,19 @@ Formats (indices refer to the arrays in WC_MAP):
              old location = nearest k-space systems in 3D (Niarja→Madirmilire, Sakenta→Ikuchi, ...),
              area = within POCH_JUMPS gate jumps of them (WC_MAP.ps = 'estimate')
   WC_MAP.pc = [[systemIdx, chance]] — chance that a C729 is open there now (the manual's "1 or more")
-  WC_LIVE.a = [[allianceId, name, blocKey]]; WC_LIVE.b = {blocKey: [label, color]}
+  WC_LIVE.a = [[allianceId, name]]; WC_LIVE.an = kills per alliance (90 days, attacker side);
+  WC_LIVE.co = [[allyIdx, allyIdx, shared kills, kills where one shot the other]] (who fights alongside whom);
+  WC_LIVE.cl = data/coalitions.json (coalition names and core alliances; app/coal.js places the rest)
   WC_LIVE.sov = {systemId: [allianceIdx|-1, factionId|0, adm, vulnStartUTC, vulnEndUTC]}
   WC_LIVE.fw = {systemId: occupierFactionId}; WC_LIVE.f = {factionId: [ko, en, ru, ja]}
   WC_LIVE.k / kc / kr / ka = {systemId / constellationId / regionId / allianceIdx: [killers7, killers90]}
   WC_LIVE.bm = [[systemId, colour, note]] default bookmarks (the page keeps the viewer's own list)
-  WC_LIVE.bn = {allianceName: blocKey} — the bloc lists, so app/live.js can rebuild WC_LIVE without Python
   WC_LIVE.camp = [[systemId, eventType, defenderAllianceIdx|-1, startUTC, defenderScore, attackersScore]]
   WC_LIVE.h = {systemId: [shipKills, podKills, npcKills, jumps]} — ESI's last hour; WC_LIVE.hAt = its time
   WC_LIVE.wh = {at, list: [[hub 'thera'|'turnur', exitSystemId|0, exitName, exitClass, size, expiresAt, type]]}
 """
 import argparse
+import base64
 import collections
 import datetime as dt
 import io
@@ -55,24 +57,7 @@ ESI = 'https://esi.evetech.net/latest'
 
 # Blocs estimated from 90 days of killmails (2026-08-30..11-27): alliances that share killmails
 # often and rarely shoot each other. Not an official blue list — re-check before relying on it.
-BLOCS = {
-    'gsf': ['군스 쪽', '#e0b24a', ['Goonswarm Federation', 'SONS of BANE', 'Scumlords', 'Out of the Blue.',
-                                   'Invidia Gloriae Comes', 'Fanatic Legion.', 'Sigma Grindset', 'Brave Collective']],
-    'frat': ['FRT·북부', '#5f9bff', ['Fraternity.', 'Blades of Grass', 'Northern Coalition.', 'Pandemic Legion',
-                                    'Banderlogs Alliance', 'Solyaris Chtonium', 'Synergy of Steel',
-                                    'Test Alliance Please Ignore']],
-    'init': ['Init', '#e46a6a', ['The Initiative.', 'Hashashin Cartel', 'Escalate.']],
-    'drac': ['드라카리스', '#c97be0', ['Dracarys.', 'Vanguard.', 'Paws n Claws Collective']],
-    'cva': ['CVA (프로비)', '#59c9b0', ['Curatores Veritatis Alliance', 'The Curatores Veritatis Auxiliary',
-                                       'Star Fleet Union', 'Outsmarted', 'Kinetic Diplomacy', 'Absolute Will',
-                                       'Reeloaded.']],
-    'womp': ['WOMP 쪽', '#f08a3c', ['Weapons Of Mass Production.', 'Wreckflix and chill',
-                                   'Ministry of Inappropriate Footwork', 'OnlyFleets.']],
-    'wings': ['윙스·촹스', '#ef7fb0', ['Wings Freedom.', 'ChuangShi Federation']],
-    'ru': ['러시아 쪽', '#9fd65a', ['HOLD MY PROBS', 'STAKAN UNIVERSE', 'Legion of xXDEATHXx', 'Sportmodel']],
-    'siege': ['Siege Green.', '#1f9d55', ['Siege Green.', 'Siberian Squads']],
-}
-INDIE = ['독립', '#d9dde8']
+COALITIONS = ROOT / 'data' / 'coalitions.json'
 
 # Default bookmarks: the four empires' trade hubs. The page keeps each viewer's own list.
 BOOKMARKS = [
@@ -228,6 +213,7 @@ def build_live(static, systems, faction_ko, killer_cache):
                       | {c['defender_id'] for c in campaigns if c.get('defender_id')})
 
     k = kc = kr = ka_raw = {}
+    co_raw = {'n': {}, 'p': []}
     meta_k = None
     if killer_cache:
         sys.path.insert(0, str(ROOT / 'tools'))
@@ -247,15 +233,19 @@ def build_live(static, systems, faction_ko, killer_cache):
         pack = lambda n: {b: [w7[n].get(b, (0, 0))[0], v[0]] for b, v in w90[n].items() if b is not None}
         k, kc, kr, ka_raw = pack('k'), pack('kc'), pack('kr'), pack('ka')
         meta_k = [str(d90[0]), str(last), str(d7[0])]
-        ally_ids = sorted(set(ally_ids) | {a for a, v in ka_raw.items() if v[1] >= 50})
+        co_raw = killers.coattack(killers.load(killer_cache, d90), min_pair=15, min_share=0.15)
+        in_pairs = {x for p in co_raw['p'] for x in p[:2]}
+        ally_ids = sorted(set(ally_ids) | {a for a, v in ka_raw.items() if v[1] >= 50} | in_pairs)
 
     names = {}
     for n in range(0, len(ally_ids), 900):
         for x in get_json(f'{ESI}/universe/names/?datasource=tranquility', ally_ids[n:n + 900]):
             names[x['id']] = x['name']
-    bloc_of = {nm: key for key, (_, _, members) in BLOCS.items() for nm in members}
-    alliances = [[a, names.get(a, str(a)), bloc_of.get(names.get(a), 'indie')] for a in ally_ids]
+    alliances = [[a, names.get(a, str(a))] for a in ally_ids]
     ai = {a[0]: n for n, a in enumerate(alliances)}
+    co = [[ai[a], ai[b], c, sh] for a, b, c, sh in co_raw['p'] if a in ai and b in ai]
+    used = {x for p in co for x in p[:2]}
+    an = [co_raw['n'].get(a[0], 0) if n in used else 0 for n, a in enumerate(alliances)]
 
     def minutes(iso):
         t = dt.datetime.fromisoformat(iso.replace('Z', '+00:00'))
@@ -284,22 +274,21 @@ def build_live(static, systems, faction_ko, killer_cache):
                         w.get('wh_type') or ''])
     except Exception as e:  # the map still works without wormholes
         print('EVE-Scout failed:', e)
-    blocs = {key: [label, color] for key, (label, color, _) in BLOCS.items()}
-    blocs['indie'] = INDIE
     used_factions = {v[1] for v in sov.values() if v[1]} | {o['occupier_faction_id'] for o in fw}
     return {
         'v': 1,
         'generated': now.strftime('%Y-%m-%dT%H:%MZ'),
         'kills': meta_k,
         'a': alliances,
-        'b': blocs,
+        'an': an,
+        'co': co,
+        'cl': json.loads(COALITIONS.read_text(encoding='utf-8')),
         'f': {fid: faction_ko.get(fid) for fid in sorted(used_factions)},
         'sov': sov,
         'fw': {o['solar_system_id']: o['occupier_faction_id'] for o in fw if o['solar_system_id'] in kept},
         'k': k, 'kc': kc, 'kr': kr,
         'ka': {ai[a]: v for a, v in ka_raw.items() if a in ai},
         'bm': [[name_to_id[n], color, note] for n, color, note in BOOKMARKS if n in name_to_id],
-        'bn': bloc_of,
         'camp': [[c['solar_system_id'], c.get('event_type', ''), ai.get(c.get('defender_id'), -1), c.get('start_time', ''),
                   c.get('defender_score', 0), c.get('attackers_score', 0)] for c in campaigns if c['solar_system_id'] in kept],
         'h': {k: v for k, v in hour.items() if any(v)},
@@ -318,13 +307,16 @@ def bundle(static, live):
     body = page.split('<!-- body -->')[1].split('<!-- /body -->')[0]
     head = page.split('<!-- head -->')[1].split('<!-- /head -->')[0]
     css = (ROOT / 'app' / 'map.css').read_text(encoding='utf-8')
-    js = (ROOT / 'app' / 'i18n.js').read_text(encoding='utf-8') + '\n' + (ROOT / 'app' / 'map.js').read_text(encoding='utf-8')
+    js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('i18n.js', 'coal.js', 'map.js'))
     out = ROOT / 'dist' / 'map'
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    mark = 'data:image/png;base64,' + base64.b64encode((ROOT / 'app' / 'mark.png').read_bytes()).decode()
+    body = body.replace('src="app/mark.png"', f'src="{mark}"')
     (out / 'index.html').write_text(f'{head.strip()}\n<style>\n{css}</style>\n{body.strip()}\n<script>\n{js}</script>\n',
                                     encoding='utf-8')
+    shutil.copyfile(ROOT / 'assets' / 'thumb.jpg', out / 'thumb.jpg')
     (out / 'map-static.json').write_text(json.dumps(static, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (out / 'map-live.json').write_text(json.dumps(live, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     return out

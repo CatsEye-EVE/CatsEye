@@ -110,6 +110,37 @@ def summarize_many(kms, keys):
     return {n: {b: (len(c), kills[n].get(b, 0)) for b, c in chars[n].items()} for n in keys}
 
 
+def coattack(kms, min_kills=30, min_pair=10, min_share=0.05):
+    """Who fights alongside whom, for grouping alliances into coalitions.
+
+    Returns {'n': {allianceId: kills it took part in},
+             'p': [[a, b, kills both took part in, kills where one shot the other], ...]}
+    for alliances with at least min_kills kills, and pairs (a < b) with at least min_pair shared
+    kills that make up at least min_share of the smaller alliance's kills.
+    """
+    n, co, sh = {}, {}, {}
+    for km in kms:
+        att = sorted({a[2] for a in km[4] if a[2]})
+        if not att:
+            continue
+        for a in att:
+            n[a] = n.get(a, 0) + 1
+        for i in range(len(att)):
+            for j in range(i + 1, len(att)):
+                k = (att[i], att[j])
+                co[k] = co.get(k, 0) + 1
+        v = km[3][2]
+        if v and v not in att:
+            for a in att:
+                k = (a, v) if a < v else (v, a)
+                sh[k] = sh.get(k, 0) + 1
+    keep = {a for a, c in n.items() if c >= min_kills}
+    pairs = [[a, b, c, sh.get((a, b), 0)] for (a, b), c in co.items()
+             if a in keep and b in keep and c >= min_pair and c >= min_share * min(n[a], n[b])]
+    pairs.sort()
+    return {'n': {a: n[a] for a in sorted(keep)}, 'p': pairs}
+
+
 def main(argv):
     if len(argv) < 3 or argv[1] != 'fetch':
         print(__doc__)

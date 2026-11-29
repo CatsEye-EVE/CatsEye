@@ -26,18 +26,20 @@
   // In-game security colours, 0.0 and below .. 1.0.
   var SEC = ['#8d3264', '#731f1f', '#bb1116', '#ce440f', '#dc6d07', '#f3fd82', '#71e554', '#60dba3', '#4ecef8', '#399aeb', '#2c75e1'];
   var HEAT = ['#3b4249', '#8c7650', '#e0873a', '#e23b2e', '#9e0a12'];   // little → a lot: colourless grey to deep red
-  var NPC = '#5f6577', EMPIRE = '#262f3a', OFF = '#1f2731';
+  var NPC = '#5f6577', EMPIRE = '#262f3a', OFF = '#1f2731', NEUTRAL = '#8d96a1';
   var BM_PALETTE = ['#ff6b6b', '#ff9f43', '#f2c14e', '#9fd65a', '#3ecf8e', '#22d3ee', '#4aa8ff', '#9a86ff', '#f472b6', '#e4e8f5'];
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
   var CARD_DEFAULT = { info: true, measure: true, bm: true, wh: false, camp: false, legend: true, source: false };
-  var MODES = ['sec', 'sov', 'k7', 'k90', 'h', 'bm'];
+  var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'bm'];
 
   var M, L, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [];
+  var coal = { list: [], of: {}, held: [], cl: null }, coalColors = {}, coalSpots = [];
+  var AUTO_REFRESH_MS = 30 * 60000;
   var lang = 'ko';
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false }, whRoute: true, whSize: 0, avoid: new Set()
+    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), cp: null
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, whAdj = [], pochMax = 0.01, pochDist = null;
   var view = { k: 1, ox: 0, oy: 0 }, W = 0, H = 0, dpr = 1, canvas, ctx, raf = 0;
@@ -87,14 +89,20 @@
   function range() { return ship().base * (1 + 0.2 * state.jdc); }
   function secClass(s) { return s.ds >= 0.5 ? 'H' : s.ds > 0 ? 'L' : 'N'; }
   function sizeName(n) { return TX.sizes[LI[lang]][n] || TX.sizes[1][n]; }
-  function blocName(key) { return tr(TX.blocNames[key]) || (L.b[key] && L.b[key][0]) || key; }
+  function coalName(c) { return (c.names && c.names[lang]) || c.name; }
+  function curated() {   // the newer of the coalition list in the data and the one the page was built with
+    if (!window.WCCoal) return null;
+    var a = window.WCCoal.clean(L.cl), b = window.WC_LIVE && window.WC_LIVE !== L ? window.WCCoal.clean(window.WC_LIVE.cl) : null;
+    if (a && b) return (b.updated || '') > (a.updated || '') ? b : a;
+    return a || b;
+  }
   function factionName(fid) { var f = L.f && L.f[fid]; return Array.isArray(f) ? (f[LI[lang]] || f[1]) : (f || String(fid)); }
   var indieCache = {};
   function indieColor(id) {   // independent alliances: one colour each (golden-angle hues)
     if (!indieCache[id]) { var h = Math.round(((id * 0.6180339887) % 1) * 360); indieCache[id] = 'hsl(' + h + ', 58%, 62%)'; }
     return indieCache[id];
   }
-  function allianceColor(a) { return a.bloc === 'indie' ? indieColor(a.id) : (L.b[a.bloc] || ['', '#888'])[1]; }
+  function allianceColor(a) { return a.coal ? a.coal.color : (coalColors[a.name] || indieColor(a.id)); }
   function hoursLeft(iso) { return (Date.parse(iso) - Date.now()) / 3600000; }
   function leftText(h) { return h < 1 ? t('lessHour') : t('hours', Math.floor(h)); }
   function link(i, text) { return '<button type="button" class="link" data-go="' + i + '">' + esc(text == null ? nm(S[i]) : text) + '</button>'; }
@@ -131,7 +139,7 @@
   }
   // Everything that comes from WC_LIVE; run again after a refresh.
   function prepLive() {
-    alliances = (L.a || []).map(function (a) { return { id: a[0], name: a[1], bloc: a[2], n: 0 }; });
+    alliances = (L.a || []).map(function (a) { return { id: a[0], name: a[1], n: 0, coal: null }; });
     killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1 };
     S.forEach(function (s) {
       var v = L.sov && L.sov[s.id];
@@ -144,6 +152,12 @@
       killMax.k7 = Math.max(killMax.k7, s.k[0]); killMax.k90 = Math.max(killMax.k90, s.k[1]);
       killMax.ship = Math.max(killMax.ship, s.h[0] + s.h[1]); killMax.npc = Math.max(killMax.npc, s.h[2]); killMax.jump = Math.max(killMax.jump, s.h[3]);
     });
+    var cl = curated();
+    coalColors = (cl && cl.colors) || {};
+    coal = window.WCCoal ? window.WCCoal.assign(L, cl) : { list: [], of: {}, held: [] };
+    coal.cl = cl;
+    alliances.forEach(function (a, i) { var k = coal.of[i]; a.coal = k === undefined ? null : coal.list[k]; });
+    coalSpots = coalLabelSpots();
     camps = (L.camp || []).map(function (c) {
       var i = byId[c[0]]; if (i == null) return null;
       var o = { i: i, type: c[1], def: c[2] >= 0 ? alliances[c[2]] : null, start: c[3], ds: c[4], as: c[5] };
@@ -151,6 +165,36 @@
       return o;
     }).filter(Boolean).sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start); });
     setWh((L.wh && L.wh.list) || [], (L.wh && L.wh.at) || '', !!(L.wh && L.wh.live));
+  }
+  // Where each coalition's name goes: one label per stretch of its land (systems joined by gates,
+  // stepping over at most one system that is not theirs), for the biggest stretch and any of 25+ systems.
+  function coalLabelSpots() {
+    var spots = [], seen = new Uint8Array(S.length);
+    coal.list.forEach(function (c, k) {
+      if (!c.sys) return;
+      var ours = function (i) { var s = S[i]; return !!(s.sov && s.sov.a && s.sov.a.coal === c); };
+      var take = function (i, queue) { if (!seen[i] && ours(i)) { seen[i] = 1; queue.push(i); } };
+      seen.fill(0);
+      var parts = [];
+      for (var i = 0; i < S.length; i++) {
+        if (seen[i] || !ours(i)) continue;
+        var part = { n: 0, x: 0, y: 0 }, queue = [i];
+        seen[i] = 1;
+        while (queue.length) {
+          var v = queue.pop();
+          part.n++; part.x += S[v].x; part.y += S[v].y;
+          adj[v].forEach(function (w) {
+            if (ours(w)) take(w, queue);
+            else adj[w].forEach(function (u) { take(u, queue); });
+          });
+        }
+        parts.push(part);
+      }
+      parts.sort(function (p, q) { return q.n - p.n; }).forEach(function (p, n) {
+        if (n === 0 || p.n >= 25) spots.push({ k: k, x: p.x / p.n, y: p.y / p.n, n: p.n });
+      });
+    });
+    return spots.sort(function (p, q) { return q.n - p.n; });
   }
   function pochType(s) { return HOME.indexOf(s.en) >= 0 ? 'home' : BORDER.indexOf(s.en) >= 0 ? 'border' : 'inner'; }
   function pochSummary() {   // the 27 C729 exits on average: one per Pochven system, spread over its candidates
@@ -401,6 +445,12 @@
   function tickValue(q, max) { return Math.max(1, Math.round(Math.exp(Math.pow(q, 1 / ACT_GAMMA) * Math.log(max + 1)) - 1)); }
   function nodeColor(s) {
     if (state.mode === 'bm') { var b = bm.items[s.id]; return b ? b.c : OFF; }
+    if (state.mode === 'coal') {
+      if (s.poch) return POCH_FILL;
+      if (s.sov && s.sov.a) return s.sov.a.coal ? s.sov.a.coal.color : NEUTRAL;
+      if (s.ds <= 0 && s.sov && s.sov.f) return NPC;
+      return EMPIRE;
+    }
     if (state.mode === 'sec') return secColor(s.ds);
     if (state.mode === 'sov') {
       if (s.poch) return POCH_FILL;
@@ -424,6 +474,20 @@
     var vis = function (s) { var x = sx(s), y = sy(s); return x > -pad && x < W + pad && y > -pad && y < H + pad; };
     var rad = Math.max(1.3, Math.min(5, k * 1.05));
     var sel = state.sel >= 0 ? S[state.sel] : null;
+
+    // coalition land: a soft disc per held system in its coalition's colour; overlaps read as territory
+    if (state.mode === 'coal') {
+      var gr = Math.max(6, 6 * k);
+      ctx.save();
+      for (var q = 0; q < S.length; q++) {
+        var cs = S[q];
+        if (!cs.sov || !cs.sov.a || !vis(cs)) continue;
+        ctx.globalAlpha = cs.sov.a.coal ? 0.1 : 0.05;
+        ctx.fillStyle = cs.sov.a.coal ? cs.sov.a.coal.color : NEUTRAL;
+        ctx.beginPath(); ctx.arc(sx(cs), sy(cs), gr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // gates
     ctx.lineWidth = k > 6 ? 1.1 : k > 2 ? 0.8 : 0.5;
@@ -529,7 +593,7 @@
       ctx.globalAlpha = dimmed && !state.inRange.has(i) && i !== state.sel ? 0.16 : 1;
       ctx.fillStyle = nodeColor(s);
       ctx.beginPath(); ctx.arc(sx(s), sy(s), mark ? rad + 2.5 : act ? rad * 0.8 : rad, 0, Math.PI * 2); ctx.fill();
-      if (outline && s.sov && s.sov.a && s.sov.a.bloc === 'indie') { ctx.strokeStyle = 'rgba(235, 240, 245, 0.85)'; ctx.lineWidth = 1.1; ctx.stroke(); }
+      if (outline && s.sov && s.sov.a && (!s.sov.a.coal || s.sov.a.coal.solo)) { ctx.strokeStyle = 'rgba(235, 240, 245, 0.85)'; ctx.lineWidth = 1.1; ctx.stroke(); }
     }
     // activity: bigger and redder with more, the biggest drawn last so they stay on top
     busy.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (e) {
@@ -550,6 +614,19 @@
     });
     ctx.restore();
 
+    // gate camps: red triangle now, amber within the hour; on a route, a ring and a "CAMP" tag
+    var campTags = [];
+    if (state.layers.gatecamp) {
+      var onRoute = routeSet();
+      Object.keys(gateCamp).forEach(function (k) {
+        var c = campOf(+k), s = S[+k];
+        if (!c || !c.status || !vis(s)) return;
+        var mine = onRoute.has(+k);
+        campMark(sx(s), sy(s), rad, c.status === 'camp', mine);
+        if (mine && c.status === 'camp') campTags.push(s);
+      });
+    }
+
     // bookmarks (other modes): small diamonds
     var marks = bmList();
     if (!bmMode) marks.forEach(function (m) {
@@ -563,6 +640,19 @@
     // labels: bookmarks first, then region → constellation → system by zoom; overlapping ones are skipped
     placed = [];
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (campTags.length) {
+      ctx.font = '800 11px ' + uiFont();
+      campTags.forEach(function (s) { label(t('gc.camp'), sx(s), sy(s) + rad + 14, '#ff6b5e', 13); });
+    }
+    if (state.mode === 'coal' && k < 3.5) {
+      coalSpots.forEach(function (p) {
+        var c = coal.list[p.k], x = p.x * k + view.ox, y = p.y * k + view.oy;
+        if (!c || x < -120 || x > W + 120 || y < -30 || y > H + 30) return;
+        var size = Math.round(Math.min(18, 11 + Math.sqrt(p.n) * 0.6));
+        ctx.font = '700 ' + size + 'px ' + uiFont();
+        label(caps(coalName(c)), x, y, c.color, size + 6);
+      });
+    }
     if (bmMode || k >= 1.4) {
       ctx.font = '600 12px ' + uiFont();
       marks.forEach(function (m) { var s = S[m.i]; if (vis(s)) label(nm(s), sx(s), sy(s) - rad - 11, m.it.c, 14); });
@@ -742,6 +832,7 @@
     state.sel = i;
     updateRange();
     renderInfo();
+    gcRun();
     $('side').scrollTop = 0;
     draw();
   }
@@ -754,10 +845,12 @@
     state.routes.short = findRoute(state.start, state.goal, false, state.whRoute, state.avoid);
     state.routes.safe = findRoute(state.start, state.goal, true, state.whRoute, state.avoid);
     var cp = capPath(state.start, state.goal, range());
+    state.cp = cp;
     state.hops = cp && cp.path ? cp.path : null;
     renderMeasure(cp);
     updateRange();
     draw();
+    gcRun();
   }
   function updateRange() {
     if (state.sel < 0 || (!state.rangeOn && !state.gateN)) { state.inRange = null; return; }
@@ -776,6 +869,163 @@
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend();
   }
 
+  // ---------- gate camps: zKillboard's last hour, lowsec and nullsec only ----------
+  // Highsec kills are mostly ganks, not camps, so highsec (and Pochven) is left out. A gate kill is a
+  // kill whose zKillboard locationID is a stargate and, once ESI has told us where that gate is, that
+  // happened within 300 km of it. Red ("camp now"): 2+ gate kills on one gate in 30 minutes, or a kill
+  // by 4+ pilots in the last 15. Amber: gate kills within the hour.
+  var ZKILL = 'https://zkillboard.com/api/kills/solarSystemID/';
+  var BUBBLERS = { 22456: 1, 22464: 1, 22452: 1, 22460: 1, 12013: 1, 11995: 1, 12017: 1, 12021: 1 };  // interdictors, heavy interdictors
+  var CAMP_TTL = 5 * 60000, GATE_KM = 300;
+  var gateCamp = {}, gcQueue = [], gcBusy = 0, gcTimer = 0, sgInfo = {}, sgAsked = {};
+  function campable(s) { return s.ds < 0.5 && !s.poch; }
+  function gcAnalyze(rows) {
+    var gates = {}, total = 0;
+    rows.forEach(function (km) {
+      if (!km || !km.zkb || km.zkb.npc) return;
+      total++;
+      var loc = km.zkb.locationID;
+      if (!(loc >= 50000000 && loc < 60000000)) return;
+      var v = km.victim || {}, p = v.position || null, att = [], bubble = false;
+      (km.attackers || []).forEach(function (a) {
+        if (a.character_id) att.push(a.character_id);
+        if (BUBBLERS[a.ship_type_id]) bubble = true;
+      });
+      (gates[loc] = gates[loc] || []).push({ t: Date.parse(km.killmail_time) || 0, p: p ? [p.x, p.y, p.z] : null, att: att, bubble: bubble,
+        pod: v.ship_type_id === 670 || v.ship_type_id === 33328 });
+    });
+    return { at: Date.now(), kills: total, gates: Object.keys(gates).map(function (k) { return { sg: +k, list: gates[k] }; }) };
+  }
+  function gateSummary(g) {   // counts only kills near the gate once its position is known
+    var info = sgInfo[g.sg], now = Date.now(), chars = {}, out = { sg: g.sg, n: 0, last: 0, att: 0, bubble: false, pods: 0, hot: false };
+    g.list.forEach(function (k) {
+      if (info && info[1] != null && k.p) {
+        var dx = k.p[0] - info[1], dy = k.p[1] - info[2], dz = k.p[2] - info[3];
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) > GATE_KM * 1000) return;
+      }
+      out.n++; out.last = Math.max(out.last, k.t);
+      k.att.forEach(function (c) { chars[c] = 1; });
+      if (k.bubble) out.bubble = true;
+      if (k.pod) out.pods++;
+    });
+    out.att = Object.keys(chars).length;
+    out.hot = (out.n >= 2 && now - out.last < 30 * 60000) || (out.n >= 1 && now - out.last < 15 * 60000 && out.att >= 4);
+    return out;
+  }
+  function campOf(i) {
+    var c = gateCamp[i];
+    if (!c || !campable(S[i])) return null;
+    var gates = c.gates.map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
+    return { at: c.at, gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '' };
+  }
+  function gcTargets() {
+    var want = [];
+    ['short', 'safe'].forEach(function (key) {
+      var r = state.routes[key];
+      if (r && state.show[key]) r.path.forEach(function (i) { if (i < S.length) want.push(i); });
+    });
+    S.filter(function (s) { return campable(s) && s.h[0] + s.h[1] >= 2; })
+      .sort(function (a, b) { return (b.h[0] + b.h[1]) - (a.h[0] + a.h[1]); }).slice(0, 40)
+      .forEach(function (s) { want.push(s.i); });
+    if (state.sel >= 0) want.push(state.sel);
+    return want.filter(function (i) { return campable(S[i]); });
+  }
+  function gcRun() {
+    if (!state.layers.gatecamp || !canRefresh()) return;
+    var now = Date.now();
+    gcTargets().forEach(function (i) {
+      var c = gateCamp[i];
+      if ((c && now - c.at < CAMP_TTL) || gcQueue.indexOf(i) >= 0) return;
+      gcQueue.push(i);
+    });
+    gcPump();
+  }
+  function gcPump() {
+    while (gcBusy < 2 && gcQueue.length) gcFetch(gcQueue.shift());
+  }
+  function gcFetch(i) {
+    gcBusy++;
+    fetch(ZKILL + S[i].id + '/pastSeconds/3600/').then(function (r) {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    }).then(function (rows) {
+      gateCamp[i] = gcAnalyze(Array.isArray(rows) ? rows : []);
+      gcGates(gateCamp[i]);
+    }, function () { /* tried again next round */ }).then(function () {
+      gcBusy--;
+      gcChanged(i);
+      setTimeout(gcPump, 250);
+    });
+  }
+  function gcGates(c) {   // where each stargate is and where it leads (ESI; stargates never move)
+    c.gates.forEach(function (g) {
+      if (sgInfo[g.sg] || sgAsked[g.sg]) return;
+      sgAsked[g.sg] = 1;
+      fetch('https://esi.evetech.net/latest/universe/stargates/' + g.sg + '/?datasource=tranquility').then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (o) {
+          if (!o || !o.destination) return;
+          var p = o.position || {};
+          sgInfo[g.sg] = [o.destination.system_id, p.x, p.y, p.z];
+          save('sgInfo', sgInfo);
+          gcChanged(-1);
+        }, function () { /* asked again next time */ })
+        .then(function () { delete sgAsked[g.sg]; });
+    });
+  }
+  function gcChanged(i) {
+    clearTimeout(gcTimer);
+    gcTimer = setTimeout(function () {
+      renderMeasure(state.cp);
+      if (i === state.sel || i < 0) renderInfo();
+      draw();
+    }, 150);
+  }
+  function routeSet() {
+    var on = new Set();
+    ['short', 'safe'].forEach(function (key) {
+      var r = state.routes[key];
+      if (r && state.show[key]) r.path.forEach(function (i) { if (i < S.length) on.add(i); });
+    });
+    return on;
+  }
+  function gateName(sg) {
+    var d = sgInfo[sg] && sgInfo[sg][0], i = d > 0 ? byId[d] : null;
+    return i != null ? t('gc.gate', nm(S[i])) : t('gc.someGate');
+  }
+  function agoText(ms) {
+    var m = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+    return m < 1 ? t('gc.now') : m < 60 ? t('ago.m', m) : t('ago.h', Math.floor(m / 60));
+  }
+  // Does this camp sit on a gate the route goes through? (the gate toward the previous or next system)
+  function campOnPath(path, j) {
+    var c = campOf(path[j]);
+    if (!c) return false;
+    var near = {};
+    if (j > 0 && path[j - 1] < S.length) near[S[path[j - 1]].id] = 1;
+    if (j + 1 < path.length && path[j + 1] < S.length) near[S[path[j + 1]].id] = 1;
+    return c.gates.some(function (g) { return g.hot && sgInfo[g.sg] && near[sgInfo[g.sg][0]]; });
+  }
+  function campHtml(c) {
+    if (!c.gates.length) return esc(t('gc.none'));
+    return c.gates.slice(0, 4).map(function (g) {
+      return '<div class="gc-line' + (g.hot ? ' hot' : '') + '">' + esc(t('gc.line', gateName(g.sg), g.n, agoText(g.last), g.att)) +
+        (g.bubble ? ' · <b>' + esc(t('gc.bubble')) + '</b>' : '') + (g.pods ? ' · ' + esc(t('gc.pods', g.pods)) : '') + '</div>';
+    }).join('');
+  }
+  function campMark(x, y, rad, hot, onRoute) {
+    var r = (hot ? 6.5 : 5) * (onRoute ? 1.35 : 1), cx = x + rad + r * 0.5, cy = y - rad - r * 0.55;
+    if (onRoute && hot) {
+      ctx.strokeStyle = 'rgba(255, 59, 48, 0.95)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, rad + 7, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.95, cy + r * 0.75); ctx.lineTo(cx - r * 0.95, cy + r * 0.75); ctx.closePath();
+    ctx.fillStyle = hot ? '#ff3b30' : '#e3a23b'; ctx.fill();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = '#05070a'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.max(7, Math.round(r * 1.15)) + 'px ' + uiFont();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('!', cx, cy + r * 0.2);
+  }
+
   // ---------- panel ----------
   function openCard(key) { var d = document.querySelector('details[data-key="' + key + '"]'); if (d) d.open = true; }
   function nameOf(i) { if (i < 0) return ''; var s = S[i]; return nm(s) + (nm(s) !== s.en ? ' (' + s.en + ')' : ''); }
@@ -791,8 +1041,26 @@
     if (legs.length && state.show[key]) dd += '<br><span class="note">' + legs.map(function (l) {
       return '<span style="color:' + HUB[l.hub].color + '">' + esc(nm(S[l.a])) + ' → ' + (l.hub === 'thera' ? esc(t('layer.thera')) + ' → ' : '') + esc(nm(S[l.b])) + '</span>';
     }).join(', ') + '</span>';
+    if (state.layers.gatecamp && canRefresh() && state.show[key]) dd += '<br>' + routeCamps(r);
     return '<dt>' + head + '</dt><dd>' + dd + '</dd>';
   }
+  function routeCamps(r) {
+    var path = r.path.filter(function (i) { return i < S.length; });
+    var pending = path.some(function (i) { return campable(S[i]) && !gateCamp[i]; });
+    var hot = [], checked = 0;
+    path.forEach(function (i, j) {
+      var c = campOf(i);
+      if (!c) return;
+      checked = Math.max(checked, c.at);
+      if (c.status === 'camp') hot.push([i, campOnPath(path, j)]);
+    });
+    if (hot.length) return '<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
+      return link(h[0]) + (h[1] ? ' <span class="gc-yours">' + esc(t('gc.yours')) + '</span>' : '');
+    }).join(', ') + '</span>';
+    if (pending) return '<span class="gc-sum">' + esc(t('gc.checking')) + '</span>';
+    return '<span class="gc-sum ok">' + esc(t('gc.clear', hhmmLocal(checked))) + '</span>';
+  }
+  function hhmmLocal(ms) { return when(new Date(ms).toISOString()).replace(/^\d+\/\d+ /, ''); }
   function renderMeasure(cp) {
     var sn = $('startName'), gn = $('goalName');
     sn.textContent = state.start >= 0 ? nameOf(state.start) : t('pickStart'); sn.classList.toggle('empty', state.start < 0);
@@ -867,14 +1135,18 @@
       h += '<dt>' + esc(t('gates')) + '</dt><dd>' + esc(t(type === 'home' ? 'gateHome' : 'gateAny')) + '</dd>';
       if (s.pochCands) h += '<dt>' + esc(t('c729')) + '</dt><dd>' + esc(t('c729Text', s.pochCands.length)) + '<br><span class="note">' + esc(secCount(s.pochCands)) + '</span></dd>';
     } else if (s.sov && s.sov.a) {
-      var bloc = blocName(s.sov.a.bloc);
-      h += '<dt>' + esc(t('sov')) + '</dt><dd><span class="sw-inline" style="background:' + allianceColor(s.sov.a) + '"></span>' + esc(s.sov.a.name) + ' <span class="chip">' + esc(bloc) + '</span></dd>';
+      var cn = s.sov.a.coal && !s.sov.a.coal.solo ? coalName(s.sov.a.coal) : t('indie');
+      h += '<dt>' + esc(t('sov')) + '</dt><dd><span class="sw-inline" style="background:' + allianceColor(s.sov.a) + '"></span>' + esc(s.sov.a.name) + ' <span class="chip">' + esc(cn) + '</span></dd>';
       if (s.sov.adm) h += '<dt>ADM</dt><dd class="num">' + s.sov.adm.toFixed(1) + '</dd>';
       if (s.sov.vs >= 0) h += '<dt>' + esc(t('vuln')) + '</dt><dd><span class="num">' + hhmm(s.sov.vs + TZ[lang]) + '–' + hhmm(s.sov.ve + TZ[lang]) + '</span> ' + esc(t('tz')) + '</dd>';
     } else if (s.sov && s.sov.f) {
       h += '<dt>' + esc(s.ds <= 0 ? t('npcNull') : t('owner')) + '</dt><dd>' + esc(factionName(s.sov.f)) + '</dd>';
     }
     if (s.fw) h += '<dt>' + esc(t('fwOcc')) + '</dt><dd>' + esc(factionName(s.fw)) + '</dd>';
+    if (state.layers.gatecamp && canRefresh() && campable(s)) {
+      var gcs = campOf(s.i);
+      h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(t('gc.checking'))) + '</dd>';
+    }
     if (s.camp) h += '<dt>' + esc(t('campRow')) + '</dt><dd>' + esc(t('ev.' + s.camp.type)) + ' · ' + esc(when(s.camp.start)) + ' (' + esc(campStatus(s.camp)) + ')<br><span class="note">' +
       (s.camp.def ? esc(s.camp.def.name) + ' · ' : '') + esc(t('score', pct(s.camp.ds), pct(s.camp.as))) + '</span></dd>';
     if (!s.poch && s.pochFrom.length) {
@@ -981,19 +1253,29 @@
       h = '<div class="ramp" style="background:linear-gradient(90deg,' + SEC.slice().reverse().join(',') + ')"></div><div class="ramp-labels"><span>1.0</span><span>0.5</span><span>0.0</span></div>';
     } else if (state.mode === 'sov') {
       sum = t('mode.sov');
-      var count = {};
-      S.forEach(function (s) { if (s.sov && s.sov.a && s.sov.a.bloc !== 'indie') count[s.sov.a.bloc] = (count[s.sov.a.bloc] || 0) + 1; });
-      var indies = alliances.filter(function (a) { return a.bloc === 'indie' && a.n > 0; }).sort(function (a, b) { return b.n - a.n; });
-      h = '<h3>' + esc(t('blocs')) + '</h3><div class="legend-rows">' + Object.keys(L.b).filter(function (k) { return k !== 'indie'; }).sort(function (a, b) { return (count[b] || 0) - (count[a] || 0); }).map(function (k) {
-        return '<div class="legend-row"><span class="sw" style="background:' + L.b[k][1] + '"></span>' + esc(blocName(k)) + '<span class="ct">' + (count[k] || 0) + '</span></div>';
+      var cls = coal.list.filter(function (c) { return c.sys > 0 && !c.solo; });
+      var indies = alliances.filter(function (a) { return (!a.coal || a.coal.solo) && a.n > 0; }).sort(function (a, b) { return b.n - a.n; });
+      h = '<h3>' + esc(t('coals')) + '</h3><div class="legend-rows">' + cls.map(function (c) {
+        return '<div class="legend-row"><span class="sw" style="background:' + c.color + '"></span>' + esc(coalName(c)) + '<span class="ct">' + num(c.sys) + '</span></div>';
       }).join('') + '</div>' +
         '<h3>' + esc(t('indie')) + ' <span>' + esc(t('indieSub')) + '</span></h3><div class="legend-rows">' + indies.slice(0, 10).map(function (a) {
-          return '<div class="legend-row"><span class="sw ring" style="background:' + indieColor(a.id) + '"></span>' + esc(a.name) + '<span class="ct">' + a.n + '</span></div>';
+          return '<div class="legend-row"><span class="sw ring" style="background:' + allianceColor(a) + '"></span>' + esc(a.name) + '<span class="ct">' + a.n + '</span></div>';
         }).join('') + (indies.length > 10 ? '<div class="legend-row more">' + esc(t('more', indies.length - 10)) + '</div>' : '') + '</div>' +
-        '<div class="legend-rows"><div class="legend-row"><span class="sw" style="background:' + POCH_FILL + '"></span>' + esc(t('pochFill')) + '</div>' +
-        '<div class="legend-row"><span class="sw" style="background:' + NPC + '"></span>' + esc(t('npcNull')) + '</div>' +
-        '<div class="legend-row"><span class="sw" style="background:' + EMPIRE + '"></span>' + esc(t('empire')) + '</div></div>' +
-        '<p class="note">' + esc(t('blocNote')) + '</p>';
+        otherFills() +
+        '<p class="note">' + esc(t('sovNote')) + '</p>';
+    } else if (state.mode === 'coal') {
+      sum = t('mode.coal');
+      var named = coal.list.filter(function (c) { return c.sys > 0 && !c.auto; });
+      var unnamed = coal.list.filter(function (c) { return c.sys > 0 && c.auto && !c.solo; });
+      var solos = coal.list.filter(function (c) { return c.sys > 0 && c.solo; });
+      var nSys = 0;
+      alliances.forEach(function (a) { if (!a.coal) nSys += a.n; });
+      h = '<h3>' + esc(t('coals')) + '</h3>' + named.map(coalRow).join('') +
+        (unnamed.length ? '<h3>' + esc(t('unnamed')) + '</h3>' + unnamed.map(coalRow).join('') : '') +
+        (solos.length ? '<h3>' + esc(t('solo')) + '</h3>' + solos.map(coalRow).join('') : '') +
+        '<div class="legend-rows"><div class="legend-row"><span class="sw" style="background:' + NEUTRAL + '"></span>' + esc(t('neutral')) + '<span class="ct">' + num(nSys) + '</span></div></div>' +
+        otherFills() +
+        '<p class="note">' + esc(t('coalNote', (coal.cl && coal.cl.updated) || '-')) + '</p>';
     } else if (state.mode === 'bm') {
       sum = t('mode.bm');
       h = '<p class="note">' + esc(t('bmLegend')) + '</p>';
@@ -1012,10 +1294,29 @@
       '<div class="legend-row"><span class="sw ring-only" style="border-color:' + HUB.thera.color + '"></span>' + esc(t('ov.thera')) + '</div>' +
       '<div class="legend-row"><span class="sw ring-only" style="border-color:' + POCH + '"></span>' + esc(t('ov.poch')) + '</div>' +
       '<div class="legend-row"><span class="sw diamond" style="border-color:' + CAMP + '"></span>' + esc(t('ov.camp')) + '</div>' +
-      '<div class="legend-row"><span class="sw cross" style="color:' + AVOID + '">×</span>' + esc(t('ov.avoid')) + '</div></div>';
+      '<div class="legend-row"><span class="sw cross" style="color:' + AVOID + '">×</span>' + esc(t('ov.avoid')) + '</div>' +
+      (canRefresh() ? '<div class="legend-row"><span class="sw tri"></span>' + esc(t('ov.gatecamp')) + '</div>' : '') + '</div>' +
+      (canRefresh() && state.layers.gatecamp ? '<p class="note">' + esc(t('gc.note')) + '</p>' : '');
     el.innerHTML = h;
     $('legendSum').textContent = sum;
     renderMapLegend();
+  }
+  function otherFills() {
+    return '<div class="legend-rows"><div class="legend-row"><span class="sw" style="background:' + POCH_FILL + '"></span>' + esc(t('pochFill')) + '</div>' +
+      '<div class="legend-row"><span class="sw" style="background:' + NPC + '"></span>' + esc(t('npcNull')) + '</div>' +
+      '<div class="legend-row"><span class="sw" style="background:' + EMPIRE + '"></span>' + esc(t('empire')) + '</div></div>';
+  }
+  function coalRow(c) {
+    var k = coal.list.indexOf(c), k7 = 0, k90 = 0;
+    var held = c.members.filter(function (m) { return m.sys > 0; });
+    c.members.forEach(function (m) { var v = L.ka && L.ka[m.i]; if (v) { k7 += v[0]; k90 += v[1]; } });
+    return '<details class="coal"><summary><span class="sw" style="background:' + c.color + '"></span><span class="coal-name">' + esc(coalName(c)) + '</span><span class="ct">' + num(c.sys) + '</span></summary>' +
+      '<div class="coal-body"><div class="note">' + esc(t('coalMeta', c.members.length, num(k7), num(k90))) + '</div>' +
+      '<ol class="coal-members">' + held.map(function (m) {
+        return '<li><span>' + esc(alliances[m.i].name) + (m.auto && !c.auto ? ' <span class="auto">*</span>' : '') + '</span><span class="ct">' + m.sys + '</span></li>';
+      }).join('') + '</ol>' +
+      (c.members.length > held.length ? '<div class="note">' + esc(t('coalNoSov', c.members.length - held.length)) + '</div>' : '') +
+      '<button type="button" class="link" data-coal="' + k + '">' + esc(t('coalShow')) + '</button></div></details>';
   }
   function actTitle() { return state.mode === 'h' ? t('hourTitle', t('hour.' + state.hour)) : t('killTitle', state.mode === 'k7' ? t('d7') : t('d90')); }
   // Colour bar with real values at its ends and middle, and circle sizes for four steps of the same scale.
@@ -1039,7 +1340,8 @@
 
   function renderSource() {
     var kills = L.kills ? L.kills[0] + '~' + L.kills[1] : '-';
-    $('source').textContent = t('source', when(L.generated), kills, t(M.ps === 'manual' ? 'pochSrcManual' : 'pochSrcEst'));
+    $('source').textContent = t('source', when(L.generated), kills, t(M.ps === 'manual' ? 'pochSrcManual' : 'pochSrcEst')) +
+      (coal.cl ? ' ' + t('coalSrc', coal.cl.updated || '-', coal.cl.basis || '') : '');
     $('brandSub').textContent = t('brandSub', num(S.length));
     $('donateText').innerHTML = esc(t('donate', '\u0000')).replace('\u0000', '<b>Enso Mighty</b>');
     $('feedbackText').innerHTML = esc(t('feedback', '\u0000')).replace('\u0000', '<b>Enso Mighty</b>');
@@ -1072,16 +1374,28 @@
 
   // ---------- refresh ----------
   var busy = false, rfText = '';
+  function canRefresh() { return isDesktop || (!onClaude && !!window.WCLive && !!window.fetch); }
   function showRefreshState() {
-    var box = $('refreshBox');
-    box.hidden = !(isDesktop || (!onClaude && window.WCLive && window.fetch));
-    $('refreshStatus').textContent = busy ? rfText : t('rf.asof', when(L.generated));
+    $('refreshBox').hidden = !canRefresh();
+    $('refreshStatus').textContent = busy ? rfText : '';
+    renderFresh();
+  }
+  // How old the map is: LIVE right after a refresh, then minutes / hours / days.
+  function renderFresh() {
+    var el = $('fresh'), at = L && L.generated, ms = at ? Date.now() - Date.parse(at) : NaN;
+    if (!(ms >= 0)) { el.hidden = true; return; }
+    var m = Math.floor(ms / 60000), h = Math.floor(m / 60);
+    el.hidden = false;
+    el.className = 'fresh ' + (m < 15 ? 'live' : m < 180 ? 'recent' : 'old');
+    el.textContent = m < 15 ? t('fresh.live') : m < 60 ? t('ago.m', m) : h < 48 ? t('ago.h', h) : t('ago.d', Math.floor(h / 24));
+    el.title = t('fresh.tip', when(L.hAt || at), L.wh && L.wh.at ? when(L.wh.at) : '-', L.kills ? L.kills[1] : '-', (coal.cl && coal.cl.updated) || '-');
   }
   function applyLive(newL) {
     if (!newL || !newL.sov) return;
     L = newL;
     prepLive();
     renderAll();
+    gcRun();
   }
   function progress(text) { rfText = text; showRefreshState(); }
   function doRefresh() {
@@ -1096,7 +1410,7 @@
       window.wcDesktop.refresh().then(function (r) {
         if (r && r.live) applyLive(r.live);
         finish(null);
-        if (r && r.kmErr) $('refreshStatus').textContent = t('rf.asof', when(L.generated)) + ' · ' + t('rf.kmFail');
+        if (r && r.kmErr) $('refreshStatus').textContent = t('rf.kmFail');
       }, function (e) { finish(String((e && e.message) || e)); });
     } else {
       window.WCLive.buildLive(M, L, { onStep: function () { progress(t('rf.esi')); } }).then(function (nl) {
@@ -1183,6 +1497,16 @@
       if (del) { bmRemove(+del.dataset.bmDel); return; }
       var adel = e.target.closest('[data-avoid-del]');
       if (adel) { toggleAvoid(+adel.dataset.avoidDel); renderInfo(); return; }
+      var cb = e.target.closest('[data-coal]');
+      if (cb) {
+        var cc = coal.list[+cb.dataset.coal];
+        if (cc) {
+          if (state.mode !== 'coal') setMode('coal');
+          fitTo(S.filter(function (s) { return s.sov && s.sov.a && s.sov.a.coal === cc; }).map(function (s) { return s.i; }), 40);
+          if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) setSheet(true);
+        }
+        return;
+      }
       var go = e.target.closest('[data-go]');
       if (go) { var i = +go.dataset.go; centerOn(i, 6); select(i); return; }
       var act = e.target.closest('[data-act]');
@@ -1234,7 +1558,7 @@
     lang = load('lang', null) || defaultLang();
     if (LANGS.indexOf(lang) < 0) lang = 'en';
     state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
-    state.layers = Object.assign({ turnur: true, thera: true, poch: false, camp: false }, load('layers', {}));
+    state.layers = Object.assign({ turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, load('layers', {}));
     state.whRoute = load('whRoute', true); state.whSize = load('whSize', 0);
     state.show = Object.assign({ short: true, safe: true }, load('show', {}));
     prep();
@@ -1257,16 +1581,17 @@
         if (ev.type === 'live') applyLive(ev.live);
       });
       window.wcDesktop.ready();
-    } else if (!onClaude && window.WCLive && window.fetch) {
-      // opened from a file: fetch the live wormhole list right away (EVE-Scout allows it)
-      window.WCLive.getJson('https://api.eve-scout.com/v2/public/signatures').then(function (rows) {
-        var list = rows.filter(function (w) { return w.signature_type === 'wormhole' && (w.out_system_name === 'Thera' || w.out_system_name === 'Turnur'); }).map(function (w) {
-          return [w.out_system_name === 'Thera' ? 'thera' : 'turnur', byId[w.in_system_id] != null ? w.in_system_id : 0, w.in_system_name, w.in_system_class || '', w.max_ship_size || 'medium', w.expires_at, w.wh_type || ''];
-        });
-        setWh(list, new Date().toISOString(), true);
-        renderWh(); recompute(); renderInfo();
-      }).catch(function () { /* keep the snapshot */ });
     }
+    var gcBtn = document.querySelector('.layer[data-layer="gatecamp"]');
+    if (gcBtn) gcBtn.hidden = !canRefresh();
+    if (canRefresh()) {
+      sgInfo = load('sgInfo', {});
+      gcRun();
+      setInterval(gcRun, CAMP_TTL);
+      setTimeout(doRefresh, 1200);
+      setInterval(function () { if (!busy && !document.hidden) doRefresh(); }, AUTO_REFRESH_MS);
+    }
+    setInterval(renderFresh, 30000);
   }
 
   function boot() {

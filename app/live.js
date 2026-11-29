@@ -1,8 +1,9 @@
 /* Rebuild WC_LIVE (format: top of tools/build_map.py) from public sources, without Python:
    ESI sovereignty map + hubs (ADM, windows), FW occupiers, sovereignty campaigns, last-hour kills
-   and jumps, EVE-Scout 투르누르/테라 links, alliance names. Blocs, factions and default bookmarks
-   carry over from the previous WC_LIVE (bn/b/f/bm). Killer counts (7/90 days) come from the caller —
-   the Windows app computes them from EVE Ref killmail archives — or stay as they were.
+   and jumps, EVE-Scout 투르누르/테라 links, alliance names, the coalition list (cl) from the public
+   repository. Factions and default bookmarks carry over from the previous WC_LIVE (f/bm). Killer
+   counts (7/90 days) and who fights alongside whom (an/co) come from the caller (the Windows app
+   counts EVE Ref killmail archives) or stay as they were.
    Classic script: window.WCLive in a page (file://), module.exports in Node (Electron main). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -13,6 +14,9 @@
   var ESI = 'https://esi.evetech.net/latest';
   var DS = '/?datasource=tranquility';
   var EVESCOUT = 'https://api.eve-scout.com/v2/public/signatures';
+  // The public repository that hosts the coalition list (data/coalitions.json); set by tools/export_public.py.
+  var REPO = 'CatsEye-EVE/CatsEye';
+  var COALITIONS = 'https://raw.githubusercontent.com/' + REPO + '/main/data/coalitions.json';
 
   function isoOf(header) {
     if (!header) return '';
@@ -55,7 +59,7 @@
   /**
    * M: WC_MAP. prev: the WC_LIVE being replaced (for blocs, factions, bookmarks, known names, killers).
    * opts.headers: request headers (Node). opts.fetch: fetch to use (default: the global one).
-   * opts.killers: {k, kc, kr, ka (by alliance id), meta} or null.
+   * opts.killers: {k, kc, kr, ka (by alliance id), co: {n: {allianceId: kills}, p: [[a, b, shared, shot]]}, meta} or null.
    * opts.onStep(text): progress text.
    */
   async function buildLive(M, prev, opts) {
@@ -74,9 +78,12 @@
       get(ESI + '/sovereignty/campaigns' + DS),
       get(ESI + '/universe/system_kills' + DS, { withTime: true }),
       get(ESI + '/universe/system_jumps' + DS, { withTime: true }),
-      get(EVESCOUT).catch(function () { return null; })  // the map works without it
+      get(EVESCOUT).catch(function () { return null; }),  // the map works without it
+      get(COALITIONS).catch(function () { return null; })
     ]);
     var sovmap = res[0], fw = res[2], campaigns = res[3], kills = res[4], jumps = res[5], scout = res[6];
+    var cl = prev.cl || null, newCl = res[7];
+    if (newCl && Array.isArray(newCl.coalitions) && (!cl || String(newCl.updated || '') >= String(cl.updated || ''))) cl = newCl;
     var hubs = {};
     res[1].forEach(function (h) { hubs[h.solar_system_id] = h; });
 
@@ -94,11 +101,20 @@
     var prevKa = {};
     if (!K && prev.ka && prev.a) Object.keys(prev.ka).forEach(function (idx) { var a = prev.a[idx]; if (a) prevKa[a[0]] = prev.ka[idx]; });
     var kaById = K ? K.ka : prevKa;
+    // who fights alongside whom: fresh from the caller, or the previous snapshot's (by alliance id)
+    var coN = {}, coP = [];
+    if (K && K.co) { coN = K.co.n || {}; coP = K.co.p || []; }
+    else if (prev.co && prev.a) {
+      (prev.an || []).forEach(function (v, i) { if (v && prev.a[i]) coN[prev.a[i][0]] = v; });
+      coP = prev.co.filter(function (p) { return prev.a[p[0]] && prev.a[p[1]]; })
+        .map(function (p) { return [prev.a[p[0]][0], prev.a[p[1]][0], p[2], p[3]]; });
+    }
 
     var ids = {};
     sovmap.forEach(function (o) { if (o.alliance_id && kept[o.system_id]) ids[o.alliance_id] = true; });
     campaigns.forEach(function (c) { if (c.defender_id) ids[c.defender_id] = true; });
     Object.keys(kaById).forEach(function (a) { if (kaById[a][1] >= 50) ids[a] = true; });
+    coP.forEach(function (p) { ids[p[0]] = true; ids[p[1]] = true; });
     var allyIds = Object.keys(ids).map(Number).sort(function (a, b) { return a - b; });
 
     step('얼라 이름');
@@ -109,10 +125,12 @@
       var got = await get(ESI + '/universe/names' + DS, { body: unknown.slice(n, n + 900) });
       got.forEach(function (x) { names[x.id] = x.name; });
     }
-    var bn = prev.bn || {};
-    var alliances = allyIds.map(function (a) { var nm = names[a] || String(a); return [a, nm, bn[nm] || 'indie']; });
+    var alliances = allyIds.map(function (a) { return [a, names[a] || String(a)]; });
     var ai = {};
     alliances.forEach(function (a, i) { ai[a[0]] = i; });
+    var an = alliances.map(function (a) { return coN[a[0]] || 0; });
+    var co = coP.filter(function (p) { return ai[p[0]] != null && ai[p[1]] != null; })
+      .map(function (p) { return [ai[p[0]], ai[p[1]], p[2], p[3]]; });
 
     var sov = {};
     sovmap.forEach(function (o) {
@@ -148,7 +166,9 @@
       generated: now.slice(0, 16) + 'Z',
       kills: K ? K.meta : prev.kills || null,
       a: alliances,
-      b: prev.b || {},
+      an: an,
+      co: co,
+      cl: cl,
       f: prev.f || {},
       sov: sov,
       fw: fwOut,
@@ -157,7 +177,6 @@
       kr: K ? K.kr : prev.kr || {},
       ka: ka,
       bm: prev.bm || [],
-      bn: bn,
       wh: { at: scout ? now.replace(/\.\d+Z$/, 'Z') : (prev.wh && prev.wh.at) || '', list: whs },
       camp: campaigns.filter(function (c) { return kept[c.solar_system_id]; }).map(function (c) {
         return [c.solar_system_id, c.event_type || '', c.defender_id != null && ai[c.defender_id] != null ? ai[c.defender_id] : -1,
