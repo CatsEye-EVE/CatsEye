@@ -1,0 +1,89 @@
+name: "Cat's Eye web"
+
+# The map as a web page on GitHub Pages. Rebuilt every day after EVE's downtime: sovereignty,
+# pilots on kills (EVE Ref killmails, last 90 days) and who fights alongside whom. In the browser
+# the page then refreshes the live parts itself (ESI, EVE-Scout, zKillboard, the coalition list).
+# One-time setting: Settings → Pages → Build and deployment → Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'map.html'
+      - 'app/**'
+      - 'data/coalitions.json'
+      - 'tools/build_map.py'
+      - 'tools/killers.py'
+      - '.github/workflows/pages.yml'
+  schedule:
+    - cron: '23 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Static data cache (one download a week)
+        uses: actions/cache@v4
+        with:
+          path: sde.zip
+          key: sde-${{ steps.week.outputs.week }}
+      - name: Killmail cache (only new days are downloaded)
+        uses: actions/cache@v4
+        with:
+          path: km
+          key: km-${{ github.run_id }}
+          restore-keys: km-
+      - name: CCP static data
+        run: test -s sde.zip || curl -fsSL -o sde.zip https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip
+      - name: Killmails, last 90 days
+        run: python3 tools/killers.py fetch km 90
+      - name: Map data
+        run: python3 tools/build_map.py --sde sde.zip --killers km
+      - name: Site
+        run: |
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
+          base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
+          mkdir -p _site
+          cp -r map.html app data assets _site/
+          python3 - "$base" <<'PY'
+          import sys
+          base = sys.argv[1]
+          tags = ('<meta property="og:title" content="Cat\'s Eye">\n'
+                  '<meta property="og:description" content="EVE Online map of New Eden: routes, jump ranges, sovereignty and coalitions, gate camps, Turnur/Thera and Pochven.">\n'
+                  f'<meta property="og:image" content="{base}assets/social.jpg">\n'
+                  f'<meta property="og:url" content="{base}">\n'
+                  '<meta name="twitter:card" content="summary_large_image">\n')
+          page = open('_site/map.html', encoding='utf-8').read().replace('<!-- head -->', '<!-- head -->\n' + tags, 1)
+          for name in ('map.html', 'index.html'):
+              open('_site/' + name, 'w', encoding='utf-8').write(page)
+          PY
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -10,18 +10,36 @@ EVE Online 뉴 에덴 2D 지도입니다. Dotlan으로 캡 점프 경로를 짜�
 경로, 캡 점프 사거리, 소버린티와 코얼리전, 지난 1시간 활동, 터너·테라 연결, 포치벤 출구까지
 한 화면에서 봅니다. 한국어, 영어, 러시아어, 일본어로 쓸 수 있습니다.
 
-![Coalition view](assets/screenshot.jpg)
+**Try it in your browser · 웹에서 바로 쓰기: https://catseye-eve.github.io/CatsEye/**
+
+No login, no ESI sign-in, no server of mine, nothing collected. The map talks straight to ESI,
+EVE-Scout, EVE Ref and zKillboard from your browser or PC.
+
+로그인도, ESI 인증도, 따로 도는 서버도 없고 아무것도 수집하지 않습니다. 지도는 각자의 브라우저나
+PC에서 ESI, EVE-Scout, EVE Ref, zKillboard에 바로 접속합니다.
+
+![Demo](assets/demo.gif)
 
 ## Download · 받기
+
+The web version needs nothing at all. Its killmail numbers are rebuilt once a day, and everything else
+refreshes when you open it. The Windows app counts the killmails itself and keeps working offline.
+
+웹판은 설치가 필요 없습니다. 킬메일 통계는 하루에 한 번 새로 만들고, 나머지는 열 때마다 새로 받습니다.
+윈도우 앱은 킬메일을 직접 세고, 인터넷이 끊겨도 마지막 상태로 열립니다.
 
 Grab `CatsEye-<version>.exe` from [Releases](../../releases/latest) and run it. Nothing to install.
 If your antivirus doesn't like the portable exe, take `CatsEye-<version>-win.zip` instead, unzip it and
 run `CatsEye.exe`. Windows 10/11, 64-bit. It isn't code-signed yet, so SmartScreen will probably
-complain the first time: More info, then Run anyway.
+complain the first time: More info, then Run anyway. Every release lists the SHA256 of its files
+(PowerShell: `Get-FileHash CatsEye-<version>.exe`), and you can upload the exe to virustotal.com
+before running it.
 
 [Releases](../../releases/latest)에서 `CatsEye-<버전>.exe`를 받아 실행하면 끝입니다. 설치는 없습니다.
 백신이 exe를 막으면 zip을 받아서 풀고 `CatsEye.exe`를 실행하면 됩니다. 코드 서명이 아직 없어서 처음 켤 때
-윈도우가 경고를 띄울 수 있습니다. "추가 정보"를 누르고 "실행"을 누르면 됩니다.
+윈도우가 경고를 띄울 수 있습니다. "추가 정보"를 누르고 "실행"을 누르면 됩니다. 릴리스마다 파일의
+SHA256 값이 적혀 있어서 받은 파일이 맞는지 비교할 수 있고(PowerShell: `Get-FileHash CatsEye-<버전>.exe`),
+실행 전에 virustotal.com에 올려서 검사해 봐도 됩니다.
 
 ## What it does · 기능
 
