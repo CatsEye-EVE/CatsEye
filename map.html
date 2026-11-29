@@ -43,6 +43,7 @@
         <button type="button" class="mode" data-mode="k7" role="radio" data-t="mode.k7">7일 킬</button>
         <button type="button" class="mode" data-mode="k90" role="radio" data-t="mode.k90">90일 킬</button>
         <button type="button" class="mode" data-mode="h" role="radio" data-t="mode.h">1시간</button>
+        <button type="button" class="mode" data-mode="fw" role="radio" data-t="mode.fw">팩워</button>
         <button type="button" class="mode" data-mode="bm" role="radio" data-t="mode.bm">즐겨찾기</button>
       </div>
       <select id="hourSel" class="hour-sel" aria-label="Last hour" hidden>
@@ -86,6 +87,7 @@
       <button type="button" role="menuitem" data-ctx="start"><span class="end-tag start" data-t="tag.start">출발</span><span data-t="ctx.start">출발지로 지정</span></button>
       <button type="button" role="menuitem" data-ctx="goal"><span class="end-tag goal" data-t="tag.goal">도착</span><span data-t="ctx.goal">도착지로 지정</span></button>
       <button type="button" role="menuitem" data-ctx="avoid" id="ctxAvoid"></button>
+      <button type="button" role="menuitem" data-ctx="dock" id="ctxDock"></button>
       <div class="ctx-bm"><span class="ctx-label" data-t="ctx.bm">즐겨찾기</span><div class="swatches" id="ctxSwatches"></div></div>
       <button type="button" role="menuitem" data-ctx="info" data-t="ctx.info">정보 보기</button>
       <button type="button" role="menuitem" data-ctx="range" data-t="ctx.range">점프 범위 보기</button>
@@ -122,11 +124,15 @@
           <select id="ship"></select>
           <label for="jdc" data-t="jdcLabel">점프 드라이브 최적화</label>
           <select id="jdc"></select>
-          <label class="check st-only"><input type="checkbox" id="stOnly"> <span data-t="stOnly">정거장 있는 항성계만 경유</span></label>
+          <label class="check st-only"><input type="checkbox" id="stOnly"> <span data-t="stOnly">도킹할 수 있는 곳만 경유</span></label>
+          <label for="dockCoal" data-t="dockCoalLabel">도킹 가능으로 볼 소버린티</label>
+          <select id="dockCoal"></select>
         </div>
         <p class="range" id="rangeText"></p>
         <ol class="hops" id="hops"></ol>
         <p class="note" data-t="capNote"></p>
+        <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">경로 저장</button><button type="button" id="routeCopy" data-t="routeCopy">텍스트로 복사</button></div>
+        <div class="saved-routes" id="savedRoutes"></div>
       </div>
     </details>
 

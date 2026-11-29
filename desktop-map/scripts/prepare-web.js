@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..', '..');
 const web = path.resolve(__dirname, '..', 'web');
 const files = ['map.html', 'app/map.js', 'app/map.css', 'app/i18n.js', 'app/live.js', 'app/coal.js', 'app/bzip2.js', 'app/mark.png',
   'app/version.js', 'app/mkt.js', 'app/mktview.js', 'data/map.js', 'data/map_live.js',
-  'data/items.js', 'data/items_ko.js', 'data/items_ru.js', 'data/items_ja.js'];
+  'data/items.js', 'data/items_ko.js', 'data/items_ru.js', 'data/items_ja.js', 'data/sysinfo.js'];
 
 fs.rmSync(web, { recursive: true, force: true });
 for (const f of files) {

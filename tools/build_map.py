@@ -32,6 +32,7 @@ Formats (indices refer to the arrays in WC_MAP):
   WC_LIVE.cl = data/coalitions.json (coalition names and core alliances; app/coal.js places the rest)
   WC_LIVE.sov = {systemId: [allianceIdx|-1, factionId|0, adm, vulnStartUTC, vulnEndUTC]}
   WC_LIVE.fw = {systemId: occupierFactionId}; WC_LIVE.f = {factionId: [ko, en, ru, ja]}
+  WC_LIVE.fwx = {systemId: [occupier, owner, 0 uncontested|1 contested|2 vulnerable|3 captured, victory points % of threshold]}
   WC_LIVE.k / kc / kr / ka = {systemId / constellationId / regionId / allianceIdx: [killers7, killers90]}
   WC_LIVE.bm = [[systemId, colour, note]] default bookmarks (the page keeps the viewer's own list)
   WC_LIVE.camp = [[systemId, eventType, defenderAllianceIdx|-1, startUTC, defenderScore, attackersScore]]
@@ -41,8 +42,13 @@ Formats (indices refer to the arrays in WC_MAP):
                     {v, sde, g: [[marketGroupId, parentIdx|-1, ko, en, ru, ja]] (parents first),
                      t: [[typeId, groupIdx, m3, blueprint 0|1]], n: [English names, same order as t]}
   data/items_ko.js / _ru.js / _ja.js  WC_ITEMS_N.ko / .ru / .ja = [names in t's order, 0 = same as English]
+  data/sysinfo.js   window.WC_SYS — what is in each system, for the system card (loaded when first needed):
+                    {v, pt: [[planetTypeId, ko, en, ru, ja]], sv: [[serviceId, ko, en, ru, ja]] (shown services, in order),
+                     op: [[ko, en, ru, ja, serviceMask over sv]], co: [[ko, en, ru, ja]] (station owners),
+                     s: {systemId: [[ptIdx, count, ...], moons, belts, [[stationId, planet, moon|0, coIdx, opIdx, useOpName 0|1, refine %]]]}}
 """
 import argparse
+import re
 import base64
 import collections
 import datetime as dt
@@ -294,6 +300,11 @@ def build_live(static, systems, faction_ko, killer_cache):
         'f': {fid: faction_ko.get(fid) for fid in sorted(used_factions)},
         'sov': sov,
         'fw': {o['solar_system_id']: o['occupier_faction_id'] for o in fw if o['solar_system_id'] in kept},
+        'fwx': {o['solar_system_id']: [o['occupier_faction_id'], o['owner_faction_id'],
+                                       {'uncontested': 0, 'contested': 1, 'vulnerable': 2, 'captured': 3}.get(o.get('contested'), 0),
+                                       round(100 * (o.get('victory_points') or 0) / o['victory_points_threshold'])
+                                       if o.get('victory_points_threshold') else 0]
+                for o in fw if o['solar_system_id'] in kept},
         'k': k, 'kc': kc, 'kr': kr,
         'ka': {ai[a]: v for a, v in ka_raw.items() if a in ai},
         'bm': [[name_to_id[n], color, note] for n, color, note in BOOKMARKS if n in name_to_id],
@@ -346,6 +357,75 @@ def build_items(zf):
     return {'v': 1, 'sde': sde, 'g': groups, 't': t, 'n': en}, other
 
 
+# Station services worth showing, in this order (the rest, like Docking, Storage or News, are everywhere).
+SERVICES = [13, 17, 10, 24, 5, 7, 14, 15, 21, 25, 27, 26]   # repair, fitting, cloning, jump clone, reprocessing,
+                                                            # market, factory, laboratory, insurance, LP store,
+                                                            # security office, navy offices
+
+
+def build_sysinfo(zf, system_ids):
+    """Planets by type, moons, belts and NPC stations (owner, operation, services) per kept system."""
+    keep = set(system_ids)
+    names = {o['_key']: o.get('name', {}) for o in jl(zf, 'types.jsonl') if o.get('groupID') == 7}   # group 7 = Planet
+    planets = collections.defaultdict(lambda: [collections.Counter(), 0, 0])
+    for o in jl(zf, 'mapPlanets.jsonl'):
+        if o['solarSystemID'] not in keep:
+            continue
+        rec = planets[o['solarSystemID']]
+        rec[0][o['typeID']] += 1
+        rec[1] += len(o.get('moonIDs') or [])
+        rec[2] += len(o.get('asteroidBeltIDs') or [])
+
+    def short(n):   # "Planet (Temperate)" -> "Temperate"
+        out = []
+        for x in names4(n):
+            m = re.search(r'[(（]([^)）]+)[)）]\s*$', x or '')
+            out.append(m.group(1).strip() if m else x)
+        return out
+
+    pts = sorted({t for rec in planets.values() for t in rec[0]})
+    pt_idx = {t: k for k, t in enumerate(pts)}
+    services = {o['_key']: o['serviceName'] for o in jl(zf, 'stationServices.jsonl')}
+    sv_bit = {sid: k for k, sid in enumerate(SERVICES)}
+    ops_raw = {o['_key']: o for o in jl(zf, 'stationOperations.jsonl')}
+    corps_raw = {o['_key']: o.get('name', {}) for o in jl(zf, 'npcCorporations.jsonl')}
+    ops, op_idx, cos, co_idx = [], {}, [], {}
+    stations = collections.defaultdict(list)
+    for o in jl(zf, 'npcStations.jsonl'):
+        sys_id = o['solarSystemID']
+        if sys_id not in keep:
+            continue
+        op_id, co_id = o['operationID'], o['ownerID']
+        if op_id not in op_idx:
+            op = ops_raw.get(op_id, {})
+            mask = 0
+            for sid in op.get('services') or []:
+                if sid in sv_bit:
+                    mask |= 1 << sv_bit[sid]
+            op_idx[op_id] = len(ops)
+            ops.append(names4(op.get('operationName', {})) + [mask])
+        if co_id not in co_idx:
+            co_idx[co_id] = len(cos)
+            cos.append(names4(corps_raw.get(co_id, {'en': str(co_id)})))
+        refine = round((o.get('reprocessingEfficiency') or 0) * 100)
+        stations[sys_id].append([o['_key'], o.get('celestialIndex') or 0, o.get('orbitIndex') or 0, co_idx[co_id], op_idx[op_id],
+                                 1 if o.get('useOperationName') else 0, refine])
+    out = {}
+    for sys_id in system_ids:
+        rec = planets.get(sys_id)
+        st = sorted(stations.get(sys_id, []), key=lambda x: (x[1], x[2]))
+        if not rec and not st:
+            continue
+        pc = []
+        if rec:
+            for t, n in sorted(rec[0].items(), key=lambda x: pt_idx[x[0]]):
+                pc += [pt_idx[t], n]
+        out[str(sys_id)] = [pc, rec[1] if rec else 0, rec[2] if rec else 0, st]
+    return {'v': 1, 'pt': [[t] + short(names.get(t, {'en': str(t)})) for t in pts],
+            'sv': [[sid] + names4(services.get(sid, {'en': str(sid)})) for sid in SERVICES],
+            'op': ops, 'co': cos, 's': out}
+
+
 def write_js(path, var, obj):
     path.write_text(f'window.{var}=' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
 
@@ -368,6 +448,10 @@ def bundle(static, live):
     shutil.copyfile(ROOT / 'assets' / 'thumb.jpg', out / 'thumb.jpg')
     (out / 'map-static.json').write_text(json.dumps(static, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (out / 'map-live.json').write_text(json.dumps(live, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    info = ROOT / 'data' / 'sysinfo.js'
+    if info.exists():   # window.WC_SYS={...}; -> plain JSON, fetched by the page when a system card opens
+        text = info.read_text(encoding='utf-8')
+        (out / 'sysinfo.json').write_text(text[text.index('=') + 1:].rstrip().rstrip(';'), encoding='utf-8')
     return out
 
 
@@ -380,6 +464,9 @@ def main():
     with zipfile.ZipFile(args.sde) as zf:
         static, systems, faction_ko = build_static(zf)
         items, item_names = build_items(zf)
+        sysinfo = build_sysinfo(zf, [r[0] for r in static['s']])
+    write_js(ROOT / 'data' / 'sysinfo.js', 'WC_SYS', sysinfo)
+    print('system info', len(sysinfo['s']), 'systems,', sum(len(v[3]) for v in sysinfo['s'].values()), 'stations')
     write_js(ROOT / 'data' / 'items.js', 'WC_ITEMS', items)
     for lang, col in item_names.items():
         (ROOT / 'data' / f'items_{lang}.js').write_text(

@@ -41,10 +41,19 @@ when a newer release is out.
   mark. On your route it also gets a ring and a CAMP tag, and the route says whether the camp sits on a
   gate you'll use.
 - Light years between any two systems, the jump range of each capital class at your skill level, and a
-  jump path. Every stop shows its NPC stations. With the same number of jumps, stops with a station
-  win, then the shortest light years. Tick "only stop where there is an NPC station" and the path
-  never uses a system without one, even if that costs a jump. "Other systems" on a stop lists what
-  else is in range of both neighbours, and the one you pick stays pinned.
+  jump path. Every stop shows whether you can dock there. With the same number of jumps, stops where
+  you can dock win, then the shortest light years. Tick "only stop where I can dock" and the path never
+  uses a system without a station, even if that costs a jump. "Other systems" on a stop lists what else
+  is in range of both neighbours, and the one you pick stays pinned. NPC stations count by themselves;
+  citadel access isn't public, so right-click a system to mark it dockable, or count a whole
+  coalition's sovereignty as dockable.
+- Save a route and open it later to check it again with live data, or copy it as text.
+- The system card shows planets by type, moons, belts and every NPC station with its services (repair,
+  fitting, cloning, reprocessing %, market, factory, lab, LP store and so on), plus when kills happen
+  there: a weekday by hour heatmap from zKillboard in your time zone, who has been killing there and
+  which gates see the most kills.
+- Faction warfare: systems coloured by occupier, bigger dots the closer a system is to flipping, a white
+  ring when it is vulnerable, and the most contested systems in the legend.
 - Live Turnur/Thera links from EVE-Scout, Pochven C729 exit odds, sovereignty hub fights with ADM and
   vulnerability windows.
 - Right-click a system (long-press on a phone) to set start or destination, avoid it, bookmark it in
@@ -54,12 +63,16 @@ when a newer release is out.
 
 ## Market
 
-The Market tab next to the map shows Jita, Amarr, Dodixie, Rens and Hek side by side: lowest sell, highest
-buy, the margin and how much is on offer near those prices, straight from ESI orders. Below that come a daily
-chart (average price with the day's high and low, units traded per day) and the best sell and buy orders.
-Search works in all four languages. There are lists for minerals, ice products, moon materials, fuel blocks,
-planetary materials, gas, salvage and PLEX, a watchlist, and the whole market tree. PLEX prices come from its
-cluster-wide market.
+The Market tab next to the map works like the in-game market window. An item shows Jita, Amarr, Dodixie,
+Rens and Hek side by side: lowest sell, highest buy, the margin, units traded per day and how much is on
+offer near those prices, straight from ESI orders. Each hub gets a confidence rating (high, check, low) from
+its trading days and ISK traded over 30 days, stock near the best price and how far today's prices are
+from the 30-day average, with the reasons on hover. Below that: what buying at one hub and selling at
+another earns (as a sell order or straight into buy orders, before taxes and hauling), then the order book
+with jumps, quantity, price, location, range and expiry for the hub station or the whole region, and the
+price history on its own tab. Search works in all four languages. There are lists for minerals, ice
+products, moon materials, fuel blocks, planetary materials, gas, salvage and PLEX, a watchlist, and the
+whole market tree; any list can compare two hubs. PLEX prices come from its cluster-wide market.
 
 ## Coalitions
 

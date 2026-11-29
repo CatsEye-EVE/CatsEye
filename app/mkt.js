@@ -50,19 +50,33 @@
     return p;
   }
 
-  // At most n requests at a time; the rest wait their turn.
+  // At most n requests at a time. Urgent ones (the item on screen) go before background ones (history for a
+  // long list), and a queued background request can be moved to the front when it becomes urgent.
   function limiter(n) {
-    var active = 0, queue = [];
+    var active = 0, hi = [], lo = [], byKey = {};
     function next() {
-      while (active < n && queue.length) {
-        var job = queue.shift();
+      while (active < n && (hi.length || lo.length)) {
+        var job = hi.length ? hi.shift() : lo.shift();
+        if (job.key) delete byKey[job.key];
         active++;
         job.fn().then(function (v) { active--; job.ok(v); next(); }, function (e) { active--; job.no(e); next(); });
       }
     }
-    return function (fn) { return new Promise(function (ok, no) { queue.push({ fn: fn, ok: ok, no: no }); next(); }); };
+    var run = function (fn, urgent, key) {
+      return new Promise(function (ok, no) {
+        var job = { fn: fn, ok: ok, no: no, key: key };
+        if (key) byKey[key] = job;
+        (urgent === false ? lo : hi).push(job);
+        next();
+      });
+    };
+    run.promote = function (key) {
+      var job = byKey[key], k = job ? lo.indexOf(job) : -1;
+      if (k >= 0) { lo.splice(k, 1); hi.push(job); next(); }
+    };
+    return run;
   }
-  var esiQueue = limiter(4);
+  var esiQueue = limiter(6);
 
   // ---------- orders ----------
   // All orders of one type in a region (ESI pages through X-Pages), cached five minutes like ESI itself.
@@ -78,27 +92,67 @@
       });
     });
   }
-  // Best prices at one station from a region's orders: lowest sell, highest buy, what is on offer.
+  // The order book at one station (or the whole region when station is null), like the market window:
+  // sellers cheapest first, buyers dearest first. Each order: {p price, q quantity, loc, sys, range, min, exp}.
   function book(rows, station) {
     var sells = [], buys = [];
     (rows || []).forEach(function (o) {
-      if (station == null || o.location_id === station) (o.is_buy_order ? buys : sells).push([o.price, o.volume_remain]);
+      if (station != null && o.location_id !== station) return;
+      var x = { p: o.price, q: o.volume_remain, loc: o.location_id, sys: o.system_id, range: o.range || '', min: o.min_volume || 1,
+        exp: Date.parse(o.issued || '') + (o.duration || 0) * 864e5 };
+      (o.is_buy_order ? buys : sells).push(x);
     });
-    sells.sort(function (a, b) { return a[0] - b[0]; });
-    buys.sort(function (a, b) { return b[0] - a[0]; });
+    sells.sort(function (a, b) { return a.p - b.p; });
+    buys.sort(function (a, b) { return b.p - a.p; });
     // what is on offer near the best price (within 10%): far-off orders, like 0.01 ISK buy orders, are left out
-    var near = function (l, ok) { return l.reduce(function (s, x) { return ok(x[0]) ? s + x[1] : s; }, 0); };
-    var bs = sells.length ? sells[0][0] : null, bb = buys.length ? buys[0][0] : null;
+    var near = function (l, ok) { return l.reduce(function (s, x) { return ok(x.p) ? s + x.q : s; }, 0); };
+    var bs = sells.length ? sells[0].p : null, bb = buys.length ? buys[0].p : null;
     return {
       sell: bs, buy: bb,
       sellVol: near(sells, function (p) { return p <= bs * 1.1; }), buyVol: near(buys, function (p) { return p >= bb * 0.9; }),
-      sellN: sells.length, buyN: buys.length,
-      sells: sells.slice(0, 6), buys: buys.slice(0, 6)
+      sellN: sells.length, buyN: buys.length, sells: sells, buys: buys
     };
   }
+  // {st: the hub station's book, all: the whole region's} (PLEX: one book for the cluster-wide market)
   function hubBook(h, type, opt) {
     var g = GLOBAL[type];
-    return orders(g || h.region, type, opt).then(function (rows) { return book(rows, g ? null : h.station); });
+    return orders(g || h.region, type, opt).then(function (rows) {
+      var st = book(rows, g ? null : h.station);
+      return { st: st, all: g ? st : book(rows, null) };
+    });
+  }
+
+  // How far to trust a hub's prices for one item: is there steady trade behind them, is there stock near the
+  // best price, and is that price close to what people actually paid lately? b = a book (or a Fuzzwork summary),
+  // s = summary() of the region's daily history. Reasons come back as [text key, value] for the page to word.
+  function confidence(b, s) {
+    if (!b || (b.sell == null && b.buy == null)) return { level: 'low', score: 0, why: [['cf.noOrders']] };
+    if (!s) return { level: 'low', score: 10, why: [['cf.noHistory']] };
+    var score = 100, why = [], price = s.avg30 || s.avg, iskDay = s.vol30 * price;
+    if (s.days30 < 10) { score -= 40; why.push(['cf.rare', s.days30]); }
+    else if (s.days30 < 20) { score -= 20; why.push(['cf.some', s.days30]); }
+    if (iskDay < 5e6) { score -= 35; why.push(['cf.thin', iskDay]); }
+    else if (iskDay < 5e7) { score -= 15; why.push(['cf.small', iskDay]); }
+    if (b.sell != null && price) {
+      var dev = b.sell / price - 1;
+      if (Math.abs(dev) > 0.25) { score -= 30; why.push(['cf.far', dev]); }
+      else if (Math.abs(dev) > 0.1) { score -= 10; why.push(['cf.off', dev]); }
+    }
+    // a margin needs both sides: a buy price far under what people paid lately is not a price you can count on
+    if (b.buy != null && price) {
+      var devB = b.buy / price - 1;
+      if (devB < -0.3) { score -= 35; why.push(['cf.buyFar', devB]); }
+      else if (devB < -0.15) { score -= 10; why.push(['cf.buyOff', devB]); }
+    }
+    if (s.vol30 > 0 && b.sellVol != null && b.sellVol < s.vol30 * 0.2) { score -= 15; why.push(['cf.shallow', b.sellVol / s.vol30]); }
+    if (b.sellN != null && b.sellN + (b.buyN || 0) < 5) { score -= 10; why.push(['cf.few', b.sellN + (b.buyN || 0)]); }
+    score = Math.max(0, score);
+    return { level: score >= 70 ? 'high' : score >= 40 ? 'mid' : 'low', score: score, why: why };
+  }
+  // Buying at hub A (from its sell orders) and selling at hub B: as a sell order there, or straight into its buy orders.
+  function hubTrade(a, b) {
+    if (!a || a.sell == null || !b) return null;
+    return { buyAt: a.sell, viaSell: b.sell != null ? b.sell / a.sell - 1 : null, viaBuy: b.buy != null ? b.buy / a.sell - 1 : null };
   }
 
   // ---------- station summaries (Fuzzwork) ----------
@@ -109,7 +163,7 @@
       var x = body[id] || {}, s = x.sell || {}, b = x.buy || {};
       out[id] = {
         sell: +s.orderCount > 0 ? +s.min : null, buy: +b.orderCount > 0 ? +b.max : null,
-        sellVol: +s.volume || 0, buyVol: +b.volume || 0
+        sellVol: +s.volume || 0, buyVol: +b.volume || 0, sellN: +s.orderCount || 0, buyN: +b.orderCount || 0
       };
     });
     return out;
@@ -139,10 +193,11 @@
     var last = h[h.length - 1], day = last[0];
     function avgAt(d) { for (var k = h.length - 1; k >= 0; k--) if (h[k][0] <= day - d) return h[k][1]; return null; }
     function volOver(n) { var s = 0; for (var k = h.length - 1; k >= 0 && h[k][0] > day - n; k--) s += h[k][4]; return s / n; }
-    var a7 = avgAt(7), a30 = avgAt(30);
+    var a7 = avgAt(7), a30 = avgAt(30), isk = 0, units = 0, days = 0;
+    for (var k = h.length - 1; k >= 0 && h[k][0] > day - 30; k--) { isk += h[k][1] * h[k][4]; units += h[k][4]; if (h[k][4] > 0) days++; }
     return {
       day: day, avg: last[1], chg7: a7 ? last[1] / a7 - 1 : null, chg30: a30 ? last[1] / a30 - 1 : null,
-      vol7: volOver(7), vol30: volOver(30),
+      vol7: volOver(7), vol30: volOver(30), avg30: units ? isk / units : last[1], days30: days,
       spark: h.filter(function (r) { return r[0] > day - 30; }).map(function (r) { return [r[0], r[1]]; })
     };
   }
@@ -160,12 +215,14 @@
       localStorage.setItem(LS_INDEX, JSON.stringify(idx));
     } catch (e) { /* storage full or blocked: memory only */ }
   }
+  // opt.background: a long list asking ahead of time; an item opened on screen asks urgently (and jumps the queue).
   function history(region, type, opt) {
-    var key = LS + region + ':' + type;
-    return cached('h' + region + ':' + type, 30 * 60000, function () {
+    var key = LS + region + ':' + type, qk = 'h' + region + ':' + type, urgent = !(opt && opt.background);
+    if (urgent) esiQueue.promote(qk);
+    return cached(qk, 30 * 60000, function () {
       var c = lsGet(key);
       if (c && c.exp > Date.now() && Array.isArray(c.h)) return Promise.resolve(c.h);
-      return esiQueue(function () { return getJson(ESI + '/markets/' + region + '/history/?' + DS + '&type_id=' + type, opt); })
+      return esiQueue(function () { return getJson(ESI + '/markets/' + region + '/history/?' + DS + '&type_id=' + type, opt); }, urgent, qk)
         .then(function (r) {
           var h = compactHistory(r.body).slice(-400);
           var exp = Date.parse(r.headers.get('expires') || '');
@@ -176,10 +233,11 @@
   }
 
   function historyAt(h, type, opt) { return history(GLOBAL[type] || h.region, type, opt); }
+  function regionOf(h, type) { return GLOBAL[type] || h.region; }
 
   return {
     HUBS: HUBS, hub: hub, globalRegion: globalRegion, historyAt: historyAt, getJson: getJson, limiter: limiter,
-    orders: orders, book: book, hubBook: hubBook,
+    orders: orders, book: book, hubBook: hubBook, confidence: confidence, hubTrade: hubTrade, regionOf: regionOf,
     parseAggregates: parseAggregates, stationPrices: stationPrices,
     compactHistory: compactHistory, summary: summary, history: history
   };

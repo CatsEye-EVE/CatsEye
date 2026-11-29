@@ -20,6 +20,7 @@ on:
       - 'app/mkt.js'
       - 'app/mktview.js'
       - 'data/items*.js'
+      - 'data/sysinfo.js'
       - 'app/mark.png'
       - 'data/coalitions.json'
       - 'app/bzip2.js'

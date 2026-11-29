@@ -155,8 +155,13 @@
 
     var ka = {};
     Object.keys(kaById).forEach(function (a) { if (ai[a] != null) ka[ai[a]] = kaById[a]; });
-    var fwOut = {};
-    fw.forEach(function (o) { if (kept[o.solar_system_id]) fwOut[o.solar_system_id] = o.occupier_faction_id; });
+    var fwOut = {}, fwx = {}, CONTEST = { uncontested: 0, contested: 1, vulnerable: 2, captured: 3 };
+    fw.forEach(function (o) {
+      if (!kept[o.solar_system_id]) return;
+      fwOut[o.solar_system_id] = o.occupier_faction_id;
+      var th = o.victory_points_threshold || 0;
+      fwx[o.solar_system_id] = [o.occupier_faction_id, o.owner_faction_id, CONTEST[o.contested] || 0, th ? Math.round(100 * (o.victory_points || 0) / th) : 0];
+    });
     var hOut = {};
     Object.keys(hour).forEach(function (s) { var v = hour[s]; if (v[0] || v[1] || v[2] || v[3]) hOut[s] = v; });
     var now = new Date().toISOString();
@@ -172,6 +177,7 @@
       f: prev.f || {},
       sov: sov,
       fw: fwOut,
+      fwx: fwx,
       k: K ? K.k : prev.k || {},
       kc: K ? K.kc : prev.kc || {},
       kr: K ? K.kr : prev.kr || {},

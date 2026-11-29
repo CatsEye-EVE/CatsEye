@@ -106,7 +106,8 @@
   }
   function persist() {
     var p = st.page;
-    api.save('mkt', { hub: st.hub, range: st.range, page: p && p.item != null && I ? { type: I.t[p.item][0] } : p && p.board ? { board: p.board } : null });
+    api.save('mkt', { hub: st.hub, range: st.range, cmp: st.cmp || '', tab: st.tab || 'orders', scope: st.scope || 'hub',
+      page: p && p.item != null && I ? { type: I.t[p.item][0] } : p && p.board ? { board: p.board } : null });
   }
   function restorePage(saved) {
     if (!saved) return null;
@@ -174,13 +175,19 @@
     root.addEventListener('click', onClick);
   }
   function onClick(e) {
-    var el = e.target.closest('[data-hub],[data-board],[data-item],[data-g],[data-sort],[data-range],[data-act]');
+    var el = e.target.closest('[data-hub],[data-board],[data-item],[data-g],[data-sort],[data-range],[data-act],[data-tab],[data-scope]');
     if (!el) return;
-    if (el.dataset.hub) { st.hub = el.dataset.hub; persist(); renderHubs(); renderPage(); }
+    if (el.dataset.tab) { if (item) { item.tab = st.tab = el.dataset.tab; persist(); renderTab(); } }
+    else if (el.dataset.scope) { if (item) { item.scope = st.scope = el.dataset.scope; persist(); renderTab(); } }
+    else if (el.dataset.hub) {
+      st.hub = el.dataset.hub; if (st.cmp === st.hub) st.cmp = ''; persist(); renderHubs();
+      if (item && st.page && st.page.item != null) { renderHubRows(); renderTrade(); renderTab(); } else renderPage();
+    }
     else if (el.dataset.board) { openBoard(el.dataset.board); }
     else if (el.dataset.g) { toggleGroup(el); }
     else if (el.dataset.sort) { var k = el.dataset.sort; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = k === 'name' ? 1 : -1; } renderBoardRows(); }
     else if (el.dataset.range) { st.range = +el.dataset.range; persist(); renderItemChart(); }
+    else if (el.dataset.act === 'more') { if (item) { item.more += 70; renderTab(); } }
     else if (el.dataset.act === 'star') { e.stopPropagation(); toggleWatch(+el.dataset.k); el.classList.toggle('on', isWatched(+el.dataset.k)); el.textContent = isWatched(+el.dataset.k) ? '★' : '☆'; if (st.page && st.page.board === 'watch') renderPage(); }
     else if (el.dataset.act === 'watch') { toggleWatch(st.page.item); el.textContent = t(isWatched(st.page.item) ? 'mkt.watchDel' : 'mkt.watchAdd'); el.classList.toggle('on', isWatched(st.page.item)); }
     else if (el.dataset.act === 'copy') { copyName(el); }
@@ -285,56 +292,74 @@
     return { rows: rows, sections: sections.length > 1 ? sections : [], title: title, sub: sub };
   }
   var board = null;
+  // A list at the chosen hub; with a compare hub, what buying here and selling there earns.
   function renderBoard(key) {
-    var b = board = resolve(key), main = $('mmain'), h = hub(), tok = st.token;
-    var data = rowData[st.hub] = rowData[st.hub] || {};
+    var b = board = resolve(key), main = $('mmain'), h = hub(), tok = st.token, cmp = st.cmp && st.cmp !== st.hub ? Mkt.hub(st.cmp) : null;
     main.innerHTML = '<div class="mhead"><div><h2 class="mtitle">' + esc(b.title) + '</h2><div class="msub">' +
-      esc([b.sub, t('mkt.items', b.rows.length), hubName(h)].filter(Boolean).join(' · ')) + '</div></div></div>' +
-      (b.rows.length ? '<div class="mscroll"><table class="mtable"><thead><tr>' +
-        '<th class="cstar" aria-label="' + esc(t('mkt.watch')) + '"></th>' +
-        th('name', 'mkt.item', 'cname') + th('sell', 'mkt.sell') + th('buy', 'mkt.buy') + th('margin', 'mkt.margin') +
-        '<th class="cspark">' + esc(t('mkt.trend')) + '</th>' + th('chg7', 'mkt.chg7') + th('vol', 'mkt.vol') +
-        '</tr></thead><tbody id="mrows"></tbody></table></div>' +
+      esc([b.sub, t('mkt.items', b.rows.length), hubName(h)].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<label class="mcmp"><span>' + esc(t('mkt.cmp')) + '</span><select id="mcmpSel"><option value="">' + esc(t('mkt.cmpNone')) + '</option>' +
+      Mkt.HUBS.filter(function (x) { return x.key !== st.hub; }).map(function (x) {
+        return '<option value="' + x.key + '"' + (cmp && cmp.key === x.key ? ' selected' : '') + '>' + esc(hubName(x)) + '</option>';
+      }).join('') + '</select></label></div>' +
+      (b.rows.length ? '<div class="mscroll"><table class="mtable"><thead><tr></tr></thead><tbody id="mrows"></tbody></table></div>' +
+        '<p class="mkt-src">' + esc(cmp ? t('mkt.tradeNote') : t('cf.note')) + '</p>' +
         (b.rows.length > HISTORY_ROWS ? '<p class="mnote">' + esc(t('mkt.more', HISTORY_ROWS)) + '</p>' : '')
         : '<p class="mnote">' + esc(key === 'watch' ? t('mkt.watchEmpty') : t('mkt.noHistory')) + '</p>') + srcNote();
+    $('mcmpSel').addEventListener('change', function () { st.cmp = this.value; st.sort = null; persist(); renderPage(); });
     if (!b.rows.length) return;
     renderBoardRows();
     var ids = b.rows.map(function (k) { return I.t[k][0]; });
-    Mkt.stationPrices(h.station, ids).then(function (p) {
-      if (tok !== st.token) return;
-      b.rows.forEach(function (k) {
-        var x = p[I.t[k][0]] || {}, d = data[k] = data[k] || {};
-        d.sell = x.sell; d.buy = x.buy; d.margin = x.sell && x.buy ? (x.sell - x.buy) / x.sell : null;
-      });
-      renderBoardRows();
-    }, function (e) { if (tok === st.token) flash(t('mkt.fail', e.message)); });
-    var order = sortedRows().slice(0, HISTORY_ROWS), pending = 0;
-    order.forEach(function (k) {
-      if (data[k] && data[k].hist) return;
-      pending++;
-      Mkt.historyAt(h, I.t[k][0]).then(function (hist) {
+    [h].concat(cmp ? [cmp] : []).forEach(function (hx) {
+      var data = rowData[hx.key] = rowData[hx.key] || {};
+      Mkt.stationPrices(hx.station, ids).then(function (p) {
         if (tok !== st.token) return;
-        var s = Mkt.summary(hist), d = data[k] = data[k] || {};
-        d.hist = true; d.chg7 = s ? s.chg7 : null; d.vol = s ? s.vol7 : 0; d.spark = s ? s.spark : [];
-        updateRow(k);
-      }, function () { if (tok !== st.token) return; var d = data[k] = data[k] || {}; d.hist = true; d.vol = null; updateRow(k); });
+        b.rows.forEach(function (k) {
+          var x = p[I.t[k][0]] || {}, d = data[k] = data[k] || {};
+          d.sell = x.sell; d.buy = x.buy; d.margin = x.sell && x.buy ? (x.sell - x.buy) / x.sell : null;
+          d.book = { sell: x.sell, buy: x.buy, sellVol: null, sellN: x.sellN, buyN: x.buyN };
+          rate(d);
+        });
+        renderBoardRows();
+      }, function (e) { if (tok === st.token) flash(t('mkt.fail', e.message)); });
+      sortedRows().slice(0, HISTORY_ROWS).forEach(function (k) {
+        if (data[k] && data[k].hist) return;
+        Mkt.historyAt(hx, I.t[k][0], { background: true }).then(function (hist) {
+          if (tok !== st.token) return;
+          var sm = Mkt.summary(hist), d = data[k] = data[k] || {};
+          d.hist = true; d.sum = sm; d.chg7 = sm ? sm.chg7 : null; d.vol = sm ? sm.vol30 : 0; d.spark = sm ? sm.spark : [];
+          rate(d); updateRow(k);
+        }, function () { if (tok !== st.token) return; var d = data[k] = data[k] || {}; d.hist = true; d.vol = null; rate(d); updateRow(k); });
+      });
     });
   }
-  function th(key, label, cls) {
+  function rate(d) { if (d.book && d.hist) { d.cf = Mkt.confidence(d.book, d.sum); d.cfs = d.cf.score; } }
+  function boardHeads() {
+    var cmp = st.cmp && st.cmp !== st.hub ? Mkt.hub(st.cmp) : null, a = hubName(hub());
+    var star = '<th class="cstar" aria-label="' + esc(t('mkt.watch')) + '"></th>' + th('name', 'mkt.item', 'cname');
+    if (!cmp) return star + th('sell', 'mkt.sell') + th('buy', 'mkt.buy') + th('margin', 'mkt.margin') + '<th class="cspark">' + esc(t('mkt.trend')) + '</th>' +
+      th('chg7', 'mkt.chg7') + th('vol', 'mkt.vol') + th('cfs', 'cf.title');
+    var bn = hubName(cmp);
+    return star + th('sell', null, null, t('mkt.sellAt', a)) + th('bsell', null, null, t('mkt.sellAt', bn)) + th('viaSell', 'mkt.viaSell') +
+      th('bbuy', null, null, t('mkt.buyAt', bn)) + th('viaBuy', 'mkt.viaBuy') + th('bvol', null, null, t('mkt.volAt', bn)) + th('bcfs', 'cf.title');
+  }
+  function th(key, label, cls, text) {
     var on = st.sort === key;
-    return '<th class="' + (cls || 'cnum') + '"><button type="button" class="sortbtn' + (on ? ' on' : '') + '" data-sort="' + key + '">' + esc(t(label)) +
+    return '<th class="' + (cls || 'cnum') + '"><button type="button" class="sortbtn' + (on ? ' on' : '') + '" data-sort="' + key + '">' + esc(text || t(label)) +
       (on ? (st.dir > 0 ? ' ↑' : ' ↓') : '') + '</button></th>';
+  }
+  // the numbers a row shows, in one place so sorting and drawing agree
+  function rowVals(k) {
+    var d = (rowData[st.hub] || {})[k] || {}, cmp = st.cmp && st.cmp !== st.hub ? st.cmp : null, e = cmp ? ((rowData[cmp] || {})[k] || {}) : {};
+    var tr = cmp ? Mkt.hubTrade({ sell: d.sell }, { sell: e.sell, buy: e.buy }) : null;
+    return { d: d, e: e, name: itemName(k), sell: d.sell, buy: d.buy, margin: d.margin, chg7: d.chg7, vol: d.vol, cfs: d.cfs,
+      bsell: e.sell, bbuy: e.buy, bvol: e.vol, bcfs: e.cfs, viaSell: tr ? tr.viaSell : null, viaBuy: tr ? tr.viaBuy : null };
   }
   function sortedRows() {
     if (!board) return [];
-    var rows = board.rows.slice(), data = rowData[st.hub] || {}, key = st.sort, dir = st.dir;
+    var rows = board.rows.slice(), key = st.sort, dir = st.dir;
     if (!key) return rows;
-    var val = function (k) {
-      if (key === 'name') return itemName(k);
-      var d = data[k]; return d ? d[key] : null;
-    };
     return rows.sort(function (a, b) {
-      var x = val(a), y = val(b);
+      var x = rowVals(a)[key], y = rowVals(b)[key];
       if (key === 'name') return dir * String(x).localeCompare(String(y), locale());
       var nx = x == null || !isFinite(x), ny = y == null || !isFinite(y);
       if (nx || ny) return nx - ny;
@@ -344,24 +369,41 @@
   function renderBoardRows() {
     var body = $('mrows');
     if (!body || !board) return;
-    var heads = document.querySelectorAll('#mmain thead th');
-    if (heads.length) {
-      var tr = heads[0].parentNode;
-      tr.innerHTML = '<th class="cstar" aria-label="' + esc(t('mkt.watch')) + '"></th>' + th('name', 'mkt.item', 'cname') + th('sell', 'mkt.sell') + th('buy', 'mkt.buy') +
-        th('margin', 'mkt.margin') + '<th class="cspark">' + esc(t('mkt.trend')) + '</th>' + th('chg7', 'mkt.chg7') + th('vol', 'mkt.vol');
-    }
+    var head = document.querySelector('#mmain thead tr');
+    if (head) head.innerHTML = boardHeads();
     var rows = sortedRows(), secAt = {};
-    if (!st.sort) board.sections.forEach(function (s) { secAt[s[0]] = s[1]; });
+    if (!st.sort) board.sections.forEach(function (x) { secAt[x[0]] = x[1]; });
     body.innerHTML = rows.map(function (k, n) {
-      return (secAt[n] != null ? '<tr class="msec"><td colspan="8">' + esc(groupName(secAt[n])) + '</td></tr>' : '') + rowHtml(k);
+      return (secAt[n] != null ? '<tr class="msec"><td colspan="9">' + esc(groupName(secAt[n])) + '</td></tr>' : '') + rowHtml(k);
     }).join('');
   }
+  function cfBadge(cf) {
+    if (!cf) return '<span class="mdim">…</span>';
+    var why = cf.why.map(cfWhy).join(' · ');
+    return '<span class="cf cf-' + cf.level + '" title="' + esc(why || t('cf.ok')) + '">' + esc(t('cf.' + cf.level)) + '</span>';
+  }
+  function cfWhy(w) {
+    var v = w[1];
+    if (w[0] === 'cf.thin' || w[0] === 'cf.small') v = isk(v) + ' ISK';
+    else if (w[0] === 'cf.far' || w[0] === 'cf.off' || w[0] === 'cf.buyFar' || w[0] === 'cf.buyOff') v = (v > 0 ? '+' : '') + nf(v * 100, 0) + '%';
+    else if (w[0] === 'cf.shallow') v = nf(v * 100, 0) + '%';
+    return t(w[0], v);
+  }
   function rowHtml(k) {
-    var d = (rowData[st.hub] || {})[k] || {}, on = isWatched(k);
+    var v = rowVals(k), on = isWatched(k), cmp = st.cmp && st.cmp !== st.hub;
+    var cells = cmp
+      ? '<td class="cnum">' + esc(isk(v.sell)) + '</td><td class="cnum">' + esc(isk(v.bsell)) + '</td><td class="cnum">' + gainHtml(v.viaSell) + '</td>' +
+        '<td class="cnum">' + esc(isk(v.bbuy)) + '</td><td class="cnum">' + gainHtml(v.viaBuy) + '</td><td class="cnum">' + esc(v.e.hist ? qty(v.bvol) : '…') + '</td>' +
+        '<td class="cnum">' + cfBadge(v.e.cf) + '</td>'
+      : '<td class="cnum">' + esc(isk(v.sell)) + '</td><td class="cnum">' + esc(isk(v.buy)) + '</td><td class="cnum">' + esc(pctTxt(v.margin)) + '</td>' +
+        '<td class="cspark">' + spark(v.d.spark) + '</td><td class="cnum">' + chgHtml(v.chg7) + '</td><td class="cnum">' + esc(v.d.hist ? qty(v.vol) : '…') + '</td>' +
+        '<td class="cnum">' + cfBadge(v.d.cf) + '</td>';
     return '<tr data-item="' + k + '" id="mr' + k + '"><td class="cstar"><button type="button" class="star' + (on ? ' on' : '') + '" data-act="star" data-k="' + k + '" aria-label="' + esc(t('mkt.watch')) + '">' + (on ? '★' : '☆') + '</button></td>' +
-      '<td class="cname"><span class="iname">' + icon(k, 24) + '<span>' + esc(itemName(k)) + '</span></span></td>' +
-      '<td class="cnum">' + esc(isk(d.sell)) + '</td><td class="cnum">' + esc(isk(d.buy)) + '</td><td class="cnum">' + esc(pctTxt(d.margin)) + '</td>' +
-      '<td class="cspark">' + spark(d.spark) + '</td><td class="cnum">' + chgHtml(d.chg7) + '</td><td class="cnum">' + esc(d.hist ? qty(d.vol) : '…') + '</td></tr>';
+      '<td class="cname"><span class="iname">' + icon(k, 24) + '<span>' + esc(itemName(k)) + '</span></span></td>' + cells + '</tr>';
+  }
+  function gainHtml(x) {
+    if (x == null || !isFinite(x)) return '<span class="mdim">–</span>';
+    return '<span class="' + (x > 0 ? 'gain' : 'loss') + '">' + (x > 0 ? '+' : '') + esc(nf(x * 100, 1)) + '%</span>';
   }
   function updateRow(k) {
     var tr = $('mr' + k);
@@ -388,12 +430,15 @@
     main.insertBefore(p, main.firstChild);
   }
 
-  // ---------- item: five hubs, chart, order book ----------
-  var item = null;   // {k, books: {hubKey: book|Error}, hist}
+  // ---------- item: like the market window ----------
+  // Hubs side by side (sell, buy, margin, units a day, how far to trust it), what moving it to another hub earns,
+  // then the order book (sellers and buyers with jumps, quantity, price, location, expiry) or the price history.
+  var item = null;
   function renderItem(k) {
     var r = I.t[k], main = $('mmain'), tok = st.token, en = I.n[k], name = itemName(k), on = isWatched(k);
     var gReg = Mkt.globalRegion(r[0]);
-    item = { k: k, books: {}, hist: null, hubs: gReg ? [{ key: 'global', region: gReg, station: null }] : Mkt.HUBS };
+    item = { k: k, id: r[0], hubs: gReg ? [{ key: 'global', region: gReg, station: null, system: 30000142 }] : Mkt.HUBS,
+      books: {}, hists: {}, tab: st.tab === 'history' ? 'history' : 'orders', scope: st.scope === 'all' ? 'all' : 'hub', more: 30 };
     main.innerHTML =
       (st.back ? '<button type="button" class="link mback" data-act="back">' + esc(t('mkt.back')) + '</button>' : '') +
       '<div class="mhead mitem">' + icon(k, 64) + '<div class="mhead-txt"><h2 class="mtitle">' + esc(name) + '</h2><div class="msub">' +
@@ -402,46 +447,70 @@
       '<button type="button" class="mbtn" data-act="copy">' + esc(t('copy')) + '</button></div></div></div>' +
       '<div class="mscroll"><table class="mtable mhubs-t"><thead><tr><th class="cname">' + esc(t('mkt.hub')) + '</th>' +
       '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.margin')) + '</th>' +
-      '<th class="cnum">' + esc(t('mkt.sellVol')) + '</th><th class="cnum">' + esc(t('mkt.buyVol')) + '</th></tr></thead><tbody id="mhubrows"></tbody></table></div>' +
-      '<p class="mkt-src">' + esc(t('mkt.depth')) + '</p>' +
-      '<div class="mtiles" id="mtiles"></div>' +
-      '<section class="mchart-box"><div class="mchart-head"><div class="mranges" role="group">' +
-      [[30, 'mkt.range1m'], [90, 'mkt.range3m'], [365, 'mkt.range1y']].map(function (x) {
-        return '<button type="button" class="mode" data-range="' + x[0] + '" aria-pressed="' + (st.range === x[0]) + '">' + esc(t(x[1])) + '</button>';
-      }).join('') + '</div><span class="mchart-title" id="mctitle"></span></div>' +
-      '<div class="mchart" id="mchart" tabindex="0"></div>' +
-      '<details class="mdaily"><summary>' + esc(t('mkt.table')) + '</summary><div class="mscroll" id="mdaily"></div></details></section>' +
-      '<div class="mbooks" id="mbooks"></div>' + srcNote();
-    renderHubRows();
+      '<th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('mkt.sellVol')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead>' +
+      '<tbody id="mhubrows"></tbody></table></div><p class="mcfwhy" id="mcfwhy"></p>' +
+      (gReg ? '' : '<div class="msec-h" id="mtradeH"></div><div class="mscroll"><table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.sellTo')) + '</th>' +
+        '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.viaSell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.viaBuy')) + '</th>' +
+        '<th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead><tbody id="mtrade"></tbody></table></div>' +
+        '<p class="mkt-src">' + esc(t('mkt.tradeNote')) + '</p>') +
+      '<div class="mtabs" role="tablist"><button type="button" role="tab" data-tab="orders" aria-selected="' + (item.tab === 'orders') + '">' + esc(t('mkt.tabOrders')) + '</button>' +
+      '<button type="button" role="tab" data-tab="history" aria-selected="' + (item.tab === 'history') + '">' + esc(t('mkt.tabHistory')) + '</button></div>' +
+      '<div id="mtabbody" class="mtabbody"></div>' + srcNote();
+    renderHubRows(); renderTrade(); renderTab();
     item.hubs.forEach(function (h) {
-      Mkt.hubBook(h, r[0]).then(function (b) { if (tok === st.token) { item.books[h.key] = b; renderHubRows(); renderTiles(); renderBooks(); } },
-        function (e) { if (tok === st.token) { item.books[h.key] = e; renderHubRows(); renderBooks(); } });
+      Mkt.hubBook(h, r[0]).then(function (bk) {
+        if (tok !== st.token) return;
+        item.books[h.key] = bk; renderHubRows(); renderTrade();
+        if (h.key === itemHub().key && item.tab === 'orders') renderTab();
+      }, function (e) { if (tok === st.token) { item.books[h.key] = e; renderHubRows(); if (h.key === itemHub().key) renderTab(); } });
+      Mkt.historyAt(h, r[0]).then(function (hist) {
+        if (tok !== st.token) return;
+        item.hists[h.key] = hist; renderHubRows(); renderTrade();
+        if (h.key === itemHub().key && item.tab === 'history') renderTab();
+      }, function (e) { if (tok === st.token) { item.hists[h.key] = e; renderHubRows(); if (h.key === itemHub().key && item.tab === 'history') renderTab(); } });
     });
-    renderTiles(); renderBooks();
-    renderItemChart();
   }
+  function bookOf(key) { var b = item && item.books[key]; return b && !(b instanceof Error) ? b : null; }
+  function sumOf(key) { var h = item && item.hists[key]; return h && !(h instanceof Error) ? Mkt.summary(h) : null; }
+  function cfOf(key) { var b = bookOf(key), h = item && item.hists[key]; return b && h ? Mkt.confidence(b.st, h instanceof Error ? null : Mkt.summary(h)) : null; }
   function renderHubRows() {
     var body = $('mhubrows');
     if (!body || !item) return;
     var best = { sell: null, buy: null };
     item.hubs.forEach(function (h) {
-      var b = item.books[h.key];
-      if (!b || b instanceof Error) return;
-      if (b.sell != null && (best.sell == null || b.sell < best.sell)) best.sell = b.sell;
-      if (b.buy != null && (best.buy == null || b.buy > best.buy)) best.buy = b.buy;
+      var b = bookOf(h.key);
+      if (!b) return;
+      if (b.st.sell != null && (best.sell == null || b.st.sell < best.sell)) best.sell = b.st.sell;
+      if (b.st.buy != null && (best.buy == null || b.st.buy > best.buy)) best.buy = b.st.buy;
     });
     body.innerHTML = item.hubs.map(function (h) {
-      var b = item.books[h.key], cur = h.key === itemHub().key;
-      var cells;
-      if (!b) cells = '<td class="cnum mdim" colspan="5">' + esc(t('mkt.loading')) + '</td>';
-      else if (b instanceof Error) cells = '<td class="cnum mfail" colspan="5">' + esc(t('mkt.fail', b.message)) + '</td>';
+      var raw = item.books[h.key], b = bookOf(h.key), sm = sumOf(h.key), cur = h.key === itemHub().key, cells;
+      if (!raw) cells = '<td class="cnum mdim" colspan="6">' + esc(t('mkt.loading')) + '</td>';
+      else if (raw instanceof Error) cells = '<td class="cnum mfail" colspan="6">' + esc(t('mkt.fail', raw.message)) + '</td>';
       else {
-        var margin = b.sell && b.buy ? (b.sell - b.buy) / b.sell : null;
-        cells = '<td class="cnum">' + priceCell(b.sell, b.sell != null && b.sell === best.sell, 'mkt.lowest') + '</td>' +
-          '<td class="cnum">' + priceCell(b.buy, b.buy != null && b.buy === best.buy, 'mkt.highest') + '</td>' +
-          '<td class="cnum">' + esc(pctTxt(margin)) + '</td><td class="cnum">' + esc(qty(b.sellVol)) + '</td><td class="cnum">' + esc(qty(b.buyVol)) + '</td>';
+        var x = b.st, margin = x.sell && x.buy ? (x.sell - x.buy) / x.sell : null;
+        cells = '<td class="cnum">' + priceCell(x.sell, x.sell != null && x.sell === best.sell, 'mkt.lowest') + '</td>' +
+          '<td class="cnum">' + priceCell(x.buy, x.buy != null && x.buy === best.buy, 'mkt.highest') + '</td>' +
+          '<td class="cnum">' + esc(pctTxt(margin)) + '</td><td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td>' +
+          '<td class="cnum">' + esc(qty(x.sellVol)) + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td>';
       }
       return '<tr class="' + (cur ? 'cur' : '') + '"' + (h.station ? ' data-hub="' + h.key + '"' : '') + '><td class="cname"><span class="hubdot" aria-hidden="true"></span>' + esc(placeName(h)) + '</td>' + cells + '</tr>';
+    }).join('');
+    var cf = cfOf(itemHub().key), why = $('mcfwhy');
+    if (why) why.textContent = cf ? t('cf.line', placeName(itemHub()), t('cf.' + cf.level), cf.why.length ? cf.why.map(cfWhy).join(' · ') : t('cf.ok')) + ' ' + t('mkt.depth') : '';
+  }
+  // Buying at the chosen hub, selling at each of the others (as a sell order there, or into its buy orders).
+  function renderTrade() {
+    var body = $('mtrade');
+    if (!body || !item) return;
+    var a = itemHub(), ab = bookOf(a.key);
+    $('mtradeH').textContent = t('mkt.tradeTitle', placeName(a), ab && ab.st.sell != null ? fullIsk(ab.st.sell) : '…');
+    body.innerHTML = item.hubs.filter(function (h) { return h.key !== a.key; }).map(function (h) {
+      var b = bookOf(h.key), sm = sumOf(h.key), tr = ab && b ? Mkt.hubTrade(ab.st, b.st) : null;
+      return '<tr><td class="cname">' + esc(placeName(h)) + '</td>' +
+        '<td class="cnum">' + esc(b ? fullIsk(b.st.sell) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaSell) + '</td>' +
+        '<td class="cnum">' + esc(b ? fullIsk(b.st.buy) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaBuy) + '</td>' +
+        '<td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td></tr>';
     }).join('');
   }
   function priceCell(v, best, label) {
@@ -451,55 +520,83 @@
   function tile(label, value, note) {
     return '<div class="mtile"><div class="mtile-l">' + esc(label) + '</div><div class="mtile-v">' + value + '</div>' + (note ? '<div class="mtile-n">' + esc(note) + '</div>' : '') + '</div>';
   }
+  function renderTab() {
+    var box = $('mtabbody');
+    if (!box || !item) return;
+    document.querySelectorAll('#mmain [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === item.tab)); });
+    if (item.tab === 'history') {
+      box.innerHTML = '<div class="mtiles" id="mtiles"></div>' +
+        '<section class="mchart-box"><div class="mchart-head"><div class="mranges" role="group">' +
+        [[30, 'mkt.range1m'], [90, 'mkt.range3m'], [365, 'mkt.range1y']].map(function (x) {
+          return '<button type="button" class="mode" data-range="' + x[0] + '" aria-pressed="' + (st.range === x[0]) + '">' + esc(t(x[1])) + '</button>';
+        }).join('') + '</div><span class="mchart-title" id="mctitle"></span></div>' +
+        '<div class="mchart" id="mchart" tabindex="0"></div>' +
+        '<details class="mdaily"><summary>' + esc(t('mkt.table')) + '</summary><div class="mscroll" id="mdaily"></div></details></section>';
+      renderTiles(); renderItemChart();
+      return;
+    }
+    renderOrders(box);
+  }
+  // The order book like the market window: sellers cheapest first, buyers dearest first.
+  function renderOrders(box) {
+    var h = itemHub(), raw = item.books[h.key];
+    var scope = '<div class="mscope" role="group">' + ['hub', 'all'].map(function (x) {
+      return '<button type="button" class="mode" data-scope="' + x + '" aria-pressed="' + (item.scope === x) + '"' + (!h.station ? ' disabled' : '') + '>' + esc(t(x === 'hub' ? 'mkt.scopeHub' : 'mkt.scopeAll', placeName(h))) + '</button>';
+    }).join('') + '</div>';
+    if (!raw) { box.innerHTML = scope + '<p class="mnote">' + esc(t('mkt.loading')) + '</p>'; return; }
+    if (raw instanceof Error) { box.innerHTML = scope + '<p class="mnote mfail">' + esc(t('mkt.fail', raw.message)) + '</p>'; return; }
+    if (!sysReady) api.loadSysInfo().then(function () { sysReady = true; if (item && item.tab === 'orders') renderTab(); }, function () { sysReady = true; });
+    var bk = item.scope === 'all' ? raw.all : raw.st, now = Date.now();
+    var exp = function (o) {
+      var left = o.exp - now;
+      if (!(left > 0)) return t('mkt.expired');
+      var d = Math.floor(left / 864e5), hh = Math.floor(left % 864e5 / 36e5);
+      return t('mkt.expIn', d, hh);
+    };
+    var where = function (o) { return api.locName(o.loc, o.sys); };
+    var jumps = function (o) { var n = api.jumps(h.system, o.sys); return n == null ? '–' : n === 0 ? t('mkt.here') : String(n); };
+    var range = function (o) {
+      var r = o.range;
+      return r === 'station' ? t('rg.station') : r === 'solarsystem' ? t('rg.system') : r === 'region' ? t('rg.region') : /^\d+$/.test(r) ? t('rg.jumps', r) : r;
+    };
+    var table = function (rows, buy) {
+      if (!rows.length) return '<p class="mnote">' + esc(t('mkt.noOrders')) + '</p>';
+      return '<div class="mscroll"><table class="mtable morders"><thead><tr><th class="cnum">' + esc(t('mkt.jumps')) + '</th><th class="cnum">' + esc(t('mkt.qty')) + '</th>' +
+        '<th class="cnum">' + esc(t('mkt.price')) + '</th><th class="cname">' + esc(t('mkt.where')) + '</th>' +
+        (buy ? '<th class="cname">' + esc(t('mkt.range')) + '</th><th class="cnum">' + esc(t('mkt.minQty')) + '</th>' : '') + '<th class="cnum">' + esc(t('mkt.expires')) + '</th></tr></thead><tbody>' +
+        rows.slice(0, item.more).map(function (o) {
+          return '<tr><td class="cnum">' + esc(jumps(o)) + '</td><td class="cnum">' + esc(nf(o.q, 0)) + '</td><td class="cnum mprice">' + esc(fullIsk(o.p)) + '</td>' +
+            '<td class="cname mloc">' + esc(where(o)) + '</td>' + (buy ? '<td class="cname">' + esc(range(o)) + '</td><td class="cnum">' + esc(nf(o.min, 0)) + '</td>' : '') +
+            '<td class="cnum mdim">' + esc(exp(o)) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    };
+    var more = bk.sells.length > item.more || bk.buys.length > item.more;
+    box.innerHTML = scope +
+      '<div class="mbook-h">' + esc(t('mkt.sellers')) + ' <span>' + esc(t('mkt.nOrders', bk.sells.length)) + '</span></div>' + table(bk.sells, false) +
+      '<div class="mbook-h">' + esc(t('mkt.buyers')) + ' <span>' + esc(t('mkt.nOrders', bk.buys.length)) + '</span></div>' + table(bk.buys, true) +
+      (more ? '<button type="button" class="link" data-act="more">' + esc(t('mkt.moreOrders')) + '</button>' : '');
+  }
+  var sysReady = false;
   function renderTiles() {
     var box = $('mtiles');
     if (!box || !item) return;
-    var h = itemHub(), b = item.books[h.key], s = item.hist ? Mkt.summary(item.hist) : null;
-    var ok = b && !(b instanceof Error);
-    var avg30 = null;
-    if (item.hist && item.hist.length) {
-      var last = item.hist[item.hist.length - 1][0], n = 0, sum = 0;
-      item.hist.forEach(function (r) { if (r[0] > last - 30) { sum += r[1] * r[4]; n += r[4]; } });
-      avg30 = n ? sum / n : null;
-    }
+    var h = itemHub(), b = bookOf(h.key), s = sumOf(h.key);
     box.innerHTML =
-      tile(t('mkt.sell') + ' · ' + placeName(h), esc(ok ? fullIsk(b.sell) : '…')) +
-      tile(t('mkt.buy') + ' · ' + placeName(h), esc(ok ? fullIsk(b.buy) : '…')) +
-      tile(t('mkt.avg30'), esc(isk(avg30))) +
+      tile(t('mkt.sell') + ' · ' + placeName(h), esc(b ? fullIsk(b.st.sell) : '…')) +
+      tile(t('mkt.buy') + ' · ' + placeName(h), esc(b ? fullIsk(b.st.buy) : '…')) +
+      tile(t('mkt.avg30'), esc(s ? isk(s.avg30) : '…')) +
       tile(t('mkt.chg7'), s ? chgHtml(s.chg7) : '…') +
       tile(t('mkt.chg30'), s ? chgHtml(s.chg30) : '…') +
-      tile(t('mkt.vol'), esc(s ? qty(s.vol7) : '…'), t('mkt.volNote'));
-  }
-  function renderBooks() {
-    var box = $('mbooks');
-    if (!box || !item) return;
-    var h = itemHub(), b = item.books[h.key];
-    if (!b) { box.innerHTML = ''; return; }
-    if (b instanceof Error) { box.innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', b.message)) + '</p>'; return; }
-    var table = function (title, rows) {
-      return '<div class="mbook"><div class="mbook-h">' + esc(title) + ' · ' + esc(placeName(h)) + '</div>' +
-        (rows.length ? '<table class="mtable"><thead><tr><th class="cnum">' + esc(t('mkt.price')) + '</th><th class="cnum">' + esc(t('mkt.qty')) + '</th></tr></thead><tbody>' +
-          rows.map(function (o) { return '<tr><td class="cnum">' + esc(fullIsk(o[0])) + '</td><td class="cnum">' + esc(nf(o[1], 0)) + '</td></tr>'; }).join('') + '</tbody></table>'
-          : '<p class="mnote">' + esc(t('mkt.noOrders')) + '</p>') + '</div>';
-    };
-    box.innerHTML = table(t('mkt.sellOrders'), b.sells) + table(t('mkt.buyOrders'), b.buys);
+      tile(t('mkt.vol'), esc(s ? qty(s.vol30) : '…'), t('mkt.volNote30'));
   }
   function renderItemChart() {
-    if (!item) return;
+    if (!item || !$('mchart')) return;
     document.querySelectorAll('#mmain [data-range]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.range === st.range)); });
-    var h = itemHub(), tok = st.token, k = item.k;
+    var h = itemHub(), hist = item.hists[h.key], box = $('mchart');
     $('mctitle').textContent = t('mkt.chartTitle', h.station ? api.regionName(h.region) : t('mkt.global'));
-    var box = $('mchart');
-    if (!item.hist || item.histHub !== h.key) {
-      box.innerHTML = '<p class="mnote">' + esc(t('mkt.loading')) + '</p>';
-      Mkt.historyAt(h, I.t[k][0]).then(function (hist) {
-        if (tok !== st.token || !item || item.k !== k) return;
-        item.hist = hist; item.histHub = h.key;
-        chart(box, hist); renderTiles(); renderDaily();
-      }, function (e) { if (tok === st.token) box.innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', e.message)) + '</p>'; });
-      return;
-    }
-    chart(box, item.hist); renderDaily();
+    if (!hist) { box.innerHTML = '<p class="mnote">' + esc(t('mkt.loading')) + '</p>'; return; }
+    if (hist instanceof Error) { box.innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', hist.message)) + '</p>'; return; }
+    chart(box, hist); renderDaily();
   }
   function rangeRows(hist) {
     var today = Math.floor(Date.now() / 864e5);
@@ -508,7 +605,8 @@
   function renderDaily() {
     var box = $('mdaily');
     if (!box || !item) return;
-    var rows = rangeRows(item.hist).slice().reverse();
+    var hist = item.hists[itemHub().key];
+    var rows = rangeRows(hist instanceof Error ? [] : hist).slice().reverse();
     if (!rows.length) { box.innerHTML = '<p class="mnote">' + esc(t('mkt.noHistory')) + '</p>'; return; }
     box.innerHTML = '<table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.date')) + '</th><th class="cnum">' + esc(t('mkt.avg')) + '</th><th class="cnum">' +
       esc(t('mkt.high')) + '</th><th class="cnum">' + esc(t('mkt.low')) + '</th><th class="cnum">' + esc(t('mkt.vol')) + '</th><th class="cnum">' + esc(t('mkt.orders')) + '</th></tr></thead><tbody>' +
@@ -666,6 +764,9 @@
     var saved = api.load('mkt', {}) || {};
     if (saved.hub && Mkt.HUBS.some(function (h) { return h.key === saved.hub; })) st.hub = saved.hub;
     if ([30, 90, 365].indexOf(saved.range) >= 0) st.range = saved.range;
+    st.cmp = Mkt.HUBS.some(function (h) { return h.key === saved.cmp; }) ? saved.cmp : '';
+    st.tab = saved.tab === 'history' ? 'history' : 'orders';
+    st.scope = saved.scope === 'all' ? 'all' : 'hub';
     st.saved = saved.page || null;
   }
   function show() {
@@ -675,8 +776,8 @@
       if (window.ResizeObserver) {
         var lastW = 0;
         ro = new ResizeObserver(function () {
-          var b = $('mchart'); if (!b || !item || !item.hist || !shown) return;
-          if (Math.abs(b.clientWidth - lastW) > 8) { lastW = b.clientWidth; chart(b, item.hist); }
+          var b = $('mchart'), hh = item && item.hists[itemHub().key]; if (!b || !hh || hh instanceof Error || !shown) return;
+          if (Math.abs(b.clientWidth - lastW) > 8) { lastW = b.clientWidth; chart(b, hh); }
         });
         ro.observe($('mkt'));
       }
