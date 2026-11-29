@@ -94,9 +94,13 @@ def get_json(url, data=None, with_time=False):
         return body
 
 
+# Korean names as players say them, where that differs from the Korean client (user, 2026-11-29).
+KO_NAMES = {'Pochven': '포치벤', 'Turnur': '터너'}
+
+
 def names4(n):
     en = n.get('en', '')
-    return [n.get('ko') or en, en, n.get('ru') or en, n.get('ja') or en]
+    return [KO_NAMES.get(en) or n.get('ko') or en, en, n.get('ru') or en, n.get('ja') or en]
 
 
 def build_static(zf):

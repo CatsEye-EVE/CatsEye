@@ -7,7 +7,7 @@ coalitions, last-hour activity, Turnur/Thera links and Pochven exits, all in one
 Korean, English, Russian and Japanese.
 
 EVE Online 뉴 에덴 2D 지도입니다. Dotlan으로 캡 점프 경로를 짜는 게 너무 번거로워서 만들었습니다.
-경로, 캡 점프 사거리, 소버린티와 코얼리전, 지난 1시간 활동, 투르누르·테라 연결, 포시벤 출구까지
+경로, 캡 점프 사거리, 소버린티와 코얼리전, 지난 1시간 활동, 터너·테라 연결, 포치벤 출구까지
 한 화면에서 봅니다. 한국어, 영어, 러시아어, 일본어로 쓸 수 있습니다.
 
 ![Coalition view](assets/screenshot.jpg)
@@ -43,7 +43,7 @@ complain the first time: More info, then Run anyway.
 
 색칠은 보안, 소버린티, 코얼리전, 킬 참여 캐릭(7일·90일), 지난 1시간(함선 킬, NPC 킬, 점프), 내
 즐겨찾기 중에 고릅니다. 활동이 많은 곳일수록 원이 커지고 빨개지며, 지도 위 작은 범례에 실제 숫자가
-나옵니다. 경로는 최단과 안전을 나란히 보여 주고, 피할 항성계를 빼거나 배 크기가 맞으면 투르누르·테라를
+나옵니다. 경로는 최단과 안전을 나란히 보여 주고, 피할 항성계를 빼거나 배 크기가 맞으면 터너·테라를
 거쳐 갑니다.
 
 게이트 캠프는 로섹·널만 봅니다. 하이섹 킬은 거의 퍽치기라 뺐습니다. 표시를 켜 두면 zKillboard의 최근
