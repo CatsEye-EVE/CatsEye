@@ -23,7 +23,12 @@
     <div class="brand">
       <img class="brand-mark" src="app/mark.png" alt="" width="40" height="21">
       <span class="brand-name" data-t="brand">Cat's Eye</span>
+      <a class="brand-ver" id="brandVer" target="_blank" rel="noopener" hidden></a>
       <span class="brand-sub" id="brandSub"></span>
+    </div>
+    <div class="views" id="views" role="tablist" hidden>
+      <button type="button" class="view-tab" data-view="map" role="tab" aria-selected="true" data-t="view.map">지도</button>
+      <button type="button" class="view-tab" data-view="mkt" role="tab" aria-selected="false" data-t="view.mkt">시세</button>
     </div>
     <div class="search">
       <label class="sr" for="q" data-t="searchPh">항성계 찾기</label>
@@ -88,6 +93,8 @@
     <div class="map-legend" id="mapLegend" role="button" tabindex="0" hidden></div>
     <p class="hint" data-t="hint"></p>
   </main>
+
+  <section class="mkt" id="mkt" hidden></section>
 
   <aside class="side" id="side">
     <button type="button" class="sheet-toggle" id="sheetToggle" aria-expanded="true">접기</button>
@@ -166,8 +173,11 @@
   </aside>
 </div>
 <!-- /body -->
+<script src="app/version.js"></script>
 <script src="app/i18n.js"></script>
 <script src="app/coal.js"></script>
+<script src="app/mkt.js"></script>
+<script src="app/mktview.js"></script>
 <script src="app/map.js"></script>
 </body>
 </html>

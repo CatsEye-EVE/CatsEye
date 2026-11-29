@@ -187,5 +187,5 @@
     };
   }
 
-  return { buildLive: buildLive, getJson: getJson };
+  return { buildLive: buildLive, getJson: getJson, REPO: REPO };
 });

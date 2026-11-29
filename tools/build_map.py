@@ -37,6 +37,10 @@ Formats (indices refer to the arrays in WC_MAP):
   WC_LIVE.camp = [[systemId, eventType, defenderAllianceIdx|-1, startUTC, defenderScore, attackersScore]]
   WC_LIVE.h = {systemId: [shipKills, podKills, npcKills, jumps]} — ESI's last hour; WC_LIVE.hAt = its time
   WC_LIVE.wh = {at, list: [[hub 'thera'|'turnur', exitSystemId|0, exitName, exitClass, size, expiresAt, type]]}
+  data/items.js     window.WC_ITEMS — everything on the regional market, for the price tab (app/mkt.js):
+                    {v, sde, g: [[marketGroupId, parentIdx|-1, ko, en, ru, ja]] (parents first),
+                     t: [[typeId, groupIdx, m3, blueprint 0|1]], n: [English names, same order as t]}
+  data/items_ko.js / _ru.js / _ja.js  WC_ITEMS_N.ko / .ru / .ja = [names in t's order, 0 = same as English]
 """
 import argparse
 import base64
@@ -301,6 +305,47 @@ def build_live(static, systems, faction_ko, killer_cache):
     }
 
 
+def build_items(zf):
+    """Published types with a market group: what the in-game market lists. Names in four languages."""
+    category = {g['_key']: g.get('categoryID') for g in jl(zf, 'groups.jsonl')}
+    mgs = {m['_key']: m for m in jl(zf, 'marketGroups.jsonl')}
+    types = [o for o in jl(zf, 'types.jsonl') if o.get('published') and o.get('marketGroupID') in mgs]
+    used = set()
+    for o in types:
+        g = o['marketGroupID']
+        while g is not None and g not in used:
+            used.add(g)
+            g = mgs[g].get('parentGroupID')
+    kids = collections.defaultdict(list)
+    for g in used:
+        kids[mgs[g].get('parentGroupID')].append(g)
+    order, queue = [], [None]
+    while queue:                                   # parents before children, siblings by English name
+        p = queue.pop(0)
+        for g in sorted(kids.get(p, []), key=lambda g: mgs[g]['name'].get('en', '')):
+            order.append(g)
+            queue.append(g)
+    gi = {g: k for k, g in enumerate(order)}
+    groups = [[g, gi.get(mgs[g].get('parentGroupID'), -1)] + names4(mgs[g]['name']) for g in order]
+    types.sort(key=lambda o: (gi[o['marketGroupID']], o['name'].get('en', '')))
+
+    def m3(o):
+        v = o.get('packagedVolume') or o.get('volume') or 0
+        return float(f'{v:.4g}') if v else 0
+
+    t = [[o['_key'], gi[o['marketGroupID']], m3(o), 1 if category.get(o['groupID']) == 9 else 0] for o in types]
+    en = [o['name'].get('en', '') for o in types]
+    other = {}
+    for k, lang in ((0, 'ko'), (2, 'ru'), (3, 'ja')):
+        col = []
+        for o, e in zip(types, en):
+            x = names4(o['name'])[k]
+            col.append(0 if x == e else x)
+        other[lang] = col
+    sde = '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3]
+    return {'v': 1, 'sde': sde, 'g': groups, 't': t, 'n': en}, other
+
+
 def write_js(path, var, obj):
     path.write_text(f'window.{var}=' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
 
@@ -311,7 +356,7 @@ def bundle(static, live):
     body = page.split('<!-- body -->')[1].split('<!-- /body -->')[0]
     head = page.split('<!-- head -->')[1].split('<!-- /head -->')[0]
     css = (ROOT / 'app' / 'map.css').read_text(encoding='utf-8')
-    js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('i18n.js', 'coal.js', 'map.js'))
+    js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('version.js', 'i18n.js', 'coal.js', 'map.js'))
     out = ROOT / 'dist' / 'map'
     if out.exists():
         shutil.rmtree(out)
@@ -334,6 +379,13 @@ def main():
     args = ap.parse_args()
     with zipfile.ZipFile(args.sde) as zf:
         static, systems, faction_ko = build_static(zf)
+        items, item_names = build_items(zf)
+    write_js(ROOT / 'data' / 'items.js', 'WC_ITEMS', items)
+    for lang, col in item_names.items():
+        (ROOT / 'data' / f'items_{lang}.js').write_text(
+            '(window.WC_ITEMS_N = window.WC_ITEMS_N || {}).' + lang + '=' +
+            json.dumps(col, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
+    print('market items', len(items['t']), 'groups', len(items['g']), 'sde', items['sde'])
     live = build_live(static, systems, faction_ko, args.killers)
     write_js(ROOT / 'data' / 'map.js', 'WC_MAP', static)
     write_js(ROOT / 'data' / 'map_live.js', 'WC_LIVE', live)

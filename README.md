@@ -33,13 +33,15 @@ If your antivirus doesn't like the portable exe, take `CatsEye-<version>-win.zip
 run `CatsEye.exe`. Windows 10/11, 64-bit. It isn't code-signed yet, so SmartScreen will probably
 complain the first time: More info, then Run anyway. Every release lists the SHA256 of its files
 (PowerShell: `Get-FileHash CatsEye-<version>.exe`), and you can upload the exe to virustotal.com
-before running it.
+before running it. The version is shown next to the name in the top left, and the app tells you there
+when a newer release is out.
 
 [Releases](../../releases/latest)에서 `CatsEye-<버전>.exe`를 받아 실행하면 끝입니다. 설치는 없습니다.
 백신이 exe를 막으면 zip을 받아서 풀고 `CatsEye.exe`를 실행하면 됩니다. 코드 서명이 아직 없어서 처음 켤 때
 윈도우가 경고를 띄울 수 있습니다. "추가 정보"를 누르고 "실행"을 누르면 됩니다. 릴리스마다 파일의
 SHA256 값이 적혀 있어서 받은 파일이 맞는지 비교할 수 있고(PowerShell: `Get-FileHash CatsEye-<버전>.exe`),
-실행 전에 virustotal.com에 올려서 검사해 봐도 됩니다.
+실행 전에 virustotal.com에 올려서 검사해 봐도 됩니다. 버전은 왼쪽 위 이름 옆에 나오고, 새 버전이 나오면 앱이
+그 자리에 알려 줍니다.
 
 ## What it does · 기능
 
@@ -71,6 +73,23 @@ SHA256 값이 적혀 있어서 받은 파일이 맞는지 비교할 수 있고(P
 
 캡 점프는 광년, 함급·스킬별 사거리, 점프 경로까지 계산합니다. 항성계를 우클릭(폰은 길게 누르기)하면
 출발·도착 지정, 피하기, 즐겨찾기 색, 점프 범위가 바로 뜹니다.
+
+![Jump planning](assets/demo-jump.gif)
+
+## Market · 시세
+
+The Market tab next to the map shows Jita, Amarr, Dodixie, Rens and Hek side by side: lowest sell, highest
+buy, the margin and how much is on offer near those prices, straight from ESI orders. Below that come a daily
+chart (average price with the day's high and low, units traded per day) and the best sell and buy orders.
+Search works in all four languages. There are lists for minerals, ice products, moon materials, fuel blocks,
+planetary materials, gas, salvage and PLEX, a watchlist, and the whole market tree. PLEX prices come from its
+cluster-wide market.
+
+지도 옆 시세 탭은 지타·아마르·도딕시·렌스·헤크를 한 줄씩 나란히 보여 줍니다. 셀가, 바가, 마진, 그 가격
+근처에 걸린 물량이 ESI 주문에서 바로 나옵니다. 아래에는 일별 차트(평균가와 그날 최고·최저, 하루 거래량)와
+셀오더·바이오더 상위 주문이 붙습니다. 검색은 네 언어 모두 됩니다. 미네랄, 아이스, 위성 자원, 연료 블록,
+행성 자원, 가스, 샐비지, PLEX 목록이 있고 관심 품목과 마켓 분류 전체도 있습니다. PLEX는 전 우주 공통 시장
+가격을 씁니다.
 
 ## Coalitions · 코얼리전
 
@@ -107,7 +126,7 @@ PC에서 돌아갑니다. 중간에 서버 같은 건 없고 ESI, EVE-Scout, EVE
 
 ## Data · 데이터
 
-ESI (CCP), EVE-Scout (Turnur/Thera), EVE Ref (killmails), zKillboard (gate camps), Electus Matari's Pochven entry manual
+ESI (CCP), EVE-Scout (Turnur/Thera), EVE Ref (killmails), zKillboard (gate camps), Fuzzwork (hub price summaries), CCP's image server (item icons), Electus Matari's Pochven entry manual
 (C729 candidates), EVE University wiki (Pochven traits), CCP static data (map and names). The first
 coalition list followed the null-sec coalition influence map on verite.space (curated by
 StarFleetCommander). Thanks to all of them.

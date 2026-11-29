@@ -1372,6 +1372,60 @@
     fontName = null;
     applyStaticText();
     renderAll();
+    renderVersion();
+    if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
+  }
+
+  // ---------- views: the map or the price tab ----------
+  var curView = 'map';
+  function initViews() {
+    var ok = !onClaude && !!window.WCMktView && !!window.WCMkt && !!window.fetch;
+    $('views').hidden = !ok;
+    if (!ok) return;
+    window.WCMktView.init({
+      t: t, lang: function () { return lang; }, load: load, save: save,
+      sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
+      regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); }
+    });
+    document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
+    setView(load('view', 'map'));
+  }
+  function setView(v) {
+    curView = v === 'mkt' && !$('views').hidden ? 'mkt' : 'map';
+    save('view', curView);
+    $('app').classList.toggle('v-mkt', curView === 'mkt');
+    document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === curView)); });
+    $('mkt').hidden = curView !== 'mkt';
+    if (curView === 'mkt') window.WCMktView.show();
+    else { if (window.WCMktView) window.WCMktView.hide(); resize(); draw(); }
+  }
+
+  // ---------- version: shown by the brand; the Windows app also says when a newer release is out ----------
+  var newer = null;
+  function renderVersion() {
+    var a = $('brandVer'), v = window.WC_VERSION, repo = window.WCLive && window.WCLive.REPO;
+    if (!a) return;
+    a.hidden = !v;
+    if (!v) return;
+    a.textContent = 'v' + v + (newer ? ' → ' + newer.v : '');
+    a.title = newer ? t('ver.new', newer.v) : t('ver.title', v);
+    a.classList.toggle('new', !!newer);
+    if (newer) a.href = newer.url; else if (repo) a.href = 'https://github.com/' + repo + '/releases'; else a.removeAttribute('href');
+  }
+  function cmpVer(a, b) {
+    a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
+    for (var i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0);
+    return 0;
+  }
+  function checkUpdate() {
+    var repo = window.WCLive && window.WCLive.REPO;
+    if (!isDesktop || !repo || !window.WC_VERSION || !window.fetch) return;
+    fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.tag_name) return;
+      var v = String(j.tag_name).replace(/^v/, ''), url = String(j.html_url || '');
+      if (!/^\d+\.\d+\.\d+$/.test(v) || url.indexOf('https://github.com/') !== 0) return;
+      if (cmpVer(v, window.WC_VERSION) > 0) { newer = { v: v, url: url }; renderVersion(); }
+    }).catch(function () { /* offline: no notice */ });
   }
   function renderAll() {
     renderSource(); renderWh(); renderBm(); renderCamp(); renderLegend(); renderInfo(); recompute(); showRefreshState();
@@ -1579,6 +1633,10 @@
     if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) setSheet(true);
     renderAll();
     resize();
+    renderVersion();
+    if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
+    initViews();
+    setTimeout(checkUpdate, 4000);
     if (isDesktop) {
       window.wcDesktop.onEvent(function (ev) {
         if (ev.type === 'progress') { if (ev.stage === 'km') progress(ev.total ? 'rf.km' : 'rf.kmCount', ev.done, ev.total); else progress('rf.esi'); }
