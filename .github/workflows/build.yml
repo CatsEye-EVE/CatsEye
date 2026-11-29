@@ -1,0 +1,89 @@
+name: "Cat's Eye (Windows)"
+
+# Builds Cat's Eye (desktop-map/: the map page in an Electron window that can refresh its data
+# from ESI, EVE-Scout and EVE Ref) on Windows, checks that it starts and refreshes (2 days of
+# killmails), and keeps the portable .exe and the zip as a run artifact.
+# Release: when desktop-map/package.json has a version without a Release yet,
+# the tested files are published as Release v<version>. Bump the version to ship a new one.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop-map/**'
+      - 'map.html'
+      - 'app/map.js'
+      - 'app/map.css'
+      - 'app/i18n.js'
+      - 'app/live.js'
+      - 'app/bzip2.js'
+      - 'data/map.js'
+      - 'data/map_live.js'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: map-desktop-windows
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: desktop-map
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-map/package-lock.json
+      - run: npm ci
+      - run: npm run prepare-web
+      - name: Smoke test from source
+        run: npx electron . --smoke-test
+      - name: Package (portable .exe and zip)
+        run: npx electron-builder --win portable zip --x64 --publish never
+      - name: Smoke test the packaged app
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "release\win-unpacked\CatsEye.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "packaged smoke test failed: exit $($p.ExitCode)" }
+          Get-ChildItem release\*.exe, release\*.zip | Format-Table Name, Length
+      # Artifacts share the account's Actions storage quota; when it is full the Release below still ships.
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: CatsEye-windows
+          path: |
+            desktop-map/release/*.exe
+            desktop-map/release/*.zip
+          if-no-files-found: error
+          retention-days: 3
+      - name: Checksums
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          cd release
+          sha256sum "CatsEye-$version.exe" "CatsEye-$version-win.zip" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish a Release for a new version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released; bump desktop-map/package.json to publish a new one."
+            exit 0
+          fi
+          cd release
+          gh release create "$tag" "CatsEye-$VERSION.exe" "CatsEye-$VERSION-win.zip" SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "Cat's Eye $VERSION" --latest \
+            --notes "Cat's Eye $VERSION — Windows. Portable .exe or zip (unzip, run CatsEye.exe)."
+          echo "Published $tag" >> "$GITHUB_STEP_SUMMARY"

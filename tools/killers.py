@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Who actually fights where: distinct killer characters over the last 7 and 90 days.
+
+An area or a group is judged by how many characters took part in kills
+(attackers on killmails) in the last week and the last 90 days, not by kill
+counts alone. Data: EVE Ref's daily killmail archives
+(https://data.everef.net/killmails/YYYY/killmails-YYYY-MM-DD.tar.bz2, ESI
+killmail JSON, about 2.4 MB and 13-14k kills a day).
+
+    python3 tools/killers.py fetch CACHE_DIR [DAYS]
+        Download the last DAYS (default 90) complete days that are not cached
+        yet and keep a compact copy per day: CACHE_DIR/km-YYYY-MM-DD.jsonl.gz,
+        one killmail per line:
+        [id, "time", systemId, [victimChar, victimCorp, victimAlliance, victimShip],
+         [[char, corp, alliance, ship], ...attackers that are players]]
+        The archive itself is streamed and never written to disk.
+
+    python3 -c "import tools.killers as k; ..."   (see summarize() below)
+
+Untrusted input: the archives are parsed as JSON only; nothing in them is run.
+"""
+import concurrent.futures
+import datetime as dt
+import gzip
+import io
+import json
+import os
+import sys
+import tarfile
+import urllib.request
+
+BASE = 'https://data.everef.net/killmails'
+
+
+def day_url(day):
+    return f'{BASE}/{day.year}/killmails-{day.isoformat()}.tar.bz2'
+
+
+def compact(km):
+    v = km.get('victim', {})
+    att = [[a.get('character_id'), a.get('corporation_id'), a.get('alliance_id'), a.get('ship_type_id')]
+           for a in km.get('attackers', []) if a.get('character_id')]
+    return [km['killmail_id'], km['killmail_time'], km['solar_system_id'],
+            [v.get('character_id'), v.get('corporation_id'), v.get('alliance_id'), v.get('ship_type_id')], att]
+
+
+def fetch_day(day, cache):
+    out = os.path.join(cache, f'km-{day.isoformat()}.jsonl.gz')
+    if os.path.exists(out):
+        return day, 'cached', 0
+    req = urllib.request.Request(day_url(day), headers={'User-Agent': 'killmail-activity-script/1.0'})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        data = r.read()
+    n = 0
+    tmp = out + '.tmp'
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:bz2') as tar, gzip.open(tmp, 'wt', encoding='utf-8') as w:
+        for m in tar:
+            if not m.isfile() or not m.name.endswith('.json'):
+                continue
+            km = json.load(tar.extractfile(m))
+            w.write(json.dumps(compact(km), separators=(',', ':')) + '\n')
+            n += 1
+    os.replace(tmp, out)
+    return day, 'ok', n
+
+
+def last_days(days, today=None):
+    """The last `days` complete UTC days (EVE Ref publishes a day after it ends)."""
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    end = today - dt.timedelta(days=2)  # yesterday's file is often not out yet
+    return [end - dt.timedelta(days=i) for i in range(days)]
+
+
+def load(cache, days):
+    """Yield compact killmails for the given days (missing days are skipped)."""
+    for day in days:
+        p = os.path.join(cache, f'km-{day.isoformat()}.jsonl.gz')
+        if not os.path.exists(p):
+            continue
+        with gzip.open(p, 'rt', encoding='utf-8') as f:
+            for line in f:
+                yield json.loads(line)
+
+
+def summarize(kms, key):
+    """Distinct killer characters and kills per key(killmail, attacker) bucket.
+
+    key returns a bucket id (or None to skip) for one attacker of one killmail,
+    e.g. lambda km, a: system_to_region[km[2]] or lambda km, a: a[2] (alliance).
+    """
+    return summarize_many(kms, {'x': key})['x']
+
+
+def summarize_many(kms, keys):
+    """summarize() for several {name: key} at once, in one pass over the killmails."""
+    chars = {n: {} for n in keys}
+    kills = {n: {} for n in keys}
+    for km in kms:
+        for n, key in keys.items():
+            seen = set()
+            ch, ki = chars[n], kills[n]
+            for a in km[4]:
+                b = key(km, a)
+                if b is None:
+                    continue
+                ch.setdefault(b, set()).add(a[0])
+                if b not in seen:
+                    ki[b] = ki.get(b, 0) + 1
+                    seen.add(b)
+    return {n: {b: (len(c), kills[n].get(b, 0)) for b, c in chars[n].items()} for n in keys}
+
+
+def main(argv):
+    if len(argv) < 3 or argv[1] != 'fetch':
+        print(__doc__)
+        return 2
+    cache = argv[2]
+    days = int(argv[3]) if len(argv) > 3 else 90
+    os.makedirs(cache, exist_ok=True)
+    todo = last_days(days)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        for fut in concurrent.futures.as_completed([ex.submit(fetch_day, d, cache) for d in todo]):
+            try:
+                day, state, n = fut.result()
+                print(day, state, n, flush=True)
+            except Exception as e:  # one missing day should not stop the rest
+                print('error', e, flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

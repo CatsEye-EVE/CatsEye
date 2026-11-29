@@ -1,0 +1,32 @@
+{
+  "name": "cats-eye",
+  "productName": "CatsEye",
+  "version": "1.1.0",
+  "description": "Cat's Eye: New Eden 2D map with routes, jump ranges, sovereignty, killer counts, wormholes and Pochven",
+  "author": "Enso Mighty",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-web": "node scripts/prepare-web.js",
+    "start": "npm run prepare-web && electron .",
+    "smoke": "electron . --smoke-test",
+    "dist": "npm run prepare-web && electron-builder --win portable zip --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "44.9.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "site.wormholecats.catseye",
+    "productName": "CatsEye",
+    "asar": false,
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "killers.js", "killers-worker.js", "web/**/*", "package.json"],
+    "win": { "target": ["portable", "zip"], "icon": "build/icon.png" },
+    "portable": { "artifactName": "CatsEye-${version}.exe" },
+    "artifactName": "CatsEye-${version}-win.${ext}",
+    "npmRebuild": false,
+    "publish": null
+  }
+}

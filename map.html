@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- head -->
+<title>Cat's Eye</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
+<!-- /head -->
+<link rel="stylesheet" href="app/map.css">
+<script src="data/map.js"></script>
+<script src="data/map_live.js"></script>
+<script src="app/live.js"></script>
+</head>
+<body>
+<!-- body -->
+<div class="app" id="app">
+  <header class="bar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name" data-t="brand">Cat's Eye</span>
+      <span class="brand-sub" id="brandSub"></span>
+    </div>
+    <div class="search">
+      <label class="sr" for="q" data-t="searchPh">항성계 찾기</label>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" data-tp="searchPh" placeholder="항성계 찾기">
+      <ul class="suggest" id="suggest" role="listbox" hidden></ul>
+    </div>
+    <div class="controls">
+      <div class="modes" role="radiogroup" aria-label="Map colours">
+        <button type="button" class="mode" data-mode="sec" role="radio" data-t="mode.sec">보안</button>
+        <button type="button" class="mode" data-mode="sov" role="radio" data-t="mode.sov">소버린티</button>
+        <button type="button" class="mode" data-mode="k7" role="radio" data-t="mode.k7">7일 킬</button>
+        <button type="button" class="mode" data-mode="k90" role="radio" data-t="mode.k90">90일 킬</button>
+        <button type="button" class="mode" data-mode="h" role="radio" data-t="mode.h">1시간</button>
+        <button type="button" class="mode" data-mode="bm" role="radio" data-t="mode.bm">즐겨찾기</button>
+      </div>
+      <select id="hourSel" class="hour-sel" aria-label="Last hour" hidden>
+        <option value="ship" data-t="hour.ship">함선 킬</option>
+        <option value="npc" data-t="hour.npc">NPC 킬</option>
+        <option value="jump" data-t="hour.jump">점프</option>
+      </select>
+      <div class="layers" role="group" aria-label="Overlays">
+        <button type="button" class="layer" data-layer="turnur" aria-pressed="true"><span class="dot turnur"></span><span data-t="layer.turnur">투르누르</span></button>
+        <button type="button" class="layer" data-layer="thera" aria-pressed="true"><span class="dot thera"></span><span data-t="layer.thera">테라</span></button>
+        <button type="button" class="layer" data-layer="poch" aria-pressed="false"><span class="dot poch"></span><span data-t="layer.poch">포시벤 출구</span></button>
+        <button type="button" class="layer" data-layer="camp" aria-pressed="false"><span class="dot camp"></span><span data-t="layer.camp">소버린티 전투</span></button>
+      </div>
+    </div>
+    <div class="bar-end">
+      <div class="refresh" id="refreshBox" hidden>
+        <button type="button" id="refresh" data-t="refresh">새로고침</button>
+        <span class="refresh-status" id="refreshStatus"></span>
+      </div>
+      <label class="sr" for="lang">Language</label>
+      <select id="lang" class="lang">
+        <option value="ko">한국어</option>
+        <option value="en">English</option>
+        <option value="ru">Русский</option>
+        <option value="ja">日本語</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="map" aria-label="New Eden"></canvas>
+    <div class="zoom">
+      <button type="button" id="zin" data-ta="zin" aria-label="확대">+</button>
+      <button type="button" id="zout" data-ta="zout" aria-label="축소">−</button>
+      <button type="button" id="zfit" data-t="zfit">전체</button>
+    </div>
+    <div class="ctx" id="ctx" role="menu" hidden>
+      <div class="ctx-title" id="ctxTitle"></div>
+      <button type="button" role="menuitem" data-ctx="start"><span class="end-tag start" data-t="tag.start">출발</span><span data-t="ctx.start">출발지로 지정</span></button>
+      <button type="button" role="menuitem" data-ctx="goal"><span class="end-tag goal" data-t="tag.goal">도착</span><span data-t="ctx.goal">도착지로 지정</span></button>
+      <button type="button" role="menuitem" data-ctx="avoid" id="ctxAvoid"></button>
+      <div class="ctx-bm"><span class="ctx-label" data-t="ctx.bm">즐겨찾기</span><div class="swatches" id="ctxSwatches"></div></div>
+      <button type="button" role="menuitem" data-ctx="info" data-t="ctx.info">정보 보기</button>
+      <button type="button" role="menuitem" data-ctx="range" data-t="ctx.range">점프 범위 보기</button>
+    </div>
+    <div class="map-legend" id="mapLegend" role="button" tabindex="0" hidden></div>
+    <p class="hint" data-t="hint"></p>
+  </main>
+
+  <aside class="side" id="side">
+    <button type="button" class="sheet-toggle" id="sheetToggle" aria-expanded="true">접기</button>
+
+    <details class="card" id="infoCard" data-key="info" hidden>
+      <summary><span class="card-title" id="infoTitle"></span><span class="card-sum" id="infoSum"></span></summary>
+      <div class="card-body" id="info"></div>
+    </details>
+
+    <details class="card" id="measureCard" data-key="measure">
+      <summary><span class="card-title" data-t="card.measure">경로</span><span class="card-sum" id="measureSum"></span></summary>
+      <div class="card-body">
+        <div class="ends">
+          <div class="end"><span class="end-tag start" data-t="tag.start">출발</span><span class="end-name" id="startName"></span></div>
+          <div class="end"><span class="end-tag goal" data-t="tag.goal">도착</span><span class="end-name" id="goalName"></span></div>
+          <div class="end-actions">
+            <button type="button" id="swap" data-t="swap">출발↔도착</button>
+            <button type="button" id="clear" data-t="clear">지우기</button>
+          </div>
+        </div>
+        <dl class="nums" id="measureNums"></dl>
+        <div class="avoid" id="avoidBox"></div>
+        <div class="ship">
+          <label for="ship" data-t="shipLabel">캡 점프할 배</label>
+          <select id="ship"></select>
+          <label for="jdc" data-t="jdcLabel">점프 드라이브 최적화</label>
+          <select id="jdc"></select>
+        </div>
+        <p class="range" id="rangeText"></p>
+        <ol class="hops" id="hops"></ol>
+      </div>
+    </details>
+
+    <details class="card" id="bmCard" data-key="bm">
+      <summary><span class="card-title" data-t="card.bm">즐겨찾기</span><span class="card-sum" id="bmSum"></span></summary>
+      <div class="card-body">
+        <ul class="bm-list" id="bmList"></ul>
+        <p class="note" id="bmNote"></p>
+      </div>
+    </details>
+
+    <details class="card" id="whCard" data-key="wh">
+      <summary><span class="card-title" data-t="card.wh">웜홀 · 포시벤</span><span class="card-sum" id="whSum"></span></summary>
+      <div class="card-body">
+        <div class="wh-opts">
+          <label class="check"><input type="checkbox" id="whRoute"> <span data-t="whRoute">경로에 웜홀 쓰기</span></label>
+          <label for="whSize" data-t="whSize">내 배 크기</label>
+          <select id="whSize"></select>
+        </div>
+        <p class="note" id="whNote"></p>
+        <div id="whList"></div>
+        <div id="pochBox"></div>
+      </div>
+    </details>
+
+    <details class="card" id="campCard" data-key="camp">
+      <summary><span class="card-title" data-t="card.camp">소버린티 전투</span><span class="card-sum" id="campSum"></span></summary>
+      <div class="card-body" id="campList"></div>
+    </details>
+
+    <details class="card" id="legendCard" data-key="legend">
+      <summary><span class="card-title" data-t="card.legend">범례</span><span class="card-sum" id="legendSum"></span></summary>
+      <div class="card-body" id="legend"></div>
+    </details>
+
+    <details class="card" data-key="source">
+      <summary><span class="card-title" data-t="card.source">데이터 출처</span></summary>
+      <div class="card-body"><p class="note" id="source"></p></div>
+    </details>
+
+    <footer class="credit">
+      <div class="credit-line"><span data-t="madeBy">만든 사람</span> <b>Enso Mighty</b></div>
+      <div class="credit-line"><span id="donateText"></span> <button type="button" id="copyName" class="copy" data-t="copy">이름 복사</button></div>
+      <div class="credit-line" id="feedbackText"></div>
+      <div class="credit-legal"><span data-t="fan">CCP와 관계없는 팬 제작 도구예요.</span> EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf.</div>
+    </footer>
+  </aside>
+</div>
+<!-- /body -->
+<script src="app/i18n.js"></script>
+<script src="app/map.js"></script>
+</body>
+</html>

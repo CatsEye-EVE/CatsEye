@@ -1,0 +1,172 @@
+/* Rebuild WC_LIVE (format: top of tools/build_map.py) from public sources, without Python:
+   ESI sovereignty map + hubs (ADM, windows), FW occupiers, sovereignty campaigns, last-hour kills
+   and jumps, EVE-Scout 투르누르/테라 links, alliance names. Blocs, factions and default bookmarks
+   carry over from the previous WC_LIVE (bn/b/f/bm). Killer counts (7/90 days) come from the caller —
+   the Windows app computes them from EVE Ref killmail archives — or stay as they were.
+   Classic script: window.WCLive in a page (file://), module.exports in Node (Electron main). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.WCLive = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var ESI = 'https://esi.evetech.net/latest';
+  var DS = '/?datasource=tranquility';
+  var EVESCOUT = 'https://api.eve-scout.com/v2/public/signatures';
+
+  function isoOf(header) {
+    if (!header) return '';
+    var t = Date.parse(header);
+    return isNaN(t) ? '' : new Date(t).toISOString().replace(/\.\d+Z$/, 'Z');
+  }
+
+  // A request that hangs fails after this long instead of keeping the refresh busy forever.
+  var TIMEOUT_MS = 60000;
+  function withTimeout(promise, ms, what) {
+    var timer;
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error(what + ' timeout')); }, ms); })
+    ]).finally(function () { clearTimeout(timer); });
+  }
+
+  // headers: only from Node (a User-Agent); a page sends none, so GETs need no CORS preflight.
+  // opt.fetch: the Windows app passes Electron's net.fetch (system proxy and certificates).
+  async function getJson(url, opt) {
+    opt = opt || {};
+    var what = url.replace(/\/?\?.*$/, '').replace(/^https:\/\//, '');
+    var init = { headers: Object.assign({}, opt.headers || {}) };
+    if (opt.body !== undefined) {
+      init.method = 'POST';
+      init.body = JSON.stringify(opt.body);
+      init.headers['Content-Type'] = 'application/json';
+    }
+    var r = await withTimeout((opt.fetch || fetch)(url, init), TIMEOUT_MS, what);
+    if (!r.ok) throw new Error(what + ' ' + r.status);
+    var body = await withTimeout(r.json(), TIMEOUT_MS, what);
+    return opt.withTime ? { body: body, at: isoOf(r.headers.get('last-modified')) } : body;
+  }
+
+  function minutesUTC(iso) {
+    var t = new Date(iso);
+    return t.getUTCHours() * 60 + t.getUTCMinutes();
+  }
+
+  /**
+   * M: WC_MAP. prev: the WC_LIVE being replaced (for blocs, factions, bookmarks, known names, killers).
+   * opts.headers: request headers (Node). opts.fetch: fetch to use (default: the global one).
+   * opts.killers: {k, kc, kr, ka (by alliance id), meta} or null.
+   * opts.onStep(text): progress text.
+   */
+  async function buildLive(M, prev, opts) {
+    opts = opts || {};
+    prev = prev || {};
+    var hdr = opts.headers || {}, step = opts.onStep || function () {};
+    var get = function (url, o) { o = o || {}; o.headers = hdr; o.fetch = opts.fetch; return getJson(url, o); };
+    var kept = {};
+    M.s.forEach(function (s) { kept[s[0]] = true; });
+
+    step('소버린티·팩워·웜홀');
+    var res = await Promise.all([
+      get(ESI + '/sovereignty/map' + DS),
+      get(ESI + '/sovereignty/structures' + DS),
+      get(ESI + '/fw/systems' + DS),
+      get(ESI + '/sovereignty/campaigns' + DS),
+      get(ESI + '/universe/system_kills' + DS, { withTime: true }),
+      get(ESI + '/universe/system_jumps' + DS, { withTime: true }),
+      get(EVESCOUT).catch(function () { return null; })  // the map works without it
+    ]);
+    var sovmap = res[0], fw = res[2], campaigns = res[3], kills = res[4], jumps = res[5], scout = res[6];
+    var hubs = {};
+    res[1].forEach(function (h) { hubs[h.solar_system_id] = h; });
+
+    var hour = {};
+    kills.body.forEach(function (o) {
+      if (kept[o.system_id]) hour[o.system_id] = [o.ship_kills || 0, o.pod_kills || 0, o.npc_kills || 0, 0];
+    });
+    jumps.body.forEach(function (o) {
+      if (!kept[o.system_id]) return;
+      (hour[o.system_id] = hour[o.system_id] || [0, 0, 0, 0])[3] = o.ship_jumps || 0;
+    });
+
+    // killers: fresh from the caller, or the previous snapshot's (re-keyed by alliance id)
+    var K = opts.killers;
+    var prevKa = {};
+    if (!K && prev.ka && prev.a) Object.keys(prev.ka).forEach(function (idx) { var a = prev.a[idx]; if (a) prevKa[a[0]] = prev.ka[idx]; });
+    var kaById = K ? K.ka : prevKa;
+
+    var ids = {};
+    sovmap.forEach(function (o) { if (o.alliance_id && kept[o.system_id]) ids[o.alliance_id] = true; });
+    campaigns.forEach(function (c) { if (c.defender_id) ids[c.defender_id] = true; });
+    Object.keys(kaById).forEach(function (a) { if (kaById[a][1] >= 50) ids[a] = true; });
+    var allyIds = Object.keys(ids).map(Number).sort(function (a, b) { return a - b; });
+
+    step('얼라 이름');
+    var names = {};
+    (prev.a || []).forEach(function (a) { names[a[0]] = a[1]; });
+    var unknown = allyIds.filter(function (a) { return !names[a]; });
+    for (var n = 0; n < unknown.length; n += 900) {
+      var got = await get(ESI + '/universe/names' + DS, { body: unknown.slice(n, n + 900) });
+      got.forEach(function (x) { names[x.id] = x.name; });
+    }
+    var bn = prev.bn || {};
+    var alliances = allyIds.map(function (a) { var nm = names[a] || String(a); return [a, nm, bn[nm] || 'indie']; });
+    var ai = {};
+    alliances.forEach(function (a, i) { ai[a[0]] = i; });
+
+    var sov = {};
+    sovmap.forEach(function (o) {
+      var s = o.system_id;
+      if (!kept[s] || !(o.alliance_id || o.faction_id)) return;
+      var h = hubs[s] || {};
+      var timed = h.vulnerable_start_time && h.vulnerable_end_time;  // a fresh hub has no window yet
+      sov[s] = [o.alliance_id != null && ai[o.alliance_id] != null ? ai[o.alliance_id] : -1, o.faction_id || 0,
+        h.vulnerability_occupancy_level || 0,
+        timed ? minutesUTC(h.vulnerable_start_time) : -1, timed ? minutesUTC(h.vulnerable_end_time) : -1];
+    });
+
+    var whs = prev.wh && !scout ? prev.wh.list : [];
+    if (scout) {
+      whs = [];
+      scout.forEach(function (w) {
+        if (w.signature_type !== 'wormhole' || (w.out_system_name !== 'Thera' && w.out_system_name !== 'Turnur')) return;
+        whs.push([w.out_system_name === 'Thera' ? 'thera' : 'turnur', kept[w.in_system_id] ? w.in_system_id : 0, w.in_system_name || '',
+          w.in_system_class || '', w.max_ship_size || 'medium', w.expires_at || '', w.wh_type || '']);
+      });
+    }
+
+    var ka = {};
+    Object.keys(kaById).forEach(function (a) { if (ai[a] != null) ka[ai[a]] = kaById[a]; });
+    var fwOut = {};
+    fw.forEach(function (o) { if (kept[o.solar_system_id]) fwOut[o.solar_system_id] = o.occupier_faction_id; });
+    var hOut = {};
+    Object.keys(hour).forEach(function (s) { var v = hour[s]; if (v[0] || v[1] || v[2] || v[3]) hOut[s] = v; });
+    var now = new Date().toISOString();
+
+    return {
+      v: 1,
+      generated: now.slice(0, 16) + 'Z',
+      kills: K ? K.meta : prev.kills || null,
+      a: alliances,
+      b: prev.b || {},
+      f: prev.f || {},
+      sov: sov,
+      fw: fwOut,
+      k: K ? K.k : prev.k || {},
+      kc: K ? K.kc : prev.kc || {},
+      kr: K ? K.kr : prev.kr || {},
+      ka: ka,
+      bm: prev.bm || [],
+      bn: bn,
+      wh: { at: scout ? now.replace(/\.\d+Z$/, 'Z') : (prev.wh && prev.wh.at) || '', list: whs },
+      camp: campaigns.filter(function (c) { return kept[c.solar_system_id]; }).map(function (c) {
+        return [c.solar_system_id, c.event_type || '', c.defender_id != null && ai[c.defender_id] != null ? ai[c.defender_id] : -1,
+          c.start_time || '', c.defender_score || 0, c.attackers_score || 0];
+      }),
+      h: hOut,
+      hAt: kills.at
+    };
+  }
+
+  return { buildLive: buildLive, getJson: getJson };
+});

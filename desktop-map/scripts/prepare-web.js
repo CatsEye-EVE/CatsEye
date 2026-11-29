@@ -1,0 +1,17 @@
+// Copies the map page and its data from the repository root into web/ (packaged with the app).
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..', '..');
+const web = path.resolve(__dirname, '..', 'web');
+const files = ['map.html', 'app/map.js', 'app/map.css', 'app/i18n.js', 'app/live.js', 'app/bzip2.js', 'data/map.js', 'data/map_live.js'];
+
+fs.rmSync(web, { recursive: true, force: true });
+for (const f of files) {
+  const from = path.join(root, f);
+  const to = path.join(web, f);
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.copyFileSync(from, to);
+}
+console.log('web/ ready:', files.length, 'files');
