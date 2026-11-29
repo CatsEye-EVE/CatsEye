@@ -135,11 +135,9 @@ it into other projects or putting it up somewhere else needs permission from Ens
 
 ## Credits · 만든 사람
 
-Made by **Enso Mighty**. If it saves you a few jumps, donate ISK to Enso Mighty in game. Bugs and ideas
-go to the same name by in-game mail.
+Made by **Enso Mighty**. If it saves you a few jumps, ISK and in-game mail with bugs or ideas are welcome.
 
-만든 사람은 **Enso Mighty**입니다. 쓸 만했다면 게임에서 Enso Mighty에게 ISK로 후원해 주세요. 버그나
-건의사항도 같은 이름으로 게임 메일을 보내 주시면 됩니다.
+만든 사람은 **Enso Mighty**입니다. 쓸 만했다면 게임 안에서 ISK 후원이나 버그·건의 메일을 보내 주세요.
 
 EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
 All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all

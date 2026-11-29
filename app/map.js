@@ -1350,8 +1350,6 @@
     $('source').textContent = t('source', when(L.generated), kills, t(M.ps === 'manual' ? 'pochSrcManual' : 'pochSrcEst')) +
       (coal.cl ? ' ' + t('coalSrc', coal.cl.updated || '-', coal.cl.basis || '') : '');
     $('brandSub').textContent = t('brandSub', num(S.length));
-    $('donateText').innerHTML = esc(t('donate', '\u0000')).replace('\u0000', '<b>Enso Mighty</b>');
-    $('feedbackText').innerHTML = esc(t('feedback', '\u0000')).replace('\u0000', '<b>Enso Mighty</b>');
   }
 
   // ---------- language ----------
@@ -1549,7 +1547,7 @@
     setInterval(function () { buildWhAdj(); renderWh(); renderCamp(); draw(); }, 5 * 60000);
   }
   function selectName() {
-    var r = document.createRange(), b = document.querySelector('#donateText b');
+    var r = document.createRange(), b = $('authorName');
     if (!b) return;
     r.selectNodeContents(b); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   }
