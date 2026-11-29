@@ -64,7 +64,7 @@
         <button type="button" id="refresh" data-t="refresh">새로고침</button>
         <span class="refresh-status" id="refreshStatus"></span>
       </div>
-      <label class="sr" for="lang">Language</label>
+      <label class="lang-pick" for="lang" title="Language"><svg class="lang-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 8h13M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.2 5.7 5.2 8s.8 4.5 2.8 6.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="sr">Language</span></label>
       <select id="lang" class="lang">
         <option value="ko">한국어</option>
         <option value="en">English</option>
@@ -122,9 +122,11 @@
           <select id="ship"></select>
           <label for="jdc" data-t="jdcLabel">점프 드라이브 최적화</label>
           <select id="jdc"></select>
+          <label class="check st-only"><input type="checkbox" id="stOnly"> <span data-t="stOnly">정거장 있는 항성계만 경유</span></label>
         </div>
         <p class="range" id="rangeText"></p>
         <ol class="hops" id="hops"></ol>
+        <p class="note" data-t="capNote"></p>
       </div>
     </details>
 

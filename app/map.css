@@ -195,6 +195,21 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .hops { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .hops li::marker { color: var(--dim); }
 .hops .ly { color: var(--dim); font-size: 12px; }
+.hop { padding: 2px 0; }
+.hop-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.hop-acts { display: flex; gap: 10px; font-size: 11px; margin-top: 1px; }
+.hop-acts .link { color: var(--muted); }
+.hop.pinned > .hop-main > .link { color: var(--amber); }
+.st-tag { display: inline-block; padding: 0 4px; border: 1px solid var(--line2); color: var(--text); font-size: 10.5px; line-height: 15px; white-space: nowrap; }
+.st-tag.none { border-color: rgba(227, 162, 59, 0.6); color: var(--amber); }
+.pin-tag { color: var(--amber); font-size: 10.5px; letter-spacing: 0.04em; }
+.alts { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 4px; padding: 4px; border: 1px solid var(--line); background: #080b0e; }
+.alt { all: unset; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; padding: 3px 5px; font-size: 12px; }
+.alt:hover, .alt:focus-visible { background: var(--accent-dim); }
+.alt-name { color: #e6eef2; }
+.st-only { margin-top: 6px; text-transform: none !important; letter-spacing: 0 !important; }
+.lang-pick { display: inline-flex; align-items: center; color: var(--muted); margin-right: -6px; }
+.lang-ico { display: block; }
 .link { all: unset; cursor: pointer; color: #cfe8f0; border-bottom: 1px dotted var(--dim); }
 .link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 

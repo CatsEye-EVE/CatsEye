@@ -39,7 +39,8 @@
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), cp: null
+    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), cp: null,
+    stOnly: false, capVia: [], altOpen: -1
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, whAdj = [], pochMax = 0.01, pochDist = null;
   var view = { k: 1, ox: 0, oy: 0 }, W = 0, H = 0, dpr = 1, canvas, ctx, raf = 0;
@@ -306,21 +307,73 @@
     }
     return out;
   }
+  // One jump leg: the fewest jumps; among those, the fewest midpoints without an NPC station, then the fewest
+  // light years (less fatigue). stOnly: every midpoint needs a station. Avoided systems are never midpoints.
+  function capLeg(a, b, r, stOnly) {
+    if (a === b) return [a];
+    var dist = new Map(), best = new Map(), prev = new Map(), q = [a], h = 0;
+    dist.set(a, 0); best.set(a, [0, 0]); prev.set(a, -1);
+    while (h < q.length) {
+      var u = q[h++], du = dist.get(u);
+      if (dist.has(b) && du >= dist.get(b)) break;
+      var n = within(u, r), bu = best.get(u);
+      for (var j = 0; j < n.length; j++) {
+        var v = n[j];
+        if (v !== b && (state.avoid.has(S[v].id) || (stOnly && !S[v].st))) continue;
+        var cost = [bu[0] + (v !== b && !S[v].st ? 1 : 0), bu[1] + ly(S[u], S[v])];
+        if (!dist.has(v)) { dist.set(v, du + 1); best.set(v, cost); prev.set(v, u); q.push(v); }
+        else if (dist.get(v) === du + 1) {
+          var c = best.get(v);
+          if (cost[0] < c[0] || (cost[0] === c[0] && cost[1] < c[1] - 1e-9)) { best.set(v, cost); prev.set(v, u); }
+        }
+      }
+    }
+    if (!prev.has(b)) return null;
+    var path = [b];
+    while (prev.get(path[path.length - 1]) >= 0) path.push(prev.get(path[path.length - 1]));
+    return path.reverse();
+  }
+  // The whole jump route, through the midpoints the pilot pinned ("other systems" on a hop).
+  function capVias(a, b) {
+    return state.capVia.map(function (id) { return byId[id]; })
+      .filter(function (i) { return i != null && i !== a && i !== b && S[i].canJump; });
+  }
   function capPath(a, b, r) {
     if (a < 0 || b < 0) return null;
     if (!S[b].canJump) return { blocked: true };
-    var prev = new Map(); prev.set(a, -1);
-    var q = [a], h = 0;
-    while (h < q.length) {
-      var u = q[h++];
-      if (u === b) break;
-      var n = within(u, r);
-      for (var j = 0; j < n.length; j++) if (!prev.has(n[j])) { prev.set(n[j], u); q.push(n[j]); }
+    var stops = [a].concat(capVias(a, b), [b]), path = [a], pinned = {};
+    for (var k = 1; k < stops.length; k++) {
+      var leg = capLeg(stops[k - 1], stops[k], r, state.stOnly);
+      if (!leg) return { none: true, stOnly: state.stOnly && !!capLeg(stops[k - 1], stops[k], r, false) };
+      path = path.concat(leg.slice(1));
+      if (k < stops.length - 1) pinned[path.length - 1] = true;
     }
-    if (!prev.has(b)) return { none: true };
-    var path = [b];
-    while (prev.get(path[path.length - 1]) >= 0) path.push(prev.get(path[path.length - 1]));
-    return { path: path.reverse() };
+    return { path: path, pinned: pinned };
+  }
+  // Systems that can take midpoint n's place: in range of both neighbours, so the jump count stays the same.
+  function capAlts(cp, n) {
+    var r = range(), p = cp.path[n - 1], nx = cp.path[n + 1], cur = cp.path[n];
+    return within(p, r).filter(function (x) {
+      return x !== cur && x !== nx && !state.avoid.has(S[x].id) && (!state.stOnly || S[x].st > 0) && ly(S[x], S[nx]) <= r + 1e-9;
+    }).map(function (x) { return { i: x, legs: [ly(S[p], S[x]), ly(S[x], S[nx])] }; })
+      .sort(function (u, v) { return (S[v.i].st > 0) - (S[u.i].st > 0) || (u.legs[0] + u.legs[1]) - (v.legs[0] + v.legs[1]); })
+      .slice(0, 8);
+  }
+  function capPin(n, x) {
+    var cp = state.cp, via = [];
+    if (!cp || !cp.path) return;
+    for (var k = 1; k < cp.path.length - 1; k++) {
+      if (k === n) via.push(S[x].id);
+      else if (cp.pinned[k]) via.push(S[cp.path[k]].id);
+    }
+    state.capVia = via; state.altOpen = -1; saveVia(); recompute();
+  }
+  function capUnpin(i) {
+    state.capVia = state.capVia.filter(function (id) { return id !== S[i].id; });
+    state.altOpen = -1; saveVia(); recompute();
+  }
+  function saveVia() {
+    save('capVia', { a: state.start >= 0 ? S[state.start].id : 0, b: state.goal >= 0 ? S[state.goal].id : 0, via: state.capVia });
   }
 
   // ---------- bookmarks + avoided systems (one record, synced through the host's db when present) ----------
@@ -837,8 +890,10 @@
     draw();
   }
   function setEnd(which, i) {
+    if (state[which] !== i) { state.capVia = []; state.altOpen = -1; }
     state[which] = i;
     save('ends2', [state.start >= 0 ? S[state.start].id : 0, state.goal >= 0 ? S[state.goal].id : 0]);
+    saveVia();
     recompute();
   }
   function recompute() {
@@ -1080,13 +1135,21 @@
       nums += '<dt>' + esc(t('straight')) + '</dt><dd><b>' + esc(t('ly', fmt(ly(a, b), 2))) + '</b></dd>';
       var capText = '';
       if (cp && cp.blocked) capText = esc(t('capBlocked'));
-      else if (cp && cp.none) capText = esc(t('capNone'));
+      else if (cp && cp.none) capText = esc(t(cp.stOnly ? 'capNoneSt' : 'capNone'));
       else if (cp && cp.path) {
-        capText = '<b>' + esc(t('capN', cp.path.length - 1)) + '</b>';
+        var bare = 0;
         for (var n = 1; n < cp.path.length; n++) {
-          var p = S[cp.path[n]], q = S[cp.path[n - 1]];
-          hops += '<li>' + link(p.i) + ' <span class="ly">' + esc(t('ly', fmt(ly(p, q), 2))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span></li>';
+          var p = S[cp.path[n]], q = S[cp.path[n - 1]], last = n === cp.path.length - 1;
+          if (!last && !p.st) bare++;
+          hops += '<li class="hop' + (cp.pinned[n] ? ' pinned' : '') + '"><div class="hop-main">' + link(p.i) +
+            ' <span class="ly">' + esc(t('ly', fmt(ly(p, q), 2))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' + stTag(p) +
+            (cp.pinned[n] ? ' <span class="pin-tag">' + esc(t('capPinned')) + '</span>' : '') + '</div>' +
+            (last ? '' : '<div class="hop-acts"><button type="button" class="link" data-cap-alt="' + n + '" aria-expanded="' + (state.altOpen === n) + '">' + esc(t('capAlt')) + '</button>' +
+              (cp.pinned[n] ? '<button type="button" class="link" data-cap-unpin="' + p.i + '">' + esc(t('capUnpin')) + '</button>' : '') +
+              '<button type="button" class="link" data-cap-avoid="' + p.i + '">' + esc(t('capAvoid')) + '</button></div>') +
+            (!last && state.altOpen === n ? altHtml(cp, n) : '') + '</li>';
         }
+        capText = '<b>' + esc(t('capN', cp.path.length - 1)) + '</b>' + (bare ? ' <span class="st-tag none">' + esc(t('capBare', bare)) + '</span>' : '');
       }
       nums += '<dt>' + esc(t('capJumps')) + '</dt><dd>' + capText + '</dd>';
       sum = (rs ? t('sum.short', rs.jumps) : t('noRoute')) + (rf && (!rs || rf.key !== rs.key) ? ' · ' + t('sum.safe', rf.jumps) : '') +
@@ -1102,6 +1165,19 @@
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
         return '<span class="avoid-chip">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
       }).join('') + '</div>' : '<p class="note">' + esc(t('avoidNone')) + '</p>');
+  }
+
+  function stTag(s) {
+    return s.st > 0 ? '<span class="st-tag">' + esc(t('stN', s.st)) + '</span>' : '<span class="st-tag none">' + esc(t('stNone')) + '</span>';
+  }
+  function altHtml(cp, n) {
+    var alts = capAlts(cp, n);
+    if (!alts.length) return '<p class="note alts">' + esc(t('capNoAlt')) + '</p>';
+    return '<div class="alts">' + alts.map(function (a) {
+      var s = S[a.i];
+      return '<button type="button" class="alt" data-cap-pick="' + n + ':' + a.i + '"><span class="alt-name">' + esc(nm(s)) + '</span> ' + stTag(s) +
+        '<span class="ly">' + esc(t('ly', fmt(a.legs[0], 1)) + ' + ' + t('ly', fmt(a.legs[1], 1))) + ' · ' + s.ds.toFixed(1) + '</span></button>';
+    }).join('') + '</div>';
   }
 
   function killRow(label, v) { return '<tr><th>' + label + '</th><td>' + num(v ? v[0] : 0) + '</td><td>' + num(v ? v[1] : 0) + '</td></tr>'; }
@@ -1538,6 +1614,9 @@
     shipSel.addEventListener('change', function () { state.ship = shipSel.value; save('ship', state.ship); recompute(); renderInfo(); });
     jdc.addEventListener('change', function () { state.jdc = +jdc.value; save('jdc', state.jdc); recompute(); renderInfo(); });
     whRoute.addEventListener('change', function () { state.whRoute = whRoute.checked; save('whRoute', state.whRoute); recompute(); });
+    var stOnly = $('stOnly');
+    stOnly.checked = state.stOnly;
+    stOnly.addEventListener('change', function () { state.stOnly = stOnly.checked; save('stOnly', state.stOnly); state.altOpen = -1; recompute(); });
     whSize.addEventListener('change', function () { state.whSize = +whSize.value; save('whSize', state.whSize); buildWhAdj(); renderWh(); recompute(); });
     document.addEventListener('change', function (e) {
       var r = e.target.closest && e.target.closest('[data-route]');
@@ -1555,6 +1634,19 @@
       if (del) { bmRemove(+del.dataset.bmDel); return; }
       var adel = e.target.closest('[data-avoid-del]');
       if (adel) { toggleAvoid(+adel.dataset.avoidDel); renderInfo(); return; }
+      var calt = e.target.closest('[data-cap-alt]');
+      if (calt) { var an = +calt.dataset.capAlt; state.altOpen = state.altOpen === an ? -1 : an; renderMeasure(state.cp); return; }
+      var cpick = e.target.closest('[data-cap-pick]');
+      if (cpick) { var pk = cpick.dataset.capPick.split(':'); capPin(+pk[0], +pk[1]); return; }
+      var cun = e.target.closest('[data-cap-unpin]');
+      if (cun) { capUnpin(+cun.dataset.capUnpin); return; }
+      var cav = e.target.closest('[data-cap-avoid]');
+      if (cav) {
+        var ai = +cav.dataset.capAvoid;
+        state.capVia = state.capVia.filter(function (id) { return id !== S[ai].id; }); state.altOpen = -1; saveVia();
+        if (!state.avoid.has(S[ai].id)) toggleAvoid(ai); else recompute();
+        renderInfo(); return;
+      }
       var cb = e.target.closest('[data-coal]');
       if (cb) {
         var cc = coal.list[+cb.dataset.coal];
@@ -1606,10 +1698,8 @@
     r.selectNodeContents(b); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   }
 
-  function defaultLang() {
-    var n = (navigator.language || 'en').toLowerCase();
-    return n.indexOf('ko') === 0 ? 'ko' : n.indexOf('ja') === 0 ? 'ja' : n.indexOf('ru') === 0 ? 'ru' : 'en';
-  }
+  // English until the viewer picks another language in the header (user, 2026-11-30); the choice is remembered.
+  function defaultLang() { return 'en'; }
 
   function start(m, l) {
     M = m; L = l;
@@ -1618,6 +1708,7 @@
     state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
     state.layers = Object.assign({ turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, load('layers', {}));
     state.whRoute = load('whRoute', true); state.whSize = load('whSize', 0);
+    state.stOnly = !!load('stOnly', false);
     state.show = Object.assign({ short: true, safe: true }, load('show', {}));
     prep();
     canvas = $('map'); ctx = canvas.getContext('2d');
@@ -1629,6 +1720,8 @@
     var ends = load('ends2', null);
     state.start = ends && byId[ends[0]] != null ? byId[ends[0]] : -1;
     state.goal = ends && byId[ends[1]] != null ? byId[ends[1]] : -1;
+    var via = load('capVia', null);
+    state.capVia = via && ends && via.a === ends[0] && via.b === ends[1] && Array.isArray(via.via) ? via.via : [];
     setMode(state.mode);
     if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) setSheet(true);
     renderAll();

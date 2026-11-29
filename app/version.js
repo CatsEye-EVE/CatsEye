@@ -4,4 +4,4 @@
 (function (v) {
   if (typeof module === 'object' && module.exports) module.exports = v;
   else window.WC_VERSION = v;
-})('1.3.0');
+})('1.3.1');
