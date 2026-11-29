@@ -1373,11 +1373,11 @@
   }
 
   // ---------- refresh ----------
-  var busy = false, rfText = '';
+  var busy = false, rfMsg = null;   // [text key, args...]: translated each time it is shown, so a language switch applies
   function canRefresh() { return isDesktop || (!onClaude && !!window.WCLive && !!window.fetch); }
   function showRefreshState() {
     $('refreshBox').hidden = !canRefresh();
-    $('refreshStatus').textContent = busy ? rfText : '';
+    $('refreshStatus').textContent = rfMsg ? t.apply(null, rfMsg) : '';
     renderFresh();
   }
   // How old the map is: LIVE right after a refresh, then minutes / hours / days.
@@ -1397,25 +1397,24 @@
     renderAll();
     gcRun();
   }
-  function progress(text) { rfText = text; showRefreshState(); }
+  function progress() { rfMsg = Array.prototype.slice.call(arguments); showRefreshState(); }
   function doRefresh() {
     if (busy) return;
-    busy = true; $('refresh').disabled = true; progress(t('rf.esi'));
-    var finish = function (err) {
+    busy = true; $('refresh').disabled = true; progress('rf.esi');
+    var finish = function (msg) {
       busy = false; $('refresh').disabled = false;
+      rfMsg = msg;
       showRefreshState();
-      if (err) $('refreshStatus').textContent = t('rf.fail', err);
     };
     if (isDesktop) {
       window.wcDesktop.refresh().then(function (r) {
         if (r && r.live) applyLive(r.live);
-        finish(null);
-        if (r && r.kmErr) $('refreshStatus').textContent = t('rf.kmFail');
-      }, function (e) { finish(String((e && e.message) || e)); });
+        finish(r && r.kmErr ? ['rf.kmFail'] : null);
+      }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
     } else {
-      window.WCLive.buildLive(M, L, { onStep: function () { progress(t('rf.esi')); } }).then(function (nl) {
+      window.WCLive.buildLive(M, L, { onStep: function () { progress('rf.esi'); } }).then(function (nl) {
         nl.wh.live = true; applyLive(nl); finish(null);
-      }, function (e) { finish(String((e && e.message) || e)); });
+      }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
     }
   }
 
@@ -1577,7 +1576,7 @@
     resize();
     if (isDesktop) {
       window.wcDesktop.onEvent(function (ev) {
-        if (ev.type === 'progress') progress(ev.stage === 'km' ? (ev.total ? t('rf.km', ev.done, ev.total) : t('rf.kmCount')) : t('rf.esi'));
+        if (ev.type === 'progress') { if (ev.stage === 'km') progress(ev.total ? 'rf.km' : 'rf.kmCount', ev.done, ev.total); else progress('rf.esi'); }
         if (ev.type === 'live') applyLive(ev.live);
       });
       window.wcDesktop.ready();

@@ -1,6 +1,6 @@
 /* Rebuild WC_LIVE (format: top of tools/build_map.py) from public sources, without Python:
    ESI sovereignty map + hubs (ADM, windows), FW occupiers, sovereignty campaigns, last-hour kills
-   and jumps, EVE-Scout 투르누르/테라 links, alliance names, the coalition list (cl) from the public
+   and jumps, EVE-Scout Turnur/Thera links, alliance names, the coalition list (cl) from the public
    repository. Factions and default bookmarks carry over from the previous WC_LIVE (f/bm). Killer
    counts (7/90 days) and who fights alongside whom (an/co) come from the caller (the Windows app
    counts EVE Ref killmail archives) or stay as they were.
@@ -60,7 +60,7 @@
    * M: WC_MAP. prev: the WC_LIVE being replaced (for blocs, factions, bookmarks, known names, killers).
    * opts.headers: request headers (Node). opts.fetch: fetch to use (default: the global one).
    * opts.killers: {k, kc, kr, ka (by alliance id), co: {n: {allianceId: kills}, p: [[a, b, shared, shot]]}, meta} or null.
-   * opts.onStep(text): progress text.
+   * opts.onStep(stage): 'esi' while sovereignty, wars and wormholes load, 'names' for alliance names.
    */
   async function buildLive(M, prev, opts) {
     opts = opts || {};
@@ -70,7 +70,7 @@
     var kept = {};
     M.s.forEach(function (s) { kept[s[0]] = true; });
 
-    step('소버린티·팩워·웜홀');
+    step('esi');
     var res = await Promise.all([
       get(ESI + '/sovereignty/map' + DS),
       get(ESI + '/sovereignty/structures' + DS),
@@ -117,7 +117,7 @@
     coP.forEach(function (p) { ids[p[0]] = true; ids[p[1]] = true; });
     var allyIds = Object.keys(ids).map(Number).sort(function (a, b) { return a - b; });
 
-    step('얼라 이름');
+    step('names');
     var names = {};
     (prev.a || []).forEach(function (a) { names[a[0]] = a[1]; });
     var unknown = allyIds.filter(function (a) { return !names[a]; });
