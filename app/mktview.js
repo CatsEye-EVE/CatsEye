@@ -65,8 +65,8 @@
   // ---------- data ----------
   function loadScript(src) {
     return new Promise(function (ok, no) {
-      var s = document.createElement('script');
-      s.src = src + (window.WC_BUILD ? '?v=' + window.WC_BUILD : ''); s.async = true;   // the web build's tag (see pages.yml)
+      var s = document.createElement('script'), v = window.WC_HASH && window.WC_HASH[src];   // web build's content tag (pages.yml)
+      s.src = v ? src + '?v=' + v : src; s.async = true;
       s.onload = function () { ok(); }; s.onerror = function () { no(new Error(src)); };
       document.head.appendChild(s);
     });

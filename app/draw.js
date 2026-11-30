@@ -413,9 +413,17 @@
     do { var d = x % 128; x = Math.floor(x / 128); len.push(x > 0 ? d | 128 : d); } while (x > 0);
     return join_([new Uint8Array([head].concat(len)), body]);
   }
-  function mqtt(url, clientId, topic, onMsg, onState) {
-    var ws, buf = new Uint8Array(0), ready = false, closed = false, pinger = 0, timer = 0;
-    try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(function () { onState('fail'); }, 0); return { pub: function () {}, close: function () {} }; }
+  // MQTT 3.1.1 over WebSocket, QoS 0. topics: one filter or a list, subscribed after CONNACK.
+  function mqtt(url, clientId, topics, onMsg, onState) {
+    var ws, buf = new Uint8Array(0), ready = false, closed = false, pinger = 0, timer = 0, pid = 0, list = [].concat(topics);
+    var none = { pub: function () {}, sub: function () {}, unsub: function () {}, close: function () {} };
+    try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(function () { onState('fail'); }, 0); return none; }
+    function nextId() { pid = pid % 65535 + 1; return new Uint8Array([pid >> 8, pid & 255]); }
+    function subPacket(filters, unsub) {
+      var parts = [nextId()];
+      filters.forEach(function (f) { parts.push(strField(f)); if (!unsub) parts.push(new Uint8Array([0])); });
+      return packet(unsub ? 0xA2 : 0x82, join_(parts));
+    }
     ws.binaryType = 'arraybuffer';
     timer = setTimeout(function () { if (!ready) { closed = true; try { ws.close(); } catch (e) { /* gone */ } onState('fail'); } }, 9000);
     ws.onopen = function () {
@@ -434,20 +442,22 @@
         var head = buf[0], type = head >> 4, body = buf.slice(i, i + len);
         buf = buf.slice(i + len);
         if (type === 2) {   // CONNACK
-          if (body[1] === 0) ws.send(packet(0x82, join_([new Uint8Array([0, 1]), strField(topic), new Uint8Array([0])])));
+          if (body[1] === 0) ws.send(subPacket(list));
           else { closed = true; ws.close(); onState('fail'); }
-        } else if (type === 9) {   // SUBACK
+        } else if (type === 9 && !ready) {   // first SUBACK
           ready = true; clearTimeout(timer);
           pinger = setInterval(function () { if (ws.readyState === 1) ws.send(new Uint8Array([0xC0, 0])); }, 25000);
           onState('live');
         } else if (type === 3) {   // PUBLISH
           var tl = (body[0] << 8) | body[1], at = 2 + tl + (((head >> 1) & 3) ? 2 : 0);
-          onMsg(body.slice(at));
+          onMsg(body.slice(at), String.fromCharCode.apply(null, body.slice(2, 2 + tl)));
         }
       }
     }
     return {
-      pub: function (payload) { if (ready && ws.readyState === 1) ws.send(packet(0x30, join_([strField(topic), payload]))); },
+      pub: function (payload, topic) { if (ready && ws.readyState === 1) ws.send(packet(0x30, join_([strField(topic || list[0]), payload]))); },
+      sub: function (filters) { if (ready && ws.readyState === 1 && filters.length) ws.send(subPacket(filters)); },
+      unsub: function (filters) { if (ready && ws.readyState === 1 && filters.length) ws.send(subPacket(filters, true)); },
       close: function () { closed = true; clearInterval(pinger); clearTimeout(timer); try { if (ws.readyState === 1) ws.send(new Uint8Array([0xE0, 0])); ws.close(); } catch (e) { /* gone */ } }
     };
   }
@@ -561,54 +571,107 @@
   }
 
   // ---------- online counter ----------
-  // each open page sends a random id every 30 s; count ids seen in the last 75 s. Opting out sends nothing.
-  var ONLINE_TOPIC = 'catseye/v1/online', ONLINE_MS = 30000, ONLINE_TTL = 75000;
+  // Each open page sends a random id every 30 s to one of 16 shard topics; the count is the ids seen in the last 75 s.
+  // Above SAMPLE_HI ids a page listens to half as many shards (down to one) and scales the count up; below SAMPLE_LO
+  // it listens to twice as many. Shards subscribed less than ONLINE_WARM ago stay out of the estimate.
+  // Older versions send to one legacy topic, which is always counted in full. Opting out sends nothing.
+  var ONLINE_LEGACY = 'catseye/v1/online', ONLINE_SHARD = 'catseye/v1/on/', SHARDS = 16;
+  var ONLINE_MS = 30000, ONLINE_TTL = 75000, ONLINE_WARM = 35000, SAMPLE_HI = 96, SAMPLE_LO = 24;
   var online = null;
   function onlineBrokers() { var b = okRelay(api.load('onlineBroker', '')); return b ? [b] : BROKERS; }
+  function shardsAt(o, lv) {   // shards sharing the low lv bits of this page's shard
+    var mask = (1 << lv) - 1, out = [];
+    for (var s = 0; s < SHARDS; s++) if ((s & mask) === (o.shard & mask)) out.push(s);
+    return out;
+  }
+  function filtersAt(o, lv) { return lv ? shardsAt(o, lv).map(function (s) { return ONLINE_SHARD + s.toString(16); }) : [ONLINE_SHARD + '+']; }
+  function shardOf(topic) {   // -1 legacy topic, 0-15 shard, null anything else
+    if (topic === ONLINE_LEGACY) return -1;
+    var x = topic.indexOf(ONLINE_SHARD) === 0 ? topic.slice(ONLINE_SHARD.length) : '';
+    return /^[0-9a-f]$/.test(x) ? parseInt(x, 16) : null;
+  }
   function startOnline(cb) {
     if (online || !api.canNet) return;
-    online = { me: rnd(10), seen: {}, cb: cb, bi: 0, live: false };
+    var b = new Uint8Array(1);
+    crypto.getRandomValues(b);
+    online = { me: rnd(10), shard: b[0] & (SHARDS - 1), lv: 0, subs: {}, seen: {}, cb: cb, bi: 0, live: false, moved: 0 };
     onlineConnect();
   }
   function onlineConnect() {
     var o = online;
     if (!o) return;
     var list = onlineBrokers();
-    o.mq = mqtt(list[o.bi % list.length], 'ce-o-' + o.me, ONLINE_TOPIC, function (bytes) {
+    o.subs = {};
+    shardsAt(o, o.lv).forEach(function (s) { o.subs[s] = 0; });
+    o.mq = mqtt(list[o.bi % list.length], 'ce-o-' + o.me, [ONLINE_LEGACY].concat(filtersAt(o, o.lv)), function (bytes, topic) {
       if (online !== o) return;
-      var id = '';
+      var s = shardOf(topic), id = '';
+      if (s === null) return;
       try { id = new TextDecoder().decode(bytes); } catch (e) { return; }
       if (/^-[a-z0-9]{10}$/.test(id)) { delete o.seen[id.slice(1)]; onlineReport(); return; }   // closed or switched off
       if (!/^[a-z0-9]{10}$/.test(id)) return;
-      o.seen[id] = Date.now(); onlineReport();
+      o.seen[id] = [Date.now(), s]; onlineReport();
     }, function (state) {
       if (online !== o) return;
       clearInterval(o.timer);
-      if (state === 'live') { o.live = true; o.bi = 0; onlineBeat(); o.timer = setInterval(onlineBeat, ONLINE_MS); }
-      else { o.live = false; o.tries = (o.tries || 0) + 1; o.bi++; o.retry = setTimeout(onlineConnect, Math.min(120000, 4000 * o.tries)); }
+      if (state === 'live') {
+        var now = Date.now();
+        Object.keys(o.subs).forEach(function (s) { o.subs[s] = now; });
+        o.live = true; o.bi = 0; onlineBeat(); o.timer = setInterval(onlineBeat, ONLINE_MS);
+      } else { o.live = false; o.tries = (o.tries || 0) + 1; o.bi++; o.retry = setTimeout(onlineConnect, Math.min(120000, 4000 * o.tries)); }
       onlineReport();
     });
   }
   function onlineBeat() {
     var o = online;
     if (!o || !o.mq) return;
-    o.mq.pub(new TextEncoder().encode(o.me));
-    o.seen[o.me] = Date.now();
+    o.mq.pub(new TextEncoder().encode(o.me), ONLINE_SHARD + o.shard.toString(16));
+    o.seen[o.me] = [Date.now(), o.shard];
     onlineReport();
+  }
+  function onlineLevel(o, lv) {
+    var now = Date.now(), before = filtersAt(o, o.lv), after = filtersAt(o, lv), subs = {};
+    o.mq.sub(after.filter(function (f) { return before.indexOf(f) < 0; }));
+    o.mq.unsub(before.filter(function (f) { return after.indexOf(f) < 0; }));
+    shardsAt(o, lv).forEach(function (s) { subs[s] = s in o.subs ? o.subs[s] : now; });
+    o.subs = subs; o.lv = lv; o.moved = now;
+  }
+  function round2(n) {   // two significant digits for estimates
+    if (n < 100) return Math.round(n);
+    var p = Math.pow(10, Math.floor(Math.log(n) / Math.LN10) - 1);
+    return Math.round(n / p) * p;
   }
   function onlineReport() {
     var o = online;
     if (!o) return;
-    var now = Date.now(), n = 0;
-    Object.keys(o.seen).forEach(function (k) { if (now - o.seen[k] > ONLINE_TTL) delete o.seen[k]; else n++; });
-    o.cb(o.live ? n : null);
+    var now = Date.now(), legacy = 0, per = {}, keys = Object.keys(o.subs).map(Number);
+    Object.keys(o.seen).forEach(function (k) {
+      var e = o.seen[k];
+      if (now - e[0] > ONLINE_TTL || (e[1] >= 0 && !(e[1] in o.subs))) delete o.seen[k];
+      else if (e[1] < 0) legacy++;
+      else per[e[1]] = (per[e[1]] || 0) + 1;
+    });
+    var warm = keys.filter(function (s) { return o.subs[s] && now - o.subs[s] >= ONLINE_WARM; });
+    var use = warm.length ? warm : keys, sample = 0, got = 0;
+    keys.forEach(function (s) { sample += per[s] || 0; });
+    use.forEach(function (s) { got += per[s] || 0; });
+    var approx = use.length < SHARDS, n = legacy + (approx ? round2(got * SHARDS / use.length) : got);
+    if (o.live && warm.length === keys.length && now - o.moved >= ONLINE_WARM) {
+      if (sample > SAMPLE_HI && o.lv < 4) onlineLevel(o, o.lv + 1);
+      else if (sample < SAMPLE_LO && o.lv > 0) onlineLevel(o, o.lv - 1);
+    }
+    o.cb(o.live ? n : null, approx);
   }
   function stopOnline() {
     var o = online;
     if (!o) return;
     online = null;
     clearInterval(o.timer); clearTimeout(o.retry);
-    if (o.mq) { if (o.live) o.mq.pub(new TextEncoder().encode('-' + o.me)); var mq = o.mq; setTimeout(function () { mq.close(); }, 200); }
+    if (o.mq) {
+      if (o.live) o.mq.pub(new TextEncoder().encode('-' + o.me), ONLINE_SHARD + o.shard.toString(16));
+      var mq = o.mq;
+      setTimeout(function () { mq.close(); }, 200);
+    }
   }
 
   // ---------- public ----------
@@ -647,5 +710,6 @@
     startOnline: startOnline, stopOnline: stopOnline, openRoom: openRoom, canRoom: function () { return !!(api && api.canNet); },
     clear: askClear, count: function () { return shapes().length; },
     _state: function () { return { shapes: shapes().length, tool: st.tool, room: room ? { st: room.st, peers: Object.keys(room.peers).length, code: room.code, cursors: Object.keys(room.peers).filter(function (u) { return !!room.peers[u].cur; }).length } : null }; },
-    _test: { clean: clean, packet: packet, strField: strField, prepare: prepare, seal: seal, unseal: unseal, normCode: normCode, fmtCode: fmtCode, okRelay: okRelay } };
+    _test: { clean: clean, packet: packet, strField: strField, prepare: prepare, seal: seal, unseal: unseal, normCode: normCode, fmtCode: fmtCode, okRelay: okRelay,
+      online: function () { return online && { lv: online.lv, shard: online.shard, subs: Object.keys(online.subs).length, seen: Object.keys(online.seen).length }; } } };
 })();

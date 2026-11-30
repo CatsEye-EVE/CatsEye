@@ -40,8 +40,8 @@ when a newer release is out.
   with the real numbers in a small scale on the map.
 - Shortest and safer routes side by side. Avoid systems, or cut through Turnur/Thera if your ship fits.
 - Gate camps in lowsec and nullsec (highsec kills are mostly ganks, so they're left out): with the
-  layer on, the app looks at zKillboard's last hour every 5 minutes and counts kills within 300 km of
-  a gate. A gate with 2+ kills in 30 minutes, or a kill by 4+ pilots in the last 15, gets a red warning
+  layer on, the app looks at zKillboard's last hour every 5 minutes for the systems on your route and
+  the one you select, and counts kills within 300 km of a gate. A gate with 2+ kills in 30 minutes, or a kill by 4+ pilots in the last 15, gets a red warning
   mark. On your route it also gets a ring and a CAMP tag, and the route says whether the camp sits on a
   gate you'll use.
 - Light years between any two systems, the jump range of each capital class at your skill level, and a

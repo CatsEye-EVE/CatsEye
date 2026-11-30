@@ -59,21 +59,38 @@ jobs:
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
           cp -r map.html app data assets _site/
-          python3 - "$base" "${GITHUB_SHA::8}" <<'PY'
+          python3 - "$base" <<'PY'
+          import hashlib
+          import json
+          import os
           import re
           import sys
-          base, build = sys.argv[1], sys.argv[2]
+          from pathlib import Path
+          base, site = sys.argv[1], Path('_site')
+          # Content tag per file: a changed file gets a new URL, an unchanged one keeps its URL and cached copy.
+          # Pages builds the ETag from mtime and size, so the mtime is derived from the content as well
+          # (a date in 2020-2024): an unchanged file keeps its ETag across deploys and revalidates with 304.
+          tag = {}
+          for f in sorted(site.rglob('*')):
+              if f.is_file() and f.name != 'map.html':
+                  sha = hashlib.sha256(f.read_bytes()).hexdigest()
+                  tag[f.relative_to(site).as_posix()] = sha[:10]
+                  mtime = 1577836800 + int(sha[:8], 16) % 157680000
+                  os.utime(f, (mtime, mtime))
           tags = ('<meta property="og:title" content="Cat\'s Eye">\n'
                   '<meta property="og:description" content="EVE Online map of New Eden: routes, jump ranges, sovereignty and coalitions, gate camps, Turnur/Thera and Pochven.">\n'
                   f'<meta property="og:image" content="{base}assets/social.jpg">\n'
                   f'<meta property="og:url" content="{base}">\n'
                   '<meta name="twitter:card" content="summary_large_image">\n')
-          page = open('_site/map.html', encoding='utf-8').read().replace('<!-- head -->', '<!-- head -->\n' + tags, 1)
-          # build tag on app/ and data/ URLs so a new page never runs cached scripts from an older build
-          page = re.sub(r'((?:src|href)="(?:app|data)/[^"?]+)"', lambda m: m.group(1) + '?v=' + build + '"', page)
-          page = page.replace('<!-- head -->', '<!-- head -->\n<script>window.WC_BUILD = "' + build + '";</script>', 1)
+          page = (site / 'map.html').read_text(encoding='utf-8').replace('<!-- head -->', '<!-- head -->\n' + tags, 1)
+          page = re.sub(r'((?:src|href)="((?:app|data)/[^"?]+))"',
+                        lambda m: m.group(1) + ('?v=' + tag[m.group(2)] if m.group(2) in tag else '') + '"', page)
+          # tags for scripts loaded on demand (system info, market items)
+          lazy = {k: v for k, v in tag.items() if k.startswith('data/') and k.endswith('.js')}
+          page = page.replace('<!-- head -->', '<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>', 1)
           for name in ('map.html', 'index.html'):
-              open('_site/' + name, 'w', encoding='utf-8').write(page)
+              (site / name).write_text(page, encoding='utf-8')
+          print(len(tag), 'files tagged')
           PY
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

@@ -1129,20 +1129,13 @@
     var gates = c.gates.map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
     return { at: c.at, gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '' };
   }
-  function gcTargets() {
-    var want = [];
-    ['short', 'safe'].forEach(function (key) {
-      var r = state.routes[key];
-      if (r && state.show[key]) r.path.forEach(function (i) { if (i < S.length) want.push(i); });
-    });
-    S.filter(function (s) { return campable(s) && s.h[0] + s.h[1] >= 2; })
-      .sort(function (a, b) { return (b.h[0] + b.h[1]) - (a.h[0] + a.h[1]); }).slice(0, 40)
-      .forEach(function (s) { want.push(s.i); });
+  function gcTargets() {   // shown routes and the selected system only
+    var want = Array.from(routeSet());
     if (state.sel >= 0) want.push(state.sel);
     return want.filter(function (i) { return campable(S[i]); });
   }
-  function gcRun() {
-    if (!state.layers.gatecamp || !canRefresh()) return;
+  function gcRun() {   // paused while the page is in the background
+    if (!state.layers.gatecamp || !canRefresh() || document.hidden) return;
     var now = Date.now();
     gcTargets().forEach(function (i) {
       var c = gateCamp[i];
@@ -1152,7 +1145,7 @@
     gcPump();
   }
   function gcPump() {
-    while (gcBusy < 2 && gcQueue.length) gcFetch(gcQueue.shift());
+    while (gcBusy < 2 && gcQueue.length && !document.hidden) gcFetch(gcQueue.shift());
   }
   function gcFetch(i) {
     gcBusy++;
@@ -1329,8 +1322,8 @@
   var sysInfo = null, sysInfoP = null, fromJson = false, facOpen = {};
   function loadScript(src) {
     return new Promise(function (ok, no) {
-      var el = document.createElement('script');
-      el.src = src; el.onload = function () { ok(); }; el.onerror = function () { no(new Error(src)); };
+      var el = document.createElement('script'), v = window.WC_HASH && window.WC_HASH[src];   // web build's content tag (pages.yml)
+      el.src = v ? src + '?v=' + v : src; el.onload = function () { ok(); }; el.onerror = function () { no(new Error(src)); };
       document.head.appendChild(el);
     });
   }
@@ -1339,7 +1332,7 @@
     if (!sysInfoP) {
       sysInfoP = (window.WC_SYS ? Promise.resolve() : fromJson
         ? fetch('sysinfo.json').then(function (r) { if (!r.ok) throw new Error('sysinfo ' + r.status); return r.json(); }).then(function (d) { window.WC_SYS = d; })
-        : loadScript('data/sysinfo.js' + (window.WC_BUILD ? '?v=' + window.WC_BUILD : '')))
+        : loadScript('data/sysinfo.js'))
         .then(function () { sysInfo = window.WC_SYS || null; return sysInfo; }, function (e) { sysInfoP = null; throw e; });
     }
     return sysInfoP;
@@ -1884,7 +1877,9 @@
     initOnline();
   }
   // online counter chip; wcmap:noCount turns it off and nothing is sent
-  var onlineN = null;
+  var onlineN = null, onlineEst = false;
+  function onOnline(n, est) { onlineN = n; onlineEst = !!est; renderOnline(); renderOnlinePop(); }
+  function onlineText(key) { return t(onlineEst ? key + 'Est' : key, num(onlineN)); }
   function initOnline() {
     var chip = $('online');
     if (!chip || onClaude || !window.WebSocket) return;
@@ -1894,24 +1889,24 @@
     $('onlinePop').addEventListener('change', function (e) {
       if (e.target.id !== 'noCount') return;
       save('noCount', e.target.checked);
-      if (e.target.checked) { window.WCDraw.stopOnline(); onlineN = null; } else window.WCDraw.startOnline(function (n) { onlineN = n; renderOnline(); });
+      if (e.target.checked) { window.WCDraw.stopOnline(); onlineN = null; } else window.WCDraw.startOnline(onOnline);
       renderOnline(); renderOnlinePop();
     });
     document.addEventListener('click', function (e) { var pop = $('onlinePop'); if (!pop.hidden && !e.target.closest('.online-box')) pop.hidden = true; });
-    if (load('noCount', false) !== true) setTimeout(function () { window.WCDraw.startOnline(function (n) { onlineN = n; renderOnline(); }); }, 2000);
+    if (load('noCount', false) !== true) setTimeout(function () { window.WCDraw.startOnline(onOnline); }, 2000);
   }
   function renderOnline() {
     var chip = $('online');
     if (!chip || chip.hidden) return;
     var off = load('noCount', false) === true;
-    $('onlineN').textContent = off || onlineN == null ? t('online.none') : t('online.n', num(onlineN));
+    $('onlineN').textContent = off || onlineN == null ? t('online.none') : onlineText('online.n');
     chip.classList.toggle('live', !off && onlineN != null);
-    chip.title = off ? t('online.offTitle') : onlineN == null ? t('online.wait') : t('online.title', num(onlineN));
+    chip.title = off ? t('online.offTitle') : onlineN == null ? t('online.wait') : onlineText('online.title');
   }
   function renderOnlinePop() {
     var pop = $('onlinePop'), off = load('noCount', false) === true;
     if (!pop || pop.hidden) return;
-    pop.innerHTML = '<p>' + esc(off ? t('online.offTitle') : onlineN == null ? t('online.wait') : t('online.title', num(onlineN))) + '</p>' +
+    pop.innerHTML = '<p>' + esc(off ? t('online.offTitle') : onlineN == null ? t('online.wait') : onlineText('online.title')) + '</p>' +
       '<p class="note">' + esc(t('online.note')) + '</p>' +
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
@@ -2222,6 +2217,7 @@
       sgInfo = load('sgInfo', {});
       gcRun();
       setInterval(gcRun, CAMP_TTL);
+      document.addEventListener('visibilitychange', gcRun);
       setTimeout(doRefresh, 1200);
       setInterval(function () { if (!busy && !document.hidden) doRefresh(); }, AUTO_REFRESH_MS);
     }
