@@ -1,0 +1,52 @@
+/* Cat's Eye web build, served as /sw.js. Keeps every file whose address carries a content tag (?v=<10 hex>,
+   added by pages.yml) and answers later requests for that address from the cache: a tagged address never
+   changes content, so the cached copy is always right. The page itself and untagged files go to the
+   network as usual, so a new build still shows up on the next visit. One copy per path. */
+'use strict';
+var CACHE = 'catseye-files-v1';
+var TAGGED = /[?&]v=[0-9a-f]{10}$/;
+
+function tagged(req) {
+  var u = new URL(req.url);
+  return req.method === 'GET' && u.origin === self.location.origin && TAGGED.test(u.search);
+}
+function keep(cache, req, res) {   // store, dropping older tags of the same path
+  var path = new URL(req.url).pathname;
+  return cache.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return new URL(k.url).pathname === path && k.url !== req.url; })
+      .map(function (k) { return cache.delete(k); }));
+  }).then(function () { return cache.put(req, res); });
+}
+
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (names) {
+    return Promise.all(names.filter(function (n) { return n !== CACHE; }).map(function (n) { return caches.delete(n); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function (e) {
+  if (!tagged(e.request)) return;
+  e.respondWith(caches.open(CACHE).then(function (cache) {
+    return cache.match(e.request).then(function (hit) {
+      if (hit) return hit;
+      return fetch(e.request).then(function (res) {
+        if (res.ok && res.type === 'basic') e.waitUntil(keep(cache, e.request, res.clone()));
+        return res;
+      });
+    });
+  }));
+});
+// tagged addresses the page loaded before this worker took over; they come from the browser cache
+self.addEventListener('message', function (e) {
+  var urls = (e.data && Array.isArray(e.data.warm)) ? e.data.warm : [];
+  e.waitUntil(caches.open(CACHE).then(function (cache) {
+    return Promise.all(urls.map(function (u) {
+      var req;
+      try { req = new Request(u); } catch (err) { return null; }
+      if (!tagged(req)) return null;
+      return cache.match(req).then(function (hit) {
+        return hit || fetch(req).then(function (res) { return res.ok ? keep(cache, req, res) : null; }, function () { return null; });
+      });
+    }));
+  }));
+});

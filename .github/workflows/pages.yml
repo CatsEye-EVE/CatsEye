@@ -59,24 +59,20 @@ jobs:
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
           cp -r map.html app data assets _site/
+          cp app/sw.js _site/sw.js   # the worker's scope is the folder it is served from
           python3 - "$base" <<'PY'
           import hashlib
           import json
-          import os
           import re
           import sys
           from pathlib import Path
           base, site = sys.argv[1], Path('_site')
-          # Content tag per file: a changed file gets a new URL, an unchanged one keeps its URL and cached copy.
-          # Pages builds the ETag from mtime and size, so the mtime is derived from the content as well
-          # (a date in 2020-2024): an unchanged file keeps its ETag across deploys and revalidates with 304.
+          # Content tag per file: a changed file gets a new URL, an unchanged one keeps its URL. Pages resets
+          # file times on every deploy (so ETags change), which is why app/sw.js keeps tagged files in the browser.
           tag = {}
           for f in sorted(site.rglob('*')):
               if f.is_file() and f.name != 'map.html':
-                  sha = hashlib.sha256(f.read_bytes()).hexdigest()
-                  tag[f.relative_to(site).as_posix()] = sha[:10]
-                  mtime = 1577836800 + int(sha[:8], 16) % 157680000
-                  os.utime(f, (mtime, mtime))
+                  tag[f.relative_to(site).as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
           tags = ('<meta property="og:title" content="Cat\'s Eye">\n'
                   '<meta property="og:description" content="EVE Online map of New Eden: routes, jump ranges, sovereignty and coalitions, gate camps, Turnur/Thera and Pochven.">\n'
                   f'<meta property="og:image" content="{base}assets/social.jpg">\n'

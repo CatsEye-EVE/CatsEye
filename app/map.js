@@ -1930,6 +1930,15 @@
       '<p class="note">' + esc(t('online.note')) + '</p>' +
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
+  // web build only (pages.yml sets WC_HASH): a service worker keeps the content-tagged files (app/sw.js)
+  function initCache() {
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (!window.WC_HASH || !('serviceWorker' in navigator) || !(location.protocol === 'https:' || (location.protocol === 'http:' && local))) return;
+    navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+      var urls = [].slice.call(document.querySelectorAll('script[src*="?v="], link[href*="?v="], img[src*="?v="]')).map(function (el) { return el.src || el.href; });
+      if (reg.active) reg.active.postMessage({ warm: urls });
+    }).catch(function () { /* no worker: the browser cache still applies */ });
+  }
   // web only: Windows app button, resolves the .exe from releases/latest on click
   var dlUrl = null;
   function initDownload() {
@@ -2220,6 +2229,7 @@
     resize();
     renderVersion();
     initDownload();
+    initCache();
     initDraw();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
