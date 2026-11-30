@@ -171,6 +171,8 @@
       fw: fwOut,
       fwx: fwx,
       k: K ? K.k : prev.k || {},
+      lz: K ? K.lz || {} : prev.lz || {},
+      lzd: K ? K.lzd || null : prev.lzd || null,
       kc: K ? K.kc : prev.kc || {},
       kr: K ? K.kr : prev.kr || {},
       ka: ka,

@@ -39,8 +39,8 @@ function add(map, key, ch) {
   s.add(ch);
 }
 
-/* opts: {dir, days, systems, bzip2, headers, fetch}; onProgress({done, total})
-   returns {k, kc, kr, ka, co, meta} */
+/* opts: {dir, days, systems, lancers (Lancer Dreadnought type ids), bzip2, headers, fetch}; onProgress({done, total})
+   returns {k, kc, kr, ka, co, meta, lz, lzd} */
 async function update(opts, onProgress) {
   const { dir, days, systems, headers } = opts;
   const get = opts.fetch || fetch;
@@ -73,11 +73,18 @@ async function update(opts, onProgress) {
   const m7 = { k: new Map(), kc: new Map(), kr: new Map(), ka: new Map() };
   const m90 = { k: new Map(), kc: new Map(), kr: new Map(), ka: new Map() };
   const coN = new Map(), coPair = new Map(), coShot = new Map();
+  const lancers = new Set(opts.lancers || []);
+  const in30 = new Set(have.filter((d) => Date.parse(d) > Date.parse(last) - 30 * DAY));
+  const lz = {};   // systemId -> [killmails with a Lancer Dreadnought, attacking, lost, last day], 30 days
   const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
   for (const d of in90) {
     const rows = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, `km-${d}.json.gz`))).toString('utf8'));
-    const week = in7.has(d);
+    const week = in7.has(d), month = lancers.size > 0 && in30.has(d);
     for (const km of rows) {
+      if (month && systems[km[2]]) {
+        const la = km[4].some((a) => lancers.has(a[3])), lv = lancers.has(km[3][3]);
+        if (la || lv) { const r = lz[km[2]] || (lz[km[2]] = [0, 0, 0, '']); r[0]++; if (la) r[1]++; if (lv) r[2]++; if (d > r[3]) r[3] = d; }
+      }
       const att = [...new Set(km[4].map((a) => a[2]).filter(Boolean))].sort((a, b) => a - b);
       for (let x = 0; x < att.length; x++) {
         bump(coN, att[x]);
@@ -109,7 +116,8 @@ async function update(opts, onProgress) {
     co.p.push([a, b, shared, coShot.get(key) || 0]);
     co.n[a] = na; co.n[b] = nb;
   }
-  return { k: pack('k'), kc: pack('kc'), kr: pack('kr'), ka: pack('ka'), co, meta: [in90[0], last, [...in7].sort()[0]] };
+  return { k: pack('k'), kc: pack('kc'), kr: pack('kr'), ka: pack('ka'), co, meta: [in90[0], last, [...in7].sort()[0]],
+    lz, lzd: lancers.size ? [[...in30].sort()[0], last] : null };
 }
 
 module.exports = { update, compact };

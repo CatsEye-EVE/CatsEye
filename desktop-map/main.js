@@ -57,7 +57,7 @@ function systemInfo() {
 function runKillers(days) {
   return new Promise((resolve, reject) => {
     const w = new Worker(path.join(__dirname, 'killers-worker.js'), {
-      workerData: { dir: path.join(app.getPath('userData'), 'killmails'), days, systems: systemInfo(), bzip2: path.join(WEB, 'app', 'bzip2.js'), headers: headers(), viaMain: true },
+      workerData: { dir: path.join(app.getPath('userData'), 'killmails'), days, systems: systemInfo(), lancers: map().lt || [], bzip2: path.join(WEB, 'app', 'bzip2.js'), headers: headers(), viaMain: true },
       resourceLimits: { maxOldGenerationSizeMb: 4096 }
     });
     w.on('message', (m) => {

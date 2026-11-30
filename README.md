@@ -47,7 +47,8 @@ when a newer release is out.
 - Light years between any two systems, the jump range of each capital class at your skill level, and a
   jump path. Every stop shows whether you can dock there. With the same number of jumps, stops where
   you can dock win, then the shortest light years. Tick "only stop where I can dock" and the path never
-  uses a system without a station, even if that costs a jump. "Other systems" on a stop lists what else
+  uses a system without a station, even if that costs a jump. Stops where a Lancer Dreadnought was on a
+  killmail in the last 30 days get a "Lancer N" tag, and another option keeps the path off them. "Other systems" on a stop lists what else
   is in range of both neighbours, and the one you pick stays pinned. NPC stations count by themselves;
   citadel access isn't public, so right-click a system to mark it dockable, or count a whole
   coalition's sovereignty as dockable.

@@ -23,6 +23,7 @@ WC_MAP
   p   [[pochvenIdx, [candidateIdx, ...]]] C729 candidates per Pochven system; ps = 'manual' (Electus Matari
       entry manual) or 'estimate' (nearest k-space systems in 3D, POCH_JUMPS around them)
   pc  [[systemIdx, chance]] chance that a C729 is open there now
+  lt  [typeId] Lancer Dreadnought hulls
 
 WC_LIVE
   a   [[allianceId, name]];  an: kills per alliance (90 days);  co: [[i, j, shared kills, kills on each other]]
@@ -31,6 +32,7 @@ WC_LIVE
   fw  {systemId: occupier};  fwx: {systemId: [occupier, owner, 0 uncontested|1 contested|2 vulnerable|3 captured, VP %]}
   f   {factionId: [ko, en, ru, ja]}
   k / kc / kr / ka  {systemId / constellationId / regionId / allianceIdx: [killers7, killers90]}
+  lz  {systemId: [killmails with a Lancer, Lancer attacking, Lancer lost, last day]} over lzd = [first day, last day]
   bm  [[systemId, colour, note]] default bookmarks
   camp [[systemId, eventType, defenderIdx|-1, startUTC, defenderScore, attackersScore]]
   h   {systemId: [shipKills, podKills, npcKills, jumps]} last hour (ESI), hAt: its time
@@ -203,7 +205,11 @@ def build_static(zf):
         'p': out_p,
         'pc': [[k, round(c, 4)] for k, c in sorted(chance.items()) if c > 0],
         'ps': poch_src,
+        'lt': sorted(o['_key'] for o in jl(zf, 'types.jsonl') if o.get('groupID') == LANCER_GROUP and o.get('published')),
     }, systems, {o['_key']: names4(o['name']) for o in jl(zf, 'factions.jsonl')}
+
+
+LANCER_GROUP = 4594   # Lancer Dreadnought (SDE groups)
 
 
 def build_live(static, systems, faction_ko, killer_cache):
@@ -228,6 +234,7 @@ def build_live(static, systems, faction_ko, killer_cache):
     k = kc = kr = ka_raw = {}
     co_raw = {'n': {}, 'p': []}
     meta_k = None
+    lz, meta_lz = {}, None
     if killer_cache:
         sys.path.insert(0, str(ROOT / 'tools'))
         import killers
@@ -246,6 +253,15 @@ def build_live(static, systems, faction_ko, killer_cache):
         pack = lambda n: {b: [w7[n].get(b, (0, 0))[0], v[0]] for b, v in w90[n].items() if b is not None}
         k, kc, kr, ka_raw = pack('k'), pack('kc'), pack('kr'), pack('ka')
         meta_k = [str(d90[0]), str(last), str(d7[0])]
+        # killmails with a Lancer Dreadnought on either side, last 30 days: [all, attacking, lost, last day]
+        lancers = set(static.get('lt') or [])
+        d30 = [d for d in days if d > last - dt.timedelta(days=30)]
+        for km in killers.load(killer_cache, d30) if lancers else []:
+            att, vic = any(x[3] in lancers for x in km[4]), km[3][3] in lancers
+            if (att or vic) and km[2] in systems:
+                r = lz.setdefault(km[2], [0, 0, 0, ''])
+                r[0] += 1; r[1] += att; r[2] += vic; r[3] = max(r[3], km[1][:10])
+        meta_lz = [str(d30[0]), str(last)] if lancers else None
         co_raw = killers.coattack(killers.load(killer_cache, d90), min_pair=15, min_share=0.15)
         in_pairs = {x for p in co_raw['p'] for x in p[:2]}
         ally_ids = sorted(set(ally_ids) | {a for a, v in ka_raw.items() if v[1] >= 50} | in_pairs)
@@ -305,6 +321,7 @@ def build_live(static, systems, faction_ko, killer_cache):
                                        if o.get('victory_points_threshold') else 0]
                 for o in fw if o['solar_system_id'] in kept},
         'k': k, 'kc': kc, 'kr': kr,
+        'lz': lz, 'lzd': meta_lz,
         'ka': {ai[a]: v for a, v in ka_raw.items() if a in ai},
         'bm': [[name_to_id[n], color, note] for n, color, note in BOOKMARKS if n in name_to_id],
         'camp': [[c['solar_system_id'], c.get('event_type', ''), ai.get(c.get('defender_id'), -1), c.get('start_time', ''),

@@ -37,7 +37,7 @@
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
     layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), hide: new Set(), cp: null,
-    stOnly: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: ''
+    stOnly: false, noLancer: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: ''
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, whAdj = [], pochMax = 0.01, pochDist = null;
   var view = { k: 1, ox: 0, oy: 0 }, W = 0, H = 0, dpr = 1, canvas, ctx, raf = 0;
@@ -151,6 +151,7 @@
       s.fw = L.fw ? L.fw[s.id] : null;
       s.fwx = L.fwx ? L.fwx[s.id] || null : null;
       s.k = (L.k && L.k[s.id]) || [0, 0];
+      s.lz = (L.lz && L.lz[s.id]) || null;
       s.h = (L.h && L.h[s.id]) || [0, 0, 0, 0];
       s.camp = null; s.pochFrom = s.pochFrom || []; if (s.pochChance == null) s.pochChance = 0;
       killMax.k7 = Math.max(killMax.k7, s.k[0]); killMax.k90 = Math.max(killMax.k90, s.k[1]);
@@ -324,8 +325,8 @@
     save('dock', Array.from(state.dock)); recompute(); renderInfo();
   }
   // fewest jumps first, then fewest stops without a station, then fewest ly
-  // (stOnly = stations only, avoided systems are never stops)
-  function capLeg(a, b, r, stOnly) {
+  // (stOnly = stations only, noLz = no stops where Lancers were on killmails, avoided systems are never stops)
+  function capLeg(a, b, r, stOnly, noLz) {
     if (a === b) return [a];
     var dist = new Map(), best = new Map(), prev = new Map(), q = [a], h = 0;
     dist.set(a, 0); best.set(a, [0, 0]); prev.set(a, -1);
@@ -335,7 +336,7 @@
       var n = within(u, r), bu = best.get(u);
       for (var j = 0; j < n.length; j++) {
         var v = n[j];
-        if (v !== b && (state.avoid.has(S[v].id) || (stOnly && !canDock(S[v])))) continue;
+        if (v !== b && (state.avoid.has(S[v].id) || (stOnly && !canDock(S[v])) || (noLz && lzHot(S[v])))) continue;
         var cost = [bu[0] + (v !== b && !canDock(S[v]) ? 1 : 0), bu[1] + ly(S[u], S[v])];
         if (!dist.has(v)) { dist.set(v, du + 1); best.set(v, cost); prev.set(v, u); q.push(v); }
         else if (dist.get(v) === du + 1) {
@@ -359,8 +360,11 @@
     if (!S[b].canJump) return { blocked: true };
     var stops = [a].concat(capVias(a, b), [b]), path = [a], pinned = {};
     for (var k = 1; k < stops.length; k++) {
-      var leg = capLeg(stops[k - 1], stops[k], r, state.stOnly);
-      if (!leg) return { none: true, stOnly: state.stOnly && !!capLeg(stops[k - 1], stops[k], r, false) };
+      var leg = capLeg(stops[k - 1], stops[k], r, state.stOnly, state.noLancer);
+      if (!leg) {
+        return { none: true, lz: state.noLancer && !!capLeg(stops[k - 1], stops[k], r, state.stOnly, false),
+          stOnly: state.stOnly && !!capLeg(stops[k - 1], stops[k], r, false, state.noLancer) };
+      }
       path = path.concat(leg.slice(1));
       if (k < stops.length - 1) pinned[path.length - 1] = true;
     }
@@ -371,16 +375,16 @@
   function routeSave() {
     if (state.start < 0 || state.goal < 0) return;
     var list = savedList(), a = S[state.start], b = S[state.goal];
-    var r = { id: Date.now().toString(36), a: a.id, b: b.id, ship: state.ship, jdc: state.jdc, stOnly: state.stOnly, via: state.capVia.slice(), at: new Date().toISOString() };
+    var r = { id: Date.now().toString(36), a: a.id, b: b.id, ship: state.ship, jdc: state.jdc, stOnly: state.stOnly, noLancer: state.noLancer, via: state.capVia.slice(), at: new Date().toISOString() };
     list = list.filter(function (x) { return !(x.a === r.a && x.b === r.b && x.ship === r.ship); });
     list.unshift(r); save('routes', list.slice(0, 30)); renderSaved();
   }
   function routeOpen(id) {
     var r = savedList().filter(function (x) { return x.id === id; })[0];
     if (!r || byId[r.a] == null || byId[r.b] == null) return;
-    state.ship = r.ship || state.ship; state.jdc = r.jdc != null ? r.jdc : state.jdc; state.stOnly = !!r.stOnly;
-    save('ship', state.ship); save('jdc', state.jdc); save('stOnly', state.stOnly);
-    $('ship').value = state.ship; $('jdc').value = state.jdc; $('stOnly').checked = state.stOnly;
+    state.ship = r.ship || state.ship; state.jdc = r.jdc != null ? r.jdc : state.jdc; state.stOnly = !!r.stOnly; state.noLancer = !!r.noLancer;
+    save('ship', state.ship); save('jdc', state.jdc); save('stOnly', state.stOnly); save('noLancer', state.noLancer);
+    $('ship').value = state.ship; $('jdc').value = state.jdc; $('stOnly').checked = state.stOnly; $('noLancer').checked = state.noLancer;
     state.start = byId[r.a]; state.goal = byId[r.b]; state.capVia = (r.via || []).slice(); state.altOpen = -1;
     save('ends2', [r.a, r.b]); saveVia();
     recompute(); fitRoute();
@@ -438,7 +442,7 @@
   function capAlts(cp, n) {
     var r = range(), p = cp.path[n - 1], nx = cp.path[n + 1], cur = cp.path[n];
     return within(p, r).filter(function (x) {
-      return x !== cur && x !== nx && !state.avoid.has(S[x].id) && (!state.stOnly || canDock(S[x])) && ly(S[x], S[nx]) <= r + 1e-9;
+      return x !== cur && x !== nx && !state.avoid.has(S[x].id) && (!state.stOnly || canDock(S[x])) && !(state.noLancer && lzHot(S[x])) && ly(S[x], S[nx]) <= r + 1e-9;
     }).map(function (x) { return { i: x, legs: [ly(S[p], S[x]), ly(S[x], S[nx])] }; })
       .sort(function (u, v) { return canDock(S[v.i]) - canDock(S[u.i]) || (u.legs[0] + u.legs[1]) - (v.legs[0] + v.legs[1]); })
       .slice(0, 8);
@@ -1315,14 +1319,14 @@
       nums += '<dt>' + esc(t('straight')) + '</dt><dd><b>' + esc(t('ly', fmt(ly(a, b), 2))) + '</b></dd>';
       var capText = '';
       if (cp && cp.blocked) capText = esc(t('capBlocked'));
-      else if (cp && cp.none) capText = esc(t(cp.stOnly ? 'capNoneSt' : 'capNone'));
+      else if (cp && cp.none) capText = esc(t(cp.lz ? 'capNoneLz' : cp.stOnly ? 'capNoneSt' : 'capNone'));
       else if (cp && cp.path) {
         var bare = 0;
         for (var n = 1; n < cp.path.length; n++) {
           var p = S[cp.path[n]], q = S[cp.path[n - 1]], last = n === cp.path.length - 1;
           if (!last && !canDock(p)) bare++;
           hops += '<li class="hop' + (cp.pinned[n] ? ' pinned' : '') + '"><div class="hop-main">' + link(p.i) +
-            ' <span class="ly">' + esc(t('ly', fmt(ly(p, q), 2))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' + stTag(p) +
+            ' <span class="ly">' + esc(t('ly', fmt(ly(p, q), 2))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' + stTag(p) + lzTag(p) +
             (cp.pinned[n] ? ' <span class="pin-tag">' + esc(t('capPinned')) + '</span>' : '') + '</div>' +
             (last ? '' : '<div class="hop-acts"><button type="button" class="link" data-cap-alt="' + n + '" aria-expanded="' + (state.altOpen === n) + '">' + esc(t('capAlt')) + '</button>' +
               (cp.pinned[n] ? '<button type="button" class="link" data-cap-unpin="' + p.i + '">' + esc(t('capUnpin')) + '</button>' : '') +
@@ -1636,6 +1640,12 @@
     return h || '<p class="note">' + esc(t('zNone')) + '</p>';
   }
 
+  // Lancer Dreadnoughts on killmails in this system over 30 days (WC_LIVE.lz: [killmails, attacking, lost, last day])
+  function lzHot(s) { return !!(s.lz && s.lz[0] > 0); }
+  function lzTag(s) {
+    if (!lzHot(s)) return '';
+    return ' <span class="lz-tag" title="' + esc(t('lzTitle', s.lz[0], s.lz[1], s.lz[2], s.lz[3])) + '">' + esc(t('lzTag', s.lz[0])) + '</span>';
+  }
   function stTag(s) {
     var k = dockKind(s);
     if (k === 'npc') return '<span class="st-tag">' + esc(t('stN', s.st)) + '</span>';
@@ -1658,7 +1668,7 @@
     if (!alts.length) return '<p class="note alts">' + esc(t('capNoAlt')) + '</p>';
     return '<div class="alts">' + alts.map(function (a) {
       var s = S[a.i];
-      return '<button type="button" class="alt" data-cap-pick="' + n + ':' + a.i + '"><span class="alt-name">' + esc(nm(s)) + '</span> ' + stTag(s) +
+      return '<button type="button" class="alt" data-cap-pick="' + n + ':' + a.i + '"><span class="alt-name">' + esc(nm(s)) + '</span> ' + stTag(s) + lzTag(s) +
         '<span class="ly">' + esc(t('ly', fmt(a.legs[0], 1)) + ' + ' + t('ly', fmt(a.legs[1], 1))) + ' · ' + s.ds.toFixed(1) + '</span></button>';
     }).join('') + '</div>';
   }
@@ -1718,6 +1728,10 @@
     if (state.layers.gatecamp && canRefresh() && campable(s)) {
       var gcs = campOf(s.i);
       h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(t('gc.checking'))) + '</dd>';
+    }
+    if (L.lzd && s.ds < 0.5) {   // Lancer Dreadnoughts here, killmails of the last 30 days
+      h += '<dt>' + esc(t('lzRow')) + '</dt><dd>' + (lzHot(s) ? '<span class="lz-tag">' + esc(t('lzTag', s.lz[0])) + '</span> ' +
+        esc(t('lzLine', s.lz[1], s.lz[2], s.lz[3])) : esc(t('lzZero'))) + '</dd>';
     }
     if (s.camp) h += '<dt>' + esc(t('campRow')) + '</dt><dd>' + esc(t('ev.' + s.camp.type)) + ' · ' + esc(when(s.camp.start)) + ' (' + esc(campStatus(s.camp)) + ')<br><span class="note">' +
       (s.camp.def ? esc(s.camp.def.name) + ' · ' : '') + esc(t('score', pct(s.camp.ds), pct(s.camp.as))) + '</span></dd>';
@@ -2218,6 +2232,9 @@
     var stOnly = $('stOnly');
     stOnly.checked = state.stOnly;
     stOnly.addEventListener('change', function () { state.stOnly = stOnly.checked; save('stOnly', state.stOnly); state.altOpen = -1; recompute(); });
+    var noLz = $('noLancer');
+    noLz.checked = state.noLancer;
+    noLz.addEventListener('change', function () { state.noLancer = noLz.checked; save('noLancer', state.noLancer); state.altOpen = -1; recompute(); });
     $('dockCoal').addEventListener('change', function () { state.dockCoal = this.value; save('dockCoal', state.dockCoal); state.altOpen = -1; recompute(); });
     $('routeSave').addEventListener('click', routeSave);
     $('routeCopy').addEventListener('click', routeCopy);
@@ -2329,6 +2346,7 @@
     state.layers = Object.assign({ turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, load('layers', {}));
     state.whRoute = load('whRoute', true); state.whSize = load('whSize', 0);
     state.stOnly = !!load('stOnly', false);
+    state.noLancer = !!load('noLancer', false);
     state.dock = new Set(load('dock', []));
     state.dockCoal = load('dockCoal', '') || '';
     state.show = Object.assign({ short: true, safe: true }, load('show', {}));
