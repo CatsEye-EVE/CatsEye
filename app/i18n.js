@@ -197,6 +197,8 @@
     'ctx.swap': ['출발↔도착 바꾸기', 'Swap start and destination', 'Поменять старт и цель', '出発と到着を入れ替え'],
     'ctx.fitRoute': ['경로 전체 보기', 'Show the whole route', 'Показать весь маршрут', 'ルート全体を表示'],
     'ctx.fitAll': ['지도 전체 보기', 'Show the whole map', 'Показать всю карту', 'マップ全体を表示'],
+    'ctx.gDraw': ['그리기', 'Drawing', 'Рисование', '描画'],
+    'ctx.drawClear': ['그림 모두 지우기', 'Clear all drawings', 'Стереть все рисунки', '描画をすべて消す'],
     'ctx.room': ['같이 그리기 (공유 방)', 'Draw together (shared room)', 'Рисовать вместе (комната)', '一緒に描く(共有ルーム)'],
     'room.chip': ['같이 그리기', 'Draw together', 'Рисовать вместе', '一緒に描く'],
     'room.chipIn': ['방 {0}명', 'Room · {0}', 'Комната · {0}', 'ルーム {0}人'],

@@ -65,7 +65,7 @@ when a newer release is out.
 - In sovereignty and coalition mode, click a row in the legend to switch that colour off; the choice
   is saved on your device, and one button brings every colour back.
 - Right-click a system (long-press on a phone) to set start or destination, avoid it, bookmark it in
-  a colour, or show its jump range. The rest of the menu is grouped into route, view, and layers and data.
+  a colour, or show its jump range. The rest of the menu is grouped into route, view, drawing (shared room, clear all drawings), and layers and data.
   The Jita button under the zoom buttons puts Jita back in the middle.
 
 ![Jump planning](assets/demo-jump.gif)

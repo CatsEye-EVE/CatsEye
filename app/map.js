@@ -930,7 +930,8 @@
     $('ctxWh').textContent = t(state.layers.turnur || state.layers.thera ? 'ctx.whOff' : 'ctx.whOn');
     show('ctxRefresh', canRefresh() && !busy);
     show('ctxRoom', drawReady && window.WCDraw.canRoom());
-    ['ctxGRoute', 'ctxGView', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
+    show('ctxDrawClear', drawReady && window.WCDraw.count() > 0);
+    ['ctxGRoute', 'ctxGView', 'ctxGDraw', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
   }
   function clearRoute() { state.capVia = []; state.altOpen = -1; state.start = state.goal = -1; setEnd('start', -1); }
   function swapRoute() { var a = state.start; state.start = state.goal; state.goal = a; state.capVia = state.capVia.slice().reverse(); state.altOpen = -1; setEnd('start', state.start); }
@@ -941,6 +942,7 @@
     fitAll: function () { fit(); },
     jita: function () { centerJita(); },
     room: function () { if (drawReady) window.WCDraw.openRoom(); },
+    drawClear: function () { if (drawReady) window.WCDraw.clear(); },
     save: function () { routeSave(); openCard('measure'); },
     copy: function () { routeCopy(); },
     rangeOff: function () { state.rangeOn = false; state.gateN = 0; updateRange(); draw(); renderInfo(); },

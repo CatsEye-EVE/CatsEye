@@ -280,6 +280,7 @@
     var first = box.querySelector(room ? '[data-ra="copyLink"]' : '#drName');
     if (first) first.focus({ preventScroll: true });
   }
+  function askClear() { if (shapes().length && window.confirm(t(room ? 'draw.clearAskRoom' : 'draw.clearAsk'))) clearAll(); }
   function closeColors() { var c = $('drawColors'); if (c) c.hidden = true; }
   function setTool(k) {
     closeText();
@@ -296,7 +297,7 @@
     else if (a === 'color') { var c = $('drawColors'); if (c) c.hidden = !c.hidden; }
     else if (a === 'undo') undo();
     else if (a === 'hide') { st.hide = !st.hide; renderBar(); api.redraw(); }
-    else if (a === 'clear') { if (shapes().length && window.confirm(t(room ? 'draw.clearAskRoom' : 'draw.clearAsk'))) clearAll(); }
+    else if (a === 'clear') askClear();
     else if (a === 'room') { if ($('drawRoom').hidden) openRoom(); else $('drawRoom').hidden = true; }
   }
   function onKey(e) {
@@ -644,6 +645,7 @@
   function setLang() { renderBar(); renderRoom(); }
   window.WCDraw = { init: init, active: active, down: down, move: move, up: up, hover: hover, paint: paint, setLang: setLang,
     startOnline: startOnline, stopOnline: stopOnline, openRoom: openRoom, canRoom: function () { return !!(api && api.canNet); },
+    clear: askClear, count: function () { return shapes().length; },
     _state: function () { return { shapes: shapes().length, tool: st.tool, room: room ? { st: room.st, peers: Object.keys(room.peers).length, code: room.code, cursors: Object.keys(room.peers).filter(function (u) { return !!room.peers[u].cur; }).length } : null }; },
     _test: { clean: clean, packet: packet, strField: strField, prepare: prepare, seal: seal, unseal: unseal, normCode: normCode, fmtCode: fmtCode, okRelay: okRelay } };
 })();
