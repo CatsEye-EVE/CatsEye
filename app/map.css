@@ -114,9 +114,13 @@ button { cursor: pointer; }
 }
 .ctx-title { padding: 6px 10px; font-weight: 600; background: var(--win-head); border-bottom: 1px solid var(--line); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ctx-title span:not(.sec-badge) { color: var(--muted); font-weight: 400; font-size: 12px; }
-.ctx > button { display: flex; align-items: center; gap: 8px; text-align: left; border: 0; background: transparent; padding: 6px 10px; font-size: 13px; }
-.ctx > button:hover, .ctx > button:focus-visible { background: var(--accent-dim); outline: none; }
+#ctxSys { display: flex; flex-direction: column; }
+.ctx > button, #ctxSys > button { display: flex; align-items: center; gap: 8px; text-align: left; border: 0; background: transparent; padding: 6px 10px; font-size: 13px; }
+.ctx > button:hover, .ctx > button:focus-visible, #ctxSys > button:hover, #ctxSys > button:focus-visible { background: var(--accent-dim); outline: none; }
+#ctxSys[hidden] { display: none; }
 .ctx-bm { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; border-block: 1px solid var(--line); margin-block: 4px; }
+.ctx { max-height: calc(100% - 16px); overflow-y: auto; }
+.ctx-sep { height: 1px; background: var(--line); margin: 4px 0; }
 .ctx-label { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
 
 .swatches { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }

@@ -876,23 +876,56 @@
   function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
 
+  // Right-click (long press on a phone): on a system, its own items and then the map's; on empty space, the map's.
   function openMenu(i, p) {
     var menu = $('ctx');
-    if (i < 0) { closeMenu(); return; }
     state.menu = i;
+    $('ctxSys').hidden = i < 0; $('ctxMapTitle').hidden = i >= 0; $('ctxSep').hidden = i < 0;
+    mapMenu();
+    if (i < 0) { placeMenu(menu, p); return; }
     var s = S[i];
     $('ctxTitle').innerHTML = esc(nm(s)) + (lang === 'ko' && s.nm[0] !== s.en ? ' <span>' + esc(s.en) + '</span>' : '') + ' ' + secBadge(s.ds);
     $('ctxSwatches').innerHTML = swatches(i, 'data-ctx-bm');
     $('ctxAvoid').textContent = state.avoid.has(s.id) ? t('ctx.unavoid') : t('ctx.avoid');
     $('ctxDock').textContent = state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock');
     $('ctxDock').hidden = !s.canJump || s.st > 0;
+    placeMenu(menu, p);
+  }
+  function placeMenu(menu, p) {
     menu.hidden = false;
     var w = menu.offsetWidth, h = menu.offsetHeight;
     menu.style.left = Math.max(8, Math.min(W - w - 8, p.x + 6)) + 'px';
     menu.style.top = Math.max(8, Math.min(H - h - 8, p.y + 6)) + 'px';
-    menu.querySelector('button').focus({ preventScroll: true });
+    var first = menu.querySelector('button:not([hidden])');
+    if (first) first.focus({ preventScroll: true });
     draw();
   }
+  // The map's own items, shown only when they would do something.
+  function mapMenu() {
+    var both = state.start >= 0 && state.goal >= 0, any = state.start >= 0 || state.goal >= 0;
+    var show = function (id, on) { $(id).hidden = !on; };
+    show('ctxClear', any); show('ctxSwap', both); show('ctxFitRoute', both); show('ctxSave', both); show('ctxCopy', both);
+    show('ctxRangeOff', state.rangeOn || state.gateN > 0);
+    show('ctxAvoidClear', state.avoid.size > 0); $('ctxAvoidClear').textContent = t('ctx.avoidClear', state.avoid.size);
+    show('ctxGc', canRefresh()); $('ctxGc').textContent = t(state.layers.gatecamp ? 'ctx.gcOff' : 'ctx.gcOn');
+    $('ctxWh').textContent = t(state.layers.turnur || state.layers.thera ? 'ctx.whOff' : 'ctx.whOn');
+    show('ctxRefresh', canRefresh() && !busy);
+  }
+  function clearRoute() { state.capVia = []; state.altOpen = -1; state.start = state.goal = -1; setEnd('start', -1); }
+  function swapRoute() { var a = state.start; state.start = state.goal; state.goal = a; state.capVia = state.capVia.slice().reverse(); state.altOpen = -1; setEnd('start', state.start); }
+  var MAP_ACTS = {
+    clear: clearRoute,
+    swap: swapRoute,
+    fitRoute: function () { fitRoute(); },
+    fitAll: function () { fit(); },
+    save: function () { routeSave(); openCard('measure'); },
+    copy: function () { routeCopy(); },
+    rangeOff: function () { state.rangeOn = false; state.gateN = 0; updateRange(); draw(); renderInfo(); },
+    avoidClear: function () { state.avoid.clear(); bmChanged(); recompute(); renderInfo(); },
+    gc: function () { setLayer('gatecamp', !state.layers.gatecamp); },
+    wh: function () { var on = !(state.layers.turnur || state.layers.thera); setLayer('turnur', on); setLayer('thera', on); },
+    refresh: function () { if (!busy) doRefresh(); }
+  };
   function closeMenu() {
     if (state.menu < 0 && $('ctx').hidden) return;
     state.menu = -1; $('ctx').hidden = true; draw();
@@ -900,6 +933,7 @@
   function menuAction(act) {
     var i = state.menu;
     closeMenu();
+    if (MAP_ACTS[act]) { MAP_ACTS[act](); return; }
     if (i < 0) return;
     if (act === 'start' || act === 'goal') {
       setEnd(act, i);
@@ -1884,8 +1918,8 @@
     $('zin').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1.6); });
     $('zout').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1 / 1.6); });
     $('zfit').addEventListener('click', fit);
-    $('swap').addEventListener('click', function () { var a = state.start; state.start = state.goal; state.goal = a; setEnd('start', state.start); });
-    $('clear').addEventListener('click', function () { state.start = state.goal = -1; setEnd('start', -1); });
+    $('swap').addEventListener('click', swapRoute);
+    $('clear').addEventListener('click', clearRoute);
     $('copyName').addEventListener('click', function () {
       var btn = this;
       var done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = t('copy'); }, 1500); };
@@ -1992,8 +2026,12 @@
     r.selectNodeContents(b); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   }
 
-  // English until the viewer picks another language in the header (user, 2026-11-30); the choice is remembered.
-  function defaultLang() { return 'en'; }
+  // First visit: the browser's language if the page has it, else English (user, 2026-11-30: a foreign visitor must
+  // never land on Korean). The pick in the header is remembered. map.html applies the same choice before the data loads.
+  function defaultLang() {
+    var n = (navigator.language || 'en').toLowerCase();
+    return n.indexOf('ko') === 0 ? 'ko' : n.indexOf('ja') === 0 ? 'ja' : n.indexOf('ru') === 0 ? 'ru' : 'en';
+  }
 
   function start(m, l) {
     M = m; L = l;

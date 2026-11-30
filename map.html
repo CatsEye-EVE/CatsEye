@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,9 +12,6 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
 <!-- /head -->
 <link rel="stylesheet" href="app/map.css">
-<script src="data/map.js"></script>
-<script src="data/map_live.js"></script>
-<script src="app/live.js"></script>
 </head>
 <body>
 <!-- body -->
@@ -27,42 +24,42 @@
       <span class="brand-sub" id="brandSub"></span>
     </div>
     <div class="views" id="views" role="tablist" hidden>
-      <button type="button" class="view-tab" data-view="map" role="tab" aria-selected="true" data-t="view.map">지도</button>
-      <button type="button" class="view-tab" data-view="mkt" role="tab" aria-selected="false" data-t="view.mkt">시세</button>
+      <button type="button" class="view-tab" data-view="map" role="tab" aria-selected="true" data-t="view.map">Map</button>
+      <button type="button" class="view-tab" data-view="mkt" role="tab" aria-selected="false" data-t="view.mkt">Market</button>
     </div>
     <div class="search">
-      <label class="sr" for="q" data-t="searchPh">항성계 찾기</label>
-      <input id="q" type="search" autocomplete="off" spellcheck="false" data-tp="searchPh" placeholder="항성계 찾기">
+      <label class="sr" for="q" data-t="searchPh">Find a solar system</label>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" data-tp="searchPh" placeholder="Find a solar system">
       <ul class="suggest" id="suggest" role="listbox" hidden></ul>
     </div>
     <div class="controls">
       <div class="modes" role="radiogroup" aria-label="Map colours">
-        <button type="button" class="mode" data-mode="sec" role="radio" data-t="mode.sec">보안</button>
-        <button type="button" class="mode" data-mode="sov" role="radio" data-t="mode.sov">소버린티</button>
-        <button type="button" class="mode" data-mode="coal" role="radio" data-t="mode.coal">코얼리전</button>
-        <button type="button" class="mode" data-mode="k7" role="radio" data-t="mode.k7">7일 킬</button>
-        <button type="button" class="mode" data-mode="k90" role="radio" data-t="mode.k90">90일 킬</button>
-        <button type="button" class="mode" data-mode="h" role="radio" data-t="mode.h">1시간</button>
-        <button type="button" class="mode" data-mode="fw" role="radio" data-t="mode.fw">팩워</button>
-        <button type="button" class="mode" data-mode="bm" role="radio" data-t="mode.bm">즐겨찾기</button>
+        <button type="button" class="mode" data-mode="sec" role="radio" data-t="mode.sec">Security</button>
+        <button type="button" class="mode" data-mode="sov" role="radio" data-t="mode.sov">Sovereignty</button>
+        <button type="button" class="mode" data-mode="coal" role="radio" data-t="mode.coal">Coalitions</button>
+        <button type="button" class="mode" data-mode="k7" role="radio" data-t="mode.k7">7d kills</button>
+        <button type="button" class="mode" data-mode="k90" role="radio" data-t="mode.k90">90d kills</button>
+        <button type="button" class="mode" data-mode="h" role="radio" data-t="mode.h">Last hour</button>
+        <button type="button" class="mode" data-mode="fw" role="radio" data-t="mode.fw">FW</button>
+        <button type="button" class="mode" data-mode="bm" role="radio" data-t="mode.bm">Bookmarks</button>
       </div>
       <select id="hourSel" class="hour-sel" aria-label="Last hour" hidden>
-        <option value="ship" data-t="hour.ship">함선 킬</option>
-        <option value="npc" data-t="hour.npc">NPC 킬</option>
-        <option value="jump" data-t="hour.jump">점프</option>
+        <option value="ship" data-t="hour.ship">Ship kills</option>
+        <option value="npc" data-t="hour.npc">NPC kills (ratting)</option>
+        <option value="jump" data-t="hour.jump">Jumps (traffic)</option>
       </select>
       <div class="layers" role="group" aria-label="Overlays">
-        <button type="button" class="layer" data-layer="turnur" aria-pressed="true"><span class="dot turnur"></span><span data-t="layer.turnur">터너</span></button>
-        <button type="button" class="layer" data-layer="thera" aria-pressed="true"><span class="dot thera"></span><span data-t="layer.thera">테라</span></button>
-        <button type="button" class="layer" data-layer="poch" aria-pressed="false"><span class="dot poch"></span><span data-t="layer.poch">포치벤 출구</span></button>
-        <button type="button" class="layer" data-layer="camp" aria-pressed="false"><span class="dot camp"></span><span data-t="layer.camp">소버린티 전투</span></button>
-        <button type="button" class="layer" data-layer="gatecamp" aria-pressed="true"><span class="dot gatecamp"></span><span data-t="layer.gatecamp">게이트 캠프</span><span class="layer-n" id="gcCount" hidden></span></button>
+        <button type="button" class="layer" data-layer="turnur" aria-pressed="true"><span class="dot turnur"></span><span data-t="layer.turnur">Turnur</span></button>
+        <button type="button" class="layer" data-layer="thera" aria-pressed="true"><span class="dot thera"></span><span data-t="layer.thera">Thera</span></button>
+        <button type="button" class="layer" data-layer="poch" aria-pressed="false"><span class="dot poch"></span><span data-t="layer.poch">Pochven exits</span></button>
+        <button type="button" class="layer" data-layer="camp" aria-pressed="false"><span class="dot camp"></span><span data-t="layer.camp">Sov fights</span></button>
+        <button type="button" class="layer" data-layer="gatecamp" aria-pressed="true"><span class="dot gatecamp"></span><span data-t="layer.gatecamp">Gate camps</span><span class="layer-n" id="gcCount" hidden></span></button>
       </div>
     </div>
     <div class="bar-end">
       <span class="fresh" id="fresh" role="status"></span>
       <div class="refresh" id="refreshBox" hidden>
-        <button type="button" id="refresh" data-t="refresh">새로고침</button>
+        <button type="button" id="refresh" data-t="refresh">Refresh</button>
         <span class="refresh-status" id="refreshStatus"></span>
       </div>
       <label class="lang-pick" for="lang" title="Language"><svg class="lang-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 8h13M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.2 5.7 5.2 8s.8 4.5 2.8 6.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="sr">Language</span></label>
@@ -78,28 +75,43 @@
   <main class="stage" id="stage">
     <canvas id="map" aria-label="New Eden"></canvas>
     <div class="zoom">
-      <button type="button" id="zin" data-ta="zin" aria-label="확대">+</button>
-      <button type="button" id="zout" data-ta="zout" aria-label="축소">−</button>
-      <button type="button" id="zfit" data-t="zfit">전체</button>
+      <button type="button" id="zin" data-ta="zin" aria-label="Zoom in">+</button>
+      <button type="button" id="zout" data-ta="zout" aria-label="Zoom out">−</button>
+      <button type="button" id="zfit" data-t="zfit">All</button>
     </div>
     <div class="ctx" id="ctx" role="menu" hidden>
+      <div id="ctxSys">
       <div class="ctx-title" id="ctxTitle"></div>
-      <button type="button" role="menuitem" data-ctx="start"><span class="end-tag start" data-t="tag.start">출발</span><span data-t="ctx.start">출발지로 지정</span></button>
-      <button type="button" role="menuitem" data-ctx="goal"><span class="end-tag goal" data-t="tag.goal">도착</span><span data-t="ctx.goal">도착지로 지정</span></button>
+      <button type="button" role="menuitem" data-ctx="start"><span class="end-tag start" data-t="tag.start">Start</span><span data-t="ctx.start">Set as start</span></button>
+      <button type="button" role="menuitem" data-ctx="goal"><span class="end-tag goal" data-t="tag.goal">Goal</span><span data-t="ctx.goal">Set as destination</span></button>
       <button type="button" role="menuitem" data-ctx="avoid" id="ctxAvoid"></button>
       <button type="button" role="menuitem" data-ctx="dock" id="ctxDock"></button>
-      <div class="ctx-bm"><span class="ctx-label" data-t="ctx.bm">즐겨찾기</span><div class="swatches" id="ctxSwatches"></div></div>
-      <button type="button" role="menuitem" data-ctx="info" data-t="ctx.info">정보 보기</button>
-      <button type="button" role="menuitem" data-ctx="range" data-t="ctx.range">점프 범위 보기</button>
+      <div class="ctx-bm"><span class="ctx-label" data-t="ctx.bm">Bookmark</span><div class="swatches" id="ctxSwatches"></div></div>
+      <button type="button" role="menuitem" data-ctx="info" data-t="ctx.info">Show info</button>
+      <button type="button" role="menuitem" data-ctx="range" data-t="ctx.range">Show jump range</button>
+      </div>
+      <div class="ctx-title ctx-maptitle" id="ctxMapTitle" data-t="ctx.map">Map</div>
+      <div class="ctx-sep" id="ctxSep"></div>
+      <button type="button" role="menuitem" data-ctx="clear" id="ctxClear" data-t="ctx.clear">Clear route</button>
+      <button type="button" role="menuitem" data-ctx="swap" id="ctxSwap" data-t="ctx.swap">Swap start and destination</button>
+      <button type="button" role="menuitem" data-ctx="fitRoute" id="ctxFitRoute" data-t="ctx.fitRoute">Show the whole route</button>
+      <button type="button" role="menuitem" data-ctx="fitAll" id="ctxFitAll" data-t="ctx.fitAll">Show the whole map</button>
+      <button type="button" role="menuitem" data-ctx="save" id="ctxSave" data-t="ctx.save">Save route</button>
+      <button type="button" role="menuitem" data-ctx="copy" id="ctxCopy" data-t="ctx.copy">Copy route as text</button>
+      <button type="button" role="menuitem" data-ctx="rangeOff" id="ctxRangeOff" data-t="ctx.rangeOff">Hide jump / gate range</button>
+      <button type="button" role="menuitem" data-ctx="avoidClear" id="ctxAvoidClear"></button>
+      <button type="button" role="menuitem" data-ctx="gc" id="ctxGc"></button>
+      <button type="button" role="menuitem" data-ctx="wh" id="ctxWh"></button>
+      <button type="button" role="menuitem" data-ctx="refresh" id="ctxRefresh" data-t="ctx.refresh">Refresh now</button>
     </div>
     <div class="map-legend" id="mapLegend" role="button" tabindex="0" hidden></div>
-    <p class="hint" data-t="hint"></p>
+    <p class="hint" data-t="hint">Drag to pan · wheel to zoom · click for info · right-click for menu</p>
   </main>
 
   <section class="mkt" id="mkt" hidden></section>
 
   <aside class="side" id="side">
-    <button type="button" class="sheet-toggle" id="sheetToggle" aria-expanded="true">접기</button>
+    <button type="button" class="sheet-toggle" id="sheetToggle" aria-expanded="true">Hide</button>
 
     <details class="card" id="infoCard" data-key="info" hidden>
       <summary><span class="card-title" id="infoTitle"></span><span class="card-sum" id="infoSum"></span></summary>
@@ -107,37 +119,37 @@
     </details>
 
     <details class="card" id="measureCard" data-key="measure">
-      <summary><span class="card-title" data-t="card.measure">경로</span><span class="card-sum" id="measureSum"></span></summary>
+      <summary><span class="card-title" data-t="card.measure">Route</span><span class="card-sum" id="measureSum"></span></summary>
       <div class="card-body">
         <div class="ends">
-          <div class="end"><span class="end-tag start" data-t="tag.start">출발</span><span class="end-name" id="startName"></span></div>
-          <div class="end"><span class="end-tag goal" data-t="tag.goal">도착</span><span class="end-name" id="goalName"></span></div>
+          <div class="end"><span class="end-tag start" data-t="tag.start">Start</span><span class="end-name" id="startName"></span></div>
+          <div class="end"><span class="end-tag goal" data-t="tag.goal">Goal</span><span class="end-name" id="goalName"></span></div>
           <div class="end-actions">
-            <button type="button" id="swap" data-t="swap">출발↔도착</button>
-            <button type="button" id="clear" data-t="clear">지우기</button>
+            <button type="button" id="swap" data-t="swap">Swap</button>
+            <button type="button" id="clear" data-t="clear">Clear</button>
           </div>
         </div>
         <dl class="nums" id="measureNums"></dl>
         <div class="avoid" id="avoidBox"></div>
         <div class="ship">
-          <label for="ship" data-t="shipLabel">캡 점프할 배</label>
+          <label for="ship" data-t="shipLabel">Ship for jump drive</label>
           <select id="ship"></select>
-          <label for="jdc" data-t="jdcLabel">점프 드라이브 최적화</label>
+          <label for="jdc" data-t="jdcLabel">Jump Drive Calibration</label>
           <select id="jdc"></select>
-          <label class="check st-only"><input type="checkbox" id="stOnly"> <span data-t="stOnly">도킹할 수 있는 곳만 경유</span></label>
-          <label for="dockCoal" data-t="dockCoalLabel">도킹 가능으로 볼 소버린티</label>
+          <label class="check st-only"><input type="checkbox" id="stOnly"> <span data-t="stOnly">Only stop where I can dock</span></label>
+          <label for="dockCoal" data-t="dockCoalLabel">Count as dockable: sovereignty of</label>
           <select id="dockCoal"></select>
         </div>
         <p class="range" id="rangeText"></p>
         <ol class="hops" id="hops"></ol>
-        <p class="note" data-t="capNote"></p>
-        <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">경로 저장</button><button type="button" id="routeCopy" data-t="routeCopy">텍스트로 복사</button></div>
+        <p class="note" data-t="capNote">With the same number of jumps, stops where you can dock come first, then the shortest light years. NPC stations count by themselves; for citadels, right-click a system and mark it dockable, or pick a sovereignty above. "Other systems" swaps a stop for another one in range of both neighbours.</p>
+        <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button></div>
         <div class="saved-routes" id="savedRoutes"></div>
       </div>
     </details>
 
     <details class="card" id="bmCard" data-key="bm">
-      <summary><span class="card-title" data-t="card.bm">즐겨찾기</span><span class="card-sum" id="bmSum"></span></summary>
+      <summary><span class="card-title" data-t="card.bm">Bookmarks</span><span class="card-sum" id="bmSum"></span></summary>
       <div class="card-body">
         <ul class="bm-list" id="bmList"></ul>
         <p class="note" id="bmNote"></p>
@@ -145,11 +157,11 @@
     </details>
 
     <details class="card" id="whCard" data-key="wh">
-      <summary><span class="card-title" data-t="card.wh">웜홀 · 포치벤</span><span class="card-sum" id="whSum"></span></summary>
+      <summary><span class="card-title" data-t="card.wh">Wormholes · Pochven</span><span class="card-sum" id="whSum"></span></summary>
       <div class="card-body">
         <div class="wh-opts">
-          <label class="check"><input type="checkbox" id="whRoute"> <span data-t="whRoute">경로에 웜홀 쓰기</span></label>
-          <label for="whSize" data-t="whSize">내 배 크기</label>
+          <label class="check"><input type="checkbox" id="whRoute"> <span data-t="whRoute">Use Turnur and Thera wormholes in routes</span></label>
+          <label for="whSize" data-t="whSize">My ship size</label>
           <select id="whSize"></select>
         </div>
         <p class="note" id="whNote"></p>
@@ -159,30 +171,53 @@
     </details>
 
     <details class="card" id="campCard" data-key="camp">
-      <summary><span class="card-title" data-t="card.camp">소버린티 전투</span><span class="card-sum" id="campSum"></span></summary>
+      <summary><span class="card-title" data-t="card.camp">Sovereignty fights</span><span class="card-sum" id="campSum"></span></summary>
       <div class="card-body" id="campList"></div>
     </details>
 
     <details class="card" id="legendCard" data-key="legend">
-      <summary><span class="card-title" data-t="card.legend">범례</span><span class="card-sum" id="legendSum"></span></summary>
+      <summary><span class="card-title" data-t="card.legend">Legend</span><span class="card-sum" id="legendSum"></span></summary>
       <div class="card-body" id="legend"></div>
     </details>
 
     <details class="card" data-key="source">
-      <summary><span class="card-title" data-t="card.source">데이터 출처</span></summary>
+      <summary><span class="card-title" data-t="card.source">Data sources</span></summary>
       <div class="card-body"><p class="note" id="source"></p></div>
     </details>
 
     <footer class="credit">
-      <div class="credit-line"><span data-t="madeBy">만든 사람</span> <b id="authorName">Enso Mighty</b> <button type="button" id="copyName" class="copy" data-t="copy">이름 복사</button></div>
-      <div class="credit-line" data-t="support">ISK 후원과 건의·버그 제보는 게임 안에서 이 캐릭터에게 보내 주세요</div>
-      <div class="credit-legal"><span data-t="fan">CCP와 관계없는 팬 제작 도구입니다.</span> EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf.</div>
+      <div class="credit-line"><span data-t="madeBy">Made by</span> <b id="authorName">Enso Mighty</b> <button type="button" id="copyName" class="copy" data-t="copy">Copy name</button></div>
+      <div class="credit-line" data-t="support">ISK donations and feedback go to this character in game</div>
+      <div class="credit-legal"><span data-t="fan">A fan-made tool, not affiliated with CCP.</span> EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf.</div>
     </footer>
   </aside>
 </div>
 <!-- /body -->
 <script src="app/version.js"></script>
 <script src="app/i18n.js"></script>
+<script>
+/* The viewer's language before the map data (about 2 MB) arrives: the choice they made before, else the
+   browser's language if the page has it, else English. app/map.js applies the same choice when it starts. */
+(function () {
+  try {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem('wcmap:lang')); } catch (e) { /* storage blocked */ }
+    var n = (navigator.language || 'en').toLowerCase();
+    var l = ['ko', 'en', 'ru', 'ja'].indexOf(saved) >= 0 ? saved : n.indexOf('ko') === 0 ? 'ko' : n.indexOf('ja') === 0 ? 'ja' : n.indexOf('ru') === 0 ? 'ru' : 'en';
+    var k = { ko: 0, en: 1, ru: 2, ja: 3 }[l], T = window.WCText || {};
+    var tx = function (key) { var r = T[key], v = r && (r[k] || r[1]); return v && v.indexOf('{') < 0 ? v : null; };
+    document.documentElement.lang = l;
+    document.querySelectorAll('[data-t]').forEach(function (el) { var v = tx(el.getAttribute('data-t')); if (v) el.textContent = v; });
+    document.querySelectorAll('[data-tp]').forEach(function (el) { var v = tx(el.getAttribute('data-tp')); if (v) el.setAttribute('placeholder', v); });
+    document.querySelectorAll('[data-ta]').forEach(function (el) { var v = tx(el.getAttribute('data-ta')); if (v) el.setAttribute('aria-label', v); });
+    var sel = document.getElementById('lang');
+    if (sel) sel.value = l;
+  } catch (e) { /* app/map.js sets the language anyway */ }
+})();
+</script>
+<script src="data/map.js"></script>
+<script src="data/map_live.js"></script>
+<script src="app/live.js"></script>
 <script src="app/coal.js"></script>
 <script src="app/mkt.js"></script>
 <script src="app/mktview.js"></script>
