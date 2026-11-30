@@ -11,9 +11,11 @@ the globe menu in the top right switches it (the choice is remembered).
 
 **Try it in your browser: https://catseye-eve.github.io/CatsEye/**
 
-No login, no ESI sign-in, no server of mine, nothing collected. The map talks straight to ESI,
-EVE-Scout, EVE Ref and zKillboard from your browser or PC. The one exception is a shared drawing room,
-and only while you are in one: see Drawing together below.
+No login, no ESI sign-in, no server of mine, no personal data. The map talks straight to ESI,
+EVE-Scout, EVE Ref and zKillboard from your browser or PC. Two things go through a public MQTT relay:
+one random number every 30 seconds while the page is open, so the header can show how many people are
+online (no name, no character, nothing stored; click the counter to switch it off), and your drawings
+while you are in a shared room (see Drawing together below).
 
 ![Demo](assets/demo.gif)
 
@@ -100,7 +102,7 @@ MQTT relay (broker.emqx.io, then broker.hivemq.com), encrypted with AES-GCM unde
 room code, and the topic is a hash of the code, so the relay reads neither. Anyone with the code can
 join. Nothing is stored on the relay; a pilot who joins later gets the drawings from someone already in
 the room. An alliance can run its own MQTT server (WebSocket, wss://) and enter it under "Your own
-relay"; the room link then carries that address. Outside a room nothing is sent.
+relay"; the room link then carries that address. Outside a room no drawing is sent.
 
 ## Coalitions
 

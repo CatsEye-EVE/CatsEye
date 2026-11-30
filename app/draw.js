@@ -545,6 +545,58 @@
     if (!quiet) { renderRoom(); renderBar(); api.redraw(); }
   }
 
+  // ---------- how many people have Cat's Eye open (web and Windows app) ----------
+  // Each open page sends one random number to a public relay every 30 s and counts the numbers seen in the last
+  // 75 s. No name, no character, no history; nothing is kept anywhere. The viewer can switch it off (sends nothing).
+  var ONLINE_TOPIC = 'catseye/v1/online', ONLINE_MS = 30000, ONLINE_TTL = 75000;
+  var online = null;
+  function onlineBrokers() { var b = okRelay(api.load('onlineBroker', '')); return b ? [b] : BROKERS; }
+  function startOnline(cb) {
+    if (online || !api.canNet) return;
+    online = { me: rnd(10), seen: {}, cb: cb, bi: 0, live: false };
+    onlineConnect();
+  }
+  function onlineConnect() {
+    var o = online;
+    if (!o) return;
+    var list = onlineBrokers();
+    o.mq = mqtt(list[o.bi % list.length], 'ce-o-' + o.me, ONLINE_TOPIC, function (bytes) {
+      if (online !== o) return;
+      var id = '';
+      try { id = new TextDecoder().decode(bytes); } catch (e) { return; }
+      if (/^-[a-z0-9]{10}$/.test(id)) { delete o.seen[id.slice(1)]; onlineReport(); return; }   // closed or switched off
+      if (!/^[a-z0-9]{10}$/.test(id)) return;
+      o.seen[id] = Date.now(); onlineReport();
+    }, function (state) {
+      if (online !== o) return;
+      clearInterval(o.timer);
+      if (state === 'live') { o.live = true; o.bi = 0; onlineBeat(); o.timer = setInterval(onlineBeat, ONLINE_MS); }
+      else { o.live = false; o.tries = (o.tries || 0) + 1; o.bi++; o.retry = setTimeout(onlineConnect, Math.min(120000, 4000 * o.tries)); }
+      onlineReport();
+    });
+  }
+  function onlineBeat() {
+    var o = online;
+    if (!o || !o.mq) return;
+    o.mq.pub(new TextEncoder().encode(o.me));
+    o.seen[o.me] = Date.now();
+    onlineReport();
+  }
+  function onlineReport() {
+    var o = online;
+    if (!o) return;
+    var now = Date.now(), n = 0;
+    Object.keys(o.seen).forEach(function (k) { if (now - o.seen[k] > ONLINE_TTL) delete o.seen[k]; else n++; });
+    o.cb(o.live ? n : null);
+  }
+  function stopOnline() {
+    var o = online;
+    if (!o) return;
+    online = null;
+    clearInterval(o.timer); clearTimeout(o.retry);
+    if (o.mq) { if (o.live) o.mq.pub(new TextEncoder().encode('-' + o.me)); var mq = o.mq; setTimeout(function () { mq.close(); }, 200); }
+  }
+
   // ---------- public ----------
   function init(a) {
     api = a;
@@ -564,7 +616,8 @@
       if (e.key === 'Enter' && e.target.id === 'drCode') { e.preventDefault(); onRoom({ target: box.querySelector('[data-ra="join"]') }); }
     });
     document.addEventListener('keydown', onKey);
-    window.addEventListener('beforeunload', function () { leave(true); });
+    window.addEventListener('beforeunload', function () { leave(true); stopOnline(); });
+    setInterval(function () { if (online) onlineReport(); }, 15000);
     var m = /[#&]room=([A-Za-z0-9-]{10,13})/.exec(location.hash || ''), rl = /[#&]relay=([^&]+)/.exec(location.hash || '');
     if (m && api.canNet) {
       pendingCode = fmtCode(normCode(m[1]));
@@ -575,6 +628,7 @@
   }
   function setLang() { renderBar(); renderRoom(); }
   window.WCDraw = { init: init, active: active, down: down, move: move, up: up, hover: hover, paint: paint, setLang: setLang,
+    startOnline: startOnline, stopOnline: stopOnline,
     _state: function () { return { shapes: shapes().length, tool: st.tool, room: room ? { st: room.st, peers: Object.keys(room.peers).length, code: room.code, cursors: Object.keys(room.peers).filter(function (u) { return !!room.peers[u].cur; }).length } : null }; },
     _test: { clean: clean, packet: packet, strField: strField, prepare: prepare, seal: seal, unseal: unseal, normCode: normCode, fmtCode: fmtCode, okRelay: okRelay } };
 })();

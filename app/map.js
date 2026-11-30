@@ -1844,6 +1844,7 @@
     renderVersion();
     if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
     if (drawReady) window.WCDraw.setLang();
+    renderOnline(); renderOnlinePop();
   }
 
   // ---------- views: the map or the price tab ----------
@@ -1888,6 +1889,40 @@
       webUrl: 'https://' + parts[0].toLowerCase() + '.github.io/' + parts[1] + '/'
     });
     drawReady = true;
+    initOnline();
+  }
+  // People with Cat's Eye open right now (WCDraw.startOnline): a chip in the header, click for how it counts and
+  // to switch this device off (wcmap:noCount; then nothing is sent at all).
+  var onlineN = null;
+  function initOnline() {
+    var chip = $('online');
+    if (!chip || onClaude || !window.WebSocket) return;
+    chip.hidden = false;
+    renderOnline();
+    chip.addEventListener('click', function (e) { e.stopPropagation(); var pop = $('onlinePop'); pop.hidden = !pop.hidden; if (!pop.hidden) renderOnlinePop(); });
+    $('onlinePop').addEventListener('change', function (e) {
+      if (e.target.id !== 'noCount') return;
+      save('noCount', e.target.checked);
+      if (e.target.checked) { window.WCDraw.stopOnline(); onlineN = null; } else window.WCDraw.startOnline(function (n) { onlineN = n; renderOnline(); });
+      renderOnline(); renderOnlinePop();
+    });
+    document.addEventListener('click', function (e) { var pop = $('onlinePop'); if (!pop.hidden && !e.target.closest('.online-box')) pop.hidden = true; });
+    if (load('noCount', false) !== true) setTimeout(function () { window.WCDraw.startOnline(function (n) { onlineN = n; renderOnline(); }); }, 2000);
+  }
+  function renderOnline() {
+    var chip = $('online');
+    if (!chip || chip.hidden) return;
+    var off = load('noCount', false) === true;
+    $('onlineN').textContent = off || onlineN == null ? t('online.none') : t('online.n', num(onlineN));
+    chip.classList.toggle('live', !off && onlineN != null);
+    chip.title = off ? t('online.offTitle') : onlineN == null ? t('online.wait') : t('online.title', num(onlineN));
+  }
+  function renderOnlinePop() {
+    var pop = $('onlinePop'), off = load('noCount', false) === true;
+    if (!pop || pop.hidden) return;
+    pop.innerHTML = '<p>' + esc(off ? t('online.offTitle') : onlineN == null ? t('online.wait') : t('online.title', num(onlineN))) + '</p>' +
+      '<p class="note">' + esc(t('online.note')) + '</p>' +
+      '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
   // The web version offers the Windows app: the button points at the release page, and on click asks GitHub for
   // the newest release and starts the .exe download straight away (release page if GitHub does not answer).

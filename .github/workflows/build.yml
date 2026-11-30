@@ -96,13 +96,13 @@ jobs:
           cat > notes.md <<EOF
           Windows 10/11, 64-bit. Download \`CatsEye-$VERSION.exe\` and run it, nothing to install. If your antivirus holds the exe, take the zip, unzip it and run \`CatsEye.exe\`.
 
-          - No login, no ESI sign-in, no server of ours, nothing collected. The app talks straight to ESI, EVE-Scout, EVE Ref and zKillboard from your PC. Only a shared drawing room, when you open one, goes through a public MQTT relay, encrypted with the room code.
+          - No login, no ESI sign-in, no server of ours, no personal data. The app talks straight to ESI, EVE-Scout, EVE Ref and zKillboard from your PC. A public MQTT relay gets one random number every 30 seconds for the online counter (click it to switch it off) and, while you are in a shared drawing room, your drawings encrypted with the room code.
           - Not code-signed yet, so Windows may warn the first time: More info, then Run anyway.
           - To check your download, compare its SHA256 with the list below (PowerShell: \`Get-FileHash CatsEye-$VERSION.exe\`), or upload it to virustotal.com.
 
           윈도우 10/11 64비트용입니다. \`CatsEye-$VERSION.exe\`를 받아 실행하면 되고 설치는 없습니다. 백신이 exe를 막으면 zip을 받아서 풀고 \`CatsEye.exe\`를 실행하면 됩니다.
 
-          - 로그인도, ESI 인증도, 따로 도는 서버도 없고 아무것도 수집하지 않습니다. 앱이 각자의 PC에서 ESI, EVE-Scout, EVE Ref, zKillboard에 바로 접속합니다. 같이 그리기 방을 열었을 때만 그림이 방 코드로 암호화된 채 공개 MQTT 중계 서버를 거칩니다.
+          - 로그인도, ESI 인증도, 따로 도는 서버도 없고 개인 정보는 받지 않습니다. 앱이 각자의 PC에서 ESI, EVE-Scout, EVE Ref, zKillboard에 바로 접속합니다. 공개 MQTT 중계 서버로는 접속자 수를 세는 무작위 번호(30초마다, 눌러서 끌 수 있음)와, 같이 그리기 방에 있을 때 방 코드로 암호화한 그림만 갑니다.
           - 코드 서명이 아직 없어서 처음 켤 때 윈도우가 경고할 수 있습니다. "추가 정보"를 누르고 "실행"을 누르면 됩니다.
           - 받은 파일이 맞는지는 아래 SHA256 값과 비교해 보면 됩니다(PowerShell: \`Get-FileHash CatsEye-$VERSION.exe\`). virustotal.com에 올려서 검사해 봐도 됩니다.
 
