@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- search engines welcome; AI training and AI answer crawlers are asked to stay out (see also deploy/org-site/robots.txt) -->
+<meta name="robots" content="noai, noimageai">
 <!-- head -->
 <title>Cat's Eye</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -57,6 +59,7 @@
       </div>
     </div>
     <div class="bar-end">
+      <a class="dl-win" id="dlWin" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dl.win">Windows app</span></a>
       <span class="fresh" id="fresh" role="status"></span>
       <div class="refresh" id="refreshBox" hidden>
         <button type="button" id="refresh" data-t="refresh">Refresh</button>
@@ -78,6 +81,7 @@
       <button type="button" id="zin" data-ta="zin" aria-label="Zoom in">+</button>
       <button type="button" id="zout" data-ta="zout" aria-label="Zoom out">−</button>
       <button type="button" id="zfit" data-t="zfit">All</button>
+      <button type="button" id="zjita" data-ta="zjita" aria-label="Center on Jita">Jita</button>
     </div>
     <div class="ctx" id="ctx" role="menu" hidden>
       <div id="ctxSys">
@@ -92,17 +96,24 @@
       </div>
       <div class="ctx-title ctx-maptitle" id="ctxMapTitle" data-t="ctx.map">Map</div>
       <div class="ctx-sep" id="ctxSep"></div>
+      <div class="ctx-group" id="ctxGRoute"><div class="ctx-gh" data-t="ctx.gRoute">Route</div>
       <button type="button" role="menuitem" data-ctx="clear" id="ctxClear" data-t="ctx.clear">Clear route</button>
       <button type="button" role="menuitem" data-ctx="swap" id="ctxSwap" data-t="ctx.swap">Swap start and destination</button>
       <button type="button" role="menuitem" data-ctx="fitRoute" id="ctxFitRoute" data-t="ctx.fitRoute">Show the whole route</button>
-      <button type="button" role="menuitem" data-ctx="fitAll" id="ctxFitAll" data-t="ctx.fitAll">Show the whole map</button>
       <button type="button" role="menuitem" data-ctx="save" id="ctxSave" data-t="ctx.save">Save route</button>
       <button type="button" role="menuitem" data-ctx="copy" id="ctxCopy" data-t="ctx.copy">Copy route as text</button>
-      <button type="button" role="menuitem" data-ctx="rangeOff" id="ctxRangeOff" data-t="ctx.rangeOff">Hide jump / gate range</button>
       <button type="button" role="menuitem" data-ctx="avoidClear" id="ctxAvoidClear"></button>
+      </div>
+      <div class="ctx-group" id="ctxGView"><div class="ctx-gh" data-t="ctx.gView">View</div>
+      <button type="button" role="menuitem" data-ctx="fitAll" id="ctxFitAll" data-t="ctx.fitAll">Show the whole map</button>
+      <button type="button" role="menuitem" data-ctx="jita" id="ctxJita" data-t="ctx.jita">Center on Jita</button>
+      <button type="button" role="menuitem" data-ctx="rangeOff" id="ctxRangeOff" data-t="ctx.rangeOff">Hide jump / gate range</button>
+      </div>
+      <div class="ctx-group" id="ctxGLayer"><div class="ctx-gh" data-t="ctx.gLayer">Layers and data</div>
       <button type="button" role="menuitem" data-ctx="gc" id="ctxGc"></button>
       <button type="button" role="menuitem" data-ctx="wh" id="ctxWh"></button>
       <button type="button" role="menuitem" data-ctx="refresh" id="ctxRefresh" data-t="ctx.refresh">Refresh now</button>
+      </div>
     </div>
     <div class="map-legend" id="mapLegend" role="button" tabindex="0" hidden></div>
     <p class="hint" data-t="hint">Drag to pan · wheel to zoom · click for info · right-click for menu</p>
@@ -221,6 +232,7 @@
 <script src="app/coal.js"></script>
 <script src="app/mkt.js"></script>
 <script src="app/mktview.js"></script>
+<script src="app/draw.js"></script>
 <script src="app/map.js"></script>
 </body>
 </html>

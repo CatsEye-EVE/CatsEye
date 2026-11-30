@@ -363,9 +363,30 @@ SERVICES = [13, 17, 10, 24, 5, 7, 14, 15, 21, 25, 27, 26]   # repair, fitting, c
                                                             # security office, navy offices
 
 
+AGENT_DIVS = [24, 22, 23]   # mission agents shown per station: Security, Distribution, Mining (SDE npcCorporationDivisions)
+
+
 def build_sysinfo(zf, system_ids):
-    """Planets by type, moons, belts and NPC stations (owner, operation, services) per kept system."""
+    """Planets by type, moons, belts and NPC stations (owner, operation, services, mission agents) per kept system.
+
+    A station row is [stationId, planet, moon, owner corp index, operation index, use operation name, refine %,
+    security agents per level L1..L5 as a 5-digit string ('' if none), distribution levels | mining levels << 5].
+    Only plain mission agents (agentTypeID 2 = BasicAgent) count: no storyline, epic arc, FW or event agents."""
     keep = set(system_ids)
+    agents = collections.defaultdict(lambda: [[0] * 5, 0, 0])
+    for o in jl(zf, 'npcCharacters.jsonl'):
+        a = o.get('agent')
+        if not a or a.get('agentTypeID') != 2 or a.get('divisionID') not in AGENT_DIVS:
+            continue
+        lv = a.get('level') or 0
+        if not 1 <= lv <= 5:
+            continue
+        rec = agents[o.get('locationID')]
+        if a['divisionID'] == 24:
+            rec[0][lv - 1] += 1
+        else:
+            rec[1 if a['divisionID'] == 22 else 2] |= 1 << (lv - 1)
+    divs = {o['_key']: o.get('name', {}) for o in jl(zf, 'npcCorporationDivisions.jsonl')}
     names = {o['_key']: o.get('name', {}) for o in jl(zf, 'types.jsonl') if o.get('groupID') == 7}   # group 7 = Planet
     planets = collections.defaultdict(lambda: [collections.Counter(), 0, 0])
     for o in jl(zf, 'mapPlanets.jsonl'):
@@ -408,8 +429,10 @@ def build_sysinfo(zf, system_ids):
             co_idx[co_id] = len(cos)
             cos.append(names4(corps_raw.get(co_id, {'en': str(co_id)})))
         refine = round((o.get('reprocessingEfficiency') or 0) * 100)
+        ag = agents.get(o['_key'])
+        sec = ''.join(str(min(9, n)) for n in ag[0]) if ag and any(ag[0]) else ''
         stations[sys_id].append([o['_key'], o.get('celestialIndex') or 0, o.get('orbitIndex') or 0, co_idx[co_id], op_idx[op_id],
-                                 1 if o.get('useOperationName') else 0, refine])
+                                 1 if o.get('useOperationName') else 0, refine, sec, (ag[1] | ag[2] << 5) if ag else 0])
     out = {}
     for sys_id in system_ids:
         rec = planets.get(sys_id)
@@ -423,7 +446,7 @@ def build_sysinfo(zf, system_ids):
         out[str(sys_id)] = [pc, rec[1] if rec else 0, rec[2] if rec else 0, st]
     return {'v': 1, 'pt': [[t] + short(names.get(t, {'en': str(t)})) for t in pts],
             'sv': [[sid] + names4(services.get(sid, {'en': str(sid)})) for sid in SERVICES],
-            'op': ops, 'co': cos, 's': out}
+            'op': ops, 'co': cos, 'dv': [names4(divs.get(d, {'en': str(d)})) for d in AGENT_DIVS], 's': out}
 
 
 def write_js(path, var, obj):
@@ -436,7 +459,7 @@ def bundle(static, live):
     body = page.split('<!-- body -->')[1].split('<!-- /body -->')[0]
     head = page.split('<!-- head -->')[1].split('<!-- /head -->')[0]
     css = (ROOT / 'app' / 'map.css').read_text(encoding='utf-8')
-    js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('version.js', 'i18n.js', 'coal.js', 'map.js'))
+    js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('version.js', 'i18n.js', 'coal.js', 'draw.js', 'map.js'))
     out = ROOT / 'dist' / 'map'
     if out.exists():
         shutil.rmtree(out)

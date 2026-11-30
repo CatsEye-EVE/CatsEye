@@ -7,7 +7,8 @@
   var Mkt = window.WCMkt;
   var api = null, I = null, byType = {}, gOf = {}, searchIdx = null, itemsLoad = null, langLoad = {};
   var st = { hub: 'jita', range: 90, page: null, sort: null, dir: -1, back: null, token: 0 };
-  var rowData = {};   // hub key -> item index -> {sell, buy, margin, chg7, vol, spark}
+  var rowData = {};   // hub key -> item index -> {sell, buy, chg7, vol, spark}
+  var feeCfg = null;  // {on, acc, br, hubs: {key: {fs, cs, st, own}}}, saved as wcmap:mktFees
   var LANG_SRC = { ko: 'data/items_ko.js', ru: 'data/items_ru.js', ja: 'data/items_ja.js' };
   var GNAME = { ko: 2, en: 3, ru: 4, ja: 5 };
   var HISTORY_ROWS = 100;
@@ -116,6 +117,85 @@
     return null;
   }
 
+  // ---------- fees (sales tax, broker fee) ----------
+  function langIdx() { var l = lang(); return l === 'ko' ? 0 : l === 'ru' ? 2 : l === 'ja' ? 3 : 1; }
+  function loadFees() {
+    var f = api.load('mktFees', null), d = Mkt.FEE_DEFAULT;
+    f = f && typeof f === 'object' ? f : {};
+    return { on: f.on !== false, acc: f.acc != null ? f.acc : d.acc, br: f.br != null ? f.br : d.br,
+      hubs: f.hubs && typeof f.hubs === 'object' ? f.hubs : {} };
+  }
+  function saveFees() { api.save('mktFees', feeCfg); }
+  function resetFees() { feeCfg = { on: true, acc: Mkt.FEE_DEFAULT.acc, br: Mkt.FEE_DEFAULT.br, hubs: {} }; saveFees(); renderFeePanel(); refreshNumbers(); }
+  function feeAt(key) { return Mkt.fees(feeCfg, key); }
+  function pct2(x) { return nf(x * 100, 2) + '%'; }
+  function renderFeeSum() {
+    var s = $('mfeeSum');
+    if (!s || !feeCfg) return;
+    var f = feeAt(st.hub);
+    s.textContent = t('fee.btn') + ' · ' + (feeCfg.on ? t('fee.sum', pct2(f.tax), pct2(f.broker)) : t('fee.offShort'));
+  }
+  function lvlOpts(v) { var o = ''; for (var i = 0; i <= 5; i++) o += '<option value="' + i + '"' + (i === +v ? ' selected' : '') + '>' + i + '</option>'; return o; }
+  var FEE_LABEL = { fs: 'fee.fs', cs: 'fee.cs', own: 'fee.own' };
+  function feeNum(key, k, v, min, max, step, off) {
+    return '<td class="cnum" data-l="' + esc(t(FEE_LABEL[k])) + '"><input type="number" inputmode="decimal" data-fee-hub="' + key + '" data-k="' + k + '" min="' + min + '" max="' + max +
+      '" step="' + step + '" value="' + (v != null && v !== '' ? esc(String(v)) : '') + '" placeholder="0"' + (off ? ' disabled' : '') + '></td>';
+  }
+  function renderFeePanel() {
+    var box = $('mfeeBox');
+    if (!box || !feeCfg) return;
+    var L = langIdx();
+    box.innerHTML = '<label class="chk fee-on"><input type="checkbox" data-fee="on"' + (feeCfg.on ? ' checked' : '') + '> ' + esc(t('fee.on')) + '</label>' +
+      '<div class="fee-skills"><label>' + esc(t('fee.acc')) + ' <select data-fee="acc">' + lvlOpts(feeCfg.acc) + '</select></label><span class="fee-res" id="feeTax"></span>' +
+      '<label>' + esc(t('fee.br')) + ' <select data-fee="br">' + lvlOpts(feeCfg.br) + '</select></label><span class="fee-res" id="feeBr"></span></div>' +
+      '<div class="mscroll"><table class="mtable fee-t"><thead><tr><th class="cname">' + esc(t('mkt.hub')) + '</th><th>' + esc(t('fee.where')) + '</th>' +
+      '<th class="cnum">' + esc(t('fee.fs')) + '</th><th class="cnum">' + esc(t('fee.cs')) + '</th><th class="cnum">' + esc(t('fee.own')) + '</th>' +
+      '<th class="cnum">' + esc(t('fee.broker')) + '</th></tr></thead><tbody>' +
+      Mkt.HUBS.map(function (h) {
+        var c = feeCfg.hubs[h.key] || {}, sv = !!c.st;
+        return '<tr><td class="cname"><span class="fee-hub">' + esc(hubName(h)) + '</span><span class="fee-own">' + esc(h.corp[L] + ' · ' + h.faction[L]) + '</span></td>' +
+          '<td class="fee-where" data-l="' + esc(t('fee.where')) + '"><select data-fee-hub="' + h.key + '" data-k="st"><option value="0"' + (sv ? '' : ' selected') + '>' + esc(t('fee.npc')) + '</option>' +
+          '<option value="1"' + (sv ? ' selected' : '') + '>' + esc(t('fee.struct')) + '</option></select></td>' +
+          feeNum(h.key, 'fs', c.fs, -10, 10, 0.01, sv) + feeNum(h.key, 'cs', c.cs, -10, 10, 0.01, sv) + feeNum(h.key, 'own', c.own, 0, 100, 0.1, !sv) +
+          '<td class="cnum fee-out" id="feeHub_' + h.key + '"></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="mkt-src">' + esc(t('fee.note')) + '</p>' +
+      '<div><button type="button" class="mbtn" data-fee="reset">' + esc(t('fee.reset')) + '</button></div>';
+    renderFeeNums();
+  }
+  function renderFeeNums() {
+    var tx = $('feeTax'), br = $('feeBr'), on = Object.assign({}, feeCfg, { on: true });
+    if (tx) tx.textContent = '→ ' + t('fee.tax') + ' ' + pct2(Mkt.salesTax(feeCfg.acc));
+    if (br) br.textContent = '→ ' + t('fee.broker') + ' ' + pct2(Mkt.brokerFee(feeCfg.br, 0, 0)) + ' (' + t('fee.npc') + ')';
+    Mkt.HUBS.forEach(function (h) { var c = $('feeHub_' + h.key); if (c) c.textContent = pct2(Mkt.fees(on, h.key).broker); });
+    renderFeeSum();
+  }
+  function onFeeInput(e) {
+    var el = e.target, k = el.dataset.fee, hk = el.dataset.feeHub;
+    if (!k && !hk) return;
+    if (k === 'on') feeCfg.on = el.checked;
+    else if (k === 'acc' || k === 'br') feeCfg[k] = +el.value;
+    else if (hk) {
+      var c = feeCfg.hubs[hk] = feeCfg.hubs[hk] || {}, f = el.dataset.k;
+      if (f === 'st') { c.st = el.value === '1'; saveFees(); renderFeePanel(); refreshNumbers(); return; }
+      var v = el.value === '' ? null : +el.value;
+      c[f] = v == null || !isFinite(v) ? null : v;
+    } else return;
+    saveFees(); renderFeeNums(); refreshNumbers();
+  }
+  // what the margin numbers on the page mean (definition + whether fees are in)
+  function feeNote(trade) {
+    if (trade) return t(feeCfg.on ? 'mkt.tradeNoteFee' : 'mkt.tradeNote');
+    return t('mkt.marginNote') + ' ' + t(feeCfg.on ? 'fee.inMargin' : 'fee.notInMargin');
+  }
+  function refreshNumbers() {
+    if (st.page && st.page.item != null && item) { renderHubRows(); renderTrade(); }
+    else if (board) renderBoardRows();
+    var a = $('mfeeNote'), b = $('mfeeNote2');
+    if (a) a.textContent = feeNote(a.dataset.trade === '1');
+    if (b) b.textContent = feeNote(true);
+  }
+
   // ---------- search ----------
   function buildSearch() {
     var N = window.WC_ITEMS_N && window.WC_ITEMS_N[lang()];
@@ -156,7 +236,8 @@
       '<div class="mkt-top">' +
       '<div class="search mkt-search"><label class="sr" for="mq"></label><input id="mq" type="search" autocomplete="off" spellcheck="false">' +
       '<ul class="suggest" id="msug" role="listbox" hidden></ul></div>' +
-      '<div class="modes mkt-hubs" id="mhubs" role="radiogroup"></div></div>' +
+      '<div class="modes mkt-hubs" id="mhubs" role="radiogroup"></div>' +
+      '<details class="mfee" id="mfee"><summary id="mfeeSum"></summary><div class="mfee-panel" id="mfeeBox"></div></details></div>' +
       '<nav class="mkt-nav" id="mnav"></nav>' +
       '<div class="mkt-main" id="mmain" tabindex="-1"></div>';
     var q = $('mq');
@@ -173,6 +254,11 @@
       if (li) { e.preventDefault(); openItem(+li.dataset.k); }
     });
     root.addEventListener('click', onClick);
+    var fee = $('mfee');
+    fee.addEventListener('change', onFeeInput);
+    fee.addEventListener('input', function (e) { if (e.target.type === 'number') onFeeInput(e); });
+    fee.addEventListener('click', function (e) { if (e.target.closest('[data-fee="reset"]')) resetFees(); });
+    fee.addEventListener('toggle', function () { if (fee.open) renderFeePanel(); });
   }
   function onClick(e) {
     var el = e.target.closest('[data-hub],[data-board],[data-item],[data-g],[data-sort],[data-range],[data-act],[data-tab],[data-scope]');
@@ -204,6 +290,7 @@
     $('mhubs').innerHTML = Mkt.HUBS.map(function (h) {
       return '<button type="button" class="mode" role="radio" data-hub="' + h.key + '" aria-checked="' + (h.key === st.hub) + '">' + esc(hubName(h)) + '</button>';
     }).join('');
+    renderFeeSum();
   }
 
   // ---------- left: lists and the market tree ----------
@@ -302,7 +389,8 @@
         return '<option value="' + x.key + '"' + (cmp && cmp.key === x.key ? ' selected' : '') + '>' + esc(hubName(x)) + '</option>';
       }).join('') + '</select></label></div>' +
       (b.rows.length ? '<div class="mscroll"><table class="mtable"><thead><tr></tr></thead><tbody id="mrows"></tbody></table></div>' +
-        '<p class="mkt-src">' + esc(cmp ? t('mkt.tradeNote') : t('cf.note')) + '</p>' +
+        '<p class="mkt-src" id="mfeeNote" data-trade="' + (cmp ? 1 : 0) + '">' + esc(feeNote(!!cmp)) + '</p>' +
+        (cmp ? '' : '<p class="mkt-src">' + esc(t('cf.note')) + '</p>') +
         (b.rows.length > HISTORY_ROWS ? '<p class="mnote">' + esc(t('mkt.more', HISTORY_ROWS)) + '</p>' : '')
         : '<p class="mnote">' + esc(key === 'watch' ? t('mkt.watchEmpty') : t('mkt.noHistory')) + '</p>') + srcNote();
     $('mcmpSel').addEventListener('change', function () { st.cmp = this.value; st.sort = null; persist(); renderPage(); });
@@ -315,7 +403,7 @@
         if (tok !== st.token) return;
         b.rows.forEach(function (k) {
           var x = p[I.t[k][0]] || {}, d = data[k] = data[k] || {};
-          d.sell = x.sell; d.buy = x.buy; d.margin = x.sell && x.buy ? (x.sell - x.buy) / x.sell : null;
+          d.sell = x.sell; d.buy = x.buy;
           d.book = { sell: x.sell, buy: x.buy, sellVol: null, sellN: x.sellN, buyN: x.buyN };
           rate(d);
         });
@@ -350,8 +438,8 @@
   // the numbers a row shows, in one place so sorting and drawing agree
   function rowVals(k) {
     var d = (rowData[st.hub] || {})[k] || {}, cmp = st.cmp && st.cmp !== st.hub ? st.cmp : null, e = cmp ? ((rowData[cmp] || {})[k] || {}) : {};
-    var tr = cmp ? Mkt.hubTrade({ sell: d.sell }, { sell: e.sell, buy: e.buy }) : null;
-    return { d: d, e: e, name: itemName(k), sell: d.sell, buy: d.buy, margin: d.margin, chg7: d.chg7, vol: d.vol, cfs: d.cfs,
+    var tr = cmp ? Mkt.hubTrade({ sell: d.sell }, { sell: e.sell, buy: e.buy }, feeAt(cmp)) : null;
+    return { d: d, e: e, name: itemName(k), sell: d.sell, buy: d.buy, margin: Mkt.margin(d.sell, d.buy, feeAt(st.hub)), chg7: d.chg7, vol: d.vol, cfs: d.cfs,
       bsell: e.sell, bbuy: e.buy, bvol: e.vol, bcfs: e.cfs, viaSell: tr ? tr.viaSell : null, viaBuy: tr ? tr.viaBuy : null };
   }
   function sortedRows() {
@@ -449,10 +537,11 @@
       '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.margin')) + '</th>' +
       '<th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('mkt.sellVol')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead>' +
       '<tbody id="mhubrows"></tbody></table></div><p class="mcfwhy" id="mcfwhy"></p>' +
+      '<p class="mkt-src" id="mfeeNote" data-trade="0">' + esc(feeNote(false)) + '</p>' +
       (gReg ? '' : '<div class="msec-h" id="mtradeH"></div><div class="mscroll"><table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.sellTo')) + '</th>' +
         '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.viaSell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.viaBuy')) + '</th>' +
         '<th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead><tbody id="mtrade"></tbody></table></div>' +
-        '<p class="mkt-src">' + esc(t('mkt.tradeNote')) + '</p>') +
+        '<p class="mkt-src" id="mfeeNote2">' + esc(feeNote(true)) + '</p>') +
       '<div class="mtabs" role="tablist"><button type="button" role="tab" data-tab="orders" aria-selected="' + (item.tab === 'orders') + '">' + esc(t('mkt.tabOrders')) + '</button>' +
       '<button type="button" role="tab" data-tab="history" aria-selected="' + (item.tab === 'history') + '">' + esc(t('mkt.tabHistory')) + '</button></div>' +
       '<div id="mtabbody" class="mtabbody"></div>' + srcNote();
@@ -488,7 +577,7 @@
       if (!raw) cells = '<td class="cnum mdim" colspan="6">' + esc(t('mkt.loading')) + '</td>';
       else if (raw instanceof Error) cells = '<td class="cnum mfail" colspan="6">' + esc(t('mkt.fail', raw.message)) + '</td>';
       else {
-        var x = b.st, margin = x.sell && x.buy ? (x.sell - x.buy) / x.sell : null;
+        var x = b.st, margin = Mkt.margin(x.sell, x.buy, feeAt(h.key));
         cells = '<td class="cnum">' + priceCell(x.sell, x.sell != null && x.sell === best.sell, 'mkt.lowest') + '</td>' +
           '<td class="cnum">' + priceCell(x.buy, x.buy != null && x.buy === best.buy, 'mkt.highest') + '</td>' +
           '<td class="cnum">' + esc(pctTxt(margin)) + '</td><td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td>' +
@@ -506,7 +595,7 @@
     var a = itemHub(), ab = bookOf(a.key);
     $('mtradeH').textContent = t('mkt.tradeTitle', placeName(a), ab && ab.st.sell != null ? fullIsk(ab.st.sell) : '…');
     body.innerHTML = item.hubs.filter(function (h) { return h.key !== a.key; }).map(function (h) {
-      var b = bookOf(h.key), sm = sumOf(h.key), tr = ab && b ? Mkt.hubTrade(ab.st, b.st) : null;
+      var b = bookOf(h.key), sm = sumOf(h.key), tr = ab && b ? Mkt.hubTrade(ab.st, b.st, feeAt(h.key)) : null;
       return '<tr><td class="cname">' + esc(placeName(h)) + '</td>' +
         '<td class="cnum">' + esc(b ? fullIsk(b.st.sell) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaSell) + '</td>' +
         '<td class="cnum">' + esc(b ? fullIsk(b.st.buy) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaBuy) + '</td>' +
@@ -768,6 +857,7 @@
     st.tab = saved.tab === 'history' ? 'history' : 'orders';
     st.scope = saved.scope === 'all' ? 'all' : 'hub';
     st.saved = saved.page || null;
+    feeCfg = loadFees();
   }
   function show() {
     shown = true;
@@ -797,6 +887,8 @@
     if (!q) return;
     q.placeholder = t('mkt.searchPh');
     q.previousElementSibling.textContent = t('mkt.searchPh');
+    renderFeeSum();
+    if ($('mfee') && $('mfee').open) renderFeePanel();
   }
   function setLang() {
     if (!inited) return;

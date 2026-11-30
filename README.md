@@ -12,7 +12,8 @@ the globe menu in the top right switches it (the choice is remembered).
 **Try it in your browser: https://catseye-eve.github.io/CatsEye/**
 
 No login, no ESI sign-in, no server of mine, nothing collected. The map talks straight to ESI,
-EVE-Scout, EVE Ref and zKillboard from your browser or PC.
+EVE-Scout, EVE Ref and zKillboard from your browser or PC. The one exception is a shared drawing room,
+and only while you are in one: see Drawing together below.
 
 ![Demo](assets/demo.gif)
 
@@ -21,7 +22,8 @@ EVE-Scout, EVE Ref and zKillboard from your browser or PC.
 The web version needs nothing at all. Its killmail numbers are rebuilt once a day, and everything else
 refreshes when you open it. The Windows app counts the killmails itself and keeps working offline.
 
-Grab `CatsEye-<version>.exe` from [Releases](../../releases/latest) and run it. Nothing to install.
+Grab `CatsEye-<version>.exe` from [Releases](../../releases/latest) (or the Windows app button at the top
+of the web version) and run it. Nothing to install.
 If your antivirus doesn't like the portable exe, take `CatsEye-<version>-win.zip` instead, unzip it and
 run `CatsEye.exe`. Windows 10/11, 64-bit. It isn't code-signed yet, so SmartScreen will probably
 complain the first time: More info, then Run anyway. Every release lists the SHA256 of its files
@@ -51,13 +53,18 @@ when a newer release is out.
 - The system card shows planets by type, moons, belts and every NPC station with its services (repair,
   fitting, cloning, reprocessing %, market, factory, lab, LP store and so on), plus when kills happen
   there: a weekday by hour heatmap from zKillboard in EVE time, who has been killing there and
-  which gates see the most kills.
+  which gates see the most kills. Alliance, corporation and place names open their zKillboard page.
+  Under each station: mission agents by level, security L1 to L5 with how many agents, then
+  distribution and mining.
 - Faction warfare: systems coloured by occupier, bigger dots the closer a system is to flipping, a white
   ring when it is vulnerable, and the most contested systems in the legend.
 - Live Turnur/Thera links from EVE-Scout, Pochven C729 exit odds, sovereignty hub fights with ADM and
   vulnerability windows.
+- In sovereignty and coalition mode, click a row in the legend to switch that colour off; the choice
+  is saved on your device, and one button brings every colour back.
 - Right-click a system (long-press on a phone) to set start or destination, avoid it, bookmark it in
-  a colour, or show its jump range.
+  a colour, or show its jump range. The rest of the menu is grouped into route, view, and layers and data.
+  The Jita button under the zoom buttons puts Jita back in the middle.
 
 ![Jump planning](assets/demo-jump.gif)
 
@@ -68,11 +75,32 @@ Rens and Hek side by side: lowest sell, highest buy, the margin, units traded pe
 offer near those prices, straight from ESI orders. Each hub gets a confidence rating (high, check, low) from
 its trading days and ISK traded over 30 days, stock near the best price and how far today's prices are
 from the 30-day average, with the reasons on hover. Below that: what buying at one hub and selling at
-another earns (as a sell order or straight into buy orders, before taxes and hauling), then the order book
+another earns (as a sell order or straight into buy orders, before hauling), then the order book
 with jumps, quantity, price, location, range and expiry for the hub station or the whole region, and the
 price history on its own tab. Search works in all four languages. There are lists for minerals, ice
 products, moon materials, fuel blocks, planetary materials, gas, salvage and PLEX, a watchlist, and the
 whole market tree; any list can compare two hubs. PLEX prices come from its cluster-wide market.
+
+Margins take fees off. Set Accounting and Broker Relations, your standings toward each hub station's
+corporation and faction, and whether you trade in the NPC station or a player structure (the owner's rate
+plus the SCC's 0.5%, where skills and standings don't count). Sales tax is 7.5% less 11% per Accounting
+level, and the NPC broker fee is 3% less 0.3% per Broker Relations level, 0.03% per point of faction
+standing and 0.02% per point of corporation standing, as the in-game skill text says. Relisting costs
+and the 100 ISK minimum per order are not counted.
+
+## Drawing together
+
+The pen button under the zoom buttons opens drawing tools: pen, line, arrow, circle, text, eraser,
+colours, undo, hide and clear. Lines and arrows snap to a system when you start or end on one, and
+everything stays in place when you pan or zoom. Drawings are saved on your device.
+
+A shared room lets several pilots draw on the same map and see each other's pointers live, for an FC
+meeting or a staging plan. Create a room, then send the code or the link. Messages go through a public
+MQTT relay (broker.emqx.io, then broker.hivemq.com), encrypted with AES-GCM under a key made from the
+room code, and the topic is a hash of the code, so the relay reads neither. Anyone with the code can
+join. Nothing is stored on the relay; a pilot who joins later gets the drawings from someone already in
+the room. An alliance can run its own MQTT server (WebSocket, wss://) and enter it under "Your own
+relay"; the room link then carries that address. Outside a room nothing is sent.
 
 ## Coalitions
 

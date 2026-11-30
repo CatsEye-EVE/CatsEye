@@ -11,12 +11,25 @@
   var DS = 'datasource=tranquility';
   var FUZZ = 'https://market.fuzzwork.co.uk/aggregates/';
   // The trade hubs: solar system, the hub station, its region. Names come from the map data.
+  // owner = the station's corporation and its faction (names ko, en, ru, ja from the SDE): broker fees in an NPC
+  // station go down with your standing toward both.
+  var FACTION = {
+    caldari: ['칼다리 연합', 'Caldari State', 'Государство Калдари', 'カルダリ連合'],
+    amarr: ['아마르 제국', 'Amarr Empire', 'Амаррская Империя', 'アマー帝国'],
+    gallente: ['갈란테 연방', 'Gallente Federation', 'Галлентская Федерация', 'ガレンテ連邦'],
+    minmatar: ['민마타 공화국', 'Minmatar Republic', 'Республика Минматар', 'ミンマター共和国']
+  };
   var HUBS = [
-    { key: 'jita', system: 30000142, station: 60003760, region: 10000002 },
-    { key: 'amarr', system: 30002187, station: 60008494, region: 10000043 },
-    { key: 'dodixie', system: 30002659, station: 60011866, region: 10000032 },
-    { key: 'rens', system: 30002510, station: 60004588, region: 10000030 },
-    { key: 'hek', system: 30002053, station: 60005686, region: 10000042 }
+    { key: 'jita', system: 30000142, station: 60003760, region: 10000002,
+      corp: ['칼다리 해군', 'Caldari Navy', 'Caldari Navy', 'カルダリ海軍'], faction: FACTION.caldari },
+    { key: 'amarr', system: 30002187, station: 60008494, region: 10000043,
+      corp: ['황실', 'Emperor Family', 'Emperor Family', '皇族'], faction: FACTION.amarr },
+    { key: 'dodixie', system: 30002659, station: 60011866, region: 10000032,
+      corp: ['연방 해군', 'Federation Navy', 'Federation Navy', '連邦海軍'], faction: FACTION.gallente },
+    { key: 'rens', system: 30002510, station: 60004588, region: 10000030,
+      corp: ['브루터 부족', 'Brutor Tribe', 'Brutor Tribe', 'ブルートー部族'], faction: FACTION.minmatar },
+    { key: 'hek', system: 30002053, station: 60005686, region: 10000042,
+      corp: ['바운들리스 크리에이션', 'Boundless Creation', 'Boundless Creation', 'バウンドレスクリエーション'], faction: FACTION.minmatar }
   ];
   var TIMEOUT_MS = 30000;
   // Traded on one market for all of New Eden instead of per region: PLEX (ESI region 19000001; its orders sit in
@@ -149,10 +162,42 @@
     score = Math.max(0, score);
     return { level: score >= 70 ? 'high' : score >= 40 ? 'mid' : 'low', score: score, why: why };
   }
-  // Buying at hub A (from its sell orders) and selling at hub B: as a sell order there, or straight into its buy orders.
-  function hubTrade(a, b) {
+  // ---------- fees ----------
+  // The game's own skill text (ESI type descriptions, read 2026-11-30): sales tax starts at 7.5% and each level of
+  // Accounting takes 11% off it; the broker fee in an NPC station is 3%, less 0.3% per level of Broker Relations,
+  // 0.03% per point of standing toward the station owner's faction and 0.02% toward its corporation (unmodified
+  // standings, EVE University "Trading"). In a player (Upwell) structure the broker fee is the SCC's 0.5% plus the
+  // owner's rate and no skill or standing counts. Sales tax is the same everywhere. Not counted: relisting costs and
+  // the 100 ISK minimum per order.
+  var FEE = { tax: 0.075, perAcc: 0.11, broker: 0.03, perBr: 0.003, perFaction: 0.0003, perCorp: 0.0002, scc: 0.005 };
+  var FEE_DEFAULT = { on: true, acc: 4, br: 4, hubs: {} };
+  function level(x) { x = Math.round(+x || 0); return x < 0 ? 0 : x > 5 ? 5 : x; }
+  function standing(x) { x = +x || 0; return x < -10 ? -10 : x > 10 ? 10 : x; }
+  function salesTax(acc) { return FEE.tax * (1 - FEE.perAcc * level(acc)); }
+  function brokerFee(br, faction, corp) {
+    return Math.max(0, FEE.broker - FEE.perBr * level(br) - FEE.perFaction * standing(faction) - FEE.perCorp * standing(corp));
+  }
+  function structureFee(ownerPct) { return FEE.scc + Math.max(0, +ownerPct || 0) / 100; }
+  // cfg = {on, acc, br, hubs: {key: {fs, cs, st, own}}}: the fees on orders you place at that hub (all 0 when off)
+  function fees(cfg, key) {
+    cfg = cfg || FEE_DEFAULT;
+    if (cfg.on === false) return { tax: 0, broker: 0, off: true };
+    var h = (cfg.hubs || {})[key] || {};
+    return { tax: salesTax(cfg.acc), broker: h.st ? structureFee(h.own) : brokerFee(cfg.br, h.fs, h.cs), structure: !!h.st };
+  }
+  // Station trading at one hub: in with a buy order, out with a sell order. Share of the sell price that is left.
+  function margin(sell, buy, f) {
+    if (!sell || !buy) return null;
+    f = f || { tax: 0, broker: 0 };
+    return (sell * (1 - f.broker - f.tax) - buy * (1 + f.broker)) / sell;
+  }
+  // Buying at hub A from its sell orders (no fee) and selling at hub B: as a sell order there (broker fee and sales
+  // tax), or straight into its buy orders (sales tax only). fb = the fees at B; none given = before fees.
+  function hubTrade(a, b, fb) {
     if (!a || a.sell == null || !b) return null;
-    return { buyAt: a.sell, viaSell: b.sell != null ? b.sell / a.sell - 1 : null, viaBuy: b.buy != null ? b.buy / a.sell - 1 : null };
+    fb = fb || { tax: 0, broker: 0 };
+    return { buyAt: a.sell, viaSell: b.sell != null ? b.sell * (1 - fb.broker - fb.tax) / a.sell - 1 : null,
+      viaBuy: b.buy != null ? b.buy * (1 - fb.tax) / a.sell - 1 : null };
   }
 
   // ---------- station summaries (Fuzzwork) ----------
@@ -238,6 +283,7 @@
   return {
     HUBS: HUBS, hub: hub, globalRegion: globalRegion, historyAt: historyAt, getJson: getJson, limiter: limiter,
     orders: orders, book: book, hubBook: hubBook, confidence: confidence, hubTrade: hubTrade, regionOf: regionOf,
+    FEE: FEE, FEE_DEFAULT: FEE_DEFAULT, salesTax: salesTax, brokerFee: brokerFee, structureFee: structureFee, fees: fees, margin: margin,
     parseAggregates: parseAggregates, stationPrices: stationPrices,
     compactHistory: compactHistory, summary: summary, history: history
   };

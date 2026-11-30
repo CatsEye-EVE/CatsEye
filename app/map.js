@@ -42,7 +42,7 @@
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), cp: null,
+    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), hide: new Set(), cp: null,
     stOnly: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: ''
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, whAdj = [], pochMax = 0.01, pochDist = null;
@@ -105,6 +105,11 @@
   function indieColor(id) {   // independent alliances: one colour each (golden-angle hues)
     if (!indieCache[id]) { var h = Math.round(((id * 0.6180339887) % 1) * 360); indieCache[id] = 'hsl(' + h + ', 58%, 62%)'; }
     return indieCache[id];
+  }
+  // a name that opens its zKillboard page (alliance, corporation, location, system)
+  function zk(kind, id, text) {
+    if (!id) return esc(text);
+    return '<a class="zk" href="https://zkillboard.com/' + kind + '/' + id + '/" target="_blank" rel="noopener" title="zKillboard">' + esc(text) + '</a>';
   }
   function allianceColor(a) { return a.coal ? a.coal.color : (coalColors[a.name] || indieColor(a.id)); }
   function hoursLeft(iso) { return (Date.parse(iso) - Date.now()) / 3600000; }
@@ -555,6 +560,10 @@
     draw();
   }
   function fit() { fitTo(S.map(function (s) { return s.i; }), 24); }
+  // Jita in the middle at a zoom that shows the trade lanes around it (button under the zoom, map menu)
+  var JITA = 30000142;
+  function jitaIdx() { for (var n = 0; n < S.length; n++) if (S[n].id === JITA) return n; return -1; }
+  function centerJita() { var j = jitaIdx(); if (j < 0) return; view.k = 6; centerOn(j, 6); }
   function centerOn(i, k) {
     view.k = Math.max(view.k, k || 0);
     view.ox = W / 2 - S[i].x * view.k; view.oy = H / 2 - S[i].y * view.k;
@@ -582,8 +591,26 @@
   function actT(v, max) { return v > 0 ? Math.pow(Math.log(v + 1) / Math.log(max + 1), ACT_GAMMA) : 0; }
   function actRadius(rad, q) { var s = q * q; return rad * (0.9 + 1.5 * s) + 2.8 * s; }
   function tickValue(q, max) { return Math.max(1, Math.round(Math.exp(Math.pow(q, 1 / ACT_GAMMA) * Math.log(max + 1)) - 1)); }
+  // Sovereignty and coalition colours the viewer switched off (legend rows), saved as wcmap:colorHide.
+  // Keys: c:<coalition key>, a:<alliance id> (independents in sov mode), x:neutral / x:npc / x:emp / x:poch.
+  function colorKey(s) {
+    if (s.poch) return 'x:poch';
+    if (s.sov && s.sov.a) {
+      var a = s.sov.a;
+      if (state.mode === 'coal') return a.coal ? 'c:' + a.coal.key : 'x:neutral';
+      return a.coal && !a.coal.solo ? 'c:' + a.coal.key : 'a:' + a.id;
+    }
+    if (s.ds <= 0 && s.sov && s.sov.f) return 'x:npc';
+    return 'x:emp';
+  }
+  function colorHidden(s) { return state.hide.size > 0 && (state.mode === 'sov' || state.mode === 'coal') && state.hide.has(colorKey(s)); }
+  function toggleHide(key) {
+    if (state.hide.has(key)) state.hide.delete(key); else state.hide.add(key);
+    save('colorHide', Array.from(state.hide)); renderLegend(); draw();
+  }
   function nodeColor(s) {
     if (state.mode === 'bm') { var b = bm.items[s.id]; return b ? b.c : OFF; }
+    if ((state.mode === 'coal' || state.mode === 'sov') && colorHidden(s)) return OFF;
     if (state.mode === 'coal') {
       if (s.poch) return POCH_FILL;
       if (s.sov && s.sov.a) return s.sov.a.coal ? s.sov.a.coal.color : NEUTRAL;
@@ -621,7 +648,7 @@
       ctx.save();
       for (var q = 0; q < S.length; q++) {
         var cs = S[q];
-        if (!cs.sov || !cs.sov.a || !vis(cs)) continue;
+        if (!cs.sov || !cs.sov.a || !vis(cs) || colorHidden(cs)) continue;
         ctx.globalAlpha = cs.sov.a.coal ? 0.1 : 0.05;
         ctx.fillStyle = cs.sov.a.coal ? cs.sov.a.coal.color : NEUTRAL;
         ctx.beginPath(); ctx.arc(sx(cs), sy(cs), gr, 0, Math.PI * 2); ctx.fill();
@@ -789,7 +816,7 @@
     if (state.mode === 'coal' && k < 3.5) {
       coalSpots.forEach(function (p) {
         var c = coal.list[p.k], x = p.x * k + view.ox, y = p.y * k + view.oy;
-        if (!c || x < -120 || x > W + 120 || y < -30 || y > H + 30) return;
+        if (!c || state.hide.has('c:' + c.key) || x < -120 || x > W + 120 || y < -30 || y > H + 30) return;
         var size = Math.round(Math.min(18, 11 + Math.sqrt(p.n) * 0.6));
         ctx.font = '700 ' + size + 'px ' + uiFont();
         label(caps(coalName(c)), x, y, c.color, size + 6);
@@ -835,6 +862,7 @@
     ring(state.goal, '#ff6b6b', 9);
     ring(state.sel, '#e8f1f5', 12);
     ring(state.menu, '#4fb8d4', 15);
+    if (window.WCDraw && drawReady) { ctx.save(); window.WCDraw.paint(ctx); ctx.restore(); }
   }
   function caps(s) { return lang === 'en' || lang === 'ru' ? String(s).toUpperCase() : s; }
   function seg(l) { ctx.beginPath(); ctx.moveTo(sx(S[l.a]), sy(S[l.a])); ctx.lineTo(sx(S[l.b]), sy(S[l.b])); }
@@ -880,7 +908,7 @@
   function openMenu(i, p) {
     var menu = $('ctx');
     state.menu = i;
-    $('ctxSys').hidden = i < 0; $('ctxMapTitle').hidden = i >= 0; $('ctxSep').hidden = i < 0;
+    $('ctxSys').hidden = i < 0; $('ctxMapTitle').hidden = true; $('ctxSep').hidden = i < 0;
     mapMenu();
     if (i < 0) { placeMenu(menu, p); return; }
     var s = S[i];
@@ -910,6 +938,7 @@
     show('ctxGc', canRefresh()); $('ctxGc').textContent = t(state.layers.gatecamp ? 'ctx.gcOff' : 'ctx.gcOn');
     $('ctxWh').textContent = t(state.layers.turnur || state.layers.thera ? 'ctx.whOff' : 'ctx.whOn');
     show('ctxRefresh', canRefresh() && !busy);
+    ['ctxGRoute', 'ctxGView', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
   }
   function clearRoute() { state.capVia = []; state.altOpen = -1; state.start = state.goal = -1; setEnd('start', -1); }
   function swapRoute() { var a = state.start; state.start = state.goal; state.goal = a; state.capVia = state.capVia.slice().reverse(); state.altOpen = -1; setEnd('start', state.start); }
@@ -918,6 +947,7 @@
     swap: swapRoute,
     fitRoute: function () { fitRoute(); },
     fitAll: function () { fit(); },
+    jita: function () { centerJita(); },
     save: function () { routeSave(); openCard('measure'); },
     copy: function () { routeCopy(); },
     rangeOff: function () { state.rangeOn = false; state.gateN = 0; updateRange(); draw(); renderInfo(); },
@@ -944,6 +974,7 @@
     else if (act === 'range') { state.rangeOn = true; state.gateN = 0; select(i); setSheet(false); }
     renderInfo();
   }
+  var drawPtr = null, drawReady = false;
   function bindCanvas() {
     canvas.addEventListener('contextmenu', function (e) {
       e.preventDefault();
@@ -955,6 +986,9 @@
     canvas.addEventListener('pointerdown', function (e) {
       closeMenu();
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (drawReady && window.WCDraw.active() && pointers.size === 0) {
+        canvas.setPointerCapture(e.pointerId); drawPtr = e.pointerId; window.WCDraw.down(local(e)); return;
+      }
       canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, local(e));
       if (pointers.size === 1) {
@@ -969,6 +1003,8 @@
       if (pointers.size === 2) { var ps = Array.from(pointers.values()); pinch = { d: dist(ps[0], ps[1]) }; downAt = null; clearTimeout(pressTimer); }
     });
     canvas.addEventListener('pointermove', function (e) {
+      if (drawReady) window.WCDraw.hover(local(e));
+      if (drawPtr === e.pointerId) { window.WCDraw.move(local(e)); return; }
       if (!pointers.has(e.pointerId)) return;
       var prev = pointers.get(e.pointerId), cur = local(e);
       pointers.set(e.pointerId, cur);
@@ -984,6 +1020,7 @@
       }
     });
     function up(e) {
+      if (drawPtr === e.pointerId) { drawPtr = null; window.WCDraw.up(local(e)); return; }
       if (!pointers.has(e.pointerId)) return;
       pointers.delete(e.pointerId);
       clearTimeout(pressTimer);
@@ -1349,6 +1386,26 @@
     return n < 0 ? null : n;
   }
   function ptName(k) { var n = tr(sysInfo.pt[k].slice(1)); return lang === 'ko' ? n.replace(/ 행성$/, '') : n; }
+  // Mission agents in a station (row fields 7 and 8, see build_sysinfo): security per level with counts, then
+  // distribution and mining levels.
+  function agentHtml(x) {
+    var sec = x[7] || '', other = x[8] || 0, dv = sysInfo.dv;
+    if (!dv || (!sec && !other)) return '';
+    var h = '';
+    if (sec) {
+      h += '<span class="ag-div">' + esc(tr(dv[0])) + '</span>';
+      for (var i = 0; i < 5; i++) {
+        var n = +sec.charAt(i);
+        if (n) h += '<span class="lv lv' + (i + 1) + '">L' + (i + 1) + (n > 1 ? ' ×' + n : '') + '</span>';
+      }
+    }
+    var levels = function (m) { var o = []; for (var i = 0; i < 5; i++) if (m & (1 << i)) o.push('L' + (i + 1)); return o.join('·'); };
+    var rest = [], dm = other & 31, mm = other >> 5;
+    if (dm) rest.push(tr(dv[1]) + ' ' + levels(dm));
+    if (mm) rest.push(tr(dv[2]) + ' ' + levels(mm));
+    if (rest.length) h += '<span class="ag-rest">' + esc(rest.join(' · ')) + '</span>';
+    return '<div class="agents" title="' + esc(t('agTitle')) + '">' + h + '</div>';
+  }
   function renderFac(s) {
     var box = $('sysFac');
     if (!box) return;
@@ -1372,7 +1429,7 @@
           if (!(mask & (1 << b))) return '';
           return '<span class="svc">' + esc(tr(sv.slice(1)) + (sv[0] === 5 && x[6] ? ' ' + x[6] + '%' : '')) + '</span>';
         }).join('');
-        return '<li><div class="st-name">' + esc(stationName(s, x)) + '</div>' + (chips ? '<div class="svcs">' + chips + '</div>' : '') + '</li>';
+        return '<li><div class="st-name">' + esc(stationName(s, x)) + '</div>' + (chips ? '<div class="svcs">' + chips + '</div>' : '') + agentHtml(x) + '</li>';
       }).join('') + '</ul>' +
         (st.length > 4 ? '<button type="button" class="link fac-more" data-fac-more="' + s.id + '">' + esc(all ? t('facLess') : t('facMore', st.length - 4)) + '</button>' : '');
     } else {
@@ -1442,12 +1499,15 @@
         ' <span class="note">(' + esc(t('tz')) + ')</span></p>';
     }
     var lists = (d && d.topLists) || [], pick = function (type) { return ((lists.filter(function (x) { return x.type === type; })[0] || {}).values || []); };
-    var al = pick('alliance'), lo = pick('location');
+    var al = pick('alliance'), co = pick('corporation'), lo = pick('location');
     if (al.length) h += '<div class="zlist"><div class="fac-sub">' + esc(t('zAll')) + '</div>' + al.slice(0, 5).map(function (a) {
-      return '<div><span>' + esc(a.allianceName || a.name || '') + '</span><span class="num">' + num(a.kills || 0) + '</span></div>';
+      return '<div><span>' + zk('alliance', a.allianceID, (a.allianceName || a.name || '') + (a.aticker ? ' [' + a.aticker + ']' : '')) + '</span><span class="num">' + num(a.kills || 0) + '</span></div>';
+    }).join('') + '</div>';
+    if (co.length) h += '<div class="zlist"><div class="fac-sub">' + esc(t('zCorp')) + '</div>' + co.slice(0, 5).map(function (a) {
+      return '<div><span>' + zk('corporation', a.corporationID, (a.corporationName || a.name || '') + (a.cticker ? ' [' + a.cticker + ']' : '')) + '</span><span class="num">' + num(a.kills || 0) + '</span></div>';
     }).join('') + '</div>';
     if (lo.length) h += '<div class="zlist"><div class="fac-sub">' + esc(t('zLoc')) + '</div>' + lo.slice(0, 4).map(function (x) {
-      return '<div><span>' + esc(gateName(x.locationName || x.name || '')) + '</span><span class="num">' + num(x.kills || 0) + '</span></div>';
+      return '<div><span>' + zk('location', x.locationID, gateName(x.locationName || x.name || '')) + '</span><span class="num">' + num(x.kills || 0) + '</span></div>';
     }).join('') + '</div>';
     return h || '<p class="note">' + esc(t('zNone')) + '</p>';
   }
@@ -1519,7 +1579,7 @@
       if (s.pochCands) h += '<dt>' + esc(t('c729')) + '</dt><dd>' + esc(t('c729Text', s.pochCands.length)) + '<br><span class="note">' + esc(secCount(s.pochCands)) + '</span></dd>';
     } else if (s.sov && s.sov.a) {
       var cn = s.sov.a.coal && !s.sov.a.coal.solo ? coalName(s.sov.a.coal) : t('indie');
-      h += '<dt>' + esc(t('sov')) + '</dt><dd><span class="sw-inline" style="background:' + allianceColor(s.sov.a) + '"></span>' + esc(s.sov.a.name) + ' <span class="chip">' + esc(cn) + '</span></dd>';
+      h += '<dt>' + esc(t('sov')) + '</dt><dd><span class="sw-inline" style="background:' + allianceColor(s.sov.a) + '"></span>' + zk('alliance', s.sov.a.id, s.sov.a.name) + ' <span class="chip">' + esc(cn) + '</span></dd>';
       if (s.sov.adm) h += '<dt>ADM</dt><dd class="num">' + s.sov.adm.toFixed(1) + '</dd>';
       if (s.sov.vs >= 0) h += '<dt>' + esc(t('vuln')) + '</dt><dd><span class="num">' + hhmm(s.sov.vs + TZ[lang]) + '–' + hhmm(s.sov.ve + TZ[lang]) + '</span> ' + esc(t('tz')) + '</dd>';
     } else if (s.sov && s.sov.f) {
@@ -1645,12 +1705,12 @@
       var cls = coal.list.filter(function (c) { return c.sys > 0 && !c.solo; });
       var indies = alliances.filter(function (a) { return (!a.coal || a.coal.solo) && a.n > 0; }).sort(function (a, b) { return b.n - a.n; });
       h = '<h3>' + esc(t('coals')) + '</h3><div class="legend-rows">' + cls.map(function (c) {
-        return '<div class="legend-row"><span class="sw" style="background:' + c.color + '"></span>' + esc(coalName(c)) + '<span class="ct">' + num(c.sys) + '</span></div>';
+        return tgRow('c:' + c.key, '<span class="sw" style="background:' + c.color + '"></span>', esc(coalName(c)), num(c.sys));
       }).join('') + '</div>' +
         '<h3>' + esc(t('indie')) + ' <span>' + esc(t('indieSub')) + '</span></h3><div class="legend-rows">' + indies.slice(0, 10).map(function (a) {
-          return '<div class="legend-row"><span class="sw ring" style="background:' + allianceColor(a) + '"></span>' + esc(a.name) + '<span class="ct">' + a.n + '</span></div>';
+          return tgRow('a:' + a.id, '<span class="sw ring" style="background:' + allianceColor(a) + '"></span>', esc(a.name), a.n);
         }).join('') + (indies.length > 10 ? '<div class="legend-row more">' + esc(t('more', indies.length - 10)) + '</div>' : '') + '</div>' +
-        otherFills() +
+        otherFills() + hideFoot() +
         '<p class="note">' + esc(t('sovNote')) + '</p>';
     } else if (state.mode === 'coal') {
       sum = t('mode.coal');
@@ -1662,8 +1722,8 @@
       h = '<h3>' + esc(t('coals')) + '</h3>' + named.map(coalRow).join('') +
         (unnamed.length ? '<h3>' + esc(t('unnamed')) + '</h3>' + unnamed.map(coalRow).join('') : '') +
         (solos.length ? '<h3>' + esc(t('solo')) + '</h3>' + solos.map(coalRow).join('') : '') +
-        '<div class="legend-rows"><div class="legend-row"><span class="sw" style="background:' + NEUTRAL + '"></span>' + esc(t('neutral')) + '<span class="ct">' + num(nSys) + '</span></div></div>' +
-        otherFills() +
+        '<div class="legend-rows">' + tgRow('x:neutral', '<span class="sw" style="background:' + NEUTRAL + '"></span>', esc(t('neutral')), num(nSys)) + '</div>' +
+        otherFills() + hideFoot() +
         '<p class="note">' + esc(t('coalNote', (coal.cl && coal.cl.updated) || '-')) + '</p>';
     } else if (state.mode === 'fw') {
       sum = t('fwTitle');
@@ -1701,19 +1761,32 @@
     $('legendSum').textContent = sum;
     renderMapLegend();
   }
+  function tgRow(key, sw, text, ct) {
+    var off = state.hide.has(key);
+    return '<button type="button" class="legend-row lg-tg' + (off ? ' off' : '') + '" data-hide="' + esc(key) + '" aria-pressed="' + (!off) + '">' +
+      sw + '<span class="lg-name">' + text + '</span>' + (ct != null ? '<span class="ct">' + ct + '</span>' : '') + '</button>';
+  }
+  function hideFoot() {
+    var n = 0;
+    state.hide.forEach(function () { n++; });
+    return '<p class="note">' + esc(t('hideHint')) + '</p>' +
+      (n ? '<button type="button" class="link" data-hide-reset="1">' + esc(t('hideReset', n)) + '</button>' : '');
+  }
   function otherFills() {
-    return '<div class="legend-rows"><div class="legend-row"><span class="sw" style="background:' + POCH_FILL + '"></span>' + esc(t('pochFill')) + '</div>' +
-      '<div class="legend-row"><span class="sw" style="background:' + NPC + '"></span>' + esc(t('npcNull')) + '</div>' +
-      '<div class="legend-row"><span class="sw" style="background:' + EMPIRE + '"></span>' + esc(t('empire')) + '</div></div>';
+    return '<div class="legend-rows">' + tgRow('x:poch', '<span class="sw" style="background:' + POCH_FILL + '"></span>', esc(t('pochFill'))) +
+      tgRow('x:npc', '<span class="sw" style="background:' + NPC + '"></span>', esc(t('npcNull'))) +
+      tgRow('x:emp', '<span class="sw" style="background:' + EMPIRE + '"></span>', esc(t('empire'))) + '</div>';
   }
   function coalRow(c) {
     var k = coal.list.indexOf(c), k7 = 0, k90 = 0;
     var held = c.members.filter(function (m) { return m.sys > 0; });
     c.members.forEach(function (m) { var v = L.ka && L.ka[m.i]; if (v) { k7 += v[0]; k90 += v[1]; } });
-    return '<details class="coal"><summary><span class="sw" style="background:' + c.color + '"></span><span class="coal-name">' + esc(coalName(c)) + '</span><span class="ct">' + num(c.sys) + '</span></summary>' +
+    var off = state.hide.has('c:' + c.key);
+    return '<details class="coal' + (off ? ' off' : '') + '"><summary><button type="button" class="eye" data-hide="c:' + esc(c.key) + '" aria-pressed="' + (!off) + '" aria-label="' + esc(t(off ? 'hideOn' : 'hideOff')) + '" title="' + esc(t(off ? 'hideOn' : 'hideOff')) + '">' + (off ? '○' : '●') + '</button>' +
+      '<span class="sw" style="background:' + c.color + '"></span><span class="coal-name">' + esc(coalName(c)) + '</span><span class="ct">' + num(c.sys) + '</span></summary>' +
       '<div class="coal-body"><div class="note">' + esc(t('coalMeta', c.members.length, num(k7), num(k90))) + '</div>' +
       '<ol class="coal-members">' + held.map(function (m) {
-        return '<li><span>' + esc(alliances[m.i].name) + (m.auto && !c.auto ? ' <span class="auto">*</span>' : '') + '</span><span class="ct">' + m.sys + '</span></li>';
+        return '<li><span>' + zk('alliance', alliances[m.i].id, alliances[m.i].name) + (m.auto && !c.auto ? ' <span class="auto">*</span>' : '') + '</span><span class="ct">' + m.sys + '</span></li>';
       }).join('') + '</ol>' +
       (c.members.length > held.length ? '<div class="note">' + esc(t('coalNoSov', c.members.length - held.length)) + '</div>' : '') +
       '<button type="button" class="link" data-coal="' + k + '">' + esc(t('coalShow')) + '</button></div></details>';
@@ -1758,6 +1831,9 @@
     whSize.innerHTML = [0, 1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + esc(sizeName(n)) + '</option>'; }).join('');
     shipSel.value = state.ship; jdc.value = String(state.jdc); whSize.value = String(state.whSize);
     $('sheetToggle').textContent = $('side').classList.contains('collapsed') ? t('sheet.open') : t('sheet.fold');
+    var j = S.length ? jitaIdx() : -1;
+    $('zjita').textContent = j >= 0 ? nm(S[j]) : 'Jita';
+    if ($('dlWin')) $('dlWin').title = t('dl.title');
   }
   function setLang(l) {
     lang = LANGS.indexOf(l) >= 0 ? l : 'en';
@@ -1767,6 +1843,7 @@
     renderAll();
     renderVersion();
     if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
+    if (drawReady) window.WCDraw.setLang();
   }
 
   // ---------- views: the map or the price tab ----------
@@ -1796,6 +1873,42 @@
 
   // ---------- version: shown by the brand; the Windows app also says when a newer release is out ----------
   var newer = null;
+  // Drawing tools and shared rooms (app/draw.js): it works in map units, so it gets the view transform from here.
+  function initDraw() {
+    if (!window.WCDraw) return;
+    var repo = (window.WCLive && window.WCLive.REPO) || 'CatsEye-EVE/CatsEye', parts = repo.split('/');
+    window.WCDraw.init({
+      t: t, esc: esc, load: load, save: save, font: uiFont, redraw: draw,
+      toMap: function (px, py) { return { x: (px - view.ox) / view.k, y: (py - view.oy) / view.k }; },
+      toScreen: function (x, y) { return { x: x * view.k + view.ox, y: y * view.k + view.oy }; },
+      scale: function () { return view.k; },
+      snap: function (px, py) { var i = pick(px, py); return i >= 0 ? { x: S[i].x, y: S[i].y } : { x: (px - view.ox) / view.k, y: (py - view.oy) / view.k }; },
+      stage: $('stage'), canvas: canvas, toolbarHost: document.querySelector('.zoom'),
+      canNet: !onClaude && !!window.WebSocket && !!(window.crypto && window.crypto.subtle),
+      webUrl: 'https://' + parts[0].toLowerCase() + '.github.io/' + parts[1] + '/'
+    });
+    drawReady = true;
+  }
+  // The web version offers the Windows app: the button points at the release page, and on click asks GitHub for
+  // the newest release and starts the .exe download straight away (release page if GitHub does not answer).
+  var dlUrl = null;
+  function initDownload() {
+    var a = $('dlWin'), repo = window.WCLive && window.WCLive.REPO;
+    if (!a || isDesktop || onClaude || location.protocol !== 'https:' || !repo) return;
+    a.href = 'https://github.com/' + repo + '/releases/latest';
+    a.title = t('dl.title');
+    a.hidden = false;
+    a.addEventListener('click', function (e) {
+      if (dlUrl) { a.href = dlUrl; return; }
+      e.preventDefault();
+      var page = 'https://github.com/' + repo + '/releases/latest';
+      fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
+        var exe = rel && (rel.assets || []).filter(function (x) { return /\.exe$/i.test(x.name); })[0];
+        dlUrl = exe ? exe.browser_download_url : null;
+        location.href = dlUrl || page;
+      }, function () { window.open(page, '_blank', 'noopener'); });
+    });
+  }
   function renderVersion() {
     var a = $('brandVer'), v = window.WC_VERSION, repo = window.WCLive && window.WCLive.REPO;
     if (!a) return;
@@ -1918,6 +2031,7 @@
     $('zin').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1.6); });
     $('zout').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1 / 1.6); });
     $('zfit').addEventListener('click', fit);
+    $('zjita').addEventListener('click', centerJita);
     $('swap').addEventListener('click', swapRoute);
     $('clear').addEventListener('click', clearRoute);
     $('copyName').addEventListener('click', function () {
@@ -1974,6 +2088,9 @@
         if (!state.avoid.has(S[ai].id)) toggleAvoid(ai); else recompute();
         renderInfo(); return;
       }
+      var hb = e.target.closest('[data-hide]');
+      if (hb) { e.preventDefault(); toggleHide(hb.dataset.hide); return; }
+      if (e.target.closest('[data-hide-reset]')) { state.hide.clear(); save('colorHide', []); renderLegend(); draw(); return; }
       var cb = e.target.closest('[data-coal]');
       if (cb) {
         var cc = coal.list[+cb.dataset.coal];
@@ -2054,6 +2171,8 @@
     var ends = load('ends2', null);
     state.start = ends && byId[ends[0]] != null ? byId[ends[0]] : -1;
     state.goal = ends && byId[ends[1]] != null ? byId[ends[1]] : -1;
+    var hidden = load('colorHide', []);
+    state.hide = new Set(Array.isArray(hidden) ? hidden : []);
     var via = load('capVia', null);
     state.capVia = via && ends && via.a === ends[0] && via.b === ends[1] && Array.isArray(via.via) ? via.via : [];
     setMode(state.mode);
@@ -2061,6 +2180,8 @@
     renderAll();
     resize();
     renderVersion();
+    initDownload();
+    initDraw();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
     setTimeout(checkUpdate, 4000);
