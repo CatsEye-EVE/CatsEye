@@ -1,4 +1,4 @@
-// Copies the map page and its data from the repository root into web/ (packaged with the app).
+// copy the page and its data into web/ for packaging
 'use strict';
 const fs = require('fs');
 const path = require('path');

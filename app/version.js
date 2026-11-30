@@ -1,7 +1,5 @@
-/* Cat's Eye version shown in the page (header chip, window title of the Windows app). Same number as
-   desktop-map/package.json: change both with `python3 tools/bump_version.py X.Y.Z`; test/mkt.test.js
-   and tools/export_public.py refuse a mismatch. */
+/* Cat's Eye version (header chip, app window title). Change it only with tools/bump_version.py. */
 (function (v) {
   if (typeof module === 'object' && module.exports) module.exports = v;
   else window.WC_VERSION = v;
-})('1.5.1');
+})('1.5.2');

@@ -1,10 +1,6 @@
-/* Rebuild WC_LIVE (format: top of tools/build_map.py) from public sources, without Python:
-   ESI sovereignty map + hubs (ADM, windows), FW occupiers, sovereignty campaigns, last-hour kills
-   and jumps, EVE-Scout Turnur/Thera links, alliance names, the coalition list (cl) from the public
-   repository. Factions and default bookmarks carry over from the previous WC_LIVE (f/bm). Killer
-   counts (7/90 days) and who fights alongside whom (an/co) come from the caller (the Windows app
-   counts EVE Ref killmail archives) or stay as they were.
-   Classic script: window.WCLive in a page (file://), module.exports in Node (Electron main). */
+/* Rebuilds WC_LIVE (format in tools/build_map.py) from ESI, EVE-Scout and the public coalition list, no Python needed.
+   Killer counts come from the caller (the Windows app) or stay as they were.
+   window.WCLive in a page, module.exports in Node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.WCLive = factory();
@@ -14,7 +10,7 @@
   var ESI = 'https://esi.evetech.net/latest';
   var DS = '/?datasource=tranquility';
   var EVESCOUT = 'https://api.eve-scout.com/v2/public/signatures';
-  // The public repository that hosts the coalition list (data/coalitions.json); set by tools/export_public.py.
+  // public repo with data/coalitions.json, set by tools/export_public.py
   var REPO = 'CatsEye-EVE/CatsEye';
   var COALITIONS = 'https://raw.githubusercontent.com/' + REPO + '/main/data/coalitions.json';
 
@@ -34,8 +30,8 @@
     ]).finally(function () { clearTimeout(timer); });
   }
 
-  // headers: only from Node (a User-Agent); a page sends none, so GETs need no CORS preflight.
-  // opt.fetch: the Windows app passes Electron's net.fetch (system proxy and certificates).
+  // Node sends a User-Agent; pages send no headers so GETs skip the CORS preflight
+  // opt.fetch = Electron net.fetch in the app (system proxy and certificates)
   async function getJson(url, opt) {
     opt = opt || {};
     var what = url.replace(/\/?\?.*$/, '').replace(/^https:\/\//, '');
@@ -56,12 +52,8 @@
     return t.getUTCHours() * 60 + t.getUTCMinutes();
   }
 
-  /**
-   * M: WC_MAP. prev: the WC_LIVE being replaced (for blocs, factions, bookmarks, known names, killers).
-   * opts.headers: request headers (Node). opts.fetch: fetch to use (default: the global one).
-   * opts.killers: {k, kc, kr, ka (by alliance id), co: {n: {allianceId: kills}, p: [[a, b, shared, shot]]}, meta} or null.
-   * opts.onStep(stage): 'esi' while sovereignty, wars and wormholes load, 'names' for alliance names.
-   */
+  /* M = WC_MAP, prev = the WC_LIVE being replaced.
+     opts: headers, fetch, killers ({k, kc, kr, ka, co, meta} or null), onStep('esi' | 'names'). */
   async function buildLive(M, prev, opts) {
     opts = opts || {};
     prev = prev || {};

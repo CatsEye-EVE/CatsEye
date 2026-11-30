@@ -1,13 +1,6 @@
-/* Cat's Eye — CCP's 2D map of New Eden (Pochven above Exordium) with shortest and safer gate
-   routes (optionally through Turnur/Thera wormholes, avoiding chosen systems), jump drive ranges and
-   paths in light years, sovereignty blocs, sovereignty fights, killer counts (7/90 days), last-hour
-   activity, Pochven exits and the viewer's bookmarks. UI in Korean, English, Russian and Japanese.
-
-   Data: window.WC_MAP / WC_LIVE (data/map.js, data/map_live.js; built by tools/build_map.py) or, when
-   served as a web page, map-static.json / map-live.json. Refresh: the Windows app (window.wcDesktop)
-   rebuilds everything including killmails; a page opened from a file rebuilds the ESI/EVE-Scout part
-   with app/live.js. Bookmarks: the host's `db` store when there is one (synced per person),
-   otherwise localStorage. */
+/* Cat's Eye map: New Eden in 2D with gate and jump routes, sov, coalitions, activity, Pochven and bookmarks.
+   Data from WC_MAP / WC_LIVE (data/*.js, tools/build_map.py) or map-static.json / map-live.json on the web.
+   Refresh goes through wcDesktop in the Windows app and app/live.js on a file page. Bookmarks use the host db if there is one. */
 (function () {
   'use strict';
 
@@ -94,7 +87,7 @@
   function secClass(s) { return s.ds >= 0.5 ? 'H' : s.ds > 0 ? 'L' : 'N'; }
   function sizeName(n) { return TX.sizes[LI[lang]][n] || TX.sizes[1][n]; }
   function coalName(c) { return (c.names && c.names[lang]) || c.name; }
-  function curated() {   // the newer of the coalition list in the data and the one the page was built with
+  function curated() {   // newer of the two coalition lists
     if (!window.WCCoal) return null;
     var a = window.WCCoal.clean(L.cl), b = window.WC_LIVE && window.WC_LIVE !== L ? window.WCCoal.clean(window.WC_LIVE.cl) : null;
     if (a && b) return (b.updated || '') > (a.updated || '') ? b : a;
@@ -139,7 +132,7 @@
     regionsBySize = regions.slice().sort(function (a, b) { return b.n - a.n; });
     adj = S.map(function () { return []; });
     for (var k = 0; k < M.g.length; k += 2) { adj[M.g[k]].push(M.g[k + 1]); adj[M.g[k + 1]].push(M.g[k]); }
-    THERA = S.length;   // virtual node for routes through Thera (not on the k-space map)
+    THERA = S.length;   // Thera, off the map
     prepLive();
     (M.p || []).forEach(function (p) { S[p[0]].pochCands = p[1]; p[1].forEach(function (c) { S[c].pochFrom.push(p[0]); }); });
     pochMax = 0.01;
@@ -176,8 +169,7 @@
     }).filter(Boolean).sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start); });
     setWh((L.wh && L.wh.list) || [], (L.wh && L.wh.at) || '', !!(L.wh && L.wh.live));
   }
-  // Where each coalition's name goes: one label per stretch of its land (systems joined by gates,
-  // stepping over at most one system that is not theirs), for the biggest stretch and any of 25+ systems.
+  // one coalition label per stretch of land, the biggest stretch plus any with 25+ systems
   function coalLabelSpots() {
     var spots = [], seen = new Uint8Array(S.length);
     coal.list.forEach(function (c, k) {
@@ -207,7 +199,7 @@
     return spots.sort(function (p, q) { return q.n - p.n; });
   }
   function pochType(s) { return HOME.indexOf(s.en) >= 0 ? 'home' : BORDER.indexOf(s.en) >= 0 ? 'border' : 'inner'; }
-  function pochSummary() {   // the 27 C729 exits on average: one per Pochven system, spread over its candidates
+  function pochSummary() {   // 27 C729 exits on average, one per Pochven system
     var reg = {}, sec = { H: 0, L: 0, N: 0, P: 0 };
     S.forEach(function (s) {
       if (!s.pochCands) return;
@@ -316,8 +308,7 @@
     }
     return out;
   }
-  // Where a capital can dock: an NPC station, a system the pilot marked (own or blue structures), or the
-  // sovereignty of a coalition the pilot picked (e.g. Imperium for a Goon with citadels everywhere).
+  // dockable = NPC station, a system the pilot marked, or the picked coalition's sov
   function dockKind(s) {
     if (s.st > 0) return 'npc';
     if (state.dock.has(s.id)) return 'mine';
@@ -330,8 +321,8 @@
     if (state.dock.has(id)) state.dock.delete(id); else state.dock.add(id);
     save('dock', Array.from(state.dock)); recompute(); renderInfo();
   }
-  // One jump leg: the fewest jumps; among those, the fewest midpoints without an NPC station, then the fewest
-  // light years (less fatigue). stOnly: every midpoint needs a station. Avoided systems are never midpoints.
+  // fewest jumps first, then fewest stops without a station, then fewest ly
+  // (stOnly = stations only, avoided systems are never stops)
   function capLeg(a, b, r, stOnly) {
     if (a === b) return [a];
     var dist = new Map(), best = new Map(), prev = new Map(), q = [a], h = 0;
@@ -373,7 +364,7 @@
     }
     return { path: path, pinned: pinned };
   }
-  // ---------- saved routes (this browser): start, goal, ship, pins; opening one checks it again with live data ----------
+  // ---------- saved routes (localStorage) ----------
   function savedList() { var l = load('routes', []); return Array.isArray(l) ? l : []; }
   function routeSave() {
     if (state.start < 0 || state.goal < 0) return;
@@ -408,7 +399,7 @@
         '<button type="button" class="bm-x" data-route-del="' + esc(r.id) + '" aria-label="' + esc(t('routeDel')) + '">×</button></li>';
     }).join('') + '</ul>' : '';
   }
-  // The route as plain text, to paste into notes or chat: gate routes with security and camps, then the jump plan.
+  // route as plain text for notes or chat
   function routeText() {
     var a = S[state.start], b = S[state.goal], out = [];
     var sysTxt = function (i) {
@@ -580,19 +571,19 @@
 
   // ---------- colours ----------
   function hourValue(s) { return state.hour === 'npc' ? s.h[2] : state.hour === 'jump' ? s.h[3] : s.h[0] + s.h[1]; }
-  // Activity modes: value per system, its maximum, and log-scale helpers (colour and circle size grow together).
+  // activity modes share one log scale for colour and size
   function actInfo() {
     if (state.mode === 'k7') return { v: function (s) { return s.k[0]; }, max: killMax.k7 };
     if (state.mode === 'k90') return { v: function (s) { return s.k[1]; }, max: killMax.k90 };
     if (state.mode === 'h') return { v: hourValue, max: killMax[state.hour] };
     return null;
   }
-  var ACT_GAMMA = 1.5;   // keeps the many quiet systems small and muted so the busy ones stand out
+  var ACT_GAMMA = 1.5;   // keeps quiet systems small and dim
   function actT(v, max) { return v > 0 ? Math.pow(Math.log(v + 1) / Math.log(max + 1), ACT_GAMMA) : 0; }
   function actRadius(rad, q) { var s = q * q; return rad * (0.9 + 1.5 * s) + 2.8 * s; }
   function tickValue(q, max) { return Math.max(1, Math.round(Math.exp(Math.pow(q, 1 / ACT_GAMMA) * Math.log(max + 1)) - 1)); }
-  // Sovereignty and coalition colours the viewer switched off (legend rows), saved as wcmap:colorHide.
-  // Keys: c:<coalition key>, a:<alliance id> (independents in sov mode), x:neutral / x:npc / x:emp / x:poch.
+  // colours hidden from the legend (wcmap:colorHide)
+  // keys c:<coalition>, a:<alliance id>, x:neutral|npc|emp|poch
   function colorKey(s) {
     if (s.poch) return 'x:poch';
     if (s.sov && s.sov.a) {
@@ -904,7 +895,7 @@
   function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
 
-  // Right-click (long press on a phone): on a system, its own items and then the map's; on empty space, the map's.
+  // right-click / long press menu
   function openMenu(i, p) {
     var menu = $('ctx');
     state.menu = i;
@@ -1087,11 +1078,9 @@
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
   }
 
-  // ---------- gate camps: zKillboard's last hour, lowsec and nullsec only ----------
-  // Highsec kills are mostly ganks, not camps, so highsec (and Pochven) is left out. A gate kill is a
-  // kill whose zKillboard locationID is a stargate and, once ESI has told us where that gate is, that
-  // happened within 300 km of it. Red ("camp now"): 2+ gate kills on one gate in 30 minutes, or a kill
-  // by 4+ pilots in the last 15. Amber: gate kills within the hour.
+  // ---------- gate camps (zKillboard, last hour, low/null only) ----------
+  // gate kill = locationID is a stargate and the kill is within 300 km of it
+  // red = 2+ on one gate in 30 min or 4+ attackers in 15 min, amber = any gate kill this hour
   var ZKILL = 'https://zkillboard.com/api/kills/solarSystemID/';
   var BUBBLERS = { 22456: 1, 22464: 1, 22452: 1, 22460: 1, 12013: 1, 11995: 1, 12017: 1, 12021: 1 };  // interdictors, heavy interdictors
   var CAMP_TTL = 5 * 60000, GATE_KM = 300;
@@ -1175,7 +1164,7 @@
       setTimeout(gcPump, 250);
     });
   }
-  function gcGates(c) {   // where each stargate is and where it leads (ESI; stargates never move)
+  function gcGates(c) {   // stargate positions and destinations, cached
     c.gates.forEach(function (g) {
       if (sgInfo[g.sg] || sgAsked[g.sg]) return;
       sgAsked[g.sg] = 1;
@@ -1332,7 +1321,7 @@
       }).join('') + '</div>' : '<p class="note">' + esc(t('avoidNone')) + '</p>');
   }
 
-  // ---------- what is in a system: planets, NPC stations and their services (data/sysinfo.js, loaded once) ----------
+  // ---------- system contents (data/sysinfo.js, loaded once) ----------
   var sysInfo = null, sysInfoP = null, fromJson = false, facOpen = {};
   function loadScript(src) {
     return new Promise(function (ok, no) {
@@ -1362,7 +1351,7 @@
     return place + ' - ' + tr(sysInfo.co[x[3]]) + (x[5] ? ' ' + tr(sysInfo.op[x[4]]) : '');
   }
   var stById = null;
-  // A market order's location: the NPC station's name, or "structure · system" for a citadel (names need sign-in).
+  // NPC station name, or "structure · system" for citadels (their names need SSO)
   function locName(loc, sysId) {
     var i = byId[sysId];
     if (sysInfo && !stById) {
@@ -1386,8 +1375,7 @@
     return n < 0 ? null : n;
   }
   function ptName(k) { var n = tr(sysInfo.pt[k].slice(1)); return lang === 'ko' ? n.replace(/ 행성$/, '') : n; }
-  // Mission agents in a station (row fields 7 and 8, see build_sysinfo): security per level with counts, then
-  // distribution and mining levels.
+  // mission agents (sysinfo row fields 7 and 8)
   function agentHtml(x) {
     var sec = x[7] || '', other = x[8] || 0, dv = sysInfo.dv;
     if (!dv || (!sec && !other)) return '';
@@ -1801,7 +1789,7 @@
         return '<span><i style="width:' + 2 * r + 'px;height:' + 2 * r + 'px;background:' + ramp(q) + '"></i>' + num(tickValue(q, act.max)) + '</span>';
       }).join('') + '</div>';
   }
-  function renderMapLegend() {   // the same scale on the map itself, so values can be read at a glance
+  function renderMapLegend() {   // scale drawn on the map
     var box = $('mapLegend'), act = actInfo();
     if (!act) { box.hidden = true; return; }
     box.classList.toggle('folded', !!state.legendFold);
@@ -1874,7 +1862,7 @@
 
   // ---------- version: shown by the brand; the Windows app also says when a newer release is out ----------
   var newer = null;
-  // Drawing tools and shared rooms (app/draw.js): it works in map units, so it gets the view transform from here.
+  // drawing tools and rooms (app/draw.js) need the view transform
   function initDraw() {
     if (!window.WCDraw) return;
     var repo = (window.WCLive && window.WCLive.REPO) || 'CatsEye-EVE/CatsEye', parts = repo.split('/');
@@ -1891,8 +1879,7 @@
     drawReady = true;
     initOnline();
   }
-  // People with Cat's Eye open right now (WCDraw.startOnline): a chip in the header, click for how it counts and
-  // to switch this device off (wcmap:noCount; then nothing is sent at all).
+  // online counter chip; wcmap:noCount turns it off and nothing is sent
   var onlineN = null;
   function initOnline() {
     var chip = $('online');
@@ -1924,8 +1911,7 @@
       '<p class="note">' + esc(t('online.note')) + '</p>' +
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
-  // The web version offers the Windows app: the button points at the release page, and on click asks GitHub for
-  // the newest release and starts the .exe download straight away (release page if GitHub does not answer).
+  // web only: Windows app button, resolves the .exe from releases/latest on click
   var dlUrl = null;
   function initDownload() {
     var a = $('dlWin'), repo = window.WCLive && window.WCLive.REPO;
@@ -1974,7 +1960,7 @@
   }
 
   // ---------- refresh ----------
-  var busy = false, rfMsg = null;   // [text key, args...]: translated each time it is shown, so a language switch applies
+  var busy = false, rfMsg = null;   // [key, args...], translated on render
   function canRefresh() { return isDesktop || (!onClaude && !!window.WCLive && !!window.fetch); }
   function showRefreshState() {
     $('refreshBox').hidden = !canRefresh();
@@ -2178,8 +2164,7 @@
     r.selectNodeContents(b); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   }
 
-  // First visit: the browser's language if the page has it, else English (user, 2026-11-30: a foreign visitor must
-  // never land on Korean). The pick in the header is remembered. map.html applies the same choice before the data loads.
+  // browser language on the first visit if we have it, otherwise English (map.html does the same before data loads)
   function defaultLang() {
     var n = (navigator.language || 'en').toLowerCase();
     return n.indexOf('ko') === 0 ? 'ko' : n.indexOf('ja') === 0 ? 'ja' : n.indexOf('ru') === 0 ? 'ru' : 'en';

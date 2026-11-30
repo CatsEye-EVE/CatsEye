@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- search engines welcome; AI training and AI answer crawlers are asked to stay out (see also deploy/org-site/robots.txt) -->
+<!-- opted out of AI training; robots.txt at the host root says the same -->
 <meta name="robots" content="noai, noimageai">
 <!-- head -->
 <title>Cat's Eye</title>
@@ -209,8 +209,7 @@
 <script src="app/version.js"></script>
 <script src="app/i18n.js"></script>
 <script>
-/* The viewer's language before the map data (about 2 MB) arrives: the choice they made before, else the
-   browser's language if the page has it, else English. app/map.js applies the same choice when it starts. */
+/* language before the map data arrives: saved pick, else the browser's if we have it, else English */
 (function () {
   try {
     var saved = null;

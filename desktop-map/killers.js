@@ -1,14 +1,12 @@
-// Distinct killer characters over the last 7 and 90 days, from EVE Ref's daily killmail archives
-// (https://data.everef.net/killmails/YYYY/killmails-YYYY-MM-DD.tar.bz2). Each day is downloaded once,
-// reduced to a compact file in the cache folder, and old days are deleted.
+// distinct killer characters over 7 and 90 days from EVE Ref daily killmail archives;
+// each day is fetched once and kept as a compact file in the cache folder
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
 const BASE = 'https://data.everef.net/killmails';
-// Who fights alongside whom (see tools/killers.py coattack): alliances with this many kills, pairs
-// sharing this many kills and this share of the smaller alliance's kills.
+// co-attack thresholds (see tools/killers.py)
 const CO_MIN_KILLS = 30, CO_MIN_PAIR = 15, CO_MIN_SHARE = 0.15;
 const DAY = 86400000;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -41,12 +39,8 @@ function add(map, key, ch) {
   s.add(ch);
 }
 
-/**
- * opts: {dir, days, systems: {systemId: [constellationId, regionId]}, bzip2: path to app/bzip2.js, headers,
- *        fetch (optional; default the global fetch)}
- * onProgress({done, total}); total 0 = counting.
- * Returns {k, kc, kr, ka (by alliance id): [killers7, killers90], co: {n, p}, meta: [firstDay, lastDay, first7Day]}.
- */
+/* opts: {dir, days, systems, bzip2, headers, fetch}; onProgress({done, total})
+   returns {k, kc, kr, ka, co, meta} */
 async function update(opts, onProgress) {
   const { dir, days, systems, headers } = opts;
   const get = opts.fetch || fetch;

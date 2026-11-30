@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
-"""Who actually fights where: distinct killer characters over the last 7 and 90 days.
-
-An area or a group is judged by how many characters took part in kills
-(attackers on killmails) in the last week and the last 90 days, not by kill
-counts alone. Data: EVE Ref's daily killmail archives
-(https://data.everef.net/killmails/YYYY/killmails-YYYY-MM-DD.tar.bz2, ESI
-killmail JSON, about 2.4 MB and 13-14k kills a day).
+"""Distinct killer characters over the last 7 and 90 days, from EVE Ref's daily killmail archives
+(https://data.everef.net/killmails/YYYY/killmails-YYYY-MM-DD.tar.bz2, ESI killmail JSON, ~2.4 MB a day).
 
     python3 tools/killers.py fetch CACHE_DIR [DAYS]
         Download the last DAYS (default 90) complete days that are not cached
@@ -83,10 +78,9 @@ def load(cache, days):
 
 
 def summarize(kms, key):
-    """Distinct killer characters and kills per key(killmail, attacker) bucket.
+    """Distinct killer characters and kills per bucket; key(km, attacker) -> bucket id or None.
 
-    key returns a bucket id (or None to skip) for one attacker of one killmail,
-    e.g. lambda km, a: system_to_region[km[2]] or lambda km, a: a[2] (alliance).
+    e.g. lambda km, a: system_to_region[km[2]], or lambda km, a: a[2] for alliances.
     """
     return summarize_many(kms, {'x': key})['x']
 
@@ -111,12 +105,10 @@ def summarize_many(kms, keys):
 
 
 def coattack(kms, min_kills=30, min_pair=10, min_share=0.05):
-    """Who fights alongside whom, for grouping alliances into coalitions.
+    """Co-attacks between alliances, for grouping them into coalitions.
 
-    Returns {'n': {allianceId: kills it took part in},
-             'p': [[a, b, kills both took part in, kills where one shot the other], ...]}
-    for alliances with at least min_kills kills, and pairs (a < b) with at least min_pair shared
-    kills that make up at least min_share of the smaller alliance's kills.
+    Returns {'n': {allianceId: kills}, 'p': [[a, b, shared kills, kills on each other], ...]}, limited to
+    alliances with min_kills kills and pairs (a < b) with min_pair shared kills and min_share of the smaller side.
     """
     n, co, sh = {}, {}, {}
     for km in kms:

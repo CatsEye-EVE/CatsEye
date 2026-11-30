@@ -1,4 +1,4 @@
-// Gallery/link-preview picture for the published map: 1200×630 JPEG at dist/map/thumb.jpg.
+// 1200×630 preview image at dist/map/thumb.jpg.
 // Run after `python3 tools/build_map.py ... --bundle`:  node tools/map_thumb.js
 'use strict';
 const path = require('path');

@@ -1,6 +1,5 @@
 'use strict';
-// Runs killers.update off the main thread. Downloads go through the main process (Electron's
-// net.fetch: the system proxy and certificate store, like a browser), so the worker asks for them.
+// runs killers.update off the main thread; downloads go through main (net.fetch)
 const { parentPort, workerData } = require('worker_threads');
 const killers = require('./killers.js');
 

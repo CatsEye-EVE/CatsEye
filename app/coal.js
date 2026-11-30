@@ -1,32 +1,24 @@
-/* Coalitions: which alliances belong together.
-   Names, colours and core alliances come from a short curated list (data/coalitions.json, also read
-   from the public repository on every refresh). Every other alliance joins the listed coalition whose
-   members it shares the most kills with (killmails of the last 90 days), when that is clearly one
-   coalition. Alliances that mostly fight alongside each other outside any listed coalition form
-   unnamed groups, named after their biggest member. Run again whenever the data changes.
-   Classic script: window.WCCoal in a page, module.exports in Node. */
+/* Coalitions: names, colours and core alliances from data/coalitions.json (re-read from the public repo on refresh).
+   Other alliances join the listed coalition they share the most kills with over 90 days, if one clearly leads.
+   Unlisted holders that fight together form groups named after their biggest member.
+   window.WCCoal in a page, module.exports in Node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.WCCoal = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var MIN_SHARED = 15;    // shared kills before two alliances count as fighting together
-  var MAX_SHOT = 0.25;    // ...unless they also shot each other this often (third parties on one mail)
-  var JOIN = 0.3;         // share of the smaller alliance's kills needed to join a coalition
-  var CLEAR = 0.6;        // the runner-up coalition must stay below this fraction of the best
+  var MIN_SHARED = 15;    // shared kills to count as fighting together
+  var MAX_SHOT = 0.25;    // unless they also shot each other this often
+  var JOIN = 0.3;         // share of the smaller alliance's kills needed to join
+  var CLEAR = 0.6;        // runner-up must stay below this fraction of the best
   var GROUP = 0.35;       // share that ties two unlisted alliances into one group
-  var GROUP_MIN_SYS = 10; // an unlisted group is shown when it holds at least this many systems
-  var SOLO_MIN_SYS = 50;  // an alliance on its own holding this much is listed by itself
+  var GROUP_MIN_SYS = 10; // min systems for an unlisted group to show
+  var SOLO_MIN_SYS = 50;  // min systems for a lone alliance to be listed
   var AUTO_COLORS = ['#4fb8d4', '#d6c25a', '#e07a9a', '#7ad6c0', '#5a8fd6', '#c9d65a', '#d69a5a', '#a07ad6'];
 
-  /**
-   * L: WC_LIVE — a: [[id, name], ...], sov: {systemId: [allianceIdx, ...]},
-   *    an: kills per alliance index, co: [[i, j, shared kills, kills where one shot the other], ...].
-   * cl: {coalitions: [{key, name, names: {ko, en, ru, ja}, color, members: [alliance names]}],
-   *      colors: {allianceName: colour}} or null.
-   * Returns {list: [{key, name, names, color, auto, members: [{i, auto, sys}], sys}], of: {allianceIdx: listIdx}, held}.
-   */
+  /* L = WC_LIVE (a, sov, an, co), cl = coalition list or null.
+     Returns {list: [{key, name, names, color, auto, members, sys}], of: {allianceIdx: listIdx}, held}. */
   function assign(L, cl) {
     var A = (L && L.a) || [], N = (L && L.an) || [];
     var list = [], of = {}, byName = {}, held = [];
@@ -56,7 +48,7 @@
     });
     var listed = list.length;
 
-    // Join the listed coalition this alliance clearly fights alongside (judged against listed members only).
+    // join the listed coalition it clearly fights with (counting listed members only)
     var joins = [];
     for (var x = 0; x < A.length; x++) {
       if (of[x] !== undefined || !friends[x]) continue;
@@ -71,8 +63,7 @@
     }
     joins.forEach(function (j) { of[j[0]] = j[1]; list[j[1]].members.push({ i: j[0], auto: true }); });
 
-    // Unlisted sovereignty holders that mostly fight together: strongest pairs first; a newcomer joins a
-    // group only when it fights alongside at least half of the group (no chains through third parties).
+    // unlisted holders: strongest pairs first, a newcomer needs half the group (no chaining via third parties)
     var pairs = [];
     Object.keys(friends).forEach(function (a) {
       a = +a;

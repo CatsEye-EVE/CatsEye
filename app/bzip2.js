@@ -1,8 +1,5 @@
-/*
- * Small readers for the public-contract snapshot: bzip2 decompression, tar
- * archives and CSV. Written from the format specs (no third-party code), loaded
- * as a classic script (window.Unpack) and require-able from Node for tests.
- */
+/* bzip2, tar and CSV readers for the public-contract snapshot, written from the format specs.
+   window.Unpack in a page, require-able in Node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Unpack = factory();
@@ -76,7 +73,7 @@
         const m1 = bits(24);
         const m2 = bits(24);
         if (m1 === 0x177245 && m2 === 0x385090) {
-          bits(16); // combined CRC (two halves: the bit buffer holds 31 bits)
+          bits(16); // combined CRC, in two halves (the bit buffer holds 31 bits)
           bits(16);
           alignToByte();
           break;
@@ -299,10 +296,7 @@
 
   // ---------- CSV ----------
 
-  /**
-   * Parse CSV text (RFC 4180: quoted fields, doubled quotes, newlines inside quotes).
-   * Calls onRow(fields, header) for each data row; header is the first row.
-   */
+  /* CSV per RFC 4180 (quoted fields, doubled quotes, newlines in quotes); onRow(fields, header) per data row */
   function parseCsv(text, onRow) {
     let header = null;
     let row = [];

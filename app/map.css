@@ -1,5 +1,4 @@
-/* Cat's Eye — styled after EVE Online's own windows: near-black translucent panels, hairline
-   borders, square corners, uppercase header strips, cyan highlight. One dark theme on purpose. */
+/* Cat's Eye, styled after EVE's own windows: near-black panels, hairline borders, square corners, cyan accent. */
 :root {
   --bg: #05070a;
   --bg2: #0a0e12;
@@ -29,7 +28,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--ui); -webkit-text-size-adjust: 100%; overflow: hidden; }
-/* Korean breaks lines between words, never inside one ("보내 주세/요" was reported, 2026-11-30); Japanese keeps its own rules */
+/* Korean wraps between words */
 :lang(ko) body, html[lang="ko"] body { word-break: keep-all; overflow-wrap: break-word; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -44,7 +43,7 @@ button { cursor: pointer; }
   grid-template-areas: "bar bar" "stage side";
 }
 
-/* top bar: like the Neocom strip — dark, hairline below, uppercase labels */
+/* top bar: Neocom-like strip, dark with a hairline below, uppercase labels */
 .bar {
   grid-area: bar;
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
@@ -648,7 +647,7 @@ details.coal.off .sw { background: transparent !important; box-shadow: inset 0 0
 .draw-room .dr-adv input { margin-top: 6px; }
 .draw-room .note { margin: 0; }
 @media (max-width: 860px) { .draw-room { left: 54px; width: calc(100% - 62px); } }
-/* short or narrow screens: the tools become a second column right of the zoom buttons, from the top */
+/* short or narrow screens: tools go in a second column */
 @media (max-width: 860px), (max-height: 820px) {
   .zoom .draw-bar { position: static; }
   .zoom .draw-tools { position: absolute; left: calc(100% + 6px); top: 0; padding-top: 0; border-top: 0; }

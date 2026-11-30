@@ -1,5 +1,4 @@
-// Cat's Eye for Windows: shows the map page and, on Refresh, rebuilds its live data from ESI,
-// EVE-Scout and EVE Ref killmails. Data is cached in the app's user-data folder.
+// Cat's Eye for Windows: the map page, and Refresh rebuilds live data from ESI, EVE-Scout and EVE Ref killmails.
 'use strict';
 const { app, BrowserWindow, ipcMain, shell, Menu, net } = require('electron');
 const fs = require('fs');

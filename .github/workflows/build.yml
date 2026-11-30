@@ -1,10 +1,7 @@
 name: "Cat's Eye (Windows)"
 
-# Builds Cat's Eye (desktop-map/: the map page in an Electron window that can refresh its data
-# from ESI, EVE-Scout and EVE Ref) on Windows, checks that it starts and refreshes (2 days of
-# killmails), and keeps the portable .exe and the zip as a run artifact.
-# Release: when desktop-map/package.json has a version without a Release yet,
-# the tested files are published as Release v<version>. Bump the version to ship a new one.
+# Windows build: package, smoke-test (start + refresh with 2 days of killmails), keep the exe and zip as
+# artifacts, and publish a Release when desktop-map/package.json carries a new version.
 on:
   push:
     branches: [main]
@@ -62,7 +59,7 @@ jobs:
           $p = Start-Process -FilePath "release\win-unpacked\CatsEye.exe" -ArgumentList "--smoke-test" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "packaged smoke test failed: exit $($p.ExitCode)" }
           Get-ChildItem release\*.exe, release\*.zip | Format-Table Name, Length
-      # Artifacts share the account's Actions storage quota; when it is full the Release below still ships.
+      # artifacts share the Actions storage quota; the Release still ships when it is full
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:

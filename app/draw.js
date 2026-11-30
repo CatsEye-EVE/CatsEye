@@ -1,13 +1,8 @@
-/* Cat's Eye drawing: pen, line, arrow, circle, text and eraser on the map, and shared rooms where several pilots draw
-   on the same map and see each other's pointers (an FC meeting, a staging plan). Shapes are kept in map units, so they
-   stay in place when you pan or zoom; lines and arrows snap to a system when you start or end on one.
-   Without a room nothing leaves the device: drawings are saved in this browser (wcmap:draw).
-   A room goes through a public MQTT relay over WebSocket (BROKERS, first that answers). Every message is encrypted
-   with AES-GCM under a key made from the room code (PBKDF2), and the topic is a hash of the code, so the relay sees
-   neither the code nor the drawings. Anyone with the code can join. Nothing is stored on the relay: a pilot who joins
-   gets the current drawings from someone already in the room.
-   Classic script. app/map.js calls WCDraw.init(api) once, forwards pointer events (down/move/up/hover) and calls
-   WCDraw.paint(ctx) at the end of every frame. */
+/* Drawing on the map and shared rooms.
+   Shapes are stored in map units so they follow pan and zoom; lines and arrows snap to systems; solo drawings
+   stay in localStorage (wcmap:draw). Rooms run over a public MQTT relay. Each message is AES-GCM encrypted with a key
+   derived from the room code (PBKDF2) and the topic is a hash of the code. The relay keeps nothing; a newcomer gets
+   the shapes from someone in the room. map.js calls init(api), forwards pointer events and calls paint(ctx). */
 (function () {
   'use strict';
   var api = null;
@@ -383,7 +378,7 @@
     });
   }
 
-  // ---------- room: MQTT 3.1.1 over WebSocket (QoS 0 only: connect, subscribe, publish, ping) ----------
+  // ---------- MQTT 3.1.1 over WebSocket, QoS 0 (connect, subscribe, publish, ping) ----------
   function utf8(s) { return new TextEncoder().encode(s); }
   function strField(s) { var b = utf8(s), out = new Uint8Array(2 + b.length); out[0] = b.length >> 8; out[1] = b.length & 255; out.set(b, 2); return out; }
   function join_(parts) {
@@ -473,7 +468,7 @@
         r.bi++; connect(); return;
       } else if (s === 'fail' && r.st !== 'lost') {
         r.st = 'fail';
-      } else {   // dropped after being live: try again with a growing pause
+      } else {   // lost after being live, retry with backoff
         r.st = 'lost'; r.tries = (r.tries || 0) + 1;
         setTimeout(function () { if (room === r) connect(); }, Math.min(30000, 1500 * r.tries));
       }
@@ -488,7 +483,7 @@
     Object.keys(r.peers).forEach(function (u) { if (now - r.peers[u].last > PEER_TTL) { delete r.peers[u]; gone = true; } });
     if (gone) { renderRoom(); renderBar(); api.redraw(); }
   }
-  // parting = the goodbye, sent while the room is being left (encryption finishes after `room` is cleared)
+  // parting: the bye still goes out after room is cleared
   function send(obj, parting) {
     var r = room;
     if (!r || r.st !== 'live' || !r.mq) return;
@@ -505,7 +500,7 @@
       p.n = String(m.n || '?').replace(/[\u0000-\u001f]/g, '').slice(0, 24) || '?';
       p.c = okColor(m.c) || p.c;
       if (m.first) offerState(m.u);
-      // a newcomer (or someone we had not heard from) learns who is here without waiting for the next beat
+      // answer a newcomer right away so their list fills
       if (fresh || m.first) setTimeout(function () { if (room === r) send({ k: 'hi', n: r.me.n, c: r.me.c }); }, 80 + Math.random() * 400);
       renderRoom(); renderBar();
     } else if (m.k === 'cur') {
@@ -526,7 +521,7 @@
     }
     if (fresh && m.k !== 'hi' && m.k !== 'bye') renderRoom();
   }
-  // someone new asked for the drawings: one of us answers (random wait, the others stand down when they see it)
+  // one member answers a state request; the others stand down when they see it
   function offerState(to) {
     var r = room;
     if (!r.shapes.length || r.waiting[to]) return;
@@ -545,9 +540,8 @@
     if (!quiet) { renderRoom(); renderBar(); api.redraw(); }
   }
 
-  // ---------- how many people have Cat's Eye open (web and Windows app) ----------
-  // Each open page sends one random number to a public relay every 30 s and counts the numbers seen in the last
-  // 75 s. No name, no character, no history; nothing is kept anywhere. The viewer can switch it off (sends nothing).
+  // ---------- online counter ----------
+  // each open page sends a random id every 30 s; count ids seen in the last 75 s. Opting out sends nothing.
   var ONLINE_TOPIC = 'catseye/v1/online', ONLINE_MS = 30000, ONLINE_TTL = 75000;
   var online = null;
   function onlineBrokers() { var b = okRelay(api.load('onlineBroker', '')); return b ? [b] : BROKERS; }

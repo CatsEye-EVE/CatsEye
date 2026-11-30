@@ -1,14 +1,12 @@
-/* The price tab of Cat's Eye: every market item searchable in four languages, the five trade hubs side by
-   side, daily history as a chart, lists of common goods, a watchlist and the whole market tree.
-   Needs app/mkt.js (WCMkt) and data/items.js (+ data/items_<lang>.js), loaded when the tab first opens.
-   app/map.js calls WCMktView.init(api) once, then show() / setLang(). Classic script. */
+/* Price tab: search in four languages, five hubs side by side, history chart, common lists, watchlist, market tree.
+   Needs app/mkt.js and data/items*.js (loaded when the tab opens). map.js calls init(api), then show() / setLang(). */
 (function () {
   'use strict';
   var Mkt = window.WCMkt;
   var api = null, I = null, byType = {}, gOf = {}, searchIdx = null, itemsLoad = null, langLoad = {};
   var st = { hub: 'jita', range: 90, page: null, sort: null, dir: -1, back: null, token: 0 };
   var rowData = {};   // hub key -> item index -> {sell, buy, chg7, vol, spark}
-  var feeCfg = null;  // {on, acc, br, hubs: {key: {fs, cs, st, own}}}, saved as wcmap:mktFees
+  var feeCfg = null;  // saved as wcmap:mktFees
   var LANG_SRC = { ko: 'data/items_ko.js', ru: 'data/items_ru.js', ja: 'data/items_ja.js' };
   var GNAME = { ko: 2, en: 3, ru: 4, ja: 5 };
   var HISTORY_ROWS = 100;
@@ -310,7 +308,7 @@
     $('mtreeBox').addEventListener('toggle', function () { st.treeOpen = this.open; });
     markNav();
   }
-  // Selection and the watchlist count change without redrawing the list, so the open tree branches stay open.
+  // update selection and counts in place so open tree branches stay open
   function markNav() {
     if (!I || !$('mtree')) return;
     var cur = st.page && st.page.board;
@@ -518,9 +516,8 @@
     main.insertBefore(p, main.firstChild);
   }
 
-  // ---------- item: like the market window ----------
-  // Hubs side by side (sell, buy, margin, units a day, how far to trust it), what moving it to another hub earns,
-  // then the order book (sellers and buyers with jumps, quantity, price, location, expiry) or the price history.
+  // ---------- item page ----------
+  // hubs side by side, hub-to-hub trade, then orders or price history
   var item = null;
   function renderItem(k) {
     var r = I.t[k], main = $('mmain'), tok = st.token, en = I.n[k], name = itemName(k), on = isWatched(k);
@@ -588,7 +585,7 @@
     var cf = cfOf(itemHub().key), why = $('mcfwhy');
     if (why) why.textContent = cf ? t('cf.line', placeName(itemHub()), t('cf.' + cf.level), cf.why.length ? cf.why.map(cfWhy).join(' · ') : t('cf.ok')) + ' ' + t('mkt.depth') : '';
   }
-  // Buying at the chosen hub, selling at each of the others (as a sell order there, or into its buy orders).
+  // buy at the chosen hub, sell at each other one
   function renderTrade() {
     var body = $('mtrade');
     if (!body || !item) return;
@@ -705,7 +702,7 @@
       }).join('') + '</tbody></table>';
   }
 
-  // ---------- chart: daily average with the day's high/low as a wash, volume as its own plot below ----------
+  // ---------- chart: daily average, high/low wash, volume below ----------
   function niceStep(span, n) {
     var raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
     return (m >= 5 ? 10 : m >= 2 ? 5 : m >= 1 ? 2 : 1) * p;

@@ -1,51 +1,50 @@
-#!/usr/bin/env python3
-"""Build the data behind map.html (Cat's Eye), the 2D map of New Eden.
+"""Build the data behind map.html (Cat's Eye).
 
     python3 tools/build_map.py --sde SDE.zip [--killers CACHE_DIR] [--bundle]
 
-Writes
-  data/map.js       window.WC_MAP  — static: regions, constellations, systems, gates (from CCP's SDE)
-  data/map_live.js  window.WC_LIVE — snapshot: sovereignty + hub ADM/timers, FW occupiers (ESI),
-                    distinct killer characters over 7 and 90 days (tools/killers.py cache),
-                    who fights alongside whom, the coalition list, default bookmarks
-  dist/map/         with --bundle: index.html (page fragment for a claude.ai artifact, CSS/JS inline)
-                    + map-static.json + map-live.json fetched by the page
+Output
+  data/map.js       WC_MAP, static: regions, constellations, systems, gates (CCP SDE)
+  data/map_live.js  WC_LIVE, snapshot: sovereignty and hub ADM/timers, FW (ESI), distinct killers over 7 and
+                    90 days (tools/killers.py cache), co-attacks, coalition list, default bookmarks
+  data/items.js     WC_ITEMS, every market item for the price tab; data/items_{ko,ru,ja}.js hold the names
+  data/sysinfo.js   WC_SYS, planets, moons, belts and NPC stations for the system card
+  dist/map/         with --bundle: the claude.ai artifact (index.html with CSS/JS inline, map-static.json,
+                    map-live.json, sysinfo.json)
 
-Kept: the k-space reachable from Jita by stargates, plus Pochven (27 systems joined only by their
-own gates; CCP's 2D map puts them above Exordium). No wormhole space, no closed Jove regions.
-Zarzakh is kept on the map but routes avoid it.
+Scope: k-space reachable from Jita by gates, plus Pochven (above Exordium on CCP's 2D map). No J-space, no
+closed Jove regions. Zarzakh is drawn but never routed through.
 
-Formats (indices refer to the arrays in WC_MAP):
-  WC_MAP.r = [[regionId, ko, en, ru, ja]]
-  WC_MAP.c = [[constellationId, ko, en, regionIdx, ru, ja]]
-  WC_MAP.s = [[systemId, ko, en, x2d, y2d, X, Y, Z, trueSec, constellationIdx, npcStations, ru, ja]]
-             (names as CCP's clients show them in Korean, English, Russian and Japanese)
-             x2d/y2d: CCP's 2D map position / 1e15 (y grows north); X/Y/Z: 3D position in light years
-  WC_MAP.g = [i, j, i, j, ...] stargate links between system indices (each pair once)
-  WC_MAP.p = [[pochvenIdx, [candidateIdx...]]] — where a Pochven system's k-space wormhole (C729) may
-             open, from the Pochven entry manual (WC_MAP.ps = 'manual'); if that is unreachable, estimated:
-             old location = nearest k-space systems in 3D (Niarja→Madirmilire, Sakenta→Ikuchi, ...),
-             area = within POCH_JUMPS gate jumps of them (WC_MAP.ps = 'estimate')
-  WC_MAP.pc = [[systemIdx, chance]] — chance that a C729 is open there now (the manual's "1 or more")
-  WC_LIVE.a = [[allianceId, name]]; WC_LIVE.an = kills per alliance (90 days, attacker side);
-  WC_LIVE.co = [[allyIdx, allyIdx, shared kills, kills where one shot the other]] (who fights alongside whom);
-  WC_LIVE.cl = data/coalitions.json (coalition names and core alliances; app/coal.js places the rest)
-  WC_LIVE.sov = {systemId: [allianceIdx|-1, factionId|0, adm, vulnStartUTC, vulnEndUTC]}
-  WC_LIVE.fw = {systemId: occupierFactionId}; WC_LIVE.f = {factionId: [ko, en, ru, ja]}
-  WC_LIVE.fwx = {systemId: [occupier, owner, 0 uncontested|1 contested|2 vulnerable|3 captured, victory points % of threshold]}
-  WC_LIVE.k / kc / kr / ka = {systemId / constellationId / regionId / allianceIdx: [killers7, killers90]}
-  WC_LIVE.bm = [[systemId, colour, note]] default bookmarks (the page keeps the viewer's own list)
-  WC_LIVE.camp = [[systemId, eventType, defenderAllianceIdx|-1, startUTC, defenderScore, attackersScore]]
-  WC_LIVE.h = {systemId: [shipKills, podKills, npcKills, jumps]} — ESI's last hour; WC_LIVE.hAt = its time
-  WC_LIVE.wh = {at, list: [[hub 'thera'|'turnur', exitSystemId|0, exitName, exitClass, size, expiresAt, type]]}
-  data/items.js     window.WC_ITEMS — everything on the regional market, for the price tab (app/mkt.js):
-                    {v, sde, g: [[marketGroupId, parentIdx|-1, ko, en, ru, ja]] (parents first),
-                     t: [[typeId, groupIdx, m3, blueprint 0|1]], n: [English names, same order as t]}
-  data/items_ko.js / _ru.js / _ja.js  WC_ITEMS_N.ko / .ru / .ja = [names in t's order, 0 = same as English]
-  data/sysinfo.js   window.WC_SYS — what is in each system, for the system card (loaded when first needed):
-                    {v, pt: [[planetTypeId, ko, en, ru, ja]], sv: [[serviceId, ko, en, ru, ja]] (shown services, in order),
-                     op: [[ko, en, ru, ja, serviceMask over sv]], co: [[ko, en, ru, ja]] (station owners),
-                     s: {systemId: [[ptIdx, count, ...], moons, belts, [[stationId, planet, moon|0, coIdx, opIdx, useOpName 0|1, refine %]]]}}
+WC_MAP
+  r   [[regionId, ko, en, ru, ja]]
+  c   [[constellationId, ko, en, regionIdx, ru, ja]]
+  s   [[systemId, ko, en, x2d, y2d, X, Y, Z, trueSec, constellationIdx, npcStations, ru, ja]]
+      x2d/y2d: 2D map position / 1e15 (y north); X/Y/Z: 3D position in light years
+  g   [i, j, ...] stargate pairs (system indices, each once)
+  p   [[pochvenIdx, [candidateIdx, ...]]] C729 candidates per Pochven system; ps = 'manual' (Electus Matari
+      entry manual) or 'estimate' (nearest k-space systems in 3D, POCH_JUMPS around them)
+  pc  [[systemIdx, chance]] chance that a C729 is open there now
+
+WC_LIVE
+  a   [[allianceId, name]];  an: kills per alliance (90 days);  co: [[i, j, shared kills, kills on each other]]
+  cl  data/coalitions.json
+  sov {systemId: [allianceIdx|-1, factionId|0, adm, vulnStartUTC, vulnEndUTC]}
+  fw  {systemId: occupier};  fwx: {systemId: [occupier, owner, 0 uncontested|1 contested|2 vulnerable|3 captured, VP %]}
+  f   {factionId: [ko, en, ru, ja]}
+  k / kc / kr / ka  {systemId / constellationId / regionId / allianceIdx: [killers7, killers90]}
+  bm  [[systemId, colour, note]] default bookmarks
+  camp [[systemId, eventType, defenderIdx|-1, startUTC, defenderScore, attackersScore]]
+  h   {systemId: [shipKills, podKills, npcKills, jumps]} last hour (ESI), hAt: its time
+  wh  {at, list: [[hub 'thera'|'turnur', exitSystemId|0, exitName, exitClass, size, expiresAt, type]]}
+
+WC_ITEMS  {v, sde, g: [[marketGroupId, parentIdx|-1, ko, en, ru, ja]] (parents first),
+           t: [[typeId, groupIdx, m3, blueprint 0|1]], n: [English names in t order]}
+          WC_ITEMS_N.ko / .ru / .ja: names in t order, 0 = same as English
+
+WC_SYS    {v, pt: [[planetTypeId, ko, en, ru, ja]], sv: [[serviceId, ko, en, ru, ja]], op: [[ko, en, ru, ja, serviceMask]],
+           co: [[ko, en, ru, ja]], dv: [[ko, en, ru, ja]] (agent divisions),
+           s: {systemId: [[ptIdx, count, ...], moons, belts, [station rows]]}}
+          station row: [stationId, planet, moon|0, coIdx, opIdx, useOpName 0|1, refine %, security agents per
+          level as 5 digits ('' if none), distribution levels | mining levels << 5]
 """
 import argparse
 import re
@@ -65,8 +64,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LY = 9.4607e15
 ESI = 'https://esi.evetech.net/latest'
 
-# Blocs estimated from 90 days of killmails (2026-08-30..11-27): alliances that share killmails
-# often and rarely shoot each other. Not an official blue list — re-check before relying on it.
+# blocs estimated from 90 days of co-attacks (2026-08-30..11-27), not an official blue list
 COALITIONS = ROOT / 'data' / 'coalitions.json'
 
 # Default bookmarks: the four empires' trade hubs. The page keeps each viewer's own list.
@@ -77,10 +75,9 @@ BOOKMARKS = [
     ('Hek', '#ff6b6b', '민마타 허브'),
 ]
 POCHVEN = 10000070
-POCH_NEAR = 2      # nearest k-space systems taken as the old gate neighbours
-POCH_JUMPS = 3     # C729 opens within 3 jumps of the pre-Pochven location (Pochven entry manual)
-# Electus Matari's Pochven entry manual (2021): every k-space system that can hold a C729, the Pochven
-# systems it can lead to and the chance one is open there. Used when reachable; else the estimate above.
+POCH_NEAR = 2      # nearest k-space systems = old gate neighbours
+POCH_JUMPS = 3     # C729 opens within 3 jumps of the old location
+# Electus Matari Pochven entry manual (2021): C729 candidates and odds per k-space system; fallback is the estimate
 POCH_URL = 'https://pochven.electusmatari.com/relevant_systems.json'
 EVESCOUT = 'https://api.eve-scout.com/v2/public/signatures'
 
@@ -104,7 +101,7 @@ def get_json(url, data=None, with_time=False):
         return body
 
 
-# Korean names as players say them, where that differs from the Korean client (user, 2026-11-29).
+# player spellings that differ from the Korean client
 KO_NAMES = {'Pochven': '포치벤', 'Turnur': '터너'}
 
 
@@ -153,7 +150,7 @@ def build_static(zf):
         for j in adj[i]:
             if i < j and j in si:
                 gates += [si[i], si[j]]
-    # Pochven exits: old neighbours = nearest k-space systems in 3D; area = within POCH_JUMPS jumps of them
+    # Pochven exits: nearest k-space systems in 3D, then POCH_JUMPS around them
     def dist(a, b):
         p, q = systems[a]['position'], systems[b]['position']
         return ((p['x'] - q['x']) ** 2 + (p['y'] - q['y']) ** 2 + (p['z'] - q['z']) ** 2) ** 0.5 / LY
@@ -317,7 +314,7 @@ def build_live(static, systems, faction_ko, killer_cache):
 
 
 def build_items(zf):
-    """Published types with a market group: what the in-game market lists. Names in four languages."""
+    """Published types with a market group (what the in-game market lists), names in four languages."""
     category = {g['_key']: g.get('categoryID') for g in jl(zf, 'groups.jsonl')}
     mgs = {m['_key']: m for m in jl(zf, 'marketGroups.jsonl')}
     types = [o for o in jl(zf, 'types.jsonl') if o.get('published') and o.get('marketGroupID') in mgs]
@@ -357,21 +354,19 @@ def build_items(zf):
     return {'v': 1, 'sde': sde, 'g': groups, 't': t, 'n': en}, other
 
 
-# Station services worth showing, in this order (the rest, like Docking, Storage or News, are everywhere).
+# station services shown, in order (docking, storage and the like are everywhere)
 SERVICES = [13, 17, 10, 24, 5, 7, 14, 15, 21, 25, 27, 26]   # repair, fitting, cloning, jump clone, reprocessing,
                                                             # market, factory, laboratory, insurance, LP store,
                                                             # security office, navy offices
 
 
-AGENT_DIVS = [24, 22, 23]   # mission agents shown per station: Security, Distribution, Mining (SDE npcCorporationDivisions)
+AGENT_DIVS = [24, 22, 23]   # Security, Distribution, Mining
 
 
 def build_sysinfo(zf, system_ids):
-    """Planets by type, moons, belts and NPC stations (owner, operation, services, mission agents) per kept system.
+    """WC_SYS for the kept systems (row format in the module docstring).
 
-    A station row is [stationId, planet, moon, owner corp index, operation index, use operation name, refine %,
-    security agents per level L1..L5 as a 5-digit string ('' if none), distribution levels | mining levels << 5].
-    Only plain mission agents (agentTypeID 2 = BasicAgent) count: no storyline, epic arc, FW or event agents."""
+    Agents: agentTypeID 2 (BasicAgent) only; storyline, epic arc, FW and event agents are left out."""
     keep = set(system_ids)
     agents = collections.defaultdict(lambda: [[0] * 5, 0, 0])
     for o in jl(zf, 'npcCharacters.jsonl'):
@@ -472,7 +467,7 @@ def bundle(static, live):
     (out / 'map-static.json').write_text(json.dumps(static, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (out / 'map-live.json').write_text(json.dumps(live, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     info = ROOT / 'data' / 'sysinfo.js'
-    if info.exists():   # window.WC_SYS={...}; -> plain JSON, fetched by the page when a system card opens
+    if info.exists():   # plain JSON copy for the artifact
         text = info.read_text(encoding='utf-8')
         (out / 'sysinfo.json').write_text(text[text.index('=') + 1:].rstrip().rstrip(';'), encoding='utf-8')
     return out
