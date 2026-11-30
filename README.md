@@ -58,6 +58,10 @@ when a newer release is out.
   which gates see the most kills. Alliance, corporation and place names open their zKillboard page.
   Under each station: mission agents by level, security L1 to L5 with how many agents, then
   distribution and mining.
+- Agent Finder: pick a division (security, distribution, mining), a level, a faction or corporation and
+  highsec, lowsec or nullsec, and get the NPC stations with those agents sorted by jumps from the selected
+  system, with an LP tag where the agent's corporation has its LP store in the same station. "LP stores"
+  lists where a corporation's LP can be spent. Found systems get violet diamonds on the map.
 - Faction warfare: systems coloured by occupier, bigger dots the closer a system is to flipping, a white
   ring when it is vulnerable, and the most contested systems in the legend. The system card names the
   class by stargates: Frontline, Command Operations or Rearguard.

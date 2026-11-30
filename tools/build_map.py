@@ -41,10 +41,12 @@ WC_ITEMS  {v, sde, g: [[marketGroupId, parentIdx|-1, ko, en, ru, ja]] (parents f
           WC_ITEMS_N.ko / .ru / .ja: names in t order, 0 = same as English
 
 WC_SYS    {v, pt: [[planetTypeId, ko, en, ru, ja]], sv: [[serviceId, ko, en, ru, ja]], op: [[ko, en, ru, ja, serviceMask]],
-           co: [[ko, en, ru, ja]], dv: [[ko, en, ru, ja]] (agent divisions),
+           co: [[ko, en, ru, ja, faIdx|-1, LP store 0|1, corporationId]], fa: [[factionId, ko, en, ru, ja]],
+           dv: [[ko, en, ru, ja]] (agent divisions),
            s: {systemId: [[ptIdx, count, ...], moons, belts, [station rows]]}}
           station row: [stationId, planet, moon|0, coIdx, opIdx, useOpName 0|1, refine %, security agents per
-          level as 5 digits ('' if none), distribution levels | mining levels << 5]
+          level as 5 digits ('' if none), distribution levels | mining levels << 5,
+          agents as flat [coIdx, division 0|1|2 (dv order), level, count, ...] ([] if none)]
 """
 import argparse
 import re
@@ -370,6 +372,7 @@ def build_sysinfo(zf, system_ids):
     Agents: agentTypeID 2 (BasicAgent) only; storyline, epic arc, FW and event agents are left out."""
     keep = set(system_ids)
     agents = collections.defaultdict(lambda: [[0] * 5, 0, 0])
+    detail = collections.defaultdict(collections.Counter)   # stationId -> (corpId, division, level) -> agents
     for o in jl(zf, 'npcCharacters.jsonl'):
         a = o.get('agent')
         if not a or a.get('agentTypeID') != 2 or a.get('divisionID') not in AGENT_DIVS:
@@ -378,6 +381,7 @@ def build_sysinfo(zf, system_ids):
         if not 1 <= lv <= 5:
             continue
         rec = agents[o.get('locationID')]
+        detail[o.get('locationID')][(o.get('corporationID'), AGENT_DIVS.index(a['divisionID']), lv)] += 1
         if a['divisionID'] == 24:
             rec[0][lv - 1] += 1
         else:
@@ -405,8 +409,20 @@ def build_sysinfo(zf, system_ids):
     services = {o['_key']: o['serviceName'] for o in jl(zf, 'stationServices.jsonl')}
     sv_bit = {sid: k for k, sid in enumerate(SERVICES)}
     ops_raw = {o['_key']: o for o in jl(zf, 'stationOperations.jsonl')}
-    corps_raw = {o['_key']: o.get('name', {}) for o in jl(zf, 'npcCorporations.jsonl')}
-    ops, op_idx, cos, co_idx = [], {}, [], {}
+    corps_full = {o['_key']: o for o in jl(zf, 'npcCorporations.jsonl')}
+    factions_raw = {o['_key']: o.get('name', {}) for o in jl(zf, 'factions.jsonl')}
+    ops, op_idx, cos, co_idx, fas, fa_idx = [], {}, [], {}, [], {}
+
+    def corp(co_id):
+        if co_id not in co_idx:
+            c = corps_full.get(co_id, {})
+            fid = c.get('factionID')
+            if fid and fid not in fa_idx:
+                fa_idx[fid] = len(fas)
+                fas.append([fid] + names4(factions_raw.get(fid, {'en': str(fid)})))
+            co_idx[co_id] = len(cos)
+            cos.append(names4(c.get('name', {'en': str(co_id)})) + [fa_idx[fid] if fid else -1, 1 if c.get('lpOfferTables') else 0, co_id])
+        return co_idx[co_id]
     stations = collections.defaultdict(list)
     for o in jl(zf, 'npcStations.jsonl'):
         sys_id = o['solarSystemID']
@@ -421,14 +437,15 @@ def build_sysinfo(zf, system_ids):
                     mask |= 1 << sv_bit[sid]
             op_idx[op_id] = len(ops)
             ops.append(names4(op.get('operationName', {})) + [mask])
-        if co_id not in co_idx:
-            co_idx[co_id] = len(cos)
-            cos.append(names4(corps_raw.get(co_id, {'en': str(co_id)})))
+        owner = corp(co_id)
         refine = round((o.get('reprocessingEfficiency') or 0) * 100)
         ag = agents.get(o['_key'])
         sec = ''.join(str(min(9, n)) for n in ag[0]) if ag and any(ag[0]) else ''
-        stations[sys_id].append([o['_key'], o.get('celestialIndex') or 0, o.get('orbitIndex') or 0, co_idx[co_id], op_idx[op_id],
-                                 1 if o.get('useOperationName') else 0, refine, sec, (ag[1] | ag[2] << 5) if ag else 0])
+        flat = []
+        for (c, dv, lv), n in sorted(detail.get(o['_key'], {}).items(), key=lambda x: (x[0][1], x[0][2], x[0][0] or 0)):
+            flat += [corp(c), dv, lv, n]
+        stations[sys_id].append([o['_key'], o.get('celestialIndex') or 0, o.get('orbitIndex') or 0, owner, op_idx[op_id],
+                                 1 if o.get('useOperationName') else 0, refine, sec, (ag[1] | ag[2] << 5) if ag else 0, flat])
     out = {}
     for sys_id in system_ids:
         rec = planets.get(sys_id)
@@ -442,7 +459,7 @@ def build_sysinfo(zf, system_ids):
         out[str(sys_id)] = [pc, rec[1] if rec else 0, rec[2] if rec else 0, st]
     return {'v': 1, 'pt': [[t] + short(names.get(t, {'en': str(t)})) for t in pts],
             'sv': [[sid] + names4(services.get(sid, {'en': str(sid)})) for sid in SERVICES],
-            'op': ops, 'co': cos, 'dv': [[KO_DIVS.get(d, n[0])] + n[1:] for d, n in ((d, names4(divs.get(d, {'en': str(d)}))) for d in AGENT_DIVS)], 's': out}
+            'op': ops, 'co': cos, 'fa': fas, 'dv': [[KO_DIVS.get(d, n[0])] + n[1:] for d, n in ((d, names4(divs.get(d, {'en': str(d)}))) for d in AGENT_DIVS)], 's': out}
 
 
 def write_js(path, var, obj):

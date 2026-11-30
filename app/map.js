@@ -22,7 +22,7 @@
   var NPC = '#5f6577', EMPIRE = '#262f3a', OFF = '#1f2731', NEUTRAL = '#8d96a1';
   var BM_PALETTE = ['#ff6b6b', '#ff9f43', '#f2c14e', '#9fd65a', '#3ecf8e', '#22d3ee', '#4aa8ff', '#9a86ff', '#f472b6', '#e4e8f5'];
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
-  var CARD_DEFAULT = { info: true, measure: true, bm: true, wh: false, camp: false, legend: true, source: false };
+  var CARD_DEFAULT = { info: true, measure: true, bm: true, agents: false, wh: false, camp: false, legend: true, source: false };
   var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'fw', 'bm'];
   // Faction warfare: occupier colours (checked with the dataviz validator, all pairs, on the map background)
   var FWC = { 500003: '#c39327', 500001: '#3f86ea', 500004: '#26a596', 500002: '#c43d2c' };   // Amarr, Caldari, Gallente, Minmatar
@@ -811,6 +811,18 @@
       ctx.restore();
     });
 
+    // agent finder results: violet outlined diamonds
+    var afm = afMarks();
+    if (afm.length) {
+      ctx.save(); ctx.strokeStyle = '#b48cff'; ctx.lineWidth = 1.6;
+      afm.forEach(function (i) {
+        var s = S[i]; if (!vis(s)) return;
+        var r = Math.max(5, rad + 3);
+        ctx.beginPath(); ctx.moveTo(sx(s), sy(s) - r); ctx.lineTo(sx(s) + r, sy(s)); ctx.lineTo(sx(s), sy(s) + r); ctx.lineTo(sx(s) - r, sy(s)); ctx.closePath(); ctx.stroke();
+      });
+      ctx.restore();
+    }
+
     // labels: bookmarks first, then region → constellation → system by zoom; overlapping ones are skipped
     placed = [];
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1335,6 +1347,114 @@
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
         return '<span class="avoid-chip">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
       }).join('') + '</div>' : '<p class="note">' + esc(t('avoidNone')) + '</p>');
+  }
+
+  // ---------- agent finder (sysinfo station rows, field 9; co rows carry faction, LP store, corp id) ----------
+  // division 0-2 = sysinfo dv order (security, distribution, mining), 3 = LP stores only
+  var AF_DEFAULT = { dv: 0, lv: 4, fa: 0, co: 0, sec: 'hi', lp: false };
+  var LP_BIT = 1 << 9;   // service 25 in SERVICES (tools/build_map.py)
+  var af = null, afHits = [], afMore = 20, afFrom = -1;
+  function afBand(s) { return s.ds >= 0.5 ? 'hi' : s.ds > 0 ? 'lo' : 'null'; }
+  function afCorp(c) { var row = sysInfo.co[c]; return row && (!af.co || row[6] === af.co) && (!af.fa || (row[4] >= 0 && sysInfo.fa[row[4]][0] === af.fa)); }
+  function afLpHere(x) { return !!(sysInfo.op[x[4]][4] & LP_BIT) && !!sysInfo.co[x[3]][5]; }
+  function afOrigin() { return afFrom >= 0 ? afFrom : state.sel >= 0 ? state.sel : state.start >= 0 ? state.start : jitaIdx(); }
+  function afSearch() {
+    afHits = [];
+    if (!sysInfo || !af) return;
+    var o = afOrigin(), d = null;
+    afFrom = o;
+    if (o >= 0) { jumpsBetween(S[o].id, S[o].id); d = jumpFrom[o]; }
+    Object.keys(sysInfo.s).forEach(function (id) {
+      var i = byId[id];
+      if (i == null || (af.sec !== 'all' && afBand(S[i]) !== af.sec)) return;
+      sysInfo.s[id][3].forEach(function (x) {
+        var lp = afLpHere(x), dist = d ? d[i] : -1;
+        if (af.dv === 3) { if (lp && afCorp(x[3])) afHits.push({ i: i, x: x, c: x[3], n: 0, d: dist, lp: true }); return; }
+        var a = x[9] || [];
+        for (var k = 0; k < a.length; k += 4) {
+          if (a[k + 1] !== af.dv || a[k + 2] !== af.lv || !afCorp(a[k])) continue;
+          var own = lp && x[3] === a[k];
+          if (af.lp && !own) continue;
+          afHits.push({ i: i, x: x, c: a[k], n: a[k + 3], d: dist, lp: own });
+        }
+      });
+    });
+    afHits.sort(function (p, q) { return (p.d < 0 ? 1e6 : p.d) - (q.d < 0 ? 1e6 : q.d) || q.n - p.n || S[p.i].ds - S[q.i].ds; });
+  }
+  function afOptions(list, cur) {
+    return list.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
+  }
+  function renderAgents() {
+    var box = $('agentBox');
+    if (!box || !$('agentCard').open) return;
+    if (!sysInfo) {
+      box.innerHTML = '<p class="note">' + esc(t('loadingShort')) + '</p>';
+      loadSysInfo().then(function () { renderAgents(); draw(); }, function () { box.innerHTML = '<p class="note">' + esc(t('af.fail')) + '</p>'; });
+      return;
+    }
+    if (!af) af = Object.assign({}, AF_DEFAULT, load('agentFind', {}));
+    // factions and corps that have agents in the chosen division (or LP stores)
+    var facs = {}, corps = {};
+    Object.keys(sysInfo.s).forEach(function (id) {
+      sysInfo.s[id][3].forEach(function (x) {
+        if (af.dv === 3) { if (afLpHere(x)) corps[x[3]] = 1; return; }
+        var a = x[9] || [];
+        for (var k = 0; k < a.length; k += 4) if (a[k + 1] === af.dv) corps[a[k]] = 1;
+      });
+    });
+    Object.keys(corps).forEach(function (c) { var f = sysInfo.co[c][4]; if (f >= 0) facs[f] = 1; });
+    var faList = [[0, t('af.any')]].concat(Object.keys(facs).map(function (f) { return [sysInfo.fa[f][0], tr(sysInfo.fa[f].slice(1))]; })
+      .sort(function (p, q) { return p[1].localeCompare(q[1]); }));
+    if (!faList.some(function (f) { return f[0] === af.fa; })) af.fa = 0;
+    var coList = [[0, t('af.any')]].concat(Object.keys(corps).filter(function (c) { var f = sysInfo.co[c][4]; return !af.fa || (f >= 0 && sysInfo.fa[f][0] === af.fa); })
+      .map(function (c) { return [sysInfo.co[c][6], tr(sysInfo.co[c])]; }).sort(function (p, q) { return p[1].localeCompare(q[1]); }));
+    if (!coList.some(function (c) { return c[0] === af.co; })) af.co = 0;
+    afSearch();
+    var dvList = sysInfo.dv.map(function (n, k) { return [k, tr(n)]; }).concat([[3, t('af.lpOnly')]]);
+    var lvList = [1, 2, 3, 4, 5].map(function (n) { return [n, 'L' + n]; });
+    var secList = [['all', t('af.any')], ['hi', t('af.hi')], ['lo', t('af.lo')], ['null', t('af.null')]];
+    var o = afOrigin(), shown = afHits.slice(0, afMore);
+    $('agentSum').textContent = t('af.n', num(afHits.length));
+    box.innerHTML = '<div class="af-form">' +
+      '<label>' + esc(t('af.dv')) + '<select data-af="dv">' + afOptions(dvList, af.dv) + '</select></label>' +
+      '<label>' + esc(t('af.lv')) + '<select data-af="lv"' + (af.dv === 3 ? ' disabled' : '') + '>' + afOptions(lvList, af.lv) + '</select></label>' +
+      '<label>' + esc(t('af.fa')) + '<select data-af="fa">' + afOptions(faList, af.fa) + '</select></label>' +
+      '<label>' + esc(t('af.co')) + '<select data-af="co">' + afOptions(coList, af.co) + '</select></label>' +
+      '<label>' + esc(t('af.sec')) + '<select data-af="sec">' + afOptions(secList, af.sec) + '</select></label></div>' +
+      (af.dv === 3 ? '' : '<label class="check"><input type="checkbox" data-af="lp"' + (af.lp ? ' checked' : '') + '> ' + esc(t('af.lpHere')) + '</label>') +
+      '<p class="note af-from">' + esc(o >= 0 ? t('af.from', nm(S[o])) : '') +
+      (state.sel >= 0 && state.sel !== o ? ' <button type="button" class="link" data-af-here>' + esc(t('af.here')) + '</button>' : '') + '</p>' +
+      (shown.length ? '<ol class="af-list">' + shown.map(function (h) {
+        var s = S[h.i];
+        return '<li><button type="button" class="link af-go" data-af-go="' + h.i + '">' + esc(stationName(s, h.x)) + '</button>' +
+          '<span class="af-meta"><span class="sec-badge" style="color:' + secColor(s.ds) + '">' + s.ds.toFixed(1) + '</span> ' +
+          esc(h.d >= 0 ? t('jumps', h.d) : '–') + (h.n ? ' · L' + af.lv + ' ×' + h.n : '') +
+          (h.c !== h.x[3] || af.co === 0 ? ' · ' + esc(tr(sysInfo.co[h.c])) : '') +
+          (h.lp ? ' <span class="st-tag" title="' + esc(t('af.lpTitle')) + '">LP</span>' : '') + '</span></li>';
+      }).join('') + '</ol>' : '<p class="note">' + esc(t('af.none')) + '</p>') +
+      (afHits.length > shown.length ? '<button type="button" class="link" data-af-more>' + esc(t('mkt.moreN', num(afHits.length - shown.length))) + '</button>' : '') +
+      '<p class="note">' + esc(t('af.note')) + '</p>';
+  }
+  function onAgentBox(e) {
+    var el = e.target;
+    if (el.dataset && el.dataset.af) {
+      var k = el.dataset.af;
+      af[k] = k === 'lp' ? el.checked : k === 'sec' ? el.value : +el.value;
+      if (k === 'fa') af.co = 0;
+      save('agentFind', af); afMore = 20; renderAgents(); draw();
+    }
+  }
+  function onAgentClick(e) {
+    var go = e.target.closest('[data-af-go]'), more = e.target.closest('[data-af-more]'), here = e.target.closest('[data-af-here]');
+    if (go) { var i = +go.dataset.afGo; centerOn(i, 4); select(i); }
+    else if (more) { afMore += 40; renderAgents(); }
+    else if (here) { afFrom = state.sel; afMore = 20; renderAgents(); draw(); }
+  }
+  function afMarks() {   // result systems on the map while the finder is open
+    if (!af || !afHits.length || !$('agentCard').open) return [];
+    var seen = {}, out = [];
+    afHits.forEach(function (h) { if (!seen[h.i]) { seen[h.i] = 1; out.push(h.i); } });
+    return out;
   }
 
   // ---------- system contents (data/sysinfo.js, loaded once) ----------
@@ -2171,6 +2291,9 @@
       d.open = k in open ? !!open[k] : !!CARD_DEFAULT[k];
       d.addEventListener('toggle', function () { open[k] = d.open; save('open', open); });
     });
+    $('agentCard').addEventListener('toggle', function () { renderAgents(); draw(); });
+    $('agentBox').addEventListener('change', onAgentBox);
+    $('agentBox').addEventListener('click', onAgentClick);
     var q = $('q');
     q.addEventListener('input', function () { sugg = search(q.value); sIdx = 0; showSuggest(); });
     q.addEventListener('keydown', function (e) {
