@@ -50,7 +50,7 @@ when a newer release is out.
 - Save a route and open it later to check it again with live data, or copy it as text.
 - The system card shows planets by type, moons, belts and every NPC station with its services (repair,
   fitting, cloning, reprocessing %, market, factory, lab, LP store and so on), plus when kills happen
-  there: a weekday by hour heatmap from zKillboard in your time zone, who has been killing there and
+  there: a weekday by hour heatmap from zKillboard in EVE time, who has been killing there and
   which gates see the most kills.
 - Faction warfare: systems coloured by occupier, bigger dots the closer a system is to flipping, a white
   ring when it is vulnerable, and the most contested systems in the legend.
