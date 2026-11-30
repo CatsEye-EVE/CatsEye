@@ -59,7 +59,8 @@ when a newer release is out.
   Under each station: mission agents by level, security L1 to L5 with how many agents, then
   distribution and mining.
 - Faction warfare: systems coloured by occupier, bigger dots the closer a system is to flipping, a white
-  ring when it is vulnerable, and the most contested systems in the legend.
+  ring when it is vulnerable, and the most contested systems in the legend. The system card names the
+  class by stargates: Frontline, Command Operations or Rearguard.
 - Live Turnur/Thera links from EVE-Scout, Pochven C729 exit odds, sovereignty hub fights with ADM and
   vulnerability windows.
 - In sovereignty and coalition mode, click a row in the legend to switch that colour off; the choice
@@ -78,8 +79,9 @@ offer near those prices, straight from ESI orders. Each hub gets a confidence ra
 its trading days and ISK traded over 30 days, stock near the best price and how far today's prices are
 from the 30-day average, with the reasons on hover. Below that: what buying at one hub and selling at
 another earns (as a sell order or straight into buy orders, before hauling), then the order book
-with jumps, quantity, price, location, range and expiry for the hub station or the whole region, and the
-price history on its own tab. Search works in all four languages. There are lists for minerals, ice
+for the hub station or the whole region: buy orders on the left and sell orders on the right, 10 each with
+more on request, bars for the cumulative quantity, and jumps, location, range and expiry under each row.
+Price history has its own tab. Search works in all four languages. There are lists for minerals, ice
 products, moon materials, fuel blocks, planetary materials, gas, salvage and PLEX, a watchlist, and the
 whole market tree; any list can compare two hubs. PLEX prices come from its cluster-wide market.
 

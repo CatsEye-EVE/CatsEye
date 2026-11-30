@@ -161,7 +161,7 @@
   // level. NPC broker fee 3% less 0.3% per Broker Relations level, 0.03% per faction and 0.02% per corp standing point
   // (base standings). Structures charge SCC 0.5% + owner rate, no skills or standings. Relist fees and the 100 ISK minimum are left out.
   var FEE = { tax: 0.075, perAcc: 0.11, broker: 0.03, perBr: 0.003, perFaction: 0.0003, perCorp: 0.0002, scc: 0.005 };
-  var FEE_DEFAULT = { on: true, acc: 4, br: 4, hubs: {} };
+  var FEE_DEFAULT = { on: true, acc: 5, br: 5, hubs: {} };
   function level(x) { x = Math.round(+x || 0); return x < 0 ? 0 : x > 5 ? 5 : x; }
   function standing(x) { x = +x || 0; return x < -10 ? -10 : x > 10 ? 10 : x; }
   function salesTax(acc) { return FEE.tax * (1 - FEE.perAcc * level(acc)); }

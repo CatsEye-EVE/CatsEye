@@ -26,6 +26,7 @@
   var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'fw', 'bm'];
   // Faction warfare: occupier colours (checked with the dataviz validator, all pairs, on the map background)
   var FWC = { 500003: '#c39327', 500001: '#3f86ea', 500004: '#26a596', 500002: '#c43d2c' };   // Amarr, Caldari, Gallente, Minmatar
+  var FW_FOE = { 500001: 500004, 500004: 500001, 500003: 500002, 500002: 500003 };
   var FW_ORDER = [500003, 500002, 500001, 500004];
 
   var M, L, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [];
@@ -155,6 +156,7 @@
       killMax.k7 = Math.max(killMax.k7, s.k[0]); killMax.k90 = Math.max(killMax.k90, s.k[1]);
       killMax.ship = Math.max(killMax.ship, s.h[0] + s.h[1]); killMax.npc = Math.max(killMax.npc, s.h[2]); killMax.jump = Math.max(killMax.jump, s.h[3]);
     });
+    fwClasses();
     var cl = curated();
     coalColors = (cl && cl.colors) || {};
     coal = window.WCCoal ? window.WCCoal.assign(L, cl) : { list: [], of: {}, held: [] };
@@ -566,6 +568,18 @@
     view.ox = px - (px - view.ox) * f; view.oy = py - (py - view.oy) * f; view.k = k;
     draw();
   }
+  // FW system class by stargates: 1 frontline (an enemy-held system one jump away),
+  // 2 command operations (one jump from a friendly frontline), 3 rearguard
+  function fwClasses() {
+    S.forEach(function (s) { s.fwc = 0; });
+    S.forEach(function (s) {
+      var foe = s.fwx && FW_FOE[s.fwx[0]];
+      if (foe && adj[s.i].some(function (n) { return S[n].fwx && S[n].fwx[0] === foe; })) s.fwc = 1;
+    });
+    S.forEach(function (s) {
+      if (s.fwx && !s.fwc) s.fwc = adj[s.i].some(function (n) { return S[n].fwc === 1 && S[n].fwx[0] === s.fwx[0]; }) ? 2 : 3;
+    });
+  }
   function sx(s) { return s.x * view.k + view.ox; }
   function sy(s) { return s.y * view.k + view.oy; }
 
@@ -782,7 +796,7 @@
         var c = campOf(+k), s = S[+k];
         if (!c || !c.status || !vis(s)) return;
         var mine = onRoute.has(+k);
-        campMark(sx(s), sy(s), rad, c.status === 'camp', mine);
+        campMark(sx(s), sy(s), rad, c.status === 'camp', mine, k);
         if (mine && c.status === 'camp') campTags.push(s);
       });
     }
@@ -1223,15 +1237,20 @@
         (g.bubble ? ' · <b>' + esc(t('gc.bubble')) + '</b>' : '') + (g.pods ? ' · ' + esc(t('gc.pods', g.pods)) : '') + '</div>';
     }).join('');
   }
-  function campMark(x, y, rad, hot, onRoute) {
-    var r = (hot ? 6.5 : 5) * (onRoute ? 1.35 : 1), cx = x + rad + r * 0.5, cy = y - rad - r * 0.55;
+  // warning triangle; 1.7x larger with the whole map in view (k <= 1), normal size from k = 5 in
+  function campMark(x, y, rad, hot, onRoute, k) {
+    var z = Math.max(0, Math.min(1, Math.log(Math.max(k, 1)) / Math.log(5))), grow = 1.7 - 0.7 * z;
+    var r = (hot ? 6.5 : 5) * grow * (onRoute ? 1.2 : 1), cx = x + rad + r * 0.5, cy = y - rad - r * 0.55;
     if (onRoute && hot) {
       ctx.strokeStyle = 'rgba(255, 59, 48, 0.95)'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(x, y, rad + 7, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.95, cy + r * 0.75); ctx.lineTo(cx - r * 0.95, cy + r * 0.75); ctx.closePath();
+    ctx.save();
+    if (hot) { ctx.shadowColor = 'rgba(255, 59, 48, 0.7)'; ctx.shadowBlur = 6 * grow; }
     ctx.fillStyle = hot ? '#ff3b30' : '#e3a23b'; ctx.fill();
-    ctx.lineWidth = 1.2; ctx.strokeStyle = '#05070a'; ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = 1.2 + 0.6 * (grow - 1); ctx.strokeStyle = '#05070a'; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.max(7, Math.round(r * 1.15)) + 'px ' + uiFont();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('!', cx, cy + r * 0.2);
@@ -1574,6 +1593,7 @@
     if (dk === 'mine' || dk === 'coal') h += '<dt>' + esc(t('dockRow')) + '</dt><dd>' + stTag(s) + '</dd>';
     if (s.fw) h += '<dt>' + esc(t('fwOcc')) + '</dt><dd><span class="sw-inline" style="background:' + (FWC[s.fw] || OFF) + '"></span>' + esc(factionName(s.fw)) +
       (s.fwx ? ' <span class="note">' + esc(t('fwSt' + s.fwx[2])) + (s.fwx[3] ? ' · ' + s.fwx[3] + '%' : '') + '</span>' +
+        (s.fwc ? '<br><span class="fw-class fwc' + s.fwc + '" title="' + esc(t('fwCN' + s.fwc)) + '">' + esc(t('fwC' + s.fwc)) + '</span>' : '') +
         (s.fwx[1] && s.fwx[1] !== s.fwx[0] ? '<br><span class="note">' + esc(t('fwOwner', factionName(s.fwx[1]))) + '</span>' : '') : '') + '</dd>';
     if (state.layers.gatecamp && canRefresh() && campable(s)) {
       var gcs = campOf(s.i);

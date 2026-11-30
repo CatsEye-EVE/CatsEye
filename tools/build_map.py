@@ -361,6 +361,7 @@ SERVICES = [13, 17, 10, 24, 5, 7, 14, 15, 21, 25, 27, 26]   # repair, fitting, c
 
 
 AGENT_DIVS = [24, 22, 23]   # Security, Distribution, Mining
+KO_DIVS = {24: '시큐리티'}   # the client says 보안; players say 시큐리티
 
 
 def build_sysinfo(zf, system_ids):
@@ -441,7 +442,7 @@ def build_sysinfo(zf, system_ids):
         out[str(sys_id)] = [pc, rec[1] if rec else 0, rec[2] if rec else 0, st]
     return {'v': 1, 'pt': [[t] + short(names.get(t, {'en': str(t)})) for t in pts],
             'sv': [[sid] + names4(services.get(sid, {'en': str(sid)})) for sid in SERVICES],
-            'op': ops, 'co': cos, 'dv': [names4(divs.get(d, {'en': str(d)})) for d in AGENT_DIVS], 's': out}
+            'op': ops, 'co': cos, 'dv': [[KO_DIVS.get(d, n[0])] + n[1:] for d, n in ((d, names4(divs.get(d, {'en': str(d)}))) for d in AGENT_DIVS)], 's': out}
 
 
 def write_js(path, var, obj):
