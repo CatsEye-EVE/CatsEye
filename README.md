@@ -72,8 +72,8 @@ when a newer release is out.
   is saved on your device, and one button brings every colour back.
 - Right-click a system (long-press on a phone) to set start or destination, avoid it, bookmark it in
   a colour, or show its jump range. The rest of the menu is grouped into route, view, drawing (shared room, clear all drawings), and layers and data.
-  The Jita button under the zoom buttons puts Jita back in the middle, and Clear below it removes the route,
-  the selection and the range rings.
+  The Jita button under the zoom buttons puts Jita back in the middle. Below it, Clear route and Clear
+  drawing show up when there is a route or a drawing to remove.
 
 ![Jump planning](assets/demo-jump.gif)
 

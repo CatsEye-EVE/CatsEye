@@ -965,12 +965,12 @@
     ['ctxGRoute', 'ctxGView', 'ctxGDraw', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
   }
   function clearRoute() { state.capVia = []; state.altOpen = -1; state.start = state.goal = -1; setEnd('start', -1); }
-  // button under Jita: route, selection and range rings off; shown only while one of them is on the map
-  function clearMap() {
-    state.rangeOn = false; state.gateN = 0; state.sel = -1;
-    clearRoute(); updateRange(); renderInfo(); draw();
+  // buttons under Jita, each shown only when there is something to clear: the route, and the drawings
+  function clearBtn() {
+    var r = $('zclear'), d = $('zdclear');
+    if (r) r.hidden = !(state.start >= 0 || state.goal >= 0);
+    if (d) d.hidden = !(drawReady && window.WCDraw.count() > 0);
   }
-  function clearBtn() { var b = $('zclear'); if (b) b.hidden = !(state.start >= 0 || state.goal >= 0 || state.sel >= 0 || state.rangeOn || state.gateN > 0); }
   function swapRoute() { var a = state.start; state.start = state.goal; state.goal = a; state.capVia = state.capVia.slice().reverse(); state.altOpen = -1; setEnd('start', state.start); }
   var MAP_ACTS = {
     clear: clearRoute,
@@ -1970,7 +1970,7 @@
     document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.dataset.t); });
     document.querySelectorAll('[data-tp]').forEach(function (el) { el.placeholder = t(el.dataset.tp); });
     document.querySelectorAll('[data-ta]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.ta)); });
-    $('zclear').title = t('zclearTip');
+    $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip');
     document.title = t('brand');
     var shipSel = $('ship'), jdc = $('jdc'), whSize = $('whSize');
     shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', s.base.toFixed(1))) + ')</option>'; }).join('');
@@ -2223,7 +2223,8 @@
     $('zout').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1 / 1.6); });
     $('zfit').addEventListener('click', fit);
     $('zjita').addEventListener('click', centerJita);
-    $('zclear').addEventListener('click', clearMap);
+    $('zclear').addEventListener('click', clearRoute);
+    $('zdclear').addEventListener('click', function () { window.WCDraw.clear(); draw(); });
     $('swap').addEventListener('click', swapRoute);
     $('clear').addEventListener('click', clearRoute);
     $('copyName').addEventListener('click', function () {
