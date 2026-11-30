@@ -1,6 +1,6 @@
 # Cat's Eye · 캣츠아이
 
-[English](README.md) · 한국어
+[English](README.md) · 한국어 · [日本語](README.ja.md) · [Русский](README.ru.md)
 
 ![Cat's Eye](assets/banner.jpg)
 
