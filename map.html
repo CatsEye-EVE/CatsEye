@@ -61,6 +61,7 @@
     <div class="bar-end">
       <a class="dl-win" id="dlWin" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dl.win">Windows app</span></a>
       <span class="fresh" id="fresh" role="status"></span>
+      <button type="button" class="room-chip" id="roomChip" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"/><circle cx="11.2" cy="6.8" r="1.7"/><path d="M2.5 13c.5-2.4 1.9-3.6 3.5-3.6S9 10.6 9.5 13M10 10c.4-.5.8-.7 1.2-.7 1.2 0 2.1 1.1 2.4 3"/></svg><span id="roomChipT"></span></button>
       <div class="online-box"><button type="button" class="online" id="online" hidden aria-haspopup="dialog"><span class="online-dot"></span><span id="onlineN"></span></button>
         <div class="online-pop" id="onlinePop" role="dialog" hidden></div></div>
       <div class="refresh" id="refreshBox" hidden>
@@ -110,6 +111,7 @@
       <button type="button" role="menuitem" data-ctx="fitAll" id="ctxFitAll" data-t="ctx.fitAll">Show the whole map</button>
       <button type="button" role="menuitem" data-ctx="jita" id="ctxJita" data-t="ctx.jita">Center on Jita</button>
       <button type="button" role="menuitem" data-ctx="rangeOff" id="ctxRangeOff" data-t="ctx.rangeOff">Hide jump / gate range</button>
+      <button type="button" role="menuitem" data-ctx="room" id="ctxRoom" data-t="ctx.room">Draw together</button>
       </div>
       <div class="ctx-group" id="ctxGLayer"><div class="ctx-gh" data-t="ctx.gLayer">Layers and data</div>
       <button type="button" role="menuitem" data-ctx="gc" id="ctxGc"></button>

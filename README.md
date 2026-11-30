@@ -97,7 +97,8 @@ colours, undo, hide and clear. Lines and arrows snap to a system when you start 
 everything stays in place when you pan or zoom. Drawings are saved on your device.
 
 A shared room lets several pilots draw on the same map and see each other's pointers live, for an FC
-meeting or a staging plan. Create a room, then send the code or the link. Messages go through a public
+meeting or a staging plan. The Draw together button at the top (or the right-click menu) opens it: create a
+room, then send the code or the link. Messages go through a public
 MQTT relay (broker.emqx.io, then broker.hivemq.com), encrypted with AES-GCM under a key made from the
 room code, and the topic is a hash of the code, so the relay reads neither. Anyone with the code can
 join. Nothing is stored on the relay; a pilot who joins later gets the drawings from someone already in

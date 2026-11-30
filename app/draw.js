@@ -261,6 +261,24 @@
     }
     bar.innerHTML = h;
     api.canvas.classList.toggle('drawing', active());
+    renderChip();
+  }
+  // header button: the way into shared rooms that does not depend on finding the toolbar icon
+  function renderChip() {
+    var chip = $('roomChip');
+    if (!chip || chip.hidden) return;
+    $('roomChipT').textContent = room ? t('room.chipIn', peerCount()) : t('room.chip');
+    chip.classList.toggle('live', !!room && room.st === 'live');
+    chip.title = t('room.title');
+  }
+  function openRoom() {
+    if (!api.canNet) return;
+    if (!st.open) { st.open = true; api.save('drawOpen', true); renderBar(); }
+    var box = $('drawRoom');
+    box.hidden = false;
+    renderRoom();
+    var first = box.querySelector(room ? '[data-ra="copyLink"]' : '#drName');
+    if (first) first.focus({ preventScroll: true });
   }
   function closeColors() { var c = $('drawColors'); if (c) c.hidden = true; }
   function setTool(k) {
@@ -279,7 +297,7 @@
     else if (a === 'undo') undo();
     else if (a === 'hide') { st.hide = !st.hide; renderBar(); api.redraw(); }
     else if (a === 'clear') { if (shapes().length && window.confirm(t(room ? 'draw.clearAskRoom' : 'draw.clearAsk'))) clearAll(); }
-    else if (a === 'room') { var box = $('drawRoom'); box.hidden = !box.hidden; if (!box.hidden) renderRoom(); }
+    else if (a === 'room') { if ($('drawRoom').hidden) openRoom(); else $('drawRoom').hidden = true; }
   }
   function onKey(e) {
     var tag = e.target && e.target.tagName;
@@ -298,6 +316,7 @@
   function brokers() { var b = (room && room.relay) || savedRelay(); return b ? [b] : BROKERS; }
   function host(u) { return String(u).replace(/^wss?:\/\//, '').replace(/[:/].*$/, ''); }
   function renderRoom() {
+    renderChip();
     var box = $('drawRoom');
     if (!box || box.hidden) return;
     var h = '<div class="dr-head"><span>' + esc(t('room.title')) + '</span><button type="button" class="dr-x" data-ra="close" aria-label="' + esc(t('close')) + '">×</button></div>';
@@ -610,6 +629,8 @@
       if (e.key === 'Enter' && e.target.id === 'drCode') { e.preventDefault(); onRoom({ target: box.querySelector('[data-ra="join"]') }); }
     });
     document.addEventListener('keydown', onKey);
+    var chip = $('roomChip');
+    if (chip && api.canNet) { chip.hidden = false; chip.addEventListener('click', function () { if ($('drawRoom').hidden) openRoom(); else $('drawRoom').hidden = true; }); }
     window.addEventListener('beforeunload', function () { leave(true); stopOnline(); });
     setInterval(function () { if (online) onlineReport(); }, 15000);
     var m = /[#&]room=([A-Za-z0-9-]{10,13})/.exec(location.hash || ''), rl = /[#&]relay=([^&]+)/.exec(location.hash || '');
@@ -622,7 +643,7 @@
   }
   function setLang() { renderBar(); renderRoom(); }
   window.WCDraw = { init: init, active: active, down: down, move: move, up: up, hover: hover, paint: paint, setLang: setLang,
-    startOnline: startOnline, stopOnline: stopOnline,
+    startOnline: startOnline, stopOnline: stopOnline, openRoom: openRoom, canRoom: function () { return !!(api && api.canNet); },
     _state: function () { return { shapes: shapes().length, tool: st.tool, room: room ? { st: room.st, peers: Object.keys(room.peers).length, code: room.code, cursors: Object.keys(room.peers).filter(function (u) { return !!room.peers[u].cur; }).length } : null }; },
     _test: { clean: clean, packet: packet, strField: strField, prepare: prepare, seal: seal, unseal: unseal, normCode: normCode, fmtCode: fmtCode, okRelay: okRelay } };
 })();
