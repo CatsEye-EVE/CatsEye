@@ -65,7 +65,8 @@ Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovere
 - Shortest and safer routes side by side. The safer route counts every lowsec, nullsec or wormhole
   system it enters as 10,000 jumps, so it only goes there when nothing else connects.
 - Avoid list, kept on your device.
-- Turnur and Thera links that fit your ship size can be used as shortcuts.
+- Turnur and Thera links that fit your ship size can be used as shortcuts. Every wormhole step shows the
+  signature to warp to: the entrance, the exit inside Thera and the arrival side. Copy as text keeps them.
 - **To Thera** sets Thera as the destination. The route ends at the nearest entrance that fits your
   ship and shows the entrance system, the signature to warp to, the hole type, time left and the
   signature on the Thera side.
@@ -80,6 +81,7 @@ Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovere
 | Red | 2+ kills on one gate in 30 minutes, or a kill by 4+ pilots in the last 15 |
 | Amber | Any gate kill in the last hour |
 | On your route | A ring, a CAMP tag, and whether the camp sits on a gate you will use |
+| Usual danger | Kills usually seen on this weekday within an hour of now: last month's kills spread by zKillboard's weekday and hour activity. Shown even when no camp is up |
 
 Highsec is left out: kills there are mostly ganks.
 
@@ -227,7 +229,7 @@ for example during ESI's daily downtime at 11:00 UTC, the map keeps the last dat
 | CCP image server | Item icons |
 | EVE Ref | Daily killmail archives |
 | zKillboard | Gate camps, kill times |
-| EVE-Scout | Turnur and Thera links and signatures |
+| EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |
 | EVE University wiki | Pochven traits |

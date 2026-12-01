@@ -331,6 +331,11 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .gc-sum { display: inline-block; margin-top: 2px; font-size: 12px; color: var(--muted); }
 .gc-sum.bad { color: #ff6b5e; font-weight: 600; }
 .gc-sum.ok { color: #3ecf8e; }
+.gc-sum.usual { color: #f0b35a; }
+.gc-sum.usual.high { color: #ff8a5c; font-weight: 600; }
+.gc-sum.usual.low { color: var(--muted); }
+.gc-sum.usual a { color: inherit; }
+.wh-leg { display: inline-block; margin-top: 2px; }
 .gc-yours { display: inline-block; padding: 0 4px; border: 1px solid #ff6b5e; color: #ff6b5e; font-size: 10px; letter-spacing: 0.04em; }
 .gc-line { font-size: 12px; color: var(--text); }
 .gc-line.hot { color: #ff8a7a; font-weight: 600; }

@@ -409,17 +409,20 @@
   }
   // route as plain text for notes or chat
   function routeText() {
-    var a = S[state.start], b = S[state.goal], out = [];
+    var a = S[state.start], out = [];
     var sysTxt = function (i) {
       var s = S[i], c = campOf(i);
       return nm(s) + ' (' + s.ds.toFixed(1) + ')' + (c && c.status === 'camp' ? ' [' + t('gc.camp') + ']' : '');
     };
-    out.push("Cat's Eye · " + nm(a) + ' → ' + nm(b) + ' · ' + when(new Date().toISOString()) + ' (' + t('tz') + ')');
+    out.push("Cat's Eye · " + nm(a) + ' → ' + (state.toThera ? t('layer.thera') : nm(S[state.goal])) + ' · ' + when(new Date().toISOString()) + ' (' + t('tz') + ')');
     ['short', 'safe'].forEach(function (k) {
       var r = state.routes[k];
       if (!r || (k === 'safe' && state.routes.short && state.routes.short.key === r.key)) return;
       out.push('', t('route.' + k) + ': ' + t('jumps', r.jumps));
       out.push(r.path.filter(function (i) { return i < S.length; }).map(sysTxt).join(' → '));
+      r.legs.filter(function (l) { return l.hub; }).forEach(function (l) { out.push(t('layer.' + l.hub) + ': ' + legText(l)); });
+      var e = theraEntrance(r), w = e >= 0 ? holeAt('thera', e) : null;
+      if (w) out.push(t('theraIn') + ': ' + nm(S[e]) + (w.sig ? ' ' + w.sig : '') + (w.hubSig ? ' · ' + t('theraBack', w.hubSig) : ''));
     });
     var cp = state.cp;
     if (cp && cp.path) {
@@ -433,7 +436,7 @@
     return out.join('\n');
   }
   function routeCopy() {
-    if (state.start < 0 || state.goal < 0) return;
+    if (state.start < 0 || (state.goal < 0 && !state.toThera)) return;
     var text = routeText(), btn = $('routeCopy');
     var done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = t('routeCopy'); }, 1500); };
     var fallback = function () { window.prompt(t('routeCopy'), text); };
@@ -958,7 +961,7 @@
     var both = state.start >= 0 && state.goal >= 0, any = state.start >= 0 || state.goal >= 0 || state.toThera;
     var show = function (id, on) { $(id).hidden = !on; };
     show('ctxThera', !state.toThera && openWh().some(function (w) { return w.hub === 'thera' && w.i != null; }));
-    show('ctxClear', any); show('ctxSwap', both); show('ctxFitRoute', both); show('ctxSave', both); show('ctxCopy', both);
+    show('ctxClear', any); show('ctxSwap', both); show('ctxFitRoute', both); show('ctxSave', both); show('ctxCopy', both || (state.start >= 0 && state.toThera));
     show('ctxRangeOff', state.rangeOn || state.gateN > 0);
     show('ctxAvoidClear', state.avoid.size > 0); $('ctxAvoidClear').textContent = t('ctx.avoidClear', state.avoid.size);
     show('ctxGc', canRefresh()); $('ctxGc').textContent = t(state.layers.gatecamp ? 'ctx.gcOff' : 'ctx.gcOn');
@@ -1108,9 +1111,31 @@
     openCard('measure');
   }
   function theraEntrance(r) { return r && r.path.length > 1 && r.path[r.path.length - 1] === THERA ? r.path[r.path.length - 2] : -1; }
-  function theraHole(i) {   // the open Thera hole in system i that fits the ship, largest and longest-lived first
-    return openWh().filter(function (w) { return w.hub === 'thera' && w.i === i && w.size >= state.whSize; })
+  function holeAt(hub, i) {   // the open hole of a hub in system i that fits the ship, largest and longest-lived first
+    return openWh().filter(function (w) { return w.hub === hub && w.i === i && w.size >= state.whSize; })
       .sort(function (a, b) { return b.size - a.size || hoursLeft(b.exp) - hoursLeft(a.exp); })[0] || null;
+  }
+  // points of a wormhole leg with the signature to warp to at each: [systemIdx or THERA, sig]
+  // Thera legs run A -> Thera -> B; Turnur legs run between Turnur and another system
+  function legSigs(l) {
+    if (l.hub === 'thera') {
+      var w1 = holeAt('thera', l.a), w2 = holeAt('thera', l.b);
+      return [[l.a, w1 && w1.sig], [THERA, w2 && w2.hubSig], [l.b, w2 && w2.sig]];
+    }
+    var tu = byId[TURNUR], w = holeAt('turnur', l.a === tu ? l.b : l.a);
+    return l.a === tu ? [[l.a, w && w.hubSig], [l.b, w && w.sig]] : [[l.a, w && w.sig], [l.b, w && w.hubSig]];
+  }
+  function legHtml(l) {
+    return '<span style="color:' + HUB[l.hub].color + '">' + legSigs(l).map(function (pt) {
+      var name = pt[0] === THERA ? t('layer.thera') : nm(S[pt[0]]);
+      return esc(name) + (pt[1] ? ' <b class="wh-sig">' + esc(pt[0] === THERA ? t('whExit', pt[1]) : pt[1]) + '</b>' : '');
+    }).join(' → ') + '</span>';
+  }
+  function legText(l) {
+    return legSigs(l).map(function (pt) {
+      var name = pt[0] === THERA ? t('layer.thera') : nm(S[pt[0]]);
+      return name + (pt[1] ? ' ' + (pt[0] === THERA ? t('whExit', pt[1]) : pt[1]) : '');
+    }).join(' → ');
   }
   function recompute() {
     var goal = state.toThera ? THERA : state.goal, useWh = state.toThera && !state.whRoute ? 'thera' : state.whRoute;
@@ -1202,6 +1227,7 @@
       gcQueue.push(i);
     });
     gcPump();
+    hourRun(Array.from(routeSet()).filter(function (i) { return campable(S[i]); }));
   }
   function gcPump() {
     while (gcBusy < 2 && gcQueue.length && !document.hidden) gcFetch(gcQueue.shift());
@@ -1313,9 +1339,7 @@
     var dd = '<b>' + esc(t('jumps', r.jumps)) + '</b> <span class="note">' + esc(r.risky ? t('risky', r.risky) : t('highOnly')) +
       (r.whJumps ? ' · ' + esc(t('whN', r.whJumps)) : '') + (same ? ' · ' + esc(t('sameShort')) : '') + '</span>';
     var legs = r.legs.filter(function (l) { return l.hub; });
-    if (legs.length && state.show[key]) dd += '<br><span class="note">' + legs.map(function (l) {
-      return '<span style="color:' + HUB[l.hub].color + '">' + esc(nm(S[l.a])) + ' → ' + (l.hub === 'thera' ? esc(t('layer.thera')) + ' → ' : '') + esc(nm(S[l.b])) + '</span>';
-    }).join(', ') + '</span>';
+    if (legs.length && state.show[key]) dd += legs.map(function (l) { return '<br><span class="note wh-leg">' + legHtml(l) + '</span>'; }).join('');
     if (state.layers.gatecamp && canRefresh() && state.show[key]) dd += '<br>' + routeCamps(r);
     return '<dt>' + head + '</dt><dd>' + dd + '</dd>';
   }
@@ -1331,13 +1355,22 @@
     });
     if (hot.length) return '<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
       return link(h[0]) + (h[1] ? ' <span class="gc-yours">' + esc(t('gc.yours')) + '</span>' : '');
-    }).join(', ') + '</span>';
+    }).join(', ') + '</span>' + usualLine(path);
     if (pending) return '<span class="gc-sum">' + esc(t('gc.checking')) + '</span>';
-    return '<span class="gc-sum ok">' + esc(t('gc.clear', hhmmLocal(checked))) + '</span>';
+    return '<span class="gc-sum ok">' + esc(t('gc.clear', hhmmLocal(checked))) + '</span>' + usualLine(path);
+  }
+  function usualLine(path) {   // systems on the path that usually see kills at this hour
+    var busy = path.filter(function (i) { return campable(S[i]); }).map(function (i) { return [i, usualNow(S[i].id)]; })
+      .filter(function (x) { return x[1] != null && x[1] >= USUAL_MID; }).sort(function (a, b) { return b[1] - a[1]; });
+    if (!busy.length) return '';
+    var hi = busy[0][1] >= USUAL_HIGH;
+    return '<br><span class="gc-sum usual' + (hi ? ' high' : '') + '" title="' + esc(t('gc.usualTip')) + '">' + esc(t('gc.usual')) + ' ' +
+      busy.slice(0, 3).map(function (x) { return link(x[0]) + ' ' + esc(t('gc.usualN', usualTxt(x[1]))); }).join(' · ') +
+      (busy.length > 3 ? ' ' + esc(t('gc.more', busy.length - 3)) : '') + '</span>';
   }
   // entrance row for a route that ends in Thera: system, signature, hole type, size, time left, signature inside
   function theraRow(r, label) {
-    var e = theraEntrance(r), w = e >= 0 ? theraHole(e) : null;
+    var e = theraEntrance(r), w = e >= 0 ? holeAt('thera', e) : null;
     if (!w) return '<dt>' + esc(t(label)) + '</dt><dd>' + esc(t('theraNone')) + '</dd>';
     return '<dt>' + esc(t(label)) + '</dt><dd>' + link(e) + ' ' + secBadge(S[e].ds) +
       (w.sig ? ' <b class="wh-sig">' + esc(w.sig) + '</b>' : '') + '<br><span class="note">' +
@@ -1387,7 +1420,8 @@
     $('measureNums').innerHTML = nums;
     $('hops').innerHTML = hops;
     fillDockCoal(); renderSaved();
-    $('routeSave').disabled = $('routeCopy').disabled = !(state.start >= 0 && state.goal >= 0);
+    $('routeSave').disabled = !(state.start >= 0 && state.goal >= 0);
+    $('routeCopy').disabled = !(state.start >= 0 && (state.goal >= 0 || state.toThera));
     $('measureSum').textContent = sum;
     var av = Array.from(state.avoid).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
     $('avoidBox').innerHTML = '<div class="avoid-head">' + esc(t('avoidTitle')) + (av.length ? ' <span>' + av.length + '</span>' : '') + '</div>' +
@@ -1629,8 +1663,65 @@
   function zFetch(id) {
     zst[id] = { loading: true };
     fetch(ZK_STATS + id + '/kills/').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) { zst[id] = { at: Date.now(), d: d }; }, function (e) { zst[id] = { at: Date.now(), err: String((e && e.message) || e) }; })
+      .then(function (d) { zst[id] = { at: Date.now(), d: d }; hourKeep(id, hourStats(d)); }, function (e) { zst[id] = { at: Date.now(), err: String((e && e.message) || e) }; })
       .then(function () { if (state.sel >= 0 && S[state.sel].id === id) renderZ(S[state.sel]); });
+  }
+  // ---------- usual kills at this hour (zKillboard stats: activity weekday x hour in UTC, kills per month) ----------
+  // usual kills = kills a week (last full month, or this month from day 7) x the share of the activity grid
+  // in this weekday's current hour +-1. Kept for 12 h per system (wcmap:zHour, at most 300 systems).
+  var HOUR_TTL = 12 * 3600000, USUAL_MID = 2, USUAL_HIGH = 8;
+  var hourData = {}, hourQ = [], hourBusy = false;
+  function hourStats(d) {
+    var a = (d && d.activity) || {}, grid = [], dd, hh;
+    for (dd = 0; dd < 7; dd++) {
+      var r = a[dd] || a[String(dd)] || [];
+      for (hh = 0; hh < 24; hh++) grid.push(+(Array.isArray(r) ? r[hh] : r[String(hh)]) || 0);
+    }
+    var m = (d && d.months) || {}, keys = Object.keys(m).sort(), now = new Date(), cur = now.getUTCFullYear() * 100 + now.getUTCMonth() + 1, perDay = 0;
+    for (var k = keys.length - 1; k >= 0; k--) {
+      var ym = +keys[k], kills = +((m[keys[k]] || {}).shipsDestroyed || 0);
+      if (ym > cur) continue;
+      if (ym === cur) { if (now.getUTCDate() >= 7) { perDay = kills / now.getUTCDate(); break; } continue; }
+      perDay = kills / new Date(Date.UTC(Math.floor(ym / 100), ym % 100, 0)).getUTCDate();
+      break;
+    }
+    return { at: Date.now(), grid: grid, perDay: perDay };
+  }
+  function hourKeep(id, h) {
+    hourData[id] = h;
+    var ids = Object.keys(hourData);
+    if (ids.length > 300) ids.sort(function (a, b) { return hourData[a].at - hourData[b].at; }).slice(0, ids.length - 300).forEach(function (k) { delete hourData[k]; });
+    save('zHour', hourData);
+  }
+  function usualNow(id) {   // kills usually seen on this weekday within an hour of now, null when not loaded
+    var h = hourData[id];
+    if (!h || !h.grid || h.grid.length !== 168) return null;
+    var total = 0, win = 0, now = new Date(), d0 = now.getUTCDay(), h0 = now.getUTCHours();
+    for (var n = 0; n < 168; n++) total += h.grid[n];
+    if (!total || !h.perDay) return 0;
+    for (var o = -1; o <= 1; o++) {
+      var H = h0 + o, D = d0;
+      if (H < 0) { H += 24; D = (D + 6) % 7; } else if (H > 23) { H -= 24; D = (D + 1) % 7; }
+      win += h.grid[D * 24 + H];
+    }
+    return h.perDay * 7 * win / total;
+  }
+  function usualTxt(x) { return x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10); }
+  function hourRun(list) {   // stats for these systems, one request at a time
+    list.forEach(function (i) {
+      var id = S[i].id, h = hourData[id];
+      if ((h && Date.now() - h.at < HOUR_TTL) || hourQ.indexOf(id) >= 0) return;
+      hourQ.push(id);
+    });
+    hourPump();
+  }
+  function hourPump() {
+    if (hourBusy || !hourQ.length || document.hidden) return;
+    var id = hourQ.shift();
+    hourBusy = true;
+    fetch(ZK_STATS + id + '/kills/').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { zst[id] = { at: Date.now(), d: d }; hourKeep(id, hourStats(d)); }, function () { /* next round */ })
+      .then(function () { hourBusy = false; gcChanged(-1); setTimeout(hourPump, 400); });
   }
   function locale() { return lang === 'ko' ? 'ko-KR' : lang === 'ja' ? 'ja-JP' : lang === 'ru' ? 'ru-RU' : 'en-US'; }
   function dayName(d, long) { return new Date(Date.UTC(2024, 0, 7 + d)).toLocaleDateString(locale(), { weekday: long ? 'long' : 'short', timeZone: 'UTC' }); }   // 2024-01-07 was a Sunday
@@ -1770,7 +1861,9 @@
         (s.fwx[1] && s.fwx[1] !== s.fwx[0] ? '<br><span class="note">' + esc(t('fwOwner', factionName(s.fwx[1]))) + '</span>' : '') : '') + '</dd>';
     if (state.layers.gatecamp && canRefresh() && campable(s)) {
       var gcs = campOf(s.i);
-      h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(t('gc.checking'))) + '</dd>';
+      var un = usualNow(s.id);
+      h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(t('gc.checking'))) +
+        (un != null ? '<br><span class="gc-sum usual' + (un >= USUAL_HIGH ? ' high' : un >= USUAL_MID ? '' : ' low') + '" title="' + esc(t('gc.usualTip')) + '">' + esc(t('gc.usualCard', usualTxt(un))) + '</span>' : '') + '</dd>';
     }
     if (L.lzd && s.ds < 0.5) {   // Lancer Dreadnoughts here, killmails of the last 30 days
       h += '<dt>' + esc(t('lzRow')) + '</dt><dd>' + (lzHot(s) ? '<span class="lz-tag">' + esc(t('lzTag', s.lz[0])) + '</span> ' +
@@ -2434,6 +2527,8 @@
     if (gcBtn) gcBtn.hidden = !canRefresh();
     if (canRefresh()) {
       sgInfo = load('sgInfo', {});
+      var hc = load('zHour', {});
+      hourData = hc && typeof hc === 'object' ? hc : {};
       gcRun();
       setInterval(gcRun, CAMP_TTL);
       document.addEventListener('visibilitychange', gcRun);
