@@ -101,12 +101,14 @@ Light years between any two systems, and the range of each class at your Jump Dr
 | Black Ops | 4.0 ly | 8.0 ly |
 | Jump Freighter, Rorqual | 5.0 ly | 10.0 ly |
 
-The jump path takes the fewest jumps, then the fewest stops where you can't dock, then the fewest
-light years. Every stop shows its NPC stations.
+There are two jump routes. Fewest jumps takes the fewest jumps, then the fewest stops where you can't
+dock, then the fewest light years. Station stops docks at every stop even if that costs jumps; where
+stations alone can't reach, it keeps the stops without one to the fewest possible. The stop list and the
+map follow the one you pick. Every stop shows its NPC stations.
 
 | Option | Effect |
 |---|---|
-| Only stop where I can dock | Never uses a system without a station, even if that costs a jump |
+| Fewest jumps / Station stops | Which route the stop list and the map show; the other stays on the map as a faint line |
 | Skip Lancer stops | Avoids stops where a Lancer Dreadnought was on a killmail in the last 30 days (the "Lancer N" tag) |
 | Other systems | Swaps a stop for another system in range of both neighbours; the pick stays pinned |
 | Dockable | NPC stations count by themselves. Citadel access isn't public: mark a system dockable, or count one coalition's sovereignty |

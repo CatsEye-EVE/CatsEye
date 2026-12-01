@@ -237,6 +237,20 @@ details.card > summary:hover { background: #162028; }
 select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radius); border: 1px solid var(--line2); background: #070a0d; }
 .range { margin: 0; color: var(--muted); font-size: 12px; }
 .range b { color: var(--amber); }
+/* the two jump routes as a choice: fewest jumps / every stop dockable */
+.cap-opts { display: flex; flex-direction: column; gap: 4px; }
+.cap-opts[hidden] { display: none; }
+.cap-opt { display: grid; grid-template-columns: 12px auto minmax(0, 1fr); align-items: baseline; gap: 1px 8px; width: 100%; text-align: left; border: 1px solid var(--line); background: #0b1014; padding: 6px 9px; color: var(--text); font-size: 13px; }
+.cap-opt::before { content: ""; width: 10px; height: 10px; border: 1px solid var(--line2); border-radius: 50%; align-self: center; box-sizing: border-box; }
+.cap-opt:hover:not(:disabled) { border-color: var(--line2); }
+.cap-opt.on { border-color: rgba(227, 162, 59, 0.65); background: rgba(227, 162, 59, 0.08); }
+.cap-opt.on::before { background: #e3a23b; border-color: #e3a23b; box-shadow: inset 0 0 0 2px #0b1014; }
+.cap-opt .co-name { font-weight: 600; }
+.cap-opt .co-val { justify-self: end; white-space: nowrap; }
+.cap-opt .co-note { grid-column: 2 / -1; color: var(--dim); font-size: 12px; }
+.cap-opt.bare .co-note { color: var(--amber); }
+.cap-opt:disabled { cursor: default; color: var(--muted); }
+.cap-opt:disabled .co-note { color: var(--dim); }
 .hops { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .hops li::marker { color: var(--dim); }
 .hops .ly { color: var(--dim); font-size: 12px; }
@@ -690,10 +704,12 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .lg-tg.off { color: var(--dim); }
 .lg-tg.off .lg-name { text-decoration: line-through; }
 .lg-tg.off .sw { background: transparent !important; box-shadow: inset 0 0 0 1px var(--line2); }
-details.coal .eye { flex: none; width: 18px; height: 18px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 11px; line-height: 18px; }
-details.coal .eye:hover { color: var(--accent); }
+details.coal .eye { flex: none; width: 18px; height: 18px; padding: 0; border: 0; background: transparent; display: inline-grid; place-items: center; }
+details.coal .eye::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c, var(--muted)); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); }
+details.coal .eye:hover::before { box-shadow: 0 0 0 2px rgba(235, 240, 245, 0.45); }
+details.coal.off .eye::before { background: transparent; box-shadow: inset 0 0 0 2px var(--c, var(--muted)); }
+details.coal.off .coal-name, details.coal.off > summary .ct { color: var(--dim); }
 details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; }
-details.coal.off .sw { background: transparent !important; box-shadow: inset 0 0 0 1px var(--line2); }
 /* drawing tools under the zoom buttons, like a chart's toolbar */
 .zoom .draw-bar { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; position: relative; }
 .zoom .draw-tools { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--line2); }
