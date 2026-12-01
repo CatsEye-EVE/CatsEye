@@ -141,7 +141,7 @@
       scout.forEach(function (w) {
         if (w.signature_type !== 'wormhole' || (w.out_system_name !== 'Thera' && w.out_system_name !== 'Turnur')) return;
         whs.push([w.out_system_name === 'Thera' ? 'thera' : 'turnur', kept[w.in_system_id] ? w.in_system_id : 0, w.in_system_name || '',
-          w.in_system_class || '', w.max_ship_size || 'medium', w.expires_at || '', w.wh_type || '']);
+          w.in_system_class || '', w.max_ship_size || 'medium', w.expires_at || '', w.wh_type || '', w.in_signature || '', w.out_signature || '']);
       });
     }
 

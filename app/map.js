@@ -9,7 +9,7 @@
   var TZ = { ko: 540, en: 0, ru: 0, ja: 540 };   // KST / EVE time (UTC) / EVE time / JST
   // Base jump range in light years (SDE attribute jumpDriveRange); Jump Drive Calibration +20% per level.
   var SHIPS = [
-    { id: 'cap', base: 3.5 }, { id: 'lancer', base: 4.0 }, { id: 'super', base: 3.0 }, { id: 'blops', base: 4.0 }, { id: 'jf', base: 5.0 }
+    { id: 'cap', base: 3.5 }, { id: 'cmd', base: 3.75 }, { id: 'lancer', base: 4.0 }, { id: 'super', base: 3.0 }, { id: 'blops', base: 4.0 }, { id: 'jf', base: 5.0 }
   ];
   var SIZES = ['small', 'medium', 'large', 'xlarge', 'capital'];   // EVE-Scout max_ship_size
   var HUB = { turnur: { color: '#2fd1c1' }, thera: { color: '#e45fc8' } };
@@ -37,9 +37,9 @@
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
     layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), hide: new Set(), cp: null,
-    stOnly: false, noLancer: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: ''
+    stOnly: false, noLancer: false, toThera: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: ''
   };
-  var wh = { list: [], at: '', live: false }, THERA = -1, whAdj = [], pochMax = 0.01, pochDist = null;
+  var wh = { list: [], at: '', live: false }, THERA = -1, THERA_ID = 31000005, whAdj = [], pochMax = 0.01, pochDist = null;
   var view = { k: 1, ox: 0, oy: 0 }, W = 0, H = 0, dpr = 1, canvas, ctx, raf = 0;
   var killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1 };
   var isDesktop = !!window.wcDesktop;
@@ -62,6 +62,7 @@
   function secColor(ds) { return SEC[Math.max(0, Math.min(10, Math.round(ds * 10)))]; }
   function secBadge(ds) { return '<span class="sec-badge" style="color:' + secColor(ds) + '">' + ds.toFixed(1) + '</span>'; }
   function fmt(n, d) { return n.toFixed(d); }
+  function lyTxt(v) { var r = Math.round(v * 100) / 100; return Math.round(r * 10) / 10 !== r ? r.toFixed(2) : r.toFixed(1); }   // 6.75 stays 6.75
   function num(n) { return Number(n).toLocaleString(lang === 'ko' ? 'ko-KR' : lang); }
   function pct(x) { return x >= 0.995 ? '100%' : x < 0.005 ? '<1%' : Math.round(x * 100) + '%'; }
   function hhmm(min) { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
@@ -217,9 +218,9 @@
     return { reg: Object.keys(reg).map(function (r) { return [+r, reg[r]]; }).sort(function (a, b) { return b[1] - a[1]; }), sec: sec };
   }
 
-  // Wormhole links: [hub, exitSystemId (0 = J-space), exitName, exitClass, size, expiresAt, type]
+  // Wormhole links: [hub, exitSystemId (0 = J-space), exitName, exitClass, size, expiresAt, type, sig in the exit system, sig in the hub]
   function setWh(list, at, live) {
-    wh = { list: list.map(function (w) { return { hub: w[0], i: byId[w[1]], name: w[2], cls: w[3], size: Math.max(0, SIZES.indexOf(w[4])), exp: w[5], type: w[6] }; }), at: at, live: live };
+    wh = { list: list.map(function (w) { return { hub: w[0], i: byId[w[1]], name: w[2], cls: w[3], size: Math.max(0, SIZES.indexOf(w[4])), exp: w[5], type: w[6], sig: w[7] || '', hubSig: w[8] || '' }; }), at: at, live: live };
     buildWhAdj();
   }
   function openWh() { return wh.list.filter(function (w) { return hoursLeft(w.exp) > 0; }); }
@@ -247,6 +248,7 @@
     return top;
   }
   // safe: each lowsec/null/wormhole system entered costs 10,000 jumps, like the in-game "safer" setting.
+  // useWh: true = Turnur and Thera links, 'thera' = Thera links only (the destination is Thera)
   function findRoute(a, b, safe, useWh, avoid) {
     if (a < 0 || b < 0) return null;
     var N = S.length + 1, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), via = {}, heap = [[0, a]];
@@ -262,7 +264,7 @@
       if (u === b) break;
       var nb = u < S.length ? adj[u] : [];
       for (var j = 0; j < nb.length; j++) relax(u, nb[j], null);
-      if (useWh) for (var k = 0; k < whAdj[u].length; k++) relax(u, whAdj[u][k].to, whAdj[u][k].hub);
+      if (useWh) for (var k = 0; k < whAdj[u].length; k++) if (useWh !== 'thera' || whAdj[u][k].hub === 'thera') relax(u, whAdj[u][k].to, whAdj[u][k].hub);
     }
     if (dist[b] === Infinity) return null;
     var path = [b];
@@ -421,7 +423,7 @@
     });
     var cp = state.cp;
     if (cp && cp.path) {
-      out.push('', t('capJumps') + ' · ' + shipName() + ' · JDC ' + state.jdc + ' · ' + t('ly', fmt(range(), 1)) + ': ' + t('capN', cp.path.length - 1));
+      out.push('', t('capJumps') + ' · ' + shipName() + ' · JDC ' + state.jdc + ' · ' + t('ly', lyTxt(range())) + ': ' + t('capN', cp.path.length - 1));
       for (var n = 1; n < cp.path.length; n++) {
         var p = S[cp.path[n]], q = S[cp.path[n - 1]], k = dockKind(p);
         out.push(n + '. ' + nm(p) + ' · ' + t('ly', fmt(ly(p, q), 2)) + ' · ' + p.ds.toFixed(1) + ' · ' +
@@ -882,6 +884,7 @@
 
     ring(state.start, '#5fca86', 9);
     ring(state.goal, '#ff6b6b', 9);
+    if (state.toThera) ring(theraEntrance(state.routes.short), HUB.thera.color, 9);
     ring(state.sel, '#e8f1f5', 12);
     ring(state.menu, '#4fb8d4', 15);
     if (window.WCDraw && drawReady) { ctx.save(); window.WCDraw.paint(ctx); ctx.restore(); }
@@ -952,8 +955,9 @@
   }
   // The map's own items, shown only when they would do something.
   function mapMenu() {
-    var both = state.start >= 0 && state.goal >= 0, any = state.start >= 0 || state.goal >= 0;
+    var both = state.start >= 0 && state.goal >= 0, any = state.start >= 0 || state.goal >= 0 || state.toThera;
     var show = function (id, on) { $(id).hidden = !on; };
+    show('ctxThera', !state.toThera && openWh().some(function (w) { return w.hub === 'thera' && w.i != null; }));
     show('ctxClear', any); show('ctxSwap', both); show('ctxFitRoute', both); show('ctxSave', both); show('ctxCopy', both);
     show('ctxRangeOff', state.rangeOn || state.gateN > 0);
     show('ctxAvoidClear', state.avoid.size > 0); $('ctxAvoidClear').textContent = t('ctx.avoidClear', state.avoid.size);
@@ -964,17 +968,19 @@
     show('ctxDrawClear', drawReady && window.WCDraw.count() > 0);
     ['ctxGRoute', 'ctxGView', 'ctxGDraw', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
   }
-  function clearRoute() { state.capVia = []; state.altOpen = -1; state.start = state.goal = -1; setEnd('start', -1); }
+  function clearRoute() { state.capVia = []; state.altOpen = -1; state.start = state.goal = -1; state.toThera = false; setEnd('start', -1); }
   // buttons under Jita, each shown only when there is something to clear: the route, and the drawings
   function clearBtn() {
     var r = $('zclear'), d = $('zdclear');
-    if (r) r.hidden = !(state.start >= 0 || state.goal >= 0);
+    if (r) r.hidden = !(state.start >= 0 || state.goal >= 0 || state.toThera);
     if (d) d.hidden = !(drawReady && window.WCDraw.count() > 0);
   }
-  function swapRoute() { var a = state.start; state.start = state.goal; state.goal = a; state.capVia = state.capVia.slice().reverse(); state.altOpen = -1; setEnd('start', state.start); }
+  function swapRoute() {
+    if (state.toThera) return; var a = state.start; state.start = state.goal; state.goal = a; state.capVia = state.capVia.slice().reverse(); state.altOpen = -1; setEnd('start', state.start); }
   var MAP_ACTS = {
     clear: clearRoute,
     swap: swapRoute,
+    thera: setThera,
     fitRoute: function () { fitRoute(); },
     fitAll: function () { fit(); },
     jita: function () { centerJita(); },
@@ -1087,14 +1093,30 @@
   function setEnd(which, i) {
     if (state[which] !== i) { state.capVia = []; state.altOpen = -1; }
     state[which] = i;
-    save('ends2', [state.start >= 0 ? S[state.start].id : 0, state.goal >= 0 ? S[state.goal].id : 0]);
+    if (which === 'goal') state.toThera = false;
+    saveEnds();
     saveVia();
     recompute();
   }
+  function saveEnds() { save('ends2', [state.start >= 0 ? S[state.start].id : 0, state.toThera ? THERA_ID : state.goal >= 0 ? S[state.goal].id : 0]); }
+  // Thera as the destination: the route ends at the THERA node through the nearest entrance that fits the ship
+  function setThera() {
+    if (state.start < 0 && state.sel >= 0) state.start = state.sel;
+    state.goal = -1; state.toThera = true; state.capVia = []; state.altOpen = -1;
+    saveEnds(); saveVia();
+    if (!state.layers.thera) setLayer('thera', true); else recompute();
+    openCard('measure');
+  }
+  function theraEntrance(r) { return r && r.path.length > 1 && r.path[r.path.length - 1] === THERA ? r.path[r.path.length - 2] : -1; }
+  function theraHole(i) {   // the open Thera hole in system i that fits the ship, largest and longest-lived first
+    return openWh().filter(function (w) { return w.hub === 'thera' && w.i === i && w.size >= state.whSize; })
+      .sort(function (a, b) { return b.size - a.size || hoursLeft(b.exp) - hoursLeft(a.exp); })[0] || null;
+  }
   function recompute() {
-    state.routes.short = findRoute(state.start, state.goal, false, state.whRoute, state.avoid);
-    state.routes.safe = findRoute(state.start, state.goal, true, state.whRoute, state.avoid);
-    var cp = capPath(state.start, state.goal, range());
+    var goal = state.toThera ? THERA : state.goal, useWh = state.toThera && !state.whRoute ? 'thera' : state.whRoute;
+    state.routes.short = findRoute(state.start, goal, false, useWh, state.avoid);
+    state.routes.safe = findRoute(state.start, goal, true, useWh, state.avoid);
+    var cp = state.toThera ? null : capPath(state.start, state.goal, range());
     state.cp = cp;
     state.hops = cp && cp.path ? cp.path : null;
     renderMeasure(cp);
@@ -1313,14 +1335,28 @@
     if (pending) return '<span class="gc-sum">' + esc(t('gc.checking')) + '</span>';
     return '<span class="gc-sum ok">' + esc(t('gc.clear', hhmmLocal(checked))) + '</span>';
   }
+  // entrance row for a route that ends in Thera: system, signature, hole type, size, time left, signature inside
+  function theraRow(r, label) {
+    var e = theraEntrance(r), w = e >= 0 ? theraHole(e) : null;
+    if (!w) return '<dt>' + esc(t(label)) + '</dt><dd>' + esc(t('theraNone')) + '</dd>';
+    return '<dt>' + esc(t(label)) + '</dt><dd>' + link(e) + ' ' + secBadge(S[e].ds) +
+      (w.sig ? ' <b class="wh-sig">' + esc(w.sig) + '</b>' : '') + '<br><span class="note">' +
+      esc([w.type, t('upTo', sizeName(w.size)), leftText(hoursLeft(w.exp))].filter(Boolean).join(' · ')) +
+      (w.hubSig ? ' · ' + esc(t('theraBack', w.hubSig)) : '') + '</span></dd>';
+  }
   function hhmmLocal(ms) { return when(new Date(ms).toISOString()).replace(/^\d+\/\d+ /, ''); }
   function renderMeasure(cp) {
     var sn = $('startName'), gn = $('goalName');
     sn.textContent = state.start >= 0 ? nameOf(state.start) : t('pickStart'); sn.classList.toggle('empty', state.start < 0);
-    gn.textContent = state.goal >= 0 ? nameOf(state.goal) : t('pickGoal'); gn.classList.toggle('empty', state.goal < 0);
-    $('rangeText').innerHTML = esc(t('rangeText', shipName(), '')) + '<b>' + esc(t('ly', fmt(range(), 1))) + '</b>';
+    gn.textContent = state.toThera ? t('layer.thera') : state.goal >= 0 ? nameOf(state.goal) : t('pickGoal'); gn.classList.toggle('empty', state.goal < 0 && !state.toThera);
+    $('rangeText').innerHTML = esc(t('rangeText', shipName(), '')) + '<b>' + esc(t('ly', lyTxt(range()))) + '</b>';
     var nums = '', hops = '', sum = t('pickBoth');
-    if (state.start >= 0 && state.goal >= 0) {
+    if (state.start >= 0 && state.toThera) {
+      var ts = state.routes.short, tf = state.routes.safe;
+      nums += routeRow('short') + routeRow('safe') + theraRow(ts, 'theraIn');
+      if (tf && theraEntrance(tf) !== theraEntrance(ts)) nums += theraRow(tf, 'theraInSafe');
+      sum = ts ? t('sum.thera', ts.jumps) : t('theraNone');
+    } else if (state.start >= 0 && state.goal >= 0) {
       var a = S[state.start], b = S[state.goal], rs = state.routes.short, rf = state.routes.safe;
       nums += routeRow('short') + routeRow('safe');
       nums += '<dt>' + esc(t('straight')) + '</dt><dd><b>' + esc(t('ly', fmt(ly(a, b), 2))) + '</b></dd>';
@@ -1770,7 +1806,7 @@
         (s.sov && s.sov.a ? killRow(esc(t('rowAlly')), L.ka && L.ka[s.sov.ai]) : '') + '</tbody></table>';
     }
     h += '<div id="sysFac" class="sysfac"></div><div id="zBox" class="sysfac"></div>';
-    if (state.rangeOn && state.inRange) h += '<p class="note">' + esc(t('rangeNote', shipName(), t('ly', fmt(range(), 1)), state.inRange.size)) + '</p>';
+    if (state.rangeOn && state.inRange) h += '<p class="note">' + esc(t('rangeNote', shipName(), t('ly', lyTxt(range())), state.inRange.size)) + '</p>';
     if (state.gateN > 0 && state.inRange) h += '<p class="note">' + esc(t('gateNote', state.gateN, state.inRange.size - 1)) + '</p>';
     $('info').innerHTML = h;
     card.hidden = false;
@@ -1813,7 +1849,7 @@
         var place = w.i != null
           ? link(w.i) + ' ' + secBadge(S[w.i].ds) + ' <span class="wh-meta">' + esc(nm(regions[S[w.i].r])) + '</span>'
           : '<span class="jname">' + esc(w.name) + '</span> <span class="wh-meta">' + esc(String(w.cls).toUpperCase()) + '</span>';
-        return '<li class="' + (w.size < state.whSize ? 'small' : '') + '"><span>' + place + '</span><span class="wh-size">' + esc(t('upTo', sizeName(w.size))) + ' · ' + esc(leftText(hoursLeft(w.exp))) + '</span></li>';
+        return '<li class="' + (w.size < state.whSize ? 'small' : '') + '"><span>' + place + (w.sig ? ' <span class="wh-sig" title="' + esc(t('whSigTip', w.hubSig || '-')) + '">' + esc(w.sig) + '</span>' : '') + '</span><span class="wh-size">' + esc(t('upTo', sizeName(w.size))) + ' · ' + esc(leftText(hoursLeft(w.exp))) + '</span></li>';
       }).join('') + '</ul>';
     });
     $('whList').innerHTML = h;
@@ -1973,7 +2009,7 @@
     $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip');
     document.title = t('brand');
     var shipSel = $('ship'), jdc = $('jdc'), whSize = $('whSize');
-    shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', s.base.toFixed(1))) + ')</option>'; }).join('');
+    shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', lyTxt(s.base))) + ')</option>'; }).join('');
     jdc.innerHTML = [5, 4, 3, 2, 1, 0].map(function (n) { return '<option value="' + n + '">' + esc(t('level', n)) + '</option>'; }).join('');
     whSize.innerHTML = [0, 1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + esc(sizeName(n)) + '</option>'; }).join('');
     shipSel.value = state.ship; jdc.value = String(state.jdc); whSize.value = String(state.whSize);
@@ -2226,6 +2262,7 @@
     $('zclear').addEventListener('click', clearRoute);
     $('zdclear').addEventListener('click', function () { window.WCDraw.clear(); draw(); });
     $('swap').addEventListener('click', swapRoute);
+    $('toThera').addEventListener('click', setThera);
     $('clear').addEventListener('click', clearRoute);
     $('copyName').addEventListener('click', function () {
       var btn = this;
@@ -2370,6 +2407,7 @@
     var ends = load('ends2', null);
     state.start = ends && byId[ends[0]] != null ? byId[ends[0]] : -1;
     state.goal = ends && byId[ends[1]] != null ? byId[ends[1]] : -1;
+    state.toThera = !!ends && ends[1] === THERA_ID;
     var hidden = load('colorHide', []);
     state.hide = new Set(Array.isArray(hidden) ? hidden : []);
     var via = load('capVia', null);

@@ -4,143 +4,236 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 
 ![Cat's Eye](assets/banner.jpg)
 
-A 2D map of New Eden for EVE Online. Gate and jump routes, capital jump ranges, sovereignty and
-coalitions, last-hour activity, Turnur/Thera links and Pochven exits, all in one window, plus market
-prices at the five trade hubs. English, Korean, Russian and Japanese: the page starts in English, and
-the globe menu in the top right switches it (the choice is remembered).
+A 2D map of New Eden for EVE Online: gate and capital jump routes, sovereignty and coalitions, gate camps,
+Turnur and Thera, Pochven, mission agents, and prices at the five trade hubs, in one window.
 
-**Try it in your browser: https://catseye-eve.github.io/CatsEye/**
+| Web | Windows app |
+|---|---|
+| **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Latest release](../../releases/latest)** |
+| Nothing to install. Killmail numbers are rebuilt every day at 12:23 UTC. | Portable, Windows 10/11 64-bit. Counts 90 days of killmails on your PC and opens offline. |
 
-No login, no ESI sign-in, no server of mine, no personal data. The map talks straight to ESI,
-EVE-Scout, EVE Ref and zKillboard from your browser or PC. Two things go through a public MQTT relay:
-one random number every 30 seconds while the page is open, so the header can show how many people are
-online (no name, no character, nothing stored; click the counter to switch it off), and your drawings
-while you are in a shared room (see Drawing together below).
+No login, no ESI sign-in, no server of mine, no personal data. Details in [Privacy](#privacy).
 
 ![Demo](assets/demo.gif)
 
-## Download
+## At a glance
 
-The web version needs nothing at all. Its killmail numbers are rebuilt once a day, and everything else
-refreshes when you open it. The Windows app counts the killmails itself and keeps working offline.
+| Area | What you get |
+|---|---|
+| [Map](#map) | Colours by security, sovereignty, coalitions, faction warfare, pilots on killmails or the last hour |
+| [Routes](#routes) | Shortest and safer routes, avoid list, Turnur/Thera shortcuts, Thera as a destination |
+| [Gate camps](#gate-camps) | zKillboard's last hour for your route, red when a gate is camped |
+| [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
+| [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen |
+| [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
+| [Faction warfare](#faction-warfare) | Occupiers, contested and vulnerable systems, frontline classes |
+| [Market](#market) | Five hubs side by side, order book, history, margins after fees |
+| [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
 
-Grab `CatsEye-<version>.exe` from [Releases](../../releases/latest) (or the Windows app button at the top
-of the web version) and run it. Nothing to install.
-If your antivirus doesn't like the portable exe, take `CatsEye-<version>-win.zip` instead, unzip it and
-run `CatsEye.exe`. Windows 10/11, 64-bit. It isn't code-signed yet, so SmartScreen will probably
-complain the first time: More info, then Run anyway. Every release lists the SHA256 of its files
-(PowerShell: `Get-FileHash CatsEye-<version>.exe`), and you can upload the exe to virustotal.com
-before running it. The version is shown next to the name in the top left, and the app tells you there
-when a newer release is out.
+Languages: English, Korean, Russian, Japanese. The page opens in your browser's language when it is one
+of the four, otherwise in English; the globe menu switches it.
 
-## What it does
+## Map
 
-- Colour the map by security, sovereignty, coalition, pilots on kills (7 or 90 days), the last hour
-  (ship kills, NPC kills, jumps) or your own bookmarks. Busy systems get bigger and redder circles,
-  with the real numbers in a small scale on the map.
-- Shortest and safer routes side by side. Avoid systems, or cut through Turnur/Thera if your ship fits.
-- Gate camps in lowsec and nullsec (highsec kills are mostly ganks, so they're left out): with the
-  layer on, the app looks at zKillboard's last hour every 5 minutes for the systems on your route and
-  the one you select, and counts kills within 300 km of a gate. A gate with 2+ kills in 30 minutes, or a kill by 4+ pilots in the last 15, gets a red warning
-  mark. On your route it also gets a ring and a CAMP tag, and the route says whether the camp sits on a
-  gate you'll use.
-- Light years between any two systems, the jump range of each capital class at your skill level, and a
-  jump path. Every stop shows whether you can dock there. With the same number of jumps, stops where
-  you can dock win, then the shortest light years. Tick "only stop where I can dock" and the path never
-  uses a system without a station, even if that costs a jump. Stops where a Lancer Dreadnought was on a
-  killmail in the last 30 days get a "Lancer N" tag, and another option keeps the path off them. "Other systems" on a stop lists what else
-  is in range of both neighbours, and the one you pick stays pinned. NPC stations count by themselves;
-  citadel access isn't public, so right-click a system to mark it dockable, or count a whole
-  coalition's sovereignty as dockable.
+| Mode | Colour shows |
+|---|---|
+| Security | Security status |
+| Sovereignty | The holding alliance |
+| Coalitions | Coalition territory, one label per stretch of land |
+| 7d / 90d kills | Distinct pilots on killmails |
+| Last hour | Ship kills, NPC kills or jumps (ESI) |
+| FW | Occupying faction |
+| Bookmarks | Your own colours and notes |
+
+Busy systems get bigger, redder circles. A small scale on the map gives the real numbers, and the
+legend lists the busiest systems. In sovereignty and coalition mode a click on a legend row hides that
+colour; one button brings them all back.
+
+Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovereignty hub fights
+(ADM, vulnerability window), gate camps.
+
+| Control | Action |
+|---|---|
+| Right-click a system (long press on a phone) | Start, destination, avoid, bookmark colour, jump range, mark dockable |
+| Right-click empty space | Route, view, drawing, layers and data |
+| `+` `−` `All` `Jita` | Zoom, whole map, Jita in the middle |
+| `Clear route` `Clear drawing` | Shown when there is a route or a drawing to remove |
+| Pen | Drawing tools |
+
+## Routes
+
+- Shortest and safer routes side by side. The safer route counts every lowsec, nullsec or wormhole
+  system it enters as 10,000 jumps, so it only goes there when nothing else connects.
+- Avoid list, kept on your device.
+- Turnur and Thera links that fit your ship size can be used as shortcuts.
+- **To Thera** sets Thera as the destination. The route ends at the nearest entrance that fits your
+  ship and shows the entrance system, the signature to warp to, the hole type, time left and the
+  signature on the Thera side.
 - Save a route and open it later to check it again with live data, or copy it as text.
-- The system card shows planets by type, moons, belts and every NPC station with its services (repair,
-  fitting, cloning, reprocessing %, market, factory, lab, LP store and so on), plus when kills happen
-  there: a weekday by hour heatmap from zKillboard in EVE time, who has been killing there and
-  which gates see the most kills. Alliance, corporation and place names open their zKillboard page.
-  Under each station: mission agents by level, security L1 to L5 with how many agents, then
-  distribution and mining.
-- Agent Finder: pick a division (security, distribution, mining), a level, a faction or corporation and
-  highsec, lowsec or nullsec, and get the NPC stations with those agents sorted by jumps from the selected
-  system, with an LP tag where the agent's corporation has its LP store in the same station. "LP stores"
-  lists where a corporation's LP can be spent. Found systems get violet diamonds on the map.
-- Faction warfare: systems coloured by occupier, bigger dots the closer a system is to flipping, a white
-  ring when it is vulnerable, and the most contested systems in the legend. The system card names the
-  class by stargates: Frontline, Command Operations or Rearguard.
-- Live Turnur/Thera links from EVE-Scout, Pochven C729 exit odds, sovereignty hub fights with ADM and
-  vulnerability windows.
-- In sovereignty and coalition mode, click a row in the legend to switch that colour off; the choice
-  is saved on your device, and one button brings every colour back.
-- Right-click a system (long-press on a phone) to set start or destination, avoid it, bookmark it in
-  a colour, or show its jump range. The rest of the menu is grouped into route, view, drawing (shared room, clear all drawings), and layers and data.
-  The Jita button under the zoom buttons puts Jita back in the middle. Below it, Clear route and Clear
-  drawing show up when there is a route or a drawing to remove.
+
+## Gate camps
+
+| Item | Rule |
+|---|---|
+| Checked | Lowsec and nullsec systems on your route and the system you select, every 5 minutes while the page is in view |
+| Counted | zKillboard kills from the last hour within 300 km of a stargate |
+| Red | 2+ kills on one gate in 30 minutes, or a kill by 4+ pilots in the last 15 |
+| Amber | Any gate kill in the last hour |
+| On your route | A ring, a CAMP tag, and whether the camp sits on a gate you will use |
+
+Highsec is left out: kills there are mostly ganks.
+
+## Capital jumps
+
+Light years between any two systems, and the range of each class at your Jump Drive Calibration level.
+
+| Class | Base | JDC V |
+|---|---|---|
+| Dreadnought, Carrier, Force Auxiliary | 3.5 ly | 7.0 ly |
+| Command Carrier | 3.75 ly | 7.5 ly |
+| Lancer Dreadnought | 4.0 ly | 8.0 ly |
+| Supercarrier, Titan | 3.0 ly | 6.0 ly |
+| Black Ops | 4.0 ly | 8.0 ly |
+| Jump Freighter, Rorqual | 5.0 ly | 10.0 ly |
+
+The jump path takes the fewest jumps, then the fewest stops where you can't dock, then the fewest
+light years. Every stop shows its NPC stations.
+
+| Option | Effect |
+|---|---|
+| Only stop where I can dock | Never uses a system without a station, even if that costs a jump |
+| Skip Lancer stops | Avoids stops where a Lancer Dreadnought was on a killmail in the last 30 days (the "Lancer N" tag) |
+| Other systems | Swaps a stop for another system in range of both neighbours; the pick stays pinned |
+| Dockable | NPC stations count by themselves. Citadel access isn't public: mark a system dockable, or count one coalition's sovereignty |
 
 ![Jump planning](assets/demo-jump.gif)
 
+## System card
+
+| Part | Content |
+|---|---|
+| Facilities | Planets by type, moons, belts |
+| NPC stations | Services (repair, fitting, cloning, reprocessing %, market, factory, lab, LP store and more) and mission agents: security L1 to L5 with counts, distribution and mining |
+| Activity | Last hour, distinct pilots on killmails over 7 and 90 days, jumps to the trade hubs |
+| Kill times | Weekday by hour heatmap from zKillboard in EVE time, the alliances and corporations doing the killing, the gates with the most kills |
+| Links | Alliance, corporation and place names open zKillboard |
+| Faction warfare | Occupier, status, contest %, frontline class |
+| Lancers | Killmails with a Lancer Dreadnought in the last 30 days (lowsec and nullsec) |
+
+## Agent Finder
+
+Pick a division (security, distribution, mining), a level, a faction or corporation and highsec,
+lowsec or nullsec. The card lists the NPC stations with those agents, sorted by jumps from the
+selected system, and marks them with violet diamonds on the map. An LP tag means the agent's corporation
+has its LP store in the same station; the "LP stores" division lists where a corporation's LP can be
+spent. Basic agents only: storyline, FW and event agents are not included.
+
+## Faction warfare
+
+Systems take the occupier's colour. The dot grows as a system gets closer to flipping, and vulnerable
+systems get a white ring. The legend lists the most contested systems. The system card names the class
+by stargates: Frontline (an enemy system one jump away), Command Operations (one jump from a friendly
+frontline) or Rearguard.
+
 ## Market
 
-The Market tab next to the map works like the in-game market window. An item shows Jita, Amarr, Dodixie,
-Rens and Hek side by side: lowest sell, highest buy, the margin, units traded per day and how much is on
-offer near those prices, straight from ESI orders. Each hub gets a confidence rating (high, check, low) from
-its trading days and ISK traded over 30 days, stock near the best price and how far today's prices are
-from the 30-day average, with the reasons on hover. Below that: what buying at one hub and selling at
-another earns (as a sell order or straight into buy orders, before hauling), then the order book
-for the hub station or the whole region: buy orders on the left and sell orders on the right, 10 each with
-more on request, bars for the cumulative quantity, and jumps, location, range and expiry under each row.
-Price history has its own tab. Search works in all four languages. There are lists for minerals, ice
-products, moon materials, fuel blocks, planetary materials, gas, salvage and PLEX, a watchlist, and the
-whole market tree; any list can compare two hubs. PLEX prices come from its cluster-wide market.
+The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 
-Margins take fees off. Set Accounting and Broker Relations, your standings toward each hub station's
-corporation and faction, and whether you trade in the NPC station or a player structure (the owner's rate
-plus the SCC's 0.5%, where skills and standings don't count). Sales tax is 7.5% less 11% per Accounting
-level, and the NPC broker fee is 3% less 0.3% per Broker Relations level, 0.03% per point of faction
-standing and 0.02% per point of corporation standing, as the in-game skill text says. Relisting costs
-and the 100 ISK minimum per order are not counted.
+| Part | Content |
+|---|---|
+| Hubs | Lowest sell, highest buy, margin, units per day, stock near the best price and a confidence rating, hub by hub |
+| Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |
+| Order book | Buy orders on the left, sell orders on the right, 10 each with more on request, bars for the cumulative quantity; a row opens jumps, location, range and expiry |
+| Price history | Daily average with the day's high and low, volume, and a table |
+
+Lists for minerals, ice products, moon materials, fuel blocks, planetary materials, gas, salvage and PLEX,
+a watchlist and the whole market tree; any list can compare two hubs. Search works in all four
+languages. PLEX prices come from its cluster-wide market.
+
+Margins take fees off, as the in-game skill text gives them. Defaults: Accounting 5, Broker Relations 5.
+
+| Fee | Rule |
+|---|---|
+| Sales tax | 7.5% × (1 − 0.11 × Accounting) |
+| NPC broker fee | 3% − 0.3% × Broker Relations − 0.03% × faction standing − 0.02% × corporation standing |
+| Player structure | The owner's rate plus 0.5% SCC; skills and standings don't apply |
+
+Relisting costs and the 100 ISK minimum per order are not counted. The confidence rating comes from
+trading days and ISK traded over 30 days, stock near the best price and how far prices sit from the
+30-day average, with the reasons on hover.
 
 ## Drawing together
 
-The pen button under the zoom buttons opens drawing tools: pen, line, arrow, circle, text, eraser,
-colours, undo, hide and clear. Lines and arrows snap to a system when you start or end on one, and
-everything stays in place when you pan or zoom. Drawings are saved on your device.
+The pen under the zoom buttons opens drawing tools: pen, line, arrow, circle, text, eraser, colours,
+undo, hide and clear. Lines and arrows snap to systems, and drawings stay in place when you pan or zoom.
+They are saved on your device.
 
-A shared room lets several pilots draw on the same map and see each other's pointers live, for an FC
-meeting or a staging plan. The Draw together button at the top (or the right-click menu) opens it: create a
-room, then send the code or the link. Messages go through a public
-MQTT relay (broker.emqx.io, then broker.hivemq.com), encrypted with AES-GCM under a key made from the
-room code, and the topic is a hash of the code, so the relay reads neither. Anyone with the code can
-join. Nothing is stored on the relay; a pilot who joins later gets the drawings from someone already in
-the room. An alliance can run its own MQTT server (WebSocket, wss://) and enter it under "Your own
-relay"; the room link then carries that address. Outside a room no drawing is sent.
+| Shared room | Detail |
+|---|---|
+| Open | The Draw together button at the top, or the right-click menu |
+| Join | Room code or link |
+| Relay | Public MQTT (broker.emqx.io, then broker.hivemq.com), or your alliance's own `wss://` relay |
+| Encryption | AES-GCM with a key made from the room code; the topic is a hash of the code |
+| Stored on the relay | Nothing. A pilot who joins later gets the drawings from someone in the room |
+
+Anyone with the code can join. Outside a room no drawing is sent.
 
 ## Coalitions
 
-Coalition names and their core alliances come from a short list in
-[`data/coalitions.json`](data/coalitions.json). The app reads the latest copy from this repository every
-time it refreshes, so a fix there reaches everyone without a new release. Every other alliance is placed
-by who it actually fights alongside: if most of its kills over the last 90 days were shared with one
-coalition, it joins that one (marked * in the list). Groups that fight together outside any listed
-coalition show up on their own, named after their biggest alliance.
+Coalition names and their core alliances come from [`data/coalitions.json`](data/coalitions.json). The
+app reads the latest copy from this repository on every refresh, so a fix there reaches everyone without
+a new release. Every other alliance is placed by who it fights alongside: if at least 30% of its kills
+over 90 days were shared with one coalition, with a clear lead over the others, it joins that one
+(marked * in the list). Groups that fight together outside the list show up on their own, named after
+their biggest alliance.
 
-## Refresh
+## Privacy
 
-The app refreshes on its own when it opens and every 30 minutes, and there's a button for when you
-don't want to wait. Everything happens on your PC, nothing goes through a server of mine: it talks
-straight to ESI (`esi.evetech.net`), EVE-Scout (`api.eve-scout.com`), EVE Ref (`data.everef.net`),
-zKillboard (`zkillboard.com`, gate camps only) and this repository, using the same network path as Chrome,
-so your Windows proxy and certificates apply. The first run pulls about 220 MB of daily killmail archives
-(90 days), which takes a few minutes. After that it only fetches the new days. Data lives in
-`%APPDATA%\CatsEye` (about 50 MB), so the map still opens offline. The badge in the top right says how old
-the map is: LIVE, then minutes or hours. If a download fails, for example during ESI's daily downtime at
-11:00 UTC, the map keeps the last data and says what failed.
+| Goes to | What | When |
+|---|---|---|
+| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
+| Public MQTT relay | One random number every 30 seconds for the online counter | While the page is open; click the counter to switch it off |
+| Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 
-## Data
+Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its
+program files in the browser, so a return visit downloads only what changed.
 
-ESI (CCP), EVE-Scout (Turnur/Thera), EVE Ref (killmails), zKillboard (gate camps), Fuzzwork (hub price
-summaries), CCP's image server (item icons), Electus Matari's Pochven entry manual (C729 candidates),
-EVE University wiki (Pochven traits), CCP static data (map, names, NPC stations). The first coalition list
-followed the null-sec coalition influence map on verite.space (curated by StarFleetCommander). Thanks to
-all of them.
+## Download and refresh
+
+| | Web | Windows app |
+|---|---|---|
+| Killmail numbers | Rebuilt daily at 12:23 UTC | Counted on your PC, 90 days. First run about 220 MB and a few minutes, then only new days |
+| Live data | On open | On open, every 30 minutes, and a refresh button |
+| Offline | No | Opens with the last data (`%APPDATA%\CatsEye`, about 50 MB) |
+| Network | Your browser | The same path as Chrome, so the Windows proxy and certificates apply |
+
+Windows: take `CatsEye-<version>.exe` from [Releases](../../releases/latest), or the Windows app button
+at the top of the web version, and run it. If your antivirus doesn't like the portable exe, take
+`CatsEye-<version>-win.zip`, unzip it and run `CatsEye.exe`. The app isn't code-signed yet, so SmartScreen
+will probably warn the first time: More info, then Run anyway. Every release lists the SHA256 of its
+files (PowerShell: `Get-FileHash CatsEye-<version>.exe`), and the exe can go through virustotal.com
+first. The version sits next to the name in the top left, and the app shows there when a newer release
+is out.
+
+The badge in the top right says how old the map is: LIVE, then minutes or hours. If a download fails,
+for example during ESI's daily downtime at 11:00 UTC, the map keeps the last data and says what failed.
+
+## Data sources
+
+| Source | Used for |
+|---|---|
+| ESI (CCP) | Sovereignty, faction warfare, last hour, market orders and history, stargates |
+| CCP static data | Map, names, NPC stations, agents |
+| CCP image server | Item icons |
+| EVE Ref | Daily killmail archives |
+| zKillboard | Gate camps, kill times |
+| EVE-Scout | Turnur and Thera links and signatures |
+| Fuzzwork | Hub price summaries |
+| Electus Matari's Pochven entry manual | C729 exit candidates |
+| EVE University wiki | Pochven traits |
+| verite.space (StarFleetCommander) | The first coalition list |
+
+Thanks to all of them.
 
 ## Build
 

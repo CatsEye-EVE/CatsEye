@@ -36,7 +36,8 @@ WC_LIVE
   bm  [[systemId, colour, note]] default bookmarks
   camp [[systemId, eventType, defenderIdx|-1, startUTC, defenderScore, attackersScore]]
   h   {systemId: [shipKills, podKills, npcKills, jumps]} last hour (ESI), hAt: its time
-  wh  {at, list: [[hub 'thera'|'turnur', exitSystemId|0, exitName, exitClass, size, expiresAt, type]]}
+  wh  {at, list: [[hub 'thera'|'turnur', exitSystemId|0, exitName, exitClass, size, expiresAt, type,
+       signature in the exit system, signature in Thera/Turnur]]}
 
 WC_ITEMS  {v, sde, g: [[marketGroupId, parentIdx|-1, ko, en, ru, ja]] (parents first),
            t: [[typeId, groupIdx, m3, blueprint 0|1]], n: [English names in t order]}
@@ -300,7 +301,7 @@ def build_live(static, systems, faction_ko, killer_cache):
             exit_id = w.get('in_system_id') if w.get('in_system_id') in kept else 0
             whs.append(['thera' if w['out_system_name'] == 'Thera' else 'turnur', exit_id, w.get('in_system_name', ''),
                         w.get('in_system_class') or '', w.get('max_ship_size') or 'medium', w.get('expires_at', ''),
-                        w.get('wh_type') or ''])
+                        w.get('wh_type') or '', w.get('in_signature') or '', w.get('out_signature') or ''])
     except Exception as e:  # the map still works without wormholes
         print('EVE-Scout failed:', e)
     used_factions = {v[1] for v in sov.values() if v[1]} | {o['occupier_faction_id'] for o in fw}
