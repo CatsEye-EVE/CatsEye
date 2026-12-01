@@ -77,14 +77,14 @@ function runKillers(days) {
 // ESI and EVE-Scout first (seconds), then killmails (minutes on the first run, seconds after).
 async function refresh(days) {
   send({ type: 'progress', stage: 'esi' });
-  let live = await Live.buildLive(map(), cachedLive() || bundledLive(), { headers: headers(), fetch: netFetch });
+  let live = await Live.buildLive(map(), cachedLive() || bundledLive(), { headers: headers(), fetch: netFetch, revalidate: true });
   saveLive(live);
   send({ type: 'live', live });
   let kmErr = null;
   try {
     const killers = await runKillers(days);
     send({ type: 'progress', stage: 'esi' });
-    live = await Live.buildLive(map(), live, { headers: headers(), fetch: netFetch, killers });
+    live = await Live.buildLive(map(), live, { headers: headers(), fetch: netFetch, revalidate: true, killers });
     saveLive(live);
   } catch (e) {
     kmErr = String((e && e.message) || e);

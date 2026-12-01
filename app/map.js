@@ -22,7 +22,7 @@
   var NPC = '#5f6577', EMPIRE = '#262f3a', OFF = '#1f2731', NEUTRAL = '#8d96a1';
   var BM_PALETTE = ['#ff6b6b', '#ff9f43', '#f2c14e', '#9fd65a', '#3ecf8e', '#22d3ee', '#4aa8ff', '#9a86ff', '#f472b6', '#e4e8f5'];
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
-  var CARD_DEFAULT = { info: true, measure: true, bm: true, agents: false, wh: false, camp: false, legend: true, source: false };
+  var CARD_DEFAULT = { info: true, measure: true, jump: true, bm: true, agents: false, wh: false, camp: false, legend: true, source: false };
   var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'fw', 'bm'];
   // Faction warfare: occupier colours (checked with the dataviz validator, all pairs, on the map background)
   var FWC = { 500003: '#c39327', 500001: '#3f86ea', 500004: '#26a596', 500002: '#c43d2c' };   // Amarr, Caldari, Gallente, Minmatar
@@ -1328,7 +1328,92 @@
   }
 
   // ---------- panel ----------
-  function openCard(key) { var d = document.querySelector('details[data-key="' + key + '"]'); if (d) d.open = true; }
+  function openCard(key) { var d = cardOf(key); if (d) d.open = true; }
+  function cardOf(key) { return document.querySelector('details.card[data-key="' + key + '"]'); }
+
+  // Strip of window buttons at the top of the panel. A button opens its window and scrolls to it,
+  // or folds it when it is already in view. Card headers stick right under the strip.
+  var NAV_KEYS = ['info', 'measure', 'jump', 'bm', 'agents', 'wh', 'camp', 'legend'];
+  var FOLD_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/></svg>';
+  function buildNav() {
+    $('sideNav').innerHTML = '<div class="sn-grid">' + NAV_KEYS.map(function (k) {
+      return '<button type="button" class="sn" data-card="' + k + '" title="' + esc(t('nav.go', t('card.' + k))) + '">' + esc(t('nav.' + k)) + '</button>';
+    }).join('') + '</div><button type="button" class="sn sn-fold" data-fold-all title="' + esc(t('nav.foldAll')) + '" aria-label="' + esc(t('nav.foldAll')) + '">' + FOLD_ICON + '</button>';
+    syncNav();
+  }
+  function syncNav() {
+    var nav = $('sideNav'), any = false;
+    if (!nav.firstChild) return;
+    nav.querySelectorAll('[data-card]').forEach(function (b) {
+      var d = cardOf(b.dataset.card), on = !!d && !d.hidden && d.open;
+      b.disabled = !d || d.hidden;
+      if (on) any = true;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+    nav.querySelector('[data-fold-all]').disabled = !any;
+    $('side').style.setProperty('--nav-h', navH() + 'px');
+  }
+  function navH() { var n = $('sideNav'); return n.offsetParent ? n.offsetHeight : 0; }
+  function cardInView(d) {
+    var box = $('side').getBoundingClientRect(), r = d.getBoundingClientRect(), top = box.top + navH();
+    return Math.min(r.bottom, box.bottom) - Math.max(r.top, top) >= Math.min(48, r.height);
+  }
+  function scrollToCard(d) {
+    var side = $('side'), dy = d.getBoundingClientRect().top - side.getBoundingClientRect().top - navH() - 4;
+    side.scrollTo({ top: side.scrollTop + dy, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function goCard(k) {
+    var d = cardOf(k);
+    if (!d || d.hidden) return;
+    if (d.open && cardInView(d)) { d.open = false; return; }
+    d.open = true;
+    scrollToCard(d);
+  }
+  function foldAll() {
+    document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.open = false; });
+    $('side').scrollTop = 0;
+  }
+  // a window folded from its stuck header would otherwise end up above the visible part of the panel
+  function keepHeader(d) {
+    var side = $('side'), top = side.getBoundingClientRect().top + navH(), r = d.getBoundingClientRect();
+    if (r.top < top) side.scrollTop -= top - r.top + 4;
+  }
+
+  // Panel width: drag the grip on the panel's left edge (saved as wcmap:sideW), double-click resets.
+  var SIDE_MIN = 300;
+  function sideWidth(px) {
+    if (px > 0) $('app').style.setProperty('--side-w', px + 'px'); else $('app').style.removeProperty('--side-w');
+  }
+  function clampSide(w) { return Math.round(Math.max(SIDE_MIN, Math.min(window.innerWidth * 0.5, w))); }
+  function initGrip() {
+    var g = $('sideGrip'), x0 = 0, w0 = 0, drag = false, moved = false;
+    var saved = +load('sideW', 0) || 0;
+    if (saved >= SIDE_MIN) sideWidth(saved);
+    g.title = t('grip.tip');
+    g.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      drag = true; moved = false; x0 = e.clientX; w0 = $('side').getBoundingClientRect().width;
+      g.setPointerCapture(e.pointerId); g.classList.add('drag'); e.preventDefault();
+    });
+    g.addEventListener('pointermove', function (e) {
+      if (!drag || (!moved && Math.abs(e.clientX - x0) < 3)) return;
+      moved = true; sideWidth(clampSide(w0 + x0 - e.clientX));
+    });
+    var end = function () {
+      if (!drag) return;
+      drag = false; g.classList.remove('drag');
+      if (moved) save('sideW', Math.round($('side').getBoundingClientRect().width));
+    };
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end);
+    g.addEventListener('dblclick', function () { sideWidth(0); save('sideW', 0); });
+    g.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowLeft' ? 20 : e.key === 'ArrowRight' ? -20 : 0;
+      if (!d) return;
+      var w = clampSide($('side').getBoundingClientRect().width + d);
+      sideWidth(w); save('sideW', w); e.preventDefault();
+    });
+  }
   function nameOf(i) { if (i < 0) return ''; var s = S[i]; return nm(s) + (nm(s) !== s.en ? ' (' + s.en + ')' : ''); }
   function routeRow(key) {
     var r = state.routes[key];
@@ -1383,16 +1468,17 @@
     sn.textContent = state.start >= 0 ? nameOf(state.start) : t('pickStart'); sn.classList.toggle('empty', state.start < 0);
     gn.textContent = state.toThera ? t('layer.thera') : state.goal >= 0 ? nameOf(state.goal) : t('pickGoal'); gn.classList.toggle('empty', state.goal < 0 && !state.toThera);
     $('rangeText').innerHTML = esc(t('rangeText', shipName(), '')) + '<b>' + esc(t('ly', lyTxt(range()))) + '</b>';
-    var nums = '', hops = '', sum = t('pickBoth');
+    var nums = '', hops = '', sum = t('pickBoth'), jnums = '', jsum = t('rangeText', shipName(), t('ly', lyTxt(range())));
     if (state.start >= 0 && state.toThera) {
       var ts = state.routes.short, tf = state.routes.safe;
       nums += routeRow('short') + routeRow('safe') + theraRow(ts, 'theraIn');
       if (tf && theraEntrance(tf) !== theraEntrance(ts)) nums += theraRow(tf, 'theraInSafe');
       sum = ts ? t('sum.thera', ts.jumps) : t('theraNone');
+      jnums = '<dd class="howto">' + esc(t('capThera')) + '</dd>';
     } else if (state.start >= 0 && state.goal >= 0) {
       var a = S[state.start], b = S[state.goal], rs = state.routes.short, rf = state.routes.safe;
       nums += routeRow('short') + routeRow('safe');
-      nums += '<dt>' + esc(t('straight')) + '</dt><dd><b>' + esc(t('ly', fmt(ly(a, b), 2))) + '</b></dd>';
+      jnums += '<dt>' + esc(t('straight')) + '</dt><dd><b>' + esc(t('ly', fmt(ly(a, b), 2))) + '</b></dd>';
       var capText = '';
       if (cp && cp.blocked) capText = esc(t('capBlocked'));
       else if (cp && cp.none) capText = esc(t(cp.lz ? 'capNoneLz' : cp.stOnly ? 'capNoneSt' : 'capNone'));
@@ -1411,13 +1497,15 @@
         }
         capText = '<b>' + esc(t('capN', cp.path.length - 1)) + '</b>' + (bare ? ' <span class="st-tag none">' + esc(t('capBare', bare)) + '</span>' : '');
       }
-      nums += '<dt>' + esc(t('capJumps')) + '</dt><dd>' + capText + '</dd>';
-      sum = (rs ? t('sum.short', rs.jumps) : t('noRoute')) + (rf && (!rs || rf.key !== rs.key) ? ' · ' + t('sum.safe', rf.jumps) : '') +
-        ' · ' + t('ly', fmt(ly(a, b), 1)) + (cp && cp.path ? ' · ' + t('sum.cap', cp.path.length - 1) : '');
+      jnums += '<dt>' + esc(t('capJumps')) + '</dt><dd>' + capText + '</dd>';
+      sum = (rs ? t('sum.short', rs.jumps) : t('noRoute')) + (rf && (!rs || rf.key !== rs.key) ? ' · ' + t('sum.safe', rf.jumps) : '');
+      jsum = (cp && cp.path ? t('capN', cp.path.length - 1) + ' · ' : '') + t('ly', fmt(ly(a, b), 1));
     } else {
       nums = '<dd class="howto">' + esc(t('howto')) + '</dd>';
     }
     $('measureNums').innerHTML = nums;
+    $('jumpNums').innerHTML = jnums; $('jumpNums').hidden = !jnums;
+    $('jumpSum').textContent = jsum;
     $('hops').innerHTML = hops;
     fillDockCoal(); renderSaved();
     $('routeSave').disabled = !(state.start >= 0 && state.goal >= 0);
@@ -1611,11 +1699,25 @@
     if (rest.length) h += '<span class="ag-rest">' + esc(rest.join(' · ')) + '</span>';
     return '<div class="agents" title="' + esc(t('agTitle')) + '">' + h + '</div>';
   }
+  // facilities and kill times fold from their headers; folded sections stay folded (wcmap:infoFold)
+  var infoFold = null;
+  function secHead(key, title, extra, sum) {
+    if (!infoFold) infoFold = load('infoFold', {}) || {};
+    var shut = !!infoFold[key];
+    return '<div class="fac-head sec-head" data-sec="' + key + '" role="button" tabindex="0" aria-expanded="' + !shut + '">' + title +
+      (shut && sum ? ' <span class="sec-sum">' + esc(sum) + '</span>' : '') + (extra || '') + '</div>';
+  }
+  function secBox(box, key) { box.classList.toggle('folded', !!(infoFold && infoFold[key])); }
+  function toggleSec(key) {
+    infoFold[key] = !infoFold[key]; save('infoFold', infoFold);
+    if (state.sel >= 0) { if (key === 'fac') renderFac(S[state.sel]); else renderZ(S[state.sel]); }
+  }
   function renderFac(s) {
     var box = $('sysFac');
     if (!box) return;
+    secBox(box, 'fac');
     if (!sysInfo) {
-      box.innerHTML = '<div class="fac-head">' + esc(t('fac')) + '</div><p class="note">' + esc(t('loadingShort')) + '</p>';
+      box.innerHTML = secHead('fac', esc(t('fac'))) + '<p class="note">' + esc(t('loadingShort')) + '</p>';
       loadSysInfo().then(function () { if (state.sel === s.i) renderFac(s); }, function () { var b = $('sysFac'); if (b) b.innerHTML = ''; });
       return;
     }
@@ -1623,7 +1725,8 @@
     if (!rec) { box.innerHTML = ''; return; }
     var pc = rec[0], planets = 0, types = [];
     for (var k = 0; k < pc.length; k += 2) { planets += pc[k + 1]; types.push(esc(ptName(pc[k])) + ' ' + pc[k + 1]); }
-    var h = '<div class="fac-head">' + esc(t('fac')) + '</div><div class="fac-line">' + esc(t('facCount', planets, rec[1], rec[2])) + '</div>' +
+    var h = secHead('fac', esc(t('fac')), '', t('facCount', planets, rec[1], rec[2])) +
+      '<div class="fac-line">' + esc(t('facCount', planets, rec[1], rec[2])) + '</div>' +
       (types.length ? '<div class="fac-types">' + types.join(' · ') + '</div>' : '');
     var st = rec[3];
     if (st.length) {
@@ -1650,7 +1753,8 @@
     var box = $('zBox');
     if (!box) return;
     if (!canRefresh()) { box.innerHTML = ''; return; }
-    var z = zst[s.id], head = '<div class="fac-head">' + esc(t('zTitle')) + ' <a class="link zlink" href="https://zkillboard.com/system/' + s.id + '/" target="_blank" rel="noopener">zKillboard</a></div>';
+    secBox(box, 'z');
+    var z = zst[s.id], head = secHead('z', esc(t('zTitle')), ' <a class="link zlink" href="https://zkillboard.com/system/' + s.id + '/" target="_blank" rel="noopener">zKillboard</a>');
     if (!z || (!z.loading && Date.now() - z.at > 30 * 60000)) {
       box.innerHTML = head + '<p class="note">' + esc(t('loadingShort')) + '</p>';
       clearTimeout(zTimer);
@@ -1820,7 +1924,7 @@
   }
   function renderInfo() {
     var card = $('infoCard');
-    if (state.sel < 0) { card.hidden = true; return; }
+    if (state.sel < 0) { card.hidden = true; syncNav(); return; }
     var s = S[state.sel], c = cons[s.c], g = regions[s.r], mine = bmOf(s.i);
     $('infoTitle').innerHTML = (mine ? '<span class="sw-inline" style="background:' + mine.c + '"></span>' : '') + esc(nm(s)) + ' ' + secBadge(s.ds);
     $('infoSum').textContent = nm(g);
@@ -1902,7 +2006,7 @@
     if (state.rangeOn && state.inRange) h += '<p class="note">' + esc(t('rangeNote', shipName(), t('ly', lyTxt(range())), state.inRange.size)) + '</p>';
     if (state.gateN > 0 && state.inRange) h += '<p class="note">' + esc(t('gateNote', state.gateN, state.inRange.size - 1)) + '</p>';
     $('info').innerHTML = h;
-    card.hidden = false;
+    card.hidden = false; syncNav();
     renderFac(s); renderZ(s);
     var memo = $('bmMemo');
     if (memo) memo.addEventListener('change', function () { bmMemo(s.i, memo.value); });
@@ -2099,7 +2203,8 @@
     document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.dataset.t); });
     document.querySelectorAll('[data-tp]').forEach(function (el) { el.placeholder = t(el.dataset.tp); });
     document.querySelectorAll('[data-ta]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.ta)); });
-    $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip');
+    $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip'); $('sideGrip').title = t('grip.tip');
+    buildNav();
     document.title = t('brand');
     var shipSel = $('ship'), jdc = $('jdc'), whSize = $('whSize');
     shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', lyTxt(s.base))) + ')</option>'; }).join('');
@@ -2399,6 +2504,8 @@
       if (ro) { routeOpen(ro.dataset.routeOpen); return; }
       var rd = e.target.closest('[data-route-del]');
       if (rd) { save('routes', savedList().filter(function (x) { return x.id !== rd.dataset.routeDel; })); renderSaved(); return; }
+      var sh = e.target.closest('[data-sec]');
+      if (sh && !e.target.closest('a')) { toggleSec(sh.dataset.sec); return; }
       var fm = e.target.closest('[data-fac-more]');
       if (fm) { facOpen[fm.dataset.facMore] = !facOpen[fm.dataset.facMore]; if (state.sel >= 0) renderFac(S[state.sel]); return; }
       var calt = e.target.closest('[data-cap-alt]');
@@ -2441,13 +2548,25 @@
       var li = e.target.closest('#suggest li');
       if (li) choose(+li.dataset.i);
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeMenu();
+      var sh = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-sec]');
+      if (sh) { e.preventDefault(); toggleSec(sh.dataset.sec); }
+    });
     var open = load('open', CARD_DEFAULT);
     document.querySelectorAll('details[data-key]').forEach(function (d) {
       var k = d.dataset.key;
       d.open = k in open ? !!open[k] : !!CARD_DEFAULT[k];
-      d.addEventListener('toggle', function () { open[k] = d.open; save('open', open); });
+      d.addEventListener('toggle', function () { open[k] = d.open; save('open', open); if (!d.open) keepHeader(d); syncNav(); });
     });
+    syncNav();
+    $('sideNav').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-card]');
+      if (b) goCard(b.dataset.card);
+      else if (e.target.closest('[data-fold-all]')) foldAll();
+    });
+    if (window.ResizeObserver) new ResizeObserver(syncNav).observe($('sideNav'));
+    initGrip();
     $('agentCard').addEventListener('toggle', function () { renderAgents(); draw(); });
     $('agentBox').addEventListener('change', onAgentBox);
     $('agentBox').addEventListener('click', onAgentClick);

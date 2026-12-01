@@ -30,22 +30,60 @@
     ]).finally(function () { clearTimeout(timer); });
   }
 
+  /* Responses are kept per URL while they are fresh by the server's headers (RFC 9111: Cache-Control
+     max-age minus Age, else Expires minus Date), so a refresh inside that window sends nothing.
+     After it, opt.revalidate (Node) asks with If-None-Match / If-Modified-Since and keeps the copy
+     on 304. Pages leave revalidation to the browser cache: those headers would need a CORS preflight.
+     Date is hidden from cross-origin pages, so there the local clock stands in for it. */
+  var memo = {}, MAX_FRESH = 3600000;
+  function freshFor(h, now) {
+    var cc = (h('cache-control') || '').toLowerCase(), ms = 0;
+    if (/no-store|no-cache/.test(cc)) return 0;
+    var ma = /max-age=(\d+)/.exec(cc);
+    if (ma) ms = (+ma[1] - (parseInt(h('age'), 10) || 0)) * 1000;
+    else {
+      var date = Date.parse(h('date') || ''), ex = Date.parse(h('expires') || '');
+      if (!isNaN(ex)) ms = ex - (isNaN(date) ? now : date);
+    }
+    return Math.max(0, Math.min(MAX_FRESH, ms));
+  }
+  var KEEP = ['cache-control', 'expires', 'date', 'age'];
+  function answer(e, opt) { return opt.withTime ? { body: e.body, at: e.at, got: e.got } : e.body; }
+
   // Node sends a User-Agent; pages send no headers so GETs skip the CORS preflight
   // opt.fetch = Electron net.fetch in the app (system proxy and certificates)
   async function getJson(url, opt) {
     opt = opt || {};
     var what = url.replace(/\/?\?.*$/, '').replace(/^https:\/\//, '');
+    var post = opt.body !== undefined, now = Date.now(), e = post ? null : memo[url];
+    if (e && now < e.until) return answer(e, opt);
     var init = { headers: Object.assign({}, opt.headers || {}) };
-    if (opt.body !== undefined) {
+    if (post) {
       init.method = 'POST';
       init.body = JSON.stringify(opt.body);
       init.headers['Content-Type'] = 'application/json';
+    } else if (e && opt.revalidate) {
+      if (e.etag) init.headers['If-None-Match'] = e.etag;
+      else if (e.lm) init.headers['If-Modified-Since'] = e.lm;
     }
     var r = await withTimeout((opt.fetch || fetch)(url, init), TIMEOUT_MS, what);
+    var hdr = function (k) { return r.headers.get(k); };
+    if (r.status === 304 && e) {
+      KEEP.forEach(function (k) { var v = hdr(k); if (v) e.h[k] = v; });
+      if (hdr('etag')) e.etag = hdr('etag');
+      e.got = now;
+      e.until = now + freshFor(function (k) { return e.h[k]; }, now);
+      return answer(e, opt);
+    }
     if (!r.ok) throw new Error(what + ' ' + r.status);
     var body = await withTimeout(r.json(), TIMEOUT_MS, what);
-    return opt.withTime ? { body: body, at: isoOf(r.headers.get('last-modified')) } : body;
+    if (post) return body;
+    e = memo[url] = { body: body, at: isoOf(hdr('last-modified')), etag: hdr('etag'), lm: hdr('last-modified'), h: {}, got: now, until: now };
+    KEEP.forEach(function (k) { var v = hdr(k); if (v) e.h[k] = v; });
+    e.until = now + freshFor(hdr, now);
+    return answer(e, opt);
   }
+  function clearCache() { memo = {}; }
 
   function minutesUTC(iso) {
     var t = new Date(iso);
@@ -53,12 +91,12 @@
   }
 
   /* M = WC_MAP, prev = the WC_LIVE being replaced.
-     opts: headers, fetch, killers ({k, kc, kr, ka, co, meta} or null), onStep('esi' | 'names'). */
+     opts: headers, fetch, revalidate, killers ({k, kc, kr, ka, co, meta} or null), onStep('esi' | 'names'). */
   async function buildLive(M, prev, opts) {
     opts = opts || {};
     prev = prev || {};
     var hdr = opts.headers || {}, step = opts.onStep || function () {};
-    var get = function (url, o) { o = o || {}; o.headers = hdr; o.fetch = opts.fetch; return getJson(url, o); };
+    var get = function (url, o) { o = o || {}; o.headers = hdr; o.fetch = opts.fetch; o.revalidate = !!opts.revalidate; return getJson(url, o); };
     var kept = {};
     M.s.forEach(function (s) { kept[s[0]] = true; });
 
@@ -70,10 +108,10 @@
       get(ESI + '/sovereignty/campaigns' + DS),
       get(ESI + '/universe/system_kills' + DS, { withTime: true }),
       get(ESI + '/universe/system_jumps' + DS, { withTime: true }),
-      get(EVESCOUT).catch(function () { return null; }),  // the map works without it
+      get(EVESCOUT, { withTime: true }).catch(function () { return null; }),  // the map works without it
       get(COALITIONS).catch(function () { return null; })
     ]);
-    var sovmap = res[0], fw = res[2], campaigns = res[3], kills = res[4], jumps = res[5], scout = res[6];
+    var sovmap = res[0], fw = res[2], campaigns = res[3], kills = res[4], jumps = res[5], scoutR = res[6], scout = scoutR && scoutR.body;
     var cl = prev.cl || null, newCl = res[7];
     if (newCl && Array.isArray(newCl.coalitions) && (!cl || String(newCl.updated || '') >= String(cl.updated || ''))) cl = newCl;
     var hubs = {};
@@ -177,7 +215,7 @@
       kr: K ? K.kr : prev.kr || {},
       ka: ka,
       bm: prev.bm || [],
-      wh: { at: scout ? now.replace(/\.\d+Z$/, 'Z') : (prev.wh && prev.wh.at) || '', list: whs },
+      wh: { at: scout ? new Date(scoutR.got).toISOString().replace(/\.\d+Z$/, 'Z') : (prev.wh && prev.wh.at) || '', list: whs },
       camp: campaigns.filter(function (c) { return kept[c.solar_system_id]; }).map(function (c) {
         return [c.solar_system_id, c.event_type || '', c.defender_id != null && ai[c.defender_id] != null ? ai[c.defender_id] : -1,
           c.start_time || '', c.defender_score || 0, c.attackers_score || 0];
@@ -187,5 +225,5 @@
     };
   }
 
-  return { buildLive: buildLive, getJson: getJson, REPO: REPO };
+  return { buildLive: buildLive, getJson: getJson, clearCache: clearCache, REPO: REPO };
 });

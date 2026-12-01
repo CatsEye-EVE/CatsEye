@@ -59,6 +59,9 @@ Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovere
 | `+` `−` `All` `Jita` | Zoom, whole map, Jita in the middle |
 | `Clear route` `Clear drawing` | Shown when there is a route or a drawing to remove |
 | Pen | Drawing tools |
+| Buttons at the top of the right panel | Open that window and scroll to it. A window already in view folds; the last button folds all |
+| Window headers | Stay at the top of the panel while you scroll, so a long route folds from anywhere |
+| The panel's left edge | Drag to resize, double-click for the default width. Wide and ultrawide screens start wider |
 
 ## Routes
 
@@ -121,6 +124,8 @@ light years. Every stop shows its NPC stations.
 | Links | Alliance, corporation and place names open zKillboard |
 | Faction warfare | Occupier, status, contest %, frontline class |
 | Lancers | Killmails with a Lancer Dreadnought in the last 30 days (lowsec and nullsec) |
+
+Facilities and kill times fold from their headers and stay folded.
 
 ## Agent Finder
 
@@ -219,6 +224,9 @@ is out.
 
 The badge in the top right says how old the map is: LIVE, then minutes or hours. If a download fails,
 for example during ESI's daily downtime at 11:00 UTC, the map keeps the last data and says what failed.
+
+Live data follows each server's cache headers (EVE-Scout 5 minutes, ESI up to an hour). A refresh inside that
+time sends nothing; after it, only a check whether anything changed.
 
 ## Data sources
 

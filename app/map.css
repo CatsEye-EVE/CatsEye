@@ -38,10 +38,14 @@ button { cursor: pointer; }
 .app {
   height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  --side-w: 380px;
+  grid-template-columns: minmax(0, 1fr) min(var(--side-w), 50vw);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: "bar bar" "stage side";
 }
+/* wide and ultrawide screens give the panel more room; a dragged width (inline --side-w) wins */
+@media (min-width: 2200px) { .app { --side-w: 440px; } }
+@media (min-aspect-ratio: 2/1) and (min-width: 1700px) { .app { --side-w: clamp(440px, 19vw, 580px); } }
 
 /* top bar: Neocom-like strip, dark with a hairline below, uppercase labels */
 .bar {
@@ -139,13 +143,43 @@ button { cursor: pointer; }
 .side {
   grid-area: side; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: 8px;
-  padding-block: 10px 16px; padding-left: 10px;
+  padding-block: 0 16px; padding-left: 10px;
   padding-right: max(12px, env(safe-area-inset-right, 0px));
   background: #07090c; border-left: 1px solid var(--line);
 }
 .sheet-toggle { display: none; }
-details.card { background: var(--win); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); }
+/* window buttons: stick to the top of the panel; card headers stick right under them.
+   4 x 2 in a normal panel, one row once the panel is wide enough */
+.side { container: side / inline-size; }
+.side-nav {
+  position: sticky; top: 0; z-index: 4;
+  padding: 10px 0 6px;
+  display: flex; align-items: stretch; gap: 3px;
+  background: #07090c; box-shadow: 0 7px 8px -8px rgba(0, 0, 0, 0.95);
+}
+.side-nav:empty { display: none; }
+.sn-grid { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, auto); gap: 3px; }
+@container side (min-width: 500px) { .sn-grid { grid-template-columns: repeat(8, auto); justify-content: start; } }
+@container side (min-width: 420px) { html[lang="ko"] .sn-grid, html[lang="en"] .sn-grid { grid-template-columns: repeat(8, auto); justify-content: start; } }
+.side-nav .sn { border: 1px solid var(--line); background: #0b1014; color: var(--muted); padding: 0 5px; font-size: 11px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-nav .sn:hover:not(:disabled) { color: var(--text); border-color: var(--line2); }
+.side-nav .sn:disabled { color: var(--dim); opacity: 0.55; cursor: default; }
+.side-nav .sn.on { color: #e4ecf0; border-color: rgba(79, 184, 212, 0.55); background: rgba(79, 184, 212, 0.1); }
+.side-nav .sn-fold { flex: none; margin-left: auto; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; }
+.side-nav .sn-fold svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* drag handle on the panel's left edge */
+.side-grip { grid-area: side; justify-self: start; width: 9px; margin-left: -5px; z-index: 6; cursor: col-resize; touch-action: none; }
+.side-grip:hover, .side-grip.drag, .side-grip:focus-visible { background: linear-gradient(90deg, transparent 4px, var(--accent) 4px, var(--accent) 6px, transparent 6px); outline: none; }
+.app.v-mkt .side-grip { display: none; }
+/* folded help text inside a window */
+details.tip > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+details.tip > summary::-webkit-details-marker { display: none; }
+details.tip > summary::before { content: "?"; width: 14px; height: 14px; border: 1px solid var(--line2); border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; line-height: 1; }
+details.tip > summary:hover, details.tip[open] > summary { color: var(--text); }
+details.tip[open] > summary { margin-bottom: 4px; }
+details.card { background: var(--win); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); scroll-margin-top: calc(var(--nav-h, 0px) + 4px); }
 details.card > summary {
+  position: sticky; top: var(--nav-h, 0px); z-index: 3;
   list-style: none; display: flex; align-items: center; gap: 8px;
   padding: 6px 10px; cursor: pointer; user-select: none;
   background: var(--win-head); border-bottom: 1px solid transparent;
@@ -211,6 +245,13 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .sysfac:empty { display: none; }
 .fac-head { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: flex; align-items: baseline; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
 .fac-head .zlink { margin-left: auto; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 11px; }
+.sec-head { cursor: pointer; user-select: none; align-items: center; }
+.sec-head::before { content: ""; flex: none; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--muted); transition: transform 0.12s; }
+.sysfac.folded .sec-head::before { transform: rotate(-90deg); }
+.sec-head:hover { color: var(--text); }
+.sec-sum { color: var(--dim); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.sysfac.folded > :not(.sec-head) { display: none; }
+@media (prefers-reduced-motion: reduce) { .sec-head::before { transition: none; } }
 .fac-line { color: var(--text); }
 .fac-types { color: var(--muted); font-size: 12px; }
 .fac-sub { margin-top: 4px; color: var(--muted); font-size: 11px; letter-spacing: 0.04em; }
@@ -390,7 +431,12 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
   .side.collapsed:has(#infoCard:not([hidden])) #measureCard { display: none; }
   .side.collapsed #infoCard .card-body > :not(.actions) { display: none; }
   .side.collapsed #measureCard .card-body { display: none; }
-  .sheet-toggle { display: block; align-self: center; border: 1px solid var(--line2); background: #0b1014; padding: 1px 16px; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .side-grip { display: none; }
+  .side-nav { padding-top: 6px; }
+  .side .sn-grid { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .side .sn-grid::-webkit-scrollbar { display: none; }
+  .side .sn-grid .sn { flex: none; }
+  .sheet-toggle { display: block; align-self: center; margin-top: 8px; border: 1px solid var(--line2); background: #0b1014; padding: 1px 16px; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
   .hint { display: none; }
   .map-legend { bottom: 8px; width: 176px; padding: 6px 8px; gap: 3px; }
   .map-legend .ramp, .map-legend .ramp-labels { display: none; }
