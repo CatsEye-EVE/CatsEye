@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noai, noimageai">
+<!-- head -->
+<title>Cat's Eye guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #05070a; --win: #0b1014; --win2: #0d1318; --line: #1d2a33; --line2: #2a3a45;
+    --text: #d7e2e7; --muted: #8ea3ad; --dim: #66787f; --accent: #4fb8d4; --good: #5fca86; --amber: #e3b341;
+    --ui: "Saira Semi Condensed", "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  html[lang="ko"] body { word-break: keep-all; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 var(--ui); -webkit-text-size-adjust: 100%; }
+  a { color: var(--accent); }
+  .g-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 18px; background: rgba(8, 11, 14, 0.96); border-bottom: 1px solid var(--line); }
+  .g-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #eef4f7; }
+  .g-brand img { width: 40px; height: 21px; }
+  .g-brand b { font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 15px; }
+  .g-ver { font-size: 12px; color: var(--muted); border: 1px solid var(--line2); padding: 0 6px; }
+  .g-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .g-end label { font-size: 12px; color: var(--muted); }
+  select { font: inherit; color: var(--text); background: #070a0d; border: 1px solid var(--line2); padding: 4px 6px; border-radius: 2px; }
+  .g-open { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1px solid var(--accent); background: rgba(79, 184, 212, 0.14); color: #e9f6fa; text-decoration: none; font-weight: 600; font-size: 13px; letter-spacing: 0.04em; }
+  .g-wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto; padding: 28px 22px 60px; }
+  .g-toc { position: sticky; top: 74px; align-self: start; max-height: calc(100vh - 90px); overflow-y: auto; border: 1px solid var(--line); background: var(--win); padding: 10px 0; }
+  .g-toc h2 { margin: 0 14px 6px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .g-toc ol { margin: 0; padding: 0; list-style: none; counter-reset: t; }
+  .g-toc li { counter-increment: t; }
+  .g-toc a { display: block; padding: 4px 14px; color: var(--text); text-decoration: none; font-size: 14px; }
+  .g-toc a::before { content: counter(t) ". "; color: var(--dim); }
+  .g-toc a:hover { background: rgba(79, 184, 212, 0.08); color: #fff; }
+  .g-head h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.2; color: #f2f8fb; letter-spacing: 0.02em; }
+  .g-head p { margin: 0 0 22px; color: var(--muted); }
+  .g-sec { border: 1px solid var(--line); background: var(--win); padding: 18px 22px 20px; margin-bottom: 18px; box-shadow: inset 2px 0 0 var(--accent); }
+  .g-sec h2 { margin: 0 0 10px; font-size: 21px; color: #f2f8fb; }
+  .g-sec p { margin: 0 0 10px; }
+  .g-steps, .g-list { margin: 0 0 12px; padding-left: 22px; }
+  .g-steps li, .g-list li { margin: 4px 0; }
+  .g-steps li::marker { color: var(--accent); font-weight: 700; }
+  .g-box { border: 1px solid var(--line2); background: var(--win2); padding: 10px 14px; margin: 12px 0; }
+  .g-box b { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
+  .g-box p { margin: 0; }
+  .g-ex { border-left: 3px solid var(--good); }
+  .g-ex b { color: var(--good); }
+  .g-tip { border-left: 3px solid var(--amber); }
+  .g-tip b { color: var(--amber); }
+  .g-pics { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; align-items: flex-start; }
+  .g-pic { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; border: 1px solid var(--line2); background: #000; }
+  .g-pic img { display: block; width: auto; height: auto; max-width: 100%; max-height: 700px; }
+  .g-qa dt { margin-top: 12px; font-weight: 700; color: #f2f8fb; }
+  .g-qa dd { margin: 2px 0 0; color: var(--text); }
+  kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line2); padding: 0 5px; background: #070a0d; }
+  .g-foot { max-width: 1180px; margin: 0 auto; padding: 0 22px 40px; color: var(--dim); font-size: 12px; line-height: 1.5; }
+  @media (max-width: 860px) {
+    .g-wrap { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px 14px 40px; }
+    .g-toc { position: static; max-height: none; }
+    .g-head h1 { font-size: 26px; }
+    .g-sec { padding: 14px 14px 16px; }
+    .g-end label { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="g-bar">
+  <a class="g-brand" href="./"><img src="app/mark.png" alt="" width="40" height="21"><b>Cat's Eye</b></a>
+  <span class="g-ver" id="gVer"></span>
+  <div class="g-end">
+    <label for="gLang" id="gLangL">Language</label>
+    <select id="gLang"></select>
+    <a class="g-open" id="gOpen" href="./">Open the map</a>
+  </div>
+</header>
+<div class="g-wrap">
+  <nav class="g-toc" aria-labelledby="gTocH"><h2 id="gTocH">Contents</h2><ol id="gToc"></ol></nav>
+  <main>
+    <div class="g-head"><h1 id="gTitle">Cat's Eye guide</h1><p id="gSub"></p></div>
+    <div id="gDoc"></div>
+  </main>
+</div>
+<footer class="g-foot">EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf. This is a fan-made tool, not affiliated with or endorsed by CCP hf.</footer>
+<script src="app/version.js"></script>
+<script src="app/guide.js"></script>
+</body>
+</html>

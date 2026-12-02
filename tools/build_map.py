@@ -6,7 +6,7 @@ Output
   data/map.js       WC_MAP, static: regions, constellations, systems, gates (CCP SDE)
   data/map_live.js  WC_LIVE, snapshot: sovereignty and hub ADM/timers, FW (ESI), distinct killers over 7 and
                     90 days (tools/killers.py cache), co-attacks, coalition list, default bookmarks
-  data/items.js     WC_ITEMS, every market item for the price tab; data/items_{ko,ru,ja,de,es}.js hold the names
+  data/items.js     WC_ITEMS, every market item for the price tab; data/items_<lang>.js hold the other languages' names
   data/sysinfo.js   WC_SYS, planets, moons, belts and NPC stations for the system card
   dist/map/         with --bundle: the claude.ai artifact (index.html with CSS/JS inline, map-static.json,
                     map-live.json, sysinfo.json)
@@ -14,12 +14,13 @@ Output
 Scope: k-space reachable from Jita by gates, plus Pochven (above Exordium on CCP's 2D map). No J-space, no
 closed Jove regions. Zarzakh is drawn but never routed through.
 
-Names are [ko, en, ru, ja, de, es] (names6) unless a row says otherwise; a missing translation is the English name.
+Names are one per LANGS entry, [ko, en, ru, ja, de, es, fr] ("names", lang_names()), unless a row says otherwise; a missing translation
+is the English name.
 
 WC_MAP
-  r   [[regionId, ko, en, ru, ja, de, es]]
-  c   [[constellationId, ko, en, regionIdx, ru, ja, de, es]]
-  s   [[systemId, ko, en, x2d, y2d, X, Y, Z, trueSec, constellationIdx, npcStations, ru, ja, de, es]]
+  r   [[regionId, names]]
+  c   [[constellationId, ko, en, regionIdx, ru, ja, de, es, fr]]
+  s   [[systemId, ko, en, x2d, y2d, X, Y, Z, trueSec, constellationIdx, npcStations, ru, ja, de, es, fr]]
       x2d/y2d: 2D map position / 1e15 (y north); X/Y/Z: 3D position in light years
   g   [i, j, ...] stargate pairs (system indices, each once)
   p   [[pochvenIdx, [candidateIdx, ...]]] C729 candidates per Pochven system; ps = 'manual' (Electus Matari
@@ -33,7 +34,7 @@ WC_LIVE
   sov {systemId: [allianceIdx|-1, factionId|0, adm, vulnStartUTC, vulnEndUTC]}
   dev {systemId: [military, industry, strategic (0-5), claimed since YYYY-MM-DD, alliance capital 0|1]}
   fw  {systemId: occupier};  fwx: {systemId: [occupier, owner, 0 uncontested|1 contested|2 vulnerable|3 captured, VP %]}
-  f   {factionId: names6}
+  f   {factionId: names}
   k / kc / kr / ka  {systemId / constellationId / regionId / allianceIdx: [killers7, killers90]}
   lz  {systemId: [killmails with a Lancer, Lancer attacking, Lancer lost, last day]} over lzd = [first day, last day]
   bm  [[systemId, colour, note]] default bookmarks
@@ -42,13 +43,13 @@ WC_LIVE
   wh  {at, list: [[hub 'thera'|'turnur', exitSystemId|0, exitName, exitClass, size, expiresAt, type,
        signature in the exit system, signature in Thera/Turnur]]}
 
-WC_ITEMS  {v, sde, g: [[marketGroupId, parentIdx|-1, ko, en, ru, ja, de, es]] (parents first),
+WC_ITEMS  {v, sde, g: [[marketGroupId, parentIdx|-1, names]] (parents first),
            t: [[typeId, groupIdx, m3, blueprint 0|1]], n: [English names in t order]}
-          WC_ITEMS_N.ko / .ru / .ja / .de / .es: names in t order, 0 = same as English
+          WC_ITEMS_N.<lang> for every LANGS entry but en: names in t order, 0 = same as English
 
-WC_SYS    {v, pt: [[planetTypeId, names6]], sv: [[serviceId, names6]], op: [[names6, serviceMask]],
-           co: [[names6, faIdx|-1, LP store 0|1, corporationId]], fa: [[factionId, names6]],
-           dv: [names6] (agent divisions),
+WC_SYS    {v, pt: [[planetTypeId, names]], sv: [[serviceId, names]], op: [[names, serviceMask]],
+           co: [[names, faIdx|-1, LP store 0|1, corporationId]], fa: [[factionId, names]],
+           dv: [names] (agent divisions),
            s: {systemId: [[ptIdx, count, ...], moons, belts, [station rows]]}}
           station row: [stationId, planet, moon|0, coIdx, opIdx, useOpName 0|1, refine %, security agents per
           level as 5 digits ('' if none), distribution levels | mining levels << 5,
@@ -115,10 +116,15 @@ def get_json(url, data=None, with_time=False):
 KO_NAMES = {'Pochven': '포치벤', 'Turnur': '터너'}
 
 
-def names6(n):
-    """[ko, en, ru, ja, de, es]; a missing translation falls back to English"""
+LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr']   # name columns, in this order in every row
+
+
+def lang_names(n):
+    """one name per LANGS entry; a missing translation falls back to English"""
     en = n.get('en', '')
-    return [KO_NAMES.get(en) or n.get('ko') or en, en, n.get('ru') or en, n.get('ja') or en, n.get('de') or en, n.get('es') or en]
+    out = [n.get(lang) or en for lang in LANGS]
+    out[0] = KO_NAMES.get(en) or out[0]
+    return out
 
 
 def build_static(zf):
@@ -151,11 +157,11 @@ def build_static(zf):
     for i in keep:
         o = systems[i]
         p, p2 = o['position'], o['position2D']
-        nm = names6(o['name'])
+        nm = lang_names(o['name'])
         out_s.append([i, nm[0], nm[1],
                       round(p2['x'] / 1e15, 1), round(p2['y'] / 1e15, 1),
                       round(p['x'] / LY, 3), round(p['y'] / LY, 3), round(p['z'] / LY, 3),
-                      round(o['securityStatus'], 3), ci[o['constellationID']], stations.get(i, 0), nm[2], nm[3], nm[4], nm[5]])
+                      round(o['securityStatus'], 3), ci[o['constellationID']], stations.get(i, 0)] + nm[2:])
     gates = []
     for i in keep:
         for j in adj[i]:
@@ -205,15 +211,15 @@ def build_static(zf):
         print('Pochven manual not reachable:', e)
     return {
         'v': 2,
-        'r': [[r] + names6(regions[r]['name']) for r in reg_ids],
-        'c': [[c] + names6(cons[c]['name'])[:2] + [ri[cons[c]['regionID']]] + names6(cons[c]['name'])[2:] for c in con_ids],
+        'r': [[r] + lang_names(regions[r]['name']) for r in reg_ids],
+        'c': [[c] + lang_names(cons[c]['name'])[:2] + [ri[cons[c]['regionID']]] + lang_names(cons[c]['name'])[2:] for c in con_ids],
         's': out_s,
         'g': gates,
         'p': out_p,
         'pc': [[k, round(c, 4)] for k, c in sorted(chance.items()) if c > 0],
         'ps': poch_src,
         'lt': sorted(o['_key'] for o in jl(zf, 'types.jsonl') if o.get('groupID') == LANCER_GROUP and o.get('published')),
-    }, systems, {o['_key']: names6(o['name']) for o in jl(zf, 'factions.jsonl')}
+    }, systems, {o['_key']: lang_names(o['name']) for o in jl(zf, 'factions.jsonl')}
 
 
 LANCER_GROUP = 4594   # Lancer Dreadnought (SDE groups)
@@ -372,7 +378,7 @@ def build_items(zf):
             order.append(g)
             queue.append(g)
     gi = {g: k for k, g in enumerate(order)}
-    groups = [[g, gi.get(mgs[g].get('parentGroupID'), -1)] + names6(mgs[g]['name']) for g in order]
+    groups = [[g, gi.get(mgs[g].get('parentGroupID'), -1)] + lang_names(mgs[g]['name']) for g in order]
     types.sort(key=lambda o: (gi[o['marketGroupID']], o['name'].get('en', '')))
 
     def m3(o):
@@ -382,10 +388,10 @@ def build_items(zf):
     t = [[o['_key'], gi[o['marketGroupID']], m3(o), 1 if category.get(o['groupID']) == 9 else 0] for o in types]
     en = [o['name'].get('en', '') for o in types]
     other = {}
-    for k, lang in ((0, 'ko'), (2, 'ru'), (3, 'ja'), (4, 'de'), (5, 'es')):
+    for k, lang in ((k, lang) for k, lang in enumerate(LANGS) if lang != 'en'):
         col = []
         for o, e in zip(types, en):
-            x = names6(o['name'])[k]
+            x = lang_names(o['name'])[k]
             col.append(0 if x == e else x)
         other[lang] = col
     sde = '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3]
@@ -435,7 +441,7 @@ def build_sysinfo(zf, system_ids):
 
     def short(n):   # "Planet (Temperate)" -> "Temperate"
         out = []
-        for x in names6(n):
+        for x in lang_names(n):
             m = re.search(r'[(（]([^)）]+)[)）]\s*$', x or '')
             out.append(m.group(1).strip() if m else x)
         return out
@@ -455,9 +461,9 @@ def build_sysinfo(zf, system_ids):
             fid = c.get('factionID')
             if fid and fid not in fa_idx:
                 fa_idx[fid] = len(fas)
-                fas.append([fid] + names6(factions_raw.get(fid, {'en': str(fid)})))
+                fas.append([fid] + lang_names(factions_raw.get(fid, {'en': str(fid)})))
             co_idx[co_id] = len(cos)
-            cos.append(names6(c.get('name', {'en': str(co_id)})) + [fa_idx[fid] if fid else -1, 1 if c.get('lpOfferTables') else 0, co_id])
+            cos.append(lang_names(c.get('name', {'en': str(co_id)})) + [fa_idx[fid] if fid else -1, 1 if c.get('lpOfferTables') else 0, co_id])
         return co_idx[co_id]
     stations = collections.defaultdict(list)
     for o in jl(zf, 'npcStations.jsonl'):
@@ -472,7 +478,7 @@ def build_sysinfo(zf, system_ids):
                 if sid in sv_bit:
                     mask |= 1 << sv_bit[sid]
             op_idx[op_id] = len(ops)
-            ops.append(names6(op.get('operationName', {})) + [mask])
+            ops.append(lang_names(op.get('operationName', {})) + [mask])
         owner = corp(co_id)
         refine = round((o.get('reprocessingEfficiency') or 0) * 100)
         ag = agents.get(o['_key'])
@@ -494,8 +500,8 @@ def build_sysinfo(zf, system_ids):
                 pc += [pt_idx[t], n]
         out[str(sys_id)] = [pc, rec[1] if rec else 0, rec[2] if rec else 0, st]
     return {'v': 1, 'pt': [[t] + short(names.get(t, {'en': str(t)})) for t in pts],
-            'sv': [[sid] + names6(services.get(sid, {'en': str(sid)})) for sid in SERVICES],
-            'op': ops, 'co': cos, 'fa': fas, 'dv': [[KO_DIVS.get(d, n[0])] + n[1:] for d, n in ((d, names6(divs.get(d, {'en': str(d)}))) for d in AGENT_DIVS)], 's': out}
+            'sv': [[sid] + lang_names(services.get(sid, {'en': str(sid)})) for sid in SERVICES],
+            'op': ops, 'co': cos, 'fa': fas, 'dv': [[KO_DIVS.get(d, n[0])] + n[1:] for d, n in ((d, lang_names(divs.get(d, {'en': str(d)}))) for d in AGENT_DIVS)], 's': out}
 
 
 def write_js(path, var, obj):

@@ -1,6 +1,6 @@
 # Cat's Eye
 
-English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · [Español](README.es.md)
+English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md)
 
 ![Cat's Eye](assets/banner.jpg)
 
@@ -29,9 +29,10 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 | [Faction warfare](#faction-warfare) | Occupiers, contested and vulnerable systems, frontline classes |
 | [Market](#market) | Five hubs side by side, order book, history, margins after fees, profit per jump |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
+| [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=en) | Every part step by step with real examples. The **?** button at the top of the map opens it |
 
-Languages: English, Korean, Russian, Japanese, German, Spanish. The page opens in your browser's language
-when it is one of the six, otherwise in English; the globe menu switches it.
+Languages: English, Korean, Russian, Japanese, German, Spanish, French. The page opens in your browser's
+language when it is one of the seven, otherwise in English; the globe menu switches it.
 
 ## Map
 
@@ -173,7 +174,7 @@ the median daily high of the last 7 days. Fees follow the fee settings. Jump fre
 the risk on the way are not counted.
 
 Lists for minerals, ice products, moon materials, fuel blocks, planetary materials, gas, salvage and PLEX,
-a watchlist and the whole market tree; any list can compare two hubs. Search works in all six
+a watchlist and the whole market tree; any list can compare two hubs. Search works in all seven
 languages. PLEX prices come from its cluster-wide market.
 
 Margins take fees off, as the in-game skill text gives them. Defaults: Accounting 5, Broker Relations 5.

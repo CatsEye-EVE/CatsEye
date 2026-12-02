@@ -128,7 +128,7 @@
       var names = null;
       if (c.names && typeof c.names === 'object') {
         names = {};
-        ['ko', 'en', 'ru', 'ja', 'de', 'es'].forEach(function (l) { if (typeof c.names[l] === 'string') names[l] = c.names[l].slice(0, 60); });
+        ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'].forEach(function (l) { if (typeof c.names[l] === 'string') names[l] = c.names[l].slice(0, 60); });
       }
       out.coalitions.push({
         key: String(c.key || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20) || 'c' + out.coalitions.length,

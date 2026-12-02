@@ -1,0 +1,119 @@
+(window.WCGuide = window.WCGuide || {}).en = {
+  title: "Cat's Eye guide",
+  sub: 'How to use each part, with real examples. The numbers in the examples are live data from 2 December 2026, so they will differ a little when you open the map.',
+  open: 'Open the map', toc: 'Contents', ex: 'Example', tip: 'Tip', lang: 'Language',
+  sections: [
+    { id: 'start', h: 'Getting started',
+      p: ['Cat\'s Eye comes as a web page that needs no install and as a Windows app that reads 90 days of killmails on your own PC. Both look the same.'],
+      list: [
+        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, bookmarks) and the layers (Turnur, Thera, Pochven exits, sov fights, gate camps).',
+        'At the <b>top right</b>, the LIVE badge says how fresh the data is. The people icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
+        'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
+        'The <b>right panel</b> stacks windows such as the system card, the route and the jump route. The buttons at its top take you straight to a window.'
+      ],
+      img: ['screen'],
+      tip: 'On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu.' },
+    { id: 'route', h: 'Planning a gate route',
+      steps: [
+        'Right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. You can also type its name in the search box at the top.',
+        'Right-click the system you want to reach and choose <b>Set as destination</b>.',
+        'The route window shows the shortest route and a safer one. The safer route counts every lowsec, nullsec or wormhole system it enters as 10,000 jumps, so it only goes there when nothing else connects.',
+        'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>.',
+        '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord.'
+      ],
+      ex: 'Jita to Amamake was 12 jumps on the shortest route, two of them through Thera: in at signature SAI-210 in Faurent, warp to JAO-735 inside Thera, and come out at QOF-456 in Eystur. The safer route, staying in highsec where it could, was 27 jumps.',
+      img: ['route'],
+      tip: 'Wormhole shortcuts only use holes that are open right now and fit your ship. Set your hull under <b>My ship size</b> in the route window. <b>To Thera</b> and <b>From Thera</b> make Thera the destination or the start.' },
+    { id: 'camps', h: 'Checking for gate camps',
+      p: ['Every 5 minutes the map reads zKillboard\'s last hour for the lowsec and nullsec systems on your route and for the system you selected. Only kills within 300 km of a stargate count as gate kills.'],
+      list: [
+        '<b>Red</b>: 2 or more kills on one gate within 30 minutes, or a kill by 4 or more pilots within 15. Treat it as a camp.',
+        '<b>Amber</b>: a gate kill somewhere in the last hour.',
+        '<b>Busy at this hour</b>: how many kills this system usually sees on this weekday around this time, shown even when nobody is camping right now.'
+      ],
+      ex: 'Around 08:55 EVE time on Wednesday 2 December, Amamake had no camp up but usually sees about 12 kills at that hour. A place like that deserves care even without a red mark.',
+      tip: 'Highsec is left out because kills there are mostly ganks. The <b>Gate camps</b> layer button shows how many red camps there are.' },
+    { id: 'jump', h: 'Capital jump routes',
+      steps: [
+        'In the jump route window, pick your ship class (dreadnought, carrier and force auxiliary, jump freighter and others) and your Jump Drive Calibration level.',
+        'Set the start and the destination with a right-click, as for gate routes.',
+        'Two routes appear side by side. <b>Fewest jumps</b> takes the fewest jumps; <b>Station stops</b> docks at every stop.',
+        '<b>Other systems</b> next to a stop swaps it for another system in range of both neighbours.'
+      ],
+      ex: 'A carrier at JDC V from Jita to Y-2ANO: fewest jumps was 7 jumps and 46.7 ly with 2 stops that have no station. Station stops took 8 jumps and 51.2 ly, with a dock at every stop.',
+      img: ['jump'],
+      tip: 'Citadel docking rights aren\'t public, so mark systems with your own structures through right-click → <b>Mark as dockable</b>, or count a whole coalition\'s sovereignty as dockable. Another option skips stops where a Lancer Dreadnought showed up on killmails in the last 30 days.' },
+    { id: 'system', h: 'The system card',
+      p: ['Click a system and its card opens on the right.'],
+      list: [
+        '<b>Facilities</b>: planets by type, moons, belts, NPC stations with their services (repair, cloning, reprocessing %, LP store and more) and mission agent levels.',
+        '<b>Activity</b>: the last hour\'s kills and jumps, how many pilots appeared on killmails over 7 and 90 days, and jumps to the trade hubs.',
+        '<b>Sovereignty</b>: the holding alliance and its ADM. Click ADM for the military, industry and strategic index, the day the claim began and whether it is the alliance capital.',
+        '<b>Kill times</b>: kills by weekday and hour in EVE time, the alliances and corporations doing most of the killing, and the busiest gates.'
+      ],
+      img: ['system', 'kills'],
+      tip: 'Alliance, corporation and place names open zKillboard.' },
+    { id: 'modes', h: 'Map modes and the legend',
+      list: [
+        '<b>Security</b>, <b>Sovereignty</b> and <b>Coalitions</b> colour the map by area. Coalition mode places alliances by who they shared killmails with over 90 days.',
+        '<b>7d kills</b>, <b>90d kills</b> and <b>Last hour</b> show activity as bigger, redder circles. The scale in the lower left gives the real numbers.',
+        '<b>FW</b> shows occupiers and how close each system is to flipping; <b>Bookmarks</b> shows only the colours you set.',
+        'In the legend window, click a coalition or alliance row to switch its colour off and on.'
+      ],
+      img: ['modes'] },
+    { id: 'agents', h: 'Finding agents',
+      steps: [
+        'In the Agent Finder window, pick a division (security, distribution, mining), a level, a faction or corporation, and highsec, lowsec or nullsec.',
+        'Matching NPC stations are listed nearest first from the selected system and marked on the map with violet diamonds.',
+        'An LP tag means the agent\'s corporation has its LP store in the same station. Switch the division to <b>LP stores</b> to look only for places to spend LP.'
+      ],
+      ex: 'Level 4 security agents of the Caldari State in highsec: 104 stations.',
+      img: ['agents'] },
+    { id: 'market', h: 'Reading the market',
+      steps: [
+        'Open the <b>Market</b> tab and search for an item. Every supported language and English work.',
+        'One table shows sell, buy, margin, the 7-day traded average, units per day and a confidence rating for Jita, Amarr, Dodixie, Rens and Hek.',
+        'Sell and buy are the price of 2% of a day\'s volume walked down the order book, not the single top order. When a small order sits on top, the price is tagged <b>by volume</b>.',
+        'A <b>!</b> marks a price far from the last week\'s real trades. Where only troll orders are left, no margin is shown.',
+        'The <b>Fees</b> button takes your Accounting and Broker Relations levels, standings and NPC station or player structure, and every margin uses them.'
+      ],
+      img: ['market', 'book'],
+      tip: 'The Orders tab below has an in-game style order book, and Price history has a daily chart and table. Press ☆ on items you check often to keep them in the watchlist.' },
+    { id: 'haul', h: 'Profit per jump',
+      steps: [
+        'On an item page, pick a ship and a route above the <b>Buy in … sell at another hub</b> table.',
+        'Ships: Blockade Runner, Deep Space Transport, Freighter or Jump Freighter. Routes: shortest by gates, highsec only, with Thera and Turnur, or jump drive.',
+        '<b>Into buy orders</b> fills the other hub\'s buy orders from the best price down. <b>As a sell order</b> sells at most a day\'s volume, at no more than the median daily high of the last 7 days.',
+        'Each hub gets jumps, units, profit, how full the hold is, and the profit per jump.'
+      ],
+      ex: 'Mobile Depots bought in Jita at 1,494,000 and listed as sell orders in Amarr (141 a day) cleared 113.91M ISK after fees. A jump freighter does it in 6 jumps, 18.99M per jump; a Deep Space Transport on highsec gates needs 34 jumps, about 3.35M per jump.',
+      img: ['haul'],
+      tip: 'Jump freighter fuel, jump fatigue and the risk on the way are not counted. Prices move, so check again before you load.' },
+    { id: 'draw', h: 'Drawing and shared rooms',
+      steps: [
+        'The pen on the left of the map opens the drawing tools. Lines and arrows snap to systems, and drawings stay in place when you pan or zoom.',
+        'Click the people icon at the top and <b>Create a room</b> to get a room code. Send the code or the link, and everyone draws on the same map.',
+        'While you are in a room, the icon shows how many are in it. Drawings travel through a public relay encrypted with the room code, and the relay keeps nothing.'
+      ],
+      img: ['draw'],
+      tip: 'If your alliance runs its own relay, put its wss:// address under <b>Your own relay</b> in the room window.' },
+    { id: 'save', h: 'Saving, web and Windows app',
+      list: [
+        'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. There is no login and no ESI sign-in.',
+        'The web page loads fresh data whenever you open it; killmail numbers are rebuilt every day at 12:23 UTC.',
+        'The Windows app reads 90 days of killmails on your PC, refreshes every 30 minutes and opens with the last data when you are offline.',
+        'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.'
+      ],
+      img: ['phone'],
+      tip: 'When a new version is out, the version next to the name in the Windows app turns amber; click it to download.' },
+    { id: 'faq', h: 'Questions',
+      qa: [
+        ['SmartScreen warns me when I start the Windows app.', 'The app isn\'t code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>. Every release lists SHA256 hashes if you want to compare.'],
+        ['The badge says "40 min ago" instead of LIVE.', 'After 15 minutes the badge shows the age of the data. Press the refresh icon. During ESI\'s daily downtime at 11:00 UTC a refresh can fail, and the map keeps the last data meanwhile.'],
+        ['My citadel isn\'t counted as dockable.', 'Structure access can\'t be read without an ESI login, so only NPC stations count by themselves. Use right-click → <b>Mark as dockable</b>.'],
+        ['A price has a ! next to it.', 'It is far from the last week\'s real trades, most likely a small troll order.'],
+        ['How do I get my corp\'s banner in the app?', 'Send a 1200×200 picture with a link or an in-game channel to <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
+        ['Where do bugs and ideas go?', 'In-game mail to Enso Mighty, or <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']
+      ] }
+  ]
+};

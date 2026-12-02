@@ -48,6 +48,14 @@
    "langs": [
     "es"
    ]
+  },
+  {
+   "name": "Cat's Eye",
+   "img": "assets/banners/ad-here-fr.webp",
+   "url": "mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner",
+   "langs": [
+    "fr"
+   ]
   }
  ],
  "notices": []

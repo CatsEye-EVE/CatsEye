@@ -7,10 +7,10 @@
   var st = { hub: 'jita', range: 90, page: null, sort: null, dir: -1, back: null, token: 0 };
   var rowData = {};   // hub key -> item index -> {sell, buy, chg7, vol, spark}
   var feeCfg = null;  // saved as wcmap:mktFees
-  var LANG_SRC = { ko: 'data/items_ko.js', ru: 'data/items_ru.js', ja: 'data/items_ja.js', de: 'data/items_de.js', es: 'data/items_es.js' };
-  var GNAME = { ko: 2, en: 3, ru: 4, ja: 5, de: 6, es: 7 };
-  var LOCALE = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES' };
-  var LIDX = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5 };
+  // same order as the name columns in the data (tools/build_map.py LANGS)
+  var LIDX = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
+  var LOCALE = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR' };
+  function langSrc(l) { return LIDX[l] != null && l !== 'en' ? 'data/items_' + l + '.js' : null; }
   var HISTORY_ROWS = 100;
   var ICON = 'https://images.evetech.net/types/';
   var C = { line: '#3fa9c6', band: 'rgba(63, 169, 198, 0.12)', vol: '#1f8ab3', volOn: '#4fb8d4', grid: '#1a232a', surface: '#0d1115' };
@@ -76,7 +76,7 @@
   function ensureData() {
     if (!itemsLoad) itemsLoad = (window.WC_ITEMS ? Promise.resolve() : loadScript('data/items.js')).then(prep);
     var l = lang(), N = window.WC_ITEMS_N || {};
-    var names = LANG_SRC[l] && !N[l] ? (langLoad[l] = langLoad[l] || loadScript(LANG_SRC[l])) : Promise.resolve();
+    var src = langSrc(l), names = src && !N[l] ? (langLoad[l] = langLoad[l] || loadScript(src)) : Promise.resolve();
     return Promise.all([itemsLoad, names]).then(function () { searchIdx = null; });
   }
   function prep() {
@@ -90,7 +90,7 @@
     for (var k = I.g.length - 1; k >= 0; k--) if (I.g[k][1] >= 0) I.count[I.g[k][1]] += I.count[k];   // parents come first
   }
   function itemName(k) { var N = window.WC_ITEMS_N, l = lang(), x = N && N[l] && N[l][k]; return x || I.n[k]; }
-  function groupName(g) { var r = I.g[g]; return r[GNAME[lang()]] || r[3]; }
+  function groupName(g) { var r = I.g[g], k = LIDX[lang()]; return (k != null && r[2 + k]) || r[3]; }
   function groupPath(g) { var p = []; while (g >= 0) { p.unshift(groupName(g)); g = I.g[g][1]; } return p.join(' › '); }
   function icon(k, size) {
     var r = I.t[k];

@@ -1,6 +1,6 @@
 # Cat's Eye
 
-[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · Deutsch · [Español](README.es.md)
+[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · Deutsch · [Español](README.es.md) · [Français](README.fr.md)
 
 ![Cat's Eye](assets/banner.jpg)
 
@@ -31,9 +31,10 @@ Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten.
 | [Fraktionskrieg](#fraktionskrieg) | Besatzer, umkämpfte und verwundbare Systeme, Frontklassen |
 | [Markt](#markt) | Fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
 | [Gemeinsam zeichnen](#gemeinsam-zeichnen) | Zeichenwerkzeuge auf der Karte und verschlüsselte Räume für FCs |
+| [Anleitung](https://catseye-eve.github.io/CatsEye/guide.html?lang=de) | Jeder Teil Schritt für Schritt mit echten Beispielen. Der Knopf **?** oben auf der Karte öffnet sie |
 
-Sprachen: Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch. Die Seite öffnet in der
-Browsersprache, wenn sie eine dieser sechs ist, sonst auf Englisch; das Globus-Menü wechselt sie.
+Sprachen: Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch, Französisch. Die Seite öffnet in der
+Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-Menü wechselt sie.
 
 ## Karte
 
@@ -179,7 +180,7 @@ eingerechnet.
 
 Listen für Mineralien, Eisprodukte, Mondmaterialien, Treibstoffblöcke, Planetenmaterialien, Gas, Bergung
 und PLEX, eine Beobachtungsliste und der ganze Marktbaum; jede Liste kann zwei Hubs vergleichen. Die Suche
-funktioniert in allen sechs Sprachen. PLEX-Preise kommen von seinem clusterweiten Markt.
+funktioniert in allen sieben Sprachen. PLEX-Preise kommen von seinem clusterweiten Markt.
 
 Margen ziehen die Gebühren so ab, wie sie im Skilltext im Spiel stehen. Standard: Accounting 5, Broker
 Relations 5.

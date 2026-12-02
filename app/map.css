@@ -106,6 +106,9 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .refresh button:disabled svg { animation: none; } }
 .refresh button:disabled { opacity: 0.55; cursor: progress; }
 .refresh-status { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.help-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; border: 1px solid var(--line2); background: #070a0d; color: var(--text); border-radius: var(--radius); }
+.help-btn svg { display: block; }
+.help-btn:hover, .help-btn:focus-visible { border-color: var(--accent); color: #fff; }
 
 /* map */
 .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: radial-gradient(1100px 700px at 50% 40%, rgba(40, 70, 90, 0.18), transparent 65%), var(--bg); }

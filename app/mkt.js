@@ -11,22 +11,22 @@
   var FUZZ = 'https://market.fuzzwork.co.uk/aggregates/';
   // hubs: system, station, region; corp and faction own the station (broker fee standings), names from the SDE
   var FACTION = {
-    caldari: ['칼다리 연합', 'Caldari State', 'Государство Калдари', 'カルダリ連合', 'Caldari State', 'Estado Caldari'],
-    amarr: ['아마르 제국', 'Amarr Empire', 'Амаррская Империя', 'アマー帝国', 'Amarr Empire', 'Imperio Amarr'],
-    gallente: ['갈란테 연방', 'Gallente Federation', 'Галлентская Федерация', 'ガレンテ連邦', 'Gallente Federation', 'Federación Gallente'],
-    minmatar: ['민마타 공화국', 'Minmatar Republic', 'Республика Минматар', 'ミンマター共和国', 'Minmatar Republic', 'República Minmatar']
+    caldari: ['칼다리 연합', 'Caldari State', 'Государство Калдари', 'カルダリ連合', 'Caldari State', 'Estado Caldari', 'État caldari'],
+    amarr: ['아마르 제국', 'Amarr Empire', 'Амаррская Империя', 'アマー帝国', 'Amarr Empire', 'Imperio Amarr', 'Empire amarr'],
+    gallente: ['갈란테 연방', 'Gallente Federation', 'Галлентская Федерация', 'ガレンテ連邦', 'Gallente Federation', 'Federación Gallente', 'Fédération gallente'],
+    minmatar: ['민마타 공화국', 'Minmatar Republic', 'Республика Минматар', 'ミンマター共和国', 'Minmatar Republic', 'República Minmatar', 'République minmatar']
   };
   var HUBS = [
     { key: 'jita', system: 30000142, station: 60003760, region: 10000002,
-      corp: ['칼다리 해군', 'Caldari Navy', 'Caldari Navy', 'カルダリ海軍', 'Caldari Navy', 'Armada Caldari'], faction: FACTION.caldari },
+      corp: ['칼다리 해군', 'Caldari Navy', 'Caldari Navy', 'カルダリ海軍', 'Caldari Navy', 'Armada Caldari', 'Caldari Navy'], faction: FACTION.caldari },
     { key: 'amarr', system: 30002187, station: 60008494, region: 10000043,
-      corp: ['황실', 'Emperor Family', 'Emperor Family', '皇族', 'Emperor Family', 'Familia Imperial'], faction: FACTION.amarr },
+      corp: ['황실', 'Emperor Family', 'Emperor Family', '皇族', 'Emperor Family', 'Familia Imperial', 'Emperor Family'], faction: FACTION.amarr },
     { key: 'dodixie', system: 30002659, station: 60011866, region: 10000032,
-      corp: ['연방 해군', 'Federation Navy', 'Federation Navy', '連邦海軍', 'Federation Navy', 'Armada de la Federación'], faction: FACTION.gallente },
+      corp: ['연방 해군', 'Federation Navy', 'Federation Navy', '連邦海軍', 'Federation Navy', 'Armada de la Federación', 'Federation Navy'], faction: FACTION.gallente },
     { key: 'rens', system: 30002510, station: 60004588, region: 10000030,
-      corp: ['브루터 부족', 'Brutor Tribe', 'Brutor Tribe', 'ブルートー部族', 'Brutor Tribe', 'Tribu Brutor'], faction: FACTION.minmatar },
+      corp: ['브루터 부족', 'Brutor Tribe', 'Brutor Tribe', 'ブルートー部族', 'Brutor Tribe', 'Tribu Brutor', 'Brutor Tribe'], faction: FACTION.minmatar },
     { key: 'hek', system: 30002053, station: 60005686, region: 10000042,
-      corp: ['바운들리스 크리에이션', 'Boundless Creation', 'Boundless Creation', 'バウンドレスクリエーション', 'Boundless Creation', 'Boundless Creation'], faction: FACTION.minmatar }
+      corp: ['바운들리스 크리에이션', 'Boundless Creation', 'Boundless Creation', 'バウンドレスクリエーション', 'Boundless Creation', 'Boundless Creation', 'Boundless Creation'], faction: FACTION.minmatar }
   ];
   var TIMEOUT_MS = 30000;
   // PLEX trades on one cluster-wide market (ESI region 19000001)

@@ -1,0 +1,119 @@
+(window.WCGuide = window.WCGuide || {}).es = {
+  title: "Guía de Cat's Eye",
+  sub: 'Cómo usar cada parte, con ejemplos reales. Los números de los ejemplos son datos del 2 de diciembre de 2026, así que al abrir el mapa serán un poco distintos.',
+  open: 'Abrir el mapa', toc: 'Contenido', ex: 'Ejemplo', tip: 'Consejo', lang: 'Idioma',
+  sections: [
+    { id: 'start', h: 'Primeros pasos',
+      p: ['Cat\'s Eye existe como página web sin instalación y como app de Windows que lee 90 días de killmails en tu propio PC. Las dos se ven igual.'],
+      list: [
+        'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, marcadores) y las capas (Turnur, Thera, salidas de Pochven, combates de soberanía, gatecamps).',
+        '<b>Arriba a la derecha</b>, la insignia EN VIVO dice lo recientes que son los datos. El icono de personas es la sala compartida, la flecha circular actualiza y el signo de interrogación abre esta guía.',
+        '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
+        'El <b>panel derecho</b> apila ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel llevan directo a cada ventana.'
+      ],
+      img: ['screen'],
+      tip: 'En el móvil el panel derecho baja a la parte inferior de la pantalla, y una pulsación larga sobre un sistema abre el menú del clic derecho.' },
+    { id: 'route', h: 'Planear una ruta por portales',
+      steps: [
+        'Haz clic derecho en un sistema del mapa (pulsación larga en el móvil) y elige <b>Fijar como inicio</b>. También puedes escribir su nombre en el buscador de arriba.',
+        'Haz clic derecho en el sistema al que quieres llegar y elige <b>Fijar como destino</b>.',
+        'La ventana de ruta muestra la ruta más corta y una más segura. La más segura cuenta cada sistema lowsec, nullsec o de agujero de gusano como 10.000 saltos, así que solo entra ahí si no hay otra conexión.',
+        'Para que las rutas no pasen por un sistema, elige <b>Evitar en rutas</b> en su menú.',
+        '<b>Guardar ruta</b> te deja revisar la misma ruta más tarde con datos frescos, y <b>Copiar como texto</b> da un texto para pegar en Discord.'
+      ],
+      ex: 'De Jita a Amamake, la ruta más corta fue de 12 saltos, dos de ellos por Thera: entrada por la señal SAI-210 en Faurent, warp a JAO-735 dentro de Thera y salida por QOF-456 en Eystur. La ruta más segura, por highsec, fue de 27 saltos.',
+      img: ['route'],
+      tip: 'Los atajos por agujero de gusano solo usan agujeros abiertos ahora y que admiten tu nave. El tamaño se elige en la ventana de ruta en <b>Tamaño de mi nave</b>. <b>A Thera</b> y <b>Desde Thera</b> fijan Thera como destino o inicio.' },
+    { id: 'camps', h: 'Comprobar gatecamps',
+      p: ['Cada 5 minutos el mapa lee la última hora de zKillboard para los sistemas lowsec y nullsec de tu ruta y para el sistema seleccionado. Solo cuenta como muerte en portal la que ocurre a menos de 300 km de un portal estelar.'],
+      list: [
+        '<b>Rojo</b>: 2 o más muertes en un portal en 30 minutos, o una muerte con 4 o más pilotos en 15. Tómalo como un campeo.',
+        '<b>Ámbar</b>: alguna muerte en un portal en la última hora.',
+        '<b>Movido a esta hora</b>: cuántas muertes suele haber en ese sistema este día de la semana a esta hora, aunque ahora nadie esté campeando.'
+      ],
+      ex: 'Hacia las 08:55 hora EVE del miércoles 2 de diciembre, Amamake no tenía campeo, pero a esa hora suele haber unas 12 muertes. Un sitio así merece cuidado aunque no haya marca roja.',
+      tip: 'Highsec queda fuera porque ahí las muertes suelen ser ganks. El botón de la capa <b>Gatecamps</b> muestra cuántos campeos rojos hay.' },
+    { id: 'jump', h: 'Rutas de salto para capitales',
+      steps: [
+        'En la ventana de ruta de salto, elige la clase de nave (superacorazado, portanaves y nave auxiliar, carguero de salto y otras) y tu nivel de Calibración de motor de salto.',
+        'Fija inicio y destino con clic derecho, igual que en las rutas por portales.',
+        'Aparecen dos rutas lado a lado. <b>Menos saltos</b> usa el menor número de saltos; <b>Por estaciones</b> atraca en cada parada.',
+        '<b>Otros sistemas</b> junto a una parada la cambia por otro sistema al alcance de ambos vecinos.'
+      ],
+      ex: 'Un portanaves con nivel V de Jita a Y-2ANO: menos saltos fueron 7 saltos y 46,7 a. l. con 2 paradas sin estación. Por estaciones fueron 8 saltos y 51,2 a. l., con atraque en cada parada.',
+      img: ['jump'],
+      tip: 'Los permisos de atraque en ciudadelas no son públicos, así que marca los sistemas con tus estructuras con clic derecho → <b>Marcar como atracable</b>, o cuenta como atracable toda la soberanía de una coalición. Otra opción salta las paradas donde un superacorazado lancer salió en killmails en los últimos 30 días.' },
+    { id: 'system', h: 'La ficha del sistema',
+      p: ['Haz clic en un sistema y su ficha se abre a la derecha.'],
+      list: [
+        '<b>Instalaciones</b>: planetas por tipo, lunas, cinturones, estaciones NPC con sus servicios (reparación, clonación, reprocesamiento en %, tienda de PL y más) y niveles de agentes de misión.',
+        '<b>Actividad</b>: muertes y saltos de la última hora, cuántos pilotos salieron en killmails en 7 y 90 días y saltos hasta los hubs.',
+        '<b>Soberanía</b>: la alianza propietaria y su ADM. Un clic en ADM muestra los índices militar, de industria y estratégico, el día desde el que se posee y si es la capital de la alianza.',
+        '<b>Horas de muertes</b>: muertes por día y hora en hora EVE, las alianzas y corporaciones que más matan y los portales más peligrosos.'
+      ],
+      img: ['system', 'kills'],
+      tip: 'Los nombres de alianzas, corporaciones y lugares abren zKillboard.' },
+    { id: 'modes', h: 'Modos del mapa y leyenda',
+      list: [
+        '<b>Seguridad</b>, <b>Soberanía</b> y <b>Coaliciones</b> colorean el mapa por zonas. El modo coaliciones asigna las alianzas por las killmails compartidas en 90 días.',
+        '<b>Muertes 7 d</b>, <b>Muertes 90 d</b> y <b>Última hora</b> muestran la actividad con círculos más grandes y más rojos. La escala de abajo a la izquierda da las cifras reales.',
+        '<b>FW</b> muestra los ocupantes y lo cerca que está cada sistema de cambiar de manos; <b>Marcadores</b> muestra solo tus colores.',
+        'En la ventana de leyenda, un clic en la fila de una coalición o alianza apaga y enciende su color.'
+      ],
+      img: ['modes'] },
+    { id: 'agents', h: 'Buscar agentes',
+      steps: [
+        'En el buscador de agentes, elige una división (seguridad, distribución, minería), un nivel, una facción o corporación y highsec, lowsec o nullsec.',
+        'Las estaciones NPC que encajan salen de la más cercana a la más lejana desde el sistema seleccionado y se marcan en el mapa con rombos violetas.',
+        'La etiqueta PL indica que la tienda de PL de la corporación del agente está en la misma estación. La división <b>Tiendas de PL</b> busca solo sitios donde gastar PL.'
+      ],
+      ex: 'Agentes de seguridad de nivel 4 del Estado Caldari en highsec: 104 estaciones.',
+      img: ['agents'] },
+    { id: 'market', h: 'Leer el mercado',
+      steps: [
+        'Abre la pestaña <b>Mercado</b> y busca un objeto. Funcionan todos los idiomas de la página y el inglés.',
+        'Una tabla muestra venta, compra, margen, media negociada de 7 días, unidades al día y una valoración de fiabilidad para Jita, Amarr, Dodixie, Rens y Hek.',
+        'Venta y compra son el precio del 2 % del volumen de un día recorriendo el libro de órdenes, no la primera orden suelta. Si arriba hay una orden pequeña, el precio lleva la marca <b>por volumen</b>.',
+        'Un <b>!</b> marca un precio lejos de las operaciones reales de la última semana. Donde solo quedan órdenes trampa no se muestra margen.',
+        'En <b>Comisiones</b> se ponen Contabilidad, Relaciones de correduría, prestigio y estación NPC o estructura de jugador; todos los márgenes los usan.'
+      ],
+      img: ['market', 'book'],
+      tip: 'Abajo, la pestaña Órdenes tiene un libro de órdenes como en el juego, y Historial de precios un gráfico diario con tabla. Pulsa ☆ en los objetos que miras a menudo para tenerlos en la lista de seguimiento.' },
+    { id: 'haul', h: 'Beneficio por salto',
+      steps: [
+        'En la página de un objeto, elige nave y ruta encima de la tabla <b>Comprar en … y vender en otro hub</b>.',
+        'Naves: nave de bloqueo, transporte del espacio profundo, carguero o carguero de salto. Rutas: la más corta por portales, solo highsec, con Thera y Turnur o con motor de salto.',
+        '<b>A órdenes de compra</b> llena las órdenes de compra del otro hub desde el mejor precio. <b>Como orden de venta</b> vende como mucho el volumen de un día, a no más que la mediana de los máximos diarios de los últimos 7 días.',
+        'Cada hub muestra saltos, unidades, beneficio, cuánto se llena la bodega y el beneficio por salto.'
+      ],
+      ex: 'Mobile Depot comprados en Jita a 1.494.000 y puestos a la venta en Amarr (141 al día) dejaron 113,91 M ISK tras comisiones. Un carguero de salto lo hace en 6 saltos, 18,99 M por salto; un transporte del espacio profundo por portales de highsec necesita 34 saltos, unos 3,35 M por salto.',
+      img: ['haul'],
+      tip: 'No se cuentan el combustible del carguero de salto, la fatiga de salto ni el riesgo en el camino. Los precios cambian, así que revisa otra vez antes de cargar.' },
+    { id: 'draw', h: 'Dibujar y salas compartidas',
+      steps: [
+        'El lápiz a la izquierda del mapa abre las herramientas de dibujo. Las líneas y flechas se ajustan a los sistemas, y los dibujos se quedan en su sitio al mover o hacer zoom.',
+        'Pulsa el icono de personas de arriba y <b>Crear sala</b> para obtener un código. Envía el código o el enlace y todos dibujan en el mismo mapa.',
+        'Mientras estás en una sala, el icono muestra cuántos hay. Los dibujos pasan cifrados con el código de sala por un relay público que no guarda nada.'
+      ],
+      img: ['draw'],
+      tip: 'Si tu alianza tiene su propio relay, pon su dirección wss:// en <b>Relay propio</b> dentro de la ventana de la sala.' },
+    { id: 'save', h: 'Guardado, web y app de Windows',
+      list: [
+        'Los colores de marcadores, los sistemas evitados, las rutas guardadas, los dibujos y los ajustes se quedan en este dispositivo. No hay inicio de sesión ni acceso por ESI.',
+        'La web carga datos frescos cada vez que la abres; las cifras de killmails se recalculan cada día a las 12:23 UTC.',
+        'La app de Windows lee 90 días de killmails en tu PC, se actualiza cada 30 minutos y sin conexión abre con los últimos datos.',
+        'El idioma se cambia arriba a la derecha: coreano, inglés, ruso, japonés, alemán, español y francés.'
+      ],
+      img: ['phone'],
+      tip: 'Cuando sale una versión nueva, el número de versión junto al nombre en la app de Windows se vuelve ámbar; haz clic para descargarla.' },
+    { id: 'faq', h: 'Preguntas',
+      qa: [
+        ['SmartScreen avisa al abrir la app de Windows.', 'La app aún no tiene firma de código. Elige <b>Más información</b> y luego <b>Ejecutar de todas formas</b>. Cada versión publica hashes SHA256 para comparar.'],
+        ['La insignia dice «hace 40 min» en vez de EN VIVO.', 'Pasados 15 minutos, la insignia muestra la antigüedad de los datos. Pulsa el icono de actualizar. Durante el mantenimiento diario de ESI a las 11:00 UTC puede fallar, y el mapa usa mientras tanto los últimos datos.'],
+        ['Mi ciudadela no cuenta como atracable.', 'El acceso a estructuras no se puede leer sin iniciar sesión en ESI, así que solo las estaciones NPC cuentan por sí solas. Usa clic derecho → <b>Marcar como atracable</b>.'],
+        ['Un precio lleva un !', 'Está lejos de las operaciones reales de la última semana; casi seguro es una orden trampa pequeña.'],
+        ['¿Cómo pongo el banner de mi corporación en la app?', 'Envía una imagen de 1200×200 con un enlace o un canal del juego a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
+        ['¿Dónde mando fallos e ideas?', 'Por correo dentro del juego a Enso Mighty o a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']
+      ] }
+  ]
+};

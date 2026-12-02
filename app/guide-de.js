@@ -1,0 +1,119 @@
+(window.WCGuide = window.WCGuide || {}).de = {
+  title: "Cat's Eye – Anleitung",
+  sub: 'So funktioniert jeder Teil, mit echten Beispielen. Die Zahlen in den Beispielen stammen vom 2. Dezember 2026 und weichen beim Öffnen der Karte etwas ab.',
+  open: 'Karte öffnen', toc: 'Inhalt', ex: 'Beispiel', tip: 'Tipp', lang: 'Sprache',
+  sections: [
+    { id: 'start', h: 'Erste Schritte',
+      p: ['Cat\'s Eye gibt es als Webseite ohne Installation und als Windows-App, die 90 Tage Killmails auf dem eigenen PC liest. Beide sehen gleich aus.'],
+      list: [
+        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Lesezeichen) und die Ebenen (Turnur, Thera, Pochven-Ausgänge, Souveränitätskämpfe, Gatecamps).',
+        '<b>Oben rechts</b> zeigt das LIVE-Abzeichen, wie frisch die Daten sind. Das Personen-Symbol ist der geteilte Raum, der Kreispfeil aktualisiert, das Fragezeichen öffnet diese Anleitung.',
+        '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
+        'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel springen direkt zum Fenster.'
+      ],
+      img: ['screen'],
+      tip: 'Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü.' },
+    { id: 'route', h: 'Eine Route über Sprungtore planen',
+      steps: [
+        'Ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Man kann den Namen auch oben ins Suchfeld tippen.',
+        'Das Zielsystem rechts anklicken und <b>Als Ziel setzen</b> wählen.',
+        'Das Routenfenster zeigt die kürzeste und eine sicherere Route. Die sicherere rechnet jedes Lowsec-, Nullsec- oder Wurmloch-System als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.',
+        'Um ein System zu umgehen, im Rechtsklick-Menü <b>In Routen meiden</b> wählen.',
+        'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord.'
+      ],
+      ex: 'Von Jita nach Amamake waren es auf der kürzesten Route 12 Sprünge, zwei davon durch Thera: hinein über die Signatur SAI-210 in Faurent, in Thera zu JAO-735 warpen und bei QOF-456 in Eystur herauskommen. Die sicherere Route über Highsec brauchte 27 Sprünge.',
+      img: ['route'],
+      tip: 'Wurmloch-Abkürzungen nutzen nur Löcher, die jetzt offen sind und zum Schiff passen. Die Schiffsgröße steht im Routenfenster unter <b>Meine Schiffsgröße</b>. <b>Nach Thera</b> und <b>Von Thera</b> machen Thera zum Ziel oder Start.' },
+    { id: 'camps', h: 'Gatecamps prüfen',
+      p: ['Alle 5 Minuten liest die Karte die letzte Stunde von zKillboard für die Lowsec- und Nullsec-Systeme der Route und für das gewählte System. Als Tor-Kill zählt nur ein Kill bis 300 km von einem Sprungtor.'],
+      list: [
+        '<b>Rot</b>: 2 oder mehr Kills an einem Tor in 30 Minuten oder ein Kill durch 4 oder mehr Piloten in 15 Minuten. Dort steht ein Camp.',
+        '<b>Orange</b>: irgendein Tor-Kill in der letzten Stunde.',
+        '<b>Zu dieser Stunde viel los</b>: wie viele Kills das System an diesem Wochentag um diese Zeit üblicherweise hat, auch wenn gerade niemand campt.'
+      ],
+      ex: 'Am Mittwoch, 2. Dezember, gegen 08:55 EVE-Zeit stand in Amamake kein Camp, aber üblich sind dort um diese Zeit etwa 12 Kills. So ein Ort verdient Vorsicht, auch ohne rote Markierung.',
+      tip: 'Highsec bleibt außen vor, weil Kills dort meist Ganks sind. Der Ebenen-Knopf <b>Gatecamps</b> zeigt die Zahl der roten Camps.' },
+    { id: 'jump', h: 'Sprungrouten für Capitals',
+      steps: [
+        'Im Fenster Sprungroute die Schiffsklasse (Dreadnought, Trägerschiff und Truppenunterstützer, Sprung-Frachter und andere) und die Stufe von Jump Drive Calibration wählen.',
+        'Start und Ziel wie bei Torrouten per Rechtsklick setzen.',
+        'Zwei Routen erscheinen nebeneinander. <b>Wenigste Sprünge</b> nimmt die wenigsten Sprünge; <b>Über Stationen</b> dockt an jedem Stopp an.',
+        '<b>Andere Systeme</b> neben einem Stopp ersetzt ihn durch ein System in Reichweite beider Nachbarn.'
+      ],
+      ex: 'Ein Trägerschiff mit JDC V von Jita nach Y-2ANO: wenigste Sprünge waren 7 Sprünge und 46,7 LJ mit 2 Stopps ohne Station. Über Stationen brauchte 8 Sprünge und 51,2 LJ, dafür kann man an jedem Stopp andocken.',
+      img: ['jump'],
+      tip: 'Andockrechte für Zitadellen sind nicht öffentlich. Systeme mit eigenen Strukturen per Rechtsklick → <b>Als andockbar markieren</b> kennzeichnen oder die ganze Souveränität einer Koalition als andockbar zählen. Eine weitere Option lässt Stopps aus, an denen in den letzten 30 Tagen ein Lancer-Dreadnought auf Killmails war.' },
+    { id: 'system', h: 'Die Systemkarte',
+      p: ['Ein Klick auf ein System öffnet rechts seine Karte.'],
+      list: [
+        '<b>Einrichtungen</b>: Planeten nach Typ, Monde, Asteroidengürtel, NPC-Stationen mit Diensten (Reparatur, Klonen, Aufbereitung in %, LP-Shop und mehr) und Stufen der Missionsagenten.',
+        '<b>Aktivität</b>: Kills und Sprünge der letzten Stunde, wie viele Piloten in 7 und 90 Tagen auf Killmails standen, Sprünge zu den Handelshubs.',
+        '<b>Souveränität</b>: die besitzende Allianz und ihr ADM. Ein Klick auf ADM zeigt Militär-, Industrie- und Strategieindex, den Tag, seit dem das System gehalten wird, und ob es der Allianz-Hauptsitz ist.',
+        '<b>Uhrzeiten der Kills</b>: Kills nach Wochentag und Stunde in EVE-Zeit, die Allianzen und Corporations mit den meisten Kills und die gefährlichsten Tore.'
+      ],
+      img: ['system', 'kills'],
+      tip: 'Namen von Allianzen, Corporations und Orten öffnen zKillboard.' },
+    { id: 'modes', h: 'Kartenmodi und Legende',
+      list: [
+        '<b>Sicherheit</b>, <b>Souveränität</b> und <b>Koalitionen</b> färben die Karte nach Gebiet. Der Koalitionsmodus ordnet Allianzen nach gemeinsamen Killmails aus 90 Tagen zu.',
+        '<b>7-Tage-Kills</b>, <b>90-Tage-Kills</b> und <b>Letzte Stunde</b> zeigen Aktivität als größere, rötere Kreise. Die Skala unten links nennt die echten Zahlen.',
+        '<b>FW</b> zeigt Besatzer und wie nah ein System dem Wechsel ist; <b>Lesezeichen</b> zeigt nur die eigenen Farben.',
+        'Im Legendenfenster schaltet ein Klick auf eine Koalitions- oder Allianzzeile ihre Farbe aus und wieder ein.'
+      ],
+      img: ['modes'] },
+    { id: 'agents', h: 'Agenten finden',
+      steps: [
+        'In der Agentensuche Abteilung (Sicherheit, Vertrieb, Bergbau), Stufe, Fraktion oder Corporation sowie Highsec, Lowsec oder Nullsec wählen.',
+        'Passende NPC-Stationen stehen nach Nähe zum gewählten System sortiert in der Liste und als violette Rauten auf der Karte.',
+        'Ein LP-Etikett heißt, dass der LP-Shop der Corporation des Agenten in derselben Station ist. Die Abteilung <b>LP-Shops</b> sucht nur Orte zum Ausgeben von LP.'
+      ],
+      ex: 'Sicherheitsagenten der Stufe 4 des Caldari State im Highsec: 104 Stationen.',
+      img: ['agents'] },
+    { id: 'market', h: 'Den Markt lesen',
+      steps: [
+        'Den Tab <b>Markt</b> öffnen und einen Gegenstand suchen. Alle Sprachen der Seite und Englisch funktionieren.',
+        'Eine Tabelle zeigt Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag und eine Verlässlichkeitsbewertung für Jita, Amarr, Dodixie, Rens und Hek.',
+        'Verkauf und Kauf sind der Preis für 2 % einer Tagesmenge, durch das Orderbuch gerechnet, nicht der einzelne oberste Auftrag. Liegt oben ein kleiner Auftrag, steht beim Preis <b>nach Volumen</b>.',
+        'Ein <b>!</b> markiert einen Preis weit weg von den echten Abschlüssen der letzten Woche. Wo nur Lockaufträge übrig sind, wird keine Marge gezeigt.',
+        'Unter <b>Gebühren</b> trägt man Accounting, Broker Relations, Ansehen und NPC-Station oder Spielerstruktur ein; jede Marge rechnet damit.'
+      ],
+      img: ['market', 'book'],
+      tip: 'Unten im Tab Aufträge steht ein Orderbuch wie im Spiel, im Tab Preisentwicklung ein Tagesdiagramm mit Tabelle. Häufig genutzte Gegenstände mit ☆ auf die Beobachtungsliste setzen.' },
+    { id: 'haul', h: 'Gewinn pro Sprung',
+      steps: [
+        'Auf der Seite eines Gegenstands über der Tabelle <b>In … kaufen, an einem anderen Hub verkaufen</b> Schiff und Route wählen.',
+        'Schiffe: Blockade Runner, Deep Space Transport, Frachter oder Sprung-Frachter. Routen: kürzeste über Tore, nur Highsec, mit Thera und Turnur oder per Sprungantrieb.',
+        '<b>In Kaufaufträge</b> bedient die Kaufaufträge des anderen Hubs vom besten Preis abwärts. <b>Als Verkaufsauftrag</b> verkauft höchstens eine Tagesmenge zu höchstens dem Median der Tageshöchstpreise der letzten 7 Tage.',
+        'Jeder Hub zeigt Sprünge, Stück, Gewinn, Füllstand des Frachtraums und den Gewinn pro Sprung.'
+      ],
+      ex: 'Mobile Depots, in Jita zu 1.494.000 gekauft und in Amarr als Verkaufsauftrag eingestellt (141 pro Tag), brachten nach Gebühren 113,91 Mio. ISK. Ein Sprung-Frachter schafft das in 6 Sprüngen, 18,99 Mio. pro Sprung; ein Deep Space Transport über Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung.',
+      img: ['haul'],
+      tip: 'Treibstoff des Sprung-Frachters, Sprungmüdigkeit und das Risiko unterwegs sind nicht eingerechnet. Preise ändern sich, also vor dem Beladen noch einmal prüfen.' },
+    { id: 'draw', h: 'Zeichnen und geteilte Räume',
+      steps: [
+        'Der Stift links auf der Karte öffnet die Zeichenwerkzeuge. Linien und Pfeile rasten an Systemen ein, und Zeichnungen bleiben beim Verschieben und Zoomen an ihrem Platz.',
+        'Oben auf das Personen-Symbol klicken und <b>Raum erstellen</b> wählen, um einen Raumcode zu bekommen. Code oder Link verschicken, und alle zeichnen auf derselben Karte.',
+        'Solange man im Raum ist, zeigt das Symbol die Zahl der Teilnehmer. Zeichnungen laufen mit dem Raumcode verschlüsselt über ein öffentliches Relay, das nichts speichert.'
+      ],
+      img: ['draw'],
+      tip: 'Betreibt die Allianz ein eigenes Relay, dessen wss://-Adresse im Raumfenster unter <b>Eigenes Relay</b> eintragen.' },
+    { id: 'save', h: 'Speichern, Web und Windows-App',
+      list: [
+        'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Es gibt keinen Login und keine ESI-Anmeldung.',
+        'Die Webseite lädt bei jedem Öffnen frische Daten; die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet.',
+        'Die Windows-App liest 90 Tage Killmails auf dem PC, aktualisiert alle 30 Minuten und startet offline mit den letzten Daten.',
+        'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.'
+      ],
+      img: ['phone'],
+      tip: 'Ist eine neue Version da, wird die Versionsanzeige neben dem Namen in der Windows-App orange; ein Klick lädt sie herunter.' },
+    { id: 'faq', h: 'Fragen',
+      qa: [
+        ['SmartScreen warnt beim Start der Windows-App.', 'Die App ist noch nicht codesigniert. <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b> wählen. Jedes Release nennt SHA256-Prüfsummen zum Vergleichen.'],
+        ['Statt LIVE steht „vor 40 Min.“ da.', 'Nach 15 Minuten zeigt das Abzeichen das Alter der Daten. Das Aktualisieren-Symbol drücken. Während der täglichen ESI-Downtime um 11:00 UTC kann das scheitern; die Karte nutzt dann die letzten Daten.'],
+        ['Meine Zitadelle zählt nicht als andockbar.', 'Zugriffsrechte auf Strukturen sind ohne ESI-Login nicht lesbar, daher zählen nur NPC-Stationen von selbst. Rechtsklick → <b>Als andockbar markieren</b> nutzen.'],
+        ['Neben einem Preis steht ein !', 'Er liegt weit weg von den echten Abschlüssen der letzten Woche, meist ein kleiner Lockauftrag.'],
+        ['Wie kommt das Banner meiner Corp in die App?', 'Ein Bild in 1200×200 mit Link oder Chatkanal im Spiel an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a> schicken.'],
+        ['Wohin mit Fehlern und Ideen?', 'Per Mail im Spiel an Enso Mighty oder an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']
+      ] }
+  ]
+};

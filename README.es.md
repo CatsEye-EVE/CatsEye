@@ -1,6 +1,6 @@
 # Cat's Eye
 
-[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · Español
+[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · Español · [Français](README.fr.md)
 
 ![Cat's Eye](assets/banner.jpg)
 
@@ -31,9 +31,10 @@ Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos person
 | [Guerra de facciones](#guerra-de-facciones) | Ocupantes, sistemas en disputa y vulnerables, clases del frente |
 | [Mercado](#mercado) | Cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
 | [Dibujar juntos](#dibujar-juntos) | Herramientas de dibujo sobre el mapa y salas cifradas para FC |
+| [Guía](https://catseye-eve.github.io/CatsEye/guide.html?lang=es) | Cada parte paso a paso con ejemplos reales. El botón **?** de arriba del mapa la abre |
 
-Idiomas: inglés, coreano, ruso, japonés, alemán y español. La página se abre en el idioma del navegador si es
-uno de los seis y, si no, en inglés; el menú del globo lo cambia.
+Idiomas: inglés, coreano, ruso, japonés, alemán, español y francés. La página se abre en el idioma del navegador
+si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.
 
 ## Mapa
 
@@ -177,7 +178,7 @@ riesgo en el camino.
 
 Listas de minerales, productos de hielo, materiales lunares, bloques de combustible, materiales planetarios,
 gas, materiales recuperados y PLEX, una lista de seguimiento y todo el árbol del mercado; cualquier lista puede
-comparar dos hubs. La búsqueda funciona en los seis idiomas. Los precios de PLEX vienen de su mercado común a
+comparar dos hubs. La búsqueda funciona en los siete idiomas. Los precios de PLEX vienen de su mercado común a
 todo el clúster.
 
 Los márgenes descuentan las comisiones tal como las da el texto de las habilidades en el juego. Por defecto:

@@ -5,11 +5,14 @@
   'use strict';
 
   var TX = window.WCText;
-  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es'], LI = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5 };
-  var TZ = { ko: 540, en: 0, ru: 0, ja: 540, de: 0, es: 0 };   // KST and JST; EVE time (UTC) for the rest
-  var LOCALE = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES' };
-  // WC_SYS rows start with six names (tools/build_map.py)
-  var OP_MASK = 6, CO_FA = 6, CO_LP = 7, CO_ID = 8;
+  // the order of name columns in the data and of i18n entries (tools/build_map.py LANGS)
+  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'], LI = {}, NL = LANGS.length;
+  LANGS.forEach(function (l, i) { LI[l] = i; });
+  var TZ_OFF = { ko: 540, ja: 540 };   // KST and JST; EVE time (UTC) for the rest
+  var LOCALE = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR' };
+  // WC_SYS rows start with one name per language
+  var OP_MASK = NL, CO_FA = NL, CO_LP = NL + 1, CO_ID = NL + 2;
+  function tzOff() { return TZ_OFF[lang] || 0; }
   // Base jump range in light years (SDE attribute jumpDriveRange); Jump Drive Calibration +20% per level.
   var SHIPS = [
     { id: 'cap', base: 3.5 }, { id: 'cmd', base: 3.75 }, { id: 'lancer', base: 4.0 }, { id: 'super', base: 3.0 }, { id: 'blops', base: 4.0 }, { id: 'jf', base: 5.0 }
@@ -71,7 +74,7 @@
   function hhmm(min) { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
   function when(iso) {   // "11/29 18:41" in the language's time zone
     var ms = Date.parse(iso); if (isNaN(ms)) return '';
-    var d = new Date(ms + TZ[lang] * 60000);
+    var d = new Date(ms + tzOff() * 60000);
     return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
   }
   function lerpColor(a, b, k) {
@@ -117,10 +120,11 @@
   // ---------- data ----------
   function prep() {
     byId = {}; indieCache = {};
-    regions = M.r.map(function (r) { return { id: r[0], nm: [r[1], r[2], r[3] || r[2], r[4] || r[2], r[5] || r[2], r[6] || r[2]], en: r[2], sx: 0, sy: 0, n: 0 }; });
-    cons = M.c.map(function (c) { return { id: c[0], nm: [c[1], c[2], c[4] || c[2], c[5] || c[2], c[6] || c[2], c[7] || c[2]], r: c[3], sx: 0, sy: 0, n: 0 }; });
+    var names = function (row, from, en) { var out = []; for (var k = 0; k < NL - 2; k++) out.push(row[from + k] || en); return out; };   // ru onwards
+    regions = M.r.map(function (r) { return { id: r[0], nm: [r[1], r[2]].concat(names(r, 3, r[2])), en: r[2], sx: 0, sy: 0, n: 0 }; });
+    cons = M.c.map(function (c) { return { id: c[0], nm: [c[1], c[2]].concat(names(c, 4, c[2])), r: c[3], sx: 0, sy: 0, n: 0 }; });
     S = M.s.map(function (r, i) {
-      var s = { i: i, id: r[0], nm: [r[1], r[2], r[11] || r[2], r[12] || r[2], r[13] || r[2], r[14] || r[2]], en: r[2], x: r[3], y: -r[4], X: r[5], Y: r[6], Z: r[7], sec: r[8], c: r[9], st: r[10] };
+      var s = { i: i, id: r[0], nm: [r[1], r[2]].concat(names(r, 11, r[2])), en: r[2], x: r[3], y: -r[4], X: r[5], Y: r[6], Z: r[7], sec: r[8], c: r[9], st: r[10] };
       s.ds = dispSec(s.sec);
       s.r = cons[s.c].r;
       s.poch = regions[s.r].en === 'Pochven';
@@ -1997,7 +2001,7 @@
   function zBody(d) {
     var act = d && d.activity, h = '';
     if (act && act.max > 0) {
-      var off = Math.round(TZ[lang] / 60), grid = [], byH = [], byD = [], max = 0, dd, hh;
+      var off = Math.round(tzOff() / 60), grid = [], byH = [], byD = [], max = 0, dd, hh;
       for (dd = 0; dd < 7; dd++) { grid.push([]); byD.push(0); for (hh = 0; hh < 24; hh++) grid[dd].push(0); }
       for (hh = 0; hh < 24; hh++) byH.push(0);
       for (dd = 0; dd < 7; dd++) for (hh = 0; hh < 24; hh++) {
@@ -2121,7 +2125,7 @@
       var cn = s.sov.a.coal && !s.sov.a.coal.solo ? coalName(s.sov.a.coal) : t('indie');
       h += '<dt>' + esc(t('sov')) + '</dt><dd><span class="sw-inline" style="background:' + allianceColor(s.sov.a) + '"></span>' + zk('alliance', s.sov.a.id, s.sov.a.name) + ' <span class="chip">' + esc(cn) + '</span></dd>';
       if (s.sov.adm) h += '<dt>ADM</dt><dd>' + admHtml(s.sov) + '</dd>';
-      if (s.sov.vs >= 0) h += '<dt>' + esc(t('vuln')) + '</dt><dd><span class="num">' + hhmm(s.sov.vs + TZ[lang]) + '–' + hhmm(s.sov.ve + TZ[lang]) + '</span> ' + esc(t('tz')) + '</dd>';
+      if (s.sov.vs >= 0) h += '<dt>' + esc(t('vuln')) + '</dt><dd><span class="num">' + hhmm(s.sov.vs + tzOff()) + '–' + hhmm(s.sov.ve + tzOff()) + '</span> ' + esc(t('tz')) + '</dd>';
     } else if (s.sov && s.sov.f) {
       h += '<dt>' + esc(s.ds <= 0 ? t('npcNull') : t('owner')) + '</dt><dd>' + esc(factionName(s.sov.f)) + '</dd>';
     }
@@ -2390,6 +2394,19 @@
     var j = S.length ? jitaIdx() : -1;
     $('zjita').textContent = j >= 0 ? nm(S[j]) : 'Jita';
     if ($('dlWin')) $('dlWin').title = t('dl.title');
+    renderHelp();
+  }
+  // guide page: beside the page on the web and in file pages, on the public site in the app and on claude.ai
+  function webBase() {
+    var parts = ((window.WCLive && window.WCLive.REPO) || 'CatsEye-EVE/CatsEye').split('/');
+    return 'https://' + parts[0].toLowerCase() + '.github.io/' + parts[1] + '/';
+  }
+  function renderHelp() {
+    var a = $('help');
+    if (!a) return;
+    var local = !isDesktop && !onClaude && /^(https?|file):$/.test(location.protocol);
+    a.href = (local ? '' : webBase()) + 'guide.html?lang=' + lang;
+    a.title = t('help');
   }
   function setLang(l) {
     lang = LANGS.indexOf(l) >= 0 ? l : 'en';
@@ -2432,8 +2449,7 @@
   // corporation and alliance banners and notices from the public site (app/promo.js); the web build reads its own copy
   function initPromo() {
     if (!window.WCPromo || onClaude) return;
-    var repo = (window.WCLive && window.WCLive.REPO) || 'CatsEye-EVE/CatsEye', parts = repo.split('/');
-    var web = /\.github\.io$/.test(location.hostname) ? '' : 'https://' + parts[0].toLowerCase() + '.github.io/' + parts[1] + '/';
+    var web = /\.github\.io$/.test(location.hostname) ? '' : webBase();
     var src = load('bannerSrc', null);   // local tests only
     window.WCPromo.init({ el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
       src: typeof src === 'string' && src ? src : web + 'data/banners.json' });
@@ -2444,7 +2460,6 @@
   // drawing tools and rooms (app/draw.js) need the view transform
   function initDraw() {
     if (!window.WCDraw) return;
-    var repo = (window.WCLive && window.WCLive.REPO) || 'CatsEye-EVE/CatsEye', parts = repo.split('/');
     window.WCDraw.init({
       t: t, esc: esc, load: load, save: save, font: uiFont, redraw: draw,
       toMap: function (px, py) { return { x: (px - view.ox) / view.k, y: (py - view.oy) / view.k }; },
@@ -2453,7 +2468,7 @@
       snap: function (px, py) { var i = pick(px, py); return i >= 0 ? { x: S[i].x, y: S[i].y } : { x: (px - view.ox) / view.k, y: (py - view.oy) / view.k }; },
       stage: $('stage'), canvas: canvas, toolbarHost: document.querySelector('.zoom'),
       canNet: !onClaude && !!window.WebSocket && !!(window.crypto && window.crypto.subtle),
-      webUrl: 'https://' + parts[0].toLowerCase() + '.github.io/' + parts[1] + '/'
+      webUrl: webBase()
     });
     drawReady = true;
     initOnline();

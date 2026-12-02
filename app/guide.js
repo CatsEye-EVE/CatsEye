@@ -1,0 +1,77 @@
+/* Guide page (guide.html): loads app/guide-<lang>.js and renders it. Text per language:
+   {title, sub, open, toc, ex, tip, lang, sections: [{id, h, p: [..], steps: [..], list: [..], img: [key, ..],
+   ex, tip, qa: [[q, a], ..]}]}. Pictures: assets/guide/<key>-ko.webp for Korean, -en.webp for the rest. */
+(function () {
+  'use strict';
+  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
+  var NAMES = { ko: '한국어', en: 'English', ru: 'Русский', ja: '日本語', de: 'Deutsch', es: 'Español', fr: 'Français' };
+  var loading = {};
+
+  function $(id) { return document.getElementById(id); }
+  function load(key, def) { try { var v = localStorage.getItem('wcmap:' + key); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
+  function save(key, v) { try { localStorage.setItem('wcmap:' + key, JSON.stringify(v)); } catch (e) { /* storage may be blocked */ } }
+  function pickLang() {
+    var q = /[?&]lang=([a-z]{2})/.exec(location.search), l = q && q[1];
+    if (LANGS.indexOf(l) >= 0) return l;
+    l = load('lang', null);
+    if (LANGS.indexOf(l) >= 0) return l;
+    l = (navigator.language || 'en').toLowerCase().slice(0, 2);
+    return LANGS.indexOf(l) >= 0 ? l : 'en';
+  }
+  function script(src) {
+    return loading[src] = loading[src] || new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = src; s.onload = ok; s.onerror = function () { no(new Error(src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function pic(key, lang, alt) {
+    var src = 'assets/guide/' + key + '-' + (lang === 'ko' ? 'ko' : 'en') + '.webp';
+    return '<a class="g-pic" href="' + src + '" target="_blank" rel="noopener"><img src="' + src + '" alt="' + alt + '" loading="lazy" decoding="async"></a>';
+  }
+  function section(s, G, lang) {
+    var h = '<section class="g-sec" id="' + s.id + '"><h2>' + s.h + '</h2>';
+    (s.p || []).forEach(function (x) { h += '<p>' + x + '</p>'; });
+    if (s.steps) h += '<ol class="g-steps">' + s.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>';
+    if (s.list) h += '<ul class="g-list">' + s.list.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+    if (s.ex) h += '<div class="g-box g-ex"><b>' + G.ex + '</b><p>' + s.ex + '</p></div>';
+    if (s.img) h += '<div class="g-pics">' + s.img.map(function (k) { return pic(k, lang, s.h); }).join('') + '</div>';
+    if (s.tip) h += '<div class="g-box g-tip"><b>' + G.tip + '</b><p>' + s.tip + '</p></div>';
+    if (s.qa) h += '<dl class="g-qa">' + s.qa.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>';
+    return h + '</section>';
+  }
+  function render(lang) {
+    var G = window.WCGuide[lang];
+    document.documentElement.lang = lang;
+    document.title = G.title;
+    $('gTitle').textContent = G.title;
+    $('gSub').textContent = G.sub;
+    $('gOpen').textContent = G.open;
+    $('gTocH').textContent = G.toc;
+    $('gLangL').textContent = G.lang;
+    $('gToc').innerHTML = G.sections.map(function (s) { return '<li><a href="#' + s.id + '">' + s.h + '</a></li>'; }).join('');
+    $('gDoc').innerHTML = G.sections.map(function (s) { return section(s, G, lang); }).join('');
+    if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  }
+  function show(lang) {
+    var path = 'app/guide-' + lang + '.js', h = window.WC_HASH && window.WC_HASH[path];
+    script(path + (h ? '?v=' + h : '')).then(function () { render(lang); }, function () { if (lang !== 'en') show('en'); });
+  }
+  function init() {
+    var lang = pickLang(), sel = $('gLang');
+    sel.innerHTML = LANGS.map(function (l) { return '<option value="' + l + '">' + NAMES[l] + '</option>'; }).join('');
+    sel.value = lang;
+    sel.addEventListener('change', function () {
+      var l = sel.value;
+      save('lang', l);
+      try { history.replaceState(null, '', '?lang=' + l + location.hash); } catch (e) { /* file pages */ }
+      show(l);
+    });
+    var ver = window.WC_VERSION, map = location.protocol === 'file:' ? 'map.html' : './';
+    if (ver) $('gVer').textContent = 'v' + ver;
+    document.querySelectorAll('.g-brand, .g-open').forEach(function (a) { a.href = map; });
+    show(lang);
+  }
+  window.WCGuide = window.WCGuide || {};
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
