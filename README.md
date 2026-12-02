@@ -1,6 +1,6 @@
 # Cat's Eye
 
-English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
+English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · [Español](README.es.md)
 
 ![Cat's Eye](assets/banner.jpg)
 
@@ -24,14 +24,14 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 | [Routes](#routes) | Shortest and safer routes, avoid list, Turnur/Thera shortcuts, Thera as a destination |
 | [Gate camps](#gate-camps) | zKillboard's last hour for your route, red when a gate is camped |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
-| [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen |
+| [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
 | [Faction warfare](#faction-warfare) | Occupiers, contested and vulnerable systems, frontline classes |
-| [Market](#market) | Five hubs side by side, order book, history, margins after fees |
+| [Market](#market) | Five hubs side by side, order book, history, margins after fees, profit per jump |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
 
-Languages: English, Korean, Russian, Japanese. The page opens in your browser's language when it is one
-of the four, otherwise in English; the globe menu switches it.
+Languages: English, Korean, Russian, Japanese, German, Spanish. The page opens in your browser's language
+when it is one of the six, otherwise in English; the globe menu switches it.
 
 ## Map
 
@@ -125,6 +125,7 @@ map follow the one you pick. Every stop shows its NPC stations.
 | Facilities | Planets by type, moons, belts |
 | NPC stations | Services (repair, fitting, cloning, reprocessing %, market, factory, lab, LP store and more) and mission agents: security L1 to L5 with counts, distribution and mining |
 | Activity | Last hour, distinct pilots on killmails over 7 and 90 days, jumps to the trade hubs |
+| Sovereignty | Holder and ADM. Click ADM for the military, industry and strategic index, the day the claim began and whether it is the alliance capital |
 | Kill times | Weekday by hour heatmap from zKillboard in EVE time, the alliances and corporations doing the killing, the gates with the most kills |
 | Links | Alliance, corporation and place names open zKillboard |
 | Faction warfare | Occupier, status, contest %, frontline class |
@@ -155,6 +156,7 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 |---|---|
 | Hubs | Sell, buy, margin, 7-day traded average, units per day, stock near the best price and a confidence rating, hub by hub |
 | Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |
+| Profit per jump | One load to each other hub in a Blockade Runner, Deep Space Transport, Freighter or Jump Freighter: jumps by gates (shortest or highsec only), through Thera and Turnur or by jump drive, then units, profit and how full the hold is |
 | Order book | Buy orders on the left, sell orders on the right, 10 each with more on request, bars for the cumulative quantity; a row opens jumps, location, range and expiry |
 | Price history | Daily average with the day's high and low, volume, and a table |
 
@@ -163,8 +165,13 @@ single small order at the top no longer sets the price: past a 1% difference the
 volume", and the raw top order stays in the order book. A "!" marks a quote far from the last week's real
 trades; when only troll orders are left, the margin is not shown.
 
+Profit per jump buys the start hub's sell orders, cheapest first, for as long as they still earn at the other
+hub. There the load goes into buy orders, or out as a sell order: no more than a day's units, at no more than
+the median daily high of the last 7 days. Fees follow the fee settings. Jump freighter fuel, jump fatigue and
+the risk on the way are not counted.
+
 Lists for minerals, ice products, moon materials, fuel blocks, planetary materials, gas, salvage and PLEX,
-a watchlist and the whole market tree; any list can compare two hubs. Search works in all four
+a watchlist and the whole market tree; any list can compare two hubs. Search works in all six
 languages. PLEX prices come from its cluster-wide market.
 
 Margins take fees off, as the in-game skill text gives them. Defaults: Accounting 5, Broker Relations 5.
@@ -187,7 +194,7 @@ They are saved on your device.
 
 | Shared room | Detail |
 |---|---|
-| Open | The Draw together button at the top, or the right-click menu |
+| Open | The room button in the drawing tools (pen), or the right-click menu. While you are in a room, a button at the top shows how many are in it |
 | Join | Room code or link |
 | Relay | Public MQTT (broker.emqx.io, then broker.hivemq.com), or your alliance's own `wss://` relay |
 | Encryption | AES-GCM with a key made from the room code; the topic is a hash of the code |
@@ -204,6 +211,17 @@ over 90 days were shared with one coalition, with a clear lead over the others, 
 (marked * in the list). Groups that fight together outside the list show up on their own, named after
 their biggest alliance.
 
+## Banners and notices
+
+Corporation and alliance banners sit under the right panel, and at the bottom of the screen on phones.
+With several, a random one comes first and the others follow in list order every 8 seconds; swipe or use the
+dots to move on. To have a banner shown, send a 1200 × 200 picture (PNG, JPG, WebP or GIF) with a link or an
+in-game channel to evecatseye@gmail.com.
+
+Notices about Cat's Eye itself, release notes for example, show in the lower left corner of the map on PC.
+× closes one for good on that device. Showing or clicking a banner or a notice is not recorded anywhere, and
+links open without telling the other site where you came from.
+
 ## Privacy
 
 | Goes to | What | When |
@@ -211,6 +229,7 @@ their biggest alliance.
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
 | Public MQTT relay | One random number every 30 seconds for the online counter | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
+| This site (GitHub Pages) | A request for the list of banners and notices, and their pictures | On open and every 3 hours |
 
 Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its
 program files in the browser, so a return visit downloads only what changed.
@@ -276,6 +295,7 @@ it into other projects or putting it up somewhere else needs permission from Ens
 ## Credits
 
 Made by **Enso Mighty**. If it saves you a few jumps, ISK and in-game mail with bugs or ideas are welcome.
+Contact: [evecatseye@gmail.com](mailto:evecatseye@gmail.com)
 
 EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
 All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all

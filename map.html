@@ -74,6 +74,8 @@
         <option value="en">English</option>
         <option value="ru">Русский</option>
         <option value="ja">日本語</option>
+        <option value="de">Deutsch</option>
+        <option value="es">Español</option>
       </select>
     </div>
   </header>
@@ -127,6 +129,7 @@
       </div>
     </div>
     <div class="map-legend" id="mapLegend" role="button" tabindex="0" hidden></div>
+    <section class="notice" id="notice" hidden></section>
     <p class="hint" data-t="hint">Drag to pan · wheel to zoom · click for info · right-click for menu</p>
   </main>
 
@@ -230,9 +233,12 @@
     <footer class="credit">
       <div class="credit-line"><span data-t="madeBy">Made by</span> <b id="authorName">Enso Mighty</b> <button type="button" id="copyName" class="copy" data-t="copy">Copy name</button></div>
       <div class="credit-line" data-t="support">ISK donations and feedback go to this character in game</div>
+      <div class="credit-line"><span data-t="contact">Contact</span> <a class="credit-mail" id="mail" href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a> <button type="button" id="copyMail" class="copy" data-t="copyMail">Copy address</button></div>
       <div class="credit-legal"><span data-t="fan">A fan-made tool, not affiliated with CCP.</span> EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf.</div>
     </footer>
   </aside>
+
+  <section class="promo" id="promo" hidden></section>
 </div>
 <!-- /body -->
 <script src="app/version.js"></script>
@@ -244,8 +250,9 @@
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem('wcmap:lang')); } catch (e) { /* storage blocked */ }
     var n = (navigator.language || 'en').toLowerCase();
-    var l = ['ko', 'en', 'ru', 'ja'].indexOf(saved) >= 0 ? saved : n.indexOf('ko') === 0 ? 'ko' : n.indexOf('ja') === 0 ? 'ja' : n.indexOf('ru') === 0 ? 'ru' : 'en';
-    var k = { ko: 0, en: 1, ru: 2, ja: 3 }[l], T = window.WCText || {};
+    var K = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5 }, b = n.slice(0, 2);
+    var l = K[saved] != null ? saved : K[b] != null ? b : 'en';
+    var k = K[l], T = window.WCText || {};
     var tx = function (key) { var r = T[key], v = r && (r[k] || r[1]); return v && v.indexOf('{') < 0 ? v : null; };
     document.documentElement.lang = l;
     document.querySelectorAll('[data-t]').forEach(function (el) { var v = tx(el.getAttribute('data-t')); if (v) el.textContent = v; });
@@ -263,6 +270,7 @@
 <script src="app/mkt.js"></script>
 <script src="app/mktview.js"></script>
 <script src="app/draw.js"></script>
+<script src="app/promo.js"></script>
 <script src="app/map.js"></script>
 </body>
 </html>

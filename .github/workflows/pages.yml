@@ -9,6 +9,8 @@ on:
       - 'map.html'
       - 'app/**'
       - 'data/coalitions.json'
+      - 'data/banners.json'
+      - 'assets/banners/**'
       - 'tools/build_map.py'
       - 'tools/killers.py'
       - '.github/workflows/pages.yml'

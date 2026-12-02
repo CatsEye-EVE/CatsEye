@@ -105,10 +105,14 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    if (/^(https:\/\/|mailto:)/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) e.preventDefault(); });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url.startsWith('file://')) return;
+    e.preventDefault();
+    if (/^mailto:[^\s"'<>]+$/.test(url)) shell.openExternal(url);
+  });
   win.once('ready-to-show', () => { if (!SMOKE) win.show(); });
   win.loadFile(path.join(WEB, 'map.html'));
 }

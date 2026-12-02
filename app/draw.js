@@ -263,12 +263,14 @@
     api.canvas.classList.toggle('drawing', active());
     renderChip();
   }
-  // header button: the way into shared rooms that does not depend on finding the toolbar icon
+  // header button: only while in a room, with the number of people in it
   function renderChip() {
     var chip = $('roomChip');
-    if (!chip || chip.hidden) return;
-    $('roomChipT').textContent = room ? t('room.chipIn', peerCount()) : t('room.chip');
-    chip.classList.toggle('live', !!room && room.st === 'live');
+    if (!chip || !api.canNet) return;
+    chip.hidden = !room;
+    if (!room) return;
+    $('roomChipT').textContent = t('room.chipIn', peerCount());
+    chip.classList.toggle('live', room.st === 'live');
     chip.title = t('room.title');
   }
   function openRoom() {
@@ -694,7 +696,7 @@
     });
     document.addEventListener('keydown', onKey);
     var chip = $('roomChip');
-    if (chip && api.canNet) { chip.hidden = false; chip.addEventListener('click', function () { if ($('drawRoom').hidden) openRoom(); else $('drawRoom').hidden = true; }); }
+    if (chip && api.canNet) chip.addEventListener('click', function () { if ($('drawRoom').hidden) openRoom(); else $('drawRoom').hidden = true; });
     window.addEventListener('beforeunload', function () { leave(true); stopOnline(); });
     setInterval(function () { if (online) onlineReport(); }, 15000);
     var m = /[#&]room=([A-Za-z0-9-]{10,13})/.exec(location.hash || ''), rl = /[#&]relay=([^&]+)/.exec(location.hash || '');

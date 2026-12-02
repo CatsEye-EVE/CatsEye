@@ -1,0 +1,309 @@
+# Cat's Eye
+
+[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · Español
+
+![Cat's Eye](assets/banner.jpg)
+
+Un mapa 2D de Nuevo Edén para EVE Online: rutas por portales y saltos de capitales, soberanía y coaliciones,
+gatecamps, Turnur y Thera, Pochven, agentes de misión y los precios de los cinco hubs comerciales, en una sola
+ventana.
+
+| Web | App de Windows |
+|---|---|
+| **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Última versión](../../releases/latest)** |
+| Nada que instalar. Las cifras de killmails se recalculan cada día a las 12:23 UTC. | Portátil, Windows 10/11 de 64 bits. Lee 90 días de killmails en tu PC y abre sin conexión. |
+
+Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos personales. Detalles en
+[Privacidad](#privacidad).
+
+![Demo](assets/demo.gif)
+
+## De un vistazo
+
+| Apartado | Qué ofrece |
+|---|---|
+| [Mapa](#mapa) | Colores por seguridad, soberanía, coaliciones, guerra de facciones, pilotos en killmails o la última hora |
+| [Rutas](#rutas) | Ruta más corta y más segura, lista de sistemas a evitar, atajos por Turnur y Thera, Thera como inicio o destino |
+| [Gatecamps](#gatecamps) | La última hora de zKillboard en tu ruta, en rojo si un portal está campeado |
+| [Saltos de capitales](#saltos-de-capitales) | Años luz, alcance por clase y habilidad, una ruta de salto por estaciones |
+| [Ficha del sistema](#ficha-del-sistema) | Planetas, estaciones NPC, servicios, agentes de misión, horas de muertes, índices de soberanía |
+| [Buscador de agentes](#buscador-de-agentes) | Agentes por nivel, facción y división, los más cercanos primero, y dónde gastar PL |
+| [Guerra de facciones](#guerra-de-facciones) | Ocupantes, sistemas en disputa y vulnerables, clases del frente |
+| [Mercado](#mercado) | Cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
+| [Dibujar juntos](#dibujar-juntos) | Herramientas de dibujo sobre el mapa y salas cifradas para FC |
+
+Idiomas: inglés, coreano, ruso, japonés, alemán y español. La página se abre en el idioma del navegador si es
+uno de los seis y, si no, en inglés; el menú del globo lo cambia.
+
+## Mapa
+
+| Modo | El color muestra |
+|---|---|
+| Seguridad | Estado de seguridad |
+| Soberanía | La alianza propietaria |
+| Coaliciones | Territorio de la coalición, un nombre por cada zona continua |
+| Muertes 7 d / 90 d | Pilotos distintos en killmails |
+| Última hora | Naves destruidas, NPC destruidos o saltos (ESI) |
+| FW | Facción ocupante |
+| Marcadores | Tus propios colores y notas |
+
+Los sistemas con actividad reciben círculos más grandes y más rojos. Una pequeña escala en el mapa da las
+cifras reales, y la leyenda lista los sistemas más activos. En los modos de soberanía y coaliciones, un clic en
+una fila de la leyenda oculta ese color; un botón los devuelve todos.
+
+Capas: conexiones de Turnur y Thera (EVE-Scout, en vivo), probabilidades de salida de Pochven (C729), combates
+de soberanía (ADM, ventana de vulnerabilidad) y gatecamps.
+
+| Control | Acción |
+|---|---|
+| Clic derecho en un sistema (pulsación larga en el móvil) | Inicio, destino, evitar, color de marcador, alcance de salto, marcar como atracable |
+| Clic derecho en vacío | Ruta, vista, dibujo, capas y datos |
+| `+` `−` `Todo` `Jita` | Zoom, mapa completo, Jita en el centro |
+| `Borrar ruta` `Borrar dibujo` | Aparecen cuando hay una ruta o un dibujo que quitar |
+| Lápiz | Herramientas de dibujo |
+| Botones arriba del panel derecho | Abren esa ventana y se desplazan hasta ella. Una ventana ya visible se pliega; el último botón pliega todas |
+| Cabeceras de las ventanas | Se quedan arriba del panel al desplazarte, así una ruta larga se pliega desde cualquier punto |
+| Borde izquierdo del panel | Arrastra para cambiar el ancho; doble clic vuelve al ancho por defecto. Las pantallas anchas y ultrapanorámicas empiezan más anchas |
+
+## Rutas
+
+- Ruta más corta y más segura lado a lado. La más segura cuenta cada sistema lowsec, nullsec o de agujero
+  de gusano que pisa como 10.000 saltos, así que solo entra ahí cuando no hay otra conexión.
+- Lista de sistemas a evitar, guardada en tu dispositivo.
+- Las conexiones de Turnur y Thera que admiten tu nave sirven de atajo. Cada paso por agujero de gusano
+  muestra la señal a la que hacer warp: la entrada, la salida dentro de Thera y el lado de llegada. «Copiar
+  como texto» las conserva.
+- **A Thera** fija Thera como destino. La ruta termina en la entrada más cercana que admite tu nave y muestra
+  el sistema de entrada, la señal, el tipo de agujero, el tiempo restante y la señal del lado de Thera.
+- **Desde Thera** empieza la ruta en Thera. Sale por la salida que más se acerca al destino y muestra la
+  señal dentro de Thera y aquella a la que llegas. «Intercambiar» convierte una en la otra.
+- Guarda una ruta y ábrela más tarde para comprobarla de nuevo con datos en vivo, o cópiala como texto.
+
+## Gatecamps
+
+| Elemento | Regla |
+|---|---|
+| Se comprueba | Los sistemas lowsec y nullsec de tu ruta y el sistema seleccionado, cada 5 minutos mientras la página está a la vista |
+| Se cuenta | Muertes de zKillboard de la última hora a menos de 300 km de un portal estelar |
+| Rojo | 2+ muertes en un portal en 30 minutos, o una muerte con 4+ pilotos en los últimos 15 |
+| Ámbar | Cualquier muerte en un portal en la última hora |
+| En tu ruta | Un anillo, una etiqueta CAMP y si el campeo está en un portal que vas a usar |
+| Peligro habitual | Muertes que suele haber este día de la semana en torno a la hora actual: las del último mes repartidas según la actividad por día y hora de zKillboard. Se muestra aunque no haya campeo |
+
+Highsec queda fuera: ahí las muertes suelen ser ganks.
+
+## Saltos de capitales
+
+Años luz entre dos sistemas cualesquiera y el alcance de cada clase según tu nivel de Calibración de motor de
+salto.
+
+| Clase | Base | Nivel V |
+|---|---|---|
+| Superacorazado, portanaves, nave auxiliar | 3,5 a. l. | 7,0 a. l. |
+| Portanaves de mando | 3,75 a. l. | 7,5 a. l. |
+| Superacorazado lancer | 4,0 a. l. | 8,0 a. l. |
+| Superportanaves, titán | 3,0 a. l. | 6,0 a. l. |
+| Operaciones secretas | 4,0 a. l. | 8,0 a. l. |
+| Carguero de salto, Rorqual | 5,0 a. l. | 10,0 a. l. |
+
+Hay dos rutas de salto. «Menos saltos» usa el menor número de saltos, después las menos paradas sin atraque
+y después los menos años luz. «Por estaciones» atraca en cada parada aunque cueste saltos; donde las
+estaciones solas no llegan, deja las paradas sin estación en el mínimo posible. La lista de paradas y el mapa
+siguen la ruta elegida. Cada parada muestra sus estaciones NPC.
+
+| Opción | Efecto |
+|---|---|
+| Menos saltos / Por estaciones | Qué ruta muestran la lista y el mapa; la otra queda en el mapa como una línea tenue |
+| Evitar paradas con lancers | Evita paradas donde un superacorazado lancer salió en una killmail en los últimos 30 días (etiqueta «Lancer N») |
+| Otros sistemas | Cambia una parada por otro sistema al alcance de ambos vecinos; la elección queda fijada |
+| Atracable | Las estaciones NPC cuentan por sí solas. El acceso a ciudadelas no es público: marca un sistema como atracable o cuenta la soberanía de una coalición |
+
+![Planificación de saltos](assets/demo-jump.gif)
+
+## Ficha del sistema
+
+| Parte | Contenido |
+|---|---|
+| Instalaciones | Planetas por tipo, lunas, cinturones de asteroides |
+| Estaciones NPC | Servicios (reparación, equipamiento, clonación, reprocesamiento en %, mercado, fábrica, laboratorio, tienda de PL y más) y agentes de misión: seguridad de nivel 1 a 5 con su número, distribución y minería |
+| Actividad | Última hora, pilotos distintos en killmails en 7 y 90 días, saltos hasta los hubs comerciales |
+| Soberanía | Propietario y ADM. Un clic en ADM muestra los índices militar, de industria y estratégico, el día desde el que se posee y si es la capital de la alianza |
+| Horas de muertes | Mapa de calor de día × hora de zKillboard en hora EVE, las alianzas y corporaciones que más matan, los portales con más muertes |
+| Enlaces | Los nombres de alianzas, corporaciones y lugares abren zKillboard |
+| Guerra de facciones | Ocupante, estado, avance en %, clase del frente |
+| Lancers | Killmails con un superacorazado lancer en los últimos 30 días (lowsec y nullsec) |
+
+Las instalaciones y las horas de muertes se pliegan desde su cabecera y se quedan plegadas.
+
+## Buscador de agentes
+
+Elige una división (seguridad, distribución, minería), un nivel, una facción o corporación y highsec, lowsec
+o nullsec. La ficha lista las estaciones NPC con esos agentes, ordenadas por saltos desde el sistema
+seleccionado, y las marca con rombos violetas en el mapa. Una etiqueta PL indica que la corporación del agente
+tiene su tienda de PL en la misma estación; la división «Tiendas de PL» muestra dónde se pueden gastar los PL
+de una corporación. Solo agentes básicos: no se incluyen agentes de historia, de FW ni de eventos.
+
+## Guerra de facciones
+
+Los sistemas toman el color del ocupante. El punto crece cuanto más cerca está un sistema de cambiar de
+manos, y los sistemas vulnerables llevan un anillo blanco. La leyenda lista los sistemas más disputados. La
+ficha del sistema nombra la clase según los portales: frente de batalla (un sistema enemigo a un salto),
+operaciones de mando (a un salto de un frente aliado) o retaguardia.
+
+## Mercado
+
+La pestaña Mercado junto al mapa cubre Jita, Amarr, Dodixie, Rens y Hek.
+
+| Parte | Contenido |
+|---|---|
+| Hubs | Venta, compra, margen, media negociada de 7 días, unidades al día, existencias cerca del mejor precio y una valoración de fiabilidad, hub por hub |
+| Entre hubs | Lo que deja comprar en un hub y vender en otro, como orden de venta o a órdenes de compra, antes del transporte |
+| Beneficio por salto | Una carga a cada otro hub en nave de bloqueo, transporte del espacio profundo, carguero o carguero de salto: saltos por portales (la más corta o solo highsec), por Thera y Turnur o con motor de salto, y después unidades, beneficio y cuánto se llena la bodega |
+| Libro de órdenes | Órdenes de compra a la izquierda y de venta a la derecha, 10 de cada lado y más si se piden, barras con la cantidad acumulada; una fila abre saltos, ubicación, alcance y caducidad |
+| Historial de precios | Media diaria con el máximo y el mínimo del día, volumen y una tabla |
+
+Venta y compra son el precio para el 2 % del volumen de un día (al menos una unidad), recorriendo el libro
+de órdenes. Una sola orden pequeña arriba ya no fija el precio: si la diferencia pasa del 1 %, el precio se
+marca «por volumen» y la orden original sigue visible en el libro. Un «!» marca un precio lejos de las
+operaciones reales de la última semana; cuando solo quedan órdenes trampa, no se muestra margen.
+
+El beneficio por salto compra las órdenes de venta del hub de origen, de la más barata en adelante, mientras
+sigan dando beneficio en el otro hub. Allí la carga va a órdenes de compra o sale como orden de venta: como
+mucho el volumen de un día y a no más que la mediana de los máximos diarios de los últimos 7 días. Las
+comisiones siguen sus ajustes. No se cuentan el combustible del carguero de salto, la fatiga de salto ni el
+riesgo en el camino.
+
+Listas de minerales, productos de hielo, materiales lunares, bloques de combustible, materiales planetarios,
+gas, materiales recuperados y PLEX, una lista de seguimiento y todo el árbol del mercado; cualquier lista puede
+comparar dos hubs. La búsqueda funciona en los seis idiomas. Los precios de PLEX vienen de su mercado común a
+todo el clúster.
+
+Los márgenes descuentan las comisiones tal como las da el texto de las habilidades en el juego. Por defecto:
+Contabilidad 5, Relaciones de correduría 5.
+
+| Comisión | Regla |
+|---|---|
+| Impuestos de venta | 7,5 % × (1 − 0,11 × Contabilidad) |
+| Comisión en estación NPC | 3 % − 0,3 % × Relaciones de correduría − 0,03 % × prestigio de facción − 0,02 % × prestigio de corporación |
+| Estructura de jugador | La tasa del propietario más 0,5 % de SCC; no cuentan habilidades ni prestigio |
+
+No se cuentan las tasas por modificar órdenes ni el mínimo de 100 ISK por orden. La fiabilidad sale de los
+días con operaciones y los ISK negociados en 30 días, las existencias cerca del mejor precio y la distancia
+de los precios a la media de 30 días; los motivos aparecen al pasar el ratón.
+
+## Dibujar juntos
+
+El lápiz bajo los botones de zoom abre las herramientas de dibujo: lápiz, línea, flecha, círculo, texto,
+borrador, colores, deshacer, ocultar y borrar. Las líneas y flechas se ajustan a los sistemas, y los dibujos
+se quedan en su sitio al mover o hacer zoom. Se guardan en tu dispositivo.
+
+| Sala compartida | Detalle |
+|---|---|
+| Abrir | El botón de sala en las herramientas de dibujo (lápiz) o el menú del clic derecho. Mientras estás en una sala, un botón arriba muestra cuántos hay |
+| Unirse | Código de sala o enlace |
+| Relay | MQTT público (broker.emqx.io y, si no, broker.hivemq.com) o un relay `wss://` propio de la alianza |
+| Cifrado | AES-GCM con una clave sacada del código de sala; el tema es un hash del código |
+| Guardado en el relay | Nada. Quien entra más tarde recibe los dibujos de alguien de la sala |
+
+Cualquiera con el código puede unirse. Fuera de una sala no se envía ningún dibujo.
+
+## Coaliciones
+
+Los nombres de las coaliciones y sus alianzas principales vienen de
+[`data/coalitions.json`](data/coalitions.json). La app lee la última copia de este repositorio en cada
+actualización, así que una corrección ahí llega a todos sin nueva versión. Cada alianza restante se coloca
+según con quién lucha: si al menos el 30 % de sus muertes en 90 días fueron compartidas con una coalición, con
+clara ventaja sobre las demás, se une a esa (marcada con * en la lista). Los grupos que luchan juntos fuera de
+la lista aparecen por su cuenta, con el nombre de su alianza más grande.
+
+## Banners y avisos
+
+Los banners de corporaciones y alianzas van bajo el panel derecho y, en el móvil, abajo de la pantalla. Si hay
+varios, primero sale uno al azar y los demás siguen en el orden de la lista cada 8 segundos; desliza o usa los
+puntos para pasar. Para que salga tu banner, envía una imagen de 1200 × 200 (PNG, JPG, WebP o GIF) con un
+enlace o un canal del juego a evecatseye@gmail.com.
+
+Los avisos sobre el propio Cat's Eye, como las notas de versión, aparecen en el PC abajo a la izquierda del
+mapa. La × cierra uno para siempre en ese dispositivo. Ver o pulsar un banner o un aviso no se registra en
+ningún sitio, y los enlaces se abren sin decir a la otra web de dónde vienes.
+
+## Privacidad
+
+| Va a | Qué | Cuándo |
+|---|---|---|
+| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, este repositorio | Peticiones de datos públicos del juego | Al abrir y al actualizar |
+| Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados | Mientras la página está abierta; un clic en el contador lo desactiva |
+| Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
+| Este sitio (GitHub Pages) | Una petición de la lista de banners y avisos y de sus imágenes | Al abrir y cada 3 horas |
+
+Los ajustes, marcadores, rutas guardadas y dibujos se quedan en tu dispositivo. La versión web también guarda
+sus archivos en el navegador, así que una nueva visita solo descarga lo que cambió.
+
+## Descarga y actualización
+
+| | Web | App de Windows |
+|---|---|---|
+| Cifras de killmails | Recalculadas cada día a las 12:23 UTC | Leídas en tu PC, 90 días. La primera vez unos 220 MB y unos minutos; después solo los días nuevos |
+| Datos en vivo | Al abrir | Al abrir, cada 30 minutos y con un botón |
+| Sin conexión | No | Abre con los últimos datos (`%APPDATA%\CatsEye`, unos 50 MB) |
+| Red | Tu navegador | El mismo camino que Chrome, así que valen el proxy y los certificados de Windows |
+
+Windows: descarga `CatsEye-<versión>.exe` desde [Releases](../../releases/latest), o con el botón de la app
+de Windows arriba en la versión web, y ejecútalo. Si tu antivirus no se fía del exe portátil, toma
+`CatsEye-<versión>-win.zip`, descomprímelo y ejecuta `CatsEye.exe`. La app aún no tiene firma de código, así
+que SmartScreen probablemente avisará la primera vez: Más información y después Ejecutar de todas formas. Cada
+versión lista el SHA256 de sus archivos (PowerShell: `Get-FileHash CatsEye-<versión>.exe`), y el exe puede
+pasar antes por virustotal.com. La versión está junto al nombre arriba a la izquierda, y la app avisa ahí
+cuando hay una versión más nueva.
+
+La insignia de arriba a la derecha dice la antigüedad del mapa: EN VIVO y después minutos u horas. Si falla
+una descarga, por ejemplo durante el mantenimiento diario de ESI a las 11:00 UTC, el mapa conserva los
+últimos datos y dice qué falló.
+
+Los datos en vivo siguen las cabeceras de caché de cada servidor (EVE-Scout 5 minutos, ESI hasta una hora).
+Una actualización dentro de ese tiempo no envía nada; después, solo una comprobación de si algo cambió.
+
+## Fuentes de datos
+
+| Fuente | Uso |
+|---|---|
+| ESI (CCP) | Soberanía, guerra de facciones, última hora, órdenes e historial del mercado, portales |
+| Datos estáticos de CCP | Mapa, nombres, estaciones NPC, agentes |
+| Servidor de imágenes de CCP | Iconos de objetos |
+| EVE Ref | Archivos diarios de killmails |
+| zKillboard | Gatecamps, horas de muertes |
+| EVE-Scout | Conexiones de Turnur y Thera y sus señales, con permiso |
+| Fuzzwork | Resúmenes de precios de los hubs |
+| Manual de entrada a Pochven de Electus Matari | Candidatos a salida C729 |
+| Wiki de EVE University | Rasgos de Pochven |
+| verite.space (StarFleetCommander) | La primera lista de coaliciones |
+
+Gracias a todos.
+
+## Compilar
+
+```
+cd desktop-map
+npm ci
+npm run dist          # release/CatsEye-<versión>.exe y -win.zip
+```
+
+Datos del mapa: `python3 tools/killers.py fetch CACHE` y después
+`python3 tools/build_map.py --sde eve-online-static-data-latest-jsonl.zip --killers CACHE`.
+`map.html` también se abre directamente en el navegador.
+
+## Licencia
+
+Todos los derechos reservados. Puedes descargar Cat's Eye, ejecutarlo y leer el código aquí. Modificarlo,
+copiarlo en otros proyectos o publicarlo en otro sitio requiere permiso de Enso Mighty. Ver
+[LICENSE](LICENSE).
+
+## Créditos
+
+Hecho por **Enso Mighty**. Si te ahorra unos cuantos saltos, se agradecen ISK y correos dentro del juego con
+fallos o ideas. Contacto: [evecatseye@gmail.com](mailto:evecatseye@gmail.com)
+
+EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
+All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all
+associated logos and designs are the intellectual property of CCP hf. This is a fan-made tool, not
+affiliated with or endorsed by CCP hf.

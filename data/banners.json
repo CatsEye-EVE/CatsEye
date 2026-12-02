@@ -1,0 +1,54 @@
+{
+ "v": 1,
+ "items": [
+  {
+   "name": "Cat's Eye",
+   "img": "assets/banners/ad-here-ko.webp",
+   "url": "mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner",
+   "langs": [
+    "ko"
+   ]
+  },
+  {
+   "name": "Cat's Eye",
+   "img": "assets/banners/ad-here-en.webp",
+   "url": "mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner",
+   "langs": [
+    "en"
+   ]
+  },
+  {
+   "name": "Cat's Eye",
+   "img": "assets/banners/ad-here-ru.webp",
+   "url": "mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner",
+   "langs": [
+    "ru"
+   ]
+  },
+  {
+   "name": "Cat's Eye",
+   "img": "assets/banners/ad-here-ja.webp",
+   "url": "mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner",
+   "langs": [
+    "ja"
+   ]
+  },
+  {
+   "name": "Cat's Eye",
+   "img": "assets/banners/ad-here-de.webp",
+   "url": "mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner",
+   "langs": [
+    "de"
+   ]
+  },
+  {
+   "name": "Cat's Eye",
+   "img": "assets/banners/ad-here-es.webp",
+   "url": "mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner",
+   "langs": [
+    "es"
+   ]
+  }
+ ],
+ "notices": []
+}

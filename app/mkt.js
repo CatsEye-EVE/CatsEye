@@ -11,22 +11,22 @@
   var FUZZ = 'https://market.fuzzwork.co.uk/aggregates/';
   // hubs: system, station, region; corp and faction own the station (broker fee standings), names from the SDE
   var FACTION = {
-    caldari: ['칼다리 연합', 'Caldari State', 'Государство Калдари', 'カルダリ連合'],
-    amarr: ['아마르 제국', 'Amarr Empire', 'Амаррская Империя', 'アマー帝国'],
-    gallente: ['갈란테 연방', 'Gallente Federation', 'Галлентская Федерация', 'ガレンテ連邦'],
-    minmatar: ['민마타 공화국', 'Minmatar Republic', 'Республика Минматар', 'ミンマター共和国']
+    caldari: ['칼다리 연합', 'Caldari State', 'Государство Калдари', 'カルダリ連合', 'Caldari State', 'Estado Caldari'],
+    amarr: ['아마르 제국', 'Amarr Empire', 'Амаррская Империя', 'アマー帝国', 'Amarr Empire', 'Imperio Amarr'],
+    gallente: ['갈란테 연방', 'Gallente Federation', 'Галлентская Федерация', 'ガレンテ連邦', 'Gallente Federation', 'Federación Gallente'],
+    minmatar: ['민마타 공화국', 'Minmatar Republic', 'Республика Минматар', 'ミンマター共和国', 'Minmatar Republic', 'República Minmatar']
   };
   var HUBS = [
     { key: 'jita', system: 30000142, station: 60003760, region: 10000002,
-      corp: ['칼다리 해군', 'Caldari Navy', 'Caldari Navy', 'カルダリ海軍'], faction: FACTION.caldari },
+      corp: ['칼다리 해군', 'Caldari Navy', 'Caldari Navy', 'カルダリ海軍', 'Caldari Navy', 'Armada Caldari'], faction: FACTION.caldari },
     { key: 'amarr', system: 30002187, station: 60008494, region: 10000043,
-      corp: ['황실', 'Emperor Family', 'Emperor Family', '皇族'], faction: FACTION.amarr },
+      corp: ['황실', 'Emperor Family', 'Emperor Family', '皇族', 'Emperor Family', 'Familia Imperial'], faction: FACTION.amarr },
     { key: 'dodixie', system: 30002659, station: 60011866, region: 10000032,
-      corp: ['연방 해군', 'Federation Navy', 'Federation Navy', '連邦海軍'], faction: FACTION.gallente },
+      corp: ['연방 해군', 'Federation Navy', 'Federation Navy', '連邦海軍', 'Federation Navy', 'Armada de la Federación'], faction: FACTION.gallente },
     { key: 'rens', system: 30002510, station: 60004588, region: 10000030,
-      corp: ['브루터 부족', 'Brutor Tribe', 'Brutor Tribe', 'ブルートー部族'], faction: FACTION.minmatar },
+      corp: ['브루터 부족', 'Brutor Tribe', 'Brutor Tribe', 'ブルートー部族', 'Brutor Tribe', 'Tribu Brutor'], faction: FACTION.minmatar },
     { key: 'hek', system: 30002053, station: 60005686, region: 10000042,
-      corp: ['바운들리스 크리에이션', 'Boundless Creation', 'Boundless Creation', 'バウンドレスクリエーション'], faction: FACTION.minmatar }
+      corp: ['바운들리스 크리에이션', 'Boundless Creation', 'Boundless Creation', 'バウンドレスクリエーション', 'Boundless Creation', 'Boundless Creation'], faction: FACTION.minmatar }
   ];
   var TIMEOUT_MS = 30000;
   // PLEX trades on one cluster-wide market (ESI region 19000001)
@@ -142,6 +142,34 @@
     if (vs != null && vs > b.sell * 1.01) { out.sell = vs; out.thinSell = true; }
     if (vb != null && vb < b.buy * 0.99) { out.buy = vb; out.thinBuy = true; }
     return out;
+  }
+  // One load hauled from hub A to hub B: buy A's sell orders cheapest first while each unit still earns at B.
+  // opt.mode 'buy' = into B's buy orders, best first, after sales tax; 'sell' = as a sell order at opt.price
+  // after broker fee and tax, at most opt.daily units. opt.cap = units the cargo holds.
+  // Returns {q, cost, revenue, profit}; q is 0 when nothing pays.
+  function haul(a, b, fb, opt) {
+    var sells = (a && a.sells) || [], cap = Math.max(0, Math.floor(opt.cap)), q = 0, cost = 0, rev = 0, k, t;
+    fb = fb || { tax: 0, broker: 0 };
+    if (opt.mode === 'sell') {
+      if (opt.price == null) return { q: 0, cost: 0, revenue: 0, profit: 0 };
+      var net = opt.price * (1 - fb.broker - fb.tax), lim = Math.min(cap, Math.max(0, Math.floor(opt.daily || 0)));
+      for (k = 0; k < sells.length && q < lim && sells[k].p < net; k++) {
+        t = Math.min(sells[k].q, lim - q);
+        q += t; cost += t * sells[k].p; rev += t * net;
+      }
+    } else {
+      var buys = (b && b.buys) || [], j = 0, leftA = sells.length ? sells[0].q : 0, leftB = buys.length ? buys[0].q : 0;
+      k = 0;
+      while (q < cap && k < sells.length && j < buys.length) {
+        var pa = sells[k].p, pb = buys[j].p * (1 - fb.tax);
+        if (pb <= pa) break;
+        t = Math.min(leftA, leftB, cap - q);
+        q += t; cost += t * pa; rev += t * pb; leftA -= t; leftB -= t;
+        if (!leftA) { k++; leftA = k < sells.length ? sells[k].q : 0; }
+        if (!leftB) { j++; leftB = j < buys.length ? buys[j].q : 0; }
+      }
+    }
+    return { q: q, cost: cost, revenue: rev, profit: rev - cost };
   }
   // {st: hub station book, all: region book}; PLEX gets one cluster book
   function hubBook(h, type, opt) {
@@ -323,7 +351,7 @@
   return {
     HUBS: HUBS, hub: hub, globalRegion: globalRegion, historyAt: historyAt, getJson: getJson, limiter: limiter,
     orders: orders, book: book, hubBook: hubBook, confidence: confidence, hubTrade: hubTrade, regionOf: regionOf,
-    vwap: vwap, refQty: refQty, deep: deep, odd: odd, oddMargin: oddMargin,
+    vwap: vwap, refQty: refQty, deep: deep, odd: odd, oddMargin: oddMargin, haul: haul,
     FEE: FEE, FEE_DEFAULT: FEE_DEFAULT, salesTax: salesTax, brokerFee: brokerFee, structureFee: structureFee, fees: fees, margin: margin,
     parseAggregates: parseAggregates, stationPrices: stationPrices,
     compactHistory: compactHistory, summary: summary, history: history

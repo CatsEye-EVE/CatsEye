@@ -7,8 +7,10 @@
   var st = { hub: 'jita', range: 90, page: null, sort: null, dir: -1, back: null, token: 0 };
   var rowData = {};   // hub key -> item index -> {sell, buy, chg7, vol, spark}
   var feeCfg = null;  // saved as wcmap:mktFees
-  var LANG_SRC = { ko: 'data/items_ko.js', ru: 'data/items_ru.js', ja: 'data/items_ja.js' };
-  var GNAME = { ko: 2, en: 3, ru: 4, ja: 5 };
+  var LANG_SRC = { ko: 'data/items_ko.js', ru: 'data/items_ru.js', ja: 'data/items_ja.js', de: 'data/items_de.js', es: 'data/items_es.js' };
+  var GNAME = { ko: 2, en: 3, ru: 4, ja: 5, de: 6, es: 7 };
+  var LOCALE = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES' };
+  var LIDX = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5 };
   var HISTORY_ROWS = 100;
   var ICON = 'https://images.evetech.net/types/';
   var C = { line: '#3fa9c6', band: 'rgba(63, 169, 198, 0.12)', vol: '#1f8ab3', volOn: '#4fb8d4', grid: '#1a232a', surface: '#0d1115' };
@@ -28,7 +30,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function t() { return api.t.apply(null, arguments); }
   function lang() { return api.lang(); }
-  function locale() { return lang() === 'ko' ? 'ko-KR' : lang() === 'ja' ? 'ja-JP' : lang() === 'ru' ? 'ru-RU' : 'en-US'; }
+  function locale() { return LOCALE[lang()] || 'en-US'; }
   function hub() { return Mkt.hub(st.hub); }
   function hubName(h) { return api.sysName(h.system); }
   function placeName(h) { return h.station ? hubName(h) : t('mkt.global'); }
@@ -116,7 +118,7 @@
   }
 
   // ---------- fees (sales tax, broker fee) ----------
-  function langIdx() { var l = lang(); return l === 'ko' ? 0 : l === 'ru' ? 2 : l === 'ja' ? 3 : 1; }
+  function langIdx() { var k = LIDX[lang()]; return k == null ? 1 : k; }
   function loadFees() {
     var f = api.load('mktFees', null), d = Mkt.FEE_DEFAULT;
     f = f && typeof f === 'object' ? f : {};
@@ -128,6 +130,41 @@
   function saveFees() { api.save('mktFees', feeCfg); }
   function resetFees() { feeCfg = { v: 2, on: true, acc: Mkt.FEE_DEFAULT.acc, br: Mkt.FEE_DEFAULT.br, hubs: {} }; saveFees(); renderFeePanel(); refreshNumbers(); }
   function feeAt(key) { return Mkt.fees(feeCfg, key); }
+  // Hauling for the hub-to-hub table: ship (cargo m3, EVE-Scout hole size, jump range), route kind, how to sell.
+  var HAULERS = [
+    { id: 'br', cargo: 10000, size: 1 }, { id: 'dst', cargo: 60000, size: 1 },
+    { id: 'fr', cargo: 1000000, size: 3 }, { id: 'jf', cargo: 340000, size: 3, ly: 10 }
+  ];
+  var HAUL_ROUTES = ['short', 'safe', 'wh', 'jf'];
+  var haulCfg = null;
+  function loadHaul() {
+    var c = api.load('mktHaul', {}) || {};
+    haulCfg = { ship: HAULERS.some(function (h) { return h.id === c.ship; }) ? c.ship : 'dst',
+      route: HAUL_ROUTES.indexOf(c.route) >= 0 ? c.route : 'short', sell: c.sell === 'sell' ? 'sell' : 'buy' };
+  }
+  function hauler() { return HAULERS.filter(function (h) { return h.id === haulCfg.ship; })[0]; }
+  function haulKind() { return haulCfg.route === 'jf' && haulCfg.ship !== 'jf' ? 'short' : haulCfg.route; }
+  function renderHaulCtl() {
+    var box = $('mhaul');
+    if (!box) return;
+    var sel = function (key, opts) {
+      return '<select data-haul="' + key + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (haulCfg[key] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+    };
+    box.innerHTML = '<label>' + esc(t('haul.ship')) + ' ' + sel('ship', HAULERS.map(function (h) { return [h.id, t('haul.' + h.id) + ' · ' + nf(h.cargo, 0) + ' m³']; })) + '</label>' +
+      '<label>' + esc(t('haul.route')) + ' ' + sel('route', HAUL_ROUTES.filter(function (r) { return r !== 'jf' || haulCfg.ship === 'jf'; }).map(function (r) { return [r, t('haul.r.' + r)]; })) + '</label>' +
+      '<span class="mseg" role="group">' + ['buy', 'sell'].map(function (m) {
+        return '<button type="button" class="mode" data-haul-sell="' + m + '" aria-pressed="' + (haulCfg.sell === m) + '">' + esc(t(m === 'buy' ? 'mkt.viaBuy' : 'mkt.viaSell')) + '</button>';
+      }).join('') + '</span>';
+  }
+  function onHaul(e) {
+    var s = e.target.closest && e.target.closest('[data-haul]'), b = e.target.closest && e.target.closest('[data-haul-sell]');
+    if (s) haulCfg[s.dataset.haul] = s.value;
+    else if (b) haulCfg.sell = b.dataset.haulSell;
+    else return;
+    if (haulCfg.route === 'jf' && haulCfg.ship !== 'jf') haulCfg.route = 'short';
+    api.save('mktHaul', haulCfg);
+    renderHaulCtl(); renderTrade();
+  }
   function pct2(x) { return nf(x * 100, 2) + '%'; }
   function renderFeeSum() {
     var s = $('mfeeSum');
@@ -256,6 +293,8 @@
       if (li) { e.preventDefault(); openItem(+li.dataset.k); }
     });
     root.addEventListener('click', onClick);
+    root.addEventListener('change', function (e) { if (e.target.closest('[data-haul]')) onHaul(e); });
+    root.addEventListener('click', function (e) { if (e.target.closest('[data-haul-sell]')) onHaul(e); });
     var fee = $('mfee');
     fee.addEventListener('change', onFeeInput);
     fee.addEventListener('input', function (e) { if (e.target.type === 'number') onFeeInput(e); });
@@ -559,14 +598,15 @@
       '<th class="cnum">' + esc(t('mkt.avg7')) + '</th><th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('mkt.sellVol')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead>' +
       '<tbody id="mhubrows"></tbody></table></div><p class="mcfwhy" id="mcfwhy"></p>' + qTip(t('mkt.deepNote'), t('q.deep')) +
       '<p class="mkt-src" id="mfeeNote" data-trade="0">' + esc(feeNote(false)) + '</p>' +
-      (gReg ? '' : '<div class="msec-h" id="mtradeH"></div><div class="mscroll"><table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.sellTo')) + '</th>' +
+      (gReg ? '' : '<div class="msec-h" id="mtradeH"></div><div class="mhaul" id="mhaul"></div><div class="mscroll"><table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.sellTo')) + '</th>' +
         '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.viaSell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.viaBuy')) + '</th>' +
+        '<th class="cnum">' + esc(t('haul.jumps')) + '</th><th class="cnum">' + esc(t('haul.perJump')) + '</th>' +
         '<th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead><tbody id="mtrade"></tbody></table></div>' +
-        '<p class="mkt-src" id="mfeeNote2">' + esc(feeNote(true)) + '</p>') +
+        '<p class="mkt-src" id="mfeeNote2">' + esc(feeNote(true)) + '</p>' + qTip(t('haul.note'), t('q.haul'))) +
       '<div class="mtabs" role="tablist"><button type="button" role="tab" data-tab="orders" aria-selected="' + (item.tab === 'orders') + '">' + esc(t('mkt.tabOrders')) + '</button>' +
       '<button type="button" role="tab" data-tab="history" aria-selected="' + (item.tab === 'history') + '">' + esc(t('mkt.tabHistory')) + '</button></div>' +
       '<div id="mtabbody" class="mtabbody"></div>' + srcNote();
-    renderHubRows(); renderTrade(); renderTab();
+    renderHubRows(); renderHaulCtl(); renderTrade(); renderTab();
     item.hubs.forEach(function (h) {
       Mkt.hubBook(h, r[0]).then(function (bk) {
         if (tok !== st.token) return;
@@ -637,8 +677,25 @@
       return '<tr><td class="cname">' + esc(placeName(h)) + '</td>' +
         '<td class="cnum">' + esc(db ? fullIsk(db.sell) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaSell) + '</td>' +
         '<td class="cnum">' + esc(db ? fullIsk(db.buy) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaBuy) + '</td>' +
+        haulCells(a, h, db, sm) +
         '<td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td></tr>';
     }).join('');
+  }
+  // jumps for the chosen ship and route, and what one load earns per jump
+  function haulCells(a, h, db, sm) {
+    var ship = hauler(), rt = api.route ? api.route(a.system, h.system, haulKind(), ship.size, ship.ly || 0) : null;
+    var jumps = rt ? '<span title="' + esc(t('haul.legs', rt.gates, rt.wh, rt.jf)) + '">' + esc(nf(rt.jumps, 0)) + '</span>' : '<span class="mdim">–</span>';
+    var ab = bookOf(a.key), b = bookOf(h.key);
+    if (!rt || !rt.jumps) return '<td class="cnum">' + jumps + '</td><td class="cnum"><span class="mdim">–</span></td>';
+    if (!ab || !b || (haulCfg.sell === 'sell' && !item.hists[h.key])) return '<td class="cnum">' + jumps + '</td><td class="cnum"><span class="mdim">…</span></td>';
+    var vol = +I.t[item.k][2] || 0, cap = vol > 0 ? Math.floor(ship.cargo / vol) : 1e12;
+    // a sell order sells no higher than the usual daily high of the last week (a lone high ask is not a price)
+    var price = db && db.sell != null ? (sm && sm.hi7 ? Math.min(db.sell, sm.hi7) : db.sell) : null;
+    var hr = Mkt.haul(ab.st, b.st, feeAt(h.key), { cap: cap, mode: haulCfg.sell, price: price, daily: sm ? sm.vol30 : 0 });
+    if (!hr.q) return '<td class="cnum">' + jumps + '</td><td class="cnum"><span class="mdim">' + esc(t('haul.none')) + '</span></td>';
+    var used = vol > 0 ? hr.q * vol / ship.cargo * 100 : null, full = used == null ? null : used < 1 ? '<1' : Math.min(100, Math.round(used));
+    return '<td class="cnum">' + jumps + '</td><td class="cnum"><b class="' + (hr.profit > 0 ? 'gain' : 'loss') + '">' + esc(isk(hr.profit / rt.jumps)) + '</b>' +
+      '<div class="msub2">' + esc(t('haul.load', nf(hr.q, 0), isk(hr.profit), full == null ? '–' : full)) + '</div></td>';
   }
   function priceCell(v, best, label) {
     if (v == null) return '<span class="mdim">' + esc(t('mkt.noOrders')) + '</span>';
@@ -911,6 +968,7 @@
     st.scope = saved.scope === 'all' ? 'all' : 'hub';
     st.saved = saved.page || null;
     feeCfg = loadFees();
+    loadHaul();
   }
   function show() {
     shown = true;

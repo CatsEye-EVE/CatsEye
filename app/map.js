@@ -5,8 +5,11 @@
   'use strict';
 
   var TX = window.WCText;
-  var LANGS = ['ko', 'en', 'ru', 'ja'], LI = { ko: 0, en: 1, ru: 2, ja: 3 };
-  var TZ = { ko: 540, en: 0, ru: 0, ja: 540 };   // KST / EVE time (UTC) / EVE time / JST
+  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es'], LI = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5 };
+  var TZ = { ko: 540, en: 0, ru: 0, ja: 540, de: 0, es: 0 };   // KST and JST; EVE time (UTC) for the rest
+  var LOCALE = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES' };
+  // WC_SYS rows start with six names (tools/build_map.py)
+  var OP_MASK = 6, CO_FA = 6, CO_LP = 7, CO_ID = 8;
   // Base jump range in light years (SDE attribute jumpDriveRange); Jump Drive Calibration +20% per level.
   var SHIPS = [
     { id: 'cap', base: 3.5 }, { id: 'cmd', base: 3.75 }, { id: 'lancer', base: 4.0 }, { id: 'super', base: 3.0 }, { id: 'blops', base: 4.0 }, { id: 'jf', base: 5.0 }
@@ -63,7 +66,7 @@
   function secBadge(ds) { return '<span class="sec-badge" style="color:' + secColor(ds) + '">' + ds.toFixed(1) + '</span>'; }
   function fmt(n, d) { return n.toFixed(d); }
   function lyTxt(v) { var r = Math.round(v * 100) / 100; return Math.round(r * 10) / 10 !== r ? r.toFixed(2) : r.toFixed(1); }   // 6.75 stays 6.75
-  function num(n) { return Number(n).toLocaleString(lang === 'ko' ? 'ko-KR' : lang); }
+  function num(n) { return Number(n).toLocaleString(LOCALE[lang] || 'en-US'); }
   function pct(x) { return x >= 0.995 ? '100%' : x < 0.005 ? '<1%' : Math.round(x * 100) + '%'; }
   function hhmm(min) { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
   function when(iso) {   // "11/29 18:41" in the language's time zone
@@ -114,10 +117,10 @@
   // ---------- data ----------
   function prep() {
     byId = {}; indieCache = {};
-    regions = M.r.map(function (r) { return { id: r[0], nm: [r[1], r[2], r[3] || r[2], r[4] || r[2]], en: r[2], sx: 0, sy: 0, n: 0 }; });
-    cons = M.c.map(function (c) { return { id: c[0], nm: [c[1], c[2], c[4] || c[2], c[5] || c[2]], r: c[3], sx: 0, sy: 0, n: 0 }; });
+    regions = M.r.map(function (r) { return { id: r[0], nm: [r[1], r[2], r[3] || r[2], r[4] || r[2], r[5] || r[2], r[6] || r[2]], en: r[2], sx: 0, sy: 0, n: 0 }; });
+    cons = M.c.map(function (c) { return { id: c[0], nm: [c[1], c[2], c[4] || c[2], c[5] || c[2], c[6] || c[2], c[7] || c[2]], r: c[3], sx: 0, sy: 0, n: 0 }; });
     S = M.s.map(function (r, i) {
-      var s = { i: i, id: r[0], nm: [r[1], r[2], r[11] || r[2], r[12] || r[2]], en: r[2], x: r[3], y: -r[4], X: r[5], Y: r[6], Z: r[7], sec: r[8], c: r[9], st: r[10] };
+      var s = { i: i, id: r[0], nm: [r[1], r[2], r[11] || r[2], r[12] || r[2], r[13] || r[2], r[14] || r[2]], en: r[2], x: r[3], y: -r[4], X: r[5], Y: r[6], Z: r[7], sec: r[8], c: r[9], st: r[10] };
       s.ds = dispSec(s.sec);
       s.r = cons[s.c].r;
       s.poch = regions[s.r].en === 'Pochven';
@@ -147,7 +150,7 @@
     killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1 };
     S.forEach(function (s) {
       var v = L.sov && L.sov[s.id];
-      s.sov = v ? { a: v[0] >= 0 ? alliances[v[0]] : null, ai: v[0], f: v[1], adm: v[2], vs: v[3], ve: v[4] } : null;
+      s.sov = v ? { a: v[0] >= 0 ? alliances[v[0]] : null, ai: v[0], f: v[1], adm: v[2], vs: v[3], ve: v[4], dev: (L.dev || {})[s.id] || null } : null;
       if (s.sov && s.sov.a) s.sov.a.n++;
       s.fw = L.fw ? L.fw[s.id] : null;
       s.fwx = L.fwx ? L.fwx[s.id] || null : null;
@@ -249,8 +252,9 @@
   }
   // safe: each lowsec/null/wormhole system entered costs 10,000 jumps, like the in-game "safer" setting.
   // useWh: true = Turnur and Thera links, 'thera' = Thera links only (the destination is Thera)
-  function findRoute(a, b, safe, useWh, avoid) {
+  function findRoute(a, b, safe, useWh, avoid, wAdj) {
     if (a < 0 || b < 0) return null;
+    var WA = wAdj || whAdj;
     var N = S.length + 1, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), via = {}, heap = [[0, a]];
     dist[a] = 0;
     function relax(u, v, hub) {
@@ -264,7 +268,7 @@
       if (u === b) break;
       var nb = u < S.length ? adj[u] : [];
       for (var j = 0; j < nb.length; j++) relax(u, nb[j], null);
-      if (useWh) for (var k = 0; k < whAdj[u].length; k++) if (useWh !== 'thera' || whAdj[u][k].hub === 'thera') relax(u, whAdj[u][k].to, whAdj[u][k].hub);
+      if (useWh) for (var k = 0; k < WA[u].length; k++) if (useWh !== 'thera' || WA[u][k].hub === 'thera') relax(u, WA[u][k].to, WA[u][k].hub);
     }
     if (dist[b] === Infinity) return null;
     var path = [b];
@@ -281,6 +285,49 @@
       legs.push({ a: x, b: y, hub: via[y] || null });
     }
     return { path: path, legs: legs, jumps: path.length - 1, whJumps: whJumps, risky: risky, key: path.join(',') };
+  }
+  // ---------- hauling routes for the market tab ----------
+  // kind: 'short' | 'safe' (highsec first) | 'wh' (open Turnur and Thera holes for ships of `size`, any layer)
+  // | 'jf' (gates plus jump drive hops of `r` ly). Returns {jumps, gates, wh, jf} or null.
+  var haulCache = new Map();
+  function whAdjFor(size) {
+    var wa = new Array(S.length + 1);
+    for (var n = 0; n <= S.length; n++) wa[n] = [];
+    openWh().forEach(function (w) {
+      if (w.i == null || w.size < size) return;
+      var hub = w.hub === 'thera' ? THERA : byId[TURNUR];
+      if (hub == null) return;
+      wa[hub].push({ to: w.i, hub: w.hub }); wa[w.i].push({ to: hub, hub: w.hub });
+    });
+    return wa;
+  }
+  // fewest jumps counting gate jumps and jump drive hops alike (BFS); jump drive hops land in lowsec or null only
+  function jfRoute(a, b, r) {
+    var prev = new Int32Array(S.length).fill(-2), how = new Uint8Array(S.length), q = [a], h = 0, j, x;
+    prev[a] = -1;
+    while (h < q.length && prev[b] === -2) {
+      var u = q[h++], g = adj[u], n = within(u, r);
+      for (j = 0; j < g.length; j++) if (prev[g[j]] === -2 && !S[g[j]].noRoute) { prev[g[j]] = u; how[g[j]] = 0; q.push(g[j]); }
+      for (j = 0; j < n.length; j++) if (prev[n[j]] === -2) { prev[n[j]] = u; how[n[j]] = 1; q.push(n[j]); }
+    }
+    if (prev[b] === -2) return null;
+    var gates = 0, hops = 0;
+    for (x = b; prev[x] >= 0; x = prev[x]) { if (how[x]) hops++; else gates++; }
+    return { jumps: gates + hops, gates: gates, wh: 0, jf: hops };
+  }
+  function haulRoute(fromId, toId, kind, size, r) {
+    var a = byId[fromId], b = byId[toId];
+    if (a == null || b == null) return null;
+    var key = [fromId, toId, kind, size, r, wh.at].join('|');
+    if (haulCache.has(key)) return haulCache.get(key);
+    var out;
+    if (kind === 'jf') out = jfRoute(a, b, r);
+    else {
+      var rt = findRoute(a, b, kind === 'safe', kind === 'wh', null, kind === 'wh' ? whAdjFor(size) : null);
+      out = rt ? { jumps: rt.jumps, gates: rt.jumps - rt.whJumps, wh: rt.whJumps, jf: 0 } : null;
+    }
+    haulCache.set(key, out);
+    return out;
   }
   function gateBall(i, n) {   // systems within n gate jumps
     var d = new Map(); d.set(i, 0);
@@ -925,7 +972,7 @@
     ring(state.menu, '#4fb8d4', 15);
     if (window.WCDraw && drawReady) { ctx.save(); window.WCDraw.paint(ctx); ctx.restore(); }
   }
-  function caps(s) { return lang === 'en' || lang === 'ru' ? String(s).toUpperCase() : s; }
+  function caps(s) { return lang === 'ko' || lang === 'ja' ? s : String(s).toUpperCase(); }
   function seg(l) { ctx.beginPath(); if (l.a === THERA || l.b === THERA) return; ctx.moveTo(sx(S[l.a]), sy(S[l.a])); ctx.lineTo(sx(S[l.b]), sy(S[l.b])); }
   function ring(i, color, r) {
     if (i < 0) return;
@@ -1635,8 +1682,8 @@
   var LP_BIT = 1 << 9;   // service 25 in SERVICES (tools/build_map.py)
   var af = null, afHits = [], afMore = 20, afFrom = -1;
   function afBand(s) { return s.ds >= 0.5 ? 'hi' : s.ds > 0 ? 'lo' : 'null'; }
-  function afCorp(c) { var row = sysInfo.co[c]; return row && (!af.co || row[6] === af.co) && (!af.fa || (row[4] >= 0 && sysInfo.fa[row[4]][0] === af.fa)); }
-  function afLpHere(x) { return !!(sysInfo.op[x[4]][4] & LP_BIT) && !!sysInfo.co[x[3]][5]; }
+  function afCorp(c) { var row = sysInfo.co[c]; return row && (!af.co || row[CO_ID] === af.co) && (!af.fa || (row[CO_FA] >= 0 && sysInfo.fa[row[CO_FA]][0] === af.fa)); }
+  function afLpHere(x) { return !!(sysInfo.op[x[4]][OP_MASK] & LP_BIT) && !!sysInfo.co[x[3]][CO_LP]; }
   function afOrigin() { return afFrom >= 0 ? afFrom : state.sel >= 0 ? state.sel : state.start >= 0 ? state.start : jitaIdx(); }
   function afSearch() {
     afHits = [];
@@ -1682,12 +1729,12 @@
         for (var k = 0; k < a.length; k += 4) if (a[k + 1] === af.dv) corps[a[k]] = 1;
       });
     });
-    Object.keys(corps).forEach(function (c) { var f = sysInfo.co[c][4]; if (f >= 0) facs[f] = 1; });
+    Object.keys(corps).forEach(function (c) { var f = sysInfo.co[c][CO_FA]; if (f >= 0) facs[f] = 1; });
     var faList = [[0, t('af.any')]].concat(Object.keys(facs).map(function (f) { return [sysInfo.fa[f][0], tr(sysInfo.fa[f].slice(1))]; })
       .sort(function (p, q) { return p[1].localeCompare(q[1]); }));
     if (!faList.some(function (f) { return f[0] === af.fa; })) af.fa = 0;
-    var coList = [[0, t('af.any')]].concat(Object.keys(corps).filter(function (c) { var f = sysInfo.co[c][4]; return !af.fa || (f >= 0 && sysInfo.fa[f][0] === af.fa); })
-      .map(function (c) { return [sysInfo.co[c][6], tr(sysInfo.co[c])]; }).sort(function (p, q) { return p[1].localeCompare(q[1]); }));
+    var coList = [[0, t('af.any')]].concat(Object.keys(corps).filter(function (c) { var f = sysInfo.co[c][CO_FA]; return !af.fa || (f >= 0 && sysInfo.fa[f][0] === af.fa); })
+      .map(function (c) { return [sysInfo.co[c][CO_ID], tr(sysInfo.co[c])]; }).sort(function (p, q) { return p[1].localeCompare(q[1]); }));
     if (!coList.some(function (c) { return c[0] === af.co; })) af.co = 0;
     afSearch();
     var dvList = sysInfo.dv.map(function (n, k) { return [k, tr(n)]; }).concat([[3, t('af.lpOnly')]]);
@@ -1843,7 +1890,7 @@
     if (st.length) {
       var all = !!facOpen[s.id], show = all ? st : st.slice(0, 4);
       h += '<div class="fac-sub">' + esc(t('facStations', st.length)) + '</div><ul class="fac-st">' + show.map(function (x) {
-        var mask = sysInfo.op[x[4]][4];
+        var mask = sysInfo.op[x[4]][OP_MASK];
         var chips = sysInfo.sv.map(function (sv, b) {
           if (!(mask & (1 << b))) return '';
           return '<span class="svc">' + esc(tr(sv.slice(1)) + (sv[0] === 5 && x[6] ? ' ' + x[6] + '%' : '')) + '</span>';
@@ -1938,7 +1985,7 @@
       .then(function (d) { zst[id] = { at: Date.now(), d: d }; hourKeep(id, hourStats(d)); }, function () { /* next round */ })
       .then(function () { hourBusy = false; gcChanged(-1); setTimeout(hourPump, 400); });
   }
-  function locale() { return lang === 'ko' ? 'ko-KR' : lang === 'ja' ? 'ja-JP' : lang === 'ru' ? 'ru-RU' : 'en-US'; }
+  function locale() { return LOCALE[lang] || 'en-US'; }
   function dayName(d, long) { return new Date(Date.UTC(2024, 0, 7 + d)).toLocaleDateString(locale(), { weekday: long ? 'long' : 'short', timeZone: 'UTC' }); }   // 2024-01-07 was a Sunday
   function two(n) { return String(n).padStart(2, '0'); }
   function gateName(n) {
@@ -2033,6 +2080,16 @@
     if (ms <= 0) return t('live');
     return ms < 3600000 ? t('inM', Math.ceil(ms / 60000)) : t('inH', Math.floor(ms / 3600000));
   }
+  // ADM opens the development indices behind it (ESI sovereignty systems)
+  function admHtml(sv) {
+    var d = sv.dev, v = sv.adm.toFixed(1);
+    if (!d) return '<span class="num">' + v + '</span>';
+    return '<details class="adm"><summary title="' + esc(t('adm.tip')) + '"><span class="num">' + v + '</span></summary><div class="adm-body">' +
+      [['adm.mil', d[0]], ['adm.ind', d[1]], ['adm.str', d[2]]].map(function (x) {
+        return '<span class="adm-i">' + esc(t(x[0])) + ' <b>' + x[1] + '</b></span>';
+      }).join('') + (d[3] || d[4] ? '<span class="note">' + esc([d[3] ? t('adm.since', d[3]) : '', d[4] ? t('adm.capital') : ''].filter(Boolean).join(' · ')) + '</span>' : '') +
+      '</div></details>';
+  }
   function renderInfo() {
     var card = $('infoCard');
     if (state.sel < 0) { card.hidden = true; syncNav(); return; }
@@ -2063,7 +2120,7 @@
     } else if (s.sov && s.sov.a) {
       var cn = s.sov.a.coal && !s.sov.a.coal.solo ? coalName(s.sov.a.coal) : t('indie');
       h += '<dt>' + esc(t('sov')) + '</dt><dd><span class="sw-inline" style="background:' + allianceColor(s.sov.a) + '"></span>' + zk('alliance', s.sov.a.id, s.sov.a.name) + ' <span class="chip">' + esc(cn) + '</span></dd>';
-      if (s.sov.adm) h += '<dt>ADM</dt><dd class="num">' + s.sov.adm.toFixed(1) + '</dd>';
+      if (s.sov.adm) h += '<dt>ADM</dt><dd>' + admHtml(s.sov) + '</dd>';
       if (s.sov.vs >= 0) h += '<dt>' + esc(t('vuln')) + '</dt><dd><span class="num">' + hhmm(s.sov.vs + TZ[lang]) + '–' + hhmm(s.sov.ve + TZ[lang]) + '</span> ' + esc(t('tz')) + '</dd>';
     } else if (s.sov && s.sov.f) {
       h += '<dt>' + esc(s.ds <= 0 ? t('npcNull') : t('owner')) + '</dt><dd>' + esc(factionName(s.sov.f)) + '</dd>';
@@ -2342,6 +2399,7 @@
     renderVersion();
     if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
     if (drawReady) window.WCDraw.setLang();
+    if (window.WCPromo) window.WCPromo.setLang();
     renderOnline(); renderOnlinePop();
   }
 
@@ -2353,7 +2411,7 @@
     if (!ok) return;
     window.WCMktView.init({
       t: t, lang: function () { return lang; }, load: load, save: save,
-      loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween,
+      loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); }
     });
@@ -2368,6 +2426,16 @@
     $('mkt').hidden = curView !== 'mkt';
     if (curView === 'mkt') window.WCMktView.show();
     else { if (window.WCMktView) window.WCMktView.hide(); resize(); draw(); }
+  }
+
+  // corporation and alliance banners and notices from the public site (app/promo.js); the web build reads its own copy
+  function initPromo() {
+    if (!window.WCPromo || onClaude) return;
+    var repo = (window.WCLive && window.WCLive.REPO) || 'CatsEye-EVE/CatsEye', parts = repo.split('/');
+    var web = /\.github\.io$/.test(location.hostname) ? '' : 'https://' + parts[0].toLowerCase() + '.github.io/' + parts[1] + '/';
+    var src = load('bannerSrc', null);   // local tests only
+    window.WCPromo.init({ el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
+      src: typeof src === 'string' && src ? src : web + 'data/banners.json' });
   }
 
   // ---------- version: shown by the brand; the Windows app also says when a newer release is out ----------
@@ -2580,6 +2648,12 @@
     $('toThera').addEventListener('click', setThera);
     $('fromThera').addEventListener('click', setTheraFrom);
     $('clear').addEventListener('click', clearRoute);
+    $('copyMail').addEventListener('click', function () {
+      var btn = this, addr = $('mail').textContent;
+      var done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = t('copyMail'); }, 1500); };
+      var pick = function () { var r = document.createRange(); r.selectNodeContents($('mail')); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); };
+      try { navigator.clipboard.writeText(addr).then(done, pick); } catch (e) { pick(); }
+    });
     $('copyName').addEventListener('click', function () {
       var btn = this;
       var done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = t('copy'); }, 1500); };
@@ -2710,8 +2784,8 @@
 
   // browser language on the first visit if we have it, otherwise English (map.html does the same before data loads)
   function defaultLang() {
-    var n = (navigator.language || 'en').toLowerCase();
-    return n.indexOf('ko') === 0 ? 'ko' : n.indexOf('ja') === 0 ? 'ja' : n.indexOf('ru') === 0 ? 'ru' : 'en';
+    var n = (navigator.language || 'en').toLowerCase().slice(0, 2);
+    return LANGS.indexOf(n) >= 0 ? n : 'en';
   }
 
   function start(m, l) {
@@ -2750,6 +2824,7 @@
     initDownload();
     initCache();
     initDraw();
+    initPromo();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
     setTimeout(checkUpdate, 4000);

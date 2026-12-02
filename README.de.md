@@ -1,0 +1,310 @@
+# Cat's Eye
+
+[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · Deutsch · [Español](README.es.md)
+
+![Cat's Eye](assets/banner.jpg)
+
+Eine 2D-Karte von New Eden für EVE Online: Routen über Sprungtore und per Sprungantrieb, Souveränität und
+Koalitionen, Gatecamps, Turnur und Thera, Pochven, Missionsagenten und die Preise der fünf Handelshubs in
+einem Fenster.
+
+| Web | Windows-App |
+|---|---|
+| **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Neuestes Release](../../releases/latest)** |
+| Keine Installation. Die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet. | Portabel, Windows 10/11 64 Bit. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
+
+Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten. Details unter
+[Datenschutz](#datenschutz).
+
+![Demo](assets/demo.gif)
+
+## Auf einen Blick
+
+| Bereich | Inhalt |
+|---|---|
+| [Karte](#karte) | Farben nach Sicherheit, Souveränität, Koalitionen, Fraktionskrieg, Piloten auf Killmails oder der letzten Stunde |
+| [Routen](#routen) | Kürzeste und sicherere Route, Meideliste, Abkürzungen über Turnur und Thera, Thera als Start oder Ziel |
+| [Gatecamps](#gatecamps) | Die letzte Stunde auf zKillboard für die eigene Route, rot, wenn ein Tor gecampt wird |
+| [Capital-Sprünge](#capital-sprünge) | Lichtjahre, Reichweite je Klasse und Skill, eine Sprungroute über Stationen |
+| [Systemkarte](#systemkarte) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes |
+| [Agentensuche](#agentensuche) | Agenten nach Stufe, Fraktion und Abteilung, die nächsten zuerst, und wo man LP ausgibt |
+| [Fraktionskrieg](#fraktionskrieg) | Besatzer, umkämpfte und verwundbare Systeme, Frontklassen |
+| [Markt](#markt) | Fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
+| [Gemeinsam zeichnen](#gemeinsam-zeichnen) | Zeichenwerkzeuge auf der Karte und verschlüsselte Räume für FCs |
+
+Sprachen: Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch. Die Seite öffnet in der
+Browsersprache, wenn sie eine dieser sechs ist, sonst auf Englisch; das Globus-Menü wechselt sie.
+
+## Karte
+
+| Modus | Die Farbe zeigt |
+|---|---|
+| Sicherheit | Sicherheitsstatus |
+| Souveränität | Die besitzende Allianz |
+| Koalitionen | Gebiet der Koalition, ein Name pro zusammenhängendem Gebiet |
+| 7-/90-Tage-Kills | Verschiedene Piloten auf Killmails |
+| Letzte Stunde | Schiffsabschüsse, NPC-Abschüsse oder Sprünge (ESI) |
+| FW | Besetzende Fraktion |
+| Lesezeichen | Eigene Farben und Notizen |
+
+Belebte Systeme bekommen größere, rötere Kreise. Eine kleine Skala auf der Karte nennt die echten Zahlen,
+und die Legende listet die aktivsten Systeme. In den Modi Souveränität und Koalitionen blendet ein Klick auf
+eine Zeile der Legende diese Farbe aus; ein Knopf holt alle zurück.
+
+Ebenen: Turnur- und Thera-Verbindungen (EVE-Scout, live), Chancen für Pochven-Ausgänge (C729),
+Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Gatecamps.
+
+| Bedienung | Wirkung |
+|---|---|
+| Rechtsklick auf ein System (am Handy lange drücken) | Start, Ziel, meiden, Lesezeichenfarbe, Sprungreichweite, als andockbar markieren |
+| Rechtsklick ins Leere | Route, Ansicht, Zeichnen, Ebenen und Daten |
+| `+` `−` `Alles` `Jita` | Zoom, ganze Karte, Jita in der Mitte |
+| `Route löschen` `Zeichnung löschen` | Erscheinen, wenn es eine Route oder Zeichnung zu entfernen gibt |
+| Stift | Zeichenwerkzeuge |
+| Knöpfe oben im rechten Panel | Öffnen das Fenster und scrollen hin. Ein schon sichtbares Fenster klappt zu; der letzte Knopf klappt alle zu |
+| Fensterköpfe | Bleiben beim Scrollen oben im Panel, sodass sich eine lange Route von überall zuklappen lässt |
+| Linker Rand des Panels | Ziehen ändert die Breite, Doppelklick setzt sie zurück. Breite und Ultrawide-Bildschirme starten breiter |
+
+## Routen
+
+- Kürzeste und sicherere Route nebeneinander. Die sicherere Route rechnet jedes Lowsec-, Nullsec- oder
+  Wurmloch-System, das sie betritt, als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.
+- Meideliste, gespeichert auf dem eigenen Gerät.
+- Turnur- und Thera-Verbindungen, die zur Schiffsgröße passen, dienen als Abkürzungen. Jeder
+  Wurmlochschritt zeigt die Signatur zum Anwarpen: den Eingang, den Ausgang in Thera und die Ankunftsseite.
+  „Als Text kopieren“ behält sie.
+- **Nach Thera** setzt Thera als Ziel. Die Route endet am nächsten Eingang, der zum Schiff passt, und zeigt
+  das Eingangssystem, die Signatur, den Lochtyp, die Restzeit und die Signatur auf der Thera-Seite.
+- **Von Thera** startet die Route stattdessen in Thera. Sie verlässt Thera über den Ausgang, der dem Ziel
+  am nächsten kommt, und zeigt die Signatur in Thera und die, an der man ankommt. „Tauschen“ macht aus dem
+  einen das andere.
+- Eine Route speichern und später mit Live-Daten erneut prüfen, oder als Text kopieren.
+
+## Gatecamps
+
+| Punkt | Regel |
+|---|---|
+| Geprüft | Lowsec- und Nullsec-Systeme auf der Route und das gewählte System, alle 5 Minuten, solange die Seite sichtbar ist |
+| Gezählt | zKillboard-Kills der letzten Stunde bis 300 km von einem Sprungtor |
+| Rot | 2+ Kills an einem Tor in 30 Minuten oder ein Kill durch 4+ Piloten in den letzten 15 |
+| Orange | Irgendein Tor-Kill in der letzten Stunde |
+| Auf der Route | Ein Ring, ein CAMP-Etikett und ob das Camp an einem Tor liegt, das man benutzt |
+| Übliche Gefahr | Kills, die an diesem Wochentag rund um die aktuelle Stunde üblich sind: die Kills des letzten Monats, verteilt nach der Wochentags- und Stundenaktivität von zKillboard. Wird auch ohne Camp angezeigt |
+
+Highsec bleibt außen vor: Kills dort sind meist Ganks.
+
+## Capital-Sprünge
+
+Lichtjahre zwischen zwei beliebigen Systemen und die Reichweite jeder Klasse auf der eigenen Stufe von Jump
+Drive Calibration.
+
+| Klasse | Basis | JDC V |
+|---|---|---|
+| Dreadnought, Trägerschiff, Truppenunterstützer | 3,5 LJ | 7,0 LJ |
+| Kommandoträgerschiff | 3,75 LJ | 7,5 LJ |
+| Lancer-Dreadnought | 4,0 LJ | 8,0 LJ |
+| Supercarrier, Titan | 3,0 LJ | 6,0 LJ |
+| Black Ops | 4,0 LJ | 8,0 LJ |
+| Sprung-Frachter, Rorqual | 5,0 LJ | 10,0 LJ |
+
+Es gibt zwei Sprungrouten. „Wenigste Sprünge“ nimmt die wenigsten Sprünge, dann die wenigsten Stopps ohne
+Andockmöglichkeit, dann die wenigsten Lichtjahre. „Über Stationen“ dockt an jedem Stopp an, auch wenn das
+Sprünge kostet; wo Stationen allein nicht reichen, bleiben die Stopps ohne Station so wenige wie möglich.
+Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-Stationen.
+
+| Option | Wirkung |
+|---|---|
+| Wenigste Sprünge / Über Stationen | Welche Route Stoppliste und Karte zeigen; die andere bleibt als blasse Linie auf der Karte |
+| Lancer-Stopps auslassen | Meidet Stopps, an denen in den letzten 30 Tagen ein Lancer-Dreadnought auf einer Killmail war (Etikett „Lancer N“) |
+| Andere Systeme | Ersetzt einen Stopp durch ein anderes System in Reichweite beider Nachbarn; die Wahl bleibt fixiert |
+| Andockbar | NPC-Stationen zählen von selbst. Der Zugang zu Zitadellen ist nicht öffentlich: ein System als andockbar markieren oder die Souveränität einer Koalition zählen |
+
+![Sprungplanung](assets/demo-jump.gif)
+
+## Systemkarte
+
+| Teil | Inhalt |
+|---|---|
+| Einrichtungen | Planeten nach Typ, Monde, Asteroidengürtel |
+| NPC-Stationen | Dienste (Reparatur, Ausrüstung, Klonen, Aufbereitung in %, Markt, Fabrik, Labor, LP-Shop und mehr) und Missionsagenten: Sicherheit L1 bis L5 mit Anzahl, Vertrieb und Bergbau |
+| Aktivität | Letzte Stunde, verschiedene Piloten auf Killmails über 7 und 90 Tage, Sprünge zu den Handelshubs |
+| Souveränität | Besitzer und ADM. Ein Klick auf ADM zeigt Militär-, Industrie- und Strategieindex, den Tag, seit dem das System gehalten wird, und ob es der Allianz-Hauptsitz ist |
+| Uhrzeiten der Kills | Heatmap Wochentag × Stunde von zKillboard in EVE-Zeit, die Allianzen und Corporations mit den meisten Kills, die Tore mit den meisten Kills |
+| Links | Namen von Allianzen, Corporations und Orten öffnen zKillboard |
+| Fraktionskrieg | Besatzer, Status, Fortschritt in %, Frontklasse |
+| Lancer | Killmails mit einem Lancer-Dreadnought in den letzten 30 Tagen (Lowsec und Nullsec) |
+
+Einrichtungen und Uhrzeiten der Kills klappen über ihre Köpfe zu und bleiben zugeklappt.
+
+## Agentensuche
+
+Abteilung (Sicherheit, Vertrieb, Bergbau), Stufe, Fraktion oder Corporation und Highsec, Lowsec oder
+Nullsec wählen. Die Karte listet die NPC-Stationen mit diesen Agenten, sortiert nach Sprüngen vom gewählten
+System, und markiert sie mit violetten Rauten auf der Karte. Ein LP-Etikett heißt, dass die Corporation
+des Agenten ihren LP-Shop in derselben Station hat; die Abteilung „LP-Shops“ zeigt, wo man die LP einer
+Corporation ausgeben kann. Nur Basisagenten: Story-, FW- und Event-Agenten sind nicht enthalten.
+
+## Fraktionskrieg
+
+Systeme tragen die Farbe des Besatzers. Der Punkt wächst, je näher ein System einem Wechsel ist, und
+verwundbare Systeme bekommen einen weißen Ring. Die Legende listet die am stärksten umkämpften Systeme. Die
+Systemkarte nennt die Klasse nach Sprungtoren: Kriegsfront (ein feindliches System einen Sprung entfernt),
+Zweitfront (einen Sprung von einer befreundeten Kriegsfront) oder Drittfront.
+
+## Markt
+
+Der Markt-Tab neben der Karte deckt Jita, Amarr, Dodixie, Rens und Hek ab.
+
+| Teil | Inhalt |
+|---|---|
+| Hubs | Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag, Bestand nahe dem besten Preis und eine Verlässlichkeitsbewertung, Hub für Hub |
+| Hub zu Hub | Was Kaufen an einem Hub und Verkaufen an einem anderen bringt, als Verkaufsauftrag oder in Kaufaufträge, vor dem Transport |
+| Gewinn pro Sprung | Eine Ladung zu jedem anderen Hub in Blockade Runner, Deep Space Transport, Frachter oder Sprung-Frachter: Sprünge über Tore (kürzeste oder nur Highsec), über Thera und Turnur oder per Sprungantrieb, dazu Stück, Gewinn und wie voll der Frachtraum ist |
+| Orderbuch | Kaufaufträge links, Verkaufsaufträge rechts, je 10 mit mehr auf Wunsch, Balken für die kumulierte Menge; eine Zeile öffnet Sprünge, Standort, Reichweite und Ablauf |
+| Preisentwicklung | Tagesdurchschnitt mit Tageshoch und -tief, Volumen und eine Tabelle |
+
+Verkauf und Kauf sind der Preis für 2 % einer Tagesmenge (mindestens ein Stück), durch das Orderbuch
+gerechnet. Ein einzelner kleiner Auftrag ganz oben bestimmt den Preis nicht mehr: ab 1 % Unterschied heißt
+der Preis „nach Volumen“, und der rohe oberste Auftrag bleibt im Orderbuch sichtbar. Ein „!“ markiert einen
+Preis weit weg von den echten Abschlüssen der letzten Woche; wenn nur noch Lockaufträge übrig sind, wird
+keine Marge gezeigt.
+
+Gewinn pro Sprung kauft die Verkaufsaufträge des Start-Hubs, die billigsten zuerst, solange sie am anderen
+Hub noch Gewinn bringen. Dort geht die Ladung in Kaufaufträge oder als Verkaufsauftrag hinaus: höchstens eine
+Tagesmenge und höchstens zum Median der Tageshöchstpreise der letzten 7 Tage. Gebühren folgen den
+Gebühreneinstellungen. Treibstoff des Sprung-Frachters, Sprungmüdigkeit und das Risiko unterwegs sind nicht
+eingerechnet.
+
+Listen für Mineralien, Eisprodukte, Mondmaterialien, Treibstoffblöcke, Planetenmaterialien, Gas, Bergung
+und PLEX, eine Beobachtungsliste und der ganze Marktbaum; jede Liste kann zwei Hubs vergleichen. Die Suche
+funktioniert in allen sechs Sprachen. PLEX-Preise kommen von seinem clusterweiten Markt.
+
+Margen ziehen die Gebühren so ab, wie sie im Skilltext im Spiel stehen. Standard: Accounting 5, Broker
+Relations 5.
+
+| Gebühr | Regel |
+|---|---|
+| Umsatzsteuer | 7,5 % × (1 − 0,11 × Accounting) |
+| NPC-Maklergebühr | 3 % − 0,3 % × Broker Relations − 0,03 % × Fraktionsansehen − 0,02 % × Corp-Ansehen |
+| Spielerstruktur | Satz des Besitzers plus 0,5 % SCC; Skills und Ansehen gelten nicht |
+
+Kosten fürs Neueinstellen und das Minimum von 100 ISK pro Auftrag sind nicht eingerechnet. Die
+Verlässlichkeit ergibt sich aus Handelstagen und gehandelten ISK über 30 Tage, dem Bestand nahe dem besten
+Preis und dem Abstand der Preise zum 30-Tage-Durchschnitt; die Gründe stehen im Tooltip.
+
+## Gemeinsam zeichnen
+
+Der Stift unter den Zoomknöpfen öffnet die Zeichenwerkzeuge: Stift, Linie, Pfeil, Kreis, Text, Radierer,
+Farben, Rückgängig, Ausblenden und Löschen. Linien und Pfeile rasten an Systemen ein, und Zeichnungen bleiben
+beim Verschieben und Zoomen an ihrem Platz. Sie werden auf dem eigenen Gerät gespeichert.
+
+| Geteilter Raum | Detail |
+|---|---|
+| Öffnen | Der Raum-Knopf in den Zeichenwerkzeugen (Stift) oder das Rechtsklick-Menü. Solange man in einem Raum ist, zeigt ein Knopf oben, wie viele darin sind |
+| Beitreten | Raumcode oder Link |
+| Relay | Öffentliches MQTT (broker.emqx.io, dann broker.hivemq.com) oder ein eigenes `wss://`-Relay der Allianz |
+| Verschlüsselung | AES-GCM mit einem Schlüssel aus dem Raumcode; das Topic ist ein Hash des Codes |
+| Auf dem Relay gespeichert | Nichts. Wer später beitritt, bekommt die Zeichnungen von jemandem im Raum |
+
+Wer den Code hat, kann beitreten. Außerhalb eines Raums wird keine Zeichnung gesendet.
+
+## Koalitionen
+
+Koalitionsnamen und ihre Kernallianzen stehen in [`data/coalitions.json`](data/coalitions.json). Die App
+liest bei jeder Aktualisierung die neueste Fassung aus diesem Repository, sodass eine Korrektur dort alle ohne
+neues Release erreicht. Jede andere Allianz wird danach eingeordnet, mit wem sie kämpft: hat sie in 90 Tagen
+mindestens 30 % ihrer Kills mit einer Koalition geteilt, mit klarem Vorsprung vor den anderen, gehört sie zu
+dieser (in der Liste mit * markiert). Gruppen, die außerhalb der Liste zusammen kämpfen, erscheinen für sich,
+benannt nach ihrer größten Allianz.
+
+## Banner und Hinweise
+
+Banner von Corporations und Allianzen stehen unter dem rechten Panel, am Handy unten am Bildschirm. Bei
+mehreren kommt zuerst ein zufälliges, dann folgen die anderen in Listenreihenfolge alle 8 Sekunden; Wischen
+oder die Punkte blättern weiter. Für ein eigenes Banner ein Bild in 1200 × 200 (PNG, JPG, WebP oder GIF)
+mit einem Link oder einem Chatkanal im Spiel an evecatseye@gmail.com schicken.
+
+Hinweise zu Cat's Eye selbst, etwa Versionshinweise, erscheinen am PC unten links auf der Karte. × schließt
+einen Hinweis auf diesem Gerät dauerhaft. Das Anzeigen oder Anklicken von Bannern und Hinweisen wird nirgends
+erfasst, und Links öffnen sich, ohne der anderen Seite zu verraten, woher man kommt.
+
+## Datenschutz
+
+| Geht an | Was | Wann |
+|---|---|---|
+| ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren |
+| Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
+| Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
+| Diese Seite (GitHub Pages) | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 3 Stunden |
+
+Einstellungen, Lesezeichen, gespeicherte Routen und Zeichnungen bleiben auf dem eigenen Gerät. Die Webversion
+hält auch ihre Programmdateien im Browser, sodass ein erneuter Besuch nur Geändertes lädt.
+
+## Download und Aktualisierung
+
+| | Web | Windows-App |
+|---|---|---|
+| Killmail-Zahlen | Täglich um 12:23 UTC neu berechnet | Auf dem eigenen PC gelesen, 90 Tage. Erster Start etwa 220 MB und ein paar Minuten, danach nur neue Tage |
+| Live-Daten | Beim Öffnen | Beim Öffnen, alle 30 Minuten und per Knopf |
+| Offline | Nein | Startet mit den letzten Daten (`%APPDATA%\CatsEye`, etwa 50 MB) |
+| Netzwerk | Der eigene Browser | Derselbe Weg wie Chrome, also gelten Windows-Proxy und Zertifikate |
+
+Windows: `CatsEye-<Version>.exe` aus den [Releases](../../releases/latest) oder über den Knopf Windows-App
+oben in der Webversion holen und starten. Mag der Virenscanner die portable exe nicht, `CatsEye-<Version>-win.zip`
+nehmen, entpacken und `CatsEye.exe` starten. Die App ist noch nicht codesigniert, daher warnt SmartScreen
+beim ersten Start wahrscheinlich: Weitere Informationen, dann Trotzdem ausführen. Jedes Release nennt die
+SHA256 seiner Dateien (PowerShell: `Get-FileHash CatsEye-<Version>.exe`), und die exe kann vorher durch
+virustotal.com. Die Version steht oben links neben dem Namen, und die App zeigt dort an, wenn ein neueres
+Release da ist.
+
+Das Abzeichen oben rechts sagt, wie alt die Karte ist: LIVE, danach Minuten oder Stunden. Schlägt ein
+Download fehl, etwa während der täglichen ESI-Downtime um 11:00 UTC, behält die Karte die letzten Daten und
+sagt, was fehlgeschlagen ist.
+
+Live-Daten folgen den Cache-Headern jedes Servers (EVE-Scout 5 Minuten, ESI bis zu einer Stunde). Eine
+Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob sich etwas geändert hat.
+
+## Datenquellen
+
+| Quelle | Wofür |
+|---|---|
+| ESI (CCP) | Souveränität, Fraktionskrieg, letzte Stunde, Marktaufträge und Historie, Sprungtore |
+| Statische Daten von CCP | Karte, Namen, NPC-Stationen, Agenten |
+| CCP-Bildserver | Gegenstandssymbole |
+| EVE Ref | Tägliche Killmail-Archive |
+| zKillboard | Gatecamps, Uhrzeiten der Kills |
+| EVE-Scout | Turnur- und Thera-Verbindungen und Signaturen, mit Erlaubnis |
+| Fuzzwork | Preisübersichten der Hubs |
+| Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |
+| EVE-University-Wiki | Pochven-Eigenschaften |
+| verite.space (StarFleetCommander) | Die erste Koalitionsliste |
+
+Danke an alle.
+
+## Build
+
+```
+cd desktop-map
+npm ci
+npm run dist          # release/CatsEye-<Version>.exe und -win.zip
+```
+
+Kartendaten: `python3 tools/killers.py fetch CACHE`, dann
+`python3 tools/build_map.py --sde eve-online-static-data-latest-jsonl.zip --killers CACHE`.
+`map.html` öffnet sich auch direkt im Browser.
+
+## Lizenz
+
+Alle Rechte vorbehalten. Cat's Eye darf heruntergeladen, ausgeführt und hier im Code gelesen werden. Ändern,
+in andere Projekte kopieren oder anderswo veröffentlichen braucht die Erlaubnis von Enso Mighty. Siehe
+[LICENSE](LICENSE).
+
+## Credits
+
+Erstellt von **Enso Mighty**. Wenn es ein paar Sprünge spart, sind ISK und Mails im Spiel mit Fehlern oder
+Ideen willkommen. Kontakt: [evecatseye@gmail.com](mailto:evecatseye@gmail.com)
+
+EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
+All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all
+associated logos and designs are the intellectual property of CCP hf. This is a fan-made tool, not
+affiliated with or endorsed by CCP hf.

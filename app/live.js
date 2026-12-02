@@ -10,6 +10,8 @@
   var ESI = 'https://esi.evetech.net/latest';
   var DS = '/?datasource=tranquility';
   var EVESCOUT = 'https://api.eve-scout.com/v2/public/signatures';
+  // per-system development indices; the route needs this compatibility date or later (a query, so no preflight)
+  var SOV_SYSTEMS = 'https://esi.evetech.net/sovereignty/systems?compatibility_date=2026-05-19';
   // public repo with data/coalitions.json, set by tools/export_public.py
   var REPO = 'CatsEye-EVE/CatsEye';
   var COALITIONS = 'https://raw.githubusercontent.com/' + REPO + '/main/data/coalitions.json';
@@ -109,10 +111,11 @@
       get(ESI + '/universe/system_kills' + DS, { withTime: true }),
       get(ESI + '/universe/system_jumps' + DS, { withTime: true }),
       get(EVESCOUT, { withTime: true }).catch(function () { return null; }),  // the map works without it
-      get(COALITIONS).catch(function () { return null; })
+      get(COALITIONS).catch(function () { return null; }),
+      get(SOV_SYSTEMS).catch(function () { return null; })
     ]);
     var sovmap = res[0], fw = res[2], campaigns = res[3], kills = res[4], jumps = res[5], scoutR = res[6], scout = scoutR && scoutR.body;
-    var cl = prev.cl || null, newCl = res[7];
+    var cl = prev.cl || null, newCl = res[7], sovSys = res[8];
     if (newCl && Array.isArray(newCl.coalitions) && (!cl || String(newCl.updated || '') >= String(cl.updated || ''))) cl = newCl;
     var hubs = {};
     res[1].forEach(function (h) { hubs[h.solar_system_id] = h; });
@@ -173,6 +176,15 @@
         timed ? minutesUTC(h.vulnerable_start_time) : -1, timed ? minutesUTC(h.vulnerable_end_time) : -1];
     });
 
+    var dev = prev.dev || {};
+    if (sovSys) {
+      dev = {};
+      ((sovSys && sovSys.solar_systems) || []).forEach(function (o) {
+        var al = (o.claim && o.claim.alliance) || {}, d = al.development;
+        if (d && kept[o.solar_system_id]) dev[o.solar_system_id] = [d.military_level || 0, d.industrial_level || 0, d.strategic_level || 0,
+          String(al.claimed_since || '').slice(0, 10), al.is_capital_system ? 1 : 0];
+      });
+    }
     var whs = prev.wh && !scout ? prev.wh.list : [];
     if (scout) {
       whs = [];
@@ -206,6 +218,7 @@
       cl: cl,
       f: prev.f || {},
       sov: sov,
+      dev: dev,
       fw: fwOut,
       fwx: fwx,
       k: K ? K.k : prev.k || {},
