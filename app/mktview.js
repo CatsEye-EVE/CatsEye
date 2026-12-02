@@ -416,7 +416,7 @@
   // ---------- heatmap: items traded in The Forge by sector; area = ISK traded a day, colour = price change ----------
   // data/heat.json from tools/build_heat.py; colours checked with the dataviz validator on #0d1115 (dark): equal
   // lightness steps per arm, green leaned toward teal for deuteranopes, the signed change printed on every tile
-  var heat = null, heatP = null, heatSpan = 1, heatTable = false, heatW = 0, heatMainH = 0;
+  var heat = null, heatP = null, heatSpan = 1, heatTable = false, heatW = 0, heatMainH = 0, heatFontWait = false;
   var HEAT_UP = ['#004c3d', '#00614d', '#00765c', '#00886a'], HEAT_DOWN = ['#672a24', '#852f28', '#a5342b', '#bf372e'];
   var HEAT_MID = '#2d3134', HEAT_NONE = '#1b1f23', HEAT_BINS = { 1: [0.5, 2, 5, 10], 7: [1, 4, 10, 20] };
   function loadHeat() {
@@ -524,15 +524,38 @@
         var fs = Math.max(9.5, Math.min(22, Math.sqrt(area) / 6.5)), lh = fs * 1.15;
         var showName = R.w >= 44 && R.h >= lh + 6, showPct = showName && R.w >= 64 && R.h >= lh * 2.9 + 6;
         var lines = showName ? Math.max(1, Math.min(3, Math.floor((R.h - 6 - (showPct ? lh : 0)) / lh))) : 0;
-        var icon = !showName && R.w >= 14 && R.h >= 14 ? Math.floor(Math.min(48, R.w - 4, R.h - 4)) : 0;
         html += '<button type="button" class="hm-t" data-item="' + r.k + '" aria-label="' + esc(name + ' ' + signPct(c)) + '" style="left:' + px(R.x) + ';top:' + px(R.y) +
           ';width:' + px(R.w) + ';height:' + px(R.h) + ';background:' + heatColor(c) + ';font-size:' + px(fs) + ';--l:' + lines + '">' +
           (showName ? '<span class="hm-n">' + esc(name) + '</span>' : '') + (showPct ? '<span class="hm-p">' + esc(signPct(c)) + '</span>' : '') +
-          (icon ? '<img class="hm-i" alt="" decoding="async" width="' + icon + '" height="' + icon + '" src="https://images.evetech.net/types/' + I.t[r.k][0] + '/icon?size=' + (icon > 20 ? 64 : 32) + '">' : '') + '</button>';
+          (showName ? '' : heatIcon(r.k, R.w, R.h)) + '</button>';
       });
     });
     box.style.height = H + 'px';
     box.innerHTML = html + '<div class="mtip hm-tip" id="hmTip" hidden></div>';
+    fitHeat(box);
+    if (document.fonts && document.fonts.status === 'loading' && !heatFontWait) {   // widths change once the web fonts arrive
+      heatFontWait = true;
+      document.fonts.ready.then(function () { heatFontWait = false; if (heat && !heatTable && $('hm') && st.page && st.page.board === 'heat') drawHeat(); });
+    }
+  }
+  function heatIcon(k, w, h) {
+    if (w < 14 || h < 14) return '';
+    var s = Math.floor(Math.min(48, w - 4, h - 4));
+    return '<img class="hm-i" alt="" decoding="async" width="' + s + '" height="' + s + '" src="https://images.evetech.net/types/' + I.t[k][0] + '/icon?size=' + (s > 20 ? 64 : 32) + '">';
+  }
+  // names never break inside a word: a word wider than its tile shrinks the font, down to HEAT_MIN_FS, else the icon takes its place
+  var HEAT_MIN_FS = 9.5;
+  function fitHeat(box) {
+    var over = [];
+    box.querySelectorAll('.hm-n').forEach(function (n) { if (n.scrollWidth > n.clientWidth + 0.5) over.push([n, n.clientWidth / n.scrollWidth]); });
+    over.forEach(function (o) {
+      var b = o[0].parentNode, fs = parseFloat(b.style.fontSize) * o[1] * 0.97;
+      if (fs >= HEAT_MIN_FS) { b.style.fontSize = Math.floor(fs * 10) / 10 + 'px'; return; }
+      var p = b.querySelector('.hm-p');
+      if (p) p.remove();
+      o[0].remove();
+      b.insertAdjacentHTML('beforeend', heatIcon(+b.dataset.item, parseFloat(b.style.width), parseFloat(b.style.height)));
+    });
   }
   function heatTip(e) {
     var tip = $('hmTip'), b = e.target.closest && e.target.closest('.hm-t');
