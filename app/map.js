@@ -2168,11 +2168,12 @@
     var max = d.reg.length ? d.reg[0][1] : 1;
     var h = '<h3><span class="dot" style="background:' + POCH + '"></span>' + esc(t('pochTitle')) + ' <span>' + esc(t('pochSub')) + '</span></h3>';
     h += '<div class="dist">' + d.reg.slice(0, 9).map(function (r) {
-      return '<span>' + esc(nm(regions[r[0]])) + '</span><span class="bar" style="width:' + Math.max(4, r[1] / max * 100) + '%"></span><span class="v">' + r[1].toFixed(1) + '</span>';
+      return '<span>' + esc(nm(regions[r[0]])) + '</span><span class="dbar" style="width:' + Math.max(4, r[1] / max * 100) + '%"></span><span class="v">' + r[1].toFixed(1) + '</span>';
     }).join('') + '</div>';
-    h += '<p class="note">' + esc(t('pochSec', d.sec.H.toFixed(1), d.sec.L.toFixed(1), d.sec.N.toFixed(1))) + '. ' +
-      esc(t('pochNote', t(M.ps === 'manual' ? 'pochSrcManual' : 'pochSrcEst'))) + '</p>';
-    h += '<h3>' + esc(t('pochTraits')) + '</h3><ul class="traits">' + TX.traits.map(function (row) { return '<li>' + (row[LI[lang]] || row[1]) + '</li>'; }).join('') + '</ul>';
+    h += qTip(t('pochSec', d.sec.H.toFixed(1), d.sec.L.toFixed(1), d.sec.N.toFixed(1)) + '. ' +
+      t('pochNote', t(M.ps === 'manual' ? 'pochSrcManual' : 'pochSrcEst')), t('q.poch'));
+    h += '<details class="tip"><summary>' + esc(t('pochTraits')) + '</summary><ul class="traits">' +
+      TX.traits.map(function (row) { return '<li>' + (row[LI[lang]] || row[1]) + '</li>'; }).join('') + '</ul></details>';
     $('pochBox').innerHTML = h;
   }
   function renderCamp() {

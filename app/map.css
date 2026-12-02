@@ -353,7 +353,7 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .jname { color: var(--muted); }
 .dot { display: inline-block; width: 8px; height: 8px; }
 .dist { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px 8px; align-items: center; font-size: 12px; }
-.dist .bar { height: 5px; background: var(--poch); opacity: 0.75; }
+.dist .dbar { height: 5px; background: var(--poch); opacity: 0.75; }
 .dist .v { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .traits { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
 .traits b { color: var(--text); font-weight: 600; }
