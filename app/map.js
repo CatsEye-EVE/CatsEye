@@ -37,7 +37,7 @@
 
   var M, L, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [];
   var coal = { list: [], of: {}, held: [], cl: null }, coalColors = {}, coalSpots = [];
-  var AUTO_REFRESH_MS = 30 * 60000;
+  var AUTO_REFRESH_MS = 30 * 60000, LIGHT_MS = 5 * 60000;   // app: full refresh with killmails; everywhere: ESI and EVE-Scout
   var lang = 'ko';
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
@@ -885,12 +885,13 @@
     var campTags = [];
     if (state.layers.gatecamp) {
       var onRoute = routeSet();
-      Object.keys(gateCamp).forEach(function (k) {
-        var c = campOf(+k), s = S[+k];
+      Object.keys(gateCamp).forEach(function (key) {
+        var i = +key, c = campOf(i), s = S[i];
         if (!c || !c.status || !vis(s)) return;
-        var mine = onRoute.has(+k);
-        campMark(sx(s), sy(s), rad, c.status === 'camp', mine, k);
-        if (mine && c.status === 'camp') campTags.push(s);
+        var mine = onRoute.has(i), hot = c.status === 'camp';
+        if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
+        campMark(sx(s), sy(s), rad, hot, mine, k);
+        if (mine && hot) campTags.push(s);
       });
     }
 
@@ -1317,30 +1318,37 @@
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
   }
 
-  // ---------- gate camps (zKillboard, last hour, low/null only) ----------
-  // gate kill = locationID is a stargate and the kill is within 300 km of it
-  // red = 2+ on one gate in 30 min or 4+ attackers in 15 min, amber = any gate kill this hour
-  var ZKILL = 'https://zkillboard.com/api/kills/solarSystemID/';
-  var BUBBLERS = { 22456: 1, 22464: 1, 22452: 1, 22460: 1, 12013: 1, 11995: 1, 12017: 1, 12021: 1 };  // interdictors, heavy interdictors
-  var CAMP_TTL = 5 * 60000, GATE_KM = 300;
-  var gateCamp = {}, gcQueue = [], gcBusy = 0, gcTimer = 0, sgInfo = {}, sgAsked = {};
+  // ---------- gate camps (zKillboard's live feed, app/killfeed.js; last hour, low/null only) ----------
+  // gate kill = the location is a stargate and the kill is within 300 km of it (positions from data/gates.js)
+  // red = 2+ on one gate in 30 min or 4+ attackers in 15 min, shown map-wide; amber = any gate kill this hour,
+  // shown from AMBER_K zoom, on routes and for the selected system
+  var CAMP_TTL = 5 * 60000, GATE_KM = 300, AMBER_K = 2.5;
+  var gateCamp = {}, gcTimer = 0, sgInfo = {}, gatesP = null;
   function campable(s) { return s.ds < 0.5 && !s.poch; }
-  function gcAnalyze(rows) {
-    var gates = {}, total = 0;
-    rows.forEach(function (km) {
-      if (!km || !km.zkb || km.zkb.npc) return;
-      total++;
-      var loc = km.zkb.locationID;
-      if (!(loc >= 50000000 && loc < 60000000)) return;
-      var v = km.victim || {}, p = v.position || null, att = [], bubble = false;
-      (km.attackers || []).forEach(function (a) {
-        if (a.character_id) att.push(a.character_id);
-        if (BUBBLERS[a.ship_type_id]) bubble = true;
-      });
-      (gates[loc] = gates[loc] || []).push({ t: Date.parse(km.killmail_time) || 0, p: p ? [p.x, p.y, p.z] : null, att: att, bubble: bubble,
-        pod: v.ship_type_id === 670 || v.ship_type_id === 33328 });
+  function feedState() { return window.WCFeed ? window.WCFeed.status() : { at: 0, since: 0, filling: false, err: '' }; }
+  function feedCover() {   // minutes of the past hour read so far
+    var f = feedState();
+    return f.at && f.since ? Math.max(0, Math.min(60, Math.floor((Date.now() - f.since) / 60000))) : 0;
+  }
+  function gcFeed() {   // feed rows grouped by system, then by gate
+    var by = {};
+    if (window.WCFeed) window.WCFeed.rows().forEach(function (r) {
+      var i = byId[r[3]];
+      if (i == null) return;
+      var c = by[i] = by[i] || {};
+      (c[r[4]] = c[r[4]] || []).push({ t: r[2], p: r[5] != null ? [r[5], r[6], r[7]] : null, att: r[8], bubble: !!(r[9] & 1), pod: !!(r[9] & 2) });
     });
-    return { at: Date.now(), kills: total, gates: Object.keys(gates).map(function (k) { return { sg: +k, list: gates[k] }; }) };
+    gateCamp = {};
+    Object.keys(by).forEach(function (i) { gateCamp[i] = Object.keys(by[i]).map(function (sg) { return { sg: +sg, list: by[i][sg] }; }); });
+    gcChanged(-1);
+  }
+  function loadGates() {   // stargate positions and destinations, low/null only
+    if (!gatesP) gatesP = (window.WC_GATES ? Promise.resolve() : loadScript('data/gates.js')).then(function () {
+      var G = window.WC_GATES, g = (G && G.g) || [], u = (G && G.u) || 10000, id = 0;
+      for (var n = 0; n + 4 < g.length; n += 5) { id += g[n]; sgInfo[id] = [30000000 + g[n + 1], g[n + 2] * u, g[n + 3] * u, g[n + 4] * u]; }
+      gcChanged(-1);
+    }, function () { gatesP = null; });
+    return gatesP;
   }
   function gateSummary(g) {   // counts only kills near the gate once its position is known
     var info = sgInfo[g.sg], now = Date.now(), chars = {}, out = { sg: g.sg, n: 0, last: 0, att: 0, bubble: false, pods: 0, hot: false };
@@ -1359,58 +1367,18 @@
     return out;
   }
   function campOf(i) {
-    var c = gateCamp[i];
-    if (!c || !campable(S[i])) return null;
-    var gates = c.gates.map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
-    return { at: c.at, gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '' };
+    if (!campable(S[i])) return null;
+    var f = feedState();
+    if (!f.at && !gateCamp[i]) return null;   // nothing from the feed yet
+    var gates = (gateCamp[i] || []).map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
+    return { at: f.at, gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '' };
   }
-  function gcTargets() {   // shown routes and the selected system only
-    var want = Array.from(routeSet());
-    if (state.sel >= 0) want.push(state.sel);
-    return want.filter(function (i) { return campable(S[i]); });
-  }
-  function gcRun() {   // paused while the page is in the background
-    if (!state.layers.gatecamp || !canRefresh() || document.hidden) return;
-    var now = Date.now();
-    gcTargets().forEach(function (i) {
-      var c = gateCamp[i];
-      if ((c && now - c.at < CAMP_TTL) || gcQueue.indexOf(i) >= 0) return;
-      gcQueue.push(i);
-    });
-    gcPump();
-    hourRun(Array.from(routeSet()).filter(function (i) { return campable(S[i]); }));
-  }
-  function gcPump() {
-    while (gcBusy < 2 && gcQueue.length && !document.hidden) gcFetch(gcQueue.shift());
-  }
-  function gcFetch(i) {
-    gcBusy++;
-    fetch(ZKILL + S[i].id + '/pastSeconds/3600/').then(function (r) {
-      if (!r.ok) throw new Error(String(r.status));
-      return r.json();
-    }).then(function (rows) {
-      gateCamp[i] = gcAnalyze(Array.isArray(rows) ? rows : []);
-      gcGates(gateCamp[i]);
-    }, function () { /* tried again next round */ }).then(function () {
-      gcBusy--;
-      gcChanged(i);
-      setTimeout(gcPump, 250);
-    });
-  }
-  function gcGates(c) {   // stargate positions and destinations, cached
-    c.gates.forEach(function (g) {
-      if (sgInfo[g.sg] || sgAsked[g.sg]) return;
-      sgAsked[g.sg] = 1;
-      fetch('https://esi.evetech.net/latest/universe/stargates/' + g.sg + '/?datasource=tranquility').then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (o) {
-          if (!o || !o.destination) return;
-          var p = o.position || {};
-          sgInfo[g.sg] = [o.destination.system_id, p.x, p.y, p.z];
-          save('sgInfo', sgInfo);
-          gcChanged(-1);
-        }, function () { /* asked again next time */ })
-        .then(function () { delete sgAsked[g.sg]; });
-    });
+  function gcRun() {   // the feed runs while the layer is on; usual danger for the route systems
+    if (!window.WCFeed) return;
+    if (!state.layers.gatecamp || !canRefresh()) { window.WCFeed.stop(); return; }
+    loadGates();
+    window.WCFeed.start();
+    if (!document.hidden) hourRun(Array.from(routeSet()).filter(function (i) { return campable(S[i]); }));
   }
   function gcCount() {   // red camps found so far, on the layer button
     var el = $('gcCount'), n = 0;
@@ -1453,7 +1421,8 @@
     return c.gates.some(function (g) { return g.hot && sgInfo[g.sg] && near[sgInfo[g.sg][0]]; });
   }
   function campHtml(c) {
-    if (!c.gates.length) return esc(t('gc.none'));
+    var cover = feedCover();
+    if (!c.gates.length) return esc(feedState().filling && cover < 60 ? t('gc.noneSoFar', cover) : t('gc.none'));
     return c.gates.slice(0, 4).map(function (g) {
       return '<div class="gc-line' + (g.hot ? ' hot' : '') + '">' + esc(t('gc.line', gateName(g.sg), g.n, agoText(g.last), g.att)) +
         (g.bubble ? ' · <b>' + esc(t('gc.bubble')) + '</b>' : '') + (g.pods ? ' · ' + esc(t('gc.pods', g.pods)) : '') + '</div>';
@@ -1580,20 +1549,18 @@
     return '<dt>' + head + '</dt><dd>' + dd + '</dd>';
   }
   function routeCamps(r) {
-    var path = r.path.filter(function (i) { return i < S.length; });
-    var pending = path.some(function (i) { return campable(S[i]) && !gateCamp[i]; });
-    var hot = [], checked = 0;
+    var path = r.path.filter(function (i) { return i < S.length; }), f = feedState(), cover = feedCover();
+    var hot = [];
     path.forEach(function (i, j) {
       var c = campOf(i);
-      if (!c) return;
-      checked = Math.max(checked, c.at);
-      if (c.status === 'camp') hot.push([i, campOnPath(path, j)]);
+      if (c && c.status === 'camp') hot.push([i, campOnPath(path, j)]);
     });
     if (hot.length) return '<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
       return link(h[0]) + (h[1] ? ' <span class="gc-yours">' + esc(t('gc.yours')) + '</span>' : '');
     }).join(', ') + '</span>' + usualLine(path);
-    if (pending) return '<span class="gc-sum">' + esc(t('gc.checking')) + '</span>';
-    return '<span class="gc-sum ok">' + esc(t('gc.clear', hhmmLocal(checked))) + '</span>' + usualLine(path);
+    if (f.err && !f.at) return '<span class="gc-sum">' + esc(t('gc.err')) + '</span>' + usualLine(path);
+    if (!f.at || (f.filling && cover < 30)) return '<span class="gc-sum">' + esc(f.at ? t('gc.reading', cover) : t('gc.checking')) + '</span>' + usualLine(path);
+    return '<span class="gc-sum ok">' + esc(t('gc.clear', hhmmLocal(f.at))) + '</span>' + usualLine(path);
   }
   function usualLine(path) {   // systems on the path that usually see kills at this hour
     var busy = path.filter(function (i) { return campable(S[i]); }).map(function (i) { return [i, usualNow(S[i].id)]; })
@@ -2364,7 +2331,7 @@
     box.classList.toggle('folded', !!state.legendFold);
     box.setAttribute('aria-expanded', String(!state.legendFold));
     box.innerHTML = '<div class="ml-title">' + esc(actTitle()) + '</div>' + scaleHtml(act) +
-      '<div class="ml-note">' + esc(t('sizeNote')) + (state.mode === 'h' ? ' · ' + esc(when(L.hAt || L.generated)) : '') + '</div>';
+      '<div class="ml-note">' + esc(t('sizeNote')) + (state.mode === 'h' && L.hAt ? ' · ' + esc(t('ml.hourAt', when(L.hAt), hm(Date.parse(L.hAt) + 3600000))) : '') + '</div>';
     box.hidden = false;
   }
 
@@ -2372,8 +2339,9 @@
     var kills = L.kills ? L.kills[0] + '~' + L.kills[1] : '-';
     $('source').textContent = t('source', when(L.generated), kills, t(M.ps === 'manual' ? 'pochSrcManual' : 'pochSrcEst')) +
       (coal.cl ? ' ' + t('coalSrc', coal.cl.updated || '-', coal.cl.basis || '') : '');
-    $('brandSub').textContent = t('brandSub', num(S.length));
+    renderBrandSub();
   }
+  function renderBrandSub() { $('brandSub').textContent = t('brandSub', num(S.length)) + ' · ' + t('brandClock', eveClock(false)); }
 
   // ---------- language ----------
   function applyStaticText() {
@@ -2496,9 +2464,10 @@
     var chip = $('online');
     if (!chip || chip.hidden) return;
     var off = load('noCount', false) === true;
-    $('onlineN').textContent = off || onlineN == null ? t('online.none') : onlineText('online.n');
+    $('onlineN').textContent = off || onlineN == null ? '–' : (onlineEst ? '≈' : '') + num(onlineN);
     chip.classList.toggle('live', !off && onlineN != null);
     chip.title = off ? t('online.offTitle') : onlineN == null ? t('online.wait') : onlineText('online.title');
+    chip.setAttribute('aria-label', chip.title);
   }
   function renderOnlinePop() {
     var pop = $('onlinePop'), off = load('noCount', false) === true;
@@ -2580,7 +2549,41 @@
     el.hidden = false;
     el.className = 'fresh ' + (m < 15 ? 'live' : m < 180 ? 'recent' : 'old');
     el.textContent = m < 15 ? t('fresh.live') : m < 60 ? t('ago.m', m) : h < 48 ? t('ago.h', h) : t('ago.d', Math.floor(h / 24));
-    el.title = t('fresh.tip', when(L.hAt || at), L.wh && L.wh.at ? when(L.wh.at) : '-', L.kills ? L.kills[1] : '-', (coal.cl && coal.cl.updated) || '-');
+    el.title = t('fr.title');
+    renderBrandSub();
+    if (!$('freshPop').hidden) renderFreshPop();
+  }
+  function eveClock(sec) { var d = new Date(); return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + (sec ? ':' + two(d.getUTCSeconds()) : ''); }
+  function hm(ms, sec) {   // HH:MM in the language's time zone
+    var d = new Date(ms + tzOff() * 60000);
+    return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + (sec ? ':' + two(d.getUTCSeconds()) : '');
+  }
+  // what each part of the map is from, next to the server clock
+  function renderFreshPop() {
+    var pop = $('freshPop'), f = feedState(), hAt = Date.parse((L && L.hAt) || ''), whAt = Date.parse((L && L.wh && L.wh.at) || '');
+    var row = function (k, v) { return '<dt>' + esc(t(k)) + '</dt><dd>' + esc(v) + '</dd>'; };
+    var h = '<p class="fr-now"><span>' + esc(t('fr.server')) + '</span><b>' + eveClock(true) + '</b></p>';
+    if (tzOff()) h += '<p class="note">' + esc(t('fr.local', t('tz'))) + '</p>';
+    h += '<dl>';
+    if (!isNaN(hAt)) h += row('fr.hour', t('fr.hourVal', hm(hAt), hm(hAt + 3600000)));
+    if (!isNaN(whAt)) h += row('fr.wh', t('fr.whVal', hm(whAt)));
+    if (canRefresh()) h += row('fr.feed', !state.layers.gatecamp ? t('fr.feedOff') : f.at ? t('fr.feedVal', hm(f.at, true), feedCover()) : f.err ? t('gc.err') : t('gc.checking'));
+    if (L && L.kills) h += row('fr.km', t('fr.kmVal', L.kills[1]));
+    if (coal.cl && coal.cl.updated) h += row('fr.coal', coal.cl.updated);
+    if (L && L.generated) h += row('fr.last', hm(Date.parse(L.generated)));
+    pop.innerHTML = h + '</dl>';
+  }
+  function initFresh() {
+    var b = $('fresh'), pop = $('freshPop'), tick = 0;
+    var close = function () { pop.hidden = true; clearInterval(tick); };
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!pop.hidden) { close(); return; }
+      pop.hidden = false; renderFreshPop();
+      tick = setInterval(function () { if (pop.hidden) clearInterval(tick); else renderFreshPop(); }, 1000);
+    });
+    document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.fresh-box')) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) close(); });
   }
   function applyLive(newL) {
     if (!newL || !newL.sov) return;
@@ -2590,8 +2593,14 @@
     gcRun();
   }
   function progress() { rfMsg = Array.prototype.slice.call(arguments); showRefreshState(); }
+  // ESI and EVE-Scout parts as far as their cache headers allow: Thera/Turnur every 5 minutes, ESI's hourly numbers soon after they change
+  function lightRefresh() {
+    if (busy || document.hidden || !window.WCLive || !canRefresh()) return;
+    window.WCLive.buildLive(M, L, {}).then(function (nl) { if (!busy) { nl.wh.live = true; applyLive(nl); } }, function () { /* next round */ });
+  }
   function doRefresh() {
     if (busy) return;
+    if (window.WCFeed && state.layers.gatecamp) window.WCFeed.poke();
     busy = true; $('refresh').disabled = true; progress('rf.esi');
     var finish = function (msg) {
       busy = false; $('refresh').disabled = false;
@@ -2654,6 +2663,7 @@
     $('mapLegend').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); foldLegend(); } });
     $('lang').addEventListener('change', function () { setLang(this.value); });
     $('refresh').addEventListener('click', doRefresh);
+    initFresh();
     $('zin').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1.6); });
     $('zout').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1 / 1.6); });
     $('zfit').addEventListener('click', fit);
@@ -2854,16 +2864,19 @@
     var gcBtn = document.querySelector('.layer[data-layer="gatecamp"]');
     if (gcBtn) gcBtn.hidden = !canRefresh();
     if (canRefresh()) {
-      sgInfo = load('sgInfo', {});
+      try { localStorage.removeItem('wcmap:sgInfo'); } catch (e) { /* unused key from earlier versions */ }
       var hc = load('zHour', {});
       hourData = hc && typeof hc === 'object' ? hc : {};
+      if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); }, onChange: gcFeed,
+        get: function (k) { return load(k, null); }, set: save });
       gcRun();
       setInterval(gcRun, CAMP_TTL);
       document.addEventListener('visibilitychange', gcRun);
       setTimeout(doRefresh, 1200);
-      setInterval(function () { if (!busy && !document.hidden) doRefresh(); }, AUTO_REFRESH_MS);
+      setInterval(lightRefresh, LIGHT_MS);
+      if (isDesktop) setInterval(function () { if (!busy && !document.hidden) doRefresh(); }, AUTO_REFRESH_MS);
     }
-    setInterval(renderFresh, 30000);
+    setInterval(renderFresh, 15000);
   }
 
   function boot() {

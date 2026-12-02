@@ -8,6 +8,8 @@ Output
                     90 days (tools/killers.py cache), co-attacks, coalition list, default bookmarks
   data/items.js     WC_ITEMS, every market item for the price tab; data/items_<lang>.js hold the other languages' names
   data/sysinfo.js   WC_SYS, planets, moons, belts and NPC stations for the system card
+  data/gates.js     WC_GATES, stargates of low/null systems for gate camps: {v, u: metres per unit, g: [id step,
+                    destination systemId - 30000000, x, y, z (in u), ...]} flat, ids ascending (first step = the id)
   dist/map/         with --bundle: the claude.ai artifact (index.html with CSS/JS inline, map-static.json,
                     map-live.json, sysinfo.json)
 
@@ -504,6 +506,18 @@ def build_sysinfo(zf, system_ids):
             'op': ops, 'co': cos, 'fa': fas, 'dv': [[KO_DIVS.get(d, n[0])] + n[1:] for d, n in ((d, lang_names(divs.get(d, {'en': str(d)}))) for d in AGENT_DIVS)], 's': out}
 
 
+def build_gates(zf, static):
+    pochven = {static['s'][p[0]][0] for p in static['p']}
+    keep = {r[0] for r in static['s'] if r[8] < 0.5 and r[0] not in pochven}
+    rows = sorted((g['_key'], g['destination']['solarSystemID'], g['position']) for g in jl(zf, 'mapStargates.jsonl')
+                  if g['solarSystemID'] in keep)
+    flat, prev = [], 0
+    for key, dest, p in rows:
+        flat += [key - prev, dest - 30000000, round(p['x'] / 1e4), round(p['y'] / 1e4), round(p['z'] / 1e4)]
+        prev = key
+    return {'v': 1, 'u': 10000, 'g': flat}
+
+
 def write_js(path, var, obj):
     path.write_text(f'window.{var}=' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
 
@@ -543,7 +557,10 @@ def main():
         static, systems, faction_ko = build_static(zf)
         items, item_names = build_items(zf)
         sysinfo = build_sysinfo(zf, [r[0] for r in static['s']])
+        gates = build_gates(zf, static)
     write_js(ROOT / 'data' / 'sysinfo.js', 'WC_SYS', sysinfo)
+    write_js(ROOT / 'data' / 'gates.js', 'WC_GATES', gates)
+    print('stargates (low/null)', len(gates['g']) // 5)
     print('system info', len(sysinfo['s']), 'systems,', sum(len(v[3]) for v in sysinfo['s'].values()), 'stations')
     write_js(ROOT / 'data' / 'items.js', 'WC_ITEMS', items)
     for lang, col in item_names.items():

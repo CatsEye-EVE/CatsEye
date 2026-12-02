@@ -7,7 +7,7 @@
       p: ['Cat\'s Eye comes as a web page that needs no install and as a Windows app that reads 90 days of killmails on your own PC. Both look the same.'],
       list: [
         'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, bookmarks) and the layers (Turnur, Thera, Pochven exits, sov fights, gate camps).',
-        'At the <b>top right</b>, the LIVE badge says how fresh the data is. The people icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
+        'At the <b>top right</b>, the LIVE badge says how fresh the data is; click it for the time each part is from and the server time (EVE). The person icon with a number is how many people have Cat\'s Eye open, the two-person icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> stacks windows such as the system card, the route and the jump route. The buttons at its top take you straight to a window.'
       ],
@@ -25,10 +25,10 @@
       img: ['route'],
       tip: 'Wormhole shortcuts only use holes that are open right now and fit your ship. Set your hull under <b>My ship size</b> in the route window. <b>To Thera</b> and <b>From Thera</b> make Thera the destination or the start.' },
     { id: 'camps', h: 'Checking for gate camps',
-      p: ['Every 5 minutes the map reads zKillboard\'s last hour for the lowsec and nullsec systems on your route and for the system you selected. Only kills within 300 km of a stargate count as gate kills.'],
+      p: ['The map reads zKillboard\'s live kill feed for every lowsec and nullsec system. New kills arrive within seconds, and when the page opens it reads the past hour back from the newest kill. Only kills within 300 km of a stargate count as gate kills.'],
       list: [
-        '<b>Red</b>: 2 or more kills on one gate within 30 minutes, or a kill by 4 or more pilots within 15. Treat it as a camp.',
-        '<b>Amber</b>: a gate kill somewhere in the last hour.',
+        '<b>Red</b>: 2 or more kills on one gate within 30 minutes, or a kill by 4 or more pilots within 15. Treat it as a camp. Red marks show across the whole map, with or without a route.',
+        '<b>Amber</b>: a gate kill somewhere in the last hour. Amber marks show when you zoom in, on your route and for the selected system.',
         '<b>Busy at this hour</b>: how many kills this system usually sees on this weekday around this time, shown even when nobody is camping right now.'
       ],
       ex: 'Around 08:55 EVE time on Wednesday 2 December, Amamake had no camp up but usually sees about 12 kills at that hour. A place like that deserves care even without a red mark.',
@@ -100,8 +100,8 @@
     { id: 'save', h: 'Saving, web and Windows app',
       list: [
         'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. There is no login and no ESI sign-in.',
-        'The web page loads fresh data whenever you open it; killmail numbers are rebuilt every day at 12:23 UTC.',
-        'The Windows app reads 90 days of killmails on your PC, refreshes every 30 minutes and opens with the last data when you are offline.',
+        'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every day at 12:23 UTC.',
+        'The Windows app does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
         'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.'
       ],
       img: ['phone'],

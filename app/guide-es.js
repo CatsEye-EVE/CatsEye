@@ -7,7 +7,7 @@
       p: ['Cat\'s Eye existe como página web sin instalación y como app de Windows que lee 90 días de killmails en tu propio PC. Las dos se ven igual.'],
       list: [
         'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, marcadores) y las capas (Turnur, Thera, salidas de Pochven, combates de soberanía, gatecamps).',
-        '<b>Arriba a la derecha</b>, la insignia EN VIVO dice lo recientes que son los datos. El icono de personas es la sala compartida, la flecha circular actualiza y el signo de interrogación abre esta guía.',
+        '<b>Arriba a la derecha</b>, la insignia EN VIVO dice lo recientes que son los datos; al pulsarla muestra de qué hora es cada parte y la hora del servidor (EVE). El icono de una persona con un número es cuánta gente tiene Cat\'s Eye abierto, el de dos personas es la sala compartida, la flecha circular actualiza y el signo de interrogación abre esta guía.',
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
         'El <b>panel derecho</b> apila ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel llevan directo a cada ventana.'
       ],
@@ -25,10 +25,10 @@
       img: ['route'],
       tip: 'Los atajos por agujero de gusano solo usan agujeros abiertos ahora y que admiten tu nave. El tamaño se elige en la ventana de ruta en <b>Tamaño de mi nave</b>. <b>A Thera</b> y <b>Desde Thera</b> fijan Thera como destino o inicio.' },
     { id: 'camps', h: 'Comprobar gatecamps',
-      p: ['Cada 5 minutos el mapa lee la última hora de zKillboard para los sistemas lowsec y nullsec de tu ruta y para el sistema seleccionado. Solo cuenta como muerte en portal la que ocurre a menos de 300 km de un portal estelar.'],
+      p: ['El mapa lee el feed de muertes en vivo de zKillboard para todos los sistemas lowsec y nullsec. Las muertes nuevas llegan en segundos y, al abrir la página, se lee la última hora desde la muerte más reciente hacia atrás. Solo cuenta como muerte en portal la que ocurre a menos de 300 km de un portal estelar.'],
       list: [
-        '<b>Rojo</b>: 2 o más muertes en un portal en 30 minutos, o una muerte con 4 o más pilotos en 15. Tómalo como un campeo.',
-        '<b>Ámbar</b>: alguna muerte en un portal en la última hora.',
+        '<b>Rojo</b>: 2 o más muertes en un portal en 30 minutos, o una muerte con 4 o más pilotos en 15. Tómalo como un campeo. Las marcas rojas salen en todo el mapa, aunque no haya ruta.',
+        '<b>Ámbar</b>: alguna muerte en un portal en la última hora. Las marcas ámbar salen al acercar, en la ruta y en el sistema seleccionado.',
         '<b>Movido a esta hora</b>: cuántas muertes suele haber en ese sistema este día de la semana a esta hora, aunque ahora nadie esté campeando.'
       ],
       ex: 'Hacia las 08:55 hora EVE del miércoles 2 de diciembre, Amamake no tenía campeo, pero a esa hora suele haber unas 12 muertes. Un sitio así merece cuidado aunque no haya marca roja.',
@@ -100,8 +100,8 @@
     { id: 'save', h: 'Guardado, web y app de Windows',
       list: [
         'Los colores de marcadores, los sistemas evitados, las rutas guardadas, los dibujos y los ajustes se quedan en este dispositivo. No hay inicio de sesión ni acceso por ESI.',
-        'La web carga datos frescos cada vez que la abres; las cifras de killmails se recalculan cada día a las 12:23 UTC.',
-        'La app de Windows lee 90 días de killmails en tu PC, se actualiza cada 30 minutos y sin conexión abre con los últimos datos.',
+        'La web carga datos frescos al abrirla y luego cada 5 minutos (Thera y Turnur cada 5 minutos, las cifras de ESI cada hora); las cifras de killmails se recalculan cada día a las 12:23 UTC.',
+        'La app de Windows hace lo mismo, lee cada 30 minutos 90 días de killmails en tu PC y sin conexión abre con los últimos datos.',
         'El idioma se cambia arriba a la derecha: coreano, inglés, ruso, japonés, alemán, español y francés.'
       ],
       img: ['phone'],

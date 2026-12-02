@@ -22,7 +22,7 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 |---|---|
 | [Map](#map) | Colours by security, sovereignty, coalitions, faction warfare, pilots on killmails or the last hour |
 | [Routes](#routes) | Shortest and safer routes, avoid list, Turnur/Thera shortcuts, Thera as a destination |
-| [Gate camps](#gate-camps) | zKillboard's last hour for your route, red when a gate is camped |
+| [Gate camps](#gate-camps) | zKillboard's live kill feed for all of low and null, red on every camped gate |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
@@ -83,10 +83,10 @@ Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovere
 
 | Item | Rule |
 |---|---|
-| Checked | Lowsec and nullsec systems on your route and the system you select, every 5 minutes while the page is in view |
+| Checked | Every lowsec and nullsec system, from zKillboard's live feed (R2Z2): new kills arrive within seconds, and on open the past hour is read newest first. Paused while the page is in the background |
 | Counted | zKillboard kills from the last hour within 300 km of a stargate |
-| Red | 2+ kills on one gate in 30 minutes, or a kill by 4+ pilots in the last 15 |
-| Amber | Any gate kill in the last hour |
+| Red | 2+ kills on one gate in 30 minutes, or a kill by 4+ pilots in the last 15. Shown across the whole map |
+| Amber | Any gate kill in the last hour. Shown when zoomed in, on your route and for the selected system |
 | On your route | A ring, a CAMP tag, and whether the camp sits on a gate you will use |
 | Usual danger | Kills usually seen on this weekday within an hour of now: last month's kills spread by zKillboard's weekday and hour activity. Shown even when no camp is up |
 
@@ -242,7 +242,7 @@ program files in the browser, so a return visit downloads only what changed.
 | | Web | Windows app |
 |---|---|---|
 | Killmail numbers | Rebuilt daily at 12:23 UTC | Read on your PC, 90 days. First run about 220 MB and a few minutes, then only new days |
-| Live data | On open | On open, every 30 minutes, and a refresh button |
+| Live data | On open, then every 5 minutes as each source allows (Thera and Turnur every 5 minutes, ESI hourly), and a refresh button | The same, plus killmails every 30 minutes |
 | Offline | No | Opens with the last data (`%APPDATA%\CatsEye`, about 50 MB) |
 | Network | Your browser | The same path as Chrome, so the Windows proxy and certificates apply |
 
@@ -254,7 +254,7 @@ files (PowerShell: `Get-FileHash CatsEye-<version>.exe`), and the exe can go thr
 first. The version sits next to the name in the top left, and the app shows there when a newer release
 is out.
 
-The badge in the top right says how old the map is: LIVE, then minutes or hours. If a download fails,
+The badge in the top right says how old the map is: LIVE, then minutes or hours. Click it for the time each part of the map is from and the server time (EVE). If a download fails,
 for example during ESI's daily downtime at 11:00 UTC, the map keeps the last data and says what failed.
 
 Live data follows each server's cache headers (EVE-Scout 5 minutes, ESI up to an hour). A refresh inside that

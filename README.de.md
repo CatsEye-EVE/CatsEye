@@ -24,7 +24,7 @@ Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten.
 |---|---|
 | [Karte](#karte) | Farben nach Sicherheit, Souveränität, Koalitionen, Fraktionskrieg, Piloten auf Killmails oder der letzten Stunde |
 | [Routen](#routen) | Kürzeste und sicherere Route, Meideliste, Abkürzungen über Turnur und Thera, Thera als Start oder Ziel |
-| [Gatecamps](#gatecamps) | Die letzte Stunde auf zKillboard für die eigene Route, rot, wenn ein Tor gecampt wird |
+| [Gatecamps](#gatecamps) | Der Live-Kill-Feed von zKillboard für ganz Low- und Nullsec, rot an jedem gecampten Tor |
 | [Capital-Sprünge](#capital-sprünge) | Lichtjahre, Reichweite je Klasse und Skill, eine Sprungroute über Stationen |
 | [Systemkarte](#systemkarte) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes |
 | [Agentensuche](#agentensuche) | Agenten nach Stufe, Fraktion und Abteilung, die nächsten zuerst, und wo man LP ausgibt |
@@ -85,10 +85,10 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Gatecamps.
 
 | Punkt | Regel |
 |---|---|
-| Geprüft | Lowsec- und Nullsec-Systeme auf der Route und das gewählte System, alle 5 Minuten, solange die Seite sichtbar ist |
+| Geprüft | Alle Lowsec- und Nullsec-Systeme, über den Live-Feed von zKillboard (R2Z2): neue Kills kommen in Sekunden, beim Öffnen wird die letzte Stunde von neu nach alt gelesen. Pausiert, solange die Seite im Hintergrund ist |
 | Gezählt | zKillboard-Kills der letzten Stunde bis 300 km von einem Sprungtor |
-| Rot | 2+ Kills an einem Tor in 30 Minuten oder ein Kill durch 4+ Piloten in den letzten 15 |
-| Orange | Irgendein Tor-Kill in der letzten Stunde |
+| Rot | 2+ Kills an einem Tor in 30 Minuten oder ein Kill durch 4+ Piloten in den letzten 15. Auf der ganzen Karte sichtbar |
+| Orange | Irgendein Tor-Kill in der letzten Stunde. Sichtbar beim Hineinzoomen, auf der Route und beim gewählten System |
 | Auf der Route | Ein Ring, ein CAMP-Etikett und ob das Camp an einem Tor liegt, das man benutzt |
 | Übliche Gefahr | Kills, die an diesem Wochentag rund um die aktuelle Stunde üblich sind: die Kills des letzten Monats, verteilt nach der Wochentags- und Stundenaktivität von zKillboard. Wird auch ohne Camp angezeigt |
 
@@ -248,7 +248,7 @@ hält auch ihre Programmdateien im Browser, sodass ein erneuter Besuch nur Geän
 | | Web | Windows-App |
 |---|---|---|
 | Killmail-Zahlen | Täglich um 12:23 UTC neu berechnet | Auf dem eigenen PC gelesen, 90 Tage. Erster Start etwa 220 MB und ein paar Minuten, danach nur neue Tage |
-| Live-Daten | Beim Öffnen | Beim Öffnen, alle 30 Minuten und per Knopf |
+| Live-Daten | Beim Öffnen, danach alle 5 Minuten, soweit die Quelle es zulässt (Thera und Turnur alle 5 Minuten, ESI stündlich), und per Knopf | Ebenso, dazu Killmails alle 30 Minuten |
 | Offline | Nein | Startet mit den letzten Daten (`%APPDATA%\CatsEye`, etwa 50 MB) |
 | Netzwerk | Der eigene Browser | Derselbe Weg wie Chrome, also gelten Windows-Proxy und Zertifikate |
 
@@ -260,7 +260,7 @@ SHA256 seiner Dateien (PowerShell: `Get-FileHash CatsEye-<Version>.exe`), und di
 virustotal.com. Die Version steht oben links neben dem Namen, und die App zeigt dort an, wenn ein neueres
 Release da ist.
 
-Das Abzeichen oben rechts sagt, wie alt die Karte ist: LIVE, danach Minuten oder Stunden. Schlägt ein
+Das Abzeichen oben rechts sagt, wie alt die Karte ist: LIVE, danach Minuten oder Stunden. Ein Klick zeigt, von wann jeder Teil der Daten ist, und die Serverzeit (EVE). Schlägt ein
 Download fehl, etwa während der täglichen ESI-Downtime um 11:00 UTC, behält die Karte die letzten Daten und
 sagt, was fehlgeschlagen ist.
 

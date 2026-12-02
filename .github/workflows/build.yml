@@ -20,6 +20,8 @@ on:
       - 'app/promo.js'
       - 'data/items*.js'
       - 'data/sysinfo.js'
+      - 'data/gates.js'
+      - 'app/killfeed.js'
       - 'app/mark.png'
       - 'data/coalitions.json'
       - 'app/bzip2.js'

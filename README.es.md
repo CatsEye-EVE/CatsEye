@@ -24,7 +24,7 @@ Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos person
 |---|---|
 | [Mapa](#mapa) | Colores por seguridad, soberanía, coaliciones, guerra de facciones, pilotos en killmails o la última hora |
 | [Rutas](#rutas) | Ruta más corta y más segura, lista de sistemas a evitar, atajos por Turnur y Thera, Thera como inicio o destino |
-| [Gatecamps](#gatecamps) | La última hora de zKillboard en tu ruta, en rojo si un portal está campeado |
+| [Gatecamps](#gatecamps) | El feed de muertes en vivo de zKillboard para todo low y null, en rojo en cada portal campeado |
 | [Saltos de capitales](#saltos-de-capitales) | Años luz, alcance por clase y habilidad, una ruta de salto por estaciones |
 | [Ficha del sistema](#ficha-del-sistema) | Planetas, estaciones NPC, servicios, agentes de misión, horas de muertes, índices de soberanía |
 | [Buscador de agentes](#buscador-de-agentes) | Agentes por nivel, facción y división, los más cercanos primero, y dónde gastar PL |
@@ -84,10 +84,10 @@ de soberanía (ADM, ventana de vulnerabilidad) y gatecamps.
 
 | Elemento | Regla |
 |---|---|
-| Se comprueba | Los sistemas lowsec y nullsec de tu ruta y el sistema seleccionado, cada 5 minutos mientras la página está a la vista |
+| Se comprueba | Todos los sistemas lowsec y nullsec, con el feed en vivo de zKillboard (R2Z2): las muertes nuevas llegan en segundos y al abrir se lee la última hora de la más nueva a la más antigua. Se pausa mientras la página está en segundo plano |
 | Se cuenta | Muertes de zKillboard de la última hora a menos de 300 km de un portal estelar |
-| Rojo | 2+ muertes en un portal en 30 minutos, o una muerte con 4+ pilotos en los últimos 15 |
-| Ámbar | Cualquier muerte en un portal en la última hora |
+| Rojo | 2+ muertes en un portal en 30 minutos, o una muerte con 4+ pilotos en los últimos 15. Se ve en todo el mapa |
+| Ámbar | Cualquier muerte en un portal en la última hora. Se ve al acercar, en tu ruta y en el sistema seleccionado |
 | En tu ruta | Un anillo, una etiqueta CAMP y si el campeo está en un portal que vas a usar |
 | Peligro habitual | Muertes que suele haber este día de la semana en torno a la hora actual: las del último mes repartidas según la actividad por día y hora de zKillboard. Se muestra aunque no haya campeo |
 
@@ -247,7 +247,7 @@ sus archivos en el navegador, así que una nueva visita solo descarga lo que cam
 | | Web | App de Windows |
 |---|---|---|
 | Cifras de killmails | Recalculadas cada día a las 12:23 UTC | Leídas en tu PC, 90 días. La primera vez unos 220 MB y unos minutos; después solo los días nuevos |
-| Datos en vivo | Al abrir | Al abrir, cada 30 minutos y con un botón |
+| Datos en vivo | Al abrir, luego cada 5 minutos según lo permita cada fuente (Thera y Turnur cada 5 minutos, ESI cada hora) y con un botón | Igual, y las killmails cada 30 minutos |
 | Sin conexión | No | Abre con los últimos datos (`%APPDATA%\CatsEye`, unos 50 MB) |
 | Red | Tu navegador | El mismo camino que Chrome, así que valen el proxy y los certificados de Windows |
 
@@ -259,7 +259,7 @@ versión lista el SHA256 de sus archivos (PowerShell: `Get-FileHash CatsEye-<ver
 pasar antes por virustotal.com. La versión está junto al nombre arriba a la izquierda, y la app avisa ahí
 cuando hay una versión más nueva.
 
-La insignia de arriba a la derecha dice la antigüedad del mapa: EN VIVO y después minutos u horas. Si falla
+La insignia de arriba a la derecha dice la antigüedad del mapa: EN VIVO y después minutos u horas. Al pulsarla muestra de qué hora es cada parte de los datos y la hora del servidor (EVE). Si falla
 una descarga, por ejemplo durante el mantenimiento diario de ESI a las 11:00 UTC, el mapa conserva los
 últimos datos y dice qué falló.
 

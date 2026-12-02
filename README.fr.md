@@ -24,7 +24,7 @@ Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune do
 |---|---|
 | [Carte](#carte) | Couleurs selon la sécurité, la souveraineté, les coalitions, la guerre de faction, les pilotes sur des killmails ou la dernière heure |
 | [Itinéraires](#itinéraires) | Itinéraire le plus court et plus sûr, liste à éviter, raccourcis par Turnur et Thera, Thera comme départ ou destination |
-| [Gatecamps](#gatecamps) | La dernière heure de zKillboard sur votre itinéraire, en rouge quand un portail est campé |
+| [Gatecamps](#gatecamps) | Le flux de kills en direct de zKillboard pour tout le low et le null, en rouge sur chaque portail campé |
 | [Sauts de capitaux](#sauts-de-capitaux) | Années-lumière, portée selon la classe et la compétence, un trajet de saut par les stations |
 | [Fiche du système](#fiche-du-système) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté |
 | [Recherche d’agent](#recherche-dagent) | Agents par niveau, faction et division, les plus proches d’abord, et où dépenser les PL |
@@ -85,10 +85,10 @@ souveraineté (ADM, fenêtre de vulnérabilité), gatecamps.
 
 | Élément | Règle |
 |---|---|
-| Vérifié | Les systèmes lowsec et nullsec de votre itinéraire et le système sélectionné, toutes les 5 minutes tant que la page est visible |
+| Vérifié | Tous les systèmes lowsec et nullsec, par le flux en direct de zKillboard (R2Z2) : les nouveaux kills arrivent en quelques secondes, et à l’ouverture l’heure passée est lue du plus récent au plus ancien. En pause quand la page est en arrière-plan |
 | Compté | Kills zKillboard de la dernière heure à moins de 300 km d’un portail stellaire |
-| Rouge | 2 kills ou plus sur un portail en 30 minutes, ou un kill par 4 pilotes ou plus dans les 15 dernières |
-| Ambre | N’importe quel kill à un portail dans la dernière heure |
+| Rouge | 2 kills ou plus sur un portail en 30 minutes, ou un kill par 4 pilotes ou plus dans les 15 dernières. Visible sur toute la carte |
+| Ambre | N’importe quel kill à un portail dans la dernière heure. Visible en zoomant, sur votre itinéraire et pour le système sélectionné |
 | Sur votre itinéraire | Un anneau, une étiquette CAMP et si le camp est sur un portail que vous allez prendre |
 | Danger habituel | Les kills habituels ce jour de la semaine autour de l’heure actuelle : les kills du dernier mois répartis selon l’activité par jour et par heure de zKillboard. Affiché même sans camp |
 
@@ -249,7 +249,7 @@ ses fichiers dans le navigateur, donc une nouvelle visite ne télécharge que ce
 | | Web | App Windows |
 |---|---|---|
 | Chiffres des killmails | Recalculés chaque jour à 12:23 UTC | Lus sur votre PC, 90 jours. La première fois environ 220 Mo et quelques minutes, ensuite seulement les nouveaux jours |
-| Données en direct | À l’ouverture | À l’ouverture, toutes les 30 minutes et avec un bouton |
+| Données en direct | À l’ouverture, puis toutes les 5 minutes selon ce que permet chaque source (Thera et Turnur toutes les 5 minutes, ESI toutes les heures), et avec un bouton | Pareil, plus les killmails toutes les 30 minutes |
 | Hors ligne | Non | S’ouvre avec les dernières données (`%APPDATA%\CatsEye`, environ 50 Mo) |
 | Réseau | Votre navigateur | Le même chemin que Chrome, donc le proxy et les certificats de Windows s’appliquent |
 
@@ -261,7 +261,7 @@ Chaque version liste le SHA256 de ses fichiers (PowerShell : `Get-FileHash CatsE
 peut d’abord passer par virustotal.com. La version figure à côté du nom en haut à gauche, et l’app y signale
 quand une version plus récente est sortie.
 
-Le badge en haut à droite dit l’âge de la carte : EN DIRECT, puis des minutes ou des heures. Si un
+Le badge en haut à droite dit l’âge de la carte : EN DIRECT, puis des minutes ou des heures. Un clic montre de quand date chaque partie des données et l’heure du serveur (EVE). Si un
 téléchargement échoue, par exemple pendant la maintenance quotidienne d’ESI à 11:00 UTC, la carte garde les
 dernières données et dit ce qui a échoué.
 

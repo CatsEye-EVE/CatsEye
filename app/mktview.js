@@ -348,12 +348,12 @@
   function renderNav() {
     if (!I) return;
     var cur = st.page && st.page.board;
-    var h = '<div class="mnav-chips"><div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
+    var h = '<div class="mnav-chips"><div class="mnav-h">' + esc(t('mkt.watch')) + '</div><div class="mnav-list">' +
+      '<button type="button" class="mnav-btn' + (cur === 'watch' ? ' on' : '') + '" data-board="watch">★ ' + esc(t('mkt.watch')) + ' <span class="ct">' + watch().length + '</span></button></div>' +
+      '<div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
       QUICK.map(function (q) {
         return '<button type="button" class="mnav-btn' + (cur === 'q:' + q.key ? ' on' : '') + '" data-board="q:' + q.key + '">' + esc(quickName(q)) + '</button>';
-      }).join('') + '</div>' +
-      '<div class="mnav-h">' + esc(t('mkt.watch')) + '</div><div class="mnav-list">' +
-      '<button type="button" class="mnav-btn' + (cur === 'watch' ? ' on' : '') + '" data-board="watch">★ ' + esc(t('mkt.watch')) + ' <span class="ct">' + watch().length + '</span></button></div></div>' +
+      }).join('') + '</div></div>' +
       '<details class="mnav-tree" id="mtreeBox"' + (st.treeOpen ? ' open' : '') + '><summary class="mnav-h">' + esc(t('mkt.tree')) + '</summary><div class="tree" id="mtree">' +
       I.tops.map(treeNode).join('') + '</div></details>';
     $('mnav').innerHTML = h;

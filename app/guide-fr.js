@@ -7,8 +7,8 @@
       p: ['Cat\'s Eye existe en page web sans installation et en app Windows qui lit 90 jours de killmails sur votre PC. Les deux se ressemblent.'],
       list: [
         'La <b>barre du haut</b> contient les onglets Carte et Marché, les modes de carte (sécurité, souveraineté, coalitions, kills, dernière heure, FW, signets) et les calques (Turnur, Thera, sorties de Pochven, combats de souveraineté, gatecamps).',
-        '<b>En haut à droite</b>, le badge EN DIRECT indique la fraîcheur des données. L’icône de personnes ouvre le salon partagé, la flèche circulaire rafraîchit et le point d’interrogation ouvre ce guide.',
-        '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
+        '<b>En haut à droite</b>, le badge EN DIRECT indique la fraîcheur des données ; un clic montre de quand date chaque partie et l’heure du serveur (EVE). L’icône d’une personne avec un nombre indique combien de personnes ont Cat\'s Eye ouvert, l’icône à deux personnes ouvre le salon partagé, la flèche circulaire rafraîchit et le point d’interrogation ouvre ce guide.',
+        '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
         'Le <b>panneau de droite</b> empile des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau mènent directement à chaque fenêtre.'
       ],
       img: ['screen'],
@@ -21,15 +21,15 @@
         'Pour tenir un système à l’écart, choisissez <b>Éviter dans les itinéraires</b> dans son menu.',
         '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord.'
       ],
-      ex: 'De Jita à Amamake, le plus court faisait 12 sauts, dont deux par Thera : entrée par la signature SAI-210 à Faurent, warp sur JAO-735 dans Thera et sortie par QOF-456 à Eystur. L’itinéraire plus sûr, par le highsec, faisait 27 sauts.',
+      ex: 'De Jita à Amamake, le plus court faisait 12 sauts, dont deux par Thera : entrée par la signature SAI-210 à Faurent, warp sur JAO-735 dans Thera et sortie par QOF-456 à Eystur. L’itinéraire plus sûr, par le highsec, faisait 27 sauts.',
       img: ['route'],
       tip: 'Les raccourcis par trou de ver n’utilisent que des trous ouverts maintenant et adaptés à votre vaisseau. La taille se choisit dans la fenêtre d’itinéraire sous <b>Taille de mon vaisseau</b>. <b>Vers Thera</b> et <b>Depuis Thera</b> font de Thera la destination ou le départ.' },
     { id: 'camps', h: 'Repérer les gatecamps',
-      p: ['Toutes les 5 minutes, la carte lit la dernière heure de zKillboard pour les systèmes lowsec et nullsec de votre itinéraire et pour le système sélectionné. Seul un kill à moins de 300 km d’un portail stellaire compte comme kill au portail.'],
+      p: ['La carte lit le flux de kills en direct de zKillboard pour tous les systèmes lowsec et nullsec. Les nouveaux kills arrivent en quelques secondes, et à l’ouverture l’heure passée est lue à rebours depuis le kill le plus récent. Seul un kill à moins de 300 km d’un portail stellaire compte comme kill au portail.'],
       list: [
-        '<b>Rouge</b> : 2 kills ou plus sur un portail en 30 minutes, ou un kill par 4 pilotes ou plus en 15. Considérez qu’il y a un camp.',
-        '<b>Ambre</b> : un kill à un portail dans la dernière heure.',
-        '<b>Chaud à cette heure</b> : le nombre de kills habituel dans ce système ce jour de la semaine à cette heure, même sans camp en ce moment.'
+        '<b>Rouge</b> : 2 kills ou plus sur un portail en 30 minutes, ou un kill par 4 pilotes ou plus en 15. Considérez qu’il y a un camp. Les marques rouges apparaissent sur toute la carte, même sans itinéraire.',
+        '<b>Ambre</b> : un kill à un portail dans la dernière heure. Les marques ambre apparaissent en zoomant, sur l’itinéraire et pour le système sélectionné.',
+        '<b>Chaud à cette heure</b> : le nombre de kills habituel dans ce système ce jour de la semaine à cette heure, même sans camp en ce moment.'
       ],
       ex: 'Vers 08:55 heure EVE le mercredi 2 décembre, Amamake n’avait pas de camp, mais compte d’habitude environ 12 kills à cette heure-là. Un tel endroit mérite de la prudence, même sans marque rouge.',
       tip: 'Le highsec est laissé de côté, les kills y sont surtout des ganks. Le bouton du calque <b>Gatecamps</b> affiche le nombre de camps rouges.' },
@@ -37,19 +37,19 @@
       steps: [
         'Dans la fenêtre d’itinéraire de saut, choisissez la classe de vaisseau (dreadnought, porte-vaisseaux et auxiliaire d’armée, transport de fret hyperspatial et autres) et votre niveau d’Étalonnage du propulseur hyperspatial.',
         'Fixez le départ et la destination par clic droit, comme pour les portails.',
-        'Deux trajets s’affichent côte à côte. <b>Moins de sauts</b> prend le moins de sauts ; <b>Par stations</b> s’amarre à chaque arrêt.',
+        'Deux trajets s’affichent côte à côte. <b>Moins de sauts</b> prend le moins de sauts ; <b>Par stations</b> s’amarre à chaque arrêt.',
         '<b>Autres systèmes</b> à côté d’un arrêt le remplace par un autre système à portée de ses deux voisins.'
       ],
-      ex: 'Un porte-vaisseaux au niveau V de Jita à Y-2ANO : moins de sauts, c’était 7 sauts et 46,7 AL avec 2 arrêts sans station. Par stations, c’était 8 sauts et 51,2 AL, avec un amarrage possible à chaque arrêt.',
+      ex: 'Un porte-vaisseaux au niveau V de Jita à Y-2ANO : moins de sauts, c’était 7 sauts et 46,7 AL avec 2 arrêts sans station. Par stations, c’était 8 sauts et 51,2 AL, avec un amarrage possible à chaque arrêt.',
       img: ['jump'],
-      tip: 'Les droits d’amarrage des citadelles ne sont pas publics : marquez les systèmes où vous avez vos structures par clic droit → <b>Marquer comme amarrable</b>, ou comptez comme amarrable toute la souveraineté d’une coalition. Une autre option évite les arrêts où un supercuirassé lancier figurait sur des killmails ces 30 derniers jours.' },
+      tip: 'Les droits d’amarrage des citadelles ne sont pas publics : marquez les systèmes où vous avez vos structures par clic droit → <b>Marquer comme amarrable</b>, ou comptez comme amarrable toute la souveraineté d’une coalition. Une autre option évite les arrêts où un supercuirassé lancier figurait sur des killmails ces 30 derniers jours.' },
     { id: 'system', h: 'La fiche du système',
       p: ['Cliquez sur un système et sa fiche s’ouvre à droite.'],
       list: [
-        '<b>Installations</b> : planètes par type, lunes, ceintures, stations PNJ avec leurs services (réparation, clonage, retraitement en %, magasin PL et plus) et niveaux des agents de mission.',
-        '<b>Activité</b> : kills et sauts de la dernière heure, nombre de pilotes vus sur des killmails sur 7 et 90 jours, sauts jusqu’aux hubs.',
-        '<b>Souveraineté</b> : l’alliance propriétaire et son ADM. Un clic sur l’ADM montre l’index militaire, l’index de souveraineté et l’index stratégique, la date de début de la revendication et si c’est la capitale de l’alliance.',
-        '<b>Heures des kills</b> : kills par jour de la semaine et par heure en heure EVE, les alliances et corporations qui tuent le plus, et les portails les plus dangereux.'
+        '<b>Installations</b> : planètes par type, lunes, ceintures, stations PNJ avec leurs services (réparation, clonage, retraitement en %, magasin PL et plus) et niveaux des agents de mission.',
+        '<b>Activité</b> : kills et sauts de la dernière heure, nombre de pilotes vus sur des killmails sur 7 et 90 jours, sauts jusqu’aux hubs.',
+        '<b>Souveraineté</b> : l’alliance propriétaire et son ADM. Un clic sur l’ADM montre l’index militaire, l’index de souveraineté et l’index stratégique, la date de début de la revendication et si c’est la capitale de l’alliance.',
+        '<b>Heures des kills</b> : kills par jour de la semaine et par heure en heure EVE, les alliances et corporations qui tuent le plus, et les portails les plus dangereux.'
       ],
       img: ['system', 'kills'],
       tip: 'Les noms d’alliances, de corporations et de lieux ouvrent zKillboard.' },
@@ -57,7 +57,7 @@
       list: [
         '<b>Sécurité</b>, <b>Souveraineté</b> et <b>Coalitions</b> colorent la carte par zone. Le mode coalitions range les alliances selon les killmails partagés sur 90 jours.',
         '<b>Kills 7 j</b>, <b>Kills 90 j</b> et <b>Dernière heure</b> montrent l’activité par des cercles plus grands et plus rouges. L’échelle en bas à gauche donne les vrais chiffres.',
-        '<b>FW</b> montre les occupants et la proximité de chaque système avec un changement de mains ; <b>Signets</b> ne montre que vos couleurs.',
+        '<b>FW</b> montre les occupants et la proximité de chaque système avec un changement de mains ; <b>Signets</b> ne montre que vos couleurs.',
         'Dans la fenêtre de légende, un clic sur la ligne d’une coalition ou d’une alliance masque puis réaffiche sa couleur.'
       ],
       img: ['modes'] },
@@ -67,7 +67,7 @@
         'Les stations PNJ qui conviennent sont listées de la plus proche à la plus lointaine depuis le système sélectionné, et marquées sur la carte par des losanges violets.',
         'Une étiquette PL signifie que le magasin PL de la corporation de l’agent est dans la même station. La division <b>Magasins PL</b> ne cherche que les endroits où dépenser des PL.'
       ],
-      ex: 'Agents de sécurité de niveau 4 de l’État caldari en highsec : 104 stations.',
+      ex: 'Agents de sécurité de niveau 4 de l’État caldari en highsec : 104 stations.',
       img: ['agents'] },
     { id: 'market', h: 'Lire le marché',
       steps: [
@@ -75,20 +75,20 @@
         'Un tableau montre vente, achat, marge, moyenne échangée sur 7 jours, unités par jour et une note de fiabilité pour Jita, Amarr, Dodixie, Rens et Hek.',
         'Vente et achat sont le prix de 2 % d’une journée de volume en parcourant le carnet d’ordres, pas le seul premier ordre. Quand un petit ordre est en tête, le prix est marqué <b>au volume</b>.',
         'Un <b>!</b> signale un prix loin des vrais échanges de la semaine. Là où il ne reste que des ordres pièges, aucune marge n’est affichée.',
-        'Le bouton <b>Frais</b> prend vos niveaux de Comptabilité et de Relations courtières, vos réputations et le type d’endroit (station PNJ ou structure de joueur) ; toutes les marges en tiennent compte.'
+        'Le bouton <b>Frais</b> prend vos niveaux de Comptabilité et de Relations courtières, vos réputations et le type d’endroit (station PNJ ou structure de joueur) ; toutes les marges en tiennent compte.'
       ],
       img: ['market', 'book'],
       tip: 'En bas, l’onglet Ordres contient un carnet d’ordres comme en jeu, et Historique des prix un graphique journalier avec un tableau. Appuyez sur ☆ sur les objets que vous regardez souvent pour les garder dans la liste de suivi.' },
     { id: 'haul', h: 'Profit par saut',
       steps: [
         'Sur la page d’un objet, choisissez le vaisseau et l’itinéraire au-dessus du tableau <b>Acheter à … , vendre dans un autre hub</b>.',
-        'Vaisseaux : forceur de blocus, transport d’espace profond, transport de fret ou transport de fret hyperspatial. Itinéraires : le plus court par portails, highsec seulement, avec Thera et Turnur, ou au propulseur hyperspatial.',
+        'Vaisseaux : forceur de blocus, transport d’espace profond, transport de fret ou transport de fret hyperspatial. Itinéraires : le plus court par portails, highsec seulement, avec Thera et Turnur, ou au propulseur hyperspatial.',
         '<b>Vers les ordres d’achat</b> remplit les ordres d’achat de l’autre hub en partant du meilleur prix. <b>En ordre de vente</b> vend au plus une journée de volume, à un prix qui ne dépasse pas la médiane des plus hauts journaliers des 7 derniers jours.',
         'Chaque hub affiche les sauts, les unités, le profit, le remplissage de la soute et le profit par saut.'
       ],
-      ex: 'Des Mobile Depot achetés à Jita à 1 494 000 et mis en vente à Amarr (141 par jour) ont rapporté 113,91 M ISK après frais. Un transport de fret hyperspatial le fait en 6 sauts, soit 18,99 M par saut ; un transport d’espace profond par les portails du highsec demande 34 sauts, environ 3,35 M par saut.',
+      ex: 'Des Mobile Depot achetés à Jita à 1 494 000 et mis en vente à Amarr (141 par jour) ont rapporté 113,91 M ISK après frais. Un transport de fret hyperspatial le fait en 6 sauts, soit 18,99 M par saut ; un transport d’espace profond par les portails du highsec demande 34 sauts, environ 3,35 M par saut.',
       img: ['haul'],
-      tip: 'Le carburant du transport de fret hyperspatial, la fatigue de saut et le risque en route ne sont pas comptés. Les prix bougent : vérifiez encore avant de charger.' },
+      tip: 'Le carburant du transport de fret hyperspatial, la fatigue de saut et le risque en route ne sont pas comptés. Les prix bougent : vérifiez encore avant de charger.' },
     { id: 'draw', h: 'Dessin et salons partagés',
       steps: [
         'Le crayon à gauche de la carte ouvre les outils de dessin. Les lignes et les flèches s’aimantent aux systèmes, et les dessins restent en place quand on déplace ou zoome.',
@@ -100,20 +100,20 @@
     { id: 'save', h: 'Enregistrement, web et app Windows',
       list: [
         'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. Pas de connexion ni d’authentification ESI.',
-        'La version web charge des données fraîches à chaque ouverture ; les chiffres des killmails sont recalculés chaque jour à 12:23 UTC.',
-        'L’app Windows lit 90 jours de killmails sur votre PC, se rafraîchit toutes les 30 minutes et s’ouvre hors ligne avec les dernières données.',
-        'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.'
+        'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés chaque jour à 12:23 UTC.',
+        'L’app Windows fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
+        'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.'
       ],
       img: ['phone'],
-      tip: 'Quand une nouvelle version sort, le numéro de version à côté du nom dans l’app Windows passe en ambre ; cliquez dessus pour la télécharger.' },
+      tip: 'Quand une nouvelle version sort, le numéro de version à côté du nom dans l’app Windows passe en ambre ; cliquez dessus pour la télécharger.' },
     { id: 'faq', h: 'Questions',
       qa: [
         ['SmartScreen avertit au lancement de l’app Windows.', 'L’app n’est pas encore signée. Choisissez <b>Informations complémentaires</b> puis <b>Exécuter quand même</b>. Chaque version publie des empreintes SHA256 pour comparer.'],
-        ['Le badge indique « il y a 40 min » au lieu de EN DIRECT.', 'Après 15 minutes, le badge montre l’âge des données. Appuyez sur l’icône de rafraîchissement. Pendant la maintenance quotidienne d’ESI à 11:00 UTC, cela peut échouer ; la carte garde alors les dernières données.'],
+        ['Le badge indique « il y a 40 min » au lieu de EN DIRECT.', 'Après 15 minutes, le badge montre l’âge des données. Appuyez sur l’icône de rafraîchissement. Pendant la maintenance quotidienne d’ESI à 11:00 UTC, cela peut échouer ; la carte garde alors les dernières données.'],
         ['Ma citadelle ne compte pas comme amarrable.', 'L’accès aux structures ne peut pas être lu sans connexion ESI, donc seules les stations PNJ comptent d’office. Utilisez clic droit → <b>Marquer comme amarrable</b>.'],
-        ['Un prix porte un !', 'Il est loin des vrais échanges de la semaine ; c’est sans doute un petit ordre piège.'],
-        ['Comment faire afficher la bannière de ma corporation ?', 'Envoyez une image de 1200×200 avec un lien ou un canal en jeu à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
-        ['Où signaler des bugs ou proposer des idées ?', 'Par courrier en jeu à Enso Mighty, ou à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']
+        ['Un prix porte un !', 'Il est loin des vrais échanges de la semaine ; c’est sans doute un petit ordre piège.'],
+        ['Comment faire afficher la bannière de ma corporation ?', 'Envoyez une image de 1200×200 avec un lien ou un canal en jeu à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
+        ['Où signaler des bugs ou proposer des idées ?', 'Par courrier en jeu à Enso Mighty, ou à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']
       ] }
   ]
 };

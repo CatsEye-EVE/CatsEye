@@ -7,7 +7,7 @@
       p: ['Cat\'s Eye gibt es als Webseite ohne Installation und als Windows-App, die 90 Tage Killmails auf dem eigenen PC liest. Beide sehen gleich aus.'],
       list: [
         'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Lesezeichen) und die Ebenen (Turnur, Thera, Pochven-Ausgänge, Souveränitätskämpfe, Gatecamps).',
-        '<b>Oben rechts</b> zeigt das LIVE-Abzeichen, wie frisch die Daten sind. Das Personen-Symbol ist der geteilte Raum, der Kreispfeil aktualisiert, das Fragezeichen öffnet diese Anleitung.',
+        '<b>Oben rechts</b> zeigt das LIVE-Abzeichen, wie frisch die Daten sind; ein Klick zeigt, von wann jeder Teil ist, und die Serverzeit (EVE). Das Personen-Symbol mit Zahl zeigt, wie viele Leute Cat\'s Eye gerade offen haben, das Symbol mit zwei Personen ist der geteilte Raum, der Kreispfeil aktualisiert, das Fragezeichen öffnet diese Anleitung.',
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel springen direkt zum Fenster.'
       ],
@@ -25,10 +25,10 @@
       img: ['route'],
       tip: 'Wurmloch-Abkürzungen nutzen nur Löcher, die jetzt offen sind und zum Schiff passen. Die Schiffsgröße steht im Routenfenster unter <b>Meine Schiffsgröße</b>. <b>Nach Thera</b> und <b>Von Thera</b> machen Thera zum Ziel oder Start.' },
     { id: 'camps', h: 'Gatecamps prüfen',
-      p: ['Alle 5 Minuten liest die Karte die letzte Stunde von zKillboard für die Lowsec- und Nullsec-Systeme der Route und für das gewählte System. Als Tor-Kill zählt nur ein Kill bis 300 km von einem Sprungtor.'],
+      p: ['Die Karte liest den Live-Kill-Feed von zKillboard für alle Lowsec- und Nullsec-Systeme. Neue Kills kommen in Sekunden an, und beim Öffnen wird die letzte Stunde vom neuesten Kill an rückwärts gelesen. Als Tor-Kill zählt nur ein Kill bis 300 km von einem Sprungtor.'],
       list: [
-        '<b>Rot</b>: 2 oder mehr Kills an einem Tor in 30 Minuten oder ein Kill durch 4 oder mehr Piloten in 15 Minuten. Dort steht ein Camp.',
-        '<b>Orange</b>: irgendein Tor-Kill in der letzten Stunde.',
+        '<b>Rot</b>: 2 oder mehr Kills an einem Tor in 30 Minuten oder ein Kill durch 4 oder mehr Piloten in 15 Minuten. Dort steht ein Camp. Rote Markierungen erscheinen auf der ganzen Karte, auch ohne Route.',
+        '<b>Orange</b>: irgendein Tor-Kill in der letzten Stunde. Orange Markierungen erscheinen beim Hineinzoomen, auf der Route und beim gewählten System.',
         '<b>Zu dieser Stunde viel los</b>: wie viele Kills das System an diesem Wochentag um diese Zeit üblicherweise hat, auch wenn gerade niemand campt.'
       ],
       ex: 'Am Mittwoch, 2. Dezember, gegen 08:55 EVE-Zeit stand in Amamake kein Camp, aber üblich sind dort um diese Zeit etwa 12 Kills. So ein Ort verdient Vorsicht, auch ohne rote Markierung.',
@@ -100,8 +100,8 @@
     { id: 'save', h: 'Speichern, Web und Windows-App',
       list: [
         'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Es gibt keinen Login und keine ESI-Anmeldung.',
-        'Die Webseite lädt bei jedem Öffnen frische Daten; die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet.',
-        'Die Windows-App liest 90 Tage Killmails auf dem PC, aktualisiert alle 30 Minuten und startet offline mit den letzten Daten.',
+        'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet.',
+        'Die Windows-App macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.'
       ],
       img: ['phone'],

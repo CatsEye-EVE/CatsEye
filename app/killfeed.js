@@ -1,0 +1,276 @@
+/* Live killmails from zKillboard's R2Z2 feed (r2z2.zkillboard.com/ephemeral/<sequence>.json), kept as gate kills
+   of the last hour in the systems the caller accepts. Feed rules: walk forward until a 404, then wait at least
+   6 s; at most 15 requests a second per IP. Here: at most 5 a second, the past hour filled newest first, and one
+   tab at a time (a lease in localStorage; other tabs read the shared copy).
+   Row: [sequence, killmail id, time ms, system id, stargate id, x, y, z (m, null when unknown),
+         attacker character ids (up to 40), flags (1 = an interdictor or heavy interdictor attacked, 2 = pod)].
+   Stored as wcmap:kf {v, rows, done: [[from, to, uploaded ms of from], ...], at}; lease wcmap:kfLease {id, until}. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.WCFeed = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var BASE = 'https://r2z2.zkillboard.com/ephemeral/';
+  var KEEP_MS = 3600000;        // kills kept
+  var FILL_MS = KEEP_MS + 300000;  // the past is filled back to this upload age
+  var STEP = 200;               // ms between request starts: 5 a second
+  var PAR = 4;                  // requests in flight
+  var WAIT = 8000;              // after a 404 at the head (feed rule: at least 6 s)
+  var RETRY = 30000;            // after a network error
+  var BLOCKED = 900000;         // after a 403
+  var SLOW = 60000;             // after a 429
+  var BACK_MAX = 2500;          // files filled into the past per start
+  var MISS_MAX = 25;            // 404s in a row going back = files already expired
+  var LEASE_MS = 15000;
+  var RESUME_MS = 180000;       // hidden longer than this: start again from the newest
+  var BUBBLERS = { 22456: 1, 22464: 1, 22452: 1, 22460: 1, 12013: 1, 11995: 1, 12017: 1, 12021: 1 };
+  var PODS = { 670: 1, 33328: 1 };
+
+  // one R2Z2 file to a row, or null when it is not a player kill at a stargate in a kept system
+  function row(d, keep) {
+    var e = d && d.esi, z = d && d.zkb;
+    if (!e || !z || z.npc) return null;
+    var loc = z.locationID;
+    if (!(loc >= 50000000 && loc < 60000000) || !keep(e.solar_system_id)) return null;
+    var v = e.victim || {}, p = v.position, att = [], fl = 0;
+    (e.attackers || []).forEach(function (a) {
+      if (a.character_id && att.length < 40) att.push(a.character_id);
+      if (BUBBLERS[a.ship_type_id]) fl |= 1;
+    });
+    if (PODS[v.ship_type_id]) fl |= 2;
+    return [d.sequence_id, d.killmail_id, Date.parse(e.killmail_time) || 0, e.solar_system_id, loc,
+      p ? Math.round(p.x) : null, p ? Math.round(p.y) : null, p ? Math.round(p.z) : null, att, fl];
+  }
+
+  // processed sequences as merged ranges [from, to, uploaded ms of from], highest first
+  function addDone(done, seq, at) {
+    var i, r;
+    for (i = 0; i < done.length; i++) {
+      r = done[i];
+      if (seq >= r[0] && seq <= r[1]) return done;
+      if (seq === r[1] + 1) { r[1] = seq; break; }
+      if (seq === r[0] - 1) { r[0] = seq; r[2] = at; break; }
+    }
+    if (i === done.length) done.push([seq, seq, at]);
+    done.sort(function (a, b) { return b[1] - a[1]; });
+    for (i = 0; i + 1 < done.length; i++) {   // merge neighbours
+      var hi = done[i], lo = done[i + 1];
+      if (lo[1] >= hi[0] - 1) { hi[0] = Math.min(hi[0], lo[0]); if (lo[0] <= hi[0]) hi[2] = lo[2]; done.splice(i + 1, 1); i--; }
+    }
+    if (done.length > 6) done.length = 6;
+    return done;
+  }
+  // what is still missing below top, newest first: [{hi, lo, until}]
+  function gapsBelow(done, top, floorAt) {
+    var out = [], cur = top;
+    for (var i = 0; i < done.length; i++) {
+      var r = done[i];
+      if (r[1] < cur) out.push({ hi: cur, lo: r[1] + 1, until: 0 });
+      cur = Math.min(cur, r[0] - 1);
+      if (r[2] && r[2] < floorAt) return out;
+    }
+    out.push({ hi: cur, lo: 1, until: floorAt });
+    return out;
+  }
+
+  var o = null, st = null, me = Math.random().toString(36).slice(2, 12);
+  var on = false, leader = false, inflight = 0, lastStart = 0, timer = 0, leaseTimer = 0, saveTimer = 0, bootTimer = 0;
+  var fwd = 0, fwdBusy = false, fwdAt = 0, gaps = [], backCount = 0, misses = 0, pausedAt = 0, booting = false;
+
+  function now() { return o.now ? o.now() : Date.now(); }
+  function hidden() { return typeof document !== 'undefined' && document.hidden; }
+  function blank() { return { rows: [], ids: {}, done: [], at: 0, headAt: 0, err: '' }; }
+  function fromStore() {
+    var c = o.get('kf'), s = blank();
+    if (!c || c.v !== 1 || !Array.isArray(c.rows) || !Array.isArray(c.done)) return s;
+    s.rows = c.rows.filter(function (r) { return Array.isArray(r) && r.length === 10; });
+    s.rows.forEach(function (r) { s.ids[r[1]] = 1; });
+    s.done = c.done.filter(function (r) { return Array.isArray(r) && r.length === 3; });
+    s.at = +c.at || 0; s.headAt = +c.headAt || 0;
+    return s;
+  }
+  function store() {
+    if (saveTimer) return;
+    saveTimer = setTimeout(function () {
+      saveTimer = 0;
+      if (leader) o.set('kf', { v: 1, rows: st.rows, done: st.done, at: st.at, headAt: st.headAt });
+    }, 2000);
+  }
+  function prune() {
+    var cut = now() - KEEP_MS, n = st.rows.length;
+    st.rows = st.rows.filter(function (r) { return r[2] >= cut; });
+    if (st.rows.length !== n) { st.ids = {}; st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); }
+    return st.rows.length !== n;
+  }
+  function changed() { prune(); store(); if (o.onChange) o.onChange(); }
+
+  function take(seq, d) {
+    var up = (+d.uploaded_at || 0) * 1000, r = row(d, o.keep);
+    addDone(st.done, seq, up);
+    st.headAt = Math.max(st.headAt, up);
+    if (r && !st.ids[r[1]] && r[2] >= now() - KEEP_MS) { st.ids[r[1]] = 1; st.rows.push(r); return true; }
+    return false;
+  }
+
+  function get(seq) {
+    return (o.fetch || fetch)(BASE + seq + '.json').then(function (r) {
+      if (r.status === 404) return { miss: true };
+      if (r.status === 403) return { status: 403 };
+      if (r.status === 429) return { status: 429 };
+      if (!r.ok) return { status: r.status };
+      return r.json().then(function (d) { return { d: d }; });
+    });
+  }
+  function halt(ms, err) {
+    st.err = err;
+    fwdAt = now() + ms;
+    gaps = [];
+    if (o.onChange) o.onChange();
+  }
+  function nextJob() {
+    if (!fwdBusy && now() >= fwdAt && fwd) { fwdBusy = true; return { seq: fwd, up: true }; }
+    while (gaps.length) {
+      var g = gaps[0];
+      if (g.next == null) g.next = g.hi;
+      if (g.next < g.lo || backCount >= BACK_MAX) { gaps.shift(); continue; }
+      backCount++;
+      return { seq: g.next--, g: g };
+    }
+    return null;
+  }
+  function pump() {
+    clearTimeout(timer); timer = 0;
+    if (!on || !leader || hidden()) return;
+    while (inflight < PAR) {
+      var wait = lastStart + (o.step || STEP) - now();
+      if (wait > 0) { timer = setTimeout(pump, wait); return; }
+      var job = nextJob();
+      if (!job) {
+        if (!fwdBusy && fwdAt > now()) timer = setTimeout(pump, fwdAt - now() + 5);
+        return;
+      }
+      lastStart = now(); inflight++;
+      run(job);
+    }
+  }
+  function run(job) {
+    get(job.seq).then(function (res) {
+      if (res.status === 403) return halt(BLOCKED, 'blocked');
+      if (res.status === 429) return halt(SLOW, 'busy');
+      if (res.status) { if (job.up) fwdAt = now() + RETRY; return; }
+      st.at = now(); st.err = '';
+      if (job.up) {
+        if (res.miss) { fwdAt = now() + (o.wait || WAIT); return; }
+        fwd = job.seq + 1;
+        if (take(job.seq, res.d)) changed(); else store();
+        return;
+      }
+      if (res.miss) {
+        if (++misses >= MISS_MAX && job.g) job.g.next = job.g.lo - 1;
+        return;
+      }
+      misses = 0;
+      var hit = take(job.seq, res.d);
+      if (job.g.until && (+res.d.uploaded_at || 0) * 1000 < job.g.until) job.g.next = job.g.lo - 1;   // far enough back
+      if (hit) changed(); else store();
+    }, function () {
+      if (job.up) fwdAt = now() + RETRY;
+    }).then(function () {
+      inflight--;
+      if (job.up) fwdBusy = false;
+      pump();
+    });
+  }
+
+  // newest known sequence, then forward from there and back to the start of the hour
+  function boot() {
+    if (booting || !leader) return;
+    booting = true;
+    clearTimeout(bootTimer); bootTimer = 0;
+    var retry = function () { bootTimer = setTimeout(boot, RETRY); };
+    (o.fetch || fetch)(BASE + 'sequence.json').then(function (r) {
+      if (r.status === 403) { halt(BLOCKED, 'blocked'); return null; }
+      return r.ok ? r.json() : null;
+    }).then(function (j) {
+      var top = j && +j.sequence;
+      if (!top) { if (st.err !== 'blocked') { st.err = 'offline'; retry(); } return; }
+      var t = now();
+      var recent = st.done.length && t - st.at < KEEP_MS && top - st.done[0][1] <= BACK_MAX;
+      if (!recent) { var keepRows = st.rows; st = blank(); st.rows = keepRows.filter(function (r) { return r[2] >= t - KEEP_MS; }); st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); }
+      var head = Math.max(top, st.done.length ? st.done[0][1] : 0);
+      fwd = head + 1; fwdAt = 0; backCount = 0; misses = 0;
+      gaps = gapsBelow(st.done, top, t - FILL_MS);
+      st.err = '';
+    }, function () { st.err = 'offline'; retry(); }).then(function () {
+      booting = false;
+      pump();
+    });
+  }
+
+  function leaseTick() {
+    if (!on) return;
+    var l = o.get('kfLease'), t = now(), mine = !l || l.id === me || !(l.until > t);
+    if (mine && !hidden()) {
+      o.set('kfLease', { id: me, until: t + LEASE_MS });
+      if (!leader) { leader = true; st = fromStore(); if (o.onChange) o.onChange(); boot(); }
+    } else if (leader) {
+      leader = false; clearTimeout(timer); timer = 0;
+    }
+  }
+  function onStorage(e) {
+    if (!on || leader || !e || e.key !== 'wcmap:kf') return;
+    st = fromStore();
+    if (o.onChange) o.onChange();
+  }
+  function onVisible() {
+    if (!on) return;
+    if (hidden()) { pausedAt = now(); if (leader) o.set('kfLease', { id: me, until: 0 }); leader = false; clearTimeout(timer); timer = 0; return; }
+    var long = pausedAt && now() - pausedAt > RESUME_MS;
+    pausedAt = 0;
+    leaseTick();
+    if (leader && long) boot(); else pump();
+  }
+
+  /* opt: keep(systemId) -> bool, onChange(), get(key) / set(key, value) (wcmap: storage); fetch, now, step, wait for tests */
+  function init(opt) {
+    o = opt;
+    st = fromStore();
+    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', onStorage);
+    if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', onVisible);
+  }
+  function start() {
+    if (!o || on) return;
+    on = true;
+    leaseTick();
+    leaseTimer = setInterval(leaseTick, 5000);
+    if (!leader && o.onChange) o.onChange();
+  }
+  function stop() {
+    if (!on) return;
+    on = false;
+    clearInterval(leaseTimer); clearTimeout(timer); clearTimeout(bootTimer); timer = 0; bootTimer = 0;
+    if (leader) o.set('kfLease', { id: me, until: 0 });
+    leader = false;
+  }
+  // the refresh button: ask for new kills now instead of after the wait
+  function poke() {
+    if (!on) return;
+    if (!leader) { leaseTick(); return; }
+    if (!st.done.length) { boot(); return; }
+    if (!fwdBusy && !st.err) fwdAt = 0;
+    pump();
+  }
+  function rows() { if (st) prune(); return st ? st.rows : []; }
+  /* at: last answer from the feed; since: oldest upload time covered without a gap from the newest;
+     filling: still reading the past hour; err: '' | 'offline' | 'busy' | 'blocked' */
+  function status() {
+    if (!st) return { at: 0, since: 0, newest: 0, filling: false, err: '', on: on, leader: leader };
+    var top = st.done[0];
+    return { at: st.at, since: top ? top[2] : 0, newest: st.headAt, filling: leader ? gaps.length > 0 || booting : false,
+      err: st.err, on: on, leader: leader };
+  }
+
+  return { init: init, start: start, stop: stop, poke: poke, rows: rows, status: status,
+    row: row, addDone: addDone, gapsBelow: gapsBelow, KEEP_MS: KEEP_MS };
+});
