@@ -24,8 +24,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -69,12 +67,19 @@ jobs:
           cp -r map.html guide.html app data assets _site/
           cp app/sw.js _site/sw.js   # the worker's scope is the folder it is served from
           python3 - "$base" <<'PY'
+          import base64
           import hashlib
           import json
           import re
           import sys
           from pathlib import Path
           base, site = sys.argv[1], Path('_site')
+          def csp(html):   # the CSP meta lists a hash for every inline script, including the ones added here
+              h = ''.join(" 'sha256-" + base64.b64encode(hashlib.sha256(m.encode()).digest()).decode() + "'"
+                          for m in re.findall(r'<script>(.*?)</script>', html, re.S))
+              out, n = re.subn(r"script-src 'self'[^;]*;", "script-src 'self'" + h + ';', html, count=1)
+              assert n == 1, 'CSP meta missing'
+              return out
           # Content tag per file: a changed file gets a new URL, an unchanged one keeps its URL. Pages resets
           # file times on every deploy (so ETags change), which is why app/sw.js keeps tagged files in the browser.
           tag = {}
@@ -94,6 +99,7 @@ jobs:
           # tags for scripts loaded on demand (system info, market items)
           lazy = {k: v for k, v in tag.items() if k.startswith('data/') and k.endswith('.js')}
           page = page.replace('<!-- head -->', '<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>', 1)
+          page = csp(page)
           for name in ('map.html', 'index.html'):
               (site / name).write_text(page, encoding='utf-8')
           # guide page: same tags, plus the guide text per language that app/guide.js loads
@@ -105,7 +111,7 @@ jobs:
                    '<meta name="twitter:card" content="summary_large_image">\n'
                    '<script>window.WC_HASH = ' + json.dumps(guide, separators=(',', ':')) + ';</script>\n')
           g = (site / 'guide.html').read_text(encoding='utf-8').replace('<!-- head -->', '<!-- head -->\n' + gtags, 1)
-          (site / 'guide.html').write_text(tagged(g), encoding='utf-8')
+          (site / 'guide.html').write_text(csp(tagged(g)), encoding='utf-8')
           print(len(tag), 'files tagged')
           PY
           touch _site/.nojekyll
@@ -116,6 +122,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -9,7 +9,7 @@
   var COLORS = ['#ff5a4e', '#ffb02e', '#ffe14d', '#5fca86', '#4fb8d4', '#b48cff', '#f2f4f6'];
   var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  var MAX_SHAPES = 600, CUR_MS = 100, HELLO_MS = 8000, PEER_TTL = 25000, CUR_TTL = 15000;
+  var MAX_SHAPES = 600, CUR_MS = 100, HELLO_MS = 8000, PEER_TTL = 25000, CUR_TTL = 15000, MAX_PEERS = 64;
   var TOOLS = ['pen', 'line', 'arrow', 'circle', 'text', 'erase'];
   var ICONS = {
     draw: '<path d="M3 13l1-3 7-7 2 2-7 7-3 1z"/><path d="M9.5 4.5l2 2"/>',
@@ -526,6 +526,7 @@
     var r = room;
     if (!r || !m || typeof m !== 'object' || typeof m.u !== 'string' || m.u === r.me.u || m.u.length > 20) return;
     var p = r.peers[m.u], fresh = !p;
+    if (!p && Object.keys(r.peers).length >= MAX_PEERS) return;
     if (!p) p = r.peers[m.u] = { n: '?', c: '#cccccc', last: 0 };
     p.last = Date.now();
     if (m.k === 'hi') {
@@ -579,6 +580,8 @@
   // Older versions send to one legacy topic, which is always counted in full. Opting out sends nothing.
   var ONLINE_LEGACY = 'catseye/v1/online', ONLINE_SHARD = 'catseye/v1/on/', SHARDS = 16;
   var ONLINE_MS = 30000, ONLINE_TTL = 75000, ONLINE_WARM = 35000, SAMPLE_HI = 96, SAMPLE_LO = 24;
+  // the topics are public: a flood of made-up ids is capped and counted at most once a second
+  var ONLINE_MAX_SEEN = 4000, ONLINE_REPORT_MS = 1000;
   var online = null;
   function onlineBrokers() { var b = okRelay(api.load('onlineBroker', '')); return b ? [b] : BROKERS; }
   function shardsAt(o, lv) {   // shards sharing the low lv bits of this page's shard
@@ -596,7 +599,7 @@
     if (online || !api.canNet) return;
     var b = new Uint8Array(1);
     crypto.getRandomValues(b);
-    online = { me: rnd(10), shard: b[0] & (SHARDS - 1), lv: 0, subs: {}, seen: {}, cb: cb, bi: 0, live: false, moved: 0 };
+    online = { me: rnd(10), shard: b[0] & (SHARDS - 1), lv: 0, subs: {}, seen: {}, nSeen: 0, soon: 0, cb: cb, bi: 0, live: false, moved: 0 };
     onlineConnect();
   }
   function onlineConnect() {
@@ -610,9 +613,11 @@
       var s = shardOf(topic), id = '';
       if (s === null) return;
       try { id = new TextDecoder().decode(bytes); } catch (e) { return; }
-      if (/^-[a-z0-9]{10}$/.test(id)) { delete o.seen[id.slice(1)]; onlineReport(); return; }   // closed or switched off
+      if (/^-[a-z0-9]{10}$/.test(id)) { if (o.seen[id.slice(1)]) { delete o.seen[id.slice(1)]; o.nSeen--; } onlineSoon(o); return; }   // closed or switched off
       if (!/^[a-z0-9]{10}$/.test(id)) return;
-      o.seen[id] = [Date.now(), s]; onlineReport();
+      if (!o.seen[id] && o.nSeen >= ONLINE_MAX_SEEN) return;
+      if (!o.seen[id]) o.nSeen++;
+      o.seen[id] = [Date.now(), s]; onlineSoon(o);
     }, function (state) {
       if (online !== o) return;
       clearInterval(o.timer);
@@ -643,6 +648,9 @@
     var p = Math.pow(10, Math.floor(Math.log(n) / Math.LN10) - 1);
     return Math.round(n / p) * p;
   }
+  function onlineSoon(o) {
+    if (!o.soon) o.soon = setTimeout(function () { o.soon = 0; if (online === o) onlineReport(); }, ONLINE_REPORT_MS);
+  }
   function onlineReport() {
     var o = online;
     if (!o) return;
@@ -653,6 +661,7 @@
       else if (e[1] < 0) legacy++;
       else per[e[1]] = (per[e[1]] || 0) + 1;
     });
+    o.nSeen = Object.keys(o.seen).length;
     var warm = keys.filter(function (s) { return o.subs[s] && now - o.subs[s] >= ONLINE_WARM; });
     var use = warm.length ? warm : keys, sample = 0, got = 0;
     keys.forEach(function (s) { sample += per[s] || 0; });
@@ -668,7 +677,7 @@
     var o = online;
     if (!o) return;
     online = null;
-    clearInterval(o.timer); clearTimeout(o.retry);
+    clearInterval(o.timer); clearTimeout(o.retry); clearTimeout(o.soon);
     if (o.mq) {
       if (o.live) o.mq.pub(new TextEncoder().encode('-' + o.me), ONLINE_SHARD + o.shard.toString(16));
       var mq = o.mq;

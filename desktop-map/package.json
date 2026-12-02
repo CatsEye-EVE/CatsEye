@@ -1,7 +1,7 @@
 {
   "name": "cats-eye",
   "productName": "CatsEye",
-  "version": "2.2.5",
+  "version": "2.2.6",
   "description": "Cat's Eye: New Eden 2D map with routes, jump ranges, sovereignty, killer counts, wormholes and Pochven",
   "author": "Enso Mighty",
   "license": "UNLICENSED",
@@ -14,7 +14,7 @@
     "dist": "npm run prepare-web && electron-builder --win portable zip --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "44.9.3",
+    "electron": "44.11.6",
     "electron-builder": "26.18.0"
   },
   "build": {

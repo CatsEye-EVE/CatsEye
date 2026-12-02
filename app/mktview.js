@@ -37,7 +37,12 @@
   function itemHub() { return item && item.hubs[0].key === 'global' ? item.hubs[0] : hub(); }
 
   // ---------- numbers ----------
-  function nf(v, d) { return Number(v).toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  // formatters are cached: toLocaleString with options builds a new one on every call (~40x slower)
+  var FMT = {};
+  function nf(v, d) {
+    var l = locale(), k = 'n' + l + d;
+    return (FMT[k] || (FMT[k] = new Intl.NumberFormat(l, { minimumFractionDigits: d, maximumFractionDigits: d }))).format(Number(v));
+  }
   function isk(v) {
     if (v == null || !isFinite(v)) return '–';
     var a = Math.abs(v);
@@ -62,7 +67,10 @@
     return '<span class="chg"><span class="chg-mark ' + (up ? 'up' : down ? 'down' : 'flat') + '" aria-hidden="true">' + (up ? '▲' : down ? '▼' : '–') + '</span>' +
       (up ? '+' : '') + esc(nf(x * 100, 1)) + '%</span>';
   }
-  function day(d, opt) { return new Date(d * 864e5).toLocaleDateString(locale(), Object.assign({ timeZone: 'UTC' }, opt)); }
+  function day(d, opt) {   // opt always names a date field, so this matches toLocaleDateString
+    var l = locale(), k = 'd' + l + JSON.stringify(opt);
+    return (FMT[k] || (FMT[k] = new Intl.DateTimeFormat(l, Object.assign({ timeZone: 'UTC' }, opt)))).format(new Date(d * 864e5));
+  }
 
   // ---------- data ----------
   function loadScript(src) {
@@ -95,7 +103,7 @@
   function icon(k, size) {
     var r = I.t[k];
     return '<img class="micon" src="' + ICON + r[0] + '/' + (r[3] ? 'bp' : 'icon') + '?size=' + (size > 32 ? 64 : 32) + '" width="' + size + '" height="' + size +
-      '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
+      '" alt="" loading="lazy">';
   }
   function watch() { var w = api.load('mktWatch', []); return Array.isArray(w) ? w : []; }
   function setWatch(w) { api.save('mktWatch', w); markNav(); }
@@ -1159,6 +1167,11 @@
     loadHaul();
     var hs = api.load('mktHeat', null);
     heatSpan = hs && hs.span === 7 ? 7 : 1;
+    // a missing item icon hides itself (no inline handler: the page's CSP allows no inline script)
+    document.addEventListener('error', function (e) {
+      var el = e.target;
+      if (el && el.tagName === 'IMG' && el.classList.contains('micon')) el.style.visibility = 'hidden';
+    }, true);
   }
   function show() {
     shown = true;

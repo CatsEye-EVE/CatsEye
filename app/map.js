@@ -69,7 +69,8 @@
   function secBadge(ds) { return '<span class="sec-badge" style="color:' + secColor(ds) + '">' + ds.toFixed(1) + '</span>'; }
   function fmt(n, d) { return n.toFixed(d); }
   function lyTxt(v) { var r = Math.round(v * 100) / 100; return Math.round(r * 10) / 10 !== r ? r.toFixed(2) : r.toFixed(1); }   // 6.75 stays 6.75
-  function num(n) { return Number(n).toLocaleString(LOCALE[lang] || 'en-US'); }
+  var NUMF = {};
+  function num(n) { var l = LOCALE[lang] || 'en-US'; return (NUMF[l] || (NUMF[l] = new Intl.NumberFormat(l))).format(Number(n)); }
   function pct(x) { return x >= 0.995 ? '100%' : x < 0.005 ? '<1%' : Math.round(x * 100) + '%'; }
   function hhmm(min) { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
   function when(iso) {   // "11/29 18:41" in the language's time zone
@@ -2609,8 +2610,8 @@
       e.preventDefault();
       var page = 'https://github.com/' + repo + '/releases/latest';
       fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
-        var exe = rel && (rel.assets || []).filter(function (x) { return /\.exe$/i.test(x.name); })[0];
-        dlUrl = exe ? exe.browser_download_url : null;
+        var exe = rel && (rel.assets || []).filter(function (x) { return /\.exe$/i.test(x.name); })[0], u = exe && String(exe.browser_download_url || '');
+        dlUrl = u && u.toLowerCase().indexOf(('https://github.com/' + repo + '/releases/download/').toLowerCase()) === 0 ? u : null;
         location.href = dlUrl || page;
       }, function () { window.open(page, '_blank', 'noopener'); });
     });

@@ -1,12 +1,15 @@
 // Cat's Eye for Windows: the map page, and Refresh rebuilds live data from ESI, EVE-Scout and EVE Ref killmails.
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, net, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const { Worker } = require('worker_threads');
 
 const SMOKE = process.argv.includes('--smoke-test');
 const WEB = path.join(__dirname, 'web');
+const WEB_URL = pathToFileURL(WEB + path.sep).href;   // file:///…/web/ ; the page may only navigate inside it
+const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write']);   // copy buttons; everything else is denied
 const KILL_DAYS = 90;
 const Live = require(path.join(WEB, 'app', 'live.js'));
 
@@ -92,26 +95,50 @@ async function refresh(days) {
   return { live, kmErr };
 }
 
-ipcMain.handle('live:get', () => cachedLive());
-ipcMain.handle('live:refresh', () => {
+// IPC only from the main frame of our own window showing our own page
+function fromPage(e) {
+  const f = e.senderFrame;
+  return !!(win && e.sender === win.webContents && f && f === e.sender.mainFrame && f.url.startsWith(WEB_URL));
+}
+ipcMain.handle('live:get', (e) => (fromPage(e) ? cachedLive() : null));
+ipcMain.handle('live:refresh', (e) => {
+  if (!fromPage(e)) throw new Error('refused');
   if (!running) running = refresh(KILL_DAYS).finally(() => { running = null; });
   return running;
+});
+
+// https pages and mailto links go to the system browser / mail app; nothing else leaves the app
+function openOutside(url) {
+  let u;
+  try { u = new URL(url); } catch (err) { return; }
+  if (u.protocol === 'https:' || (u.protocol === 'mailto:' && /^mailto:[^\s"'<>]+$/.test(url))) shell.openExternal(u.href);
+}
+
+function lockDown(ses) {
+  ses.setPermissionRequestHandler((wc, permission, done) => done(ALLOWED_PERMISSIONS.has(permission)));
+  ses.setPermissionCheckHandler((wc, permission) => ALLOWED_PERMISSIONS.has(permission));
+  ses.on('will-download', (e) => e.preventDefault());
+}
+
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('will-attach-webview', (e) => e.preventDefault());
+  wc.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
+  wc.on('will-navigate', (e, url) => {
+    if (url.startsWith(WEB_URL)) return;
+    e.preventDefault();
+    if (url.startsWith('mailto:')) openOutside(url);
+  });
+  wc.on('will-redirect', (e, url) => { if (!url.startsWith(WEB_URL)) e.preventDefault(); });
 });
 
 function createWindow() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 960, minHeight: 600, show: false,
     backgroundColor: '#05070a', autoHideMenuBar: true, icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
-  });
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^(https:\/\/|mailto:)/.test(url)) shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  win.webContents.on('will-navigate', (e, url) => {
-    if (url.startsWith('file://')) return;
-    e.preventDefault();
-    if (/^mailto:[^\s"'<>]+$/.test(url)) shell.openExternal(url);
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false,
+      webSecurity: true, allowRunningInsecureContent: false, webviewTag: false, spellcheck: false
+    }
   });
   win.once('ready-to-show', () => { if (!SMOKE) win.show(); });
   win.loadFile(path.join(WEB, 'map.html'));
@@ -142,6 +169,7 @@ if (SMOKE) {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  lockDown(session.defaultSession);
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());
