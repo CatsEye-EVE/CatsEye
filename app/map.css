@@ -605,8 +605,8 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .hm-lg { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 38px; }
 .hm-lg i { display: block; width: 100%; height: 10px; border-radius: 2px; }
 .hm { position: relative; width: 100%; background: #0d1115; overflow: hidden; }
-.hm-sec { position: absolute; box-shadow: inset 0 0 0 1px #3a444d; pointer-events: none; }
-.hm-sh { position: absolute; left: 0; right: 0; top: 0; height: 17px; padding: 0 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 17px; color: #c9d6dc; background: #161c22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-sec { position: absolute; box-shadow: inset 0 0 0 1px #5a6873; pointer-events: none; }
+.hm-sh { position: absolute; left: 1px; right: 1px; top: 1px; height: 17px; padding: 0 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 17px; color: #e3edf1; background: #232c34; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-t { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px #0d1115; color: #fff; line-height: 1.15; overflow: hidden; text-align: center; cursor: pointer; }
 .hm-t:hover, .hm-t:focus-visible { box-shadow: inset 0 0 0 2px #e9f6fa; outline: none; z-index: 1; }
 .hm-n { max-width: 100%; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--l, 1); line-clamp: var(--l, 1); overflow-wrap: normal; }

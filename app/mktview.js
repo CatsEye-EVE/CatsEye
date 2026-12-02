@@ -513,12 +513,14 @@
     var secs = {};
     rows.forEach(function (r) { var s = secs[r.sec] = secs[r.sec] || { sec: r.sec, v: 0, rows: [] }; s.rows.push(r); s.v += r.v; });
     var list = Object.keys(secs).map(function (k) { return secs[k]; }).sort(function (a, b) { return b.v - a.v; });
-    var px = function (v) { return Math.round(v * 10) / 10 + 'px'; }, html = '';
+    // sectors are framed boxes with a dark channel of 2 * G between them, wider than the 2 px between tiles
+    var px = function (v) { return Math.round(v * 10) / 10 + 'px'; }, html = '', G = 2;
     squarify(list, 0, 0, W, H).forEach(function (S) {
-      var head = S.h > 48 && S.w > 70 ? 17 : 0;
-      html += '<div class="hm-sec" style="left:' + px(S.x) + ';top:' + px(S.y) + ';width:' + px(S.w) + ';height:' + px(S.h) + '">' +
+      var x = S.x + G, y = S.y + G, w = Math.max(0, S.w - 2 * G), h = Math.max(0, S.h - 2 * G);
+      var head = h > 40 && w > 56 ? 18 : 0;
+      html += '<div class="hm-sec" style="left:' + px(x) + ';top:' + px(y) + ';width:' + px(w) + ';height:' + px(h) + '">' +
         (head ? '<div class="hm-sh">' + esc(heatSecName(S.it.sec)) + '</div>' : '') + '</div>';
-      squarify(S.it.rows, S.x + 1, S.y + head + 1, S.w - 2, S.h - head - 2).forEach(function (R) {
+      squarify(S.it.rows, x + 1, y + head + 1, w - 2, h - head - 2).forEach(function (R) {
         // the item first: its name where it fits, its icon where it does not; the change only where room is left
         var r = R.it, c = heatChg(r), name = itemName(r.k), area = R.w * R.h;
         var fs = Math.max(9.5, Math.min(22, Math.sqrt(area) / 6.5)), lh = fs * 1.15;
