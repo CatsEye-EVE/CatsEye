@@ -162,6 +162,8 @@ La pestaña Mercado junto al mapa cubre Jita, Amarr, Dodixie, Rens y Hek.
 | Libro de órdenes | Órdenes de compra a la izquierda y de venta a la derecha, 10 de cada lado y más si se piden, barras con la cantidad acumulada; una fila abre saltos, ubicación, alcance y caducidad |
 | Historial de precios | Media diaria con el máximo y el mínimo del día, volumen y una tabla |
 
+![Mercado](assets/demo-market.gif)
+
 Venta y compra son el precio para el 2 % del volumen de un día (al menos una unidad), recorriendo el libro
 de órdenes. Una sola orden pequeña arriba ya no fija el precio: si la diferencia pasa del 1 %, el precio se
 marca «por volumen» y la orden original sigue visible en el libro. Un «!» marca un precio lejos de las

@@ -160,6 +160,8 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 | Order book | Buy orders on the left, sell orders on the right, 10 each with more on request, bars for the cumulative quantity; a row opens jumps, location, range and expiry |
 | Price history | Daily average with the day's high and low, volume, and a table |
 
+![Market](assets/demo-market.gif)
+
 Sell and buy are what 2% of a day's units (at least one) would fetch, walked through the order book. A
 single small order at the top no longer sets the price: past a 1% difference the price is marked "by
 volume", and the raw top order stays in the order book. A "!" marks a quote far from the last week's real

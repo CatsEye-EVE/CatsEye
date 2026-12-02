@@ -163,6 +163,8 @@ Der Markt-Tab neben der Karte deckt Jita, Amarr, Dodixie, Rens und Hek ab.
 | Orderbuch | Kaufaufträge links, Verkaufsaufträge rechts, je 10 mit mehr auf Wunsch, Balken für die kumulierte Menge; eine Zeile öffnet Sprünge, Standort, Reichweite und Ablauf |
 | Preisentwicklung | Tagesdurchschnitt mit Tageshoch und -tief, Volumen und eine Tabelle |
 
+![Markt](assets/demo-market.gif)
+
 Verkauf und Kauf sind der Preis für 2 % einer Tagesmenge (mindestens ein Stück), durch das Orderbuch
 gerechnet. Ein einzelner kleiner Auftrag ganz oben bestimmt den Preis nicht mehr: ab 1 % Unterschied heißt
 der Preis „nach Volumen“, und der rohe oberste Auftrag bleibt im Orderbuch sichtbar. Ein „!“ markiert einen
