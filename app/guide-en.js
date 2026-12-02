@@ -71,13 +71,14 @@
       img: ['agents'] },
     { id: 'market', h: 'Reading the market',
       steps: [
+        'The <b>Market</b> tab opens on the <b>heatmap</b>: items traded in The Forge by sector, tile size by ISK traded a day, green up and red down over 1 or 7 days. Click a tile to open that item.',
         'Open the <b>Market</b> tab and search for an item. Every supported language and English work.',
         'One table shows sell, buy, margin, the 7-day traded average, units per day and a confidence rating for Jita, Amarr, Dodixie, Rens and Hek.',
         'Sell and buy are the price of 2% of a day\'s volume walked down the order book, not the single top order. When a small order sits on top, the price is tagged <b>by volume</b>.',
         'A <b>!</b> marks a price far from the last week\'s real trades. Where only troll orders are left, no margin is shown.',
         'The <b>Fees</b> button takes your Accounting and Broker Relations levels, standings and NPC station or player structure, and every margin uses them.'
       ],
-      img: ['market', 'book'],
+      img: ['heat', 'market', 'book'],
       tip: 'The Orders tab below has an in-game style order book, and Price history has a daily chart and table. Press ☆ on items you check often to keep them in the watchlist.' },
     { id: 'haul', h: 'Profit per jump',
       steps: [

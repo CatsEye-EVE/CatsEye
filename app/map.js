@@ -2364,6 +2364,11 @@
     if ($('dlWin')) $('dlWin').title = t('dl.title');
     renderHelp();
   }
+  // market heatmap data, built daily with the web version (tools/build_heat.py); the web build reads its own copy
+  function heatSrc() {
+    var o = load('heatSrc', null);   // local tests only
+    return typeof o === 'string' && o ? o : (/\.github\.io$/.test(location.hostname) ? '' : webBase()) + 'data/heat.json';
+  }
   // guide page: beside the page on the web and in file pages, on the public site in the app and on claude.ai
   function webBase() {
     var parts = ((window.WCLive && window.WCLive.REPO) || 'CatsEye-EVE/CatsEye').split('/');
@@ -2399,7 +2404,8 @@
       t: t, lang: function () { return lang; }, load: load, save: save,
       loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
-      regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); }
+      regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
+      heatSrc: heatSrc()
     });
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
     setView(load('view', 'map'));

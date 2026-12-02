@@ -16,7 +16,7 @@ einem Fenster.
 Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten. Details unter
 [Datenschutz](#datenschutz).
 
-![Demo](assets/demo.gif)
+![Demo](assets/demo-de.gif)
 
 ## Auf einen Blick
 
@@ -29,7 +29,7 @@ Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten.
 | [Systemkarte](#systemkarte) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes |
 | [Agentensuche](#agentensuche) | Agenten nach Stufe, Fraktion und Abteilung, die nächsten zuerst, und wo man LP ausgibt |
 | [Fraktionskrieg](#fraktionskrieg) | Besatzer, umkämpfte und verwundbare Systeme, Frontklassen |
-| [Markt](#markt) | Fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
+| [Markt](#markt) | Heatmap des Jita-Markts, fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
 | [Gemeinsam zeichnen](#gemeinsam-zeichnen) | Zeichenwerkzeuge auf der Karte und verschlüsselte Räume für FCs |
 | [Anleitung](https://catseye-eve.github.io/CatsEye/guide.html?lang=de) | Jeder Teil Schritt für Schritt mit echten Beispielen. Der Knopf **?** oben auf der Karte öffnet sie |
 
@@ -120,7 +120,7 @@ Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-St
 | Andere Systeme | Ersetzt einen Stopp durch ein anderes System in Reichweite beider Nachbarn; die Wahl bleibt fixiert |
 | Andockbar | NPC-Stationen zählen von selbst. Der Zugang zu Zitadellen ist nicht öffentlich: ein System als andockbar markieren oder die Souveränität einer Koalition zählen |
 
-![Sprungplanung](assets/demo-jump.gif)
+![Sprungplanung](assets/demo-jump-de.gif)
 
 ## Systemkarte
 
@@ -158,13 +158,14 @@ Der Markt-Tab neben der Karte deckt Jita, Amarr, Dodixie, Rens und Hek ab.
 
 | Teil | Inhalt |
 |---|---|
+| Heatmap | Der erste Bildschirm: in The Forge gehandelte Gegenstände nach Bereichen, Kachelgröße nach ISK-Umsatz pro Tag, grün steigend und rot fallend über 1 oder 7 Tage, täglich aus der ESI-Historie neu berechnet; eine Kachel öffnet den Gegenstand |
 | Hubs | Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag, Bestand nahe dem besten Preis und eine Verlässlichkeitsbewertung, Hub für Hub |
 | Hub zu Hub | Was Kaufen an einem Hub und Verkaufen an einem anderen bringt, als Verkaufsauftrag oder in Kaufaufträge, vor dem Transport |
 | Gewinn pro Sprung | Eine Ladung zu jedem anderen Hub in Blockade Runner, Deep Space Transport, Frachter oder Sprung-Frachter: Sprünge über Tore (kürzeste oder nur Highsec), über Thera und Turnur oder per Sprungantrieb, dazu Stück, Gewinn und wie voll der Frachtraum ist |
 | Orderbuch | Kaufaufträge links, Verkaufsaufträge rechts, je 10 mit mehr auf Wunsch, Balken für die kumulierte Menge; eine Zeile öffnet Sprünge, Standort, Reichweite und Ablauf |
 | Preisentwicklung | Tagesdurchschnitt mit Tageshoch und -tief, Volumen und eine Tabelle |
 
-![Markt](assets/demo-market.gif)
+![Markt](assets/demo-market-de.gif)
 
 Verkauf und Kauf sind der Preis für 2 % einer Tagesmenge (mindestens ein Stück), durch das Orderbuch
 gerechnet. Ein einzelner kleiner Auftrag ganz oben bestimmt den Preis nicht mehr: ab 1 % Unterschied heißt
@@ -239,6 +240,7 @@ erfasst, und Links öffnen sich, ohne der anderen Seite zu verraten, woher man k
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
 | Diese Seite (GitHub Pages) | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 3 Stunden |
+| Diese Seite (GitHub Pages) | Abfrage der Datei für die Markt-Heatmap | Beim Öffnen des Markt-Tabs |
 
 Einstellungen, Lesezeichen, gespeicherte Routen und Zeichnungen bleiben auf dem eigenen Gerät. Die Webversion
 hält auch ihre Programmdateien im Browser, sodass ein erneuter Besuch nur Geändertes lädt.

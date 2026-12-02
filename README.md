@@ -27,7 +27,7 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
 | [Faction warfare](#faction-warfare) | Occupiers, contested and vulnerable systems, frontline classes |
-| [Market](#market) | Five hubs side by side, order book, history, margins after fees, profit per jump |
+| [Market](#market) | Heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=en) | Every part step by step with real examples. The **?** button at the top of the map opens it |
 
@@ -155,6 +155,7 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 
 | Part | Content |
 |---|---|
+| Heatmap | The first screen: items traded in The Forge by sector, tile size by ISK traded a day, green up and red down over 1 or 7 days, rebuilt daily from ESI history; a tile opens the item |
 | Hubs | Sell, buy, margin, 7-day traded average, units per day, stock near the best price and a confidence rating, hub by hub |
 | Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |
 | Profit per jump | One load to each other hub in a Blockade Runner, Deep Space Transport, Freighter or Jump Freighter: jumps by gates (shortest or highsec only), through Thera and Turnur or by jump drive, then units, profit and how full the hold is |
@@ -233,6 +234,7 @@ links open without telling the other site where you came from.
 | Public MQTT relay | One random number every 30 seconds for the online counter | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | This site (GitHub Pages) | A request for the list of banners and notices, and their pictures | On open and every 3 hours |
+| This site (GitHub Pages) | A request for the market heatmap file | When the Market tab opens |
 
 Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its
 program files in the browser, so a return visit downloads only what changed.

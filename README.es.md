@@ -16,7 +16,7 @@ ventana.
 Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos personales. Detalles en
 [Privacidad](#privacidad).
 
-![Demo](assets/demo.gif)
+![Demo](assets/demo-es.gif)
 
 ## De un vistazo
 
@@ -29,7 +29,7 @@ Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos person
 | [Ficha del sistema](#ficha-del-sistema) | Planetas, estaciones NPC, servicios, agentes de misión, horas de muertes, índices de soberanía |
 | [Buscador de agentes](#buscador-de-agentes) | Agentes por nivel, facción y división, los más cercanos primero, y dónde gastar PL |
 | [Guerra de facciones](#guerra-de-facciones) | Ocupantes, sistemas en disputa y vulnerables, clases del frente |
-| [Mercado](#mercado) | Cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
+| [Mercado](#mercado) | Mapa de calor del mercado de Jita, cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
 | [Dibujar juntos](#dibujar-juntos) | Herramientas de dibujo sobre el mapa y salas cifradas para FC |
 | [Guía](https://catseye-eve.github.io/CatsEye/guide.html?lang=es) | Cada parte paso a paso con ejemplos reales. El botón **?** de arriba del mapa la abre |
 
@@ -119,7 +119,7 @@ siguen la ruta elegida. Cada parada muestra sus estaciones NPC.
 | Otros sistemas | Cambia una parada por otro sistema al alcance de ambos vecinos; la elección queda fijada |
 | Atracable | Las estaciones NPC cuentan por sí solas. El acceso a ciudadelas no es público: marca un sistema como atracable o cuenta la soberanía de una coalición |
 
-![Planificación de saltos](assets/demo-jump.gif)
+![Planificación de saltos](assets/demo-jump-es.gif)
 
 ## Ficha del sistema
 
@@ -157,13 +157,14 @@ La pestaña Mercado junto al mapa cubre Jita, Amarr, Dodixie, Rens y Hek.
 
 | Parte | Contenido |
 |---|---|
+| Mapa de calor | La primera pantalla: objetos negociados en The Forge por sector, tamaño según el ISK negociado al día, verde sube y rojo baja en 1 o 7 días, recalculado cada día con el historial de ESI; una casilla abre el objeto |
 | Hubs | Venta, compra, margen, media negociada de 7 días, unidades al día, existencias cerca del mejor precio y una valoración de fiabilidad, hub por hub |
 | Entre hubs | Lo que deja comprar en un hub y vender en otro, como orden de venta o a órdenes de compra, antes del transporte |
 | Beneficio por salto | Una carga a cada otro hub en nave de bloqueo, transporte del espacio profundo, carguero o carguero de salto: saltos por portales (la más corta o solo highsec), por Thera y Turnur o con motor de salto, y después unidades, beneficio y cuánto se llena la bodega |
 | Libro de órdenes | Órdenes de compra a la izquierda y de venta a la derecha, 10 de cada lado y más si se piden, barras con la cantidad acumulada; una fila abre saltos, ubicación, alcance y caducidad |
 | Historial de precios | Media diaria con el máximo y el mínimo del día, volumen y una tabla |
 
-![Mercado](assets/demo-market.gif)
+![Mercado](assets/demo-market-es.gif)
 
 Venta y compra son el precio para el 2 % del volumen de un día (al menos una unidad), recorriendo el libro
 de órdenes. Una sola orden pequeña arriba ya no fija el precio: si la diferencia pasa del 1 %, el precio se
@@ -238,6 +239,7 @@ ningún sitio, y los enlaces se abren sin decir a la otra web de dónde vienes.
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados | Mientras la página está abierta; un clic en el contador lo desactiva |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
 | Este sitio (GitHub Pages) | Una petición de la lista de banners y avisos y de sus imágenes | Al abrir y cada 3 horas |
+| Este sitio (GitHub Pages) | Una petición del archivo del mapa de calor del mercado | Al abrir la pestaña Mercado |
 
 Los ajustes, marcadores, rutas guardadas y dibujos se quedan en tu dispositivo. La versión web también guarda
 sus archivos en el navegador, así que una nueva visita solo descarga lo que cambió.

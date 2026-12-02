@@ -71,13 +71,14 @@
       img: ['agents'] },
     { id: 'market', h: 'Leer el mercado',
       steps: [
+        'La pestaña <b>Mercado</b> se abre en el <b>mapa de calor</b>: objetos negociados en The Forge por sector, tamaño según el ISK negociado al día, verde sube y rojo baja en 1 o 7 días. Una casilla abre ese objeto.',
         'Abre la pestaña <b>Mercado</b> y busca un objeto. Funcionan todos los idiomas de la página y el inglés.',
         'Una tabla muestra venta, compra, margen, media negociada de 7 días, unidades al día y una valoración de fiabilidad para Jita, Amarr, Dodixie, Rens y Hek.',
         'Venta y compra son el precio del 2 % del volumen de un día recorriendo el libro de órdenes, no la primera orden suelta. Si arriba hay una orden pequeña, el precio lleva la marca <b>por volumen</b>.',
         'Un <b>!</b> marca un precio lejos de las operaciones reales de la última semana. Donde solo quedan órdenes trampa no se muestra margen.',
         'En <b>Comisiones</b> se ponen Contabilidad, Relaciones de correduría, prestigio y estación NPC o estructura de jugador; todos los márgenes los usan.'
       ],
-      img: ['market', 'book'],
+      img: ['heat', 'market', 'book'],
       tip: 'Abajo, la pestaña Órdenes tiene un libro de órdenes como en el juego, y Historial de precios un gráfico diario con tabla. Pulsa ☆ en los objetos que miras a menudo para tenerlos en la lista de seguimiento.' },
     { id: 'haul', h: 'Beneficio por salto',
       steps: [

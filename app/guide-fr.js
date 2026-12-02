@@ -71,13 +71,14 @@
       img: ['agents'] },
     { id: 'market', h: 'Lire le marché',
       steps: [
+        'L’onglet <b>Marché</b> s’ouvre sur la <b>carte de chaleur</b> : objets échangés dans The Forge par secteur, taille selon les ISK échangés par jour, vert en hausse et rouge en baisse sur 1 ou 7 jours. Une case ouvre l’objet.',
         'Ouvrez l’onglet <b>Marché</b> et cherchez un objet. Toutes les langues de la page et l’anglais fonctionnent.',
         'Un tableau montre vente, achat, marge, moyenne échangée sur 7 jours, unités par jour et une note de fiabilité pour Jita, Amarr, Dodixie, Rens et Hek.',
         'Vente et achat sont le prix de 2 % d’une journée de volume en parcourant le carnet d’ordres, pas le seul premier ordre. Quand un petit ordre est en tête, le prix est marqué <b>au volume</b>.',
         'Un <b>!</b> signale un prix loin des vrais échanges de la semaine. Là où il ne reste que des ordres pièges, aucune marge n’est affichée.',
         'Le bouton <b>Frais</b> prend vos niveaux de Comptabilité et de Relations courtières, vos réputations et le type d’endroit (station PNJ ou structure de joueur) ; toutes les marges en tiennent compte.'
       ],
-      img: ['market', 'book'],
+      img: ['heat', 'market', 'book'],
       tip: 'En bas, l’onglet Ordres contient un carnet d’ordres comme en jeu, et Historique des prix un graphique journalier avec un tableau. Appuyez sur ☆ sur les objets que vous regardez souvent pour les garder dans la liste de suivi.' },
     { id: 'haul', h: 'Profit par saut',
       steps: [

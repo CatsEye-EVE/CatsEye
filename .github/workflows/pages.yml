@@ -15,9 +15,11 @@ on:
       - 'assets/guide/**'
       - 'tools/build_map.py'
       - 'tools/killers.py'
+      - 'tools/build_heat.py'
       - '.github/workflows/pages.yml'
   schedule:
     - cron: '23 12 * * *'
+    - cron: '23 14 * * *'   # EVE Ref posts yesterday's market history at about 13:30 UTC
   workflow_dispatch:
 
 permissions:
@@ -57,6 +59,8 @@ jobs:
         run: python3 tools/killers.py fetch km 90
       - name: Map data
         run: python3 tools/build_map.py --sde sde.zip --killers km
+      - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
+        run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
       - name: Site
         run: |
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"

@@ -16,7 +16,7 @@ seule fenêtre.
 Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune donnée personnelle. Détails dans
 [Confidentialité](#confidentialité).
 
-![Démo](assets/demo.gif)
+![Démo](assets/demo-fr.gif)
 
 ## En bref
 
@@ -29,7 +29,7 @@ Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune do
 | [Fiche du système](#fiche-du-système) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté |
 | [Recherche d’agent](#recherche-dagent) | Agents par niveau, faction et division, les plus proches d’abord, et où dépenser les PL |
 | [Guerre de faction](#guerre-de-faction) | Occupants, systèmes contestés et vulnérables, classes de front |
-| [Marché](#marché) | Cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
+| [Marché](#marché) | Carte de chaleur du marché de Jita, cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
 | [Dessiner ensemble](#dessiner-ensemble) | Outils de dessin sur la carte et salons chiffrés pour les FC |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=fr) | Chaque partie pas à pas, avec de vrais exemples. Le bouton **?** en haut de la carte l’ouvre |
 
@@ -120,7 +120,7 @@ carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
 | Autres systèmes | Remplace un arrêt par un autre système à portée de ses deux voisins ; le choix reste épinglé |
 | Amarrable | Les stations PNJ comptent d’office. L’accès aux citadelles n’est pas public : marquez un système comme amarrable ou comptez la souveraineté d’une coalition |
 
-![Planification des sauts](assets/demo-jump.gif)
+![Planification des sauts](assets/demo-jump-fr.gif)
 
 ## Fiche du système
 
@@ -159,13 +159,14 @@ L’onglet Marché à côté de la carte couvre Jita, Amarr, Dodixie, Rens et He
 
 | Partie | Contenu |
 |---|---|
+| Carte de chaleur | Le premier écran : objets échangés dans The Forge par secteur, taille selon les ISK échangés par jour, vert en hausse et rouge en baisse sur 1 ou 7 jours, recalculée chaque jour depuis l’historique d’ESI ; une case ouvre l’objet |
 | Hubs | Vente, achat, marge, moyenne échangée sur 7 jours, unités par jour, stock près du meilleur prix et une note de fiabilité, hub par hub |
 | D’un hub à l’autre | Ce que rapporte d’acheter dans un hub et de revendre dans un autre, en ordre de vente ou vers les ordres d’achat, avant transport |
 | Profit par saut | Une cargaison vers chaque autre hub en forceur de blocus, transport d’espace profond, transport de fret ou transport de fret hyperspatial : sauts par portails (le plus court ou highsec seulement), par Thera et Turnur ou au propulseur hyperspatial, puis unités, profit et remplissage de la soute |
 | Carnet d’ordres | Ordres d’achat à gauche, ordres de vente à droite, 10 de chaque côté et plus sur demande, barres de quantité cumulée ; une ligne ouvre sauts, emplacement, portée et expiration |
 | Historique des prix | Moyenne journalière avec le plus haut et le plus bas du jour, volume et un tableau |
 
-![Marché](assets/demo-market.gif)
+![Marché](assets/demo-market-fr.gif)
 
 Les prix de vente et d’achat sont ce que rapporteraient 2 % d’une journée de volume (au moins une unité), en
 parcourant le carnet d’ordres. Un seul petit ordre en tête ne fixe plus le prix : au-delà de 1 % d’écart, le
@@ -240,6 +241,7 @@ nulle part, et les liens s’ouvrent sans dire à l’autre site d’où vous ve
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
 | Ce site (GitHub Pages) | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 3 heures |
+| Ce site (GitHub Pages) | Une requête pour le fichier de la carte de chaleur du marché | À l’ouverture de l’onglet Marché |
 
 Les réglages, signets, itinéraires enregistrés et dessins restent sur votre appareil. La version web garde aussi
 ses fichiers dans le navigateur, donc une nouvelle visite ne télécharge que ce qui a changé.

@@ -111,10 +111,10 @@
       page: p && p.item != null && I ? { type: I.t[p.item][0] } : p && p.board ? { board: p.board } : null });
   }
   function restorePage(saved) {
-    if (!saved) return null;
+    if (!saved) return { board: 'heat' };
     if (saved.type != null && byType[saved.type] != null) return { item: byType[saved.type] };
-    if (saved.board && (saved.board === 'watch' || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
-    return null;
+    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
+    return { board: 'heat' };
   }
 
   // ---------- fees (sales tax, broker fee) ----------
@@ -293,6 +293,8 @@
       if (li) { e.preventDefault(); openItem(+li.dataset.k); }
     });
     root.addEventListener('click', onClick);
+    root.addEventListener('pointermove', function (e) { if (st.page && st.page.board === 'heat' && heat) heatTip(e); });
+    root.addEventListener('pointerleave', function () { var tip = $('hmTip'); if (tip) tip.hidden = true; });
     root.addEventListener('change', function (e) { if (e.target.closest('[data-haul]')) onHaul(e); });
     root.addEventListener('click', function (e) { if (e.target.closest('[data-haul-sell]')) onHaul(e); });
     var fee = $('mfee');
@@ -328,6 +330,8 @@
     else if (el.dataset.act === 'watch') { toggleWatch(st.page.item); el.textContent = t(isWatched(st.page.item) ? 'mkt.watchDel' : 'mkt.watchAdd'); el.classList.toggle('on', isWatched(st.page.item)); }
     else if (el.dataset.act === 'copy') { copyName(el); }
     else if (el.dataset.act === 'back') { if (st.back) { st.page = st.back; st.back = null; persist(); markNav(); renderPage(); } }
+    else if (el.dataset.act === 'hspan') { heatSpan = +el.dataset.d; api.save('mktHeat', { span: heatSpan }); renderHeat(); }
+    else if (el.dataset.act === 'htable') { heatTable = !heatTable; renderHeat(); }
     else if (el.dataset.item) { openItem(+el.dataset.item); }
   }
   function copyName(btn) {
@@ -348,7 +352,8 @@
   function renderNav() {
     if (!I) return;
     var cur = st.page && st.page.board;
-    var h = '<div class="mnav-chips"><div class="mnav-h">' + esc(t('mkt.watch')) + '</div><div class="mnav-list">' +
+    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top"><button type="button" class="mnav-btn' + (cur === 'heat' ? ' on' : '') + '" data-board="heat">▦ ' + esc(t('mkt.heat')) + '</button></div>' +
+      '<div class="mnav-h">' + esc(t('mkt.watch')) + '</div><div class="mnav-list">' +
       '<button type="button" class="mnav-btn' + (cur === 'watch' ? ' on' : '') + '" data-board="watch">★ ' + esc(t('mkt.watch')) + ' <span class="ct">' + watch().length + '</span></button></div>' +
       '<div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
       QUICK.map(function (q) {
@@ -408,6 +413,139 @@
   }
   function srcNote() { return qTip(t('mkt.src'), t('q.src')); }
 
+  // ---------- heatmap: items traded in The Forge by sector; area = ISK traded a day, colour = price change ----------
+  // data/heat.json from tools/build_heat.py; colours checked with the dataviz validator on #0d1115 (dark): equal
+  // lightness steps per arm, green leaned toward teal for deuteranopes, the signed change printed on every tile
+  var heat = null, heatP = null, heatSpan = 1, heatTable = false, heatW = 0, heatMainH = 0;
+  var HEAT_UP = ['#004c3d', '#00614d', '#00765c', '#00886a'], HEAT_DOWN = ['#672a24', '#852f28', '#a5342b', '#bf372e'];
+  var HEAT_MID = '#2d3134', HEAT_NONE = '#1b1f23', HEAT_BINS = { 1: [0.5, 2, 5, 10], 7: [1, 4, 10, 20] };
+  function loadHeat() {
+    if (heat) return Promise.resolve(heat);
+    if (!heatP) heatP = fetch(api.heatSrc).then(function (r) { if (!r.ok) throw new Error('heat.json ' + r.status); return r.json(); })
+      .then(function (d) { if (!d || !Array.isArray(d.t)) throw new Error('heat.json'); heat = d; return d; }, function (e) { heatP = null; throw e; });
+    return heatP;
+  }
+  function heatColor(v) {
+    if (v == null) return HEAT_NONE;
+    var b = HEAT_BINS[heatSpan], a = Math.abs(v), n = 0;
+    while (n < 4 && a >= b[n]) n++;
+    return n ? (v > 0 ? HEAT_UP : HEAT_DOWN)[n - 1] : HEAT_MID;
+  }
+  function signPct(v) { return v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), Math.abs(v) >= 10 ? 1 : 2) + '%'; }
+  // squarified treemap: items {v} largest first, laid in rows along the shorter side
+  function squarify(items, x, y, w, h) {
+    var out = [], total = 0;
+    items.forEach(function (it) { total += it.v; });
+    if (!total || w <= 1 || h <= 1) return out;
+    var scale = w * h / total, i = 0;
+    while (i < items.length) {
+      var side = Math.min(w, h), row = [], sum = 0, lo = Infinity, hi = 0, best = Infinity;
+      for (var j = i; j < items.length; j++) {
+        var a = items[j].v * scale, s2 = sum + a, l2 = Math.min(lo, a), h2 = Math.max(hi, a);
+        var worst = Math.max(side * side * h2 / (s2 * s2), s2 * s2 / (side * side * l2));
+        if (row.length && worst > best) break;
+        row.push(items[j]); sum = s2; lo = l2; hi = h2; best = worst;
+      }
+      i += row.length;
+      var thick = sum / side, off = 0;
+      row.forEach(function (r) {
+        var len = r.v * scale / thick;
+        out.push(w >= h ? { it: r, x: x, y: y + off, w: thick, h: len } : { it: r, x: x + off, y: y, w: len, h: thick });
+        off += len;
+      });
+      if (w >= h) { x += thick; w -= thick; } else { y += thick; h -= thick; }
+    }
+    return out;
+  }
+  function heatRows() {
+    return heat.t.map(function (r) {
+      var k = byType[r[0]];
+      return k == null ? null : { k: k, sec: r[1], v: r[2], p: r[3], d1: r[4], d7: r[5], u: r[6] };
+    }).filter(Boolean);
+  }
+  function heatChg(r) { return heatSpan === 7 ? r.d7 : r.d1; }
+  function heatSecName(gid) { return gOf[gid] != null ? groupName(gOf[gid]) : String(gid); }
+  function renderHeat() {
+    var main = $('mmain'), tok = st.token;
+    heatW = 0;
+    main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mkt.heat')) + '</h2><div class="msub" id="hmSub"></div></div></div>' +
+      '<div class="hm-bar"><div class="modes hm-span" role="radiogroup">' + [1, 7].map(function (d) {
+        return '<button type="button" class="mode" role="radio" data-act="hspan" data-d="' + d + '" aria-checked="' + (heatSpan === d) + '">' + esc(t('mkt.heatD' + d)) + '</button>';
+      }).join('') + '</div><div class="hm-legend" id="hmLegend"></div>' +
+      '<button type="button" class="mbtn" data-act="htable">' + esc(t(heatTable ? 'mkt.heatMap' : 'mkt.heatTable')) + '</button></div>' +
+      '<div class="hm" id="hm"><p class="mnote">' + esc(t('mkt.loading')) + '</p></div>' + qTip(t('mkt.heatNote'), t('q.heat'));
+    loadHeat().then(function () { if (tok === st.token) drawHeat(); }, function (e) {
+      if (tok === st.token) $('hm').innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', e.message)) + '</p>';
+    });
+  }
+  function heatLegend() {
+    var b = HEAT_BINS[heatSpan], cells = [];
+    for (var n = 3; n >= 0; n--) cells.push([HEAT_DOWN[n], '−' + nf(b[n], b[n] % 1 ? 1 : 0) + '%']);
+    cells.push([HEAT_MID, '0']);
+    for (n = 0; n < 4; n++) cells.push([HEAT_UP[n], '+' + nf(b[n], b[n] % 1 ? 1 : 0) + '%']);
+    return cells.map(function (c) { return '<span class="hm-lg"><i style="background:' + c[0] + '"></i>' + esc(c[1]) + '</span>'; }).join('');
+  }
+  function drawHeat() {
+    var box = $('hm');
+    if (!box || !heat) return;
+    var narrow = box.clientWidth < 640, rows = heatRows();
+    if (narrow && !heatTable) rows = rows.slice(0, 150);   // tiles stay big enough to tap
+    $('hmSub').textContent = t('mkt.heatSub', heat.date, api.regionName(heat.region), rows.length);
+    $('hmLegend').innerHTML = heatLegend();
+    if (heatTable) {
+      box.style.height = '';
+      box.className = 'hm-table';
+      box.innerHTML = '<table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.item')) + '</th><th>' + esc(t('mkt.heatSec')) + '</th><th class="num">' +
+        esc(t('mkt.heatPrice')) + '</th><th class="num">' + esc(t('mkt.heatD1')) + '</th><th class="num">' + esc(t('mkt.heatD7')) + '</th><th class="num">' + esc(t('mkt.heatIsk')) + '</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr data-item="' + r.k + '"><td class="cname">' + esc(itemName(r.k)) + '</td><td>' + esc(heatSecName(r.sec)) + '</td><td class="num">' + fullIsk(r.p) +
+            '</td><td class="num">' + esc(signPct(r.d1)) + '</td><td class="num">' + esc(signPct(r.d7)) + '</td><td class="num">' + isk(r.v) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      return;
+    }
+    box.className = 'hm';
+    var main = $('mmain'), W = box.clientWidth;
+    var mb = main.getBoundingClientRect(), promo = document.getElementById('promo'), bottom = mb.bottom;
+    if (promo && !promo.hidden && promo.offsetHeight) bottom = Math.min(bottom, promo.getBoundingClientRect().top);   // the banner strip lies over the main area
+    var room = bottom - box.getBoundingClientRect().top - 12;   // fill the visible area on wide screens
+    var H = Math.round(narrow ? Math.max(380, W * 1.7) : Math.max(380, Math.min(W * 0.75, room)));
+    heatW = W; heatMainH = main.clientHeight;
+    var secs = {};
+    rows.forEach(function (r) { var s = secs[r.sec] = secs[r.sec] || { sec: r.sec, v: 0, rows: [] }; s.rows.push(r); s.v += r.v; });
+    var list = Object.keys(secs).map(function (k) { return secs[k]; }).sort(function (a, b) { return b.v - a.v; });
+    var px = function (v) { return Math.round(v * 10) / 10 + 'px'; }, html = '';
+    squarify(list, 0, 0, W, H).forEach(function (S) {
+      var head = S.h > 48 && S.w > 70 ? 17 : 0;
+      html += '<div class="hm-sec" style="left:' + px(S.x) + ';top:' + px(S.y) + ';width:' + px(S.w) + ';height:' + px(S.h) + '">' +
+        (head ? '<div class="hm-sh">' + esc(heatSecName(S.it.sec)) + '</div>' : '') + '</div>';
+      squarify(S.it.rows, S.x + 1, S.y + head + 1, S.w - 2, S.h - head - 2).forEach(function (R) {
+        var r = R.it, c = heatChg(r), name = itemName(r.k), area = R.w * R.h;
+        var fs = Math.max(10, Math.min(22, Math.sqrt(area) / 6.5)), showName = R.w > 58 && R.h > 30 && R.w > fs * 3.2, showPct = R.w > 30 && R.h > 15;
+        html += '<button type="button" class="hm-t' + (showName && R.h > fs * 4 ? ' tall' : '') + '" data-item="' + r.k + '" aria-label="' + esc(name + ' ' + signPct(c)) + '" style="left:' + px(R.x) + ';top:' + px(R.y) +
+          ';width:' + px(R.w) + ';height:' + px(R.h) + ';background:' + heatColor(c) + ';font-size:' + px(fs) + '">' +
+          (showName ? '<span class="hm-n">' + esc(name) + '</span>' : '') + (showPct ? '<span class="hm-p">' + esc(signPct(c)) + '</span>' : '') + '</button>';
+      });
+    });
+    box.style.height = H + 'px';
+    box.innerHTML = html + '<div class="mtip hm-tip" id="hmTip" hidden></div>';
+  }
+  function heatTip(e) {
+    var tip = $('hmTip'), b = e.target.closest && e.target.closest('.hm-t');
+    if (!tip) return;
+    if (!b || e.pointerType === 'touch') { tip.hidden = true; return; }
+    var r = null, k = +b.dataset.item;
+    heat.t.some(function (x) { if (byType[x[0]] === k) { r = x; return true; } return false; });
+    if (!r) { tip.hidden = true; return; }
+    tip.innerHTML = '<b>' + esc(itemName(k)) + '</b><span class="mdim">' + esc(heatSecName(r[1])) + '</span>' +
+      '<span>' + esc(t('mkt.heatPrice')) + ' ' + fullIsk(r[3]) + '</span><span>' + esc(t('mkt.heatD1')) + ' ' + esc(signPct(r[4])) + ' · ' + esc(t('mkt.heatD7')) + ' ' + esc(signPct(r[5])) + '</span>' +
+      '<span>' + esc(t('mkt.heatIsk')) + ' ' + isk(r[2]) + ' · ' + esc(t('mkt.heatUnits', qty(r[6]))) + '</span>';
+    tip.hidden = false;
+    var box = $('hm').getBoundingClientRect(), x = e.clientX - box.left + 14, y = e.clientY - box.top + 14;
+    if (x + tip.offsetWidth > box.width) x = e.clientX - box.left - tip.offsetWidth - 10;
+    if (y + tip.offsetHeight > box.height) y = e.clientY - box.top - tip.offsetHeight - 10;
+    tip.style.left = Math.max(0, x) + 'px'; tip.style.top = Math.max(0, y) + 'px';
+  }
+
   // ---------- board: a list of items with prices at the chosen hub ----------
   function collect(g, deep, out, sections) {
     if (I.direct[g].length) { if (sections) sections.push([out.length, g]); I.direct[g].forEach(function (k) { out.push(k); }); }
@@ -435,6 +573,7 @@
   var board = null;
   // A list at the chosen hub; with a compare hub, what buying here and selling there earns.
   function renderBoard(key) {
+    if (key === 'heat') return renderHeat();
     var b = board = resolve(key), main = $('mmain'), h = hub(), tok = st.token, cmp = st.cmp && st.cmp !== st.hub ? Mkt.hub(st.cmp) : null;
     main.innerHTML = '<div class="mhead"><div><h2 class="mtitle">' + esc(b.title) + '</h2><div class="msub">' +
       esc([b.sub, t('mkt.items', b.rows.length), hubName(h)].filter(Boolean).join(' · ')) + '</div></div>' +
@@ -969,6 +1108,8 @@
     st.saved = saved.page || null;
     feeCfg = loadFees();
     loadHaul();
+    var hs = api.load('mktHeat', null);
+    heatSpan = hs && hs.span === 7 ? 7 : 1;
   }
   function show() {
     shown = true;
@@ -977,6 +1118,9 @@
       if (window.ResizeObserver) {
         var lastW = 0;
         ro = new ResizeObserver(function () {
+          var hb = $('hm');
+          if (shown && hb && heat && !heatTable && st.page && st.page.board === 'heat' &&
+            (Math.abs(hb.clientWidth - heatW) > 8 || Math.abs($('mmain').clientHeight - heatMainH) > 8)) drawHeat();
           var b = $('mchart'), hh = item && item.hists[itemHub().key]; if (!b || !hh || hh instanceof Error || !shown) return;
           if (Math.abs(b.clientWidth - lastW) > 8) { lastW = b.clientWidth; chart(b, hh); }
         });
