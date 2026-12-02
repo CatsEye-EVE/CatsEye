@@ -519,11 +519,16 @@
       html += '<div class="hm-sec" style="left:' + px(S.x) + ';top:' + px(S.y) + ';width:' + px(S.w) + ';height:' + px(S.h) + '">' +
         (head ? '<div class="hm-sh">' + esc(heatSecName(S.it.sec)) + '</div>' : '') + '</div>';
       squarify(S.it.rows, S.x + 1, S.y + head + 1, S.w - 2, S.h - head - 2).forEach(function (R) {
+        // the item first: its name where it fits, its icon where it does not; the change only where room is left
         var r = R.it, c = heatChg(r), name = itemName(r.k), area = R.w * R.h;
-        var fs = Math.max(10, Math.min(22, Math.sqrt(area) / 6.5)), showName = R.w > 58 && R.h > 30 && R.w > fs * 3.2, showPct = R.w > 30 && R.h > 15;
-        html += '<button type="button" class="hm-t' + (showName && R.h > fs * 4 ? ' tall' : '') + '" data-item="' + r.k + '" aria-label="' + esc(name + ' ' + signPct(c)) + '" style="left:' + px(R.x) + ';top:' + px(R.y) +
-          ';width:' + px(R.w) + ';height:' + px(R.h) + ';background:' + heatColor(c) + ';font-size:' + px(fs) + '">' +
-          (showName ? '<span class="hm-n">' + esc(name) + '</span>' : '') + (showPct ? '<span class="hm-p">' + esc(signPct(c)) + '</span>' : '') + '</button>';
+        var fs = Math.max(9.5, Math.min(22, Math.sqrt(area) / 6.5)), lh = fs * 1.15;
+        var showName = R.w >= 44 && R.h >= lh + 6, showPct = showName && R.w >= 64 && R.h >= lh * 2.9 + 6;
+        var lines = showName ? Math.max(1, Math.min(3, Math.floor((R.h - 6 - (showPct ? lh : 0)) / lh))) : 0;
+        var icon = !showName && R.w >= 14 && R.h >= 14 ? Math.floor(Math.min(48, R.w - 4, R.h - 4)) : 0;
+        html += '<button type="button" class="hm-t" data-item="' + r.k + '" aria-label="' + esc(name + ' ' + signPct(c)) + '" style="left:' + px(R.x) + ';top:' + px(R.y) +
+          ';width:' + px(R.w) + ';height:' + px(R.h) + ';background:' + heatColor(c) + ';font-size:' + px(fs) + ';--l:' + lines + '">' +
+          (showName ? '<span class="hm-n">' + esc(name) + '</span>' : '') + (showPct ? '<span class="hm-p">' + esc(signPct(c)) + '</span>' : '') +
+          (icon ? '<img class="hm-i" alt="" decoding="async" width="' + icon + '" height="' + icon + '" src="https://images.evetech.net/types/' + I.t[r.k][0] + '/icon?size=' + (icon > 20 ? 64 : 32) + '">' : '') + '</button>';
       });
     });
     box.style.height = H + 'px';
