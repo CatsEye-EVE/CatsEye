@@ -70,6 +70,9 @@ souveraineté (ADM, fenêtre de vulnérabilité), gatecamps.
 
 - Itinéraire le plus court et plus sûr côte à côte. Le plus sûr compte chaque système lowsec, nullsec ou de trou
   de ver qu’il traverse comme 10 000 sauts, donc il n’y passe que si rien d’autre ne relie.
+- Chaque itinéraire s’affiche en une rangée de carrés, un système par carré du départ à la destination dans sa
+  couleur de sécurité. Une barre marque un passage par trou de ver, un cadre rouge un système campé, et un carré
+  ouvre ce système.
 - Liste de systèmes à éviter, gardée sur votre appareil.
 - Les liaisons de Turnur et Thera adaptées à votre vaisseau servent de raccourcis. Chaque étape par trou de ver
   montre la signature sur laquelle warper : l’entrée, la sortie dans Thera et le côté d’arrivée. « Copier en

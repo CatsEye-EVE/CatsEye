@@ -18,6 +18,7 @@
         'Haz clic derecho en un sistema del mapa (pulsación larga en el móvil) y elige <b>Fijar como inicio</b>. También puedes escribir su nombre en el buscador de arriba.',
         'Haz clic derecho en el sistema al que quieres llegar y elige <b>Fijar como destino</b>.',
         'La ventana de ruta muestra la ruta más corta y una más segura. La más segura cuenta cada sistema lowsec, nullsec o de agujero de gusano como 10.000 saltos, así que solo entra ahí si no hay otra conexión.',
+        'Bajo cada ruta, una fila de cuadros muestra cada sistema del inicio al destino en su color de seguridad; un borde rojo marca un campeo y una barra un paso por agujero de gusano. Un cuadro abre ese sistema.',
         'Para que las rutas no pasen por un sistema, elige <b>Evitar en rutas</b> en su menú.',
         '<b>Guardar ruta</b> te deja revisar la misma ruta más tarde con datos frescos, y <b>Copiar como texto</b> da un texto para pegar en Discord.'
       ],

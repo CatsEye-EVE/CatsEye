@@ -18,6 +18,7 @@
         'Right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. You can also type its name in the search box at the top.',
         'Right-click the system you want to reach and choose <b>Set as destination</b>.',
         'The route window shows the shortest route and a safer one. The safer route counts every lowsec, nullsec or wormhole system it enters as 10,000 jumps, so it only goes there when nothing else connects.',
+        'Under each route, a row of squares shows every system from start to goal in its security colour; a red ring marks a camp and a bar a wormhole step. Click a square to open that system.',
         'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>.',
         '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord.'
       ],

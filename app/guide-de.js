@@ -18,6 +18,7 @@
         'Ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Man kann den Namen auch oben ins Suchfeld tippen.',
         'Das Zielsystem rechts anklicken und <b>Als Ziel setzen</b> wählen.',
         'Das Routenfenster zeigt die kürzeste und eine sicherere Route. Die sicherere rechnet jedes Lowsec-, Nullsec- oder Wurmloch-System als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.',
+        'Unter jeder Route zeigt eine Reihe von Quadraten jedes System vom Start bis zum Ziel in seiner Sicherheitsfarbe; ein roter Rahmen markiert ein Camp, ein Balken einen Wurmlochschritt. Ein Quadrat öffnet das System.',
         'Um ein System zu umgehen, im Rechtsklick-Menü <b>In Routen meiden</b> wählen.',
         'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord.'
       ],

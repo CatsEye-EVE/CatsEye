@@ -70,6 +70,9 @@ de soberanía (ADM, ventana de vulnerabilidad) y gatecamps.
 
 - Ruta más corta y más segura lado a lado. La más segura cuenta cada sistema lowsec, nullsec o de agujero
   de gusano que pisa como 10.000 saltos, así que solo entra ahí cuando no hay otra conexión.
+- Cada ruta se dibuja como una fila de cuadros, un sistema por cuadro del inicio al destino en su color de
+  seguridad. Una barra marca un paso por agujero de gusano, un borde rojo un sistema campeado, y un cuadro abre
+  ese sistema.
 - Lista de sistemas a evitar, guardada en tu dispositivo.
 - Las conexiones de Turnur y Thera que admiten tu nave sirven de atajo. Cada paso por agujero de gusano
   muestra la señal a la que hacer warp: la entrada, la salida dentro de Thera y el lado de llegada. «Copiar

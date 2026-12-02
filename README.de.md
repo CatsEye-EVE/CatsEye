@@ -70,6 +70,9 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Gatecamps.
 
 - Kürzeste und sicherere Route nebeneinander. Die sicherere Route rechnet jedes Lowsec-, Nullsec- oder
   Wurmloch-System, das sie betritt, als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.
+- Jede Route erscheint als Reihe von Quadraten, ein System pro Quadrat vom Start bis zum Ziel in seiner
+  Sicherheitsfarbe. Ein Balken markiert einen Wurmlochschritt, ein roter Rahmen ein gecamptes System, und ein
+  Quadrat öffnet das System.
 - Meideliste, gespeichert auf dem eigenen Gerät.
 - Turnur- und Thera-Verbindungen, die zur Schiffsgröße passen, dienen als Abkürzungen. Jeder
   Wurmlochschritt zeigt die Signatur zum Anwarpen: den Eingang, den Ausgang in Thera und die Ankunftsseite.

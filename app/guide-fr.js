@@ -18,6 +18,7 @@
         'Faites un clic droit sur un système (appui long sur mobile) et choisissez <b>Définir comme départ</b>. Vous pouvez aussi taper son nom dans la recherche en haut.',
         'Faites un clic droit sur le système à atteindre et choisissez <b>Définir comme destination</b>.',
         'La fenêtre d’itinéraire montre le plus court et un plus sûr. Le plus sûr compte chaque système lowsec, nullsec ou de trou de ver comme 10 000 sauts, il n’y passe donc que si rien d’autre ne relie.',
+        'Sous chaque itinéraire, une rangée de carrés montre chaque système du départ à la destination dans sa couleur de sécurité ; un cadre rouge marque un camp et une barre un passage par trou de ver. Un carré ouvre ce système.',
         'Pour tenir un système à l’écart, choisissez <b>Éviter dans les itinéraires</b> dans son menu.',
         '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord.'
       ],

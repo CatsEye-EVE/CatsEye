@@ -68,6 +68,8 @@ Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovere
 
 - Shortest and safer routes side by side. The safer route counts every lowsec, nullsec or wormhole
   system it enters as 10,000 jumps, so it only goes there when nothing else connects.
+- Each route is drawn as a row of squares, one per system from start to goal in its security colour. A bar
+  marks a wormhole step, a red ring a camped system, and a square opens that system.
 - Avoid list, kept on your device.
 - Turnur and Thera links that fit your ship size can be used as shortcuts. Every wormhole step shows the
   signature to warp to: the entrance, the exit inside Thera and the arrival side. Copy as text keeps them.

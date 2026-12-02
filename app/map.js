@@ -1543,10 +1543,28 @@
     var same = key === 'safe' && state.routes.short && state.routes.short.key === r.key;
     var dd = '<b>' + esc(t('jumps', r.jumps)) + '</b> <span class="note">' + esc(r.risky ? t('risky', r.risky) : t('highOnly')) +
       (r.whJumps ? ' · ' + esc(t('whN', r.whJumps)) : '') + (same ? ' · ' + esc(t('sameShort')) : '') + '</span>';
+    var more = [];
     var legs = r.legs.filter(function (l) { return l.hub; });
-    if (legs.length && state.show[key]) dd += legs.map(function (l) { return '<br><span class="note wh-leg">' + legHtml(l) + '</span>'; }).join('');
-    if (state.layers.gatecamp && canRefresh() && state.show[key]) dd += '<br>' + routeCamps(r);
-    return '<dt>' + head + '</dt><dd>' + dd + '</dd>';
+    if (legs.length && state.show[key]) legs.forEach(function (l) { more.push('<span class="note wh-leg">' + legHtml(l) + '</span>'); });
+    if (state.layers.gatecamp && canRefresh() && state.show[key]) more.push(routeCamps(r));
+    return '<dt>' + head + '</dt><dd>' + dd + '</dd>' + (state.show[key] && !same ? '<dd class="rs-row">' + routeStrip(r) + '</dd>' : '') +
+      (more.length ? '<dd class="rd-row">' + more.join('<br>') + '</dd>' : '');
+  }
+  // one square per system from start to goal in security colours; a bar in the hole's colour where a wormhole
+  // leads in, a red ring on a camped gate system, Thera as its own square; a square opens the system
+  function routeStrip(r) {
+    var via = {};
+    r.legs.forEach(function (l) { if (l.hub) via[l.b] = l.hub; });
+    return '<div class="rstrip">' + r.path.map(function (i) {
+      if (i >= S.length) {
+        var th = t('layer.thera');
+        return '<span class="rs" style="--c:' + HUB.thera.color + '" title="' + esc(th) + '" aria-label="' + esc(th) + '"></span>';
+      }
+      var s = S[i], c = campOf(i), camp = c && c.status === 'camp', hub = via[i];
+      var tip = nm(s) + ' ' + s.ds.toFixed(1) + (camp ? ' · ' + t('gc.camp') : '') + (hub ? ' · ' + t('layer.' + hub) : '');
+      return '<button type="button" class="rs' + (camp ? ' camp' : '') + (hub ? ' via' : '') + '" data-go="' + i + '" style="--c:' + secColor(s.ds) +
+        (hub ? ';--w:' + HUB[hub].color : '') + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"></button>';
+    }).join('') + '</div>';
   }
   function routeCamps(r) {
     var path = r.path.filter(function (i) { return i < S.length; }), f = feedState(), cover = feedCover();
