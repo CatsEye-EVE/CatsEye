@@ -1187,6 +1187,7 @@
     gcRun();
     $('side').scrollTop = 0;
     draw();
+    navLater();
   }
   function setEnd(which, i) {
     if (state[which] !== i) { state.capVia = []; state.altOpen = -1; }
@@ -2423,7 +2424,7 @@
       loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
-      heatSrc: heatSrc()
+      heatSrc: heatSrc(), nav: navLater
     });
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
     setView(load('view', 'map'));
@@ -2436,6 +2437,92 @@
     $('mkt').hidden = curView !== 'mkt';
     if (curView === 'mkt') window.WCMktView.show();
     else { if (window.WCMktView) window.WCMktView.hide(); resize(); draw(); }
+    navLater();
+  }
+
+  // ---------- back gesture and back button: steps inside the page are browser history entries ----------
+  // an entry holds {v: view, pg: market page, sel: selected system id, sh: phone sheet open, ov: open popup};
+  // opening something pushes an entry, closing it goes back to the entry below, another selection replaces the top
+  var OVERLAYS = ['ctx', 'mfee', 'freshPop', 'onlinePop', 'drawRoom'];
+  var nav = { on: false, applying: false, sched: false, pend: 0, queued: false, idx: 0, stack: [] };
+  function phoneSheet() { return !!window.matchMedia && window.matchMedia('(max-width: 860px)').matches; }
+  function openOverlay() {
+    for (var k = 0; k < OVERLAYS.length; k++) {
+      var el = document.getElementById(OVERLAYS[k]);
+      if (el && (el.tagName !== 'DETAILS' || el.open) && el.getClientRects().length) return OVERLAYS[k];
+    }
+    return '';
+  }
+  function navSnap() {
+    var mv = window.WCMktView;
+    return { v: curView, pg: mv && mv.pageKey ? mv.pageKey() : '', sel: state.sel >= 0 ? S[state.sel].id : 0,
+      sh: phoneSheet() && !$('side').classList.contains('collapsed') ? 1 : 0, ov: openOverlay() };
+  }
+  function sameSnap(a, b) { return !!a && !!b && a.v === b.v && a.pg === b.pg && a.sel === b.sel && a.sh === b.sh && a.ov === b.ov; }
+  function navWrite(push, s) {
+    var n = push ? nav.idx + 1 : nav.idx;
+    try { history[push ? 'pushState' : 'replaceState']({ catseye: 1, n: n, s: s }, ''); } catch (e) { nav.on = false; return; }
+    if (push) nav.stack.length = n;
+    nav.idx = n; nav.stack[n] = s;
+  }
+  function navSync() {
+    if (!nav.on || nav.applying) return;
+    if (nav.pend) { nav.queued = true; return; }   // our own step back has not landed yet
+    var s = navSnap(), cur = nav.stack[nav.idx], prev = nav.idx > 0 ? nav.stack[nav.idx - 1] : null;
+    if (sameSnap(s, cur)) return;
+    if (sameSnap(s, prev)) { nav.pend = setTimeout(navLanded, 800); history.back(); return; }
+    var push;
+    if (!cur) push = false;
+    else if (s.ov !== cur.ov) push = !!s.ov;
+    else if (s.v !== cur.v || (s.v === 'mkt' && s.pg !== cur.pg)) push = true;
+    else push = (!cur.sel && !!s.sel || !cur.sh && !!s.sh) && !(cur.sel && !s.sel || cur.sh && !s.sh);
+    navWrite(push, s);
+  }
+  function navLater() {
+    if (!nav.on || nav.applying || nav.sched) return;
+    nav.sched = true;
+    Promise.resolve().then(function () { nav.sched = false; navSync(); });
+  }
+  function navLanded() {
+    clearTimeout(nav.pend); nav.pend = 0;
+    if (nav.queued) { nav.queued = false; navSync(); }
+  }
+  function closeOverlay(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (id === 'ctx') closeMenu();
+    else if (el.tagName === 'DETAILS') el.open = false;
+    else el.hidden = true;
+  }
+  function navApply(s) {
+    nav.applying = true;
+    try {
+      var ov = openOverlay();
+      if (ov && ov !== s.ov) closeOverlay(ov);
+      if (s.v !== curView) setView(s.v);
+      if (curView === 'mkt' && window.WCMktView && window.WCMktView.goPage) window.WCMktView.goPage(s.pg);
+      var i = s.sel && byId[s.sel] != null ? byId[s.sel] : -1;
+      if (i !== state.sel) select(i);
+      if (phoneSheet()) setSheet(!s.sh);
+    } finally { nav.applying = false; }
+  }
+  function initNav() {
+    if (onClaude || !window.history || !history.replaceState) return;
+    var h = history.state;
+    nav.idx = h && h.catseye === 1 && h.n > 0 ? h.n : 0;   // a reload keeps the entry's place in the history
+    nav.on = true;
+    navWrite(false, navSnap());
+    if (!nav.on) return;
+    window.addEventListener('popstate', function (e) {
+      var h = e.state;
+      if (!nav.on || !h || h.catseye !== 1 || !h.s) return;
+      nav.idx = h.n; nav.stack[h.n] = h.s;
+      if (nav.pend) { navLanded(); return; }   // our own step back: the page already shows it
+      navApply(h.s);
+    });
+    if (window.MutationObserver) new MutationObserver(function (ms) {
+      for (var k = 0; k < ms.length; k++) if (OVERLAYS.indexOf(ms[k].target.id) >= 0) { navLater(); return; }
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
   }
 
   // corporation and alliance banners and notices from the public site (app/promo.js); the web build reads its own copy
@@ -2677,6 +2764,7 @@
     side.classList.toggle('collapsed', collapsed);
     btn.textContent = collapsed ? t('sheet.open') : t('sheet.fold'); btn.setAttribute('aria-expanded', String(!collapsed));
     setTimeout(resize, 0);
+    navLater();
   }
   function bindUi() {
     document.querySelectorAll('.mode').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
@@ -2877,6 +2965,7 @@
     initPromo();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
+    initNav();
     setTimeout(checkUpdate, 4000);
     if (isDesktop) {
       window.wcDesktop.onEvent(function (ev) {

@@ -329,7 +329,7 @@
     else if (el.dataset.act === 'star') { e.stopPropagation(); toggleWatch(+el.dataset.k); el.classList.toggle('on', isWatched(+el.dataset.k)); el.textContent = isWatched(+el.dataset.k) ? '★' : '☆'; if (st.page && st.page.board === 'watch') renderPage(); }
     else if (el.dataset.act === 'watch') { toggleWatch(st.page.item); el.textContent = t(isWatched(st.page.item) ? 'mkt.watchDel' : 'mkt.watchAdd'); el.classList.toggle('on', isWatched(st.page.item)); }
     else if (el.dataset.act === 'copy') { copyName(el); }
-    else if (el.dataset.act === 'back') { if (st.back) { st.page = st.back; st.back = null; persist(); markNav(); renderPage(); } }
+    else if (el.dataset.act === 'back') { if (st.back) { st.page = st.back; st.back = null; persist(); markNav(); renderPage(); if (api.nav) api.nav(); } }
     else if (el.dataset.act === 'hspan') { heatSpan = +el.dataset.d; api.save('mktHeat', { span: heatSpan }); renderHeat(); }
     else if (el.dataset.act === 'htable') { heatTable = !heatTable; renderHeat(); }
     else if (el.dataset.item) { openItem(+el.dataset.item); }
@@ -392,12 +392,31 @@
   }
 
   // ---------- pages ----------
-  function openBoard(key) { st.page = { board: key }; st.back = null; st.sort = null; persist(); markNav(); renderPage(); }
+  function openBoard(key) { st.page = { board: key }; st.back = null; st.sort = null; persist(); markNav(); renderPage(); if (api.nav) api.nav(); }
   function openItem(k) {
     sugg = []; showSuggest(); $('mq').value = '';
     if (st.page && st.page.board) st.back = st.page;
     st.page = { item: k }; persist(); renderPage();
     $('mmain').scrollTop = 0;
+    if (api.nav) api.nav();
+  }
+  // page key for the browser history: 'i:<type id>' or 'b:<board>'; before the data is in, the page that will open
+  function pageKey() {
+    var p = st.page, s = st.saved;
+    if (p) return p.item != null ? 'i:' + I.t[p.item][0] : 'b:' + p.board;
+    return s && s.type != null ? 'i:' + s.type : 'b:' + (s && s.board || 'heat');
+  }
+  // opens the page of a history entry without adding an entry
+  function goPage(key) {
+    if (!key || key === pageKey()) return;
+    var saved = key.charAt(0) === 'i' ? { type: +key.slice(2) } : { board: key.slice(2) };
+    if (!st.page) { st.saved = saved; return; }   // show() opens it once the data is in
+    var p = restorePage(saved);
+    if (p.item != null) {
+      if (st.page.board) st.back = st.page;
+      st.page = p; persist(); renderPage();
+      $('mmain').scrollTop = 0;
+    } else { st.page = p; st.back = null; st.sort = null; persist(); markNav(); renderPage(); }
   }
   function renderPage() {
     st.token++;
@@ -1181,5 +1200,5 @@
     if (!shown) { searchIdx = null; return; }
     ensureData().then(function () { renderHubs(); renderNav(); renderPage(); });
   }
-  window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang };
+  window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang, pageKey: pageKey, goPage: goPage };
 })();
