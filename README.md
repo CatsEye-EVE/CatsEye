@@ -196,7 +196,7 @@ They are saved on your device.
 
 | Shared room | Detail |
 |---|---|
-| Open | The room button in the drawing tools (pen), or the right-click menu. While you are in a room, a button at the top shows how many are in it |
+| Open | The shared room icon at the top, the room button in the drawing tools (pen), or the right-click menu. In a room the icon shows how many are in it |
 | Join | Room code or link |
 | Relay | Public MQTT (broker.emqx.io, then broker.hivemq.com), or your alliance's own `wss://` relay |
 | Encryption | AES-GCM with a key made from the room code; the topic is a hash of the code |

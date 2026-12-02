@@ -61,11 +61,11 @@
     <div class="bar-end">
       <a class="dl-win" id="dlWin" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dl.win">Windows app</span></a>
       <span class="fresh" id="fresh" role="status"></span>
-      <button type="button" class="room-chip" id="roomChip" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"/><circle cx="11.2" cy="6.8" r="1.7"/><path d="M2.5 13c.5-2.4 1.9-3.6 3.5-3.6S9 10.6 9.5 13M10 10c.4-.5.8-.7 1.2-.7 1.2 0 2.1 1.1 2.4 3"/></svg><span id="roomChipT"></span></button>
+      <button type="button" class="room-chip" id="roomChip" data-ta="room.title" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"/><circle cx="11.2" cy="6.8" r="1.7"/><path d="M2.5 13c.5-2.4 1.9-3.6 3.5-3.6S9 10.6 9.5 13M10 10c.4-.5.8-.7 1.2-.7 1.2 0 2.1 1.1 2.4 3"/></svg><span id="roomChipT"></span></button>
       <div class="online-box"><button type="button" class="online" id="online" hidden aria-haspopup="dialog"><span class="online-dot"></span><span id="onlineN"></span></button>
         <div class="online-pop" id="onlinePop" role="dialog" hidden></div></div>
       <div class="refresh" id="refreshBox" hidden>
-        <button type="button" id="refresh" data-t="refresh">Refresh</button>
+        <button type="button" id="refresh" data-ta="refresh"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 8.6A5.5 5.5 0 1 1 11.9 4"/><path d="M12.4 1.6v2.9H9.5"/></svg></button>
         <span class="refresh-status" id="refreshStatus"></span>
       </div>
       <label class="lang-pick" for="lang" title="Language"><svg class="lang-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 8h13M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.2 5.7 5.2 8s.8 4.5 2.8 6.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="sr">Language</span></label>

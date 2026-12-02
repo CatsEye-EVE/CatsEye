@@ -2378,6 +2378,7 @@
     document.querySelectorAll('[data-tp]').forEach(function (el) { el.placeholder = t(el.dataset.tp); });
     document.querySelectorAll('[data-ta]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.ta)); });
     $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip'); $('sideGrip').title = t('grip.tip');
+    $('refresh').title = t('refresh');
     buildNav();
     document.title = t('brand');
     var shipSel = $('ship'), jdc = $('jdc'), whSize = $('whSize');

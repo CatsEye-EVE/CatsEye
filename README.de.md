@@ -202,7 +202,7 @@ beim Verschieben und Zoomen an ihrem Platz. Sie werden auf dem eigenen Gerät ge
 
 | Geteilter Raum | Detail |
 |---|---|
-| Öffnen | Der Raum-Knopf in den Zeichenwerkzeugen (Stift) oder das Rechtsklick-Menü. Solange man in einem Raum ist, zeigt ein Knopf oben, wie viele darin sind |
+| Öffnen | Das Raum-Symbol oben, der Raum-Knopf in den Zeichenwerkzeugen (Stift) oder das Rechtsklick-Menü. Im Raum zeigt das Symbol, wie viele darin sind |
 | Beitreten | Raumcode oder Link |
 | Relay | Öffentliches MQTT (broker.emqx.io, dann broker.hivemq.com) oder ein eigenes `wss://`-Relay der Allianz |
 | Verschlüsselung | AES-GCM mit einem Schlüssel aus dem Raumcode; das Topic ist ein Hash des Codes |

@@ -263,15 +263,15 @@
     api.canvas.classList.toggle('drawing', active());
     renderChip();
   }
-  // header button: only while in a room, with the number of people in it
+  // header icon: opens the room window; in a room it also shows how many are in it
   function renderChip() {
     var chip = $('roomChip');
     if (!chip || !api.canNet) return;
-    chip.hidden = !room;
-    if (!room) return;
-    $('roomChipT').textContent = t('room.chipIn', peerCount());
-    chip.classList.toggle('live', room.st === 'live');
-    chip.title = t('room.title');
+    chip.hidden = false;
+    $('roomChipT').textContent = room ? String(peerCount()) : '';
+    chip.classList.toggle('in', !!room);
+    chip.classList.toggle('live', !!room && room.st === 'live');
+    chip.title = room ? t('room.chipIn', peerCount()) : t('room.title');
   }
   function openRoom() {
     if (!api.canNet) return;

@@ -201,7 +201,7 @@ se quedan en su sitio al mover o hacer zoom. Se guardan en tu dispositivo.
 
 | Sala compartida | Detalle |
 |---|---|
-| Abrir | El botón de sala en las herramientas de dibujo (lápiz) o el menú del clic derecho. Mientras estás en una sala, un botón arriba muestra cuántos hay |
+| Abrir | El icono de sala compartida arriba, el botón de sala en las herramientas de dibujo (lápiz) o el menú del clic derecho. En una sala, el icono muestra cuántos hay |
 | Unirse | Código de sala o enlace |
 | Relay | MQTT público (broker.emqx.io y, si no, broker.hivemq.com) o un relay `wss://` propio de la alianza |
 | Cifrado | AES-GCM con una clave sacada del código de sala; el tema es un hash del código |

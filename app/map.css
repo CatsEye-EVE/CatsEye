@@ -97,9 +97,13 @@ button { cursor: pointer; }
 .bar-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .refresh { display: flex; align-items: center; gap: 8px; }
 .refresh button {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 26px; padding: 0;
   border: 1px solid var(--accent); background: var(--accent-dim); color: #e9f6fa;
-  padding: 4px 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
 }
+.refresh button svg { display: block; }
+.refresh button:disabled svg { animation: rf-spin 0.9s linear infinite; }
+@keyframes rf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .refresh button:disabled svg { animation: none; } }
 .refresh button:disabled { opacity: 0.55; cursor: progress; }
 .refresh-status { color: var(--muted); font-size: 12px; white-space: nowrap; }
 
@@ -831,7 +835,10 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .online-pop .check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 @media (max-width: 860px) { .online-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; } }
 /* header button into shared drawing rooms */
-.room-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(79, 184, 212, 0.55); background: rgba(31, 92, 112, 0.35); padding: 3px 10px; font-size: 12px; color: #e8f6fa; white-space: nowrap; border-radius: var(--radius); }
+.room-chip { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 30px; height: 26px; border: 1px solid rgba(79, 184, 212, 0.55); background: rgba(31, 92, 112, 0.35); padding: 0 7px; font-size: 12px; font-weight: 600; color: #e8f6fa; white-space: nowrap; border-radius: var(--radius); font-variant-numeric: tabular-nums; }
+.room-chip:not(.in) { padding: 0; }
+.room-chip svg { display: block; flex: none; }
+#roomChipT:empty { display: none; }
 .room-chip:hover { border-color: var(--accent); background: rgba(31, 92, 112, 0.6); }
 .room-chip.live { border-color: var(--good); color: var(--good); background: rgba(95, 202, 134, 0.12); }
 
@@ -860,8 +867,7 @@ b.wh-sig { font-size: 12.5px; }
 @media (max-width: 480px) {
   .lang-pick { display: none; }
   .bar-end { column-gap: 5px; }
-  .room-chip, .online { padding: 3px 6px; gap: 4px; }
+  .online { padding: 3px 6px; gap: 4px; }
   .fresh { padding: 3px 6px; gap: 4px; letter-spacing: 0.04em; }
-  .refresh button { padding: 4px 8px; letter-spacing: 0.02em; }
   .lang { padding: 4px 2px; }
 }
