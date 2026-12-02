@@ -160,7 +160,7 @@
           feeNum(h.key, 'fs', c.fs, -10, 10, 0.01, sv) + feeNum(h.key, 'cs', c.cs, -10, 10, 0.01, sv) + feeNum(h.key, 'own', c.own, 0, 100, 0.1, !sv) +
           '<td class="cnum fee-out" id="feeHub_' + h.key + '"></td></tr>';
       }).join('') + '</tbody></table></div>' +
-      '<p class="mkt-src">' + esc(t('fee.note')) + '</p>' +
+      qTip(t('fee.note'), t('q.fee')) +
       '<div class="mfee-foot"><button type="button" class="mbtn" data-fee="reset">' + esc(t('fee.reset')) + '</button>' +
       '<button type="button" class="mbtn" data-fee="close">' + esc(t('close')) + '</button></div>';
     renderFeeNums();
@@ -363,7 +363,11 @@
     if (st.page && st.page.board) return renderBoard(st.page.board);
     main.innerHTML = '<p class="mnote">' + esc(t('mkt.pick')) + '</p>' + srcNote();
   }
-  function srcNote() { return '<p class="mkt-src">' + esc(t('mkt.src')) + '</p>'; }
+  // explanatory text folded behind a "?" toggle (click or tap)
+  function qTip(text, label) {
+    return '<details class="tip mqtip"><summary>' + esc(label || t('q.how')) + '</summary><p class="mkt-src">' + esc(text) + '</p></details>';
+  }
+  function srcNote() { return qTip(t('mkt.src'), t('q.src')); }
 
   // ---------- board: a list of items with prices at the chosen hub ----------
   function collect(g, deep, out, sections) {
@@ -401,7 +405,7 @@
       }).join('') + '</select></label></div>' +
       (b.rows.length ? '<div class="mscroll"><table class="mtable"><thead><tr></tr></thead><tbody id="mrows"></tbody></table></div>' +
         '<p class="mkt-src" id="mfeeNote" data-trade="' + (cmp ? 1 : 0) + '">' + esc(feeNote(!!cmp)) + '</p>' +
-        (cmp ? '' : '<p class="mkt-src">' + esc(t('cf.note')) + '</p>') +
+        (cmp ? '' : qTip(t('cf.note'), t('q.cf'))) +
         (b.rows.length > HISTORY_ROWS ? '<p class="mnote">' + esc(t('mkt.more', HISTORY_ROWS)) + '</p>' : '')
         : '<p class="mnote">' + esc(key === 'watch' ? t('mkt.watchEmpty') : t('mkt.noHistory')) + '</p>') + srcNote();
     $('mcmpSel').addEventListener('change', function () { st.cmp = this.value; st.sort = null; persist(); renderPage(); });
@@ -688,7 +692,7 @@
       (spread != null ? '<div class="mbook-mid">' + esc(t('mkt.spread', fullIsk(spread), pctTxt(spread / bk.sells[0].p))) + '</div>' : '') +
       '<div class="mbook' + (wide ? ' wide' : '') + '" style="--pw:' + pw + 'ch;--qw:' + qw + 'ch">' +
       side(buys, cb, true, bk.buys.length, buys.length) + side(sells, cs, false, bk.sells.length, sells.length) + '</div>' +
-      '<p class="mkt-src">' + esc(t('mkt.depthNote')) + '</p>';
+      qTip(t('mkt.depthNote'), t('q.book'));
   }
   var sysReady = false;
   function renderTiles() {

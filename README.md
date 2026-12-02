@@ -10,7 +10,7 @@ Turnur and Thera, Pochven, mission agents, and prices at the five trade hubs, in
 | Web | Windows app |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Latest release](../../releases/latest)** |
-| Nothing to install. Killmail numbers are rebuilt every day at 12:23 UTC. | Portable, Windows 10/11 64-bit. Counts 90 days of killmails on your PC and opens offline. |
+| Nothing to install. Killmail numbers are rebuilt every day at 12:23 UTC. | Portable, Windows 10/11 64-bit. Reads 90 days of killmails on your PC and opens offline. |
 
 No login, no ESI sign-in, no server of mine, no personal data. Details in [Privacy](#privacy).
 
@@ -73,6 +73,9 @@ Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovere
 - **To Thera** sets Thera as the destination. The route ends at the nearest entrance that fits your
   ship and shows the entrance system, the signature to warp to, the hole type, time left and the
   signature on the Thera side.
+- **From Thera** starts the route in Thera instead. It leaves through the exit that gets closest to the
+  destination and shows the signature to warp to inside Thera and the one you land on. Swap turns one
+  into the other.
 - Save a route and open it later to check it again with live data, or copy it as text.
 
 ## Gate camps
@@ -211,7 +214,7 @@ program files in the browser, so a return visit downloads only what changed.
 
 | | Web | Windows app |
 |---|---|---|
-| Killmail numbers | Rebuilt daily at 12:23 UTC | Counted on your PC, 90 days. First run about 220 MB and a few minutes, then only new days |
+| Killmail numbers | Rebuilt daily at 12:23 UTC | Read on your PC, 90 days. First run about 220 MB and a few minutes, then only new days |
 | Live data | On open | On open, every 30 minutes, and a refresh button |
 | Offline | No | Opens with the last data (`%APPDATA%\CatsEye`, about 50 MB) |
 | Network | Your browser | The same path as Chrome, so the Windows proxy and certificates apply |
