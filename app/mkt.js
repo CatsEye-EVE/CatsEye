@@ -121,6 +121,28 @@
       sellN: sells.length, buyN: buys.length, sells: sells, buys: buys
     };
   }
+  // Price for a meaningful quantity: walk the book (best first) for q units. A lone small order at the top
+  // (one unit at 299 when everyone else bids 260) no longer sets the price.
+  function vwap(rows, q) {
+    var left = q, isk = 0, got = 0;
+    for (var k = 0; k < rows.length && left > 0; k++) {
+      var take = Math.min(left, rows[k].q);
+      isk += take * rows[k].p; got += take; left -= take;
+    }
+    return got ? isk / got : null;
+  }
+  // reference trade size: 2% of a day's units (30-day mean), at least one
+  function refQty(s) { return s && s.vol30 > 0 ? Math.max(1, Math.round(s.vol30 * 0.02)) : 1; }
+  // {sell, buy} for q units, plus the raw top orders and whether they were thinner than q (price moved > 1%)
+  function deep(b, q) {
+    if (!b) return null;
+    var out = { q: q, sell: b.sell, buy: b.buy, top: { sell: b.sell, buy: b.buy, sellQ: b.sells && b.sells[0] ? b.sells[0].q : 0, buyQ: b.buys && b.buys[0] ? b.buys[0].q : 0 }, thinSell: false, thinBuy: false };
+    // within 1% the in-game top price stays (it is what players see); beyond that the volume price replaces it
+    var vs = b.sells && b.sells.length && q > 1 ? vwap(b.sells, q) : null, vb = b.buys && b.buys.length && q > 1 ? vwap(b.buys, q) : null;
+    if (vs != null && vs > b.sell * 1.01) { out.sell = vs; out.thinSell = true; }
+    if (vb != null && vb < b.buy * 0.99) { out.buy = vb; out.thinBuy = true; }
+    return out;
+  }
   // {st: hub station book, all: region book}; PLEX gets one cluster book
   function hubBook(h, type, opt) {
     var g = GLOBAL[type];
@@ -153,6 +175,7 @@
     }
     if (s.vol30 > 0 && b.sellVol != null && b.sellVol < s.vol30 * 0.2) { score -= 15; why.push(['cf.shallow', b.sellVol / s.vol30]); }
     if (b.sellN != null && b.sellN + (b.buyN || 0) < 5) { score -= 10; why.push(['cf.few', b.sellN + (b.buyN || 0)]); }
+    if (b.thinSell || b.thinBuy) why.push(['cf.thinTop']);
     score = Math.max(0, score);
     return { level: score >= 70 ? 'high' : score >= 40 ? 'mid' : 'low', score: score, why: why };
   }
@@ -221,17 +244,45 @@
       return [Math.round(Date.parse(r.date + 'T00:00:00Z') / 864e5), r.average, r.highest, r.lowest, r.volume, r.order_count];
     }).filter(function (r) { return isFinite(r[0]); }).sort(function (a, b) { return a[0] - b[0]; });
   }
+  function median(xs) {
+    if (!xs.length) return null;
+    var v = xs.slice().sort(function (a, b) { return a - b; }), m = v.length >> 1;
+    return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+  }
+  // Quotes far outside the last week's trades, per side: 'high' / 'low', or null.
+  // buy 'high' = above the 7-day average and 10% over the usual low (a small order bidding up);
+  // buy 'low' = under half the average (troll bids only); sell mirrors it ('low' under the average and 10% under
+  // the usual high, 'high' over twice the average).
+  function odd(x, s) {
+    var out = { buy: null, sell: null };
+    if (!x || !s || s.avg7 == null) return out;
+    if (x.buy != null) {
+      if (s.lo7 != null && x.buy > s.avg7 && x.buy > s.lo7 * 1.1) out.buy = 'high';
+      else if (x.buy < s.avg7 * 0.5) out.buy = 'low';
+    }
+    if (x.sell != null) {
+      if (s.hi7 != null && x.sell < s.avg7 && x.sell < s.hi7 * 0.9) out.sell = 'low';
+      else if (x.sell > s.avg7 * 2) out.sell = 'high';
+    }
+    return out;
+  }
+  // a margin built on a quote far from real trades means nothing
+  function oddMargin(o) { return o.buy === 'low' || o.sell === 'high'; }
   // list row numbers: latest average, 7/30-day change, mean daily volume (empty days count as 0), 30-day trend
   function summary(h) {
     if (!h || !h.length) return null;
     var last = h[h.length - 1], day = last[0];
     function avgAt(d) { for (var k = h.length - 1; k >= 0; k--) if (h[k][0] <= day - d) return h[k][1]; return null; }
     function volOver(n) { var s = 0; for (var k = h.length - 1; k >= 0 && h[k][0] > day - n; k--) s += h[k][4]; return s / n; }
-    var a7 = avgAt(7), a30 = avgAt(30), isk = 0, units = 0, days = 0;
-    for (var k = h.length - 1; k >= 0 && h[k][0] > day - 30; k--) { isk += h[k][1] * h[k][4]; units += h[k][4]; if (h[k][4] > 0) days++; }
+    var a7 = avgAt(7), a30 = avgAt(30), isk = 0, units = 0, days = 0, isk7 = 0, units7 = 0, lows = [], highs = [];
+    for (var k = h.length - 1; k >= 0 && h[k][0] > day - 30; k--) {
+      isk += h[k][1] * h[k][4]; units += h[k][4]; if (h[k][4] > 0) days++;
+      if (h[k][0] > day - 7 && h[k][4] > 0) { isk7 += h[k][1] * h[k][4]; units7 += h[k][4]; lows.push(h[k][3]); highs.push(h[k][2]); }
+    }
     return {
       day: day, avg: last[1], chg7: a7 ? last[1] / a7 - 1 : null, chg30: a30 ? last[1] / a30 - 1 : null,
       vol7: volOver(7), vol30: volOver(30), avg30: units ? isk / units : last[1], days30: days,
+      avg7: units7 ? isk7 / units7 : null, lo7: median(lows), hi7: median(highs),
       spark: h.filter(function (r) { return r[0] > day - 30; }).map(function (r) { return [r[0], r[1]]; })
     };
   }
@@ -272,6 +323,7 @@
   return {
     HUBS: HUBS, hub: hub, globalRegion: globalRegion, historyAt: historyAt, getJson: getJson, limiter: limiter,
     orders: orders, book: book, hubBook: hubBook, confidence: confidence, hubTrade: hubTrade, regionOf: regionOf,
+    vwap: vwap, refQty: refQty, deep: deep, odd: odd, oddMargin: oddMargin,
     FEE: FEE, FEE_DEFAULT: FEE_DEFAULT, salesTax: salesTax, brokerFee: brokerFee, structureFee: structureFee, fees: fees, margin: margin,
     parseAggregates: parseAggregates, stationPrices: stationPrices,
     compactHistory: compactHistory, summary: summary, history: history

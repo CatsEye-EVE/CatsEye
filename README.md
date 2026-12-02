@@ -153,10 +153,15 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 
 | Part | Content |
 |---|---|
-| Hubs | Lowest sell, highest buy, margin, units per day, stock near the best price and a confidence rating, hub by hub |
+| Hubs | Sell, buy, margin, 7-day traded average, units per day, stock near the best price and a confidence rating, hub by hub |
 | Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |
 | Order book | Buy orders on the left, sell orders on the right, 10 each with more on request, bars for the cumulative quantity; a row opens jumps, location, range and expiry |
 | Price history | Daily average with the day's high and low, volume, and a table |
+
+Sell and buy are what 2% of a day's units (at least one) would fetch, walked through the order book. A
+single small order at the top no longer sets the price: past a 1% difference the price is marked "by
+volume", and the raw top order stays in the order book. A "!" marks a quote far from the last week's real
+trades; when only troll orders are left, the margin is not shown.
 
 Lists for minerals, ice products, moon materials, fuel blocks, planetary materials, gas, salvage and PLEX,
 a watchlist and the whole market tree; any list can compare two hubs. Search works in all four

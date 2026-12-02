@@ -454,7 +454,8 @@
   function rowVals(k) {
     var d = (rowData[st.hub] || {})[k] || {}, cmp = st.cmp && st.cmp !== st.hub ? st.cmp : null, e = cmp ? ((rowData[cmp] || {})[k] || {}) : {};
     var tr = cmp ? Mkt.hubTrade({ sell: d.sell }, { sell: e.sell, buy: e.buy }, feeAt(cmp)) : null;
-    return { d: d, e: e, name: itemName(k), sell: d.sell, buy: d.buy, margin: Mkt.margin(d.sell, d.buy, feeAt(st.hub)), chg7: d.chg7, vol: d.vol, cfs: d.cfs,
+    var m = Mkt.oddMargin(Mkt.odd(d, d.sum)) ? null : Mkt.margin(d.sell, d.buy, feeAt(st.hub));
+    return { d: d, e: e, name: itemName(k), sell: d.sell, buy: d.buy, margin: m, chg7: d.chg7, vol: d.vol, cfs: d.cfs,
       bsell: e.sell, bbuy: e.buy, bvol: e.vol, bcfs: e.cfs, viaSell: tr ? tr.viaSell : null, viaBuy: tr ? tr.viaBuy : null };
   }
   function sortedRows() {
@@ -492,13 +493,19 @@
     else if (w[0] === 'cf.shallow') v = nf(v * 100, 0) + '%';
     return t(w[0], v);
   }
+  // "!" next to a quote far outside the last week's trades (Mkt.odd); the 7-day average is in the tooltip
+  var ODD_TEXT = { buy: { high: 'mkt.oddBuy', low: 'mkt.farBuy' }, sell: { low: 'mkt.oddSell', high: 'mkt.farSell' } };
+  function oddMark(x, s, side) {
+    var o = Mkt.odd(x, s)[side];
+    return o ? '<span class="modd" title="' + esc(t(ODD_TEXT[side][o], fullIsk(s.avg7))) + '">!</span> ' : '';
+  }
   function rowHtml(k) {
     var v = rowVals(k), on = isWatched(k), cmp = st.cmp && st.cmp !== st.hub;
     var cells = cmp
-      ? '<td class="cnum">' + esc(isk(v.sell)) + '</td><td class="cnum">' + esc(isk(v.bsell)) + '</td><td class="cnum">' + gainHtml(v.viaSell) + '</td>' +
-        '<td class="cnum">' + esc(isk(v.bbuy)) + '</td><td class="cnum">' + gainHtml(v.viaBuy) + '</td><td class="cnum">' + esc(v.e.hist ? qty(v.bvol) : '…') + '</td>' +
+      ? '<td class="cnum">' + oddMark(v.d, v.d.sum, 'sell') + esc(isk(v.sell)) + '</td><td class="cnum">' + oddMark(v.e, v.e.sum, 'sell') + esc(isk(v.bsell)) + '</td><td class="cnum">' + gainHtml(v.viaSell) + '</td>' +
+        '<td class="cnum">' + oddMark(v.e, v.e.sum, 'buy') + esc(isk(v.bbuy)) + '</td><td class="cnum">' + gainHtml(v.viaBuy) + '</td><td class="cnum">' + esc(v.e.hist ? qty(v.bvol) : '…') + '</td>' +
         '<td class="cnum">' + cfBadge(v.e.cf) + '</td>'
-      : '<td class="cnum">' + esc(isk(v.sell)) + '</td><td class="cnum">' + esc(isk(v.buy)) + '</td><td class="cnum">' + esc(pctTxt(v.margin)) + '</td>' +
+      : '<td class="cnum">' + oddMark(v.d, v.d.sum, 'sell') + esc(isk(v.sell)) + '</td><td class="cnum">' + oddMark(v.d, v.d.sum, 'buy') + esc(isk(v.buy)) + '</td><td class="cnum">' + esc(pctTxt(v.margin)) + '</td>' +
         '<td class="cspark">' + spark(v.d.spark) + '</td><td class="cnum">' + chgHtml(v.chg7) + '</td><td class="cnum">' + esc(v.d.hist ? qty(v.vol) : '…') + '</td>' +
         '<td class="cnum">' + cfBadge(v.d.cf) + '</td>';
     return '<tr data-item="' + k + '" id="mr' + k + '"><td class="cstar"><button type="button" class="star' + (on ? ' on' : '') + '" data-act="star" data-k="' + k + '" aria-label="' + esc(t('mkt.watch')) + '">' + (on ? '★' : '☆') + '</button></td>' +
@@ -549,8 +556,8 @@
       '<button type="button" class="mbtn" data-act="copy">' + esc(t('copy')) + '</button></div></div></div>' +
       '<div class="mscroll"><table class="mtable mhubs-t"><thead><tr><th class="cname">' + esc(t('mkt.hub')) + '</th>' +
       '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.margin')) + '</th>' +
-      '<th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('mkt.sellVol')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead>' +
-      '<tbody id="mhubrows"></tbody></table></div><p class="mcfwhy" id="mcfwhy"></p>' +
+      '<th class="cnum">' + esc(t('mkt.avg7')) + '</th><th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('mkt.sellVol')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead>' +
+      '<tbody id="mhubrows"></tbody></table></div><p class="mcfwhy" id="mcfwhy"></p>' + qTip(t('mkt.deepNote'), t('q.deep')) +
       '<p class="mkt-src" id="mfeeNote" data-trade="0">' + esc(feeNote(false)) + '</p>' +
       (gReg ? '' : '<div class="msec-h" id="mtradeH"></div><div class="mscroll"><table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.sellTo')) + '</th>' +
         '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.viaSell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.viaBuy')) + '</th>' +
@@ -575,27 +582,44 @@
   }
   function bookOf(key) { var b = item && item.books[key]; return b && !(b instanceof Error) ? b : null; }
   function sumOf(key) { var h = item && item.hists[key]; return h && !(h instanceof Error) ? Mkt.summary(h) : null; }
-  function cfOf(key) { var b = bookOf(key), h = item && item.hists[key]; return b && h ? Mkt.confidence(b.st, h instanceof Error ? null : Mkt.summary(h)) : null; }
+  // prices for a meaningful quantity (2% of a day's units, at least one); the raw top until history is in
+  function deepOf(key) { var b = bookOf(key); return b ? Mkt.deep(b.st, Mkt.refQty(sumOf(key))) : null; }
+  function cfOf(key) {
+    var b = bookOf(key), h = item && item.hists[key], d = deepOf(key);
+    if (!b || !h) return null;
+    return Mkt.confidence(Object.assign({}, b.st, { sell: d.sell, buy: d.buy, thinSell: d.thinSell, thinBuy: d.thinBuy }), h instanceof Error ? null : Mkt.summary(h));
+  }
+  function deepTag(d, side) {
+    if (!d || !(side === 'sell' ? d.thinSell : d.thinBuy)) return '';
+    var top = d.top[side], tq = d.top[side + 'Q'];
+    return ' <span class="mdeep" title="' + esc(t('mkt.deepTip', nf(d.q, 0), fullIsk(top), nf(tq, 0))) + '">' + esc(t('mkt.deep')) + '</span>';
+  }
+  function avg7Cell(sm, loaded) {
+    if (!loaded) return '<span class="mdim">…</span>';
+    if (!sm || sm.avg7 == null) return '<span class="mdim">–</span>';
+    return '<span title="' + esc(t('mkt.avg7Tip', fullIsk(sm.avg7), fullIsk(sm.lo7), fullIsk(sm.hi7))) + '">' + esc(fullIsk(sm.avg7)) + '</span>';
+  }
   function renderHubRows() {
     var body = $('mhubrows');
     if (!body || !item) return;
     var best = { sell: null, buy: null };
     item.hubs.forEach(function (h) {
-      var b = bookOf(h.key);
-      if (!b) return;
-      if (b.st.sell != null && (best.sell == null || b.st.sell < best.sell)) best.sell = b.st.sell;
-      if (b.st.buy != null && (best.buy == null || b.st.buy > best.buy)) best.buy = b.st.buy;
+      var d = deepOf(h.key);
+      if (!d) return;
+      if (d.sell != null && (best.sell == null || d.sell < best.sell)) best.sell = d.sell;
+      if (d.buy != null && (best.buy == null || d.buy > best.buy)) best.buy = d.buy;
     });
     body.innerHTML = item.hubs.map(function (h) {
       var raw = item.books[h.key], b = bookOf(h.key), sm = sumOf(h.key), cur = h.key === itemHub().key, cells;
-      if (!raw) cells = '<td class="cnum mdim" colspan="6">' + esc(t('mkt.loading')) + '</td>';
-      else if (raw instanceof Error) cells = '<td class="cnum mfail" colspan="6">' + esc(t('mkt.fail', raw.message)) + '</td>';
+      if (!raw) cells = '<td class="cnum mdim" colspan="7">' + esc(t('mkt.loading')) + '</td>';
+      else if (raw instanceof Error) cells = '<td class="cnum mfail" colspan="7">' + esc(t('mkt.fail', raw.message)) + '</td>';
       else {
-        var x = b.st, margin = Mkt.margin(x.sell, x.buy, feeAt(h.key));
-        cells = '<td class="cnum">' + priceCell(x.sell, x.sell != null && x.sell === best.sell, 'mkt.lowest') + '</td>' +
-          '<td class="cnum">' + priceCell(x.buy, x.buy != null && x.buy === best.buy, 'mkt.highest') + '</td>' +
-          '<td class="cnum">' + esc(pctTxt(margin)) + '</td><td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td>' +
-          '<td class="cnum">' + esc(qty(x.sellVol)) + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td>';
+        var d = deepOf(h.key), od = Mkt.odd(d, sm), margin = Mkt.oddMargin(od) ? null : Mkt.margin(d.sell, d.buy, feeAt(h.key));
+        cells = '<td class="cnum">' + oddMark(d, sm, 'sell') + priceCell(d.sell, d.sell != null && d.sell === best.sell, 'mkt.lowest') + deepTag(d, 'sell') + '</td>' +
+          '<td class="cnum">' + oddMark(d, sm, 'buy') + priceCell(d.buy, d.buy != null && d.buy === best.buy, 'mkt.highest') + deepTag(d, 'buy') + '</td>' +
+          '<td class="cnum">' + esc(pctTxt(margin)) + '</td><td class="cnum">' + avg7Cell(sm, !!item.hists[h.key]) + '</td>' +
+          '<td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td>' +
+          '<td class="cnum">' + esc(qty(b.st.sellVol)) + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td>';
       }
       return '<tr class="' + (cur ? 'cur' : '') + '"' + (h.station ? ' data-hub="' + h.key + '"' : '') + '><td class="cname"><span class="hubdot" aria-hidden="true"></span>' + esc(placeName(h)) + '</td>' + cells + '</tr>';
     }).join('');
@@ -606,13 +630,13 @@
   function renderTrade() {
     var body = $('mtrade');
     if (!body || !item) return;
-    var a = itemHub(), ab = bookOf(a.key);
-    $('mtradeH').textContent = t('mkt.tradeTitle', placeName(a), ab && ab.st.sell != null ? fullIsk(ab.st.sell) : '…');
+    var a = itemHub(), da = deepOf(a.key);
+    $('mtradeH').textContent = t('mkt.tradeTitle', placeName(a), da && da.sell != null ? fullIsk(da.sell) : '…');
     body.innerHTML = item.hubs.filter(function (h) { return h.key !== a.key; }).map(function (h) {
-      var b = bookOf(h.key), sm = sumOf(h.key), tr = ab && b ? Mkt.hubTrade(ab.st, b.st, feeAt(h.key)) : null;
+      var db = deepOf(h.key), sm = sumOf(h.key), tr = da && db ? Mkt.hubTrade({ sell: da.sell }, { sell: db.sell, buy: db.buy }, feeAt(h.key)) : null;
       return '<tr><td class="cname">' + esc(placeName(h)) + '</td>' +
-        '<td class="cnum">' + esc(b ? fullIsk(b.st.sell) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaSell) + '</td>' +
-        '<td class="cnum">' + esc(b ? fullIsk(b.st.buy) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaBuy) + '</td>' +
+        '<td class="cnum">' + esc(db ? fullIsk(db.sell) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaSell) + '</td>' +
+        '<td class="cnum">' + esc(db ? fullIsk(db.buy) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaBuy) + '</td>' +
         '<td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td></tr>';
     }).join('');
   }

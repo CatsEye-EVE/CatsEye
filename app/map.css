@@ -179,6 +179,8 @@ details.tip > summary:hover, details.tip[open] > summary { color: var(--text); }
 details.tip[open] > summary { margin-bottom: 4px; }
 details.tip > .note { margin: 0; }
 details.mqtip { margin: 6px 0; }
+.mdeep { display: inline-block; margin-left: 4px; padding: 0 4px; border: 1px solid rgba(227, 162, 59, 0.55); color: var(--amber); font-size: 10.5px; line-height: 15px; vertical-align: 1px; white-space: nowrap; }
+.modd { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: rgba(227, 162, 59, 0.18); color: var(--amber); font-size: 10px; font-weight: 800; vertical-align: 1px; cursor: help; }
 details.mqtip > summary { font-size: 11.5px; }
 details.card { background: var(--win); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); scroll-margin-top: calc(var(--nav-h, 0px) + 4px); }
 details.card > summary {
