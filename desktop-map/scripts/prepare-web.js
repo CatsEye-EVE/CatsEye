@@ -8,7 +8,8 @@ const web = path.resolve(__dirname, '..', 'web');
 const files = ['map.html', 'app/map.js', 'app/map.css', 'app/i18n.js', 'app/live.js', 'app/coal.js', 'app/bzip2.js', 'app/mark.png',
   'app/version.js', 'app/mkt.js', 'app/mktview.js', 'app/draw.js', 'app/promo.js', 'data/map.js', 'data/map_live.js',
   'data/items.js', 'data/items_ko.js', 'data/items_ru.js', 'data/items_ja.js', 'data/items_de.js', 'data/items_es.js', 'data/items_fr.js',
-  'data/sysinfo.js', 'data/gates.js', 'app/killfeed.js', 'app/manifest.webmanifest', 'assets/favicon-32.png'];
+  'data/sysinfo.js', 'data/gates.js', 'app/killfeed.js', 'app/manifest.webmanifest', 'assets/favicon-32.png', 'app/fonts.css'];
+const dirs = ['assets/fonts'];
 
 fs.rmSync(web, { recursive: true, force: true });
 for (const f of files) {
@@ -17,4 +18,5 @@ for (const f of files) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.copyFileSync(from, to);
 }
-console.log('web/ ready:', files.length, 'files');
+for (const d of dirs) fs.cpSync(path.join(root, d), path.join(web, d), { recursive: true });
+console.log('web/ ready:', files.length, 'files and', dirs.join(', '));

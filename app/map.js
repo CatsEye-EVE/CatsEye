@@ -1429,6 +1429,11 @@
     var f = feedState();
     return f.at && f.since ? Math.max(0, Math.min(60, Math.floor((Date.now() - f.since) / 60000))) : 0;
   }
+  function feedErr(f, fmt) {   // why the feed is waiting, with the next try
+    if (!f.err) return '';
+    if (!f.until) return t('gc.err');
+    return t(f.err === 'blocked' ? 'gc.blocked' : f.err === 'busy' ? 'gc.busy' : 'gc.errAt', fmt(f.until));
+  }
   function gcFeed() {   // feed rows grouped by system, then by gate
     var by = {};
     if (window.WCFeed) window.WCFeed.rows().forEach(function (r) {
@@ -1730,7 +1735,7 @@
       esc(t('gk.row')) + ': ' + gk.map(function (x) { return link(x[0]) + ' ' + esc(t('gk.n', x[1].list.length)); }).join(', ') + '</span>');
     if (!out.length) {
       var lo = path.some(function (i) { return campable(S[i]); }), hi = path.some(function (i) { return gankable(S[i]); });
-      if (f.err && !f.at) out.push('<span class="gc-sum">' + esc(t('gc.err')) + '</span>');
+      if (f.err) out.push('<span class="gc-sum">' + esc(feedErr(f, hhmmLocal)) + '</span>');
       else if (!f.at || (f.filling && cover < 30)) out.push('<span class="gc-sum">' + esc(f.at ? t('gc.reading', cover) : t('gc.checking')) + '</span>');
       else out.push('<span class="gc-sum ok">' + esc(t(hi ? (lo ? 'gk.clearAll' : 'gk.clear') : 'gc.clear', hhmmLocal(f.at))) + '</span>');
     }
@@ -2841,7 +2846,9 @@
     h += '<dl>';
     if (!isNaN(hAt)) h += row('fr.hour', t('fr.hourVal', hm(hAt), hm(hAt + 3600000)));
     if (!isNaN(whAt)) h += row('fr.wh', t('fr.whVal', hm(whAt)));
-    if (canRefresh()) h += row('fr.feed', !state.layers.gatecamp ? t('fr.feedOff') : f.at ? t('fr.feedVal', hm(f.at, true), feedCover()) : f.err ? t('gc.err') : t('gc.checking'));
+    if (canRefresh()) h += row('fr.feed', !state.layers.gatecamp ? t('fr.feedOff') :
+      f.err ? feedErr(f, hm) + (f.at ? ' · ' + t('fr.feedVal', hm(f.at, true), feedCover()) : '') :
+      f.at ? t('fr.feedVal', hm(f.at, true), feedCover()) : t('gc.checking'));
     if (L && L.kills) h += row('fr.km', t('fr.kmVal', L.kills[1]));
     if (coal.cl && coal.cl.updated) h += row('fr.coal', coal.cl.updated);
     if (L && L.generated) h += row('fr.last', hm(Date.parse(L.generated)));

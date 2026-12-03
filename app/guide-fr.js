@@ -103,7 +103,7 @@
     { id: 'save', h: 'Enregistrement, web et app Windows',
       list: [
         'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. Pas de connexion ni d’authentification ESI.',
-        'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés chaque jour à 12:23 UTC. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite. Le menu du navigateur permet de l’installer comme application (Ajouter à l’écran d’accueil sur mobile). Sur une connexion lente, la page enregistrée s’affiche après 4 secondes.',
+        'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés toutes les 3 heures. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite. Le menu du navigateur permet de l’installer comme application (Ajouter à l’écran d’accueil sur mobile). Sur une connexion lente, la page enregistrée s’affiche après 4 secondes.',
         'L’app Windows fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
         'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.'
       ],

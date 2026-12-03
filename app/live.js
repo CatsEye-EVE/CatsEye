@@ -7,11 +7,10 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var ESI = 'https://esi.evetech.net/latest';
-  var DS = '/?datasource=tranquility';
+  var ESI = 'https://esi.evetech.net';
+  // ESI answers as it did on this date (a query, so no preflight); same date as tools/build_map.py
+  var Q = '?compatibility_date=2026-11-19';
   var EVESCOUT = 'https://api.eve-scout.com/v2/public/signatures';
-  // per-system development indices; the route needs this compatibility date or later (a query, so no preflight)
-  var SOV_SYSTEMS = 'https://esi.evetech.net/sovereignty/systems?compatibility_date=2026-05-19';
   // public repo with data/coalitions.json, set by tools/export_public.py
   var REPO = 'CatsEye-EVE/CatsEye';
   var COALITIONS = 'https://raw.githubusercontent.com/' + REPO + '/main/data/coalitions.json';
@@ -104,21 +103,18 @@
 
     step('esi');
     var res = await Promise.all([
-      get(ESI + '/sovereignty/map' + DS),
-      get(ESI + '/sovereignty/structures' + DS),
-      get(ESI + '/fw/systems' + DS),
-      get(ESI + '/sovereignty/campaigns' + DS),
-      get(ESI + '/universe/system_kills' + DS, { withTime: true }),
-      get(ESI + '/universe/system_jumps' + DS, { withTime: true }),
+      get(ESI + '/sovereignty/systems' + Q),
+      get(ESI + '/fw/systems' + Q),
+      get(ESI + '/sovereignty/campaigns' + Q),
+      get(ESI + '/universe/system_kills' + Q, { withTime: true }),
+      get(ESI + '/universe/system_jumps' + Q, { withTime: true }),
       get(EVESCOUT, { withTime: true }).catch(function () { return null; }),  // the map works without it
-      get(COALITIONS).catch(function () { return null; }),
-      get(SOV_SYSTEMS).catch(function () { return null; })
+      get(COALITIONS).catch(function () { return null; })
     ]);
-    var sovmap = res[0], fw = res[2], campaigns = res[3], kills = res[4], jumps = res[5], scoutR = res[6], scout = scoutR && scoutR.body;
-    var cl = prev.cl || null, newCl = res[7], sovSys = res[8];
+    // claim per system: {alliance: {alliance_id, sovereignty_hub, development, ...}} | {faction: {faction_id}} (format in build_map.py)
+    var claims = res[0].solar_systems || [], fw = res[1], campaigns = res[2], kills = res[3], jumps = res[4], scoutR = res[5], scout = scoutR && scoutR.body;
+    var cl = prev.cl || null, newCl = res[6];
     if (newCl && Array.isArray(newCl.coalitions) && (!cl || String(newCl.updated || '') >= String(cl.updated || ''))) cl = newCl;
-    var hubs = {};
-    res[1].forEach(function (h) { hubs[h.solar_system_id] = h; });
 
     var hour = {};
     kills.body.forEach(function (o) {
@@ -144,7 +140,7 @@
     }
 
     var ids = {};
-    sovmap.forEach(function (o) { if (o.alliance_id && kept[o.system_id]) ids[o.alliance_id] = true; });
+    claims.forEach(function (o) { var al = o.claim && o.claim.alliance; if (al && al.alliance_id && kept[o.solar_system_id]) ids[al.alliance_id] = true; });
     campaigns.forEach(function (c) { if (c.defender_id) ids[c.defender_id] = true; });
     Object.keys(kaById).forEach(function (a) { if (kaById[a][1] >= 50) ids[a] = true; });
     coP.forEach(function (p) { ids[p[0]] = true; ids[p[1]] = true; });
@@ -155,7 +151,7 @@
     (prev.a || []).forEach(function (a) { names[a[0]] = a[1]; });
     var unknown = allyIds.filter(function (a) { return !names[a]; });
     for (var n = 0; n < unknown.length; n += 900) {
-      var got = await get(ESI + '/universe/names' + DS, { body: unknown.slice(n, n + 900) });
+      var got = await get(ESI + '/universe/names' + Q, { body: unknown.slice(n, n + 900) });
       got.forEach(function (x) { names[x.id] = x.name; });
     }
     var alliances = allyIds.map(function (a) { return [a, names[a] || String(a)]; });
@@ -165,26 +161,18 @@
     var co = coP.filter(function (p) { return ai[p[0]] != null && ai[p[1]] != null; })
       .map(function (p) { return [ai[p[0]], ai[p[1]], p[2], p[3]]; });
 
-    var sov = {};
-    sovmap.forEach(function (o) {
-      var s = o.system_id;
-      if (!kept[s] || !(o.alliance_id || o.faction_id)) return;
-      var h = hubs[s] || {};
-      var timed = h.vulnerable_start_time && h.vulnerable_end_time;  // a fresh hub has no window yet
-      sov[s] = [o.alliance_id != null && ai[o.alliance_id] != null ? ai[o.alliance_id] : -1, o.faction_id || 0,
-        h.vulnerability_occupancy_level || 0,
-        timed ? minutesUTC(h.vulnerable_start_time) : -1, timed ? minutesUTC(h.vulnerable_end_time) : -1];
+    var sov = {}, dev = {};
+    claims.forEach(function (o) {
+      var s = o.solar_system_id, c = o.claim || {}, fa = c.faction;
+      if (!kept[s] || !(c.alliance || fa)) return;
+      var al = c.alliance || {}, hub = al.sovereignty_hub, d = al.development, w = (hub && hub.vulnerability_window) || {};
+      var timed = w.start && w.end;  // a fresh hub has no window yet
+      sov[s] = [al.alliance_id != null && ai[al.alliance_id] != null ? ai[al.alliance_id] : -1, (fa && fa.faction_id) || 0,
+        hub && d ? d.activity_defense_multiplier || 0 : 0,
+        timed ? minutesUTC(w.start) : -1, timed ? minutesUTC(w.end) : -1];
+      if (d) dev[s] = [d.military_level || 0, d.industrial_level || 0, d.strategic_level || 0,
+        String(al.claimed_since || '').slice(0, 10), al.is_capital_system ? 1 : 0];
     });
-
-    var dev = prev.dev || {};
-    if (sovSys) {
-      dev = {};
-      ((sovSys && sovSys.solar_systems) || []).forEach(function (o) {
-        var al = (o.claim && o.claim.alliance) || {}, d = al.development;
-        if (d && kept[o.solar_system_id]) dev[o.solar_system_id] = [d.military_level || 0, d.industrial_level || 0, d.strategic_level || 0,
-          String(al.claimed_since || '').slice(0, 10), al.is_capital_system ? 1 : 0];
-      });
-    }
     var whs = prev.wh && !scout ? prev.wh.list : [];
     if (scout) {
       whs = [];

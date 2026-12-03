@@ -103,7 +103,7 @@
     { id: 'save', h: 'Speichern, Web und Windows-App',
       list: [
         'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Es gibt keinen Login und keine ESI-Anmeldung.',
-        'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs. Über das Browsermenü lässt sich die Seite als App installieren (am Handy: Zum Startbildschirm). Bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite.',
+        'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden alle 3 Stunden neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs. Über das Browsermenü lässt sich die Seite als App installieren (am Handy: Zum Startbildschirm). Bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite.',
         'Die Windows-App macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.'
       ],

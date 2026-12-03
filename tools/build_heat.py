@@ -69,11 +69,11 @@ SPIKE_MIN = 2
 MIN_TRADES = 10
 COMPLETE = 0.8
 JITA = 60003760
-ESI_ORDERS = 'https://esi.evetech.net/latest/markets/{r}/orders/?type_id={t}&order_type=all&page={p}'
+ESI_ORDERS = 'https://esi.evetech.net/markets/{r}/orders?compatibility_date=2026-11-19&type_id={t}&order_type=all&page={p}'
 SERIES = 90
 MINERALS = [34, 35, 36, 37, 38, 39, 40, 11399]
 KEY = [(44992, 19000001), (40520, 10000002), (40519, 10000002)]   # PLEX (global market), Large Skill Injector, Skill Extractor
-ESI_HISTORY = 'https://esi.evetech.net/latest/markets/{r}/history/?type_id={t}'
+ESI_HISTORY = 'https://esi.evetech.net/markets/{r}/history?compatibility_date=2026-11-19&type_id={t}'
 MER = 'https://monthly-economic-report.s3.eu-west-1.amazonaws.com/EVEOnline_MER_{m}.zip'
 MER_DAYS = 365
 

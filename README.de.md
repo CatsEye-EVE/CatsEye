@@ -11,7 +11,7 @@ einem Fenster.
 | Web | Windows-App |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Neuestes Release](../../releases/latest)** |
-| Keine Installation. Die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet. | Portabel, Windows 10/11 64 Bit. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
+| Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Portabel, Windows 10/11 64 Bit. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
 
 Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten. Details unter
 [Datenschutz](#datenschutz).
@@ -267,7 +267,7 @@ und die Seite auch ohne Netz öffnet.
 
 | | Web | Windows-App |
 |---|---|---|
-| Killmail-Zahlen | Täglich um 12:23 UTC neu berechnet | Auf dem eigenen PC gelesen, 90 Tage. Erster Start etwa 220 MB und ein paar Minuten, danach nur neue Tage |
+| Killmail-Zahlen | Alle 3 Stunden neu berechnet | Auf dem eigenen PC gelesen, 90 Tage. Erster Start etwa 220 MB und ein paar Minuten, danach nur neue Tage |
 | Live-Daten | Beim Öffnen, danach alle 5 Minuten, soweit die Quelle es zulässt (Thera und Turnur alle 5 Minuten, ESI stündlich), und per Knopf | Ebenso, dazu Killmails alle 30 Minuten |
 | Offline | Startet mit den Daten des letzten Besuchs; bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite | Startet mit den letzten Daten (`%APPDATA%\CatsEye`, etwa 50 MB) |
 | Installieren | Browsermenü → App installieren, am Handy Zum Startbildschirm hinzufügen | Portable exe |

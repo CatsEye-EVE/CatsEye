@@ -6,8 +6,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var ESI = 'https://esi.evetech.net/latest';
-  var DS = 'datasource=tranquility';
+  var ESI = 'https://esi.evetech.net';
+  var DS = 'compatibility_date=2026-11-19';   // ESI answers as on this date (same as app/live.js)
   var FUZZ = 'https://market.fuzzwork.co.uk/aggregates/';
   // hubs: system, station, region; corp and faction own the station (broker fee standings), names from the SDE
   var FACTION = {

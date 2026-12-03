@@ -6,7 +6,7 @@
 <!-- opted out of AI training; robots.txt at the host root says the same -->
 <meta name="robots" content="noai, noimageai">
 <!-- what the page may load and run; pages.yml rewrites the script hashes after adding its own inline script -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OmLRuVMZ3IwW75/iF0ls3VA73pAIl/hf5bY1SoVRfB4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OmLRuVMZ3IwW75/iF0ls3VA73pAIl/hf5bY1SoVRfB4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0a0e12">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -15,10 +15,8 @@
 <title>Cat's Eye</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="artifact-thumbnail" href="thumb.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
 <!-- /head -->
+<link rel="stylesheet" href="app/fonts.css">
 <link rel="stylesheet" href="app/map.css">
 </head>
 <body>

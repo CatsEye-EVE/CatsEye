@@ -10,7 +10,7 @@ Turnur and Thera, Pochven, mission agents, and prices at the five trade hubs, in
 | Web | Windows app |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Latest release](../../releases/latest)** |
-| Nothing to install. Killmail numbers are rebuilt every day at 12:23 UTC. | Portable, Windows 10/11 64-bit. Reads 90 days of killmails on your PC and opens offline. |
+| Nothing to install. Killmail numbers are rebuilt every 3 hours. | Portable, Windows 10/11 64-bit. Reads 90 days of killmails on your PC and opens offline. |
 
 No login, no ESI sign-in, no server of mine, no personal data. Details in [Privacy](#privacy).
 
@@ -260,7 +260,7 @@ opens without a network.
 
 | | Web | Windows app |
 |---|---|---|
-| Killmail numbers | Rebuilt daily at 12:23 UTC | Read on your PC, 90 days. First run about 220 MB and a few minutes, then only new days |
+| Killmail numbers | Rebuilt every 3 hours | Read on your PC, 90 days. First run about 220 MB and a few minutes, then only new days |
 | Live data | On open, then every 5 minutes as each source allows (Thera and Turnur every 5 minutes, ESI hourly), and a refresh button | The same, plus killmails every 30 minutes |
 | Offline | Opens with the data of the last visit; on a slow connection the stored page shows after 4 seconds | Opens with the last data (`%APPDATA%\CatsEye`, about 50 MB) |
 | Install | Browser menu → Install app, or Add to Home Screen on a phone | Portable exe |

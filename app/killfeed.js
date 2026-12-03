@@ -1,13 +1,16 @@
 /* Live killmails from zKillboard's R2Z2 feed (r2z2.zkillboard.com/ephemeral/<sequence>.json), kept as gate kills
    of the last hour in the systems the caller accepts. Feed rules: walk forward until a 404, then wait at least
-   6 s; at most 15 requests a second per IP. Here: at most 5 a second, the past hour filled newest first, and one
-   tab at a time (a lease in localStorage; other tabs read the shared copy).
+   6 s; at most 15 requests a second per IP. Here: at most 3 a second (a PC, the app and a phone can share one IP),
+   the past hour filled newest first, and one tab at a time (a lease in localStorage; other tabs read the shared copy).
+   Any error stops all requests until the wait is over; repeated network errors (a block without CORS headers looks
+   like one) double the wait up to 15 min.
    Row: [sequence, killmail id, time ms, system id, stargate id, x, y, z (m, null when unknown),
          attacker character ids (up to 40), flags (1 = an interdictor or heavy interdictor attacked, 2 = pod)].
    Highsec row (keepHs systems, any location): [sequence, killmail id, time ms, system id, location id,
          victim ship type id, total value ISK, character ids (up to 40), flags (1 = zKillboard 'ganked' label,
          4 = a CONCORD kill: the ids are the victim's)]; ganks() picks the ganks out of them.
-   Stored as wcmap:kf {v, rows, gk, done: [[from, to, uploaded ms of from], ...], at}; lease wcmap:kfLease {id, until}. */
+   Stored as wcmap:kf {v, rows, gk, done: [[from, to, uploaded ms of from], ...], at, headAt, err, until};
+   lease wcmap:kfLease {id, until}. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.WCFeed = factory();
@@ -17,10 +20,10 @@
   var BASE = 'https://r2z2.zkillboard.com/ephemeral/';
   var KEEP_MS = 3600000;        // kills kept
   var FILL_MS = KEEP_MS + 300000;  // the past is filled back to this upload age
-  var STEP = 200;               // ms between request starts: 5 a second
-  var PAR = 4;                  // requests in flight
+  var STEP = 334;               // ms between request starts: 3 a second
+  var PAR = 3;                  // requests in flight
   var WAIT = 8000;              // after a 404 at the head (feed rule: at least 6 s)
-  var RETRY = 30000;            // after a network error
+  var RETRY = 30000;            // after a network error, doubled per error in a row
   var BLOCKED = 900000;         // after a 403
   var SLOW = 60000;             // after a 429
   var BACK_MAX = 2500;          // files filled into the past per start
@@ -108,11 +111,11 @@
 
   var o = null, st = null, me = Math.random().toString(36).slice(2, 12);
   var on = false, leader = false, inflight = 0, lastStart = 0, timer = 0, leaseTimer = 0, saveTimer = 0, bootTimer = 0;
-  var fwd = 0, fwdBusy = false, fwdAt = 0, gaps = [], backCount = 0, misses = 0, pausedAt = 0, booting = false;
+  var fwd = 0, fwdBusy = false, fwdAt = 0, gaps = [], backCount = 0, misses = 0, pausedAt = 0, booting = false, fails = 0;
 
   function now() { return o.now ? o.now() : Date.now(); }
   function hidden() { return typeof document !== 'undefined' && document.hidden; }
-  function blank() { return { rows: [], ids: {}, gk: [], gids: {}, done: [], at: 0, headAt: 0, err: '' }; }
+  function blank() { return { rows: [], ids: {}, gk: [], gids: {}, done: [], at: 0, headAt: 0, err: '', until: 0 }; }
   function fromStore() {
     var c = o.get('kf'), s = blank();
     if (!c || c.v !== 1 || !Array.isArray(c.rows) || !Array.isArray(c.done)) return s;
@@ -122,13 +125,14 @@
     s.gk.forEach(function (r) { s.gids[r[1]] = 1; });
     s.done = c.done.filter(function (r) { return Array.isArray(r) && r.length === 3; });
     s.at = +c.at || 0; s.headAt = +c.headAt || 0;
+    s.err = typeof c.err === 'string' ? c.err : ''; s.until = +c.until || 0;
     return s;
   }
   function store() {
     if (saveTimer) return;
     saveTimer = setTimeout(function () {
       saveTimer = 0;
-      if (leader) o.set('kf', { v: 1, rows: st.rows, gk: st.gk, done: st.done, at: st.at, headAt: st.headAt });
+      if (leader) o.set('kf', { v: 1, rows: st.rows, gk: st.gk, done: st.done, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
     }, 2000);
   }
   function prune() {
@@ -159,13 +163,23 @@
       return r.json().then(function (d) { return { d: d }; });
     });
   }
+  // no requests until now + ms, then start again from the newest (boot)
   function halt(ms, err) {
-    st.err = err;
-    fwdAt = now() + ms;
-    gaps = [];
+    var t = now();
+    if (st.until > t + ms) return;
+    st.err = err; st.until = t + ms;
+    fwd = 0; fwdAt = st.until; gaps = [];
+    clearTimeout(bootTimer); bootTimer = setTimeout(boot, ms + 50);
+    store();
     if (o.onChange) o.onChange();
   }
+  function fail() {
+    if (st.until > now()) return;   // already waiting
+    fails++;
+    halt(Math.min(BLOCKED, RETRY * Math.pow(2, fails - 1)), 'offline');
+  }
   function nextJob() {
+    if (st.until > now()) return null;
     if (!fwdBusy && now() >= fwdAt && fwd) { fwdBusy = true; return { seq: fwd, up: true }; }
     while (gaps.length) {
       var g = gaps[0];
@@ -195,11 +209,12 @@
     get(job.seq).then(function (res) {
       if (res.status === 403) return halt(BLOCKED, 'blocked');
       if (res.status === 429) return halt(SLOW, 'busy');
-      if (res.status) { if (job.up) fwdAt = now() + RETRY; return; }
-      st.at = now(); st.err = '';
+      if (res.status) return fail();
+      st.at = now();
+      if (!(st.until > st.at)) { st.err = ''; st.until = 0; fails = 0; }
       if (job.up) {
         if (res.miss) { fwdAt = now() + (o.wait || WAIT); return; }
-        fwd = job.seq + 1;
+        if (fwd) fwd = job.seq + 1;   // 0 after a halt: boot sets it again
         if (take(job.seq, res.d)) changed(); else store();
         return;
       }
@@ -211,9 +226,7 @@
       var hit = take(job.seq, res.d);
       if (job.g.until && (+res.d.uploaded_at || 0) * 1000 < job.g.until) job.g.next = job.g.lo - 1;   // far enough back
       if (hit) changed(); else store();
-    }, function () {
-      if (job.up) fwdAt = now() + RETRY;
-    }).then(function () {
+    }, fail).then(function () {
       inflight--;
       if (job.up) fwdBusy = false;
       pump();
@@ -223,23 +236,25 @@
   // newest known sequence, then forward from there and back to the start of the hour
   function boot() {
     if (booting || !leader) return;
-    booting = true;
     clearTimeout(bootTimer); bootTimer = 0;
-    var retry = function () { bootTimer = setTimeout(boot, RETRY); };
+    var wait = st.until - now();   // a wait set by this tab or, through storage, by another one
+    if (wait > 0) { bootTimer = setTimeout(boot, wait + 50); return; }
+    booting = true;
     (o.fetch || fetch)(BASE + 'sequence.json').then(function (r) {
       if (r.status === 403) { halt(BLOCKED, 'blocked'); return null; }
+      if (r.status === 429) { halt(SLOW, 'busy'); return null; }
       return r.ok ? r.json() : null;
     }).then(function (j) {
       var top = j && +j.sequence;
-      if (!top) { if (st.err !== 'blocked') { st.err = 'offline'; retry(); } return; }
+      if (!top) { fail(); return; }
       var t = now();
       var recent = st.done.length && t - st.at < KEEP_MS && top - st.done[0][1] <= BACK_MAX;
       if (!recent) { var old = st; st = blank(); st.rows = old.rows; st.gk = old.gk; prune(); st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); st.gk.forEach(function (r) { st.gids[r[1]] = 1; }); }
       var head = Math.max(top, st.done.length ? st.done[0][1] : 0);
       fwd = head + 1; fwdAt = 0; backCount = 0; misses = 0;
       gaps = gapsBelow(st.done, top, t - FILL_MS);
-      st.err = '';
-    }, function () { st.err = 'offline'; retry(); }).then(function () {
+      st.until = 0;   // err and fails clear on the first file read
+    }, fail).then(function () {
       booting = false;
       pump();
     });
@@ -294,8 +309,8 @@
   function poke() {
     if (!on) return;
     if (!leader) { leaseTick(); return; }
-    if (!st.done.length) { boot(); return; }
-    if (!fwdBusy && !st.err) fwdAt = 0;
+    if (!st.done.length || !fwd) { boot(); return; }   // boot waits out an error first
+    if (!fwdBusy) fwdAt = 0;
     pump();
   }
   function rows() { if (st) prune(); return st ? st.rows : []; }
@@ -307,12 +322,12 @@
     return gankRows(st.gk).filter(function (r) { return r[2] >= cut; }).sort(function (a, b) { return a[2] - b[2]; });
   }
   /* at: last answer from the feed; since: oldest upload time covered without a gap from the newest;
-     filling: still reading the past hour; err: '' | 'offline' | 'busy' | 'blocked' */
+     filling: still reading the past hour; err: '' | 'offline' | 'busy' | 'blocked'; until: next try (ms) while waiting */
   function status() {
-    if (!st) return { at: 0, since: 0, newest: 0, filling: false, err: '', on: on, leader: leader };
+    if (!st) return { at: 0, since: 0, newest: 0, filling: false, err: '', until: 0, on: on, leader: leader };
     var top = st.done[0];
     return { at: st.at, since: top ? top[2] : 0, newest: st.headAt, filling: leader ? gaps.length > 0 || booting : false,
-      err: st.err, on: on, leader: leader };
+      err: st.err, until: st.until > now() ? st.until : 0, on: on, leader: leader };
   }
 
   return { init: init, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, status: status,

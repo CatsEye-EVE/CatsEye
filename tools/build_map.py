@@ -76,9 +76,10 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from killers import read_url  # noqa: E402
 
 LY = 9.4607e15
-ESI = 'https://esi.evetech.net/latest'
+ESI = 'https://esi.evetech.net'
+# ESI answers as it did on this date; move it forward only after reading https://esi.evetech.net/meta/changelog
+ESI_Q = '?compatibility_date=2026-11-19'
 # per-system development indices; the route needs this compatibility date or later
-SOV_SYSTEMS = 'https://esi.evetech.net/sovereignty/systems?compatibility_date=2026-05-19'
 
 # blocs estimated from 90 days of co-attacks (2026-08-30..11-27), not an official blue list
 COALITIONS = ROOT / 'data' / 'coalitions.json'
@@ -232,12 +233,13 @@ LANCER_GROUP = 4594   # Lancer Dreadnought (SDE groups)
 
 def build_live(static, systems, faction_ko, killer_cache):
     now = dt.datetime.now(dt.timezone.utc)
-    sovmap = get_json(f'{ESI}/sovereignty/map/?datasource=tranquility')
-    hubs = {h['solar_system_id']: h for h in get_json(f'{ESI}/sovereignty/structures/?datasource=tranquility')}
-    fw = get_json(f'{ESI}/fw/systems/?datasource=tranquility')
-    campaigns = get_json(f'{ESI}/sovereignty/campaigns/?datasource=tranquility')
-    kills_h, kills_at = get_json(f'{ESI}/universe/system_kills/?datasource=tranquility', with_time=True)
-    jumps_h, _ = get_json(f'{ESI}/universe/system_jumps/?datasource=tranquility', with_time=True)
+    # claim per system: {alliance: {alliance_id, claimed_since, sovereignty_hub: {id, vulnerability_window},
+    # is_capital_system, development: {activity_defense_multiplier, military_level, ...}}} | {faction: {faction_id}}
+    claims = get_json(f'{ESI}/sovereignty/systems{ESI_Q}')['solar_systems']
+    fw = get_json(f'{ESI}/fw/systems{ESI_Q}')
+    campaigns = get_json(f'{ESI}/sovereignty/campaigns{ESI_Q}')
+    kills_h, kills_at = get_json(f'{ESI}/universe/system_kills{ESI_Q}', with_time=True)
+    jumps_h, _ = get_json(f'{ESI}/universe/system_jumps{ESI_Q}', with_time=True)
     kept = {s[0] for s in static['s']}
     hour = {}
     for o in kills_h:
@@ -246,7 +248,8 @@ def build_live(static, systems, faction_ko, killer_cache):
     for o in jumps_h:
         if o['system_id'] in kept:
             hour.setdefault(o['system_id'], [0, 0, 0, 0])[3] = o.get('ship_jumps', 0)
-    ally_ids = sorted({o['alliance_id'] for o in sovmap if o.get('alliance_id') and o['system_id'] in kept}
+    ally_ids = sorted({o['claim']['alliance']['alliance_id'] for o in claims
+                       if (o.get('claim') or {}).get('alliance') and o['solar_system_id'] in kept}
                       | {c['defender_id'] for c in campaigns if c.get('defender_id')})
 
     k = kc = kr = ka_raw = {}
@@ -285,7 +288,7 @@ def build_live(static, systems, faction_ko, killer_cache):
 
     names = {}
     for n in range(0, len(ally_ids), 900):
-        for x in get_json(f'{ESI}/universe/names/?datasource=tranquility', ally_ids[n:n + 900]):
+        for x in get_json(f'{ESI}/universe/names{ESI_Q}', ally_ids[n:n + 900]):
             names[x['id']] = x['name']
     alliances = [[a, names.get(a, str(a))] for a in ally_ids]
     ai = {a[0]: n for n, a in enumerate(alliances)}
@@ -297,28 +300,23 @@ def build_live(static, systems, faction_ko, killer_cache):
         t = dt.datetime.fromisoformat(iso.replace('Z', '+00:00'))
         return t.hour * 60 + t.minute
 
-    sov = {}
-    for o in sovmap:
-        s = o['system_id']
-        if s not in kept or not (o.get('alliance_id') or o.get('faction_id')):
+    sov, dev = {}, {}
+    for o in claims:
+        s, c = o.get('solar_system_id'), o.get('claim') or {}
+        al, fa = c.get('alliance'), c.get('faction')
+        if s not in kept or not (al or fa):
             continue
-        h = hubs.get(s) or {}
-        timed = h.get('vulnerable_start_time') and h.get('vulnerable_end_time')  # a fresh hub has no window yet
-        sov[s] = [ai.get(o.get('alliance_id'), -1), o.get('faction_id') or 0,
-                  h.get('vulnerability_occupancy_level') or 0,
-                  minutes(h['vulnerable_start_time']) if timed else -1,
-                  minutes(h['vulnerable_end_time']) if timed else -1]
-    dev = {}
-    try:
-        body = get_json(SOV_SYSTEMS)
-        for o in (body.get('solar_systems') if isinstance(body, dict) else body) or []:
-            al = (o.get('claim') or {}).get('alliance') or {}
-            d = al.get('development')
-            if o.get('solar_system_id') in kept and d:
-                dev[o['solar_system_id']] = [d.get('military_level', 0), d.get('industrial_level', 0), d.get('strategic_level', 0),
-                                             (al.get('claimed_since') or '')[:10], 1 if al.get('is_capital_system') else 0]
-    except Exception as e:  # the map works without it
-        print('sovereignty systems:', e, file=sys.stderr)
+        al = al or {}
+        hub, d = al.get('sovereignty_hub') or {}, al.get('development') or {}
+        w = hub.get('vulnerability_window') or {}
+        timed = w.get('start') and w.get('end')  # a fresh hub has no window yet
+        sov[s] = [ai.get(al.get('alliance_id'), -1), (fa or {}).get('faction_id') or 0,
+                  d.get('activity_defense_multiplier') or 0 if hub else 0,
+                  minutes(w['start']) if timed else -1,
+                  minutes(w['end']) if timed else -1]
+        if d:
+            dev[s] = [d.get('military_level', 0), d.get('industrial_level', 0), d.get('strategic_level', 0),
+                      (al.get('claimed_since') or '')[:10], 1 if al.get('is_capital_system') else 0]
     name_to_id = {s[2]: s[0] for s in static['s']}
     whs = []
     try:
@@ -524,11 +522,16 @@ def write_js(path, var, obj):
     path.write_text(f'window.{var}=' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
 
 
+# the artifact has no font files beside it; Google Fonts is the stylesheet host artifacts allow
+GOOGLE_FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700'
+                '&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">\n')
+
+
 def bundle(static, live):
     """dist/map/: the page as an artifact fragment (no <html>/<head>/<body>), data beside it."""
     page = (ROOT / 'map.html').read_text(encoding='utf-8')
     body = page.split('<!-- body -->')[1].split('<!-- /body -->')[0]
-    head = page.split('<!-- head -->')[1].split('<!-- /head -->')[0]
+    head = page.split('<!-- head -->')[1].split('<!-- /head -->')[0] + GOOGLE_FONTS
     css = (ROOT / 'app' / 'map.css').read_text(encoding='utf-8')
     js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('version.js', 'i18n.js', 'coal.js', 'draw.js', 'map.js'))
     out = ROOT / 'dist' / 'map'
