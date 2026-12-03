@@ -29,7 +29,7 @@ Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune do
 | [Fiche du système](#fiche-du-système) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté |
 | [Recherche d’agent](#recherche-dagent) | Agents par niveau, faction et division, les plus proches d’abord, et où dépenser les PL |
 | [Guerre de faction](#guerre-de-faction) | Occupants, systèmes contestés et vulnérables, classes de front |
-| [Marché](#marché) | Carte de chaleur du marché de Jita, cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
+| [Marché](#marché) | Aperçu du marché avec les plus fortes variations, l’indice des minéraux, la masse monétaire ISK et la carte de chaleur de Jita, cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
 | [Dessiner ensemble](#dessiner-ensemble) | Outils de dessin sur la carte et salons chiffrés pour les FC |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=fr) | Chaque partie pas à pas, avec de vrais exemples. Le bouton **?** en haut de la carte l’ouvre |
 
@@ -176,7 +176,8 @@ L’onglet Marché à côté de la carte couvre Jita, Amarr, Dodixie, Rens et He
 
 | Partie | Contenu |
 |---|---|
-| Carte de chaleur | Le premier écran : objets échangés dans The Forge par secteur, taille selon les ISK échangés par jour, vert en hausse et rouge en baisse sur 1 ou 7 jours, recalculée chaque jour depuis l’historique d’ESI ; une case ouvre l’objet |
+| Aperçu du marché | Le premier écran de l’onglet Marché. À gauche, un indice des 8 minéraux dans The Forge avec 90 jours d’historique et la masse monétaire ISK avec sources et puits du rapport économique mensuel de CCP, avec environ un mois de retard. Au centre, les plus fortes variations parmi les objets échangés pour 1B ISK ou plus par jour et les prix du PLEX, du Large Skill Injector et du Skill Extractor. À droite, la carte de chaleur et les pics de volume (unités du jour face à la médiane des 7 jours précédents) |
+| Carte de chaleur | Les objets aux plus gros échanges dans The Forge, par secteur ; taille selon les ISK échangés par jour, prise en racine carrée pour que quelques géants ne remplissent pas tout ; vert en hausse et rouge en baisse sur 1 ou 7 jours, recalculée chaque jour depuis l’historique d’ESI ; une case ouvre l’objet |
 | Hubs | Vente, achat, marge, moyenne échangée sur 7 jours, unités par jour, stock près du meilleur prix et une note de fiabilité, hub par hub |
 | D’un hub à l’autre | Ce que rapporte d’acheter dans un hub et de revendre dans un autre, en ordre de vente ou vers les ordres d’achat, avant transport |
 | Profit par saut | Une cargaison vers chaque autre hub en forceur de blocus, transport d’espace profond, transport de fret ou transport de fret hyperspatial : sauts par portails (le plus court ou highsec seulement), par Thera et Turnur ou au propulseur hyperspatial, puis unités, profit et remplissage de la soute |

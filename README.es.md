@@ -29,7 +29,7 @@ Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos person
 | [Ficha del sistema](#ficha-del-sistema) | Planetas, estaciones NPC, servicios, agentes de misión, horas de muertes, índices de soberanía |
 | [Buscador de agentes](#buscador-de-agentes) | Agentes por nivel, facción y división, los más cercanos primero, y dónde gastar PL |
 | [Guerra de facciones](#guerra-de-facciones) | Ocupantes, sistemas en disputa y vulnerables, clases del frente |
-| [Mercado](#mercado) | Mapa de calor del mercado de Jita, cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
+| [Mercado](#mercado) | Panorama del mercado con mayores movimientos, índice de minerales, masa monetaria de ISK y mapa de calor de Jita, cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
 | [Dibujar juntos](#dibujar-juntos) | Herramientas de dibujo sobre el mapa y salas cifradas para FC |
 | [Guía](https://catseye-eve.github.io/CatsEye/guide.html?lang=es) | Cada parte paso a paso con ejemplos reales. El botón **?** de arriba del mapa la abre |
 
@@ -173,7 +173,8 @@ La pestaña Mercado junto al mapa cubre Jita, Amarr, Dodixie, Rens y Hek.
 
 | Parte | Contenido |
 |---|---|
-| Mapa de calor | La primera pantalla: objetos negociados en The Forge por sector, tamaño según el ISK negociado al día, verde sube y rojo baja en 1 o 7 días, recalculado cada día con el historial de ESI; una casilla abre el objeto |
+| Panorama del mercado | La primera pantalla de la pestaña Mercado. A la izquierda, un índice de los 8 minerales en The Forge con 90 días de historial y la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de CCP, con un mes de retraso aproximado. En el centro, mayores movimientos entre los objetos con 1B ISK o más negociado al día y precios de PLEX, Large Skill Injector y Skill Extractor. A la derecha, el mapa de calor y los picos de volumen (unidades del día frente a la mediana de los 7 días anteriores) |
+| Mapa de calor | Los objetos con más ISK negociado en The Forge, por sector; tamaño según el ISK negociado al día, tomado como raíz cuadrada para que unos pocos gigantes no lo llenen; verde sube y rojo baja en 1 o 7 días, recalculado cada día con el historial de ESI; una casilla abre el objeto |
 | Hubs | Venta, compra, margen, media negociada de 7 días, unidades al día, existencias cerca del mejor precio y una valoración de fiabilidad, hub por hub |
 | Entre hubs | Lo que deja comprar en un hub y vender en otro, como orden de venta o a órdenes de compra, antes del transporte |
 | Beneficio por salto | Una carga a cada otro hub en nave de bloqueo, transporte del espacio profundo, carguero o carguero de salto: saltos por portales (la más corta o solo highsec), por Thera y Turnur o con motor de salto, y después unidades, beneficio y cuánto se llena la bodega |

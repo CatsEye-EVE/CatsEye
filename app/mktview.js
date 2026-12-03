@@ -46,6 +46,7 @@
   function isk(v) {
     if (v == null || !isFinite(v)) return '–';
     var a = Math.abs(v);
+    if (a >= 1e12) return nf(v / 1e12, a >= 1e14 ? 1 : 2) + 'T';
     if (a >= 1e9) return nf(v / 1e9, 2) + 'B';
     if (a >= 1e6) return nf(v / 1e6, 2) + 'M';
     if (a >= 1000) return nf(v, 0);
@@ -367,7 +368,7 @@
   function renderNav() {
     if (!I) return;
     var cur = st.page && st.page.board;
-    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top"><button type="button" class="mnav-btn' + (cur === 'heat' ? ' on' : '') + '" data-board="heat">▦ ' + esc(t('mkt.heat')) + '</button></div>' +
+    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top"><button type="button" class="mnav-btn' + (cur === 'heat' ? ' on' : '') + '" data-board="heat">▦ ' + esc(t('mkt.ov')) + '</button></div>' +
       '<div class="mnav-h">' + esc(t('mkt.watch')) + '</div><div class="mnav-list">' +
       '<button type="button" class="mnav-btn' + (cur === 'watch' ? ' on' : '') + '" data-board="watch">★ ' + esc(t('mkt.watch')) + ' <span class="ct">' + watch().length + '</span></button></div>' +
       '<div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
@@ -499,17 +500,23 @@
   }
   function heatChg(r) { return heatSpan === 7 ? r.d7 : r.d1; }
   function heatSecName(gid) { return gOf[gid] != null ? groupName(gOf[gid]) : String(gid); }
+  // market overview: minerals and ISK supply, movers and key prices, the heatmap and volume spikes; the table view lists all 500
   function renderHeat() {
     var main = $('mmain'), tok = st.token;
     heatW = 0;
-    main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mkt.heat')) + '</h2><div class="msub" id="hmSub"></div></div></div>' +
+    main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mkt.ov')) + '</h2><div class="msub" id="hmSub"></div></div></div>' +
       '<div class="hm-bar"><div class="modes hm-span" role="radiogroup">' + [1, 7].map(function (d) {
         return '<button type="button" class="mode" role="radio" data-act="hspan" data-d="' + d + '" aria-checked="' + (heatSpan === d) + '">' + esc(t('mkt.heatD' + d)) + '</button>';
-      }).join('') + '</div><div class="hm-legend" id="hmLegend"></div>' +
-      '<button type="button" class="mbtn" data-act="htable">' + esc(t(heatTable ? 'mkt.heatMap' : 'mkt.heatTable')) + '</button></div>' +
-      '<div class="hm" id="hm"><p class="mnote">' + esc(t('mkt.loading')) + '</p></div>' + qTip(t('mkt.heatNote'), t('q.heat'));
-    loadHeat().then(function () { if (tok === st.token) drawHeat(); }, function (e) {
-      if (tok === st.token) $('hm').innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', e.message)) + '</p>';
+      }).join('') + '</div><button type="button" class="mbtn" data-act="htable">' + esc(t(heatTable ? 'mkt.heatMap' : 'mkt.heatTable')) + '</button></div>' +
+      '<div class="ovw" id="ovw">' + (heatTable ? '<div class="hm-table" id="hm"></div>' : '<p class="mnote">' + esc(t('mkt.loading')) + '</p>') + '</div>' +
+      qTip(t('mkt.heatNote') + ' ' + t('mkt.ovNote'), t('q.heat'));
+    loadHeat().then(function () {
+      if (tok !== st.token) return;
+      $('hmSub').textContent = t('mkt.ovSub', heat.date, api.regionName(heat.region));
+      if (!heatTable) $('ovw').innerHTML = '<div class="ov">' + ovCols() + '</div>';
+      drawHeat();
+    }, function (e) {
+      if (tok === st.token) $('ovw').innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', e.message)) + '</p>';
     });
   }
   function heatLegend() {
@@ -519,30 +526,41 @@
     for (n = 0; n < 4; n++) cells.push([HEAT_UP[n], '+' + nf(b[n], b[n] % 1 ? 1 : 0) + '%']);
     return cells.map(function (c) { return '<span class="hm-lg"><i style="background:' + c[0] + '"></i>' + esc(c[1]) + '</span>'; }).join('');
   }
+  // only the largest items: the next one joins while its tile would still be at least HEAT_MIN_AREA px;
+  // tile area follows ISK traded to the power HEAT_POW, so a few giants cannot fill the map
+  var HEAT_MIN_AREA = 2600, HEAT_MIN_N = 12, HEAT_POW = 0.5;
+  function heatPick(rows, area) {
+    var sum = 0, n = 0;
+    for (; n < rows.length; n++) {
+      sum += rows[n].v;
+      if (n >= HEAT_MIN_N && rows[n].v / sum * area < HEAT_MIN_AREA) break;
+    }
+    return rows.slice(0, n);
+  }
   function drawHeat() {
     var box = $('hm');
     if (!box || !heat) return;
-    var narrow = box.clientWidth < 640, rows = heatRows();
-    if (narrow && !heatTable) rows = rows.slice(0, 150);   // tiles stay big enough to tap
-    $('hmSub').textContent = t('mkt.heatSub', heat.date, api.regionName(heat.region), rows.length);
-    $('hmLegend').innerHTML = heatLegend();
+    var all = heatRows();
     if (heatTable) {
-      box.style.height = '';
-      box.className = 'hm-table';
+      $('hmSub').textContent = t('mkt.ovSub', heat.date, api.regionName(heat.region)) + ' · ' + t('mkt.heatTop', all.length);
       box.innerHTML = '<table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.item')) + '</th><th>' + esc(t('mkt.heatSec')) + '</th><th class="num">' +
         esc(t('mkt.heatPrice')) + '</th><th class="num">' + esc(t('mkt.heatD1')) + '</th><th class="num">' + esc(t('mkt.heatD7')) + '</th><th class="num">' + esc(t('mkt.heatIsk')) + '</th></tr></thead><tbody>' +
-        rows.map(function (r) {
+        all.map(function (r) {
           return '<tr data-item="' + r.k + '"><td class="cname">' + esc(itemName(r.k)) + '</td><td>' + esc(heatSecName(r.sec)) + '</td><td class="num">' + fullIsk(r.p) +
             '</td><td class="num">' + esc(signPct(r.d1)) + '</td><td class="num">' + esc(signPct(r.d7)) + '</td><td class="num">' + isk(r.v) + '</td></tr>';
         }).join('') + '</tbody></table>';
       return;
     }
-    box.className = 'hm';
-    var main = $('mmain'), W = box.clientWidth;
-    var mb = main.getBoundingClientRect(), promo = document.getElementById('promo'), bottom = mb.bottom;
-    if (promo && !promo.hidden && promo.offsetHeight) bottom = Math.min(bottom, promo.getBoundingClientRect().top);   // the banner strip lies over the main area
-    var room = bottom - box.getBoundingClientRect().top - 12;   // fill the visible area on wide screens
-    var H = Math.round(narrow ? Math.max(380, W * 1.7) : Math.max(380, Math.min(W * 0.75, room)));
+    // the key-price card already holds the largest items (skill injectors)
+    var key = {};
+    (heat.k || []).forEach(function (r) { key[r[0]] = 1; });
+    all = all.filter(function (r) { return !key[I.t[r.k][0]]; }).map(function (r) {
+      return { k: r.k, sec: r.sec, d1: r.d1, d7: r.d7, v: Math.pow(r.v, HEAT_POW) };
+    });
+    var main = $('mmain'), W = box.clientWidth, H = Math.round(Math.max(260, Math.min(W * 0.75, 480)));
+    var rows = heatPick(all, W * H * 0.8);
+    $('hmTop').textContent = t('mkt.heatTop', rows.length);
+    $('hmLegend').innerHTML = heatLegend();
     heatW = W; heatMainH = main.clientHeight;
     var secs = {};
     rows.forEach(function (r) { var s = secs[r.sec] = secs[r.sec] || { sec: r.sec, v: 0, rows: [] }; s.rows.push(r); s.v += r.v; });
@@ -555,15 +573,14 @@
       html += '<div class="hm-sec" style="left:' + px(x) + ';top:' + px(y) + ';width:' + px(w) + ';height:' + px(h) + '">' +
         (head ? '<div class="hm-sh">' + esc(heatSecName(S.it.sec)) + '</div>' : '') + '</div>';
       squarify(S.it.rows, x + 1, y + head + 1, w - 2, h - head - 2).forEach(function (R) {
-        // the item first: its name where it fits, its icon where it does not; the change only where room is left
+        // the name where it fits, the change only where room is left; a tile too small for both stays plain
         var r = R.it, c = heatChg(r), name = itemName(r.k), area = R.w * R.h;
         var fs = Math.max(9.5, Math.min(22, Math.sqrt(area) / 6.5)), lh = fs * 1.15;
         var showName = R.w >= 44 && R.h >= lh + 6, showPct = showName && R.w >= 64 && R.h >= lh * 2.9 + 6;
         var lines = showName ? Math.max(1, Math.min(3, Math.floor((R.h - 6 - (showPct ? lh : 0)) / lh))) : 0;
         html += '<button type="button" class="hm-t" data-item="' + r.k + '" aria-label="' + esc(name + ' ' + signPct(c)) + '" style="left:' + px(R.x) + ';top:' + px(R.y) +
           ';width:' + px(R.w) + ';height:' + px(R.h) + ';background:' + heatColor(c) + ';font-size:' + px(fs) + ';--l:' + lines + '">' +
-          (showName ? '<span class="hm-n">' + esc(name) + '</span>' : '') + (showPct ? '<span class="hm-p">' + esc(signPct(c)) + '</span>' : '') +
-          (showName ? '' : heatIcon(r.k, R.w, R.h)) + '</button>';
+          (showName ? '<span class="hm-n">' + esc(name) + '</span>' : '') + (showPct ? '<span class="hm-p">' + esc(signPct(c)) + '</span>' : '') + '</button>';
       });
     });
     box.style.height = H + 'px';
@@ -574,12 +591,7 @@
       document.fonts.ready.then(function () { heatFontWait = false; if (heat && !heatTable && $('hm') && st.page && st.page.board === 'heat') drawHeat(); });
     }
   }
-  function heatIcon(k, w, h) {
-    if (w < 14 || h < 14) return '';
-    var s = Math.floor(Math.min(48, w - 4, h - 4));
-    return '<img class="hm-i" alt="" decoding="async" width="' + s + '" height="' + s + '" src="https://images.evetech.net/types/' + I.t[k][0] + '/icon?size=' + (s > 20 ? 64 : 32) + '">';
-  }
-  // names never break inside a word: a word wider than its tile shrinks the font, down to HEAT_MIN_FS, else the icon takes its place
+  // names never break inside a word: a word wider than its tile shrinks the font, down to HEAT_MIN_FS, else the tile stays plain
   var HEAT_MIN_FS = 9.5;
   function fitHeat(box) {
     var over = [];
@@ -590,8 +602,90 @@
       var p = b.querySelector('.hm-p');
       if (p) p.remove();
       o[0].remove();
-      b.insertAdjacentHTML('beforeend', heatIcon(+b.dataset.item, parseFloat(b.style.width), parseFloat(b.style.height)));
     });
+  }
+
+  // ---------- overview cards beside the heatmap: movers, key prices, minerals, ISK supply ----------
+  // data/heat.json keys mv, s0, mi, mn, k, mer (tools/build_heat.py); a card without its data is left out
+  function ovCols() {
+    return '<div class="ov-col">' + ovMinerals() + ovIsk() + '</div><div class="ov-col">' + ovMovers() + ovKey() + '</div>' +
+      '<div class="ov-col">' + ovCard(t('mkt.heat'), '', '<div class="hm" id="hm"></div><div class="hm-legend" id="hmLegend"></div>', 'hmTop') + ovSpikes() + '</div>';
+  }
+  function ovCard(title, sub, body, subId) {
+    return '<section class="ov-card"><div class="ov-hd"><h3 class="ov-h">' + esc(title) + '</h3>' +
+      (sub || subId ? '<span class="ov-sub"' + (subId ? ' id="' + subId + '"' : '') + '>' + esc(sub) + '</span>' : '') + '</div>' + body + '</section>';
+  }
+  function ovSpikes() {
+    if (!heat.vs || !heat.vs.length) return '';
+    return ovCard(t('mkt.ovSpike'), t('mkt.ovSpikeSub'), ovTable([t('mkt.item'), t('mkt.ovUnits'), t('mkt.ovUsual'), t('mkt.heatD1')], heat.vs.map(function (r) {
+      var k = byType[r[0]];
+      return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(qty(r[2])) + '</td><td class="cnum ov-x">×' + esc(nf(r[3], 1)) +
+        '</td><td class="cnum">' + chgHtml(r[4] == null ? null : r[4] / 100) + '</td></tr>';
+    })));
+  }
+  function ovBack(a, n) { var i = a.length - 1 - n; return i >= 0 && a[i] ? a[a.length - 1] / a[i] - 1 : null; }
+  function ovPts(a) { return a.map(function (v, i) { return [i, v]; }); }
+  function ovDay(iso, n) { return Math.round(Date.parse(iso + 'T00:00:00Z') / 864e5) + (n || 0); }
+  function ovName(k) { return '<td class="cname"><span class="iname">' + icon(k, 20) + '<span>' + esc(itemName(k)) + '</span></span></td>'; }
+  function ovTable(head, rows, sp) {   // sp: the last column holds sparklines
+    return '<table class="mtable ov-t"><thead><tr>' + head.map(function (h, i) {
+      return '<th class="' + (!i ? 'cname' : sp && i === head.length - 1 ? 'ov-sp' : 'cnum') + '">' + esc(h) + '</th>';
+    }).join('') +
+      '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+  }
+  // a wide line for an index: the series stretched to the card width
+  function ovTrend(a) {
+    if (!a || a.length < 2) return '';
+    var W = 300, H = 56, lo = Math.min.apply(null, a), hi = Math.max.apply(null, a), span = hi - lo || hi * 0.01 || 1;
+    var xy = a.map(function (v, i) { return (i / (a.length - 1) * W).toFixed(1) + ',' + (4 + (1 - (v - lo) / span) * (H - 8)).toFixed(1); }).join(' ');
+    return '<svg class="ov-trend" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polygon fill="' + C.band + '" points="0,' + H + ' ' + xy + ' ' + W + ',' + H + '"/>' +
+      '<polyline fill="none" stroke="' + C.line + '" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="' + xy + '"/></svg>';
+  }
+  function ovStat(value, unit, chgs) {
+    return '<div class="ov-stat"><b class="ov-big">' + esc(value) + (unit ? '<small>' + esc(unit) + '</small>' : '') + '</b>' + chgs.map(function (c) {
+      return '<span class="ov-chg"><span class="mdim">' + esc(c[0]) + '</span> ' + chgHtml(c[1]) + '</span>';
+    }).join('') + '</div>';
+  }
+  function ovMovers() {
+    var mv = heat.mv && heat.mv[String(heatSpan)];
+    if (!mv) return '';
+    var rows = function (list) {
+      return list.map(function (r) { var k = byType[r[0]]; return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(r[1])) + '</td><td class="cnum">' + chgHtml(r[2] / 100) + '</td></tr>'; });
+    };
+    var head = function (label) { return [label, t('mkt.price'), t('mkt.heatD' + heatSpan)]; };
+    return ovCard(t('mkt.ovMovers'), t('mkt.ovMoversSub'), ovTable(head(t('mkt.ovUp')), rows(mv.u)) + ovTable(head(t('mkt.ovDown')), rows(mv.d)));
+  }
+  function ovKey() {
+    if (!heat.k) return '';
+    return ovCard(t('mkt.ovKey'), '', ovTable([t('mkt.item'), t('mkt.price'), t('mkt.heatD7'), t('mkt.ovD30'), t('d90')], heat.k.map(function (r) {
+      var k = byType[r[0]], p = r[2];
+      return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(p[p.length - 1])) + '</td><td class="cnum">' + chgHtml(ovBack(p, 7)) +
+        '</td><td class="cnum">' + chgHtml(ovBack(p, 30)) + '</td><td class="ov-sp">' + spark(ovPts(p)) + '</td></tr>';
+    }), true));
+  }
+  function ovMinerals() {
+    if (!heat.mi || !heat.mn) return '';
+    var ix = heat.mi;
+    return ovCard(t('mkt.ovMin'), t('mkt.ovBase', day(ovDay(heat.s0), { month: 'short', day: 'numeric' })),
+      ovStat(nf(ix[ix.length - 1], 1), '', [[t('mkt.heatD1'), ovBack(ix, 1)], [t('mkt.heatD7'), ovBack(ix, 7)], [t('mkt.ovD30'), ovBack(ix, 30)]]) + ovTrend(ix) +
+      ovTable([t('mkt.item'), t('mkt.price'), t('mkt.heatD7'), t('mkt.ovD30'), t('d90')], heat.mn.map(function (r) {
+        var k = byType[r[0]], p = r[1];
+        return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(p[p.length - 1])) + '</td><td class="cnum">' + chgHtml(ovBack(p, 7)) +
+          '</td><td class="cnum">' + chgHtml(ovBack(p, 30)) + '</td><td class="ov-sp">' + spark(ovPts(p)) + '</td></tr>';
+      }), true));
+  }
+  function ovIsk() {
+    var m = heat.mer;
+    if (!m || !m.isk || !m.isk.length) return '';
+    var v = m.isk, last = ovDay(m.s0, v.length - 1), cur = ovDay(m.m + '-01'), prev = ovDay(m.m + '-01', -1);
+    var mon = function (d) { return day(d, { month: 'short' }); };
+    var row = function (label, a, b) { return '<tr><td class="cname">' + esc(label) + '</td><td class="cnum">' + esc(a) + '</td><td class="cnum">' + esc(b) + '</td></tr>'; };
+    var net = function (i, o) { return (i - o > 0 ? '+' : '') + isk(i - o); };
+    return ovCard(t('mkt.ovIsk'), t('mkt.ovAsOf', day(last, { year: 'numeric', month: 'short', day: 'numeric' })),
+      ovStat(isk(v[v.length - 1] * 1e9), ' ISK', [[t('mkt.ovD30'), ovBack(v, 30)], [t('mkt.ovY1'), ovBack(v, v.length - 1)]]) + ovTrend(v) +
+      (m.in ? '<table class="mtable ov-t"><thead><tr><th class="cname"></th><th class="cnum">' + esc(mon(prev)) + '</th><th class="cnum">' + esc(mon(cur)) + '</th></tr></thead><tbody>' +
+        row(t('mkt.ovFaucet'), isk(m.in0), isk(m.in)) + row(t('mkt.ovSink'), isk(m.out0), isk(m.out)) + row(t('mkt.ovNet'), net(m.in0, m.out0), net(m.in, m.out)) + '</tbody></table>' : '') +
+      '<p class="mkt-src">' + esc(t('mkt.ovMer', day(cur, { year: 'numeric', month: 'long' }))) + '</p>');
   }
   function heatTip(e) {
     var tip = $('hmTip'), b = e.target.closest && e.target.closest('.hm-t');
@@ -601,7 +695,7 @@
     heat.t.some(function (x) { if (byType[x[0]] === k) { r = x; return true; } return false; });
     if (!r) { tip.hidden = true; return; }
     tip.innerHTML = '<b>' + esc(itemName(k)) + '</b><span class="mdim">' + esc(heatSecName(r[1])) + '</span>' +
-      '<span>' + esc(t('mkt.heatPrice')) + ' ' + fullIsk(r[3]) + '</span><span>' + esc(t('mkt.heatD1')) + ' ' + esc(signPct(r[4])) + ' · ' + esc(t('mkt.heatD7')) + ' ' + esc(signPct(r[5])) + '</span>' +
+      '<span>' + esc(t('mkt.price')) + ' ' + fullIsk(r[3]) + '</span><span>' + esc(t('mkt.heatD1')) + ' ' + esc(signPct(r[4])) + ' · ' + esc(t('mkt.heatD7')) + ' ' + esc(signPct(r[5])) + '</span>' +
       '<span>' + esc(t('mkt.heatIsk')) + ' ' + isk(r[2]) + ' · ' + esc(t('mkt.heatUnits', qty(r[6]))) + '</span>';
     tip.hidden = false;
     var box = $('hm').getBoundingClientRect(), x = e.clientX - box.left + 14, y = e.clientY - box.top + 14;

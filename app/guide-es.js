@@ -73,7 +73,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Leer el mercado',
       steps: [
-        'La pestaña <b>Mercado</b> se abre en el <b>mapa de calor</b>: objetos negociados en The Forge por sector, tamaño según el ISK negociado al día, verde sube y rojo baja en 1 o 7 días. Una casilla abre ese objeto.',
+        'La pestaña <b>Mercado</b> se abre en el <b>panorama del mercado</b>. A la izquierda, el índice de minerales y la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de CCP. En el centro, mayores movimientos y precios de PLEX e inyectores de habilidades. A la derecha, el mapa de calor de los objetos con más ISK negociado en The Forge por sector (casilla más grande, más ISK; verde sube y rojo baja en 1 o 7 días) y, debajo, los picos de volumen: unidades del día frente a lo habitual. Una casilla o una fila abre ese objeto.',
         'Abre la pestaña <b>Mercado</b> y busca un objeto. Funcionan todos los idiomas de la página y el inglés.',
         'Una tabla muestra venta, compra, margen, media negociada de 7 días, unidades al día y una valoración de fiabilidad para Jita, Amarr, Dodixie, Rens y Hek.',
         'Venta y compra son el precio del 2 % del volumen de un día recorriendo el libro de órdenes, no la primera orden suelta. Si arriba hay una orden pequeña, el precio lleva la marca <b>por volumen</b>.',

@@ -73,7 +73,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Lire le marché',
       steps: [
-        'L’onglet <b>Marché</b> s’ouvre sur la <b>carte de chaleur</b> : objets échangés dans The Forge par secteur, taille selon les ISK échangés par jour, vert en hausse et rouge en baisse sur 1 ou 7 jours. Une case ouvre l’objet.',
+        'L’onglet <b>Marché</b> s’ouvre sur l’<b>aperçu du marché</b>. À gauche, l’indice des minéraux et la masse monétaire ISK avec sources et puits du rapport économique mensuel de CCP. Au centre, les plus fortes variations et les prix du PLEX et des injecteurs de compétences. À droite, la carte de chaleur des objets aux plus gros échanges dans The Forge par secteur (case plus grande, plus d’ISK ; vert en hausse, rouge en baisse sur 1 ou 7 jours) et, en dessous, les pics de volume : unités du jour face à l’habituel. Une case ou une ligne ouvre l’objet.',
         'Ouvrez l’onglet <b>Marché</b> et cherchez un objet. Toutes les langues de la page et l’anglais fonctionnent.',
         'Un tableau montre vente, achat, marge, moyenne échangée sur 7 jours, unités par jour et une note de fiabilité pour Jita, Amarr, Dodixie, Rens et Hek.',
         'Vente et achat sont le prix de 2 % d’une journée de volume en parcourant le carnet d’ordres, pas le seul premier ordre. Quand un petit ordre est en tête, le prix est marqué <b>au volume</b>.',

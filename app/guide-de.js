@@ -73,7 +73,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Den Markt lesen',
       steps: [
-        'Der Tab <b>Markt</b> öffnet mit der <b>Heatmap</b>: in The Forge gehandelte Gegenstände nach Bereichen, Kachelgröße nach ISK-Umsatz pro Tag, grün steigend und rot fallend über 1 oder 7 Tage. Eine Kachel öffnet den Gegenstand.',
+        'Der Tab <b>Markt</b> öffnet mit dem <b>Marktüberblick</b>. Links: Mineralienindex und ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP. Mitte: größte Bewegungen, Preise für PLEX und Skill-Injektoren. Rechts: die Heatmap der umsatzstärksten Gegenstände in The Forge nach Bereichen (größere Kachel, mehr Umsatz; grün steigend, rot fallend über 1 oder 7 Tage), darunter Volumenspitzen, die Stückzahl des Tages gegen das Übliche. Eine Kachel oder Zeile öffnet den Gegenstand.',
         'Den Tab <b>Markt</b> öffnen und einen Gegenstand suchen. Alle Sprachen der Seite und Englisch funktionieren.',
         'Eine Tabelle zeigt Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag und eine Verlässlichkeitsbewertung für Jita, Amarr, Dodixie, Rens und Hek.',
         'Verkauf und Kauf sind der Preis für 2 % einer Tagesmenge, durch das Orderbuch gerechnet, nicht der einzelne oberste Auftrag. Liegt oben ein kleiner Auftrag, steht beim Preis <b>nach Volumen</b>.',

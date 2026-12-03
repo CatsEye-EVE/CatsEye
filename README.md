@@ -27,7 +27,7 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
 | [Faction warfare](#faction-warfare) | Occupiers, contested and vulnerable systems, frontline classes |
-| [Market](#market) | Heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
+| [Market](#market) | Market overview with top movers, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=en) | Every part step by step with real examples. The **?** button at the top of the map opens it |
 
@@ -170,7 +170,8 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 
 | Part | Content |
 |---|---|
-| Heatmap | The first screen: items traded in The Forge by sector, tile size by ISK traded a day, green up and red down over 1 or 7 days, rebuilt daily from ESI history; a tile opens the item |
+| Market overview | The first screen of the Market tab. Left: an index of the 8 minerals in The Forge with 90 days of history, and ISK supply with faucets and sinks from CCP's Monthly Economic Report, about a month behind. Middle: top movers among items trading 1B ISK a day or more, prices of PLEX, Large Skill Injector and Skill Extractor. Right: the heatmap, and volume spikes (units traded that day against the median of the 7 days before) |
+| Heatmap | The items with the most ISK traded in The Forge, by sector; tile size by ISK traded a day, taken as a square root so a few giants cannot fill it; green up and red down over 1 or 7 days, rebuilt daily from ESI history; a tile opens the item |
 | Hubs | Sell, buy, margin, 7-day traded average, units per day, stock near the best price and a confidence rating, hub by hub |
 | Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |
 | Profit per jump | One load to each other hub in a Blockade Runner, Deep Space Transport, Freighter or Jump Freighter: jumps by gates (shortest or highsec only), through Thera and Turnur or by jump drive, then units, profit and how full the hold is |

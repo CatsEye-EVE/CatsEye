@@ -73,7 +73,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Reading the market',
       steps: [
-        'The <b>Market</b> tab opens on the <b>heatmap</b>: items traded in The Forge by sector, tile size by ISK traded a day, green up and red down over 1 or 7 days. Click a tile to open that item.',
+        'The <b>Market</b> tab opens on the <b>market overview</b>. Left: the mineral index, and ISK supply with faucets and sinks from CCP\'s Monthly Economic Report. Middle: top movers, PLEX and skill injector prices. Right: a heatmap of the items with the most ISK traded in The Forge by sector (bigger tile, more ISK; green up and red down over 1 or 7 days), and below it volume spikes, units traded that day against the usual. Click a tile or a row to open that item.',
         'Open the <b>Market</b> tab and search for an item. Every supported language and English work.',
         'One table shows sell, buy, margin, the 7-day traded average, units per day and a confidence rating for Jita, Amarr, Dodixie, Rens and Hek.',
         'Sell and buy are the price of 2% of a day\'s volume walked down the order book, not the single top order. When a small order sits on top, the price is tagged <b>by volume</b>.',
