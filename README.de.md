@@ -52,8 +52,8 @@ Belebte Systeme bekommen größere, rötere Kreise. Eine kleine Skala auf der Ka
 und die Legende listet die aktivsten Systeme. In den Modi Souveränität und Koalitionen blendet ein Klick auf
 eine Zeile der Legende diese Farbe aus; ein Knopf holt alle zurück.
 
-Ebenen: Turnur- und Thera-Verbindungen (EVE-Scout, live), Chancen für Pochven-Ausgänge (C729),
-Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Gatecamps und Ganks.
+Ebenen: Gatecamps und Ganks, Thera- und Turnur-Verbindungen (EVE-Scout, live),
+Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Chancen für Pochven-Ausgänge (C729).
 
 | Bedienung | Wirkung |
 |---|---|

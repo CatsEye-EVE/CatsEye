@@ -52,8 +52,8 @@ Los sistemas con actividad reciben círculos más grandes y más rojos. Una pequ
 cifras reales, y la leyenda lista los sistemas más activos. En los modos de soberanía y coaliciones, un clic en
 una fila de la leyenda oculta ese color; un botón los devuelve todos.
 
-Capas: conexiones de Turnur y Thera (EVE-Scout, en vivo), probabilidades de salida de Pochven (C729), combates
-de soberanía (ADM, ventana de vulnerabilidad), gatecamps y ganks.
+Capas: gatecamps y ganks, conexiones de Thera y Turnur (EVE-Scout, en vivo), combates de soberanía
+(ADM, ventana de vulnerabilidad), probabilidades de salida de Pochven (C729).
 
 | Control | Acción |
 |---|---|

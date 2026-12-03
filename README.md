@@ -50,8 +50,8 @@ Busy systems get bigger, redder circles. A small scale on the map gives the real
 legend lists the busiest systems. In sovereignty and coalition mode a click on a legend row hides that
 colour; one button brings them all back.
 
-Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovereignty hub fights
-(ADM, vulnerability window), gate camps and ganks.
+Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereignty hub fights
+(ADM, vulnerability window), Pochven C729 exit odds.
 
 | Control | Action |
 |---|---|

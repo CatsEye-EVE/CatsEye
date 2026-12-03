@@ -6,7 +6,7 @@
     { id: 'start', h: 'Primeros pasos',
       p: ['Cat\'s Eye existe como página web sin instalación y como app de Windows que lee 90 días de killmails en tu propio PC. Las dos se ven igual.'],
       list: [
-        'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, marcadores) y las capas (Turnur, Thera, salidas de Pochven, combates de soberanía, gatecamps y ganks).',
+        'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, marcadores) y las capas (gatecamps y ganks, Thera, Turnur, combates de soberanía, salidas de Pochven).',
         '<b>Arriba a la derecha</b>, la insignia EN VIVO dice lo recientes que son los datos; al pulsarla muestra de qué hora es cada parte y la hora del servidor (EVE). El icono de una persona con un número es cuánta gente tiene Cat\'s Eye abierto, el de dos personas es la sala compartida, la flecha circular actualiza y el signo de interrogación abre esta guía.',
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
         'El <b>panel derecho</b> apila ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel llevan directo a cada ventana.'

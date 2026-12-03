@@ -2705,7 +2705,7 @@
     if (!window.WC_HASH || !('serviceWorker' in navigator) || !(location.protocol === 'https:' || (location.protocol === 'http:' && local))) return;
     navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
       var urls = [].slice.call(document.querySelectorAll('script[src*="?v="], link[href*="?v="], img[src*="?v="]')).map(function (el) { return el.src || el.href; });
-      if (reg.active) reg.active.postMessage({ warm: urls });
+      if (reg.active) reg.active.postMessage({ warm: urls, page: location.href.split('#')[0] });
     }).catch(function () { /* no worker: the browser cache still applies */ });
   }
   // web only: Windows app button, resolves the .exe from releases/latest on click

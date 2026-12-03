@@ -53,17 +53,27 @@ self.addEventListener('fetch', function (e) {
     });
   }));
 });
-// tagged addresses the page loaded before this worker took over; they come from the browser cache
+// what the page loaded before this worker took over: its tagged files (from the browser cache) and the page
+// itself, so the first visit already opens offline
 self.addEventListener('message', function (e) {
   var urls = (e.data && Array.isArray(e.data.warm)) ? e.data.warm : [];
+  var page = e.data && typeof e.data.page === 'string' ? e.data.page : '';
   e.waitUntil(caches.open(CACHE).then(function (cache) {
-    return Promise.all(urls.map(function (u) {
+    var jobs = [];
+    if (page) {
+      var preq;
+      try { preq = new Request(page); } catch (err) { preq = null; }
+      if (preq && own(preq) && !tagged(preq)) jobs.push(cache.match(plainKey(preq)).then(function (hit) {
+        return hit || fetch(preq).then(function (res) { return res.ok && res.type === 'basic' ? cache.put(plainKey(preq), res) : null; }, function () { return null; });
+      }));
+    }
+    return Promise.all(jobs.concat(urls.map(function (u) {
       var req;
       try { req = new Request(u); } catch (err) { return null; }
       if (!tagged(req)) return null;
       return cache.match(req).then(function (hit) {
         return hit || fetch(req).then(function (res) { return res.ok ? keep(cache, req, res) : null; }, function () { return null; });
       });
-    }));
+    })));
   }));
 });

@@ -6,7 +6,7 @@
     { id: 'start', h: 'Erste Schritte',
       p: ['Cat\'s Eye gibt es als Webseite ohne Installation und als Windows-App, die 90 Tage Killmails auf dem eigenen PC liest. Beide sehen gleich aus.'],
       list: [
-        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Lesezeichen) und die Ebenen (Turnur, Thera, Pochven-Ausgänge, Souveränitätskämpfe, Gatecamps und Ganks).',
+        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Lesezeichen) und die Ebenen (Gatecamps und Ganks, Thera, Turnur, Souveränitätskämpfe, Pochven-Ausgänge).',
         '<b>Oben rechts</b> zeigt das LIVE-Abzeichen, wie frisch die Daten sind; ein Klick zeigt, von wann jeder Teil ist, und die Serverzeit (EVE). Das Personen-Symbol mit Zahl zeigt, wie viele Leute Cat\'s Eye gerade offen haben, das Symbol mit zwei Personen ist der geteilte Raum, der Kreispfeil aktualisiert, das Fragezeichen öffnet diese Anleitung.',
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel springen direkt zum Fenster.'

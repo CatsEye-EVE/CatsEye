@@ -52,8 +52,8 @@ Les systèmes actifs reçoivent des cercles plus grands et plus rouges. Une peti
 vrais chiffres, et la légende liste les systèmes les plus actifs. En modes souveraineté et coalitions, un clic
 sur une ligne de la légende masque cette couleur ; un bouton les réaffiche toutes.
 
-Calques : liaisons de Turnur et Thera (EVE-Scout, en direct), chances de sortie de Pochven (C729), combats de
-souveraineté (ADM, fenêtre de vulnérabilité), gatecamps et ganks.
+Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct), combats de souveraineté
+(ADM, fenêtre de vulnérabilité), chances de sortie de Pochven (C729).
 
 | Commande | Action |
 |---|---|

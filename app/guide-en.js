@@ -6,7 +6,7 @@
     { id: 'start', h: 'Getting started',
       p: ['Cat\'s Eye comes as a web page that needs no install and as a Windows app that reads 90 days of killmails on your own PC. Both look the same.'],
       list: [
-        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, bookmarks) and the layers (Turnur, Thera, Pochven exits, sov fights, gate camps and ganks).',
+        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, bookmarks) and the layers (gate camps and ganks, Thera, Turnur, sov fights, Pochven exits).',
         'At the <b>top right</b>, the LIVE badge says how fresh the data is; click it for the time each part is from and the server time (EVE). The person icon with a number is how many people have Cat\'s Eye open, the two-person icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> stacks windows such as the system card, the route and the jump route. The buttons at its top take you straight to a window.'
