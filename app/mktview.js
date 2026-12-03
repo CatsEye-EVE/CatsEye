@@ -650,10 +650,11 @@
     var mv = heat.mv && heat.mv[String(heatSpan)];
     if (!mv) return '';
     var rows = function (list) {
+      if (!list.length) return ['<tr><td class="mdim" colspan="3">' + esc(t('mkt.ovNone')) + '</td></tr>'];
       return list.map(function (r) { var k = byType[r[0]]; return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(r[1])) + '</td><td class="cnum">' + chgHtml(r[2] / 100) + '</td></tr>'; });
     };
     var head = function (label) { return [label, t('mkt.price'), t('mkt.heatD' + heatSpan)]; };
-    return ovCard(t('mkt.ovMovers'), t('mkt.ovMoversSub'), ovTable(head(t('mkt.ovUp')), rows(mv.u)) + ovTable(head(t('mkt.ovDown')), rows(mv.d)));
+    return ovCard(t('mkt.ovMovers'), t(heat.chk && heat.chk.mv ? 'mkt.ovMoversChk' : 'mkt.ovMoversSub'), ovTable(head(t('mkt.ovUp')), rows(mv.u)) + ovTable(head(t('mkt.ovDown')), rows(mv.d)));
   }
   function ovKey() {
     if (!heat.k) return '';

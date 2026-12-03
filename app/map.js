@@ -2532,6 +2532,7 @@
     document.querySelectorAll('[data-ta]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.ta)); });
     $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip'); $('sideGrip').title = t('grip.tip');
     $('refresh').title = t('refresh');
+    document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.title = t('brandTip'); });
     buildNav();
     document.title = isDesktop && window.WC_VERSION ? "Cat's Eye " + window.WC_VERSION : t('docTitle');
     var shipSel = $('ship'), jdc = $('jdc'), whSize = $('whSize');
@@ -3144,6 +3145,7 @@
     renderAll();
     resize();
     renderVersion();
+    document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.addEventListener('click', function () { location.reload(); }); });
     initDownload();
     initCache();
     initDraw();

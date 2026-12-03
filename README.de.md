@@ -174,7 +174,7 @@ Der Markt-Tab neben der Karte deckt Jita, Amarr, Dodixie, Rens und Hek ab.
 
 | Teil | Inhalt |
 |---|---|
-| Marktüberblick | Der erste Bildschirm des Markt-Tabs. Links: ein Index der 8 Mineralien in The Forge mit 90 Tagen Verlauf und die ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP, etwa einen Monat im Rückstand. Mitte: größte Bewegungen unter Gegenständen ab 1B ISK Umsatz pro Tag, Preise für PLEX, Large Skill Injector und Skill Extractor. Rechts: die Heatmap und Volumenspitzen (Stückzahl des Tages gegen den Median der 7 Tage davor) |
+| Marktüberblick | Der erste Bildschirm des Markt-Tabs. Links: ein Index der 8 Mineralien in The Forge mit 90 Tagen Verlauf und die ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP, etwa einen Monat im Rückstand. Mitte: größte Bewegungen unter Gegenständen ab 1B ISK Umsatz pro Tag, geprüft an den Abschlüssen und am Jita-Orderbuch, Preise für PLEX, Large Skill Injector und Skill Extractor. Rechts: die Heatmap und Volumenspitzen (Stückzahl des Tages gegen den Median der 7 Tage davor) |
 | Heatmap | Die umsatzstärksten Gegenstände in The Forge nach Bereichen; Kachelgröße nach ISK-Umsatz pro Tag, als Quadratwurzel, damit wenige Riesen nicht alles füllen; grün steigend und rot fallend über 1 oder 7 Tage, täglich aus der ESI-Historie neu berechnet; eine Kachel öffnet den Gegenstand |
 | Hubs | Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag, Bestand nahe dem besten Preis und eine Verlässlichkeitsbewertung, Hub für Hub |
 | Hub zu Hub | Was Kaufen an einem Hub und Verkaufen an einem anderen bringt, als Verkaufsauftrag oder in Kaufaufträge, vor dem Transport |

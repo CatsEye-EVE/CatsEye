@@ -17,11 +17,15 @@ Output
    "t": [[typeId, sector market group id, ISK traded a day (7-day mean), average price on date,
           change vs the day before (%), change vs 7 days before (%), units on date], ...],
    "mv": {"1": {"u": [row, ...], "d": [...]}, "7": {...}}   top movers over 1 and 7 days, up and down,
-          row = [typeId, average price on date, change (%), median ISK traded a day];
-          only items traded on all 8 days with a median of at least MOVER_ISK a day
+          row = [typeId, average price on date, change (%), median ISK traded a day]; a move is listed only when
+          real trades carry it (see checked_movers): traded on all 8 days with a median of at least MOVER_ISK
+          a day, at least MIN_TRADES trades on the days compared, the move also against the median of the
+          week (not one odd day), and the Jita 4-4 order book at build time on the same side of that level
    "vs": [[typeId, average price on date, units on date, units / median units of the 7 days before,
            change vs the day before (%)], ...]   volume spikes, largest ratio first (at least SPIKE_MIN);
-          only items traded on each of the 7 days before with a median of at least MOVER_ISK a day there
+          only items traded on each of the 7 days before with a median of at least MOVER_ISK a day there,
+          with at least MIN_TRADES trades that day and SPIKE_MIN times the usual number of trades
+   "chk": {"mv": true when the order book check ran, "day": rows of REGION in the newest file}
    "s0": "YYYY-MM-DD"   first day of the SERIES-day price series below (the last one is "date")
    "mi": [mineral index, ...]   ISK value of a fixed basket (mean daily units over the window), first day = 100
    "mn": [[typeId, [average price, ...]], ...]   MINERALS in The Forge
@@ -33,6 +37,8 @@ Output
   Blueprints, apparel, SKINs, personalization and special edition items are left out, and so are items
   whose average price did not move on any traded day of the week (loot sold into fixed NPC buy orders).
   A missing price in a series repeats the day before.
+  EVE Ref fills a day's file in steps during the next day: a file with fewer than COMPLETE times the rows of
+  the day before is taken as not out yet, and files of the last two days are never kept in --cache.
 """
 import argparse
 import bz2
@@ -43,6 +49,7 @@ import json
 import statistics
 import sys
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -59,6 +66,10 @@ UA = 'CatsEye-heatmap (github.com/CatsEye-EVE/CatsEye)'
 MOVER_ISK = 1e9
 MOVERS = 8
 SPIKE_MIN = 2
+MIN_TRADES = 10
+COMPLETE = 0.8
+JITA = 60003760
+ESI_ORDERS = 'https://esi.evetech.net/latest/markets/{r}/orders/?type_id={t}&order_type=all&page={p}'
 SERIES = 90
 MINERALS = [34, 35, 36, 37, 38, 39, 40, 11399]
 KEY = [(44992, 19000001), (40520, 10000002), (40519, 10000002)]   # PLEX (global market), Large Skill Injector, Skill Extractor
@@ -67,8 +78,9 @@ MER = 'https://monthly-economic-report.s3.eu-west-1.amazonaws.com/EVEOnline_MER_
 MER_DAYS = 365
 
 
-def fetch(day, cache):
-    """the day's rows for REGION as {typeId: (average, volume)}, or None when the file is not out yet"""
+def fetch(day, cache, fresh=False):
+    """the day's rows for REGION as {typeId: (average, volume, trades)}, or None when the file is not out yet;
+    fresh: the file may still grow, so it is not kept in the cache"""
     name = f'market-history-{day}.csv.bz2'
     path = cache / name if cache else None
     if path and path.exists():
@@ -81,12 +93,12 @@ def fetch(day, cache):
             if e.code == 404:
                 return None
             raise
-        if path:
+        if path and not fresh:
             path.write_bytes(raw)
     out = {}
     for row in csv.DictReader(io.TextIOWrapper(io.BytesIO(bz2.decompress(raw)), encoding='utf-8')):
         if row['region_id'] == REGION:
-            out[int(row['type_id'])] = (float(row['average']), int(float(row['volume'])))
+            out[int(row['type_id'])] = (float(row['average']), int(float(row['volume'])), int(row['order_count']))
     return out
 
 
@@ -115,26 +127,84 @@ def pct(a, b):
     return round((a / b - 1) * 100, 2) if a and b else None
 
 
-def movers(days, sec):
-    out = {}
-    rows = []
-    for tid, (avg, _) in days[0].items():
+def jita_mid(tid):
+    """(best buy + best sell) / 2 at Jita 4-4 now, or None when a side is empty"""
+    buy, sell, page, pages = None, None, 1, 1
+    while page <= pages:
+        raw, head = read_url(urllib.request.Request(ESI_ORDERS.format(r=REGION, t=tid, p=page), headers={'User-Agent': UA}), 60)
+        pages = int(head.get('X-Pages') or 1)
+        for o in json.loads(raw):
+            if o['location_id'] != JITA:
+                continue
+            if o['is_buy_order']:
+                buy = o['price'] if buy is None else max(buy, o['price'])
+            else:
+                sell = o['price'] if sell is None else min(sell, o['price'])
+        page += 1
+    return (buy + sell) / 2 if buy and sell else None
+
+
+def checked_movers(days, sec, book=jita_mid):
+    """movers that real trades carry; returns (lists, whether the order book was read)"""
+    med = lambda xs: statistics.median(xs)
+    cand = {'1': [], '7': []}
+    for tid, (avg, _, trades) in days[0].items():
         if tid not in sec or not all(tid in days[b] for b in range(8)):
             continue
-        med = statistics.median(days[b][tid][0] * days[b][tid][1] for b in range(7))
-        if med >= MOVER_ISK:
-            rows.append((tid, avg, pct(avg, days[1][tid][0]), pct(avg, days[7][tid][0]), med))
-    for span, i in (('1', 2), ('7', 3)):
-        ranked = sorted((r for r in rows if r[i] is not None), key=lambda r: r[i])
-        pick = lambda rs: [[r[0], round(r[1], 2), r[i], round(r[4])] for r in rs[:MOVERS]]
-        out[span] = {'u': pick([r for r in ranked[::-1] if r[i] > 0]), 'd': pick([r for r in ranked if r[i] < 0])}
-    return out
+        if med(days[b][tid][0] * days[b][tid][1] for b in range(7)) < MOVER_ISK:
+            continue
+        p = [days[b][tid][0] for b in range(8)]
+        n = [days[b][tid][2] for b in range(8)]
+        week = med(p[1:8])
+        # 1 day: against the day before, carried by trades on both days and by the week's median as well
+        if min(n[0], n[1]) >= MIN_TRADES:
+            c, base = p[0] / p[1] - 1, p[0] / week - 1
+            if c * base > 0 and abs(base) >= abs(c) / 3:
+                cand['1'].append([tid, avg, c, week])
+        # 7 days: the last three days against the three a week back, each side with enough trades
+        old, new = med(p[5:8]), med(p[0:3])
+        if min(n[0], n[7]) >= MIN_TRADES and med(n) >= MIN_TRADES:
+            c, base = p[0] / p[7] - 1, new / old - 1
+            if c * base > 0 and abs(base) >= abs(c) / 3:
+                cand['7'].append([tid, avg, c, old])
+    picks, mids, ok = {}, {}, True
+    for span, rows in cand.items():
+        rows.sort(key=lambda r: r[2])
+        picks[span] = {'u': [r for r in rows[::-1] if r[2] > 0][:MOVERS * 3], 'd': [r for r in rows if r[2] < 0][:MOVERS * 3]}
+    want = sorted({r[0] for sp in picks.values() for side in sp.values() for r in side})
+    try:
+        with ThreadPoolExecutor(8) as ex:
+            mids = dict(zip(want, ex.map(book, want)))
+    except Exception as e:   # ESI down: the trade checks above still apply
+        print('order book check skipped:', e)
+        ok = False
+    out = {}
+    for span, sides in picks.items():
+        out[span] = {}
+        for side, rows in sides.items():
+            keep = []
+            for tid, avg, c, level in rows:
+                if ok:
+                    m = mids.get(tid)
+                    # the book now sits on the same side of the old level, by at least a third of the move
+                    if not m or (m / level - 1) * c <= 0 or abs(m / level - 1) < max(0.02, abs(c) / 3):
+                        continue
+                keep.append([tid, round(avg, 2), round(c * 100, 2), None])
+            out[span][side] = keep[:MOVERS]
+    isk = {tid: round(statistics.median(days[b][tid][0] * days[b][tid][1] for b in range(7))) for tid in want}
+    for sides in out.values():
+        for rows in sides.values():
+            for r in rows:
+                r[3] = isk[r[0]]
+    return out, ok
 
 
 def spikes(days, sec):
     rows = []
-    for tid, (avg, units) in days[0].items():
+    for tid, (avg, units, trades) in days[0].items():
         if tid not in sec or not all(tid in days[b] for b in range(1, 8)):
+            continue
+        if trades < MIN_TRADES or trades < SPIKE_MIN * statistics.median(days[b][tid][2] for b in range(1, 8)):
             continue
         if statistics.median(days[b][tid][0] * days[b][tid][1] for b in range(1, 8)) < MOVER_ISK:
             continue
@@ -253,20 +323,22 @@ def main():
         cache.mkdir(parents=True, exist_ok=True)
     today = dt.datetime.now(dt.timezone.utc).date()
     newest = None
-    for back in range(1, 5):   # yesterday's file appears in the afternoon (UTC)
-        day = (today - dt.timedelta(days=back)).isoformat()
-        rows = fetch(day, cache)
-        if rows:
-            newest = dt.date.fromisoformat(day)
+    for back in range(1, 5):   # yesterday's file fills up during the day (UTC)
+        day = today - dt.timedelta(days=back)
+        rows = fetch(day.isoformat(), cache, fresh=back <= 2)
+        prev = fetch((day - dt.timedelta(days=1)).isoformat(), cache, fresh=back <= 1)
+        if rows and prev and len(rows) >= COMPLETE * len(prev):
+            newest = day
             break
+        print(day.isoformat(), 'not complete yet:', len(rows or {}), 'rows against', len(prev or {}))
     if not newest:
-        raise SystemExit('no market history from EVE Ref in the last 4 days')
+        raise SystemExit('no complete market history from EVE Ref in the last 4 days')
     days = {0: rows}
     for back in range(1, 8):
         days[back] = fetch((newest - dt.timedelta(days=back)).isoformat(), cache) or {}
     sec = sectors()
     out = []
-    for tid, (avg, vol) in days[0].items():
+    for tid, (avg, vol, _) in days[0].items():
         if tid not in sec or avg <= 0:
             continue
         seen = {days[b][tid][0] for b in range(8) if tid in days[b]}
@@ -278,7 +350,9 @@ def main():
         out.append([tid, sec[tid], round(isk), round(avg, 2), pct(avg, prev), pct(avg, week), vol])
     out.sort(key=lambda r: -r[2])
     out = out[:args.top]
-    doc = {'v': 1, 'date': newest.isoformat(), 'region': int(REGION), 't': out, 'mv': movers(days, sec), 'vs': spikes(days, sec)}
+    mv, booked = checked_movers(days, sec)
+    doc = {'v': 1, 'date': newest.isoformat(), 'region': int(REGION), 't': out, 'mv': mv, 'vs': spikes(days, sec),
+           'chk': {'mv': booked, 'day': len(days[0])}}
     try:
         old = json.loads(Path(args.out).read_text(encoding='utf-8'))
     except (OSError, ValueError):

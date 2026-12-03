@@ -170,7 +170,7 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 
 | Part | Content |
 |---|---|
-| Market overview | The first screen of the Market tab. Left: an index of the 8 minerals in The Forge with 90 days of history, and ISK supply with faucets and sinks from CCP's Monthly Economic Report, about a month behind. Middle: top movers among items trading 1B ISK a day or more, prices of PLEX, Large Skill Injector and Skill Extractor. Right: the heatmap, and volume spikes (units traded that day against the median of the 7 days before) |
+| Market overview | The first screen of the Market tab. Left: an index of the 8 minerals in The Forge with 90 days of history, and ISK supply with faucets and sinks from CCP's Monthly Economic Report, about a month behind. Middle: top movers among items trading 1B ISK a day or more, each checked against the trades behind it and the Jita order book, prices of PLEX, Large Skill Injector and Skill Extractor. Right: the heatmap, and volume spikes (units traded that day against the median of the 7 days before) |
 | Heatmap | The items with the most ISK traded in The Forge, by sector; tile size by ISK traded a day, taken as a square root so a few giants cannot fill it; green up and red down over 1 or 7 days, rebuilt daily from ESI history; a tile opens the item |
 | Hubs | Sell, buy, margin, 7-day traded average, units per day, stock near the best price and a confidence rating, hub by hub |
 | Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |
