@@ -76,6 +76,7 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
 
 ## Routes
 
+- Type the start and the destination in the route window, or right-click a system on the map.
 - Shortest and safer routes side by side. The safer route counts every lowsec, nullsec or wormhole
   system it enters as 10,000 jumps, so it only goes there when nothing else connects.
 - Each route is drawn as a row of squares, one per system from start to goal in its security colour. A bar
@@ -157,6 +158,8 @@ map follow the one you pick. Every stop shows its NPC stations.
 | Skip Lancer stops | Avoids stops where a Lancer Dreadnought was on a killmail in the last 30 days (the "Lancer N" tag) |
 | Other systems | Swaps a stop for another system in range of both neighbours; the pick stays pinned |
 | Dockable | NPC stations count by themselves. Citadel access isn't public: mark a system dockable, or count one coalition's sovereignty |
+| Gate in, then one jump | Start in highsec, where a jump drive can't start: the systems one jump from the destination, fewest gates first, with how many of those gates lead into lowsec or null |
+| E-cyno check | A lowsec or null system measured against every system on the gate routes; the ones beyond your jump range are listed with their distance |
 
 ![Jump planning](assets/demo-jump.gif)
 

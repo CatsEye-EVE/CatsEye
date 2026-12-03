@@ -162,8 +162,8 @@
       <summary><span class="card-title" data-t="card.measure">Route</span><span class="card-sum" id="measureSum"></span></summary>
       <div class="card-body">
         <div class="ends">
-          <div class="end"><span class="end-tag start" data-t="tag.start">Start</span><span class="end-name" id="startName"></span></div>
-          <div class="end"><span class="end-tag goal" data-t="tag.goal">Goal</span><span class="end-name" id="goalName"></span></div>
+          <div class="end"><label class="end-tag start" for="startIn" data-t="tag.start">Start</label><div class="end-box"><input id="startIn" class="end-in" type="text" autocomplete="off" spellcheck="false" data-tp="endPh" placeholder="Type a name or right-click the map"><ul class="suggest" role="listbox" hidden></ul></div></div>
+          <div class="end"><label class="end-tag goal" for="goalIn" data-t="tag.goal">Goal</label><div class="end-box"><input id="goalIn" class="end-in" type="text" autocomplete="off" spellcheck="false" data-tp="endPh" placeholder="Type a name or right-click the map"><ul class="suggest" role="listbox" hidden></ul></div></div>
           <div class="end-actions">
             <button type="button" id="swap" data-t="swap">Swap</button>
             <button type="button" id="fromThera" data-t="fromThera" data-ta="fromTheraTip">From Thera</button>
@@ -194,6 +194,12 @@
         </div>
         <p class="range" id="rangeText"></p>
         <ol class="hops" id="hops"></ol>
+        <div class="jf-entry" id="jfEntry" hidden></div>
+        <div class="cyno">
+          <h3><label for="cynoIn" data-t="cyno.title">E-cyno check</label></h3>
+          <div class="end-box"><input id="cynoIn" class="end-in" type="text" autocomplete="off" spellcheck="false" data-tp="cyno.ph" placeholder="Lowsec or null system"><ul class="suggest" role="listbox" hidden></ul></div>
+          <div class="cyno-out" id="cynoOut"></div>
+        </div>
         <details class="tip">
           <summary data-t="capHow">How stops are picked</summary>
           <p class="note" data-t="capNote">With the same number of jumps, stops where you can dock come first, then the shortest light years. NPC stations count by themselves; for citadels, right-click a system and mark it dockable, or pick a sovereignty above. "Other systems" swaps a stop for another one in range of both neighbours.</p>

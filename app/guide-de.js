@@ -15,8 +15,8 @@
       tip: 'Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü.' },
     { id: 'route', h: 'Eine Route über Sprungtore planen',
       steps: [
-        'Ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Man kann den Namen auch oben ins Suchfeld tippen; am PC springt die Taste <b>/</b> direkt dorthin. <b>?</b> öffnet die Liste der Tasten und Mausaktionen.',
-        'Das Zielsystem rechts anklicken und <b>Als Ziel setzen</b> wählen.',
+        'Den Start ins Feld <b>Start</b> im Routenfenster tippen, oder ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Das Suchfeld oben findet Systeme ebenfalls; am PC springt die Taste <b>/</b> direkt dorthin. <b>?</b> öffnet die Liste der Tasten und Mausaktionen.',
+        'Das Ziel genauso: ins Feld <b>Ziel</b> tippen oder das System rechts anklicken und <b>Als Ziel setzen</b> wählen.',
         'Das Routenfenster zeigt die kürzeste und eine sicherere Route. Die sicherere rechnet jedes Lowsec-, Nullsec- oder Wurmloch-System als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.',
         'Unter jeder Route zeigt eine Reihe von Quadraten jedes System vom Start bis zum Ziel in seiner Sicherheitsfarbe; ein roter Rahmen markiert ein Camp, ein Balken einen Wurmlochschritt. Ein Quadrat öffnet das System.',
         'Um ein System zu umgehen, im Rechtsklick-Menü <b>In Routen meiden</b> wählen.',
@@ -48,9 +48,11 @@
     { id: 'jump', h: 'Sprungrouten für Capitals',
       steps: [
         'Im Fenster Sprungroute die Schiffsklasse (Dreadnought, Trägerschiff und Truppenunterstützer, Sprung-Frachter und andere) und die Stufe von Jump Drive Calibration wählen.',
-        'Start und Ziel wie bei Torrouten per Rechtsklick setzen.',
+        'Start und Ziel im Routenfenster eintippen oder per Rechtsklick setzen.',
         'Zwei Routen erscheinen nebeneinander. <b>Wenigste Sprünge</b> nimmt die wenigsten Sprünge; <b>Über Stationen</b> dockt an jedem Stopp an.',
-        '<b>Andere Systeme</b> neben einem Stopp ersetzt ihn durch ein System in Reichweite beider Nachbarn.'
+        '<b>Andere Systeme</b> neben einem Stopp ersetzt ihn durch ein System in Reichweite beider Nachbarn.',
+        '<b>Per Tor hin, dann ein Sprung</b>: Liegt der Start im Highsec, wo kein Sprungantrieb startet, zeigt das Fenster die Systeme einen Sprung vom Ziel entfernt, die mit den wenigsten Toren zuerst, und wie viele dieser Tore in Low oder Null führen.',
+        '<b>Notfall-Cyno prüfen</b>: Ein Low- oder Nullsec-System eintippen, dann wird jedes System der Torrouten an der Sprungreichweite von dort gemessen. Systeme außer Reichweite stehen mit ihrer Entfernung da.'
       ],
       ex: 'Ein Trägerschiff mit JDC V von Jita nach Y-2ANO: wenigste Sprünge waren 7 Sprünge und 46,7 LJ mit 2 Stopps ohne Station. Über Stationen brauchte 8 Sprünge und 51,2 LJ, dafür kann man an jedem Stopp andocken.',
       img: ['jump'],

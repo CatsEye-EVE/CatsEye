@@ -80,6 +80,7 @@ Capas: gatecamps y ganks, conexiones de Thera y Turnur (EVE-Scout, en vivo), com
 
 ## Rutas
 
+- Escribe inicio y destino en la ventana de ruta, o fíjalos con clic derecho en el mapa.
 - Ruta más corta y más segura lado a lado. La más segura cuenta cada sistema lowsec, nullsec o de agujero
   de gusano que pisa como 10.000 saltos, así que solo entra ahí cuando no hay otra conexión.
 - Cada ruta se dibuja como una fila de cuadros, un sistema por cuadro del inicio al destino en su color de
@@ -162,6 +163,8 @@ siguen la ruta elegida. Cada parada muestra sus estaciones NPC.
 | Evitar paradas con lancers | Evita paradas donde un superacorazado lancer salió en una killmail en los últimos 30 días (etiqueta «Lancer N») |
 | Otros sistemas | Cambia una parada por otro sistema al alcance de ambos vecinos; la elección queda fijada |
 | Atracable | Las estaciones NPC cuentan por sí solas. El acceso a ciudadelas no es público: marca un sistema como atracable o cuenta la soberanía de una coalición |
+| Por portales y un salto | Inicio en highsec, donde no arranca el motor de salto: los sistemas a un salto del destino, primero los de menos portales, y cuántos de esos portales pasan por low o null |
+| Comprobar cyno de emergencia | Un sistema low o null medido contra cada sistema de las rutas por portales; los que quedan fuera de tu alcance de salto aparecen con su distancia |
 
 ![Planificación de saltos](assets/demo-jump-es.gif)
 

@@ -8,9 +8,6 @@ You may not modify, copy, redistribute, sublicense or sell this software, its so
 images, in whole or in part, or use them in other projects, without written permission from the
 author (in-game mail to Enso Mighty).
 
-You may not use this software, its source code or its images to train, fine-tune or evaluate
-machine-learning or AI models, or put them into datasets collected for that purpose.
-
 EVE Online and all data shown by the program belong to CCP hf. and to the services credited in
 README.md.
 
@@ -20,6 +17,5 @@ ITS USE. Shared drawing rooms and the online counter pass through third-party re
 not run; they may be slow or unavailable at any time.
 
 한국어 요약: 프로그램을 받아서 실행하고 소스를 읽는 것까지는 자유입니다. 고치거나, 복사해서 다시
-올리거나, 다른 프로젝트에 가져다 쓰려면 만든 사람(Enso Mighty)의 허락이 있어야 합니다. 코드와 그림을
-AI 학습에 쓰는 것도 허락 없이는 안 됩니다. 같이 그리기 방과 접속자 수는 만든 사람이 운영하지 않는 중계 서버를 거치므로
-느리거나 끊길 수 있습니다.
+올리거나, 다른 프로젝트에 가져다 쓰려면 만든 사람(Enso Mighty)의 허락이 있어야 합니다. 같이 그리기 방과
+접속자 수는 만든 사람이 운영하지 않는 중계 서버를 거치므로 느리거나 끊길 수 있습니다.

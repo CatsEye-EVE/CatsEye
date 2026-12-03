@@ -80,6 +80,7 @@ Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct)
 
 ## Itinéraires
 
+- Tapez le départ et la destination dans la fenêtre d’itinéraire, ou fixez-les par clic droit sur la carte.
 - Itinéraire le plus court et plus sûr côte à côte. Le plus sûr compte chaque système lowsec, nullsec ou de trou
   de ver qu’il traverse comme 10 000 sauts, donc il n’y passe que si rien d’autre ne relie.
 - Chaque itinéraire s’affiche en une rangée de carrés, un système par carré du départ à la destination dans sa
@@ -166,6 +167,8 @@ carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
 | Éviter les arrêts à lanciers | Évite les arrêts où un supercuirassé lancier figurait sur une killmail ces 30 derniers jours (étiquette « Lancier N ») |
 | Autres systèmes | Remplace un arrêt par un autre système à portée de ses deux voisins ; le choix reste épinglé |
 | Amarrable | Les stations PNJ comptent d’office. L’accès aux citadelles n’est pas public : marquez un système comme amarrable ou comptez la souveraineté d’une coalition |
+| Par portails, puis un saut | Départ en highsec, où le propulseur de saut ne démarre pas : les systèmes à un saut de la destination, les plus proches en portails d’abord, avec le nombre de ces portails qui passent en low ou null |
+| Vérifier le cyno de secours | Un système low ou null mesuré par rapport à chaque système des itinéraires par portails ; ceux au-delà de votre portée de saut sont listés avec leur distance |
 
 ![Planification des sauts](assets/demo-jump-fr.gif)
 

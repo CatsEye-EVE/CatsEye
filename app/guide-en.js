@@ -15,8 +15,8 @@
       tip: 'On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu.' },
     { id: 'route', h: 'Planning a gate route',
       steps: [
-        'Right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. You can also type its name in the search box at the top; on a PC the <b>/</b> key jumps there. <b>?</b> opens the list of keys and mouse actions.',
-        'Right-click the system you want to reach and choose <b>Set as destination</b>.',
+        'Type the start in the <b>Start</b> box of the route window, or right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. The search box at the top finds a system too; on a PC the <b>/</b> key jumps there. <b>?</b> opens the list of keys and mouse actions.',
+        'Do the same for the destination: type it in the <b>Goal</b> box, or right-click the system and choose <b>Set as destination</b>.',
         'The route window shows the shortest route and a safer one. The safer route counts every lowsec, nullsec or wormhole system it enters as 10,000 jumps, so it only goes there when nothing else connects.',
         'Under each route, a row of squares shows every system from start to goal in its security colour; a red ring marks a camp and a bar a wormhole step. Click a square to open that system.',
         'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>.',
@@ -48,9 +48,11 @@
     { id: 'jump', h: 'Capital jump routes',
       steps: [
         'In the jump route window, pick your ship class (dreadnought, carrier and force auxiliary, jump freighter and others) and your Jump Drive Calibration level.',
-        'Set the start and the destination with a right-click, as for gate routes.',
+        'Type the start and the destination in the route window, or set them with a right-click.',
         'Two routes appear side by side. <b>Fewest jumps</b> takes the fewest jumps; <b>Station stops</b> docks at every stop.',
-        '<b>Other systems</b> next to a stop swaps it for another system in range of both neighbours.'
+        '<b>Other systems</b> next to a stop swaps it for another system in range of both neighbours.',
+        '<b>Gate in, then one jump</b>: when the start is in highsec, where a jump drive can\'t start, the window lists the systems one jump from the destination, fewest gates first, with how many of those gates lead into lowsec or null.',
+        '<b>E-cyno check</b>: type a lowsec or null system and every system on the gate routes is measured against your jump range from it. Systems out of range are listed with their distance.'
       ],
       ex: 'A carrier at JDC V from Jita to Y-2ANO: fewest jumps was 7 jumps and 46.7 ly with 2 stops that have no station. Station stops took 8 jumps and 51.2 ly, with a dock at every stop.',
       img: ['jump'],

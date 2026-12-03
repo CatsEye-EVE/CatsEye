@@ -79,6 +79,7 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Chancen für Pochven-Ausg�
 
 ## Routen
 
+- Start und Ziel im Routenfenster eintippen oder per Rechtsklick auf der Karte setzen.
 - Kürzeste und sicherere Route nebeneinander. Die sicherere Route rechnet jedes Lowsec-, Nullsec- oder
   Wurmloch-System, das sie betritt, als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.
 - Jede Route erscheint als Reihe von Quadraten, ein System pro Quadrat vom Start bis zum Ziel in seiner
@@ -163,6 +164,8 @@ Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-St
 | Lancer-Stopps auslassen | Meidet Stopps, an denen in den letzten 30 Tagen ein Lancer-Dreadnought auf einer Killmail war (Etikett „Lancer N“) |
 | Andere Systeme | Ersetzt einen Stopp durch ein anderes System in Reichweite beider Nachbarn; die Wahl bleibt fixiert |
 | Andockbar | NPC-Stationen zählen von selbst. Der Zugang zu Zitadellen ist nicht öffentlich: ein System als andockbar markieren oder die Souveränität einer Koalition zählen |
+| Per Tor hin, dann ein Sprung | Start im Highsec, wo kein Sprungantrieb startet: die Systeme einen Sprung vom Ziel entfernt, die mit den wenigsten Toren zuerst, und wie viele dieser Tore in Low oder Null führen |
+| Notfall-Cyno prüfen | Ein Low- oder Nullsec-System gegen jedes System der Torrouten gemessen; Systeme außer Sprungreichweite stehen mit ihrer Entfernung da |
 
 ![Sprungplanung](assets/demo-jump-de.gif)
 

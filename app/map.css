@@ -305,8 +305,14 @@ details.card > summary:hover { background: var(--hover); }
 .end-tag::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; }
 .end-tag.start::before { background: var(--good); }
 .end-tag.goal::before { background: var(--bad); }
-.end-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.end-name.empty { color: var(--dim); }
+.end-box { position: relative; flex: 1; min-width: 0; }
+.end-in { width: 100%; padding: 3px 7px; border-radius: var(--radius); border: 1px solid var(--line2); background: var(--sunk); text-overflow: ellipsis; }
+.end-in::placeholder { color: var(--dim); }
+.end-box .suggest { min-width: 220px; }
+.jf-entry, .cyno { display: flex; flex-direction: column; gap: 5px; }
+.cyno-row { margin: 0; font-size: 13px; }
+.cyno-row.ok b { color: var(--good); }
+.cyno-row.out b, .note.cyno-bad { color: var(--bad-text); }
 .end-actions, .actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .end-actions button, .actions button, .copy {
   display: inline-flex; align-items: center; gap: 6px;

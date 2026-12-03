@@ -15,8 +15,8 @@
       tip: 'En el móvil el panel derecho baja a la parte inferior de la pantalla, y una pulsación larga sobre un sistema abre el menú del clic derecho.' },
     { id: 'route', h: 'Planear una ruta por portales',
       steps: [
-        'Haz clic derecho en un sistema del mapa (pulsación larga en el móvil) y elige <b>Fijar como inicio</b>. También puedes escribir su nombre en el buscador de arriba; en el PC, la tecla <b>/</b> te lleva directo a él. <b>?</b> abre la lista de teclas y acciones del ratón.',
-        'Haz clic derecho en el sistema al que quieres llegar y elige <b>Fijar como destino</b>.',
+        'Escribe el inicio en la casilla <b>Inicio</b> de la ventana de ruta, o haz clic derecho en un sistema del mapa (pulsación larga en el móvil) y elige <b>Fijar como inicio</b>. El buscador de arriba también encuentra sistemas; en el PC, la tecla <b>/</b> te lleva directo a él. <b>?</b> abre la lista de teclas y acciones del ratón.',
+        'El destino igual: escríbelo en la casilla <b>Destino</b> o haz clic derecho en el sistema y elige <b>Fijar como destino</b>.',
         'La ventana de ruta muestra la ruta más corta y una más segura. La más segura cuenta cada sistema lowsec, nullsec o de agujero de gusano como 10.000 saltos, así que solo entra ahí si no hay otra conexión.',
         'Bajo cada ruta, una fila de cuadros muestra cada sistema del inicio al destino en su color de seguridad; un borde rojo marca un campeo y una barra un paso por agujero de gusano. Un cuadro abre ese sistema.',
         'Para que las rutas no pasen por un sistema, elige <b>Evitar en rutas</b> en su menú.',
@@ -48,9 +48,11 @@
     { id: 'jump', h: 'Rutas de salto para capitales',
       steps: [
         'En la ventana de ruta de salto, elige la clase de nave (superacorazado, portanaves y nave auxiliar, carguero de salto y otras) y tu nivel de Calibración de motor de salto.',
-        'Fija inicio y destino con clic derecho, igual que en las rutas por portales.',
+        'Escribe inicio y destino en la ventana de ruta o fíjalos con clic derecho.',
         'Aparecen dos rutas lado a lado. <b>Menos saltos</b> usa el menor número de saltos; <b>Por estaciones</b> atraca en cada parada.',
-        '<b>Otros sistemas</b> junto a una parada la cambia por otro sistema al alcance de ambos vecinos.'
+        '<b>Otros sistemas</b> junto a una parada la cambia por otro sistema al alcance de ambos vecinos.',
+        '<b>Por portales y un salto</b>: si el inicio está en highsec, donde no arranca el motor de salto, la ventana muestra los sistemas a un salto del destino, primero los de menos portales, y cuántos de esos portales pasan por low o null.',
+        '<b>Comprobar cyno de emergencia</b>: escribe un sistema low o null y cada sistema de las rutas por portales se mide contra tu alcance de salto desde allí. Los que quedan fuera aparecen con su distancia.'
       ],
       ex: 'Un portanaves con nivel V de Jita a Y-2ANO: menos saltos fueron 7 saltos y 46,7 a. l. con 2 paradas sin estación. Por estaciones fueron 8 saltos y 51,2 a. l., con atraque en cada parada.',
       img: ['jump'],

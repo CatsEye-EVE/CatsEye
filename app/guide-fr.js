@@ -15,8 +15,8 @@
       tip: 'Sur mobile, le panneau de droite passe en bas de l’écran, et un appui long sur un système ouvre le menu du clic droit.' },
     { id: 'route', h: 'Préparer un itinéraire par portails',
       steps: [
-        'Faites un clic droit sur un système (appui long sur mobile) et choisissez <b>Définir comme départ</b>. Vous pouvez aussi taper son nom dans la recherche en haut ; sur PC, la touche <b>/</b> y place directement le curseur. <b>?</b> ouvre la liste des touches et actions de la souris.',
-        'Faites un clic droit sur le système à atteindre et choisissez <b>Définir comme destination</b>.',
+        'Tapez le départ dans la case <b>Départ</b> de la fenêtre d’itinéraire, ou faites un clic droit sur un système (appui long sur mobile) et choisissez <b>Définir comme départ</b>. La recherche en haut trouve aussi un système ; sur PC, la touche <b>/</b> y place directement le curseur. <b>?</b> ouvre la liste des touches et actions de la souris.',
+        'Pareil pour la destination : tapez-la dans la case <b>Arrivée</b>, ou faites un clic droit sur le système et choisissez <b>Définir comme destination</b>.',
         'La fenêtre d’itinéraire montre le plus court et un plus sûr. Le plus sûr compte chaque système lowsec, nullsec ou de trou de ver comme 10 000 sauts, il n’y passe donc que si rien d’autre ne relie.',
         'Sous chaque itinéraire, une rangée de carrés montre chaque système du départ à la destination dans sa couleur de sécurité ; un cadre rouge marque un camp et une barre un passage par trou de ver. Un carré ouvre ce système.',
         'Pour tenir un système à l’écart, choisissez <b>Éviter dans les itinéraires</b> dans son menu.',
@@ -48,9 +48,11 @@
     { id: 'jump', h: 'Itinéraires de saut des capitaux',
       steps: [
         'Dans la fenêtre d’itinéraire de saut, choisissez la classe de vaisseau (dreadnought, porte-vaisseaux et auxiliaire d’armée, transport de fret hyperspatial et autres) et votre niveau d’Étalonnage du propulseur hyperspatial.',
-        'Fixez le départ et la destination par clic droit, comme pour les portails.',
+        'Tapez le départ et la destination dans la fenêtre d’itinéraire, ou fixez-les par clic droit.',
         'Deux trajets s’affichent côte à côte. <b>Moins de sauts</b> prend le moins de sauts ; <b>Par stations</b> s’amarre à chaque arrêt.',
-        '<b>Autres systèmes</b> à côté d’un arrêt le remplace par un autre système à portée de ses deux voisins.'
+        '<b>Autres systèmes</b> à côté d’un arrêt le remplace par un autre système à portée de ses deux voisins.',
+        '<b>Par portails, puis un saut</b> : si le départ est en highsec, où le propulseur de saut ne démarre pas, la fenêtre liste les systèmes à un saut de la destination, les plus proches en portails d’abord, avec le nombre de ces portails qui passent en low ou null.',
+        '<b>Vérifier le cyno de secours</b> : tapez un système low ou null, et chaque système des itinéraires par portails est mesuré par rapport à votre portée de saut depuis ce système. Ceux hors de portée sont listés avec leur distance.'
       ],
       ex: 'Un porte-vaisseaux au niveau V de Jita à Y-2ANO : moins de sauts, c’était 7 sauts et 46,7 AL avec 2 arrêts sans station. Par stations, c’était 8 sauts et 51,2 AL, avec un amarrage possible à chaque arrêt.',
       img: ['jump'],

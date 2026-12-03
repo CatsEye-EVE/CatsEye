@@ -44,7 +44,7 @@
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
     layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), hide: new Set(), cp: null,
     stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: '',
-    fwView: 'occ', fwPer: 'y'
+    fwView: 'occ', fwPer: 'y', cyno: -1
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, THERA_ID = 31000005, whAdj = [], pochMax = 0.01, pochDist = null;
   var view = { k: 1, ox: 0, oy: 0 }, W = 0, H = 0, dpr = 1, canvas, ctx, raf = 0;
@@ -477,6 +477,83 @@
     }
     return { path: path, pinned: pinned };
   }
+  // ---------- jump freighter helpers: gate in then one jump, e-cyno coverage ----------
+  // Gate distance from a: 1000 per gate plus 1 per lowsec, null or Pochven system entered,
+  // so the order is fewest gates, then fewest of those outside highsec.
+  var gateCostMemo = { key: '', cost: null };
+  function gateCost(a) {
+    var av = avoidAll(), key = a + '|' + Array.from(av).join(',');
+    if (gateCostMemo.key === key) return gateCostMemo.cost;
+    var cost = new Float64Array(S.length).fill(Infinity), heap = [[0, a]];
+    cost[a] = 0;
+    while (heap.length) {
+      var top = heapPop(heap), u = top[1];
+      if (top[0] > cost[u]) continue;
+      for (var j = 0; j < adj[u].length; j++) {
+        var v = adj[u][j];
+        if (S[v].noRoute || av.has(S[v].id)) continue;
+        var c = top[0] + 1000 + (isHigh(v) ? 0 : 1);
+        if (c < cost[v]) { cost[v] = c; heapPush(heap, [c, v]); }
+      }
+    }
+    gateCostMemo = { key: key, cost: cost };
+    return cost;
+  }
+  // systems where the jump drive works and one jump of r ly reaches b, closest to a by gates
+  function entryPoints(a, b, r, max) {
+    var cost = gateCost(a);
+    return within(b, r).filter(function (i) { return cost[i] < Infinity; })
+      .map(function (i) { return { i: i, gates: Math.floor(cost[i] / 1000), risky: cost[i] % 1000, ly: ly(S[i], S[b]) }; })
+      .sort(function (x, y) { return x.gates - y.gates || x.risky - y.risky || x.ly - y.ly; })
+      .slice(0, max);
+  }
+  // shown when the start can't light a jump drive (highsec, Pochven, Zarzakh)
+  function renderJf() {
+    var box = $('jfEntry'), a = state.start, b = state.goal;
+    var on = a >= 0 && b >= 0 && !state.fromThera && !state.toThera && !S[a].canJump && S[b].canJump;
+    box.hidden = !on;
+    if (!on) { box.innerHTML = ''; return; }
+    var list = entryPoints(a, b, range(), 5);
+    box.innerHTML = '<h3>' + esc(t('jf.title')) + '</h3>' +
+      '<p class="note">' + esc(t('jf.note', nm(S[a]), nm(S[b]))) + '</p>' +
+      (list.length ? '<ol class="hops entry-list">' + list.map(function (e) {
+        var p = S[e.i];
+        return '<li><div class="hop-main">' + link(e.i) + ' <span class="ly">' + esc(t('jumps', e.gates)) + (e.risky ? ' (' + esc(t('jf.risky', e.risky)) + ')' : '') +
+          ' · ' + esc(t('jf.toGoal', t('ly', fmt(e.ly, 2)))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' + stTag(p) + '</div></li>';
+      }).join('') + '</ol>' : '<p class="note">' + esc(t('jf.none', nm(S[b]))) + '</p>');
+  }
+  // every system on the gate routes measured against the jump range from the cyno system
+  function renderCyno() {
+    var out = $('cynoOut'), inp = $('cynoIn'), c = state.cyno;
+    if (document.activeElement !== inp) inp.value = endName('cyno');
+    if (c < 0) { out.innerHTML = '<p class="note">' + esc(t('cyno.note')) + '</p>'; return; }
+    if (!S[c].canJump) { out.innerHTML = '<p class="note cyno-bad">' + esc(t('cyno.bad', nm(S[c]))) + '</p>'; return; }
+    var r = range(), seen = {}, rows = [];
+    ['short', 'safe'].forEach(function (k) {
+      var rt = state.routes[k];
+      if (!rt || seen[rt.key]) return;
+      seen[rt.key] = true;
+      var d = rt.path.filter(function (i) { return i < S.length; }).map(function (i) { return { i: i, d: ly(S[i], S[c]) }; });
+      var far = d.filter(function (x) { return x.d > r + 1e-9; }).sort(function (x, y) { return y.d - x.d; });
+      var max = d.reduce(function (m, x) { return x.d > m.d ? x : m; }, d[0]);
+      var head = '<b>' + esc(t('route.' + k)) + '</b> · ';
+      if (!far.length) {
+        rows.push('<p class="cyno-row ok">' + head + esc(t('cyno.ok', d.length, t('ly', lyTxt(r)), nm(S[max.i]), t('ly', fmt(max.d, 2)))) + '</p>');
+        return;
+      }
+      rows.push('<p class="cyno-row out">' + head + esc(t('cyno.out', far.length, d.length, t('ly', lyTxt(r)))) + '</p>' +
+        '<div class="avoid-list">' + far.slice(0, 12).map(function (x) {
+          return '<span class="avoid-chip">' + link(x.i) + ' <span class="ly">' + esc(t('ly', fmt(x.d, 2))) + '</span></span>';
+        }).join('') + (far.length > 12 ? '<span class="note">+' + (far.length - 12) + '</span>' : '') + '</div>');
+    });
+    out.innerHTML = rows.length ? rows.join('') : '<p class="note">' + esc(t('cyno.need')) + '</p>';
+  }
+  function pickCyno(i) {
+    state.cyno = i;
+    save('cyno', i >= 0 ? S[i].id : 0);
+    renderCyno();
+  }
+
   // ---------- saved routes (localStorage) ----------
   function savedList() { var l = load('routes', []); return Array.isArray(l) ? l : []; }
   function routeSave() {
@@ -1320,6 +1397,17 @@
     saveEnds();
     saveVia();
     recompute();
+  }
+  function endName(k) {
+    if (k === 'cyno') return state.cyno >= 0 ? nameOf(state.cyno) : '';
+    if (k === 'start' ? state.fromThera : state.toThera) return t('layer.thera');
+    return state[k] >= 0 ? nameOf(state[k]) : '';
+  }
+  // a system typed into the route window: an empty box clears that end
+  function pickEnd(k, i) {
+    if (i < 0) { if (state[k] >= 0 || (k === 'start' ? state.fromThera : state.toThera)) setEnd(k, -1); return; }
+    setEnd(k, i);
+    if (state.start >= 0 && (state.goal >= 0 || state.toThera) || (state.fromThera && state.goal >= 0)) fitRoute(); else centerOn(i, 8);
   }
   function saveEnds() { save('ends2', [state.fromThera ? THERA_ID : state.start >= 0 ? S[state.start].id : 0, state.toThera ? THERA_ID : state.goal >= 0 ? S[state.goal].id : 0]); }
   // Thera as the destination: the route ends at the THERA node through the nearest entrance that fits the ship
@@ -2241,9 +2329,7 @@
   }
   function hhmmLocal(ms) { return when(new Date(ms).toISOString()).replace(/^\d+\/\d+ /, ''); }
   function renderMeasure(cp) {
-    var sn = $('startName'), gn = $('goalName');
-    sn.textContent = state.fromThera ? t('layer.thera') : state.start >= 0 ? nameOf(state.start) : t('pickStart'); sn.classList.toggle('empty', state.start < 0 && !state.fromThera);
-    gn.textContent = state.toThera ? t('layer.thera') : state.goal >= 0 ? nameOf(state.goal) : t('pickGoal'); gn.classList.toggle('empty', state.goal < 0 && !state.toThera);
+    ['start', 'goal'].forEach(function (k) { var el = $(k + 'In'); if (document.activeElement !== el) el.value = endName(k); });
     $('rangeText').innerHTML = esc(t('rangeText', shipName(), '')) + '<b>' + esc(t('ly', lyTxt(range()))) + '</b>';
     var nums = '', hops = '', sum = t('pickBoth'), jnums = '', jsum = t('rangeText', shipName(), t('ly', lyTxt(range())));
     if (state.start >= 0 && state.toThera) {
@@ -2293,6 +2379,7 @@
     $('routeCopy').disabled = !((state.start >= 0 && (state.goal >= 0 || state.toThera)) || (state.fromThera && state.goal >= 0));
     $('routeLink').disabled = !shareUrl('route');
     $('measureSum').textContent = sum;
+    renderJf(); renderCyno();
     var av = Array.from(state.avoid).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
     $('avoidBox').innerHTML = '<div class="avoid-head">' + esc(t('avoidTitle')) + (av.length ? ' <span>' + av.length + '</span>' : '') + '</div>' +
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
@@ -3489,14 +3576,42 @@
     if (e.length > 1) e = e.filter(function (i) { return bmOf(i); }).concat(e.filter(function (i) { return !bmOf(i); }));   // bookmarks first
     return e.concat(a, b).slice(0, 8);
   }
+  function suggestHtml(list, idx) {
+    return list.map(function (i, n) {
+      var s = S[i];
+      return '<li role="option" data-i="' + i + '" aria-selected="' + (n === idx) + '"><span>' + esc(nm(s)) + (nm(s) !== s.en ? ' <span class="s-where">' + esc(s.en) + '</span>' : '') + '</span><span class="s-where">' + esc(nm(regions[s.r])) + ' · ' + s.ds.toFixed(1) + '</span></li>';
+    }).join('');
+  }
   function showSuggest() {
     var ul = $('suggest');
     if (!sugg.length) { ul.hidden = true; return; }
-    ul.innerHTML = sugg.map(function (i, n) {
-      var s = S[i];
-      return '<li role="option" data-i="' + i + '" aria-selected="' + (n === sIdx) + '"><span>' + esc(nm(s)) + (nm(s) !== s.en ? ' <span class="s-where">' + esc(s.en) + '</span>' : '') + '</span><span class="s-where">' + esc(nm(regions[s.r])) + ' · ' + s.ds.toFixed(1) + '</span></li>';
-    }).join('');
+    ul.innerHTML = suggestHtml(sugg, sIdx);
     ul.hidden = false;
+  }
+  // a typed system box with its own suggestion list; pick(-1) when the box is left empty
+  function picker(inp, cur, pick) {
+    var ul = inp.parentNode.querySelector('.suggest'), list = [], idx = 0;
+    function show() { ul.innerHTML = suggestHtml(list, idx); ul.hidden = !list.length; }
+    function done(i) { list = []; ul.hidden = true; pick(i); inp.value = cur(); inp.blur(); }
+    inp.addEventListener('focus', function () { inp.select(); });
+    inp.addEventListener('input', function () { list = search(inp.value); idx = 0; show(); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && list.length) { idx = Math.min(list.length - 1, idx + 1); show(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp' && list.length) { idx = Math.max(0, idx - 1); show(); e.preventDefault(); }
+      else if (e.key === 'Enter') { if (list.length) done(list[idx]); e.preventDefault(); }
+      else if (e.key === 'Escape') { list = []; ul.hidden = true; inp.value = cur(); inp.blur(); }
+    });
+    ul.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keep focus until the click lands
+    ul.addEventListener('click', function (e) { var li = e.target.closest('li'); if (li) done(+li.dataset.i); });
+    inp.addEventListener('blur', function () {
+      var empty = !inp.value.trim();   // read now: a redraw before the timer refills the box
+      setTimeout(function () {
+        if (document.activeElement === inp) return;
+        ul.hidden = true; list = [];
+        if (empty) pick(-1);
+        inp.value = cur();
+      }, 150);
+    });
   }
   function choose(i) {
     $('suggest').hidden = true; $('q').value = ''; $('q').blur();
@@ -3669,6 +3784,9 @@
       else if (e.key === 'Escape') { $('suggest').hidden = true; }
     });
     q.addEventListener('blur', function () { setTimeout(function () { $('suggest').hidden = true; }, 150); });
+    picker($('startIn'), function () { return endName('start'); }, function (i) { pickEnd('start', i); });
+    picker($('goalIn'), function () { return endName('goal'); }, function (i) { pickEnd('goal', i); });
+    picker($('cynoIn'), function () { return endName('cyno'); }, pickCyno);
     $('sheetToggle').addEventListener('click', function () { setSheet(!$('side').classList.contains('collapsed')); });
     if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe($('stage'));
     else window.addEventListener('resize', resize);
@@ -3714,6 +3832,8 @@
     state.goal = ends && byId[ends[1]] != null ? byId[ends[1]] : -1;
     state.toThera = !!ends && ends[1] === THERA_ID;
     state.fromThera = !!ends && ends[0] === THERA_ID && !state.toThera;
+    var cy = load('cyno', 0);
+    state.cyno = byId[cy] != null ? byId[cy] : -1;
     var hidden = load('colorHide', []);
     state.hide = new Set(Array.isArray(hidden) ? hidden : []);
     var via = load('capVia', null);
