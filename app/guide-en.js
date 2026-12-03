@@ -15,12 +15,12 @@
       tip: 'On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu.' },
     { id: 'route', h: 'Planning a gate route',
       steps: [
-        'Right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. You can also type its name in the search box at the top; on a PC the <b>/</b> key jumps there.',
+        'Right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. You can also type its name in the search box at the top; on a PC the <b>/</b> key jumps there. <b>?</b> opens the list of keys and mouse actions.',
         'Right-click the system you want to reach and choose <b>Set as destination</b>.',
         'The route window shows the shortest route and a safer one. The safer route counts every lowsec, nullsec or wormhole system it enters as 10,000 jumps, so it only goes there when nothing else connects.',
         'Under each route, a row of squares shows every system from start to goal in its security colour; a red ring marks a camp and a bar a wormhole step. Click a square to open that system.',
         'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>.',
-        '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord. <b>Copy link</b> gives an address that opens the same route for whoever clicks it; the same button in the system card opens that system.'
+        '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord. <b>Copy link</b> gives an address that opens the same route for whoever clicks it; the same button in the system card opens that system. The link also carries the jump ship, JDC, wormhole size and avoided systems, and Copy as text ends with the same link.'
       ],
       ex: 'Jita to Amamake was 12 jumps on the shortest route, two of them through Thera: in at signature SAI-210 in Faurent, warp to JAO-735 inside Thera, and come out at QOF-456 in Eystur. The safer route, staying in highsec where it could, was 27 jumps.',
       img: ['route'],
@@ -103,7 +103,7 @@
     { id: 'save', h: 'Saving, web and Windows app',
       list: [
         'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. There is no login and no ESI sign-in.',
-        'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every day at 12:23 UTC. After one visit the page also opens without a network, with the data of that visit.',
+        'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every day at 12:23 UTC. After one visit the page also opens without a network, with the data of that visit. The browser menu can install it as an app (Add to Home Screen on a phone). On a slow connection the stored page shows after 4 seconds.',
         'The Windows app does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
         'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.'
       ],

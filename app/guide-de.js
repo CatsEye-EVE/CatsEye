@@ -15,12 +15,12 @@
       tip: 'Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü.' },
     { id: 'route', h: 'Eine Route über Sprungtore planen',
       steps: [
-        'Ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Man kann den Namen auch oben ins Suchfeld tippen; am PC springt die Taste <b>/</b> direkt dorthin.',
+        'Ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Man kann den Namen auch oben ins Suchfeld tippen; am PC springt die Taste <b>/</b> direkt dorthin. <b>?</b> öffnet die Liste der Tasten und Mausaktionen.',
         'Das Zielsystem rechts anklicken und <b>Als Ziel setzen</b> wählen.',
         'Das Routenfenster zeigt die kürzeste und eine sicherere Route. Die sicherere rechnet jedes Lowsec-, Nullsec- oder Wurmloch-System als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.',
         'Unter jeder Route zeigt eine Reihe von Quadraten jedes System vom Start bis zum Ziel in seiner Sicherheitsfarbe; ein roter Rahmen markiert ein Camp, ein Balken einen Wurmlochschritt. Ein Quadrat öffnet das System.',
         'Um ein System zu umgehen, im Rechtsklick-Menü <b>In Routen meiden</b> wählen.',
-        'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord. <b>Link kopieren</b> liefert eine Adresse, die bei jedem dieselbe Route öffnet; derselbe Knopf in der Systemkarte öffnet das System.'
+        'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord. <b>Link kopieren</b> liefert eine Adresse, die bei jedem dieselbe Route öffnet; derselbe Knopf in der Systemkarte öffnet das System. Der Link enthält auch Sprungschiff, JDC, Schiffsgröße für Wurmlöcher und gemiedene Systeme; Als Text kopieren endet mit demselben Link.'
       ],
       ex: 'Von Jita nach Amamake waren es auf der kürzesten Route 12 Sprünge, zwei davon durch Thera: hinein über die Signatur SAI-210 in Faurent, in Thera zu JAO-735 warpen und bei QOF-456 in Eystur herauskommen. Die sicherere Route über Highsec brauchte 27 Sprünge.',
       img: ['route'],
@@ -103,7 +103,7 @@
     { id: 'save', h: 'Speichern, Web und Windows-App',
       list: [
         'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Es gibt keinen Login und keine ESI-Anmeldung.',
-        'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs.',
+        'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs. Über das Browsermenü lässt sich die Seite als App installieren (am Handy: Zum Startbildschirm). Bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite.',
         'Die Windows-App macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.'
       ],

@@ -17,14 +17,32 @@ Untrusted input: the archives are parsed as JSON only; nothing in them is run.
 import concurrent.futures
 import datetime as dt
 import gzip
+import http.client
 import io
 import json
 import os
 import sys
 import tarfile
+import time
+import urllib.error
 import urllib.request
 
 BASE = 'https://data.everef.net/killmails'
+
+
+def read_url(req, timeout, tries=3):
+    """(body, headers) of a request; network errors, 429 and 5xx are retried after 8 s and 24 s"""
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read(), r.headers
+        except urllib.error.HTTPError as e:
+            if n + 1 == tries or not (e.code == 429 or e.code >= 500):
+                raise
+        except (OSError, http.client.HTTPException):
+            if n + 1 == tries:
+                raise
+        time.sleep(8 * 3 ** n)
 
 
 def day_url(day):
@@ -44,8 +62,7 @@ def fetch_day(day, cache):
     if os.path.exists(out):
         return day, 'cached', 0
     req = urllib.request.Request(day_url(day), headers={'User-Agent': 'killmail-activity-script/1.0'})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        data = r.read()
+    data, _ = read_url(req, 120)
     n = 0
     tmp = out + '.tmp'
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:bz2') as tar, gzip.open(tmp, 'wt', encoding='utf-8') as w:

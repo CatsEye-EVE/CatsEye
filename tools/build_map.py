@@ -72,6 +72,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from killers import read_url  # noqa: E402
+
 LY = 9.4607e15
 ESI = 'https://esi.evetech.net/latest'
 # per-system development indices; the route needs this compatibility date or later
@@ -105,13 +108,13 @@ def jl(zf, name):
 def get_json(url, data=None, with_time=False):
     req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None,
                                  headers={'Content-Type': 'application/json', 'User-Agent': 'cats-eye/1.0'})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        body = json.load(r)
-        if with_time:
-            lm = r.headers.get('Last-Modified')
-            t = dt.datetime.strptime(lm, '%a, %d %b %Y %H:%M:%S GMT').strftime('%Y-%m-%dT%H:%M:%SZ') if lm else ''
-            return body, t
-        return body
+    raw, headers = read_url(req, 60)
+    body = json.loads(raw)
+    if with_time:
+        lm = headers.get('Last-Modified')
+        t = dt.datetime.strptime(lm, '%a, %d %b %Y %H:%M:%S GMT').strftime('%Y-%m-%dT%H:%M:%SZ') if lm else ''
+        return body, t
+    return body
 
 
 # player spellings that differ from the Korean client
@@ -251,7 +254,6 @@ def build_live(static, systems, faction_ko, killer_cache):
     meta_k = None
     lz, meta_lz = {}, None
     if killer_cache:
-        sys.path.insert(0, str(ROOT / 'tools'))
         import killers
         days = sorted(dt.date.fromisoformat(f[3:13]) for f in os.listdir(killer_cache) if f.endswith('.jsonl.gz'))
         last = days[-1]

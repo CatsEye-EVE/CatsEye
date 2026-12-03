@@ -15,12 +15,12 @@
       tip: 'Sur mobile, le panneau de droite passe en bas de l’écran, et un appui long sur un système ouvre le menu du clic droit.' },
     { id: 'route', h: 'Préparer un itinéraire par portails',
       steps: [
-        'Faites un clic droit sur un système (appui long sur mobile) et choisissez <b>Définir comme départ</b>. Vous pouvez aussi taper son nom dans la recherche en haut ; sur PC, la touche <b>/</b> y place directement le curseur.',
+        'Faites un clic droit sur un système (appui long sur mobile) et choisissez <b>Définir comme départ</b>. Vous pouvez aussi taper son nom dans la recherche en haut ; sur PC, la touche <b>/</b> y place directement le curseur. <b>?</b> ouvre la liste des touches et actions de la souris.',
         'Faites un clic droit sur le système à atteindre et choisissez <b>Définir comme destination</b>.',
         'La fenêtre d’itinéraire montre le plus court et un plus sûr. Le plus sûr compte chaque système lowsec, nullsec ou de trou de ver comme 10 000 sauts, il n’y passe donc que si rien d’autre ne relie.',
         'Sous chaque itinéraire, une rangée de carrés montre chaque système du départ à la destination dans sa couleur de sécurité ; un cadre rouge marque un camp et une barre un passage par trou de ver. Un carré ouvre ce système.',
         'Pour tenir un système à l’écart, choisissez <b>Éviter dans les itinéraires</b> dans son menu.',
-        '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord. <b>Copier le lien</b> donne une adresse qui ouvre le même itinéraire chez n’importe qui ; le même bouton dans la fiche du système ouvre ce système.'
+        '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord. <b>Copier le lien</b> donne une adresse qui ouvre le même itinéraire chez n’importe qui ; le même bouton dans la fiche du système ouvre ce système. Le lien contient aussi le vaisseau de saut, la JDC, la taille de vaisseau pour les trous de ver et les systèmes évités, et « Copier en texte » se termine par le même lien.'
       ],
       ex: 'De Jita à Amamake, le plus court faisait 12 sauts, dont deux par Thera : entrée par la signature SAI-210 à Faurent, warp sur JAO-735 dans Thera et sortie par QOF-456 à Eystur. L’itinéraire plus sûr, par le highsec, faisait 27 sauts.',
       img: ['route'],
@@ -103,7 +103,7 @@
     { id: 'save', h: 'Enregistrement, web et app Windows',
       list: [
         'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. Pas de connexion ni d’authentification ESI.',
-        'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés chaque jour à 12:23 UTC. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite.',
+        'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés chaque jour à 12:23 UTC. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite. Le menu du navigateur permet de l’installer comme application (Ajouter à l’écran d’accueil sur mobile). Sur une connexion lente, la page enregistrée s’affiche après 4 secondes.',
         'L’app Windows fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
         'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.'
       ],

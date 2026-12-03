@@ -66,6 +66,7 @@ Capas: gatecamps y ganks, conexiones de Thera y Turnur (EVE-Scout, en vivo), com
 | Cabeceras de las ventanas | Se quedan arriba del panel al desplazarte, así una ruta larga se pliega desde cualquier punto |
 | Borde izquierdo del panel | Arrastra para cambiar el ancho; doble clic vuelve al ancho por defecto. Las pantallas anchas y ultrapanorámicas empiezan más anchas |
 | `/` | Lleva el cursor al buscador (en la pestaña Mercado, al buscador de objetos) |
+| `?` | Lista de teclas y acciones del ratón |
 
 ## Rutas
 
@@ -84,6 +85,8 @@ Capas: gatecamps y ganks, conexiones de Thera y Turnur (EVE-Scout, en vivo), com
   señal dentro de Thera y aquella a la que llegas. «Intercambiar» convierte una en la otra.
 - Guarda una ruta y ábrela más tarde para comprobarla de nuevo con datos en vivo, o cópiala como texto. **Copiar
   enlace** da una dirección que abre la misma ruta a quien la pulse; la ficha del sistema tiene una para el sistema.
+- El enlace lleva la nave de salto, JDC, tamaño de agujero de gusano y sistemas evitados. Los sistemas que evita un
+  enlace cuentan solo para esa ruta hasta que los añadas a tu lista. Copiar como texto termina con el mismo enlace.
 
 ## Gatecamps
 
@@ -264,7 +267,8 @@ página abre sin conexión.
 |---|---|---|
 | Cifras de killmails | Recalculadas cada día a las 12:23 UTC | Leídas en tu PC, 90 días. La primera vez unos 220 MB y unos minutos; después solo los días nuevos |
 | Datos en vivo | Al abrir, luego cada 5 minutos según lo permita cada fuente (Thera y Turnur cada 5 minutos, ESI cada hora) y con un botón | Igual, y las killmails cada 30 minutos |
-| Sin conexión | Abre con los datos de la última visita | Abre con los últimos datos (`%APPDATA%\CatsEye`, unos 50 MB) |
+| Sin conexión | Abre con los datos de la última visita; con conexión lenta muestra la página guardada a los 4 segundos | Abre con los últimos datos (`%APPDATA%\CatsEye`, unos 50 MB) |
+| Instalar | Menú del navegador → Instalar aplicación, o Añadir a pantalla de inicio en el móvil | Exe portátil |
 | Red | Tu navegador | El mismo camino que Chrome, así que valen el proxy y los certificados de Windows |
 
 Windows: descarga `CatsEye-<versión>.exe` desde [Releases](../../releases/latest), o con el botón de la app

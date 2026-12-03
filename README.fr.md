@@ -66,6 +66,7 @@ Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct)
 | En-têtes des fenêtres | Restent en haut du panneau pendant le défilement, pour replier un long itinéraire de n’importe où |
 | Bord gauche du panneau | Glisser pour changer la largeur, double-clic pour la largeur par défaut. Les écrans larges et ultra-larges commencent plus large |
 | `/` | Place le curseur dans la recherche (sur l’onglet Marché, la recherche d’objets) |
+| `?` | Liste des touches et actions de la souris |
 
 ## Itinéraires
 
@@ -85,6 +86,9 @@ Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct)
   montre la signature dans Thera et celle où vous arrivez. « Inverser » passe de l’un à l’autre.
 - Enregistrez un itinéraire pour le revérifier plus tard avec des données fraîches, ou copiez-le en texte. **Copier
   le lien** donne une adresse qui ouvre le même itinéraire chez n’importe qui ; la fiche du système en a une pour le système.
+- Le lien contient le vaisseau de saut, la JDC, la taille de trou de ver et les systèmes évités. Les systèmes évités
+  par un lien ne valent que pour cet itinéraire, jusqu’à ce que vous les ajoutiez à votre liste. « Copier en texte »
+  se termine par le même lien.
 
 ## Gatecamps
 
@@ -266,7 +270,8 @@ changé et la page s’ouvre sans réseau.
 |---|---|---|
 | Chiffres des killmails | Recalculés chaque jour à 12:23 UTC | Lus sur votre PC, 90 jours. La première fois environ 220 Mo et quelques minutes, ensuite seulement les nouveaux jours |
 | Données en direct | À l’ouverture, puis toutes les 5 minutes selon ce que permet chaque source (Thera et Turnur toutes les 5 minutes, ESI toutes les heures), et avec un bouton | Pareil, plus les killmails toutes les 30 minutes |
-| Hors ligne | S’ouvre avec les données de la dernière visite | S’ouvre avec les dernières données (`%APPDATA%\CatsEye`, environ 50 Mo) |
+| Hors ligne | S’ouvre avec les données de la dernière visite ; sur une connexion lente, la page enregistrée s’affiche après 4 secondes | S’ouvre avec les dernières données (`%APPDATA%\CatsEye`, environ 50 Mo) |
+| Installer | Menu du navigateur → Installer l’application, ou Ajouter à l’écran d’accueil sur mobile | Exe portable |
 | Réseau | Votre navigateur | Le même chemin que Chrome, donc le proxy et les certificats de Windows s’appliquent |
 
 Windows : prenez `CatsEye-<version>.exe` dans les [Releases](../../releases/latest), ou via le bouton App Windows

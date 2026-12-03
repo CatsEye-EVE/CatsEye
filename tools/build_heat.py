@@ -22,11 +22,15 @@ import csv
 import datetime as dt
 import io
 import json
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from killers import read_url  # noqa: E402
+
 REGION = '10000002'
 URL = 'https://data.everef.net/market-history/{y}/market-history-{d}.csv.bz2'
 SKIP_TOP = {2, 1396, 1659, 1954, 3628}   # blueprints, apparel, special edition, SKINs, personalization
@@ -43,8 +47,7 @@ def fetch(day, cache):
     else:
         req = urllib.request.Request(URL.format(y=day[:4], d=day), headers={'User-Agent': UA})
         try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                raw = r.read()
+            raw, _ = read_url(req, 120)
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None

@@ -34,25 +34,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - name: Static data cache (one download a week)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: sde.zip
           key: sde-${{ steps.week.outputs.week }}
       - name: Killmail cache (only new days are downloaded)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: km
           key: km-${{ github.run_id }}
           restore-keys: km-
       - name: CCP static data
-        run: test -s sde.zip || curl -fsSL -o sde.zip https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip
+        run: test -s sde.zip || curl -fsSL --retry 3 --retry-delay 10 -o sde.zip https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip
       - name: Killmails, last 90 days
         run: python3 tools/killers.py fetch km 90
       - name: Map data
@@ -86,12 +86,17 @@ jobs:
           for f in sorted(site.rglob('*')):
               if f.is_file() and f.name not in ('map.html', 'guide.html'):
                   tag[f.relative_to(site).as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
-          tags = ('<meta property="og:title" content="Cat\'s Eye">\n'
-                  '<meta property="og:description" content="EVE Online map of New Eden: routes, jump ranges, sovereignty and coalitions, gate camps, Turnur/Thera and Pochven.">\n'
+          desc = ('EVE Online map of New Eden in the browser: shortest and safer routes, live gate camps and highsec ganks, '
+                  'capital jump paths, sovereignty and coalitions, Thera and Turnur, Jita market heatmap and hub prices. 7 languages.')
+          tags = ('<meta property="og:title" content="Cat\'s Eye: EVE Online map">\n'
+                  f'<meta name="description" content="{desc}">\n'
+                  f'<meta property="og:description" content="{desc}">\n'
+                  '<meta property="og:site_name" content="Cat\'s Eye">\n'
                   f'<meta property="og:image" content="{base}assets/social.jpg">\n'
                   f'<meta property="og:url" content="{base}">\n'
                   '<meta name="twitter:card" content="summary_large_image">\n')
           page = (site / 'map.html').read_text(encoding='utf-8').replace('<!-- head -->', '<!-- head -->\n' + tags, 1)
+          page = page.replace("<title>Cat's Eye</title>", "<title>Cat's Eye: EVE Online map</title>", 1)
           def tagged(html):
               return re.sub(r'((?:src|href)="((?:app|data)/[^"?]+))"',
                             lambda m: m.group(1) + ('?v=' + tag[m.group(2)] if m.group(2) in tag else '') + '"', html)
@@ -105,17 +110,24 @@ jobs:
           # guide page: same tags, plus the guide text per language that app/guide.js loads
           guide = {k: v for k, v in tag.items() if re.fullmatch(r'app/guide-[a-z]{2}\.js', k)}
           gtags = ('<meta property="og:title" content="Cat\'s Eye guide">\n'
-                   '<meta property="og:description" content="How to use Cat\'s Eye, with real examples: routes, gate camps, jump routes, system info, agents, market and hauling.">\n'
+                   '<meta name="description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
+                   '<meta property="og:description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
                    f'<meta property="og:image" content="{base}assets/social.jpg">\n'
                    f'<meta property="og:url" content="{base}guide.html">\n'
                    '<meta name="twitter:card" content="summary_large_image">\n'
                    '<script>window.WC_HASH = ' + json.dumps(guide, separators=(',', ':')) + ';</script>\n')
           g = (site / 'guide.html').read_text(encoding='utf-8').replace('<!-- head -->', '<!-- head -->\n' + gtags, 1)
           (site / 'guide.html').write_text(csp(tagged(g)), encoding='utf-8')
+          # sitemap for search engines (robots.txt at the host root points here)
+          import datetime
+          day = datetime.date.today().isoformat()
+          urls = [base] + [f'{base}guide.html?lang={l}' for l in ('en', 'ko', 'ru', 'ja', 'de', 'es', 'fr')]
+          (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+              ''.join(f'  <url><loc>{u}</loc><lastmod>{day}</lastmod></url>\n' for u in urls) + '</urlset>\n', encoding='utf-8')
           print(len(tag), 'files tagged')
           PY
           touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -130,4 +142,32 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+
+  # A failed scheduled build opens one issue (later failures comment on it); the next good build closes it.
+  alert:
+    needs: [build, deploy]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          OK: ${{ needs.build.result == 'success' && needs.deploy.result == 'success' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Scheduled web build failed'
+          n=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+                --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          now=$(date -u '+%Y-%m-%d %H:%M UTC')
+          if [ "$OK" = true ]; then
+            [ -z "$n" ] && exit 0
+            gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="Build OK at $now: $RUN" > /dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$n" -f state=closed > /dev/null
+          elif [ -n "$n" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="Failed again at $now: $RUN" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" \
+              -f body="The scheduled build failed at $now. The site keeps the previous data until a build succeeds. Run: $RUN" > /dev/null
+          fi

@@ -1,0 +1,15 @@
+{
+  "name": "Cat's Eye",
+  "short_name": "Cat's Eye",
+  "description": "EVE Online map of New Eden: routes, jump ranges, sovereignty, gate camps and ganks, Thera and Turnur, market.",
+  "lang": "en",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#05070a",
+  "theme_color": "#0a0e12",
+  "icons": [
+    { "src": "../assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

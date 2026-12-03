@@ -42,7 +42,7 @@
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), hide: new Set(), cp: null,
+    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), hide: new Set(), cp: null,
     stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: ''
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, THERA_ID = 31000005, whAdj = [], pochMax = 0.01, pochDist = null;
@@ -396,7 +396,7 @@
       var n = within(u, r), bu = best.get(u);
       for (var j = 0; j < n.length; j++) {
         var v = n[j];
-        if (v !== b && (state.avoid.has(S[v].id) || (noLz && lzHot(S[v])))) continue;
+        if (v !== b && (avoided(S[v].id) || (noLz && lzHot(S[v])))) continue;
         var cost = [bu[0] + (v !== b && !canDock(S[v]) ? 1 : 0), bu[1] + ly(S[u], S[v])];
         if (!dist.has(v)) { dist.set(v, du + 1); best.set(v, cost); prev.set(v, u); q.push(v); }
         else if (dist.get(v) === du + 1) {
@@ -424,7 +424,7 @@
       var n = within(u, r), cu = cost.get(u);
       for (var j = 0; j < n.length; j++) {
         var v = n[j];
-        if (done.has(v) || (v !== b && (state.avoid.has(S[v].id) || (noLz && lzHot(S[v]))))) continue;
+        if (done.has(v) || (v !== b && (avoided(S[v].id) || (noLz && lzHot(S[v]))))) continue;
         var c = cu + (v !== b && !canDock(S[v]) ? 1e6 : 0) + 1e3 + ly(S[u], S[v]);
         if (!cost.has(v) || c < cost.get(v) - 1e-9) { cost.set(v, c); prev.set(v, u); heapPush(heap, [c, v]); }
       }
@@ -515,7 +515,16 @@
           (k === 'npc' ? t('stN', p.st) : k === 'mine' ? t('dockMine') : k === 'coal' ? t('dockCoal', coalName(p.sov.a.coal)) : t('stNone')));
       }
     }
+    var url = shareUrl('route');
+    if (url) out.push('', url);
     return out.join('\n');
+  }
+  function avoidLinkHtml() {
+    var al = Array.from(state.avoidLink).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
+    if (!al.length) return '';
+    return '<div class="avoid-head">' + esc(t('avoidLink')) + ' <span>' + al.length + '</span></div><div class="avoid-list">' + al.map(function (i) {
+      return '<span class="avoid-chip avoid-tmp">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
+    }).join('') + '</div><button type="button" class="link" id="avoidKeep">' + esc(t('avoidKeep')) + '</button>';
   }
   function routeCopy() {
     if (!((state.start >= 0 && (state.goal >= 0 || state.toThera)) || (state.fromThera && state.goal >= 0))) return;
@@ -525,6 +534,24 @@
     try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
   }
 
+  // keyboard and mouse list, opened with ?
+  function keysHelp(show) {
+    var box = $('keysPop');
+    if (show == null) show = !box || box.hidden;
+    if (!show) { if (box) box.hidden = true; return; }
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'keysPop'; box.className = 'keys-pop'; box.setAttribute('role', 'dialog');
+      document.body.appendChild(box);
+      box.addEventListener('click', function (e) { if (e.target.closest('[data-keys-close]')) keysHelp(false); });
+    }
+    var rows = [['/', 'keys.search'], ['↑ ↓ Enter', 'keys.pick'], ['Esc', 'keys.esc'], ['Ctrl+Z', 'keys.undo'],
+      [t('keys.kWheel'), 'keys.wheel'], [t('keys.kDrag'), 'keys.drag'], [t('keys.kRight'), 'keys.right'], ['?', 'keys.help']];
+    box.setAttribute('aria-label', t('keys.title'));
+    box.innerHTML = '<div class="keys-head"><span>' + esc(t('keys.title')) + '</span><button type="button" class="bm-x" data-keys-close aria-label="' + esc(t('close')) + '">×</button></div>' +
+      '<dl>' + rows.map(function (r) { return '<dt><kbd>' + esc(r[0]) + '</kbd></dt><dd>' + esc(t(r[1])) + '</dd>'; }).join('') + '</dl>';
+    box.hidden = false;
+  }
   function typing(el) { return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); }
 
   // ---------- share links: #sys=<system id> opens a system, #route=<from id>-<to id> a route ----------
@@ -532,7 +559,10 @@
     var base = !isDesktop && !onClaude && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : webBase();
     if (kind === 'sys') return state.sel >= 0 ? base + '#sys=' + S[state.sel].id : '';
     if (state.start < 0 || state.goal < 0 || state.fromThera || state.toThera) return '';
-    return base + '#route=' + S[state.start].id + '-' + S[state.goal].id;
+    // route options travel with it: jump ship, JDC, wormhole size or no wormholes, avoided systems
+    var x = Array.from(avoidAll()).filter(function (id) { return byId[id] != null; });
+    return base + '#route=' + S[state.start].id + '-' + S[state.goal].id + '&s=' + state.ship + '&j=' + state.jdc +
+      '&w=' + (state.whRoute ? state.whSize : 'off') + (x.length ? '&x=' + x.join('.') : '');
   }
   function copyLink(btn, url) {
     if (!url) return;
@@ -542,10 +572,20 @@
     try { navigator.clipboard.writeText(url).then(done, fallback); } catch (e) { fallback(); }
   }
   function applyShare(hash) {
-    var m = /^#(sys|route)=(\d+)(?:-(\d+))?$/.exec(hash || ''), a = m ? byId[+m[2]] : null, b = m && m[3] ? byId[+m[3]] : null;
+    var parts = String(hash || '').split('&'), m = /^#(sys|route)=(\d+)(?:-(\d+))?$/.exec(parts[0]);
+    var a = m ? byId[+m[2]] : null, b = m && m[3] ? byId[+m[3]] : null;
     if (a == null || (m[1] === 'route' && b == null)) return false;
     if (curView !== 'map') setView('map');
     if (m[1] === 'sys') { centerOn(a, 6); select(a); return true; }
+    var o = {};
+    parts.slice(1).forEach(function (p) { var kv = p.split('='); if (kv.length === 2) o[kv[0]] = kv[1]; });
+    if (o.s && SHIPS.some(function (x) { return x.id === o.s; })) { state.ship = o.s; save('ship', state.ship); $('ship').value = state.ship; }
+    if (/^[0-5]$/.test(o.j || '')) { state.jdc = +o.j; save('jdc', state.jdc); $('jdc').value = String(state.jdc); }
+    if (o.w === 'off' || /^[0-4]$/.test(o.w || '')) {
+      state.whRoute = o.w !== 'off'; save('whRoute', state.whRoute); $('whRoute').checked = state.whRoute;
+      if (state.whRoute) { state.whSize = +o.w; save('whSize', state.whSize); $('whSize').value = String(state.whSize); buildWhAdj(); renderWh(); }
+    }
+    state.avoidLink = new Set((o.x || '').split('.').map(Number).filter(function (id) { return byId[id] != null && !state.avoid.has(id); }));
     state.start = a; state.goal = b; state.fromThera = false; state.toThera = false; state.capVia = []; state.altOpen = -1;
     saveEnds(); saveVia();
     recompute(); fitRoute(); openCard('measure');
@@ -559,7 +599,7 @@
   function capAlts(cp, n) {
     var r = range(), p = cp.path[n - 1], nx = cp.path[n + 1], cur = cp.path[n];
     return within(p, r).filter(function (x) {
-      return x !== cur && x !== nx && !state.avoid.has(S[x].id) && (!state.stOnly || canDock(S[x]) || !canDock(S[cur])) && !(state.noLancer && lzHot(S[x])) && ly(S[x], S[nx]) <= r + 1e-9;
+      return x !== cur && x !== nx && !avoided(S[x].id) && (!state.stOnly || canDock(S[x]) || !canDock(S[cur])) && !(state.noLancer && lzHot(S[x])) && ly(S[x], S[nx]) <= r + 1e-9;
     }).map(function (x) { return { i: x, legs: [ly(S[p], S[x]), ly(S[x], S[nx])] }; })
       .sort(function (u, v) { return canDock(S[v.i]) - canDock(S[u.i]) || (u.legs[0] + u.legs[1]) - (v.legs[0] + v.legs[1]); })
       .slice(0, 8);
@@ -643,8 +683,17 @@
     return Object.keys(bm.items).map(function (id) { return { i: byId[id], it: bm.items[id] }; })
       .filter(function (x) { return x.i != null; }).sort(function (a, b) { return (a.it.t || 0) - (b.it.t || 0); });
   }
+  // own list plus the systems a shared route link avoids (those last for that route only)
+  function avoided(id) { return state.avoid.has(id) || state.avoidLink.has(id); }
+  function avoidAll() {
+    if (!state.avoidLink.size) return state.avoid;
+    var all = new Set(state.avoid);
+    state.avoidLink.forEach(function (id) { all.add(id); });
+    return all;
+  }
   function toggleAvoid(i) {
     var id = S[i].id;
+    if (state.avoidLink.has(id)) { state.avoidLink.delete(id); recompute(); return; }
     if (state.avoid.has(id)) state.avoid.delete(id); else state.avoid.add(id);
     bmChanged(); recompute();
   }
@@ -911,7 +960,7 @@
 
     // avoided systems
     ctx.save(); ctx.strokeStyle = AVOID; ctx.lineWidth = 2;
-    state.avoid.forEach(function (id) {
+    avoidAll().forEach(function (id) {
       var x0 = byId[id]; if (x0 == null || !vis(S[x0])) return;
       var x = sx(S[x0]), y = sy(S[x0]), r = rad + 3;
       ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
@@ -1072,7 +1121,7 @@
     var s = S[i];
     $('ctxTitle').innerHTML = esc(nm(s)) + (lang === 'ko' && s.nm[0] !== s.en ? ' <span>' + esc(s.en) + '</span>' : '') + ' ' + secBadge(s.ds);
     $('ctxSwatches').innerHTML = swatches(i, 'data-ctx-bm');
-    $('ctxAvoid').textContent = state.avoid.has(s.id) ? t('ctx.unavoid') : t('ctx.avoid');
+    $('ctxAvoid').textContent = avoided(s.id) ? t('ctx.unavoid') : t('ctx.avoid');
     $('ctxDock').textContent = state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock');
     $('ctxDock').hidden = !s.canJump || s.st > 0;
     placeMenu(menu, p);
@@ -1103,7 +1152,7 @@
     show('ctxDrawClear', drawReady && window.WCDraw.count() > 0);
     ['ctxGRoute', 'ctxGView', 'ctxGDraw', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
   }
-  function clearRoute() { state.capVia = []; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; setEnd('start', -1); }
+  function clearRoute() { state.capVia = []; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; state.avoidLink.clear(); setEnd('start', -1); }
   // buttons under Jita, each shown only when there is something to clear: the route, and the drawings
   function clearBtn() {
     var r = $('zclear'), d = $('zdclear');
@@ -1292,8 +1341,9 @@
   function recompute() {
     var thera = state.toThera || state.fromThera, start = state.fromThera ? THERA : state.start, goal = state.toThera ? THERA : state.goal;
     var useWh = thera && !state.whRoute ? 'thera' : state.whRoute;
-    state.routes.short = findRoute(start, goal, false, useWh, state.avoid);
-    state.routes.safe = findRoute(start, goal, true, useWh, state.avoid);
+    var av = avoidAll();
+    state.routes.short = findRoute(start, goal, false, useWh, av);
+    state.routes.safe = findRoute(start, goal, true, useWh, av);
     var r = range();
     state.capOpts = thera ? { fast: null, dock: null } :
       { fast: capPath(state.start, state.goal, r, false), dock: capPath(state.start, state.goal, r, true) };
@@ -1769,7 +1819,7 @@
     $('avoidBox').innerHTML = '<div class="avoid-head">' + esc(t('avoidTitle')) + (av.length ? ' <span>' + av.length + '</span>' : '') + '</div>' +
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
         return '<span class="avoid-chip">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
-      }).join('') + '</div>' : '<p class="note">' + esc(t('avoidNone')) + '</p>');
+      }).join('') + '</div>' : '<p class="note">' + esc(t('avoidNone')) + '</p>') + avoidLinkHtml();
   }
 
   // ---------- agent finder (sysinfo station rows, field 9; co rows carry faction, LP store, corp id) ----------
@@ -2193,11 +2243,11 @@
     $('infoTitle').innerHTML = (mine ? '<span class="sw-inline" style="background:' + mine.c + '"></span>' : '') + esc(nm(s)) + ' ' + secBadge(s.ds);
     $('infoSum').textContent = nm(g);
     var h = '<div class="info-where">' + (nm(s) !== s.en ? '<span class="info-en">' + esc(s.en) + '</span> · ' : '') + esc(t('where', nm(c), nm(g))) + '</div>';
-    var avoided = state.avoid.has(s.id);
+    var isAvoided = avoided(s.id);
     h += '<div class="actions">' +
       '<button type="button" data-act="start"><span class="end-tag start">' + esc(t('tag.start')) + '</span>' + esc(t('toStart')) + '</button>' +
       '<button type="button" data-act="goal"><span class="end-tag goal">' + esc(t('tag.goal')) + '</span>' + esc(t('toGoal')) + '</button>' +
-      '<button type="button" data-act="avoid" class="' + (avoided ? 'on-bad' : '') + '">' + esc(avoided ? t('unavoid') : t('avoid')) + '</button>' +
+      '<button type="button" data-act="avoid" class="' + (isAvoided ? 'on-bad' : '') + '">' + esc(isAvoided ? t('unavoid') : t('avoid')) + '</button>' +
       '<button type="button" data-act="link">' + esc(t('linkCopy')) + '</button>' +
       (s.canJump && !(s.st > 0) ? '<button type="button" data-act="dock" class="' + (state.dock.has(s.id) ? 'on' : '') + '">' + esc(state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock')) + '</button>' : '') +
       (s.ds <= 0.4 ? '<button type="button" data-act="range" class="' + (state.rangeOn ? 'on' : '') + '">' + esc(state.rangeOn ? t('rangeOff') : t('range')) + '</button>' : '') +
@@ -2399,13 +2449,13 @@
     }
     h += '<h3>' + esc(t('overlays')) + '</h3><div class="legend-rows">' +
       '<div class="legend-row"><span class="sw" style="background:' + ROUTE.short + '"></span>' + esc(t('route.short')) + ' · <span style="color:' + ROUTE.safe + '">' + esc(t('route.safe')) + '</span></div>' +
-      '<div class="legend-row"><span class="sw ring-only" style="border-color:' + HUB.turnur.color + '"></span>' + esc(t('ov.turnur')) + '</div>' +
-      '<div class="legend-row"><span class="sw ring-only" style="border-color:' + HUB.thera.color + '"></span>' + esc(t('ov.thera')) + '</div>' +
-      '<div class="legend-row"><span class="sw ring-only" style="border-color:' + POCH + '"></span>' + esc(t('ov.poch')) + '</div>' +
-      '<div class="legend-row"><span class="sw diamond" style="border-color:' + CAMP + '"></span>' + esc(t('ov.camp')) + '</div>' +
-      '<div class="legend-row"><span class="sw cross" style="color:' + AVOID + '">×</span>' + esc(t('ov.avoid')) + '</div>' +
       (canRefresh() ? '<div class="legend-row"><span class="sw tri"></span>' + esc(t('ov.gatecamp')) + '</div>' +
-        '<div class="legend-row"><span class="sw scope"></span>' + esc(t('ov.gank')) + '</div>' : '') + '</div>' +
+        '<div class="legend-row"><span class="sw scope"></span>' + esc(t('ov.gank')) + '</div>' : '') +
+      '<div class="legend-row"><span class="sw ring-only" style="border-color:' + HUB.thera.color + '"></span>' + esc(t('ov.thera')) + '</div>' +
+      '<div class="legend-row"><span class="sw ring-only" style="border-color:' + HUB.turnur.color + '"></span>' + esc(t('ov.turnur')) + '</div>' +
+      '<div class="legend-row"><span class="sw diamond" style="border-color:' + CAMP + '"></span>' + esc(t('ov.camp')) + '</div>' +
+      '<div class="legend-row"><span class="sw ring-only" style="border-color:' + POCH + '"></span>' + esc(t('ov.poch')) + '</div>' +
+      '<div class="legend-row"><span class="sw cross" style="color:' + AVOID + '">×</span>' + esc(t('ov.avoid')) + '</div></div>' +
       (canRefresh() && state.layers.gatecamp ? qTip(t('gc.note'), t('q.gc')) : '');
     el.innerHTML = h;
     $('legendSum').textContent = sum;
@@ -2483,7 +2533,7 @@
     $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip'); $('sideGrip').title = t('grip.tip');
     $('refresh').title = t('refresh');
     buildNav();
-    document.title = t('brand');
+    document.title = isDesktop && window.WC_VERSION ? "Cat's Eye " + window.WC_VERSION : t('docTitle');
     var shipSel = $('ship'), jdc = $('jdc'), whSize = $('whSize');
     shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', lyTxt(s.base))) + ')</option>'; }).join('');
     jdc.innerHTML = [5, 4, 3, 2, 1, 0].map(function (n) { return '<option value="' + n + '">' + esc(t('level', n)) + '</option>'; }).join('');
@@ -2844,16 +2894,28 @@
 
   // ---------- search ----------
   var sugg = [], sIdx = 0;
+  // Korean initial consonants: 지타 -> ㅈㅌ, so "ㅈㅌ" finds 지타
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function cho(str) {
+    return str.replace(/[\uac00-\ud7a3]/g, function (c) { return CHO.charAt(Math.floor((c.charCodeAt(0) - 0xac00) / 588)); });
+  }
   function search(q) {
     q = q.trim().toLowerCase();
     if (!q) return [];
-    var a = [], b = [];
-    for (var i = 0; i < S.length && a.length < 8; i++) {
+    var a = [], b = [], e = [], qc = /[\u3131-\u314e]/.test(q) ? cho(q) : '';
+    for (var i = 0; i < S.length && (qc || a.length < 8); i++) {
       var s = S[i], first = false, inside = false;
       for (var n = 0; n < 4; n++) { var x = s.search[n].indexOf(q); if (x === 0) first = true; else if (x > 0) inside = true; }
+      if (qc) {
+        if (s.cho == null) s.cho = cho(s.search[0]);
+        var y = s.cho.indexOf(qc);
+        if (y === 0 && s.cho.length === qc.length) { e.push(i); continue; }
+        if (y === 0) first = true; else if (y > 0) inside = true;
+      }
       if (first) a.push(i); else if (inside && b.length < 8) b.push(i);
     }
-    return a.concat(b).slice(0, 8);
+    if (e.length > 1) e = e.filter(function (i) { return bmOf(i); }).concat(e.filter(function (i) { return !bmOf(i); }));   // bookmarks first
+    return e.concat(a, b).slice(0, 8);
   }
   function showSuggest() {
     var ul = $('suggest');
@@ -2940,6 +3002,10 @@
       if (del) { bmRemove(+del.dataset.bmDel); return; }
       var adel = e.target.closest('[data-avoid-del]');
       if (adel) { toggleAvoid(+adel.dataset.avoidDel); renderInfo(); return; }
+      if (e.target.closest('#avoidKeep')) {
+        state.avoidLink.forEach(function (id) { state.avoid.add(id); });
+        state.avoidLink.clear(); bmChanged(); recompute(); renderInfo(); return;
+      }
       var ro = e.target.closest('[data-route-open]');
       if (ro) { routeOpen(ro.dataset.routeOpen); return; }
       var rd = e.target.closest('[data-route-del]');
@@ -2960,7 +3026,7 @@
       if (cav) {
         var ai = +cav.dataset.capAvoid;
         state.capVia = state.capVia.filter(function (id) { return id !== S[ai].id; }); state.altOpen = -1; saveVia();
-        if (!state.avoid.has(S[ai].id)) toggleAvoid(ai); else recompute();
+        if (!avoided(S[ai].id)) toggleAvoid(ai); else recompute();
         renderInfo(); return;
       }
       var hb = e.target.closest('[data-hide]');
@@ -2992,7 +3058,8 @@
       if (li) choose(+li.dataset.i);
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeMenu();
+      if (e.key === 'Escape') { closeMenu(); keysHelp(false); }
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target)) { e.preventDefault(); keysHelp(); }
       if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target)) {   // search shortcut
         var box = curView === 'mkt' ? $('mq') : $('q');
         if (box && box.offsetParent) { e.preventDefault(); box.focus(); box.select(); }

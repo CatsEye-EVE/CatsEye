@@ -263,6 +263,8 @@ details.card > summary:hover { background: #162028; }
 .avoid-head span { color: var(--bad); }
 .avoid-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .avoid-chip { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 6px; border: 1px solid rgba(255, 107, 107, 0.45); font-size: 12px; }
+.avoid-chip.avoid-tmp { border-style: dashed; }
+#avoidKeep { align-self: flex-start; font-size: 12px; }
 .ship { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
 .ship label, .wh-opts label { color: var(--muted); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
 .ship label:not(:first-child) { margin-top: 4px; }
@@ -525,7 +527,7 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
   .search { flex: 1 1 120px; max-width: none; }
   .bar-end { margin-left: 0; flex-wrap: wrap; row-gap: 6px; max-width: 100%; min-width: 0; }
   .refresh-status { display: none; }
-  .controls { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .controls { order: 3; flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .controls::-webkit-scrollbar { display: none; }
   .mode, .layer { padding: 5px 8px; }
   .side { max-height: 48vh; border-left: 0; border-top: 1px solid var(--line); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
@@ -765,8 +767,11 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 }
 
 @media (max-width: 860px) {
-  .views { order: 2; flex: 1 1 100%; }
-  .view-tab { flex: 1 1 0; padding: 10px 12px; font-size: 14px; }
+  /* the view tabs share a line with the map colours, which scroll */
+  .views { order: 3; flex: none; }
+  .view-tab { padding: 5px 10px; gap: 5px; letter-spacing: 0.06em; }
+  .app.v-mkt .views { flex: 1 1 100%; }
+  .app.v-mkt .view-tab { flex: 1 1 0; }
   .mkt { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "nav" "main"; }
   .mkt-top { padding: 8px 12px; }
   .mkt-hubs { width: 100%; overflow-x: auto; scrollbar-width: none; }
@@ -918,3 +923,9 @@ b.wh-sig { font-size: 12.5px; }
   .fresh { padding: 3px 6px; gap: 4px; letter-spacing: 0.04em; }
   .lang { padding: 4px 2px; }
 }
+/* keyboard and mouse list (? key) */
+.keys-pop { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 90; width: min(400px, calc(100vw - 24px)); padding: 10px 14px 12px; background: #0d1115; border: 1px solid var(--line2); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); font-size: 13px; }
+.keys-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.keys-pop dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; align-items: center; }
+.keys-pop dt, .keys-pop dd { margin: 0; }
+.keys-pop kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid var(--line2); background: #070a0d; font: 12px/18px var(--num, inherit); text-align: center; color: var(--text); }

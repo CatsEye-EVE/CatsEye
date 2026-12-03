@@ -250,14 +250,21 @@
   }
   // what players type for items whose client name has no Korean
   var ALIAS = { '플렉스': 44992, '플렉': 44992 };
+  // Korean initial consonants: 플렉스 -> ㅍㄹㅅ, so "ㅍㄹㅅ" finds it
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', choIdx = null;
+  function cho(str) {
+    return str.replace(/[\uac00-\ud7a3]/g, function (ch) { return CHO.charAt(Math.floor((ch.charCodeAt(0) - 0xac00) / 588)); });
+  }
   function search(q) {
     q = q.trim().toLowerCase();
     if (!q || !I) return [];
-    if (!searchIdx) buildSearch();
+    if (!searchIdx) { buildSearch(); choIdx = null; }
+    var idx = searchIdx;
+    if (/[\u3131-\u314e]/.test(q)) { q = cho(q); idx = choIdx = choIdx || searchIdx.map(cho); }
     var a = [], b = [], c = [];
     Object.keys(ALIAS).forEach(function (w) { if (w.indexOf(q) === 0 && byType[ALIAS[w]] != null && a.indexOf(byType[ALIAS[w]]) < 0) a.push(byType[ALIAS[w]]); });
-    for (var k = 0; k < searchIdx.length; k++) {
-      var s = searchIdx[k], x = s.indexOf(q);
+    for (var k = 0; k < idx.length; k++) {
+      var s = idx[k], x = s.indexOf(q);
       if (x < 0) continue;
       var before = x ? s.charAt(x - 1) : '';
       if (!x || before === '\u0001') a.push(k); else if (/[\s\-(']/.test(before)) b.push(k); else c.push(k);

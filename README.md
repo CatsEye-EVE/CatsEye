@@ -64,6 +64,7 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
 | Window headers | Stay at the top of the panel while you scroll, so a long route folds from anywhere |
 | The panel's left edge | Drag to resize, double-click for the default width. Wide and ultrawide screens start wider |
 | `/` | Puts the cursor in the search box (the item search on the Market tab) |
+| `?` | Keyboard and mouse list |
 
 ## Routes
 
@@ -82,6 +83,8 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
   into the other.
 - Save a route and open it later to check it again with live data, or copy it as text. **Copy link** gives an
   address that opens the same route for anyone who clicks it; the system card has one for a single system.
+- The link carries the jump ship, JDC, wormhole size and avoided systems. Systems a link avoids count for that
+  route only until you add them to your own list. Copy as text ends with the same link.
 
 ## Gate camps
 
@@ -258,7 +261,8 @@ opens without a network.
 |---|---|---|
 | Killmail numbers | Rebuilt daily at 12:23 UTC | Read on your PC, 90 days. First run about 220 MB and a few minutes, then only new days |
 | Live data | On open, then every 5 minutes as each source allows (Thera and Turnur every 5 minutes, ESI hourly), and a refresh button | The same, plus killmails every 30 minutes |
-| Offline | Opens with the data of the last visit | Opens with the last data (`%APPDATA%\CatsEye`, about 50 MB) |
+| Offline | Opens with the data of the last visit; on a slow connection the stored page shows after 4 seconds | Opens with the last data (`%APPDATA%\CatsEye`, about 50 MB) |
+| Install | Browser menu → Install app, or Add to Home Screen on a phone | Portable exe |
 | Network | Your browser | The same path as Chrome, so the Windows proxy and certificates apply |
 
 Windows: take `CatsEye-<version>.exe` from [Releases](../../releases/latest), or the Windows app button

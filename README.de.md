@@ -66,6 +66,7 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Chancen für Pochven-Ausg�
 | Fensterköpfe | Bleiben beim Scrollen oben im Panel, sodass sich eine lange Route von überall zuklappen lässt |
 | Linker Rand des Panels | Ziehen ändert die Breite, Doppelklick setzt sie zurück. Breite und Ultrawide-Bildschirme starten breiter |
 | `/` | Setzt den Cursor ins Suchfeld (im Markt-Tab in die Gegenstandssuche) |
+| `?` | Liste der Tasten und Mausaktionen |
 
 ## Routen
 
@@ -85,6 +86,8 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Chancen für Pochven-Ausg�
   einen das andere.
 - Eine Route speichern und später mit Live-Daten erneut prüfen, oder als Text kopieren. **Link kopieren**
   liefert eine Adresse, die bei jedem dieselbe Route öffnet; die Systemkarte hat eine für das System.
+- Der Link enthält Sprungschiff, JDC, Wurmlochgröße und gemiedene Systeme. Systeme, die ein Link meidet, gelten nur
+  für diese Route, bis sie in die eigene Liste übernommen werden. Als Text kopieren endet mit demselben Link.
 
 ## Gatecamps
 
@@ -265,7 +268,8 @@ und die Seite auch ohne Netz öffnet.
 |---|---|---|
 | Killmail-Zahlen | Täglich um 12:23 UTC neu berechnet | Auf dem eigenen PC gelesen, 90 Tage. Erster Start etwa 220 MB und ein paar Minuten, danach nur neue Tage |
 | Live-Daten | Beim Öffnen, danach alle 5 Minuten, soweit die Quelle es zulässt (Thera und Turnur alle 5 Minuten, ESI stündlich), und per Knopf | Ebenso, dazu Killmails alle 30 Minuten |
-| Offline | Startet mit den Daten des letzten Besuchs | Startet mit den letzten Daten (`%APPDATA%\CatsEye`, etwa 50 MB) |
+| Offline | Startet mit den Daten des letzten Besuchs; bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite | Startet mit den letzten Daten (`%APPDATA%\CatsEye`, etwa 50 MB) |
+| Installieren | Browsermenü → App installieren, am Handy Zum Startbildschirm hinzufügen | Portable exe |
 | Netzwerk | Der eigene Browser | Derselbe Weg wie Chrome, also gelten Windows-Proxy und Zertifikate |
 
 Windows: `CatsEye-<Version>.exe` aus den [Releases](../../releases/latest) oder über den Knopf Windows-App
