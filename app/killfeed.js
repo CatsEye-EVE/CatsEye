@@ -4,7 +4,10 @@
    tab at a time (a lease in localStorage; other tabs read the shared copy).
    Row: [sequence, killmail id, time ms, system id, stargate id, x, y, z (m, null when unknown),
          attacker character ids (up to 40), flags (1 = an interdictor or heavy interdictor attacked, 2 = pod)].
-   Stored as wcmap:kf {v, rows, done: [[from, to, uploaded ms of from], ...], at}; lease wcmap:kfLease {id, until}. */
+   Highsec row (keepHs systems, any location): [sequence, killmail id, time ms, system id, location id,
+         victim ship type id, total value ISK, character ids (up to 40), flags (1 = zKillboard 'ganked' label,
+         4 = a CONCORD kill: the ids are the victim's)]; ganks() picks the ganks out of them.
+   Stored as wcmap:kf {v, rows, gk, done: [[from, to, uploaded ms of from], ...], at}; lease wcmap:kfLease {id, until}. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.WCFeed = factory();
@@ -26,6 +29,8 @@
   var RESUME_MS = 180000;       // hidden longer than this: start again from the newest
   var BUBBLERS = { 22456: 1, 22464: 1, 22452: 1, 22460: 1, 12013: 1, 11995: 1, 12017: 1, 12021: 1 };
   var PODS = { 670: 1, 33328: 1 };
+  var CONCORD = 1000125;        // corporation id
+  var GANK_PAIR_MS = 300000;    // a CONCORD kill this close to a kill in the same system pairs with it
 
   // one R2Z2 file to a row, or null when it is not a player kill at a stargate in a kept system
   function row(d, keep) {
@@ -41,6 +46,33 @@
     if (PODS[v.ship_type_id]) fl |= 2;
     return [d.sequence_id, d.killmail_id, Date.parse(e.killmail_time) || 0, e.solar_system_id, loc,
       p ? Math.round(p.x) : null, p ? Math.round(p.y) : null, p ? Math.round(p.z) : null, att, fl];
+  }
+
+  // one R2Z2 file to a highsec row, or null
+  function hsRow(d, keepHs) {
+    var e = d && d.esi, z = d && d.zkb;
+    if (!e || !z || z.npc || !keepHs || !keepHs(e.solar_system_id)) return null;
+    var v = e.victim || {}, ids = [], fl = (z.labels || []).indexOf('ganked') >= 0 ? 1 : 0;
+    (e.attackers || []).forEach(function (a) {
+      if (a.corporation_id === CONCORD) fl |= 4;
+      if (a.character_id && ids.length < 40) ids.push(a.character_id);
+    });
+    if (fl & 4) { if (!v.character_id) return null; ids = [v.character_id]; }
+    return [d.sequence_id, d.killmail_id, Date.parse(e.killmail_time) || 0, e.solar_system_id, z.locationID || 0,
+      v.ship_type_id || 0, Math.round(+z.totalValue || 0), ids, fl];
+  }
+  /* ganks among highsec rows: zKillboard's label, or an attacker CONCORD killed in the same system within
+     GANK_PAIR_MS (the label can come after the feed file) */
+  function gankRows(gk) {
+    var lost = {};
+    gk.forEach(function (r) { if (r[8] & 4) (lost[r[7][0]] = lost[r[7][0]] || []).push(r); });
+    return gk.filter(function (r) {
+      if (r[8] & 4) return false;
+      if (r[8] & 1) return true;
+      return r[7].some(function (c) {
+        return (lost[c] || []).some(function (x) { return x[3] === r[3] && Math.abs(x[2] - r[2]) <= GANK_PAIR_MS; });
+      });
+    });
   }
 
   // processed sequences as merged ranges [from, to, uploaded ms of from], highest first
@@ -80,12 +112,14 @@
 
   function now() { return o.now ? o.now() : Date.now(); }
   function hidden() { return typeof document !== 'undefined' && document.hidden; }
-  function blank() { return { rows: [], ids: {}, done: [], at: 0, headAt: 0, err: '' }; }
+  function blank() { return { rows: [], ids: {}, gk: [], gids: {}, done: [], at: 0, headAt: 0, err: '' }; }
   function fromStore() {
     var c = o.get('kf'), s = blank();
     if (!c || c.v !== 1 || !Array.isArray(c.rows) || !Array.isArray(c.done)) return s;
     s.rows = c.rows.filter(function (r) { return Array.isArray(r) && r.length === 10; });
     s.rows.forEach(function (r) { s.ids[r[1]] = 1; });
+    s.gk = (Array.isArray(c.gk) ? c.gk : []).filter(function (r) { return Array.isArray(r) && r.length === 9 && Array.isArray(r[7]); });
+    s.gk.forEach(function (r) { s.gids[r[1]] = 1; });
     s.done = c.done.filter(function (r) { return Array.isArray(r) && r.length === 3; });
     s.at = +c.at || 0; s.headAt = +c.headAt || 0;
     return s;
@@ -94,23 +128,26 @@
     if (saveTimer) return;
     saveTimer = setTimeout(function () {
       saveTimer = 0;
-      if (leader) o.set('kf', { v: 1, rows: st.rows, done: st.done, at: st.at, headAt: st.headAt });
+      if (leader) o.set('kf', { v: 1, rows: st.rows, gk: st.gk, done: st.done, at: st.at, headAt: st.headAt });
     }, 2000);
   }
   function prune() {
-    var cut = now() - KEEP_MS, n = st.rows.length;
+    var cut = now() - KEEP_MS, n = st.rows.length, g = st.gk.length;
     st.rows = st.rows.filter(function (r) { return r[2] >= cut; });
     if (st.rows.length !== n) { st.ids = {}; st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); }
-    return st.rows.length !== n;
+    st.gk = st.gk.filter(function (r) { return r[2] >= cut - GANK_PAIR_MS; });
+    if (st.gk.length !== g) { st.gids = {}; st.gk.forEach(function (r) { st.gids[r[1]] = 1; }); }
+    return st.rows.length !== n || st.gk.length !== g;
   }
   function changed() { prune(); store(); if (o.onChange) o.onChange(); }
 
   function take(seq, d) {
-    var up = (+d.uploaded_at || 0) * 1000, r = row(d, o.keep);
+    var up = (+d.uploaded_at || 0) * 1000, r = row(d, o.keep), h = hsRow(d, o.keepHs), cut = now() - KEEP_MS, hit = false;
     addDone(st.done, seq, up);
     st.headAt = Math.max(st.headAt, up);
-    if (r && !st.ids[r[1]] && r[2] >= now() - KEEP_MS) { st.ids[r[1]] = 1; st.rows.push(r); return true; }
-    return false;
+    if (r && !st.ids[r[1]] && r[2] >= cut) { st.ids[r[1]] = 1; st.rows.push(r); hit = true; }
+    if (h && !st.gids[h[1]] && h[2] >= cut - GANK_PAIR_MS) { st.gids[h[1]] = 1; st.gk.push(h); hit = true; }
+    return hit;
   }
 
   function get(seq) {
@@ -197,7 +234,7 @@
       if (!top) { if (st.err !== 'blocked') { st.err = 'offline'; retry(); } return; }
       var t = now();
       var recent = st.done.length && t - st.at < KEEP_MS && top - st.done[0][1] <= BACK_MAX;
-      if (!recent) { var keepRows = st.rows; st = blank(); st.rows = keepRows.filter(function (r) { return r[2] >= t - KEEP_MS; }); st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); }
+      if (!recent) { var old = st; st = blank(); st.rows = old.rows; st.gk = old.gk; prune(); st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); st.gk.forEach(function (r) { st.gids[r[1]] = 1; }); }
       var head = Math.max(top, st.done.length ? st.done[0][1] : 0);
       fwd = head + 1; fwdAt = 0; backCount = 0; misses = 0;
       gaps = gapsBelow(st.done, top, t - FILL_MS);
@@ -232,7 +269,7 @@
     if (leader && long) boot(); else pump();
   }
 
-  /* opt: keep(systemId) -> bool, onChange(), get(key) / set(key, value) (wcmap: storage); fetch, now, step, wait for tests */
+  /* opt: keep(systemId) -> bool (gate kills), keepHs(systemId) -> bool (ganks), onChange(), get(key) / set(key, value) (wcmap: storage); fetch, now, step, wait for tests */
   function init(opt) {
     o = opt;
     st = fromStore();
@@ -262,6 +299,13 @@
     pump();
   }
   function rows() { if (st) prune(); return st ? st.rows : []; }
+  // ganks of the last hour, oldest first
+  function ganks() {
+    if (!st) return [];
+    prune();
+    var cut = now() - KEEP_MS;
+    return gankRows(st.gk).filter(function (r) { return r[2] >= cut; }).sort(function (a, b) { return a[2] - b[2]; });
+  }
   /* at: last answer from the feed; since: oldest upload time covered without a gap from the newest;
      filling: still reading the past hour; err: '' | 'offline' | 'busy' | 'blocked' */
   function status() {
@@ -271,6 +315,6 @@
       err: st.err, on: on, leader: leader };
   }
 
-  return { init: init, start: start, stop: stop, poke: poke, rows: rows, status: status,
-    row: row, addDone: addDone, gapsBelow: gapsBelow, KEEP_MS: KEEP_MS };
+  return { init: init, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, status: status,
+    row: row, hsRow: hsRow, gankRows: gankRows, addDone: addDone, gapsBelow: gapsBelow, KEEP_MS: KEEP_MS };
 });

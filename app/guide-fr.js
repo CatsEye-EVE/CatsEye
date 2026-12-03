@@ -6,7 +6,7 @@
     { id: 'start', h: 'Premiers pas',
       p: ['Cat\'s Eye existe en page web sans installation et en app Windows qui lit 90 jours de killmails sur votre PC. Les deux se ressemblent.'],
       list: [
-        'La <b>barre du haut</b> contient les onglets Carte et Marché, les modes de carte (sécurité, souveraineté, coalitions, kills, dernière heure, FW, signets) et les calques (Turnur, Thera, sorties de Pochven, combats de souveraineté, gatecamps).',
+        'La <b>barre du haut</b> contient les onglets Carte et Marché, les modes de carte (sécurité, souveraineté, coalitions, kills, dernière heure, FW, signets) et les calques (Turnur, Thera, sorties de Pochven, combats de souveraineté, gatecamps et ganks).',
         '<b>En haut à droite</b>, le badge EN DIRECT indique la fraîcheur des données ; un clic montre de quand date chaque partie et l’heure du serveur (EVE). L’icône d’une personne avec un nombre indique combien de personnes ont Cat\'s Eye ouvert, l’icône à deux personnes ouvre le salon partagé, la flèche circulaire rafraîchit et le point d’interrogation ouvre ce guide.',
         '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
         'Le <b>panneau de droite</b> empile des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau mènent directement à chaque fenêtre.'
@@ -15,25 +15,26 @@
       tip: 'Sur mobile, le panneau de droite passe en bas de l’écran, et un appui long sur un système ouvre le menu du clic droit.' },
     { id: 'route', h: 'Préparer un itinéraire par portails',
       steps: [
-        'Faites un clic droit sur un système (appui long sur mobile) et choisissez <b>Définir comme départ</b>. Vous pouvez aussi taper son nom dans la recherche en haut.',
+        'Faites un clic droit sur un système (appui long sur mobile) et choisissez <b>Définir comme départ</b>. Vous pouvez aussi taper son nom dans la recherche en haut ; sur PC, la touche <b>/</b> y place directement le curseur.',
         'Faites un clic droit sur le système à atteindre et choisissez <b>Définir comme destination</b>.',
         'La fenêtre d’itinéraire montre le plus court et un plus sûr. Le plus sûr compte chaque système lowsec, nullsec ou de trou de ver comme 10 000 sauts, il n’y passe donc que si rien d’autre ne relie.',
         'Sous chaque itinéraire, une rangée de carrés montre chaque système du départ à la destination dans sa couleur de sécurité ; un cadre rouge marque un camp et une barre un passage par trou de ver. Un carré ouvre ce système.',
         'Pour tenir un système à l’écart, choisissez <b>Éviter dans les itinéraires</b> dans son menu.',
-        '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord.'
+        '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord. <b>Copier le lien</b> donne une adresse qui ouvre le même itinéraire chez n’importe qui ; le même bouton dans la fiche du système ouvre ce système.'
       ],
       ex: 'De Jita à Amamake, le plus court faisait 12 sauts, dont deux par Thera : entrée par la signature SAI-210 à Faurent, warp sur JAO-735 dans Thera et sortie par QOF-456 à Eystur. L’itinéraire plus sûr, par le highsec, faisait 27 sauts.',
       img: ['route'],
       tip: 'Les raccourcis par trou de ver n’utilisent que des trous ouverts maintenant et adaptés à votre vaisseau. La taille se choisit dans la fenêtre d’itinéraire sous <b>Taille de mon vaisseau</b>. <b>Vers Thera</b> et <b>Depuis Thera</b> font de Thera la destination ou le départ.' },
-    { id: 'camps', h: 'Repérer les gatecamps',
+    { id: 'camps', h: 'Repérer les gatecamps et les ganks',
       p: ['La carte lit le flux de kills en direct de zKillboard pour tous les systèmes lowsec et nullsec. Les nouveaux kills arrivent en quelques secondes, et à l’ouverture l’heure passée est lue à rebours depuis le kill le plus récent. Seul un kill à moins de 300 km d’un portail stellaire compte comme kill au portail.'],
       list: [
         '<b>Rouge</b> : 2 kills ou plus sur un portail en 30 minutes, ou un kill par 4 pilotes ou plus en 15. Considérez qu’il y a un camp. Les marques rouges apparaissent sur toute la carte, même sans itinéraire.',
         '<b>Ambre</b> : un kill à un portail dans la dernière heure. Les marques ambre apparaissent en zoomant, sur l’itinéraire et pour le système sélectionné.',
-        '<b>Chaud à cette heure</b> : le nombre de kills habituel dans ce système ce jour de la semaine à cette heure, même sans camp en ce moment.'
+        '<b>Chaud à cette heure</b> : le nombre de kills habituel dans ce système ce jour de la semaine à cette heure, même sans camp en ce moment.',
+        '<b>Ganks</b> : en highsec, le même flux signale les ganks par un viseur au lieu d’un triangle. Un gank est un kill marqué « ganked » par zKillboard, ou un kill dont un assaillant a été détruit par CONCORD dans le même système en moins de 5 minutes. Rouge pour un gank dans les 15 dernières minutes ou 2 en 30, ambre dans l’heure. La fiche du système liste chacun avec le vaisseau, les ISK perdus et les assaillants, avec un lien vers le killmail.'
       ],
       ex: 'Vers 08:55 heure EVE le mercredi 2 décembre, Amamake n’avait pas de camp, mais compte d’habitude environ 12 kills à cette heure-là. Un tel endroit mérite de la prudence, même sans marque rouge.',
-      tip: 'Le highsec est laissé de côté, les kills y sont surtout des ganks. Le bouton du calque <b>Gatecamps</b> affiche le nombre de camps rouges.' },
+      tip: 'Le bouton du calque <b>Gatecamps et ganks</b> affiche le nombre de repères rouges.' },
     { id: 'jump', h: 'Itinéraires de saut des capitaux',
       steps: [
         'Dans la fenêtre d’itinéraire de saut, choisissez la classe de vaisseau (dreadnought, porte-vaisseaux et auxiliaire d’armée, transport de fret hyperspatial et autres) et votre niveau d’Étalonnage du propulseur hyperspatial.',
@@ -102,7 +103,7 @@
     { id: 'save', h: 'Enregistrement, web et app Windows',
       list: [
         'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. Pas de connexion ni d’authentification ESI.',
-        'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés chaque jour à 12:23 UTC.',
+        'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés chaque jour à 12:23 UTC. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite.',
         'L’app Windows fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
         'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.'
       ],

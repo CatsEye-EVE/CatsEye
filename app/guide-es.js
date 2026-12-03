@@ -6,7 +6,7 @@
     { id: 'start', h: 'Primeros pasos',
       p: ['Cat\'s Eye existe como página web sin instalación y como app de Windows que lee 90 días de killmails en tu propio PC. Las dos se ven igual.'],
       list: [
-        'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, marcadores) y las capas (Turnur, Thera, salidas de Pochven, combates de soberanía, gatecamps).',
+        'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, marcadores) y las capas (Turnur, Thera, salidas de Pochven, combates de soberanía, gatecamps y ganks).',
         '<b>Arriba a la derecha</b>, la insignia EN VIVO dice lo recientes que son los datos; al pulsarla muestra de qué hora es cada parte y la hora del servidor (EVE). El icono de una persona con un número es cuánta gente tiene Cat\'s Eye abierto, el de dos personas es la sala compartida, la flecha circular actualiza y el signo de interrogación abre esta guía.',
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
         'El <b>panel derecho</b> apila ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel llevan directo a cada ventana.'
@@ -15,25 +15,26 @@
       tip: 'En el móvil el panel derecho baja a la parte inferior de la pantalla, y una pulsación larga sobre un sistema abre el menú del clic derecho.' },
     { id: 'route', h: 'Planear una ruta por portales',
       steps: [
-        'Haz clic derecho en un sistema del mapa (pulsación larga en el móvil) y elige <b>Fijar como inicio</b>. También puedes escribir su nombre en el buscador de arriba.',
+        'Haz clic derecho en un sistema del mapa (pulsación larga en el móvil) y elige <b>Fijar como inicio</b>. También puedes escribir su nombre en el buscador de arriba; en el PC, la tecla <b>/</b> te lleva directo a él.',
         'Haz clic derecho en el sistema al que quieres llegar y elige <b>Fijar como destino</b>.',
         'La ventana de ruta muestra la ruta más corta y una más segura. La más segura cuenta cada sistema lowsec, nullsec o de agujero de gusano como 10.000 saltos, así que solo entra ahí si no hay otra conexión.',
         'Bajo cada ruta, una fila de cuadros muestra cada sistema del inicio al destino en su color de seguridad; un borde rojo marca un campeo y una barra un paso por agujero de gusano. Un cuadro abre ese sistema.',
         'Para que las rutas no pasen por un sistema, elige <b>Evitar en rutas</b> en su menú.',
-        '<b>Guardar ruta</b> te deja revisar la misma ruta más tarde con datos frescos, y <b>Copiar como texto</b> da un texto para pegar en Discord.'
+        '<b>Guardar ruta</b> te deja revisar la misma ruta más tarde con datos frescos, y <b>Copiar como texto</b> da un texto para pegar en Discord. <b>Copiar enlace</b> da una dirección que abre la misma ruta a quien la pulse; el mismo botón en la ficha del sistema abre ese sistema.'
       ],
       ex: 'De Jita a Amamake, la ruta más corta fue de 12 saltos, dos de ellos por Thera: entrada por la señal SAI-210 en Faurent, warp a JAO-735 dentro de Thera y salida por QOF-456 en Eystur. La ruta más segura, por highsec, fue de 27 saltos.',
       img: ['route'],
       tip: 'Los atajos por agujero de gusano solo usan agujeros abiertos ahora y que admiten tu nave. El tamaño se elige en la ventana de ruta en <b>Tamaño de mi nave</b>. <b>A Thera</b> y <b>Desde Thera</b> fijan Thera como destino o inicio.' },
-    { id: 'camps', h: 'Comprobar gatecamps',
+    { id: 'camps', h: 'Comprobar gatecamps y ganks',
       p: ['El mapa lee el feed de muertes en vivo de zKillboard para todos los sistemas lowsec y nullsec. Las muertes nuevas llegan en segundos y, al abrir la página, se lee la última hora desde la muerte más reciente hacia atrás. Solo cuenta como muerte en portal la que ocurre a menos de 300 km de un portal estelar.'],
       list: [
         '<b>Rojo</b>: 2 o más muertes en un portal en 30 minutos, o una muerte con 4 o más pilotos en 15. Tómalo como un campeo. Las marcas rojas salen en todo el mapa, aunque no haya ruta.',
         '<b>Ámbar</b>: alguna muerte en un portal en la última hora. Las marcas ámbar salen al acercar, en la ruta y en el sistema seleccionado.',
-        '<b>Movido a esta hora</b>: cuántas muertes suele haber en ese sistema este día de la semana a esta hora, aunque ahora nadie esté campeando.'
+        '<b>Movido a esta hora</b>: cuántas muertes suele haber en ese sistema este día de la semana a esta hora, aunque ahora nadie esté campeando.',
+        '<b>Ganks</b>: en highsec el mismo feed marca los ganks con una mira en lugar de un triángulo. Un gank es una muerte que zKillboard marca como ganked, o una muerte cuyo atacante fue destruido por CONCORD en el mismo sistema en menos de 5 minutos. Rojo si hubo uno en los últimos 15 minutos o 2 en 30, ámbar en la última hora. La ficha del sistema muestra cada uno con la nave, el ISK perdido y los atacantes, con enlace al killmail.'
       ],
       ex: 'Hacia las 08:55 hora EVE del miércoles 2 de diciembre, Amamake no tenía campeo, pero a esa hora suele haber unas 12 muertes. Un sitio así merece cuidado aunque no haya marca roja.',
-      tip: 'Highsec queda fuera porque ahí las muertes suelen ser ganks. El botón de la capa <b>Gatecamps</b> muestra cuántos campeos rojos hay.' },
+      tip: 'El botón de la capa <b>Gatecamps y ganks</b> muestra cuántas marcas rojas hay.' },
     { id: 'jump', h: 'Rutas de salto para capitales',
       steps: [
         'En la ventana de ruta de salto, elige la clase de nave (superacorazado, portanaves y nave auxiliar, carguero de salto y otras) y tu nivel de Calibración de motor de salto.',
@@ -102,7 +103,7 @@
     { id: 'save', h: 'Guardado, web y app de Windows',
       list: [
         'Los colores de marcadores, los sistemas evitados, las rutas guardadas, los dibujos y los ajustes se quedan en este dispositivo. No hay inicio de sesión ni acceso por ESI.',
-        'La web carga datos frescos al abrirla y luego cada 5 minutos (Thera y Turnur cada 5 minutos, las cifras de ESI cada hora); las cifras de killmails se recalculan cada día a las 12:23 UTC.',
+        'La web carga datos frescos al abrirla y luego cada 5 minutos (Thera y Turnur cada 5 minutos, las cifras de ESI cada hora); las cifras de killmails se recalculan cada día a las 12:23 UTC. Tras una visita, la página también abre sin conexión, con los datos de esa visita.',
         'La app de Windows hace lo mismo, lee cada 30 minutos 90 días de killmails en tu PC y sin conexión abre con los últimos datos.',
         'El idioma se cambia arriba a la derecha: coreano, inglés, ruso, japonés, alemán, español y francés.'
       ],

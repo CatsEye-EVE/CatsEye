@@ -1,11 +1,18 @@
 /* Cat's Eye web build, served as /sw.js. Keeps every file whose address carries a content tag (?v=<10 hex>,
    added by pages.yml) and answers later requests for that address from the cache: a tagged address never
-   changes content, so the cached copy is always right. The page itself and untagged files go to the
-   network as usual, so a new build still shows up on the next visit. One copy per path. */
+   changes content, so the cached copy is always right. The pages and untagged files of this site go to the
+   network first, so a new build still shows up on the next visit; the last copy answers when the network
+   does not (the map then opens offline with the data of its last visit). One copy per path. */
 'use strict';
 var CACHE = 'catseye-files-v1';
 var TAGGED = /[?&]v=[0-9a-f]{10}$/;
 
+function own(req) { return req.method === 'GET' && new URL(req.url).origin === self.location.origin; }
+// untagged copies are kept under the path alone; index.html and map.html are the same page
+function plainKey(req) {
+  var u = new URL(req.url);
+  return u.origin + u.pathname.replace(/\/(index\.html|map\.html)?$/, '/');
+}
 function tagged(req) {
   var u = new URL(req.url);
   return req.method === 'GET' && u.origin === self.location.origin && TAGGED.test(u.search);
@@ -25,7 +32,17 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
-  if (!tagged(e.request)) return;
+  if (!own(e.request) || /\/sw\.js$/.test(new URL(e.request.url).pathname)) return;
+  if (!tagged(e.request)) {
+    var key = plainKey(e.request);
+    e.respondWith(fetch(e.request).then(function (res) {
+      if (res.ok && res.type === 'basic') { var copy = res.clone(); e.waitUntil(caches.open(CACHE).then(function (c) { return c.put(key, copy); })); }
+      return res;
+    }, function (err) {
+      return caches.open(CACHE).then(function (c) { return c.match(key); }).then(function (hit) { if (hit) return hit; throw err; });
+    }));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(function (cache) {
     return cache.match(e.request).then(function (hit) {
       if (hit) return hit;

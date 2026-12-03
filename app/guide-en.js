@@ -6,7 +6,7 @@
     { id: 'start', h: 'Getting started',
       p: ['Cat\'s Eye comes as a web page that needs no install and as a Windows app that reads 90 days of killmails on your own PC. Both look the same.'],
       list: [
-        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, bookmarks) and the layers (Turnur, Thera, Pochven exits, sov fights, gate camps).',
+        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, bookmarks) and the layers (Turnur, Thera, Pochven exits, sov fights, gate camps and ganks).',
         'At the <b>top right</b>, the LIVE badge says how fresh the data is; click it for the time each part is from and the server time (EVE). The person icon with a number is how many people have Cat\'s Eye open, the two-person icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> stacks windows such as the system card, the route and the jump route. The buttons at its top take you straight to a window.'
@@ -15,25 +15,26 @@
       tip: 'On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu.' },
     { id: 'route', h: 'Planning a gate route',
       steps: [
-        'Right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. You can also type its name in the search box at the top.',
+        'Right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. You can also type its name in the search box at the top; on a PC the <b>/</b> key jumps there.',
         'Right-click the system you want to reach and choose <b>Set as destination</b>.',
         'The route window shows the shortest route and a safer one. The safer route counts every lowsec, nullsec or wormhole system it enters as 10,000 jumps, so it only goes there when nothing else connects.',
         'Under each route, a row of squares shows every system from start to goal in its security colour; a red ring marks a camp and a bar a wormhole step. Click a square to open that system.',
         'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>.',
-        '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord.'
+        '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord. <b>Copy link</b> gives an address that opens the same route for whoever clicks it; the same button in the system card opens that system.'
       ],
       ex: 'Jita to Amamake was 12 jumps on the shortest route, two of them through Thera: in at signature SAI-210 in Faurent, warp to JAO-735 inside Thera, and come out at QOF-456 in Eystur. The safer route, staying in highsec where it could, was 27 jumps.',
       img: ['route'],
       tip: 'Wormhole shortcuts only use holes that are open right now and fit your ship. Set your hull under <b>My ship size</b> in the route window. <b>To Thera</b> and <b>From Thera</b> make Thera the destination or the start.' },
-    { id: 'camps', h: 'Checking for gate camps',
+    { id: 'camps', h: 'Gate camps and ganks',
       p: ['The map reads zKillboard\'s live kill feed for every lowsec and nullsec system. New kills arrive within seconds, and when the page opens it reads the past hour back from the newest kill. Only kills within 300 km of a stargate count as gate kills.'],
       list: [
         '<b>Red</b>: 2 or more kills on one gate within 30 minutes, or a kill by 4 or more pilots within 15. Treat it as a camp. Red marks show across the whole map, with or without a route.',
         '<b>Amber</b>: a gate kill somewhere in the last hour. Amber marks show when you zoom in, on your route and for the selected system.',
-        '<b>Busy at this hour</b>: how many kills this system usually sees on this weekday around this time, shown even when nobody is camping right now.'
+        '<b>Busy at this hour</b>: how many kills this system usually sees on this weekday around this time, shown even when nobody is camping right now.',
+        '<b>Ganks</b>: in highsec the same feed marks ganks with a scope instead of a triangle. A gank is a kill zKillboard labels as ganked, or a kill whose attacker CONCORD destroyed in the same system within 5 minutes. Red for one in the last 15 minutes or 2 within 30, amber within the hour. The system card lists each one with the ship, ISK lost and attackers, linked to the killmail.'
       ],
       ex: 'Around 08:55 EVE time on Wednesday 2 December, Amamake had no camp up but usually sees about 12 kills at that hour. A place like that deserves care even without a red mark.',
-      tip: 'Highsec is left out because kills there are mostly ganks. The <b>Gate camps</b> layer button shows how many red camps there are.' },
+      tip: 'The <b>Camps &amp; ganks</b> layer button shows how many red marks there are.' },
     { id: 'jump', h: 'Capital jump routes',
       steps: [
         'In the jump route window, pick your ship class (dreadnought, carrier and force auxiliary, jump freighter and others) and your Jump Drive Calibration level.',
@@ -102,7 +103,7 @@
     { id: 'save', h: 'Saving, web and Windows app',
       list: [
         'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. There is no login and no ESI sign-in.',
-        'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every day at 12:23 UTC.',
+        'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every day at 12:23 UTC. After one visit the page also opens without a network, with the data of that visit.',
         'The Windows app does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
         'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.'
       ],

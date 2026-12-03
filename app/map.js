@@ -71,6 +71,11 @@
   function lyTxt(v) { var r = Math.round(v * 100) / 100; return Math.round(r * 10) / 10 !== r ? r.toFixed(2) : r.toFixed(1); }   // 6.75 stays 6.75
   var NUMF = {};
   function num(n) { var l = LOCALE[lang] || 'en-US'; return (NUMF[l] || (NUMF[l] = new Intl.NumberFormat(l))).format(Number(n)); }
+  function iskShort(v) {
+    var l = LOCALE[lang] || 'en-US', f = NUMF['1' + l] || (NUMF['1' + l] = new Intl.NumberFormat(l, { maximumFractionDigits: 1 }));
+    v = +v || 0;
+    return (v >= 1e9 ? f.format(v / 1e9) + 'B' : v >= 1e6 ? f.format(v / 1e6) + 'M' : num(Math.round(v))) + ' ISK';
+  }
   function pct(x) { return x >= 0.995 ? '100%' : x < 0.005 ? '<1%' : Math.round(x * 100) + '%'; }
   function hhmm(min) { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
   function when(iso) {   // "11/29 18:41" in the language's time zone
@@ -485,8 +490,9 @@
   function routeText() {
     var out = [];
     var sysTxt = function (i) {
-      var s = S[i], c = campOf(i);
-      return nm(s) + ' (' + s.ds.toFixed(1) + ')' + (c && c.status === 'camp' ? ' [' + t('gc.camp') + ']' : '');
+      var s = S[i], c = campOf(i), g = gankOf(i);
+      return nm(s) + ' (' + s.ds.toFixed(1) + ')' + (c && c.status === 'camp' ? ' [' + t('gc.camp') + ']' : '') +
+        (g && g.status === 'gank' ? ' [' + t('gk.tag') + ']' : '');
     };
     out.push("Cat's Eye · " + (state.fromThera ? t('layer.thera') : nm(S[state.start])) + ' → ' + (state.toThera ? t('layer.thera') : nm(S[state.goal])) + ' · ' + when(new Date().toISOString()) + ' (' + t('tz') + ')');
     ['short', 'safe'].forEach(function (k) {
@@ -517,6 +523,36 @@
     var done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = t('routeCopy'); }, 1500); };
     var fallback = function () { window.prompt(t('routeCopy'), text); };
     try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  }
+
+  function typing(el) { return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); }
+
+  // ---------- share links: #sys=<system id> opens a system, #route=<from id>-<to id> a route ----------
+  function shareUrl(kind) {
+    var base = !isDesktop && !onClaude && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : webBase();
+    if (kind === 'sys') return state.sel >= 0 ? base + '#sys=' + S[state.sel].id : '';
+    if (state.start < 0 || state.goal < 0 || state.fromThera || state.toThera) return '';
+    return base + '#route=' + S[state.start].id + '-' + S[state.goal].id;
+  }
+  function copyLink(btn, url) {
+    if (!url) return;
+    var label = t('linkCopy');
+    var done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = label; }, 1500); };
+    var fallback = function () { window.prompt(label, url); };
+    try { navigator.clipboard.writeText(url).then(done, fallback); } catch (e) { fallback(); }
+  }
+  function applyShare(hash) {
+    var m = /^#(sys|route)=(\d+)(?:-(\d+))?$/.exec(hash || ''), a = m ? byId[+m[2]] : null, b = m && m[3] ? byId[+m[3]] : null;
+    if (a == null || (m[1] === 'route' && b == null)) return false;
+    if (curView !== 'map') setView('map');
+    if (m[1] === 'sys') { centerOn(a, 6); select(a); return true; }
+    state.start = a; state.goal = b; state.fromThera = false; state.toThera = false; state.capVia = []; state.altOpen = -1;
+    saveEnds(); saveVia();
+    recompute(); fitRoute(); openCard('measure');
+    return true;
+  }
+  function clearHash() {   // the link has done its job; a reload should not jump back
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* sandboxed frame */ }
   }
 
   // Systems that can take midpoint n's place: in range of both neighbours, so the jump count stays the same.
@@ -892,7 +928,15 @@
         var mine = onRoute.has(i), hot = c.status === 'camp';
         if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
         campMark(sx(s), sy(s), rad, hot, mine, k);
-        if (mine && hot) campTags.push(s);
+        if (mine && hot) campTags.push([s, t('gc.camp')]);
+      });
+      Object.keys(gankBy).forEach(function (key) {
+        var i = +key, g = gankOf(i), s = S[i];
+        if (!g || !g.status || !vis(s)) return;
+        var mine = onRoute.has(i), hot = g.status === 'gank';
+        if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
+        gankMark(sx(s), sy(s), rad, hot, mine, k);
+        if (mine && hot) campTags.push([s, t('gk.tag')]);
       });
     }
 
@@ -923,7 +967,7 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (campTags.length) {
       ctx.font = '800 11px ' + uiFont();
-      campTags.forEach(function (s) { label(t('gc.camp'), sx(s), sy(s) + rad + 14, '#ff6b5e', 13); });
+      campTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + rad + 14, '#ff6b5e', 13); });
     }
     if (state.mode === 'coal' && k < 3.5) {
       coalSpots.forEach(function (p) {
@@ -1320,13 +1364,16 @@
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
   }
 
-  // ---------- gate camps (zKillboard's live feed, app/killfeed.js; last hour, low/null only) ----------
+  // ---------- gate camps and ganks (zKillboard's live feed, app/killfeed.js; last hour) ----------
   // gate kill = the location is a stargate and the kill is within 300 km of it (positions from data/gates.js)
   // red = 2+ on one gate in 30 min or 4+ attackers in 15 min, shown map-wide; amber = any gate kill this hour,
   // shown from AMBER_K zoom, on routes and for the selected system
   var CAMP_TTL = 5 * 60000, GATE_KM = 300, AMBER_K = 2.5;
   var gateCamp = {}, gcTimer = 0, sgInfo = {}, gatesP = null;
+  // ganks, highsec only (WCFeed.ganks): red = one in the last 15 min or 2+ in 30 min, map-wide; amber = any this hour
+  var gankBy = {}, GANK_HOT = 15 * 60000;
   function campable(s) { return s.ds < 0.5 && !s.poch; }
+  function gankable(s) { return s.ds >= 0.5 && !s.poch; }
   function feedState() { return window.WCFeed ? window.WCFeed.status() : { at: 0, since: 0, filling: false, err: '' }; }
   function feedCover() {   // minutes of the past hour read so far
     var f = feedState();
@@ -1342,6 +1389,11 @@
     });
     gateCamp = {};
     Object.keys(by).forEach(function (i) { gateCamp[i] = Object.keys(by[i]).map(function (sg) { return { sg: +sg, list: by[i][sg] }; }); });
+    gankBy = {};
+    if (window.WCFeed) window.WCFeed.ganks().forEach(function (r) {
+      var i = byId[r[3]];
+      if (i != null) (gankBy[i] = gankBy[i] || []).push({ id: r[1], t: r[2], ship: r[5], isk: r[6], att: r[7].length });
+    });
     gcChanged(-1);
   }
   function loadGates() {   // stargate positions and destinations, low/null only
@@ -1375,6 +1427,14 @@
     var gates = (gateCamp[i] || []).map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
     return { at: f.at, gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '' };
   }
+  function gankOf(i) {
+    if (!gankable(S[i])) return null;
+    var f = feedState(), now = Date.now();
+    if (!f.at && !gankBy[i]) return null;
+    var list = (gankBy[i] || []).filter(function (g) { return now - g.t < 3600000; }).sort(function (p, q) { return q.t - p.t; });
+    var hot = list.length && (now - list[0].t < GANK_HOT || list.filter(function (g) { return now - g.t < 2 * GANK_HOT; }).length >= 2);
+    return { at: f.at, list: list, status: hot ? 'gank' : list.length ? 'recent' : '' };
+  }
   function gcRun() {   // the feed runs while the layer is on; usual danger for the route systems
     if (!window.WCFeed) return;
     if (!state.layers.gatecamp || !canRefresh()) { window.WCFeed.stop(); return; }
@@ -1385,7 +1445,10 @@
   function gcCount() {   // red camps found so far, on the layer button
     var el = $('gcCount'), n = 0;
     if (!el) return;
-    if (state.layers.gatecamp) Object.keys(gateCamp).forEach(function (k) { var c = campOf(+k); if (c && c.status === 'camp') n++; });
+    if (state.layers.gatecamp) {
+      Object.keys(gateCamp).forEach(function (k) { var c = campOf(+k); if (c && c.status === 'camp') n++; });
+      Object.keys(gankBy).forEach(function (k) { var g = gankOf(+k); if (g && g.status === 'gank') n++; });
+    }
     el.textContent = n; el.hidden = !n;
   }
   function gcChanged(i) {
@@ -1447,6 +1510,39 @@
     ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.max(7, Math.round(r * 1.15)) + 'px ' + uiFont();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('!', cx, cy + r * 0.2);
+  }
+
+  function gankHtml(g) {
+    var cover = feedCover();
+    if (!g.list.length) return esc(feedState().filling && cover < 60 ? t('gk.noneSoFar', cover) : t('gk.none'));
+    return g.list.slice(0, 4).map(function (x, n) {
+      var hot = Date.now() - x.t < GANK_HOT;
+      return '<div class="gc-line gk-line' + (hot ? ' hot' : '') + '"><a class="zk" href="https://zkillboard.com/kill/' + (+x.id) + '/" target="_blank" rel="noopener" title="zKillboard">' +
+        (x.ship ? '<img class="gk-ship" src="https://images.evetech.net/types/' + (+x.ship) + '/icon?size=32" width="16" height="16" alt="" loading="lazy">' : '') +
+        esc(iskShort(x.isk)) + '</a> · ' + esc(t('gk.line', agoText(x.t), x.att)) + '</div>';
+    }).join('') + (g.list.length > 4 ? '<div class="note">' + esc(t('gc.more', g.list.length - 4)) + '</div>' : '');
+  }
+  // scope: ring with four ticks, red for a gank in the last 15 min or 2+ in 30 min, amber within the hour
+  function gankMark(x, y, rad, hot, onRoute, k) {
+    var z = Math.max(0, Math.min(1, Math.log(Math.max(k, 1)) / Math.log(5))), grow = 1.7 - 0.7 * z;
+    var r = (hot ? 5.5 : 4.3) * grow * (onRoute ? 1.2 : 1), cx = x + rad + r * 0.6, cy = y - rad - r * 0.6, col = hot ? '#ff3b30' : '#e3a23b';
+    if (onRoute && hot) {
+      ctx.strokeStyle = 'rgba(255, 59, 48, 0.95)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, rad + 7, 0, Math.PI * 2); ctx.stroke();
+    }
+    var ticks = function () {
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.moveTo(cx, cy - r * 1.55); ctx.lineTo(cx, cy - r * 0.45); ctx.moveTo(cx, cy + r * 0.45); ctx.lineTo(cx, cy + r * 1.55);
+      ctx.moveTo(cx - r * 1.55, cy); ctx.lineTo(cx - r * 0.45, cy); ctx.moveTo(cx + r * 0.45, cy); ctx.lineTo(cx + r * 1.55, cy);
+    };
+    ctx.save();
+    ctx.lineCap = 'round';
+    ticks(); ctx.strokeStyle = '#05070a'; ctx.lineWidth = (1.9 + 0.6 * (grow - 1)) + 2.2; ctx.stroke();
+    if (hot) { ctx.shadowColor = 'rgba(255, 59, 48, 0.7)'; ctx.shadowBlur = 6 * grow; }
+    ticks(); ctx.strokeStyle = col; ctx.lineWidth = 1.9 + 0.6 * (grow - 1); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.2, r * 0.22), 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+    ctx.restore();
   }
 
   // ---------- panel ----------
@@ -1562,25 +1658,33 @@
         var th = t('layer.thera');
         return '<span class="rs" style="--c:' + HUB.thera.color + '" title="' + esc(th) + '" aria-label="' + esc(th) + '"></span>';
       }
-      var s = S[i], c = campOf(i), camp = c && c.status === 'camp', hub = via[i];
-      var tip = nm(s) + ' ' + s.ds.toFixed(1) + (camp ? ' · ' + t('gc.camp') : '') + (hub ? ' · ' + t('layer.' + hub) : '');
+      var s = S[i], c = campOf(i), g = gankOf(i), camp = c && c.status === 'camp', gank = g && g.status === 'gank', hub = via[i];
+      var tip = nm(s) + ' ' + s.ds.toFixed(1) + (camp ? ' · ' + t('gc.camp') : '') + (gank ? ' · ' + t('gk.tag') : '') + (hub ? ' · ' + t('layer.' + hub) : '');
+      camp = camp || gank;
       return '<button type="button" class="rs' + (camp ? ' camp' : '') + (hub ? ' via' : '') + '" data-go="' + i + '" style="--c:' + secColor(s.ds) +
         (hub ? ';--w:' + HUB[hub].color : '') + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"></button>';
     }).join('') + '</div>';
   }
   function routeCamps(r) {
     var path = r.path.filter(function (i) { return i < S.length; }), f = feedState(), cover = feedCover();
-    var hot = [];
+    var hot = [], gk = [], out = [];
     path.forEach(function (i, j) {
-      var c = campOf(i);
+      var c = campOf(i), g = gankOf(i);
       if (c && c.status === 'camp') hot.push([i, campOnPath(path, j)]);
+      if (g && g.status) gk.push([i, g]);
     });
-    if (hot.length) return '<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
+    if (hot.length) out.push('<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
       return link(h[0]) + (h[1] ? ' <span class="gc-yours">' + esc(t('gc.yours')) + '</span>' : '');
-    }).join(', ') + '</span>' + usualLine(path);
-    if (f.err && !f.at) return '<span class="gc-sum">' + esc(t('gc.err')) + '</span>' + usualLine(path);
-    if (!f.at || (f.filling && cover < 30)) return '<span class="gc-sum">' + esc(f.at ? t('gc.reading', cover) : t('gc.checking')) + '</span>' + usualLine(path);
-    return '<span class="gc-sum ok">' + esc(t('gc.clear', hhmmLocal(f.at))) + '</span>' + usualLine(path);
+    }).join(', ') + '</span>');
+    if (gk.length) out.push('<span class="gc-sum ' + (gk.some(function (x) { return x[1].status === 'gank'; }) ? 'bad' : 'usual') + '">' +
+      esc(t('gk.row')) + ': ' + gk.map(function (x) { return link(x[0]) + ' ' + esc(t('gk.n', x[1].list.length)); }).join(', ') + '</span>');
+    if (!out.length) {
+      var lo = path.some(function (i) { return campable(S[i]); }), hi = path.some(function (i) { return gankable(S[i]); });
+      if (f.err && !f.at) out.push('<span class="gc-sum">' + esc(t('gc.err')) + '</span>');
+      else if (!f.at || (f.filling && cover < 30)) out.push('<span class="gc-sum">' + esc(f.at ? t('gc.reading', cover) : t('gc.checking')) + '</span>');
+      else out.push('<span class="gc-sum ok">' + esc(t(hi ? (lo ? 'gk.clearAll' : 'gk.clear') : 'gc.clear', hhmmLocal(f.at))) + '</span>');
+    }
+    return out.join('<br>') + usualLine(path);
   }
   function usualLine(path) {   // systems on the path that usually see kills at this hour
     var busy = path.filter(function (i) { return campable(S[i]); }).map(function (i) { return [i, usualNow(S[i].id)]; })
@@ -1659,6 +1763,7 @@
     fillDockCoal(); renderSaved();
     $('routeSave').disabled = !(state.start >= 0 && state.goal >= 0);
     $('routeCopy').disabled = !((state.start >= 0 && (state.goal >= 0 || state.toThera)) || (state.fromThera && state.goal >= 0));
+    $('routeLink').disabled = !shareUrl('route');
     $('measureSum').textContent = sum;
     var av = Array.from(state.avoid).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
     $('avoidBox').innerHTML = '<div class="avoid-head">' + esc(t('avoidTitle')) + (av.length ? ' <span>' + av.length + '</span>' : '') + '</div>' +
@@ -2093,6 +2198,7 @@
       '<button type="button" data-act="start"><span class="end-tag start">' + esc(t('tag.start')) + '</span>' + esc(t('toStart')) + '</button>' +
       '<button type="button" data-act="goal"><span class="end-tag goal">' + esc(t('tag.goal')) + '</span>' + esc(t('toGoal')) + '</button>' +
       '<button type="button" data-act="avoid" class="' + (avoided ? 'on-bad' : '') + '">' + esc(avoided ? t('unavoid') : t('avoid')) + '</button>' +
+      '<button type="button" data-act="link">' + esc(t('linkCopy')) + '</button>' +
       (s.canJump && !(s.st > 0) ? '<button type="button" data-act="dock" class="' + (state.dock.has(s.id) ? 'on' : '') + '">' + esc(state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock')) + '</button>' : '') +
       (s.ds <= 0.4 ? '<button type="button" data-act="range" class="' + (state.rangeOn ? 'on' : '') + '">' + esc(state.rangeOn ? t('rangeOff') : t('range')) + '</button>' : '') +
       '<label class="gate-range"><span>' + esc(t('gateRange')) + '</span><select id="gateSel">' + [0, 1, 2, 3, 4, 5, 7, 10].map(function (n) {
@@ -2127,6 +2233,10 @@
       var un = usualNow(s.id);
       h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(t('gc.checking'))) +
         (un != null ? '<br><span class="gc-sum usual' + (un >= USUAL_HIGH ? ' high' : un >= USUAL_MID ? '' : ' low') + '" title="' + esc(t('gc.usualTip')) + '">' + esc(t('gc.usualCard', usualTxt(un))) + '</span>' : '') + '</dd>';
+    }
+    if (state.layers.gatecamp && canRefresh() && gankable(s)) {
+      var gks = gankOf(s.i);
+      h += '<dt>' + esc(t('gk.row')) + '</dt><dd>' + (gks ? gankHtml(gks) : esc(t('gc.checking'))) + '</dd>';
     }
     if (L.lzd && s.ds < 0.5) {   // Lancer Dreadnoughts here, killmails of the last 30 days
       h += '<dt>' + esc(t('lzRow')) + '</dt><dd>' + (lzHot(s) ? '<span class="lz-tag">' + esc(t('lzTag', s.lz[0])) + '</span> ' +
@@ -2294,7 +2404,8 @@
       '<div class="legend-row"><span class="sw ring-only" style="border-color:' + POCH + '"></span>' + esc(t('ov.poch')) + '</div>' +
       '<div class="legend-row"><span class="sw diamond" style="border-color:' + CAMP + '"></span>' + esc(t('ov.camp')) + '</div>' +
       '<div class="legend-row"><span class="sw cross" style="color:' + AVOID + '">×</span>' + esc(t('ov.avoid')) + '</div>' +
-      (canRefresh() ? '<div class="legend-row"><span class="sw tri"></span>' + esc(t('ov.gatecamp')) + '</div>' : '') + '</div>' +
+      (canRefresh() ? '<div class="legend-row"><span class="sw tri"></span>' + esc(t('ov.gatecamp')) + '</div>' +
+        '<div class="legend-row"><span class="sw scope"></span>' + esc(t('ov.gank')) + '</div>' : '') + '</div>' +
       (canRefresh() && state.layers.gatecamp ? qTip(t('gc.note'), t('q.gc')) : '');
     el.innerHTML = h;
     $('legendSum').textContent = sum;
@@ -2811,6 +2922,7 @@
     $('dockCoal').addEventListener('change', function () { state.dockCoal = this.value; save('dockCoal', state.dockCoal); state.altOpen = -1; recompute(); });
     $('routeSave').addEventListener('click', routeSave);
     $('routeCopy').addEventListener('click', routeCopy);
+    $('routeLink').addEventListener('click', function () { copyLink($('routeLink'), shareUrl('route')); });
     whSize.addEventListener('change', function () { state.whSize = +whSize.value; save('whSize', state.whSize); buildWhAdj(); renderWh(); recompute(); });
     document.addEventListener('change', function (e) {
       var r = e.target.closest && e.target.closest('[data-route]');
@@ -2871,6 +2983,7 @@
         if (act.dataset.act === 'start') setEnd('start', state.sel);
         if (act.dataset.act === 'goal') setEnd('goal', state.sel);
         if (act.dataset.act === 'avoid') toggleAvoid(state.sel);
+        if (act.dataset.act === 'link') copyLink(act, shareUrl('sys'));
         if (act.dataset.act === 'dock') toggleDock(state.sel);
         if (act.dataset.act === 'range') { state.rangeOn = !state.rangeOn; if (state.rangeOn) state.gateN = 0; updateRange(); draw(); }
         renderInfo();
@@ -2880,6 +2993,10 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeMenu();
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target)) {   // search shortcut
+        var box = curView === 'mkt' ? $('mq') : $('q');
+        if (box && box.offsetParent) { e.preventDefault(); box.focus(); box.select(); }
+      }
       var sh = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-sec]');
       if (sh) { e.preventDefault(); toggleSec(sh.dataset.sec); }
     });
@@ -2966,6 +3083,8 @@
     initPromo();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
+    if (applyShare(location.hash)) clearHash();
+    window.addEventListener('hashchange', function () { if (applyShare(location.hash)) clearHash(); });
     initNav();
     setTimeout(checkUpdate, 4000);
     if (isDesktop) {
@@ -2981,7 +3100,8 @@
       try { localStorage.removeItem('wcmap:sgInfo'); } catch (e) { /* unused key from earlier versions */ }
       var hc = load('zHour', {});
       hourData = hc && typeof hc === 'object' ? hc : {};
-      if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); }, onChange: gcFeed,
+      if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); },
+        keepHs: function (id) { var i = byId[id]; return i != null && gankable(S[i]); }, onChange: gcFeed,
         get: function (k) { return load(k, null); }, set: save });
       gcRun();
       setInterval(gcRun, CAMP_TTL);

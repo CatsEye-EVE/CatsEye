@@ -5,7 +5,7 @@
 ![Cat's Eye](assets/banner.jpg)
 
 Un mapa 2D de Nuevo Edén para EVE Online: rutas por portales y saltos de capitales, soberanía y coaliciones,
-gatecamps, Turnur y Thera, Pochven, agentes de misión y los precios de los cinco hubs comerciales, en una sola
+gatecamps y ganks, Turnur y Thera, Pochven, agentes de misión y los precios de los cinco hubs comerciales, en una sola
 ventana.
 
 | Web | App de Windows |
@@ -24,7 +24,7 @@ Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos person
 |---|---|
 | [Mapa](#mapa) | Colores por seguridad, soberanía, coaliciones, guerra de facciones, pilotos en killmails o la última hora |
 | [Rutas](#rutas) | Ruta más corta y más segura, lista de sistemas a evitar, atajos por Turnur y Thera, Thera como inicio o destino |
-| [Gatecamps](#gatecamps) | El feed de muertes en vivo de zKillboard para todo low y null, en rojo en cada portal campeado |
+| [Gatecamps](#gatecamps) | El feed de muertes en vivo de zKillboard: gatecamps en low y null, ganks en highsec, en rojo donde está pasando ahora |
 | [Saltos de capitales](#saltos-de-capitales) | Años luz, alcance por clase y habilidad, una ruta de salto por estaciones |
 | [Ficha del sistema](#ficha-del-sistema) | Planetas, estaciones NPC, servicios, agentes de misión, horas de muertes, índices de soberanía |
 | [Buscador de agentes](#buscador-de-agentes) | Agentes por nivel, facción y división, los más cercanos primero, y dónde gastar PL |
@@ -53,7 +53,7 @@ cifras reales, y la leyenda lista los sistemas más activos. En los modos de sob
 una fila de la leyenda oculta ese color; un botón los devuelve todos.
 
 Capas: conexiones de Turnur y Thera (EVE-Scout, en vivo), probabilidades de salida de Pochven (C729), combates
-de soberanía (ADM, ventana de vulnerabilidad) y gatecamps.
+de soberanía (ADM, ventana de vulnerabilidad), gatecamps y ganks.
 
 | Control | Acción |
 |---|---|
@@ -65,6 +65,7 @@ de soberanía (ADM, ventana de vulnerabilidad) y gatecamps.
 | Botones arriba del panel derecho | Abren esa ventana y se desplazan hasta ella. Una ventana ya visible se pliega; el último botón pliega todas |
 | Cabeceras de las ventanas | Se quedan arriba del panel al desplazarte, así una ruta larga se pliega desde cualquier punto |
 | Borde izquierdo del panel | Arrastra para cambiar el ancho; doble clic vuelve al ancho por defecto. Las pantallas anchas y ultrapanorámicas empiezan más anchas |
+| `/` | Lleva el cursor al buscador (en la pestaña Mercado, al buscador de objetos) |
 
 ## Rutas
 
@@ -81,7 +82,8 @@ de soberanía (ADM, ventana de vulnerabilidad) y gatecamps.
   el sistema de entrada, la señal, el tipo de agujero, el tiempo restante y la señal del lado de Thera.
 - **Desde Thera** empieza la ruta en Thera. Sale por la salida que más se acerca al destino y muestra la
   señal dentro de Thera y aquella a la que llegas. «Intercambiar» convierte una en la otra.
-- Guarda una ruta y ábrela más tarde para comprobarla de nuevo con datos en vivo, o cópiala como texto.
+- Guarda una ruta y ábrela más tarde para comprobarla de nuevo con datos en vivo, o cópiala como texto. **Copiar
+  enlace** da una dirección que abre la misma ruta a quien la pulse; la ficha del sistema tiene una para el sistema.
 
 ## Gatecamps
 
@@ -94,7 +96,15 @@ de soberanía (ADM, ventana de vulnerabilidad) y gatecamps.
 | En tu ruta | Un anillo, una etiqueta CAMP y si el campeo está en un portal que vas a usar |
 | Peligro habitual | Muertes que suele haber este día de la semana en torno a la hora actual: las del último mes repartidas según la actividad por día y hora de zKillboard. Se muestra aunque no haya campeo |
 
-Highsec queda fuera: ahí las muertes suelen ser ganks.
+En highsec, el mismo feed marca los ganks:
+
+| Elemento | Regla |
+|---|---|
+| Se cuentan | Muertes que zKillboard marca como ganked y muertes cuyo atacante fue destruido por CONCORD en el mismo sistema en menos de 5 minutos (la marca puede llegar después del feed) |
+| Rojo | Un gank en los últimos 15 minutos, o 2+ en 30. En todo el mapa |
+| Ámbar | Cualquier gank en la última hora. Al acercar, en tu ruta y en el sistema seleccionado |
+| Marca | Una mira en vez del triángulo de campeo; en tu ruta, un anillo y la etiqueta GANK |
+| Ficha del sistema | Cada gank con nave, ISK perdido, atacantes y hora, con enlace al killmail |
 
 ## Saltos de capitales
 
@@ -245,7 +255,8 @@ ningún sitio, y los enlaces se abren sin decir a la otra web de dónde vienes.
 | Este sitio (GitHub Pages) | Una petición del archivo del mapa de calor del mercado | Al abrir la pestaña Mercado |
 
 Los ajustes, marcadores, rutas guardadas y dibujos se quedan en tu dispositivo. La versión web también guarda
-sus archivos en el navegador, así que una nueva visita solo descarga lo que cambió.
+sus archivos y los últimos datos en el navegador, así que una nueva visita solo descarga lo que cambió y la
+página abre sin conexión.
 
 ## Descarga y actualización
 
@@ -253,7 +264,7 @@ sus archivos en el navegador, así que una nueva visita solo descarga lo que cam
 |---|---|---|
 | Cifras de killmails | Recalculadas cada día a las 12:23 UTC | Leídas en tu PC, 90 días. La primera vez unos 220 MB y unos minutos; después solo los días nuevos |
 | Datos en vivo | Al abrir, luego cada 5 minutos según lo permita cada fuente (Thera y Turnur cada 5 minutos, ESI cada hora) y con un botón | Igual, y las killmails cada 30 minutos |
-| Sin conexión | No | Abre con los últimos datos (`%APPDATA%\CatsEye`, unos 50 MB) |
+| Sin conexión | Abre con los datos de la última visita | Abre con los últimos datos (`%APPDATA%\CatsEye`, unos 50 MB) |
 | Red | Tu navegador | El mismo camino que Chrome, así que valen el proxy y los certificados de Windows |
 
 Windows: descarga `CatsEye-<versión>.exe` desde [Releases](../../releases/latest), o con el botón de la app
@@ -279,7 +290,7 @@ Una actualización dentro de ese tiempo no envía nada; después, solo una compr
 | Datos estáticos de CCP | Mapa, nombres, estaciones NPC, agentes |
 | Servidor de imágenes de CCP | Iconos de objetos |
 | EVE Ref | Archivos diarios de killmails |
-| zKillboard | Gatecamps, horas de muertes |
+| zKillboard | Gatecamps, ganks, horas de muertes |
 | EVE-Scout | Conexiones de Turnur y Thera y sus señales, con permiso |
 | Fuzzwork | Resúmenes de precios de los hubs |
 | Manual de entrada a Pochven de Electus Matari | Candidatos a salida C729 |

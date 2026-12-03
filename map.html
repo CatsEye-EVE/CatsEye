@@ -34,6 +34,7 @@
     <div class="search">
       <label class="sr" for="q" data-t="searchPh">Find a solar system</label>
       <input id="q" type="search" autocomplete="off" spellcheck="false" data-tp="searchPh" placeholder="Find a solar system">
+      <kbd class="key-hint" aria-hidden="true">/</kbd>
       <ul class="suggest" id="suggest" role="listbox" hidden></ul>
     </div>
     <div class="controls">
@@ -165,7 +166,7 @@
         </div>
         <dl class="nums" id="measureNums"></dl>
         <div class="avoid" id="avoidBox"></div>
-        <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button></div>
+        <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button><button type="button" id="routeLink" data-t="linkCopy">Copy link</button></div>
         <div class="saved-routes" id="savedRoutes"></div>
       </div>
     </details>

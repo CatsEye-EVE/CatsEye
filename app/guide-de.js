@@ -6,7 +6,7 @@
     { id: 'start', h: 'Erste Schritte',
       p: ['Cat\'s Eye gibt es als Webseite ohne Installation und als Windows-App, die 90 Tage Killmails auf dem eigenen PC liest. Beide sehen gleich aus.'],
       list: [
-        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Lesezeichen) und die Ebenen (Turnur, Thera, Pochven-Ausgänge, Souveränitätskämpfe, Gatecamps).',
+        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Lesezeichen) und die Ebenen (Turnur, Thera, Pochven-Ausgänge, Souveränitätskämpfe, Gatecamps und Ganks).',
         '<b>Oben rechts</b> zeigt das LIVE-Abzeichen, wie frisch die Daten sind; ein Klick zeigt, von wann jeder Teil ist, und die Serverzeit (EVE). Das Personen-Symbol mit Zahl zeigt, wie viele Leute Cat\'s Eye gerade offen haben, das Symbol mit zwei Personen ist der geteilte Raum, der Kreispfeil aktualisiert, das Fragezeichen öffnet diese Anleitung.',
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel springen direkt zum Fenster.'
@@ -15,25 +15,26 @@
       tip: 'Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü.' },
     { id: 'route', h: 'Eine Route über Sprungtore planen',
       steps: [
-        'Ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Man kann den Namen auch oben ins Suchfeld tippen.',
+        'Ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Man kann den Namen auch oben ins Suchfeld tippen; am PC springt die Taste <b>/</b> direkt dorthin.',
         'Das Zielsystem rechts anklicken und <b>Als Ziel setzen</b> wählen.',
         'Das Routenfenster zeigt die kürzeste und eine sicherere Route. Die sicherere rechnet jedes Lowsec-, Nullsec- oder Wurmloch-System als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.',
         'Unter jeder Route zeigt eine Reihe von Quadraten jedes System vom Start bis zum Ziel in seiner Sicherheitsfarbe; ein roter Rahmen markiert ein Camp, ein Balken einen Wurmlochschritt. Ein Quadrat öffnet das System.',
         'Um ein System zu umgehen, im Rechtsklick-Menü <b>In Routen meiden</b> wählen.',
-        'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord.'
+        'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord. <b>Link kopieren</b> liefert eine Adresse, die bei jedem dieselbe Route öffnet; derselbe Knopf in der Systemkarte öffnet das System.'
       ],
       ex: 'Von Jita nach Amamake waren es auf der kürzesten Route 12 Sprünge, zwei davon durch Thera: hinein über die Signatur SAI-210 in Faurent, in Thera zu JAO-735 warpen und bei QOF-456 in Eystur herauskommen. Die sicherere Route über Highsec brauchte 27 Sprünge.',
       img: ['route'],
       tip: 'Wurmloch-Abkürzungen nutzen nur Löcher, die jetzt offen sind und zum Schiff passen. Die Schiffsgröße steht im Routenfenster unter <b>Meine Schiffsgröße</b>. <b>Nach Thera</b> und <b>Von Thera</b> machen Thera zum Ziel oder Start.' },
-    { id: 'camps', h: 'Gatecamps prüfen',
+    { id: 'camps', h: 'Gatecamps und Ganks prüfen',
       p: ['Die Karte liest den Live-Kill-Feed von zKillboard für alle Lowsec- und Nullsec-Systeme. Neue Kills kommen in Sekunden an, und beim Öffnen wird die letzte Stunde vom neuesten Kill an rückwärts gelesen. Als Tor-Kill zählt nur ein Kill bis 300 km von einem Sprungtor.'],
       list: [
         '<b>Rot</b>: 2 oder mehr Kills an einem Tor in 30 Minuten oder ein Kill durch 4 oder mehr Piloten in 15 Minuten. Dort steht ein Camp. Rote Markierungen erscheinen auf der ganzen Karte, auch ohne Route.',
         '<b>Orange</b>: irgendein Tor-Kill in der letzten Stunde. Orange Markierungen erscheinen beim Hineinzoomen, auf der Route und beim gewählten System.',
-        '<b>Zu dieser Stunde viel los</b>: wie viele Kills das System an diesem Wochentag um diese Zeit üblicherweise hat, auch wenn gerade niemand campt.'
+        '<b>Zu dieser Stunde viel los</b>: wie viele Kills das System an diesem Wochentag um diese Zeit üblicherweise hat, auch wenn gerade niemand campt.',
+        '<b>Ganks</b>: Im Highsec markiert derselbe Feed Ganks mit einem Fadenkreuz statt eines Dreiecks. Ein Gank ist ein Kill mit dem zKillboard-Label „ganked“ oder ein Kill, dessen Angreifer CONCORD im selben System innerhalb von 5 Minuten zerstört hat. Rot bei einem Gank in den letzten 15 Minuten oder 2 in 30, orange innerhalb der Stunde. Die Systemkarte listet jeden mit Schiff, verlorenen ISK und Angreifern, verlinkt zur Killmail.'
       ],
       ex: 'Am Mittwoch, 2. Dezember, gegen 08:55 EVE-Zeit stand in Amamake kein Camp, aber üblich sind dort um diese Zeit etwa 12 Kills. So ein Ort verdient Vorsicht, auch ohne rote Markierung.',
-      tip: 'Highsec bleibt außen vor, weil Kills dort meist Ganks sind. Der Ebenen-Knopf <b>Gatecamps</b> zeigt die Zahl der roten Camps.' },
+      tip: 'Der Ebenen-Knopf <b>Gatecamps &amp; Ganks</b> zeigt die Zahl der roten Markierungen.' },
     { id: 'jump', h: 'Sprungrouten für Capitals',
       steps: [
         'Im Fenster Sprungroute die Schiffsklasse (Dreadnought, Trägerschiff und Truppenunterstützer, Sprung-Frachter und andere) und die Stufe von Jump Drive Calibration wählen.',
@@ -102,7 +103,7 @@
     { id: 'save', h: 'Speichern, Web und Windows-App',
       list: [
         'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Es gibt keinen Login und keine ESI-Anmeldung.',
-        'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet.',
+        'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden jeden Tag um 12:23 UTC neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs.',
         'Die Windows-App macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.'
       ],

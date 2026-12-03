@@ -5,7 +5,7 @@
 ![Cat's Eye](assets/banner.jpg)
 
 Une carte 2D de New Eden pour EVE Online : itinéraires par portails et sauts de capitaux, souveraineté et
-coalitions, gatecamps, Turnur et Thera, Pochven, agents de mission et prix des cinq hubs commerciaux, dans une
+coalitions, gatecamps et ganks, Turnur et Thera, Pochven, agents de mission et prix des cinq hubs commerciaux, dans une
 seule fenêtre.
 
 | Web | App Windows |
@@ -24,7 +24,7 @@ Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune do
 |---|---|
 | [Carte](#carte) | Couleurs selon la sécurité, la souveraineté, les coalitions, la guerre de faction, les pilotes sur des killmails ou la dernière heure |
 | [Itinéraires](#itinéraires) | Itinéraire le plus court et plus sûr, liste à éviter, raccourcis par Turnur et Thera, Thera comme départ ou destination |
-| [Gatecamps](#gatecamps) | Le flux de kills en direct de zKillboard pour tout le low et le null, en rouge sur chaque portail campé |
+| [Gatecamps](#gatecamps) | Le flux de kills en direct de zKillboard : gatecamps en low et null, ganks en highsec, en rouge là où ça se passe maintenant |
 | [Sauts de capitaux](#sauts-de-capitaux) | Années-lumière, portée selon la classe et la compétence, un trajet de saut par les stations |
 | [Fiche du système](#fiche-du-système) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté |
 | [Recherche d’agent](#recherche-dagent) | Agents par niveau, faction et division, les plus proches d’abord, et où dépenser les PL |
@@ -53,7 +53,7 @@ vrais chiffres, et la légende liste les systèmes les plus actifs. En modes sou
 sur une ligne de la légende masque cette couleur ; un bouton les réaffiche toutes.
 
 Calques : liaisons de Turnur et Thera (EVE-Scout, en direct), chances de sortie de Pochven (C729), combats de
-souveraineté (ADM, fenêtre de vulnérabilité), gatecamps.
+souveraineté (ADM, fenêtre de vulnérabilité), gatecamps et ganks.
 
 | Commande | Action |
 |---|---|
@@ -65,6 +65,7 @@ souveraineté (ADM, fenêtre de vulnérabilité), gatecamps.
 | Boutons en haut du panneau de droite | Ouvrent la fenêtre et y vont. Une fenêtre déjà visible se replie ; le dernier bouton replie tout |
 | En-têtes des fenêtres | Restent en haut du panneau pendant le défilement, pour replier un long itinéraire de n’importe où |
 | Bord gauche du panneau | Glisser pour changer la largeur, double-clic pour la largeur par défaut. Les écrans larges et ultra-larges commencent plus large |
+| `/` | Place le curseur dans la recherche (sur l’onglet Marché, la recherche d’objets) |
 
 ## Itinéraires
 
@@ -82,7 +83,8 @@ souveraineté (ADM, fenêtre de vulnérabilité), gatecamps.
   Thera.
 - **Depuis Thera** fait partir l’itinéraire de Thera. Il sort par la sortie la plus proche de la destination et
   montre la signature dans Thera et celle où vous arrivez. « Inverser » passe de l’un à l’autre.
-- Enregistrez un itinéraire pour le revérifier plus tard avec des données fraîches, ou copiez-le en texte.
+- Enregistrez un itinéraire pour le revérifier plus tard avec des données fraîches, ou copiez-le en texte. **Copier
+  le lien** donne une adresse qui ouvre le même itinéraire chez n’importe qui ; la fiche du système en a une pour le système.
 
 ## Gatecamps
 
@@ -95,7 +97,15 @@ souveraineté (ADM, fenêtre de vulnérabilité), gatecamps.
 | Sur votre itinéraire | Un anneau, une étiquette CAMP et si le camp est sur un portail que vous allez prendre |
 | Danger habituel | Les kills habituels ce jour de la semaine autour de l’heure actuelle : les kills du dernier mois répartis selon l’activité par jour et par heure de zKillboard. Affiché même sans camp |
 
-Le highsec est laissé de côté : les kills y sont surtout des ganks.
+En highsec, le même flux signale les ganks :
+
+| Élément | Règle |
+|---|---|
+| Comptés | Les kills marqués « ganked » par zKillboard et ceux dont un assaillant a été détruit par CONCORD dans le même système en moins de 5 minutes (le marquage peut arriver après le flux) |
+| Rouge | Un gank dans les 15 dernières minutes, ou 2 ou plus en 30. Sur toute la carte |
+| Ambre | Tout gank dans la dernière heure. En zoomant, sur votre itinéraire et pour le système sélectionné |
+| Repère | Un viseur au lieu du triangle de camp ; sur votre itinéraire, un anneau et l’étiquette GANK |
+| Fiche du système | Chaque gank avec vaisseau, ISK perdus, assaillants et heure, avec un lien vers le killmail |
 
 ## Sauts de capitaux
 
@@ -247,7 +257,8 @@ nulle part, et les liens s’ouvrent sans dire à l’autre site d’où vous ve
 | Ce site (GitHub Pages) | Une requête pour le fichier de la carte de chaleur du marché | À l’ouverture de l’onglet Marché |
 
 Les réglages, signets, itinéraires enregistrés et dessins restent sur votre appareil. La version web garde aussi
-ses fichiers dans le navigateur, donc une nouvelle visite ne télécharge que ce qui a changé.
+ses fichiers et les dernières données dans le navigateur, donc une nouvelle visite ne télécharge que ce qui a
+changé et la page s’ouvre sans réseau.
 
 ## Téléchargement et rafraîchissement
 
@@ -255,7 +266,7 @@ ses fichiers dans le navigateur, donc une nouvelle visite ne télécharge que ce
 |---|---|---|
 | Chiffres des killmails | Recalculés chaque jour à 12:23 UTC | Lus sur votre PC, 90 jours. La première fois environ 220 Mo et quelques minutes, ensuite seulement les nouveaux jours |
 | Données en direct | À l’ouverture, puis toutes les 5 minutes selon ce que permet chaque source (Thera et Turnur toutes les 5 minutes, ESI toutes les heures), et avec un bouton | Pareil, plus les killmails toutes les 30 minutes |
-| Hors ligne | Non | S’ouvre avec les dernières données (`%APPDATA%\CatsEye`, environ 50 Mo) |
+| Hors ligne | S’ouvre avec les données de la dernière visite | S’ouvre avec les dernières données (`%APPDATA%\CatsEye`, environ 50 Mo) |
 | Réseau | Votre navigateur | Le même chemin que Chrome, donc le proxy et les certificats de Windows s’appliquent |
 
 Windows : prenez `CatsEye-<version>.exe` dans les [Releases](../../releases/latest), ou via le bouton App Windows
@@ -281,7 +292,7 @@ heure). Un rafraîchissement dans ce délai n’envoie rien ; après, seulement 
 | Données statiques de CCP | Carte, noms, stations PNJ, agents |
 | Serveur d’images de CCP | Icônes des objets |
 | EVE Ref | Archives quotidiennes des killmails |
-| zKillboard | Gatecamps, heures des kills |
+| zKillboard | Gatecamps, ganks, heures des kills |
 | EVE-Scout | Liaisons et signatures de Turnur et Thera, avec autorisation |
 | Fuzzwork | Résumés des prix des hubs |
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |

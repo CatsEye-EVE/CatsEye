@@ -4,7 +4,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 
 ![Cat's Eye](assets/banner.jpg)
 
-A 2D map of New Eden for EVE Online: gate and capital jump routes, sovereignty and coalitions, gate camps,
+A 2D map of New Eden for EVE Online: gate and capital jump routes, sovereignty and coalitions, gate camps and ganks,
 Turnur and Thera, Pochven, mission agents, and prices at the five trade hubs, in one window.
 
 | Web | Windows app |
@@ -22,7 +22,7 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 |---|---|
 | [Map](#map) | Colours by security, sovereignty, coalitions, faction warfare, pilots on killmails or the last hour |
 | [Routes](#routes) | Shortest and safer routes, avoid list, Turnur/Thera shortcuts, Thera as a destination |
-| [Gate camps](#gate-camps) | zKillboard's live kill feed for all of low and null, red on every camped gate |
+| [Gate camps](#gate-camps) | zKillboard's live kill feed: camped gates in low and null, ganks in highsec, red where it is happening now |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
@@ -51,7 +51,7 @@ legend lists the busiest systems. In sovereignty and coalition mode a click on a
 colour; one button brings them all back.
 
 Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovereignty hub fights
-(ADM, vulnerability window), gate camps.
+(ADM, vulnerability window), gate camps and ganks.
 
 | Control | Action |
 |---|---|
@@ -63,6 +63,7 @@ Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovere
 | Buttons at the top of the right panel | Open that window and scroll to it. A window already in view folds; the last button folds all |
 | Window headers | Stay at the top of the panel while you scroll, so a long route folds from anywhere |
 | The panel's left edge | Drag to resize, double-click for the default width. Wide and ultrawide screens start wider |
+| `/` | Puts the cursor in the search box (the item search on the Market tab) |
 
 ## Routes
 
@@ -79,7 +80,8 @@ Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovere
 - **From Thera** starts the route in Thera instead. It leaves through the exit that gets closest to the
   destination and shows the signature to warp to inside Thera and the one you land on. Swap turns one
   into the other.
-- Save a route and open it later to check it again with live data, or copy it as text.
+- Save a route and open it later to check it again with live data, or copy it as text. **Copy link** gives an
+  address that opens the same route for anyone who clicks it; the system card has one for a single system.
 
 ## Gate camps
 
@@ -92,7 +94,15 @@ Layers: Turnur and Thera links (EVE-Scout, live), Pochven C729 exit odds, sovere
 | On your route | A ring, a CAMP tag, and whether the camp sits on a gate you will use |
 | Usual danger | Kills usually seen on this weekday within an hour of now: last month's kills spread by zKillboard's weekday and hour activity. Shown even when no camp is up |
 
-Highsec is left out: kills there are mostly ganks.
+Highsec shows ganks instead, from the same feed:
+
+| Item | Rule |
+|---|---|
+| Counted | Kills zKillboard labels as ganked, and kills whose attacker CONCORD destroyed in the same system within 5 minutes (the label can arrive later than the feed) |
+| Red | A gank in the last 15 minutes, or 2+ in 30. Shown across the whole map |
+| Amber | Any gank in the last hour. Shown when zoomed in, on your route and for the selected system |
+| Mark | A scope instead of the camp triangle; on your route a ring and a GANK tag |
+| System card | Each gank with ship, ISK lost, attackers and time, linked to the killmail |
 
 ## Capital jumps
 
@@ -239,7 +249,8 @@ links open without telling the other site where you came from.
 | This site (GitHub Pages) | A request for the market heatmap file | When the Market tab opens |
 
 Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its
-program files in the browser, so a return visit downloads only what changed.
+program files and the last data in the browser, so a return visit downloads only what changed and the page
+opens without a network.
 
 ## Download and refresh
 
@@ -247,7 +258,7 @@ program files in the browser, so a return visit downloads only what changed.
 |---|---|---|
 | Killmail numbers | Rebuilt daily at 12:23 UTC | Read on your PC, 90 days. First run about 220 MB and a few minutes, then only new days |
 | Live data | On open, then every 5 minutes as each source allows (Thera and Turnur every 5 minutes, ESI hourly), and a refresh button | The same, plus killmails every 30 minutes |
-| Offline | No | Opens with the last data (`%APPDATA%\CatsEye`, about 50 MB) |
+| Offline | Opens with the data of the last visit | Opens with the last data (`%APPDATA%\CatsEye`, about 50 MB) |
 | Network | Your browser | The same path as Chrome, so the Windows proxy and certificates apply |
 
 Windows: take `CatsEye-<version>.exe` from [Releases](../../releases/latest), or the Windows app button
@@ -272,7 +283,7 @@ time sends nothing; after it, only a check whether anything changed.
 | CCP static data | Map, names, NPC stations, agents |
 | CCP image server | Item icons |
 | EVE Ref | Daily killmail archives |
-| zKillboard | Gate camps, kill times |
+| zKillboard | Gate camps, ganks, kill times |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |

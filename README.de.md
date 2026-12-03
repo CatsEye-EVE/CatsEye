@@ -5,7 +5,7 @@
 ![Cat's Eye](assets/banner.jpg)
 
 Eine 2D-Karte von New Eden für EVE Online: Routen über Sprungtore und per Sprungantrieb, Souveränität und
-Koalitionen, Gatecamps, Turnur und Thera, Pochven, Missionsagenten und die Preise der fünf Handelshubs in
+Koalitionen, Gatecamps und Ganks, Turnur und Thera, Pochven, Missionsagenten und die Preise der fünf Handelshubs in
 einem Fenster.
 
 | Web | Windows-App |
@@ -24,7 +24,7 @@ Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten.
 |---|---|
 | [Karte](#karte) | Farben nach Sicherheit, Souveränität, Koalitionen, Fraktionskrieg, Piloten auf Killmails oder der letzten Stunde |
 | [Routen](#routen) | Kürzeste und sicherere Route, Meideliste, Abkürzungen über Turnur und Thera, Thera als Start oder Ziel |
-| [Gatecamps](#gatecamps) | Der Live-Kill-Feed von zKillboard für ganz Low- und Nullsec, rot an jedem gecampten Tor |
+| [Gatecamps](#gatecamps) | Der Live-Kill-Feed von zKillboard: Gatecamps in Low- und Nullsec, Ganks im Highsec, rot, wo es gerade passiert |
 | [Capital-Sprünge](#capital-sprünge) | Lichtjahre, Reichweite je Klasse und Skill, eine Sprungroute über Stationen |
 | [Systemkarte](#systemkarte) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes |
 | [Agentensuche](#agentensuche) | Agenten nach Stufe, Fraktion und Abteilung, die nächsten zuerst, und wo man LP ausgibt |
@@ -53,7 +53,7 @@ und die Legende listet die aktivsten Systeme. In den Modi Souveränität und Koa
 eine Zeile der Legende diese Farbe aus; ein Knopf holt alle zurück.
 
 Ebenen: Turnur- und Thera-Verbindungen (EVE-Scout, live), Chancen für Pochven-Ausgänge (C729),
-Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Gatecamps.
+Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Gatecamps und Ganks.
 
 | Bedienung | Wirkung |
 |---|---|
@@ -65,6 +65,7 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Gatecamps.
 | Knöpfe oben im rechten Panel | Öffnen das Fenster und scrollen hin. Ein schon sichtbares Fenster klappt zu; der letzte Knopf klappt alle zu |
 | Fensterköpfe | Bleiben beim Scrollen oben im Panel, sodass sich eine lange Route von überall zuklappen lässt |
 | Linker Rand des Panels | Ziehen ändert die Breite, Doppelklick setzt sie zurück. Breite und Ultrawide-Bildschirme starten breiter |
+| `/` | Setzt den Cursor ins Suchfeld (im Markt-Tab in die Gegenstandssuche) |
 
 ## Routen
 
@@ -82,7 +83,8 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Gatecamps.
 - **Von Thera** startet die Route stattdessen in Thera. Sie verlässt Thera über den Ausgang, der dem Ziel
   am nächsten kommt, und zeigt die Signatur in Thera und die, an der man ankommt. „Tauschen“ macht aus dem
   einen das andere.
-- Eine Route speichern und später mit Live-Daten erneut prüfen, oder als Text kopieren.
+- Eine Route speichern und später mit Live-Daten erneut prüfen, oder als Text kopieren. **Link kopieren**
+  liefert eine Adresse, die bei jedem dieselbe Route öffnet; die Systemkarte hat eine für das System.
 
 ## Gatecamps
 
@@ -95,7 +97,15 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Gatecamps.
 | Auf der Route | Ein Ring, ein CAMP-Etikett und ob das Camp an einem Tor liegt, das man benutzt |
 | Übliche Gefahr | Kills, die an diesem Wochentag rund um die aktuelle Stunde üblich sind: die Kills des letzten Monats, verteilt nach der Wochentags- und Stundenaktivität von zKillboard. Wird auch ohne Camp angezeigt |
 
-Highsec bleibt außen vor: Kills dort sind meist Ganks.
+Im Highsec zeigt derselbe Feed stattdessen Ganks:
+
+| Punkt | Regel |
+|---|---|
+| Gezählt | Kills mit dem zKillboard-Label „ganked“ und Kills, deren Angreifer CONCORD im selben System innerhalb von 5 Minuten zerstört hat (das Label kann später kommen als der Feed) |
+| Rot | Ein Gank in den letzten 15 Minuten oder 2+ in 30. Auf der ganzen Karte |
+| Orange | Irgendein Gank in der letzten Stunde. Beim Hineinzoomen, auf der Route und beim gewählten System |
+| Zeichen | Ein Fadenkreuz statt des Camp-Dreiecks; auf der Route ein Ring und ein GANK-Schild |
+| Systemkarte | Jeder Gank mit Schiff, verlorenen ISK, Angreifern und Zeit, verlinkt zur Killmail |
 
 ## Capital-Sprünge
 
@@ -246,7 +256,8 @@ erfasst, und Links öffnen sich, ohne der anderen Seite zu verraten, woher man k
 | Diese Seite (GitHub Pages) | Abfrage der Datei für die Markt-Heatmap | Beim Öffnen des Markt-Tabs |
 
 Einstellungen, Lesezeichen, gespeicherte Routen und Zeichnungen bleiben auf dem eigenen Gerät. Die Webversion
-hält auch ihre Programmdateien im Browser, sodass ein erneuter Besuch nur Geändertes lädt.
+hält auch ihre Programmdateien und die letzten Daten im Browser, sodass ein erneuter Besuch nur Geändertes lädt
+und die Seite auch ohne Netz öffnet.
 
 ## Download und Aktualisierung
 
@@ -254,7 +265,7 @@ hält auch ihre Programmdateien im Browser, sodass ein erneuter Besuch nur Geän
 |---|---|---|
 | Killmail-Zahlen | Täglich um 12:23 UTC neu berechnet | Auf dem eigenen PC gelesen, 90 Tage. Erster Start etwa 220 MB und ein paar Minuten, danach nur neue Tage |
 | Live-Daten | Beim Öffnen, danach alle 5 Minuten, soweit die Quelle es zulässt (Thera und Turnur alle 5 Minuten, ESI stündlich), und per Knopf | Ebenso, dazu Killmails alle 30 Minuten |
-| Offline | Nein | Startet mit den letzten Daten (`%APPDATA%\CatsEye`, etwa 50 MB) |
+| Offline | Startet mit den Daten des letzten Besuchs | Startet mit den letzten Daten (`%APPDATA%\CatsEye`, etwa 50 MB) |
 | Netzwerk | Der eigene Browser | Derselbe Weg wie Chrome, also gelten Windows-Proxy und Zertifikate |
 
 Windows: `CatsEye-<Version>.exe` aus den [Releases](../../releases/latest) oder über den Knopf Windows-App
@@ -280,7 +291,7 @@ Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob
 | Statische Daten von CCP | Karte, Namen, NPC-Stationen, Agenten |
 | CCP-Bildserver | Gegenstandssymbole |
 | EVE Ref | Tägliche Killmail-Archive |
-| zKillboard | Gatecamps, Uhrzeiten der Kills |
+| zKillboard | Gatecamps, Ganks, Uhrzeiten der Kills |
 | EVE-Scout | Turnur- und Thera-Verbindungen und Signaturen, mit Erlaubnis |
 | Fuzzwork | Preisübersichten der Hubs |
 | Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |
