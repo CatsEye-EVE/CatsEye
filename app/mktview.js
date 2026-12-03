@@ -613,10 +613,10 @@
   // data/heat.json keys mv, s0, mi, mn, k, mer (tools/build_heat.py); a card without its data is left out
   function ovCols() {
     return '<div class="ov-col">' + ovMinerals() + ovIsk() + '</div><div class="ov-col">' + ovMovers() + ovKey() + '</div>' +
-      '<div class="ov-col">' + ovCard(t('mkt.heat'), '', '<div class="hm" id="hm"></div><div class="hm-legend" id="hmLegend"></div>', 'hmTop') + ovSpikes() + '</div>';
+      '<div class="ov-col">' + ovCard(t('mkt.heat'), '', '<div class="hm" id="hm"></div><div class="hm-legend" id="hmLegend"></div>', 'hmTop', 'ov-heat') + ovSpikes() + '</div>';
   }
-  function ovCard(title, sub, body, subId) {
-    return '<section class="ov-card"><div class="ov-hd"><h3 class="ov-h">' + esc(title) + '</h3>' +
+  function ovCard(title, sub, body, subId, cls) {   // cls: card id for the one-column order in map.css
+    return '<section class="ov-card' + (cls ? ' ' + cls : '') + '"><div class="ov-hd"><h3 class="ov-h">' + esc(title) + '</h3>' +
       (sub || subId ? '<span class="ov-sub"' + (subId ? ' id="' + subId + '"' : '') + '>' + esc(sub) + '</span>' : '') + '</div>' + body + '</section>';
   }
   function ovSpikes() {
@@ -625,7 +625,7 @@
       var k = byType[r[0]];
       return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(qty(r[2])) + '</td><td class="cnum ov-x">×' + esc(nf(r[3], 1)) +
         '</td><td class="cnum">' + chgHtml(r[4] == null ? null : r[4] / 100) + '</td></tr>';
-    })));
+    })), '', 'ov-spike');
   }
   function ovBack(a, n) { var i = a.length - 1 - n; return i >= 0 && a[i] ? a[a.length - 1] / a[i] - 1 : null; }
   function ovPts(a) { return a.map(function (v, i) { return [i, v]; }); }
@@ -658,7 +658,7 @@
       return list.map(function (r) { var k = byType[r[0]]; return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(r[1])) + '</td><td class="cnum">' + chgHtml(r[2] / 100) + '</td></tr>'; });
     };
     var head = function (label) { return [label, t('mkt.price'), t('mkt.heatD' + heatSpan)]; };
-    return ovCard(t('mkt.ovMovers'), t(heat.chk && heat.chk.mv ? 'mkt.ovMoversChk' : 'mkt.ovMoversSub'), ovTable(head(t('mkt.ovUp')), rows(mv.u)) + ovTable(head(t('mkt.ovDown')), rows(mv.d)));
+    return ovCard(t('mkt.ovMovers'), t(heat.chk && heat.chk.mv ? 'mkt.ovMoversChk' : 'mkt.ovMoversSub'), ovTable(head(t('mkt.ovUp')), rows(mv.u)) + ovTable(head(t('mkt.ovDown')), rows(mv.d)), '', 'ov-mv');
   }
   function ovKey() {
     if (!heat.k) return '';
@@ -666,7 +666,7 @@
       var k = byType[r[0]], p = r[2];
       return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(p[p.length - 1])) + '</td><td class="cnum">' + chgHtml(ovBack(p, 7)) +
         '</td><td class="cnum">' + chgHtml(ovBack(p, 30)) + '</td><td class="ov-sp">' + spark(ovPts(p)) + '</td></tr>';
-    }), true));
+    }), true), '', 'ov-key');
   }
   function ovMinerals() {
     if (!heat.mi || !heat.mn) return '';
@@ -677,7 +677,7 @@
         var k = byType[r[0]], p = r[1];
         return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(p[p.length - 1])) + '</td><td class="cnum">' + chgHtml(ovBack(p, 7)) +
           '</td><td class="cnum">' + chgHtml(ovBack(p, 30)) + '</td><td class="ov-sp">' + spark(ovPts(p)) + '</td></tr>';
-      }), true));
+      }), true), '', 'ov-min');
   }
   function ovIsk() {
     var m = heat.mer;
@@ -690,7 +690,7 @@
       ovStat(isk(v[v.length - 1] * 1e9), ' ISK', [[t('mkt.ovD30'), ovBack(v, 30)], [t('mkt.ovY1'), ovBack(v, v.length - 1)]]) + ovTrend(v) +
       (m.in ? '<table class="mtable ov-t"><thead><tr><th class="cname"></th><th class="cnum">' + esc(mon(prev)) + '</th><th class="cnum">' + esc(mon(cur)) + '</th></tr></thead><tbody>' +
         row(t('mkt.ovFaucet'), isk(m.in0), isk(m.in)) + row(t('mkt.ovSink'), isk(m.out0), isk(m.out)) + row(t('mkt.ovNet'), net(m.in0, m.out0), net(m.in, m.out)) + '</tbody></table>' : '') +
-      '<p class="mkt-src">' + esc(t('mkt.ovMer', day(cur, { year: 'numeric', month: 'long' }))) + '</p>');
+      '<p class="mkt-src">' + esc(t('mkt.ovMer', day(cur, { year: 'numeric', month: 'long' }))) + '</p>', '', 'ov-isk');
   }
   function heatTip(e) {
     var tip = $('hmTip'), b = e.target.closest && e.target.closest('.hm-t');
