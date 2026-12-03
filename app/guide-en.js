@@ -31,10 +31,20 @@
         '<b>Red</b>: 2 or more kills on one gate within 30 minutes, or a kill by 4 or more pilots within 15. Treat it as a camp. Red marks show across the whole map, with or without a route.',
         '<b>Amber</b>: a gate kill somewhere in the last hour. Amber marks show when you zoom in, on your route and for the selected system.',
         '<b>Busy at this hour</b>: how many kills this system usually sees on this weekday around this time, shown even when nobody is camping right now.',
-        '<b>Ganks</b>: in highsec the same feed marks ganks with a scope instead of a triangle. A gank is a kill zKillboard labels as ganked, or a kill whose attacker CONCORD destroyed in the same system within 5 minutes. Red for one in the last 15 minutes or 2 within 30, amber within the hour. The system card lists each one with the ship, ISK lost and attackers, linked to the killmail.'
+        '<b>Ganks</b>: in highsec the same feed marks ganks with a scope instead of a triangle. A gank is a kill zKillboard labels as ganked, or a kill whose attacker CONCORD destroyed in the same system within 5 minutes. Red for one in the last 15 minutes or 2 within 30, amber within the hour. The system card lists each one with the ship, ISK lost and attackers, linked to the killmail.',
+        '<b>Bookmark alerts</b>: switch them on in the Bookmarks window and you get one alert when a bookmarked low or null system turns red for a gate camp, or a highsec one for a gank. They work while the page or the app is open, also from a background tab. Clicking the alert opens the system.'
       ],
       ex: 'Around 08:55 EVE time on Wednesday 2 December, Amamake had no camp up but usually sees about 12 kills at that hour. A place like that deserves care even without a red mark.',
       tip: 'The <b>Camps &amp; ganks</b> layer button shows how many red marks there are.' },
+    { id: 'intel', h: 'Local intel',
+      steps: [
+        'In the game, click the local member list and copy all of it with Ctrl+A, Ctrl+C.',
+        'Paste it into the <b>Local intel</b> window under Bookmarks in the right panel and press <b>Check</b>. A chat log works too: the speaker names are picked out.',
+        'Pilots are grouped by alliance, or by corporation when there is none, largest first. NPC corporations share one line.',
+        'The three largest groups get the five systems where they killed most lately, from zKillboard\'s stats. A click opens the system on the map.',
+        'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.'
+      ],
+      tip: 'Names go only to CCP\'s ESI to look up their affiliation and are not stored anywhere.' },
     { id: 'jump', h: 'Capital jump routes',
       steps: [
         'In the jump route window, pick your ship class (dreadnought, carrier and force auxiliary, jump freighter and others) and your Jump Drive Calibration level.',
@@ -54,7 +64,7 @@
         '<b>Kill times</b>: kills by weekday and hour in EVE time, the alliances and corporations doing most of the killing, and the busiest gates.'
       ],
       img: ['system', 'kills'],
-      tip: 'Alliance, corporation and place names open zKillboard.' },
+      tip: 'Alliance, corporation and place names open zKillboard. Next to the sovereignty holder and in the <b>Other tools</b> row at the bottom: Dotlan, EveWho and zKillboard.' },
     { id: 'modes', h: 'Map modes and the legend',
       list: [
         '<b>Security</b>, <b>Sovereignty</b> and <b>Coalitions</b> colour the map by area. Coalition mode places alliances by who they shared killmails with over 90 days.',
@@ -73,7 +83,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Reading the market',
       steps: [
-        'The <b>Market</b> tab opens on the <b>market overview</b>. Left: the mineral index, and ISK supply with faucets and sinks from CCP\'s Monthly Economic Report. Middle: top movers, PLEX and skill injector prices. Right: a heatmap of the items with the most ISK traded in The Forge by sector (bigger tile, more ISK; green up and red down over 1 or 7 days), and below it volume spikes, units traded that day against the usual. Click a tile or a row to open that item.',
+        'The <b>Market</b> tab opens on the <b>market overview</b>. Top row: top movers, volume spikes (units traded that day against the usual), PLEX and skill injector prices. Below them: ISK supply with faucets and sinks from CCP\'s Monthly Economic Report, and the mineral index. At the bottom, a heatmap of the items with the most ISK traded in The Forge by sector (bigger tile, more ISK; green up and red down over 1 or 7 days). Click a tile or a row to open that item.',
         'Open the <b>Market</b> tab and search for an item. Every supported language and English work.',
         'One table shows sell, buy, margin, the 7-day traded average, units per day and a confidence rating for Jita, Amarr, Dodixie, Rens and Hek.',
         'Sell and buy are the price of 2% of a day\'s volume walked down the order book, not the single top order. When a small order sits on top, the price is tagged <b>by volume</b>.',
@@ -112,7 +122,7 @@
       tip: 'When a new version is out, the version next to the name in the Windows app turns amber; click it to download.' },
     { id: 'faq', h: 'Questions',
       qa: [
-        ['SmartScreen warns me when I start the Windows app.', 'The app isn\'t code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>. Every release lists SHA256 hashes if you want to compare.'],
+        ['SmartScreen warns me when I start the Windows app.', 'The app isn\'t code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>. Every release lists SHA256 hashes if you want to compare. From 2.7.0 the files also carry GitHub Actions build provenance: <code>gh attestation verify</code> shows they were built from the repository\'s source.'],
         ['The badge says "40 min ago" instead of LIVE.', 'After 15 minutes the badge shows the age of the data. Press the refresh icon. During ESI\'s daily downtime at 11:00 UTC a refresh can fail, and the map keeps the last data meanwhile.'],
         ['My citadel isn\'t counted as dockable.', 'Structure access can\'t be read without an ESI login, so only NPC stations count by themselves. Use right-click → <b>Mark as dockable</b>.'],
         ['A price has a ! next to it.', 'It is far from the last week\'s real trades, most likely a small troll order.'],

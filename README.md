@@ -22,12 +22,13 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 |---|---|
 | [Map](#map) | Colours by security, sovereignty, coalitions, faction warfare, pilots on killmails or the last hour |
 | [Routes](#routes) | Shortest and safer routes, avoid list, Turnur/Thera shortcuts, Thera as a destination |
-| [Gate camps](#gate-camps) | zKillboard's live kill feed: camped gates in low and null, ganks in highsec, red where it is happening now |
+| [Gate camps](#gate-camps) | zKillboard's live kill feed: camped gates in low and null, ganks in highsec, red where it is happening now, alerts for your bookmarks |
+| [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation, and where those groups kill most |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
-| [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices |
+| [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices, links to Dotlan, zKillboard and EveWho |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
 | [Faction warfare](#faction-warfare) | Occupiers, contested and vulnerable systems, frontline classes |
-| [Market](#market) | Market overview with top movers, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
+| [Market](#market) | Market overview with top movers, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=en) | Every part step by step with real examples. The **?** button at the top of the map opens it |
 
@@ -94,7 +95,7 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
 
 | Item | Rule |
 |---|---|
-| Checked | Every lowsec and nullsec system, from zKillboard's live feed (R2Z2): new kills arrive within seconds, and on open the past hour is read newest first. Paused while the page is in the background |
+| Checked | Every lowsec and nullsec system, from zKillboard's live feed (R2Z2): new kills arrive within seconds, and on open the past hour is read newest first. Paused while the page is in the background, unless bookmark alerts are on |
 | Counted | zKillboard kills from the last hour within 300 km of a stargate |
 | Red | 2+ kills on one gate in 30 minutes, or a kill by 4+ pilots in the last 15. Shown across the whole map |
 | Amber | Any gate kill in the last hour. Shown when zoomed in, on your route and for the selected system |
@@ -110,6 +111,24 @@ Highsec shows ganks instead, from the same feed:
 | Amber | Any gank in the last hour. Shown when zoomed in, on your route and for the selected system |
 | Mark | A scope instead of the camp triangle; on your route a ring and a GANK tag |
 | System card | Each gank with ship, ISK lost, attackers and time, linked to the killmail |
+
+**Bookmark alerts** are switched on in the Bookmarks window. Cat's Eye then alerts you once when a bookmarked low or null
+system turns red for a gate camp, or a highsec one for a gank. It works while the page or the app is open and keeps
+reading the feed in a background tab. Without browser permission the alert shows on the page only. Clicking it opens
+that system. The Windows app also flashes its taskbar button.
+
+## Local intel
+
+Select the whole local member list in the game and copy it (Ctrl+A, Ctrl+C), paste it into the Local intel window in
+the right panel and press Check. Chat logs work too: the speaker names are picked out.
+
+| Item | Content |
+|---|---|
+| Groups | By alliance, or by corporation when there is none, largest first. NPC corporations share one line |
+| Kills most in | For the three largest groups, the five systems with the most recent kills in zKillboard's stats. A click opens the system on the map |
+| Camps and ganks | How many of these pilots are on gate camp or gank killmails from the last hour, while Camps & ganks is on |
+
+Names go only to CCP's ESI to look up their affiliation and are not stored anywhere. Up to 2,000 names at a time.
 
 ## Capital jumps
 
@@ -147,7 +166,7 @@ map follow the one you pick. Every stop shows its NPC stations.
 | Activity | Last hour, distinct pilots on killmails over 7 and 90 days, jumps to the trade hubs |
 | Sovereignty | Holder and ADM. Click ADM for the military, industry and strategic index, the day the claim began and whether it is the alliance capital |
 | Kill times | Weekday by hour heatmap from zKillboard in EVE time, the alliances and corporations doing the killing, the gates with the most kills |
-| Links | Alliance, corporation and place names open zKillboard |
+| Links | Alliance, corporation and place names open zKillboard. Dotlan and EveWho next to the sovereignty holder; the Other tools row at the bottom: Dotlan system, Dotlan region map, zKillboard |
 | Faction warfare | Occupier, status, contest %, frontline class |
 | Lancers | Killmails with a Lancer Dreadnought in the last 30 days (lowsec and nullsec) |
 
@@ -174,7 +193,7 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 
 | Part | Content |
 |---|---|
-| Market overview | The first screen of the Market tab. Left: an index of the 8 minerals in The Forge with 90 days of history, and ISK supply with faucets and sinks from CCP's Monthly Economic Report, about a month behind. Middle: top movers among items trading 1B ISK a day or more, each checked against the trades behind it and the Jita order book, prices of PLEX, Large Skill Injector and Skill Extractor. Right: the heatmap, and volume spikes (units traded that day against the median of the 7 days before) |
+| Market overview | The first screen of the Market tab. Top row: top movers among items trading 1B ISK a day or more, each checked against the trades behind it and the Jita order book; volume spikes (units traded that day against the median of the 7 days before); prices of PLEX, Large Skill Injector and Skill Extractor. Below them: ISK supply with faucets and sinks from CCP's Monthly Economic Report, about a month behind, and an index of the 8 minerals in The Forge with 90 days of history. The heatmap runs full width at the bottom. Narrower screens use two columns, phones one, starting with volume spikes |
 | Heatmap | The items with the most ISK traded in The Forge, by sector; tile size by ISK traded a day, taken as a square root so a few giants cannot fill it; green up and red down over 1 or 7 days, rebuilt daily from ESI history; a tile opens the item |
 | Hubs | Sell, buy, margin, 7-day traded average, units per day, stock near the best price and a confidence rating, hub by hub |
 | Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |
@@ -251,6 +270,7 @@ links open without telling the other site where you came from.
 | Goes to | What | When |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
+| ESI (CCP) | Character names pasted into Local intel | Only when you press Check |
 | Public MQTT relay | One random number every 30 seconds for the online counter | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | This site (GitHub Pages) | A request for the list of banners and notices, and their pictures | On open and every 3 hours |
@@ -275,7 +295,8 @@ at the top of the web version, and run it. If your antivirus doesn't like the po
 `CatsEye-<version>-win.zip`, unzip it and run `CatsEye.exe`. The app isn't code-signed yet, so SmartScreen
 will probably warn the first time: More info, then Run anyway. Every release lists the SHA256 of its
 files (PowerShell: `Get-FileHash CatsEye-<version>.exe`), and the exe can go through virustotal.com
-first. The version sits next to the name in the top left, and the app shows there when a newer release
+first. From 2.7.0 the release files are built by GitHub Actions from this repository's source and carry
+signed build provenance: `gh attestation verify CatsEye-<version>.exe --repo CatsEye-EVE/CatsEye`. The version sits next to the name in the top left, and the app shows there when a newer release
 is out.
 
 The badge in the top right says how old the map is: LIVE, then minutes or hours. Click it for the time each part of the map is from and the server time (EVE). If a download fails,
@@ -288,11 +309,11 @@ time sends nothing; after it, only a check whether anything changed.
 
 | Source | Used for |
 |---|---|
-| ESI (CCP) | Sovereignty, faction warfare, last hour, market orders and history, stargates |
+| ESI (CCP) | Sovereignty, faction warfare, last hour, market orders and history, stargates, character affiliation |
 | CCP static data | Map, names, NPC stations, agents |
 | CCP image server | Item icons |
 | EVE Ref | Daily killmail archives |
-| zKillboard | Gate camps, ganks, kill times |
+| zKillboard | Gate camps, ganks, kill times, where groups in local kill most |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |

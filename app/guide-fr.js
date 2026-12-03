@@ -31,10 +31,20 @@
         '<b>Rouge</b> : 2 kills ou plus sur un portail en 30 minutes, ou un kill par 4 pilotes ou plus en 15. Considérez qu’il y a un camp. Les marques rouges apparaissent sur toute la carte, même sans itinéraire.',
         '<b>Ambre</b> : un kill à un portail dans la dernière heure. Les marques ambre apparaissent en zoomant, sur l’itinéraire et pour le système sélectionné.',
         '<b>Chaud à cette heure</b> : le nombre de kills habituel dans ce système ce jour de la semaine à cette heure, même sans camp en ce moment.',
-        '<b>Ganks</b> : en highsec, le même flux signale les ganks par un viseur au lieu d’un triangle. Un gank est un kill marqué « ganked » par zKillboard, ou un kill dont un assaillant a été détruit par CONCORD dans le même système en moins de 5 minutes. Rouge pour un gank dans les 15 dernières minutes ou 2 en 30, ambre dans l’heure. La fiche du système liste chacun avec le vaisseau, les ISK perdus et les assaillants, avec un lien vers le killmail.'
+        '<b>Ganks</b> : en highsec, le même flux signale les ganks par un viseur au lieu d’un triangle. Un gank est un kill marqué « ganked » par zKillboard, ou un kill dont un assaillant a été détruit par CONCORD dans le même système en moins de 5 minutes. Rouge pour un gank dans les 15 dernières minutes ou 2 en 30, ambre dans l’heure. La fiche du système liste chacun avec le vaisseau, les ISK perdus et les assaillants, avec un lien vers le killmail.',
+        '<b>Alertes de signets</b> : activez-les dans la fenêtre Signets pour recevoir une alerte quand un système low ou null de vos signets passe au rouge pour un gatecamp, ou un système highsec pour un gank. Elles fonctionnent tant que la page ou l’application est ouverte, même depuis un onglet en arrière-plan. Un clic sur l’alerte ouvre le système.'
       ],
       ex: 'Vers 08:55 heure EVE le mercredi 2 décembre, Amamake n’avait pas de camp, mais compte d’habitude environ 12 kills à cette heure-là. Un tel endroit mérite de la prudence, même sans marque rouge.',
       tip: 'Le bouton du calque <b>Gatecamps et ganks</b> affiche le nombre de repères rouges.' },
+    { id: 'intel', h: 'Intel du local',
+      steps: [
+        'Dans le jeu, cliquez dans la liste des membres du local et copiez-la entière avec Ctrl+A, Ctrl+C.',
+        'Collez-la dans la fenêtre <b>Intel du local</b>, sous Signets dans le panneau de droite, et appuyez sur <b>Vérifier</b>. Un journal de chat marche aussi : les noms de ceux qui parlent sont repris.',
+        'Les pilotes sont groupés par alliance, ou par corporation sans alliance, les plus grands d’abord. Les corporations PNJ partagent une ligne.',
+        'Les trois plus grands groupes reçoivent les cinq systèmes où ils ont le plus tué ces derniers temps, selon les statistiques de zKillboard. Un clic ouvre le système sur la carte.',
+        'Avec <b>Gatecamps et ganks</b> activé, elle indique aussi combien figurent sur des killmails de gatecamps ou de ganks de la dernière heure.'
+      ],
+      tip: 'Les noms ne partent que vers l’ESI de CCP pour connaître leur affiliation et ne sont enregistrés nulle part.' },
     { id: 'jump', h: 'Itinéraires de saut des capitaux',
       steps: [
         'Dans la fenêtre d’itinéraire de saut, choisissez la classe de vaisseau (dreadnought, porte-vaisseaux et auxiliaire d’armée, transport de fret hyperspatial et autres) et votre niveau d’Étalonnage du propulseur hyperspatial.',
@@ -54,7 +64,7 @@
         '<b>Heures des kills</b> : kills par jour de la semaine et par heure en heure EVE, les alliances et corporations qui tuent le plus, et les portails les plus dangereux.'
       ],
       img: ['system', 'kills'],
-      tip: 'Les noms d’alliances, de corporations et de lieux ouvrent zKillboard.' },
+      tip: 'Les noms d’alliances, de corporations et de lieux ouvrent zKillboard. À côté du détenteur de la souveraineté et dans la ligne <b>Autres outils</b> en bas : Dotlan, EveWho et zKillboard.' },
     { id: 'modes', h: 'Modes de carte et légende',
       list: [
         '<b>Sécurité</b>, <b>Souveraineté</b> et <b>Coalitions</b> colorent la carte par zone. Le mode coalitions range les alliances selon les killmails partagés sur 90 jours.',
@@ -73,7 +83,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Lire le marché',
       steps: [
-        'L’onglet <b>Marché</b> s’ouvre sur l’<b>aperçu du marché</b>. À gauche, l’indice des minéraux et la masse monétaire ISK avec sources et puits du rapport économique mensuel de CCP. Au centre, les plus fortes variations et les prix du PLEX et des injecteurs de compétences. À droite, la carte de chaleur des objets aux plus gros échanges dans The Forge par secteur (case plus grande, plus d’ISK ; vert en hausse, rouge en baisse sur 1 ou 7 jours) et, en dessous, les pics de volume : unités du jour face à l’habituel. Une case ou une ligne ouvre l’objet.',
+        'L’onglet <b>Marché</b> s’ouvre sur l’<b>aperçu du marché</b>. En haut, les plus fortes variations, les pics de volume (unités du jour face à l’habituel) et les prix du PLEX et des injecteurs de compétences. En dessous, la masse monétaire ISK avec sources et puits du rapport économique mensuel de CCP, et l’indice des minéraux. Tout en bas, la carte de chaleur des objets aux plus gros échanges dans The Forge par secteur (case plus grande, plus d’ISK ; vert en hausse, rouge en baisse sur 1 ou 7 jours). Une case ou une ligne ouvre l’objet.',
         'Ouvrez l’onglet <b>Marché</b> et cherchez un objet. Toutes les langues de la page et l’anglais fonctionnent.',
         'Un tableau montre vente, achat, marge, moyenne échangée sur 7 jours, unités par jour et une note de fiabilité pour Jita, Amarr, Dodixie, Rens et Hek.',
         'Vente et achat sont le prix de 2 % d’une journée de volume en parcourant le carnet d’ordres, pas le seul premier ordre. Quand un petit ordre est en tête, le prix est marqué <b>au volume</b>.',
@@ -112,7 +122,7 @@
       tip: 'Quand une nouvelle version sort, le numéro de version à côté du nom dans l’app Windows passe en ambre ; cliquez dessus pour la télécharger.' },
     { id: 'faq', h: 'Questions',
       qa: [
-        ['SmartScreen avertit au lancement de l’app Windows.', 'L’app n’est pas encore signée. Choisissez <b>Informations complémentaires</b> puis <b>Exécuter quand même</b>. Chaque version publie des empreintes SHA256 pour comparer.'],
+        ['SmartScreen avertit au lancement de l’app Windows.', 'L’app n’est pas encore signée. Choisissez <b>Informations complémentaires</b> puis <b>Exécuter quand même</b>. Chaque version publie des empreintes SHA256 pour comparer. Depuis la 2.7.0, les fichiers portent aussi une provenance de build GitHub Actions : <code>gh attestation verify</code> montre qu’ils ont été compilés depuis le code du dépôt.'],
         ['Le badge indique « il y a 40 min » au lieu de EN DIRECT.', 'Après 15 minutes, le badge montre l’âge des données. Appuyez sur l’icône de rafraîchissement. Pendant la maintenance quotidienne d’ESI à 11:00 UTC, cela peut échouer ; la carte garde alors les dernières données.'],
         ['Ma citadelle ne compte pas comme amarrable.', 'L’accès aux structures ne peut pas être lu sans connexion ESI, donc seules les stations PNJ comptent d’office. Utilisez clic droit → <b>Marquer comme amarrable</b>.'],
         ['Un prix porte un !', 'Il est loin des vrais échanges de la semaine ; c’est sans doute un petit ordre piège.'],

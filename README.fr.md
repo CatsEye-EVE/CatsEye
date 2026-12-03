@@ -24,12 +24,13 @@ Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune do
 |---|---|
 | [Carte](#carte) | Couleurs selon la sécurité, la souveraineté, les coalitions, la guerre de faction, les pilotes sur des killmails ou la dernière heure |
 | [Itinéraires](#itinéraires) | Itinéraire le plus court et plus sûr, liste à éviter, raccourcis par Turnur et Thera, Thera comme départ ou destination |
-| [Gatecamps](#gatecamps) | Le flux de kills en direct de zKillboard : gatecamps en low et null, ganks en highsec, en rouge là où ça se passe maintenant |
+| [Gatecamps](#gatecamps) | Le flux de kills en direct de zKillboard : gatecamps en low et null, ganks en highsec, en rouge là où ça se passe maintenant, alertes pour vos signets |
+| [Intel du local](#intel-du-local) | Collez le local : pilotes par alliance et corporation, et où ces groupes tuent le plus |
 | [Sauts de capitaux](#sauts-de-capitaux) | Années-lumière, portée selon la classe et la compétence, un trajet de saut par les stations |
-| [Fiche du système](#fiche-du-système) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté |
+| [Fiche du système](#fiche-du-système) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté, liens vers Dotlan, zKillboard et EveWho |
 | [Recherche d’agent](#recherche-dagent) | Agents par niveau, faction et division, les plus proches d’abord, et où dépenser les PL |
 | [Guerre de faction](#guerre-de-faction) | Occupants, systèmes contestés et vulnérables, classes de front |
-| [Marché](#marché) | Aperçu du marché avec les plus fortes variations, l’indice des minéraux, la masse monétaire ISK et la carte de chaleur de Jita, cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
+| [Marché](#marché) | Aperçu du marché avec les plus fortes variations, les pics de volume, l’indice des minéraux, la masse monétaire ISK et la carte de chaleur de Jita, cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
 | [Dessiner ensemble](#dessiner-ensemble) | Outils de dessin sur la carte et salons chiffrés pour les FC |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=fr) | Chaque partie pas à pas, avec de vrais exemples. Le bouton **?** en haut de la carte l’ouvre |
 
@@ -99,7 +100,7 @@ Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct)
 
 | Élément | Règle |
 |---|---|
-| Vérifié | Tous les systèmes lowsec et nullsec, par le flux en direct de zKillboard (R2Z2) : les nouveaux kills arrivent en quelques secondes, et à l’ouverture l’heure passée est lue du plus récent au plus ancien. En pause quand la page est en arrière-plan |
+| Vérifié | Tous les systèmes lowsec et nullsec, par le flux en direct de zKillboard (R2Z2) : les nouveaux kills arrivent en quelques secondes, et à l’ouverture l’heure passée est lue du plus récent au plus ancien. En pause quand la page est en arrière-plan, sauf si les alertes de signets sont activées |
 | Compté | Kills zKillboard de la dernière heure à moins de 300 km d’un portail stellaire |
 | Rouge | 2 kills ou plus sur un portail en 30 minutes, ou un kill par 4 pilotes ou plus dans les 15 dernières. Visible sur toute la carte |
 | Ambre | N’importe quel kill à un portail dans la dernière heure. Visible en zoomant, sur votre itinéraire et pour le système sélectionné |
@@ -115,6 +116,26 @@ En highsec, le même flux signale les ganks :
 | Ambre | Tout gank dans la dernière heure. En zoomant, sur votre itinéraire et pour le système sélectionné |
 | Repère | Un viseur au lieu du triangle de camp ; sur votre itinéraire, un anneau et l’étiquette GANK |
 | Fiche du système | Chaque gank avec vaisseau, ISK perdus, assaillants et heure, avec un lien vers le killmail |
+
+**Alertes de signets** : à activer dans la fenêtre Signets. Cat's Eye prévient une fois quand un système low ou null de vos
+signets passe au rouge pour un gatecamp, ou un système highsec pour un gank. Cela fonctionne tant que la page ou l’application
+est ouverte, et le flux reste lu dans un onglet en arrière-plan. Sans autorisation de notifications du navigateur, l’alerte
+s’affiche seulement sur la page. Un clic ouvre le système. L’application Windows fait aussi clignoter son bouton dans la
+barre des tâches.
+
+## Intel du local
+
+Dans le jeu, sélectionnez toute la liste des membres du local et copiez-la (Ctrl+A, Ctrl+C), collez-la dans la fenêtre Intel
+du local du panneau de droite et appuyez sur Vérifier. Les journaux de chat marchent aussi : les noms de ceux qui parlent sont
+repris.
+
+| Élément | Contenu |
+|---|---|
+| Groupes | Par alliance, ou par corporation sans alliance, les plus grands d’abord. Les corporations PNJ sur une seule ligne |
+| Le plus de kills à | Pour les trois plus grands groupes, les cinq systèmes avec le plus de kills récents selon les statistiques de zKillboard. Un clic ouvre le système sur la carte |
+| Gatecamps et ganks | Combien de ces pilotes figurent sur des killmails de gatecamps ou de ganks de la dernière heure, tant que Gatecamps et ganks est activé |
+
+Les noms ne partent que vers l’ESI de CCP pour connaître leur affiliation et ne sont enregistrés nulle part. Jusqu’à 2 000 noms à la fois.
 
 ## Sauts de capitaux
 
@@ -153,7 +174,7 @@ carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
 | Activité | Dernière heure, pilotes distincts sur les killmails sur 7 et 90 jours, sauts jusqu’aux hubs |
 | Souveraineté | Propriétaire et ADM. Un clic sur l’ADM montre l’index militaire, l’index de souveraineté et l’index stratégique, la date de début de la revendication et si c’est la capitale de l’alliance |
 | Heures des kills | Carte de chaleur jour × heure de zKillboard en heure EVE, les alliances et corporations qui tuent le plus, les portails avec le plus de kills |
-| Liens | Les noms d’alliances, de corporations et de lieux ouvrent zKillboard |
+| Liens | Les noms d’alliances, de corporations et de lieux ouvrent zKillboard. À côté du détenteur de la souveraineté, Dotlan et EveWho ; en bas, la ligne Autres outils : système et carte de la région sur Dotlan, zKillboard |
 | Guerre de faction | Occupant, statut, progression en %, classe de front |
 | Lanciers | Killmails avec un supercuirassé lancier ces 30 derniers jours (lowsec et nullsec) |
 
@@ -181,7 +202,7 @@ L’onglet Marché à côté de la carte couvre Jita, Amarr, Dodixie, Rens et He
 
 | Partie | Contenu |
 |---|---|
-| Aperçu du marché | Le premier écran de l’onglet Marché. À gauche, un indice des 8 minéraux dans The Forge avec 90 jours d’historique et la masse monétaire ISK avec sources et puits du rapport économique mensuel de CCP, avec environ un mois de retard. Au centre, les plus fortes variations parmi les objets échangés pour 1B ISK ou plus par jour, vérifiées par les transactions et le carnet de Jita, et les prix du PLEX, du Large Skill Injector et du Skill Extractor. À droite, la carte de chaleur et les pics de volume (unités du jour face à la médiane des 7 jours précédents) |
+| Aperçu du marché | Le premier écran de l’onglet Marché. En haut, les plus fortes variations parmi les objets échangés pour 1B ISK ou plus par jour, vérifiées par les transactions et le carnet de Jita ; les pics de volume (unités du jour face à la médiane des 7 jours précédents) ; les prix du PLEX, du Large Skill Injector et du Skill Extractor. En dessous, la masse monétaire ISK avec sources et puits du rapport économique mensuel de CCP, avec environ un mois de retard, et un indice des 8 minéraux dans The Forge avec 90 jours d’historique. La carte de chaleur occupe toute la largeur en bas. Les écrans plus étroits ont deux colonnes, les téléphones une, en commençant par les pics de volume |
 | Carte de chaleur | Les objets aux plus gros échanges dans The Forge, par secteur ; taille selon les ISK échangés par jour, prise en racine carrée pour que quelques géants ne remplissent pas tout ; vert en hausse et rouge en baisse sur 1 ou 7 jours, recalculée chaque jour depuis l’historique d’ESI ; une case ouvre l’objet |
 | Hubs | Vente, achat, marge, moyenne échangée sur 7 jours, unités par jour, stock près du meilleur prix et une note de fiabilité, hub par hub |
 | D’un hub à l’autre | Ce que rapporte d’acheter dans un hub et de revendre dans un autre, en ordre de vente ou vers les ordres d’achat, avant transport |
@@ -261,6 +282,7 @@ nulle part, et les liens s’ouvrent sans dire à l’autre site d’où vous ve
 | Va vers | Quoi | Quand |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement |
+| ESI (CCP) | Les noms de personnages collés dans Intel du local | Seulement en appuyant sur Vérifier |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
 | Ce site (GitHub Pages) | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 3 heures |
@@ -285,7 +307,8 @@ en haut de la version web, et lancez-le. Si votre antivirus se méfie de l’exe
 `CatsEye-<version>-win.zip`, décompressez-le et lancez `CatsEye.exe`. L’app n’est pas encore signée, donc
 SmartScreen avertira sans doute la première fois : Informations complémentaires, puis Exécuter quand même.
 Chaque version liste le SHA256 de ses fichiers (PowerShell : `Get-FileHash CatsEye-<version>.exe`), et l’exe
-peut d’abord passer par virustotal.com. La version figure à côté du nom en haut à gauche, et l’app y signale
+peut d’abord passer par virustotal.com. Depuis la 2.7.0, GitHub Actions compile les fichiers de chaque version à partir du
+code de ce dépôt et y joint une provenance de build signée : `gh attestation verify CatsEye-<version>.exe --repo CatsEye-EVE/CatsEye`. La version figure à côté du nom en haut à gauche, et l’app y signale
 quand une version plus récente est sortie.
 
 Le badge en haut à droite dit l’âge de la carte : EN DIRECT, puis des minutes ou des heures. Un clic montre de quand date chaque partie des données et l’heure du serveur (EVE). Si un
@@ -299,11 +322,11 @@ heure). Un rafraîchissement dans ce délai n’envoie rien ; après, seulement 
 
 | Source | Utilisée pour |
 |---|---|
-| ESI (CCP) | Souveraineté, guerre de faction, dernière heure, ordres et historique du marché, portails |
+| ESI (CCP) | Souveraineté, guerre de faction, dernière heure, ordres et historique du marché, portails, affiliation des personnages |
 | Données statiques de CCP | Carte, noms, stations PNJ, agents |
 | Serveur d’images de CCP | Icônes des objets |
 | EVE Ref | Archives quotidiennes des killmails |
-| zKillboard | Gatecamps, ganks, heures des kills |
+| zKillboard | Gatecamps, ganks, heures des kills, où les groupes du local tuent le plus |
 | EVE-Scout | Liaisons et signatures de Turnur et Thera, avec autorisation |
 | Fuzzwork | Résumés des prix des hubs |
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |

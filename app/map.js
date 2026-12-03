@@ -129,6 +129,12 @@
     if (!id) return esc(text);
     return '<a class="zk" href="https://zkillboard.com/' + kind + '/' + id + '/" target="_blank" rel="noopener" title="zKillboard">' + esc(text) + '</a>';
   }
+  // the same place or group on other community tools (Dotlan takes English names with underscores)
+  function ext(href, text) { return '<a class="link ext" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(text) + '</a>'; }
+  function dotlanName(n) { return encodeURIComponent(String(n).replace(/ /g, '_')); }
+  function allyExt(a) {
+    return '<span class="ext-mini">' + ext('https://evemaps.dotlan.net/alliance/' + dotlanName(a.name), 'Dotlan') + ' · ' + ext('https://evewho.com/alliance/' + (+a.id), 'EveWho') + '</span>';
+  }
   function allianceColor(a) { return a.coal ? a.coal.color : (coalColors[a.name] ? tone(coalColors[a.name]) : indieColor(a.id)); }
   function hoursLeft(iso) { return (Date.parse(iso) - Date.now()) / 3600000; }
   function leftText(h) { return h < 1 ? t('lessHour') : t('hours', Math.floor(h)); }
@@ -678,6 +684,7 @@
     if (bm.mode === 'connecting' || bm.mode === 'slow') bm.early = true;
     bmWrite();
     renderBm(); renderInfo(); renderLegend(); draw();
+    if (alertOn) { gcRun(); alertCheck(); }
   }
   function bmSet(i, color) {
     var id = S[i].id, cur = bm.items[id];
@@ -1504,7 +1511,7 @@
   }
   function gcRun() {   // the feed runs while the layer is on; usual danger for the route systems
     if (!window.WCFeed) return;
-    if (!state.layers.gatecamp || !canRefresh()) { window.WCFeed.stop(); return; }
+    if (!(state.layers.gatecamp || alertWatch()) || !canRefresh()) { window.WCFeed.stop(); return; }
     loadGates();
     window.WCFeed.start();
     if (!document.hidden) hourRun(Array.from(routeSet()).filter(function (i) { return campable(S[i]); }));
@@ -1522,10 +1529,205 @@
     clearTimeout(gcTimer);
     gcTimer = setTimeout(function () {
       gcCount();
+      alertCheck();
       renderMeasure(state.cp);
       if (i === state.sel || i < 0) renderInfo();
       draw();
     }, 150);
+  }
+  // ---------- bookmark alerts: one notice when a bookmarked system turns red (gate camp or gank) ----------
+  // runs the feed for bookmarked systems even with the layer off, and in a hidden tab (WCFeed background option)
+  var alertOn = false, alertHot = {}, alertLog = [];
+  function alertWatch() {
+    return alertOn && canRefresh() && bmList().some(function (m) { return campable(S[m.i]) || gankable(S[m.i]); });
+  }
+  function alertCheck() {
+    if (!alertOn) { alertHot = {}; return; }
+    var now = {};
+    bmList().forEach(function (m) {
+      var c = campOf(m.i), g = gankOf(m.i), id = S[m.i].id;
+      var kind = c && c.status === 'camp' ? 'camp' : g && g.status === 'gank' ? 'gank' : '';
+      if (!kind) return;
+      now[id] = kind;
+      if (alertHot[id] !== kind) alertFire(m.i, kind, c, g);
+    });
+    alertHot = now;
+  }
+  function alertBody(kind, c, g) {
+    if (kind === 'camp') {
+      var hot = c.gates.filter(function (x) { return x.hot; })[0] || c.gates[0];
+      return t('gc.row') + ': ' + t('gc.line', gateName(hot.sg), hot.n, agoText(hot.last), hot.att);
+    }
+    var x = g.list[0];
+    return t('gk.row') + ': ' + iskShort(x.isk) + ' · ' + t('gk.line', agoText(x.t), x.att);
+  }
+  function alertFire(i, kind, c, g) {
+    var title = nm(S[i]) + ' · ' + t(kind === 'camp' ? 'gc.camp' : 'gk.row'), body = alertBody(kind, c, g);
+    alertLog = [{ i: i, title: title, body: body, at: Date.now() }].concat(alertLog.filter(function (a) { return a.i !== i; })).slice(0, 3);
+    renderAlerts();
+    if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('flash');
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    var opt = { body: body, tag: 'catseye-' + S[i].id, icon: 'app/mark.png' };
+    try {
+      var n = new Notification(title, opt);
+      n.onclick = function () { if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('focus'); else window.focus(); centerOn(i, 6); select(i); n.close(); };
+    } catch (e) {   // phones: notifications only through the service worker
+      if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.showNotification(title, opt); }).catch(function () { /* no worker */ });
+    }
+  }
+  function renderAlerts() {
+    var box = $('alertBox');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'alertBox'; box.className = 'alert-box'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
+      document.body.appendChild(box);
+      box.addEventListener('click', function (e) {
+        var x = e.target.closest('[data-al-x]'), go = e.target.closest('[data-al-go]');
+        if (x) { alertLog = alertLog.filter(function (a) { return a.i !== +x.dataset.alX; }); renderAlerts(); return; }
+        if (go) { var i = +go.dataset.alGo; centerOn(i, 6); select(i); }
+      });
+    }
+    var bar = document.querySelector('.bar');   // just below the header on wide screens
+    box.style.top = bar && window.innerWidth > 860 ? Math.round(bar.getBoundingClientRect().bottom + 8) + 'px' : '';
+    box.hidden = !alertLog.length;
+    box.innerHTML = alertLog.map(function (a) {
+      return '<div class="alert-item"><button type="button" class="alert-go" data-al-go="' + a.i + '"><b>' + esc(a.title) + '</b><span>' + esc(a.body) + '</span></button>' +
+        '<button type="button" class="alert-x" data-al-x="' + a.i + '" aria-label="' + esc(t('close')) + '">×</button></div>';
+    }).join('');
+  }
+  function setAlert(on) {
+    alertOn = !!on; save('bmAlert', alertOn);
+    if (alertOn && 'Notification' in window && Notification.permission === 'default') {
+      try { Notification.requestPermission().then(renderBm, renderBm); } catch (e) { /* older API */ }
+    }
+    if (!alertOn) { alertLog = []; renderAlerts(); }
+    alertHot = {};
+    gcRun(); alertCheck(); renderBm();
+  }
+  function alertNote() {
+    var perm = 'Notification' in window ? Notification.permission : 'denied';
+    return t('al.note') + (alertOn && perm !== 'granted' ? ' ' + t('al.inPage') : '');
+  }
+  // ---------- local intel: pasted character names -> corporation and alliance (ESI, public endpoints) ----------
+  // groups by alliance (corporation without one, NPC corporations together), names seen on camp or gank killmails
+  // of the last hour, and the systems where the three largest groups kill most lately (zKillboard stats)
+  var ESI_INTEL = 'https://esi.evetech.net', ESI_DATE = '?compatibility_date=2026-11-19';   // same date as app/live.js
+  var intel = { busy: false, res: null, err: '', where: {} };
+  function intelNames(text) {   // one name a line; chat lines '[ time ] Name > text' give the speaker
+    var seen = {}, out = [];
+    String(text).split(/\r?\n/).forEach(function (line) {
+      var m = /^\s*\[[^\]]*\]\s*([^>]+?)\s*>/.exec(line), n = (m ? m[1] : line).trim().replace(/\s+/g, ' '), k = n.toLowerCase();
+      if (/^[A-Za-z0-9][A-Za-z0-9 .'-]{1,35}[A-Za-z0-9.'-]$/.test(n) && !seen[k]) { seen[k] = 1; out.push(n); }
+    });
+    return out.slice(0, 2000);
+  }
+  function esiPost(path, body, again) {   // one retry after a 5xx
+    return fetch(ESI_INTEL + path + ESI_DATE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) {
+        if (r.status >= 500 && !again) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return esiPost(path, body, true); });
+        if (!r.ok) throw new Error('ESI ' + r.status);
+        return r.json();
+      });
+  }
+  function chunks(a, n) { var out = []; for (var k = 0; k < a.length; k += n) out.push(a.slice(k, k + n)); return out; }
+  function affiliation(ids) {   // POST /characters/affiliation; when that route fails, GET /characters/{id} each (first 300, 6 at a time)
+    return Promise.all(chunks(ids, 1000).map(function (c) { return esiPost('/characters/affiliation', c); }))
+      .then(function (rs) { return [].concat.apply([], rs); }, function () {
+        var list = ids.slice(0, 300), out = [], k = 0;
+        var next = function () {
+          if (k >= list.length) return Promise.resolve();
+          var id = list[k++];
+          return fetch(ESI_INTEL + '/characters/' + id + ESI_DATE).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
+            .then(function (c) { if (c && c.corporation_id) out.push({ character_id: id, corporation_id: c.corporation_id, alliance_id: c.alliance_id }); return next(); });
+        };
+        return Promise.all([next(), next(), next(), next(), next(), next()]).then(function () { return out; });
+      });
+  }
+  function allyObj(id) { for (var k = 0; k < alliances.length; k++) if (alliances[k].id === id) return alliances[k]; return null; }
+  function intelRun(text) {
+    var names = intelNames(text);
+    if (intel.busy) return;
+    if (!names.length) { intel.res = null; intel.err = ''; renderIntel(); return; }
+    intel.busy = true; intel.err = ''; renderIntel();
+    var chars = [], aff = {}, nameOf = {};
+    Promise.all(chunks(names, 500).map(function (c) { return esiPost('/universe/ids', c); })).then(function (rs) {
+      rs.forEach(function (r) { ((r && r.characters) || []).forEach(function (c) { chars.push(c); nameOf[c.id] = c.name; }); });
+      return affiliation(chars.map(function (c) { return c.id; }));
+    }).then(function (list) {
+      var ids = {};
+      list.forEach(function (a) { aff[a.character_id] = a; ids[a.corporation_id] = 1; if (a.alliance_id) ids[a.alliance_id] = 1; });
+      alliances.forEach(function (x) { nameOf[x.id] = x.name; });
+      // names are optional: groups still show (as ids, linked to zKillboard) when this call fails
+      return Promise.all(chunks(Object.keys(ids).map(Number), 1000).map(function (c) { return esiPost('/universe/names', c).catch(function () { return []; }); }));
+    }).then(function (rs) {
+      rs.forEach(function (r) { r.forEach(function (x) { nameOf[x.id] = x.name; }); });
+      intel.res = intelGroups(names.length, chars, aff, nameOf);
+      intel.where = {};
+      intel.res.groups.filter(function (g) { return g.kind !== 'npc'; }).slice(0, 3).forEach(intelWhere);
+    }).catch(function (e) { intel.res = null; intel.err = String((e && e.message) || e); }).then(function () { intel.busy = false; renderIntel(); });
+  }
+  function intelGroups(asked, chars, aff, nameOf) {
+    var by = {}, corps = {};
+    chars.forEach(function (c) {
+      var a = aff[c.id];
+      if (!a) return;
+      corps[a.corporation_id] = 1;
+      var npc = !a.alliance_id && a.corporation_id < 2000000;   // NPC corporations: 1000000-1999999
+      var key = npc ? 'npc' : a.alliance_id ? 'a' + a.alliance_id : 'c' + a.corporation_id;
+      (by[key] = by[key] || { key: key, kind: npc ? 'npc' : a.alliance_id ? 'alliance' : 'corporation', id: npc ? 0 : a.alliance_id || a.corporation_id, chars: [] }).chars.push(c.id);
+    });
+    var groups = Object.keys(by).map(function (k) { var g = by[k]; g.name = nameOf[g.id] || String(g.id); return g; })
+      .sort(function (p, q) { return q.chars.length - p.chars.length || p.name.localeCompare(q.name); });
+    return { asked: asked, found: chars.length, groups: groups, corps: Object.keys(corps).length, nameOf: nameOf,
+      allies: groups.filter(function (g) { return g.kind === 'alliance'; }).length, ids: chars.map(function (c) { return c.id; }) };
+  }
+  function intelWhere(g) {   // zKillboard stats: top systems of the group lately
+    intel.where[g.key] = { loading: true };
+    fetch('https://zkillboard.com/api/stats/' + (g.kind === 'alliance' ? 'allianceID' : 'corporationID') + '/' + g.id + '/kills/')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        var top = ((d && d.topLists) || []).filter(function (x) { return x.type === 'solarSystem'; })[0];
+        intel.where[g.key] = { list: ((top && top.values) || []).map(function (v) { return byId[v.solarSystemID]; }).filter(function (i) { return i != null; }).slice(0, 5) };
+      }, function () { intel.where[g.key] = { list: [] }; })
+      .then(renderIntel);
+  }
+  function intelSeen(ids) {   // character id -> {system id: 1} on camp or gank killmails of the last hour
+    var want = {}, out = {};
+    ids.forEach(function (id) { want[id] = 1; });
+    if (!window.WCFeed) return out;
+    var mark = function (c, sys) { if (want[c]) (out[c] = out[c] || {})[sys] = 1; };
+    window.WCFeed.rows().forEach(function (r) { r[8].forEach(function (c) { mark(c, r[3]); }); });
+    window.WCFeed.ganks().forEach(function (r) { if (!(r[8] & 4)) r[7].forEach(function (c) { mark(c, r[3]); }); });
+    return out;
+  }
+  function renderIntel() {
+    var out = $('intelOut'), r = intel.res;
+    if (!out) return;
+    $('intelRun').disabled = intel.busy;
+    $('intelSum').textContent = r ? t('intel.sumShort', r.found) : '';
+    if (intel.busy) { out.innerHTML = '<p class="note">' + esc(t('loadingShort')) + '</p>'; return; }
+    if (intel.err) { out.innerHTML = '<p class="note">' + esc(t('intel.err', intel.err)) + '</p>'; return; }
+    if (!r) { out.innerHTML = ''; return; }
+    var max = r.groups.length ? r.groups[0].chars.length : 1;
+    var h = '<p class="intel-sum">' + esc(t('intel.sum', r.found, r.allies, r.corps)) + (r.asked > r.found ? ' · ' + esc(t('intel.miss', r.asked - r.found)) : '') + '</p>';
+    h += '<ul class="intel-list">' + r.groups.slice(0, 15).map(function (g) {
+      var a = g.kind === 'alliance' ? allyObj(g.id) : null, color = g.kind === 'npc' ? NPC : a ? allianceColor(a) : indieColor(g.id);
+      var name = g.kind === 'npc' ? esc(t('intel.npc')) : zk(g.kind, g.id, g.name), w = intel.where[g.key], where = '';
+      if (w && w.loading) where = '<div class="intel-where note">' + esc(t('loadingShort')) + '</div>';
+      else if (w && w.list.length) where = '<div class="intel-where"><span class="note">' + esc(t('intel.where')) + '</span> ' + w.list.map(function (i) { return link(i); }).join(' · ') + '</div>';
+      var coalTip = a && a.coal && !a.coal.solo ? ' title="' + esc(coalName(a.coal)) + '"' : '';
+      return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span><span class="intel-name"' + coalTip + '>' + name + '</span>' +
+        '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + where + '</li>';
+    }).join('') + '</ul>';
+    if (r.groups.length > 15) h += '<p class="note">' + esc(t('gc.more', r.groups.length - 15)) + '</p>';
+    if (window.WCFeed && (state.layers.gatecamp || alertWatch())) {
+      var seen = intelSeen(r.ids), ids = Object.keys(seen);
+      h += '<div class="intel-seen"><div class="fac-sub">' + esc(t('intel.seen', ids.length)) + '</div>' + ids.slice(0, 10).map(function (c) {
+        return '<div>' + zk('character', +c, r.nameOf[c] || c) + ' · ' + Object.keys(seen[c]).map(function (sid) { var i = byId[sid]; return i != null ? link(i) : ''; }).join(' · ') + '</div>';
+      }).join('') + '</div>';
+    } else {
+      h += '<p class="note">' + esc(t('intel.feedOff')) + '</p>';
+    }
+    out.innerHTML = h;
   }
   function routeSet() {
     var on = new Set();
@@ -2151,7 +2353,7 @@
   function locale() { return LOCALE[lang] || 'en-US'; }
   function dayName(d, long) { return new Date(Date.UTC(2024, 0, 7 + d)).toLocaleDateString(locale(), { weekday: long ? 'long' : 'short', timeZone: 'UTC' }); }   // 2024-01-07 was a Sunday
   function two(n) { return String(n).padStart(2, '0'); }
-  function gateName(n) {
+  function locGateName(n) {   // zKillboard location names: 'Stargate (Jita)'
     var m = /^Stargate \((.+)\)$/.exec(n);
     if (!m) return n;
     if (!byEn) { byEn = {}; S.forEach(function (s) { byEn[s.en] = s.i; }); }
@@ -2194,7 +2396,7 @@
       return '<div><span>' + zk('corporation', a.corporationID, (a.corporationName || a.name || '') + (a.cticker ? ' [' + a.cticker + ']' : '')) + '</span><span class="num">' + num(a.kills || 0) + '</span></div>';
     }).join('') + '</div>';
     if (lo.length) h += '<div class="zlist"><div class="fac-sub">' + esc(t('zLoc')) + '</div>' + lo.slice(0, 4).map(function (x) {
-      return '<div><span>' + zk('location', x.locationID, gateName(x.locationName || x.name || '')) + '</span><span class="num">' + num(x.kills || 0) + '</span></div>';
+      return '<div><span>' + zk('location', x.locationID, locGateName(x.locationName || x.name || '')) + '</span><span class="num">' + num(x.kills || 0) + '</span></div>';
     }).join('') + '</div>';
     return h || '<p class="note">' + esc(t('zNone')) + '</p>';
   }
@@ -2283,7 +2485,7 @@
       if (s.pochCands) h += '<dt>' + esc(t('c729')) + '</dt><dd>' + esc(t('c729Text', s.pochCands.length)) + '<br><span class="note">' + esc(secCount(s.pochCands)) + '</span></dd>';
     } else if (s.sov && s.sov.a) {
       var cn = s.sov.a.coal && !s.sov.a.coal.solo ? coalName(s.sov.a.coal) : t('indie');
-      h += '<dt>' + esc(t('sov')) + '</dt><dd><span class="sw-inline" style="background:' + allianceColor(s.sov.a) + '"></span>' + zk('alliance', s.sov.a.id, s.sov.a.name) + ' <span class="chip">' + esc(cn) + '</span></dd>';
+      h += '<dt>' + esc(t('sov')) + '</dt><dd><span class="sw-inline" style="background:' + allianceColor(s.sov.a) + '"></span>' + zk('alliance', s.sov.a.id, s.sov.a.name) + ' <span class="chip">' + esc(cn) + '</span>' + allyExt(s.sov.a) + '</dd>';
       if (s.sov.adm) h += '<dt>ADM</dt><dd>' + admHtml(s.sov) + '</dd>';
       if (s.sov.vs >= 0) h += '<dt>' + esc(t('vuln')) + '</dt><dd><span class="num">' + hhmm(s.sov.vs + tzOff()) + '–' + hhmm(s.sov.ve + tzOff()) + '</span> ' + esc(t('tz')) + '</dd>';
     } else if (s.sov && s.sov.f) {
@@ -2324,6 +2526,8 @@
       var toJ = findRoute(state.sel, byId[JITA], false, false, null), toA = findRoute(state.sel, byId[AMARR], false, false, null);
       h += '<dt>' + esc(t('hubs')) + '</dt><dd class="num">' + esc(t('hubText', nm(S[byId[JITA]]), toJ ? toJ.jumps : '-', nm(S[byId[AMARR]]), toA ? toA.jumps : '-')) + '</dd>';
     }
+    h += '<dt>' + esc(t('ext.row')) + '</dt><dd>' + ext('https://evemaps.dotlan.net/system/' + dotlanName(s.nm[1]), 'Dotlan') + ' · ' +
+      ext('https://evemaps.dotlan.net/map/' + dotlanName(g.nm[1]) + '/' + dotlanName(s.nm[1]), t('ext.map')) + ' · ' + ext('https://zkillboard.com/system/' + s.id + '/', 'zKillboard') + '</dd>';
     h += '</dl>';
     if (s.poch && s.pochCands) {
       var groups = {};
@@ -2362,6 +2566,9 @@
         '<button type="button" class="bm-x" data-bm-del="' + m.i + '" aria-label="' + esc(t('bmOff')) + '">×</button></li>';
     }).join('') : '<li class="note">' + esc(t('bmEmpty')) + '</li>';
     $('bmNote').textContent = bm.err ? t('bmNote.err', bm.err) : t('bmNote.' + bm.mode);
+    var ab = $('bmAlert');
+    ab.checked = alertOn; ab.parentNode.hidden = !canRefresh();
+    $('alNote').textContent = canRefresh() ? alertNote() : '';
   }
 
   function renderWh() {
@@ -2870,7 +3077,7 @@
     }).catch(function () { /* offline: no notice */ });
   }
   function renderAll() {
-    renderSource(); renderWh(); renderBm(); renderCamp(); renderLegend(); renderInfo(); recompute(); showRefreshState();
+    renderSource(); renderWh(); renderBm(); renderIntel(); renderCamp(); renderLegend(); renderInfo(); recompute(); showRefreshState();
   }
 
   // ---------- refresh ----------
@@ -3235,12 +3442,19 @@
     }
     var gcBtn = document.querySelector('.layer[data-layer="gatecamp"]');
     if (gcBtn) gcBtn.hidden = !canRefresh();
+    $('intelCard').hidden = !canRefresh();   // needs ESI and zKillboard
     if (canRefresh()) {
       try { localStorage.removeItem('wcmap:sgInfo'); } catch (e) { /* unused key from earlier versions */ }
       var hc = load('zHour', {});
       hourData = hc && typeof hc === 'object' ? hc : {};
+      alertOn = load('bmAlert', false) === true;
+      $('intelRun').addEventListener('click', function () { intelRun($('intelIn').value); });
+      $('intelClear').addEventListener('click', function () { $('intelIn').value = ''; intel.res = null; intel.err = ''; renderIntel(); });
+      $('intelIn').addEventListener('paste', function () { setTimeout(function () { intelRun($('intelIn').value); }, 0); });
+      $('bmAlert').addEventListener('change', function () { setAlert(this.checked); });
+      renderBm();
       if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); },
-        keepHs: function (id) { var i = byId[id]; return i != null && gankable(S[i]); }, onChange: gcFeed,
+        keepHs: function (id) { var i = byId[id]; return i != null && gankable(S[i]); }, onChange: gcFeed, background: alertWatch,
         get: function (k) { return load(k, null); }, set: save });
       gcRun();
       setInterval(gcRun, CAMP_TTL);

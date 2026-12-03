@@ -9,7 +9,7 @@ const { Worker } = require('worker_threads');
 const SMOKE = process.argv.includes('--smoke-test');
 const WEB = path.join(__dirname, 'web');
 const WEB_URL = pathToFileURL(WEB + path.sep).href;   // file:///…/web/ ; the page may only navigate inside it
-const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write']);   // copy buttons; everything else is denied
+const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'notifications']);   // copy buttons, bookmark alerts; everything else is denied
 const KILL_DAYS = 90;
 const Live = require(path.join(WEB, 'app', 'live.js'));
 
@@ -107,6 +107,13 @@ ipcMain.handle('live:refresh', (e) => {
   return running;
 });
 
+// bookmark alerts: flash the taskbar button, or bring the window forward when an alert is clicked
+ipcMain.on('page:window', (e, what) => {
+  if (!fromPage(e) || !win) return;
+  if (what === 'flash' && !win.isFocused()) win.flashFrame(true);
+  if (what === 'focus') { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+});
+
 // https pages and mailto links go to the system browser / mail app; nothing else leaves the app
 function openOutside(url) {
   let u;
@@ -141,6 +148,7 @@ function createWindow() {
     }
   });
   win.once('ready-to-show', () => { if (!SMOKE) win.show(); });
+  win.on('focus', () => win.flashFrame(false));
   win.loadFile(path.join(WEB, 'map.html'));
 }
 
@@ -166,6 +174,8 @@ if (SMOKE) {
 } else {
   ipcMain.on('page:ready', () => {});
 }
+
+if (process.platform === 'win32') app.setAppUserModelId('site.wormholecats.catseye');   // Windows notifications name the app
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);

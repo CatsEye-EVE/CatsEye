@@ -31,10 +31,20 @@
         '<b>Rot</b>: 2 oder mehr Kills an einem Tor in 30 Minuten oder ein Kill durch 4 oder mehr Piloten in 15 Minuten. Dort steht ein Camp. Rote Markierungen erscheinen auf der ganzen Karte, auch ohne Route.',
         '<b>Orange</b>: irgendein Tor-Kill in der letzten Stunde. Orange Markierungen erscheinen beim Hineinzoomen, auf der Route und beim gewählten System.',
         '<b>Zu dieser Stunde viel los</b>: wie viele Kills das System an diesem Wochentag um diese Zeit üblicherweise hat, auch wenn gerade niemand campt.',
-        '<b>Ganks</b>: Im Highsec markiert derselbe Feed Ganks mit einem Fadenkreuz statt eines Dreiecks. Ein Gank ist ein Kill mit dem zKillboard-Label „ganked“ oder ein Kill, dessen Angreifer CONCORD im selben System innerhalb von 5 Minuten zerstört hat. Rot bei einem Gank in den letzten 15 Minuten oder 2 in 30, orange innerhalb der Stunde. Die Systemkarte listet jeden mit Schiff, verlorenen ISK und Angreifern, verlinkt zur Killmail.'
+        '<b>Ganks</b>: Im Highsec markiert derselbe Feed Ganks mit einem Fadenkreuz statt eines Dreiecks. Ein Gank ist ein Kill mit dem zKillboard-Label „ganked“ oder ein Kill, dessen Angreifer CONCORD im selben System innerhalb von 5 Minuten zerstört hat. Rot bei einem Gank in den letzten 15 Minuten oder 2 in 30, orange innerhalb der Stunde. Die Systemkarte listet jeden mit Schiff, verlorenen ISK und Angreifern, verlinkt zur Killmail.',
+        '<b>Lesezeichen-Meldungen</b>: im Fenster Lesezeichen einschalten, dann kommt eine Meldung, wenn ein Low- oder Nullsec-System aus den Lesezeichen wegen eines Gatecamps rot wird, oder ein Highsec-System wegen eines Ganks. Das läuft, solange die Seite oder die App offen ist, auch aus einem Hintergrund-Tab. Ein Klick auf die Meldung öffnet das System.'
       ],
       ex: 'Am Mittwoch, 2. Dezember, gegen 08:55 EVE-Zeit stand in Amamake kein Camp, aber üblich sind dort um diese Zeit etwa 12 Kills. So ein Ort verdient Vorsicht, auch ohne rote Markierung.',
       tip: 'Der Ebenen-Knopf <b>Gatecamps &amp; Ganks</b> zeigt die Zahl der roten Markierungen.' },
+    { id: 'intel', h: 'Local-Intel',
+      steps: [
+        'Im Spiel die Mitgliederliste des Local anklicken und mit Strg+A, Strg+C ganz kopieren.',
+        'Im Fenster <b>Local-Intel</b> unter den Lesezeichen im rechten Panel einfügen und <b>Prüfen</b> drücken. Ein Chat-Log geht auch: daraus werden die Namen der Sprecher genommen.',
+        'Die Piloten stehen nach Allianz gruppiert, ohne Allianz nach Corporation, die größten zuerst. NPC-Corporations teilen sich eine Zeile.',
+        'Die drei größten Gruppen bekommen die fünf Systeme mit ihren meisten letzten Kills laut zKillboard-Statistik. Ein Klick öffnet das System auf der Karte.',
+        'Ist <b>Gatecamps &amp; Ganks</b> an, steht dort auch, wie viele davon auf Gatecamp- oder Gank-Killmails der letzten Stunde vorkommen.'
+      ],
+      tip: 'Namen gehen nur an CCPs ESI, um die Zugehörigkeit abzufragen, und werden nirgends gespeichert.' },
     { id: 'jump', h: 'Sprungrouten für Capitals',
       steps: [
         'Im Fenster Sprungroute die Schiffsklasse (Dreadnought, Trägerschiff und Truppenunterstützer, Sprung-Frachter und andere) und die Stufe von Jump Drive Calibration wählen.',
@@ -54,7 +64,7 @@
         '<b>Uhrzeiten der Kills</b>: Kills nach Wochentag und Stunde in EVE-Zeit, die Allianzen und Corporations mit den meisten Kills und die gefährlichsten Tore.'
       ],
       img: ['system', 'kills'],
-      tip: 'Namen von Allianzen, Corporations und Orten öffnen zKillboard.' },
+      tip: 'Namen von Allianzen, Corporations und Orten öffnen zKillboard. Neben dem Souveränitätshalter und in der Zeile <b>Andere Tools</b> ganz unten: Dotlan, EveWho und zKillboard.' },
     { id: 'modes', h: 'Kartenmodi und Legende',
       list: [
         '<b>Sicherheit</b>, <b>Souveränität</b> und <b>Koalitionen</b> färben die Karte nach Gebiet. Der Koalitionsmodus ordnet Allianzen nach gemeinsamen Killmails aus 90 Tagen zu.',
@@ -73,7 +83,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Den Markt lesen',
       steps: [
-        'Der Tab <b>Markt</b> öffnet mit dem <b>Marktüberblick</b>. Links: Mineralienindex und ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP. Mitte: größte Bewegungen, Preise für PLEX und Skill-Injektoren. Rechts: die Heatmap der umsatzstärksten Gegenstände in The Forge nach Bereichen (größere Kachel, mehr Umsatz; grün steigend, rot fallend über 1 oder 7 Tage), darunter Volumenspitzen, die Stückzahl des Tages gegen das Übliche. Eine Kachel oder Zeile öffnet den Gegenstand.',
+        'Der Tab <b>Markt</b> öffnet mit dem <b>Marktüberblick</b>. Oben: größte Bewegungen, Volumenspitzen (Stückzahl des Tages gegen das Übliche), Preise für PLEX und Skill-Injektoren. Darunter: ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP und der Mineralienindex. Ganz unten die Heatmap der umsatzstärksten Gegenstände in The Forge nach Bereichen (größere Kachel, mehr Umsatz; grün steigend, rot fallend über 1 oder 7 Tage). Eine Kachel oder Zeile öffnet den Gegenstand.',
         'Den Tab <b>Markt</b> öffnen und einen Gegenstand suchen. Alle Sprachen der Seite und Englisch funktionieren.',
         'Eine Tabelle zeigt Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag und eine Verlässlichkeitsbewertung für Jita, Amarr, Dodixie, Rens und Hek.',
         'Verkauf und Kauf sind der Preis für 2 % einer Tagesmenge, durch das Orderbuch gerechnet, nicht der einzelne oberste Auftrag. Liegt oben ein kleiner Auftrag, steht beim Preis <b>nach Volumen</b>.',
@@ -112,7 +122,7 @@
       tip: 'Ist eine neue Version da, wird die Versionsanzeige neben dem Namen in der Windows-App orange; ein Klick lädt sie herunter.' },
     { id: 'faq', h: 'Fragen',
       qa: [
-        ['SmartScreen warnt beim Start der Windows-App.', 'Die App ist noch nicht codesigniert. <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b> wählen. Jedes Release nennt SHA256-Prüfsummen zum Vergleichen.'],
+        ['SmartScreen warnt beim Start der Windows-App.', 'Die App ist noch nicht codesigniert. <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b> wählen. Jedes Release nennt SHA256-Prüfsummen zum Vergleichen. Ab 2.7.0 tragen die Dateien auch eine Build-Provenienz von GitHub Actions: <code>gh attestation verify</code> zeigt, dass sie aus dem Quellcode des Repositorys gebaut wurden.'],
         ['Statt LIVE steht „vor 40 Min.“ da.', 'Nach 15 Minuten zeigt das Abzeichen das Alter der Daten. Das Aktualisieren-Symbol drücken. Während der täglichen ESI-Downtime um 11:00 UTC kann das scheitern; die Karte nutzt dann die letzten Daten.'],
         ['Meine Zitadelle zählt nicht als andockbar.', 'Zugriffsrechte auf Strukturen sind ohne ESI-Login nicht lesbar, daher zählen nur NPC-Stationen von selbst. Rechtsklick → <b>Als andockbar markieren</b> nutzen.'],
         ['Neben einem Preis steht ein !', 'Er liegt weit weg von den echten Abschlüssen der letzten Woche, meist ein kleiner Lockauftrag.'],

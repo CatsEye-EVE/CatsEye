@@ -9,6 +9,7 @@
    Highsec row (keepHs systems, any location): [sequence, killmail id, time ms, system id, location id,
          victim ship type id, total value ISK, character ids (up to 40), flags (1 = zKillboard 'ganked' label,
          4 = a CONCORD kill: the ids are the victim's)]; ganks() picks the ganks out of them.
+   A hidden tab stops reading unless opt.background() is true (bookmark alerts); browsers then slow its timers.
    Stored as wcmap:kf {v, rows, gk, done: [[from, to, uploaded ms of from], ...], at, headAt, err, until};
    lease wcmap:kfLease {id, until}. */
 (function (root, factory) {
@@ -115,6 +116,7 @@
 
   function now() { return o.now ? o.now() : Date.now(); }
   function hidden() { return typeof document !== 'undefined' && document.hidden; }
+  function paused() { return hidden() && !(o && o.background && o.background()); }
   function blank() { return { rows: [], ids: {}, gk: [], gids: {}, done: [], at: 0, headAt: 0, err: '', until: 0 }; }
   function fromStore() {
     var c = o.get('kf'), s = blank();
@@ -192,7 +194,7 @@
   }
   function pump() {
     clearTimeout(timer); timer = 0;
-    if (!on || !leader || hidden()) return;
+    if (!on || !leader || paused()) return;
     while (inflight < PAR) {
       var wait = lastStart + (o.step || STEP) - now();
       if (wait > 0) { timer = setTimeout(pump, wait); return; }
@@ -263,7 +265,7 @@
   function leaseTick() {
     if (!on) return;
     var l = o.get('kfLease'), t = now(), mine = !l || l.id === me || !(l.until > t);
-    if (mine && !hidden()) {
+    if (mine && !paused()) {
       o.set('kfLease', { id: me, until: t + LEASE_MS });
       if (!leader) { leader = true; st = fromStore(); if (o.onChange) o.onChange(); boot(); }
     } else if (leader) {
@@ -277,14 +279,16 @@
   }
   function onVisible() {
     if (!on) return;
-    if (hidden()) { pausedAt = now(); if (leader) o.set('kfLease', { id: me, until: 0 }); leader = false; clearTimeout(timer); timer = 0; return; }
+    if (paused()) { pausedAt = now(); if (leader) o.set('kfLease', { id: me, until: 0 }); leader = false; clearTimeout(timer); timer = 0; return; }
+    if (hidden()) return;   // kept reading in the background
     var long = pausedAt && now() - pausedAt > RESUME_MS;
     pausedAt = 0;
     leaseTick();
     if (leader && long) boot(); else pump();
   }
 
-  /* opt: keep(systemId) -> bool (gate kills), keepHs(systemId) -> bool (ganks), onChange(), get(key) / set(key, value) (wcmap: storage); fetch, now, step, wait for tests */
+  /* opt: keep(systemId) -> bool (gate kills), keepHs(systemId) -> bool (ganks), onChange(), get(key) / set(key, value) (wcmap: storage),
+     background() -> bool (read while hidden); fetch, now, step, wait for tests */
   function init(opt) {
     o = opt;
     st = fromStore();

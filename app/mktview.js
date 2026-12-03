@@ -517,7 +517,7 @@
     loadHeat().then(function () {
       if (tok !== st.token) return;
       $('hmSub').textContent = t('mkt.ovSub', heat.date, api.regionName(heat.region));
-      if (!heatTable) $('ovw').innerHTML = '<div class="ov">' + ovCols() + '</div>';
+      if (!heatTable) $('ovw').innerHTML = ovCols();
       drawHeat();
     }, function (e) {
       if (tok === st.token) $('ovw').innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', e.message)) + '</p>';
@@ -530,14 +530,14 @@
     for (n = 0; n < 4; n++) cells.push([HEAT_UP[n], '+' + nf(b[n], b[n] % 1 ? 1 : 0) + '%']);
     return cells.map(function (c) { return '<span class="hm-lg"><i style="background:' + c[0] + '"></i>' + esc(c[1]) + '</span>'; }).join('');
   }
-  // only the largest items: the next one joins while its tile would still be at least HEAT_MIN_AREA px;
-  // tile area follows ISK traded to the power HEAT_POW, so a few giants cannot fill the map
-  var HEAT_MIN_AREA = 2600, HEAT_MIN_N = 12, HEAT_POW = 0.5;
+  // only the largest items: the next one joins while its tile would still be at least HEAT_MIN_AREA px, or 1/HEAT_TILES of a
+  // wide map (about 40 tiles across the full width); tile area follows ISK traded to the power HEAT_POW, so a few giants cannot fill it
+  var HEAT_MIN_AREA = 2600, HEAT_TILES = 60, HEAT_MIN_N = 12, HEAT_POW = 0.5;
   function heatPick(rows, area) {
-    var sum = 0, n = 0;
+    var sum = 0, n = 0, min = Math.max(HEAT_MIN_AREA, area / HEAT_TILES);
     for (; n < rows.length; n++) {
       sum += rows[n].v;
-      if (n >= HEAT_MIN_N && rows[n].v / sum * area < HEAT_MIN_AREA) break;
+      if (n >= HEAT_MIN_N && rows[n].v / sum * area < min) break;
     }
     return rows.slice(0, n);
   }
@@ -611,11 +611,19 @@
 
   // ---------- overview cards beside the heatmap: movers, key prices, minerals, ISK supply ----------
   // data/heat.json keys mv, s0, mi, mn, k, mer (tools/build_heat.py); a card without its data is left out
+  // columns by the overview width: today's moves on top, the slow indicators below, the heatmap last across the full width;
+  // the groups keep the columns about the same height (movers ~580 px, minerals ~420, spikes and ISK ~300, key prices ~160)
+  var OV_COLS = { 3: [['mv'], ['spike', 'isk'], ['key', 'min']], 2: [['mv', 'isk'], ['spike', 'key', 'min']], 1: [['spike', 'mv', 'key', 'min', 'isk']] };
+  var ovCount = 0;
+  function ovN(w) { return w >= 1100 ? 3 : w >= 760 ? 2 : 1; }
   function ovCols() {
-    return '<div class="ov-col">' + ovMinerals() + ovIsk() + '</div><div class="ov-col">' + ovMovers() + ovKey() + '</div>' +
-      '<div class="ov-col">' + ovCard(t('mkt.heat'), '', '<div class="hm" id="hm"></div><div class="hm-legend" id="hmLegend"></div>', 'hmTop', 'ov-heat') + ovSpikes() + '</div>';
+    var card = { mv: ovMovers, spike: ovSpikes, key: ovKey, min: ovMinerals, isk: ovIsk };
+    ovCount = ovN($('ovw').clientWidth);
+    return '<div class="ov">' + OV_COLS[ovCount].map(function (col) {
+      return '<div class="ov-col">' + col.map(function (k) { return card[k](); }).join('') + '</div>';
+    }).join('') + '</div>' + ovCard(t('mkt.heat'), '', '<div class="hm" id="hm"></div><div class="hm-legend" id="hmLegend"></div>', 'hmTop', 'ov-heat');
   }
-  function ovCard(title, sub, body, subId, cls) {   // cls: card id for the one-column order in map.css
+  function ovCard(title, sub, body, subId, cls) {
     return '<section class="ov-card' + (cls ? ' ' + cls : '') + '"><div class="ov-hd"><h3 class="ov-h">' + esc(title) + '</h3>' +
       (sub || subId ? '<span class="ov-sub"' + (subId ? ' id="' + subId + '"' : '') + '>' + esc(sub) + '</span>' : '') + '</div>' + body + '</section>';
   }
@@ -1286,6 +1294,9 @@
       if (window.ResizeObserver) {
         var lastW = 0;
         ro = new ResizeObserver(function () {
+          var ow = $('ovw');
+          if (shown && ow && heat && !heatTable && st.page && st.page.board === 'heat' && ow.firstChild && ow.firstChild.className === 'ov' &&
+            ovN(ow.clientWidth) !== ovCount) { ow.innerHTML = ovCols(); drawHeat(); }
           var hb = $('hm');
           if (shown && hb && heat && !heatTable && st.page && st.page.board === 'heat' &&
             (Math.abs(hb.clientWidth - heatW) > 8 || Math.abs($('mmain').clientHeight - heatMainH) > 8)) drawHeat();

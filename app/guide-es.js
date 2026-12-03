@@ -31,10 +31,20 @@
         '<b>Rojo</b>: 2 o más muertes en un portal en 30 minutos, o una muerte con 4 o más pilotos en 15. Tómalo como un campeo. Las marcas rojas salen en todo el mapa, aunque no haya ruta.',
         '<b>Ámbar</b>: alguna muerte en un portal en la última hora. Las marcas ámbar salen al acercar, en la ruta y en el sistema seleccionado.',
         '<b>Movido a esta hora</b>: cuántas muertes suele haber en ese sistema este día de la semana a esta hora, aunque ahora nadie esté campeando.',
-        '<b>Ganks</b>: en highsec el mismo feed marca los ganks con una mira en lugar de un triángulo. Un gank es una muerte que zKillboard marca como ganked, o una muerte cuyo atacante fue destruido por CONCORD en el mismo sistema en menos de 5 minutos. Rojo si hubo uno en los últimos 15 minutos o 2 en 30, ámbar en la última hora. La ficha del sistema muestra cada uno con la nave, el ISK perdido y los atacantes, con enlace al killmail.'
+        '<b>Ganks</b>: en highsec el mismo feed marca los ganks con una mira en lugar de un triángulo. Un gank es una muerte que zKillboard marca como ganked, o una muerte cuyo atacante fue destruido por CONCORD en el mismo sistema en menos de 5 minutos. Rojo si hubo uno en los últimos 15 minutos o 2 en 30, ámbar en la última hora. La ficha del sistema muestra cada uno con la nave, el ISK perdido y los atacantes, con enlace al killmail.',
+        '<b>Avisos de marcadores</b>: actívalos en la ventana Marcadores y recibirás un aviso cuando un sistema low o null de tus marcadores se ponga en rojo por un gatecamp, o uno de highsec por un gank. Funcionan mientras la página o la app estén abiertas, también desde una pestaña en segundo plano. Un clic en el aviso abre el sistema.'
       ],
       ex: 'Hacia las 08:55 hora EVE del miércoles 2 de diciembre, Amamake no tenía campeo, pero a esa hora suele haber unas 12 muertes. Un sitio así merece cuidado aunque no haya marca roja.',
       tip: 'El botón de la capa <b>Gatecamps y ganks</b> muestra cuántas marcas rojas hay.' },
+    { id: 'intel', h: 'Intel de local',
+      steps: [
+        'En el juego, haz clic en la lista de miembros del local y cópiala entera con Ctrl+A, Ctrl+C.',
+        'Pégala en la ventana <b>Intel de local</b>, bajo Marcadores en el panel derecho, y pulsa <b>Comprobar</b>. También sirve un registro del chat: se toman los nombres de quien habla.',
+        'Los pilotos salen agrupados por alianza, o por corporación si no hay alianza, los más grandes primero. Las corporaciones NPC comparten una línea.',
+        'Los tres grupos más grandes muestran los cinco sistemas donde más han matado últimamente, según las estadísticas de zKillboard. Un clic abre el sistema en el mapa.',
+        'Con <b>Gatecamps y ganks</b> activado, también dice cuántos aparecen en killmails de gatecamps o ganks de la última hora.'
+      ],
+      tip: 'Los nombres solo se envían al ESI de CCP para consultar su afiliación y no se guardan en ningún sitio.' },
     { id: 'jump', h: 'Rutas de salto para capitales',
       steps: [
         'En la ventana de ruta de salto, elige la clase de nave (superacorazado, portanaves y nave auxiliar, carguero de salto y otras) y tu nivel de Calibración de motor de salto.',
@@ -54,7 +64,7 @@
         '<b>Horas de muertes</b>: muertes por día y hora en hora EVE, las alianzas y corporaciones que más matan y los portales más peligrosos.'
       ],
       img: ['system', 'kills'],
-      tip: 'Los nombres de alianzas, corporaciones y lugares abren zKillboard.' },
+      tip: 'Los nombres de alianzas, corporaciones y lugares abren zKillboard. Junto al dueño de la soberanía y en la fila <b>Otras herramientas</b> de abajo: Dotlan, EveWho y zKillboard.' },
     { id: 'modes', h: 'Modos del mapa y leyenda',
       list: [
         '<b>Seguridad</b>, <b>Soberanía</b> y <b>Coaliciones</b> colorean el mapa por zonas. El modo coaliciones asigna las alianzas por las killmails compartidas en 90 días.',
@@ -73,7 +83,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Leer el mercado',
       steps: [
-        'La pestaña <b>Mercado</b> se abre en el <b>panorama del mercado</b>. A la izquierda, el índice de minerales y la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de CCP. En el centro, mayores movimientos y precios de PLEX e inyectores de habilidades. A la derecha, el mapa de calor de los objetos con más ISK negociado en The Forge por sector (casilla más grande, más ISK; verde sube y rojo baja en 1 o 7 días) y, debajo, los picos de volumen: unidades del día frente a lo habitual. Una casilla o una fila abre ese objeto.',
+        'La pestaña <b>Mercado</b> se abre en el <b>panorama del mercado</b>. Arriba, mayores movimientos, picos de volumen (unidades del día frente a lo habitual) y precios de PLEX e inyectores de habilidades. Debajo, la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de CCP y el índice de minerales. Al final, el mapa de calor de los objetos con más ISK negociado en The Forge por sector (casilla más grande, más ISK; verde sube y rojo baja en 1 o 7 días). Una casilla o una fila abre ese objeto.',
         'Abre la pestaña <b>Mercado</b> y busca un objeto. Funcionan todos los idiomas de la página y el inglés.',
         'Una tabla muestra venta, compra, margen, media negociada de 7 días, unidades al día y una valoración de fiabilidad para Jita, Amarr, Dodixie, Rens y Hek.',
         'Venta y compra son el precio del 2 % del volumen de un día recorriendo el libro de órdenes, no la primera orden suelta. Si arriba hay una orden pequeña, el precio lleva la marca <b>por volumen</b>.',
@@ -112,7 +122,7 @@
       tip: 'Cuando sale una versión nueva, el número de versión junto al nombre en la app de Windows se vuelve ámbar; haz clic para descargarla.' },
     { id: 'faq', h: 'Preguntas',
       qa: [
-        ['SmartScreen avisa al abrir la app de Windows.', 'La app aún no tiene firma de código. Elige <b>Más información</b> y luego <b>Ejecutar de todas formas</b>. Cada versión publica hashes SHA256 para comparar.'],
+        ['SmartScreen avisa al abrir la app de Windows.', 'La app aún no tiene firma de código. Elige <b>Más información</b> y luego <b>Ejecutar de todas formas</b>. Cada versión publica hashes SHA256 para comparar. Desde la 2.7.0 los archivos llevan también procedencia de compilación de GitHub Actions: <code>gh attestation verify</code> muestra que se compilaron a partir del código del repositorio.'],
         ['La insignia dice «hace 40 min» en vez de EN VIVO.', 'Pasados 15 minutos, la insignia muestra la antigüedad de los datos. Pulsa el icono de actualizar. Durante el mantenimiento diario de ESI a las 11:00 UTC puede fallar, y el mapa usa mientras tanto los últimos datos.'],
         ['Mi ciudadela no cuenta como atracable.', 'El acceso a estructuras no se puede leer sin iniciar sesión en ESI, así que solo las estaciones NPC cuentan por sí solas. Usa clic derecho → <b>Marcar como atracable</b>.'],
         ['Un precio lleva un !', 'Está lejos de las operaciones reales de la última semana; casi seguro es una orden trampa pequeña.'],

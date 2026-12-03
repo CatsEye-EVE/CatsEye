@@ -71,6 +71,11 @@ self.addEventListener('fetch', function (e) {
 });
 // what the page loaded before this worker took over: its tagged files (from the browser cache) and the page
 // itself, so the first visit already opens offline
+// bookmark alerts shown through the worker (phones): a tap brings the open page forward
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) { if (cs.length) return cs[0].focus(); }));
+});
 self.addEventListener('message', function (e) {
   var urls = (e.data && Array.isArray(e.data.warm)) ? e.data.warm : [];
   var page = e.data && typeof e.data.page === 'string' ? e.data.page : '';
