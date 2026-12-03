@@ -2,6 +2,14 @@
  "v": 1,
  "items": [
   {
+   "name": "슬민",
+   "img": "assets/banners/seulmin.webp",
+   "url": "https://gall.dcinside.com/eveonline/392686",
+   "langs": [
+    "ko"
+   ]
+  },
+  {
    "name": "Cat's Eye",
    "img": "assets/banners/ad-here-ko.webp",
    "url": "mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner",
