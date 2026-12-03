@@ -408,7 +408,8 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .alt:hover, .alt:focus-visible { background: var(--accent-dim); }
 .alt-name { color: var(--ink2); }
 .st-only { margin-top: 6px; text-transform: none !important; letter-spacing: 0 !important; }
-.lang-pick { display: inline-flex; align-items: center; color: var(--muted); margin-right: -6px; }
+.lang-box { display: inline-flex; align-items: center; gap: 6px; }
+.lang-pick { display: inline-flex; align-items: center; color: var(--muted); }
 .lang-ico { display: block; }
 .link { all: unset; cursor: pointer; color: var(--link); border-bottom: 1px dotted var(--dim); }
 .link:hover { color: var(--accent); border-bottom-color: var(--accent); }
@@ -1068,14 +1069,6 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .wh-sig { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; letter-spacing: calc(0.03em * var(--track)); color: color-mix(in srgb, var(--thera) 55%, #fff); }
 b.wh-sig { font-size: 12.5px; }
 
-/* narrow phones: the header's right side fits on one line in most languages */
-@media (max-width: 480px) {
-  .lang-pick { display: none; }
-  .bar-end { column-gap: 5px; }
-  .online { padding: 0 6px 0 4px; gap: 3px; }
-  .fresh { padding: 3px 6px; gap: 4px; letter-spacing: calc(0.04em * var(--track)); }
-  .lang { padding: 4px 2px; }
-}
 /* keyboard and mouse list (? key) */
 .keys-pop { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 90; width: min(400px, calc(100vw - 24px)); padding: 10px 14px 12px; background: var(--raised2); border: 1px solid var(--line2); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); font-size: 13px; }
 .keys-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); }
