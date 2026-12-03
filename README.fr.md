@@ -167,6 +167,7 @@ carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
 | Éviter les arrêts à lanciers | Évite les arrêts où un supercuirassé lancier figurait sur une killmail ces 30 derniers jours (étiquette « Lancier N ») |
 | Autres systèmes | Remplace un arrêt par un autre système à portée de ses deux voisins ; le choix reste épinglé |
 | Amarrable | Les stations PNJ comptent d’office. L’accès aux citadelles n’est pas public : marquez un système comme amarrable ou comptez la souveraineté d’une coalition |
+| Point de départ | Départ en highsec, dans Pochven ou à Zarzakh : l’itinéraire rejoint d’abord par portails un système où le propulseur démarre, parmi ceux à 5 portails au plus du plus proche celui qui demande le moins de sauts ; Autres points de départ compare portails et sauts |
 | Par portails, puis un saut | Départ en highsec, où le propulseur de saut ne démarre pas : les systèmes à un saut de la destination, les plus proches en portails d’abord, avec le nombre de ces portails qui passent en low ou null |
 | Vérifier le cyno de secours | Un système low ou null mesuré par rapport à chaque système des itinéraires par portails ; ceux au-delà de votre portée de saut sont listés avec leur distance |
 

@@ -49,12 +49,13 @@
       steps: [
         'Im Fenster Sprungroute die Schiffsklasse (Dreadnought, Trägerschiff und Truppenunterstützer, Sprung-Frachter und andere) und die Stufe von Jump Drive Calibration wählen.',
         'Start und Ziel im Routenfenster eintippen oder per Rechtsklick setzen.',
+        'In Highsec, Pochven und Zarzakh startet kein Sprungantrieb. Dann beginnt die Route mit einem <b>Startsystem</b>, das man per Tor erreicht: unter den Systemen höchstens 5 Tore hinter dem nächsten das mit den wenigsten Sprüngen. <b>Andere Startsysteme</b> stellt Tore und Sprünge gegenüber.',
         'Zwei Routen erscheinen nebeneinander. <b>Wenigste Sprünge</b> nimmt die wenigsten Sprünge; <b>Über Stationen</b> dockt an jedem Stopp an.',
         '<b>Andere Systeme</b> neben einem Stopp ersetzt ihn durch ein System in Reichweite beider Nachbarn.',
         '<b>Per Tor hin, dann ein Sprung</b>: Liegt der Start im Highsec, wo kein Sprungantrieb startet, zeigt das Fenster die Systeme einen Sprung vom Ziel entfernt, die mit den wenigsten Toren zuerst, und wie viele dieser Tore in Low oder Null führen.',
         '<b>Notfall-Cyno prüfen</b>: Ein Low- oder Nullsec-System eintippen, dann wird jedes System der Torrouten an der Sprungreichweite von dort gemessen. Systeme außer Reichweite stehen mit ihrer Entfernung da.'
       ],
-      ex: 'Ein Trägerschiff mit JDC V von Jita nach Y-2ANO: wenigste Sprünge waren 7 Sprünge und 46,7 LJ mit 2 Stopps ohne Station. Über Stationen brauchte 8 Sprünge und 51,2 LJ, dafür kann man an jedem Stopp andocken.',
+      ex: 'Ein Trägerschiff mit JDC V von Jita nach VFK-IV: in Jita startet der Antrieb nicht, also geht es zuerst über 6 Tore nach Aunenen. Von dort sind es wenigstens 2 Sprünge und 13,3 LJ mit 1 Stopp ohne Station. Über Stationen braucht es 3 Sprünge und 13,5 LJ, dafür kann man an jedem Stopp andocken.',
       img: ['jump'],
       tip: 'Andockrechte für Zitadellen sind nicht öffentlich. Systeme mit eigenen Strukturen per Rechtsklick → <b>Als andockbar markieren</b> kennzeichnen oder die ganze Souveränität einer Koalition als andockbar zählen. Eine weitere Option lässt Stopps aus, an denen in den letzten 30 Tagen ein Lancer-Dreadnought auf Killmails war.' },
     { id: 'system', h: 'Die Systemkarte',

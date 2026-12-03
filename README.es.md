@@ -163,6 +163,7 @@ siguen la ruta elegida. Cada parada muestra sus estaciones NPC.
 | Evitar paradas con lancers | Evita paradas donde un superacorazado lancer salió en una killmail en los últimos 30 días (etiqueta «Lancer N») |
 | Otros sistemas | Cambia una parada por otro sistema al alcance de ambos vecinos; la elección queda fijada |
 | Atracable | Las estaciones NPC cuentan por sí solas. El acceso a ciudadelas no es público: marca un sistema como atracable o cuenta la soberanía de una coalición |
+| Punto de partida | Inicio en highsec, Pochven o Zarzakh: la ruta va primero por portales a un sistema donde arranca el motor, de los que están a no más de 5 portales del más cercano el que deja menos saltos; Otros puntos de partida compara portales y saltos |
 | Por portales y un salto | Inicio en highsec, donde no arranca el motor de salto: los sistemas a un salto del destino, primero los de menos portales, y cuántos de esos portales pasan por low o null |
 | Comprobar cyno de emergencia | Un sistema low o null medido contra cada sistema de las rutas por portales; los que quedan fuera de tu alcance de salto aparecen con su distancia |
 

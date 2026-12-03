@@ -158,6 +158,7 @@ map follow the one you pick. Every stop shows its NPC stations.
 | Skip Lancer stops | Avoids stops where a Lancer Dreadnought was on a killmail in the last 30 days (the "Lancer N" tag) |
 | Other systems | Swaps a stop for another system in range of both neighbours; the pick stays pinned |
 | Dockable | NPC stations count by themselves. Citadel access isn't public: mark a system dockable, or count one coalition's sovereignty |
+| Launch system | Start in highsec, Pochven or Zarzakh: the route first gates to a system where the drive starts, the one with the fewest jumps among those at most 5 gates past the nearest; Other launch systems compares gates and jumps for the rest |
 | Gate in, then one jump | Start in highsec, where a jump drive can't start: the systems one jump from the destination, fewest gates first, with how many of those gates lead into lowsec or null |
 | E-cyno check | A lowsec or null system measured against every system on the gate routes; the ones beyond your jump range are listed with their distance |
 

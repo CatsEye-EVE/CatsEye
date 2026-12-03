@@ -43,7 +43,7 @@
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
     layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), hide: new Set(), cp: null,
-    stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: '',
+    stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], capLaunch: 0, altOpen: -1, dock: new Set(), dockCoal: '',
     fwView: 'occ', fwPer: 'y', cyno: -1
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, THERA_ID = 31000005, whAdj = [], pochMax = 0.01, pochDist = null;
@@ -468,23 +468,30 @@
   function capPath(a, b, r, dock) {
     if (a < 0 || b < 0) return null;
     if (!S[b].canJump) return { blocked: true };
-    var stops = [a].concat(capVias(a, b), [b]), path = [a], pinned = {}, leg1 = dock ? capLegDock : capLeg;
+    var vias = capVias(a, b), gate = null, from = a;
+    if (!S[a].canJump) {
+      gate = launchFor(a, vias.length ? vias[0] : b, r);
+      if (!gate) return { none: true };
+      from = gate.l;
+      if (vias[0] === from) vias = vias.slice(1);
+    }
+    var stops = [from].concat(vias, [b]), path = [from], pinned = {}, leg1 = dock ? capLegDock : capLeg;
     for (var k = 1; k < stops.length; k++) {
       var leg = leg1(stops[k - 1], stops[k], r, state.noLancer);
       if (!leg) return { none: true, lz: state.noLancer && !!capLeg(stops[k - 1], stops[k], r, false) };
       path = path.concat(leg.slice(1));
       if (k < stops.length - 1) pinned[path.length - 1] = true;
     }
-    return { path: path, pinned: pinned };
+    return { path: path, pinned: pinned, gate: gate };
   }
   // ---------- jump freighter helpers: gate in then one jump, e-cyno coverage ----------
   // Gate distance from a: 1000 per gate plus 1 per lowsec, null or Pochven system entered,
   // so the order is fewest gates, then fewest of those outside highsec.
-  var gateCostMemo = { key: '', cost: null };
+  var gateCostMemo = { key: '', cost: null, prev: null };
   function gateCost(a) {
     var av = avoidAll(), key = a + '|' + Array.from(av).join(',');
     if (gateCostMemo.key === key) return gateCostMemo.cost;
-    var cost = new Float64Array(S.length).fill(Infinity), heap = [[0, a]];
+    var cost = new Float64Array(S.length).fill(Infinity), prev = new Int32Array(S.length).fill(-1), heap = [[0, a]];
     cost[a] = 0;
     while (heap.length) {
       var top = heapPop(heap), u = top[1];
@@ -493,11 +500,95 @@
         var v = adj[u][j];
         if (S[v].noRoute || av.has(S[v].id)) continue;
         var c = top[0] + 1000 + (isHigh(v) ? 0 : 1);
-        if (c < cost[v]) { cost[v] = c; heapPush(heap, [c, v]); }
+        if (c < cost[v]) { cost[v] = c; prev[v] = u; heapPush(heap, [c, v]); }
       }
     }
-    gateCostMemo = { key: key, cost: cost };
+    gateCostMemo = { key: key, cost: cost, prev: prev };
     return cost;
+  }
+  function gatePath(a, l) {
+    gateCost(a);
+    var prev = gateCostMemo.prev, path = [l];
+    while (path[path.length - 1] !== a && prev[path[path.length - 1]] >= 0) path.push(prev[path[path.length - 1]]);
+    return path.reverse();
+  }
+  // ---------- launch system when the start can't light a jump drive (highsec, Pochven, Zarzakh) ----------
+  // Fewest drive jumps among systems at most LAUNCH_SLACK gates past the nearest one, then fewest gates,
+  // fewest of those outside highsec, shortest jump into the target. The pilot can pin another one.
+  var LAUNCH_SLACK = 5;
+  function launchOk(i) { return S[i].canJump && !avoided(S[i].id) && !(state.noLancer && lzHot(S[i])); }
+  // drive jumps from tg outward, level by level; stops after the first level holding one of want (all levels without want)
+  var levelMemo = { key: '', d: null };
+  function jumpLevels(tg, r, want) {
+    var key = tg + '|' + r + '|' + state.noLancer + '|' + Array.from(avoidAll()).join(',');
+    if (!want && levelMemo.key === key) return levelMemo.d;
+    var d = new Map([[tg, 0]]), q = [tg], h = 0, hit = want && want.has(tg) ? 0 : -1;
+    while (h < q.length) {
+      var u = q[h], du = d.get(u);
+      if (hit >= 0 && du >= hit) break;   // finish the level that found one, then stop
+      h++;
+      var n = within(u, r);
+      for (var j = 0; j < n.length; j++) {
+        var v = n[j];
+        if (d.has(v) || !launchOk(v)) continue;
+        d.set(v, du + 1); q.push(v);
+        if (want && want.has(v)) hit = du + 1;
+      }
+    }
+    if (!want) levelMemo = { key: key, d: d };
+    return d;
+  }
+  function launchCands(a, tg) {
+    var cost = gateCost(a), out = [];
+    for (var i = 0; i < S.length; i++) {
+      if (i === a || cost[i] === Infinity || (i !== tg && !launchOk(i))) continue;
+      out.push({ i: i, gates: Math.floor(cost[i] / 1000), risky: cost[i] % 1000 });
+    }
+    return out;
+  }
+  function launchSort(tg) {
+    return function (x, y) { return x.d - y.d || x.gates - y.gates || x.risky - y.risky || ly(S[x.i], S[tg]) - ly(S[y.i], S[tg]); };
+  }
+  var launchMemo = { key: '', g: null };
+  function launchFor(a, tg, r) {
+    var key = a + '|' + tg + '|' + r + '|' + state.noLancer + '|' + state.capLaunch + '|' + Array.from(avoidAll()).join(',');
+    if (launchMemo.key === key) return launchMemo.g;
+    var g = launchPick(a, tg, r);
+    launchMemo = { key: key, g: g };
+    return g;
+  }
+  function launchPick(a, tg, r) {
+    var cand = launchCands(a, tg), cost = gateCost(a), pin = byId[state.capLaunch], pick = null;
+    if (!cand.length) return null;
+    if (pin != null && cost[pin] < Infinity && (pin === tg || launchOk(pin))) {
+      pick = { i: pin, gates: Math.floor(cost[pin] / 1000), risky: cost[pin] % 1000, auto: false };
+    } else {
+      var gmin = cand.reduce(function (m, c) { return Math.min(m, c.gates); }, Infinity);
+      var near = cand.filter(function (c) { return c.gates <= gmin + LAUNCH_SLACK; });
+      [near, cand].some(function (set) {
+        var d = jumpLevels(tg, r, new Set(set.map(function (c) { return c.i; })));
+        var hit = set.filter(function (c) { return d.has(c.i); }).map(function (c) { c.d = d.get(c.i); return c; });
+        if (!hit.length) return false;
+        pick = hit.sort(launchSort(tg))[0];
+        return true;
+      });
+      if (!pick) return null;
+      pick.auto = true;
+    }
+    return { a: a, l: pick.i, gates: pick.gates, risky: pick.risky, auto: pick.auto, path: gatePath(a, pick.i) };
+  }
+  // other launch systems under the gate row (within 15 gates of the nearest): first the trade-offs where
+  // no other system has both fewer gates and fewer drive jumps, then the nearest by gates
+  function launchAlts(cp) {
+    var g = cp.gate, r = range(), vias = capVias(state.start, state.goal).filter(function (i) { return i !== g.l; });
+    var tg = vias.length ? vias[0] : state.goal, cand = launchCands(g.a, tg);
+    var gmin = cand.reduce(function (m, c) { return Math.min(m, c.gates); }, Infinity), d = jumpLevels(tg, r, null);
+    var list = cand.filter(function (c) { return c.i !== g.l && c.gates <= gmin + 15 && d.has(c.i); })
+      .map(function (c) { c.d = d.get(c.i); return c; })
+      .sort(function (x, y) { return x.gates - y.gates || x.risky - y.risky || x.d - y.d; });
+    var front = [], best = Infinity;
+    list.forEach(function (c) { if (c.d < best) { best = c.d; front.push(c); } });
+    return front.concat(list.filter(function (c) { return front.indexOf(c) < 0; })).slice(0, 8);
   }
   // systems where the jump drive works and one jump of r ly reaches b, closest to a by gates
   function entryPoints(a, b, r, max) {
@@ -518,7 +609,7 @@
       '<p class="note">' + esc(t('jf.note', nm(S[a]), nm(S[b]))) + '</p>' +
       (list.length ? '<ol class="hops entry-list">' + list.map(function (e) {
         var p = S[e.i];
-        return '<li><div class="hop-main">' + link(e.i) + ' <span class="ly">' + esc(t('jumps', e.gates)) + (e.risky ? ' (' + esc(t('jf.risky', e.risky)) + ')' : '') +
+        return '<li><div class="hop-main">' + link(e.i) + ' <span class="ly">' + esc(t('capGateN', e.gates)) + (e.risky ? ' (' + esc(t('jf.risky', e.risky)) + ')' : '') +
           ' · ' + esc(t('jf.toGoal', t('ly', fmt(e.ly, 2)))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' + stTag(p) + '</div></li>';
       }).join('') + '</ol>' : '<p class="note">' + esc(t('jf.none', nm(S[b]))) + '</p>');
   }
@@ -559,7 +650,7 @@
   function routeSave() {
     if (state.start < 0 || state.goal < 0) return;
     var list = savedList(), a = S[state.start], b = S[state.goal];
-    var r = { id: Date.now().toString(36), a: a.id, b: b.id, ship: state.ship, jdc: state.jdc, stOnly: state.stOnly, noLancer: state.noLancer, via: state.capVia.slice(), at: new Date().toISOString() };
+    var r = { id: Date.now().toString(36), a: a.id, b: b.id, ship: state.ship, jdc: state.jdc, stOnly: state.stOnly, noLancer: state.noLancer, via: state.capVia.slice(), launch: state.capLaunch, at: new Date().toISOString() };
     list = list.filter(function (x) { return !(x.a === r.a && x.b === r.b && x.ship === r.ship); });
     list.unshift(r); save('routes', list.slice(0, 30)); renderSaved();
   }
@@ -569,7 +660,7 @@
     state.ship = r.ship || state.ship; state.jdc = r.jdc != null ? r.jdc : state.jdc; state.stOnly = !!r.stOnly; state.noLancer = !!r.noLancer;
     save('ship', state.ship); save('jdc', state.jdc); save('stOnly', state.stOnly); save('noLancer', state.noLancer);
     $('ship').value = state.ship; $('jdc').value = state.jdc; $('noLancer').checked = state.noLancer;
-    state.start = byId[r.a]; state.goal = byId[r.b]; state.capVia = (r.via || []).slice(); state.altOpen = -1;
+    state.start = byId[r.a]; state.goal = byId[r.b]; state.capVia = (r.via || []).slice(); state.capLaunch = r.launch || 0; state.altOpen = -1;
     save('ends2', [r.a, r.b]); saveVia();
     recompute(); fitRoute();
   }
@@ -612,6 +703,7 @@
     var cp = state.cp;
     if (cp && cp.path) {
       out.push('', t('capJumps') + ' (' + t(state.stOnly ? 'capDock' : 'capFast') + ') · ' + shipName() + ' · JDC ' + state.jdc + ' · ' + t('ly', lyTxt(range())) + ': ' + t('capN', cp.path.length - 1));
+      if (cp.gate) out.push(t('capGateN', cp.gate.gates) + ': ' + cp.gate.path.map(function (i) { return nm(S[i]); }).join(' → '));
       for (var n = 1; n < cp.path.length; n++) {
         var p = S[cp.path[n]], q = S[cp.path[n - 1]], k = dockKind(p);
         out.push(n + '. ' + nm(p) + ' · ' + t('ly', fmt(ly(p, q), 2)) + ' · ' + p.ds.toFixed(1) + ' · ' +
@@ -689,7 +781,7 @@
       if (state.whRoute) { state.whSize = +o.w; save('whSize', state.whSize); $('whSize').value = String(state.whSize); buildWhAdj(); renderWh(); }
     }
     state.avoidLink = new Set((o.x || '').split('.').map(Number).filter(function (id) { return byId[id] != null && !state.avoid.has(id); }));
-    state.start = a; state.goal = b; state.fromThera = false; state.toThera = false; state.capVia = []; state.altOpen = -1;
+    state.start = a; state.goal = b; state.fromThera = false; state.toThera = false; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
     saveEnds(); saveVia();
     recompute(); fitRoute(); openCard('measure');
     return true;
@@ -721,7 +813,7 @@
     state.altOpen = -1; saveVia(); recompute();
   }
   function saveVia() {
-    save('capVia', { a: state.start >= 0 ? S[state.start].id : 0, b: state.goal >= 0 ? S[state.goal].id : 0, via: state.capVia });
+    save('capVia', { a: state.start >= 0 ? S[state.start].id : 0, b: state.goal >= 0 ? S[state.goal].id : 0, via: state.capVia, launch: state.capLaunch });
   }
 
   // ---------- bookmarks + avoided systems (one record, synced through the host's db when present) ----------
@@ -1021,6 +1113,15 @@
       ctx.stroke();
       ctx.restore();
     }
+    var gl = state.cp && state.cp.gate ? state.cp.gate.path : null;
+    if (gl && gl.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      gl.forEach(function (i, n) { var s = S[i]; if (n) ctx.lineTo(sx(s), sy(s)); else ctx.moveTo(sx(s), sy(s)); });
+      ctx.stroke();
+      ctx.restore();
+    }
     if (state.hops && state.hops.length > 1) {
       ctx.save();
       ctx.strokeStyle = P.amber; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
@@ -1258,7 +1359,7 @@
     show('ctxDrawClear', drawReady && window.WCDraw.count() > 0);
     ['ctxGRoute', 'ctxGView', 'ctxGDraw', 'ctxGLayer'].forEach(function (g) { $(g).hidden = !$(g).querySelector('button:not([hidden])'); });
   }
-  function clearRoute() { state.capVia = []; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; state.avoidLink.clear(); setEnd('start', -1); }
+  function clearRoute() { state.capVia = []; state.capLaunch = 0; state.altOpen = -1; state.start = state.goal = -1; state.toThera = state.fromThera = false; state.avoidLink.clear(); setEnd('start', -1); }
   // buttons under Jita, each shown only when there is something to clear: the route, and the drawings
   function clearBtn() {
     var r = $('zclear'), d = $('zdclear');
@@ -1270,9 +1371,9 @@
     if (state.toThera || state.fromThera) {   // to Thera <-> from Thera
       var to = state.toThera; state.toThera = !to; state.fromThera = to;
       if (to) { state.goal = state.start; state.start = -1; } else { state.start = state.goal; state.goal = -1; }
-      state.capVia = []; saveEnds(); saveVia(); recompute(); return;
+      state.capVia = []; state.capLaunch = 0; saveEnds(); saveVia(); recompute(); return;
     }
-    var a = state.start; state.start = state.goal; state.goal = a; state.capVia = state.capVia.slice().reverse(); setEnd('start', state.start);
+    var a = state.start; state.start = state.goal; state.goal = a; state.capVia = state.capVia.slice().reverse(); state.capLaunch = 0; setEnd('start', state.start);
   }
   var MAP_ACTS = {
     clear: clearRoute,
@@ -1390,7 +1491,7 @@
     navLater();
   }
   function setEnd(which, i) {
-    if (state[which] !== i) { state.capVia = []; state.altOpen = -1; }
+    if (state[which] !== i) { state.capVia = []; state.capLaunch = 0; state.altOpen = -1; }
     state[which] = i;
     if (which === 'goal') state.toThera = false;
     if (which === 'start') state.fromThera = false;
@@ -1413,7 +1514,7 @@
   // Thera as the destination: the route ends at the THERA node through the nearest entrance that fits the ship
   function setThera() {
     if (state.start < 0 && state.sel >= 0) state.start = state.sel;
-    state.goal = -1; state.toThera = true; state.fromThera = false; state.capVia = []; state.altOpen = -1;
+    state.goal = -1; state.toThera = true; state.fromThera = false; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
     saveEnds(); saveVia();
     if (!state.layers.thera) setLayer('thera', true); else recompute();
     openCard('measure');
@@ -1421,7 +1522,7 @@
   // Thera as the start: the route leaves through the Thera hole that gets closest to the destination
   function setTheraFrom() {
     if (state.goal < 0 && state.sel >= 0) state.goal = state.sel;
-    state.start = -1; state.fromThera = true; state.toThera = false; state.capVia = []; state.altOpen = -1;
+    state.start = -1; state.fromThera = true; state.toThera = false; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
     saveEnds(); saveVia();
     if (!state.layers.thera) setLayer('thera', true); else recompute();
     openCard('measure');
@@ -2351,6 +2452,7 @@
       var capText = '';
       if (cp && cp.blocked) capText = esc(t('capBlocked'));
       else if (cp && cp.path) {
+        if (cp.gate) hops += gateHopHtml(cp);
         for (var n = 1; n < cp.path.length; n++) {
           var p = S[cp.path[n]], q = S[cp.path[n - 1]], last = n === cp.path.length - 1;
           hops += '<li class="hop' + (cp.pinned[n] ? ' pinned' : '') + '"><div class="hop-main">' + link(p.i) +
@@ -2769,6 +2871,26 @@
     }).join('');
     if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
     sel.value = list.some(function (c) { return c.key === state.dockCoal; }) ? state.dockCoal : '';
+  }
+  // first row when the start can't light a jump drive: gates to the launch system, other launch systems on demand
+  function gateHopHtml(cp) {
+    var g = cp.gate, p = S[g.l];
+    return '<li class="hop gate-hop' + (g.auto ? '' : ' pinned') + '"><div class="hop-main">' + link(g.l) +
+      ' <span class="ly">' + esc(t('capGateN', g.gates)) + (g.risky ? ' (' + esc(t('jf.risky', g.risky)) + ')' : '') + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' +
+      stTag(p) + lzTag(p) + (g.auto ? '' : ' <span class="pin-tag">' + esc(t('capPinned')) + '</span>') + '</div>' +
+      '<p class="note">' + esc(t(cp.path.length > 1 ? 'capGateNote' : 'capGateOnly', nm(S[g.a]), nm(p))) + '</p>' +
+      '<div class="hop-acts"><button type="button" class="link" data-cap-alt="0" aria-expanded="' + (state.altOpen === 0) + '">' + esc(t('capLaunchAlt')) + '</button>' +
+      (g.auto ? '' : '<button type="button" class="link" data-cap-launch="-1">' + esc(t('capUnpin')) + '</button>') + '</div>' +
+      (state.altOpen === 0 ? launchAltHtml(cp) : '') + '</li>';
+  }
+  function launchAltHtml(cp) {
+    var alts = launchAlts(cp);
+    if (!alts.length) return '<p class="note alts">' + esc(t('capNoAlt')) + '</p>';
+    return '<div class="alts">' + alts.map(function (a) {
+      var s = S[a.i];
+      return '<button type="button" class="alt" data-cap-launch="' + a.i + '"><span class="alt-name">' + esc(nm(s)) + '</span> ' + stTag(s) + lzTag(s) +
+        '<span class="ly">' + esc(t('capGateN', a.gates)) + (a.risky ? ' (' + esc(t('jf.risky', a.risky)) + ')' : '') + ' · ' + esc(t('capJumps')) + ' ' + esc(t('capN', a.d)) + ' · ' + s.ds.toFixed(1) + '</span></button>';
+    }).join('') + '</div>';
   }
   function altHtml(cp, n) {
     var alts = capAlts(cp, n);
@@ -3707,6 +3829,8 @@
       if (calt) { var an = +calt.dataset.capAlt; state.altOpen = state.altOpen === an ? -1 : an; renderMeasure(state.cp); return; }
       var cpick = e.target.closest('[data-cap-pick]');
       if (cpick) { var pk = cpick.dataset.capPick.split(':'); capPin(+pk[0], +pk[1]); return; }
+      var cla = e.target.closest('[data-cap-launch]');
+      if (cla) { var li = +cla.dataset.capLaunch; state.capLaunch = li >= 0 ? S[li].id : 0; state.altOpen = -1; saveVia(); recompute(); return; }
       var cun = e.target.closest('[data-cap-unpin]');
       if (cun) { capUnpin(+cun.dataset.capUnpin); return; }
       var cav = e.target.closest('[data-cap-avoid]');
@@ -3838,6 +3962,7 @@
     state.hide = new Set(Array.isArray(hidden) ? hidden : []);
     var via = load('capVia', null);
     state.capVia = via && ends && via.a === ends[0] && via.b === ends[1] && Array.isArray(via.via) ? via.via : [];
+    state.capLaunch = via && state.capVia === via.via && byId[via.launch] != null ? via.launch : 0;
     applyUi();
     setMode(uiOff.has('mode:' + state.mode) ? firstMode() : state.mode);
     if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) setSheet(true);

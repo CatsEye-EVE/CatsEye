@@ -49,12 +49,13 @@
       steps: [
         'En la ventana de ruta de salto, elige la clase de nave (superacorazado, portanaves y nave auxiliar, carguero de salto y otras) y tu nivel de Calibración de motor de salto.',
         'Escribe inicio y destino en la ventana de ruta o fíjalos con clic derecho.',
+        'En highsec, Pochven y Zarzakh no arranca el motor de salto. Entonces la ruta empieza con un <b>punto de partida</b> al que se llega por portales: de los sistemas a no más de 5 portales del más cercano, el que deja menos saltos. <b>Otros puntos de partida</b> compara portales con saltos.',
         'Aparecen dos rutas lado a lado. <b>Menos saltos</b> usa el menor número de saltos; <b>Por estaciones</b> atraca en cada parada.',
         '<b>Otros sistemas</b> junto a una parada la cambia por otro sistema al alcance de ambos vecinos.',
         '<b>Por portales y un salto</b>: si el inicio está en highsec, donde no arranca el motor de salto, la ventana muestra los sistemas a un salto del destino, primero los de menos portales, y cuántos de esos portales pasan por low o null.',
         '<b>Comprobar cyno de emergencia</b>: escribe un sistema low o null y cada sistema de las rutas por portales se mide contra tu alcance de salto desde allí. Los que quedan fuera aparecen con su distancia.'
       ],
-      ex: 'Un portanaves con nivel V de Jita a Y-2ANO: menos saltos fueron 7 saltos y 46,7 a. l. con 2 paradas sin estación. Por estaciones fueron 8 saltos y 51,2 a. l., con atraque en cada parada.',
+      ex: 'Un portanaves con nivel V de Jita a VFK-IV: en Jita no arranca el motor, así que primero son 6 portales hasta Aunenen. Desde allí, menos saltos son 2 saltos y 13,3 a. l. con 1 parada sin estación. Por estaciones son 3 saltos y 13,5 a. l., con atraque en cada parada.',
       img: ['jump'],
       tip: 'Los permisos de atraque en ciudadelas no son públicos, así que marca los sistemas con tus estructuras con clic derecho → <b>Marcar como atracable</b>, o cuenta como atracable toda la soberanía de una coalición. Otra opción salta las paradas donde un superacorazado lancer salió en killmails en los últimos 30 días.' },
     { id: 'system', h: 'La ficha del sistema',

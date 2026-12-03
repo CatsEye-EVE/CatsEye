@@ -49,12 +49,13 @@
       steps: [
         'In the jump route window, pick your ship class (dreadnought, carrier and force auxiliary, jump freighter and others) and your Jump Drive Calibration level.',
         'Type the start and the destination in the route window, or set them with a right-click.',
+        'A jump drive can\'t start in highsec, Pochven or Zarzakh. From there the route opens with a <b>launch system</b> to reach by gates: the one with the fewest jumps among those at most 5 gates past the nearest, and <b>Other launch systems</b> lists gates against jumps for the rest.',
         'Two routes appear side by side. <b>Fewest jumps</b> takes the fewest jumps; <b>Station stops</b> docks at every stop.',
         '<b>Other systems</b> next to a stop swaps it for another system in range of both neighbours.',
         '<b>Gate in, then one jump</b>: when the start is in highsec, where a jump drive can\'t start, the window lists the systems one jump from the destination, fewest gates first, with how many of those gates lead into lowsec or null.',
         '<b>E-cyno check</b>: type a lowsec or null system and every system on the gate routes is measured against your jump range from it. Systems out of range are listed with their distance.'
       ],
-      ex: 'A carrier at JDC V from Jita to Y-2ANO: fewest jumps was 7 jumps and 46.7 ly with 2 stops that have no station. Station stops took 8 jumps and 51.2 ly, with a dock at every stop.',
+      ex: 'A carrier at JDC V from Jita to VFK-IV: the drive can\'t start in Jita, so the route first takes 6 gates to Aunenen. From there fewest jumps is 2 jumps and 13.3 ly with 1 stop that has no station. Station stops take 3 jumps and 13.5 ly, with a dock at every stop.',
       img: ['jump'],
       tip: 'Citadel docking rights aren\'t public, so mark systems with your own structures through right-click → <b>Mark as dockable</b>, or count a whole coalition\'s sovereignty as dockable. Another option skips stops where a Lancer Dreadnought showed up on killmails in the last 30 days.' },
     { id: 'system', h: 'The system card',

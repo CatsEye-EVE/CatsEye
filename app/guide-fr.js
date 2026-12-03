@@ -49,12 +49,13 @@
       steps: [
         'Dans la fenêtre d’itinéraire de saut, choisissez la classe de vaisseau (dreadnought, porte-vaisseaux et auxiliaire d’armée, transport de fret hyperspatial et autres) et votre niveau d’Étalonnage du propulseur hyperspatial.',
         'Tapez le départ et la destination dans la fenêtre d’itinéraire, ou fixez-les par clic droit.',
+        'En highsec, dans Pochven et à Zarzakh, le propulseur de saut ne démarre pas. L’itinéraire commence alors par un <b>point de départ</b> à rejoindre par portails : parmi les systèmes à 5 portails au plus du plus proche, celui qui demande le moins de sauts. <b>Autres points de départ</b> compare portails et sauts.',
         'Deux trajets s’affichent côte à côte. <b>Moins de sauts</b> prend le moins de sauts ; <b>Par stations</b> s’amarre à chaque arrêt.',
         '<b>Autres systèmes</b> à côté d’un arrêt le remplace par un autre système à portée de ses deux voisins.',
         '<b>Par portails, puis un saut</b> : si le départ est en highsec, où le propulseur de saut ne démarre pas, la fenêtre liste les systèmes à un saut de la destination, les plus proches en portails d’abord, avec le nombre de ces portails qui passent en low ou null.',
         '<b>Vérifier le cyno de secours</b> : tapez un système low ou null, et chaque système des itinéraires par portails est mesuré par rapport à votre portée de saut depuis ce système. Ceux hors de portée sont listés avec leur distance.'
       ],
-      ex: 'Un porte-vaisseaux au niveau V de Jita à Y-2ANO : moins de sauts, c’était 7 sauts et 46,7 AL avec 2 arrêts sans station. Par stations, c’était 8 sauts et 51,2 AL, avec un amarrage possible à chaque arrêt.',
+      ex: 'Un porte-vaisseaux au niveau V de Jita à VFK-IV : le propulseur ne démarre pas dans Jita, donc l’itinéraire prend d’abord 6 portails jusqu’à Aunenen. De là, moins de sauts, c’est 2 sauts et 13,3 AL avec 1 arrêt sans station. Par stations, c’est 3 sauts et 13,5 AL, avec un amarrage possible à chaque arrêt.',
       img: ['jump'],
       tip: 'Les droits d’amarrage des citadelles ne sont pas publics : marquez les systèmes où vous avez vos structures par clic droit → <b>Marquer comme amarrable</b>, ou comptez comme amarrable toute la souveraineté d’une coalition. Une autre option évite les arrêts où un supercuirassé lancier figurait sur des killmails ces 30 derniers jours.' },
     { id: 'system', h: 'La fiche du système',
