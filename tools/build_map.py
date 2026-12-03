@@ -35,7 +35,14 @@ WC_LIVE
   cl  data/coalitions.json
   sov {systemId: [allianceIdx|-1, factionId|0, adm, vulnStartUTC, vulnEndUTC]}
   dev {systemId: [military, industry, strategic (0-5), claimed since YYYY-MM-DD, alliance capital 0|1]}
-  fw  {systemId: occupier};  fwx: {systemId: [occupier, owner, 0 uncontested|1 contested|2 vulnerable|3 captured, VP %]}
+  fw  {systemId: occupier};  fwx: {systemId: [occupier, owner, 0 uncontested|1 contested|2 vulnerable|3 captured, VP %,
+       VP in 0.01 %]};  fwAt: time of that ESI snapshot (it changes every 30 min)
+  fws {at, f: {factionId: [systems, pilots, kills yesterday, kills last week, VP yesterday, VP last week]}} (ESI, daily)
+  fwlb {at, c: [[corporationId, name, enlisted factionId|0]], ky / kw / vy / vw: [[cIdx, amount]]} top 10 corporations
+       by kills / victory points, yesterday / last week (ESI, daily)
+  ins {at, list: [[campaignId, pirateFactionId, state 0 active|1 pirates won|2 anti-pirates won|3 no winner|-1,
+       start, end|'', origin systemId (pirate FOB), corruption threshold, suppression threshold,
+       [[systemId, corruption %, corruption stage, suppression %, suppression stage], ...]]]} (CCP Frontlines)
   f   {factionId: names}
   k / kc / kr / ka  {systemId / constellationId / regionId / allianceIdx: [killers7, killers90]}
   lz  {systemId: [killmails with a Lancer, Lancer attacking, Lancer lost, last day]} over lzd = [first day, last day]
@@ -97,6 +104,9 @@ POCH_JUMPS = 3     # C729 opens within 3 jumps of the old location
 # Electus Matari Pochven entry manual (2021): C729 candidates and odds per k-space system; fallback is the estimate
 POCH_URL = 'https://pochven.electusmatari.com/relevant_systems.json'
 EVESCOUT = 'https://api.eve-scout.com/v2/public/signatures'
+# pirate insurgencies, the data behind CCP's Frontlines pages
+INSURGENCY = 'https://www.eveonline.com/api/warzone/insurgency'
+INS_STATE = {'ACTIVE': 0, 'PIRATE_VICTORY': 1, 'ANTI_PIRATE_VICTORY': 2, 'NO_WINNER': 3}
 
 
 def jl(zf, name):
@@ -231,12 +241,66 @@ def build_static(zf):
 LANCER_GROUP = 4594   # Lancer Dreadnought (SDE groups)
 
 
+def fw_stats():
+    """/fw/stats per faction: [systems, pilots, kills yesterday, kills last week, VP yesterday, VP last week]"""
+    body, at = get_json(f'{ESI}/fw/stats{ESI_Q}', with_time=True)
+    f = {}
+    for o in body:
+        k, v = o.get('kills') or {}, o.get('victory_points') or {}
+        f[o['faction_id']] = [o.get('systems_controlled', 0), o.get('pilots', 0), k.get('yesterday', 0), k.get('last_week', 0),
+                              v.get('yesterday', 0), v.get('last_week', 0)]
+    return {'at': at, 'f': f}
+
+
+def fw_board():
+    """top 10 corporations by kills and victory points, yesterday and last week, with names and enlisted factions"""
+    body, at = get_json(f'{ESI}/fw/leaderboards/corporations{ESI_Q}', with_time=True)
+    vp = body.get('victory_points') or {}
+    lists = {'ky': body['kills'].get('yesterday') or [], 'kw': body['kills'].get('last_week') or [],
+             'vy': vp.get('yesterday') or [], 'vw': vp.get('last_week') or []}
+    ids = sorted({x['corporation_id'] for v in lists.values() for x in v if x.get('corporation_id')})
+    corps = []
+    for cid in ids:
+        try:
+            c = get_json(f'{ESI}/corporations/{cid}{ESI_Q}')
+            corps.append([cid, c.get('name') or str(cid), c.get('enlisted_faction_id') or c.get('faction_id') or 0])
+        except Exception:
+            corps.append([cid, str(cid), 0])
+    ci = {c[0]: n for n, c in enumerate(corps)}
+    out = {'at': at, 'c': corps}
+    for k, v in lists.items():
+        out[k] = [[ci[x['corporation_id']], x.get('amount', 0)] for x in v if x.get('corporation_id') in ci][:10]
+    return out
+
+
+def insurgencies(now):
+    """pirate insurgency campaigns, format in the module notes (WC_LIVE ins)"""
+    def iso(s):
+        s = str(s or '')
+        return s[:19] + 'Z' if re.match(r'^\d{4}-\d\d-\d\dT\d\d:\d\d', s) else ''
+    body = get_json(INSURGENCY)
+    out = []
+    for c in body if isinstance(body, list) else []:
+        if not isinstance(c, dict) or not isinstance(c.get('insurgencies'), list):
+            continue
+        rows = []
+        for x in c['insurgencies']:
+            sid = int(((x or {}).get('solarSystem') or {}).get('id') or 0)
+            if sid:
+                rows.append([sid, round(float(x.get('corruptionPercentage') or 0), 1), int(x.get('corruptionState') or 0),
+                             round(float(x.get('suppressionPercentage') or 0), 1), int(x.get('suppressionState') or 0)])
+        out.append([int(c.get('campaignId') or 0), int(c.get('pirateFactionId') or 0), INS_STATE.get(c.get('state'), -1),
+                    iso(c.get('startDateTime')), iso(c.get('endDateTime')), int((c.get('originSolarSystem') or {}).get('id') or 0),
+                    int(c.get('corruptionThresHold') or 0), int(c.get('suppressionThresHold') or 0), rows])
+    return {'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'list': out}
+
+
 def build_live(static, systems, faction_ko, killer_cache):
     now = dt.datetime.now(dt.timezone.utc)
     # claim per system: {alliance: {alliance_id, claimed_since, sovereignty_hub: {id, vulnerability_window},
     # is_capital_system, development: {activity_defense_multiplier, military_level, ...}}} | {faction: {faction_id}}
     claims = get_json(f'{ESI}/sovereignty/systems{ESI_Q}')['solar_systems']
-    fw = get_json(f'{ESI}/fw/systems{ESI_Q}')
+    fw, fw_at = get_json(f'{ESI}/fw/systems{ESI_Q}', with_time=True)
     campaigns = get_json(f'{ESI}/sovereignty/campaigns{ESI_Q}')
     kills_h, kills_at = get_json(f'{ESI}/universe/system_kills{ESI_Q}', with_time=True)
     jumps_h, _ = get_json(f'{ESI}/universe/system_jumps{ESI_Q}', with_time=True)
@@ -329,7 +393,14 @@ def build_live(static, systems, faction_ko, killer_cache):
                         w.get('wh_type') or '', w.get('in_signature') or '', w.get('out_signature') or ''])
     except Exception as e:  # the map still works without wormholes
         print('EVE-Scout failed:', e)
-    used_factions = {v[1] for v in sov.values() if v[1]} | {o['occupier_faction_id'] for o in fw}
+    extra = {}
+    for key, fn in (('fws', fw_stats), ('fwlb', fw_board), ('ins', lambda: insurgencies(now))):
+        try:
+            extra[key] = fn()
+        except Exception as e:  # the FW mode still works without these
+            print(key, 'failed:', e)
+    used_factions = ({v[1] for v in sov.values() if v[1]} | {o['occupier_faction_id'] for o in fw}
+                     | {c[1] for c in (extra.get('ins') or {}).get('list', []) if c[1]})
     return {
         'v': 1,
         'generated': now.strftime('%Y-%m-%dT%H:%MZ'),
@@ -345,8 +416,14 @@ def build_live(static, systems, faction_ko, killer_cache):
         'fwx': {o['solar_system_id']: [o['occupier_faction_id'], o['owner_faction_id'],
                                        {'uncontested': 0, 'contested': 1, 'vulnerable': 2, 'captured': 3}.get(o.get('contested'), 0),
                                        round(100 * (o.get('victory_points') or 0) / o['victory_points_threshold'])
+                                       if o.get('victory_points_threshold') else 0,
+                                       round(10000 * (o.get('victory_points') or 0) / o['victory_points_threshold'])
                                        if o.get('victory_points_threshold') else 0]
                 for o in fw if o['solar_system_id'] in kept},
+        'fwAt': fw_at,
+        'fws': extra.get('fws'),
+        'fwlb': extra.get('fwlb'),
+        'ins': extra.get('ins'),
         'k': k, 'kc': kc, 'kr': kr,
         'lz': lz, 'lzd': meta_lz,
         'ka': {ai[a]: v for a, v in ka_raw.items() if a in ai},

@@ -29,6 +29,11 @@
   var FWC = { 500003: '#c39327', 500001: '#3f86ea', 500004: '#26a596', 500002: '#c43d2c' };   // Amarr, Caldari, Gallente, Minmatar
   var FW_FOE = { 500001: 500004, 500004: 500001, 500003: 500002, 500002: 500003 };
   var FW_ORDER = [500003, 500002, 500001, 500004];
+  var FW_FRONTS = [[500003, 500002], [500001, 500004]];
+  var PIRATES = [500011, 500010];   // Angel Cartel (Amarr-Minmatar warzone), Guristas (Caldari-Gallente)
+  // insurgency view: corruption fill and suppression ring (fill vs ring, checked with the dataviz validator against both themes)
+  var INS_CORR = '#a35bd0', INS_SUPP = '#8fcbee';
+  var FW_HOT_MS = 15 * 60000, FW_BASE_MAX = 3.5 * 3600000;   // fight "now"; oldest snapshot a VP change is measured against
 
   var M, L, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [];
   var coal = { list: [], of: {}, held: [], cl: null }, coalColors = {}, coalSpots = [];
@@ -38,7 +43,8 @@
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
     layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), hide: new Set(), cp: null,
-    stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: ''
+    stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], altOpen: -1, dock: new Set(), dockCoal: '',
+    fwView: 'occ', fwPer: 'y'
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, THERA_ID = 31000005, whAdj = [], pochMax = 0.01, pochDist = null;
   var view = { k: 1, ox: 0, oy: 0 }, W = 0, H = 0, dpr = 1, canvas, ctx, raf = 0;
@@ -189,6 +195,8 @@
       killMax.ship = Math.max(killMax.ship, s.h[0] + s.h[1]); killMax.npc = Math.max(killMax.npc, s.h[2]); killMax.jump = Math.max(killMax.jump, s.h[3]);
     });
     fwClasses();
+    insPrep();
+    fwSnapNote();
     var cl = curated();
     coalColors = (cl && cl.colors) || {};
     coal = window.WCCoal ? window.WCCoal.assign(L, cl) : { list: [], of: {}, held: [] };
@@ -812,6 +820,7 @@
       return EMPIRE;
     }
     if (state.mode === 'sec') return secColor(s.ds);
+    if (state.mode === 'fw' && state.fwView === 'ins') return s.ins ? lerpColor(OFF, INS_CORR, 0.25 + 0.15 * s.ins.cs) : OFF;
     if (state.mode === 'fw') return s.fwx && FWC[s.fwx[0]] ? FWC[s.fwx[0]] : OFF;
     if (state.mode === 'sov') {
       if (s.poch) return POCH_FILL;
@@ -953,7 +962,7 @@
     // systems
     var dimmed = state.inRange && (state.rangeOn || state.gateN > 0);
     var outline = state.mode === 'sov' && rad >= 2.6;
-    var bmMode = state.mode === 'bm', fwMode = state.mode === 'fw';
+    var bmMode = state.mode === 'bm', fwMode = state.mode === 'fw', insView = fwMode && state.fwView === 'ins';
     var act = actInfo(), busy = [];
     for (var i = 0; i < S.length; i++) {
       var s = S[i];
@@ -962,9 +971,9 @@
       var mark = bmMode && bm.items[s.id];
       ctx.globalAlpha = dimmed && !state.inRange.has(i) && i !== state.sel ? 0.16 : 1;
       ctx.fillStyle = nodeColor(s);
-      var fwr = fwMode ? (s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75) : 0;
+      var fwr = !fwMode ? 0 : insView ? (s.ins ? rad * (1 + 0.2 * s.ins.cs) : rad * 0.75) : s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75;
       ctx.beginPath(); ctx.arc(sx(s), sy(s), mark ? rad + 2.5 : fwr || (act ? rad * 0.8 : rad), 0, Math.PI * 2); ctx.fill();
-      if (fwMode && s.fwx && s.fwx[2] >= 2) { ctx.strokeStyle = alpha(P.ink, 0.9); ctx.lineWidth = 1.3; ctx.stroke(); }
+      if (fwMode && !insView && s.fwx && s.fwx[2] >= 2) { ctx.strokeStyle = alpha(P.ink, 0.9); ctx.lineWidth = 1.3; ctx.stroke(); }
       if (outline && s.sov && s.sov.a && (!s.sov.a.coal || s.sov.a.coal.solo)) { ctx.strokeStyle = alpha(P.ink, 0.85); ctx.lineWidth = 1.1; ctx.stroke(); }
     }
     // activity: bigger and redder with more, the biggest drawn last so they stay on top
@@ -976,6 +985,7 @@
       if (q > 0.45) { ctx.strokeStyle = q > 0.7 ? 'rgba(255, 196, 186, 0.6)' : alpha(P.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
     });
     ctx.globalAlpha = 1;
+    if (fwMode) fwOverlay(rad, vis);
 
     // avoided systems
     ctx.save(); ctx.strokeStyle = AVOID; ctx.lineWidth = 2;
@@ -1425,12 +1435,252 @@
     state.mode = m; save('mode', m);
     document.querySelectorAll('.mode').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === m)); });
     $('hourSel').hidden = m !== 'h';
-    renderLegend(); draw();
+    renderLegend(); draw(); gcRun();
   }
   function setLayer(layer, on) {
     state.layers[layer] = on; save('layers', state.layers);
     document.querySelectorAll('.layer').forEach(function (b) { b.setAttribute('aria-pressed', String(!!state.layers[b.dataset.layer])); });
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
+  }
+
+  // ---------- faction warfare extras: VP change, militia fights, insurgencies, warzone stats ----------
+  var MIL_ORDER = FW_ORDER.concat(PIRATES);
+  function milColor(f) { return FWC[f] || (PIRATES.indexOf(+f) >= 0 ? INS_CORR : OFF); }
+  // VP in 0.01 % (older data carries whole percents only)
+  function fwBp(x) { return x.length > 4 ? x[4] : x[3] * 100; }
+  function bpText(bp) { return (Math.abs(bp) / 100).toFixed(Math.abs(bp) < 1000 ? 2 : 1) + '%'; }
+  /* ESI's FW snapshot changes every 30 min; the newest three stay in wcmap:fwSnap so a reload still compares
+     with the one before. s.fwd = VP change in 0.01 % against fwBase, null without a baseline */
+  var fwBase = null;
+  function fwSnapNote() {
+    fwBase = null;
+    S.forEach(function (s) { s.fwd = null; });
+    if (!L.fwx || !L.fwAt || isNaN(Date.parse(L.fwAt))) return;
+    var cur = { at: L.fwAt, bp: {} }, t0 = Date.parse(L.fwAt), snaps = load('fwSnap', []);
+    Object.keys(L.fwx).forEach(function (id) { cur.bp[id] = fwBp(L.fwx[id]); });
+    snaps = (Array.isArray(snaps) ? snaps : []).filter(function (x) {
+      return x && typeof x.at === 'string' && x.bp && typeof x.bp === 'object' && x.at !== cur.at && !isNaN(Date.parse(x.at));
+    });
+    var older = snaps.filter(function (x) { return Date.parse(x.at) < t0; })
+      .sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); })[0];
+    if (older && t0 - Date.parse(older.at) <= FW_BASE_MAX) fwBase = older;
+    save('fwSnap', snaps.concat([cur]).sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); }).slice(0, 3));
+    if (fwBase) S.forEach(function (s) { if (s.fwx && fwBase.bp[s.id] != null) s.fwd = fwBp(s.fwx) - fwBase.bp[s.id]; });
+  }
+  function fwDeltaHtml(s) {
+    if (!s.fwd) return '';
+    var up = s.fwd > 0;
+    return '<span class="fw-d ' + (up ? 'up' : 'down') + '" title="' + esc(t(up ? 'fw.upTip' : 'fw.downTip')) + '">' + (up ? '▲' : '▼') + bpText(s.fwd) + '</span>';
+  }
+  // militia kills of the last hour per system index (WCFeed.fwRows): {n, last, isk, lost: {faction: n}, sides: {faction: 1}, kills}
+  var fwFight = {};
+  function fwFeed() {
+    fwFight = {};
+    if (!window.WCFeed || !window.WCFeed.fwRows) return;
+    window.WCFeed.fwRows().forEach(function (r) {
+      var i = byId[r[3]];
+      if (i == null) return;
+      var x = fwFight[i] = fwFight[i] || { n: 0, last: 0, isk: 0, lost: {}, sides: {}, kills: [] };
+      x.n++; x.last = Math.max(x.last, r[2]); x.isk += r[7] || 0;
+      if (r[4]) { x.lost[r[4]] = (x.lost[r[4]] || 0) + 1; x.sides[r[4]] = 1; }
+      r[5].forEach(function (f) { x.sides[f] = 1; });
+      x.kills.push({ id: r[1], t: r[2], ship: r[6], isk: r[7], vf: r[4] });
+    });
+    Object.keys(fwFight).forEach(function (k) { fwFight[k].kills.sort(function (a, b) { return b.t - a.t; }); });
+  }
+  function fightOf(i) {
+    var x = fwFight[i], now = Date.now();
+    if (!x || now - x.last > 3600000) return null;
+    x.status = now - x.last < FW_HOT_MS ? 'hot' : 'recent';
+    return x;
+  }
+  function fwWatch() { return state.mode === 'fw'; }
+  function sidesHtml(x) {
+    return MIL_ORDER.filter(function (f) { return x.sides[f]; }).map(function (f) {
+      return '<span class="sw-inline" style="background:' + milColor(f) + '" title="' + esc(factionName(f)) + '"></span>';
+    }).join('');
+  }
+  function fightHtml(x) {
+    if (!x) {
+      var cover = feedCover();
+      return esc(feedState().filling && cover < 60 ? t('fw.noneSoFar', cover) : t('fw.none'));
+    }
+    var lost = MIL_ORDER.filter(function (f) { return x.lost[f]; }).map(function (f) { return factionName(f) + ' ' + x.lost[f]; }).join(' · ');
+    return '<div class="gc-line' + (x.status === 'hot' ? ' hot' : '') + '">' + esc(t('fw.line', x.n, agoText(x.last), iskShort(x.isk))) + '</div>' +
+      (lost ? '<div class="note">' + esc(t('fw.lost', lost)) + '</div>' : '') +
+      x.kills.slice(0, 3).map(function (k) {
+        return '<div class="gc-line gk-line"><a class="zk" href="https://zkillboard.com/kill/' + (+k.id) + '/" target="_blank" rel="noopener" title="zKillboard">' +
+          (k.ship ? '<img class="gk-ship" src="https://images.evetech.net/types/' + (+k.ship) + '/icon?size=32" width="16" height="16" alt="" loading="lazy">' : '') +
+          esc(iskShort(k.isk)) + '</a> · ' + esc(agoText(k.t)) +
+          (k.vf ? ' · <span class="sw-inline" style="background:' + milColor(k.vf) + '"></span>' + esc(factionName(k.vf)) : '') + '</div>';
+      }).join('');
+  }
+  /* insurgency campaigns (L.ins, CCP Frontlines): insList [{id, f, state, start, end, origin (index or -1), cth, sth, sys, corr, supp}];
+     s.ins = {c: campaign, cp, cs, sp, ss} = corruption % and stage, suppression % and stage */
+  var insList = [];
+  function insPrep() {
+    S.forEach(function (s) { s.ins = null; });
+    insList = ((L.ins && L.ins.list) || []).map(function (c) {
+      var o = { id: c[0], f: c[1], state: c[2], start: c[3], end: c[4], origin: byId[c[5]] != null ? byId[c[5]] : -1,
+        cth: c[6] || 0, sth: c[7] || 0, sys: [], corr: 0, supp: 0 };
+      (c[8] || []).forEach(function (x) {
+        var i = byId[x[0]];
+        if (i == null) return;
+        var r = { i: i, cp: +x[1] || 0, cs: +x[2] || 0, sp: +x[3] || 0, ss: +x[4] || 0 };
+        if (r.cp >= 100) o.corr++;
+        if (r.sp >= 100) o.supp++;
+        o.sys.push(r);
+      });
+      o.sys.sort(function (a, b) { return b.cs - a.cs || b.cp - a.cp || a.ss - b.ss; });
+      return o;
+    }).filter(function (o) {   // running campaigns, and the result of one that ended in the last week
+      return o.state === 0 || (o.end && Date.now() - Date.parse(o.end) < 7 * 86400000);
+    }).sort(function (a, b) { return a.state - b.state || PIRATES.indexOf(a.f) - PIRATES.indexOf(b.f); });
+    insList.forEach(function (o) {
+      if (o.state === 0) o.sys.forEach(function (r) { S[r.i].ins = { c: o, cp: r.cp, cs: r.cs, sp: r.sp, ss: r.ss }; });
+    });
+  }
+  function insPct(v) { return v >= 100 ? '100%' : Math.floor(v) + '%'; }
+  function insStageText(x) { return t('ins.stage', x.cs, insPct(x.cp), x.ss, insPct(x.sp)); }
+  function shortNum(v) {
+    var l = LOCALE[lang] || 'en-US', f = NUMF['k1' + l] || (NUMF['k1' + l] = new Intl.NumberFormat(l, { maximumFractionDigits: 1 }));
+    v = +v || 0;
+    return v >= 1e6 ? f.format(v / 1e6) + 'M' : v >= 1e4 ? f.format(v / 1e3) + 'K' : num(v);
+  }
+  function segHtml(attr, cur, opts) {
+    return '<div class="seg" role="radiogroup">' + opts.map(function (o) {
+      return '<button type="button" role="radio" data-' + attr + '="' + o[0] + '" aria-checked="' + (cur === o[0]) + '">' + esc(o[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function perSeg() { return segHtml('fwper', state.fwPer, [['y', t('fw.perY')], ['w', t('fw.perW')]]); }
+  // warzone totals per faction (ESI /fw/stats): occupied systems, pilots, kills and VP for yesterday or last week
+  function fwBoardHtml(factions) {
+    var st = L.fws && L.fws.f, y = state.fwPer === 'y';
+    if (!st) return '';
+    var row = function (f) {
+      var v = st[f];
+      if (!v) return '';
+      return '<tr><th scope="row"><span class="sw-inline" style="background:' + milColor(f) + '"></span>' + esc(factionName(f)) + '</th>' +
+        '<td>' + num(v[0]) + '</td><td>' + num(v[1]) + '</td><td>' + num(y ? v[2] : v[3]) + '</td><td>' + shortNum(y ? v[4] : v[5]) + '</td></tr>';
+    };
+    return '<div class="tbl-wrap"><table class="fw-board"><thead><tr><th></th><th>' + esc(t('fw.cSys')) + '</th><th>' + esc(t('fw.cPil')) + '</th><th>' +
+      esc(t('fw.cKills')) + '</th><th>' + esc(t('fw.cVp')) + '</th></tr></thead>' +
+      factions.map(function (p) { return '<tbody>' + p.map(row).join('') + '</tbody>'; }).join('') + '</table></div>';
+  }
+  // militia corporations, top 5 by kills and by VP (ESI /fw/leaderboards/corporations)
+  function fwCorpsHtml() {
+    var lb = L.fwlb, y = state.fwPer === 'y';
+    if (!lb || !lb.c) return '';
+    var list = function (key, isK) {
+      var rows = (lb[key] || []).filter(function (r) { return lb.c[r[0]]; }).slice(0, 5);
+      if (!rows.length) return '<p class="note">-</p>';
+      return '<ol class="top-list">' + rows.map(function (r) {
+        var c = lb.c[r[0]];
+        return '<li><span class="sw-inline" style="background:' + milColor(c[2]) + '"' + (c[2] ? ' title="' + esc(factionName(c[2])) + '"' : '') + '></span>' +
+          zk('corporation', c[0], c[1]) + '<span class="v">' + (isK ? num(r[1]) : shortNum(r[1])) + '</span></li>';
+      }).join('') + '</ol>';
+    };
+    return '<div class="fw-corps"><div><h4>' + esc(t('fw.cKills')) + '</h4>' + list(y ? 'ky' : 'kw', true) + '</div>' +
+      '<div><h4>' + esc(t('fw.cVp')) + '</h4>' + list(y ? 'vy' : 'vw', false) + '</div></div>';
+  }
+  function fightListHtml(sideOf) {
+    if (!canRefresh()) return '';
+    var list = Object.keys(fwFight).map(function (k) { return [+k, fightOf(+k)]; })
+      .filter(function (e) { return e[1] && sideOf.some(function (f) { return e[1].sides[f]; }); })
+      .sort(function (a, b) { return (b[1].status === 'hot') - (a[1].status === 'hot') || b[1].n - a[1].n || b[1].last - a[1].last; });
+    var cover = feedCover();
+    if (!list.length) return '<p class="note">' + esc(feedState().filling && cover < 60 ? t('fw.noneSoFar', cover) : t('fw.none')) + '</p>';
+    return '<ol class="top-list fw-fights">' + list.slice(0, 8).map(function (e) {
+      var x = e[1];
+      return '<li' + (x.status === 'hot' ? ' class="hot"' : '') + '>' + sidesHtml(x) + link(e[0]) + ' <span class="note">' + esc(agoText(x.last)) + '</span>' +
+        '<span class="v">' + esc(t('fw.kills', x.n)) + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  function fwLegend() {
+    var occ = {}, hot = [], moved = [];
+    S.forEach(function (x) {
+      if (!x.fwx) return;
+      occ[x.fwx[0]] = (occ[x.fwx[0]] || 0) + 1;
+      if (fwBp(x.fwx) > 0) hot.push(x);
+      if (x.fwd) moved.push(x);
+    });
+    hot.sort(function (a, b) { return fwBp(b.fwx) - fwBp(a.fwx); });
+    moved.sort(function (a, b) { return Math.abs(b.fwd) - Math.abs(a.fwd); });
+    var h = '<div class="legend-rows">' + FW_ORDER.map(function (f) {
+      return '<div class="legend-row"><span class="sw" style="background:' + FWC[f] + '"></span>' + esc(factionName(f)) + '<span class="ct">' + num(occ[f] || 0) + '</span></div>';
+    }).join('') + '</div>' + qTip(t('fwNote'));
+    if (canRefresh()) h += '<h3>' + esc(t('fw.fights')) + ' <span class="h-sub">' + esc(t('fw.fightsSub')) + '</span></h3>' + fightListHtml(FW_ORDER);
+    h += '<h3>' + esc(t('fw.moves')) + (fwBase ? ' <span class="h-sub">' + esc(t('fw.since', when(fwBase.at))) + '</span>' : '') + '</h3>' +
+      (!fwBase ? '<p class="note">' + esc(t('fw.movesWait')) + '</p>' : moved.length ? '<ol class="top-list">' + moved.slice(0, 8).map(function (x) {
+        return '<li><span class="sw-inline" style="background:' + FWC[x.fwx[0]] + '"></span>' + link(x.i) + ' ' + fwDeltaHtml(x) + '<span class="v">' + bpText(fwBp(x.fwx)) + '</span></li>';
+      }).join('') + '</ol>' : '<p class="note">' + esc(t('fw.movesNone')) + '</p>');
+    if (hot.length) h += '<h3>' + esc(t('fwHot')) + '</h3><ol class="top-list">' + hot.slice(0, 8).map(function (x) {
+      return '<li><span class="sw-inline" style="background:' + FWC[x.fwx[0]] + '"></span>' + link(x.i) + ' <span class="note">' + esc(t('fwSt' + x.fwx[2])) + '</span><span class="v">' + bpText(fwBp(x.fwx)) + '</span></li>';
+    }).join('') + '</ol>';
+    if (L.fws || L.fwlb) {
+      h += '<h3>' + esc(t('fw.board')) + '</h3>' + perSeg() + fwBoardHtml(FW_FRONTS);
+      if (L.fwlb) h += '<h3>' + esc(t('fw.corps')) + '</h3>' + fwCorpsHtml();
+      h += qTip(t('fw.boardNote', when((L.fws && L.fws.at) || (L.fwlb && L.fwlb.at) || '')));
+    }
+    return h;
+  }
+  function insLegend() {
+    var h = '';
+    if (!insList.length) h += '<p class="note">' + esc(t(L.ins ? 'ins.none' : 'ins.noData')) + '</p>';
+    insList.forEach(function (c) {
+      h += '<div class="ins-camp"><h3><span class="sw-inline" style="background:' + INS_CORR + '"></span>' + esc(factionName(c.f)) + ' <span class="h-sub">' +
+        esc(c.state === 0 ? t('ins.started', when(c.start)) : t('ins.st' + c.state)) + '</span></h3>';
+      if (c.origin >= 0) h += '<div class="note">' + esc(t('ins.fob')) + ' ' + link(c.origin) + '</div>';
+      h += '<div class="dist ins-prog"><span>' + esc(t('ins.corrDone')) + '</span><span class="dbar" style="background:' + INS_CORR + ';width:' + Math.min(100, Math.max(3, 100 * c.corr / (c.cth || 1))) + '%"></span><span class="v">' + c.corr + ' / ' + c.cth + '</span>' +
+        '<span>' + esc(t('ins.suppDone')) + '</span><span class="dbar" style="background:' + INS_SUPP + ';width:' + Math.min(100, Math.max(3, 100 * c.supp / (c.sth || 1))) + '%"></span><span class="v">' + c.supp + ' / ' + c.sth + '</span></div>';
+      h += '<ol class="top-list ins-sys">' + c.sys.map(function (x) {
+        return '<li>' + link(x.i) + (x.i === c.origin ? ' <span class="chip">' + esc(t('ins.fobShort')) + '</span>' : '') + '<span class="v ins-v" title="' + esc(insStageText(x)) + '">' + esc(t('ins.stageShort', x.cs, x.ss)) + '</span></li>';
+      }).join('') + '</ol></div>';
+    });
+    if (canRefresh()) h += '<h3>' + esc(t('ins.fights')) + ' <span class="h-sub">' + esc(t('fw.fightsSub')) + '</span></h3>' + fightListHtml(PIRATES);
+    if (L.fws && L.fws.f) h += '<h3>' + esc(t('ins.militia')) + '</h3>' + perSeg() + fwBoardHtml([PIRATES]);
+    h += '<div class="legend-rows"><div class="legend-row"><span class="sw" style="background:' + INS_CORR + '"></span>' + esc(t('ins.corr')) + '</div>' +
+      '<div class="legend-row"><span class="sw ring-only" style="border-color:' + INS_SUPP + '"></span>' + esc(t('ins.supp')) + '</div>' +
+      '<div class="legend-row"><span class="sw diamond" style="border-color:' + INS_CORR + '"></span>' + esc(t('ins.fob')) + '</div></div>' +
+      qTip(t('ins.note', L.ins && L.ins.at ? when(L.ins.at) : '-'));
+    return h;
+  }
+  // FW mode marks: militia fights (red ring now, dashed amber within the hour), VP change, insurgency suppression and FOB
+  function fwOverlay(rad, vis) {
+    var insV = state.fwView === 'ins', side = insV ? PIRATES : FW_ORDER;
+    S.forEach(function (s) {
+      if (!vis(s)) return;
+      var x = sx(s), y = sy(s), r0 = insV ? (s.ins ? rad * (1 + 0.2 * s.ins.cs) : rad * 0.75) : s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75;
+      if (insV && s.ins) {
+        if (s.ins.ss > 0) {
+          ctx.strokeStyle = alpha(INS_SUPP, 0.45 + 0.11 * s.ins.ss); ctx.lineWidth = 0.8 + 0.4 * s.ins.ss;
+          ctx.beginPath(); ctx.arc(x, y, r0 + 1.5 + 0.35 * s.ins.ss, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (s.ins.c.origin === s.i) {
+          var d = r0 + 6;
+          ctx.strokeStyle = INS_CORR; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); ctx.stroke();
+        }
+      }
+      if (!insV && s.fwd && Math.abs(s.fwd) >= 10) {   // 0.1 % or more since the previous snapshot
+        var up = s.fwd > 0, c = up ? FWC[FW_FOE[s.fwx[0]]] : FWC[s.fwx[0]], r = Math.max(3.2, Math.min(5, rad * 0.9));
+        var tx = x - r0 - r - 1.5, ty = y - r0 - r * 0.2;
+        ctx.beginPath();
+        if (up) { ctx.moveTo(tx, ty - r); ctx.lineTo(tx + r * 0.9, ty + r * 0.6); ctx.lineTo(tx - r * 0.9, ty + r * 0.6); }
+        else { ctx.moveTo(tx, ty + r); ctx.lineTo(tx + r * 0.9, ty - r * 0.6); ctx.lineTo(tx - r * 0.9, ty - r * 0.6); }
+        ctx.closePath(); ctx.fillStyle = c || P.ink; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = P.bg; ctx.stroke();
+      }
+      var f = fwFight[s.i] && fightOf(s.i);
+      if (f && side.some(function (q) { return f.sides[q]; })) {
+        var hot = f.status === 'hot', rr = r0 + (hot ? 4.5 : 3.5);
+        ctx.save();
+        if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6; }
+        ctx.strokeStyle = hot ? P.alarm : alpha(P.amber, 0.85); ctx.lineWidth = hot ? 2.2 : 1.4;
+        if (!hot) ctx.setLineDash([3, 2]);
+        ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    });
   }
 
   // ---------- gate camps and ganks (zKillboard's live feed, app/killfeed.js; last hour) ----------
@@ -1463,6 +1713,7 @@
     });
     gateCamp = {};
     Object.keys(by).forEach(function (i) { gateCamp[i] = Object.keys(by[i]).map(function (sg) { return { sg: +sg, list: by[i][sg] }; }); });
+    fwFeed();
     gankBy = {};
     if (window.WCFeed) window.WCFeed.ganks().forEach(function (r) {
       var i = byId[r[3]];
@@ -1511,7 +1762,7 @@
   }
   function gcRun() {   // the feed runs while the layer is on; usual danger for the route systems
     if (!window.WCFeed) return;
-    if (!(state.layers.gatecamp || alertWatch()) || !canRefresh()) { window.WCFeed.stop(); return; }
+    if (!(state.layers.gatecamp || alertWatch() || fwWatch()) || !canRefresh()) { window.WCFeed.stop(); return; }
     loadGates();
     window.WCFeed.start();
     if (!document.hidden) hourRun(Array.from(routeSet()).filter(function (i) { return campable(S[i]); }));
@@ -1530,6 +1781,7 @@
     gcTimer = setTimeout(function () {
       gcCount();
       alertCheck();
+      if (state.mode === 'fw') renderLegend();
       renderMeasure(state.cp);
       if (i === state.sel || i < 0) renderInfo();
       draw();
@@ -1539,21 +1791,27 @@
   // runs the feed for bookmarked systems even with the layer off, and in a hidden tab (WCFeed background option)
   var alertOn = false, alertHot = {}, alertLog = [];
   function alertWatch() {
-    return alertOn && canRefresh() && bmList().some(function (m) { return campable(S[m.i]) || gankable(S[m.i]); });
+    return alertOn && canRefresh() && bmList().some(function (m) { return campable(S[m.i]) || gankable(S[m.i]) || (fwOn() && !!S[m.i].fwx); });
   }
+  // kinds per bookmark: camp or gank, a militia fight in the last 15 min, vulnerable FW system; each new kind alerts once
   function alertCheck() {
     if (!alertOn) { alertHot = {}; return; }
     var now = {};
     bmList().forEach(function (m) {
-      var c = campOf(m.i), g = gankOf(m.i), id = S[m.i].id;
-      var kind = c && c.status === 'camp' ? 'camp' : g && g.status === 'gank' ? 'gank' : '';
-      if (!kind) return;
-      now[id] = kind;
-      if (alertHot[id] !== kind) alertFire(m.i, kind, c, g);
+      var s = S[m.i], c = campOf(m.i), g = gankOf(m.i), fw = fwOn() && !!s.fwx, f = fw ? fightOf(m.i) : null, kinds = {};
+      if (c && c.status === 'camp') kinds.camp = 1;
+      else if (g && g.status === 'gank') kinds.gank = 1;
+      if (f && f.status === 'hot') kinds.fight = 1;
+      if (fw && s.fwx[2] === 2) kinds.vuln = 1;
+      var list = Object.keys(kinds);
+      if (!list.length) return;
+      now[s.id] = kinds;
+      list.forEach(function (k) { if (!(alertHot[s.id] && alertHot[s.id][k])) alertFire(m.i, k, c, g, f); });
     });
     alertHot = now;
   }
-  function alertBody(kind, c, g) {
+  function alertBody(kind, c, g, f) {
+    if (kind === 'fight') return t('fw.fightRow') + ': ' + t('fw.line', f.n, agoText(f.last), iskShort(f.isk));
     if (kind === 'camp') {
       var hot = c.gates.filter(function (x) { return x.hot; })[0] || c.gates[0];
       return t('gc.row') + ': ' + t('gc.line', gateName(hot.sg), hot.n, agoText(hot.last), hot.att);
@@ -1561,8 +1819,9 @@
     var x = g.list[0];
     return t('gk.row') + ': ' + iskShort(x.isk) + ' · ' + t('gk.line', agoText(x.t), x.att);
   }
-  function alertFire(i, kind, c, g) {
-    var title = nm(S[i]) + ' · ' + t(kind === 'camp' ? 'gc.camp' : 'gk.row'), body = alertBody(kind, c, g);
+  function alertFire(i, kind, c, g, f) {
+    var title = nm(S[i]) + ' · ' + t({ camp: 'gc.camp', gank: 'gk.row', fight: 'fw.fightRow', vuln: 'fw.vulnAlert' }[kind]),
+      body = kind === 'vuln' ? t('fwOcc') + ': ' + factionName(S[i].fwx[0]) + ' · ' + bpText(fwBp(S[i].fwx)) : alertBody(kind, c, g, f);
     alertLog = [{ i: i, title: title, body: body, at: Date.now() }].concat(alertLog.filter(function (a) { return a.i !== i; })).slice(0, 3);
     renderAlerts();
     if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('flash');
@@ -2493,10 +2752,14 @@
     }
     var dk = dockKind(s);
     if (dk === 'mine' || dk === 'coal') h += '<dt>' + esc(t('dockRow')) + '</dt><dd>' + stTag(s) + '</dd>';
-    if (s.fw) h += '<dt>' + esc(t('fwOcc')) + '</dt><dd><span class="sw-inline" style="background:' + (FWC[s.fw] || OFF) + '"></span>' + esc(factionName(s.fw)) +
-      (s.fwx ? ' <span class="note">' + esc(t('fwSt' + s.fwx[2])) + (s.fwx[3] ? ' · ' + s.fwx[3] + '%' : '') + '</span>' +
+    if (s.fw && fwOn()) h += '<dt>' + esc(t('fwOcc')) + '</dt><dd><span class="sw-inline" style="background:' + (FWC[s.fw] || OFF) + '"></span>' + esc(factionName(s.fw)) +
+      (s.fwx ? ' <span class="note">' + esc(t('fwSt' + s.fwx[2])) + (fwBp(s.fwx) ? ' · ' + bpText(fwBp(s.fwx)) : '') + '</span>' +
+        (s.fwd ? ' ' + fwDeltaHtml(s) + ' <span class="note">' + esc(t('fw.since', when(fwBase.at))) + '</span>' : '') +
         (s.fwc ? '<br><span class="fw-class fwc' + s.fwc + '" title="' + esc(t('fwCN' + s.fwc)) + '">' + esc(t('fwC' + s.fwc)) + '</span>' : '') +
         (s.fwx[1] && s.fwx[1] !== s.fwx[0] ? '<br><span class="note">' + esc(t('fwOwner', factionName(s.fwx[1]))) + '</span>' : '') : '') + '</dd>';
+    if (s.fwx && fwOn() && canRefresh()) h += '<dt>' + esc(t('fw.fightRow')) + '</dt><dd>' + fightHtml(fightOf(s.i)) + '</dd>';
+    if (s.ins && fwOn()) h += '<dt>' + esc(t('ins.row')) + '</dt><dd><span class="sw-inline" style="background:' + INS_CORR + '"></span>' + esc(factionName(s.ins.c.f)) +
+      (s.ins.c.origin === s.i ? ' <span class="chip">' + esc(t('ins.fob')) + '</span>' : '') + '<br><span class="note">' + esc(insStageText(s.ins)) + '</span></dd>';
     if (state.layers.gatecamp && canRefresh() && campable(s)) {
       var gcs = campOf(s.i);
       var un = usualNow(s.id);
@@ -2650,15 +2913,7 @@
         qTip(t('coalNote', (coal.cl && coal.cl.updated) || '-'));
     } else if (state.mode === 'fw') {
       sum = t('fwTitle');
-      var occ = {}, hot = [];
-      S.forEach(function (x) { if (x.fwx) { occ[x.fwx[0]] = (occ[x.fwx[0]] || 0) + 1; if (x.fwx[3] > 0) hot.push(x); } });
-      hot.sort(function (a, b) { return b.fwx[3] - a.fwx[3]; });
-      h = '<div class="legend-rows">' + FW_ORDER.map(function (f) {
-        return '<div class="legend-row"><span class="sw" style="background:' + FWC[f] + '"></span>' + esc(factionName(f)) + '<span class="ct">' + num(occ[f] || 0) + '</span></div>';
-      }).join('') + '</div>' + qTip(t('fwNote')) +
-        (hot.length ? '<h3>' + esc(t('fwHot')) + '</h3><ol class="top-list">' + hot.slice(0, 10).map(function (x) {
-          return '<li><span class="sw-inline" style="background:' + FWC[x.fwx[0]] + '"></span>' + link(x.i) + ' <span class="note">' + esc(t('fwSt' + x.fwx[2])) + '</span><span class="v">' + x.fwx[3] + '%</span></li>';
-        }).join('') + '</ol>' : '');
+      h = segHtml('fwview', state.fwView, [['occ', t('fw.vOcc')], ['ins', t('fw.vIns')]]) + (state.fwView === 'ins' ? insLegend() : fwLegend());
     } else if (state.mode === 'bm') {
       sum = t('mode.bm');
       h = qTip(t('bmLegend'));
@@ -2974,6 +3229,44 @@
       '<p class="note">' + esc(t('online.note')) + '</p>' +
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
+  // ---------- screen layout: map modes, layers and side cards turned off by the viewer (wcmap:hideUi) ----------
+  var UI_LAYERS = ['gatecamp', 'thera', 'turnur', 'camp', 'poch'], UI_CARDS = ['measure', 'jump', 'bm', 'intel', 'agents', 'wh', 'camp', 'legend'];
+  var uiOff = new Set();
+  function uiLoad() {
+    var ok = MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; }));
+    var v = load('hideUi', []);
+    uiOff = new Set((Array.isArray(v) ? v : []).filter(function (k) { return ok.indexOf(k) >= 0; }));
+    if (MODES.every(function (m) { return uiOff.has('mode:' + m); })) uiOff.delete('mode:sov');
+  }
+  function fwOn() { return !uiOff.has('mode:fw'); }
+  function firstMode() { return MODES.filter(function (m) { return !uiOff.has('mode:' + m); })[0] || 'sov'; }
+  function applyUi() {
+    document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + b.dataset.mode)); });
+    document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
+    document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', uiOff.has('card:' + d.dataset.key)); });
+  }
+  function setUi(key, on) {
+    if (on) uiOff.delete(key);
+    else if (key.indexOf('mode:') !== 0 || MODES.some(function (m) { return m !== key.slice(5) && !uiOff.has('mode:' + m); })) uiOff.add(key);   // one mode stays
+    save('hideUi', Array.from(uiOff));
+    applyUi();
+    if (uiOff.has('mode:' + state.mode)) setMode(firstMode());
+    var layer = key.indexOf('layer:') === 0 ? key.slice(6) : '';
+    if (layer && uiOff.has(key) && state.layers[layer]) setLayer(layer, false);
+    if (key === 'mode:fw') { gcRun(); alertCheck(); renderInfo(); }
+    renderLookPop();
+  }
+  function uiHtml() {
+    var group = function (label, items) {
+      return '<h4>' + esc(t(label)) + '</h4><div class="ui-chips">' + items.map(function (x) {
+        return '<button type="button" data-ui="' + x[0] + '" aria-pressed="' + !uiOff.has(x[0]) + '">' + esc(x[1]) + '</button>';
+      }).join('') + '</div>';
+    };
+    return '<h3>' + esc(t('ui.title')) + '</h3><p class="note">' + esc(t('ui.note')) + '</p>' +
+      group('ui.modes', MODES.map(function (m) { return ['mode:' + m, t('mode.' + m)]; })) +
+      group('ui.layers', UI_LAYERS.filter(function (l) { return l !== 'gatecamp' || canRefresh(); }).map(function (l) { return ['layer:' + l, t('layer.' + l)]; })) +
+      group('ui.cards', UI_CARDS.filter(function (c) { return c !== 'intel' || canRefresh(); }).map(function (c) { return ['card:' + c, t('card.' + c)]; }));
+  }
   // ---------- colour theme: graphite or classic, faction accent, colour-blind mode (app/theme.js) ----------
   var FAC_ACCENT = { amarr: 500003, caldari: 500001, gallente: 500004, minmatar: 500002 };
   function closeLook() { $('lookPop').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }
@@ -2986,6 +3279,8 @@
     });
     pop.addEventListener('click', function (e) {
       e.stopPropagation();   // the window is redrawn below, so the target is gone by the time a document handler looks
+      var u = e.target.closest('[data-ui]');
+      if (u) { setUi(u.getAttribute('data-ui'), u.getAttribute('aria-pressed') !== 'true'); return; }
       var x = e.target.closest('[data-look-t], [data-look-a]');
       if (!x) return;
       if (x.hasAttribute('data-look-t')) window.WCTheme.set({ t: x.getAttribute('data-look-t') });
@@ -3005,10 +3300,10 @@
   function renderLookPop() {
     var pop = $('lookPop'), b = $('look');
     if (!pop) return;
-    b.title = t('look.title');
+    b.title = t('look.btn');
     if (pop.hidden) return;
     var c = window.WCTheme.get(), f = document.activeElement, keep = '';
-    if (f && pop.contains(f)) keep = f.id ? '#' + f.id : f.hasAttribute('data-look-t') ? '[data-look-t="' + f.getAttribute('data-look-t') + '"]' : f.hasAttribute('data-look-a') ? '[data-look-a="' + f.getAttribute('data-look-a') + '"]' : '';
+    if (f && pop.contains(f)) keep = f.id ? '#' + f.id : f.hasAttribute('data-look-t') ? '[data-look-t="' + f.getAttribute('data-look-t') + '"]' : f.hasAttribute('data-look-a') ? '[data-look-a="' + f.getAttribute('data-look-a') + '"]' : f.hasAttribute('data-ui') ? '[data-ui="' + f.getAttribute('data-ui') + '"]' : '';
     var seg = window.WCTheme.themes.map(function (k) {
       return '<button type="button" data-look-t="' + k + '" aria-pressed="' + (c.t === k) + '">' + esc(t('look.' + k)) + '</button>';
     }).join('');
@@ -3019,7 +3314,7 @@
     pop.innerHTML = '<h3>' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
-      '<p class="note">' + esc(t('look.cvdNote')) + '</p>';
+      '<p class="note">' + esc(t('look.cvdNote')) + '</p>' + uiHtml();
     var n = keep && pop.querySelector(keep);
     if (n) n.focus();
   }
@@ -3140,6 +3435,7 @@
     prepLive();
     renderAll();
     gcRun();
+    alertCheck();
   }
   function progress() { rfMsg = Array.prototype.slice.call(arguments); showRefreshState(); }
   // ESI and EVE-Scout parts as far as their cache headers allow: Thera/Turnur every 5 minutes, ESI's hourly numbers soon after they change
@@ -3305,6 +3601,10 @@
         if (!avoided(S[ai].id)) toggleAvoid(ai); else recompute();
         renderInfo(); return;
       }
+      var fv = e.target.closest('[data-fwview]');
+      if (fv) { state.fwView = fv.dataset.fwview === 'ins' ? 'ins' : 'occ'; save('fwView', state.fwView); renderLegend(); draw(); return; }
+      var fp = e.target.closest('[data-fwper]');
+      if (fp) { state.fwPer = fp.dataset.fwper === 'w' ? 'w' : 'y'; save('fwPer', state.fwPer); renderLegend(); return; }
       var hb = e.target.closest('[data-hide]');
       if (hb) { e.preventDefault(); toggleHide(hb.dataset.hide); return; }
       if (e.target.closest('[data-hide-reset]')) { state.hide.clear(); save('colorHide', []); renderLegend(); draw(); return; }
@@ -3392,10 +3692,12 @@
     applyPalette();
     lang = load('lang', null) || defaultLang();
     if (LANGS.indexOf(lang) < 0) lang = 'en';
+    uiLoad();
     state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
     state.layers = Object.assign({ turnur: true, thera: true, poch: false, camp: false, gatecamp: true }, load('layers', {}));
     state.whRoute = load('whRoute', true); state.whSize = load('whSize', 0);
     state.stOnly = !!load('stOnly', false);
+    state.fwView = load('fwView', 'occ') === 'ins' ? 'ins' : 'occ'; state.fwPer = load('fwPer', 'y') === 'w' ? 'w' : 'y';
     state.noLancer = !!load('noLancer', false);
     state.dock = new Set(load('dock', []));
     state.dockCoal = load('dockCoal', '') || '';
@@ -3416,7 +3718,8 @@
     state.hide = new Set(Array.isArray(hidden) ? hidden : []);
     var via = load('capVia', null);
     state.capVia = via && ends && via.a === ends[0] && via.b === ends[1] && Array.isArray(via.via) ? via.via : [];
-    setMode(state.mode);
+    applyUi();
+    setMode(uiOff.has('mode:' + state.mode) ? firstMode() : state.mode);
     if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) setSheet(true);
     renderAll();
     resize();
@@ -3454,7 +3757,8 @@
       $('bmAlert').addEventListener('change', function () { setAlert(this.checked); });
       renderBm();
       if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); },
-        keepHs: function (id) { var i = byId[id]; return i != null && gankable(S[i]); }, onChange: gcFeed, background: alertWatch,
+        keepHs: function (id) { var i = byId[id]; return i != null && gankable(S[i]); },
+        keepFw: function (id) { var i = byId[id]; return fwOn() && i != null && !!S[i].fwx; }, onChange: gcFeed, background: alertWatch,
         get: function (k) { return load(k, null); }, set: save });
       gcRun();
       setInterval(gcRun, CAMP_TTL);

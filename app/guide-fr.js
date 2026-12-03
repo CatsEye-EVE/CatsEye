@@ -70,6 +70,7 @@
         '<b>Sécurité</b>, <b>Souveraineté</b> et <b>Coalitions</b> colorent la carte par zone. Le mode coalitions range les alliances selon les killmails partagés sur 90 jours.',
         '<b>Kills 7 j</b>, <b>Kills 90 j</b> et <b>Dernière heure</b> montrent l’activité par des cercles plus grands et plus rouges. L’échelle en bas à gauche donne les vrais chiffres.',
         '<b>FW</b> montre les occupants et la proximité de chaque système avec un changement de mains ; <b>Signets</b> ne montre que vos couleurs.',
+        'Les boutons en haut de la légende FW passent de l’<b>Occupation</b> aux <b>Insurrections</b>. L’occupation montre où les milices se battent en ce moment (anneau rouge : 15 min, ambré en pointillé : 1 heure), l’évolution des points de victoire selon les mises à jour ESI toutes les 30 minutes (triangles), le bilan des fronts et les corporations de milice. Les insurrections montrent les niveaux de corruption et de répression et les bases d’opérations avancées du Cartel angel et des Pirates guristas.',
         'Dans la fenêtre de légende, un clic sur la ligne d’une coalition ou d’une alliance masque puis réaffiche sa couleur.'
       ],
       img: ['modes'] },
@@ -116,7 +117,8 @@
         'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés toutes les 3 heures. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite. Le menu du navigateur permet de l’installer comme application (Ajouter à l’écran d’accueil sur mobile). Sur une connexion lente, la page enregistrée s’affiche après 4 secondes.',
         'L’app Windows fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
         'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.',
-        'Le cercle à moitié rempli en haut change le <b>Thème de couleur</b> : Graphite ou Classique, un accent aux couleurs de l’une des quatre factions impériales et le <b>Mode daltonisme</b>, qui affiche la sécurité en bleu (highsec), orange (lowsec) et violet (nullsec).'
+        'Le cercle à moitié rempli en haut change le <b>Thème de couleur</b> : Graphite ou Classique, un accent aux couleurs de l’une des quatre factions impériales et le <b>Mode daltonisme</b>, qui affiche la sécurité en bleu (highsec), orange (lowsec) et violet (nullsec).',
+        '<b>Afficher</b>, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. Sans FW, les alertes FW et les lignes FW de la fiche du système disparaissent aussi.'
       ],
       img: ['phone'],
       tip: 'Quand une nouvelle version sort, le numéro de version à côté du nom dans l’app Windows passe en ambre ; cliquez dessus pour la télécharger.' },

@@ -70,6 +70,7 @@
         '<b>Security</b>, <b>Sovereignty</b> and <b>Coalitions</b> colour the map by area. Coalition mode places alliances by who they shared killmails with over 90 days.',
         '<b>7d kills</b>, <b>90d kills</b> and <b>Last hour</b> show activity as bigger, redder circles. The scale in the lower left gives the real numbers.',
         '<b>FW</b> shows occupiers and how close each system is to flipping; <b>Bookmarks</b> shows only the colours you set.',
+        'The buttons at the top of the FW legend switch between <b>Occupancy</b> and <b>Insurgencies</b>. Occupancy shows where militias are fighting now (red ring: 15 min, dashed amber: 1 hour), victory point changes from the 30-minute ESI updates (triangles), warzone totals and militia corporations. Insurgencies shows the corruption and suppression stages and the Forward Operating Bases of the Angel Cartel and the Guristas Pirates.',
         'In the legend window, click a coalition or alliance row to switch its colour off and on.'
       ],
       img: ['modes'] },
@@ -116,7 +117,8 @@
         'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every 3 hours. After one visit the page also opens without a network, with the data of that visit. The browser menu can install it as an app (Add to Home Screen on a phone). On a slow connection the stored page shows after 4 seconds.',
         'The Windows app does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
         'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.',
-        'The half-filled circle at the top switches the <b>Color theme</b>: Graphite or Classic, an accent in the colour of one of the four empire factions, and <b>Color blind mode</b>, which shows security as blue (highsec), orange (lowsec) and purple (null).'
+        'The half-filled circle at the top switches the <b>Color theme</b>: Graphite or Classic, an accent in the colour of one of the four empire factions, and <b>Color blind mode</b>, which shows security as blue (highsec), orange (lowsec) and purple (null).',
+        '<b>Show on screen</b>, in the same window, turns off the map modes, layers and cards you don’t use, one by one. With FW off, FW alerts and the FW rows of the system card stop too.'
       ],
       img: ['phone'],
       tip: 'When a new version is out, the version next to the name in the Windows app turns amber; click it to download.' },

@@ -70,6 +70,7 @@
         '<b>Sicherheit</b>, <b>Souveränität</b> und <b>Koalitionen</b> färben die Karte nach Gebiet. Der Koalitionsmodus ordnet Allianzen nach gemeinsamen Killmails aus 90 Tagen zu.',
         '<b>7-Tage-Kills</b>, <b>90-Tage-Kills</b> und <b>Letzte Stunde</b> zeigen Aktivität als größere, rötere Kreise. Die Skala unten links nennt die echten Zahlen.',
         '<b>FW</b> zeigt Besatzer und wie nah ein System dem Wechsel ist; <b>Lesezeichen</b> zeigt nur die eigenen Farben.',
+        'Oben in der FW-Legende wechselt man zwischen <b>Besetzung</b> und <b>Aufständen</b>. Besetzung zeigt, wo Milizen gerade kämpfen (roter Ring: 15 Min., gestrichelt gelb: 1 Stunde), die Änderung der Siegpunkte aus den ESI-Ständen alle 30 Minuten (Dreiecke), die Frontlage und die Miliz-Corporations. Aufstände zeigt Korruptions- und Bekämpfungsphasen und die Einsatzbasen von Angel Cartel und Guristas Pirates.',
         'Im Legendenfenster schaltet ein Klick auf eine Koalitions- oder Allianzzeile ihre Farbe aus und wieder ein.'
       ],
       img: ['modes'] },
@@ -116,7 +117,8 @@
         'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden alle 3 Stunden neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs. Über das Browsermenü lässt sich die Seite als App installieren (am Handy: Zum Startbildschirm). Bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite.',
         'Die Windows-App macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.',
-        'Der halb gefüllte Kreis oben wechselt das <b>Farbthema</b>: Graphit oder Klassisch, eine Akzentfarbe aus einer der vier Imperiumsfraktionen und den <b>Farbenblindheitsmodus</b>, der Sicherheit in Blau (Highsec), Orange (Lowsec) und Violett (Nullsec) zeigt.'
+        'Der halb gefüllte Kreis oben wechselt das <b>Farbthema</b>: Graphit oder Klassisch, eine Akzentfarbe aus einer der vier Imperiumsfraktionen und den <b>Farbenblindheitsmodus</b>, der Sicherheit in Blau (Highsec), Orange (Lowsec) und Violett (Nullsec) zeigt.',
+        '<b>Anzeigen</b> im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. Ohne FW entfallen auch FW-Meldungen und die FW-Zeilen der Systemkarte.'
       ],
       img: ['phone'],
       tip: 'Ist eine neue Version da, wird die Versionsanzeige neben dem Namen in der Windows-App orange; ein Klick lädt sie herunter.' },

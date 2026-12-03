@@ -14,6 +14,9 @@
   // public repo with data/coalitions.json, set by tools/export_public.py
   var REPO = 'CatsEye-EVE/CatsEye';
   var COALITIONS = 'https://raw.githubusercontent.com/' + REPO + '/main/data/coalitions.json';
+  // pirate insurgencies (CCP's Frontlines pages); no CORS headers, so only the app and the site build read it
+  var INSURGENCY = 'https://www.eveonline.com/api/warzone/insurgency';
+  var INS_STATE = { ACTIVE: 0, PIRATE_VICTORY: 1, ANTI_PIRATE_VICTORY: 2, NO_WINNER: 3 };
 
   function isoOf(header) {
     if (!header) return '';
@@ -91,6 +94,60 @@
     return t.getUTCHours() * 60 + t.getUTCMinutes();
   }
 
+  // /fw/stats -> {at, f: {factionId: [systems, pilots, kills yesterday, kills last week, VP yesterday, VP last week]}}
+  function fwStatsOf(r) {
+    if (!r || !Array.isArray(r.body)) return null;
+    var f = {};
+    r.body.forEach(function (o) {
+      var k = o.kills || {}, v = o.victory_points || {};
+      if (o.faction_id) f[o.faction_id] = [o.systems_controlled || 0, o.pilots || 0, k.yesterday || 0, k.last_week || 0, v.yesterday || 0, v.last_week || 0];
+    });
+    return { at: r.at || '', f: f };
+  }
+
+  /* /fw/leaderboards/corporations -> {at, c: [[corporationId, name, factionId|0]], ky / kw / vy / vw: [[cIdx, amount]]}
+     (kills and victory points, yesterday and last week, top 10 each); names and factions from /corporations/{id},
+     kept from the previous snapshot for corporations already known */
+  async function fwBoard(r, prev, get) {
+    if (!r || !r.body || !r.body.kills) return null;
+    if (prev && prev.at && prev.at === r.at) return prev;
+    var known = {};
+    ((prev && prev.c) || []).forEach(function (c) { known[c[0]] = c; });
+    var lists = { ky: r.body.kills.yesterday, kw: r.body.kills.last_week, vy: (r.body.victory_points || {}).yesterday, vw: (r.body.victory_points || {}).last_week };
+    var ids = {};
+    Object.keys(lists).forEach(function (k) { (lists[k] || []).forEach(function (x) { if (x.corporation_id) ids[x.corporation_id] = 1; }); });
+    var all = Object.keys(ids).map(Number);
+    await Promise.all(all.filter(function (id) { return !known[id]; }).map(function (id) {
+      return get(ESI + '/corporations/' + id + Q).then(function (c) { known[id] = [id, String(c.name || id), c.enlisted_faction_id || c.faction_id || 0]; },
+        function () { known[id] = [id, String(id), 0]; });
+    }));
+    var c = all.map(function (id) { return known[id]; }), ci = {};
+    c.forEach(function (x, i) { ci[x[0]] = i; });
+    var out = { at: r.at || '', c: c };
+    Object.keys(lists).forEach(function (k) {
+      out[k] = (lists[k] || []).filter(function (x) { return ci[x.corporation_id] != null; }).slice(0, 10)
+        .map(function (x) { return [ci[x.corporation_id], x.amount || 0]; });
+    });
+    return out;
+  }
+
+  /* insurgency campaigns -> {at, list: [[campaignId, pirateFactionId, state (INS_STATE, -1 unknown), start, end|'',
+     origin systemId (the pirate FOB), corruption threshold, suppression threshold,
+     [[systemId, corruption %, corruption stage 0-5, suppression %, suppression stage 0-5], ...]]]} */
+  function insOf(r) {
+    if (!r || !Array.isArray(r.body)) return null;
+    var iso = function (s) { s = String(s || ''); return /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(s) ? s.slice(0, 19) + 'Z' : ''; };
+    var list = r.body.filter(function (c) { return c && Array.isArray(c.insurgencies); }).map(function (c) {
+      return [+c.campaignId || 0, +c.pirateFactionId || 0, INS_STATE[c.state] != null ? INS_STATE[c.state] : -1, iso(c.startDateTime), iso(c.endDateTime),
+        (c.originSolarSystem && +c.originSolarSystem.id) || 0, +c.corruptionThresHold || 0, +c.suppressionThresHold || 0,
+        c.insurgencies.filter(function (x) { return x && x.solarSystem && +x.solarSystem.id; }).map(function (x) {
+          return [+x.solarSystem.id, Math.round(10 * (+x.corruptionPercentage || 0)) / 10, +x.corruptionState || 0,
+            Math.round(10 * (+x.suppressionPercentage || 0)) / 10, +x.suppressionState || 0];
+        })];
+    });
+    return { at: new Date(r.got || Date.now()).toISOString().replace(/\.\d+Z$/, 'Z'), list: list };
+  }
+
   /* M = WC_MAP, prev = the WC_LIVE being replaced.
      opts: headers, fetch, revalidate, killers ({k, kc, kr, ka, co, meta} or null), onStep('esi' | 'names'). */
   async function buildLive(M, prev, opts) {
@@ -104,15 +161,21 @@
     step('esi');
     var res = await Promise.all([
       get(ESI + '/sovereignty/systems' + Q),
-      get(ESI + '/fw/systems' + Q),
+      get(ESI + '/fw/systems' + Q, { withTime: true }),
       get(ESI + '/sovereignty/campaigns' + Q),
       get(ESI + '/universe/system_kills' + Q, { withTime: true }),
       get(ESI + '/universe/system_jumps' + Q, { withTime: true }),
       get(EVESCOUT, { withTime: true }).catch(function () { return null; }),  // the map works without it
-      get(COALITIONS).catch(function () { return null; })
+      get(COALITIONS).catch(function () { return null; }),
+      get(ESI + '/fw/stats' + Q, { withTime: true }).catch(function () { return null; }),
+      get(ESI + '/fw/leaderboards/corporations' + Q, { withTime: true }).catch(function () { return null; }),
+      opts.fetch ? get(INSURGENCY, { withTime: true }).catch(function () { return null; }) : null
     ]);
     // claim per system: {alliance: {alliance_id, sovereignty_hub, development, ...}} | {faction: {faction_id}} (format in build_map.py)
-    var claims = res[0].solar_systems || [], fw = res[1], campaigns = res[2], kills = res[3], jumps = res[4], scoutR = res[5], scout = scoutR && scoutR.body;
+    var claims = res[0].solar_systems || [], fw = res[1].body, campaigns = res[2], kills = res[3], jumps = res[4], scoutR = res[5], scout = scoutR && scoutR.body;
+    var fwStats = fwStatsOf(res[7]) || prev.fws || null;
+    var fwLb = (await fwBoard(res[8], prev.fwlb, get)) || prev.fwlb || null;
+    var ins = insOf(res[9]) || prev.ins || null;
     var cl = prev.cl || null, newCl = res[6];
     if (newCl && Array.isArray(newCl.coalitions) && (!cl || String(newCl.updated || '') >= String(cl.updated || ''))) cl = newCl;
 
@@ -190,7 +253,8 @@
       if (!kept[o.solar_system_id]) return;
       fwOut[o.solar_system_id] = o.occupier_faction_id;
       var th = o.victory_points_threshold || 0;
-      fwx[o.solar_system_id] = [o.occupier_faction_id, o.owner_faction_id, CONTEST[o.contested] || 0, th ? Math.round(100 * (o.victory_points || 0) / th) : 0];
+      fwx[o.solar_system_id] = [o.occupier_faction_id, o.owner_faction_id, CONTEST[o.contested] || 0,
+        th ? Math.round(100 * (o.victory_points || 0) / th) : 0, th ? Math.round(10000 * (o.victory_points || 0) / th) : 0];
     });
     var hOut = {};
     Object.keys(hour).forEach(function (s) { var v = hour[s]; if (v[0] || v[1] || v[2] || v[3]) hOut[s] = v; });
@@ -209,6 +273,10 @@
       dev: dev,
       fw: fwOut,
       fwx: fwx,
+      fwAt: res[1].at || '',
+      fws: fwStats,
+      fwlb: fwLb,
+      ins: ins,
       k: K ? K.k : prev.k || {},
       lz: K ? K.lz || {} : prev.lz || {},
       lzd: K ? K.lzd || null : prev.lzd || null,

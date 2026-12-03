@@ -29,7 +29,7 @@ Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune do
 | [Sauts de capitaux](#sauts-de-capitaux) | Années-lumière, portée selon la classe et la compétence, un trajet de saut par les stations |
 | [Fiche du système](#fiche-du-système) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté, liens vers Dotlan, zKillboard et EveWho |
 | [Recherche d’agent](#recherche-dagent) | Agents par niveau, faction et division, les plus proches d’abord, et où dépenser les PL |
-| [Guerre de faction](#guerre-de-faction) | Occupants, systèmes contestés et vulnérables, classes de front |
+| [Guerre de faction](#guerre-de-faction) | Occupants, combats en cours, évolution des points de victoire, bilan des fronts et corporations de milice, insurrections pirates |
 | [Marché](#marché) | Aperçu du marché avec les plus fortes variations, les pics de volume, l’indice des minéraux, la masse monétaire ISK et la carte de chaleur de Jita, cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
 | [Dessiner ensemble](#dessiner-ensemble) | Outils de dessin sur la carte et salons chiffrés pour les FC |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=fr) | Chaque partie pas à pas, avec de vrais exemples. Le bouton **?** en haut de la carte l’ouvre |
@@ -41,6 +41,10 @@ navigateur si c’est l’une des sept, sinon en anglais ; le menu en forme de g
 des versions précédentes. L’accent peut suivre l'une des quatre factions impériales. Le mode daltonisme
 affiche le bon et le mauvais en bleu et rouge, et la sécurité en bleu (highsec), orange (lowsec) et violet
 (nullsec).
+
+**Afficher**, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. Sans FW,
+les alertes FW et les lignes FW de la fiche du système disparaissent aussi. Le choix reste sur cet appareil
+uniquement.
 
 ## Carte
 
@@ -175,7 +179,7 @@ carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
 | Souveraineté | Propriétaire et ADM. Un clic sur l’ADM montre l’index militaire, l’index de souveraineté et l’index stratégique, la date de début de la revendication et si c’est la capitale de l’alliance |
 | Heures des kills | Carte de chaleur jour × heure de zKillboard en heure EVE, les alliances et corporations qui tuent le plus, les portails avec le plus de kills |
 | Liens | Les noms d’alliances, de corporations et de lieux ouvrent zKillboard. À côté du détenteur de la souveraineté, Dotlan et EveWho ; en bas, la ligne Autres outils : système et carte de la région sur Dotlan, zKillboard |
-| Guerre de faction | Occupant, statut, progression en %, classe de front |
+| Guerre de faction | Occupant, statut, progression en % et son évolution depuis la dernière mise à jour, classe de front, combats de milice de la dernière heure, niveaux d’insurrection |
 | Lanciers | Killmails avec un supercuirassé lancier ces 30 derniers jours (lowsec et nullsec) |
 
 Les installations et les heures des kills se replient depuis leur en-tête et restent repliées.
@@ -195,6 +199,21 @@ Les systèmes prennent la couleur de l’occupant. Le point grossit à mesure qu
 de mains, et les systèmes vulnérables ont un anneau blanc. La légende liste les systèmes les plus contestés. La
 fiche du système donne la classe selon les portails : front (un système ennemi à un saut), opérations de
 commandement (à un saut d’un front allié) ou arrière-garde.
+
+Les boutons en haut de la légende passent de l’Occupation aux Insurrections.
+
+| Partie | Ce qu’elle montre |
+|---|---|
+| Combats en cours | Kills de zKillboard avec un pilote de milice d’un côté ou de l’autre : anneau rouge dans les 15 dernières minutes, anneau ambré en pointillé dans l’heure. La fiche du système liste les kills, les pertes par faction et les derniers killmails. |
+| Évolution des points de victoire | ESI met à jour l’occupation toutes les 30 minutes. Un triangle marque les systèmes dont les points de victoire ont bougé de plus de 0,1 % depuis la dernière mise à jour (▲ couleur des attaquants, ▼ des défenseurs). |
+| Bilan des fronts | Systèmes, pilotes, et kills et points de victoire d’hier ou des 7 derniers jours par faction. ESI les compte une fois par jour. |
+| Corporations de milice | Les 5 meilleures corporations par kills et par points de victoire. |
+| Insurrections | Les insurrections du Cartel angel et des Pirates guristas. Niveau de corruption : taille et intensité du point violet. Niveau de répression : anneau bleu clair. Base d’opérations avancée : losange. Le nombre de systèmes à 100 % de corruption et à 100 % de répression figure à côté du seuil de victoire. |
+
+Avec les alertes de signets, les systèmes FW alertent aussi d’un kill de milice dans les 15 dernières minutes et du
+passage en vulnérable. Les données d’insurrection viennent de l’état des insurrections de CCP sur eveonline.com. Le
+navigateur ne peut pas lire cette adresse directement : la version web les prend toutes les 3 heures à la génération
+du site, l’app Windows à l’actualisation.
 
 ## Marché
 
@@ -283,6 +302,7 @@ nulle part, et les liens s’ouvrent sans dire à l’autre site d’où vous ve
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement |
 | ESI (CCP) | Les noms de personnages collés dans Intel du local | Seulement en appuyant sur Vérifier |
+| CCP eveonline.com | Requête de l’état des insurrections pirates | App Windows seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
 | Ce site (GitHub Pages) | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 3 heures |
@@ -323,10 +343,11 @@ heure). Un rafraîchissement dans ce délai n’envoie rien ; après, seulement 
 | Source | Utilisée pour |
 |---|---|
 | ESI (CCP) | Souveraineté, guerre de faction, dernière heure, ordres et historique du marché, portails, affiliation des personnages |
+| CCP eveonline.com | Insurrections pirates (niveaux de corruption et de répression, seuils de victoire) |
 | Données statiques de CCP | Carte, noms, stations PNJ, agents |
 | Serveur d’images de CCP | Icônes des objets |
 | EVE Ref | Archives quotidiennes des killmails |
-| zKillboard | Gatecamps, ganks, heures des kills, où les groupes du local tuent le plus |
+| zKillboard | Gatecamps, ganks, combats de milice, heures des kills, où les groupes du local tuent le plus |
 | EVE-Scout | Liaisons et signatures de Turnur et Thera, avec autorisation |
 | Fuzzwork | Résumés des prix des hubs |
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |

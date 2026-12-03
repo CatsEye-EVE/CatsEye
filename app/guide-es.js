@@ -70,6 +70,7 @@
         '<b>Seguridad</b>, <b>Soberanía</b> y <b>Coaliciones</b> colorean el mapa por zonas. El modo coaliciones asigna las alianzas por las killmails compartidas en 90 días.',
         '<b>Muertes 7 d</b>, <b>Muertes 90 d</b> y <b>Última hora</b> muestran la actividad con círculos más grandes y más rojos. La escala de abajo a la izquierda da las cifras reales.',
         '<b>FW</b> muestra los ocupantes y lo cerca que está cada sistema de cambiar de manos; <b>Marcadores</b> muestra solo tus colores.',
+        'Los botones de arriba de la leyenda de FW cambian entre <b>Ocupación</b> e <b>Insurgencias</b>. Ocupación muestra dónde combaten ahora las milicias (anillo rojo: 15 min, ámbar discontinuo: 1 hora), los cambios en puntos de victoria de las actualizaciones de ESI cada 30 minutos (triángulos), el balance de los frentes y las corporaciones de milicia. Insurgencias muestra las fases de corrupción y represión y las bases de operaciones de avanzada del Cártel de los Ángeles y los Piratas Guristas.',
         'En la ventana de leyenda, un clic en la fila de una coalición o alianza apaga y enciende su color.'
       ],
       img: ['modes'] },
@@ -116,7 +117,8 @@
         'La web carga datos frescos al abrirla y luego cada 5 minutos (Thera y Turnur cada 5 minutos, las cifras de ESI cada hora); las cifras de killmails se recalculan cada 3 horas. Tras una visita, la página también abre sin conexión, con los datos de esa visita. Desde el menú del navegador se puede instalar como aplicación (en el móvil, Añadir a pantalla de inicio). Con conexión lenta, la página guardada aparece a los 4 segundos.',
         'La app de Windows hace lo mismo, lee cada 30 minutos 90 días de killmails en tu PC y sin conexión abre con los últimos datos.',
         'El idioma se cambia arriba a la derecha: coreano, inglés, ruso, japonés, alemán, español y francés.',
-        'El círculo medio relleno de arriba cambia el <b>Tema de color</b>: Grafito o Clásico, un acento con el color de una de las cuatro facciones imperiales y el <b>Modo para daltónicos</b>, que muestra la seguridad en azul (highsec), naranja (lowsec) y morado (nullsec).'
+        'El círculo medio relleno de arriba cambia el <b>Tema de color</b>: Grafito o Clásico, un acento con el color de una de las cuatro facciones imperiales y el <b>Modo para daltónicos</b>, que muestra la seguridad en azul (highsec), naranja (lowsec) y morado (nullsec).',
+        '<b>Mostrar</b>, en la misma ventana, quita uno a uno los modos del mapa, las capas y las fichas que no uses. Sin FW tampoco salen los avisos de FW ni las filas de FW de la ficha del sistema.'
       ],
       img: ['phone'],
       tip: 'Cuando sale una versión nueva, el número de versión junto al nombre en la app de Windows se vuelve ámbar; haz clic para descargarla.' },

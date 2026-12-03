@@ -29,7 +29,7 @@ Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten.
 | [Capital-Sprünge](#capital-sprünge) | Lichtjahre, Reichweite je Klasse und Skill, eine Sprungroute über Stationen |
 | [Systemkarte](#systemkarte) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes, Links zu Dotlan, zKillboard und EveWho |
 | [Agentensuche](#agentensuche) | Agenten nach Stufe, Fraktion und Abteilung, die nächsten zuerst, und wo man LP ausgibt |
-| [Fraktionskrieg](#fraktionskrieg) | Besatzer, umkämpfte und verwundbare Systeme, Frontklassen |
+| [Fraktionskrieg](#fraktionskrieg) | Besatzer, laufende Kämpfe, Änderung der Siegpunkte, Frontlage und Miliz-Corporations, Piratenaufstände |
 | [Markt](#markt) | Marktüberblick mit größten Bewegungen, Volumenspitzen, Mineralienindex, ISK-Geldmenge und Heatmap des Jita-Markts, fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
 | [Gemeinsam zeichnen](#gemeinsam-zeichnen) | Zeichenwerkzeuge auf der Karte und verschlüsselte Räume für FCs |
 | [Anleitung](https://catseye-eve.github.io/CatsEye/guide.html?lang=de) | Jeder Teil Schritt für Schritt mit echten Beispielen. Der Knopf **?** oben auf der Karte öffnet sie |
@@ -41,6 +41,9 @@ Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-
 früherer Versionen zurück. Die Akzentfarbe kann einer der vier Imperiumsfraktionen folgen. Der
 Farbenblindheitsmodus zeigt gut und schlecht in Blau und Rot, Sicherheit in Blau (Highsec), Orange (Lowsec)
 und Violett (Nullsec).
+
+**Anzeigen** im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. Ohne FW entfallen
+auch FW-Meldungen und die FW-Zeilen der Systemkarte. Die Auswahl bleibt nur auf diesem Gerät.
 
 ## Karte
 
@@ -173,7 +176,7 @@ Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-St
 | Souveränität | Besitzer und ADM. Ein Klick auf ADM zeigt Militär-, Industrie- und Strategieindex, den Tag, seit dem das System gehalten wird, und ob es der Allianz-Hauptsitz ist |
 | Uhrzeiten der Kills | Heatmap Wochentag × Stunde von zKillboard in EVE-Zeit, die Allianzen und Corporations mit den meisten Kills, die Tore mit den meisten Kills |
 | Links | Namen von Allianzen, Corporations und Orten öffnen zKillboard. Neben dem Souveränitätshalter Dotlan und EveWho, unten die Zeile Andere Tools: Dotlan-System, Dotlan-Regionskarte, zKillboard |
-| Fraktionskrieg | Besatzer, Status, Fortschritt in %, Frontklasse |
+| Fraktionskrieg | Besatzer, Status, Fortschritt in % und Änderung seit dem letzten Stand, Frontklasse, Milizkämpfe der letzten Stunde, Aufstandsphasen |
 | Lancer | Killmails mit einem Lancer-Dreadnought in den letzten 30 Tagen (Lowsec und Nullsec) |
 
 Einrichtungen und Uhrzeiten der Kills klappen über ihre Köpfe zu und bleiben zugeklappt.
@@ -192,6 +195,20 @@ Systeme tragen die Farbe des Besatzers. Der Punkt wächst, je näher ein System 
 verwundbare Systeme bekommen einen weißen Ring. Die Legende listet die am stärksten umkämpften Systeme. Die
 Systemkarte nennt die Klasse nach Sprungtoren: Kriegsfront (ein feindliches System einen Sprung entfernt),
 Zweitfront (einen Sprung von einer befreundeten Kriegsfront) oder Drittfront.
+
+Die Schalter oben in der Legende wechseln zwischen Besetzung und Aufständen.
+
+| Teil | Inhalt |
+|---|---|
+| Kämpfe jetzt | Kills von zKillboard mit einem Milizpiloten auf einer der beiden Seiten: roter Ring in den letzten 15 Minuten, gestrichelter gelber Ring in der letzten Stunde. Die Systemkarte zeigt die Kills, Verluste je Fraktion und die letzten Killmails. |
+| Änderung der Siegpunkte | ESI aktualisiert die Besetzung alle 30 Minuten. Ein Dreieck markiert Systeme, deren Siegpunkte sich seit dem letzten Stand um mehr als 0,1 % bewegt haben (▲ Farbe der Angreifer, ▼ der Verteidiger). |
+| Frontlage | Systeme, Piloten sowie Kills und Siegpunkte von gestern oder den letzten 7 Tagen je Fraktion. ESI zählt sie einmal am Tag. |
+| Miliz-Corporations | Die 5 besten Corporations nach Kills und nach Siegpunkten. |
+| Aufstände | Die Aufstände von Angel Cartel und Guristas Pirates. Korruptionsphase: Größe und Tiefe des violetten Punkts. Bekämpfungsphase: hellblauer Ring. Einsatzbasis: Raute. Die Zahl der Systeme mit 100 % Korruption und 100 % Bekämpfung steht neben der Siegschwelle. |
+
+Mit Lesezeichen-Meldungen melden FW-Systeme zusätzlich Miliz-Kills der letzten 15 Minuten und den Wechsel auf
+verwundbar. Die Aufstandsdaten stammen aus CCPs Aufstandsstatus auf eveonline.com. Browser können diese Adresse nicht
+direkt lesen, daher holt die Webversion sie alle 3 Stunden beim Seitenbau und die Windows-App beim Aktualisieren.
 
 ## Markt
 
@@ -280,6 +297,7 @@ erfasst, und Links öffnen sich, ohne der anderen Seite zu verraten, woher man k
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren |
 | ESI (CCP) | In Local-Intel eingefügte Charakternamen | Nur beim Klick auf Prüfen |
+| CCP eveonline.com | Abfrage des Status der Piratenaufstände | Nur Windows-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
 | Diese Seite (GitHub Pages) | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 3 Stunden |
@@ -320,10 +338,11 @@ Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob
 | Quelle | Wofür |
 |---|---|
 | ESI (CCP) | Souveränität, Fraktionskrieg, letzte Stunde, Marktaufträge und Historie, Sprungtore, Zugehörigkeit von Charakteren |
+| CCP eveonline.com | Piratenaufstände (Korruptions- und Bekämpfungsphasen, Siegschwellen) |
 | Statische Daten von CCP | Karte, Namen, NPC-Stationen, Agenten |
 | CCP-Bildserver | Gegenstandssymbole |
 | EVE Ref | Tägliche Killmail-Archive |
-| zKillboard | Gatecamps, Ganks, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten |
+| zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten |
 | EVE-Scout | Turnur- und Thera-Verbindungen und Signaturen, mit Erlaubnis |
 | Fuzzwork | Preisübersichten der Hubs |
 | Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |

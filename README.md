@@ -27,7 +27,7 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices, links to Dotlan, zKillboard and EveWho |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
-| [Faction warfare](#faction-warfare) | Occupiers, contested and vulnerable systems, frontline classes |
+| [Faction warfare](#faction-warfare) | Occupiers, fights happening now, victory point changes, warzone totals and militia corporations, pirate insurgencies |
 | [Market](#market) | Market overview with top movers, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=en) | Every part step by step with real examples. The **?** button at the top of the map opens it |
@@ -38,6 +38,9 @@ language when it is one of the seven, otherwise in English; the globe menu switc
 **Color theme** (the half-filled circle at the top): Graphite by default, or Classic, the cyan look of earlier
 versions. The accent can follow one of the four empire factions. Color blind mode shows good and bad in blue
 and red, and security as blue (highsec), orange (lowsec) and purple (null).
+
+**Show on screen**, in the same window, turns off the map modes, layers and cards you don't use, one by one.
+With FW off, FW alerts and the FW rows of the system card stop too. The choice is saved on this device only.
 
 ## Map
 
@@ -167,7 +170,7 @@ map follow the one you pick. Every stop shows its NPC stations.
 | Sovereignty | Holder and ADM. Click ADM for the military, industry and strategic index, the day the claim began and whether it is the alliance capital |
 | Kill times | Weekday by hour heatmap from zKillboard in EVE time, the alliances and corporations doing the killing, the gates with the most kills |
 | Links | Alliance, corporation and place names open zKillboard. Dotlan and EveWho next to the sovereignty holder; the Other tools row at the bottom: Dotlan system, Dotlan region map, zKillboard |
-| Faction warfare | Occupier, status, contest %, frontline class |
+| Faction warfare | Occupier, status, contest % and its change since the previous update, frontline class, militia fights in the last hour, insurgency stages |
 | Lancers | Killmails with a Lancer Dreadnought in the last 30 days (lowsec and nullsec) |
 
 Facilities and kill times fold from their headers and stay folded.
@@ -186,6 +189,20 @@ Systems take the occupier's colour. The dot grows as a system gets closer to fli
 systems get a white ring. The legend lists the most contested systems. The system card names the class
 by stargates: Frontline (an enemy system one jump away), Command Operations (one jump from a friendly
 frontline) or Rearguard.
+
+The buttons at the top of the legend switch between Occupancy and Insurgencies.
+
+| Part | What it shows |
+|---|---|
+| Fighting now | zKillboard kills with an enlisted militia pilot on either side: a red ring within 15 minutes, a dashed amber ring within the hour. The system card lists the kills, losses by faction and the latest killmails. |
+| Victory point changes | ESI updates occupancy every 30 minutes. A triangle marks systems whose victory points moved more than 0.1% since the previous update (▲ in the attacker's colour, ▼ in the defender's). |
+| Warzone totals | Systems, pilots, and kills and victory points for yesterday or the last 7 days, per faction. ESI counts them once a day. |
+| Militia corporations | The top 5 corporations by kills and by victory points. |
+| Insurgencies | The Angel Cartel and Guristas Pirates insurgencies. Corruption stage: size and shade of the purple dot. Suppression stage: light blue ring. Forward Operating Base: diamond. The number of systems at 100% corruption and at 100% suppression is shown against the victory threshold. |
+
+With bookmark alerts on, FW systems also alert on a militia kill in the last 15 minutes and when they turn vulnerable.
+Insurgency data comes from CCP's insurgency status on eveonline.com. Browsers cannot read that address directly, so
+the web version takes it every 3 hours with the site build and the Windows app on refresh.
 
 ## Market
 
@@ -271,6 +288,7 @@ links open without telling the other site where you came from.
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
 | ESI (CCP) | Character names pasted into Local intel | Only when you press Check |
+| CCP eveonline.com | Request for the pirate insurgency status | Windows app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | This site (GitHub Pages) | A request for the list of banners and notices, and their pictures | On open and every 3 hours |
@@ -310,10 +328,11 @@ time sends nothing; after it, only a check whether anything changed.
 | Source | Used for |
 |---|---|
 | ESI (CCP) | Sovereignty, faction warfare, last hour, market orders and history, stargates, character affiliation |
+| CCP eveonline.com | Pirate insurgencies (corruption and suppression stages, victory thresholds) |
 | CCP static data | Map, names, NPC stations, agents |
 | CCP image server | Item icons |
 | EVE Ref | Daily killmail archives |
-| zKillboard | Gate camps, ganks, kill times, where groups in local kill most |
+| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |

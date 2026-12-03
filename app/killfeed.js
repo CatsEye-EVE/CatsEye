@@ -9,8 +9,11 @@
    Highsec row (keepHs systems, any location): [sequence, killmail id, time ms, system id, location id,
          victim ship type id, total value ISK, character ids (up to 40), flags (1 = zKillboard 'ganked' label,
          4 = a CONCORD kill: the ids are the victim's)]; ganks() picks the ganks out of them.
+   Militia row (keepFw systems, any location): [sequence, killmail id, time ms, system id, victim's militia factionId|0,
+         attackers' militia factionIds (sorted), victim ship type id, total value ISK]; a player on either side
+         enlisted with an empire or pirate militia (killmail faction_id).
    A hidden tab stops reading unless opt.background() is true (bookmark alerts); browsers then slow its timers.
-   Stored as wcmap:kf {v, rows, gk, done: [[from, to, uploaded ms of from], ...], at, headAt, err, until};
+   Stored as wcmap:kf {v, rows, gk, fw, done: [[from, to, uploaded ms of from], ...], at, headAt, err, until};
    lease wcmap:kfLease {id, until}. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -35,6 +38,8 @@
   var PODS = { 670: 1, 33328: 1 };
   var CONCORD = 1000125;        // corporation id
   var GANK_PAIR_MS = 300000;    // a CONCORD kill this close to a kill in the same system pairs with it
+  var MILITIA = { 500001: 1, 500002: 1, 500003: 1, 500004: 1, 500010: 1, 500011: 1 };   // four empires, Guristas, Angel Cartel
+  var STORE_V = 2;
 
   // one R2Z2 file to a row, or null when it is not a player kill at a stargate in a kept system
   function row(d, keep) {
@@ -64,6 +69,16 @@
     if (fl & 4) { if (!v.character_id) return null; ids = [v.character_id]; }
     return [d.sequence_id, d.killmail_id, Date.parse(e.killmail_time) || 0, e.solar_system_id, z.locationID || 0,
       v.ship_type_id || 0, Math.round(+z.totalValue || 0), ids, fl];
+  }
+  // one R2Z2 file to a militia row, or null
+  function fwRow(d, keepFw) {
+    var e = d && d.esi, z = d && d.zkb;
+    if (!e || !z || z.npc || !keepFw || !keepFw(e.solar_system_id)) return null;
+    var v = e.victim || {}, vf = v.character_id && MILITIA[v.faction_id] ? v.faction_id : 0, af = [];
+    (e.attackers || []).forEach(function (a) { if (a.character_id && MILITIA[a.faction_id] && af.indexOf(a.faction_id) < 0) af.push(a.faction_id); });
+    if (!vf && !af.length) return null;
+    return [d.sequence_id, d.killmail_id, Date.parse(e.killmail_time) || 0, e.solar_system_id, vf, af.sort(), v.ship_type_id || 0,
+      Math.round(+z.totalValue || 0)];
   }
   /* ganks among highsec rows: zKillboard's label, or an attacker CONCORD killed in the same system within
      GANK_PAIR_MS (the label can come after the feed file) */
@@ -117,14 +132,16 @@
   function now() { return o.now ? o.now() : Date.now(); }
   function hidden() { return typeof document !== 'undefined' && document.hidden; }
   function paused() { return hidden() && !(o && o.background && o.background()); }
-  function blank() { return { rows: [], ids: {}, gk: [], gids: {}, done: [], at: 0, headAt: 0, err: '', until: 0 }; }
+  function blank() { return { rows: [], ids: {}, gk: [], gids: {}, fw: [], fids: {}, done: [], at: 0, headAt: 0, err: '', until: 0 }; }
   function fromStore() {
     var c = o.get('kf'), s = blank();
-    if (!c || c.v !== 1 || !Array.isArray(c.rows) || !Array.isArray(c.done)) return s;
+    if (!c || c.v !== STORE_V || !Array.isArray(c.rows) || !Array.isArray(c.done)) return s;
     s.rows = c.rows.filter(function (r) { return Array.isArray(r) && r.length === 10; });
     s.rows.forEach(function (r) { s.ids[r[1]] = 1; });
     s.gk = (Array.isArray(c.gk) ? c.gk : []).filter(function (r) { return Array.isArray(r) && r.length === 9 && Array.isArray(r[7]); });
     s.gk.forEach(function (r) { s.gids[r[1]] = 1; });
+    s.fw = (Array.isArray(c.fw) ? c.fw : []).filter(function (r) { return Array.isArray(r) && r.length === 8 && Array.isArray(r[5]); });
+    s.fw.forEach(function (r) { s.fids[r[1]] = 1; });
     s.done = c.done.filter(function (r) { return Array.isArray(r) && r.length === 3; });
     s.at = +c.at || 0; s.headAt = +c.headAt || 0;
     s.err = typeof c.err === 'string' ? c.err : ''; s.until = +c.until || 0;
@@ -134,25 +151,28 @@
     if (saveTimer) return;
     saveTimer = setTimeout(function () {
       saveTimer = 0;
-      if (leader) o.set('kf', { v: 1, rows: st.rows, gk: st.gk, done: st.done, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
+      if (leader) o.set('kf', { v: STORE_V, rows: st.rows, gk: st.gk, fw: st.fw, done: st.done, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
     }, 2000);
   }
   function prune() {
-    var cut = now() - KEEP_MS, n = st.rows.length, g = st.gk.length;
+    var cut = now() - KEEP_MS, n = st.rows.length, g = st.gk.length, f = st.fw.length;
     st.rows = st.rows.filter(function (r) { return r[2] >= cut; });
     if (st.rows.length !== n) { st.ids = {}; st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); }
     st.gk = st.gk.filter(function (r) { return r[2] >= cut - GANK_PAIR_MS; });
     if (st.gk.length !== g) { st.gids = {}; st.gk.forEach(function (r) { st.gids[r[1]] = 1; }); }
-    return st.rows.length !== n || st.gk.length !== g;
+    st.fw = st.fw.filter(function (r) { return r[2] >= cut; });
+    if (st.fw.length !== f) { st.fids = {}; st.fw.forEach(function (r) { st.fids[r[1]] = 1; }); }
+    return st.rows.length !== n || st.gk.length !== g || st.fw.length !== f;
   }
   function changed() { prune(); store(); if (o.onChange) o.onChange(); }
 
   function take(seq, d) {
-    var up = (+d.uploaded_at || 0) * 1000, r = row(d, o.keep), h = hsRow(d, o.keepHs), cut = now() - KEEP_MS, hit = false;
+    var up = (+d.uploaded_at || 0) * 1000, r = row(d, o.keep), h = hsRow(d, o.keepHs), m = fwRow(d, o.keepFw), cut = now() - KEEP_MS, hit = false;
     addDone(st.done, seq, up);
     st.headAt = Math.max(st.headAt, up);
     if (r && !st.ids[r[1]] && r[2] >= cut) { st.ids[r[1]] = 1; st.rows.push(r); hit = true; }
     if (h && !st.gids[h[1]] && h[2] >= cut - GANK_PAIR_MS) { st.gids[h[1]] = 1; st.gk.push(h); hit = true; }
+    if (m && !st.fids[m[1]] && m[2] >= cut) { st.fids[m[1]] = 1; st.fw.push(m); hit = true; }
     return hit;
   }
 
@@ -251,7 +271,10 @@
       if (!top) { fail(); return; }
       var t = now();
       var recent = st.done.length && t - st.at < KEEP_MS && top - st.done[0][1] <= BACK_MAX;
-      if (!recent) { var old = st; st = blank(); st.rows = old.rows; st.gk = old.gk; prune(); st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); st.gk.forEach(function (r) { st.gids[r[1]] = 1; }); }
+      if (!recent) {
+        var old = st; st = blank(); st.rows = old.rows; st.gk = old.gk; st.fw = old.fw; prune();
+        st.rows.forEach(function (r) { st.ids[r[1]] = 1; }); st.gk.forEach(function (r) { st.gids[r[1]] = 1; }); st.fw.forEach(function (r) { st.fids[r[1]] = 1; });
+      }
       var head = Math.max(top, st.done.length ? st.done[0][1] : 0);
       fwd = head + 1; fwdAt = 0; backCount = 0; misses = 0;
       gaps = gapsBelow(st.done, top, t - FILL_MS);
@@ -287,7 +310,8 @@
     if (leader && long) boot(); else pump();
   }
 
-  /* opt: keep(systemId) -> bool (gate kills), keepHs(systemId) -> bool (ganks), onChange(), get(key) / set(key, value) (wcmap: storage),
+  /* opt: keep(systemId) -> bool (gate kills), keepHs(systemId) -> bool (ganks), keepFw(systemId) -> bool (militia kills),
+     onChange(), get(key) / set(key, value) (wcmap: storage),
      background() -> bool (read while hidden); fetch, now, step, wait for tests */
   function init(opt) {
     o = opt;
@@ -318,6 +342,7 @@
     pump();
   }
   function rows() { if (st) prune(); return st ? st.rows : []; }
+  function fwRows() { if (st) prune(); return st ? st.fw : []; }
   // ganks of the last hour, oldest first
   function ganks() {
     if (!st) return [];
@@ -334,6 +359,6 @@
       err: st.err, until: st.until > now() ? st.until : 0, on: on, leader: leader };
   }
 
-  return { init: init, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, status: status,
-    row: row, hsRow: hsRow, gankRows: gankRows, addDone: addDone, gapsBelow: gapsBelow, KEEP_MS: KEEP_MS };
+  return { init: init, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, fwRows: fwRows, status: status,
+    row: row, hsRow: hsRow, fwRow: fwRow, gankRows: gankRows, addDone: addDone, gapsBelow: gapsBelow, KEEP_MS: KEEP_MS };
 });
