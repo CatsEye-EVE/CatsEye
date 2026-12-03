@@ -35,6 +35,9 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0        # history for the sitemap dates (commits and trees only, no old file contents)
+          filter: blob:none
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -94,6 +97,7 @@ jobs:
                   '<meta property="og:site_name" content="Cat\'s Eye">\n'
                   f'<meta property="og:image" content="{base}assets/social.jpg">\n'
                   f'<meta property="og:url" content="{base}">\n'
+                  f'<link rel="canonical" href="{base}">\n'
                   '<meta name="twitter:card" content="summary_large_image">\n')
           page = (site / 'map.html').read_text(encoding='utf-8').replace('<!-- head -->', '<!-- head -->\n' + tags, 1)
           page = page.replace("<title>Cat's Eye</title>", "<title>Cat's Eye: EVE Online map</title>", 1)
@@ -109,21 +113,30 @@ jobs:
               (site / name).write_text(page, encoding='utf-8')
           # guide page: same tags, plus the guide text per language that app/guide.js loads
           guide = {k: v for k, v in tag.items() if re.fullmatch(r'app/guide-[a-z]{2}\.js', k)}
+          LANGS = ('en', 'ko', 'ru', 'ja', 'de', 'es', 'fr')
+          # one address per language; guide.js adds the canonical link for the language it shows
+          alts = ''.join(f'<link rel="alternate" hreflang="{l}" href="{base}guide.html?lang={l}">\n' for l in LANGS)
+          alts += f'<link rel="alternate" hreflang="x-default" href="{base}guide.html?lang=en">\n'
           gtags = ('<meta property="og:title" content="Cat\'s Eye guide">\n'
                    '<meta name="description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
                    '<meta property="og:description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
                    f'<meta property="og:image" content="{base}assets/social.jpg">\n'
-                   f'<meta property="og:url" content="{base}guide.html">\n'
+                   f'<meta property="og:url" content="{base}guide.html">\n' + alts +
                    '<meta name="twitter:card" content="summary_large_image">\n'
                    '<script>window.WC_HASH = ' + json.dumps(guide, separators=(',', ':')) + ';</script>\n')
           g = (site / 'guide.html').read_text(encoding='utf-8').replace('<!-- head -->', '<!-- head -->\n' + gtags, 1)
           (site / 'guide.html').write_text(csp(tagged(g)), encoding='utf-8')
           # sitemap for search engines (robots.txt at the host root points here)
-          import datetime
+          # lastmod: the map's data changes with every build; a guide changes only with its commits
+          import datetime, subprocess
           day = datetime.date.today().isoformat()
-          urls = [base] + [f'{base}guide.html?lang={l}' for l in ('en', 'ko', 'ru', 'ja', 'de', 'es', 'fr')]
+          def changed(*paths):
+              r = subprocess.run(['git', 'log', '-1', '--format=%cs', '--', *paths], capture_output=True, text=True)
+              return r.stdout.strip() or day
+          urls = [(base, day)] + [(f'{base}guide.html?lang={l}', changed('guide.html', 'app/guide.js', f'app/guide-{l}.js', 'assets/guide'))
+                                  for l in LANGS]
           (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-              ''.join(f'  <url><loc>{u}</loc><lastmod>{day}</lastmod></url>\n' for u in urls) + '</urlset>\n', encoding='utf-8')
+              ''.join(f'  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n', encoding='utf-8')
           print(len(tag), 'files tagged')
           PY
           touch _site/.nojekyll

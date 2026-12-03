@@ -44,6 +44,11 @@
     var G = window.WCGuide[lang];
     document.documentElement.lang = lang;
     document.title = G.title;
+    if (/^https?:$/.test(location.protocol)) {   // web: the canonical address is this language's
+      var canon = document.querySelector('link[rel="canonical"]');
+      if (!canon) { canon = document.createElement('link'); canon.rel = 'canonical'; document.head.appendChild(canon); }
+      canon.href = location.origin + location.pathname + '?lang=' + lang;
+    }
     $('gTitle').textContent = G.title;
     $('gSub').textContent = G.sub;
     $('gOpen').textContent = G.open;
