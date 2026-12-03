@@ -523,7 +523,8 @@ def write_js(path, var, obj):
 
 
 # the artifact has no font files beside it; Google Fonts is the stylesheet host artifacts allow
-GOOGLE_FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700'
+GOOGLE_FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700'
+                '&family=IBM+Plex+Sans+KR:wght@400;500;600;700'
                 '&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">\n')
 
 
@@ -533,7 +534,7 @@ def bundle(static, live):
     body = page.split('<!-- body -->')[1].split('<!-- /body -->')[0]
     head = page.split('<!-- head -->')[1].split('<!-- /head -->')[0] + GOOGLE_FONTS
     css = (ROOT / 'app' / 'map.css').read_text(encoding='utf-8')
-    js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('version.js', 'i18n.js', 'coal.js', 'draw.js', 'map.js'))
+    js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('version.js', 'theme.js', 'i18n.js', 'coal.js', 'draw.js', 'map.js'))
     out = ROOT / 'dist' / 'map'
     if out.exists():
         shutil.rmtree(out)

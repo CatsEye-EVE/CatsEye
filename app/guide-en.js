@@ -105,7 +105,8 @@
         'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. There is no login and no ESI sign-in.',
         'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every 3 hours. After one visit the page also opens without a network, with the data of that visit. The browser menu can install it as an app (Add to Home Screen on a phone). On a slow connection the stored page shows after 4 seconds.',
         'The Windows app does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
-        'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.'
+        'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.',
+        'The half-filled circle at the top switches the <b>Color theme</b>: Graphite or Classic, an accent in the colour of one of the four empire factions, and <b>Color blind mode</b>, which shows security as blue (highsec), orange (lowsec) and purple (null).'
       ],
       img: ['phone'],
       tip: 'When a new version is out, the version next to the name in the Windows app turns amber; click it to download.' },

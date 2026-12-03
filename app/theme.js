@@ -1,0 +1,87 @@
+/* Display settings: theme (graphite, the default, or classic), selection colour by faction and colour-blind mode.
+   Stored in localStorage wcmap:theme as {t, a, cvd} and set on <html> as data-theme / data-accent / data-cvd
+   while the head loads, so the first paint already has them. pal() gives the colours drawn outside CSS
+   (map canvas, market charts); map.js and mktview.js read it again after on() fires. */
+(function () {
+  'use strict';
+
+  var THEMES = ['graphite', 'classic'], ACCENTS = ['', 'amarr', 'caldari', 'gallente', 'minmatar'];
+  var KEY = 'wcmap:theme', root = document.documentElement, subs = [];
+
+  // In-game security colours, 0.0 and below .. 1.0; the colour-blind set keeps highsec blue, lowsec orange, null purple.
+  var SEC = ['#8d3264', '#731f1f', '#bb1116', '#ce440f', '#dc6d07', '#f3fd82', '#71e554', '#60dba3', '#4ecef8', '#399aeb', '#2c75e1'];
+  var SEC_CVD = ['#c86fa8', '#b84f14', '#d86b1c', '#e88f2c', '#f0b24a', '#a6d8f8', '#84c5f4', '#68b1ee', '#529ce6', '#3f86dc', '#2f6fd0'];
+
+  var PAL = {
+    graphite: {
+      bg: '#101112', ink: '#f0eeea', good: '#5fae7b', bad: '#e0675c', alarm: '#d94840', amber: '#d39a45',
+      hub: { turnur: '#58b39f', thera: '#b08ad8' }, route: { short: '#6ea8dc', safe: '#5fae7b' },
+      poch: '#d0606b', pochFill: '#a84a54', camp: '#d9822b', avoid: '#e0675c',
+      npc: '#66645f', empire: '#2b2c2f', off: '#232427', neutral: '#8f8c86',
+      heat: ['#43413e', '#8c7650', '#e0873a', '#e23b2e', '#9e0a12'],
+      gate: '150, 147, 141', gateA: [0.4, 0.24],
+      region: 'rgba(228, 225, 219, 0.55)', regionPoch: 'rgba(214, 120, 128, 0.9)', cons: 'rgba(170, 166, 158, 0.85)',
+      sysHi: 'rgba(200, 196, 189, 0.85)', sysLo: 'rgba(236, 233, 228, 0.95)', halo: 'rgba(16, 17, 18, 0.9)',
+      land: [0.07, 0.035], soften: 0.28, indieSat: 40, caps: false, glow: false,
+      chart: { line: '#6ea8dc', band: 'rgba(110, 168, 220, 0.12)', vol: '#3d6a93', volOn: '#6ea8dc', grid: '#242528', surface: '#18191b', cross: '#8f8c86' },
+      heatUp: ['#004c3d', '#00614d', '#00765c', '#00886a'], heatDown: ['#672a24', '#852f28', '#a5342b', '#bf372e'],
+      heatMid: '#2c2d30', heatNone: '#1c1d20'
+    },
+    classic: {
+      bg: '#05070a', ink: '#eef4f7', good: '#5fca86', bad: '#ff6b6b', alarm: '#ff3b30', amber: '#e3a23b',
+      hub: { turnur: '#2fd1c1', thera: '#e45fc8' }, route: { short: '#5fb3e6', safe: '#5fca86' },
+      poch: '#ff4d5e', pochFill: '#c7404f', camp: '#f0932b', avoid: '#ff5c5c',
+      npc: '#5f6577', empire: '#262f3a', off: '#1f2731', neutral: '#8d96a1',
+      heat: ['#3b4249', '#8c7650', '#e0873a', '#e23b2e', '#9e0a12'],
+      gate: '110, 150, 175', gateA: [0.45, 0.28],
+      region: 'rgba(200, 214, 224, 0.7)', regionPoch: 'rgba(255, 120, 130, 0.92)', cons: 'rgba(150, 175, 190, 0.85)',
+      sysHi: 'rgba(185, 200, 210, 0.85)', sysLo: 'rgba(230, 236, 240, 0.95)', halo: 'rgba(5, 7, 10, 0.9)',
+      land: [0.1, 0.05], soften: 0, indieSat: 58, caps: true, glow: true,
+      chart: { line: '#3fa9c6', band: 'rgba(63, 169, 198, 0.12)', vol: '#1f8ab3', volOn: '#4fb8d4', grid: '#1a232a', surface: '#0d1115', cross: '#9aa8b1' },
+      heatUp: ['#004c3d', '#00614d', '#00765c', '#00886a'], heatDown: ['#672a24', '#852f28', '#a5342b', '#bf372e'],
+      heatMid: '#2d3134', heatNone: '#1b1f23'
+    }
+  };
+  // colour-blind mode: good becomes blue, so good/bad and gains/losses differ in hue for every type of colour blindness
+  var CVD = { good: '#5b9bd5', heatUp: ['#1f4a78', '#245d96', '#2a70b3', '#3384cc'] };
+
+  function read() {
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* storage blocked */ }
+    v = v && typeof v === 'object' ? v : {};
+    return { t: THEMES.indexOf(v.t) >= 0 ? v.t : 'graphite', a: ACCENTS.indexOf(v.a) >= 0 ? v.a : '', cvd: v.cvd === true };
+  }
+  var cur = read();
+
+  function apply() {
+    root.setAttribute('data-theme', cur.t);
+    if (cur.a) root.setAttribute('data-accent', cur.a); else root.removeAttribute('data-accent');
+    if (cur.cvd) root.setAttribute('data-cvd', ''); else root.removeAttribute('data-cvd');
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', cur.t === 'classic' ? '#0a0e12' : '#151618');
+  }
+  function notify() { subs.forEach(function (fn) { try { fn(get()); } catch (e) { /* one listener must not stop the rest */ } }); }
+  function get() { return { t: cur.t, a: cur.a, cvd: cur.cvd }; }
+  function set(o) {
+    var next = { t: o.t != null ? o.t : cur.t, a: o.a != null ? o.a : cur.a, cvd: o.cvd != null ? !!o.cvd : cur.cvd };
+    if (THEMES.indexOf(next.t) < 0 || ACCENTS.indexOf(next.a) < 0) return;
+    cur = next;
+    try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch (e) { /* storage blocked: this page only */ }
+    apply(); notify();
+  }
+  function pal() {
+    var b = PAL[cur.t], p = {}, k;
+    for (k in b) p[k] = b[k];
+    p.sec = SEC;
+    if (cur.cvd) { p.good = CVD.good; p.heatUp = CVD.heatUp; p.sec = SEC_CVD; }
+    p.accent = (getComputedStyle(root).getPropertyValue('--accent') || '').trim() || p.ink;
+    return p;
+  }
+  function on(fn) { subs.push(fn); }
+
+  apply();
+  // another tab changed the setting
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { cur = read(); apply(); notify(); } });
+
+  window.WCTheme = { get: get, set: set, pal: pal, on: on, themes: THEMES.slice(), accents: ACCENTS.slice() };
+})();

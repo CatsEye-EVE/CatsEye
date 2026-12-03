@@ -36,6 +36,11 @@ Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos person
 Idiomas: inglés, coreano, ruso, japonés, alemán, español y francés. La página se abre en el idioma del navegador
 si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.
 
+**Tema de color** (el círculo medio relleno de arriba): Grafito por defecto, o Clásico, el aspecto cian de
+versiones anteriores. El acento puede seguir a una de las cuatro facciones imperiales. El modo para daltónicos
+muestra lo bueno y lo malo en azul y rojo, y la seguridad en azul (highsec), naranja (lowsec) y morado
+(nullsec).
+
 ## Mapa
 
 | Modo | El color muestra |

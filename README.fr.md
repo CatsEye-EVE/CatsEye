@@ -36,6 +36,11 @@ Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune do
 Langues : anglais, coréen, russe, japonais, allemand, espagnol et français. La page s’ouvre dans la langue du
 navigateur si c’est l’une des sept, sinon en anglais ; le menu en forme de globe la change.
 
+**Thème de couleur** (le cercle à moitié rempli en haut) : Graphite par défaut, ou Classique, l’aspect cyan
+des versions précédentes. L’accent peut suivre l'une des quatre factions impériales. Le mode daltonisme
+affiche le bon et le mauvais en bleu et rouge, et la sécurité en bleu (highsec), orange (lowsec) et violet
+(nullsec).
+
 ## Carte
 
 | Mode | La couleur montre |

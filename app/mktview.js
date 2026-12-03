@@ -13,7 +13,7 @@
   function langSrc(l) { return LIDX[l] != null && l !== 'en' ? 'data/items_' + l + '.js' : null; }
   var HISTORY_ROWS = 100;
   var ICON = 'https://images.evetech.net/types/';
-  var C = { line: '#3fa9c6', band: 'rgba(63, 169, 198, 0.12)', vol: '#1f8ab3', volOn: '#4fb8d4', grid: '#1a232a', surface: '#0d1115' };
+  var C = {};   // chart colours of the current theme (app/theme.js), set by applyTheme()
   // Common lists: market groups (all items below them when deep) or fixed types.
   var QUICK = [
     { key: 'min', mg: [1857] },                 // Minerals
@@ -452,8 +452,12 @@
   // data/heat.json from tools/build_heat.py; colours checked with the dataviz validator on #0d1115 (dark): equal
   // lightness steps per arm, green leaned toward teal for deuteranopes, the signed change printed on every tile
   var heat = null, heatP = null, heatSpan = 1, heatTable = false, heatW = 0, heatMainH = 0, heatFontWait = false;
-  var HEAT_UP = ['#004c3d', '#00614d', '#00765c', '#00886a'], HEAT_DOWN = ['#672a24', '#852f28', '#a5342b', '#bf372e'];
-  var HEAT_MID = '#2d3134', HEAT_NONE = '#1b1f23', HEAT_BINS = { 1: [0.5, 2, 5, 10], 7: [1, 4, 10, 20] };
+  var HEAT_UP, HEAT_DOWN, HEAT_MID, HEAT_NONE, HEAT_BINS = { 1: [0.5, 2, 5, 10], 7: [1, 4, 10, 20] };
+  function applyTheme() {
+    var p = window.WCTheme.pal();
+    C = p.chart; HEAT_UP = p.heatUp; HEAT_DOWN = p.heatDown; HEAT_MID = p.heatMid; HEAT_NONE = p.heatNone;
+  }
+  applyTheme();
   function loadHeat() {
     if (heat) return Promise.resolve(heat);
     if (!heatP) heatP = fetch(api.heatSrc).then(function (r) { if (!r.ok) throw new Error('heat.json ' + r.status); return r.json(); })
@@ -1197,7 +1201,7 @@
       lz.textContent = day(rows[n - 1][0], { month: 'short', day: 'numeric' });
     }
     // hover: crosshair across both plots, a dot on the line, the day's numbers in a tooltip
-    var cross = el('line', { x1: 0, x2: 0, y1: MT, y2: VY0 + VH, stroke: '#9aa8b1', 'stroke-width': 1, visibility: 'hidden' }, svg);
+    var cross = el('line', { x1: 0, x2: 0, y1: MT, y2: VY0 + VH, stroke: C.cross, 'stroke-width': 1, visibility: 'hidden' }, svg);
     var dot = el('circle', { r: 4, fill: C.line, stroke: C.surface, 'stroke-width': 2, visibility: 'hidden' }, svg);
     var hit = el('rect', { x: ML, y: MT, width: pw, height: VY0 + VH - MT, fill: 'transparent' }, svg);
     box.appendChild(svg);
@@ -1315,5 +1319,9 @@
     if (!shown) { searchIdx = null; return; }
     ensureData().then(function () { renderHubs(); renderNav(); renderPage(); });
   }
-  window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang, pageKey: pageKey, goPage: goPage };
+  function setTheme() {
+    applyTheme();
+    if (inited && shown) ensureData().then(function () { renderHubs(); renderNav(); renderPage(); });
+  }
+  window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage };
 })();

@@ -18,14 +18,9 @@
     { id: 'cap', base: 3.5 }, { id: 'cmd', base: 3.75 }, { id: 'lancer', base: 4.0 }, { id: 'super', base: 3.0 }, { id: 'blops', base: 4.0 }, { id: 'jf', base: 5.0 }
   ];
   var SIZES = ['small', 'medium', 'large', 'xlarge', 'capital'];   // EVE-Scout max_ship_size
-  var HUB = { turnur: { color: '#2fd1c1' }, thera: { color: '#e45fc8' } };
-  var ROUTE = { short: '#5fb3e6', safe: '#5fca86' };
-  var POCH = '#ff4d5e', POCH_FILL = '#c7404f', CAMP = '#f0932b', AVOID = '#ff5c5c';
+  // colours of the current theme (app/theme.js), set by applyPalette()
+  var P = {}, HUB = { turnur: {}, thera: {} }, ROUTE = {}, POCH, POCH_FILL, CAMP, AVOID, SEC, HEAT, NPC, EMPIRE, OFF, NEUTRAL;
   var HOME = ['Niarja', 'Archee', 'Kino'], BORDER = ['Senda', 'Ahtila', 'Arvasaras', 'Sakenta', 'Urhinichi', 'Otanuomi'];
-  // In-game security colours, 0.0 and below .. 1.0.
-  var SEC = ['#8d3264', '#731f1f', '#bb1116', '#ce440f', '#dc6d07', '#f3fd82', '#71e554', '#60dba3', '#4ecef8', '#399aeb', '#2c75e1'];
-  var HEAT = ['#3b4249', '#8c7650', '#e0873a', '#e23b2e', '#9e0a12'];   // little → a lot: colourless grey to deep red
-  var NPC = '#5f6577', EMPIRE = '#262f3a', OFF = '#1f2731', NEUTRAL = '#8d96a1';
   var BM_PALETTE = ['#ff6b6b', '#ff9f43', '#f2c14e', '#9fd65a', '#3ecf8e', '#22d3ee', '#4aa8ff', '#9a86ff', '#f472b6', '#e4e8f5'];
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
   var CARD_DEFAULT = { info: true, measure: true, jump: true, bm: true, agents: false, wh: false, camp: false, legend: true, source: false };
@@ -110,15 +105,31 @@
   function factionName(fid) { var f = L.f && L.f[fid]; return Array.isArray(f) ? (f[LI[lang]] || f[1]) : (f || String(fid)); }
   var indieCache = {};
   function indieColor(id) {   // independent alliances: one colour each (golden-angle hues)
-    if (!indieCache[id]) { var h = Math.round(((id * 0.6180339887) % 1) * 360); indieCache[id] = 'hsl(' + h + ', 58%, 62%)'; }
+    if (!indieCache[id]) { var h = Math.round(((id * 0.6180339887) % 1) * 360); indieCache[id] = 'hsl(' + h + ', ' + P.indieSat + '%, 62%)'; }
     return indieCache[id];
+  }
+  // coalition colours pulled toward warm grey by the theme's soften share
+  function tone(hex) {
+    var m = /^#([0-9a-f]{6})$/i.exec(hex || ''), f = P.soften || 0;
+    if (!m || !f) return hex;
+    var n = parseInt(m[1], 16), g = [150, 147, 141], c = [n >> 16 & 255, n >> 8 & 255, n & 255];
+    return '#' + c.map(function (v, i) { return ('0' + Math.round(v * (1 - f) + g[i] * f).toString(16)).slice(-2); }).join('');
+  }
+  function applyPalette() {
+    P = window.WCTheme.pal();
+    HUB.turnur.color = P.hub.turnur; HUB.thera.color = P.hub.thera;
+    ROUTE.short = P.route.short; ROUTE.safe = P.route.safe;
+    POCH = P.poch; POCH_FILL = P.pochFill; CAMP = P.camp; AVOID = P.avoid;
+    SEC = P.sec; HEAT = P.heat; NPC = P.npc; EMPIRE = P.empire; OFF = P.off; NEUTRAL = P.neutral;
+    indieCache = {};
+    coal.list.forEach(function (c) { c.color = tone(c.base); });
   }
   // a name that opens its zKillboard page (alliance, corporation, location, system)
   function zk(kind, id, text) {
     if (!id) return esc(text);
     return '<a class="zk" href="https://zkillboard.com/' + kind + '/' + id + '/" target="_blank" rel="noopener" title="zKillboard">' + esc(text) + '</a>';
   }
-  function allianceColor(a) { return a.coal ? a.coal.color : (coalColors[a.name] || indieColor(a.id)); }
+  function allianceColor(a) { return a.coal ? a.coal.color : (coalColors[a.name] ? tone(coalColors[a.name]) : indieColor(a.id)); }
   function hoursLeft(iso) { return (Date.parse(iso) - Date.now()) / 3600000; }
   function leftText(h) { return h < 1 ? t('lessHour') : t('hours', Math.floor(h)); }
   function link(i, text) { return '<button type="button" class="link" data-go="' + i + '">' + esc(text == null ? nm(S[i]) : text) + '</button>'; }
@@ -176,6 +187,7 @@
     coalColors = (cl && cl.colors) || {};
     coal = window.WCCoal ? window.WCCoal.assign(L, cl) : { list: [], of: {}, held: [] };
     coal.cl = cl;
+    coal.list.forEach(function (c) { c.base = c.color; c.color = tone(c.base); });
     alliances.forEach(function (a, i) { var k = coal.of[i]; a.coal = k === undefined ? null : coal.list[k]; });
     coalSpots = coalLabelSpots();
     camps = (L.camp || []).map(function (c) {
@@ -825,7 +837,7 @@
       for (var q = 0; q < S.length; q++) {
         var cs = S[q];
         if (!cs.sov || !cs.sov.a || !vis(cs) || colorHidden(cs)) continue;
-        ctx.globalAlpha = cs.sov.a.coal ? 0.1 : 0.05;
+        ctx.globalAlpha = cs.sov.a.coal ? P.land[0] : P.land[1];
         ctx.fillStyle = cs.sov.a.coal ? cs.sov.a.coal.color : NEUTRAL;
         ctx.beginPath(); ctx.arc(sx(cs), sy(cs), gr, 0, Math.PI * 2); ctx.fill();
       }
@@ -834,7 +846,7 @@
 
     // gates
     ctx.lineWidth = k > 6 ? 1.1 : k > 2 ? 0.8 : 0.5;
-    ctx.strokeStyle = 'rgba(110, 150, 175, ' + (k > 6 ? 0.45 : 0.28) + ')';
+    ctx.strokeStyle = 'rgba(' + P.gate + ', ' + (k > 6 ? P.gateA[0] : P.gateA[1]) + ')';
     ctx.beginPath();
     for (var g = 0; g < M.g.length; g += 2) {
       var a = S[M.g[g]], b = S[M.g[g + 1]];
@@ -910,7 +922,7 @@
     // jump drive paths: the other choice faint, the chosen one on top
     if (state.hopsAlt && state.hopsAlt.length > 1) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(227, 162, 59, 0.38)'; ctx.lineWidth = 1.5; ctx.setLineDash([2, 4]);
+      ctx.strokeStyle = alpha(P.amber, 0.38); ctx.lineWidth = 1.5; ctx.setLineDash([2, 4]);
       ctx.beginPath();
       state.hopsAlt.forEach(function (i, n) { var s = S[i]; if (n) ctx.lineTo(sx(s), sy(s)); else ctx.moveTo(sx(s), sy(s)); });
       ctx.stroke();
@@ -918,15 +930,15 @@
     }
     if (state.hops && state.hops.length > 1) {
       ctx.save();
-      ctx.strokeStyle = '#e3a23b'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = P.amber; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
       ctx.beginPath();
       state.hops.forEach(function (i, n) { var s = S[i]; if (n) ctx.lineTo(sx(s), sy(s)); else ctx.moveTo(sx(s), sy(s)); });
       ctx.stroke();
       ctx.setLineDash([]);
       state.hops.forEach(function (i) {
         ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), 6, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(227, 162, 59, 0.22)'; ctx.fill();
-        ctx.strokeStyle = '#e3a23b'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = alpha(P.amber, 0.22); ctx.fill();
+        ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.stroke();
       });
       ctx.restore();
     }
@@ -945,8 +957,8 @@
       ctx.fillStyle = nodeColor(s);
       var fwr = fwMode ? (s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75) : 0;
       ctx.beginPath(); ctx.arc(sx(s), sy(s), mark ? rad + 2.5 : fwr || (act ? rad * 0.8 : rad), 0, Math.PI * 2); ctx.fill();
-      if (fwMode && s.fwx && s.fwx[2] >= 2) { ctx.strokeStyle = 'rgba(240, 244, 247, 0.9)'; ctx.lineWidth = 1.3; ctx.stroke(); }
-      if (outline && s.sov && s.sov.a && (!s.sov.a.coal || s.sov.a.coal.solo)) { ctx.strokeStyle = 'rgba(235, 240, 245, 0.85)'; ctx.lineWidth = 1.1; ctx.stroke(); }
+      if (fwMode && s.fwx && s.fwx[2] >= 2) { ctx.strokeStyle = alpha(P.ink, 0.9); ctx.lineWidth = 1.3; ctx.stroke(); }
+      if (outline && s.sov && s.sov.a && (!s.sov.a.coal || s.sov.a.coal.solo)) { ctx.strokeStyle = alpha(P.ink, 0.85); ctx.lineWidth = 1.1; ctx.stroke(); }
     }
     // activity: bigger and redder with more, the biggest drawn last so they stay on top
     busy.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (e) {
@@ -954,7 +966,7 @@
       ctx.globalAlpha = dimmed && !state.inRange.has(e[1]) && e[1] !== state.sel ? 0.16 : 0.9;
       ctx.fillStyle = ramp(q);
       ctx.beginPath(); ctx.arc(sx(x), sy(x), actRadius(rad, q), 0, Math.PI * 2); ctx.fill();
-      if (q > 0.45) { ctx.strokeStyle = q > 0.7 ? 'rgba(255, 196, 186, 0.6)' : 'rgba(5, 7, 10, 0.7)'; ctx.lineWidth = 1; ctx.stroke(); }
+      if (q > 0.45) { ctx.strokeStyle = q > 0.7 ? 'rgba(255, 196, 186, 0.6)' : alpha(P.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
     });
     ctx.globalAlpha = 1;
 
@@ -994,7 +1006,7 @@
     if (!bmMode) marks.forEach(function (m) {
       var s = S[m.i]; if (!vis(s)) return;
       ctx.save(); ctx.translate(sx(s), sy(s)); ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = m.it.c; ctx.strokeStyle = '#05070a'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = m.it.c; ctx.strokeStyle = P.bg; ctx.lineWidth = 1.5;
       ctx.fillRect(-4.5, -4.5, 9, 9); ctx.strokeRect(-4.5, -4.5, 9, 9);
       ctx.restore();
     });
@@ -1016,7 +1028,7 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (campTags.length) {
       ctx.font = '800 11px ' + uiFont();
-      campTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + rad + 14, '#ff6b5e', 13); });
+      campTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + rad + 14, P.bad, 13); });
     }
     if (state.mode === 'coal' && k < 3.5) {
       coalSpots.forEach(function (p) {
@@ -1036,14 +1048,14 @@
       regionsBySize.forEach(function (rg) {
         var x = rg.x * k + view.ox, y = rg.y * k + view.oy;
         if (x < -80 || x > W + 80 || y < -20 || y > H + 20) return;
-        label(caps(nm(rg)), x, y, rg.en === 'Pochven' ? 'rgba(255, 120, 130, 0.92)' : 'rgba(200, 214, 224, 0.7)', 16);
+        label(caps(nm(rg)), x, y, rg.en === 'Pochven' ? P.regionPoch : P.region, 16);
       });
     } else if (k < 6) {
       ctx.font = '500 11px ' + uiFont();
       cons.forEach(function (c) {
         var x = c.x * k + view.ox, y = c.y * k + view.oy;
         if (x < -60 || x > W + 60 || y < -20 || y > H + 20) return;
-        label(nm(c), x, y, 'rgba(150, 175, 190, 0.85)', 15);
+        label(nm(c), x, y, P.cons, 15);
       });
     } else {
       ctx.font = '500 11px ' + uiFont();
@@ -1051,7 +1063,7 @@
         var x2 = S[j];
         if (!vis(x2)) continue;
         if (dimmed && !state.inRange.has(j) && j !== state.sel) continue;
-        label(nm(x2), sx(x2), sy(x2) + rad + 8, x2.ds >= 0.5 ? 'rgba(185, 200, 210, 0.85)' : 'rgba(230, 236, 240, 0.95)', 13);
+        label(nm(x2), sx(x2), sy(x2) + rad + 8, x2.ds >= 0.5 ? P.sysHi : P.sysLo, 13);
       }
     }
     if (k >= 2.2) {
@@ -1063,15 +1075,15 @@
       ctx.textAlign = 'center';
     }
 
-    ring(state.start, '#5fca86', 9);
-    ring(state.goal, '#ff6b6b', 9);
+    ring(state.start, P.good, 9);
+    ring(state.goal, P.bad, 9);
     if (state.toThera) ring(theraEntrance(state.routes.short), HUB.thera.color, 9);
     if (state.fromThera) ring(theraExit(state.routes.short), HUB.thera.color, 9);
-    ring(state.sel, '#e8f1f5', 12);
-    ring(state.menu, '#4fb8d4', 15);
+    ring(state.sel, P.ink, 12);
+    ring(state.menu, P.accent, 15);
     if (window.WCDraw && drawReady) { ctx.save(); window.WCDraw.paint(ctx); ctx.restore(); }
   }
-  function caps(s) { return lang === 'ko' || lang === 'ja' ? s : String(s).toUpperCase(); }
+  function caps(s) { return !P.caps || lang === 'ko' || lang === 'ja' ? s : String(s).toUpperCase(); }
   function seg(l) { ctx.beginPath(); if (l.a === THERA || l.b === THERA) return; ctx.moveTo(sx(S[l.a]), sy(S[l.a])); ctx.lineTo(sx(S[l.b]), sy(S[l.b])); }
   function ring(i, color, r) {
     if (i < 0) return;
@@ -1089,7 +1101,7 @@
     halo(text, x, y, color);
   }
   function halo(text, x, y, color) {
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5, 7, 10, 0.9)'; ctx.strokeText(text, x, y);
+    ctx.lineWidth = 3; ctx.strokeStyle = P.halo; ctx.strokeText(text, x, y);
     ctx.fillStyle = color; ctx.fillText(text, x, y);
   }
   var fontName = null;
@@ -1553,15 +1565,15 @@
     var z = Math.max(0, Math.min(1, Math.log(Math.max(k, 1)) / Math.log(5))), grow = 1.7 - 0.7 * z;
     var r = (hot ? 6.5 : 5) * grow * (onRoute ? 1.2 : 1), cx = x + rad + r * 0.5, cy = y - rad - r * 0.55;
     if (onRoute && hot) {
-      ctx.strokeStyle = 'rgba(255, 59, 48, 0.95)'; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = alpha(P.alarm, 0.95); ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(x, y, rad + 7, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.95, cy + r * 0.75); ctx.lineTo(cx - r * 0.95, cy + r * 0.75); ctx.closePath();
     ctx.save();
-    if (hot) { ctx.shadowColor = 'rgba(255, 59, 48, 0.7)'; ctx.shadowBlur = 6 * grow; }
-    ctx.fillStyle = hot ? '#ff3b30' : '#e3a23b'; ctx.fill();
+    if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6 * grow; }
+    ctx.fillStyle = hot ? P.alarm : P.amber; ctx.fill();
     ctx.restore();
-    ctx.lineWidth = 1.2 + 0.6 * (grow - 1); ctx.strokeStyle = '#05070a'; ctx.stroke();
+    ctx.lineWidth = 1.2 + 0.6 * (grow - 1); ctx.strokeStyle = P.bg; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.max(7, Math.round(r * 1.15)) + 'px ' + uiFont();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('!', cx, cy + r * 0.2);
@@ -1580,9 +1592,9 @@
   // scope: ring with four ticks, red for a gank in the last 15 min or 2+ in 30 min, amber within the hour
   function gankMark(x, y, rad, hot, onRoute, k) {
     var z = Math.max(0, Math.min(1, Math.log(Math.max(k, 1)) / Math.log(5))), grow = 1.7 - 0.7 * z;
-    var r = (hot ? 5.5 : 4.3) * grow * (onRoute ? 1.2 : 1), cx = x + rad + r * 0.6, cy = y - rad - r * 0.6, col = hot ? '#ff3b30' : '#e3a23b';
+    var r = (hot ? 5.5 : 4.3) * grow * (onRoute ? 1.2 : 1), cx = x + rad + r * 0.6, cy = y - rad - r * 0.6, col = hot ? P.alarm : P.amber;
     if (onRoute && hot) {
-      ctx.strokeStyle = 'rgba(255, 59, 48, 0.95)'; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = alpha(P.alarm, 0.95); ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(x, y, rad + 7, 0, Math.PI * 2); ctx.stroke();
     }
     var ticks = function () {
@@ -1592,8 +1604,8 @@
     };
     ctx.save();
     ctx.lineCap = 'round';
-    ticks(); ctx.strokeStyle = '#05070a'; ctx.lineWidth = (1.9 + 0.6 * (grow - 1)) + 2.2; ctx.stroke();
-    if (hot) { ctx.shadowColor = 'rgba(255, 59, 48, 0.7)'; ctx.shadowBlur = 6 * grow; }
+    ticks(); ctx.strokeStyle = P.bg; ctx.lineWidth = (1.9 + 0.6 * (grow - 1)) + 2.2; ctx.stroke();
+    if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6 * grow; }
     ticks(); ctx.strokeStyle = col; ctx.lineWidth = 1.9 + 0.6 * (grow - 1); ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.2, r * 0.22), 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
@@ -2578,7 +2590,7 @@
     if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
     if (drawReady) window.WCDraw.setLang();
     if (window.WCPromo) window.WCPromo.setLang();
-    renderOnline(); renderOnlinePop();
+    renderOnline(); renderOnlinePop(); renderLookPop();
   }
 
   // ---------- views: the map or the price tab ----------
@@ -2611,7 +2623,7 @@
   // ---------- back gesture and back button: steps inside the page are browser history entries ----------
   // an entry holds {v: view, pg: market page, sel: selected system id, sh: phone sheet open, ov: open popup};
   // opening something pushes an entry, closing it goes back to the entry below, another selection replaces the top
-  var OVERLAYS = ['ctx', 'mfee', 'freshPop', 'onlinePop', 'drawRoom'];
+  var OVERLAYS = ['ctx', 'mfee', 'freshPop', 'onlinePop', 'lookPop', 'drawRoom'];
   var nav = { on: false, applying: false, sched: false, pend: 0, queued: false, idx: 0, stack: [] };
   function phoneSheet() { return !!window.matchMedia && window.matchMedia('(max-width: 860px)').matches; }
   function openOverlay() {
@@ -2754,6 +2766,55 @@
     pop.innerHTML = '<p>' + esc(off ? t('online.offTitle') : onlineN == null ? t('online.wait') : onlineText('online.title')) + '</p>' +
       '<p class="note">' + esc(t('online.note')) + '</p>' +
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
+  }
+  // ---------- colour theme: graphite or classic, faction accent, colour-blind mode (app/theme.js) ----------
+  var FAC_ACCENT = { amarr: 500003, caldari: 500001, gallente: 500004, minmatar: 500002 };
+  function closeLook() { $('lookPop').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }
+  function initLook() {
+    var b = $('look'), pop = $('lookPop');
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      pop.hidden = !pop.hidden; b.setAttribute('aria-expanded', String(!pop.hidden));
+      renderLookPop();
+    });
+    pop.addEventListener('click', function (e) {
+      e.stopPropagation();   // the window is redrawn below, so the target is gone by the time a document handler looks
+      var x = e.target.closest('[data-look-t], [data-look-a]');
+      if (!x) return;
+      if (x.hasAttribute('data-look-t')) window.WCTheme.set({ t: x.getAttribute('data-look-t') });
+      else window.WCTheme.set({ a: x.getAttribute('data-look-a') });
+    });
+    pop.addEventListener('change', function (e) { if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked }); });
+    document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.look-box')) closeLook(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeLook(); b.focus(); } });
+    window.WCTheme.on(function () {
+      applyPalette(); fontName = null;
+      renderAll(); draw();
+      if (window.WCMktView && curView === 'mkt') window.WCMktView.setTheme();
+      renderLookPop();
+    });
+    renderLookPop();
+  }
+  function renderLookPop() {
+    var pop = $('lookPop'), b = $('look');
+    if (!pop) return;
+    b.title = t('look.title');
+    if (pop.hidden) return;
+    var c = window.WCTheme.get(), f = document.activeElement, keep = '';
+    if (f && pop.contains(f)) keep = f.id ? '#' + f.id : f.hasAttribute('data-look-t') ? '[data-look-t="' + f.getAttribute('data-look-t') + '"]' : f.hasAttribute('data-look-a') ? '[data-look-a="' + f.getAttribute('data-look-a') + '"]' : '';
+    var seg = window.WCTheme.themes.map(function (k) {
+      return '<button type="button" data-look-t="' + k + '" aria-pressed="' + (c.t === k) + '">' + esc(t('look.' + k)) + '</button>';
+    }).join('');
+    var acc = window.WCTheme.accents.map(function (k) {
+      var name = k ? factionName(FAC_ACCENT[k]) : t('look.accentDef');
+      return '<button type="button" data-look-a="' + k + '" aria-pressed="' + (c.a === k) + '"><i' + (k ? ' class="' + k + '"' : '') + '></i><span>' + esc(name) + '</span></button>';
+    }).join('');
+    pop.innerHTML = '<h3>' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+      '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
+      '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
+      '<p class="note">' + esc(t('look.cvdNote')) + '</p>';
+    var n = keep && pop.querySelector(keep);
+    if (n) n.focus();
   }
   // web build only (pages.yml sets WC_HASH): a service worker keeps the content-tagged files (app/sw.js)
   function initCache() {
@@ -3121,6 +3182,7 @@
 
   function start(m, l) {
     M = m; L = l;
+    applyPalette();
     lang = load('lang', null) || defaultLang();
     if (LANGS.indexOf(lang) < 0) lang = 'en';
     state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
@@ -3157,6 +3219,7 @@
     initCache();
     initDraw();
     initPromo();
+    initLook();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
     if (applyShare(location.hash)) clearHash();

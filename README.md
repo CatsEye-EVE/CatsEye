@@ -34,6 +34,10 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 Languages: English, Korean, Russian, Japanese, German, Spanish, French. The page opens in your browser's
 language when it is one of the seven, otherwise in English; the globe menu switches it.
 
+**Color theme** (the half-filled circle at the top): Graphite by default, or Classic, the cyan look of earlier
+versions. The accent can follow one of the four empire factions. Color blind mode shows good and bad in blue
+and red, and security as blue (highsec), orange (lowsec) and purple (null).
+
 ## Map
 
 | Mode | Colour shows |
