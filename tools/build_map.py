@@ -10,7 +10,9 @@ Output
   data/sysinfo.js   WC_SYS, planets, moons, belts and NPC stations for the system card
   data/gates.js     WC_GATES, stargates of low/null systems for gate camps: {v, u: metres per unit, g: [id step,
                     destination systemId - 30000000, x, y, z (in u), ...]} flat, ids ascending (first step = the id)
-  dist/map/         with --bundle: the claude.ai artifact (index.html with CSS/JS inline, map-static.json,
+  data/ships.js     WC_SHIPS, published ships and capsules for killmail rows: {v, sde, g: [[groupId, names]],
+                    t: [[typeId, group index, names]]}, a type name equal to the English one is 0
+  dist/map/        with --bundle: the claude.ai artifact (index.html with CSS/JS inline, map-static.json,
                     map-live.json, sysinfo.json)
 
 Scope: k-space reachable from Jita by gates, plus Pochven (above Exordium on CCP's 2D map). No J-space, no
@@ -595,6 +597,24 @@ def build_gates(zf, static):
     return {'v': 1, 'u': 10000, 'g': flat}
 
 
+def build_ships(zf):
+    """Published ships and capsules (category 6) for killmail rows, names in LANGS order.
+    g: [[groupId, names...]]; t: [[typeId, group index, names...]], a name equal to the English one is 0."""
+    groups = {g['_key']: g for g in jl(zf, 'groups.jsonl') if g.get('categoryID') == 6}
+    types = sorted((o for o in jl(zf, 'types.jsonl') if o.get('published') and o.get('groupID') in groups),
+                   key=lambda o: o['_key'])
+    used = sorted({o['groupID'] for o in types}, key=lambda g: groups[g]['name'].get('en', ''))
+    gi = {g: k for k, g in enumerate(used)}
+    en_k = LANGS.index('en')
+
+    def row(names):
+        return [x if k == en_k or x != names[en_k] else 0 for k, x in enumerate(names)]
+
+    return {'v': 1, 'sde': '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3],
+            'g': [[g] + lang_names(groups[g]['name']) for g in used],
+            't': [[o['_key'], gi[o['groupID']]] + row(lang_names(o['name'])) for o in types]}
+
+
 def write_js(path, var, obj):
     path.write_text(f'window.{var}=' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
 
@@ -639,8 +659,11 @@ def main():
     with zipfile.ZipFile(args.sde) as zf:
         static, systems, faction_ko = build_static(zf)
         items, item_names = build_items(zf)
+        ships = build_ships(zf)
         sysinfo = build_sysinfo(zf, [r[0] for r in static['s']])
         gates = build_gates(zf, static)
+    write_js(ROOT / 'data' / 'ships.js', 'WC_SHIPS', ships)
+    print('ships', len(ships['t']), 'groups', len(ships['g']))
     write_js(ROOT / 'data' / 'sysinfo.js', 'WC_SYS', sysinfo)
     write_js(ROOT / 'data' / 'gates.js', 'WC_GATES', gates)
     print('stargates (low/null)', len(gates['g']) // 5)

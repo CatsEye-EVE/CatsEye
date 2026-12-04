@@ -58,6 +58,7 @@
       </select>
       <div class="layers" role="group" aria-label="Overlays">
         <button type="button" class="layer" data-layer="gatecamp" aria-pressed="true"><span class="dot gatecamp"></span><span data-t="layer.gatecamp">Gate camps</span><span class="layer-n" id="gcCount" hidden></span></button>
+        <button type="button" class="layer" data-layer="kills" aria-pressed="true"><span class="dot kills"></span><span data-t="layer.kills">Live kills</span><span class="layer-n" id="warCount" hidden></span></button>
         <button type="button" class="layer" data-layer="thera" aria-pressed="true"><span class="dot thera"></span><span data-t="layer.thera">Thera</span></button>
         <button type="button" class="layer" data-layer="turnur" aria-pressed="true"><span class="dot turnur"></span><span data-t="layer.turnur">Turnur</span></button>
         <button type="button" class="layer" data-layer="camp" aria-pressed="false"><span class="dot camp"></span><span data-t="layer.camp">Sov fights</span></button>
@@ -207,6 +208,28 @@
       </div>
     </details>
 
+    <details class="card" id="liveCard" data-key="live">
+      <summary><span class="card-title" data-t="card.live">Live fights</span><span class="card-sum" id="liveSum"></span></summary>
+      <div class="card-body" id="liveBox"></div>
+    </details>
+
+    <details class="card" id="followCard" data-key="follow">
+      <summary><span class="card-title" data-t="card.follow">Tracking</span><span class="card-sum" id="followSum"></span></summary>
+      <div class="card-body">
+        <div class="fo-add actions"><input type="text" id="followIn" class="end-in" spellcheck="false" autocomplete="off" maxlength="60" data-tp="fo.ph" data-ta="fo.ph"><button type="button" id="followGo" data-t="fo.add">Track</button></div>
+        <p class="note fo-msg" id="followMsg" role="status" hidden></p>
+        <ul class="fo-list" id="followList"></ul>
+        <label class="check"><input type="checkbox" id="foAlert"> <span data-t="fo.alert">Alert me when they show up on a killmail</span></label>
+        <p class="note" data-t="fo.note"></p>
+        <details class="tip dc-box">
+          <summary data-t="dc.title">Discord alerts</summary>
+          <div class="fo-add actions"><input type="url" id="dcHook" class="end-in" spellcheck="false" autocomplete="off" data-tp="dc.ph" data-ta="dc.title"><button type="button" id="dcTest" data-t="dc.test">Test</button></div>
+          <p class="note" id="dcMsg" role="status" hidden></p>
+          <p class="note" data-t="dc.note"></p>
+        </details>
+      </div>
+    </details>
+
     <details class="card" id="bmCard" data-key="bm">
       <summary><span class="card-title" data-t="card.bm">Bookmarks</span><span class="card-sum" id="bmSum"></span></summary>
       <div class="card-body">
@@ -249,6 +272,11 @@
     <details class="card" id="campCard" data-key="camp">
       <summary><span class="card-title" data-t="card.camp">Sovereignty fights</span><span class="card-sum" id="campSum"></span></summary>
       <div class="card-body" id="campList"></div>
+    </details>
+
+    <details class="card" id="fwCard" data-key="fw">
+      <summary><span class="card-title" data-t="card.fw">Faction warfare</span><span class="card-sum" id="fwSum"></span></summary>
+      <div class="card-body" id="fwBox"></div>
     </details>
 
     <details class="card" id="legendCard" data-key="legend">
@@ -298,6 +326,7 @@
 <script src="data/map_live.js"></script>
 <script src="app/live.js"></script>
 <script src="app/killfeed.js"></script>
+<script src="app/livewar.js"></script>
 <script src="app/coal.js"></script>
 <script src="app/mkt.js"></script>
 <script src="app/mktview.js"></script>

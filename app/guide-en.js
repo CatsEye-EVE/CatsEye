@@ -4,9 +4,9 @@
   open: 'Open the map', toc: 'Contents', ex: 'Example', tip: 'Tip', lang: 'Language',
   sections: [
     { id: 'start', h: 'Getting started',
-      p: ['Cat\'s Eye comes as a web page that needs no install and as a Windows app that reads 90 days of killmails on your own PC. Both look the same.'],
+      p: ['Cat\'s Eye comes as a web page that needs no install and as a desktop app for Windows, macOS and Linux that reads 90 days of killmails on your own PC. Both look the same.'],
       list: [
-        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, bookmarks) and the layers (gate camps and ganks, Thera, Turnur, sov fights, Pochven exits).',
+        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, bookmarks) and the layers (gate camps and ganks, live kills, Thera, Turnur, sov fights, Pochven exits).',
         'At the <b>top right</b>, the LIVE badge says how fresh the data is; click it for the time each part is from and the server time (EVE). The person icon with a number is how many people have Cat\'s Eye open, the two-person icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> stacks windows such as the system card, the route and the jump route. The buttons at its top take you straight to a window.'
@@ -45,6 +45,31 @@
         'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.'
       ],
       tip: 'Names go only to CCP\'s ESI to look up their affiliation and are not stored anywhere.' },
+    { id: 'live', h: 'Live kills and fights',
+      p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost.'],
+      list: [
+        '<b>Fights</b>: six or more ships lost in one system with no gap over 10 minutes, and losses on both sides, make a fight; one-sided losses need 15 ships. A fight in progress gets a red ring and a "Fight N" tag. Open it in the <b>Live fights</b> window for both sides\' alliances and corporations, pilot counts, ships and ISK lost, and the zKill battle report.',
+        '<b>Roaming gangs</b>: the same pilots on several killmails within 45 minutes form one gang. A gang with kills in two or more systems is drawn as a path with an arrow. Up to 10 gangs that moved in the last 30 minutes are shown; <b>Show on map</b> in the list highlights one.',
+        '<b>Route warning</b>: a roaming gang on your route or within 3 jumps of it adds a red <b>Roaming gang nearby</b> line to the route window.',
+        '<b>Big kills</b>: kills over 1B ISK collect in the <b>Big kills</b> tab; over 20B ISK they also show in the alert list for 5 minutes.',
+        '<b>Big fight alert</b>: switch it on in the Live fights window to hear about fights over 30 ships or 20B ISK.'
+      ],
+      tip: 'Works in the web version and the app. On first open it fills the last hour from the newest kill backwards.' },
+    { id: 'track', h: 'Tracking pilots, corporations and alliances',
+      steps: [
+        'Type the full name of a character, corporation or alliance into the <b>Tracking</b> window and press <b>Track</b>. The <b>Track</b> button next to names in the fight and gang lists does the same. Up to 50 can be tracked.',
+        'When they show up on a killmail, kills and losses collect in the list and the map links the systems they passed with a blue line. The log keeps 24 hours.',
+        'Switch on <b>Alert me when they show up on a killmail</b> for browser or app notifications. Alerts for the same name are grouped, one every 5 minutes.'
+      ],
+      tip: 'Only killmails are known: not whether they are online or where they are now. The list and its log stay on this device and hold only killmails read while the page or app was open.' },
+    { id: 'discord', h: 'Alerts in Discord',
+      steps: [
+        'In Discord, open the gear of the channel that should get the alerts (<b>Edit Channel</b>), then <b>Integrations</b> → <b>Webhooks</b> → <b>New Webhook</b>. You need the Manage Webhooks permission on that server.',
+        'Click the new webhook, name it and press <b>Copy Webhook URL</b>. The address starts with <code>https://discord.com/api/webhooks/</code>.',
+        'In Cat\'s Eye, open <b>Discord alerts</b> under the <b>Tracking</b> window, paste the address and press <b>Test</b>. A "Test alert." message in the channel means it works.',
+        'Every alert you have switched on (bookmark gate camps, ganks and FW, tracking, big fights) now also goes to that channel. Clear the field to stop.'
+      ],
+      tip: 'Anyone with the webhook address can post to that channel, so keep it private. This device sends the alerts itself while the page or app is open, and the address is stored only on this device.' },
     { id: 'jump', h: 'Capital jump routes',
       steps: [
         'In the jump route window, pick your ship class (dreadnought, carrier and force auxiliary, jump freighter and others) and your Jump Drive Calibration level.',
@@ -73,7 +98,7 @@
         '<b>Security</b>, <b>Sovereignty</b> and <b>Coalitions</b> colour the map by area. Coalition mode places alliances by who they shared killmails with over 90 days.',
         '<b>7d kills</b>, <b>90d kills</b> and <b>Last hour</b> show activity as bigger, redder circles. The scale in the lower left gives the real numbers.',
         '<b>FW</b> shows occupiers and how close each system is to flipping; <b>Bookmarks</b> shows only the colours you set.',
-        'The buttons at the top of the FW legend switch between <b>Occupancy</b> and <b>Insurgencies</b>. Occupancy shows where militias are fighting now (red ring: 15 min, dashed amber: 1 hour), victory point changes from the 30-minute ESI updates (triangles), warzone totals and militia corporations. Insurgencies shows the corruption and suppression stages and the Forward Operating Bases of the Angel Cartel and the Guristas Pirates.',
+        'Picking the FW mode opens the <b>Faction warfare</b> window; the buttons at its top switch between <b>Occupancy</b> and <b>Insurgencies</b>. Occupancy shows where militias are fighting now (red ring: 15 min, dashed amber: 1 hour), victory point changes from the 30-minute ESI updates (triangles), warzone totals and militia corporations. Insurgencies shows the corruption and suppression stages and the Forward Operating Bases of the Angel Cartel and the Guristas Pirates.',
         'In the legend window, click a coalition or alliance row to switch its colour off and on.'
       ],
       img: ['modes'] },
@@ -114,20 +139,21 @@
       ],
       img: ['draw'],
       tip: 'If your alliance runs its own relay, put its wss:// address under <b>Your own relay</b> in the room window.' },
-    { id: 'save', h: 'Saving, web and Windows app',
+    { id: 'save', h: 'Saving, web and desktop app',
       list: [
         'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. There is no login and no ESI sign-in.',
         'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every 3 hours. After one visit the page also opens without a network, with the data of that visit. The browser menu can install it as an app (Add to Home Screen on a phone). On a slow connection the stored page shows after 4 seconds.',
-        'The Windows app does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
+        'The desktop app (Windows, macOS, Linux) does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
         'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.',
         'The half-filled circle at the top switches the <b>Color theme</b>: Graphite or Classic, an accent in the colour of one of the four empire factions, and <b>Color blind mode</b>, which shows security as blue (highsec), orange (lowsec) and purple (null).',
         '<b>Show on screen</b>, in the same window, turns off the map modes, layers and cards you don’t use, one by one. With FW off, FW alerts and the FW rows of the system card stop too.'
       ],
       img: ['phone'],
-      tip: 'When a new version is out, the version next to the name in the Windows app turns amber; click it to download.' },
+      tip: 'When a new version is out, the version next to the name in the desktop app turns amber; click it to download.' },
     { id: 'faq', h: 'Questions',
       qa: [
         ['SmartScreen warns me when I start the Windows app.', 'The app isn\'t code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>. Every release lists SHA256 hashes if you want to compare. From 2.7.0 the files also carry GitHub Actions build provenance: <code>gh attestation verify</code> shows they were built from the repository\'s source.'],
+        ['macOS will not open the app the first time.', 'The app is not notarized by Apple. Go to <b>System Settings</b> → <b>Privacy &amp; Security</b> and choose <b>Open Anyway</b>. In Terminal, <code>xattr -dr com.apple.quarantine /Applications/CatsEye.app</code> does the same.'],
         ['The badge says "40 min ago" instead of LIVE.', 'After 15 minutes the badge shows the age of the data. Press the refresh icon. During ESI\'s daily downtime at 11:00 UTC a refresh can fail, and the map keeps the last data meanwhile.'],
         ['My citadel isn\'t counted as dockable.', 'Structure access can\'t be read without an ESI login, so only NPC stations count by themselves. Use right-click → <b>Mark as dockable</b>.'],
         ['A price has a ! next to it.', 'It is far from the last week\'s real trades, most likely a small troll order.'],

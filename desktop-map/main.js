@@ -178,7 +178,8 @@ if (SMOKE) {
 if (process.platform === 'win32') app.setAppUserModelId('site.wormholecats.catseye');   // Windows notifications name the app
 
 app.whenReady().then(() => {
-  Menu.setApplicationMenu(null);
+  // macOS keeps copy, paste and quit shortcuts in the application menu; elsewhere the window has none
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
   lockDown(session.defaultSession);
   createWindow();
 });

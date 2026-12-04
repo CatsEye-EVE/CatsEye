@@ -4,9 +4,9 @@
   open: 'Ouvrir la carte', toc: 'Sommaire', ex: 'Exemple', tip: 'Astuce', lang: 'Langue',
   sections: [
     { id: 'start', h: 'Premiers pas',
-      p: ['Cat\'s Eye existe en page web sans installation et en app Windows qui lit 90 jours de killmails sur votre PC. Les deux se ressemblent.'],
+      p: ['Cat\'s Eye existe en page web sans installation et en app de bureau pour Windows, macOS et Linux qui lit 90 jours de killmails sur votre PC. Les deux se ressemblent.'],
       list: [
-        'La <b>barre du haut</b> contient les onglets Carte et Marché, les modes de carte (sécurité, souveraineté, coalitions, kills, dernière heure, FW, signets) et les calques (gatecamps et ganks, Thera, Turnur, combats de souveraineté, sorties de Pochven).',
+        'La <b>barre du haut</b> contient les onglets Carte et Marché, les modes de carte (sécurité, souveraineté, coalitions, kills, dernière heure, FW, signets) et les calques (gatecamps et ganks, kills en direct, Thera, Turnur, combats de souveraineté, sorties de Pochven).',
         '<b>En haut à droite</b>, le badge EN DIRECT indique la fraîcheur des données ; un clic montre de quand date chaque partie et l’heure du serveur (EVE). L’icône d’une personne avec un nombre indique combien de personnes ont Cat\'s Eye ouvert, l’icône à deux personnes ouvre le salon partagé, la flèche circulaire rafraîchit et le point d’interrogation ouvre ce guide.',
         '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
         'Le <b>panneau de droite</b> empile des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau mènent directement à chaque fenêtre.'
@@ -45,6 +45,31 @@
         'Avec <b>Gatecamps et ganks</b> activé, elle indique aussi combien figurent sur des killmails de gatecamps ou de ganks de la dernière heure.'
       ],
       tip: 'Les noms ne partent que vers l’ESI de CCP pour connaître leur affiliation et ne sont enregistrés nulle part.' },
+    { id: 'live', h: 'Kills et combats en direct',
+      p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus.'],
+      list: [
+        '<b>Combats</b> : six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés, forment un combat ; avec des pertes d’un seul côté, il en faut 15. Un combat en cours porte un anneau rouge et l’étiquette « Combat N ». La fenêtre <b>Combats en direct</b> donne les alliances et corporations de chaque camp, le nombre de pilotes, les vaisseaux et ISK perdus et le rapport de bataille zKill.',
+        '<b>Gangs en roaming</b> : les mêmes pilotes sur plusieurs killmails en moins de 45 minutes forment un gang. Un gang qui a tué dans deux systèmes ou plus est tracé comme un chemin fléché. Jusqu’à 10 gangs ayant bougé dans les 30 dernières minutes sont affichés ; <b>Voir sur la carte</b> dans la liste en met un en avant.',
+        '<b>Alerte sur l’itinéraire</b> : un gang en roaming sur votre itinéraire ou à 3 sauts ajoute une ligne rouge <b>Gang en roaming à proximité</b> dans la fenêtre d’itinéraire.',
+        '<b>Gros kills</b> : les kills de plus de 1 Md ISK sont réunis dans l’onglet <b>Gros kills</b> ; au-delà de 20 Md ISK, ils restent aussi 5 minutes dans la liste des alertes.',
+        '<b>Alerte de gros combat</b> : activez-la dans la fenêtre des combats pour être prévenu des combats de plus de 30 vaisseaux ou 20 Md ISK.'
+      ],
+      tip: 'Fonctionne dans la version web et l’app. À la première ouverture, la dernière heure se remplit du kill le plus récent vers les plus anciens.' },
+    { id: 'track', h: 'Suivre pilotes, corporations et alliances',
+      steps: [
+        'Saisissez le nom complet d’un personnage, d’une corporation ou d’une alliance dans la fenêtre <b>Suivi</b> et appuyez sur <b>Suivre</b>. Le bouton <b>Suivre</b> à côté des noms dans les listes de combats et de gangs fait de même. Jusqu’à 50 suivis.',
+        'Quand ils apparaissent sur un killmail, kills et pertes s’ajoutent à la liste, et la carte relie d’une ligne bleue les systèmes traversés. Le journal garde 24 heures.',
+        'Activez <b>M’alerter quand ils apparaissent sur un killmail</b> pour les notifications du navigateur ou de l’app. Les alertes d’un même nom sont regroupées, une toutes les 5 minutes.'
+      ],
+      tip: 'Seuls les killmails sont connus : ni la présence en jeu ni la position actuelle. La liste et son journal restent sur cet appareil et ne contiennent que les killmails lus pendant que la page ou l’app était ouverte.' },
+    { id: 'discord', h: 'Alertes dans Discord',
+      steps: [
+        'Dans Discord, ouvrez la roue dentée du salon qui recevra les alertes (<b>Modifier le salon</b>), puis <b>Intégrations</b> → <b>Webhooks</b> → <b>Nouveau webhook</b>. Il faut la permission Gérer les webhooks sur ce serveur.',
+        'Ouvrez le nouveau webhook, nommez-le et appuyez sur <b>Copier l’URL du webhook</b>. L’adresse commence par <code>https://discord.com/api/webhooks/</code>.',
+        'Dans Cat\'s Eye, dépliez <b>Alertes Discord</b> sous la fenêtre <b>Suivi</b>, collez l’adresse et appuyez sur <b>Tester</b>. Si « Alerte de test. » arrive dans le salon, c’est branché.',
+        'Toutes les alertes activées (gatecamps, ganks et FW des signets, suivi, gros combats) partent désormais aussi dans ce salon. Videz le champ pour arrêter.'
+      ],
+      tip: 'Toute personne qui connaît l’adresse du webhook peut écrire dans ce salon : ne la publiez pas. Cet appareil envoie lui-même les alertes tant que la page ou l’app est ouverte, et l’adresse n’est enregistrée que sur lui.' },
     { id: 'jump', h: 'Itinéraires de saut des capitaux',
       steps: [
         'Dans la fenêtre d’itinéraire de saut, choisissez la classe de vaisseau (dreadnought, porte-vaisseaux et auxiliaire d’armée, transport de fret hyperspatial et autres) et votre niveau d’Étalonnage du propulseur hyperspatial.',
@@ -73,7 +98,7 @@
         '<b>Sécurité</b>, <b>Souveraineté</b> et <b>Coalitions</b> colorent la carte par zone. Le mode coalitions range les alliances selon les killmails partagés sur 90 jours.',
         '<b>Kills 7 j</b>, <b>Kills 90 j</b> et <b>Dernière heure</b> montrent l’activité par des cercles plus grands et plus rouges. L’échelle en bas à gauche donne les vrais chiffres.',
         '<b>FW</b> montre les occupants et la proximité de chaque système avec un changement de mains ; <b>Signets</b> ne montre que vos couleurs.',
-        'Les boutons en haut de la légende FW passent de l’<b>Occupation</b> aux <b>Insurrections</b>. L’occupation montre où les milices se battent en ce moment (anneau rouge : 15 min, ambré en pointillé : 1 heure), l’évolution des points de victoire selon les mises à jour ESI toutes les 30 minutes (triangles), le bilan des fronts et les corporations de milice. Les insurrections montrent les niveaux de corruption et de répression et les bases d’opérations avancées du Cartel angel et des Pirates guristas.',
+        'Le mode FW ouvre la fenêtre <b>Guerre des factions</b> ; les boutons en haut passent de l’<b>Occupation</b> aux <b>Insurrections</b>. L’occupation montre où les milices se battent en ce moment (anneau rouge : 15 min, ambré en pointillé : 1 heure), l’évolution des points de victoire selon les mises à jour ESI toutes les 30 minutes (triangles), le bilan des fronts et les corporations de milice. Les insurrections montrent les niveaux de corruption et de répression et les bases d’opérations avancées du Cartel angel et des Pirates guristas.',
         'Dans la fenêtre de légende, un clic sur la ligne d’une coalition ou d’une alliance masque puis réaffiche sa couleur.'
       ],
       img: ['modes'] },
@@ -114,20 +139,21 @@
       ],
       img: ['draw'],
       tip: 'Si votre alliance a son propre relais, saisissez son adresse wss:// sous <b>Votre propre relais</b> dans la fenêtre du salon.' },
-    { id: 'save', h: 'Enregistrement, web et app Windows',
+    { id: 'save', h: 'Enregistrement, web et app de bureau',
       list: [
         'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. Pas de connexion ni d’authentification ESI.',
         'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés toutes les 3 heures. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite. Le menu du navigateur permet de l’installer comme application (Ajouter à l’écran d’accueil sur mobile). Sur une connexion lente, la page enregistrée s’affiche après 4 secondes.',
-        'L’app Windows fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
+        'L’app de bureau (Windows, macOS, Linux) fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
         'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.',
         'Le cercle à moitié rempli en haut change le <b>Thème de couleur</b> : Graphite ou Classique, un accent aux couleurs de l’une des quatre factions impériales et le <b>Mode daltonisme</b>, qui affiche la sécurité en bleu (highsec), orange (lowsec) et violet (nullsec).',
         '<b>Afficher</b>, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. Sans FW, les alertes FW et les lignes FW de la fiche du système disparaissent aussi.'
       ],
       img: ['phone'],
-      tip: 'Quand une nouvelle version sort, le numéro de version à côté du nom dans l’app Windows passe en ambre ; cliquez dessus pour la télécharger.' },
+      tip: 'Quand une nouvelle version sort, le numéro de version à côté du nom dans l’app de bureau passe en ambre ; cliquez dessus pour la télécharger.' },
     { id: 'faq', h: 'Questions',
       qa: [
         ['SmartScreen avertit au lancement de l’app Windows.', 'L’app n’est pas encore signée. Choisissez <b>Informations complémentaires</b> puis <b>Exécuter quand même</b>. Chaque version publie des empreintes SHA256 pour comparer. Depuis la 2.7.0, les fichiers portent aussi une provenance de build GitHub Actions : <code>gh attestation verify</code> montre qu’ils ont été compilés depuis le code du dépôt.'],
+        ['macOS refuse d’ouvrir l’app la première fois.', 'L’app n’est pas notarisée par Apple. Allez dans <b>Réglages Système</b> → <b>Confidentialité et sécurité</b> et choisissez <b>Ouvrir quand même</b>. Dans le Terminal, <code>xattr -dr com.apple.quarantine /Applications/CatsEye.app</code> fait la même chose.'],
         ['Le badge indique « il y a 40 min » au lieu de EN DIRECT.', 'Après 15 minutes, le badge montre l’âge des données. Appuyez sur l’icône de rafraîchissement. Pendant la maintenance quotidienne d’ESI à 11:00 UTC, cela peut échouer ; la carte garde alors les dernières données.'],
         ['Ma citadelle ne compte pas comme amarrable.', 'L’accès aux structures ne peut pas être lu sans connexion ESI, donc seules les stations PNJ comptent d’office. Utilisez clic droit → <b>Marquer comme amarrable</b>.'],
         ['Un prix porte un !', 'Il est loin des vrais échanges de la semaine ; c’est sans doute un petit ordre piège.'],

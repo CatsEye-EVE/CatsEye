@@ -4,9 +4,9 @@
   open: 'Karte öffnen', toc: 'Inhalt', ex: 'Beispiel', tip: 'Tipp', lang: 'Sprache',
   sections: [
     { id: 'start', h: 'Erste Schritte',
-      p: ['Cat\'s Eye gibt es als Webseite ohne Installation und als Windows-App, die 90 Tage Killmails auf dem eigenen PC liest. Beide sehen gleich aus.'],
+      p: ['Cat\'s Eye gibt es als Webseite ohne Installation und als Desktop-App für Windows, macOS und Linux, die 90 Tage Killmails auf dem eigenen PC liest. Beide sehen gleich aus.'],
       list: [
-        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Lesezeichen) und die Ebenen (Gatecamps und Ganks, Thera, Turnur, Souveränitätskämpfe, Pochven-Ausgänge).',
+        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Lesezeichen) und die Ebenen (Gatecamps und Ganks, Live-Kills, Thera, Turnur, Souveränitätskämpfe, Pochven-Ausgänge).',
         '<b>Oben rechts</b> zeigt das LIVE-Abzeichen, wie frisch die Daten sind; ein Klick zeigt, von wann jeder Teil ist, und die Serverzeit (EVE). Das Personen-Symbol mit Zahl zeigt, wie viele Leute Cat\'s Eye gerade offen haben, das Symbol mit zwei Personen ist der geteilte Raum, der Kreispfeil aktualisiert, das Fragezeichen öffnet diese Anleitung.',
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel springen direkt zum Fenster.'
@@ -45,6 +45,31 @@
         'Ist <b>Gatecamps &amp; Ganks</b> an, steht dort auch, wie viele davon auf Gatecamp- oder Gank-Killmails der letzten Stunde vorkommen.'
       ],
       tip: 'Namen gehen nur an CCPs ESI, um die Zugehörigkeit abzufragen, und werden nirgends gespeichert.' },
+    { id: 'live', h: 'Live-Kills und Kämpfe',
+      p: ['Der Live-Feed von zKillboard liefert Spielerkills aus ganz New Eden. Mit der Ebene <b>Live-Kills</b> erscheinen die Kills der letzten Stunde als Punkte auf der Karte; ein neuer Kill schickt einen Ring aus seinem System. Je größer der Punkt, desto mehr ISK gingen verloren.'],
+      list: [
+        '<b>Kämpfe</b>: sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten ergeben einen Kampf; einseitige Verluste brauchen 15 Schiffe. Ein laufender Kampf bekommt einen roten Ring und die Marke „Kampf N“. Im Fenster <b>Live-Kämpfe</b> stehen die Allianzen und Corporations beider Seiten, die Zahl der Piloten, verlorene Schiffe und ISK und der zKill-Kampfbericht.',
+        '<b>Roaming-Gangs</b>: dieselben Piloten auf mehreren Killmails innerhalb von 45 Minuten bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet. Bis zu 10 Gangs, die sich in den letzten 30 Minuten bewegt haben, sind zu sehen; <b>Auf der Karte</b> in der Liste hebt eine hervor.',
+        '<b>Routenwarnung</b>: Eine Roaming-Gang auf der Route oder bis 3 Sprünge daneben fügt dem Routenfenster eine rote Zeile <b>Roaming-Gang in der Nähe</b> hinzu.',
+        '<b>Große Kills</b>: Kills über 1 Mrd. ISK sammeln sich im Tab <b>Große Kills</b>; über 20 Mrd. ISK stehen sie außerdem 5 Minuten in der Benachrichtigungsliste.',
+        '<b>Großkampf-Benachrichtigung</b>: im Fenster Live-Kämpfe einschalten, um von Kämpfen über 30 Schiffe oder 20 Mrd. ISK zu erfahren.'
+      ],
+      tip: 'Funktioniert in der Web-Version und der App. Beim ersten Öffnen wird die letzte Stunde vom neuesten Kill rückwärts gefüllt.' },
+    { id: 'track', h: 'Piloten, Corporations und Allianzen verfolgen',
+      steps: [
+        'Den vollen Namen eines Charakters, einer Corporation oder Allianz ins Fenster <b>Verfolgung</b> eingeben und <b>Verfolgen</b> drücken. Der Knopf <b>Verfolgen</b> neben Namen in den Kampf- und Gang-Listen tut dasselbe. Bis zu 50 Einträge sind möglich.',
+        'Taucht ein Ziel auf einer Killmail auf, sammeln sich Kills und Verluste in der Liste, und die Karte verbindet die zuletzt durchflogenen Systeme mit einer blauen Linie. Das Protokoll hält 24 Stunden.',
+        '<b>Benachrichtigen, wenn sie auf einer Killmail auftauchen</b> einschalten, um Browser- oder App-Benachrichtigungen zu bekommen. Meldungen zum selben Namen werden gebündelt, eine alle 5 Minuten.'
+      ],
+      tip: 'Bekannt sind nur Killmails: ob jemand online ist oder wo er gerade ist, lässt sich nicht sagen. Liste und Protokoll bleiben auf diesem Gerät und enthalten nur Killmails, die gelesen wurden, während Seite oder App offen waren.' },
+    { id: 'discord', h: 'Benachrichtigungen in Discord',
+      steps: [
+        'In Discord beim Kanal, der die Meldungen bekommen soll, auf das Zahnrad (<b>Kanal bearbeiten</b>) klicken, dann <b>Integrationen</b> → <b>Webhooks</b> → <b>Neuer Webhook</b>. Dafür braucht man auf dem Server die Berechtigung „Webhooks verwalten“.',
+        'Den neuen Webhook öffnen, benennen und <b>Webhook-URL kopieren</b> drücken. Die Adresse beginnt mit <code>https://discord.com/api/webhooks/</code>.',
+        'In Cat\'s Eye unter dem Fenster <b>Verfolgung</b> die <b>Discord-Benachrichtigungen</b> aufklappen, die Adresse einfügen und <b>Testen</b> drücken. Erscheint „Testmeldung.“ im Kanal, ist alles verbunden.',
+        'Ab jetzt gehen alle eingeschalteten Benachrichtigungen (Gatecamps, Ganks und FW bei Lesezeichen, Verfolgung, große Kämpfe) auch in diesen Kanal. Ein leeres Feld beendet das Senden.'
+      ],
+      tip: 'Wer die Webhook-Adresse kennt, kann in den Kanal schreiben; sie gehört also nicht an öffentliche Stellen. Dieses Gerät schickt die Meldungen selbst, solange Seite oder App offen sind, und speichert die Adresse nur hier.' },
     { id: 'jump', h: 'Sprungrouten für Capitals',
       steps: [
         'Im Fenster Sprungroute die Schiffsklasse (Dreadnought, Trägerschiff und Truppenunterstützer, Sprung-Frachter und andere) und die Stufe von Jump Drive Calibration wählen.',
@@ -73,7 +98,7 @@
         '<b>Sicherheit</b>, <b>Souveränität</b> und <b>Koalitionen</b> färben die Karte nach Gebiet. Der Koalitionsmodus ordnet Allianzen nach gemeinsamen Killmails aus 90 Tagen zu.',
         '<b>7-Tage-Kills</b>, <b>90-Tage-Kills</b> und <b>Letzte Stunde</b> zeigen Aktivität als größere, rötere Kreise. Die Skala unten links nennt die echten Zahlen.',
         '<b>FW</b> zeigt Besatzer und wie nah ein System dem Wechsel ist; <b>Lesezeichen</b> zeigt nur die eigenen Farben.',
-        'Oben in der FW-Legende wechselt man zwischen <b>Besetzung</b> und <b>Aufständen</b>. Besetzung zeigt, wo Milizen gerade kämpfen (roter Ring: 15 Min., gestrichelt gelb: 1 Stunde), die Änderung der Siegpunkte aus den ESI-Ständen alle 30 Minuten (Dreiecke), die Frontlage und die Miliz-Corporations. Aufstände zeigt Korruptions- und Bekämpfungsphasen und die Einsatzbasen von Angel Cartel und Guristas Pirates.',
+        'Der FW-Modus öffnet das Fenster <b>Fraktionskrieg</b>; oben darin wechselt man zwischen <b>Besetzung</b> und <b>Aufständen</b>. Besetzung zeigt, wo Milizen gerade kämpfen (roter Ring: 15 Min., gestrichelt gelb: 1 Stunde), die Änderung der Siegpunkte aus den ESI-Ständen alle 30 Minuten (Dreiecke), die Frontlage und die Miliz-Corporations. Aufstände zeigt Korruptions- und Bekämpfungsphasen und die Einsatzbasen von Angel Cartel und Guristas Pirates.',
         'Im Legendenfenster schaltet ein Klick auf eine Koalitions- oder Allianzzeile ihre Farbe aus und wieder ein.'
       ],
       img: ['modes'] },
@@ -114,20 +139,21 @@
       ],
       img: ['draw'],
       tip: 'Betreibt die Allianz ein eigenes Relay, dessen wss://-Adresse im Raumfenster unter <b>Eigenes Relay</b> eintragen.' },
-    { id: 'save', h: 'Speichern, Web und Windows-App',
+    { id: 'save', h: 'Speichern, Web und Desktop-App',
       list: [
         'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Es gibt keinen Login und keine ESI-Anmeldung.',
         'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden alle 3 Stunden neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs. Über das Browsermenü lässt sich die Seite als App installieren (am Handy: Zum Startbildschirm). Bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite.',
-        'Die Windows-App macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
+        'Die Desktop-App (Windows, macOS, Linux) macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.',
         'Der halb gefüllte Kreis oben wechselt das <b>Farbthema</b>: Graphit oder Klassisch, eine Akzentfarbe aus einer der vier Imperiumsfraktionen und den <b>Farbenblindheitsmodus</b>, der Sicherheit in Blau (Highsec), Orange (Lowsec) und Violett (Nullsec) zeigt.',
         '<b>Anzeigen</b> im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. Ohne FW entfallen auch FW-Meldungen und die FW-Zeilen der Systemkarte.'
       ],
       img: ['phone'],
-      tip: 'Ist eine neue Version da, wird die Versionsanzeige neben dem Namen in der Windows-App orange; ein Klick lädt sie herunter.' },
+      tip: 'Ist eine neue Version da, wird die Versionsanzeige neben dem Namen in der Desktop-App orange; ein Klick lädt sie herunter.' },
     { id: 'faq', h: 'Fragen',
       qa: [
         ['SmartScreen warnt beim Start der Windows-App.', 'Die App ist noch nicht codesigniert. <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b> wählen. Jedes Release nennt SHA256-Prüfsummen zum Vergleichen. Ab 2.7.0 tragen die Dateien auch eine Build-Provenienz von GitHub Actions: <code>gh attestation verify</code> zeigt, dass sie aus dem Quellcode des Repositorys gebaut wurden.'],
+        ['macOS öffnet die App beim ersten Mal nicht.', 'Die App ist nicht von Apple notarisiert. In <b>Systemeinstellungen</b> → <b>Datenschutz &amp; Sicherheit</b> auf <b>Dennoch öffnen</b> klicken. Im Terminal geht es mit <code>xattr -dr com.apple.quarantine /Applications/CatsEye.app</code>.'],
         ['Statt LIVE steht „vor 40 Min.“ da.', 'Nach 15 Minuten zeigt das Abzeichen das Alter der Daten. Das Aktualisieren-Symbol drücken. Während der täglichen ESI-Downtime um 11:00 UTC kann das scheitern; die Karte nutzt dann die letzten Daten.'],
         ['Meine Zitadelle zählt nicht als andockbar.', 'Zugriffsrechte auf Strukturen sind ohne ESI-Login nicht lesbar, daher zählen nur NPC-Stationen von selbst. Rechtsklick → <b>Als andockbar markieren</b> nutzen.'],
         ['Neben einem Preis steht ein !', 'Er liegt weit weg von den echten Abschlüssen der letzten Woche, meist ein kleiner Lockauftrag.'],

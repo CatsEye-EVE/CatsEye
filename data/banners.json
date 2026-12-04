@@ -66,5 +66,20 @@
    ]
   }
  ],
- "notices": []
+ "notices": [
+  {
+   "id": "patch-2.10.0",
+   "title": "Cat's Eye 2.10.0",
+   "text": {
+    "ko": "· 실시간 킬 레이어: 지난 1시간 킬, 진행 중인 전투, 로밍 갱 이동 경로\n· 추적 창: 캐릭터·콥·얼라가 킬메일에 나오면 알림\n· 디스코드 알림: 웹후크 주소만 넣으면 연결\n· 팩션워페어 전용 창, 반란 포함\n· 시장 거래량 급증 7일 기준 추가\n· 맥·리눅스 앱 출시",
+    "en": "· Live kills layer: last hour's kills, ongoing fights, roaming gang paths\n· Tracking: alerts when a character, corp or alliance shows up on a killmail\n· Discord alerts: paste one webhook URL\n· Faction warfare window, insurgencies included\n· Market volume spikes over 7 days too\n· Mac and Linux apps",
+    "ru": "· Слой «Киллы онлайн»: киллы за час, идущие бои, пути роумов\n· Слежка: оповещение, когда персонаж, корпорация или альянс попадает в киллмейл\n· Оповещения в Discord по адресу вебхука\n· Отдельное окно фракционных войн вместе с интервенциями\n· Всплески объёма на рынке и за 7 дней\n· Приложения для Mac и Linux",
+    "ja": "· ライブキルレイヤー: 直近1時間のキル、進行中の戦闘、ローミングの移動経路\n· 追跡: キャラクター・コーポ・アライアンスがキルメールに出たら通知\n· Discord通知: ウェブフックのURLを貼るだけ\n· ファクションウォーフェア専用ウィンドウ(反乱を含む)\n· 相場の取引量急増を7日単位でも計算\n· Mac・Linuxアプリ",
+    "de": "· Ebene Live-Kills: Kills der letzten Stunde, laufende Kämpfe, Wege von Roaming-Gangs\n· Verfolgung: Meldung, wenn ein Charakter, eine Corp oder Allianz auf einer Killmail auftaucht\n· Discord-Benachrichtigungen über eine Webhook-URL\n· Eigenes Fenster für den Fraktionskrieg, mit Aufständen\n· Volumensprünge im Markt auch über 7 Tage\n· Apps für Mac und Linux",
+    "es": "· Capa Muertes en vivo: muertes de la última hora, combates en curso, rutas de gangs en roaming\n· Seguimiento: aviso cuando un personaje, corporación o alianza aparece en un killmail\n· Avisos en Discord con una URL de webhook\n· Ventana propia de Guerra de facciones, con insurgencias\n· Picos de volumen del mercado también a 7 días\n· Apps para Mac y Linux",
+    "fr": "· Calque Kills en direct : kills de la dernière heure, combats en cours, trajets des gangs en roaming\n· Suivi : alerte quand un personnage, une corporation ou une alliance apparaît sur un killmail\n· Alertes Discord avec une URL de webhook\n· Fenêtre dédiée à la guerre des factions, insurrections comprises\n· Pics de volume du marché aussi sur 7 jours\n· Apps Mac et Linux"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.10.0"
+  }
+ ]
 }

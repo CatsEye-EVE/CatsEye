@@ -25,6 +25,8 @@ Output
            change vs the day before (%)], ...]   volume spikes, largest ratio first (at least SPIKE_MIN);
           only items traded on each of the 7 days before with a median of at least MOVER_ISK a day there,
           with at least MIN_TRADES trades that day and SPIKE_MIN times the usual number of trades
+   "vs7": [[typeId, average price on date, units of the last 7 days, units / median of the 3 weeks before,
+           change vs 7 days before (%)], ...]   the same for weeks (at least SPIKE_MIN_W), from the last 28 days
    "chk": {"mv": true when the order book check ran, "day": rows of REGION in the newest file}
    "s0": "YYYY-MM-DD"   first day of the SERIES-day price series below (the last one is "date")
    "mi": [mineral index, ...]   ISK value of a fixed basket (mean daily units over the window), first day = 100
@@ -66,6 +68,8 @@ UA = 'CatsEye-heatmap (github.com/CatsEye-EVE/CatsEye)'
 MOVER_ISK = 1e9
 MOVERS = 8
 SPIKE_MIN = 2
+SPIKE_MIN_W = 1.5
+WEEKS = 4
 MIN_TRADES = 10
 COMPLETE = 0.8
 JITA = 60003760
@@ -214,6 +218,28 @@ def spikes(days, sec):
     return sorted(rows, key=lambda r: -r[3])[:MOVERS]
 
 
+def spikes_week(days, sec):
+    """weekly spikes: the last 7 days against each of the WEEKS - 1 weeks before; days missing from the cache or
+    from EVE Ref count as no trades, and an item needs trades on at least 5 days of every week"""
+    weeks = [[days.get(w * 7 + b) or {} for b in range(7)] for w in range(WEEKS)]
+    if any(not any(d) for d in weeks[-1]):
+        return []
+    rows = []
+    for tid, (avg, _, _) in days[0].items():
+        if tid not in sec or any(sum(tid in d for d in wk) < 5 for wk in weeks):
+            continue
+        units = [sum(d[tid][1] for d in wk if tid in d) for wk in weeks]
+        trades = [sum(d[tid][2] for d in wk if tid in d) for wk in weeks]
+        isk = [sum(d[tid][0] * d[tid][1] for d in wk if tid in d) for wk in weeks]
+        usual, usual_n = statistics.median(units[1:]), statistics.median(trades[1:])
+        if statistics.median(isk[1:]) < 7 * MOVER_ISK or trades[0] < 7 * MIN_TRADES or trades[0] < SPIKE_MIN_W * usual_n:
+            continue
+        if usual and units[0] / usual >= SPIKE_MIN_W:
+            week = days[7].get(tid, (0, 0))[0]
+            rows.append([tid, round(avg, 2), units[0], round(units[0] / usual, 2), pct(avg, week)])
+    return sorted(rows, key=lambda r: -r[3])[:MOVERS]
+
+
 def esi_series(region, tid, first, last):
     """average price a day from first to last, from ESI market history"""
     req = urllib.request.Request(ESI_HISTORY.format(r=region, t=tid), headers={'User-Agent': UA})
@@ -336,6 +362,10 @@ def main():
     days = {0: rows}
     for back in range(1, 8):
         days[back] = fetch((newest - dt.timedelta(days=back)).isoformat(), cache) or {}
+    older = list(range(8, WEEKS * 7))
+    with ThreadPoolExecutor(4) as ex:   # older weeks, for weekly spikes; the cache keeps them between builds
+        for back, got in zip(older, ex.map(lambda b: fetch((newest - dt.timedelta(days=b)).isoformat(), cache), older)):
+            days[back] = got or {}
     sec = sectors()
     out = []
     for tid, (avg, vol, _) in days[0].items():
@@ -352,7 +382,7 @@ def main():
     out = out[:args.top]
     mv, booked = checked_movers(days, sec)
     doc = {'v': 1, 'date': newest.isoformat(), 'region': int(REGION), 't': out, 'mv': mv, 'vs': spikes(days, sec),
-           'chk': {'mv': booked, 'day': len(days[0])}}
+           'vs7': spikes_week(days, sec), 'chk': {'mv': booked, 'day': len(days[0])}}
     try:
         old = json.loads(Path(args.out).read_text(encoding='utf-8'))
     except (OSError, ValueError):

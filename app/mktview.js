@@ -627,9 +627,10 @@
     return '<section class="ov-card' + (cls ? ' ' + cls : '') + '"><div class="ov-hd"><h3 class="ov-h">' + esc(title) + '</h3>' +
       (sub || subId ? '<span class="ov-sub"' + (subId ? ' id="' + subId + '"' : '') + '>' + esc(sub) + '</span>' : '') + '</div>' + body + '</section>';
   }
-  function ovSpikes() {
-    if (!heat.vs || !heat.vs.length) return '';
-    return ovCard(t('mkt.ovSpike'), t('mkt.ovSpikeSub'), ovTable([t('mkt.item'), t('mkt.ovUnits'), t('mkt.ovUsual'), t('mkt.heatD1')], heat.vs.map(function (r) {
+  function ovSpikes() {   // the day against the week before, or the week against the three before (vs7, newer files only)
+    var wk = heatSpan === 7 && !!heat.vs7, list = wk ? heat.vs7 : heat.vs;
+    if (!list || !list.length) return '';
+    return ovCard(t('mkt.ovSpike'), t(wk ? 'mkt.ovSpikeSub7' : 'mkt.ovSpikeSub'), ovTable([t('mkt.item'), t(wk ? 'mkt.ovUnits7' : 'mkt.ovUnits'), t('mkt.ovUsual'), t(wk ? 'mkt.heatD7' : 'mkt.heatD1')], list.map(function (r) {
       var k = byType[r[0]];
       return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(qty(r[2])) + '</td><td class="cnum ov-x">×' + esc(nf(r[3], 1)) +
         '</td><td class="cnum">' + chgHtml(r[4] == null ? null : r[4] / 100) + '</td></tr>';

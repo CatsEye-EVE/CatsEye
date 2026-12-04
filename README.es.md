@@ -1,17 +1,23 @@
 # Cat's Eye
 
+**See New Eden Differently.**
+
+One map. Every route. Your entire New Eden.<br>
+A free, comprehensive mapping and navigation platform for EVE Online. Built by a capsuleer, for capsuleers.
+
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · Español · [Français](README.fr.md)
 
 ![Cat's Eye](assets/banner.jpg)
 
-Un mapa 2D de Nuevo Edén para EVE Online: rutas por portales y saltos de capitales, soberanía y coaliciones,
-gatecamps y ganks, Turnur y Thera, Pochven, agentes de misión y los precios de los cinco hubs comerciales, en una sola
-ventana.
+Un mapa y navegador gratuito para EVE Online. El mapa, la planificación de rutas, el riesgo del camino, los saltos de
+capitales, los atajos por agujeros de gusano y los datos del mercado están conectados en una sola ventana. Una ruta muestra
+los gatecamps y gangs en roaming que hay en ella. Un camino de saltos prefiere sistemas donde se puede atracar. Thera y
+Turnur ofrecen el camino corto cuando lo hay, y los cinco hubs comerciales se comparan lado a lado antes de transportar.
 
-| Web | App de Windows |
+| Web | App de escritorio |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Última versión](../../releases/latest)** |
-| Nada que instalar. Las cifras de killmails se recalculan cada 3 horas. | Portátil, Windows 10/11 de 64 bits. Lee 90 días de killmails en tu PC y abre sin conexión. |
+| Nada que instalar. Las cifras de killmails se recalculan cada 3 horas. | Windows 10/11, macOS 12+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. |
 
 Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos personales. Detalles en
 [Privacidad](#privacidad).
@@ -25,6 +31,8 @@ Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos person
 | [Mapa](#mapa) | Colores por seguridad, soberanía, coaliciones, guerra de facciones, pilotos en killmails o la última hora |
 | [Rutas](#rutas) | Ruta más corta y más segura, lista de sistemas a evitar, atajos por Turnur y Thera, Thera como inicio o destino |
 | [Gatecamps](#gatecamps) | El feed de muertes en vivo de zKillboard: gatecamps en low y null, ganks en highsec, en rojo donde está pasando ahora, avisos para tus marcadores |
+| [Muertes en vivo](#muertes-y-combates-en-vivo) | Todas las muertes de jugadores de la última hora en el mapa, combates en curso con ambos bandos, gangs en roaming a lo largo de su camino y un aviso si hay uno cerca de tu ruta |
+| [Seguimiento](#seguimiento-y-avisos-en-discord) | Personajes, corporaciones y alianzas que sigues: dónde aparecen en killmails, avisos en el navegador, la app o tu canal de Discord |
 | [Intel de local](#intel-de-local) | Pega el local: pilotos por alianza y corporación, y dónde matan más esos grupos |
 | [Saltos de capitales](#saltos-de-capitales) | Años luz, alcance por clase y habilidad, una ruta de salto por estaciones |
 | [Ficha del sistema](#ficha-del-sistema) | Planetas, estaciones NPC, servicios, agentes de misión, horas de muertes, índices de soberanía, enlaces a Dotlan, zKillboard y EveWho |
@@ -123,7 +131,37 @@ En highsec, el mismo feed marca los ganks:
 **Avisos de marcadores**: se activan en la ventana Marcadores. Cat's Eye avisa una vez cuando un sistema low o null de tus
 marcadores se pone en rojo por un gatecamp, o uno de highsec por un gank. Funciona mientras la página o la app estén
 abiertas y sigue leyendo el feed en una pestaña en segundo plano. Sin permiso de notificaciones del navegador, el aviso
-solo se ve en la página. Un clic abre el sistema. La app de Windows además hace parpadear su botón en la barra de tareas.
+solo se ve en la página. Un clic abre el sistema. La app de escritorio además hace parpadear su icono en la barra de tareas o el Dock.
+
+## Muertes y combates en vivo
+
+La capa Muertes en vivo lee el feed en vivo de zKillboard para todo Nuevo Edén. Las muertes de la última hora son puntos en
+el mapa, más grandes cuanto más ISK se perdió, y una muerte nueva lanza un anillo desde su sistema.
+
+| Parte | Regla |
+|---|---|
+| Combate | Seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos; con pérdidas de un solo bando hacen falta 15 naves. Los bandos salen de quién disparó a quién. Un combate en curso lleva un anillo rojo y el número de naves |
+| Detalle del combate | Alianzas y corporaciones de cada bando, pilotos, naves e ISK perdidos e informe de batalla en zKill |
+| Gang en roaming | Killmails dentro de 45 minutos con dos pilotos en común (uno, si ambos tuvieron como mucho dos atacantes) forman un gang. Un gang con muertes en dos o más sistemas se dibuja como camino con flecha; hasta 10 que se movieron en los últimos 30 minutos |
+| Aviso en la ruta | Un gang en tu ruta o a 3 saltos de ella añade una línea roja a la ventana de ruta |
+| Grandes muertes | Más de 1000 M ISK en su propia pestaña; más de 20 000 M ISK, también 5 minutos en la lista de avisos |
+| Aviso de gran combate | Opcional: combates de más de 30 naves o 20 000 M ISK |
+
+## Seguimiento y avisos en Discord
+
+Escribe el nombre completo de un personaje, corporación o alianza en la ventana Seguimiento, o pulsa Seguir junto a un nombre
+en las listas de combates y gangs. Hasta 50. Sus muertes y pérdidas de las últimas 24 horas se acumulan en la lista, y el
+mapa une con una línea azul los sistemas por los que pasaron. Solo se conocen los killmails: no si alguien está conectado ni
+dónde está ahora.
+
+Los avisos de marcadores, seguimiento y grandes combates pueden llegar también a un canal de Discord:
+
+1. En Discord, abre los ajustes del canal (Editar canal), luego Integraciones → Webhooks → Nuevo webhook, y pulsa Copiar URL
+   del webhook. Hace falta el permiso Gestionar webhooks en ese servidor.
+2. En Cat's Eye, despliega Avisos en Discord bajo la ventana Seguimiento, pega la URL y pulsa Probar.
+
+Tu dispositivo envía los avisos por sí mismo mientras la página o la app están abiertas, y la URL se queda en tu dispositivo.
+Cualquiera que tenga la URL puede publicar en ese canal, así que no la compartas.
 
 ## Intel de local
 
@@ -195,11 +233,12 @@ de una corporación. Solo agentes básicos: no se incluyen agentes de historia, 
 ## Guerra de facciones
 
 Los sistemas toman el color del ocupante. El punto crece cuanto más cerca está un sistema de cambiar de
-manos, y los sistemas vulnerables llevan un anillo blanco. La leyenda lista los sistemas más disputados. La
+manos, y los sistemas vulnerables llevan un anillo blanco. La ventana Guerra de facciones lista los sistemas más disputados. La
 ficha del sistema nombra la clase según los portales: frente de batalla (un sistema enemigo a un salto),
 operaciones de mando (a un salto de un frente aliado) o retaguardia.
 
-Los botones de arriba de la leyenda cambian entre Ocupación e Insurgencias.
+El modo FW abre la ventana Guerra de facciones. Los botones de arriba cambian entre Ocupación e Insurgencias;
+la leyenda solo conserva los colores.
 
 | Parte | Qué muestra |
 |---|---|
@@ -212,7 +251,7 @@ Los botones de arriba de la leyenda cambian entre Ocupación e Insurgencias.
 Con los avisos de marcadores activados, los sistemas de FW también avisan de una muerte de milicia en los últimos 15
 minutos y de cuando pasan a vulnerables. Los datos de insurgencias vienen del estado de insurgencias de CCP en
 eveonline.com. El navegador no puede leer esa dirección directamente, así que la web los toma cada 3 horas al generar
-el sitio y la app de Windows al actualizar.
+el sitio y la app de escritorio al actualizar.
 
 ## Mercado
 
@@ -220,7 +259,7 @@ La pestaña Mercado junto al mapa cubre Jita, Amarr, Dodixie, Rens y Hek.
 
 | Parte | Contenido |
 |---|---|
-| Panorama del mercado | La primera pantalla de la pestaña Mercado. Arriba, mayores movimientos entre los objetos con 1B ISK o más negociado al día, comprobados con las operaciones y el libro de Jita; picos de volumen (unidades del día frente a la mediana de los 7 días anteriores); precios de PLEX, Large Skill Injector y Skill Extractor. Debajo, la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de CCP, con un mes de retraso aproximado, y un índice de los 8 minerales en The Forge con 90 días de historial. El mapa de calor ocupa todo el ancho al final. En pantallas más estrechas hay dos columnas y en el móvil una, empezando por los picos de volumen |
+| Panorama del mercado | La primera pantalla de la pestaña Mercado. Arriba, mayores movimientos entre los objetos con 1B ISK o más negociado al día, comprobados con las operaciones y el libro de Jita; picos de volumen (con 1 día, unidades del día frente a la mediana de los 7 días anteriores; con 7 días, la última semana frente a la semana mediana de las tres anteriores); precios de PLEX, Large Skill Injector y Skill Extractor. Debajo, la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de CCP, con un mes de retraso aproximado, y un índice de los 8 minerales en The Forge con 90 días de historial. El mapa de calor ocupa todo el ancho al final. En pantallas más estrechas hay dos columnas y en el móvil una, empezando por los picos de volumen |
 | Mapa de calor | Los objetos con más ISK negociado en The Forge, por sector; tamaño según el ISK negociado al día, tomado como raíz cuadrada para que unos pocos gigantes no lo llenen; verde sube y rojo baja en 1 o 7 días, recalculado cada día con el historial de ESI; una casilla abre el objeto |
 | Hubs | Venta, compra, margen, media negociada de 7 días, unidades al día, existencias cerca del mejor precio y una valoración de fiabilidad, hub por hub |
 | Entre hubs | Lo que deja comprar en un hub y vender en otro, como orden de venta o a órdenes de compra, antes del transporte |
@@ -301,11 +340,13 @@ ningún sitio, y los enlaces se abren sin decir a la otra web de dónde vienes.
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, este repositorio | Peticiones de datos públicos del juego | Al abrir y al actualizar |
 | ESI (CCP) | Nombres de personajes pegados en Intel de local | Solo al pulsar Comprobar |
-| CCP eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de Windows, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
+| CCP eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados | Mientras la página está abierta; un clic en el contador lo desactiva |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
 | Este sitio (GitHub Pages) | Una petición de la lista de banners y avisos y de sus imágenes | Al abrir y cada 3 horas |
 | Este sitio (GitHub Pages) | Una petición del archivo del mapa de calor del mercado | Al abrir la pestaña Mercado |
+| ESI (CCP) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
+| Tu webhook de Discord | Texto del aviso: título, sistema y un enlace | Solo después de pegar tu propia URL de webhook, mientras la página o la app están abiertas |
 
 Los ajustes, marcadores, rutas guardadas y dibujos se quedan en tu dispositivo. La versión web también guarda
 sus archivos y los últimos datos en el navegador, así que una nueva visita solo descarga lo que cambió y la
@@ -313,22 +354,31 @@ página abre sin conexión.
 
 ## Descarga y actualización
 
-| | Web | App de Windows |
+| | Web | App de escritorio |
 |---|---|---|
 | Cifras de killmails | Recalculadas cada 3 horas | Leídas en tu PC, 90 días. La primera vez unos 220 MB y unos minutos; después solo los días nuevos |
 | Datos en vivo | Al abrir, luego cada 5 minutos según lo permita cada fuente (Thera y Turnur cada 5 minutos, ESI cada hora) y con un botón | Igual, y las killmails cada 30 minutos |
-| Sin conexión | Abre con los datos de la última visita; con conexión lenta muestra la página guardada a los 4 segundos | Abre con los últimos datos (`%APPDATA%\CatsEye`, unos 50 MB) |
-| Instalar | Menú del navegador → Instalar aplicación, o Añadir a pantalla de inicio en el móvil | Exe portátil |
-| Red | Tu navegador | El mismo camino que Chrome, así que valen el proxy y los certificados de Windows |
+| Sin conexión | Abre con los datos de la última visita; con conexión lenta muestra la página guardada a los 4 segundos | Abre con los últimos datos, unos 50 MB (`%APPDATA%\CatsEye`, en macOS `~/Library/Application Support/CatsEye`, en Linux `~/.config/CatsEye`) |
+| Instalar | Menú del navegador → Instalar aplicación, o Añadir a pantalla de inicio en el móvil | Exe portátil, dmg, deb o AppImage |
+| Red | Tu navegador | El mismo camino que Chrome, así que valen el proxy y los certificados del sistema |
 
 Windows: descarga `CatsEye-<versión>.exe` desde [Releases](../../releases/latest), o con el botón de la app
-de Windows arriba en la versión web, y ejecútalo. Si tu antivirus no se fía del exe portátil, toma
+arriba en la versión web, y ejecútalo. Si tu antivirus no se fía del exe portátil, toma
 `CatsEye-<versión>-win.zip`, descomprímelo y ejecuta `CatsEye.exe`. La app aún no tiene firma de código, así
 que SmartScreen probablemente avisará la primera vez: Más información y después Ejecutar de todas formas. Cada
 versión lista el SHA256 de sus archivos (PowerShell: `Get-FileHash CatsEye-<versión>.exe`), y el exe puede
 pasar antes por virustotal.com. Desde la 2.7.0, GitHub Actions compila los archivos de cada versión a partir del código de
 este repositorio y les añade una procedencia de compilación firmada: `gh attestation verify CatsEye-<versión>.exe --repo CatsEye-EVE/CatsEye`. La versión está junto al nombre arriba a la izquierda, y la app avisa ahí
 cuando hay una versión más nueva.
+
+macOS 12 o posterior, Apple Silicon e Intel: abre `CatsEye-<versión>-mac.dmg` y arrastra CatsEye a Aplicaciones. La app
+no está notarizada por Apple, así que el primer arranque se bloquea: Ajustes del Sistema → Privacidad y seguridad → Abrir
+igualmente, o `xattr -dr com.apple.quarantine /Applications/CatsEye.app` en Terminal.
+
+Linux x64: `CatsEye-<versión>-linux-amd64.deb` para Ubuntu y Debian (`sudo apt install ./CatsEye-<versión>-linux-amd64.deb`,
+luego `catseye`), o `CatsEye-<versión>-linux-x86_64.AppImage` para otras distribuciones (`chmod +x` y ejecutar). En Ubuntu
+24.04 y posteriores usa el .deb: instala el perfil de AppArmor que necesita el sandbox de Chromium. Los hashes de macOS y
+Linux están en `SHA256SUMS-mac.txt` y `SHA256SUMS-linux.txt`.
 
 La insignia de arriba a la derecha dice la antigüedad del mapa: EN VIVO y después minutos u horas. Al pulsarla muestra de qué hora es cada parte de los datos y la hora del servidor (EVE). Si falla
 una descarga, por ejemplo durante el mantenimiento diario de ESI a las 11:00 UTC, el mapa conserva los

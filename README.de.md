@@ -1,17 +1,23 @@
 # Cat's Eye
 
+**See New Eden Differently.**
+
+One map. Every route. Your entire New Eden.<br>
+A free, comprehensive mapping and navigation platform for EVE Online. Built by a capsuleer, for capsuleers.
+
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · Deutsch · [Español](README.es.md) · [Français](README.fr.md)
 
 ![Cat's Eye](assets/banner.jpg)
 
-Eine 2D-Karte von New Eden für EVE Online: Routen über Sprungtore und per Sprungantrieb, Souveränität und
-Koalitionen, Gatecamps und Ganks, Turnur und Thera, Pochven, Missionsagenten und die Preise der fünf Handelshubs in
-einem Fenster.
+Eine kostenlose Karte und Navigationshilfe für EVE Online. Karte, Routenplanung, das Risiko unterwegs, Sprungplanung
+für Capitals, Wurmloch-Abkürzungen und Marktdaten hängen in einem Fenster zusammen. Eine Route zeigt die Gatecamps und
+Roaming-Gangs auf ihr. Ein Sprungweg bevorzugt Systeme, in denen man andocken kann. Thera und Turnur bieten den kürzeren
+Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
 
-| Web | Windows-App |
+| Web | Desktop-App |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Neuestes Release](../../releases/latest)** |
-| Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Portabel, Windows 10/11 64 Bit. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
+| Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Windows 10/11, macOS 12+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
 
 Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten. Details unter
 [Datenschutz](#datenschutz).
@@ -25,6 +31,8 @@ Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten.
 | [Karte](#karte) | Farben nach Sicherheit, Souveränität, Koalitionen, Fraktionskrieg, Piloten auf Killmails oder der letzten Stunde |
 | [Routen](#routen) | Kürzeste und sicherere Route, Meideliste, Abkürzungen über Turnur und Thera, Thera als Start oder Ziel |
 | [Gatecamps](#gatecamps) | Der Live-Kill-Feed von zKillboard: Gatecamps in Low- und Nullsec, Ganks im Highsec, rot, wo es gerade passiert, Meldungen für Lesezeichen |
+| [Live-Kills](#live-kills-und-kämpfe) | Jeder Spielerkill der letzten Stunde auf der Karte, laufende Kämpfe mit beiden Seiten, Roaming-Gangs entlang ihres Wegs und eine Warnung, wenn eine nahe der Route ist |
+| [Verfolgung](#verfolgung-und-discord-benachrichtigungen) | Charaktere, Corporations und Allianzen, denen man folgt: wo sie auf Killmails auftauchen, Meldungen im Browser, in der App oder im eigenen Discord-Kanal |
 | [Local-Intel](#local-intel) | Local einfügen: Piloten nach Allianz und Corporation, und wo diese Gruppen am meisten töten |
 | [Capital-Sprünge](#capital-sprünge) | Lichtjahre, Reichweite je Klasse und Skill, eine Sprungroute über Stationen |
 | [Systemkarte](#systemkarte) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes, Links zu Dotlan, zKillboard und EveWho |
@@ -123,8 +131,38 @@ Im Highsec zeigt derselbe Feed stattdessen Ganks:
 **Lesezeichen-Meldungen** werden im Fenster Lesezeichen eingeschaltet. Dann meldet Cat's Eye einmal, wenn ein Low- oder
 Nullsec-System aus den Lesezeichen wegen eines Gatecamps rot wird, oder ein Highsec-System wegen eines Ganks. Das läuft,
 solange die Seite oder die App offen ist, und der Feed wird auch in einem Hintergrund-Tab weiter gelesen. Ohne Erlaubnis
-für Browser-Benachrichtigungen erscheint die Meldung nur auf der Seite. Ein Klick öffnet das System. Die Windows-App lässt
-zusätzlich ihr Taskleistensymbol blinken.
+für Browser-Benachrichtigungen erscheint die Meldung nur auf der Seite. Ein Klick öffnet das System. Die Desktop-App lässt
+zusätzlich ihr Symbol in Taskleiste oder Dock blinken.
+
+## Live-Kills und Kämpfe
+
+Die Ebene Live-Kills liest den Live-Feed von zKillboard für ganz New Eden. Die Kills der letzten Stunde sind Punkte auf der
+Karte, größer bei mehr verlorenen ISK, und ein neuer Kill schickt einen Ring aus seinem System.
+
+| Teil | Regel |
+|---|---|
+| Kampf | Sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten; einseitige Verluste brauchen 15 Schiffe. Die Seiten ergeben sich daraus, wer auf wen geschossen hat. Ein laufender Kampf bekommt einen roten Ring und die Schiffszahl |
+| Kampfdetails | Allianzen und Corporations beider Seiten, Piloten, verlorene Schiffe und ISK, zKill-Kampfbericht |
+| Roaming-Gang | Killmails innerhalb von 45 Minuten mit zwei gemeinsamen Piloten (einem, wenn beide höchstens zwei Angreifer hatten) bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet; bis zu 10, die sich in den letzten 30 Minuten bewegt haben |
+| Routenwarnung | Eine Gang auf der Route oder bis 3 Sprünge daneben fügt dem Routenfenster eine rote Zeile hinzu |
+| Große Kills | Über 1 Mrd. ISK in einem eigenen Tab; über 20 Mrd. ISK zusätzlich 5 Minuten in der Benachrichtigungsliste |
+| Großkampf-Meldung | Wahlweise: Kämpfe über 30 Schiffe oder 20 Mrd. ISK |
+
+## Verfolgung und Discord-Benachrichtigungen
+
+Den vollen Namen eines Charakters, einer Corporation oder Allianz ins Fenster Verfolgung eingeben oder neben einem Namen in
+den Kampf- und Gang-Listen auf Verfolgen drücken. Bis zu 50. Kills und Verluste der letzten 24 Stunden sammeln sich in der
+Liste, und die Karte verbindet die durchflogenen Systeme mit einer blauen Linie. Bekannt sind nur Killmails: ob jemand
+online ist oder wo er gerade ist, lässt sich nicht sagen.
+
+Meldungen zu Lesezeichen, Verfolgung und großen Kämpfen können auch in einen Discord-Kanal gehen:
+
+1. In Discord die Kanaleinstellungen öffnen (Kanal bearbeiten), dann Integrationen → Webhooks → Neuer Webhook, und
+   Webhook-URL kopieren drücken. Dafür braucht man auf dem Server die Berechtigung „Webhooks verwalten“.
+2. In Cat's Eye unter dem Fenster Verfolgung die Discord-Benachrichtigungen aufklappen, die URL einfügen und Testen drücken.
+
+Das eigene Gerät schickt die Meldungen selbst, solange Seite oder App offen sind, und die URL bleibt auf dem Gerät. Wer die
+URL kennt, kann in den Kanal schreiben; sie gehört also nicht an öffentliche Stellen.
 
 ## Local-Intel
 
@@ -196,11 +234,12 @@ Corporation ausgeben kann. Nur Basisagenten: Story-, FW- und Event-Agenten sind 
 ## Fraktionskrieg
 
 Systeme tragen die Farbe des Besatzers. Der Punkt wächst, je näher ein System einem Wechsel ist, und
-verwundbare Systeme bekommen einen weißen Ring. Die Legende listet die am stärksten umkämpften Systeme. Die
+verwundbare Systeme bekommen einen weißen Ring. Das Fenster Fraktionskrieg listet die am stärksten umkämpften Systeme. Die
 Systemkarte nennt die Klasse nach Sprungtoren: Kriegsfront (ein feindliches System einen Sprung entfernt),
 Zweitfront (einen Sprung von einer befreundeten Kriegsfront) oder Drittfront.
 
-Die Schalter oben in der Legende wechseln zwischen Besetzung und Aufständen.
+Der FW-Modus öffnet das Fenster Fraktionskrieg. Die Schalter oben darin wechseln zwischen Besetzung und Aufständen;
+die Legende zeigt nur noch die Farben.
 
 | Teil | Inhalt |
 |---|---|
@@ -212,7 +251,7 @@ Die Schalter oben in der Legende wechseln zwischen Besetzung und Aufständen.
 
 Mit Lesezeichen-Meldungen melden FW-Systeme zusätzlich Miliz-Kills der letzten 15 Minuten und den Wechsel auf
 verwundbar. Die Aufstandsdaten stammen aus CCPs Aufstandsstatus auf eveonline.com. Browser können diese Adresse nicht
-direkt lesen, daher holt die Webversion sie alle 3 Stunden beim Seitenbau und die Windows-App beim Aktualisieren.
+direkt lesen, daher holt die Webversion sie alle 3 Stunden beim Seitenbau und die Desktop-App beim Aktualisieren.
 
 ## Markt
 
@@ -220,7 +259,7 @@ Der Markt-Tab neben der Karte deckt Jita, Amarr, Dodixie, Rens und Hek ab.
 
 | Teil | Inhalt |
 |---|---|
-| Marktüberblick | Der erste Bildschirm des Markt-Tabs. Oben: größte Bewegungen unter Gegenständen ab 1B ISK Umsatz pro Tag, geprüft an den Abschlüssen und am Jita-Orderbuch; Volumenspitzen (Stückzahl des Tages gegen den Median der 7 Tage davor); Preise für PLEX, Large Skill Injector und Skill Extractor. Darunter: die ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP, etwa einen Monat im Rückstand, und ein Index der 8 Mineralien in The Forge mit 90 Tagen Verlauf. Die Heatmap liegt ganz unten über die volle Breite. Schmalere Bildschirme zeigen zwei Spalten, Handys eine, beginnend mit den Volumenspitzen |
+| Marktüberblick | Der erste Bildschirm des Markt-Tabs. Oben: größte Bewegungen unter Gegenständen ab 1B ISK Umsatz pro Tag, geprüft an den Abschlüssen und am Jita-Orderbuch; Volumenspitzen (bei 1 Tag die Stückzahl des Tages gegen den Median der 7 Tage davor, bei 7 Tagen die letzte Woche gegen die Median-Woche der drei davor); Preise für PLEX, Large Skill Injector und Skill Extractor. Darunter: die ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP, etwa einen Monat im Rückstand, und ein Index der 8 Mineralien in The Forge mit 90 Tagen Verlauf. Die Heatmap liegt ganz unten über die volle Breite. Schmalere Bildschirme zeigen zwei Spalten, Handys eine, beginnend mit den Volumenspitzen |
 | Heatmap | Die umsatzstärksten Gegenstände in The Forge nach Bereichen; Kachelgröße nach ISK-Umsatz pro Tag, als Quadratwurzel, damit wenige Riesen nicht alles füllen; grün steigend und rot fallend über 1 oder 7 Tage, täglich aus der ESI-Historie neu berechnet; eine Kachel öffnet den Gegenstand |
 | Hubs | Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag, Bestand nahe dem besten Preis und eine Verlässlichkeitsbewertung, Hub für Hub |
 | Hub zu Hub | Was Kaufen an einem Hub und Verkaufen an einem anderen bringt, als Verkaufsauftrag oder in Kaufaufträge, vor dem Transport |
@@ -301,11 +340,13 @@ erfasst, und Links öffnen sich, ohne der anderen Seite zu verraten, woher man k
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren |
 | ESI (CCP) | In Local-Intel eingefügte Charakternamen | Nur beim Klick auf Prüfen |
-| CCP eveonline.com | Abfrage des Status der Piratenaufstände | Nur Windows-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
+| CCP eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
 | Diese Seite (GitHub Pages) | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 3 Stunden |
 | Diese Seite (GitHub Pages) | Abfrage der Datei für die Markt-Heatmap | Beim Öffnen des Markt-Tabs |
+| ESI (CCP) | Namen aus der Verfolgung, um ihre ID zu finden | Nur beim Druck auf Verfolgen |
+| Der eigene Discord-Webhook | Text der Meldung: Titel, System und Link | Nur nach dem Einfügen der eigenen Webhook-URL und solange Seite oder App offen sind |
 
 Einstellungen, Lesezeichen, gespeicherte Routen und Zeichnungen bleiben auf dem eigenen Gerät. Die Webversion
 hält auch ihre Programmdateien und die letzten Daten im Browser, sodass ein erneuter Besuch nur Geändertes lädt
@@ -313,15 +354,15 @@ und die Seite auch ohne Netz öffnet.
 
 ## Download und Aktualisierung
 
-| | Web | Windows-App |
+| | Web | Desktop-App |
 |---|---|---|
 | Killmail-Zahlen | Alle 3 Stunden neu berechnet | Auf dem eigenen PC gelesen, 90 Tage. Erster Start etwa 220 MB und ein paar Minuten, danach nur neue Tage |
 | Live-Daten | Beim Öffnen, danach alle 5 Minuten, soweit die Quelle es zulässt (Thera und Turnur alle 5 Minuten, ESI stündlich), und per Knopf | Ebenso, dazu Killmails alle 30 Minuten |
-| Offline | Startet mit den Daten des letzten Besuchs; bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite | Startet mit den letzten Daten (`%APPDATA%\CatsEye`, etwa 50 MB) |
-| Installieren | Browsermenü → App installieren, am Handy Zum Startbildschirm hinzufügen | Portable exe |
-| Netzwerk | Der eigene Browser | Derselbe Weg wie Chrome, also gelten Windows-Proxy und Zertifikate |
+| Offline | Startet mit den Daten des letzten Besuchs; bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite | Startet mit den letzten Daten, etwa 50 MB (`%APPDATA%\CatsEye`, unter macOS `~/Library/Application Support/CatsEye`, unter Linux `~/.config/CatsEye`) |
+| Installieren | Browsermenü → App installieren, am Handy Zum Startbildschirm hinzufügen | Portable exe, dmg, deb oder AppImage |
+| Netzwerk | Der eigene Browser | Derselbe Weg wie Chrome, also gelten Proxy und Zertifikate des Systems |
 
-Windows: `CatsEye-<Version>.exe` aus den [Releases](../../releases/latest) oder über den Knopf Windows-App
+Windows: `CatsEye-<Version>.exe` aus den [Releases](../../releases/latest) oder über den App-Knopf
 oben in der Webversion holen und starten. Mag der Virenscanner die portable exe nicht, `CatsEye-<Version>-win.zip`
 nehmen, entpacken und `CatsEye.exe` starten. Die App ist noch nicht codesigniert, daher warnt SmartScreen
 beim ersten Start wahrscheinlich: Weitere Informationen, dann Trotzdem ausführen. Jedes Release nennt die
@@ -329,6 +370,15 @@ SHA256 seiner Dateien (PowerShell: `Get-FileHash CatsEye-<Version>.exe`), und di
 virustotal.com laufen. Ab 2.7.0 baut GitHub Actions die Release-Dateien aus dem Quellcode dieses Repositorys und hängt eine
 signierte Build-Provenienz an: `gh attestation verify CatsEye-<Version>.exe --repo CatsEye-EVE/CatsEye`. Die Version steht oben links neben dem Namen, und die App zeigt dort an, wenn ein neueres
 Release da ist.
+
+macOS 12 oder neuer, Apple Silicon und Intel: `CatsEye-<Version>-mac.dmg` öffnen und CatsEye in den Ordner Programme
+ziehen. Die App ist nicht von Apple notarisiert, daher wird der erste Start blockiert: Systemeinstellungen → Datenschutz &
+Sicherheit → Dennoch öffnen, oder im Terminal `xattr -dr com.apple.quarantine /Applications/CatsEye.app`.
+
+Linux x64: `CatsEye-<Version>-linux-amd64.deb` für Ubuntu und Debian (`sudo apt install ./CatsEye-<Version>-linux-amd64.deb`,
+dann `catseye` starten) oder `CatsEye-<Version>-linux-x86_64.AppImage` für andere Distributionen (`chmod +x`, dann starten).
+Unter Ubuntu 24.04 und neuer das .deb nehmen: es installiert das AppArmor-Profil, das die Sandbox von Chromium braucht. Die
+Prüfsummen für macOS und Linux stehen in `SHA256SUMS-mac.txt` und `SHA256SUMS-linux.txt`.
 
 Das Abzeichen oben rechts sagt, wie alt die Karte ist: LIVE, danach Minuten oder Stunden. Ein Klick zeigt, von wann jeder Teil der Daten ist, und die Serverzeit (EVE). Schlägt ein
 Download fehl, etwa während der täglichen ESI-Downtime um 11:00 UTC, behält die Karte die letzten Daten und

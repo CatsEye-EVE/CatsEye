@@ -56,6 +56,12 @@ jobs:
           path: km
           key: km-${{ github.run_id }}
           restore-keys: km-
+      - name: Market history cache (only new days are downloaded)
+        uses: actions/cache@v6
+        with:
+          path: mh
+          key: mh-${{ github.run_id }}
+          restore-keys: mh-
       - name: CCP static data
         run: test -s sde.zip || curl -fsSL --retry 3 --retry-delay 10 -o sde.zip https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip
       - name: Killmails, last 90 days
@@ -91,9 +97,10 @@ jobs:
           for f in sorted(site.rglob('*')):
               if f.is_file() and f.name not in ('map.html', 'guide.html'):
                   tag[f.relative_to(site).as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
-          desc = ('EVE Online map of New Eden in the browser: shortest and safer routes, live gate camps and highsec ganks, '
-                  'capital jump paths, sovereignty and coalitions, Thera and Turnur, Jita market heatmap and hub prices. 7 languages.')
-          tags = ('<meta property="og:title" content="Cat\'s Eye: EVE Online map">\n'
+          desc = ('See New Eden Differently. A free map and navigation platform for EVE Online: routes with live gate camps and '
+                  'roaming gangs, capital jump planning, Thera and Turnur shortcuts, live fights, sovereignty, faction warfare '
+                  'and the five trade hubs in one place. 7 languages.')
+          tags = ('<meta property="og:title" content="Cat\'s Eye: See New Eden Differently">\n'
                   f'<meta name="description" content="{desc}">\n'
                   f'<meta property="og:description" content="{desc}">\n'
                   '<meta property="og:site_name" content="Cat\'s Eye">\n'
@@ -102,7 +109,7 @@ jobs:
                   f'<link rel="canonical" href="{base}">\n'
                   '<meta name="twitter:card" content="summary_large_image">\n')
           page = (site / 'map.html').read_text(encoding='utf-8').replace('<!-- head -->', '<!-- head -->\n' + tags, 1)
-          page = page.replace("<title>Cat's Eye</title>", "<title>Cat's Eye: EVE Online map</title>", 1)
+          page = page.replace("<title>Cat's Eye</title>", "<title>Cat's Eye: EVE Online map and navigation</title>", 1)
           def tagged(html):
               return re.sub(r'((?:src|href)="((?:app|data)/[^"?]+))"',
                             lambda m: m.group(1) + ('?v=' + tag[m.group(2)] if m.group(2) in tag else '') + '"', html)

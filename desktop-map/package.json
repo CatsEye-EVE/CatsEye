@@ -1,9 +1,11 @@
 {
   "name": "cats-eye",
   "productName": "CatsEye",
-  "version": "2.9.1",
+  "version": "2.10.0",
   "description": "Cat's Eye: New Eden 2D map with routes, jump ranges, sovereignty, killer counts, wormholes and Pochven",
   "author": "Enso Mighty",
+  "homepage": "https://catseye-eve.github.io/CatsEye/",
+  "desktopName": "catseye.desktop",
   "license": "UNLICENSED",
   "private": true,
   "main": "main.js",
@@ -25,6 +27,9 @@
     "files": ["main.js", "preload.js", "killers.js", "killers-worker.js", "web/**/*", "package.json"],
     "win": { "target": ["portable", "zip"], "icon": "build/icon.png" },
     "portable": { "artifactName": "CatsEye-${version}.exe" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "icon": "build/icon.png", "category": "public.app-category.games", "identity": "-" },
+    "dmg": { "artifactName": "CatsEye-${version}-mac.${ext}" },
+    "linux": { "target": ["AppImage", "deb"], "icon": "build/icon.png", "executableName": "catseye", "syncDesktopName": true, "category": "Game", "maintainer": "Enso Mighty <evecatseye@gmail.com>", "artifactName": "CatsEye-${version}-linux-${arch}.${ext}" },
     "artifactName": "CatsEye-${version}-win.${ext}",
     "npmRebuild": false,
     "publish": null
