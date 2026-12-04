@@ -497,12 +497,28 @@
     return out;
   }
   function heatRows() {
+    var n = nowRef(), h24 = {};
+    if (n && n.p) n.p.forEach(function (x) { h24[x[0]] = x[1]; });
     return heat.t.map(function (r) {
       var k = byType[r[0]];
-      return k == null ? null : { k: k, sec: r[1], v: r[2], p: r[3], d1: r[4], d7: r[5], u: r[6] };
+      return k == null ? null : { k: k, sec: r[1], v: r[2], p: r[3], d1: r[4], d7: r[5], u: r[6], h24: n ? (r[0] in h24 ? h24[r[0]] : null) : undefined };
     }).filter(Boolean);
   }
-  function heatChg(r) { return heatSpan === 7 ? r.d7 : r.d1; }
+  // "now" in heat.json: Jita 4-4 sell prices at the last web build against 24 hours before; with it, 1 day means those 24 hours
+  var NOW_OLD = 12 * 3600;
+  function hnow() { var n = heat && heat.now; return n && n.t && Date.now() / 1000 - n.t <= NOW_OLD ? n : null; }
+  function nowRef() { var n = hnow(); return n && n.ref && n.p ? n : null; }
+  function h24Of(tid) { var v = null; nowRef().p.some(function (x) { if (x[0] === tid) { v = x[1]; return true; } return false; }); return v; }
+  function d1Label() { return t(nowRef() ? 'mkt.h24' : 'mkt.heatD1'); }
+  function heatChg(r) { return heatSpan === 7 ? r.d7 : r.h24 !== undefined ? r.h24 : r.d1; }
+  function ovWhen(sec) {   // date and HH:MM in KST/JST for ko/ja, EVE time otherwise
+    var off = (lang() === 'ko' || lang() === 'ja') ? 32400 : 0;
+    return day(Math.floor((sec + off) / 86400), { month: 'short', day: 'numeric' }) + ' ' + ovClock(sec) + ' ' + t('tz');
+  }
+  function ovSubText() {
+    var n = hnow(), date = day(ovDay(heat.date), { month: 'short', day: 'numeric' }), region = api.regionName(heat.region);
+    return n ? t('mkt.ovSubNow', ovWhen(n.t), date, region) : t('mkt.ovSub', date, region);
+  }
   function heatSecName(gid) { return gOf[gid] != null ? groupName(gOf[gid]) : String(gid); }
   // market overview: minerals and ISK supply, movers and key prices, the heatmap and volume spikes; the table view lists all 500
   function renderHeat() {
@@ -516,7 +532,9 @@
       qTip(t('mkt.heatNote') + ' ' + t('mkt.ovNote'), t('q.heat'));
     loadHeat().then(function () {
       if (tok !== st.token) return;
-      $('hmSub').textContent = t('mkt.ovSub', heat.date, api.regionName(heat.region));
+      $('hmSub').textContent = ovSubText();
+      var b1 = main.querySelector('[data-act="hspan"][data-d="1"]');
+      if (b1) b1.textContent = d1Label();
       if (!heatTable) $('ovw').innerHTML = ovCols();
       drawHeat();
     }, function (e) {
@@ -546,12 +564,12 @@
     if (!box || !heat) return;
     var all = heatRows();
     if (heatTable) {
-      $('hmSub').textContent = t('mkt.ovSub', heat.date, api.regionName(heat.region)) + ' · ' + t('mkt.heatTop', all.length);
+      $('hmSub').textContent = ovSubText() + ' · ' + t('mkt.heatTop', all.length);
       box.innerHTML = '<table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.item')) + '</th><th>' + esc(t('mkt.heatSec')) + '</th><th class="num">' +
-        esc(t('mkt.heatPrice')) + '</th><th class="num">' + esc(t('mkt.heatD1')) + '</th><th class="num">' + esc(t('mkt.heatD7')) + '</th><th class="num">' + esc(t('mkt.heatIsk')) + '</th></tr></thead><tbody>' +
+        esc(t('mkt.heatPrice')) + '</th><th class="num">' + esc(d1Label()) + '</th><th class="num">' + esc(t('mkt.heatD7')) + '</th><th class="num">' + esc(t('mkt.heatIsk')) + '</th></tr></thead><tbody>' +
         all.map(function (r) {
           return '<tr data-item="' + r.k + '"><td class="cname">' + esc(itemName(r.k)) + '</td><td>' + esc(heatSecName(r.sec)) + '</td><td class="num">' + fullIsk(r.p) +
-            '</td><td class="num">' + esc(signPct(r.d1)) + '</td><td class="num">' + esc(signPct(r.d7)) + '</td><td class="num">' + isk(r.v) + '</td></tr>';
+            '</td><td class="num">' + esc(signPct(r.h24 !== undefined ? r.h24 : r.d1)) + '</td><td class="num">' + esc(signPct(r.d7)) + '</td><td class="num">' + isk(r.v) + '</td></tr>';
         }).join('') + '</tbody></table>';
       return;
     }
@@ -559,11 +577,11 @@
     var key = {};
     (heat.k || []).forEach(function (r) { key[r[0]] = 1; });
     all = all.filter(function (r) { return !key[I.t[r.k][0]]; }).map(function (r) {
-      return { k: r.k, sec: r.sec, d1: r.d1, d7: r.d7, v: Math.pow(r.v, HEAT_POW) };
+      return { k: r.k, sec: r.sec, d1: r.d1, d7: r.d7, h24: r.h24, v: Math.pow(r.v, HEAT_POW) };
     });
     var main = $('mmain'), W = box.clientWidth, H = Math.round(Math.max(260, Math.min(W * 0.75, 480)));
     var rows = heatPick(all, W * H * 0.8);
-    $('hmTop').textContent = t('mkt.heatTop', rows.length);
+    $('hmTop').textContent = t('mkt.heatTop', rows.length) + (heatSpan === 1 && nowRef() ? ' · ' + t('mkt.heatNow') : '');
     $('hmLegend').innerHTML = heatLegend();
     heatW = W; heatMainH = main.clientHeight;
     var secs = {};
@@ -630,7 +648,7 @@
   function ovSpikes() {   // the day against the week before, or the week against the three before (vs7, newer files only)
     var wk = heatSpan === 7 && !!heat.vs7, list = wk ? heat.vs7 : heat.vs;
     if (!list || !list.length) return '';
-    return ovCard(t('mkt.ovSpike'), t(wk ? 'mkt.ovSpikeSub7' : 'mkt.ovSpikeSub'), ovTable([t('mkt.item'), t(wk ? 'mkt.ovUnits7' : 'mkt.ovUnits'), t('mkt.ovUsual'), t(wk ? 'mkt.heatD7' : 'mkt.heatD1')], list.map(function (r) {
+    return ovCard(t('mkt.ovSpike'), wk ? t('mkt.ovSpikeSub7') : t('mkt.ovSpikeSub', day(ovDay(heat.date), { month: 'short', day: 'numeric' })), ovTable([t('mkt.item'), t(wk ? 'mkt.ovUnits7' : 'mkt.ovUnits'), t('mkt.ovUsual'), t(wk ? 'mkt.heatD7' : 'mkt.heatD1')], list.map(function (r) {
       var k = byType[r[0]];
       return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(qty(r[2])) + '</td><td class="cnum ov-x">×' + esc(nf(r[3], 1)) +
         '</td><td class="cnum">' + chgHtml(r[4] == null ? null : r[4] / 100) + '</td></tr>';
@@ -678,20 +696,24 @@
     }).join('') + '</div>';
   }
   function ovMovers() {
-    var mv = heat.mv && heat.mv[String(heatSpan)];
+    var n = heatSpan === 1 && nowRef() && hnow().mv, mv = n || (heat.mv && heat.mv[String(heatSpan)]);
     if (!mv) return '';
     var rows = function (list) {
       if (!list.length) return ['<tr><td class="mdim" colspan="3">' + esc(t('mkt.ovNone')) + '</td></tr>'];
       return list.map(function (r) { var k = byType[r[0]]; return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(r[1])) + '</td><td class="cnum">' + chgHtml(r[2] / 100) + '</td></tr>'; });
     };
-    var head = function (label) { return [label, t('mkt.price'), t('mkt.heatD' + heatSpan)]; };
-    return ovCard(t('mkt.ovMovers'), t(heat.chk && heat.chk.mv ? 'mkt.ovMoversChk' : 'mkt.ovMoversSub'), ovTable(head(t('mkt.ovUp')), rows(mv.u)) + ovTable(head(t('mkt.ovDown')), rows(mv.d)), '', 'ov-mv');
+    var head = function (label) { return [label, t(n ? 'mkt.sell' : 'mkt.price'), heatSpan === 7 ? t('mkt.heatD7') : d1Label()]; };
+    return ovCard(t('mkt.ovMovers'), t(n ? 'mkt.ovMoversNow' : heat.chk && heat.chk.mv ? 'mkt.ovMoversChk' : 'mkt.ovMoversSub'), ovTable(head(t('mkt.ovUp')), rows(mv.u)) + ovTable(head(t('mkt.ovDown')), rows(mv.d)), '', 'ov-mv');
   }
   function ovKey() {
     if (!heat.k) return '';
-    return ovCard(t('mkt.ovKey'), '', ovTable([t('mkt.item'), t('mkt.price'), t('mkt.heatD7'), t('mkt.ovD30'), t('d90')], heat.k.map(function (r) {
-      var k = byType[r[0]], p = r[2];
-      return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(p[p.length - 1])) + '</td><td class="cnum">' + chgHtml(ovBack(p, 7)) +
+    var n = hnow(), now = {}, h24 = n && n.k && n.k.some(function (x) { return x[2] != null; });
+    if (n && n.k) n.k.forEach(function (x) { now[x[0]] = x; });
+    var head = [t('mkt.item'), t(n ? 'mkt.sell' : 'mkt.price')].concat(h24 ? [t('mkt.h24')] : [], [t('mkt.heatD7'), t('mkt.ovD30'), t('d90')]);
+    return ovCard(t('mkt.ovKey'), n ? ovWhen(n.t) : '', ovTable(head, heat.k.map(function (r) {
+      var k = byType[r[0]], p = r[2], x = now[r[0]];
+      return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(x ? x[1] : p[p.length - 1])) + '</td>' +
+        (h24 ? '<td class="cnum">' + chgHtml(x && x[2] != null ? x[2] / 100 : null) + '</td>' : '') + '<td class="cnum">' + chgHtml(ovBack(p, 7)) +
         '</td><td class="cnum">' + chgHtml(ovBack(p, 30)) + '</td><td class="ov-sp">' + spark(ovPts(p)) + '</td></tr>';
     }), true), '', 'ov-key');
   }
@@ -727,7 +749,7 @@
     heat.t.some(function (x) { if (byType[x[0]] === k) { r = x; return true; } return false; });
     if (!r) { tip.hidden = true; return; }
     tip.innerHTML = '<b>' + esc(itemName(k)) + '</b><span class="mdim">' + esc(heatSecName(r[1])) + '</span>' +
-      '<span>' + esc(t('mkt.price')) + ' ' + fullIsk(r[3]) + '</span><span>' + esc(t('mkt.heatD1')) + ' ' + esc(signPct(r[4])) + ' · ' + esc(t('mkt.heatD7')) + ' ' + esc(signPct(r[5])) + '</span>' +
+      '<span>' + esc(t('mkt.heatPrice')) + ' ' + fullIsk(r[3]) + '</span><span>' + esc(d1Label()) + ' ' + esc(signPct(nowRef() ? h24Of(r[0]) : r[4])) + ' · ' + esc(t('mkt.heatD7')) + ' ' + esc(signPct(r[5])) + '</span>' +
       '<span>' + esc(t('mkt.heatIsk')) + ' ' + isk(r[2]) + ' · ' + esc(t('mkt.heatUnits', qty(r[6]))) + '</span>';
     tip.hidden = false;
     var box = $('hm').getBoundingClientRect(), x = e.clientX - box.left + 14, y = e.clientY - box.top + 14;

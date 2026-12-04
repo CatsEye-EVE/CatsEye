@@ -33,6 +33,12 @@ Output
           that sat at the best price of their side); items trading at least IV_BASE a day with IV_ISK filled over
           at least IV_ORDERS orders and at least IV_MIN times the usual share, largest ratio first.
           Left out without --cache or a usable window
+   "now": {"t": epoch s of the order book, "k": [[typeId, sell price now, change vs "ref" (%) or null], ...] KEY items,
+           "ref": epoch s of the comparison snapshot, "mv": {"u": [...], "d": [...]} rows [typeId, sell price now,
+           change (%), ISK traded a day (7-day mean)] for items trading at least MOVER_ISK a day,
+           "p": [[typeId, change (%)], ...] for the items of "t"}   Jita 4-4 sell prices (see quotes; PLEX from the
+          global PLEX market) against the --cache snapshot nearest 24 hours back (NOW_REF); "ref", "mv" and "p"
+          only when such a snapshot exists. Left out without --cache
    "chk": {"mv": true when the order book check ran, "day": rows of REGION in the newest file}
    "s0": "YYYY-MM-DD"   first day of the SERIES-day price series below (the last one is "date")
    "mi": [mineral index, ...]   ISK value of a fixed basket (mean daily units over the window), first day = 100
@@ -101,6 +107,12 @@ IV_BASE = 1e9
 IV_ORDERS = 5
 IV_HOURS = (1, 12)   # windows shorter than this keep the older book; longer ones give no list
 IV_ROWS = 10
+QUOTES = 'quotes-{r}.json.gz'
+NOW_KEEP = 50 * 3600    # quote snapshots kept in --cache
+NOW_GAP = 1800          # at most one snapshot per half hour
+NOW_REF = (20, 28)      # hours back for the comparison snapshot, the one nearest 24 h
+NOW_DEPTH = 0.002       # the sell price is where this share of a usual day's units could be bought
+NOW_MIN_ISK = 5e7       # prices are kept for items trading at least this much a day
 
 
 def fetch(day, cache, fresh=False):
@@ -135,8 +147,8 @@ def esi_history(tid):
 
 
 def region_book():
-    """REGION's whole order book from ESI as ({orderId: [typeId, 1 for buy, price, units left, expiry epoch s]}, epoch s
-    of the data); every page has to come from the same ESI update, or orders that moved between pages would look gone"""
+    """REGION's whole order book from ESI as ({orderId: [typeId, 1 for buy, price, units left, expiry epoch s, 1 at Jita 4-4]},
+    epoch s of the data); every page has to come from the same ESI update, or orders that moved between pages would look gone"""
     def page(n):
         req = urllib.request.Request(ESI_BOOK.format(r=REGION, p=n), headers={'User-Agent': UA, 'Accept-Encoding': 'gzip'})
         raw, head = read_url(req, 60)
@@ -154,7 +166,7 @@ def region_book():
     for rows in [first] + [r for r, _ in rest]:
         for o in rows:
             exp = dt.datetime.fromisoformat(o['issued'].replace('Z', '+00:00')).timestamp() + o['duration'] * 86400
-            book[o['order_id']] = [o['type_id'], int(o['is_buy_order']), o['price'], o['volume_remain'], round(exp)]
+            book[o['order_id']] = [o['type_id'], int(o['is_buy_order']), o['price'], o['volume_remain'], round(exp), int(o['location_id'] == JITA)]
     return book, round(email.utils.parsedate_to_datetime(mod).timestamp())
 
 
@@ -162,12 +174,14 @@ def filled(prev, cur, now):
     """{typeId: [ISK filled on sell orders, on buy orders, orders, units]} between two books: units an order lost, and
     orders gone before expiry that sat within 1% of the best price of their side (a cancel there is counted as a fill)"""
     best = {}
-    for t, b, p, _, _ in prev.values():
+    for r in prev.values():
+        t, b, p = r[0], r[1], r[2]
         k = (t, b)
         if k not in best or (p > best[k] if b else p < best[k]):
             best[k] = p
     out = {}
-    for oid, (t, b, p, left, exp) in prev.items():
+    for oid, r in prev.items():
+        t, b, p, left, exp = r[:5]
         n = cur.get(oid)
         if n:
             d = left - n[3]
@@ -183,9 +197,8 @@ def filled(prev, cur, now):
     return out
 
 
-def intraday(days, sec, cache):
+def intraday(days, sec, cache, book, at):
     """the "iv" part; None keeps the previous file's, {} leaves it out"""
-    book, at = region_book()
     path = cache / BOOK.format(r=REGION)
     try:
         old = json.loads(gzip.decompress(path.read_bytes()))
@@ -199,7 +212,7 @@ def intraday(days, sec, cache):
         return {}
     rows = []
     for t, (s, b, n, units) in filled({r[0]: r[1:] for r in old['o']}, book, at).items():
-        usual = sum(days[d][t][0] * days[d][t][1] for d in range(7) if t in days[d]) / 7
+        usual = usual_isk(days, t)
         if t not in sec or usual < IV_BASE or s + b < IV_ISK or n < IV_ORDERS:
             continue
         x = (s + b) / (usual * hours / 24)
@@ -208,6 +221,76 @@ def intraday(days, sec, cache):
     rows.sort(key=lambda r: -r[1])
     print('intraday', round(hours, 2), 'h,', len(book), 'orders,', len(rows), 'items')
     return {'t0': old['at'], 't1': at, 'h': round(hours, 2), 'min': IV_MIN, 'r': rows[:IV_ROWS]}
+
+
+def usual_isk(days, tid):
+    return sum(days[d][tid][0] * days[d][tid][1] for d in range(7) if tid in days[d]) / 7
+
+
+def quotes(book, days, sec):
+    """{typeId: Jita 4-4 sell price} for items trading at least NOW_MIN_ISK a day; the price is where NOW_DEPTH of a usual
+    day's units could be bought, so one cheap order does not set it. Buy orders are left out: many sit in other stations
+    with a range, and whether they reach Jita 4-4 depends on jumps the book does not give"""
+    want = {}
+    for t in sec:
+        if usual_isk(days, t) >= NOW_MIN_ISK:
+            want[t] = max(1.0, sum(days[d][t][1] for d in range(7) if t in days[d]) / 7 * NOW_DEPTH)
+    side = {}
+    for r in book.values():
+        if len(r) > 5 and r[5] and not r[1] and r[0] in want:
+            side.setdefault(r[0], []).append((r[2], r[3]))
+    out = {}
+    for t, rows in side.items():
+        n = 0
+        for p, left in sorted(rows):
+            n += left
+            if n >= want[t]:
+                out[t] = round(p, 2)
+                break
+    return out
+
+
+def plex_ask():
+    """the lowest PLEX sell order in the global PLEX market"""
+    best, page, pages = None, 1, 1
+    while page <= pages:
+        raw, head = read_url(urllib.request.Request(ESI_ORDERS.format(r=KEY[0][1], t=KEY[0][0], p=page), headers={'User-Agent': UA}), 60)
+        pages = int(head.get('X-Pages') or 1)
+        for o in json.loads(raw):
+            if not o['is_buy_order'] and (best is None or o['price'] < best):
+                best = o['price']
+        page += 1
+    return best
+
+
+def now_part(cache, at, cur, days, top):
+    """the "now" part: Jita 4-4 sell prices at this build against the snapshot nearest 24 hours back (see Output)"""
+    try:
+        cur[KEY[0][0]] = plex_ask()
+    except Exception as e:
+        print('PLEX price skipped -', e)
+    path = cache / QUOTES.format(r=REGION)
+    try:
+        snaps = json.loads(gzip.decompress(path.read_bytes()))
+    except (OSError, ValueError):
+        snaps = []
+    snaps = [x for x in snaps if 0 < at - x['at'] <= NOW_KEEP]
+    if not snaps or at - snaps[-1]['at'] >= NOW_GAP:
+        snaps.append({'at': at, 'q': {str(t): v for t, v in cur.items() if v}})
+    path.write_bytes(gzip.compress(json.dumps(snaps, separators=(',', ':')).encode()))
+    back = [x for x in snaps if NOW_REF[0] * 3600 <= at - x['at'] <= NOW_REF[1] * 3600]
+    pick = min(back, key=lambda x: abs(at - x['at'] - 86400)) if back else None
+    ref = pick['q'] if pick else {}
+    chg = {t: round((v / ref[str(t)] - 1) * 100, 2) for t, v in cur.items() if v and ref.get(str(t))}
+    out = {'t': at, 'k': [[t, cur[t], chg.get(t)] for t, _ in KEY if cur.get(t)]}
+    if not ref:
+        return out
+    rows = [[t, cur[t], c, round(usual_isk(days, t))] for t, c in chg.items() if usual_isk(days, t) >= MOVER_ISK]
+    rows.sort(key=lambda r: r[2])
+    out.update({'ref': pick['at'],
+                'mv': {'u': [r for r in rows[::-1] if r[2] > 0][:MOVERS], 'd': [r for r in rows if r[2] < 0][:MOVERS]},
+                'p': [[t, chg[t]] for t in top if t in chg]})
+    return out
 
 
 def esi_days(types, first, last):
@@ -533,10 +616,21 @@ def main():
         old = {}
     if cache:
         try:
-            iv = intraday(days, sec, cache)
+            book, at = region_book()
         except Exception as e:
-            print('intraday kept from the previous file -', e)
-            iv = None
+            print('order book not read -', e)
+            book = None
+        iv = None
+        if book:
+            try:
+                iv = intraday(days, sec, cache, book, at)
+            except Exception as e:
+                print('intraday kept from the previous file -', e)
+            try:
+                doc['now'] = now_part(cache, at, quotes(book, days, sec), days, [r[0] for r in out])
+                print('now: quotes', len(doc['now'].get('p', [])), 'heatmap items vs', doc['now'].get('ref'))
+            except Exception as e:
+                print('now part left out -', e)
         if iv is None and 'iv' in old:
             iv = old['iv']
         if iv:

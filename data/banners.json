@@ -68,18 +68,18 @@
  ],
  "notices": [
   {
-   "id": "patch-2.15.1",
-   "title": "Cat's Eye 2.15.1",
+   "id": "patch-2.16.0",
+   "title": "Cat's Eye 2.16.0",
    "text": {
-    "ko": "· 실시간 킬: 전투나 로밍 갱이 있는 항성계를 누르면 실시간 킬 창의 그 전투로 바로 갑니다\n· zKillboard 한도에 덜 걸리도록 요청을 줄이고, 막히면 더 오래 기다립니다\n· 시세 탭에 장중 체결 급증 카드",
-    "en": "· Live kills: tapping a system with a fight or a roaming gang opens that fight in the Live kills window\n· Fewer zKillboard requests, and longer waits when it says to slow down\n· Market tab: intraday surge card",
-    "ru": "· Киллы онлайн: нажатие на систему с боем или роумом открывает этот бой в окне «Киллы онлайн»\n· Меньше запросов к zKillboard и более долгие паузы, когда он просит сбавить темп\n· Вкладка «Рынок»: карточка «Всплеск за последние часы»",
-    "ja": "· ライブキル: 戦闘やローミングがあるシステムを押すと、ライブキルウィンドウのその戦闘に移ります\n· zKillboardへのリクエストを減らし、制限されたときは長めに待ちます\n· 相場タブに「場中の約定急増」カード",
-    "de": "· Live-Kills: ein Tipp auf ein System mit Kampf oder Roaming-Gang öffnet diesen Kampf im Fenster Live-Kills\n· Weniger Anfragen an zKillboard und längere Pausen, wenn es bremst\n· Markt-Tab: Karte „Umsatzspitze heute“",
-    "es": "· Muertes en vivo: pulsar un sistema con un combate o un gang itinerante abre ese combate en la ventana Muertes en vivo\n· Menos peticiones a zKillboard y esperas más largas cuando pide ir más despacio\n· Pestaña Mercado: tarjeta «Pico intradía»",
-    "fr": "· Kills en direct : toucher un système avec un combat ou un gang itinérant ouvre ce combat dans la fenêtre Kills en direct\n· Moins de requêtes vers zKillboard, et des pauses plus longues quand il demande de ralentir\n· Onglet Marché : carte « Pic intrajournalier »"
+    "ko": "· 시장 동향이 하루 늦은 일별 기록 대신 지타 셀가의 24시간 변동을 보여 줍니다(급등·급락, 히트맵, 주요 시세)\n· 제목 아래에 지타 시세를 받은 시각과 일별 기록의 마지막 날짜를 표시합니다\n· 7일 보기와 거래량 급증은 지금처럼 일별 기록으로 봅니다",
+    "en": "· Market overview: 24-hour changes of the Jita sell price instead of the day-old daily history (movers, heatmap, key prices)\n· The subtitle shows when the Jita prices were read and the last day of the daily history\n· 7 days and volume spikes still use the daily history",
+    "ru": "· Обзор рынка: изменение цены продажи в Жите за 24 часа вместо дневной истории с задержкой в день (лидеры, тепловая карта, ключевые цены)\n· Под заголовком — время цен Житы и последний день дневной истории\n· 7 дней и всплески объёма по-прежнему по дневной истории",
+    "ja": "· 市場動向: 1日遅れの日次履歴ではなく、ジタ売値の24時間変動を表示します(急騰・急落、ヒートマップ、主要相場)\n· 見出しの下にジタの相場を取った時刻と日次履歴の最終日を表示します\n· 7日表示と出来高急増はこれまでどおり日次履歴です",
+    "de": "· Marktüberblick: Änderung des Jita-Verkaufspreises über 24 Std. statt der einen Tag alten Tageshistorie (Bewegungen, Heatmap, Leitpreise)\n· Unter dem Titel stehen die Uhrzeit der Jita-Preise und der letzte Tag der Tageshistorie\n· 7 Tage und Volumenspitzen nutzen weiter die Tageshistorie",
+    "es": "· Panorama del mercado: cambio en 24 horas del precio de venta en Jita en lugar del historial diario con un día de retraso (movimientos, mapa de calor, precios clave)\n· Bajo el título aparecen la hora de los precios de Jita y el último día del historial diario\n· 7 días y los picos de volumen siguen con el historial diario",
+    "fr": "· Aperçu du marché : variation sur 24 heures du prix de vente à Jita au lieu de l’historique quotidien en retard d’un jour (variations, carte de chaleur, prix clés)\n· Sous le titre : l’heure des prix de Jita et le dernier jour de l’historique quotidien\n· 7 jours et les pics de volume restent sur l’historique quotidien"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.15.1"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.16.0"
   }
  ]
 }
