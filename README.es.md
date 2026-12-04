@@ -416,7 +416,7 @@ luego `catseye`), o `CatsEye-<versión>-linux-x86_64.AppImage` para otras distri
 24.04 y posteriores usa el .deb: instala el perfil de AppArmor que necesita el sandbox de Chromium. Los hashes de macOS y
 Linux están en `SHA256SUMS-mac.txt` y `SHA256SUMS-linux.txt`.
 
-La insignia de arriba a la derecha dice la antigüedad del mapa: EN VIVO y después minutos u horas. Al pulsarla muestra de qué hora es cada parte de los datos y la hora del servidor (EVE). Si falla
+La insignia de arriba a la derecha dice la antigüedad del mapa: EN VIVO y después minutos u horas. Al pulsarla muestra de qué hora es cada parte de los datos y la hora del servidor (EVE) junto a la hora local. Si falla
 una descarga, por ejemplo durante el mantenimiento diario de ESI a las 11:00 UTC, el mapa conserva los
 últimos datos y dice qué falló.
 

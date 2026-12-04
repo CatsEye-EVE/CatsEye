@@ -421,7 +421,7 @@ puis `catseye`), ou `CatsEye-<version>-linux-x86_64.AppImage` pour les autres di
 Ubuntu 24.04 et plus récent, prenez le .deb : il installe le profil AppArmor dont le bac à sable de Chromium a besoin. Les
 empreintes macOS et Linux sont dans `SHA256SUMS-mac.txt` et `SHA256SUMS-linux.txt`.
 
-Le badge en haut à droite dit l’âge de la carte : EN DIRECT, puis des minutes ou des heures. Un clic montre de quand date chaque partie des données et l’heure du serveur (EVE). Si un
+Le badge en haut à droite dit l’âge de la carte : EN DIRECT, puis des minutes ou des heures. Un clic montre de quand date chaque partie des données et l’heure du serveur (EVE) à côté de l’heure locale. Si un
 téléchargement échoue, par exemple pendant la maintenance quotidienne d’ESI à 11:00 UTC, la carte garde les
 dernières données et dit ce qui a échoué.
 

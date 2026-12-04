@@ -408,7 +408,7 @@ then run `catseye`), or `CatsEye-<version>-linux-x86_64.AppImage` for other dist
 On Ubuntu 24.04 and later take the .deb: it installs the AppArmor profile Chromium's sandbox needs. The macOS and
 Linux hashes are in `SHA256SUMS-mac.txt` and `SHA256SUMS-linux.txt`.
 
-The badge in the top right says how old the map is: LIVE, then minutes or hours. Click it for the time each part of the map is from and the server time (EVE). If a download fails,
+The badge in the top right says how old the map is: LIVE, then minutes or hours. Click it for the time each part of the map is from and the server time (EVE) next to local time. If a download fails,
 for example during ESI's daily downtime at 11:00 UTC, the map keeps the last data and says what failed.
 
 Live data follows each server's cache headers (EVE-Scout 5 minutes, ESI up to an hour). A refresh inside that

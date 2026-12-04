@@ -4393,12 +4393,30 @@
     var d = new Date(ms + tzOff() * 60000);
     return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + (sec ? ':' + two(d.getUTCSeconds()) : '');
   }
+  // Second clock under the server clock: KST/JST for ko/ja (the zone of the times below), else the device's zone.
+  // [label, offset in minutes] or null when it would repeat EVE time.
+  function localClock() {
+    if (tzOff()) return [t('tz'), tzOff()];
+    var off = -new Date().getTimezoneOffset(), name = '';
+    if (!off) return null;
+    try {
+      var o = { timeZoneName: 'longGeneric' }, p = new Intl.DateTimeFormat(locale(), o).formatToParts(new Date());
+      name = (p.find(function (x) { return x.type === 'timeZoneName'; }) || {}).value || '';
+    } catch (e) { /* older engines: offset only */ }
+    name = name.charAt(0).toLocaleUpperCase(locale()) + name.slice(1);
+    return [name ||'UTC' + (off > 0 ? '+' : '−') + hhmm(Math.abs(off)).replace(/:00$/, ''), off];
+  }
   // what each part of the map is from, next to the server clock
   function renderFreshPop() {
     var pop = $('freshPop'), f = feedState(), hAt = Date.parse((L && L.hAt) || ''), whAt = Date.parse((L && L.wh && L.wh.at) || '');
     var row = function (k, v) { return '<dt>' + esc(t(k)) + '</dt><dd>' + esc(v) + '</dd>'; };
+    var lc = localClock(), now = Date.now();
     var h = '<p class="fr-now"><span>' + esc(t('fr.server')) + '</span><b>' + eveClock(true) + '</b></p>';
-    if (tzOff()) h += '<p class="note">' + esc(t('fr.local', t('tz'))) + '</p>';
+    if (lc) {
+      var d = new Date(now + lc[1] * 60000);
+      h += '<p class="fr-now fr-loc"><span>' + esc(lc[0]) + '</span><b>' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + ':' + two(d.getUTCSeconds()) + '</b></p>' +
+        '<p class="note">' + esc(t('fr.local', t('tz'))) + '</p>';
+    }
     h += '<dl>';
     if (!isNaN(hAt)) h += row('fr.hour', t('fr.hourVal', hm(hAt), hm(hAt + 3600000)));
     if (!isNaN(whAt)) h += row('fr.wh', t('fr.whVal', hm(whAt)));

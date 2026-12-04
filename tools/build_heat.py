@@ -41,11 +41,15 @@ Output
   A missing price in a series repeats the day before.
   EVE Ref fills a day's file in steps during the next day: a file with fewer than COMPLETE times the rows of
   the day before is taken as not out yet, and files of the last two days are never kept in --cache.
+  Days that ESI market history already has (out about 11:05 UTC for the day before) and EVE Ref does not yet
+  are read from ESI, one request per item, for the items with a median of at least FILL_ISK a day over the
+  last complete EVE Ref week; "chk" then carries "src": "esi" and the first of those days as "esi".
 """
 import argparse
 import bz2
 import csv
 import datetime as dt
+import gzip
 import io
 import json
 import statistics
@@ -80,6 +84,8 @@ KEY = [(44992, 19000001), (40520, 10000002), (40519, 10000002)]   # PLEX (global
 ESI_HISTORY = 'https://esi.evetech.net/markets/{r}/history?compatibility_date=2026-11-19&type_id={t}'
 MER = 'https://monthly-economic-report.s3.eu-west-1.amazonaws.com/EVEOnline_MER_{m}.zip'
 MER_DAYS = 365
+FILL_ISK = 2e8
+FILL_FAIL = 0.05
 
 
 def fetch(day, cache, fresh=False):
@@ -103,6 +109,36 @@ def fetch(day, cache, fresh=False):
     for row in csv.DictReader(io.TextIOWrapper(io.BytesIO(bz2.decompress(raw)), encoding='utf-8')):
         if row['region_id'] == REGION:
             out[int(row['type_id'])] = (float(row['average']), int(float(row['volume'])), int(row['order_count']))
+    return out
+
+
+def esi_history(tid):
+    """ESI market history of one item in REGION, oldest day first"""
+    req = urllib.request.Request(ESI_HISTORY.format(r=REGION, t=tid), headers={'User-Agent': UA, 'Accept-Encoding': 'gzip'})
+    raw, head = read_url(req, 60)
+    return json.loads(gzip.decompress(raw) if head.get('Content-Encoding') == 'gzip' else raw)
+
+
+def esi_days(types, first, last):
+    """{date: {typeId: (average, volume, trades)}} for first..last (ISO dates) from ESI market history;
+    None when more than FILL_FAIL of the requests fail"""
+    out, failed = {}, 0
+    def one(tid):
+        try:
+            return esi_history(tid)
+        except (OSError, ValueError):
+            return None
+    with ThreadPoolExecutor(16) as ex:
+        for tid, hist in zip(types, ex.map(one, types)):
+            if hist is None:
+                failed += 1
+                continue
+            for r in hist:
+                if first <= r['date'] <= last:
+                    out.setdefault(r['date'], {})[tid] = (float(r['average']), int(r['volume']), int(r['order_count']))
+    if failed > FILL_FAIL * len(types):
+        print('ESI history:', failed, 'of', len(types), 'requests failed')
+        return None
     return out
 
 
@@ -359,14 +395,31 @@ def main():
         print(day.isoformat(), 'not complete yet:', len(rows or {}), 'rows against', len(prev or {}))
     if not newest:
         raise SystemExit('no complete market history from EVE Ref in the last 4 days')
-    days = {0: rows}
+    ref = {0: rows}   # EVE Ref days back from its newest complete one
     for back in range(1, 8):
-        days[back] = fetch((newest - dt.timedelta(days=back)).isoformat(), cache) or {}
-    older = list(range(8, WEEKS * 7))
+        ref[back] = fetch((newest - dt.timedelta(days=back)).isoformat(), cache) or {}
+    sec = sectors()
+    chk, base = {}, newest
+    try:
+        esi_last = dt.date.fromisoformat(esi_history(34)[-1]['date'])   # Tritanium trades every day
+    except (OSError, ValueError, IndexError, KeyError) as e:
+        esi_last = base
+        print('ESI history check failed:', e)
+    if esi_last > base:
+        types = [tid for tid in ref[0] if tid in sec and statistics.median(
+            ref[b][tid][0] * ref[b][tid][1] if tid in ref[b] else 0 for b in range(7)) >= FILL_ISK]
+        fill = esi_days(types, (base + dt.timedelta(days=1)).isoformat(), esi_last.isoformat())
+        if fill:
+            print('days after', base.isoformat(), 'from ESI history:', ', '.join(sorted(fill)), '-', len(types), 'items')
+            newest = esi_last
+            chk = {'src': 'esi', 'esi': (base + dt.timedelta(days=1)).isoformat()}
+    gap = (newest - base).days
+    days = {back: fill.get((newest - dt.timedelta(days=back)).isoformat(), {}) for back in range(gap)} if gap else {}
+    days.update({back + gap: ref[back] for back in range(8) if back + gap < WEEKS * 7})
+    older = [b for b in range(WEEKS * 7) if b not in days]
     with ThreadPoolExecutor(4) as ex:   # older weeks, for weekly spikes; the cache keeps them between builds
         for back, got in zip(older, ex.map(lambda b: fetch((newest - dt.timedelta(days=b)).isoformat(), cache), older)):
             days[back] = got or {}
-    sec = sectors()
     out = []
     for tid, (avg, vol, _) in days[0].items():
         if tid not in sec or avg <= 0:
@@ -382,7 +435,7 @@ def main():
     out = out[:args.top]
     mv, booked = checked_movers(days, sec)
     doc = {'v': 1, 'date': newest.isoformat(), 'region': int(REGION), 't': out, 'mv': mv, 'vs': spikes(days, sec),
-           'vs7': spikes_week(days, sec), 'chk': {'mv': booked, 'day': len(days[0])}}
+           'vs7': spikes_week(days, sec), 'chk': dict({'mv': booked, 'day': len(days[0])}, **chk)}
     try:
         old = json.loads(Path(args.out).read_text(encoding='utf-8'))
     except (OSError, ValueError):

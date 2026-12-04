@@ -562,6 +562,7 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .fresh-pop p { margin: 0 0 4px; }
 .fr-now { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .fr-now b { font-size: calc(20px * var(--fz)); color: var(--ink); font-variant-numeric: tabular-nums; }
+.fr-loc b { font-size: calc(17px * var(--fz)); color: var(--muted); }
 .fresh-pop dl { margin: 4px 0 0; }
 .fresh-pop dt { color: var(--muted); font-size: calc(12px * var(--fz)); margin-top: 7px; }
 .fresh-pop dd { margin: 1px 0 0; }
