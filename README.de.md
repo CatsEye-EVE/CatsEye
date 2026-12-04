@@ -48,7 +48,8 @@ Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-
 **Farbthema** (der halb gefüllte Kreis oben): Standard ist Graphit, Klassisch bringt den cyanfarbenen Look
 früherer Versionen zurück. Die Akzentfarbe kann einer der vier Imperiumsfraktionen folgen. Der
 Farbenblindheitsmodus zeigt gut und schlecht in Blau und Rot, Sicherheit in Blau (Highsec), Orange (Lowsec)
-und Violett (Nullsec).
+und Violett (Nullsec). Die Textgröße (Groß, Größer) vergrößert die Schrift in den Fenstern und die Namen
+auf der Karte.
 
 **Anzeigen** im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. Ohne FW entfallen
 auch FW-Meldungen und die FW-Zeilen der Systemkarte. Die Auswahl bleibt nur auf diesem Gerät.

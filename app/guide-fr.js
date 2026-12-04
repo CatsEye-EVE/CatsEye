@@ -145,7 +145,7 @@
         'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés toutes les 3 heures. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite. Le menu du navigateur permet de l’installer comme application (Ajouter à l’écran d’accueil sur mobile). Sur une connexion lente, la page enregistrée s’affiche après 4 secondes.',
         'L’app de bureau (Windows, macOS, Linux) fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
         'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.',
-        'Le cercle à moitié rempli en haut change le <b>Thème de couleur</b> : Graphite ou Classique, un accent aux couleurs de l’une des quatre factions impériales et le <b>Mode daltonisme</b>, qui affiche la sécurité en bleu (highsec), orange (lowsec) et violet (nullsec).',
+        'Le cercle à moitié rempli en haut change le <b>Thème de couleur</b> : Graphite ou Classique, un accent aux couleurs de l’une des quatre factions impériales et le <b>Mode daltonisme</b>, qui affiche la sécurité en bleu (highsec), orange (lowsec) et violet (nullsec). La <b>Taille du texte</b> (Grande, Plus grande) agrandit le texte des panneaux et les noms sur la carte.',
         '<b>Afficher</b>, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. Sans FW, les alertes FW et les lignes FW de la fiche du système disparaissent aussi.'
       ],
       img: ['phone'],

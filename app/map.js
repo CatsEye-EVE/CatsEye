@@ -614,10 +614,12 @@
       }).join('') + '</ol>' : '<p class="note">' + esc(t('jf.none', nm(S[b]))) + '</p>');
   }
   // every system on the gate routes measured against the jump range from the cyno system
+  // a help line folded behind a "?" until asked for
+  function tipHtml(s) { return '<details class="tip"><summary>' + esc(t('tip.how')) + '</summary><p class="note">' + esc(s) + '</p></details>'; }
   function renderCyno() {
     var out = $('cynoOut'), inp = $('cynoIn'), c = state.cyno;
     if (document.activeElement !== inp) inp.value = endName('cyno');
-    if (c < 0) { out.innerHTML = '<p class="note">' + esc(t('cyno.note')) + '</p>'; return; }
+    if (c < 0) { out.innerHTML = tipHtml(t('cyno.note')); return; }
     if (!S[c].canJump) { out.innerHTML = '<p class="note cyno-bad">' + esc(t('cyno.bad', nm(S[c]))) + '</p>'; return; }
     var r = range(), seen = {}, rows = [];
     ['short', 'safe'].forEach(function (k) {
@@ -1222,53 +1224,55 @@
 
     // labels: bookmarks first, then region → constellation → system by zoom; overlapping ones are skipped
     placed = [];
+    var fk = window.WCTheme ? window.WCTheme.scale() : 1;   // text size setting
+    function lf(w, n) { return w + ' ' + Math.round(n * fk) + 'px ' + uiFont(); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (campTags.length) {
-      ctx.font = '800 11px ' + uiFont();
-      campTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + rad + 14, P.bad, 13); });
+      ctx.font = lf(800, 11);
+      campTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + rad + 14 * fk, P.bad, 13 * fk); });
     }
     if (liveTags.length) {
-      ctx.font = '700 11px ' + uiFont();
-      liveTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + c[3], c[2], 13); });
+      ctx.font = lf(700, 11);
+      liveTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + c[3], c[2], 13 * fk); });
     }
     if (state.mode === 'coal' && k < 3.5) {
       coalSpots.forEach(function (p) {
         var c = coal.list[p.k], x = p.x * k + view.ox, y = p.y * k + view.oy;
         if (!c || state.hide.has('c:' + c.key) || x < -120 || x > W + 120 || y < -30 || y > H + 30) return;
         var size = Math.round(Math.min(18, 11 + Math.sqrt(p.n) * 0.6));
-        ctx.font = '700 ' + size + 'px ' + uiFont();
-        label(caps(coalName(c)), x, y, c.color, size + 6);
+        ctx.font = lf(700, size);
+        label(caps(coalName(c)), x, y, c.color, (size + 6) * fk);
       });
     }
     if (bmMode || k >= 1.4) {
-      ctx.font = '600 12px ' + uiFont();
-      marks.forEach(function (m) { var s = S[m.i]; if (vis(s)) label(nm(s), sx(s), sy(s) - rad - 11, m.it.c, 14); });
+      ctx.font = lf(600, 12);
+      marks.forEach(function (m) { var s = S[m.i]; if (vis(s)) label(nm(s), sx(s), sy(s) - rad - 11 * fk, m.it.c, 14 * fk); });
     }
     if (k < 2.2) {
-      ctx.font = '600 ' + (k < 1 ? 11 : 12) + 'px ' + uiFont();
+      ctx.font = lf(600, k < 1 ? 11 : 12);
       regionsBySize.forEach(function (rg) {
         var x = rg.x * k + view.ox, y = rg.y * k + view.oy;
         if (x < -80 || x > W + 80 || y < -20 || y > H + 20) return;
-        label(caps(nm(rg)), x, y, rg.en === 'Pochven' ? P.regionPoch : P.region, 16);
+        label(caps(nm(rg)), x, y, rg.en === 'Pochven' ? P.regionPoch : P.region, 16 * fk);
       });
     } else if (k < 6) {
-      ctx.font = '500 11px ' + uiFont();
+      ctx.font = lf(500, 11);
       cons.forEach(function (c) {
         var x = c.x * k + view.ox, y = c.y * k + view.oy;
         if (x < -60 || x > W + 60 || y < -20 || y > H + 20) return;
-        label(nm(c), x, y, P.cons, 15);
+        label(nm(c), x, y, P.cons, 15 * fk);
       });
     } else {
-      ctx.font = '500 11px ' + uiFont();
+      ctx.font = lf(500, 11);
       for (var j = 0; j < S.length; j++) {
         var x2 = S[j];
         if (!vis(x2)) continue;
         if (dimmed && !state.inRange.has(j) && j !== state.sel) continue;
-        label(nm(x2), sx(x2), sy(x2) + rad + 8, x2.ds >= 0.5 ? P.sysHi : P.sysLo, 13);
+        label(nm(x2), sx(x2), sy(x2) + rad + 8 * fk, x2.ds >= 0.5 ? P.sysHi : P.sysLo, 13 * fk);
       }
     }
     if (k >= 2.2) {
-      ctx.font = '600 10px ' + uiFont(); ctx.textAlign = 'left';
+      ctx.font = lf(600, 10); ctx.textAlign = 'left';
       links.forEach(function (w) {
         if (w.i == null || !vis(S[w.i])) return;
         halo(t('layer.' + w.hub), sx(S[w.i]) + rad + 6, sy(S[w.i]) - rad - 6, HUB[w.hub].color);
@@ -3060,7 +3064,7 @@
     $('avoidBox').innerHTML = '<div class="avoid-head">' + esc(t('avoidTitle')) + (av.length ? ' <span>' + av.length + '</span>' : '') + '</div>' +
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
         return '<span class="avoid-chip">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
-      }).join('') + '</div>' : '<p class="note">' + esc(t('avoidNone')) + '</p>') + avoidLinkHtml();
+      }).join('') + '</div>' : tipHtml(t('avoidNone'))) + avoidLinkHtml();
   }
 
   // ---------- agent finder (sysinfo station rows, field 9; co rows carry faction, LP store, corp id) ----------
@@ -3615,6 +3619,7 @@
     var ab = $('bmAlert');
     ab.checked = alertOn; ab.parentNode.hidden = !canRefresh();
     $('alNote').textContent = canRefresh() ? alertNote() : '';
+    $('alTip').hidden = !$('alNote').textContent;
   }
 
   function renderWh() {
@@ -4066,9 +4071,10 @@
       e.stopPropagation();   // the window is redrawn below, so the target is gone by the time a document handler looks
       var u = e.target.closest('[data-ui]');
       if (u) { setUi(u.getAttribute('data-ui'), u.getAttribute('aria-pressed') !== 'true'); return; }
-      var x = e.target.closest('[data-look-t], [data-look-a]');
+      var x = e.target.closest('[data-look-t], [data-look-a], [data-look-f]');
       if (!x) return;
-      if (x.hasAttribute('data-look-t')) window.WCTheme.set({ t: x.getAttribute('data-look-t') });
+      if (x.hasAttribute('data-look-f')) window.WCTheme.set({ fz: x.getAttribute('data-look-f') });
+      else if (x.hasAttribute('data-look-t')) window.WCTheme.set({ t: x.getAttribute('data-look-t') });
       else window.WCTheme.set({ a: x.getAttribute('data-look-a') });
     });
     pop.addEventListener('change', function (e) { if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked }); });
@@ -4088,7 +4094,7 @@
     b.title = t('look.btn');
     if (pop.hidden) return;
     var c = window.WCTheme.get(), f = document.activeElement, keep = '';
-    if (f && pop.contains(f)) keep = f.id ? '#' + f.id : f.hasAttribute('data-look-t') ? '[data-look-t="' + f.getAttribute('data-look-t') + '"]' : f.hasAttribute('data-look-a') ? '[data-look-a="' + f.getAttribute('data-look-a') + '"]' : f.hasAttribute('data-ui') ? '[data-ui="' + f.getAttribute('data-ui') + '"]' : '';
+    if (f && pop.contains(f)) keep = f.id ? '#' + f.id : f.hasAttribute('data-look-f') ? '[data-look-f="' + f.getAttribute('data-look-f') + '"]' : f.hasAttribute('data-look-t') ? '[data-look-t="' + f.getAttribute('data-look-t') + '"]' : f.hasAttribute('data-look-a') ? '[data-look-a="' + f.getAttribute('data-look-a') + '"]' : f.hasAttribute('data-ui') ? '[data-ui="' + f.getAttribute('data-ui') + '"]' : '';
     var seg = window.WCTheme.themes.map(function (k) {
       return '<button type="button" data-look-t="' + k + '" aria-pressed="' + (c.t === k) + '">' + esc(t('look.' + k)) + '</button>';
     }).join('');
@@ -4096,7 +4102,11 @@
       var name = k ? factionName(FAC_ACCENT[k]) : t('look.accentDef');
       return '<button type="button" data-look-a="' + k + '" aria-pressed="' + (c.a === k) + '"><i' + (k ? ' class="' + k + '"' : '') + '></i><span>' + esc(name) + '</span></button>';
     }).join('');
+    var fs = window.WCTheme.sizes.map(function (k) {
+      return '<button type="button" data-look-f="' + k + '" aria-pressed="' + (c.fz === k) + '">' + esc(t('look.fs' + (k || 'n'))) + '</button>';
+    }).join('');
     pop.innerHTML = '<h3>' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+      '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
       '<p class="note">' + esc(t('look.cvdNote')) + '</p>' + uiHtml();

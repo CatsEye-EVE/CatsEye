@@ -48,7 +48,8 @@ si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.
 **Tema de color** (el círculo medio relleno de arriba): Grafito por defecto, o Clásico, el aspecto cian de
 versiones anteriores. El acento puede seguir a una de las cuatro facciones imperiales. El modo para daltónicos
 muestra lo bueno y lo malo en azul y rojo, y la seguridad en azul (highsec), naranja (lowsec) y morado
-(nullsec).
+(nullsec). El tamaño del texto (Grande, Más grande) agranda el texto de los paneles y los nombres del
+mapa.
 
 **Mostrar**, en la misma ventana, quita uno a uno los modos del mapa, las capas y las fichas que no uses. Sin FW
 tampoco salen los avisos de FW ni las filas de FW de la ficha del sistema. La elección se guarda solo en este

@@ -145,7 +145,7 @@
         'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden alle 3 Stunden neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs. Über das Browsermenü lässt sich die Seite als App installieren (am Handy: Zum Startbildschirm). Bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite.',
         'Die Desktop-App (Windows, macOS, Linux) macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.',
-        'Der halb gefüllte Kreis oben wechselt das <b>Farbthema</b>: Graphit oder Klassisch, eine Akzentfarbe aus einer der vier Imperiumsfraktionen und den <b>Farbenblindheitsmodus</b>, der Sicherheit in Blau (Highsec), Orange (Lowsec) und Violett (Nullsec) zeigt.',
+        'Der halb gefüllte Kreis oben wechselt das <b>Farbthema</b>: Graphit oder Klassisch, eine Akzentfarbe aus einer der vier Imperiumsfraktionen und den <b>Farbenblindheitsmodus</b>, der Sicherheit in Blau (Highsec), Orange (Lowsec) und Violett (Nullsec) zeigt. Die <b>Textgröße</b> (Groß, Größer) vergrößert die Schrift in den Fenstern und die Namen auf der Karte.',
         '<b>Anzeigen</b> im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. Ohne FW entfallen auch FW-Meldungen und die FW-Zeilen der Systemkarte.'
       ],
       img: ['phone'],

@@ -49,7 +49,7 @@ navigateur si c’est l’une des sept, sinon en anglais ; le menu en forme de g
 **Thème de couleur** (le cercle à moitié rempli en haut) : Graphite par défaut, ou Classique, l’aspect cyan
 des versions précédentes. L’accent peut suivre l'une des quatre factions impériales. Le mode daltonisme
 affiche le bon et le mauvais en bleu et rouge, et la sécurité en bleu (highsec), orange (lowsec) et violet
-(nullsec).
+(nullsec). La taille du texte (Grande, Plus grande) agrandit le texte des panneaux et les noms sur la carte.
 
 **Afficher**, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. Sans FW,
 les alertes FW et les lignes FW de la fiche du système disparaissent aussi. Le choix reste sur cet appareil

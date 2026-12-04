@@ -46,7 +46,8 @@ language when it is one of the seven, otherwise in English; the globe menu switc
 
 **Color theme** (the half-filled circle at the top): Graphite by default, or Classic, the cyan look of earlier
 versions. The accent can follow one of the four empire factions. Color blind mode shows good and bad in blue
-and red, and security as blue (highsec), orange (lowsec) and purple (null).
+and red, and security as blue (highsec), orange (lowsec) and purple (null). Text size (Large, Larger)
+enlarges the panel text and the names on the map.
 
 **Show on screen**, in the same window, turns off the map modes, layers and cards you don't use, one by one.
 With FW off, FW alerts and the FW rows of the system card stop too. The choice is saved on this device only.

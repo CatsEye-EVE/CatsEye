@@ -1,11 +1,12 @@
-/* Display settings: theme (graphite, the default, or classic), selection colour by faction and colour-blind mode.
-   Stored in localStorage wcmap:theme as {t, a, cvd} and set on <html> as data-theme / data-accent / data-cvd
+/* Display settings: theme (graphite, the default, or classic), selection colour by faction, colour-blind mode and text size.
+   Stored in localStorage wcmap:theme as {t, a, cvd, fz} and set on <html> as data-theme / data-accent / data-cvd / data-fs
    while the head loads, so the first paint already has them. pal() gives the colours drawn outside CSS
    (map canvas, market charts); map.js and mktview.js read it again after on() fires. */
 (function () {
   'use strict';
 
   var THEMES = ['graphite', 'classic'], ACCENTS = ['', 'amarr', 'caldari', 'gallente', 'minmatar'];
+  var SIZES = ['', 'l', 'xl'], SCALE = { '': 1, l: 1.125, xl: 1.25 };   // text size: normal, large, larger (matches --fz in map.css)
   var KEY = 'wcmap:theme', root = document.documentElement, subs = [];
 
   // In-game security colours, 0.0 and below .. 1.0; the colour-blind set keeps highsec blue, lowsec orange, null purple.
@@ -49,7 +50,7 @@
     var v = null;
     try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* storage blocked */ }
     v = v && typeof v === 'object' ? v : {};
-    return { t: THEMES.indexOf(v.t) >= 0 ? v.t : 'graphite', a: ACCENTS.indexOf(v.a) >= 0 ? v.a : '', cvd: v.cvd === true };
+    return { t: THEMES.indexOf(v.t) >= 0 ? v.t : 'graphite', a: ACCENTS.indexOf(v.a) >= 0 ? v.a : '', cvd: v.cvd === true, fz: SIZES.indexOf(v.fz) >= 0 ? v.fz : '' };
   }
   var cur = read();
 
@@ -57,14 +58,15 @@
     root.setAttribute('data-theme', cur.t);
     if (cur.a) root.setAttribute('data-accent', cur.a); else root.removeAttribute('data-accent');
     if (cur.cvd) root.setAttribute('data-cvd', ''); else root.removeAttribute('data-cvd');
+    if (cur.fz) root.setAttribute('data-fs', cur.fz); else root.removeAttribute('data-fs');
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', cur.t === 'classic' ? '#0a0e12' : '#151618');
   }
   function notify() { subs.forEach(function (fn) { try { fn(get()); } catch (e) { /* one listener must not stop the rest */ } }); }
-  function get() { return { t: cur.t, a: cur.a, cvd: cur.cvd }; }
+  function get() { return { t: cur.t, a: cur.a, cvd: cur.cvd, fz: cur.fz }; }
   function set(o) {
-    var next = { t: o.t != null ? o.t : cur.t, a: o.a != null ? o.a : cur.a, cvd: o.cvd != null ? !!o.cvd : cur.cvd };
-    if (THEMES.indexOf(next.t) < 0 || ACCENTS.indexOf(next.a) < 0) return;
+    var next = { t: o.t != null ? o.t : cur.t, a: o.a != null ? o.a : cur.a, cvd: o.cvd != null ? !!o.cvd : cur.cvd, fz: o.fz != null ? o.fz : cur.fz };
+    if (THEMES.indexOf(next.t) < 0 || ACCENTS.indexOf(next.a) < 0 || SIZES.indexOf(next.fz) < 0) return;
     cur = next;
     try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch (e) { /* storage blocked: this page only */ }
     apply(); notify();
@@ -83,5 +85,7 @@
   // another tab changed the setting
   window.addEventListener('storage', function (e) { if (e.key === KEY) { cur = read(); apply(); notify(); } });
 
-  window.WCTheme = { get: get, set: set, pal: pal, on: on, themes: THEMES.slice(), accents: ACCENTS.slice() };
+  function scale() { return SCALE[cur.fz] || 1; }   // for text drawn on canvases
+
+  window.WCTheme = { get: get, set: set, pal: pal, on: on, scale: scale, themes: THEMES.slice(), accents: ACCENTS.slice(), sizes: SIZES.slice() };
 })();
