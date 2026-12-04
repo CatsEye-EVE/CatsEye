@@ -36,8 +36,10 @@
   var PAR = 3;                  // requests in flight
   var WAIT = 8000;              // after a 404 at the head (feed rule: at least 6 s)
   var RETRY = 30000;            // after a network error, doubled per error in a row
-  var BLOCKED = 900000;         // after a 403
-  var SLOW = 60000;             // after a 429
+  var BLOCKED = 3600000;        // after a 403 (the feed bans an address for an hour)
+  var SLOW = 120000;            // after a 429 without Retry-After, doubled per 429 in a row
+  var SLOW_MAX = 1800000;
+  var EASY_MS = 900000;         // after a 429 the reading runs at a third of the pace this long
   var BACK_MAX = 2500;          // files filled into the past per start
   var MISS_MAX = 25;            // 404s in a row going back = files already expired
   var LEASE_MS = 15000;
@@ -168,7 +170,7 @@
 
   var o = null, st = null, me = Math.random().toString(36).slice(2, 12);
   var on = false, leader = false, inflight = 0, lastStart = 0, timer = 0, leaseTimer = 0, saveTimer = 0, bootTimer = 0;
-  var fwd = 0, fwdBusy = false, fwdAt = 0, gaps = [], backCount = 0, misses = 0, pausedAt = 0, booting = false, fails = 0;
+  var fwd = 0, fwdBusy = false, fwdAt = 0, gaps = [], backCount = 0, misses = 0, pausedAt = 0, booting = false, fails = 0, busyN = 0, easyUntil = 0;
 
   function now() { return o.now ? o.now() : Date.now(); }
   function hidden() { return typeof document !== 'undefined' && document.hidden; }
@@ -244,11 +246,21 @@
     return hit;
   }
 
+  function retryAfter(r) {   // Retry-After in ms, 0 when absent
+    var v = r.headers && r.headers.get ? +r.headers.get('Retry-After') : 0;
+    return v > 0 ? Math.min(v * 1000, BLOCKED) : 0;
+  }
+  // a 429: wait as told, else SLOW doubled per 429 in a row; read slower for EASY_MS afterwards
+  function busy(after) {
+    busyN++;
+    easyUntil = now() + EASY_MS;
+    halt(after || Math.min(SLOW_MAX, SLOW * Math.pow(2, busyN - 1)), 'busy');
+  }
   function get(seq) {
     return (o.fetch || fetch)(BASE + seq + '.json').then(function (r) {
       if (r.status === 404) return { miss: true };
       if (r.status === 403) return { status: 403 };
-      if (r.status === 429) return { status: 429 };
+      if (r.status === 429) return { status: 429, after: retryAfter(r) };
       if (!r.ok) return { status: r.status };
       return r.json().then(function (d) { return { d: d }; });
     });
@@ -284,7 +296,7 @@
     clearTimeout(timer); timer = 0;
     if (!on || !leader || paused()) return;
     while (inflight < PAR) {
-      var wait = lastStart + (o.step || STEP) - now();
+      var wait = lastStart + (o.step || STEP) * (now() < easyUntil ? 3 : 1) - now();
       if (wait > 0) { timer = setTimeout(pump, wait); return; }
       var job = nextJob();
       if (!job) {
@@ -298,10 +310,10 @@
   function run(job) {
     get(job.seq).then(function (res) {
       if (res.status === 403) return halt(BLOCKED, 'blocked');
-      if (res.status === 429) return halt(SLOW, 'busy');
+      if (res.status === 429) return busy(res.after);
       if (res.status) return fail();
       st.at = now();
-      if (!(st.until > st.at)) { st.err = ''; st.until = 0; fails = 0; }
+      if (!(st.until > st.at)) { st.err = ''; st.until = 0; fails = 0; busyN = 0; }
       if (job.up) {
         if (res.miss) { fwdAt = now() + (o.wait || WAIT); return; }
         if (fwd) fwd = job.seq + 1;   // 0 after a halt: boot sets it again
@@ -332,7 +344,7 @@
     booting = true;
     (o.fetch || fetch)(BASE + 'sequence.json').then(function (r) {
       if (r.status === 403) { halt(BLOCKED, 'blocked'); return null; }
-      if (r.status === 429) { halt(SLOW, 'busy'); return null; }
+      if (r.status === 429) { busy(retryAfter(r)); return null; }
       return r.ok ? r.json() : null;
     }).then(function (j) {
       var top = j && +j.sequence;

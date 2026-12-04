@@ -68,18 +68,18 @@
  ],
  "notices": [
   {
-   "id": "patch-2.15.0",
-   "title": "Cat's Eye 2.15.0",
+   "id": "patch-2.15.1",
+   "title": "Cat's Eye 2.15.1",
    "text": {
-    "ko": "· 시세 탭에 장중 체결 급증 카드: 3시간마다 포지 주문서를 직전 것과 비교해 평소의 5배 넘게 체결된 품목과 체결된 쪽(셀오더·바이오더)\n· 가이드가 언어마다 따로 된 페이지로 열립니다",
-    "en": "· Market tab: intraday surge card. Every 3 hours The Forge order book is compared with the last one: items filled at 5× their usual pace or more, with the side (sell or buy orders)\n· The guide has its own page in each language",
-    "ru": "· Вкладка «Рынок»: карточка «Всплеск за последние часы». Раз в 3 часа стакан The Forge сравнивается с предыдущим: предметы, исполненные в 5 раз быстрее обычного и больше, и сторона (продажа или покупка)\n· У руководства своя страница на каждом языке",
-    "ja": "· 相場タブに「場中の約定急増」カード: 3時間ごとにザ・フォージの注文板を前回と比べ、平常の5倍以上約定した品目と約定した側(売り注文・買い注文)\n· ガイドが言語ごとのページで開きます",
-    "de": "· Markt-Tab: Karte „Umsatzspitze heute“. Alle 3 Stunden wird das Orderbuch von The Forge mit dem vorigen verglichen: Gegenstände mit mindestens dem 5-Fachen der üblichen Füllung, mit der Seite (Verkauf oder Kauf)\n· Die Anleitung hat eine eigene Seite je Sprache",
-    "es": "· Pestaña Mercado: tarjeta «Pico intradía». Cada 3 horas se compara el libro de órdenes de The Forge con el anterior: objetos ejecutados a 5 veces su ritmo habitual o más, con el lado (venta o compra)\n· La guía tiene su propia página en cada idioma",
-    "fr": "· Onglet Marché : carte « Pic intrajournalier ». Toutes les 3 heures, le carnet d’ordres de The Forge est comparé au précédent : objets exécutés à 5 fois leur rythme habituel ou plus, avec le côté (vente ou achat)\n· Le guide a sa propre page dans chaque langue"
+    "ko": "· 실시간 킬: 전투나 로밍 갱이 있는 항성계를 누르면 실시간 킬 창의 그 전투로 바로 갑니다\n· zKillboard 한도에 덜 걸리도록 요청을 줄이고, 막히면 더 오래 기다립니다\n· 시세 탭에 장중 체결 급증 카드",
+    "en": "· Live kills: tapping a system with a fight or a roaming gang opens that fight in the Live kills window\n· Fewer zKillboard requests, and longer waits when it says to slow down\n· Market tab: intraday surge card",
+    "ru": "· Киллы онлайн: нажатие на систему с боем или роумом открывает этот бой в окне «Киллы онлайн»\n· Меньше запросов к zKillboard и более долгие паузы, когда он просит сбавить темп\n· Вкладка «Рынок»: карточка «Всплеск за последние часы»",
+    "ja": "· ライブキル: 戦闘やローミングがあるシステムを押すと、ライブキルウィンドウのその戦闘に移ります\n· zKillboardへのリクエストを減らし、制限されたときは長めに待ちます\n· 相場タブに「場中の約定急増」カード",
+    "de": "· Live-Kills: ein Tipp auf ein System mit Kampf oder Roaming-Gang öffnet diesen Kampf im Fenster Live-Kills\n· Weniger Anfragen an zKillboard und längere Pausen, wenn es bremst\n· Markt-Tab: Karte „Umsatzspitze heute“",
+    "es": "· Muertes en vivo: pulsar un sistema con un combate o un gang itinerante abre ese combate en la ventana Muertes en vivo\n· Menos peticiones a zKillboard y esperas más largas cuando pide ir más despacio\n· Pestaña Mercado: tarjeta «Pico intradía»",
+    "fr": "· Kills en direct : toucher un système avec un combat ou un gang itinérant ouvre ce combat dans la fenêtre Kills en direct\n· Moins de requêtes vers zKillboard, et des pauses plus longues quand il demande de ralentir\n· Onglet Marché : carte « Pic intrajournalier »"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.15.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.15.1"
   }
  ]
 }

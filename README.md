@@ -173,7 +173,7 @@ that system. The desktop app also flashes its taskbar or Dock icon.
 The Live kills layer reads zKillboard's live feed for all of New Eden. The last hour's kills are dots on the map,
 larger for more ISK lost, and a new kill sends a ring out from its system.
 
-Turning the layer on opens the Live kills window; *Reading the map* at its top explains the marks. A fight's tag reads "Fight 34 vs 21, 15 lost": pilots on each side and ships destroyed so far. The Live kills window and the card beside a system show each side's pilots, ships lost and ISK lost side by side. A gang's tag gives its pilots ("Gang of 5", or "Solo"). Click a system with kills in the last hour and a card opens beside it with the fight there, the latest five kills and the gangs that passed through; on a phone it sits at the bottom of the map. Corporations and alliances show their ticker first, `[TICK] Name`.
+Turning the layer on opens the Live kills window; *Reading the map* at its top explains the marks. A fight's tag reads "Fight 34 vs 21, 15 lost": pilots on each side and ships destroyed so far. The Live kills window and the card beside a system show each side's pilots, ships lost and ISK lost side by side. A gang's tag gives its pilots ("Gang of 5", or "Solo"). Click a system with kills in the last hour and a card opens beside it with the fight there, the latest five kills and the gangs that passed through; on a phone it sits at the bottom of the map. A system with a fight or a roaming gang opens the Live kills window at that fight or gang, unfolded. Corporations and alliances show their ticker first, `[TICK] Name`.
 
 | Part | Rule |
 |---|---|

@@ -1502,8 +1502,8 @@
       if (downAt && !downAt.moved && !downAt.long && pointers.size === 0) {
         var p = local(e), i = pick(p.x, p.y);
         select(i);
-        if (i >= 0) setSheet(false);
-        openLivePop(i);
+        if (i >= 0 && liveFightAt(i)) { showLiveAt(i); openLivePop(narrowMq.matches ? -1 : i); }
+        else { if (i >= 0) setSheet(false); openLivePop(i); }
       }
       if (pointers.size === 0) downAt = null;
     }
@@ -2567,15 +2567,30 @@
     if (e.target.closest('[data-lp-close]')) { popSys = -1; renderLivePop(); return; }
     if ((x = e.target.closest('[data-gang-show]'))) { showGang(+x.dataset.gangShow); return; }
     if (e.target.closest('[data-lp-more]')) {
-      var a = liveAt(popSys);
-      if (a.fight) { liveTab = 'fights'; fightOpen = fightKey(a.fight); }
-      else if (a.gangs.length) { liveTab = 'gangs'; gangOpen = a.gangs[0].id; }
-      else liveTab = 'kills';
-      save('liveTab', liveTab); renderLive();
+      showLiveAt(popSys);
       if (narrowMq.matches) { popSys = -1; renderLivePop(); }
-      setSheet(false);
-      showCard('live');
     }
+  }
+  // with live kills on, a tap on a system with a fight or a roaming gang opens it in the live window instead of the system card
+  function liveFightAt(i) {
+    if (!liveOn() || !state.layers.kills) return false;
+    var a = liveAt(i);
+    return !!(a.fight || a.gangs.length);
+  }
+  function showLiveAt(i) {
+    var a = liveAt(i), sel = '';
+    if (a.fight) { liveTab = 'fights'; fightOpen = fightKey(a.fight); sel = '[data-war-open="' + fightOpen + '"]'; }
+    else if (a.gangs.length) { liveTab = 'gangs'; gangOpen = a.gangs[0].id; sel = '[data-gang-open="' + gangOpen + '"]'; }
+    else liveTab = 'kills';
+    save('liveTab', liveTab); renderLive();
+    setSheet(false);
+    var d = cardOf('live');
+    if (!d || d.hidden || d.classList.contains('ui-off')) return;
+    d.open = true;
+    setTimeout(function () {   // after the sheet has opened
+      var el = sel && $('liveBox').querySelector(sel), li = el && el.closest('li'), head = d.querySelector('summary');
+      if (li) scrollToCard(li, (head ? head.offsetHeight : 0) + 4); else scrollToCard(d);
+    }, 0);
   }
 
   // ---- live card ----
@@ -2910,8 +2925,7 @@
   }
   function intelWhere(g) {   // zKillboard stats: top systems of the group lately
     intel.where[g.key] = { loading: true };
-    fetch('https://zkillboard.com/api/stats/' + (g.kind === 'alliance' ? 'allianceID' : 'corporationID') + '/' + g.id + '/kills/')
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    zkApi('https://zkillboard.com/api/stats/' + (g.kind === 'alliance' ? 'allianceID' : 'corporationID') + '/' + g.id + '/kills/')
       .then(function (d) {
         var top = ((d && d.topLists) || []).filter(function (x) { return x.type === 'solarSystem'; })[0];
         intel.where[g.key] = { list: ((top && top.values) || []).map(function (v) { return byId[v.solarSystemID]; }).filter(function (i) { return i != null; }).slice(0, 5) };
@@ -3088,8 +3102,8 @@
     var box = $('side').getBoundingClientRect(), r = d.getBoundingClientRect(), top = box.top + navH();
     return Math.min(r.bottom, box.bottom) - Math.max(r.top, top) >= Math.min(48, r.height);
   }
-  function scrollToCard(d) {
-    var side = $('side'), dy = d.getBoundingClientRect().top - side.getBoundingClientRect().top - navH() - 4;
+  function scrollToCard(d, below) {   // below: px of sticky header to keep clear above d
+    var side = $('side'), dy = d.getBoundingClientRect().top - side.getBoundingClientRect().top - navH() - (below || 0) - 4;
     side.scrollTo({ top: side.scrollTop + dy, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function goCard(k) {
@@ -3528,6 +3542,32 @@
   // ---------- when kills happen here: zKillboard stats (weekday × hour in UTC, who kills, where) ----------
   var zst = {}, zTimer = 0, byEn = null;
   var ZK_STATS = 'https://zkillboard.com/api/stats/solarSystemID/';
+  // zkillboard.com/api: one request at a time, ZK_GAP apart; a 429, 403, 5xx or network error fails the queue
+  // and refuses new requests for ZK_WAIT (longer per error in a row)
+  var ZK_GAP = 1500, ZK_WAIT = [120000, 600000, 1800000], zkq = [], zkBusy = false, zkUntil = 0, zkErrs = 0, zkLast = 0, zkTimer = 0;
+  function zkApi(url) {
+    if (Date.now() < zkUntil) return Promise.reject(new Error('zKillboard: waiting'));
+    return new Promise(function (ok, no) { zkq.push({ url: url, ok: ok, no: no }); zkPump(); });
+  }
+  function zkPump() {
+    clearTimeout(zkTimer); zkTimer = 0;
+    if (zkBusy || !zkq.length) return;
+    var wait = zkLast + ZK_GAP - Date.now();
+    if (wait > 0) { zkTimer = setTimeout(zkPump, wait); return; }
+    var job = zkq.shift();
+    zkBusy = true; zkLast = Date.now();
+    fetch(job.url).then(function (r) {
+      if (r.ok) return r.json();
+      var e = new Error('HTTP ' + r.status);
+      e.stop = r.status === 429 || r.status === 403 || r.status >= 500;
+      throw e;
+    }).then(function (d) { zkErrs = 0; job.ok(d); }, function (e) {
+      if (e && e.stop === false) { job.no(e); return; }
+      zkUntil = Date.now() + ZK_WAIT[Math.min(zkErrs++, ZK_WAIT.length - 1)];
+      var rest = zkq; zkq = [];
+      job.no(e); rest.forEach(function (j) { j.no(e); });
+    }).then(function () { zkBusy = false; zkPump(); });
+  }
   function renderZ(s) {
     var box = $('zBox');
     if (!box) return;
@@ -3545,15 +3585,15 @@
   }
   function zFetch(id) {
     zst[id] = { loading: true };
-    fetch(ZK_STATS + id + '/kills/').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    zkApi(ZK_STATS + id + '/kills/')
       .then(function (d) { zst[id] = { at: Date.now(), d: d }; hourKeep(id, hourStats(d)); }, function (e) { zst[id] = { at: Date.now(), err: String((e && e.message) || e) }; })
       .then(function () { if (state.sel >= 0 && S[state.sel].id === id) renderZ(S[state.sel]); });
   }
   // ---------- usual kills at this hour (zKillboard stats: activity weekday x hour in UTC, kills per month) ----------
   // usual kills = kills a week (last full month, or this month from day 7) x the share of the activity grid
   // in this weekday's current hour +-1. Kept for 12 h per system (wcmap:zHour, at most 300 systems).
-  var HOUR_TTL = 12 * 3600000, USUAL_MID = 2, USUAL_HIGH = 8;
-  var hourData = {}, hourQ = [], hourBusy = false;
+  var HOUR_TTL = 12 * 3600000, HOUR_RETRY = 600000, USUAL_MID = 2, USUAL_HIGH = 8;
+  var hourData = {}, hourQ = [], hourBusy = false, hourFail = {};
   function hourStats(d) {
     var a = (d && d.activity) || {}, grid = [], dd, hh;
     for (dd = 0; dd < 7; dd++) {
@@ -3593,7 +3633,7 @@
   function hourRun(list) {   // stats for these systems, one request at a time
     list.forEach(function (i) {
       var id = S[i].id, h = hourData[id];
-      if ((h && Date.now() - h.at < HOUR_TTL) || hourQ.indexOf(id) >= 0) return;
+      if ((h && Date.now() - h.at < HOUR_TTL) || Date.now() - (hourFail[id] || 0) < HOUR_RETRY || hourQ.indexOf(id) >= 0) return;
       hourQ.push(id);
     });
     hourPump();
@@ -3602,9 +3642,9 @@
     if (hourBusy || !hourQ.length || document.hidden) return;
     var id = hourQ.shift();
     hourBusy = true;
-    fetch(ZK_STATS + id + '/kills/').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) { zst[id] = { at: Date.now(), d: d }; hourKeep(id, hourStats(d)); }, function () { /* next round */ })
-      .then(function () { hourBusy = false; gcChanged(-1); setTimeout(hourPump, 400); });
+    zkApi(ZK_STATS + id + '/kills/')
+      .then(function (d) { zst[id] = { at: Date.now(), d: d }; hourKeep(id, hourStats(d)); }, function () { hourFail[id] = Date.now(); })
+      .then(function () { hourBusy = false; gcChanged(-1); hourPump(); });
   }
   function locale() { return LOCALE[lang] || 'en-US'; }
   function dayName(d, long) { return new Date(Date.UTC(2024, 0, 7 + d)).toLocaleDateString(locale(), { weekday: long ? 'long' : 'short', timeZone: 'UTC' }); }   // 2024-01-07 was a Sunday
@@ -4447,7 +4487,7 @@
     var d = new Date(ms + tzOff() * 60000);
     return two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + (sec ? ':' + two(d.getUTCSeconds()) : '');
   }
-  // Second clock under the server clock: KST/JST for ko/ja (the zone of the times below), else the device's zone.
+  // Second clock under the server clock: KST/JST for ko/ja (the zone of the times below), else the device's own zone.
   // [label, offset in minutes] or null when it would repeat EVE time.
   function localClock() {
     if (tzOff()) return [t('tz'), tzOff()];
@@ -4458,7 +4498,7 @@
       name = (p.find(function (x) { return x.type === 'timeZoneName'; }) || {}).value || '';
     } catch (e) { /* older engines: offset only */ }
     name = name.charAt(0).toLocaleUpperCase(locale()) + name.slice(1);
-    return [name ||'UTC' + (off > 0 ? '+' : '−') + hhmm(Math.abs(off)).replace(/:00$/, ''), off];
+    return [t('fr.device', name || 'UTC' + (off > 0 ? '+' : '−') + hhmm(Math.abs(off)).replace(/:00$/, '')), off];
   }
   // what each part of the map is from, next to the server clock
   function renderFreshPop() {
