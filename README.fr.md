@@ -70,6 +70,7 @@ calcul du tableau.
 | [Kills en direct](#kills-et-combats-en-direct) | Tous les kills de joueurs de la dernière heure sur la carte, les combats en cours avec les deux camps, les gangs en roaming le long de leur trajet et une alerte si l’un d’eux est près de votre itinéraire |
 | [Suivi](#suivi-et-alertes-discord) | Personnages, corporations et alliances suivis : où ils apparaissent sur des killmails, alertes dans le navigateur, l’app ou votre salon Discord |
 | [Intel du local](#intel-du-local) | Collez le local : pilotes par alliance et corporation, et où ces groupes tuent le plus |
+| [Analyse de combat](#analyse-de-combat) | Vos propres journaux de jeu, lus sur votre appareil : dégâts dans les deux sens, DPS, qui a tenu qui, armes, qualité des coups, réparations |
 | [Sauts de capitaux](#sauts-de-capitaux) | Années-lumière, portée selon la classe et la compétence, un trajet de saut par les stations |
 | [Fiche du système](#fiche-du-système) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté, liens vers Dotlan, zKillboard et EveWho |
 | [Recherche d’agent](#recherche-dagent) | Agents par niveau, faction et division, les plus proches d’abord, et où dépenser les PL |
@@ -81,14 +82,21 @@ calcul du tableau.
 Langues : anglais, coréen, russe, japonais, allemand, espagnol et français. La page s’ouvre dans la langue du
 navigateur si c’est l’une des sept, sinon en anglais ; le menu en forme de globe la change.
 
-**Thème de couleur** (le cercle à moitié rempli en haut) : Graphite par défaut, ou Classique, l’aspect cyan
+Les **Réglages** (la roue dentée en haut) regroupent le thème de couleur et ce qui s’affiche. **Thème de couleur** : Graphite par défaut, ou Classique, l’aspect cyan
 des versions précédentes. L’accent peut suivre l'une des quatre factions impériales. Le mode daltonisme
 affiche le bon et le mauvais en bleu et rouge, et la sécurité en bleu (highsec), orange (lowsec) et violet
 (nullsec). La taille du texte (Grande, Plus grande) agrandit le texte des panneaux et les noms sur la carte.
 
-**Afficher**, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. Sans FW,
-les alertes FW et les lignes FW de la fiche du système disparaissent aussi. Le choix reste sur cet appareil
-uniquement.
+**Afficher**, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. **Simple**
+garde Sécurité, Souveraineté, Itinéraire et la légende ; **Tout afficher** remet tout. Ce qui est masqué ne télécharge
+plus rien : sans Thera, Turnur et la fenêtre des trous de ver, EVE-Scout n’est pas interrogé ; sans FW, les
+statistiques FW, les classements des milices et l’état des insurrections ne sont pas demandés, et les alertes FW et
+les lignes FW de la fiche du système disparaissent aussi ; avec Coalitions et Souveraineté masquées toutes les deux,
+la liste des coalitions n’est pas téléchargée. Le choix reste sur cet appareil uniquement.
+
+**Disposition.** Sur un écran de 861 pixels de large ou plus, la vue de la carte (modes, calques, légende) a son
+propre panneau à gauche et les outils à droite montrent une fenêtre à la fois. Chaque panneau se ferme pour laisser
+la place à la carte, et un bouton sur la carte le rouvre. Sur téléphone, un seul panneau reste sous la carte.
 
 ## Carte
 
@@ -116,7 +124,8 @@ Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct)
 | `+` `−` `Tout` `Jita` | Zoom, carte entière, Jita au centre |
 | `Effacer l’itinéraire` `Effacer le dessin` | Apparaissent quand il y a un itinéraire ou un dessin à retirer |
 | Crayon | Outils de dessin |
-| Boutons en haut du panneau de droite | Ouvrent la fenêtre et y vont. Une fenêtre déjà visible se replie ; le dernier bouton replie tout |
+| Boutons en haut du panneau de droite | Choisissent la fenêtre. Sur grand écran le panneau en montre une à la fois et × la ferme. Sur téléphone le bouton fait défiler jusqu’à la fenêtre, replie celle déjà visible, et le dernier bouton replie tout |
+| `‹` sur le panneau de gauche, `Outils` sur la carte | Fermer le panneau de carte, rouvrir les outils (grands écrans) |
 | En-têtes des fenêtres | Restent en haut du panneau pendant le défilement, pour replier un long itinéraire de n’importe où |
 | Bord gauche du panneau | Glisser pour changer la largeur, double-clic pour la largeur par défaut. Les écrans larges et ultra-larges commencent plus large |
 | `/` | Place le curseur dans la recherche (sur l’onglet Marché, la recherche d’objets) |
@@ -179,7 +188,7 @@ barre des tâches ou le Dock.
 Le calque Kills en direct lit le flux en direct de zKillboard pour tout New Eden. Les kills de la dernière heure sont des
 points sur la carte, plus gros quand plus d’ISK ont été perdus, et un nouveau kill fait partir un anneau de son système.
 
-Le calque ouvre aussi la fenêtre Kills en direct ; *Lire la carte*, en haut, explique les marques. L’étiquette « Combat 34 (9 perdus) contre 21 (6 perdus) » donne les pilotes de chaque camp et les vaisseaux perdus par ce camp. Dans la fenêtre Kills en direct, une ligne sous chaque combat nomme le camp qui a détruit le plus, par exemple « Camp de 21 : 9 détruits, 6 perdus ». La fenêtre Kills en direct et la carte à côté d’un système montrent côte à côte les pilotes, les vaisseaux perdus et l’ISK perdu de chaque camp. Celle d’un gang donne ses pilotes (« Gang de 5 », ou « Solo »). Un clic sur un système avec des kills dans la dernière heure ouvre à côté une fiche avec le combat sur place, les cinq derniers kills et les gangs passés par là ; sur téléphone, elle se place en bas de la carte. Un système avec un combat ou un gang itinérant ouvre la fenêtre Kills en direct directement sur ce combat ou ce gang, déplié. Corporations et alliances portent leur ticker devant : `[TICK] Nom`.
+Le calque ouvre aussi la fenêtre Kills en direct ; *Lire la carte*, en haut, explique les marques. L’étiquette d’un combat tient sur deux lignes, « Combat 34 (9 perdus · 1,4B) » au-dessus de « contre 21 (6 perdus · 3,2B) » : les pilotes de chaque camp, les vaisseaux perdus par ce camp et leur valeur. Un gang qui finit dans un combat sans kill après n’apparaît que comme combat. Dans un combat déplié, une ligne nomme le camp qui a détruit le plus, par exemple « Camp de 21 : 9 détruits, 6 perdus ». La fenêtre Kills en direct affiche chaque combat sur une ligne qu’un clic déplie. Déplié, et dans la carte à côté d’un système, on voit côte à côte les pilotes, les vaisseaux perdus et l’ISK perdu de chaque camp. Celle d’un gang donne ses pilotes (« Gang de 5 », ou « Solo »). Un clic sur un système avec des kills dans la dernière heure ouvre à côté une fiche avec le combat sur place, les cinq derniers kills et les gangs passés par là ; sur téléphone, elle se place en bas de la carte. Un système avec un combat ou un gang itinérant ouvre la fenêtre Kills en direct directement sur ce combat ou ce gang, déplié. Corporations et alliances portent leur ticker devant : `[TICK] Nom`.
 
 | Élément | Règle |
 |---|---|
@@ -219,6 +228,26 @@ repris.
 | Gatecamps et ganks | Combien de ces pilotes figurent sur des killmails de gatecamps ou de ganks de la dernière heure, tant que Gatecamps et ganks est activé |
 
 Les noms ne partent que vers l’ESI de CCP pour connaître leur affiliation et ne sont enregistrés nulle part. Jusqu’à 2 000 noms à la fois.
+
+## Analyse de combat
+
+Le client écrit chaque message de combat dans un journal de jeu, dans Documents\EVE\logs\Gamelogs, un fichier par
+session nommé date_heure_IDpersonnage.txt. Ouvrez ces fichiers dans la fenêtre Analyse de combat ou déposez-les
+dessus. Plusieurs fichiers à la fois passent, y compris de personnages différents.
+
+| Élément | Contenu |
+|---|---|
+| Combats | Lignes de combat sans pause de deux minutes ou plus, les plus récents d’abord, dans le système du dernier saut ou désamarrage avant eux. Par défaut, seulement les combats contre des joueurs |
+| Chiffres | Dégâts infligés et subis, DPS moyen et maximal (pas de 5 secondes), plus gros coup, taux de réussite |
+| Chronologie | Dégâts infligés au-dessus de la ligne, subis en dessous, 5 secondes par barre |
+| Adversaires | Pilote, ticker et vaisseau, dégâts dans les deux sens, qui a scramblé, disrupté, jammé ou neuté qui |
+| Armes | Vos armes avec leurs dégâts, leur taux de réussite et la qualité des coups de Détruit à Égratigne et les ratés, plus les armes qui vous ont touché |
+| Soutien | Réparations à distance reçues et données par couche, capaciteur perdu aux neuts et nos |
+| Liens | Le système sur la carte et les kills liés sur zKillboard pour ce système et cette heure |
+
+Les fichiers sont lus dans le navigateur ou l’app, sur votre appareil. Rien n’est envoyé ni enregistré ; fermer la
+page les oublie. Les journaux des clients anglais, coréen, russe, japonais, allemand, espagnol et français marchent
+tous.
 
 ## Sauts de capitaux
 
@@ -392,6 +421,7 @@ nulle part, et les liens s’ouvrent sans dire à l’autre site d’où vous ve
 | Ce site (GitHub Pages) | Une requête pour le fichier de la carte de chaleur du marché | À l’ouverture de l’onglet Marché |
 | ESI (CCP) | Noms saisis dans Suivi, pour trouver leur ID | Seulement quand vous appuyez sur Suivre |
 | Votre webhook Discord | Texte de l’alerte : titre, système et lien | Seulement après avoir collé votre propre URL de webhook, tant que la page ou l’app est ouverte |
+| Nulle part | Journaux de jeu ouverts dans Analyse de combat | Lus sur votre appareil seulement |
 
 Les réglages, signets, itinéraires enregistrés et dessins restent sur votre appareil. La version web garde aussi
 ses fichiers et les dernières données dans le navigateur, donc une nouvelle visite ne télécharge que ce qui a
@@ -467,6 +497,8 @@ Tous droits réservés. Vous pouvez télécharger Cat's Eye, le lancer et lire l
 dans d’autres projets ou le publier ailleurs demande l’autorisation d’Enso Mighty. Voir [LICENSE](LICENSE).
 
 ## Crédits
+
+<img src="app/enso.webp" alt="Enso Mighty" width="96" height="96">
 
 Créé par **Enso Mighty**. Si cela vous épargne quelques sauts, les ISK et les courriers en jeu avec des bugs ou
 des idées sont les bienvenus. Contact : [evecatseye@gmail.com](mailto:evecatseye@gmail.com)

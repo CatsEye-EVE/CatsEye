@@ -22,6 +22,7 @@
          [killmail id, time ms, system id, watched id, role (1 = attacker, 2 = victim), how many of the watched
          id's pilots on the killmail, victim ship type id, total value ISK].
    A hidden tab stops reading unless opt.background() is true (bookmark alerts); browsers then slow its timers.
+   The caller can lengthen the head wait (opt.wait) and stop the feed while nobody is using the page.
    Stored as wcmap:kf {v, rows, gk, fw, ak, fh, done: [[from, to, uploaded ms of from], ...], at, headAt, err, until};
    lease wcmap:kfLease {id, until}. */
 (function (root, factory) {
@@ -298,6 +299,7 @@
     }
     return null;
   }
+  function headWait() { var w = typeof o.wait === 'function' ? o.wait() : o.wait; return w || WAIT; }
   function pump() {
     clearTimeout(timer); timer = 0;
     if (!on || !leader || paused()) return;
@@ -321,7 +323,7 @@
       st.at = now();
       if (!(st.until > st.at)) { st.err = ''; st.until = 0; fails = 0; busyN = 0; }
       if (job.up) {
-        if (res.miss) { fwdAt = now() + (o.wait || WAIT); return; }
+        if (res.miss) { fwdAt = now() + headWait(); return; }
         if (fwd) fwd = job.seq + 1;   // 0 after a halt: boot sets it again
         if (take(job.seq, res.d)) changed(); else store();
         return;
@@ -401,7 +403,8 @@
   /* opt: keep(systemId) -> bool (gate kills), keepHs(systemId) -> bool (ganks), keepFw(systemId) -> bool (militia kills),
      all() -> bool (kill rows for every system), watch() -> {id: 1} | null (follow hits),
      onChange(), get(key) / set(key, value) (wcmap: storage),
-     background() -> bool (read while hidden); fetch, now, step, wait for tests */
+     background() -> bool (read while hidden), wait (ms or a function returning ms; 0 = the default wait at the head);
+     fetch, now, step for tests */
   function init(opt) {
     o = opt;
     st = fromStore();

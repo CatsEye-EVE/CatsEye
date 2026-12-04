@@ -647,13 +647,15 @@ def bundle(static, live):
     body = page.split('<!-- body -->')[1].split('<!-- /body -->')[0]
     head = page.split('<!-- head -->')[1].split('<!-- /head -->')[0] + GOOGLE_FONTS
     css = (ROOT / 'app' / 'map.css').read_text(encoding='utf-8')
-    js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('version.js', 'theme.js', 'i18n.js', 'coal.js', 'draw.js', 'map.js'))
+    js = '\n'.join((ROOT / 'app' / f).read_text(encoding='utf-8') for f in ('version.js', 'theme.js', 'i18n.js', 'coal.js', 'draw.js', 'pvplog.js', 'map.js'))
     out = ROOT / 'dist' / 'map'
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     mark = 'data:image/png;base64,' + base64.b64encode((ROOT / 'app' / 'mark.png').read_bytes()).decode()
     body = body.replace('src="app/mark.png"', f'src="{mark}"')
+    face = 'data:image/webp;base64,' + base64.b64encode((ROOT / 'app' / 'enso.webp').read_bytes()).decode()
+    body = body.replace('src="app/enso.webp"', f'src="{face}"')
     (out / 'index.html').write_text(f'{head.strip()}\n<style>\n{css}</style>\n{body.strip()}\n<script>\n{js}</script>\n',
                                     encoding='utf-8')
     shutil.copyfile(ROOT / 'assets' / 'thumb.jpg', out / 'thumb.jpg')

@@ -122,8 +122,12 @@
   }
 
   /* gangs: kills joined when their attackers overlap (2 shared pilots, or 1 when both kills had at most 2), within
-     LINK_MS; a gang roams when its kills are in 2+ systems. Path = systems in time order, repeats merged. */
-  function gangs(rows, now) {
+     LINK_MS; a gang roams when its kills are in 2+ systems. Path = systems in time order, repeats merged.
+     fights (from battles()): a gang with a kill in one of them and nothing after that fight's last kill is left out,
+     the fight stands for it. */
+  function gangs(rows, now, fights) {
+    var inFight = {};
+    (fights || []).forEach(function (b) { b.ids.forEach(function (id) { inFight[id] = b; }); });
     var list = rows.filter(function (r) { return r[8].length; }).sort(function (a, b) { return a[2] - b[2]; });
     var parent = list.map(function (_, k) { return k; });
     var find = function (k) { while (parent[k] !== k) { parent[k] = parent[parent[k]]; k = parent[k]; } return k; };
@@ -153,9 +157,11 @@
       var systems = {};
       path.forEach(function (p) { systems[p.sys] = 1; });
       if (Object.keys(systems).length < 2) return;
+      var last = path[path.length - 1].t;
+      if (ks.some(function (r) { var b = inFight[r[1]]; return b && b.last >= last; })) return;
       Object.keys(chars).forEach(function (ch) { add(groups, chars[ch][0], 1); if (chars[ch][1]) add(ships, chars[ch][1], 1); });
       var ids = Object.keys(chars).map(Number).sort(function (a, b) { return a - b; });
-      out.push({ id: ids[0], pilots: ids.length, chars: ids, path: path, last: path[path.length - 1].t, kills: ks.length, isk: isk,
+      out.push({ id: ids[0], pilots: ids.length, chars: ids, path: path, last: last, kills: ks.length, isk: isk, ids: ks.map(function (r) { return r[1]; }),
         groups: top(groups, 3), ships: top(ships, 5), big: ks.reduce(function (m, r) { return Math.max(m, r[7]); }, 0) });
     });
     return out.sort(function (a, b) { return b.last - a.last || b.pilots - a.pilots; });

@@ -1,6 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).fr = {
   title: "Guide de Cat's Eye",
-  sub: 'Comment utiliser chaque partie, avec de vrais exemples. Les chiffres des exemples datent du 2 décembre 2026 et seront un peu différents quand vous ouvrirez la carte.',
+  sub: 'Comment utiliser chaque partie, avec de vrais exemples. Les chiffres des exemples datent du 4 décembre 2026 et seront un peu différents quand vous ouvrirez la carte.',
   open: 'Ouvrir la carte', toc: 'Sommaire', ex: 'Exemple', tip: 'Astuce', lang: 'Langue',
   sections: [
     { id: 'start', h: 'Premiers pas',
@@ -9,7 +9,8 @@
         'La <b>barre du haut</b> contient les onglets Carte et Marché, les modes de carte (sécurité, souveraineté, coalitions, kills, dernière heure, FW, insurrections, signets) et les calques (gatecamps et ganks, kills en direct, Thera, Turnur, combats de souveraineté, sorties de Pochven).',
         '<b>En haut à droite</b>, le badge EN DIRECT indique la fraîcheur des données ; un clic montre de quand date chaque partie et l’heure du serveur (EVE) à côté de l’heure locale. L’icône d’une personne avec un nombre indique combien de personnes ont Cat\'s Eye ouvert, l’icône à deux personnes ouvre le salon partagé, la flèche circulaire rafraîchit et le point d’interrogation ouvre ce guide.',
         '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
-        'Le <b>panneau de droite</b> empile des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau mènent directement à chaque fenêtre.'
+        'Le <b>panneau de droite</b> contient des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau choisissent la fenêtre.',
+        'Sur un écran de 861 pixels de large ou plus, les modes de carte et les calques passent dans le <b>panneau de gauche</b> avec la légende et les sources de données, et le panneau de droite montre une fenêtre à la fois. × ferme cette fenêtre et <b>‹</b> sur le panneau de gauche replie le panneau de carte ; des boutons sur la carte les rouvrent.'
       ],
       img: ['screen'],
       tip: 'Sur mobile, le panneau de droite passe en bas de l’écran, et un appui long sur un système ouvre le menu du clic droit.' },
@@ -22,7 +23,7 @@
         'Pour tenir un système à l’écart, choisissez <b>Éviter dans les itinéraires</b> dans son menu.',
         '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord. <b>Copier le lien</b> donne une adresse qui ouvre le même itinéraire chez n’importe qui ; le même bouton dans la fiche du système ouvre ce système. Le lien contient aussi le vaisseau de saut, la JDC, la taille de vaisseau pour les trous de ver et les systèmes évités, et « Copier en texte » se termine par le même lien.'
       ],
-      ex: 'De Jita à Amamake, le plus court faisait 12 sauts, dont deux par Thera : entrée par la signature SAI-210 à Faurent, warp sur JAO-735 dans Thera et sortie par QOF-456 à Eystur. L’itinéraire plus sûr, par le highsec, faisait 27 sauts.',
+      ex: 'De Jita à Amamake, le plus court faisait 15 sauts, dont 10 en lowsec ou nullsec ; aucun trou vers Thera ne raccourcissait le trajet à ce moment-là. L’itinéraire plus sûr, par le highsec, faisait 27 sauts, et le seul système de lowsec était Amamake lui-même.',
       img: ['route'],
       tip: 'Les raccourcis par trou de ver n’utilisent que des trous ouverts maintenant et adaptés à votre vaisseau. La taille se choisit dans la fenêtre d’itinéraire sous <b>Taille de mon vaisseau</b>. <b>Vers Thera</b> et <b>Depuis Thera</b> font de Thera la destination ou le départ.' },
     { id: 'camps', h: 'Repérer les gatecamps et les ganks',
@@ -34,7 +35,7 @@
         '<b>Ganks</b> : en highsec, le même flux signale les ganks par un viseur au lieu d’un triangle. Un gank est un kill marqué « ganked » par zKillboard, ou un kill dont un assaillant a été détruit par CONCORD dans le même système en moins de 5 minutes. Rouge pour un gank dans les 15 dernières minutes ou 2 en 30, ambre dans l’heure. La fiche du système liste chacun avec le vaisseau, les ISK perdus et les assaillants, avec un lien vers le killmail.',
         '<b>Alertes de signets</b> : activez-les dans la fenêtre Signets pour recevoir une alerte quand un système low ou null de vos signets passe au rouge pour un gatecamp, ou un système highsec pour un gank. Elles fonctionnent tant que la page ou l’application est ouverte, même depuis un onglet en arrière-plan. Un clic sur l’alerte ouvre le système.'
       ],
-      ex: 'Vers 08:55 heure EVE le mercredi 2 décembre, Amamake n’avait pas de camp, mais compte d’habitude environ 12 kills à cette heure-là. Un tel endroit mérite de la prudence, même sans marque rouge.',
+      ex: 'Vers 23:35 heure EVE le vendredi 4 décembre, Amamake comptait d’habitude environ 64 kills à cette heure-là, le plus haut chiffre de l’itinéraire depuis Jita. Un tel endroit mérite de la prudence, même sans marque rouge.',
       tip: 'Le bouton du calque <b>Gatecamps et ganks</b> affiche le nombre de repères rouges.' },
     { id: 'intel', h: 'Intel du local',
       steps: [
@@ -45,12 +46,22 @@
         'Avec <b>Gatecamps et ganks</b> activé, elle indique aussi combien figurent sur des killmails de gatecamps ou de ganks de la dernière heure.'
       ],
       tip: 'Les noms ne partent que vers l’ESI de CCP pour connaître leur affiliation et ne sont enregistrés nulle part.' },
+    { id: 'pvp', h: 'Analyse de combat',
+      steps: [
+        'Le client écrit chaque message de combat dans un journal de jeu. Les fichiers sont dans <b>Documents\\EVE\\logs\\Gamelogs</b>, un par session, nommés date_heure_IDpersonnage.txt.',
+        'Appuyez sur <b>Ouvrir les journaux de jeu</b> dans la fenêtre <b>Analyse de combat</b> et choisissez un ou plusieurs fichiers, ou déposez-les sur la fenêtre. Les journaux de personnages différents passent ensemble.',
+        'Deux minutes ou plus sans ligne de combat ouvrent un nouveau combat. Les plus récents viennent d’abord, et le système est celui du dernier saut ou désamarrage avant. <b>Combats contre des joueurs uniquement</b> écarte le ratting et les missions.',
+        'Un combat ouvert donne les dégâts infligés et subis, le DPS moyen et maximal, le plus gros coup et le taux de réussite. Sur la chronologie, les dégâts infligés sont au-dessus de la ligne et les dégâts subis en dessous, 5 secondes par barre.',
+        '<b>Adversaires</b> liste pilote, ticker et vaisseau, les dégâts dans les deux sens et le scram, disrupt, jam, neut ou nos de part et d’autre. <b>Mes armes</b> donne la qualité des coups de Détruit à Égratigne et les ratés ; <b>Armes contre moi</b>, ce qui vous a touché.',
+        'Les réparations à distance reçues et données sont réparties entre boucliers, blindage et coque. <b>Voir sur la carte</b> ouvre le système, et le lien zKillboard montre les kills de ce système à cette heure.'
+      ],
+      tip: 'Les fichiers sont lus sur votre appareil seulement. Rien n’est envoyé ni enregistré, et fermer la page les oublie. Les journaux des clients dans les sept langues marchent.' },
     { id: 'live', h: 'Kills et combats en direct',
       p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus. Le calque ouvre aussi la fenêtre <b>Kills en direct</b> ; <b>Lire la carte</b>, en haut, explique chaque marque.'],
       list: [
         '<b>Fiche à côté du système</b> : un clic sur un système avec des kills dans la dernière heure ouvre à côté une fiche avec le combat sur place, les cinq derniers kills (corporation de la victime, nombre d’attaquants) et les gangs passés par là. Sur téléphone, la fiche se place en bas de la carte. Un système avec un combat ou un gang itinérant ouvre la fenêtre Kills en direct directement sur ce combat ou ce gang, déplié ; sur téléphone, sans la fiche. <b>Ouvrir dans Kills en direct</b>, au bas de la fiche, fait de même.',
-        '<b>Combats</b> : six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés, forment un combat ; avec des pertes d’un seul côté, il en faut 15. Un combat en cours porte un anneau rouge et une étiquette comme « Combat 34 (9 perdus) contre 21 (6 perdus) » : les pilotes de chaque camp et les vaisseaux perdus par ce camp. La fenêtre Kills en direct et la carte à côté d’un système placent les deux camps côte à côte avec pilotes, vaisseaux perdus et ISK perdu ; la barre en dessous est la part des vaisseaux perdus. Une ligne en dessous nomme le camp qui a détruit le plus, par exemple « Camp de 21 : 9 détruits, 6 perdus » : la victoire du petit camp se lit tout de suite. L’onglet <b>Combats</b> de la fenêtre <b>Kills en direct</b> donne les alliances et corporations de chaque camp, le nombre de pilotes, les vaisseaux et ISK perdus et le rapport de bataille zKill.',
-        '<b>Gangs en roaming</b> : les mêmes pilotes sur plusieurs killmails en moins de 45 minutes forment un gang. Un gang qui a tué dans deux systèmes ou plus est tracé comme un chemin fléché. Son étiquette donne les pilotes : « Gang de 5 », ou « Solo » pour un seul. Jusqu’à 10 gangs ayant bougé dans les 30 dernières minutes sont affichés ; <b>Voir sur la carte</b> dans la liste en met un en avant.',
+        '<b>Combats</b> : six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés, forment un combat ; avec des pertes d’un seul côté, il en faut 15. Un combat en cours porte un anneau rouge et une étiquette sur deux lignes comme « Combat 34 (9 perdus · 1,4B) » au-dessus de « contre 21 (6 perdus · 3,2B) » : les pilotes de chaque camp, les vaisseaux perdus par ce camp et leur valeur. La fenêtre Kills en direct affiche chaque combat sur une ligne avec les mêmes chiffres ; un clic sur la ligne le déplie. Déplié, et dans la carte à côté d’un système, on voit les deux camps côte à côte avec pilotes, vaisseaux perdus et ISK perdu ; la barre en dessous est la part des vaisseaux perdus. Une ligne en dessous nomme le camp qui a détruit le plus, par exemple « Camp de 21 : 9 détruits, 6 perdus » : la victoire du petit camp se lit tout de suite. L’onglet <b>Combats</b> de la fenêtre <b>Kills en direct</b> donne les alliances et corporations de chaque camp, le nombre de pilotes, les vaisseaux et ISK perdus et le rapport de bataille zKill.',
+        '<b>Gangs en roaming</b> : les mêmes pilotes sur plusieurs killmails en moins de 45 minutes forment un gang. Un gang qui a tué dans deux systèmes ou plus est tracé comme un chemin fléché. Un gang qui a pris part à un combat sans kill après celui-ci n’apparaît que comme ce combat. Son étiquette donne les pilotes : « Gang de 5 », ou « Solo » pour un seul. Jusqu’à 10 gangs ayant bougé dans les 30 dernières minutes sont affichés ; <b>Voir sur la carte</b> dans la liste en met un en avant.',
         '<b>Alerte sur l’itinéraire</b> : un gang en roaming sur votre itinéraire ou à 3 sauts ajoute une ligne rouge <b>Gang en roaming à proximité</b> dans la fenêtre d’itinéraire.',
         '<b>Gros kills</b> : les kills de plus de 1 Md ISK sont réunis dans l’onglet <b>Gros kills</b> ; au-delà de 20 Md ISK, ils restent aussi 5 minutes dans la liste des alertes.',
         '<b>Alerte de gros combat</b> : activez-la dans la fenêtre Kills en direct pour être prévenu des combats de plus de 30 vaisseaux ou 20 Md ISK.'
@@ -130,7 +141,7 @@
         '<b>Vers les ordres d’achat</b> remplit les ordres d’achat de l’autre hub en partant du meilleur prix. <b>En ordre de vente</b> vend au plus une journée de volume, à un prix qui ne dépasse pas la médiane des plus hauts journaliers des 7 derniers jours.',
         'Chaque hub affiche les sauts, les unités, le profit, le remplissage de la soute et le profit par saut.'
       ],
-      ex: 'Des Mobile Depot achetés à Jita à 1 494 000 et mis en vente à Amarr (141 par jour) ont rapporté 113,91 M ISK après frais. Un transport de fret hyperspatial le fait en 6 sauts, soit 18,99 M par saut ; un transport d’espace profond par les portails du highsec demande 34 sauts, environ 3,35 M par saut.',
+      ex: 'Des Mobile Depot achetés à Jita à 1 427 000 et mis en vente à Amarr (137 par jour) ont rapporté 88,68 M ISK après frais. Un transport de fret hyperspatial le fait en 6 sauts, soit 14,78 M par saut ; un transport d’espace profond par les portails du highsec demande 34 sauts, environ 2,61 M par saut.',
       img: ['haul'],
       tip: 'Le carburant du transport de fret hyperspatial, la fatigue de saut et le risque en route ne sont pas comptés. Les prix bougent : vérifiez encore avant de charger.' },
     { id: 'draw', h: 'Dessin et salons partagés',
@@ -147,8 +158,8 @@
         'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés toutes les 3 heures. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite. Le menu du navigateur permet de l’installer comme application (Ajouter à l’écran d’accueil sur mobile). Sur une connexion lente, la page enregistrée s’affiche après 4 secondes.',
         'L’app de bureau (Windows, macOS, Linux) fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
         'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.',
-        'Le cercle à moitié rempli en haut change le <b>Thème de couleur</b> : Graphite ou Classique, un accent aux couleurs de l’une des quatre factions impériales et le <b>Mode daltonisme</b>, qui affiche la sécurité en bleu (highsec), orange (lowsec) et violet (nullsec). La <b>Taille du texte</b> (Grande, Plus grande) agrandit le texte des panneaux et les noms sur la carte.',
-        '<b>Afficher</b>, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. Sans FW, les alertes FW et les lignes FW de la fiche du système disparaissent aussi.'
+        'La roue dentée en haut ouvre les <b>Réglages</b>. Le <b>Thème de couleur</b> y passe de Graphite à Classique, avec un accent aux couleurs de l’une des quatre factions impériales et le <b>Mode daltonisme</b>, qui affiche la sécurité en bleu (highsec), orange (lowsec) et violet (nullsec). La <b>Taille du texte</b> (Grande, Plus grande) agrandit le texte des panneaux et les noms sur la carte.',
+        '<b>Afficher</b>, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. <b>Simple</b> garde Sécurité, Souveraineté, Itinéraire et la légende ; <b>Tout afficher</b> remet tout. Ce qui est masqué ne télécharge plus rien : sans Thera, Turnur et la fenêtre des trous de ver, EVE-Scout n’est pas interrogé, et sans FW les statistiques FW, les classements des milices et l’état des insurrections ne sont pas demandés. Les alertes FW et les lignes FW de la fiche du système disparaissent aussi. Quand tous les calques sont masqués, leur cadre s’en va.'
       ],
       img: ['phone'],
       tip: 'Quand une nouvelle version sort, le numéro de version à côté du nom dans l’app de bureau passe en ambre ; cliquez dessus pour la télécharger.' },

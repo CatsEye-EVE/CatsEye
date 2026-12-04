@@ -1322,14 +1322,17 @@
     ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
   }
   var placed = [];
-  function label(text, x, y, color, h) {
-    var w = ctx.measureText(text).width / 2 + 3, r = [x - w, y - h / 2, x + w, y + h / 2];
+  function label(text, x, y, color, h) {   // h: line height; '\n' starts another line, the block centred on y
+    var lines = String(text).split('\n'), w = 0, top = y - h * lines.length / 2;
+    lines.forEach(function (l) { w = Math.max(w, ctx.measureText(l).width); });
+    w = w / 2 + 3;
+    var r = [x - w, top, x + w, top + h * lines.length];
     for (var n = 0; n < placed.length; n++) {
       var p = placed[n];
       if (r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]) return;
     }
     placed.push(r);
-    halo(text, x, y, color);
+    lines.forEach(function (l, k) { halo(l, x, top + h * (k + 0.5), color); });
   }
   function halo(text, x, y, color) {
     ctx.lineWidth = 3; ctx.strokeStyle = P.halo; ctx.strokeText(text, x, y);
@@ -1522,6 +1525,7 @@
     state.sel = i;
     updateRange();
     renderInfo();
+    if (i >= 0 && tabMode()) setTool('info');
     gcRun();
     $('side').scrollTop = 0;
     draw();
@@ -2023,9 +2027,20 @@
     var hot = list.length && (now - list[0].t < GANK_HOT || list.filter(function (g) { return now - g.t < 2 * GANK_HOT; }).length >= 2);
     return { at: f.at, list: list, status: hot ? 'gank' : list.length ? 'recent' : '' };
   }
+  // zKillboard load: after 15 min without input the feed waits 30 s at its head instead of 8 s; after an hour, and while
+  // the market view is open, it stops until the next input. Alerts that need the feed keep the usual pace.
+  var lastInput = Date.now(), IDLE_SLOW = 15 * 60000, IDLE_STOP = 60 * 60000, feedReady = false;
+  function idleMs() { return Date.now() - lastInput; }
+  function feedWait() { return idleMs() > IDLE_SLOW && !liveBackground() ? 30000 : 0; }
+  function feedQuiet() { return (curView === 'mkt' || idleMs() > IDLE_STOP) && !liveBackground(); }
+  function feedInput() {
+    var was = idleMs() > IDLE_SLOW;
+    lastInput = Date.now();
+    if (was) { gcRun(); if (window.WCFeed) window.WCFeed.poke(); }
+  }
   function gcRun() {   // the feed runs while the layer is on; usual danger for the route systems
     if (!window.WCFeed) return;
-    if (!(state.layers.gatecamp || alertWatch() || fwWatch() || liveFeed()) || !canRefresh()) { window.WCFeed.stop(); return; }
+    if (!(state.layers.gatecamp || alertWatch() || fwWatch() || liveFeed()) || !canRefresh() || feedQuiet()) { window.WCFeed.stop(); return; }
     loadGates();
     window.WCFeed.start();
     if (!document.hidden) hourRun(Array.from(routeSet()).filter(function (i) { return campable(S[i]); }));
@@ -2138,7 +2153,7 @@
   var war = { fights: [], gangs: [], bySys: {}, big: [], at: 0 }, warTimer = 0, warLast = 0, seenKm = null, flash = {};
   var follows = [], followSet = null, followAlert = false, fightAlert = false, seenHits = null, fightHot = {}, foCool = {};
   var esiNames = {}, nameWait = {}, nameBusy = false, shipsP = null, shipN = null;
-  var liveTab = 'fights', gangSel = 0, fightOpen = '', gangOpen = 0;
+  var liveTab = 'fights', gangSel = 0, fightOpen = null, gangOpen = 0;   // fightOpen: killmail ids of the unfolded fight
   function liveOn() { return canRefresh() && !!window.WCFeed && !!window.WCWar; }
   function liveFeed() { return (liveOn() && (state.layers.kills || fightAlert || crabOn())) || followWatch(); }   // runs the feed
   function liveRows() { return liveOn() && (state.layers.kills || fightAlert || !uiOff.has('card:live') || crabOn()); }   // keeps every kill row
@@ -2271,7 +2286,7 @@
     seenKm = seen;
     war.big.sort(function (a, b) { return b[5] - a[5]; });
     war.fights = window.WCWar.battles(rows, now).filter(function (b) { return byId[b.sys] != null; });
-    war.gangs = window.WCWar.gangs(rows, now).filter(function (g) { return g.path.every(function (p) { return byId[p.sys] != null; }); });
+    war.gangs = window.WCWar.gangs(rows, now, war.fights).filter(function (g) { return g.path.every(function (p) { return byId[p.sys] != null; }); });
     war.at = now;
     war.fights.slice(0, 12).forEach(function (b) { b.sides.forEach(function (s) { s.groups.slice(0, 8).forEach(function (g) { ids.push(g.id); }); }); });
     war.gangs.slice(0, 20).forEach(function (g) { g.groups.forEach(function (x) { ids.push(x[0]); }); });
@@ -2306,7 +2321,7 @@
         ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
         ctx.setLineDash(b.active ? [] : [3, 3]);
         ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
-        if (b.active) tags.push([s, warTag(b), P.bad, -r - 9]);
+        if (b.active) tags.push([s, warTag(b, true), P.bad, -r - 16]);
       });
       ctx.setLineDash([]);
       gangsShown().forEach(function (x) { trail(x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
@@ -2363,14 +2378,18 @@
 
   // ---- fights ----
   function fightKey(b) { return b.sys + ':' + b.first; }
+  // a fight stays unfolded by its killmails: its first kill moves back while the hour is still being read
+  function fightIsOpen(b) { return !!fightOpen && b.ids.some(function (id) { return fightOpen[id]; }); }
+  function openFight(b) { fightOpen = null; if (b) { fightOpen = {}; b.ids.forEach(function (id) { fightOpen[id] = 1; }); } }
   function sideNames(side, n) {
     var list = side.groups.slice(0, n).map(function (g) { return labelFor(g.id); });
     return list.join(', ') + (side.groups.length > n ? ' ' + t('war.moreG', side.groups.length - n) : '');
   }
   // a side's pilots: the largest attacker count seen per group, at least one when it lost a ship
   function sidePilots(sd) { return Math.max(sd.pilots, sd.lost ? 1 : 0); }
-  // pilots and ships lost of each side, so a small side that destroyed more does not read as the one that lost
-  function warTag(b) { return t('war.tagVs', sidePilots(b.sides[0]), b.sides[0].lost, sidePilots(b.sides[1]), b.sides[1].lost); }
+  // per side: pilots, ships lost and their value, so a small side that destroyed more does not read as the one that lost
+  function sideTxt(sd) { return sd.lost ? t('war.side', sidePilots(sd), sd.lost, iskShort(sd.isk).replace(/ ISK$/, '')) : t('war.side0', sidePilots(sd)); }
+  function warTag(b, lines) { return t('war.tagA', sideTxt(b.sides[0])) + (lines ? '\n' : ' ') + t('war.vs') + ' ' + sideTxt(b.sides[1]); }
   // the side that destroyed more ships (the other side's losses), what it destroyed and what it lost
   function warSay(b) {
     var a = b.sides[0], c = b.sides[1];
@@ -2397,15 +2416,15 @@
     return 'https://zkillboard.com/related/' + b.sys + '/' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + '00/';
   }
   function warHtml(b) {
-    var i = byId[b.sys], s = S[i], key = fightKey(b), open = fightOpen === key;
+    var i = byId[b.sys], s = S[i], key = fightKey(b), open = fightIsOpen(b);
+    if (open) openFight(b);
     var stateTxt = b.active ? t('war.on') + ' · ' + t('war.dur', Math.max(1, Math.round((b.last - b.first) / 60000))) : t('war.ended', agoText(b.last));
-    var h = '<li class="war-item' + (b.active ? ' active' : '') + '"><div class="war-head">' + link(i) + ' ' + secBadge(s.ds) +
+    var h = '<li class="war-item' + (b.active ? ' active' : '') + (open ? ' open' : '') + '"><div class="war-head">' + link(i) + ' ' + secBadge(s.ds) +
       ' <span class="note">' + esc(nm(regions[s.r])) + '</span><span class="war-state">' + esc(stateTxt) + '</span></div>' +
-      '</div>';
-    h += scoreHtml(b);
-    h += '<div class="war-acts"><button type="button" class="link" data-war-open="' + esc(key) + '">' + esc(t(open ? 'war.less' : 'war.more')) + '</button>' +
-      ext(relatedUrl(b), t('war.related')) + '</div>';
+      '<button type="button" class="war-line" data-war-open="' + esc(key) + '" aria-expanded="' + open + '" title="' + esc(t(open ? 'war.less' : 'war.more')) + '">' +
+      '<span class="wl-s s0">' + esc(sideTxt(b.sides[0])) + '</span><span class="wl-vs">' + esc(t('war.vs')) + '</span><span class="wl-s s1">' + esc(sideTxt(b.sides[1])) + '</span></button>';
     if (open) {
+      h += scoreHtml(b) + '<div class="war-acts">' + ext(relatedUrl(b), t('war.related')) + '</div>';
       h += b.sides.map(function (sd, n) {
         return '<div class="war-detail s' + n + '"><table class="war-groups"><tbody>' + sd.groups.slice(0, 12).map(function (g) {
           return '<tr><th scope="row">' + entLink(g.id) + '</th><td>' + esc(t('gang.n', g.n)) + '</td><td>' + esc(t('war.lostN', g.lost)) + '</td><td>' + esc(iskShort(g.isk)) + '</td>' +
@@ -2423,7 +2442,7 @@
       fightHot[b.sys] = now;
       var i = byId[b.sys];
       notify({ key: 'fight:' + b.sys, i: i, title: nm(S[i]) + ' · ' + t('war.fightAlert'),
-        body: warTag(b) + ' · ' + iskShort(b.isk) + ' · ' + sideNames(b.sides[0], 1) + ' / ' + sideNames(b.sides[1], 1) + '\n' + warSay(b), url: relatedUrl(b) });
+        body: warTag(b) + ' · ' + sideNames(b.sides[0], 1) + ' / ' + sideNames(b.sides[1], 1) + '\n' + warSay(b), url: relatedUrl(b) });
     });
   }
   function bigKillNote(r, i) {
@@ -2588,13 +2607,14 @@
   }
   function showLiveAt(i) {
     var a = liveAt(i), sel = '';
-    if (a.fight) { liveTab = 'fights'; fightOpen = fightKey(a.fight); sel = '[data-war-open="' + fightOpen + '"]'; }
+    if (a.fight) { liveTab = 'fights'; openFight(a.fight); sel = '[data-war-open="' + fightKey(a.fight) + '"]'; }
     else if (a.gangs.length) { liveTab = 'gangs'; gangOpen = a.gangs[0].id; sel = '[data-gang-open="' + gangOpen + '"]'; }
     else liveTab = 'kills';
     save('liveTab', liveTab); renderLive();
     setSheet(false);
     var d = cardOf('live');
     if (!d || d.hidden || d.classList.contains('ui-off')) return;
+    if (tabMode()) setTool('live');
     d.open = true;
     setTimeout(function () {   // after the sheet has opened
       var el = sel && $('liveBox').querySelector(sel), li = el && el.closest('li'), head = d.querySelector('summary');
@@ -2612,6 +2632,7 @@
       segHtml('livetab', liveTab, [['fights', t('war.tabF')], ['gangs', t('war.tabG')], ['kills', t('war.tabK')]]);
     var status = '';
     if (!f.on && !war.at) status = t('live.off');
+    else if (!f.on && idleMs() > IDLE_STOP && liveOn()) status = t('live.idle');
     else if (f.err) status = feedErr(f, hhmmLocal);
     else if (!f.at || (f.filling && cover < 60)) status = t('live.reading', cover);
     if (liveTab === 'fights') {
@@ -2633,7 +2654,10 @@
   function liveClick(e) {
     var x;
     if ((x = e.target.closest('[data-livetab]'))) { liveTab = x.dataset.livetab; save('liveTab', liveTab); renderLive(); return; }
-    if ((x = e.target.closest('[data-war-open]'))) { fightOpen = fightOpen === x.dataset.warOpen ? '' : x.dataset.warOpen; renderLive(); return; }
+    if ((x = e.target.closest('[data-war-open]'))) {
+      var f = war.fights.filter(function (b) { return fightKey(b) === x.dataset.warOpen; })[0];
+      openFight(f && !fightIsOpen(f) ? f : null); renderLive(); return;
+    }
     if ((x = e.target.closest('[data-gang-open]'))) { gangOpen = gangOpen === +x.dataset.gangOpen ? 0 : +x.dataset.gangOpen; renderLive(); return; }
     if ((x = e.target.closest('[data-gang-show]'))) { showGang(+x.dataset.gangShow); return;
     }
@@ -2980,6 +3004,163 @@
     }
     out.innerHTML = h;
   }
+  // ---------- fight analysis from the client's game logs (app/pvplog.js); files stay on the device ----------
+  var pvp = { logs: [], fights: [], skipped: [], busy: false, open: -1 };
+  var PVP_MAX = 64 * 1024 * 1024;
+  var sysByName = null;
+  function sysOf(name) {
+    if (!name) return -1;
+    if (!sysByName) { sysByName = {}; S.forEach(function (s) { s.search.forEach(function (n) { if (!(n in sysByName)) sysByName[n] = s.i; }); }); }
+    var i = sysByName[String(name).toLowerCase()];
+    return i == null ? -1 : i;
+  }
+  function pvpRead(files) {
+    files = Array.prototype.slice.call(files || []).filter(function (f) { return /\.txt$/i.test(f.name) || !f.type || f.type === 'text/plain'; });
+    if (!files.length || !window.WCPvp) return;
+    pvp.busy = true; renderPvp();
+    var skipped = [];
+    Promise.all(files.map(function (f) {
+      if (f.size > PVP_MAX) { skipped.push(f.name); return null; }
+      return f.arrayBuffer().then(function (buf) { return window.WCPvp.parse(window.WCPvp.decode(buf), f.name); }, function () { skipped.push(f.name); return null; });
+    })).then(function (logs) {
+      logs.forEach(function (l) {
+        if (!l || pvp.logs.some(function (x) { return x.file === l.file && x.started === l.started; })) return;
+        pvp.logs.push(l);
+      });
+      pvp.skipped = skipped;
+      pvp.fights = [].concat.apply([], pvp.logs.map(window.WCPvp.fights)).sort(function (a, b) { return b.start - a.start; });
+      pvp.busy = false; pvp.open = -1;
+      renderPvp();
+    });
+  }
+  function pvpShown() {
+    var only = $('pvpOnly').checked;
+    return pvp.fights.filter(function (f) { return !only || f.players > 0; });
+  }
+  function dur(secs) { secs = Math.round(secs); return Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); }
+  function kNum(v) { return v >= 10000 ? iskShort(v).replace(/ ISK$/, '') : num(Math.round(v)); }
+  function pvpTimeline(f) {
+    var bins = f.bins, n = bins.length, W = 300, H = 72, mid = H / 2, max = 1;
+    bins.forEach(function (b) { max = Math.max(max, b[0], b[1]); });
+    var bw = W / n, gap = n > 60 ? 0 : Math.min(2, bw * 0.25), h = '';
+    bins.forEach(function (b, i) {
+      var x = (i * bw + gap / 2).toFixed(1), w = Math.max(0.6, bw - gap).toFixed(1), up = b[0] / max * (mid - 2), dn = b[1] / max * (mid - 2);
+      if (up) h += '<rect class="tl-out" x="' + x + '" y="' + (mid - up).toFixed(1) + '" width="' + w + '" height="' + up.toFixed(1) + '"><title>' + esc(t('pvp.dealt') + ' ' + num(b[0])) + '</title></rect>';
+      if (dn) h += '<rect class="tl-in" x="' + x + '" y="' + mid + '" width="' + w + '" height="' + dn.toFixed(1) + '"><title>' + esc(t('pvp.taken') + ' ' + num(b[1])) + '</title></rect>';
+    });
+    return '<svg class="pvp-tl" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(t('pvp.tl')) + '">' +
+      '<line x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '"/>' + h + '</svg>' +
+      '<div class="pvp-tl-key note"><span><i class="tl-out"></i>' + esc(t('pvp.dealt')) + '</span><span><i class="tl-in"></i>' + esc(t('pvp.taken')) + '</span><span>' + esc(t('pvp.tl')) + '</span></div>';
+  }
+  function pvpTags(m) {
+    return ['scram', 'point', 'jam', 'neut', 'nos'].filter(function (k) { return m[k]; }).map(function (k) {
+      return '<span class="pvp-tag' + (k === 'scram' || k === 'point' ? ' tackle' : '') + '">' + esc(t('pvp.fx.' + k)) + '</span>';
+    }).join('');
+  }
+  function pvpFoe(x) {
+    var name = esc(x.name) + (x.tick ? ' <span class="note">[' + esc(x.tick) + ']</span>' : '');
+    var ship = x.ships.length ? '<div class="note">' + esc(x.ships.join(', ')) + '</div>' : '';
+    var did = pvpTags(x.did), got = pvpTags(x.got);
+    return '<tr><td><div class="pvp-who">' + name + '</div>' + ship +
+      (did ? '<div class="pvp-tags"><span class="note">' + esc(t('pvp.did')) + '</span>' + did + '</div>' : '') +
+      (got ? '<div class="pvp-tags"><span class="note">' + esc(t('pvp.got')) + '</span>' + got + '</div>' : '') + '</td>' +
+      '<td class="num">' + (x.dealt ? kNum(x.dealt) : '') + '</td><td class="num">' + (x.taken ? kNum(x.taken) : '') + '</td></tr>';
+  }
+  function pvpWeapon(w) {
+    var q = window.WCPvp.quality(lang), hits = w.hits + w.miss || 1;
+    var seg = w.q.map(function (c, i) {
+      return c ? '<i class="q' + i + '" style="width:' + (c / hits * 100).toFixed(1) + '%" title="' + esc(q[i] + ' ' + c) + '"></i>' : '';
+    }).join('') + (w.miss ? '<i class="qm" style="width:' + (w.miss / hits * 100).toFixed(1) + '%" title="' + esc(t('pvp.miss') + ' ' + w.miss) + '"></i>' : '');
+    return '<tr><td><div class="pvp-who">' + esc(w.name) + '</div><div class="pvp-q">' + seg + '</div></td>' +
+      '<td class="num">' + kNum(w.dmg) + '</td><td class="num">' + pct(w.hits / hits) + '</td></tr>';
+  }
+  function pvpReps(r) {
+    return ['shield', 'armor', 'hull', 'cap'].filter(function (k) { return r[k]; }).map(function (k) {
+      return esc(t('pvp.layer.' + k)) + ' ' + kNum(r[k]) + (k === 'cap' ? ' GJ' : '');
+    }).join(' · ');
+  }
+  function pvpDetail(f) {
+    var i = sysOf(f.sys), o = f.out, n = f.in, shots = o.hits + o.miss;
+    var stat = function (k, v) { return '<div><span class="note">' + esc(t(k)) + '</span><b>' + v + '</b></div>'; };
+    var h = '<div class="pvp-stats">' +
+      stat('pvp.dealt', kNum(o.dmg)) + stat('pvp.taken', kNum(n.dmg)) +
+      stat('pvp.dps', kNum(o.dps) + ' / ' + kNum(n.dps)) + stat('pvp.peak', kNum(o.peak) + ' / ' + kNum(n.peak)) +
+      stat('pvp.top', kNum(o.top) + ' / ' + kNum(n.top)) + stat('pvp.hitrate', shots ? pct(o.hits / shots) : '–') + '</div>' +
+      '<p class="note">' + esc(t('pvp.pair')) + '</p>' + pvpTimeline(f);
+    if (f.foes.length) {
+      h += '<table class="pvp-tab"><thead><tr><th>' + esc(t('pvp.foes')) + '</th><th class="num">' + esc(t('pvp.dealt')) + '</th><th class="num">' + esc(t('pvp.taken')) + '</th></tr></thead><tbody>' +
+        f.foes.slice(0, 12).map(pvpFoe).join('') + '</tbody></table>';
+      if (f.foes.length > 12) h += '<p class="note">' + esc(t('gc.more', f.foes.length - 12)) + '</p>';
+    }
+    if (f.weapons.length) {
+      h += '<table class="pvp-tab"><thead><tr><th>' + esc(t('pvp.weapons')) + '</th><th class="num">' + esc(t('pvp.dealt')) + '</th><th class="num">' + esc(t('pvp.hitrate')) + '</th></tr></thead><tbody>' +
+        f.weapons.slice(0, 8).map(pvpWeapon).join('') + '</tbody></table>';
+    }
+    if (f.hostile.length) {
+      h += '<table class="pvp-tab"><thead><tr><th>' + esc(t('pvp.hostile')) + '</th><th class="num">' + esc(t('pvp.taken')) + '</th></tr></thead><tbody>' +
+        f.hostile.slice(0, 6).map(function (w) { return '<tr><td>' + esc(w.name) + '</td><td class="num">' + kNum(w.dmg) + '</td></tr>'; }).join('') + '</tbody></table>';
+    }
+    var rin = pvpReps(f.reps.in), rout = pvpReps(f.reps.out), cap = f.cap;
+    if (rin) h += '<p class="pvp-line"><span class="note">' + esc(t('pvp.repsIn')) + '</span> ' + rin +
+      (f.healers.length ? ' <span class="note">(' + esc(f.healers.slice(0, 3).map(function (x) { return x.name; }).join(', ')) + ')</span>' : '') + '</p>';
+    if (rout) h += '<p class="pvp-line"><span class="note">' + esc(t('pvp.repsOut')) + '</span> ' + rout + '</p>';
+    if (cap.neutIn || cap.nosIn) h += '<p class="pvp-line"><span class="note">' + esc(t('pvp.capIn')) + '</span> ' + num(cap.neutIn + cap.nosIn) + ' GJ</p>';
+    if (cap.neutOut || cap.nosOut) h += '<p class="pvp-line"><span class="note">' + esc(t('pvp.capOut')) + '</span> ' + num(cap.neutOut + cap.nosOut) + ' GJ</p>';
+    if (i >= 0) {
+      h += '<div class="pvp-links">' + link(i, t('pvp.show')) + ' · ' + ext(relatedUrl({ sys: S[i].id, first: f.start }), t('pvp.zkill')) + '</div>';
+    }
+    return h;
+  }
+  function renderPvp() {
+    var out = $('pvpOut');
+    if (!out) return;
+    $('pvpPick').disabled = pvp.busy;
+    $('pvpOpts').hidden = !pvp.logs.length;
+    if (pvp.busy) { out.innerHTML = '<p class="note">' + esc(t('pvp.reading')) + '</p>'; $('pvpSum').textContent = ''; return; }
+    var list = pvpShown(), h = '';
+    $('pvpSum').textContent = pvp.logs.length ? t('pvp.sum', list.length) : '';
+    if (pvp.skipped.length) h += '<p class="note">' + esc(t('pvp.skip', pvp.skipped.join(', '))) + '</p>';
+    if (!pvp.logs.length) { out.innerHTML = h; return; }
+    var events = pvp.logs.reduce(function (s, l) { return s + l.events.length; }, 0);
+    var who = pvp.logs.map(function (l) { return l.listener; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    h += '<p class="pvp-head">' + esc(who.join(', ')) + (who.length ? ' · ' : '') + esc(t('pvp.files', pvp.logs.length)) + '</p>';
+    if (!events) { out.innerHTML = h + '<p class="note">' + esc(t('pvp.empty')) + '</p>'; return; }
+    if (!list.length) { out.innerHTML = h + '<p class="note">' + esc(t(pvp.fights.length ? 'pvp.none' : 'pvp.noFights')) + '</p>'; return; }
+    var many = who.length > 1;
+    h += '<ul class="pvp-list">' + list.slice(0, 50).map(function (f, k) {
+      var i = sysOf(f.sys), where = i >= 0 ? nm(S[i]) : f.sys || t('pvp.noSys'), open = pvp.open === k;
+      return '<li class="pvp-f' + (open ? ' open' : '') + '"><button type="button" class="pvp-row" data-pvp="' + k + '" aria-expanded="' + open + '">' +
+        '<span class="pvp-when">' + esc(when(new Date(f.start).toISOString())) + '</span>' +
+        '<span class="pvp-where">' + esc(where) + (many ? ' <span class="note">' + esc(f.listener) + '</span>' : '') + '</span>' +
+        '<span class="pvp-dmg"><b class="d-out">' + kNum(f.out.dmg) + '</b> / <b class="d-in">' + kNum(f.in.dmg) + '</b></span>' +
+        '<span class="pvp-meta note">' + dur(f.secs) + (f.players ? ' · ' + esc(t('pvp.pilots', f.players)) : '') + '</span></button>' +
+        (open ? '<div class="pvp-body">' + pvpDetail(f) + '</div>' : '') + '</li>';
+    }).join('') + '</ul>';
+    if (list.length > 50) h += '<p class="note">' + esc(t('gc.more', list.length - 50)) + '</p>';
+    out.innerHTML = h;
+  }
+  function initPvp() {
+    var card = $('pvpCard');
+    if (!window.WCPvp || !window.TextDecoder || !window.Promise) { card.hidden = true; return; }
+    var input = $('pvpFile'), drop = $('pvpDrop');
+    $('pvpPick').addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () { pvpRead(input.files); input.value = ''; });
+    ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+    drop.addEventListener('drop', function (e) { if (e.dataTransfer) pvpRead(e.dataTransfer.files); });
+    $('pvpOnly').addEventListener('change', function () { pvp.open = -1; renderPvp(); });
+    $('pvpClear').addEventListener('click', function () { pvp.logs = []; pvp.fights = []; pvp.skipped = []; pvp.open = -1; renderPvp(); });
+    $('pvpOut').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pvp]');
+      if (!b) return;
+      var k = +b.dataset.pvp;
+      pvp.open = pvp.open === k ? -1 : k;
+      renderPvp();
+      var row = $('pvpOut').querySelector('[data-pvp="' + k + '"]');
+      if (row && pvp.open === k) row.scrollIntoView({ block: 'nearest' });
+    });
+    renderPvp();
+  }
   function routeSet() {
     var on = new Set();
     ['short', 'safe'].forEach(function (key) {
@@ -3072,12 +3253,13 @@
   }
 
   // ---------- panel ----------
-  function openCard(key) { var d = cardOf(key); if (d) d.open = true; }
+  function openCard(key) { if (tabMode()) { setTool(key); return; } var d = cardOf(key); if (d) d.open = true; }
   // a map mode or layer with a window of its own opens that window when it is switched on
   var MODE_CARD = { fw: 'fw', ins: 'fw', bm: 'bm' }, LAYER_CARD = { kills: 'live', camp: 'camp', poch: 'wh' };
   function showCard(key) {
     var d = cardOf(key);
     if (!d || d.hidden || d.classList.contains('ui-off')) return;
+    if (tabMode()) { setTool(key); return; }
     d.open = true;
     scrollToCard(d);
   }
@@ -3085,8 +3267,9 @@
 
   // Strip of window buttons at the top of the panel. A button opens its window and scrolls to it,
   // or folds it when it is already in view. Card headers stick right under the strip.
-  var NAV_KEYS = ['info', 'measure', 'jump', 'live', 'follow', 'bm', 'agents', 'wh', 'camp', 'fw', 'legend'];
+  var NAV_KEYS = ['info', 'measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'pvp', 'legend'];
   var FOLD_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/></svg>';
+  var CLOSE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   function buildNav() {
     $('sideNav').innerHTML = '<div class="sn-grid">' + NAV_KEYS.map(function (k) {
       return '<button type="button" class="sn" data-card="' + k + '" title="' + esc(t('nav.go', t('card.' + k))) + '">' + esc(t('nav.' + k)) + '</button>';
@@ -3094,18 +3277,21 @@
     syncNav();
   }
   function syncNav() {
-    var nav = $('sideNav'), any = false;
+    var nav = $('sideNav'), any = false, tabs = tabMode();
     if (!nav.firstChild) return;
     nav.querySelectorAll('[data-card]').forEach(function (b) {
-      var d = cardOf(b.dataset.card), on = !!d && !d.hidden && d.open;
+      var k = b.dataset.card, d = cardOf(k), on = !!d && !d.hidden && (tabs ? tool === k : d.open);
       b.disabled = !d || d.hidden;
-      b.hidden = !!d && d.classList.contains('ui-off');
+      b.hidden = (!!d && d.classList.contains('ui-off')) || (tabs && k === 'legend');
       if (on) any = true;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
-    nav.querySelector('[data-fold-all]').disabled = !any;
+    var fold = nav.querySelector('[data-fold-all]'), lbl = t(tabs ? 'tools.close' : 'nav.foldAll');
+    fold.disabled = !any;
+    fold.innerHTML = tabs ? CLOSE_ICON : FOLD_ICON; fold.title = lbl; fold.setAttribute('aria-label', lbl);
     $('side').style.setProperty('--nav-h', navH() + 'px');
   }
+  function toolSync() { if (tabMode()) applyTool(); else syncNav(); }
   function navH() { var n = $('sideNav'); return n.offsetParent ? n.offsetHeight : 0; }
   function cardInView(d) {
     var box = $('side').getBoundingClientRect(), r = d.getBoundingClientRect(), top = box.top + navH();
@@ -3118,11 +3304,13 @@
   function goCard(k) {
     var d = cardOf(k);
     if (!d || d.hidden) return;
+    if (tabMode()) { setTool(tool === k ? '' : k); return; }
     if (d.open && cardInView(d)) { d.open = false; return; }
     d.open = true;
     scrollToCard(d);
   }
   function foldAll() {
+    if (tabMode()) { setTool(''); return; }
     document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.open = false; });
     $('side').scrollTop = 0;
   }
@@ -3131,6 +3319,57 @@
     var side = $('side'), top = side.getBoundingClientRect().top + navH(), r = d.getBoundingClientRect();
     if (r.top < top) side.scrollTop -= top - r.top + 4;
   }
+
+  // Wide screens: map modes, layers, legend, sources and credits in a left panel; the right panel shows one tool
+  // at a time (wcmap:tool, '' = closed) and gives its width to the map when closed or when every tool is hidden.
+  // Narrow screens keep the bar controls and the bottom sheet of cards.
+  var wideMq = window.matchMedia ? window.matchMedia('(min-width: 861px)') : null;
+  var tool = String(load('tool', 'measure') || ''), toolBack = '', toolLast = tool || 'measure', lpOff = !!load('lpOff', false);
+  function tabMode() { return !wideMq || wideMq.matches; }
+  function toolOk(k) { var d = k && k !== 'legend' && cardOf(k); return !!d && !d.hidden && !d.classList.contains('ui-off') && !!d.closest('#side'); }
+  function placeUi() {
+    var wide = tabMode(), ctl = document.querySelector('.bar .controls'), side = $('side');
+    var moved = [document.querySelector('.modes'), $('hourSel'), document.querySelector('.layers')];
+    var tail = [$('legendCard'), cardOf('source'), document.querySelector('.credit')];
+    if (wide) {
+      $('lpModes').appendChild(moved[0]); $('lpModes').appendChild(moved[1]); $('lpLayers').appendChild(moved[2]);
+      tail.forEach(function (el) { $('lpRest').appendChild(el); });
+    } else {
+      moved.forEach(function (el) { ctl.appendChild(el); });
+      tail.forEach(function (el) { side.appendChild(el); });
+      document.querySelectorAll('#side details.card').forEach(function (d) { d.classList.remove('tab-off'); });
+      $('app').classList.remove('side-off', 'lp-off');
+    }
+    $('app').classList.toggle('lay-b', wide);
+    $('lpanel').hidden = !wide; ctl.hidden = wide;
+    applyTool();
+  }
+  function applyTool() {
+    if (!tabMode()) { syncNav(); return; }
+    if (tool && !toolOk(tool)) tool = toolOk(toolBack) ? toolBack : '';
+    document.querySelectorAll('#side details.card[data-key]').forEach(function (d) {
+      var on = d.dataset.key === tool;
+      d.classList.toggle('tab-off', !on);
+      if (on && !d.open) d.open = true;
+    });
+    var app = $('app'), any = NAV_KEYS.some(toolOk), was = app.className;
+    app.classList.toggle('side-off', !tool);
+    app.classList.toggle('lp-off', lpOff);
+    $('toolsOpen').hidden = !!tool || !any;
+    $('lpOpen').hidden = !lpOff;
+    syncNav();
+    if (app.className !== was) setTimeout(resize, 0);
+  }
+  function setTool(k) {   // '' closes the right panel
+    if (k && !toolOk(k)) return;
+    if (k === 'info' && tool !== 'info') toolBack = tool;
+    tool = k || '';
+    if (tool !== 'info') save('tool', tool);
+    if (tool && tool !== 'info') toolLast = tool;
+    applyTool();
+    $('side').scrollTop = 0;
+  }
+  function setLp(off) { lpOff = off; save('lpOff', off); applyTool(); }
 
   // Panel width: drag the grip on the panel's left edge (saved as wcmap:sideW), double-click resets.
   var SIDE_MIN = 300;
@@ -3782,7 +4021,7 @@
   }
   function renderInfo() {
     var card = $('infoCard');
-    if (state.sel < 0) { card.hidden = true; syncNav(); return; }
+    if (state.sel < 0) { card.hidden = true; toolSync(); return; }
     var s = S[state.sel], c = cons[s.c], g = regions[s.r], mine = bmOf(s.i);
     $('infoTitle').innerHTML = (mine ? '<span class="sw-inline" style="background:' + mine.c + '"></span>' : '') + esc(nm(s)) + ' ' + secBadge(s.ds);
     $('infoSum').textContent = nm(g);
@@ -3881,7 +4120,7 @@
     if (state.rangeOn && state.inRange) h += '<p class="note">' + esc(t('rangeNote', shipName(), t('ly', lyTxt(range())), state.inRange.size)) + '</p>';
     if (state.gateN > 0 && state.inRange) h += '<p class="note">' + esc(t('gateNote', state.gateN, state.inRange.size - 1)) + '</p>';
     $('info').innerHTML = h;
-    card.hidden = false; syncNav();
+    card.hidden = false; toolSync();
     renderFac(s); renderZ(s);
     var memo = $('bmMemo');
     if (memo) memo.addEventListener('change', function () { bmMemo(s.i, memo.value); });
@@ -4152,6 +4391,7 @@
     $('mkt').hidden = curView !== 'mkt';
     if (curView === 'mkt') window.WCMktView.show();
     else { if (window.WCMktView) window.WCMktView.hide(); resize(); draw(); }
+    if (feedReady) gcRun();
     navLater();
   }
 
@@ -4303,22 +4543,32 @@
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
   // ---------- screen layout: map modes, layers and side cards turned off by the viewer (wcmap:hideUi) ----------
-  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'camp', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'legend'];
+  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'camp', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'pvp', 'legend'];
+  var LAYER_DEFAULT = { turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true };
+  var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
   var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
   var uiOff = new Set();
+  function uiKeys() { return MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; })); }
   function uiLoad() {
-    var ok = MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; }));
+    var ok = uiKeys();
     var v = load('hideUi', []);
     uiOff = new Set((Array.isArray(v) ? v : []).filter(function (k) { return ok.indexOf(k) >= 0; }));
     if (MODES.every(function (m) { return uiOff.has('mode:' + m); })) uiOff.delete('mode:sov');
   }
   function fwOn() { return !uiOff.has('mode:fw'); }
+  // data the viewer has hidden is not requested (WCLive.buildLive opts.skip); Thera links stay while routes use them
+  function liveSkip() {
+    var routeWh = state.whRoute && !uiOff.has('card:measure');
+    return { fw: !fwOn(), coal: uiOff.has('mode:coal') && uiOff.has('mode:sov'),
+      scout: uiOff.has('layer:thera') && uiOff.has('layer:turnur') && uiOff.has('card:wh') && !routeWh };
+  }
   function firstMode() { return MODES.filter(function (m) { return !uiOff.has('mode:' + m); })[0] || 'sov'; }
   function applyUi() {
     document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
     document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
+    $('lpLayers').classList.toggle('ui-off', UI_LAYERS.every(function (l) { return uiOff.has('layer:' + l); }));
     document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', uiOff.has('card:' + d.dataset.key) || (d.dataset.key === 'fw' && !fwOn())); });
-    syncNav();
+    toolSync();
   }
   function setUi(key, on) {
     if (on) uiOff.delete(key);
@@ -4329,6 +4579,22 @@
     var layer = key.indexOf('layer:') === 0 ? key.slice(6) : '';
     if (layer && uiOff.has(key) && state.layers[layer]) setLayer(layer, false);
     if (key === 'mode:fw') { gcRun(); alertCheck(); renderInfo(); }
+    if (on && /^(mode:(fw|coal|sov)|layer:(thera|turnur)|card:wh)$/.test(key)) lightRefresh();
+    renderLookPop();
+  }
+  function uiPreset() {
+    if (!uiOff.size) return 'all';
+    var off = uiKeys().filter(function (k) { return SIMPLE_ON.indexOf(k) < 0; });
+    return off.length === uiOff.size && off.every(function (k) { return uiOff.has(k); }) ? 'simple' : '';
+  }
+  function setPreset(p) {
+    uiOff = new Set(p === 'simple' ? uiKeys().filter(function (k) { return SIMPLE_ON.indexOf(k) < 0; }) : []);
+    save('hideUi', Array.from(uiOff));
+    applyUi();
+    UI_LAYERS.forEach(function (l) { var want = p === 'all' && !!LAYER_DEFAULT[l]; if (!!state.layers[l] !== want) setLayer(l, want); });
+    if (uiOff.has('mode:' + state.mode)) setMode(firstMode());
+    gcRun(); alertCheck(); renderInfo();
+    if (p === 'all') lightRefresh();
     renderLookPop();
   }
   function uiHtml() {
@@ -4337,7 +4603,11 @@
         return '<button type="button" data-ui="' + x[0] + '" aria-pressed="' + !uiOff.has(x[0]) + '">' + esc(x[1]) + '</button>';
       }).join('') + '</div>';
     };
-    return '<h3>' + esc(t('ui.title')) + '</h3><p class="note">' + esc(t('ui.note')) + '</p>' +
+    var pre = uiPreset();
+    return '<h3>' + esc(t('ui.title')) + '</h3><div class="ui-presets">' +
+      '<button type="button" data-ui-preset="simple" aria-pressed="' + (pre === 'simple') + '">' + esc(t('ui.simple')) + '</button>' +
+      '<button type="button" data-ui-preset="all" aria-pressed="' + (pre === 'all') + '">' + esc(t('ui.all')) + '</button></div>' +
+      '<p class="note">' + esc(t('ui.note')) + '</p>' +
       group('ui.modes', MODES.map(function (m) { return ['mode:' + m, t('mode.' + m)]; })) +
       group('ui.layers', UI_LAYERS.filter(function (l) { return !NET_UI['layer:' + l] || canRefresh(); }).map(function (l) { return ['layer:' + l, t('layer.' + l)]; })) +
       group('ui.cards', UI_CARDS.filter(function (c) { return !NET_UI['card:' + c] || canRefresh(); }).map(function (c) { return ['card:' + c, t('card.' + c)]; }));
@@ -4354,7 +4624,8 @@
     });
     pop.addEventListener('click', function (e) {
       e.stopPropagation();   // the window is redrawn below, so the target is gone by the time a document handler looks
-      var u = e.target.closest('[data-ui]');
+      var u = e.target.closest('[data-ui]'), pr = e.target.closest('[data-ui-preset]');
+      if (pr) { setPreset(pr.getAttribute('data-ui-preset')); return; }
       if (u) { setUi(u.getAttribute('data-ui'), u.getAttribute('aria-pressed') !== 'true'); return; }
       var x = e.target.closest('[data-look-t], [data-look-a], [data-look-f]');
       if (!x) return;
@@ -4379,7 +4650,7 @@
     b.title = t('look.btn');
     if (pop.hidden) return;
     var c = window.WCTheme.get(), f = document.activeElement, keep = '';
-    if (f && pop.contains(f)) keep = f.id ? '#' + f.id : f.hasAttribute('data-look-f') ? '[data-look-f="' + f.getAttribute('data-look-f') + '"]' : f.hasAttribute('data-look-t') ? '[data-look-t="' + f.getAttribute('data-look-t') + '"]' : f.hasAttribute('data-look-a') ? '[data-look-a="' + f.getAttribute('data-look-a') + '"]' : f.hasAttribute('data-ui') ? '[data-ui="' + f.getAttribute('data-ui') + '"]' : '';
+    if (f && pop.contains(f)) keep = f.id ? '#' + f.id : f.hasAttribute('data-look-f') ? '[data-look-f="' + f.getAttribute('data-look-f') + '"]' : f.hasAttribute('data-look-t') ? '[data-look-t="' + f.getAttribute('data-look-t') + '"]' : f.hasAttribute('data-look-a') ? '[data-look-a="' + f.getAttribute('data-look-a') + '"]' : f.hasAttribute('data-ui') ? '[data-ui="' + f.getAttribute('data-ui') + '"]' : f.hasAttribute('data-ui-preset') ? '[data-ui-preset="' + f.getAttribute('data-ui-preset') + '"]' : '';
     var seg = window.WCTheme.themes.map(function (k) {
       return '<button type="button" data-look-t="' + k + '" aria-pressed="' + (c.t === k) + '">' + esc(t('look.' + k)) + '</button>';
     }).join('');
@@ -4390,11 +4661,11 @@
     var fs = window.WCTheme.sizes.map(function (k) {
       return '<button type="button" data-look-f="' + k + '" aria-pressed="' + (c.fz === k) + '">' + esc(t('look.fs' + (k || 'n'))) + '</button>';
     }).join('');
-    pop.innerHTML = '<h3>' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+    pop.innerHTML = uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
       '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
-      '<p class="note">' + esc(t('look.cvdNote')) + '</p>' + uiHtml();
+      '<p class="note">' + esc(t('look.cvdNote')) + '</p>';
     var n = keep && pop.querySelector(keep);
     if (n) n.focus();
   }
@@ -4468,7 +4739,7 @@
     }).catch(function () { /* offline: no notice */ });
   }
   function renderAll() {
-    renderSource(); renderWh(); renderBm(); renderIntel(); renderLive(); renderFollow(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
+    renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
   }
 
   // ---------- refresh ----------
@@ -4555,7 +4826,8 @@
   // ESI and EVE-Scout parts as far as their cache headers allow: Thera/Turnur every 5 minutes, ESI's hourly numbers soon after they change
   function lightRefresh() {
     if (busy || document.hidden || !window.WCLive || !canRefresh()) return;
-    window.WCLive.buildLive(M, L, {}).then(function (nl) { if (!busy) { nl.wh.live = true; applyLive(nl); } }, function () { /* next round */ });
+    var skip = liveSkip();
+    window.WCLive.buildLive(M, L, { skip: skip }).then(function (nl) { if (!busy) { if (!skip.scout) nl.wh.live = true; applyLive(nl); } }, function () { /* next round */ });
   }
   function doRefresh() {
     if (busy) return;
@@ -4567,13 +4839,15 @@
       showRefreshState();
     };
     if (isDesktop) {
-      window.wcDesktop.refresh().then(function (r) {
+      window.wcDesktop.refresh(liveSkip()).then(function (r) {
         if (r && r.live) applyLive(r.live);
         finish(r && r.kmErr ? ['rf.kmFail'] : null);
       }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
     } else {
-      window.WCLive.buildLive(M, L, { onStep: function () { progress('rf.esi'); } }).then(function (nl) {
-        nl.wh.live = true; applyLive(nl); finish(null);
+      var skip = liveSkip();
+      window.WCLive.buildLive(M, L, { skip: skip, onStep: function () { progress('rf.esi'); } }).then(function (nl) {
+        if (!skip.scout) nl.wh.live = true;
+        applyLive(nl); finish(null);
       }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
     }
   }
@@ -4808,9 +5082,20 @@
     document.querySelectorAll('details[data-key]').forEach(function (d) {
       var k = d.dataset.key;
       d.open = k in open ? !!open[k] : !!CARD_DEFAULT[k];
-      d.addEventListener('toggle', function () { open[k] = d.open; save('open', open); if (!d.open) keepHeader(d); syncNav(); });
+      d.addEventListener('toggle', function () {
+        if (tabMode() && d.closest('#side')) return;
+        open[k] = d.open; save('open', open); if (!d.open) keepHeader(d); syncNav();
+      });
     });
-    syncNav();
+    $('side').addEventListener('click', function (e) {
+      var sm = tabMode() && e.target.closest('summary');
+      if (sm && sm.parentNode.matches('#side > details.card[data-key]')) e.preventDefault();
+    });
+    $('toolsOpen').addEventListener('click', function () { setTool([toolBack, toolLast, 'measure'].concat(NAV_KEYS).filter(toolOk)[0] || ''); });
+    $('lpClose').addEventListener('click', function () { setLp(true); });
+    $('lpOpen').addEventListener('click', function () { setLp(false); });
+    if (wideMq) { if (wideMq.addEventListener) wideMq.addEventListener('change', placeUi); else if (wideMq.addListener) wideMq.addListener(placeUi); }
+    placeUi();
     $('sideNav').addEventListener('click', function (e) {
       var b = e.target.closest('[data-card]');
       if (b) goCard(b.dataset.card);
@@ -4858,7 +5143,7 @@
     if (LANGS.indexOf(lang) < 0) lang = 'en';
     uiLoad();
     state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
-    state.layers = Object.assign({ turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true }, load('layers', {}));
+    state.layers = Object.assign({}, LAYER_DEFAULT, load('layers', {}));
     state.whRoute = load('whRoute', true); state.whSize = load('whSize', 0);
     state.stOnly = !!load('stOnly', false);
     state.fwView = load('fwView', 'occ') === 'ins' ? 'ins' : 'occ'; state.fwPer = load('fwPer', 'y') === 'w' ? 'w' : 'y';
@@ -4897,6 +5182,7 @@
     initDraw();
     initPromo();
     initLook();
+    initPvp();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
     if (applyShare(location.hash)) clearHash();
@@ -4924,13 +5210,15 @@
       renderBm();
       if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); },
         keepHs: function (id) { var i = byId[id]; return i != null && gankable(S[i]); },
-        keepFw: function (id) { var i = byId[id]; return fwOn() && i != null && !!S[i].fwx; }, onChange: gcFeed, background: liveBackground,
+        keepFw: function (id) { var i = byId[id]; return fwOn() && i != null && !!S[i].fwx; }, onChange: gcFeed, background: liveBackground, wait: feedWait,
         all: liveRows, watch: function () { return followSet; },
         get: function (k) { return load(k, null); }, set: save });
       liveInit();
+      feedReady = true;
       gcRun();
       setInterval(gcRun, CAMP_TTL);
       document.addEventListener('visibilitychange', gcRun);
+      ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, feedInput, { passive: true, capture: true }); });
       setTimeout(doRefresh, 1200);
       setInterval(lightRefresh, LIGHT_MS);
       if (isDesktop) setInterval(function () { if (!busy && !document.hidden) doRefresh(); }, AUTO_REFRESH_MS);

@@ -1,6 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).de = {
   title: "Cat's Eye – Anleitung",
-  sub: 'So funktioniert jeder Teil, mit echten Beispielen. Die Zahlen in den Beispielen stammen vom 2. Dezember 2026 und weichen beim Öffnen der Karte etwas ab.',
+  sub: 'So funktioniert jeder Teil, mit echten Beispielen. Die Zahlen in den Beispielen stammen vom 4. Dezember 2026 und weichen beim Öffnen der Karte etwas ab.',
   open: 'Karte öffnen', toc: 'Inhalt', ex: 'Beispiel', tip: 'Tipp', lang: 'Sprache',
   sections: [
     { id: 'start', h: 'Erste Schritte',
@@ -9,7 +9,8 @@
         'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Aufstände, Lesezeichen) und die Ebenen (Gatecamps und Ganks, Live-Kills, Thera, Turnur, Souveränitätskämpfe, Pochven-Ausgänge).',
         '<b>Oben rechts</b> zeigt das LIVE-Abzeichen, wie frisch die Daten sind; ein Klick zeigt, von wann jeder Teil ist, und die Serverzeit (EVE) neben der Ortszeit. Das Personen-Symbol mit Zahl zeigt, wie viele Leute Cat\'s Eye gerade offen haben, das Symbol mit zwei Personen ist der geteilte Raum, der Kreispfeil aktualisiert, das Fragezeichen öffnet diese Anleitung.',
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
-        'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel springen direkt zum Fenster.'
+        'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel wählen das Fenster.',
+        'Auf einem Bildschirm ab 861 Pixel Breite wandern Kartenmodi und Ebenen mit Legende und Datenquellen ins <b>linke Panel</b>, und das rechte zeigt ein Fenster nach dem anderen. × schließt das Fenster, <b>‹</b> im linken Panel klappt die Kartenleiste weg; Knöpfe auf der Karte holen beide zurück.'
       ],
       img: ['screen'],
       tip: 'Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü.' },
@@ -22,7 +23,7 @@
         'Um ein System zu umgehen, im Rechtsklick-Menü <b>In Routen meiden</b> wählen.',
         'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord. <b>Link kopieren</b> liefert eine Adresse, die bei jedem dieselbe Route öffnet; derselbe Knopf in der Systemkarte öffnet das System. Der Link enthält auch Sprungschiff, JDC, Schiffsgröße für Wurmlöcher und gemiedene Systeme; Als Text kopieren endet mit demselben Link.'
       ],
-      ex: 'Von Jita nach Amamake waren es auf der kürzesten Route 12 Sprünge, zwei davon durch Thera: hinein über die Signatur SAI-210 in Faurent, in Thera zu JAO-735 warpen und bei QOF-456 in Eystur herauskommen. Die sicherere Route über Highsec brauchte 27 Sprünge.',
+      ex: 'Von Jita nach Amamake waren es auf der kürzesten Route 15 Sprünge, 10 davon in Lowsec oder Nullsec; ein kürzerer Weg durch Thera war gerade nicht offen. Die sicherere Route über Highsec brauchte 27 Sprünge, Lowsec war dort nur Amamake selbst.',
       img: ['route'],
       tip: 'Wurmloch-Abkürzungen nutzen nur Löcher, die jetzt offen sind und zum Schiff passen. Die Schiffsgröße steht im Routenfenster unter <b>Meine Schiffsgröße</b>. <b>Nach Thera</b> und <b>Von Thera</b> machen Thera zum Ziel oder Start.' },
     { id: 'camps', h: 'Gatecamps und Ganks prüfen',
@@ -34,7 +35,7 @@
         '<b>Ganks</b>: Im Highsec markiert derselbe Feed Ganks mit einem Fadenkreuz statt eines Dreiecks. Ein Gank ist ein Kill mit dem zKillboard-Label „ganked“ oder ein Kill, dessen Angreifer CONCORD im selben System innerhalb von 5 Minuten zerstört hat. Rot bei einem Gank in den letzten 15 Minuten oder 2 in 30, orange innerhalb der Stunde. Die Systemkarte listet jeden mit Schiff, verlorenen ISK und Angreifern, verlinkt zur Killmail.',
         '<b>Lesezeichen-Meldungen</b>: im Fenster Lesezeichen einschalten, dann kommt eine Meldung, wenn ein Low- oder Nullsec-System aus den Lesezeichen wegen eines Gatecamps rot wird, oder ein Highsec-System wegen eines Ganks. Das läuft, solange die Seite oder die App offen ist, auch aus einem Hintergrund-Tab. Ein Klick auf die Meldung öffnet das System.'
       ],
-      ex: 'Am Mittwoch, 2. Dezember, gegen 08:55 EVE-Zeit stand in Amamake kein Camp, aber üblich sind dort um diese Zeit etwa 12 Kills. So ein Ort verdient Vorsicht, auch ohne rote Markierung.',
+      ex: 'Am Freitag, 4. Dezember, gegen 23:35 EVE-Zeit gab es in Amamake um diese Zeit üblicherweise etwa 64 Kills, mehr als irgendwo sonst auf der Route ab Jita. So ein Ort verdient Vorsicht, auch ohne rote Markierung.',
       tip: 'Der Ebenen-Knopf <b>Gatecamps &amp; Ganks</b> zeigt die Zahl der roten Markierungen.' },
     { id: 'intel', h: 'Local-Intel',
       steps: [
@@ -45,12 +46,22 @@
         'Ist <b>Gatecamps &amp; Ganks</b> an, steht dort auch, wie viele davon auf Gatecamp- oder Gank-Killmails der letzten Stunde vorkommen.'
       ],
       tip: 'Namen gehen nur an CCPs ESI, um die Zugehörigkeit abzufragen, und werden nirgends gespeichert.' },
+    { id: 'pvp', h: 'Kampfanalyse',
+      steps: [
+        'Der Client schreibt jede Kampfmeldung in ein Spielprotokoll. Die Dateien liegen in <b>Dokumente\\EVE\\logs\\Gamelogs</b>, eine pro Sitzung, mit dem Namen Datum_Uhrzeit_CharakterID.txt.',
+        'Im Fenster <b>Kampfanalyse</b> auf <b>Spielprotokolle öffnen</b> drücken und eine oder mehrere Dateien wählen, oder sie auf das Fenster ziehen. Protokolle verschiedener Charaktere gehen zusammen.',
+        'Liegen zwei Minuten oder mehr zwischen Kampfzeilen, beginnt ein neuer Kampf. Die neuesten stehen oben, das System kommt vom letzten Sprung oder Abdocken davor. <b>Nur Kämpfe gegen Spieler</b> blendet Ratting und Missionen aus.',
+        'Ein geöffneter Kampf zeigt ausgeteilten und erlittenen Schaden, durchschnittliche und höchste DPS, den größten Treffer und die Trefferquote. Die Zeitleiste zeigt ausgeteilten Schaden über der Linie und erlittenen darunter, 5 Sekunden pro Balken.',
+        '<b>Gegner</b> listet Pilot, Ticker und Schiff, Schaden in beide Richtungen und Scram, Disruptor, Jam, Neut oder Nos zwischen beiden Seiten. <b>Meine Waffen</b> zeigt die Trefferqualität von Vernichtender Treffer bis Leichter Streifschuss und die Fehlschüsse, <b>Waffen auf mich</b> zeigt, was einen getroffen hat.',
+        'Erhaltene und gegebene Fernreparatur steht getrennt nach Schilden, Panzerung und Rumpf. <b>Auf der Karte zeigen</b> öffnet das System, der zKillboard-Link zeigt die Kills dort in dieser Stunde.'
+      ],
+      tip: 'Die Dateien werden nur auf dem eigenen Gerät gelesen. Nichts wird hochgeladen oder gespeichert, nach dem Schließen der Seite sind sie weg. Protokolle aller sieben Client-Sprachen funktionieren.' },
     { id: 'live', h: 'Live-Kills und Kämpfe',
       p: ['Der Live-Feed von zKillboard liefert Spielerkills aus ganz New Eden. Mit der Ebene <b>Live-Kills</b> erscheinen die Kills der letzten Stunde als Punkte auf der Karte; ein neuer Kill schickt einen Ring aus seinem System. Je größer der Punkt, desto mehr ISK gingen verloren. Mit der Ebene öffnet sich auch das Fenster <b>Live-Kills</b>; <b>Zeichen auf der Karte</b> oben darin erklärt jede Markierung.'],
       list: [
         '<b>Infokarte am System</b>: ein Klick auf ein System mit Kills in der letzten Stunde öffnet daneben eine Infokarte mit dem Kampf dort, den letzten fünf Kills (Corporation des Opfers, Zahl der Angreifer) und den Gangs, die durchkamen. Auf dem Handy erscheint sie am unteren Kartenrand. Ein System mit einem Kampf oder einer Roaming-Gang öffnet das Fenster Live-Kills direkt bei diesem Kampf oder dieser Gang, aufgeklappt; auf dem Handy ohne Infokarte. <b>In Live-Kills öffnen</b> unten auf der Karte tut dasselbe.',
-        '<b>Kämpfe</b>: sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten ergeben einen Kampf; einseitige Verluste brauchen 15 Schiffe. Ein laufender Kampf bekommt einen roten Ring und eine Marke wie „Kampf 34 (9 verloren) gegen 21 (6 verloren)“: die Piloten jeder Seite und die Schiffe, die diese Seite verloren hat. Das Fenster Live-Kills und die Karte neben einem System stellen beide Seiten mit Piloten, verlorenen Schiffen und ISK nebeneinander; der Balken darunter ist der Anteil verlorener Schiffe. Eine Zeile darunter nennt die Seite, die mehr zerstört hat, etwa „Seite mit 21: 9 zerstört, 6 verloren“, damit ein Sieg der kleineren Seite sofort zu sehen ist. Im Tab <b>Kämpfe</b> des Fensters <b>Live-Kills</b> stehen die Allianzen und Corporations beider Seiten, die Zahl der Piloten, verlorene Schiffe und ISK und der zKill-Kampfbericht.',
-        '<b>Roaming-Gangs</b>: dieselben Piloten auf mehreren Killmails innerhalb von 45 Minuten bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet. Die Marke daran nennt die Piloten: „Gang (5)“, bei einem Piloten „Solo“. Bis zu 10 Gangs, die sich in den letzten 30 Minuten bewegt haben, sind zu sehen; <b>Auf der Karte</b> in der Liste hebt eine hervor.',
+        '<b>Kämpfe</b>: sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten ergeben einen Kampf; einseitige Verluste brauchen 15 Schiffe. Ein laufender Kampf bekommt einen roten Ring und eine zweizeilige Marke wie „Kampf 34 (9 verloren · 1,4B)“ über „gegen 21 (6 verloren · 3,2B)“: die Piloten jeder Seite, die Schiffe, die diese Seite verloren hat, und ihr Wert. Das Fenster Live-Kills zeigt jeden Kampf in einer Zeile mit denselben Zahlen; ein Klick auf die Zeile klappt ihn auf. Aufgeklappt und in der Karte neben einem System stehen beide Seiten mit Piloten, verlorenen Schiffen und ISK nebeneinander; der Balken darunter ist der Anteil verlorener Schiffe. Eine Zeile darunter nennt die Seite, die mehr zerstört hat, etwa „Seite mit 21: 9 zerstört, 6 verloren“, damit ein Sieg der kleineren Seite sofort zu sehen ist. Im Tab <b>Kämpfe</b> des Fensters <b>Live-Kills</b> stehen die Allianzen und Corporations beider Seiten, die Zahl der Piloten, verlorene Schiffe und ISK und der zKill-Kampfbericht.',
+        '<b>Roaming-Gangs</b>: dieselben Piloten auf mehreren Killmails innerhalb von 45 Minuten bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet. Eine Gang, die in einen Kampf geriet und danach keinen Kill mehr hat, erscheint nur als dieser Kampf. Die Marke daran nennt die Piloten: „Gang (5)“, bei einem Piloten „Solo“. Bis zu 10 Gangs, die sich in den letzten 30 Minuten bewegt haben, sind zu sehen; <b>Auf der Karte</b> in der Liste hebt eine hervor.',
         '<b>Routenwarnung</b>: Eine Roaming-Gang auf der Route oder bis 3 Sprünge daneben fügt dem Routenfenster eine rote Zeile <b>Roaming-Gang in der Nähe</b> hinzu.',
         '<b>Große Kills</b>: Kills über 1 Mrd. ISK sammeln sich im Tab <b>Große Kills</b>; über 20 Mrd. ISK stehen sie außerdem 5 Minuten in der Benachrichtigungsliste.',
         '<b>Großkampf-Benachrichtigung</b>: im Fenster Live-Kills einschalten, um von Kämpfen über 30 Schiffe oder 20 Mrd. ISK zu erfahren.'
@@ -130,7 +141,7 @@
         '<b>In Kaufaufträge</b> bedient die Kaufaufträge des anderen Hubs vom besten Preis abwärts. <b>Als Verkaufsauftrag</b> verkauft höchstens eine Tagesmenge zu höchstens dem Median der Tageshöchstpreise der letzten 7 Tage.',
         'Jeder Hub zeigt Sprünge, Stück, Gewinn, Füllstand des Frachtraums und den Gewinn pro Sprung.'
       ],
-      ex: 'Mobile Depots, in Jita zu 1.494.000 gekauft und in Amarr als Verkaufsauftrag eingestellt (141 pro Tag), brachten nach Gebühren 113,91 Mio. ISK. Ein Sprung-Frachter schafft das in 6 Sprüngen, 18,99 Mio. pro Sprung; ein Deep Space Transport über Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung.',
+      ex: 'Mobile Depots, in Jita zu 1.427.000 gekauft und in Amarr als Verkaufsauftrag eingestellt (137 pro Tag), brachten nach Gebühren 88,68 Mio. ISK. Ein Sprung-Frachter schafft das in 6 Sprüngen, 14,78 Mio. pro Sprung; ein Deep Space Transport über Highsec-Tore braucht 34 Sprünge, etwa 2,61 Mio. pro Sprung.',
       img: ['haul'],
       tip: 'Treibstoff des Sprung-Frachters, Sprungmüdigkeit und das Risiko unterwegs sind nicht eingerechnet. Preise ändern sich, also vor dem Beladen noch einmal prüfen.' },
     { id: 'draw', h: 'Zeichnen und geteilte Räume',
@@ -147,8 +158,8 @@
         'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden alle 3 Stunden neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs. Über das Browsermenü lässt sich die Seite als App installieren (am Handy: Zum Startbildschirm). Bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite.',
         'Die Desktop-App (Windows, macOS, Linux) macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.',
-        'Der halb gefüllte Kreis oben wechselt das <b>Farbthema</b>: Graphit oder Klassisch, eine Akzentfarbe aus einer der vier Imperiumsfraktionen und den <b>Farbenblindheitsmodus</b>, der Sicherheit in Blau (Highsec), Orange (Lowsec) und Violett (Nullsec) zeigt. Die <b>Textgröße</b> (Groß, Größer) vergrößert die Schrift in den Fenstern und die Namen auf der Karte.',
-        '<b>Anzeigen</b> im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. Ohne FW entfallen auch FW-Meldungen und die FW-Zeilen der Systemkarte.'
+        'Das Zahnrad oben öffnet die <b>Einstellungen</b>. Dort wechselt das <b>Farbthema</b> zwischen Graphit und Klassisch, mit einer Akzentfarbe aus einer der vier Imperiumsfraktionen und dem <b>Farbenblindheitsmodus</b>, der Sicherheit in Blau (Highsec), Orange (Lowsec) und Violett (Nullsec) zeigt. Die <b>Textgröße</b> (Groß, Größer) vergrößert die Schrift in den Fenstern und die Namen auf der Karte.',
+        '<b>Anzeigen</b> im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. <b>Einfach</b> behält Sicherheit, Souveränität, Route und Legende, <b>Alles zeigen</b> holt alles zurück. Was aus ist, lädt auch nichts: Ohne Thera, Turnur und das Wurmloch-Fenster wird EVE-Scout nicht gefragt, ohne FW werden FW-Statistik, Milizranglisten und Aufstandsstatus nicht abgefragt. FW-Meldungen und die FW-Zeilen der Systemkarte entfallen ebenfalls. Sind alle Ebenen aus, verschwindet auch ihr Kasten.'
       ],
       img: ['phone'],
       tip: 'Ist eine neue Version da, wird die Versionsanzeige neben dem Namen in der Desktop-App orange; ein Klick lädt sie herunter.' },

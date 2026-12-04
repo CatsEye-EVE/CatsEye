@@ -25,6 +25,7 @@ on:
       - 'data/ships.js'
       - 'app/killfeed.js'
       - 'app/livewar.js'
+      - 'app/pvplog.js'
       - 'app/mark.png'
       - 'data/coalitions.json'
       - 'app/bzip2.js'

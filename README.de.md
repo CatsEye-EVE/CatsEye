@@ -69,6 +69,7 @@ Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rec
 | [Live-Kills](#live-kills-und-kämpfe) | Jeder Spielerkill der letzten Stunde auf der Karte, laufende Kämpfe mit beiden Seiten, Roaming-Gangs entlang ihres Wegs und eine Warnung, wenn eine nahe der Route ist |
 | [Verfolgung](#verfolgung-und-discord-benachrichtigungen) | Charaktere, Corporations und Allianzen, denen man folgt: wo sie auf Killmails auftauchen, Meldungen im Browser, in der App oder im eigenen Discord-Kanal |
 | [Local-Intel](#local-intel) | Local einfügen: Piloten nach Allianz und Corporation, und wo diese Gruppen am meisten töten |
+| [Kampfanalyse](#kampfanalyse) | Die eigenen Spielprotokolle, gelesen auf dem eigenen Gerät: Schaden in beide Richtungen, DPS, wer wen festhielt, Waffen, Trefferqualität, Reparaturen |
 | [Capital-Sprünge](#capital-sprünge) | Lichtjahre, Reichweite je Klasse und Skill, eine Sprungroute über Stationen |
 | [Systemkarte](#systemkarte) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes, Links zu Dotlan, zKillboard und EveWho |
 | [Agentensuche](#agentensuche) | Agenten nach Stufe, Fraktion und Abteilung, die nächsten zuerst, und wo man LP ausgibt |
@@ -80,14 +81,22 @@ Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rec
 Sprachen: Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch, Französisch. Die Seite öffnet in der
 Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-Menü wechselt sie.
 
-**Farbthema** (der halb gefüllte Kreis oben): Standard ist Graphit, Klassisch bringt den cyanfarbenen Look
+**Einstellungen** (das Zahnrad oben) enthalten das Farbthema und die Auswahl, was angezeigt wird. **Farbthema**: Standard ist Graphit, Klassisch bringt den cyanfarbenen Look
 früherer Versionen zurück. Die Akzentfarbe kann einer der vier Imperiumsfraktionen folgen. Der
 Farbenblindheitsmodus zeigt gut und schlecht in Blau und Rot, Sicherheit in Blau (Highsec), Orange (Lowsec)
 und Violett (Nullsec). Die Textgröße (Groß, Größer) vergrößert die Schrift in den Fenstern und die Namen
 auf der Karte.
 
-**Anzeigen** im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. Ohne FW entfallen
-auch FW-Meldungen und die FW-Zeilen der Systemkarte. Die Auswahl bleibt nur auf diesem Gerät.
+**Anzeigen** im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. **Einfach** behält
+Sicherheit, Souveränität, Route und Legende; **Alles zeigen** holt alles zurück. Was aus ist, lädt auch nichts mehr:
+Ohne Thera, Turnur und das Wurmloch-Fenster wird EVE-Scout nicht gefragt. Ohne FW werden FW-Statistik,
+Milizranglisten und Aufstandsstatus nicht abgefragt, und FW-Meldungen und die FW-Zeilen der Systemkarte entfallen.
+Sind Koalitionen und Souveränität beide aus, bleibt die Koalitionsliste auf dem Server. Die Auswahl bleibt nur auf
+diesem Gerät.
+
+**Aufteilung.** Auf einem Bildschirm ab 861 Pixel Breite hat die Kartenansicht (Modi, Ebenen, Legende) links ein
+eigenes Panel, und die Werkzeuge rechts zeigen ein Fenster nach dem anderen. Jedes Panel lässt sich schließen, damit
+die Karte Platz bekommt; ein Knopf auf der Karte holt es zurück. Telefone behalten ein Panel unter der Karte.
 
 ## Karte
 
@@ -115,7 +124,8 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Chancen für Pochven-Ausg�
 | `+` `−` `Alles` `Jita` | Zoom, ganze Karte, Jita in der Mitte |
 | `Route löschen` `Zeichnung löschen` | Erscheinen, wenn es eine Route oder Zeichnung zu entfernen gibt |
 | Stift | Zeichenwerkzeuge |
-| Knöpfe oben im rechten Panel | Öffnen das Fenster und scrollen hin. Ein schon sichtbares Fenster klappt zu; der letzte Knopf klappt alle zu |
+| Knöpfe oben im rechten Panel | Wählen das Fenster. Auf breiten Bildschirmen zeigt das Panel eins nach dem anderen, × schließt es. Auf dem Telefon scrollt der Knopf zum Fenster, klappt ein schon sichtbares zu, und der letzte Knopf klappt alle zu |
+| `‹` im linken Panel, `Werkzeuge` auf der Karte | Kartenleiste schließen, Werkzeuge zurückholen (breite Bildschirme) |
 | Fensterköpfe | Bleiben beim Scrollen oben im Panel, sodass sich eine lange Route von überall zuklappen lässt |
 | Linker Rand des Panels | Ziehen ändert die Breite, Doppelklick setzt sie zurück. Breite und Ultrawide-Bildschirme starten breiter |
 | `/` | Setzt den Cursor ins Suchfeld (im Markt-Tab in die Gegenstandssuche) |
@@ -177,7 +187,7 @@ zusätzlich ihr Symbol in Taskleiste oder Dock blinken.
 Die Ebene Live-Kills liest den Live-Feed von zKillboard für ganz New Eden. Die Kills der letzten Stunde sind Punkte auf der
 Karte, größer bei mehr verlorenen ISK, und ein neuer Kill schickt einen Ring aus seinem System.
 
-Die Ebene öffnet auch das Fenster Live-Kills; *Zeichen auf der Karte* oben darin erklärt die Markierungen. Die Marke „Kampf 34 (9 verloren) gegen 21 (6 verloren)“ nennt die Piloten jeder Seite und die Schiffe, die diese Seite verloren hat. Im Fenster Live-Kills nennt eine Zeile unter jedem Kampf die Seite, die mehr zerstört hat, etwa „Seite mit 21: 9 zerstört, 6 verloren“. Das Fenster Live-Kills und die Karte neben einem System zeigen für jede Seite Piloten, verlorene Schiffe und verlorene ISK nebeneinander. Die Marke einer Gang nennt ihre Piloten („Gang (5)“ oder „Solo“). Ein Klick auf ein System mit Kills in der letzten Stunde öffnet daneben eine Infokarte mit dem Kampf dort, den letzten fünf Kills und den Gangs, die durchkamen; auf dem Handy sitzt sie am unteren Kartenrand. Ein System mit einem Kampf oder einer Roaming-Gang öffnet das Fenster Live-Kills direkt bei diesem Kampf oder dieser Gang, aufgeklappt. Corporations und Allianzen stehen mit Ticker vorn: `[TICK] Name`.
+Die Ebene öffnet auch das Fenster Live-Kills; *Zeichen auf der Karte* oben darin erklärt die Markierungen. Die Marke eines Kampfes hat zwei Zeilen, „Kampf 34 (9 verloren · 1,4B)“ über „gegen 21 (6 verloren · 3,2B)“: die Piloten jeder Seite, die Schiffe, die diese Seite verloren hat, und ihr Wert. Eine Gang, die in einen Kampf geriet und danach keinen Kill mehr hat, erscheint nur als Kampf. Im aufgeklappten Kampf nennt eine Zeile die Seite, die mehr zerstört hat, etwa „Seite mit 21: 9 zerstört, 6 verloren“. Im Fenster Live-Kills steht jeder Kampf in einer Zeile, ein Klick klappt ihn auf. Aufgeklappt und in der Karte neben einem System sieht man für jede Seite Piloten, verlorene Schiffe und verlorene ISK nebeneinander. Die Marke einer Gang nennt ihre Piloten („Gang (5)“ oder „Solo“). Ein Klick auf ein System mit Kills in der letzten Stunde öffnet daneben eine Infokarte mit dem Kampf dort, den letzten fünf Kills und den Gangs, die durchkamen; auf dem Handy sitzt sie am unteren Kartenrand. Ein System mit einem Kampf oder einer Roaming-Gang öffnet das Fenster Live-Kills direkt bei diesem Kampf oder dieser Gang, aufgeklappt. Corporations und Allianzen stehen mit Ticker vorn: `[TICK] Name`.
 
 | Teil | Regel |
 |---|---|
@@ -216,6 +226,26 @@ Panel einfügen und Prüfen drücken. Chat-Logs gehen auch: daraus werden die Na
 | Gatecamps & Ganks | Wie viele dieser Piloten auf Gatecamp- oder Gank-Killmails der letzten Stunde stehen, solange Gatecamps & Ganks an ist |
 
 Namen gehen nur an CCPs ESI, um die Zugehörigkeit abzufragen, und werden nirgends gespeichert. Bis zu 2.000 Namen auf einmal.
+
+## Kampfanalyse
+
+Der Client schreibt jede Kampfmeldung in ein Spielprotokoll in Dokumente\EVE\logs\Gamelogs, eine Datei pro Sitzung
+mit dem Namen Datum_Uhrzeit_CharakterID.txt. Diese Dateien im Fenster Kampfanalyse öffnen oder darauf ziehen. Mehrere
+Dateien auf einmal gehen, auch von verschiedenen Charakteren.
+
+| Punkt | Inhalt |
+|---|---|
+| Kämpfe | Kampfzeilen ohne Pause von zwei Minuten oder mehr, die neuesten zuerst, im System des letzten Sprungs oder Abdockens davor. Standardmäßig nur Kämpfe gegen Spieler |
+| Zahlen | Ausgeteilter und erlittener Schaden, durchschnittliche und höchste DPS (5-Sekunden-Schritte), größter Treffer, Trefferquote |
+| Zeitleiste | Ausgeteilter Schaden über der Linie, erlittener darunter, 5 Sekunden pro Balken |
+| Gegner | Pilot, Ticker und Schiff, Schaden in beide Richtungen, wer wen gescrammt, gepunktet, gejammt oder geneutet hat |
+| Waffen | Die eigenen Waffen mit Schaden, Trefferquote und Trefferqualität von Vernichtender Treffer bis Leichter Streifschuss und Fehlschüssen, dazu die Waffen, die einen getroffen haben |
+| Unterstützung | Erhaltene und gegebene Fernreparatur je Schicht, durch Neuts und Nos verlorene Energie |
+| Links | Das System auf der Karte und die zugehörigen Kills bei zKillboard für dieses System und diese Stunde |
+
+Die Dateien werden im Browser oder in der App auf dem eigenen Gerät gelesen. Nichts wird hochgeladen oder gespeichert;
+nach dem Schließen der Seite sind sie weg. Protokolle der englischen, koreanischen, russischen, japanischen, deutschen,
+spanischen und französischen Clients funktionieren.
 
 ## Capital-Sprünge
 
@@ -388,6 +418,7 @@ erfasst, und Links öffnen sich, ohne der anderen Seite zu verraten, woher man k
 | Diese Seite (GitHub Pages) | Abfrage der Datei für die Markt-Heatmap | Beim Öffnen des Markt-Tabs |
 | ESI (CCP) | Namen aus der Verfolgung, um ihre ID zu finden | Nur beim Druck auf Verfolgen |
 | Der eigene Discord-Webhook | Text der Meldung: Titel, System und Link | Nur nach dem Einfügen der eigenen Webhook-URL und solange Seite oder App offen sind |
+| Nirgendwohin | In der Kampfanalyse geöffnete Spielprotokolle | Nur auf dem eigenen Gerät gelesen |
 
 Einstellungen, Lesezeichen, gespeicherte Routen und Zeichnungen bleiben auf dem eigenen Gerät. Die Webversion
 hält auch ihre Programmdateien und die letzten Daten im Browser, sodass ein erneuter Besuch nur Geändertes lädt
@@ -464,6 +495,8 @@ in andere Projekte kopieren oder anderswo veröffentlichen braucht die Erlaubnis
 [LICENSE](LICENSE).
 
 ## Credits
+
+<img src="app/enso.webp" alt="Enso Mighty" width="96" height="96">
 
 Erstellt von **Enso Mighty**. Wenn es ein paar Sprünge spart, sind ISK und Mails im Spiel mit Fehlern oder
 Ideen willkommen. Kontakt: [evecatseye@gmail.com](mailto:evecatseye@gmail.com)

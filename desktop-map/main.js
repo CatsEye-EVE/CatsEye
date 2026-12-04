@@ -78,16 +78,16 @@ function runKillers(days) {
 }
 
 // ESI and EVE-Scout first (seconds), then killmails (minutes on the first run, seconds after).
-async function refresh(days) {
+async function refresh(days, skip) {
   send({ type: 'progress', stage: 'esi' });
-  let live = await Live.buildLive(map(), cachedLive() || bundledLive(), { headers: headers(), fetch: netFetch, revalidate: true });
+  let live = await Live.buildLive(map(), cachedLive() || bundledLive(), { headers: headers(), fetch: netFetch, revalidate: true, skip });
   saveLive(live);
   send({ type: 'live', live });
   let kmErr = null;
   try {
     const killers = await runKillers(days);
     send({ type: 'progress', stage: 'esi' });
-    live = await Live.buildLive(map(), live, { headers: headers(), fetch: netFetch, revalidate: true, killers });
+    live = await Live.buildLive(map(), live, { headers: headers(), fetch: netFetch, revalidate: true, killers, skip });
     saveLive(live);
   } catch (e) {
     kmErr = String((e && e.message) || e);
@@ -101,9 +101,10 @@ function fromPage(e) {
   return !!(win && e.sender === win.webContents && f && f === e.sender.mainFrame && f.url.startsWith(WEB_URL));
 }
 ipcMain.handle('live:get', (e) => (fromPage(e) ? cachedLive() : null));
-ipcMain.handle('live:refresh', (e) => {
+ipcMain.handle('live:refresh', (e, skip) => {
   if (!fromPage(e)) throw new Error('refused');
-  if (!running) running = refresh(KILL_DAYS).finally(() => { running = null; });
+  const s = skip && typeof skip === 'object' ? { fw: skip.fw === true, scout: skip.scout === true, coal: skip.coal === true } : {};
+  if (!running) running = refresh(KILL_DAYS, s).finally(() => { running = null; });
   return running;
 });
 

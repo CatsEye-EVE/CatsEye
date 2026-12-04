@@ -68,6 +68,7 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 | [Muertes en vivo](#muertes-y-combates-en-vivo) | Todas las muertes de jugadores de la última hora en el mapa, combates en curso con ambos bandos, gangs en roaming a lo largo de su camino y un aviso si hay uno cerca de tu ruta |
 | [Seguimiento](#seguimiento-y-avisos-en-discord) | Personajes, corporaciones y alianzas que sigues: dónde aparecen en killmails, avisos en el navegador, la app o tu canal de Discord |
 | [Intel de local](#intel-de-local) | Pega el local: pilotos por alianza y corporación, y dónde matan más esos grupos |
+| [Análisis de combate](#análisis-de-combate) | Tus propios registros de juego, leídos en tu dispositivo: daño en ambos sentidos, DPS, quién retuvo a quién, armas, calidad de impacto, reparaciones |
 | [Saltos de capitales](#saltos-de-capitales) | Años luz, alcance por clase y habilidad, una ruta de salto por estaciones |
 | [Ficha del sistema](#ficha-del-sistema) | Planetas, estaciones NPC, servicios, agentes de misión, horas de muertes, índices de soberanía, enlaces a Dotlan, zKillboard y EveWho |
 | [Buscador de agentes](#buscador-de-agentes) | Agentes por nivel, facción y división, los más cercanos primero, y dónde gastar PL |
@@ -79,15 +80,23 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 Idiomas: inglés, coreano, ruso, japonés, alemán, español y francés. La página se abre en el idioma del navegador
 si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.
 
-**Tema de color** (el círculo medio relleno de arriba): Grafito por defecto, o Clásico, el aspecto cian de
+**Ajustes** (el engranaje de arriba) reúne el tema de color y lo que se muestra. **Tema de color**: Grafito por defecto, o Clásico, el aspecto cian de
 versiones anteriores. El acento puede seguir a una de las cuatro facciones imperiales. El modo para daltónicos
 muestra lo bueno y lo malo en azul y rojo, y la seguridad en azul (highsec), naranja (lowsec) y morado
 (nullsec). El tamaño del texto (Grande, Más grande) agranda el texto de los paneles y los nombres del
 mapa.
 
-**Mostrar**, en la misma ventana, quita uno a uno los modos del mapa, las capas y las fichas que no uses. Sin FW
-tampoco salen los avisos de FW ni las filas de FW de la ficha del sistema. La elección se guarda solo en este
-dispositivo.
+**Mostrar**, en la misma ventana, quita uno a uno los modos del mapa, las capas y las fichas que no uses. **Simple**
+deja Seguridad, Soberanía, Ruta y la leyenda; **Mostrar todo** lo devuelve todo. Lo que está apagado tampoco descarga
+nada: sin Thera, Turnur y la ventana de agujeros de gusano no se consulta EVE-Scout; sin FW no se piden las
+estadísticas de FW, las clasificaciones de milicias ni el estado de las insurgencias, y tampoco salen los avisos de FW
+ni las filas de FW de la ficha del sistema; con Coaliciones y Soberanía apagadas, la lista de coaliciones no se
+descarga. La elección se guarda solo en este dispositivo.
+
+**Distribución.** En una pantalla de 861 píxeles de ancho o más, la vista del mapa (modos, capas, leyenda) tiene su
+propio panel a la izquierda y las herramientas de la derecha muestran una ventana cada vez. Cualquiera de los dos
+paneles se cierra para dejar sitio al mapa, y un botón en el mapa lo trae de vuelta. En el móvil queda un solo panel
+bajo el mapa.
 
 ## Mapa
 
@@ -115,7 +124,8 @@ Capas: gatecamps y ganks, conexiones de Thera y Turnur (EVE-Scout, en vivo), com
 | `+` `−` `Todo` `Jita` | Zoom, mapa completo, Jita en el centro |
 | `Borrar ruta` `Borrar dibujo` | Aparecen cuando hay una ruta o un dibujo que quitar |
 | Lápiz | Herramientas de dibujo |
-| Botones arriba del panel derecho | Abren esa ventana y se desplazan hasta ella. Una ventana ya visible se pliega; el último botón pliega todas |
+| Botones arriba del panel derecho | Eligen la ventana. En pantallas anchas el panel muestra una cada vez y × la cierra. En el móvil el botón se desplaza hasta la ventana, pliega una ya visible, y el último botón pliega todas |
+| `‹` en el panel izquierdo, `Herramientas` en el mapa | Cerrar el panel del mapa, volver a abrir las herramientas (pantallas anchas) |
 | Cabeceras de las ventanas | Se quedan arriba del panel al desplazarte, así una ruta larga se pliega desde cualquier punto |
 | Borde izquierdo del panel | Arrastra para cambiar el ancho; doble clic vuelve al ancho por defecto. Las pantallas anchas y ultrapanorámicas empiezan más anchas |
 | `/` | Lleva el cursor al buscador (en la pestaña Mercado, al buscador de objetos) |
@@ -175,7 +185,7 @@ solo se ve en la página. Un clic abre el sistema. La app de escritorio además 
 La capa Muertes en vivo lee el feed en vivo de zKillboard para todo Nuevo Edén. Las muertes de la última hora son puntos en
 el mapa, más grandes cuanto más ISK se perdió, y una muerte nueva lanza un anillo desde su sistema.
 
-Al activar la capa se abre la ventana Muertes en vivo; *Cómo leer el mapa*, arriba, explica las marcas. La etiqueta «Combate 34 (9 perdidas) vs 21 (6 perdidas)» da los pilotos de cada bando y las naves que perdió ese bando. En la ventana Muertes en vivo, una línea bajo cada combate nombra al bando que destruyó más, por ejemplo «Bando de 21: 9 destruidas, 6 perdidas». La ventana Muertes en vivo y la tarjeta junto a un sistema muestran, lado a lado, los pilotos, las naves perdidas y el ISK perdido de cada bando. La de un gang da sus pilotos («Gang de 5», o «Solo»). Al pulsar un sistema con muertes en la última hora se abre a su lado una ficha con el combate de allí, las cinco últimas muertes y los gangs que pasaron; en el móvil aparece en la parte baja del mapa. Un sistema con un combate o un gang itinerante abre la ventana Muertes en vivo directamente en ese combate o gang, desplegado. Corporaciones y alianzas llevan el ticker delante: `[TICK] Nombre`.
+Al activar la capa se abre la ventana Muertes en vivo; *Cómo leer el mapa*, arriba, explica las marcas. La etiqueta de un combate ocupa dos líneas, «Combate 34 (9 perdidas · 1,4B)» sobre «vs 21 (6 perdidas · 3,2B)»: los pilotos de cada bando, las naves que perdió ese bando y su valor. Un gang que acaba en un combate y no tiene muertes después se muestra solo como combate. En un combate desplegado, una línea nombra al bando que destruyó más, por ejemplo «Bando de 21: 9 destruidas, 6 perdidas». La ventana Muertes en vivo muestra cada combate en una línea que se despliega al pulsarla. Desplegado, y en la tarjeta junto a un sistema, se ven, lado a lado, los pilotos, las naves perdidas y el ISK perdido de cada bando. La de un gang da sus pilotos («Gang de 5», o «Solo»). Al pulsar un sistema con muertes en la última hora se abre a su lado una ficha con el combate de allí, las cinco últimas muertes y los gangs que pasaron; en el móvil aparece en la parte baja del mapa. Un sistema con un combate o un gang itinerante abre la ventana Muertes en vivo directamente en ese combate o gang, desplegado. Corporaciones y alianzas llevan el ticker delante: `[TICK] Nombre`.
 
 | Parte | Regla |
 |---|---|
@@ -214,6 +224,25 @@ del panel derecho y pulsa Comprobar. También sirven los registros del chat: se 
 | Gatecamps y ganks | Cuántos de estos pilotos aparecen en killmails de gatecamps o ganks de la última hora, mientras Gatecamps y ganks está activado |
 
 Los nombres solo se envían al ESI de CCP para consultar su afiliación y no se guardan en ningún sitio. Hasta 2.000 nombres a la vez.
+
+## Análisis de combate
+
+El cliente escribe cada mensaje de combate en un registro de juego en Documentos\EVE\logs\Gamelogs, un archivo por
+sesión con el nombre fecha_hora_IDdelpersonaje.txt. Abre esos archivos en la ventana Análisis de combate o suéltalos
+encima. Se pueden abrir varios a la vez, también de personajes distintos.
+
+| Elemento | Contenido |
+|---|---|
+| Combates | Líneas de combate sin pausas de dos minutos o más, los más recientes primero, en el sistema del último salto o desatraque anterior. Por defecto, solo combates con jugadores |
+| Cifras | Daño hecho y recibido, DPS media y máxima (tramos de 5 segundos), mayor impacto, porcentaje de aciertos |
+| Línea de tiempo | Daño hecho sobre la línea, recibido debajo, 5 segundos por barra |
+| Rivales | Piloto, ticker y nave, daño en ambos sentidos, quién hizo scram, disruptor, jam o neut a quién |
+| Armas | Tus armas con daño, porcentaje de aciertos y calidad de impacto de Destruye a Roza y fallos, y las armas que te dieron |
+| Apoyo | Reparación remota recibida y dada por capa, condensador perdido por neuts y nos |
+| Enlaces | El sistema en el mapa y las muertes relacionadas de zKillboard en ese sistema y esa hora |
+
+Los archivos se leen en el navegador o en la app, en tu dispositivo. No se sube nada ni se guarda nada; al cerrar la
+página se olvidan. Sirven los registros de los clientes en inglés, coreano, ruso, japonés, alemán, español y francés.
 
 ## Saltos de capitales
 
@@ -387,6 +416,7 @@ ningún sitio, y los enlaces se abren sin decir a la otra web de dónde vienes.
 | Este sitio (GitHub Pages) | Una petición del archivo del mapa de calor del mercado | Al abrir la pestaña Mercado |
 | ESI (CCP) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
 | Tu webhook de Discord | Texto del aviso: título, sistema y un enlace | Solo después de pegar tu propia URL de webhook, mientras la página o la app están abiertas |
+| A ningún sitio | Registros de juego abiertos en Análisis de combate | Se leen solo en tu dispositivo |
 
 Los ajustes, marcadores, rutas guardadas y dibujos se quedan en tu dispositivo. La versión web también guarda
 sus archivos y los últimos datos en el navegador, así que una nueva visita solo descarga lo que cambió y la
@@ -463,6 +493,8 @@ copiarlo en otros proyectos o publicarlo en otro sitio requiere permiso de Enso 
 [LICENSE](LICENSE).
 
 ## Créditos
+
+<img src="app/enso.webp" alt="Enso Mighty" width="96" height="96">
 
 Hecho por **Enso Mighty**. Si te ahorra unos cuantos saltos, se agradecen ISK y correos dentro del juego con
 fallos o ideas. Contacto: [evecatseye@gmail.com](mailto:evecatseye@gmail.com)

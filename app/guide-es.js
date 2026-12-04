@@ -1,6 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).es = {
   title: "Guía de Cat's Eye",
-  sub: 'Cómo usar cada parte, con ejemplos reales. Los números de los ejemplos son datos del 2 de diciembre de 2026, así que al abrir el mapa serán un poco distintos.',
+  sub: 'Cómo usar cada parte, con ejemplos reales. Los números de los ejemplos son datos del 4 de diciembre de 2026, así que al abrir el mapa serán un poco distintos.',
   open: 'Abrir el mapa', toc: 'Contenido', ex: 'Ejemplo', tip: 'Consejo', lang: 'Idioma',
   sections: [
     { id: 'start', h: 'Primeros pasos',
@@ -9,7 +9,8 @@
         'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, insurgencias, marcadores) y las capas (gatecamps y ganks, muertes en vivo, Thera, Turnur, combates de soberanía, salidas de Pochven).',
         '<b>Arriba a la derecha</b>, la insignia EN VIVO dice lo recientes que son los datos; al pulsarla muestra de qué hora es cada parte y la hora del servidor (EVE) junto a la hora local. El icono de una persona con un número es cuánta gente tiene Cat\'s Eye abierto, el de dos personas es la sala compartida, la flecha circular actualiza y el signo de interrogación abre esta guía.',
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
-        'El <b>panel derecho</b> apila ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel llevan directo a cada ventana.'
+        'El <b>panel derecho</b> tiene ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel eligen la ventana.',
+        'En una pantalla de 861 píxeles de ancho o más, los modos del mapa y las capas pasan al <b>panel izquierdo</b> con la leyenda y las fuentes de datos, y el panel derecho muestra una ventana cada vez. × cierra esa ventana y <b>‹</b> en el panel izquierdo pliega el panel del mapa; los botones del mapa traen de vuelta cualquiera de los dos.'
       ],
       img: ['screen'],
       tip: 'En el móvil el panel derecho baja a la parte inferior de la pantalla, y una pulsación larga sobre un sistema abre el menú del clic derecho.' },
@@ -22,7 +23,7 @@
         'Para que las rutas no pasen por un sistema, elige <b>Evitar en rutas</b> en su menú.',
         '<b>Guardar ruta</b> te deja revisar la misma ruta más tarde con datos frescos, y <b>Copiar como texto</b> da un texto para pegar en Discord. <b>Copiar enlace</b> da una dirección que abre la misma ruta a quien la pulse; el mismo botón en la ficha del sistema abre ese sistema. El enlace también lleva la nave de salto, JDC, tamaño de nave para agujeros de gusano y sistemas evitados, y Copiar como texto termina con el mismo enlace.'
       ],
-      ex: 'De Jita a Amamake, la ruta más corta fue de 12 saltos, dos de ellos por Thera: entrada por la señal SAI-210 en Faurent, warp a JAO-735 dentro de Thera y salida por QOF-456 en Eystur. La ruta más segura, por highsec, fue de 27 saltos.',
+      ex: 'De Jita a Amamake, la ruta más corta fue de 15 saltos, 10 de ellos en lowsec o nullsec; en ese momento no había un agujero de Thera que la acortara. La ruta más segura, por highsec, fue de 27 saltos, y el único sistema de lowsec era el propio Amamake.',
       img: ['route'],
       tip: 'Los atajos por agujero de gusano solo usan agujeros abiertos ahora y que admiten tu nave. El tamaño se elige en la ventana de ruta en <b>Tamaño de mi nave</b>. <b>A Thera</b> y <b>Desde Thera</b> fijan Thera como destino o inicio.' },
     { id: 'camps', h: 'Comprobar gatecamps y ganks',
@@ -34,7 +35,7 @@
         '<b>Ganks</b>: en highsec el mismo feed marca los ganks con una mira en lugar de un triángulo. Un gank es una muerte que zKillboard marca como ganked, o una muerte cuyo atacante fue destruido por CONCORD en el mismo sistema en menos de 5 minutos. Rojo si hubo uno en los últimos 15 minutos o 2 en 30, ámbar en la última hora. La ficha del sistema muestra cada uno con la nave, el ISK perdido y los atacantes, con enlace al killmail.',
         '<b>Avisos de marcadores</b>: actívalos en la ventana Marcadores y recibirás un aviso cuando un sistema low o null de tus marcadores se ponga en rojo por un gatecamp, o uno de highsec por un gank. Funcionan mientras la página o la app estén abiertas, también desde una pestaña en segundo plano. Un clic en el aviso abre el sistema.'
       ],
-      ex: 'Hacia las 08:55 hora EVE del miércoles 2 de diciembre, Amamake no tenía campeo, pero a esa hora suele haber unas 12 muertes. Un sitio así merece cuidado aunque no haya marca roja.',
+      ex: 'Hacia las 23:35 hora EVE del viernes 4 de diciembre, Amamake solía tener unas 64 muertes a esa hora, la cifra más alta de la ruta desde Jita. Un sitio así merece cuidado aunque no haya marca roja.',
       tip: 'El botón de la capa <b>Gatecamps y ganks</b> muestra cuántas marcas rojas hay.' },
     { id: 'intel', h: 'Intel de local',
       steps: [
@@ -45,12 +46,22 @@
         'Con <b>Gatecamps y ganks</b> activado, también dice cuántos aparecen en killmails de gatecamps o ganks de la última hora.'
       ],
       tip: 'Los nombres solo se envían al ESI de CCP para consultar su afiliación y no se guardan en ningún sitio.' },
+    { id: 'pvp', h: 'Análisis de combate',
+      steps: [
+        'El cliente escribe cada mensaje de combate en un registro de juego. Los archivos están en <b>Documentos\\EVE\\logs\\Gamelogs</b>, uno por sesión, con el nombre fecha_hora_IDdelpersonaje.txt.',
+        'Pulsa <b>Abrir registros de juego</b> en la ventana <b>Análisis de combate</b> y elige uno o varios archivos, o suéltalos sobre la ventana. Se pueden juntar registros de personajes distintos.',
+        'Si pasan dos minutos o más entre líneas de combate, empieza otro combate. Los más recientes van primero, y el sistema sale del último salto o desatraque anterior. <b>Solo combates con jugadores</b> deja fuera el ratting y las misiones.',
+        'Al abrir un combate se ven el daño hecho y recibido, la DPS media y máxima, el mayor impacto y el porcentaje de aciertos. En la línea de tiempo el daño hecho va sobre la línea y el recibido debajo, 5 segundos por barra.',
+        '<b>Rivales</b> muestra piloto, ticker y nave, el daño en ambos sentidos y el scram, disruptor, jam, neut o nos entre ambos. <b>Mis armas</b> da la calidad de impacto de Destruye a Roza y los fallos; <b>Armas contra mí</b>, lo que te dio.',
+        'La reparación remota recibida y dada sale por escudo, blindaje y casco. <b>Ver en el mapa</b> abre el sistema, y el enlace de zKillboard muestra las muertes allí en esa hora.'
+      ],
+      tip: 'Los archivos se leen solo en tu dispositivo. No se sube ni se guarda nada, y al cerrar la página se olvidan. Sirven los registros de los clientes en los siete idiomas.' },
     { id: 'live', h: 'Muertes y combates en vivo',
       p: ['El feed en vivo de zKillboard trae las muertes de jugadores de todo Nuevo Edén. Activa la capa <b>Muertes en vivo</b> y las muertes de la última hora aparecen como puntos en el mapa; una muerte nueva lanza un anillo desde su sistema. Cuanto más grande el punto, más ISK perdido. Al activar la capa se abre también la ventana <b>Muertes en vivo</b>; <b>Cómo leer el mapa</b>, arriba, explica cada marca.'],
       list: [
         '<b>Ficha junto al sistema</b>: al pulsar un sistema con muertes en la última hora se abre a su lado una ficha con el combate de allí, las cinco últimas muertes (corporación de la víctima, número de atacantes) y los gangs que pasaron. En el móvil la ficha aparece en la parte baja del mapa. Un sistema con un combate o un gang itinerante abre la ventana Muertes en vivo directamente en ese combate o gang, desplegado; en el móvil, sin la ficha. <b>Abrir en Muertes en vivo</b>, al pie de la ficha, hace lo mismo.',
-        '<b>Combates</b>: seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos forman un combate; con pérdidas de un solo bando hacen falta 15 naves. Un combate en curso lleva un anillo rojo y una etiqueta como «Combate 34 (9 perdidas) vs 21 (6 perdidas)»: los pilotos de cada bando y las naves que perdió ese bando. La ventana Muertes en vivo y la tarjeta junto a un sistema ponen los dos bandos lado a lado con pilotos, naves perdidas e ISK perdido; la barra de abajo es la proporción de naves perdidas. Una línea debajo nombra al bando que destruyó más, por ejemplo «Bando de 21: 9 destruidas, 6 perdidas», así que la victoria del bando pequeño se ve enseguida. En la pestaña <b>Combates</b> de la ventana <b>Muertes en vivo</b> se ven las alianzas y corporaciones de cada bando, los pilotos, las naves e ISK perdidos y el informe de batalla en zKill.',
-        '<b>Gangs en roaming</b>: los mismos pilotos en varios killmails dentro de 45 minutos forman un gang. Un gang con muertes en dos o más sistemas se dibuja como un camino con flecha. Su etiqueta da los pilotos: «Gang de 5», o «Solo» si es uno. Se muestran hasta 10 gangs que se movieron en los últimos 30 minutos; <b>Ver en el mapa</b> en la lista resalta uno.',
+        '<b>Combates</b>: seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos forman un combate; con pérdidas de un solo bando hacen falta 15 naves. Un combate en curso lleva un anillo rojo y una etiqueta en dos líneas como «Combate 34 (9 perdidas · 1,4B)» sobre «vs 21 (6 perdidas · 3,2B)»: los pilotos de cada bando, las naves que perdió ese bando y su valor. La ventana Muertes en vivo muestra cada combate en una línea con las mismas cifras; pulsa la línea para desplegarlo. Desplegado, y en la tarjeta junto a un sistema, se ponen los dos bandos lado a lado con pilotos, naves perdidas e ISK perdido; la barra de abajo es la proporción de naves perdidas. Una línea debajo nombra al bando que destruyó más, por ejemplo «Bando de 21: 9 destruidas, 6 perdidas», así que la victoria del bando pequeño se ve enseguida. En la pestaña <b>Combates</b> de la ventana <b>Muertes en vivo</b> se ven las alianzas y corporaciones de cada bando, los pilotos, las naves e ISK perdidos y el informe de batalla en zKill.',
+        '<b>Gangs en roaming</b>: los mismos pilotos en varios killmails dentro de 45 minutos forman un gang. Un gang con muertes en dos o más sistemas se dibuja como un camino con flecha. Un gang que entró en un combate y no tiene muertes después se muestra solo como ese combate. Su etiqueta da los pilotos: «Gang de 5», o «Solo» si es uno. Se muestran hasta 10 gangs que se movieron en los últimos 30 minutos; <b>Ver en el mapa</b> en la lista resalta uno.',
         '<b>Aviso en la ruta</b>: un gang en roaming en tu ruta o a 3 saltos de ella añade una línea roja <b>Gang en roaming cerca</b> a la ventana de ruta.',
         '<b>Grandes muertes</b>: las de más de 1000 M ISK se reúnen en la pestaña <b>Grandes muertes</b>; las de más de 20 000 M ISK salen también 5 minutos en la lista de avisos.',
         '<b>Aviso de gran combate</b>: actívalo en la ventana Muertes en vivo para enterarte de combates de más de 30 naves o 20 000 M ISK.'
@@ -130,7 +141,7 @@
         '<b>A órdenes de compra</b> llena las órdenes de compra del otro hub desde el mejor precio. <b>Como orden de venta</b> vende como mucho el volumen de un día, a no más que la mediana de los máximos diarios de los últimos 7 días.',
         'Cada hub muestra saltos, unidades, beneficio, cuánto se llena la bodega y el beneficio por salto.'
       ],
-      ex: 'Mobile Depot comprados en Jita a 1.494.000 y puestos a la venta en Amarr (141 al día) dejaron 113,91 M ISK tras comisiones. Un carguero de salto lo hace en 6 saltos, 18,99 M por salto; un transporte del espacio profundo por portales de highsec necesita 34 saltos, unos 3,35 M por salto.',
+      ex: 'Mobile Depot comprados en Jita a 1.427.000 y puestos a la venta en Amarr (137 al día) dejaron 88,68 M ISK tras comisiones. Un carguero de salto lo hace en 6 saltos, 14,78 M por salto; un transporte del espacio profundo por portales de highsec necesita 34 saltos, unos 2,61 M por salto.',
       img: ['haul'],
       tip: 'No se cuentan el combustible del carguero de salto, la fatiga de salto ni el riesgo en el camino. Los precios cambian, así que revisa otra vez antes de cargar.' },
     { id: 'draw', h: 'Dibujar y salas compartidas',
@@ -147,8 +158,8 @@
         'La web carga datos frescos al abrirla y luego cada 5 minutos (Thera y Turnur cada 5 minutos, las cifras de ESI cada hora); las cifras de killmails se recalculan cada 3 horas. Tras una visita, la página también abre sin conexión, con los datos de esa visita. Desde el menú del navegador se puede instalar como aplicación (en el móvil, Añadir a pantalla de inicio). Con conexión lenta, la página guardada aparece a los 4 segundos.',
         'La app de escritorio (Windows, macOS, Linux) hace lo mismo, lee cada 30 minutos 90 días de killmails en tu PC y sin conexión abre con los últimos datos.',
         'El idioma se cambia arriba a la derecha: coreano, inglés, ruso, japonés, alemán, español y francés.',
-        'El círculo medio relleno de arriba cambia el <b>Tema de color</b>: Grafito o Clásico, un acento con el color de una de las cuatro facciones imperiales y el <b>Modo para daltónicos</b>, que muestra la seguridad en azul (highsec), naranja (lowsec) y morado (nullsec). El <b>Tamaño del texto</b> (Grande, Más grande) agranda el texto de los paneles y los nombres del mapa.',
-        '<b>Mostrar</b>, en la misma ventana, quita uno a uno los modos del mapa, las capas y las fichas que no uses. Sin FW tampoco salen los avisos de FW ni las filas de FW de la ficha del sistema.'
+        'El engranaje de arriba abre los <b>Ajustes</b>. Allí el <b>Tema de color</b> cambia entre Grafito y Clásico, con un acento del color de una de las cuatro facciones imperiales y el <b>Modo para daltónicos</b>, que muestra la seguridad en azul (highsec), naranja (lowsec) y morado (nullsec). El <b>Tamaño del texto</b> (Grande, Más grande) agranda el texto de los paneles y los nombres del mapa.',
+        '<b>Mostrar</b>, en la misma ventana, quita uno a uno los modos del mapa, las capas y las fichas que no uses. <b>Simple</b> deja Seguridad, Soberanía, Ruta y la leyenda; <b>Mostrar todo</b> lo devuelve todo. Lo apagado tampoco descarga nada: sin Thera, Turnur y la ventana de agujeros de gusano no se consulta EVE-Scout, y sin FW no se piden las estadísticas de FW, las clasificaciones de milicias ni el estado de las insurgencias. Tampoco salen los avisos de FW ni las filas de FW de la ficha del sistema. Con todas las capas apagadas, su recuadro se va también.'
       ],
       img: ['phone'],
       tip: 'Cuando sale una versión nueva, el número de versión junto al nombre en la app de escritorio se vuelve ámbar; haz clic para descargarla.' },

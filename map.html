@@ -85,7 +85,7 @@
         <button type="button" id="refresh" data-ta="refresh"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 8.6A5.5 5.5 0 1 1 11.9 4"/><path d="M12.4 1.6v2.9H9.5"/></svg></button>
         <span class="refresh-status" id="refreshStatus"></span>
       </div>
-      <div class="look-box"><button type="button" class="look-btn" id="look" data-ta="look.btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lookPop"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.2a5.8 5.8 0 0 1 0 11.6z" fill="currentColor"/></svg></button>
+      <div class="look-box"><button type="button" class="look-btn" id="look" data-ta="look.btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lookPop"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M6.9 1.6h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5z"/><circle cx="8" cy="8" r="2.1"/></svg><span class="look-t" data-t="look.btn">Settings</span></button>
         <div class="look-pop" id="lookPop" role="dialog" aria-labelledby="look" hidden></div></div>
       <a class="help-btn" id="help" href="guide.html" target="_blank" rel="noopener" data-ta="help"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 5.8a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8v.5"/><circle cx="8" cy="12.9" r=".55" fill="currentColor"/></svg></a>
       <div class="lang-box">
@@ -106,6 +106,7 @@
   <main class="stage" id="stage">
     <canvas id="map" aria-label="New Eden"></canvas>
     <div class="zoom">
+      <button type="button" id="lpOpen" class="lpan-open" data-ta="lp.show" aria-label="Show map panel" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2.5h12v11H2zM6 2.5v11M9 6l2 2-2 2"/></svg></button>
       <button type="button" id="zin" data-ta="zin" aria-label="Zoom in">+</button>
       <button type="button" id="zout" data-ta="zout" aria-label="Zoom out">−</button>
       <button type="button" id="zfit" data-t="zfit">All</button>
@@ -113,6 +114,7 @@
       <button type="button" id="zclear" class="zc" data-t="zclear" hidden>Clear route</button>
       <button type="button" id="zdclear" class="zc" data-t="zdclear" hidden>Clear drawing</button>
     </div>
+    <button type="button" class="tools-open" id="toolsOpen" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2.5h12v11H2zM10 2.5v11M7 6 5 8l2 2"/></svg><span data-t="tools.open">Tools</span></button>
     <section class="live-pop" id="livePop" role="dialog" hidden></section>
     <div class="ctx" id="ctx" role="menu" hidden>
       <div id="ctxSys">
@@ -156,6 +158,13 @@
     <section class="notice" id="notice" hidden></section>
     <p class="hint" data-t="hint">Drag to pan · wheel to zoom · click for info · right-click for menu</p>
   </main>
+
+  <aside class="lpanel" id="lpanel" hidden>
+    <div class="lpan-head"><span class="lpan-title" data-t="lp.title">Map</span><button type="button" class="lpan-close" id="lpClose" data-ta="lp.hide" aria-label="Hide map panel"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4 6 8l4 4"/></svg></button></div>
+    <section class="lpan-sec" id="lpModes"><h3 data-t="ui.modes">Map modes</h3></section>
+    <section class="lpan-sec" id="lpLayers"><h3 data-t="ui.layers">Layers</h3></section>
+    <div class="lpan-rest" id="lpRest"></div>
+  </aside>
 
   <section class="mkt" id="mkt" hidden></section>
 
@@ -260,6 +269,24 @@
       </div>
     </details>
 
+    <details class="card" id="pvpCard" data-key="pvp">
+      <summary><span class="card-title" data-t="card.pvp">Fight analysis</span><span class="card-sum" id="pvpSum"></span></summary>
+      <div class="card-body">
+        <div class="pvp-drop" id="pvpDrop">
+          <input type="file" id="pvpFile" accept=".txt,text/plain" multiple hidden>
+          <button type="button" id="pvpPick" data-t="pvp.pick">Open game logs</button>
+          <span class="note" data-t="pvp.drop">or drop .txt files here</span>
+        </div>
+        <p class="note" data-t="pvp.where"></p>
+        <div class="pvp-opts" id="pvpOpts" hidden>
+          <label class="check"><input type="checkbox" id="pvpOnly" checked> <span data-t="pvp.only">Fights with players only</span></label>
+          <button type="button" id="pvpClear" data-t="intel.clear">Clear</button>
+        </div>
+        <div id="pvpOut"></div>
+        <p class="note" data-t="pvp.note"></p>
+      </div>
+    </details>
+
     <details class="card" id="agentCard" data-key="agents">
       <summary><span class="card-title" data-t="card.agents">Agent Finder</span><span class="card-sum" id="agentSum"></span></summary>
       <div class="card-body" id="agentBox"></div>
@@ -300,7 +327,11 @@
     </details>
 
     <footer class="credit">
-      <div class="credit-line"><span data-t="madeBy">Made by</span> <b id="authorName">Enso Mighty</b> <button type="button" id="copyName" class="copy" data-t="copy">Copy name</button></div>
+      <div class="credit-who"><img class="credit-face" src="app/enso.webp" alt="" width="52" height="52" decoding="async">
+        <div class="credit-who-t">
+          <div class="credit-line"><span data-t="madeBy">Made by</span> <b id="authorName">Enso Mighty</b> <button type="button" id="copyName" class="copy" data-t="copy">Copy name</button></div>
+        </div>
+      </div>
       <div class="credit-line" data-t="support">ISK donations and feedback go to this character in game</div>
       <div class="credit-line"><span data-t="contact">Contact</span> <a class="credit-mail" id="mail" href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a> <button type="button" id="copyMail" class="copy" data-t="copyMail">Copy address</button></div>
       <div class="credit-legal"><span data-t="fan">A fan-made tool, not affiliated with CCP.</span> EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf.</div>
@@ -337,6 +368,7 @@
 <script src="app/live.js"></script>
 <script src="app/killfeed.js"></script>
 <script src="app/livewar.js"></script>
+<script src="app/pvplog.js"></script>
 <script src="app/coal.js"></script>
 <script src="app/mkt.js"></script>
 <script src="app/mktview.js"></script>

@@ -68,6 +68,7 @@ the table counts it.
 | [Live kills](#live-kills-and-fights) | Every player kill of the last hour on the map, fights as they happen with both sides, roaming gangs drawn along their path, a warning when one is near your route |
 | [Tracking](#tracking-and-discord-alerts) | Characters, corporations and alliances you follow: where they show up on killmails, alerts in the browser, the app or your Discord channel |
 | [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation, and where those groups kill most |
+| [Fight analysis](#fight-analysis) | Your own game logs read on your device: damage both ways, DPS, who tackled whom, weapons, hit quality, reps |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices, links to Dotlan, zKillboard and EveWho |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
@@ -79,13 +80,21 @@ the table counts it.
 Languages: English, Korean, Russian, Japanese, German, Spanish, French. The page opens in your browser's
 language when it is one of the seven, otherwise in English; the globe menu switches it.
 
-**Color theme** (the half-filled circle at the top): Graphite by default, or Classic, the cyan look of earlier
+**Settings** (the gear at the top) holds the color theme and what to show. **Color theme**: Graphite by default, or Classic, the cyan look of earlier
 versions. The accent can follow one of the four empire factions. Color blind mode shows good and bad in blue
 and red, and security as blue (highsec), orange (lowsec) and purple (null). Text size (Large, Larger)
 enlarges the panel text and the names on the map.
 
-**Show on screen**, in the same window, turns off the map modes, layers and cards you don't use, one by one.
-With FW off, FW alerts and the FW rows of the system card stop too. The choice is saved on this device only.
+**Show on screen**, in the same window, turns off the map modes, layers and windows you don't use, one by one.
+**Simple** keeps Security, Sovereignty, Route and the legend; **Show all** brings everything back. A part that is
+off also stops its downloads: with Thera, Turnur and the wormhole window off, EVE-Scout is not asked; with FW off,
+the FW statistics, militia rankings and insurgency status are not requested, and FW alerts and the FW rows of the
+system card stop too; with Coalitions and Sovereignty both off, the coalition list stays on the server. The choice
+is saved on this device only.
+
+**Layout.** On a screen 861 pixels wide or more, the map view (modes, layers, legend) has its own panel on the
+left and the tools on the right show one window at a time. Either panel closes to give the map the room, and a
+button on the map brings it back. Phones keep the single panel under the map.
 
 ## Map
 
@@ -113,7 +122,8 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
 | `+` `−` `All` `Jita` | Zoom, whole map, Jita in the middle |
 | `Clear route` `Clear drawing` | Shown when there is a route or a drawing to remove |
 | Pen | Drawing tools |
-| Buttons at the top of the right panel | Open that window and scroll to it. A window already in view folds; the last button folds all |
+| Buttons at the top of the right panel | Pick the window. On a wide screen the panel shows one at a time and × closes it. On a phone the button scrolls to the window, folds one already in view, and the last button folds all |
+| `‹` on the left panel, `Tools` on the map | Close the map panel, bring the tools back (wide screens) |
 | Window headers | Stay at the top of the panel while you scroll, so a long route folds from anywhere |
 | The panel's left edge | Drag to resize, double-click for the default width. Wide and ultrawide screens start wider |
 | `/` | Puts the cursor in the search box (the item search on the Market tab) |
@@ -173,7 +183,7 @@ that system. The desktop app also flashes its taskbar or Dock icon.
 The Live kills layer reads zKillboard's live feed for all of New Eden. The last hour's kills are dots on the map,
 larger for more ISK lost, and a new kill sends a ring out from its system.
 
-Turning the layer on opens the Live kills window; *Reading the map* at its top explains the marks. A fight's tag reads "Fight 34 (9 lost) vs 21 (6 lost)": the pilots of each side and the ships that side lost. In the Live kills window a line under each fight names the side that destroyed more, such as "21-pilot side: 9 destroyed, 6 lost". The Live kills window and the card beside a system show each side's pilots, ships lost and ISK lost side by side. A gang's tag gives its pilots ("Gang of 5", or "Solo"). Click a system with kills in the last hour and a card opens beside it with the fight there, the latest five kills and the gangs that passed through; on a phone it sits at the bottom of the map. A system with a fight or a roaming gang opens the Live kills window at that fight or gang, unfolded. Corporations and alliances show their ticker first, `[TICK] Name`.
+Turning the layer on opens the Live kills window; *Reading the map* at its top explains the marks. A fight's tag has two lines, "Fight 34 (9 lost · 1.4B)" over "vs 21 (6 lost · 3.2B)": the pilots of each side, the ships that side lost and what they were worth. A gang that runs into a fight and has no kill after it is shown as the fight only. A line on an unfolded fight names the side that destroyed more, such as "21-pilot side: 9 destroyed, 6 lost". The Live kills window lists each fight on one line; click it to unfold. Unfolded, and in the card beside a system, you get each side's pilots, ships lost and ISK lost side by side. A gang's tag gives its pilots ("Gang of 5", or "Solo"). Click a system with kills in the last hour and a card opens beside it with the fight there, the latest five kills and the gangs that passed through; on a phone it sits at the bottom of the map. A system with a fight or a roaming gang opens the Live kills window at that fight or gang, unfolded. Corporations and alliances show their ticker first, `[TICK] Name`.
 
 | Part | Rule |
 |---|---|
@@ -212,6 +222,25 @@ the right panel and press Check. Chat logs work too: the speaker names are picke
 | Camps and ganks | How many of these pilots are on gate camp or gank killmails from the last hour, while Camps & ganks is on |
 
 Names go only to CCP's ESI to look up their affiliation and are not stored anywhere. Up to 2,000 names at a time.
+
+## Fight analysis
+
+The client writes every combat message to a game log in Documents\EVE\logs\Gamelogs, one file per session named
+date_time_characterID.txt. Open those files in the Fight analysis window, or drop them on it. Several files at
+once are fine, from different characters too.
+
+| Item | Content |
+|---|---|
+| Fights | Combat lines with no gap of two minutes or more, newest first, in the system of the last jump or undock before them. Fights with players only by default |
+| Numbers | Damage dealt and taken, average and peak DPS (5-second bins), biggest hit, hit rate |
+| Timeline | Damage dealt above the line, taken below, 5 seconds per bar |
+| Opponents | Pilot, ticker and ship, damage both ways, who scrammed, pointed, jammed or neuted whom |
+| Weapons | Your weapons with damage, hit rate and hit quality from Wrecks to Grazes and misses, and the weapons that hit you |
+| Support | Remote repairs received and given by layer, capacitor lost to neuts and nos |
+| Links | The system on the map, and zKillboard's related kills for that system and hour |
+
+The files are read in the browser or the app on your device. Nothing is uploaded and nothing is saved; closing the
+page forgets them. Logs from the English, Korean, Russian, Japanese, German, Spanish and French clients all work.
 
 ## Capital jumps
 
@@ -379,6 +408,7 @@ links open without telling the other site where you came from.
 | This site (GitHub Pages) | A request for the market heatmap file | When the Market tab opens |
 | ESI (CCP) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
+| Nowhere | Game logs opened in Fight analysis | Read on your device only |
 
 Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its
 program files and the last data in the browser, so a return visit downloads only what changed and the page
@@ -454,6 +484,8 @@ it into other projects or putting it up somewhere else needs permission from Ens
 [LICENSE](LICENSE).
 
 ## Credits
+
+<img src="app/enso.webp" alt="Enso Mighty" width="96" height="96">
 
 Made by **Enso Mighty**. If it saves you a few jumps, ISK and in-game mail with bugs or ideas are welcome.
 Contact: [evecatseye@gmail.com](mailto:evecatseye@gmail.com)

@@ -149,11 +149,12 @@
   }
 
   /* M = WC_MAP, prev = the WC_LIVE being replaced.
-     opts: headers, fetch, revalidate, killers ({k, kc, kr, ka, co, meta} or null), onStep('esi' | 'names'). */
+     opts: headers, fetch, revalidate, killers ({k, kc, kr, ka, co, meta} or null), onStep('esi' | 'names'),
+     skip {fw, scout, coal}: parts the viewer has hidden; their previous values are kept and nothing is requested. */
   async function buildLive(M, prev, opts) {
     opts = opts || {};
     prev = prev || {};
-    var hdr = opts.headers || {}, step = opts.onStep || function () {};
+    var hdr = opts.headers || {}, step = opts.onStep || function () {}, skip = opts.skip || {};
     var get = function (url, o) { o = o || {}; o.headers = hdr; o.fetch = opts.fetch; o.revalidate = !!opts.revalidate; return getJson(url, o); };
     var kept = {};
     M.s.forEach(function (s) { kept[s[0]] = true; });
@@ -165,11 +166,11 @@
       get(ESI + '/sovereignty/campaigns' + Q),
       get(ESI + '/universe/system_kills' + Q, { withTime: true }),
       get(ESI + '/universe/system_jumps' + Q, { withTime: true }),
-      get(EVESCOUT, { withTime: true }).catch(function () { return null; }),  // the map works without it
-      get(COALITIONS).catch(function () { return null; }),
-      get(ESI + '/fw/stats' + Q, { withTime: true }).catch(function () { return null; }),
-      get(ESI + '/fw/leaderboards/corporations' + Q, { withTime: true }).catch(function () { return null; }),
-      opts.fetch ? get(INSURGENCY, { withTime: true }).catch(function () { return null; }) : null
+      skip.scout ? null : get(EVESCOUT, { withTime: true }).catch(function () { return null; }),  // the map works without it
+      skip.coal ? null : get(COALITIONS).catch(function () { return null; }),
+      skip.fw ? null : get(ESI + '/fw/stats' + Q, { withTime: true }).catch(function () { return null; }),
+      skip.fw ? null : get(ESI + '/fw/leaderboards/corporations' + Q, { withTime: true }).catch(function () { return null; }),
+      opts.fetch && !skip.fw ? get(INSURGENCY, { withTime: true }).catch(function () { return null; }) : null
     ]);
     // claim per system: {alliance: {alliance_id, sovereignty_hub, development, ...}} | {faction: {faction_id}} (format in build_map.py)
     var claims = res[0].solar_systems || [], fw = res[1].body, campaigns = res[2], kills = res[3], jumps = res[4], scoutR = res[5], scout = scoutR && scoutR.body;

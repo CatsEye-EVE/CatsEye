@@ -1,6 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).en = {
   title: "Cat's Eye guide",
-  sub: 'How to use each part, with real examples. The numbers in the examples are live data from 2 December 2026, so they will differ a little when you open the map.',
+  sub: 'How to use each part, with real examples. The numbers in the examples are live data from 4 December 2026, so they will differ a little when you open the map.',
   open: 'Open the map', toc: 'Contents', ex: 'Example', tip: 'Tip', lang: 'Language',
   sections: [
     { id: 'start', h: 'Getting started',
@@ -9,7 +9,8 @@
         'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, insurgencies, bookmarks) and the layers (gate camps and ganks, live kills, Thera, Turnur, sov fights, Pochven exits).',
         'At the <b>top right</b>, the LIVE badge says how fresh the data is; click it for the time each part is from and the server time (EVE) next to local time. The person icon with a number is how many people have Cat\'s Eye open, the two-person icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
-        'The <b>right panel</b> stacks windows such as the system card, the route and the jump route. The buttons at its top take you straight to a window.'
+        'The <b>right panel</b> holds windows such as the system card, the route and the jump route. The buttons at its top pick the window.',
+        'On a screen 861 pixels wide or more, the map modes and layers move to the <b>left panel</b> with the legend and data sources, and the right panel shows one window at a time. × closes that window and <b>‹</b> on the left panel folds the map panel away; buttons on the map bring either back.'
       ],
       img: ['screen'],
       tip: 'On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu.' },
@@ -22,7 +23,7 @@
         'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>.',
         '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord. <b>Copy link</b> gives an address that opens the same route for whoever clicks it; the same button in the system card opens that system. The link also carries the jump ship, JDC, wormhole size and avoided systems, and Copy as text ends with the same link.'
       ],
-      ex: 'Jita to Amamake was 12 jumps on the shortest route, two of them through Thera: in at signature SAI-210 in Faurent, warp to JAO-735 inside Thera, and come out at QOF-456 in Eystur. The safer route, staying in highsec where it could, was 27 jumps.',
+      ex: 'Jita to Amamake was 15 jumps on the shortest route, 10 of them in lowsec or nullsec; no Thera hole made it shorter at that moment. The safer route, staying in highsec where it could, was 27 jumps, with Amamake itself the only lowsec system.',
       img: ['route'],
       tip: 'Wormhole shortcuts only use holes that are open right now and fit your ship. Set your hull under <b>My ship size</b> in the route window. <b>To Thera</b> and <b>From Thera</b> make Thera the destination or the start.' },
     { id: 'camps', h: 'Gate camps and ganks',
@@ -34,7 +35,7 @@
         '<b>Ganks</b>: in highsec the same feed marks ganks with a scope instead of a triangle. A gank is a kill zKillboard labels as ganked, or a kill whose attacker CONCORD destroyed in the same system within 5 minutes. Red for one in the last 15 minutes or 2 within 30, amber within the hour. The system card lists each one with the ship, ISK lost and attackers, linked to the killmail.',
         '<b>Bookmark alerts</b>: switch them on in the Bookmarks window and you get one alert when a bookmarked low or null system turns red for a gate camp, or a highsec one for a gank. They work while the page or the app is open, also from a background tab. Clicking the alert opens the system.'
       ],
-      ex: 'Around 08:55 EVE time on Wednesday 2 December, Amamake had no camp up but usually sees about 12 kills at that hour. A place like that deserves care even without a red mark.',
+      ex: 'Around 23:35 EVE time on Friday 4 December, Amamake usually saw about 64 kills at that hour, the most on the route from Jita. A place like that deserves care even without a red mark.',
       tip: 'The <b>Camps &amp; ganks</b> layer button shows how many red marks there are.' },
     { id: 'intel', h: 'Local intel',
       steps: [
@@ -45,12 +46,22 @@
         'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.'
       ],
       tip: 'Names go only to CCP\'s ESI to look up their affiliation and are not stored anywhere.' },
+    { id: 'pvp', h: 'Fight analysis',
+      steps: [
+        'The client writes every combat message to a game log. The files are in <b>Documents\\EVE\\logs\\Gamelogs</b>, one per session, named date_time_characterID.txt.',
+        'Press <b>Open game logs</b> in the <b>Fight analysis</b> window and pick one or more files, or drop them on the window. Logs from different characters can go in together.',
+        'A gap of two minutes or more between combat lines starts a new fight. The newest fights come first, and the system is the one of the last jump or undock before the fight. <b>Fights with players only</b> leaves out ratting and missions.',
+        'Open a fight for damage dealt and taken, average and peak DPS, the biggest hit and the hit rate. The timeline puts damage dealt above the line and damage taken below, 5 seconds per bar.',
+        '<b>Opponents</b> lists each pilot with ticker and ship, damage both ways, and any scram, point, jam, neut or nos between you. <b>My weapons</b> shows hit quality from Wrecks to Grazes and the misses; <b>Weapons on me</b> shows what hit you.',
+        'Remote repairs received and given are split into shield, armor and hull. <b>Show on map</b> opens the system, and the zKillboard link lists the kills there in that hour.'
+      ],
+      tip: 'The files are read on your device only. Nothing is uploaded or saved, and closing the page forgets them. Logs from all seven client languages work.' },
     { id: 'live', h: 'Live kills and fights',
       p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost. Switching the layer on also opens the <b>Live kills</b> window; <b>Reading the map</b> at its top explains every mark.'],
       list: [
         '<b>Card beside a system</b>: click a system with kills in the last hour and a card opens next to it with the fight there, the latest five kills (the victim\'s corporation and the attacker count) and the gangs that passed through. On a phone the card sits at the bottom of the map. A system with a fight or a roaming gang opens the Live kills window at that fight or gang, unfolded; on a phone it goes straight there without the card. <b>Open in Live kills</b> at the bottom of the card does the same.',
-        '<b>Fights</b>: six or more ships lost in one system with no gap over 10 minutes, and losses on both sides, make a fight; one-sided losses need 15 ships. A fight in progress gets a red ring and a tag such as "Fight 34 (9 lost) vs 21 (6 lost)": the pilots of each side and the ships that side lost. The Live kills window and the card beside a system set both sides next to each other with pilots, ships lost and ISK lost; the bar underneath is the share of ships lost. A line below names the side that destroyed more, such as "21-pilot side: 9 destroyed, 6 lost", so a small side that won reads as such. Open it in the <b>Fights</b> tab of the <b>Live kills</b> window for both sides\' alliances and corporations, pilot counts, ships and ISK lost, and the zKill battle report.',
-        '<b>Roaming gangs</b>: the same pilots on several killmails within 45 minutes form one gang. A gang with kills in two or more systems is drawn as a path with an arrow. Its tag gives the pilots, "Gang of 5", or "Solo" for one pilot. Up to 10 gangs that moved in the last 30 minutes are shown; <b>Show on map</b> in the list highlights one.',
+        '<b>Fights</b>: six or more ships lost in one system with no gap over 10 minutes, and losses on both sides, make a fight; one-sided losses need 15 ships. A fight in progress gets a red ring and a two-line tag such as "Fight 34 (9 lost · 1.4B)" over "vs 21 (6 lost · 3.2B)": the pilots of each side, the ships that side lost and what they were worth. The Live kills window lists each fight on one line with the same numbers; click the line to unfold it. Unfolded, and in the card beside a system, both sides sit next to each other with pilots, ships lost and ISK lost; the bar underneath is the share of ships lost. A line below names the side that destroyed more, such as "21-pilot side: 9 destroyed, 6 lost", so a small side that won reads as such. Open it in the <b>Fights</b> tab of the <b>Live kills</b> window for both sides\' alliances and corporations, pilot counts, ships and ISK lost, and the zKill battle report.',
+        '<b>Roaming gangs</b>: the same pilots on several killmails within 45 minutes form one gang. A gang with kills in two or more systems is drawn as a path with an arrow. A gang that joins a fight and has no kill after it is shown as that fight only. Its tag gives the pilots, "Gang of 5", or "Solo" for one pilot. Up to 10 gangs that moved in the last 30 minutes are shown; <b>Show on map</b> in the list highlights one.',
         '<b>Route warning</b>: a roaming gang on your route or within 3 jumps of it adds a red <b>Roaming gang nearby</b> line to the route window.',
         '<b>Big kills</b>: kills over 1B ISK collect in the <b>Big kills</b> tab; over 20B ISK they also show in the alert list for 5 minutes.',
         '<b>Big fight alert</b>: switch it on in the Live kills window to hear about fights over 30 ships or 20B ISK.'
@@ -130,7 +141,7 @@
         '<b>Into buy orders</b> fills the other hub\'s buy orders from the best price down. <b>As a sell order</b> sells at most a day\'s volume, at no more than the median daily high of the last 7 days.',
         'Each hub gets jumps, units, profit, how full the hold is, and the profit per jump.'
       ],
-      ex: 'Mobile Depots bought in Jita at 1,494,000 and listed as sell orders in Amarr (141 a day) cleared 113.91M ISK after fees. A jump freighter does it in 6 jumps, 18.99M per jump; a Deep Space Transport on highsec gates needs 34 jumps, about 3.35M per jump.',
+      ex: 'Mobile Depots bought in Jita at 1,427,000 and listed as sell orders in Amarr (137 a day) cleared 88.68M ISK after fees. A jump freighter does it in 6 jumps, 14.78M per jump; a Deep Space Transport on highsec gates needs 34 jumps, about 2.61M per jump.',
       img: ['haul'],
       tip: 'Jump freighter fuel, jump fatigue and the risk on the way are not counted. Prices move, so check again before you load.' },
     { id: 'draw', h: 'Drawing and shared rooms',
@@ -147,8 +158,8 @@
         'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every 3 hours. After one visit the page also opens without a network, with the data of that visit. The browser menu can install it as an app (Add to Home Screen on a phone). On a slow connection the stored page shows after 4 seconds.',
         'The desktop app (Windows, macOS, Linux) does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
         'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.',
-        'The half-filled circle at the top switches the <b>Color theme</b>: Graphite or Classic, an accent in the colour of one of the four empire factions, and <b>Color blind mode</b>, which shows security as blue (highsec), orange (lowsec) and purple (null). <b>Text size</b> (Normal, Large, Larger) enlarges the panel text and the names on the map.',
-        '<b>Show on screen</b>, in the same window, turns off the map modes, layers and cards you don’t use, one by one. With FW off, FW alerts and the FW rows of the system card stop too.'
+        'The gear at the top opens <b>Settings</b>. Its <b>Color theme</b> switches between Graphite and Classic, takes an accent in the colour of one of the four empire factions, and has <b>Color blind mode</b>, which shows security as blue (highsec), orange (lowsec) and purple (null). <b>Text size</b> (Normal, Large, Larger) enlarges the panel text and the names on the map.',
+        '<b>Show on screen</b>, in the same window, turns off the map modes, layers and cards you don’t use, one by one. <b>Simple</b> keeps Security, Sovereignty, Route and the legend; <b>Show all</b> brings everything back. A part that is off also stops downloading: with Thera, Turnur and the wormhole window off, EVE-Scout is not asked, and with FW off the FW statistics, militia rankings and insurgency status are not requested. FW alerts and the FW rows of the system card stop too. With every layer off, the layer box goes as well.'
       ],
       img: ['phone'],
       tip: 'When a new version is out, the version next to the name in the desktop app turns amber; click it to download.' },
