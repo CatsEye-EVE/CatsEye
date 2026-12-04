@@ -27,6 +27,12 @@ Output
           with at least MIN_TRADES trades that day and SPIKE_MIN times the usual number of trades
    "vs7": [[typeId, average price on date, units of the last 7 days, units / median of the 3 weeks before,
            change vs 7 days before (%)], ...]   the same for weeks (at least SPIKE_MIN_W), from the last 28 days
+   "iv": {"t0": epoch s, "t1": epoch s, "h": hours, "min": IV_MIN, "r": [[typeId, filled ISK / usual ISK for that many hours,
+          ISK filled, share of it on sell orders, units filled], ...]}   intraday: REGION's order book from ESI against
+          the one the previous build kept in --cache (filled = units an order lost, plus orders gone before expiry
+          that sat at the best price of their side); items trading at least IV_BASE a day with IV_ISK filled over
+          at least IV_ORDERS orders and at least IV_MIN times the usual share, largest ratio first.
+          Left out without --cache or a usable window
    "chk": {"mv": true when the order book check ran, "day": rows of REGION in the newest file}
    "s0": "YYYY-MM-DD"   first day of the SERIES-day price series below (the last one is "date")
    "mi": [mineral index, ...]   ISK value of a fixed basket (mean daily units over the window), first day = 100
@@ -49,6 +55,7 @@ import argparse
 import bz2
 import csv
 import datetime as dt
+import email.utils
 import gzip
 import io
 import json
@@ -86,6 +93,14 @@ MER = 'https://monthly-economic-report.s3.eu-west-1.amazonaws.com/EVEOnline_MER_
 MER_DAYS = 365
 FILL_ISK = 2e8
 FILL_FAIL = 0.05
+ESI_BOOK = 'https://esi.evetech.net/markets/{r}/orders?compatibility_date=2026-11-19&order_type=all&page={p}'
+BOOK = 'orders-{r}.json.gz'
+IV_MIN = 5
+IV_ISK = 2e9
+IV_BASE = 1e9
+IV_ORDERS = 5
+IV_HOURS = (1, 12)   # windows shorter than this keep the older book; longer ones give no list
+IV_ROWS = 10
 
 
 def fetch(day, cache, fresh=False):
@@ -117,6 +132,82 @@ def esi_history(tid):
     req = urllib.request.Request(ESI_HISTORY.format(r=REGION, t=tid), headers={'User-Agent': UA, 'Accept-Encoding': 'gzip'})
     raw, head = read_url(req, 60)
     return json.loads(gzip.decompress(raw) if head.get('Content-Encoding') == 'gzip' else raw)
+
+
+def region_book():
+    """REGION's whole order book from ESI as ({orderId: [typeId, 1 for buy, price, units left, expiry epoch s]}, epoch s
+    of the data); every page has to come from the same ESI update, or orders that moved between pages would look gone"""
+    def page(n):
+        req = urllib.request.Request(ESI_BOOK.format(r=REGION, p=n), headers={'User-Agent': UA, 'Accept-Encoding': 'gzip'})
+        raw, head = read_url(req, 60)
+        return json.loads(gzip.decompress(raw) if head.get('Content-Encoding') == 'gzip' else raw), head
+    for _ in range(3):
+        first, head = page(1)
+        mod = head.get('Last-Modified')
+        with ThreadPoolExecutor(16) as ex:
+            rest = list(ex.map(page, range(2, int(head.get('X-Pages', 1)) + 1)))
+        if all(h.get('Last-Modified') == mod for _, h in rest):
+            break
+    else:
+        raise RuntimeError('order book pages from different ESI updates')
+    book = {}
+    for rows in [first] + [r for r, _ in rest]:
+        for o in rows:
+            exp = dt.datetime.fromisoformat(o['issued'].replace('Z', '+00:00')).timestamp() + o['duration'] * 86400
+            book[o['order_id']] = [o['type_id'], int(o['is_buy_order']), o['price'], o['volume_remain'], round(exp)]
+    return book, round(email.utils.parsedate_to_datetime(mod).timestamp())
+
+
+def filled(prev, cur, now):
+    """{typeId: [ISK filled on sell orders, on buy orders, orders, units]} between two books: units an order lost, and
+    orders gone before expiry that sat within 1% of the best price of their side (a cancel there is counted as a fill)"""
+    best = {}
+    for t, b, p, _, _ in prev.values():
+        k = (t, b)
+        if k not in best or (p > best[k] if b else p < best[k]):
+            best[k] = p
+    out = {}
+    for oid, (t, b, p, left, exp) in prev.items():
+        n = cur.get(oid)
+        if n:
+            d = left - n[3]
+        elif exp > now and (p >= best[(t, b)] * 0.99 if b else p <= best[(t, b)] * 1.01):
+            d = left
+        else:
+            continue
+        if d > 0:
+            r = out.setdefault(t, [0.0, 0.0, 0, 0])
+            r[b] += d * p
+            r[2] += 1
+            r[3] += d
+    return out
+
+
+def intraday(days, sec, cache):
+    """the "iv" part; None keeps the previous file's, {} leaves it out"""
+    book, at = region_book()
+    path = cache / BOOK.format(r=REGION)
+    try:
+        old = json.loads(gzip.decompress(path.read_bytes()))
+    except (OSError, ValueError):
+        old = None
+    hours = (at - old['at']) / 3600 if old else 0
+    if old and hours < IV_HOURS[0]:
+        return None
+    path.write_bytes(gzip.compress(json.dumps({'at': at, 'o': [[k] + v for k, v in book.items()]}, separators=(',', ':')).encode()))
+    if not old or hours > IV_HOURS[1] or len(book) < 0.9 * len(old['o']):
+        return {}
+    rows = []
+    for t, (s, b, n, units) in filled({r[0]: r[1:] for r in old['o']}, book, at).items():
+        usual = sum(days[d][t][0] * days[d][t][1] for d in range(7) if t in days[d]) / 7
+        if t not in sec or usual < IV_BASE or s + b < IV_ISK or n < IV_ORDERS:
+            continue
+        x = (s + b) / (usual * hours / 24)
+        if x >= IV_MIN:
+            rows.append([t, round(x, 1), round(s + b), round(s / (s + b), 2), units])
+    rows.sort(key=lambda r: -r[1])
+    print('intraday', round(hours, 2), 'h,', len(book), 'orders,', len(rows), 'items')
+    return {'t0': old['at'], 't1': at, 'h': round(hours, 2), 'min': IV_MIN, 'r': rows[:IV_ROWS]}
 
 
 def esi_days(types, first, last):
@@ -440,6 +531,16 @@ def main():
         old = json.loads(Path(args.out).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         old = {}
+    if cache:
+        try:
+            iv = intraday(days, sec, cache)
+        except Exception as e:
+            print('intraday kept from the previous file -', e)
+            iv = None
+        if iv is None and 'iv' in old:
+            iv = old['iv']
+        if iv:
+            doc['iv'] = iv
     for part, keys in ((lambda: series(newest), ('s0', 'mi', 'mn', 'k')), (lambda: {'mer': mer(today)}, ('mer',))):
         try:
             doc.update(part())

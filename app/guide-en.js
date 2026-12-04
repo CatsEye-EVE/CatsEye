@@ -114,7 +114,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Reading the market',
       steps: [
-        'The <b>Market</b> tab opens on the <b>market overview</b>. Top row: top movers, volume spikes (units traded that day against the usual), PLEX and skill injector prices. Below them: ISK supply with faucets and sinks from CCP\'s Monthly Economic Report, and the mineral index. At the bottom, a heatmap of the items with the most ISK traded in The Forge by sector (bigger tile, more ISK; green up and red down over 1 or 7 days). Click a tile or a row to open that item.',
+        'The <b>Market</b> tab opens on the <b>market overview</b>. Cards for the day: top movers, intraday surge (items filled far above the usual on The Forge order book in the hours since the previous web build, with the side that was filled), volume spikes (units traded that day against the usual), PLEX and skill injector prices. Slower indicators: ISK supply with faucets and sinks from CCP\'s Monthly Economic Report, and the mineral index. At the bottom, a heatmap of the items with the most ISK traded in The Forge by sector (bigger tile, more ISK; green up and red down over 1 or 7 days). Click a tile or a row to open that item.',
         'Open the <b>Market</b> tab and search for an item. Every supported language and English work.',
         'One table shows sell, buy, margin, the 7-day traded average, units per day and a confidence rating for Jita, Amarr, Dodixie, Rens and Hek.',
         'Sell and buy are the price of 2% of a day\'s volume walked down the order book, not the single top order. When a small order sits on top, the price is tagged <b>by volume</b>.',

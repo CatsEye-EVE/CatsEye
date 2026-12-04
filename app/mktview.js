@@ -610,14 +610,14 @@
   }
 
   // ---------- overview cards beside the heatmap: movers, key prices, minerals, ISK supply ----------
-  // data/heat.json keys mv, s0, mi, mn, k, mer (tools/build_heat.py); a card without its data is left out
+  // data/heat.json keys mv, iv, s0, mi, mn, k, mer (tools/build_heat.py); a card without its data is left out
   // columns by the overview width: today's moves on top, the slow indicators below, the heatmap last across the full width;
-  // the groups keep the columns about the same height (movers ~580 px, minerals ~420, spikes and ISK ~300, key prices ~160)
-  var OV_COLS = { 3: [['mv'], ['spike', 'isk'], ['key', 'min']], 2: [['mv', 'isk'], ['spike', 'key', 'min']], 1: [['spike', 'mv', 'key', 'min', 'isk']] };
+  // the groups keep the columns about the same height (movers ~580 px, minerals ~420, spikes and ISK ~300, intraday ~200, key prices ~160)
+  var OV_COLS = { 3: [['mv'], ['iv', 'spike', 'key'], ['min', 'isk']], 2: [['mv', 'iv', 'isk'], ['spike', 'key', 'min']], 1: [['iv', 'spike', 'mv', 'key', 'min', 'isk']] };
   var ovCount = 0;
   function ovN(w) { return w >= 1100 ? 3 : w >= 760 ? 2 : 1; }
   function ovCols() {
-    var card = { mv: ovMovers, spike: ovSpikes, key: ovKey, min: ovMinerals, isk: ovIsk };
+    var card = { mv: ovMovers, iv: ovIntraday, spike: ovSpikes, key: ovKey, min: ovMinerals, isk: ovIsk };
     ovCount = ovN($('ovw').clientWidth);
     return '<div class="ov">' + OV_COLS[ovCount].map(function (col) {
       return '<div class="ov-col">' + col.map(function (k) { return card[k](); }).join('') + '</div>';
@@ -635,6 +635,24 @@
       return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(qty(r[2])) + '</td><td class="cnum ov-x">×' + esc(nf(r[3], 1)) +
         '</td><td class="cnum">' + chgHtml(r[4] == null ? null : r[4] / 100) + '</td></tr>';
     })), '', 'ov-spike');
+  }
+  // filled on The Forge order book between two web builds; a list older than IV_OLD seconds is left out
+  var IV_OLD = 12 * 3600;
+  function ovClock(sec) {   // HH:MM in KST/JST for ko/ja, EVE time otherwise
+    var d = new Date(sec * 1000 + ((lang() === 'ko' || lang() === 'ja') ? 540 : 0) * 60000);
+    return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2);
+  }
+  function ovIntraday() {
+    var v = heat.iv;
+    if (!v || !v.r || Date.now() / 1000 - v.t1 > IV_OLD) return '';
+    var side = function (s) { return t(s >= 0.65 ? 'mkt.ovSideS' : s <= 0.35 ? 'mkt.ovSideB' : 'mkt.ovSideBoth'); };
+    var rows = v.r.length ? v.r.map(function (r) {
+      var k = byType[r[0]];
+      return k == null ? '' : '<tr data-item="' + k + '">' + ovName(k) + '<td class="cnum">' + esc(isk(r[2])) + '</td><td class="cnum ov-x">×' + esc(nf(r[1], 1)) +
+        '</td><td class="cnum">' + esc(side(r[3])) + '</td></tr>';
+    }) : ['<tr><td class="mdim" colspan="4">' + esc(t('mkt.ovNone')) + '</td></tr>'];
+    return ovCard(t('mkt.ovIv'), t('mkt.ovIvSub', ovClock(v.t0), ovClock(v.t1), t('tz'), v.min || 5),
+      ovTable([t('mkt.item'), t('mkt.ovFilled'), t('mkt.ovUsual'), t('mkt.ovSide')], rows), '', 'ov-iv');
   }
   function ovBack(a, n) { var i = a.length - 1 - n; return i >= 0 && a[i] ? a[a.length - 1] / a[i] - 1 : null; }
   function ovPts(a) { return a.map(function (v, i) { return [i, v]; }); }

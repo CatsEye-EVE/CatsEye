@@ -68,18 +68,18 @@
  ],
  "notices": [
   {
-   "id": "patch-2.14.0",
-   "title": "Cat's Eye 2.14.0",
+   "id": "patch-2.15.0",
+   "title": "Cat's Eye 2.15.0",
    "text": {
-    "ko": "· 점프 프레이터는 하이섹에서 바로 점프합니다 (지타 출발도 로섹까지 게이트로 보내던 버그 수정)\n· 출발점까지 게이트 길에 게캠이나 킬 잦은 곳이 있으면 경고 표시\n· 전투 표시: 양쪽 파일럿 수, 잃은 함선과 ISK, 파괴된 함선 수\n· 시세 급등락은 하루 5B ISK 이상 거래되는 품목만",
-    "en": "· Jump freighters jump straight out of highsec (a Jita start used to gate to lowsec first)\n· Warning tags for gate camps and busy systems on the way to a launch system\n· Fights: pilots on each side, ships and ISK lost, ships destroyed\n· Market movers: items trading 5B ISK a day or more",
-    "ru": "· Джамп-фрейтеры прыгают прямо из хайсека (старт из Jita раньше вёл по гейтам в лоу)\n· Предупреждения о кемпах и опасных системах на пути к точке старта\n· Бои: пилоты с каждой стороны, потери в кораблях и ISK, уничтожено всего\n· Лидеры рынка: предметы с оборотом от 5B ISK в день",
-    "ja": "· ジャンプドライブ搭載型輸送艦はハイセクから直接ジャンプ(ジタ出発でもローセクまでゲート移動させていた不具合を修正)\n· 出発点までのゲート経路にキャンプやキル多発のシステムがあれば警告\n· 戦闘表示: 双方のパイロット数、失った艦船とISK、撃破数\n· 相場の急騰落は1日5B ISK以上取引される品目のみ",
-    "de": "· Sprung-Frachter springen direkt aus dem Highsec (ein Start in Jita führte vorher per Tor ins Lowsec)\n· Warnungen für Gatecamps und belebte Systeme auf dem Weg zum Startsystem\n· Kämpfe: Piloten je Seite, verlorene Schiffe und ISK, zerstörte Schiffe\n· Marktbewegungen: nur Artikel mit 5B ISK Umsatz am Tag oder mehr",
-    "es": "· Los cargueros de salto saltan directamente desde highsec (salir de Jita llevaba antes por portales a lowsec)\n· Avisos de gatecamps y sistemas movidos en el camino al punto de partida\n· Combates: pilotos de cada lado, naves e ISK perdidos, naves destruidas\n· Movimientos del mercado: solo objetos con 5B ISK o más al día",
-    "fr": "· Les transports de fret hyperspatiaux sautent directement depuis la highsec (un départ de Jita passait avant par portails en lowsec)\n· Avertissements pour les gatecamps et systèmes animés sur le chemin du point de départ\n· Combats : pilotes de chaque côté, vaisseaux et ISK perdus, vaisseaux détruits\n· Mouvements du marché : objets échangés pour 5B ISK ou plus par jour"
+    "ko": "· 시세 탭에 장중 체결 급증 카드: 3시간마다 포지 주문서를 직전 것과 비교해 평소의 5배 넘게 체결된 품목과 체결된 쪽(셀오더·바이오더)\n· 가이드가 언어마다 따로 된 페이지로 열립니다",
+    "en": "· Market tab: intraday surge card. Every 3 hours The Forge order book is compared with the last one: items filled at 5× their usual pace or more, with the side (sell or buy orders)\n· The guide has its own page in each language",
+    "ru": "· Вкладка «Рынок»: карточка «Всплеск за последние часы». Раз в 3 часа стакан The Forge сравнивается с предыдущим: предметы, исполненные в 5 раз быстрее обычного и больше, и сторона (продажа или покупка)\n· У руководства своя страница на каждом языке",
+    "ja": "· 相場タブに「場中の約定急増」カード: 3時間ごとにザ・フォージの注文板を前回と比べ、平常の5倍以上約定した品目と約定した側(売り注文・買い注文)\n· ガイドが言語ごとのページで開きます",
+    "de": "· Markt-Tab: Karte „Umsatzspitze heute“. Alle 3 Stunden wird das Orderbuch von The Forge mit dem vorigen verglichen: Gegenstände mit mindestens dem 5-Fachen der üblichen Füllung, mit der Seite (Verkauf oder Kauf)\n· Die Anleitung hat eine eigene Seite je Sprache",
+    "es": "· Pestaña Mercado: tarjeta «Pico intradía». Cada 3 horas se compara el libro de órdenes de The Forge con el anterior: objetos ejecutados a 5 veces su ritmo habitual o más, con el lado (venta o compra)\n· La guía tiene su propia página en cada idioma",
+    "fr": "· Onglet Marché : carte « Pic intrajournalier ». Toutes les 3 heures, le carnet d’ordres de The Forge est comparé au précédent : objets exécutés à 5 fois leur rythme habituel ou plus, avec le côté (vente ou achat)\n· Le guide a sa propre page dans chaque langue"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.14.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.15.0"
   }
  ]
 }
