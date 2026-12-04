@@ -1,6 +1,8 @@
 /* Guide page (guide.html): loads app/guide-<lang>.js and renders it. Text per language:
    {title, sub, open, toc, ex, tip, lang, sections: [{id, h, p: [..], steps: [..], list: [..], img: [key, ..],
-   ex, tip, qa: [[q, a], ..]}]}. Pictures: assets/guide/<key>-ko.webp for Korean, -en.webp for the rest. */
+   ex, tip, qa: [[q, a], ..]}]}. Pictures: assets/guide/<key>-ko.webp for Korean, -en.webp for the rest.
+   The web build writes guide-<lang>.html with the text already in place (<html data-guide="<lang>">,
+   tools/guide_pages.js); those pages skip the load and switch language by address. */
 (function () {
   'use strict';
   var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
@@ -10,7 +12,9 @@
   function $(id) { return document.getElementById(id); }
   function load(key, def) { try { var v = localStorage.getItem('wcmap:' + key); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
   function save(key, v) { try { localStorage.setItem('wcmap:' + key, JSON.stringify(v)); } catch (e) { /* storage may be blocked */ } }
+  function staticLang() { var l = document.documentElement.getAttribute('data-guide'); return LANGS.indexOf(l) >= 0 ? l : ''; }
   function pickLang() {
+    if (staticLang()) return staticLang();
     var q = /[?&]lang=([a-z]{2})/.exec(location.search), l = q && q[1];
     if (LANGS.indexOf(l) >= 0) return l;
     l = load('lang', null);
@@ -40,22 +44,24 @@
     if (s.qa) h += '<dl class="g-qa">' + s.qa.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>';
     return h + '</section>';
   }
+  function tocHtml(G) { return G.sections.map(function (s) { return '<li><a href="#' + s.id + '">' + s.h + '</a></li>'; }).join(''); }
+  function docHtml(G, lang) { return G.sections.map(function (s) { return section(s, G, lang); }).join(''); }
   function render(lang) {
     var G = window.WCGuide[lang];
     document.documentElement.lang = lang;
     document.title = G.title;
-    if (/^https?:$/.test(location.protocol)) {   // web: the canonical address is this language's
+    if (/^https?:$/.test(location.protocol)) {   // web: the canonical address is this language's static page
       var canon = document.querySelector('link[rel="canonical"]');
       if (!canon) { canon = document.createElement('link'); canon.rel = 'canonical'; document.head.appendChild(canon); }
-      canon.href = location.origin + location.pathname + '?lang=' + lang;
+      canon.href = location.origin + location.pathname.replace(/[^/]*$/, '') + 'guide-' + lang + '.html';
     }
     $('gTitle').textContent = G.title;
     $('gSub').textContent = G.sub;
     $('gOpen').textContent = G.open;
     $('gTocH').textContent = G.toc;
     $('gLangL').textContent = G.lang;
-    $('gToc').innerHTML = G.sections.map(function (s) { return '<li><a href="#' + s.id + '">' + s.h + '</a></li>'; }).join('');
-    $('gDoc').innerHTML = G.sections.map(function (s) { return section(s, G, lang); }).join('');
+    $('gToc').innerHTML = tocHtml(G);
+    $('gDoc').innerHTML = docHtml(G, lang);
     if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
   }
   function show(lang) {
@@ -69,14 +75,17 @@
     sel.addEventListener('change', function () {
       var l = sel.value;
       save('lang', l);
+      if (staticLang()) { location.href = 'guide-' + l + '.html' + location.hash; return; }
       try { history.replaceState(null, '', '?lang=' + l + location.hash); } catch (e) { /* file pages */ }
       show(l);
     });
     var ver = window.WC_VERSION, map = location.protocol === 'file:' ? 'map.html' : './';
     if (ver) $('gVer').textContent = 'v' + ver;
     document.querySelectorAll('.g-brand, .g-open').forEach(function (a) { a.href = map; });
-    show(lang);
+    if (!staticLang()) show(lang);
   }
   window.WCGuide = window.WCGuide || {};
+  window.WCGuideView = { toc: tocHtml, doc: docHtml };
+  if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

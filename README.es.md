@@ -54,7 +54,7 @@ Un carguero de salto salta directamente desde Jita: 3 saltos y 22,9 a. l. por Au
 
 Comprados en Jita a 1.494.000 y puestos a la venta en Amarr (141 al día), dejaron 113,91 M ISK tras comisiones. Un
 carguero de salto lo hace en 6 saltos, 18,99 M por salto. Un transporte del espacio profundo por portales de highsec
-necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github.io/CatsEye/guide.html?lang=es#haul) explica cómo cuenta la tabla.
+necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github.io/CatsEye/guide-es.html#haul) explica cómo cuenta la tabla.
 
 <img src="assets/guide/haul-en.webp" width="640" alt="Beneficio por salto de Mobile Depot de Jita a los otros centros">
 
@@ -74,7 +74,7 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 | [Guerra de facciones](#guerra-de-facciones) | Ocupantes, combates en curso, cambios en puntos de victoria, balance de los frentes y corporaciones de milicia, insurgencias piratas |
 | [Mercado](#mercado) | Panorama del mercado con mayores movimientos, picos de volumen, índice de minerales, masa monetaria de ISK y mapa de calor de Jita, cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
 | [Dibujar juntos](#dibujar-juntos) | Herramientas de dibujo sobre el mapa y salas cifradas para FC |
-| [Guía](https://catseye-eve.github.io/CatsEye/guide.html?lang=es) | Cada parte paso a paso con ejemplos reales. El botón **?** de arriba del mapa la abre |
+| [Guía](https://catseye-eve.github.io/CatsEye/guide-es.html) | Cada parte paso a paso con ejemplos reales. El botón **?** de arriba del mapa la abre |
 
 Idiomas: inglés, coreano, ruso, japonés, alemán, español y francés. La página se abre en el idioma del navegador
 si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.

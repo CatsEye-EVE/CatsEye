@@ -4062,7 +4062,8 @@
     var a = $('help');
     if (!a) return;
     var local = !isDesktop && !onClaude && /^(https?|file):$/.test(location.protocol);
-    a.href = (local ? '' : webBase()) + 'guide.html?lang=' + lang;
+    var site = !local || /\.github\.io$/.test(location.hostname);   // the public site has a page per language
+    a.href = (local ? '' : webBase()) + (site ? 'guide-' + lang + '.html' : 'guide.html?lang=' + lang);
     a.title = t('help');
   }
   function setLang(l) {

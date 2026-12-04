@@ -55,7 +55,7 @@ Un transport de fret hyperspatial saute directement depuis Jita : 3 sauts et 22
 
 Achetés à Jita à 1 494 000 et mis en vente à Amarr (141 par jour), ils ont rapporté 113,91 M ISK après frais. Un
 transport de fret hyperspatial le fait en 6 sauts, soit 18,99 M par saut. Un transport d’espace profond par les
-portails du highsec demande 34 sauts, environ 3,35 M par saut. Le [guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=fr#haul) explique le
+portails du highsec demande 34 sauts, environ 3,35 M par saut. Le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html#haul) explique le
 calcul du tableau.
 
 <img src="assets/guide/haul-en.webp" width="640" alt="Profit par saut des Mobile Depot de Jita vers les autres hubs">
@@ -76,7 +76,7 @@ calcul du tableau.
 | [Guerre de faction](#guerre-de-faction) | Occupants, combats en cours, évolution des points de victoire, bilan des fronts et corporations de milice, insurrections pirates |
 | [Marché](#marché) | Aperçu du marché avec les plus fortes variations, les pics de volume, l’indice des minéraux, la masse monétaire ISK et la carte de chaleur de Jita, cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
 | [Dessiner ensemble](#dessiner-ensemble) | Outils de dessin sur la carte et salons chiffrés pour les FC |
-| [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=fr) | Chaque partie pas à pas, avec de vrais exemples. Le bouton **?** en haut de la carte l’ouvre |
+| [Guide](https://catseye-eve.github.io/CatsEye/guide-fr.html) | Chaque partie pas à pas, avec de vrais exemples. Le bouton **?** en haut de la carte l’ouvre |
 
 Langues : anglais, coréen, russe, japonais, allemand, espagnol et français. La page s’ouvre dans la langue du
 navigateur si c’est l’une des sept, sinon en anglais ; le menu en forme de globe la change.

@@ -53,7 +53,7 @@ A jump freighter jumps straight out of Jita: 3 jumps and 22.9 light years throug
 
 Bought in Jita at 1,494,000 and listed as sell orders in Amarr, where 141 sell a day, they left 113.91M ISK after
 fees. A jump freighter needs 6 jumps for that, so 18.99M a jump. A Deep Space Transport on highsec gates needs 34
-jumps, about 3.35M a jump. The [guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=en#haul) explains how
+jumps, about 3.35M a jump. The [guide](https://catseye-eve.github.io/CatsEye/guide-en.html#haul) explains how
 the table counts it.
 
 <img src="assets/guide/haul-en.webp" width="640" alt="Profit per jump for Mobile Depots from Jita to the other hubs">
@@ -74,7 +74,7 @@ the table counts it.
 | [Faction warfare](#faction-warfare) | Occupiers, fights happening now, victory point changes, warzone totals and militia corporations, pirate insurgencies |
 | [Market](#market) | Market overview with top movers, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
-| [Guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=en) | Every part step by step with real examples. The **?** button at the top of the map opens it |
+| [Guide](https://catseye-eve.github.io/CatsEye/guide-en.html) | Every part step by step with real examples. The **?** button at the top of the map opens it |
 
 Languages: English, Korean, Russian, Japanese, German, Spanish, French. The page opens in your browser's
 language when it is one of the seven, otherwise in English; the globe menu switches it.

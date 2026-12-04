@@ -55,7 +55,7 @@ Ein Sprung-Frachter springt direkt aus Jita: 3 Sprünge und 22,9 LJ über Aunene
 In Jita zu 1.494.000 gekauft und in Amarr als Verkaufsauftrag eingestellt (141 pro Tag), brachten sie nach Gebühren
 113,91 Mio. ISK. Ein Sprung-Frachter schafft das in 6 Sprüngen, 18,99 Mio. pro Sprung. Ein Deep Space Transport über
 Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rechnet, steht in der
-[Anleitung](https://catseye-eve.github.io/CatsEye/guide.html?lang=de#haul).
+[Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#haul).
 
 <img src="assets/guide/haul-en.webp" width="640" alt="Gewinn pro Sprung für Mobile Depots von Jita zu den anderen Handelszentren">
 
@@ -75,7 +75,7 @@ Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rec
 | [Fraktionskrieg](#fraktionskrieg) | Besatzer, laufende Kämpfe, Änderung der Siegpunkte, Frontlage und Miliz-Corporations, Piratenaufstände |
 | [Markt](#markt) | Marktüberblick mit größten Bewegungen, Volumenspitzen, Mineralienindex, ISK-Geldmenge und Heatmap des Jita-Markts, fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
 | [Gemeinsam zeichnen](#gemeinsam-zeichnen) | Zeichenwerkzeuge auf der Karte und verschlüsselte Räume für FCs |
-| [Anleitung](https://catseye-eve.github.io/CatsEye/guide.html?lang=de) | Jeder Teil Schritt für Schritt mit echten Beispielen. Der Knopf **?** oben auf der Karte öffnet sie |
+| [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html) | Jeder Teil Schritt für Schritt mit echten Beispielen. Der Knopf **?** oben auf der Karte öffnet sie |
 
 Sprachen: Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch, Französisch. Die Seite öffnet in der
 Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-Menü wechselt sie.

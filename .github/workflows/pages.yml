@@ -17,11 +17,14 @@ on:
       - 'tools/build_map.py'
       - 'tools/killers.py'
       - 'tools/build_heat.py'
+      - 'tools/guide_pages.js'
       - '.github/workflows/pages.yml'
   schedule:
     # Scheduled runs are often late or skipped, so they come every 3 hours. 12:23 follows downtime;
     # 15:23 picks up EVE Ref's market history for the day before (posted at about 13:30 UTC).
     - cron: '23 */3 * * *'
+  # The same times are also dispatched from outside through the REST API, since GitHub can skip
+  # schedules for long stretches; both count as timed runs below.
   workflow_dispatch:
 
 permissions:
@@ -80,8 +83,10 @@ jobs:
           python3 - "$base" <<'PY'
           import base64
           import hashlib
+          import html
           import json
           import re
+          import subprocess
           import sys
           from pathlib import Path
           base, site = sys.argv[1], Path('_site')
@@ -123,26 +128,53 @@ jobs:
           # guide page: same tags, plus the guide text per language that app/guide.js loads
           guide = {k: v for k, v in tag.items() if re.fullmatch(r'app/guide-[a-z]{2}\.js', k)}
           LANGS = ('en', 'ko', 'ru', 'ja', 'de', 'es', 'fr')
-          # one address per language; guide.js adds the canonical link for the language it shows
-          alts = ''.join(f'<link rel="alternate" hreflang="{l}" href="{base}guide.html?lang={l}">\n' for l in LANGS)
-          alts += f'<link rel="alternate" hreflang="x-default" href="{base}guide.html?lang=en">\n'
+          # one static page per language (below); guide.html points its canonical link at the one it shows
+          alts = ''.join(f'<link rel="alternate" hreflang="{l}" href="{base}guide-{l}.html">\n' for l in LANGS)
+          alts += f'<link rel="alternate" hreflang="x-default" href="{base}guide-en.html">\n'
+          ghash = '<script>window.WC_HASH = ' + json.dumps(guide, separators=(',', ':')) + ';</script>\n'
           gtags = ('<meta property="og:title" content="Cat\'s Eye guide">\n'
                    '<meta name="description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
                    '<meta property="og:description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
                    f'<meta property="og:image" content="{base}assets/social.jpg">\n'
                    f'<meta property="og:url" content="{base}guide.html">\n' + alts +
-                   '<meta name="twitter:card" content="summary_large_image">\n'
-                   '<script>window.WC_HASH = ' + json.dumps(guide, separators=(',', ':')) + ';</script>\n')
-          g = (site / 'guide.html').read_text(encoding='utf-8').replace('<!-- head -->', '<!-- head -->\n' + gtags, 1)
-          (site / 'guide.html').write_text(csp(tagged(g)), encoding='utf-8')
+                   '<meta name="twitter:card" content="summary_large_image">\n' + ghash)
+          raw = (site / 'guide.html').read_text(encoding='utf-8')
+          (site / 'guide.html').write_text(csp(tagged(raw.replace('<!-- head -->', '<!-- head -->\n' + gtags, 1))), encoding='utf-8')
+          # guide-<lang>.html: the text already in the HTML, rendered by app/guide.js's own functions
+          parts = json.loads(subprocess.run(['node', 'tools/guide_pages.js'], capture_output=True, text=True, check=True).stdout)
+          def plain(x):   # text without tags, safe in an element and in a double-quoted attribute
+              return html.escape(html.unescape(re.sub(r'<[^>]+>', '', x)), quote=False).replace('"', '&quot;')
+          for l in LANGS:
+              G, url = parts[l], f'{base}guide-{l}.html'
+              heads = [plain(h) for h in re.findall(r'<a href="#[^"]*">(.*?)</a>', G['toc'])]
+              desc = plain(G['title']) + ('：' if l == 'ja' else ': ') + ('、' if l == 'ja' else ', ').join(heads)
+              desc = desc if len(desc) <= 160 else re.sub(r'[,、][^,、]*$', '', desc[:157]) + '…'
+              head = (f'<meta property="og:title" content="{plain(G["title"])}">\n'
+                      f'<meta name="description" content="{desc}">\n'
+                      f'<meta property="og:description" content="{desc}">\n'
+                      f'<meta property="og:image" content="{base}assets/social.jpg">\n'
+                      f'<meta property="og:url" content="{url}">\n'
+                      f'<link rel="canonical" href="{url}">\n' + alts +
+                      '<meta name="twitter:card" content="summary_large_image">\n' + ghash)
+              p = raw.replace('<!-- head -->', '<!-- head -->\n' + head, 1)
+              for a, b in (('<html lang="en">', f'<html lang="{l}" data-guide="{l}">'),
+                           ("<title>Cat's Eye guide</title>", f'<title>{plain(G["title"])}</title>'),
+                           ('id="gLangL">Language</label>', f'id="gLangL">{plain(G["langL"])}</label>'),
+                           ('id="gOpen" href="./">Open the map</a>', f'id="gOpen" href="./">{plain(G["open"])}</a>'),
+                           ('<h2 id="gTocH">Contents</h2><ol id="gToc"></ol>', f'<h2 id="gTocH">{plain(G["tocH"])}</h2><ol id="gToc">{G["toc"]}</ol>'),
+                           ('<h1 id="gTitle">Cat\'s Eye guide</h1><p id="gSub"></p>', f'<h1 id="gTitle">{plain(G["title"])}</h1><p id="gSub">{plain(G["sub"])}</p>'),
+                           ('<div id="gDoc"></div>', f'<div id="gDoc">{G["doc"]}</div>')):
+                  assert a in p, a
+                  p = p.replace(a, b, 1)
+              (site / f'guide-{l}.html').write_text(csp(tagged(p)), encoding='utf-8')
           # sitemap for search engines (robots.txt at the host root points here)
           # lastmod: the map's data changes with every build; a guide changes only with its commits
-          import datetime, subprocess
+          import datetime
           day = datetime.date.today().isoformat()
           def changed(*paths):
               r = subprocess.run(['git', 'log', '-1', '--format=%cs', '--', *paths], capture_output=True, text=True)
               return r.stdout.strip() or day
-          urls = [(base, day)] + [(f'{base}guide.html?lang={l}', changed('guide.html', 'app/guide.js', f'app/guide-{l}.js', 'assets/guide'))
+          urls = [(base, day)] + [(f'{base}guide-{l}.html', changed('guide.html', 'app/guide.js', f'app/guide-{l}.js', 'assets/guide'))
                                   for l in LANGS]
           (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
               ''.join(f'  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n', encoding='utf-8')
@@ -168,7 +200,7 @@ jobs:
 
   # GitHub turns off schedules after 60 days without repository activity; re-enabling the workflow resets that.
   keepalive:
-    if: github.event_name == 'schedule'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -180,7 +212,7 @@ jobs:
   # A failed scheduled build opens one issue (later failures comment on it); the next good build closes it.
   alert:
     needs: [build, deploy]
-    if: always() && github.event_name == 'schedule'
+    if: always() && github.event_name != 'push'
     runs-on: ubuntu-latest
     permissions:
       issues: write
