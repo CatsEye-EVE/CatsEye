@@ -157,7 +157,7 @@
         ['Le badge indique « il y a 40 min » au lieu de EN DIRECT.', 'Après 15 minutes, le badge montre l’âge des données. Appuyez sur l’icône de rafraîchissement. Pendant la maintenance quotidienne d’ESI à 11:00 UTC, cela peut échouer ; la carte garde alors les dernières données.'],
         ['Ma citadelle ne compte pas comme amarrable.', 'L’accès aux structures ne peut pas être lu sans connexion ESI, donc seules les stations PNJ comptent d’office. Utilisez clic droit → <b>Marquer comme amarrable</b>.'],
         ['Un prix porte un !', 'Il est loin des vrais échanges de la semaine ; c’est sans doute un petit ordre piège.'],
-        ['Comment faire afficher la bannière de ma corporation ?', 'Envoyez une image de 1200×200 avec un lien ou un canal en jeu à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
+        ['Comment faire afficher ma bannière ?', 'Corporations et alliances, sites sur EVE, chaînes YouTube et streams sont les bienvenus. Envoyez une image de 1200×200 avec un lien ou un canal en jeu à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
         ['Où signaler des bugs ou proposer des idées ?', 'Par courrier en jeu à Enso Mighty, ou à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']
       ] }
   ]

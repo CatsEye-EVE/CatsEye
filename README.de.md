@@ -325,7 +325,8 @@ benannt nach ihrer größten Allianz.
 
 ## Banner und Hinweise
 
-Banner von Corporations und Allianzen stehen unter dem rechten Panel, am Handy unten am Bildschirm. Bei
+Banner stehen unter dem rechten Panel, am Handy unten am Bildschirm. Corporations und Allianzen, Websites
+rund um EVE, YouTube-Kanäle und Streams sind willkommen. Bei
 mehreren kommt zuerst ein zufälliges, dann folgen die anderen in Listenreihenfolge alle 8 Sekunden; Wischen
 oder die Punkte blättern weiter. Für ein eigenes Banner ein Bild in 1200 × 200 (PNG, JPG, WebP oder GIF)
 mit einem Link oder einem Chatkanal im Spiel an evecatseye@gmail.com schicken.

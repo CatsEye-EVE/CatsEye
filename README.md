@@ -317,7 +317,8 @@ their biggest alliance.
 
 ## Banners and notices
 
-Corporation and alliance banners sit under the right panel, and at the bottom of the screen on phones.
+Banners sit under the right panel, and at the bottom of the screen on phones. Corporations and alliances,
+EVE websites, YouTube channels and streams are all welcome.
 With several, a random one comes first and the others follow in list order every 8 seconds; swipe or use the
 dots to move on. To have a banner shown, send a 1200 × 200 picture (PNG, JPG, WebP or GIF) with a link or an
 in-game channel to evecatseye@gmail.com.

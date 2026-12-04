@@ -157,7 +157,7 @@
         ['The badge says "40 min ago" instead of LIVE.', 'After 15 minutes the badge shows the age of the data. Press the refresh icon. During ESI\'s daily downtime at 11:00 UTC a refresh can fail, and the map keeps the last data meanwhile.'],
         ['My citadel isn\'t counted as dockable.', 'Structure access can\'t be read without an ESI login, so only NPC stations count by themselves. Use right-click → <b>Mark as dockable</b>.'],
         ['A price has a ! next to it.', 'It is far from the last week\'s real trades, most likely a small troll order.'],
-        ['How do I get my corp\'s banner in the app?', 'Send a 1200×200 picture with a link or an in-game channel to <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
+        ['How do I get a banner in the app?', 'Corporations and alliances, EVE websites, YouTube channels and streams are all welcome. Send a 1200×200 picture with a link or an in-game channel to <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
         ['Where do bugs and ideas go?', 'In-game mail to Enso Mighty, or <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']
       ] }
   ]

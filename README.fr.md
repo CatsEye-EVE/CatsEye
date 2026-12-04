@@ -331,8 +331,8 @@ apparaissent à part, sous le nom de leur plus grande alliance.
 
 ## Bannières et avis
 
-Les bannières de corporations et d’alliances se trouvent sous le panneau de droite, et en bas de l’écran sur
-mobile. S’il y en a plusieurs, une au hasard passe en premier, puis les autres suivent dans l’ordre de la liste
+Les bannières se trouvent sous le panneau de droite, et en bas de l’écran sur mobile. Corporations et
+alliances, sites sur EVE, chaînes YouTube et streams sont les bienvenus. S’il y en a plusieurs, une au hasard passe en premier, puis les autres suivent dans l’ordre de la liste
 toutes les 8 secondes ; glissez ou utilisez les points pour passer. Pour faire afficher une bannière, envoyez
 une image de 1200 × 200 (PNG, JPG, WebP ou GIF) avec un lien ou un canal en jeu à evecatseye@gmail.com.
 

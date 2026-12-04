@@ -157,7 +157,7 @@
         ['La insignia dice «hace 40 min» en vez de EN VIVO.', 'Pasados 15 minutos, la insignia muestra la antigüedad de los datos. Pulsa el icono de actualizar. Durante el mantenimiento diario de ESI a las 11:00 UTC puede fallar, y el mapa usa mientras tanto los últimos datos.'],
         ['Mi ciudadela no cuenta como atracable.', 'El acceso a estructuras no se puede leer sin iniciar sesión en ESI, así que solo las estaciones NPC cuentan por sí solas. Usa clic derecho → <b>Marcar como atracable</b>.'],
         ['Un precio lleva un !', 'Está lejos de las operaciones reales de la última semana; casi seguro es una orden trampa pequeña.'],
-        ['¿Cómo pongo el banner de mi corporación en la app?', 'Envía una imagen de 1200×200 con un enlace o un canal del juego a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
+        ['¿Cómo pongo mi banner en la app?', 'Valen corporaciones y alianzas, webs sobre EVE, canales de YouTube y directos. Envía una imagen de 1200×200 con un enlace o un canal del juego a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
         ['¿Dónde mando fallos e ideas?', 'Por correo dentro del juego a Enso Mighty o a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']
       ] }
   ]

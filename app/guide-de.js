@@ -157,7 +157,7 @@
         ['Statt LIVE steht „vor 40 Min.“ da.', 'Nach 15 Minuten zeigt das Abzeichen das Alter der Daten. Das Aktualisieren-Symbol drücken. Während der täglichen ESI-Downtime um 11:00 UTC kann das scheitern; die Karte nutzt dann die letzten Daten.'],
         ['Meine Zitadelle zählt nicht als andockbar.', 'Zugriffsrechte auf Strukturen sind ohne ESI-Login nicht lesbar, daher zählen nur NPC-Stationen von selbst. Rechtsklick → <b>Als andockbar markieren</b> nutzen.'],
         ['Neben einem Preis steht ein !', 'Er liegt weit weg von den echten Abschlüssen der letzten Woche, meist ein kleiner Lockauftrag.'],
-        ['Wie kommt das Banner meiner Corp in die App?', 'Ein Bild in 1200×200 mit Link oder Chatkanal im Spiel an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a> schicken.'],
+        ['Wie kommt mein Banner in die App?', 'Corporations und Allianzen, Websites rund um EVE, YouTube-Kanäle und Streams sind willkommen. Ein Bild in 1200×200 mit Link oder Chatkanal im Spiel an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a> schicken.'],
         ['Wohin mit Fehlern und Ideen?', 'Per Mail im Spiel an Enso Mighty oder an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']
       ] }
   ]

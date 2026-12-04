@@ -3950,7 +3950,7 @@
     }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
   }
 
-  // corporation and alliance banners and notices from the public site (app/promo.js); the web build reads its own copy
+  // community banners and notices from the public site (app/promo.js); the web build reads its own copy
   function initPromo() {
     if (!window.WCPromo || onClaude) return;
     var web = /\.github\.io$/.test(location.hostname) ? '' : webBase();

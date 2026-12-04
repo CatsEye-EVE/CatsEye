@@ -213,7 +213,7 @@
     'notice.tag': ['공지', 'Notice', 'Объявление', 'お知らせ', 'Hinweis', 'Aviso', 'Avis'],
     'notice.close': ['닫기', 'Close', 'Закрыть', '閉じる', 'Schließen', 'Cerrar', 'Fermer'],
     'notice.more': ['더 보기', 'Read more', 'Читать дальше', '詳細', 'Weiterlesen', 'Leer más', 'Lire plus'],
-    'promo.label': ['콥·얼라이언스 홍보', 'Corporation and alliance banners', 'Баннеры корпораций и альянсов', 'コーポレーション・アライアンスのバナー', 'Banner von Corporations und Allianzen', 'Banners de corporaciones y alianzas', 'Bannières de corporations et d’alliances'],
+    'promo.label': ['커뮤니티 배너', 'Community banners', 'Баннеры сообщества', 'コミュニティのバナー', 'Community-Banner', 'Banners de la comunidad', 'Bannières de la communauté'],
     'promo.channel': ['채널 참가: {0}', 'Join Channel: {0}', 'Подключиться к каналу: {0}', 'チャンネルに参加: {0}', 'Chatkanal beitreten: {0}', 'Unirse al canal: {0}', 'Rejoindre le canal : {0}'],
     'promo.copied': ['채널 이름을 복사했습니다: {0}', 'Channel name copied: {0}', 'Название канала скопировано: {0}', 'チャンネル名をコピーしました: {0}', 'Kanalname kopiert: {0}', 'Nombre del canal copiado: {0}', 'Nom du canal copié : {0}'],
     'adm.tip': ['방어 배율: 누르면 지수가 나옵니다', 'Activity defense multiplier: click for the indices', 'Коэффициент защиты: нажмите, чтобы увидеть индексы', 'アクティビティ防衛乗数: クリックで指数', 'Aktivität-Verteidigungsmultiplikator: klicken für die Indizes', 'Multiplicador de defensa de actividad: haz clic para ver los índices', 'Multiplicateur de défense d’activité : cliquer pour les index'],

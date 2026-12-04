@@ -325,7 +325,8 @@ la lista aparecen por su cuenta, con el nombre de su alianza más grande.
 
 ## Banners y avisos
 
-Los banners de corporaciones y alianzas van bajo el panel derecho y, en el móvil, abajo de la pantalla. Si hay
+Los banners van bajo el panel derecho y, en el móvil, abajo de la pantalla. Valen corporaciones y alianzas,
+webs sobre EVE, canales de YouTube y directos. Si hay
 varios, primero sale uno al azar y los demás siguen en el orden de la lista cada 8 segundos; desliza o usa los
 puntos para pasar. Para que salga tu banner, envía una imagen de 1200 × 200 (PNG, JPG, WebP o GIF) con un
 enlace o un canal del juego a evecatseye@gmail.com.
