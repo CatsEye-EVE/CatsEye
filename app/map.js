@@ -2306,7 +2306,7 @@
         ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
         ctx.setLineDash(b.active ? [] : [3, 3]);
         ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
-        if (b.active) tags.push([s, t('war.tagVs', b.ships, sidePilots(b.sides[0]), sidePilots(b.sides[1])), P.bad, -r - 9]);
+        if (b.active) tags.push([s, warTag(b), P.bad, -r - 9]);
       });
       ctx.setLineDash([]);
       gangsShown().forEach(function (x) { trail(x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
@@ -2369,6 +2369,15 @@
   }
   // a side's pilots: the largest attacker count seen per group, at least one when it lost a ship
   function sidePilots(sd) { return Math.max(sd.pilots, sd.lost ? 1 : 0); }
+  // pilots and ships lost of each side, so a small side that destroyed more does not read as the one that lost
+  function warTag(b) { return t('war.tagVs', sidePilots(b.sides[0]), b.sides[0].lost, sidePilots(b.sides[1]), b.sides[1].lost); }
+  // the side that destroyed more ships (the other side's losses), what it destroyed and what it lost
+  function warSay(b) {
+    var a = b.sides[0], c = b.sides[1];
+    if (a.lost === c.lost) return t('war.sayEven', a.lost);
+    var w = a.lost < c.lost ? a : c, l = w === a ? c : a;
+    return w.lost ? t('war.say', sidePilots(w), l.lost, w.lost) : t('war.sayClean', sidePilots(w), l.lost);
+  }
   // head-to-head board: pilots per side, ships destroyed in the middle, losses below, bar = share of ships lost
   function scoreHtml(b) {
     var lost = (b.sides[0].lost + b.sides[1].lost) || 1;
@@ -2381,7 +2390,7 @@
       '<div class="ws-mid"><span class="ws-vs">vs</span><b class="ws-boom">' + esc(t('war.boom', b.ships)) + '</b>' +
       '<span class="note">' + esc((b.pods ? t('war.pods', b.pods) + ' · ' : '') + iskShort(b.isk)) + '</span></div>' + side(b.sides[1], 1) +
       '<div class="ws-bar" title="' + esc(t('war.barTip')) + '"><span class="s0" style="width:' + Math.round(b.sides[0].lost / lost * 100) + '%"></span>' +
-      '<span class="s1" style="width:' + Math.round(b.sides[1].lost / lost * 100) + '%"></span></div></div>';
+      '<span class="s1" style="width:' + Math.round(b.sides[1].lost / lost * 100) + '%"></span></div><p class="ws-say">' + esc(warSay(b)) + '</p></div>';
   }
   function relatedUrl(b) {
     var d = new Date(b.first), p = function (x) { return ('0' + x).slice(-2); };
@@ -2414,7 +2423,7 @@
       fightHot[b.sys] = now;
       var i = byId[b.sys];
       notify({ key: 'fight:' + b.sys, i: i, title: nm(S[i]) + ' · ' + t('war.fightAlert'),
-        body: t('war.tagVs', b.ships, sidePilots(b.sides[0]), sidePilots(b.sides[1])) + ' · ' + iskShort(b.isk) + ' · ' + sideNames(b.sides[0], 1) + ' / ' + sideNames(b.sides[1], 1), url: relatedUrl(b) });
+        body: warTag(b) + ' · ' + iskShort(b.isk) + ' · ' + sideNames(b.sides[0], 1) + ' / ' + sideNames(b.sides[1], 1) + '\n' + warSay(b), url: relatedUrl(b) });
     });
   }
   function bigKillNote(r, i) {

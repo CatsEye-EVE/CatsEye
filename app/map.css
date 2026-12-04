@@ -999,7 +999,7 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .war-side.s1 .war-bar { background: color-mix(in srgb, var(--bad) 22%, transparent); }
 .war-acts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; font-size: calc(12px * var(--fz)); }
 .war-detail { margin-top: 6px; padding-left: 6px; border-left: 2px solid var(--line2); }
-/* head-to-head board: side A | ships destroyed | side B, bar of ships lost underneath */
+/* head-to-head board: side A | ships destroyed | side B, bar of ships lost and one plain sentence underneath */
 .war-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 8px; align-items: start; margin: 6px 0 2px; }
 .ws-side { min-width: 0; padding-left: 6px; border-left: 3px solid var(--accent); overflow-wrap: anywhere; }
 .ws-side.s1 { padding: 0 6px 0 0; border-left: 0; border-right: 3px solid var(--bad); text-align: right; }
@@ -1014,6 +1014,7 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .ws-bar { grid-column: 1 / -1; display: flex; height: 4px; background: var(--line); }
 .ws-bar .s0 { background: var(--accent); }
 .ws-bar .s1 { background: var(--bad); margin-left: auto; }
+.ws-say { grid-column: 1 / -1; margin: 0; font-size: calc(12px * var(--fz)); color: var(--ink); }
 .war-detail.s0 { border-left-color: var(--accent); }
 .war-detail.s1 { border-left-color: var(--bad); }
 .war-groups { width: 100%; border-collapse: collapse; font-size: calc(12px * var(--fz)); }

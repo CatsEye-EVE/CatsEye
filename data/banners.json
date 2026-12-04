@@ -68,18 +68,18 @@
  ],
  "notices": [
   {
-   "id": "patch-2.16.0",
-   "title": "Cat's Eye 2.16.0",
+   "id": "patch-2.16.1",
+   "title": "Cat's Eye 2.16.1",
    "text": {
-    "ko": "· 시장 동향이 하루 늦은 일별 기록 대신 지타 셀가의 24시간 변동을 보여 줍니다(급등·급락, 히트맵, 주요 시세)\n· 제목 아래에 지타 시세를 받은 시각과 일별 기록의 마지막 날짜를 표시합니다\n· 7일 보기와 거래량 급증은 지금처럼 일별 기록으로 봅니다",
-    "en": "· Market overview: 24-hour changes of the Jita sell price instead of the day-old daily history (movers, heatmap, key prices)\n· The subtitle shows when the Jita prices were read and the last day of the daily history\n· 7 days and volume spikes still use the daily history",
-    "ru": "· Обзор рынка: изменение цены продажи в Жите за 24 часа вместо дневной истории с задержкой в день (лидеры, тепловая карта, ключевые цены)\n· Под заголовком — время цен Житы и последний день дневной истории\n· 7 дней и всплески объёма по-прежнему по дневной истории",
-    "ja": "· 市場動向: 1日遅れの日次履歴ではなく、ジタ売値の24時間変動を表示します(急騰・急落、ヒートマップ、主要相場)\n· 見出しの下にジタの相場を取った時刻と日次履歴の最終日を表示します\n· 7日表示と出来高急増はこれまでどおり日次履歴です",
-    "de": "· Marktüberblick: Änderung des Jita-Verkaufspreises über 24 Std. statt der einen Tag alten Tageshistorie (Bewegungen, Heatmap, Leitpreise)\n· Unter dem Titel stehen die Uhrzeit der Jita-Preise und der letzte Tag der Tageshistorie\n· 7 Tage und Volumenspitzen nutzen weiter die Tageshistorie",
-    "es": "· Panorama del mercado: cambio en 24 horas del precio de venta en Jita en lugar del historial diario con un día de retraso (movimientos, mapa de calor, precios clave)\n· Bajo el título aparecen la hora de los precios de Jita y el último día del historial diario\n· 7 días y los picos de volumen siguen con el historial diario",
-    "fr": "· Aperçu du marché : variation sur 24 heures du prix de vente à Jita au lieu de l’historique quotidien en retard d’un jour (variations, carte de chaleur, prix clés)\n· Sous le titre : l’heure des prix de Jita et le dernier jour de l’historique quotidien\n· 7 jours et les pics de volume restent sur l’historique quotidien"
+    "ko": "· 전투 표시에 편마다 잃은 함선 수를 붙였습니다: \"전투 55명(로스 17) vs 3명(로스 3)\"\n· 전투 카드에 더 많이 잡은 쪽을 한 줄로 적습니다: \"3명 쪽이 17척을 잡고 3척을 잃었습니다.\"\n· 2.16.0: 시장 동향이 지타 셀가의 24시간 변동을 보여 줍니다",
+    "en": "· Fight tags give each side its losses: \"Fight 55 (17 lost) vs 3 (3 lost)\"\n· Fight cards name the side that destroyed more: \"3-pilot side: 17 destroyed, 3 lost\"\n· 2.16.0: the market overview shows 24-hour changes of the Jita sell price",
+    "ru": "· Метки боёв показывают потери каждой стороны: «Бой 55 (потерь 17) на 3 (потерь 3)»\n· Карточка боя называет сторону, которая уничтожила больше: «Сторона из 3: уничтожено 17, потеряно 3»\n· 2.16.0: обзор рынка показывает изменение цены продажи в Жите за 24 часа",
+    "ja": "· 戦闘の表示にそれぞれの側のロスを付けました: 「戦闘 55人(ロス17) vs 3人(ロス3)」\n· 戦闘カードに多く撃破した側を1行で書きます: 「3人の側が17隻を撃破し、3隻を失いました。」\n· 2.16.0: 市場動向がジタ売値の24時間変動を表示します",
+    "de": "· Kampfmarken nennen die Verluste jeder Seite: „Kampf 55 (17 verloren) gegen 3 (3 verloren)“\n· Kampfkarten nennen die Seite, die mehr zerstört hat: „Seite mit 3: 17 zerstört, 3 verloren“\n· 2.16.0: Der Marktüberblick zeigt die Änderung des Jita-Verkaufspreises über 24 Std.",
+    "es": "· Las etiquetas de combate dan las pérdidas de cada bando: «Combate 55 (17 perdidas) vs 3 (3 perdidas)»\n· Las tarjetas de combate nombran al bando que destruyó más: «Bando de 3: 17 destruidas, 3 perdidas»\n· 2.16.0: el panorama del mercado muestra el cambio en 24 horas del precio de venta en Jita",
+    "fr": "· Les étiquettes de combat donnent les pertes de chaque camp : « Combat 55 (17 perdus) contre 3 (3 perdus) »\n· Les cartes de combat nomment le camp qui a détruit le plus : « Camp de 3 : 17 détruits, 3 perdus »\n· 2.16.0 : l’aperçu du marché montre la variation sur 24 heures du prix de vente à Jita"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.16.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.16.1"
   }
  ]
 }
