@@ -3,7 +3,8 @@
    6 s; at most 15 requests a second per IP. Here: at most 3 a second (a PC, the app and a phone can share one IP),
    the past hour filled newest first, and one tab at a time (a lease in localStorage; other tabs read the shared copy).
    Any error stops all requests until the wait is over; repeated network errors (a block without CORS headers looks
-   like one) double the wait up to 15 min.
+   like one) double the wait up to 15 min. Waits get up to 40% random extra and the first start up to 1.5 s, so pages
+   behind one IP (home Wi-Fi, carrier NAT) do not retry together; each 429 within 15 min halves the pace again.
    Row: [sequence, killmail id, time ms, system id, stargate id, x, y, z (m, null when unknown),
          attacker character ids (up to 40), flags (1 = an interdictor or heavy interdictor attacked, 2 = pod)].
    Highsec row (keepHs systems, any location): [sequence, killmail id, time ms, system id, location id,
@@ -39,7 +40,10 @@
   var BLOCKED = 3600000;        // after a 403 (the feed bans an address for an hour)
   var SLOW = 120000;            // after a 429 without Retry-After, doubled per 429 in a row
   var SLOW_MAX = 1800000;
-  var EASY_MS = 900000;         // after a 429 the reading runs at a third of the pace this long
+  var EASY_MS = 900000;         // after a 429 the reading runs at a third of the pace this long, half that again per 429 in it
+  var EASY_SLOW_MAX = 12;       // slowest pace after 429s: one request every 12 steps
+  var JITTER = 0.4;             // waits after an error are stretched by up to this share, so pages behind one IP do not retry together
+  var START_SPREAD = 1500;      // first start delayed by up to this, for pages opened at the same moment behind one IP
   var BACK_MAX = 2500;          // files filled into the past per start
   var MISS_MAX = 25;            // 404s in a row going back = files already expired
   var LEASE_MS = 15000;
@@ -170,7 +174,7 @@
 
   var o = null, st = null, me = Math.random().toString(36).slice(2, 12);
   var on = false, leader = false, inflight = 0, lastStart = 0, timer = 0, leaseTimer = 0, saveTimer = 0, bootTimer = 0;
-  var fwd = 0, fwdBusy = false, fwdAt = 0, gaps = [], backCount = 0, misses = 0, pausedAt = 0, booting = false, fails = 0, busyN = 0, easyUntil = 0;
+  var fwd = 0, fwdBusy = false, fwdAt = 0, gaps = [], backCount = 0, misses = 0, pausedAt = 0, booting = false, fails = 0, busyN = 0, easyUntil = 0, easySlow = 3;
 
   function now() { return o.now ? o.now() : Date.now(); }
   function hidden() { return typeof document !== 'undefined' && document.hidden; }
@@ -250,11 +254,13 @@
     var v = r.headers && r.headers.get ? +r.headers.get('Retry-After') : 0;
     return v > 0 ? Math.min(v * 1000, BLOCKED) : 0;
   }
+  function spread(ms) { return Math.round(ms * (1 + Math.random() * JITTER)); }
   // a 429: wait as told, else SLOW doubled per 429 in a row; read slower for EASY_MS afterwards
   function busy(after) {
     busyN++;
+    easySlow = now() < easyUntil ? Math.min(EASY_SLOW_MAX, easySlow * 2) : 3;
     easyUntil = now() + EASY_MS;
-    halt(after || Math.min(SLOW_MAX, SLOW * Math.pow(2, busyN - 1)), 'busy');
+    halt(spread(after || Math.min(SLOW_MAX, SLOW * Math.pow(2, busyN - 1))), 'busy');
   }
   function get(seq) {
     return (o.fetch || fetch)(BASE + seq + '.json').then(function (r) {
@@ -278,7 +284,7 @@
   function fail() {
     if (st.until > now()) return;   // already waiting
     fails++;
-    halt(Math.min(BLOCKED, RETRY * Math.pow(2, fails - 1)), 'offline');
+    halt(spread(Math.min(BLOCKED, RETRY * Math.pow(2, fails - 1))), 'offline');
   }
   function nextJob() {
     if (st.until > now()) return null;
@@ -296,7 +302,7 @@
     clearTimeout(timer); timer = 0;
     if (!on || !leader || paused()) return;
     while (inflight < PAR) {
-      var wait = lastStart + (o.step || STEP) * (now() < easyUntil ? 3 : 1) - now();
+      var wait = lastStart + (o.step || STEP) * (now() < easyUntil ? easySlow : 1) - now();
       if (wait > 0) { timer = setTimeout(pump, wait); return; }
       var job = nextJob();
       if (!job) {
@@ -369,7 +375,10 @@
     var l = o.get('kfLease'), t = now(), mine = !l || l.id === me || !(l.until > t);
     if (mine && !paused()) {
       o.set('kfLease', { id: me, until: t + LEASE_MS });
-      if (!leader) { leader = true; st = fromStore(); if (o.onChange) o.onChange(); boot(); }
+      if (!leader) {
+        leader = true; st = fromStore(); if (o.onChange) o.onChange();
+        clearTimeout(bootTimer); bootTimer = setTimeout(boot, Math.floor(Math.random() * START_SPREAD));
+      }
     } else if (leader) {
       leader = false; clearTimeout(timer); timer = 0;
     }

@@ -3572,7 +3572,7 @@
       throw e;
     }).then(function (d) { zkErrs = 0; job.ok(d); }, function (e) {
       if (e && e.stop === false) { job.no(e); return; }
-      zkUntil = Date.now() + ZK_WAIT[Math.min(zkErrs++, ZK_WAIT.length - 1)];
+      zkUntil = Date.now() + Math.round(ZK_WAIT[Math.min(zkErrs++, ZK_WAIT.length - 1)] * (1 + Math.random() * 0.4));   // jitter: pages behind one IP retry apart
       var rest = zkq; zkq = [];
       job.no(e); rest.forEach(function (j) { j.no(e); });
     }).then(function () { zkBusy = false; zkPump(); });
