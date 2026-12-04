@@ -48,7 +48,8 @@
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, THERA_ID = 31000005, whAdj = [], pochMax = 0.01, pochDist = null;
   var view = { k: 1, ox: 0, oy: 0 }, W = 0, H = 0, dpr = 1, canvas, ctx, raf = 0;
-  var killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1 };
+  var killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1, crab: 1 };
+  var crabLive = {}, CRAB = 60244;   // system index -> beacon kill rows of the last hour (live feed)
   var isDesktop = !!window.wcDesktop;
   var onClaude = /claude/.test(location.hostname);
 
@@ -180,7 +181,7 @@
   // Everything that comes from WC_LIVE; run again after a refresh.
   function prepLive() {
     alliances = (L.a || []).map(function (a) { return { id: a[0], name: a[1], n: 0, coal: null }; });
-    killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1 };
+    killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1, crab: 1 };
     S.forEach(function (s) {
       var v = L.sov && L.sov[s.id];
       s.sov = v ? { a: v[0] >= 0 ? alliances[v[0]] : null, ai: v[0], f: v[1], adm: v[2], vs: v[3], ve: v[4], dev: (L.dev || {})[s.id] || null } : null;
@@ -189,10 +190,12 @@
       s.fwx = L.fwx ? L.fwx[s.id] || null : null;
       s.k = (L.k && L.k[s.id]) || [0, 0];
       s.lz = (L.lz && L.lz[s.id]) || null;
+      s.cb = (L.cb && L.cb[s.id]) || null;
       s.h = (L.h && L.h[s.id]) || [0, 0, 0, 0];
       s.camp = null; s.pochFrom = s.pochFrom || []; if (s.pochChance == null) s.pochChance = 0;
       killMax.k7 = Math.max(killMax.k7, s.k[0]); killMax.k90 = Math.max(killMax.k90, s.k[1]);
       killMax.ship = Math.max(killMax.ship, s.h[0] + s.h[1]); killMax.npc = Math.max(killMax.npc, s.h[2]); killMax.jump = Math.max(killMax.jump, s.h[3]);
+      if (s.cb) killMax.crab = Math.max(killMax.crab, s.cb[0]);
     });
     fwClasses();
     insPrep();
@@ -952,7 +955,10 @@
   function sy(s) { return s.y * view.k + view.oy; }
 
   // ---------- colours ----------
-  function hourValue(s) { return state.hour === 'npc' ? s.h[2] : state.hour === 'jump' ? s.h[3] : s.h[0] + s.h[1]; }
+  function hourValue(s) { return state.hour === 'crab' ? crabValue(s) : state.hour === 'npc' ? s.h[2] : state.hour === 'jump' ? s.h[3] : s.h[0] + s.h[1]; }
+  // CRAB beacons lost in the last 7 days (killmail archive) plus the ones on the live feed this hour
+  function crabValue(s) { return (s.cb ? s.cb[0] : 0) + (crabLive[s.i] ? crabLive[s.i].length : 0); }
+  function crabOn() { return state.mode === 'h' && state.hour === 'crab'; }
   // activity modes share one log scale for colour and size
   function actInfo() {
     if (state.mode === 'k7') return { v: function (s) { return s.k[0]; }, max: killMax.k7 };
@@ -1284,6 +1290,7 @@
     ring(state.goal, P.bad, 9);
     if (state.toThera) ring(theraEntrance(state.routes.short), HUB.thera.color, 9);
     if (state.fromThera) ring(theraExit(state.routes.short), HUB.thera.color, 9);
+    if (crabOn()) Object.keys(crabLive).forEach(function (i) { if (vis(S[i])) ring(+i, P.accent, 8); });
     ring(state.sel, P.ink, 12);
     ring(state.menu, P.accent, 15);
     if (window.WCDraw && drawReady) { ctx.save(); window.WCDraw.paint(ctx); ctx.restore(); }
@@ -1930,6 +1937,16 @@
     if (!f.until) return t('gc.err');
     return t(f.err === 'blocked' ? 'gc.blocked' : f.err === 'busy' ? 'gc.busy' : 'gc.errAt', fmt(f.until));
   }
+  function crabFeed() {
+    var cut = Date.now() - 3600000, live = {}, max = 1;
+    if (window.WCFeed && window.WCFeed.kills) window.WCFeed.kills().forEach(function (r) {
+      var i = byId[r[3]];
+      if (r[4] === CRAB && i != null && r[2] >= cut) (live[i] = live[i] || []).push(r);
+    });
+    crabLive = live;
+    S.forEach(function (s) { if (s.cb || live[s.i]) max = Math.max(max, crabValue(s)); });
+    killMax.crab = max;
+  }
   function gcFeed() {   // feed rows grouped by system, then by gate
     var by = {};
     if (window.WCFeed) window.WCFeed.rows().forEach(function (r) {
@@ -1938,6 +1955,7 @@
       var c = by[i] = by[i] || {};
       (c[r[4]] = c[r[4]] || []).push({ t: r[2], p: r[5] != null ? [r[5], r[6], r[7]] : null, att: r[8], bubble: !!(r[9] & 1), pod: !!(r[9] & 2) });
     });
+    crabFeed();
     gateCamp = {};
     Object.keys(by).forEach(function (i) { gateCamp[i] = Object.keys(by[i]).map(function (sg) { return { sg: +sg, list: by[i][sg] }; }); });
     fwFeed();
@@ -2104,8 +2122,8 @@
   var esiNames = {}, nameWait = {}, nameBusy = false, shipsP = null, shipN = null;
   var liveTab = 'fights', gangSel = 0, fightOpen = '', gangOpen = 0;
   function liveOn() { return canRefresh() && !!window.WCFeed && !!window.WCWar; }
-  function liveFeed() { return (liveOn() && (state.layers.kills || fightAlert)) || followWatch(); }   // runs the feed
-  function liveRows() { return liveOn() && (state.layers.kills || fightAlert || !uiOff.has('card:live')); }   // keeps every kill row
+  function liveFeed() { return (liveOn() && (state.layers.kills || fightAlert || crabOn())) || followWatch(); }   // runs the feed
+  function liveRows() { return liveOn() && (state.layers.kills || fightAlert || !uiOff.has('card:live') || crabOn()); }   // keeps every kill row
   function followWatch() { return liveOn() && follows.length > 0; }
   function liveBackground() { return alertWatch() || (followAlert && followWatch()) || (fightAlert && liveOn()); }
 
@@ -3744,6 +3762,12 @@
       h += '<dt>' + esc(t('lzRow')) + '</dt><dd>' + (lzHot(s) ? '<span class="lz-tag">' + esc(t('lzTag', s.lz[0])) + '</span> ' +
         esc(t('lzLine', s.lz[1], s.lz[2], s.lz[3])) : esc(t('lzZero'))) + '</dd>';
     }
+    if (s.cb || crabLive[s.i]) {   // CRAB beacons lost here
+      var cl = crabLive[s.i] || [];
+      h += '<dt>' + esc(t('crab.row')) + '</dt><dd>' + (cl.length ? '<b>' + esc(t('crab.live', cl.length)) + '</b> · ' + agoTip(cl[cl.length - 1][2]) + '<br>' : '') +
+        (s.cb ? esc(t('crab.line', s.cb[0], s.cb[1], s.cb[2])) + (s.cb[3] || s.cb[4] ? '<br><span class="note">' + esc(t('crab.owner')) + ' ' +
+          entLink(s.cb[3] || s.cb[4], s.cb[3] ? 'alliance' : 'corporation') + '</span>' : '') : '') + '</dd>';
+    }
     if (s.camp) h += '<dt>' + esc(t('campRow')) + '</dt><dd>' + esc(t('ev.' + s.camp.type)) + ' · ' + esc(when(s.camp.start)) + ' (' + esc(campStatus(s.camp)) + ')<br><span class="note">' +
       (s.camp.def ? esc(s.camp.def.name) + ' · ' : '') + esc(t('score', pct(s.camp.ds), pct(s.camp.as))) + '</span></dd>';
     if (!s.poch && s.pochFrom.length) {
@@ -3889,7 +3913,7 @@
       sum = t('mode.bm');
       h = qTip(t('bmLegend'));
     } else {
-      var act = actInfo(), note = state.mode === 'h' ? t('hourNote', when(L.hAt || L.generated)) : t('killNote');
+      var act = actInfo(), note = crabOn() ? t('crab.note', (L.kills || [])[2] || '-', (L.kills || [])[1] || '-') : state.mode === 'h' ? t('hourNote', when(L.hAt || L.generated)) : t('killNote');
       sum = actTitle();
       var top = S.filter(function (x) { return act.v(x) > 0; }).sort(function (a, b) { return act.v(b) - act.v(a); }).slice(0, 8);
       h = scaleHtml(act) + qTip(note) +
@@ -3946,7 +3970,7 @@
       (c.members.length > held.length ? '<div class="note">' + esc(t('coalNoSov', c.members.length - held.length)) + '</div>' : '') +
       '<button type="button" class="link" data-coal="' + k + '">' + esc(t('coalShow')) + '</button></div></details>';
   }
-  function actTitle() { return state.mode === 'h' ? t('hourTitle', t('hour.' + state.hour)) : t('killTitle', state.mode === 'k7' ? t('d7') : t('d90')); }
+  function actTitle() { return crabOn() ? t('crab.title') : state.mode === 'h' ? t('hourTitle', t('hour.' + state.hour)) : t('killTitle', state.mode === 'k7' ? t('d7') : t('d90')); }
   // Colour bar with real values at its ends and middle, and circle sizes for four steps of the same scale.
   function scaleHtml(act) {
     return '<div class="ramp" style="background:linear-gradient(90deg,' + HEAT.join(',') + ')"></div>' +
@@ -3962,7 +3986,7 @@
     box.classList.toggle('folded', !!state.legendFold);
     box.setAttribute('aria-expanded', String(!state.legendFold));
     box.innerHTML = '<div class="ml-title">' + esc(actTitle()) + '</div>' + scaleHtml(act) +
-      '<div class="ml-note">' + esc(t('sizeNote')) + (state.mode === 'h' && L.hAt ? ' · ' + esc(t('ml.hourAt', when(L.hAt), hm(Date.parse(L.hAt) + 3600000))) : '') + '</div>';
+      '<div class="ml-note">' + esc(t('sizeNote')) + (crabOn() ? ' · ' + esc(t('crab.ml')) : state.mode === 'h' && L.hAt ? ' · ' + esc(t('ml.hourAt', when(L.hAt), hm(Date.parse(L.hAt) + 3600000))) : '') + '</div>';
     box.hidden = false;
   }
 
@@ -4567,7 +4591,7 @@
         if (on && LAYER_CARD[l]) showCard(LAYER_CARD[l]);
       });
     });
-    $('hourSel').addEventListener('change', function () { state.hour = this.value; save('hour', state.hour); renderLegend(); draw(); });
+    $('hourSel').addEventListener('change', function () { state.hour = this.value; save('hour', state.hour); crabFeed(); renderLegend(); draw(); gcRun(); });
     function foldLegend() { state.legendFold = !state.legendFold; save('legendFold', state.legendFold); renderMapLegend(); }
     $('mapLegend').addEventListener('click', foldLegend);
     $('mapLegend').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); foldLegend(); } });

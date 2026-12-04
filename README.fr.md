@@ -61,7 +61,7 @@ calcul du tableau.
 
 | Partie | Ce qu’on y trouve |
 |---|---|
-| [Carte](#carte) | Couleurs selon la sécurité, la souveraineté, les coalitions, la guerre de faction, les pilotes sur des killmails ou la dernière heure |
+| [Carte](#carte) | Couleurs selon la sécurité, la souveraineté, les coalitions, la guerre de faction, les pilotes sur des killmails, la dernière heure ou les balises CRAB |
 | [Itinéraires](#itinéraires) | Itinéraire le plus court et plus sûr, liste à éviter, raccourcis par Turnur et Thera, Thera comme départ ou destination |
 | [Gatecamps](#gatecamps) | Le flux de kills en direct de zKillboard : gatecamps en low et null, ganks en highsec, en rouge là où ça se passe maintenant, alertes pour vos signets |
 | [Kills en direct](#kills-et-combats-en-direct) | Tous les kills de joueurs de la dernière heure sur la carte, les combats en cours avec les deux camps, les gangs en roaming le long de leur trajet et une alerte si l’un d’eux est près de votre itinéraire |
@@ -95,7 +95,7 @@ uniquement.
 | Souveraineté | L’alliance qui détient le système |
 | Coalitions | Territoire de la coalition, un nom par zone continue |
 | Kills 7 j / 90 j | Pilotes distincts sur les killmails |
-| Dernière heure | Vaisseaux détruits, PNJ détruits ou sauts (ESI) |
+| Dernière heure | Vaisseaux détruits, PNJ détruits ou sauts (ESI), ou balises CRAB : où une Balise d’analyse de renégats de CONCORD a été détruite d’après les killmails sur 7 jours, anneau clair pour la dernière heure du flux en direct |
 | FW | Faction occupante |
 | Signets | Vos propres couleurs et notes |
 
@@ -254,7 +254,7 @@ carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
 |---|---|
 | Installations | Planètes par type, lunes, ceintures d’astéroïdes |
 | Stations PNJ | Services (réparation, équipement, clonage, retraitement en %, marché, usine, laboratoire, magasin PL et plus) et agents de mission : sécurité de niveau 1 à 5 avec leur nombre, distribution et extraction minière |
-| Activité | Dernière heure, pilotes distincts sur les killmails sur 7 et 90 jours, sauts jusqu’aux hubs |
+| Activité | Dernière heure, pilotes distincts sur les killmails sur 7 et 90 jours, sauts jusqu’aux hubs, balises CRAB détruites et qui les fait |
 | Souveraineté | Propriétaire et ADM. Un clic sur l’ADM montre l’index militaire, l’index de souveraineté et l’index stratégique, la date de début de la revendication et si c’est la capitale de l’alliance |
 | Heures des kills | Carte de chaleur jour × heure de zKillboard en heure EVE, les alliances et corporations qui tuent le plus, les portails avec le plus de kills |
 | Liens | Les noms d’alliances, de corporations et de lieux ouvrent zKillboard. À côté du détenteur de la souveraineté, Dotlan et EveWho ; en bas, la ligne Autres outils : système et carte de la région sur Dotlan, zKillboard |

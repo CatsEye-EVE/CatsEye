@@ -48,6 +48,8 @@ WC_LIVE
   f   {factionId: names}
   k / kc / kr / ka  {systemId / constellationId / regionId / allianceIdx: [killers7, killers90]}
   lz  {systemId: [killmails with a Lancer, Lancer attacking, Lancer lost, last day]} over lzd = [first day, last day]
+  cb  {systemId: [CRAB beacons lost 7 days, 90 days, last day, owner allianceId|0, owner corporationId]} (CONCORD
+       Rogue Analysis Beacon killmails; owner = the corporation that lost the most there in 90 days)
   bm  [[systemId, colour, note]] default bookmarks
   camp [[systemId, eventType, defenderIdx|-1, startUTC, defenderScore, attackersScore]]
   h   {systemId: [shipKills, podKills, npcKills, jumps]} last hour (ESI), hAt: its time
@@ -92,6 +94,7 @@ ESI_Q = '?compatibility_date=2026-11-19'
 
 # blocs estimated from 90 days of co-attacks (2026-08-30..11-27), not an official blue list
 COALITIONS = ROOT / 'data' / 'coalitions.json'
+CRAB = 60244   # CONCORD Rogue Analysis Beacon
 
 # Default bookmarks: the four empires' trade hubs. The page keeps each viewer's own list.
 BOOKMARKS = [
@@ -322,6 +325,7 @@ def build_live(static, systems, faction_ko, killer_cache):
     co_raw = {'n': {}, 'p': []}
     meta_k = None
     lz, meta_lz = {}, None
+    cb = {}
     if killer_cache:
         import killers
         days = sorted(dt.date.fromisoformat(f[3:13]) for f in os.listdir(killer_cache) if f.endswith('.jsonl.gz'))
@@ -348,6 +352,17 @@ def build_live(static, systems, faction_ko, killer_cache):
                 r = lz.setdefault(km[2], [0, 0, 0, ''])
                 r[0] += 1; r[1] += att; r[2] += vic; r[3] = max(r[3], km[1][:10])
         meta_lz = [str(d30[0]), str(last)] if lancers else None
+        # CRAB beacons: the owner usually destroys its beacon when the run ends, so a beacon killmail marks a run
+        own = {}
+        for km in killers.load(killer_cache, d90):
+            if km[3][3] == CRAB and km[2] in systems:
+                r = cb.setdefault(km[2], [0, 0, '', 0, 0])
+                r[1] += 1; r[0] += km[1][:10] >= str(d7[0]); r[2] = max(r[2], km[1][:10])
+                o = own.setdefault(km[2], {})
+                key = (km[3][2] or 0, km[3][1] or 0)
+                o[key] = o.get(key, 0) + 1
+        for sid, o in own.items():
+            cb[sid][3], cb[sid][4] = max(o, key=o.get)
         co_raw = killers.coattack(killers.load(killer_cache, d90), min_pair=15, min_share=0.15)
         in_pairs = {x for p in co_raw['p'] for x in p[:2]}
         ally_ids = sorted(set(ally_ids) | {a for a, v in ka_raw.items() if v[1] >= 50} | in_pairs)
@@ -428,6 +443,7 @@ def build_live(static, systems, faction_ko, killer_cache):
         'ins': extra.get('ins'),
         'k': k, 'kc': kc, 'kr': kr,
         'lz': lz, 'lzd': meta_lz,
+        'cb': cb,
         'ka': {ai[a]: v for a, v in ka_raw.items() if a in ai},
         'bm': [[name_to_id[n], color, note] for n, color, note in BOOKMARKS if n in name_to_id],
         'camp': [[c['solar_system_id'], c.get('event_type', ''), ai.get(c.get('defender_id'), -1), c.get('start_time', ''),

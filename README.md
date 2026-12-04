@@ -59,7 +59,7 @@ the table counts it.
 
 | Area | What you get |
 |---|---|
-| [Map](#map) | Colours by security, sovereignty, coalitions, faction warfare, pilots on killmails or the last hour |
+| [Map](#map) | Colours by security, sovereignty, coalitions, faction warfare, pilots on killmails, the last hour or CRAB beacons |
 | [Routes](#routes) | Shortest and safer routes, avoid list, Turnur/Thera shortcuts, Thera as a destination |
 | [Gate camps](#gate-camps) | zKillboard's live kill feed: camped gates in low and null, ganks in highsec, red where it is happening now, alerts for your bookmarks |
 | [Live kills](#live-kills-and-fights) | Every player kill of the last hour on the map, fights as they happen with both sides, roaming gangs drawn along their path, a warning when one is near your route |
@@ -92,7 +92,7 @@ With FW off, FW alerts and the FW rows of the system card stop too. The choice i
 | Sovereignty | The holding alliance |
 | Coalitions | Coalition territory, one label per stretch of land |
 | 7d / 90d kills | Distinct pilots on killmails |
-| Last hour | Ship kills, NPC kills or jumps (ESI) |
+| Last hour | Ship kills, NPC kills or jumps (ESI), or CRAB beacons: where a CONCORD Rogue Analysis Beacon was destroyed on killmails over 7 days, bright ring for the live feed's last hour |
 | FW | Occupying faction |
 | Bookmarks | Your own colours and notes |
 
@@ -246,7 +246,7 @@ map follow the one you pick. Every stop shows its NPC stations.
 |---|---|
 | Facilities | Planets by type, moons, belts |
 | NPC stations | Services (repair, fitting, cloning, reprocessing %, market, factory, lab, LP store and more) and mission agents: security L1 to L5 with counts, distribution and mining |
-| Activity | Last hour, distinct pilots on killmails over 7 and 90 days, jumps to the trade hubs |
+| Activity | Last hour, distinct pilots on killmails over 7 and 90 days, jumps to the trade hubs, CRAB beacons destroyed and who runs them |
 | Sovereignty | Holder and ADM. Click ADM for the military, industry and strategic index, the day the claim began and whether it is the alliance capital |
 | Kill times | Weekday by hour heatmap from zKillboard in EVE time, the alliances and corporations doing the killing, the gates with the most kills |
 | Links | Alliance, corporation and place names open zKillboard. Dotlan and EveWho next to the sovereignty holder; the Other tools row at the bottom: Dotlan system, Dotlan region map, zKillboard |

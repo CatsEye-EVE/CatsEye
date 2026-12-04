@@ -68,18 +68,18 @@
  ],
  "notices": [
   {
-   "id": "patch-2.12.0",
-   "title": "Cat's Eye 2.12.0",
+   "id": "patch-2.13.0",
+   "title": "Cat's Eye 2.13.0",
    "text": {
-    "ko": "· 항성계를 누르면 옆에 실시간 킬 카드: 전투, 최근 킬, 지나간 갱\n· 팩션워페어와 반란이 위쪽 버튼 두 개로\n· 콥·얼라 앞에 [티커], 추적 대상마다 선 색 고르기\n· 경로 항성계마다 지난 1시간 킬과 zKillboard 링크\n· 앱 받기에서 윈도우·맥·리눅스 선택",
-    "en": "· Click a system for a live card beside it: fight, latest kills, gangs\n· FW and Insurgencies are two top-bar buttons\n· [TICK] before corporation and alliance names, a colour per tracked name\n· Every system on a route with last-hour kills and a zKillboard link\n· Desktop app menu: Windows, macOS, Linux",
-    "ru": "· Нажмите систему: рядом карточка с боем, последними киллами и роумами\n· ФВ и Интервенции — две кнопки вверху\n· [TICK] перед корпорациями и альянсами, свой цвет для каждой цели слежки\n· Все системы маршрута с киллами за час и ссылкой на zKillboard\n· Меню приложения: Windows, macOS, Linux",
-    "ja": "· システムをクリックすると横にライブカード: 戦闘、最近のキル、ギャング\n· FWと反乱が上の2つのボタンに\n· コーポ・アライアンスの前に[ティッカー]、追跡ごとに線の色\n· ルート上の各システムに直近1時間のキルとzKillboardリンク\n· アプリのメニューで Windows・macOS・Linux を選択",
-    "de": "· Ein Klick auf ein System zeigt daneben Kampf, letzte Kills und Gangs\n· FW und Aufstände sind zwei Knöpfe oben\n· [TICK] vor Corporations und Allianzen, eine Farbe pro verfolgtem Namen\n· Jedes System der Route mit Kills der letzten Stunde und zKillboard-Link\n· Desktop-App-Menü: Windows, macOS, Linux",
-    "es": "· Al pulsar un sistema, una ficha en vivo a su lado: combate, últimas muertes, gangs\n· FW e Insurgencias son dos botones arriba\n· [TICK] delante de corporaciones y alianzas, un color por nombre seguido\n· Cada sistema de la ruta con muertes de la última hora y enlace a zKillboard\n· Menú de la app: Windows, macOS, Linux",
-    "fr": "· Un clic sur un système ouvre à côté une fiche en direct : combat, derniers kills, gangs\n· FW et Insurrections sont deux boutons en haut\n· [TICK] devant corporations et alliances, une couleur par nom suivi\n· Chaque système de l’itinéraire avec les kills de la dernière heure et un lien zKillboard\n· Menu de l’app : Windows, macOS, Linux"
+    "ko": "· '1시간' 목록에 CRAB 비컨: 지난 7일 비컨이 부서진 항성계\n· 밝은 테두리는 지난 1시간 실시간 피드에 올라온 비컨\n· 항성계 정보에 7일·90일 비컨 수와 주로 도는 콥·얼라\n· LIVE 창에 서버 시각과 한국 시각을 같이 표시",
+    "en": "· CRAB beacons in the 'Last hour' list: systems where beacons were destroyed over 7 days\n· Bright ring: a beacon on the live feed in the last hour\n· System info: beacons over 7 and 90 days and who runs them most\n· LIVE window shows your local clock beside server time",
+    "ru": "· Маяки CRAB в списке «За час»: системы, где за 7 дней уничтожали маяки\n· Яркое кольцо: маяк в живой ленте за последний час\n· В сведениях о системе маяки за 7 и 90 дней и кто их проходит\n· В окне LIVE местное время рядом с серверным",
+    "ja": "· 「直近1時間」の一覧にCRABビーコン: 直近7日にビーコンが破壊されたシステム\n· 明るい輪は直近1時間のライブフィードに出たビーコン\n· システム情報に7日・90日のビーコン数と主に回すコープ・アライアンス\n· LIVEウィンドウにサーバー時刻と日本時間を表示",
+    "de": "· CRAB-Beacons in der Liste „Letzte Stunde“: Systeme mit zerstörten Beacons in 7 Tagen\n· Heller Ring: ein Beacon im Live-Feed der letzten Stunde\n· Systeminfo: Beacons über 7 und 90 Tage und wer sie meist fliegt\n· Das LIVE-Fenster zeigt die Ortszeit neben der Serverzeit",
+    "es": "· Balizas CRAB en la lista «Última hora»: sistemas con balizas destruidas en 7 días\n· Anillo brillante: una baliza en el feed en vivo de la última hora\n· Información del sistema: balizas en 7 y 90 días y quién las hace más\n· La ventana LIVE muestra la hora local junto a la del servidor",
+    "fr": "· Balises CRAB dans la liste « Dernière heure » : systèmes où des balises ont été détruites sur 7 jours\n· Anneau clair : une balise dans le flux en direct de la dernière heure\n· Infos du système : balises sur 7 et 90 jours et qui en fait le plus\n· La fenêtre LIVE affiche l’heure locale à côté de l’heure du serveur"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.12.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.13.0"
   }
  ]
 }

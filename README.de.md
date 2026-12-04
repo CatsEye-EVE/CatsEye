@@ -60,7 +60,7 @@ Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rec
 
 | Bereich | Inhalt |
 |---|---|
-| [Karte](#karte) | Farben nach Sicherheit, Souveränität, Koalitionen, Fraktionskrieg, Piloten auf Killmails oder der letzten Stunde |
+| [Karte](#karte) | Farben nach Sicherheit, Souveränität, Koalitionen, Fraktionskrieg, Piloten auf Killmails, der letzten Stunde oder CRAB-Beacons |
 | [Routen](#routen) | Kürzeste und sicherere Route, Meideliste, Abkürzungen über Turnur und Thera, Thera als Start oder Ziel |
 | [Gatecamps](#gatecamps) | Der Live-Kill-Feed von zKillboard: Gatecamps in Low- und Nullsec, Ganks im Highsec, rot, wo es gerade passiert, Meldungen für Lesezeichen |
 | [Live-Kills](#live-kills-und-kämpfe) | Jeder Spielerkill der letzten Stunde auf der Karte, laufende Kämpfe mit beiden Seiten, Roaming-Gangs entlang ihres Wegs und eine Warnung, wenn eine nahe der Route ist |
@@ -94,7 +94,7 @@ auch FW-Meldungen und die FW-Zeilen der Systemkarte. Die Auswahl bleibt nur auf 
 | Souveränität | Die besitzende Allianz |
 | Koalitionen | Gebiet der Koalition, ein Name pro zusammenhängendem Gebiet |
 | 7-/90-Tage-Kills | Verschiedene Piloten auf Killmails |
-| Letzte Stunde | Schiffsabschüsse, NPC-Abschüsse oder Sprünge (ESI) |
+| Letzte Stunde | Schiffsabschüsse, NPC-Abschüsse oder Sprünge (ESI), oder CRAB-Beacons: wo laut Killmails der letzten 7 Tage ein CONCORD Rogue Analysis Beacon zerstört wurde, heller Ring für die letzte Stunde im Live-Feed |
 | FW | Besetzende Fraktion |
 | Lesezeichen | Eigene Farben und Notizen |
 
@@ -251,7 +251,7 @@ Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-St
 |---|---|
 | Einrichtungen | Planeten nach Typ, Monde, Asteroidengürtel |
 | NPC-Stationen | Dienste (Reparatur, Ausrüstung, Klonen, Aufbereitung in %, Markt, Fabrik, Labor, LP-Shop und mehr) und Missionsagenten: Sicherheit L1 bis L5 mit Anzahl, Vertrieb und Bergbau |
-| Aktivität | Letzte Stunde, verschiedene Piloten auf Killmails über 7 und 90 Tage, Sprünge zu den Handelshubs |
+| Aktivität | Letzte Stunde, verschiedene Piloten auf Killmails über 7 und 90 Tage, Sprünge zu den Handelshubs, zerstörte CRAB-Beacons und wer sie fliegt |
 | Souveränität | Besitzer und ADM. Ein Klick auf ADM zeigt Militär-, Industrie- und Strategieindex, den Tag, seit dem das System gehalten wird, und ob es der Allianz-Hauptsitz ist |
 | Uhrzeiten der Kills | Heatmap Wochentag × Stunde von zKillboard in EVE-Zeit, die Allianzen und Corporations mit den meisten Kills, die Tore mit den meisten Kills |
 | Links | Namen von Allianzen, Corporations und Orten öffnen zKillboard. Neben dem Souveränitätshalter Dotlan und EveWho, unten die Zeile Andere Tools: Dotlan-System, Dotlan-Regionskarte, zKillboard |

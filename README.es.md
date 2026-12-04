@@ -59,7 +59,7 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 
 | Apartado | Qué ofrece |
 |---|---|
-| [Mapa](#mapa) | Colores por seguridad, soberanía, coaliciones, guerra de facciones, pilotos en killmails o la última hora |
+| [Mapa](#mapa) | Colores por seguridad, soberanía, coaliciones, guerra de facciones, pilotos en killmails, la última hora o balizas CRAB |
 | [Rutas](#rutas) | Ruta más corta y más segura, lista de sistemas a evitar, atajos por Turnur y Thera, Thera como inicio o destino |
 | [Gatecamps](#gatecamps) | El feed de muertes en vivo de zKillboard: gatecamps en low y null, ganks en highsec, en rojo donde está pasando ahora, avisos para tus marcadores |
 | [Muertes en vivo](#muertes-y-combates-en-vivo) | Todas las muertes de jugadores de la última hora en el mapa, combates en curso con ambos bandos, gangs en roaming a lo largo de su camino y un aviso si hay uno cerca de tu ruta |
@@ -94,7 +94,7 @@ dispositivo.
 | Soberanía | La alianza propietaria |
 | Coaliciones | Territorio de la coalición, un nombre por cada zona continua |
 | Muertes 7 d / 90 d | Pilotos distintos en killmails |
-| Última hora | Naves destruidas, NPC destruidos o saltos (ESI) |
+| Última hora | Naves destruidas, NPC destruidos o saltos (ESI), o balizas CRAB: dónde se destruyó una Baliza de análisis rebelde de CONCORD según los killmails de 7 días, anillo brillante para la última hora del feed en vivo |
 | FW | Facción ocupante |
 | Marcadores | Tus propios colores y notas |
 
@@ -249,7 +249,7 @@ siguen la ruta elegida. Cada parada muestra sus estaciones NPC.
 |---|---|
 | Instalaciones | Planetas por tipo, lunas, cinturones de asteroides |
 | Estaciones NPC | Servicios (reparación, equipamiento, clonación, reprocesamiento en %, mercado, fábrica, laboratorio, tienda de PL y más) y agentes de misión: seguridad de nivel 1 a 5 con su número, distribución y minería |
-| Actividad | Última hora, pilotos distintos en killmails en 7 y 90 días, saltos hasta los hubs comerciales |
+| Actividad | Última hora, pilotos distintos en killmails en 7 y 90 días, saltos hasta los hubs comerciales, balizas CRAB destruidas y quién las hace |
 | Soberanía | Propietario y ADM. Un clic en ADM muestra los índices militar, de industria y estratégico, el día desde el que se posee y si es la capital de la alianza |
 | Horas de muertes | Mapa de calor de día × hora de zKillboard en hora EVE, las alianzas y corporaciones que más matan, los portales con más muertes |
 | Enlaces | Los nombres de alianzas, corporaciones y lugares abren zKillboard. Junto al dueño de la soberanía, Dotlan y EveWho; abajo, la fila Otras herramientas: sistema y mapa de la región en Dotlan, zKillboard |

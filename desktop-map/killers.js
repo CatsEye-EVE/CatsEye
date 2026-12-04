@@ -9,6 +9,7 @@ const BASE = 'https://data.everef.net/killmails';
 // co-attack thresholds (see tools/killers.py)
 const CO_MIN_KILLS = 30, CO_MIN_PAIR = 15, CO_MIN_SHARE = 0.15;
 const DAY = 86400000;
+const CRAB = 60244;   // CONCORD Rogue Analysis Beacon
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 function compact(km) {
@@ -76,6 +77,7 @@ async function update(opts, onProgress) {
   const lancers = new Set(opts.lancers || []);
   const in30 = new Set(have.filter((d) => Date.parse(d) > Date.parse(last) - 30 * DAY));
   const lz = {};   // systemId -> [killmails with a Lancer Dreadnought, attacking, lost, last day], 30 days
+  const cb = {}, cbOwn = {};   // systemId -> [CRAB beacons lost in 7 days, 90 days, last day, owner alliance, owner corporation]
   const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
   for (const d of in90) {
     const rows = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, `km-${d}.json.gz`))).toString('utf8'));
@@ -84,6 +86,12 @@ async function update(opts, onProgress) {
       if (month && systems[km[2]]) {
         const la = km[4].some((a) => lancers.has(a[3])), lv = lancers.has(km[3][3]);
         if (la || lv) { const r = lz[km[2]] || (lz[km[2]] = [0, 0, 0, '']); r[0]++; if (la) r[1]++; if (lv) r[2]++; if (d > r[3]) r[3] = d; }
+      }
+      if (km[3][3] === CRAB && systems[km[2]]) {
+        const r = cb[km[2]] || (cb[km[2]] = [0, 0, '', 0, 0]);
+        r[1]++; if (week) r[0]++; if (d > r[2]) r[2] = d;
+        const o = cbOwn[km[2]] || (cbOwn[km[2]] = new Map()), key = (km[3][2] || 0) + ',' + (km[3][1] || 0);
+        o.set(key, (o.get(key) || 0) + 1);
       }
       const att = [...new Set(km[4].map((a) => a[2]).filter(Boolean))].sort((a, b) => a - b);
       for (let x = 0; x < att.length; x++) {
@@ -108,6 +116,12 @@ async function update(opts, onProgress) {
     for (const [key, set] of m90[name]) { const w = m7[name].get(key); out[key] = [w ? w.size : 0, set.size]; }
     return out;
   };
+  for (const sid of Object.keys(cbOwn)) {
+    let best = null, n = 0;
+    for (const [key, c] of cbOwn[sid]) if (c > n) { best = key; n = c; }
+    const [al, corp] = best.split(',').map(Number);
+    cb[sid][3] = al; cb[sid][4] = corp;
+  }
   const co = { n: {}, p: [] };
   for (const [key, shared] of coPair) {
     const [a, b] = key.split(',').map(Number);
@@ -117,7 +131,7 @@ async function update(opts, onProgress) {
     co.n[a] = na; co.n[b] = nb;
   }
   return { k: pack('k'), kc: pack('kc'), kr: pack('kr'), ka: pack('ka'), co, meta: [in90[0], last, [...in7].sort()[0]],
-    lz, lzd: lancers.size ? [[...in30].sort()[0], last] : null };
+    lz, lzd: lancers.size ? [[...in30].sort()[0], last] : null, cb };
 }
 
 module.exports = { update, compact };

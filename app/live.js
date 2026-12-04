@@ -280,6 +280,7 @@
       k: K ? K.k : prev.k || {},
       lz: K ? K.lz || {} : prev.lz || {},
       lzd: K ? K.lzd || null : prev.lzd || null,
+      cb: K && K.cb ? K.cb : prev.cb || {},
       kc: K ? K.kc : prev.kc || {},
       kr: K ? K.kr : prev.kr || {},
       ka: ka,
