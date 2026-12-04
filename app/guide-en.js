@@ -6,7 +6,7 @@
     { id: 'start', h: 'Getting started',
       p: ['Cat\'s Eye comes as a web page that needs no install and as a desktop app for Windows, macOS and Linux that reads 90 days of killmails on your own PC. Both look the same.'],
       list: [
-        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, bookmarks) and the layers (gate camps and ganks, live kills, Thera, Turnur, sov fights, Pochven exits).',
+        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, insurgencies, bookmarks) and the layers (gate camps and ganks, live kills, Thera, Turnur, sov fights, Pochven exits).',
         'At the <b>top right</b>, the LIVE badge says how fresh the data is; click it for the time each part is from and the server time (EVE). The person icon with a number is how many people have Cat\'s Eye open, the two-person icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> stacks windows such as the system card, the route and the jump route. The buttons at its top take you straight to a window.'
@@ -18,7 +18,7 @@
         'Type the start in the <b>Start</b> box of the route window, or right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. The search box at the top finds a system too; on a PC the <b>/</b> key jumps there. <b>?</b> opens the list of keys and mouse actions.',
         'Do the same for the destination: type it in the <b>Goal</b> box, or right-click the system and choose <b>Set as destination</b>.',
         'The route window shows the shortest route and a safer one. The safer route counts every lowsec, nullsec or wormhole system it enters as 10,000 jumps, so it only goes there when nothing else connects.',
-        'Under each route, a row of squares shows every system from start to goal in its security colour; a red ring marks a camp and a bar a wormhole step. Click a square to open that system.',
+        'Under each route, a row of squares shows every system from start to goal in its security colour; a red ring marks a camp and a bar a wormhole step. Click a square to open that system. <b>Systems on the route</b> below it lists each one with ESI\'s ship and capsule kills of the last hour and a zKillboard link.',
         'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>.',
         '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord. <b>Copy link</b> gives an address that opens the same route for whoever clicks it; the same button in the system card opens that system. The link also carries the jump ship, JDC, wormhole size and avoided systems, and Copy as text ends with the same link.'
       ],
@@ -46,19 +46,20 @@
       ],
       tip: 'Names go only to CCP\'s ESI to look up their affiliation and are not stored anywhere.' },
     { id: 'live', h: 'Live kills and fights',
-      p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost.'],
+      p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost. Switching the layer on also opens the <b>Live kills</b> window; <b>Reading the map</b> at its top explains every mark.'],
       list: [
-        '<b>Fights</b>: six or more ships lost in one system with no gap over 10 minutes, and losses on both sides, make a fight; one-sided losses need 15 ships. A fight in progress gets a red ring and a "Fight N" tag. Open it in the <b>Live fights</b> window for both sides\' alliances and corporations, pilot counts, ships and ISK lost, and the zKill battle report.',
-        '<b>Roaming gangs</b>: the same pilots on several killmails within 45 minutes form one gang. A gang with kills in two or more systems is drawn as a path with an arrow. Up to 10 gangs that moved in the last 30 minutes are shown; <b>Show on map</b> in the list highlights one.',
+        '<b>Card beside a system</b>: click a system with kills in the last hour and a card opens next to it with the fight there, the latest five kills (the victim\'s corporation and the attacker count) and the gangs that passed through. <b>Open in Live kills</b> at its bottom shows the same in the window. On a phone the card sits at the bottom of the map.',
+        '<b>Fights</b>: six or more ships lost in one system with no gap over 10 minutes, and losses on both sides, make a fight; one-sided losses need 15 ships. A fight in progress gets a red ring and a "Fight, N lost" tag, N being the ships destroyed so far. Open it in the <b>Fights</b> tab of the <b>Live kills</b> window for both sides\' alliances and corporations, pilot counts, ships and ISK lost, and the zKill battle report.',
+        '<b>Roaming gangs</b>: the same pilots on several killmails within 45 minutes form one gang. A gang with kills in two or more systems is drawn as a path with an arrow. Its tag gives the pilots, "Gang of 5", or "Solo" for one pilot. Up to 10 gangs that moved in the last 30 minutes are shown; <b>Show on map</b> in the list highlights one.',
         '<b>Route warning</b>: a roaming gang on your route or within 3 jumps of it adds a red <b>Roaming gang nearby</b> line to the route window.',
         '<b>Big kills</b>: kills over 1B ISK collect in the <b>Big kills</b> tab; over 20B ISK they also show in the alert list for 5 minutes.',
-        '<b>Big fight alert</b>: switch it on in the Live fights window to hear about fights over 30 ships or 20B ISK.'
+        '<b>Big fight alert</b>: switch it on in the Live kills window to hear about fights over 30 ships or 20B ISK.'
       ],
       tip: 'Works in the web version and the app. On first open it fills the last hour from the newest kill backwards.' },
     { id: 'track', h: 'Tracking pilots, corporations and alliances',
       steps: [
         'Type the full name of a character, corporation or alliance into the <b>Tracking</b> window and press <b>Track</b>. The <b>Track</b> button next to names in the fight and gang lists does the same. Up to 50 can be tracked.',
-        'When they show up on a killmail, kills and losses collect in the list and the map links the systems they passed with a blue line. The log keeps 24 hours.',
+        'When they show up on a killmail, kills and losses collect in the list and the map links the systems they passed with a line in that name\'s colour; the colour square next to the name changes it. The log keeps 24 hours.',
         'Switch on <b>Alert me when they show up on a killmail</b> for browser or app notifications. Alerts for the same name are grouped, one every 5 minutes.'
       ],
       tip: 'Only killmails are known: not whether they are online or where they are now. The list and its log stay on this device and hold only killmails read while the page or app was open.' },
@@ -98,7 +99,7 @@
         '<b>Security</b>, <b>Sovereignty</b> and <b>Coalitions</b> colour the map by area. Coalition mode places alliances by who they shared killmails with over 90 days.',
         '<b>7d kills</b>, <b>90d kills</b> and <b>Last hour</b> show activity as bigger, redder circles. The scale in the lower left gives the real numbers.',
         '<b>FW</b> shows occupiers and how close each system is to flipping; <b>Bookmarks</b> shows only the colours you set.',
-        'Picking the FW mode opens the <b>Faction warfare</b> window; the buttons at its top switch between <b>Occupancy</b> and <b>Insurgencies</b>. Occupancy shows where militias are fighting now (red ring: 15 min, dashed amber: 1 hour), victory point changes from the 30-minute ESI updates (triangles), warzone totals and militia corporations. Insurgencies shows the corruption and suppression stages and the Forward Operating Bases of the Angel Cartel and the Guristas Pirates.',
+        '<b>FW</b> and <b>Insurgencies</b> are two buttons in the top bar, and either one opens the <b>Faction warfare</b> window. The switch at the top of that window does the same thing. Occupancy shows where militias are fighting now (red ring: 15 min, dashed amber: 1 hour), victory point changes from the 30-minute ESI updates (triangles), warzone totals and militia corporations. Insurgencies shows the corruption and suppression stages and the Forward Operating Bases of the Angel Cartel and the Guristas Pirates.',
         'In the legend window, click a coalition or alliance row to switch its colour off and on.'
       ],
       img: ['modes'] },

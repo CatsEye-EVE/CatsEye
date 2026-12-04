@@ -49,6 +49,7 @@
         <button type="button" class="mode" data-mode="k90" role="radio" data-t="mode.k90">90d kills</button>
         <button type="button" class="mode" data-mode="h" role="radio" data-t="mode.h">Last hour</button>
         <button type="button" class="mode" data-mode="fw" role="radio" data-t="mode.fw">FW</button>
+        <button type="button" class="mode" data-mode="ins" role="radio" data-t="mode.ins">Insurgencies</button>
         <button type="button" class="mode" data-mode="bm" role="radio" data-t="mode.bm">Bookmarks</button>
       </div>
       <select id="hourSel" class="hour-sel" aria-label="Last hour" hidden>
@@ -66,7 +67,14 @@
       </div>
     </div>
     <div class="bar-end">
-      <a class="dl-win" id="dlWin" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dl.win">Windows app</span></a>
+      <div class="dl-box" id="dlBox" hidden>
+        <button type="button" class="dl-win" id="dlWin" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dl.app">Desktop app</span></button>
+        <div class="dl-menu" id="dlMenu" role="menu" hidden>
+          <a role="menuitem" data-os="win" href="#" target="_blank" rel="noopener"><b data-t="dl.osWin">Windows</b><span data-t="dl.title"></span></a>
+          <a role="menuitem" data-os="mac" href="#" target="_blank" rel="noopener"><b data-t="dl.osMac">macOS</b><span data-t="dl.titleMac"></span></a>
+          <a role="menuitem" data-os="linux" href="#" target="_blank" rel="noopener"><b data-t="dl.osLinux">Linux</b><span data-t="dl.titleLinux"></span></a>
+        </div>
+      </div>
       <div class="fresh-box"><button type="button" class="fresh" id="fresh" aria-haspopup="dialog" hidden></button>
         <div class="fresh-pop" id="freshPop" role="dialog" hidden></div></div>
       <button type="button" class="room-chip" id="roomChip" data-ta="room.title" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"/><circle cx="11.2" cy="6.8" r="1.7"/><path d="M2.5 13c.5-2.4 1.9-3.6 3.5-3.6S9 10.6 9.5 13M10 10c.4-.5.8-.7 1.2-.7 1.2 0 2.1 1.1 2.4 3"/></svg><span id="roomChipT"></span></button>
@@ -104,6 +112,7 @@
       <button type="button" id="zclear" class="zc" data-t="zclear" hidden>Clear route</button>
       <button type="button" id="zdclear" class="zc" data-t="zdclear" hidden>Clear drawing</button>
     </div>
+    <section class="live-pop" id="livePop" role="dialog" hidden></section>
     <div class="ctx" id="ctx" role="menu" hidden>
       <div id="ctxSys">
       <div class="ctx-title" id="ctxTitle"></div>

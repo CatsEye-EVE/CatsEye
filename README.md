@@ -23,6 +23,38 @@ No login, no ESI sign-in, no server of mine, no personal data. Details in [Priva
 
 ![Demo](assets/demo.gif)
 
+## In practice
+
+Three trips as the map showed them on Wednesday 2 December 2026, around 08:55 EVE time. Each link opens the same
+view with current data.
+
+### Jita to Amamake
+
+The shortest route was 12 jumps, and two of them went through Thera: in at signature SAI-210 in Faurent, warp to
+JAO-735 inside Thera, out at QOF-456 in Eystur. The safer route, mostly highsec, was 27 jumps.
+[Open this route](https://catseye-eve.github.io/CatsEye/#route=30000142-30002537).
+
+Amamake had no camp up. Its system card still showed about 12 kills at that hour on a normal day, most of them
+between 19 and 22 EVE time, and Saturday is the worst day. Scout it anyway.
+
+<p><img src="assets/guide/route-en.webp" width="300" alt="Route from Jita to Amamake through Thera"> <img src="assets/guide/kills-en.webp" width="300" alt="When kills happen in Amamake"></p>
+
+### A carrier from Jita to VFK-IV
+
+The jump drive can't start in Jita, so the plan begins with 6 gates to Aunenen. From there the fewest jumps are 2,
+13.3 light years, with one stop that has no station. Station stops take 3 jumps and 13.5 light years, and you can
+dock at every one. [Open this plan](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=cap&j=5) with
+a carrier at Jump Drive Calibration V.
+
+### Mobile Depots from Jita to Amarr
+
+Bought in Jita at 1,494,000 and listed as sell orders in Amarr, where 141 sell a day, they left 113.91M ISK after
+fees. A jump freighter needs 6 jumps for that, so 18.99M a jump. A Deep Space Transport on highsec gates needs 34
+jumps, about 3.35M a jump. The [guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=en#haul) explains how
+the table counts it.
+
+<img src="assets/guide/haul-en.webp" width="640" alt="Profit per jump for Mobile Depots from Jita to the other hubs">
+
 ## At a glance
 
 | Area | What you get |
@@ -105,6 +137,8 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
 - The link carries the jump ship, JDC, wormhole size and avoided systems. Systems a link avoids count for that
   route only until you add them to your own list. Copy as text ends with the same link.
 
+Under each route, *Systems on the route* lists every system with ESI's ship and capsule kills of the last hour and a link to its zKillboard page.
+
 ## Gate camps
 
 | Item | Rule |
@@ -136,6 +170,8 @@ that system. The desktop app also flashes its taskbar or Dock icon.
 The Live kills layer reads zKillboard's live feed for all of New Eden. The last hour's kills are dots on the map,
 larger for more ISK lost, and a new kill sends a ring out from its system.
 
+Turning the layer on opens the Live kills window; *Reading the map* at its top explains the marks. A fight's tag reads "Fight, 15 lost": 15 ships destroyed so far, not pilots present. A gang's tag gives its pilots ("Gang of 5", or "Solo"). Click a system with kills in the last hour and a card opens beside it with the fight there, the latest five kills and the gangs that passed through; on a phone it sits at the bottom of the map. Corporations and alliances show their ticker first, `[TICK] Name`.
+
 | Part | Rule |
 |---|---|
 | Fight | Six or more ships lost in one system with no gap over 10 minutes and losses on both sides; one-sided losses need 15 ships. Sides are split by who shot whom. A fight in progress gets a red ring and a ship count |
@@ -149,7 +185,7 @@ larger for more ISK lost, and a new kill sends a ring out from its system.
 
 Type the full name of a character, corporation or alliance into the Tracking window, or press Track next to a name
 in the fight and gang lists. Up to 50. Their kills and losses from the last 24 hours collect in the list, and the
-map links the systems they passed with a blue line. Only killmails are known: not whether someone is online or
+map links the systems they passed with a line in that name's colour; the colour square next to the name changes it. Only killmails are known: not whether someone is online or
 where they are now.
 
 Alerts for bookmarks, tracking and big fights can also go to a Discord channel:
@@ -234,8 +270,7 @@ systems get a white ring. The Faction warfare window lists the most contested sy
 by stargates: Frontline (an enemy system one jump away), Command Operations (one jump from a friendly
 frontline) or Rearguard.
 
-Picking the FW mode opens the Faction warfare window. The buttons at its top switch between Occupancy and
-Insurgencies; the legend keeps only the colour key.
+FW and Insurgencies are two buttons in the top bar, and either one opens the Faction warfare window. The switch at its top does the same; the legend keeps only the colour key.
 
 | Part | What it shows |
 |---|---|
@@ -356,8 +391,7 @@ opens without a network.
 | Install | Browser menu → Install app, or Add to Home Screen on a phone | Portable exe, dmg, deb or AppImage |
 | Network | Your browser | The same path as Chrome, so the system proxy and certificates apply |
 
-Windows: take `CatsEye-<version>.exe` from [Releases](../../releases/latest), or the app button
-at the top of the web version, and run it. If your antivirus doesn't like the portable exe, take
+Windows: take `CatsEye-<version>.exe` from [Releases](../../releases/latest), or the download menu at the top of the web version (Windows, macOS, Linux), and run it. If your antivirus doesn't like the portable exe, take
 `CatsEye-<version>-win.zip`, unzip it and run `CatsEye.exe`. The app isn't code-signed yet, so SmartScreen
 will probably warn the first time: More info, then Run anyway. Every release lists the SHA256 of its
 files (PowerShell: `Get-FileHash CatsEye-<version>.exe`), and the exe can go through virustotal.com
@@ -384,7 +418,7 @@ time sends nothing; after it, only a check whether anything changed.
 
 | Source | Used for |
 |---|---|
-| ESI (CCP) | Sovereignty, faction warfare, last hour, market orders and history, stargates, character affiliation |
+| ESI (CCP) | Sovereignty, faction warfare, last hour, market orders and history, stargates, character affiliation, names and tickers of corporations and alliances |
 | CCP eveonline.com | Pirate insurgencies (corruption and suppression stages, victory thresholds) |
 | CCP static data | Map, names, NPC stations, agents |
 | CCP image server | Item icons |

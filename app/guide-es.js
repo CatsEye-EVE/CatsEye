@@ -6,7 +6,7 @@
     { id: 'start', h: 'Primeros pasos',
       p: ['Cat\'s Eye existe como página web sin instalación y como app de escritorio para Windows, macOS y Linux que lee 90 días de killmails en tu propio PC. Las dos se ven igual.'],
       list: [
-        'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, marcadores) y las capas (gatecamps y ganks, muertes en vivo, Thera, Turnur, combates de soberanía, salidas de Pochven).',
+        'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, insurgencias, marcadores) y las capas (gatecamps y ganks, muertes en vivo, Thera, Turnur, combates de soberanía, salidas de Pochven).',
         '<b>Arriba a la derecha</b>, la insignia EN VIVO dice lo recientes que son los datos; al pulsarla muestra de qué hora es cada parte y la hora del servidor (EVE). El icono de una persona con un número es cuánta gente tiene Cat\'s Eye abierto, el de dos personas es la sala compartida, la flecha circular actualiza y el signo de interrogación abre esta guía.',
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
         'El <b>panel derecho</b> apila ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel llevan directo a cada ventana.'
@@ -18,7 +18,7 @@
         'Escribe el inicio en la casilla <b>Inicio</b> de la ventana de ruta, o haz clic derecho en un sistema del mapa (pulsación larga en el móvil) y elige <b>Fijar como inicio</b>. El buscador de arriba también encuentra sistemas; en el PC, la tecla <b>/</b> te lleva directo a él. <b>?</b> abre la lista de teclas y acciones del ratón.',
         'El destino igual: escríbelo en la casilla <b>Destino</b> o haz clic derecho en el sistema y elige <b>Fijar como destino</b>.',
         'La ventana de ruta muestra la ruta más corta y una más segura. La más segura cuenta cada sistema lowsec, nullsec o de agujero de gusano como 10.000 saltos, así que solo entra ahí si no hay otra conexión.',
-        'Bajo cada ruta, una fila de cuadros muestra cada sistema del inicio al destino en su color de seguridad; un borde rojo marca un campeo y una barra un paso por agujero de gusano. Un cuadro abre ese sistema.',
+        'Bajo cada ruta, una fila de cuadros muestra cada sistema del inicio al destino en su color de seguridad; un borde rojo marca un campeo y una barra un paso por agujero de gusano. Un cuadro abre ese sistema. Debajo, <b>Sistemas de la ruta</b> da cada sistema con las naves y cápsulas destruidas en la última hora según ESI y un enlace a zKillboard.',
         'Para que las rutas no pasen por un sistema, elige <b>Evitar en rutas</b> en su menú.',
         '<b>Guardar ruta</b> te deja revisar la misma ruta más tarde con datos frescos, y <b>Copiar como texto</b> da un texto para pegar en Discord. <b>Copiar enlace</b> da una dirección que abre la misma ruta a quien la pulse; el mismo botón en la ficha del sistema abre ese sistema. El enlace también lleva la nave de salto, JDC, tamaño de nave para agujeros de gusano y sistemas evitados, y Copiar como texto termina con el mismo enlace.'
       ],
@@ -46,19 +46,20 @@
       ],
       tip: 'Los nombres solo se envían al ESI de CCP para consultar su afiliación y no se guardan en ningún sitio.' },
     { id: 'live', h: 'Muertes y combates en vivo',
-      p: ['El feed en vivo de zKillboard trae las muertes de jugadores de todo Nuevo Edén. Activa la capa <b>Muertes en vivo</b> y las muertes de la última hora aparecen como puntos en el mapa; una muerte nueva lanza un anillo desde su sistema. Cuanto más grande el punto, más ISK perdido.'],
+      p: ['El feed en vivo de zKillboard trae las muertes de jugadores de todo Nuevo Edén. Activa la capa <b>Muertes en vivo</b> y las muertes de la última hora aparecen como puntos en el mapa; una muerte nueva lanza un anillo desde su sistema. Cuanto más grande el punto, más ISK perdido. Al activar la capa se abre también la ventana <b>Muertes en vivo</b>; <b>Cómo leer el mapa</b>, arriba, explica cada marca.'],
       list: [
-        '<b>Combates</b>: seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos forman un combate; con pérdidas de un solo bando hacen falta 15 naves. Un combate en curso lleva un anillo rojo y la etiqueta «Combate N». En la ventana <b>Combates en vivo</b> se ven las alianzas y corporaciones de cada bando, los pilotos, las naves e ISK perdidos y el informe de batalla en zKill.',
-        '<b>Gangs en roaming</b>: los mismos pilotos en varios killmails dentro de 45 minutos forman un gang. Un gang con muertes en dos o más sistemas se dibuja como un camino con flecha. Se muestran hasta 10 gangs que se movieron en los últimos 30 minutos; <b>Ver en el mapa</b> en la lista resalta uno.',
+        '<b>Ficha junto al sistema</b>: al pulsar un sistema con muertes en la última hora se abre a su lado una ficha con el combate de allí, las cinco últimas muertes (corporación de la víctima, número de atacantes) y los gangs que pasaron. <b>Abrir en Muertes en vivo</b>, abajo, muestra lo mismo en la ventana. En el móvil la ficha aparece en la parte baja del mapa.',
+        '<b>Combates</b>: seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos forman un combate; con pérdidas de un solo bando hacen falta 15 naves. Un combate en curso lleva un anillo rojo y la etiqueta «Combate, N perdidas», con las naves destruidas hasta ahora. En la pestaña <b>Combates</b> de la ventana <b>Muertes en vivo</b> se ven las alianzas y corporaciones de cada bando, los pilotos, las naves e ISK perdidos y el informe de batalla en zKill.',
+        '<b>Gangs en roaming</b>: los mismos pilotos en varios killmails dentro de 45 minutos forman un gang. Un gang con muertes en dos o más sistemas se dibuja como un camino con flecha. Su etiqueta da los pilotos: «Gang de 5», o «Solo» si es uno. Se muestran hasta 10 gangs que se movieron en los últimos 30 minutos; <b>Ver en el mapa</b> en la lista resalta uno.',
         '<b>Aviso en la ruta</b>: un gang en roaming en tu ruta o a 3 saltos de ella añade una línea roja <b>Gang en roaming cerca</b> a la ventana de ruta.',
         '<b>Grandes muertes</b>: las de más de 1000 M ISK se reúnen en la pestaña <b>Grandes muertes</b>; las de más de 20 000 M ISK salen también 5 minutos en la lista de avisos.',
-        '<b>Aviso de gran combate</b>: actívalo en la ventana de combates para enterarte de combates de más de 30 naves o 20 000 M ISK.'
+        '<b>Aviso de gran combate</b>: actívalo en la ventana Muertes en vivo para enterarte de combates de más de 30 naves o 20 000 M ISK.'
       ],
       tip: 'Funciona en la web y en la app. Al abrir por primera vez, la última hora se llena desde la muerte más reciente hacia atrás.' },
     { id: 'track', h: 'Seguir pilotos, corporaciones y alianzas',
       steps: [
         'Escribe el nombre completo de un personaje, corporación o alianza en la ventana <b>Seguimiento</b> y pulsa <b>Seguir</b>. El botón <b>Seguir</b> junto a los nombres en las listas de combates y gangs hace lo mismo. Se pueden seguir hasta 50.',
-        'Cuando aparecen en un killmail, las muertes y pérdidas se acumulan en la lista y el mapa une con una línea azul los sistemas por los que pasaron. El registro guarda 24 horas.',
+        'Cuando aparecen en un killmail, las muertes y pérdidas se acumulan en la lista y el mapa une con una línea del color de cada nombre los sistemas por los que pasaron; el cuadro de color junto al nombre lo cambia. El registro guarda 24 horas.',
         'Activa <b>Avisarme cuando aparezcan en un killmail</b> para recibir notificaciones del navegador o de la app. Los avisos del mismo nombre se agrupan, uno cada 5 minutos.'
       ],
       tip: 'Solo se conocen los killmails: no si están conectados ni dónde están ahora. La lista y su registro se quedan en este dispositivo y solo contienen killmails leídos mientras la página o la app estaban abiertas.' },
@@ -98,7 +99,7 @@
         '<b>Seguridad</b>, <b>Soberanía</b> y <b>Coaliciones</b> colorean el mapa por zonas. El modo coaliciones asigna las alianzas por las killmails compartidas en 90 días.',
         '<b>Muertes 7 d</b>, <b>Muertes 90 d</b> y <b>Última hora</b> muestran la actividad con círculos más grandes y más rojos. La escala de abajo a la izquierda da las cifras reales.',
         '<b>FW</b> muestra los ocupantes y lo cerca que está cada sistema de cambiar de manos; <b>Marcadores</b> muestra solo tus colores.',
-        'El modo FW abre la ventana <b>Guerra de facciones</b>; los botones de arriba cambian entre <b>Ocupación</b> e <b>Insurgencias</b>. Ocupación muestra dónde combaten ahora las milicias (anillo rojo: 15 min, ámbar discontinuo: 1 hora), los cambios en puntos de victoria de las actualizaciones de ESI cada 30 minutos (triángulos), el balance de los frentes y las corporaciones de milicia. Insurgencias muestra las fases de corrupción y represión y las bases de operaciones de avanzada del Cártel de los Ángeles y los Piratas Guristas.',
+        '<b>FW</b> e <b>Insurgencias</b> son dos botones de la barra superior, y los dos abren la ventana <b>Guerra de facciones</b>. El selector de arriba de esa ventana hace lo mismo. Ocupación muestra dónde combaten ahora las milicias (anillo rojo: 15 min, ámbar discontinuo: 1 hora), los cambios en puntos de victoria de las actualizaciones de ESI cada 30 minutos (triángulos), el balance de los frentes y las corporaciones de milicia. Insurgencias muestra las fases de corrupción y represión y las bases de operaciones de avanzada del Cártel de los Ángeles y los Piratas Guristas.',
         'En la ventana de leyenda, un clic en la fila de una coalición o alianza apaga y enciende su color.'
       ],
       img: ['modes'] },

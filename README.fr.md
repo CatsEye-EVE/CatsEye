@@ -25,6 +25,38 @@ Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune do
 
 ![Démo](assets/demo-fr.gif)
 
+## En pratique
+
+Trois trajets du mercredi 2 décembre 2026, vers 08:55 heure EVE. Les chiffres sont ceux de la carte à ce moment-là.
+Les liens ouvrent la même vue avec les données du jour.
+
+### De Jita à Amamake
+
+Le plus court faisait 12 sauts, dont deux par Thera : entrée par la signature SAI-210 à Faurent, warp sur JAO-735
+dans Thera et sortie par QOF-456 à Eystur. L’itinéraire plus sûr, par le highsec, faisait 27 sauts.
+[Ouvrir cet itinéraire](https://catseye-eve.github.io/CatsEye/#route=30000142-30002537).
+
+Amamake n’avait pas de camp. La fiche du système comptait pourtant environ 12 kills à cette heure-là un jour normal,
+surtout entre 19 h et 22 h heure EVE, et le samedi est le pire jour. Un tel endroit mérite de la prudence, même sans
+marque rouge.
+
+<p><img src="assets/guide/route-en.webp" width="300" alt="Itinéraire de Jita à Amamake par Thera"> <img src="assets/guide/kills-en.webp" width="300" alt="Heures des kills à Amamake"></p>
+
+### Un porte-vaisseaux de Jita à VFK-IV
+
+Le propulseur ne démarre pas dans Jita, donc l’itinéraire prend d’abord 6 portails jusqu’à Aunenen. De là, le moins
+de sauts, c’est 2 sauts et 13,3 AL avec 1 arrêt sans station. Par stations, c’est 3 sauts et 13,5 AL, avec un
+amarrage possible à chaque arrêt. [Ouvrir ce plan](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=cap&j=5) pour un porte-vaisseaux au niveau V.
+
+### Des Mobile Depot de Jita à Amarr
+
+Achetés à Jita à 1 494 000 et mis en vente à Amarr (141 par jour), ils ont rapporté 113,91 M ISK après frais. Un
+transport de fret hyperspatial le fait en 6 sauts, soit 18,99 M par saut. Un transport d’espace profond par les
+portails du highsec demande 34 sauts, environ 3,35 M par saut. Le [guide](https://catseye-eve.github.io/CatsEye/guide.html?lang=fr#haul) explique le
+calcul du tableau.
+
+<img src="assets/guide/haul-en.webp" width="640" alt="Profit par saut des Mobile Depot de Jita vers les autres hubs">
+
 ## En bref
 
 | Partie | Ce qu’on y trouve |
@@ -110,6 +142,8 @@ Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct)
   par un lien ne valent que pour cet itinéraire, jusqu’à ce que vous les ajoutiez à votre liste. « Copier en texte »
   se termine par le même lien.
 
+Sous chaque itinéraire, *Systèmes de l’itinéraire* donne chaque système avec les vaisseaux et capsules détruits dans la dernière heure selon ESI et un lien vers sa page zKillboard.
+
 ## Gatecamps
 
 | Élément | Règle |
@@ -142,6 +176,8 @@ barre des tâches ou le Dock.
 Le calque Kills en direct lit le flux en direct de zKillboard pour tout New Eden. Les kills de la dernière heure sont des
 points sur la carte, plus gros quand plus d’ISK ont été perdus, et un nouveau kill fait partir un anneau de son système.
 
+Le calque ouvre aussi la fenêtre Kills en direct ; *Lire la carte*, en haut, explique les marques. L’étiquette « Combat, 15 perdus » compte les vaisseaux détruits jusque-là, pas les pilotes présents. Celle d’un gang donne ses pilotes (« Gang de 5 », ou « Solo »). Un clic sur un système avec des kills dans la dernière heure ouvre à côté une fiche avec le combat sur place, les cinq derniers kills et les gangs passés par là ; sur téléphone, elle se place en bas de la carte. Corporations et alliances portent leur ticker devant : `[TICK] Nom`.
+
 | Élément | Règle |
 |---|---|
 | Combat | Six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés ; avec des pertes d’un seul côté, il en faut 15. Les camps se déduisent de qui a tiré sur qui. Un combat en cours porte un anneau rouge et le nombre de vaisseaux |
@@ -155,7 +191,7 @@ points sur la carte, plus gros quand plus d’ISK ont été perdus, et un nouvea
 
 Saisissez le nom complet d’un personnage, d’une corporation ou d’une alliance dans la fenêtre Suivi, ou appuyez sur Suivre à
 côté d’un nom dans les listes de combats et de gangs. Jusqu’à 50. Leurs kills et pertes des dernières 24 heures s’ajoutent à
-la liste, et la carte relie d’une ligne bleue les systèmes traversés. Seuls les killmails sont connus : ni la présence en jeu
+la liste, et la carte relie les systèmes traversés d’une ligne à la couleur du nom ; le carré de couleur devant le nom la change. Seuls les killmails sont connus : ni la présence en jeu
 ni la position actuelle.
 
 Les alertes des signets, du suivi et des gros combats peuvent aussi partir dans un salon Discord :
@@ -243,7 +279,7 @@ de mains, et les systèmes vulnérables ont un anneau blanc. La fenêtre Guerre 
 fiche du système donne la classe selon les portails : front (un système ennemi à un saut), opérations de
 commandement (à un saut d’un front allié) ou arrière-garde.
 
-Le mode FW ouvre la fenêtre Guerre des factions. Les boutons en haut passent de l’Occupation aux Insurrections ;
+FW et Insurrections sont deux boutons de la barre du haut, et chacun ouvre la fenêtre Guerre des factions. Le sélecteur en haut de cette fenêtre fait la même chose ;
 la légende ne garde que les couleurs.
 
 | Partie | Ce qu’elle montre |
@@ -368,8 +404,7 @@ changé et la page s’ouvre sans réseau.
 | Installer | Menu du navigateur → Installer l’application, ou Ajouter à l’écran d’accueil sur mobile | Exe portable, dmg, deb ou AppImage |
 | Réseau | Votre navigateur | Le même chemin que Chrome, donc le proxy et les certificats du système s’appliquent |
 
-Windows : prenez `CatsEye-<version>.exe` dans les [Releases](../../releases/latest), ou via le bouton de l’app
-en haut de la version web, et lancez-le. Si votre antivirus se méfie de l’exe portable, prenez
+Windows : prenez `CatsEye-<version>.exe` dans les [Releases](../../releases/latest), ou via le menu de téléchargement en haut de la version web (Windows, macOS, Linux), et lancez-le. Si votre antivirus se méfie de l’exe portable, prenez
 `CatsEye-<version>-win.zip`, décompressez-le et lancez `CatsEye.exe`. L’app n’est pas encore signée, donc
 SmartScreen avertira sans doute la première fois : Informations complémentaires, puis Exécuter quand même.
 Chaque version liste le SHA256 de ses fichiers (PowerShell : `Get-FileHash CatsEye-<version>.exe`), et l’exe
@@ -397,7 +432,7 @@ heure). Un rafraîchissement dans ce délai n’envoie rien ; après, seulement 
 
 | Source | Utilisée pour |
 |---|---|
-| ESI (CCP) | Souveraineté, guerre de faction, dernière heure, ordres et historique du marché, portails, affiliation des personnages |
+| ESI (CCP) | Souveraineté, guerre de faction, dernière heure, ordres et historique du marché, portails, affiliation des personnages, noms et tickers des corporations et alliances |
 | CCP eveonline.com | Insurrections pirates (niveaux de corruption et de répression, seuils de victoire) |
 | Données statiques de CCP | Carte, noms, stations PNJ, agents |
 | Serveur d’images de CCP | Icônes des objets |

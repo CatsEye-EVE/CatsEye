@@ -6,7 +6,7 @@
     { id: 'start', h: 'Premiers pas',
       p: ['Cat\'s Eye existe en page web sans installation et en app de bureau pour Windows, macOS et Linux qui lit 90 jours de killmails sur votre PC. Les deux se ressemblent.'],
       list: [
-        'La <b>barre du haut</b> contient les onglets Carte et Marché, les modes de carte (sécurité, souveraineté, coalitions, kills, dernière heure, FW, signets) et les calques (gatecamps et ganks, kills en direct, Thera, Turnur, combats de souveraineté, sorties de Pochven).',
+        'La <b>barre du haut</b> contient les onglets Carte et Marché, les modes de carte (sécurité, souveraineté, coalitions, kills, dernière heure, FW, insurrections, signets) et les calques (gatecamps et ganks, kills en direct, Thera, Turnur, combats de souveraineté, sorties de Pochven).',
         '<b>En haut à droite</b>, le badge EN DIRECT indique la fraîcheur des données ; un clic montre de quand date chaque partie et l’heure du serveur (EVE). L’icône d’une personne avec un nombre indique combien de personnes ont Cat\'s Eye ouvert, l’icône à deux personnes ouvre le salon partagé, la flèche circulaire rafraîchit et le point d’interrogation ouvre ce guide.',
         '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
         'Le <b>panneau de droite</b> empile des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau mènent directement à chaque fenêtre.'
@@ -18,7 +18,7 @@
         'Tapez le départ dans la case <b>Départ</b> de la fenêtre d’itinéraire, ou faites un clic droit sur un système (appui long sur mobile) et choisissez <b>Définir comme départ</b>. La recherche en haut trouve aussi un système ; sur PC, la touche <b>/</b> y place directement le curseur. <b>?</b> ouvre la liste des touches et actions de la souris.',
         'Pareil pour la destination : tapez-la dans la case <b>Arrivée</b>, ou faites un clic droit sur le système et choisissez <b>Définir comme destination</b>.',
         'La fenêtre d’itinéraire montre le plus court et un plus sûr. Le plus sûr compte chaque système lowsec, nullsec ou de trou de ver comme 10 000 sauts, il n’y passe donc que si rien d’autre ne relie.',
-        'Sous chaque itinéraire, une rangée de carrés montre chaque système du départ à la destination dans sa couleur de sécurité ; un cadre rouge marque un camp et une barre un passage par trou de ver. Un carré ouvre ce système.',
+        'Sous chaque itinéraire, une rangée de carrés montre chaque système du départ à la destination dans sa couleur de sécurité ; un cadre rouge marque un camp et une barre un passage par trou de ver. Un carré ouvre ce système. En dessous, <b>Systèmes de l’itinéraire</b> donne chaque système avec les vaisseaux et capsules détruits dans la dernière heure selon ESI et un lien zKillboard.',
         'Pour tenir un système à l’écart, choisissez <b>Éviter dans les itinéraires</b> dans son menu.',
         '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord. <b>Copier le lien</b> donne une adresse qui ouvre le même itinéraire chez n’importe qui ; le même bouton dans la fiche du système ouvre ce système. Le lien contient aussi le vaisseau de saut, la JDC, la taille de vaisseau pour les trous de ver et les systèmes évités, et « Copier en texte » se termine par le même lien.'
       ],
@@ -46,19 +46,20 @@
       ],
       tip: 'Les noms ne partent que vers l’ESI de CCP pour connaître leur affiliation et ne sont enregistrés nulle part.' },
     { id: 'live', h: 'Kills et combats en direct',
-      p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus.'],
+      p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus. Le calque ouvre aussi la fenêtre <b>Kills en direct</b> ; <b>Lire la carte</b>, en haut, explique chaque marque.'],
       list: [
-        '<b>Combats</b> : six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés, forment un combat ; avec des pertes d’un seul côté, il en faut 15. Un combat en cours porte un anneau rouge et l’étiquette « Combat N ». La fenêtre <b>Combats en direct</b> donne les alliances et corporations de chaque camp, le nombre de pilotes, les vaisseaux et ISK perdus et le rapport de bataille zKill.',
-        '<b>Gangs en roaming</b> : les mêmes pilotes sur plusieurs killmails en moins de 45 minutes forment un gang. Un gang qui a tué dans deux systèmes ou plus est tracé comme un chemin fléché. Jusqu’à 10 gangs ayant bougé dans les 30 dernières minutes sont affichés ; <b>Voir sur la carte</b> dans la liste en met un en avant.',
+        '<b>Fiche à côté du système</b> : un clic sur un système avec des kills dans la dernière heure ouvre à côté une fiche avec le combat sur place, les cinq derniers kills (corporation de la victime, nombre d’attaquants) et les gangs passés par là. <b>Ouvrir dans Kills en direct</b>, en bas, montre la même chose dans la fenêtre. Sur téléphone, la fiche se place en bas de la carte.',
+        '<b>Combats</b> : six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés, forment un combat ; avec des pertes d’un seul côté, il en faut 15. Un combat en cours porte un anneau rouge et l’étiquette « Combat, N perdus », N étant le nombre de vaisseaux détruits jusque-là. L’onglet <b>Combats</b> de la fenêtre <b>Kills en direct</b> donne les alliances et corporations de chaque camp, le nombre de pilotes, les vaisseaux et ISK perdus et le rapport de bataille zKill.',
+        '<b>Gangs en roaming</b> : les mêmes pilotes sur plusieurs killmails en moins de 45 minutes forment un gang. Un gang qui a tué dans deux systèmes ou plus est tracé comme un chemin fléché. Son étiquette donne les pilotes : « Gang de 5 », ou « Solo » pour un seul. Jusqu’à 10 gangs ayant bougé dans les 30 dernières minutes sont affichés ; <b>Voir sur la carte</b> dans la liste en met un en avant.',
         '<b>Alerte sur l’itinéraire</b> : un gang en roaming sur votre itinéraire ou à 3 sauts ajoute une ligne rouge <b>Gang en roaming à proximité</b> dans la fenêtre d’itinéraire.',
         '<b>Gros kills</b> : les kills de plus de 1 Md ISK sont réunis dans l’onglet <b>Gros kills</b> ; au-delà de 20 Md ISK, ils restent aussi 5 minutes dans la liste des alertes.',
-        '<b>Alerte de gros combat</b> : activez-la dans la fenêtre des combats pour être prévenu des combats de plus de 30 vaisseaux ou 20 Md ISK.'
+        '<b>Alerte de gros combat</b> : activez-la dans la fenêtre Kills en direct pour être prévenu des combats de plus de 30 vaisseaux ou 20 Md ISK.'
       ],
       tip: 'Fonctionne dans la version web et l’app. À la première ouverture, la dernière heure se remplit du kill le plus récent vers les plus anciens.' },
     { id: 'track', h: 'Suivre pilotes, corporations et alliances',
       steps: [
         'Saisissez le nom complet d’un personnage, d’une corporation ou d’une alliance dans la fenêtre <b>Suivi</b> et appuyez sur <b>Suivre</b>. Le bouton <b>Suivre</b> à côté des noms dans les listes de combats et de gangs fait de même. Jusqu’à 50 suivis.',
-        'Quand ils apparaissent sur un killmail, kills et pertes s’ajoutent à la liste, et la carte relie d’une ligne bleue les systèmes traversés. Le journal garde 24 heures.',
+        'Quand ils apparaissent sur un killmail, kills et pertes s’ajoutent à la liste, et la carte relie les systèmes traversés d’une ligne à la couleur du nom ; le carré de couleur devant le nom la change. Le journal garde 24 heures.',
         'Activez <b>M’alerter quand ils apparaissent sur un killmail</b> pour les notifications du navigateur ou de l’app. Les alertes d’un même nom sont regroupées, une toutes les 5 minutes.'
       ],
       tip: 'Seuls les killmails sont connus : ni la présence en jeu ni la position actuelle. La liste et son journal restent sur cet appareil et ne contiennent que les killmails lus pendant que la page ou l’app était ouverte.' },
@@ -98,7 +99,7 @@
         '<b>Sécurité</b>, <b>Souveraineté</b> et <b>Coalitions</b> colorent la carte par zone. Le mode coalitions range les alliances selon les killmails partagés sur 90 jours.',
         '<b>Kills 7 j</b>, <b>Kills 90 j</b> et <b>Dernière heure</b> montrent l’activité par des cercles plus grands et plus rouges. L’échelle en bas à gauche donne les vrais chiffres.',
         '<b>FW</b> montre les occupants et la proximité de chaque système avec un changement de mains ; <b>Signets</b> ne montre que vos couleurs.',
-        'Le mode FW ouvre la fenêtre <b>Guerre des factions</b> ; les boutons en haut passent de l’<b>Occupation</b> aux <b>Insurrections</b>. L’occupation montre où les milices se battent en ce moment (anneau rouge : 15 min, ambré en pointillé : 1 heure), l’évolution des points de victoire selon les mises à jour ESI toutes les 30 minutes (triangles), le bilan des fronts et les corporations de milice. Les insurrections montrent les niveaux de corruption et de répression et les bases d’opérations avancées du Cartel angel et des Pirates guristas.',
+        '<b>FW</b> et <b>Insurrections</b> sont deux boutons de la barre du haut, et chacun ouvre la fenêtre <b>Guerre des factions</b>. Le sélecteur en haut de cette fenêtre fait la même chose. L’occupation montre où les milices se battent en ce moment (anneau rouge : 15 min, ambré en pointillé : 1 heure), l’évolution des points de victoire selon les mises à jour ESI toutes les 30 minutes (triangles), le bilan des fronts et les corporations de milice. Les insurrections montrent les niveaux de corruption et de répression et les bases d’opérations avancées du Cartel angel et des Pirates guristas.',
         'Dans la fenêtre de légende, un clic sur la ligne d’une coalition ou d’une alliance masque puis réaffiche sa couleur.'
       ],
       img: ['modes'] },

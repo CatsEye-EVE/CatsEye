@@ -205,6 +205,39 @@ button { cursor: pointer; }
   background: var(--win); border: 1px solid var(--line2); border-radius: var(--radius);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
 }
+/* folded list of the systems on a route (app/map.js routeSystems) */
+.rsys > summary { cursor: pointer; color: var(--muted); font-size: calc(12.5px * var(--fz)); }
+.rsys > summary:hover { color: var(--text); }
+.rsys ol { margin: 6px 0 0; padding-left: 26px; display: flex; flex-direction: column; gap: 3px; }
+.rsys li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.rsys .rsys-hot { color: var(--alarm); }
+.rsys .rsys-zk { margin-left: 4px; font-size: calc(12px * var(--fz)); }
+/* trail colour of a tracked name */
+.fo-color { flex: none; width: 18px; height: 14px; padding: 0; border: 1px solid var(--line2); border-radius: 0; background: none; cursor: pointer; }
+.fo-color::-webkit-color-swatch-wrapper { padding: 0; }
+.fo-color::-webkit-color-swatch { border: 0; }
+.fo-color::-moz-color-swatch { border: 0; }
+/* live kills beside a system (app/map.js renderLivePop) */
+.live-pop {
+  position: absolute; z-index: 14; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow-y: auto;
+  display: flex; flex-direction: column;
+  background: var(--win); border: 1px solid var(--line2); border-radius: var(--radius);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65); font-size: calc(13px * var(--fz)); line-height: 1.45;
+}
+.live-pop[hidden] { display: none; }
+.lp-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 7px 8px 7px 10px; font-weight: 600; background: var(--card-head); border-bottom: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--alarm); }
+.lp-head .bm-x { margin-left: auto; }
+.lp-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
+.lp-body p { margin: 0; }
+.lp-body h3 { margin: 4px 0 0; padding-top: 6px; border-top: 1px solid var(--line-soft); font-size: calc(12.5px * var(--fz)); font-weight: 600; color: var(--text); }
+.lp-fight { display: flex; flex-direction: column; gap: 3px; padding: 6px 8px; border: 1px solid var(--line); background: var(--raised); }
+.lp-fight.active { border-color: color-mix(in srgb, var(--alarm) 60%, var(--line)); }
+.lp-fight .war-side { padding: 0; }
+.lp-kills, .lp-gangs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.lp-kills li { display: block; }
+.lp-isk { float: right; color: var(--amber); font-variant-numeric: tabular-nums; }
+.lp-gangs li { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.lp-foot { padding: 6px 10px 8px; border-top: 1px solid var(--line); }
 .ctx-title { padding: 6px 10px; font-weight: 600; background: var(--win-head); border-bottom: 1px solid var(--line); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ctx-title span:not(.sec-badge) { color: var(--muted); font-weight: 400; font-size: calc(12px * var(--fz)); }
 #ctxSys { display: flex; flex-direction: column; }
@@ -639,6 +672,7 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
   .hint { display: none; }
   .map-legend { bottom: 8px; width: 176px; padding: 6px 8px; gap: 3px; }
   .map-legend .ramp, .map-legend .ramp-labels { display: none; }
+  .live-pop { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: min(60%, 340px); }
 }
 @media (prefers-reduced-motion: reduce) { details.card > summary::after { transition: none; } }
 
@@ -993,7 +1027,19 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 /* web only: get the Windows app */
 .dl-win { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line2); padding: 3px 9px; font-size: calc(12px * var(--fz)); color: var(--text); text-decoration: none; white-space: nowrap; border-radius: var(--radius); }
 .dl-win:hover { border-color: var(--accent); color: var(--ink); }
-@media (max-width: 860px) { .dl-win span { display: none; } .dl-win { padding: 4px 7px; } }
+.dl-box { position: relative; display: inline-flex; }
+.dl-box[hidden] { display: none; }
+.dl-win { background: none; cursor: pointer; font: inherit; font-size: calc(12px * var(--fz)); }
+.dl-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; width: 300px; display: flex; flex-direction: column;
+  background: var(--win); border: 1px solid var(--line2); border-radius: var(--radius); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65); }
+.dl-menu[hidden] { display: none; }
+.dl-menu a { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; color: var(--text); text-decoration: none; border-top: 1px solid var(--line); }
+.dl-menu a:first-child { border-top: 0; }
+.dl-menu a:hover, .dl-menu a:focus-visible { background: var(--accent-dim); outline: none; }
+.dl-menu a b { font-weight: 600; }
+.dl-menu a.mine b::after { content: ' ●'; color: var(--accent); font-size: 0.8em; }
+.dl-menu a span { color: var(--muted); font-size: calc(12px * var(--fz)); line-height: 1.45; }
+@media (max-width: 860px) { .dl-win span { display: none; } .dl-win { padding: 4px 7px; } .dl-menu { position: fixed; top: auto; left: 8px; right: 8px; width: auto; } }
 /* legend rows that switch a colour off and on (sovereignty, coalitions) */
 .lg-tg { width: 100%; border: 0; background: transparent; padding: 2px 0; text-align: left; color: var(--text); font-size: calc(12px * var(--fz)); }
 .lg-tg:hover .lg-name { color: #fff; }

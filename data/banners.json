@@ -68,18 +68,18 @@
  ],
  "notices": [
   {
-   "id": "patch-2.11.0",
-   "title": "Cat's Eye 2.11.0",
+   "id": "patch-2.12.0",
+   "title": "Cat's Eye 2.12.0",
    "text": {
-    "ko": "· 카드 제목줄이 본문과 구분되게 정리\n· 화면 설정(◑)에 글자 크기 추가: 보통, 크게, 아주 크게\n· 작은 글자와 흐린 설명 글자를 읽기 쉽게\n· 긴 설명은 \"도움말\"을 누르면 펼쳐짐",
-    "en": "· Card headers stand apart from their contents\n· Text size in Display settings (◑): Normal, Large, Larger\n· Small and faint help text is easier to read\n· Long explanations fold behind \"How it works\"",
-    "ru": "· Заголовки карточек отделены от содержимого\n· Размер текста в настройках вида (◑): обычный, крупный, ещё крупнее\n· Мелкие и бледные подсказки читаются легче\n· Длинные пояснения свёрнуты под «Как это работает»",
-    "ja": "· カードの見出しと中身を見分けやすく\n· 表示設定(◑)に文字サイズ: 標準、大、特大\n· 小さい文字と薄い説明文を読みやすく\n· 長い説明は「説明」を押すと開く",
-    "de": "· Kartenköpfe heben sich vom Inhalt ab\n· Textgröße unter Anzeige (◑): Normal, Groß, Größer\n· Kleine und blasse Hilfetexte sind besser lesbar\n· Lange Erklärungen stecken hinter „So funktioniert es“",
-    "es": "· Las cabeceras de las tarjetas se distinguen del contenido\n· Tamaño del texto en Visualización (◑): Normal, Grande, Más grande\n· Los textos de ayuda pequeños y tenues se leen mejor\n· Las explicaciones largas se pliegan bajo «Cómo funciona»",
-    "fr": "· Les en-têtes des cartes se détachent du contenu\n· Taille du texte dans Affichage (◑) : Normale, Grande, Plus grande\n· Les petits textes d’aide pâles se lisent mieux\n· Les longues explications se replient sous « Fonctionnement »"
+    "ko": "· 항성계를 누르면 옆에 실시간 킬 카드: 전투, 최근 킬, 지나간 갱\n· 팩션워페어와 반란이 위쪽 버튼 두 개로\n· 콥·얼라 앞에 [티커], 추적 대상마다 선 색 고르기\n· 경로 항성계마다 지난 1시간 킬과 zKillboard 링크\n· 앱 받기에서 윈도우·맥·리눅스 선택",
+    "en": "· Click a system for a live card beside it: fight, latest kills, gangs\n· FW and Insurgencies are two top-bar buttons\n· [TICK] before corporation and alliance names, a colour per tracked name\n· Every system on a route with last-hour kills and a zKillboard link\n· Desktop app menu: Windows, macOS, Linux",
+    "ru": "· Нажмите систему: рядом карточка с боем, последними киллами и роумами\n· ФВ и Интервенции — две кнопки вверху\n· [TICK] перед корпорациями и альянсами, свой цвет для каждой цели слежки\n· Все системы маршрута с киллами за час и ссылкой на zKillboard\n· Меню приложения: Windows, macOS, Linux",
+    "ja": "· システムをクリックすると横にライブカード: 戦闘、最近のキル、ギャング\n· FWと反乱が上の2つのボタンに\n· コーポ・アライアンスの前に[ティッカー]、追跡ごとに線の色\n· ルート上の各システムに直近1時間のキルとzKillboardリンク\n· アプリのメニューで Windows・macOS・Linux を選択",
+    "de": "· Ein Klick auf ein System zeigt daneben Kampf, letzte Kills und Gangs\n· FW und Aufstände sind zwei Knöpfe oben\n· [TICK] vor Corporations und Allianzen, eine Farbe pro verfolgtem Namen\n· Jedes System der Route mit Kills der letzten Stunde und zKillboard-Link\n· Desktop-App-Menü: Windows, macOS, Linux",
+    "es": "· Al pulsar un sistema, una ficha en vivo a su lado: combate, últimas muertes, gangs\n· FW e Insurgencias son dos botones arriba\n· [TICK] delante de corporaciones y alianzas, un color por nombre seguido\n· Cada sistema de la ruta con muertes de la última hora y enlace a zKillboard\n· Menú de la app: Windows, macOS, Linux",
+    "fr": "· Un clic sur un système ouvre à côté une fiche en direct : combat, derniers kills, gangs\n· FW et Insurrections sont deux boutons en haut\n· [TICK] devant corporations et alliances, une couleur par nom suivi\n· Chaque système de l’itinéraire avec les kills de la dernière heure et un lien zKillboard\n· Menu de l’app : Windows, macOS, Linux"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.11.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.12.0"
   }
  ]
 }

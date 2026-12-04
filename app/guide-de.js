@@ -6,7 +6,7 @@
     { id: 'start', h: 'Erste Schritte',
       p: ['Cat\'s Eye gibt es als Webseite ohne Installation und als Desktop-App für Windows, macOS und Linux, die 90 Tage Killmails auf dem eigenen PC liest. Beide sehen gleich aus.'],
       list: [
-        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Lesezeichen) und die Ebenen (Gatecamps und Ganks, Live-Kills, Thera, Turnur, Souveränitätskämpfe, Pochven-Ausgänge).',
+        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Aufstände, Lesezeichen) und die Ebenen (Gatecamps und Ganks, Live-Kills, Thera, Turnur, Souveränitätskämpfe, Pochven-Ausgänge).',
         '<b>Oben rechts</b> zeigt das LIVE-Abzeichen, wie frisch die Daten sind; ein Klick zeigt, von wann jeder Teil ist, und die Serverzeit (EVE). Das Personen-Symbol mit Zahl zeigt, wie viele Leute Cat\'s Eye gerade offen haben, das Symbol mit zwei Personen ist der geteilte Raum, der Kreispfeil aktualisiert, das Fragezeichen öffnet diese Anleitung.',
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel springen direkt zum Fenster.'
@@ -18,7 +18,7 @@
         'Den Start ins Feld <b>Start</b> im Routenfenster tippen, oder ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Das Suchfeld oben findet Systeme ebenfalls; am PC springt die Taste <b>/</b> direkt dorthin. <b>?</b> öffnet die Liste der Tasten und Mausaktionen.',
         'Das Ziel genauso: ins Feld <b>Ziel</b> tippen oder das System rechts anklicken und <b>Als Ziel setzen</b> wählen.',
         'Das Routenfenster zeigt die kürzeste und eine sicherere Route. Die sicherere rechnet jedes Lowsec-, Nullsec- oder Wurmloch-System als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.',
-        'Unter jeder Route zeigt eine Reihe von Quadraten jedes System vom Start bis zum Ziel in seiner Sicherheitsfarbe; ein roter Rahmen markiert ein Camp, ein Balken einen Wurmlochschritt. Ein Quadrat öffnet das System.',
+        'Unter jeder Route zeigt eine Reihe von Quadraten jedes System vom Start bis zum Ziel in seiner Sicherheitsfarbe; ein roter Rahmen markiert ein Camp, ein Balken einen Wurmlochschritt. Ein Quadrat öffnet das System. Darunter listet <b>Systeme auf der Route</b> jedes System mit den Schiffs- und Kapselabschüssen der letzten Stunde laut ESI und einem zKillboard-Link.',
         'Um ein System zu umgehen, im Rechtsklick-Menü <b>In Routen meiden</b> wählen.',
         'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord. <b>Link kopieren</b> liefert eine Adresse, die bei jedem dieselbe Route öffnet; derselbe Knopf in der Systemkarte öffnet das System. Der Link enthält auch Sprungschiff, JDC, Schiffsgröße für Wurmlöcher und gemiedene Systeme; Als Text kopieren endet mit demselben Link.'
       ],
@@ -46,19 +46,20 @@
       ],
       tip: 'Namen gehen nur an CCPs ESI, um die Zugehörigkeit abzufragen, und werden nirgends gespeichert.' },
     { id: 'live', h: 'Live-Kills und Kämpfe',
-      p: ['Der Live-Feed von zKillboard liefert Spielerkills aus ganz New Eden. Mit der Ebene <b>Live-Kills</b> erscheinen die Kills der letzten Stunde als Punkte auf der Karte; ein neuer Kill schickt einen Ring aus seinem System. Je größer der Punkt, desto mehr ISK gingen verloren.'],
+      p: ['Der Live-Feed von zKillboard liefert Spielerkills aus ganz New Eden. Mit der Ebene <b>Live-Kills</b> erscheinen die Kills der letzten Stunde als Punkte auf der Karte; ein neuer Kill schickt einen Ring aus seinem System. Je größer der Punkt, desto mehr ISK gingen verloren. Mit der Ebene öffnet sich auch das Fenster <b>Live-Kills</b>; <b>Zeichen auf der Karte</b> oben darin erklärt jede Markierung.'],
       list: [
-        '<b>Kämpfe</b>: sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten ergeben einen Kampf; einseitige Verluste brauchen 15 Schiffe. Ein laufender Kampf bekommt einen roten Ring und die Marke „Kampf N“. Im Fenster <b>Live-Kämpfe</b> stehen die Allianzen und Corporations beider Seiten, die Zahl der Piloten, verlorene Schiffe und ISK und der zKill-Kampfbericht.',
-        '<b>Roaming-Gangs</b>: dieselben Piloten auf mehreren Killmails innerhalb von 45 Minuten bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet. Bis zu 10 Gangs, die sich in den letzten 30 Minuten bewegt haben, sind zu sehen; <b>Auf der Karte</b> in der Liste hebt eine hervor.',
+        '<b>Infokarte am System</b>: ein Klick auf ein System mit Kills in der letzten Stunde öffnet daneben eine Infokarte mit dem Kampf dort, den letzten fünf Kills (Corporation des Opfers, Zahl der Angreifer) und den Gangs, die durchkamen. <b>In Live-Kills öffnen</b> unten zeigt dasselbe im Fenster. Auf dem Handy erscheint sie am unteren Kartenrand.',
+        '<b>Kämpfe</b>: sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten ergeben einen Kampf; einseitige Verluste brauchen 15 Schiffe. Ein laufender Kampf bekommt einen roten Ring und die Marke „Kampf, N verloren“ mit der Zahl der bisher zerstörten Schiffe. Im Tab <b>Kämpfe</b> des Fensters <b>Live-Kills</b> stehen die Allianzen und Corporations beider Seiten, die Zahl der Piloten, verlorene Schiffe und ISK und der zKill-Kampfbericht.',
+        '<b>Roaming-Gangs</b>: dieselben Piloten auf mehreren Killmails innerhalb von 45 Minuten bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet. Die Marke daran nennt die Piloten: „Gang (5)“, bei einem Piloten „Solo“. Bis zu 10 Gangs, die sich in den letzten 30 Minuten bewegt haben, sind zu sehen; <b>Auf der Karte</b> in der Liste hebt eine hervor.',
         '<b>Routenwarnung</b>: Eine Roaming-Gang auf der Route oder bis 3 Sprünge daneben fügt dem Routenfenster eine rote Zeile <b>Roaming-Gang in der Nähe</b> hinzu.',
         '<b>Große Kills</b>: Kills über 1 Mrd. ISK sammeln sich im Tab <b>Große Kills</b>; über 20 Mrd. ISK stehen sie außerdem 5 Minuten in der Benachrichtigungsliste.',
-        '<b>Großkampf-Benachrichtigung</b>: im Fenster Live-Kämpfe einschalten, um von Kämpfen über 30 Schiffe oder 20 Mrd. ISK zu erfahren.'
+        '<b>Großkampf-Benachrichtigung</b>: im Fenster Live-Kills einschalten, um von Kämpfen über 30 Schiffe oder 20 Mrd. ISK zu erfahren.'
       ],
       tip: 'Funktioniert in der Web-Version und der App. Beim ersten Öffnen wird die letzte Stunde vom neuesten Kill rückwärts gefüllt.' },
     { id: 'track', h: 'Piloten, Corporations und Allianzen verfolgen',
       steps: [
         'Den vollen Namen eines Charakters, einer Corporation oder Allianz ins Fenster <b>Verfolgung</b> eingeben und <b>Verfolgen</b> drücken. Der Knopf <b>Verfolgen</b> neben Namen in den Kampf- und Gang-Listen tut dasselbe. Bis zu 50 Einträge sind möglich.',
-        'Taucht ein Ziel auf einer Killmail auf, sammeln sich Kills und Verluste in der Liste, und die Karte verbindet die zuletzt durchflogenen Systeme mit einer blauen Linie. Das Protokoll hält 24 Stunden.',
+        'Taucht ein Ziel auf einer Killmail auf, sammeln sich Kills und Verluste in der Liste, und die Karte verbindet die zuletzt durchflogenen Systeme mit einer Linie in der Farbe des Ziels; das Farbquadrat vor dem Namen ändert sie. Das Protokoll hält 24 Stunden.',
         '<b>Benachrichtigen, wenn sie auf einer Killmail auftauchen</b> einschalten, um Browser- oder App-Benachrichtigungen zu bekommen. Meldungen zum selben Namen werden gebündelt, eine alle 5 Minuten.'
       ],
       tip: 'Bekannt sind nur Killmails: ob jemand online ist oder wo er gerade ist, lässt sich nicht sagen. Liste und Protokoll bleiben auf diesem Gerät und enthalten nur Killmails, die gelesen wurden, während Seite oder App offen waren.' },
@@ -98,7 +99,7 @@
         '<b>Sicherheit</b>, <b>Souveränität</b> und <b>Koalitionen</b> färben die Karte nach Gebiet. Der Koalitionsmodus ordnet Allianzen nach gemeinsamen Killmails aus 90 Tagen zu.',
         '<b>7-Tage-Kills</b>, <b>90-Tage-Kills</b> und <b>Letzte Stunde</b> zeigen Aktivität als größere, rötere Kreise. Die Skala unten links nennt die echten Zahlen.',
         '<b>FW</b> zeigt Besatzer und wie nah ein System dem Wechsel ist; <b>Lesezeichen</b> zeigt nur die eigenen Farben.',
-        'Der FW-Modus öffnet das Fenster <b>Fraktionskrieg</b>; oben darin wechselt man zwischen <b>Besetzung</b> und <b>Aufständen</b>. Besetzung zeigt, wo Milizen gerade kämpfen (roter Ring: 15 Min., gestrichelt gelb: 1 Stunde), die Änderung der Siegpunkte aus den ESI-Ständen alle 30 Minuten (Dreiecke), die Frontlage und die Miliz-Corporations. Aufstände zeigt Korruptions- und Bekämpfungsphasen und die Einsatzbasen von Angel Cartel und Guristas Pirates.',
+        '<b>FW</b> und <b>Aufstände</b> sind zwei Knöpfe in der oberen Leiste; beide öffnen das Fenster <b>Fraktionskrieg</b>. Der Umschalter oben darin macht dasselbe. Besetzung zeigt, wo Milizen gerade kämpfen (roter Ring: 15 Min., gestrichelt gelb: 1 Stunde), die Änderung der Siegpunkte aus den ESI-Ständen alle 30 Minuten (Dreiecke), die Frontlage und die Miliz-Corporations. Aufstände zeigt Korruptions- und Bekämpfungsphasen und die Einsatzbasen von Angel Cartel und Guristas Pirates.',
         'Im Legendenfenster schaltet ein Klick auf eine Koalitions- oder Allianzzeile ihre Farbe aus und wieder ein.'
       ],
       img: ['modes'] },

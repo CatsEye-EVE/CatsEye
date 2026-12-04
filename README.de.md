@@ -24,6 +24,38 @@ Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten.
 
 ![Demo](assets/demo-de.gif)
 
+## So sieht das aus
+
+Drei Fahrten vom Mittwoch, 2. Dezember 2026, gegen 08:55 EVE-Zeit. Die Zahlen hat die Karte in dem Moment gezeigt.
+Die Links öffnen dieselbe Ansicht mit aktuellen Daten.
+
+### Von Jita nach Amamake
+
+Auf der kürzesten Route waren es 12 Sprünge, zwei davon durch Thera: hinein über die Signatur SAI-210 in Faurent,
+in Thera zu JAO-735 warpen und bei QOF-456 in Eystur herauskommen. Die sicherere Route über Highsec brauchte 27
+Sprünge. [Diese Route öffnen](https://catseye-eve.github.io/CatsEye/#route=30000142-30002537).
+
+In Amamake stand kein Camp. Die Systemkarte zeigte trotzdem etwa 12 Kills zu dieser Stunde an einem normalen Tag,
+die meisten zwischen 19 und 22 Uhr EVE-Zeit, samstags am meisten. So ein Ort verdient Vorsicht, auch ohne rote
+Markierung.
+
+<p><img src="assets/guide/route-en.webp" width="300" alt="Route von Jita nach Amamake durch Thera"> <img src="assets/guide/kills-en.webp" width="300" alt="Wann in Amamake gekillt wird"></p>
+
+### Ein Trägerschiff von Jita nach VFK-IV
+
+In Jita startet der Antrieb nicht, also geht es zuerst über 6 Tore nach Aunenen. Von dort sind es wenigstens 2 Sprünge
+und 13,3 LJ mit 1 Stopp ohne Station. Über Stationen braucht es 3 Sprünge und 13,5 LJ, dafür kann man an jedem Stopp
+andocken. [Diesen Sprungplan öffnen](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=cap&j=5) für ein Trägerschiff mit JDC V.
+
+### Mobile Depots von Jita nach Amarr
+
+In Jita zu 1.494.000 gekauft und in Amarr als Verkaufsauftrag eingestellt (141 pro Tag), brachten sie nach Gebühren
+113,91 Mio. ISK. Ein Sprung-Frachter schafft das in 6 Sprüngen, 18,99 Mio. pro Sprung. Ein Deep Space Transport über
+Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rechnet, steht in der
+[Anleitung](https://catseye-eve.github.io/CatsEye/guide.html?lang=de#haul).
+
+<img src="assets/guide/haul-en.webp" width="640" alt="Gewinn pro Sprung für Mobile Depots von Jita zu den anderen Handelszentren">
+
 ## Auf einen Blick
 
 | Bereich | Inhalt |
@@ -108,6 +140,8 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Chancen für Pochven-Ausg�
 - Der Link enthält Sprungschiff, JDC, Wurmlochgröße und gemiedene Systeme. Systeme, die ein Link meidet, gelten nur
   für diese Route, bis sie in die eigene Liste übernommen werden. Als Text kopieren endet mit demselben Link.
 
+Unter jeder Route listet *Systeme auf der Route* jedes System mit den Schiffs- und Kapselabschüssen der letzten Stunde laut ESI und einem Link zur zKillboard-Seite.
+
 ## Gatecamps
 
 | Punkt | Regel |
@@ -140,6 +174,8 @@ zusätzlich ihr Symbol in Taskleiste oder Dock blinken.
 Die Ebene Live-Kills liest den Live-Feed von zKillboard für ganz New Eden. Die Kills der letzten Stunde sind Punkte auf der
 Karte, größer bei mehr verlorenen ISK, und ein neuer Kill schickt einen Ring aus seinem System.
 
+Die Ebene öffnet auch das Fenster Live-Kills; *Zeichen auf der Karte* oben darin erklärt die Markierungen. Die Marke „Kampf, 15 verloren“ zählt die bisher zerstörten Schiffe, nicht die Teilnehmer. Die Marke einer Gang nennt ihre Piloten („Gang (5)“ oder „Solo“). Ein Klick auf ein System mit Kills in der letzten Stunde öffnet daneben eine Infokarte mit dem Kampf dort, den letzten fünf Kills und den Gangs, die durchkamen; auf dem Handy sitzt sie am unteren Kartenrand. Corporations und Allianzen stehen mit Ticker vorn: `[TICK] Name`.
+
 | Teil | Regel |
 |---|---|
 | Kampf | Sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten; einseitige Verluste brauchen 15 Schiffe. Die Seiten ergeben sich daraus, wer auf wen geschossen hat. Ein laufender Kampf bekommt einen roten Ring und die Schiffszahl |
@@ -153,7 +189,7 @@ Karte, größer bei mehr verlorenen ISK, und ein neuer Kill schickt einen Ring a
 
 Den vollen Namen eines Charakters, einer Corporation oder Allianz ins Fenster Verfolgung eingeben oder neben einem Namen in
 den Kampf- und Gang-Listen auf Verfolgen drücken. Bis zu 50. Kills und Verluste der letzten 24 Stunden sammeln sich in der
-Liste, und die Karte verbindet die durchflogenen Systeme mit einer blauen Linie. Bekannt sind nur Killmails: ob jemand
+Liste, und die Karte verbindet die durchflogenen Systeme mit einer Linie in der Farbe des Ziels; das Farbquadrat vor dem Namen ändert sie. Bekannt sind nur Killmails: ob jemand
 online ist oder wo er gerade ist, lässt sich nicht sagen.
 
 Meldungen zu Lesezeichen, Verfolgung und großen Kämpfen können auch in einen Discord-Kanal gehen:
@@ -239,7 +275,7 @@ verwundbare Systeme bekommen einen weißen Ring. Das Fenster Fraktionskrieg list
 Systemkarte nennt die Klasse nach Sprungtoren: Kriegsfront (ein feindliches System einen Sprung entfernt),
 Zweitfront (einen Sprung von einer befreundeten Kriegsfront) oder Drittfront.
 
-Der FW-Modus öffnet das Fenster Fraktionskrieg. Die Schalter oben darin wechseln zwischen Besetzung und Aufständen;
+FW und Aufstände sind zwei Knöpfe in der oberen Leiste; beide öffnen das Fenster Fraktionskrieg, und der Umschalter oben darin macht dasselbe;
 die Legende zeigt nur noch die Farben.
 
 | Teil | Inhalt |
@@ -364,8 +400,7 @@ und die Seite auch ohne Netz öffnet.
 | Installieren | Browsermenü → App installieren, am Handy Zum Startbildschirm hinzufügen | Portable exe, dmg, deb oder AppImage |
 | Netzwerk | Der eigene Browser | Derselbe Weg wie Chrome, also gelten Proxy und Zertifikate des Systems |
 
-Windows: `CatsEye-<Version>.exe` aus den [Releases](../../releases/latest) oder über den App-Knopf
-oben in der Webversion holen und starten. Mag der Virenscanner die portable exe nicht, `CatsEye-<Version>-win.zip`
+Windows: `CatsEye-<Version>.exe` aus den [Releases](../../releases/latest) oder über das Download-Menü oben in der Webversion (Windows, macOS, Linux) holen und starten. Mag der Virenscanner die portable exe nicht, `CatsEye-<Version>-win.zip`
 nehmen, entpacken und `CatsEye.exe` starten. Die App ist noch nicht codesigniert, daher warnt SmartScreen
 beim ersten Start wahrscheinlich: Weitere Informationen, dann Trotzdem ausführen. Jedes Release nennt die
 SHA256 seiner Dateien (PowerShell: `Get-FileHash CatsEye-<Version>.exe`), und die exe kann vorher durch
@@ -393,7 +428,7 @@ Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob
 
 | Quelle | Wofür |
 |---|---|
-| ESI (CCP) | Souveränität, Fraktionskrieg, letzte Stunde, Marktaufträge und Historie, Sprungtore, Zugehörigkeit von Charakteren |
+| ESI (CCP) | Souveränität, Fraktionskrieg, letzte Stunde, Marktaufträge und Historie, Sprungtore, Zugehörigkeit von Charakteren, Namen und Ticker von Corporations und Allianzen |
 | CCP eveonline.com | Piratenaufstände (Korruptions- und Bekämpfungsphasen, Siegschwellen) |
 | Statische Daten von CCP | Karte, Namen, NPC-Stationen, Agenten |
 | CCP-Bildserver | Gegenstandssymbole |
