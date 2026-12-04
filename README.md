@@ -41,10 +41,13 @@ between 19 and 22 EVE time, and Saturday is the worst day. Scout it anyway.
 
 ### A carrier from Jita to VFK-IV
 
-The jump drive can't start in Jita, so the plan begins with 6 gates to Aunenen. From there the fewest jumps are 2,
+A carrier can't jump out of highsec, so the plan begins with 6 gates to Aunenen. From there the fewest jumps are 2,
 13.3 light years, with one stop that has no station. Station stops take 3 jumps and 13.5 light years, and you can
 dock at every one. [Open this plan](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=cap&j=5) with
 a carrier at Jump Drive Calibration V.
+
+A jump freighter jumps straight out of Jita: 3 jumps and 22.9 light years through Aunenen and Iitanmadan.
+[Open the jump freighter plan](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=jf&j=5).
 
 ### Mobile Depots from Jita to Amarr
 
@@ -170,11 +173,11 @@ that system. The desktop app also flashes its taskbar or Dock icon.
 The Live kills layer reads zKillboard's live feed for all of New Eden. The last hour's kills are dots on the map,
 larger for more ISK lost, and a new kill sends a ring out from its system.
 
-Turning the layer on opens the Live kills window; *Reading the map* at its top explains the marks. A fight's tag reads "Fight, 15 lost": 15 ships destroyed so far, not pilots present. A gang's tag gives its pilots ("Gang of 5", or "Solo"). Click a system with kills in the last hour and a card opens beside it with the fight there, the latest five kills and the gangs that passed through; on a phone it sits at the bottom of the map. Corporations and alliances show their ticker first, `[TICK] Name`.
+Turning the layer on opens the Live kills window; *Reading the map* at its top explains the marks. A fight's tag reads "Fight 34 vs 21, 15 lost": pilots on each side and ships destroyed so far. The Live kills window and the card beside a system show each side's pilots, ships lost and ISK lost side by side. A gang's tag gives its pilots ("Gang of 5", or "Solo"). Click a system with kills in the last hour and a card opens beside it with the fight there, the latest five kills and the gangs that passed through; on a phone it sits at the bottom of the map. Corporations and alliances show their ticker first, `[TICK] Name`.
 
 | Part | Rule |
 |---|---|
-| Fight | Six or more ships lost in one system with no gap over 10 minutes and losses on both sides; one-sided losses need 15 ships. Sides are split by who shot whom. A fight in progress gets a red ring and a ship count |
+| Fight | Six or more ships lost in one system with no gap over 10 minutes and losses on both sides; one-sided losses need 15 ships. Sides are split by who shot whom. A fight in progress gets a red ring, the pilots on each side and the ships destroyed |
 | Fight details | Alliances and corporations on each side, pilots, ships and ISK lost, and the zKill battle report |
 | Roaming gang | Kills within 45 minutes that share two pilots (one, when both kills had at most two attackers) join one gang. A gang with kills in two or more systems is drawn as a path with an arrow; up to 10 that moved in the last 30 minutes |
 | Route warning | A gang on your route or within 3 jumps of it adds a red line to the route window |
@@ -234,8 +237,8 @@ map follow the one you pick. Every stop shows its NPC stations.
 | Skip Lancer stops | Avoids stops where a Lancer Dreadnought was on a killmail in the last 30 days (the "Lancer N" tag) |
 | Other systems | Swaps a stop for another system in range of both neighbours; the pick stays pinned |
 | Dockable | NPC stations count by themselves. Citadel access isn't public: mark a system dockable, or count one coalition's sovereignty |
-| Launch system | Start in highsec, Pochven or Zarzakh: the route first gates to a system where the drive starts, the one with the fewest jumps among those at most 5 gates past the nearest; Other launch systems compares gates and jumps for the rest |
-| Gate in, then one jump | Start in highsec, where a jump drive can't start: the systems one jump from the destination, fewest gates first, with how many of those gates lead into lowsec or null |
+| Launch system | Start in Pochven or Zarzakh, or in highsec with any ship but a jump freighter: the route first gates to a system where the drive starts, the one with the fewest jumps among those at most 5 gates past the nearest; Other launch systems compares gates and jumps for the rest. Gate camps and busy low/null systems on the gate leg get a warning tag; the pick does not change |
+| Gate in, then one jump | Start in highsec: the systems one jump from the destination, fewest gates first, with how many of those gates lead into lowsec or null and the same warnings. A jump freighter can also jump straight out of highsec |
 | E-cyno check | A lowsec or null system measured against every system on the gate routes; the ones beyond your jump range are listed with their distance |
 
 ![Jump planning](assets/demo-jump.gif)
@@ -290,7 +293,7 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 
 | Part | Content |
 |---|---|
-| Market overview | The first screen of the Market tab. Top row: top movers among items trading 1B ISK a day or more, each checked against the trades behind it and the Jita order book; volume spikes (with 1 day selected, units traded that day against the median of the 7 days before; with 7 days, the last week against the median week of the three before); prices of PLEX, Large Skill Injector and Skill Extractor. Below them: ISK supply with faucets and sinks from CCP's Monthly Economic Report, about a month behind, and an index of the 8 minerals in The Forge with 90 days of history. The heatmap runs full width at the bottom. Narrower screens use two columns, phones one, starting with volume spikes |
+| Market overview | The first screen of the Market tab. Top row: top movers among items trading 5B ISK a day or more, each checked against the trades behind it and the Jita order book; volume spikes (with 1 day selected, units traded that day against the median of the 7 days before; with 7 days, the last week against the median week of the three before); prices of PLEX, Large Skill Injector and Skill Extractor. Below them: ISK supply with faucets and sinks from CCP's Monthly Economic Report, about a month behind, and an index of the 8 minerals in The Forge with 90 days of history. The heatmap runs full width at the bottom. Narrower screens use two columns, phones one, starting with volume spikes |
 | Heatmap | The items with the most ISK traded in The Forge, by sector; tile size by ISK traded a day, taken as a square root so a few giants cannot fill it; green up and red down over 1 or 7 days, rebuilt daily from ESI history; a tile opens the item |
 | Hubs | Sell, buy, margin, 7-day traded average, units per day, stock near the best price and a confidence rating, hub by hub |
 | Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |

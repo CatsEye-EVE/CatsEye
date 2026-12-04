@@ -999,6 +999,21 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .war-side.s1 .war-bar { background: color-mix(in srgb, var(--bad) 22%, transparent); }
 .war-acts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; font-size: calc(12px * var(--fz)); }
 .war-detail { margin-top: 6px; padding-left: 6px; border-left: 2px solid var(--line2); }
+/* head-to-head board: side A | ships destroyed | side B, bar of ships lost underneath */
+.war-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 8px; align-items: start; margin: 6px 0 2px; }
+.ws-side { min-width: 0; padding-left: 6px; border-left: 3px solid var(--accent); overflow-wrap: anywhere; }
+.ws-side.s1 { padding: 0 6px 0 0; border-left: 0; border-right: 3px solid var(--bad); text-align: right; }
+.ws-n { font-size: calc(12px * var(--fz)); color: var(--muted); }
+.ws-n b { font-size: calc(20px * var(--fz)); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ws-name { font-size: calc(12px * var(--fz)); font-weight: 600; color: var(--ink); }
+.ws-loss { font-size: calc(12px * var(--fz)); color: var(--muted); }
+.ws-mid { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 2px; }
+.ws-vs { font-size: calc(11px * var(--fz)); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.ws-boom { font-size: calc(14px * var(--fz)); font-weight: 600; color: var(--bad); white-space: nowrap; }
+.ws-mid .note { white-space: nowrap; }
+.ws-bar { grid-column: 1 / -1; display: flex; height: 4px; background: var(--line); }
+.ws-bar .s0 { background: var(--accent); }
+.ws-bar .s1 { background: var(--bad); margin-left: auto; }
 .war-detail.s0 { border-left-color: var(--accent); }
 .war-detail.s1 { border-left-color: var(--bad); }
 .war-groups { width: 100%; border-collapse: collapse; font-size: calc(12px * var(--fz)); }
@@ -1163,6 +1178,7 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 
 /* Lancer Dreadnought kills (30 days) on jump stops */
 .lz-tag { display: inline-block; padding: 0 4px; border: 1px solid color-mix(in srgb, var(--bad) 55%, transparent); color: var(--bad-soft); font-size: calc(11px * var(--fz)); line-height: 15px; white-space: nowrap; }
+.lz-tag.busy { border-color: color-mix(in srgb, var(--amber) 55%, transparent); color: var(--amber); }
 
 /* route strip: one square per system in security colours */
 .rstrip { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding-left: 22px; }

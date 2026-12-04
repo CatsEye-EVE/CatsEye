@@ -472,7 +472,7 @@
     if (a < 0 || b < 0) return null;
     if (!S[b].canJump) return { blocked: true };
     var vias = capVias(a, b), gate = null, from = a;
-    if (!S[a].canJump) {
+    if (!canLaunch(a)) {
       gate = launchFor(a, vias.length ? vias[0] : b, r);
       if (!gate) return { none: true };
       from = gate.l;
@@ -515,10 +515,27 @@
     while (path[path.length - 1] !== a && prev[path[path.length - 1]] >= 0) path.push(prev[path[path.length - 1]]);
     return path.reverse();
   }
-  // ---------- launch system when the start can't light a jump drive (highsec, Pochven, Zarzakh) ----------
+  // ---------- launch system when the ship can't jump from the start (highsec, Pochven, Zarzakh) ----------
   // Fewest drive jumps among systems at most LAUNCH_SLACK gates past the nearest one, then fewest gates,
-  // fewest of those outside highsec, shortest jump into the target. The pilot can pin another one.
-  var LAUNCH_SLACK = 5;
+  // fewest of those outside highsec, shortest jump into the target. The pilot can pin another one;
+  // danger on the gate leg is shown as tags and never changes the pick.
+  var LAUNCH_SLACK = 5, BUSY_KILLERS = 100, BUSY_HOUR = 5;
+  // a jump freighter can jump out of highsec; no cyno can be lit there, so nothing jumps in
+  function canLaunch(i) { return S[i].canJump || (state.ship === 'jf' && isHigh(i) && !S[i].noRoute); }
+  // busy = 100+ killer characters in 7 days or 5+ ships and pods lost in the last hour
+  function busySys(s) { return s.k[0] >= BUSY_KILLERS || s.h[0] + s.h[1] >= BUSY_HOUR; }
+  // camps and busy systems on the gate leg, as tags beside a launch system
+  function legTags(a, l) {
+    var camps = 0, busy = 0;
+    gatePath(a, l).forEach(function (i) {
+      if (isHigh(i)) return;
+      var c = campOf(i);
+      if (c && c.status === 'camp') camps++;
+      if (busySys(S[i])) busy++;
+    });
+    return (camps ? ' <span class="lz-tag">' + esc(t('gc.route', camps)) + '</span>' : '') +
+      (busy ? ' <span class="lz-tag busy" title="' + esc(t('jf.busyTip')) + '">' + esc(t('jf.busy', busy)) + '</span>' : '');
+  }
   function launchOk(i) { return S[i].canJump && !avoided(S[i].id) && !(state.noLancer && lzHot(S[i])); }
   // drive jumps from tg outward, level by level; stops after the first level holding one of want (all levels without want)
   var levelMemo = { key: '', d: null };
@@ -554,7 +571,7 @@
   }
   var launchMemo = { key: '', g: null };
   function launchFor(a, tg, r) {
-    var key = a + '|' + tg + '|' + r + '|' + state.noLancer + '|' + state.capLaunch + '|' + Array.from(avoidAll()).join(',');
+    var key = [a, tg, r, state.noLancer, state.capLaunch, state.ship, Array.from(avoidAll()).join(',')].join('|');
     if (launchMemo.key === key) return launchMemo.g;
     var g = launchPick(a, tg, r);
     launchMemo = { key: key, g: g };
@@ -602,6 +619,7 @@
       .slice(0, max);
   }
   // shown when the start can't light a jump drive (highsec, Pochven, Zarzakh)
+  // a JF can jump out of highsec, so the list is then an option rather than the way
   function renderJf() {
     var box = $('jfEntry'), a = state.start, b = state.goal;
     var on = a >= 0 && b >= 0 && !state.fromThera && !state.toThera && !S[a].canJump && S[b].canJump;
@@ -609,11 +627,11 @@
     if (!on) { box.innerHTML = ''; return; }
     var list = entryPoints(a, b, range(), 5);
     box.innerHTML = '<h3>' + esc(t('jf.title')) + '</h3>' +
-      '<p class="note">' + esc(t('jf.note', nm(S[a]), nm(S[b]))) + '</p>' +
+      '<p class="note">' + esc(t(canLaunch(a) ? 'jf.note2' : 'jf.note', nm(S[a]), nm(S[b]))) + '</p>' +
       (list.length ? '<ol class="hops entry-list">' + list.map(function (e) {
         var p = S[e.i];
         return '<li><div class="hop-main">' + link(e.i) + ' <span class="ly">' + esc(t('capGateN', e.gates)) + (e.risky ? ' (' + esc(t('jf.risky', e.risky)) + ')' : '') +
-          ' · ' + esc(t('jf.toGoal', t('ly', fmt(e.ly, 2)))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' + stTag(p) + '</div></li>';
+          ' · ' + esc(t('jf.toGoal', t('ly', fmt(e.ly, 2)))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' + stTag(p) + legTags(a, e.i) + '</div></li>';
       }).join('') + '</ol>' : '<p class="note">' + esc(t('jf.none', nm(S[b]))) + '</p>');
   }
   // every system on the gate routes measured against the jump range from the cyno system
@@ -2029,7 +2047,7 @@
       warUpdate();
       if (state.mode === 'fw') renderLegend();
       renderFw();
-      renderMeasure(state.cp);
+      renderMeasure(state.cp); renderJf();
       if (i === state.sel || i < 0) renderInfo();
       draw();
     }, 150);
@@ -2288,7 +2306,7 @@
         ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
         ctx.setLineDash(b.active ? [] : [3, 3]);
         ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
-        if (b.active) tags.push([s, t('war.tag', b.ships), P.bad, -r - 9]);
+        if (b.active) tags.push([s, t('war.tagVs', b.ships, sidePilots(b.sides[0]), sidePilots(b.sides[1])), P.bad, -r - 9]);
       });
       ctx.setLineDash([]);
       gangsShown().forEach(function (x) { trail(x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
@@ -2349,20 +2367,33 @@
     var list = side.groups.slice(0, n).map(function (g) { return labelFor(g.id); });
     return list.join(', ') + (side.groups.length > n ? ' ' + t('war.moreG', side.groups.length - n) : '');
   }
+  // a side's pilots: the largest attacker count seen per group, at least one when it lost a ship
+  function sidePilots(sd) { return Math.max(sd.pilots, sd.lost ? 1 : 0); }
+  // head-to-head board: pilots per side, ships destroyed in the middle, losses below, bar = share of ships lost
+  function scoreHtml(b) {
+    var lost = (b.sides[0].lost + b.sides[1].lost) || 1;
+    var side = function (sd, n) {
+      var p = sidePilots(sd);
+      return '<div class="ws-side s' + n + '"><div class="ws-n"><b>' + p + '</b>' + (lang === 'ko' || lang === 'ja' ? '' : ' ') + esc(t('war.pil', p)) + '</div>' +
+        '<div class="ws-name">' + esc(sideNames(sd, 2)) + '</div><div class="ws-loss">' + esc(t('war.loss', sd.lost, iskShort(sd.isk))) + '</div></div>';
+    };
+    return '<div class="war-score">' + side(b.sides[0], 0) +
+      '<div class="ws-mid"><span class="ws-vs">vs</span><b class="ws-boom">' + esc(t('war.boom', b.ships)) + '</b>' +
+      '<span class="note">' + esc((b.pods ? t('war.pods', b.pods) + ' · ' : '') + iskShort(b.isk)) + '</span></div>' + side(b.sides[1], 1) +
+      '<div class="ws-bar" title="' + esc(t('war.barTip')) + '"><span class="s0" style="width:' + Math.round(b.sides[0].lost / lost * 100) + '%"></span>' +
+      '<span class="s1" style="width:' + Math.round(b.sides[1].lost / lost * 100) + '%"></span></div></div>';
+  }
   function relatedUrl(b) {
     var d = new Date(b.first), p = function (x) { return ('0' + x).slice(-2); };
     return 'https://zkillboard.com/related/' + b.sys + '/' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + '00/';
   }
   function warHtml(b) {
-    var i = byId[b.sys], s = S[i], key = fightKey(b), open = fightOpen === key, tot = (b.sides[0].isk + b.sides[1].isk) || 1;
+    var i = byId[b.sys], s = S[i], key = fightKey(b), open = fightOpen === key;
     var stateTxt = b.active ? t('war.on') + ' · ' + t('war.dur', Math.max(1, Math.round((b.last - b.first) / 60000))) : t('war.ended', agoText(b.last));
     var h = '<li class="war-item' + (b.active ? ' active' : '') + '"><div class="war-head">' + link(i) + ' ' + secBadge(s.ds) +
       ' <span class="note">' + esc(nm(regions[s.r])) + '</span><span class="war-state">' + esc(stateTxt) + '</span></div>' +
-      '<div class="note">' + esc(t('war.nums', b.ships, b.pods, iskShort(b.isk))) + '</div>';
-    h += '<div class="war-sides">' + b.sides.map(function (sd, n) {
-      return '<div class="war-side s' + n + '"><span class="war-bar" style="width:' + Math.max(3, Math.round(sd.isk / tot * 100)) + '%"></span>' +
-        '<b>' + esc(sideNames(sd, 2)) + '</b> <span class="note">' + esc(t('war.side', sd.pilots, sd.lost, iskShort(sd.isk))) + '</span></div>';
-    }).join('') + '</div>';
+      '</div>';
+    h += scoreHtml(b);
     h += '<div class="war-acts"><button type="button" class="link" data-war-open="' + esc(key) + '">' + esc(t(open ? 'war.less' : 'war.more')) + '</button>' +
       ext(relatedUrl(b), t('war.related')) + '</div>';
     if (open) {
@@ -2383,7 +2414,7 @@
       fightHot[b.sys] = now;
       var i = byId[b.sys];
       notify({ key: 'fight:' + b.sys, i: i, title: nm(S[i]) + ' · ' + t('war.fightAlert'),
-        body: t('war.nums', b.ships, b.pods, iskShort(b.isk)) + ' · ' + sideNames(b.sides[0], 1) + ' / ' + sideNames(b.sides[1], 1), url: relatedUrl(b) });
+        body: t('war.tagVs', b.ships, sidePilots(b.sides[0]), sidePilots(b.sides[1])) + ' · ' + iskShort(b.isk) + ' · ' + sideNames(b.sides[0], 1) + ' / ' + sideNames(b.sides[1], 1), url: relatedUrl(b) });
     });
   }
   function bigKillNote(r, i) {
@@ -2493,10 +2524,8 @@
     if (b) h += '<p class="note">' + esc(t('lp.sum', b.n, iskShort(b.isk), agoText(b.last))) + '</p>';
     if (a.fight) {
       var f = a.fight;
-      h += '<div class="lp-fight' + (f.active ? ' active' : '') + '"><b>' + esc(f.active ? t('war.on') + ' · ' + t('war.tag', f.ships) : t('war.ended', agoText(f.last))) + '</b>' +
-        f.sides.map(function (sd, n) {
-          return '<div class="war-side s' + n + '"><b>' + esc(sideNames(sd, 2)) + '</b> <span class="note">' + esc(t('war.side', sd.pilots, sd.lost, iskShort(sd.isk))) + '</span></div>';
-        }).join('') + '</div>';
+      h += '<div class="lp-fight' + (f.active ? ' active' : '') + '"><b>' + esc(f.active ? t('war.on') + ' · ' + t('war.dur', Math.max(1, Math.round((f.last - f.first) / 60000))) : t('war.ended', agoText(f.last))) + '</b>' +
+        scoreHtml(f) + '</div>';
     }
     if (a.rows.length) {
       h += '<h3>' + esc(t('lp.kills')) + '</h3><ul class="lp-kills">' + a.rows.slice(0, 5).map(function (r) {
@@ -3656,7 +3685,7 @@
     var g = cp.gate, p = S[g.l];
     return '<li class="hop gate-hop' + (g.auto ? '' : ' pinned') + '"><div class="hop-main">' + link(g.l) +
       ' <span class="ly">' + esc(t('capGateN', g.gates)) + (g.risky ? ' (' + esc(t('jf.risky', g.risky)) + ')' : '') + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' +
-      stTag(p) + lzTag(p) + (g.auto ? '' : ' <span class="pin-tag">' + esc(t('capPinned')) + '</span>') + '</div>' +
+      stTag(p) + lzTag(p) + legTags(g.a, g.l) + (g.auto ? '' : ' <span class="pin-tag">' + esc(t('capPinned')) + '</span>') + '</div>' +
       '<p class="note">' + esc(t(cp.path.length > 1 ? 'capGateNote' : 'capGateOnly', nm(S[g.a]), nm(p))) + '</p>' +
       '<div class="hop-acts"><button type="button" class="link" data-cap-alt="0" aria-expanded="' + (state.altOpen === 0) + '">' + esc(t('capLaunchAlt')) + '</button>' +
       (g.auto ? '' : '<button type="button" class="link" data-cap-launch="-1">' + esc(t('capUnpin')) + '</button>') + '</div>' +
@@ -3667,7 +3696,7 @@
     if (!alts.length) return '<p class="note alts">' + esc(t('capNoAlt')) + '</p>';
     return '<div class="alts">' + alts.map(function (a) {
       var s = S[a.i];
-      return '<button type="button" class="alt" data-cap-launch="' + a.i + '"><span class="alt-name">' + esc(nm(s)) + '</span> ' + stTag(s) + lzTag(s) +
+      return '<button type="button" class="alt" data-cap-launch="' + a.i + '"><span class="alt-name">' + esc(nm(s)) + '</span> ' + stTag(s) + lzTag(s) + legTags(cp.gate.a, a.i) +
         '<span class="ly">' + esc(t('capGateN', a.gates)) + (a.risky ? ' (' + esc(t('jf.risky', a.risky)) + ')' : '') + ' · ' + esc(t('capJumps')) + ' ' + esc(t('capN', a.d)) + ' · ' + s.ds.toFixed(1) + '</span></button>';
     }).join('') + '</div>';
   }

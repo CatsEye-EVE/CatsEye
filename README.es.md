@@ -43,9 +43,12 @@ roja.
 
 ### Un portanaves de Jita a VFK-IV
 
-En Jita no arranca el motor de salto, así que primero son 6 portales hasta Aunenen. Desde allí, menos saltos son 2
+Un portanaves no puede saltar desde highsec, así que primero son 6 portales hasta Aunenen. Desde allí, menos saltos son 2
 saltos y 13,3 a. l. con 1 parada sin estación. Por estaciones son 3 saltos y 13,5 a. l., con atraque en cada parada.
 [Abrir este plan](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=cap&j=5) para un portanaves con nivel V.
+
+Un carguero de salto salta directamente desde Jita: 3 saltos y 22,9 a. l. por Aunenen e Iitanmadan.
+[Abrir el plan del carguero de salto](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=jf&j=5).
 
 ### Mobile Depot de Jita a Amarr
 
@@ -172,11 +175,11 @@ solo se ve en la página. Un clic abre el sistema. La app de escritorio además 
 La capa Muertes en vivo lee el feed en vivo de zKillboard para todo Nuevo Edén. Las muertes de la última hora son puntos en
 el mapa, más grandes cuanto más ISK se perdió, y una muerte nueva lanza un anillo desde su sistema.
 
-Al activar la capa se abre la ventana Muertes en vivo; *Cómo leer el mapa*, arriba, explica las marcas. La etiqueta «Combate, 15 perdidas» cuenta las naves destruidas hasta ahora, no los pilotos presentes. La de un gang da sus pilotos («Gang de 5», o «Solo»). Al pulsar un sistema con muertes en la última hora se abre a su lado una ficha con el combate de allí, las cinco últimas muertes y los gangs que pasaron; en el móvil aparece en la parte baja del mapa. Corporaciones y alianzas llevan el ticker delante: `[TICK] Nombre`.
+Al activar la capa se abre la ventana Muertes en vivo; *Cómo leer el mapa*, arriba, explica las marcas. La etiqueta «Combate 34 vs 21, 15 perdidas» da los pilotos de cada bando y las naves destruidas hasta ahora. La ventana Muertes en vivo y la tarjeta junto a un sistema muestran, lado a lado, los pilotos, las naves perdidas y el ISK perdido de cada bando. La de un gang da sus pilotos («Gang de 5», o «Solo»). Al pulsar un sistema con muertes en la última hora se abre a su lado una ficha con el combate de allí, las cinco últimas muertes y los gangs que pasaron; en el móvil aparece en la parte baja del mapa. Corporaciones y alianzas llevan el ticker delante: `[TICK] Nombre`.
 
 | Parte | Regla |
 |---|---|
-| Combate | Seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos; con pérdidas de un solo bando hacen falta 15 naves. Los bandos salen de quién disparó a quién. Un combate en curso lleva un anillo rojo y el número de naves |
+| Combate | Seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos; con pérdidas de un solo bando hacen falta 15 naves. Los bandos salen de quién disparó a quién. Un combate en curso lleva un anillo rojo, los pilotos de cada bando y las naves destruidas |
 | Detalle del combate | Alianzas y corporaciones de cada bando, pilotos, naves e ISK perdidos e informe de batalla en zKill |
 | Gang en roaming | Killmails dentro de 45 minutos con dos pilotos en común (uno, si ambos tuvieron como mucho dos atacantes) forman un gang. Un gang con muertes en dos o más sistemas se dibuja como camino con flecha; hasta 10 que se movieron en los últimos 30 minutos |
 | Aviso en la ruta | Un gang en tu ruta o a 3 saltos de ella añade una línea roja a la ventana de ruta |
@@ -237,8 +240,8 @@ siguen la ruta elegida. Cada parada muestra sus estaciones NPC.
 | Evitar paradas con lancers | Evita paradas donde un superacorazado lancer salió en una killmail en los últimos 30 días (etiqueta «Lancer N») |
 | Otros sistemas | Cambia una parada por otro sistema al alcance de ambos vecinos; la elección queda fijada |
 | Atracable | Las estaciones NPC cuentan por sí solas. El acceso a ciudadelas no es público: marca un sistema como atracable o cuenta la soberanía de una coalición |
-| Punto de partida | Inicio en highsec, Pochven o Zarzakh: la ruta va primero por portales a un sistema donde arranca el motor, de los que están a no más de 5 portales del más cercano el que deja menos saltos; Otros puntos de partida compara portales y saltos |
-| Por portales y un salto | Inicio en highsec, donde no arranca el motor de salto: los sistemas a un salto del destino, primero los de menos portales, y cuántos de esos portales pasan por low o null |
+| Punto de partida | Inicio en Pochven o Zarzakh, o en highsec con cualquier nave salvo un carguero de salto: la ruta va primero por portales a un sistema donde arranca el motor, de los que están a no más de 5 portales del más cercano el que deja menos saltos; Otros puntos de partida compara portales y saltos. Los gatecamps y sistemas low/null movidos del tramo por portales llevan un aviso; la elección no cambia |
+| Por portales y un salto | Inicio en highsec: los sistemas a un salto del destino, primero los de menos portales, cuántos de esos portales pasan por low o null y los mismos avisos. Un carguero de salto también puede saltar directamente desde highsec |
 | Comprobar cyno de emergencia | Un sistema low o null medido contra cada sistema de las rutas por portales; los que quedan fuera de tu alcance de salto aparecen con su distancia |
 
 ![Planificación de saltos](assets/demo-jump-es.gif)
@@ -295,7 +298,7 @@ La pestaña Mercado junto al mapa cubre Jita, Amarr, Dodixie, Rens y Hek.
 
 | Parte | Contenido |
 |---|---|
-| Panorama del mercado | La primera pantalla de la pestaña Mercado. Arriba, mayores movimientos entre los objetos con 1B ISK o más negociado al día, comprobados con las operaciones y el libro de Jita; picos de volumen (con 1 día, unidades del día frente a la mediana de los 7 días anteriores; con 7 días, la última semana frente a la semana mediana de las tres anteriores); precios de PLEX, Large Skill Injector y Skill Extractor. Debajo, la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de CCP, con un mes de retraso aproximado, y un índice de los 8 minerales en The Forge con 90 días de historial. El mapa de calor ocupa todo el ancho al final. En pantallas más estrechas hay dos columnas y en el móvil una, empezando por los picos de volumen |
+| Panorama del mercado | La primera pantalla de la pestaña Mercado. Arriba, mayores movimientos entre los objetos con 5B ISK o más negociado al día, comprobados con las operaciones y el libro de Jita; picos de volumen (con 1 día, unidades del día frente a la mediana de los 7 días anteriores; con 7 días, la última semana frente a la semana mediana de las tres anteriores); precios de PLEX, Large Skill Injector y Skill Extractor. Debajo, la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de CCP, con un mes de retraso aproximado, y un índice de los 8 minerales en The Forge con 90 días de historial. El mapa de calor ocupa todo el ancho al final. En pantallas más estrechas hay dos columnas y en el móvil una, empezando por los picos de volumen |
 | Mapa de calor | Los objetos con más ISK negociado en The Forge, por sector; tamaño según el ISK negociado al día, tomado como raíz cuadrada para que unos pocos gigantes no lo llenen; verde sube y rojo baja en 1 o 7 días, recalculado cada día con el historial de ESI; una casilla abre el objeto |
 | Hubs | Venta, compra, margen, media negociada de 7 días, unidades al día, existencias cerca del mejor precio y una valoración de fiabilidad, hub por hub |
 | Entre hubs | Lo que deja comprar en un hub y vender en otro, como orden de venta o a órdenes de compra, antes del transporte |

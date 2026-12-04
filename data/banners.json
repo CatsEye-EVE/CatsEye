@@ -68,18 +68,18 @@
  ],
  "notices": [
   {
-   "id": "patch-2.13.0",
-   "title": "Cat's Eye 2.13.0",
+   "id": "patch-2.14.0",
+   "title": "Cat's Eye 2.14.0",
    "text": {
-    "ko": "· '1시간' 목록에 CRAB 비컨: 지난 7일 비컨이 부서진 항성계\n· 밝은 테두리는 지난 1시간 실시간 피드에 올라온 비컨\n· 항성계 정보에 7일·90일 비컨 수와 주로 도는 콥·얼라\n· LIVE 창에 서버 시각과 한국 시각을 같이 표시",
-    "en": "· CRAB beacons in the 'Last hour' list: systems where beacons were destroyed over 7 days\n· Bright ring: a beacon on the live feed in the last hour\n· System info: beacons over 7 and 90 days and who runs them most\n· LIVE window shows your local clock beside server time",
-    "ru": "· Маяки CRAB в списке «За час»: системы, где за 7 дней уничтожали маяки\n· Яркое кольцо: маяк в живой ленте за последний час\n· В сведениях о системе маяки за 7 и 90 дней и кто их проходит\n· В окне LIVE местное время рядом с серверным",
-    "ja": "· 「直近1時間」の一覧にCRABビーコン: 直近7日にビーコンが破壊されたシステム\n· 明るい輪は直近1時間のライブフィードに出たビーコン\n· システム情報に7日・90日のビーコン数と主に回すコープ・アライアンス\n· LIVEウィンドウにサーバー時刻と日本時間を表示",
-    "de": "· CRAB-Beacons in der Liste „Letzte Stunde“: Systeme mit zerstörten Beacons in 7 Tagen\n· Heller Ring: ein Beacon im Live-Feed der letzten Stunde\n· Systeminfo: Beacons über 7 und 90 Tage und wer sie meist fliegt\n· Das LIVE-Fenster zeigt die Ortszeit neben der Serverzeit",
-    "es": "· Balizas CRAB en la lista «Última hora»: sistemas con balizas destruidas en 7 días\n· Anillo brillante: una baliza en el feed en vivo de la última hora\n· Información del sistema: balizas en 7 y 90 días y quién las hace más\n· La ventana LIVE muestra la hora local junto a la del servidor",
-    "fr": "· Balises CRAB dans la liste « Dernière heure » : systèmes où des balises ont été détruites sur 7 jours\n· Anneau clair : une balise dans le flux en direct de la dernière heure\n· Infos du système : balises sur 7 et 90 jours et qui en fait le plus\n· La fenêtre LIVE affiche l’heure locale à côté de l’heure du serveur"
+    "ko": "· 점프 프레이터는 하이섹에서 바로 점프합니다 (지타 출발도 로섹까지 게이트로 보내던 버그 수정)\n· 출발점까지 게이트 길에 게캠이나 킬 잦은 곳이 있으면 경고 표시\n· 전투 표시: 양쪽 파일럿 수, 잃은 함선과 ISK, 파괴된 함선 수\n· 시세 급등락은 하루 5B ISK 이상 거래되는 품목만",
+    "en": "· Jump freighters jump straight out of highsec (a Jita start used to gate to lowsec first)\n· Warning tags for gate camps and busy systems on the way to a launch system\n· Fights: pilots on each side, ships and ISK lost, ships destroyed\n· Market movers: items trading 5B ISK a day or more",
+    "ru": "· Джамп-фрейтеры прыгают прямо из хайсека (старт из Jita раньше вёл по гейтам в лоу)\n· Предупреждения о кемпах и опасных системах на пути к точке старта\n· Бои: пилоты с каждой стороны, потери в кораблях и ISK, уничтожено всего\n· Лидеры рынка: предметы с оборотом от 5B ISK в день",
+    "ja": "· ジャンプドライブ搭載型輸送艦はハイセクから直接ジャンプ(ジタ出発でもローセクまでゲート移動させていた不具合を修正)\n· 出発点までのゲート経路にキャンプやキル多発のシステムがあれば警告\n· 戦闘表示: 双方のパイロット数、失った艦船とISK、撃破数\n· 相場の急騰落は1日5B ISK以上取引される品目のみ",
+    "de": "· Sprung-Frachter springen direkt aus dem Highsec (ein Start in Jita führte vorher per Tor ins Lowsec)\n· Warnungen für Gatecamps und belebte Systeme auf dem Weg zum Startsystem\n· Kämpfe: Piloten je Seite, verlorene Schiffe und ISK, zerstörte Schiffe\n· Marktbewegungen: nur Artikel mit 5B ISK Umsatz am Tag oder mehr",
+    "es": "· Los cargueros de salto saltan directamente desde highsec (salir de Jita llevaba antes por portales a lowsec)\n· Avisos de gatecamps y sistemas movidos en el camino al punto de partida\n· Combates: pilotos de cada lado, naves e ISK perdidos, naves destruidas\n· Movimientos del mercado: solo objetos con 5B ISK o más al día",
+    "fr": "· Les transports de fret hyperspatiaux sautent directement depuis la highsec (un départ de Jita passait avant par portails en lowsec)\n· Avertissements pour les gatecamps et systèmes animés sur le chemin du point de départ\n· Combats : pilotes de chaque côté, vaisseaux et ISK perdus, vaisseaux détruits\n· Mouvements du marché : objets échangés pour 5B ISK ou plus par jour"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.13.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.14.0"
   }
  ]
 }

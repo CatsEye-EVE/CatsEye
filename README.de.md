@@ -43,9 +43,12 @@ Markierung.
 
 ### Ein Trägerschiff von Jita nach VFK-IV
 
-In Jita startet der Antrieb nicht, also geht es zuerst über 6 Tore nach Aunenen. Von dort sind es wenigstens 2 Sprünge
+Ein Trägerschiff kann nicht aus dem Highsec springen, also geht es zuerst über 6 Tore nach Aunenen. Von dort sind es wenigstens 2 Sprünge
 und 13,3 LJ mit 1 Stopp ohne Station. Über Stationen braucht es 3 Sprünge und 13,5 LJ, dafür kann man an jedem Stopp
 andocken. [Diesen Sprungplan öffnen](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=cap&j=5) für ein Trägerschiff mit JDC V.
+
+Ein Sprung-Frachter springt direkt aus Jita: 3 Sprünge und 22,9 LJ über Aunenen und Iitanmadan.
+[Plan für Sprung-Frachter öffnen](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=jf&j=5).
 
 ### Mobile Depots von Jita nach Amarr
 
@@ -174,11 +177,11 @@ zusätzlich ihr Symbol in Taskleiste oder Dock blinken.
 Die Ebene Live-Kills liest den Live-Feed von zKillboard für ganz New Eden. Die Kills der letzten Stunde sind Punkte auf der
 Karte, größer bei mehr verlorenen ISK, und ein neuer Kill schickt einen Ring aus seinem System.
 
-Die Ebene öffnet auch das Fenster Live-Kills; *Zeichen auf der Karte* oben darin erklärt die Markierungen. Die Marke „Kampf, 15 verloren“ zählt die bisher zerstörten Schiffe, nicht die Teilnehmer. Die Marke einer Gang nennt ihre Piloten („Gang (5)“ oder „Solo“). Ein Klick auf ein System mit Kills in der letzten Stunde öffnet daneben eine Infokarte mit dem Kampf dort, den letzten fünf Kills und den Gangs, die durchkamen; auf dem Handy sitzt sie am unteren Kartenrand. Corporations und Allianzen stehen mit Ticker vorn: `[TICK] Name`.
+Die Ebene öffnet auch das Fenster Live-Kills; *Zeichen auf der Karte* oben darin erklärt die Markierungen. Die Marke „Kampf 34 gegen 21, 15 verloren“ nennt die Piloten beider Seiten und die bisher zerstörten Schiffe. Das Fenster Live-Kills und die Karte neben einem System zeigen für jede Seite Piloten, verlorene Schiffe und verlorene ISK nebeneinander. Die Marke einer Gang nennt ihre Piloten („Gang (5)“ oder „Solo“). Ein Klick auf ein System mit Kills in der letzten Stunde öffnet daneben eine Infokarte mit dem Kampf dort, den letzten fünf Kills und den Gangs, die durchkamen; auf dem Handy sitzt sie am unteren Kartenrand. Corporations und Allianzen stehen mit Ticker vorn: `[TICK] Name`.
 
 | Teil | Regel |
 |---|---|
-| Kampf | Sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten; einseitige Verluste brauchen 15 Schiffe. Die Seiten ergeben sich daraus, wer auf wen geschossen hat. Ein laufender Kampf bekommt einen roten Ring und die Schiffszahl |
+| Kampf | Sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten; einseitige Verluste brauchen 15 Schiffe. Die Seiten ergeben sich daraus, wer auf wen geschossen hat. Ein laufender Kampf bekommt einen roten Ring, die Piloten beider Seiten und die zerstörten Schiffe |
 | Kampfdetails | Allianzen und Corporations beider Seiten, Piloten, verlorene Schiffe und ISK, zKill-Kampfbericht |
 | Roaming-Gang | Killmails innerhalb von 45 Minuten mit zwei gemeinsamen Piloten (einem, wenn beide höchstens zwei Angreifer hatten) bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet; bis zu 10, die sich in den letzten 30 Minuten bewegt haben |
 | Routenwarnung | Eine Gang auf der Route oder bis 3 Sprünge daneben fügt dem Routenfenster eine rote Zeile hinzu |
@@ -239,8 +242,8 @@ Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-St
 | Lancer-Stopps auslassen | Meidet Stopps, an denen in den letzten 30 Tagen ein Lancer-Dreadnought auf einer Killmail war (Etikett „Lancer N“) |
 | Andere Systeme | Ersetzt einen Stopp durch ein anderes System in Reichweite beider Nachbarn; die Wahl bleibt fixiert |
 | Andockbar | NPC-Stationen zählen von selbst. Der Zugang zu Zitadellen ist nicht öffentlich: ein System als andockbar markieren oder die Souveränität einer Koalition zählen |
-| Startsystem | Start in Highsec, Pochven oder Zarzakh: die Route geht zuerst per Tor zu einem System, in dem der Antrieb startet, unter den Systemen höchstens 5 Tore hinter dem nächsten das mit den wenigsten Sprüngen; Andere Startsysteme stellt Tore und Sprünge gegenüber |
-| Per Tor hin, dann ein Sprung | Start im Highsec, wo kein Sprungantrieb startet: die Systeme einen Sprung vom Ziel entfernt, die mit den wenigsten Toren zuerst, und wie viele dieser Tore in Low oder Null führen |
+| Startsystem | Start in Pochven oder Zarzakh, oder im Highsec mit jedem Schiff außer einem Sprung-Frachter: die Route geht zuerst per Tor zu einem System, in dem der Antrieb startet, unter den Systemen höchstens 5 Tore hinter dem nächsten das mit den wenigsten Sprüngen; Andere Startsysteme stellt Tore und Sprünge gegenüber. Gatecamps und belebte Low/Null-Systeme auf dem Torweg bekommen eine Warnung, die Wahl bleibt |
+| Per Tor hin, dann ein Sprung | Start im Highsec: die Systeme einen Sprung vom Ziel entfernt, die mit den wenigsten Toren zuerst, wie viele dieser Tore in Low oder Null führen, mit denselben Warnungen. Ein Sprung-Frachter kann auch direkt aus dem Highsec springen |
 | Notfall-Cyno prüfen | Ein Low- oder Nullsec-System gegen jedes System der Torrouten gemessen; Systeme außer Sprungreichweite stehen mit ihrer Entfernung da |
 
 ![Sprungplanung](assets/demo-jump-de.gif)
@@ -296,7 +299,7 @@ Der Markt-Tab neben der Karte deckt Jita, Amarr, Dodixie, Rens und Hek ab.
 
 | Teil | Inhalt |
 |---|---|
-| Marktüberblick | Der erste Bildschirm des Markt-Tabs. Oben: größte Bewegungen unter Gegenständen ab 1B ISK Umsatz pro Tag, geprüft an den Abschlüssen und am Jita-Orderbuch; Volumenspitzen (bei 1 Tag die Stückzahl des Tages gegen den Median der 7 Tage davor, bei 7 Tagen die letzte Woche gegen die Median-Woche der drei davor); Preise für PLEX, Large Skill Injector und Skill Extractor. Darunter: die ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP, etwa einen Monat im Rückstand, und ein Index der 8 Mineralien in The Forge mit 90 Tagen Verlauf. Die Heatmap liegt ganz unten über die volle Breite. Schmalere Bildschirme zeigen zwei Spalten, Handys eine, beginnend mit den Volumenspitzen |
+| Marktüberblick | Der erste Bildschirm des Markt-Tabs. Oben: größte Bewegungen unter Gegenständen ab 5B ISK Umsatz pro Tag, geprüft an den Abschlüssen und am Jita-Orderbuch; Volumenspitzen (bei 1 Tag die Stückzahl des Tages gegen den Median der 7 Tage davor, bei 7 Tagen die letzte Woche gegen die Median-Woche der drei davor); Preise für PLEX, Large Skill Injector und Skill Extractor. Darunter: die ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP, etwa einen Monat im Rückstand, und ein Index der 8 Mineralien in The Forge mit 90 Tagen Verlauf. Die Heatmap liegt ganz unten über die volle Breite. Schmalere Bildschirme zeigen zwei Spalten, Handys eine, beginnend mit den Volumenspitzen |
 | Heatmap | Die umsatzstärksten Gegenstände in The Forge nach Bereichen; Kachelgröße nach ISK-Umsatz pro Tag, als Quadratwurzel, damit wenige Riesen nicht alles füllen; grün steigend und rot fallend über 1 oder 7 Tage, täglich aus der ESI-Historie neu berechnet; eine Kachel öffnet den Gegenstand |
 | Hubs | Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag, Bestand nahe dem besten Preis und eine Verlässlichkeitsbewertung, Hub für Hub |
 | Hub zu Hub | Was Kaufen an einem Hub und Verkaufen an einem anderen bringt, als Verkaufsauftrag oder in Kaufaufträge, vor dem Transport |

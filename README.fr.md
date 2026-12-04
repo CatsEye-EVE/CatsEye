@@ -44,9 +44,12 @@ marque rouge.
 
 ### Un porte-vaisseaux de Jita à VFK-IV
 
-Le propulseur ne démarre pas dans Jita, donc l’itinéraire prend d’abord 6 portails jusqu’à Aunenen. De là, le moins
+Un porte-vaisseaux ne peut pas sauter depuis la highsec, donc l’itinéraire prend d’abord 6 portails jusqu’à Aunenen. De là, le moins
 de sauts, c’est 2 sauts et 13,3 AL avec 1 arrêt sans station. Par stations, c’est 3 sauts et 13,5 AL, avec un
 amarrage possible à chaque arrêt. [Ouvrir ce plan](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=cap&j=5) pour un porte-vaisseaux au niveau V.
+
+Un transport de fret hyperspatial saute directement depuis Jita : 3 sauts et 22,9 AL par Aunenen et Iitanmadan.
+[Ouvrir le plan du transport de fret](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=jf&j=5).
 
 ### Des Mobile Depot de Jita à Amarr
 
@@ -176,11 +179,11 @@ barre des tâches ou le Dock.
 Le calque Kills en direct lit le flux en direct de zKillboard pour tout New Eden. Les kills de la dernière heure sont des
 points sur la carte, plus gros quand plus d’ISK ont été perdus, et un nouveau kill fait partir un anneau de son système.
 
-Le calque ouvre aussi la fenêtre Kills en direct ; *Lire la carte*, en haut, explique les marques. L’étiquette « Combat, 15 perdus » compte les vaisseaux détruits jusque-là, pas les pilotes présents. Celle d’un gang donne ses pilotes (« Gang de 5 », ou « Solo »). Un clic sur un système avec des kills dans la dernière heure ouvre à côté une fiche avec le combat sur place, les cinq derniers kills et les gangs passés par là ; sur téléphone, elle se place en bas de la carte. Corporations et alliances portent leur ticker devant : `[TICK] Nom`.
+Le calque ouvre aussi la fenêtre Kills en direct ; *Lire la carte*, en haut, explique les marques. L’étiquette « Combat 34 contre 21, 15 perdus » donne les pilotes de chaque camp et les vaisseaux détruits jusque-là. La fenêtre Kills en direct et la carte à côté d’un système montrent côte à côte les pilotes, les vaisseaux perdus et l’ISK perdu de chaque camp. Celle d’un gang donne ses pilotes (« Gang de 5 », ou « Solo »). Un clic sur un système avec des kills dans la dernière heure ouvre à côté une fiche avec le combat sur place, les cinq derniers kills et les gangs passés par là ; sur téléphone, elle se place en bas de la carte. Corporations et alliances portent leur ticker devant : `[TICK] Nom`.
 
 | Élément | Règle |
 |---|---|
-| Combat | Six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés ; avec des pertes d’un seul côté, il en faut 15. Les camps se déduisent de qui a tiré sur qui. Un combat en cours porte un anneau rouge et le nombre de vaisseaux |
+| Combat | Six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés ; avec des pertes d’un seul côté, il en faut 15. Les camps se déduisent de qui a tiré sur qui. Un combat en cours porte un anneau rouge, les pilotes de chaque camp et les vaisseaux détruits |
 | Détail du combat | Alliances et corporations de chaque camp, pilotes, vaisseaux et ISK perdus, rapport de bataille zKill |
 | Gang en roaming | Des killmails à moins de 45 minutes d’écart avec deux pilotes en commun (un seul si les deux avaient au plus deux attaquants) forment un gang. Un gang qui a tué dans deux systèmes ou plus est tracé comme un chemin fléché ; jusqu’à 10 ayant bougé dans les 30 dernières minutes |
 | Alerte sur l’itinéraire | Un gang sur votre itinéraire ou à 3 sauts ajoute une ligne rouge dans la fenêtre d’itinéraire |
@@ -242,8 +245,8 @@ carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
 | Éviter les arrêts à lanciers | Évite les arrêts où un supercuirassé lancier figurait sur une killmail ces 30 derniers jours (étiquette « Lancier N ») |
 | Autres systèmes | Remplace un arrêt par un autre système à portée de ses deux voisins ; le choix reste épinglé |
 | Amarrable | Les stations PNJ comptent d’office. L’accès aux citadelles n’est pas public : marquez un système comme amarrable ou comptez la souveraineté d’une coalition |
-| Point de départ | Départ en highsec, dans Pochven ou à Zarzakh : l’itinéraire rejoint d’abord par portails un système où le propulseur démarre, parmi ceux à 5 portails au plus du plus proche celui qui demande le moins de sauts ; Autres points de départ compare portails et sauts |
-| Par portails, puis un saut | Départ en highsec, où le propulseur de saut ne démarre pas : les systèmes à un saut de la destination, les plus proches en portails d’abord, avec le nombre de ces portails qui passent en low ou null |
+| Point de départ | Départ dans Pochven ou à Zarzakh, ou en highsec avec tout vaisseau sauf un transport de fret hyperspatial : l’itinéraire rejoint d’abord par portails un système où le propulseur démarre, parmi ceux à 5 portails au plus du plus proche celui qui demande le moins de sauts ; Autres points de départ compare portails et sauts. Les gatecamps et systèmes low/null animés du trajet par portails reçoivent un avertissement ; le choix ne change pas |
+| Par portails, puis un saut | Départ en highsec : les systèmes à un saut de la destination, les plus proches en portails d’abord, avec le nombre de ces portails qui passent en low ou null et les mêmes avertissements. Un transport de fret hyperspatial peut aussi sauter directement depuis la highsec |
 | Vérifier le cyno de secours | Un système low ou null mesuré par rapport à chaque système des itinéraires par portails ; ceux au-delà de votre portée de saut sont listés avec leur distance |
 
 ![Planification des sauts](assets/demo-jump-fr.gif)
@@ -301,7 +304,7 @@ L’onglet Marché à côté de la carte couvre Jita, Amarr, Dodixie, Rens et He
 
 | Partie | Contenu |
 |---|---|
-| Aperçu du marché | Le premier écran de l’onglet Marché. En haut, les plus fortes variations parmi les objets échangés pour 1B ISK ou plus par jour, vérifiées par les transactions et le carnet de Jita ; les pics de volume (sur 1 jour, unités du jour face à la médiane des 7 jours précédents ; sur 7 jours, la dernière semaine face à la semaine médiane des trois précédentes) ; les prix du PLEX, du Large Skill Injector et du Skill Extractor. En dessous, la masse monétaire ISK avec sources et puits du rapport économique mensuel de CCP, avec environ un mois de retard, et un indice des 8 minéraux dans The Forge avec 90 jours d’historique. La carte de chaleur occupe toute la largeur en bas. Les écrans plus étroits ont deux colonnes, les téléphones une, en commençant par les pics de volume |
+| Aperçu du marché | Le premier écran de l’onglet Marché. En haut, les plus fortes variations parmi les objets échangés pour 5B ISK ou plus par jour, vérifiées par les transactions et le carnet de Jita ; les pics de volume (sur 1 jour, unités du jour face à la médiane des 7 jours précédents ; sur 7 jours, la dernière semaine face à la semaine médiane des trois précédentes) ; les prix du PLEX, du Large Skill Injector et du Skill Extractor. En dessous, la masse monétaire ISK avec sources et puits du rapport économique mensuel de CCP, avec environ un mois de retard, et un indice des 8 minéraux dans The Forge avec 90 jours d’historique. La carte de chaleur occupe toute la largeur en bas. Les écrans plus étroits ont deux colonnes, les téléphones une, en commençant par les pics de volume |
 | Carte de chaleur | Les objets aux plus gros échanges dans The Forge, par secteur ; taille selon les ISK échangés par jour, prise en racine carrée pour que quelques géants ne remplissent pas tout ; vert en hausse et rouge en baisse sur 1 ou 7 jours, recalculée chaque jour depuis l’historique d’ESI ; une case ouvre l’objet |
 | Hubs | Vente, achat, marge, moyenne échangée sur 7 jours, unités par jour, stock près du meilleur prix et une note de fiabilité, hub par hub |
 | D’un hub à l’autre | Ce que rapporte d’acheter dans un hub et de revendre dans un autre, en ordre de vente ou vers les ordres d’achat, avant transport |
