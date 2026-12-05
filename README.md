@@ -19,7 +19,8 @@ trade hubs sit side by side before you haul.
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Latest release](../../releases/latest)** |
 | Nothing to install. Killmail numbers are rebuilt every 3 hours. | Windows 10/11, macOS 12+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. |
 
-No login, no ESI sign-in, no server of mine, no personal data. Details in [Privacy](#privacy).
+Login is optional: every feature works without it. No server of mine, no personal data. If you do log in,
+the token stays on your device and goes only to CCP. Details in [Login](#login-optional) and [Privacy](#privacy).
 
 ![Demo](assets/demo.gif)
 
@@ -75,6 +76,7 @@ the table counts it.
 | [Faction warfare](#faction-warfare) | Occupiers, fights happening now, victory point changes, warzone totals and militia corporations, pirate insurgencies |
 | [Market](#market) | Market overview with 24-hour movers at the Jita sell price, intraday surges, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
+| [Login (optional)](#login-optional) | Location, ship, skills, jump fatigue, killmails and market orders read from your character, routes sent to the in-game autopilot. Every feature works without it |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide-en.html) | Every part step by step with real examples. The **?** button at the top of the map opens it |
 
 Languages: English, Korean, Russian, Japanese, German, Spanish, French. The page opens in your browser's
@@ -395,6 +397,32 @@ Notices about Cat's Eye itself, release notes for example, show in the lower lef
 × closes one for good on that device. Showing or clicking a banner or a notice is not recorded anywhere, and
 links open without telling the other site where you came from.
 
+## Login (optional)
+
+Login is optional. Every feature works the same without it: logging in only fills in what you would otherwise
+type or pick yourself. The EVE login button at the top opens CCP's own login page, where you choose the character.
+
+| With login | Without login |
+|---|---|
+| Your system on the map and as the route start, alerts within 3 jumps of you (while the character is online) | Type the start; alerts count from the route start |
+| The current ship sets the ship class of the jump route | Pick the ship class |
+| Jump Drive Calibration level from your skills | Pick the level |
+| Jump fatigue time left | Type the time left as h:mm |
+| A route sent to the in-game autopilot as waypoints, or one system from the right-click menu | Copy the route as text |
+| Your recent kills and losses next to Fight analysis, matched to each fight | Game logs and zKillboard |
+| My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert | Enter your price on an item page (up to 50, kept on this device) |
+
+CCP asks you to approve eight permissions, listed in the login window: location, online status, current ship,
+skills, jump fatigue, waypoints, your killmails and your market orders. Nothing for wallets, mail, contacts,
+standings, corporations or structures. More than one character can be added; one is active at a time.
+
+There is no server of mine in between. The refresh token is stored in this browser or app only, the short-lived
+access token stays in memory, and every request goes from your device to CCP: login.eveonline.com,
+esi.evetech.net, and images.evetech.net for the portrait. Location is read only while the character is online and
+the page is visible, no more often than ESI's cache allows. The desktop app opens the login page in a window of
+its own that keeps no cookies. Log out removes the character and revokes its token at CCP; the link at the bottom
+of the window opens CCP's list of authorized apps, where access can be removed as well.
+
 ## Privacy
 
 | Goes to | What | When |
@@ -409,6 +437,7 @@ links open without telling the other site where you came from.
 | ESI (CCP) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Nowhere | Game logs opened in Fight analysis | Read on your device only |
+| CCP (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](#login-optional) | Only after you log in |
 
 Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its
 program files and the last data in the browser, so a return visit downloads only what changed and the page

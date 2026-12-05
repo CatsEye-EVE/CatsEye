@@ -1153,6 +1153,43 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .online-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(320px, calc(100vw - 24px)); padding: 10px 12px; background: var(--raised2); border: 1px solid var(--line2); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); font-size: calc(13px * var(--fz)); display: flex; flex-direction: column; gap: 6px; }
 .online-pop p { margin: 0; }
 .look-box { position: relative; }
+/* optional EVE login: header button and its window (app/sso.js, initSso in map.js) */
+.sso-box { position: relative; }
+.sso-btn { display: inline-flex; align-items: center; gap: 6px; height: 26px; max-width: 190px; padding: 0 8px 0 4px; border: 1px solid var(--line2); background: var(--sunk); color: var(--text); border-radius: var(--radius); font-size: calc(12px * var(--fz)); font-weight: 600; }
+.sso-btn:hover, .sso-btn:focus-visible, .sso-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--ink); }
+.sso-btn.bad { border-color: var(--bad); }
+.sso-face { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; }
+.sso-face img { width: 20px; height: 20px; display: block; }
+.sso-t { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sso-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 340px; max-height: calc(100vh - 110px); overflow-y: auto; padding: 10px 12px 12px; background: var(--raised2); border: 1px solid var(--line2); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); font-size: calc(13px * var(--fz)); }
+.sso-pop h3 { margin: 0 0 6px; font-size: calc(12px * var(--fz)); font-weight: 600; color: var(--muted); }
+.sso-pop .note { margin: 6px 0 0; color: var(--muted); font-size: calc(12px * var(--fz)); }
+.sso-opt { margin: 0 0 8px; padding: 6px 8px; border-left: 2px solid var(--accent); background: var(--sunk); color: var(--ink); font-weight: 600; }
+.sso-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.sso-list li { display: grid; gap: 1px; padding: 4px 0; border-top: 1px solid var(--line); }
+.sso-list li b { font-weight: 600; color: var(--text); }
+.sso-list li span { color: var(--muted); font-size: calc(12px * var(--fz)); }
+.sso-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.sso-acts button { min-height: 32px; }
+.sso-acts button:only-child { grid-column: 1 / -1; }
+.sso-go { border-color: var(--accent); color: var(--ink); }
+.sso-chars { list-style: none; margin: 0 0 8px; padding: 0; }
+.sso-chars li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
+.sso-chars li:first-child { border-top: 0; }
+.sso-chars img { width: 32px; height: 32px; flex: none; }
+.sso-chars li.cur img { outline: 1px solid var(--accent); }
+.sso-name { display: grid; min-width: 0; flex: 1; }
+.sso-name .note { margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.sso-pop .check { display: flex; align-items: center; gap: 6px; }
+.sso-err { color: var(--bad-text) !important; }
+@media (max-width: 1180px) { .sso-btn .sso-t { display: none; } .sso-btn { padding: 0; width: 28px; justify-content: center; } }
+@media (max-width: 860px) { .sso-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } }
+.fat-in { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radius); border: 1px solid var(--line2); background: var(--sunk); color: var(--text); }
+.fat-out:empty, .me-line:empty { display: none; }
+.ship .note { margin: 2px 0 0; color: var(--muted); font-size: calc(12px * var(--fz)); }
+.me-line { color: var(--accent) !important; }
+.near-alert { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: calc(12px * var(--fz)); color: var(--muted); }
+.nums dd.wp-row { grid-column: 1 / -1; margin-top: -2px; text-align: right; }
 .look-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; border: 1px solid var(--line2); background: var(--sunk); color: var(--text); border-radius: var(--radius); padding: 0; }
 .look-btn:hover, .look-btn:focus-visible, .look-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--ink); }
 .look-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 330px; padding: 10px 12px 12px; background: var(--raised2); border: 1px solid var(--line2); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); font-size: calc(13px * var(--fz)); }
@@ -1390,3 +1427,22 @@ html[data-theme="classic"] .cf::before { display: none; }
 html[data-theme="classic"] .cf-high { color: var(--good); border-color: color-mix(in srgb, var(--good) 55%, transparent); }
 html[data-theme="classic"] .cf-mid { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
 html[data-theme="classic"] .cf-low { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+/* recent killmails of the logged-in character in the fight analysis card */
+.pvp-km { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.pvp-km-h { margin: 0 0 4px; font-size: calc(12px * var(--fz)); font-weight: 600; color: var(--muted); }
+.pvp-km-list { list-style: none; margin: 0; padding: 0; font-size: calc(12px * var(--fz)); }
+.pvp-km-list li { padding: 3px 0; border-top: 1px solid var(--line-soft); }
+.pvp-km-list li:first-child { border-top: 0; }
+.km-tag { display: inline-block; min-width: 34px; padding: 0 4px; border: 1px solid var(--good); color: var(--good); font-size: calc(11px * var(--fz)); text-align: center; }
+.km-tag.loss { border-color: var(--bad); color: var(--bad-text); }
+.pvp-kms { margin-top: 8px; }
+/* market tab: my orders and the price watch form on an item page */
+.mine-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.mine-add select { width: auto; }
+.mine-add input { width: 140px; min-width: 0; padding: 4px 6px; border-radius: var(--radius); border: 1px solid var(--line2); background: var(--sunk); color: var(--text); }
+.mine-t td { vertical-align: middle; }
+.mine-t .link { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.mine-under { color: var(--bad-text); font-weight: 600; }
+.mine-top { color: var(--good); }
+.mine-place { color: var(--muted); }
+

@@ -152,9 +152,24 @@
       ],
       img: ['draw'],
       tip: 'Si votre alliance a son propre relais, saisissez son adresse wss:// sous <b>Votre propre relais</b> dans la fenêtre du salon.' },
+    { id: 'login', h: 'Connexion (facultative)',
+      p: ['La connexion est facultative. Toutes les fonctions marchent de la même façon sans elle. Elle remplit seulement ce que vous saisiriez ou choisiriez vous-même.'],
+      steps: [
+        'Appuyez sur <b>Connexion EVE (facultative)</b> en haut. La fenêtre montre ce qui est lu et comment faire pareil sans connexion. <b>Se connecter avec EVE Online</b> ouvre la page de connexion de CCP.',
+        'Choisissez le personnage sur la page de CCP et approuvez les huit autorisations ; vous revenez à la carte. Le bouton affiche alors le nom du personnage.',
+        'La même fenêtre ajoute ou change de personnage. <b>Déconnexion</b> retire un personnage et révoque son jeton chez CCP.'
+      ],
+      list: [
+        '<b>Position</b> : tant que le personnage est en ligne, la carte marque votre système et <b>Depuis ma position</b> dans la fenêtre d’itinéraire remplit le départ. Les alertes à 3 sauts partent de vous.',
+        '<b>Vaisseau, compétences, épuisement</b> : la fenêtre Itinéraire de saut reçoit la classe du vaisseau, le niveau d’Étalonnage du propulseur hyperspatial et le temps restant d’épuisement.',
+        '<b>Étapes</b> : chaque itinéraire reçoit <b>Envoyer au pilotage automatique</b>, et <b>Définir destination dans le jeu</b> dans le menu du clic droit envoie un seul système. Les itinéraires qui passent par des trous de ver ne peuvent pas être envoyés.',
+        '<b>Killmails</b> : la fenêtre Analyse de combat liste vos kills et pertes récents, et ceux qui correspondent au combat choisi.',
+        '<b>Ordres du marché</b> : <b>Mes ordres</b> dans l’onglet Marché reprend vos ordres du jeu et vérifie toutes les 5 minutes si vous êtes premier ou dépassé.'
+      ],
+      tip: 'Les jetons restent sur cet appareil et ne vont qu’à CCP. Aucune autorisation pour le portefeuille, le courrier, les contacts, les standings ou la corporation. Sans connexion, saisissez vous-même le départ, le vaisseau, le niveau et l’épuisement, et pour Mes ordres entrez votre prix sur la page de l’objet.' },
     { id: 'save', h: 'Enregistrement, web et app de bureau',
       list: [
-        'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. Pas de connexion ni d’authentification ESI.',
+        'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. La connexion est facultative ; tout marche sans elle.',
         'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés toutes les 3 heures. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite. Le menu du navigateur permet de l’installer comme application (Ajouter à l’écran d’accueil sur mobile). Sur une connexion lente, la page enregistrée s’affiche après 4 secondes.',
         'L’app de bureau (Windows, macOS, Linux) fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
         'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.',
@@ -168,7 +183,7 @@
         ['SmartScreen avertit au lancement de l’app Windows.', 'L’app n’est pas encore signée. Choisissez <b>Informations complémentaires</b> puis <b>Exécuter quand même</b>. Chaque version publie des empreintes SHA256 pour comparer. Depuis la 2.7.0, les fichiers portent aussi une provenance de build GitHub Actions : <code>gh attestation verify</code> montre qu’ils ont été compilés depuis le code du dépôt.'],
         ['macOS refuse d’ouvrir l’app la première fois.', 'L’app n’est pas notarisée par Apple. Allez dans <b>Réglages Système</b> → <b>Confidentialité et sécurité</b> et choisissez <b>Ouvrir quand même</b>. Dans le Terminal, <code>xattr -dr com.apple.quarantine /Applications/CatsEye.app</code> fait la même chose.'],
         ['Le badge indique « il y a 40 min » au lieu de EN DIRECT.', 'Après 15 minutes, le badge montre l’âge des données. Appuyez sur l’icône de rafraîchissement. Pendant la maintenance quotidienne d’ESI à 11:00 UTC, cela peut échouer ; la carte garde alors les dernières données.'],
-        ['Ma citadelle ne compte pas comme amarrable.', 'L’accès aux structures ne peut pas être lu sans connexion ESI, donc seules les stations PNJ comptent d’office. Utilisez clic droit → <b>Marquer comme amarrable</b>.'],
+        ['Ma citadelle ne compte pas comme amarrable.', 'L’accès aux structures n’est pas lu, même connecté, donc seules les stations PNJ comptent d’office. Utilisez clic droit → <b>Marquer comme amarrable</b>.'],
         ['Un prix porte un !', 'Il est loin des vrais échanges de la semaine ; c’est sans doute un petit ordre piège.'],
         ['Comment faire afficher ma bannière ?', 'Corporations et alliances, sites sur EVE, chaînes YouTube et streams sont les bienvenus. Envoyez une image de 1200×200 avec un lien ou un canal en jeu à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
         ['Où signaler des bugs ou proposer des idées ?', 'Par courrier en jeu à Enso Mighty, ou à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']

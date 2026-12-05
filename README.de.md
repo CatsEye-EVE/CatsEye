@@ -19,7 +19,8 @@ Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebe
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Neuestes Release](../../releases/latest)** |
 | Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Windows 10/11, macOS 12+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
 
-Kein Login, keine ESI-Anmeldung, kein eigener Server, keine persönlichen Daten. Details unter
+Der Login ist optional: Alle Funktionen gehen auch ohne ihn. Kein eigener Server, keine persönlichen Daten. Wer sich
+anmeldet, behält das Token auf dem eigenen Gerät, und es geht nur an CCP. Details unter [Login](#login-optional) und
 [Datenschutz](#datenschutz).
 
 ![Demo](assets/demo-de.gif)
@@ -76,6 +77,7 @@ Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rec
 | [Fraktionskrieg](#fraktionskrieg) | Besatzer, laufende Kämpfe, Änderung der Siegpunkte, Frontlage und Miliz-Corporations, Piratenaufstände |
 | [Markt](#markt) | Marktüberblick mit den größten Bewegungen in 24 Std. nach Jita-Verkaufspreis, Umsatzspitzen des Tages, Volumenspitzen, Mineralienindex, ISK-Geldmenge und Heatmap des Jita-Markts, fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
 | [Gemeinsam zeichnen](#gemeinsam-zeichnen) | Zeichenwerkzeuge auf der Karte und verschlüsselte Räume für FCs |
+| [Login](#login-optional) | Standort, Schiff, Skills, Sprungerschöpfung, Killmails und Marktaufträge aus dem Charakter, Routen an den Autopiloten im Spiel. Ohne Login geht alles genauso |
 | [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html) | Jeder Teil Schritt für Schritt mit echten Beispielen. Der Knopf **?** oben auf der Karte öffnet sie |
 
 Sprachen: Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch, Französisch. Die Seite öffnet in der
@@ -405,6 +407,32 @@ Hinweise zu Cat's Eye selbst, etwa Versionshinweise, erscheinen am PC unten link
 einen Hinweis auf diesem Gerät dauerhaft. Das Anzeigen oder Anklicken von Bannern und Hinweisen wird nirgends
 erfasst, und Links öffnen sich, ohne der anderen Seite zu verraten, woher man kommt.
 
+## Login (optional)
+
+Der Login ist optional. Alle Funktionen gehen ohne ihn genauso; er füllt nur aus, was man sonst selbst eingibt oder
+auswählt. Der EVE-Login-Knopf oben öffnet die Anmeldeseite von CCP, dort wählt man den Charakter.
+
+| Mit Login | Ohne Login |
+|---|---|
+| Eigenes System auf der Karte und als Routenstart, Warnungen bis 3 Sprünge um einen herum (solange der Charakter online ist) | Start von Hand eingeben, Warnungen ab dem Routenstart |
+| Das aktuelle Schiff bestimmt die Schiffsklasse der Sprungroute | Schiffsklasse auswählen |
+| Stufe von Jump Drive Calibration aus den Skills | Stufe auswählen |
+| Restzeit der Sprungerschöpfung | Restzeit als h:mm eingeben |
+| Route als Wegpunkte an den Autopiloten im Spiel, ein einzelnes System über das Rechtsklickmenü | Route als Text kopieren |
+| Eigene letzte Kills und Verluste neben der Kampfanalyse, jedem Kampf zugeordnet | Spiel-Logs und zKillboard |
+| Meine Aufträge im Markt-Tab mit den Aufträgen aus dem Spiel: Platz 1 oder um wie viel unterboten, mit Warnung | Eigenen Preis auf der Artikelseite eingeben (bis 50, auf dem Gerät gespeichert) |
+
+CCP fragt nach acht Berechtigungen, die im Login-Fenster stehen: Standort, Online-Status, aktuelles Schiff, Skills,
+Sprungerschöpfung, Wegpunkte, eigene Killmails und eigene Marktaufträge. Nichts für Wallet, Mail, Kontakte, Standings,
+Corporations oder Strukturen. Mehrere Charaktere lassen sich hinzufügen, aktiv ist jeweils einer.
+
+Dazwischen liegt kein Server von mir. Das Refresh-Token bleibt nur in diesem Browser oder der App, das kurzlebige
+Access-Token nur im Speicher, und jede Anfrage geht vom eigenen Gerät direkt an CCP: login.eveonline.com,
+esi.evetech.net und images.evetech.net für das Porträt. Der Standort wird nur gelesen, solange der Charakter online
+und die Seite sichtbar ist, und nicht öfter, als der ESI-Cache erlaubt. Die Desktop-App öffnet die Anmeldeseite in
+einem eigenen Fenster, das keine Cookies behält. Abmelden entfernt den Charakter und widerruft das Token bei CCP; der
+Link unten im Fenster öffnet die Liste der autorisierten Apps bei CCP, dort lässt sich der Zugriff ebenfalls entziehen.
+
 ## Datenschutz
 
 | Geht an | Was | Wann |
@@ -419,6 +447,7 @@ erfasst, und Links öffnen sich, ohne der anderen Seite zu verraten, woher man k
 | ESI (CCP) | Namen aus der Verfolgung, um ihre ID zu finden | Nur beim Druck auf Verfolgen |
 | Der eigene Discord-Webhook | Text der Meldung: Titel, System und Link | Nur nach dem Einfügen der eigenen Webhook-URL und solange Seite oder App offen sind |
 | Nirgendwohin | In der Kampfanalyse geöffnete Spielprotokolle | Nur auf dem eigenen Gerät gelesen |
+| CCP (login.eveonline.com, esi.evetech.net) | Login und die erlaubten Charakterdaten, siehe [Login](#login-optional) | Nur nach dem Login |
 
 Einstellungen, Lesezeichen, gespeicherte Routen und Zeichnungen bleiben auf dem eigenen Gerät. Die Webversion
 hält auch ihre Programmdateien und die letzten Daten im Browser, sodass ein erneuter Besuch nur Geändertes lädt

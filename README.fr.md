@@ -20,8 +20,9 @@ transport.
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Dernière version](../../releases/latest)** |
 | Rien à installer. Les chiffres des killmails sont recalculés toutes les 3 heures. | Windows 10/11, macOS 12+ et Linux x64. Lit 90 jours de killmails sur votre PC et s’ouvre hors ligne. |
 
-Pas de connexion, pas d’authentification ESI, pas de serveur à moi, aucune donnée personnelle. Détails dans
-[Confidentialité](#confidentialité).
+La connexion est facultative : toutes les fonctions marchent sans elle. Pas de serveur à moi, aucune donnée
+personnelle. Si vous vous connectez, le jeton reste sur votre appareil et ne va qu’à CCP. Détails dans
+[Connexion](#connexion-facultative) et [Confidentialité](#confidentialité).
 
 ![Démo](assets/demo-fr.gif)
 
@@ -77,6 +78,7 @@ calcul du tableau.
 | [Guerre de faction](#guerre-de-faction) | Occupants, combats en cours, évolution des points de victoire, bilan des fronts et corporations de milice, insurrections pirates |
 | [Marché](#marché) | Aperçu du marché avec les plus fortes variations sur 24 heures au prix de vente de Jita, les pics intrajournaliers, les pics de volume, l’indice des minéraux, la masse monétaire ISK et la carte de chaleur de Jita, cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
 | [Dessiner ensemble](#dessiner-ensemble) | Outils de dessin sur la carte et salons chiffrés pour les FC |
+| [Connexion](#connexion-facultative) | Position, vaisseau, compétences, épuisement de saut, killmails et ordres lus depuis le personnage, itinéraires vers le pilotage automatique du jeu. Sans connexion tout marche pareil |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide-fr.html) | Chaque partie pas à pas, avec de vrais exemples. Le bouton **?** en haut de la carte l’ouvre |
 
 Langues : anglais, coréen, russe, japonais, allemand, espagnol et français. La page s’ouvre dans la langue du
@@ -408,6 +410,35 @@ Les avis sur Cat's Eye lui-même, comme les notes de version, apparaissent sur P
 croix en ferme un pour de bon sur cet appareil. Afficher ou cliquer une bannière ou un avis n’est enregistré
 nulle part, et les liens s’ouvrent sans dire à l’autre site d’où vous venez.
 
+## Connexion (facultative)
+
+La connexion est facultative. Toutes les fonctions marchent de la même façon sans elle : elle remplit seulement ce que
+vous saisiriez ou choisiriez vous-même. Le bouton de connexion EVE en haut ouvre la page de connexion de CCP, où vous
+choisissez le personnage.
+
+| Connecté | Sans connexion |
+|---|---|
+| Votre système sur la carte et comme départ d’itinéraire, alertes à 3 sauts de vous (tant que le personnage est en ligne) | Saisir le départ ; les alertes partent du départ de l’itinéraire |
+| Le vaisseau actuel fixe la classe pour l’itinéraire de saut | Choisir la classe |
+| Niveau d’Étalonnage du propulseur hyperspatial lu dans les compétences | Choisir le niveau |
+| Temps restant d’épuisement de saut | Saisir le temps restant en h:mm |
+| L’itinéraire part au pilotage automatique du jeu en étapes, un seul système depuis le menu du clic droit | Copier l’itinéraire en texte |
+| Vos kills et pertes récents à côté de l’analyse de combat, rapprochés de chaque combat | Journaux du jeu et zKillboard |
+| Mes ordres dans l’onglet Marché avec vos ordres du jeu : premier ou de combien vous êtes dépassé, avec une alerte | Saisir votre prix sur la page de l’objet (jusqu’à 50, gardés sur l’appareil) |
+
+CCP demande d’approuver huit autorisations, listées dans la fenêtre de connexion : position, statut en ligne, vaisseau
+actuel, compétences, épuisement de saut, étapes, vos killmails et vos ordres du marché. Rien pour le portefeuille, le
+courrier, les contacts, les standings, les corporations ou les structures. Plusieurs personnages peuvent être ajoutés ;
+un seul est actif à la fois.
+
+Aucun serveur à moi entre les deux. Le jeton de rafraîchissement est gardé dans ce navigateur ou cette app seulement,
+le jeton d’accès de courte durée en mémoire seulement, et chaque requête part de votre appareil vers CCP :
+login.eveonline.com, esi.evetech.net et images.evetech.net pour le portrait. La position n’est lue que lorsque le
+personnage est en ligne et la page visible, pas plus souvent que le cache d’ESI ne le permet. L’app de bureau ouvre la
+page de connexion dans sa propre fenêtre, qui ne garde aucun cookie. Se déconnecter retire le personnage et révoque le
+jeton chez CCP ; le lien en bas de la fenêtre ouvre la liste des applications autorisées chez CCP, où l’accès peut
+aussi être retiré.
+
 ## Confidentialité
 
 | Va vers | Quoi | Quand |
@@ -422,6 +453,7 @@ nulle part, et les liens s’ouvrent sans dire à l’autre site d’où vous ve
 | ESI (CCP) | Noms saisis dans Suivi, pour trouver leur ID | Seulement quand vous appuyez sur Suivre |
 | Votre webhook Discord | Texte de l’alerte : titre, système et lien | Seulement après avoir collé votre propre URL de webhook, tant que la page ou l’app est ouverte |
 | Nulle part | Journaux de jeu ouverts dans Analyse de combat | Lus sur votre appareil seulement |
+| CCP (login.eveonline.com, esi.evetech.net) | Connexion, puis les données du personnage que vous avez autorisées : voir [Connexion](#connexion-facultative) | Seulement après connexion |
 
 Les réglages, signets, itinéraires enregistrés et dessins restent sur votre appareil. La version web garde aussi
 ses fichiers et les dernières données dans le navigateur, donc une nouvelle visite ne télécharge que ce qui a

@@ -122,7 +122,7 @@
   function restorePage(saved) {
     if (!saved) return { board: 'heat' };
     if (saved.type != null && byType[saved.type] != null) return { item: byType[saved.type] };
-    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
+    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board === 'mine' || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
     return { board: 'heat' };
   }
 
@@ -335,6 +335,7 @@
     else if (el.dataset.hub) {
       st.hub = el.dataset.hub; if (st.cmp === st.hub) st.cmp = ''; persist(); renderHubs();
       if (item && st.page && st.page.item != null) { renderHubRows(); renderTrade(); renderTab(); } else renderPage();
+      var ma = document.querySelector('.mine-add .note'); if (ma) ma.textContent = t('mine.addAt', hubName(itemHub()));
     }
     else if (el.dataset.board) { openBoard(el.dataset.board); }
     else if (el.dataset.g) { toggleGroup(el); }
@@ -345,6 +346,8 @@
     else if (el.dataset.act === 'star') { e.stopPropagation(); toggleWatch(+el.dataset.k); el.classList.toggle('on', isWatched(+el.dataset.k)); el.textContent = isWatched(+el.dataset.k) ? '★' : '☆'; if (st.page && st.page.board === 'watch') renderPage(); }
     else if (el.dataset.act === 'watch') { toggleWatch(st.page.item); el.textContent = t(isWatched(st.page.item) ? 'mkt.watchDel' : 'mkt.watchAdd'); el.classList.toggle('on', isWatched(st.page.item)); }
     else if (el.dataset.act === 'copy') { copyName(el); }
+    else if (el.dataset.act === 'mineAdd') { mineAdd(); }
+    else if (el.dataset.act === 'mineDel') { mineDel(+el.dataset.n); }
     else if (el.dataset.act === 'back') { if (st.back) { st.page = st.back; st.back = null; persist(); markNav(); renderPage(); if (api.nav) api.nav(); } }
     else if (el.dataset.act === 'hspan') { heatSpan = +el.dataset.d; api.save('mktHeat', { span: heatSpan }); renderHeat(); }
     else if (el.dataset.act === 'htable') { heatTable = !heatTable; renderHeat(); }
@@ -370,7 +373,8 @@
     var cur = st.page && st.page.board;
     var h = '<div class="mnav-chips"><div class="mnav-list mnav-top"><button type="button" class="mnav-btn' + (cur === 'heat' ? ' on' : '') + '" data-board="heat">▦ ' + esc(t('mkt.ov')) + '</button></div>' +
       '<div class="mnav-h">' + esc(t('mkt.watch')) + '</div><div class="mnav-list">' +
-      '<button type="button" class="mnav-btn' + (cur === 'watch' ? ' on' : '') + '" data-board="watch">★ ' + esc(t('mkt.watch')) + ' <span class="ct">' + watch().length + '</span></button></div>' +
+      '<button type="button" class="mnav-btn' + (cur === 'watch' ? ' on' : '') + '" data-board="watch">★ ' + esc(t('mkt.watch')) + ' <span class="ct">' + watch().length + '</span></button>' +
+      '<button type="button" class="mnav-btn' + (cur === 'mine' ? ' on' : '') + '" data-board="mine">◆ ' + esc(t('mine.title')) + ' <span class="ct">' + mineCount() + '</span></button></div>' +
       '<div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
       QUICK.map(function (q) {
         return '<button type="button" class="mnav-btn' + (cur === 'q:' + q.key ? ' on' : '') + '" data-board="q:' + q.key + '">' + esc(quickName(q)) + '</button>';
@@ -387,8 +391,9 @@
     var cur = st.page && st.page.board;
     document.querySelectorAll('#mnav [data-board]').forEach(function (b) { b.classList.toggle('on', b.dataset.board === cur); });
     document.querySelectorAll('#mtree .tbtn').forEach(function (b) { b.classList.toggle('on', cur === 'g:' + I.g[+b.dataset.g][0]); });
-    var ct = document.querySelector('#mnav [data-board="watch"] .ct');
+    var ct = document.querySelector('#mnav [data-board="watch"] .ct'), cm = document.querySelector('#mnav [data-board="mine"] .ct');
     if (ct) ct.textContent = watch().length;
+    if (cm) cm.textContent = mineCount();
   }
   function treeNode(g) {
     var hasKids = I.kids[g].length > 0;
@@ -406,6 +411,116 @@
     if (open && !box.childElementCount) box.innerHTML = I.kids[g].map(treeNode).join('');
     box.hidden = !open;
   }
+
+  // ---------- my orders: game orders (optional login, esi-markets.read_character_orders) and prices typed by hand ----------
+  // each row is held against the best other order at the same place: a sell order against cheaper sellers, a buy order
+  // against higher bids (buy ranges are not counted). Checked every MINE_MS while the page is open; a new undercut alerts once.
+  var MINE_MS = 300000, MINE_MAX = 50, mineGame = null, mineOf = 0, mineSeen = {}, mineRes = {};
+  function mineManual() {
+    var m = api.load('mktMine', []);
+    return Array.isArray(m) ? m.filter(function (x) { return x && x.type > 0 && x.price > 0 && Mkt.HUBS.some(function (h) { return h.key === x.hub; }); }) : [];
+  }
+  function mineSso() { var A = api.sso && api.sso(), c = A && A.current(); return c && !c.bad ? { A: A, c: c } : null; }
+  function mineRows() {
+    var out = (mineGame || []).map(function (o) {
+      return { key: 'o' + o.order_id, id: o.order_id, type: o.type_id, region: o.region_id, loc: o.location_id, buy: !!o.is_buy_order, price: o.price, game: true };
+    });
+    mineManual().forEach(function (x, n) {
+      var h = Mkt.hub(x.hub);
+      out.push({ key: 'm' + x.type + x.hub + x.side + x.price, n: n, type: x.type, region: h.region, loc: h.station, buy: x.side === 'b', price: x.price, game: false });
+    });
+    return out;
+  }
+  function mineCount() { return mineRows().length; }
+  function mineFetch() {
+    var s = mineSso();
+    if (!s) { mineGame = null; mineOf = 0; return Promise.resolve(); }
+    if (mineOf !== s.c.id) { mineGame = null; mineOf = s.c.id; }
+    return s.A.esi('/characters/' + s.c.id + '/orders/').then(function (r) { if (mineOf === s.c.id) mineGame = Array.isArray(r.body) ? r.body : []; }, function () { /* manual rows still checked */ });
+  }
+  function mineCheck(r) {
+    return Mkt.orders(r.region, r.type).then(function (rows) {
+      var best = null, sys = null;
+      rows.forEach(function (o) {
+        if (o.location_id !== r.loc) return;
+        sys = sys || o.system_id;
+        if ((r.game && o.order_id === r.id) || !!o.is_buy_order !== r.buy) return;
+        if (best == null || (r.buy ? o.price > best : o.price < best)) best = o.price;
+      });
+      return (mineRes[r.key] = { best: best, sys: sys, under: best != null && (r.buy ? best > r.price : best < r.price) });
+    });
+  }
+  function mineName(type) { var k = I ? byType[type] : null; return k != null ? itemName(k) : '#' + type; }
+  function mineTick() {
+    mineFetch().then(function () {
+      var rows = mineRows();
+      markNav();
+      if (!rows.length) return;
+      (I ? Promise.resolve() : ensureData().catch(function () {})).then(function () {
+        rows.forEach(function (r) {
+          mineCheck(r).then(function (x) {
+            if (x.under && !mineSeen[r.key] && api.notify) {
+              api.notify({ key: 'ord:' + r.key, title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
+            }
+            mineSeen[r.key] = x.under;
+            if (shown && st.page && st.page.board === 'mine') updateMine(r);
+          }, function () { /* next tick */ });
+        });
+      });
+    });
+  }
+  function minePlace(r) {
+    var h = Mkt.HUBS.filter(function (x) { return x.station === r.loc; })[0], x = mineRes[r.key];
+    return h ? hubName(h) : api.locName ? api.locName(r.loc, x && x.sys) : String(r.loc);
+  }
+  function mineStatus(r) {
+    var x = mineRes[r.key];
+    if (!x) return '<span class="mnote-i">…</span>';
+    if (x.best == null) return esc(t('mine.alone'));
+    return x.under ? '<b class="mine-under">' + esc(t('mine.under', fullIsk(Math.abs(x.best - r.price)))) + '</b>' : '<span class="mine-top">' + esc(t('mine.top')) + '</span>';
+  }
+  function mineRowHtml(r) {
+    var k = byType[r.type], x = mineRes[r.key];
+    return '<tr data-mine="' + esc(r.key) + '"><td class="cname">' + (k != null ? '<button type="button" class="link" data-item="' + k + '">' + icon(k, 32) + esc(itemName(k)) + '</button>' : esc('#' + r.type)) + '</td>' +
+      '<td class="mine-place">' + esc(minePlace(r)) + '</td><td>' + esc(t(r.buy ? 'mine.buy' : 'mine.sell')) + (r.game ? '' : ' <span class="note">' + esc(t('mine.hand')) + '</span>') + '</td>' +
+      '<td class="cnum">' + fullIsk(r.price) + '</td><td class="cnum mine-best">' + (x && x.best != null ? fullIsk(x.best) : '–') + '</td><td class="mine-st">' + mineStatus(r) + '</td>' +
+      '<td>' + (r.game ? '' : '<button type="button" class="bm-x" data-act="mineDel" data-n="' + r.n + '" aria-label="' + esc(t('mine.del')) + '">×</button>') + '</td></tr>';
+  }
+  function updateMine(r) {
+    var row = document.querySelector('#mmain tr[data-mine="' + r.key + '"]');
+    if (row) row.outerHTML = mineRowHtml(r);
+  }
+  function renderMine() {
+    var main = $('mmain'), rows = mineRows(), s = mineSso();
+    main.innerHTML = '<div class="mhead"><div><h2 class="mtitle">' + esc(t('mine.title')) + '</h2><div class="msub">' +
+      esc(s ? t('mine.who', s.c.name) : t('mine.noLogin')) + '</div></div></div>' +
+      (rows.length ? '<div class="mscroll"><table class="mtable mine-t"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th>' + esc(t('mine.place')) + '</th><th></th>' +
+        '<th class="cnum">' + esc(t('mine.mine')) + '</th><th class="cnum">' + esc(t('mine.best')) + '</th><th>' + esc(t('mine.state')) + '</th><th></th></tr></thead><tbody>' +
+        rows.map(mineRowHtml).join('') + '</tbody></table></div>' : '<p class="mnote">' + esc(t('mine.empty')) + '</p>') +
+      qTip(t('mine.note'), t('q.how'));
+    rows.forEach(function (r) { mineCheck(r).then(function () { updateMine(r); }, function () {}); });
+    if (s && mineGame == null) mineFetch().then(function () { if (st.page && st.page.board === 'mine') renderMine(); });
+  }
+  function mineAdd() {
+    var k = st.page && st.page.item, h = itemHub(), side = $('mineSide'), inp = $('minePrice');
+    if (k == null || !h.station || !inp) return;
+    var price = +String(inp.value).replace(/[\s,]/g, '');
+    if (!(price > 0)) { inp.focus(); return; }
+    var list = mineManual().filter(function (x) { return !(x.type === I.t[k][0] && x.hub === h.key && x.side === side.value); });
+    list.unshift({ type: I.t[k][0], hub: h.key, side: side.value === 'b' ? 'b' : 's', price: price });
+    api.save('mktMine', list.slice(0, MINE_MAX));
+    inp.value = ''; markNav(); flash(t('mine.added', hubName(h)));
+    mineTick();
+  }
+  function mineForm() {
+    var h = itemHub();
+    if (!h.station) return '';
+    return '<div class="mine-add"><span class="note">' + esc(t('mine.addAt', hubName(h))) + '</span><select id="mineSide" aria-label="' + esc(t('mine.side')) + '">' +
+      '<option value="s">' + esc(t('mine.sell')) + '</option><option value="b">' + esc(t('mine.buy')) + '</option></select>' +
+      '<input id="minePrice" type="text" inputmode="decimal" autocomplete="off" placeholder="' + esc(t('mine.mine')) + '">' +
+      '<button type="button" class="mbtn" data-act="mineAdd">' + esc(t('mine.add')) + '</button></div>';
+  }
+  function mineDel(n) { var list = mineManual(); list.splice(n, 1); api.save('mktMine', list); markNav(); renderMine(); }
 
   // ---------- pages ----------
   function openBoard(key) { st.page = { board: key }; st.back = null; st.sort = null; persist(); markNav(); renderPage(); if (api.nav) api.nav(); }
@@ -786,6 +901,7 @@
   // A list at the chosen hub; with a compare hub, what buying here and selling there earns.
   function renderBoard(key) {
     if (key === 'heat') return renderHeat();
+    if (key === 'mine') return renderMine();
     var b = board = resolve(key), main = $('mmain'), h = hub(), tok = st.token, cmp = st.cmp && st.cmp !== st.hub ? Mkt.hub(st.cmp) : null;
     main.innerHTML = '<div class="mhead"><div><h2 class="mtitle">' + esc(b.title) + '</h2><div class="msub">' +
       esc([b.sub, t('mkt.items', b.rows.length), hubName(h)].filter(Boolean).join(' · ')) + '</div></div>' +
@@ -943,7 +1059,7 @@
       '<div class="mhead mitem">' + icon(k, 64) + '<div class="mhead-txt"><h2 class="mtitle">' + esc(name) + '</h2><div class="msub">' +
       esc([en !== name ? en : '', groupPath(r[1]), r[2] ? (r[2] < 1 ? String(+r[2].toPrecision(2)) : nf(r[2], r[2] % 1 ? 2 : 0)) + ' m³' : ''].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="mactions"><button type="button" class="mbtn' + (on ? ' on' : '') + '" data-act="watch">' + esc(t(on ? 'mkt.watchDel' : 'mkt.watchAdd')) + '</button>' +
-      '<button type="button" class="mbtn" data-act="copy">' + esc(t('copy')) + '</button></div></div></div>' +
+      '<button type="button" class="mbtn" data-act="copy">' + esc(t('copy')) + '</button></div>' + mineForm() + '</div></div>' +
       '<div class="mscroll"><table class="mtable mhubs-t"><thead><tr><th class="cname">' + esc(t('mkt.hub')) + '</th>' +
       '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.margin')) + '</th>' +
       '<th class="cnum">' + esc(t('mkt.avg7')) + '</th><th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('mkt.sellVol')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead>' +
@@ -1320,6 +1436,9 @@
     st.saved = saved.page || null;
     feeCfg = loadFees();
     loadHaul();
+    setTimeout(mineTick, 5000);
+    setInterval(mineTick, MINE_MS);
+    if (api.sso && window.WCSSO) window.WCSSO.on(function () { mineGame = null; mineTick(); if (shown && st.page && st.page.board === 'mine') renderMine(); });
     var hs = api.load('mktHeat', null);
     heatSpan = hs && hs.span === 7 ? 7 : 1;
     // a missing item icon hides itself (no inline handler: the page's CSP allows no inline script)

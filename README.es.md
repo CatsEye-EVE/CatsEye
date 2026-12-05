@@ -19,8 +19,9 @@ Turnur ofrecen el camino corto cuando lo hay, y los cinco hubs comerciales se co
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Última versión](../../releases/latest)** |
 | Nada que instalar. Las cifras de killmails se recalculan cada 3 horas. | Windows 10/11, macOS 12+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. |
 
-Sin inicio de sesión, sin acceso por ESI, sin servidor propio, sin datos personales. Detalles en
-[Privacidad](#privacidad).
+Iniciar sesión es opcional: todas las funciones van igual sin ello. Sin servidor propio, sin datos personales. Si
+inicias sesión, el token se guarda solo en tu dispositivo y solo va a CCP. Detalles en
+[Inicio de sesión](#inicio-de-sesión-opcional) y [Privacidad](#privacidad).
 
 ![Demo](assets/demo-es.gif)
 
@@ -75,6 +76,7 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 | [Guerra de facciones](#guerra-de-facciones) | Ocupantes, combates en curso, cambios en puntos de victoria, balance de los frentes y corporaciones de milicia, insurgencias piratas |
 | [Mercado](#mercado) | Panorama del mercado con los mayores movimientos en 24 horas según el precio de venta en Jita, picos intradía, picos de volumen, índice de minerales, masa monetaria de ISK y mapa de calor de Jita, cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
 | [Dibujar juntos](#dibujar-juntos) | Herramientas de dibujo sobre el mapa y salas cifradas para FC |
+| [Inicio de sesión](#inicio-de-sesión-opcional) | Ubicación, nave, habilidades, fatiga de salto, killmails y órdenes leídas del personaje, rutas al piloto automático del juego. Sin sesión todo funciona igual |
 | [Guía](https://catseye-eve.github.io/CatsEye/guide-es.html) | Cada parte paso a paso con ejemplos reales. El botón **?** de arriba del mapa la abre |
 
 Idiomas: inglés, coreano, ruso, japonés, alemán, español y francés. La página se abre en el idioma del navegador
@@ -403,6 +405,32 @@ Los avisos sobre el propio Cat's Eye, como las notas de versión, aparecen en el
 mapa. La × cierra uno para siempre en ese dispositivo. Ver o pulsar un banner o un aviso no se registra en
 ningún sitio, y los enlaces se abren sin decir a la otra web de dónde vienes.
 
+## Inicio de sesión (opcional)
+
+Iniciar sesión es opcional. Todas las funciones van igual sin ello: solo rellena lo que, si no, escribes o eliges tú.
+El botón de acceso EVE de arriba abre la página de inicio de sesión de CCP, donde eliges el personaje.
+
+| Con sesión | Sin sesión |
+|---|---|
+| Tu sistema en el mapa y como inicio de ruta, avisos a 3 saltos de ti (mientras el personaje está conectado) | Escribes el inicio; los avisos cuentan desde el inicio de la ruta |
+| La nave actual fija la clase de nave de la ruta de salto | Eliges la clase |
+| Nivel de Calibración de motor de salto desde tus habilidades | Eliges el nivel |
+| Tiempo restante de fatiga de salto | Escribes el tiempo restante como h:mm |
+| La ruta va al piloto automático del juego como puntos de ruta, un solo sistema desde el menú del clic derecho | Copias la ruta como texto |
+| Tus muertes y pérdidas recientes junto al análisis de combate, emparejadas con cada combate | Registros del juego y zKillboard |
+| Mis órdenes en la pestaña Mercado con tus órdenes del juego: primera o cuánto te han rebajado, con aviso | Escribes tu precio en la página del objeto (hasta 50, guardadas en el dispositivo) |
+
+CCP pide aprobar ocho permisos, listados en la ventana de inicio de sesión: ubicación, estado de conexión, nave actual,
+habilidades, fatiga de salto, puntos de ruta, tus killmails y tus órdenes de mercado. Nada de cartera, correo,
+contactos, standings, corporaciones ni estructuras. Se pueden añadir varios personajes; uno está activo a la vez.
+
+No hay ningún servidor mío en medio. El token de refresco se guarda solo en este navegador o en la app, el token de
+acceso de corta duración solo en memoria, y cada petición va de tu dispositivo a CCP: login.eveonline.com,
+esi.evetech.net e images.evetech.net para el retrato. La ubicación se lee solo mientras el personaje está conectado y
+la página está a la vista, sin pasar del ritmo que permite la caché de ESI. La app de escritorio abre la página de
+inicio de sesión en su propia ventana, que no guarda cookies. Salir quita el personaje y revoca el token en CCP; el
+enlace al pie de la ventana abre la lista de aplicaciones autorizadas de CCP, donde también se puede quitar el acceso.
+
 ## Privacidad
 
 | Va a | Qué | Cuándo |
@@ -417,6 +445,7 @@ ningún sitio, y los enlaces se abren sin decir a la otra web de dónde vienes.
 | ESI (CCP) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
 | Tu webhook de Discord | Texto del aviso: título, sistema y un enlace | Solo después de pegar tu propia URL de webhook, mientras la página o la app están abiertas |
 | A ningún sitio | Registros de juego abiertos en Análisis de combate | Se leen solo en tu dispositivo |
+| CCP (login.eveonline.com, esi.evetech.net) | Inicio de sesión y los datos del personaje que permitiste: ver [Inicio de sesión](#inicio-de-sesión-opcional) | Solo después de iniciar sesión |
 
 Los ajustes, marcadores, rutas guardadas y dibujos se quedan en tu dispositivo. La versión web también guarda
 sus archivos y los últimos datos en el navegador, así que una nueva visita solo descarga lo que cambió y la

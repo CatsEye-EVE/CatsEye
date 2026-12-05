@@ -1192,6 +1192,7 @@
     if (fwMode) fwOverlay(rad, vis);
     var liveTags = [];
     if (liveOn()) liveOverlay(rad, vis, k, liveTags);
+    meOverlay(rad, vis, liveTags);
 
     // avoided systems
     ctx.save(); ctx.strokeStyle = AVOID; ctx.lineWidth = 2;
@@ -1492,6 +1493,7 @@
     else if (act === 'dock') toggleDock(i);
     else if (act === 'info') { select(i); setSheet(false); }
     else if (act === 'range') { state.rangeOn = true; state.gateN = 0; select(i); setSheet(false); }
+    else if (act === 'wp') sendWaypoints([i], null);
     renderInfo();
   }
   var drawPtr = null, drawReady = false;
@@ -2104,6 +2106,7 @@
     gcTimer = setTimeout(function () {
       gcCount();
       alertCheck();
+      meNearCheck();
       warUpdate();
       if (state.mode === 'fw') renderLegend();
       renderFw();
@@ -2408,12 +2411,14 @@
       ctx.beginPath(); ctx.moveTo(sx(S[list[0]]), sy(S[list[0]]));
       for (var n = 1; n < list.length; n++) ctx.lineTo(sx(S[list[n]]), sy(S[list[n]]));
       ctx.stroke();
-      var a = S[list[list.length - 2]], x = sx(head), y = sy(head), ang = Math.atan2(y - sy(a), x - sx(a)), r = strong ? 9 : 7;
+      var a = S[list[list.length - 2]], x = sx(head), y = sy(head), ang = Math.atan2(y - sy(a), x - sx(a)), r = strong ? 16 : 13;
       ctx.setLineDash([]);
       ctx.beginPath(); ctx.moveTo(x - Math.cos(ang) * 4, y - Math.sin(ang) * 4);
       ctx.lineTo(x - Math.cos(ang - 0.45) * (r + 4), y - Math.sin(ang - 0.45) * (r + 4));
       ctx.lineTo(x - Math.cos(ang + 0.45) * (r + 4), y - Math.sin(ang + 0.45) * (r + 4));
       ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = P.bg; ctx.lineWidth = 1.2; ctx.stroke();   // outline keeps it apart from camp marks
+      ctx.strokeStyle = color;
     }
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
@@ -3190,10 +3195,60 @@
         '<span class="pvp-where">' + esc(where) + (many ? ' <span class="note">' + esc(f.listener) + '</span>' : '') + '</span>' +
         '<span class="pvp-dmg"><b class="d-out">' + kNum(f.out.dmg) + '</b> / <b class="d-in">' + kNum(f.in.dmg) + '</b></span>' +
         '<span class="pvp-meta note">' + dur(f.secs) + (f.players ? ' · ' + esc(t('pvp.pilots', f.players)) : '') + '</span></button>' +
-        (open ? '<div class="pvp-body">' + pvpDetail(f) + '</div>' : '') + '</li>';
+        (open ? '<div class="pvp-body">' + pvpDetail(f) + kmOfFight(f) + '</div>' : '') + '</li>';
     }).join('') + '</ul>';
     if (list.length > 50) h += '<p class="note">' + esc(t('gc.more', list.length - 50)) + '</p>';
     out.innerHTML = h;
+  }
+  // ---- recent kills and losses of the logged-in character (esi-killmails), details from the public killmail endpoint ----
+  var KM_MAX = 20, KM_TTL = 300000, km = { id: 0, list: null, busy: false, err: '', at: 0 }, kmBodies = {};
+  function kmLoad() {
+    var A = sso(), c = meChar();
+    if (!c || km.busy || ($('pvpCard') && !$('pvpCard').open) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
+    if (km.id !== c.id) km.list = null;
+    km.busy = true; km.id = c.id; km.err = ''; renderKm();
+    A.esi('/characters/' + c.id + '/killmails/recent/').then(function (r) {
+      var refs = (Array.isArray(r.body) ? r.body : []).slice(0, KM_MAX);
+      return Promise.all(refs.map(function (x) { return kmBody(x.killmail_id, x.killmail_hash, c.id).catch(function () { return null; }); }));
+    }).then(function (list) {
+      if (km.id !== c.id) return;
+      km.list = list.filter(Boolean).sort(function (a, b) { return b.t - a.t; }); km.at = Date.now(); km.busy = false;
+      renderKm(); renderPvp();
+    }, function (e) { km.busy = false; km.err = t('sso.fail', e.message || e); renderKm(); });
+  }
+  function kmBody(id, hash, who) {
+    var key = id + ':' + who;
+    if (kmBodies[key]) return Promise.resolve(kmBodies[key]);
+    return fetch(ESI_INTEL + '/killmails/' + (+id) + '/' + encodeURIComponent(hash) + '/' + ESI_DATE)
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (k) {
+        var v = k.victim || {};
+        return (kmBodies[key] = { id: +id, t: Date.parse(k.killmail_time), sys: k.solar_system_id, ship: v.ship_type_id, loss: v.character_id === who });
+      });
+  }
+  function kmRow(k) {
+    var i = byId[k.sys];
+    return '<li><span class="km-tag' + (k.loss ? ' loss' : '') + '">' + esc(t(k.loss ? 'km.loss' : 'km.kill')) + '</span> ' + esc(when(new Date(k.t).toISOString())) +
+      ' · ' + (i != null ? link(i) : esc(String(k.sys))) + ' · ' + shipIcon(k.ship) + esc(typeName(k.ship)) + ' ' + kmLink(k.id, 'zKill') + '</li>';
+  }
+  function renderKm() {
+    var box = $('pvpKm'), c = meChar();
+    if (!box) return;
+    box.hidden = !c;
+    if (!c) return;
+    var h = '<h3 class="pvp-km-h">' + esc(t('km.title', c.name)) + '</h3>';
+    if (km.err) h += '<p class="note">' + esc(km.err) + '</p>';
+    else if (!km.list) h += '<p class="note">' + esc(t('sso.reading')) + '</p>';
+    else if (!km.list.length) h += '<p class="note">' + esc(t('km.none')) + '</p>';
+    else h += '<ul class="pvp-km-list">' + km.list.map(kmRow).join('') + '</ul>';
+    box.innerHTML = h;
+  }
+  // killmails inside a fight read from the game logs: same system, from a minute before to three minutes after
+  function kmOfFight(f) {
+    if (!km.list || !meChar()) return '';
+    var i = sysOf(f.sys), id = i >= 0 ? S[i].id : null, a = f.start - 60000, b = f.start + (f.secs + 180) * 1000;
+    var list = km.list.filter(function (k) { return k.t >= a && k.t <= b && (id == null || k.sys === id); });
+    return list.length ? '<div class="pvp-kms"><span class="note">' + esc(t('km.match')) + '</span><ul class="pvp-km-list">' + list.map(kmRow).join('') + '</ul></div>' : '';
   }
   function initPvp() {
     var card = $('pvpCard');
@@ -3205,6 +3260,7 @@
     ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
     drop.addEventListener('drop', function (e) { if (e.dataTransfer) pvpRead(e.dataTransfer.files); });
     $('pvpOnly').addEventListener('change', function () { pvp.open = -1; renderPvp(); });
+    card.addEventListener('toggle', kmLoad);
     $('pvpClear').addEventListener('click', function () { pvp.logs = []; pvp.fights = []; pvp.skipped = []; pvp.open = -1; renderPvp(); });
     $('pvpOut').addEventListener('click', function (e) {
       var b = e.target.closest('[data-pvp]');
@@ -3471,12 +3527,13 @@
     var same = key === 'safe' && state.routes.short && state.routes.short.key === r.key;
     var dd = '<b>' + esc(t('jumps', r.jumps)) + '</b> <span class="note">' + esc(r.risky ? t('risky', r.risky) : t('highOnly')) +
       (r.whJumps ? ' · ' + esc(t('whN', r.whJumps)) : '') + (same ? ' · ' + esc(t('sameShort')) : '') + '</span>';
+    var wb = same ? '' : wpBtn(key);
     var more = [];
     var legs = r.legs.filter(function (l) { return l.hub; });
     if (legs.length && state.show[key]) legs.forEach(function (l) { more.push('<span class="note wh-leg">' + legHtml(l) + '</span>'); });
     if (state.layers.gatecamp && canRefresh() && state.show[key]) more.push(routeCamps(r));
     if (liveOn() && state.layers.kills && state.show[key]) { var rg = routeGangs(r); if (rg) more.push(rg); }
-    return '<dt>' + head + '</dt><dd>' + dd + '</dd>' + (state.show[key] && !same ? '<dd class="rs-row">' + routeStrip(r) + '</dd>' : '') +
+    return '<dt>' + head + '</dt><dd>' + dd + '</dd>' + (wb ? '<dd class="wp-row">' + wb + '</dd>' : '') + (state.show[key] && !same ? '<dd class="rs-row">' + routeStrip(r) + '</dd>' : '') +
       (more.length ? '<dd class="rd-row">' + more.join('<br>') + '</dd>' : '') +
       (state.show[key] && !same ? '<dd class="rsys-row">' + routeSystems(r, key) + '</dd>' : '');
   }
@@ -4434,7 +4491,7 @@
       loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
-      heatSrc: heatSrc(), nav: navLater
+      heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso
     });
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
     setView(load('view', 'map'));
@@ -4668,6 +4725,284 @@
       group('ui.layers', UI_LAYERS.filter(function (l) { return !NET_UI['layer:' + l] || canRefresh(); }).map(function (l) { return ['layer:' + l, t('layer.' + l)]; })) +
       group('ui.cards', UI_CARDS.filter(function (c) { return !NET_UI['card:' + c] || canRefresh(); }).map(function (c) { return ['card:' + c, t('card.' + c)]; }));
   }
+  // ---------- optional EVE login (app/sso.js): reads from the game what is otherwise typed or picked by hand ----------
+  // location only while the character is online and the page is visible; each answer is kept until ESI's Expires
+  var ME_LOC_MS = 10000, ME_SLOW_MS = 300000, ME_NEAR_MS = 30 * 60000;
+  var JUMP_GROUP = { 547: 'cap', 485: 'cap', 1538: 'cap', 5120: 'cmd', 4594: 'lancer', 659: 'super', 30: 'super', 898: 'blops', 902: 'jf', 883: 'jf' };
+  var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord'];
+  var SSO_APPS = 'https://developers.eveonline.com/authorized-apps';
+  var KEY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 14 2M11.5 4.5l1.8 1.8M9.8 6.2l1.4 1.4"/></svg>';
+  var me = { id: 0, name: '', online: null, sys: -1, ship: 0, jdc: null, fat: null, slowAt: 0 }, meTimer = 0, meFollow = false, meErr = '', meNearOn = false, meNearSeen = {};
+  function sso() { var A = window.WCSSO; return A && canRefresh() && A.available() ? A : null; }
+  function meChar() { var A = sso(), c = A && A.current(); return c && !c.bad ? c : null; }
+  function meSys() { return meChar() && me.sys >= 0 ? me.sys : -1; }
+  function meReset(id) {
+    clearTimeout(meTimer);
+    me = { id: id || 0, name: '', online: null, sys: -1, ship: 0, jdc: null, fat: null, slowAt: 0 };
+    meNearSeen = {};
+  }
+  function meChanged() {
+    var c = meChar();
+    if (!c || c.id !== me.id) meReset(c ? c.id : 0);
+    if (c) me.name = c.name;
+    renderSso(); renderMeUi(); renderKm(); draw();
+    if (c) { mePoll(); kmLoad(); }
+  }
+  function mePoll() {
+    clearTimeout(meTimer);
+    var A = sso(), c = meChar();
+    if (!c || document.hidden) return;   // visibilitychange starts it again
+    var base = '/characters/' + c.id + '/';
+    if (Date.now() - me.slowAt > ME_SLOW_MS) { me.slowAt = Date.now(); meSlow(A, base); }
+    A.esi(base + 'online/').then(function (r) {
+      if (me.id !== c.id) return;
+      me.online = !!(r.body && r.body.online);
+      if (!me.online) { renderSso(); meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, r.expires - Date.now() + 500)); return; }
+      return Promise.all([A.esi(base + 'location/'), A.esi(base + 'ship/')]).then(function (x) {
+        if (me.id !== c.id) return;
+        meSet(x[0].body || {}, x[1].body || {});
+        meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, Math.min(x[0].expires, x[1].expires) - Date.now() + 500));
+      });
+    }).catch(function (e) {
+      meErr = t('sso.fail', e.message || e); renderSso();
+      meTimer = setTimeout(mePoll, 60000);
+    });
+  }
+  // skills and fatigue change slowly: read with the first poll and every ME_SLOW_MS after
+  function meSlow(A, base) {
+    var id = me.id;
+    A.esi(base + 'skills/').then(function (r) {
+      var sk = ((r.body && r.body.skills) || []).filter(function (s) { return s.skill_id === JDC_SKILL; })[0];
+      var lv = sk ? sk.active_skill_level : 0;
+      if (me.id !== id || lv === me.jdc) return;
+      me.jdc = lv;
+      if (state.jdc !== lv) { state.jdc = lv; save('jdc', lv); $('jdc').value = String(lv); recompute(); renderInfo(); }
+      renderMeUi();
+    }, function () { /* the line stays empty */ });
+    A.esi(base + 'fatigue/').then(function (r) {
+      if (me.id !== id) return;
+      var end = Date.parse((r.body && r.body.jump_fatigue_expire_date) || '') || 0;
+      me.fat = end;
+      setFatigue(end > Date.now() ? end : 0);
+    }, function () { /* manual entry stays */ });
+  }
+  function meSet(loc, sh) {
+    var i = byId[loc.solar_system_id], moved = (i != null ? i : -1) !== me.sys;
+    me.sys = i != null ? i : -1; meErr = '';
+    if (sh.ship_type_id && sh.ship_type_id !== me.ship) { me.ship = sh.ship_type_id; meShip(); }
+    if (moved && me.sys >= 0) {
+      if (meFollow) centerOn(me.sys, Math.max(view.k, 6));
+      meNearCheck();
+    }
+    renderSso(); renderMeUi(); draw();
+  }
+  // a jump-capable hull sets the jump route's ship class; picking another class by hand holds until the next change
+  function meShip() {
+    loadShips().then(function () {
+      var r = shipN && shipN[me.ship], D = window.WC_SHIPS, g = r && D ? D.g[r[1]][0] : 0, k = JUMP_GROUP[g];
+      if (k && state.ship !== k) { state.ship = k; save('ship', k); $('ship').value = k; recompute(); renderInfo(); }
+      renderSso(); renderMeUi();
+    });
+  }
+  function meStatus() {
+    if (me.online == null) return t('sso.reading');
+    if (!me.online) return t('sso.off');
+    return [t('sso.on'), me.sys >= 0 ? nm(S[me.sys]) : t('sso.noSys'), me.ship ? typeName(me.ship) : ''].filter(Boolean).join(' · ');
+  }
+  function meOverlay(rad, vis, tags) {
+    var i = meSys();
+    if (i < 0 || !vis(S[i])) return;
+    var x = sx(S[i]), y = sy(S[i]), r = rad + 7;
+    var shape = function () { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); };
+    ctx.save();
+    shape(); ctx.strokeStyle = P.bg; ctx.lineWidth = 5; ctx.stroke();
+    shape(); ctx.strokeStyle = P.accent; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.restore();
+    tags.push([S[i], me.name, P.accent, -r - 9]);
+  }
+
+  // route start from the character's system; Send to game: every system of a gate route as an autopilot waypoint
+  function meFrom() { var i = meSys(); if (i >= 0) pickEnd('start', i); }
+  var wpBusy = false;
+  function sendWaypoints(list, btn) {
+    var A = sso();
+    if (!A || wpBusy || !list.length) return;
+    wpBusy = true;
+    var n = 0, label = btn ? btn.textContent : '';
+    var step = function () {
+      if (n >= list.length) return Promise.resolve();
+      if (btn) btn.textContent = t('wp.sending', n + 1, list.length);
+      return A.esi('/ui/autopilot/waypoint/?add_to_beginning=false&clear_other_waypoints=' + (n === 0) + '&destination_id=' + S[list[n]].id, { method: 'POST' })
+        .then(function () { n++; return step(); });
+    };
+    step().then(function () {
+      wpBusy = false;
+      if (btn) { btn.textContent = t('wp.sent', list.length); setTimeout(function () { btn.textContent = label; }, 2500); }
+    }, function (e) {
+      wpBusy = false;
+      if (btn) { btn.textContent = t('wp.fail', n, list.length); setTimeout(function () { btn.textContent = label; }, 4000); }
+      meErr = t('sso.fail', e.message || e); renderSso();
+    });
+  }
+  function routeWaypoints(key) {
+    var r = state.routes[key];
+    if (!r || r.whJumps) return [];
+    return r.path.filter(function (i) { return i < S.length; }).slice(1);
+  }
+  function wpBtn(key) {
+    var r = state.routes[key];
+    if (!meChar() || !r) return '';
+    return r.whJumps ? '<span class="note">' + esc(t('wp.noWh')) + '</span>' : '<button type="button" class="link wp-send" data-wp="' + key + '">' + esc(t('wp.send')) + '</button>';
+  }
+
+  // jump fatigue: typed as h:mm or read from the character; kept as the time it ends (wcmap:fatigueEnd)
+  function setFatigue(end) { save('fatigueEnd', end || 0); renderFatigue(); }
+  function fatigueEnd() { var e = +load('fatigueEnd', 0) || 0; return e > Date.now() ? e : 0; }
+  function hmLeft(ms) { var m = Math.ceil(ms / 60000); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }
+  function renderFatigue() {
+    var out = $('fatigueOut'), inp = $('fatigueIn');
+    if (!out) return;
+    var end = fatigueEnd(), auto = meChar() && me.fat != null;
+    if (document.activeElement !== inp) inp.value = end ? hmLeft(end - Date.now()) : '';
+    out.textContent = end ? t('fat.out', when(new Date(end).toISOString()), hmLeft(end - Date.now())) + (auto ? ' · ' + t('fat.auto') : '') : auto ? t('fat.none') : '';
+  }
+  // the parts that work without login: fatigue typed by hand, alerts around the route start
+  function initMeManual() {
+    $('nearBox').hidden = !canRefresh();
+    meNearOn = canRefresh() && load('nearAlert', false) === true;
+    $('nearAlert').checked = meNearOn;
+    $('nearAlert').addEventListener('change', function () { setNear(this.checked); });
+    var inp = $('fatigueIn');
+    inp.addEventListener('change', function () { readFatigue(inp.value); });
+    $('meFromBtn').addEventListener('click', meFrom);
+    renderFatigue();
+    setInterval(function () { if (!document.hidden) renderFatigue(); }, 30000);
+  }
+  function readFatigue(v) {
+    var m = String(v || '').trim().match(/^(\d{1,2})(?::(\d{1,2}))?$/);
+    if (!m) { if (!String(v || '').trim()) setFatigue(0); return; }
+    var mins = m[2] != null ? +m[1] * 60 + +m[2] : +m[1] * 60;
+    setFatigue(mins ? Date.now() + mins * 60000 : 0);
+  }
+
+  // what the login filled in, under the controls it set
+  function renderMeUi() {
+    var c = meChar(), j = $('meJump'), fb = $('meFromBtn'), cw = $('ctxWp');
+    if (fb) fb.hidden = meSys() < 0;
+    if (cw) cw.hidden = !c;
+    if (j) {
+      var parts = [];
+      if (c && me.ship) parts.push(t('me.ship', typeName(me.ship)));
+      if (c && me.jdc != null) parts.push(t('me.jdc', me.jdc));
+      j.hidden = !parts.length; j.textContent = parts.join(' · ');
+    }
+    renderFatigue();
+  }
+
+  // alerts within NEAR_JUMPS of the route start, or of the character's system when logged in: gate camps,
+  // gang heads of the last 20 minutes and tracked names; each one once per ME_NEAR_MS
+  function nearCenter() { var i = meSys(); return i >= 0 ? i : state.start; }
+  function nearSet(from) {
+    var out = {}, q = [from], d = 0;
+    out[from] = 0;
+    while (q.length && d < NEAR_JUMPS) {
+      var next = [];
+      q.forEach(function (i) { adj[i].forEach(function (j) { if (out[j] == null) { out[j] = d + 1; next.push(j); } }); });
+      q = next; d++;
+    }
+    return out;
+  }
+  function meNearCheck() {
+    if (!meNearOn || !canRefresh()) return;
+    var from = nearCenter();
+    if (from == null || from < 0) return;
+    var near = nearSet(from), now = Date.now(), fire = function (key, i, title, body) {
+      if (meNearSeen[key] && now - meNearSeen[key] < ME_NEAR_MS) return;
+      meNearSeen[key] = now;
+      notify({ key: 'near:' + key, i: i, title: title, body: body });
+    };
+    Object.keys(near).forEach(function (k) {
+      var i = +k, c = campOf(i);
+      if (c && c.status === 'camp') fire('camp:' + S[i].id, i, nm(S[i]) + ' · ' + t('gc.camp'), t('near.d', near[k]));
+    });
+    if (liveOn()) war.gangs.forEach(function (g) {
+      if (now - g.last > 20 * 60000) return;
+      var i = byId[g.path[g.path.length - 1].sys];
+      if (i != null && near[i] != null) fire('gang:' + g.id, i, nm(S[i]) + ' · ' + gangLabel(g.pilots), t('near.d', near[i]));
+    });
+    follows.forEach(function (f) {
+      var tr = followTrail(f.id), h = tr[tr.length - 1], i = h ? byId[h.sys] : null;
+      if (i != null && near[i] != null && now - h.t < 20 * 60000) fire('fo:' + f.id + ':' + S[i].id, i, nm(S[i]) + ' · ' + (f.name || nameFor(f.id)), t('near.d', near[i]));
+    });
+  }
+  function setNear(on) { meNearOn = !!on; save('nearAlert', meNearOn); if (meNearOn) { askNotify(); meNearCheck(); } }
+
+  // ---- header button and window ----
+  function closeSso() { var p = $('ssoPop'); if (p) { p.hidden = true; $('ssoBtn').setAttribute('aria-expanded', 'false'); } }
+  function renderSso() {
+    var A = sso(), pop = $('ssoPop'), btn = $('ssoBtn');
+    if (!A || !pop) return;
+    var c = A.current(), list = A.chars();
+    $('ssoT').textContent = c ? c.name : t('sso.btn');
+    $('ssoFace').innerHTML = c ? '<img src="https://images.evetech.net/characters/' + (+c.id) + '/portrait?size=64" width="20" height="20" alt="">' : KEY_ICON;
+    btn.classList.toggle('bad', !!(c && c.bad));
+    btn.title = t('sso.btn');
+    if (pop.hidden) return;
+    var feats = '<ul class="sso-list">' + SSO_FEATS.map(function (k) {
+      return '<li><b>' + esc(t('sso.f.' + k)) + '</b><span>' + esc(t('sso.m.' + k)) + '</span></li>';
+    }).join('') + '</ul>';
+    var h = '<h3>' + esc(t('sso.btn')) + '</h3><p class="sso-opt">' + esc(t('sso.opt')) + '</p>';
+    if (!c) {
+      h += '<p class="note">' + esc(t('sso.what')) + '</p>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p>' +
+        '<div class="sso-acts"><button type="button" class="sso-go" data-sso="login">' + esc(t('sso.go')) + '</button>' +
+        '<button type="button" data-sso="skip">' + esc(t('sso.skip')) + '</button></div>';
+    } else {
+      h += '<ul class="sso-chars">' + list.map(function (x) {
+        var cur = x.id === c.id;
+        return '<li' + (cur ? ' class="cur"' : '') + '><img src="https://images.evetech.net/characters/' + (+x.id) + '/portrait?size=64" width="32" height="32" alt="">' +
+          '<span class="sso-name"><b>' + esc(x.name) + '</b><span class="note">' + esc(x.bad ? t('sso.bad') : cur ? meStatus() : '') + '</span></span>' +
+          (cur || x.bad ? '' : '<button type="button" class="link" data-sso-use="' + (+x.id) + '">' + esc(t('sso.use')) + '</button>') +
+          '<button type="button" class="link" data-sso-out="' + (+x.id) + '">' + esc(t('sso.out')) + '</button></li>';
+      }).join('') + '</ul>' +
+        '<label class="check"><input type="checkbox" id="meFollow"' + (meFollow ? ' checked' : '') + '> <span>' + esc(t('sso.follow')) + '</span></label>' +
+        '<div class="sso-acts"><button type="button" data-sso="login">' + esc(c.bad ? t('sso.again') : t('sso.add')) + '</button></div>' +
+        '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p></details>' +
+        '<p class="note"><a href="' + SSO_APPS + '" target="_blank" rel="noopener">' + esc(t('sso.revoke')) + '</a></p>';
+    }
+    if (meErr) h += '<p class="note sso-err">' + esc(meErr) + '</p>';
+    pop.innerHTML = h;
+  }
+  function initSso() {
+    var A = window.WCSSO, box = $('ssoBox');
+    if (!A || !canRefresh() || !A.available()) { if (box) box.hidden = true; return; }
+    box.hidden = false;
+    meFollow = load('meFollow', false) === true;
+    var btn = $('ssoBtn'), pop = $('ssoPop');
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden));
+      renderSso();
+    });
+    pop.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var a = e.target.closest('[data-sso], [data-sso-use], [data-sso-out]');
+      if (!a) return;
+      if (a.hasAttribute('data-sso-use')) { A.use(+a.getAttribute('data-sso-use')); return; }
+      if (a.hasAttribute('data-sso-out')) { A.logout(+a.getAttribute('data-sso-out')); return; }
+      if (a.getAttribute('data-sso') === 'skip') { closeSso(); return; }
+      meErr = '';
+      A.login().then(function () { renderSso(); }, function (err) { meErr = t('sso.fail', err.message || err); renderSso(); });
+    });
+    pop.addEventListener('change', function (e) { if (e.target.id === 'meFollow') { meFollow = e.target.checked; save('meFollow', meFollow); if (meFollow && meSys() >= 0) centerOn(meSys(), Math.max(view.k, 6)); } });
+    document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.sso-box')) closeSso(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) mePoll(); });
+    A.on(meChanged);
+    A.resume().then(function (c) { if (c) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); renderSso(); } },
+      function (err) { meErr = t('sso.fail', err.message || err); pop.hidden = false; renderSso(); });
+    meChanged();
+  }
+
   // ---------- colour theme: graphite or classic, faction accent, colour-blind mode (app/theme.js) ----------
   var FAC_ACCENT = { amarr: 500003, caldari: 500001, gallente: 500004, minmatar: 500002 };
   function closeLook() { $('lookPop').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }
@@ -4796,6 +5131,7 @@
   }
   function renderAll() {
     renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
+    renderSso(); renderMeUi();
   }
 
   // ---------- refresh ----------
@@ -5066,6 +5402,8 @@
       }
       var ro = e.target.closest('[data-route-open]');
       if (ro) { routeOpen(ro.dataset.routeOpen); return; }
+      var wp = e.target.closest('[data-wp]');
+      if (wp) { sendWaypoints(routeWaypoints(wp.dataset.wp), wp); return; }
       var rd = e.target.closest('[data-route-del]');
       if (rd) { save('routes', savedList().filter(function (x) { return x.id !== rd.dataset.routeDel; })); renderSaved(); return; }
       var sh = e.target.closest('[data-sec]');
@@ -5239,6 +5577,8 @@
     initPromo();
     initLook();
     initPvp();
+    initMeManual();
+    initSso();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
     if (applyShare(location.hash)) clearHash();

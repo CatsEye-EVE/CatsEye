@@ -152,9 +152,24 @@
       ],
       img: ['draw'],
       tip: 'Betreibt die Allianz ein eigenes Relay, dessen wss://-Adresse im Raumfenster unter <b>Eigenes Relay</b> eintragen.' },
+    { id: 'login', h: 'Login (optional)',
+      p: ['Der Login ist optional. Alle Funktionen gehen ohne ihn genauso. Er füllt nur aus, was man sonst selbst eingibt oder auswählt.'],
+      steps: [
+        'Oben <b>EVE-Login (optional)</b> drücken. Das Fenster zeigt, was gelesen wird und wie es ohne Login geht. <b>Mit EVE Online anmelden</b> öffnet die Anmeldeseite von CCP.',
+        'Auf der Seite von CCP den Charakter wählen und die acht Berechtigungen bestätigen, danach geht es zurück zur Karte. Der Knopf zeigt jetzt den Namen des Charakters.',
+        'Im selben Fenster lassen sich Charaktere hinzufügen oder wechseln. <b>Abmelden</b> entfernt einen Charakter und widerruft sein Token bei CCP.'
+      ],
+      list: [
+        '<b>Standort</b>: Solange der Charakter online ist, markiert die Karte sein System, und <b>Ab meinem Standort</b> im Routenfenster setzt den Start. Warnungen bis 3 Sprünge zählen dann ab dem Standort.',
+        '<b>Schiff, Skills, Erschöpfung</b>: Das Fenster Sprungroute bekommt die Schiffsklasse, die Stufe von Jump Drive Calibration und die Restzeit der Sprungerschöpfung.',
+        '<b>Wegpunkte</b>: Jede Route bekommt <b>An den Autopiloten im Spiel senden</b>, und <b>Im Spiel Kurs setzen</b> im Rechtsklickmenü schickt ein einzelnes System. Routen mit Wurmloch-Abschnitten lassen sich nicht senden.',
+        '<b>Killmails</b>: Die Kampfanalyse zeigt die eigenen letzten Kills und Verluste und dazu die, die zum gewählten Kampf passen.',
+        '<b>Marktaufträge</b>: <b>Meine Aufträge</b> im Markt-Tab übernimmt die Aufträge aus dem Spiel und prüft alle 5 Minuten, ob man vorne liegt oder unterboten wurde.'
+      ],
+      tip: 'Tokens bleiben auf diesem Gerät und gehen nur an CCP. Keine Berechtigungen für Wallet, Mail, Kontakte, Standings oder Corporation. Ohne Login gibt man Start, Schiff, Stufe und Erschöpfung selbst ein und trägt für Meine Aufträge den Preis auf der Artikelseite ein.' },
     { id: 'save', h: 'Speichern, Web und Desktop-App',
       list: [
-        'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Es gibt keinen Login und keine ESI-Anmeldung.',
+        'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Der Login ist optional, alle Funktionen gehen auch ohne ihn.',
         'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden alle 3 Stunden neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs. Über das Browsermenü lässt sich die Seite als App installieren (am Handy: Zum Startbildschirm). Bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite.',
         'Die Desktop-App (Windows, macOS, Linux) macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.',
@@ -168,7 +183,7 @@
         ['SmartScreen warnt beim Start der Windows-App.', 'Die App ist noch nicht codesigniert. <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b> wählen. Jedes Release nennt SHA256-Prüfsummen zum Vergleichen. Ab 2.7.0 tragen die Dateien auch eine Build-Provenienz von GitHub Actions: <code>gh attestation verify</code> zeigt, dass sie aus dem Quellcode des Repositorys gebaut wurden.'],
         ['macOS öffnet die App beim ersten Mal nicht.', 'Die App ist nicht von Apple notarisiert. In <b>Systemeinstellungen</b> → <b>Datenschutz &amp; Sicherheit</b> auf <b>Dennoch öffnen</b> klicken. Im Terminal geht es mit <code>xattr -dr com.apple.quarantine /Applications/CatsEye.app</code>.'],
         ['Statt LIVE steht „vor 40 Min.“ da.', 'Nach 15 Minuten zeigt das Abzeichen das Alter der Daten. Das Aktualisieren-Symbol drücken. Während der täglichen ESI-Downtime um 11:00 UTC kann das scheitern; die Karte nutzt dann die letzten Daten.'],
-        ['Meine Zitadelle zählt nicht als andockbar.', 'Zugriffsrechte auf Strukturen sind ohne ESI-Login nicht lesbar, daher zählen nur NPC-Stationen von selbst. Rechtsklick → <b>Als andockbar markieren</b> nutzen.'],
+        ['Meine Zitadelle zählt nicht als andockbar.', 'Zugriffsrechte auf Strukturen werden auch mit Login nicht gelesen, daher zählen nur NPC-Stationen von selbst. Rechtsklick → <b>Als andockbar markieren</b> nutzen.'],
         ['Neben einem Preis steht ein !', 'Er liegt weit weg von den echten Abschlüssen der letzten Woche, meist ein kleiner Lockauftrag.'],
         ['Wie kommt mein Banner in die App?', 'Corporations und Allianzen, Websites rund um EVE, YouTube-Kanäle und Streams sind willkommen. Ein Bild in 1200×200 mit Link oder Chatkanal im Spiel an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a> schicken.'],
         ['Wohin mit Fehlern und Ideen?', 'Per Mail im Spiel an Enso Mighty oder an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']

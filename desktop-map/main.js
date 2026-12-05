@@ -115,6 +115,36 @@ ipcMain.on('page:window', (e, what) => {
   if (what === 'focus') { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
 });
 
+// optional EVE login (app/sso.js): the login page in its own window with an in-memory session; the redirect to
+// the callback address is caught here and its URL handed back, so no page of ours runs outside web/
+const SSO_AUTH = 'https://login.eveonline.com/v2/oauth/authorize?';
+const SSO_CALLBACK = 'https://catseye-eve.github.io/CatsEye/';
+const ssoContents = new Set();
+let ssoWin = null, ssoLocked = false;
+ipcMain.handle('sso:login', (e, url) => {
+  if (!fromPage(e) || typeof url !== 'string' || !url.startsWith(SSO_AUTH)) throw new Error('refused');
+  if (ssoWin && !ssoWin.isDestroyed()) ssoWin.close();
+  const ses = session.fromPartition('sso');
+  if (!ssoLocked) { lockDown(ses); ssoLocked = true; }
+  return new Promise((resolve) => {
+    let done = false;
+    const w = ssoWin = new BrowserWindow({
+      parent: win, width: 520, height: 780, autoHideMenuBar: true, backgroundColor: '#ffffff', icon: path.join(__dirname, 'build', 'icon.png'),
+      webPreferences: { session: ses, contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false }
+    });
+    const id = w.webContents.id;
+    ssoContents.add(id);
+    const catchBack = (ev, to) => {
+      if (to.startsWith(SSO_CALLBACK)) { ev.preventDefault(); if (!done) { done = true; resolve(to); } w.close(); }
+      else if (!to.startsWith('https://')) ev.preventDefault();
+    };
+    w.webContents.on('will-redirect', catchBack);
+    w.webContents.on('will-navigate', catchBack);
+    w.on('closed', () => { ssoContents.delete(id); if (ssoWin === w) ssoWin = null; if (!done) { done = true; resolve(null); } });
+    w.loadURL(url);
+  });
+});
+
 // https pages and mailto links go to the system browser / mail app; nothing else leaves the app
 function openOutside(url) {
   let u;
@@ -132,11 +162,11 @@ app.on('web-contents-created', (_e, wc) => {
   wc.on('will-attach-webview', (e) => e.preventDefault());
   wc.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, url) => {
-    if (url.startsWith(WEB_URL)) return;
+    if (url.startsWith(WEB_URL) || ssoContents.has(wc.id)) return;   // the login window checks its own
     e.preventDefault();
     if (url.startsWith('mailto:')) openOutside(url);
   });
-  wc.on('will-redirect', (e, url) => { if (!url.startsWith(WEB_URL)) e.preventDefault(); });
+  wc.on('will-redirect', (e, url) => { if (!url.startsWith(WEB_URL) && !ssoContents.has(wc.id)) e.preventDefault(); });
 });
 
 function createWindow() {

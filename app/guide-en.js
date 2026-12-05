@@ -152,9 +152,24 @@
       ],
       img: ['draw'],
       tip: 'If your alliance runs its own relay, put its wss:// address under <b>Your own relay</b> in the room window.' },
+    { id: 'login', h: 'Login (optional)',
+      p: ['Login is optional. Every feature works the same without it. Logging in fills in values you would otherwise type or pick yourself.'],
+      steps: [
+        'Press <b>EVE login (optional)</b> at the top. The window lists what is read and how to do the same without login. <b>Log in with EVE Online</b> opens CCP\'s login page.',
+        'Choose the character on CCP\'s page and approve the eight permissions; you come back to the map. The button now shows the character\'s name.',
+        'The same window adds or switches characters. <b>Log out</b> removes a character and revokes its token at CCP.'
+      ],
+      list: [
+        '<b>Location</b>: while the character is online, the map marks your system and <b>From my location</b> in the Route window fills the start. Alerts within 3 jumps count from you.',
+        '<b>Ship, skills, fatigue</b>: the Jump route window gets the ship class, the Jump Drive Calibration level and the jump fatigue time left.',
+        '<b>Waypoints</b>: each route gets <b>Send to the in-game autopilot</b>, and <b>Set Destination in game</b> in the right-click menu sends one system. Routes with wormhole legs cannot be sent.',
+        '<b>Killmails</b>: the Fight analysis window lists your recent kills and losses, and the ones that match the chosen fight.',
+        '<b>Market orders</b>: <b>My orders</b> on the Market tab takes in your game orders and checks every 5 minutes whether you are first or undercut.'
+      ],
+      tip: 'Tokens stay on this device and go only to CCP. No permissions for wallets, mail, contacts, standings or corporations. Without login, type the start, ship, level and fatigue yourself, and for My orders enter your price on an item page.' },
     { id: 'save', h: 'Saving, web and desktop app',
       list: [
-        'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. There is no login and no ESI sign-in.',
+        'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. Login is optional; every feature works without it.',
         'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every 3 hours. After one visit the page also opens without a network, with the data of that visit. The browser menu can install it as an app (Add to Home Screen on a phone). On a slow connection the stored page shows after 4 seconds.',
         'The desktop app (Windows, macOS, Linux) does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
         'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.',
@@ -168,7 +183,7 @@
         ['SmartScreen warns me when I start the Windows app.', 'The app isn\'t code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>. Every release lists SHA256 hashes if you want to compare. From 2.7.0 the files also carry GitHub Actions build provenance: <code>gh attestation verify</code> shows they were built from the repository\'s source.'],
         ['macOS will not open the app the first time.', 'The app is not notarized by Apple. Go to <b>System Settings</b> → <b>Privacy &amp; Security</b> and choose <b>Open Anyway</b>. In Terminal, <code>xattr -dr com.apple.quarantine /Applications/CatsEye.app</code> does the same.'],
         ['The badge says "40 min ago" instead of LIVE.', 'After 15 minutes the badge shows the age of the data. Press the refresh icon. During ESI\'s daily downtime at 11:00 UTC a refresh can fail, and the map keeps the last data meanwhile.'],
-        ['My citadel isn\'t counted as dockable.', 'Structure access can\'t be read without an ESI login, so only NPC stations count by themselves. Use right-click → <b>Mark as dockable</b>.'],
+        ['My citadel isn\'t counted as dockable.', 'Structure access is not read, even when logged in, so only NPC stations count by themselves. Use right-click → <b>Mark as dockable</b>.'],
         ['A price has a ! next to it.', 'It is far from the last week\'s real trades, most likely a small troll order.'],
         ['How do I get a banner in the app?', 'Corporations and alliances, EVE websites, YouTube channels and streams are all welcome. Send a 1200×200 picture with a link or an in-game channel to <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
         ['Where do bugs and ideas go?', 'In-game mail to Enso Mighty, or <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']

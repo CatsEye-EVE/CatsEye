@@ -152,9 +152,24 @@
       ],
       img: ['draw'],
       tip: 'Si tu alianza tiene su propio relay, pon su dirección wss:// en <b>Relay propio</b> dentro de la ventana de la sala.' },
+    { id: 'login', h: 'Inicio de sesión (opcional)',
+      p: ['Iniciar sesión es opcional. Todas las funciones van igual sin ello. Solo rellena lo que, si no, escribes o eliges tú.'],
+      steps: [
+        'Pulsa <b>Acceso EVE (opcional)</b> arriba. La ventana muestra qué se lee y cómo hacer lo mismo sin sesión. <b>Acceder con EVE Online</b> abre la página de inicio de sesión de CCP.',
+        'Elige el personaje en la página de CCP y aprueba los ocho permisos; vuelves al mapa. El botón muestra ahora el nombre del personaje.',
+        'En la misma ventana puedes añadir o cambiar de personaje. <b>Salir</b> quita un personaje y revoca su token en CCP.'
+      ],
+      list: [
+        '<b>Ubicación</b>: mientras el personaje está conectado, el mapa marca tu sistema y <b>Desde mi ubicación</b> en la ventana de ruta rellena el inicio. Los avisos a 3 saltos cuentan desde ti.',
+        '<b>Nave, habilidades, fatiga</b>: la ventana Ruta de salto recibe la clase de nave, el nivel de Calibración de motor de salto y el tiempo restante de fatiga.',
+        '<b>Puntos de ruta</b>: cada ruta tiene <b>Enviar al piloto automático</b>, y <b>Fijar destino en el juego</b> en el menú del clic derecho envía un solo sistema. Las rutas con tramos por agujeros de gusano no se pueden enviar.',
+        '<b>Killmails</b>: la ventana Análisis de combate muestra tus muertes y pérdidas recientes y las que coinciden con el combate elegido.',
+        '<b>Órdenes de mercado</b>: <b>Mis órdenes</b> en la pestaña Mercado toma tus órdenes del juego y comprueba cada 5 minutos si vas primero o te han rebajado.'
+      ],
+      tip: 'Los tokens se quedan en este dispositivo y solo van a CCP. No hay permisos de cartera, correo, contactos, standings ni corporación. Sin sesión, escribe tú el inicio, la nave, el nivel y la fatiga, y para Mis órdenes pon tu precio en la página del objeto.' },
     { id: 'save', h: 'Guardado, web y app de escritorio',
       list: [
-        'Los colores de marcadores, los sistemas evitados, las rutas guardadas, los dibujos y los ajustes se quedan en este dispositivo. No hay inicio de sesión ni acceso por ESI.',
+        'Los colores de marcadores, los sistemas evitados, las rutas guardadas, los dibujos y los ajustes se quedan en este dispositivo. Iniciar sesión es opcional; todo funciona sin ello.',
         'La web carga datos frescos al abrirla y luego cada 5 minutos (Thera y Turnur cada 5 minutos, las cifras de ESI cada hora); las cifras de killmails se recalculan cada 3 horas. Tras una visita, la página también abre sin conexión, con los datos de esa visita. Desde el menú del navegador se puede instalar como aplicación (en el móvil, Añadir a pantalla de inicio). Con conexión lenta, la página guardada aparece a los 4 segundos.',
         'La app de escritorio (Windows, macOS, Linux) hace lo mismo, lee cada 30 minutos 90 días de killmails en tu PC y sin conexión abre con los últimos datos.',
         'El idioma se cambia arriba a la derecha: coreano, inglés, ruso, japonés, alemán, español y francés.',
@@ -168,7 +183,7 @@
         ['SmartScreen avisa al abrir la app de Windows.', 'La app aún no tiene firma de código. Elige <b>Más información</b> y luego <b>Ejecutar de todas formas</b>. Cada versión publica hashes SHA256 para comparar. Desde la 2.7.0 los archivos llevan también procedencia de compilación de GitHub Actions: <code>gh attestation verify</code> muestra que se compilaron a partir del código del repositorio.'],
         ['macOS no abre la app la primera vez.', 'La app no está notarizada por Apple. Ve a <b>Ajustes del Sistema</b> → <b>Privacidad y seguridad</b> y elige <b>Abrir igualmente</b>. En Terminal, <code>xattr -dr com.apple.quarantine /Applications/CatsEye.app</code> hace lo mismo.'],
         ['La insignia dice «hace 40 min» en vez de EN VIVO.', 'Pasados 15 minutos, la insignia muestra la antigüedad de los datos. Pulsa el icono de actualizar. Durante el mantenimiento diario de ESI a las 11:00 UTC puede fallar, y el mapa usa mientras tanto los últimos datos.'],
-        ['Mi ciudadela no cuenta como atracable.', 'El acceso a estructuras no se puede leer sin iniciar sesión en ESI, así que solo las estaciones NPC cuentan por sí solas. Usa clic derecho → <b>Marcar como atracable</b>.'],
+        ['Mi ciudadela no cuenta como atracable.', 'El acceso a estructuras no se lee, ni siquiera con sesión, así que solo las estaciones NPC cuentan por sí solas. Usa clic derecho → <b>Marcar como atracable</b>.'],
         ['Un precio lleva un !', 'Está lejos de las operaciones reales de la última semana; casi seguro es una orden trampa pequeña.'],
         ['¿Cómo pongo mi banner en la app?', 'Valen corporaciones y alianzas, webs sobre EVE, canales de YouTube y directos. Envía una imagen de 1200×200 con un enlace o un canal del juego a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
         ['¿Dónde mando fallos e ideas?', 'Por correo dentro del juego a Enso Mighty o a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.']

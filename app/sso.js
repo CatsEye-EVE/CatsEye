@@ -1,0 +1,194 @@
+/* Optional EVE Online login: OAuth 2 authorization code with PKCE (no client secret, no server of ours).
+   Refresh tokens stay in this browser's localStorage (wcmap:sso), access tokens in memory; requests go
+   from this device to login.eveonline.com and esi.evetech.net only. window.WCSSO.
+   Web: the page goes to the login page and comes back to CALLBACK with ?code&state (resume()).
+   Desktop app: wcDesktop.login(url) opens the login page in its own window and returns the callback URL.
+   Stored: { cur: character id, chars: [{ id, name, rt, bad }] } (bad: the refresh token was refused). */
+(function () {
+  'use strict';
+  var CLIENT_ID = 'ba0bf39e7e7245c2a1ebd19695489560';
+  var CALLBACK = 'https://catseye-eve.github.io/CatsEye/';
+  var LOGIN = 'https://login.eveonline.com/v2/oauth/';
+  var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/live.js
+  var SCOPES = ['esi-location.read_location.v1', 'esi-location.read_online.v1', 'esi-location.read_ship_type.v1',
+    'esi-skills.read_skills.v1', 'esi-characters.read_fatigue.v1', 'esi-ui.write_waypoint.v1',
+    'esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1'];
+  var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending';
+  var TIMEOUT_MS = 20000;
+
+  var tok = {}, refreshing = {}, cache = {}, subs = [];
+  var desktop = !!(window.wcDesktop && window.wcDesktop.login);
+
+  function read() {
+    try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
+    return { cur: 0, chars: [] };
+  }
+  function write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* storage off */ } }
+  function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
+  function charOf(id) { return read().chars.filter(function (c) { return c.id === id; })[0] || null; }
+
+  function b64url(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function rand(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return b64url(a); }
+  function challenge(v) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (d) { return b64url(new Uint8Array(d)); });
+  }
+  // claims of an access token straight from the token endpoint (TLS); the audience must be this app
+  function claims(jwt) {
+    var p = String(jwt).split('.')[1] || '';
+    p = p.replace(/-/g, '+').replace(/_/g, '/');
+    while (p.length % 4) p += '=';
+    var bin = atob(p), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var c = JSON.parse(new TextDecoder().decode(bytes));
+    var aud = [].concat(c.aud || []), id = +String(c.sub || '').split(':')[2];
+    if (aud.indexOf(CLIENT_ID) < 0 || !/login\.eveonline\.com$/.test(String(c.iss || '')) || !id) throw new Error('token');
+    return { id: id, name: String(c.name || id), scp: [].concat(c.scp || []), exp: (+c.exp || 0) * 1000 };
+  }
+
+  function timed(p) {
+    var timer;
+    return Promise.race([p, new Promise(function (_, no) { timer = setTimeout(function () { no(new Error('timeout')); }, TIMEOUT_MS); })])
+      .then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function post(path, form) {
+    var body = Object.keys(form).map(function (k) { return k + '=' + encodeURIComponent(form[k]); }).join('&');
+    return timed(fetch(LOGIN + path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body }))
+      .then(function (r) {
+        if (path === 'revoke') return null;
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok || !j.access_token) { var e = new Error(j.error || 'HTTP ' + r.status); e.status = r.status; throw e; }
+          return j;
+        });
+      });
+  }
+  // keeps a token answer: access token in memory, refresh token stored
+  function take(j, pick) {
+    var c = claims(j.access_token), v = read();
+    tok[c.id] = { at: j.access_token, exp: Math.min(c.exp || Infinity, Date.now() + (+j.expires_in || 1199) * 1000), scp: c.scp };
+    var row = { id: c.id, name: c.name, rt: j.refresh_token || (charOf(c.id) || {}).rt };
+    v.chars = v.chars.filter(function (x) { return x.id !== c.id; }).concat([row]);
+    if (pick || !v.cur) v.cur = c.id;
+    write(v);
+    return c;
+  }
+
+  function available() {
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) return false;
+    return desktop || String(location.href).indexOf(CALLBACK) === 0;
+  }
+  function login() {
+    if (!available()) return Promise.reject(new Error('unavailable'));
+    var v = rand(32), state = rand(16);
+    return challenge(v).then(function (c) {
+      var url = LOGIN + 'authorize?response_type=code&redirect_uri=' + encodeURIComponent(CALLBACK) + '&client_id=' + CLIENT_ID +
+        '&scope=' + encodeURIComponent(SCOPES.join(' ')) + '&code_challenge=' + c + '&code_challenge_method=S256&state=' + state;
+      if (desktop) {
+        return window.wcDesktop.login(url).then(function (back) { return back ? finish(back, state, v) : null; });
+      }
+      try { sessionStorage.setItem(PENDING, JSON.stringify({ s: state, v: v, h: location.hash })); } catch (e) { throw new Error('storage'); }
+      location.assign(url);
+      return new Promise(function () { /* the page leaves */ });
+    });
+  }
+  function finish(back, state, v) {
+    var u = new URL(back), code = u.searchParams.get('code');
+    if (u.searchParams.get('state') !== state || !code) return Promise.reject(new Error(u.searchParams.get('error') || 'state'));
+    return post('token', { grant_type: 'authorization_code', code: code, client_id: CLIENT_ID, code_verifier: v })
+      .then(function (j) { var c = take(j, true); emit(); return c; });
+  }
+  // web: on load, a ?code&state from the login page is exchanged and taken out of the address bar
+  function resume() {
+    var q = new URLSearchParams(location.search);
+    if (!q.has('state') || (!q.has('code') && !q.has('error'))) return Promise.resolve(null);
+    var p = null;
+    try { p = JSON.parse(sessionStorage.getItem(PENDING) || 'null'); sessionStorage.removeItem(PENDING); } catch (e) { /* none */ }
+    var here = location.href;
+    try { history.replaceState(history.state, '', location.pathname + ((p && p.h) || '')); } catch (e) { /* file */ }
+    if (!p) return Promise.resolve(null);
+    return finish(here, p.s, p.v);
+  }
+
+  function refresh(id) {
+    if (refreshing[id]) return refreshing[id];
+    var c = charOf(id);
+    if (!c || !c.rt || c.bad) return Promise.reject(new Error('login'));
+    var used = c.rt;
+    var p = refreshing[id] = post('token', { grant_type: 'refresh_token', refresh_token: used, client_id: CLIENT_ID })
+      .then(function (j) { take(j); return tok[id].at; }, function (e) {
+        var now = charOf(id);
+        if (now && now.rt && now.rt !== used) { delete refreshing[id]; return refresh(id); }   // another tab refreshed first
+        if (e.status === 400 || e.status === 401) {
+          var v = read();
+          v.chars.forEach(function (x) { if (x.id === id) x.bad = true; });
+          write(v); emit();
+        }
+        throw e;
+      });
+    p.then(function () { delete refreshing[id]; }, function () { delete refreshing[id]; });
+    return p;
+  }
+  function token(id) {
+    var x = tok[id];
+    if (x && x.exp - 60000 > Date.now()) return Promise.resolve(x.at);
+    return refresh(id);
+  }
+
+  /* Authorized ESI call for a character (default: the current one). GET answers are kept until their Expires
+     time and revalidated with ETag afterwards. Resolves { body, expires } (expires in ms since epoch). */
+  function esi(path, opt) {
+    opt = opt || {};
+    var id = opt.char || read().cur, method = opt.method || 'GET';
+    if (!id) return Promise.reject(new Error('login'));
+    var url = ESI + path + (path.indexOf('?') >= 0 ? '&' : '?') + DS, key = id + ' ' + url, hit = method === 'GET' ? cache[key] : null;
+    if (hit && hit.expires > Date.now()) return Promise.resolve({ body: hit.body, expires: hit.expires });
+    var go = function (again) {
+      return token(id).then(function (at) {
+        var h = { Authorization: 'Bearer ' + at };
+        if (hit && hit.etag) h['If-None-Match'] = hit.etag;
+        return timed(fetch(url, { method: method, headers: h }));
+      }).then(function (r) {
+        if (r.status === 401 && !again) { delete tok[id]; return go(true); }
+        var exp = Date.parse(r.headers.get('expires') || '') || Date.now() + 30000;
+        if (r.status === 304 && hit) { hit.expires = exp; return { body: hit.body, expires: exp }; }
+        if (!r.ok) { var e = new Error('ESI ' + r.status); e.status = r.status; throw e; }
+        if (r.status === 204) return { body: null, expires: exp };
+        return r.json().then(function (body) {
+          if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp };
+          return { body: body, expires: exp };
+        });
+      });
+    };
+    return go(false);
+  }
+
+  function logout(id) {
+    var c = charOf(id);
+    if (c && c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
+    delete tok[id];
+    Object.keys(cache).forEach(function (k) { if (k.indexOf(id + ' ') === 0) delete cache[k]; });
+    var v = read();
+    v.chars = v.chars.filter(function (x) { return x.id !== id; });
+    if (v.cur === id) v.cur = v.chars.length ? v.chars[0].id : 0;
+    write(v); emit();
+  }
+  function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
+
+  window.addEventListener('storage', function (e) { if (e.key === KEY) emit(); });   // another tab logged in or out
+
+  window.WCSSO = {
+    SCOPES: SCOPES,
+    available: available,
+    login: login,
+    resume: resume,
+    logout: logout,
+    use: use,
+    esi: esi,
+    chars: function () { return read().chars.map(function (c) { return { id: c.id, name: c.name, bad: !!c.bad }; }); },
+    current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
+    on: function (f) { subs.push(f); }
+  };
+})();
