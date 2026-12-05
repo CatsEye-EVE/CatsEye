@@ -322,7 +322,7 @@
     renderChip();
     var box = $('drawRoom');
     if (!box || box.hidden) return;
-    var h = '<div class="dr-head"><span>' + esc(t('room.title')) + '</span><button type="button" class="dr-x" data-ra="close" aria-label="' + esc(t('close')) + '">×</button></div>';
+    var h = '<div class="dr-head"><span>' + esc(t('room.title')) + '</span><button type="button" class="win-x" data-ra="close" aria-label="' + esc(t('close')) + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>';
     if (!room) {
       h += '<label class="dr-field"><span>' + esc(t('room.name')) + '</span><input id="drName" maxlength="24" value="' + esc(myName()) + '"></label>' +
         '<button type="button" class="mbtn dr-main" data-ra="create">' + esc(t('room.create')) + '</button>' +

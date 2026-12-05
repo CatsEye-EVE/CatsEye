@@ -766,7 +766,7 @@
     var rows = [['/', 'keys.search'], ['↑ ↓ Enter', 'keys.pick'], ['Esc', 'keys.esc'], ['Ctrl+Z', 'keys.undo'],
       [t('keys.kWheel'), 'keys.wheel'], [t('keys.kDrag'), 'keys.drag'], [t('keys.kRight'), 'keys.right'], ['?', 'keys.help']];
     box.setAttribute('aria-label', t('keys.title'));
-    box.innerHTML = '<div class="keys-head"><span>' + esc(t('keys.title')) + '</span><button type="button" class="bm-x" data-keys-close aria-label="' + esc(t('close')) + '">×</button></div>' +
+    box.innerHTML = '<div class="keys-head"><span>' + esc(t('keys.title')) + '</span><button type="button" class="win-x" data-keys-close aria-label="' + esc(t('close')) + '">' + CLOSE_ICON + '</button></div>' +
       '<dl>' + rows.map(function (r) { return '<dt><kbd>' + esc(r[0]) + '</kbd></dt><dd>' + esc(t(r[1])) + '</dd>'; }).join('') + '</dl>';
     box.hidden = false;
   }
@@ -1247,7 +1247,7 @@
     }
 
     // labels: bookmarks first, then region → constellation → system by zoom; overlapping ones are skipped
-    placed = [];
+    placed = []; plates = [];
     var fk = window.WCTheme ? window.WCTheme.scale() : 1;   // text size setting
     function lf(w, n) { return w + ' ' + Math.round(n * fk) + 'px ' + uiFont(); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1258,7 +1258,7 @@
     if (liveTags.length) {
       liveTags.forEach(function (c) {
         if (typeof c[1] === 'string') { ctx.font = lf(700, 11); label(c[1], sx(c[0]), sy(c[0]) + c[3], c[2], 13 * fk); }
-        else { ctx.font = lf(600, 12); plate(c[1], sx(c[0]), sy(c[0]) + c[3], fk); }
+        else plate(c[1], sx(c[0]), sy(c[0]) + c[3], fk, lf);
       });
     }
     if (state.mode === 'coal' && k < 3.5) {
@@ -1336,22 +1336,34 @@
     placed.push(r);
     lines.forEach(function (l, k) { halo(l, x, top + h * (k + 0.5), color); });
   }
-  // rows of cells on a dark plate above (x, bottom): aligned columns, numbers right-aligned, row colour per side
-  function plate(rows, x, bottom, fk) {
-    var padX = 6 * fk, padY = 3 * fk, gap = 7 * fk, h = 16 * fk, cols = [], sum = 0;
+  // a tag on a dark plate above (x, bottom): a title row, then rows of cells in aligned columns (numbers
+  // right-aligned, row colour per side); the plate is a click target for system tg.i (plateAt)
+  var plates = [];
+  function plate(tg, x, bottom, fk, font) {
+    var rows = tg.rows, padX = 6 * fk, padY = 3 * fk, gap = 7 * fk, h = 16 * fk, cols = [], sum = 0;
+    ctx.font = font(600, 12);
     rows.forEach(function (r) { r.cells.forEach(function (c, k) { cols[k] = Math.max(cols[k] || 0, c ? ctx.measureText(c).width : 0); }); });
     cols.forEach(function (w) { sum += w; });
-    var w = Math.ceil(sum + gap * (cols.length - 1) + padX * 2), ht = Math.ceil(h * rows.length + padY * 2);
+    ctx.font = font(700, 12);
+    var tw = ctx.measureText(tg.title).width, head = h + 2 * fk;
+    ctx.font = font(600, 11);
+    var gw = tg.tag ? ctx.measureText(tg.tag).width + gap : 0;
+    var w = Math.ceil(Math.max(sum + gap * (cols.length - 1), tw + gw) + padX * 2), ht = Math.ceil(head + h * rows.length + padY * 2);
     var x0 = Math.round(x - w / 2), y0 = Math.round(bottom - ht), r = [x0, y0, x0 + w, y0 + ht];
     for (var n = 0; n < placed.length; n++) {
       var p = placed[n];
       if (r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]) return;
     }
-    placed.push(r);
+    placed.push(r); plates.push({ r: r, i: tg.i });
     ctx.fillStyle = alpha(P.bg, 0.9); ctx.fillRect(x0, y0, w, ht);
+    ctx.fillStyle = alpha(P.bad, 0.16); ctx.fillRect(x0, y0, w, Math.round(padY + head));
     ctx.strokeStyle = alpha(P.bad, 0.85); ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
+    if (tg.tag) { ctx.fillStyle = P.bad; ctx.textAlign = 'right'; ctx.fillText(tg.tag, x0 + w - padX, y0 + padY + h / 2); }
+    ctx.font = font(700, 12); ctx.fillStyle = P.ink; ctx.textAlign = 'left';
+    ctx.fillText(tg.title, x0 + padX, y0 + padY + h / 2);
+    ctx.font = font(600, 12);
     rows.forEach(function (row, i) {
-      var cx = x0 + padX, cy = y0 + padY + h * (i + 0.5);
+      var cx = x0 + padX, cy = y0 + padY + head + h * (i + 0.5);
       row.cells.forEach(function (c, k) {
         var right = k === 1 || k === 3;
         ctx.fillStyle = k ? row.color : alpha(P.ink, 0.62);
@@ -1381,6 +1393,10 @@
       if (d < bd) { bd = d; best = i; }
     }
     return best;
+  }
+  function plateAt(x, y) {
+    for (var n = plates.length - 1; n >= 0; n--) { var r = plates[n].r; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return plates[n].i; }
+    return -1;
   }
   function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
@@ -1508,6 +1524,7 @@
     });
     canvas.addEventListener('pointermove', function (e) {
       if (drawReady) window.WCDraw.hover(local(e));
+      if (!pointers.size && e.pointerType === 'mouse') { var hp = local(e); canvas.classList.toggle('on-plate', plateAt(hp.x, hp.y) >= 0); }
       if (drawPtr === e.pointerId) { window.WCDraw.move(local(e)); return; }
       if (!pointers.has(e.pointerId)) return;
       var prev = pointers.get(e.pointerId), cur = local(e);
@@ -1531,7 +1548,7 @@
       canvas.classList.remove('dragging');
       if (pointers.size < 2) pinch = null;
       if (downAt && !downAt.moved && !downAt.long && pointers.size === 0) {
-        var p = local(e), i = pick(p.x, p.y);
+        var p = local(e), pl = plateAt(p.x, p.y), i = pl >= 0 ? pl : pick(p.x, p.y);
         select(i);
         if (i >= 0 && liveFightAt(i)) { showLiveAt(i); openLivePop(narrowMq.matches ? -1 : i); }
         else { if (i >= 0) setSheet(false); openLivePop(i); }
@@ -2349,7 +2366,7 @@
         ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
         ctx.setLineDash(b.active ? [] : [3, 3]);
         ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
-        if (b.active) tags.push([s, warRows(b), P.bad, -r - 4]);
+        if (b.active) tags.push([s, warRows(b, i), P.bad, -r - 4]);
       });
       ctx.setLineDash([]);
       gangsShown().forEach(function (x) { trail(x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
@@ -2417,27 +2434,30 @@
   function sidePilots(sd) { return Math.max(sd.pilots, sd.lost ? 1 : 0); }
   // per side: pilots, ships lost and their value, so a small side that destroyed more does not read as the one that lost
   function sideTxt(sd) { return sd.lost ? t('war.side', sidePilots(sd), sd.lost, iskShort(sd.isk).replace(/ ISK$/, '')) : t('war.side0', sidePilots(sd)); }
-  function warTag(b) { return t('war.tagA', sideTxt(b.sides[0])) + ' ' + t('war.vs') + ' ' + sideTxt(b.sides[1]); }
-  // the map tag of a fight: one row per side (word, pilots, losses, ISK), drawn by plate()
-  function warRows(b) {
-    return b.sides.map(function (sd, n) {
-      return { color: n ? P.bad : P.accent, cells: [t(n ? 'war.vsR' : 'war.fight'), t('war.pN', sidePilots(sd)),
-        sd.lost ? t('war.lN', sd.lost) : t('war.l0'), sd.lost ? iskShort(sd.isk).replace(/ ISK$/, '') : ''] };
-    });
+  // sides are named Team A (sides[0]) and Team B (sides[1]) everywhere a fight is shown
+  function team(n) { return t('war.team', n ? 'B' : 'A'); }
+  function teamTxt(b, n) { return team(n) + ' ' + sideTxt(b.sides[n]); }
+  function warTag(b) { return teamTxt(b, 0) + ' ' + t('war.vs') + ' ' + teamTxt(b, 1); }
+  // the map tag of a fight: the system name, then one row per team (team, pilots, losses, ISK), drawn by plate()
+  function warRows(b, i) {
+    return { i: i, title: nm(S[i]), tag: t('war.fight'), rows: b.sides.map(function (sd, n) {
+      return { color: n ? P.bad : P.accent, cells: [team(n), t('war.pN', sidePilots(sd)),
+        t('war.lN', sd.lost), sd.lost ? iskShort(sd.isk).replace(/ ISK$/, '') : ''] };
+    }) };
   }
-  // the side that destroyed more ships (the other side's losses), what it destroyed and what it lost
+  // the team that destroyed more ships (the other team's losses), what it destroyed and what it lost
   function warSay(b) {
     var a = b.sides[0], c = b.sides[1];
     if (a.lost === c.lost) return t('war.sayEven', a.lost);
-    var w = a.lost < c.lost ? a : c, l = w === a ? c : a;
-    return w.lost ? t('war.say', sidePilots(w), l.lost, w.lost) : t('war.sayClean', sidePilots(w), l.lost);
+    var wi = a.lost < c.lost ? 0 : 1, w = b.sides[wi], l = b.sides[1 - wi];
+    return w.lost ? t('war.say', team(wi), l.lost, w.lost) : t('war.sayClean', team(wi), l.lost);
   }
   // head-to-head board: pilots per side, ships destroyed in the middle, losses below, bar = share of ships lost
   function scoreHtml(b) {
     var lost = (b.sides[0].lost + b.sides[1].lost) || 1;
     var side = function (sd, n) {
       var p = sidePilots(sd);
-      return '<div class="ws-side s' + n + '"><div class="ws-n"><b>' + p + '</b>' + (lang === 'ko' || lang === 'ja' ? '' : ' ') + esc(t('war.pil', p)) + '</div>' +
+      return '<div class="ws-side s' + n + '"><div class="ws-team">' + esc(team(n)) + '</div><div class="ws-n"><b>' + p + '</b>' + (lang === 'ko' || lang === 'ja' ? '' : ' ') + esc(t('war.pil', p)) + '</div>' +
         '<div class="ws-name">' + esc(sideNames(sd, 2)) + '</div><div class="ws-loss">' + esc(t('war.loss', sd.lost, iskShort(sd.isk))) + '</div></div>';
     };
     return '<div class="war-score">' + side(b.sides[0], 0) +
@@ -2457,11 +2477,11 @@
     var h = '<li class="war-item' + (b.active ? ' active' : '') + (open ? ' open' : '') + '"><div class="war-head">' + link(i) + ' ' + secBadge(s.ds) +
       ' <span class="note">' + esc(nm(regions[s.r])) + '</span><span class="war-state">' + esc(stateTxt) + '</span></div>' +
       '<button type="button" class="war-line" data-war-open="' + esc(key) + '" aria-expanded="' + open + '" title="' + esc(t(open ? 'war.less' : 'war.more')) + '">' +
-      '<span class="wl-s s0">' + esc(sideTxt(b.sides[0])) + '</span><span class="wl-vs">' + esc(t('war.vs')) + '</span><span class="wl-s s1">' + esc(sideTxt(b.sides[1])) + '</span></button>';
+      '<span class="wl-s s0">' + esc(teamTxt(b, 0)) + '</span><span class="wl-vs">' + esc(t('war.vs')) + '</span><span class="wl-s s1">' + esc(teamTxt(b, 1)) + '</span></button>';
     if (open) {
       h += scoreHtml(b) + '<div class="war-acts">' + ext(relatedUrl(b), t('war.related')) + '</div>';
       h += b.sides.map(function (sd, n) {
-        return '<div class="war-detail s' + n + '"><table class="war-groups"><tbody>' + sd.groups.slice(0, 12).map(function (g) {
+        return '<div class="war-detail s' + n + '"><div class="wd-team">' + esc(team(n)) + '</div><table class="war-groups"><tbody>' + sd.groups.slice(0, 12).map(function (g) {
           return '<tr><th scope="row">' + entLink(g.id) + '</th><td>' + esc(t('gang.n', g.n)) + '</td><td>' + esc(t('war.lostN', g.lost)) + '</td><td>' + esc(iskShort(g.isk)) + '</td>' +
             '<td>' + followBtn(g.id, kindOf(g.id)) + '</td></tr>';
         }).join('') + '</tbody></table>' +
@@ -2583,7 +2603,7 @@
     needNames(ids);
     if (a.rows.length) loadShips();
     var h = '<div class="lp-head">' + link(i) + ' ' + secBadge(s.ds) + ' <span class="note">' + esc(nm(regions[s.r])) + '</span>' +
-      '<button type="button" class="bm-x" data-lp-close aria-label="' + esc(t('close')) + '">×</button></div><div class="lp-body">';
+      '<button type="button" class="win-x" data-lp-close aria-label="' + esc(t('close')) + '">' + CLOSE_ICON + '</button></div><div class="lp-body">';
     if (b) h += '<p class="note">' + esc(t('lp.sum', b.n, iskShort(b.isk), agoText(b.last))) + '</p>';
     if (a.fight) {
       var f = a.fight;
