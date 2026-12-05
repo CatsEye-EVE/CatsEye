@@ -482,7 +482,7 @@ dann `catseye` starten) oder `CatsEye-<Version>-linux-x86_64.AppImage` für ande
 Unter Ubuntu 24.04 und neuer das .deb nehmen: es installiert das AppArmor-Profil, das die Sandbox von Chromium braucht. Die
 Prüfsummen für macOS und Linux stehen in `SHA256SUMS-mac.txt` und `SHA256SUMS-linux.txt`.
 
-Das Abzeichen oben rechts sagt, wie alt die Karte ist: LIVE, danach Minuten oder Stunden. Ein Klick zeigt, von wann jeder Teil der Daten ist, und die Serverzeit (EVE) neben der Ortszeit. Schlägt ein
+Das Abzeichen oben rechts sagt, wie alt die Karte ist: LIVE, danach Minuten oder Stunden. Ein Klick zeigt, von wann jeder Teil der Daten ist, und die Serverzeit (EVE) mit den Spielern online neben der Ortszeit. Schlägt ein
 Download fehl, etwa während der täglichen ESI-Downtime um 11:00 UTC, behält die Karte die letzten Daten und
 sagt, was fehlgeschlagen ist.
 

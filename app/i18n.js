@@ -49,6 +49,7 @@
     'ago.d': ['{0}일 전', '{0} d ago', '{0} дн назад', '{0}日前', 'vor {0} T.', 'hace {0} d', 'il y a {0} j'],
     'fr.title': ['데이터 시각과 서버 시각', 'Data times and server time', 'Время данных и сервера', 'データの時刻とサーバー時刻', 'Datenzeiten und Serverzeit', 'Hora de los datos y del servidor', 'Heure des données et du serveur'],
     'fr.server': ['서버 시각 (EVE)', 'Server time (EVE)', 'Время сервера (EVE)', 'サーバー時刻 (EVE)', 'Serverzeit (EVE)', 'Hora del servidor (EVE)', 'Heure du serveur (EVE)'],
+    'fr.players': ['현재 접속자 (EVE)', 'Players online (EVE)', 'Игроков онлайн (EVE)', '接続中のプレイヤー (EVE)', 'Spieler online (EVE)', 'Jugadores conectados (EVE)', 'Joueurs connectés (EVE)'],
     'fr.device': ['이 기기 시각 · {0}', 'Local time · {0}', 'Местное время · {0}', 'この端末の時刻 · {0}', 'Ortszeit · {0}', 'Hora local · {0}', 'Heure locale · {0}'],
     'fr.local': ['아래 시각은 {0}입니다.', 'Times below are {0}.', 'Время ниже: {0}.', '以下の時刻は{0}です。', 'Zeiten unten: {0}.', 'Horas abajo: {0}.', 'Heures ci-dessous : {0}.'],
     'fr.hour': ['소버린티·지난 1시간 활동 (ESI)', 'Sovereignty and last hour (ESI)', 'Владения и последний час (ESI)', '領有権・直近1時間 (ESI)', 'Souveränität und letzte Stunde (ESI)', 'Soberanía y última hora (ESI)', 'Souveraineté et dernière heure (ESI)'],

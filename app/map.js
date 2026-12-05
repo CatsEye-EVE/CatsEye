@@ -5199,12 +5199,23 @@
     name = name.charAt(0).toLocaleUpperCase(locale()) + name.slice(1);
     return [t('fr.device', name || 'UTC' + (off > 0 ? '+' : '−') + hhmm(Math.abs(off)).replace(/:00$/, '')), off];
   }
+  // players online on Tranquility (ESI /status/, cached 30 s there), read while the clock window is open
+  var tq = { n: null, at: 0, busy: false };
+  function tqPlayers() {
+    if (!canRefresh() || tq.busy || Date.now() - tq.at < 60000) return;
+    tq.busy = true;
+    fetch(ESI_INTEL + '/status/' + ESI_DATE).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { tq.n = j && typeof j.players === 'number' ? j.players : null; }, function () { tq.n = null; })
+      .then(function () { tq.at = Date.now(); tq.busy = false; if (!$('freshPop').hidden) renderFreshPop(); });
+  }
   // what each part of the map is from, next to the server clock
   function renderFreshPop() {
     var pop = $('freshPop'), f = feedState(), hAt = Date.parse((L && L.hAt) || ''), whAt = Date.parse((L && L.wh && L.wh.at) || '');
     var row = function (k, v) { return '<dt>' + esc(t(k)) + '</dt><dd>' + esc(v) + '</dd>'; };
     var lc = localClock(), now = Date.now();
     var h = '<p class="fr-now"><span>' + esc(t('fr.server')) + '</span><b>' + eveClock(true) + '</b></p>';
+    tqPlayers();
+    if (tq.n != null) h += '<p class="fr-now fr-loc"><span>' + esc(t('fr.players')) + '</span><b>' + esc(num(tq.n)) + '</b></p>';
     if (lc) {
       var d = new Date(now + lc[1] * 60000);
       h += '<p class="fr-now fr-loc"><span>' + esc(lc[0]) + '</span><b>' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + ':' + two(d.getUTCSeconds()) + '</b></p>' +
