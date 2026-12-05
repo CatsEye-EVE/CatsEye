@@ -187,7 +187,7 @@ Turning the layer on opens the Live kills window; *Reading the map* at its top e
 
 | Part | Rule |
 |---|---|
-| Fight | Six or more ships lost in one system with no gap over 10 minutes and losses on both sides; one-sided losses need 15 ships. Sides are split by who shot whom. A fight in progress gets a red ring and, for each side, its pilots and the ships it lost |
+| Fight | Six or more ships lost in one system with no gap over 10 minutes and losses on both sides; one-sided losses need 15 ships. Sides are split by who shot whom. A fight in progress gets a red ring and, for each side, its pilots and the ships it lost. A fight longer than an hour still counts from its first kill, up to 6 hours |
 | Fight details | Alliances and corporations on each side, pilots, ships and ISK lost, and the zKill battle report |
 | Roaming gang | Kills within 45 minutes that share two pilots (one, when both kills had at most two attackers) join one gang. A gang with kills in two or more systems is drawn as a path with an arrow; up to 10 that moved in the last 30 minutes |
 | Route warning | A gang on your route or within 3 jumps of it adds a red line to the route window |

@@ -192,7 +192,7 @@ Le calque ouvre aussi la fenêtre Kills en direct ; *Lire la carte*, en haut, ex
 
 | Élément | Règle |
 |---|---|
-| Combat | Six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés ; avec des pertes d’un seul côté, il en faut 15. Les camps se déduisent de qui a tiré sur qui. Un combat en cours porte un anneau rouge et, pour chaque camp, ses pilotes et les vaisseaux perdus |
+| Combat | Six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés ; avec des pertes d’un seul côté, il en faut 15. Les camps se déduisent de qui a tiré sur qui. Un combat en cours porte un anneau rouge et, pour chaque camp, ses pilotes et les vaisseaux perdus. Un combat de plus d’une heure compte depuis son premier kill (jusqu’à 6 heures) |
 | Détail du combat | Alliances et corporations de chaque camp, pilotes, vaisseaux et ISK perdus, rapport de bataille zKill |
 | Gang en roaming | Des killmails à moins de 45 minutes d’écart avec deux pilotes en commun (un seul si les deux avaient au plus deux attaquants) forment un gang. Un gang qui a tué dans deux systèmes ou plus est tracé comme un chemin fléché ; jusqu’à 10 ayant bougé dans les 30 dernières minutes |
 | Alerte sur l’itinéraire | Un gang sur votre itinéraire ou à 3 sauts ajoute une ligne rouge dans la fenêtre d’itinéraire |

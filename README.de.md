@@ -191,7 +191,7 @@ Die Ebene öffnet auch das Fenster Live-Kills; *Zeichen auf der Karte* oben dari
 
 | Teil | Regel |
 |---|---|
-| Kampf | Sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten; einseitige Verluste brauchen 15 Schiffe. Die Seiten ergeben sich daraus, wer auf wen geschossen hat. Ein laufender Kampf bekommt einen roten Ring und für jede Seite ihre Piloten und verlorenen Schiffe |
+| Kampf | Sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten; einseitige Verluste brauchen 15 Schiffe. Die Seiten ergeben sich daraus, wer auf wen geschossen hat. Ein laufender Kampf bekommt einen roten Ring und für jede Seite ihre Piloten und verlorenen Schiffe. Ein Kampf über eine Stunde zählt weiter ab dem ersten Kill (bis 6 Stunden) |
 | Kampfdetails | Allianzen und Corporations beider Seiten, Piloten, verlorene Schiffe und ISK, zKill-Kampfbericht |
 | Roaming-Gang | Killmails innerhalb von 45 Minuten mit zwei gemeinsamen Piloten (einem, wenn beide höchstens zwei Angreifer hatten) bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet; bis zu 10, die sich in den letzten 30 Minuten bewegt haben |
 | Routenwarnung | Eine Gang auf der Route oder bis 3 Sprünge daneben fügt dem Routenfenster eine rote Zeile hinzu |

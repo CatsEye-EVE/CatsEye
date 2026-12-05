@@ -189,7 +189,7 @@ Al activar la capa se abre la ventana Muertes en vivo; *Cómo leer el mapa*, arr
 
 | Parte | Regla |
 |---|---|
-| Combate | Seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos; con pérdidas de un solo bando hacen falta 15 naves. Los bandos salen de quién disparó a quién. Un combate en curso lleva un anillo rojo y, para cada bando, sus pilotos y las naves que perdió |
+| Combate | Seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos; con pérdidas de un solo bando hacen falta 15 naves. Los bandos salen de quién disparó a quién. Un combate en curso lleva un anillo rojo y, para cada bando, sus pilotos y las naves que perdió. Un combate de más de una hora cuenta desde su primera muerte (hasta 6 horas) |
 | Detalle del combate | Alianzas y corporaciones de cada bando, pilotos, naves e ISK perdidos e informe de batalla en zKill |
 | Gang en roaming | Killmails dentro de 45 minutos con dos pilotos en común (uno, si ambos tuvieron como mucho dos atacantes) forman un gang. Un gang con muertes en dos o más sistemas se dibuja como camino con flecha; hasta 10 que se movieron en los últimos 30 minutos |
 | Aviso en la ruta | Un gang en tu ruta o a 3 saltos de ella añade una línea roja a la ventana de ruta |

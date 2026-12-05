@@ -1,4 +1,5 @@
-/* Fights and roaming gangs from the kill rows of app/killfeed.js (WCFeed.kills(), last hour).
+/* Fights and roaming gangs from the kill rows of app/killfeed.js (WCFeed.kills(): the last hour, plus older kills a
+   fight still going on chained into it).
    Row: [sequence, killmail id, time ms, system id, victim ship type, ISK, [victim character, corporation, alliance],
          player attackers, [[character, corporation, alliance, ship type], ...] (top ones), [[group, attackers], ...], flags]
    A group is an alliance, or a corporation without one. Flag 2 = pod.
@@ -167,5 +168,5 @@
     return out.sort(function (a, b) { return b.last - a.last || b.pilots - a.pilots; });
   }
 
-  return { battles: battles, gangs: gangs, sides: sides, ACTIVE: ACTIVE };
+  return { battles: battles, gangs: gangs, sides: sides, ACTIVE: ACTIVE, GAP: GAP };
 });

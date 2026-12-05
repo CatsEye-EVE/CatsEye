@@ -2312,7 +2312,8 @@
     var wait = warLast + 1000 - Date.now();
     if (wait > 0) { clearTimeout(warTimer); warTimer = setTimeout(warUpdate, wait); return; }
     warLast = Date.now();
-    var now = Date.now(), cut = now - 3600000, rows = window.WCFeed.kills().filter(function (r) { return r[2] >= cut; });
+    // fights read every kept kill (a fight longer than an hour keeps its start); the rest shows the last hour
+    var now = Date.now(), cut = now - 3600000, all = window.WCFeed.kills(), rows = all.filter(function (r) { return r[2] >= cut; });
     var f = feedState(), first = seenKm === null, seen = {}, ids = [];
     war.bySys = {};
     war.big = [];
@@ -2330,7 +2331,7 @@
     });
     seenKm = seen;
     war.big.sort(function (a, b) { return b[5] - a[5]; });
-    war.fights = window.WCWar.battles(rows, now).filter(function (b) { return byId[b.sys] != null; });
+    war.fights = window.WCWar.battles(all, now).filter(function (b) { return byId[b.sys] != null; });
     war.gangs = window.WCWar.gangs(rows, now, war.fights).filter(function (g) { return g.path.every(function (p) { return byId[p.sys] != null; }); });
     war.at = now;
     war.fights.slice(0, 12).forEach(function (b) { b.sides.forEach(function (s) { s.groups.slice(0, 8).forEach(function (g) { ids.push(g.id); }); }); });
@@ -2774,7 +2775,7 @@
       }).join(' · ');
     }, function (e) { followMsg(t('intel.err', String((e && e.message) || e))); });
   }
-  /* where a tracked id was seen: follow hits (every attacker checked, 24 h) plus the kill rows of the last hour
+  /* where a tracked id was seen: follow hits (every attacker checked, 24 h) plus the kept kill rows
      (top attackers only), oldest first: [{km, t, sys, role, n, ship, isk}] */
   function followTrail(id) {
     var out = {}, add = function (km, tm, sys, role, n, ship, isk) { if (!out[km]) out[km] = { km: km, t: tm, sys: sys, role: role, n: n, ship: ship, isk: isk }; };

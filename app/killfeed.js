@@ -13,7 +13,7 @@
    Militia row (keepFw systems, any location): [sequence, killmail id, time ms, system id, victim's militia factionId|0,
          attackers' militia factionIds (sorted), victim ship type id, total value ISK]; a player on either side
          enlisted with an empire or pirate militia (killmail faction_id).
-   Kill row (every player kill, any system, newest AK_MAX): [sequence, killmail id, time ms, system id,
+   Kill row (every player kill, any system, newest AK_MAX; the last hour plus older kills chained into it, see keepRows): [sequence, killmail id, time ms, system id,
          victim ship type id, total value ISK, victim [character, corporation, alliance] (0 when none),
          player attackers (count), attackers [[character, corporation, alliance, ship type], ...] (final blow first,
          then by damage, up to ATT_MAX), groups [[alliance or corporation id, attackers], ...] (largest first,
@@ -57,6 +57,8 @@
   var STORE_V = 2;
   var ATT_MAX = 8, GRP_MAX = 10, AK_MAX = 3000;
   var FOLLOW_MS = 24 * 3600000;
+  var CHAIN_GAP = 10 * 60000;   // kills this close in one system make one fight (WCWar GAP)
+  var HOLD_MS = 6 * 3600000;    // a fight still going on keeps its kills back to this age
 
   // one R2Z2 file to a row, or null when it is not a player kill at a stargate in a kept system
   function row(d, keep) {
@@ -214,6 +216,20 @@
       if (leader) o.set('kf', { v: STORE_V, rows: st.rows, gk: st.gk, fw: st.fw, ak: st.ak, fh: st.fh, done: st.done, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
     }, 2000);
   }
+  /* kill rows to keep: the last hour, plus older kills chained to it in their system with no lull over CHAIN_GAP,
+     so a fight longer than an hour keeps its start; nothing older than HOLD_MS */
+  function keepRows(list, cut, t) {
+    var out = [], old = [], edge = {};
+    list.forEach(function (r) {
+      if (r[2] >= cut) { out.push(r); if (!(edge[r[3]] <= r[2])) edge[r[3]] = r[2]; }
+      else if (r[2] >= t - HOLD_MS) old.push(r);
+    });
+    old.sort(function (a, b) { return b[2] - a[2]; }).forEach(function (r) {
+      var e = edge[r[3]];
+      if (e != null && e - r[2] <= CHAIN_GAP) { out.push(r); edge[r[3]] = r[2]; }
+    });
+    return out;
+  }
   function oldest(list, k) { var m = Infinity; for (var i = 0; i < list.length; i++) if (list[i][k] < m) m = list[i][k]; return m; }
   function prune() {
     var cut = now() - KEEP_MS, n = st.rows.length, g = st.gk.length, f = st.fw.length, a = st.ak.length, h = st.fh.length;
@@ -224,7 +240,7 @@
     st.fw = st.fw.filter(function (r) { return r[2] >= cut; });
     if (st.fw.length !== f) { st.fids = {}; st.fw.forEach(function (r) { st.fids[r[1]] = 1; }); }
     if (a > AK_MAX || (a && oldest(st.ak, 2) < cut)) {
-      st.ak = st.ak.filter(function (r) { return r[2] >= cut; });
+      st.ak = keepRows(st.ak, cut, now());
       if (st.ak.length > AK_MAX) st.ak = st.ak.sort(function (p, q) { return q[2] - p[2]; }).slice(0, AK_MAX);
       if (st.ak.length !== a) { st.aids = {}; st.ak.forEach(function (r) { st.aids[r[1]] = 1; }); }
     }
@@ -242,7 +258,7 @@
     if (h && !st.gids[h[1]] && h[2] >= cut - GANK_PAIR_MS) { st.gids[h[1]] = 1; st.gk.push(h); hit = true; }
     if (m && !st.fids[m[1]] && m[2] >= cut) { st.fids[m[1]] = 1; st.fw.push(m); hit = true; }
     var k = o.all && o.all() ? akRow(d) : null;
-    if (k && !st.aids[k[1]] && k[2] >= cut) { st.aids[k[1]] = 1; st.ak.push(k); hit = true; }
+    if (k && !st.aids[k[1]] && k[2] >= now() - HOLD_MS) { st.aids[k[1]] = 1; st.ak.push(k); hit = true; }
     var w = o.watch ? o.watch() : null;
     if (w) followHits(d, w).forEach(function (x) {
       if (st.hids[hitKey(x)] || x[1] < now() - FOLLOW_MS) return;
@@ -455,5 +471,5 @@
 
   return { init: init, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, fwRows: fwRows, kills: kills, hits: hits, status: status,
     row: row, hsRow: hsRow, fwRow: fwRow, akRow: akRow, followHits: followHits, gankRows: gankRows, addDone: addDone, gapsBelow: gapsBelow,
-    KEEP_MS: KEEP_MS, FOLLOW_MS: FOLLOW_MS };
+    keepRows: keepRows, KEEP_MS: KEEP_MS, FOLLOW_MS: FOLLOW_MS, CHAIN_GAP: CHAIN_GAP, HOLD_MS: HOLD_MS };
 });
