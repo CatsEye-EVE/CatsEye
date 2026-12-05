@@ -1035,7 +1035,7 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .war-detail { margin-top: 6px; padding-left: 6px; border-left: 2px solid var(--line2); }
 /* head-to-head board: side A | ships destroyed | side B, bar of ships lost and one plain sentence underneath */
 .war-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 8px; align-items: start; margin: 6px 0 2px; }
-.ws-side { min-width: 0; padding-left: 6px; border-left: 3px solid var(--accent); overflow-wrap: anywhere; }
+.ws-side { min-width: 0; padding-left: 6px; border-left: 3px solid var(--accent); overflow-wrap: break-word; }
 .ws-side.s1 { padding: 0 6px 0 0; border-left: 0; border-right: 3px solid var(--bad); text-align: right; }
 .ws-team { font-size: calc(11px * var(--fz)); font-weight: 700; color: var(--accent); letter-spacing: calc(0.04em * var(--track)); }
 .ws-side.s1 .ws-team { color: var(--bad-text); }
@@ -1051,6 +1051,13 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .ws-bar .s0 { background: var(--accent); }
 .ws-bar .s1 { background: var(--bad); margin-left: auto; }
 .ws-say { grid-column: 1 / -1; margin: 0; font-size: calc(12px * var(--fz)); color: var(--ink); }
+/* narrow boxes (the card beside a system, a narrow panel, phones): the middle goes on its own row above both sides */
+.war-item, .lp-fight { container-type: inline-size; }
+@container (max-width: 440px) {
+  .war-score { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ws-mid { grid-column: 1 / -1; grid-row: 1; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 8px; padding-top: 0; }
+  .ws-vs { display: none; }
+}
 .war-detail.s0 { border-left-color: var(--accent); }
 .war-detail.s1 { border-left-color: var(--bad); }
 .wd-team { margin-bottom: 2px; font-size: calc(11px * var(--fz)); font-weight: 700; color: var(--accent); }
