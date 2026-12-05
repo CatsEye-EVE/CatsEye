@@ -3,7 +3,8 @@
    from this device to login.eveonline.com and esi.evetech.net only. window.WCSSO.
    Web: the page goes to the login page and comes back to CALLBACK with ?code&state (resume()).
    Desktop app: wcDesktop.login(url) opens the login page in its own window and returns the callback URL.
-   Stored: { cur: character id, chars: [{ id, name, rt, bad }] } (bad: the refresh token was refused). */
+   Scopes in EXTRA are asked only when a feature needs them (login(more)); once granted they are asked again on later logins.
+   Stored: { cur: character id, chars: [{ id, name, rt, bad, scp }], extra: [scope] } (bad: the refresh token was refused). */
 (function () {
   'use strict';
   var CLIENT_ID = 'ba0bf39e7e7245c2a1ebd19695489560';
@@ -13,6 +14,7 @@
   var SCOPES = ['esi-location.read_location.v1', 'esi-location.read_online.v1', 'esi-location.read_ship_type.v1',
     'esi-skills.read_skills.v1', 'esi-characters.read_fatigue.v1', 'esi-ui.write_waypoint.v1',
     'esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1'];
+  var EXTRA = ['esi-characters.read_standings.v1'];
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending';
   var TIMEOUT_MS = 20000;
 
@@ -21,8 +23,9 @@
 
   function read() {
     try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
-    return { cur: 0, chars: [] };
+    return { cur: 0, chars: [], extra: [] };
   }
+  function extras(list) { return [].concat(list || []).filter(function (s, i, a) { return EXTRA.indexOf(s) >= 0 && a.indexOf(s) === i; }); }
   function write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* storage off */ } }
   function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
   function charOf(id) { return read().chars.filter(function (c) { return c.id === id; })[0] || null; }
@@ -69,7 +72,7 @@
   function take(j, pick) {
     var c = claims(j.access_token), v = read();
     tok[c.id] = { at: j.access_token, exp: Math.min(c.exp || Infinity, Date.now() + (+j.expires_in || 1199) * 1000), scp: c.scp };
-    var row = { id: c.id, name: c.name, rt: j.refresh_token || (charOf(c.id) || {}).rt };
+    var row = { id: c.id, name: c.name, rt: j.refresh_token || (charOf(c.id) || {}).rt, scp: c.scp };
     v.chars = v.chars.filter(function (x) { return x.id !== c.id; }).concat([row]);
     if (pick || !v.cur) v.cur = c.id;
     write(v);
@@ -80,12 +83,13 @@
     if (!window.crypto || !crypto.subtle || !window.TextEncoder) return false;
     return desktop || String(location.href).indexOf(CALLBACK) === 0;
   }
-  function login() {
+  // more: scopes from EXTRA to ask for this time (the ones granted before are asked again anyway)
+  function login(more) {
     if (!available()) return Promise.reject(new Error('unavailable'));
-    var v = rand(32), state = rand(16);
+    var v = rand(32), state = rand(16), add = extras(more), ask = SCOPES.concat(extras(extras(read().extra).concat(add)));
     return challenge(v).then(function (c) {
       var url = LOGIN + 'authorize?response_type=code&redirect_uri=' + encodeURIComponent(CALLBACK) + '&client_id=' + CLIENT_ID +
-        '&scope=' + encodeURIComponent(SCOPES.join(' ')) + '&code_challenge=' + c + '&code_challenge_method=S256&state=' + state;
+        '&scope=' + encodeURIComponent(ask.join(' ')) + '&code_challenge=' + c + '&code_challenge_method=S256&state=' + state;
       if (desktop) {
         return window.wcDesktop.login(url).then(function (back) { return back ? finish(back, state, v) : null; });
       }
@@ -98,7 +102,11 @@
     var u = new URL(back), code = u.searchParams.get('code');
     if (u.searchParams.get('state') !== state || !code) return Promise.reject(new Error(u.searchParams.get('error') || 'state'));
     return post('token', { grant_type: 'authorization_code', code: code, client_id: CLIENT_ID, code_verifier: v })
-      .then(function (j) { var c = take(j, true); emit(); return c; });
+      .then(function (j) {
+        var c = take(j, true), x = read();
+        x.extra = extras(extras(x.extra).concat(c.scp));
+        write(x); emit(); return c;
+      });
   }
   // web: on load, a ?code&state from the login page is exchanged and taken out of the address bar
   function resume() {
@@ -175,12 +183,20 @@
     if (v.cur === id) v.cur = v.chars.length ? v.chars[0].id : 0;
     write(v); emit();
   }
+  // whether a character's token carries a scope (known after a login or a token refresh)
+  function has(scope, id) {
+    id = id || read().cur;
+    var x = tok[id], c = charOf(id), l = x ? x.scp : c && c.scp;
+    return !!(l && l.indexOf(scope) >= 0);
+  }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
   window.addEventListener('storage', function (e) { if (e.key === KEY) emit(); });   // another tab logged in or out
 
   window.WCSSO = {
     SCOPES: SCOPES,
+    EXTRA: EXTRA,
+    has: has,
     available: available,
     login: login,
     resume: resume,

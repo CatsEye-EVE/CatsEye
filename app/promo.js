@@ -1,6 +1,7 @@
 /* Banners and notices from the public site (data/banners.json, pictures in assets/banners/); nothing is sent back.
    Banners ("items"): corporation and alliance promotion under the side panel, at the bottom of the screen on phones.
-   Notices: announcements and release notes over the lower left corner of the map on wide screens; a closed notice
+   Notices: announcements and release notes over the lower left corner of the map on wide screens, each text notice
+   ending with the same request to share the map and send feedback (notice.ask); a closed notice
    stays closed on this device (wcmap:noticeClosed) until its id changes. Several of either rotate every 8 s,
    banners from a random start, both in list order. Links open without a referrer; a banner with only an in-game
    channel copies the channel name.
@@ -24,6 +25,7 @@
 (function (root) {
   'use strict';
   var EVERY = 8000, RECHECK = 3 * 3600e3, SWIPE = 40;
+  var MAIL = 'evecatseye@gmail.com';   // closing line of every text notice
   var o = null, data = { items: [], notices: [] }, strips = [];
 
   function utcDay() { return new Date().toISOString().slice(0, 10); }
@@ -73,6 +75,7 @@
         var lg = noticeLang(b, o.lang()), d = document.createElement('div'), title = textIn(b.title, lg), text = textIn(b.text, lg);
         d.className = 'notice-slide';
         d.innerHTML = (title ? '<b>' + esc(title) + '</b>' : '') + (text ? '<p>' + esc(text) + '</p>' : '') +
+          '<p class="notice-ask">' + esc(o.t('notice.ask')) + ' <a href="mailto:' + MAIL + '">' + MAIL + '</a></p>' +
           (b.url ? '<a class="notice-more" href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer">' + esc(o.t('notice.more')) + '</a>' : '');
         return d;
       }

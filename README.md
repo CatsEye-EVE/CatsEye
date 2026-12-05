@@ -185,7 +185,7 @@ that system. The desktop app also flashes its taskbar or Dock icon.
 The Live kills layer reads zKillboard's live feed for all of New Eden. The last hour's kills are dots on the map,
 larger for more ISK lost, and a new kill sends a ring out from its system.
 
-Turning the layer on opens the Live kills window; *Reading the map* at its top explains the marks. A fight's tag is a small table above its ring: the system name on top, then one row per side, such as "Team A · 34 pilots · 9 lost · 1.4B" over "Team B · 21 pilots · 6 lost · 3.2B". Click the table for the fight details. The rows give the pilots of each side, the ships that side lost and what they were worth. A gang that runs into a fight and has no kill after it is shown as the fight only. A line on an unfolded fight names the side that destroyed more, such as "Team B: 9 destroyed, 6 lost". The Live kills window lists each fight on one line; click it to unfold. Unfolded, and in the card beside a system, you get each side's pilots, ships lost and ISK lost side by side. A gang's tag gives its pilots ("Gang of 5", or "Solo"). Click a system with kills in the last hour and a card opens beside it with the fight there, the latest five kills and the gangs that passed through; on a phone it sits at the bottom of the map. A system with a fight or a roaming gang opens the Live kills window at that fight or gang, unfolded. Corporations and alliances show their ticker first, `[TICK] Name`.
+Turning the layer on opens the Live kills window; *Reading the map* at its top explains the marks. A fight's tag is a small table above its ring: the system name on top, then one row per side, such as "Team A · 34 pilots · 9 lost · 1.4B" over "Team B · 21 pilots · 6 lost · 3.2B". Click the table for the fight details. The rows give the pilots of each side, the ships that side lost and what they were worth. A gang that runs into a fight and has no kill after it is shown as the fight only. A line on an unfolded fight names the side that destroyed more, such as "Team B: 9 destroyed, 6 lost". The Live kills window lists each fight on one line; click it to unfold. Unfolded, and in the card beside a system, you get each side's pilots, ships lost and ISK lost side by side. A gang's tag gives its pilots ("Gang of 5", or "Solo"). Click a system with kills in the last hour and a card opens beside it with the fight there, the latest five kills and the gangs that passed through; on a phone it sits at the bottom of the map. A system with a fight or a roaming gang opens the Live kills window at that fight or gang, unfolded. Corporations and alliances show their ticker first, `[TICK] Name`. Next to the system name the label shows the ticker of the sov holder, or the security status in lowsec. A fight where CONCORD destroyed at least half the ships is labelled Gank instead of Fight, and a fight above 100B destroyed sparkles in a gold border.
 
 | Part | Rule |
 |---|---|
@@ -412,10 +412,11 @@ type or pick yourself. The EVE login button at the top opens CCP's own login pag
 | A route sent to the in-game autopilot as waypoints, or one system from the right-click menu | Copy the route as text |
 | Your recent kills and losses next to Fight analysis, matched to each fight | Game logs and zKillboard |
 | My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert you can turn off | Enter your price on an item page (up to 50, kept on this device) |
+| Load my standings in Fees: standings toward each hub owner's corporation and faction for the broker fee (the standings permission is asked only from this button) | Type the standings in Fees |
 
 CCP asks you to approve eight permissions, listed in the login window: location, online status, current ship,
-skills, jump fatigue, waypoints, your killmails and your market orders. Nothing for wallets, mail, contacts,
-standings, corporations or structures. More than one character can be added; one is active at a time.
+skills, jump fatigue, waypoints, your killmails and your market orders. Standings are asked separately, only when you
+press Load my standings in Fees. Nothing for wallets, mail, contacts, corporations or structures. More than one character can be added; one is active at a time.
 
 There is no server of mine in between. The refresh token is stored in this browser or app only, the short-lived
 access token stays in memory, and every request goes from your device to CCP: login.eveonline.com,

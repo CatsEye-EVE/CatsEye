@@ -1348,8 +1348,8 @@
     ctx.font = font(700, 12);
     var tw = ctx.measureText(tg.title).width, head = h + 2 * fk;
     ctx.font = font(600, 11);
-    var gw = tg.tag ? ctx.measureText(tg.tag).width + gap : 0;
-    var w = Math.ceil(Math.max(sum + gap * (cols.length - 1), tw + gw) + padX * 2), ht = Math.ceil(head + h * rows.length + padY * 2);
+    var gw = tg.tag ? ctx.measureText(tg.tag).width + gap : 0, sw = tg.sub ? ctx.measureText(tg.sub.text).width + gap : 0;
+    var w = Math.ceil(Math.max(sum + gap * (cols.length - 1), tw + sw + gw) + padX * 2), ht = Math.ceil(head + h * rows.length + padY * 2);
     var x0 = Math.round(x - w / 2), y0 = Math.round(bottom - ht), r = [x0, y0, x0 + w, y0 + ht];
     for (var n = 0; n < placed.length; n++) {
       var p = placed[n];
@@ -1358,8 +1358,9 @@
     placed.push(r); plates.push({ r: r, i: tg.i });
     ctx.fillStyle = alpha(P.bg, 0.9); ctx.fillRect(x0, y0, w, ht);
     ctx.fillStyle = alpha(P.bad, 0.16); ctx.fillRect(x0, y0, w, Math.round(padY + head));
-    ctx.strokeStyle = alpha(P.bad, 0.85); ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
-    if (tg.tag) { ctx.fillStyle = P.bad; ctx.textAlign = 'right'; ctx.fillText(tg.tag, x0 + w - padX, y0 + padY + h / 2); }
+    ctx.strokeStyle = tg.gold ? P.amber : alpha(P.bad, 0.85); ctx.lineWidth = tg.gold ? 1.5 : 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
+    if (tg.tag) { ctx.fillStyle = tg.gold ? P.amber : P.bad; ctx.textAlign = 'right'; ctx.fillText(tg.tag, x0 + w - padX, y0 + padY + h / 2); }
+    if (tg.sub) { ctx.fillStyle = tg.sub.color; ctx.textAlign = 'left'; ctx.fillText(tg.sub.text, x0 + padX + tw + gap, y0 + padY + h / 2); }
     ctx.font = font(700, 12); ctx.fillStyle = P.ink; ctx.textAlign = 'left';
     ctx.fillText(tg.title, x0 + padX, y0 + padY + h / 2);
     ctx.font = font(600, 12);
@@ -2191,6 +2192,7 @@
   // arrivals, fights ringed with their ship count, gang trails in time order. Tracked names draw whatever the layer.
   var BIG_KILL = 20e9, BIG_LIST = 1e9, FIGHT_SHIPS = 30, FIGHT_ISK = 20e9, GANG_SHOW = 10, GANG_RECENT = 30 * 60000, NEAR_JUMPS = 3;
   var FOLLOW_MAX = 50, FOLLOW_COOL = 5 * 60000, FLASH_MS = 1600, TRAIL_MAX = 8;
+  var HUGE_FIGHT = 100e9, HUGE_FPS_MS = 125, hugeTimer = 0;   // fights over 100B ISK glitter (redrawn 8 times a second)
   var GANGC = ['#4fc3f7', '#ffb74d', '#ce93d8', '#81c784', '#f48fb1', '#fff176', '#4db6ac', '#9fa8da', '#ff8a65', '#c5e1a5'];
   var FOLLOWC = '#59c3ff', FOLLOW_PAL = ['#59c3ff', '#ffb74d', '#81c784', '#f48fb1', '#fff176', '#ce93d8', '#4db6ac', '#ff8a65'];
   function hexColor(c) { return /^#[0-9a-f]{6}$/i.test(c) ? String(c).toLowerCase() : ''; }
@@ -2350,8 +2352,23 @@
   }
 
   // ---- map ----
+  // a gold ring and four glints turning around a fight over HUGE_FIGHT; still when the system asks for less motion
+  function glitter(x, y, r, tnow) {
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches, ph = still ? 0.125 : (tnow % 2400) / 2400;
+    ctx.strokeStyle = P.amber; ctx.lineWidth = 2;
+    ctx.globalAlpha = still ? 0.9 : 0.55 + 0.45 * Math.sin(ph * Math.PI * 4);
+    ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    for (var n = 0; n < 4; n++) {
+      var a = (n / 4 + ph / 4) * Math.PI * 2, gx = x + Math.cos(a) * (r + 10), gy = y + Math.sin(a) * (r + 10);
+      var g = still ? 4 : 2.5 + 3 * Math.abs(Math.sin((ph * 2 + n / 4) * Math.PI));
+      ctx.globalAlpha = still ? 0.9 : 0.5 + 0.5 * Math.abs(Math.sin((ph * 2 + n / 4) * Math.PI));
+      ctx.beginPath(); ctx.moveTo(gx - g, gy); ctx.lineTo(gx + g, gy); ctx.moveTo(gx, gy - g); ctx.lineTo(gx, gy + g); ctx.stroke();
+    }
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  }
   function liveOverlay(rad, vis, k, tags) {
-    var now = Date.now(), tnow = performance.now(), anim = false;
+    var now = Date.now(), tnow = performance.now(), anim = false, huge = false;
     ctx.save();
     if (state.layers.kills) {
       Object.keys(war.bySys).forEach(function (key) {
@@ -2370,6 +2387,7 @@
         ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
         ctx.setLineDash(b.active ? [] : [3, 3]);
         ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
+        if (hugeFight(b)) { ctx.setLineDash([]); glitter(sx(s), sy(s), r, tnow); huge = true; }
         if (b.active) tags.push([s, warRows(b, i), P.bad, -r - 4]);
       });
       ctx.setLineDash([]);
@@ -2391,6 +2409,7 @@
     });
     ctx.restore();
     if (anim) draw();
+    else if (huge && !hugeTimer && !matchMedia('(prefers-reduced-motion: reduce)').matches) hugeTimer = setTimeout(function () { hugeTimer = 0; if (!document.hidden) draw(); }, HUGE_FPS_MS);
   }
   function gangsShown() {
     var now = Date.now(), out = [];
@@ -2445,8 +2464,14 @@
   function teamTxt(b, n) { return team(n) + ' ' + sideTxt(b.sides[n]); }
   function warTag(b) { return teamTxt(b, 0) + ' ' + t('war.vs') + ' ' + teamTxt(b, 1); }
   // the map tag of a fight: the system name, then one row per team (team, pilots, losses, ISK), drawn by plate()
+  // beside the system name on a fight tag: the sovereignty holder's ticker, else the security status in empire space
+  function plateSub(s) {
+    if (s.sov && s.sov.a) { var tk = tickerOf(s.sov.a.id, 'alliance'); return tk ? { text: '[' + tk + ']', color: alpha(P.ink, 0.72) } : null; }
+    return s.ds > 0 ? { text: s.ds.toFixed(1), color: secColor(s.ds) } : null;
+  }
+  function hugeFight(b) { return b.active && b.isk >= HUGE_FIGHT; }
   function warRows(b, i) {
-    return { i: i, title: nm(S[i]), tag: t('war.fight'), rows: b.sides.map(function (sd, n) {
+    return { i: i, title: nm(S[i]), sub: plateSub(S[i]), gold: hugeFight(b), tag: t(b.gank ? 'war.gank' : 'war.fight'), rows: b.sides.map(function (sd, n) {
       return { color: n ? P.bad : P.accent, cells: [team(n), t('war.pN', sidePilots(sd)),
         t('war.lN', sd.lost), sd.lost ? iskShort(sd.isk).replace(/ ISK$/, '') : ''] };
     }) };
@@ -2480,8 +2505,10 @@
     var i = byId[b.sys], s = S[i], key = fightKey(b), open = fightIsOpen(b);
     if (open) openFight(b);
     var stateTxt = b.active ? t('war.on') + ' · ' + t('war.dur', Math.max(1, Math.round((b.last - b.first) / 60000))) : t('war.ended', agoText(b.last));
-    var h = '<li class="war-item' + (b.active ? ' active' : '') + (open ? ' open' : '') + '"><div class="war-head">' + link(i) + ' ' + secBadge(s.ds) +
-      ' <span class="note">' + esc(nm(regions[s.r])) + '</span><span class="war-state">' + esc(stateTxt) + '</span></div>' +
+    var h = '<li class="war-item' + (b.active ? ' active' : '') + (hugeFight(b) ? ' huge' : '') + (open ? ' open' : '') + '"><div class="war-head">' + link(i) + ' ' + secBadge(s.ds) +
+      ' <span class="note">' + esc(nm(regions[s.r])) + '</span>' + (b.gank ? '<span class="war-gank">' + esc(t('war.gank')) + '</span>' : '') +
+      (hugeFight(b) ? '<span class="war-huge">' + esc(iskShort(b.isk)) + '</span>' : '') +
+      '<span class="war-state">' + esc(stateTxt) + '</span></div>' +
       '<button type="button" class="war-line" data-war-open="' + esc(key) + '" aria-expanded="' + open + '" title="' + esc(t(open ? 'war.less' : 'war.more')) + '">' +
       '<span class="wl-s s0">' + esc(teamTxt(b, 0)) + '</span><span class="wl-vs">' + esc(t('war.vs')) + '</span><span class="wl-s s1">' + esc(teamTxt(b, 1)) + '</span></button>';
     if (open) {
@@ -2502,7 +2529,7 @@
       if (!b.active || (b.ships < FIGHT_SHIPS && b.isk < FIGHT_ISK) || fightHot[b.sys] > now - 3600000) return;
       fightHot[b.sys] = now;
       var i = byId[b.sys];
-      notify({ key: 'fight:' + b.sys, i: i, title: nm(S[i]) + ' · ' + t('war.fightAlert'),
+      notify({ key: 'fight:' + b.sys, i: i, title: nm(S[i]) + ' · ' + t(b.gank ? 'war.gank' : 'war.fightAlert'),
         body: warTag(b) + ' · ' + sideNames(b.sides[0], 1) + ' / ' + sideNames(b.sides[1], 1) + '\n' + warSay(b), url: relatedUrl(b) });
     });
   }
@@ -4729,7 +4756,7 @@
   // location only while the character is online and the page is visible; each answer is kept until ESI's Expires
   var ME_LOC_MS = 10000, ME_SLOW_MS = 300000, ME_NEAR_MS = 30 * 60000;
   var JUMP_GROUP = { 547: 'cap', 485: 'cap', 1538: 'cap', 5120: 'cmd', 4594: 'lancer', 659: 'super', 30: 'super', 898: 'blops', 902: 'jf', 883: 'jf' };
-  var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord'];
+  var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord', 'st'];
   var SSO_APPS = 'https://developers.eveonline.com/authorized-apps';
   var KEY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 14 2M11.5 4.5l1.8 1.8M9.8 6.2l1.4 1.4"/></svg>';
   var me = { id: 0, name: '', online: null, sys: -1, ship: 0, jdc: null, fat: null, slowAt: 0 }, meTimer = 0, meFollow = false, meErr = '', meNearOn = false, meNearSeen = {};
@@ -5218,8 +5245,40 @@
   // ESI and EVE-Scout parts as far as their cache headers allow: Thera/Turnur every 5 minutes, ESI's hourly numbers soon after they change
   function lightRefresh() {
     if (busy || document.hidden || !window.WCLive || !canRefresh()) return;
-    var skip = liveSkip();
-    window.WCLive.buildLive(M, L, { skip: skip }).then(function (nl) { if (!busy) { if (!skip.scout) nl.wh.live = true; applyLive(nl); } }, function () { /* next round */ });
+    var skip = liveSkip(), base = L;   // an answer that arrives after newer data (buildCheck) is dropped
+    window.WCLive.buildLive(M, L, { skip: skip }).then(function (nl) { if (!busy && L === base) { if (!skip.scout) nl.wh.live = true; applyLive(nl); } }, function () { /* next round */ });
+    lightAt = Date.now();
+  }
+  /* Web build: the site is rebuilt every 3 hours. A newer data/map_live.js (7/90-day killers, blocs, pins) is
+     loaded into the open page and merged with fresh ESI data; once the program itself changed, the page keeps its data. */
+  var BUILD_MS = 30 * 60000, lightAt = 0, buildAt = Date.now(), buildStale = false;
+  function buildCheck() {
+    var H = window.WC_HASH, cur = H && H['data/map_live.js'];
+    if (!cur || isDesktop || buildStale || busy || document.hidden || !canRefresh()) return;
+    buildAt = Date.now();
+    fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+      var m = /"data\/map_live\.js":"([0-9a-f]{10})"/.exec(html);
+      if (!m || m[1] === H['data/map_live.js']) return;
+      var mine = {};
+      Array.prototype.forEach.call(document.scripts, function (s) { var a = /(app\/[\w.-]+\.js)\?v=(\w+)/.exec(s.src); if (a) mine[a[1]] = a[2]; });
+      var re = /src="(app\/[\w.-]+\.js)\?v=(\w+)"/g, a;
+      while ((a = re.exec(html))) if (mine[a[1]] && mine[a[1]] !== a[2]) { buildStale = true; return; }
+      H['data/map_live.js'] = m[1];
+      return loadScript('data/map_live.js').then(function () {
+        var skip = liveSkip();
+        return window.WCLive.buildLive(M, window.WC_LIVE, { skip: skip }).then(function (nl) {
+          if (busy) return;
+          if (!skip.scout) nl.wh.live = true;
+          applyLive(nl); lightAt = Date.now();
+        });
+      });
+    }).catch(function () { /* next round */ });
+  }
+  // a tab that was hidden catches up when it is shown again
+  function liveVisible() {
+    if (document.hidden) return;
+    if (Date.now() - lightAt >= LIGHT_MS) lightRefresh();
+    if (Date.now() - buildAt >= BUILD_MS) buildCheck();
   }
   function doRefresh() {
     if (busy) return;
@@ -5239,7 +5298,7 @@
       var skip = liveSkip();
       window.WCLive.buildLive(M, L, { skip: skip, onStep: function () { progress('rf.esi'); } }).then(function (nl) {
         if (!skip.scout) nl.wh.live = true;
-        applyLive(nl); finish(null);
+        applyLive(nl); finish(null); lightAt = Date.now();
       }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
     }
   }
@@ -5617,6 +5676,8 @@
       ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, feedInput, { passive: true, capture: true }); });
       setTimeout(doRefresh, 1200);
       setInterval(lightRefresh, LIGHT_MS);
+      setInterval(buildCheck, BUILD_MS);
+      document.addEventListener('visibilitychange', liveVisible);
       if (isDesktop) setInterval(function () { if (!busy && !document.hidden) doRefresh(); }, AUTO_REFRESH_MS);
     }
     setInterval(renderFresh, 15000);

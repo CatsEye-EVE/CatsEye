@@ -2,7 +2,8 @@
    fight still going on chained into it).
    Row: [sequence, killmail id, time ms, system id, victim ship type, ISK, [victim character, corporation, alliance],
          player attackers, [[character, corporation, alliance, ship type], ...] (top ones), [[group, attackers], ...], flags]
-   A group is an alliance, or a corporation without one. Flag 2 = pod.
+   A group is an alliance, or a corporation without one. Flags: 2 = pod, 4 = CONCORD on the killmail.
+   A fight where CONCORD destroyed at least half of the ships is a gank (gank: true).
    window.WCWar in a page, module.exports in Node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -18,6 +19,7 @@
 
   function vGroup(r) { return r[6][2] || r[6][1] || 0; }
   function pod(r) { return (r[10] & 2) !== 0; }
+  function concord(r) { return (r[10] & 4) !== 0; }
   function add(m, k, v) { m[k] = (m[k] || 0) + v; }
   function pairAdd(m, a, b, v) { (m[a] = m[a] || {})[b] = (m[a][b] || 0) + v; (m[b] = m[b] || {})[a] = (m[b][a] || 0) + v; }
   function top(m, n) {
@@ -82,8 +84,11 @@
         size[x[0]] = Math.max(size[x[0]] || 0, x[1]);
       });
     });
-    var ships = 0, pods = 0, isk = 0, first = Infinity, last = 0;
-    rows.forEach(function (r) { if (pod(r)) pods++; else ships++; isk += r[5]; first = Math.min(first, r[2]); last = Math.max(last, r[2]); });
+    var ships = 0, pods = 0, isk = 0, first = Infinity, last = 0, cc = 0;
+    rows.forEach(function (r) {
+      if (pod(r)) pods++; else { ships++; if (concord(r)) cc++; }
+      isk += r[5]; first = Math.min(first, r[2]); last = Math.max(last, r[2]);
+    });
     out.forEach(function (o) {
       o.groups = Object.keys(o.groups).map(function (k) {
         var g = o.groups[k];
@@ -94,7 +99,7 @@
       o.ships = top(o.ships, 6);
     });
     if (out[1].pilots > out[0].pilots) out.reverse();   // the bigger side first
-    return { sys: rows[0][3], first: first, last: last, ships: ships, pods: pods, isk: isk, sides: out,
+    return { sys: rows[0][3], first: first, last: last, ships: ships, pods: pods, isk: isk, sides: out, gank: cc > 0 && cc * 2 >= ships,
       active: now - last < ACTIVE, ids: rows.map(function (r) { return r[1]; }) };
   }
 

@@ -133,11 +133,11 @@
     f = f && typeof f === 'object' ? f : {};
     var lvl = function (v, def) { return v == null || (f.v !== 2 && v === 4) ? def : v; };   // v1 saved the old default 4 with every change
     return { v: 2, on: f.on !== false, acc: lvl(f.acc, d.acc), br: lvl(f.br, d.br),
-      hubs: f.hubs && typeof f.hubs === 'object' ? f.hubs : {}, sk: f.sk > 0 ? f.sk : 0, man: !!f.man };
+      hubs: f.hubs && typeof f.hubs === 'object' ? f.hubs : {}, sk: f.sk > 0 ? f.sk : 0, man: !!f.man, ss: f.ss > 0 ? f.ss : 0, stMan: !!f.stMan };
   }
   var feeDocBound = false;
   function saveFees() { api.save('mktFees', feeCfg); }
-  function resetFees() { feeCfg = { v: 2, on: true, acc: Mkt.FEE_DEFAULT.acc, br: Mkt.FEE_DEFAULT.br, hubs: {}, sk: 0, man: false }; saveFees(); renderFeePanel(); refreshNumbers(); feeSkills(); }
+  function resetFees() { feeCfg = { v: 2, on: true, acc: Mkt.FEE_DEFAULT.acc, br: Mkt.FEE_DEFAULT.br, hubs: {}, sk: 0, man: false, ss: 0, stMan: false }; saveFees(); renderFeePanel(); refreshNumbers(); feeSkills(); }
   // skill levels from the logged-in character (esi-skills.read_skills): sk = the character they came from,
   // man = levels picked by hand since, which stops the automatic reading until "Load my skills" is pressed
   var SK_ACC = 16622, SK_BR = 3446, feeSkState = '';
@@ -150,10 +150,41 @@
       var lv = function (id) { var x = all.filter(function (k) { return k.skill_id === id; })[0]; return x ? Math.max(0, Math.min(5, x.active_skill_level | 0)) : 0; };
       var acc = lv(SK_ACC), br = lv(SK_BR), same = acc === feeCfg.acc && br === feeCfg.br && feeCfg.sk === s.c.id && !feeCfg.man;
       feeSkState = '';
-      if (same) return renderFeeSk();
-      feeCfg.acc = acc; feeCfg.br = br; feeCfg.sk = s.c.id; feeCfg.man = false;
-      saveFees(); renderFeePanel(); refreshNumbers();
+      if (same) renderFeeSk();
+      else { feeCfg.acc = acc; feeCfg.br = br; feeCfg.sk = s.c.id; feeCfg.man = false; saveFees(); renderFeePanel(); refreshNumbers(); }
+      feeStandings();
     }, function () { feeSkState = 'fail'; renderFeeSk(); });
+  }
+  // base standings toward each hub's owner corporation and faction (esi-characters.read_standings, an extra scope asked
+  // only from this button): ss = the character they came from, stMan = typed by hand since
+  var ST_SCOPE = 'esi-characters.read_standings.v1', feeStState = '';
+  function stGranted(s) { return !!(s && s.A.has && s.A.has(ST_SCOPE)); }
+  function feeStandings(force) {
+    var s = mineSso();
+    if (!stGranted(s) || feeStState === 'busy' || (!force && feeCfg.stMan)) return;
+    feeStState = 'busy'; renderFeeSk();
+    s.A.esi('/characters/' + s.c.id + '/standings/').then(function (r) {
+      var by = {}, same = feeCfg.ss === s.c.id && !feeCfg.stMan;
+      (Array.isArray(r.body) ? r.body : []).forEach(function (x) {
+        if (x && (x.from_type === 'faction' || x.from_type === 'npc_corp')) by[x.from_id] = Math.round((+x.standing || 0) * 100) / 100;
+      });
+      Mkt.HUBS.forEach(function (h) {
+        var c = feeCfg.hubs[h.key] = feeCfg.hubs[h.key] || {}, fs = by[h.facId] || 0, cs = by[h.corpId] || 0;
+        if (c.fs !== fs || c.cs !== cs) same = false;
+        c.fs = fs; c.cs = cs;
+      });
+      feeStState = '';
+      if (same) return renderFeeSk();
+      feeCfg.ss = s.c.id; feeCfg.stMan = false;
+      saveFees(); renderFeePanel(); refreshNumbers();
+    }, function () { feeStState = 'fail'; renderFeeSk(); });
+  }
+  // the standings button: read them, or first ask CCP for the extra scope (the web page leaves for the login page)
+  function feeStandingsBtn() {
+    var s = mineSso();
+    if (!s) return;
+    if (stGranted(s)) { feeStandings(true); return; }
+    s.A.login([ST_SCOPE]).then(function () { feeSkills(true); }, function () { feeStState = 'fail'; renderFeeSk(); });
   }
   function renderFeeSk() {
     var el = $('feeSk');
@@ -162,8 +193,16 @@
     if (!s) { el.innerHTML = '<span class="note">' + esc(t('fee.skNoLogin')) + '</span>'; return; }
     var msg = feeSkState === 'busy' ? t('fee.skBusy') : feeSkState === 'fail' ? t('fee.skFail') :
       feeCfg.man || feeCfg.sk !== s.c.id ? t('fee.skMan') : t('fee.skFrom', s.c.name);
-    el.innerHTML = '<button type="button" class="mbtn" data-fee="skills"' + (feeSkState === 'busy' ? ' disabled' : '') + '>' + esc(t('fee.skLoad')) + '</button>' +
-      '<span class="note' + (feeSkState === 'fail' ? ' mfail' : '') + '">' + esc(msg) + '</span>';
+    var ok = stGranted(s), stMsg = !ok ? (feeStState === 'fail' ? t('fee.stFail') : t('fee.stAsk')) : feeStState === 'busy' ? t('fee.skBusy') :
+      feeStState === 'fail' ? t('fee.stFail') : feeCfg.stMan || feeCfg.ss !== s.c.id ? t('fee.skMan') : t('fee.stFrom', s.c.name);
+    // updated in place: a click that blurs a standing field (change event) must still reach the button
+    if (!el.querySelector('[data-fee="standings"]')) {
+      el.innerHTML = '<span class="fee-sk-i"><button type="button" class="mbtn" data-fee="skills">' + esc(t('fee.skLoad')) + '</button><span class="note"></span></span>' +
+        '<span class="fee-sk-i"><button type="button" class="mbtn" data-fee="standings">' + esc(t('fee.stLoad')) + '</button><span class="note"></span></span>';
+    }
+    var bt = el.querySelectorAll('button'), nt = el.querySelectorAll('.note');
+    bt[0].disabled = feeSkState === 'busy'; nt[0].textContent = msg; nt[0].classList.toggle('mfail', feeSkState === 'fail');
+    bt[1].disabled = feeStState === 'busy'; nt[1].textContent = stMsg; nt[1].classList.toggle('mfail', feeStState === 'fail');
   }
   function feeAt(key) { return Mkt.fees(feeCfg, key); }
   // Hauling for the hub-to-hub table: ship (cargo m3, EVE-Scout hole size, jump range), route kind, how to sell.
@@ -256,6 +295,7 @@
       if (f === 'st') { c.st = el.value === '1'; saveFees(); renderFeePanel(); refreshNumbers(); return; }
       var v = el.value === '' ? null : +el.value;
       c[f] = v == null || !isFinite(v) ? null : v;
+      if (f === 'fs' || f === 'cs') { feeCfg.stMan = true; renderFeeSk(); }
     } else return;
     saveFees(); renderFeeNums(); refreshNumbers();
   }
@@ -347,6 +387,7 @@
     fee.addEventListener('click', function (e) {
       if (e.target.closest('[data-fee="reset"]')) resetFees();
       else if (e.target.closest('[data-fee="skills"]')) feeSkills(true);
+      else if (e.target.closest('[data-fee="standings"]')) feeStandingsBtn();
       else if (e.target.closest('[data-fee="close"]')) fee.open = false;
     });
     fee.addEventListener('toggle', function () { if (fee.open) { renderFeePanel(); feeSkills(); } });
@@ -378,6 +419,7 @@
     else if (el.dataset.act === 'mineAdd') { mineAdd(); }
     else if (el.dataset.act === 'mineDel') { mineDel(+el.dataset.n); }
     else if (el.dataset.act === 'mineAlert') { api.save('mineAlert', !mineAlertOn()); renderMine(); }
+    else if (el.dataset.act === 'mineG') { mineToggle(el.dataset.mg); }
     else if (el.dataset.act === 'back') { if (st.back) { st.page = st.back; st.back = null; persist(); markNav(); renderPage(); if (api.nav) api.nav(); } }
     else if (el.dataset.act === 'hspan') { heatSpan = +el.dataset.d; api.save('mktHeat', { span: heatSpan }); renderHeat(); }
     else if (el.dataset.act === 'htable') { heatTable = !heatTable; renderHeat(); }
@@ -445,7 +487,9 @@
   // ---------- my orders: game orders (optional login, esi-markets.read_character_orders) and prices typed by hand ----------
   // each row is held against the best other order at the same place: a sell order against cheaper sellers, a buy order
   // against higher bids (buy ranges are not counted). Checked every MINE_MS while the page is open; a new undercut alerts once.
-  var MINE_MS = 300000, MINE_MAX = 50, mineGame = null, mineOf = 0, mineSeen = {}, mineRes = {};
+  // Orders of one item, side and place make one group: one row when alone, else a folding header row (the best of
+  // my prices against the best other order) with the orders under it; the undercut alert is per group.
+  var MINE_MS = 300000, MINE_MAX = 50, mineGame = null, mineOf = 0, mineSeen = {}, mineRes = {}, mineOpen = null;
   function mineAlertOn() { return api.load('mineAlert', true) !== false; }   // wcmap:mineAlert, off: the table still updates
   function mineManual() {
     var m = api.load('mktMine', []);
@@ -463,6 +507,26 @@
     return out;
   }
   function mineCount() { return mineRows().length; }
+  function mineGroups(rows) {
+    var by = {}, out = [];
+    rows.forEach(function (r) {
+      var k = r.type + ':' + r.loc + ':' + (r.buy ? 'b' : 's'), g = by[k];
+      if (!g) { g = by[k] = { key: k, rows: [], buy: r.buy }; out.push(g); }
+      g.rows.push(r);
+    });
+    out.forEach(function (g) { g.rows.sort(function (a, b) { return g.buy ? b.price - a.price : a.price - b.price; }); });
+    return out;
+  }
+  function mineIsOpen(k) { if (!mineOpen) mineOpen = api.load('mineOpen', {}) || {}; return !!mineOpen[k]; }
+  function mineToggle(k) {
+    mineIsOpen(k);
+    if (mineOpen[k]) delete mineOpen[k]; else mineOpen[k] = 1;
+    var all = mineGroups(mineRows()), keep = {};
+    all.forEach(function (x) { if (mineOpen[x.key]) keep[x.key] = 1; });
+    mineOpen = keep; api.save('mineOpen', mineOpen);
+    var tb = document.querySelector('#mmain tbody[data-mine-g="' + k + '"]'), g = all.filter(function (x) { return x.key === k; })[0];
+    if (tb && g) tb.outerHTML = mineGroupHtml(g);
+  }
   function mineFetch() {
     var s = mineSso();
     if (!s) { mineGame = null; mineOf = 0; return Promise.resolve(); }
@@ -470,12 +534,14 @@
     return s.A.esi('/characters/' + s.c.id + '/orders/').then(function (r) { if (mineOf === s.c.id) mineGame = Array.isArray(r.body) ? r.body : []; }, function () { /* manual rows still checked */ });
   }
   function mineCheck(r) {
+    var own = {};
+    (mineGame || []).forEach(function (o) { own[o.order_id] = 1; });
     return Mkt.orders(r.region, r.type).then(function (rows) {
       var best = null, sys = null;
       rows.forEach(function (o) {
         if (o.location_id !== r.loc) return;
         sys = sys || o.system_id;
-        if ((r.game && o.order_id === r.id) || !!o.is_buy_order !== r.buy) return;
+        if (own[o.order_id] || (r.game && o.order_id === r.id) || !!o.is_buy_order !== r.buy) return;
         if (best == null || (r.buy ? o.price > best : o.price < best)) best = o.price;
       });
       return (mineRes[r.key] = { best: best, sys: sys, under: best != null && (r.buy ? best > r.price : best < r.price) });
@@ -488,14 +554,18 @@
       markNav();
       if (!rows.length) return;
       (I ? Promise.resolve() : ensureData().catch(function () {})).then(function () {
-        rows.forEach(function (r) {
-          mineCheck(r).then(function (x) {
-            if (x.under && !mineSeen[r.key] && api.notify && mineAlertOn()) {
-              api.notify({ key: 'ord:' + r.key, title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
-            }
-            mineSeen[r.key] = x.under;
-            if (shown && st.page && st.page.board === 'mine') updateMine(r);
-          }, function () { /* next tick */ });
+        mineGroups(rows).forEach(function (g) {
+          g.rows.forEach(function (r, n) {
+            mineCheck(r).then(function (x) {
+              if (!n) {   // the group's best price
+                if (x.under && !mineSeen[g.key] && api.notify && mineAlertOn()) {
+                  api.notify({ key: 'ord:' + g.key, title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
+                }
+                mineSeen[g.key] = x.under;
+              }
+              if (shown && st.page && st.page.board === 'mine') updateMine(r);
+            }, function () { /* next tick */ });
+          });
         });
       });
     });
@@ -510,16 +580,32 @@
     if (x.best == null) return esc(t('mine.alone'));
     return x.under ? '<b class="mine-under">' + esc(t('mine.under', fullIsk(Math.abs(x.best - r.price)))) + '</b>' : '<span class="mine-top">' + esc(t('mine.top')) + '</span>';
   }
-  function mineRowHtml(r) {
-    var k = byType[r.type], x = mineRes[r.key];
-    return '<tr data-mine="' + esc(r.key) + '"><td class="cname">' + (k != null ? '<button type="button" class="link" data-item="' + k + '">' + icon(k, 32) + esc(itemName(k)) + '</button>' : esc('#' + r.type)) + '</td>' +
+  function mineItemCell(type) {
+    var k = byType[type];
+    return k != null ? '<button type="button" class="link" data-item="' + k + '">' + icon(k, 32) + esc(itemName(k)) + '</button>' : esc('#' + type);
+  }
+  function mineRowHtml(r, sub, hidden) {
+    var x = mineRes[r.key];
+    return '<tr data-mine="' + esc(r.key) + '"' + (sub ? ' class="mine-sub"' : '') + (hidden ? ' hidden' : '') + '><td class="cname">' + (sub ? '' : mineItemCell(r.type)) + '</td>' +
       '<td class="mine-place">' + esc(minePlace(r)) + '</td><td>' + esc(t(r.buy ? 'mine.buy' : 'mine.sell')) + (r.game ? '' : ' <span class="note">' + esc(t('mine.hand')) + '</span>') + '</td>' +
       '<td class="cnum">' + fullIsk(r.price) + '</td><td class="cnum mine-best">' + (x && x.best != null ? fullIsk(x.best) : '–') + '</td><td class="mine-st">' + mineStatus(r) + '</td>' +
       '<td>' + (r.game ? '' : '<button type="button" class="bm-x" data-act="mineDel" data-n="' + r.n + '" aria-label="' + esc(t('mine.del')) + '">×</button>') + '</td></tr>';
   }
+  function mineGroupHtml(g) {
+    var r = g.rows[0];
+    if (g.rows.length === 1) return '<tbody data-mine-g="' + esc(g.key) + '">' + mineRowHtml(r) + '</tbody>';
+    var open = mineIsOpen(g.key), x = mineRes[r.key], hand = g.rows.every(function (y) { return !y.game; });
+    return '<tbody data-mine-g="' + esc(g.key) + '" class="mine-grp' + (open ? ' open' : '') + '"><tr class="mine-gh"><td class="cname"><span class="mine-gn">' +
+      '<button type="button" class="mine-tg" data-act="mineG" data-mg="' + esc(g.key) + '" aria-expanded="' + open + '" title="' + esc(t(open ? 'mine.fold' : 'mine.unfold')) + '">' +
+      '<span class="tarrow">' + (open ? '▾' : '▸') + '</span>' + esc(t('mine.n', g.rows.length)) + '</button>' + mineItemCell(r.type) + '</span></td>' +
+      '<td class="mine-place">' + esc(minePlace(r)) + '</td><td>' + esc(t(r.buy ? 'mine.buy' : 'mine.sell')) + (hand ? ' <span class="note">' + esc(t('mine.hand')) + '</span>' : '') + '</td>' +
+      '<td class="cnum">' + fullIsk(r.price) + '</td><td class="cnum mine-best">' + (x && x.best != null ? fullIsk(x.best) : '–') + '</td><td class="mine-st">' + mineStatus(r) + '</td><td></td></tr>' +
+      g.rows.map(function (y) { return mineRowHtml(y, true, !open); }).join('') + '</tbody>';
+  }
   function updateMine(r) {
-    var row = document.querySelector('#mmain tr[data-mine="' + r.key + '"]');
-    if (row) row.outerHTML = mineRowHtml(r);
+    var g = mineGroups(mineRows()).filter(function (x) { return x.rows.some(function (y) { return y.key === r.key; }); })[0];
+    var tb = g && document.querySelector('#mmain tbody[data-mine-g="' + g.key + '"]');
+    if (tb) tb.outerHTML = mineGroupHtml(g);
   }
   function renderMine() {
     var main = $('mmain'), rows = mineRows(), s = mineSso();
@@ -528,8 +614,8 @@
       esc(s ? t('mine.who', s.c.name) : t('mine.noLogin')) + '</div>' +
       '<div class="mactions"><button type="button" class="mbtn' + (al ? ' on' : '') + '" data-act="mineAlert" aria-pressed="' + al + '">' + esc(t(al ? 'mine.alertOn' : 'mine.alertOff')) + '</button></div></div></div>' +
       (rows.length ? '<div class="mscroll"><table class="mtable mine-t"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th>' + esc(t('mine.place')) + '</th><th></th>' +
-        '<th class="cnum">' + esc(t('mine.mine')) + '</th><th class="cnum">' + esc(t('mine.best')) + '</th><th>' + esc(t('mine.state')) + '</th><th></th></tr></thead><tbody>' +
-        rows.map(mineRowHtml).join('') + '</tbody></table></div>' : '<p class="mnote">' + esc(t('mine.empty')) + '</p>') +
+        '<th class="cnum">' + esc(t('mine.mine')) + '</th><th class="cnum">' + esc(t('mine.best')) + '</th><th>' + esc(t('mine.state')) + '</th><th></th></tr></thead>' +
+        mineGroups(rows).map(mineGroupHtml).join('') + '</table></div>' : '<p class="mnote">' + esc(t('mine.empty')) + '</p>') +
       qTip(t('mine.note'), t('q.how'));
     rows.forEach(function (r) { mineCheck(r).then(function () { updateMine(r); }, function () {}); });
     if (s && mineGame == null) mineFetch().then(function () { if (st.page && st.page.board === 'mine') renderMine(); });
@@ -606,10 +692,13 @@
     C = p.chart; HEAT_UP = p.heatUp; HEAT_DOWN = p.heatDown; HEAT_MID = p.heatMid; HEAT_NONE = p.heatNone;
   }
   applyTheme();
+  // read again after HEAT_TTL (the site rebuilds it every 3 hours); the last copy stays when that fails
+  var HEAT_TTL = 60 * 60000, heatAt = 0;
   function loadHeat() {
-    if (heat) return Promise.resolve(heat);
+    if (heat && Date.now() - heatAt < HEAT_TTL) return Promise.resolve(heat);
     if (!heatP) heatP = fetch(api.heatSrc).then(function (r) { if (!r.ok) throw new Error('heat.json ' + r.status); return r.json(); })
-      .then(function (d) { if (!d || !Array.isArray(d.t)) throw new Error('heat.json'); heat = d; return d; }, function (e) { heatP = null; throw e; });
+      .then(function (d) { if (!d || !Array.isArray(d.t)) throw new Error('heat.json'); heat = d; heatAt = Date.now(); heatP = null; return d; },
+        function (e) { heatP = null; if (heat) { heatAt = Date.now(); return heat; } throw e; });
     return heatP;
   }
   function heatColor(v) {

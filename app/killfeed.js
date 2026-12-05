@@ -1,6 +1,6 @@
 /* Live killmails from zKillboard's R2Z2 feed (r2z2.zkillboard.com/ephemeral/<sequence>.json), kept as gate kills
    of the last hour in the systems the caller accepts. Feed rules: walk forward until a 404, then wait at least
-   6 s; at most 15 requests a second per IP. Here: at most 3 a second (a PC, the app and a phone can share one IP),
+   6 s; at most 15 requests a second per IP. Here: at most 2 a second (a PC, the app and a phone can share one IP),
    the past hour filled newest first, and one tab at a time (a lease in localStorage; other tabs read the shared copy).
    Any error stops all requests until the wait is over; repeated network errors (a block without CORS headers looks
    like one) double the wait up to 15 min. Waits get up to 40% random extra and the first start up to 1.5 s, so pages
@@ -17,7 +17,7 @@
          victim ship type id, total value ISK, victim [character, corporation, alliance] (0 when none),
          player attackers (count), attackers [[character, corporation, alliance, ship type], ...] (final blow first,
          then by damage, up to ATT_MAX), groups [[alliance or corporation id, attackers], ...] (largest first,
-         up to GRP_MAX), flags (1 = zKillboard 'solo', 2 = pod)].
+         up to GRP_MAX), flags (1 = zKillboard 'solo', 2 = pod, 4 = CONCORD on the killmail)].
    Follow hit (opt.watch() ids, kept FOLLOW_MS; every attacker is checked, not only the kept ones):
          [killmail id, time ms, system id, watched id, role (1 = attacker, 2 = victim), how many of the watched
          id's pilots on the killmail, victim ship type id, total value ISK].
@@ -34,8 +34,8 @@
   var BASE = 'https://r2z2.zkillboard.com/ephemeral/';
   var KEEP_MS = 3600000;        // kills kept
   var FILL_MS = KEEP_MS + 300000;  // the past is filled back to this upload age
-  var STEP = 334;               // ms between request starts: 3 a second
-  var PAR = 3;                  // requests in flight
+  var STEP = 500;               // ms between request starts: 2 a second
+  var PAR = 2;                  // requests in flight
   var WAIT = 8000;              // after a 404 at the head (feed rule: at least 6 s)
   var RETRY = 30000;            // after a network error, doubled per error in a row
   var BLOCKED = 3600000;        // after a 403 (the feed bans an address for an hour)
@@ -108,12 +108,13 @@
     var e = d && d.esi, z = d && d.zkb;
     if (!e || !z || z.npc || !e.solar_system_id) return null;
     var v = e.victim || {}, pl = rank(e), grp = {}, labels = z.labels || [];
+    var cc = (e.attackers || []).some(function (a) { return a.corporation_id === CONCORD; });
     pl.forEach(function (a) { var g = a.alliance_id || a.corporation_id || 0; if (g) grp[g] = (grp[g] || 0) + 1; });
     var groups = Object.keys(grp).map(function (g) { return [+g, grp[g]]; }).sort(function (a, b) { return b[1] - a[1] || a[0] - b[0]; });
     return [d.sequence_id, d.killmail_id, Date.parse(e.killmail_time) || 0, e.solar_system_id, v.ship_type_id || 0,
       Math.round(+z.totalValue || 0), [v.character_id || 0, v.corporation_id || 0, v.alliance_id || 0], pl.length,
       pl.slice(0, ATT_MAX).map(function (a) { return [a.character_id, a.corporation_id || 0, a.alliance_id || 0, a.ship_type_id || 0]; }),
-      groups.slice(0, GRP_MAX), (z.solo || labels.indexOf('solo') >= 0 ? 1 : 0) | (PODS[v.ship_type_id] ? 2 : 0)];
+      groups.slice(0, GRP_MAX), (z.solo || labels.indexOf('solo') >= 0 ? 1 : 0) | (PODS[v.ship_type_id] ? 2 : 0) | (cc ? 4 : 0)];
   }
   // follow hits of one R2Z2 file: watched = {id: 1} (characters, corporations, alliances)
   function followHits(d, watched) {
@@ -272,8 +273,10 @@
     return v > 0 ? Math.min(v * 1000, BLOCKED) : 0;
   }
   function spread(ms) { return Math.round(ms * (1 + Math.random() * JITTER)); }
-  // a 429: wait as told, else SLOW doubled per 429 in a row; read slower for EASY_MS afterwards
+  // a 429: wait as told, else SLOW doubled per 429 in a row; read slower for EASY_MS afterwards.
+  // Requests still in flight when the first 429 arrives count as the same one.
   function busy(after) {
+    if (st.err === 'busy' && st.until > now()) return;
     busyN++;
     easySlow = now() < easyUntil ? Math.min(EASY_SLOW_MAX, easySlow * 2) : 3;
     easyUntil = now() + EASY_MS;
