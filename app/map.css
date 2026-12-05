@@ -598,6 +598,10 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
 .credit-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .credit-who { display: flex; align-items: center; gap: 10px; }
 .credit-face { flex: none; width: 52px; height: 52px; border: 1px solid var(--line); object-fit: cover; }
+.credit-face-a { flex: none; display: block; line-height: 0; }
+.credit-face-a:hover .credit-face { border-color: var(--accent); }
+.credit-name { color: var(--ink); font-weight: 600; letter-spacing: 0.02em; text-decoration: none; border-bottom: 1px dotted var(--dim); }
+.credit-name:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .credit-who-t { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .credit-legal { color: var(--dim); font-size: calc(11.5px * var(--fz)); line-height: 1.45; }
 .credit-mail { color: var(--link); text-decoration: none; border-bottom: 1px dotted var(--dim); }

@@ -1256,8 +1256,10 @@
       campTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + rad + 14 * fk, P.bad, 13 * fk); });
     }
     if (liveTags.length) {
-      ctx.font = lf(700, 11);
-      liveTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + c[3], c[2], 13 * fk); });
+      liveTags.forEach(function (c) {
+        if (typeof c[1] === 'string') { ctx.font = lf(700, 11); label(c[1], sx(c[0]), sy(c[0]) + c[3], c[2], 13 * fk); }
+        else { ctx.font = lf(600, 12); plate(c[1], sx(c[0]), sy(c[0]) + c[3], fk); }
+      });
     }
     if (state.mode === 'coal' && k < 3.5) {
       coalSpots.forEach(function (p) {
@@ -1333,6 +1335,32 @@
     }
     placed.push(r);
     lines.forEach(function (l, k) { halo(l, x, top + h * (k + 0.5), color); });
+  }
+  // rows of cells on a dark plate above (x, bottom): aligned columns, numbers right-aligned, row colour per side
+  function plate(rows, x, bottom, fk) {
+    var padX = 6 * fk, padY = 3 * fk, gap = 7 * fk, h = 16 * fk, cols = [], sum = 0;
+    rows.forEach(function (r) { r.cells.forEach(function (c, k) { cols[k] = Math.max(cols[k] || 0, c ? ctx.measureText(c).width : 0); }); });
+    cols.forEach(function (w) { sum += w; });
+    var w = Math.ceil(sum + gap * (cols.length - 1) + padX * 2), ht = Math.ceil(h * rows.length + padY * 2);
+    var x0 = Math.round(x - w / 2), y0 = Math.round(bottom - ht), r = [x0, y0, x0 + w, y0 + ht];
+    for (var n = 0; n < placed.length; n++) {
+      var p = placed[n];
+      if (r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]) return;
+    }
+    placed.push(r);
+    ctx.fillStyle = alpha(P.bg, 0.9); ctx.fillRect(x0, y0, w, ht);
+    ctx.strokeStyle = alpha(P.bad, 0.85); ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
+    rows.forEach(function (row, i) {
+      var cx = x0 + padX, cy = y0 + padY + h * (i + 0.5);
+      row.cells.forEach(function (c, k) {
+        var right = k === 1 || k === 3;
+        ctx.fillStyle = k ? row.color : alpha(P.ink, 0.62);
+        ctx.textAlign = right ? 'right' : 'left';
+        if (c) ctx.fillText(c, right ? cx + cols[k] : cx, cy);
+        cx += cols[k] + gap;
+      });
+    });
+    ctx.textAlign = 'center';
   }
   function halo(text, x, y, color) {
     ctx.lineWidth = 3; ctx.strokeStyle = P.halo; ctx.strokeText(text, x, y);
@@ -2321,7 +2349,7 @@
         ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
         ctx.setLineDash(b.active ? [] : [3, 3]);
         ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
-        if (b.active) tags.push([s, warTag(b, true), P.bad, -r - 16]);
+        if (b.active) tags.push([s, warRows(b), P.bad, -r - 4]);
       });
       ctx.setLineDash([]);
       gangsShown().forEach(function (x) { trail(x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
@@ -2389,7 +2417,14 @@
   function sidePilots(sd) { return Math.max(sd.pilots, sd.lost ? 1 : 0); }
   // per side: pilots, ships lost and their value, so a small side that destroyed more does not read as the one that lost
   function sideTxt(sd) { return sd.lost ? t('war.side', sidePilots(sd), sd.lost, iskShort(sd.isk).replace(/ ISK$/, '')) : t('war.side0', sidePilots(sd)); }
-  function warTag(b, lines) { return t('war.tagA', sideTxt(b.sides[0])) + (lines ? '\n' : ' ') + t('war.vs') + ' ' + sideTxt(b.sides[1]); }
+  function warTag(b) { return t('war.tagA', sideTxt(b.sides[0])) + ' ' + t('war.vs') + ' ' + sideTxt(b.sides[1]); }
+  // the map tag of a fight: one row per side (word, pilots, losses, ISK), drawn by plate()
+  function warRows(b) {
+    return b.sides.map(function (sd, n) {
+      return { color: n ? P.bad : P.accent, cells: [t(n ? 'war.vsR' : 'war.fight'), t('war.pN', sidePilots(sd)),
+        sd.lost ? t('war.lN', sd.lost) : t('war.l0'), sd.lost ? iskShort(sd.isk).replace(/ ISK$/, '') : ''] };
+    });
+  }
   // the side that destroyed more ships (the other side's losses), what it destroyed and what it lost
   function warSay(b) {
     var a = b.sides[0], c = b.sides[1];
