@@ -133,11 +133,38 @@
     f = f && typeof f === 'object' ? f : {};
     var lvl = function (v, def) { return v == null || (f.v !== 2 && v === 4) ? def : v; };   // v1 saved the old default 4 with every change
     return { v: 2, on: f.on !== false, acc: lvl(f.acc, d.acc), br: lvl(f.br, d.br),
-      hubs: f.hubs && typeof f.hubs === 'object' ? f.hubs : {} };
+      hubs: f.hubs && typeof f.hubs === 'object' ? f.hubs : {}, sk: f.sk > 0 ? f.sk : 0, man: !!f.man };
   }
   var feeDocBound = false;
   function saveFees() { api.save('mktFees', feeCfg); }
-  function resetFees() { feeCfg = { v: 2, on: true, acc: Mkt.FEE_DEFAULT.acc, br: Mkt.FEE_DEFAULT.br, hubs: {} }; saveFees(); renderFeePanel(); refreshNumbers(); }
+  function resetFees() { feeCfg = { v: 2, on: true, acc: Mkt.FEE_DEFAULT.acc, br: Mkt.FEE_DEFAULT.br, hubs: {}, sk: 0, man: false }; saveFees(); renderFeePanel(); refreshNumbers(); feeSkills(); }
+  // skill levels from the logged-in character (esi-skills.read_skills): sk = the character they came from,
+  // man = levels picked by hand since, which stops the automatic reading until "Load my skills" is pressed
+  var SK_ACC = 16622, SK_BR = 3446, feeSkState = '';
+  function feeSkills(force) {
+    var s = mineSso();
+    if (!s || feeSkState === 'busy' || (!force && feeCfg.man)) return;
+    feeSkState = 'busy'; renderFeeSk();
+    s.A.esi('/characters/' + s.c.id + '/skills/').then(function (r) {
+      var all = (r.body && r.body.skills) || [];
+      var lv = function (id) { var x = all.filter(function (k) { return k.skill_id === id; })[0]; return x ? Math.max(0, Math.min(5, x.active_skill_level | 0)) : 0; };
+      var acc = lv(SK_ACC), br = lv(SK_BR), same = acc === feeCfg.acc && br === feeCfg.br && feeCfg.sk === s.c.id && !feeCfg.man;
+      feeSkState = '';
+      if (same) return renderFeeSk();
+      feeCfg.acc = acc; feeCfg.br = br; feeCfg.sk = s.c.id; feeCfg.man = false;
+      saveFees(); renderFeePanel(); refreshNumbers();
+    }, function () { feeSkState = 'fail'; renderFeeSk(); });
+  }
+  function renderFeeSk() {
+    var el = $('feeSk');
+    if (!el || !feeCfg) return;
+    var s = mineSso();
+    if (!s) { el.innerHTML = '<span class="note">' + esc(t('fee.skNoLogin')) + '</span>'; return; }
+    var msg = feeSkState === 'busy' ? t('fee.skBusy') : feeSkState === 'fail' ? t('fee.skFail') :
+      feeCfg.man || feeCfg.sk !== s.c.id ? t('fee.skMan') : t('fee.skFrom', s.c.name);
+    el.innerHTML = '<button type="button" class="mbtn" data-fee="skills"' + (feeSkState === 'busy' ? ' disabled' : '') + '>' + esc(t('fee.skLoad')) + '</button>' +
+      '<span class="note' + (feeSkState === 'fail' ? ' mfail' : '') + '">' + esc(msg) + '</span>';
+  }
   function feeAt(key) { return Mkt.fees(feeCfg, key); }
   // Hauling for the hub-to-hub table: ship (cargo m3, EVE-Scout hole size, jump range), route kind, how to sell.
   var HAULERS = [
@@ -195,6 +222,7 @@
       '<label class="chk fee-on"><input type="checkbox" data-fee="on"' + (feeCfg.on ? ' checked' : '') + '> ' + esc(t('fee.on')) + '</label>' +
       '<div class="fee-skills"><label>' + esc(t('fee.acc')) + ' <select data-fee="acc">' + lvlOpts(feeCfg.acc) + '</select></label><span class="fee-res" id="feeTax"></span>' +
       '<label>' + esc(t('fee.br')) + ' <select data-fee="br">' + lvlOpts(feeCfg.br) + '</select></label><span class="fee-res" id="feeBr"></span></div>' +
+      '<div class="fee-sk" id="feeSk"></div>' +
       '<div class="mscroll"><table class="mtable fee-t"><thead><tr><th class="cname">' + esc(t('mkt.hub')) + '</th><th>' + esc(t('fee.where')) + '</th>' +
       '<th class="cnum">' + esc(t('fee.fs')) + '</th><th class="cnum">' + esc(t('fee.cs')) + '</th><th class="cnum">' + esc(t('fee.own')) + '</th>' +
       '<th class="cnum">' + esc(t('fee.broker')) + '</th></tr></thead><tbody>' +
@@ -209,7 +237,7 @@
       qTip(t('fee.note'), t('q.fee')) +
       '<div class="mfee-foot"><button type="button" class="mbtn" data-fee="reset">' + esc(t('fee.reset')) + '</button>' +
       '<button type="button" class="mbtn" data-fee="close">' + esc(t('close')) + '</button></div>';
-    renderFeeNums();
+    renderFeeNums(); renderFeeSk();
   }
   function renderFeeNums() {
     var tx = $('feeTax'), br = $('feeBr'), on = Object.assign({}, feeCfg, { on: true });
@@ -222,7 +250,7 @@
     var el = e.target, k = el.dataset.fee, hk = el.dataset.feeHub;
     if (!k && !hk) return;
     if (k === 'on') feeCfg.on = el.checked;
-    else if (k === 'acc' || k === 'br') feeCfg[k] = +el.value;
+    else if (k === 'acc' || k === 'br') { feeCfg[k] = +el.value; feeCfg.man = true; renderFeeSk(); }
     else if (hk) {
       var c = feeCfg.hubs[hk] = feeCfg.hubs[hk] || {}, f = el.dataset.k;
       if (f === 'st') { c.st = el.value === '1'; saveFees(); renderFeePanel(); refreshNumbers(); return; }
@@ -318,12 +346,13 @@
     fee.addEventListener('input', function (e) { if (e.target.type === 'number') onFeeInput(e); });
     fee.addEventListener('click', function (e) {
       if (e.target.closest('[data-fee="reset"]')) resetFees();
+      else if (e.target.closest('[data-fee="skills"]')) feeSkills(true);
       else if (e.target.closest('[data-fee="close"]')) fee.open = false;
     });
-    fee.addEventListener('toggle', function () { if (fee.open) renderFeePanel(); });
+    fee.addEventListener('toggle', function () { if (fee.open) { renderFeePanel(); feeSkills(); } });
     if (!feeDocBound) {   // the panel covers the summary on phones: close on a tap outside and on Escape
       feeDocBound = true;
-      document.addEventListener('click', function (e) { var f = $('mfee'); if (f && f.open && !f.contains(e.target)) f.open = false; });
+      document.addEventListener('click', function (e) { var f = $('mfee'); if (f && f.open && e.target.isConnected && !f.contains(e.target)) f.open = false; });
       document.addEventListener('keydown', function (e) { var f = $('mfee'); if (e.key === 'Escape' && f && f.open) f.open = false; });
     }
   }
@@ -348,6 +377,7 @@
     else if (el.dataset.act === 'copy') { copyName(el); }
     else if (el.dataset.act === 'mineAdd') { mineAdd(); }
     else if (el.dataset.act === 'mineDel') { mineDel(+el.dataset.n); }
+    else if (el.dataset.act === 'mineAlert') { api.save('mineAlert', !mineAlertOn()); renderMine(); }
     else if (el.dataset.act === 'back') { if (st.back) { st.page = st.back; st.back = null; persist(); markNav(); renderPage(); if (api.nav) api.nav(); } }
     else if (el.dataset.act === 'hspan') { heatSpan = +el.dataset.d; api.save('mktHeat', { span: heatSpan }); renderHeat(); }
     else if (el.dataset.act === 'htable') { heatTable = !heatTable; renderHeat(); }
@@ -416,6 +446,7 @@
   // each row is held against the best other order at the same place: a sell order against cheaper sellers, a buy order
   // against higher bids (buy ranges are not counted). Checked every MINE_MS while the page is open; a new undercut alerts once.
   var MINE_MS = 300000, MINE_MAX = 50, mineGame = null, mineOf = 0, mineSeen = {}, mineRes = {};
+  function mineAlertOn() { return api.load('mineAlert', true) !== false; }   // wcmap:mineAlert, off: the table still updates
   function mineManual() {
     var m = api.load('mktMine', []);
     return Array.isArray(m) ? m.filter(function (x) { return x && x.type > 0 && x.price > 0 && Mkt.HUBS.some(function (h) { return h.key === x.hub; }); }) : [];
@@ -459,7 +490,7 @@
       (I ? Promise.resolve() : ensureData().catch(function () {})).then(function () {
         rows.forEach(function (r) {
           mineCheck(r).then(function (x) {
-            if (x.under && !mineSeen[r.key] && api.notify) {
+            if (x.under && !mineSeen[r.key] && api.notify && mineAlertOn()) {
               api.notify({ key: 'ord:' + r.key, title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
             }
             mineSeen[r.key] = x.under;
@@ -492,8 +523,10 @@
   }
   function renderMine() {
     var main = $('mmain'), rows = mineRows(), s = mineSso();
-    main.innerHTML = '<div class="mhead"><div><h2 class="mtitle">' + esc(t('mine.title')) + '</h2><div class="msub">' +
-      esc(s ? t('mine.who', s.c.name) : t('mine.noLogin')) + '</div></div></div>' +
+    var al = mineAlertOn();
+    main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mine.title')) + '</h2><div class="msub">' +
+      esc(s ? t('mine.who', s.c.name) : t('mine.noLogin')) + '</div>' +
+      '<div class="mactions"><button type="button" class="mbtn' + (al ? ' on' : '') + '" data-act="mineAlert" aria-pressed="' + al + '">' + esc(t(al ? 'mine.alertOn' : 'mine.alertOff')) + '</button></div></div></div>' +
       (rows.length ? '<div class="mscroll"><table class="mtable mine-t"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th>' + esc(t('mine.place')) + '</th><th></th>' +
         '<th class="cnum">' + esc(t('mine.mine')) + '</th><th class="cnum">' + esc(t('mine.best')) + '</th><th>' + esc(t('mine.state')) + '</th><th></th></tr></thead><tbody>' +
         rows.map(mineRowHtml).join('') + '</tbody></table></div>' : '<p class="mnote">' + esc(t('mine.empty')) + '</p>') +
@@ -1438,7 +1471,8 @@
     loadHaul();
     setTimeout(mineTick, 5000);
     setInterval(mineTick, MINE_MS);
-    if (api.sso && window.WCSSO) window.WCSSO.on(function () { mineGame = null; mineTick(); if (shown && st.page && st.page.board === 'mine') renderMine(); });
+    if (api.sso && window.WCSSO) window.WCSSO.on(function () { mineGame = null; mineTick(); feeSkills(); renderFeeSk(); if (shown && st.page && st.page.board === 'mine') renderMine(); });
+    setTimeout(feeSkills, 5000);
     var hs = api.load('mktHeat', null);
     heatSpan = hs && hs.span === 7 ? 7 : 1;
     // a missing item icon hides itself (no inline handler: the page's CSP allows no inline script)

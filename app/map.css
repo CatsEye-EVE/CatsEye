@@ -864,6 +864,7 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .fee-skills label { display: inline-flex; align-items: center; gap: 6px; }
 .fee-skills select, .fee-t select { width: auto; padding: 3px 6px; font-size: calc(12px * var(--fz)); }
 .fee-res { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 10px; }
+.fee-sk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .fee-t input[type="number"] { width: 72px; padding: 3px 6px; border: 1px solid var(--line2); background: var(--sunk); border-radius: var(--radius); text-align: right; font-variant-numeric: tabular-nums; }
 .fee-t input:disabled { opacity: 0.35; }
 .fee-t .fee-hub { display: block; }

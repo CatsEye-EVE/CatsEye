@@ -161,10 +161,10 @@
       ],
       list: [
         '<b>Ubicación</b>: mientras el personaje está conectado, el mapa marca tu sistema y <b>Desde mi ubicación</b> en la ventana de ruta rellena el inicio. Los avisos a 3 saltos cuentan desde ti.',
-        '<b>Nave, habilidades, fatiga</b>: la ventana Ruta de salto recibe la clase de nave, el nivel de Calibración de motor de salto y el tiempo restante de fatiga.',
+        '<b>Nave, habilidades, fatiga</b>: la ventana Ruta de salto recibe la clase de nave, el nivel de Calibración de motor de salto y el tiempo restante de fatiga. Las comisiones de la pestaña Mercado toman Contabilidad y Relaciones de correduría de tus habilidades; <b>Cargar mis habilidades</b>, en Comisiones, las vuelve a leer.',
         '<b>Puntos de ruta</b>: cada ruta tiene <b>Enviar al piloto automático</b>, y <b>Fijar destino en el juego</b> en el menú del clic derecho envía un solo sistema. Las rutas con tramos por agujeros de gusano no se pueden enviar.',
         '<b>Killmails</b>: la ventana Análisis de combate muestra tus muertes y pérdidas recientes y las que coinciden con el combate elegido.',
-        '<b>Órdenes de mercado</b>: <b>Mis órdenes</b> en la pestaña Mercado toma tus órdenes del juego y comprueba cada 5 minutos si vas primero o te han rebajado.'
+        '<b>Órdenes de mercado</b>: <b>Mis órdenes</b> en la pestaña Mercado toma tus órdenes del juego y comprueba cada 5 minutos si vas primero o te han rebajado. El botón de arriba en <b>Mis órdenes</b> desactiva los avisos de rebaja.'
       ],
       tip: 'Los tokens se quedan en este dispositivo y solo van a CCP. No hay permisos de cartera, correo, contactos, standings ni corporación. Sin sesión, escribe tú el inicio, la nave, el nivel y la fatiga, y para Mis órdenes pon tu precio en la página del objeto.' },
     { id: 'save', h: 'Guardado, web y app de escritorio',

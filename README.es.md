@@ -356,7 +356,8 @@ comparar dos hubs. La búsqueda funciona en los siete idiomas. Los precios de PL
 todo el clúster.
 
 Los márgenes descuentan las comisiones tal como las da el texto de las habilidades en el juego. Por defecto:
-Contabilidad 5, Relaciones de correduría 5.
+Contabilidad 5, Relaciones de correduría 5. Con el inicio de sesión de EVE los niveles salen de tu personaje; Cargar mis
+habilidades, en Comisiones, los vuelve a leer.
 
 | Comisión | Regla |
 |---|---|
@@ -415,10 +416,11 @@ El botón de acceso EVE de arriba abre la página de inicio de sesión de CCP, d
 | Tu sistema en el mapa y como inicio de ruta, avisos a 3 saltos de ti (mientras el personaje está conectado) | Escribes el inicio; los avisos cuentan desde el inicio de la ruta |
 | La nave actual fija la clase de nave de la ruta de salto | Eliges la clase |
 | Nivel de Calibración de motor de salto desde tus habilidades | Eliges el nivel |
+| Niveles de Contabilidad y Relaciones de correduría para las comisiones desde tus habilidades | Eliges los niveles en Comisiones |
 | Tiempo restante de fatiga de salto | Escribes el tiempo restante como h:mm |
 | La ruta va al piloto automático del juego como puntos de ruta, un solo sistema desde el menú del clic derecho | Copias la ruta como texto |
 | Tus muertes y pérdidas recientes junto al análisis de combate, emparejadas con cada combate | Registros del juego y zKillboard |
-| Mis órdenes en la pestaña Mercado con tus órdenes del juego: primera o cuánto te han rebajado, con aviso | Escribes tu precio en la página del objeto (hasta 50, guardadas en el dispositivo) |
+| Mis órdenes en la pestaña Mercado con tus órdenes del juego: primera o cuánto te han rebajado, con un aviso que se puede desactivar | Escribes tu precio en la página del objeto (hasta 50, guardadas en el dispositivo) |
 
 CCP pide aprobar ocho permisos, listados en la ventana de inicio de sesión: ubicación, estado de conexión, nave actual,
 habilidades, fatiga de salto, puntos de ruta, tus killmails y tus órdenes de mercado. Nada de cartera, correo,

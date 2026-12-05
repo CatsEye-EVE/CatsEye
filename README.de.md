@@ -358,7 +358,7 @@ und PLEX, eine Beobachtungsliste und der ganze Marktbaum; jede Liste kann zwei H
 funktioniert in allen sieben Sprachen. PLEX-Preise kommen von seinem clusterweiten Markt.
 
 Margen ziehen die Gebühren so ab, wie sie im Skilltext im Spiel stehen. Standard: Accounting 5, Broker
-Relations 5.
+Relations 5. Mit dem EVE-Login kommen die Stufen vom Charakter; Meine Skills laden unter Gebühren liest sie neu.
 
 | Gebühr | Regel |
 |---|---|
@@ -417,10 +417,11 @@ auswählt. Der EVE-Login-Knopf oben öffnet die Anmeldeseite von CCP, dort wähl
 | Eigenes System auf der Karte und als Routenstart, Warnungen bis 3 Sprünge um einen herum (solange der Charakter online ist) | Start von Hand eingeben, Warnungen ab dem Routenstart |
 | Das aktuelle Schiff bestimmt die Schiffsklasse der Sprungroute | Schiffsklasse auswählen |
 | Stufe von Jump Drive Calibration aus den Skills | Stufe auswählen |
+| Stufen von Accounting und Broker Relations für die Gebühren aus den Skills | Stufen unter Gebühren auswählen |
 | Restzeit der Sprungerschöpfung | Restzeit als h:mm eingeben |
 | Route als Wegpunkte an den Autopiloten im Spiel, ein einzelnes System über das Rechtsklickmenü | Route als Text kopieren |
 | Eigene letzte Kills und Verluste neben der Kampfanalyse, jedem Kampf zugeordnet | Spiel-Logs und zKillboard |
-| Meine Aufträge im Markt-Tab mit den Aufträgen aus dem Spiel: Platz 1 oder um wie viel unterboten, mit Warnung | Eigenen Preis auf der Artikelseite eingeben (bis 50, auf dem Gerät gespeichert) |
+| Meine Aufträge im Markt-Tab mit den Aufträgen aus dem Spiel: Platz 1 oder um wie viel unterboten, mit abschaltbarer Warnung | Eigenen Preis auf der Artikelseite eingeben (bis 50, auf dem Gerät gespeichert) |
 
 CCP fragt nach acht Berechtigungen, die im Login-Fenster stehen: Standort, Online-Status, aktuelles Schiff, Skills,
 Sprungerschöpfung, Wegpunkte, eigene Killmails und eigene Marktaufträge. Nichts für Wallet, Mail, Kontakte, Standings,

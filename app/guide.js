@@ -29,9 +29,23 @@
       document.head.appendChild(s);
     });
   }
+  // shown size of each picture (natural size, phone shots scaled to the 700 px max-height) so the page keeps its
+  // layout while pictures load; test/guide.test.js checks it against the files
+  var PIC_SIZE = { kills: [380, 589], route: [380, 589], system: [380, 589], phone: [323, 700] }, PIC_DEF = [1280, 720];
   function pic(key, lang, alt) {
-    var src = 'assets/guide/' + key + '-' + (lang === 'ko' ? 'ko' : 'en') + '.webp';
-    return '<a class="g-pic" href="' + src + '" target="_blank" rel="noopener"><img src="' + src + '" alt="' + alt + '" loading="lazy" decoding="async"></a>';
+    var src = 'assets/guide/' + key + '-' + (lang === 'ko' ? 'ko' : 'en') + '.webp', wh = PIC_SIZE[key] || PIC_DEF;
+    return '<a class="g-pic" href="' + src + '" target="_blank" rel="noopener"><img src="' + src + '" alt="' + alt + '" width="' + wh[0] + '" height="' + wh[1] + '" loading="lazy" decoding="async"></a>';
+  }
+  // jump to the address's section; once more after the page has loaded unless the reader has scrolled meanwhile
+  var moved = false;
+  function toHash() {
+    var t = location.hash && document.getElementById(location.hash.slice(1));
+    if (t && !moved) t.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
+  function watchHash() {
+    ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (k) { addEventListener(k, function () { moved = true; }, { once: true, passive: true }); });
+    addEventListener('hashchange', function () { moved = false; });
+    if (document.readyState === 'complete') setTimeout(toHash, 0); else addEventListener('load', function () { toHash(); });
   }
   function section(s, G, lang) {
     var h = '<section class="g-sec" id="' + s.id + '"><h2>' + s.h + '</h2>';
@@ -62,7 +76,7 @@
     $('gLangL').textContent = G.lang;
     $('gToc').innerHTML = tocHtml(G);
     $('gDoc').innerHTML = docHtml(G, lang);
-    if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+    toHash();
   }
   function show(lang) {
     var path = 'app/guide-' + lang + '.js', h = window.WC_HASH && window.WC_HASH[path];
@@ -82,10 +96,11 @@
     var ver = window.WC_VERSION, map = location.protocol === 'file:' ? 'map.html' : './';
     if (ver) $('gVer').textContent = 'v' + ver;
     document.querySelectorAll('.g-brand, .g-open').forEach(function (a) { a.href = map; });
+    watchHash();
     if (!staticLang()) show(lang);
   }
   window.WCGuide = window.WCGuide || {};
-  window.WCGuideView = { toc: tocHtml, doc: docHtml };
+  window.WCGuideView = { toc: tocHtml, doc: docHtml, picSize: PIC_SIZE, picDef: PIC_DEF };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

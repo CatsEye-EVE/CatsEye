@@ -161,10 +161,10 @@
       ],
       list: [
         '<b>Position</b> : tant que le personnage est en ligne, la carte marque votre système et <b>Depuis ma position</b> dans la fenêtre d’itinéraire remplit le départ. Les alertes à 3 sauts partent de vous.',
-        '<b>Vaisseau, compétences, épuisement</b> : la fenêtre Itinéraire de saut reçoit la classe du vaisseau, le niveau d’Étalonnage du propulseur hyperspatial et le temps restant d’épuisement.',
+        '<b>Vaisseau, compétences, épuisement</b> : la fenêtre Itinéraire de saut reçoit la classe du vaisseau, le niveau d’Étalonnage du propulseur hyperspatial et le temps restant d’épuisement. Les frais de l’onglet Marché prennent Comptabilité et Relations courtières dans les compétences ; <b>Charger mes compétences</b>, dans Frais, les relit.',
         '<b>Étapes</b> : chaque itinéraire reçoit <b>Envoyer au pilotage automatique</b>, et <b>Définir destination dans le jeu</b> dans le menu du clic droit envoie un seul système. Les itinéraires qui passent par des trous de ver ne peuvent pas être envoyés.',
         '<b>Killmails</b> : la fenêtre Analyse de combat liste vos kills et pertes récents, et ceux qui correspondent au combat choisi.',
-        '<b>Ordres du marché</b> : <b>Mes ordres</b> dans l’onglet Marché reprend vos ordres du jeu et vérifie toutes les 5 minutes si vous êtes premier ou dépassé.'
+        '<b>Ordres du marché</b> : <b>Mes ordres</b> dans l’onglet Marché reprend vos ordres du jeu et vérifie toutes les 5 minutes si vous êtes premier ou dépassé. Le bouton en haut de <b>Mes ordres</b> désactive les alertes de dépassement.'
       ],
       tip: 'Les jetons restent sur cet appareil et ne vont qu’à CCP. Aucune autorisation pour le portefeuille, le courrier, les contacts, les standings ou la corporation. Sans connexion, saisissez vous-même le départ, le vaisseau, le niveau et l’épuisement, et pour Mes ordres entrez votre prix sur la page de l’objet.' },
     { id: 'save', h: 'Enregistrement, web et app de bureau',

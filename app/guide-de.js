@@ -161,10 +161,10 @@
       ],
       list: [
         '<b>Standort</b>: Solange der Charakter online ist, markiert die Karte sein System, und <b>Ab meinem Standort</b> im Routenfenster setzt den Start. Warnungen bis 3 Sprünge zählen dann ab dem Standort.',
-        '<b>Schiff, Skills, Erschöpfung</b>: Das Fenster Sprungroute bekommt die Schiffsklasse, die Stufe von Jump Drive Calibration und die Restzeit der Sprungerschöpfung.',
+        '<b>Schiff, Skills, Erschöpfung</b>: Das Fenster Sprungroute bekommt die Schiffsklasse, die Stufe von Jump Drive Calibration und die Restzeit der Sprungerschöpfung. Die Gebühren im Markt-Tab nehmen Accounting und Broker Relations aus den Skills; <b>Meine Skills laden</b> unter Gebühren liest sie neu.',
         '<b>Wegpunkte</b>: Jede Route bekommt <b>An den Autopiloten im Spiel senden</b>, und <b>Im Spiel Kurs setzen</b> im Rechtsklickmenü schickt ein einzelnes System. Routen mit Wurmloch-Abschnitten lassen sich nicht senden.',
         '<b>Killmails</b>: Die Kampfanalyse zeigt die eigenen letzten Kills und Verluste und dazu die, die zum gewählten Kampf passen.',
-        '<b>Marktaufträge</b>: <b>Meine Aufträge</b> im Markt-Tab übernimmt die Aufträge aus dem Spiel und prüft alle 5 Minuten, ob man vorne liegt oder unterboten wurde.'
+        '<b>Marktaufträge</b>: <b>Meine Aufträge</b> im Markt-Tab übernimmt die Aufträge aus dem Spiel und prüft alle 5 Minuten, ob man vorne liegt oder unterboten wurde. Die Schaltfläche oben in <b>Meine Aufträge</b> schaltet die Unterbietungs-Hinweise ab.'
       ],
       tip: 'Tokens bleiben auf diesem Gerät und gehen nur an CCP. Keine Berechtigungen für Wallet, Mail, Kontakte, Standings oder Corporation. Ohne Login gibt man Start, Schiff, Stufe und Erschöpfung selbst ein und trägt für Meine Aufträge den Preis auf der Artikelseite ein.' },
     { id: 'save', h: 'Speichern, Web und Desktop-App',

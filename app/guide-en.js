@@ -161,10 +161,10 @@
       ],
       list: [
         '<b>Location</b>: while the character is online, the map marks your system and <b>From my location</b> in the Route window fills the start. Alerts within 3 jumps count from you.',
-        '<b>Ship, skills, fatigue</b>: the Jump route window gets the ship class, the Jump Drive Calibration level and the jump fatigue time left.',
+        '<b>Ship, skills, fatigue</b>: the Jump route window gets the ship class, the Jump Drive Calibration level and the jump fatigue time left. Fees on the Market tab take Accounting and Broker Relations from your skills; <b>Load my skills</b> in Fees reads them again.',
         '<b>Waypoints</b>: each route gets <b>Send to the in-game autopilot</b>, and <b>Set Destination in game</b> in the right-click menu sends one system. Routes with wormhole legs cannot be sent.',
         '<b>Killmails</b>: the Fight analysis window lists your recent kills and losses, and the ones that match the chosen fight.',
-        '<b>Market orders</b>: <b>My orders</b> on the Market tab takes in your game orders and checks every 5 minutes whether you are first or undercut.'
+        '<b>Market orders</b>: <b>My orders</b> on the Market tab takes in your game orders and checks every 5 minutes whether you are first or undercut. The button at the top of <b>My orders</b> turns undercut alerts off.'
       ],
       tip: 'Tokens stay on this device and go only to CCP. No permissions for wallets, mail, contacts, standings or corporations. Without login, type the start, ship, level and fatigue yourself, and for My orders enter your price on an item page.' },
     { id: 'save', h: 'Saving, web and desktop app',

@@ -348,7 +348,7 @@ Lists for minerals, ice products, moon materials, fuel blocks, planetary materia
 a watchlist and the whole market tree; any list can compare two hubs. Search works in all seven
 languages. PLEX prices come from its cluster-wide market.
 
-Margins take fees off, as the in-game skill text gives them. Defaults: Accounting 5, Broker Relations 5.
+Margins take fees off, as the in-game skill text gives them. Defaults: Accounting 5, Broker Relations 5. With the EVE login the levels come from your character; Load my skills in Fees reads them again.
 
 | Fee | Rule |
 |---|---|
@@ -407,10 +407,11 @@ type or pick yourself. The EVE login button at the top opens CCP's own login pag
 | Your system on the map and as the route start, alerts within 3 jumps of you (while the character is online) | Type the start; alerts count from the route start |
 | The current ship sets the ship class of the jump route | Pick the ship class |
 | Jump Drive Calibration level from your skills | Pick the level |
+| Accounting and Broker Relations levels for fees from your skills | Pick the levels in Fees |
 | Jump fatigue time left | Type the time left as h:mm |
 | A route sent to the in-game autopilot as waypoints, or one system from the right-click menu | Copy the route as text |
 | Your recent kills and losses next to Fight analysis, matched to each fight | Game logs and zKillboard |
-| My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert | Enter your price on an item page (up to 50, kept on this device) |
+| My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert you can turn off | Enter your price on an item page (up to 50, kept on this device) |
 
 CCP asks you to approve eight permissions, listed in the login window: location, online status, current ship,
 skills, jump fatigue, waypoints, your killmails and your market orders. Nothing for wallets, mail, contacts,

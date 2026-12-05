@@ -362,7 +362,8 @@ hubs. La recherche marche dans les sept langues. Les prix du PLEX viennent de so
 cluster.
 
 Les marges retirent les frais tels que les donne le texte des compétences en jeu. Par défaut : Comptabilité 5,
-Relations courtières 5.
+Relations courtières 5. Avec la connexion EVE, les niveaux viennent du personnage ; Charger mes compétences, dans
+Frais, les relit.
 
 | Frais | Règle |
 |---|---|
@@ -421,10 +422,11 @@ choisissez le personnage.
 | Votre système sur la carte et comme départ d’itinéraire, alertes à 3 sauts de vous (tant que le personnage est en ligne) | Saisir le départ ; les alertes partent du départ de l’itinéraire |
 | Le vaisseau actuel fixe la classe pour l’itinéraire de saut | Choisir la classe |
 | Niveau d’Étalonnage du propulseur hyperspatial lu dans les compétences | Choisir le niveau |
+| Niveaux de Comptabilité et Relations courtières pour les frais, lus dans les compétences | Choisir les niveaux dans Frais |
 | Temps restant d’épuisement de saut | Saisir le temps restant en h:mm |
 | L’itinéraire part au pilotage automatique du jeu en étapes, un seul système depuis le menu du clic droit | Copier l’itinéraire en texte |
 | Vos kills et pertes récents à côté de l’analyse de combat, rapprochés de chaque combat | Journaux du jeu et zKillboard |
-| Mes ordres dans l’onglet Marché avec vos ordres du jeu : premier ou de combien vous êtes dépassé, avec une alerte | Saisir votre prix sur la page de l’objet (jusqu’à 50, gardés sur l’appareil) |
+| Mes ordres dans l’onglet Marché avec vos ordres du jeu : premier ou de combien vous êtes dépassé, avec une alerte désactivable | Saisir votre prix sur la page de l’objet (jusqu’à 50, gardés sur l’appareil) |
 
 CCP demande d’approuver huit autorisations, listées dans la fenêtre de connexion : position, statut en ligne, vaisseau
 actuel, compétences, épuisement de saut, étapes, vos killmails et vos ordres du marché. Rien pour le portefeuille, le
