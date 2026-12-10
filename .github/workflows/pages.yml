@@ -46,13 +46,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      - name: Static data cache (one download a week)
+      - id: sde
+        name: CCP static data build (the ISO week when the check fails)
+        run: |
+          b="$(curl -fsSL --retry 3 --retry-delay 10 https://developers.eveonline.com/static-data/tranquility/latest.jsonl | python3 -c 'import json, sys; print(int(json.loads(sys.stdin.readline())["buildNumber"]))' || true)"
+          echo "build=${b:-$(date -u +%G-%V)}" >> "$GITHUB_OUTPUT"
+      - name: Static data cache (one download per CCP build)
         uses: actions/cache@v6
         with:
           path: sde.zip
-          key: sde-${{ steps.week.outputs.week }}
+          key: sde-${{ steps.sde.outputs.build }}
       - name: Killmail cache (only new days are downloaded)
         uses: actions/cache@v6
         with:
@@ -66,7 +69,14 @@ jobs:
           key: mh-${{ github.run_id }}
           restore-keys: mh-
       - name: CCP static data
-        run: test -s sde.zip || curl -fsSL --retry 3 --retry-delay 10 -o sde.zip https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip
+        env:
+          BUILD: ${{ steps.sde.outputs.build }}
+        run: |
+          case "$BUILD" in
+            ''|*[!0-9]*) url=https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip ;;
+            *) url="https://developers.eveonline.com/static-data/tranquility/eve-online-static-data-$BUILD-jsonl.zip" ;;
+          esac
+          test -s sde.zip || curl -fsSL --retry 3 --retry-delay 10 -o sde.zip "$url"
       - name: Killmails, last 90 days
         run: python3 tools/killers.py fetch km 90
       - name: Map data
