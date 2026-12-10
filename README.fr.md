@@ -66,11 +66,11 @@ calcul du tableau.
 | Partie | Ce qu’on y trouve |
 |---|---|
 | [Carte](#carte) | Couleurs selon la sécurité, la souveraineté, les coalitions, la guerre de faction, les pilotes sur des killmails, la dernière heure ou les balises CRAB |
-| [Itinéraires](#itinéraires) | Itinéraire le plus court et plus sûr, liste à éviter, raccourcis par Turnur et Thera, Thera comme départ ou destination |
+| [Itinéraires](#itinéraires) | Itinéraire le plus court et plus sûr, étapes dans le meilleur ordre, éviter des systèmes, constellations, régions ou tout le lowsec ou nullsec, raccourcis par Turnur et Thera, Thera comme départ ou destination |
 | [Gatecamps](#gatecamps) | Le flux de kills en direct de zKillboard : gatecamps en low et null, ganks en highsec, en rouge là où ça se passe maintenant, alertes pour vos signets |
 | [Kills en direct](#kills-et-combats-en-direct) | Tous les kills de joueurs de la dernière heure sur la carte, les combats en cours avec les deux camps, les gangs en roaming le long de leur trajet et une alerte si l’un d’eux est près de votre itinéraire |
 | [Suivi](#suivi-et-alertes-discord) | Personnages, corporations et alliances suivis : où ils apparaissent sur des killmails, alertes dans le navigateur, l’app ou votre salon Discord |
-| [Intel du local](#intel-du-local) | Collez le local : pilotes par alliance et corporation, et où ces groupes tuent le plus |
+| [Intel du local](#intel-du-local) | Collez le local : pilotes par alliance et corporation, où ces groupes tuent le plus, et qui vole en lancier ou tue des transports de fret hyperspatiaux |
 | [Analyse de combat](#analyse-de-combat) | Vos propres journaux de jeu, lus sur votre appareil : dégâts dans les deux sens, DPS, qui a tenu qui, armes, qualité des coups, réparations |
 | [Sauts de capitaux](#sauts-de-capitaux) | Années-lumière, portée selon la classe et la compétence, un trajet de saut par les stations |
 | [Fiche du système](#fiche-du-système) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté, liens vers Dotlan, zKillboard et EveWho |
@@ -84,10 +84,10 @@ calcul du tableau.
 Langues : anglais, coréen, russe, japonais, allemand, espagnol et français. La page s’ouvre dans la langue du
 navigateur si c’est l’une des sept, sinon en anglais ; le menu en forme de globe la change.
 
-Les **Réglages** (la roue dentée en haut) regroupent le thème de couleur et ce qui s’affiche. **Thème de couleur** : Graphite par défaut, ou Classique, l’aspect cyan
-des versions précédentes. L’accent peut suivre l'une des quatre factions impériales. Le mode daltonisme
+Les **Réglages** (la roue dentée en haut) regroupent le thème de couleur et ce qui s’affiche. **Thème de couleur** : Graphite par défaut, Classique, l’aspect cyan
+des versions précédentes, ou Clair, un thème lumineux pour la journée. L’accent peut suivre l'une des quatre factions impériales. Le mode daltonisme
 affiche le bon et le mauvais en bleu et rouge, et la sécurité en bleu (highsec), orange (lowsec) et violet
-(nullsec). La taille du texte (Grande, Plus grande) agrandit le texte des panneaux et les noms sur la carte.
+(nullsec). La taille du texte (Grande, Plus grande) agrandit le texte des panneaux et les noms sur la carte. **Inverser le zoom à la molette** inverse le sens de la molette.
 
 **Afficher**, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. **Simple**
 garde Sécurité, Souveraineté, Itinéraire et la légende ; **Tout afficher** remet tout. Ce qui est masqué ne télécharge
@@ -121,7 +121,8 @@ Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct)
 
 | Commande | Action |
 |---|---|
-| Clic droit sur un système (appui long sur mobile) | Départ, destination, éviter, couleur de signet, portée de saut, marquer comme amarrable |
+| Clic droit sur un système (appui long sur mobile) | Départ, destination, étape, éviter le système, sa constellation ou sa région, couleur de signet, portée de saut, marquer comme amarrable |
+| Clic droit sur un carré de la rangée d’un itinéraire | Le même menu pour ce système |
 | Clic droit dans le vide | Itinéraire, vue, dessin, calques et données |
 | `+` `−` `Tout` `Jita` | Zoom, carte entière, Jita au centre |
 | `Effacer l’itinéraire` `Effacer le dessin` | Apparaissent quand il y a un itinéraire ou un dessin à retirer |
@@ -141,7 +142,13 @@ Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct)
 - Chaque itinéraire s’affiche en une rangée de carrés, un système par carré du départ à la destination dans sa
   couleur de sécurité. Une barre marque un passage par trou de ver, un cadre rouge un système campé, et un carré
   ouvre ce système.
-- Liste de systèmes à éviter, gardée sur votre appareil.
+- **Étapes** : jusqu’à 20 systèmes entre le départ et la destination, saisis dans le champ Via ou ajoutés par clic droit →
+  Ajouter comme étape. L’itinéraire les suit dans l’ordre de la liste ; ↑ en remonte une, × la retire. **Meilleur ordre**
+  les réordonne pour le moins de sauts (exact jusqu’à 12 étapes, une approximation proche au-delà). La carte les numérote
+  et les carrés d’une étape sont encadrés.
+- Liste à éviter, gardée sur votre appareil : des systèmes, des constellations ou régions entières (clic droit → Éviter
+  dans les itinéraires : avec le nom de la constellation ou de la région), et tout le lowsec ou tout le nullsec d’un
+  interrupteur chacun. Tout retirer la vide.
 - Les liaisons de Turnur et Thera adaptées à votre vaisseau servent de raccourcis. Chaque étape par trou de ver
   montre la signature sur laquelle warper : l’entrée, la sortie dans Thera et le côté d’arrivée. « Copier en
   texte » les garde.
@@ -152,7 +159,7 @@ Calques : gatecamps et ganks, liaisons de Thera et Turnur (EVE-Scout, en direct)
   montre la signature dans Thera et celle où vous arrivez. « Inverser » passe de l’un à l’autre.
 - Enregistrez un itinéraire pour le revérifier plus tard avec des données fraîches, ou copiez-le en texte. **Copier
   le lien** donne une adresse qui ouvre le même itinéraire chez n’importe qui ; la fiche du système en a une pour le système.
-- Le lien contient le vaisseau de saut, la JDC, la taille de trou de ver et les systèmes évités. Les systèmes évités
+- Le lien contient les étapes, le vaisseau de saut, la JDC, la taille de trou de ver et les systèmes évités. Les systèmes évités
   par un lien ne valent que pour cet itinéraire, jusqu’à ce que vous les ajoutiez à votre liste. « Copier en texte »
   se termine par le même lien.
 
@@ -199,7 +206,7 @@ Le calque ouvre aussi la fenêtre Kills en direct ; *Lire la carte*, en haut, ex
 | Gang en roaming | Des killmails à moins de 45 minutes d’écart avec deux pilotes en commun (un seul si les deux avaient au plus deux attaquants) forment un gang. Un gang qui a tué dans deux systèmes ou plus est tracé comme un chemin fléché ; jusqu’à 10 ayant bougé dans les 30 dernières minutes |
 | Alerte sur l’itinéraire | Un gang sur votre itinéraire ou à 3 sauts ajoute une ligne rouge dans la fenêtre d’itinéraire |
 | Gros kills | Plus de 1 Md ISK dans leur propre onglet ; au-delà de 20 Md ISK, aussi 5 minutes dans la liste des alertes |
-| Alerte de gros combat | En option : combats de plus de 30 vaisseaux ou 20 Md ISK |
+| Alerte de gros combat | En option : combats au-delà d’un nombre de vaisseaux (10 à 200) ou d’une valeur en ISK (5 à 300 Md) que vous choisissez, 30 vaisseaux ou 20 Md ISK par défaut |
 
 ## Suivi et alertes Discord
 
@@ -228,8 +235,9 @@ repris.
 | Groupes | Par alliance, ou par corporation sans alliance, les plus grands d’abord. Les corporations PNJ sur une seule ligne |
 | Le plus de kills à | Pour les trois plus grands groupes, les cinq systèmes avec le plus de kills récents selon les statistiques de zKillboard. Un clic ouvre le système sur la carte |
 | Gatecamps et ganks | Combien de ces pilotes figurent sur des killmails de gatecamps ou de ganks de la dernière heure, tant que Gatecamps et ganks est activé |
+| Lanciers et kills de transports de fret hyperspatiaux | En option, un bouton sous les groupes : les statistiques de zKillboard depuis toujours pour 60 pilotes au plus, un toutes les 1,5 seconde. Liste qui vole ou a perdu un supercuirassé lancier et combien de transports de fret hyperspatiaux chacun a détruits, les pilotes de lanciers d’abord |
 
-Les noms ne partent que vers l’ESI de CCP pour connaître leur affiliation et ne sont enregistrés nulle part. Jusqu’à 2 000 noms à la fois.
+Les noms partent vers l’ESI de CCP pour connaître leur affiliation ; la vérification des lanciers et des transports de fret hyperspatiaux envoie les identifiants de personnage à zKillboard. Rien n’est enregistré. Jusqu’à 2 000 noms à la fois.
 
 ## Analyse de combat
 
@@ -268,7 +276,8 @@ propulseur hyperspatial.
 Il y a deux trajets de saut. « Moins de sauts » prend le moins de sauts, puis le moins d’arrêts sans amarrage,
 puis le moins d’années-lumière. « Par stations » s’amarre à chaque arrêt même si cela coûte des sauts ; là où
 les stations seules ne suffisent pas, il garde le moins possible d’arrêts sans station. La liste des arrêts et la
-carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
+carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ. Les étapes de la fenêtre d’itinéraire valent aussi ici :
+chaque tronçon va jusqu’à l’étape suivante, et une étape en highsec ou à Pochven, où aucun saut ne peut arriver, est signalée.
 
 | Option | Effet |
 |---|---|
@@ -277,7 +286,7 @@ carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
 | Autres systèmes | Remplace un arrêt par un autre système à portée de ses deux voisins ; le choix reste épinglé |
 | Amarrable | Les stations PNJ comptent d’office. L’accès aux citadelles n’est pas public : marquez un système comme amarrable ou comptez la souveraineté d’une coalition |
 | Point de départ | Départ dans Pochven ou à Zarzakh, ou en highsec avec tout vaisseau sauf un transport de fret hyperspatial : l’itinéraire rejoint d’abord par portails un système où le propulseur démarre, parmi ceux à 5 portails au plus du plus proche celui qui demande le moins de sauts ; Autres points de départ compare portails et sauts. Les gatecamps et systèmes low/null animés du trajet par portails reçoivent un avertissement ; le choix ne change pas |
-| Par portails, puis un saut | Départ en highsec : les systèmes à un saut de la destination, les plus proches en portails d’abord, avec le nombre de ces portails qui passent en low ou null et les mêmes avertissements. Un transport de fret hyperspatial peut aussi sauter directement depuis la highsec |
+| Par portails, puis un saut | Les systèmes à un saut de la première étape ou de la destination, les plus proches en portails d’abord, avec le nombre de ces portails qui passent en low ou null et les mêmes avertissements. Un transport de fret hyperspatial en highsec reçoit les systèmes de highsec qu’il atteint par des portails de highsec seulement ; il peut aussi sauter directement depuis la highsec. Depuis le lowsec ou le nullsec, la liste apparaît quand la cible est à 2 sauts ou plus . « Sauter d’ici » en fait le point de départ |
 | Vérifier le cyno de secours | Un système low ou null mesuré par rapport à chaque système des itinéraires par portails ; ceux au-delà de votre portée de saut sont listés avec leur distance |
 
 ![Planification des sauts](assets/demo-jump-fr.gif)
@@ -340,7 +349,7 @@ L’onglet Marché à côté de la carte couvre Jita, Amarr, Dodixie, Rens et He
 | Hubs | Vente, achat, marge, moyenne échangée sur 7 jours, unités par jour, stock près du meilleur prix et une note de fiabilité, hub par hub |
 | D’un hub à l’autre | Ce que rapporte d’acheter dans un hub et de revendre dans un autre, en ordre de vente ou vers les ordres d’achat, avant transport |
 | Profit par saut | Une cargaison vers chaque autre hub en forceur de blocus, transport d’espace profond, transport de fret ou transport de fret hyperspatial : sauts par portails (le plus court ou highsec seulement), par Thera et Turnur ou au propulseur hyperspatial, puis unités, profit et remplissage de la soute |
-| Carnet d’ordres | Ordres d’achat à gauche, ordres de vente à droite, 10 de chaque côté et plus sur demande, barres de quantité cumulée ; une ligne ouvre sauts, emplacement, portée et expiration |
+| Carnet d’ordres | Ordres d’achat à gauche, ordres de vente à droite, 10 de chaque côté et plus sur demande, barres de quantité cumulée ; une ligne ouvre sauts, emplacement, portée et expiration. Connecté, vos propres ordres sont encadrés et marqués Le mien |
 | Historique des prix | Moyenne journalière avec le plus haut et le plus bas du jour, volume et un tableau |
 
 ![Marché](assets/demo-market-fr.gif)
@@ -426,7 +435,7 @@ choisissez le personnage.
 | Temps restant d’épuisement de saut | Saisir le temps restant en h:mm |
 | L’itinéraire part au pilotage automatique du jeu en étapes, un seul système depuis le menu du clic droit | Copier l’itinéraire en texte |
 | Vos kills et pertes récents à côté de l’analyse de combat, rapprochés de chaque combat | Journaux du jeu et zKillboard |
-| Mes ordres dans l’onglet Marché avec vos ordres du jeu : premier ou de combien vous êtes dépassé, avec une alerte désactivable | Saisir votre prix sur la page de l’objet (jusqu’à 50, gardés sur l’appareil) |
+| Mes ordres dans l’onglet Marché avec vos ordres du jeu : premier ou de combien vous êtes dépassé, avec une alerte désactivable. Vos ordres sont aussi marqués dans le carnet d’ordres | Saisir votre prix sur la page de l’objet (jusqu’à 50, gardés sur l’appareil) |
 | « Charger mes réputations » dans Frais : réputations envers la corporation et la faction propriétaires du hub pour les frais de courtage (cette autorisation n’est demandée que par ce bouton) | Saisir les réputations dans Frais |
 
 CCP demande d’approuver huit autorisations, listées dans la fenêtre de connexion : position, statut en ligne, vaisseau
@@ -448,6 +457,7 @@ aussi être retiré.
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement |
 | ESI (CCP) | Les noms de personnages collés dans Intel du local | Seulement en appuyant sur Vérifier |
+| zKillboard | Identifiants de personnage d’Intel du local, jusqu’à 60 | Seulement en appuyant sur la vérification des lanciers et des transports de fret hyperspatiaux |
 | CCP eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
@@ -489,7 +499,7 @@ puis `catseye`), ou `CatsEye-<version>-linux-x86_64.AppImage` pour les autres di
 Ubuntu 24.04 et plus récent, prenez le .deb : il installe le profil AppArmor dont le bac à sable de Chromium a besoin. Les
 empreintes macOS et Linux sont dans `SHA256SUMS-mac.txt` et `SHA256SUMS-linux.txt`.
 
-Le badge en haut à droite dit l’âge de la carte : EN DIRECT, puis des minutes ou des heures. Un clic montre de quand date chaque partie des données et l’heure du serveur (EVE) et les joueurs connectés à côté de l’heure locale. Si un
+Le badge en haut à droite dit l’âge de la carte : EN DIRECT, puis des minutes ou des heures. Un clic montre l’heure du serveur (EVE) et les joueurs connectés à côté de l’heure locale, et pour chaque partie de la carte : de quand elle date, d’où elle vient et à quelle fréquence elle est relue. La liste des coalitions est revérifiée toutes les 5 minutes ; sa date change quand la liste elle-même est modifiée. Si un
 téléchargement échoue, par exemple pendant la maintenance quotidienne d’ESI à 11:00 UTC, la carte garde les
 dernières données et dit ce qui a échoué.
 
@@ -505,7 +515,7 @@ heure). Un rafraîchissement dans ce délai n’envoie rien ; après, seulement 
 | Données statiques de CCP | Carte, noms, stations PNJ, agents |
 | Serveur d’images de CCP | Icônes des objets |
 | EVE Ref | Archives quotidiennes des killmails |
-| zKillboard | Gatecamps, ganks, combats de milice, heures des kills, où les groupes du local tuent le plus |
+| zKillboard | Gatecamps, ganks, combats de milice, heures des kills, où les groupes du local tuent le plus, historique de lanciers et de transports de fret hyperspatiaux des pilotes du local |
 | EVE-Scout | Liaisons et signatures de Turnur et Thera, avec autorisation |
 | Fuzzwork | Résumés des prix des hubs |
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |

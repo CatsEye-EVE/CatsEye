@@ -7,7 +7,7 @@
       p: ['Cat\'s Eye comes as a web page that needs no install and as a desktop app for Windows, macOS and Linux that reads 90 days of killmails on your own PC. Both look the same.'],
       list: [
         'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, insurgencies, bookmarks) and the layers (gate camps and ganks, live kills, Thera, Turnur, sov fights, Pochven exits).',
-        'At the <b>top right</b>, the LIVE badge says how fresh the data is; click it for the time each part is from and the server time (EVE) and players online next to local time. The person icon with a number is how many people have Cat\'s Eye open, the two-person icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
+        'At the <b>top right</b>, the LIVE badge says how fresh the data is; click it for the server time (EVE) and players online next to local time, and for each part of the map: when it is from, where it comes from and how often it is fetched. The person icon with a number is how many people have Cat\'s Eye open, the two-person icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> holds windows such as the system card, the route and the jump route. The buttons at its top pick the window.',
         'On a screen 861 pixels wide or more, the map modes and layers move to the <b>left panel</b> with the legend and data sources, and the right panel shows one window at a time. × closes that window and <b>‹</b> on the left panel folds the map panel away; buttons on the map bring either back.'
@@ -18,10 +18,11 @@
       steps: [
         'Type the start in the <b>Start</b> box of the route window, or right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. The search box at the top finds a system too; on a PC the <b>/</b> key jumps there. <b>?</b> opens the list of keys and mouse actions.',
         'Do the same for the destination: type it in the <b>Goal</b> box, or right-click the system and choose <b>Set as destination</b>.',
+        'To pass through other systems on the way, type them in the <b>Via</b> box or right-click a system and choose <b>Add as stop</b>, up to 20. The route visits them in the listed order; ↑ moves one up and × removes it. <b>Best order</b> reorders them for the fewest jumps.',
         'The route window shows the shortest route and a safer one. The safer route counts every lowsec, nullsec or wormhole system it enters as 10,000 jumps, so it only goes there when nothing else connects.',
-        'Under each route, a row of squares shows every system from start to goal in its security colour; a red ring marks a camp and a bar a wormhole step. Click a square to open that system. <b>Systems on the route</b> below it lists each one with ESI\'s ship and capsule kills of the last hour and a zKillboard link.',
-        'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>.',
-        '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord. <b>Copy link</b> gives an address that opens the same route for whoever clicks it; the same button in the system card opens that system. The link also carries the jump ship, JDC, wormhole size and avoided systems, and Copy as text ends with the same link.'
+        'Under each route, a row of squares shows every system from start to goal in its security colour; a red ring marks a camp and a bar a wormhole step. Click a square to open that system; right-click it for the same menu as on the map. <b>Systems on the route</b> below it lists each one with ESI\'s ship and capsule kills of the last hour and a zKillboard link.',
+        'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>. The same menu avoids its whole constellation or region. Under the avoid list, <b>All lowsec</b> and <b>All nullsec</b> keep routes out of those areas, and <b>Clear all</b> empties the list.',
+        '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord. <b>Copy link</b> gives an address that opens the same route for whoever clicks it; the same button in the system card opens that system. The link also carries the stops, jump ship, JDC, wormhole size and avoided systems, and Copy as text ends with the same link.'
       ],
       ex: 'Jita to Amamake was 15 jumps on the shortest route, 10 of them in lowsec or nullsec; no Thera hole made it shorter at that moment. The safer route, staying in highsec where it could, was 27 jumps, with Amamake itself the only lowsec system.',
       img: ['route'],
@@ -43,9 +44,10 @@
         'Paste it into the <b>Local intel</b> window under Bookmarks in the right panel and press <b>Check</b>. A chat log works too: the speaker names are picked out.',
         'Pilots are grouped by alliance, or by corporation when there is none, largest first. NPC corporations share one line.',
         'The three largest groups get the five systems where they killed most lately, from zKillboard\'s stats. A click opens the system on the map.',
-        'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.'
+        'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.',
+        'Below the groups, <b>Check N pilots on zKillboard</b> reads the all-time stats of up to 60 pilots, one every 1.5 seconds, and lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first.'
       ],
-      tip: 'Names go only to CCP\'s ESI to look up their affiliation and are not stored anywhere.' },
+      tip: 'Names go to CCP\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. Nothing is stored.' },
     { id: 'pvp', h: 'Fight analysis',
       steps: [
         'The client writes every combat message to a game log. The files are in <b>Documents\\EVE\\logs\\Gamelogs</b>, one per session, named date_time_characterID.txt.',
@@ -64,7 +66,7 @@
         '<b>Roaming gangs</b>: the same pilots on several killmails within 45 minutes form one gang. A gang with kills in two or more systems is drawn as a path with an arrow. A gang that joins a fight and has no kill after it is shown as that fight only. Its tag gives the pilots, "Gang of 5", or "Solo" for one pilot. Up to 10 gangs that moved in the last 30 minutes are shown; <b>Show on map</b> in the list highlights one.',
         '<b>Route warning</b>: a roaming gang on your route or within 3 jumps of it adds a red <b>Roaming gang nearby</b> line to the route window.',
         '<b>Big kills</b>: kills over 1B ISK collect in the <b>Big kills</b> tab; over 20B ISK they also show in the alert list for 5 minutes.',
-        '<b>Big fight alert</b>: switch it on in the Live kills window to hear about fights over 30 ships or 20B ISK.'
+        '<b>Big fight alert</b>: switch it on in the Live kills window and pick the ship count (10 to 200) and the ISK value (5B to 300B) that count as big; 30 ships or 20B ISK by default.'
       ],
       tip: 'Works in the web version and the app. On first open it fills the last hour from the newest kill backwards.' },
     { id: 'track', h: 'Tracking pilots, corporations and alliances',
@@ -85,11 +87,11 @@
     { id: 'jump', h: 'Capital jump routes',
       steps: [
         'In the jump route window, pick your ship class (dreadnought, carrier and force auxiliary, jump freighter and others) and your Jump Drive Calibration level.',
-        'Type the start and the destination in the route window, or set them with a right-click.',
+        'Type the start and the destination in the route window, or set them with a right-click. Stops set in the route window apply here too: each leg runs to the next stop.',
         'Pochven and Zarzakh block jump drives, and so does highsec for every ship except jump freighters: a jump freighter jumps straight out of highsec and only can\'t jump into it. Otherwise the route opens with a <b>launch system</b> to reach by gates: the one with the fewest jumps among those at most 5 gates past the nearest, and <b>Other launch systems</b> lists gates against jumps for the rest. Gate camps and busy low/null systems on the way (100+ characters on killmails in 7 days, or 5+ losses in the last hour) get a warning tag; the pick itself stays as chosen.',
         'Two routes appear side by side. <b>Fewest jumps</b> takes the fewest jumps; <b>Station stops</b> docks at every stop. Until you pick one, a jump freighter gets Station stops and other ships Fewest jumps.',
         '<b>Other systems</b> next to a stop swaps it for another system in range of both neighbours.',
-        '<b>Gate in, then one jump</b>: when the start is in highsec, the window lists the systems one jump from the destination, fewest gates first, with how many of those gates lead into lowsec or null and warnings for camps and busy systems. A jump freighter can compare this with the direct jump route above.',
+        '<b>Gate in, then one jump</b>: the window lists the systems one jump from the first stop or the destination, fewest gates first, with how many of those gates lead into lowsec or null and warnings for camps and busy systems. A jump freighter in highsec gets the highsec systems it can reach through highsec gates only and can compare them with the direct jump route above. From lowsec or null the list appears when the target is 2 or more jumps away; <b>Jump from here</b> makes one the launch system.',
         '<b>E-cyno check</b>: type a lowsec or null system and every system on the gate routes is measured against your jump range from it. Systems out of range are listed with their distance.'
       ],
       ex: 'A carrier at JDC V from Jita to VFK-IV: the drive can\'t start in Jita, so the route first takes 6 gates to Aunenen. From there fewest jumps is 2 jumps and 13.3 ly with 1 stop that has no station. Station stops take 3 jumps and 13.5 ly, with a dock at every stop.',
@@ -164,7 +166,7 @@
         '<b>Ship, skills, fatigue</b>: the Jump route window gets the ship class, the Jump Drive Calibration level and the jump fatigue time left. Fees on the Market tab take Accounting and Broker Relations from your skills; <b>Load my skills</b> in Fees reads them again. <b>Load my standings</b> asks for one more permission, then fills in the standings toward each hub owner\'s corporation and faction.',
         '<b>Waypoints</b>: each route gets <b>Send to the in-game autopilot</b>, and <b>Set Destination in game</b> in the right-click menu sends one system. Routes with wormhole legs cannot be sent.',
         '<b>Killmails</b>: the Fight analysis window lists your recent kills and losses, and the ones that match the chosen fight.',
-        '<b>Market orders</b>: <b>My orders</b> on the Market tab takes in your game orders and checks every 5 minutes whether you are first or undercut. The button at the top of <b>My orders</b> turns undercut alerts off. Orders for the same item at the same place that differ only in price share one row; click it to expand.'
+        '<b>Market orders</b>: <b>My orders</b> on the Market tab takes in your game orders and checks every 5 minutes whether you are first or undercut. The button at the top of <b>My orders</b> turns undercut alerts off. Orders for the same item at the same place that differ only in price share one row; click it to expand. In the order book your own orders are outlined and tagged <b>Mine</b>.'
       ],
       tip: 'Tokens stay on this device and go only to CCP. The standings permission is asked only from Load my standings in Fees. No permissions for wallets, mail, contacts or corporations. Without login, type the start, ship, level and fatigue yourself, and for My orders enter your price on an item page.' },
     { id: 'save', h: 'Saving, web and desktop app',
@@ -173,7 +175,7 @@
         'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every 3 hours. After one visit the page also opens without a network, with the data of that visit. The browser menu can install it as an app (Add to Home Screen on a phone). On a slow connection the stored page shows after 4 seconds.',
         'The desktop app (Windows, macOS, Linux) does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
         'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.',
-        'The gear at the top opens <b>Settings</b>. Its <b>Color theme</b> switches between Graphite and Classic, takes an accent in the colour of one of the four empire factions, and has <b>Color blind mode</b>, which shows security as blue (highsec), orange (lowsec) and purple (null). <b>Text size</b> (Normal, Large, Larger) enlarges the panel text and the names on the map.',
+        'The gear at the top opens <b>Settings</b>. Its <b>Color theme</b> switches between Graphite, Classic and Light (a pale theme for daytime), takes an accent in the colour of one of the four empire factions, and has <b>Color blind mode</b>, which shows security as blue (highsec), orange (lowsec) and purple (null). <b>Text size</b> (Normal, Large, Larger) enlarges the panel text and the names on the map. <b>Invert mouse wheel zoom</b> flips the wheel direction.',
         '<b>Show on screen</b>, in the same window, turns off the map modes, layers and cards you don’t use, one by one. <b>Simple</b> keeps Security, Sovereignty, Route and the legend; <b>Show all</b> brings everything back. A part that is off also stops downloading: with Thera, Turnur and the wormhole window off, EVE-Scout is not asked, and with FW off the FW statistics, militia rankings and insurgency status are not requested. FW alerts and the FW rows of the system card stop too. With every layer off, the layer box goes as well.'
       ],
       img: ['phone'],

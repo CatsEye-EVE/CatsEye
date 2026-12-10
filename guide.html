@@ -28,10 +28,19 @@
     --accent-base: #4fb8d4; --caps: uppercase; --track: 1;
     --ui: "Saira Semi Condensed", "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
   }
+  html[data-theme="light"] {
+    --bg: #eceae5; --win: #f9f8f5; --win2: #f4f3ef; --sunk: #e8e6e1; --bar: rgba(244, 243, 239, 0.96); --line: #d4d1ca; --line2: #bdb9b1;
+    --text: #2a2926; --muted: #625e57; --dim: #75716a; --ink: #161513; --link: #2b4d75; --good: #2b8250; --amber: #9a6812;
+    --accent-base: #2f2e2b; color-scheme: light;
+  }
   html[data-accent="amarr"] { --accent: #d2a64c; }
   html[data-accent="caldari"] { --accent: #5f9fe6; }
   html[data-accent="gallente"] { --accent: #45b48f; }
   html[data-accent="minmatar"] { --accent: #c86c4c; }
+  html[data-theme="light"][data-accent="amarr"] { --accent: #96701f; }
+  html[data-theme="light"][data-accent="caldari"] { --accent: #2d69b0; }
+  html[data-theme="light"][data-accent="gallente"] { --accent: #1c805f; }
+  html[data-theme="light"][data-accent="minmatar"] { --accent: #a14d2d; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 72px; }
   html[lang="ko"] body { word-break: keep-all; }
@@ -53,7 +62,7 @@
   .g-toc li { counter-increment: t; }
   .g-toc a { display: block; padding: 4px 14px; color: var(--text); text-decoration: none; font-size: 14px; }
   .g-toc a::before { content: counter(t) ". "; color: var(--dim); }
-  .g-toc a:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: #fff; }
+  .g-toc a:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--ink); }
   .g-head h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.2; color: var(--ink); }
   .g-head p { margin: 0 0 22px; color: var(--muted); }
   .g-sec { border: 1px solid var(--line); background: var(--win); padding: 18px 22px 20px; margin-bottom: 18px; }

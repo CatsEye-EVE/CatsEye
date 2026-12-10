@@ -1,17 +1,20 @@
-/* Display settings: theme (graphite, the default, or classic), selection colour by faction, colour-blind mode and text size.
+/* Display settings: theme (graphite, the default, classic or light), selection colour by faction, colour-blind mode and text size.
    Stored in localStorage wcmap:theme as {t, a, cvd, fz} and set on <html> as data-theme / data-accent / data-cvd / data-fs
    while the head loads, so the first paint already has them. pal() gives the colours drawn outside CSS
    (map canvas, market charts); map.js and mktview.js read it again after on() fires. */
 (function () {
   'use strict';
 
-  var THEMES = ['graphite', 'classic'], ACCENTS = ['', 'amarr', 'caldari', 'gallente', 'minmatar'];
+  var THEMES = ['graphite', 'classic', 'light'], ACCENTS = ['', 'amarr', 'caldari', 'gallente', 'minmatar'];
   var SIZES = ['', 'l', 'xl'], SCALE = { '': 1, l: 1.125, xl: 1.25 };   // text size: normal, large, larger (matches --fz in map.css)
   var KEY = 'wcmap:theme', root = document.documentElement, subs = [];
 
   // In-game security colours, 0.0 and below .. 1.0; the colour-blind set keeps highsec blue, lowsec orange, null purple.
   var SEC = ['#8d3264', '#731f1f', '#bb1116', '#ce440f', '#dc6d07', '#f3fd82', '#71e554', '#60dba3', '#4ecef8', '#399aeb', '#2c75e1'];
   var SEC_CVD = ['#c86fa8', '#b84f14', '#d86b1c', '#e88f2c', '#f0b24a', '#a6d8f8', '#84c5f4', '#68b1ee', '#529ce6', '#3f86dc', '#2f6fd0'];
+  // the same hues darkened to read on the light theme
+  var SEC_LIGHT = ['#8d3264', '#731f1f', '#b3100f', '#bf3e0c', '#bd5f05', '#8f8a00', '#3a9a26', '#1f9566', '#1689b5', '#2675c4', '#2259b8'];
+  var SEC_LIGHT_CVD = ['#a8508a', '#a34510', '#bb5a14', '#c06f18', '#a8761a', '#4f97c6', '#4388c2', '#3878ba', '#2f6ab2', '#285ea8', '#22529c'];
 
   var PAL = {
     graphite: {
@@ -41,6 +44,20 @@
       chart: { line: '#3fa9c6', band: 'rgba(63, 169, 198, 0.12)', vol: '#1f8ab3', volOn: '#4fb8d4', grid: '#1a232a', surface: '#0d1115', cross: '#9aa8b1' },
       heatUp: ['#004c3d', '#00614d', '#00765c', '#00886a'], heatDown: ['#672a24', '#852f28', '#a5342b', '#bf372e'],
       heatMid: '#2d3134', heatNone: '#1b1f23'
+    },
+    light: {
+      bg: '#eceae5', ink: '#161513', good: '#2b8250', bad: '#c0403a', alarm: '#c42e27', amber: '#9a6812',
+      hub: { turnur: '#1a8272', thera: '#7d4dbd' }, route: { short: '#2f6fae', safe: '#2b8250' },
+      poch: '#af3946', pochFill: '#c25a66', camp: '#b55d15', avoid: '#c0403a',
+      npc: '#aaa69e', empire: '#d9d6d0', off: '#e1ded8', neutral: '#86827b',
+      heat: ['#c9c5bd', '#b0905a', '#d9782c', '#d0352a', '#9e0a12'],
+      gate: '96, 92, 86', gateA: [0.5, 0.3],
+      region: 'rgba(42, 40, 36, 0.62)', regionPoch: 'rgba(166, 46, 60, 0.9)', cons: 'rgba(72, 69, 64, 0.8)',
+      sysHi: 'rgba(58, 56, 52, 0.85)', sysLo: 'rgba(22, 21, 19, 0.95)', halo: 'rgba(236, 234, 229, 0.9)',
+      land: [0.14, 0.07], soften: 0.12, indieSat: 48, caps: false, glow: false,
+      chart: { line: '#2f6fae', band: 'rgba(47, 111, 174, 0.12)', vol: '#9fb9d4', volOn: '#2f6fae', grid: '#dcd9d3', surface: '#f9f8f5', cross: '#6d6963' },
+      heatUp: ['#004c3d', '#00614d', '#00765c', '#00886a'], heatDown: ['#672a24', '#852f28', '#a5342b', '#bf372e'],
+      heatMid: '#55534f', heatNone: '#6e6b66'
     }
   };
   // colour-blind mode: good becomes blue, so good/bad and gains/losses differ in hue for every type of colour blindness
@@ -60,7 +77,7 @@
     if (cur.cvd) root.setAttribute('data-cvd', ''); else root.removeAttribute('data-cvd');
     if (cur.fz) root.setAttribute('data-fs', cur.fz); else root.removeAttribute('data-fs');
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', cur.t === 'classic' ? '#0a0e12' : '#151618');
+    if (m) m.setAttribute('content', cur.t === 'classic' ? '#0a0e12' : cur.t === 'light' ? '#f4f3ef' : '#151618');
   }
   function notify() { subs.forEach(function (fn) { try { fn(get()); } catch (e) { /* one listener must not stop the rest */ } }); }
   function get() { return { t: cur.t, a: cur.a, cvd: cur.cvd, fz: cur.fz }; }
@@ -74,8 +91,9 @@
   function pal() {
     var b = PAL[cur.t], p = {}, k;
     for (k in b) p[k] = b[k];
-    p.sec = SEC;
-    if (cur.cvd) { p.good = CVD.good; p.heatUp = CVD.heatUp; p.sec = SEC_CVD; }
+    var lt = cur.t === 'light';
+    p.sec = lt ? SEC_LIGHT : SEC;
+    if (cur.cvd) { p.good = lt ? '#2f6fb0' : CVD.good; p.heatUp = CVD.heatUp; p.sec = lt ? SEC_LIGHT_CVD : SEC_CVD; }
     p.accent = (getComputedStyle(root).getPropertyValue('--accent') || '').trim() || p.ink;
     return p;
   }

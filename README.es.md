@@ -64,11 +64,11 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 | Apartado | Qué ofrece |
 |---|---|
 | [Mapa](#mapa) | Colores por seguridad, soberanía, coaliciones, guerra de facciones, pilotos en killmails, la última hora o balizas CRAB |
-| [Rutas](#rutas) | Ruta más corta y más segura, lista de sistemas a evitar, atajos por Turnur y Thera, Thera como inicio o destino |
+| [Rutas](#rutas) | Ruta más corta y más segura, paradas en el mejor orden, evitar sistemas, constelaciones, regiones o toda una seguridad, atajos por Turnur y Thera, Thera como inicio o destino |
 | [Gatecamps](#gatecamps) | El feed de muertes en vivo de zKillboard: gatecamps en low y null, ganks en highsec, en rojo donde está pasando ahora, avisos para tus marcadores |
 | [Muertes en vivo](#muertes-y-combates-en-vivo) | Todas las muertes de jugadores de la última hora en el mapa, combates en curso con ambos bandos, gangs en roaming a lo largo de su camino y un aviso si hay uno cerca de tu ruta |
 | [Seguimiento](#seguimiento-y-avisos-en-discord) | Personajes, corporaciones y alianzas que sigues: dónde aparecen en killmails, avisos en el navegador, la app o tu canal de Discord |
-| [Intel de local](#intel-de-local) | Pega el local: pilotos por alianza y corporación, y dónde matan más esos grupos |
+| [Intel de local](#intel-de-local) | Pega el local: pilotos por alianza y corporación, dónde matan más esos grupos y quién vuela lancers o mata cargueros de salto |
 | [Análisis de combate](#análisis-de-combate) | Tus propios registros de juego, leídos en tu dispositivo: daño en ambos sentidos, DPS, quién retuvo a quién, armas, calidad de impacto, reparaciones |
 | [Saltos de capitales](#saltos-de-capitales) | Años luz, alcance por clase y habilidad, una ruta de salto por estaciones |
 | [Ficha del sistema](#ficha-del-sistema) | Planetas, estaciones NPC, servicios, agentes de misión, horas de muertes, índices de soberanía, enlaces a Dotlan, zKillboard y EveWho |
@@ -82,11 +82,11 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 Idiomas: inglés, coreano, ruso, japonés, alemán, español y francés. La página se abre en el idioma del navegador
 si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.
 
-**Ajustes** (el engranaje de arriba) reúne el tema de color y lo que se muestra. **Tema de color**: Grafito por defecto, o Clásico, el aspecto cian de
-versiones anteriores. El acento puede seguir a una de las cuatro facciones imperiales. El modo para daltónicos
+**Ajustes** (el engranaje de arriba) reúne el tema de color y lo que se muestra. **Tema de color**: Grafito por defecto, Clásico, el aspecto cian de
+versiones anteriores, o Claro, un tema luminoso para el día. El acento puede seguir a una de las cuatro facciones imperiales. El modo para daltónicos
 muestra lo bueno y lo malo en azul y rojo, y la seguridad en azul (highsec), naranja (lowsec) y morado
 (nullsec). El tamaño del texto (Grande, Más grande) agranda el texto de los paneles y los nombres del
-mapa.
+mapa. **Invertir el zoom de la rueda** cambia el sentido de la rueda.
 
 **Mostrar**, en la misma ventana, quita uno a uno los modos del mapa, las capas y las fichas que no uses. **Simple**
 deja Seguridad, Soberanía, Ruta y la leyenda; **Mostrar todo** lo devuelve todo. Lo que está apagado tampoco descarga
@@ -121,7 +121,8 @@ Capas: gatecamps y ganks, conexiones de Thera y Turnur (EVE-Scout, en vivo), com
 
 | Control | Acción |
 |---|---|
-| Clic derecho en un sistema (pulsación larga en el móvil) | Inicio, destino, evitar, color de marcador, alcance de salto, marcar como atracable |
+| Clic derecho en un sistema (pulsación larga en el móvil) | Inicio, destino, parada, evitar el sistema, su constelación o región, color de marcador, alcance de salto, marcar como atracable |
+| Clic derecho en un cuadro de la fila de una ruta | El mismo menú para ese sistema |
 | Clic derecho en vacío | Ruta, vista, dibujo, capas y datos |
 | `+` `−` `Todo` `Jita` | Zoom, mapa completo, Jita en el centro |
 | `Borrar ruta` `Borrar dibujo` | Aparecen cuando hay una ruta o un dibujo que quitar |
@@ -141,7 +142,12 @@ Capas: gatecamps y ganks, conexiones de Thera y Turnur (EVE-Scout, en vivo), com
 - Cada ruta se dibuja como una fila de cuadros, un sistema por cuadro del inicio al destino en su color de
   seguridad. Una barra marca un paso por agujero de gusano, un borde rojo un sistema campeado, y un cuadro abre
   ese sistema.
-- Lista de sistemas a evitar, guardada en tu dispositivo.
+- **Paradas**: hasta 20 sistemas entre inicio y destino, escritos en el campo Vía o con clic derecho → Añadir como parada.
+  La ruta los visita en el orden de la lista; ↑ sube uno, × lo quita. **Mejor orden** los reordena para el menor número de
+  saltos (exacto hasta 12 paradas, una aproximación cercana por encima). El mapa las numera y sus cuadros de la ruta llevan borde.
+- Lista de sistemas a evitar, guardada en tu dispositivo: sistemas sueltos, constelaciones o regiones enteras (clic derecho →
+  Evitar en rutas: con el nombre de la constelación o región) y todo lowsec o todo nullsec con un interruptor cada uno.
+  Quitar todos la vacía.
 - Las conexiones de Turnur y Thera que admiten tu nave sirven de atajo. Cada paso por agujero de gusano
   muestra la señal a la que hacer warp: la entrada, la salida dentro de Thera y el lado de llegada. «Copiar
   como texto» las conserva.
@@ -151,7 +157,7 @@ Capas: gatecamps y ganks, conexiones de Thera y Turnur (EVE-Scout, en vivo), com
   señal dentro de Thera y aquella a la que llegas. «Intercambiar» convierte una en la otra.
 - Guarda una ruta y ábrela más tarde para comprobarla de nuevo con datos en vivo, o cópiala como texto. **Copiar
   enlace** da una dirección que abre la misma ruta a quien la pulse; la ficha del sistema tiene una para el sistema.
-- El enlace lleva la nave de salto, JDC, tamaño de agujero de gusano y sistemas evitados. Los sistemas que evita un
+- El enlace lleva las paradas, la nave de salto, JDC, tamaño de agujero de gusano y sistemas evitados. Los sistemas que evita un
   enlace cuentan solo para esa ruta hasta que los añadas a tu lista. Copiar como texto termina con el mismo enlace.
 
 Bajo cada ruta, *Sistemas de la ruta* da cada sistema con las naves y cápsulas destruidas en la última hora según ESI y un enlace a su página de zKillboard.
@@ -196,7 +202,7 @@ Al activar la capa se abre la ventana Muertes en vivo; *Cómo leer el mapa*, arr
 | Gang en roaming | Killmails dentro de 45 minutos con dos pilotos en común (uno, si ambos tuvieron como mucho dos atacantes) forman un gang. Un gang con muertes en dos o más sistemas se dibuja como camino con flecha; hasta 10 que se movieron en los últimos 30 minutos |
 | Aviso en la ruta | Un gang en tu ruta o a 3 saltos de ella añade una línea roja a la ventana de ruta |
 | Grandes muertes | Más de 1000 M ISK en su propia pestaña; más de 20 000 M ISK, también 5 minutos en la lista de avisos |
-| Aviso de gran combate | Opcional: combates de más de 30 naves o 20 000 M ISK |
+| Aviso de gran combate | Opcional: combates de más de un número de naves (10 a 200) o una cifra de ISK (5000 M a 300 000 M) que elijas; por defecto 30 naves o 20 000 M ISK |
 
 ## Seguimiento y avisos en Discord
 
@@ -224,8 +230,10 @@ del panel derecho y pulsa Comprobar. También sirven los registros del chat: se 
 | Grupos | Por alianza, o por corporación si no hay alianza, los más grandes primero. Las corporaciones NPC van en una línea |
 | Más muertes en | Para los tres grupos más grandes, los cinco sistemas con más muertes recientes según las estadísticas de zKillboard. Un clic abre el sistema en el mapa |
 | Gatecamps y ganks | Cuántos de estos pilotos aparecen en killmails de gatecamps o ganks de la última hora, mientras Gatecamps y ganks está activado |
+| Lancers y cargueros de salto destruidos | Opcional, un botón bajo los grupos: las estadísticas de todo el tiempo de zKillboard para hasta 60 pilotos, uno cada 1,5 segundos. Muestra quién vuela o ha perdido un superacorazado lancer y cuántos cargueros de salto ha destruido cada uno, primero los pilotos de lancer |
 
-Los nombres solo se envían al ESI de CCP para consultar su afiliación y no se guardan en ningún sitio. Hasta 2.000 nombres a la vez.
+Los nombres se envían al ESI de CCP para consultar su afiliación; la comprobación de lancers y cargueros de salto envía los ID de personaje a zKillboard.
+No se guarda nada. Hasta 2.000 nombres a la vez.
 
 ## Análisis de combate
 
@@ -263,7 +271,8 @@ salto.
 Hay dos rutas de salto. «Menos saltos» usa el menor número de saltos, después las menos paradas sin atraque
 y después los menos años luz. «Por estaciones» atraca en cada parada aunque cueste saltos; donde las
 estaciones solas no llegan, deja las paradas sin estación en el mínimo posible. La lista de paradas y el mapa
-siguen la ruta elegida. Cada parada muestra sus estaciones NPC.
+siguen la ruta elegida. Cada parada muestra sus estaciones NPC. Las paradas de la ventana de ruta valen también aquí: cada tramo
+va a la siguiente parada, y una parada en highsec o Pochven, donde no se puede llegar saltando, se nombra en la ventana.
 
 | Opción | Efecto |
 |---|---|
@@ -272,7 +281,7 @@ siguen la ruta elegida. Cada parada muestra sus estaciones NPC.
 | Otros sistemas | Cambia una parada por otro sistema al alcance de ambos vecinos; la elección queda fijada |
 | Atracable | Las estaciones NPC cuentan por sí solas. El acceso a ciudadelas no es público: marca un sistema como atracable o cuenta la soberanía de una coalición |
 | Punto de partida | Inicio en Pochven o Zarzakh, o en highsec con cualquier nave salvo un carguero de salto: la ruta va primero por portales a un sistema donde arranca el motor, de los que están a no más de 5 portales del más cercano el que deja menos saltos; Otros puntos de partida compara portales y saltos. Los gatecamps y sistemas low/null movidos del tramo por portales llevan un aviso; la elección no cambia |
-| Por portales y un salto | Inicio en highsec: los sistemas a un salto del destino, primero los de menos portales, cuántos de esos portales pasan por low o null y los mismos avisos. Un carguero de salto también puede saltar directamente desde highsec |
+| Por portales y un salto | Los sistemas a un salto de la primera parada o del destino, primero los de menos portales, cuántos de esos portales pasan por low o null y los mismos avisos. Un carguero de salto en highsec solo recibe sistemas de highsec a los que llega por portales de highsec; también puede saltar directamente desde highsec. Desde low o null la lista aparece cuando el objetivo está a 2 saltos o más. **Saltar desde aquí** convierte uno en el sistema de partida |
 | Comprobar cyno de emergencia | Un sistema low o null medido contra cada sistema de las rutas por portales; los que quedan fuera de tu alcance de salto aparecen con su distancia |
 
 ![Planificación de saltos](assets/demo-jump-es.gif)
@@ -335,7 +344,7 @@ La pestaña Mercado junto al mapa cubre Jita, Amarr, Dodixie, Rens y Hek.
 | Hubs | Venta, compra, margen, media negociada de 7 días, unidades al día, existencias cerca del mejor precio y una valoración de fiabilidad, hub por hub |
 | Entre hubs | Lo que deja comprar en un hub y vender en otro, como orden de venta o a órdenes de compra, antes del transporte |
 | Beneficio por salto | Una carga a cada otro hub en nave de bloqueo, transporte del espacio profundo, carguero o carguero de salto: saltos por portales (la más corta o solo highsec), por Thera y Turnur o con motor de salto, y después unidades, beneficio y cuánto se llena la bodega |
-| Libro de órdenes | Órdenes de compra a la izquierda y de venta a la derecha, 10 de cada lado y más si se piden, barras con la cantidad acumulada; una fila abre saltos, ubicación, alcance y caducidad |
+| Libro de órdenes | Órdenes de compra a la izquierda y de venta a la derecha, 10 de cada lado y más si se piden, barras con la cantidad acumulada; una fila abre saltos, ubicación, alcance y caducidad. Con sesión iniciada tus órdenes llevan borde y la marca Mía |
 | Historial de precios | Media diaria con el máximo y el mínimo del día, volumen y una tabla |
 
 ![Mercado](assets/demo-market-es.gif)
@@ -421,7 +430,7 @@ El botón de acceso EVE de arriba abre la página de inicio de sesión de CCP, d
 | Tiempo restante de fatiga de salto | Escribes el tiempo restante como h:mm |
 | La ruta va al piloto automático del juego como puntos de ruta, un solo sistema desde el menú del clic derecho | Copias la ruta como texto |
 | Tus muertes y pérdidas recientes junto al análisis de combate, emparejadas con cada combate | Registros del juego y zKillboard |
-| Mis órdenes en la pestaña Mercado con tus órdenes del juego: primera o cuánto te han rebajado, con un aviso que se puede desactivar | Escribes tu precio en la página del objeto (hasta 50, guardadas en el dispositivo) |
+| Mis órdenes en la pestaña Mercado con tus órdenes del juego: primera o cuánto te han rebajado, con un aviso que se puede desactivar. En el libro de órdenes también se marcan | Escribes tu precio en la página del objeto (hasta 50, guardadas en el dispositivo) |
 | «Cargar mi prestigio» en Comisiones: prestigio con la corporación y la facción dueñas del centro para la comisión de corretaje (ese permiso solo se pide desde este botón) | Escribes el prestigio en Comisiones |
 
 CCP pide aprobar ocho permisos, listados en la ventana de inicio de sesión: ubicación, estado de conexión, nave actual,
@@ -441,6 +450,7 @@ enlace al pie de la ventana abre la lista de aplicaciones autorizadas de CCP, do
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, este repositorio | Peticiones de datos públicos del juego | Al abrir y al actualizar |
 | ESI (CCP) | Nombres de personajes pegados en Intel de local | Solo al pulsar Comprobar |
+| zKillboard | ID de personaje de Intel de local, hasta 60 | Solo al pulsar la comprobación de lancers y cargueros de salto |
 | CCP eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados | Mientras la página está abierta; un clic en el contador lo desactiva |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
@@ -482,7 +492,7 @@ luego `catseye`), o `CatsEye-<versión>-linux-x86_64.AppImage` para otras distri
 24.04 y posteriores usa el .deb: instala el perfil de AppArmor que necesita el sandbox de Chromium. Los hashes de macOS y
 Linux están en `SHA256SUMS-mac.txt` y `SHA256SUMS-linux.txt`.
 
-La insignia de arriba a la derecha dice la antigüedad del mapa: EN VIVO y después minutos u horas. Al pulsarla muestra de qué hora es cada parte de los datos y la hora del servidor (EVE) y los jugadores conectados junto a la hora local. Si falla
+La insignia de arriba a la derecha dice la antigüedad del mapa: EN VIVO y después minutos u horas. Al pulsarla muestra la hora del servidor (EVE) y los jugadores conectados junto a la hora local y, para cada parte del mapa, de qué hora es, de dónde viene y cada cuánto se descarga. La lista de coaliciones se revisa cada 5 minutos; su fecha cambia cuando se edita la propia lista. Si falla
 una descarga, por ejemplo durante el mantenimiento diario de ESI a las 11:00 UTC, el mapa conserva los
 últimos datos y dice qué falló.
 
@@ -498,7 +508,7 @@ Una actualización dentro de ese tiempo no envía nada; después, solo una compr
 | Datos estáticos de CCP | Mapa, nombres, estaciones NPC, agentes |
 | Servidor de imágenes de CCP | Iconos de objetos |
 | EVE Ref | Archivos diarios de killmails |
-| zKillboard | Gatecamps, ganks, combates de milicia, horas de muertes, dónde matan más los grupos del local |
+| zKillboard | Gatecamps, ganks, combates de milicia, horas de muertes, dónde matan más los grupos del local, historial de lancers y cargueros de salto de los pilotos del local |
 | EVE-Scout | Conexiones de Turnur y Thera y sus señales, con permiso |
 | Fuzzwork | Resúmenes de precios de los hubs |
 | Manual de entrada a Pochven de Electus Matari | Candidatos a salida C729 |

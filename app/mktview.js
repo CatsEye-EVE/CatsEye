@@ -1350,7 +1350,12 @@
       var r = o.range;
       return r === 'station' ? t('rg.station') : r === 'solarsystem' ? t('rg.system') : r === 'region' ? t('rg.region') : /^\d+$/.test(r) ? t('rg.jumps', r) : r;
     };
-    var buys = bk.buys.slice(0, item.nB), sells = bk.sells.slice(0, item.nS);
+    var buys = bk.buys.slice(0, item.nB), sells = bk.sells.slice(0, item.nS), mine = {}, sso = mineSso();
+    if (sso && mineGame == null && !bookMineAsk) {   // first look after login: fetch my orders once, then mark them
+      bookMineAsk = true;
+      mineFetch().then(function () { if (item && item.tab === 'orders' && mineGame) renderTab(); });
+    }
+    if (sso) (mineGame || []).forEach(function (o) { mine[o.order_id] = 1; });
     var cum = function (rows) { var c = 0; return rows.map(function (o) { c += o.q; return c; }); };
     var cb = cum(buys), cs = cum(sells), top = Math.max(cb[cb.length - 1] || 0, cs[cs.length - 1] || 0) || 1;
     var all = buys.concat(sells);
@@ -1362,9 +1367,9 @@
       var cell = function (k, v) { return '<span class="bk-' + k + '">' + v + '</span>'; };
       var cols = function (loc, q, pr) { return buy ? loc + q + pr : pr + q + loc; };
       var lines = rows.map(function (o, i) {
-        var det = [where(o), t('mkt.jumps') + ' ' + jumps(o)].concat(buy ? [t('mkt.range') + ' ' + range(o), t('mkt.minQty') + ' ' + nf(o.min, 0)] : []).concat([t('mkt.expires') + ' ' + exp(o)]);
-        return '<div class="bk-row" data-act="bkrow" style="--w:' + (c[i] / top * 100).toFixed(1) + '%" title="' + esc(det.join(' · ')) + '">' +
-          cols(cell('loc', wide ? esc(where(o)) : ''), cell('qty', esc(nf(o.q, 0))), cell('price' + (i ? '' : ' best'), esc(fullIsk(o.p)))) +
+        var own = !!mine[o.id], det = (own ? [t('mine.title')] : []).concat([where(o), t('mkt.jumps') + ' ' + jumps(o)]).concat(buy ? [t('mkt.range') + ' ' + range(o), t('mkt.minQty') + ' ' + nf(o.min, 0)] : []).concat([t('mkt.expires') + ' ' + exp(o)]);
+        return '<div class="bk-row' + (own ? ' mine' : '') + '" data-act="bkrow" style="--w:' + (c[i] / top * 100).toFixed(1) + '%" title="' + esc(det.join(' · ')) + '">' +
+          cols(cell('loc', (own ? '<b class="bk-mine">' + esc(t('mkt.mineTag')) + '</b>' : '') + (wide ? esc(where(o)) : '')), cell('qty', esc(nf(o.q, 0))), cell('price' + (i ? '' : ' best'), esc(fullIsk(o.p)))) +
           '<span class="bk-det">' + esc(det.join(' · ')) + '</span></div>';
       }).join('');
       var left = total - shown;
@@ -1380,7 +1385,7 @@
       side(buys, cb, true, bk.buys.length, buys.length) + side(sells, cs, false, bk.sells.length, sells.length) + '</div>' +
       qTip(t('mkt.depthNote'), t('q.book'));
   }
-  var sysReady = false;
+  var sysReady = false, bookMineAsk = false;
   function renderTiles() {
     var box = $('mtiles');
     if (!box || !item) return;
@@ -1576,7 +1581,7 @@
     loadHaul();
     setTimeout(mineTick, 5000);
     setInterval(mineTick, MINE_MS);
-    if (api.sso && window.WCSSO) window.WCSSO.on(function () { mineGame = null; mineTick(); feeSkills(); renderFeeSk(); if (shown && st.page && st.page.board === 'mine') renderMine(); });
+    if (api.sso && window.WCSSO) window.WCSSO.on(function () { mineGame = null; bookMineAsk = false; mineTick(); feeSkills(); renderFeeSk(); if (shown && st.page && st.page.board === 'mine') renderMine(); });
     setTimeout(feeSkills, 5000);
     var hs = api.load('mktHeat', null);
     heatSpan = hs && hs.span === 7 ? 7 : 1;

@@ -101,12 +101,12 @@
     });
   }
   // book at a station (whole region if station is null), sellers cheapest first
-  // order = {p, q, loc, sys, range, min, exp}
+  // order = {id, p, q, loc, sys, range, min, exp}
   function book(rows, station) {
     var sells = [], buys = [];
     (rows || []).forEach(function (o) {
       if (station != null && o.location_id !== station) return;
-      var x = { p: o.price, q: o.volume_remain, loc: o.location_id, sys: o.system_id, range: o.range || '', min: o.min_volume || 1,
+      var x = { id: o.order_id, p: o.price, q: o.volume_remain, loc: o.location_id, sys: o.system_id, range: o.range || '', min: o.min_volume || 1,
         exp: Date.parse(o.issued || '') + (o.duration || 0) * 864e5 };
       (o.is_buy_order ? buys : sells).push(x);
     });

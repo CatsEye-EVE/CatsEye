@@ -65,11 +65,11 @@ Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rec
 | Bereich | Inhalt |
 |---|---|
 | [Karte](#karte) | Farben nach Sicherheit, Souveränität, Koalitionen, Fraktionskrieg, Piloten auf Killmails, der letzten Stunde oder CRAB-Beacons |
-| [Routen](#routen) | Kürzeste und sicherere Route, Meideliste, Abkürzungen über Turnur und Thera, Thera als Start oder Ziel |
+| [Routen](#routen) | Kürzeste und sicherere Route, Zwischenstopps in der besten Reihenfolge, Meiden nach System, Konstellation, Region oder Sicherheit, Abkürzungen über Turnur und Thera, Thera als Start oder Ziel |
 | [Gatecamps](#gatecamps) | Der Live-Kill-Feed von zKillboard: Gatecamps in Low- und Nullsec, Ganks im Highsec, rot, wo es gerade passiert, Meldungen für Lesezeichen |
 | [Live-Kills](#live-kills-und-kämpfe) | Jeder Spielerkill der letzten Stunde auf der Karte, laufende Kämpfe mit beiden Seiten, Roaming-Gangs entlang ihres Wegs und eine Warnung, wenn eine nahe der Route ist |
 | [Verfolgung](#verfolgung-und-discord-benachrichtigungen) | Charaktere, Corporations und Allianzen, denen man folgt: wo sie auf Killmails auftauchen, Meldungen im Browser, in der App oder im eigenen Discord-Kanal |
-| [Local-Intel](#local-intel) | Local einfügen: Piloten nach Allianz und Corporation, und wo diese Gruppen am meisten töten |
+| [Local-Intel](#local-intel) | Local einfügen: Piloten nach Allianz und Corporation, wo diese Gruppen am meisten töten, und wer Lancer fliegt oder Sprung-Frachter abschießt |
 | [Kampfanalyse](#kampfanalyse) | Die eigenen Spielprotokolle, gelesen auf dem eigenen Gerät: Schaden in beide Richtungen, DPS, wer wen festhielt, Waffen, Trefferqualität, Reparaturen |
 | [Capital-Sprünge](#capital-sprünge) | Lichtjahre, Reichweite je Klasse und Skill, eine Sprungroute über Stationen |
 | [Systemkarte](#systemkarte) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes, Links zu Dotlan, zKillboard und EveWho |
@@ -84,10 +84,10 @@ Sprachen: Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch, Französ
 Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-Menü wechselt sie.
 
 **Einstellungen** (das Zahnrad oben) enthalten das Farbthema und die Auswahl, was angezeigt wird. **Farbthema**: Standard ist Graphit, Klassisch bringt den cyanfarbenen Look
-früherer Versionen zurück. Die Akzentfarbe kann einer der vier Imperiumsfraktionen folgen. Der
+früherer Versionen zurück, Hell ist ein helles Thema für den Tag. Die Akzentfarbe kann einer der vier Imperiumsfraktionen folgen. Der
 Farbenblindheitsmodus zeigt gut und schlecht in Blau und Rot, Sicherheit in Blau (Highsec), Orange (Lowsec)
 und Violett (Nullsec). Die Textgröße (Groß, Größer) vergrößert die Schrift in den Fenstern und die Namen
-auf der Karte.
+auf der Karte. **Mausrad-Zoom umkehren** dreht die Richtung des Mausrads um.
 
 **Anzeigen** im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. **Einfach** behält
 Sicherheit, Souveränität, Route und Legende; **Alles zeigen** holt alles zurück. Was aus ist, lädt auch nichts mehr:
@@ -121,7 +121,8 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Chancen für Pochven-Ausg�
 
 | Bedienung | Wirkung |
 |---|---|
-| Rechtsklick auf ein System (am Handy lange drücken) | Start, Ziel, meiden, Lesezeichenfarbe, Sprungreichweite, als andockbar markieren |
+| Rechtsklick auf ein System (am Handy lange drücken) | Start, Ziel, Zwischenstopp, das System, seine Konstellation oder Region meiden, Lesezeichenfarbe, Sprungreichweite, als andockbar markieren |
+| Rechtsklick auf ein Feld in der Reihe einer Route | Dasselbe Menü für dieses System |
 | Rechtsklick ins Leere | Route, Ansicht, Zeichnen, Ebenen und Daten |
 | `+` `−` `Alles` `Jita` | Zoom, ganze Karte, Jita in der Mitte |
 | `Route löschen` `Zeichnung löschen` | Erscheinen, wenn es eine Route oder Zeichnung zu entfernen gibt |
@@ -141,7 +142,13 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Chancen für Pochven-Ausg�
 - Jede Route erscheint als Reihe von Quadraten, ein System pro Quadrat vom Start bis zum Ziel in seiner
   Sicherheitsfarbe. Ein Balken markiert einen Wurmlochschritt, ein roter Rahmen ein gecamptes System, und ein
   Quadrat öffnet das System.
-- Meideliste, gespeichert auf dem eigenen Gerät.
+- **Zwischenstopps**: bis zu 20 Systeme zwischen Start und Ziel, im Feld Über eingetippt oder per Rechtsklick → Als Zwischenstopp.
+  Die Route besucht sie in der Reihenfolge der Liste; ↑ schiebt einen nach oben, × entfernt ihn. **Beste Reihenfolge** sortiert
+  sie auf die wenigsten Sprünge (exakt bis 12 Stopps, darüber eine enge Näherung). Die Karte nummeriert sie, ihre Felder
+  in der Route sind umrandet.
+- Meideliste, gespeichert auf dem eigenen Gerät: einzelne Systeme, ganze Konstellationen oder Regionen (Rechtsklick →
+  In Routen meiden: mit dem Namen der Konstellation oder Region) und ganzes Lowsec oder Nullsec mit je einem Schalter.
+  Alle entfernen leert sie.
 - Turnur- und Thera-Verbindungen, die zur Schiffsgröße passen, dienen als Abkürzungen. Jeder
   Wurmlochschritt zeigt die Signatur zum Anwarpen: den Eingang, den Ausgang in Thera und die Ankunftsseite.
   „Als Text kopieren“ behält sie.
@@ -152,7 +159,7 @@ Souveränitätskämpfe (ADM, Verwundbarkeitsfenster), Chancen für Pochven-Ausg�
   einen das andere.
 - Eine Route speichern und später mit Live-Daten erneut prüfen, oder als Text kopieren. **Link kopieren**
   liefert eine Adresse, die bei jedem dieselbe Route öffnet; die Systemkarte hat eine für das System.
-- Der Link enthält Sprungschiff, JDC, Wurmlochgröße und gemiedene Systeme. Systeme, die ein Link meidet, gelten nur
+- Der Link enthält Zwischenstopps, Sprungschiff, JDC, Wurmlochgröße und gemiedene Systeme. Systeme, die ein Link meidet, gelten nur
   für diese Route, bis sie in die eigene Liste übernommen werden. Als Text kopieren endet mit demselben Link.
 
 Unter jeder Route listet *Systeme auf der Route* jedes System mit den Schiffs- und Kapselabschüssen der letzten Stunde laut ESI und einem Link zur zKillboard-Seite.
@@ -198,7 +205,7 @@ Die Ebene öffnet auch das Fenster Live-Kills; *Zeichen auf der Karte* oben dari
 | Roaming-Gang | Killmails innerhalb von 45 Minuten mit zwei gemeinsamen Piloten (einem, wenn beide höchstens zwei Angreifer hatten) bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet; bis zu 10, die sich in den letzten 30 Minuten bewegt haben |
 | Routenwarnung | Eine Gang auf der Route oder bis 3 Sprünge daneben fügt dem Routenfenster eine rote Zeile hinzu |
 | Große Kills | Über 1 Mrd. ISK in einem eigenen Tab; über 20 Mrd. ISK zusätzlich 5 Minuten in der Benachrichtigungsliste |
-| Großkampf-Meldung | Wahlweise: Kämpfe über 30 Schiffe oder 20 Mrd. ISK |
+| Großkampf-Meldung | Wahlweise: Kämpfe über eine gewählte Schiffszahl (10 bis 200) oder ISK-Summe (5 bis 300 Mrd.), Standard 30 Schiffe oder 20 Mrd. ISK |
 
 ## Verfolgung und Discord-Benachrichtigungen
 
@@ -226,8 +233,10 @@ Panel einfügen und Prüfen drücken. Chat-Logs gehen auch: daraus werden die Na
 | Gruppen | Nach Allianz, ohne Allianz nach Corporation, die größten zuerst. NPC-Corporations in einer Zeile |
 | Die meisten Kills in | Für die drei größten Gruppen die fünf Systeme mit den meisten letzten Kills laut zKillboard-Statistik. Ein Klick öffnet das System auf der Karte |
 | Gatecamps & Ganks | Wie viele dieser Piloten auf Gatecamp- oder Gank-Killmails der letzten Stunde stehen, solange Gatecamps & Ganks an ist |
+| Lancer und Sprung-Frachter-Kills | Wahlweise, ein Knopf unter den Gruppen: die zKillboard-Statistik aller Zeiten für bis zu 60 Piloten, einer alle 1,5 Sekunden. Zeigt, wer einen Lancer-Dreadnought fliegt oder verloren hat und wie viele Sprung-Frachter jeder zerstört hat, Lancer-Piloten zuerst |
 
-Namen gehen nur an CCPs ESI, um die Zugehörigkeit abzufragen, und werden nirgends gespeichert. Bis zu 2.000 Namen auf einmal.
+Namen gehen an CCPs ESI, um die Zugehörigkeit abzufragen; die Lancer- und Sprung-Frachter-Prüfung schickt Charakter-IDs an zKillboard.
+Nichts wird gespeichert. Bis zu 2.000 Namen auf einmal.
 
 ## Kampfanalyse
 
@@ -266,7 +275,9 @@ Drive Calibration.
 Es gibt zwei Sprungrouten. „Wenigste Sprünge“ nimmt die wenigsten Sprünge, dann die wenigsten Stopps ohne
 Andockmöglichkeit, dann die wenigsten Lichtjahre. „Über Stationen“ dockt an jedem Stopp an, auch wenn das
 Sprünge kostet; wo Stationen allein nicht reichen, bleiben die Stopps ohne Station so wenige wie möglich.
-Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-Stationen.
+Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-Stationen. Zwischenstopps aus dem Routenfenster
+gelten auch hier: jeder Abschnitt führt zum nächsten Stopp, und ein Stopp im Highsec oder in Pochven, wo kein Sprung landen kann,
+wird im Fenster genannt.
 
 | Option | Wirkung |
 |---|---|
@@ -275,7 +286,7 @@ Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-St
 | Andere Systeme | Ersetzt einen Stopp durch ein anderes System in Reichweite beider Nachbarn; die Wahl bleibt fixiert |
 | Andockbar | NPC-Stationen zählen von selbst. Der Zugang zu Zitadellen ist nicht öffentlich: ein System als andockbar markieren oder die Souveränität einer Koalition zählen |
 | Startsystem | Start in Pochven oder Zarzakh, oder im Highsec mit jedem Schiff außer einem Sprung-Frachter: die Route geht zuerst per Tor zu einem System, in dem der Antrieb startet, unter den Systemen höchstens 5 Tore hinter dem nächsten das mit den wenigsten Sprüngen; Andere Startsysteme stellt Tore und Sprünge gegenüber. Gatecamps und belebte Low/Null-Systeme auf dem Torweg bekommen eine Warnung, die Wahl bleibt |
-| Per Tor hin, dann ein Sprung | Start im Highsec: die Systeme einen Sprung vom Ziel entfernt, die mit den wenigsten Toren zuerst, wie viele dieser Tore in Low oder Null führen, mit denselben Warnungen. Ein Sprung-Frachter kann auch direkt aus dem Highsec springen |
+| Per Tor hin, dann ein Sprung | Die Systeme einen Sprung vom ersten Stopp oder vom Ziel entfernt, die mit den wenigsten Toren zuerst, wie viele dieser Tore in Low oder Null führen, mit denselben Warnungen. Ein Sprung-Frachter im Highsec bekommt nur Highsec-Systeme, die er allein über Highsec-Tore erreicht; er kann auch direkt aus dem Highsec springen. Aus Low oder Null erscheint die Liste, wenn das Ziel 2 oder mehr Sprünge entfernt ist. **Von hier springen** macht ein System zum Startsystem |
 | Notfall-Cyno prüfen | Ein Low- oder Nullsec-System gegen jedes System der Torrouten gemessen; Systeme außer Sprungreichweite stehen mit ihrer Entfernung da |
 
 ![Sprungplanung](assets/demo-jump-de.gif)
@@ -337,7 +348,7 @@ Der Markt-Tab neben der Karte deckt Jita, Amarr, Dodixie, Rens und Hek ab.
 | Hubs | Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag, Bestand nahe dem besten Preis und eine Verlässlichkeitsbewertung, Hub für Hub |
 | Hub zu Hub | Was Kaufen an einem Hub und Verkaufen an einem anderen bringt, als Verkaufsauftrag oder in Kaufaufträge, vor dem Transport |
 | Gewinn pro Sprung | Eine Ladung zu jedem anderen Hub in Blockade Runner, Deep Space Transport, Frachter oder Sprung-Frachter: Sprünge über Tore (kürzeste oder nur Highsec), über Thera und Turnur oder per Sprungantrieb, dazu Stück, Gewinn und wie voll der Frachtraum ist |
-| Orderbuch | Kaufaufträge links, Verkaufsaufträge rechts, je 10 mit mehr auf Wunsch, Balken für die kumulierte Menge; eine Zeile öffnet Sprünge, Standort, Reichweite und Ablauf |
+| Orderbuch | Kaufaufträge links, Verkaufsaufträge rechts, je 10 mit mehr auf Wunsch, Balken für die kumulierte Menge; eine Zeile öffnet Sprünge, Standort, Reichweite und Ablauf. Mit Login sind die eigenen Aufträge umrandet und mit Meins markiert |
 | Preisentwicklung | Tagesdurchschnitt mit Tageshoch und -tief, Volumen und eine Tabelle |
 
 ![Markt](assets/demo-market-de.gif)
@@ -422,7 +433,7 @@ auswählt. Der EVE-Login-Knopf oben öffnet die Anmeldeseite von CCP, dort wähl
 | Restzeit der Sprungerschöpfung | Restzeit als h:mm eingeben |
 | Route als Wegpunkte an den Autopiloten im Spiel, ein einzelnes System über das Rechtsklickmenü | Route als Text kopieren |
 | Eigene letzte Kills und Verluste neben der Kampfanalyse, jedem Kampf zugeordnet | Spiel-Logs und zKillboard |
-| Meine Aufträge im Markt-Tab mit den Aufträgen aus dem Spiel: Platz 1 oder um wie viel unterboten, mit abschaltbarer Warnung | Eigenen Preis auf der Artikelseite eingeben (bis 50, auf dem Gerät gespeichert) |
+| Meine Aufträge im Markt-Tab mit den Aufträgen aus dem Spiel: Platz 1 oder um wie viel unterboten, mit abschaltbarer Warnung. Im Orderbuch sind die eigenen Aufträge markiert | Eigenen Preis auf der Artikelseite eingeben (bis 50, auf dem Gerät gespeichert) |
 | „Mein Ansehen laden“ unter Gebühren: Ansehen bei Corp und Fraktion des Hub-Besitzers für die Maklergebühr (diese Berechtigung wird nur über diese Schaltfläche erfragt) | Ansehen unter Gebühren eingeben |
 
 CCP fragt nach acht Berechtigungen, die im Login-Fenster stehen: Standort, Online-Status, aktuelles Schiff, Skills,
@@ -442,6 +453,7 @@ Link unten im Fenster öffnet die Liste der autorisierten Apps bei CCP, dort lä
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren |
 | ESI (CCP) | In Local-Intel eingefügte Charakternamen | Nur beim Klick auf Prüfen |
+| zKillboard | Charakter-IDs aus Local-Intel, bis zu 60 | Nur beim Klick auf die Lancer- und Sprung-Frachter-Prüfung |
 | CCP eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
@@ -483,7 +495,7 @@ dann `catseye` starten) oder `CatsEye-<Version>-linux-x86_64.AppImage` für ande
 Unter Ubuntu 24.04 und neuer das .deb nehmen: es installiert das AppArmor-Profil, das die Sandbox von Chromium braucht. Die
 Prüfsummen für macOS und Linux stehen in `SHA256SUMS-mac.txt` und `SHA256SUMS-linux.txt`.
 
-Das Abzeichen oben rechts sagt, wie alt die Karte ist: LIVE, danach Minuten oder Stunden. Ein Klick zeigt, von wann jeder Teil der Daten ist, und die Serverzeit (EVE) mit den Spielern online neben der Ortszeit. Schlägt ein
+Das Abzeichen oben rechts sagt, wie alt die Karte ist: LIVE, danach Minuten oder Stunden. Ein Klick zeigt die Serverzeit (EVE) mit den Spielern online neben der Ortszeit und für jeden Teil der Karte, von wann er ist, woher er kommt und wie oft er geladen wird. Die Koalitionsliste wird alle 5 Minuten neu geprüft; ihr Datum ändert sich, wenn die Liste selbst bearbeitet wird. Schlägt ein
 Download fehl, etwa während der täglichen ESI-Downtime um 11:00 UTC, behält die Karte die letzten Daten und
 sagt, was fehlgeschlagen ist.
 
@@ -499,7 +511,7 @@ Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob
 | Statische Daten von CCP | Karte, Namen, NPC-Stationen, Agenten |
 | CCP-Bildserver | Gegenstandssymbole |
 | EVE Ref | Tägliche Killmail-Archive |
-| zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten |
+| zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten, Lancer- und Sprung-Frachter-Geschichte der Piloten im Local |
 | EVE-Scout | Turnur- und Thera-Verbindungen und Signaturen, mit Erlaubnis |
 | Fuzzwork | Preisübersichten der Hubs |
 | Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |

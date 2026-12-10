@@ -64,11 +64,11 @@ the table counts it.
 | Area | What you get |
 |---|---|
 | [Map](#map) | Colours by security, sovereignty, coalitions, faction warfare, pilots on killmails, the last hour or CRAB beacons |
-| [Routes](#routes) | Shortest and safer routes, avoid list, Turnur/Thera shortcuts, Thera as a destination |
+| [Routes](#routes) | Shortest and safer routes, stops in the best order, avoid list by system, constellation, region or security, Turnur/Thera shortcuts, Thera as a destination |
 | [Gate camps](#gate-camps) | zKillboard's live kill feed: camped gates in low and null, ganks in highsec, red where it is happening now, alerts for your bookmarks |
 | [Live kills](#live-kills-and-fights) | Every player kill of the last hour on the map, fights as they happen with both sides, roaming gangs drawn along their path, a warning when one is near your route |
 | [Tracking](#tracking-and-discord-alerts) | Characters, corporations and alliances you follow: where they show up on killmails, alerts in the browser, the app or your Discord channel |
-| [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation, and where those groups kill most |
+| [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation, where those groups kill most, and who flies Lancers or kills jump freighters |
 | [Fight analysis](#fight-analysis) | Your own game logs read on your device: damage both ways, DPS, who tackled whom, weapons, hit quality, reps |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices, links to Dotlan, zKillboard and EveWho |
@@ -82,10 +82,10 @@ the table counts it.
 Languages: English, Korean, Russian, Japanese, German, Spanish, French. The page opens in your browser's
 language when it is one of the seven, otherwise in English; the globe menu switches it.
 
-**Settings** (the gear at the top) holds the color theme and what to show. **Color theme**: Graphite by default, or Classic, the cyan look of earlier
-versions. The accent can follow one of the four empire factions. Color blind mode shows good and bad in blue
+**Settings** (the gear at the top) holds the color theme and what to show. **Color theme**: Graphite by default, Classic, the cyan look of earlier
+versions, or Light, a pale theme for daytime. The accent can follow one of the four empire factions. Color blind mode shows good and bad in blue
 and red, and security as blue (highsec), orange (lowsec) and purple (null). Text size (Large, Larger)
-enlarges the panel text and the names on the map.
+enlarges the panel text and the names on the map. **Invert mouse wheel zoom** flips the wheel direction.
 
 **Show on screen**, in the same window, turns off the map modes, layers and windows you don't use, one by one.
 **Simple** keeps Security, Sovereignty, Route and the legend; **Show all** brings everything back. A part that is
@@ -119,7 +119,8 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
 
 | Control | Action |
 |---|---|
-| Right-click a system (long press on a phone) | Start, destination, avoid, bookmark colour, jump range, mark dockable |
+| Right-click a system (long press on a phone) | Start, destination, stop, avoid the system, its constellation or region, bookmark colour, jump range, mark dockable |
+| Right-click a square in a route's row | The same menu for that system |
 | Right-click empty space | Route, view, drawing, layers and data |
 | `+` `−` `All` `Jita` | Zoom, whole map, Jita in the middle |
 | `Clear route` `Clear drawing` | Shown when there is a route or a drawing to remove |
@@ -138,7 +139,11 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
   system it enters as 10,000 jumps, so it only goes there when nothing else connects.
 - Each route is drawn as a row of squares, one per system from start to goal in its security colour. A bar
   marks a wormhole step, a red ring a camped system, and a square opens that system.
-- Avoid list, kept on your device.
+- **Stops**: up to 20 systems between start and destination, typed in the Via box or added with right-click → Add as stop.
+  The route visits them in the listed order; ↑ moves one up, × removes it. **Best order** reorders them for the fewest
+  jumps (exact up to 12 stops, a close approximation above). The map numbers them, and the squares of a stop are outlined.
+- Avoid list, kept on your device: single systems, whole constellations or regions (right-click → Avoid in routes: with the
+  constellation or region name), and all lowsec or all nullsec with one switch each. Clear all empties it.
 - Turnur and Thera links that fit your ship size can be used as shortcuts. Every wormhole step shows the
   signature to warp to: the entrance, the exit inside Thera and the arrival side. Copy as text keeps them.
 - **To Thera** sets Thera as the destination. The route ends at the nearest entrance that fits your
@@ -149,7 +154,7 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
   into the other.
 - Save a route and open it later to check it again with live data, or copy it as text. **Copy link** gives an
   address that opens the same route for anyone who clicks it; the system card has one for a single system.
-- The link carries the jump ship, JDC, wormhole size and avoided systems. Systems a link avoids count for that
+- The link carries the stops, jump ship, JDC, wormhole size and avoided systems. Systems a link avoids count for that
   route only until you add them to your own list. Copy as text ends with the same link.
 
 Under each route, *Systems on the route* lists every system with ESI's ship and capsule kills of the last hour and a link to its zKillboard page.
@@ -194,7 +199,7 @@ Turning the layer on opens the Live kills window; *Reading the map* at its top e
 | Roaming gang | Kills within 45 minutes that share two pilots (one, when both kills had at most two attackers) join one gang. A gang with kills in two or more systems is drawn as a path with an arrow; up to 10 that moved in the last 30 minutes |
 | Route warning | A gang on your route or within 3 jumps of it adds a red line to the route window |
 | Big kills | Kills over 1B ISK in their own tab; over 20B ISK they also stay in the alert list for 5 minutes |
-| Big fight alert | Optional: fights over 30 ships or 20B ISK |
+| Big fight alert | Optional: fights over a ship count (10 to 200) or an ISK value (5B to 300B) you pick, 30 ships or 20B ISK by default |
 
 ## Tracking and Discord alerts
 
@@ -222,8 +227,10 @@ the right panel and press Check. Chat logs work too: the speaker names are picke
 | Groups | By alliance, or by corporation when there is none, largest first. NPC corporations share one line |
 | Kills most in | For the three largest groups, the five systems with the most recent kills in zKillboard's stats. A click opens the system on the map |
 | Camps and ganks | How many of these pilots are on gate camp or gank killmails from the last hour, while Camps & ganks is on |
+| Lancers and jump freighter kills | Optional, a button under the groups: zKillboard's all-time stats for up to 60 pilots, one every 1.5 seconds. Lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first |
 
-Names go only to CCP's ESI to look up their affiliation and are not stored anywhere. Up to 2,000 names at a time.
+Names go to CCP's ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard.
+Nothing is stored. Up to 2,000 names at a time.
 
 ## Fight analysis
 
@@ -260,7 +267,8 @@ Light years between any two systems, and the range of each class at your Jump Dr
 There are two jump routes. Fewest jumps takes the fewest jumps, then the fewest stops where you can't
 dock, then the fewest light years. Station stops docks at every stop even if that costs jumps; where
 stations alone can't reach, it keeps the stops without one to the fewest possible. The stop list and the
-map follow the one you pick. Every stop shows its NPC stations.
+map follow the one you pick. Every stop shows its NPC stations. Stops set in the route window apply here too: each leg
+runs to the next stop, and a stop in highsec or Pochven, where no jump can land, is named in the window.
 
 | Option | Effect |
 |---|---|
@@ -269,7 +277,7 @@ map follow the one you pick. Every stop shows its NPC stations.
 | Other systems | Swaps a stop for another system in range of both neighbours; the pick stays pinned |
 | Dockable | NPC stations count by themselves. Citadel access isn't public: mark a system dockable, or count one coalition's sovereignty |
 | Launch system | Start in Pochven or Zarzakh, or in highsec with any ship but a jump freighter: the route first gates to a system where the drive starts, the one with the fewest jumps among those at most 5 gates past the nearest; Other launch systems compares gates and jumps for the rest. Gate camps and busy low/null systems on the gate leg get a warning tag; the pick does not change |
-| Gate in, then one jump | Start in highsec: the systems one jump from the destination, fewest gates first, with how many of those gates lead into lowsec or null and the same warnings. A jump freighter can also jump straight out of highsec |
+| Gate in, then one jump | The systems one jump from the first stop or the destination, fewest gates first, with how many of those gates lead into lowsec or null and the same warnings. A jump freighter in highsec gets the highsec systems it can reach through highsec gates only; it can also jump straight out of highsec. From lowsec or null the list appears when the target is 2 or more jumps away. **Jump from here** makes one the launch system |
 | E-cyno check | A lowsec or null system measured against every system on the gate routes; the ones beyond your jump range are listed with their distance |
 
 ![Jump planning](assets/demo-jump.gif)
@@ -330,7 +338,7 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 | Hubs | Sell, buy, margin, 7-day traded average, units per day, stock near the best price and a confidence rating, hub by hub |
 | Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |
 | Profit per jump | One load to each other hub in a Blockade Runner, Deep Space Transport, Freighter or Jump Freighter: jumps by gates (shortest or highsec only), through Thera and Turnur or by jump drive, then units, profit and how full the hold is |
-| Order book | Buy orders on the left, sell orders on the right, 10 each with more on request, bars for the cumulative quantity; a row opens jumps, location, range and expiry |
+| Order book | Buy orders on the left, sell orders on the right, 10 each with more on request, bars for the cumulative quantity; a row opens jumps, location, range and expiry. With login, your own orders are outlined and tagged Mine |
 | Price history | Daily average with the day's high and low, volume, and a table |
 
 ![Market](assets/demo-market.gif)
@@ -412,7 +420,7 @@ type or pick yourself. The EVE login button at the top opens CCP's own login pag
 | Jump fatigue time left | Type the time left as h:mm |
 | A route sent to the in-game autopilot as waypoints, or one system from the right-click menu | Copy the route as text |
 | Your recent kills and losses next to Fight analysis, matched to each fight | Game logs and zKillboard |
-| My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert you can turn off | Enter your price on an item page (up to 50, kept on this device) |
+| My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert you can turn off. Your orders are also marked in the order book | Enter your price on an item page (up to 50, kept on this device) |
 | Load my standings in Fees: standings toward each hub owner's corporation and faction for the broker fee (the standings permission is asked only from this button) | Type the standings in Fees |
 
 CCP asks you to approve eight permissions, listed in the login window: location, online status, current ship,
@@ -432,6 +440,7 @@ of the window opens CCP's list of authorized apps, where access can be removed a
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
 | ESI (CCP) | Character names pasted into Local intel | Only when you press Check |
+| zKillboard | Character IDs from Local intel, up to 60 | Only when you press the Lancer and jump freighter check |
 | CCP eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
@@ -473,7 +482,7 @@ then run `catseye`), or `CatsEye-<version>-linux-x86_64.AppImage` for other dist
 On Ubuntu 24.04 and later take the .deb: it installs the AppArmor profile Chromium's sandbox needs. The macOS and
 Linux hashes are in `SHA256SUMS-mac.txt` and `SHA256SUMS-linux.txt`.
 
-The badge in the top right says how old the map is: LIVE, then minutes or hours. Click it for the time each part of the map is from and the server time (EVE) and players online next to local time. If a download fails,
+The badge in the top right says how old the map is: LIVE, then minutes or hours. Click it for the server time (EVE) and players online next to local time, and for each part of the map: when it is from, where it comes from and how often it is fetched. The coalition list is rechecked every 5 minutes; its date changes when the list itself is edited. If a download fails,
 for example during ESI's daily downtime at 11:00 UTC, the map keeps the last data and says what failed.
 
 Live data follows each server's cache headers (EVE-Scout 5 minutes, ESI up to an hour). A refresh inside that
@@ -488,7 +497,7 @@ time sends nothing; after it, only a check whether anything changed.
 | CCP static data | Map, names, NPC stations, agents |
 | CCP image server | Item icons |
 | EVE Ref | Daily killmail archives |
-| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most |
+| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, Lancer and jump freighter history of pilots in local |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |

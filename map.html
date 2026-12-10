@@ -124,8 +124,11 @@
       <div class="ctx-title" id="ctxTitle"></div>
       <button type="button" role="menuitem" data-ctx="start"><span class="end-tag start" data-t="tag.start">Start</span><span data-t="ctx.start">Set as start</span></button>
       <button type="button" role="menuitem" data-ctx="goal"><span class="end-tag goal" data-t="tag.goal">Goal</span><span data-t="ctx.goal">Set as destination</span></button>
+      <button type="button" role="menuitem" data-ctx="stop" id="ctxStop"><span class="end-tag stop" data-t="tag.stop">Via</span><span id="ctxStopT">Add as stop</span></button>
       <button type="button" role="menuitem" data-ctx="wp" id="ctxWp" data-t="ctx.wp" hidden>Set destination in game</button>
       <button type="button" role="menuitem" data-ctx="avoid" id="ctxAvoid"></button>
+      <button type="button" role="menuitem" data-ctx="avoidC" id="ctxAvoidC"></button>
+      <button type="button" role="menuitem" data-ctx="avoidR" id="ctxAvoidR"></button>
       <button type="button" role="menuitem" data-ctx="dock" id="ctxDock"></button>
       <div class="ctx-bm"><span class="ctx-label" data-t="ctx.bm">Bookmark</span><div class="swatches" id="ctxSwatches"></div></div>
       <button type="button" role="menuitem" data-ctx="info" data-t="ctx.info">Show info</button>
@@ -187,6 +190,9 @@
       <div class="card-body">
         <div class="ends">
           <div class="end"><label class="end-tag start" for="startIn" data-t="tag.start">Start</label><div class="end-box"><input id="startIn" class="end-in" type="text" autocomplete="off" spellcheck="false" data-tp="endPh" placeholder="Type a name or right-click the map"><ul class="suggest" role="listbox" hidden></ul></div></div>
+          <ol class="stop-list" id="stopList" hidden></ol>
+          <div class="end stop-add"><label class="end-tag stop" for="stopIn" data-t="tag.stop">Via</label><div class="end-box"><input id="stopIn" class="end-in" type="text" autocomplete="off" spellcheck="false" data-tp="stopPh" placeholder="Add a stop: type a name or right-click the map"><ul class="suggest" role="listbox" hidden></ul></div></div>
+          <div class="stop-acts" id="stopActs" hidden></div>
           <div class="end"><label class="end-tag goal" for="goalIn" data-t="tag.goal">Goal</label><div class="end-box"><input id="goalIn" class="end-in" type="text" autocomplete="off" spellcheck="false" data-tp="endPh" placeholder="Type a name or right-click the map"><ul class="suggest" role="listbox" hidden></ul></div></div>
           <div class="end-actions">
             <button type="button" id="meFromBtn" data-t="me.from" hidden>From my location</button>
