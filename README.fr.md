@@ -272,7 +272,7 @@ carte suivent le trajet choisi. Chaque arrêt montre ses stations PNJ.
 
 | Option | Effet |
 |---|---|
-| Moins de sauts / Par stations | Le trajet affiché dans la liste et sur la carte ; l’autre reste sur la carte en trait pâle |
+| Moins de sauts / Par stations | Le trajet affiché dans la liste et sur la carte ; l’autre reste sur la carte en trait pâle. Tant que rien n’est choisi : Par stations pour un transport de fret hyperspatial, Moins de sauts pour les autres vaisseaux |
 | Éviter les arrêts à lanciers | Évite les arrêts où un supercuirassé lancier figurait sur une killmail ces 30 derniers jours (étiquette « Lancier N ») |
 | Autres systèmes | Remplace un arrêt par un autre système à portée de ses deux voisins ; le choix reste épinglé |
 | Amarrable | Les stations PNJ comptent d’office. L’accès aux citadelles n’est pas public : marquez un système comme amarrable ou comptez la souveraineté d’une coalition |
@@ -304,7 +304,7 @@ et highsec, lowsec ou nullsec. La fiche liste les stations PNJ qui ont ces agent
 système sélectionné, et les marque de losanges violets sur la carte. Une étiquette PL veut dire que la
 corporation de l’agent a son magasin PL dans la même station ; la division « Magasins PL » montre où dépenser
 les PL d’une corporation. Agents de base seulement : les agents d’histoire, de FW et d’événement ne sont pas
-inclus.
+inclus. Le bouton « Agents » dans « Calques » affiche ou masque les losanges.
 
 ## Guerre de faction
 

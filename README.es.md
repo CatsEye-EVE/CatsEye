@@ -267,7 +267,7 @@ siguen la ruta elegida. Cada parada muestra sus estaciones NPC.
 
 | Opción | Efecto |
 |---|---|
-| Menos saltos / Por estaciones | Qué ruta muestran la lista y el mapa; la otra queda en el mapa como una línea tenue |
+| Menos saltos / Por estaciones | Qué ruta muestran la lista y el mapa; la otra queda en el mapa como una línea tenue. Hasta que elijas una: Por estaciones para un carguero de salto, Menos saltos para otras naves |
 | Evitar paradas con lancers | Evita paradas donde un superacorazado lancer salió en una killmail en los últimos 30 días (etiqueta «Lancer N») |
 | Otros sistemas | Cambia una parada por otro sistema al alcance de ambos vecinos; la elección queda fijada |
 | Atracable | Las estaciones NPC cuentan por sí solas. El acceso a ciudadelas no es público: marca un sistema como atracable o cuenta la soberanía de una coalición |
@@ -298,7 +298,8 @@ Elige una división (seguridad, distribución, minería), un nivel, una facción
 o nullsec. La ficha lista las estaciones NPC con esos agentes, ordenadas por saltos desde el sistema
 seleccionado, y las marca con rombos violetas en el mapa. Una etiqueta PL indica que la corporación del agente
 tiene su tienda de PL en la misma estación; la división «Tiendas de PL» muestra dónde se pueden gastar los PL
-de una corporación. Solo agentes básicos: no se incluyen agentes de historia, de FW ni de eventos.
+de una corporación. Solo agentes básicos: no se incluyen agentes de historia, de FW ni de eventos. Los
+rombos se muestran u ocultan con el botón «Agentes» en «Capas».
 
 ## Guerra de facciones
 

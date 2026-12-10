@@ -42,7 +42,7 @@
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), hide: new Set(), cp: null,
+    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true, agents: true }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), hide: new Set(), cp: null,
     stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], capLaunch: 0, altOpen: -1, dock: new Set(), dockCoal: '',
     fwView: 'occ', fwPer: 'y', cyno: -1
   };
@@ -797,7 +797,7 @@
     if (m[1] === 'sys') { centerOn(a, 6); select(a); return true; }
     var o = {};
     parts.slice(1).forEach(function (p) { var kv = p.split('='); if (kv.length === 2) o[kv[0]] = kv[1]; });
-    if (o.s && SHIPS.some(function (x) { return x.id === o.s; })) { state.ship = o.s; save('ship', state.ship); $('ship').value = state.ship; }
+    if (o.s && SHIPS.some(function (x) { return x.id === o.s; })) { state.ship = o.s; save('ship', state.ship); $('ship').value = state.ship; stDefault(); }
     if (/^[0-5]$/.test(o.j || '')) { state.jdc = +o.j; save('jdc', state.jdc); $('jdc').value = String(state.jdc); }
     if (o.w === 'off' || /^[0-4]$/.test(o.w || '')) {
       state.whRoute = o.w !== 'off'; save('whRoute', state.whRoute); $('whRoute').checked = state.whRoute;
@@ -904,6 +904,7 @@
   }
   // own list plus the systems a shared route link avoids (those last for that route only)
   function avoided(id) { return state.avoid.has(id) || state.avoidLink.has(id); }
+  var avoidArm = 0;   // until this time the clear-all button asks for a second click
   function avoidAll() {
     if (!state.avoidLink.size) return state.avoid;
     var all = new Set(state.avoid);
@@ -1576,6 +1577,7 @@
     if (i >= 0 && tabMode()) setTool('info');
     gcRun();
     $('side').scrollTop = 0;
+    if (i >= 0) requestAnimationFrame(function () { var c = $('infoCard'); if (!c.hidden) pageReveal(c, 190); });
     draw();
     navLater();
   }
@@ -1698,6 +1700,8 @@
         '<span class="co-note">' + esc(note) + '</span></button>';
     }).join('');
   }
+  // until the pilot picks one, a jump freighter starts on station stops and other ships on fewest jumps
+  function stDefault() { var p = load('stOnly', null); state.stOnly = p == null ? state.ship === 'jf' : !!p; }
   function setCapOpt(key) {
     var dock = key === 'dock';
     if (dock === state.stOnly) return;
@@ -1725,6 +1729,7 @@
   function setLayer(layer, on) {
     state.layers[layer] = on; save('layers', state.layers);
     document.querySelectorAll('.layer').forEach(function (b) { b.setAttribute('aria-pressed', String(!!state.layers[b.dataset.layer])); });
+    if (layer === 'agents') { draw(); return; }
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
     if (layer === 'kills') { gcRun(); warUpdate(); if (!on) openLivePop(-1); }
   }
@@ -3394,7 +3399,7 @@
   // ---------- panel ----------
   function openCard(key) { if (tabMode()) { setTool(key); return; } var d = cardOf(key); if (d) d.open = true; }
   // a map mode or layer with a window of its own opens that window when it is switched on
-  var MODE_CARD = { fw: 'fw', ins: 'fw', bm: 'bm' }, LAYER_CARD = { kills: 'live', camp: 'camp', poch: 'wh' };
+  var MODE_CARD = { fw: 'fw', ins: 'fw', bm: 'bm' }, LAYER_CARD = { kills: 'live', camp: 'camp', poch: 'wh', agents: 'agents' };
   function showCard(key) {
     var d = cardOf(key);
     if (!d || d.hidden || d.classList.contains('ui-off')) return;
@@ -3482,6 +3487,7 @@
     $('app').classList.toggle('lay-b', wide);
     $('lpanel').hidden = !wide; ctl.hidden = wide;
     applyTool();
+    pageMode();
   }
   function applyTool() {
     if (!tabMode()) { syncNav(); return; }
@@ -3693,7 +3699,8 @@
     $('measureSum').textContent = sum;
     renderJf(); renderCyno();
     var av = Array.from(state.avoid).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
-    $('avoidBox').innerHTML = '<div class="avoid-head">' + esc(t('avoidTitle')) + (av.length ? ' <span>' + av.length + '</span>' : '') + '</div>' +
+    $('avoidBox').innerHTML = '<div class="avoid-head">' + esc(t('avoidTitle')) + (av.length ? ' <span>' + av.length + '</span>' +
+      ' <button type="button" class="link avoid-clear" data-avoid-clear>' + esc(t(Date.now() < avoidArm ? 'avoidClearSure' : 'avoidClear')) + '</button>' : '') + '</div>' +
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
         return '<span class="avoid-chip">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
       }).join('') + '</div>' : tipHtml(t('avoidNone'))) + avoidLinkHtml();
@@ -3759,7 +3766,7 @@
     var coList = [[0, t('af.any')]].concat(Object.keys(corps).filter(function (c) { var f = sysInfo.co[c][CO_FA]; return !af.fa || (f >= 0 && sysInfo.fa[f][0] === af.fa); })
       .map(function (c) { return [sysInfo.co[c][CO_ID], tr(sysInfo.co[c])]; }).sort(function (p, q) { return p[1].localeCompare(q[1]); }));
     if (!coList.some(function (c) { return c[0] === af.co; })) af.co = 0;
-    afSearch();
+    afSearch(); afLayer();
     var dvList = sysInfo.dv.map(function (n, k) { return [k, tr(n)]; }).concat([[3, t('af.lpOnly')]]);
     var lvList = [1, 2, 3, 4, 5].map(function (n) { return [n, 'L' + n]; });
     var secList = [['all', t('af.any')], ['hi', t('af.hi')], ['lo', t('af.lo')], ['null', t('af.null')]];
@@ -3791,17 +3798,20 @@
       var k = el.dataset.af;
       af[k] = k === 'lp' ? el.checked : k === 'sec' ? el.value : +el.value;
       if (k === 'fa') af.co = 0;
-      save('agentFind', af); afMore = 20; renderAgents(); draw();
+      save('agentFind', af); afMore = 20; afShow(); renderAgents(); draw();
     }
   }
   function onAgentClick(e) {
     var go = e.target.closest('[data-af-go]'), more = e.target.closest('[data-af-more]'), here = e.target.closest('[data-af-here]');
     if (go) { var i = +go.dataset.afGo; centerOn(i, 4); select(i); }
     else if (more) { afMore += 40; renderAgents(); }
-    else if (here) { afFrom = state.sel; afMore = 20; renderAgents(); draw(); }
+    else if (here) { afFrom = state.sel; afMore = 20; afShow(); renderAgents(); draw(); }
   }
-  function afMarks() {   // result systems on the map while the finder is open
-    if (!af || !afHits.length || !$('agentCard').open) return [];
+  // results stay on the map under the Agents layer, which appears once a search has hits
+  function afLayer() { $('agLayer').hidden = !afHits.length; }
+  function afShow() { if (!state.layers.agents) setLayer('agents', true); }
+  function afMarks() {
+    if (!af || !afHits.length || !state.layers.agents) return [];
     var seen = {}, out = [];
     afHits.forEach(function (h) { if (!seen[h.i]) { seen[h.i] = 1; out.push(h.i); } });
     return out;
@@ -4160,7 +4170,7 @@
       '</div></details>';
   }
   function renderInfo() {
-    var card = $('infoCard');
+    var card = $('infoCard'), side = $('side'), keep = side.scrollTop;   // live updates redraw the card in place
     if (state.sel < 0) { card.hidden = true; toolSync(); return; }
     var s = S[state.sel], c = cons[s.c], g = regions[s.r], mine = bmOf(s.i);
     $('infoTitle').innerHTML = (mine ? '<span class="sw-inline" style="background:' + mine.c + '"></span>' : '') + esc(nm(s)) + ' ' + secBadge(s.ds);
@@ -4262,6 +4272,7 @@
     $('info').innerHTML = h;
     card.hidden = false; toolSync();
     renderFac(s); renderZ(s);
+    if (side.scrollTop !== keep) side.scrollTop = keep;
     var memo = $('bmMemo');
     if (memo) memo.addEventListener('change', function () { bmMemo(s.i, memo.value); });
     $('gateSel').addEventListener('change', function () {
@@ -4529,6 +4540,7 @@
     $('app').classList.toggle('v-mkt', curView === 'mkt');
     document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === curView)); });
     $('mkt').hidden = curView !== 'mkt';
+    pageMode();
     if (curView === 'mkt') window.WCMktView.show();
     else { if (window.WCMktView) window.WCMktView.hide(); resize(); draw(); }
     if (feedReady) gcRun();
@@ -4684,7 +4696,7 @@
   }
   // ---------- screen layout: map modes, layers and side cards turned off by the viewer (wcmap:hideUi) ----------
   var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'camp', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'pvp', 'legend'];
-  var LAYER_DEFAULT = { turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true };
+  var LAYER_DEFAULT = { turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true, agents: true };
   var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
   var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
   var uiOff = new Set();
@@ -4706,6 +4718,7 @@
   function applyUi() {
     document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
     document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
+    $('agLayer').classList.toggle('ui-off', uiOff.has('card:agents'));
     $('lpLayers').classList.toggle('ui-off', UI_LAYERS.every(function (l) { return uiOff.has('layer:' + l); }));
     document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', uiOff.has('card:' + d.dataset.key) || (d.dataset.key === 'fw' && !fwOn())); });
     toolSync();
@@ -4827,7 +4840,7 @@
   function meShip() {
     loadShips().then(function () {
       var r = shipN && shipN[me.ship], D = window.WC_SHIPS, g = r && D ? D.g[r[1]][0] : 0, k = JUMP_GROUP[g];
-      if (k && state.ship !== k) { state.ship = k; save('ship', k); $('ship').value = k; recompute(); renderInfo(); }
+      if (k && state.ship !== k) { state.ship = k; save('ship', k); $('ship').value = k; stDefault(); recompute(); renderInfo(); }
       renderSso(); renderMeUi();
     });
   }
@@ -5387,8 +5400,24 @@
     if (side.classList.contains('collapsed') === collapsed) return;
     side.classList.toggle('collapsed', collapsed);
     btn.textContent = collapsed ? t('sheet.open') : t('sheet.fold'); btn.setAttribute('aria-expanded', String(!collapsed));
+    if (!collapsed) pageReveal(side, 220);
     setTimeout(resize, 0);
     navLater();
+  }
+  // Phone map view: the map keeps a fixed height and the panel continues below it, so the page scrolls instead
+  // of the map shrinking. --bar-h and --peek size the map; the rest is CSS (html.m-page).
+  function pageMode() {
+    var on = phoneSheet() && curView !== 'mkt', root = document.documentElement;
+    root.classList.toggle('m-page', on);
+    if (!on) return;
+    root.style.setProperty('--bar-h', document.querySelector('.bar').offsetHeight + 'px');
+    root.style.setProperty('--peek', ($('sheetToggle').offsetHeight + 28) + 'px');
+  }
+  // scrolls the page just enough to show the first `span` px of el, the bar going first and then the map
+  function pageReveal(el, span) {
+    if (!document.documentElement.classList.contains('m-page')) return;
+    var r = el.getBoundingClientRect(), need = Math.min(r.top + Math.min(span, r.height) - innerHeight, r.top - innerHeight * 0.45);
+    if (need > 0) window.scrollBy({ top: need, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function bindUi() {
     document.querySelectorAll('.mode').forEach(function (b) {
@@ -5438,7 +5467,7 @@
     });
     var shipSel = $('ship'), jdc = $('jdc'), whRoute = $('whRoute'), whSize = $('whSize');
     whRoute.checked = state.whRoute; $('hourSel').value = state.hour;
-    shipSel.addEventListener('change', function () { state.ship = shipSel.value; save('ship', state.ship); recompute(); renderInfo(); });
+    shipSel.addEventListener('change', function () { state.ship = shipSel.value; save('ship', state.ship); stDefault(); recompute(); renderInfo(); });
     jdc.addEventListener('change', function () { state.jdc = +jdc.value; save('jdc', state.jdc); recompute(); renderInfo(); });
     whRoute.addEventListener('change', function () { state.whRoute = whRoute.checked; save('whRoute', state.whRoute); recompute(); });
     var noLz = $('noLancer');
@@ -5466,6 +5495,10 @@
       if (del) { bmRemove(+del.dataset.bmDel); return; }
       var adel = e.target.closest('[data-avoid-del]');
       if (adel) { toggleAvoid(+adel.dataset.avoidDel); renderInfo(); return; }
+      if (e.target.closest('[data-avoid-clear]')) {   // a second click within 4 s clears the whole list
+        if (Date.now() >= avoidArm) { avoidArm = Date.now() + 4000; renderMeasure(state.cp); setTimeout(function () { renderMeasure(state.cp); }, 4050); return; }
+        avoidArm = 0; state.avoid.clear(); bmChanged(); recompute(); renderInfo(); return;
+      }
       if (e.target.closest('#avoidKeep')) {
         state.avoidLink.forEach(function (id) { state.avoid.add(id); });
         state.avoidLink.clear(); bmChanged(); recompute(); renderInfo(); return;
@@ -5566,6 +5599,7 @@
       else if (e.target.closest('[data-fold-all]')) foldAll();
     });
     if (window.ResizeObserver) new ResizeObserver(syncNav).observe($('sideNav'));
+    if (window.ResizeObserver) new ResizeObserver(pageMode).observe(document.querySelector('.bar'));
     initGrip();
     $('agentCard').addEventListener('toggle', function () { renderAgents(); draw(); });
     $('agentBox').addEventListener('change', onAgentBox);
@@ -5609,7 +5643,7 @@
     state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
     state.layers = Object.assign({}, LAYER_DEFAULT, load('layers', {}));
     state.whRoute = load('whRoute', true); state.whSize = load('whSize', 0);
-    state.stOnly = !!load('stOnly', false);
+    stDefault();
     state.fwView = load('fwView', 'occ') === 'ins' ? 'ins' : 'occ'; state.fwPer = load('fwPer', 'y') === 'w' ? 'w' : 'y';
     state.noLancer = !!load('noLancer', false);
     state.dock = new Set(load('dock', []));

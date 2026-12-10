@@ -87,7 +87,7 @@
         'In the jump route window, pick your ship class (dreadnought, carrier and force auxiliary, jump freighter and others) and your Jump Drive Calibration level.',
         'Type the start and the destination in the route window, or set them with a right-click.',
         'Pochven and Zarzakh block jump drives, and so does highsec for every ship except jump freighters: a jump freighter jumps straight out of highsec and only can\'t jump into it. Otherwise the route opens with a <b>launch system</b> to reach by gates: the one with the fewest jumps among those at most 5 gates past the nearest, and <b>Other launch systems</b> lists gates against jumps for the rest. Gate camps and busy low/null systems on the way (100+ characters on killmails in 7 days, or 5+ losses in the last hour) get a warning tag; the pick itself stays as chosen.',
-        'Two routes appear side by side. <b>Fewest jumps</b> takes the fewest jumps; <b>Station stops</b> docks at every stop.',
+        'Two routes appear side by side. <b>Fewest jumps</b> takes the fewest jumps; <b>Station stops</b> docks at every stop. Until you pick one, a jump freighter gets Station stops and other ships Fewest jumps.',
         '<b>Other systems</b> next to a stop swaps it for another system in range of both neighbours.',
         '<b>Gate in, then one jump</b>: when the start is in highsec, the window lists the systems one jump from the destination, fewest gates first, with how many of those gates lead into lowsec or null and warnings for camps and busy systems. A jump freighter can compare this with the direct jump route above.',
         '<b>E-cyno check</b>: type a lowsec or null system and every system on the gate routes is measured against your jump range from it. Systems out of range are listed with their distance.'
@@ -118,7 +118,7 @@
     { id: 'agents', h: 'Finding agents',
       steps: [
         'In the Agent Finder window, pick a division (security, distribution, mining), a level, a faction or corporation, and highsec, lowsec or nullsec.',
-        'Matching NPC stations are listed nearest first from the selected system and marked on the map with violet diamonds.',
+        'Matching NPC stations are listed nearest first from the selected system and marked on the map with violet diamonds. The <b>Agents</b> button under Layers turns the diamonds on and off.',
         'An LP tag means the agent\'s corporation has its LP store in the same station. Switch the division to <b>LP stores</b> to look only for places to spend LP.'
       ],
       ex: 'Level 4 security agents of the Caldari State in highsec: 104 stations.',

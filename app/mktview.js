@@ -338,8 +338,22 @@
       var before = x ? s.charAt(x - 1) : '';
       if (!x || before === '\u0001') a.push(k); else if (/[\s\-(']/.test(before)) b.push(k); else c.push(k);
     }
-    var shorter = function (p, r) { return I.n[p].length - I.n[r].length || p - r; };
-    return a.sort(shorter).concat(b.sort(shorter), c.sort(shorter)).slice(0, 12);
+    // within each match class: items traded in The Forge first (heat.json, ISK a day), collectibles and blueprints last
+    var rank = searchRank(), order = function (p, r) {
+      return (rank[I.t[p][0]] || 0) - (rank[I.t[r][0]] || 0) || I.n[p].length - I.n[r].length || p - r;
+    };
+    return a.sort(order).concat(b.sort(order), c.sort(order)).slice(0, 30);
+  }
+  // market groups sorted after everything else: blueprints, apparel, special edition assets, personalization, ship SKINs
+  var SEARCH_LAST = { 2: 1, 1396: 1, 1659: 1, 3628: 1, 1954: 1 }, rankMap = null, rankHeat = null;
+  function searchRank() {
+    if (rankMap && rankHeat === heat) return rankMap;
+    var m = {}, topOf = I.g.map(function (g) { return g; });
+    for (var k = 0; k < I.g.length; k++) if (I.g[k][1] >= 0) topOf[k] = topOf[I.g[k][1]];   // parents come first
+    I.t.forEach(function (r) { if (SEARCH_LAST[topOf[r[1]][0]]) m[r[0]] = 1e6; });
+    if (heat) heat.t.forEach(function (r, n) { m[r[0]] = n - 1e4; });
+    rankHeat = heat; rankMap = m;
+    return m;
   }
   var sugg = [], sIdx = 0;
   function showSuggest() {
@@ -350,6 +364,8 @@
         '<span class="sname">' + esc(itemName(k)) + '</span><span class="smeta">' + esc(groupName(I.t[k][1])) + '</span></li>';
     }).join('');
     ul.hidden = false;
+    var on = ul.querySelector('li.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
 
   // ---------- skeleton ----------

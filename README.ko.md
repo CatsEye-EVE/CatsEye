@@ -255,7 +255,7 @@ JAO-735로 워프하고, 아이스터의 QOF-456으로 나옵니다. 하이섹 �
 
 | 옵션 | 효과 |
 |---|---|
-| 최소 점프 / 정거장 경유 | 경유지 목록과 지도에 보여 줄 경로. 다른 하나는 지도에 흐린 선으로 남음 |
+| 최소 점프 / 정거장 경유 | 경유지 목록과 지도에 보여 줄 경로. 다른 하나는 지도에 흐린 선으로 남음. 직접 고르기 전에는 점프 프레이터는 정거장 경유, 다른 함선은 최소 점프 |
 | 랜서 드레드노트가 나온 곳은 경유 안 함 | 최근 30일 킬메일에 랜서가 낀 경유지("랜서 N" 표시)를 피함 |
 | 다른 곳 | 앞뒤 둘 다 닿는 다른 항성계로 바꾸고 고정 |
 | 도킹 가능 | NPC 정거장은 자동으로 셈. 시타델 권한은 공개 정보가 아니라서 직접 표시하거나 코얼리전 하나의 소버를 통째로 도킹 가능으로 봄 |
@@ -285,7 +285,8 @@ JAO-735로 워프하고, 아이스터의 QOF-456으로 나옵니다. 하이섹 �
 분야(시큐리티·보급·채굴), 레벨, 팩션이나 콥, 하이섹·로섹·널섹을 고르면 그 에이전트가 있는 NPC 정거장을
 선택한 항성계에서 가까운 순으로 보여 주고, 지도에 보라색 마름모로 표시합니다. 같은 정거장에 그 콥 LP 상점이
 있으면 LP 표시가 붙습니다. 분야를 "LP 상점"으로 고르면 그 콥 LP를 쓸 수 있는 정거장만 나옵니다. 일반
-에이전트만 찾고, 스토리라인·팩션워페어·이벤트 에이전트는 빠집니다.
+에이전트만 찾고, 스토리라인·팩션워페어·이벤트 에이전트는 빠집니다. 지도 표시는 왼쪽 레이어의 "에이전트"로 끄고
+켤 수 있습니다.
 
 ## 팩션워페어
 
@@ -504,4 +505,4 @@ npm run dist          # release/CatsEye-<버전>.exe, -win.zip
 
 EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
 All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all
-associated logos and designs are the intellectual property of CCP hf. CCP와 관계없는 팬 제작 도구입니다.
+associated logos and designs are the intellectual property of CCP hf. 이브 온라인 공식 프로그램이 아닌 팬 제작 도구입니다.

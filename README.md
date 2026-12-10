@@ -264,7 +264,7 @@ map follow the one you pick. Every stop shows its NPC stations.
 
 | Option | Effect |
 |---|---|
-| Fewest jumps / Station stops | Which route the stop list and the map show; the other stays on the map as a faint line |
+| Fewest jumps / Station stops | Which route the stop list and the map show; the other stays on the map as a faint line. Until you pick one: Station stops for a jump freighter, Fewest jumps for other ships |
 | Skip Lancer stops | Avoids stops where a Lancer Dreadnought was on a killmail in the last 30 days (the "Lancer N" tag) |
 | Other systems | Swaps a stop for another system in range of both neighbours; the pick stays pinned |
 | Dockable | NPC stations count by themselves. Citadel access isn't public: mark a system dockable, or count one coalition's sovereignty |
@@ -295,7 +295,8 @@ Pick a division (security, distribution, mining), a level, a faction or corporat
 lowsec or nullsec. The card lists the NPC stations with those agents, sorted by jumps from the
 selected system, and marks them with violet diamonds on the map. An LP tag means the agent's corporation
 has its LP store in the same station; the "LP stores" division lists where a corporation's LP can be
-spent. Basic agents only: storyline, FW and event agents are not included.
+spent. Basic agents only: storyline, FW and event agents are not included. The Agents button under Layers
+turns the diamonds on and off.
 
 ## Faction warfare
 

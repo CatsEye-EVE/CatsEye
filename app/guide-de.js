@@ -87,7 +87,7 @@
         'Im Fenster Sprungroute die Schiffsklasse (Dreadnought, Trägerschiff und Truppenunterstützer, Sprung-Frachter und andere) und die Stufe von Jump Drive Calibration wählen.',
         'Start und Ziel im Routenfenster eintippen oder per Rechtsklick setzen.',
         'In Pochven und Zarzakh startet kein Sprungantrieb, im Highsec auch nicht, außer bei Sprung-Frachtern: Ein Sprung-Frachter springt direkt aus dem Highsec, nur nicht hinein. Sonst beginnt die Route mit einem <b>Startsystem</b>, das man per Tor erreicht: unter den Systemen höchstens 5 Tore hinter dem nächsten das mit den wenigsten Sprüngen. <b>Andere Startsysteme</b> stellt Tore und Sprünge gegenüber. Gatecamps und belebte Low/Null-Systeme unterwegs (100+ Charaktere auf Killmails in 7 Tagen oder 5+ Verluste in der letzten Stunde) bekommen eine Warnung; die Wahl selbst bleibt.',
-        'Zwei Routen erscheinen nebeneinander. <b>Wenigste Sprünge</b> nimmt die wenigsten Sprünge; <b>Über Stationen</b> dockt an jedem Stopp an.',
+        'Zwei Routen erscheinen nebeneinander. <b>Wenigste Sprünge</b> nimmt die wenigsten Sprünge; <b>Über Stationen</b> dockt an jedem Stopp an. Bis zur eigenen Wahl zeigt ein Sprung-Frachter Über Stationen, andere Schiffe Wenigste Sprünge.',
         '<b>Andere Systeme</b> neben einem Stopp ersetzt ihn durch ein System in Reichweite beider Nachbarn.',
         '<b>Per Tor hin, dann ein Sprung</b>: Liegt der Start im Highsec, zeigt das Fenster die Systeme einen Sprung vom Ziel entfernt, die mit den wenigsten Toren zuerst, wie viele dieser Tore in Low oder Null führen und Warnungen zu Camps und belebten Systemen. Sprung-Frachter vergleichen das mit der direkten Sprungroute oben.',
         '<b>Notfall-Cyno prüfen</b>: Ein Low- oder Nullsec-System eintippen, dann wird jedes System der Torrouten an der Sprungreichweite von dort gemessen. Systeme außer Reichweite stehen mit ihrer Entfernung da.'
@@ -118,7 +118,7 @@
     { id: 'agents', h: 'Agenten finden',
       steps: [
         'In der Agentensuche Abteilung (Sicherheit, Vertrieb, Bergbau), Stufe, Fraktion oder Corporation sowie Highsec, Lowsec oder Nullsec wählen.',
-        'Passende NPC-Stationen stehen nach Nähe zum gewählten System sortiert in der Liste und als violette Rauten auf der Karte.',
+        'Passende NPC-Stationen stehen nach Nähe zum gewählten System sortiert in der Liste und als violette Rauten auf der Karte. Der Knopf <b>Agenten</b> unter „Ebenen“ schaltet die Rauten ein und aus.',
         'Ein LP-Etikett heißt, dass der LP-Shop der Corporation des Agenten in derselben Station ist. Die Abteilung <b>LP-Shops</b> sucht nur Orte zum Ausgeben von LP.'
       ],
       ex: 'Sicherheitsagenten der Stufe 4 des Caldari State im Highsec: 104 Stationen.',

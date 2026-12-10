@@ -270,7 +270,7 @@ Stoppliste und Karte folgen der gewählten Route. Jeder Stopp zeigt seine NPC-St
 
 | Option | Wirkung |
 |---|---|
-| Wenigste Sprünge / Über Stationen | Welche Route Stoppliste und Karte zeigen; die andere bleibt als blasse Linie auf der Karte |
+| Wenigste Sprünge / Über Stationen | Welche Route Stoppliste und Karte zeigen; die andere bleibt als blasse Linie auf der Karte. Bis zur eigenen Wahl: Über Stationen für Sprung-Frachter, Wenigste Sprünge für andere Schiffe |
 | Lancer-Stopps auslassen | Meidet Stopps, an denen in den letzten 30 Tagen ein Lancer-Dreadnought auf einer Killmail war (Etikett „Lancer N“) |
 | Andere Systeme | Ersetzt einen Stopp durch ein anderes System in Reichweite beider Nachbarn; die Wahl bleibt fixiert |
 | Andockbar | NPC-Stationen zählen von selbst. Der Zugang zu Zitadellen ist nicht öffentlich: ein System als andockbar markieren oder die Souveränität einer Koalition zählen |
@@ -301,7 +301,8 @@ Abteilung (Sicherheit, Vertrieb, Bergbau), Stufe, Fraktion oder Corporation und 
 Nullsec wählen. Die Karte listet die NPC-Stationen mit diesen Agenten, sortiert nach Sprüngen vom gewählten
 System, und markiert sie mit violetten Rauten auf der Karte. Ein LP-Etikett heißt, dass die Corporation
 des Agenten ihren LP-Shop in derselben Station hat; die Abteilung „LP-Shops“ zeigt, wo man die LP einer
-Corporation ausgeben kann. Nur Basisagenten: Story-, FW- und Event-Agenten sind nicht enthalten.
+Corporation ausgeben kann. Nur Basisagenten: Story-, FW- und Event-Agenten sind nicht enthalten. Die
+Rauten schaltet der Knopf „Agenten“ unter „Ebenen“ ein und aus.
 
 ## Fraktionskrieg
 

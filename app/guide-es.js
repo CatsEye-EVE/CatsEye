@@ -87,7 +87,7 @@
         'En la ventana de ruta de salto, elige la clase de nave (superacorazado, portanaves y nave auxiliar, carguero de salto y otras) y tu nivel de Calibración de motor de salto.',
         'Escribe inicio y destino en la ventana de ruta o fíjalos con clic derecho.',
         'En Pochven y Zarzakh no arranca el motor de salto, y en highsec tampoco salvo en cargueros de salto: un carguero de salto salta directamente desde highsec y solo no puede saltar hacia highsec. Si no, la ruta empieza con un <b>punto de partida</b> al que se llega por portales: de los sistemas a no más de 5 portales del más cercano, el que deja menos saltos. <b>Otros puntos de partida</b> compara portales con saltos. Los gatecamps y los sistemas low/null movidos del camino (100+ personajes en killmails en 7 días o 5+ pérdidas en la última hora) llevan un aviso; la elección no cambia.',
-        'Aparecen dos rutas lado a lado. <b>Menos saltos</b> usa el menor número de saltos; <b>Por estaciones</b> atraca en cada parada.',
+        'Aparecen dos rutas lado a lado. <b>Menos saltos</b> usa el menor número de saltos; <b>Por estaciones</b> atraca en cada parada. Hasta que elijas una, un carguero de salto ve Por estaciones y las demás naves Menos saltos.',
         '<b>Otros sistemas</b> junto a una parada la cambia por otro sistema al alcance de ambos vecinos.',
         '<b>Por portales y un salto</b>: si el inicio está en highsec, la ventana muestra los sistemas a un salto del destino, primero los de menos portales, cuántos de esos portales pasan por low o null y avisos de gatecamps y sistemas movidos. Un carguero de salto puede compararlo con la ruta de salto directa de arriba.',
         '<b>Comprobar cyno de emergencia</b>: escribe un sistema low o null y cada sistema de las rutas por portales se mide contra tu alcance de salto desde allí. Los que quedan fuera aparecen con su distancia.'
@@ -118,7 +118,7 @@
     { id: 'agents', h: 'Buscar agentes',
       steps: [
         'En el buscador de agentes, elige una división (seguridad, distribución, minería), un nivel, una facción o corporación y highsec, lowsec o nullsec.',
-        'Las estaciones NPC que encajan salen de la más cercana a la más lejana desde el sistema seleccionado y se marcan en el mapa con rombos violetas.',
+        'Las estaciones NPC que encajan salen de la más cercana a la más lejana desde el sistema seleccionado y se marcan en el mapa con rombos violetas. El botón <b>Agentes</b> de «Capas» los muestra u oculta.',
         'La etiqueta PL indica que la tienda de PL de la corporación del agente está en la misma estación. La división <b>Tiendas de PL</b> busca solo sitios donde gastar PL.'
       ],
       ex: 'Agentes de seguridad de nivel 4 del Estado Caldari en highsec: 104 estaciones.',

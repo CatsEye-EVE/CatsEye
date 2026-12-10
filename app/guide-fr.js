@@ -87,7 +87,7 @@
         'Dans la fenêtre d’itinéraire de saut, choisissez la classe de vaisseau (dreadnought, porte-vaisseaux et auxiliaire d’armée, transport de fret hyperspatial et autres) et votre niveau d’Étalonnage du propulseur hyperspatial.',
         'Tapez le départ et la destination dans la fenêtre d’itinéraire, ou fixez-les par clic droit.',
         'Dans Pochven et à Zarzakh, le propulseur de saut ne démarre pas, en highsec non plus sauf pour les transports de fret hyperspatiaux : ils sautent directement depuis la highsec et ne peuvent seulement pas y entrer. Sinon, l’itinéraire commence par un <b>point de départ</b> à rejoindre par portails : parmi les systèmes à 5 portails au plus du plus proche, celui qui demande le moins de sauts. <b>Autres points de départ</b> compare portails et sauts. Les gatecamps et les systèmes low/null animés sur le trajet (100+ personnages sur des killmails en 7 jours, ou 5+ pertes dans la dernière heure) reçoivent un avertissement ; le choix reste le vôtre.',
-        'Deux trajets s’affichent côte à côte. <b>Moins de sauts</b> prend le moins de sauts ; <b>Par stations</b> s’amarre à chaque arrêt.',
+        'Deux trajets s’affichent côte à côte. <b>Moins de sauts</b> prend le moins de sauts ; <b>Par stations</b> s’amarre à chaque arrêt. Tant que rien n’est choisi, un transport de fret hyperspatial affiche Par stations et les autres vaisseaux Moins de sauts.',
         '<b>Autres systèmes</b> à côté d’un arrêt le remplace par un autre système à portée de ses deux voisins.',
         '<b>Par portails, puis un saut</b> : si le départ est en highsec, la fenêtre liste les systèmes à un saut de la destination, les plus proches en portails d’abord, avec le nombre de ces portails qui passent en low ou null et des avertissements pour les camps et systèmes animés. Un transport de fret hyperspatial peut comparer avec l’itinéraire de saut direct ci-dessus.',
         '<b>Vérifier le cyno de secours</b> : tapez un système low ou null, et chaque système des itinéraires par portails est mesuré par rapport à votre portée de saut depuis ce système. Ceux hors de portée sont listés avec leur distance.'
@@ -118,7 +118,7 @@
     { id: 'agents', h: 'Trouver des agents',
       steps: [
         'Dans la recherche d’agent, choisissez une division (sécurité, distribution, extraction minière), un niveau, une faction ou une corporation, et highsec, lowsec ou nullsec.',
-        'Les stations PNJ qui conviennent sont listées de la plus proche à la plus lointaine depuis le système sélectionné, et marquées sur la carte par des losanges violets.',
+        'Les stations PNJ qui conviennent sont listées de la plus proche à la plus lointaine depuis le système sélectionné, et marquées sur la carte par des losanges violets. Le bouton <b>Agents</b> dans « Calques » les affiche ou les masque.',
         'Une étiquette PL signifie que le magasin PL de la corporation de l’agent est dans la même station. La division <b>Magasins PL</b> ne cherche que les endroits où dépenser des PL.'
       ],
       ex: 'Agents de sécurité de niveau 4 de l’État caldari en highsec : 104 stations.',
