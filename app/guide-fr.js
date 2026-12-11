@@ -62,10 +62,10 @@
       steps: [
         'Dans le jeu, cliquez dans les résultats du D-scan et copiez tout avec Ctrl+A, Ctrl+C.',
         'Ouvrez <b>Intel D-scan</b> dans l’onglet <b>Utilitaires</b> et collez. Le résumé s’affiche tout de suite, sans bouton.',
-        'Les vaisseaux sont regroupés par classe, le groupe le plus nombreux en tête. Ceux à moins de 10 000 km comptent aussi dans la colonne <b>Sur grille</b>. Ce qui n’est pas un vaisseau est seulement compté, sous le tableau.',
+        'La vue <b>Par distance</b> s’affiche d’abord : moins de 500 km, 500–10 000 km (sur grille), moins de 1 UA, 1–5 UA, 5–14,3 UA et sans distance. Chaque tranche liste les classes de vaisseaux avec leur nombre et les noms des vaisseaux ; l’icône devant la classe est celle de la vue d’ensemble du jeu. <b>Par classe</b> affiche le tableau avec la colonne de grille.',
         'Capitaux, vaisseaux à bulle (dictors, HIC), vaisseaux cyno (force recons, black ops) et vaisseaux furtifs (bombardiers, covert ops) ont leur propre ligne d’alerte en haut.'
       ],
-      tip: 'Le texte collé est lu sur cet appareil uniquement et ne part nulle part. Les noms de vaisseaux s’affichent dans la langue de la page.' },
+      tip: 'Les lignes avec seulement un nom de vaisseau et une distance, comme « Nighthawk 133 km », sont aussi lues par le nom. Le texte collé est lu sur cet appareil uniquement et ne part nulle part. Les noms de vaisseaux s’affichent dans la langue de la page.' },
     { id: 'live', h: 'Kills et combats en direct',
       p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus. Le calque ouvre aussi la fenêtre <b>Kills en direct</b> ; <b>Lire la carte</b>, en haut, explique chaque marque.'],
       list: [
@@ -157,11 +157,12 @@
     { id: 'assets', h: 'Mes biens et transactions',
       steps: [
         'Connectez-vous, ouvrez l’onglet <b>Marché</b> et appuyez sur <b>Mes biens</b> à gauche. La première fois, un bouton <b>Se connecter avec accès aux biens et au portefeuille</b> apparaît : appuyez une fois par personnage et acceptez.',
-        'Les biens de tous les personnages connectés sont regroupés par lieu, la plus grande valeur estimée en tête. Les boutons de personnage en haut n’en montrent qu’un, et la recherche prend des noms d’objets et de lieux. Le nom d’un système l’ouvre sur la carte.',
-        '<b>Transactions</b> liste les achats et ventes au marché sur environ 30 jours, avec un filtre par sens et par personnage. Les soldes des portefeuilles sont additionnés en haut.',
+        'En haut s’affiche le patrimoine estimé : valeur des objets plus solde des portefeuilles, avec la variation depuis le dernier relevé. La courbe <b>Évolution du patrimoine</b> gagne un point chaque jour où la page est ouverte et couvre 7, 30 ou 90 jours. La barre <b>Répartition</b> à côté découpe le total par groupe du marché, lieu ou personnage.',
+        '<b>Par objet</b> additionne le même objet sur tous les lieux et affiche quantité, prix unitaire, valeur et part ; cliquez sur le nombre de lieux pour voir où il se trouve. <b>Par lieu</b> est la liste par station et structure. La recherche accepte un objet ou un lieu, et un nom de système l’ouvre sur la carte.',
+        '<b>Transactions</b> montre les ventes et les achats des 7 ou 30 derniers jours, le solde net et celui du portefeuille, avec des barres par jour : ventes au-dessus de la ligne, achats en dessous. <b>Par objet</b> donne l’achat moyen, la vente moyenne et la marge réalisée par objet ; <b>Opérations</b> regroupe les opérations par jour. ESI ne garde qu’environ 30 jours.',
         'Activez <b>Mes biens</b> dans <b>Calques</b> sur la carte : chaque système où vous avez des biens reçoit un carré doré et un montant comme 12.3B. La ligne <b>Mes biens</b> de la fiche système réduit la liste du marché à ce système.'
       ],
-      tip: 'Les valeurs utilisent les prix moyens de CCP, la même base que l’estimation de la fenêtre des biens du jeu. Les copies de plan comptent 0. Les biens dans une structure sans accès apparaissent comme une structure sans nom.' },
+      tip: 'Les valeurs utilisent les prix moyens de CCP, la même base que l’estimation de la fenêtre des biens du jeu. Les copies de plan comptent 0. Les biens dans une structure sans accès apparaissent comme une structure sans nom. L’évolution du patrimoine est enregistrée sur cet appareil seulement : un PC et un téléphone ont chacun leur courbe.' },
     { id: 'draw', h: 'Dessin et salons partagés',
       steps: [
         'Le crayon à gauche de la carte ouvre les outils de dessin. Les lignes et les flèches s’aimantent aux systèmes, et les dessins restent en place quand on déplace ou zoome.',

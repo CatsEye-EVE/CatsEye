@@ -68,13 +68,13 @@ JAO-735 にワープして、エイスターの QOF-456 に出ます。ハイセ
 | [追跡](https://catseye-eve.github.io/CatsEye/guide-ja.html#track) | キャラクター・コーポ・アライアンスがキルメールに出たら通知。ブラウザ、アプリ、Discordチャンネルで受け取れます |
 | [ローカル偵察](https://catseye-eve.github.io/CatsEye/guide-ja.html#intel) | ローカルを貼り付けると、アライアンス・コーポごとにまとめ、そのグループがよくキルしている場所と、ランサー攻城艦に乗る人・ジャンプドライブ搭載型輸送艦をキルした人を表示 |
 | [戦闘分析](https://catseye-eve.github.io/CatsEye/guide-ja.html#pvp) | 自分のゲームログを端末の中で読みます。双方向のダメージ、DPS、誰が誰を拘束したか、武器、命中の質、リペア |
-| [Dスキャン分析](https://catseye-eve.github.io/CatsEye/guide-ja.html#dscan) | Dスキャンを貼り付けると艦種ごとにまとめてグリッド内の数を数え、キャピタル・バブル艦・サイノ艦・隠密艦を警告します |
+| [Dスキャン分析](https://catseye-eve.github.io/CatsEye/guide-ja.html#dscan) | Dスキャンを貼り付けると距離の帯と艦種ごとにまとめ、ゲームの艦種アイコンを付けます。キャピタル・バブル・サイノ・隠密艦は別に警告します |
 | [キャピタルジャンプ](https://catseye-eve.github.io/CatsEye/guide-ja.html#jump) | 光年、艦種とスキル別の射程、ステーション優先のジャンプルート |
 | [システムカード](https://catseye-eve.github.io/CatsEye/guide-ja.html#system) | 惑星、NPC ステーションとサービス、ミッションエージェント、キルの多い時間帯、領有権の指数、Dotlan・zKillboard・EveWho へのリンク |
 | [エージェントファインダー](https://catseye-eve.github.io/CatsEye/guide-ja.html#agents) | レベル・勢力・部門で近いエージェントを探す、LP の使い道 |
 | [ファクションウォーフェア](https://catseye-eve.github.io/CatsEye/guide-ja.html#modes) | 占領ファクション、交戦中のシステム、勝利ポイントの変化、戦線の状況と義勇軍コーポ、海賊の反乱 |
 | [相場](https://catseye-eve.github.io/CatsEye/guide-ja.html#market) | 市場動向(ジタ売値の24時間急騰・急落、場中の約定急増、出来高急増、無機物指数、ISK総量、ジタ市場のヒートマップ)、5ハブの比較、板、価格履歴、手数料を引いたマージン、ジャンプあたり利益 |
-| [自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets) | ログインすると、全キャラクターの資産を場所ごとにCCPの平均価格で表示し、マーケットの取引履歴とソーラーシステムごとの資産額レイヤーを加えます |
+| [自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets) | ログインすると総資産の推定額と日ごとの推移、資産の構成を示し、資産をアイテム別・場所別にCCPの平均価格で整理します。マーケット取引履歴とソーラーシステムごとの資産額レイヤーもあります |
 | [一緒に描く](https://catseye-eve.github.io/CatsEye/guide-ja.html#draw) | マップ上の描画ツールと FC 向けの暗号化共有ルーム |
 | [ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login) | キャラクターの位置、艦船、スキル、ジャンプ疲労、キルメール、注文、資産、ウォレットを読み込み、ルートをゲームのオートパイロットへ送ります。自分の資産以外はログインなしでも使えます |
 | [ガイド](https://catseye-eve.github.io/CatsEye/guide-ja.html) | 各機能を実例つきで順に説明。マップ上部の **?** ボタンから開けます |
@@ -98,7 +98,7 @@ JAO-735 にワープして、エイスターの QOF-456 に出ます。ハイセ
 | ESI (CCP) | 追跡に入れた名前(IDを調べるため) | 追跡を押したときだけ |
 | 自分の Discord ウェブフック | 通知の文面(タイトル、システム、リンク) | 自分のウェブフックURLを入れた後、ページかアプリを開いている間だけ |
 | Web3Forms（api.web3forms.com）経由で evecatseye@gmail.com | 報告の本文と種類、キャラクター名とID、Cat's Eyeのバージョン、画面の言語、ウェブかアプリか、ブラウザ | 不具合報告で送信を押したときだけ |
-| どこにも送らない | 戦闘分析で開いたゲームログ、Dスキャン分析に貼り付けた内容 | 端末の中で読むだけ |
+| どこにも送らない | 戦闘分析で開いたゲームログ、Dスキャン分析に貼り付けた内容、自分の資産の1日ごとの合計 | 端末の中で読み、保存するだけ |
 | CCP (login.eveonline.com、esi.evetech.net) | ログインと、許可したキャラクター情報([ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)参照) | ログインした後だけ |
 
 設定、ブックマーク、保存したルート、描画はこの端末にだけ残ります。Web版はプログラムのファイルと最後のデータもブラウザに

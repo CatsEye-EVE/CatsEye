@@ -62,10 +62,10 @@
       steps: [
         'In the game, click into the d-scan results and copy them all with Ctrl+A, Ctrl+C.',
         'Open <b>D-scan intel</b> on the <b>Utility</b> tab and paste. The summary appears at once, no button needed.',
-        'Ships are grouped by hull class, the largest group first. Ships within 10,000 km also count in the <b>On grid</b> column. Anything that is not a ship is only counted, under the table.',
+        'The default view is <b>By distance</b>: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU, and no distance shown. Each band lists the hull classes with their counts and ship names, and the icon before a class is the class bracket from the game overview. <b>By hull class</b> shows the table with the on-grid column.',
         'Capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) get their own warning line at the top.'
       ],
-      tip: 'The paste is read on this device only and is sent nowhere. Ship names show in the page language.' },
+      tip: 'Lines with only a ship name and a distance, such as "Nighthawk 133km", are read by the ship name too. The paste is read on this device only and is sent nowhere. Ship names show in the page language.' },
     { id: 'live', h: 'Live kills and fights',
       p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost. Switching the layer on also opens the <b>Live kills</b> window; <b>Reading the map</b> at its top explains every mark.'],
       list: [
@@ -157,11 +157,12 @@
     { id: 'assets', h: 'My assets and transactions',
       steps: [
         'Log in, open the <b>Market</b> tab and press <b>My assets</b> on the left. The first time, a <b>Log in with asset and wallet access</b> button appears: press it once per character and approve.',
-        'The assets of every logged-in character are grouped by location, the highest estimated value first. The character buttons at the top show one pilot, and the search box takes item or place names. A system name opens that system on the map.',
-        '<b>Transactions</b> lists market buys and sells of roughly the last 30 days, with filters for direction and character. The wallet balances are added up at the top.',
+        'The top shows your estimated net worth: item value plus wallet balances, with the change since the last record. The <b>Net worth over time</b> chart below gains one point on each day this page is opened and shows 7, 30 or 90 days. The <b>Allocation</b> bar beside it splits the total by market group, location or character.',
+        '<b>By item</b> adds up the same item over every location and shows quantity, unit price, value and share; click the location count to see where it sits. <b>By location</b> is the list per station and structure. The search box takes an item or place name, and a system name opens that system on the map.',
+        '<b>Transactions</b> shows what you sold and bought over the last 7 or 30 days, the net and the wallet balance, with daily bars below: sales above the line, purchases under it. <b>By item</b> gives the average buy and sell prices and the realized margin per item; <b>Trades</b> lists the trades grouped by day. ESI keeps only about the last 30 days.',
         'Turn on <b>My assets</b> under <b>Layers</b> on the map and every system holding your assets gets a gold square and a value such as 12.3B. The <b>My assets</b> line in a system card narrows the market list to that system.'
       ],
-      tip: 'Values use CCP average prices, the same basis as the estimate in the game\'s asset window. Blueprint copies count as 0. Assets in a structure you cannot dock at show as a structure without a name.' },
+      tip: 'Values use CCP average prices, the same basis as the estimate in the game\'s asset window. Blueprint copies count as 0. Assets in a structure you cannot dock at show as a structure without a name. The net worth history is stored on this device only, so a PC and a phone build separate charts.' },
     { id: 'draw', h: 'Drawing and shared rooms',
       steps: [
         'The pen on the left of the map opens the drawing tools. Lines and arrows snap to systems, and drawings stay in place when you pan or zoom.',

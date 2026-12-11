@@ -62,10 +62,10 @@
       steps: [
         'En el juego, haz clic en los resultados del D-scan y cópialos todos con Ctrl+A, Ctrl+C.',
         'Abre <b>Intel de D-scan</b> en la pestaña <b>Utilidades</b> y pega. El resumen sale al momento, sin botón.',
-        'Las naves se agrupan por clase, la más numerosa primero. Las que están a menos de 10.000 km cuentan también en la columna <b>En grid</b>. Lo que no es nave solo se cuenta, bajo la tabla.',
+        'Primero aparece la vista <b>Por distancia</b>: hasta 500 km, 500–10.000 km (en grid), hasta 1 UA, 1–5 UA, 5–14,3 UA y sin distancia. Cada tramo muestra las clases de nave con su número y los nombres de las naves; el icono delante de la clase es el mismo que en la vista general del juego. <b>Por clase</b> muestra la tabla con la columna de grid.',
         'Capitales, naves de burbuja (dictors, HICs), naves de cyno (force recons, black ops) y naves encubiertas (bombarderos, covert ops) tienen su propia línea de aviso arriba.'
       ],
-      tip: 'Lo pegado se lee solo en este dispositivo y no se envía a ningún sitio. Los nombres de las naves salen en el idioma de la página.' },
+      tip: 'Las líneas con solo el nombre de la nave y la distancia, como «Nighthawk 133 km», también se leen por el nombre. Lo pegado se lee solo en este dispositivo y no se envía a ningún sitio. Los nombres de las naves salen en el idioma de la página.' },
     { id: 'live', h: 'Muertes y combates en vivo',
       p: ['El feed en vivo de zKillboard trae las muertes de jugadores de todo Nuevo Edén. Activa la capa <b>Muertes en vivo</b> y las muertes de la última hora aparecen como puntos en el mapa; una muerte nueva lanza un anillo desde su sistema. Cuanto más grande el punto, más ISK perdido. Al activar la capa se abre también la ventana <b>Muertes en vivo</b>; <b>Cómo leer el mapa</b>, arriba, explica cada marca.'],
       list: [
@@ -157,11 +157,12 @@
     { id: 'assets', h: 'Mis activos y transacciones',
       steps: [
         'Inicia sesión, abre la pestaña <b>Mercado</b> y pulsa <b>Mis activos</b> a la izquierda. La primera vez aparece <b>Iniciar sesión con acceso a activos y cartera</b>: púlsalo una vez por personaje y acepta.',
-        'Los activos de todos los personajes con sesión se agrupan por lugar, el de mayor valor estimado primero. Los botones de personaje de arriba muestran uno solo, y la búsqueda acepta nombres de objetos y lugares. El nombre de un sistema lo abre en el mapa.',
-        '<b>Transacciones</b> muestra compras y ventas en el mercado de unos 30 días, con filtro por tipo y personaje. Arriba se suman los saldos de cartera.',
+        'Arriba aparece el patrimonio estimado: valor de los objetos más el saldo de las carteras, con el cambio desde el último registro. El gráfico <b>Evolución del patrimonio</b> suma un punto cada día que se abre esta página y muestra 7, 30 o 90 días. La barra <b>Distribución</b> de al lado reparte el total por grupo de mercado, lugar o personaje.',
+        '<b>Por objeto</b> suma el mismo objeto de todos los lugares y muestra cantidad, precio unitario, valor y peso; pulsa el número de lugares para ver dónde está. <b>Por lugar</b> es la lista por estación y estructura. La búsqueda acepta un objeto o un lugar, y el nombre de un sistema lo abre en el mapa.',
+        '<b>Transacciones</b> muestra lo vendido y comprado en los últimos 7 o 30 días, el neto y el saldo de la cartera, con barras diarias debajo: ventas sobre la línea, compras bajo ella. <b>Por objeto</b> da la compra media, la venta media y el margen realizado de cada objeto; <b>Operaciones</b> agrupa las operaciones por día. ESI guarda solo unos 30 días.',
         'Activa <b>Mis activos</b> en <b>Capas</b> del mapa y cada sistema con activos tendrá un cuadrado dorado y una cifra como 12.3B. La línea <b>Mis activos</b> de la ficha del sistema reduce la lista del mercado a ese sistema.'
       ],
-      tip: 'Los valores usan los precios medios de CCP, la misma base que la estimación de la ventana de activos del juego. Las copias de plano cuentan 0. Los activos en una estructura sin acceso salen como estructura sin nombre.' },
+      tip: 'Los valores usan los precios medios de CCP, la misma base que la estimación de la ventana de activos del juego. Las copias de plano cuentan 0. Los activos en una estructura sin acceso salen como estructura sin nombre. La evolución del patrimonio se guarda solo en este dispositivo, así que el PC y el móvil tienen gráficos distintos.' },
     { id: 'draw', h: 'Dibujar y salas compartidas',
       steps: [
         'El lápiz a la izquierda del mapa abre las herramientas de dibujo. Las líneas y flechas se ajustan a los sistemas, y los dibujos se quedan en su sitio al mover o hacer zoom.',

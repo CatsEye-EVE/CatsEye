@@ -198,12 +198,12 @@
       var on = s.list.length > 0;
       el.hidden = kind === 'promo' && !on;
       el.setAttribute('aria-label', o.t(kind === 'promo' ? 'promo.label' : 'notice.tag'));
-      s.tag.textContent = o.t(kind === 'promo' ? 'promo.tag' : 'notice.tag');
+      s.tag.textContent = o.t(kind === 'promo' ? 'promo.tag' : 'notice.head');
       if (kind === 'notice') {
         var x = el.querySelector('.notice-x'), tab = el.querySelector('.notice-tab');
         x.title = o.t('notice.fold'); x.setAttribute('aria-label', o.t('notice.fold'));
         tab.title = o.t('notice.unfold');
-        tab.lastChild.textContent = o.t('notice.tag') + ' · ' + o.t('notice.log');
+        tab.lastChild.textContent = o.t('notice.head');
         el.classList.toggle('folded', s.folded);
         el.classList.toggle('empty', !on);
         tab.setAttribute('aria-expanded', String(!s.folded));

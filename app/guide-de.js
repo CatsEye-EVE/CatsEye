@@ -62,10 +62,10 @@
       steps: [
         'Im Spiel in die D-Scan-Ergebnisse klicken und mit Strg+A, Strg+C alles kopieren.',
         'Im Tab <b>Werkzeuge</b> das <b>D-Scan-Intel</b> öffnen und einfügen. Die Übersicht erscheint sofort, ohne Knopf.',
-        'Schiffe werden nach Klasse gruppiert, die größte Gruppe zuerst. Schiffe innerhalb von 10.000 km zählen zusätzlich in der Spalte <b>Im Grid</b>. Alles, was kein Schiff ist, wird unter der Tabelle nur gezählt.',
+        'Zuerst erscheint die Ansicht <b>Nach Entfernung</b>: bis 500 km, 500–10.000 km (im Grid), bis 1 AE, 1–5 AE, 5–14,3 AE und ohne Entfernung. Jeder Bereich zeigt die Schiffsklassen mit Anzahl und Schiffsnamen; das Symbol vor der Klasse ist dasselbe wie in der Übersicht des Spiels. <b>Nach Klasse</b> zeigt die Tabelle mit der Grid-Spalte.',
         'Capitals, Bubble-Schiffe (Dictors, HICs), Cyno-Schiffe (Force Recons, Black Ops) und Tarnschiffe (Bomber, Covert Ops) bekommen oben eine eigene Warnzeile.'
       ],
-      tip: 'Der eingefügte Text wird nur auf diesem Gerät gelesen und nirgends hingeschickt. Schiffsnamen erscheinen in der Sprache der Seite.' },
+      tip: 'Zeilen nur mit Schiffsname und Entfernung wie „Nighthawk 133 km“ werden ebenfalls über den Namen gelesen. Der eingefügte Text wird nur auf diesem Gerät gelesen und nirgends hingeschickt. Schiffsnamen erscheinen in der Sprache der Seite.' },
     { id: 'live', h: 'Live-Kills und Kämpfe',
       p: ['Der Live-Feed von zKillboard liefert Spielerkills aus ganz New Eden. Mit der Ebene <b>Live-Kills</b> erscheinen die Kills der letzten Stunde als Punkte auf der Karte; ein neuer Kill schickt einen Ring aus seinem System. Je größer der Punkt, desto mehr ISK gingen verloren. Mit der Ebene öffnet sich auch das Fenster <b>Live-Kills</b>; <b>Zeichen auf der Karte</b> oben darin erklärt jede Markierung.'],
       list: [
@@ -157,11 +157,12 @@
     { id: 'assets', h: 'Meine Assets und Transaktionen',
       steps: [
         'Anmelden, den Tab <b>Markt</b> öffnen und links <b>Meine Assets</b> drücken. Beim ersten Mal erscheint <b>Mit Asset- und Wallet-Zugriff anmelden</b>: einmal pro Charakter drücken und bestätigen.',
-        'Die Assets aller angemeldeten Charaktere stehen nach Ort gruppiert, der höchste Schätzwert zuerst. Die Charakterknöpfe oben zeigen einen Piloten, die Suche nimmt Artikel- und Ortsnamen. Ein Systemname öffnet das System auf der Karte.',
-        '<b>Transaktionen</b> zeigt Marktkäufe und -verkäufe der letzten etwa 30 Tage, filterbar nach Richtung und Charakter. Oben steht die Summe der Wallet-Guthaben.',
+        'Oben steht das geschätzte Gesamtvermögen: Wert der Gegenstände plus Wallet-Guthaben, dazu die Änderung seit dem letzten Eintrag. Der <b>Vermögensverlauf</b> darunter bekommt an jedem Tag, an dem die Seite geöffnet wird, einen Punkt und zeigt 7, 30 oder 90 Tage. Der Balken <b>Aufteilung</b> daneben teilt die Summe nach Marktgruppe, Ort oder Charakter.',
+        '<b>Nach Gegenstand</b> fasst gleiche Gegenstände aller Orte zusammen und zeigt Menge, Stückpreis, Schätzwert und Anteil; ein Klick auf die Zahl der Orte zeigt, wo sie liegen. <b>Nach Ort</b> ist die Liste pro Station und Struktur. Ins Suchfeld kommt ein Gegenstand oder Ort, ein Systemname öffnet das System auf der Karte.',
+        '<b>Transaktionen</b> zeigt Verkäufe und Käufe der letzten 7 oder 30 Tage, den Saldo und das Wallet-Guthaben, darunter Tagesbalken: Verkäufe über der Linie, Käufe darunter. <b>Nach Artikel</b> nennt den Ø-Kauf- und Ø-Verkaufspreis und die realisierte Spanne je Gegenstand, <b>Abschlüsse</b> listet die Geschäfte nach Tagen. ESI hält nur etwa die letzten 30 Tage.',
         'Unter <b>Ebenen</b> auf der Karte <b>Meine Assets</b> einschalten: Jedes System mit Assets bekommt ein goldenes Quadrat und einen Wert wie 12.3B. Die Zeile <b>Meine Assets</b> in der Systemkarte grenzt die Liste im Markt auf dieses System ein.'
       ],
-      tip: 'Die Werte beruhen auf CCP-Durchschnittspreisen, wie die Schätzung im Asset-Fenster des Spiels. Blaupausenkopien zählen 0. Assets in einer Struktur ohne Andockrecht erscheinen als Struktur ohne Namen.' },
+      tip: 'Die Werte beruhen auf CCP-Durchschnittspreisen, wie die Schätzung im Asset-Fenster des Spiels. Blaupausenkopien zählen 0. Assets in einer Struktur ohne Andockrecht erscheinen als Struktur ohne Namen. Der Vermögensverlauf wird nur auf diesem Gerät gespeichert, PC und Handy haben also getrennte Kurven.' },
     { id: 'draw', h: 'Zeichnen und geteilte Räume',
       steps: [
         'Der Stift links auf der Karte öffnet die Zeichenwerkzeuge. Linien und Pfeile rasten an Systemen ein, und Zeichnungen bleiben beim Verschieben und Zoomen an ihrem Platz.',

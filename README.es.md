@@ -70,13 +70,13 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 | [Seguimiento](https://catseye-eve.github.io/CatsEye/guide-es.html#track) | Personajes, corporaciones y alianzas que sigues: dónde aparecen en killmails, avisos en el navegador, la app o tu canal de Discord |
 | [Intel de local](https://catseye-eve.github.io/CatsEye/guide-es.html#intel) | Pega el local: pilotos por alianza y corporación, dónde matan más esos grupos y quién vuela lancers o mata cargueros de salto |
 | [Análisis de combate](https://catseye-eve.github.io/CatsEye/guide-es.html#pvp) | Tus propios registros de juego, leídos en tu dispositivo: daño en ambos sentidos, DPS, quién retuvo a quién, armas, calidad de impacto, reparaciones |
-| [Intel de D-scan](https://catseye-eve.github.io/CatsEye/guide-es.html#dscan) | Pega un D-scan: naves por clase, cuántas en grid, avisos de capitales y de naves de burbuja, de cyno y encubiertas |
+| [Intel de D-scan](https://catseye-eve.github.io/CatsEye/guide-es.html#dscan) | Pega un D-scan: naves por tramo de distancia y clase con los iconos de clase del juego, avisos de capitales y de naves de burbuja, de cyno y encubiertas |
 | [Saltos de capitales](https://catseye-eve.github.io/CatsEye/guide-es.html#jump) | Años luz, alcance por clase y habilidad, una ruta de salto por estaciones |
 | [Ficha del sistema](https://catseye-eve.github.io/CatsEye/guide-es.html#system) | Planetas, estaciones NPC, servicios, agentes de misión, horas de muertes, índices de soberanía, enlaces a Dotlan, zKillboard y EveWho |
 | [Buscador de agentes](https://catseye-eve.github.io/CatsEye/guide-es.html#agents) | Agentes por nivel, facción y división, los más cercanos primero, y dónde gastar PL |
 | [Guerra de facciones](https://catseye-eve.github.io/CatsEye/guide-es.html#modes) | Ocupantes, combates en curso, cambios en puntos de victoria, balance de los frentes y corporaciones de milicia, insurgencias piratas |
 | [Mercado](https://catseye-eve.github.io/CatsEye/guide-es.html#market) | Panorama del mercado con los mayores movimientos en 24 horas según el precio de venta en Jita, picos intradía, picos de volumen, índice de minerales, masa monetaria de ISK y mapa de calor de Jita, cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
-| [Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets) | Con sesión: los activos de todos los personajes por lugar a precios medios de CCP, transacciones de mercado y una capa del mapa con el valor por sistema |
+| [Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets) | Con sesión: patrimonio con evolución diaria y distribución, activos por objeto o lugar a precios medios de CCP, transacciones de mercado por objeto y día, y una capa del mapa con el valor por sistema |
 | [Dibujar juntos](https://catseye-eve.github.io/CatsEye/guide-es.html#draw) | Herramientas de dibujo sobre el mapa y salas cifradas para FC |
 | [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) | Ubicación, nave, habilidades, fatiga de salto, killmails, órdenes, activos y cartera leídos del personaje, rutas al piloto automático del juego. Sin sesión todo funciona igual salvo Mis activos |
 | [Guía](https://catseye-eve.github.io/CatsEye/guide-es.html) | Cada parte paso a paso con ejemplos reales. El botón **?** de arriba del mapa la abre |
@@ -100,7 +100,7 @@ si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.
 | ESI (CCP) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
 | Tu webhook de Discord | Texto del aviso: título, sistema y un enlace | Solo después de pegar tu propia URL de webhook, mientras la página o la app están abiertas |
 | Web3Forms (api.web3forms.com), por correo a evecatseye@gmail.com | Tu informe y su tipo, nombre e ID del personaje, versión de Cat's Eye, idioma de la página, web o app, navegador | Solo al pulsar Enviar en Informar de un error |
-| A ningún sitio | Registros de juego abiertos en Análisis de combate, D-scans pegados | Se leen solo en tu dispositivo |
+| A ningún sitio | Registros de juego abiertos en Análisis de combate, D-scans pegados, los totales diarios de Mis activos | Se leen y se guardan solo en tu dispositivo |
 | CCP (login.eveonline.com, esi.evetech.net) | Inicio de sesión y los datos del personaje que permitiste: ver [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) | Solo después de iniciar sesión |
 
 Los ajustes, marcadores, rutas guardadas y dibujos se quedan en tu dispositivo. La versión web también guarda

@@ -72,13 +72,13 @@ calcul du tableau.
 | [Suivi](https://catseye-eve.github.io/CatsEye/guide-fr.html#track) | Personnages, corporations et alliances suivis : où ils apparaissent sur des killmails, alertes dans le navigateur, l’app ou votre salon Discord |
 | [Intel du local](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel) | Collez le local : pilotes par alliance et corporation, où ces groupes tuent le plus, et qui vole en lancier ou tue des transports de fret hyperspatiaux |
 | [Analyse de combat](https://catseye-eve.github.io/CatsEye/guide-fr.html#pvp) | Vos propres journaux de jeu, lus sur votre appareil : dégâts dans les deux sens, DPS, qui a tenu qui, armes, qualité des coups, réparations |
-| [Intel D-scan](https://catseye-eve.github.io/CatsEye/guide-fr.html#dscan) | Collez un D-scan : vaisseaux par classe, combien sur grille, alertes pour les capitaux et les vaisseaux à bulle, cyno et furtifs |
+| [Intel D-scan](https://catseye-eve.github.io/CatsEye/guide-fr.html#dscan) | Collez un D-scan : vaisseaux par tranche de distance et par classe avec les icônes de classe du jeu, alertes pour les capitaux et les vaisseaux à bulle, cyno et camouflés |
 | [Sauts de capitaux](https://catseye-eve.github.io/CatsEye/guide-fr.html#jump) | Années-lumière, portée selon la classe et la compétence, un trajet de saut par les stations |
 | [Fiche du système](https://catseye-eve.github.io/CatsEye/guide-fr.html#system) | Planètes, stations PNJ, services, agents de mission, heures des kills, index de souveraineté, liens vers Dotlan, zKillboard et EveWho |
 | [Recherche d’agent](https://catseye-eve.github.io/CatsEye/guide-fr.html#agents) | Agents par niveau, faction et division, les plus proches d’abord, et où dépenser les PL |
 | [Guerre de faction](https://catseye-eve.github.io/CatsEye/guide-fr.html#modes) | Occupants, combats en cours, évolution des points de victoire, bilan des fronts et corporations de milice, insurrections pirates |
 | [Marché](https://catseye-eve.github.io/CatsEye/guide-fr.html#market) | Aperçu du marché avec les plus fortes variations sur 24 heures au prix de vente de Jita, les pics intrajournaliers, les pics de volume, l’indice des minéraux, la masse monétaire ISK et la carte de chaleur de Jita, cinq hubs côte à côte, carnet d’ordres, historique, marges après frais, profit par saut |
-| [Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets) | Connecté : les biens de tous les personnages par lieu aux prix moyens de CCP, les transactions du marché et un calque avec la valeur par système |
+| [Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets) | Connecté : patrimoine avec évolution quotidienne et répartition, biens par objet ou par lieu aux prix moyens de CCP, transactions du marché par objet et par jour, et un calque de la carte avec la valeur par système |
 | [Dessiner ensemble](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw) | Outils de dessin sur la carte et salons chiffrés pour les FC |
 | [Connexion](https://catseye-eve.github.io/CatsEye/guide-fr.html#login) | Position, vaisseau, compétences, épuisement de saut, killmails, ordres, biens et portefeuille lus depuis le personnage, itinéraires vers le pilotage automatique du jeu. Sans connexion tout marche pareil, sauf Mes biens |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide-fr.html) | Chaque partie pas à pas, avec de vrais exemples. Le bouton **?** en haut de la carte l’ouvre |
@@ -102,7 +102,7 @@ navigateur si c’est l’une des sept, sinon en anglais ; le menu en forme de g
 | ESI (CCP) | Noms saisis dans Suivi, pour trouver leur ID | Seulement quand vous appuyez sur Suivre |
 | Votre webhook Discord | Texte de l’alerte : titre, système et lien | Seulement après avoir collé votre propre URL de webhook, tant que la page ou l’app est ouverte |
 | Web3Forms (api.web3forms.com), par mail à evecatseye@gmail.com | Votre message et son type, nom et ID du personnage, version de Cat's Eye, langue de la page, web ou app, navigateur | Seulement quand vous appuyez sur Envoyer sous Signaler un bug |
-| Nulle part | Journaux de jeu ouverts dans Analyse de combat, D-scans collés | Lus sur votre appareil seulement |
+| Nulle part | Journaux de jeu ouverts dans Analyse de combat, D-scans collés, totaux quotidiens de Mes biens | Lus et gardés sur votre appareil seulement |
 | CCP (login.eveonline.com, esi.evetech.net) | Connexion, puis les données du personnage que vous avez autorisées : voir [Connexion](https://catseye-eve.github.io/CatsEye/guide-fr.html#login) | Seulement après connexion |
 
 Les réglages, signets, itinéraires enregistrés et dessins restent sur votre appareil. La version web garde aussi

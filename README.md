@@ -70,13 +70,13 @@ the table counts it.
 | [Tracking](#tracking-and-discord-alerts) | Characters, corporations and alliances you follow: where they show up on killmails, alerts in the browser, the app or your Discord channel |
 | [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation, where those groups kill most, and who flies Lancers or kills jump freighters |
 | [Fight analysis](#fight-analysis) | Your own game logs read on your device: damage both ways, DPS, who tackled whom, weapons, hit quality, reps |
-| [D-scan intel](#d-scan-intel) | Paste a d-scan: ships by hull class, how many are on grid, warnings for capitals, bubble, cyno and covert ships |
+| [D-scan intel](#d-scan-intel) | Paste a d-scan: ships by distance band and hull class with the game's class icons, warnings for capitals, bubble, cyno and covert ships |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices, links to Dotlan, zKillboard and EveWho |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
 | [Faction warfare](#faction-warfare) | Occupiers, fights happening now, victory point changes, warzone totals and militia corporations, pirate insurgencies |
 | [Market](#market) | Market overview with 24-hour movers at the Jita sell price, intraday surges, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
-| [My assets](#my-assets-and-transactions) | With login: the assets of every logged-in character by location at CCP average prices, market transactions, a map layer with the value per system |
+| [My assets](#my-assets-and-transactions) | With login: net worth with a daily trend and allocation, assets by item or location at CCP average prices, market transactions by item and day, a map layer with the value per system |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
 | [Login (optional)](#login-optional) | Location, ship, skills, jump fatigue, killmails, market orders, assets and wallet read from your character, routes sent to the in-game autopilot. Everything but My assets works without it |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide-en.html) | Every part step by step with real examples. The **?** button at the top of the map opens it |
@@ -260,10 +260,12 @@ in the game (Ctrl+A, Ctrl+C) and paste it into D-scan intel; the summary appears
 
 | Item | Content |
 |---|---|
-| Ships | Grouped by hull class, largest group first, ship names in the page language |
-| On grid | Ships within 10,000 km, counted in their own column |
+| By distance | The default view. Six bands: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU and no distance shown, each with its hull classes, counts and ship names |
+| By hull class | Ships grouped by hull class, largest group first, with an on-grid column for ships within 10,000 km |
+| Class icons | The class brackets of the game overview, frigate to titan, before each hull class |
 | Warnings | A line at the top for capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) |
-| Other objects | Everything that is not a ship, counted under the table |
+| Other objects | Everything that is not a ship, counted under the list |
+| Lines without a type ID | A line with only a ship name and a distance, such as "Nighthawk 133km", or a row copied from the overview, is read by the ship name in any of the seven client languages |
 
 The paste is read on your device only and is sent nowhere.
 
@@ -392,8 +394,12 @@ access, which CCP asks for separately the first time you open one of them, once 
 
 | Part | Content |
 |---|---|
-| My assets | The assets of every logged-in character, grouped by station, structure or system, highest value first. Values use CCP average prices, the same basis as the estimate in the game's asset window; blueprint copies count as 0. Items inside containers and ships count where those sit. Character buttons, a search for item and place names, and a click on a system opens it on the map |
-| Transactions | Market buys and sells of roughly the last 30 days (what ESI keeps), filtered by direction and character, with the wallet balances added up at the top. Contracts are not included |
+| Net worth | Item value plus wallet balances, with the change since the last daily record |
+| Trend | One point for each day My assets is opened, kept on this device only; 7, 30 or 90 days |
+| Allocation | A bar and legend by market group, location or character, up to eight slices |
+| By item | The same item added up over every location: quantity, unit price, value, share and the places it sits in |
+| By location | The assets of every logged-in character, grouped by station, structure or system, highest value first. Values use CCP average prices, the same basis as the estimate in the game's asset window; blueprint copies count as 0. Items inside containers and ships count where those sit. Search by item or place name; a system opens on the map |
+| Transactions | 7 or 30 days of market buys and sells (ESI keeps about 30): sold, bought, net and wallet balance, daily bars, a By item tab with average buy and sell prices and the realized margin, and a Trades tab grouped by day. Contracts are not included |
 | My assets layer | A gold square on every system with assets, sized by value and labelled like 12.3B. The system card shows the amount, and a click narrows My assets to that system |
 
 Assets in a structure your character cannot dock at show as a structure without a name. Everything is read from
@@ -486,7 +492,7 @@ of the window opens CCP's list of authorized apps, where access can be removed a
 | ESI (CCP) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
-| Nowhere | Game logs opened in Fight analysis, d-scan pastes | Read on your device only |
+| Nowhere | Game logs opened in Fight analysis, d-scan pastes, the daily net worth totals of My assets | Read and kept on your device only |
 | CCP (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](#login-optional) | Only after you log in |
 
 Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its

@@ -71,13 +71,13 @@ Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rec
 | [Verfolgung](https://catseye-eve.github.io/CatsEye/guide-de.html#track) | Charaktere, Corporations und Allianzen, denen man folgt: wo sie auf Killmails auftauchen, Meldungen im Browser, in der App oder im eigenen Discord-Kanal |
 | [Local-Intel](https://catseye-eve.github.io/CatsEye/guide-de.html#intel) | Local einfügen: Piloten nach Allianz und Corporation, wo diese Gruppen am meisten töten, und wer Lancer fliegt oder Sprung-Frachter abschießt |
 | [Kampfanalyse](https://catseye-eve.github.io/CatsEye/guide-de.html#pvp) | Die eigenen Spielprotokolle, gelesen auf dem eigenen Gerät: Schaden in beide Richtungen, DPS, wer wen festhielt, Waffen, Trefferqualität, Reparaturen |
-| [D-Scan-Intel](https://catseye-eve.github.io/CatsEye/guide-de.html#dscan) | D-Scan einfügen: Schiffe nach Klasse, wie viele im Grid, Warnungen für Capitals, Bubble-, Cyno- und Tarnschiffe |
+| [D-Scan-Intel](https://catseye-eve.github.io/CatsEye/guide-de.html#dscan) | D-Scan einfügen: Schiffe nach Entfernungsbereich und Klasse mit den Klassensymbolen des Spiels, Warnungen für Capitals, Bubble-, Cyno- und Tarnschiffe |
 | [Capital-Sprünge](https://catseye-eve.github.io/CatsEye/guide-de.html#jump) | Lichtjahre, Reichweite je Klasse und Skill, eine Sprungroute über Stationen |
 | [Systemkarte](https://catseye-eve.github.io/CatsEye/guide-de.html#system) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes, Links zu Dotlan, zKillboard und EveWho |
 | [Agentensuche](https://catseye-eve.github.io/CatsEye/guide-de.html#agents) | Agenten nach Stufe, Fraktion und Abteilung, die nächsten zuerst, und wo man LP ausgibt |
 | [Fraktionskrieg](https://catseye-eve.github.io/CatsEye/guide-de.html#modes) | Besatzer, laufende Kämpfe, Änderung der Siegpunkte, Frontlage und Miliz-Corporations, Piratenaufstände |
 | [Markt](https://catseye-eve.github.io/CatsEye/guide-de.html#market) | Marktüberblick mit den größten Bewegungen in 24 Std. nach Jita-Verkaufspreis, Umsatzspitzen des Tages, Volumenspitzen, Mineralienindex, ISK-Geldmenge und Heatmap des Jita-Markts, fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
-| [Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets) | Mit Login: die Assets aller angemeldeten Charaktere nach Ort zu CCP-Durchschnittspreisen, Markttransaktionen, eine Kartenebene mit dem Wert pro System |
+| [Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets) | Mit Login: Gesamtvermögen mit Tagesverlauf und Aufteilung, Assets nach Gegenstand oder Ort zu CCP-Durchschnittspreisen, Markttransaktionen nach Artikel und Tag, eine Kartenebene mit dem Wert pro System |
 | [Gemeinsam zeichnen](https://catseye-eve.github.io/CatsEye/guide-de.html#draw) | Zeichenwerkzeuge auf der Karte und verschlüsselte Räume für FCs |
 | [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) | Standort, Schiff, Skills, Sprungerschöpfung, Killmails, Marktaufträge, Assets und Wallet aus dem Charakter, Routen an den Autopiloten im Spiel. Ohne Login geht alles außer Meine Assets genauso |
 | [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html) | Jeder Teil Schritt für Schritt mit echten Beispielen. Der Knopf **?** oben auf der Karte öffnet sie |
@@ -101,7 +101,7 @@ Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-
 | ESI (CCP) | Namen aus der Verfolgung, um ihre ID zu finden | Nur beim Druck auf Verfolgen |
 | Der eigene Discord-Webhook | Text der Meldung: Titel, System und Link | Nur nach dem Einfügen der eigenen Webhook-URL und solange Seite oder App offen sind |
 | Web3Forms (api.web3forms.com), per Mail an evecatseye@gmail.com | Meldungstext und Art, Charaktername und ID, Cat's-Eye-Version, Seitensprache, Web oder App, Browser | Nur beim Klick auf Senden unter Fehler melden |
-| Nirgendwohin | In der Kampfanalyse geöffnete Spielprotokolle, eingefügte D-Scans | Nur auf dem eigenen Gerät gelesen |
+| Nirgendwohin | In der Kampfanalyse geöffnete Spielprotokolle, eingefügte D-Scans, die Tageswerte von Meine Assets | Nur auf dem eigenen Gerät gelesen und gespeichert |
 | CCP (login.eveonline.com, esi.evetech.net) | Login und die erlaubten Charakterdaten, siehe [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) | Nur nach dem Login |
 
 Einstellungen, Lesezeichen, gespeicherte Routen und Zeichnungen bleiben auf dem eigenen Gerät. Die Webversion

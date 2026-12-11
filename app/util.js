@@ -8,6 +8,18 @@
   var GRID_KM = 10000;
   // hull groups worth a warning: capitals, warp disruption, cyno and covert ships
   var WATCH = { 30: 'cap', 485: 'cap', 547: 'cap', 659: 'cap', 1538: 'cap', 4594: 'cap', 5120: 'cap', 883: 'cap', 541: 'bubble', 894: 'bubble', 833: 'cyno', 898: 'cyno', 834: 'cov', 830: 'cov' };
+  // ship class bracket of the game client for each hull group, and a size rank for sorting
+  var BRK = {}, RANK = { rookie: 0, capsule: 0, shuttle: 0, industrial: 0.5, miningbarge: 0.6, industrialcommand: 0.7, miningfrigate: 1, frigate: 1, destroyer: 2, cruiser: 3,
+    battlecruiser: 4, battleship: 5, freighter: 5.5, carrier: 6, dreadnought: 6, forceauxiliary: 6, supercarrier: 7, titan: 8 };
+  [['frigate', [25, 324, 831, 830, 834, 893, 1527, 1022]], ['miningfrigate', [1283]], ['destroyer', [420, 541, 1534, 1305]], ['cruiser', [26, 358, 894, 833, 906, 832, 963, 1972, 5087]],
+    ['battlecruiser', [419, 1201, 540]], ['battleship', [27, 898, 900]], ['capsule', [29]], ['shuttle', [31]], ['rookie', [237]], ['carrier', [547, 5120]], ['dreadnought', [485, 4594]],
+    ['forceauxiliary', [1538]], ['supercarrier', [659]], ['titan', [30]], ['freighter', [513, 902]], ['industrial', [28, 1202, 380]], ['industrialcommand', [941, 883, 4902]],
+    ['miningbarge', [463, 543]]].forEach(function (x) { x[1].forEach(function (g) { BRK[g] = x[0]; }); });
+  function rank(g) { return RANK[BRK[g]] || 0; }
+  function view() { return api.load('dsView', 'dist') === 'hull' ? 'hull' : 'dist'; }
+  // distance bands, nearest first; ships without a distance last
+  var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
+  function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
   var PAGES = ['dscan', 'intel', 'pvp'];
   var api = null, built = false, page = 'dscan', ships = null, shipsReq = null, lastText = '', timer = 0;
 
@@ -21,27 +33,45 @@
     var raw = m[1], unit = m[2].toLowerCase(), digits = raw.replace(/[^\d]/g, '');
     if (unit === 'km' || unit === 'км') return +digits;
     if (unit === 'm' || unit === 'м') return digits / 1000;
-    if (!/au|а\.?е|天文/.test(unit)) return null;
+    if (!/^(au|ae|ua|а\.?е\.?|天文単位)$/.test(unit)) return null;
     // astronomical units: a separator with one or two digits after it is the decimal mark
     var last = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf(','));
     var v = last >= 0 && raw.length - last <= 3 ? +(raw.slice(0, last).replace(/[^\d]/g, '') + '.' + raw.slice(last + 1)) : +digits;
     return isFinite(v) ? v * 149597871 : null;
   }
 
-  // text -> [{type, name, typeName, km}]; lines without a numeric type id are skipped
-  function parse(text) {
+  // text -> [{type, name, typeName, km}]; d-scan lines start with the type id, other lines
+  // ("Nighthawk 133km", overview copies) are kept when a column is a ship name byName knows
+  var NUM = "[\\d][\\d.,'\\s\\u00a0\\u202f]*", UNIT = '(?:km|m|au|ae|ua|км|м|а\\.\\s?е\\.?|天文単位)';
+  var D_ONLY = new RegExp('^' + NUM + UNIT + '$', 'i'), D_TAIL = new RegExp('^(.*?)\\s*(' + NUM + UNIT + ')$', 'i'), D_HEAD = new RegExp('^(' + NUM + UNIT + ')\\s*(.+)$', 'i');
+  function loose(line, byName) {
+    var cols = line.split('\t').map(function (x) { return x.trim(); }).filter(Boolean), km = null, names = [];
+    cols.forEach(function (c) {
+      if (D_ONLY.test(c)) { km = distKm(c); return; }
+      var m = D_TAIL.exec(c) || null, h = !m || !m[1] ? D_HEAD.exec(c) : null;
+      if (m && m[1]) { names.push(m[1]); if (km == null) km = distKm(m[2]); } else if (h) { names.push(h[2]); if (km == null) km = distKm(h[1]); } else names.push(c);
+    });
+    for (var i = 0; i < names.length; i++) {
+      var type = byName(names[i]);
+      if (type) return { type: type, name: names[i], typeName: names[i], km: km };
+    }
+    return null;
+  }
+  function parse(text, byName) {
     var out = [];
     String(text || '').split(/\r?\n/).forEach(function (line) {
       var c = line.split('\t');
-      if (c.length < 3 || !/^\d+$/.test(c[0].trim())) return;
-      out.push({ type: +c[0], name: c[1].trim(), typeName: c[2].trim(), km: distKm(c[3]) });
+      if (c.length >= 3 && /^\d+$/.test(c[0].trim())) { out.push({ type: +c[0], name: c[1].trim(), typeName: c[2].trim(), km: distKm(c[3]) }); return; }
+      var x = byName && line.trim() ? loose(line, byName) : null;
+      if (x) out.push(x);
+      else if (line.trim()) out.skipped = (out.skipped || 0) + 1;
     });
     return out;
   }
 
   // rows + ship table {type id: [group id, names...]} -> summary
   function summarize(rows, shipOf) {
-    var r = { total: rows.length, ships: 0, grid: 0, groups: {}, other: {}, watch: {} };
+    var r = { total: rows.length, ships: 0, grid: 0, groups: {}, other: {}, watch: {}, bands: {} };
     rows.forEach(function (x) {
       var s = shipOf(x.type), near = x.km != null && x.km <= GRID_KM;
       if (!s) {
@@ -55,12 +85,25 @@
       var ty = g.types[x.type] || (g.types[x.type] = { type: x.type, name: x.typeName, n: 0, grid: 0 });
       ty.n++; if (near) ty.grid++;
       if (WATCH[s.g]) r.watch[WATCH[s.g]] = (r.watch[WATCH[s.g]] || 0) + 1;
+      var bk = bandOf(x.km), b = r.bands[bk] || (r.bands[bk] = { key: bk, n: 0, groups: {} });
+      b.n++;
+      var bg = b.groups[s.g] || (b.groups[s.g] = { g: s.g, n: 0, types: {} });
+      bg.n++;
+      var bt = bg.types[x.type] || (bg.types[x.type] = { type: x.type, name: x.typeName, n: 0 });
+      bt.n++;
     });
     var byN = function (a, b) { return b.n - a.n || (a.name || '').localeCompare(b.name || ''); };
     r.groups = Object.keys(r.groups).map(function (k) {
       var g = r.groups[k]; g.types = Object.keys(g.types).map(function (t) { return g.types[t]; }).sort(byN); return g;
     }).sort(function (a, b) { return b.n - a.n; });
     r.other = Object.keys(r.other).map(function (k) { return r.other[k]; }).sort(byN);
+    r.bands = BANDS.filter(function (k) { return r.bands[k]; }).map(function (k) {
+      var b = r.bands[k];
+      b.groups = Object.keys(b.groups).map(function (g) {
+        var x = b.groups[g]; x.types = Object.keys(x.types).map(function (ty) { return x.types[ty]; }).sort(byN); return x;
+      }).sort(function (a, c) { return c.n - a.n || rank(c.g) - rank(a.g); });
+      return b;
+    });
     return r;
   }
 
@@ -69,8 +112,9 @@
     if (!shipsReq) {
       shipsReq = (root.WC_SHIPS ? Promise.resolve() : api.loadScript('data/ships.js')).then(function () {
         var D = root.WC_SHIPS, t = {};
-        if (D) D.t.forEach(function (r) { t[r[0]] = r; });
-        ships = { D: D, t: t };
+        var n = {};
+        if (D) D.t.forEach(function (r) { t[r[0]] = r; for (var i = 2; i < r.length; i++) if (r[i]) n[String(r[i]).toLowerCase()] = r[0]; });
+        ships = { D: D, t: t, n: n };
         return ships;
       }, function (e) { shipsReq = null; throw e; });
     }
@@ -85,27 +129,47 @@
     var D = ships && ships.D, row = D && D.g.filter(function (g) { return g[0] === gid; })[0];
     return row ? row[1 + LI[api.lang()]] || row[2] : String(gid);
   }
+  function byName(name) { return ships && ships.n[String(name).trim().toLowerCase()] || 0; }
   function typeName(type, pasted) {
     var r = ships && ships.t[type];
     return r ? r[2 + LI[api.lang()]] || r[3] : pasted;
   }
 
+  function hullIcon(g) { return BRK[g] ? '<i class="ds-ic b-' + BRK[g] + '" aria-hidden="true"></i>' : '<i class="ds-ic ds-none" aria-hidden="true"></i>'; }
+  function bandsHtml(r, t) {
+    return '<div class="ds-bands">' + r.bands.map(function (b) {
+      return '<section class="ds-band ds-b-' + b.key + '"><h3 class="ds-bh"><span>' + esc(t('ds.b.' + b.key, api.num(GRID_KM), api.num(NEAR_KM), api.num(14.3))) + '</span><b>' + esc(t('ds.ships', b.n)) + '</b></h3><ul class="ds-bl">' +
+        b.groups.map(function (g) {
+          var ty = g.types.slice(0, 4).map(function (x) { return typeName(x.type, x.name) + (x.n > 1 ? ' ×' + x.n : ''); }).join(' · ') + (g.types.length > 4 ? ' …' : '');
+          return '<li' + (WATCH[g.g] ? ' class="ds-hot"' : '') + '>' + hullIcon(g.g) + '<span class="ds-gn">' + esc(groupName(g.g)) + '</span><b class="ds-gc">' + g.n + '</b>' +
+            '<span class="ds-gt">' + esc(ty) + '</span></li>';
+        }).join('') + '</ul></section>';
+    }).join('') + '</div>';
+  }
+  function hullHtml(r, t) {
+    return '<table class="ds-t"><thead><tr><th>' + esc(t('ds.hull')) + '</th><th class="num">' + esc(t('ds.all')) + '</th><th class="num">' + esc(t('ds.grid')) + '</th></tr></thead>' +
+      r.groups.map(function (g) {
+        return '<tbody class="ds-g' + (WATCH[g.g] ? ' ds-hot' : '') + '"><tr class="ds-gh"><th>' + hullIcon(g.g) + esc(groupName(g.g)) + '</th><td class="num">' + g.n + '</td><td class="num">' + (g.grid || '') + '</td></tr>' +
+          g.types.map(function (x) { return '<tr class="ds-ty"><td>' + esc(typeName(x.type, x.name)) + '</td><td class="num">' + x.n + '</td><td class="num">' + (x.grid || '') + '</td></tr>'; }).join('') + '</tbody>';
+      }).join('') + '</table>';
+  }
   function renderScan() {
     var out = $('dsOut');
     if (!out) return;
-    var rows = parse(lastText), t = api.t;
+    var t = api.t;
     if (!lastText.trim()) { out.innerHTML = ''; return; }
-    if (!rows.length) { out.innerHTML = '<p class="note">' + esc(t('ds.none')) + '</p>'; return; }
     loadShips().then(function () {
+      var rows = parse(lastText, byName);
+      if (!rows.length) { out.innerHTML = '<p class="note">' + esc(t('ds.none')) + '</p>'; return; }
       var r = summarize(rows, shipOf), h = '<p class="ds-sum">' + esc(t('ds.sum', r.ships, r.grid, r.total - r.ships)) + '</p>';
+      if (rows.skipped) h += '<p class="note">' + esc(t('ds.skip', rows.skipped)) + '</p>';
       var w = ['cap', 'bubble', 'cyno', 'cov'].filter(function (k) { return r.watch[k]; });
       if (w.length) h += '<div class="ds-watch">' + w.map(function (k) { return '<span class="ds-w ds-' + k + '">' + esc(t('ds.w.' + k, r.watch[k])) + '</span>'; }).join('') + '</div>';
       if (r.groups.length) {
-        h += '<table class="ds-t"><thead><tr><th>' + esc(t('ds.hull')) + '</th><th class="num">' + esc(t('ds.all')) + '</th><th class="num">' + esc(t('ds.grid')) + '</th></tr></thead>' +
-          r.groups.map(function (g) {
-            return '<tbody class="ds-g' + (WATCH[g.g] ? ' ds-hot' : '') + '"><tr class="ds-gh"><th>' + esc(groupName(g.g)) + '</th><td class="num">' + g.n + '</td><td class="num">' + (g.grid || '') + '</td></tr>' +
-              g.types.map(function (x) { return '<tr class="ds-ty"><td>' + esc(typeName(x.type, x.name)) + '</td><td class="num">' + x.n + '</td><td class="num">' + (x.grid || '') + '</td></tr>'; }).join('') + '</tbody>';
-          }).join('') + '</table>';
+        var v = view();
+        h += '<div class="ds-view" role="group">' + [['dist', t('ds.byDist')], ['hull', t('ds.byHull')]].map(function (o) {
+          return '<button type="button" class="mbtn' + (v === o[0] ? ' on' : '') + '" data-dsv="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + esc(o[1]) + '</button>';
+        }).join('') + '</div>' + (v === 'dist' ? bandsHtml(r, t) : hullHtml(r, t));
       }
       if (r.other.length) {
         h += '<details class="ds-other"><summary>' + esc(t('ds.other', r.total - r.ships)) + '</summary><ul>' +
@@ -129,6 +193,7 @@
     var inp = $('dsIn');
     inp.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { lastText = inp.value; renderScan(); }, 150); });
     $('dsClear').addEventListener('click', function () { inp.value = lastText = ''; renderScan(); inp.focus(); });
+    $('dsOut').addEventListener('click', function (e) { var b = e.target.closest('[data-dsv]'); if (b) { api.save('dsView', b.dataset.dsv); renderScan(); } });
     $('utilNav').addEventListener('click', function (e) { var b = e.target.closest('[data-upage]'); if (b) go(b.dataset.upage); });
     // the moved windows stay open: their summary line is the page title here
     el.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('util-card') && !e.target.open) e.target.open = true; }, true);
