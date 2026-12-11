@@ -9,6 +9,7 @@
 (function (root) {
   'use strict';
   var SCOPES = ['esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1', 'esi-universe.read_structures.v1'];
+  var ORD_SCOPE = 'esi-markets.read_character_orders.v1';   // asked at every login
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/sso.js
   var TTL = 5 * 60e3, PRICE_TTL = 3600e3, ST_KEY = 'wcmap:structs', ST_OK = 7 * 864e5, ST_BAD = 864e5, ST_MAX = 60, ST_KEEP = 400;
   var PAGES_MAX = 60, PAR = 3;
@@ -38,6 +39,7 @@
       return pool(rest, PAR).then(function (more) {
         var all = Array.isArray(r.body) ? r.body.slice() : [];
         more.forEach(function (b) { if (b && b.err) throw b.err; if (Array.isArray(b)) all = all.concat(b); });
+        all.expires = r.expires;   // ESI gives the same list until then
         return all;
       });
     });
@@ -90,10 +92,10 @@
   }
   // res: [{c: {id, name}, state, rows}], pr: type id -> price; the places are filled in by finish()
   function gather(res, pr) {
-    var places = {}, need = {}, out = { at: Date.now(), chars: [], places: [], bySys: {}, total: 0, priced: !!pr };
+    var places = {}, need = {}, out = { at: Date.now(), chars: [], places: [], bySys: {}, total: 0, escrow: 0, priced: !!pr };
     pr = pr || {};
     res.forEach(function (r) {
-      var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0 };
+      var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0, escrow: 0 };
       out.chars.push(ch);
       if (r.state !== 'ok') return;
       var byItem = {};
@@ -106,6 +108,16 @@
         var p = places[key] || (places[key] = { key: key, kind: kind, loc: loc, sys: 0, name: '', value: 0, count: 0, types: {} });
         var bpc = !!x.is_blueprint_copy, q = +x.quantity || 0, v = bpc ? 0 : (pr[x.type_id] || 0) * q, tk = x.type_id + (bpc ? 'c' : '');
         var it = p.types[tk] || (p.types[tk] = { type: x.type_id, bpc: bpc, qty: 0, value: 0, chars: {} });
+        it.qty += q; it.value += v; it.chars[r.c.id] = (it.chars[r.c.id] || 0) + q;
+        p.value += v; p.count++; ch.value += v; ch.items++;
+      });
+      (r.orders || []).forEach(function (o) {
+        if (o.is_buy_order) { var e = +o.escrow || 0; ch.escrow += e; out.escrow += e; return; }
+        var loc = o.location_id, kind = placeKind(loc), key = kind + ':' + loc;
+        if (kind === 'str' && !need[loc]) need[loc] = r.c.id;
+        var p = places[key] || (places[key] = { key: key, kind: kind, loc: loc, sys: 0, name: '', value: 0, count: 0, types: {} });
+        var q = +o.volume_remain || 0, v = (pr[o.type_id] || 0) * q, tk = o.type_id + 's';
+        var it = p.types[tk] || (p.types[tk] = { type: o.type_id, bpc: false, sell: true, qty: 0, value: 0, chars: {} });
         it.qty += q; it.value += v; it.chars[r.c.id] = (it.chars[r.c.id] || 0) + q;
         p.value += v; p.count++; ch.value += v; ch.items++;
       });
@@ -150,12 +162,16 @@
         return function () {
           var stt = charState(A, c, SCOPES[0]);
           if (stt !== 'ok') return { c: c, state: stt };
-          return pages(A, '/characters/' + c.id + '/assets/', c.id).then(function (rows) { return { c: c, state: 'ok', rows: rows }; },
+          // open orders: items on sell orders are out of the hangar, buy orders hold ISK in escrow
+          var ord = A.has(ORD_SCOPE, c.id) ? A.esi('/characters/' + c.id + '/orders/', { char: c.id })
+            .then(function (r) { return Array.isArray(r.body) ? r.body : []; }, function () { return []; }) : Promise.resolve([]);
+          return Promise.all([pages(A, '/characters/' + c.id + '/assets/', c.id), ord]).then(function (x) { return { c: c, state: 'ok', rows: x[0], orders: x[1] }; },
             function (e) { return { c: c, state: e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err' }; });
         };
       }), 2).then(function (res) {
-        var g = gather(res, pre[1]);
-        return structures(A, g.need).then(function (sc) { return finish(g, pre[0], sc); });
+        var g = gather(res, pre[1]), next = 0;
+        res.forEach(function (r) { if (r.rows && r.rows.expires > next) next = r.rows.expires; });
+        return structures(A, g.need).then(function (sc) { var sum = finish(g, pre[0], sc); sum.next = next; return sum; });
       });
     }).then(function (sum) { sum.ids = key; last = sum; run = null; emit(); return sum; }, function (e) { run = null; throw e; });
     return run;

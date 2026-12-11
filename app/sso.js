@@ -84,20 +84,37 @@
     if (!window.crypto || !crypto.subtle || !window.TextEncoder) return false;
     return desktop || String(location.href).indexOf(CALLBACK) === 0;
   }
+  // pending logins by state, kept in localStorage so a second click, a retry or a tab that comes back
+  // through another window still finds its own verifier; old ones expire
+  var PEND_MS = 30 * 60 * 1000, PEND_MAX = 5, busy = null;
+  function pendings() {
+    try { var v = JSON.parse(localStorage.getItem(PENDING) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) return v; } catch (e) { /* none */ }
+    return {};
+  }
+  function keepPending(all) {
+    var now = Date.now(), keys = Object.keys(all).filter(function (k) { return all[k] && now - all[k].t < PEND_MS; })
+      .sort(function (a, b) { return all[b].t - all[a].t; }).slice(0, PEND_MAX), out = {};
+    keys.forEach(function (k) { out[k] = all[k]; });
+    localStorage.setItem(PENDING, JSON.stringify(out));
+  }
   // more: scopes from EXTRA to ask for this time (the ones granted before are asked again anyway)
   function login(more) {
     if (!available()) return Promise.reject(new Error('unavailable'));
+    if (busy) return busy;
     var v = rand(32), state = rand(16), add = extras(more), ask = SCOPES.concat(extras(extras(read().extra).concat(add)));
-    return challenge(v).then(function (c) {
+    busy = challenge(v).then(function (c) {
       var url = LOGIN + 'authorize?response_type=code&redirect_uri=' + encodeURIComponent(CALLBACK) + '&client_id=' + CLIENT_ID +
         '&scope=' + encodeURIComponent(ask.join(' ')) + '&code_challenge=' + c + '&code_challenge_method=S256&state=' + state;
       if (desktop) {
         return window.wcDesktop.login(url).then(function (back) { return back ? finish(back, state, v) : null; });
       }
-      try { sessionStorage.setItem(PENDING, JSON.stringify({ s: state, v: v, h: location.hash })); } catch (e) { throw new Error('storage'); }
+      try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now() }; keepPending(all); } catch (e) { throw new Error('storage'); }
       location.assign(url);
-      return new Promise(function () { /* the page leaves */ });
+      // the page normally leaves; if the browser stays (blocked, Esc), the button works again after a while
+      return new Promise(function (_, no) { setTimeout(function () { no(new Error('stay')); }, 15000); });
     });
+    busy.then(function () { busy = null; }, function () { busy = null; });
+    return busy;
   }
   function finish(back, state, v) {
     var u = new URL(back), code = u.searchParams.get('code');
@@ -111,14 +128,20 @@
   }
   // web: on load, a ?code&state from the login page is exchanged and taken out of the address bar
   function resume() {
-    var q = new URLSearchParams(location.search);
-    if (!q.has('state') || (!q.has('code') && !q.has('error'))) return Promise.resolve(null);
-    var p = null;
-    try { p = JSON.parse(sessionStorage.getItem(PENDING) || 'null'); sessionStorage.removeItem(PENDING); } catch (e) { /* none */ }
+    var q = new URLSearchParams(location.search), state = q.get('state');
+    if (!state || (!q.has('code') && !q.has('error'))) return Promise.resolve(null);
+    var all = pendings(), p = all[state] || null;
+    delete all[state];
+    try { keepPending(all); } catch (e) { /* storage off */ }
+    try {
+      var old = JSON.parse(sessionStorage.getItem(PENDING) || 'null');   // a login started before this version
+      sessionStorage.removeItem(PENDING);
+      if (!p && old && old.s === state) p = old;
+    } catch (e) { /* none */ }
     var here = location.href;
     try { history.replaceState(history.state, '', location.pathname + ((p && p.h) || '')); } catch (e) { /* file */ }
-    if (!p) return Promise.resolve(null);
-    return finish(here, p.s, p.v);
+    if (!p) return Promise.reject(new Error('state'));
+    return finish(here, state, p.v);
   }
 
   function refresh(id) {

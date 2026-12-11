@@ -46,7 +46,7 @@
   var listText = '', listAt = 0, listBase = '';
   var o = null, data = { items: [], notices: [], report: null }, strips = [], patches = null, patchReq = null;
   var REPORT = 'https://api.web3forms.com/submit', REP_MIN = 10, REP_MAX = 3000, REP_GAP = 60e3, REP_DAY = 5, REP_TIMEOUT = 15000;
-  var KINDS = ['bug', 'idea', 'other'], KIND_EN = { bug: 'Bug', idea: 'Suggestion', other: 'Other' };
+  var KINDS = ['bug', 'idea', 'ask', 'other'], KIND_EN = { bug: 'Bug', idea: 'Suggestion', ask: 'Question', other: 'Other' };
 
   function utcDay() { return new Date().toISOString().slice(0, 10); }
   function okImg(p) { return typeof p === 'string' && /^assets\/banners\/[\w.-]+\.(png|jpe?g|webp|gif)$/i.test(p); }
@@ -332,6 +332,20 @@
       box.querySelector('textarea').value = s.repText || '';
     }
     s.paintRep = paintRep;
+    // open the report form with a kind chosen; false where the notice window is not shown (phones)
+    s.report = function (k) {
+      if (kind !== 'notice') return false;
+      if (s.folded) { s.folded = false; o.save('noticeOpen', true); s.render(); }
+      if (!el.getClientRects().length) return false;
+      if (KIND_EN[k]) s.repKind = k;
+      if (s.rep.open) paintRep(); else s.rep.open = true;
+      setTimeout(function () {
+        var f = s.rep.querySelector('textarea') || s.rep.querySelector('.notice-rep-go');
+        s.rep.scrollIntoView({ block: 'nearest' });
+        if (f) f.focus();
+      }, 0);
+      return true;
+    };
     function repSay(key, link) {
       var m = s.rep.querySelector('.notice-rep-msg');
       if (m) m.innerHTML = esc(o.t(key)) + (link ? ' <a href="' + esc(link) + '">' + esc(o.t('notice.repApp')) + '</a>' : '');
@@ -407,7 +421,8 @@
     setInterval(fetchList, RECHECK);
   }
   function setLang() { if (o && strips.length) pickAll(); }
+  function report(k) { return strips.some(function (x) { return x.report && x.report(k); }); }
 
-  root.WCPromo = { init: init, setLang: setLang, usable: usable, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
+  root.WCPromo = { init: init, setLang: setLang, report: report, usable: usable, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCPromo;
 })(typeof window !== 'undefined' ? window : globalThis);

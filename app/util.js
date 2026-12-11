@@ -149,7 +149,7 @@
   function byName(name) { return ships && ships.n[String(name).trim().toLowerCase()] || 0; }
   function typeName(type, pasted) {
     var r = ships && ships.t[type];
-    return r ? r[2 + LI[api.lang()]] || r[3] : pasted;
+    return r ? r[2 + LI[api.nameLang ? api.nameLang() : api.lang()]] || r[3] : pasted;
   }
 
   function hullIcon(g) { return BRK[g] ? '<i class="ds-ic b-' + BRK[g] + '" aria-hidden="true"></i>' : '<i class="ds-ic ds-none" aria-hidden="true"></i>'; }

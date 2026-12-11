@@ -38,7 +38,7 @@
   var M, L, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [];
   var coal = { list: [], of: {}, held: [], cl: null }, coalColors = {}, coalSpots = [];
   var AUTO_REFRESH_MS = 30 * 60000, LIGHT_MS = 5 * 60000;   // app: full refresh with killmails; everywhere: ESI and EVE-Scout
-  var lang = 'ko';
+  var lang = 'ko', nameLang = '';   // nameLang: language of system, region and type names ('' follows lang)
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
@@ -65,7 +65,8 @@
     return String(s).replace(/\{(\d)\}/g, function (_, n) { var v = args[+n + 1]; return v == null ? '' : v; });
   }
   function tr(row) { return row ? (row[LI[lang]] || row[1] || row[0]) : ''; }
-  function nm(o) { return o.nm[LI[lang]] || o.nm[1]; }
+  function nl() { return nameLang || lang; }
+  function nm(o) { return o.nm[LI[nl()]] || o.nm[1]; }
   function dispSec(v) { return v > 0 && v < 0.05 ? 0.1 : Math.round(v * 10) / 10; }
   function secColor(ds) { return SEC[Math.max(0, Math.min(10, Math.round(ds * 10)))]; }
   function secBadge(ds) { return '<span class="sec-badge" style="color:' + secColor(ds) + '">' + ds.toFixed(1) + '</span>'; }
@@ -78,6 +79,7 @@
     v = +v || 0;
     return (v >= 1e9 ? f.format(v / 1e9) + 'B' : v >= 1e6 ? f.format(v / 1e6) + 'M' : num(Math.round(v))) + ' ISK';
   }
+  function iskTier(v) { return v >= 1e12 ? 't' : v >= 1e9 ? 'b' : ''; }
   function iskB(v) {   // 12.3B, 450M: map labels
     var l = LOCALE[lang] || 'en-US', f = NUMF['1' + l] || (NUMF['1' + l] = new Intl.NumberFormat(l, { maximumFractionDigits: 1 }));
     return v >= 1e12 ? f.format(v / 1e12) + 'T' : v >= 1e9 ? f.format(v / 1e9) + 'B' : v >= 1e6 ? f.format(v / 1e6) + 'M' : num(Math.round(v / 1e3)) + 'K';
@@ -1307,14 +1309,29 @@
       ctx.restore();
     }
 
-    // my assets: a gold square per system, larger with more ISK; values labelled below
+    // my assets: a square per system, larger with more ISK; amber below a billion, its own colour from 1B,
+    // a glowing gold frame from 1T; values labelled above
     var asTags = [];
     if (state.layers.assets && asSpots.length) {
-      ctx.save(); ctx.strokeStyle = P.amber; ctx.fillStyle = alpha(P.amber, 0.16); ctx.lineWidth = 1.5;
+      ctx.save(); ctx.lineWidth = 1.5;
       asSpots.forEach(function (a) {
         var s = S[a.i]; if (!vis(s)) return;
-        var x = sx(s), y = sy(s), r = rad + 3 + Math.min(6, Math.max(0, Math.log10(a.v / 1e6)) * 1.5);
-        ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
+        var x = sx(s), y = sy(s), r = rad + 3 + Math.min(6, Math.max(0, Math.log10(a.v / 1e6)) * 1.5), tier = iskTier(a.v);
+        if (tier === 't') {
+          var g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+          P.iskT.forEach(function (c, k) { g.addColorStop(k / (P.iskT.length - 1), c); });
+          ctx.save(); ctx.shadowColor = P.iskGlow; ctx.shadowBlur = 12;
+          ctx.fillStyle = alpha(P.iskT[1], 0.22); ctx.strokeStyle = g; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+          ctx.strokeStyle = g; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.rect(x - r - 4, y - r - 4, r * 2 + 8, r * 2 + 8); ctx.stroke();
+          ctx.lineWidth = 1.5;
+        } else {
+          var c = tier === 'b' ? P.iskB : P.amber;
+          ctx.strokeStyle = c; ctx.fillStyle = alpha(c, 0.16);
+          ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
+        }
         asTags.push(a);
       });
       ctx.restore();
@@ -1481,8 +1498,18 @@
     }
     if (asTags.length) {
       ctx.font = lf(700, 11);
-      asTags.slice(0, k < 1.4 ? 15 : 80).forEach(function (a) { var s = S[a.i]; label(iskB(a.v), sx(s), sy(s) - rad - 12 * fk, P.amber, 13 * fk); });
+      asTags.slice(0, k < 1.4 ? 15 : 80).forEach(function (a) {
+        var s = S[a.i], x = sx(s), y = sy(s) - rad - 12 * fk, txt = iskB(a.v), tier = iskTier(a.v);
+        if (tier !== 't') { label(txt, x, y, tier === 'b' ? P.iskB : P.amber, 13 * fk); return; }
+        ctx.save(); ctx.font = lf(800, 12);
+        var w = ctx.measureText(txt).width / 2, g = ctx.createLinearGradient(x - w, y, x + w, y);
+        P.iskT.forEach(function (c, n) { g.addColorStop(n / (P.iskT.length - 1), c); });
+        ctx.shadowColor = P.iskGlow; ctx.shadowBlur = 10;
+        label(txt, x, y - 2 * fk, g, 14 * fk);
+        ctx.restore();
+      });
     }
+    if (state.layers.assets && asWh.length) whAssets(lf, fk);
     if (liveTags.length) {
       liveTags.forEach(function (c) {
         if (typeof c[1] === 'string') { ctx.font = lf(700, 11); label(c[1], sx(c[0]), sy(c[0]) + c[3], c[2], 13 * fk); }
@@ -1573,6 +1600,41 @@
     placed.push(r);
     lines.forEach(function (l, k) { halo(l, x, top + h * (k + 0.5), color); });
   }
+  // wormhole and Thera assets have no place on the map: a list in the empty Jove area (map units)
+  var JOVE_X = 197, JOVE_Y = -440, WH_ROWS = 8;
+  function whAssets(lf, fk) {
+    var rows = asWh.slice(0, WH_ROWS), more = asWh.length - rows.length, title = t('as.whBox');
+    var names = rows.map(function (a) { return a.id === THERA_ID ? t('layer.thera') : esiNames[a.id] ? esiNames[a.id].n : '…'; });
+    var vals = rows.map(function (a) { return iskB(a.v); });
+    ctx.save(); ctx.textBaseline = 'middle';
+    ctx.font = lf(600, 12);
+    var nw = 0, vw = 0;
+    names.forEach(function (n) { nw = Math.max(nw, ctx.measureText(n).width); });
+    vals.forEach(function (v) { vw = Math.max(vw, ctx.measureText(v).width); });
+    ctx.font = lf(700, 12);
+    var padX = 8 * fk, h = 17 * fk, gap = 16 * fk, head = h + 3 * fk, n = rows.length + (more > 0 ? 1 : 0);
+    var w = Math.ceil(Math.max(ctx.measureText(title).width, nw + gap + vw) + padX * 2), ht = Math.ceil(head + h * n + 6 * fk);
+    var x0 = Math.round(JOVE_X * view.k + view.ox - w / 2), y0 = Math.round(JOVE_Y * view.k + view.oy - ht / 2);
+    placed.push([x0, y0, x0 + w, y0 + ht]);
+    ctx.fillStyle = alpha(P.bg, 0.92); ctx.fillRect(x0, y0, w, ht);
+    ctx.fillStyle = alpha(P.amber, 0.14); ctx.fillRect(x0, y0, w, head);
+    ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
+    ctx.fillStyle = P.ink; ctx.textAlign = 'left'; ctx.fillText(title, x0 + padX, y0 + head / 2);
+    ctx.font = lf(600, 12);
+    rows.forEach(function (a, i) {
+      var cy = y0 + head + 3 * fk + h * (i + 0.5), tier = iskTier(a.v);
+      ctx.fillStyle = alpha(P.ink, 0.78); ctx.textAlign = 'left'; ctx.fillText(names[i], x0 + padX, cy);
+      ctx.textAlign = 'right';
+      if (tier === 't') {
+        var tw = ctx.measureText(vals[i]).width, g = ctx.createLinearGradient(x0 + w - padX - tw, 0, x0 + w - padX, 0);
+        P.iskT.forEach(function (c, n) { g.addColorStop(n / (P.iskT.length - 1), c); });
+        ctx.save(); ctx.font = lf(800, 12); ctx.shadowColor = P.iskGlow; ctx.shadowBlur = 8; ctx.fillStyle = g;
+        ctx.fillText(vals[i], x0 + w - padX, cy); ctx.restore();
+      } else { ctx.fillStyle = tier === 'b' ? P.iskB : P.amber; ctx.fillText(vals[i], x0 + w - padX, cy); }
+    });
+    if (more > 0) { ctx.fillStyle = alpha(P.ink, 0.55); ctx.textAlign = 'left'; ctx.fillText(t('as.whMore', more), x0 + padX, y0 + head + 3 * fk + h * (rows.length + 0.5)); }
+    ctx.restore();
+  }
   // a tag on a dark plate above (x, bottom): a title row, then rows of cells in aligned columns (numbers
   // right-aligned, row colour per side); the plate is a click target for system tg.i (plateAt)
   var plates = [];
@@ -1647,7 +1709,7 @@
     mapMenu();
     if (i < 0) { placeMenu(menu, p); return; }
     var s = S[i];
-    $('ctxTitle').innerHTML = esc(nm(s)) + (lang === 'ko' && s.nm[0] !== s.en ? ' <span>' + esc(s.en) + '</span>' : '') + ' ' + secBadge(s.ds);
+    $('ctxTitle').innerHTML = esc(nm(s)) + (nl() === 'ko' && s.nm[0] !== s.en ? ' <span>' + esc(s.en) + '</span>' : '') + ' ' + secBadge(s.ds);
     $('ctxSwatches').innerHTML = swatches(i, 'data-ctx-bm');
     $('ctxAvoid').textContent = state.avoid.has(s.id) || state.avoidLink.has(s.id) ? t('ctx.unavoid') : t('ctx.avoid');
     var ak = areaKeys(i);
@@ -2531,7 +2593,7 @@
   }
   function typeName(id) {
     var r = shipN && shipN[id];
-    if (r) return r[2 + LI[lang]] || r[3];
+    if (r) return r[2 + LI[nl()]] || r[3];
     if (shipN && !esiNames[id]) needNames([id]);
     return esiNames[id] ? esiNames[id].n : '#' + id;
   }
@@ -3569,7 +3631,7 @@
       if (km.id !== c.id) return;
       km.list = list.filter(Boolean).sort(function (a, b) { return b.t - a.t; }); km.at = Date.now(); km.busy = false;
       renderKm(); renderPvp();
-    }, function (e) { km.busy = false; km.err = t('sso.fail', e.message || e); renderKm(); });
+    }, function (e) { km.busy = false; km.err = ssoFail(e); renderKm(); });
   }
   function kmBody(id, hash, who) {
     var key = id + ':' + who;
@@ -4512,9 +4574,9 @@
   function admHtml(sv) {
     var d = sv.dev, v = sv.adm.toFixed(1);
     if (!d) return '<span class="num">' + v + '</span>';
-    return '<details class="adm"><summary title="' + esc(t('adm.tip')) + '"><span class="num">' + v + '</span></summary><div class="adm-body">' +
+    return '<details class="sovadm"><summary title="' + esc(t('adm.tip')) + '"><span class="num">' + v + '</span></summary><div class="sovadm-body">' +
       [['adm.mil', d[0]], ['adm.ind', d[1]], ['adm.str', d[2]]].map(function (x) {
-        return '<span class="adm-i">' + esc(t(x[0])) + ' <b>' + x[1] + '</b></span>';
+        return '<span class="sovadm-i">' + esc(t(x[0])) + ' <b>' + x[1] + '</b></span>';
       }).join('') + (d[3] || d[4] ? '<span class="note">' + esc([d[3] ? t('adm.since', d[3]) : '', d[4] ? t('adm.capital') : ''].filter(Boolean).join(' · ')) + '</span>' : '') +
       '</div></details>';
   }
@@ -4857,6 +4919,13 @@
     a.href = (local ? '' : webBase()) + (site ? 'guide-' + lang + '.html' : 'guide.html?lang=' + lang);
     a.title = t('help');
   }
+  function setNameLang(l) {
+    nameLang = LANGS.indexOf(l) >= 0 ? l : '';
+    save('nameLang', nameLang);
+    renderAll(); draw();
+    if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
+    if (utilOn) window.WCUtil.setLang();
+  }
   function setLang(l) {
     lang = LANGS.indexOf(l) >= 0 ? l : 'en';
     save('lang', lang); $('lang').value = lang;
@@ -4873,7 +4942,7 @@
   }
 
   // ---------- my assets on the map (app/assets.js): every logged-in character, CCP average prices ----------
-  var asSum = null, asSpots = [], asTimer = 0, AS_EVERY = 3600e3;
+  var asSum = null, asSpots = [], asWh = [], asTimer = 0, AS_EVERY = 3600e3;
   function asReady() { return !!window.WCAssets && !!sso(); }
   function asSync() {
     var A = sso(), on = !!A && A.chars().length > 0;
@@ -4882,9 +4951,16 @@
   }
   function asTake(sum) {
     asSum = sum || null;
-    asSpots = [];
-    if (asSum) Object.keys(asSum.bySys).forEach(function (id) { var i = byId[id], v = asSum.bySys[id]; if (i != null && v > 0) asSpots.push({ i: i, v: v }); });
+    asSpots = []; asWh = [];
+    if (asSum) Object.keys(asSum.bySys).forEach(function (id) {
+      var i = byId[id], v = asSum.bySys[id];
+      if (!(v > 0)) return;
+      if (i != null) asSpots.push({ i: i, v: v });
+      else if (+id >= 31000000 && +id < 32000000) asWh.push({ id: +id, v: v });   // wormhole space and Thera
+    });
     asSpots.sort(function (a, b) { return b.v - a.v; });
+    asWh.sort(function (a, b) { return b.v - a.v; });
+    needNames(asWh.filter(function (a) { return a.id !== THERA_ID; }).map(function (a) { return a.id; }));
     var n = $('asCount');
     n.textContent = asSpots.length; n.hidden = !(asSpots.length && state.layers.assets);
     draw(); renderInfo();
@@ -4918,7 +4994,7 @@
     if (!window.WCUtil) return;
     utilOn = true;
     if (tool === 'intel' || tool === 'pvp') { tool = 'measure'; save('tool', tool); }
-    window.WCUtil.init({ t: t, lang: function () { return lang; }, num: num, load: load, save: save, loadScript: loadScript, nav: navLater,
+    window.WCUtil.init({ t: t, lang: function () { return lang; }, nameLang: nl, num: num, load: load, save: save, loadScript: loadScript, nav: navLater,
       onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
       cards: [{ page: 'intel', el: $('intelCard') }, { page: 'pvp', el: $('pvpCard') }] });
     UI_CARDS = UI_CARDS.filter(function (k) { return k !== 'intel' && k !== 'pvp'; });
@@ -4931,7 +5007,7 @@
     if (!ok) return;
     initUtil();
     window.WCMktView.init({
-      t: t, lang: function () { return lang; }, load: load, save: save,
+      t: t, lang: function () { return lang; }, nameLang: nl, load: load, save: save,
       loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
@@ -5191,6 +5267,16 @@
   var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord', 'st', 'as'];
   var SSO_APPS = 'https://developers.eveonline.com/authorized-apps';
   var KEY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 14 2M11.5 4.5l1.8 1.8M9.8 6.2l1.4 1.4"/></svg>';
+  // login failures in words a player can act on; '' when the page simply stayed
+  function ssoFail(e) {
+    var m = String((e && e.message) || e || '');
+    if (m === 'stay') return '';
+    if (m === 'state') return t('sso.eState');
+    if (m === 'timeout') return t('sso.eTime');
+    if (m === 'access_denied') return t('sso.eDeny');
+    if ((e && e.name === 'TypeError') || /failed to fetch|networkerror|load failed/i.test(m)) return t('sso.eNet');
+    return t('sso.fail', m);
+  }
   var me = { id: 0, name: '', online: null, sys: -1, ship: 0, jdc: null, fat: null, slowAt: 0 }, meTimer = 0, meFollow = false, meErr = '', meNearOn = false, meNearSeen = {};
   function sso() { var A = window.WCSSO; return A && canRefresh() && A.available() ? A : null; }
   function meChar() { var A = sso(), c = A && A.current(); return c && !c.bad ? c : null; }
@@ -5223,7 +5309,7 @@
         meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, Math.min(x[0].expires, x[1].expires) - Date.now() + 500));
       });
     }).catch(function (e) {
-      meErr = t('sso.fail', e.message || e); renderSso();
+      meErr = ssoFail(e); renderSso();
       meTimer = setTimeout(mePoll, 60000);
     });
   }
@@ -5300,7 +5386,7 @@
     }, function (e) {
       wpBusy = false;
       if (btn) { btn.textContent = t('wp.fail', n, list.length); setTimeout(function () { btn.textContent = label; }, 4000); }
-      meErr = t('sso.fail', e.message || e); renderSso();
+      meErr = ssoFail(e); renderSso();
     });
   }
   function routeWaypoints(key) {
@@ -5452,7 +5538,7 @@
       if (a.getAttribute('data-sso') === 'skip') { closeSso(); return; }
       if (a.getAttribute('data-sso') === 'admin') { closeSso(); window.WCAdmin.open(); return; }
       meErr = '';
-      A.login().then(function () { renderSso(); }, function (err) { meErr = t('sso.fail', err.message || err); renderSso(); });
+      A.login().then(function () { renderSso(); }, function (err) { meErr = ssoFail(err); renderSso(); });
     });
     pop.addEventListener('change', function (e) { if (e.target.id === 'meFollow') { meFollow = e.target.checked; save('meFollow', meFollow); if (meFollow && meSys() >= 0) centerOn(meSys(), Math.max(view.k, 6)); } });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.sso-box')) closeSso(); });
@@ -5460,7 +5546,7 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) mePoll(); });
     A.on(meChanged);
     A.resume().then(function (c) { if (c) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); renderSso(); } },
-      function (err) { meErr = t('sso.fail', err.message || err); pop.hidden = false; renderSso(); });
+      function (err) { meErr = ssoFail(err); pop.hidden = false; renderSso(); });
     meChanged();
   }
 
@@ -5505,6 +5591,7 @@
     pop.addEventListener('change', function (e) {
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
       if (e.target.id === 'lookZoom') { state.zoomInv = e.target.checked; save('zoomInv', state.zoomInv); }
+      if (e.target.id === 'lookNames') setNameLang(e.target.value);
     });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.look-box')) closeLook(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeLook(); b.focus(); } });
@@ -5515,6 +5602,10 @@
       renderLookPop();
     });
     renderLookPop();
+  }
+  function namesOpts() {
+    var opt = function (v, label) { return '<option value="' + v + '"' + (nameLang === v ? ' selected' : '') + '>' + esc(label) + '</option>'; };
+    return opt('', t('look.namesUi')) + LANGS.map(function (l) { var o = $('lang').querySelector('option[value="' + l + '"]'); return opt(l, o ? o.textContent : l); }).join('');
   }
   function renderLookPop() {
     var pop = $('lookPop'), b = $('look');
@@ -5538,6 +5629,8 @@
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
       '<p class="note">' + esc(t('look.cvdNote')) + '</p>' +
+      '<h3>' + esc(t('look.names')) + '</h3><select id="lookNames" class="look-sel">' + namesOpts() + '</select>' +
+      '<p class="note">' + esc(t('look.namesNote')) + '</p>' +
       '<h3>' + esc(t('ctx.map')) + '</h3><label class="check"><input type="checkbox" id="lookZoom"' + (state.zoomInv ? ' checked' : '') + '> ' + esc(t('look.zoomInv')) + '</label>';
     var n = keep && pop.querySelector(keep);
     if (n) n.focus();
@@ -5896,6 +5989,7 @@
     $('toThera').addEventListener('click', setThera);
     $('fromThera').addEventListener('click', setTheraFrom);
     $('clear').addEventListener('click', clearRoute);
+    $('mail').addEventListener('click', function (e) { if (window.WCPromo && window.WCPromo.report('ask')) e.preventDefault(); });
     $('copyMail').addEventListener('click', function () {
       var btn = this, addr = $('mail').textContent;
       var done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = t('copyMail'); }, 1500); };
@@ -6084,6 +6178,43 @@
     else window.addEventListener('resize', resize);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontName = null; draw(); });
     setInterval(function () { buildWhAdj(); renderWh(); renderCamp(); draw(); }, 5 * 60000);
+    xsInit();
+  }
+  // rows that scroll sideways (phones): an arrow on the side with more that scrolls on tap, and the
+  // chosen button kept in view when a row is drawn again
+  var XS_SEL = '.modes, .layers, .mnav-chips, .util-nav', xsQueued = false;
+  function xsMark(el) {
+    var max = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('xs-l', max > 2 && el.scrollLeft > 2);
+    el.classList.toggle('xs-r', max > 2 && el.scrollLeft < max - 2);
+  }
+  function xsAll() {
+    xsQueued = false;
+    document.querySelectorAll(XS_SEL).forEach(function (el) {
+      if (!el.dataset.xs) {
+        el.dataset.xs = '1';
+        var on = el.querySelector('.on, [aria-checked="true"], [aria-selected="true"]');
+        if (on && el.scrollWidth > el.clientWidth + 2) {
+          var r = on.getBoundingClientRect(), p = el.getBoundingClientRect();
+          if (r.right > p.right - 24 || r.left < p.left + 24) el.scrollLeft += (r.left + r.right - p.left - p.right) / 2;
+        }
+      }
+      xsMark(el);
+    });
+  }
+  function xsQueue() { if (!xsQueued) { xsQueued = true; requestAnimationFrame(xsAll); } }
+  function xsInit() {
+    document.addEventListener('scroll', function (e) { var el = e.target; if (el && el.dataset && el.dataset.xs) xsMark(el); }, true);
+    document.addEventListener('click', function (e) {
+      var el = e.target;
+      if (!el || !el.dataset || !el.dataset.xs) return;
+      var r = el.getBoundingClientRect(), step = Math.max(80, el.clientWidth * 0.7);
+      if (el.classList.contains('xs-r') && e.clientX > r.right - 30) el.scrollBy({ left: step, behavior: 'smooth' });
+      else if (el.classList.contains('xs-l') && e.clientX < r.left + 30) el.scrollBy({ left: -step, behavior: 'smooth' });
+    });
+    window.addEventListener('resize', xsQueue);
+    if (window.MutationObserver) new MutationObserver(xsQueue).observe(document.body, { childList: true, subtree: true });
+    xsQueue();
   }
   function selectName() {
     var r = document.createRange(), b = $('authorName');
@@ -6102,6 +6233,8 @@
     applyPalette();
     lang = load('lang', null) || defaultLang();
     if (LANGS.indexOf(lang) < 0) lang = 'en';
+    nameLang = load('nameLang', '');
+    if (LANGS.indexOf(nameLang) < 0) nameLang = '';
     uiLoad();
     state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
     state.layers = Object.assign({}, LAYER_DEFAULT, load('layers', {}));

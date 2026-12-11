@@ -10,13 +10,15 @@
   var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var MAX_SHAPES = 600, CUR_MS = 100, HELLO_MS = 8000, PEER_TTL = 25000, CUR_TTL = 15000, MAX_PEERS = 64;
-  var TOOLS = ['pen', 'line', 'arrow', 'circle', 'text', 'erase'];
+  var TOOLS = ['pen', 'line', 'arrow', 'circle', 'rect', 'tri', 'text', 'erase'], BOX = { circle: 1, rect: 1, tri: 1 };
   var ICONS = {
     draw: '<path d="M3 13l1-3 7-7 2 2-7 7-3 1z"/><path d="M9.5 4.5l2 2"/>',
     pen: '<path d="M2.5 11c2-3 3.5-4 4.5-3s-.5 3 .5 3.5S11 9 13.5 5"/>',
     line: '<path d="M3 13L13 3"/><circle cx="3" cy="13" r="1.2"/><circle cx="13" cy="3" r="1.2"/>',
     arrow: '<path d="M3 13L12.5 3.5M7 3h6v6"/>',
     circle: '<circle cx="8" cy="8" r="5"/>',
+    rect: '<rect x="2.8" y="4" width="10.4" height="8"/>',
+    tri: '<path d="M8 3l5.5 10h-11z"/>',
     text: '<path d="M3.5 4h9M8 4v9"/>',
     erase: '<path d="M6 13h7M3.2 9.8l5.6-5.6 4 4L8 13H6.4z"/>',
     undo: '<path d="M5 6.5h5a3 3 0 010 6H7M5 6.5L7.5 4M5 6.5L7.5 9"/>',
@@ -56,7 +58,13 @@
     if (!c) return null;
     if (s.t === 'pen') return Array.isArray(s.p) && s.p.length && s.p.length <= 4000 && s.p.every(isPt) ? { id: s.id, t: 'pen', c: c, p: s.p } : null;
     if (s.t === 'line' || s.t === 'arrow') return isPt(s.a) && isPt(s.b) ? { id: s.id, t: s.t, c: c, a: s.a, b: s.b } : null;
-    if (s.t === 'circle') return isPt(s.a) && isNum(s.r) && s.r >= 0 ? { id: s.id, t: 'circle', c: c, a: s.a, r: s.r } : null;
+    if (s.t === 'circle') {
+      if (!isPt(s.a) || !isNum(s.r) || s.r < 0) return null;
+      var o = { id: s.id, t: 'circle', c: c, a: s.a, r: s.r };
+      if (isNum(s.rx) && isNum(s.ry) && s.rx >= 0 && s.ry >= 0) { o.rx = s.rx; o.ry = s.ry; }
+      return o;
+    }
+    if (s.t === 'rect' || s.t === 'tri') return isPt(s.a) && isPt(s.b) ? { id: s.id, t: s.t, c: c, a: s.a, b: s.b } : null;
     if (s.t === 'text') return isPt(s.a) && typeof s.s === 'string' && s.s.trim() ? { id: s.id, t: 'text', c: c, a: s.a, s: s.s.slice(0, 80) } : null;
     return null;
   }
@@ -94,6 +102,12 @@
     measure.font = '600 15px ' + api.font();
     return measure.measureText(s).width;
   }
+  // rect: the dragged box; tri: apex on the edge where the drag began, base on the other
+  function corners(s) {
+    var a = P(s.a[0], s.a[1]), b = P(s.b[0], s.b[1]);
+    if (s.t === 'rect') return [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
+    return [{ x: (a.x + b.x) / 2, y: a.y }, { x: b.x, y: b.y }, { x: a.x, y: b.y }];
+  }
   function drawShape(ctx, s, live) {
     ctx.strokeStyle = s.c; ctx.fillStyle = s.c; ctx.lineWidth = 3; ctx.globalAlpha = live ? 0.8 : 1;
     if (s.t === 'pen') {
@@ -112,8 +126,11 @@
         ctx.closePath(); ctx.fill();
       }
     } else if (s.t === 'circle') {
-      var c = P(s.a[0], s.a[1]);
-      ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(2, s.r * api.scale()), 0, Math.PI * 2); ctx.stroke();
+      var c = P(s.a[0], s.a[1]), k = api.scale(), rx = s.rx != null ? s.rx : s.r, ry = s.ry != null ? s.ry : s.r;
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, Math.max(2, rx * k), Math.max(2, ry * k), 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (s.t === 'rect' || s.t === 'tri') {
+      var pts = corners(s);
+      ctx.beginPath(); pts.forEach(function (q, n) { if (n) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.stroke();
     } else if (s.t === 'text') {
       var p = P(s.a[0], s.a[1]);
       ctx.font = '600 15px ' + api.font(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -138,7 +155,14 @@
   function paint(ctx) {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (!st.hide) shapes().forEach(function (s) { drawShape(ctx, s); });
-    if (st.drag && st.drag.shape) drawShape(ctx, st.drag.shape, true);
+    if (st.drag && st.drag.shape) {
+      if (st.drag.from) {   // the box being dragged; the circle goes round it
+        var f = P(st.drag.from[0], st.drag.from[1]), g = P(st.drag.to[0], st.drag.to[1]);
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.strokeStyle = st.drag.shape.c; ctx.globalAlpha = 0.6;
+        ctx.strokeRect(Math.min(f.x, g.x), Math.min(f.y, g.y), Math.abs(g.x - f.x), Math.abs(g.y - f.y)); ctx.restore();
+      }
+      drawShape(ctx, st.drag.shape, true);
+    }
     if (room) drawPeers(ctx);
   }
 
@@ -153,7 +177,16 @@
       return false;
     }
     if (s.t === 'line' || s.t === 'arrow') return segDist(P(s.a[0], s.a[1]), P(s.b[0], s.b[1]), p) < R;
-    if (s.t === 'circle') return Math.abs(dist(P(s.a[0], s.a[1]), p) - s.r * api.scale()) < R;
+    if (s.t === 'circle') {
+      var c = P(s.a[0], s.a[1]), k = api.scale(), rx = Math.max(2, (s.rx != null ? s.rx : s.r) * k), ry = Math.max(2, (s.ry != null ? s.ry : s.r) * k);
+      var e = Math.sqrt(Math.pow((p.x - c.x) / rx, 2) + Math.pow((p.y - c.y) / ry, 2));
+      return Math.abs(e - 1) * Math.min(rx, ry) < R;
+    }
+    if (s.t === 'rect' || s.t === 'tri') {
+      var q = corners(s);
+      for (var i = 0; i < q.length; i++) if (segDist(q[i], q[(i + 1) % q.length], p) < R) return true;
+      return false;
+    }
     if (s.t === 'text') { var q = P(s.a[0], s.a[1]); return p.x > q.x - 4 && p.x < q.x + textWidth(s.s) + 4 && Math.abs(p.y - q.y) < 12; }
     return false;
   }
@@ -169,7 +202,8 @@
     if (st.hide) { st.hide = false; renderBar(); }
     var id = newId(), c = st.color;
     if (st.tool === 'pen') st.drag = { shape: { id: id, t: 'pen', c: c, p: [[m.x, m.y]] }, last: p };
-    else if (st.tool === 'circle') st.drag = { shape: { id: id, t: 'circle', c: c, a: [m.x, m.y], r: 0 } };
+    else if (st.tool === 'circle') st.drag = { shape: { id: id, t: 'circle', c: c, a: [m.x, m.y], r: 0, rx: 0, ry: 0 }, from: [m.x, m.y], to: [m.x, m.y] };
+    else if (BOX[st.tool]) st.drag = { shape: { id: id, t: st.tool, c: c, a: [m.x, m.y], b: [m.x, m.y] } };
     else { var s = api.snap(p.x, p.y); st.drag = { shape: { id: id, t: st.tool, c: c, a: [s.x, s.y], b: [s.x, s.y] } }; }
     api.redraw();
   }
@@ -179,7 +213,14 @@
     if (d.erase) { eraseAt(p); return; }
     var s = d.shape, m = api.toMap(p.x, p.y);
     if (s.t === 'pen') { if (Math.abs(p.x - d.last.x) + Math.abs(p.y - d.last.y) < 3) return; s.p.push([m.x, m.y]); d.last = p; }
-    else if (s.t === 'circle') s.r = Math.sqrt((m.x - s.a[0]) * (m.x - s.a[0]) + (m.y - s.a[1]) * (m.y - s.a[1]));
+    else if (s.t === 'circle') {
+      var f = d.from;
+      d.to = [m.x, m.y];
+      s.a = [(f[0] + m.x) / 2, (f[1] + m.y) / 2];
+      s.rx = Math.abs(m.x - f[0]) / Math.SQRT2; s.ry = Math.abs(m.y - f[1]) / Math.SQRT2;
+      s.r = Math.max(s.rx, s.ry);
+    }
+    else if (s.t === 'rect' || s.t === 'tri') s.b = [m.x, m.y];
     else { var q = api.snap(p.x, p.y); s.b = [q.x, q.y]; }
     api.redraw();
   }
@@ -189,7 +230,7 @@
     if (!d || d.erase) { api.redraw(); return; }
     var s = d.shape, k = api.scale(), ok;
     if (s.t === 'pen') { ok = s.p.length > 1; s.p = s.p.map(function (q) { return [r2(q[0]), r2(q[1])]; }); }
-    else if (s.t === 'circle') { ok = s.r * k > 4; s.a = [r2(s.a[0]), r2(s.a[1])]; s.r = r2(s.r); }
+    else if (s.t === 'circle') { ok = s.r * k > 4; s.a = [r2(s.a[0]), r2(s.a[1])]; s.r = r2(s.r); s.rx = r2(s.rx); s.ry = r2(s.ry); }
     else { ok = Math.sqrt(Math.pow((s.b[0] - s.a[0]) * k, 2) + Math.pow((s.b[1] - s.a[1]) * k, 2)) > 6; s.a = [r2(s.a[0]), r2(s.a[1])]; s.b = [r2(s.b[0]), r2(s.b[1])]; }
     if (ok) addShape(s); else api.redraw();
   }

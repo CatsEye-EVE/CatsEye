@@ -19,6 +19,7 @@
   var PAL = {
     graphite: {
       bg: '#101112', ink: '#f0eeea', good: '#5fae7b', bad: '#e0675c', alarm: '#d94840', amber: '#d39a45',
+      iskB: '#62c6f2', iskT: ['#ffe9a3', '#f5b335', '#ff7eb6'], iskGlow: 'rgba(255, 196, 64, 0.8)',
       hub: { turnur: '#58b39f', thera: '#b08ad8' }, route: { short: '#6ea8dc', safe: '#5fae7b' },
       poch: '#d0606b', pochFill: '#a84a54', camp: '#d9822b', avoid: '#e0675c',
       npc: '#66645f', empire: '#2b2c2f', off: '#232427', neutral: '#8f8c86',
@@ -33,6 +34,7 @@
     },
     classic: {
       bg: '#05070a', ink: '#eef4f7', good: '#5fca86', bad: '#ff6b6b', alarm: '#ff3b30', amber: '#e3a23b',
+      iskB: '#4fd8ff', iskT: ['#fff1a8', '#ffc233', '#ff5fcf'], iskGlow: 'rgba(255, 200, 60, 0.85)',
       hub: { turnur: '#2fd1c1', thera: '#e45fc8' }, route: { short: '#5fb3e6', safe: '#5fca86' },
       poch: '#ff4d5e', pochFill: '#c7404f', camp: '#f0932b', avoid: '#ff5c5c',
       npc: '#5f6577', empire: '#262f3a', off: '#1f2731', neutral: '#8d96a1',
@@ -46,16 +48,17 @@
       heatMid: '#2d3134', heatNone: '#1b1f23'
     },
     light: {
-      bg: '#eceae5', ink: '#161513', good: '#2b8250', bad: '#c0403a', alarm: '#c42e27', amber: '#9a6812',
+      bg: '#c2c7cb', ink: '#12110f', good: '#2b8250', bad: '#c0403a', alarm: '#c42e27', amber: '#9a6812',
+      iskB: '#0b67a3', iskT: ['#8f5a00', '#c0661a', '#b0215f'], iskGlow: 'rgba(240, 170, 40, 0.55)',
       hub: { turnur: '#1a8272', thera: '#7d4dbd' }, route: { short: '#2f6fae', safe: '#2b8250' },
       poch: '#af3946', pochFill: '#c25a66', camp: '#b55d15', avoid: '#c0403a',
-      npc: '#aaa69e', empire: '#d9d6d0', off: '#e1ded8', neutral: '#86827b',
-      heat: ['#c9c5bd', '#b0905a', '#d9782c', '#d0352a', '#9e0a12'],
-      gate: '96, 92, 86', gateA: [0.5, 0.3],
-      region: 'rgba(42, 40, 36, 0.62)', regionPoch: 'rgba(166, 46, 60, 0.9)', cons: 'rgba(72, 69, 64, 0.8)',
-      sysHi: 'rgba(58, 56, 52, 0.85)', sysLo: 'rgba(22, 21, 19, 0.95)', halo: 'rgba(236, 234, 229, 0.9)',
+      npc: '#767a7e', empire: '#9a9ea2', off: '#a8acb0', neutral: '#5b5f63',
+      heat: ['#a7abaf', '#a8864d', '#d9782c', '#d0352a', '#9e0a12'],
+      gate: '52, 56, 60', gateA: [0.6, 0.38],
+      region: 'rgba(22, 25, 28, 0.74)', regionPoch: 'rgba(166, 46, 60, 0.9)', cons: 'rgba(40, 44, 48, 0.85)',
+      sysHi: 'rgba(28, 31, 34, 0.9)', sysLo: 'rgba(10, 11, 12, 0.95)', halo: 'rgba(194, 199, 203, 0.92)',
       land: [0.14, 0.07], soften: 0.12, indieSat: 48, caps: false, glow: false,
-      chart: { line: '#2f6fae', band: 'rgba(47, 111, 174, 0.12)', vol: '#9fb9d4', volOn: '#2f6fae', grid: '#dcd9d3', surface: '#f9f8f5', cross: '#6d6963' },
+      chart: { line: '#2f6fae', band: 'rgba(47, 111, 174, 0.12)', vol: '#9fb9d4', volOn: '#2f6fae', grid: '#d2cfc8', surface: '#efede8', cross: '#5f5b54' },
       heatUp: ['#004c3d', '#00614d', '#00765c', '#00886a'], heatDown: ['#672a24', '#852f28', '#a5342b', '#bf372e'],
       heatMid: '#55534f', heatNone: '#6e6b66'
     }

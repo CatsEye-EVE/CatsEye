@@ -30,6 +30,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function t() { return api.t.apply(null, arguments); }
   function lang() { return api.lang(); }
+  function nlang() { return api.nameLang ? api.nameLang() : lang(); }
   function locale() { return LOCALE[lang()] || 'en-US'; }
   function hub() { return Mkt.hub(st.hub); }
   function hubName(h) { return api.sysName(h.system); }
@@ -84,9 +85,9 @@
   }
   function ensureData() {
     if (!itemsLoad) itemsLoad = (window.WC_ITEMS ? Promise.resolve() : loadScript('data/items.js')).then(prep);
-    var l = lang(), N = window.WC_ITEMS_N || {};
-    var src = langSrc(l), names = src && !N[l] ? (langLoad[l] = langLoad[l] || loadScript(src)) : Promise.resolve();
-    return Promise.all([itemsLoad, names]).then(function () { searchIdx = null; });
+    var N = window.WC_ITEMS_N || {};
+    var names = [lang(), nlang()].map(function (l) { var src = langSrc(l); return src && !N[l] ? (langLoad[l] = langLoad[l] || loadScript(src)) : Promise.resolve(); });
+    return Promise.all([itemsLoad].concat(names)).then(function () { searchIdx = null; });
   }
   function prep() {
     I = window.WC_ITEMS;
@@ -98,7 +99,7 @@
     I.count = I.direct.map(function (d) { return d.length; });
     for (var k = I.g.length - 1; k >= 0; k--) if (I.g[k][1] >= 0) I.count[I.g[k][1]] += I.count[k];   // parents come first
   }
-  function itemName(k) { var N = window.WC_ITEMS_N, l = lang(), x = N && N[l] && N[l][k]; return x || I.n[k]; }
+  function itemName(k) { var N = window.WC_ITEMS_N, l = nlang(), x = N && N[l] && N[l][k]; return x || I.n[k]; }
   function groupName(g) { var r = I.g[g], k = LIDX[lang()]; return (k != null && r[2 + k]) || r[3]; }
   function groupPath(g) { var p = []; while (g >= 0) { p.unshift(groupName(g)); g = I.g[g][1]; } return p.join(' › '); }
   function icon(k, size) {
@@ -314,8 +315,11 @@
 
   // ---------- search ----------
   function buildSearch() {
-    var N = window.WC_ITEMS_N && window.WC_ITEMS_N[lang()];
-    searchIdx = I.n.map(function (en, k) { var loc = N && N[k]; return (loc ? String(loc).toLowerCase() + '\u0001' : '') + en.toLowerCase(); });
+    var A = window.WC_ITEMS_N || {}, N = A[lang()], M = nlang() !== lang() ? A[nlang()] : null;
+    searchIdx = I.n.map(function (en, k) {
+      var loc = N && N[k], alt = M && M[k];
+      return (loc ? String(loc).toLowerCase() + '\u0001' : '') + (alt ? String(alt).toLowerCase() + '\u0001' : '') + en.toLowerCase();
+    });
   }
   // what players type for items whose client name has no Korean
   var ALIAS = { '플렉스': 44992, '플렉': 44992 };
@@ -706,6 +710,7 @@
   }
   function openAssets(sysId) { asF.sys = +sysId || 0; asF.q = ''; if (pageKey() === 'b:assets') renderPage(); else goPage('b:assets'); }
 
+  var asPressed = 0;
   function renderAssets(force) {
     var main = $('mmain'), tok = st.token;
     if (!asOk() || !asChars().length) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')) + qTip(t('as.note')); return; }
@@ -749,7 +754,7 @@
     if (!sum || !sum.priced) return;
     var h = asHist(), d = asDay(sum.at), e = h.filter(function (x) { return x.d === d; })[0];
     if (!e) { e = { d: d, c: {} }; h.push(e); h.sort(function (a, b) { return a.d - b.d; }); }
-    sum.chars.forEach(function (c) { if (c.state === 'ok') e.c[c.id] = [Math.round(c.value), (e.c[c.id] || [])[1] || 0]; });
+    sum.chars.forEach(function (c) { if (c.state === 'ok') e.c[c.id] = [Math.round(c.value + (c.escrow || 0)), (e.c[c.id] || [])[1] || 0]; });
     if (w) w.chars.forEach(function (c) { if (c.state === 'ok' && e.c[c.id]) e.c[c.id][1] = Math.round(+c.balance || 0); });
     api.save('asHist', h.slice(-AS_KEEP));
   }
@@ -787,7 +792,7 @@
   // slices of the whole: market group, location or character; at most eight, the rest folded into Other
   function asAlloc(sum, bal, by) {
     var m = {}, add = function (k, name, v) { if (v > 0) { var s = m[k] || (m[k] = { name: name, v: 0 }); s.v += v; } };
-    if (by === 'char') sum.chars.forEach(function (c) { if (c.state === 'ok') add('c' + c.id, c.name, c.value + (bal[c.id] || 0)); });
+    if (by === 'char') sum.chars.forEach(function (c) { if (c.state === 'ok') add('c' + c.id, c.name, c.value + (c.escrow || 0) + (bal[c.id] || 0)); });
     else {
       var top = asTops();
       sum.places.forEach(function (p) {
@@ -798,6 +803,7 @@
         });
       });
       add('isk', t('as.isk'), Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0));
+      add('esc', t('as.escrow'), sum.escrow || 0);
     }
     var other = m.x ? m.x.v : 0, list = Object.keys(m).filter(function (k) { return k !== 'x'; }).map(function (k) { return m[k]; })
       .sort(function (a, b) { return b.v - a.v; });
@@ -821,14 +827,16 @@
     }).join('') + '</ul>';
   }
   // every item type over the matching places, largest first
+  // a copy or an item on a sell order says so after its name
+  function asTag(x) { return x.bpc || x.sell ? ' <span class="note">' + esc(t(x.bpc ? 'as.bpc' : 'as.onSale')) + '</span>' : ''; }
   function asHoldings(sum) {
     var m = {}, list = [];
     sum.places.forEach(function (p) {
       var items = asMatch(p);
       if (!items) return;
       items.forEach(function (x) {
-        var key = x.type + (x.bpc ? 'c' : ''), h = m[key];
-        if (!h) { h = m[key] = { key: key, type: x.type, bpc: x.bpc, qty: 0, value: 0, at: [] }; list.push(h); }
+        var key = x.type + (x.bpc ? 'c' : '') + (x.sell ? 's' : ''), h = m[key];
+        if (!h) { h = m[key] = { key: key, type: x.type, bpc: x.bpc, sell: x.sell, qty: 0, value: 0, at: [] }; list.push(h); }
         h.qty += x.qty; h.value += x.value; h.at.push({ p: p, qty: x.qty, value: x.value });
       });
     });
@@ -839,7 +847,7 @@
     list.slice(0, AS_ROWS).forEach(function (h) {
       names[h.type] = 1;
       var open = asOpen['t:' + h.key], w = max > 0 ? Math.max(h.value / max * 100, h.value > 0 ? 2 : 0) : 0;
-      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr><td class="cname">' + typeCell(h.type, h.bpc ? ' <span class="note">' + esc(t('as.bpc')) + '</span>' : '') +
+      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr><td class="cname">' + typeCell(h.type, asTag(h)) +
         '</td><td class="cnum">' + nf(h.qty, 0) + '</td><td class="cnum as-unit">' + (h.bpc ? '–' : isk(h.value / h.qty)) + '</td><td class="cnum">' + (h.bpc ? '–' : isk(h.value)) +
         '</td><td class="cnum as-share"><span class="as-sh"><span>' + esc(asPct(h.value, total)) + '</span><span class="as-meter"><i style="width:' + w.toFixed(1) + '%"></i></span></span></td>' +
         '<td class="cnum"><button type="button" class="link as-at" data-act="asHold" data-k="' + esc(h.key) + '" aria-expanded="' + !!open + '">' +
@@ -867,7 +875,7 @@
         items.slice(0, AS_ROWS).forEach(function (x) {
           names[x.type] = 1;
           var who = Object.keys(x.chars);
-          rows += '<tr class="as-it"><td class="cname">' + typeCell(x.type, x.bpc ? ' <span class="note">' + esc(t('as.bpc')) + '</span>' : '') + '</td><td class="as-who">' +
+          rows += '<tr class="as-it"><td class="cname">' + typeCell(x.type, asTag(x)) + '</td><td class="as-who">' +
             esc(sum.chars.length > 1 ? who.map(function (id) { var c = sum.chars.filter(function (y) { return y.id === +id; })[0]; return c ? c.name : id; }).join(', ') : '') +
             '</td><td class="cnum">' + nf(x.qty, 0) + '</td><td class="cnum">' + (x.bpc ? '–' : isk(x.value)) + '</td></tr>';
         });
@@ -889,7 +897,7 @@
     var main = $('mmain'), sum = asSum;
     if (!sum) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')); return; }
     var ok = sum.chars.filter(function (c) { return c.state === 'ok'; }), names = {}, w = asWal(), bal = asBal(w);
-    var wv = Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0), net = sum.total + wv;
+    var wv = Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0), net = sum.total + (sum.escrow || 0) + wv;
     var top = '';
     if (ok.length) {
       var ids = ok.map(function (c) { return c.id; }), today = asDay(sum.at), prev = null;
@@ -900,7 +908,7 @@
         (prev ? '<span class="as-hero-d' + wlTone(chg) + '">' + esc(wlSigned(chg) + (prev.v > 0 ? ' (' + (chg > 0 ? '+' : chg < 0 ? '−' : '') + nf(Math.abs(chg / prev.v * 100), 2) + '%)' : '')) +
           ' <span>' + esc(t('as.chg', asDate(prev.d))) + '</span></span>' : '') +
         '<span class="as-hero-split"><span>' + esc(t('as.items')) + ' <b>' + esc(isk(sum.total)) + '</b></span><span>' + esc(t('wl.bal')) + ' <b>' +
-        esc(w ? isk(wv) : asWalErr ? '–' : '…') + '</b></span></span></div>';
+        esc(w ? isk(wv) : asWalErr ? '–' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span></div>';
       var trend = '<figure class="wl-chart as-chart"><figcaption><span>' + esc(t('as.trend')) + '</span>' +
         asSeg('asDays', asF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')]]) + '</figcaption>' +
         (pts.length >= 2 ? asChart(pts) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
@@ -915,8 +923,11 @@
       else body = asPlaceHtml(sum, names);
     }
     var acts = '<button type="button" class="mbtn" data-act="asRefresh">' + esc(t('as.refresh')) + '</button>';
+    // a refresh inside the hour gets the same list back from ESI: say when the next one comes
+    var same = asPressed && Date.now() - asPressed < 20000 && sum.next > Date.now();
     main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, asTime(sum.at)) : '', acts) +
-      asGrantHtml(sum.chars) + asChips(sum.chars, function (c) { return isk(c.value + (bal[c.id] || 0)); }) +
+      (same ? '<p class="mnote" role="status">' + esc(t('as.cached', asTime(sum.next))) + '</p>' : '') +
+      asGrantHtml(sum.chars) + asChips(sum.chars, function (c) { return isk(c.value + (c.escrow || 0) + (bal[c.id] || 0)); }) +
       (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + top +
       (ok.length ? '<div class="mtabs" role="tablist">' + [['hold', t('as.tabHold')], ['place', t('as.tabPlace')]].map(function (o) {
         return '<button type="button" role="tab" data-act="asTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
@@ -1079,7 +1090,7 @@
   }
   function asAct(a, el) {
     if (a === 'asGrant') { window.WCAssets.grant().then(function () { asSum = wlSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
-    if (a === 'asRefresh') { renderAssets(true); return true; }
+    if (a === 'asRefresh') { asPressed = Date.now(); renderAssets(true); return true; }
     if (a === 'wlRefresh') { renderWallet(true); return true; }
     if (a === 'wlDays') { wlF.days = +el.dataset.v === 7 ? 7 : 30; paintWallet(); return true; }
     if (a === 'wlTab') { wlF.tab = el.dataset.v === 'trade' ? 'trade' : 'item'; paintWallet(); return true; }
@@ -1806,7 +1817,7 @@
       var lines = rows.map(function (o, i) {
         var own = !!mine[o.id], det = (own ? [t('mine.title')] : []).concat([where(o), t('mkt.jumps') + ' ' + jumps(o)]).concat(buy ? [t('mkt.range') + ' ' + range(o), t('mkt.minQty') + ' ' + nf(o.min, 0)] : []).concat([t('mkt.expires') + ' ' + exp(o)]);
         return '<div class="bk-row' + (own ? ' mine' : '') + '" data-act="bkrow" style="--w:' + (c[i] / top * 100).toFixed(1) + '%" title="' + esc(det.join(' · ')) + '">' +
-          cols(cell('loc', (own ? '<b class="bk-mine">' + esc(t('mkt.mineTag')) + '</b>' : '') + (wide ? esc(where(o)) : '')), cell('qty', esc(nf(o.q, 0))), cell('price' + (i ? '' : ' best'), esc(fullIsk(o.p)))) +
+          cols(cell('loc', mineLoc(own, wide ? esc(where(o)) : '', buy)), cell('qty', esc(nf(o.q, 0))), cell('price' + (i ? '' : ' best'), esc(fullIsk(o.p)))) +
           '<span class="bk-det">' + esc(det.join(' · ')) + '</span></div>';
       }).join('');
       var left = total - shown;
@@ -1821,6 +1832,11 @@
       '<div class="mbook' + (wide ? ' wide' : '') + '" style="--pw:' + pw + 'ch;--qw:' + qw + 'ch">' +
       side(buys, cb, true, bk.buys.length, buys.length) + side(sells, cs, false, bk.sells.length, sells.length) + '</div>' +
       qTip(t('mkt.depthNote'), t('q.book'));
+  }
+  // the "mine" tag sits at the outer end of its side: left of the place on buys, right of it on sells
+  function mineLoc(own, place, buy) {
+    var tag = own ? '<b class="bk-mine">' + esc(t('mkt.mineTag')) + '</b>' : '';
+    return buy ? tag + place : place + tag;
   }
   var sysReady = false, bookMineAsk = false;
   function renderTiles() {

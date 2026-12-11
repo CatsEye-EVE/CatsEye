@@ -76,7 +76,7 @@ the table counts it.
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
 | [Faction warfare](#faction-warfare) | Occupiers, fights happening now, victory point changes, warzone totals and militia corporations, pirate insurgencies |
 | [Market](#market) | Market overview with 24-hour movers at the Jita sell price, intraday surges, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
-| [My assets](#my-assets-and-transactions) | With login: net worth with a daily trend and allocation, assets by item or location at Fenris average prices, market transactions by item and day, a map layer with the value per system |
+| [My assets](#my-assets-and-transactions) | With login: net worth with a daily trend and allocation, assets by item or location at Fenris average prices with sell orders and buy order escrow, market transactions by item and day, a map layer with the value per system and a box for wormhole assets |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
 | [Login (optional)](#login-optional) | Location, ship, skills, jump fatigue, killmails, market orders, assets and wallet read from your character, routes sent to the in-game autopilot. Everything but My assets works without it |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide-en.html) | Every part step by step with real examples. The **?** button at the top of the map opens it |
@@ -87,7 +87,9 @@ language when it is one of the seven, otherwise in English; the globe menu switc
 **Settings** (the gear at the top) holds the color theme and what to show. **Color theme**: Graphite by default, Classic, the cyan look of earlier
 versions, or Light, a pale theme for daytime. The accent can follow one of the four empire factions. Color blind mode shows good and bad in blue
 and red, and security as blue (highsec), orange (lowsec) and purple (null). Text size (Large, Larger)
-enlarges the panel text and the names on the map. **Invert mouse wheel zoom** flips the wheel direction.
+enlarges the panel text and the names on the map. **Important Names** sets a separate language for system, region,
+item and ship names, such as a Korean screen with English names; search accepts both. **Invert mouse wheel zoom**
+flips the wheel direction.
 
 **Show on screen**, in the same window, turns off the map modes, layers and windows you don't use, one by one.
 **Simple** keeps Security, Sovereignty, Route and the legend; **Show all** brings everything back. A part that is
@@ -394,21 +396,24 @@ access, which Fenris asks for separately the first time you open one of them, on
 
 | Part | Content |
 |---|---|
-| Net worth | Item value plus wallet balances, with the change since the last daily record |
+| Net worth | Item value plus wallet balances and the market escrow held by buy orders, with the change since the last daily record |
 | Trend | One point for each day My assets is opened, kept on this device only; 7, 30 or 90 days |
 | Allocation | A bar and legend by market group, location or character, up to eight slices |
-| By item | The same item added up over every location: quantity, unit price, value, share and the places it sits in |
+| By item | The same item added up over every location: quantity, unit price, value, share and the places it sits in. Items listed on sell orders count too, tagged sell order |
 | By location | The assets of every logged-in character, grouped by station, structure or system, highest value first. Values use Fenris average prices, the same basis as the estimate in the game's asset window; blueprint copies count as 0. Items inside containers and ships count where those sit. Search by item or place name; a system opens on the map |
 | Transactions | 7 or 30 days of market buys and sells (ESI keeps about 30): sold, bought, net and wallet balance, daily bars, a By item tab with average buy and sell prices and the realized margin, and a Trades tab grouped by day. Contracts are not included |
-| My assets layer | A gold square on every system with assets, sized by value and labelled like 12.3B. The system card shows the amount, and a click narrows My assets to that system |
+| My assets layer | A square on every system with assets, sized by value and labelled like 12.3B: gold below 1B, blue from 1B, glowing gold from 1T. The system card shows the amount, and a click narrows My assets to that system. Assets in wormholes and Thera go in a Wormhole assets box in the empty space by the Jove regions |
 
-Assets in a structure your character cannot dock at show as a structure without a name. Everything is read from
-Fenris's ESI on your device and stays there.
+Assets in a structure your character cannot dock at show as a structure without a name. Sell orders and escrow
+come from your market orders, read with the permission the login already has. The game server refreshes the asset
+list once an hour, so Refresh before then shows when the next update comes. Everything is read from Fenris's ESI on
+your device and stays there.
 
 ## Drawing together
 
-The pen under the zoom buttons opens drawing tools: pen, line, arrow, circle, text, eraser, colours,
-undo, hide and clear. Lines and arrows snap to systems, and drawings stay in place when you pan or zoom.
+The pen under the zoom buttons opens drawing tools: pen, line, arrow, circle, rectangle, triangle, text, eraser,
+colours, undo, hide and clear. Lines and arrows snap to systems. The circle wraps the box you drag, so every system
+in the box ends up inside it, and rectangles and triangles follow the same box. Drawings stay in place when you pan or zoom.
 They are saved on your device.
 
 | Shared room | Detail |
@@ -460,7 +465,7 @@ type or pick yourself. The EVE login button at the top opens Fenris's own login 
 | Jump fatigue time left | Type the time left as h:mm |
 | A route sent to the in-game autopilot as waypoints, or one system from the right-click menu | Copy the route as text |
 | Your recent kills and losses next to Fight analysis, matched to each fight | Game logs and zKillboard |
-| My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert you can turn off. Your orders are also marked in the order book | Enter your price on an item page (up to 50, kept on this device) |
+| My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert you can turn off. Your orders are also marked in the order book, and My assets counts items on sell orders and buy order escrow | Enter your price on an item page (up to 50, kept on this device) |
 | My assets, Transactions and the My assets layer (asset, wallet and structure-name permissions, asked only when you open them) | The asset and wallet windows in the game |
 | Load my standings in Fees: standings toward each hub owner's corporation and faction for the broker fee (the standings permission is asked only from this button) | Type the standings in Fees |
 
