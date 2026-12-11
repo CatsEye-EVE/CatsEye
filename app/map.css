@@ -229,6 +229,11 @@ button { cursor: pointer; }
 .layer .dot.assets { color: var(--amber); }
 #asCount { background: color-mix(in srgb, var(--amber) 30%, transparent); color: var(--ink); }
 .info-as { margin: 4px 0 2px; color: var(--amber); font-size: calc(12.5px * var(--fz)); }
+.as-safe { margin: 8px 0; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--amber) 55%, transparent); border-left-width: 3px; background: color-mix(in srgb, var(--amber) 7%, transparent); }
+.as-safe p { margin: 0; }
+.as-safe p + p { margin-top: 4px; }
+.as-safe b { color: var(--amber); }
+.as-safe .mbtn { margin-left: 6px; }
 .layer .dot.agents { color: #b48cff; transform: rotate(45deg) scale(0.85); }
 .layer[aria-pressed="true"] { color: var(--ink); background: var(--accent-dim); box-shadow: inset 0 -2px 0 var(--accent); }
 .layer[aria-pressed="true"] .dot { background: currentColor; }

@@ -666,7 +666,7 @@
   function mineDel(n) { var list = mineManual(); list.splice(n, 1); api.save('mktMine', list); markNav(); renderMine(); }
 
   // ---------- my assets and market transactions over every logged-in character (app/assets.js) ----------
-  var asF = { q: '', sys: 0, tab: 'hold', by: 'cat', days: 30 }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item' }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
+  var asF = { q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30 }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item' }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
   function asOk() { return !!(window.WCAssets && api && api.sso && api.sso()); }
   function asChars() { var A = api.sso(); return A ? A.chars() : []; }
   function asTime(ms) { var d = new Date(ms); return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); }
@@ -706,9 +706,9 @@
   function asSysCell(id) { return id ? '<button type="button" class="link" data-sys="' + (+id) + '">' + esc(api.sysName(id)) + '</button>' : '–'; }
   function asPlaceName(p) {
     if (p.name) return p.name;
-    return t(p.kind === 'str' ? 'as.struct' : p.kind === 'sys' ? 'as.space' : 'as.other');
+    return t(p.kind === 'safe' ? 'as.safe' : p.kind === 'str' ? 'as.struct' : p.kind === 'sys' ? 'as.space' : 'as.other');
   }
-  function openAssets(sysId) { asF.sys = +sysId || 0; asF.q = ''; if (pageKey() === 'b:assets') renderPage(); else goPage('b:assets'); }
+  function openAssets(sysId) { asF.sys = +sysId || 0; asF.q = ''; asF.safe = false; if (pageKey() === 'b:assets') renderPage(); else goPage('b:assets'); }
 
   var asPressed = 0;
   function renderAssets(force) {
@@ -726,6 +726,7 @@
   function asMatch(p) {
     var q = asF.q.trim().toLowerCase();
     if (asF.sys && p.sys !== asF.sys) return null;
+    if (asF.safe && p.kind !== 'safe') return null;
     if (!q) return p.items;
     if (asPlaceName(p).toLowerCase().indexOf(q) >= 0 || (p.sys && api.sysName(p.sys).toLowerCase().indexOf(q) >= 0)) return p.items;
     var hit = p.items.filter(function (x) {
@@ -864,7 +865,7 @@
       (list.length > AS_ROWS ? '<p class="mnote">' + esc(t('as.more', list.length - AS_ROWS)) + '</p>' : '');
   }
   function asPlaceHtml(sum, names) {
-    var rows = '', shown = 0, filt = !!(asF.q.trim() || asF.sys);
+    var rows = '', shown = 0, filt = !!(asF.q.trim() || asF.sys || asF.safe);
     sum.places.forEach(function (p) {
       var items = asMatch(p);
       if (!items) return;
@@ -886,6 +887,20 @@
     });
     return shown ? '<div class="mscroll"><table class="mtable as-t"><thead><tr><th class="cname">' + esc(t('mine.place')) + '</th><th>' + esc(t('as.sys')) + '</th><th class="cnum">' + esc(t('as.kinds')) +
       '</th><th class="cnum">' + esc(t('as.value')) + '</th></tr></thead>' + rows + '</table></div>' : '';
+  }
+  // items waiting in Asset Safety: types, value and the characters they belong to, with a filter
+  function asSafeHtml(sum) {
+    var safe = sum.places.filter(function (p) { return p.kind === 'safe'; });
+    if (!safe.length) return '';
+    var v = 0, types = {}, who = {};
+    safe.forEach(function (p) {
+      v += p.value;
+      p.items.forEach(function (x) { types[x.type + (x.bpc ? 'c' : '')] = 1; Object.keys(x.chars).forEach(function (id) { who[id] = 1; }); });
+    });
+    var names = sum.chars.length > 1 ? sum.chars.filter(function (c) { return who[c.id]; }).map(function (c) { return c.name; }).join(', ') : '';
+    return '<div class="as-safe" role="status"><p><b>' + esc(t('as.safe')) + '</b> · ' + esc(t('as.safeLine', nf(Object.keys(types).length, 0), isk(v)) + (names ? ' · ' + names : '')) +
+      ' <button type="button" class="mbtn' + (asF.safe ? ' on' : '') + '" data-act="asSafe" aria-pressed="' + asF.safe + '">' + esc(t('as.safeOnly')) + '</button></p>' +
+      '<p class="note">' + esc(t('as.safeNote')) + '</p></div>';
   }
   function asSeg(act, cur, opts) {
     return '<span class="as-seg">' + opts.map(function (o) {
@@ -928,12 +943,13 @@
     main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, asTime(sum.at)) : '', acts) +
       (same ? '<p class="mnote" role="status">' + esc(t('as.cached', asTime(sum.next))) + '</p>' : '') +
       asGrantHtml(sum.chars) + asChips(sum.chars, function (c) { return isk(c.value + (c.escrow || 0) + (bal[c.id] || 0)); }) +
-      (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + top +
+      (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + (ok.length ? asSafeHtml(sum) : '') + top +
       (ok.length ? '<div class="mtabs" role="tablist">' + [['hold', t('as.tabHold')], ['place', t('as.tabPlace')]].map(function (o) {
         return '<button type="button" role="tab" data-act="asTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
       }).join('') + '</div>' : '') +
       '<div class="as-filter"><input id="asQ" type="search" autocomplete="off" spellcheck="false" placeholder="' + esc(t('as.q')) + '" aria-label="' + esc(t('as.q')) + '" value="' + esc(asF.q) + '">' +
-      (asF.sys ? '<button type="button" class="mbtn on" data-act="asSysOff">' + esc(t('as.sysOnly', api.sysName(asF.sys))) + ' ×</button>' : '') + '</div>' +
+      (asF.sys ? '<button type="button" class="mbtn on" data-act="asSysOff">' + esc(t('as.sysOnly', api.sysName(asF.sys))) + ' ×</button>' : '') +
+      (asF.safe ? '<button type="button" class="mbtn on" data-act="asSafe">' + esc(t('as.safe')) + ' ×</button>' : '') + '</div>' +
       (body || '<p class="mnote">' + esc(t(asWhyEmpty(sum.chars, ok.length, 'as.empty'))) + '</p>') +
       qTip(t('as.note'));
     var q = $('asQ');
@@ -1095,6 +1111,7 @@
     if (a === 'wlDays') { wlF.days = +el.dataset.v === 7 ? 7 : 30; paintWallet(); return true; }
     if (a === 'wlTab') { wlF.tab = el.dataset.v === 'trade' ? 'trade' : 'item'; paintWallet(); return true; }
     if (a === 'asSysOff') { asF.sys = 0; paintAssets(); return true; }
+    if (a === 'asSafe') { asF.safe = !asF.safe; if (asF.safe) asF.tab = 'place'; paintAssets(); return true; }
     if (a === 'asPlace') { var k = el.dataset.k; asOpen[k] = !asOpen[k]; paintAssets(); return true; }
     if (a === 'asHold') { var h = 't:' + el.dataset.k; asOpen[h] = !asOpen[h]; paintAssets(); return true; }
     if (a === 'asTab') { asF.tab = el.dataset.v === 'place' ? 'place' : 'hold'; paintAssets(); return true; }

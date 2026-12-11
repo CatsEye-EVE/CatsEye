@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "3.7.1",
+   "date": "2026-12-11",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.7.1",
+   "title": {
+    "ko": "내 자산에서 자산 보호(에셋 세이프티) 찾기",
+    "en": "Asset Safety in My assets",
+    "ru": "Система безопасности активов в «Моём имуществе»",
+    "ja": "自分の資産でアセットセーフティを表示",
+    "de": "Besitzsicherheit in Meine Assets",
+    "es": "Seguridad de los bienes en Mis activos",
+    "fr": "Système de protection des biens dans Mes biens"
+   },
+   "text": {
+    "ko": "· 내 자산에서 자산 보호(에셋 세이프티)에 들어간 물건을 따로 묶어 맨 위에 보여 줍니다. 지금까지는 기타 위치에 섞여 있었습니다\n· 몇 종인지와 추정가가 한 줄에 나오고, 캐릭터가 여럿이면 누구 물건인지도 붙습니다. 이것만 보기를 누르면 그 물건만 남습니다. 찾기 칸에 '에셋'이나 '자산 보호'를 쳐도 나옵니다\n· 원래 있던 구조물과 남은 기한은 ESI가 주지 않아서 보여 드릴 수 없습니다. 물건을 꺼내는 일은 게임 자산 창에서 하셔야 합니다",
+    "en": "· My assets puts items in Asset Safety in their own group at the top. Until now they sat under Other\n· One line gives the item types and the estimated value, and whose items they are when several characters are logged in. Show only these leaves just those items. Typing \"asset safety\" in the search finds them as well\n· ESI does not give the structure they came from or the time left, so neither is shown. Move them out from the asset window in the game",
+    "ru": "· В «Моём имуществе» вещи из системы безопасности активов собраны отдельно вверху. Раньше они лежали в разделе «Другое»\n· В одной строке видно число видов и оценку, а если вошли несколько персонажей, то и чьи это вещи. Кнопка «Показать только их» оставляет только эти вещи. Поиск по словам «безопасности активов» тоже их находит\n· ESI не сообщает, из какого сооружения они попали туда и сколько осталось времени, поэтому этого здесь нет. Забрать вещи можно в окне имущества в игре",
+    "ja": "· 自分の資産で、アセットセーフティに入った物を別にまとめて一番上に表示します。これまでは「その他」に混ざっていました\n· 品目数と推定価格が1行で出て、キャラクターが複数なら誰の物かも付きます。「これだけ表示」を押すとその物だけが残ります。検索欄に「アセット」と入れても見つかります\n· 元のストラクチャーと残り期限はESIが返さないため表示できません。物を出すのはゲームの資産ウィンドウで行ってください",
+    "de": "· Meine Assets zeigt Gegenstände in der Besitzsicherheit gesammelt ganz oben. Bisher standen sie unter Sonstiges\n· Eine Zeile nennt die Zahl der Arten und den Schätzwert, bei mehreren Charakteren auch, wem sie gehören. Nur diese zeigen blendet alles andere aus. Die Suche nach „Besitzsicherheit“ findet sie ebenfalls\n· ESI nennt weder die Struktur, aus der sie kamen, noch die verbleibende Zeit, daher steht beides nicht da. Herausholen geht im Asset-Fenster des Spiels",
+    "es": "· Mis activos agrupa arriba los objetos que están en la seguridad de los bienes. Hasta ahora aparecían en Otro\n· Una línea da el número de tipos y el valor estimado, y de quién son si hay varios personajes conectados. Ver solo estos deja únicamente esos objetos. Buscar «seguridad de los bienes» también los encuentra\n· ESI no da la estructura de la que vienen ni el tiempo restante, así que no se muestran. Se sacan desde la ventana de activos del juego",
+    "fr": "· Mes biens regroupe en haut les objets du système de protection des biens. Jusqu’ici ils étaient rangés dans Autre\n· Une ligne donne le nombre de types et la valeur estimée, et à qui ils appartiennent quand plusieurs personnages sont connectés. Afficher seulement ceux-ci ne garde que ces objets. Chercher « protection des biens » les trouve aussi\n· ESI ne donne ni la structure d’origine ni le temps restant : rien de cela n’est affiché. On les récupère depuis la fenêtre des biens du jeu"
+   }
+  },
+  {
    "v": "3.7.0",
    "date": "2026-12-11",
    "title": {

@@ -75,7 +75,7 @@ JAO-735 にワープして、エイスターの QOF-456 に出ます。ハイセ
 | [エージェントファインダー](https://catseye-eve.github.io/CatsEye/guide-ja.html#agents) | レベル・勢力・部門で近いエージェントを探す、LP の使い道 |
 | [ファクションウォーフェア](https://catseye-eve.github.io/CatsEye/guide-ja.html#modes) | 占領ファクション、交戦中のシステム、勝利ポイントの変化、戦線の状況と義勇軍コーポ、海賊の反乱 |
 | [相場](https://catseye-eve.github.io/CatsEye/guide-ja.html#market) | 市場動向(ジタ売値の24時間急騰・急落、場中の約定急増、出来高急増、無機物指数、ISK総量、ジタ市場のヒートマップ)、5ハブの比較、板、価格履歴、手数料を引いたマージン、ジャンプあたり利益 |
-| [自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets) | ログインすると総資産の推定額と日ごとの推移、資産の構成を示し、資産をアイテム別・場所別にFenrisの平均価格で整理します。売り注文の品と買い注文のエスクローも資産に含みます。マーケット取引履歴、ソーラーシステムごとの資産額レイヤー、ワームホールの資産の枠もあります |
+| [自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets) | ログインすると総資産の推定額と日ごとの推移、資産の構成を示し、資産をアイテム別・場所別にFenrisの平均価格で整理します。売り注文の品と買い注文のエスクローも資産に含みます。アセットセーフティの物は一番上にまとめます。マーケット取引履歴、ソーラーシステムごとの資産額レイヤー、ワームホールの資産の枠もあります |
 | [一緒に描く](https://catseye-eve.github.io/CatsEye/guide-ja.html#draw) | マップ上の描画ツールと FC 向けの暗号化共有ルーム |
 | [ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login) | キャラクターの位置、艦船、スキル、ジャンプ疲労、キルメール、注文、資産、ウォレットを読み込み、ルートをゲームのオートパイロットへ送ります。自分の資産以外はログインなしでも使えます |
 | [ガイド](https://catseye-eve.github.io/CatsEye/guide-ja.html) | 各機能を実例つきで順に説明。マップ上部の **?** ボタンから開けます |

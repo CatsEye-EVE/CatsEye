@@ -2,7 +2,8 @@
    Market tab, then on every later login). window.WCAssets; used by the map's asset layer and the Market tab.
    Assets: every page of /characters/{id}/assets/; an item inside a container or ship counts at the place of the
    outermost one. Places: NPC stations (api.stations), structures (/universe/structures/{id}/, needs docking access
-   and the structures scope; kept in wcmap:structs for 7 days, a refusal for a day), solar systems (items in space).
+   and the structures scope; kept in wcmap:structs for 7 days, a refusal for a day), solar systems (items in space),
+   Asset Safety (location 2004, or an outermost item flagged AssetSafety; ESI gives no origin or deadline).
    Value: CCP's average price from /markets/prices/ (else the adjusted price); blueprint copies count 0.
    Wallet: balance and the market transactions ESI keeps (/wallet/transactions/, about 30 days).
    Requests go to esi.evetech.net only. */
@@ -12,7 +13,7 @@
   var ORD_SCOPE = 'esi-markets.read_character_orders.v1';   // asked at every login
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/sso.js
   var TTL = 5 * 60e3, PRICE_TTL = 3600e3, ST_KEY = 'wcmap:structs', ST_OK = 7 * 864e5, ST_BAD = 864e5, ST_MAX = 60, ST_KEEP = 400;
-  var PAGES_MAX = 60, PAR = 3;
+  var PAGES_MAX = 60, PAR = 3, SAFE_LOC = 2004, SAFE_FLAG = 'AssetSafety';
   var api = null, subs = [], last = null, run = null, runKey = '', wal = null, walRun = null, walKey = '';
   var prices = null, pricesAt = 0, priceReq = null, nameOf = {}, nameReq = null;
 
@@ -101,9 +102,9 @@
       var byItem = {};
       r.rows.forEach(function (x) { byItem[x.item_id] = x; });
       r.rows.forEach(function (x) {
-        var loc = x.location_id, n = 0;
-        while (byItem[loc] && n++ < 12) loc = byItem[loc].location_id;
-        var kind = placeKind(loc), key = kind + ':' + loc;
+        var top = x, loc = x.location_id, n = 0;
+        while (byItem[loc] && n++ < 12) { top = byItem[loc]; loc = top.location_id; }
+        var kind = +loc === SAFE_LOC || top.location_flag === SAFE_FLAG ? 'safe' : placeKind(loc), key = kind + ':' + loc;
         if (kind === 'str' && !need[loc]) need[loc] = r.c.id;
         var p = places[key] || (places[key] = { key: key, kind: kind, loc: loc, sys: 0, name: '', value: 0, count: 0, types: {} });
         var bpc = !!x.is_blueprint_copy, q = +x.quantity || 0, v = bpc ? 0 : (pr[x.type_id] || 0) * q, tk = x.type_id + (bpc ? 'c' : '');
@@ -131,13 +132,15 @@
       if (p.kind === 'st') { var s = stSys(p.loc); if (s) { p.sys = s.sys; p.name = s.name; } }
       else if (p.kind === 'sys') p.sys = p.loc;
       else if (p.kind === 'str') { var x = sc[p.loc]; if (x && !x.bad) { p.sys = x.s; p.name = x.n; } }
+      else if (p.kind === 'safe') { var b = placeKind(p.loc), y = b === 'st' && stSys(p.loc); if (y) p.sys = y.sys; else if (b === 'sys') p.sys = p.loc; }
       p.items = Object.keys(p.types).map(function (t) { return p.types[t]; }).sort(byValue);
       delete p.types;
       out.places.push(p);
       out.total += p.value;
       if (p.sys) out.bySys[p.sys] = (out.bySys[p.sys] || 0) + p.value;
     });
-    out.places.sort(byValue);
+    // Asset Safety first: it waits for the owner to move it out
+    out.places.sort(function (a, b) { return (b.kind === 'safe') - (a.kind === 'safe') || byValue(a, b); });
     out.chars.sort(byValue);
     return out;
   }
