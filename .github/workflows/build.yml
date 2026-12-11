@@ -31,7 +31,6 @@ on:
       - 'app/util.js'
       - 'app/admin.js'
       - 'app/mark.png'
-      - 'data/coalitions.json'
       - 'app/bzip2.js'
       - 'data/map.js'
       - 'data/map_live.js'

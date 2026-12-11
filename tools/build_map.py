@@ -683,6 +683,8 @@ def main():
     ap.add_argument('--killers', help='tools/killers.py cache dir (7/90-day killer counts)')
     ap.add_argument('--bundle', action='store_true', help='also write dist/map/ for publishing')
     ap.add_argument('--no-verite', action='store_true', help='keep data/coalitions.json as it is (no verite.space map)')
+    ap.add_argument('--publish-coalitions', action='store_true',
+                    help='write the matched list to data/coalitions.json for the apps (site build only)')
     args = ap.parse_args()
     with zipfile.ZipFile(args.sde) as zf:
         static, systems, faction_ko = build_static(zf)
@@ -705,6 +707,11 @@ def main():
     live = build_live(static, systems, faction_ko, args.killers, verite=not args.no_verite)
     write_js(ROOT / 'data' / 'map.js', 'WC_MAP', static)
     write_js(ROOT / 'data' / 'map_live.js', 'WC_LIVE', live)
+    if args.publish_coalitions:
+        pub = coal_verite.publish(json.loads(COALITIONS.read_text(encoding='utf-8')), live['cl'])
+        if pub:
+            COALITIONS.write_text(json.dumps(pub, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+        print('coalition list:', 'written for the apps' if pub else 'unchanged')
     print('systems', len(static['s']), 'gates', len(static['g']) // 2, 'pochven', len(static['p']), 'sov', len(live['sov']),
           'alliances', len(live['a']), 'wormholes', len(live['wh']['list']), 'kills', live['kills'])
     if args.bundle:

@@ -241,6 +241,21 @@ def run(base, held, pos, stamp=None):
         return base, ['verite map not used: %s' % e]
 
 
+def roster(cl):
+    return ({c['key']: sorted(c.get('members') or []) for c in cl.get('coalitions') or []},
+            sorted(cl.get('neutral') or []))
+
+
+def publish(base, out):
+    """The matched list for data/coalitions.json, which the apps fetch: at most once per verite map,
+    and only when coalitions, core alliances or neutral holders differ from the file."""
+    if out is base or not out.get('auto'):
+        return None
+    if (base.get('auto') or {}).get('map') == out['auto']['map']:
+        return None
+    return None if roster(base) == roster(out) else out
+
+
 if __name__ == '__main__':
     import pathlib
     root = pathlib.Path(__file__).resolve().parent.parent

@@ -41,6 +41,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: write     # data/coalitions.json, the list the apps fetch
     steps:
       - uses: actions/checkout@v7
         with:
@@ -83,7 +85,14 @@ jobs:
       - name: Killmails, last 90 days
         run: python3 tools/killers.py fetch km 90
       - name: Map data (coalitions matched to the verite.space map; the list file stays when it fails)
-        run: python3 tools/build_map.py --sde sde.zip --killers km
+        run: python3 tools/build_map.py --sde sde.zip --killers km --publish-coalitions
+      - name: Coalition list for the apps (one commit per verite map at most; a refused push waits for the next build)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git diff --quiet -- data/coalitions.json && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m 'Coalition list matched to the verite.space map' -- data/coalitions.json
+          git push -q origin HEAD:main || echo "coalition list not pushed; the next build tries again"
       - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
         run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
       - name: Notices and banners from the notice repository (the committed copy stays when it fails)
