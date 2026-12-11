@@ -153,7 +153,7 @@ Linux x64: `CatsEye-<версия>-linux-amd64.deb` для Ubuntu и Debian (`su
 | Fuzzwork | Сводки цен по хабам |
 | Руководство Electus Matari по входу в Почвень | Кандидаты на выходы C729 |
 | Вики EVE University | Особенности Почвени |
-| verite.space (составитель StarFleetCommander) | Первый список коалиций |
+| verite.space (составитель StarFleetCommander) | Карта коалиций, по которой каждый день сверяются основные альянсы |
 
 Всем спасибо.
 

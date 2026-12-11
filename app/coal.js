@@ -47,11 +47,14 @@
       list.push({ key: String(c.key || 'c' + k), name: String(c.name), names: c.names || null, color: c.color || '#9aa3ad', auto: false, members: members });
     });
     var listed = list.length;
+    // holders the coalition map shows as neutral stay out of listed coalitions
+    var neutral = {};
+    ((cl && cl.neutral) || []).forEach(function (name) { if (byName[name] !== undefined) neutral[byName[name]] = 1; });
 
     // join the listed coalition it clearly fights with (counting listed members only)
     var joins = [];
     for (var x = 0; x < A.length; x++) {
-      if (of[x] !== undefined || !friends[x]) continue;
+      if (of[x] !== undefined || !friends[x] || neutral[x]) continue;
       var best = [];
       for (var k = 0; k < listed; k++) best.push(0);
       Object.keys(friends[x]).forEach(function (y) {
@@ -136,6 +139,9 @@
         members: c.members.filter(function (m) { return typeof m === 'string'; }).slice(0, 200).map(function (m) { return m.slice(0, 80); })
       });
     });
+    if (Array.isArray(cl.neutral)) {
+      out.neutral = cl.neutral.filter(function (m) { return typeof m === 'string'; }).slice(0, 300).map(function (m) { return m.slice(0, 80); });
+    }
     if (cl.colors && typeof cl.colors === 'object') {
       Object.keys(cl.colors).slice(0, 100).forEach(function (k) { if (hex.test(cl.colors[k])) out.colors[k.slice(0, 80)] = cl.colors[k]; });
     }

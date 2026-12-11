@@ -65,7 +65,7 @@
         'La vue <b>Par distance</b> s’affiche d’abord : moins de 500 km, 500–10 000 km (sur grille), moins de 1 UA, 1–5 UA, 5–14,3 UA et sans distance. Chaque tranche liste les classes de vaisseaux avec leur nombre et les noms des vaisseaux ; l’icône devant la classe est celle de la vue d’ensemble du jeu. <b>Par classe</b> affiche le tableau avec la colonne de grille.',
         'Capitaux, vaisseaux à bulle (dictors, HIC), vaisseaux cyno (force recons, black ops) et vaisseaux furtifs (bombardiers, covert ops) ont leur propre ligne d’alerte en haut.'
       ],
-      tip: 'Les lignes avec seulement un nom de vaisseau et une distance, comme « Nighthawk 133 km », sont aussi lues par le nom. Les scans transmis par Discord ou par le chat, aux tabulations changées en espaces, sont lus aussi ; les préfixes de chat et la conversation sont ignorés. Le texte collé est lu sur cet appareil uniquement et ne part nulle part. Les noms de vaisseaux s’affichent dans la langue de la page.' },
+      tip: 'Les scans transmis par Discord ou par le chat, aux tabulations changées en espaces, sont lus aussi ; les préfixes de chat et la conversation sont ignorés. Le texte collé est lu sur cet appareil uniquement et ne part nulle part. Les noms de vaisseaux s’affichent dans la langue de la page.' },
     { id: 'live', h: 'Kills et combats en direct',
       p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus. Le calque ouvre aussi la fenêtre <b>Kills en direct</b> ; <b>Lire la carte</b>, en haut, explique chaque marque.'],
       list: [
@@ -117,7 +117,7 @@
       tip: 'Les noms d’alliances, de corporations et de lieux ouvrent zKillboard. À côté du détenteur de la souveraineté et dans la ligne <b>Autres outils</b> en bas : Dotlan, EveWho et zKillboard.' },
     { id: 'modes', h: 'Modes de carte et légende',
       list: [
-        '<b>Sécurité</b>, <b>Souveraineté</b> et <b>Coalitions</b> colorent la carte par zone. Le mode coalitions range les alliances selon les killmails partagés sur 90 jours.',
+        '<b>Sécurité</b>, <b>Souveraineté</b> et <b>Coalitions</b> colorent la carte par zone. Le mode coalitions range les alliances selon les killmails partagés sur 90 jours. Les noms des coalitions suivent la carte des coalitions de verite.space, et leurs alliances principales y sont recalées chaque jour. Les alliances neutres sur cette carte ne sont pas non plus rattachées par les killmails.',
         '<b>Kills 7 j</b>, <b>Kills 90 j</b> et <b>Dernière heure</b> montrent l’activité par des cercles plus grands et plus rouges. L’échelle en bas à gauche donne les vrais chiffres.',
         '<b>Balises CRAB (7 jours)</b> dans la liste <b>Dernière heure</b> marque les systèmes où une Balise d’analyse de renégats de CONCORD a été détruite d’après les killmails des 7 derniers jours. Le propriétaire détruit le plus souvent sa balise à la fin, ce qui montre où l’on fait des CRAB. Un anneau clair signale un killmail de balise dans le flux en direct de la dernière heure ; les infos du système donnent les chiffres sur 7 et 90 jours et qui en fait le plus. Une balise active n’apparaît pas dans ESI.',
         '<b>FW</b> montre les occupants et la proximité de chaque système avec un changement de mains ; <b>Signets</b> ne montre que vos couleurs.',
@@ -206,7 +206,7 @@
         ['Ma citadelle ne compte pas comme amarrable.', 'L’accès aux structures n’est pas lu, même connecté, donc seules les stations PNJ comptent d’office. Utilisez clic droit → <b>Marquer comme amarrable</b>.'],
         ['Un prix porte un !', 'Il est loin des vrais échanges de la semaine ; c’est sans doute un petit ordre piège.'],
         ['Comment faire afficher ma bannière ?', 'Corporations et alliances, sites sur EVE, chaînes YouTube et streams sont les bienvenus. Envoyez une image de 1200×200 avec un lien ou un canal en jeu à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
-        ['Où signaler des bugs ou proposer des idées ?', 'Par courrier en jeu à Enso Mighty, ou à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>. Sur PC, un clic sur l’adresse mail en bas à gauche ouvre le formulaire de rapport dans la fenêtre des annonces, où l’on choisit Bug, Suggestion, Question ou Autre.']
+        ['Où signaler des bugs ou proposer des idées ?', 'Par courrier en jeu à Enso Mighty, ou à <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>. Sur PC, un clic sur l’adresse mail en bas à gauche ouvre le formulaire de rapport dans la fenêtre des annonces, où l’on choisit Bug, Suggestion, Question ou Autre. Sur téléphone, l’onglet <b>Avis · Mises à jour · Bugs</b> au-dessus de la légende, en bas à gauche de la carte, ouvre la même fenêtre, et toucher l’adresse mail mène aussi au rapport de bug.']
       ] }
   ]
 };

@@ -65,7 +65,7 @@
         'Zuerst erscheint die Ansicht <b>Nach Entfernung</b>: bis 500 km, 500–10.000 km (im Grid), bis 1 AE, 1–5 AE, 5–14,3 AE und ohne Entfernung. Jeder Bereich zeigt die Schiffsklassen mit Anzahl und Schiffsnamen; das Symbol vor der Klasse ist dasselbe wie in der Übersicht des Spiels. <b>Nach Klasse</b> zeigt die Tabelle mit der Grid-Spalte.',
         'Capitals, Bubble-Schiffe (Dictors, HICs), Cyno-Schiffe (Force Recons, Black Ops) und Tarnschiffe (Bomber, Covert Ops) bekommen oben eine eigene Warnzeile.'
       ],
-      tip: 'Zeilen nur mit Schiffsname und Entfernung wie „Nighthawk 133 km“ werden ebenfalls über den Namen gelesen. Auch über Discord oder den Chat weitergegebene Scans, deren Tabs zu Leerzeichen wurden, werden gelesen; Chat-Präfixe und Unterhaltungen werden übersprungen. Der eingefügte Text wird nur auf diesem Gerät gelesen und nirgends hingeschickt. Schiffsnamen erscheinen in der Sprache der Seite.' },
+      tip: 'Auch über Discord oder den Chat weitergegebene Scans, deren Tabs zu Leerzeichen wurden, werden gelesen; Chat-Präfixe und Unterhaltungen werden übersprungen. Der eingefügte Text wird nur auf diesem Gerät gelesen und nirgends hingeschickt. Schiffsnamen erscheinen in der Sprache der Seite.' },
     { id: 'live', h: 'Live-Kills und Kämpfe',
       p: ['Der Live-Feed von zKillboard liefert Spielerkills aus ganz New Eden. Mit der Ebene <b>Live-Kills</b> erscheinen die Kills der letzten Stunde als Punkte auf der Karte; ein neuer Kill schickt einen Ring aus seinem System. Je größer der Punkt, desto mehr ISK gingen verloren. Mit der Ebene öffnet sich auch das Fenster <b>Live-Kills</b>; <b>Zeichen auf der Karte</b> oben darin erklärt jede Markierung.'],
       list: [
@@ -117,7 +117,7 @@
       tip: 'Namen von Allianzen, Corporations und Orten öffnen zKillboard. Neben dem Souveränitätshalter und in der Zeile <b>Andere Tools</b> ganz unten: Dotlan, EveWho und zKillboard.' },
     { id: 'modes', h: 'Kartenmodi und Legende',
       list: [
-        '<b>Sicherheit</b>, <b>Souveränität</b> und <b>Koalitionen</b> färben die Karte nach Gebiet. Der Koalitionsmodus ordnet Allianzen nach gemeinsamen Killmails aus 90 Tagen zu.',
+        '<b>Sicherheit</b>, <b>Souveränität</b> und <b>Koalitionen</b> färben die Karte nach Gebiet. Der Koalitionsmodus ordnet Allianzen nach gemeinsamen Killmails aus 90 Tagen zu. Die Koalitionsnamen folgen der Koalitionskarte von verite.space, und die Kernallianzen werden täglich mit ihr abgeglichen. Allianzen, die dort neutral sind, werden auch über Killmails keiner Koalition zugeordnet.',
         '<b>7-Tage-Kills</b>, <b>90-Tage-Kills</b> und <b>Letzte Stunde</b> zeigen Aktivität als größere, rötere Kreise. Die Skala unten links nennt die echten Zahlen.',
         '<b>CRAB-Beacons (7 Tage)</b> in der Liste <b>Letzte Stunde</b> markiert Systeme, in denen laut Killmails der letzten 7 Tage ein CONCORD Rogue Analysis Beacon zerstört wurde. Besitzer zerstören ihr Beacon meist selbst am Ende eines Durchlaufs, daher zeigt dies, wo CRAB-Sites geflogen werden. Ein heller Ring bedeutet ein Beacon-Killmail im Live-Feed der letzten Stunde; die Systeminfo nennt die Zahlen für 7 und 90 Tage und wer dort am meisten fliegt. Ein laufendes Beacon steht nicht in ESI.',
         '<b>FW</b> zeigt Besatzer und wie nah ein System dem Wechsel ist; <b>Lesezeichen</b> zeigt nur die eigenen Farben.',
@@ -206,7 +206,7 @@
         ['Meine Zitadelle zählt nicht als andockbar.', 'Zugriffsrechte auf Strukturen werden auch mit Login nicht gelesen, daher zählen nur NPC-Stationen von selbst. Rechtsklick → <b>Als andockbar markieren</b> nutzen.'],
         ['Neben einem Preis steht ein !', 'Er liegt weit weg von den echten Abschlüssen der letzten Woche, meist ein kleiner Lockauftrag.'],
         ['Wie kommt mein Banner in die App?', 'Corporations und Allianzen, Websites rund um EVE, YouTube-Kanäle und Streams sind willkommen. Ein Bild in 1200×200 mit Link oder Chatkanal im Spiel an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a> schicken.'],
-        ['Wohin mit Fehlern und Ideen?', 'Per Mail im Spiel an Enso Mighty oder an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>. Am PC öffnet ein Klick auf die Mailadresse unten links das Fehlerformular im Hinweisfenster, dort stehen Fehler, Vorschlag, Anfrage und Sonstiges zur Wahl.']
+        ['Wohin mit Fehlern und Ideen?', 'Per Mail im Spiel an Enso Mighty oder an <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>. Am PC öffnet ein Klick auf die Mailadresse unten links das Fehlerformular im Hinweisfenster, dort stehen Fehler, Vorschlag, Anfrage und Sonstiges zur Wahl. Auf Handys öffnet der Reiter <b>Hinweise · Patchnotes · Fehler</b> über der Legende unten links auf der Karte dasselbe Fenster, und ein Tipp auf die Mailadresse führt ebenfalls zur Fehlermeldung.']
       ] }
   ]
 };

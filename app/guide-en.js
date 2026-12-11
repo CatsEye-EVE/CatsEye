@@ -65,7 +65,7 @@
         'The default view is <b>By distance</b>: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU, and no distance shown. Each band lists the hull classes with their counts and ship names, and the icon before a class is the class bracket from the game overview. <b>By hull class</b> shows the table with the on-grid column.',
         'Capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) get their own warning line at the top.'
       ],
-      tip: 'Lines with only a ship name and a distance, such as "Nighthawk 133km", are read by the ship name too. Scans passed on through Discord or chat, with the tabs turned into spaces, are read as well; chat prefixes and talk are skipped. The paste is read on this device only and is sent nowhere. Ship names show in the page language.' },
+      tip: 'Scans passed on through Discord or chat, with the tabs turned into spaces, are read as well; chat prefixes and talk are skipped. The paste is read on this device only and is sent nowhere. Ship names show in the page language.' },
     { id: 'live', h: 'Live kills and fights',
       p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost. Switching the layer on also opens the <b>Live kills</b> window; <b>Reading the map</b> at its top explains every mark.'],
       list: [
@@ -117,7 +117,7 @@
       tip: 'Alliance, corporation and place names open zKillboard. Next to the sovereignty holder and in the <b>Other tools</b> row at the bottom: Dotlan, EveWho and zKillboard.' },
     { id: 'modes', h: 'Map modes and the legend',
       list: [
-        '<b>Security</b>, <b>Sovereignty</b> and <b>Coalitions</b> colour the map by area. Coalition mode places alliances by who they shared killmails with over 90 days.',
+        '<b>Security</b>, <b>Sovereignty</b> and <b>Coalitions</b> colour the map by area. Coalition mode places alliances by who they shared killmails with over 90 days. Coalition names follow the verite.space coalition map, and core alliances are matched to it every day. Alliances that map shows as neutral are not attached by killmails either.',
         '<b>7d kills</b>, <b>90d kills</b> and <b>Last hour</b> show activity as bigger, redder circles. The scale in the lower left gives the real numbers.',
         '<b>CRAB beacons (7 days)</b> in the <b>Last hour</b> list marks systems where a CONCORD Rogue Analysis Beacon was destroyed on killmails over the last 7 days. Owners usually destroy their own beacon when a run ends, so this shows where CRAB sites are run. A bright ring means a beacon killmail on the live feed in the last hour; the system info gives the 7 and 90 day counts and who runs them most. A running beacon is not in ESI.',
         '<b>FW</b> shows occupiers and how close each system is to flipping; <b>Bookmarks</b> shows only the colours you set.',
@@ -206,7 +206,7 @@
         ['My citadel isn\'t counted as dockable.', 'Structure access is not read, even when logged in, so only NPC stations count by themselves. Use right-click → <b>Mark as dockable</b>.'],
         ['A price has a ! next to it.', 'It is far from the last week\'s real trades, most likely a small troll order.'],
         ['How do I get a banner in the app?', 'Corporations and alliances, EVE websites, YouTube channels and streams are all welcome. Send a 1200×200 picture with a link or an in-game channel to <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
-        ['Where do bugs and ideas go?', 'In-game mail to Enso Mighty, or <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>. On a PC, clicking the email address at the bottom left opens the bug report form in the notice window, where you pick Bug, Suggestion, Question or Other.']
+        ['Where do bugs and ideas go?', 'In-game mail to Enso Mighty, or <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>. On a PC, clicking the email address at the bottom left opens the bug report form in the notice window, where you pick Bug, Suggestion, Question or Other. On phones, the <b>Notices · Patch notes · Bug reports</b> tab above the legend at the bottom left of the map opens the same window, and tapping the email address also goes to the bug report.']
       ] }
   ]
 };

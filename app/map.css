@@ -707,7 +707,7 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
 .promo-note { position: absolute; left: 1px; right: 1px; bottom: 1px; padding: 3px 8px; font-size: calc(12px * var(--fz)); text-align: center; color: var(--ink); background: color-mix(in srgb, var(--bg) 90%, transparent); }
 .promo-note[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .promo-slide.go { transition: none; } }
-/* notices: lower left corner of the map on wide screens, above the legend when it is open; folds into a tab */
+/* notices: lower left corner of the map, above the legend when it is open; folds into a tab (phones start folded) */
 .notice { position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); bottom: calc(36px + var(--below, 0px)); z-index: 7; width: min(360px, calc(100% - 80px)); max-height: calc(100% - 52px - var(--below, 0px)); display: flex; flex-direction: column; background: color-mix(in srgb, var(--bg2) 95%, transparent); border: 1px solid var(--line2); box-shadow: inset 2px 0 0 var(--accent), 0 8px 24px rgba(0, 0, 0, calc(0.5 * var(--sh))); }
 .notice[hidden] { display: none; }
 .notice-head { display: flex; align-items: center; gap: 6px; height: 24px; padding-left: 10px; border-bottom: 1px solid var(--line); background: var(--raised); }
@@ -771,7 +771,12 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
 .notice-more:hover { color: var(--ink); }
 .notice-pic { width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .notice-pic img { display: block; width: 100%; height: auto; }
-@media (max-width: 860px) { .notice { display: none !important; } }
+/* phones: a tab above the legend that opens over the lower map */
+@media (max-width: 860px) {
+  .notice { bottom: 8px; z-index: 9; width: calc(100% - 20px); max-height: calc(100% - 16px); background: var(--bg2); }
+  .notice.folded { bottom: calc(8px + var(--below, 0px)); z-index: 7; width: auto; }
+  .notice-scroll { max-height: none; }
+}
 @media (prefers-reduced-motion: reduce) { .notice-slide.fade { animation: none; } }
 @media (min-width: 861px) { .app.v-page .promo { grid-column: 1 / -1; grid-row: 3; border-left: 0; padding-block: 6px; } .app.v-page .promo-in { width: min(100%, 480px); } }
 

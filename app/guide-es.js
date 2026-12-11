@@ -65,7 +65,7 @@
         'Primero aparece la vista <b>Por distancia</b>: hasta 500 km, 500–10.000 km (en grid), hasta 1 UA, 1–5 UA, 5–14,3 UA y sin distancia. Cada tramo muestra las clases de nave con su número y los nombres de las naves; el icono delante de la clase es el mismo que en la vista general del juego. <b>Por clase</b> muestra la tabla con la columna de grid.',
         'Capitales, naves de burbuja (dictors, HICs), naves de cyno (force recons, black ops) y naves encubiertas (bombarderos, covert ops) tienen su propia línea de aviso arriba.'
       ],
-      tip: 'Las líneas con solo el nombre de la nave y la distancia, como «Nighthawk 133 km», también se leen por el nombre. También se leen los escaneos pasados por Discord o por el chat, con las tabulaciones convertidas en espacios; los prefijos de chat y la conversación se omiten. Lo pegado se lee solo en este dispositivo y no se envía a ningún sitio. Los nombres de las naves salen en el idioma de la página.' },
+      tip: 'También se leen los escaneos pasados por Discord o por el chat, con las tabulaciones convertidas en espacios; los prefijos de chat y la conversación se omiten. Lo pegado se lee solo en este dispositivo y no se envía a ningún sitio. Los nombres de las naves salen en el idioma de la página.' },
     { id: 'live', h: 'Muertes y combates en vivo',
       p: ['El feed en vivo de zKillboard trae las muertes de jugadores de todo Nuevo Edén. Activa la capa <b>Muertes en vivo</b> y las muertes de la última hora aparecen como puntos en el mapa; una muerte nueva lanza un anillo desde su sistema. Cuanto más grande el punto, más ISK perdido. Al activar la capa se abre también la ventana <b>Muertes en vivo</b>; <b>Cómo leer el mapa</b>, arriba, explica cada marca.'],
       list: [
@@ -117,7 +117,7 @@
       tip: 'Los nombres de alianzas, corporaciones y lugares abren zKillboard. Junto al dueño de la soberanía y en la fila <b>Otras herramientas</b> de abajo: Dotlan, EveWho y zKillboard.' },
     { id: 'modes', h: 'Modos del mapa y leyenda',
       list: [
-        '<b>Seguridad</b>, <b>Soberanía</b> y <b>Coaliciones</b> colorean el mapa por zonas. El modo coaliciones asigna las alianzas por las killmails compartidas en 90 días.',
+        '<b>Seguridad</b>, <b>Soberanía</b> y <b>Coaliciones</b> colorean el mapa por zonas. El modo coaliciones asigna las alianzas por las killmails compartidas en 90 días. Los nombres de las coaliciones siguen el mapa de coaliciones de verite.space, y sus alianzas principales se ajustan a él cada día. Las alianzas que ese mapa muestra neutrales tampoco se unen por killmails.',
         '<b>Muertes 7 d</b>, <b>Muertes 90 d</b> y <b>Última hora</b> muestran la actividad con círculos más grandes y más rojos. La escala de abajo a la izquierda da las cifras reales.',
         '<b>Balizas CRAB (7 días)</b> en la lista <b>Última hora</b> marca los sistemas donde se destruyó una Baliza de análisis rebelde de CONCORD según los killmails de los últimos 7 días. Los dueños suelen destruir su baliza al terminar, así que muestra dónde se hacen CRAB. Un anillo brillante indica un killmail de baliza en el feed en vivo de la última hora; la información del sistema da las cifras de 7 y 90 días y quién los hace más. Una baliza activa no aparece en ESI.',
         '<b>FW</b> muestra los ocupantes y lo cerca que está cada sistema de cambiar de manos; <b>Marcadores</b> muestra solo tus colores.',
@@ -206,7 +206,7 @@
         ['Mi ciudadela no cuenta como atracable.', 'El acceso a estructuras no se lee, ni siquiera con sesión, así que solo las estaciones NPC cuentan por sí solas. Usa clic derecho → <b>Marcar como atracable</b>.'],
         ['Un precio lleva un !', 'Está lejos de las operaciones reales de la última semana; casi seguro es una orden trampa pequeña.'],
         ['¿Cómo pongo mi banner en la app?', 'Valen corporaciones y alianzas, webs sobre EVE, canales de YouTube y directos. Envía una imagen de 1200×200 con un enlace o un canal del juego a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>.'],
-        ['¿Dónde mando fallos e ideas?', 'Por correo dentro del juego a Enso Mighty o a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>. En el PC, al pulsar la dirección de correo abajo a la izquierda se abre el formulario de errores en la ventana de avisos, donde eliges Error, Sugerencia, Consulta u Otro.']
+        ['¿Dónde mando fallos e ideas?', 'Por correo dentro del juego a Enso Mighty o a <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a>. En el PC, al pulsar la dirección de correo abajo a la izquierda se abre el formulario de errores en la ventana de avisos, donde eliges Error, Sugerencia, Consulta u Otro. En el móvil, la pestaña <b>Avisos · Parches · Errores</b>, sobre la leyenda abajo a la izquierda del mapa, abre la misma ventana, y tocar la dirección de correo también lleva al informe de errores.']
       ] }
   ]
 };

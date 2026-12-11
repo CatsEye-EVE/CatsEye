@@ -428,9 +428,11 @@ Anyone with the code can join. Outside a room no drawing is sent.
 
 ## Coalitions
 
-Coalition names and their core alliances come from [`data/coalitions.json`](data/coalitions.json). The
-app reads the latest copy from this repository on every refresh, so a fix there reaches everyone without
-a new release. Every other alliance is placed by who it fights alongside: if at least 30% of its kills
+Coalition names and colours come from [`data/coalitions.json`](data/coalitions.json). Core alliances are
+matched every day to the [verite.space](https://www.verite.space/) coalition influence map: the site build reads the
+colour under each system an alliance holds, and an alliance with at least 3 systems joins the coalition whose colour
+covers 60% of them. Alliances that map shows as neutral are left out of every coalition. The app reads the latest
+list on every refresh, so a fix reaches everyone without a new release. Every other alliance is placed by who it fights alongside: if at least 30% of its kills
 over 90 days were shared with one coalition, with a clear lead over the others, it joins that one
 (marked * in the list). Groups that fight together outside the list show up on their own, named after
 their biggest alliance.
@@ -443,8 +445,8 @@ With several, a random one comes first and the others follow in list order every
 dots to move on. To have a banner shown, send a 1200 × 200 picture (PNG, JPG, WebP or GIF) with a link or an
 in-game channel to evecatseye@gmail.com.
 
-Notices about Cat's Eye itself, release notes for example, show in the lower left corner of the map on PC.
-Collapse folds them into a tab in the same corner, and they stay folded on that device until a new notice arrives.
+Notices about Cat's Eye itself, release notes for example, show in the lower left corner of the map. On phones
+they start as a tab above the legend. Collapse folds them into a tab in the same corner, and they stay folded on that device until a new notice arrives.
 Under the notice, Patch notes lists every version, and Report a bug or send feedback mails the developer: log in
 with EVE and write at least 10 characters. The report carries your character name and ID, the Cat's Eye version,
 the page language, web or app and the browser, and goes through Web3Forms to evecatseye@gmail.com. Without a
@@ -551,7 +553,7 @@ time sends nothing; after it, only a check whether anything changed.
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |
 | EVE University wiki | Pochven traits |
-| verite.space (StarFleetCommander) | The first coalition list |
+| verite.space (StarFleetCommander) | Coalition map the core alliances are matched to every day |
 
 Thanks to all of them.
 

@@ -157,7 +157,7 @@ heure). Un rafraîchissement dans ce délai n’envoie rien ; après, seulement 
 | Fuzzwork | Résumés des prix des hubs |
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |
 | Wiki d’EVE University | Particularités de Pochven |
-| verite.space (StarFleetCommander) | La première liste des coalitions |
+| verite.space (StarFleetCommander) | Carte des coalitions sur laquelle les alliances principales sont recalées chaque jour |
 
 Merci à eux tous.
 

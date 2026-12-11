@@ -1,6 +1,6 @@
 name: "Cat's Eye web"
 
-# Web version on GitHub Pages, rebuilt every 3 hours (sov, killers over 90 days, co-attacks).
+# Web version on GitHub Pages, rebuilt every 3 hours (sov, killers over 90 days, co-attacks, coalitions matched to verite.space).
 # The page refreshes the live parts itself. Pages source: GitHub Actions.
 on:
   push:
@@ -17,6 +17,7 @@ on:
       - 'assets/fonts/**'
       - 'tools/build_map.py'
       - 'tools/killers.py'
+      - 'tools/coal_verite.py'
       - 'tools/build_heat.py'
       - 'tools/pull_notice.py'
       - 'tools/guide_pages.js'
@@ -81,7 +82,7 @@ jobs:
           test -s sde.zip || curl -fsSL --retry 3 --retry-delay 10 -o sde.zip "$url"
       - name: Killmails, last 90 days
         run: python3 tools/killers.py fetch km 90
-      - name: Map data
+      - name: Map data (coalitions matched to the verite.space map; the list file stays when it fails)
         run: python3 tools/build_map.py --sde sde.zip --killers km
       - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
         run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"

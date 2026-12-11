@@ -152,7 +152,7 @@ Mac と Linux のファイルの SHA256 は `SHA256SUMS-mac.txt` と `SHA256SUMS
 | Fuzzwork | ハブ相場の集計 |
 | Electus Matari のポクヴェン入場マニュアル | C729 出口の候補 |
 | EVE University wiki | ポクヴェンの特徴 |
-| verite.space（StarFleetCommander 作成） | 最初の連合一覧 |
+| verite.space（StarFleetCommander 作成） | 中核アライアンスを毎日合わせる連合マップ |
 
 皆さんに感謝します。
 

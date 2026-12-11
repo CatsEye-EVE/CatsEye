@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "3.6.1",
+   "date": "2026-12-11",
+   "title": {
+    "ko": "휴대폰 공지 탭, 코얼리전 매일 맞춤",
+    "en": "Notices on phones, coalitions matched daily",
+    "ru": "Объявления на телефоне, коалиции сверяются каждый день",
+    "ja": "スマートフォンのお知らせ、連合を毎日更新",
+    "de": "Hinweise auf dem Handy, Koalitionen täglich abgeglichen",
+    "es": "Avisos en el móvil, coaliciones ajustadas cada día",
+    "fr": "Annonces sur téléphone, coalitions recalées chaque jour"
+   },
+   "text": {
+    "ko": "· 휴대폰에서도 지도 왼쪽 아래, 범례 위에 공지 · 패치노트 · 버그 리포트 탭이 생겼습니다. 이메일 주소를 눌러도 버그 리포트가 열립니다\n· 코얼리전 모드의 핵심 얼라를 매일 verite.space 코얼리전 지도에 맞춥니다. 그 지도에서 중립인 얼라는 킬메일로도 코얼리전에 붙지 않습니다\n· 12월 10일 지도 기준으로 아우터 패시지의 Project Oasis, SUETA UNIVERSE, Playing with Fire가 새 코얼리전 Outer Passage로 묶였습니다. Scumlords와 Calculated Disorder는 PROB + X.I.X로 옮겼고, Wings Freedom.과 Wreckflix and chill은 중립이 됐습니다\n· 디스캔 인텔 결과 아래에 붙던 설명 문구를 뺐습니다",
+    "en": "· Phones now have a Notices · Patch notes · Bug reports tab at the bottom left of the map, above the legend. Tapping the email address also opens the bug report\n· Coalition mode matches core alliances to the verite.space coalition map every day. Alliances that map shows as neutral no longer join a coalition through killmails\n· From the December 10 map, Project Oasis, SUETA UNIVERSE and Playing with Fire in Outer Passage form a new coalition, Outer Passage. Scumlords and Calculated Disorder moved to PROB + X.I.X, and Wings Freedom. and Wreckflix and chill are now neutral\n· The explanation under d-scan intel results is gone",
+    "ru": "· На телефоне внизу слева на карте, над легендой, появилась вкладка «Объявления · Изменения · Ошибки». Нажатие на адрес почты тоже открывает отчёт об ошибке\n· Режим коалиций каждый день сверяет основные альянсы с картой коалиций verite.space. Альянсы, нейтральные на этой карте, больше не присоединяются к коалициям по киллмейлам\n· По карте от 10 декабря Project Oasis, SUETA UNIVERSE и Playing with Fire в Outer Passage образуют новую коалицию Outer Passage. Scumlords и Calculated Disorder перешли в PROB + X.I.X, а Wings Freedom. и Wreckflix and chill теперь нейтральны\n· Под результатом «Разбора д-скана» больше нет пояснения",
+    "ja": "· スマートフォンでもマップ左下、凡例の上にお知らせ・パッチノート・不具合報告のタブが出ます。メールアドレスを押しても不具合報告が開きます\n· 連合モードの中核アライアンスを毎日 verite.space の連合マップに合わせます。そのマップで中立のアライアンスは、キルメールでも連合に入りません\n· 12月10日のマップで、アウターパッセージの Project Oasis、SUETA UNIVERSE、Playing with Fire が新しい連合 Outer Passage になりました。Scumlords と Calculated Disorder は PROB + X.I.X へ移り、Wings Freedom. と Wreckflix and chill は中立になりました\n· Dスキャンの結果の下に出ていた説明文をなくしました",
+    "de": "· Auf Handys gibt es unten links auf der Karte, über der Legende, den Reiter Hinweise · Patchnotes · Fehler. Ein Tipp auf die Mailadresse öffnet ebenfalls die Fehlermeldung\n· Der Koalitionsmodus gleicht die Kernallianzen täglich mit der Koalitionskarte von verite.space ab. Allianzen, die dort neutral sind, kommen auch über Killmails in keine Koalition mehr\n· Nach der Karte vom 10. Dezember bilden Project Oasis, SUETA UNIVERSE und Playing with Fire in Outer Passage die neue Koalition Outer Passage. Scumlords und Calculated Disorder sind zu PROB + X.I.X gewechselt, Wings Freedom. und Wreckflix and chill sind jetzt neutral\n· Der Erklärtext unter den Ergebnissen von D-Scan-Intel ist weg",
+    "es": "· En el móvil hay ahora una pestaña Avisos · Parches · Errores abajo a la izquierda del mapa, sobre la leyenda. Tocar la dirección de correo también abre el informe de errores\n· El modo de coaliciones ajusta cada día las alianzas principales al mapa de coaliciones de verite.space. Las alianzas que ese mapa muestra neutrales ya no se unen a una coalición por killmails\n· Según el mapa del 10 de diciembre, Project Oasis, SUETA UNIVERSE y Playing with Fire en Outer Passage forman la nueva coalición Outer Passage. Scumlords y Calculated Disorder pasan a PROB + X.I.X, y Wings Freedom. y Wreckflix and chill quedan neutrales\n· Ya no aparece el texto explicativo bajo los resultados de Intel de D-scan",
+    "fr": "· Sur téléphone, un onglet Avis · Mises à jour · Bugs apparaît en bas à gauche de la carte, au-dessus de la légende. Toucher l’adresse mail ouvre aussi le rapport de bug\n· Le mode coalitions recale chaque jour les alliances principales sur la carte des coalitions de verite.space. Les alliances neutres sur cette carte ne rejoignent plus de coalition par les killmails\n· D’après la carte du 10 décembre, Project Oasis, SUETA UNIVERSE et Playing with Fire en Outer Passage forment une nouvelle coalition, Outer Passage. Scumlords et Calculated Disorder passent à PROB + X.I.X, et Wings Freedom. et Wreckflix and chill deviennent neutres\n· Le texte d’explication sous les résultats d’Intel D-scan a disparu"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.6.1"
+  },
+  {
    "v": "3.6.0",
    "date": "2026-12-11",
    "title": {

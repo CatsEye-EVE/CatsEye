@@ -34,7 +34,7 @@ WC_MAP
 
 WC_LIVE
   a   [[allianceId, name]];  an: kills per alliance (90 days);  co: [[i, j, shared kills, kills on each other]]
-  cl  data/coalitions.json
+  cl  data/coalitions.json with core alliances matched to the verite.space coalition map (tools/coal_verite.py)
   sov {systemId: [allianceIdx|-1, factionId|0, adm, vulnStartUTC, vulnEndUTC]}
   dev {systemId: [military, industry, strategic (0-5), claimed since YYYY-MM-DD, alliance capital 0|1]}
   fw  {systemId: occupier};  fwx: {systemId: [occupier, owner, 0 uncontested|1 contested|2 vulnerable|3 captured, VP %,
@@ -85,6 +85,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from killers import read_url  # noqa: E402
+import coal_verite  # noqa: E402
 
 LY = 9.4607e15
 ESI = 'https://esi.evetech.net'
@@ -300,7 +301,7 @@ def insurgencies(now):
     return {'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'list': out}
 
 
-def build_live(static, systems, faction_ko, killer_cache):
+def build_live(static, systems, faction_ko, killer_cache, verite=True):
     now = dt.datetime.now(dt.timezone.utc)
     # claim per system: {alliance: {alliance_id, claimed_since, sovereignty_hub: {id, vulnerability_window},
     # is_capital_system, development: {activity_defense_multiplier, military_level, ...}}} | {faction: {faction_id}}
@@ -418,6 +419,14 @@ def build_live(static, systems, faction_ko, killer_cache):
             print(key, 'failed:', e)
     used_factions = ({v[1] for v in sov.values() if v[1]} | {o['occupier_faction_id'] for o in fw}
                      | {c[1] for c in (extra.get('ins') or {}).get('list', []) if c[1]})
+    cl = json.loads(COALITIONS.read_text(encoding='utf-8'))
+    if verite:   # core alliances follow the day's verite.space coalition map; the list file stays the base
+        held = {o['solar_system_id']: names[a] for o in claims
+                for a in [((o.get('claim') or {}).get('alliance') or {}).get('alliance_id')]
+                if a in names and o['solar_system_id'] in systems}
+        pos = {s: (systems[s]['position']['x'] / LY, systems[s]['position']['z'] / LY) for s in held}
+        cl, notes = coal_verite.run(cl, held, pos, now.strftime('%Y-%m-%d %H:%M'))
+        print('coalitions:', '; '.join(notes) or 'list matches the verite map')
     return {
         'v': 1,
         'generated': now.strftime('%Y-%m-%dT%H:%MZ'),
@@ -425,7 +434,7 @@ def build_live(static, systems, faction_ko, killer_cache):
         'a': alliances,
         'an': an,
         'co': co,
-        'cl': json.loads(COALITIONS.read_text(encoding='utf-8')),
+        'cl': cl,
         'f': {fid: faction_ko.get(fid) for fid in sorted(used_factions)},
         'sov': sov,
         'dev': dev,
@@ -673,6 +682,7 @@ def main():
     ap.add_argument('--sde', required=True, help="CCP SDE zip (JSONL), see tools/build_sde.py for the URL")
     ap.add_argument('--killers', help='tools/killers.py cache dir (7/90-day killer counts)')
     ap.add_argument('--bundle', action='store_true', help='also write dist/map/ for publishing')
+    ap.add_argument('--no-verite', action='store_true', help='keep data/coalitions.json as it is (no verite.space map)')
     args = ap.parse_args()
     with zipfile.ZipFile(args.sde) as zf:
         static, systems, faction_ko = build_static(zf)
@@ -692,7 +702,7 @@ def main():
             '(window.WC_ITEMS_N = window.WC_ITEMS_N || {}).' + lang + '=' +
             json.dumps(col, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
     print('market items', len(items['t']), 'groups', len(items['g']), 'sde', items['sde'])
-    live = build_live(static, systems, faction_ko, args.killers)
+    live = build_live(static, systems, faction_ko, args.killers, verite=not args.no_verite)
     write_js(ROOT / 'data' / 'map.js', 'WC_MAP', static)
     write_js(ROOT / 'data' / 'map_live.js', 'WC_LIVE', live)
     print('systems', len(static['s']), 'gates', len(static['g']) // 2, 'pochven', len(static['p']), 'sov', len(live['sov']),

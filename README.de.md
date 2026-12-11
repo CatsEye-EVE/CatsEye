@@ -156,7 +156,7 @@ Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob
 | Fuzzwork | Preisübersichten der Hubs |
 | Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |
 | EVE-University-Wiki | Pochven-Eigenschaften |
-| verite.space (StarFleetCommander) | Die erste Koalitionsliste |
+| verite.space (StarFleetCommander) | Koalitionskarte, mit der die Kernallianzen täglich abgeglichen werden |
 
 Danke an alle.
 

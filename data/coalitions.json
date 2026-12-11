@@ -1,7 +1,7 @@
 {
   "v": 1,
-  "updated": "2026-11-29",
-  "basis": "Coalition names and core alliances after the null-sec coalition influence map on verite.space (curated by StarFleetCommander, sovereignty of 2026-11-28). Other alliances are placed automatically from killmails.",
+  "updated": "2026-12-11",
+  "basis": "Coalition names and core alliances after the null-sec coalition influence map on verite.space (curated by StarFleetCommander, sovereignty of 2026-12-10). Other alliances are placed automatically from killmails.",
   "coalitions": [
     {
       "key": "imperium",
@@ -9,7 +9,7 @@
       "names": { "ko": "Imperium (군스)" },
       "color": "#e3b341",
       "members": ["Goonswarm Federation", "SONS of BANE", "Out of the Blue.", "Invidia Gloriae Comes", "Fanatic Legion.",
-                  "Brave Collective", "Sigma Grindset", "Scumlords", "Dracarys."]
+                  "Brave Collective", "Sigma Grindset", "Dracarys."]
     },
     {
       "key": "winter",
@@ -17,7 +17,7 @@
       "names": { "ko": "Winter Coalition (FRT)" },
       "color": "#d68bd9",
       "members": ["Fraternity.", "Fraternity Auxiliary", "Test Alliance Please Ignore", "Northern Coalition.", "Synergy of Steel",
-                  "Solyaris Chtonium", "Blades of Grass"]
+                  "Solyaris Chtonium", "Blades of Grass", "No Visual."]
     },
     {
       "key": "init",
@@ -29,13 +29,20 @@
       "key": "swomp",
       "name": "SWOMP",
       "color": "#9563f0",
-      "members": ["Weapons Of Mass Production.", "Wreckflix and chill", "Ministry of Inappropriate Footwork", "Wings Freedom."]
+      "members": ["Weapons Of Mass Production.", "Wreckflix and chill", "Ministry of Inappropriate Footwork", "DECOY"]
     },
     {
       "key": "probxix",
       "name": "PROB + X.I.X",
       "color": "#ef8a35",
-      "members": ["HOLD MY PROBS", "STAKAN UNIVERSE", "Legion of xXDEATHXx"]
+      "members": ["HOLD MY PROBS", "STAKAN UNIVERSE", "Legion of xXDEATHXx", "Scumlords", "Calculated Disorder"]
+    },
+    {
+      "key": "opass",
+      "name": "Outer Passage",
+      "names": { "ko": "아우터 패시지", "ja": "アウターパッセージ" },
+      "color": "#4a5ae0",
+      "members": ["Project Oasis", "SUETA UNIVERSE", "Playing with Fire"]
     }
   ],
   "colors": {

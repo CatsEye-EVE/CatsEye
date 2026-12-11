@@ -179,7 +179,6 @@
       var rows = parse(lastText, byName);
       if (!rows.length) { out.innerHTML = '<p class="note">' + esc(t('ds.none')) + '</p>'; return; }
       var r = summarize(rows, shipOf), h = '<p class="ds-sum">' + esc(t('ds.sum', r.ships, r.grid, r.total - r.ships)) + '</p>';
-      if (rows.skipped) h += '<p class="note">' + esc(t('ds.skip', rows.skipped)) + '</p>';
       var w = ['cap', 'bubble', 'cyno', 'cov'].filter(function (k) { return r.watch[k]; });
       if (w.length) h += '<div class="ds-watch">' + w.map(function (k) { return '<span class="ds-w ds-' + k + '">' + esc(t('ds.w.' + k, r.watch[k])) + '</span>'; }).join('') + '</div>';
       if (r.groups.length) {
@@ -192,7 +191,7 @@
         h += '<details class="ds-other"><summary>' + esc(t('ds.other', r.total - r.ships)) + '</summary><ul>' +
           r.other.slice(0, 40).map(function (o) { return '<li><span>' + esc(o.name) + '</span><b>' + o.n + '</b></li>'; }).join('') + '</ul></details>';
       }
-      out.innerHTML = h + '<p class="note">' + esc(t('ds.note', api.num(GRID_KM))) + '</p>';
+      out.innerHTML = h;
     }, function () { out.innerHTML = '<p class="note">' + esc(t('ds.fail')) + '</p>'; });
   }
 

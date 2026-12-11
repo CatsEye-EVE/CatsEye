@@ -155,7 +155,7 @@ Una actualización dentro de ese tiempo no envía nada; después, solo una compr
 | Fuzzwork | Resúmenes de precios de los hubs |
 | Manual de entrada a Pochven de Electus Matari | Candidatos a salida C729 |
 | Wiki de EVE University | Rasgos de Pochven |
-| verite.space (StarFleetCommander) | La primera lista de coaliciones |
+| verite.space (StarFleetCommander) | Mapa de coaliciones al que se ajustan cada día las alianzas principales |
 
 Gracias a todos.
 

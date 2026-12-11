@@ -103,6 +103,7 @@
   function repBlocked() { var l = repSent(); return l.length >= REP_DAY || (l.length > 0 && Date.now() - l[l.length - 1] < REP_GAP); }
   function noticeId(n) { return String(n.id || (n.img || '') + '|' + JSON.stringify(n.title || '') + '|' + JSON.stringify(n.text || '')); }
   function closedIds() { var v = o.load('noticeClosed', []); return Array.isArray(v) ? v : []; }
+  function narrow() { return !!(root.matchMedia && root.matchMedia('(max-width: 860px)').matches); }
   function still() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   // pictures resolve beside the list that was read; patch notes come from the site
   function baseOf(u) { return String(u).replace(/(data\/)?banners\.json(\?.*)?$/, ''); }
@@ -221,8 +222,10 @@
       var day = utcDay(), lang = o.lang(), closed = kind === 'notice' ? closedIds() : [];
       var next = kind === 'promo' ? data.items.filter(function (b) { return usable(b, lang, day); })
         : data.notices.filter(function (n) { return noticeOk(n, lang, day); });
-      // a notice not folded yet opens the panel; otherwise it stays as the reader left it
-      if (kind === 'notice') s.folded = o.load('noticeOpen', false) !== true && !next.some(function (n) { return closed.indexOf(noticeId(n)) < 0; });
+      // a notice not folded yet opens the panel; otherwise it stays as the reader left it. Phones start folded.
+      if (kind === 'notice') s.folded = narrow() ? (s.picked ? s.folded : true)
+        : o.load('noticeOpen', false) !== true && !next.some(function (n) { return closed.indexOf(noticeId(n)) < 0; });
+      s.picked = true;
       var key = kind === 'promo' ? function (b) { return b.img + '|' + (b.url || '') + '|' + (b.channel || ''); } : noticeId;
       if (next.map(key).join('\n') === s.list.map(key).join('\n')) { s.render(); return; }
       s.list = next;
