@@ -41,7 +41,7 @@
     { id: 'intel', h: 'Intel du local',
       steps: [
         'Dans le jeu, cliquez dans la liste des membres du local et copiez-la entière avec Ctrl+A, Ctrl+C.',
-        'Collez-la dans la fenêtre <b>Intel du local</b>, sous Signets dans le panneau de droite, et appuyez sur <b>Vérifier</b>. Un journal de chat marche aussi : les noms de ceux qui parlent sont repris.',
+        'Ouvrez l’onglet <b>Utilitaires</b> en haut, collez-la dans <b>Intel du local</b> et appuyez sur <b>Vérifier</b>. Un journal de chat marche aussi : les noms de ceux qui parlent sont repris.',
         'Les pilotes sont groupés par alliance, ou par corporation sans alliance, les plus grands d’abord. Les corporations PNJ partagent une ligne.',
         'Les trois plus grands groupes reçoivent les cinq systèmes où ils ont le plus tué ces derniers temps, selon les statistiques de zKillboard. Un clic ouvre le système sur la carte.',
         'Avec <b>Gatecamps et ganks</b> activé, elle indique aussi combien figurent sur des killmails de gatecamps ou de ganks de la dernière heure.',
@@ -51,13 +51,21 @@
     { id: 'pvp', h: 'Analyse de combat',
       steps: [
         'Le client écrit chaque message de combat dans un journal de jeu. Les fichiers sont dans <b>Documents\\EVE\\logs\\Gamelogs</b>, un par session, nommés date_heure_IDpersonnage.txt.',
-        'Appuyez sur <b>Ouvrir les journaux de jeu</b> dans la fenêtre <b>Analyse de combat</b> et choisissez un ou plusieurs fichiers, ou déposez-les sur la fenêtre. Les journaux de personnages différents passent ensemble.',
+        'Dans l’onglet <b>Utilitaires</b>, ouvrez <b>Analyse de combat</b>, appuyez sur <b>Ouvrir les journaux de jeu</b> et choisissez un ou plusieurs fichiers, ou déposez-les sur la fenêtre. Les journaux de personnages différents passent ensemble.',
         'Deux minutes ou plus sans ligne de combat ouvrent un nouveau combat. Les plus récents viennent d’abord, et le système est celui du dernier saut ou désamarrage avant. <b>Combats contre des joueurs uniquement</b> écarte le ratting et les missions.',
         'Un combat ouvert donne les dégâts infligés et subis, le DPS moyen et maximal, le plus gros coup et le taux de réussite. Sur la chronologie, les dégâts infligés sont au-dessus de la ligne et les dégâts subis en dessous, 5 secondes par barre.',
         '<b>Adversaires</b> liste pilote, ticker et vaisseau, les dégâts dans les deux sens et le scram, disrupt, jam, neut ou nos de part et d’autre. <b>Mes armes</b> donne la qualité des coups de Détruit à Égratigne et les ratés ; <b>Armes contre moi</b>, ce qui vous a touché.',
         'Les réparations à distance reçues et données sont réparties entre boucliers, blindage et coque. <b>Voir sur la carte</b> ouvre le système, et le lien zKillboard montre les kills de ce système à cette heure.'
       ],
       tip: 'Les fichiers sont lus sur votre appareil seulement. Rien n’est envoyé ni enregistré, et fermer la page les oublie. Les journaux des clients dans les sept langues marchent.' },
+    { id: 'dscan', h: 'Intel D-scan',
+      steps: [
+        'Dans le jeu, cliquez dans les résultats du D-scan et copiez tout avec Ctrl+A, Ctrl+C.',
+        'Ouvrez <b>Intel D-scan</b> dans l’onglet <b>Utilitaires</b> et collez. Le résumé s’affiche tout de suite, sans bouton.',
+        'Les vaisseaux sont regroupés par classe, le groupe le plus nombreux en tête. Ceux à moins de 10 000 km comptent aussi dans la colonne <b>Sur grille</b>. Ce qui n’est pas un vaisseau est seulement compté, sous le tableau.',
+        'Capitaux, vaisseaux à bulle (dictors, HIC), vaisseaux cyno (force recons, black ops) et vaisseaux furtifs (bombardiers, covert ops) ont leur propre ligne d’alerte en haut.'
+      ],
+      tip: 'Le texte collé est lu sur cet appareil uniquement et ne part nulle part. Les noms de vaisseaux s’affichent dans la langue de la page.' },
     { id: 'live', h: 'Kills et combats en direct',
       p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus. Le calque ouvre aussi la fenêtre <b>Kills en direct</b> ; <b>Lire la carte</b>, en haut, explique chaque marque.'],
       list: [
@@ -146,6 +154,14 @@
       ex: 'Des Mobile Depot achetés à Jita à 1 427 000 et mis en vente à Amarr (137 par jour) ont rapporté 88,68 M ISK après frais. Un transport de fret hyperspatial le fait en 6 sauts, soit 14,78 M par saut ; un transport d’espace profond par les portails du highsec demande 34 sauts, environ 2,61 M par saut.',
       img: ['haul'],
       tip: 'Le carburant du transport de fret hyperspatial, la fatigue de saut et le risque en route ne sont pas comptés. Les prix bougent : vérifiez encore avant de charger.' },
+    { id: 'assets', h: 'Mes biens et transactions',
+      steps: [
+        'Connectez-vous, ouvrez l’onglet <b>Marché</b> et appuyez sur <b>Mes biens</b> à gauche. La première fois, un bouton <b>Se connecter avec accès aux biens et au portefeuille</b> apparaît : appuyez une fois par personnage et acceptez.',
+        'Les biens de tous les personnages connectés sont regroupés par lieu, la plus grande valeur estimée en tête. Les boutons de personnage en haut n’en montrent qu’un, et la recherche prend des noms d’objets et de lieux. Le nom d’un système l’ouvre sur la carte.',
+        '<b>Transactions</b> liste les achats et ventes au marché sur environ 30 jours, avec un filtre par sens et par personnage. Les soldes des portefeuilles sont additionnés en haut.',
+        'Activez <b>Mes biens</b> dans <b>Calques</b> sur la carte : chaque système où vous avez des biens reçoit un carré doré et un montant comme 12.3B. La ligne <b>Mes biens</b> de la fiche système réduit la liste du marché à ce système.'
+      ],
+      tip: 'Les valeurs utilisent les prix moyens de CCP, la même base que l’estimation de la fenêtre des biens du jeu. Les copies de plan comptent 0. Les biens dans une structure sans accès apparaissent comme une structure sans nom.' },
     { id: 'draw', h: 'Dessin et salons partagés',
       steps: [
         'Le crayon à gauche de la carte ouvre les outils de dessin. Les lignes et les flèches s’aimantent aux systèmes, et les dessins restent en place quand on déplace ou zoome.',
@@ -155,7 +171,7 @@
       img: ['draw'],
       tip: 'Si votre alliance a son propre relais, saisissez son adresse wss:// sous <b>Votre propre relais</b> dans la fenêtre du salon.' },
     { id: 'login', h: 'Connexion (facultative)',
-      p: ['La connexion est facultative. Toutes les fonctions marchent de la même façon sans elle. Elle remplit seulement ce que vous saisiriez ou choisiriez vous-même.'],
+      p: ['La connexion est facultative. Toutes les fonctions sauf Mes biens marchent de la même façon sans elle. Elle remplit seulement ce que vous saisiriez ou choisiriez vous-même.'],
       steps: [
         'Appuyez sur <b>Connexion EVE (facultative)</b> en haut. La fenêtre montre ce qui est lu et comment faire pareil sans connexion. <b>Se connecter avec EVE Online</b> ouvre la page de connexion de CCP.',
         'Choisissez le personnage sur la page de CCP et approuvez les huit autorisations ; vous revenez à la carte. Le bouton affiche alors le nom du personnage.',
@@ -166,9 +182,10 @@
         '<b>Vaisseau, compétences, épuisement</b> : la fenêtre Itinéraire de saut reçoit la classe du vaisseau, le niveau d’Étalonnage du propulseur hyperspatial et le temps restant d’épuisement. Les frais de l’onglet Marché prennent Comptabilité et Relations courtières dans les compétences ; <b>Charger mes compétences</b>, dans Frais, les relit. <b>Charger mes réputations</b> demande une autorisation de plus, puis remplit les réputations envers la corporation et la faction propriétaires de chaque hub.',
         '<b>Étapes</b> : chaque itinéraire reçoit <b>Envoyer au pilotage automatique</b>, et <b>Définir destination dans le jeu</b> dans le menu du clic droit envoie un seul système. Les itinéraires qui passent par des trous de ver ne peuvent pas être envoyés.',
         '<b>Killmails</b> : la fenêtre Analyse de combat liste vos kills et pertes récents, et ceux qui correspondent au combat choisi.',
-        '<b>Ordres du marché</b> : <b>Mes ordres</b> dans l’onglet Marché reprend vos ordres du jeu et vérifie toutes les 5 minutes si vous êtes premier ou dépassé. Le bouton en haut de <b>Mes ordres</b> désactive les alertes de dépassement. Les ordres d’un même objet au même endroit qui ne diffèrent que par le prix tiennent sur une ligne ; cliquez pour la déplier. Dans le carnet d’ordres, vos ordres sont encadrés et marqués <b>Le mien</b>.'
+        '<b>Ordres du marché</b> : <b>Mes ordres</b> dans l’onglet Marché reprend vos ordres du jeu et vérifie toutes les 5 minutes si vous êtes premier ou dépassé. Le bouton en haut de <b>Mes ordres</b> désactive les alertes de dépassement. Les ordres d’un même objet au même endroit qui ne diffèrent que par le prix tiennent sur une ligne ; cliquez pour la déplier. Dans le carnet d’ordres, vos ordres sont encadrés et marqués <b>Le mien</b>.',
+        '<b>Biens et portefeuille</b> : Mes biens et Transactions dans l’onglet Marché, et le calque <b>Mes biens</b> sur la carte. Cet accès est accepté à part la première fois que vous ouvrez l’un d’eux, et il lit aussi le nom des structures où se trouvent vos biens.'
       ],
-      tip: 'Les jetons restent sur cet appareil et ne vont qu’à CCP. L’autorisation des réputations n’est demandée que par « Charger mes réputations » dans Frais. Aucune autorisation pour le portefeuille, le courrier, les contacts ou la corporation. Sans connexion, saisissez vous-même le départ, le vaisseau, le niveau et l’épuisement, et pour Mes ordres entrez votre prix sur la page de l’objet.' },
+      tip: 'Les jetons restent sur cet appareil et ne vont qu’à CCP. L’autorisation des réputations n’est demandée que par « Charger mes réputations » dans Frais. L’accès aux biens et au portefeuille n’est lui aussi demandé qu’à la première ouverture de Mes biens ou Transactions. Aucune autorisation pour le courrier, les contacts ou la corporation. Sans connexion, saisissez vous-même le départ, le vaisseau, le niveau et l’épuisement, et pour Mes ordres entrez votre prix sur la page de l’objet.' },
     { id: 'save', h: 'Enregistrement, web et app de bureau',
       list: [
         'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. La connexion est facultative ; tout marche sans elle.',

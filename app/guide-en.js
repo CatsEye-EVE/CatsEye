@@ -41,7 +41,7 @@
     { id: 'intel', h: 'Local intel',
       steps: [
         'In the game, click the local member list and copy all of it with Ctrl+A, Ctrl+C.',
-        'Paste it into the <b>Local intel</b> window under Bookmarks in the right panel and press <b>Check</b>. A chat log works too: the speaker names are picked out.',
+        'Open the <b>Utility</b> tab at the top, paste it into <b>Local intel</b> and press <b>Check</b>. A chat log works too: the speaker names are picked out.',
         'Pilots are grouped by alliance, or by corporation when there is none, largest first. NPC corporations share one line.',
         'The three largest groups get the five systems where they killed most lately, from zKillboard\'s stats. A click opens the system on the map.',
         'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.',
@@ -51,13 +51,21 @@
     { id: 'pvp', h: 'Fight analysis',
       steps: [
         'The client writes every combat message to a game log. The files are in <b>Documents\\EVE\\logs\\Gamelogs</b>, one per session, named date_time_characterID.txt.',
-        'Press <b>Open game logs</b> in the <b>Fight analysis</b> window and pick one or more files, or drop them on the window. Logs from different characters can go in together.',
+        'On the <b>Utility</b> tab, open <b>Fight analysis</b>, press <b>Open game logs</b> and pick one or more files, or drop them on the window. Logs from different characters can go in together.',
         'A gap of two minutes or more between combat lines starts a new fight. The newest fights come first, and the system is the one of the last jump or undock before the fight. <b>Fights with players only</b> leaves out ratting and missions.',
         'Open a fight for damage dealt and taken, average and peak DPS, the biggest hit and the hit rate. The timeline puts damage dealt above the line and damage taken below, 5 seconds per bar.',
         '<b>Opponents</b> lists each pilot with ticker and ship, damage both ways, and any scram, point, jam, neut or nos between you. <b>My weapons</b> shows hit quality from Wrecks to Grazes and the misses; <b>Weapons on me</b> shows what hit you.',
         'Remote repairs received and given are split into shield, armor and hull. <b>Show on map</b> opens the system, and the zKillboard link lists the kills there in that hour.'
       ],
       tip: 'The files are read on your device only. Nothing is uploaded or saved, and closing the page forgets them. Logs from all seven client languages work.' },
+    { id: 'dscan', h: 'D-scan intel',
+      steps: [
+        'In the game, click into the d-scan results and copy them all with Ctrl+A, Ctrl+C.',
+        'Open <b>D-scan intel</b> on the <b>Utility</b> tab and paste. The summary appears at once, no button needed.',
+        'Ships are grouped by hull class, the largest group first. Ships within 10,000 km also count in the <b>On grid</b> column. Anything that is not a ship is only counted, under the table.',
+        'Capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) get their own warning line at the top.'
+      ],
+      tip: 'The paste is read on this device only and is sent nowhere. Ship names show in the page language.' },
     { id: 'live', h: 'Live kills and fights',
       p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost. Switching the layer on also opens the <b>Live kills</b> window; <b>Reading the map</b> at its top explains every mark.'],
       list: [
@@ -146,6 +154,14 @@
       ex: 'Mobile Depots bought in Jita at 1,427,000 and listed as sell orders in Amarr (137 a day) cleared 88.68M ISK after fees. A jump freighter does it in 6 jumps, 14.78M per jump; a Deep Space Transport on highsec gates needs 34 jumps, about 2.61M per jump.',
       img: ['haul'],
       tip: 'Jump freighter fuel, jump fatigue and the risk on the way are not counted. Prices move, so check again before you load.' },
+    { id: 'assets', h: 'My assets and transactions',
+      steps: [
+        'Log in, open the <b>Market</b> tab and press <b>My assets</b> on the left. The first time, a <b>Log in with asset and wallet access</b> button appears: press it once per character and approve.',
+        'The assets of every logged-in character are grouped by location, the highest estimated value first. The character buttons at the top show one pilot, and the search box takes item or place names. A system name opens that system on the map.',
+        '<b>Transactions</b> lists market buys and sells of roughly the last 30 days, with filters for direction and character. The wallet balances are added up at the top.',
+        'Turn on <b>My assets</b> under <b>Layers</b> on the map and every system holding your assets gets a gold square and a value such as 12.3B. The <b>My assets</b> line in a system card narrows the market list to that system.'
+      ],
+      tip: 'Values use CCP average prices, the same basis as the estimate in the game\'s asset window. Blueprint copies count as 0. Assets in a structure you cannot dock at show as a structure without a name.' },
     { id: 'draw', h: 'Drawing and shared rooms',
       steps: [
         'The pen on the left of the map opens the drawing tools. Lines and arrows snap to systems, and drawings stay in place when you pan or zoom.',
@@ -155,7 +171,7 @@
       img: ['draw'],
       tip: 'If your alliance runs its own relay, put its wss:// address under <b>Your own relay</b> in the room window.' },
     { id: 'login', h: 'Login (optional)',
-      p: ['Login is optional. Every feature works the same without it. Logging in fills in values you would otherwise type or pick yourself.'],
+      p: ['Login is optional. Every feature but My assets works the same without it. Logging in fills in values you would otherwise type or pick yourself.'],
       steps: [
         'Press <b>EVE login (optional)</b> at the top. The window lists what is read and how to do the same without login. <b>Log in with EVE Online</b> opens CCP\'s login page.',
         'Choose the character on CCP\'s page and approve the eight permissions; you come back to the map. The button now shows the character\'s name.',
@@ -166,9 +182,10 @@
         '<b>Ship, skills, fatigue</b>: the Jump route window gets the ship class, the Jump Drive Calibration level and the jump fatigue time left. Fees on the Market tab take Accounting and Broker Relations from your skills; <b>Load my skills</b> in Fees reads them again. <b>Load my standings</b> asks for one more permission, then fills in the standings toward each hub owner\'s corporation and faction.',
         '<b>Waypoints</b>: each route gets <b>Send to the in-game autopilot</b>, and <b>Set Destination in game</b> in the right-click menu sends one system. Routes with wormhole legs cannot be sent.',
         '<b>Killmails</b>: the Fight analysis window lists your recent kills and losses, and the ones that match the chosen fight.',
-        '<b>Market orders</b>: <b>My orders</b> on the Market tab takes in your game orders and checks every 5 minutes whether you are first or undercut. The button at the top of <b>My orders</b> turns undercut alerts off. Orders for the same item at the same place that differ only in price share one row; click it to expand. In the order book your own orders are outlined and tagged <b>Mine</b>.'
+        '<b>Market orders</b>: <b>My orders</b> on the Market tab takes in your game orders and checks every 5 minutes whether you are first or undercut. The button at the top of <b>My orders</b> turns undercut alerts off. Orders for the same item at the same place that differ only in price share one row; click it to expand. In the order book your own orders are outlined and tagged <b>Mine</b>.',
+        '<b>Assets and wallet</b>: <b>My assets</b> and <b>Transactions</b> on the Market tab and the <b>My assets</b> layer on the map. This access is approved separately the first time you open one of them, and it also reads the names of structures that hold your assets.'
       ],
-      tip: 'Tokens stay on this device and go only to CCP. The standings permission is asked only from Load my standings in Fees. No permissions for wallets, mail, contacts or corporations. Without login, type the start, ship, level and fatigue yourself, and for My orders enter your price on an item page.' },
+      tip: 'Tokens stay on this device and go only to CCP. The standings permission is asked only from Load my standings in Fees. Asset and wallet access is also asked separately, the first time you open My assets or Transactions. No permissions for mail, contacts or corporations. Without login, type the start, ship, level and fatigue yourself, and for My orders enter your price on an item page.' },
     { id: 'save', h: 'Saving, web and desktop app',
       list: [
         'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. Login is optional; every feature works without it.',

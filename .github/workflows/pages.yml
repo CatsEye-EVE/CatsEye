@@ -11,12 +11,14 @@ on:
       - 'app/**'
       - 'data/coalitions.json'
       - 'data/banners.json'
+      - 'data/patches.json'
       - 'assets/banners/**'
       - 'assets/guide/**'
       - 'assets/fonts/**'
       - 'tools/build_map.py'
       - 'tools/killers.py'
       - 'tools/build_heat.py'
+      - 'tools/pull_notice.py'
       - 'tools/guide_pages.js'
       - '.github/workflows/pages.yml'
   schedule:
@@ -83,6 +85,8 @@ jobs:
         run: python3 tools/build_map.py --sde sde.zip --killers km
       - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
         run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
+      - name: Notices and banners from the notice repository (the committed copy stays when it fails)
+        run: python3 tools/pull_notice.py || echo "notices kept from the repository"
       - name: Site
         run: |
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"

@@ -1,10 +1,17 @@
-/* Banners and notices from the public site (data/banners.json, pictures in assets/banners/); nothing is sent back.
+/* Banners and notices from the notice repository (banners.json, pictures in assets/banners/; the site keeps a copy
+   in data/ for older apps and as a fallback); nothing is sent back.
    Banners ("items"): corporation and alliance promotion under the side panel, at the bottom of the screen on phones.
    Notices: announcements and release notes over the lower left corner of the map on wide screens, each text notice
-   ending with the same request to share the map and send feedback (notice.ask); a closed notice
-   stays closed on this device (wcmap:noticeClosed) until its id changes. Several of either rotate every 8 s,
-   banners from a random start, both in list order. Links open without a referrer; a banner with only an in-game
-   channel copies the channel name.
+   ending with the same request to share the map and send feedback (notice.ask). The panel folds into a tab in the
+   same corner and opens again from it (wcmap:noticeOpen); folded notices stay folded on this device
+   (wcmap:noticeClosed) until a notice with a new id arrives. Under the notices, the patch notes of every version
+   (data/patches.json) open one version at a time; the file is read the first time that list is opened.
+   Below them a logged-in character can send a bug report or feedback (notice.rep): the text, its kind, the character
+   name and id, version, page language, web or desktop and the browser go to Web3Forms (api.web3forms.com), which mails
+   them to MAIL. Without an access key, or when the send fails, the same text opens in the mail app instead. One report
+   a minute and five a day per device (wcmap:reportLog).
+   Several banners or notices rotate every 8 s, banners from a random start, both in list order. Links open without
+   a referrer; a banner with only an in-game channel copies the channel name.
 
    data/banners.json: {"v": 1,
      "items": [{
@@ -21,12 +28,25 @@
                   the page language is used, else English, else the notice is not shown
        "img":     optional picture instead of the text, same rules as banners
        "url", "langs", "from", "until": as for banners
+     }],
+     "report": {"key": Web3Forms access key (UUID)}, optional}
+
+   data/patches.json: {"v": 1,
+     "patches": [{            newest first
+       "v":     "X.Y.Z"
+       "date":  YYYY-MM-DD, release day in UTC
+       "title": optional, per language like notices, without the version
+       "text":  per language like notices; the page language, else English
+       "url":   optional, https
      }]} */
 (function (root) {
   'use strict';
-  var EVERY = 8000, RECHECK = 3 * 3600e3, SWIPE = 40;
+  var EVERY = 8000, RECHECK = 15 * 60e3, SWIPE = 40;
   var MAIL = 'evecatseye@gmail.com';   // closing line of every text notice
-  var o = null, data = { items: [], notices: [] }, strips = [];
+  var listText = '', listAt = 0, listBase = '';
+  var o = null, data = { items: [], notices: [], report: null }, strips = [], patches = null, patchReq = null;
+  var REPORT = 'https://api.web3forms.com/submit', REP_MIN = 10, REP_MAX = 3000, REP_GAP = 60e3, REP_DAY = 5, REP_TIMEOUT = 15000;
+  var KINDS = ['bug', 'idea', 'other'], KIND_EN = { bug: 'Bug', idea: 'Suggestion', other: 'Other' };
 
   function utcDay() { return new Date().toISOString().slice(0, 10); }
   function okImg(p) { return typeof p === 'string' && /^assets\/banners\/[\w.-]+\.(png|jpe?g|webp|gif)$/i.test(p); }
@@ -46,27 +66,73 @@
     if (!n || (n.url != null && !okUrl(n.url)) || !inWindow(n, lang, day)) return false;
     return n.img != null ? okImg(n.img) : !!noticeLang(n, lang);
   }
+  function patchOk(p, lang) {
+    return !!p && /^\d+\.\d+\.\d+$/.test(p.v) && /^\d{4}-\d\d-\d\d$/.test(p.date) &&
+      (p.url == null || /^https:\/\/[^\s"'<>\\]+$/i.test(p.url)) && !!noticeLang({ text: p.text }, lang);
+  }
+  function repKey(r) {
+    var k = r && r.key;
+    return typeof k === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k) ? k : '';
+  }
+  // r: {kind, text, who: {id, name}, version, lang, desktop, agent} -> the mail fields, or null for a text under REP_MIN
+  function reportFields(r) {
+    var text = String(r.text || '').replace(/\r\n?/g, '\n').trim().slice(0, REP_MAX);
+    if (text.length < REP_MIN || !r.who || !r.who.name) return null;
+    var kind = KIND_EN[r.kind] ? r.kind : 'other';
+    return {
+      subject: "[Cat's Eye " + (r.version || '?') + '] ' + KIND_EN[kind] + ': ' + text.split('\n')[0].slice(0, 60),
+      from_name: String(r.who.name),
+      kind: KIND_EN[kind],
+      character: r.who.name + ' (' + (+r.who.id || 0) + ')',
+      version: String(r.version || ''),
+      language: String(r.lang || ''),
+      app: r.desktop ? 'desktop' : 'web',
+      browser: String(r.agent || '').slice(0, 300),
+      message: text
+    };
+  }
+  function mailLink(f) {
+    var body = f.message.slice(0, 1500) + '\n\n' + ['character', 'version', 'language', 'app', 'browser'].map(function (k) { return k + ': ' + f[k]; }).join('\n');
+    function enc(x) { return encodeURIComponent(x).replace(/'/g, '%27'); }
+    return 'mailto:' + MAIL + '?subject=' + enc(f.subject) + '&body=' + enc(body);
+  }
+  function repSent() {
+    var v = o.load('reportLog', []), now = Date.now();
+    return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'number' && now - x < 864e5 && x <= now; }) : [];
+  }
+  function repBlocked() { var l = repSent(); return l.length >= REP_DAY || (l.length > 0 && Date.now() - l[l.length - 1] < REP_GAP); }
   function noticeId(n) { return String(n.id || (n.img || '') + '|' + JSON.stringify(n.title || '') + '|' + JSON.stringify(n.text || '')); }
   function closedIds() { var v = o.load('noticeClosed', []); return Array.isArray(v) ? v : []; }
   function still() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
-  function base() { return o.src.replace(/data\/banners\.json(\?.*)?$/, ''); }
+  // pictures resolve beside the list that was read; patch notes come from the site
+  function baseOf(u) { return String(u).replace(/(data\/)?banners\.json(\?.*)?$/, ''); }
+  function srcs() { return o.srcs && o.srcs.length ? o.srcs : [o.src]; }
+  function base() { return listBase || baseOf(srcs()[0]); }
+  function siteBase() { var l = srcs(); return o.site != null ? o.site : baseOf(l[l.length - 1]); }
+  var FOLD = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var UNFOLD = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   // one rotating strip: kind 'promo' (banners) or 'notice'
   function strip(el, kind) {
-    var s = { el: el, kind: kind, list: [], cur: 0, timer: 0, held: 0, swiped: 0, down: null, noteT: 0 };
+    var s = { el: el, kind: kind, list: [], cur: 0, timer: 0, held: 0, swiped: 0, down: null, noteT: 0, folded: false };
     if (kind === 'promo') {
       el.innerHTML = '<div class="promo-in"><div class="promo-box"></div><span class="promo-tag"></span>' +
         '<div class="promo-dots" hidden></div><span class="promo-note" role="status" hidden></span></div>';
     } else {
-      el.innerHTML = '<div class="notice-head"><span class="notice-tag"></span><div class="promo-dots" hidden></div>' +
-        '<button type="button" class="notice-x"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>' +
-        '<div class="notice-box"></div>';
+      el.innerHTML = '<button type="button" class="notice-tab" aria-expanded="false">' + UNFOLD + '<span></span></button>' +
+        '<div class="notice-head"><span class="notice-tag"></span><div class="promo-dots" hidden></div>' +
+        '<button type="button" class="notice-x" aria-expanded="true">' + FOLD + '</button></div>' +
+        '<div class="notice-scroll"><div class="notice-box"></div>' +
+        '<details class="notice-log"><summary></summary><div class="notice-log-list"></div></details>' +
+        '<details class="notice-rep"><summary></summary><div class="notice-rep-body"></div></details></div>';
     }
     s.box = el.querySelector(kind === 'promo' ? '.promo-box' : '.notice-box');
     s.tag = el.querySelector(kind === 'promo' ? '.promo-tag' : '.notice-tag');
     s.dots = el.querySelector('.promo-dots');
     s.note = el.querySelector('.promo-note');
+    s.log = el.querySelector('.notice-log');
+    s.rep = el.querySelector('.notice-rep');
     el.setAttribute('role', 'region');
     if (kind === 'promo') el.setAttribute('aria-roledescription', 'carousel');
 
@@ -125,16 +191,28 @@
     }
     s.arm = function () {
       clearTimeout(s.timer); s.timer = 0;
-      if (s.list.length > 1 && !s.held && !document.hidden && el.offsetWidth > 0) s.timer = setTimeout(function () { s.show(s.cur + 1, 1); s.arm(); }, EVERY);
+      if (s.list.length > 1 && !s.held && !s.folded && !document.hidden && el.offsetWidth > 0) s.timer = setTimeout(function () { s.show(s.cur + 1, 1); s.arm(); }, EVERY);
     };
     function hold(bit, on) { s.held = on ? s.held | bit : s.held & ~bit; s.arm(); }
     s.render = function () {
       var on = s.list.length > 0;
-      el.hidden = !on;
+      el.hidden = kind === 'promo' && !on;
       el.setAttribute('aria-label', o.t(kind === 'promo' ? 'promo.label' : 'notice.tag'));
       s.tag.textContent = o.t(kind === 'promo' ? 'promo.tag' : 'notice.tag');
-      if (kind === 'notice') { var x = el.querySelector('.notice-x'); x.title = o.t('notice.close'); x.setAttribute('aria-label', o.t('notice.close')); }
-      if (!on) { s.box.textContent = ''; s.dots.textContent = ''; s.arm(); return; }
+      if (kind === 'notice') {
+        var x = el.querySelector('.notice-x'), tab = el.querySelector('.notice-tab');
+        x.title = o.t('notice.fold'); x.setAttribute('aria-label', o.t('notice.fold'));
+        tab.title = o.t('notice.unfold');
+        tab.lastChild.textContent = o.t('notice.tag') + ' · ' + o.t('notice.log');
+        el.classList.toggle('folded', s.folded);
+        el.classList.toggle('empty', !on);
+        tab.setAttribute('aria-expanded', String(!s.folded));
+        s.log.firstChild.textContent = o.t('notice.log');
+        s.rep.firstChild.textContent = o.t('notice.rep');
+        if (s.log.open) paintLog();
+        if (s.rep.open) paintRep();
+      }
+      if (!on) { s.box.textContent = ''; s.dots.textContent = ''; s.dots.hidden = true; s.arm(); return; }
       if (s.cur >= s.list.length) s.cur = 0;
       s.show(s.cur, 0);
       s.arm();
@@ -142,7 +220,9 @@
     s.pick = function () {
       var day = utcDay(), lang = o.lang(), closed = kind === 'notice' ? closedIds() : [];
       var next = kind === 'promo' ? data.items.filter(function (b) { return usable(b, lang, day); })
-        : data.notices.filter(function (n) { return noticeOk(n, lang, day) && closed.indexOf(noticeId(n)) < 0; });
+        : data.notices.filter(function (n) { return noticeOk(n, lang, day); });
+      // a notice not folded yet opens the panel; otherwise it stays as the reader left it
+      if (kind === 'notice') s.folded = o.load('noticeOpen', false) !== true && !next.some(function (n) { return closed.indexOf(noticeId(n)) < 0; });
       var key = kind === 'promo' ? function (b) { return b.img + '|' + (b.url || '') + '|' + (b.channel || ''); } : noticeId;
       if (next.map(key).join('\n') === s.list.map(key).join('\n')) { s.render(); return; }
       s.list = next;
@@ -165,14 +245,32 @@
     });
     if (kind === 'notice') {
       el.querySelector('.notice-x').addEventListener('click', function () {
-        var n = s.list[s.cur];
-        if (!n) return;
-        var ids = closedIds().filter(function (id) { return id !== noticeId(n); });
-        ids.push(noticeId(n));
-        o.save('noticeClosed', ids.slice(-50));
-        s.list.splice(s.cur, 1);
+        var shown = s.list.map(noticeId), ids = closedIds().filter(function (id) { return shown.indexOf(id) < 0; });
+        o.save('noticeClosed', ids.concat(shown).slice(-50));
+        o.save('noticeOpen', false);
+        s.folded = true;
         s.render();
+        el.querySelector('.notice-tab').focus();
       });
+      el.querySelector('.notice-tab').addEventListener('click', function () {
+        o.save('noticeOpen', true);
+        s.folded = false;
+        s.render();
+        el.querySelector('.notice-x').focus();
+      });
+      s.log.addEventListener('toggle', function () {
+        hold(8, s.log.open);
+        el.classList.toggle('log-open', s.log.open);
+        if (s.log.open) loadLog();
+      });
+      s.rep.addEventListener('toggle', function () {
+        hold(16, s.rep.open);
+        if (s.rep.open) paintRep();
+      });
+      s.rep.addEventListener('input', function (e) { if (e.target.name === 'text') s.repText = e.target.value; });
+      s.rep.addEventListener('change', function (e) { if (e.target.name === 'kind') s.repKind = e.target.value; });
+      s.rep.addEventListener('submit', function (e) { e.preventDefault(); sendRep(); });
+      s.rep.addEventListener('click', function (e) { if (e.target.closest('[data-rep="login"]') && o.login) o.login(); });
     } else {
       s.box.addEventListener('pointerdown', function (e) { s.down = { x: e.clientX, y: e.clientY, id: e.pointerId }; hold(4, true); });
       var up = function (e) {
@@ -194,20 +292,100 @@
         }
       });
     }
+    function loadLog() {
+      if (patches) { paintLog(); return; }
+      paintLog();
+      if (!patchReq) patchReq = fetch(siteBase() + 'data/patches.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (j) { patches = j && Array.isArray(j.patches) ? j.patches : []; }, function () { patchReq = null; throw 0; });
+      patchReq.then(paintLog, function () { paintLog(true); });
+    }
+    function paintLog(failed) {
+      var box = s.log.lastChild;
+      if (!patches) { box.innerHTML = '<p class="notice-log-note">' + esc(o.t(failed ? 'notice.logFail' : 'mkt.loading')) + '</p>'; return; }
+      var lang = o.lang(), open = {};
+      Array.prototype.forEach.call(box.querySelectorAll('details[open]'), function (d) { open[d.dataset.v] = 1; });
+      box.innerHTML = patches.filter(function (p) { return patchOk(p, lang); }).map(function (p) {
+        var lg = noticeLang({ text: p.text }, lang), title = textIn(p.title, lg) || textIn(p.text, lg).split('\n')[0].replace(/^[·•\s]+/, '');
+        return '<details class="notice-ver" data-v="' + esc(p.v) + '"' + (open[p.v] ? ' open' : '') + '><summary><b>' + esc(p.v) + '</b><time>' + esc(p.date) + '</time>' +
+          (title ? '<span>' + esc(title) + '</span>' : '') + '</summary><p>' + esc(textIn(p.text, lg)) + '</p>' +
+          (p.url ? '<a class="notice-more" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + esc(o.t('notice.more')) + '</a>' : '') + '</details>';
+      }).join('') || '<p class="notice-log-note">' + esc(o.t('notice.logFail')) + '</p>';
+    }
+    function paintRep() {
+      var box = s.rep.lastChild, who = o.who ? o.who() : null;
+      if (!who) {
+        box.innerHTML = '<p class="notice-log-note">' + esc(o.t('notice.repLogin')) + '</p>' +
+          (o.login ? '<button type="button" class="notice-rep-go" data-rep="login">' + esc(o.t('sso.go')) + '</button>' : '') +
+          '<p class="notice-log-note">' + esc(o.t('notice.repMail')) + ' <a href="mailto:' + MAIL + '">' + MAIL + '</a></p>';
+        return;
+      }
+      var kind = KIND_EN[s.repKind] ? s.repKind : 'bug', msg = box.querySelector('.notice-rep-msg');
+      box.innerHTML = '<form class="notice-rep-form" novalidate>' +
+        '<p class="notice-rep-who">' + esc(o.t('notice.repFrom', who.name)) + '</p>' +
+        '<select name="kind" aria-label="' + esc(o.t('notice.repKind')) + '">' + KINDS.map(function (k) {
+          return '<option value="' + k + '"' + (k === kind ? ' selected' : '') + '>' + esc(o.t('notice.rep.' + k)) + '</option>';
+        }).join('') + '</select>' +
+        '<textarea name="text" rows="5" maxlength="' + REP_MAX + '" aria-label="' + esc(o.t('notice.rep')) + '" placeholder="' + esc(o.t('notice.repPh')) + '"></textarea>' +
+        '<p class="notice-rep-info">' + esc(o.t('notice.repInfo')) + '</p>' +
+        '<div class="notice-rep-acts"><button type="submit" class="notice-rep-go"' + (s.repBusy ? ' disabled' : '') + '>' + esc(o.t('notice.repSend')) + '</button>' +
+        '<span class="notice-rep-msg" role="status">' + (msg ? msg.innerHTML : '') + '</span></div></form>';
+      box.querySelector('textarea').value = s.repText || '';
+    }
+    s.paintRep = paintRep;
+    function repSay(key, link) {
+      var m = s.rep.querySelector('.notice-rep-msg');
+      if (m) m.innerHTML = esc(o.t(key)) + (link ? ' <a href="' + esc(link) + '">' + esc(o.t('notice.repApp')) + '</a>' : '');
+    }
+    function sendRep() {
+      if (s.repBusy || !o.who) return;
+      var f = reportFields({ kind: s.repKind || 'bug', text: s.repText, who: o.who(), version: root.WC_VERSION, lang: o.lang(),
+        desktop: !!root.wcDesktop, agent: root.navigator ? navigator.userAgent : '' });
+      if (!f) { repSay('notice.repShort'); return; }
+      if (repBlocked()) { repSay('notice.repWait', mailLink(f)); return; }
+      var key = repKey(data.report);
+      if (!key) { repSay('notice.repFail', mailLink(f)); return; }
+      var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, REP_TIMEOUT);
+      function busy(on) { s.repBusy = on; var b = s.rep.querySelector('.notice-rep-go[type="submit"]'); if (b) b.disabled = on; }
+      busy(true); repSay('notice.repBusy');
+      fetch(REPORT, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, referrerPolicy: 'no-referrer',
+        body: JSON.stringify(Object.assign({ access_key: key }, f)), signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j || j.success !== true) throw new Error('HTTP ' + r.status); }); })
+        .then(function () {
+          o.save('reportLog', repSent().concat(Date.now()).slice(-REP_DAY));
+          s.repText = '';
+          var ta = s.rep.querySelector('textarea'); if (ta) ta.value = '';
+          repSay('notice.repDone');
+        }, function () { repSay('notice.repFail', mailLink(f)); })
+        .then(function () { clearTimeout(timer); busy(false); });
+    }
     return s;
   }
 
   function pickAll() { strips.forEach(function (s) { s.pick(); }); }
+  // notices edited in the admin window reach open pages within RECHECK; unchanged lists keep the rotation
   function fetchList() {
-    return fetch(o.src).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) {
+    listAt = Date.now();
+    var list = srcs();
+    function from(i) {   // the first address that answers with JSON, in order
+      return fetch(list[i], { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .then(function (text) { JSON.parse(text); return [text, list[i]]; })
+        .catch(function (e) { if (i + 1 < list.length) return from(i + 1); throw e; });
+    }
+    return from(0)
+      .then(function (got) {
+        if (got[0] === listText) return;
+        var j = JSON.parse(got[0]);
+        listText = got[0]; listBase = baseOf(got[1]);
         data.items = j && Array.isArray(j.items) ? j.items : [];
         data.notices = j && Array.isArray(j.notices) ? j.notices : [];
+        data.report = j && j.report && typeof j.report === 'object' ? j.report : null;
         pickAll();
-      }, function () { /* keep what is shown */ });
+      }).catch(function () { /* keep what is shown */ });
   }
 
-  // opt: {el, notice, below, t, lang: () => code, load, save, src: banners.json address (pictures resolve beside it)}
+  // opt: {el, notice, below, t, lang: () => code, load, save, srcs: banners.json addresses tried in order (pictures resolve beside the one read), site: base for data/patches.json,
+  //   who: () => logged-in character {id, name} or null, login: () => open the login, onWho: (f) => call f when who changes}
   function init(opt) {
     o = opt;
     if (!opt.el || typeof fetch !== 'function') return;
@@ -220,12 +398,16 @@
         opt.notice.style.setProperty('--below', h ? h + 8 + 'px' : '0px');
       }).observe(opt.below);
     }
-    document.addEventListener('visibilitychange', function () { strips.forEach(function (s) { s.arm(); }); });
+    document.addEventListener('visibilitychange', function () {
+      strips.forEach(function (s) { s.arm(); });
+      if (!document.hidden && Date.now() - listAt >= RECHECK) fetchList();
+    });
+    if (opt.onWho) opt.onWho(function () { strips.forEach(function (s) { if (s.rep && s.rep.open) s.paintRep(); }); });
     fetchList();
     setInterval(fetchList, RECHECK);
   }
   function setLang() { if (o && strips.length) pickAll(); }
 
-  root.WCPromo = { init: init, setLang: setLang, usable: usable, noticeOk: noticeOk, noticeLang: noticeLang };
+  root.WCPromo = { init: init, setLang: setLang, usable: usable, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCPromo;
 })(typeof window !== 'undefined' ? window : globalThis);

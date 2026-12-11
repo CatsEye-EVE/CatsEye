@@ -14,6 +14,8 @@
   // public repo with data/coalitions.json, set by tools/export_public.py
   var REPO = 'CatsEye-EVE/CatsEye';
   var COALITIONS = 'https://raw.githubusercontent.com/' + REPO + '/main/data/coalitions.json';
+  // notices and banners, edited from the admin window (app/admin.js)
+  var NOTICE = REPO.split('/')[0] + '/notice';
   // pirate insurgencies (CCP's Frontlines pages); no CORS headers, so only the app and the site build read it
   var INSURGENCY = 'https://www.eveonline.com/api/warzone/insurgency';
   var INS_STATE = { ACTIVE: 0, PIRATE_VICTORY: 1, ANTI_PIRATE_VICTORY: 2, NO_WINNER: 3 };
@@ -296,5 +298,5 @@
     };
   }
 
-  return { buildLive: buildLive, getJson: getJson, clearCache: clearCache, REPO: REPO };
+  return { buildLive: buildLive, getJson: getJson, clearCache: clearCache, REPO: REPO, NOTICE: NOTICE };
 });

@@ -1,0 +1,251 @@
+{
+ "v": 1,
+ "patches": [
+  {
+   "v": "3.4.0",
+   "date": "2026-12-11",
+   "title": {
+    "ko": "내 자산과 유틸리티 탭",
+    "en": "My assets and the Utility tab",
+    "ru": "Моё имущество и вкладка «Утилиты»",
+    "ja": "自分の資産とユーティリティタブ",
+    "de": "Meine Assets und der Tab Werkzeuge",
+    "es": "Mis activos y la pestaña Utilidades",
+    "fr": "Mes biens et l’onglet Utilitaires"
+   },
+   "text": {
+    "ko": "· 로그인하면 시세 탭에 '내 자산'과 '거래 내역'이 생깁니다. 로그인한 캐릭터 전부의 자산을 장소별로 모아 CCP 평균가로 합계를 냅니다. 지도에서 '내 자산' 레이어를 켜면 자산이 있는 항성계마다 금액이 뜹니다. 자산·지갑 권한을 따로 한 번 더 승인해야 쓸 수 있습니다\n· 지도·시세 옆에 유틸리티 탭이 생겼습니다. 새로 만든 디스캔 인텔은 붙여 넣는 즉시 함선 종류별로 묶고, 캐피탈이나 사이노 함선이 있으면 맨 위에 경고합니다. 오른쪽 패널에 있던 로컬 인텔과 전투 분석도 이 탭으로 옮겼습니다\n· 공지 칸을 접어 둘 수 있고, 지난 패치노트를 모아 볼 수 있습니다. 로그인한 상태라면 같은 칸에서 버그 리포트나 의견을 바로 보낼 수 있습니다. 캐릭터 이름과 버전이 함께 가며 Web3Forms를 거쳐 evecatseye@gmail.com으로 전달됩니다\n· 12월 8일 요이얼 축제 패치로 추가된 마켓 아이템 129개를 윈도우 앱에서도 검색할 수 있습니다. 웹판은 이제 CCP가 데이터를 공개하면 3시간 안에 따라갑니다\n· 접속자 수를 세는 화면은 3분마다 같은 무작위 번호에 화면 언어, Cat's Eye 버전, 웹인지 앱인지를 붙여 한 번 더 보냅니다. 캐릭터와 이름은 보내지 않습니다. 접속자 수를 누르면 끌 수 있습니다",
+    "en": "· With login, the Market tab gets My assets and Transactions. The assets of every logged-in character are grouped by location and valued at CCP average prices. The My assets layer puts that value on each system holding them. They need asset and wallet access, approved once more on its own\n· A Utility tab sits next to Map and Market. The new D-scan intel groups a paste by hull class the moment it lands and puts capitals and cyno ships in a warning line at the top. Local intel and Fight analysis moved here from the right panel\n· The notice box folds away and keeps the past patch notes. Logged in, you can send a bug report or feedback from the same box. Your character name and version go with it, through Web3Forms to evecatseye@gmail.com\n· The 129 market items added with the Yoiul Festival patch on 8 December are in the Windows app's search too. The web version now follows CCP's data within 3 hours of its release\n· A page that counts people online also sends its random ID every 3 minutes with the page language, the Cat's Eye version and web or app. No character, no name. Click the counter to switch it off",
+    "ru": "· После входа на вкладке Рынок появляются «Моё имущество» и «Сделки». Имущество всех вошедших персонажей собрано по местам и оценено по средним ценам CCP. Слой «Моё имущество» показывает сумму на каждой системе, где оно лежит. Нужен доступ к имуществу и кошельку, он подтверждается отдельно\n· Рядом с Картой и Рынком появилась вкладка «Утилиты». Новый «Разбор д-скана» сразу группирует вставленный список по классам кораблей и выносит капиталы и цино-корабли в строку предупреждения наверху. «Разведка по локалу» и «Разбор боя» переехали сюда с правой панели\n· Окно объявлений можно свернуть, в нём собрана история изменений. После входа там же можно сообщить об ошибке или оставить отзыв. С сообщением уходят имя персонажа и версия, через Web3Forms на evecatseye@gmail.com\n· 129 рыночных предметов из патча Yoiul Festival от 8 декабря теперь ищутся и в приложении для Windows. Веб-версия подхватывает данные CCP в течение 3 часов после их выхода\n· Страница, которая считает людей онлайн, раз в 3 минуты отправляет то же случайное число вместе с языком страницы, версией Cat's Eye и пометкой «веб» или «приложение». Персонаж и имя не отправляются. Отключить можно, нажав на счётчик",
+    "ja": "· ログインすると相場タブに「自分の資産」と「取引履歴」が加わります。ログインした全キャラクターの資産を場所ごとにまとめ、CCPの平均価格で合計します。マップの「自分の資産」レイヤーをオンにすると、資産のあるソーラーシステムごとに金額が出ます。資産・ウォレットの権限をもう一度別に承認すると使えます\n· マップと相場の横にユーティリティタブができました。新しいDスキャン分析は貼り付けるとすぐ艦種ごとにまとめ、キャピタルやサイノ艦がいれば上に警告を出します。右パネルにあったローカル偵察と戦闘分析もこのタブに移りました\n· お知らせ欄を折りたためるようになり、過去のパッチノートをまとめて見られます。ログインしていれば同じ欄から不具合報告やご意見をすぐ送れます。キャラクター名とバージョンが一緒に送られ、Web3Formsを経由してevecatseye@gmail.comに届きます\n· 12月8日のヨイウル祭パッチで追加されたマーケットアイテム129個を、Windowsアプリでも検索できます。ウェブ版はCCPがデータを公開してから3時間以内に追いつくようになりました\n· 接続人数を数えるページは、3分ごとに同じランダム番号に画面の言語、Cat's Eyeのバージョン、ウェブかアプリかを付けてもう一度送ります。キャラクターや名前は送りません。人数表示を押すとオフにできます",
+    "de": "· Mit Login hat der Markt-Tab Meine Assets und Transaktionen. Die Assets aller angemeldeten Charaktere stehen nach Ort gruppiert und nach CCP-Durchschnittspreisen bewertet. Die Ebene Meine Assets zeigt den Wert an jedem System, in dem sie liegen. Dafür braucht es Asset- und Wallet-Zugriff, der eigens bestätigt wird\n· Neben Karte und Markt gibt es den Tab Werkzeuge. Das neue D-Scan-Intel gruppiert eingefügte Ergebnisse sofort nach Klasse und setzt Capitals und Cyno-Schiffe in eine Warnzeile ganz oben. Local-Intel und Kampfanalyse sind aus dem rechten Panel hierher umgezogen\n· Das Hinweisfeld lässt sich einklappen und sammelt die bisherigen Patchnotes. Angemeldet lassen sich dort Fehler melden oder Feedback senden. Charaktername und Version gehen mit, über Web3Forms an evecatseye@gmail.com\n· Die 129 Marktartikel aus dem Yoiul-Festival-Patch vom 8. Dezember sind jetzt auch in der Suche der Windows-App. Die Webversion folgt CCPs Daten nun binnen 3 Stunden nach ihrer Veröffentlichung\n· Eine Seite, die Leute online zählt, sendet alle 3 Minuten dieselbe Zufalls-ID mit Seitensprache, Cat's-Eye-Version und Web oder App. Kein Charakter, kein Name. Ein Klick auf den Zähler schaltet es ab",
+    "es": "· Con sesión iniciada, la pestaña Mercado tiene Mis activos y Transacciones. Los activos de todos los personajes con sesión se agrupan por lugar y se valoran a precios medios de CCP. La capa Mis activos muestra el valor en cada sistema donde los tienes. Hace falta acceso a activos y cartera, que se acepta aparte\n· Junto a Mapa y Mercado hay una pestaña Utilidades. El nuevo Intel de D-scan agrupa lo pegado por clase al instante y pone capitales y naves de cyno en una línea de aviso arriba. Intel de local y Análisis de combate se han movido aquí desde el panel derecho\n· El cuadro de avisos se puede plegar y guarda las notas de parches anteriores. Con sesión iniciada, desde el mismo cuadro puedes informar de un error o enviar comentarios. Van con el nombre del personaje y la versión, a través de Web3Forms a evecatseye@gmail.com\n· Los 129 objetos de mercado del parche del Festival de Yoiul del 8 de diciembre ya salen también en la búsqueda de la app de Windows. La versión web sigue ahora los datos de CCP en menos de 3 horas desde su publicación\n· Una página que cuenta las personas conectadas envía cada 3 minutos el mismo ID aleatorio con el idioma de la página, la versión de Cat's Eye y si es web o app. Ni personaje ni nombre. Pulsa el contador para desactivarlo",
+    "fr": "· Connecté, l’onglet Marché a Mes biens et Transactions. Les biens de tous les personnages connectés sont regroupés par lieu et estimés aux prix moyens de CCP. Le calque Mes biens affiche la valeur sur chaque système où ils se trouvent. Il faut l’accès aux biens et au portefeuille, accepté à part\n· Un onglet Utilitaires s’ajoute à Carte et Marché. Le nouvel Intel D-scan regroupe le texte collé par classe dès qu’il arrive et met les capitaux et les vaisseaux cyno dans une ligne d’alerte en haut. Intel du local et Analyse de combat ont quitté le panneau de droite pour cet onglet\n· Le cadre des annonces se replie et garde les notes de mise à jour passées. Connecté, vous pouvez y signaler un bug ou donner votre avis. Le nom du personnage et la version partent avec, via Web3Forms vers evecatseye@gmail.com\n· Les 129 objets de marché ajoutés par la mise à jour du festival de Yoiul du 8 décembre sont aussi dans la recherche de l’application Windows. La version web suit désormais les données de CCP moins de 3 heures après leur publication\n· Une page qui compte les personnes en ligne envoie toutes les 3 minutes le même identifiant aléatoire avec la langue de la page, la version de Cat's Eye et web ou app. Ni personnage ni nom. Cliquez sur le compteur pour l’arrêter"
+   },
+   "url": "https://catseye-eve.github.io/CatsEye/guide.html#assets"
+  },
+  {
+   "v": "3.3.0",
+   "date": "2026-12-10",
+   "title": {
+    "ko": "경유지, 회피 확장, 라이트 테마",
+    "en": "Stops, wider avoid list, light theme",
+    "ru": "Промежуточные точки, избегание, светлая тема",
+    "ja": "経由地、回避の拡張、ライトテーマ",
+    "de": "Zwischenstopps, mehr Meiden, helles Thema",
+    "es": "Paradas, más formas de evitar, tema claro",
+    "fr": "Étapes, plus de choses à éviter, thème clair"
+   },
+   "text": {
+    "ko": "· 경로에 경유지를 20곳까지 넣을 수 있습니다. '최적 순서'를 누르면 점프가 가장 적은 순서로 바꿉니다. 점프 경로도 같은 경유지를 씁니다\n· 우클릭으로 성좌나 지역을 통째로 피하고, 로섹 전체·널섹 전체도 버튼 하나로 뺍니다. 경로 네모를 우클릭해도 같은 메뉴가 열립니다\n· 로컬 인텔에서 버튼을 누르면 랜서 드레드노트를 타는 파일럿과 점프 프레이터를 잡은 파일럿을 zKillboard 기록으로 골라냅니다. 하이섹의 점프 프레이터에게는 하이섹 게이트만 타고 갈 수 있는 점프 지점을 보여 줍니다\n· 큰 전투 알림 기준을 직접 정할 수 있고, 로그인하면 호가창에 내 오더가 표시됩니다. 설정에 라이트 테마와 마우스 휠 줌 방향 반대로가 생겼습니다",
+    "en": "· Routes take up to 20 stops. Best order sorts them for the fewest jumps. Jump routes use the same stops\n· Right-click avoids a whole constellation or region, and one switch each keeps routes out of all lowsec or all nullsec. Right-click works on the route squares too\n· Local intel can check pilots on zKillboard for Lancer Dreadnoughts and jump freighter kills. A jump freighter in highsec gets the systems one jump from the target that it reaches through highsec gates only\n· Big fight alerts take your own ship count and ISK value, and with login your orders are marked in the order book. Settings has a Light theme and inverted wheel zoom",
+    "ru": "· В маршрут можно добавить до 20 промежуточных точек. «Лучший порядок» расставляет их на наименьшее число прыжков. Маршруты прыжков используют те же точки\n· Правый клик убирает из маршрутов целое созвездие или регион, а отдельные переключатели убирают весь лоусек или все нули. Правый клик работает и на квадратах маршрута\n· Разведка по локалу проверяет пилотов на zKillboard: кто летает на дредноутах-лансерах и кто сбивал джамп-фрейтеры. Джамп-фрейтер в хайсеке видит системы в одном прыжке от цели, куда можно дойти только по гейтам хайсека\n· Порог оповещения о крупном бое теперь задаёте вы, а после входа ваши ордера помечены в стакане. В настройках появились светлая тема и инвертированный зум колёсиком",
+    "ja": "· ルートに経由地を20か所まで入れられます。「最短順」でジャンプが最も少ない順に並べ替えます。ジャンプルートも同じ経由地を使います\n· 右クリックでコンステレーションやリージョンごと避けられ、ローセク全体・ヌルセク全体もボタン一つで外せます。ルートの四角も右クリックできます\n· ローカル偵察でボタンを押すと、ランサー攻城艦に乗るパイロットとジャンプドライブ搭載型輸送艦をキルしたパイロットを zKillboard の記録から探します。ハイセクのジャンプドライブ搭載型輸送艦には、ハイセクのゲートだけで行けるジャンプ地点を出します\n· 大規模戦闘の通知の基準を自分で選べ、ログインすると板に自分の注文が出ます。設定にライトテーマとホイールズームの反転が加わりました",
+    "de": "· Routen nehmen bis zu 20 Zwischenstopps. Beste Reihenfolge sortiert sie für die wenigsten Sprünge. Sprungrouten nutzen dieselben Stopps\n· Per Rechtsklick lässt sich eine ganze Konstellation oder Region meiden, je ein Schalter hält Routen aus ganzem Lowsec oder Nullsec heraus. Der Rechtsklick geht auch auf den Quadraten der Route\n· Local-Intel prüft Piloten auf zKillboard auf Lancer-Dreadnoughts und Sprung-Frachter-Kills. Ein Sprung-Frachter im Highsec bekommt die Systeme einen Sprung vom Ziel, die er nur über Highsec-Tore erreicht\n· Die Großkampf-Meldung nimmt eigene Schiffszahl und ISK-Summe, mit Login sind die eigenen Aufträge im Orderbuch markiert. Die Einstellungen haben ein helles Thema und umgekehrten Mausrad-Zoom",
+    "es": "· Las rutas admiten hasta 20 paradas. Mejor orden las ordena para el menor número de saltos. Las rutas de salto usan las mismas paradas\n· Con clic derecho se evita una constelación o región entera, y un interruptor deja fuera todo lowsec o todo nullsec. El clic derecho funciona también en los cuadros de la ruta\n· Intel de local comprueba pilotos en zKillboard: quién vuela superacorazados lancer y quién ha destruido cargueros de salto. Un carguero de salto en highsec recibe los sistemas a un salto del destino a los que llega solo por portales de highsec\n· El aviso de gran combate admite tu propio número de naves y cifra de ISK, y con sesión iniciada tus órdenes se marcan en el libro de órdenes. Ajustes tiene un tema Claro y el zoom de la rueda invertido",
+    "fr": "· Les itinéraires acceptent jusqu’à 20 étapes. Meilleur ordre les trie pour le moins de sauts. Les itinéraires de saut utilisent les mêmes étapes\n· Un clic droit évite toute une constellation ou région, et un interrupteur tient les itinéraires hors de tout le lowsec ou de tout le nullsec. Le clic droit marche aussi sur les carrés de l’itinéraire\n· Intel du local vérifie les pilotes sur zKillboard : qui vole en supercuirassé lancier et qui a détruit des transports de fret hyperspatiaux. Un transport de fret hyperspatial en highsec reçoit les systèmes à un saut de la cible qu’il atteint par des portails de highsec seulement\n· L’alerte de gros combat prend votre propre nombre de vaisseaux et valeur en ISK, et une fois connecté, vos ordres sont marqués dans le carnet d’ordres. Les réglages ont un thème Clair et le zoom à la molette inversé"
+   },
+   "url": "https://catseye-eve.github.io/CatsEye/guide.html#route"
+  },
+  {
+   "v": "3.2.0",
+   "date": "2026-12-05",
+   "title": {
+    "ko": "스탠딩, 퍽치기 판정",
+    "en": "Standings, gank detection",
+    "ru": "Стендинги, ганки",
+    "ja": "スタンディング、ガンク判定",
+    "de": "Ansehen, Gank-Erkennung",
+    "es": "Prestigio, detección de ganks",
+    "fr": "Réputations, détection des ganks"
+   },
+   "text": {
+    "ko": "· 수수료 창에 '스탠딩 불러오기'가 생겼습니다. 허브마다 팩션과 콥 스탠딩을 게임에서 읽어 중개수수료에 넣습니다. 스탠딩 권한은 이 버튼을 누를 때만 따로 묻습니다\n· 교전에서 콩코드가 함선 절반 이상을 터뜨렸다면 퍽치기로 바뀝니다. 교전 표시에는 소버 티커가 붙고 로섹은 시큐리티가 붙습니다. 100B 넘게 터진 교전은 반짝입니다\n· 시세 탭 '내 오더'에서 같은 물품을 같은 곳에 가격만 다르게 올린 오더는 한 줄로 묶입니다. 누르면 펼쳐집니다\n· 열어 둔 페이지도 사이트가 새로 빌드되면 7·90일 킬러 데이터를 받아 옵니다. zKillboard에는 1초에 2번까지만 요청해서 한 IP에서 여럿이 써도 제한에 덜 걸립니다",
+    "en": "· Fees has a new Load my standings button. It reads your faction and corp standings for each hub from the game and applies them to the broker fee. The standings permission is asked only when you press it\n· A fight where CONCORD destroyed at least half the ships becomes a gank. Fight labels carry the sov holder's ticker, or the security status in low-sec. Fights above 100B destroyed sparkle\n· My orders on the Market tab groups orders for the same item at the same place that differ only in price. Click to expand\n· An open page now picks up the 7/90-day killer data when the site is rebuilt. zKillboard gets at most 2 requests a second, so several people on one IP hit its limit less often",
+    "ru": "· В «Комиссиях» появилась кнопка «Загрузить мои стендинги». Она берёт из игры стендинги к фракции и корпорации каждого хаба и учитывает их в брокерской ставке. Разрешение на стендинги запрашивается только при нажатии\n· Бой, где CONCORD уничтожил не меньше половины кораблей, становится ганком. На метке боя стоит тикер владельца системы, в лоусеке статус безопасности. Бои с потерями больше 100B мерцают\n· «Мои ордера» на вкладке Рынок объединяют ордера на один предмет в одном месте, которые отличаются только ценой. Нажмите, чтобы раскрыть\n· Открытая страница теперь подхватывает данные о киллерах за 7 и 90 дней после пересборки сайта. К zKillboard уходит не больше 2 запросов в секунду, поэтому несколько человек с одного IP реже упираются в лимит",
+    "ja": "· 手数料に「自分のスタンディングを読み込む」ボタンが付きました。ハブごとのファクションとコーポのスタンディングをゲームから読み、ブローカー手数料に反映します。スタンディングの権限はこのボタンを押したときだけ求めます\n· CONCORD が艦船の半分以上を撃破した戦闘はガンクに変わります。戦闘ラベルには領有権を持つアライアンスのティッカー、ローセクではセキュリティが付きます。100B を超える損失の戦闘はきらめきます\n· 相場タブの「自分の注文」で、同じ品目を同じ場所に価格だけ変えて出した注文は1行にまとまります。押すと開きます\n· 開いたままのページも、サイトが再ビルドされると7日・90日のキラー数を取り込みます。zKillboard へのリクエストは1秒に2回までなので、同じIPで何人か使っても制限にかかりにくくなりました",
+    "de": "· In Gebühren gibt es jetzt Mein Ansehen laden. Es liest das Ansehen bei Fraktion und Corp jedes Hubs aus dem Spiel und rechnet es in die Maklergebühr ein. Die Berechtigung dafür wird nur beim Klick auf diesen Knopf abgefragt\n· Ein Kampf, in dem CONCORD mindestens die Hälfte der Schiffe zerstört hat, wird zum Gank. Kampfmarken zeigen den Ticker des Sov-Inhabers, im Lowsec den Sicherheitsstatus. Kämpfe mit über 100B Verlust funkeln\n· Meine Aufträge im Markt-Tab fasst Aufträge für denselben Artikel am selben Ort zusammen, die sich nur im Preis unterscheiden. Ein Klick klappt sie auf\n· Eine offene Seite übernimmt jetzt die Killer-Daten über 7 und 90 Tage, sobald die Seite neu gebaut wurde. zKillboard bekommt höchstens 2 Anfragen pro Sekunde, mehrere Leute an einer IP stoßen so seltener ans Limit",
+    "es": "· Comisiones tiene un botón nuevo, Cargar mi prestigio. Lee del juego tu prestigio con la facción y la corporación de cada centro y lo aplica a la comisión. El permiso de prestigio solo se pide al pulsarlo\n· Un combate en el que CONCORD destruyó al menos la mitad de las naves pasa a ser un gank. Las etiquetas de combate llevan el ticker del dueño de la soberanía, o la seguridad en lowsec. Los combates de más de 100B destruidos brillan\n· Mis órdenes, en la pestaña Mercado, agrupa las órdenes del mismo artículo en el mismo lugar que solo cambian de precio. Pulsa para desplegarlas\n· Una página abierta ahora recoge los datos de asesinos de 7 y 90 días cuando el sitio se reconstruye. zKillboard recibe como mucho 2 peticiones por segundo, así que varias personas con la misma IP chocan menos con su límite",
+    "fr": "· Frais a un nouveau bouton, Charger mes réputations. Il lit dans le jeu vos réputations auprès de la faction et de la corporation de chaque hub et les applique aux frais de courtage. L’autorisation n’est demandée qu’en appuyant dessus\n· Un combat où CONCORD a détruit au moins la moitié des vaisseaux devient un gank. Les étiquettes de combat portent le ticker du détenteur de la souveraineté, ou le statut de sécurité en lowsec. Les combats de plus de 100B détruits scintillent\n· Mes ordres, dans l’onglet Marché, regroupe les ordres d’un même objet au même endroit qui ne diffèrent que par le prix. Cliquez pour les déplier\n· Une page ouverte récupère maintenant les tueurs sur 7 et 90 jours quand le site est reconstruit. zKillboard reçoit au plus 2 requêtes par seconde, donc plusieurs personnes sur une même IP butent moins sur sa limite"
+   },
+   "url": "https://catseye-eve.github.io/CatsEye/guide.html#login"
+  },
+  {
+   "v": "3.1.0",
+   "date": "2026-12-05",
+   "title": {
+    "ko": "EVE 로그인 (선택)",
+    "en": "EVE login (optional)",
+    "ru": "Вход EVE (по желанию)",
+    "ja": "EVEログイン(任意)",
+    "de": "EVE-Login (optional)",
+    "es": "Acceso EVE (opcional)",
+    "fr": "Connexion EVE (facultative)"
+   },
+   "text": {
+    "ko": "· 로그인은 선택입니다. 로그인하지 않아도 모든 기능을 그대로 쓸 수 있습니다. 위쪽 'EVE 로그인 (선택)'을 누르면 직접 넣던 값을 게임에서 읽어 채웁니다\n· 지도에 내 위치가 뜨고 경로 출발지가 저절로 들어갑니다. 짠 경로는 웨이포인트로 게임 오토파일럿에 바로 보내고, 내 위치 3점프 안에 게캠·갱·추적 대상이 나타나면 알려 줍니다\n· 점프 경로는 타고 있는 함선과 점프 드라이브 최적화 레벨, 남은 점프 피로도를 읽어 맞춥니다. 시세 탭 '내 오더'는 언더컷되면 알려 주고, 전투 분석 창에는 최근 킬·로스가 붙습니다\n· 서버를 거치지 않습니다. 토큰은 이 기기에만 저장되고 CCP와만 주고받습니다. 지갑·메일·연락처·스탠딩 권한은 받지 않습니다",
+    "en": "· Login is optional. Every feature works the same without it. EVE login (optional) at the top reads from the game what you would otherwise type in\n· Your system shows on the map and fills the route start. Routes go straight to the in-game autopilot as waypoints, and gate camps, gangs and tracked names within 3 jumps of you raise an alert\n· Jump routes take your current ship, Jump Drive Calibration level and remaining jump fatigue. My orders on the Market tab alerts you when undercut, and Fight analysis lists your recent kills and losses\n· No server in between. The token stays on this device and goes only to CCP. No permissions for wallet, mail, contacts or standings",
+    "ru": "· Вход не обязателен. Без него все функции работают так же. «Вход EVE (по желанию)» вверху берёт из игры то, что иначе вы вводите сами\n· Ваша система видна на карте и сама становится началом маршрута. Маршрут уходит в автопилот игры точками маршрута, а кемпы, роумы и отслеживаемые в 3 прыжках от вас дают оповещение\n· Прыжковый маршрут берёт текущий корабль, уровень Калибровки гипердвигателей и оставшуюся усталость. «Мои ордера» на вкладке Рынок сообщают, когда вас перебили, а в разборе боя появляются ваши недавние киллы и потери\n· Без сервера посередине. Токен хранится только на этом устройстве и уходит только в CCP. Разрешений на кошелёк, почту, контакты и стендинги нет",
+    "ja": "· ログインは任意です。ログインしなくてもすべての機能をそのまま使えます。上部の「EVEログイン(任意)」を押すと、手で入れていた値をゲームから読んで埋めます\n· 地図に現在地が出て、ルートの出発地に自動で入ります。ルートは経由地点としてゲームのオートパイロットへそのまま送れ、現在地から3ジャンプ以内にゲートキャンプ・ギャング・追跡対象が現れると通知します\n· ジャンプルートは乗っている艦船、ジャンプドライブキャリブレーションのレベル、残りのジャンプ疲労を読んで合わせます。相場タブの「自分の注文」はアンダーカットされると通知し、戦闘分析には最近のキル・ロスが付きます\n· サーバーを通りません。トークンはこの端末にだけ保存され、CCP とだけやり取りします。ウォレット・メール・連絡先・スタンディングの権限は求めません",
+    "de": "· Der Login ist optional. Alle Funktionen gehen ohne ihn genauso. EVE-Login (optional) oben liest aus dem Spiel, was man sonst selbst eingibt\n· Das eigene System erscheint auf der Karte und wird zum Routenstart. Routen gehen als Wegpunkte direkt an den Autopiloten im Spiel, und Gate-Camps, Gangs und verfolgte Namen bis 3 Sprünge entfernt lösen eine Warnung aus\n· Sprungrouten übernehmen das aktuelle Schiff, die Stufe von Jump Drive Calibration und die restliche Sprungerschöpfung. Meine Aufträge im Markt-Tab warnt beim Unterbieten, die Kampfanalyse zeigt die letzten Kills und Verluste\n· Kein Server dazwischen. Das Token bleibt auf diesem Gerät und geht nur an CCP. Keine Berechtigungen für Wallet, Mail, Kontakte oder Standings",
+    "es": "· Iniciar sesión es opcional. Todas las funciones van igual sin ello. Acceso EVE (opcional), arriba, lee del juego lo que si no escribirías tú\n· Tu sistema aparece en el mapa y pasa a ser el inicio de la ruta. Las rutas van directas al piloto automático del juego como puntos de ruta, y los campeos, gangs y nombres seguidos a 3 saltos de ti dan aviso\n· Las rutas de salto toman tu nave actual, el nivel de Calibración de motor de salto y la fatiga de salto que queda. Mis órdenes en la pestaña Mercado avisa cuando te rebajan, y Análisis de combate muestra tus muertes y pérdidas recientes\n· Sin servidor en medio. El token se queda en este dispositivo y solo va a CCP. Sin permisos de cartera, correo, contactos ni standings",
+    "fr": "· La connexion est facultative. Toutes les fonctions marchent pareil sans elle. Connexion EVE (facultative), en haut, lit dans le jeu ce que vous saisiriez vous-même\n· Votre système apparaît sur la carte et devient le départ de l’itinéraire. Les itinéraires partent directement au pilotage automatique du jeu en étapes, et les camps, gangs et noms suivis à 3 sauts de vous déclenchent une alerte\n· Les itinéraires de saut reprennent votre vaisseau actuel, le niveau d’Étalonnage du propulseur hyperspatial et l’épuisement de saut restant. Mes ordres dans l’onglet Marché alerte quand vous êtes dépassé, et l’Analyse de combat liste vos kills et pertes récents\n· Aucun serveur entre les deux. Le jeton reste sur cet appareil et ne va qu’à CCP. Aucune autorisation pour le portefeuille, le courrier, les contacts ou les standings"
+   },
+   "url": "https://catseye-eve.github.io/CatsEye/guide.html#login"
+  },
+  {
+   "v": "3.0.0",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 위쪽 톱니바퀴 설정에 '간단히'와 '전부 보기'가 생겼습니다. 끈 항목은 화면에서 빠지고 그 데이터도 받지 않습니다\n· 넓은 화면에서는 지도 보기가 왼쪽, 도구 창이 오른쪽에 하나씩 뜹니다. 두 패널 모두 접을 수 있습니다\n· 전투 분석: 게임로그 파일을 열면 준 피해·받은 피해, DPS, 누가 누구를 잡았는지, 무기별 명중을 보여 줍니다. 파일은 이 기기 안에서만 읽습니다\n· 실시간 킬: 전투로 번진 갱은 전투로만 보이고, 전투 목록은 한 줄씩 나와 누르면 펼쳐집니다. 전투 표시에 양쪽이 잃은 ISK가 붙습니다",
+    "en": "· Settings (the gear at the top) adds Simple and Show all. What you turn off leaves the screen and its data is not downloaded\n· On wide screens the map view sits on the left and the tools open one at a time on the right. Both panels fold away\n· Fight analysis: open your game logs for damage both ways, DPS, who tackled whom and hits per weapon. The files are read on your device only\n· Live kills: a gang that runs into a fight shows as the fight, each fight is one line that opens on a click, and fight tags give the ISK each side lost",
+    "ru": "· В настройках (шестерёнка вверху) появились «Просто» и «Показать всё». Выключенное уходит с экрана, и его данные не скачиваются\n· На широком экране вид карты слева, а инструменты справа открываются по одному. Обе панели сворачиваются\n· Разбор боя: откройте игровые журналы и увидите урон в обе стороны, DPS, кто кого держал и попадания по оружию. Файлы читаются только на вашем устройстве\n· Киллы онлайн: роум, втянувшийся в бой, показан как бой; каждый бой занимает одну строку и раскрывается по нажатию; метка боя показывает, сколько ISK потеряла каждая сторона",
+    "ja": "· 上部の歯車の設定に「シンプル」と「すべて表示」が加わりました。オフにした項目は画面から消え、そのデータも取得しません\n· 広い画面ではマップ表示が左、ツールが右に一つずつ開きます。どちらのパネルもたためます\n· 戦闘分析: ゲームログを開くと、与えた・受けたダメージ、DPS、誰が誰を拘束したか、武器ごとの命中が出ます。ファイルはこの端末の中だけで読みます\n· ライブキル: 戦闘に発展したギャングは戦闘として表示し、戦闘は1行ずつ並んでクリックすると開きます。戦闘の表示に双方が失ったISKが付きます",
+    "de": "· Die Einstellungen (Zahnrad oben) haben jetzt Einfach und Alles zeigen. Was aus ist, verschwindet vom Bildschirm und lädt keine Daten\n· Auf breiten Bildschirmen steht die Kartenansicht links, die Werkzeuge öffnen rechts eins nach dem anderen. Beide Panels lassen sich wegklappen\n· Kampfanalyse: Spielprotokolle öffnen und Schaden in beide Richtungen, DPS, wer wen festhielt und Treffer je Waffe sehen. Die Dateien werden nur auf dem eigenen Gerät gelesen\n· Live-Kills: Eine Gang, die in einen Kampf gerät, erscheint als Kampf; jeder Kampf steht in einer Zeile und klappt per Klick auf; die Marke nennt die ISK, die jede Seite verloren hat",
+    "es": "· Los ajustes (el engranaje de arriba) traen Simple y Mostrar todo. Lo que apagas sale de la pantalla y sus datos no se descargan\n· En pantallas anchas la vista del mapa va a la izquierda y las herramientas se abren de una en una a la derecha. Los dos paneles se pliegan\n· Análisis de combate: abre tus registros de juego y ve el daño en ambos sentidos, la DPS, quién retuvo a quién y los impactos por arma. Los archivos se leen solo en tu dispositivo\n· Muertes en vivo: un gang que acaba en combate se muestra como el combate; cada combate ocupa una línea que se despliega al pulsarla; la etiqueta da el ISK que perdió cada bando",
+    "fr": "· Les réglages (la roue dentée en haut) gagnent Simple et Tout afficher. Ce que vous masquez quitte l’écran et ses données ne sont pas téléchargées\n· Sur grand écran, la vue de la carte est à gauche et les outils s’ouvrent un à la fois à droite. Les deux panneaux se replient\n· Analyse de combat : ouvrez vos journaux de jeu pour les dégâts dans les deux sens, le DPS, qui a tenu qui et les coups par arme. Les fichiers sont lus sur votre appareil seulement\n· Kills en direct : un gang qui finit dans un combat apparaît comme le combat ; chaque combat tient sur une ligne qu’un clic déplie ; l’étiquette donne l’ISK perdu par chaque camp"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.0.0"
+  },
+  {
+   "v": "2.16.2",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 같은 와이파이나 통신사 공유 IP에서 여러 명이 동시에 열어도 실시간 킬과 게캠·퍽치기가 덜 멈춥니다\n· 2.16.1: 전투 표시에 편마다 잃은 함선 수를 붙였습니다: \"전투 55명(로스 17) vs 3명(로스 3)\"\n· 2.16.1: 전투 카드에 더 많이 잡은 쪽을 한 줄로 적습니다: \"3명 쪽이 17척을 잡고 3척을 잃었습니다.\"",
+    "en": "· Live kills and Camps & ganks stall less when several people open the map behind one IP (shared Wi-Fi, carrier NAT)\n· 2.16.1: Fight tags give each side its losses: \"Fight 55 (17 lost) vs 3 (3 lost)\"\n· 2.16.1: Fight cards name the side that destroyed more: \"3-pilot side: 17 destroyed, 3 lost\"",
+    "ru": "· Киллы онлайн и Кемпы и ганки реже останавливаются, когда карту открывают несколько человек с одного IP (общий Wi-Fi, NAT оператора)\n· 2.16.1: Метки боёв показывают потери каждой стороны: «Бой 55 (потерь 17) на 3 (потерь 3)»\n· 2.16.1: Карточка боя называет сторону, которая уничтожила больше: «Сторона из 3: уничтожено 17, потеряно 3»",
+    "ja": "· 同じWi-Fiや回線事業者の共有IPから複数人が同時に開いても、ライブキルとキャンプ・ガンクが止まりにくくなりました\n· 2.16.1: 戦闘の表示にそれぞれの側のロスを付けました: 「戦闘 55人(ロス17) vs 3人(ロス3)」\n· 2.16.1: 戦闘カードに多く撃破した側を1行で書きます: 「3人の側が17隻を撃破し、3隻を失いました。」",
+    "de": "· Live-Kills und Gatecamps & Ganks stocken seltener, wenn mehrere Leute die Karte hinter einer IP öffnen (gemeinsames WLAN, Provider-NAT)\n· 2.16.1: Kampfmarken nennen die Verluste jeder Seite: „Kampf 55 (17 verloren) gegen 3 (3 verloren)“\n· 2.16.1: Kampfkarten nennen die Seite, die mehr zerstört hat: „Seite mit 3: 17 zerstört, 3 verloren“",
+    "es": "· Muertes en vivo y Gatecamps y ganks se detienen menos cuando varias personas abren el mapa desde una misma IP (Wi-Fi compartido, NAT del operador)\n· 2.16.1: Las etiquetas de combate dan las pérdidas de cada bando: «Combate 55 (17 perdidas) vs 3 (3 perdidas)»\n· 2.16.1: Las tarjetas de combate nombran al bando que destruyó más: «Bando de 3: 17 destruidas, 3 perdidas»",
+    "fr": "· Kills en direct et Gatecamps et ganks se bloquent moins quand plusieurs personnes ouvrent la carte derrière une même IP (Wi-Fi partagé, NAT de l’opérateur)\n· 2.16.1 : Les étiquettes de combat donnent les pertes de chaque camp : « Combat 55 (17 perdus) contre 3 (3 perdus) »\n· 2.16.1 : Les cartes de combat nomment le camp qui a détruit le plus : « Camp de 3 : 17 détruits, 3 perdus »"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.16.2"
+  },
+  {
+   "v": "2.16.1",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 전투 표시에 편마다 잃은 함선 수를 붙였습니다: \"전투 55명(로스 17) vs 3명(로스 3)\"\n· 전투 카드에 더 많이 잡은 쪽을 한 줄로 적습니다: \"3명 쪽이 17척을 잡고 3척을 잃었습니다.\"\n· 2.16.0: 시장 동향이 지타 셀가의 24시간 변동을 보여 줍니다",
+    "en": "· Fight tags give each side its losses: \"Fight 55 (17 lost) vs 3 (3 lost)\"\n· Fight cards name the side that destroyed more: \"3-pilot side: 17 destroyed, 3 lost\"\n· 2.16.0: the market overview shows 24-hour changes of the Jita sell price",
+    "ru": "· Метки боёв показывают потери каждой стороны: «Бой 55 (потерь 17) на 3 (потерь 3)»\n· Карточка боя называет сторону, которая уничтожила больше: «Сторона из 3: уничтожено 17, потеряно 3»\n· 2.16.0: обзор рынка показывает изменение цены продажи в Жите за 24 часа",
+    "ja": "· 戦闘の表示にそれぞれの側のロスを付けました: 「戦闘 55人(ロス17) vs 3人(ロス3)」\n· 戦闘カードに多く撃破した側を1行で書きます: 「3人の側が17隻を撃破し、3隻を失いました。」\n· 2.16.0: 市場動向がジタ売値の24時間変動を表示します",
+    "de": "· Kampfmarken nennen die Verluste jeder Seite: „Kampf 55 (17 verloren) gegen 3 (3 verloren)“\n· Kampfkarten nennen die Seite, die mehr zerstört hat: „Seite mit 3: 17 zerstört, 3 verloren“\n· 2.16.0: Der Marktüberblick zeigt die Änderung des Jita-Verkaufspreises über 24 Std.",
+    "es": "· Las etiquetas de combate dan las pérdidas de cada bando: «Combate 55 (17 perdidas) vs 3 (3 perdidas)»\n· Las tarjetas de combate nombran al bando que destruyó más: «Bando de 3: 17 destruidas, 3 perdidas»\n· 2.16.0: el panorama del mercado muestra el cambio en 24 horas del precio de venta en Jita",
+    "fr": "· Les étiquettes de combat donnent les pertes de chaque camp : « Combat 55 (17 perdus) contre 3 (3 perdus) »\n· Les cartes de combat nomment le camp qui a détruit le plus : « Camp de 3 : 17 détruits, 3 perdus »\n· 2.16.0 : l’aperçu du marché montre la variation sur 24 heures du prix de vente à Jita"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.16.1"
+  },
+  {
+   "v": "2.16.0",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 시장 동향이 하루 늦은 일별 기록 대신 지타 셀가의 24시간 변동을 보여 줍니다(급등·급락, 히트맵, 주요 시세)\n· 제목 아래에 지타 시세를 받은 시각과 일별 기록의 마지막 날짜를 표시합니다\n· 7일 보기와 거래량 급증은 지금처럼 일별 기록으로 봅니다",
+    "en": "· Market overview: 24-hour changes of the Jita sell price instead of the day-old daily history (movers, heatmap, key prices)\n· The subtitle shows when the Jita prices were read and the last day of the daily history\n· 7 days and volume spikes still use the daily history",
+    "ru": "· Обзор рынка: изменение цены продажи в Жите за 24 часа вместо дневной истории с задержкой в день (лидеры, тепловая карта, ключевые цены)\n· Под заголовком — время цен Житы и последний день дневной истории\n· 7 дней и всплески объёма по-прежнему по дневной истории",
+    "ja": "· 市場動向: 1日遅れの日次履歴ではなく、ジタ売値の24時間変動を表示します(急騰・急落、ヒートマップ、主要相場)\n· 見出しの下にジタの相場を取った時刻と日次履歴の最終日を表示します\n· 7日表示と出来高急増はこれまでどおり日次履歴です",
+    "de": "· Marktüberblick: Änderung des Jita-Verkaufspreises über 24 Std. statt der einen Tag alten Tageshistorie (Bewegungen, Heatmap, Leitpreise)\n· Unter dem Titel stehen die Uhrzeit der Jita-Preise und der letzte Tag der Tageshistorie\n· 7 Tage und Volumenspitzen nutzen weiter die Tageshistorie",
+    "es": "· Panorama del mercado: cambio en 24 horas del precio de venta en Jita en lugar del historial diario con un día de retraso (movimientos, mapa de calor, precios clave)\n· Bajo el título aparecen la hora de los precios de Jita y el último día del historial diario\n· 7 días y los picos de volumen siguen con el historial diario",
+    "fr": "· Aperçu du marché : variation sur 24 heures du prix de vente à Jita au lieu de l’historique quotidien en retard d’un jour (variations, carte de chaleur, prix clés)\n· Sous le titre : l’heure des prix de Jita et le dernier jour de l’historique quotidien\n· 7 jours et les pics de volume restent sur l’historique quotidien"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.16.0"
+  },
+  {
+   "v": "2.15.1",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 실시간 킬: 전투나 로밍 갱이 있는 항성계를 누르면 실시간 킬 창의 그 전투로 바로 갑니다\n· zKillboard 한도에 덜 걸리도록 요청을 줄이고, 막히면 더 오래 기다립니다\n· 시세 탭에 장중 체결 급증 카드",
+    "en": "· Live kills: tapping a system with a fight or a roaming gang opens that fight in the Live kills window\n· Fewer zKillboard requests, and longer waits when it says to slow down\n· Market tab: intraday surge card",
+    "ru": "· Киллы онлайн: нажатие на систему с боем или роумом открывает этот бой в окне «Киллы онлайн»\n· Меньше запросов к zKillboard и более долгие паузы, когда он просит сбавить темп\n· Вкладка «Рынок»: карточка «Всплеск за последние часы»",
+    "ja": "· ライブキル: 戦闘やローミングがあるシステムを押すと、ライブキルウィンドウのその戦闘に移ります\n· zKillboardへのリクエストを減らし、制限されたときは長めに待ちます\n· 相場タブに「場中の約定急増」カード",
+    "de": "· Live-Kills: ein Tipp auf ein System mit Kampf oder Roaming-Gang öffnet diesen Kampf im Fenster Live-Kills\n· Weniger Anfragen an zKillboard und längere Pausen, wenn es bremst\n· Markt-Tab: Karte „Umsatzspitze heute“",
+    "es": "· Muertes en vivo: pulsar un sistema con un combate o un gang itinerante abre ese combate en la ventana Muertes en vivo\n· Menos peticiones a zKillboard y esperas más largas cuando pide ir más despacio\n· Pestaña Mercado: tarjeta «Pico intradía»",
+    "fr": "· Kills en direct : toucher un système avec un combat ou un gang itinérant ouvre ce combat dans la fenêtre Kills en direct\n· Moins de requêtes vers zKillboard, et des pauses plus longues quand il demande de ralentir\n· Onglet Marché : carte « Pic intrajournalier »"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.15.1"
+  },
+  {
+   "v": "2.15.0",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 시세 탭에 장중 체결 급증 카드: 3시간마다 포지 주문서를 직전 것과 비교해 평소의 5배 넘게 체결된 품목과 체결된 쪽(셀오더·바이오더)\n· 가이드가 언어마다 따로 된 페이지로 열립니다",
+    "en": "· Market tab: intraday surge card. Every 3 hours The Forge order book is compared with the last one: items filled at 5× their usual pace or more, with the side (sell or buy orders)\n· The guide has its own page in each language",
+    "ru": "· Вкладка «Рынок»: карточка «Всплеск за последние часы». Раз в 3 часа стакан The Forge сравнивается с предыдущим: предметы, исполненные в 5 раз быстрее обычного и больше, и сторона (продажа или покупка)\n· У руководства своя страница на каждом языке",
+    "ja": "· 相場タブに「場中の約定急増」カード: 3時間ごとにザ・フォージの注文板を前回と比べ、平常の5倍以上約定した品目と約定した側(売り注文・買い注文)\n· ガイドが言語ごとのページで開きます",
+    "de": "· Markt-Tab: Karte „Umsatzspitze heute“. Alle 3 Stunden wird das Orderbuch von The Forge mit dem vorigen verglichen: Gegenstände mit mindestens dem 5-Fachen der üblichen Füllung, mit der Seite (Verkauf oder Kauf)\n· Die Anleitung hat eine eigene Seite je Sprache",
+    "es": "· Pestaña Mercado: tarjeta «Pico intradía». Cada 3 horas se compara el libro de órdenes de The Forge con el anterior: objetos ejecutados a 5 veces su ritmo habitual o más, con el lado (venta o compra)\n· La guía tiene su propia página en cada idioma",
+    "fr": "· Onglet Marché : carte « Pic intrajournalier ». Toutes les 3 heures, le carnet d’ordres de The Forge est comparé au précédent : objets exécutés à 5 fois leur rythme habituel ou plus, avec le côté (vente ou achat)\n· Le guide a sa propre page dans chaque langue"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.15.0"
+  },
+  {
+   "v": "2.14.0",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 점프 프레이터는 하이섹에서 바로 점프합니다 (지타 출발도 로섹까지 게이트로 보내던 버그 수정)\n· 출발점까지 게이트 길에 게캠이나 킬 잦은 곳이 있으면 경고 표시\n· 전투 표시: 양쪽 파일럿 수, 잃은 함선과 ISK, 파괴된 함선 수\n· 시세 급등락은 하루 5B ISK 이상 거래되는 품목만",
+    "en": "· Jump freighters jump straight out of highsec (a Jita start used to gate to lowsec first)\n· Warning tags for gate camps and busy systems on the way to a launch system\n· Fights: pilots on each side, ships and ISK lost, ships destroyed\n· Market movers: items trading 5B ISK a day or more",
+    "ru": "· Джамп-фрейтеры прыгают прямо из хайсека (старт из Jita раньше вёл по гейтам в лоу)\n· Предупреждения о кемпах и опасных системах на пути к точке старта\n· Бои: пилоты с каждой стороны, потери в кораблях и ISK, уничтожено всего\n· Лидеры рынка: предметы с оборотом от 5B ISK в день",
+    "ja": "· ジャンプドライブ搭載型輸送艦はハイセクから直接ジャンプ(ジタ出発でもローセクまでゲート移動させていた不具合を修正)\n· 出発点までのゲート経路にキャンプやキル多発のシステムがあれば警告\n· 戦闘表示: 双方のパイロット数、失った艦船とISK、撃破数\n· 相場の急騰落は1日5B ISK以上取引される品目のみ",
+    "de": "· Sprung-Frachter springen direkt aus dem Highsec (ein Start in Jita führte vorher per Tor ins Lowsec)\n· Warnungen für Gatecamps und belebte Systeme auf dem Weg zum Startsystem\n· Kämpfe: Piloten je Seite, verlorene Schiffe und ISK, zerstörte Schiffe\n· Marktbewegungen: nur Artikel mit 5B ISK Umsatz am Tag oder mehr",
+    "es": "· Los cargueros de salto saltan directamente desde highsec (salir de Jita llevaba antes por portales a lowsec)\n· Avisos de gatecamps y sistemas movidos en el camino al punto de partida\n· Combates: pilotos de cada lado, naves e ISK perdidos, naves destruidas\n· Movimientos del mercado: solo objetos con 5B ISK o más al día",
+    "fr": "· Les transports de fret hyperspatiaux sautent directement depuis la highsec (un départ de Jita passait avant par portails en lowsec)\n· Avertissements pour les gatecamps et systèmes animés sur le chemin du point de départ\n· Combats : pilotes de chaque côté, vaisseaux et ISK perdus, vaisseaux détruits\n· Mouvements du marché : objets échangés pour 5B ISK ou plus par jour"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.14.0"
+  },
+  {
+   "v": "2.13.0",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· '1시간' 목록에 CRAB 비컨: 지난 7일 비컨이 부서진 항성계\n· 밝은 테두리는 지난 1시간 실시간 피드에 올라온 비컨\n· 항성계 정보에 7일·90일 비컨 수와 주로 도는 콥·얼라\n· LIVE 창에 서버 시각과 한국 시각을 같이 표시",
+    "en": "· CRAB beacons in the 'Last hour' list: systems where beacons were destroyed over 7 days\n· Bright ring: a beacon on the live feed in the last hour\n· System info: beacons over 7 and 90 days and who runs them most\n· LIVE window shows your local clock beside server time",
+    "ru": "· Маяки CRAB в списке «За час»: системы, где за 7 дней уничтожали маяки\n· Яркое кольцо: маяк в живой ленте за последний час\n· В сведениях о системе маяки за 7 и 90 дней и кто их проходит\n· В окне LIVE местное время рядом с серверным",
+    "ja": "· 「直近1時間」の一覧にCRABビーコン: 直近7日にビーコンが破壊されたシステム\n· 明るい輪は直近1時間のライブフィードに出たビーコン\n· システム情報に7日・90日のビーコン数と主に回すコープ・アライアンス\n· LIVEウィンドウにサーバー時刻と日本時間を表示",
+    "de": "· CRAB-Beacons in der Liste „Letzte Stunde“: Systeme mit zerstörten Beacons in 7 Tagen\n· Heller Ring: ein Beacon im Live-Feed der letzten Stunde\n· Systeminfo: Beacons über 7 und 90 Tage und wer sie meist fliegt\n· Das LIVE-Fenster zeigt die Ortszeit neben der Serverzeit",
+    "es": "· Balizas CRAB en la lista «Última hora»: sistemas con balizas destruidas en 7 días\n· Anillo brillante: una baliza en el feed en vivo de la última hora\n· Información del sistema: balizas en 7 y 90 días y quién las hace más\n· La ventana LIVE muestra la hora local junto a la del servidor",
+    "fr": "· Balises CRAB dans la liste « Dernière heure » : systèmes où des balises ont été détruites sur 7 jours\n· Anneau clair : une balise dans le flux en direct de la dernière heure\n· Infos du système : balises sur 7 et 90 jours et qui en fait le plus\n· La fenêtre LIVE affiche l’heure locale à côté de l’heure du serveur"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.13.0"
+  },
+  {
+   "v": "2.12.0",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 항성계를 누르면 옆에 실시간 킬 카드: 전투, 최근 킬, 지나간 갱\n· 팩션워페어와 반란이 위쪽 버튼 두 개로\n· 콥·얼라 앞에 [티커], 추적 대상마다 선 색 고르기\n· 경로 항성계마다 지난 1시간 킬과 zKillboard 링크\n· 앱 받기에서 윈도우·맥·리눅스 선택",
+    "en": "· Click a system for a live card beside it: fight, latest kills, gangs\n· FW and Insurgencies are two top-bar buttons\n· [TICK] before corporation and alliance names, a colour per tracked name\n· Every system on a route with last-hour kills and a zKillboard link\n· Desktop app menu: Windows, macOS, Linux",
+    "ru": "· Нажмите систему: рядом карточка с боем, последними киллами и роумами\n· ФВ и Интервенции — две кнопки вверху\n· [TICK] перед корпорациями и альянсами, свой цвет для каждой цели слежки\n· Все системы маршрута с киллами за час и ссылкой на zKillboard\n· Меню приложения: Windows, macOS, Linux",
+    "ja": "· システムをクリックすると横にライブカード: 戦闘、最近のキル、ギャング\n· FWと反乱が上の2つのボタンに\n· コーポ・アライアンスの前に[ティッカー]、追跡ごとに線の色\n· ルート上の各システムに直近1時間のキルとzKillboardリンク\n· アプリのメニューで Windows・macOS・Linux を選択",
+    "de": "· Ein Klick auf ein System zeigt daneben Kampf, letzte Kills und Gangs\n· FW und Aufstände sind zwei Knöpfe oben\n· [TICK] vor Corporations und Allianzen, eine Farbe pro verfolgtem Namen\n· Jedes System der Route mit Kills der letzten Stunde und zKillboard-Link\n· Desktop-App-Menü: Windows, macOS, Linux",
+    "es": "· Al pulsar un sistema, una ficha en vivo a su lado: combate, últimas muertes, gangs\n· FW e Insurgencias son dos botones arriba\n· [TICK] delante de corporaciones y alianzas, un color por nombre seguido\n· Cada sistema de la ruta con muertes de la última hora y enlace a zKillboard\n· Menú de la app: Windows, macOS, Linux",
+    "fr": "· Un clic sur un système ouvre à côté une fiche en direct : combat, derniers kills, gangs\n· FW et Insurrections sont deux boutons en haut\n· [TICK] devant corporations et alliances, une couleur par nom suivi\n· Chaque système de l’itinéraire avec les kills de la dernière heure et un lien zKillboard\n· Menu de l’app : Windows, macOS, Linux"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.12.0"
+  },
+  {
+   "v": "2.11.0",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 카드 제목줄이 본문과 구분되게 정리\n· 화면 설정(◑)에 글자 크기 추가: 보통, 크게, 아주 크게\n· 작은 글자와 흐린 설명 글자를 읽기 쉽게\n· 긴 설명은 \"도움말\"을 누르면 펼쳐짐",
+    "en": "· Card headers stand apart from their contents\n· Text size in Display settings (◑): Normal, Large, Larger\n· Small and faint help text is easier to read\n· Long explanations fold behind \"How it works\"",
+    "ru": "· Заголовки карточек отделены от содержимого\n· Размер текста в настройках вида (◑): обычный, крупный, ещё крупнее\n· Мелкие и бледные подсказки читаются легче\n· Длинные пояснения свёрнуты под «Как это работает»",
+    "ja": "· カードの見出しと中身を見分けやすく\n· 表示設定(◑)に文字サイズ: 標準、大、特大\n· 小さい文字と薄い説明文を読みやすく\n· 長い説明は「説明」を押すと開く",
+    "de": "· Kartenköpfe heben sich vom Inhalt ab\n· Textgröße unter Anzeige (◑): Normal, Groß, Größer\n· Kleine und blasse Hilfetexte sind besser lesbar\n· Lange Erklärungen stecken hinter „So funktioniert es“",
+    "es": "· Las cabeceras de las tarjetas se distinguen del contenido\n· Tamaño del texto en Visualización (◑): Normal, Grande, Más grande\n· Los textos de ayuda pequeños y tenues se leen mejor\n· Las explicaciones largas se pliegan bajo «Cómo funciona»",
+    "fr": "· Les en-têtes des cartes se détachent du contenu\n· Taille du texte dans Affichage (◑) : Normale, Grande, Plus grande\n· Les petits textes d’aide pâles se lisent mieux\n· Les longues explications se replient sous « Fonctionnement »"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.11.0"
+  },
+  {
+   "v": "2.10.0",
+   "date": "2026-12-04",
+   "text": {
+    "ko": "· 실시간 킬 레이어: 지난 1시간 킬, 진행 중인 전투, 로밍 갱 이동 경로\n· 추적 창: 캐릭터·콥·얼라가 킬메일에 나오면 알림\n· 디스코드 알림: 웹후크 주소만 넣으면 연결\n· 팩션워페어 전용 창, 반란 포함\n· 시장 거래량 급증 7일 기준 추가\n· 맥·리눅스 앱 출시",
+    "en": "· Live kills layer: last hour's kills, ongoing fights, roaming gang paths\n· Tracking: alerts when a character, corp or alliance shows up on a killmail\n· Discord alerts: paste one webhook URL\n· Faction warfare window, insurgencies included\n· Market volume spikes over 7 days too\n· Mac and Linux apps",
+    "ru": "· Слой «Киллы онлайн»: киллы за час, идущие бои, пути роумов\n· Слежка: оповещение, когда персонаж, корпорация или альянс попадает в киллмейл\n· Оповещения в Discord по адресу вебхука\n· Отдельное окно фракционных войн вместе с интервенциями\n· Всплески объёма на рынке и за 7 дней\n· Приложения для Mac и Linux",
+    "ja": "· ライブキルレイヤー: 直近1時間のキル、進行中の戦闘、ローミングの移動経路\n· 追跡: キャラクター・コーポ・アライアンスがキルメールに出たら通知\n· Discord通知: ウェブフックのURLを貼るだけ\n· ファクションウォーフェア専用ウィンドウ(反乱を含む)\n· 相場の取引量急増を7日単位でも計算\n· Mac・Linuxアプリ",
+    "de": "· Ebene Live-Kills: Kills der letzten Stunde, laufende Kämpfe, Wege von Roaming-Gangs\n· Verfolgung: Meldung, wenn ein Charakter, eine Corp oder Allianz auf einer Killmail auftaucht\n· Discord-Benachrichtigungen über eine Webhook-URL\n· Eigenes Fenster für den Fraktionskrieg, mit Aufständen\n· Volumensprünge im Markt auch über 7 Tage\n· Apps für Mac und Linux",
+    "es": "· Capa Muertes en vivo: muertes de la última hora, combates en curso, rutas de gangs en roaming\n· Seguimiento: aviso cuando un personaje, corporación o alianza aparece en un killmail\n· Avisos en Discord con una URL de webhook\n· Ventana propia de Guerra de facciones, con insurgencias\n· Picos de volumen del mercado también a 7 días\n· Apps para Mac y Linux",
+    "fr": "· Calque Kills en direct : kills de la dernière heure, combats en cours, trajets des gangs en roaming\n· Suivi : alerte quand un personnage, une corporation ou une alliance apparaît sur un killmail\n· Alertes Discord avec une URL de webhook\n· Fenêtre dédiée à la guerre des factions, insurrections comprises\n· Pics de volume du marché aussi sur 7 jours\n· Apps Mac et Linux"
+   },
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v2.10.0"
+  }
+ ]
+}

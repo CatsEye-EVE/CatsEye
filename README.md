@@ -19,7 +19,7 @@ trade hubs sit side by side before you haul.
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Latest release](../../releases/latest)** |
 | Nothing to install. Killmail numbers are rebuilt every 3 hours. | Windows 10/11, macOS 12+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. |
 
-Login is optional: every feature works without it. No server of mine, no personal data. If you do log in,
+Login is optional: everything but My assets works without it. No server of mine, no personal data. If you do log in,
 the token stays on your device and goes only to CCP. Details in [Login](#login-optional) and [Privacy](#privacy).
 
 ![Demo](assets/demo.gif)
@@ -70,13 +70,15 @@ the table counts it.
 | [Tracking](#tracking-and-discord-alerts) | Characters, corporations and alliances you follow: where they show up on killmails, alerts in the browser, the app or your Discord channel |
 | [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation, where those groups kill most, and who flies Lancers or kills jump freighters |
 | [Fight analysis](#fight-analysis) | Your own game logs read on your device: damage both ways, DPS, who tackled whom, weapons, hit quality, reps |
+| [D-scan intel](#d-scan-intel) | Paste a d-scan: ships by hull class, how many are on grid, warnings for capitals, bubble, cyno and covert ships |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices, links to Dotlan, zKillboard and EveWho |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
 | [Faction warfare](#faction-warfare) | Occupiers, fights happening now, victory point changes, warzone totals and militia corporations, pirate insurgencies |
 | [Market](#market) | Market overview with 24-hour movers at the Jita sell price, intraday surges, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
+| [My assets](#my-assets-and-transactions) | With login: the assets of every logged-in character by location at CCP average prices, market transactions, a map layer with the value per system |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
-| [Login (optional)](#login-optional) | Location, ship, skills, jump fatigue, killmails and market orders read from your character, routes sent to the in-game autopilot. Every feature works without it |
+| [Login (optional)](#login-optional) | Location, ship, skills, jump fatigue, killmails, market orders, assets and wallet read from your character, routes sent to the in-game autopilot. Everything but My assets works without it |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide-en.html) | Every part step by step with real examples. The **?** button at the top of the map opens it |
 
 Languages: English, Korean, Russian, Japanese, German, Spanish, French. The page opens in your browser's
@@ -219,8 +221,8 @@ has the URL can post to that channel, so keep it private.
 
 ## Local intel
 
-Select the whole local member list in the game and copy it (Ctrl+A, Ctrl+C), paste it into the Local intel window in
-the right panel and press Check. Chat logs work too: the speaker names are picked out.
+Select the whole local member list in the game and copy it (Ctrl+A, Ctrl+C), paste it into Local intel on the Utility
+tab and press Check. Chat logs work too: the speaker names are picked out.
 
 | Item | Content |
 |---|---|
@@ -235,7 +237,7 @@ Nothing is stored. Up to 2,000 names at a time.
 ## Fight analysis
 
 The client writes every combat message to a game log in Documents\EVE\logs\Gamelogs, one file per session named
-date_time_characterID.txt. Open those files in the Fight analysis window, or drop them on it. Several files at
+date_time_characterID.txt. Open those files in Fight analysis on the Utility tab, or drop them on it. Several files at
 once are fine, from different characters too.
 
 | Item | Content |
@@ -250,6 +252,20 @@ once are fine, from different characters too.
 
 The files are read in the browser or the app on your device. Nothing is uploaded and nothing is saved; closing the
 page forgets them. Logs from the English, Korean, Russian, Japanese, German, Spanish and French clients all work.
+
+## D-scan intel
+
+The Utility tab next to Map and Market holds D-scan intel, Local intel and Fight analysis. Copy the d-scan window
+in the game (Ctrl+A, Ctrl+C) and paste it into D-scan intel; the summary appears as you paste.
+
+| Item | Content |
+|---|---|
+| Ships | Grouped by hull class, largest group first, ship names in the page language |
+| On grid | Ships within 10,000 km, counted in their own column |
+| Warnings | A line at the top for capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) |
+| Other objects | Everything that is not a ship, counted under the table |
+
+The paste is read on your device only and is sent nowhere.
 
 ## Capital jumps
 
@@ -369,6 +385,20 @@ Relisting costs and the 100 ISK minimum per order are not counted. The confidenc
 trading days and ISK traded over 30 days, stock near the best price and how far prices sit from the
 30-day average, with the reasons on hover.
 
+## My assets and transactions
+
+With the EVE login the Market tab adds My assets and Transactions. They need asset, wallet and structure-name
+access, which CCP asks for separately the first time you open one of them, once per character.
+
+| Part | Content |
+|---|---|
+| My assets | The assets of every logged-in character, grouped by station, structure or system, highest value first. Values use CCP average prices, the same basis as the estimate in the game's asset window; blueprint copies count as 0. Items inside containers and ships count where those sit. Character buttons, a search for item and place names, and a click on a system opens it on the map |
+| Transactions | Market buys and sells of roughly the last 30 days (what ESI keeps), filtered by direction and character, with the wallet balances added up at the top. Contracts are not included |
+| My assets layer | A gold square on every system with assets, sized by value and labelled like 12.3B. The system card shows the amount, and a click narrows My assets to that system |
+
+Assets in a structure your character cannot dock at show as a structure without a name. Everything is read from
+CCP's ESI on your device and stays there.
+
 ## Drawing together
 
 The pen under the zoom buttons opens drawing tools: pen, line, arrow, circle, text, eraser, colours,
@@ -403,12 +433,16 @@ dots to move on. To have a banner shown, send a 1200 × 200 picture (PNG, JPG, W
 in-game channel to evecatseye@gmail.com.
 
 Notices about Cat's Eye itself, release notes for example, show in the lower left corner of the map on PC.
-× closes one for good on that device. Showing or clicking a banner or a notice is not recorded anywhere, and
+Collapse folds them into a tab in the same corner, and they stay folded on that device until a new notice arrives.
+Under the notice, Patch notes lists every version, and Report a bug or send feedback mails the developer: log in
+with EVE and write at least 10 characters. The report carries your character name and ID, the Cat's Eye version,
+the page language, web or app and the browser, and goes through Web3Forms to evecatseye@gmail.com. Without a
+login, or when sending fails, the same text opens in your mail app. Showing or clicking a banner or a notice is not recorded anywhere, and
 links open without telling the other site where you came from.
 
 ## Login (optional)
 
-Login is optional. Every feature works the same without it: logging in only fills in what you would otherwise
+Login is optional. Every feature but My assets works the same without it: logging in only fills in what you would otherwise
 type or pick yourself. The EVE login button at the top opens CCP's own login page, where you choose the character.
 
 | With login | Without login |
@@ -421,11 +455,13 @@ type or pick yourself. The EVE login button at the top opens CCP's own login pag
 | A route sent to the in-game autopilot as waypoints, or one system from the right-click menu | Copy the route as text |
 | Your recent kills and losses next to Fight analysis, matched to each fight | Game logs and zKillboard |
 | My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert you can turn off. Your orders are also marked in the order book | Enter your price on an item page (up to 50, kept on this device) |
+| My assets, Transactions and the My assets layer (asset, wallet and structure-name permissions, asked only when you open them) | The asset and wallet windows in the game |
 | Load my standings in Fees: standings toward each hub owner's corporation and faction for the broker fee (the standings permission is asked only from this button) | Type the standings in Fees |
 
 CCP asks you to approve eight permissions, listed in the login window: location, online status, current ship,
 skills, jump fatigue, waypoints, your killmails and your market orders. Standings are asked separately, only when you
-press Load my standings in Fees. Nothing for wallets, mail, contacts, corporations or structures. More than one character can be added; one is active at a time.
+press Load my standings in Fees, and assets, wallet and structure names only when you open My assets or Transactions.
+Nothing for mail, contacts or corporations. More than one character can be added; one is active at a time.
 
 There is no server of mine in between. The refresh token is stored in this browser or app only, the short-lived
 access token stays in memory, and every request goes from your device to CCP: login.eveonline.com,
@@ -442,13 +478,15 @@ of the window opens CCP's list of authorized apps, where access can be removed a
 | ESI (CCP) | Character names pasted into Local intel | Only when you press Check |
 | zKillboard | Character IDs from Local intel, up to 60 | Only when you press the Lancer and jump freighter check |
 | CCP eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
-| Public MQTT relay | One random number every 30 seconds for the online counter | While the page is open; click the counter to switch it off |
+| Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
-| This site (GitHub Pages) | A request for the list of banners and notices, and their pictures | On open and every 3 hours |
+| GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
+| This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |
 | This site (GitHub Pages) | A request for the market heatmap file | When the Market tab opens |
 | ESI (CCP) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
-| Nowhere | Game logs opened in Fight analysis | Read on your device only |
+| Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
+| Nowhere | Game logs opened in Fight analysis, d-scan pastes | Read on your device only |
 | CCP (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](#login-optional) | Only after you log in |
 
 Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its

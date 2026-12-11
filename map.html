@@ -33,6 +33,7 @@
     <div class="views" id="views" role="tablist" hidden>
       <button type="button" class="view-tab" data-view="map" role="tab" aria-selected="true"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.8 3.8l4-1.6 4.4 1.6 4-1.6v10l-4 1.6-4.4-1.6-4 1.6z"/><path d="M5.8 2.2v10M10.2 3.8v10"/></svg><span data-t="view.map">Map</span></button>
       <button type="button" class="view-tab" data-view="mkt" role="tab" aria-selected="false"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13.5h12"/><path d="M2.5 10.5l3.2-3.6 2.8 2.2 4.8-5.6"/><path d="M10.3 3.5h3v3"/></svg><span data-t="view.mkt">Market</span></button>
+      <button type="button" class="view-tab" data-view="util" role="tab" aria-selected="false"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><path d="M8 8l3.6-2.4M8 2.5v1.3M13.5 8h-1.3M8 13.5v-1.3M2.5 8h1.3"/></svg><span data-t="view.util">Utility</span></button>
     </div>
     <div class="search">
       <label class="sr" for="q" data-t="searchPh">Find a solar system</label>
@@ -66,6 +67,7 @@
         <button type="button" class="layer" data-layer="camp" aria-pressed="false"><span class="dot camp"></span><span data-t="layer.camp">Sov fights</span></button>
         <button type="button" class="layer" data-layer="agents" id="agLayer" aria-pressed="true" hidden><span class="dot agents"></span><span data-t="layer.agents">Agents</span></button>
         <button type="button" class="layer" data-layer="poch" aria-pressed="false"><span class="dot poch"></span><span data-t="layer.poch">Pochven exits</span></button>
+        <button type="button" class="layer" data-layer="assets" id="asLayer" aria-pressed="false" hidden><span class="dot assets"></span><span data-t="layer.assets">My assets</span><span class="layer-n" id="asCount" hidden></span></button>
       </div>
     </div>
     <div class="bar-end">
@@ -174,6 +176,7 @@
   </aside>
 
   <section class="mkt" id="mkt" hidden></section>
+  <section class="util" id="util" hidden></section>
 
   <div class="side-grip" id="sideGrip" role="separator" aria-orientation="vertical" tabindex="0" data-ta="grip.tip"></div>
   <aside class="side" id="side">
@@ -387,6 +390,9 @@
 <script src="app/livewar.js"></script>
 <script src="app/pvplog.js"></script>
 <script src="app/sso.js"></script>
+<script src="app/assets.js"></script>
+<script src="app/util.js"></script>
+<script src="app/admin.js"></script>
 <script src="app/coal.js"></script>
 <script src="app/mkt.js"></script>
 <script src="app/mktview.js"></script>

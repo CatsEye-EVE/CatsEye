@@ -41,7 +41,7 @@
     { id: 'intel', h: 'Local-Intel',
       steps: [
         'Im Spiel die Mitgliederliste des Local anklicken und mit Strg+A, Strg+C ganz kopieren.',
-        'Im Fenster <b>Local-Intel</b> unter den Lesezeichen im rechten Panel einfügen und <b>Prüfen</b> drücken. Ein Chat-Log geht auch: daraus werden die Namen der Sprecher genommen.',
+        'Oben den Tab <b>Werkzeuge</b> öffnen, in <b>Local-Intel</b> einfügen und <b>Prüfen</b> drücken. Ein Chat-Log geht auch: daraus werden die Namen der Sprecher genommen.',
         'Die Piloten stehen nach Allianz gruppiert, ohne Allianz nach Corporation, die größten zuerst. NPC-Corporations teilen sich eine Zeile.',
         'Die drei größten Gruppen bekommen die fünf Systeme mit ihren meisten letzten Kills laut zKillboard-Statistik. Ein Klick öffnet das System auf der Karte.',
         'Ist <b>Gatecamps &amp; Ganks</b> an, steht dort auch, wie viele davon auf Gatecamp- oder Gank-Killmails der letzten Stunde vorkommen.',
@@ -51,13 +51,21 @@
     { id: 'pvp', h: 'Kampfanalyse',
       steps: [
         'Der Client schreibt jede Kampfmeldung in ein Spielprotokoll. Die Dateien liegen in <b>Dokumente\\EVE\\logs\\Gamelogs</b>, eine pro Sitzung, mit dem Namen Datum_Uhrzeit_CharakterID.txt.',
-        'Im Fenster <b>Kampfanalyse</b> auf <b>Spielprotokolle öffnen</b> drücken und eine oder mehrere Dateien wählen, oder sie auf das Fenster ziehen. Protokolle verschiedener Charaktere gehen zusammen.',
+        'Im Tab <b>Werkzeuge</b> die <b>Kampfanalyse</b> öffnen, auf <b>Spielprotokolle öffnen</b> drücken und eine oder mehrere Dateien wählen, oder sie auf das Fenster ziehen. Protokolle verschiedener Charaktere gehen zusammen.',
         'Liegen zwei Minuten oder mehr zwischen Kampfzeilen, beginnt ein neuer Kampf. Die neuesten stehen oben, das System kommt vom letzten Sprung oder Abdocken davor. <b>Nur Kämpfe gegen Spieler</b> blendet Ratting und Missionen aus.',
         'Ein geöffneter Kampf zeigt ausgeteilten und erlittenen Schaden, durchschnittliche und höchste DPS, den größten Treffer und die Trefferquote. Die Zeitleiste zeigt ausgeteilten Schaden über der Linie und erlittenen darunter, 5 Sekunden pro Balken.',
         '<b>Gegner</b> listet Pilot, Ticker und Schiff, Schaden in beide Richtungen und Scram, Disruptor, Jam, Neut oder Nos zwischen beiden Seiten. <b>Meine Waffen</b> zeigt die Trefferqualität von Vernichtender Treffer bis Leichter Streifschuss und die Fehlschüsse, <b>Waffen auf mich</b> zeigt, was einen getroffen hat.',
         'Erhaltene und gegebene Fernreparatur steht getrennt nach Schilden, Panzerung und Rumpf. <b>Auf der Karte zeigen</b> öffnet das System, der zKillboard-Link zeigt die Kills dort in dieser Stunde.'
       ],
       tip: 'Die Dateien werden nur auf dem eigenen Gerät gelesen. Nichts wird hochgeladen oder gespeichert, nach dem Schließen der Seite sind sie weg. Protokolle aller sieben Client-Sprachen funktionieren.' },
+    { id: 'dscan', h: 'D-Scan-Intel',
+      steps: [
+        'Im Spiel in die D-Scan-Ergebnisse klicken und mit Strg+A, Strg+C alles kopieren.',
+        'Im Tab <b>Werkzeuge</b> das <b>D-Scan-Intel</b> öffnen und einfügen. Die Übersicht erscheint sofort, ohne Knopf.',
+        'Schiffe werden nach Klasse gruppiert, die größte Gruppe zuerst. Schiffe innerhalb von 10.000 km zählen zusätzlich in der Spalte <b>Im Grid</b>. Alles, was kein Schiff ist, wird unter der Tabelle nur gezählt.',
+        'Capitals, Bubble-Schiffe (Dictors, HICs), Cyno-Schiffe (Force Recons, Black Ops) und Tarnschiffe (Bomber, Covert Ops) bekommen oben eine eigene Warnzeile.'
+      ],
+      tip: 'Der eingefügte Text wird nur auf diesem Gerät gelesen und nirgends hingeschickt. Schiffsnamen erscheinen in der Sprache der Seite.' },
     { id: 'live', h: 'Live-Kills und Kämpfe',
       p: ['Der Live-Feed von zKillboard liefert Spielerkills aus ganz New Eden. Mit der Ebene <b>Live-Kills</b> erscheinen die Kills der letzten Stunde als Punkte auf der Karte; ein neuer Kill schickt einen Ring aus seinem System. Je größer der Punkt, desto mehr ISK gingen verloren. Mit der Ebene öffnet sich auch das Fenster <b>Live-Kills</b>; <b>Zeichen auf der Karte</b> oben darin erklärt jede Markierung.'],
       list: [
@@ -146,6 +154,14 @@
       ex: 'Mobile Depots, in Jita zu 1.427.000 gekauft und in Amarr als Verkaufsauftrag eingestellt (137 pro Tag), brachten nach Gebühren 88,68 Mio. ISK. Ein Sprung-Frachter schafft das in 6 Sprüngen, 14,78 Mio. pro Sprung; ein Deep Space Transport über Highsec-Tore braucht 34 Sprünge, etwa 2,61 Mio. pro Sprung.',
       img: ['haul'],
       tip: 'Treibstoff des Sprung-Frachters, Sprungmüdigkeit und das Risiko unterwegs sind nicht eingerechnet. Preise ändern sich, also vor dem Beladen noch einmal prüfen.' },
+    { id: 'assets', h: 'Meine Assets und Transaktionen',
+      steps: [
+        'Anmelden, den Tab <b>Markt</b> öffnen und links <b>Meine Assets</b> drücken. Beim ersten Mal erscheint <b>Mit Asset- und Wallet-Zugriff anmelden</b>: einmal pro Charakter drücken und bestätigen.',
+        'Die Assets aller angemeldeten Charaktere stehen nach Ort gruppiert, der höchste Schätzwert zuerst. Die Charakterknöpfe oben zeigen einen Piloten, die Suche nimmt Artikel- und Ortsnamen. Ein Systemname öffnet das System auf der Karte.',
+        '<b>Transaktionen</b> zeigt Marktkäufe und -verkäufe der letzten etwa 30 Tage, filterbar nach Richtung und Charakter. Oben steht die Summe der Wallet-Guthaben.',
+        'Unter <b>Ebenen</b> auf der Karte <b>Meine Assets</b> einschalten: Jedes System mit Assets bekommt ein goldenes Quadrat und einen Wert wie 12.3B. Die Zeile <b>Meine Assets</b> in der Systemkarte grenzt die Liste im Markt auf dieses System ein.'
+      ],
+      tip: 'Die Werte beruhen auf CCP-Durchschnittspreisen, wie die Schätzung im Asset-Fenster des Spiels. Blaupausenkopien zählen 0. Assets in einer Struktur ohne Andockrecht erscheinen als Struktur ohne Namen.' },
     { id: 'draw', h: 'Zeichnen und geteilte Räume',
       steps: [
         'Der Stift links auf der Karte öffnet die Zeichenwerkzeuge. Linien und Pfeile rasten an Systemen ein, und Zeichnungen bleiben beim Verschieben und Zoomen an ihrem Platz.',
@@ -155,7 +171,7 @@
       img: ['draw'],
       tip: 'Betreibt die Allianz ein eigenes Relay, dessen wss://-Adresse im Raumfenster unter <b>Eigenes Relay</b> eintragen.' },
     { id: 'login', h: 'Login (optional)',
-      p: ['Der Login ist optional. Alle Funktionen gehen ohne ihn genauso. Er füllt nur aus, was man sonst selbst eingibt oder auswählt.'],
+      p: ['Der Login ist optional. Alle Funktionen außer Meine Assets gehen ohne ihn genauso. Er füllt nur aus, was man sonst selbst eingibt oder auswählt.'],
       steps: [
         'Oben <b>EVE-Login (optional)</b> drücken. Das Fenster zeigt, was gelesen wird und wie es ohne Login geht. <b>Mit EVE Online anmelden</b> öffnet die Anmeldeseite von CCP.',
         'Auf der Seite von CCP den Charakter wählen und die acht Berechtigungen bestätigen, danach geht es zurück zur Karte. Der Knopf zeigt jetzt den Namen des Charakters.',
@@ -166,9 +182,10 @@
         '<b>Schiff, Skills, Erschöpfung</b>: Das Fenster Sprungroute bekommt die Schiffsklasse, die Stufe von Jump Drive Calibration und die Restzeit der Sprungerschöpfung. Die Gebühren im Markt-Tab nehmen Accounting und Broker Relations aus den Skills; <b>Meine Skills laden</b> unter Gebühren liest sie neu. <b>Mein Ansehen laden</b> fragt nach einer weiteren Berechtigung und trägt dann das Ansehen bei Corp und Fraktion des Hub-Besitzers ein.',
         '<b>Wegpunkte</b>: Jede Route bekommt <b>An den Autopiloten im Spiel senden</b>, und <b>Im Spiel Kurs setzen</b> im Rechtsklickmenü schickt ein einzelnes System. Routen mit Wurmloch-Abschnitten lassen sich nicht senden.',
         '<b>Killmails</b>: Die Kampfanalyse zeigt die eigenen letzten Kills und Verluste und dazu die, die zum gewählten Kampf passen.',
-        '<b>Marktaufträge</b>: <b>Meine Aufträge</b> im Markt-Tab übernimmt die Aufträge aus dem Spiel und prüft alle 5 Minuten, ob man vorne liegt oder unterboten wurde. Die Schaltfläche oben in <b>Meine Aufträge</b> schaltet die Unterbietungs-Hinweise ab. Aufträge für denselben Artikel am selben Ort, die sich nur im Preis unterscheiden, stehen in einer Zeile; ein Klick klappt sie auf. Im Orderbuch sind die eigenen Aufträge umrandet und mit <b>Meins</b> markiert.'
+        '<b>Marktaufträge</b>: <b>Meine Aufträge</b> im Markt-Tab übernimmt die Aufträge aus dem Spiel und prüft alle 5 Minuten, ob man vorne liegt oder unterboten wurde. Die Schaltfläche oben in <b>Meine Aufträge</b> schaltet die Unterbietungs-Hinweise ab. Aufträge für denselben Artikel am selben Ort, die sich nur im Preis unterscheiden, stehen in einer Zeile; ein Klick klappt sie auf. Im Orderbuch sind die eigenen Aufträge umrandet und mit <b>Meins</b> markiert.',
+        '<b>Assets und Wallet</b>: Meine Assets und Transaktionen im Markt-Tab und die Ebene <b>Meine Assets</b> auf der Karte. Dieser Zugriff wird beim ersten Öffnen eigens bestätigt und liest auch die Namen der Strukturen, in denen Assets liegen.'
       ],
-      tip: 'Tokens bleiben auf diesem Gerät und gehen nur an CCP. Die Berechtigung für Ansehen wird nur über „Mein Ansehen laden“ unter Gebühren erfragt. Keine Berechtigungen für Wallet, Mail, Kontakte oder Corporation. Ohne Login gibt man Start, Schiff, Stufe und Erschöpfung selbst ein und trägt für Meine Aufträge den Preis auf der Artikelseite ein.' },
+      tip: 'Tokens bleiben auf diesem Gerät und gehen nur an CCP. Die Berechtigung für Ansehen wird nur über „Mein Ansehen laden“ unter Gebühren erfragt. Auch der Asset- und Wallet-Zugriff wird erst beim ersten Öffnen von Meine Assets oder Transaktionen erfragt. Keine Berechtigungen für Mail, Kontakte oder Corporation. Ohne Login gibt man Start, Schiff, Stufe und Erschöpfung selbst ein und trägt für Meine Aufträge den Preis auf der Artikelseite ein.' },
     { id: 'save', h: 'Speichern, Web und Desktop-App',
       list: [
         'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Der Login ist optional, alle Funktionen gehen auch ohne ihn.',

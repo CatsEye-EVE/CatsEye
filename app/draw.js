@@ -582,6 +582,9 @@
   var ONLINE_MS = 30000, ONLINE_TTL = 75000, ONLINE_WARM = 35000, SAMPLE_HI = 96, SAMPLE_LO = 24;
   // the topics are public: a flood of made-up ids is capped and counted at most once a second
   var ONLINE_MAX_SEEN = 4000, ONLINE_REPORT_MS = 1000;
+  // anonymous usage line next to the counter: the same random id, page language, version, web or app
+  var STATS_TOPIC = 'catseye/v1/st', STATS_MS = 180000, STATS_TTL = 200000;
+  var STAT_RE = /^([a-z0-9]{10}) ([a-z]{2}) (\d{1,3}\.\d{1,3}\.\d{1,3}) (web|app)$/;
   var online = null;
   function onlineBrokers() { var b = okRelay(api.load('onlineBroker', '')); return b ? [b] : BROKERS; }
   function shardsAt(o, lv) {   // shards sharing the low lv bits of this page's shard
@@ -633,6 +636,10 @@
     var o = online;
     if (!o || !o.mq) return;
     o.mq.pub(new TextEncoder().encode(o.me), ONLINE_SHARD + o.shard.toString(16));
+    if (api.stat && Date.now() - (o.statAt || 0) >= STATS_MS) {
+      var line = o.me + ' ' + api.stat();
+      if (STAT_RE.test(line)) { o.mq.pub(new TextEncoder().encode(line), STATS_TOPIC); o.statAt = Date.now(); }
+    }
     o.seen[o.me] = [Date.now(), o.shard];
     onlineReport();
   }
@@ -679,10 +686,47 @@
     online = null;
     clearInterval(o.timer); clearTimeout(o.retry); clearTimeout(o.soon);
     if (o.mq) {
-      if (o.live) o.mq.pub(new TextEncoder().encode('-' + o.me), ONLINE_SHARD + o.shard.toString(16));
+      if (o.live) {
+        o.mq.pub(new TextEncoder().encode('-' + o.me), ONLINE_SHARD + o.shard.toString(16));
+        if (o.statAt) o.mq.pub(new TextEncoder().encode('-' + o.me), STATS_TOPIC);
+      }
       var mq = o.mq;
       setTimeout(function () { mq.close(); }, 200);
     }
+  }
+
+  // usage lines for the admin window: {live, rows: [[lang, version, web|app]]} every 5 s until the returned stop()
+  function watchStats(cb) {
+    if (!api || !api.canNet) return function () {};
+    var seen = {}, n = 0, on = true, live = false, mq = null, bi = 0, tries = 0, retry = 0, tick = 0;
+    function report() {
+      var now = Date.now(), rows = [];
+      Object.keys(seen).forEach(function (k) {
+        if (now - seen[k][0] > STATS_TTL) { delete seen[k]; n--; } else rows.push(seen[k].slice(1));
+      });
+      cb({ live: live, rows: rows });
+    }
+    function connect() {
+      var list = onlineBrokers();
+      mq = mqtt(list[bi % list.length], 'ce-a-' + rnd(10), [STATS_TOPIC], function (bytes) {
+        var s = '';
+        try { s = new TextDecoder().decode(bytes); } catch (e) { return; }
+        if (/^-[a-z0-9]{10}$/.test(s)) { if (seen[s.slice(1)]) { delete seen[s.slice(1)]; n--; } return; }
+        var m = STAT_RE.exec(s);
+        if (!m) return;
+        if (!seen[m[1]]) { if (n >= ONLINE_MAX_SEEN) return; n++; }
+        seen[m[1]] = [Date.now(), m[2], m[3], m[4]];
+      }, function (state) {
+        if (!on) return;
+        live = state === 'live';
+        if (live) tries = 0;
+        else { bi++; tries++; retry = setTimeout(connect, Math.min(120000, 4000 * tries)); }
+        report();
+      });
+    }
+    connect();
+    tick = setInterval(report, 5000);
+    return function () { on = false; clearInterval(tick); clearTimeout(retry); if (mq) mq.close(); };
   }
 
   // ---------- public ----------
@@ -718,7 +762,7 @@
   }
   function setLang() { renderBar(); renderRoom(); }
   window.WCDraw = { init: init, active: active, down: down, move: move, up: up, hover: hover, paint: paint, setLang: setLang,
-    startOnline: startOnline, stopOnline: stopOnline, openRoom: openRoom, canRoom: function () { return !!(api && api.canNet); },
+    startOnline: startOnline, stopOnline: stopOnline, watchStats: watchStats, statsWindow: STATS_MS, openRoom: openRoom, canRoom: function () { return !!(api && api.canNet); },
     clear: askClear, count: function () { return shapes().length; },
     _state: function () { return { shapes: shapes().length, tool: st.tool, room: room ? { st: room.st, peers: Object.keys(room.peers).length, code: room.code, cursors: Object.keys(room.peers).filter(function (u) { return !!room.peers[u].cur; }).length } : null }; },
     _test: { clean: clean, packet: packet, strField: strField, prepare: prepare, seal: seal, unseal: unseal, normCode: normCode, fmtCode: fmtCode, okRelay: okRelay,

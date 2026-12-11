@@ -1,0 +1,706 @@
+/* Owner window: notices and banners in the notice repository (banners.json and assets/banners/), written
+   through the GitHub API, plus the anonymous usage lines of the online counter. Opened with #admin.
+   Entry is a password: a fine-grained token limited to that repository is stored there as admin.json,
+   sealed with AES-256-GCM under a PBKDF2-SHA256 key from the password, and opened in this browser only.
+   The open token stays in this tab (sessionStorage) or, when asked, on this device (wcmap:admin). */
+(function (root) {
+  'use strict';
+  var API = 'https://api.github.com', FILE = 'banners.json', KEYFILE = 'admin.json', IMG_DIR = 'assets/banners/';
+  var AUTHOR = { name: 'Enso Mighty', email: 'noreply@catseye-eve.github.io' };
+  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
+  var IMG_MAX = 1024 * 1024, TEXT_MAX = 2000, TITLE_MAX = 120, PW_MIN = 12, ITER = 600000, SESSION = 'wcmap:adminToken';
+  var S = {
+    ko: {
+      title: '관리자', close: '닫기', tNotice: '공지', tBanner: '배너', tStats: '접속 통계', tSet: '설정',
+      loading: '불러오는 중입니다.', loadFail: '불러오지 못했습니다: {0}', saving: '저장하는 중입니다.',
+      saved: '저장했습니다. 새로 여는 화면에는 5분, 이미 열려 있는 화면에는 15분 안에 뜹니다.',
+      saveFail: '저장하지 못했습니다: {0}', conflict: '그사이 다른 곳에서 파일이 바뀌었습니다. 새로 불러왔으니 다시 저장해 주세요.',
+      keyLoading: '설정을 불러오는 중입니다.', pw: '관리자 비밀번호', remember: '이 기기에서 기억하기 (내 기기에서만 켜세요)',
+      unlockGo: '들어가기', opening: '여는 중입니다.', pwBad: '비밀번호가 맞지 않습니다.',
+      noKey: '아직 설정 전입니다. 아래 순서대로 한 번만 설정해 주세요.', setupHead: '처음 설정 · 열쇠 바꾸기', setupSteps: [
+        '아래 링크를 누르면 GitHub 토큰 만들기 화면이 이름, 소유자({0}), 기간 1년, 권한(Contents 쓰기)이 채워진 채로 열립니다. GitHub 로그인이 필요합니다.',
+        'Repository access에서 Only select repositories를 고르고 {1} 저장소 하나만 고릅니다.',
+        '맨 아래 Generate token을 누르고, 나온 github_pat_… 글자를 복사합니다.',
+        '아래 칸에 붙여 넣고 새 비밀번호를 정한 뒤 설정하기를 누릅니다. 1년 뒤 만료되면 같은 순서로 열쇠만 바꾸면 됩니다.'],
+      tokenLink: 'GitHub 토큰 만들기 화면 열기', tokenField: 'GitHub 토큰 (github_pat_로 시작)',
+      pwNew: '새 비밀번호 (12자 이상, 문장처럼 길게)', pwAgain: '새 비밀번호 한 번 더', setupGo: '설정하기',
+      checking: '열쇠를 확인하는 중입니다.', sealing: '비밀번호로 잠가서 올리는 중입니다.',
+      setupDone: '설정했습니다. 다른 기기에서는 주소 끝에 #admin을 붙여 열고 비밀번호만 넣으면 됩니다.',
+      noRepo: '이 토큰으로는 {0} 저장소를 열 수 없습니다. 저장소 선택을 확인해 주세요.', noPush: '이 토큰으로는 {0}에 쓸 수 없습니다. Contents 권한을 Read and write로 해 주세요.',
+      ePwShort: '비밀번호는 12자 이상이어야 합니다.', ePwSame: '두 비밀번호가 다릅니다.',
+      keyNote: '토큰은 비밀번호로 잠근 채로만 공지 저장소에 올라갑니다. 풀린 토큰은 api.github.com 말고는 어디에도 보내지 않습니다. 비밀번호를 잊으면 열쇠 바꾸기로 새로 설정하면 됩니다.',
+      setRemember: '이 기기에서 기억 중입니다. 다른 사람과 같이 쓰는 기기라면 잠가 주세요.', setSession: '이 창을 닫으면 다시 비밀번호를 물어봅니다.',
+      lock: '이 기기에서 잠그기', locked: '잠갔습니다.', pwHead: '비밀번호 바꾸기', pwGo: '바꾸기',
+      pwDone: '비밀번호를 바꿨습니다. 다른 기기에서도 새 비밀번호를 쓰면 됩니다.',
+      expired: '열쇠가 만료되었거나 지워졌습니다. 아래에서 열쇠를 바꿔 주세요.',
+      newNotice: '새 공지', newBanner: '새 배너', edit: '수정', up: '위로', del: '삭제', hide: '숨기기', show: '보이기',
+      save: '저장', cancel: '취소', none: '없습니다.', delAsk: '"{0}"을(를) 지울까요?',
+      fTitle: '제목', fText: '내용', fMore: '다른 언어 (ru, ja, de, es, fr)', fUrl: '링크 (https:// 또는 mailto:, 없어도 됨)',
+      fChannel: '게임 채널 이름 (링크가 없을 때 누르면 복사, 없어도 됨)', fLangs: '보여 줄 화면 언어 (하나도 안 고르면 전부)',
+      fFrom: '시작일 (EVE 시간)', fUntil: '마지막 날 (EVE 시간)', fRenew: '닫은 사람에게도 다시 보이기',
+      fName: '이름 (마우스를 올리면 보임)', fImg: '그림 (1200×200, PNG·JPG·WebP·GIF, 1MB까지)', fImgKeep: '그림을 바꿀 때만 고르세요.',
+      eText: '한국어나 영어 내용 중 하나는 있어야 합니다.', eLong: '{0}이(가) 너무 깁니다.', eUrl: '링크는 https:// 또는 mailto:로 시작해야 합니다.',
+      eDate: '날짜가 맞지 않습니다.', eName: '이름을 넣어 주세요.', eImg: '그림을 골라 주세요.', eImgType: 'PNG·JPG·WebP·GIF 그림만 됩니다.',
+      eImgBig: '그림이 1MB를 넘습니다.', wRatio: '그림이 {0}×{1}입니다. 1200×200(6:1)이 아니면 잘리거나 늘어나 보입니다.',
+      stHidden: '숨김', stOver: '기간 끝남', stSoon: '시작 전', stOn: '보이는 중', stAll: '모든 언어', stEver: '기간 없음',
+      sHead: '지금 신호를 보낸 화면 {0}곳', sCounter: '접속자 수 표시: {0}', sWait: '중계 서버에 붙는 중입니다.',
+      sNote: '3.4.0 이상에서 접속자 수를 켜 둔 화면만 3분마다 신호를 보냅니다. 연 뒤 3분은 지나야 다 모입니다. 무작위 번호와 언어, 버전, 웹/앱만 오고 캐릭터는 오지 않습니다.',
+      sApp: '웹 / 앱', sLang: '화면 언어', sVer: '버전', web: '웹', app: '앱'
+    },
+    en: {
+      title: 'Admin', close: 'Close', tNotice: 'Notices', tBanner: 'Banners', tStats: 'Usage', tSet: 'Settings',
+      loading: 'Loading.', loadFail: 'Could not load: {0}', saving: 'Saving.',
+      saved: 'Saved. New pages show it within 5 minutes, pages already open within 15 minutes.',
+      saveFail: 'Could not save: {0}', conflict: 'The file changed elsewhere in the meantime. It was loaded again; save once more.',
+      keyLoading: 'Loading the setup.', pw: 'Admin password', remember: 'Remember on this device (only on your own)',
+      unlockGo: 'Open', opening: 'Opening.', pwBad: 'Wrong password.',
+      noKey: 'Not set up yet. Follow the steps below once.', setupHead: 'First setup · replace the key', setupSteps: [
+        'The link below opens the GitHub new token form with the name, owner ({0}), one year and Contents write filled in. It needs the GitHub login.',
+        'Under Repository access choose Only select repositories and pick the {1} repository only.',
+        'Press Generate token at the bottom and copy the github_pat_… text.',
+        'Paste it below, choose a new password and press Set up. When it expires after a year, replace the key the same way.'],
+      tokenLink: 'Open the GitHub token form', tokenField: 'GitHub token (starts with github_pat_)',
+      pwNew: 'New password (12 characters or more, a long phrase)', pwAgain: 'New password again', setupGo: 'Set up',
+      checking: 'Checking the key.', sealing: 'Sealing it with the password and uploading.',
+      setupDone: 'Set up. On other devices open the address with #admin at the end and enter the password.',
+      noRepo: 'This token cannot open {0}. Check the repository selection.', noPush: 'This token cannot write to {0}. Set Contents to Read and write.',
+      ePwShort: 'The password needs 12 characters or more.', ePwSame: 'The two passwords differ.',
+      keyNote: 'The token goes to the notice repository only sealed with the password. The open token is sent nowhere but api.github.com. A forgotten password is replaced by setting up again.',
+      setRemember: 'Remembered on this device. Lock it if others use this device.', setSession: 'Closing this tab asks for the password again.',
+      lock: 'Lock on this device', locked: 'Locked.', pwHead: 'Change the password', pwGo: 'Change',
+      pwDone: 'Password changed. Other devices use the new password too.',
+      expired: 'The key expired or was removed. Replace it below.',
+      newNotice: 'New notice', newBanner: 'New banner', edit: 'Edit', up: 'Up', del: 'Delete', hide: 'Hide', show: 'Show',
+      save: 'Save', cancel: 'Cancel', none: 'None.', delAsk: 'Delete "{0}"?',
+      fTitle: 'Title', fText: 'Text', fMore: 'Other languages (ru, ja, de, es, fr)', fUrl: 'Link (https:// or mailto:, optional)',
+      fChannel: 'In-game channel (copied on click when there is no link, optional)', fLangs: 'Page languages (none = all)',
+      fFrom: 'First day (EVE time)', fUntil: 'Last day (EVE time)', fRenew: 'Show again to people who closed it',
+      fName: 'Name (shown on hover)', fImg: 'Picture (1200×200, PNG, JPG, WebP or GIF, up to 1 MB)', fImgKeep: 'Pick one only to replace the picture.',
+      eText: 'Korean or English text is required.', eLong: '{0} is too long.', eUrl: 'Links start with https:// or mailto:.',
+      eDate: 'The dates do not fit.', eName: 'Enter a name.', eImg: 'Pick a picture.', eImgType: 'Only PNG, JPG, WebP or GIF pictures.',
+      eImgBig: 'The picture is over 1 MB.', wRatio: 'The picture is {0}×{1}. Anything but 1200×200 (6:1) is cropped or stretched.',
+      stHidden: 'Hidden', stOver: 'Ended', stSoon: 'Not started', stOn: 'Showing', stAll: 'All languages', stEver: 'No dates',
+      sHead: '{0} pages reported', sCounter: 'Online counter: {0}', sWait: 'Connecting to the relay.',
+      sNote: 'Only pages on 3.4.0 or later with the online counter on report, every 3 minutes, so the list fills up after 3 minutes. A random ID, language, version and web or app arrive; no characters.',
+      sApp: 'Web / app', sLang: 'Page language', sVer: 'Version', web: 'Web', app: 'App'
+    }
+  };
+
+  // ---------- pure helpers (tested) ----------
+  function eveDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  function okDay(s) { return s === '' || s == null || (/^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'))); }
+  function okUrl(s) { return !s || /^(https:\/\/[^\s"'<>]+|mailto:[^\s"'<>]+)$/.test(s); }
+  function serialize(doc) { return JSON.stringify(doc, null, 1) + '\n'; }
+  function utf8b64(text) {
+    var b = new TextEncoder().encode(text), s = '';
+    for (var i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function b64utf8(b64) {
+    var s = atob(String(b64).replace(/\s+/g, '')), b = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(b);
+  }
+  function bytesB64(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function sniff(b) {   // picture type from its first bytes
+    if (!b || b.length < 12) return null;
+    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'png';
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+    if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return 'gif';
+    if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'webp';
+    return null;
+  }
+  function slug(name) {
+    var s = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+    return s || 'banner';
+  }
+  function perLang(src) {   // {ko: '', en: ''} with empty languages dropped
+    var o = {};
+    LANGS.forEach(function (l) { var v = String((src && src[l]) || '').trim(); if (v) o[l] = v; });
+    return o;
+  }
+  function common(f, out, L) {   // url, langs, from, until shared by notices and banners
+    var url = String(f.url || '').trim(), from = String(f.from || ''), until = String(f.until || '');
+    if (!okUrl(url)) return L.eUrl;
+    if (!okDay(from) || !okDay(until) || (from && until && from > until)) return L.eDate;
+    if (url) out.url = url;
+    var langs = (f.langs || []).filter(function (l) { return LANGS.indexOf(l) >= 0; });
+    if (langs.length && langs.length < LANGS.length) out.langs = langs;
+    if (from) out.from = from;
+    if (until) out.until = until;
+    return '';
+  }
+  // form -> notice; {error} when something is missing
+  function cleanNotice(f, L, now) {
+    L = L || S.en;
+    var title = perLang(f.title), text = perLang(f.text), n = {};
+    if (!text.ko && !text.en) return { error: L.eText };
+    var long = Object.keys(text).some(function (k) { return text[k].length > TEXT_MAX; }) ? L.fText
+      : Object.keys(title).some(function (k) { return title[k].length > TITLE_MAX; }) ? L.fTitle : '';
+    if (long) return { error: L.eLong.replace('{0}', long) };
+    n.id = f.id && !f.renew ? String(f.id) : 'n-' + Math.floor((now || Date.now()) / 1000).toString(36);
+    if (Object.keys(title).length) n.title = title;
+    n.text = text;
+    var e = common(f, n, L);
+    return e ? { error: e } : { notice: n };
+  }
+  function cleanBanner(f, L) {
+    L = L || S.en;
+    var name = String(f.name || '').trim(), b = {};
+    if (!name) return { error: L.eName };
+    if (name.length > TITLE_MAX) return { error: L.eLong.replace('{0}', L.fName) };
+    if (!f.img || f.img.indexOf(IMG_DIR) !== 0 || !/^[a-z0-9._-]+$/.test(f.img.slice(IMG_DIR.length))) return { error: L.eImg };
+    b.name = name; b.img = f.img;
+    var e = common(f, b, L);
+    if (e) return { error: e };
+    var ch = String(f.channel || '').trim().slice(0, 60);
+    if (ch && !b.url) b.channel = ch;
+    return { banner: b };
+  }
+  // hidden = last day yesterday, so released apps that know only from/until stop showing it too
+  function hideBanner(b, now) {
+    var o = Object.assign({}, b);
+    if (o.hidden) return o;
+    o.hidden = true;
+    if (o.until) o.keptUntil = o.until;
+    o.until = eveDay((now || Date.now()) - 864e5);
+    if (o.from && o.from > o.until) { o.keptFrom = o.from; delete o.from; }
+    return o;
+  }
+  function showBanner(b) {
+    var o = Object.assign({}, b);
+    if (!o.hidden) return o;
+    delete o.hidden; delete o.until;
+    if (o.keptUntil) { o.until = o.keptUntil; delete o.keptUntil; }
+    if (o.keptFrom) { o.from = o.keptFrom; delete o.keptFrom; }
+    return o;
+  }
+  function state(x, now) {
+    var day = eveDay(now || Date.now());
+    if (x.hidden) return 'stHidden';
+    if (x.until && x.until < day) return 'stOver';
+    if (x.from && x.from > day) return 'stSoon';
+    return 'stOn';
+  }
+  function tally(rows) {
+    var t = { total: rows.length, app: {}, lang: {}, ver: {} };
+    rows.forEach(function (r) {
+      t.lang[r[0]] = (t.lang[r[0]] || 0) + 1;
+      t.ver[r[1]] = (t.ver[r[1]] || 0) + 1;
+      t.app[r[2]] = (t.app[r[2]] || 0) + 1;
+    });
+    return t;
+  }
+  function move(list, i, d) {
+    var j = i + d;
+    if (i < 0 || j < 0 || j >= list.length) return list.slice();
+    var out = list.slice(), x = out[i];
+    out[i] = out[j]; out[j] = x;
+    return out;
+  }
+
+  function b64bytes(b64) {
+    var s = atob(String(b64)), b = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return b;
+  }
+  function subtle() { return root.crypto && root.crypto.subtle; }
+  function kdf(pw, salt, iter) {
+    return subtle().importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']).then(function (k) {
+      return subtle().deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: iter }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    });
+  }
+  // token -> {v, kdf, iter, salt, iv, ct}; only this box is published
+  function seal(secret, pw, iter) {
+    iter = iter || ITER;
+    var salt = root.crypto.getRandomValues(new Uint8Array(16)), iv = root.crypto.getRandomValues(new Uint8Array(12));
+    return kdf(pw, salt, iter).then(function (k) {
+      return subtle().encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(secret));
+    }).then(function (ct) {
+      return { v: 1, kdf: 'PBKDF2-SHA256', iter: iter, salt: bytesB64(salt), iv: bytesB64(iv), ct: bytesB64(new Uint8Array(ct)) };
+    });
+  }
+  function unseal(box, pw) {
+    if (!box || box.v !== 1 || box.kdf !== 'PBKDF2-SHA256' || !(box.iter >= 1 && box.iter <= 5e6)) return Promise.reject(new Error('admin.json'));
+    return kdf(pw, b64bytes(box.salt), box.iter).then(function (k) {
+      return subtle().decrypt({ name: 'AES-GCM', iv: b64bytes(box.iv) }, k, b64bytes(box.ct));
+    }).then(function (pt) { return new TextDecoder().decode(pt); });
+  }
+  function tokenUrl(owner) {
+    return 'https://github.com/settings/personal-access-tokens/new?name=' + encodeURIComponent("Cat's Eye admin") +
+      '&description=' + encodeURIComponent("Notices and banners from the Cat's Eye admin window") +
+      '&target_name=' + encodeURIComponent(owner) + '&expires_in=366&contents=write';
+  }
+
+  // ---------- state ----------
+  var api = null, box = null, tab = 'notice', token = null, kept = false, keybox = null, doc = null, sha = '';
+  var busy = false, msg = '', msgBad = false, form = null, stats = null, stopStats = null, pick = null;
+
+  function L() { return S[api && api.lang() === 'ko' ? 'ko' : 'en']; }
+  function f(s) { var a = arguments; return String(s).replace(/\{(\d)\}/g, function (m, i) { return a[+i + 1] != null ? a[+i + 1] : m; }); }
+  function esc(s) { return api.esc(s); }
+  function ready() { return !!token; }
+  function owner() { return api.repo.split('/')[0]; }
+  function rawBase() { return 'https://raw.githubusercontent.com/' + api.repo + '/main/'; }
+  function session(v) {
+    try { if (v) sessionStorage.setItem(SESSION, v); else if (v === null) sessionStorage.removeItem(SESSION); return sessionStorage.getItem(SESSION); } catch (e) { return null; }
+  }
+  function keep(t, remember) {
+    token = t; kept = !!remember;
+    if (remember) { api.save('admin', { token: t }); session(null); } else { api.save('admin', null); session(t); }
+  }
+  function lock(text) {
+    token = null; kept = false; doc = null; sha = ''; form = null;
+    api.save('admin', null); session(null); endStats();
+    msg = text || L().locked; msgBad = !!text;
+    if (!keybox) fetchKeybox().then(function (k) { keybox = k; paint(); }, function () { keybox = false; paint(); });
+  }
+
+  function gh(path, opt) {
+    opt = opt || {};
+    var t = opt.anon ? null : opt.token || token, h = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (t) h.Authorization = 'Bearer ' + t;
+    if (opt.body) h['Content-Type'] = 'application/json';
+    return fetch(API + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store', referrerPolicy: 'no-referrer' })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) { var e = new Error((j && j.message) || 'HTTP ' + r.status); e.status = r.status; throw e; }
+          return j;
+        });
+      });
+  }
+  function expired(e) {   // the token was revoked or ran out: back to the password screen
+    if (e && e.status === 401 && token) { lock(L().expired); busy = false; paint(); return true; }
+    return false;
+  }
+  function repo() { return '/repos/' + api.repo; }
+  function readFile(ref) {
+    return gh(repo() + '/contents/' + FILE + '?ref=' + encodeURIComponent(ref)).then(function (j) {
+      return { sha: j.sha, doc: JSON.parse(b64utf8(j.content)) };
+    });
+  }
+  // the sealed token, readable without a login once the repository is public
+  function fetchKeybox() {
+    return gh(repo() + '/contents/' + KEYFILE, { anon: true }).then(function (j) { return JSON.parse(b64utf8(j.content)); }, function (e) {
+      if (e.status === 404) return false;
+      return fetch(rawBase() + KEYFILE, { cache: 'no-store', referrerPolicy: 'no-referrer' }).then(function (r) {
+        if (r.status === 404) return false;
+        if (!r.ok) throw e;
+        return r.json();
+      });
+    });
+  }
+  function load() {
+    busy = true; msg = L().loading; msgBad = false; paint();
+    return gh(repo() + '/git/ref/heads/main').then(function (r) {
+      return readFile(r.object.sha);
+    }).then(function (x) {
+      doc = x.doc; sha = x.sha;
+      if (!Array.isArray(doc.items)) doc.items = [];
+      if (!Array.isArray(doc.notices)) doc.notices = [];
+      busy = false; msg = ''; paint();
+    }, function (e) { if (expired(e)) return; busy = false; msg = f(L().loadFail, e.message); msgBad = true; paint(); });
+  }
+  // one commit on main by the site identity; check(base) may refuse before anything is written
+  function push(entries, message, check, tok) {
+    var base, o = function (x) { x = x || {}; if (tok) x.token = tok; return x; };
+    return gh(repo() + '/git/ref/heads/main', o()).then(function (r) {
+      base = r.object.sha;
+      return check ? check(base) : null;
+    }).then(function () {
+      return gh(repo() + '/git/commits/' + base, o());
+    }).then(function (c) {
+      return Promise.all(entries.map(function (x) {
+        if (x.text != null) return { path: x.path, mode: '100644', type: 'blob', content: x.text };
+        return gh(repo() + '/git/blobs', o({ method: 'POST', body: { content: x.b64, encoding: 'base64' } })).then(function (bl) {
+          return { path: x.path, mode: '100644', type: 'blob', sha: bl.sha };
+        });
+      })).then(function (tree) {
+        return gh(repo() + '/git/trees', o({ method: 'POST', body: { base_tree: c.tree.sha, tree: tree } }));
+      });
+    }).then(function (t) {
+      var who = Object.assign({ date: new Date().toISOString() }, AUTHOR);
+      return gh(repo() + '/git/commits', o({ method: 'POST', body: { message: message, tree: t.sha, parents: [base], author: who, committer: who } }));
+    }).then(function (c) {
+      return gh(repo() + '/git/refs/heads/main', o({ method: 'PATCH', body: { sha: c.sha, force: false } }));
+    });
+  }
+  // banners.json and an optional picture; refused when the file moved since it was read
+  function commit(next, message, extra) {
+    busy = true; msg = L().saving; msgBad = false; paint();
+    var entries = [{ path: FILE, text: serialize(next) }];
+    if (extra) entries.push({ path: extra.path, b64: extra.b64 });
+    return push(entries, message, function (base) {
+      return readFile(base).then(function (x) { if (x.sha !== sha) { var e = new Error('conflict'); e.conflict = true; throw e; } });
+    }).then(function () {
+      form = null; pick = null;
+      return load().then(function () { msg = L().saved; msgBad = false; paint(); });
+    }, function (e) {
+      if (expired(e)) return;
+      busy = false;
+      if (e.conflict || e.status === 422) return load().then(function () { msg = L().conflict; msgBad = true; paint(); });
+      msg = f(L().saveFail, e.message); msgBad = true; paint();
+    });
+  }
+
+  // ---------- painting ----------
+  function capture() {   // typed values survive a repaint (busy state, errors, picture preview)
+    var el = box.querySelector('[data-adm-form="notice"], [data-adm-form="banner"]');
+    if (el && form) form.draft = readForm(el);
+  }
+  function paintMsg() {
+    var m = box.querySelector('.adm-msg');
+    m.textContent = msg; m.classList.toggle('bad', msgBad); m.hidden = !msg;
+  }
+  function paint() {
+    if (!box || box.hidden) return;
+    capture();
+    var T = L(), h = '';
+    var tabs = [['notice', T.tNotice], ['banner', T.tBanner], ['stats', T.tStats], ['set', T.tSet]];
+    box.querySelector('.adm-tabs').innerHTML = ready() ? tabs.map(function (x) {
+      return '<button type="button" role="tab" data-adm-tab="' + x[0] + '" aria-selected="' + (tab === x[0]) + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + esc(x[1]) + '</button>';
+    }).join('') : '';
+    if (!ready()) h = lockedHtml();
+    else if (tab === 'set') h = setHtml();
+    else if (tab === 'stats') h = statsHtml();
+    else if (!doc) h = '';
+    else if (form) h = form.kind === 'notice' ? noticeForm() : bannerForm();
+    else h = tab === 'notice' ? noticeList() : bannerList();
+    var body = box.querySelector('.adm-body');
+    body.innerHTML = h;
+    body.querySelectorAll('button, input, textarea, select').forEach(function (el) { if (busy && !el.closest('.adm-keep')) el.disabled = true; });
+    paintMsg();
+  }
+  function setupForm(T) {
+    var steps = T.setupSteps.map(function (x) { return '<li>' + esc(f(x, owner(), api.repo.split('/')[1])) + '</li>'; }).join('');
+    return '<ol class="adm-help">' + steps + '</ol><p><a href="' + esc(tokenUrl(owner())) + '" target="_blank" rel="noopener noreferrer">' + esc(T.tokenLink) + '</a></p>' +
+      '<form class="adm-form" data-adm-form="setup">' +
+      '<label>' + esc(T.tokenField) + '<input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required></label>' +
+      '<label>' + esc(T.pwNew) + '<input type="password" name="pw" autocomplete="new-password" minlength="' + PW_MIN + '" required></label>' +
+      '<label>' + esc(T.pwAgain) + '<input type="password" name="pw2" autocomplete="new-password" minlength="' + PW_MIN + '" required></label>' +
+      '<label class="check"><input type="checkbox" name="remember"> ' + esc(T.remember) + '</label>' +
+      '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.setupGo) + '</button></div></form>' +
+      '<p class="note">' + esc(T.keyNote) + '</p>';
+  }
+  function lockedHtml() {
+    var T = L();
+    if (keybox === null) return '<p>' + esc(T.keyLoading) + '</p>';
+    var h = '';
+    if (keybox) {
+      h += '<form class="adm-form" data-adm-form="unlock"><label>' + esc(T.pw) +
+        '<input type="password" name="pw" autocomplete="current-password" required></label>' +
+        '<label class="check"><input type="checkbox" name="remember"> ' + esc(T.remember) + '</label>' +
+        '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.unlockGo) + '</button></div></form>';
+    } else h += '<p>' + esc(T.noKey) + '</p>';
+    return h + '<details class="adm-more"' + (keybox ? '' : ' open') + '><summary>' + esc(T.setupHead) + '</summary>' + setupForm(T) + '</details>';
+  }
+  function setHtml() {
+    var T = L();
+    return '<p>' + esc(kept ? T.setRemember : T.setSession) + '</p>' +
+      '<div class="adm-acts"><button type="button" class="bad" data-adm="lock">' + esc(T.lock) + '</button></div>' +
+      '<h3>' + esc(T.pwHead) + '</h3><form class="adm-form" data-adm-form="pw">' +
+      '<label>' + esc(T.pwNew) + '<input type="password" name="pw" autocomplete="new-password" minlength="' + PW_MIN + '" required></label>' +
+      '<label>' + esc(T.pwAgain) + '<input type="password" name="pw2" autocomplete="new-password" minlength="' + PW_MIN + '" required></label>' +
+      '<div class="adm-acts"><button type="submit">' + esc(T.pwGo) + '</button></div></form>' +
+      '<h3>' + esc(T.setupHead) + '</h3>' + setupForm(T);
+  }
+  function pickText(x) {
+    if (!x) return '';
+    if (typeof x === 'string') return x;
+    var l = api.lang();
+    return x[l] || x.en || x.ko || x[Object.keys(x)[0]] || '';
+  }
+  function meta(x) {
+    var T = L();
+    var st = state(x);
+    return '<span class="adm-st ' + st + '">' + esc(T[st]) + '</span> · ' + esc(x.langs && x.langs.length ? x.langs.join(', ') : T.stAll) +
+      ' · ' + esc(x.from || x.until ? (x.from || '…') + ' ~ ' + (x.until || '…') : T.stEver) +
+      (x.url ? ' · <span class="adm-url">' + esc(x.url) + '</span>' : x.channel ? ' · ' + esc(x.channel) : '');
+  }
+  function rowActs(kind, i, n, x) {
+    var T = L();
+    return '<div class="adm-row-acts">' +
+      (kind === 'banner' ? '<button type="button" data-adm="' + (x.hidden ? 'show' : 'hide') + '" data-i="' + i + '">' + esc(x.hidden ? T.show : T.hide) + '</button>' : '') +
+      '<button type="button" data-adm="edit" data-i="' + i + '">' + esc(T.edit) + '</button>' +
+      (i > 0 ? '<button type="button" data-adm="up" data-i="' + i + '">' + esc(T.up) + '</button>' : '') +
+      '<button type="button" class="bad" data-adm="del" data-i="' + i + '">' + esc(T.del) + '</button></div>';
+  }
+  function noticeList() {
+    var T = L(), list = doc.notices;
+    return '<div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newNotice) + '</button></div>' +
+      (list.length ? '<ul class="adm-list">' + list.map(function (n, i) {
+        var text = pickText(n.text);
+        return '<li><div class="adm-row-main"><b>' + esc(pickText(n.title) || n.id) + '</b><span class="note">' + esc(n.id) + '</span>' +
+          (n.img ? '<span class="note">' + esc(n.img) + '</span>' : '<p class="adm-prev">' + esc(text.length > 160 ? text.slice(0, 160) + '…' : text) + '</p>') +
+          '<span class="note">' + meta(n) + '</span></div>' + rowActs('notice', i, list.length, n) + '</li>';
+      }).join('') + '</ul>' : '<p class="note">' + esc(T.none) + '</p>');
+  }
+  function bannerList() {
+    var T = L(), list = doc.items;
+    return '<div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newBanner) + '</button></div>' +
+      (list.length ? '<ul class="adm-list">' + list.map(function (b, i) {
+        return '<li' + (b.hidden ? ' class="off"' : '') + '><div class="adm-row-main"><img class="adm-ban" src="' + esc(rawBase() + b.img) + '" alt="' + esc(b.name) + '" loading="lazy">' +
+          '<b>' + esc(b.name) + '</b><span class="note">' + meta(b) + '</span></div>' + rowActs('banner', i, list.length, b) + '</li>';
+      }).join('') + '</ul>' : '<p class="note">' + esc(T.none) + '</p>');
+  }
+  function langBoxes(sel) {
+    return '<fieldset class="adm-langs"><legend>' + esc(L().fLangs) + '</legend>' + LANGS.map(function (l) {
+      return '<label><input type="checkbox" name="langs" value="' + l + '"' + (sel && sel.indexOf(l) >= 0 ? ' checked' : '') + '> ' + l + '</label>';
+    }).join('') + '</fieldset>';
+  }
+  function dates(x) {
+    var T = L(), from = x.hidden && x.keptFrom ? x.keptFrom : x.from, until = x.hidden ? x.keptUntil : x.until;
+    return '<div class="adm-dates"><label>' + esc(T.fFrom) + '<input type="date" name="from" value="' + esc(from || '') + '"></label>' +
+      '<label>' + esc(T.fUntil) + '<input type="date" name="until" value="' + esc(until || '') + '"></label></div>';
+  }
+  function langFields(x, l) {
+    var T = L(), title = x.title && typeof x.title === 'object' ? x.title[l] : l === 'en' ? x.title : '';
+    var text = x.text && typeof x.text === 'object' ? x.text[l] : l === 'en' ? x.text : '';
+    return '<div class="adm-lang"><span class="adm-lang-k">' + l + '</span>' +
+      '<input type="text" name="title-' + l + '" maxlength="' + TITLE_MAX + '" placeholder="' + esc(T.fTitle) + '" value="' + esc(title || '') + '">' +
+      '<textarea name="text-' + l + '" rows="' + (l === 'ko' || l === 'en' ? 5 : 3) + '" maxlength="' + TEXT_MAX + '" placeholder="' + esc(T.fText) + '">' + esc(text || '') + '</textarea></div>';
+  }
+  function noticeForm() {
+    var T = L(), x = form.draft || (form.i >= 0 ? doc.notices[form.i] : {});
+    return '<form class="adm-form" data-adm-form="notice">' + langFields(x, 'ko') + langFields(x, 'en') +
+      '<details class="adm-more"><summary>' + esc(T.fMore) + '</summary>' + ['ru', 'ja', 'de', 'es', 'fr'].map(function (l) { return langFields(x, l); }).join('') + '</details>' +
+      '<label>' + esc(T.fUrl) + '<input type="url" name="url" value="' + esc(x.url || '') + '"></label>' + langBoxes(x.langs) + dates(x) +
+      (form.i >= 0 ? '<label class="check"><input type="checkbox" name="renew"' + (x.renew ? ' checked' : '') + '> ' + esc(T.fRenew) + '</label>' : '') +
+      '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.save) + '</button><button type="button" data-adm="cancel">' + esc(T.cancel) + '</button></div></form>';
+  }
+  function bannerForm() {
+    var T = L(), old = form.i >= 0 ? doc.items[form.i] : {}, x = form.draft || old;
+    return '<form class="adm-form" data-adm-form="banner">' +
+      '<label>' + esc(T.fName) + '<input type="text" name="name" maxlength="' + TITLE_MAX + '" value="' + esc(x.name || '') + '" required></label>' +
+      '<label>' + esc(T.fImg) + '<input type="file" name="img" accept="image/png,image/jpeg,image/webp,image/gif"></label>' +
+      (old.img ? '<p class="note">' + esc(T.fImgKeep) + '</p>' : '') +
+      '<img class="adm-ban adm-pick" alt="" src="' + esc(pick ? pick.url : old.img ? rawBase() + old.img : '') + '"' + (pick || old.img ? '' : ' hidden') + '>' +
+      (pick && pick.warn ? '<p class="note adm-warn">' + esc(pick.warn) + '</p>' : '') +
+      '<label>' + esc(T.fUrl) + '<input type="url" name="url" value="' + esc(x.url || '') + '"></label>' +
+      '<label>' + esc(T.fChannel) + '<input type="text" name="channel" maxlength="60" value="' + esc(x.channel || '') + '"></label>' +
+      langBoxes(x.langs) + dates(x) +
+      '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.save) + '</button><button type="button" data-adm="cancel">' + esc(T.cancel) + '</button></div></form>';
+  }
+  function bars(obj, label) {
+    var keys = Object.keys(obj).sort(function (a, b) { return obj[b] - obj[a] || (a < b ? -1 : 1); }), max = keys.length ? obj[keys[0]] : 1;
+    return '<h3>' + esc(label) + '</h3><ul class="adm-bars">' + keys.map(function (k) {
+      return '<li><span>' + esc(k === 'web' || k === 'app' ? L()[k] : k) + '</span><i style="width:' + Math.round(obj[k] / max * 100) + '%"></i><b>' + obj[k] + '</b></li>';
+    }).join('') + '</ul>';
+  }
+  function statsHtml() {
+    var T = L(), n = api.online ? api.online() : null;
+    var h = '<p class="note">' + esc(T.sNote) + '</p>';
+    if (n != null) h += '<p>' + esc(f(T.sCounter, n)) + '</p>';
+    if (!stats || !stats.live) return h + '<p>' + esc(T.sWait) + '</p>';
+    var t = tally(stats.rows);
+    return h + '<p class="adm-total">' + esc(f(T.sHead, t.total)) + '</p>' + (t.total ? bars(t.app, T.sApp) + bars(t.lang, T.sLang) + bars(t.ver, T.sVer) : '');
+  }
+
+  // ---------- actions ----------
+  function setTab(x) {
+    tab = x; form = null; pick = null; msg = '';
+    if (tab === 'stats') startStats(); else endStats();
+    if ((tab === 'notice' || tab === 'banner') && !doc && !busy) { load(); return; }
+    paint();
+  }
+  function startStats() {
+    if (stopStats || !api.draw || !api.draw.watchStats) return;
+    stopStats = api.draw.watchStats(function (s) { stats = s; if (tab === 'stats') paint(); });
+  }
+  function endStats() { if (stopStats) { stopStats(); stopStats = null; stats = null; } }
+  function pwError(pw, pw2) {
+    var T = L();
+    if (pw.length < PW_MIN) return T.ePwShort;
+    if (pw !== pw2) return T.ePwSame;
+    return '';
+  }
+  function sealAndPush(tok, pw, message) {
+    msg = L().sealing; msgBad = false; paintMsg();
+    return seal(tok, pw).then(function (bx) {
+      return push([{ path: KEYFILE, text: JSON.stringify(bx, null, 1) + '\n' }], message, null, tok).then(function () { keybox = bx; });
+    });
+  }
+  function setup(el) {
+    var T = L(), tok = String(el.elements.token.value || '').trim(), pw = el.elements.pw.value, e = pwError(pw, el.elements.pw2.value);
+    var remember = el.elements.remember.checked;
+    if (!tok) return;
+    if (e) { msg = e; msgBad = true; paintMsg(); return; }
+    busy = true; msg = T.checking; msgBad = false; paint();
+    gh(repo(), { token: tok }).then(function (j) {
+      if (!j.permissions || !j.permissions.push) { var x = new Error(f(T.noPush, api.repo)); x.mine = true; throw x; }
+      return sealAndPush(tok, pw, 'Admin key');
+    }).then(function () {
+      keep(tok, remember);
+      busy = false; tab = 'notice';
+      return load().then(function () { msg = T.setupDone; msgBad = false; paint(); });
+    }, function (x) {
+      busy = false;
+      msg = x.mine ? x.message : x.status === 401 || x.status === 403 || x.status === 404 ? f(T.noRepo, api.repo) : f(T.saveFail, x.message);
+      msgBad = true; paint();
+    });
+  }
+  function unlock(el) {
+    var T = L(), pw = el.elements.pw.value, remember = el.elements.remember.checked;
+    if (!pw || !keybox) return;
+    busy = true; msg = T.opening; msgBad = false; paint();
+    unseal(keybox, pw).then(function (tok) {
+      keep(tok, remember);
+      busy = false; msg = ''; tab = 'notice';
+      load();
+    }, function () { busy = false; msg = T.pwBad; msgBad = true; paint(); });
+  }
+  function changePw(el) {
+    var T = L(), pw = el.elements.pw.value, e = pwError(pw, el.elements.pw2.value);
+    if (e) { msg = e; msgBad = true; paintMsg(); return; }
+    busy = true; paint();
+    sealAndPush(token, pw, 'Admin password').then(function () {
+      busy = false; msg = T.pwDone; msgBad = false; paint();
+    }, function (x) { if (expired(x)) return; busy = false; msg = f(T.saveFail, x.message); msgBad = true; paint(); });
+  }
+  function readForm(el) {
+    var o = { title: {}, text: {}, langs: [] };
+    Array.prototype.forEach.call(el.elements, function (x) {
+      if (!x.name || x.type === 'file' || x.type === 'submit' || x.type === 'button') return;
+      var m = /^(title|text)-([a-z]{2})$/.exec(x.name);
+      if (m) o[m[1]][m[2]] = x.value;
+      else if (x.name === 'langs') { if (x.checked) o.langs.push(x.value); }
+      else if (x.type === 'checkbox') o[x.name] = x.checked;
+      else o[x.name] = x.value;
+    });
+    return o;
+  }
+  function submitNotice(el) {
+    var o = readForm(el), old = form.i >= 0 ? doc.notices[form.i] : null;
+    o.id = old && old.id;
+    var r = cleanNotice(o, L());
+    if (r.error) { msg = r.error; msgBad = true; paintMsg(); return; }
+    if (old && old.img) r.notice.img = old.img;
+    var next = JSON.parse(JSON.stringify(doc));
+    if (old) next.notices[form.i] = r.notice; else next.notices.unshift(r.notice);
+    commit(next, 'Notice: ' + r.notice.id);
+  }
+  function submitBanner(el) {
+    var o = readForm(el), old = form.i >= 0 ? doc.items[form.i] : null, extra = null;
+    if (pick) {
+      o.img = IMG_DIR + slug(o.name) + '-' + Math.floor(Date.now() / 1000).toString(36) + '.' + pick.type;
+      extra = { path: o.img, b64: pick.b64 };
+    } else o.img = old && old.img;
+    var r = cleanBanner(o, L());
+    if (r.error) { msg = r.error; msgBad = true; paintMsg(); return; }
+    if (old && old.hidden) r.banner = hideBanner(r.banner);
+    var next = JSON.parse(JSON.stringify(doc));
+    if (old) next.items[form.i] = r.banner; else next.items.push(r.banner);
+    commit(next, 'Banner: ' + r.banner.name, extra);
+  }
+  function onFile(input) {
+    var T = L(), file = input.files && input.files[0];
+    if (pick && pick.url) URL.revokeObjectURL(pick.url);
+    pick = null;
+    if (!file) { paint(); return; }
+    msg = ''; paintMsg();
+    if (file.size > IMG_MAX) { msg = T.eImgBig; msgBad = true; input.value = ''; paintMsg(); return; }
+    file.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf), type = sniff(bytes);
+      if (!type) { msg = T.eImgType; msgBad = true; input.value = ''; paintMsg(); return; }
+      var url = URL.createObjectURL(new Blob([bytes], { type: 'image/' + (type === 'jpg' ? 'jpeg' : type) }));
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, hh = img.naturalHeight;
+        pick = { type: type, b64: bytesB64(bytes), url: url, warn: w === 1200 && hh === 200 ? '' : Math.abs(w / hh - 6) > 0.15 ? f(T.wRatio, w, hh) : '' };
+        msg = ''; paint();
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); msg = T.eImgType; msgBad = true; input.value = ''; paintMsg(); };
+      img.src = url;
+    });
+  }
+  function onClick(e) {
+    var t = e.target.closest('[data-adm-tab], [data-adm]');
+    if (!t || busy) return;
+    if (t.hasAttribute('data-adm-tab')) { setTab(t.getAttribute('data-adm-tab')); return; }
+    var a = t.getAttribute('data-adm'), i = +t.getAttribute('data-i'), list = tab === 'banner' ? 'items' : 'notices', next;
+    if (a === 'close') { close(); return; }
+    if (a === 'lock') { lock(); paint(); return; }
+    if (a === 'new') { form = { kind: tab, i: -1 }; pick = null; msg = ''; paint(); return; }
+    if (a === 'edit') { form = { kind: tab, i: i }; pick = null; msg = ''; paint(); return; }
+    if (a === 'cancel') { form = null; pick = null; msg = ''; paint(); return; }
+    if (!doc || !doc[list][i]) return;
+    next = JSON.parse(JSON.stringify(doc));
+    var x = next[list][i], name = list === 'items' ? x.name : pickText(x.title) || x.id;
+    if (a === 'up') { next[list] = move(next[list], i, -1); commit(next, (list === 'items' ? 'Banner order: ' : 'Notice order: ') + name); }
+    else if (a === 'hide') { next.items[i] = hideBanner(x); commit(next, 'Banner hidden: ' + name); }
+    else if (a === 'show') { next.items[i] = showBanner(x); commit(next, 'Banner shown: ' + name); }
+    else if (a === 'del' && root.confirm(f(L().delAsk, name))) { next[list].splice(i, 1); commit(next, (list === 'items' ? 'Banner removed: ' : 'Notice removed: ') + name); }
+  }
+  function onSubmit(e) {
+    var el = e.target.closest('[data-adm-form]');
+    if (!el) return;
+    e.preventDefault();
+    if (busy) return;
+    var k = el.getAttribute('data-adm-form');
+    if (k === 'unlock') unlock(el);
+    else if (k === 'setup') setup(el);
+    else if (k === 'pw') changePw(el);
+    else if (k === 'notice') submitNotice(el);
+    else if (k === 'banner') submitBanner(el);
+  }
+
+  // ---------- window ----------
+  function build() {
+    box = document.createElement('div');
+    box.className = 'adm'; box.id = 'admin'; box.hidden = true;
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'admT');
+    box.innerHTML = '<div class="adm-win"><header class="adm-head"><h2 id="admT"></h2><button type="button" class="adm-x" data-adm="close"></button></header>' +
+      '<nav class="adm-tabs" role="tablist"></nav><p class="adm-msg" role="status" hidden></p><div class="adm-body"></div></div>';
+    document.body.appendChild(box);
+    box.addEventListener('click', function (e) { if (e.target === box) close(); else onClick(e); });
+    box.addEventListener('submit', onSubmit);
+    box.addEventListener('change', function (e) { if (e.target.name === 'img' && e.target.type === 'file') onFile(e.target); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box && !box.hidden) close(); });
+  }
+  function labels() {
+    var T = L();
+    box.querySelector('#admT').textContent = T.title;
+    var x = box.querySelector('.adm-x');
+    x.textContent = '×'; x.setAttribute('aria-label', T.close); x.title = T.close;
+  }
+  function open() {
+    if (!api) return;
+    if (!box) build();
+    labels();
+    box.hidden = false;
+    msg = ''; form = null; pick = null;
+    if (!ready()) {
+      keybox = null; paint();
+      fetchKeybox().then(function (k) { keybox = k; paint(); }, function (e) { keybox = false; msg = f(L().loadFail, e.message); msgBad = true; paint(); });
+      return;
+    }
+    if (tab !== 'set' && tab !== 'stats' && !doc) { load(); return; }
+    if (tab === 'stats') startStats();
+    paint();
+  }
+  function close() {
+    if (!box) return;
+    box.hidden = true; endStats();
+    if (pick && pick.url) URL.revokeObjectURL(pick.url);
+    pick = null; form = null;
+  }
+  function init(a) {
+    api = a;
+    var c = api.load('admin', null);
+    if (c && typeof c.token === 'string' && c.token) { token = c.token; kept = true; }
+    else token = session() || null;
+  }
+
+  var X = {
+    init: init, open: open, close: close, ready: ready, setLang: function () { if (box && !box.hidden) { labels(); paint(); } },
+    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state,
+    tally: tally, move: move, sniff: sniff, slug: slug, serialize: serialize, utf8b64: utf8b64, b64utf8: b64utf8,
+    seal: seal, unseal: unseal, tokenUrl: tokenUrl, S: S
+  };
+  if (typeof module === 'object' && module.exports) module.exports = X;
+  else root.WCAdmin = X;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,228 @@
+/* My assets and wallet over every logged-in character, read from ESI with the scopes in SCOPES (asked once from the
+   Market tab, then on every later login). window.WCAssets; used by the map's asset layer and the Market tab.
+   Assets: every page of /characters/{id}/assets/; an item inside a container or ship counts at the place of the
+   outermost one. Places: NPC stations (api.stations), structures (/universe/structures/{id}/, needs docking access
+   and the structures scope; kept in wcmap:structs for 7 days, a refusal for a day), solar systems (items in space).
+   Value: CCP's average price from /markets/prices/ (else the adjusted price); blueprint copies count 0.
+   Wallet: balance and the market transactions ESI keeps (/wallet/transactions/, about 30 days).
+   Requests go to esi.evetech.net only. */
+(function (root) {
+  'use strict';
+  var SCOPES = ['esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1', 'esi-universe.read_structures.v1'];
+  var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/sso.js
+  var TTL = 5 * 60e3, PRICE_TTL = 3600e3, ST_KEY = 'wcmap:structs', ST_OK = 7 * 864e5, ST_BAD = 864e5, ST_MAX = 60, ST_KEEP = 400;
+  var PAGES_MAX = 60, PAR = 3;
+  var api = null, subs = [], last = null, run = null, wal = null, walRun = null;
+  var prices = null, pricesAt = 0, priceReq = null, nameOf = {}, nameReq = null;
+
+  function sso() { return api && api.sso ? api.sso() : null; }
+  function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
+  function byValue(a, b) { return b.value - a.value; }
+
+  // runs promise-returning jobs n at a time; a failed job leaves {err} in its slot
+  function pool(jobs, n) {
+    var i = 0, out = new Array(jobs.length);
+    function next() {
+      if (i >= jobs.length) return Promise.resolve();
+      var k = i++;
+      return Promise.resolve().then(jobs[k]).then(function (v) { out[k] = v; }, function (e) { out[k] = { err: e }; }).then(next);
+    }
+    var w = [];
+    for (var j = 0; j < Math.min(n, jobs.length); j++) w.push(next());
+    return Promise.all(w).then(function () { return out; });
+  }
+  function pages(A, path, id) {
+    return A.esi(path, { char: id }).then(function (r) {
+      var n = Math.min(+r.pages || 1, PAGES_MAX), rest = [];
+      for (var p = 2; p <= n; p++) rest.push(function (p) { return function () { return A.esi(path + '?page=' + p, { char: id }).then(function (x) { return x.body; }); }; }(p));
+      return pool(rest, PAR).then(function (more) {
+        var all = Array.isArray(r.body) ? r.body.slice() : [];
+        more.forEach(function (b) { if (b && b.err) throw b.err; if (Array.isArray(b)) all = all.concat(b); });
+        return all;
+      });
+    });
+  }
+
+  function loadPrices() {
+    if (prices && Date.now() - pricesAt < PRICE_TTL) return Promise.resolve(prices);
+    if (!priceReq) {
+      priceReq = fetch(ESI + '/markets/prices/?' + DS).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); })
+        .then(function (list) {
+          var m = {};
+          (Array.isArray(list) ? list : []).forEach(function (x) { var v = +x.average_price || +x.adjusted_price; if (v > 0) m[x.type_id] = v; });
+          prices = m; pricesAt = Date.now(); priceReq = null;
+          return m;
+        }, function (e) { priceReq = null; if (prices) return prices; throw e; });
+    }
+    return priceReq;
+  }
+
+  function stRead() { try { var v = JSON.parse(localStorage.getItem(ST_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
+  function stWrite(c) {
+    var ids = Object.keys(c).sort(function (a, b) { return (c[b].at || 0) - (c[a].at || 0); }).slice(0, ST_KEEP), v = {};
+    ids.forEach(function (id) { v[id] = c[id]; });
+    try { localStorage.setItem(ST_KEY, JSON.stringify(v)); } catch (e) { /* storage off */ }
+  }
+  // need: structure id -> character id that has something there; resolves the cache {id: {n, s, at} | {bad, at}}
+  function structures(A, need) {
+    var c = stRead(), now = Date.now();
+    var todo = Object.keys(need).filter(function (id) {
+      var x = c[id];
+      return (!x || now - (+x.at || 0) > (x.bad ? ST_BAD : ST_OK)) && A.has(SCOPES[2], need[id]);
+    }).slice(0, ST_MAX);
+    if (!todo.length) return Promise.resolve(c);
+    return pool(todo.map(function (id) {
+      return function () {
+        return A.esi('/universe/structures/' + id + '/', { char: need[id] }).then(function (r) {
+          var b = r.body || {};
+          c[id] = { n: String(b.name || '').slice(0, 120), s: +b.solar_system_id || 0, at: Date.now() };
+        }, function (e) { if (e && (e.status === 403 || e.status === 404)) c[id] = { bad: 1, at: Date.now() }; });
+      };
+    }), 2).then(function () { stWrite(c); return c; });
+  }
+  function structName(id) { var x = stRead()[id]; return x && !x.bad ? { sys: x.s, name: x.n } : null; }
+
+  function placeKind(loc) {
+    if (loc >= 60000000 && loc < 64000000) return 'st';
+    if (loc >= 30000000 && loc < 33000000) return 'sys';
+    if (loc > 1e12) return 'str';
+    return 'other';
+  }
+  // res: [{c: {id, name}, state, rows}], pr: type id -> price; the places are filled in by finish()
+  function gather(res, pr) {
+    var places = {}, need = {}, out = { at: Date.now(), chars: [], places: [], bySys: {}, total: 0, priced: !!pr };
+    pr = pr || {};
+    res.forEach(function (r) {
+      var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0 };
+      out.chars.push(ch);
+      if (r.state !== 'ok') return;
+      var byItem = {};
+      r.rows.forEach(function (x) { byItem[x.item_id] = x; });
+      r.rows.forEach(function (x) {
+        var loc = x.location_id, n = 0;
+        while (byItem[loc] && n++ < 12) loc = byItem[loc].location_id;
+        var kind = placeKind(loc), key = kind + ':' + loc;
+        if (kind === 'str' && !need[loc]) need[loc] = r.c.id;
+        var p = places[key] || (places[key] = { key: key, kind: kind, loc: loc, sys: 0, name: '', value: 0, count: 0, types: {} });
+        var bpc = !!x.is_blueprint_copy, q = +x.quantity || 0, v = bpc ? 0 : (pr[x.type_id] || 0) * q, tk = x.type_id + (bpc ? 'c' : '');
+        var it = p.types[tk] || (p.types[tk] = { type: x.type_id, bpc: bpc, qty: 0, value: 0, chars: {} });
+        it.qty += q; it.value += v; it.chars[r.c.id] = (it.chars[r.c.id] || 0) + q;
+        p.value += v; p.count++; ch.value += v; ch.items++;
+      });
+    });
+    return { out: out, places: places, need: need };
+  }
+  function finish(g, stSys, sc) {
+    var out = g.out;
+    Object.keys(g.places).forEach(function (k) {
+      var p = g.places[k];
+      if (p.kind === 'st') { var s = stSys(p.loc); if (s) { p.sys = s.sys; p.name = s.name; } }
+      else if (p.kind === 'sys') p.sys = p.loc;
+      else if (p.kind === 'str') { var x = sc[p.loc]; if (x && !x.bad) { p.sys = x.s; p.name = x.n; } }
+      p.items = Object.keys(p.types).map(function (t) { return p.types[t]; }).sort(byValue);
+      delete p.types;
+      out.places.push(p);
+      out.total += p.value;
+      if (p.sys) out.bySys[p.sys] = (out.bySys[p.sys] || 0) + p.value;
+    });
+    out.places.sort(byValue);
+    out.chars.sort(byValue);
+    return out;
+  }
+
+  function charState(A, c, scope) {
+    if (c.bad) return 'bad';
+    return A.has(scope, c.id) ? 'ok' : 'scope';
+  }
+  // the logged-in characters a result was read for; a login, logout or expiry makes it stale
+  function idsKey(A) { return A.chars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join(); }
+  function fresh(x) { var A = sso(); return !!x && !!A && Date.now() - x.at <= TTL && idsKey(A) === x.ids; }
+
+  // every logged-in character's assets; resolves null when nobody is logged in
+  function load(force) {
+    var A = sso();
+    if (!A || !A.chars().length) return Promise.resolve(null);
+    if (!force && fresh(last)) return Promise.resolve(last);
+    if (run) return run;
+    var key = idsKey(A);
+    run = Promise.all([api.stations(), loadPrices().catch(function () { return null; })]).then(function (pre) {
+      return pool(A.chars().map(function (c) {
+        return function () {
+          var stt = charState(A, c, SCOPES[0]);
+          if (stt !== 'ok') return { c: c, state: stt };
+          return pages(A, '/characters/' + c.id + '/assets/', c.id).then(function (rows) { return { c: c, state: 'ok', rows: rows }; },
+            function (e) { return { c: c, state: e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err' }; });
+        };
+      }), 2).then(function (res) {
+        var g = gather(res, pre[1]);
+        return structures(A, g.need).then(function (sc) { return finish(g, pre[0], sc); });
+      });
+    }).then(function (sum) { sum.ids = key; last = sum; run = null; emit(); return sum; }, function (e) { run = null; throw e; });
+    return run;
+  }
+
+  // balances and market transactions of every logged-in character, newest first
+  function wallet(force) {
+    var A = sso();
+    if (!A || !A.chars().length) return Promise.resolve(null);
+    if (!force && fresh(wal)) return Promise.resolve(wal);
+    if (walRun) return walRun;
+    var key = idsKey(A);
+    walRun = pool(A.chars().map(function (c) {
+      return function () {
+        var ch = { id: c.id, name: c.name, state: charState(A, c, SCOPES[1]), balance: null };
+        if (ch.state !== 'ok') return ch;
+        return Promise.all([A.esi('/characters/' + c.id + '/wallet/', { char: c.id }), A.esi('/characters/' + c.id + '/wallet/transactions/', { char: c.id })])
+          .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; return ch; },
+            function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; return ch; });
+      };
+    }), 2).then(function (chars) {
+      var tx = [];
+      chars.forEach(function (c) {
+        (c.tx || []).forEach(function (x) {
+          tx.push({ id: x.transaction_id, char: c.id, at: Date.parse(x.date) || 0, type: x.type_id, qty: +x.quantity || 0, price: +x.unit_price || 0,
+            buy: !!x.is_buy, loc: x.location_id, client: x.client_id, personal: !!x.is_personal });
+        });
+        delete c.tx;
+      });
+      tx.sort(function (a, b) { return b.at - a.at || b.id - a.id; });
+      wal = { at: Date.now(), ids: key, chars: chars, tx: tx };
+      walRun = null; emit();
+      return wal;
+    }, function (e) { walRun = null; throw e; });
+    return walRun;
+  }
+
+  // English names of types the item data does not have (/universe/names/, 1000 ids a call)
+  function names(ids) {
+    var todo = ids.filter(function (id) { return id > 0 && nameOf[id] == null; }).slice(0, 1000);
+    if (!todo.length) return Promise.resolve(nameOf);
+    if (nameReq) return nameReq.then(function () { return names(ids); });
+    nameReq = fetch(ESI + '/universe/names/?' + DS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(todo) })
+      .then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); })
+      .then(function (list) { (list || []).forEach(function (x) { nameOf[x.id] = String(x.name || ''); }); }, function () { todo.forEach(function (id) { if (nameOf[id] == null) nameOf[id] = ''; }); })
+      .then(function () { nameReq = null; return nameOf; });
+    return nameReq;
+  }
+
+  // whether any logged-in character still has to log in again with SCOPES
+  function missing() {
+    var A = sso();
+    return !!A && A.chars().some(function (c) { return !c.bad && !A.has(SCOPES[0], c.id); });
+  }
+  function grant() { var A = sso(); return A ? A.login(SCOPES) : Promise.reject(new Error('unavailable')); }
+
+  // opt: {sso: () => WCSSO or null, stations: () => Promise of (station id) => {sys, name} or null}
+  function init(opt) {
+    api = opt;
+    if (root.WCSSO && root.WCSSO.on) root.WCSSO.on(function () { if (last && !fresh(last)) last = null; if (wal && !fresh(wal)) wal = null; emit(); });
+  }
+
+  root.WCAssets = {
+    SCOPES: SCOPES, init: init, load: load, wallet: wallet, names: names, missing: missing, grant: grant,
+    last: function () { return fresh(last) ? last : null; }, structName: structName,
+    on: function (f) { subs.push(f); },
+    gather: gather, finish: finish, placeKind: placeKind
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.WCAssets;
+})(typeof window !== 'undefined' ? window : globalThis);

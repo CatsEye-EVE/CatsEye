@@ -122,7 +122,7 @@
   function restorePage(saved) {
     if (!saved) return { board: 'heat' };
     if (saved.type != null && byType[saved.type] != null) return { item: byType[saved.type] };
-    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board === 'mine' || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
+    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board === 'mine' || ((saved.board === 'assets' || saved.board === 'wallet') && asOk()) || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
     return { board: 'heat' };
   }
 
@@ -414,8 +414,10 @@
     }
   }
   function onClick(e) {
-    var el = e.target.closest('[data-hub],[data-board],[data-item],[data-g],[data-sort],[data-range],[data-act],[data-tab],[data-scope]');
+    var el = e.target.closest('[data-hub],[data-board],[data-item],[data-g],[data-sort],[data-range],[data-act],[data-tab],[data-scope],[data-sys]');
     if (!el) return;
+    if (el.dataset.sys) { if (api.goSys) api.goSys(+el.dataset.sys); return; }
+    if (el.dataset.act && asAct(el.dataset.act, el)) return;
     if (el.dataset.tab) { if (item) { item.tab = st.tab = el.dataset.tab; persist(); renderTab(); } }
     else if (el.dataset.scope) { if (item) { item.scope = st.scope = el.dataset.scope; persist(); renderTab(); } }
     else if (el.dataset.hub) {
@@ -423,7 +425,7 @@
       if (item && st.page && st.page.item != null) { renderHubRows(); renderTrade(); renderTab(); } else renderPage();
       var ma = document.querySelector('.mine-add .note'); if (ma) ma.textContent = t('mine.addAt', hubName(itemHub()));
     }
-    else if (el.dataset.board) { openBoard(el.dataset.board); }
+    else if (el.dataset.board) { if (el.dataset.board === 'assets') asF.sys = 0; openBoard(el.dataset.board); }
     else if (el.dataset.g) { toggleGroup(el); }
     else if (el.dataset.sort) { var k = el.dataset.sort; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = k === 'name' ? 1 : -1; } renderBoardRows(); }
     else if (el.dataset.range) { st.range = +el.dataset.range; persist(); renderItemChart(); }
@@ -462,7 +464,9 @@
     var h = '<div class="mnav-chips"><div class="mnav-list mnav-top"><button type="button" class="mnav-btn' + (cur === 'heat' ? ' on' : '') + '" data-board="heat">▦ ' + esc(t('mkt.ov')) + '</button></div>' +
       '<div class="mnav-h">' + esc(t('mkt.watch')) + '</div><div class="mnav-list">' +
       '<button type="button" class="mnav-btn' + (cur === 'watch' ? ' on' : '') + '" data-board="watch">★ ' + esc(t('mkt.watch')) + ' <span class="ct">' + watch().length + '</span></button>' +
-      '<button type="button" class="mnav-btn' + (cur === 'mine' ? ' on' : '') + '" data-board="mine">◆ ' + esc(t('mine.title')) + ' <span class="ct">' + mineCount() + '</span></button></div>' +
+      '<button type="button" class="mnav-btn' + (cur === 'mine' ? ' on' : '') + '" data-board="mine">◆ ' + esc(t('mine.title')) + ' <span class="ct">' + mineCount() + '</span></button>' +
+      (asOk() ? '<button type="button" class="mnav-btn' + (cur === 'assets' ? ' on' : '') + '" data-board="assets">◈ ' + esc(t('as.title')) + '</button>' +
+        '<button type="button" class="mnav-btn' + (cur === 'wallet' ? ' on' : '') + '" data-board="wallet">⇄ ' + esc(t('wl.title')) + '</button>' : '') + '</div>' +
       '<div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
       QUICK.map(function (q) {
         return '<button type="button" class="mnav-btn' + (cur === 'q:' + q.key ? ' on' : '') + '" data-board="q:' + q.key + '">' + esc(quickName(q)) + '</button>';
@@ -656,6 +660,172 @@
       '<button type="button" class="mbtn" data-act="mineAdd">' + esc(t('mine.add')) + '</button></div>';
   }
   function mineDel(n) { var list = mineManual(); list.splice(n, 1); api.save('mktMine', list); markNav(); renderMine(); }
+
+  // ---------- my assets and market transactions over every logged-in character (app/assets.js) ----------
+  var asF = { q: '', sys: 0 }, asOpen = {}, asIds = '', asSum = null, wlSum = null, wlF = { side: '', char: 0 }, xName = {}, AS_ROWS = 200, WL_ROWS = 300;
+  function asOk() { return !!(window.WCAssets && api && api.sso && api.sso()); }
+  function asChars() { var A = api.sso(); return A ? A.chars() : []; }
+  function asTime(ms) { var d = new Date(ms); return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); }
+  function asHead(title, sub, acts) {
+    return '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(title) + '</h2>' + (sub ? '<div class="msub">' + esc(sub) + '</div>' : '') +
+      (acts ? '<div class="mactions">' + acts + '</div>' : '') + '</div></div>';
+  }
+  function asGrantHtml(chars) {
+    var need = chars.filter(function (c) { return c.state === 'scope'; }).map(function (c) { return c.name; });
+    return need.length ? '<div class="as-need"><p>' + esc(t('as.need', need.join(', '))) + '</p><button type="button" class="mbtn on" data-act="asGrant">' + esc(t('as.grant')) + '</button></div>' : '';
+  }
+  function asChips(chars, val) {
+    return '<div class="as-chars">' + chars.map(function (c) {
+      return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"><b>' + esc(c.name) + '</b> ' + esc(c.state === 'ok' ? val(c) : t('as.st.' + c.state)) + '</span>';
+    }).join('') + '</div>';
+  }
+  function typeLabel(type) {
+    var k = byType[type];
+    return k != null ? itemName(k) : xName[type] || '#' + type;
+  }
+  function typeCell(type, extra) {
+    var k = byType[type];
+    return k != null ? '<button type="button" class="link" data-item="' + k + '">' + icon(k, 32) + esc(itemName(k)) + extra + '</button>'
+      : '<span class="as-plain">' + esc(typeLabel(type)) + extra + '</span>';
+  }
+  // English names of types outside the item data, then paint again
+  function asNames(types, again) {
+    var miss = types.filter(function (x) { return byType[x] == null && xName[x] == null; });
+    if (!miss.length) return;
+    window.WCAssets.names(miss).then(function (m) { miss.forEach(function (x) { xName[x] = m[x] || ''; }); again(); });
+  }
+  // why a page is empty: nothing matched, ESI failed, or nobody has given the scopes
+  function asWhyEmpty(chars, ok, none) {
+    if (ok) return none;
+    return chars.some(function (c) { return c.state === 'err'; }) ? 'as.retry' : chars.some(function (c) { return c.state === 'scope'; }) ? 'as.none' : 'as.relog';
+  }
+  function asSysCell(id) { return id ? '<button type="button" class="link" data-sys="' + (+id) + '">' + esc(api.sysName(id)) + '</button>' : '–'; }
+  function asPlaceName(p) {
+    if (p.name) return p.name;
+    return t(p.kind === 'str' ? 'as.struct' : p.kind === 'sys' ? 'as.space' : 'as.other');
+  }
+  function openAssets(sysId) { asF.sys = +sysId || 0; asF.q = ''; if (pageKey() === 'b:assets') renderPage(); else goPage('b:assets'); }
+
+  function renderAssets(force) {
+    var main = $('mmain'), tok = st.token;
+    if (!asOk() || !asChars().length) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')) + qTip(t('as.note')); return; }
+    if (!asSum || force) main.innerHTML = asHead(t('as.title'), t('mkt.loading'));
+    else paintAssets();
+    window.WCAssets.load(force).then(function (sum) { if (tok !== st.token) return; asSum = sum; paintAssets(); },
+      function (e) { if (tok === st.token) main.innerHTML = asHead(t('as.title')) + '<p class="mnote mfail">' + esc(t('as.fail', e && e.message || e)) + '</p>'; });
+  }
+  function asMatch(p) {
+    var q = asF.q.trim().toLowerCase();
+    if (asF.sys && p.sys !== asF.sys) return null;
+    if (!q) return p.items;
+    if (asPlaceName(p).toLowerCase().indexOf(q) >= 0 || (p.sys && api.sysName(p.sys).toLowerCase().indexOf(q) >= 0)) return p.items;
+    var hit = p.items.filter(function (x) {
+      var k = byType[x.type];
+      return typeLabel(x.type).toLowerCase().indexOf(q) >= 0 || (k != null && String(I.n[k]).toLowerCase().indexOf(q) >= 0);
+    });
+    return hit.length ? hit : null;
+  }
+  function paintAssets() {
+    var main = $('mmain'), sum = asSum;
+    if (!sum) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')); return; }
+    var ok = sum.chars.filter(function (c) { return c.state === 'ok'; }), names = {}, rows = '', shown = 0, filt = !!(asF.q.trim() || asF.sys);
+    sum.places.forEach(function (p) {
+      var items = asMatch(p);
+      if (!items) return;
+      var open = filt || asOpen[p.key], v = items === p.items ? p.value : items.reduce(function (a, x) { return a + x.value; }, 0);
+      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr class="as-ph" data-act="asPlace" data-k="' + esc(p.key) + '"><td class="cname"><span class="tarrow">' + (open ? '▾' : '▸') + '</span>' +
+        esc(asPlaceName(p)) + '</td><td>' + asSysCell(p.sys) + '</td><td class="cnum">' + nf(items.length, 0) + '</td><td class="cnum">' + isk(v) + '</td></tr>';
+      if (open) {
+        items.slice(0, AS_ROWS).forEach(function (x) {
+          names[x.type] = 1;
+          var who = Object.keys(x.chars);
+          rows += '<tr class="as-it"><td class="cname">' + typeCell(x.type, x.bpc ? ' <span class="note">' + esc(t('as.bpc')) + '</span>' : '') + '</td><td class="as-who">' +
+            esc(sum.chars.length > 1 ? who.map(function (id) { var c = sum.chars.filter(function (y) { return y.id === +id; })[0]; return c ? c.name : id; }).join(', ') : '') +
+            '</td><td class="cnum">' + nf(x.qty, 0) + '</td><td class="cnum">' + (x.bpc ? '–' : isk(x.value)) + '</td></tr>';
+        });
+        if (items.length > AS_ROWS) rows += '<tr class="as-it"><td colspan="4" class="note">' + esc(t('as.more', items.length - AS_ROWS)) + '</td></tr>';
+      }
+      rows += '</tbody>';
+      shown++;
+    });
+    var acts = '<button type="button" class="mbtn" data-act="asRefresh">' + esc(t('as.refresh')) + '</button>';
+    main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, isk(sum.total), asTime(sum.at)) : '', acts) +
+      asGrantHtml(sum.chars) + asChips(sum.chars, function (c) { return isk(c.value); }) +
+      (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') +
+      '<div class="as-filter"><input id="asQ" type="search" autocomplete="off" spellcheck="false" placeholder="' + esc(t('as.q')) + '" aria-label="' + esc(t('as.q')) + '" value="' + esc(asF.q) + '">' +
+      (asF.sys ? '<button type="button" class="mbtn on" data-act="asSysOff">' + esc(t('as.sysOnly', api.sysName(asF.sys))) + ' ×</button>' : '') + '</div>' +
+      (shown ? '<div class="mscroll"><table class="mtable as-t"><thead><tr><th class="cname">' + esc(t('mine.place')) + '</th><th>' + esc(t('as.sys')) + '</th><th class="cnum">' + esc(t('as.kinds')) +
+        '</th><th class="cnum">' + esc(t('as.value')) + '</th></tr></thead>' + rows + '</table></div>' : '<p class="mnote">' + esc(t(asWhyEmpty(sum.chars, ok.length, 'as.empty'))) + '</p>') +
+      qTip(t('as.note'));
+    var q = $('asQ');
+    q.addEventListener('input', function () {
+      var at = q.selectionStart;
+      asF.q = q.value; paintAssets();
+      var n = $('asQ'); n.focus(); try { n.setSelectionRange(at, at); } catch (e) { /* search input */ }
+    });
+    asNames(Object.keys(names).map(Number), paintAssets);
+  }
+
+  function renderWallet(force) {
+    var main = $('mmain'), tok = st.token;
+    if (!asOk() || !asChars().length) { main.innerHTML = asHead(t('wl.title'), t('as.noLogin')) + qTip(t('wl.note')); return; }
+    if (!wlSum || force) main.innerHTML = asHead(t('wl.title'), t('mkt.loading'));
+    else paintWallet();
+    window.WCAssets.wallet(force).then(function (w) {
+      if (tok !== st.token) return;
+      wlSum = w;
+      api.stations().then(function (f) { wlSt = f; if (tok === st.token) paintWallet(); }, function () { if (tok === st.token) paintWallet(); });
+    }, function (e) { if (tok === st.token) main.innerHTML = asHead(t('wl.title')) + '<p class="mnote mfail">' + esc(t('as.fail', e && e.message || e)) + '</p>'; });
+  }
+  var wlSt = null;
+  function wlPlace(loc) {
+    var s = wlSt && wlSt(loc);
+    if (s) return s.name;
+    var x = window.WCAssets.structName(loc);
+    return x ? x.name : t('as.struct');
+  }
+  function paintWallet() {
+    var main = $('mmain'), w = wlSum;
+    if (!w) { main.innerHTML = asHead(t('wl.title'), t('as.noLogin')); return; }
+    var ok = w.chars.filter(function (c) { return c.state === 'ok'; }), bal = ok.reduce(function (a, c) { return a + c.balance; }, 0);
+    if (wlF.char && !ok.some(function (c) { return c.id === wlF.char; })) wlF.char = 0;
+    var list = w.tx.filter(function (x) { return (!wlF.side || (wlF.side === 'b') === x.buy) && (!wlF.char || x.char === wlF.char); });
+    var buy = 0, sell = 0, names = {}, who = {};
+    w.chars.forEach(function (c) { who[c.id] = c.name; });
+    list.forEach(function (x) { if (x.buy) buy += x.qty * x.price; else sell += x.qty * x.price; });
+    var rows = list.slice(0, WL_ROWS).map(function (x) {
+      names[x.type] = 1;
+      return '<tr><td>' + esc(new Date(x.at).toLocaleString(locale(), { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</td>' +
+        (ok.length > 1 ? '<td>' + esc(who[x.char] || x.char) + '</td>' : '') +
+        '<td class="' + (x.buy ? 'wl-b' : 'wl-s') + '">' + esc(t(x.buy ? 'wl.buy' : 'wl.sell')) + '</td><td class="cname">' + typeCell(x.type, '') + '</td>' +
+        '<td class="cnum">' + nf(x.qty, 0) + '</td><td class="cnum">' + fullIsk(x.price) + '</td><td class="cnum">' + isk(x.qty * x.price) + '</td><td class="wl-place">' + esc(wlPlace(x.loc)) + '</td></tr>';
+    }).join('');
+    var sel = function (id, cur, opts) {
+      return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+    };
+    main.innerHTML = asHead(t('wl.title'), ok.length ? t('wl.sub', isk(bal), asTime(w.at)) : '', '<button type="button" class="mbtn" data-act="wlRefresh">' + esc(t('as.refresh')) + '</button>') +
+      asGrantHtml(w.chars) + asChips(w.chars, function (c) { return isk(c.balance) + ' ISK'; }) +
+      '<div class="as-filter">' + sel('wlSide', wlF.side, [['', t('wl.all')], ['b', t('wl.buy')], ['s', t('wl.sell')]]) +
+      (ok.length > 1 ? sel('wlChar', wlF.char, [[0, t('wl.allChars')]].concat(ok.map(function (c) { return [c.id, c.name]; }))) : '') +
+      '<span class="msub">' + esc(t('wl.sum', nf(list.length, 0), isk(buy), isk(sell))) + '</span></div>' +
+      (list.length ? '<div class="mscroll"><table class="mtable wl-t"><thead><tr><th>' + esc(t('wl.when')) + '</th>' + (ok.length > 1 ? '<th>' + esc(t('as.who')) + '</th>' : '') +
+        '<th></th><th class="cname">' + esc(t('mine.item')) + '</th><th class="cnum">' + esc(t('as.qty')) + '</th><th class="cnum">' + esc(t('wl.price')) + '</th><th class="cnum">' +
+        esc(t('wl.total')) + '</th><th>' + esc(t('mine.place')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        (list.length > WL_ROWS ? '<p class="mnote">' + esc(t('wl.more', WL_ROWS)) + '</p>' : '') : '<p class="mnote">' + esc(t(asWhyEmpty(w.chars, ok.length, 'wl.empty'))) + '</p>') +
+      qTip(t('wl.note'));
+    var ss = $('wlSide'), sc = $('wlChar');
+    ss.addEventListener('change', function () { wlF.side = ss.value; paintWallet(); });
+    if (sc) sc.addEventListener('change', function () { wlF.char = +sc.value; paintWallet(); });
+    asNames(Object.keys(names).map(Number), paintWallet);
+  }
+  function asAct(a, el) {
+    if (a === 'asGrant') { window.WCAssets.grant().then(function () { asSum = wlSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
+    if (a === 'asRefresh') { renderAssets(true); return true; }
+    if (a === 'wlRefresh') { renderWallet(true); return true; }
+    if (a === 'asSysOff') { asF.sys = 0; paintAssets(); return true; }
+    if (a === 'asPlace') { var k = el.dataset.k; asOpen[k] = !asOpen[k]; paintAssets(); return true; }
+    return false;
+  }
 
   // ---------- pages ----------
   function openBoard(key) { st.page = { board: key }; st.back = null; st.sort = null; persist(); markNav(); renderPage(); if (api.nav) api.nav(); }
@@ -1040,6 +1210,8 @@
   function renderBoard(key) {
     if (key === 'heat') return renderHeat();
     if (key === 'mine') return renderMine();
+    if (key === 'assets') return renderAssets();
+    if (key === 'wallet') return renderWallet();
     var b = board = resolve(key), main = $('mmain'), h = hub(), tok = st.token, cmp = st.cmp && st.cmp !== st.hub ? Mkt.hub(st.cmp) : null;
     main.innerHTML = '<div class="mhead"><div><h2 class="mtitle">' + esc(b.title) + '</h2><div class="msub">' +
       esc([b.sub, t('mkt.items', b.rows.length), hubName(h)].filter(Boolean).join(' · ')) + '</div></div>' +
@@ -1581,7 +1753,15 @@
     loadHaul();
     setTimeout(mineTick, 5000);
     setInterval(mineTick, MINE_MS);
-    if (api.sso && window.WCSSO) window.WCSSO.on(function () { mineGame = null; bookMineAsk = false; mineTick(); feeSkills(); renderFeeSk(); if (shown && st.page && st.page.board === 'mine') renderMine(); });
+    if (api.sso && window.WCSSO) window.WCSSO.on(function () {
+      mineGame = null; bookMineAsk = false; mineTick(); feeSkills(); renderFeeSk();
+      if (shown && st.page && st.page.board === 'mine') renderMine();
+      var ids = asChars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join();
+      if (ids === asIds) return;   // a token refresh in another tab
+      asIds = ids; asSum = wlSum = null;
+      if (shown && st.page && (st.page.board === 'assets' || st.page.board === 'wallet')) { if (asOk()) renderPage(); else openBoard('heat'); }
+      if (shown) renderNav();
+    });
     setTimeout(feeSkills, 5000);
     var hs = api.load('mktHeat', null);
     heatSpan = hs && hs.span === 7 ? 7 : 1;
@@ -1638,5 +1818,5 @@
     applyTheme();
     if (inited && shown) ensureData().then(function () { renderHubs(); renderNav(); renderPage(); });
   }
-  window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage };
+  window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage, openAssets: openAssets };
 })();

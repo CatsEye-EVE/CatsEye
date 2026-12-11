@@ -14,7 +14,8 @@
   var SCOPES = ['esi-location.read_location.v1', 'esi-location.read_online.v1', 'esi-location.read_ship_type.v1',
     'esi-skills.read_skills.v1', 'esi-characters.read_fatigue.v1', 'esi-ui.write_waypoint.v1',
     'esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1'];
-  var EXTRA = ['esi-characters.read_standings.v1'];
+  var EXTRA = ['esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
+    'esi-universe.read_structures.v1'];
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending';
   var TIMEOUT_MS = 20000;
 
@@ -146,13 +147,14 @@
   }
 
   /* Authorized ESI call for a character (default: the current one). GET answers are kept until their Expires
-     time and revalidated with ETag afterwards. Resolves { body, expires } (expires in ms since epoch). */
+     time and revalidated with ETag afterwards. Resolves { body, expires, pages } (expires in ms since epoch, pages from
+     X-Pages for paged lists). */
   function esi(path, opt) {
     opt = opt || {};
     var id = opt.char || read().cur, method = opt.method || 'GET';
     if (!id) return Promise.reject(new Error('login'));
     var url = ESI + path + (path.indexOf('?') >= 0 ? '&' : '?') + DS, key = id + ' ' + url, hit = method === 'GET' ? cache[key] : null;
-    if (hit && hit.expires > Date.now()) return Promise.resolve({ body: hit.body, expires: hit.expires });
+    if (hit && hit.expires > Date.now()) return Promise.resolve({ body: hit.body, expires: hit.expires, pages: hit.pages });
     var go = function (again) {
       return token(id).then(function (at) {
         var h = { Authorization: 'Bearer ' + at };
@@ -160,13 +162,13 @@
         return timed(fetch(url, { method: method, headers: h }));
       }).then(function (r) {
         if (r.status === 401 && !again) { delete tok[id]; return go(true); }
-        var exp = Date.parse(r.headers.get('expires') || '') || Date.now() + 30000;
-        if (r.status === 304 && hit) { hit.expires = exp; return { body: hit.body, expires: exp }; }
+        var exp = Date.parse(r.headers.get('expires') || '') || Date.now() + 30000, pages = +r.headers.get('x-pages') || 1;
+        if (r.status === 304 && hit) { hit.expires = exp; return { body: hit.body, expires: exp, pages: hit.pages }; }
         if (!r.ok) { var e = new Error('ESI ' + r.status); e.status = r.status; throw e; }
-        if (r.status === 204) return { body: null, expires: exp };
+        if (r.status === 204) return { body: null, expires: exp, pages: 1 };
         return r.json().then(function (body) {
-          if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp };
-          return { body: body, expires: exp };
+          if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp, pages: pages };
+          return { body: body, expires: exp, pages: pages };
         });
       });
     };

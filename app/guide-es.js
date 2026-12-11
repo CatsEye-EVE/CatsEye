@@ -41,7 +41,7 @@
     { id: 'intel', h: 'Intel de local',
       steps: [
         'En el juego, haz clic en la lista de miembros del local y cópiala entera con Ctrl+A, Ctrl+C.',
-        'Pégala en la ventana <b>Intel de local</b>, bajo Marcadores en el panel derecho, y pulsa <b>Comprobar</b>. También sirve un registro del chat: se toman los nombres de quien habla.',
+        'Abre la pestaña <b>Utilidades</b> arriba, pégala en <b>Intel de local</b> y pulsa <b>Comprobar</b>. También sirve un registro del chat: se toman los nombres de quien habla.',
         'Los pilotos salen agrupados por alianza, o por corporación si no hay alianza, los más grandes primero. Las corporaciones NPC comparten una línea.',
         'Los tres grupos más grandes muestran los cinco sistemas donde más han matado últimamente, según las estadísticas de zKillboard. Un clic abre el sistema en el mapa.',
         'Con <b>Gatecamps y ganks</b> activado, también dice cuántos aparecen en killmails de gatecamps o ganks de la última hora.',
@@ -51,13 +51,21 @@
     { id: 'pvp', h: 'Análisis de combate',
       steps: [
         'El cliente escribe cada mensaje de combate en un registro de juego. Los archivos están en <b>Documentos\\EVE\\logs\\Gamelogs</b>, uno por sesión, con el nombre fecha_hora_IDdelpersonaje.txt.',
-        'Pulsa <b>Abrir registros de juego</b> en la ventana <b>Análisis de combate</b> y elige uno o varios archivos, o suéltalos sobre la ventana. Se pueden juntar registros de personajes distintos.',
+        'En la pestaña <b>Utilidades</b>, abre <b>Análisis de combate</b>, pulsa <b>Abrir registros de juego</b> y elige uno o varios archivos, o suéltalos sobre la ventana. Se pueden juntar registros de personajes distintos.',
         'Si pasan dos minutos o más entre líneas de combate, empieza otro combate. Los más recientes van primero, y el sistema sale del último salto o desatraque anterior. <b>Solo combates con jugadores</b> deja fuera el ratting y las misiones.',
         'Al abrir un combate se ven el daño hecho y recibido, la DPS media y máxima, el mayor impacto y el porcentaje de aciertos. En la línea de tiempo el daño hecho va sobre la línea y el recibido debajo, 5 segundos por barra.',
         '<b>Rivales</b> muestra piloto, ticker y nave, el daño en ambos sentidos y el scram, disruptor, jam, neut o nos entre ambos. <b>Mis armas</b> da la calidad de impacto de Destruye a Roza y los fallos; <b>Armas contra mí</b>, lo que te dio.',
         'La reparación remota recibida y dada sale por escudo, blindaje y casco. <b>Ver en el mapa</b> abre el sistema, y el enlace de zKillboard muestra las muertes allí en esa hora.'
       ],
       tip: 'Los archivos se leen solo en tu dispositivo. No se sube ni se guarda nada, y al cerrar la página se olvidan. Sirven los registros de los clientes en los siete idiomas.' },
+    { id: 'dscan', h: 'Intel de D-scan',
+      steps: [
+        'En el juego, haz clic en los resultados del D-scan y cópialos todos con Ctrl+A, Ctrl+C.',
+        'Abre <b>Intel de D-scan</b> en la pestaña <b>Utilidades</b> y pega. El resumen sale al momento, sin botón.',
+        'Las naves se agrupan por clase, la más numerosa primero. Las que están a menos de 10.000 km cuentan también en la columna <b>En grid</b>. Lo que no es nave solo se cuenta, bajo la tabla.',
+        'Capitales, naves de burbuja (dictors, HICs), naves de cyno (force recons, black ops) y naves encubiertas (bombarderos, covert ops) tienen su propia línea de aviso arriba.'
+      ],
+      tip: 'Lo pegado se lee solo en este dispositivo y no se envía a ningún sitio. Los nombres de las naves salen en el idioma de la página.' },
     { id: 'live', h: 'Muertes y combates en vivo',
       p: ['El feed en vivo de zKillboard trae las muertes de jugadores de todo Nuevo Edén. Activa la capa <b>Muertes en vivo</b> y las muertes de la última hora aparecen como puntos en el mapa; una muerte nueva lanza un anillo desde su sistema. Cuanto más grande el punto, más ISK perdido. Al activar la capa se abre también la ventana <b>Muertes en vivo</b>; <b>Cómo leer el mapa</b>, arriba, explica cada marca.'],
       list: [
@@ -146,6 +154,14 @@
       ex: 'Mobile Depot comprados en Jita a 1.427.000 y puestos a la venta en Amarr (137 al día) dejaron 88,68 M ISK tras comisiones. Un carguero de salto lo hace en 6 saltos, 14,78 M por salto; un transporte del espacio profundo por portales de highsec necesita 34 saltos, unos 2,61 M por salto.',
       img: ['haul'],
       tip: 'No se cuentan el combustible del carguero de salto, la fatiga de salto ni el riesgo en el camino. Los precios cambian, así que revisa otra vez antes de cargar.' },
+    { id: 'assets', h: 'Mis activos y transacciones',
+      steps: [
+        'Inicia sesión, abre la pestaña <b>Mercado</b> y pulsa <b>Mis activos</b> a la izquierda. La primera vez aparece <b>Iniciar sesión con acceso a activos y cartera</b>: púlsalo una vez por personaje y acepta.',
+        'Los activos de todos los personajes con sesión se agrupan por lugar, el de mayor valor estimado primero. Los botones de personaje de arriba muestran uno solo, y la búsqueda acepta nombres de objetos y lugares. El nombre de un sistema lo abre en el mapa.',
+        '<b>Transacciones</b> muestra compras y ventas en el mercado de unos 30 días, con filtro por tipo y personaje. Arriba se suman los saldos de cartera.',
+        'Activa <b>Mis activos</b> en <b>Capas</b> del mapa y cada sistema con activos tendrá un cuadrado dorado y una cifra como 12.3B. La línea <b>Mis activos</b> de la ficha del sistema reduce la lista del mercado a ese sistema.'
+      ],
+      tip: 'Los valores usan los precios medios de CCP, la misma base que la estimación de la ventana de activos del juego. Las copias de plano cuentan 0. Los activos en una estructura sin acceso salen como estructura sin nombre.' },
     { id: 'draw', h: 'Dibujar y salas compartidas',
       steps: [
         'El lápiz a la izquierda del mapa abre las herramientas de dibujo. Las líneas y flechas se ajustan a los sistemas, y los dibujos se quedan en su sitio al mover o hacer zoom.',
@@ -155,7 +171,7 @@
       img: ['draw'],
       tip: 'Si tu alianza tiene su propio relay, pon su dirección wss:// en <b>Relay propio</b> dentro de la ventana de la sala.' },
     { id: 'login', h: 'Inicio de sesión (opcional)',
-      p: ['Iniciar sesión es opcional. Todas las funciones van igual sin ello. Solo rellena lo que, si no, escribes o eliges tú.'],
+      p: ['Iniciar sesión es opcional. Todas las funciones salvo Mis activos van igual sin ello. Solo rellena lo que, si no, escribes o eliges tú.'],
       steps: [
         'Pulsa <b>Acceso EVE (opcional)</b> arriba. La ventana muestra qué se lee y cómo hacer lo mismo sin sesión. <b>Acceder con EVE Online</b> abre la página de inicio de sesión de CCP.',
         'Elige el personaje en la página de CCP y aprueba los ocho permisos; vuelves al mapa. El botón muestra ahora el nombre del personaje.',
@@ -166,9 +182,10 @@
         '<b>Nave, habilidades, fatiga</b>: la ventana Ruta de salto recibe la clase de nave, el nivel de Calibración de motor de salto y el tiempo restante de fatiga. Las comisiones de la pestaña Mercado toman Contabilidad y Relaciones de correduría de tus habilidades; <b>Cargar mis habilidades</b>, en Comisiones, las vuelve a leer. <b>Cargar mi prestigio</b> pide un permiso más y luego rellena el prestigio con la corporación y la facción dueñas de cada centro.',
         '<b>Puntos de ruta</b>: cada ruta tiene <b>Enviar al piloto automático</b>, y <b>Fijar destino en el juego</b> en el menú del clic derecho envía un solo sistema. Las rutas con tramos por agujeros de gusano no se pueden enviar.',
         '<b>Killmails</b>: la ventana Análisis de combate muestra tus muertes y pérdidas recientes y las que coinciden con el combate elegido.',
-        '<b>Órdenes de mercado</b>: <b>Mis órdenes</b> en la pestaña Mercado toma tus órdenes del juego y comprueba cada 5 minutos si vas primero o te han rebajado. El botón de arriba en <b>Mis órdenes</b> desactiva los avisos de rebaja. Las órdenes del mismo artículo en el mismo lugar que solo cambian de precio van en una fila; púlsala para desplegarlas. En el libro de órdenes tus órdenes llevan borde y la marca <b>Mía</b>.'
+        '<b>Órdenes de mercado</b>: <b>Mis órdenes</b> en la pestaña Mercado toma tus órdenes del juego y comprueba cada 5 minutos si vas primero o te han rebajado. El botón de arriba en <b>Mis órdenes</b> desactiva los avisos de rebaja. Las órdenes del mismo artículo en el mismo lugar que solo cambian de precio van en una fila; púlsala para desplegarlas. En el libro de órdenes tus órdenes llevan borde y la marca <b>Mía</b>.',
+        '<b>Activos y cartera</b>: Mis activos y Transacciones en la pestaña Mercado y la capa <b>Mis activos</b> del mapa. Este acceso se acepta aparte la primera vez que abres uno de ellos, y también lee los nombres de las estructuras donde tienes activos.'
       ],
-      tip: 'Los tokens se quedan en este dispositivo y solo van a CCP. El permiso de prestigio solo se pide desde «Cargar mi prestigio» en Comisiones. No hay permisos de cartera, correo, contactos ni corporación. Sin sesión, escribe tú el inicio, la nave, el nivel y la fatiga, y para Mis órdenes pon tu precio en la página del objeto.' },
+      tip: 'Los tokens se quedan en este dispositivo y solo van a CCP. El permiso de prestigio solo se pide desde «Cargar mi prestigio» en Comisiones. El acceso a activos y cartera también se pide aparte, la primera vez que abres Mis activos o Transacciones. No hay permisos de correo, contactos ni corporación. Sin sesión, escribe tú el inicio, la nave, el nivel y la fatiga, y para Mis órdenes pon tu precio en la página del objeto.' },
     { id: 'save', h: 'Guardado, web y app de escritorio',
       list: [
         'Los colores de marcadores, los sistemas evitados, las rutas guardadas, los dibujos y los ajustes se quedan en este dispositivo. Iniciar sesión es opcional; todo funciona sin ello.',

@@ -42,7 +42,7 @@
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true, agents: true }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
+    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true, agents: true, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
     stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], capLaunch: 0, stops: [], altOpen: -1, dock: new Set(), dockCoal: '',
     fwView: 'occ', fwPer: 'y', cyno: -1
   };
@@ -77,6 +77,10 @@
     var l = LOCALE[lang] || 'en-US', f = NUMF['1' + l] || (NUMF['1' + l] = new Intl.NumberFormat(l, { maximumFractionDigits: 1 }));
     v = +v || 0;
     return (v >= 1e9 ? f.format(v / 1e9) + 'B' : v >= 1e6 ? f.format(v / 1e6) + 'M' : num(Math.round(v))) + ' ISK';
+  }
+  function iskB(v) {   // 12.3B, 450M: map labels
+    var l = LOCALE[lang] || 'en-US', f = NUMF['1' + l] || (NUMF['1' + l] = new Intl.NumberFormat(l, { maximumFractionDigits: 1 }));
+    return v >= 1e12 ? f.format(v / 1e12) + 'T' : v >= 1e9 ? f.format(v / 1e9) + 'B' : v >= 1e6 ? f.format(v / 1e6) + 'M' : num(Math.round(v / 1e3)) + 'K';
   }
   function pct(x) { return x >= 0.995 ? '100%' : x < 0.005 ? '<1%' : Math.round(x * 100) + '%'; }
   function hhmm(min) { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
@@ -1303,6 +1307,19 @@
       ctx.restore();
     }
 
+    // my assets: a gold square per system, larger with more ISK; values labelled below
+    var asTags = [];
+    if (state.layers.assets && asSpots.length) {
+      ctx.save(); ctx.strokeStyle = P.amber; ctx.fillStyle = alpha(P.amber, 0.16); ctx.lineWidth = 1.5;
+      asSpots.forEach(function (a) {
+        var s = S[a.i]; if (!vis(s)) return;
+        var x = sx(s), y = sy(s), r = rad + 3 + Math.min(6, Math.max(0, Math.log10(a.v / 1e6)) * 1.5);
+        ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
+        asTags.push(a);
+      });
+      ctx.restore();
+    }
+
     // wormhole links
     var links = activeWh(), tur = byId[TURNUR];
     ctx.save();
@@ -1461,6 +1478,10 @@
     if (campTags.length) {
       ctx.font = lf(800, 11);
       campTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + rad + 14 * fk, P.bad, 13 * fk); });
+    }
+    if (asTags.length) {
+      ctx.font = lf(700, 11);
+      asTags.slice(0, k < 1.4 ? 15 : 80).forEach(function (a) { var s = S[a.i]; label(iskB(a.v), sx(s), sy(s) - rad - 12 * fk, P.amber, 13 * fk); });
     }
     if (liveTags.length) {
       liveTags.forEach(function (c) {
@@ -1966,6 +1987,7 @@
     state.layers[layer] = on; save('layers', state.layers);
     document.querySelectorAll('.layer').forEach(function (b) { b.setAttribute('aria-pressed', String(!!state.layers[b.dataset.layer])); });
     if (layer === 'agents') { draw(); return; }
+    if (layer === 'assets') { asLoad(); draw(); renderInfo(); return; }
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
     if (layer === 'kills') { gcRun(); warUpdate(); if (!on) openLivePop(-1); }
   }
@@ -3529,9 +3551,15 @@
   }
   // ---- recent kills and losses of the logged-in character (esi-killmails), details from the public killmail endpoint ----
   var KM_MAX = 20, KM_TTL = 300000, km = { id: 0, list: null, busy: false, err: '', at: 0 }, kmBodies = {};
+  // the fight analysis window is on screen: open in the side panel, or the page shown in the utility tab
+  function pvpShown() {
+    var d = $('pvpCard');
+    if (!d || !d.open) return false;
+    return !d.closest('#util') || (curView === 'util' && window.WCUtil.pageKey() === 'pvp');
+  }
   function kmLoad() {
     var A = sso(), c = meChar();
-    if (!c || km.busy || ($('pvpCard') && !$('pvpCard').open) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
+    if (!c || km.busy || ($('pvpCard') && !pvpShown()) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
     if (km.id !== c.id) km.list = null;
     km.busy = true; km.id = c.id; km.err = ''; renderKm();
     A.esi('/characters/' + c.id + '/killmails/recent/').then(function (r) {
@@ -3710,7 +3738,7 @@
   var FOLD_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/></svg>';
   var CLOSE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   function buildNav() {
-    $('sideNav').innerHTML = '<div class="sn-grid">' + NAV_KEYS.map(function (k) {
+    $('sideNav').innerHTML = '<div class="sn-grid">' + NAV_KEYS.filter(function (k) { var d = cardOf(k); return !d || !!d.closest('#side'); }).map(function (k) {
       return '<button type="button" class="sn" data-card="' + k + '" title="' + esc(t('nav.go', t('card.' + k))) + '">' + esc(t('nav.' + k)) + '</button>';
     }).join('') + '</div><button type="button" class="sn sn-fold" data-fold-all title="' + esc(t('nav.foldAll')) + '" aria-label="' + esc(t('nav.foldAll')) + '">' + FOLD_ICON + '</button>';
     syncNav();
@@ -4156,12 +4184,23 @@
   }
   var stById = null;
   // NPC station name, or "structure · system" for citadels (their names need SSO)
-  function locName(loc, sysId) {
-    var i = byId[sysId];
+  function stIndex() {
     if (sysInfo && !stById) {
       stById = {};
       Object.keys(sysInfo.s).forEach(function (sid) { sysInfo.s[sid][3].forEach(function (x) { stById[x[0]] = [+sid, x]; }); });
     }
+    return stById;
+  }
+  // (station id) => {sys, name} once data/sysinfo.js is in; for app/assets.js
+  function stations() {
+    return loadSysInfo().then(function () {
+      stIndex();
+      return function (loc) { var hit = stById && stById[loc]; return hit && byId[hit[0]] != null ? { sys: hit[0], name: stationName(S[byId[hit[0]]], hit[1]) } : null; };
+    });
+  }
+  function locName(loc, sysId) {
+    var i = byId[sysId];
+    stIndex();
     var hit = stById && stById[loc];
     if (hit && byId[hit[0]] != null) return stationName(S[byId[hit[0]]], hit[1]);
     return t('structureIn', i != null ? nm(S[i]) : String(sysId));
@@ -4486,6 +4525,8 @@
     $('infoTitle').innerHTML = (mine ? '<span class="sw-inline" style="background:' + mine.c + '"></span>' : '') + esc(nm(s)) + ' ' + secBadge(s.ds);
     $('infoSum').textContent = nm(g);
     var h = '<div class="info-where">' + (nm(s) !== s.en ? '<span class="info-en">' + esc(s.en) + '</span> · ' : '') + esc(t('where', nm(c), nm(g))) + '</div>';
+    var asHere = state.layers.assets && asSum && asSum.bySys[s.id];
+    if (asHere) h += '<div class="info-as"><span>' + esc(t('as.here', iskShort(asHere))) + '</span> <button type="button" class="link" data-as-open="' + s.id + '">' + esc(t('as.open')) + '</button></div>';
     var isAvoided = state.avoid.has(s.id) || state.avoidLink.has(s.id);
     h += '<div class="actions">' +
       '<button type="button" data-act="start"><span class="end-tag start">' + esc(t('tag.start')) + '</span>' + esc(t('toStart')) + '</button>' +
@@ -4824,36 +4865,96 @@
     renderAll();
     renderVersion();
     if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
+    if (utilOn) window.WCUtil.setLang();
+    if (adminOn) window.WCAdmin.setLang();
     if (drawReady) window.WCDraw.setLang();
     if (window.WCPromo) window.WCPromo.setLang();
     renderOnline(); renderOnlinePop(); renderLookPop();
   }
 
-  // ---------- views: the map or the price tab ----------
-  var curView = 'map';
+  // ---------- my assets on the map (app/assets.js): every logged-in character, CCP average prices ----------
+  var asSum = null, asSpots = [], asTimer = 0, AS_EVERY = 3600e3;
+  function asReady() { return !!window.WCAssets && !!sso(); }
+  function asSync() {
+    var A = sso(), on = !!A && A.chars().length > 0;
+    $('asLayer').hidden = !on;
+    if (!on && asSum) { asSum = null; asSpots = []; draw(); renderInfo(); }
+  }
+  function asTake(sum) {
+    asSum = sum || null;
+    asSpots = [];
+    if (asSum) Object.keys(asSum.bySys).forEach(function (id) { var i = byId[id], v = asSum.bySys[id]; if (i != null && v > 0) asSpots.push({ i: i, v: v }); });
+    asSpots.sort(function (a, b) { return b.v - a.v; });
+    var n = $('asCount');
+    n.textContent = asSpots.length; n.hidden = !(asSpots.length && state.layers.assets);
+    draw(); renderInfo();
+  }
+  function asLoad(force) {
+    clearInterval(asTimer); asTimer = 0;
+    if (!state.layers.assets || !asReady()) { $('asCount').hidden = true; return; }
+    asTimer = setInterval(function () { asLoad(true); }, AS_EVERY);
+    window.WCAssets.load(force).then(function (sum) {
+      if (!state.layers.assets) return;
+      // nobody has given the asset scope yet: the Market tab's asset page asks for it
+      if (sum && sum.chars.length && sum.chars.every(function (c) { return c.state !== 'ok'; }) && window.WCMktView && !$('views').hidden && !force) {
+        setView('mkt'); window.WCMktView.goPage('b:assets');
+      }
+      asTake(sum);
+    }, function () { /* keep what is drawn */ });
+  }
+  function initAssets() {
+    if (!asReady()) { $('asLayer').hidden = true; return; }
+    window.WCAssets.init({ sso: sso, stations: stations });
+    window.WCAssets.on(function () { var x = window.WCAssets.last(); if (state.layers.assets && x !== asSum) asTake(x); });
+    if (window.WCSSO) window.WCSSO.on(function () { asSync(); if (state.layers.assets) asLoad(); });
+    asSync();
+    asLoad();
+  }
+
+  // ---------- views: the map, the price tab or the utility tab ----------
+  var curView = 'map', utilOn = false;
+  // d-scan, local intel and fight analysis move from the side panel to the utility tab
+  function initUtil() {
+    if (!window.WCUtil) return;
+    utilOn = true;
+    if (tool === 'intel' || tool === 'pvp') { tool = 'measure'; save('tool', tool); }
+    window.WCUtil.init({ t: t, lang: function () { return lang; }, num: num, load: load, save: save, loadScript: loadScript, nav: navLater,
+      onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
+      cards: [{ page: 'intel', el: $('intelCard') }, { page: 'pvp', el: $('pvpCard') }] });
+    UI_CARDS = UI_CARDS.filter(function (k) { return k !== 'intel' && k !== 'pvp'; });
+    applyUi();
+    buildNav(); applyTool();
+  }
   function initViews() {
     var ok = !onClaude && !!window.WCMktView && !!window.WCMkt && !!window.fetch;
     $('views').hidden = !ok;
     if (!ok) return;
+    initUtil();
     window.WCMktView.init({
       t: t, lang: function () { return lang; }, load: load, save: save,
       loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
-      heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso
+      heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso, stations: stations,
+      goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
     });
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
     setView(load('view', 'map'));
   }
   function setView(v) {
-    curView = v === 'mkt' && !$('views').hidden ? 'mkt' : 'map';
+    curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : 'map';
     save('view', curView);
+    $('app').classList.toggle('v-page', curView !== 'map');
     $('app').classList.toggle('v-mkt', curView === 'mkt');
+    $('app').classList.toggle('v-util', curView === 'util');
     document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === curView)); });
     $('mkt').hidden = curView !== 'mkt';
+    $('util').hidden = curView !== 'util';
     pageMode();
     if (curView === 'mkt') window.WCMktView.show();
-    else { if (window.WCMktView) window.WCMktView.hide(); resize(); draw(); }
+    else if (window.WCMktView) window.WCMktView.hide();
+    if (curView === 'util') window.WCUtil.show();
+    if (curView === 'map') { resize(); draw(); }
     if (feedReady) gcRun();
     navLater();
   }
@@ -4873,7 +4974,7 @@
   }
   function navSnap() {
     var mv = window.WCMktView;
-    return { v: curView, pg: mv && mv.pageKey ? mv.pageKey() : '', sel: state.sel >= 0 ? S[state.sel].id : 0,
+    return { v: curView, pg: curView === 'util' && utilOn ? window.WCUtil.pageKey() : mv && mv.pageKey ? mv.pageKey() : '', sel: state.sel >= 0 ? S[state.sel].id : 0,
       sh: phoneSheet() && !$('side').classList.contains('collapsed') ? 1 : 0, ov: openOverlay() };
   }
   function sameSnap(a, b) { return !!a && !!b && a.v === b.v && a.pg === b.pg && a.sel === b.sel && a.sh === b.sh && a.ov === b.ov; }
@@ -4892,7 +4993,7 @@
     var push;
     if (!cur) push = false;
     else if (s.ov !== cur.ov) push = !!s.ov;
-    else if (s.v !== cur.v || (s.v === 'mkt' && s.pg !== cur.pg)) push = true;
+    else if (s.v !== cur.v || ((s.v === 'mkt' || s.v === 'util') && s.pg !== cur.pg)) push = true;
     else push = (!cur.sel && !!s.sel || !cur.sh && !!s.sh) && !(cur.sel && !s.sel || cur.sh && !s.sh);
     navWrite(push, s);
   }
@@ -4919,6 +5020,7 @@
       if (ov && ov !== s.ov) closeOverlay(ov);
       if (s.v !== curView) setView(s.v);
       if (curView === 'mkt' && window.WCMktView && window.WCMktView.goPage) window.WCMktView.goPage(s.pg);
+      if (curView === 'util' && utilOn && s.pg !== window.WCUtil.pageKey()) window.WCUtil.go(s.pg);
       var i = s.sel && byId[s.sel] != null ? byId[s.sel] : -1;
       if (i !== state.sel) select(i);
       if (phoneSheet()) setSheet(!s.sh);
@@ -4943,13 +5045,18 @@
     }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
   }
 
-  // community banners and notices from the public site (app/promo.js); the web build reads its own copy
+  // community banners and notices (app/promo.js): the notice repository first, then the site's copy
   function initPromo() {
     if (!window.WCPromo || onClaude) return;
     var web = /\.github\.io$/.test(location.hostname) ? '' : webBase();
     var src = load('bannerSrc', null);   // local tests only
+    var notice = window.WCLive && window.WCLive.NOTICE;   // the admin window writes there; the site keeps a copy
     window.WCPromo.init({ el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
-      src: typeof src === 'string' && src ? src : web + 'data/banners.json' });
+      srcs: typeof src === 'string' && src ? [src] : (notice ? ['https://raw.githubusercontent.com/' + notice + '/main/banners.json'] : []).concat(web + 'data/banners.json'),
+      site: typeof src === 'string' && src ? null : web,
+      who: function () { var A = sso(); return A ? A.current() : null; },
+      login: sso() ? function () { setTimeout(function () { if ($('ssoPop').hidden) $('ssoBtn').click(); }, 0); } : null,
+      onWho: function (f) { if (window.WCSSO) window.WCSSO.on(f); } });
   }
 
   // ---------- version: shown by the brand; the Windows app also says when a newer release is out ----------
@@ -4965,6 +5072,7 @@
       snap: function (px, py) { var i = pick(px, py); return i >= 0 ? { x: S[i].x, y: S[i].y } : { x: (px - view.ox) / view.k, y: (py - view.oy) / view.k }; },
       stage: $('stage'), canvas: canvas, toolbarHost: document.querySelector('.zoom'),
       canNet: !onClaude && !!window.WebSocket && !!(window.crypto && window.crypto.subtle),
+      stat: function () { return lang + ' ' + (window.WC_VERSION || '0.0.0') + ' ' + (isDesktop ? 'app' : 'web'); },
       webUrl: webBase()
     });
     drawReady = true;
@@ -5031,7 +5139,7 @@
     document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
     $('agLayer').classList.toggle('ui-off', uiOff.has('card:agents'));
     $('lpLayers').classList.toggle('ui-off', UI_LAYERS.every(function (l) { return uiOff.has('layer:' + l); }));
-    document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', uiOff.has('card:' + d.dataset.key) || (d.dataset.key === 'fw' && !fwOn())); });
+    document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', (uiOff.has('card:' + d.dataset.key) && !d.closest('#util')) || (d.dataset.key === 'fw' && !fwOn())); });
     toolSync();
   }
   function setUi(key, on) {
@@ -5080,7 +5188,7 @@
   // location only while the character is online and the page is visible; each answer is kept until ESI's Expires
   var ME_LOC_MS = 10000, ME_SLOW_MS = 300000, ME_NEAR_MS = 30 * 60000;
   var JUMP_GROUP = { 547: 'cap', 485: 'cap', 1538: 'cap', 5120: 'cmd', 4594: 'lancer', 659: 'super', 30: 'super', 898: 'blops', 902: 'jf', 883: 'jf' };
-  var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord', 'st'];
+  var JDC_SKILL = 21611, SSO_FEATS = ['loc', 'ship', 'skill', 'fat', 'wp', 'km', 'ord', 'st', 'as'];
   var SSO_APPS = 'https://developers.eveonline.com/authorized-apps';
   var KEY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 14 2M11.5 4.5l1.8 1.8M9.8 6.2l1.4 1.4"/></svg>';
   var me = { id: 0, name: '', online: null, sys: -1, ship: 0, jdc: null, fat: null, slowAt: 0 }, meTimer = 0, meFollow = false, meErr = '', meNearOn = false, meNearSeen = {};
@@ -5306,7 +5414,7 @@
     if (!c) {
       h += '<p class="note">' + esc(t('sso.what')) + '</p>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p>' +
         '<div class="sso-acts"><button type="button" class="sso-go" data-sso="login">' + esc(t('sso.go')) + '</button>' +
-        '<button type="button" data-sso="skip">' + esc(t('sso.skip')) + '</button></div>';
+        '<button type="button" data-sso="skip">' + esc(t('sso.skip')) + '</button>' + adminBtn() + '</div>';
     } else {
       h += '<ul class="sso-chars">' + list.map(function (x) {
         var cur = x.id === c.id;
@@ -5316,7 +5424,8 @@
           '<button type="button" class="link" data-sso-out="' + (+x.id) + '">' + esc(t('sso.out')) + '</button></li>';
       }).join('') + '</ul>' +
         '<label class="check"><input type="checkbox" id="meFollow"' + (meFollow ? ' checked' : '') + '> <span>' + esc(t('sso.follow')) + '</span></label>' +
-        '<div class="sso-acts"><button type="button" data-sso="login">' + esc(c.bad ? t('sso.again') : t('sso.add')) + '</button></div>' +
+        '<div class="sso-acts"><button type="button" data-sso="login">' + esc(c.bad ? t('sso.again') : t('sso.add')) + '</button>' +
+        adminBtn() + '</div>' +
         '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p></details>' +
         '<p class="note"><a href="' + SSO_APPS + '" target="_blank" rel="noopener">' + esc(t('sso.revoke')) + '</a></p>';
     }
@@ -5341,6 +5450,7 @@
       if (a.hasAttribute('data-sso-use')) { A.use(+a.getAttribute('data-sso-use')); return; }
       if (a.hasAttribute('data-sso-out')) { A.logout(+a.getAttribute('data-sso-out')); return; }
       if (a.getAttribute('data-sso') === 'skip') { closeSso(); return; }
+      if (a.getAttribute('data-sso') === 'admin') { closeSso(); window.WCAdmin.open(); return; }
       meErr = '';
       A.login().then(function () { renderSso(); }, function (err) { meErr = t('sso.fail', err.message || err); renderSso(); });
     });
@@ -5352,6 +5462,23 @@
     A.resume().then(function (c) { if (c) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); renderSso(); } },
       function (err) { meErr = t('sso.fail', err.message || err); pop.hidden = false; renderSso(); });
     meChanged();
+  }
+
+  // ---------- owner window (app/admin.js): opened with #admin; the login window shows it while unlocked ----------
+  var adminOn = false;
+  function initAdmin() {
+    if (!window.WCAdmin || onClaude || !window.fetch || !window.WCLive || !(window.crypto && window.crypto.subtle)) return;
+    adminOn = true;
+    window.WCAdmin.init({
+      esc: esc, lang: function () { return lang; }, load: load, save: save, repo: window.WCLive.NOTICE,
+      draw: window.WCDraw, online: function () { return onlineN; }
+    });
+  }
+  function adminBtn() { return adminOn && window.WCAdmin.ready() ? '<button type="button" data-sso="admin">' + esc(t('admin.open')) + '</button>' : ''; }
+  function adminHash() {
+    if (location.hash !== '#admin') return false;
+    if (adminOn) window.WCAdmin.open();
+    return true;
   }
 
   // ---------- colour theme: graphite or classic, faction accent, colour-blind mode (app/theme.js) ----------
@@ -5883,7 +6010,9 @@
         return;
       }
       var go = e.target.closest('[data-go]');
-      if (go) { var i = +go.dataset.go; centerOn(i, 6); select(i); return; }
+      if (go) { var i = +go.dataset.go; if (curView !== 'map') setView('map'); centerOn(i, 6); select(i); return; }
+      var aso = e.target.closest('[data-as-open]');
+      if (aso && window.WCMktView && !$('views').hidden) { setView('mkt'); window.WCMktView.openAssets(+aso.dataset.asOpen); return; }
       var act = e.target.closest('[data-act]');
       if (act && state.sel >= 0) {
         if (act.dataset.act === 'start') setEnd('start', state.sel);
@@ -6022,8 +6151,10 @@
     initSso();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
-    if (applyShare(location.hash)) clearHash();
-    window.addEventListener('hashchange', function () { if (applyShare(location.hash)) clearHash(); });
+    initAssets();
+    initAdmin();
+    if (applyShare(location.hash) || adminHash()) clearHash();
+    window.addEventListener('hashchange', function () { if (applyShare(location.hash) || adminHash()) clearHash(); });
     initNav();
     setTimeout(checkUpdate, 4000);
     if (isDesktop) {
