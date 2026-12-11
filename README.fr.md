@@ -66,6 +66,7 @@ calcul du tableau.
 | Partie | Ce qu’on y trouve |
 |---|---|
 | [Carte](https://catseye-eve.github.io/CatsEye/guide-fr.html#modes) | Couleurs selon la sécurité, la souveraineté, les coalitions, la guerre de faction, les pilotes sur des killmails, la dernière heure ou les balises CRAB |
+| [Chaîne de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#chain) | Alpha : une chaîne enregistrée d’après vos sauts après connexion, signatures, statics, couleurs par effet, verrouillage, base et noms à vous, itinéraires par la chaîne, partage au salon |
 | [Itinéraires](https://catseye-eve.github.io/CatsEye/guide-fr.html#route) | Itinéraire le plus court et plus sûr, étapes dans le meilleur ordre, éviter des systèmes, constellations, régions ou tout le lowsec ou nullsec, raccourcis par Turnur et Thera, Thera comme départ ou destination |
 | [Gatecamps](https://catseye-eve.github.io/CatsEye/guide-fr.html#camps) | Le flux de kills en direct de zKillboard : gatecamps en low et null, ganks en highsec, en rouge là où ça se passe maintenant, alertes pour vos signets |
 | [Kills en direct](https://catseye-eve.github.io/CatsEye/guide-fr.html#live) | Tous les kills de joueurs de la dernière heure sur la carte, les combats en cours avec les deux camps, les gangs en roaming le long de leur trajet et une alerte si l’un d’eux est près de votre itinéraire |
@@ -96,6 +97,8 @@ navigateur si c’est l’une des sept, sinon en anglais ; le menu en forme de g
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
+| Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés | Seulement avec Partager au salon actif dans un salon partagé |
+| Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux et de logos d’alliance et de corporation | Quand Intel D-scan ou Intel du local affiche des résultats |
 | GitHub (raw.githubusercontent.com), ou ce site en cas d’échec | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 15 minutes |
 | Ce site (GitHub Pages) | Une requête pour le fichier des notes de mise à jour | À la première ouverture des notes de mise à jour |
 | Ce site (GitHub Pages) | Une requête pour le fichier de la carte de chaleur du marché | À l’ouverture de l’onglet Marché |
@@ -105,7 +108,7 @@ navigateur si c’est l’une des sept, sinon en anglais ; le menu en forme de g
 | Nulle part | Journaux de jeu ouverts dans Analyse de combat, D-scans collés, totaux quotidiens de Mes biens | Lus et gardés sur votre appareil seulement |
 | Fenris (login.eveonline.com, esi.evetech.net) | Connexion, puis les données du personnage que vous avez autorisées : voir [Connexion](https://catseye-eve.github.io/CatsEye/guide-fr.html#login) | Seulement après connexion |
 
-Les réglages, signets, itinéraires enregistrés et dessins restent sur votre appareil. La version web garde aussi
+Les réglages, signets, itinéraires enregistrés, dessins et la chaîne restent sur votre appareil. La version web garde aussi
 ses fichiers et les dernières données dans le navigateur, donc une nouvelle visite ne télécharge que ce qui a
 changé et la page s’ouvre sans réseau.
 
@@ -157,6 +160,7 @@ heure). Un rafraîchissement dans ce délai n’envoie rien ; après, seulement 
 | Fuzzwork | Résumés des prix des hubs |
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |
 | Wiki d’EVE University | Particularités de Pochven |
+| anoik.is | Statics des trous de ver |
 | verite.space (StarFleetCommander) | Carte des coalitions sur laquelle les alliances principales sont recalées chaque jour |
 
 Merci à eux tous.

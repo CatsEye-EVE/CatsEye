@@ -12,6 +12,11 @@ Output
                     destination systemId - 30000000, x, y, z (in u), ...]} flat, ids ascending (first step = the id)
   data/ships.js     WC_SHIPS, published ships and capsules for killmail rows: {v, sde, g: [[groupId, names]],
                     t: [[typeId, group index, names]]}, a type name equal to the English one is 0
+  data/wh.js        WC_WH, wormhole space for the chain tab: {v, sde, s: [[systemId - 31000000, name or names,
+                    class, effect index or -1, static codes]], e: [[effect typeId, names]], w: [[code, target class, lifetime h,
+                    total mass, jump mass, mass regeneration (kg), typeId]]}; class 1-6 C1-C6, 7 high, 8 low, 9 null,
+                    12 Thera, 13 C13, 14-18 Drifter systems, 25 Pochven, -1 Drifter wormholes into k-space; K162 has
+                    no numbers. Statics come from anoik.is (tools/wh_statics.py) and are kept from the previous data/wh.js
   dist/map/        with --bundle: the claude.ai artifact (index.html with CSS/JS inline, map-static.json,
                     map-live.json, sysinfo.json)
 
@@ -640,6 +645,52 @@ def build_ships(zf):
             't': [[o['_key'], gi[o['groupID']]] + row(lang_names(o['name'])) for o in types]}
 
 
+WH_GROUP = 988   # Wormhole
+WH_ATTR = {1381: 'cls', 1382: 'life', 1383: 'mass', 1384: 'regen', 1385: 'jump'}
+
+
+def build_wh(zf):
+    """J-space systems with their class and system effect, and the wormhole types (SDE dogma)"""
+    regions = {r['_key']: r.get('wormholeClassID') for r in jl(zf, 'mapRegions.jsonl')}
+    cons = {c['_key']: c.get('wormholeClassID') for c in jl(zf, 'mapConstellations.jsonl')}
+    effects = {}
+    for x in jl(zf, 'mapSecondarySuns.jsonl'):
+        effects[x['solarSystemID']] = x['typeID']
+    systems = []
+    for s in jl(zf, 'mapSolarSystems.jsonl'):
+        if not 31000000 <= s['_key'] < 32000000:
+            continue
+        cls = s.get('wormholeClassID') or cons.get(s['constellationID']) or regions.get(s['regionID']) or 0
+        names = lang_names(s['name'])
+        systems.append([s['_key'], names, cls, effects.get(s['_key'], 0)])
+    eff_ids = sorted({x[3] for x in systems if x[3]})
+    dogma = {}
+    for d in jl(zf, 'typeDogma.jsonl'):
+        a = {x['attributeID']: x['value'] for x in d.get('dogmaAttributes', []) if x['attributeID'] in WH_ATTR}
+        if a:
+            dogma[d['_key']] = a
+    eff_names, holes = {}, {}
+    for t in jl(zf, 'types.jsonl'):
+        if t['_key'] in eff_ids:
+            eff_names[t['_key']] = lang_names(t['name'])
+        if t.get('groupID') != WH_GROUP:
+            continue
+        m = re.fullmatch(r'Wormhole ([A-Z]\d{3})', t['name'].get('en', ''))
+        if not m or m.group(1) in holes:
+            continue
+        a = dogma.get(t['_key'], {})
+        num = lambda k, f=1: int(round(a[k] / f)) if k in a else None
+        holes[m.group(1)] = [m.group(1), num(1381), num(1382, 60), num(1383), num(1385), num(1384), t['_key']]
+    eidx = {e: i for i, e in enumerate(eff_ids)}
+    rows = []
+    for sid, names, cls, eff in sorted(systems):
+        name = names[1] if len(set(names)) == 1 else names
+        rows.append([sid - 31000000, name, cls, eidx.get(eff, -1)])
+    sde = '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3]
+    return {'v': 1, 'sde': sde, 's': rows, 'e': [[e] + eff_names.get(e, [str(e)] * len(LANGS)) for e in eff_ids],
+            'w': [holes[k] for k in sorted(holes)]}
+
+
 def write_js(path, var, obj):
     path.write_text(f'window.{var}=' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
 
@@ -692,10 +743,19 @@ def main():
         ships = build_ships(zf)
         sysinfo = build_sysinfo(zf, [r[0] for r in static['s']])
         gates = build_gates(zf, static)
+        wh = build_wh(zf)
     write_js(ROOT / 'data' / 'ships.js', 'WC_SHIPS', ships)
     print('ships', len(ships['t']), 'groups', len(ships['g']))
     write_js(ROOT / 'data' / 'sysinfo.js', 'WC_SYS', sysinfo)
     write_js(ROOT / 'data' / 'gates.js', 'WC_GATES', gates)
+    try:
+        old = {r[0]: r[4] for r in json.loads((ROOT / 'data' / 'wh.js').read_text(encoding='utf-8').split('=', 1)[1].rstrip().rstrip(';'))['s'] if len(r) > 4}
+    except (OSError, ValueError, KeyError, IndexError):
+        old = {}
+    for r in wh['s']:
+        r.append(old.get(r[0], []))
+    write_js(ROOT / 'data' / 'wh.js', 'WC_WH', wh)
+    print('wormhole space', len(wh['s']), 'systems,', len(wh['w']), 'wormhole types')
     print('stargates (low/null)', len(gates['g']) // 5)
     print('system info', len(sysinfo['s']), 'systems,', sum(len(v[3]) for v in sysinfo['s'].values()), 'stations')
     write_js(ROOT / 'data' / 'items.js', 'WC_ITEMS', items)

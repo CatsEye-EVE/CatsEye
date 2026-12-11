@@ -42,12 +42,12 @@
       steps: [
         'In the game, click the local member list and copy all of it with Ctrl+A, Ctrl+C.',
         'Open the <b>Utility</b> tab at the top, paste it into <b>Local intel</b> and press <b>Check</b>. A chat log works too: the speaker names are picked out.',
-        'Pilots are grouped by alliance, or by corporation when there is none, largest first. NPC corporations share one line.',
+        'Pilots are grouped by alliance, or by corporation when there is none, largest first. NPC corporations share one line. Each line carries the alliance logo, or the corporation logo when there is none.',
         'The three largest groups get the five systems where they killed most lately, from zKillboard\'s stats. A click opens the system on the map.',
         'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.',
         'Below the groups, <b>Check N pilots on zKillboard</b> reads the all-time stats of up to 60 pilots, one every 1.5 seconds, and lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first.'
       ],
-      tip: 'Names go to Fenris\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. Nothing is stored.' },
+      tip: 'Names go to Fenris\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. Nothing is stored. Alliance and corporation logos come from the CCP image server (images.evetech.net).' },
     { id: 'pvp', h: 'Fight analysis',
       steps: [
         'The client writes every combat message to a game log. The files are in <b>Documents\\EVE\\logs\\Gamelogs</b>, one per session, named date_time_characterID.txt.',
@@ -62,10 +62,10 @@
       steps: [
         'In the game, click into the d-scan results and copy them all with Ctrl+A, Ctrl+C.',
         'Open <b>D-scan intel</b> on the <b>Utility</b> tab and paste. The summary appears at once, no button needed.',
-        'The default view is <b>By distance</b>: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU, and no distance shown. Each band lists the hull classes with their counts and ship names, and the icon before a class is the class bracket from the game overview. <b>By hull class</b> shows the table with the on-grid column.',
+        'The default view is <b>By distance</b>: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU, and no distance shown. Each band lists the hull classes with their counts and ship names, and the icon before a class is the class bracket from the game overview. <b>By hull class</b> shows the table with the on-grid column. Each ship name comes with a picture of the ship. On wide windows the paste box moves to the left and the bands spread over several columns.',
         'Capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) get their own warning line at the top.'
       ],
-      tip: 'Scans passed on through Discord or chat, with the tabs turned into spaces, are read as well; chat prefixes and talk are skipped. The paste is read on this device only and is sent nowhere. Ship names show in the page language.' },
+      tip: 'Scans passed on through Discord or chat, with the tabs turned into spaces, are read as well; chat prefixes and talk are skipped. The paste is read on this device only and is sent nowhere. Ship names show in the page language. Ship pictures come from the CCP image server (images.evetech.net).' },
     { id: 'live', h: 'Live kills and fights',
       p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost. Switching the layer on also opens the <b>Live kills</b> window; <b>Reading the map</b> at its top explains every mark.'],
       list: [
@@ -133,6 +133,18 @@
       ],
       ex: 'Level 4 security agents of the Caldari State in highsec: 104 stations.',
       img: ['agents'] },
+    { id: 'chain', h: 'Wormhole chain (alpha)',
+      steps: [
+        'The <b>Chain</b> tab at the top is in alpha testing. Its screen and storage may change, so save important chains to a file with <b>Export</b>.',
+        'Log in and switch on <b>Auto record</b>: whenever an online character jumps through a wormhole, the system and the link join the chain within 10 seconds. To build it by hand, search a system name and add it, then right-click a system (long press on a phone) and pick <b>Link to…</b>.',
+        'Click a system to see its class, effect, statics and recent kills and jumps on the right (at the bottom on a phone). Copy the probe scanner list in game with Ctrl+A, Ctrl+C and paste it to add signatures; pasting again removes the ones that are gone.',
+        'Click a link to note the wormhole type, ship size, mass and end of life (EOL). When you pick the type, the system\'s statics come first.',
+        'The right-click menu has <b>Rename</b>, so J213429 can be called "Cat House", plus <b>Home</b> and <b>Lock</b>. A locked system stays put, survives expiry cleanup and <b>Clear all</b>, and cannot be deleted.',
+        'Ctrl+wheel or two fingers zoom, and <b>Fit</b> puts the whole chain on screen. On tall screens such as phones the chain runs from top to bottom.',
+        'With the <b>Chain</b> layer on the map, routes can go through the chain and its exits get a double ring.',
+        'Join a shared room and switch on <b>Share in room</b>: members who switch it on merge their chains. For the same system the latest change wins, and each device keeps its own layout.'
+      ],
+      tip: 'The chain is saved on this device only. With Auto record on, location is also read while the page is in the background. Only with Share in room on does the chain (systems, links, signatures and the names you gave) cross the public relay, encrypted with the room code. Statics come from anoik.is.' },
     { id: 'market', h: 'Reading the market',
       steps: [
         'The <b>Market</b> tab opens on the <b>market overview</b>. The subtitle gives the time of the Jita prices and the last day of the daily history. Cards for the day: top movers (the Jita sell price at each web build against 24 hours before), intraday surge (items filled far above the usual on The Forge order book in the hours since the previous web build, with the side that was filled), volume spikes (units traded that day against the usual), PLEX and skill injector prices. Slower indicators: ISK supply with faucets and sinks from Fenris\'s Monthly Economic Report, and the mineral index. At the bottom, a heatmap of the items with the most ISK traded in The Forge by sector (bigger tile, more ISK; green up and red down over 24 hours or 7 days). Click a tile or a row to open that item.',

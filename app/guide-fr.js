@@ -42,12 +42,12 @@
       steps: [
         'Dans le jeu, cliquez dans la liste des membres du local et copiez-la entière avec Ctrl+A, Ctrl+C.',
         'Ouvrez l’onglet <b>Utilitaires</b> en haut, collez-la dans <b>Intel du local</b> et appuyez sur <b>Vérifier</b>. Un journal de chat marche aussi : les noms de ceux qui parlent sont repris.',
-        'Les pilotes sont groupés par alliance, ou par corporation sans alliance, les plus grands d’abord. Les corporations PNJ partagent une ligne.',
+        'Les pilotes sont groupés par alliance, ou par corporation sans alliance, les plus grands d’abord. Les corporations PNJ partagent une ligne. Chaque ligne porte le logo de l’alliance, ou celui de la corporation sans alliance.',
         'Les trois plus grands groupes reçoivent les cinq systèmes où ils ont le plus tué ces derniers temps, selon les statistiques de zKillboard. Un clic ouvre le système sur la carte.',
         'Avec <b>Gatecamps et ganks</b> activé, elle indique aussi combien figurent sur des killmails de gatecamps ou de ganks de la dernière heure.',
         'Sous les groupes, <b>Vérifier N pilotes sur zKillboard</b> lit les statistiques de zKillboard depuis toujours pour 60 pilotes au plus, un toutes les 1,5 seconde, et liste qui vole ou a perdu un supercuirassé lancier et combien de transports de fret hyperspatiaux chacun a détruits, les pilotes de lanciers d’abord.'
       ],
-      tip: 'Les noms partent vers l’ESI de Fenris pour connaître leur affiliation ; la vérification des lanciers et des transports de fret hyperspatiaux envoie les identifiants de personnage à zKillboard. Rien n’est enregistré.' },
+      tip: 'Les noms partent vers l’ESI de Fenris pour connaître leur affiliation ; la vérification des lanciers et des transports de fret hyperspatiaux envoie les identifiants de personnage à zKillboard. Rien n’est enregistré. Les logos d’alliance et de corporation viennent du serveur d’images de CCP (images.evetech.net).' },
     { id: 'pvp', h: 'Analyse de combat',
       steps: [
         'Le client écrit chaque message de combat dans un journal de jeu. Les fichiers sont dans <b>Documents\\EVE\\logs\\Gamelogs</b>, un par session, nommés date_heure_IDpersonnage.txt.',
@@ -62,10 +62,10 @@
       steps: [
         'Dans le jeu, cliquez dans les résultats du D-scan et copiez tout avec Ctrl+A, Ctrl+C.',
         'Ouvrez <b>Intel D-scan</b> dans l’onglet <b>Utilitaires</b> et collez. Le résumé s’affiche tout de suite, sans bouton.',
-        'La vue <b>Par distance</b> s’affiche d’abord : moins de 500 km, 500–10 000 km (sur grille), moins de 1 UA, 1–5 UA, 5–14,3 UA et sans distance. Chaque tranche liste les classes de vaisseaux avec leur nombre et les noms des vaisseaux ; l’icône devant la classe est celle de la vue d’ensemble du jeu. <b>Par classe</b> affiche le tableau avec la colonne de grille.',
+        'La vue <b>Par distance</b> s’affiche d’abord : moins de 500 km, 500–10 000 km (sur grille), moins de 1 UA, 1–5 UA, 5–14,3 UA et sans distance. Chaque tranche liste les classes de vaisseaux avec leur nombre et les noms des vaisseaux ; l’icône devant la classe est celle de la vue d’ensemble du jeu. <b>Par classe</b> affiche le tableau avec la colonne de grille. Devant chaque nom de vaisseau figure son image. Dans une fenêtre large, la zone de collage passe à gauche et les tranches se répartissent sur plusieurs colonnes.',
         'Capitaux, vaisseaux à bulle (dictors, HIC), vaisseaux cyno (force recons, black ops) et vaisseaux furtifs (bombardiers, covert ops) ont leur propre ligne d’alerte en haut.'
       ],
-      tip: 'Les scans transmis par Discord ou par le chat, aux tabulations changées en espaces, sont lus aussi ; les préfixes de chat et la conversation sont ignorés. Le texte collé est lu sur cet appareil uniquement et ne part nulle part. Les noms de vaisseaux s’affichent dans la langue de la page.' },
+      tip: 'Les scans transmis par Discord ou par le chat, aux tabulations changées en espaces, sont lus aussi ; les préfixes de chat et la conversation sont ignorés. Le texte collé est lu sur cet appareil uniquement et ne part nulle part. Les noms de vaisseaux s’affichent dans la langue de la page. Les images de vaisseaux viennent du serveur d’images de CCP (images.evetech.net).' },
     { id: 'live', h: 'Kills et combats en direct',
       p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus. Le calque ouvre aussi la fenêtre <b>Kills en direct</b> ; <b>Lire la carte</b>, en haut, explique chaque marque.'],
       list: [
@@ -133,6 +133,18 @@
       ],
       ex: 'Agents de sécurité de niveau 4 de l’État caldari en highsec : 104 stations.',
       img: ['agents'] },
+    { id: 'chain', h: 'Chaîne de trous de ver (alpha)',
+      steps: [
+        'L’onglet <b>Chaîne</b> en haut est en test alpha. L’écran et l’enregistrement peuvent changer : gardez les chaînes importantes dans un fichier avec <b>Exporter</b>.',
+        'Connectez-vous et activez <b>Enregistrement auto</b> : quand un personnage connecté saute par un trou de ver, le système et la liaison entrent dans la chaîne en moins de 10 secondes. Pour la faire à la main, cherchez un système par son nom et ajoutez-le, puis faites un clic droit sur un système (appui long sur téléphone) et choisissez <b>Relier à…</b>.',
+        'Un clic sur un système affiche à droite (en bas sur téléphone) sa classe, son effet, ses statics et les kills et sauts récents. Copiez en jeu la liste du scanner de sondes avec Ctrl+A, Ctrl+C et collez-la pour ajouter les signatures ; un nouveau collage retire celles qui ont disparu.',
+        'Un clic sur une liaison permet de noter le type de trou de ver, la taille des vaisseaux, la masse et la fin de vie (EOL). Au choix du type, les statics du système viennent en premier.',
+        'Le menu du clic droit propose <b>Renommer</b>, pour appeler J213429 « Maison du chat », ainsi que <b>Base</b> et <b>Verrouiller</b>. Un système verrouillé ne bouge pas, résiste au nettoyage des expirés et à <b>Tout effacer</b>, et ne peut pas être supprimé.',
+        'Ctrl+molette ou deux doigts zooment, et <b>Ajuster</b> fait tenir toute la chaîne à l’écran. Sur les écrans hauts comme ceux des téléphones, la chaîne va de haut en bas.',
+        'Avec le calque <b>Chaîne</b> sur la carte, les itinéraires peuvent passer par la chaîne et ses sorties portent un double anneau.',
+        'Entrez dans un salon partagé et activez <b>Partager au salon</b> : les membres qui l’activent fusionnent leurs chaînes. Pour un même système, la modification la plus récente l’emporte et chaque appareil garde sa disposition.'
+      ],
+      tip: 'La chaîne est enregistrée sur cet appareil uniquement. Avec Enregistrement auto, la position est lue même page en arrière-plan. Seulement avec Partager au salon, la chaîne (systèmes, liaisons, signatures et noms donnés) passe par le relais public, chiffrée avec le code du salon. Les statics viennent d’anoik.is.' },
     { id: 'market', h: 'Lire le marché',
       steps: [
         'L’onglet <b>Marché</b> s’ouvre sur l’<b>aperçu du marché</b>. Sous le titre figurent l’heure des prix de Jita et le dernier jour de l’historique quotidien. Cartes du jour : les plus fortes variations (prix de vente à Jita à chaque génération du site face à 24 heures plus tôt), le pic intrajournalier (objets exécutés bien au-delà de l’habituel dans le carnet d’ordres de The Forge depuis la génération précédente du site, avec le côté exécuté), les pics de volume (unités du jour face à l’habituel) et les prix du PLEX et des injecteurs de compétences. Indicateurs plus lents : la masse monétaire ISK avec sources et puits du rapport économique mensuel de Fenris, et l’indice des minéraux. Tout en bas, la carte de chaleur des objets aux plus gros échanges dans The Forge par secteur (case plus grande, plus d’ISK ; vert en hausse, rouge en baisse sur 24 heures ou 7 jours). Une case ou une ligne ouvre l’objet.',

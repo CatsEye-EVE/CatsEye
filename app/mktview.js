@@ -2037,7 +2037,8 @@
     if (api.sso && window.WCSSO) window.WCSSO.on(function () {
       mineGame = null; bookMineAsk = false; mineTick(); feeSkills(); renderFeeSk();
       if (shown && st.page && st.page.board === 'mine') renderMine();
-      var ids = asChars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join();
+      // characters and the scopes they granted: logging in again with the asset scopes counts as a change
+      var ids = window.WCAssets && window.WCAssets.key ? window.WCAssets.key() : asChars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join();
       if (ids === asIds) return;   // a token refresh in another tab
       asIds = ids; asSum = wlSum = null;
       if (shown && st.page && (st.page.board === 'assets' || st.page.board === 'wallet')) { if (asOk()) renderPage(); else openBoard('heat'); }

@@ -58,8 +58,31 @@
     if (s.qa) h += '<dl class="g-qa">' + s.qa.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>';
     return h + '</section>';
   }
-  function tocHtml(G) { return G.sections.map(function (s) { return '<li><a href="#' + s.id + '">' + s.h + '</a></li>'; }).join(''); }
-  function docHtml(G, lang) { return G.sections.map(function (s) { return section(s, G, lang); }).join(''); }
+  // sections by topic, in this order in the contents and the page; a section not listed joins the last group
+  var GROUPS = [
+    ['basics', ['start', 'modes', 'system', 'login', 'save'], ['시작하기', 'Getting started', 'Начало', 'はじめに', 'Erste Schritte', 'Primeros pasos', 'Premiers pas']],
+    ['routes', ['route', 'camps', 'jump', 'agents', 'chain'], ['길 찾기', 'Routes', 'Маршруты', 'ルート', 'Routen', 'Rutas', 'Itinéraires']],
+    ['intel', ['live', 'track', 'discord', 'intel', 'dscan', 'pvp'], ['인텔과 전투', 'Intel and fights', 'Разведка и бои', 'インテルと戦闘', 'Intel und Kämpfe', 'Intel y combates', 'Intel et combats']],
+    ['market', ['market', 'haul', 'assets'], ['시세와 자산', 'Market and assets', 'Рынок и имущество', '相場と資産', 'Markt und Assets', 'Mercado y activos', 'Marché et biens']],
+    ['more', ['draw', 'faq'], ['함께 쓰기와 도움말', 'Sharing and help', 'Совместная работа и помощь', '共有とヘルプ', 'Teilen und Hilfe', 'Compartir y ayuda', 'Partage et aide']]
+  ];
+  function grouped(G, lang) {
+    var li = Math.max(0, LANGS.indexOf(lang)), out = GROUPS.map(function (g) { return { key: g[0], name: g[2][li], secs: [] }; });
+    var at = {};
+    GROUPS.forEach(function (g, i) { g[1].forEach(function (id, k) { at[id] = [i, k]; }); });
+    G.sections.forEach(function (s) { var p = at[s.id]; if (p) out[p[0]].secs[p[1]] = s; else out[out.length - 1].secs.push(s); });
+    return out.map(function (g) { g.secs = g.secs.filter(Boolean); return g; }).filter(function (g) { return g.secs.length; });
+  }
+  function tocHtml(G, lang) {
+    return grouped(G, lang).map(function (g) {
+      return '<li class="g-grp"><span>' + g.name + '</span><ol>' + g.secs.map(function (s) { return '<li><a href="#' + s.id + '">' + s.h + '</a></li>'; }).join('') + '</ol></li>';
+    }).join('');
+  }
+  function docHtml(G, lang) {
+    return grouped(G, lang).map(function (g) {
+      return '<p class="g-part" id="part-' + g.key + '">' + g.name + '</p>' + g.secs.map(function (s) { return section(s, G, lang); }).join('');
+    }).join('');
+  }
   function render(lang) {
     var G = window.WCGuide[lang];
     document.documentElement.lang = lang;
@@ -74,7 +97,7 @@
     $('gOpen').textContent = G.open;
     $('gTocH').textContent = G.toc;
     $('gLangL').textContent = G.lang;
-    $('gToc').innerHTML = tocHtml(G);
+    $('gToc').innerHTML = tocHtml(G, lang);
     $('gDoc').innerHTML = docHtml(G, lang);
     toHash();
   }
@@ -100,7 +123,7 @@
     if (!staticLang()) show(lang);
   }
   window.WCGuide = window.WCGuide || {};
-  window.WCGuideView = { toc: tocHtml, doc: docHtml, picSize: PIC_SIZE, picDef: PIC_DEF };
+  window.WCGuideView = { toc: tocHtml, doc: docHtml, groups: GROUPS, picSize: PIC_SIZE, picDef: PIC_DEF };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -3,12 +3,20 @@
 const { app, BrowserWindow, ipcMain, shell, Menu, net, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { pathToFileURL } = require('url');
+const { fileURLToPath } = require('url');
 const { Worker } = require('worker_threads');
 
 const SMOKE = process.argv.includes('--smoke-test');
 const WEB = path.join(__dirname, 'web');
-const WEB_URL = pathToFileURL(WEB + path.sep).href;   // file:///…/web/ ; the page may only navigate inside it
+// a file: URL inside web/ (the page may only navigate there), compared as a path: one folder can be spelled
+// differently in URLs (percent escapes, drive letter case), and '..' is resolved before the check
+function inWeb(u) {
+  if (typeof u !== 'string' || !/^file:/i.test(u)) return false;
+  let p;
+  try { p = path.resolve(fileURLToPath(u.replace(/[?#].*$/, ''))); } catch (err) { return false; }
+  const root = WEB + path.sep;
+  return process.platform === 'win32' ? p.toLowerCase().startsWith(root.toLowerCase()) : p.startsWith(root);
+}
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'notifications']);   // copy buttons, bookmark alerts; everything else is denied
 const KILL_DAYS = 90;
 const Live = require(path.join(WEB, 'app', 'live.js'));
@@ -98,7 +106,7 @@ async function refresh(days, skip) {
 // IPC only from the main frame of our own window showing our own page
 function fromPage(e) {
   const f = e.senderFrame;
-  return !!(win && e.sender === win.webContents && f && f === e.sender.mainFrame && f.url.startsWith(WEB_URL));
+  return !!(win && e.sender === win.webContents && f && !f.parent && inWeb(f.url));
 }
 ipcMain.handle('live:get', (e) => (fromPage(e) ? cachedLive() : null));
 ipcMain.handle('live:refresh', (e, skip) => {
@@ -162,11 +170,11 @@ app.on('web-contents-created', (_e, wc) => {
   wc.on('will-attach-webview', (e) => e.preventDefault());
   wc.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, url) => {
-    if (url.startsWith(WEB_URL) || ssoContents.has(wc.id)) return;   // the login window checks its own
+    if (inWeb(url) || ssoContents.has(wc.id)) return;   // the login window checks its own
     e.preventDefault();
     if (url.startsWith('mailto:')) openOutside(url);
   });
-  wc.on('will-redirect', (e, url) => { if (!url.startsWith(WEB_URL) && !ssoContents.has(wc.id)) e.preventDefault(); });
+  wc.on('will-redirect', (e, url) => { if (!inWeb(url) && !ssoContents.has(wc.id)) e.preventDefault(); });
 });
 
 function createWindow() {

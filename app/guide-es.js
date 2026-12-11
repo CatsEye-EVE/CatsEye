@@ -42,12 +42,12 @@
       steps: [
         'En el juego, haz clic en la lista de miembros del local y cópiala entera con Ctrl+A, Ctrl+C.',
         'Abre la pestaña <b>Utilidades</b> arriba, pégala en <b>Intel de local</b> y pulsa <b>Comprobar</b>. También sirve un registro del chat: se toman los nombres de quien habla.',
-        'Los pilotos salen agrupados por alianza, o por corporación si no hay alianza, los más grandes primero. Las corporaciones NPC comparten una línea.',
+        'Los pilotos salen agrupados por alianza, o por corporación si no hay alianza, los más grandes primero. Las corporaciones NPC comparten una línea. Cada línea lleva el logotipo de la alianza, o el de la corporación si no hay alianza.',
         'Los tres grupos más grandes muestran los cinco sistemas donde más han matado últimamente, según las estadísticas de zKillboard. Un clic abre el sistema en el mapa.',
         'Con <b>Gatecamps y ganks</b> activado, también dice cuántos aparecen en killmails de gatecamps o ganks de la última hora.',
         'Bajo los grupos, <b>Comprobar N pilotos en zKillboard</b> lee las estadísticas de siempre de zKillboard de hasta 60 pilotos, uno cada 1,5 segundos, y muestra quién vuela o ha perdido un superacorazado lancer y cuántos cargueros de salto ha destruido cada uno, primero los pilotos de lancer.'
       ],
-      tip: 'Los nombres se envían al ESI de Fenris para consultar su afiliación; la comprobación de lancers y cargueros de salto envía los ID de personaje a zKillboard. No se guarda nada.' },
+      tip: 'Los nombres se envían al ESI de Fenris para consultar su afiliación; la comprobación de lancers y cargueros de salto envía los ID de personaje a zKillboard. No se guarda nada. Los logotipos de alianzas y corporaciones vienen del servidor de imágenes de CCP (images.evetech.net).' },
     { id: 'pvp', h: 'Análisis de combate',
       steps: [
         'El cliente escribe cada mensaje de combate en un registro de juego. Los archivos están en <b>Documentos\\EVE\\logs\\Gamelogs</b>, uno por sesión, con el nombre fecha_hora_IDdelpersonaje.txt.',
@@ -62,10 +62,10 @@
       steps: [
         'En el juego, haz clic en los resultados del D-scan y cópialos todos con Ctrl+A, Ctrl+C.',
         'Abre <b>Intel de D-scan</b> en la pestaña <b>Utilidades</b> y pega. El resumen sale al momento, sin botón.',
-        'Primero aparece la vista <b>Por distancia</b>: hasta 500 km, 500–10.000 km (en grid), hasta 1 UA, 1–5 UA, 5–14,3 UA y sin distancia. Cada tramo muestra las clases de nave con su número y los nombres de las naves; el icono delante de la clase es el mismo que en la vista general del juego. <b>Por clase</b> muestra la tabla con la columna de grid.',
+        'Primero aparece la vista <b>Por distancia</b>: hasta 500 km, 500–10.000 km (en grid), hasta 1 UA, 1–5 UA, 5–14,3 UA y sin distancia. Cada tramo muestra las clases de nave con su número y los nombres de las naves; el icono delante de la clase es el mismo que en la vista general del juego. <b>Por clase</b> muestra la tabla con la columna de grid. Delante de cada nombre de nave aparece su imagen. En ventanas anchas el cuadro de pegado pasa a la izquierda y los tramos se reparten en varias columnas.',
         'Capitales, naves de burbuja (dictors, HICs), naves de cyno (force recons, black ops) y naves encubiertas (bombarderos, covert ops) tienen su propia línea de aviso arriba.'
       ],
-      tip: 'También se leen los escaneos pasados por Discord o por el chat, con las tabulaciones convertidas en espacios; los prefijos de chat y la conversación se omiten. Lo pegado se lee solo en este dispositivo y no se envía a ningún sitio. Los nombres de las naves salen en el idioma de la página.' },
+      tip: 'También se leen los escaneos pasados por Discord o por el chat, con las tabulaciones convertidas en espacios; los prefijos de chat y la conversación se omiten. Lo pegado se lee solo en este dispositivo y no se envía a ningún sitio. Los nombres de las naves salen en el idioma de la página. Las imágenes de naves vienen del servidor de imágenes de CCP (images.evetech.net).' },
     { id: 'live', h: 'Muertes y combates en vivo',
       p: ['El feed en vivo de zKillboard trae las muertes de jugadores de todo Nuevo Edén. Activa la capa <b>Muertes en vivo</b> y las muertes de la última hora aparecen como puntos en el mapa; una muerte nueva lanza un anillo desde su sistema. Cuanto más grande el punto, más ISK perdido. Al activar la capa se abre también la ventana <b>Muertes en vivo</b>; <b>Cómo leer el mapa</b>, arriba, explica cada marca.'],
       list: [
@@ -133,6 +133,18 @@
       ],
       ex: 'Agentes de seguridad de nivel 4 del Estado Caldari en highsec: 104 estaciones.',
       img: ['agents'] },
+    { id: 'chain', h: 'Cadena de agujeros de gusano (alfa)',
+      steps: [
+        'La pestaña <b>Cadena</b> de arriba está en prueba alfa. La pantalla y el guardado pueden cambiar, así que guarda las cadenas importantes en un archivo con <b>Exportar</b>.',
+        'Inicia sesión y activa <b>Registro automático</b>: cuando un personaje conectado salta por un agujero de gusano, el sistema y el enlace entran en la cadena en 10 segundos. Para hacerla a mano, busca el nombre de un sistema y añádelo; luego haz clic derecho en un sistema (pulsación larga en el móvil) y elige <b>Unir con…</b>.',
+        'Al hacer clic en un sistema verás a la derecha (abajo en el móvil) su clase, efecto, estáticos y las muertes y saltos recientes. Copia en el juego la lista del escáner de sondas con Ctrl+A, Ctrl+C y pégala para añadir firmas; al pegarla otra vez se quitan las que ya no están.',
+        'Al hacer clic en un enlace puedes anotar el tipo de agujero, el tamaño de nave, la masa y el fin de vida (EOL). Al elegir el tipo, los estáticos del sistema salen primero.',
+        'El menú del clic derecho tiene <b>Renombrar</b>, para llamar a J213429 «Casa del gato», además de <b>Base</b> y <b>Fijar</b>. Un sistema fijado no se mueve, sobrevive a la limpieza de caducados y a <b>Borrar todo</b>, y no se puede eliminar.',
+        'Ctrl+rueda o dos dedos hacen zoom, y <b>Ajustar</b> encaja toda la cadena en pantalla. En pantallas altas como las de un móvil la cadena va de arriba abajo.',
+        'Con la capa <b>Cadena</b> activa en el mapa, las rutas pueden pasar por la cadena y sus salidas llevan un doble anillo.',
+        'Entra en una sala compartida y activa <b>Compartir en sala</b>: quienes lo activan combinan sus cadenas. En un mismo sistema gana el cambio más reciente y cada dispositivo guarda su propia disposición.'
+      ],
+      tip: 'La cadena se guarda solo en este dispositivo. Con Registro automático la ubicación se lee también con la página en segundo plano. Solo con Compartir en sala activo la cadena (sistemas, enlaces, firmas y los nombres que pusiste) pasa por el relé público, cifrada con el código de la sala. Los estáticos vienen de anoik.is.' },
     { id: 'market', h: 'Leer el mercado',
       steps: [
         'La pestaña <b>Mercado</b> se abre en el <b>panorama del mercado</b>. Bajo el título aparecen la hora de los precios de Jita y el último día del historial diario. Tarjetas del día: mayores movimientos (precio de venta en Jita en cada generación de la web frente a 24 horas antes), pico intradía (objetos ejecutados muy por encima de lo habitual en el libro de órdenes de The Forge en las horas desde la generación anterior de la web, con el lado ejecutado), picos de volumen (unidades del día frente a lo habitual) y precios de PLEX e inyectores de habilidades. Indicadores más lentos: la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de Fenris y el índice de minerales. Al final, el mapa de calor de los objetos con más ISK negociado en The Forge por sector (casilla más grande, más ISK; verde sube y rojo baja en 24 horas o 7 días). Una casilla o una fila abre ese objeto.',

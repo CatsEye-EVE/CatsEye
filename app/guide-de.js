@@ -42,12 +42,12 @@
       steps: [
         'Im Spiel die Mitgliederliste des Local anklicken und mit Strg+A, Strg+C ganz kopieren.',
         'Oben den Tab <b>Werkzeuge</b> öffnen, in <b>Local-Intel</b> einfügen und <b>Prüfen</b> drücken. Ein Chat-Log geht auch: daraus werden die Namen der Sprecher genommen.',
-        'Die Piloten stehen nach Allianz gruppiert, ohne Allianz nach Corporation, die größten zuerst. NPC-Corporations teilen sich eine Zeile.',
+        'Die Piloten stehen nach Allianz gruppiert, ohne Allianz nach Corporation, die größten zuerst. NPC-Corporations teilen sich eine Zeile. Jede Zeile trägt das Allianzlogo, ohne Allianz das Corporation-Logo.',
         'Die drei größten Gruppen bekommen die fünf Systeme mit ihren meisten letzten Kills laut zKillboard-Statistik. Ein Klick öffnet das System auf der Karte.',
         'Ist <b>Gatecamps &amp; Ganks</b> an, steht dort auch, wie viele davon auf Gatecamp- oder Gank-Killmails der letzten Stunde vorkommen.',
         'Unter den Gruppen liest <b>N Piloten auf zKillboard prüfen</b> die zKillboard-Statistik aller Zeiten für bis zu 60 Piloten, einer alle 1,5 Sekunden, und zeigt, wer einen Lancer-Dreadnought fliegt oder verloren hat und wie viele Sprung-Frachter jeder zerstört hat, Lancer-Piloten zuerst.'
       ],
-      tip: 'Namen gehen an Fenris’ ESI, um die Zugehörigkeit abzufragen; die Lancer- und Sprung-Frachter-Prüfung schickt Charakter-IDs an zKillboard. Gespeichert wird nichts.' },
+      tip: 'Namen gehen an Fenris’ ESI, um die Zugehörigkeit abzufragen; die Lancer- und Sprung-Frachter-Prüfung schickt Charakter-IDs an zKillboard. Gespeichert wird nichts. Allianz- und Corporation-Logos kommen vom Bildserver von CCP (images.evetech.net).' },
     { id: 'pvp', h: 'Kampfanalyse',
       steps: [
         'Der Client schreibt jede Kampfmeldung in ein Spielprotokoll. Die Dateien liegen in <b>Dokumente\\EVE\\logs\\Gamelogs</b>, eine pro Sitzung, mit dem Namen Datum_Uhrzeit_CharakterID.txt.',
@@ -62,10 +62,10 @@
       steps: [
         'Im Spiel in die D-Scan-Ergebnisse klicken und mit Strg+A, Strg+C alles kopieren.',
         'Im Tab <b>Werkzeuge</b> das <b>D-Scan-Intel</b> öffnen und einfügen. Die Übersicht erscheint sofort, ohne Knopf.',
-        'Zuerst erscheint die Ansicht <b>Nach Entfernung</b>: bis 500 km, 500–10.000 km (im Grid), bis 1 AE, 1–5 AE, 5–14,3 AE und ohne Entfernung. Jeder Bereich zeigt die Schiffsklassen mit Anzahl und Schiffsnamen; das Symbol vor der Klasse ist dasselbe wie in der Übersicht des Spiels. <b>Nach Klasse</b> zeigt die Tabelle mit der Grid-Spalte.',
+        'Zuerst erscheint die Ansicht <b>Nach Entfernung</b>: bis 500 km, 500–10.000 km (im Grid), bis 1 AE, 1–5 AE, 5–14,3 AE und ohne Entfernung. Jeder Bereich zeigt die Schiffsklassen mit Anzahl und Schiffsnamen; das Symbol vor der Klasse ist dasselbe wie in der Übersicht des Spiels. <b>Nach Klasse</b> zeigt die Tabelle mit der Grid-Spalte. Vor jedem Schiffsnamen steht ein Bild des Schiffs. In breiten Fenstern rückt das Einfügefeld nach links und die Bereiche verteilen sich auf mehrere Spalten.',
         'Capitals, Bubble-Schiffe (Dictors, HICs), Cyno-Schiffe (Force Recons, Black Ops) und Tarnschiffe (Bomber, Covert Ops) bekommen oben eine eigene Warnzeile.'
       ],
-      tip: 'Auch über Discord oder den Chat weitergegebene Scans, deren Tabs zu Leerzeichen wurden, werden gelesen; Chat-Präfixe und Unterhaltungen werden übersprungen. Der eingefügte Text wird nur auf diesem Gerät gelesen und nirgends hingeschickt. Schiffsnamen erscheinen in der Sprache der Seite.' },
+      tip: 'Auch über Discord oder den Chat weitergegebene Scans, deren Tabs zu Leerzeichen wurden, werden gelesen; Chat-Präfixe und Unterhaltungen werden übersprungen. Der eingefügte Text wird nur auf diesem Gerät gelesen und nirgends hingeschickt. Schiffsnamen erscheinen in der Sprache der Seite. Schiffsbilder kommen vom Bildserver von CCP (images.evetech.net).' },
     { id: 'live', h: 'Live-Kills und Kämpfe',
       p: ['Der Live-Feed von zKillboard liefert Spielerkills aus ganz New Eden. Mit der Ebene <b>Live-Kills</b> erscheinen die Kills der letzten Stunde als Punkte auf der Karte; ein neuer Kill schickt einen Ring aus seinem System. Je größer der Punkt, desto mehr ISK gingen verloren. Mit der Ebene öffnet sich auch das Fenster <b>Live-Kills</b>; <b>Zeichen auf der Karte</b> oben darin erklärt jede Markierung.'],
       list: [
@@ -133,6 +133,18 @@
       ],
       ex: 'Sicherheitsagenten der Stufe 4 des Caldari State im Highsec: 104 Stationen.',
       img: ['agents'] },
+    { id: 'chain', h: 'Wurmlochkette (Alpha)',
+      steps: [
+        'Der Tab <b>Kette</b> oben ist im Alphatest. Ansicht und Speicherung können sich ändern; wichtige Ketten daher mit <b>Exportieren</b> als Datei sichern.',
+        'Einloggen und <b>Automatisch erfassen</b> einschalten: Springt ein eingeloggter Charakter durch ein Wurmloch, kommen System und Verbindung binnen 10 Sekunden in die Kette. Von Hand: Systemnamen suchen und hinzufügen, dann ein System rechtsklicken (am Handy lange drücken) und <b>Verbinden mit …</b> wählen.',
+        'Ein Klick auf ein System zeigt rechts (am Handy unten) Klasse, Effekt, Statics sowie letzte Kills und Sprünge. Die Liste des Sondenscanners im Spiel mit Strg+A, Strg+C kopieren und einfügen, um Signaturen hinzuzufügen; beim erneuten Einfügen fallen verschwundene weg.',
+        'Ein Klick auf eine Verbindung nimmt Wurmlochtyp, Schiffsgröße, Masse und Lebensende (EOL) auf. Bei der Typwahl stehen die Statics des Systems oben.',
+        'Im Rechtsklickmenü stehen <b>Umbenennen</b>, damit J213429 etwa „Katzenhaus“ heißt, sowie <b>Heimat</b> und <b>Fixieren</b>. Ein fixiertes System bleibt an seinem Platz, übersteht das Aufräumen abgelaufener Einträge und <b>Alles löschen</b> und lässt sich nicht löschen.',
+        'Strg+Mausrad oder zwei Finger zoomen, <b>Einpassen</b> zeigt die ganze Kette. Auf hohen Bildschirmen wie bei Handys läuft die Kette von oben nach unten.',
+        'Mit der Ebene <b>Kette</b> auf der Karte können Routen durch die Kette führen, und ihre Ausgänge bekommen einen Doppelring.',
+        'Einem geteilten Raum beitreten und <b>Im Raum teilen</b> einschalten: Wer es einschaltet, führt seine Kette mit den anderen zusammen. Beim gleichen System gilt die neueste Änderung, die Anordnung bleibt je Gerät.'
+      ],
+      tip: 'Die Kette wird nur auf diesem Gerät gespeichert. Mit Automatisch erfassen wird der Standort auch gelesen, wenn die Seite im Hintergrund ist. Nur mit Im Raum teilen geht die Kette (Systeme, Verbindungen, Signaturen und vergebene Namen) mit dem Raumcode verschlüsselt über das öffentliche Relay. Die Statics stammen von anoik.is.' },
     { id: 'market', h: 'Den Markt lesen',
       steps: [
         'Der Tab <b>Markt</b> öffnet mit dem <b>Marktüberblick</b>. Unter dem Titel stehen die Uhrzeit der Jita-Preise und der letzte Tag der Tageshistorie. Karten für den Tag: größte Bewegungen (Jita-Verkaufspreis bei jedem Build der Webversion gegen 24 Stunden davor), Umsatzspitze heute (Gegenstände, die im Orderbuch von The Forge seit dem vorigen Build der Webversion weit über dem Üblichen gefüllt wurden, mit der gefüllten Seite), Volumenspitzen (Stückzahl des Tages gegen das Übliche), Preise für PLEX und Skill-Injektoren. Langsamere Kennzahlen: ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von Fenris und der Mineralienindex. Ganz unten die Heatmap der umsatzstärksten Gegenstände in The Forge nach Bereichen (größere Kachel, mehr Umsatz; grün steigend, rot fallend über 24 Std. oder 7 Tage). Eine Kachel oder Zeile öffnet den Gegenstand.',

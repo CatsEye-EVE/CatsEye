@@ -10,6 +10,6 @@ require(path.join(ROOT, 'app', 'guide.js'));
 const V = window.WCGuideView, out = {};
 for (const l of LANGS) {
   const G = window.WCGuide[l];
-  out[l] = { title: G.title, sub: G.sub, open: G.open, tocH: G.toc, langL: G.lang, toc: V.toc(G), doc: V.doc(G, l) };
+  out[l] = { title: G.title, sub: G.sub, open: G.open, tocH: G.toc, langL: G.lang, toc: V.toc(G, l), doc: V.doc(G, l) };
 }
 process.stdout.write(JSON.stringify(out));

@@ -64,6 +64,7 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 | Apartado | Qué ofrece |
 |---|---|
 | [Mapa](https://catseye-eve.github.io/CatsEye/guide-es.html#modes) | Colores por seguridad, soberanía, coaliciones, guerra de facciones, pilotos en killmails, la última hora o balizas CRAB |
+| [Cadena de agujeros de gusano](https://catseye-eve.github.io/CatsEye/guide-es.html#chain) | Alfa: una cadena registrada con tus saltos tras iniciar sesión, firmas, estáticos, colores por efecto, fijar, base y nombres propios, rutas por la cadena, compartir en sala |
 | [Rutas](https://catseye-eve.github.io/CatsEye/guide-es.html#route) | Ruta más corta y más segura, paradas en el mejor orden, evitar sistemas, constelaciones, regiones o toda una seguridad, atajos por Turnur y Thera, Thera como inicio o destino |
 | [Gatecamps](https://catseye-eve.github.io/CatsEye/guide-es.html#camps) | El feed de muertes en vivo de zKillboard: gatecamps en low y null, ganks en highsec, en rojo donde está pasando ahora, avisos para tus marcadores |
 | [Muertes en vivo](https://catseye-eve.github.io/CatsEye/guide-es.html#live) | Todas las muertes de jugadores de la última hora en el mapa, combates en curso con ambos bandos, gangs en roaming a lo largo de su camino y un aviso si hay uno cerca de tu ruta |
@@ -94,6 +95,8 @@ si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.
 | Fenris eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados, y cada 3 minutos el mismo número con el idioma de la página, la versión de Cat's Eye y si es web o app | Mientras la página está abierta; un clic en el contador lo desactiva |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
+| Relay MQTT público | Tu cadena, cifrada: sistemas, enlaces, firmas y los nombres que pusiste | Solo con Compartir en sala activo en una sala compartida |
+| Servidor de imágenes de CCP (images.evetech.net) | Peticiones de imágenes de naves y logotipos de alianzas y corporaciones | Cuando Intel de D-scan o Intel de local muestran resultados |
 | GitHub (raw.githubusercontent.com), o este sitio si falla | Una petición de la lista de banners y avisos y de sus imágenes | Al abrir y cada 15 minutos |
 | Este sitio (GitHub Pages) | Una petición del archivo de notas del parche | La primera vez que abres Notas del parche |
 | Este sitio (GitHub Pages) | Una petición del archivo del mapa de calor del mercado | Al abrir la pestaña Mercado |
@@ -103,7 +106,7 @@ si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.
 | A ningún sitio | Registros de juego abiertos en Análisis de combate, D-scans pegados, los totales diarios de Mis activos | Se leen y se guardan solo en tu dispositivo |
 | Fenris (login.eveonline.com, esi.evetech.net) | Inicio de sesión y los datos del personaje que permitiste: ver [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) | Solo después de iniciar sesión |
 
-Los ajustes, marcadores, rutas guardadas y dibujos se quedan en tu dispositivo. La versión web también guarda
+Los ajustes, marcadores, rutas guardadas, dibujos y la cadena se quedan en tu dispositivo. La versión web también guarda
 sus archivos y los últimos datos en el navegador, así que una nueva visita solo descarga lo que cambió y la
 página abre sin conexión.
 
@@ -155,6 +158,7 @@ Una actualización dentro de ese tiempo no envía nada; después, solo una compr
 | Fuzzwork | Resúmenes de precios de los hubs |
 | Manual de entrada a Pochven de Electus Matari | Candidatos a salida C729 |
 | Wiki de EVE University | Rasgos de Pochven |
+| anoik.is | Estáticos de agujeros de gusano |
 | verite.space (StarFleetCommander) | Mapa de coaliciones al que se ajustan cada día las alianzas principales |
 
 Gracias a todos.

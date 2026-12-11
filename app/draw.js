@@ -359,8 +359,10 @@
   function roomLink() { return api.webUrl + '#room=' + fmtCode(room.code) + (room.relay ? '&relay=' + encodeURIComponent(room.relay) : ''); }
   function brokers() { var b = (room && room.relay) || savedRelay(); return b ? [b] : BROKERS; }
   function host(u) { return String(u).replace(/^wss?:\/\//, '').replace(/[:/].*$/, ''); }
+  var roomSubs = [], msgSubs = [];
   function renderRoom() {
     renderChip();
+    roomSubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
     var box = $('drawRoom');
     if (!box || box.hidden) return;
     var h = '<div class="dr-head"><span>' + esc(t('room.title')) + '</span><button type="button" class="win-x" data-ra="close" aria-label="' + esc(t('close')) + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>';
@@ -590,6 +592,8 @@
         r.gotState = true;
         m.shapes.slice(-MAX_SHAPES).forEach(function (x) { var s = clean(x); if (s) addShape(s, true); });
       } else if (r.waiting[m.to]) { clearTimeout(r.waiting[m.to]); delete r.waiting[m.to]; }
+    } else if (m.k === 'ch') {   // a member's wormhole chain (app/chain.js checks it)
+      if (m.c && typeof m.c === 'object') msgSubs.forEach(function (f) { try { f(m.c, p.n, m.u); } catch (e) { /* listener */ } });
     } else if (m.k === 'bye') {
       delete r.peers[m.u]; renderRoom(); renderBar(); api.redraw();
     }
@@ -805,6 +809,10 @@
   window.WCDraw = { init: init, active: active, down: down, move: move, up: up, hover: hover, paint: paint, setLang: setLang,
     startOnline: startOnline, stopOnline: stopOnline, watchStats: watchStats, statsWindow: STATS_MS, openRoom: openRoom, canRoom: function () { return !!(api && api.canNet); },
     clear: askClear, count: function () { return shapes().length; },
+    roomLive: function () { return !!room && room.st === 'live'; },
+    inRoom: function () { return !!room; },
+    roomSend: function (c) { send({ k: 'ch', c: c }); },
+    onRoomMsg: function (f) { msgSubs.push(f); }, onRoom: function (f) { roomSubs.push(f); },
     _state: function () { return { shapes: shapes().length, tool: st.tool, room: room ? { st: room.st, peers: Object.keys(room.peers).length, code: room.code, cursors: Object.keys(room.peers).filter(function (u) { return !!room.peers[u].cur; }).length } : null }; },
     _test: { clean: clean, packet: packet, strField: strField, prepare: prepare, seal: seal, unseal: unseal, normCode: normCode, fmtCode: fmtCode, okRelay: okRelay,
       online: function () { return online && { lv: online.lv, shard: online.shard, subs: Object.keys(online.subs).length, seen: Object.keys(online.seen).length }; } } };

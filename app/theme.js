@@ -20,7 +20,7 @@
     graphite: {
       bg: '#101112', ink: '#f0eeea', good: '#5fae7b', bad: '#e0675c', alarm: '#d94840', amber: '#d39a45',
       iskB: '#62c6f2', iskT: ['#ffe9a3', '#f5b335', '#ff7eb6'], iskGlow: 'rgba(255, 196, 64, 0.8)',
-      hub: { turnur: '#58b39f', thera: '#b08ad8' }, route: { short: '#6ea8dc', safe: '#5fae7b' },
+      hub: { turnur: '#58b39f', thera: '#b08ad8', chain: '#e0a040' }, route: { short: '#6ea8dc', safe: '#5fae7b' },
       poch: '#d0606b', pochFill: '#a84a54', camp: '#d9822b', avoid: '#e0675c',
       npc: '#66645f', empire: '#2b2c2f', off: '#232427', neutral: '#8f8c86',
       heat: ['#43413e', '#8c7650', '#e0873a', '#e23b2e', '#9e0a12'],
@@ -35,7 +35,7 @@
     classic: {
       bg: '#05070a', ink: '#eef4f7', good: '#5fca86', bad: '#ff6b6b', alarm: '#ff3b30', amber: '#e3a23b',
       iskB: '#4fd8ff', iskT: ['#fff1a8', '#ffc233', '#ff5fcf'], iskGlow: 'rgba(255, 200, 60, 0.85)',
-      hub: { turnur: '#2fd1c1', thera: '#e45fc8' }, route: { short: '#5fb3e6', safe: '#5fca86' },
+      hub: { turnur: '#2fd1c1', thera: '#e45fc8', chain: '#ffb340' }, route: { short: '#5fb3e6', safe: '#5fca86' },
       poch: '#ff4d5e', pochFill: '#c7404f', camp: '#f0932b', avoid: '#ff5c5c',
       npc: '#5f6577', empire: '#262f3a', off: '#1f2731', neutral: '#8d96a1',
       heat: ['#3b4249', '#8c7650', '#e0873a', '#e23b2e', '#9e0a12'],
@@ -50,7 +50,7 @@
     light: {
       bg: '#c2c7cb', ink: '#12110f', good: '#2b8250', bad: '#c0403a', alarm: '#c42e27', amber: '#9a6812',
       iskB: '#0b67a3', iskT: ['#8f5a00', '#c0661a', '#b0215f'], iskGlow: 'rgba(240, 170, 40, 0.55)',
-      hub: { turnur: '#1a8272', thera: '#7d4dbd' }, route: { short: '#2f6fae', safe: '#2b8250' },
+      hub: { turnur: '#1a8272', thera: '#7d4dbd', chain: '#b0650a' }, route: { short: '#2f6fae', safe: '#2b8250' },
       poch: '#af3946', pochFill: '#c25a66', camp: '#b55d15', avoid: '#c0403a',
       npc: '#767a7e', empire: '#9a9ea2', off: '#a8acb0', neutral: '#5b5f63',
       heat: ['#a7abaf', '#a8864d', '#d9782c', '#d0352a', '#9e0a12'],

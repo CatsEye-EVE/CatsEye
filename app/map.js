@@ -19,7 +19,7 @@
   ];
   var SIZES = ['small', 'medium', 'large', 'xlarge', 'capital'];   // EVE-Scout max_ship_size
   // colours of the current theme (app/theme.js), set by applyPalette()
-  var P = {}, HUB = { turnur: {}, thera: {} }, ROUTE = {}, POCH, POCH_FILL, CAMP, AVOID, SEC, HEAT, NPC, EMPIRE, OFF, NEUTRAL;
+  var P = {}, HUB = { turnur: {}, thera: {}, chain: {} }, ROUTE = {}, POCH, POCH_FILL, CAMP, AVOID, SEC, HEAT, NPC, EMPIRE, OFF, NEUTRAL;
   var HOME = ['Niarja', 'Archee', 'Kino'], BORDER = ['Senda', 'Ahtila', 'Arvasaras', 'Sakenta', 'Urhinichi', 'Otanuomi'];
   var BM_PALETTE = ['#ff6b6b', '#ff9f43', '#f2c14e', '#9fd65a', '#3ecf8e', '#22d3ee', '#4aa8ff', '#9a86ff', '#f472b6', '#e4e8f5'];
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
@@ -130,7 +130,7 @@
   }
   function applyPalette() {
     P = window.WCTheme.pal();
-    HUB.turnur.color = P.hub.turnur; HUB.thera.color = P.hub.thera;
+    HUB.turnur.color = P.hub.turnur; HUB.thera.color = P.hub.thera; HUB.chain.color = P.hub.chain;
     ROUTE.short = P.route.short; ROUTE.safe = P.route.safe;
     POCH = P.poch; POCH_FILL = P.pochFill; CAMP = P.camp; AVOID = P.avoid;
     SEC = P.sec; HEAT = P.heat; NPC = P.npc; EMPIRE = P.empire; OFF = P.off; NEUTRAL = P.neutral;
@@ -282,6 +282,22 @@
       if (hub == null) return;
       whAdj[hub].push({ to: w.i, hub: w.hub }); whAdj[w.i].push({ to: hub, hub: w.hub });
     });
+    if (state.layers.chain) chainEdges(whAdj, state.whSize);
+  }
+  // k-space systems joined through the wormhole chain tab (app/chain.js): one edge of n wormhole jumps
+  var chainT = [], chainX = [];
+  function chainEdges(wa, size) {
+    if (!chainOn) return;
+    window.WCChain.tunnels(size).forEach(function (c) {
+      var a = byId[c.a], b = byId[c.b];
+      if (a == null || b == null) return;
+      wa[a].push({ to: b, hub: 'chain', c: c.n, t: c }); wa[b].push({ to: a, hub: 'chain', c: c.n, t: c });
+    });
+  }
+  function chainChanged() {
+    chainT = window.WCChain.tunnels(0).filter(function (c) { return byId[c.a] != null && byId[c.b] != null; });
+    chainX = window.WCChain.exits().map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
+    buildWhAdj(); recompute(); draw();
   }
 
   // ---------- routes ----------
@@ -300,12 +316,13 @@
   function findRoute(a, b, safe, useWh, avoid, wAdj) {
     if (a < 0 || b < 0) return null;
     var WA = wAdj || whAdj;
-    var N = S.length + 1, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), via = {}, heap = [[0, a]];
+    var N = S.length + 1, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), via = {}, viaT = {}, heap = [[0, a]];
     dist[a] = 0;
-    function relax(u, v, hub) {
+    // e: a wormhole edge; a chain edge of n jumps passes n - 1 wormhole space systems
+    function relax(u, v, hub, e) {
       if (v < S.length && v !== b && (S[v].noRoute || (avoid && avoid.has(S[v].id)))) return;
-      var nd = dist[u] + (safe && !isHigh(v) ? 10000 : 1);
-      if (nd < dist[v]) { dist[v] = nd; prev[v] = u; if (hub) via[v] = hub; else delete via[v]; heapPush(heap, [nd, v]); }
+      var nd = dist[u] + (e && e.c > 1 ? (e.c - 1) * (safe ? 10000 : 1) : 0) + (safe && !isHigh(v) ? 10000 : 1);
+      if (nd < dist[v]) { dist[v] = nd; prev[v] = u; if (hub) { via[v] = hub; viaT[v] = e && e.t; } else delete via[v]; heapPush(heap, [nd, v]); }
     }
     while (heap.length) {
       var top = heapPop(heap), u = top[1];
@@ -313,23 +330,29 @@
       if (u === b) break;
       var nb = u < S.length ? adj[u] : [];
       for (var j = 0; j < nb.length; j++) relax(u, nb[j], null);
-      if (useWh) for (var k = 0; k < WA[u].length; k++) if (useWh !== 'thera' || WA[u][k].hub === 'thera') relax(u, WA[u][k].to, WA[u][k].hub);
+      if (useWh) for (var k = 0; k < WA[u].length; k++) if (useWh !== 'thera' || WA[u][k].hub === 'thera') relax(u, WA[u][k].to, WA[u][k].hub, WA[u][k]);
     }
     if (dist[b] === Infinity) return null;
     var path = [b];
     while (prev[path[path.length - 1]] >= 0) path.push(prev[path[path.length - 1]]);
     path.reverse();
-    var legs = [], whJumps = 0, risky = 0;
+    var legs = [], whJumps = 0, risky = 0, extra = 0;
     for (var n = 1; n < path.length; n++) {
       var x = path[n - 1], y = path[n];
       if (y !== THERA && !isHigh(y)) risky++;
+      if (via[y] === 'chain' && viaT[y]) {
+        var ct = viaT[y];
+        whJumps += ct.n; extra += ct.n - 1; risky += ct.via.length;
+        legs.push({ a: x, b: y, hub: 'chain', t: ct });
+        continue;
+      }
       if (y === THERA) continue;
       if (x === THERA && n === 1) { legs.push({ a: THERA, b: y, hub: 'thera' }); whJumps++; continue; }
       if (x === THERA) { legs.push({ a: path[n - 2], b: y, hub: 'thera' }); whJumps += 2; continue; }
       if (via[y]) whJumps++;
       legs.push({ a: x, b: y, hub: via[y] || null });
     }
-    return { path: path, legs: legs, jumps: path.length - 1, whJumps: whJumps, risky: risky, key: path.join(',') };
+    return { path: path, legs: legs, jumps: path.length - 1 + extra, whJumps: whJumps, risky: risky, key: path.join(',') };
   }
   // ---------- hauling routes for the market tab ----------
   // kind: 'short' | 'safe' (highsec first) | 'wh' (open Turnur and Thera holes for ships of `size`, any layer)
@@ -344,6 +367,7 @@
       if (hub == null) return;
       wa[hub].push({ to: w.i, hub: w.hub }); wa[w.i].push({ to: hub, hub: w.hub });
     });
+    chainEdges(wa, size);
     return wa;
   }
   // fewest jumps counting gate jumps and jump drive hops alike (BFS); jump drive hops land in lowsec or null only
@@ -1351,6 +1375,21 @@
       ctx.strokeStyle = HUB[w.hub].color; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.arc(sx(S[w.i]), sy(S[w.i]), rad + 4, 0, Math.PI * 2); ctx.stroke();
     });
+    // chain tab: dashed tunnels between k-space systems joined through it, a double ring on its exits
+    if (state.layers.chain && chainX.length) {
+      ctx.setLineDash([2, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = alpha(HUB.chain.color, 0.75);
+      chainT.forEach(function (c) {
+        var a = S[byId[c.a]], b = S[byId[c.b]];
+        if (!vis(a) && !vis(b)) return;
+        ctx.beginPath(); ctx.moveTo(sx(a), sy(a)); ctx.lineTo(sx(b), sy(b)); ctx.stroke();
+      });
+      ctx.setLineDash([]); ctx.strokeStyle = HUB.chain.color;
+      chainX.forEach(function (i) {
+        if (!vis(S[i])) return;
+        ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), rad + 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), rad + 10, 0, Math.PI * 2); ctx.stroke();
+      });
+    }
     ctx.restore();
 
     // routes: safer under shortest; wormhole legs dashed in the hub colour
@@ -1558,6 +1597,9 @@
         if (w.i == null || !vis(S[w.i])) return;
         halo(t('layer.' + w.hub), sx(S[w.i]) + rad + 6, sy(S[w.i]) - rad - 6, HUB[w.hub].color);
       });
+      if (state.layers.chain) chainX.forEach(function (i) {
+        if (vis(S[i])) halo(t('layer.chain'), sx(S[i]) + rad + 9, sy(S[i]) + rad + 9, HUB.chain.color);
+      });
       ctx.textAlign = 'center';
     }
 
@@ -1604,7 +1646,10 @@
   var JOVE_X = 197, JOVE_Y = -440, WH_ROWS = 8;
   function whAssets(lf, fk) {
     var rows = asWh.slice(0, WH_ROWS), more = asWh.length - rows.length, title = t('as.whBox');
-    var names = rows.map(function (a) { return a.id === THERA_ID ? t('layer.thera') : esiNames[a.id] ? esiNames[a.id].n : '…'; });
+    var names = rows.map(function (a) {
+      var k = chainOn && window.WCChain.nick(a.id);
+      return a.id === THERA_ID ? t('layer.thera') : k ? k : esiNames[a.id] ? esiNames[a.id].n : '…';
+    });
     var vals = rows.map(function (a) { return iskB(a.v); });
     ctx.save(); ctx.textBaseline = 'middle';
     ctx.font = lf(600, 12);
@@ -1946,6 +1991,11 @@
   // points of a wormhole leg with the signature to warp to at each: [systemIdx or THERA, sig]
   // Thera legs run A -> Thera -> B; Turnur legs run between Turnur and another system
   function legSigs(l) {
+    if (l.hub === 'chain') {
+      var c = l.t, fwd = byId[c.a] === l.a, mid = c.via.map(function (id) { return [window.WCChain.label(id), '']; });
+      if (!fwd) mid.reverse();
+      return [[l.a, fwd ? c.sa : c.sb]].concat(mid, [[l.b, fwd ? c.sb : c.sa]]);
+    }
     if (l.hub === 'thera' && l.a === THERA) { var wo = holeAt('thera', l.b); return [[THERA, wo && wo.hubSig], [l.b, wo && wo.sig]]; }
     if (l.hub === 'thera') {
       var w1 = holeAt('thera', l.a), w2 = holeAt('thera', l.b);
@@ -1956,13 +2006,13 @@
   }
   function legHtml(l) {
     return '<span style="color:' + HUB[l.hub].color + '">' + legSigs(l).map(function (pt) {
-      var name = pt[0] === THERA ? t('layer.thera') : nm(S[pt[0]]);
+      var name = pt[0] === THERA ? t('layer.thera') : typeof pt[0] === 'string' ? pt[0] : nm(S[pt[0]]);
       return esc(name) + (pt[1] ? ' <b class="wh-sig">' + esc(pt[0] === THERA ? t('whExit', pt[1]) : pt[1]) + '</b>' : '');
     }).join(' → ') + '</span>';
   }
   function legText(l) {
     return legSigs(l).map(function (pt) {
-      var name = pt[0] === THERA ? t('layer.thera') : nm(S[pt[0]]);
+      var name = pt[0] === THERA ? t('layer.thera') : typeof pt[0] === 'string' ? pt[0] : nm(S[pt[0]]);
       return name + (pt[1] ? ' ' + (pt[0] === THERA ? t('whExit', pt[1]) : pt[1]) : '');
     }).join(' → ');
   }
@@ -3461,7 +3511,8 @@
       if (w && w.loading) where = '<div class="intel-where note">' + esc(t('loadingShort')) + '</div>';
       else if (w && w.list.length) where = '<div class="intel-where"><span class="note">' + esc(t('intel.where')) + '</span> ' + w.list.map(function (i) { return link(i); }).join(' · ') + '</div>';
       var coalTip = a && a.coal && !a.coal.solo ? ' title="' + esc(coalName(a.coal)) + '"' : '';
-      return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span><span class="intel-name"' + coalTip + '>' + name + '</span>' +
+      var logo = g.kind === 'npc' ? '<span class="intel-logo"></span>' : '<img class="intel-logo" src="https://images.evetech.net/' + (g.kind === 'alliance' ? 'alliances/' : 'corporations/') + (+g.id) + '/logo?size=32" width="20" height="20" alt="" loading="lazy">';
+      return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span>' + logo + '<span class="intel-name"' + coalTip + '>' + name + '</span>' +
         '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + where + '</li>';
     }).join('') + '</ul>';
     if (r.groups.length > 15) h += '<p class="note">' + esc(t('gc.more', r.groups.length - 15)) + '</p>';
@@ -4925,6 +4976,7 @@
     renderAll(); draw();
     if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
     if (utilOn) window.WCUtil.setLang();
+    if (chainOn) window.WCChain.setLang();
   }
   function setLang(l) {
     lang = LANGS.indexOf(l) >= 0 ? l : 'en';
@@ -4935,6 +4987,7 @@
     renderVersion();
     if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
     if (utilOn) window.WCUtil.setLang();
+    if (chainOn) window.WCChain.setLang();
     if (adminOn) window.WCAdmin.setLang();
     if (drawReady) window.WCDraw.setLang();
     if (window.WCPromo) window.WCPromo.setLang();
@@ -4987,8 +5040,8 @@
     asLoad();
   }
 
-  // ---------- views: the map, the price tab or the utility tab ----------
-  var curView = 'map', utilOn = false;
+  // ---------- views: the map, the price tab, the wormhole chain or the utility tab ----------
+  var curView = 'map', utilOn = false, chainOn = false;
   // d-scan, local intel and fight analysis move from the side panel to the utility tab
   function initUtil() {
     if (!window.WCUtil) return;
@@ -5001,11 +5054,43 @@
     applyUi();
     buildNav(); applyTool();
   }
+  // wormhole chain tab (app/chain.js): k-space names, stargates and ship groups come from here
+  function initChain() {
+    if (!window.WCChain) return;
+    chainOn = true;
+    $('chainLayer').hidden = false;
+    window.WCChain.on(chainChanged);
+    window.WCChain.init({ t: t, lang: function () { return lang; }, nameLang: nl, load: load, save: save, loadScript: loadScript, nav: navLater, sizeName: sizeName, sso: sso,
+      openRoom: function () { if (!drawReady) return; setView('map'); window.WCDraw.openRoom(); },
+      assets: function (id) { var a = asWh.filter(function (x) { return x.id === id; })[0]; return a ? iskB(a.v) : ''; },
+      sysInfo: function (id) {
+        var i = byId[id];
+        if (i == null) return null;
+        var s = S[i];
+        return { name: nm(s), cls: secClass(s), poch: !!s.poch, region: nm(regions[s.r]) };
+      },
+      search: function (q, n) {
+        var out = [];
+        for (var i = 0; i < S.length && out.length < n; i++) if (S[i].search.some(function (x) { return x.indexOf(q) === 0; })) out.push(S[i].id);
+        return out;
+      },
+      gate: function (a, b) { var i = byId[a], j = byId[b]; return i != null && j != null && adj[i].indexOf(j) >= 0; },
+      jumps: jumpsBetween,
+      hullGroup: function (id) {
+        var r = shipN && shipN[id], D = window.WC_SHIPS;
+        if (!shipN) loadShips();
+        return r && D ? D.g[r[1]][0] : 0;
+      },
+      goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
+    });
+    chainChanged();
+  }
   function initViews() {
     var ok = !onClaude && !!window.WCMktView && !!window.WCMkt && !!window.fetch;
     $('views').hidden = !ok;
     if (!ok) return;
     initUtil();
+    initChain();
     window.WCMktView.init({
       t: t, lang: function () { return lang; }, nameLang: nl, load: load, save: save,
       loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
@@ -5018,18 +5103,22 @@
     setView(load('view', 'map'));
   }
   function setView(v) {
-    curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : 'map';
+    curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : v === 'chain' && chainOn ? 'chain' : 'map';
     save('view', curView);
     $('app').classList.toggle('v-page', curView !== 'map');
     $('app').classList.toggle('v-mkt', curView === 'mkt');
     $('app').classList.toggle('v-util', curView === 'util');
+    $('app').classList.toggle('v-chain', curView === 'chain');
     document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === curView)); });
     $('mkt').hidden = curView !== 'mkt';
     $('util').hidden = curView !== 'util';
+    $('chain').hidden = curView !== 'chain';
     pageMode();
     if (curView === 'mkt') window.WCMktView.show();
     else if (window.WCMktView) window.WCMktView.hide();
     if (curView === 'util') window.WCUtil.show();
+    if (curView === 'chain') window.WCChain.show();
+    else if (chainOn) window.WCChain.hide();
     if (curView === 'map') { resize(); draw(); }
     if (feedReady) gcRun();
     navLater();
@@ -5190,8 +5279,8 @@
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
   // ---------- screen layout: map modes, layers and side cards turned off by the viewer (wcmap:hideUi) ----------
-  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'camp', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'pvp', 'legend'];
-  var LAYER_DEFAULT = { turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true, agents: true };
+  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'pvp', 'legend'];
+  var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, gatecamp: true, kills: true, agents: true };
   var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
   var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
   var uiOff = new Set();
@@ -5781,6 +5870,23 @@
     if (L && L.generated) h += row('fr.last', hm(Date.parse(L.generated)));
     pop.innerHTML = h + '</dl>';
   }
+  // one header window at a time: whichever way one opens, the others close
+  var POPS = [['ssoPop', 'ssoBtn'], ['lookPop', 'look'], ['onlinePop', ''], ['freshPop', ''], ['dlMenu', 'dlWin'], ['drawRoom', '']];
+  function initOnePop() {
+    if (!window.MutationObserver) return;
+    var obs = new MutationObserver(function (list) {
+      list.forEach(function (m) {
+        if (m.target.hidden) return;
+        POPS.forEach(function (p) {
+          var el = $(p[0]);
+          if (!el || el === m.target || el.hidden) return;
+          el.hidden = true;
+          if (p[1] && $(p[1])) $(p[1]).setAttribute('aria-expanded', 'false');
+        });
+      });
+    });
+    POPS.forEach(function (p) { var el = $(p[0]); if (el) obs.observe(el, { attributes: true, attributeFilter: ['hidden'] }); });
+  }
   function initFresh() {
     var b = $('fresh'), pop = $('freshPop'), tick = 0;
     var close = function () { pop.hidden = true; clearInterval(tick); };
@@ -6282,6 +6388,7 @@
     initPvp();
     initMeManual();
     initSso();
+    initOnePop();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
     initAssets();

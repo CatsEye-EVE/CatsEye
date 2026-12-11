@@ -65,6 +65,7 @@ Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rec
 | Bereich | Inhalt |
 |---|---|
 | [Karte](https://catseye-eve.github.io/CatsEye/guide-de.html#modes) | Farben nach Sicherheit, Souveränität, Koalitionen, Fraktionskrieg, Piloten auf Killmails, der letzten Stunde oder CRAB-Beacons |
+| [Wurmlochkette](https://catseye-eve.github.io/CatsEye/guide-de.html#chain) | Alpha: eine Kette aus den eigenen Sprüngen nach dem Login, Signaturen, Statics, Effektfarben, Fixieren, Heimat und eigene Namen, Routen durch die Kette, Teilen im Raum |
 | [Routen](https://catseye-eve.github.io/CatsEye/guide-de.html#route) | Kürzeste und sicherere Route, Zwischenstopps in der besten Reihenfolge, Meiden nach System, Konstellation, Region oder Sicherheit, Abkürzungen über Turnur und Thera, Thera als Start oder Ziel |
 | [Gatecamps](https://catseye-eve.github.io/CatsEye/guide-de.html#camps) | Der Live-Kill-Feed von zKillboard: Gatecamps in Low- und Nullsec, Ganks im Highsec, rot, wo es gerade passiert, Meldungen für Lesezeichen |
 | [Live-Kills](https://catseye-eve.github.io/CatsEye/guide-de.html#live) | Jeder Spielerkill der letzten Stunde auf der Karte, laufende Kämpfe mit beiden Seiten, Roaming-Gangs entlang ihres Wegs und eine Warnung, wenn eine nahe der Route ist |
@@ -95,6 +96,8 @@ Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-
 | Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
+| Öffentliches MQTT-Relay | Die eigene Kette, verschlüsselt: Systeme, Verbindungen, Signaturen und vergebene Namen | Nur wenn in einem geteilten Raum „Im Raum teilen“ an ist |
+| Bildserver von CCP (images.evetech.net) | Abruf von Schiffsbildern und Logos von Allianzen und Corporations | Wenn D-Scan-Intel oder Local-Intel Ergebnisse zeigt |
 | GitHub (raw.githubusercontent.com), bei Fehler diese Seite | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 15 Minuten |
 | Diese Seite (GitHub Pages) | Abfrage der Patchnotes-Datei | Beim ersten Öffnen der Patchnotes |
 | Diese Seite (GitHub Pages) | Abfrage der Datei für die Markt-Heatmap | Beim Öffnen des Markt-Tabs |
@@ -104,7 +107,7 @@ Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-
 | Nirgendwohin | In der Kampfanalyse geöffnete Spielprotokolle, eingefügte D-Scans, die Tageswerte von Meine Assets | Nur auf dem eigenen Gerät gelesen und gespeichert |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login und die erlaubten Charakterdaten, siehe [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) | Nur nach dem Login |
 
-Einstellungen, Lesezeichen, gespeicherte Routen und Zeichnungen bleiben auf dem eigenen Gerät. Die Webversion
+Einstellungen, Lesezeichen, gespeicherte Routen, Zeichnungen und die Kette bleiben auf dem eigenen Gerät. Die Webversion
 hält auch ihre Programmdateien und die letzten Daten im Browser, sodass ein erneuter Besuch nur Geändertes lädt
 und die Seite auch ohne Netz öffnet.
 
@@ -156,6 +159,7 @@ Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob
 | Fuzzwork | Preisübersichten der Hubs |
 | Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |
 | EVE-University-Wiki | Pochven-Eigenschaften |
+| anoik.is | Statics der Wurmlöcher |
 | verite.space (StarFleetCommander) | Koalitionskarte, mit der die Kernallianzen täglich abgeglichen werden |
 
 Danke an alle.

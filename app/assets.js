@@ -13,7 +13,7 @@
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/sso.js
   var TTL = 5 * 60e3, PRICE_TTL = 3600e3, ST_KEY = 'wcmap:structs', ST_OK = 7 * 864e5, ST_BAD = 864e5, ST_MAX = 60, ST_KEEP = 400;
   var PAGES_MAX = 60, PAR = 3;
-  var api = null, subs = [], last = null, run = null, wal = null, walRun = null;
+  var api = null, subs = [], last = null, run = null, runKey = '', wal = null, walRun = null, walKey = '';
   var prices = null, pricesAt = 0, priceReq = null, nameOf = {}, nameReq = null;
 
   function sso() { return api && api.sso ? api.sso() : null; }
@@ -146,18 +146,25 @@
     if (c.bad) return 'bad';
     return A.has(scope, c.id) ? 'ok' : 'scope';
   }
-  // the logged-in characters a result was read for; a login, logout or expiry makes it stale
-  function idsKey(A) { return A.chars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join(); }
+  // the logged-in characters a result was read for and the scopes each one granted; a login (also the same
+  // character again with more scopes), a logout or an expiry makes it stale
+  function idsKey(A) {
+    return A.chars().map(function (c) {
+      return c.id + (c.bad ? 'b' : '') + [SCOPES[0], SCOPES[1], SCOPES[2], ORD_SCOPE].map(function (s, i) { return A.has(s, c.id) ? 'awso'[i] : ''; }).join('');
+    }).sort().join();
+  }
   function fresh(x) { var A = sso(); return !!x && !!A && Date.now() - x.at <= TTL && idsKey(A) === x.ids; }
 
   // every logged-in character's assets; resolves null when nobody is logged in
   function load(force) {
     var A = sso();
     if (!A || !A.chars().length) return Promise.resolve(null);
-    if (!force && fresh(last)) return Promise.resolve(last);
-    if (run) return run;
     var key = idsKey(A);
-    run = Promise.all([api.stations(), loadPrices().catch(function () { return null; })]).then(function (pre) {
+    if (!force && fresh(last)) return Promise.resolve(last);
+    if (run && runKey === key) return run;   // a read started before a login is not this one
+    var my;
+    runKey = key;
+    my = run = Promise.all([api.stations(), loadPrices().catch(function () { return null; })]).then(function (pre) {
       return pool(A.chars().map(function (c) {
         return function () {
           var stt = charState(A, c, SCOPES[0]);
@@ -173,18 +180,21 @@
         res.forEach(function (r) { if (r.rows && r.rows.expires > next) next = r.rows.expires; });
         return structures(A, g.need).then(function (sc) { var sum = finish(g, pre[0], sc); sum.next = next; return sum; });
       });
-    }).then(function (sum) { sum.ids = key; last = sum; run = null; emit(); return sum; }, function (e) { run = null; throw e; });
-    return run;
+    }).then(function (sum) { sum.ids = key; if (run === my) run = null; if (key === idsKey(A)) { last = sum; emit(); } return sum; },
+      function (e) { if (run === my) run = null; throw e; });
+    return my;
   }
 
   // balances and market transactions of every logged-in character, newest first
   function wallet(force) {
     var A = sso();
     if (!A || !A.chars().length) return Promise.resolve(null);
-    if (!force && fresh(wal)) return Promise.resolve(wal);
-    if (walRun) return walRun;
     var key = idsKey(A);
-    walRun = pool(A.chars().map(function (c) {
+    if (!force && fresh(wal)) return Promise.resolve(wal);
+    if (walRun && walKey === key) return walRun;
+    var my;
+    walKey = key;
+    my = walRun = pool(A.chars().map(function (c) {
       return function () {
         var ch = { id: c.id, name: c.name, state: charState(A, c, SCOPES[1]), balance: null };
         if (ch.state !== 'ok') return ch;
@@ -202,11 +212,12 @@
         delete c.tx;
       });
       tx.sort(function (a, b) { return b.at - a.at || b.id - a.id; });
-      wal = { at: Date.now(), ids: key, chars: chars, tx: tx };
-      walRun = null; emit();
-      return wal;
-    }, function (e) { walRun = null; throw e; });
-    return walRun;
+      var w = { at: Date.now(), ids: key, chars: chars, tx: tx };
+      if (walRun === my) walRun = null;
+      if (key === idsKey(A)) { wal = w; emit(); }
+      return w;
+    }, function (e) { if (walRun === my) walRun = null; throw e; });
+    return my;
   }
 
   // English names of types the item data does not have (/universe/names/, 1000 ids a call)
@@ -235,7 +246,7 @@
   }
 
   root.WCAssets = {
-    SCOPES: SCOPES, init: init, load: load, wallet: wallet, names: names, missing: missing, grant: grant,
+    SCOPES: SCOPES, init: init, load: load, key: function () { var A = sso(); return A ? idsKey(A) : ''; }, wallet: wallet, names: names, missing: missing, grant: grant,
     last: function () { return fresh(last) ? last : null; }, structName: structName,
     on: function (f) { subs.push(f); },
     gather: gather, finish: finish, placeKind: placeKind

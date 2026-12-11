@@ -152,14 +152,20 @@
     return r ? r[2 + LI[api.nameLang ? api.nameLang() : api.lang()]] || r[3] : pasted;
   }
 
+  function shipImg(type, size) {
+    return +type > 0 ? '<img class="ds-img" src="https://images.evetech.net/types/' + (+type) + '/icon?size=64" width="' + size + '" height="' + size + '" alt="" loading="lazy">' : '';
+  }
   function hullIcon(g) { return BRK[g] ? '<i class="ds-ic b-' + BRK[g] + '" aria-hidden="true"></i>' : '<i class="ds-ic ds-none" aria-hidden="true"></i>'; }
   function bandsHtml(r, t) {
     return '<div class="ds-bands">' + r.bands.map(function (b) {
       return '<section class="ds-band ds-b-' + b.key + '"><h3 class="ds-bh"><span>' + esc(t('ds.b.' + b.key, api.num(GRID_KM), api.num(NEAR_KM), api.num(14.3))) + '</span><b>' + esc(t('ds.ships', b.n)) + '</b></h3><ul class="ds-bl">' +
         b.groups.map(function (g) {
-          var ty = g.types.slice(0, 4).map(function (x) { return typeName(x.type, x.name) + (x.n > 1 ? ' ×' + x.n : ''); }).join(' · ') + (g.types.length > 4 ? ' …' : '');
+          var ty = g.types.slice(0, 8).map(function (x) {
+            var nm = typeName(x.type, x.name);
+            return '<span class="ds-chip" title="' + esc(nm + (x.n > 1 ? ' ×' + x.n : '')) + '">' + shipImg(x.type, 28) + '<span>' + esc(nm) + '</span>' + (x.n > 1 ? '<b>×' + x.n + '</b>' : '') + '</span>';
+          }).join('') + (g.types.length > 8 ? '<span class="ds-more">+' + (g.types.length - 8) + '</span>' : '');
           return '<li' + (WATCH[g.g] ? ' class="ds-hot"' : '') + '>' + hullIcon(g.g) + '<span class="ds-gn">' + esc(groupName(g.g)) + '</span><b class="ds-gc">' + g.n + '</b>' +
-            '<span class="ds-gt">' + esc(ty) + '</span></li>';
+            '<span class="ds-gt">' + ty + '</span></li>';
         }).join('') + '</ul></section>';
     }).join('') + '</div>';
   }
@@ -167,7 +173,7 @@
     return '<table class="ds-t"><thead><tr><th>' + esc(t('ds.hull')) + '</th><th class="num">' + esc(t('ds.all')) + '</th><th class="num">' + esc(t('ds.grid')) + '</th></tr></thead>' +
       r.groups.map(function (g) {
         return '<tbody class="ds-g' + (WATCH[g.g] ? ' ds-hot' : '') + '"><tr class="ds-gh"><th>' + hullIcon(g.g) + esc(groupName(g.g)) + '</th><td class="num">' + g.n + '</td><td class="num">' + (g.grid || '') + '</td></tr>' +
-          g.types.map(function (x) { return '<tr class="ds-ty"><td>' + esc(typeName(x.type, x.name)) + '</td><td class="num">' + x.n + '</td><td class="num">' + (x.grid || '') + '</td></tr>'; }).join('') + '</tbody>';
+          g.types.map(function (x) { return '<tr class="ds-ty"><td>' + shipImg(x.type, 20) + esc(typeName(x.type, x.name)) + '</td><td class="num">' + x.n + '</td><td class="num">' + (x.grid || '') + '</td></tr>'; }).join('') + '</tbody>';
       }).join('') + '</table>';
   }
   function renderScan() {
@@ -198,9 +204,9 @@
   function build() {
     var el = $('util'), t = api.t;
     el.innerHTML = '<nav class="util-nav" id="utilNav" role="tablist"></nav><div class="util-main" id="utilMain">' +
-      '<section class="util-page" data-page="dscan"><div class="card util-own"><h2 class="util-h" id="dsH"></h2>' +
-      '<textarea id="dsIn" class="intel-in" rows="6" spellcheck="false" autocomplete="off"></textarea>' +
-      '<div class="actions intel-btns"><button type="button" id="dsClear"></button></div><div id="dsOut" class="ds-out"></div></div></section>' +
+      '<section class="util-page" data-page="dscan"><div class="card util-own"><h2 class="util-h" id="dsH"></h2><div class="ds-wrap"><div class="ds-inp">' +
+      '<textarea id="dsIn" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
+      '<div class="actions intel-btns"><button type="button" id="dsClear"></button></div></div><div id="dsOut" class="ds-out"></div></div></div></section>' +
       '<section class="util-page" data-page="intel"></section><section class="util-page" data-page="pvp"></section></div>';
     api.cards.forEach(function (c) {
       var box = el.querySelector('.util-page[data-page="' + c.page + '"]');

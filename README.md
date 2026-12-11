@@ -64,13 +64,14 @@ the table counts it.
 | Area | What you get |
 |---|---|
 | [Map](#map) | Colours by security, sovereignty, coalitions, faction warfare, pilots on killmails, the last hour or CRAB beacons |
+| [Wormhole chain](#wormhole-chain-alpha) | Alpha: a chain recorded from your jumps after login, signatures, statics, effect colours, lock, home and your own names, routes through the chain, sharing in a room |
 | [Routes](#routes) | Shortest and safer routes, stops in the best order, avoid list by system, constellation, region or security, Turnur/Thera shortcuts, Thera as a destination |
 | [Gate camps](#gate-camps) | zKillboard's live kill feed: camped gates in low and null, ganks in highsec, red where it is happening now, alerts for your bookmarks |
 | [Live kills](#live-kills-and-fights) | Every player kill of the last hour on the map, fights as they happen with both sides, roaming gangs drawn along their path, a warning when one is near your route |
 | [Tracking](#tracking-and-discord-alerts) | Characters, corporations and alliances you follow: where they show up on killmails, alerts in the browser, the app or your Discord channel |
-| [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation, where those groups kill most, and who flies Lancers or kills jump freighters |
+| [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation with their logos, where those groups kill most, and who flies Lancers or kills jump freighters |
 | [Fight analysis](#fight-analysis) | Your own game logs read on your device: damage both ways, DPS, who tackled whom, weapons, hit quality, reps |
-| [D-scan intel](#d-scan-intel) | Paste a d-scan: ships by distance band and hull class with the game's class icons, warnings for capitals, bubble, cyno and covert ships |
+| [D-scan intel](#d-scan-intel) | Paste a d-scan: ships with their pictures by distance band and hull class, with the game's class icons, warnings for capitals, bubble, cyno and covert ships |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices, links to Dotlan, zKillboard and EveWho |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
@@ -163,6 +164,24 @@ Layers: gate camps and ganks, Thera and Turnur links (EVE-Scout, live), sovereig
 
 Under each route, *Systems on the route* lists every system with ESI's ship and capsule kills of the last hour and a link to its zKillboard page.
 
+## Wormhole chain (alpha)
+
+The Chain tab is in alpha testing: its screen and storage may change, so keep important chains with Export.
+
+| Item | Content |
+|---|---|
+| Auto record | With login, the location of each online character is read every 10 seconds. A jump that is not through a stargate adds the system and the wormhole link to the chain |
+| By hand | Search a system and add it, then Link to… from the right-click menu (long press on a phone) |
+| Systems | Class, effect in its own colour, statics, recent kills and jumps. Rename (J213429 can be "Cat House"), Home and Lock. A locked system stays put, survives expiry and Clear all, and cannot be deleted |
+| Signatures | Paste the probe scanner list; pasting again removes the ones that are gone |
+| Links | Wormhole type with the system's statics first, ship size, mass, end of life (EOL) |
+| View | Ctrl+wheel or pinch to zoom, Fit for the whole chain. Tall screens such as phones lay the chain out from top to bottom, with details in a sheet at the bottom |
+| Map | With the Chain layer on, routes go through the chain where the link's ship size allows, and chain exits get a double ring |
+| Share in room | In a shared room, members who switch it on merge their chains. The latest change to a system or link wins; each device keeps its own layout |
+
+The chain is saved on your device. With Share in room on it crosses the public relay encrypted with the room
+code, as drawings do. Statics come from anoik.is.
+
 ## Gate camps
 
 | Item | Rule |
@@ -228,13 +247,13 @@ tab and press Check. Chat logs work too: the speaker names are picked out.
 
 | Item | Content |
 |---|---|
-| Groups | By alliance, or by corporation when there is none, largest first. NPC corporations share one line |
+| Groups | By alliance, or by corporation when there is none, largest first. NPC corporations share one line. Each line carries the alliance or corporation logo |
 | Kills most in | For the three largest groups, the five systems with the most recent kills in zKillboard's stats. A click opens the system on the map |
 | Camps and ganks | How many of these pilots are on gate camp or gank killmails from the last hour, while Camps & ganks is on |
 | Lancers and jump freighter kills | Optional, a button under the groups: zKillboard's all-time stats for up to 60 pilots, one every 1.5 seconds. Lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first |
 
 Names go to Fenris's ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard.
-Nothing is stored. Up to 2,000 names at a time.
+Logos come from the CCP image server (images.evetech.net). Nothing is stored. Up to 2,000 names at a time.
 
 ## Fight analysis
 
@@ -262,14 +281,14 @@ in the game (Ctrl+A, Ctrl+C) and paste it into D-scan intel; the summary appears
 
 | Item | Content |
 |---|---|
-| By distance | The default view. Six bands: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU and no distance shown, each with its hull classes, counts and ship names |
+| By distance | The default view. Six bands: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU and no distance shown, each with its hull classes, counts, ship names and a picture of each ship. On wide windows the bands spread over several columns |
 | By hull class | Ships grouped by hull class, largest group first, with an on-grid column for ships within 10,000 km |
 | Class icons | The class brackets of the game overview, frigate to titan, before each hull class |
 | Warnings | A line at the top for capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) |
 | Other objects | Everything that is not a ship, counted under the list |
 | Lines without a type ID | A line with only a ship name and a distance, such as "Nighthawk 133km", or a row copied from the overview, is read by the ship name in any of the seven client languages |
 
-The paste is read on your device only and is sent nowhere.
+The paste is read on your device only and is sent nowhere. Ship pictures come from the CCP image server (images.evetech.net).
 
 ## Capital jumps
 
@@ -479,7 +498,8 @@ Nothing for mail, contacts or corporations. More than one character can be added
 There is no server of mine in between. The refresh token is stored in this browser or app only, the short-lived
 access token stays in memory, and every request goes from your device to Fenris: login.eveonline.com,
 esi.evetech.net, and images.evetech.net for the portrait. Location is read only while the character is online and
-the page is visible, no more often than ESI's cache allows. The desktop app opens the login page in a window of
+the page is visible, or every 10 seconds also in the background while Auto record is on in the Chain tab; never more
+often than ESI's cache allows. The desktop app opens the login page in a window of
 its own that keeps no cookies. Log out removes the character and revokes its token at Fenris; the link at the bottom
 of the window opens Fenris's list of authorized apps, where access can be removed as well.
 
@@ -493,6 +513,8 @@ of the window opens Fenris's list of authorized apps, where access can be remove
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
+| Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave | Only while Share in room is on in a shared room |
+| CCP image server (images.evetech.net) | Requests for ship pictures and alliance and corporation logos | When D-scan intel or Local intel shows results |
 | GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
 | This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |
 | This site (GitHub Pages) | A request for the market heatmap file | When the Market tab opens |
@@ -502,7 +524,7 @@ of the window opens Fenris's list of authorized apps, where access can be remove
 | Nowhere | Game logs opened in Fight analysis, d-scan pastes, the daily net worth totals of My assets | Read and kept on your device only |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](#login-optional) | Only after you log in |
 
-Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its
+Settings, bookmarks, saved routes, drawings and the chain stay on your device. The web version also keeps its
 program files and the last data in the browser, so a return visit downloads only what changed and the page
 opens without a network.
 
@@ -546,13 +568,14 @@ time sends nothing; after it, only a check whether anything changed.
 | ESI (Fenris) | Sovereignty, faction warfare, last hour, market orders and history, stargates, character affiliation, names and tickers of corporations and alliances |
 | Fenris eveonline.com | Pirate insurgencies (corruption and suppression stages, victory thresholds) |
 | Fenris static data | Map, names, NPC stations, agents |
-| Fenris image server | Item icons |
+| Fenris image server | Item icons, ship pictures, alliance and corporation logos |
 | EVE Ref | Daily killmail archives |
 | zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, Lancer and jump freighter history of pilots in local |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |
 | EVE University wiki | Pochven traits |
+| anoik.is | Wormhole statics |
 | verite.space (StarFleetCommander) | Coalition map the core alliances are matched to every day |
 
 Thanks to all of them.
