@@ -65,7 +65,7 @@
         'La vue <b>Par distance</b> s’affiche d’abord : moins de 500 km, 500–10 000 km (sur grille), moins de 1 UA, 1–5 UA, 5–14,3 UA et sans distance. Chaque tranche liste les classes de vaisseaux avec leur nombre et les noms des vaisseaux ; l’icône devant la classe est celle de la vue d’ensemble du jeu. <b>Par classe</b> affiche le tableau avec la colonne de grille.',
         'Capitaux, vaisseaux à bulle (dictors, HIC), vaisseaux cyno (force recons, black ops) et vaisseaux furtifs (bombardiers, covert ops) ont leur propre ligne d’alerte en haut.'
       ],
-      tip: 'Les lignes avec seulement un nom de vaisseau et une distance, comme « Nighthawk 133 km », sont aussi lues par le nom. Le texte collé est lu sur cet appareil uniquement et ne part nulle part. Les noms de vaisseaux s’affichent dans la langue de la page.' },
+      tip: 'Les lignes avec seulement un nom de vaisseau et une distance, comme « Nighthawk 133 km », sont aussi lues par le nom. Les scans transmis par Discord ou par le chat, aux tabulations changées en espaces, sont lus aussi ; les préfixes de chat et la conversation sont ignorés. Le texte collé est lu sur cet appareil uniquement et ne part nulle part. Les noms de vaisseaux s’affichent dans la langue de la page.' },
     { id: 'live', h: 'Kills et combats en direct',
       p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus. Le calque ouvre aussi la fenêtre <b>Kills en direct</b> ; <b>Lire la carte</b>, en haut, explique chaque marque.'],
       list: [

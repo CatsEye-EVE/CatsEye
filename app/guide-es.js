@@ -65,7 +65,7 @@
         'Primero aparece la vista <b>Por distancia</b>: hasta 500 km, 500–10.000 km (en grid), hasta 1 UA, 1–5 UA, 5–14,3 UA y sin distancia. Cada tramo muestra las clases de nave con su número y los nombres de las naves; el icono delante de la clase es el mismo que en la vista general del juego. <b>Por clase</b> muestra la tabla con la columna de grid.',
         'Capitales, naves de burbuja (dictors, HICs), naves de cyno (force recons, black ops) y naves encubiertas (bombarderos, covert ops) tienen su propia línea de aviso arriba.'
       ],
-      tip: 'Las líneas con solo el nombre de la nave y la distancia, como «Nighthawk 133 km», también se leen por el nombre. Lo pegado se lee solo en este dispositivo y no se envía a ningún sitio. Los nombres de las naves salen en el idioma de la página.' },
+      tip: 'Las líneas con solo el nombre de la nave y la distancia, como «Nighthawk 133 km», también se leen por el nombre. También se leen los escaneos pasados por Discord o por el chat, con las tabulaciones convertidas en espacios; los prefijos de chat y la conversación se omiten. Lo pegado se lee solo en este dispositivo y no se envía a ningún sitio. Los nombres de las naves salen en el idioma de la página.' },
     { id: 'live', h: 'Muertes y combates en vivo',
       p: ['El feed en vivo de zKillboard trae las muertes de jugadores de todo Nuevo Edén. Activa la capa <b>Muertes en vivo</b> y las muertes de la última hora aparecen como puntos en el mapa; una muerte nueva lanza un anillo desde su sistema. Cuanto más grande el punto, más ISK perdido. Al activar la capa se abre también la ventana <b>Muertes en vivo</b>; <b>Cómo leer el mapa</b>, arriba, explica cada marca.'],
       list: [

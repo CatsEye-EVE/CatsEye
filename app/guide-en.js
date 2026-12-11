@@ -65,7 +65,7 @@
         'The default view is <b>By distance</b>: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU, and no distance shown. Each band lists the hull classes with their counts and ship names, and the icon before a class is the class bracket from the game overview. <b>By hull class</b> shows the table with the on-grid column.',
         'Capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) get their own warning line at the top.'
       ],
-      tip: 'Lines with only a ship name and a distance, such as "Nighthawk 133km", are read by the ship name too. The paste is read on this device only and is sent nowhere. Ship names show in the page language.' },
+      tip: 'Lines with only a ship name and a distance, such as "Nighthawk 133km", are read by the ship name too. Scans passed on through Discord or chat, with the tabs turned into spaces, are read as well; chat prefixes and talk are skipped. The paste is read on this device only and is sent nowhere. Ship names show in the page language.' },
     { id: 'live', h: 'Live kills and fights',
       p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost. Switching the layer on also opens the <b>Live kills</b> window; <b>Reading the map</b> at its top explains every mark.'],
       list: [

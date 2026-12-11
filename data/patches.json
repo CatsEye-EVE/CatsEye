@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "3.5.1",
+   "date": "2026-12-11",
+   "title": {
+    "ko": "채팅으로 받은 디스캔 읽기",
+    "en": "D-scans passed on through chat",
+    "ru": "Д-скан, пересланный через чат",
+    "ja": "チャットで受け取ったDスキャン",
+    "de": "D-Scans aus dem Chat",
+    "es": "D-scans recibidos por chat",
+    "fr": "D-scans reçus par le chat"
+   },
+   "text": {
+    "ko": "· 디스코드나 게임 채팅으로 전달받은 디스캔도 읽습니다. 채팅을 거치면 탭이 공백으로 바뀌는데, 이제 줄 앞의 타입 번호와 끝의 거리(또는 -)를 기준으로 다시 나눕니다\n· \"[ 12:34:56 ] 이름 >\" 같은 채팅 머리말은 떼어 내고, 함께 붙여 넣은 대화와 닉네임 줄은 건너뜁니다. 거리 없이 함선 이름 하나만 있는 줄은 닉네임일 수 있어서 더는 함선으로 읽지 않습니다",
+    "en": "· D-scan intel reads scans passed on through Discord or in-game chat. Chat turns the tabs into spaces; the line is now split again by the type id in front and the distance (or -) at the end\n· Chat prefixes such as \"[ 12:34:56 ] Pilot >\" are dropped, and talk or pilot names pasted along with the scan are skipped. A lone ship name without a distance may be a pilot, so it is no longer read as a ship",
+    "ru": "· «Разбор д-скана» читает сканы, пересланные через Discord или игровой чат. Чат превращает табуляцию в пробелы; теперь строка снова делится по номеру типа в начале и дальности (или -) в конце\n· Префиксы чата вроде «[ 12:34:56 ] Pilot >» отбрасываются, а разговоры и имена пилотов, вставленные вместе со сканом, пропускаются. Одинокое название корабля без дальности может быть именем пилота, поэтому кораблём оно больше не считается",
+    "ja": "· Discordやゲーム内チャットで受け取ったDスキャンも読み取ります。チャットを通るとタブが空白に変わるため、行頭のタイプ番号と行末の距離（または -）で列を分け直します\n· 「[ 12:34:56 ] 名前 >」のようなチャットの前置きは外し、一緒に貼られた会話や名前の行は飛ばします。距離のない艦船名だけの行はパイロット名かもしれないため、艦船としては読みません",
+    "de": "· D-Scan-Intel liest auch Scans, die über Discord oder den Spielchat weitergegeben wurden. Der Chat macht aus Tabs Leerzeichen; die Zeile wird jetzt an der Typ-ID vorne und der Entfernung (oder -) hinten neu getrennt\n· Chat-Präfixe wie „[ 12:34:56 ] Pilot >“ werden entfernt, mitkopierte Unterhaltungen und Pilotennamen übersprungen. Ein einzelner Schiffsname ohne Entfernung kann ein Pilot sein und gilt nicht mehr als Schiff",
+    "es": "· Intel de D-scan lee también los escaneos pasados por Discord o por el chat del juego. El chat convierte las tabulaciones en espacios; ahora la línea se vuelve a dividir por el ID de tipo al principio y la distancia (o -) al final\n· Se quitan los prefijos de chat como «[ 12:34:56 ] Pilot >» y se omiten la conversación y los nombres de pilotos pegados junto al escaneo. Un nombre de nave suelto sin distancia puede ser un piloto, así que ya no se lee como nave",
+    "fr": "· Intel D-scan lit aussi les scans transmis par Discord ou par le chat du jeu. Le chat change les tabulations en espaces ; la ligne est maintenant redécoupée par l’ID de type au début et la distance (ou -) à la fin\n· Les préfixes de chat comme « [ 12:34:56 ] Pilot > » sont retirés, et la conversation ou les noms de pilotes collés avec le scan sont ignorés. Un nom de vaisseau seul sans distance peut être un pilote, il n’est donc plus lu comme un vaisseau"
+   },
+   "url": "https://catseye-eve.github.io/CatsEye/guide.html#dscan"
+  },
+  {
    "v": "3.5.0",
    "date": "2026-12-11",
    "title": {

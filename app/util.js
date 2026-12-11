@@ -45,26 +45,43 @@
   var NUM = "[\\d][\\d.,'\\s\\u00a0\\u202f]*", UNIT = '(?:km|m|au|ae|ua|км|м|а\\.\\s?е\\.?|天文単位)';
   var D_ONLY = new RegExp('^' + NUM + UNIT + '$', 'i'), D_TAIL = new RegExp('^(.*?)\\s*(' + NUM + UNIT + ')$', 'i'), D_HEAD = new RegExp('^(' + NUM + UNIT + ')\\s*(.+)$', 'i');
   function loose(line, byName) {
-    var cols = line.split('\t').map(function (x) { return x.trim(); }).filter(Boolean), km = null, names = [];
+    var cols = line.split(/\t|\s{2,}/).map(function (x) { return x.trim(); }).filter(Boolean), km = null, names = [];
     cols.forEach(function (c) {
       if (D_ONLY.test(c)) { km = distKm(c); return; }
       var m = D_TAIL.exec(c) || null, h = !m || !m[1] ? D_HEAD.exec(c) : null;
       if (m && m[1]) { names.push(m[1]); if (km == null) km = distKm(m[2]); } else if (h) { names.push(h[2]); if (km == null) km = distKm(h[1]); } else names.push(c);
     });
-    for (var i = 0; i < names.length; i++) {
+    // a lone name with no distance is more likely a pilot's name in chat than a ship
+    if (cols.length < 2 && km == null) return null;
+    // the type column comes after the name column, and a pilot or a ship may be named after a hull
+    for (var i = names.length - 1; i >= 0; i--) {
       var type = byName(names[i]);
       if (type) return { type: type, name: names[i], typeName: names[i], km: km };
     }
     return null;
   }
+  // a scan passed on through chat has its tabs turned into spaces: runs of two or more split columns,
+  // and a line of single spaces still gives the type id in front and the distance or "-" at the end;
+  // chat prefixes ("[ 12:34:56 ] Pilot > ", "[3:12 PM] Pilot: ") are dropped and other talk is skipped
+  var DIST = new RegExp('^(-|' + NUM + UNIT + ')$', 'i');
+  var ID_LINE = new RegExp('^\\s*(\\d+)\\s+(?!' + UNIT + '(?:\\s|$))(.+?)\\s+(-|' + NUM + UNIT + ')\\s*$', 'i');
+  var CHAT = /^\s*\[[^\]\n]{1,40}\]\s*(?:[^\t>:]{1,40}?\s*[>:]\s*)?/;
   function parse(text, byName) {
     var out = [];
     String(text || '').split(/\r?\n/).forEach(function (line) {
+      line = line.replace(CHAT, '');
+      if (!line.trim()) return;
       var c = line.split('\t');
       if (c.length >= 3 && /^\d+$/.test(c[0].trim())) { out.push({ type: +c[0], name: c[1].trim(), typeName: c[2].trim(), km: distKm(c[3]) }); return; }
-      var x = byName && line.trim() ? loose(line, byName) : null;
+      c = line.trim().split(/\s{2,}/);
+      if (c.length >= 4 && /^\d+$/.test(c[0]) && DIST.test(c[c.length - 1])) {
+        out.push({ type: +c[0], name: c.slice(1, -2).join(' '), typeName: c[c.length - 2], km: distKm(c[c.length - 1]) });
+        return;
+      }
+      var x = byName ? loose(line, byName) : null, m = !x && ID_LINE.exec(line);
+      if (m) x = { type: +m[1], name: m[2], typeName: m[2], km: distKm(m[3]) };
       if (x) out.push(x);
-      else if (line.trim()) out.skipped = (out.skipped || 0) + 1;
+      else out.skipped = (out.skipped || 0) + 1;
     });
     return out;
   }
