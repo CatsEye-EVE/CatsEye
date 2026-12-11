@@ -20,7 +20,7 @@ Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebe
 | Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Windows 10/11, macOS 12+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
 
 Der Login ist optional: Alles außer Meine Assets geht auch ohne ihn. Kein eigener Server, keine persönlichen Daten. Wer sich
-anmeldet, behält das Token auf dem eigenen Gerät, und es geht nur an CCP. Details unter [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) und
+anmeldet, behält das Token auf dem eigenen Gerät, und es geht nur an Fenris. Details unter [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) und
 [Datenschutz](#datenschutz).
 
 ![Demo](assets/demo-de.gif)
@@ -77,7 +77,7 @@ Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rec
 | [Agentensuche](https://catseye-eve.github.io/CatsEye/guide-de.html#agents) | Agenten nach Stufe, Fraktion und Abteilung, die nächsten zuerst, und wo man LP ausgibt |
 | [Fraktionskrieg](https://catseye-eve.github.io/CatsEye/guide-de.html#modes) | Besatzer, laufende Kämpfe, Änderung der Siegpunkte, Frontlage und Miliz-Corporations, Piratenaufstände |
 | [Markt](https://catseye-eve.github.io/CatsEye/guide-de.html#market) | Marktüberblick mit den größten Bewegungen in 24 Std. nach Jita-Verkaufspreis, Umsatzspitzen des Tages, Volumenspitzen, Mineralienindex, ISK-Geldmenge und Heatmap des Jita-Markts, fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
-| [Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets) | Mit Login: Gesamtvermögen mit Tagesverlauf und Aufteilung, Assets nach Gegenstand oder Ort zu CCP-Durchschnittspreisen, Markttransaktionen nach Artikel und Tag, eine Kartenebene mit dem Wert pro System |
+| [Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets) | Mit Login: Gesamtvermögen mit Tagesverlauf und Aufteilung, Assets nach Gegenstand oder Ort zu Fenris-Durchschnittspreisen, Markttransaktionen nach Artikel und Tag, eine Kartenebene mit dem Wert pro System |
 | [Gemeinsam zeichnen](https://catseye-eve.github.io/CatsEye/guide-de.html#draw) | Zeichenwerkzeuge auf der Karte und verschlüsselte Räume für FCs |
 | [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) | Standort, Schiff, Skills, Sprungerschöpfung, Killmails, Marktaufträge, Assets und Wallet aus dem Charakter, Routen an den Autopiloten im Spiel. Ohne Login geht alles außer Meine Assets genauso |
 | [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html) | Jeder Teil Schritt für Schritt mit echten Beispielen. Der Knopf **?** oben auf der Karte öffnet sie |
@@ -90,19 +90,19 @@ Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-
 | Geht an | Was | Wann |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren |
-| ESI (CCP) | In Local-Intel eingefügte Charakternamen | Nur beim Klick auf Prüfen |
+| ESI (Fenris) | In Local-Intel eingefügte Charakternamen | Nur beim Klick auf Prüfen |
 | zKillboard | Charakter-IDs aus Local-Intel, bis zu 60 | Nur beim Klick auf die Lancer- und Sprung-Frachter-Prüfung |
-| CCP eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
+| Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
 | GitHub (raw.githubusercontent.com), bei Fehler diese Seite | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 15 Minuten |
 | Diese Seite (GitHub Pages) | Abfrage der Patchnotes-Datei | Beim ersten Öffnen der Patchnotes |
 | Diese Seite (GitHub Pages) | Abfrage der Datei für die Markt-Heatmap | Beim Öffnen des Markt-Tabs |
-| ESI (CCP) | Namen aus der Verfolgung, um ihre ID zu finden | Nur beim Druck auf Verfolgen |
+| ESI (Fenris) | Namen aus der Verfolgung, um ihre ID zu finden | Nur beim Druck auf Verfolgen |
 | Der eigene Discord-Webhook | Text der Meldung: Titel, System und Link | Nur nach dem Einfügen der eigenen Webhook-URL und solange Seite oder App offen sind |
 | Web3Forms (api.web3forms.com), per Mail an evecatseye@gmail.com | Meldungstext und Art, Charaktername und ID, Cat's-Eye-Version, Seitensprache, Web oder App, Browser | Nur beim Klick auf Senden unter Fehler melden |
 | Nirgendwohin | In der Kampfanalyse geöffnete Spielprotokolle, eingefügte D-Scans, die Tageswerte von Meine Assets | Nur auf dem eigenen Gerät gelesen und gespeichert |
-| CCP (login.eveonline.com, esi.evetech.net) | Login und die erlaubten Charakterdaten, siehe [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) | Nur nach dem Login |
+| Fenris (login.eveonline.com, esi.evetech.net) | Login und die erlaubten Charakterdaten, siehe [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) | Nur nach dem Login |
 
 Einstellungen, Lesezeichen, gespeicherte Routen und Zeichnungen bleiben auf dem eigenen Gerät. Die Webversion
 hält auch ihre Programmdateien und die letzten Daten im Browser, sodass ein erneuter Besuch nur Geändertes lädt
@@ -146,10 +146,10 @@ Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob
 
 | Quelle | Wofür |
 |---|---|
-| ESI (CCP) | Souveränität, Fraktionskrieg, letzte Stunde, Marktaufträge und Historie, Sprungtore, Zugehörigkeit von Charakteren, Namen und Ticker von Corporations und Allianzen |
-| CCP eveonline.com | Piratenaufstände (Korruptions- und Bekämpfungsphasen, Siegschwellen) |
-| Statische Daten von CCP | Karte, Namen, NPC-Stationen, Agenten |
-| CCP-Bildserver | Gegenstandssymbole |
+| ESI (Fenris) | Souveränität, Fraktionskrieg, letzte Stunde, Marktaufträge und Historie, Sprungtore, Zugehörigkeit von Charakteren, Namen und Ticker von Corporations und Allianzen |
+| Fenris eveonline.com | Piratenaufstände (Korruptions- und Bekämpfungsphasen, Siegschwellen) |
+| Statische Daten von Fenris | Karte, Namen, NPC-Stationen, Agenten |
+| Fenris-Bildserver | Gegenstandssymbole |
 | EVE Ref | Tägliche Killmail-Archive |
 | zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten, Lancer- und Sprung-Frachter-Geschichte der Piloten im Local |
 | EVE-Scout | Turnur- und Thera-Verbindungen und Signaturen, mit Erlaubnis |

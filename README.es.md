@@ -20,7 +20,7 @@ Turnur ofrecen el camino corto cuando lo hay, y los cinco hubs comerciales se co
 | Nada que instalar. Las cifras de killmails se recalculan cada 3 horas. | Windows 10/11, macOS 12+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. |
 
 Iniciar sesión es opcional: todo salvo Mis activos va igual sin ello. Sin servidor propio, sin datos personales. Si
-inicias sesión, el token se guarda solo en tu dispositivo y solo va a CCP. Detalles en
+inicias sesión, el token se guarda solo en tu dispositivo y solo va a Fenris. Detalles en
 [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) y [Privacidad](#privacidad).
 
 ![Demo](assets/demo-es.gif)
@@ -76,7 +76,7 @@ necesita 34 saltos, unos 3,35 M por salto. La [guía](https://catseye-eve.github
 | [Buscador de agentes](https://catseye-eve.github.io/CatsEye/guide-es.html#agents) | Agentes por nivel, facción y división, los más cercanos primero, y dónde gastar PL |
 | [Guerra de facciones](https://catseye-eve.github.io/CatsEye/guide-es.html#modes) | Ocupantes, combates en curso, cambios en puntos de victoria, balance de los frentes y corporaciones de milicia, insurgencias piratas |
 | [Mercado](https://catseye-eve.github.io/CatsEye/guide-es.html#market) | Panorama del mercado con los mayores movimientos en 24 horas según el precio de venta en Jita, picos intradía, picos de volumen, índice de minerales, masa monetaria de ISK y mapa de calor de Jita, cinco hubs lado a lado, libro de órdenes, historial, márgenes tras comisiones, beneficio por salto |
-| [Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets) | Con sesión: patrimonio con evolución diaria y distribución, activos por objeto o lugar a precios medios de CCP, transacciones de mercado por objeto y día, y una capa del mapa con el valor por sistema |
+| [Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets) | Con sesión: patrimonio con evolución diaria y distribución, activos por objeto o lugar a precios medios de Fenris, transacciones de mercado por objeto y día, y una capa del mapa con el valor por sistema |
 | [Dibujar juntos](https://catseye-eve.github.io/CatsEye/guide-es.html#draw) | Herramientas de dibujo sobre el mapa y salas cifradas para FC |
 | [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) | Ubicación, nave, habilidades, fatiga de salto, killmails, órdenes, activos y cartera leídos del personaje, rutas al piloto automático del juego. Sin sesión todo funciona igual salvo Mis activos |
 | [Guía](https://catseye-eve.github.io/CatsEye/guide-es.html) | Cada parte paso a paso con ejemplos reales. El botón **?** de arriba del mapa la abre |
@@ -89,19 +89,19 @@ si es uno de los siete y, si no, en inglés; el menú del globo lo cambia.
 | Va a | Qué | Cuándo |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, este repositorio | Peticiones de datos públicos del juego | Al abrir y al actualizar |
-| ESI (CCP) | Nombres de personajes pegados en Intel de local | Solo al pulsar Comprobar |
+| ESI (Fenris) | Nombres de personajes pegados en Intel de local | Solo al pulsar Comprobar |
 | zKillboard | ID de personaje de Intel de local, hasta 60 | Solo al pulsar la comprobación de lancers y cargueros de salto |
-| CCP eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
+| Fenris eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados, y cada 3 minutos el mismo número con el idioma de la página, la versión de Cat's Eye y si es web o app | Mientras la página está abierta; un clic en el contador lo desactiva |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
 | GitHub (raw.githubusercontent.com), o este sitio si falla | Una petición de la lista de banners y avisos y de sus imágenes | Al abrir y cada 15 minutos |
 | Este sitio (GitHub Pages) | Una petición del archivo de notas del parche | La primera vez que abres Notas del parche |
 | Este sitio (GitHub Pages) | Una petición del archivo del mapa de calor del mercado | Al abrir la pestaña Mercado |
-| ESI (CCP) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
+| ESI (Fenris) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
 | Tu webhook de Discord | Texto del aviso: título, sistema y un enlace | Solo después de pegar tu propia URL de webhook, mientras la página o la app están abiertas |
 | Web3Forms (api.web3forms.com), por correo a evecatseye@gmail.com | Tu informe y su tipo, nombre e ID del personaje, versión de Cat's Eye, idioma de la página, web o app, navegador | Solo al pulsar Enviar en Informar de un error |
 | A ningún sitio | Registros de juego abiertos en Análisis de combate, D-scans pegados, los totales diarios de Mis activos | Se leen y se guardan solo en tu dispositivo |
-| CCP (login.eveonline.com, esi.evetech.net) | Inicio de sesión y los datos del personaje que permitiste: ver [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) | Solo después de iniciar sesión |
+| Fenris (login.eveonline.com, esi.evetech.net) | Inicio de sesión y los datos del personaje que permitiste: ver [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) | Solo después de iniciar sesión |
 
 Los ajustes, marcadores, rutas guardadas y dibujos se quedan en tu dispositivo. La versión web también guarda
 sus archivos y los últimos datos en el navegador, así que una nueva visita solo descarga lo que cambió y la
@@ -145,10 +145,10 @@ Una actualización dentro de ese tiempo no envía nada; después, solo una compr
 
 | Fuente | Uso |
 |---|---|
-| ESI (CCP) | Soberanía, guerra de facciones, última hora, órdenes e historial del mercado, portales, afiliación de personajes, nombres y tickers de corporaciones y alianzas |
-| CCP eveonline.com | Insurgencias piratas (fases de corrupción y represión, umbrales de victoria) |
-| Datos estáticos de CCP | Mapa, nombres, estaciones NPC, agentes |
-| Servidor de imágenes de CCP | Iconos de objetos |
+| ESI (Fenris) | Soberanía, guerra de facciones, última hora, órdenes e historial del mercado, portales, afiliación de personajes, nombres y tickers de corporaciones y alianzas |
+| Fenris eveonline.com | Insurgencias piratas (fases de corrupción y represión, umbrales de victoria) |
+| Datos estáticos de Fenris | Mapa, nombres, estaciones NPC, agentes |
+| Servidor de imágenes de Fenris | Iconos de objetos |
 | EVE Ref | Archivos diarios de killmails |
 | zKillboard | Gatecamps, ganks, combates de milicia, horas de muertes, dónde matan más los grupos del local, historial de lancers y cargueros de salto de los pilotos del local |
 | EVE-Scout | Conexiones de Turnur y Thera y sus señales, con permiso |

@@ -20,7 +20,7 @@ EVE Online のための無料のマップ兼ナビゲーションツールです
 | インストール不要。キルメールの集計は3時間ごとに作り直します。 | Windows 10/11、macOS 12以降、Linux x64。90日分のキルメールを PC で読み込み、オフラインでも開けます。 |
 
 ログインは任意です。自分の資産以外は、ログインしなくてもすべての機能をそのまま使えます。作者のサーバーは通らず、個人情報も受け取りません。
-ログインした場合、トークンはこの端末にだけ保存され、CCP とだけやり取りします。詳しくは[ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)と[プライバシー](#プライバシー)へ。
+ログインした場合、トークンはこの端末にだけ保存され、Fenris とだけやり取りします。詳しくは[ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)と[プライバシー](#プライバシー)へ。
 
 ![Demo](assets/demo-ja.gif)
 
@@ -74,7 +74,7 @@ JAO-735 にワープして、エイスターの QOF-456 に出ます。ハイセ
 | [エージェントファインダー](https://catseye-eve.github.io/CatsEye/guide-ja.html#agents) | レベル・勢力・部門で近いエージェントを探す、LP の使い道 |
 | [ファクションウォーフェア](https://catseye-eve.github.io/CatsEye/guide-ja.html#modes) | 占領ファクション、交戦中のシステム、勝利ポイントの変化、戦線の状況と義勇軍コーポ、海賊の反乱 |
 | [相場](https://catseye-eve.github.io/CatsEye/guide-ja.html#market) | 市場動向(ジタ売値の24時間急騰・急落、場中の約定急増、出来高急増、無機物指数、ISK総量、ジタ市場のヒートマップ)、5ハブの比較、板、価格履歴、手数料を引いたマージン、ジャンプあたり利益 |
-| [自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets) | ログインすると総資産の推定額と日ごとの推移、資産の構成を示し、資産をアイテム別・場所別にCCPの平均価格で整理します。マーケット取引履歴とソーラーシステムごとの資産額レイヤーもあります |
+| [自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets) | ログインすると総資産の推定額と日ごとの推移、資産の構成を示し、資産をアイテム別・場所別にFenrisの平均価格で整理します。マーケット取引履歴とソーラーシステムごとの資産額レイヤーもあります |
 | [一緒に描く](https://catseye-eve.github.io/CatsEye/guide-ja.html#draw) | マップ上の描画ツールと FC 向けの暗号化共有ルーム |
 | [ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login) | キャラクターの位置、艦船、スキル、ジャンプ疲労、キルメール、注文、資産、ウォレットを読み込み、ルートをゲームのオートパイロットへ送ります。自分の資産以外はログインなしでも使えます |
 | [ガイド](https://catseye-eve.github.io/CatsEye/guide-ja.html) | 各機能を実例つきで順に説明。マップ上部の **?** ボタンから開けます |
@@ -87,19 +87,19 @@ JAO-735 にワープして、エイスターの QOF-456 に出ます。ハイセ
 | 送り先 | 内容 | いつ |
 |---|---|---|
 | ESI、EVE-Scout、EVE Ref、zKillboard、Fuzzwork、このリポジトリ | 公開ゲームデータの取得 | 開いたときと更新のとき |
-| ESI（CCP） | ローカル偵察に貼り付けたキャラクター名 | 「確認」を押したときだけ |
+| ESI（Fenris） | ローカル偵察に貼り付けたキャラクター名 | 「確認」を押したときだけ |
 | zKillboard | ローカル偵察のキャラクターID（60人まで） | ランサー・ジャンプ輸送艦の確認を押したときだけ |
-| CCP eveonline.com | 海賊の反乱状況の取得 | デスクトップアプリのみ、開いたときと更新のとき。Web版はサイト生成時の値を使用 |
+| Fenris eveonline.com | 海賊の反乱状況の取得 | デスクトップアプリのみ、開いたときと更新のとき。Web版はサイト生成時の値を使用 |
 | 公開 MQTT 中継サーバー | 接続人数用のランダムな番号1つ、30秒ごと。3分ごとに同じ番号に画面の言語、Cat's Eyeのバージョン、ウェブかアプリかを付けてもう一度 | ページを開いている間。人数表示を押すと止められる |
 | 公開 MQTT 中継サーバー | 自分の描画（暗号化） | 共有ルームに入っている間だけ |
 | GitHub（raw.githubusercontent.com）、だめならこのサイト | バナーとお知らせの一覧と画像の取得 | 開いたときと15分ごと |
 | このサイト（GitHub Pages） | パッチノートのファイルの取得 | パッチノートを初めて開いたとき |
 | このサイト（GitHub Pages） | 相場ヒートマップのファイルの取得 | 相場タブを開いたとき |
-| ESI (CCP) | 追跡に入れた名前(IDを調べるため) | 追跡を押したときだけ |
+| ESI (Fenris) | 追跡に入れた名前(IDを調べるため) | 追跡を押したときだけ |
 | 自分の Discord ウェブフック | 通知の文面(タイトル、システム、リンク) | 自分のウェブフックURLを入れた後、ページかアプリを開いている間だけ |
 | Web3Forms（api.web3forms.com）経由で evecatseye@gmail.com | 報告の本文と種類、キャラクター名とID、Cat's Eyeのバージョン、画面の言語、ウェブかアプリか、ブラウザ | 不具合報告で送信を押したときだけ |
 | どこにも送らない | 戦闘分析で開いたゲームログ、Dスキャン分析に貼り付けた内容、自分の資産の1日ごとの合計 | 端末の中で読み、保存するだけ |
-| CCP (login.eveonline.com、esi.evetech.net) | ログインと、許可したキャラクター情報([ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)参照) | ログインした後だけ |
+| Fenris (login.eveonline.com、esi.evetech.net) | ログインと、許可したキャラクター情報([ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)参照) | ログインした後だけ |
 
 設定、ブックマーク、保存したルート、描画はこの端末にだけ残ります。Web版はプログラムのファイルと最後のデータもブラウザに
 保存するので、次に開くときは変わったファイルだけを取り、ネットがなくても開けます。
@@ -142,10 +142,10 @@ Mac と Linux のファイルの SHA256 は `SHA256SUMS-mac.txt` と `SHA256SUMS
 
 | 出典 | 使い道 |
 |---|---|
-| ESI（CCP） | 領有権、ファクションウォーフェア、直近1時間、マーケットの注文と履歴、スターゲート、キャラクターの所属、コーポとアライアンスの名前とティッカー |
-| CCP eveonline.com | 海賊の反乱（腐敗・鎮圧ステージ、勝利条件） |
-| CCP の静的データ | マップ、名前、NPC ステーション、エージェント |
-| CCP の画像サーバー | アイテムアイコン |
+| ESI（Fenris） | 領有権、ファクションウォーフェア、直近1時間、マーケットの注文と履歴、スターゲート、キャラクターの所属、コーポとアライアンスの名前とティッカー |
+| Fenris eveonline.com | 海賊の反乱（腐敗・鎮圧ステージ、勝利条件） |
+| Fenris の静的データ | マップ、名前、NPC ステーション、エージェント |
+| Fenris の画像サーバー | アイテムアイコン |
 | EVE Ref | 日ごとのキルメールアーカイブ |
 | zKillboard | ゲートキャンプ、ガンク、義勇軍の交戦、キルの時間帯、ローカルのグループがよくキルする場所、ローカルのパイロットのランサー・ジャンプ輸送艦の記録 |
 | EVE-Scout | ターナー・テーラの接続とシグ（許可を得て使用） |
@@ -183,4 +183,4 @@ All rights reserved。Cat's Eye のダウンロード、実行、ここでのコ
 
 EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
 All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all
-associated logos and designs are the intellectual property of CCP hf. CCP とは関係のないファン制作ツールです。
+associated logos and designs are the intellectual property of CCP hf. Fenris Creations(旧 CCP Games)とは関係のないファン制作ツールです。

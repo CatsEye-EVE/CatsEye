@@ -47,7 +47,7 @@
         'Ist <b>Gatecamps &amp; Ganks</b> an, steht dort auch, wie viele davon auf Gatecamp- oder Gank-Killmails der letzten Stunde vorkommen.',
         'Unter den Gruppen liest <b>N Piloten auf zKillboard prüfen</b> die zKillboard-Statistik aller Zeiten für bis zu 60 Piloten, einer alle 1,5 Sekunden, und zeigt, wer einen Lancer-Dreadnought fliegt oder verloren hat und wie viele Sprung-Frachter jeder zerstört hat, Lancer-Piloten zuerst.'
       ],
-      tip: 'Namen gehen an CCPs ESI, um die Zugehörigkeit abzufragen; die Lancer- und Sprung-Frachter-Prüfung schickt Charakter-IDs an zKillboard. Gespeichert wird nichts.' },
+      tip: 'Namen gehen an Fenris’ ESI, um die Zugehörigkeit abzufragen; die Lancer- und Sprung-Frachter-Prüfung schickt Charakter-IDs an zKillboard. Gespeichert wird nichts.' },
     { id: 'pvp', h: 'Kampfanalyse',
       steps: [
         'Der Client schreibt jede Kampfmeldung in ein Spielprotokoll. Die Dateien liegen in <b>Dokumente\\EVE\\logs\\Gamelogs</b>, eine pro Sitzung, mit dem Namen Datum_Uhrzeit_CharakterID.txt.',
@@ -135,7 +135,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Den Markt lesen',
       steps: [
-        'Der Tab <b>Markt</b> öffnet mit dem <b>Marktüberblick</b>. Unter dem Titel stehen die Uhrzeit der Jita-Preise und der letzte Tag der Tageshistorie. Karten für den Tag: größte Bewegungen (Jita-Verkaufspreis bei jedem Build der Webversion gegen 24 Stunden davor), Umsatzspitze heute (Gegenstände, die im Orderbuch von The Forge seit dem vorigen Build der Webversion weit über dem Üblichen gefüllt wurden, mit der gefüllten Seite), Volumenspitzen (Stückzahl des Tages gegen das Übliche), Preise für PLEX und Skill-Injektoren. Langsamere Kennzahlen: ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von CCP und der Mineralienindex. Ganz unten die Heatmap der umsatzstärksten Gegenstände in The Forge nach Bereichen (größere Kachel, mehr Umsatz; grün steigend, rot fallend über 24 Std. oder 7 Tage). Eine Kachel oder Zeile öffnet den Gegenstand.',
+        'Der Tab <b>Markt</b> öffnet mit dem <b>Marktüberblick</b>. Unter dem Titel stehen die Uhrzeit der Jita-Preise und der letzte Tag der Tageshistorie. Karten für den Tag: größte Bewegungen (Jita-Verkaufspreis bei jedem Build der Webversion gegen 24 Stunden davor), Umsatzspitze heute (Gegenstände, die im Orderbuch von The Forge seit dem vorigen Build der Webversion weit über dem Üblichen gefüllt wurden, mit der gefüllten Seite), Volumenspitzen (Stückzahl des Tages gegen das Übliche), Preise für PLEX und Skill-Injektoren. Langsamere Kennzahlen: ISK-Geldmenge mit Faucets und Sinks aus dem Monatlichen Wirtschaftsbericht von Fenris und der Mineralienindex. Ganz unten die Heatmap der umsatzstärksten Gegenstände in The Forge nach Bereichen (größere Kachel, mehr Umsatz; grün steigend, rot fallend über 24 Std. oder 7 Tage). Eine Kachel oder Zeile öffnet den Gegenstand.',
         'Den Tab <b>Markt</b> öffnen und einen Gegenstand suchen. Alle Sprachen der Seite und Englisch funktionieren.',
         'Eine Tabelle zeigt Verkauf, Kauf, Marge, 7-Tage-Handelsdurchschnitt, Stück pro Tag und eine Verlässlichkeitsbewertung für Jita, Amarr, Dodixie, Rens und Hek.',
         'Verkauf und Kauf sind der Preis für 2 % einer Tagesmenge, durch das Orderbuch gerechnet, nicht der einzelne oberste Auftrag. Liegt oben ein kleiner Auftrag, steht beim Preis <b>nach Volumen</b>.',
@@ -162,7 +162,7 @@
         '<b>Transaktionen</b> zeigt Verkäufe und Käufe der letzten 7 oder 30 Tage, den Saldo und das Wallet-Guthaben, darunter Tagesbalken: Verkäufe über der Linie, Käufe darunter. <b>Nach Artikel</b> nennt den Ø-Kauf- und Ø-Verkaufspreis und die realisierte Spanne je Gegenstand, <b>Abschlüsse</b> listet die Geschäfte nach Tagen. ESI hält nur etwa die letzten 30 Tage.',
         'Unter <b>Ebenen</b> auf der Karte <b>Meine Assets</b> einschalten: Jedes System mit Assets bekommt ein goldenes Quadrat und einen Wert wie 12.3B. Die Zeile <b>Meine Assets</b> in der Systemkarte grenzt die Liste im Markt auf dieses System ein.'
       ],
-      tip: 'Die Werte beruhen auf CCP-Durchschnittspreisen, wie die Schätzung im Asset-Fenster des Spiels. Blaupausenkopien zählen 0. Assets in einer Struktur ohne Andockrecht erscheinen als Struktur ohne Namen. Der Vermögensverlauf wird nur auf diesem Gerät gespeichert, PC und Handy haben also getrennte Kurven.' },
+      tip: 'Die Werte beruhen auf Fenris-Durchschnittspreisen, wie die Schätzung im Asset-Fenster des Spiels. Blaupausenkopien zählen 0. Assets in einer Struktur ohne Andockrecht erscheinen als Struktur ohne Namen. Der Vermögensverlauf wird nur auf diesem Gerät gespeichert, PC und Handy haben also getrennte Kurven.' },
     { id: 'draw', h: 'Zeichnen und geteilte Räume',
       steps: [
         'Der Stift links auf der Karte öffnet die Zeichenwerkzeuge. Linien und Pfeile rasten an Systemen ein, und Zeichnungen bleiben beim Verschieben und Zoomen an ihrem Platz.',
@@ -174,9 +174,9 @@
     { id: 'login', h: 'Login (optional)',
       p: ['Der Login ist optional. Alle Funktionen außer Meine Assets gehen ohne ihn genauso. Er füllt nur aus, was man sonst selbst eingibt oder auswählt.'],
       steps: [
-        'Oben <b>EVE-Login (optional)</b> drücken. Das Fenster zeigt, was gelesen wird und wie es ohne Login geht. <b>Mit EVE Online anmelden</b> öffnet die Anmeldeseite von CCP.',
-        'Auf der Seite von CCP den Charakter wählen und die acht Berechtigungen bestätigen, danach geht es zurück zur Karte. Der Knopf zeigt jetzt den Namen des Charakters.',
-        'Im selben Fenster lassen sich Charaktere hinzufügen oder wechseln. <b>Abmelden</b> entfernt einen Charakter und widerruft sein Token bei CCP.'
+        'Oben <b>EVE-Login (optional)</b> drücken. Das Fenster zeigt, was gelesen wird und wie es ohne Login geht. <b>Mit EVE Online anmelden</b> öffnet die Anmeldeseite von Fenris.',
+        'Auf der Seite von Fenris den Charakter wählen und die acht Berechtigungen bestätigen, danach geht es zurück zur Karte. Der Knopf zeigt jetzt den Namen des Charakters.',
+        'Im selben Fenster lassen sich Charaktere hinzufügen oder wechseln. <b>Abmelden</b> entfernt einen Charakter und widerruft sein Token bei Fenris.'
       ],
       list: [
         '<b>Standort</b>: Solange der Charakter online ist, markiert die Karte sein System, und <b>Ab meinem Standort</b> im Routenfenster setzt den Start. Warnungen bis 3 Sprünge zählen dann ab dem Standort.',
@@ -186,7 +186,7 @@
         '<b>Marktaufträge</b>: <b>Meine Aufträge</b> im Markt-Tab übernimmt die Aufträge aus dem Spiel und prüft alle 5 Minuten, ob man vorne liegt oder unterboten wurde. Die Schaltfläche oben in <b>Meine Aufträge</b> schaltet die Unterbietungs-Hinweise ab. Aufträge für denselben Artikel am selben Ort, die sich nur im Preis unterscheiden, stehen in einer Zeile; ein Klick klappt sie auf. Im Orderbuch sind die eigenen Aufträge umrandet und mit <b>Meins</b> markiert.',
         '<b>Assets und Wallet</b>: Meine Assets und Transaktionen im Markt-Tab und die Ebene <b>Meine Assets</b> auf der Karte. Dieser Zugriff wird beim ersten Öffnen eigens bestätigt und liest auch die Namen der Strukturen, in denen Assets liegen.'
       ],
-      tip: 'Tokens bleiben auf diesem Gerät und gehen nur an CCP. Die Berechtigung für Ansehen wird nur über „Mein Ansehen laden“ unter Gebühren erfragt. Auch der Asset- und Wallet-Zugriff wird erst beim ersten Öffnen von Meine Assets oder Transaktionen erfragt. Keine Berechtigungen für Mail, Kontakte oder Corporation. Ohne Login gibt man Start, Schiff, Stufe und Erschöpfung selbst ein und trägt für Meine Aufträge den Preis auf der Artikelseite ein.' },
+      tip: 'Tokens bleiben auf diesem Gerät und gehen nur an Fenris. Die Berechtigung für Ansehen wird nur über „Mein Ansehen laden“ unter Gebühren erfragt. Auch der Asset- und Wallet-Zugriff wird erst beim ersten Öffnen von Meine Assets oder Transaktionen erfragt. Keine Berechtigungen für Mail, Kontakte oder Corporation. Ohne Login gibt man Start, Schiff, Stufe und Erschöpfung selbst ein und trägt für Meine Aufträge den Preis auf der Artikelseite ein.' },
     { id: 'save', h: 'Speichern, Web und Desktop-App',
       list: [
         'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Der Login ist optional, alle Funktionen gehen auch ohne ihn.',

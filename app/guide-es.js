@@ -47,7 +47,7 @@
         'Con <b>Gatecamps y ganks</b> activado, también dice cuántos aparecen en killmails de gatecamps o ganks de la última hora.',
         'Bajo los grupos, <b>Comprobar N pilotos en zKillboard</b> lee las estadísticas de siempre de zKillboard de hasta 60 pilotos, uno cada 1,5 segundos, y muestra quién vuela o ha perdido un superacorazado lancer y cuántos cargueros de salto ha destruido cada uno, primero los pilotos de lancer.'
       ],
-      tip: 'Los nombres se envían al ESI de CCP para consultar su afiliación; la comprobación de lancers y cargueros de salto envía los ID de personaje a zKillboard. No se guarda nada.' },
+      tip: 'Los nombres se envían al ESI de Fenris para consultar su afiliación; la comprobación de lancers y cargueros de salto envía los ID de personaje a zKillboard. No se guarda nada.' },
     { id: 'pvp', h: 'Análisis de combate',
       steps: [
         'El cliente escribe cada mensaje de combate en un registro de juego. Los archivos están en <b>Documentos\\EVE\\logs\\Gamelogs</b>, uno por sesión, con el nombre fecha_hora_IDdelpersonaje.txt.',
@@ -135,7 +135,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Leer el mercado',
       steps: [
-        'La pestaña <b>Mercado</b> se abre en el <b>panorama del mercado</b>. Bajo el título aparecen la hora de los precios de Jita y el último día del historial diario. Tarjetas del día: mayores movimientos (precio de venta en Jita en cada generación de la web frente a 24 horas antes), pico intradía (objetos ejecutados muy por encima de lo habitual en el libro de órdenes de The Forge en las horas desde la generación anterior de la web, con el lado ejecutado), picos de volumen (unidades del día frente a lo habitual) y precios de PLEX e inyectores de habilidades. Indicadores más lentos: la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de CCP y el índice de minerales. Al final, el mapa de calor de los objetos con más ISK negociado en The Forge por sector (casilla más grande, más ISK; verde sube y rojo baja en 24 horas o 7 días). Una casilla o una fila abre ese objeto.',
+        'La pestaña <b>Mercado</b> se abre en el <b>panorama del mercado</b>. Bajo el título aparecen la hora de los precios de Jita y el último día del historial diario. Tarjetas del día: mayores movimientos (precio de venta en Jita en cada generación de la web frente a 24 horas antes), pico intradía (objetos ejecutados muy por encima de lo habitual en el libro de órdenes de The Forge en las horas desde la generación anterior de la web, con el lado ejecutado), picos de volumen (unidades del día frente a lo habitual) y precios de PLEX e inyectores de habilidades. Indicadores más lentos: la masa monetaria de ISK con fuentes y sumideros del informe económico mensual de Fenris y el índice de minerales. Al final, el mapa de calor de los objetos con más ISK negociado en The Forge por sector (casilla más grande, más ISK; verde sube y rojo baja en 24 horas o 7 días). Una casilla o una fila abre ese objeto.',
         'Abre la pestaña <b>Mercado</b> y busca un objeto. Funcionan todos los idiomas de la página y el inglés.',
         'Una tabla muestra venta, compra, margen, media negociada de 7 días, unidades al día y una valoración de fiabilidad para Jita, Amarr, Dodixie, Rens y Hek.',
         'Venta y compra son el precio del 2 % del volumen de un día recorriendo el libro de órdenes, no la primera orden suelta. Si arriba hay una orden pequeña, el precio lleva la marca <b>por volumen</b>.',
@@ -162,7 +162,7 @@
         '<b>Transacciones</b> muestra lo vendido y comprado en los últimos 7 o 30 días, el neto y el saldo de la cartera, con barras diarias debajo: ventas sobre la línea, compras bajo ella. <b>Por objeto</b> da la compra media, la venta media y el margen realizado de cada objeto; <b>Operaciones</b> agrupa las operaciones por día. ESI guarda solo unos 30 días.',
         'Activa <b>Mis activos</b> en <b>Capas</b> del mapa y cada sistema con activos tendrá un cuadrado dorado y una cifra como 12.3B. La línea <b>Mis activos</b> de la ficha del sistema reduce la lista del mercado a ese sistema.'
       ],
-      tip: 'Los valores usan los precios medios de CCP, la misma base que la estimación de la ventana de activos del juego. Las copias de plano cuentan 0. Los activos en una estructura sin acceso salen como estructura sin nombre. La evolución del patrimonio se guarda solo en este dispositivo, así que el PC y el móvil tienen gráficos distintos.' },
+      tip: 'Los valores usan los precios medios de Fenris, la misma base que la estimación de la ventana de activos del juego. Las copias de plano cuentan 0. Los activos en una estructura sin acceso salen como estructura sin nombre. La evolución del patrimonio se guarda solo en este dispositivo, así que el PC y el móvil tienen gráficos distintos.' },
     { id: 'draw', h: 'Dibujar y salas compartidas',
       steps: [
         'El lápiz a la izquierda del mapa abre las herramientas de dibujo. Las líneas y flechas se ajustan a los sistemas, y los dibujos se quedan en su sitio al mover o hacer zoom.',
@@ -174,9 +174,9 @@
     { id: 'login', h: 'Inicio de sesión (opcional)',
       p: ['Iniciar sesión es opcional. Todas las funciones salvo Mis activos van igual sin ello. Solo rellena lo que, si no, escribes o eliges tú.'],
       steps: [
-        'Pulsa <b>Acceso EVE (opcional)</b> arriba. La ventana muestra qué se lee y cómo hacer lo mismo sin sesión. <b>Acceder con EVE Online</b> abre la página de inicio de sesión de CCP.',
-        'Elige el personaje en la página de CCP y aprueba los ocho permisos; vuelves al mapa. El botón muestra ahora el nombre del personaje.',
-        'En la misma ventana puedes añadir o cambiar de personaje. <b>Salir</b> quita un personaje y revoca su token en CCP.'
+        'Pulsa <b>Acceso EVE (opcional)</b> arriba. La ventana muestra qué se lee y cómo hacer lo mismo sin sesión. <b>Acceder con EVE Online</b> abre la página de inicio de sesión de Fenris.',
+        'Elige el personaje en la página de Fenris y aprueba los ocho permisos; vuelves al mapa. El botón muestra ahora el nombre del personaje.',
+        'En la misma ventana puedes añadir o cambiar de personaje. <b>Salir</b> quita un personaje y revoca su token en Fenris.'
       ],
       list: [
         '<b>Ubicación</b>: mientras el personaje está conectado, el mapa marca tu sistema y <b>Desde mi ubicación</b> en la ventana de ruta rellena el inicio. Los avisos a 3 saltos cuentan desde ti.',
@@ -186,7 +186,7 @@
         '<b>Órdenes de mercado</b>: <b>Mis órdenes</b> en la pestaña Mercado toma tus órdenes del juego y comprueba cada 5 minutos si vas primero o te han rebajado. El botón de arriba en <b>Mis órdenes</b> desactiva los avisos de rebaja. Las órdenes del mismo artículo en el mismo lugar que solo cambian de precio van en una fila; púlsala para desplegarlas. En el libro de órdenes tus órdenes llevan borde y la marca <b>Mía</b>.',
         '<b>Activos y cartera</b>: Mis activos y Transacciones en la pestaña Mercado y la capa <b>Mis activos</b> del mapa. Este acceso se acepta aparte la primera vez que abres uno de ellos, y también lee los nombres de las estructuras donde tienes activos.'
       ],
-      tip: 'Los tokens se quedan en este dispositivo y solo van a CCP. El permiso de prestigio solo se pide desde «Cargar mi prestigio» en Comisiones. El acceso a activos y cartera también se pide aparte, la primera vez que abres Mis activos o Transacciones. No hay permisos de correo, contactos ni corporación. Sin sesión, escribe tú el inicio, la nave, el nivel y la fatiga, y para Mis órdenes pon tu precio en la página del objeto.' },
+      tip: 'Los tokens se quedan en este dispositivo y solo van a Fenris. El permiso de prestigio solo se pide desde «Cargar mi prestigio» en Comisiones. El acceso a activos y cartera también se pide aparte, la primera vez que abres Mis activos o Transacciones. No hay permisos de correo, contactos ni corporación. Sin sesión, escribe tú el inicio, la nave, el nivel y la fatiga, y para Mis órdenes pon tu precio en la página del objeto.' },
     { id: 'save', h: 'Guardado, web y app de escritorio',
       list: [
         'Los colores de marcadores, los sistemas evitados, las rutas guardadas, los dibujos y los ajustes se quedan en este dispositivo. Iniciar sesión es opcional; todo funciona sin ello.',

@@ -20,7 +20,7 @@ trade hubs sit side by side before you haul.
 | Nothing to install. Killmail numbers are rebuilt every 3 hours. | Windows 10/11, macOS 12+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. |
 
 Login is optional: everything but My assets works without it. No server of mine, no personal data. If you do log in,
-the token stays on your device and goes only to CCP. Details in [Login](#login-optional) and [Privacy](#privacy).
+the token stays on your device and goes only to Fenris. Details in [Login](#login-optional) and [Privacy](#privacy).
 
 ![Demo](assets/demo.gif)
 
@@ -76,7 +76,7 @@ the table counts it.
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
 | [Faction warfare](#faction-warfare) | Occupiers, fights happening now, victory point changes, warzone totals and militia corporations, pirate insurgencies |
 | [Market](#market) | Market overview with 24-hour movers at the Jita sell price, intraday surges, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
-| [My assets](#my-assets-and-transactions) | With login: net worth with a daily trend and allocation, assets by item or location at CCP average prices, market transactions by item and day, a map layer with the value per system |
+| [My assets](#my-assets-and-transactions) | With login: net worth with a daily trend and allocation, assets by item or location at Fenris average prices, market transactions by item and day, a map layer with the value per system |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
 | [Login (optional)](#login-optional) | Location, ship, skills, jump fatigue, killmails, market orders, assets and wallet read from your character, routes sent to the in-game autopilot. Everything but My assets works without it |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide-en.html) | Every part step by step with real examples. The **?** button at the top of the map opens it |
@@ -231,7 +231,7 @@ tab and press Check. Chat logs work too: the speaker names are picked out.
 | Camps and ganks | How many of these pilots are on gate camp or gank killmails from the last hour, while Camps & ganks is on |
 | Lancers and jump freighter kills | Optional, a button under the groups: zKillboard's all-time stats for up to 60 pilots, one every 1.5 seconds. Lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first |
 
-Names go to CCP's ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard.
+Names go to Fenris's ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard.
 Nothing is stored. Up to 2,000 names at a time.
 
 ## Fight analysis
@@ -342,7 +342,7 @@ FW and Insurgencies are two buttons in the top bar, and either one opens the Fac
 | Insurgencies | The Angel Cartel and Guristas Pirates insurgencies. Corruption stage: size and shade of the purple dot. Suppression stage: light blue ring. Forward Operating Base: diamond. The number of systems at 100% corruption and at 100% suppression is shown against the victory threshold. |
 
 With bookmark alerts on, FW systems also alert on a militia kill in the last 15 minutes and when they turn vulnerable.
-Insurgency data comes from CCP's insurgency status on eveonline.com. Browsers cannot read that address directly, so
+Insurgency data comes from Fenris's insurgency status on eveonline.com. Browsers cannot read that address directly, so
 the web version takes it every 3 hours with the site build and the desktop app on refresh.
 
 ## Market
@@ -351,7 +351,7 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 
 | Part | Content |
 |---|---|
-| Market overview | The first screen of the Market tab. The subtitle gives the time of the Jita prices and the last day of the daily history. Cards for the day: top movers among items trading 5B ISK a day or more (over 24 hours by the Jita 4-4 sell price at each web build against the build a day before; over 7 days by the average trade price, each checked against the trades behind it and the Jita order book); intraday surge (The Forge order book compared between two web builds 1 to 12 hours apart: items that filled 2B ISK or more over 5 or more orders, at least 5 times their usual share for those hours, with the side that was filled); volume spikes (with 1 day selected, units traded that day against the median of the 7 days before; with 7 days, the last week against the median week of the three before); PLEX, Large Skill Injector and Skill Extractor at the sell price of the last web build. Slower indicators: ISK supply with faucets and sinks from CCP's Monthly Economic Report, about a month behind, and an index of the 8 minerals in The Forge with 90 days of history. The heatmap runs full width at the bottom, coloured by the same 24-hour or 7-day change. Narrower screens use two columns, phones one, starting with the intraday surge |
+| Market overview | The first screen of the Market tab. The subtitle gives the time of the Jita prices and the last day of the daily history. Cards for the day: top movers among items trading 5B ISK a day or more (over 24 hours by the Jita 4-4 sell price at each web build against the build a day before; over 7 days by the average trade price, each checked against the trades behind it and the Jita order book); intraday surge (The Forge order book compared between two web builds 1 to 12 hours apart: items that filled 2B ISK or more over 5 or more orders, at least 5 times their usual share for those hours, with the side that was filled); volume spikes (with 1 day selected, units traded that day against the median of the 7 days before; with 7 days, the last week against the median week of the three before); PLEX, Large Skill Injector and Skill Extractor at the sell price of the last web build. Slower indicators: ISK supply with faucets and sinks from Fenris's Monthly Economic Report, about a month behind, and an index of the 8 minerals in The Forge with 90 days of history. The heatmap runs full width at the bottom, coloured by the same 24-hour or 7-day change. Narrower screens use two columns, phones one, starting with the intraday surge |
 | Heatmap | The items with the most ISK traded in The Forge, by sector; tile size by ISK traded a day, taken as a square root so a few giants cannot fill it; green up and red down over 1 or 7 days, rebuilt daily from ESI history; a tile opens the item |
 | Hubs | Sell, buy, margin, 7-day traded average, units per day, stock near the best price and a confidence rating, hub by hub |
 | Hub to hub | What buying at one hub and selling at another earns, as a sell order or into buy orders, before hauling |
@@ -390,7 +390,7 @@ trading days and ISK traded over 30 days, stock near the best price and how far 
 ## My assets and transactions
 
 With the EVE login the Market tab adds My assets and Transactions. They need asset, wallet and structure-name
-access, which CCP asks for separately the first time you open one of them, once per character.
+access, which Fenris asks for separately the first time you open one of them, once per character.
 
 | Part | Content |
 |---|---|
@@ -398,12 +398,12 @@ access, which CCP asks for separately the first time you open one of them, once 
 | Trend | One point for each day My assets is opened, kept on this device only; 7, 30 or 90 days |
 | Allocation | A bar and legend by market group, location or character, up to eight slices |
 | By item | The same item added up over every location: quantity, unit price, value, share and the places it sits in |
-| By location | The assets of every logged-in character, grouped by station, structure or system, highest value first. Values use CCP average prices, the same basis as the estimate in the game's asset window; blueprint copies count as 0. Items inside containers and ships count where those sit. Search by item or place name; a system opens on the map |
+| By location | The assets of every logged-in character, grouped by station, structure or system, highest value first. Values use Fenris average prices, the same basis as the estimate in the game's asset window; blueprint copies count as 0. Items inside containers and ships count where those sit. Search by item or place name; a system opens on the map |
 | Transactions | 7 or 30 days of market buys and sells (ESI keeps about 30): sold, bought, net and wallet balance, daily bars, a By item tab with average buy and sell prices and the realized margin, and a Trades tab grouped by day. Contracts are not included |
 | My assets layer | A gold square on every system with assets, sized by value and labelled like 12.3B. The system card shows the amount, and a click narrows My assets to that system |
 
 Assets in a structure your character cannot dock at show as a structure without a name. Everything is read from
-CCP's ESI on your device and stays there.
+Fenris's ESI on your device and stays there.
 
 ## Drawing together
 
@@ -449,7 +449,7 @@ links open without telling the other site where you came from.
 ## Login (optional)
 
 Login is optional. Every feature but My assets works the same without it: logging in only fills in what you would otherwise
-type or pick yourself. The EVE login button at the top opens CCP's own login page, where you choose the character.
+type or pick yourself. The EVE login button at the top opens Fenris's own login page, where you choose the character.
 
 | With login | Without login |
 |---|---|
@@ -464,36 +464,36 @@ type or pick yourself. The EVE login button at the top opens CCP's own login pag
 | My assets, Transactions and the My assets layer (asset, wallet and structure-name permissions, asked only when you open them) | The asset and wallet windows in the game |
 | Load my standings in Fees: standings toward each hub owner's corporation and faction for the broker fee (the standings permission is asked only from this button) | Type the standings in Fees |
 
-CCP asks you to approve eight permissions, listed in the login window: location, online status, current ship,
+Fenris asks you to approve eight permissions, listed in the login window: location, online status, current ship,
 skills, jump fatigue, waypoints, your killmails and your market orders. Standings are asked separately, only when you
 press Load my standings in Fees, and assets, wallet and structure names only when you open My assets or Transactions.
 Nothing for mail, contacts or corporations. More than one character can be added; one is active at a time.
 
 There is no server of mine in between. The refresh token is stored in this browser or app only, the short-lived
-access token stays in memory, and every request goes from your device to CCP: login.eveonline.com,
+access token stays in memory, and every request goes from your device to Fenris: login.eveonline.com,
 esi.evetech.net, and images.evetech.net for the portrait. Location is read only while the character is online and
 the page is visible, no more often than ESI's cache allows. The desktop app opens the login page in a window of
-its own that keeps no cookies. Log out removes the character and revokes its token at CCP; the link at the bottom
-of the window opens CCP's list of authorized apps, where access can be removed as well.
+its own that keeps no cookies. Log out removes the character and revokes its token at Fenris; the link at the bottom
+of the window opens Fenris's list of authorized apps, where access can be removed as well.
 
 ## Privacy
 
 | Goes to | What | When |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
-| ESI (CCP) | Character names pasted into Local intel | Only when you press Check |
+| ESI (Fenris) | Character names pasted into Local intel | Only when you press Check |
 | zKillboard | Character IDs from Local intel, up to 60 | Only when you press the Lancer and jump freighter check |
-| CCP eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
+| Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
 | This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |
 | This site (GitHub Pages) | A request for the market heatmap file | When the Market tab opens |
-| ESI (CCP) | Names typed into Tracking, to look up their ID | Only when you press Track |
+| ESI (Fenris) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
 | Nowhere | Game logs opened in Fight analysis, d-scan pastes, the daily net worth totals of My assets | Read and kept on your device only |
-| CCP (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](#login-optional) | Only after you log in |
+| Fenris (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](#login-optional) | Only after you log in |
 
 Settings, bookmarks, saved routes and drawings stay on your device. The web version also keeps its
 program files and the last data in the browser, so a return visit downloads only what changed and the page
@@ -536,10 +536,10 @@ time sends nothing; after it, only a check whether anything changed.
 
 | Source | Used for |
 |---|---|
-| ESI (CCP) | Sovereignty, faction warfare, last hour, market orders and history, stargates, character affiliation, names and tickers of corporations and alliances |
-| CCP eveonline.com | Pirate insurgencies (corruption and suppression stages, victory thresholds) |
-| CCP static data | Map, names, NPC stations, agents |
-| CCP image server | Item icons |
+| ESI (Fenris) | Sovereignty, faction warfare, last hour, market orders and history, stargates, character affiliation, names and tickers of corporations and alliances |
+| Fenris eveonline.com | Pirate insurgencies (corruption and suppression stages, victory thresholds) |
+| Fenris static data | Map, names, NPC stations, agents |
+| Fenris image server | Item icons |
 | EVE Ref | Daily killmail archives |
 | zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, Lancer and jump freighter history of pilots in local |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |

@@ -47,7 +47,7 @@
         'Avec <b>Gatecamps et ganks</b> activé, elle indique aussi combien figurent sur des killmails de gatecamps ou de ganks de la dernière heure.',
         'Sous les groupes, <b>Vérifier N pilotes sur zKillboard</b> lit les statistiques de zKillboard depuis toujours pour 60 pilotes au plus, un toutes les 1,5 seconde, et liste qui vole ou a perdu un supercuirassé lancier et combien de transports de fret hyperspatiaux chacun a détruits, les pilotes de lanciers d’abord.'
       ],
-      tip: 'Les noms partent vers l’ESI de CCP pour connaître leur affiliation ; la vérification des lanciers et des transports de fret hyperspatiaux envoie les identifiants de personnage à zKillboard. Rien n’est enregistré.' },
+      tip: 'Les noms partent vers l’ESI de Fenris pour connaître leur affiliation ; la vérification des lanciers et des transports de fret hyperspatiaux envoie les identifiants de personnage à zKillboard. Rien n’est enregistré.' },
     { id: 'pvp', h: 'Analyse de combat',
       steps: [
         'Le client écrit chaque message de combat dans un journal de jeu. Les fichiers sont dans <b>Documents\\EVE\\logs\\Gamelogs</b>, un par session, nommés date_heure_IDpersonnage.txt.',
@@ -135,7 +135,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Lire le marché',
       steps: [
-        'L’onglet <b>Marché</b> s’ouvre sur l’<b>aperçu du marché</b>. Sous le titre figurent l’heure des prix de Jita et le dernier jour de l’historique quotidien. Cartes du jour : les plus fortes variations (prix de vente à Jita à chaque génération du site face à 24 heures plus tôt), le pic intrajournalier (objets exécutés bien au-delà de l’habituel dans le carnet d’ordres de The Forge depuis la génération précédente du site, avec le côté exécuté), les pics de volume (unités du jour face à l’habituel) et les prix du PLEX et des injecteurs de compétences. Indicateurs plus lents : la masse monétaire ISK avec sources et puits du rapport économique mensuel de CCP, et l’indice des minéraux. Tout en bas, la carte de chaleur des objets aux plus gros échanges dans The Forge par secteur (case plus grande, plus d’ISK ; vert en hausse, rouge en baisse sur 24 heures ou 7 jours). Une case ou une ligne ouvre l’objet.',
+        'L’onglet <b>Marché</b> s’ouvre sur l’<b>aperçu du marché</b>. Sous le titre figurent l’heure des prix de Jita et le dernier jour de l’historique quotidien. Cartes du jour : les plus fortes variations (prix de vente à Jita à chaque génération du site face à 24 heures plus tôt), le pic intrajournalier (objets exécutés bien au-delà de l’habituel dans le carnet d’ordres de The Forge depuis la génération précédente du site, avec le côté exécuté), les pics de volume (unités du jour face à l’habituel) et les prix du PLEX et des injecteurs de compétences. Indicateurs plus lents : la masse monétaire ISK avec sources et puits du rapport économique mensuel de Fenris, et l’indice des minéraux. Tout en bas, la carte de chaleur des objets aux plus gros échanges dans The Forge par secteur (case plus grande, plus d’ISK ; vert en hausse, rouge en baisse sur 24 heures ou 7 jours). Une case ou une ligne ouvre l’objet.',
         'Ouvrez l’onglet <b>Marché</b> et cherchez un objet. Toutes les langues de la page et l’anglais fonctionnent.',
         'Un tableau montre vente, achat, marge, moyenne échangée sur 7 jours, unités par jour et une note de fiabilité pour Jita, Amarr, Dodixie, Rens et Hek.',
         'Vente et achat sont le prix de 2 % d’une journée de volume en parcourant le carnet d’ordres, pas le seul premier ordre. Quand un petit ordre est en tête, le prix est marqué <b>au volume</b>.',
@@ -162,7 +162,7 @@
         '<b>Transactions</b> montre les ventes et les achats des 7 ou 30 derniers jours, le solde net et celui du portefeuille, avec des barres par jour : ventes au-dessus de la ligne, achats en dessous. <b>Par objet</b> donne l’achat moyen, la vente moyenne et la marge réalisée par objet ; <b>Opérations</b> regroupe les opérations par jour. ESI ne garde qu’environ 30 jours.',
         'Activez <b>Mes biens</b> dans <b>Calques</b> sur la carte : chaque système où vous avez des biens reçoit un carré doré et un montant comme 12.3B. La ligne <b>Mes biens</b> de la fiche système réduit la liste du marché à ce système.'
       ],
-      tip: 'Les valeurs utilisent les prix moyens de CCP, la même base que l’estimation de la fenêtre des biens du jeu. Les copies de plan comptent 0. Les biens dans une structure sans accès apparaissent comme une structure sans nom. L’évolution du patrimoine est enregistrée sur cet appareil seulement : un PC et un téléphone ont chacun leur courbe.' },
+      tip: 'Les valeurs utilisent les prix moyens de Fenris, la même base que l’estimation de la fenêtre des biens du jeu. Les copies de plan comptent 0. Les biens dans une structure sans accès apparaissent comme une structure sans nom. L’évolution du patrimoine est enregistrée sur cet appareil seulement : un PC et un téléphone ont chacun leur courbe.' },
     { id: 'draw', h: 'Dessin et salons partagés',
       steps: [
         'Le crayon à gauche de la carte ouvre les outils de dessin. Les lignes et les flèches s’aimantent aux systèmes, et les dessins restent en place quand on déplace ou zoome.',
@@ -174,9 +174,9 @@
     { id: 'login', h: 'Connexion (facultative)',
       p: ['La connexion est facultative. Toutes les fonctions sauf Mes biens marchent de la même façon sans elle. Elle remplit seulement ce que vous saisiriez ou choisiriez vous-même.'],
       steps: [
-        'Appuyez sur <b>Connexion EVE (facultative)</b> en haut. La fenêtre montre ce qui est lu et comment faire pareil sans connexion. <b>Se connecter avec EVE Online</b> ouvre la page de connexion de CCP.',
-        'Choisissez le personnage sur la page de CCP et approuvez les huit autorisations ; vous revenez à la carte. Le bouton affiche alors le nom du personnage.',
-        'La même fenêtre ajoute ou change de personnage. <b>Déconnexion</b> retire un personnage et révoque son jeton chez CCP.'
+        'Appuyez sur <b>Connexion EVE (facultative)</b> en haut. La fenêtre montre ce qui est lu et comment faire pareil sans connexion. <b>Se connecter avec EVE Online</b> ouvre la page de connexion de Fenris.',
+        'Choisissez le personnage sur la page de Fenris et approuvez les huit autorisations ; vous revenez à la carte. Le bouton affiche alors le nom du personnage.',
+        'La même fenêtre ajoute ou change de personnage. <b>Déconnexion</b> retire un personnage et révoque son jeton chez Fenris.'
       ],
       list: [
         '<b>Position</b> : tant que le personnage est en ligne, la carte marque votre système et <b>Depuis ma position</b> dans la fenêtre d’itinéraire remplit le départ. Les alertes à 3 sauts partent de vous.',
@@ -186,7 +186,7 @@
         '<b>Ordres du marché</b> : <b>Mes ordres</b> dans l’onglet Marché reprend vos ordres du jeu et vérifie toutes les 5 minutes si vous êtes premier ou dépassé. Le bouton en haut de <b>Mes ordres</b> désactive les alertes de dépassement. Les ordres d’un même objet au même endroit qui ne diffèrent que par le prix tiennent sur une ligne ; cliquez pour la déplier. Dans le carnet d’ordres, vos ordres sont encadrés et marqués <b>Le mien</b>.',
         '<b>Biens et portefeuille</b> : Mes biens et Transactions dans l’onglet Marché, et le calque <b>Mes biens</b> sur la carte. Cet accès est accepté à part la première fois que vous ouvrez l’un d’eux, et il lit aussi le nom des structures où se trouvent vos biens.'
       ],
-      tip: 'Les jetons restent sur cet appareil et ne vont qu’à CCP. L’autorisation des réputations n’est demandée que par « Charger mes réputations » dans Frais. L’accès aux biens et au portefeuille n’est lui aussi demandé qu’à la première ouverture de Mes biens ou Transactions. Aucune autorisation pour le courrier, les contacts ou la corporation. Sans connexion, saisissez vous-même le départ, le vaisseau, le niveau et l’épuisement, et pour Mes ordres entrez votre prix sur la page de l’objet.' },
+      tip: 'Les jetons restent sur cet appareil et ne vont qu’à Fenris. L’autorisation des réputations n’est demandée que par « Charger mes réputations » dans Frais. L’accès aux biens et au portefeuille n’est lui aussi demandé qu’à la première ouverture de Mes biens ou Transactions. Aucune autorisation pour le courrier, les contacts ou la corporation. Sans connexion, saisissez vous-même le départ, le vaisseau, le niveau et l’épuisement, et pour Mes ordres entrez votre prix sur la page de l’objet.' },
     { id: 'save', h: 'Enregistrement, web et app de bureau',
       list: [
         'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. La connexion est facultative ; tout marche sans elle.',

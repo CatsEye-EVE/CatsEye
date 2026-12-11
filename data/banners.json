@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.5.1",
+   "id": "patch-3.5.2",
    "title": {
-    "ko": "Cat's Eye 3.5.1 · 채팅으로 받은 디스캔 읽기",
-    "en": "Cat's Eye 3.5.1 · D-scans passed on through chat",
-    "ru": "Cat's Eye 3.5.1 · Д-скан, пересланный через чат",
-    "ja": "Cat's Eye 3.5.1 · チャットで受け取ったDスキャン",
-    "de": "Cat's Eye 3.5.1 · D-Scans aus dem Chat",
-    "es": "Cat's Eye 3.5.1 · D-scans recibidos por chat",
-    "fr": "Cat's Eye 3.5.1 · D-scans reçus par le chat"
+    "ko": "Cat's Eye 3.5.2 · 게임사 이름 Fenris로 표기",
+    "en": "Cat's Eye 3.5.2 · Studio name now Fenris",
+    "ru": "Cat's Eye 3.5.2 · Название студии: Fenris",
+    "ja": "Cat's Eye 3.5.2 · 開発会社名をFenrisに",
+    "de": "Cat's Eye 3.5.2 · Studioname jetzt Fenris",
+    "es": "Cat's Eye 3.5.2 · El estudio ahora es Fenris",
+    "fr": "Cat's Eye 3.5.2 · Le studio s’appelle désormais Fenris"
    },
    "text": {
-    "ko": "· 디스코드나 게임 채팅으로 전달받은 디스캔도 읽습니다. 채팅을 거치면 탭이 공백으로 바뀌는데, 이제 줄 앞의 타입 번호와 끝의 거리(또는 -)를 기준으로 다시 나눕니다\n· \"[ 12:34:56 ] 이름 >\" 같은 채팅 머리말은 떼어 내고, 함께 붙여 넣은 대화와 닉네임 줄은 건너뜁니다. 거리 없이 함선 이름 하나만 있는 줄은 닉네임일 수 있어서 더는 함선으로 읽지 않습니다\n· 3.5.0에서는 내 자산 맨 위에 총 자산과 추이 그래프가 생겼고, 디스캔 인텔이 거리 구간별로 함선을 묶습니다. 자세한 내용은 패치노트 기록에 있습니다",
-    "en": "· D-scan intel reads scans passed on through Discord or in-game chat. Chat turns the tabs into spaces; the line is now split again by the type id in front and the distance (or -) at the end\n· Chat prefixes such as \"[ 12:34:56 ] Pilot >\" are dropped, and talk or pilot names pasted along with the scan are skipped. A lone ship name without a distance may be a pilot, so it is no longer read as a ship\n· 3.5.0 added net worth with a trend chart at the top of My assets, and d-scan intel grouped by distance. The full notes are in the patch notes log",
-    "ru": "· «Разбор д-скана» читает сканы, пересланные через Discord или игровой чат. Чат превращает табуляцию в пробелы; теперь строка снова делится по номеру типа в начале и дальности (или -) в конце\n· Префиксы чата вроде «[ 12:34:56 ] Pilot >» отбрасываются, а разговоры и имена пилотов, вставленные вместе со сканом, пропускаются. Одинокое название корабля без дальности может быть именем пилота, поэтому кораблём оно больше не считается\n· В 3.5.0 вверху «Моего имущества» появилась общая оценка с графиком, а разбор д-скана делит корабли по дальности. Подробности в истории патчей",
-    "ja": "· Discordやゲーム内チャットで受け取ったDスキャンも読み取ります。チャットを通るとタブが空白に変わるため、行頭のタイプ番号と行末の距離（または -）で列を分け直します\n· 「[ 12:34:56 ] 名前 >」のようなチャットの前置きは外し、一緒に貼られた会話や名前の行は飛ばします。距離のない艦船名だけの行はパイロット名かもしれないため、艦船としては読みません\n· 3.5.0では総資産と推移グラフが資産画面の上に加わり、Dスキャン分析が距離ごとに艦船をまとめるようになりました。詳しくはパッチノートの履歴にあります",
-    "de": "· D-Scan-Intel liest auch Scans, die über Discord oder den Spielchat weitergegeben wurden. Der Chat macht aus Tabs Leerzeichen; die Zeile wird jetzt an der Typ-ID vorne und der Entfernung (oder -) hinten neu getrennt\n· Chat-Präfixe wie „[ 12:34:56 ] Pilot >“ werden entfernt, mitkopierte Unterhaltungen und Pilotennamen übersprungen. Ein einzelner Schiffsname ohne Entfernung kann ein Pilot sein und gilt nicht mehr als Schiff\n· 3.5.0 brachte das Gesamtvermögen mit Verlauf und D-Scan-Intel nach Entfernung. Alle Details stehen im Patch-Verlauf",
-    "es": "· Intel de D-scan lee también los escaneos pasados por Discord o por el chat del juego. El chat convierte las tabulaciones en espacios; ahora la línea se vuelve a dividir por el ID de tipo al principio y la distancia (o -) al final\n· Se quitan los prefijos de chat como «[ 12:34:56 ] Pilot >» y se omiten la conversación y los nombres de pilotos pegados junto al escaneo. Un nombre de nave suelto sin distancia puede ser un piloto, así que ya no se lee como nave\n· La 3.5.0 trajo el patrimonio total con su evolución y el D-scan por distancia. Todos los detalles están en el historial de parches",
-    "fr": "· Intel D-scan lit aussi les scans transmis par Discord ou par le chat du jeu. Le chat change les tabulations en espaces ; la ligne est maintenant redécoupée par l’ID de type au début et la distance (ou -) à la fin\n· Les préfixes de chat comme « [ 12:34:56 ] Pilot > » sont retirés, et la conversation ou les noms de pilotes collés avec le scan sont ignorés. Un nom de vaisseau seul sans distance peut être un pilote, il n’est donc plus lu comme un vaisseau\n· La 3.5.0 a apporté le patrimoine total avec son évolution et le D-scan par distance. Tous les détails sont dans l’historique des patchs"
+    "ko": "· 게임사가 CCP Games에서 Fenris Creations로 이름을 바꿔서 화면과 가이드에 적힌 회사 이름을 Fenris로 고쳤습니다. 화면 아래 상표 고지는 개발자 라이선스 문구 그대로 CCP hf.로 둡니다\n· 3.5.1: 디스코드나 게임 채팅으로 전달받아 칸이 흐트러진 디스캔도 읽습니다\n· 3.5.1: 같이 붙여 넣은 채팅 시각, 대화, 닉네임 줄은 건너뜁니다. 함선 이름만 적은 줄은 \"나이트호크 133km\"처럼 거리가 붙어 있어야 읽습니다\n· 3.5.0에서는 내 자산 맨 위에 총 자산과 추이 그래프가 생겼고, 디스캔 인텔이 거리 구간별로 함선을 묶습니다. 자세한 내용은 패치노트 기록에 있습니다",
+    "en": "· The studio renamed itself from CCP Games to Fenris Creations, so the company name in the app and the guide now reads Fenris. The trademark notice at the bottom keeps CCP hf., as the developer license still words it\n· 3.5.1: D-scan intel reads scans passed on through Discord or in-game chat, even when the columns come out jumbled\n· 3.5.1: Chat times, talk and pilot names pasted along with the scan are skipped. A line with only a ship name needs a distance, as in \"Nighthawk 133km\"\n· 3.5.0 added net worth with a trend chart at the top of My assets, and d-scan intel grouped by distance. The full notes are in the patch notes log",
+    "ru": "· Студия сменила название с CCP Games на Fenris Creations, поэтому в приложении и руководстве теперь стоит Fenris. Уведомление о товарных знаках внизу сохраняет CCP hf., как в лицензии разработчика\n· 3.5.1: «Разбор д-скана» читает сканы, пересланные через Discord или игровой чат, даже если колонки съехали\n· 3.5.1: Время чата, разговоры и имена пилотов, вставленные вместе со сканом, пропускаются. Строка только с названием корабля читается, если есть дальность, например «Nighthawk 133 км»\n· В 3.5.0 вверху «Моего имущества» появилась общая оценка с графиком, а разбор д-скана делит корабли по дальности. Подробности в истории патчей",
+    "ja": "· 開発会社がCCP GamesからFenris Creationsに名前を変えたため、画面とガイドの会社名をFenrisに直しました。画面下の商標表示は開発者ライセンスの文言どおりCCP hf.のままです\n· 3.5.1: Discordやゲーム内チャットで受け取り、列が崩れたDスキャンも読み取ります\n· 3.5.1: 一緒に貼られたチャットの時刻や会話、名前の行は飛ばします。艦船名だけの行は「ナイトホーク 133km」のように距離が付いているときだけ読み取ります\n· 3.5.0では総資産と推移グラフが資産画面の上に加わり、Dスキャン分析が距離ごとに艦船をまとめるようになりました。詳しくはパッチノートの履歴にあります",
+    "de": "· Das Studio heißt nicht mehr CCP Games, sondern Fenris Creations; in App und Anleitung steht deshalb jetzt Fenris. Der Markenhinweis unten behält CCP hf., wie es die Entwicklerlizenz formuliert\n· 3.5.1: D-Scan-Intel liest auch Scans, die über Discord oder den Spielchat kamen, selbst wenn die Spalten verrutscht sind\n· 3.5.1: Mitkopierte Chat-Zeiten, Unterhaltungen und Pilotennamen werden übersprungen. Eine Zeile nur mit Schiffsname braucht eine Entfernung, etwa „Nighthawk 133 km“\n· 3.5.0 brachte das Gesamtvermögen mit Verlauf und D-Scan-Intel nach Entfernung. Alle Details stehen im Patch-Verlauf",
+    "es": "· El estudio pasó de llamarse CCP Games a Fenris Creations, así que en la app y en la guía ahora pone Fenris. El aviso de marcas de abajo mantiene CCP hf., como lo redacta la licencia de desarrollador\n· 3.5.1: Intel de D-scan lee también los escaneos pasados por Discord o por el chat del juego, aunque las columnas lleguen descolocadas\n· 3.5.1: Se omiten las horas del chat, la conversación y los nombres de pilotos pegados junto al escaneo. Una línea con solo el nombre de una nave necesita una distancia, como «Nighthawk 133 km»\n· La 3.5.0 trajo el patrimonio total con su evolución y el D-scan por distancia. Todos los detalles están en el historial de parches",
+    "fr": "· Le studio a changé de nom, de CCP Games à Fenris Creations ; l’application et le guide indiquent donc Fenris. La mention des marques en bas garde CCP hf., comme le formule la licence développeur\n· 3.5.1: Intel D-scan lit aussi les scans transmis par Discord ou par le chat du jeu, même quand les colonnes arrivent décalées\n· 3.5.1: Les heures du chat, la conversation et les noms de pilotes collés avec le scan sont ignorés. Une ligne avec seulement un nom de vaisseau doit porter une distance, comme « Nighthawk 133 km »\n· La 3.5.0 a apporté le patrimoine total avec son évolution et le D-scan par distance. Tous les détails sont dans l’historique des patchs"
    },
-   "url": "https://catseye-eve.github.io/CatsEye/guide.html#dscan"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.5.2"
   }
  ],
  "report": {

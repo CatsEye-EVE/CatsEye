@@ -129,7 +129,7 @@ jobs:
 
           The macOS and Linux files are added a few minutes after the Windows ones. Their SHA256 hashes are in \`SHA256SUMS-mac.txt\` and \`SHA256SUMS-linux.txt\`.
 
-          - Login is optional: every feature works without it. No server of ours, no personal data. The app talks straight to ESI, EVE-Scout, EVE Ref and zKillboard from your PC. If you log in with EVE Online, the token is kept in the app on your PC and goes only to CCP (login.eveonline.com, esi.evetech.net). A public MQTT relay gets one random number every 30 seconds for the online counter (click it to switch it off) and, while you are in a shared drawing room, your drawings encrypted with the room code. Discord gets alert text only if you paste your own webhook address into the Tracking window, and only to that webhook.
+          - Login is optional: every feature works without it. No server of ours, no personal data. The app talks straight to ESI, EVE-Scout, EVE Ref and zKillboard from your PC. If you log in with EVE Online, the token is kept in the app on your PC and goes only to Fenris (login.eveonline.com, esi.evetech.net). A public MQTT relay gets one random number every 30 seconds for the online counter (click it to switch it off) and, while you are in a shared drawing room, your drawings encrypted with the room code. Discord gets alert text only if you paste your own webhook address into the Tracking window, and only to that webhook.
           - Not code-signed yet, so Windows may warn the first time: More info, then Run anyway.
           - To check your download, compare its SHA256 with the list below (PowerShell: \`Get-FileHash CatsEye-$VERSION.exe\`), or upload it to virustotal.com.
           $prov_en
@@ -142,7 +142,7 @@ jobs:
 
           맥과 리눅스 파일은 윈도우 파일보다 몇 분 늦게 올라옵니다. 이 파일들의 SHA256은 \`SHA256SUMS-mac.txt\`, \`SHA256SUMS-linux.txt\`에 있습니다.
 
-          - 로그인은 선택입니다. 로그인하지 않아도 모든 기능을 쓸 수 있습니다. 따로 도는 서버가 없고 개인 정보도 받지 않습니다. 앱이 각자의 PC에서 ESI, EVE-Scout, EVE Ref, zKillboard에 바로 접속합니다. EVE Online으로 로그인하면 토큰은 PC의 앱에만 저장되고 CCP(login.eveonline.com, esi.evetech.net)와만 주고받습니다. 공개 MQTT 중계 서버로는 접속자 수를 세는 무작위 번호(30초마다, 눌러서 끌 수 있음)와, 화면 공유 방에 있을 때 방 코드로 암호화한 그림만 갑니다. 디스코드로는 추적 창에 본인 웹후크 주소를 넣었을 때만, 그 웹후크로 알림 문구가 갑니다.
+          - 로그인은 선택입니다. 로그인하지 않아도 모든 기능을 쓸 수 있습니다. 따로 도는 서버가 없고 개인 정보도 받지 않습니다. 앱이 각자의 PC에서 ESI, EVE-Scout, EVE Ref, zKillboard에 바로 접속합니다. EVE Online으로 로그인하면 토큰은 PC의 앱에만 저장되고 Fenris(login.eveonline.com, esi.evetech.net)와만 주고받습니다. 공개 MQTT 중계 서버로는 접속자 수를 세는 무작위 번호(30초마다, 눌러서 끌 수 있음)와, 화면 공유 방에 있을 때 방 코드로 암호화한 그림만 갑니다. 디스코드로는 추적 창에 본인 웹후크 주소를 넣었을 때만, 그 웹후크로 알림 문구가 갑니다.
           - 코드 서명이 아직 없어서 처음 켤 때 윈도우가 경고할 수 있습니다. "추가 정보"를 누르고 "실행"을 누르면 됩니다.
           - 받은 파일이 맞는지는 아래 SHA256 값과 비교해 보면 됩니다(PowerShell: \`Get-FileHash CatsEye-$VERSION.exe\`). virustotal.com에 올려서 검사해 봐도 됩니다.
           $prov_ko

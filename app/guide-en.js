@@ -47,7 +47,7 @@
         'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.',
         'Below the groups, <b>Check N pilots on zKillboard</b> reads the all-time stats of up to 60 pilots, one every 1.5 seconds, and lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first.'
       ],
-      tip: 'Names go to CCP\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. Nothing is stored.' },
+      tip: 'Names go to Fenris\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. Nothing is stored.' },
     { id: 'pvp', h: 'Fight analysis',
       steps: [
         'The client writes every combat message to a game log. The files are in <b>Documents\\EVE\\logs\\Gamelogs</b>, one per session, named date_time_characterID.txt.',
@@ -135,7 +135,7 @@
       img: ['agents'] },
     { id: 'market', h: 'Reading the market',
       steps: [
-        'The <b>Market</b> tab opens on the <b>market overview</b>. The subtitle gives the time of the Jita prices and the last day of the daily history. Cards for the day: top movers (the Jita sell price at each web build against 24 hours before), intraday surge (items filled far above the usual on The Forge order book in the hours since the previous web build, with the side that was filled), volume spikes (units traded that day against the usual), PLEX and skill injector prices. Slower indicators: ISK supply with faucets and sinks from CCP\'s Monthly Economic Report, and the mineral index. At the bottom, a heatmap of the items with the most ISK traded in The Forge by sector (bigger tile, more ISK; green up and red down over 24 hours or 7 days). Click a tile or a row to open that item.',
+        'The <b>Market</b> tab opens on the <b>market overview</b>. The subtitle gives the time of the Jita prices and the last day of the daily history. Cards for the day: top movers (the Jita sell price at each web build against 24 hours before), intraday surge (items filled far above the usual on The Forge order book in the hours since the previous web build, with the side that was filled), volume spikes (units traded that day against the usual), PLEX and skill injector prices. Slower indicators: ISK supply with faucets and sinks from Fenris\'s Monthly Economic Report, and the mineral index. At the bottom, a heatmap of the items with the most ISK traded in The Forge by sector (bigger tile, more ISK; green up and red down over 24 hours or 7 days). Click a tile or a row to open that item.',
         'Open the <b>Market</b> tab and search for an item. Every supported language and English work.',
         'One table shows sell, buy, margin, the 7-day traded average, units per day and a confidence rating for Jita, Amarr, Dodixie, Rens and Hek.',
         'Sell and buy are the price of 2% of a day\'s volume walked down the order book, not the single top order. When a small order sits on top, the price is tagged <b>by volume</b>.',
@@ -162,7 +162,7 @@
         '<b>Transactions</b> shows what you sold and bought over the last 7 or 30 days, the net and the wallet balance, with daily bars below: sales above the line, purchases under it. <b>By item</b> gives the average buy and sell prices and the realized margin per item; <b>Trades</b> lists the trades grouped by day. ESI keeps only about the last 30 days.',
         'Turn on <b>My assets</b> under <b>Layers</b> on the map and every system holding your assets gets a gold square and a value such as 12.3B. The <b>My assets</b> line in a system card narrows the market list to that system.'
       ],
-      tip: 'Values use CCP average prices, the same basis as the estimate in the game\'s asset window. Blueprint copies count as 0. Assets in a structure you cannot dock at show as a structure without a name. The net worth history is stored on this device only, so a PC and a phone build separate charts.' },
+      tip: 'Values use Fenris average prices, the same basis as the estimate in the game\'s asset window. Blueprint copies count as 0. Assets in a structure you cannot dock at show as a structure without a name. The net worth history is stored on this device only, so a PC and a phone build separate charts.' },
     { id: 'draw', h: 'Drawing and shared rooms',
       steps: [
         'The pen on the left of the map opens the drawing tools. Lines and arrows snap to systems, and drawings stay in place when you pan or zoom.',
@@ -174,9 +174,9 @@
     { id: 'login', h: 'Login (optional)',
       p: ['Login is optional. Every feature but My assets works the same without it. Logging in fills in values you would otherwise type or pick yourself.'],
       steps: [
-        'Press <b>EVE login (optional)</b> at the top. The window lists what is read and how to do the same without login. <b>Log in with EVE Online</b> opens CCP\'s login page.',
-        'Choose the character on CCP\'s page and approve the eight permissions; you come back to the map. The button now shows the character\'s name.',
-        'The same window adds or switches characters. <b>Log out</b> removes a character and revokes its token at CCP.'
+        'Press <b>EVE login (optional)</b> at the top. The window lists what is read and how to do the same without login. <b>Log in with EVE Online</b> opens Fenris\'s login page.',
+        'Choose the character on Fenris\'s page and approve the eight permissions; you come back to the map. The button now shows the character\'s name.',
+        'The same window adds or switches characters. <b>Log out</b> removes a character and revokes its token at Fenris.'
       ],
       list: [
         '<b>Location</b>: while the character is online, the map marks your system and <b>From my location</b> in the Route window fills the start. Alerts within 3 jumps count from you.',
@@ -186,7 +186,7 @@
         '<b>Market orders</b>: <b>My orders</b> on the Market tab takes in your game orders and checks every 5 minutes whether you are first or undercut. The button at the top of <b>My orders</b> turns undercut alerts off. Orders for the same item at the same place that differ only in price share one row; click it to expand. In the order book your own orders are outlined and tagged <b>Mine</b>.',
         '<b>Assets and wallet</b>: <b>My assets</b> and <b>Transactions</b> on the Market tab and the <b>My assets</b> layer on the map. This access is approved separately the first time you open one of them, and it also reads the names of structures that hold your assets.'
       ],
-      tip: 'Tokens stay on this device and go only to CCP. The standings permission is asked only from Load my standings in Fees. Asset and wallet access is also asked separately, the first time you open My assets or Transactions. No permissions for mail, contacts or corporations. Without login, type the start, ship, level and fatigue yourself, and for My orders enter your price on an item page.' },
+      tip: 'Tokens stay on this device and go only to Fenris. The standings permission is asked only from Load my standings in Fees. Asset and wallet access is also asked separately, the first time you open My assets or Transactions. No permissions for mail, contacts or corporations. Without login, type the start, ship, level and fatigue yourself, and for My orders enter your price on an item page.' },
     { id: 'save', h: 'Saving, web and desktop app',
       list: [
         'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. Login is optional; every feature works without it.',
