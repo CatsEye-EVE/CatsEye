@@ -563,18 +563,6 @@ ESI 점검 시간(매일 11:00 UTC, 한국 20:00)처럼 받기에 실패하면 �
 
 모두 고맙습니다.
 
-## 직접 빌드
-
-```
-cd desktop-map
-npm ci
-npm run dist          # release/CatsEye-<버전>.exe, -win.zip
-```
-
-지도 데이터는 `python3 tools/killers.py fetch CACHE`를 돌린 뒤
-`python3 tools/build_map.py --sde eve-online-static-data-latest-jsonl.zip --killers CACHE`로 만듭니다.
-`map.html`은 브라우저에서 바로 열립니다.
-
 ## 라이선스
 
 받아서 쓰고 코드를 읽는 것은 자유입니다. 고치거나, 다른 프로젝트에 가져다 쓰거나, 다른 곳에 다시

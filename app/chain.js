@@ -941,7 +941,7 @@
     $('chNodes').querySelectorAll('.ch-node').forEach(function (el) { el.classList.toggle('pick', !!on[el.dataset.s]); });
   }
   function onDown(e) {
-    if (e.target.closest && e.target.closest('#chMenu')) return;
+    if (e.target.closest && e.target.closest('#chMenu')) return;   // the menu sits in the board: a press on its items is theirs, not the board's
     closeMenu();
     var b = $('chBoard'), el = e.target.closest('.ch-node'), lk = e.target.closest('[data-l]'), mouse = e.pointerType === 'mouse';
     clearTimeout(press);

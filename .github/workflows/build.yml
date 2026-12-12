@@ -36,6 +36,7 @@ on:
       - 'app/bzip2.js'
       - 'data/map.js'
       - 'data/map_live.js'
+      - 'tools/minify.js'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 

@@ -586,18 +586,6 @@ time sends nothing; after it, only a check whether anything changed.
 
 Thanks to all of them.
 
-## Build
-
-```
-cd desktop-map
-npm ci
-npm run dist          # release/CatsEye-<version>.exe and -win.zip
-```
-
-Map data: `python3 tools/killers.py fetch CACHE`, then
-`python3 tools/build_map.py --sde eve-online-static-data-latest-jsonl.zip --killers CACHE`.
-`map.html` also opens straight in a browser.
-
 ## License
 
 All rights reserved. You can download Cat's Eye, run it and read the code here. Changing it, copying

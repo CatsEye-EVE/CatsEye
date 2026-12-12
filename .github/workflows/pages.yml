@@ -21,6 +21,8 @@ on:
       - 'tools/build_heat.py'
       - 'tools/pull_notice.py'
       - 'tools/guide_pages.js'
+      - 'tools/minify.js'
+      - 'tools/package-lock.json'
       - '.github/workflows/pages.yml'
   schedule:
     # Scheduled runs are often late or skipped, so they come every 3 hours. 12:23 follows downtime;
@@ -51,6 +53,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - name: Build tools (terser for minifying the page scripts)
+        run: npm ci --prefix tools
       - id: sde
         name: CCP static data build (the ISO week when the check fails)
         run: |
@@ -103,7 +112,9 @@ jobs:
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
           cp -r map.html guide.html app data assets _site/
-          cp app/sw.js _site/sw.js   # the worker's scope is the folder it is served from
+          # minify the page scripts in place before the content tags are computed, so a tag matches the file served
+          node tools/minify.js _site/app
+          cp _site/app/sw.js _site/sw.js   # the worker's scope is the folder it is served from
           python3 - "$base" <<'PY'
           import base64
           import hashlib

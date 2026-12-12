@@ -164,18 +164,6 @@ Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob
 
 Danke an alle.
 
-## Build
-
-```
-cd desktop-map
-npm ci
-npm run dist          # release/CatsEye-<Version>.exe und -win.zip
-```
-
-Kartendaten: `python3 tools/killers.py fetch CACHE`, dann
-`python3 tools/build_map.py --sde eve-online-static-data-latest-jsonl.zip --killers CACHE`.
-`map.html` öffnet sich auch direkt im Browser.
-
 ## Lizenz
 
 Alle Rechte vorbehalten. Cat's Eye darf heruntergeladen, ausgeführt und hier im Code gelesen werden. Ändern,
