@@ -3275,7 +3275,7 @@
     dcSend(a.title, a.body, a.url);
     if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('flash');
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    var opt = { body: a.body, tag: 'catseye-' + a.key, icon: 'app/mark.png' };
+    var opt = { body: a.body, tag: 'catseye-' + a.key, icon: 'assets/icon-192.png' };  // the app icon tile: the bar's eye mark is see-through
     try {
       var n = new Notification(a.title, opt);
       n.onclick = function () {

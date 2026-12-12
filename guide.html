@@ -48,7 +48,8 @@
   a { color: var(--link); }
   .g-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 18px; background: var(--bar); border-bottom: 1px solid var(--line); }
   .g-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
-  .g-brand img { width: 40px; height: 21px; }
+  .g-brand img { width: 38px; height: 26px; }
+  html[data-theme="light"] .g-brand img { background: #0e141b; border-radius: 5px; }
   .g-brand b { font-weight: 700; letter-spacing: calc(0.12em * var(--track)); text-transform: var(--caps); font-size: 15px; }
   .g-ver { font-size: 12px; color: var(--muted); border: 1px solid var(--line2); padding: 0 6px; }
   .g-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
@@ -107,7 +108,7 @@
 </head>
 <body>
 <header class="g-bar">
-  <a class="g-brand" href="./"><img src="app/mark.png" alt="" width="40" height="21"><b>Cat's Eye</b></a>
+  <a class="g-brand" href="./"><img src="app/mark.png" alt="" width="38" height="26"><b>Cat's Eye</b></a>
   <span class="g-ver" id="gVer"></span>
   <div class="g-end">
     <label for="gLang" id="gLangL">Language</label>

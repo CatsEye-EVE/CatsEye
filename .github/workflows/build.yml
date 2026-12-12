@@ -36,6 +36,7 @@ on:
       - 'app/enso.webp'
       - 'app/manifest.webmanifest'
       - 'assets/favicon-32.png'
+      - 'assets/icon-192.png'
       - 'app/chain.js'
       - 'data/wh.js'
       - 'app/admin.js'
