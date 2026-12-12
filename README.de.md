@@ -23,7 +23,7 @@ Der Login ist optional: Alles außer Meine Assets geht auch ohne ihn. Kein eigen
 anmeldet, behält das Token auf dem eigenen Gerät, und es geht nur an Fenris. Details unter [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) und
 [Datenschutz](#datenschutz).
 
-![Demo](assets/demo-de.gif)
+![Demo](assets/demo-de.webp)
 
 ## So sieht das aus
 

@@ -22,7 +22,7 @@ A free, comprehensive mapping and navigation platform for EVE Online. Built by a
 Вход не обязателен: всё, кроме «Моего имущества», работает и без него. Своего сервера у меня нет, личные данные не собираются. Если
 войти, токен хранится только на вашем устройстве и уходит только в Fenris. Подробнее в разделах [Вход](https://catseye-eve.github.io/CatsEye/guide-ru.html#login) и [Приватность](#приватность).
 
-![Demo](assets/demo-ru.gif)
+![Demo](assets/demo-ru.webp)
 
 ## В деле
 

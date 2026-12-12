@@ -24,7 +24,7 @@ La connexion est facultative : tout sauf Mes biens marche sans elle. Pas de serv
 personnelle. Si vous vous connectez, le jeton reste sur votre appareil et ne va qu’à Fenris. Détails dans
 [Connexion](https://catseye-eve.github.io/CatsEye/guide-fr.html#login) et [Confidentialité](#confidentialité).
 
-![Démo](assets/demo-fr.gif)
+![Démo](assets/demo-fr.webp)
 
 ## En pratique
 

@@ -22,7 +22,7 @@ EVE Online のための無料のマップ兼ナビゲーションツールです
 ログインは任意です。自分の資産以外は、ログインしなくてもすべての機能をそのまま使えます。作者のサーバーは通らず、個人情報も受け取りません。
 ログインした場合、トークンはこの端末にだけ保存され、Fenris とだけやり取りします。詳しくは[ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)と[プライバシー](#プライバシー)へ。
 
-![Demo](assets/demo-ja.gif)
+![Demo](assets/demo-ja.webp)
 
 ## 使い方の例
 
