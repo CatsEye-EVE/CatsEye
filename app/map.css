@@ -1879,9 +1879,13 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .ch-sts { display: inline-flex; gap: 4px; flex: none; }
 .ch-stl li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .ch-links { position: absolute; left: 0; top: 0; overflow: visible; }
-.ch-link .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
-.ch-link .ln { stroke: var(--data); stroke-width: 2.5; pointer-events: none; }
-.ch-link.z0 .ln { stroke-width: 1.5; } .ch-link.z1 .ln { stroke-width: 2.2; } .ch-link.z2 .ln { stroke-width: 3; } .ch-link.z3 .ln { stroke-width: 4; } .ch-link.z4 .ln { stroke-width: 5; }
+/* the part a click takes stays about 18 screen pixels wide whatever the zoom */
+.ch-link .hit { fill: none; stroke: transparent; stroke-width: calc(18px / var(--chz, 1)); stroke-linejoin: round; pointer-events: stroke; cursor: pointer; }
+.ch-link .ln { fill: none; stroke: var(--data); stroke-width: 3; stroke-linejoin: round; pointer-events: none; }
+.ch-link.z0 .ln { stroke-width: 2; } .ch-link.z1 .ln { stroke-width: 2.6; } .ch-link.z2 .ln { stroke-width: 3.4; } .ch-link.z3 .ln { stroke-width: 4.4; } .ch-link.z4 .ln { stroke-width: 5.4; }
+.ch-link:hover .ln { filter: drop-shadow(0 0 2px var(--accent)); }
+/* a warp disruption bubble on one end */
+.ch-link .bub { fill: color-mix(in srgb, var(--bad) 22%, transparent); stroke: var(--bad); stroke-width: 2; pointer-events: all; cursor: pointer; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--bad) 70%, transparent)); }
 .ch-link.m1 .ln { stroke: var(--amber); }
 .ch-link.m2 .ln { stroke: var(--bad); }
 .ch-link.eol .ln { stroke-dasharray: 7 5; }
@@ -1935,7 +1939,8 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .ch-menu .ch-sw .sw { padding: 3px; }
 .ch-menu hr { margin: 2px 4px; border: 0; border-top: 1px solid var(--line-soft); }
 .ch-menu .cur::before { content: '✓'; display: inline-block; width: 1.2em; margin-left: -.2em; color: var(--accent); }
-.ch-menu [role="menuitemradio"]:not(.cur)::before { content: ''; display: inline-block; width: 1.2em; margin-left: -.2em; }
+.ch-menu .chk.cur::before { content: '◉'; color: var(--bad); }
+.ch-menu [role="menuitemradio"]:not(.cur)::before, .ch-menu [role="menuitemcheckbox"]:not(.cur)::before { content: ''; display: inline-block; width: 1.2em; margin-left: -.2em; }
 .ch-mh { padding: 4px 9px 3px; font-size: calc(11.5px * var(--fz)); color: var(--muted); border-bottom: 1px solid var(--line-soft); margin-bottom: 2px; }
 .ch-picklist { display: flex; flex-wrap: wrap; gap: 3px 10px; }
 .ch-picklist > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
@@ -1962,6 +1967,8 @@ html[data-theme="light"] .ch-c5, html[data-theme="light"] .ch-c6 { color: #b8322
 html[data-theme="light"] .ch-c13 { color: #5d6670; } html[data-theme="light"] .ch-drift { color: #1c7a48; }
 .ch-lab { position: absolute; transform: translate(-50%, -50%); padding: 0 5px; font-size: calc(10.5px * var(--fz)); line-height: 16px; font-weight: 700; color: var(--data); background: var(--win); border: 1px solid currentColor; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
 .ch-lab.m1 { color: var(--amber); } .ch-lab.m2 { color: var(--bad); }
+/* on a bent link the label sits just above the branch by the system it leads into */
+.ch-lab.lr { transform: translate(-100%, -100%); } .ch-lab.ll, .ch-lab.lt { transform: translate(0, -100%); } .ch-lab.lb { transform: none; }
 .ch-lab .lb-m1 { color: var(--amber); } .ch-lab .lb-m2 { color: var(--bad); }
 .ch-lab .lb-eol1 { color: #c084fc; }
 .ch-lab .lb-eol2 { color: #ff5fa2; animation: chEol 1.4s ease-in-out infinite; }
@@ -1984,6 +1991,7 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .ch-seg button[aria-pressed="true"].m0 { border-color: var(--data); color: var(--data); }
 .ch-seg button[aria-pressed="true"].m1 { border-color: var(--amber); color: var(--amber); }
 .ch-seg button[aria-pressed="true"].m2 { border-color: var(--bad); color: var(--bad); }
+.ch-bubs button[aria-pressed="true"] { border-color: var(--bad); color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--raised)); }
 .ch-ll { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .ch-ll button { width: 100%; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line-soft); background: var(--raised); padding: 3px 6px; text-align: left; font-size: calc(12.5px * var(--fz)); }
 .ch-ll button:hover { border-color: var(--accent); }

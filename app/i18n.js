@@ -1276,6 +1276,8 @@
     'ch.byAuto': ['자동 기록', 'auto record', 'автозапись', '自動記録', 'automatisch erfasst', 'registro automático', 'enregistrement auto'],
     'ch.min': ['{0}분', '{0} min', '{0} мин', '{0}分', '{0} Min.', '{0} min', '{0} min'],
     'ch.hm': ['{0}시간 {1}분', '{0} h {1} min', '{0} ч {1} мин', '{0}時間{1}分', '{0} Std. {1} Min.', '{0} h {1} min', '{0} h {1} min'],
+    'ch.bub': ['버블', 'Bubble', 'Пузырь', 'バブル', 'Blase', 'Burbuja', 'Bulle'],
+    'ch.bubIn': ['{0} 쪽에 버블', 'Bubble in {0}', 'Пузырь в {0}', '{0}側にバブル', 'Blase in {0}', 'Burbuja en {0}', 'Bulle dans {0}'],
     'ch.sigIn': ['{0} 쪽 시그니처', 'Signature in {0}', 'Сигнатура в {0}', '{0}側のシグネチャ', 'Signatur in {0}', 'Firma en {0}', 'Signature dans {0}'],
     'ch.more': ['외 {0}명', '+{0} more', 'ещё {0}', '他 {0}人', '+{0} weitere', '+{0} más', '+{0} autres'],
     'ch.effect': ['이펙트', 'Effect', 'Эффект', 'エフェクト', 'Effekt', 'Efecto', 'Effet'],

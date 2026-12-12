@@ -79,7 +79,40 @@
     v = +v || 0;
     return (v >= 1e9 ? f.format(v / 1e9) + 'B' : v >= 1e6 ? f.format(v / 1e6) + 'M' : num(Math.round(v))) + ' ISK';
   }
-  function iskTier(v) { return v >= 1e12 ? 't' : v >= 1e9 ? 'b' : ''; }
+  // asset value tiers: amber below 1B, blue from 1B ('b'), sparkling gold from 100B ('h'), a turning rainbow from 1T ('t')
+  function iskTier(v) { return v >= 1e12 ? 't' : v >= 1e11 ? 'h' : v >= 1e9 ? 'b' : ''; }
+  function stillMotion() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // gold along (x0, y0)-(x1, y1)
+  function goldFill(x0, y0, x1, y1) {
+    var g = ctx.createLinearGradient(x0, y0, x1, y1);
+    P.iskH.forEach(function (c, k) { g.addColorStop(k / (P.iskH.length - 1), c); });
+    return g;
+  }
+  // the hue the rainbow starts at now (degrees), and the rainbow along (x0, y0)-(x1, y1) from there
+  function rainbowHue(tnow) { return stillMotion() ? 0 : (tnow % 4000) / 4000 * 360; }
+  function rainbowCol(h, a) { return 'hsla(' + Math.round(h % 360) + ', ' + P.rainbow[0] + '%, ' + P.rainbow[1] + '%, ' + (a == null ? 1 : a) + ')'; }
+  function rainbowFill(x0, y0, x1, y1, tnow) {
+    var g = ctx.createLinearGradient(x0, y0, x1, y1), h = rainbowHue(tnow);
+    for (var k = 0; k <= 6; k++) g.addColorStop(k / 6, rainbowCol(h + k * 60));
+    return g;
+  }
+  // four small four-pointed stars around a square of half-size r that light up in turn
+  function sparkle(x, y, r, tnow, col) {
+    var still = stillMotion(), ph = still ? 0.2 : (tnow % 1800) / 1800, pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    ctx.save(); ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineWidth = 1.4;
+    pts.forEach(function (p, n) {
+      var on = Math.max(0, Math.sin((ph + n / 4) * Math.PI * 2)), g = still ? 3.5 : 1.5 + 4 * on;
+      if (!still && on < 0.05) return;
+      var gx = x + p[0] * (r + 5), gy = y + p[1] * (r + 5);
+      ctx.globalAlpha = still ? 0.9 : 0.35 + 0.65 * on;
+      ctx.beginPath(); ctx.moveTo(gx - g, gy); ctx.lineTo(gx + g, gy); ctx.moveTo(gx, gy - g); ctx.lineTo(gx, gy + g); ctx.stroke();
+    });
+    ctx.restore();
+  }
+  // shining assets on screen: draw again in a moment (eight times a second, as big fights do)
+  function shineLater() {
+    if (!hugeTimer && !stillMotion()) hugeTimer = setTimeout(function () { hugeTimer = 0; if (!document.hidden) draw(); }, HUGE_FPS_MS);
+  }
   function iskB(v) {   // 12.3B, 450M: map labels
     var l = LOCALE[lang] || 'en-US', f = NUMF['1' + l] || (NUMF['1' + l] = new Intl.NumberFormat(l, { maximumFractionDigits: 1 }));
     return v >= 1e12 ? f.format(v / 1e12) + 'T' : v >= 1e9 ? f.format(v / 1e9) + 'B' : v >= 1e6 ? f.format(v / 1e6) + 'M' : num(Math.round(v / 1e3)) + 'K';
@@ -1339,7 +1372,7 @@
     }
 
     // my assets: a square per system, larger with more ISK; amber below a billion, its own colour from 1B,
-    // a glowing gold frame from 1T; values labelled above
+    // a glowing gold frame with sparkles from 100B, a larger rainbow frame with a neon glow from 1T; values labelled above
     var asTags = [];
     if (state.layers.assets && asSpots.length) {
       ctx.save(); ctx.lineWidth = 1.5;
@@ -1347,15 +1380,27 @@
         var s = S[a.i]; if (!vis(s)) return;
         var x = sx(s), y = sy(s), r = rad + 3 + Math.min(6, Math.max(0, Math.log10(a.v / 1e6)) * 1.5), tier = iskTier(a.v);
         if (tier === 't') {
-          var g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
-          P.iskT.forEach(function (c, k) { g.addColorStop(k / (P.iskT.length - 1), c); });
+          var tn = performance.now(), hue = rainbowHue(tn), rb = rainbowFill(x - r, y - r, x + r, y + r, tn);
+          r += 3;
+          ctx.save(); ctx.shadowColor = rainbowCol(hue + 60, 0.95); ctx.shadowBlur = 22;
+          ctx.fillStyle = rainbowCol(hue + 180, 0.2); ctx.strokeStyle = rb; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
+          ctx.shadowColor = rainbowCol(hue + 240, 0.9); ctx.shadowBlur = 14; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.rect(x - r - 5, y - r - 5, r * 2 + 10, r * 2 + 10); ctx.stroke();
+          ctx.restore();
+          sparkle(x, y, r + 4, tn, P.spark);
+          shineLater();
+        } else if (tier === 'h') {
+          var th = performance.now(), gd = goldFill(x - r, y - r, x + r, y + r);
           ctx.save(); ctx.shadowColor = P.iskGlow; ctx.shadowBlur = 12;
-          ctx.fillStyle = alpha(P.iskT[1], 0.22); ctx.strokeStyle = g; ctx.lineWidth = 2.2;
+          ctx.fillStyle = alpha(P.iskH[1], 0.22); ctx.strokeStyle = gd; ctx.lineWidth = 2.2;
           ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
           ctx.restore();
-          ctx.strokeStyle = g; ctx.lineWidth = 1;
+          ctx.strokeStyle = gd; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.rect(x - r - 4, y - r - 4, r * 2 + 8, r * 2 + 8); ctx.stroke();
           ctx.lineWidth = 1.5;
+          sparkle(x, y, r + 2, th, P.iskH[0]);
+          shineLater();
         } else {
           var c = tier === 'b' ? P.iskB : P.amber;
           ctx.strokeStyle = c; ctx.fillStyle = alpha(c, 0.16);
@@ -1553,12 +1598,12 @@
       ctx.font = lf(700, 11);
       asTags.slice(0, k < 1.4 ? 15 : 80).forEach(function (a) {
         var s = S[a.i], x = sx(s), y = sy(s) - rad - 12 * fk, txt = iskB(a.v), tier = iskTier(a.v);
-        if (tier !== 't') { label(txt, x, y, tier === 'b' ? P.iskB : P.amber, 13 * fk); return; }
-        ctx.save(); ctx.font = lf(800, 12);
-        var w = ctx.measureText(txt).width / 2, g = ctx.createLinearGradient(x - w, y, x + w, y);
-        P.iskT.forEach(function (c, n) { g.addColorStop(n / (P.iskT.length - 1), c); });
-        ctx.shadowColor = P.iskGlow; ctx.shadowBlur = 10;
-        label(txt, x, y - 2 * fk, g, 14 * fk);
+        if (tier !== 't' && tier !== 'h') { label(txt, x, y, tier === 'b' ? P.iskB : P.amber, 13 * fk); return; }
+        var big = tier === 't', tn = performance.now();
+        ctx.save(); ctx.font = lf(800, big ? 14 : 12);
+        var w = ctx.measureText(txt).width / 2;
+        ctx.shadowColor = big ? rainbowCol(rainbowHue(tn) + 60, 0.95) : P.iskGlow; ctx.shadowBlur = big ? 16 : 10;
+        label(txt, x, y - (big ? 5 : 2) * fk, big ? rainbowFill(x - w, y, x + w, y, tn) : goldFill(x - w, y, x + w, y), (big ? 16 : 14) * fk);
         ctx.restore();
       });
     }
@@ -1684,11 +1729,13 @@
       var cy = y0 + head + 3 * fk + h * (i + 0.5), tier = iskTier(a.v);
       ctx.fillStyle = alpha(P.ink, 0.78); ctx.textAlign = 'left'; ctx.fillText(names[i], x0 + padX, cy);
       ctx.textAlign = 'right';
-      if (tier === 't') {
-        var tw = ctx.measureText(vals[i]).width, g = ctx.createLinearGradient(x0 + w - padX - tw, 0, x0 + w - padX, 0);
-        P.iskT.forEach(function (c, n) { g.addColorStop(n / (P.iskT.length - 1), c); });
-        ctx.save(); ctx.font = lf(800, 12); ctx.shadowColor = P.iskGlow; ctx.shadowBlur = 8; ctx.fillStyle = g;
+      if (tier === 't' || tier === 'h') {
+        var tw = ctx.measureText(vals[i]).width, tn = performance.now(), gx0 = x0 + w - padX - tw, gx1 = x0 + w - padX;
+        ctx.save(); ctx.font = lf(800, 12);
+        ctx.shadowColor = tier === 't' ? rainbowCol(rainbowHue(tn) + 60, 0.9) : P.iskGlow; ctx.shadowBlur = tier === 't' ? 12 : 8;
+        ctx.fillStyle = tier === 't' ? rainbowFill(gx0, 0, gx1, 0, tn) : goldFill(gx0, 0, gx1, 0);
         ctx.fillText(vals[i], x0 + w - padX, cy); ctx.restore();
+        if (tier === 't') shineLater();
       } else { ctx.fillStyle = tier === 'b' ? P.iskB : P.amber; ctx.fillText(vals[i], x0 + w - padX, cy); }
     });
     if (more > 0) { ctx.fillStyle = alpha(P.ink, 0.55); ctx.textAlign = 'left'; ctx.fillText(t('as.whMore', more), x0 + padX, y0 + head + 3 * fk + h * (rows.length + 0.5)); }

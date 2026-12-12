@@ -158,7 +158,7 @@
       l.push({ id: x.id.slice(0, 20), a: x.a, b: x.b, w: /^[A-Z]\d{3}$/.test(x.w) ? x.w : '', ws: x.ws === 'b' ? 'b' : 'a',
         z: [0, 1, 2, 3, 4].indexOf(x.z) >= 0 ? x.z : -1, m: [0, 1, 2].indexOf(x.m) >= 0 ? x.m : 0, e: +x.e || 0, el: +x.e ? (x.el === 2 ? 2 : 1) : 0, t: +x.t || now(),
         sa: /^[A-Z]{3}-\d{3}$/.test(x.sa) ? x.sa : '', sb: /^[A-Z]{3}-\d{3}$/.test(x.sb) ? x.sb : '', by: x.by === 'auto' ? 'auto' : 'hand',
-        u: +x.u || +x.t || now() });
+        ba: x.ba ? 1 : 0, bb: x.bb ? 1 : 0, u: +x.u || +x.t || now() });
     });
     var g = {};
     if (v.g && typeof v.g === 'object') Object.keys(v.g).forEach(function (k) {
@@ -179,7 +179,7 @@
   function nodeSig(n) { return [n.k, n.st, n.h, n.lk, n.c || ''].join('|'); }
   function linkSig(l) {
     var f = l.a < l.b;
-    return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, f ? l.sa : l.sb, f ? l.sb : l.sa].join('|');
+    return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, f ? l.sa : l.sb, f ? l.sb : l.sa, (f ? l.ba : l.bb) ? 1 : 0, (f ? l.bb : l.ba) ? 1 : 0].join('|');
   }
   function sigsOf(c) {
     var o = { n: {}, l: {}, g: {} };
@@ -243,7 +243,8 @@
       } else if (l.u >= x.u) return;
       var flip = l.a !== x.a;
       l.w = x.w; l.ws = flip ? (x.ws === 'a' ? 'b' : 'a') : x.ws; l.z = x.z; l.m = x.m; l.e = x.e; l.el = x.e ? x.el || 1 : 0;
-      l.sa = flip ? x.sb : x.sa; l.sb = flip ? x.sa : x.sb; l.u = x.u; l.t = Math.min(l.t, x.t);
+      l.sa = flip ? x.sb : x.sa; l.sb = flip ? x.sa : x.sb; l.ba = (flip ? x.bb : x.ba) ? 1 : 0; l.bb = (flip ? x.ba : x.bb) ? 1 : 0;
+      l.u = x.u; l.t = Math.min(l.t, x.t);
       changed = true;
     });
     Object.keys(r.g).forEach(function (k) {
@@ -565,21 +566,108 @@
     return parts;
   }
   function linkLabel(l) { return linkParts(l).map(function (p) { return p[1]; }).join(' · '); }
-  function linkSvg(l) {
-    var a = node(l.a), b = node(l.b);
-    if (!a || !b) return '';
-    var x1 = a.x + NODE_W / 2, y1 = a.y + NODE_H / 2, x2 = b.x + NODE_W / 2, y2 = b.y + NODE_H / 2;
+  // how each link is drawn. Boxes apart side by side are joined across with right angles (ㄱ, ㄴ): out of one box,
+  // along a trunk, into the other; boxes apart one above the other the same way downwards (the phone layout goes
+  // down). The bend sits by the system with more links on that side, so a system's links share one trunk and fan
+  // out from it. Boxes that overlap are joined straight. Per link: d (the line), hit (the part a click takes: all of
+  // it, or only its own branch when the trunk is shared), ends {a, b}: where it meets each box and which way it
+  // leaves, lab: where the label goes
+  var TRUNK = 24, BEND_R = 6, BUB_R = 7;
+  function plan() {
+    var out = {}, cnt = {}, fan = {}, prefer = portrait() ? 'y' : 'x';
+    var geo = ch.l.map(function (l) {
+      var a = node(l.a), b = node(l.b);
+      if (!a || !b) return null;
+      var gx = Math.max(b.x - a.x - NODE_W, a.x - b.x - NODE_W), gy = Math.max(b.y - a.y - NODE_H, a.y - b.y - NODE_H);
+      var dir = (prefer === 'x' ? gx : gy) >= GRID ? prefer : (prefer === 'x' ? gy : gx) >= GRID ? (prefer === 'x' ? 'y' : 'x') : '';
+      var lo = dir === 'x' ? (a.x < b.x ? a : b) : dir === 'y' ? (a.y < b.y ? a : b) : a, hi = lo === a ? b : a;
+      if (dir) { cnt[lo.s + '+' + dir] = (cnt[lo.s + '+' + dir] || 0) + 1; cnt[hi.s + '-' + dir] = (cnt[hi.s + '-' + dir] || 0) + 1; }
+      return { l: l, a: a, b: b, dir: dir, lo: lo, hi: hi, gap: dir === 'x' ? gx : gy };
+    });
+    geo.forEach(function (g) {
+      if (!g || !g.dir) return;
+      g.atLo = (cnt[g.lo.s + '+' + g.dir] || 0) >= (cnt[g.hi.s + '-' + g.dir] || 0);
+      g.key = (g.atLo ? g.lo.s + '+' : g.hi.s + '-') + g.dir;
+      fan[g.key] = (fan[g.key] || 0) + 1;
+    });
+    geo.forEach(function (g) {
+      if (!g) return;
+      var lo = g.lo, hi = g.hi, r = {}, off = Math.min(TRUNK, g.gap / 2), pts, mine, e1, e2;
+      if (g.dir === 'x') {
+        var y1 = lo.y + NODE_H / 2, y2 = hi.y + NODE_H / 2, x1 = lo.x + NODE_W, x2 = hi.x, tx = g.atLo ? x1 + off : x2 - off;
+        pts = [[x1, y1], [tx, y1], [tx, y2], [x2, y2]];
+        mine = g.atLo ? [[tx, y2], [x2, y2]] : [[x1, y1], [tx, y1]];
+        e1 = { x: x1, y: y1, dx: 1, dy: 0 }; e2 = { x: x2, y: y2, dx: -1, dy: 0 };
+        r.lab = g.atLo ? { x: x2 - 5, y: y2 - 3, cls: 'lr' } : { x: x1 + 5, y: y1 - 3, cls: 'll' };
+      } else if (g.dir === 'y') {
+        var cx1 = lo.x + NODE_W / 2, cx2 = hi.x + NODE_W / 2, yy1 = lo.y + NODE_H, yy2 = hi.y, ty = g.atLo ? yy1 + off : yy2 - off;
+        pts = [[cx1, yy1], [cx1, ty], [cx2, ty], [cx2, yy2]];
+        mine = g.atLo ? [[cx2, ty], [cx2, yy2]] : [[cx1, yy1], [cx1, ty]];
+        e1 = { x: cx1, y: yy1, dx: 0, dy: 1 }; e2 = { x: cx2, y: yy2, dx: 0, dy: -1 };
+        r.lab = g.atLo ? { x: cx2 + 5, y: yy2 - 3, cls: 'lt' } : { x: cx1 + 5, y: yy1 + 3, cls: 'lb' };
+      } else {
+        var ax = g.a.x + NODE_W / 2, ay = g.a.y + NODE_H / 2, bx = g.b.x + NODE_W / 2, by = g.b.y + NODE_H / 2;
+        var dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1, k = Math.min(dx ? NODE_W / 2 / Math.abs(dx) : 1, dy ? NODE_H / 2 / Math.abs(dy) : 1);
+        pts = [[ax, ay], [bx, by]]; mine = pts;
+        e1 = { x: ax + dx * k, y: ay + dy * k, dx: dx / len, dy: dy / len }; e2 = { x: bx - dx * k, y: by - dy * k, dx: -dx / len, dy: -dy / len };
+        r.lab = { x: (ax + bx) / 2, y: (ay + by) / 2, cls: '' };
+      }
+      r.d = bendPath(pts);
+      r.hit = fan[g.key] > 1 ? bendPath(mine) : r.d;
+      // a bubble on a shared trunk's end would not say which link it is on: it goes where the link's own branch starts
+      var lo1 = fan[g.key] > 1 && g.atLo ? { x: mine[0][0], y: mine[0][1], dx: g.dir === 'x' ? 1 : 0, dy: g.dir === 'y' ? 1 : 0 } : e1;
+      var hi2 = fan[g.key] > 1 && !g.atLo ? { x: mine[1][0], y: mine[1][1], dx: g.dir === 'x' ? -1 : 0, dy: g.dir === 'y' ? -1 : 0 } : e2;
+      r.ends = lo === g.a ? { a: lo1, b: hi2 } : { a: hi2, b: lo1 };
+      // a bubble where the label would sit pushes the label aside
+      var bubAt = function (id) { return id === g.l.a ? g.l.ba : g.l.bb; }, room = 2 * BUB_R + 4;
+      if (r.lab.cls === 'lr' && bubAt(hi.s)) r.lab.x -= room;
+      if (r.lab.cls === 'll' && bubAt(lo.s)) r.lab.x += room;
+      if ((r.lab.cls === 'lt' && bubAt(hi.s)) || (r.lab.cls === 'lb' && bubAt(lo.s))) r.lab.x += BUB_R + 2;
+      out[g.l.id] = r;
+    });
+    return out;
+  }
+  // a polyline with its corners rounded; repeated and straight-through points dropped
+  function bendPath(p) {
+    var q = [];
+    p.forEach(function (pt) { var z = q[q.length - 1]; if (!z || Math.abs(z[0] - pt[0]) > 0.5 || Math.abs(z[1] - pt[1]) > 0.5) q.push(pt); });
+    q = q.filter(function (pt, i) {
+      if (!i || i === q.length - 1) return true;
+      var u = q[i - 1], w = q[i + 1];
+      return Math.abs((pt[0] - u[0]) * (w[1] - pt[1]) - (pt[1] - u[1]) * (w[0] - pt[0])) > 0.5;
+    });
+    var f = function (v) { return Math.round(v * 10) / 10; }, d = 'M' + f(q[0][0]) + ' ' + f(q[0][1]);
+    for (var i = 1; i < q.length; i++) {
+      var c = q[i];
+      if (i === q.length - 1) { d += 'L' + f(c[0]) + ' ' + f(c[1]); break; }
+      var u = q[i - 1], w = q[i + 1], l1 = Math.hypot(c[0] - u[0], c[1] - u[1]), l2 = Math.hypot(w[0] - c[0], w[1] - c[1]), r = Math.min(BEND_R, l1 / 2, l2 / 2);
+      d += 'L' + f(c[0] - (c[0] - u[0]) / l1 * r) + ' ' + f(c[1] - (c[1] - u[1]) / l1 * r) +
+        'Q' + f(c[0]) + ' ' + f(c[1]) + ' ' + f(c[0] + (w[0] - c[0]) / l2 * r) + ' ' + f(c[1] + (w[1] - c[1]) / l2 * r);
+    }
+    return d;
+  }
+  // a warp disruption bubble on the hole in one system: a ring just outside where the link meets that system
+  function bubbleSvg(l, end, id) {
+    if (!end) return '';
+    var x = end.x + end.dx * (BUB_R + 2), y = end.y + end.dy * (BUB_R + 2);
+    return '<circle class="bub" cx="' + Math.round(x * 10) / 10 + '" cy="' + Math.round(y * 10) / 10 + '" r="' + BUB_R + '"><title>' + esc(api.t('ch.bubIn', label(id))) + '</title></circle>';
+  }
+  function linkSvg(l, r) {
+    if (!r) return '';
     var on = sel && sel.k === 'l' && sel.id === l.id;
     var cls = 'ch-link m' + l.m + (l.e ? ' eol' + (l.el === 2 ? ' eol2' : '') : '') + (on ? ' on' : '') + (l.z >= 0 ? ' z' + l.z : '');
-    return '<g class="' + cls + '" data-l="' + esc(l.id) + '"><line class="hit" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>' +
-      '<line class="ln" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/></g>';
+    return '<g class="' + cls + '" data-l="' + esc(l.id) + '"><path class="hit" d="' + r.hit + '"/><path class="ln" d="' + r.d + '"/>' +
+      (l.ba ? bubbleSvg(l, r.ends.a, l.a) : '') + (l.bb ? bubbleSvg(l, r.ends.b, l.b) : '') + '</g>';
   }
-  function labelHtml(l) {
-    var a = node(l.a), b = node(l.b), parts = linkParts(l);
-    if (!a || !b || !parts.length) return '';
-    var x = (a.x + b.x) / 2 + NODE_W / 2, y = (a.y + b.y) / 2 + NODE_H / 2;
-    return '<div class="ch-lab m' + l.m + (l.e ? ' eol' + (l.el === 2 ? ' eol2' : '') : '') + '" data-l="' + esc(l.id) + '" style="left:' + x + 'px;top:' + y + 'px">' +
+  function labelHtml(l, r) {
+    var parts = linkParts(l);
+    if (!r || !parts.length) return '';
+    return '<div class="ch-lab ' + r.lab.cls + ' m' + l.m + (l.e ? ' eol' + (l.el === 2 ? ' eol2' : '') : '') + '" data-l="' + esc(l.id) + '" style="left:' + r.lab.x + 'px;top:' + r.lab.y + 'px">' +
       parts.map(function (p) { return p[0] ? '<span class="' + p[0] + '">' + esc(p[1]) + '</span>' : esc(p[1]); }).join(' · ') + '</div>';
+  }
+  function linksHtml() {
+    var R = plan();
+    return { svg: ch.l.map(function (l) { return linkSvg(l, R[l.id]); }).join(''), labs: ch.l.map(function (l) { return labelHtml(l, R[l.id]); }).join('') };
   }
   function render() {
     if (!built) return;
@@ -592,8 +680,9 @@
     w.style.width = worldW + 'px'; w.style.height = worldH + 'px';
     $('chLinks').setAttribute('width', worldW); $('chLinks').setAttribute('height', worldH);
     applyZoom();
-    $('chLinks').innerHTML = ch.l.map(linkSvg).join('');
-    $('chNodes').innerHTML = ch.n.map(nodeHtml).join('') + ch.l.map(labelHtml).join('');
+    var L = linksHtml();
+    $('chLinks').innerHTML = L.svg;
+    $('chNodes').innerHTML = ch.n.map(nodeHtml).join('') + L.labs;
     $('chEmpty').hidden = ch.n.length > 0;
     if (shown) loadKills();
     $('chBoard').classList.toggle('connecting', !!connectFrom);
@@ -602,10 +691,10 @@
     renderBar();
   }
   function redrawLinks() {
-    $('chLinks').innerHTML = ch.l.map(linkSvg).join('');
-    var labs = ch.l.map(labelHtml).join('');
+    var L = linksHtml();
+    $('chLinks').innerHTML = L.svg;
     $('chNodes').querySelectorAll('.ch-lab').forEach(function (x) { x.remove(); });
-    $('chNodes').insertAdjacentHTML('beforeend', labs);
+    $('chNodes').insertAdjacentHTML('beforeend', L.labs);
   }
 
   // ---------- toolbar ----------
@@ -746,6 +835,9 @@
       '<div class="ch-seg" role="group" aria-label="' + esc(t('ch.lifeSt')) + '"><span>' + esc(t('ch.lifeSt')) + '</span>' + [0, 1, 2].map(function (v) {
         return '<button type="button" class="el' + v + '" data-el="' + v + '" aria-pressed="' + ((l.e ? l.el || 1 : 0) === v) + '">' + esc(t('ch.eol' + v)) + '</button>';
       }).join('') + '</div>' +
+      '<div class="ch-seg ch-bubs" role="group" aria-label="' + esc(t('ch.bub')) + '"><span>' + esc(t('ch.bub')) + '</span>' + ['a', 'b'].map(function (k) {
+        return '<button type="button" data-act="bub_' + k + '" aria-pressed="' + !!l['b' + k] + '" title="' + esc(t('ch.bubIn', label(l[k]))) + '">' + esc(label(l[k])) + '</button>';
+      }).join('') + '</div>' +
       '<div class="actions"><button type="button" data-act="dellink">' + esc(t('ch.del')) + '</button></div>' +
       '<label class="ch-f"><span>' + esc(t('ch.sigIn', label(l.a))) + '</span><select id="chSa">' + sigOpt(l.a, l.sa) + '</select></label>' +
       '<label class="ch-f"><span>' + esc(t('ch.sigIn', label(l.b))) + '</span><select id="chSb">' + sigOpt(l.b, l.sb) + '</select></label>';
@@ -798,11 +890,13 @@
       if (!l) return;
       var el = l.e ? l.el || 1 : 0;
       items = [['m0', t('ch.m0'), l.m === 0], ['m1', t('ch.m1'), l.m === 1], ['m2', t('ch.m2'), l.m === 2], 0,
-        ['eol0', t('ch.eol0'), el === 0], ['eol1', t('ch.eol1'), el === 1], ['eol2', t('ch.eol2'), el === 2], 0, ['dellink', t('ch.del')]];
+        ['eol0', t('ch.eol0'), el === 0], ['eol1', t('ch.eol1'), el === 1], ['eol2', t('ch.eol2'), el === 2], 0,
+        ['bub_a', t('ch.bubIn', label(l.a)), !!l.ba, 1], ['bub_b', t('ch.bubIn', label(l.b)), !!l.bb, 1], 0, ['dellink', t('ch.del')]];
     }
     m.innerHTML = head + items.map(function (i) {
       if (!i) return '<hr>';
-      return '<button type="button" role="' + (i.length > 2 ? 'menuitemradio" aria-checked="' + !!i[2] : 'menuitem') + '" data-act="' + i[0] + '"' + (i[2] ? ' class="cur"' : '') + '>' + esc(i[1]) + '</button>';
+      return '<button type="button" role="' + (i.length > 2 ? (i[3] ? 'menuitemcheckbox' : 'menuitemradio') + '" aria-checked="' + !!i[2] : 'menuitem') + '" data-act="' + i[0] + '"' +
+        (i[2] || i[3] ? ' class="' + (i[3] ? 'chk' : '') + (i[2] ? ' cur' : '') + '"' : '') + '>' + esc(i[1]) + '</button>';
     }).join('') + tags;
     m.hidden = false;
     var bd = $('chBoard'), b = bd.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
@@ -849,7 +943,8 @@
     if (a === 'clrsig' && n) { delete ch.g[n.s]; store(); render(); return; }
     if (a === 'dellink' && l) { keepUndo(); removeLink(l.id); say(api.t('ch.deleted'), true); return; }
     if (/^eol[012]$/.test(a) && l) { setEol(l, +a[3]); store(); render(); return; }
-    if (/^m[012]$/.test(a) && l) { l.m = +a[1]; store(); render(); }
+    if (/^m[012]$/.test(a) && l) { l.m = +a[1]; store(); render(); return; }
+    if ((a === 'bub_a' || a === 'bub_b') && l) { var k = a === 'bub_a' ? 'ba' : 'bb'; l[k] = l[k] ? 0 : 1; store(); render(); }
   }
   // end of life: 0 none, 1 EOL (closes within 4 h), 2 super EOL (within 1 h); counted from when it is marked
   function setEol(l, v) {
