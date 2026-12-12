@@ -17,7 +17,7 @@ EVE Online のための無料のマップ兼ナビゲーションツールです
 | Web版 | デスクトップアプリ |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[最新リリース](../../releases/latest)** |
-| インストール不要。キルメールの集計は3時間ごとに作り直します。 | Windows 10/11、macOS 12以降、Linux x64。90日分のキルメールを PC で読み込み、オフラインでも開けます。 |
+| インストール不要。キルメールの集計は3時間ごとに作り直します。 | Windows 10/11、macOS 13以降、Linux x64。90日分のキルメールを PC で読み込み、オフラインでも開けます。 |
 
 ログインは任意です。自分の資産以外は、ログインしなくてもすべての機能をそのまま使えます。作者のサーバーは通らず、個人情報も受け取りません。
 ログインした場合、トークンはこの端末にだけ保存され、Fenris とだけやり取りします。詳しくは[ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)と[プライバシー](#プライバシー)へ。
@@ -126,7 +126,7 @@ Web版の上にあるアプリのメニューから Windows・macOS・Linux を�
 （`gh attestation verify CatsEye-<バージョン>.exe --repo CatsEye-EVE/CatsEye`）。
 バージョンは左上の名前の横に出て、新しいバージョンが出るとそこで知らせます。
 
-Mac: macOS 12以降(Apple シリコン、Intel とも)で `CatsEye-<バージョン>-mac.dmg` を開き、CatsEye をアプリケーション
+Mac: macOS 13以降(Apple シリコン、Intel とも)で `CatsEye-<バージョン>-mac.dmg` を開き、CatsEye をアプリケーション
 フォルダへドラッグします。Apple の公証を受けていないため、初回は起動が止められます。システム設定 → プライバシーと
 セキュリティで「このまま開く」を押すか、ターミナルで `xattr -dr com.apple.quarantine /Applications/CatsEye.app` を実行してください。
 

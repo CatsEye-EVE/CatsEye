@@ -18,7 +18,7 @@ transport.
 | Web | App de bureau |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Dernière version](../../releases/latest)** |
-| Rien à installer. Les chiffres des killmails sont recalculés toutes les 3 heures. | Windows 10/11, macOS 12+ et Linux x64. Lit 90 jours de killmails sur votre PC et s’ouvre hors ligne. |
+| Rien à installer. Les chiffres des killmails sont recalculés toutes les 3 heures. | Windows 10/11, macOS 13+ et Linux x64. Lit 90 jours de killmails sur votre PC et s’ouvre hors ligne. |
 
 La connexion est facultative : tout sauf Mes biens marche sans elle. Pas de serveur à moi, aucune donnée
 personnelle. Si vous vous connectez, le jeton reste sur votre appareil et ne va qu’à Fenris. Détails dans
@@ -130,7 +130,7 @@ peut d’abord passer par virustotal.com. Depuis la 2.7.0, GitHub Actions compil
 code de ce dépôt et y joint une provenance de build signée : `gh attestation verify CatsEye-<version>.exe --repo CatsEye-EVE/CatsEye`. La version figure à côté du nom en haut à gauche, et l’app y signale
 quand une version plus récente est sortie.
 
-macOS 12 ou plus récent, Apple Silicon et Intel : ouvrez `CatsEye-<version>-mac.dmg` et glissez CatsEye dans Applications.
+macOS 13 ou plus récent, Apple Silicon et Intel : ouvrez `CatsEye-<version>-mac.dmg` et glissez CatsEye dans Applications.
 L’app n’est pas notarisée par Apple, donc le premier lancement est bloqué : Réglages Système → Confidentialité et sécurité →
 Ouvrir quand même, ou `xattr -dr com.apple.quarantine /Applications/CatsEye.app` dans le Terminal.
 

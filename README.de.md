@@ -17,7 +17,7 @@ Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebe
 | Web | Desktop-App |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Neuestes Release](../../releases/latest)** |
-| Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Windows 10/11, macOS 12+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
+| Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Windows 10/11, macOS 13+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
 
 Der Login ist optional: Alles außer Meine Assets geht auch ohne ihn. Kein eigener Server, keine persönlichen Daten. Wer sich
 anmeldet, behält das Token auf dem eigenen Gerät, und es geht nur an Fenris. Details unter [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) und
@@ -129,7 +129,7 @@ virustotal.com laufen. Ab 2.7.0 baut GitHub Actions die Release-Dateien aus dem 
 signierte Build-Provenienz an: `gh attestation verify CatsEye-<Version>.exe --repo CatsEye-EVE/CatsEye`. Die Version steht oben links neben dem Namen, und die App zeigt dort an, wenn ein neueres
 Release da ist.
 
-macOS 12 oder neuer, Apple Silicon und Intel: `CatsEye-<Version>-mac.dmg` öffnen und CatsEye in den Ordner Programme
+macOS 13 oder neuer, Apple Silicon und Intel: `CatsEye-<Version>-mac.dmg` öffnen und CatsEye in den Ordner Programme
 ziehen. Die App ist nicht von Apple notarisiert, daher wird der erste Start blockiert: Systemeinstellungen → Datenschutz &
 Sicherheit → Dennoch öffnen, oder im Terminal `xattr -dr com.apple.quarantine /Applications/CatsEye.app`.
 

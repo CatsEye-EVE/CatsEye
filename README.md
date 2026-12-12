@@ -17,7 +17,7 @@ trade hubs sit side by side before you haul.
 | Web | Desktop app |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Latest release](../../releases/latest)** |
-| Nothing to install. Killmail numbers are rebuilt every 3 hours. | Windows 10/11, macOS 12+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. |
+| Nothing to install. Killmail numbers are rebuilt every 3 hours. | Windows 10/11, macOS 13+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. |
 
 Login is optional: everything but My assets works without it. No server of mine, no personal data. If you do log in,
 the token stays on your device and goes only to Fenris. Details in [Login](#login-optional) and [Privacy](#privacy).
@@ -552,7 +552,7 @@ first. From 2.7.0 the release files are built by GitHub Actions from this reposi
 signed build provenance: `gh attestation verify CatsEye-<version>.exe --repo CatsEye-EVE/CatsEye`. The version sits next to the name in the top left, and the app shows there when a newer release
 is out.
 
-macOS 12 or later, Apple Silicon and Intel: take `CatsEye-<version>-mac.dmg`, open it and drag CatsEye to
+macOS 13 or later, Apple Silicon and Intel: take `CatsEye-<version>-mac.dmg`, open it and drag CatsEye to
 Applications. The app is not notarized by Apple, so the first launch is blocked: System Settings → Privacy &
 Security → Open Anyway, or `xattr -dr com.apple.quarantine /Applications/CatsEye.app` in Terminal.
 
