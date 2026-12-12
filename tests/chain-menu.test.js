@@ -47,3 +47,19 @@ test('the board menu is wired up and its text exists in every language', () => {
   assert.match(src, /right: e\.button === 2/, 'a right-button pan is marked');
   assert.ok(Array.isArray(T['ch.addHere']) && T['ch.addHere'].length === 7);
 });
+
+test('a left drag on the empty board pans; Shift picks in a box', () => {
+  const src = read('app/chain.js');
+  assert.match(src, /if \(e\.shiftKey \|\| e\.ctrlKey \|\| e\.metaKey\) startBox\(e\.clientX, e\.clientY, e\.ctrlKey \|\| e\.metaKey\);\s*else pan = /);
+  assert.doesNotMatch(read('app/i18n.js'), /오른쪽 버튼이나 Space를 누른 채 끌어 움직입니다/);
+});
+
+test('the board leaves room to the right and below, and zooming out keeps names readable', () => {
+  assert.ok(chain.ROOM_X >= 1600 && chain.ROOM_Y >= 1000);
+  assert.ok(chain.LOD2 < chain.LOD1 && chain.LOD1 < 1);
+  assert.ok(0.7 < chain.LOD1, 'at 70 % the second line already shrinks to its marks');
+  const css = read('app/map.css');
+  // a name is at least 12 screen pixels down to 50 % zoom: 12px / zoom in the box, up to 24px
+  assert.match(css, /\.ch-n-name \{ font-size: clamp\(calc\(13px \* var\(--fz\)\), calc\(12px \* var\(--fz\) \/ var\(--chz, 1\)\), calc\(24px \* var\(--fz\)\)\); \}/);
+  assert.match(css, /\.ch-board\.lod2 \.ch-n-sub \{ display: none; \}|\.ch-board\.lod2 \.ch-n-sub/);
+});

@@ -14,7 +14,8 @@
    window.WCChain. */
 (function (root) {
   'use strict';
-  var NODE_W = 168, NODE_H = 54, GRID = 24, COL_W = 264, ROW_H = 72, PAD = 24, GAP_V = 24, ROW_V = 96;
+  var NODE_W = 168, NODE_H = 54, GRID = 24, COL_W = 264, ROW_H = 72, PAD = 24, GAP_V = 24, ROW_V = 96, ROOM_X = 2400, ROOM_Y = 1600;
+  var LOD1 = 0.85, LOD2 = 0.65;   // zoomed out below these: the second line keeps only its marks, then goes
   var POLL_MS = 10000, GAP_MS = 75000, KILLS_MS = 600000, MAX_NODES = 300, MAX_SIGS = 120;
   var SHARE_MS = 45000, SHARE_MAX = 120000, TOMB_MS = 48 * 3600000, Z_MIN = 0.4, Z_MAX = 1.6;
   var EOL_MS = 4 * 3600000, EOL2_MS = 3600000, LIFE_DEF_H = 48, LIFE_GRACE_MS = 3600000;
@@ -566,7 +567,7 @@
       (kn ? '<span class="ch-kill" title="' + esc(api.t('ch.kills1h', k[0], k[1], k[2])) + '">' + ICON.kill + kn + '</span>' : '');
     return '<div class="ch-node' + (on ? ' on' : '') + (connectFrom === n.s ? ' from' : '') + (me.length ? ' here' : '') + (n.h ? ' home' : '') + (n.lk ? ' locked' : '') +
       (n.c ? ' tg-' + n.c : '') + (multi.indexOf(n.s) >= 0 ? ' pick' : '') +
-      '" data-s="' + n.s + '" style="left:' + n.x + 'px;top:' + n.y + 'px" tabindex="0">' +
+      '" data-s="' + n.s + '" style="left:' + n.x + 'px;top:' + n.y + 'px" tabindex="0" title="' + esc(sysName(n.s) + (kin ? ' · ' + kin.region : '')) + '">' +
       '<div class="ch-n-top">' + badge(n.s) + '<span class="ch-n-name' + (n.k ? ' ch-renamed' : '') + '">' + esc(label(n.s)) + '</span>' +
       (fx ? '<i class="ch-fx fx-' + fx + '" data-fx="' + n.s + '" aria-label="' + esc(eff) + '"></i>' : '') + '</div>' +
       '<div class="ch-n-sub"><span class="ch-n-l">' + (sub || (kin ? '<span class="ch-dim">' + esc(kin.region) + '</span>' : '')) + '</span>' +
@@ -693,7 +694,7 @@
     if (multi.length < 2) multi = [];
     var w = $('chWorld'), maxX = 0, maxY = 0;
     ch.n.forEach(function (n) { maxX = Math.max(maxX, n.x + NODE_W); maxY = Math.max(maxY, n.y + NODE_H); });
-    worldW = maxX + PAD * 4; worldH = maxY + PAD * 4;
+    worldW = maxX + ROOM_X; worldH = maxY + ROOM_Y;   // the top left stays put; there is room to the right and below
     w.style.width = worldW + 'px'; w.style.height = worldH + 'px';
     $('chLinks').setAttribute('width', worldW); $('chLinks').setAttribute('height', worldH);
     applyZoom();
@@ -1024,7 +1025,8 @@
   }
 
   // ---------- pointer: select, drag systems, pick in a box, pan the board, pinch or ctrl+wheel to zoom, connect, long press menu ----------
-  // mouse on the empty board: left drag picks systems in a box; right or middle drag, or Space with the left button, pans.
+  // mouse on the empty board: a left, right or middle drag pans (a right click without moving opens "add a system here");
+  // Shift with the left button picks systems in a box, Ctrl or Cmd adds them to the pick.
   // finger: one finger pans, a long press then drag picks in a box. Shift, Ctrl or Cmd with a click adds or removes a system.
   function worldPt(cx, cy) {
     var b = $('chBoard'), r = b.getBoundingClientRect();
@@ -1100,8 +1102,9 @@
       return;
     }
     var lid = lk ? lk.dataset.l : '';
-    if (!lid && mouse) {   // empty board: a box
-      startBox(e.clientX, e.clientY, e.shiftKey || e.ctrlKey || e.metaKey);
+    if (!lid && mouse) {   // empty board: a drag moves the board; with Shift it picks systems in a box, with Ctrl or Cmd it adds them
+      if (e.shiftKey || e.ctrlKey || e.metaKey) startBox(e.clientX, e.clientY, e.ctrlKey || e.metaKey);
+      else pan = { link: '', sx: e.clientX, sy: e.clientY, l: b.scrollLeft, t: b.scrollTop, moved: false };
       b.setPointerCapture(e.pointerId);
       e.preventDefault();
       return;
@@ -1161,7 +1164,7 @@
       redrawLinks();
     } else if (pan) {
       var bd = $('chBoard');
-      if (!pan.moved && Math.abs(e.clientX - pan.sx) + Math.abs(e.clientY - pan.sy) > (e.pointerType === 'mouse' ? 4 : 8)) { pan.moved = true; pan.link = ''; clearTimeout(press); }
+      if (!pan.moved && Math.abs(e.clientX - pan.sx) + Math.abs(e.clientY - pan.sy) > (e.pointerType === 'mouse' ? 4 : 8)) { pan.moved = true; pan.link = ''; clearTimeout(press); bd.classList.add('panning'); }
       if (pan.moved) { bd.scrollLeft = pan.l - (e.clientX - pan.sx); bd.scrollTop = pan.t - (e.clientY - pan.sy); }
     }
   }
@@ -1207,7 +1210,10 @@
     var w = $('chWorld'), z = $('chSizer');
     if (!w) return;
     w.style.transform = zoom === 1 ? '' : 'scale(' + zoom + ')';
-    $('chBoard').style.setProperty('--chz', zoom);
+    var bd = $('chBoard');
+    bd.style.setProperty('--chz', zoom);
+    bd.classList.toggle('lod1', zoom < LOD1 && zoom >= LOD2);
+    bd.classList.toggle('lod2', zoom < LOD2);
     z.style.width = Math.ceil(worldW * zoom) + 'px'; z.style.height = Math.ceil(worldH * zoom) + 'px';
     $('chZoomV').textContent = Math.round(zoom * 100) + '%';
   }
@@ -1602,7 +1608,7 @@
     // pure helpers for the tests
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
     mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx,
-    NODE_W: NODE_W, NODE_H: NODE_H
+    NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCChain;
 })(typeof window !== 'undefined' ? window : globalThis);

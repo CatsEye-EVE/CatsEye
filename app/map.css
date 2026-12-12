@@ -1860,7 +1860,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
   background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.2px);
   /* the dots sit on the grid systems snap to (24 px), and scroll and zoom with the chain */
   background-size: calc(24px * var(--chz, 1)) calc(24px * var(--chz, 1)); background-position: calc(-12px * var(--chz, 1)) calc(-12px * var(--chz, 1));
-  background-attachment: local; cursor: default; }
+  background-attachment: local; cursor: grab; }
 .ch-board.grab { cursor: grab; }
 .ch-board.panning, .ch-board.panning .ch-node { cursor: grabbing; }
 .ch-box { position: absolute; z-index: 3; border: 1px dashed var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); pointer-events: none; }
@@ -1905,6 +1905,16 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .ch-node.here { background: color-mix(in srgb, var(--good) 10%, var(--win)); }
 .ch-n-top, .ch-n-sub { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
 .ch-n-name { flex: 1 1 auto; min-width: 0; font-weight: 700; color: var(--ink); font-size: calc(13px * var(--fz)); overflow: hidden; text-overflow: ellipsis; }
+/* zoomed out, the names and the wormhole class keep about 12 screen pixels (up to about twice their size in the box) */
+.ch-n-name { font-size: clamp(calc(13px * var(--fz)), calc(12px * var(--fz) / var(--chz, 1)), calc(24px * var(--fz))); }
+.ch-n-top .ch-cls { font-size: clamp(calc(11.5px * var(--fz)), calc(11px * var(--fz) / var(--chz, 1)), calc(20px * var(--fz))); line-height: 1.3; }
+/* below 85 %: the second line keeps only its marks (statics, home, lock, pilots, kills), scaled the same way; below 65 %: name only */
+.ch-board.lod1 .ch-n-l { display: none; }
+.ch-board.lod1 .ch-n-name, .ch-board.lod2 .ch-n-name { line-height: 1.15; }
+.ch-board.lod1 .ch-n-sub { font-size: clamp(calc(11px * var(--fz)), calc(10.5px * var(--fz) / var(--chz, 1)), calc(16px * var(--fz))); line-height: 1.15; justify-content: flex-start; }
+.ch-board.lod1 .ch-n-sub .ch-cls { font-size: inherit; line-height: inherit; }
+.ch-board.lod1 .ch-n-r svg { width: 1em; height: 1em; }
+.ch-board.lod1 .ch-n-sub:not(:has(.ch-n-r)), .ch-board.lod2 .ch-n-sub { display: none; }
 .ch-n-sub { font-size: calc(11px * var(--fz)); color: var(--muted); overflow: hidden; }
 .ch-n-l { flex: 1 1 auto; min-width: 0; display: flex; gap: 5px; overflow: hidden; }
 .ch-n-l > span { overflow: hidden; text-overflow: ellipsis; }
@@ -1970,7 +1980,7 @@ html[data-theme="light"] .ch-c1, html[data-theme="light"] .ch-c2 { color: #1d64b
 html[data-theme="light"] .ch-c3, html[data-theme="light"] .ch-c4 { color: #8f6400; }
 html[data-theme="light"] .ch-c5, html[data-theme="light"] .ch-c6 { color: #b8322a; }
 html[data-theme="light"] .ch-c13 { color: #5d6670; } html[data-theme="light"] .ch-drift { color: #1c7a48; }
-.ch-lab { position: absolute; transform: translate(-50%, -50%); padding: 0 5px; font-size: calc(10.5px * var(--fz)); line-height: 16px; font-weight: 700; color: var(--data); background: var(--win); border: 1px solid currentColor; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
+.ch-lab { position: absolute; transform: translate(-50%, -50%); padding: 0 5px; font-size: clamp(calc(10.5px * var(--fz)), calc(10px * var(--fz) / var(--chz, 1)), calc(18px * var(--fz))); line-height: 1.5; font-weight: 700; color: var(--data); background: var(--win); border: 1px solid currentColor; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
 .ch-lab.m1 { color: var(--amber); } .ch-lab.m2 { color: var(--bad); }
 /* on a bent link the label sits just above the branch by the system it leads into */
 .ch-lab.lr { transform: translate(-100%, -100%); } .ch-lab.ll, .ch-lab.lt { transform: translate(0, -100%); } .ch-lab.lb { transform: none; }
