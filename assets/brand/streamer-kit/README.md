@@ -1,8 +1,5 @@
 # Cat's Eye streamer kit / 스트리머 키트
 
-> **검토용 초안.** 아래 "사용 조건"은 아직 확정된 문구가 아닙니다. 저장소의 LICENSE(All rights reserved)와 맞는지 확인한 뒤 고쳐 쓰세요.
-> **Draft for review.** The usage terms below are not final yet.
-
 ## 한국어
 
 방송이나 영상에서 Cat's Eye 지도를 쓴다면 이 폴더의 이미지를 가져가 쓰세요.
@@ -21,12 +18,11 @@
 
 영어판은 파일 이름의 `-ko`를 `-en`으로 바꾸면 됩니다.
 
-### 사용 조건 (초안)
+### 사용 조건
 
-- 방송, 영상, 썸네일, 채널 패널에서 Cat's Eye를 쓰고 있다고 알리거나 소개하는 데에는 자유롭게 써도 됩니다. 따로 허락받을 필요는 없습니다.
-- 크기를 바꾸는 것은 괜찮지만, 로고 모양이나 색을 바꾸지 말아 주세요.
-- Cat's Eye가 그 방송이나 채널을 후원하거나 제휴한 것처럼 보이게 쓰지 말아 주세요.
-- 그 밖의 쓰임새는 evecatseye@gmail.com 으로 물어봐 주세요.
+- 방송, 영상, 썸네일, 채널 패널, 대기 화면 어디에든 마음껏 쓰세요. 따로 허락받을 필요는 없습니다.
+- 크기를 바꾸거나 잘라 쓰거나 다른 그림과 합쳐 써도 괜찮습니다.
+- 궁금한 점은 evecatseye@gmail.com 으로 물어봐 주세요.
 - EVE Online과 EVE 로고는 CCP hf.의 등록 상표입니다. Cat's Eye는 팬이 만든 도구이며 Fenris Creations(옛 CCP Games)와 제휴하거나 승인받은 것이 아닙니다.
 
 ## English
@@ -47,10 +43,9 @@ If you use the Cat's Eye map on stream or in a video, take what you need from th
 
 Korean versions end in `-ko`.
 
-### Usage terms (draft)
+### Usage terms
 
-- You may use these images on streams, videos, thumbnails and channel panels to show that you use Cat's Eye or to introduce it. No need to ask.
-- Resize as you like, but please don't change the logo's shape or colours.
-- Please don't use them in a way that suggests Cat's Eye sponsors or endorses your channel.
-- For anything else, write to evecatseye@gmail.com.
+- Use these images freely on streams, videos, thumbnails, channel panels and waiting screens. No need to ask.
+- Resize, crop or combine them with your own artwork as you like.
+- Questions are welcome at evecatseye@gmail.com.
 - EVE Online and the EVE logo are the registered trademarks of CCP hf. Cat's Eye is a fan-made tool, not affiliated with or endorsed by Fenris Creations (formerly CCP Games).

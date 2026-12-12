@@ -1,6 +1,6 @@
 /* About page (about.html): the page holds the English text; this file swaps in another language and the matching
    screenshots. Language: ?lang=xx, then the one saved by the map or guide, then the browser's. Feature names and
-   the intro paragraph are the guide's and README's own words; the other lines are marked for review in the PR. */
+   the intro paragraph are the guide's and README's own words. */
 (function () {
   'use strict';
   var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
