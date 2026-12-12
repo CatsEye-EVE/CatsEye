@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.8.1",
+   "id": "patch-3.8.2",
    "title": {
-    "ko": "Cat's Eye 3.8.1 · 내 자산: 큰 자산 목록에서 빠지던 쪽 다시 읽기",
-    "en": "Cat's Eye 3.8.1 · My assets: missing pages of a large asset list are read again",
-    "ru": "Cat's Eye 3.8.1 · Моё имущество: пропущенные страницы большого списка читаются снова",
-    "ja": "Cat's Eye 3.8.1 · 自分の資産: 大きな資産リストで欠けたページを読み直し",
-    "de": "Cat's Eye 3.8.1 · Meine Assets: fehlende Seiten großer Asset-Listen werden erneut gelesen",
-    "es": "Cat's Eye 3.8.1 · Mis activos: se vuelven a leer las páginas que faltaban en listas grandes",
-    "fr": "Cat's Eye 3.8.1 · Mes biens : les pages manquantes d’une grande liste sont relues"
+    "ko": "Cat's Eye 3.8.2 · 내 자산: ESI가 401로 거절한 쪽도 기다렸다 다시 읽기",
+    "en": "Cat's Eye 3.8.2 · My assets: pages ESI refused with 401 are waited out and read again",
+    "ru": "Cat's Eye 3.8.2 · Моё имущество: страницы, отклонённые ESI с кодом 401, читаются снова после паузы",
+    "ja": "Cat's Eye 3.8.2 · 自分の資産: ESIが401で断ったページも待ってから読み直し",
+    "de": "Cat's Eye 3.8.2 · Meine Assets: von ESI mit 401 abgelehnte Seiten werden nach einer Pause erneut gelesen",
+    "es": "Cat's Eye 3.8.2 · Mis activos: las páginas que ESI rechaza con 401 se vuelven a leer tras una espera",
+    "fr": "Cat's Eye 3.8.2 · Mes biens : les pages refusées par ESI avec 401 sont relues après une attente"
    },
    "text": {
-    "ko": "· 고친 것: 자산이 아주 많은 캐릭터에서 내 자산에 'N쪽 못 읽음'이 남던 문제. 끝내 안 온 쪽은 나머지를 다 받은 뒤 더 길게 기다리며 한 쪽씩 다시 읽고, 그동안 '못 받은 N쪽을 하나씩 다시 읽는 중'으로 보여 줍니다\n· 읽는 사이 ESI가 자산 목록을 새로 만들면 처음부터 한 번 다시 읽어, 서로 다른 때의 쪽이 섞이지 않습니다. 컨트랙트도 같습니다\n· 그래도 빠진 쪽이 있으면 ESI가 준 마지막 답(예: ESI 504)을 함께 보여 줍니다. 새로 고침하면 이미 받은 쪽은 두고 빠진 쪽만 다시 읽습니다\n· 한 캐릭터에서 읽는 자산 목록을 60쪽(6만 줄)에서 200쪽까지로 늘렸습니다",
-    "en": "· Fixed: My assets kept saying \"N pages missing\" for characters with very large asset lists. Pages that never came are read again one by one after the rest, with longer waits, and the loading line says so\n· If ESI rebuilds the list during the read, the read starts over once, so pages from two different copies are never mixed. Contracts too\n· Pages still missing show ESI's last answer (for example ESI 504). Refresh keeps the pages already read and asks only for the missing ones\n· Up to 200 pages (200,000 entries) of assets are read per character, up from 60",
-    "ru": "· Исправлено: «Моё имущество» у персонажей с очень большим списком писало «не прочитано страниц: N». Страницы, которые так и не пришли, читаются снова по одной после остальных, с более долгим ожиданием, и строка загрузки сообщает об этом\n· Если ESI пересоберёт список во время чтения, чтение один раз начинается заново, и страницы разных копий не смешиваются. У контрактов тоже\n· Если страницы всё же не пришли, показывается последний ответ ESI (например, ESI 504). «Обновить» сохраняет прочитанные страницы и запрашивает только недостающие\n· На персонажа читается до 200 страниц имущества (200 000 строк) вместо 60",
-    "ja": "· 修正: 資産がとても多いキャラクターで、自分の資産に「Nページ未取得」が残っていた問題。取れなかったページは残りを読み終えた後、待ち時間を長くして1ページずつ読み直し、その間は読み込み行に表示します\n· 読んでいる途中でESIが資産リストを作り直したら最初から1回読み直し、違う時点のページが混ざりません。契約も同じです\n· それでも欠けたページがあれば、ESIの最後の応答(例: ESI 504)を一緒に表示します。更新すると取得済みのページはそのままに、足りないページだけを読み直します\n· 1キャラクターで読む資産リストを60ページ(6万行)から200ページまでに増やしました",
-    "de": "· Behoben: Meine Assets zeigte bei Charakteren mit sehr großer Asset-Liste weiter „N Seiten fehlen“. Seiten, die nicht kamen, werden nach dem Rest einzeln und mit längeren Pausen erneut gelesen, und die Ladezeile zeigt das an\n· Baut ESI die Liste während des Lesens neu, beginnt das Lesen einmal von vorn, damit keine Seiten aus zwei Ständen gemischt werden. Auch bei Verträgen\n· Fehlen danach noch Seiten, steht die letzte ESI-Antwort dabei (z. B. ESI 504). Aktualisieren behält die gelesenen Seiten und fragt nur die fehlenden ab\n· Pro Charakter werden bis zu 200 Asset-Seiten (200.000 Einträge) gelesen statt 60",
-    "es": "· Corregido: Mis activos seguía mostrando «faltan N páginas» en personajes con listas de activos muy grandes. Las páginas que no llegaron se vuelven a leer una a una después del resto, con esperas más largas, y la línea de carga lo indica\n· Si ESI rehace la lista durante la lectura, esta empieza de nuevo una vez, para no mezclar páginas de dos copias distintas. También en contratos\n· Si aún faltan páginas, se muestra la última respuesta de ESI (por ejemplo ESI 504). Actualizar conserva las páginas ya leídas y solo pide las que faltan\n· Se leen hasta 200 páginas de activos (200.000 filas) por personaje, antes 60",
-    "fr": "· Corrigé : Mes biens affichait encore « N pages manquantes » pour les personnages ayant une très grande liste de biens. Les pages qui ne sont pas venues sont relues une à une après le reste, avec des attentes plus longues, et la ligne de chargement l’indique\n· Si ESI refait la liste pendant la lecture, celle-ci reprend une fois depuis le début, pour ne jamais mélanger des pages de deux versions. Contrats aussi\n· S’il manque encore des pages, la dernière réponse d’ESI s’affiche (par exemple ESI 504). Actualiser garde les pages déjà lues et ne redemande que les manquantes\n· Jusqu’à 200 pages de biens (200 000 lignes) sont lues par personnage, contre 60"
+    "ko": "· 고친 것: 큰 자산 목록에서 몇 쪽이 'ESI 401'로 빠지던 문제. ESI가 멀쩡한 로그인 토큰을 가끔 거절하는데, 이제 바로 포기하지 않고 다른 오류처럼 기다렸다가 다시 읽습니다\n· 로그인 토큰을 만료 5분 전에 미리 새로 받아, 느린 쪽을 받는 도중에 토큰이 끝나는 일이 없습니다\n· 거절이 여러 번 겹쳐도 토큰은 한 번만 새로 받습니다\n· 빠진 쪽 표시에 마우스를 올리면 ESI가 보낸 오류 문구가 함께 나옵니다",
+    "en": "· Fixed: a few pages of a large asset list went missing with \"ESI 401\". ESI now and then refuses a good login token; such a page is now waited for and read again like any other error instead of being given up at once\n· The login token is renewed 5 minutes before it runs out, so it cannot expire while a slow page is on its way\n· Several refusals at once renew the token only once\n· Hovering over the missing-pages note shows ESI's own error message",
+    "ru": "· Исправлено: несколько страниц большого списка имущества пропадали с «ESI 401». ESI иногда отклоняет исправный токен входа; теперь такая страница читается снова после паузы, как при других ошибках, а не бросается сразу\n· Токен входа обновляется за 5 минут до истечения, поэтому он не истечёт, пока идёт медленная страница\n· Несколько отказов подряд обновляют токен только один раз\n· При наведении на отметку о пропущенных страницах показывается сообщение ESI об ошибке",
+    "ja": "· 修正: 大きな資産リストの数ページが「ESI 401」で欠けていた問題。ESIは正常なログイントークンを時々断るため、そのページもすぐにあきらめず、他のエラーと同じく待ってから読み直します\n· ログイントークンを期限の5分前に更新するので、遅いページを受け取っている途中で期限が切れることはありません\n· 断りが重なってもトークンの更新は1回だけです\n· 欠けたページの表示にマウスを乗せると、ESIのエラーメッセージも出ます",
+    "de": "· Behoben: Einige Seiten großer Asset-Listen fehlten mit „ESI 401“. ESI lehnt ab und zu ein gültiges Login-Token ab; eine solche Seite wird jetzt wie bei anderen Fehlern nach einer Pause erneut gelesen, statt sofort aufgegeben zu werden\n· Das Login-Token wird 5 Minuten vor Ablauf erneuert, damit es nicht abläuft, während eine langsame Seite unterwegs ist\n· Mehrere Ablehnungen auf einmal erneuern das Token nur einmal\n· Beim Überfahren des Hinweises auf fehlende Seiten erscheint die Fehlermeldung von ESI",
+    "es": "· Corregido: algunas páginas de listas de activos grandes faltaban con «ESI 401». ESI rechaza de vez en cuando un token de inicio de sesión válido; ahora esa página se vuelve a leer tras una espera, como con otros errores, en vez de abandonarse enseguida\n· El token de inicio de sesión se renueva 5 minutos antes de caducar, para que no caduque mientras llega una página lenta\n· Varios rechazos a la vez renuevan el token una sola vez\n· Al pasar el ratón sobre el aviso de páginas que faltan se ve el mensaje de error de ESI",
+    "fr": "· Corrigé : quelques pages d’une grande liste de biens manquaient avec « ESI 401 ». ESI refuse parfois un jeton de connexion valide ; une telle page est désormais relue après une attente, comme pour les autres erreurs, au lieu d’être abandonnée aussitôt\n· Le jeton de connexion est renouvelé 5 minutes avant son expiration, pour qu’il n’expire pas pendant qu’une page lente arrive\n· Plusieurs refus à la fois ne renouvellent le jeton qu’une fois\n· Survoler la mention des pages manquantes affiche le message d’erreur d’ESI"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.8.1"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.8.2"
   }
  ],
  "report": {

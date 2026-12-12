@@ -682,7 +682,7 @@
   function asChips(chars, val) {
     return '<div class="as-chars">' + chars.map(function (c) {
       // a failure says what ESI answered, and a list read in part says so
-      return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"' + (c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages)) + '"' : '') + '><b>' + esc(c.name) + '</b> ' +
+      return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"' + (c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages) + (c.missDetail ? '\n' + c.missWhy + ': ' + c.missDetail : '')) + '"' : '') + '><b>' + esc(c.name) + '</b> ' +
         esc(c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) + (c.missWhy ? ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy) + ')' : '') : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : '')) + '</span>';
     }).join('') + '</div>';
   }
