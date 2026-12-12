@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "3.10.1",
+   "date": "2026-12-12",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.10.1",
+   "title": {
+    "ko": "내 자산: 'ESI 401'로 한 쪽이 계속 빠지던 문제 수정",
+    "en": "My assets: fixed a page that kept going missing with \"ESI 401\"",
+    "ru": "Моё имущество: исправлена страница, которая постоянно пропадала с «ESI 401»",
+    "ja": "自分の資産: 「ESI 401」で1ページが抜け続ける問題を修正",
+    "de": "Meine Assets: eine Seite, die immer wieder mit „ESI 401“ fehlte, wird jetzt gelesen",
+    "es": "Mis activos: corregida una página que seguía faltando con «ESI 401»",
+    "fr": "Mes biens : correction d’une page qui manquait sans cesse avec « ESI 401 »"
+   },
+   "text": {
+    "ko": "· 고친 것: 자산이 많은 캐릭터에서 한 쪽이 'ESI 401'로 빠지고, 다시 로그인해도 계속 같던 문제. 거절된 답을 다시 쓰지 않고 매번 ESI에 새로 물어봅니다\n· 거절된 쪽은 새 로그인 토큰으로 한 번 더 읽습니다\n· 빠진 쪽이 있으면 ESI가 보낸 오류 문구가 화면에 바로 보입니다(휴대폰에서도)",
+    "en": "· Fixed: on characters with many assets, one page went missing with \"ESI 401\" and stayed missing even after logging in again. A refused answer is no longer reused; every read asks ESI afresh\n· Refused pages are read once more with a new login token\n· When pages are missing, ESI's own error message shows on screen (on phones too)",
+    "ru": "· Исправлено: у персонажей с большим имуществом одна страница пропадала с «ESI 401» и не появлялась даже после повторного входа. Отказ больше не используется повторно, каждый раз запрос идёт в ESI заново\n· Отклонённые страницы читаются ещё раз с новым токеном входа\n· Если страницы пропали, сообщение ESI видно прямо на экране (и на телефоне)",
+    "ja": "· 修正: 資産の多いキャラクターで1ページが「ESI 401」で抜け、ログインし直しても直らなかった問題。断られた応答を使い回さず、毎回ESIに問い合わせます\n· 断られたページは新しいログイントークンでもう一度読みます\n· 抜けたページがあると、ESIのエラー文が画面にそのまま出ます(スマホでも)",
+    "de": "· Behoben: Bei Charakteren mit vielen Assets fehlte eine Seite mit „ESI 401“, auch nach erneutem Login. Eine Ablehnung wird nicht mehr wiederverwendet, jede Abfrage geht neu an ESI\n· Abgelehnte Seiten werden mit einem neuen Login-Token noch einmal gelesen\n· Fehlen Seiten, steht die Fehlermeldung von ESI direkt auf dem Bildschirm (auch auf dem Handy)",
+    "es": "· Corregido: en personajes con muchos activos faltaba una página con «ESI 401», incluso tras volver a iniciar sesión. Una respuesta rechazada ya no se reutiliza; cada lectura pregunta de nuevo a ESI\n· Las páginas rechazadas se leen otra vez con un token de inicio de sesión nuevo\n· Si faltan páginas, el mensaje de error de ESI se ve en pantalla (también en el móvil)",
+    "fr": "· Corrigé : pour les personnages avec beaucoup de biens, une page manquait avec « ESI 401 », même après une nouvelle connexion. Une réponse refusée n’est plus réutilisée, chaque lecture interroge ESI à nouveau\n· Les pages refusées sont relues avec un nouveau jeton de connexion\n· Quand des pages manquent, le message d’erreur d’ESI s’affiche à l’écran (sur téléphone aussi)"
+   }
+  },
+  {
    "v": "3.10.0",
    "date": "2026-12-12",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.10.0",
