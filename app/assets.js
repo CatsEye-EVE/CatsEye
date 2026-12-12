@@ -17,9 +17,10 @@
   var CON_SCOPE = 'esi-contracts.read_character_contracts.v1';
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/sso.js
   var TTL = 5 * 60e3, PRICE_TTL = 3600e3, ST_KEY = 'wcmap:structs', ST_OK = 7 * 864e5, ST_BAD = 864e5, ST_MAX = 60, ST_KEEP = 400;
-  var PAGES_MAX = 60, PAR = 3, SAFE_LOC = 2004, SAFE_FLAG = 'AssetSafety', PAGE_MS = 45000, RETRY = [1500, 4000];
+  var PAGES_MAX = 60, PAR = 3, SAFE_LOC = 2004, SAFE_FLAG = 'AssetSafety', PAGE_MS = 120000, RETRY = [2000, 5000, 10000, 20000, 30000], WAIT_MAX = 65000;
   var api = null, subs = [], last = null, run = null, runKey = '', wal = null, walRun = null, walKey = '';
   var prices = null, pricesAt = 0, priceReq = null, nameOf = {}, nameReq = null, con = null, conRun = null, conKey = '', conItems = {};
+  var prog = {};   // job ('assets', 'contracts') -> {total, done, retry, since}: pages read so far, for the loading line
 
   function sso() { return api && api.sso ? api.sso() : null; }
   function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
@@ -37,23 +38,30 @@
     for (var j = 0; j < Math.min(n, jobs.length); j++) w.push(next());
     return Promise.all(w).then(function () { return out; });
   }
-  // one ESI read, tried again after a server error, a timeout or a lost connection (large asset lists are slow to build)
-  function again(A, path, id) {
+  function progNew(job) { prog[job] = { total: 0, done: 0, retry: 0, since: Date.now() }; }
+  // one ESI read, tried again after a server error, a timeout or a lost connection. ESI builds a large asset list
+  // slowly, so a page may take up to PAGE_MS and is tried five more times over about a minute, longer when ESI says
+  // when to come back (Retry-After, or the error limit's reset when few errors are left)
+  function again(A, path, id, job) {
     var k = 0;
     function go() {
       return A.esi(path, { char: id, timeout: PAGE_MS }).catch(function (e) {
         var st = e && e.status, soft = !st || st >= 500 || st === 420 || st === 429;
         if (!soft || (e && e.message === 'login') || k >= RETRY.length) throw e;
-        return new Promise(function (ok) { setTimeout(ok, RETRY[k++]); }).then(go);
+        if (job && prog[job]) prog[job].retry++;
+        var ms = Math.min(WAIT_MAX, Math.max(RETRY[k++], +(e && e.wait) || 0));
+        return new Promise(function (ok) { setTimeout(ok, ms); }).then(go);
       });
     }
     return go();
   }
   // every page of a list; a page that still fails is left out and counted in .missed (the first page must come)
-  function pages(A, path, id) {
-    return again(A, path, id).then(function (r) {
+  function pages(A, path, id, job) {
+    var P = job && prog[job];
+    return again(A, path, id, job).then(function (r) {
       var n = Math.min(+r.pages || 1, PAGES_MAX), rest = [];
-      for (var p = 2; p <= n; p++) rest.push(function (p) { return function () { return again(A, path + '?page=' + p, id).then(function (x) { return x.body; }); }; }(p));
+      if (P) { P.total += n; P.done++; }
+      for (var p = 2; p <= n; p++) rest.push(function (p) { return function () { return again(A, path + '?page=' + p, id, job).then(function (x) { if (P) P.done++; return x.body; }); }; }(p));
       return pool(rest, PAR).then(function (more) {
         var all = Array.isArray(r.body) ? r.body.slice() : [], missed = 0;
         more.forEach(function (b) { if (b && b.err) { if (b.err.message === 'login') throw b.err; missed++; } else if (Array.isArray(b)) all = all.concat(b); });
@@ -188,6 +196,7 @@
     if (run && runKey === key) return run;   // a read started before a login is not this one
     var my;
     runKey = key;
+    progNew('assets');
     my = run = Promise.all([api.stations(), loadPrices().catch(function () { return null; })]).then(function (pre) {
       return pool(A.chars().map(function (c) {
         return function () {
@@ -196,7 +205,7 @@
           // open orders: items on sell orders are out of the hangar, buy orders hold ISK in escrow
           var ord = A.has(ORD_SCOPE, c.id) ? A.esi('/characters/' + c.id + '/orders/', { char: c.id })
             .then(function (r) { return Array.isArray(r.body) ? r.body : []; }, function () { return []; }) : Promise.resolve([]);
-          return Promise.all([pages(A, '/characters/' + c.id + '/assets/', c.id), ord]).then(function (x) { return { c: c, state: 'ok', rows: x[0], orders: x[1] }; },
+          return Promise.all([pages(A, '/characters/' + c.id + '/assets/', c.id, 'assets'), ord]).then(function (x) { return { c: c, state: 'ok', rows: x[0], orders: x[1] }; },
             function (e) { return { c: c, state: e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err', why: why(e) }; });
         };
       }), 2).then(function (res) {
@@ -222,7 +231,7 @@
       return function () {
         var ch = { id: c.id, name: c.name, state: charState(A, c, SCOPES[1]), balance: null };
         if (ch.state !== 'ok') return ch;
-        return Promise.all([A.esi('/characters/' + c.id + '/wallet/', { char: c.id }), A.esi('/characters/' + c.id + '/wallet/transactions/', { char: c.id })])
+        return Promise.all([again(A, '/characters/' + c.id + '/wallet/', c.id), again(A, '/characters/' + c.id + '/wallet/transactions/', c.id)])
           .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; return ch; },
             function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; ch.why = why(e); return ch; });
       };
@@ -261,11 +270,12 @@
     if (conRun && conKey === key) return conRun;
     var my;
     conKey = key;
+    progNew('contracts');
     my = conRun = pool(A.chars().map(function (c) {
       return function () {
         var ch = { id: c.id, name: c.name, state: charState(A, c, CON_SCOPE), n: 0 };
         if (ch.state !== 'ok') return ch;
-        return pages(A, '/characters/' + c.id + '/contracts/', c.id).then(function (rows) { ch.rows = rows; ch.missed = rows.missed; ch.pages = rows.pages; return ch; },
+        return pages(A, '/characters/' + c.id + '/contracts/', c.id, 'contracts').then(function (rows) { ch.rows = rows; ch.missed = rows.missed; ch.pages = rows.pages; return ch; },
           function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; ch.why = why(e); return ch; });
       };
     }), 2).then(function (chars) {
@@ -334,6 +344,7 @@
   root.WCAssets = {
     SCOPES: SCOPES, CON_SCOPE: CON_SCOPE, init: init, load: load, key: function () { var A = sso(); return A ? idsKey(A) : ''; }, wallet: wallet, names: names, missing: missing, grant: grant,
     contracts: contracts, contractItems: contractItems, grantContracts: grantContracts,
+    progress: function (job) { var p = prog[job]; return p ? { total: p.total, done: p.done, retry: p.retry, ms: Date.now() - p.since } : null; },
     last: function () { return fresh(last) ? last : null; }, structName: structName,
     on: function (f) { subs.push(f); },
     gather: gather, finish: finish, placeKind: placeKind

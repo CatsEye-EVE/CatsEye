@@ -713,11 +713,24 @@
   }
   function openAssets(sysId) { asF.sys = +sysId || 0; asF.q = ''; asF.safe = false; if (pageKey() === 'b:assets') renderPage(); else goPage('b:assets'); }
 
+  // while a list loads: the pages read so far, and once it runs long or ESI had to be asked again, a note that we keep waiting
+  var asWaitT = 0;
+  function asLoadingHtml(title) { return asHead(title, t('mkt.loading')) + '<p class="mnote" id="asSlow" hidden>' + esc(t('as.slow')) + '</p><span id="asLoading" hidden></span>'; }
+  function asWait(job) {
+    clearInterval(asWaitT);
+    var tok = st.token;
+    asWaitT = setInterval(function () {
+      var p = window.WCAssets.progress ? window.WCAssets.progress(job) : null, sub = document.querySelector('#mmain .msub'), n = $('asSlow');
+      if (tok !== st.token || !p || !sub || !$('asLoading')) { clearInterval(asWaitT); return; }
+      sub.textContent = t('mkt.loading') + (p.total > 1 ? ' · ' + t('as.prog', Math.min(p.done, p.total), p.total) : '');
+      if (n) n.hidden = !(p.retry || p.ms > 15000);
+    }, 1000);
+  }
   var asPressed = 0;
   function renderAssets(force) {
     var main = $('mmain'), tok = st.token;
     if (!asOk() || !asChars().length) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')) + qTip(t('as.note')); return; }
-    if (!asSum || force) main.innerHTML = asHead(t('as.title'), t('mkt.loading'));
+    if (!asSum || force) { main.innerHTML = asLoadingHtml(t('as.title')); asWait('assets'); }
     else paintAssets();
     asWalErr = false;
     window.WCAssets.load(force).then(function (sum) { if (tok !== st.token) return; asSum = sum; asRecord(); paintAssets(); },
@@ -1114,7 +1127,7 @@
   function renderContracts(force) {
     var main = $('mmain'), tok = st.token;
     if (!asOk() || !asChars().length) { main.innerHTML = asHead(t('ct.title'), t('as.noLogin')) + qTip(t('ct.note')); return; }
-    if (!ctSum || force) main.innerHTML = asHead(t('ct.title'), t('mkt.loading'));
+    if (!ctSum || force) { main.innerHTML = asLoadingHtml(t('ct.title')); asWait('contracts'); }
     else paintContracts();
     if (force) { ctItems = {}; }
     window.WCAssets.contracts(force).then(function (c) {

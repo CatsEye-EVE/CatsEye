@@ -187,7 +187,13 @@
         if (r.status === 401 && !again) { delete tok[id]; return go(true); }
         var exp = Date.parse(r.headers.get('expires') || '') || Date.now() + 30000, pages = +r.headers.get('x-pages') || 1;
         if (r.status === 304 && hit) { hit.expires = exp; return { body: hit.body, expires: exp, pages: hit.pages }; }
-        if (!r.ok) { var e = new Error('ESI ' + r.status); e.status = r.status; throw e; }
+        if (!r.ok) {
+          var e = new Error('ESI ' + r.status); e.status = r.status;
+          // how long ESI asks us to hold off (Retry-After, or the error limit's reset when few errors are left)
+          var ra = +r.headers.get('retry-after') || 0, left = r.headers.get('x-esi-error-limit-remain'), reset = +r.headers.get('x-esi-error-limit-reset') || 0;
+          e.wait = Math.max(ra, left != null && +left < 20 ? reset : 0) * 1000;
+          throw e;
+        }
         if (r.status === 204) return { body: null, expires: exp, pages: 1 };
         return r.json().then(function (body) {
           if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp, pages: pages };
