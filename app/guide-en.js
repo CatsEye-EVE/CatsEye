@@ -138,7 +138,7 @@
     { id: 'chain', h: 'Wormhole chain (alpha)',
       steps: [
         'The <b>Chain</b> tab at the top is in alpha testing. Its screen and storage may change, so save important chains to a file with <b>Export</b>.',
-        'Log in and switch on <b>Auto record</b>: whenever an online character jumps through a wormhole, the system and the link join the chain within 10 seconds. To build it by hand, search a system name and add it, then right-click a system (long press on a phone) and pick <b>Link to…</b>.',
+        'Log in and switch on <b>Auto record</b>: whenever an online character jumps through a wormhole, the system and the link join the chain within 10 seconds. To build it by hand, search a system name and add it (or right-click an empty spot on the board to put one there), then right-click a system (long press on a phone) and pick <b>Link to…</b>.',
         'Click a system to see its class, effect, statics and recent kills and jumps on the right (at the bottom on a phone). Copy the probe scanner list in game with Ctrl+A, Ctrl+C and paste it to add signatures; pasting again removes the ones that are gone. Hover the coloured effect square on a system to see the effect\'s numbers; the system window on the right always shows them.',
         'Click a link to note the wormhole type, ship size, mass and end of life (EOL). When you pick the type, the system\'s statics come first.',
         'The right-click menu has <b>Rename</b>, so J213429 can be called "Cat House", plus <b>Home</b> and <b>Lock</b>. A locked system stays put, survives expiry cleanup and <b>Clear all</b>, and cannot be deleted.',

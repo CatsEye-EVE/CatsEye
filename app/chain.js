@@ -54,6 +54,22 @@
     for (var k = 0; k < KINDS.length; k++) if (KIND_WORDS[KINDS[k]].some(function (x) { return low(x) === w; })) return KINDS[k];
     return '';
   }
+  // where a system added by a right-click on the empty board goes: centred on the point, on the grid,
+  // and moved down a row at a time while it would cover another system
+  function spotAt(wx, wy, others) {
+    var x = snap(wx - NODE_W / 2), y = snap(wy - NODE_H / 2);
+    while ((others || []).some(function (o) { return Math.abs(o.x - x) < NODE_W && Math.abs(o.y - y) < NODE_H + 8; })) y += ROW_H;
+    return { x: x, y: y };
+  }
+  // a right-click on the empty board: the right button also pans, so its menu opens only for a click that did not move.
+  // Windows sends contextmenu after the button comes up, macOS and Linux when it goes down.
+  // pan: the pan in progress or null; last: {t, moved} from the last right-button release; t: now in ms.
+  // 'defer': wait for the button to come up; 'open': open now; 'skip': it was a drag, or a finger is panning
+  function boardCtx(pan, last, t) {
+    if (pan) return pan.right ? 'defer' : 'skip';
+    if (last && t - last.t < 800 && last.moved) return 'skip';
+    return 'open';
+  }
   // probe scanner list (Ctrl+A, Ctrl+C): id, group, type, name, signal, distance; tabs, or runs of spaces after chat
   function parseSigs(text) {
     var out = [], seen = {};
@@ -134,7 +150,7 @@
   // ---------- state ----------
   var api = null, built = false, shown = false, wh = null, whReq = null, whById = {}, whTypes = {};
   var ch = { n: [], l: [], g: {} };
-  var sel = null, connectFrom = 0, drag = null, pan = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = 1, worldW = 0, worldH = 0;
+  var sel = null, connectFrom = 0, drag = null, pan = null, lastRight = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = 1, worldW = 0, worldH = 0;
   var multi = [], box = null, spaceDown = false, undoSnap = null, tickTimer = 0;   // multi: systems picked together (two or more)
   var share = { on: false, timer: 0, beat: 0, seen: {}, wait: {}, offer: '' };
   var chars = {}, pollTimer = 0, autoOn = true, kills = { at: 0, k: {}, j: {} }, killReq = null;
@@ -401,10 +417,11 @@
     }
     return { x: snap(x), y: snap(y) };
   }
-  function addNode(id, near) {
+  // at: {x, y} to put it there instead of beside near
+  function addNode(id, near, at) {
     var n = node(id);
     if (n) return n;
-    var p = spot(near, id);
+    var p = at || spot(near, id);
     n = { s: id, x: p.x, y: p.y, k: '', st: '', h: ch.n.length ? 0 : 1, lk: 0, c: '', t: now() };
     ch.n.push(n);
     if (ch.n.length > MAX_NODES) dropOldest();
@@ -885,6 +902,10 @@
       items = [['connect', t('ch.connect')], ['rename', t('ch.rename')]].concat(n.h ? [] : [['home', t('ch.home')]])
         .concat([['lock', t(n.lk ? 'ch.unlock' : 'ch.lock')]]).concat(isJ(what.id) ? [] : [['map', t('ch.onMap')]]).concat(n.lk ? [] : [['delnode', t('ch.del')]]);
       tags = tagRow(n.c, false);
+    } else if (what.k === 'b') {   // the empty board: type a system to put at the clicked spot
+      head = '<div class="ch-mh">' + esc(t('ch.addHere')) + '</div><form class="ch-madd" id="chMenuAdd">' +
+        '<input id="chMenuIn" list="chMenuList" autocomplete="off" spellcheck="false" placeholder="' + esc(t('ch.addPh')) + '" aria-label="' + esc(t('ch.addPh')) + '">' +
+        '<datalist id="chMenuList"></datalist><button type="submit">' + esc(t('ch.add')) + '</button></form>';
     } else {
       var l = link(what.id);
       if (!l) return;
@@ -902,7 +923,17 @@
     var bd = $('chBoard'), b = bd.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
     m.style.left = bd.scrollLeft + Math.max(4, Math.min(x - b.left, bd.clientWidth - w - 4)) + 'px';
     m.style.top = bd.scrollTop + Math.max(4, Math.min(y - b.top, bd.clientHeight - h - 4)) + 'px';
-    m.querySelector('button').focus({ preventScroll: true });
+    (what.k === 'b' ? $('chMenuIn') : m.querySelector('button')).focus({ preventScroll: true });
+  }
+  function boardAt(cx, cy) { var w = worldPt(cx, cy); return { k: 'b', x: w.x, y: w.y }; }
+  // the menu's box on the empty board: add the typed system at the clicked spot; one already in the chain is shown where it is
+  function addAt(what, q) {
+    var id = findExact(q), t = api.t;
+    if (!id) { say(t('ch.notFound', String(q || '').trim())); return false; }
+    if (!node(id)) { addNode(id, 0, spotAt(what.x, what.y, ch.n)); store(); }
+    select({ k: 'n', id: id });
+    scrollTo(id);
+    return true;
   }
   function sameTag(list) { var c = list.length ? list[0].c || '' : ''; return list.every(function (o) { return (o.c || '') === c; }) ? c : null; }
   function setTag(what, c) {
@@ -1050,7 +1081,7 @@
     }
     // right or middle button on the empty board, or Space held: pan
     if (mouse && (e.button === 1 || (e.button === 2 && !el && !lk) || (e.button === 0 && spaceDown))) {
-      pan = { link: '', sx: e.clientX, sy: e.clientY, l: b.scrollLeft, t: b.scrollTop, moved: false, hand: true };
+      pan = { link: '', sx: e.clientX, sy: e.clientY, l: b.scrollLeft, t: b.scrollTop, moved: false, hand: true, right: e.button === 2 };
       b.classList.add('panning');
       b.setPointerCapture(e.pointerId);
       e.preventDefault();
@@ -1158,6 +1189,14 @@
     }
     if (pan) {
       var p = pan; pan = null;
+      if (p.right) {   // a right click that did not move opens the menu to add a system there (see boardCtx)
+        lastRight = { t: Date.now(), moved: p.moved || e.type === 'pointercancel' };
+        if (lastRight.moved) return;
+        if (p.ctx) { lastRight = null; openMenu(p.sx, p.sy, boardAt(p.sx, p.sy)); return; }
+        var mine = lastRight;   // no contextmenu came after the button (some shells drop it): open the menu anyway
+        setTimeout(function () { if (lastRight === mine) { lastRight = null; openMenu(p.sx, p.sy, boardAt(p.sx, p.sy)); } }, 250);
+        return;
+      }
       if (e.type === 'pointercancel' || p.moved || p.hand) return;
       if (p.link) { select({ k: 'l', id: p.link }); return; }
       if (connectFrom) { connectFrom = 0; render(); } else if (sel || multi.length) select(null);
@@ -1198,8 +1237,18 @@
   }
   function onContext(e) {
     var el = e.target.closest('.ch-node'), lk = e.target.closest('[data-l]');
-    e.preventDefault();   // the empty board: the right button pans
-    if (!el && !lk) return;
+    e.preventDefault();
+    if (!el && !lk) {   // the empty board: a right click adds a system there, a right drag pans
+      if (box || drag || pinch) return;
+      var how = boardCtx(pan, lastRight, Date.now());
+      lastRight = null;
+      if (how === 'defer') { pan.ctx = true; return; }
+      if (how === 'skip') return;
+      var x = e.clientX, y = e.clientY;
+      if (!x && !y) { var r = $('chBoard').getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 3; }   // the menu key
+      openMenu(x, y, boardAt(x, y));
+      return;
+    }
     drag = null; pan = null; box = null;
     var id = el ? +el.dataset.s : 0;
     if (el && multi.indexOf(id) < 0 && multi.length) { multi = []; render(); }
@@ -1236,8 +1285,8 @@
     if (top) b.scrollTop = Math.max(0, y - Math.min(h * 0.2, 60));
     else if (y < b.scrollTop || y + nh > b.scrollTop + h) b.scrollTop = Math.max(0, y - h / 2 + nh / 2);
   }
-  function suggest() {
-    var inp = $('chAdd'), dl = $('chAddList');
+  function suggest(inp, dl) {
+    inp = inp || $('chAdd'); dl = dl || $('chAddList');
     dl.innerHTML = findSys(inp.value).map(function (id) { return '<option value="' + esc(sysName(id)) + '"></option>'; }).join('');
   }
   function exportJson() {
@@ -1315,6 +1364,12 @@
       closeMenu();
       if (x.dataset.tag) setTag(what, x.dataset.tag); else act(x.dataset.act, what);
     });
+    $('chMenu').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var what = menuFor;
+      if (what && what.k === 'b' && addAt(what, $('chMenuIn').value)) closeMenu();
+    });
+    $('chMenu').addEventListener('input', function (e) { if (e.target.id === 'chMenuIn') suggest(e.target, $('chMenuList')); });
     $('chMsg').addEventListener('click', function (e) { if (e.target.closest('[data-undo]')) undo(); });
     document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('#chMenu')) closeMenu(); }, true);
     document.addEventListener('keydown', function (e) {
@@ -1337,7 +1392,7 @@
     var spaceUp = function () { spaceDown = false; if (built) $('chBoard').classList.remove('grab'); };
     document.addEventListener('keyup', function (e) { if (e.key === ' ') spaceUp(); });
     root.addEventListener('blur', spaceUp);
-    $('chAdd').addEventListener('input', suggest);
+    $('chAdd').addEventListener('input', function () { suggest(); });
     $('chAdd').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addTyped(e.shiftKey || !!(sel && sel.k === 'n')); } });
     $('chAddBtn').addEventListener('click', function () { addTyped(false); });
     $('chLinkTo').addEventListener('click', function () { addTyped(true); });
@@ -1546,7 +1601,8 @@
     label: function (id) { return label(+id); },
     // pure helpers for the tests
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
-    mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID
+    mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx,
+    NODE_W: NODE_W, NODE_H: NODE_H
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCChain;
 })(typeof window !== 'undefined' ? window : globalThis);
