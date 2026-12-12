@@ -17,10 +17,11 @@
   var CON_SCOPE = 'esi-contracts.read_character_contracts.v1';
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/sso.js
   var TTL = 5 * 60e3, PRICE_TTL = 3600e3, ST_KEY = 'wcmap:structs', ST_OK = 7 * 864e5, ST_BAD = 864e5, ST_MAX = 60, ST_KEEP = 400;
-  var PAGES_MAX = 60, PAR = 3, SAFE_LOC = 2004, SAFE_FLAG = 'AssetSafety', PAGE_MS = 120000, RETRY = [2000, 5000, 10000, 20000, 30000], WAIT_MAX = 65000;
+  var PAGES_MAX = 200, PAR = 3, SAFE_LOC = 2004, SAFE_FLAG = 'AssetSafety', PAGE_MS = 120000, RETRY = [2000, 5000, 10000, 20000, 30000], WAIT_MAX = 65000;
+  var RETRY_LATE = [10000, 30000, 60000], LATE_GAP = 5000;
   var api = null, subs = [], last = null, run = null, runKey = '', wal = null, walRun = null, walKey = '';
   var prices = null, pricesAt = 0, priceReq = null, nameOf = {}, nameReq = null, con = null, conRun = null, conKey = '', conItems = {};
-  var prog = {};   // job ('assets', 'contracts') -> {total, done, retry, since}: pages read so far, for the loading line
+  var prog = {};   // job ('assets', 'contracts') -> {total, done, retry, late, since}: pages read so far, for the loading line
 
   function sso() { return api && api.sso ? api.sso() : null; }
   function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
@@ -38,37 +39,68 @@
     for (var j = 0; j < Math.min(n, jobs.length); j++) w.push(next());
     return Promise.all(w).then(function () { return out; });
   }
-  function progNew(job) { prog[job] = { total: 0, done: 0, retry: 0, since: Date.now() }; }
+  function progNew(job) { prog[job] = { total: 0, done: 0, retry: 0, late: 0, since: Date.now() }; }
+  function pause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   // one ESI read, tried again after a server error, a timeout or a lost connection. ESI builds a large asset list
   // slowly, so a page may take up to PAGE_MS and is tried five more times over about a minute, longer when ESI says
-  // when to come back (Retry-After, or the error limit's reset when few errors are left)
-  function again(A, path, id, job) {
-    var k = 0;
+  // when to come back (Retry-After, or the error limit's reset when few errors are left). late: the second try of
+  // a page that failed all that, with longer waits
+  function again(A, path, id, job, late) {
+    var k = 0, R = late ? RETRY_LATE : RETRY;
     function go() {
       return A.esi(path, { char: id, timeout: PAGE_MS }).catch(function (e) {
         var st = e && e.status, soft = !st || st >= 500 || st === 420 || st === 429;
-        if (!soft || (e && e.message === 'login') || k >= RETRY.length) throw e;
+        if (!soft || (e && e.message === 'login') || k >= R.length) throw e;
         if (job && prog[job]) prog[job].retry++;
-        var ms = Math.min(WAIT_MAX, Math.max(RETRY[k++], +(e && e.wait) || 0));
-        return new Promise(function (ok) { setTimeout(ok, ms); }).then(go);
+        return pause(Math.min(WAIT_MAX, Math.max(R[k++], +(e && e.wait) || 0))).then(go);
       });
     }
     return go();
   }
-  // every page of a list; a page that still fails is left out and counted in .missed (the first page must come)
-  function pages(A, path, id, job) {
+  // every page of a list (the first page must come). The pages are read PAR at a time; those that still fail are
+  // read again one by one after a pause, since a long list often fails only while ESI is busy with the rest of it.
+  // All pages must come from one copy of the list, and each copy has its own Expires: when the list changed during
+  // the read (another Expires, or a page past the new end) the read starts over, once. A page that never comes is
+  // left out and counted in .missed, with ESI's last answer in .why; so are pages past PAGES_MAX
+  function pages(A, path, id, job, redo) {
     var P = job && prog[job];
     return again(A, path, id, job).then(function (r) {
-      var n = Math.min(+r.pages || 1, PAGES_MAX), rest = [];
+      var all = +r.pages || 1, n = Math.min(all, PAGES_MAX), got = [r.body], bad = [], moved = false, last = null, mine = 1;
       if (P) { P.total += n; P.done++; }
-      for (var p = 2; p <= n; p++) rest.push(function (p) { return function () { return again(A, path + '?page=' + p, id, job).then(function (x) { if (P) P.done++; return x.body; }); }; }(p));
-      return pool(rest, PAR).then(function (more) {
-        var all = Array.isArray(r.body) ? r.body.slice() : [], missed = 0;
-        more.forEach(function (b) { if (b && b.err) { if (b.err.message === 'login') throw b.err; missed++; } else if (Array.isArray(b)) all = all.concat(b); });
-        all.expires = r.expires;   // ESI gives the same list until then
-        all.missed = missed;
-        all.pages = n;
-        return all;
+      function read(p, late) {
+        return function () {
+          return again(A, path + '?page=' + p, id, job, late).then(function (x) {
+            if (x.expires && r.expires && Math.abs(x.expires - r.expires) > 60e3) moved = true;
+            got[p - 1] = x.body; mine++;
+            if (P) P.done++;
+          }, function (e) {
+            if (e && e.message === 'login') throw e;
+            if (e && e.status === 404) moved = true;   // the list got shorter
+            last = e; bad.push(p);
+          }).then(function () { if (late && P) P.late--; });
+        };
+      }
+      function login(out) { out.forEach(function (o) { if (o && o.err) throw o.err; }); }
+      var first = [];
+      for (var p = 2; p <= n; p++) first.push(read(p, false));
+      return pool(first, PAR).then(function (out) {
+        login(out);
+        if (!bad.length || (moved && !redo)) return;
+        var late = bad.splice(0).sort(function (a, b) { return a - b; });
+        if (P) P.late += late.length;
+        return pause(LATE_GAP).then(function () { return pool(late.map(function (p) { return read(p, true); }), 1); }).then(login);
+      }).then(function () {
+        if (moved && !redo) {
+          if (P) { P.total -= n; P.done -= mine; }
+          return pages(A, path, id, job, true);
+        }
+        var rows = [];
+        got.forEach(function (b) { if (Array.isArray(b)) rows = rows.concat(b); });
+        rows.expires = r.expires;   // ESI gives the same list until then
+        rows.missed = bad.length + all - n;
+        rows.pages = all;
+        rows.why = bad.length ? why(last) : all > n ? 'max' : '';
+        return rows;
       });
     });
   }
@@ -125,7 +157,7 @@
     var places = {}, need = {}, out = { at: Date.now(), chars: [], places: [], bySys: {}, total: 0, escrow: 0, priced: !!pr };
     pr = pr || {};
     res.forEach(function (r) {
-      var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0, escrow: 0, why: r.why || '', missed: r.rows ? r.rows.missed || 0 : 0, pages: r.rows ? r.rows.pages || 1 : 0 };
+      var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0, escrow: 0, why: r.why || '', missed: r.rows ? r.rows.missed || 0 : 0, missWhy: r.rows ? r.rows.why || '' : '', pages: r.rows ? r.rows.pages || 1 : 0 };
       out.chars.push(ch);
       if (r.state !== 'ok') return;
       var byItem = {};
@@ -275,7 +307,7 @@
       return function () {
         var ch = { id: c.id, name: c.name, state: charState(A, c, CON_SCOPE), n: 0 };
         if (ch.state !== 'ok') return ch;
-        return pages(A, '/characters/' + c.id + '/contracts/', c.id, 'contracts').then(function (rows) { ch.rows = rows; ch.missed = rows.missed; ch.pages = rows.pages; return ch; },
+        return pages(A, '/characters/' + c.id + '/contracts/', c.id, 'contracts').then(function (rows) { ch.rows = rows; ch.missed = rows.missed; ch.missWhy = rows.why; ch.pages = rows.pages; return ch; },
           function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; ch.why = why(e); return ch; });
       };
     }), 2).then(function (chars) {
@@ -342,9 +374,9 @@
   }
 
   root.WCAssets = {
-    SCOPES: SCOPES, CON_SCOPE: CON_SCOPE, init: init, load: load, key: function () { var A = sso(); return A ? idsKey(A) : ''; }, wallet: wallet, names: names, missing: missing, grant: grant,
+    SCOPES: SCOPES, CON_SCOPE: CON_SCOPE, PAGES_MAX: PAGES_MAX, init: init, load: load, key: function () { var A = sso(); return A ? idsKey(A) : ''; }, wallet: wallet, names: names, missing: missing, grant: grant,
     contracts: contracts, contractItems: contractItems, grantContracts: grantContracts,
-    progress: function (job) { var p = prog[job]; return p ? { total: p.total, done: p.done, retry: p.retry, ms: Date.now() - p.since } : null; },
+    progress: function (job) { var p = prog[job]; return p ? { total: p.total, done: p.done, retry: p.retry, late: p.late, ms: Date.now() - p.since } : null; },
     last: function () { return fresh(last) ? last : null; }, structName: structName,
     on: function (f) { subs.push(f); },
     gather: gather, finish: finish, placeKind: placeKind

@@ -683,7 +683,7 @@
     return '<div class="as-chars">' + chars.map(function (c) {
       // a failure says what ESI answered, and a list read in part says so
       return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"' + (c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages)) + '"' : '') + '><b>' + esc(c.name) + '</b> ' +
-        esc(c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : '')) + '</span>';
+        esc(c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) + (c.missWhy ? ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy) + ')' : '') : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : '')) + '</span>';
     }).join('') + '</div>';
   }
   function typeLabel(type) {
@@ -722,7 +722,7 @@
     asWaitT = setInterval(function () {
       var p = window.WCAssets.progress ? window.WCAssets.progress(job) : null, sub = document.querySelector('#mmain .msub'), n = $('asSlow');
       if (tok !== st.token || !p || !sub || !$('asLoading')) { clearInterval(asWaitT); return; }
-      sub.textContent = t('mkt.loading') + (p.total > 1 ? ' · ' + t('as.prog', Math.min(p.done, p.total), p.total) : '');
+      sub.textContent = t('mkt.loading') + (p.total > 1 ? ' · ' + t('as.prog', Math.min(p.done, p.total), p.total) : '') + (p.late > 0 ? ' · ' + t('as.late', p.late) : '');
       if (n) n.hidden = !(p.retry || p.ms > 15000);
     }, 1000);
   }
