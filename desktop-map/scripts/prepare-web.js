@@ -1,4 +1,5 @@
-// copy the page and its data into web/ for packaging
+// copy the page and its data into web/ for packaging; the page scripts (app/*.js) are minified there
+// (tools/minify.js), the data files are not. --plain keeps them readable, for npm start.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -20,3 +21,10 @@ for (const f of files) {
 }
 for (const d of dirs) fs.cpSync(path.join(root, d), path.join(web, d), { recursive: true });
 console.log('web/ ready:', files.length, 'files and', dirs.join(', '));
+
+if (!process.argv.includes('--plain')) {
+  const scripts = files.filter((f) => /^app\/[^/]+\.js$/.test(f)).map((f) => path.join(web, f));
+  require(path.join(root, 'tools', 'minify.js')).minifyFiles(scripts).then((r) => {
+    console.log(`web/ scripts minified: ${r.files} files, ${(r.before / 1024).toFixed(0)} KB -> ${(r.after / 1024).toFixed(0)} KB`);
+  }, (e) => { console.error('minify failed: ' + e.message); process.exit(1); });
+}
