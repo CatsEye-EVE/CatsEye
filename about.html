@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noai, noimageai">
+<!-- what the page may load and run; pages.yml rewrites the script hashes (this page has no inline script) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#151618">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="app/manifest.webmanifest">
+<!-- head -->
+<title>Cat's Eye: EVE Online map and navigation</title>
+<link rel="stylesheet" href="app/fonts.css">
+<style>
+  /* same themes as the map and the guide (app/theme.js sets data-theme / data-accent on <html>) */
+  :root {
+    --bg: #101112; --win: #18191b; --win2: #1c1d20; --sunk: #141517; --bar: rgba(22, 23, 25, 0.96); --line: #2c2d30; --line2: #3d3f43;
+    --text: #e4e2de; --muted: #a09d97; --dim: #6e6b66; --ink: #f0eeea; --link: #8db7e3; --data: #6ea8dc; --amber: #d39a45;
+    --accent-base: #e9e6e1; --accent: var(--accent-base); --caps: none; --track: 0;
+    --ui: "IBM Plex Sans", "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    --wide: "Saira Semi Condensed", "IBM Plex Sans KR", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  html[data-theme="classic"] {
+    --bg: #05070a; --win: #0b1014; --win2: #0d1318; --sunk: #070a0d; --bar: rgba(8, 11, 14, 0.96); --line: #1d2a33; --line2: #2a3a45;
+    --text: #d7e2e7; --muted: #8ea3ad; --dim: #66787f; --ink: #eef4f7; --link: var(--accent); --accent-base: #4fb8d4; --caps: uppercase; --track: 1;
+  }
+  html[data-theme="light"] {
+    --bg: #eceae5; --win: #f9f8f5; --win2: #f4f3ef; --sunk: #e8e6e1; --bar: rgba(244, 243, 239, 0.96); --line: #d4d1ca; --line2: #bdb9b1;
+    --text: #2a2926; --muted: #625e57; --dim: #75716a; --ink: #161513; --link: #2b4d75; --data: #2d69b0; --amber: #9a6812;
+    --accent-base: #2f2e2b; color-scheme: light;
+  }
+  html[data-accent="amarr"] { --accent: #d2a64c; }
+  html[data-accent="caldari"] { --accent: #5f9fe6; }
+  html[data-accent="gallente"] { --accent: #45b48f; }
+  html[data-accent="minmatar"] { --accent: #c86c4c; }
+  * { box-sizing: border-box; }
+  html[lang="ko"] body { word-break: keep-all; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 var(--ui); -webkit-text-size-adjust: 100%; }
+  a { color: var(--link); }
+  .a-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 18px; background: var(--bar); border-bottom: 1px solid var(--line); }
+  .a-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+  .a-brand img { width: 40px; height: 21px; }
+  .a-brand b { font-weight: 700; font-size: 15px; }
+  .a-ver { font-size: 12px; color: var(--muted); border: 1px solid var(--line2); padding: 0 6px; }
+  .a-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .a-end label { font-size: 12px; color: var(--muted); }
+  .a-end > a:not(.btn) { font-size: 14px; }
+  select { font: inherit; font-size: 14px; color: var(--text); background: var(--sunk); border: 1px solid var(--line2); padding: 4px 6px; border-radius: 2px; }
+  .btn { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .btn.sub { border-color: var(--line2); background: var(--win2); }
+  .a-end .btn { height: 30px; padding: 0 12px; font-size: 13px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 22px 40px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; padding: 56px 0 48px; }
+  .mark { display: flex; align-items: center; gap: 16px; }
+  .mark img { width: 72px; height: 72px; border-radius: 16px; }
+  .mark b { font: 700 34px/1 var(--wide); letter-spacing: 0.24em; color: var(--ink); }
+  .mark small { display: block; margin-top: 8px; font: 600 11px/1 var(--wide); letter-spacing: 0.28em; color: var(--muted); }
+  .hero h1 { margin: 28px 0 6px; font-size: 40px; line-height: 1.15; color: var(--ink); }
+  .hero .sub { margin: 0 0 16px; font-size: 19px; color: var(--data); }
+  .hero p { color: var(--text); }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .shot { display: block; width: 100%; height: auto; border: 1px solid var(--line2); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); background: #000; }
+  h2 { margin: 48px 0 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--line2); padding-bottom: 6px; }
+  .feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .feat { display: block; border: 1px solid var(--line); background: var(--win); text-decoration: none; color: var(--ink); }
+  .feat:hover { border-color: var(--accent); }
+  .feat img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border-bottom: 1px solid var(--line); background: #000; }
+  .feat span { display: block; padding: 10px 12px 12px; font-weight: 600; font-size: 15px; line-height: 1.35; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .box { border: 1px solid var(--line); background: var(--win); padding: 18px 20px; }
+  .box h3 { margin: 0 0 6px; font-size: 18px; color: var(--ink); }
+  .box p { margin: 0 0 12px; }
+  .kit { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 14px 0; }
+  .kit img { display: block; height: auto; max-width: 100%; border: 1px solid var(--line); }
+  .ad img { display: block; width: 100%; height: auto; margin: 12px 0 0; border: 1px solid var(--line); }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 22px 40px; color: var(--dim); font-size: 12px; line-height: 1.5; }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); padding: 32px 0; gap: 24px; }
+    .hero h1 { font-size: 30px; }
+    .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .two { grid-template-columns: minmax(0, 1fr); }
+    .a-end label { display: none; }
+    .mark b { font-size: 26px; }
+  }
+</style>
+<script src="app/theme.js"></script>
+</head>
+<body>
+<header class="a-bar">
+  <a class="a-brand" href="./"><img src="app/mark.png" alt="" width="40" height="21"><b>Cat's Eye</b></a>
+  <span class="a-ver" id="aVer"></span>
+  <div class="a-end">
+    <a href="guide.html" data-t="guide">Guide</a>
+    <label for="aLang" data-t="lang">Language</label>
+    <select id="aLang"></select>
+    <a class="btn" href="./" data-t="open">Open the map</a>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <div class="mark"><img src="assets/icon-180.png" alt="" width="72" height="72"><div><b>CAT'S EYE</b><small>EVE ONLINE · INTELLIGENCE · OVERVIEW</small></div></div>
+      <h1>See New Eden Differently.</h1>
+      <p class="sub" data-t="sub">One map. Every route. Your entire New Eden.</p>
+      <p data-t="intro">Cat's Eye puts the map, route planning, the risk along the way, capital jump planning, wormhole shortcuts and market data in one place, and they work together. A route shows the gate camps and roaming gangs on it. A jump path prefers systems where you can dock. Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul.</p>
+      <div class="cta">
+        <a class="btn" href="./" data-t="open">Open the map</a>
+        <a class="btn sub" href="https://github.com/CatsEye-EVE/CatsEye/releases/latest" data-t="dl">Download the desktop app</a>
+      </div>
+    </div>
+    <img class="shot" src="assets/guide/screen-en.webp" data-shot="screen" alt="" width="1280" height="720">
+  </section>
+
+  <h2 data-t="featH">What it does</h2>
+  <div class="feats">
+    <a class="feat" href="guide.html#route" data-guide="route"><img src="assets/guide/route-en.webp" data-shot="route" alt="" loading="lazy"><span data-f="route">Planning a gate route</span></a>
+    <a class="feat" href="guide.html#camps" data-guide="camps"><img src="assets/guide/kills-en.webp" data-shot="kills" alt="" loading="lazy"><span data-f="camps">Gate camps and ganks</span></a>
+    <a class="feat" href="guide.html#live" data-guide="live"><img src="assets/guide/modes-en.webp" data-shot="modes" alt="" loading="lazy"><span data-f="live">Live kills and fights</span></a>
+    <a class="feat" href="guide.html#jump" data-guide="jump"><img src="assets/guide/jump-en.webp" data-shot="jump" alt="" loading="lazy"><span data-f="jump">Capital jump routes</span></a>
+    <a class="feat" href="guide.html#market" data-guide="market"><img src="assets/guide/market-en.webp" data-shot="market" alt="" loading="lazy"><span data-f="market">Reading the market</span></a>
+    <a class="feat" href="guide.html#haul" data-guide="haul"><img src="assets/guide/haul-en.webp" data-shot="haul" alt="" loading="lazy"><span data-f="haul">Profit per jump</span></a>
+    <a class="feat" href="guide.html#agents" data-guide="agents"><img src="assets/guide/agents-en.webp" data-shot="agents" alt="" loading="lazy"><span data-f="agents">Finding agents</span></a>
+    <a class="feat" href="guide.html#draw" data-guide="draw"><img src="assets/guide/draw-en.webp" data-shot="draw" alt="" loading="lazy"><span data-f="draw">Drawing and shared rooms</span></a>
+  </div>
+
+  <h2 data-t="getH">Web or desktop</h2>
+  <div class="two">
+    <div class="box"><h3 data-t="web">Web</h3><p data-t="webP">Nothing to install. Killmail numbers are rebuilt every 3 hours.</p><a class="btn" href="./" data-t="open">Open the map</a></div>
+    <div class="box"><h3 data-t="desk">Desktop app</h3><p data-t="deskP">Windows 10/11, macOS 13+ and Linux x64. Reads 90 days of killmails on your PC and opens offline.</p><a class="btn sub" href="https://github.com/CatsEye-EVE/CatsEye/releases/latest" data-t="dl">Download the desktop app</a></div>
+  </div>
+
+  <h2 data-t="strH">For streamers and YouTubers</h2>
+  <div class="box">
+    <p data-t="strP">Using Cat's Eye on stream or in a video? Take the logos, a Twitch panel, OBS overlays, a thumbnail badge and an end card.</p>
+    <div class="kit">
+      <img src="assets/brand/streamer-kit/twitch-panel-en.png" data-kit="twitch-panel" alt="" width="320" height="100" loading="lazy">
+      <img src="assets/brand/streamer-kit/logo-badge.png" alt="" width="240" height="77" loading="lazy">
+      <img src="assets/brand/streamer-kit/endcard-en.png" data-kit="endcard" alt="" width="320" height="180" loading="lazy">
+    </div>
+    <div class="cta">
+      <a class="btn" href="assets/brand/cats-eye-streamer-kit.zip" download data-t="strDl">Download the kit (zip)</a>
+      <a class="btn sub" href="https://github.com/CatsEye-EVE/CatsEye/tree/main/assets/brand/streamer-kit" data-t="strTerms">Files and terms of use</a>
+    </div>
+  </div>
+
+  <h2 data-t="adH">Advertise on Cat's Eye</h2>
+  <div class="box ad">
+    <p data-t="adP">A 1200×200 banner shows under the map and the market. Send the banner and its link to evecatseye@gmail.com.</p>
+    <a href="mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner"><img id="aAdImg" src="assets/brand/ad-inquiry/ad-map-en.webp" alt="evecatseye@gmail.com" width="1200" height="200" loading="lazy"></a>
+  </div>
+</main>
+<footer>EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf. This is a fan-made tool, not affiliated with or endorsed by Fenris Creations (formerly CCP Games).</footer>
+<script src="app/version.js"></script>
+<script src="app/about.js"></script>
+</body>
+</html>

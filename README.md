@@ -22,7 +22,7 @@ trade hubs sit side by side before you haul.
 Login is optional: everything but My assets works without it. No server of mine, no personal data. If you do log in,
 the token stays on your device and goes only to Fenris. Details in [Login](#login-optional) and [Privacy](#privacy).
 
-![Demo](assets/demo.gif)
+![Demo](assets/demo.webp)
 
 ## In practice
 
@@ -321,7 +321,7 @@ runs to the next stop, and a stop in highsec or Pochven, where no jump can land,
 | Gate in, then one jump | The systems one jump from the first stop or the destination, fewest gates first, with how many of those gates lead into lowsec or null and the same warnings. A jump freighter in highsec gets the highsec systems it can reach through highsec gates only; it can also jump straight out of highsec. From lowsec or null the list appears when the target is 2 or more jumps away. **Jump from here** makes one the launch system |
 | E-cyno check | A lowsec or null system measured against every system on the gate routes; the ones beyond your jump range are listed with their distance |
 
-![Jump planning](assets/demo-jump.gif)
+![Jump planning](assets/demo-jump.webp)
 
 ## System card
 
@@ -385,7 +385,7 @@ The Market tab next to the map covers Jita, Amarr, Dodixie, Rens and Hek.
 | Order book | Buy orders on the left, sell orders on the right, 10 each with more on request, bars for the cumulative quantity; a row opens jumps, location, range and expiry. With login, your own orders are outlined and tagged Mine |
 | Price history | Daily average with the day's high and low, volume, and a table |
 
-![Market](assets/demo-market.gif)
+![Market](assets/demo-market.webp)
 
 Sell and buy are what 2% of a day's units (at least one) would fetch, walked through the order book. A
 single small order at the top no longer sets the price: past a 1% difference the price is marked "by

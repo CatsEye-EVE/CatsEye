@@ -23,7 +23,7 @@ Iniciar sesión es opcional: todo salvo Mis activos va igual sin ello. Sin servi
 inicias sesión, el token se guarda solo en tu dispositivo y solo va a Fenris. Detalles en
 [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) y [Privacidad](#privacidad).
 
-![Demo](assets/demo-es.gif)
+![Demo](assets/demo-es.webp)
 
 ## En la práctica
 
