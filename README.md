@@ -74,7 +74,7 @@ the table counts it.
 | [D-scan intel](#d-scan-intel) | Paste a d-scan: ships with their pictures by distance band and hull class, with the game's class icons, warnings for capitals, bubble, cyno and covert ships |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices, links to Dotlan, zKillboard and EveWho |
-| [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, and where to spend LP |
+| [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, with the count on the map, where to spend LP, and the nearest NPC station of each faction |
 | [Faction warfare](#faction-warfare) | Occupiers, fights happening now, victory point changes, warzone totals and militia corporations, pirate insurgencies |
 | [Market](#market) | Market overview with 24-hour movers at the Jita sell price, intraday surges, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
 | [My assets](#my-assets-and-transactions) | With login: net worth with a daily trend and allocation, assets by item or location at Fenris average prices with sell orders and buy order escrow, items in Asset Safety grouped at the top, market transactions by item and day, a map layer with the value per system and a box for wormhole assets |
@@ -172,7 +172,7 @@ The Chain tab is in alpha testing: its screen and storage may change, so keep im
 |---|---|
 | Auto record | With login, the location of each online character is read every 10 seconds. A jump that is not through a stargate adds the system and the wormhole link to the chain |
 | By hand | Search a system and add it, then Link to… from the right-click menu (long press on a phone) |
-| Systems | Class, effect in its own colour, statics, recent kills and jumps. Rename (J213429 can be "Cat House"), Home and Lock. A locked system stays put, survives expiry and Clear all, and cannot be deleted |
+| Systems | Class, effect in its own colour, statics, recent kills and jumps. Hover the effect square for its numbers. Rename (J213429 can be "Cat House"), Home and Lock. A locked system stays put, survives expiry and Clear all, and cannot be deleted |
 | Signatures | Paste the probe scanner list; pasting again removes the ones that are gone |
 | Links | Wormhole type with the system's statics first, ship size, mass, end of life (EOL) |
 | View | Ctrl+wheel or pinch to zoom, Fit for the whole chain. Tall screens such as phones lay the chain out from top to bottom, with details in a sheet at the bottom |
@@ -340,10 +340,13 @@ Facilities and kill times fold from their headers and stay folded.
 
 Pick a division (security, distribution, mining), a level, a faction or corporation and highsec,
 lowsec or nullsec. The card lists the NPC stations with those agents, sorted by jumps from the
-selected system, and marks them with violet diamonds on the map. An LP tag means the agent's corporation
+selected system, and marks them with violet diamonds on the map, each labelled with the matching agents in
+that system (L4 ×3). An LP tag means the agent's corporation
 has its LP store in the same station; the "LP stores" division lists where a corporation's LP can be
-spent. Basic agents only: storyline, FW and event agents are not included. The Agents button under Layers
-turns the diamonds on and off.
+spent. The "NPC stations" division finds NPC stations whatever their agents; with Faction on Any the nearest
+station of each faction comes first, one line per faction (set Security to Any for pirate factions). Basic
+agents only: storyline, FW and event agents are not included. The Agents button under Layers turns the
+diamonds on and off.
 
 ## Faction warfare
 

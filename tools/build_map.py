@@ -17,6 +17,7 @@ Output
                     total mass, jump mass, mass regeneration (kg), typeId]]}; class 1-6 C1-C6, 7 high, 8 low, 9 null,
                     12 Thera, 13 C13, 14-18 Drifter systems, 25 Pochven, -1 Drifter wormholes into k-space; K162 has
                     no numbers. Statics come from anoik.is (tools/wh_statics.py) and are kept from the previous data/wh.js
+                    x: per effect, [[label index, [percent for C1..C6]]], xl: the labels (effect beacons, SDE dogma)
   dist/map/        with --bundle: the claude.ai artifact (index.html with CSS/JS inline, map-static.json,
                     map-live.json, sysinfo.json)
 
@@ -649,6 +650,56 @@ WH_GROUP = 988   # Wormhole
 WH_ATTR = {1381: 'cls', 1382: 'life', 1383: 'mass', 1384: 'regen', 1385: 'jump'}
 
 
+BEACON_GROUP = 920   # Effect Beacon: "Class N <effect> Effects" carries the system effect of a class
+# client strings for the rows that join four resistances, and for an attribute without a display name
+FX_LABELS = {
+    'armor': {'ko': '장갑 피해 저항력', 'en': 'Armor Damage Resistance', 'ru': 'Сопротивляемость брони', 'ja': 'アーマーダメージレジスタンス',
+              'de': 'Schadensresistenz von Panzerungen', 'es': 'Resistencia a daños en el blindaje', 'fr': 'Résistance aux dégâts du blindage'},
+    'shield': {'ko': '실드 저항력', 'en': 'Shield Resistance', 'ru': 'Сопротивление щитов', 'ja': 'シールドレジスタンス',
+               'de': 'Schildresistenz', 'es': 'Resistencia de escudo', 'fr': 'Résistance des boucliers'},
+    1840: {'ko': '에너지 전송 총량', 'en': 'Energy Transfer Amount', 'ru': 'Объём переданной энергии', 'ja': 'エネルギー転送量',
+           'de': 'Energietransfermenge', 'es': 'Cantidad de transferencia energética', 'fr': "Quantité d'énergie transférée"},
+}
+FX_JOIN = {1465: 'armor', 1466: 'armor', 1467: 'armor', 1468: 'armor', 1489: 'shield', 1490: 'shield', 1491: 'shield', 1492: 'shield'}
+
+
+def build_fx(zf, eff_ids, eff_names):
+    """per system effect, its attribute changes for classes 1-6 in percent: resistance bonuses raise the
+    resonance, so they show as a loss of resistance"""
+    key = lambda n: re.sub(r'[^a-z]', '', n.lower().replace('star', ''))
+    star = {key(eff_names[e][1]): e for e in eff_ids if e in eff_names}
+    beacons = {}
+    for t in jl(zf, 'types.jsonl'):
+        m = re.fullmatch(r'Class ([1-6]) (.+) Effects', t['name'].get('en', '')) if t.get('groupID') == BEACON_GROUP else None
+        if m and key(m.group(2)) in star:
+            beacons[t['_key']] = (star[key(m.group(2))], int(m.group(1)))
+    attrs = {a['_key']: a for a in jl(zf, 'dogmaAttributes.jsonl')}
+    table = {}   # effect -> row key -> [label, [c1..c6]]
+    for d in jl(zf, 'typeDogma.jsonl'):
+        if d['_key'] not in beacons:
+            continue
+        eff, cls = beacons[d['_key']]
+        for x in sorted(d.get('dogmaAttributes', []), key=lambda x: x['attributeID']):
+            aid, v = x['attributeID'], x['value']
+            a = attrs.get(aid, {})
+            rk = FX_JOIN.get(aid, aid)
+            label = FX_LABELS.get(rk) or (a.get('displayName') if isinstance(a.get('displayName'), dict) else None)
+            if not label:
+                continue
+            pct = -v if a.get('unitID') in (105, 124) else (v - 1) * 100
+            row = table.setdefault(eff, {}).setdefault(rk, [lang_names(label), [None] * 6])
+            row[1][cls - 1] = int(round(pct))
+    labels, out = [], []
+    for e in eff_ids:
+        rows = []
+        for rk, (names, vals) in table.get(e, {}).items():
+            if names not in labels:
+                labels.append(names)
+            rows.append([labels.index(names), vals])
+        out.append(rows)
+    return out, labels
+
+
 def build_wh(zf):
     """J-space systems with their class and system effect, and the wormhole types (SDE dogma)"""
     regions = {r['_key']: r.get('wormholeClassID') for r in jl(zf, 'mapRegions.jsonl')}
@@ -687,8 +738,9 @@ def build_wh(zf):
         name = names[1] if len(set(names)) == 1 else names
         rows.append([sid - 31000000, name, cls, eidx.get(eff, -1)])
     sde = '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3]
+    fx, fl = build_fx(zf, eff_ids, eff_names)
     return {'v': 1, 'sde': sde, 's': rows, 'e': [[e] + eff_names.get(e, [str(e)] * len(LANGS)) for e in eff_ids],
-            'w': [holes[k] for k in sorted(holes)]}
+            'w': [holes[k] for k in sorted(holes)], 'x': fx, 'xl': fl}
 
 
 def write_js(path, var, obj):

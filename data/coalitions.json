@@ -1,131 +1,51 @@
 {
- "v": 1,
- "updated": "2026-12-11 23:56",
- "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-11 16:13 UTC. Other alliances are placed automatically from killmails.",
- "coalitions": [
-  {
-   "key": "imperium",
-   "name": "Imperium",
-   "names": {
-    "ko": "Imperium (군스)"
-   },
-   "color": "#e3b341",
-   "members": [
-    "Goonswarm Federation",
-    "SONS of BANE",
-    "Out of the Blue.",
-    "Invidia Gloriae Comes",
-    "Fanatic Legion.",
-    "Brave Collective",
-    "Sigma Grindset",
-    "Dracarys.",
-    "Star Fleet Union"
-   ]
-  },
-  {
-   "key": "winter",
-   "name": "Winter Coalition",
-   "names": {
-    "ko": "Winter Coalition (FRT)"
-   },
-   "color": "#d68bd9",
-   "members": [
-    "Fraternity.",
-    "Fraternity Auxiliary",
-    "Test Alliance Please Ignore",
-    "Northern Coalition.",
-    "Synergy of Steel",
-    "Solyaris Chtonium",
-    "Blades of Grass",
-    "No Visual."
-   ]
-  },
-  {
-   "key": "init",
-   "name": "The Initiative.",
-   "color": "#6fbf73",
-   "members": [
-    "The Initiative.",
-    "Triumvirate."
-   ]
-  },
-  {
-   "key": "swomp",
-   "name": "SWOMP",
-   "color": "#9563f0",
-   "members": [
-    "Weapons Of Mass Production.",
-    "Ministry of Inappropriate Footwork",
-    "DECOY"
-   ]
-  },
-  {
-   "key": "probxix",
-   "name": "PROB + X.I.X",
-   "color": "#ef8a35",
-   "members": [
-    "HOLD MY PROBS",
-    "STAKAN UNIVERSE",
-    "Legion of xXDEATHXx",
-    "Scumlords",
-    "Calculated Disorder"
-   ]
-  },
-  {
-   "key": "opass",
-   "name": "Outer Passage",
-   "names": {
-    "ko": "아우터 패시지",
-    "ja": "アウターパッセージ"
-   },
-   "color": "#4a5ae0",
-   "members": [
-    "Project Oasis",
-    "SUETA UNIVERSE",
-    "Playing with Fire"
-   ]
+  "v": 1,
+  "updated": "2026-12-11",
+  "basis": "Coalition names and core alliances after the null-sec coalition influence map on verite.space (curated by StarFleetCommander, sovereignty of 2026-12-10). Other alliances are placed automatically from killmails.",
+  "coalitions": [
+    {
+      "key": "imperium",
+      "name": "Imperium",
+      "names": { "ko": "Imperium (군스)" },
+      "color": "#e3b341",
+      "members": ["Goonswarm Federation", "SONS of BANE", "Out of the Blue.", "Invidia Gloriae Comes", "Fanatic Legion.",
+                  "Brave Collective", "Sigma Grindset", "Dracarys."]
+    },
+    {
+      "key": "winter",
+      "name": "Winter Coalition",
+      "names": { "ko": "Winter Coalition (FRT)" },
+      "color": "#d68bd9",
+      "members": ["Fraternity.", "Fraternity Auxiliary", "Test Alliance Please Ignore", "Northern Coalition.", "Synergy of Steel",
+                  "Solyaris Chtonium", "Blades of Grass", "No Visual."]
+    },
+    {
+      "key": "init",
+      "name": "The Initiative.",
+      "color": "#6fbf73",
+      "members": ["The Initiative.", "Triumvirate."]
+    },
+    {
+      "key": "swomp",
+      "name": "SWOMP",
+      "color": "#9563f0",
+      "members": ["Weapons Of Mass Production.", "Wreckflix and chill", "Ministry of Inappropriate Footwork", "DECOY"]
+    },
+    {
+      "key": "probxix",
+      "name": "PROB + X.I.X",
+      "color": "#ef8a35",
+      "members": ["HOLD MY PROBS", "STAKAN UNIVERSE", "Legion of xXDEATHXx", "Scumlords", "Calculated Disorder"]
+    },
+    {
+      "key": "opass",
+      "name": "Outer Passage",
+      "names": { "ko": "아우터 패시지", "ja": "アウターパッセージ" },
+      "color": "#4a5ae0",
+      "members": ["Project Oasis", "SUETA UNIVERSE", "Playing with Fire"]
+    }
+  ],
+  "colors": {
+    "Siege Green.": "#1f9d55"
   }
- ],
- "colors": {
-  "Siege Green.": "#1f9d55"
- },
- "neutral": [
-  "Broken Chains Alliance",
-  "Burning Contingent Holdings",
-  "Cold Horizon",
-  "Curatores Veritatis Alliance",
-  "DRAKE LAIR.",
-  "Deepwater Hooligans",
-  "Ferrata Victrix",
-  "Flying Dangerous",
-  "Good Sax",
-  "Hashashin Cartel",
-  "Kinetic Diplomacy",
-  "OnlyFleets.",
-  "Outsmarted",
-  "PUT THE FRIES IN THE BAG",
-  "Paws n Claws Collective",
-  "Proximity.",
-  "Red Alliance",
-  "Rote Kapelle",
-  "Rowle Industries",
-  "Sedition.",
-  "Siege Green.",
-  "Sportmodel",
-  "Suddenly An Unpaid Alliance Bill",
-  "The Last Guild of Exiles",
-  "The Meridian",
-  "The Skeleton Crew",
-  "The-Culture",
-  "Tortuga Trading Syndicate",
-  "Vanguard.",
-  "What Could Possibly Go Wr0ng",
-  "Wings Freedom.",
-  "Wreckflix and chill",
-  "ZERG SPAWNER"
- ],
- "auto": {
-  "map": "2026-12-11 16:13",
-  "changes": 2
- }
 }

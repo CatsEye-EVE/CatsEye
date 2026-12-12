@@ -327,6 +327,30 @@
     var row = wh.e[w.e];
     return row[1 + langIdx()] || row[2];
   }
+  // the effect's attribute changes at the system's class: [[label, percent]], empty outside C1-C6
+  function fxRows(id) {
+    var w = whInfo(id);
+    if (!w || w.e < 0 || !(w.c >= 1 && w.c <= 6) || !wh.x || !wh.x[w.e]) return [];
+    var li = Math.max(0, LANGS.indexOf(api.lang()));
+    return wh.x[w.e].map(function (r) { var l = wh.xl[r[0]] || []; return [l[li] || l[1] || '', r[1][w.c - 1]]; }).filter(function (r) { return r[1] != null; });
+  }
+  function fxTable(id) {
+    var rows = fxRows(id);
+    return rows.length ? '<table class="ch-fxt">' + rows.map(function (r) {
+      return '<tr><td>' + esc(r[0]) + '</td><td>' + (r[1] > 0 ? '+' : '') + r[1] + '%</td></tr>';
+    }).join('') + '</table>' : '';
+  }
+  function fxTip(id) {
+    var fx = effectId(id);
+    return fx ? '<div class="ch-fxh"><i class="ch-fx fx-' + fx + '"></i><b>' + esc(effectName(id)) + '</b>' + badge(id) + '</div>' + fxTable(id) : '';
+  }
+  // my characters in a system: the one picked in the login window first, the rest as "+N" with every name on hover
+  function charsHtml(me) {
+    var A = sso(), cur = A && A.current ? A.current() : null;
+    var list = me.slice().sort(function (a, b) { return (cur && b.id === cur.id) - (cur && a.id === cur.id) || String(a.name).localeCompare(String(b.name)); });
+    return '<span class="ch-who" title="' + esc(list.map(function (c) { return c.name; }).join('\n')) + '">' + esc(list[0].name) +
+      (list.length > 1 ? ' <span class="ch-dim">' + esc(api.t('ch.more', list.length - 1)) + '</span>' : '') + '</span>';
+  }
   function badge(id) { var c = clsOf(id); return '<b class="ch-cls ch-' + c.c + '"' + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + '>' + esc(c.b) + '</b>'; }
   function loadWh() {
     if (wh) return Promise.resolve(wh);
@@ -443,7 +467,7 @@
   function pollChar(A, c) {
     var base = '/characters/' + c.id + '/', o = { char: c.id };
     return A.esi(base + 'online/', o).then(function (r) {
-      var st = chars[c.id] || (chars[c.id] = { name: c.name, sys: 0, ship: 0, at: 0, online: false });
+      var st = chars[c.id] || (chars[c.id] = { id: c.id, name: c.name, sys: 0, ship: 0, at: 0, online: false });
       st.name = c.name;
       st.online = !!(r.body && r.body.online);
       if (!st.online) { st.sys = 0; return; }
@@ -503,18 +527,19 @@
     var me = charsAt(n.s), k = kills.k[n.s], kn = k ? k[0] + k[1] : 0, eff = effectName(n.s), kin = isJ(n.s) ? null : api.sysInfo(n.s);
     var on = sel && sel.k === 'n' && sel.id === n.s;
     var fx = effectId(n.s);
-    var sub = [n.k ? '<span class="ch-real">' + esc(sysName(n.s)) + '</span>' : '', eff ? '<span class="ch-eff fx-' + effectId(n.s) + '">' + esc(eff) + '</span>' : '',
-      staticsOf(n.s).length ? '<span class="ch-sts">' + staticBadges(n.s) + '</span>' : '',
+    var sub = [n.k ? '<span class="ch-real">' + esc(sysName(n.s)) + '</span>' : '',
       n.st ? '<span class="ch-st" title="' + esc(api.t('ch.statics')) + '">' + esc(n.st) + '</span>' : ''].filter(Boolean).join('');
-    return '<div class="ch-node' + (on ? ' on' : '') + (connectFrom === n.s ? ' from' : '') + (me.length ? ' here' : '') + (n.h ? ' home' : '') + (n.lk ? ' locked' : '') +
-      '" data-s="' + n.s + '" style="left:' + n.x + 'px;top:' + n.y + 'px" tabindex="0">' +
-      '<div class="ch-n-top">' + badge(n.s) + (fx ? '<i class="ch-fx fx-' + fx + '" title="' + esc(eff) + '"></i>' : '') +
-      '<span class="ch-n-name' + (n.k ? ' ch-renamed' : '') + '">' + esc(label(n.s)) + '</span>' +
+    var marks = (staticsOf(n.s).length ? '<span class="ch-sts">' + staticBadges(n.s) + '</span>' : '') +
       (n.h ? '<span class="ch-home" title="' + esc(api.t('ch.home')) + '">' + ICON.home + '</span>' : '') +
       (n.lk ? '<span class="ch-lock" title="' + esc(api.t('ch.lock')) + '">' + ICON.lock + '</span>' : '') +
-      (me.length ? '<span class="ch-me" title="' + esc(me.map(function (c) { return c.name; }).join(', ')) + '">' + ICON.me + me.length + '</span>' : '') +
-      (kn ? '<span class="ch-kill" title="' + esc(api.t('ch.kills1h', k[0], k[1], k[2])) + '">' + ICON.kill + kn + '</span>' : '') + '</div>' +
-      '<div class="ch-n-sub">' + (sub || (kin ? '<span class="ch-dim">' + esc(kin.region) + '</span>' : '')) + '</div></div>';
+      (me.length ? '<span class="ch-me" title="' + esc(me.map(function (c) { return c.name; }).join('\n')) + '">' + ICON.me + me.length + '</span>' : '') +
+      (kn ? '<span class="ch-kill" title="' + esc(api.t('ch.kills1h', k[0], k[1], k[2])) + '">' + ICON.kill + kn + '</span>' : '');
+    return '<div class="ch-node' + (on ? ' on' : '') + (connectFrom === n.s ? ' from' : '') + (me.length ? ' here' : '') + (n.h ? ' home' : '') + (n.lk ? ' locked' : '') +
+      '" data-s="' + n.s + '" style="left:' + n.x + 'px;top:' + n.y + 'px" tabindex="0">' +
+      '<div class="ch-n-top">' + badge(n.s) + '<span class="ch-n-name' + (n.k ? ' ch-renamed' : '') + '">' + esc(label(n.s)) + '</span>' +
+      (fx ? '<i class="ch-fx fx-' + fx + '" data-fx="' + n.s + '" aria-label="' + esc(eff) + '"></i>' : '') + '</div>' +
+      '<div class="ch-n-sub"><span class="ch-n-l">' + (sub || (kin ? '<span class="ch-dim">' + esc(kin.region) + '</span>' : '')) + '</span>' +
+      (marks ? '<span class="ch-n-r">' + marks + '</span>' : '') + '</div></div>';
   }
   function linkLabel(l) {
     var parts = [];
@@ -540,6 +565,7 @@
   }
   function render() {
     if (!built) return;
+    hideTip();
     var w = $('chWorld'), maxX = 0, maxY = 0;
     ch.n.forEach(function (n) { maxX = Math.max(maxX, n.x + NODE_W); maxY = Math.max(maxY, n.y + NODE_H); });
     worldW = maxX + PAD * 4; worldH = maxY + PAD * 4;
@@ -624,16 +650,17 @@
   function nodePanel(n) {
     var t = api.t, id = n.s, me = charsAt(id), k = kills.k[id], j = kills.j[id], eff = effectName(id), kin = api.sysInfo(id);
     var info = [];
-    if (eff) info.push(t('ch.effect') + ': ' + eff);
-    if (kin && kin.region) info.push(kin.region);
-    info.push(t('ch.kills1h', k ? k[0] : 0, k ? k[1] : 0, k ? k[2] : 0) + (isJ(id) ? '' : ' · ' + t('ch.jumps1h', j || 0)));
-    if (me.length) info.push(t('ch.chars') + ': ' + me.map(function (c) { return c.name; }).join(', '));
+    if (eff && !fxRows(id).length) info.push(esc(t('ch.effect') + ': ' + eff));
+    if (kin && kin.region) info.push(esc(kin.region));
+    info.push(esc(t('ch.kills1h', k ? k[0] : 0, k ? k[1] : 0, k ? k[2] : 0) + (isJ(id) ? '' : ' · ' + t('ch.jumps1h', j || 0))));
+    if (me.length) info.push(esc(t('ch.chars')) + ': ' + charsHtml(me));
     var av = api.assets ? api.assets(id) : '';
-    if (av) info.push(t('ch.assets', av));
+    if (av) info.push(esc(t('ch.assets', av)));
     var ls = linksOf(id);
     return '<div class="ch-p-head">' + badge(id) + (effectId(id) ? '<i class="ch-fx fx-' + effectId(id) + '"></i>' : '') + '<h3>' + esc(label(id)) +
       (n.k ? ' <small class="ch-dim">' + esc(sysName(id)) + '</small>' : '') + '</h3></div>' +
-      '<p class="ch-info">' + info.map(esc).join('<br>') + '</p>' +
+      (fxRows(id).length ? '<div class="ch-fxbox">' + fxTip(id) + '</div>' : '') +
+      '<p class="ch-info">' + info.join('<br>') + '</p>' +
       '<div class="actions">' + (isJ(id) ? '' : '<button type="button" data-act="map">' + esc(t('ch.onMap')) + '</button>') +
       '<button type="button" data-act="home" aria-pressed="' + !!n.h + '"' + (n.h ? ' class="on"' : '') + '>' + esc(t('ch.home')) + '</button>' +
       '<button type="button" data-act="lock" aria-pressed="' + !!n.lk + '"' + (n.lk ? ' class="on"' : '') + ' title="' + esc(t('ch.lockTip')) + '">' + esc(t(n.lk ? 'ch.unlock' : 'ch.lock')) + '</button>' +
@@ -735,10 +762,21 @@
     m.innerHTML = items.map(function (i) { return '<button type="button" role="menuitem" data-act="' + i[0] + '">' + esc(i[1]) + '</button>'; }).join('');
     m.hidden = false;
     var bd = $('chBoard'), b = bd.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = bd.scrollLeft + Math.max(4, Math.min(x - b.left, b.clientWidth - w - 4)) + 'px';
-    m.style.top = bd.scrollTop + Math.max(4, Math.min(y - b.top, b.clientHeight - h - 4)) + 'px';
+    m.style.left = bd.scrollLeft + Math.max(4, Math.min(x - b.left, bd.clientWidth - w - 4)) + 'px';
+    m.style.top = bd.scrollTop + Math.max(4, Math.min(y - b.top, bd.clientHeight - h - 4)) + 'px';
     m.querySelector('button').focus({ preventScroll: true });
   }
+  // effect attributes beside the colour square, as Pathfinder shows them
+  function showTip(f) {
+    var tip = $('chTip'), html = fxTip(+f.dataset.fx);
+    if (!tip || !html) return;
+    tip.innerHTML = html;
+    tip.hidden = false;
+    var r = f.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(4, Math.min(r.right + 8, root.innerWidth - w - 4)) + 'px';
+    tip.style.top = Math.max(4, Math.min(r.top - 6, root.innerHeight - h - 4)) + 'px';
+  }
+  function hideTip() { var tip = $('chTip'); if (tip && !tip.hidden) tip.hidden = true; }
   function closeMenu() { var m = $('chMenu'); if (m && !m.hidden) { m.hidden = true; menuFor = null; } }
 
   function act(a, what) {
@@ -942,10 +980,14 @@
       '<input type="file" id="chImport" accept="application/json,.json" hidden><button type="button" id="chClear"></button></div></div>' +
       '<span class="ch-msg" id="chMsg" role="status"></span></div>' +
       '<div class="ch-board" id="chBoard"><div class="ch-sizer" id="chSizer"></div><div class="ch-world" id="chWorld"><svg class="ch-links" id="chLinks" aria-hidden="true"></svg><div id="chNodes"></div></div>' +
-      '<p class="ch-empty note" id="chEmpty"></p><div class="ch-menu" id="chMenu" role="menu" hidden></div></div>' +
+      '<p class="ch-empty note" id="chEmpty"></p><div class="ch-menu" id="chMenu" role="menu" hidden></div><div class="ch-tip" id="chTip" role="tooltip" hidden></div></div>' +
       '<aside class="ch-side" id="chSide" aria-live="polite"></aside>';
     var b = $('chBoard');
     b.addEventListener('pointerdown', onDown);
+    b.addEventListener('pointerdown', hideTip, true);
+    b.addEventListener('scroll', hideTip, { passive: true });
+    b.addEventListener('mouseover', function (e) { var f = e.target.closest && e.target.closest('.ch-fx[data-fx]'); if (f) showTip(f); });
+    b.addEventListener('mouseout', function (e) { var f = e.target.closest && e.target.closest('.ch-fx[data-fx]'); if (f && !f.contains(e.relatedTarget)) hideTip(); });
     b.addEventListener('pointermove', onMove);
     b.addEventListener('pointerup', onUp);
     b.addEventListener('pointercancel', onUp);

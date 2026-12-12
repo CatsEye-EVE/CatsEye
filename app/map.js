@@ -1515,12 +1515,12 @@
     });
 
     // agent finder results: violet outlined diamonds
-    var afm = afMarks();
+    var afm = afMarks(), afR = Math.max(5, rad + 3);
     if (afm.length) {
-      ctx.save(); ctx.strokeStyle = '#b48cff'; ctx.lineWidth = 1.6;
-      afm.forEach(function (i) {
-        var s = S[i]; if (!vis(s)) return;
-        var r = Math.max(5, rad + 3);
+      ctx.save(); ctx.strokeStyle = AF_C; ctx.lineWidth = 1.6;
+      afm.forEach(function (m) {
+        var s = S[m.i]; if (!vis(s)) return;
+        var r = afR;
         ctx.beginPath(); ctx.moveTo(sx(s), sy(s) - r); ctx.lineTo(sx(s) + r, sy(s)); ctx.lineTo(sx(s), sy(s) + r); ctx.lineTo(sx(s) - r, sy(s)); ctx.closePath(); ctx.stroke();
       });
       ctx.restore();
@@ -1534,6 +1534,15 @@
     if (campTags.length) {
       ctx.font = lf(800, 11);
       campTags.forEach(function (c) { label(c[1], sx(c[0]), sy(c[0]) + rad + 14 * fk, P.bad, 13 * fk); });
+    }
+    // agent count beside each diamond (L4 ×3), nearest systems first
+    if (afm.length && af.dv !== 3) {
+      ctx.font = lf(700, 10);
+      afm.slice(0, k < 1.4 ? 20 : 150).forEach(function (m) {
+        var s = S[m.i]; if (!m.n || !vis(s)) return;
+        var txt = 'L' + af.lv + ' ×' + m.n;
+        label(txt, sx(s) + afR + 3 * fk + ctx.measureText(txt).width / 2, sy(s), AF_C, 12 * fk);
+      });
     }
     if (asTags.length) {
       ctx.font = lf(700, 11);
@@ -4156,9 +4165,10 @@
   }
 
   // ---------- agent finder (sysinfo station rows, field 9; co rows carry faction, LP store, corp id) ----------
-  // division 0-2 = sysinfo dv order (security, distribution, mining), 3 = LP stores only
+  // division 0-2 = sysinfo dv order (security, distribution, mining), 3 = LP stores only, 4 = every NPC station
   var AF_DEFAULT = { dv: 0, lv: 4, fa: 0, co: 0, sec: 'hi', lp: false };
   var LP_BIT = 1 << 9;   // service 25 in SERVICES (tools/build_map.py)
+  var AF_C = '#b48cff';   // finder marks on the map
   var af = null, afHits = [], afMore = 20, afFrom = -1;
   function afBand(s) { return s.ds >= 0.5 ? 'hi' : s.ds > 0 ? 'lo' : 'null'; }
   function afCorp(c) { var row = sysInfo.co[c]; return row && (!af.co || row[CO_ID] === af.co) && (!af.fa || (row[CO_FA] >= 0 && sysInfo.fa[row[CO_FA]][0] === af.fa)); }
@@ -4176,6 +4186,7 @@
       sysInfo.s[id][3].forEach(function (x) {
         var lp = afLpHere(x), dist = d ? d[i] : -1;
         if (af.dv === 3) { if (lp && afCorp(x[3])) afHits.push({ i: i, x: x, c: x[3], n: 0, d: dist, lp: true }); return; }
+        if (af.dv === 4) { if (afCorp(x[3])) afHits.push({ i: i, x: x, c: x[3], n: 0, d: dist, lp: lp }); return; }
         var a = x[9] || [];
         for (var k = 0; k < a.length; k += 4) {
           if (a[k + 1] !== af.dv || a[k + 2] !== af.lv || !afCorp(a[k])) continue;
@@ -4186,6 +4197,23 @@
       });
     });
     afHits.sort(function (p, q) { return (p.d < 0 ? 1e6 : p.d) - (q.d < 0 ? 1e6 : q.d) || q.n - p.n || S[p.i].ds - S[q.i].ds; });
+  }
+  function afFaName(c) { var f = sysInfo.co[c][CO_FA]; return f >= 0 ? tr(sysInfo.fa[f].slice(1)) : ''; }
+  // every NPC station, any faction: the nearest station of each faction (afHits is nearest first)
+  function afByFaction() {
+    if (af.dv !== 4 || af.fa || af.co || !afHits.length) return '';
+    var seen = {}, rows = [];
+    afHits.forEach(function (h) {
+      var f = sysInfo.co[h.c][CO_FA];
+      if (f < 0 || seen[f]) return;
+      seen[f] = 1; rows.push({ f: f, h: h });
+    });
+    if (!rows.length) return '';
+    return '<p class="af-sub">' + esc(t('af.byFa')) + '</p><ul class="af-list af-fa">' + rows.map(function (r) {
+      var s = S[r.h.i];
+      return '<li><span class="af-fn">' + esc(tr(sysInfo.fa[r.f].slice(1))) + '</span><button type="button" class="link af-go" data-af-go="' + r.h.i + '">' + esc(stationName(s, r.h.x)) +
+        '</button><span class="af-meta"><span class="sec-badge" style="color:' + secColor(s.ds) + '">' + s.ds.toFixed(1) + '</span> ' + esc(r.h.d >= 0 ? t('jumps', r.h.d) : '–') + '</span></li>';
+    }).join('') + '</ul><p class="af-sub">' + esc(t('af.all')) + '</p>';
   }
   function afOptions(list, cur) {
     return list.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
@@ -4204,6 +4232,7 @@
     Object.keys(sysInfo.s).forEach(function (id) {
       sysInfo.s[id][3].forEach(function (x) {
         if (af.dv === 3) { if (afLpHere(x)) corps[x[3]] = 1; return; }
+        if (af.dv === 4) { corps[x[3]] = 1; return; }
         var a = x[9] || [];
         for (var k = 0; k < a.length; k += 4) if (a[k + 1] === af.dv) corps[a[k]] = 1;
       });
@@ -4216,26 +4245,27 @@
       .map(function (c) { return [sysInfo.co[c][CO_ID], tr(sysInfo.co[c])]; }).sort(function (p, q) { return p[1].localeCompare(q[1]); }));
     if (!coList.some(function (c) { return c[0] === af.co; })) af.co = 0;
     afSearch(); afLayer();
-    var dvList = sysInfo.dv.map(function (n, k) { return [k, tr(n)]; }).concat([[3, t('af.lpOnly')]]);
+    var dvList = sysInfo.dv.map(function (n, k) { return [k, tr(n)]; }).concat([[3, t('af.lpOnly')], [4, t('af.stAll')]]);
     var lvList = [1, 2, 3, 4, 5].map(function (n) { return [n, 'L' + n]; });
     var secList = [['all', t('af.any')], ['hi', t('af.hi')], ['lo', t('af.lo')], ['null', t('af.null')]];
     var o = afOrigin(), shown = afHits.slice(0, afMore);
     $('agentSum').textContent = t('af.n', num(afHits.length));
     box.innerHTML = '<div class="af-form">' +
       '<label>' + esc(t('af.dv')) + '<select data-af="dv">' + afOptions(dvList, af.dv) + '</select></label>' +
-      '<label>' + esc(t('af.lv')) + '<select data-af="lv"' + (af.dv === 3 ? ' disabled' : '') + '>' + afOptions(lvList, af.lv) + '</select></label>' +
+      '<label>' + esc(t('af.lv')) + '<select data-af="lv"' + (af.dv >= 3 ? ' disabled' : '') + '>' + afOptions(lvList, af.lv) + '</select></label>' +
       '<label>' + esc(t('af.fa')) + '<select data-af="fa">' + afOptions(faList, af.fa) + '</select></label>' +
       '<label>' + esc(t('af.co')) + '<select data-af="co">' + afOptions(coList, af.co) + '</select></label>' +
       '<label>' + esc(t('af.sec')) + '<select data-af="sec">' + afOptions(secList, af.sec) + '</select></label></div>' +
-      (af.dv === 3 ? '' : '<label class="check"><input type="checkbox" data-af="lp"' + (af.lp ? ' checked' : '') + '> ' + esc(t('af.lpHere')) + '</label>') +
+      (af.dv >= 3 ? '' : '<label class="check"><input type="checkbox" data-af="lp"' + (af.lp ? ' checked' : '') + '> ' + esc(t('af.lpHere')) + '</label>') +
       '<p class="note af-from">' + esc(o >= 0 ? t('af.from', nm(S[o])) : '') +
       (state.sel >= 0 && state.sel !== o ? ' <button type="button" class="link" data-af-here>' + esc(t('af.here')) + '</button>' : '') + '</p>' +
+      afByFaction() +
       (shown.length ? '<ol class="af-list">' + shown.map(function (h) {
         var s = S[h.i];
         return '<li><button type="button" class="link af-go" data-af-go="' + h.i + '">' + esc(stationName(s, h.x)) + '</button>' +
           '<span class="af-meta"><span class="sec-badge" style="color:' + secColor(s.ds) + '">' + s.ds.toFixed(1) + '</span> ' +
           esc(h.d >= 0 ? t('jumps', h.d) : '–') + (h.n ? ' · L' + af.lv + ' ×' + h.n : '') +
-          (h.c !== h.x[3] || af.co === 0 ? ' · ' + esc(tr(sysInfo.co[h.c])) : '') +
+          (af.dv === 4 ? (af.fa ? '' : ' · ' + esc(afFaName(h.c))) : h.c !== h.x[3] || af.co === 0 ? ' · ' + esc(tr(sysInfo.co[h.c])) : '') +
           (h.lp ? ' <span class="st-tag" title="' + esc(t('af.lpTitle')) + '">LP</span>' : '') + '</span></li>';
       }).join('') + '</ol>' : '<p class="note">' + esc(t('af.none')) + '</p>') +
       (afHits.length > shown.length ? '<button type="button" class="link" data-af-more>' + esc(t('mkt.moreN', num(afHits.length - shown.length))) + '</button>' : '') +
@@ -4259,10 +4289,15 @@
   // results stay on the map under the Agents layer, which appears once a search has hits
   function afLayer() { $('agLayer').hidden = !afHits.length; }
   function afShow() { if (!state.layers.agents) setLayer('agents', true); }
+  // one mark per system, nearest first: {i, n} with n = matching agents over its stations (0 for LP stores)
   function afMarks() {
     if (!af || !afHits.length || !state.layers.agents) return [];
     var seen = {}, out = [];
-    afHits.forEach(function (h) { if (!seen[h.i]) { seen[h.i] = 1; out.push(h.i); } });
+    afHits.forEach(function (h) {
+      var m = seen[h.i];
+      if (!m) { m = seen[h.i] = { i: h.i, n: 0 }; out.push(m); }
+      m.n += h.n;
+    });
     return out;
   }
 

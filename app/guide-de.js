@@ -128,8 +128,8 @@
     { id: 'agents', h: 'Agenten finden',
       steps: [
         'In der Agentensuche Abteilung (Sicherheit, Vertrieb, Bergbau), Stufe, Fraktion oder Corporation sowie Highsec, Lowsec oder Nullsec wählen.',
-        'Passende NPC-Stationen stehen nach Nähe zum gewählten System sortiert in der Liste und als violette Rauten auf der Karte. Der Knopf <b>Agenten</b> unter „Ebenen“ schaltet die Rauten ein und aus.',
-        'Ein LP-Etikett heißt, dass der LP-Shop der Corporation des Agenten in derselben Station ist. Die Abteilung <b>LP-Shops</b> sucht nur Orte zum Ausgeben von LP.'
+        'Passende NPC-Stationen stehen nach Nähe zum gewählten System sortiert in der Liste und als violette Rauten auf der Karte. Der Knopf <b>Agenten</b> unter „Ebenen“ schaltet die Rauten ein und aus. Neben jeder Raute steht die Zahl der passenden Agenten im System, etwa L4 ×3.',
+        'Ein LP-Etikett heißt, dass der LP-Shop der Corporation des Agenten in derselben Station ist. Die Abteilung <b>LP-Shops</b> sucht nur Orte zum Ausgeben von LP. Mit <b>NPC-Stationen</b> findet man NPC-Stationen unabhängig von Agenten. Steht Fraktion auf Alle, kommt zuerst die nächste Station jeder Fraktion, eine Zeile pro Fraktion.'
       ],
       ex: 'Sicherheitsagenten der Stufe 4 des Caldari State im Highsec: 104 Stationen.',
       img: ['agents'] },
@@ -137,7 +137,7 @@
       steps: [
         'Der Tab <b>Kette</b> oben ist im Alphatest. Ansicht und Speicherung können sich ändern; wichtige Ketten daher mit <b>Exportieren</b> als Datei sichern.',
         'Einloggen und <b>Automatisch erfassen</b> einschalten: Springt ein eingeloggter Charakter durch ein Wurmloch, kommen System und Verbindung binnen 10 Sekunden in die Kette. Von Hand: Systemnamen suchen und hinzufügen, dann ein System rechtsklicken (am Handy lange drücken) und <b>Verbinden mit …</b> wählen.',
-        'Ein Klick auf ein System zeigt rechts (am Handy unten) Klasse, Effekt, Statics sowie letzte Kills und Sprünge. Die Liste des Sondenscanners im Spiel mit Strg+A, Strg+C kopieren und einfügen, um Signaturen hinzuzufügen; beim erneuten Einfügen fallen verschwundene weg.',
+        'Ein Klick auf ein System zeigt rechts (am Handy unten) Klasse, Effekt, Statics sowie letzte Kills und Sprünge. Die Liste des Sondenscanners im Spiel mit Strg+A, Strg+C kopieren und einfügen, um Signaturen hinzuzufügen; beim erneuten Einfügen fallen verschwundene weg. Mit der Maus über dem farbigen Effekt-Quadrat eines Systems erscheinen die Werte des Effekts; das Systemfenster rechts zeigt sie immer.',
         'Ein Klick auf eine Verbindung nimmt Wurmlochtyp, Schiffsgröße, Masse und Lebensende (EOL) auf. Bei der Typwahl stehen die Statics des Systems oben.',
         'Im Rechtsklickmenü stehen <b>Umbenennen</b>, damit J213429 etwa „Katzenhaus“ heißt, sowie <b>Heimat</b> und <b>Fixieren</b>. Ein fixiertes System bleibt an seinem Platz, übersteht das Aufräumen abgelaufener Einträge und <b>Alles löschen</b> und lässt sich nicht löschen.',
         'Strg+Mausrad oder zwei Finger zoomen, <b>Einpassen</b> zeigt die ganze Kette. Auf hohen Bildschirmen wie bei Handys läuft die Kette von oben nach unten.',

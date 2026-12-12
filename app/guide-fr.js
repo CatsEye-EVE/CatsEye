@@ -128,8 +128,8 @@
     { id: 'agents', h: 'Trouver des agents',
       steps: [
         'Dans la recherche d’agent, choisissez une division (sécurité, distribution, extraction minière), un niveau, une faction ou une corporation, et highsec, lowsec ou nullsec.',
-        'Les stations PNJ qui conviennent sont listées de la plus proche à la plus lointaine depuis le système sélectionné, et marquées sur la carte par des losanges violets. Le bouton <b>Agents</b> dans « Calques » les affiche ou les masque.',
-        'Une étiquette PL signifie que le magasin PL de la corporation de l’agent est dans la même station. La division <b>Magasins PL</b> ne cherche que les endroits où dépenser des PL.'
+        'Les stations PNJ qui conviennent sont listées de la plus proche à la plus lointaine depuis le système sélectionné, et marquées sur la carte par des losanges violets. Le bouton <b>Agents</b> dans « Calques » les affiche ou les masque. À côté de chaque losange figure le nombre d’agents correspondants dans ce système, par exemple L4 ×3.',
+        'Une étiquette PL signifie que le magasin PL de la corporation de l’agent est dans la même station. La division <b>Magasins PL</b> ne cherche que les endroits où dépenser des PL. Avec <b>Stations NPC</b>, on cherche les stations NPC quels que soient leurs agents. Avec Faction sur Tous, la station la plus proche de chaque faction vient en premier, une ligne par faction.'
       ],
       ex: 'Agents de sécurité de niveau 4 de l’État caldari en highsec : 104 stations.',
       img: ['agents'] },
@@ -137,7 +137,7 @@
       steps: [
         'L’onglet <b>Chaîne</b> en haut est en test alpha. L’écran et l’enregistrement peuvent changer : gardez les chaînes importantes dans un fichier avec <b>Exporter</b>.',
         'Connectez-vous et activez <b>Enregistrement auto</b> : quand un personnage connecté saute par un trou de ver, le système et la liaison entrent dans la chaîne en moins de 10 secondes. Pour la faire à la main, cherchez un système par son nom et ajoutez-le, puis faites un clic droit sur un système (appui long sur téléphone) et choisissez <b>Relier à…</b>.',
-        'Un clic sur un système affiche à droite (en bas sur téléphone) sa classe, son effet, ses statics et les kills et sauts récents. Copiez en jeu la liste du scanner de sondes avec Ctrl+A, Ctrl+C et collez-la pour ajouter les signatures ; un nouveau collage retire celles qui ont disparu.',
+        'Un clic sur un système affiche à droite (en bas sur téléphone) sa classe, son effet, ses statics et les kills et sauts récents. Copiez en jeu la liste du scanner de sondes avec Ctrl+A, Ctrl+C et collez-la pour ajouter les signatures ; un nouveau collage retire celles qui ont disparu. Survolez le carré coloré de l’effet d’un système pour voir ses valeurs ; la fenêtre du système à droite les affiche toujours.',
         'Un clic sur une liaison permet de noter le type de trou de ver, la taille des vaisseaux, la masse et la fin de vie (EOL). Au choix du type, les statics du système viennent en premier.',
         'Le menu du clic droit propose <b>Renommer</b>, pour appeler J213429 « Maison du chat », ainsi que <b>Base</b> et <b>Verrouiller</b>. Un système verrouillé ne bouge pas, résiste au nettoyage des expirés et à <b>Tout effacer</b>, et ne peut pas être supprimé.',
         'Ctrl+molette ou deux doigts zooment, et <b>Ajuster</b> fait tenir toute la chaîne à l’écran. Sur les écrans hauts comme ceux des téléphones, la chaîne va de haut en bas.',

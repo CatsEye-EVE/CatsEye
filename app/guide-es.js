@@ -128,8 +128,8 @@
     { id: 'agents', h: 'Buscar agentes',
       steps: [
         'En el buscador de agentes, elige una división (seguridad, distribución, minería), un nivel, una facción o corporación y highsec, lowsec o nullsec.',
-        'Las estaciones NPC que encajan salen de la más cercana a la más lejana desde el sistema seleccionado y se marcan en el mapa con rombos violetas. El botón <b>Agentes</b> de «Capas» los muestra u oculta.',
-        'La etiqueta PL indica que la tienda de PL de la corporación del agente está en la misma estación. La división <b>Tiendas de PL</b> busca solo sitios donde gastar PL.'
+        'Las estaciones NPC que encajan salen de la más cercana a la más lejana desde el sistema seleccionado y se marcan en el mapa con rombos violetas. El botón <b>Agentes</b> de «Capas» los muestra u oculta. Junto a cada rombo aparece el número de agentes que coinciden en ese sistema, como L4 ×3.',
+        'La etiqueta PL indica que la tienda de PL de la corporación del agente está en la misma estación. La división <b>Tiendas de PL</b> busca solo sitios donde gastar PL. Con <b>Estaciones NPC</b> se buscan estaciones NPC sin importar sus agentes. Con Facción en Cualquiera, primero sale la estación más cercana de cada facción, una línea por facción.'
       ],
       ex: 'Agentes de seguridad de nivel 4 del Estado Caldari en highsec: 104 estaciones.',
       img: ['agents'] },
@@ -137,7 +137,7 @@
       steps: [
         'La pestaña <b>Cadena</b> de arriba está en prueba alfa. La pantalla y el guardado pueden cambiar, así que guarda las cadenas importantes en un archivo con <b>Exportar</b>.',
         'Inicia sesión y activa <b>Registro automático</b>: cuando un personaje conectado salta por un agujero de gusano, el sistema y el enlace entran en la cadena en 10 segundos. Para hacerla a mano, busca el nombre de un sistema y añádelo; luego haz clic derecho en un sistema (pulsación larga en el móvil) y elige <b>Unir con…</b>.',
-        'Al hacer clic en un sistema verás a la derecha (abajo en el móvil) su clase, efecto, estáticos y las muertes y saltos recientes. Copia en el juego la lista del escáner de sondas con Ctrl+A, Ctrl+C y pégala para añadir firmas; al pegarla otra vez se quitan las que ya no están.',
+        'Al hacer clic en un sistema verás a la derecha (abajo en el móvil) su clase, efecto, estáticos y las muertes y saltos recientes. Copia en el juego la lista del escáner de sondas con Ctrl+A, Ctrl+C y pégala para añadir firmas; al pegarla otra vez se quitan las que ya no están. Pasa el ratón por el cuadrado de color del efecto de un sistema para ver sus valores; la ventana del sistema a la derecha los muestra siempre.',
         'Al hacer clic en un enlace puedes anotar el tipo de agujero, el tamaño de nave, la masa y el fin de vida (EOL). Al elegir el tipo, los estáticos del sistema salen primero.',
         'El menú del clic derecho tiene <b>Renombrar</b>, para llamar a J213429 «Casa del gato», además de <b>Base</b> y <b>Fijar</b>. Un sistema fijado no se mueve, sobrevive a la limpieza de caducados y a <b>Borrar todo</b>, y no se puede eliminar.',
         'Ctrl+rueda o dos dedos hacen zoom, y <b>Ajustar</b> encaja toda la cadena en pantalla. En pantallas altas como las de un móvil la cadena va de arriba abajo.',
