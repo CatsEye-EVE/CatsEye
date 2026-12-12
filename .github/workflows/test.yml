@@ -1,0 +1,67 @@
+name: "Cat's Eye (tests)"
+
+# Checks for every branch and pull request, before anything reaches main: the Node tests in tests/, the Python
+# tools compile, and the desktop app starts and refreshes (smoke test) on Linux and Windows. Read-only: this
+# workflow never publishes a Release, a tag or the site. The bot's own coalition commits are skipped.
+on:
+  push:
+    paths-ignore:
+      - 'data/coalitions.json'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Node tests
+        run: node --test 'tests/*.test.js'
+      - name: Python tools compile
+        run: python -m py_compile tools/*.py
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: desktop-map
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-map/package-lock.json
+      - run: npm ci
+      - run: npm run prepare-web
+      - name: Smoke test from source (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npx electron . --smoke-test --no-sandbox
+      - name: Smoke test from source (Windows)
+        if: runner.os == 'Windows'
+        run: npx electron . --smoke-test
+      # package without publishing, then start the packaged app once
+      - name: Package and smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          npx electron-builder --linux dir --x64 --publish never
+          xvfb-run -a release/linux-unpacked/catseye --smoke-test --no-sandbox
