@@ -1,92 +1,82 @@
-# Cat's Eye
+# Cat's Eye: Karte und Navigation für EVE Online
 
-**See New Eden Differently.**
-
-One map. Every route. Your entire New Eden.<br>
-A free, comprehensive mapping and navigation platform for EVE Online. Built by a capsuleer, for capsuleers.
+**Eine Karte. Jede Route. Ganz New Eden.**
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русский](README.ru.md) · Deutsch · [Español](README.es.md) · [Français](README.fr.md)
 
 ![Cat's Eye](assets/banner.jpg)
 
-Eine kostenlose Karte und Navigationshilfe für EVE Online. Karte, Routenplanung, das Risiko unterwegs, Sprungplanung
-für Capitals, Wurmloch-Abkürzungen und Marktdaten hängen in einem Fenster zusammen. Eine Route zeigt die Gatecamps und
-Roaming-Gangs auf ihr. Ein Sprungweg bevorzugt Systeme, in denen man andocken kann. Thera und Turnur bieten den kürzeren
-Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
+Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
+
+## Loslegen
 
 | Web | Desktop-App |
 |---|---|
-| **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Neuestes Release](../../releases/latest)** |
+| **[Karte öffnen](https://catseye-eve.github.io/CatsEye/)** | **[Neueste Version herunterladen](../../releases/latest)** |
 | Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Windows 10/11, macOS 13+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
 
-Der Login ist optional: Alles außer Meine Assets geht auch ohne ihn. Kein eigener Server, keine persönlichen Daten. Wer sich
-anmeldet, behält das Token auf dem eigenen Gerät, und es geht nur an Fenris. Details unter [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) und
-[Datenschutz](#datenschutz).
+Der Login ist optional: Alles außer Meine Assets geht auch ohne ihn.
 
-![Demo](assets/demo-de.webp)
+![Cat's Eye im Einsatz](assets/demo-de.webp)
 
-## So sieht das aus
+## Was es kann
 
-Drei Fahrten vom Mittwoch, 2. Dezember 2026, gegen 08:55 EVE-Zeit. Die Zahlen hat die Karte in dem Moment gezeigt.
-Die Links öffnen dieselbe Ansicht mit aktuellen Daten.
+- **[Route planen](https://catseye-eve.github.io/CatsEye/guide-de.html#route)**: kürzeste und sicherere Route nebeneinander, bis zu 20 Zwischenstopps in der besten Reihenfolge, eine Meideliste und Abkürzungen über Thera und Turnur mit den Signaturen zum Warpen.
+- **[Gatecamps und Ganks](https://catseye-eve.github.io/CatsEye/guide-de.html#camps)**: der Live-Feed von zKillboard markiert gecampte Gates in Low- und Nullsec und Ganks im Highsec, auf der Karte und auf der eigenen Route.
+- **[Live-Kills und Kämpfe](https://catseye-eve.github.io/CatsEye/guide-de.html#live)**: jeder Spieler-Kill der letzten Stunde auf der Karte, Kämpfe mit beiden Seiten und Roaming-Gangs entlang ihres Wegs.
+- **[Sprungrouten für Capitals](https://catseye-eve.github.io/CatsEye/guide-de.html#jump)**: Reichweite für jede Klasse und Skillstufe, Sprungwege mit Halt dort, wo man andocken kann.
+- **[Markt und Transport](https://catseye-eve.github.io/CatsEye/guide-de.html#market)**: die fünf Hubs nebeneinander, Orderbuch, Marge nach Gebühren und Gewinn pro Sprung.
+- **[Agenten finden](https://catseye-eve.github.io/CatsEye/guide-de.html#agents)**: nach Stufe, Fraktion und Abteilung, die nächsten zuerst.
+- **[Wurmloch-Kette](https://catseye-eve.github.io/CatsEye/guide-de.html#chain)**: (Alpha) aus den eigenen Sprüngen aufgezeichnet, mit Signaturen, Statics, Masse und Restzeit.
+- **[Aufklärung](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: Local oder D-Scan einfügen und eine Übersicht bekommen, die eigenen Gamelogs öffnen und einen Kampf auswerten.
+- **[Zeichnen und geteilte Räume](https://catseye-eve.github.io/CatsEye/guide-de.html#draw)**: auf der Karte zeichnen und es in einem verschlüsselten Raum mit der Flotte teilen.
+- **[Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets)**: mit Login Gesamtwert, Assets, Orders und Transaktionen an einem Ort.
 
-### Von Jita nach Amamake
+<p><img src="assets/guide/route-en.webp" width="260" alt="Route von Jita nach Amamake über Thera"> <img src="assets/guide/kills-en.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-en.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>
 
-Auf der kürzesten Route waren es 12 Sprünge, zwei davon durch Thera: hinein über die Signatur SAI-210 in Faurent,
-in Thera zu JAO-735 warpen und bei QOF-456 in Eystur herauskommen. Die sicherere Route über Highsec brauchte 27
-Sprünge. [Diese Route öffnen](https://catseye-eve.github.io/CatsEye/#route=30000142-30002537).
+Jeder Teil wird in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html) Schritt für Schritt mit Beispielen erklärt. Der **?**-Knopf oben auf der Karte öffnet sie auch.
 
-In Amamake stand kein Camp. Die Systemkarte zeigte trotzdem etwa 12 Kills zu dieser Stunde an einem normalen Tag,
-die meisten zwischen 19 und 22 Uhr EVE-Zeit, samstags am meisten. So ein Ort verdient Vorsicht, auch ohne rote
-Markierung.
+Sprachen: Deutsch, Englisch, Koreanisch, Russisch, Japanisch, Spanisch und Französisch. Die Karte öffnet sich in der Sprache des Browsers, das Globus-Menü oben wechselt sie.
 
-<p><img src="assets/guide/route-en.webp" width="300" alt="Route von Jita nach Amamake durch Thera"> <img src="assets/guide/kills-en.webp" width="300" alt="Wann in Amamake gekillt wird"></p>
+## Desktop-App installieren
 
-### Ein Trägerschiff von Jita nach VFK-IV
+### Windows 10/11
 
-Ein Trägerschiff kann nicht aus dem Highsec springen, also geht es zuerst über 6 Tore nach Aunenen. Von dort sind es wenigstens 2 Sprünge
-und 13,3 LJ mit 1 Stopp ohne Station. Über Stationen braucht es 3 Sprünge und 13,5 LJ, dafür kann man an jedem Stopp
-andocken. [Diesen Sprungplan öffnen](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=cap&j=5) für ein Trägerschiff mit JDC V.
+`CatsEye-<Version>.exe` aus dem [neuesten Release](../../releases/latest) holen und starten, eine Installation braucht es nicht. Die App ist noch nicht codesigniert, daher warnt SmartScreen beim ersten Start wahrscheinlich: Weitere Informationen, dann Trotzdem ausführen. Mag der Virenscanner die exe nicht, `CatsEye-<Version>-win.zip` nehmen, entpacken und `CatsEye.exe` starten.
 
-Ein Sprung-Frachter springt direkt aus Jita: 3 Sprünge und 22,9 LJ über Aunenen und Iitanmadan.
-[Plan für Sprung-Frachter öffnen](https://catseye-eve.github.io/CatsEye/#route=30000142-30002904&s=jf&j=5).
+### macOS 13+
 
-### Mobile Depots von Jita nach Amarr
+`CatsEye-<Version>-mac.dmg` öffnen und CatsEye in den Ordner Programme ziehen. Läuft auf Apple Silicon und Intel. Die App ist nicht von Apple notarisiert, daher wird der erste Start blockiert: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen.
 
-In Jita zu 1.494.000 gekauft und in Amarr als Verkaufsauftrag eingestellt (141 pro Tag), brachten sie nach Gebühren
-113,91 Mio. ISK. Ein Sprung-Frachter schafft das in 6 Sprüngen, 18,99 Mio. pro Sprung. Ein Deep Space Transport über
-Highsec-Tore braucht 34 Sprünge, etwa 3,35 Mio. pro Sprung. Wie die Tabelle rechnet, steht in der
-[Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#haul).
+### Linux x64
 
-<img src="assets/guide/haul-en.webp" width="640" alt="Gewinn pro Sprung für Mobile Depots von Jita zu den anderen Handelszentren">
+Ubuntu und Debian: `sudo apt install ./CatsEye-<Version>-linux-amd64.deb`, dann `catseye` starten. Unter Ubuntu 24.04 und neuer das .deb nehmen: es installiert das AppArmor-Profil, das die Sandbox braucht. Andere Distributionen: `CatsEye-<Version>-linux-x86_64.AppImage`, `chmod +x`, dann starten.
 
-## Auf einen Blick
+Der erste Start lädt etwa 220 MB Killmails und dauert ein paar Minuten, danach kommen nur neue Tage dazu. Erscheint eine neue Version, zeigt die App das oben links neben der Versionsnummer an.
 
-| Bereich | Inhalt |
-|---|---|
-| [Karte](https://catseye-eve.github.io/CatsEye/guide-de.html#modes) | Farben nach Sicherheit, Souveränität, Koalitionen, Fraktionskrieg, Piloten auf Killmails, der letzten Stunde oder CRAB-Beacons |
-| [Wurmlochkette](https://catseye-eve.github.io/CatsEye/guide-de.html#chain) | Alpha: eine Kette aus den eigenen Sprüngen nach dem Login, Signaturen, Statics, Effektfarben, Fixieren, Heimat und eigene Namen, Routen durch die Kette, Teilen im Raum, Rahmenauswahl zum Fixieren oder Löschen mehrerer Systeme auf einmal, Farbmarken, Markierungen für reduzierte und kritische Masse, EOL und Super-EOL, Blasen-Markierung an jedem Ende einer Verbindung, rechtwinklig geführte Linien, ein unsichtbares Raster zum Ausrichten |
-| [Routen](https://catseye-eve.github.io/CatsEye/guide-de.html#route) | Kürzeste und sicherere Route, Zwischenstopps in der besten Reihenfolge, Meiden nach System, Konstellation, Region oder Sicherheit, Abkürzungen über Turnur und Thera, Thera als Start oder Ziel |
-| [Gatecamps](https://catseye-eve.github.io/CatsEye/guide-de.html#camps) | Der Live-Kill-Feed von zKillboard: Gatecamps in Low- und Nullsec, Ganks im Highsec, rot, wo es gerade passiert, Meldungen für Lesezeichen |
-| [Live-Kills](https://catseye-eve.github.io/CatsEye/guide-de.html#live) | Jeder Spielerkill der letzten Stunde auf der Karte, laufende Kämpfe mit beiden Seiten, Roaming-Gangs entlang ihres Wegs und eine Warnung, wenn eine nahe der Route ist |
-| [Verfolgung](https://catseye-eve.github.io/CatsEye/guide-de.html#track) | Charaktere, Corporations und Allianzen, denen man folgt: wo sie auf Killmails auftauchen, Meldungen im Browser, in der App oder im eigenen Discord-Kanal |
-| [Local-Intel](https://catseye-eve.github.io/CatsEye/guide-de.html#intel) | Local einfügen: Piloten nach Allianz und Corporation, wo diese Gruppen am meisten töten, und wer Lancer fliegt oder Sprung-Frachter abschießt, mit Links zu diesen Killmails und einem Link zum Teilen des Ergebnisses |
-| [Kampfanalyse](https://catseye-eve.github.io/CatsEye/guide-de.html#pvp) | Die eigenen Spielprotokolle, gelesen auf dem eigenen Gerät: Schaden in beide Richtungen, DPS, wer wen festhielt, Waffen, Trefferqualität, Reparaturen |
-| [D-Scan-Intel](https://catseye-eve.github.io/CatsEye/guide-de.html#dscan) | D-Scan einfügen: Schiffe nach Entfernungsbereich und Klasse mit den Klassensymbolen des Spiels, Warnungen für Capitals, Bubble-, Cyno- und Tarnschiffe, und ein Link, der allen, die ihn öffnen, dieselbe Übersicht zeigt |
-| [Capital-Sprünge](https://catseye-eve.github.io/CatsEye/guide-de.html#jump) | Lichtjahre, Reichweite je Klasse und Skill, eine Sprungroute über Stationen |
-| [Systemkarte](https://catseye-eve.github.io/CatsEye/guide-de.html#system) | Planeten, NPC-Stationen, Dienste, Missionsagenten, Uhrzeiten der Kills, Souveränitätsindizes, Links zu Dotlan, zKillboard und EveWho |
-| [Agentensuche](https://catseye-eve.github.io/CatsEye/guide-de.html#agents) | Agenten nach Stufe, Fraktion und Abteilung, die nächsten zuerst, mit Anzahl auf der Karte, wo man LP ausgibt, und die nächste NPC-Station jeder Fraktion |
-| [Fraktionskrieg](https://catseye-eve.github.io/CatsEye/guide-de.html#modes) | Besatzer, laufende Kämpfe, Änderung der Siegpunkte, Frontlage und Miliz-Corporations, Piratenaufstände |
-| [Markt](https://catseye-eve.github.io/CatsEye/guide-de.html#market) | Marktüberblick mit den größten Bewegungen in 24 Std. nach Jita-Verkaufspreis, Umsatzspitzen des Tages, Volumenspitzen, Mineralienindex, ISK-Geldmenge und Heatmap des Jita-Markts, fünf Hubs nebeneinander, Orderbuch, Preisentwicklung, Margen nach Gebühren, Gewinn pro Sprung |
-| [Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets) | Mit Login: Gesamtvermögen mit Tagesverlauf und Aufteilung, Assets nach Gegenstand oder Ort zu Fenris-Durchschnittspreisen samt Verkaufsaufträgen und Treuhand der Kaufaufträge, Gegenstände in der Besitzsicherheit gesammelt oben, Markttransaktionen nach Artikel und Tag, eine Kartenebene mit dem Wert pro System, ein Kasten für Assets im Wurmlochraum und eine Vertragsseite |
-| [Gemeinsam zeichnen](https://catseye-eve.github.io/CatsEye/guide-de.html#draw) | Zeichenwerkzeuge auf der Karte und verschlüsselte Räume für FCs |
-| [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) | Standort, Schiff, Skills, Sprungerschöpfung, Killmails, Marktaufträge, Assets, Wallet und Verträge aus dem Charakter, Routen an den Autopiloten im Spiel. Ohne Login geht alles außer Meine Assets genauso |
-| [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html) | Jeder Teil Schritt für Schritt mit echten Beispielen. Der Knopf **?** oben auf der Karte öffnet sie |
+<details>
+<summary>Dateien prüfen und wo die Daten liegen</summary>
 
-Sprachen: Englisch, Koreanisch, Russisch, Japanisch, Deutsch, Spanisch, Französisch. Die Seite öffnet in der
-Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-Menü wechselt sie.
+- Jedes Release nennt die SHA256 seiner Dateien. Windows: `Get-FileHash CatsEye-<Version>.exe` in PowerShell; macOS und Linux: `SHA256SUMS-mac.txt` und `SHA256SUMS-linux.txt`.
+- Ab 2.7.0 baut GitHub Actions die Release-Dateien aus dem Quellcode dieses Repositorys und hängt eine signierte Build-Provenienz an: `gh attestation verify CatsEye-<Version>.exe --repo CatsEye-EVE/CatsEye`.
+- Die exe kann vorher durch virustotal.com laufen.
+- Auf dem Mac geht statt der Systemeinstellungen auch `xattr -dr com.apple.quarantine /Applications/CatsEye.app` im Terminal.
+- Die Daten (etwa 50 MB) liegen in `%APPDATA%\CatsEye` (Windows), `~/Library/Application Support/CatsEye` (macOS) oder `~/.config/CatsEye` (Linux).
+
+</details>
+
+## Login ist optional
+
+Ohne Login geht alles außer Meine Assets. Der Login trägt nur ein, was man sonst selbst eingibt: das eigene System als Start der Route, das aktuelle Schiff, die Sprung-Skills und die Sprungmüdigkeit, und er schickt Routen an den Autopiloten im Spiel.
+
+Dazwischen steht kein eigener Server. Das Token bleibt auf dem eigenen Gerät und geht nur an Fenris. Rechte für Mail, Kontakte oder Corporation werden nie verlangt. Mehr in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#login).
 
 ## Datenschutz
+
+Cat's Eye hat keinen eigenen Server und sammelt keine Nutzungsdaten. Außer den Abfragen öffentlicher Spieldaten verlässt nur dann etwas das Gerät, wenn man die Funktion benutzt, die es braucht.
+
+<details>
+<summary>Alles, was wohin geht</summary>
 
 | Geht an | Was | Wann |
 |---|---|---|
@@ -107,43 +97,23 @@ Browsersprache, wenn sie eine dieser sieben ist, sonst auf Englisch; das Globus-
 | Nirgendwohin | In der Kampfanalyse geöffnete Spielprotokolle, eingefügte D-Scans, die Tageswerte von Meine Assets | Nur auf dem eigenen Gerät gelesen und gespeichert |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login und die erlaubten Charakterdaten, siehe [Login](https://catseye-eve.github.io/CatsEye/guide-de.html#login) | Nur nach dem Login |
 
+</details>
+
 Einstellungen, Lesezeichen, gespeicherte Routen, Zeichnungen und die Kette bleiben auf dem eigenen Gerät. Die Webversion
 hält auch ihre Programmdateien und die letzten Daten im Browser, sodass ein erneuter Besuch nur Geändertes lädt
 und die Seite auch ohne Netz öffnet.
 
-## Download und Aktualisierung
+## Für Streamer und YouTuber
 
-| | Web | Desktop-App |
-|---|---|---|
-| Killmail-Zahlen | Alle 3 Stunden neu berechnet | Auf dem eigenen PC gelesen, 90 Tage. Erster Start etwa 220 MB und ein paar Minuten, danach nur neue Tage |
-| Live-Daten | Beim Öffnen, danach alle 5 Minuten, soweit die Quelle es zulässt (Thera und Turnur alle 5 Minuten, ESI stündlich), und per Knopf | Ebenso, dazu Killmails alle 30 Minuten |
-| Offline | Startet mit den Daten des letzten Besuchs; bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite | Startet mit den letzten Daten, etwa 50 MB (`%APPDATA%\CatsEye`, unter macOS `~/Library/Application Support/CatsEye`, unter Linux `~/.config/CatsEye`) |
-| Installieren | Browsermenü → App installieren, am Handy Zum Startbildschirm hinzufügen | Portable exe, dmg, deb oder AppImage |
-| Netzwerk | Der eigene Browser | Derselbe Weg wie Chrome, also gelten Proxy und Zertifikate des Systems |
+Nutzt du Cat's Eye im Stream oder im Video? Logos, ein Twitch-Panel, OBS-Overlays, ein Thumbnail-Abzeichen und eine Endkarte sind frei verwendbar. Fragen musst du nicht.
 
-Windows: `CatsEye-<Version>.exe` aus den [Releases](../../releases/latest) oder über das Download-Menü oben in der Webversion (Windows, macOS, Linux) holen und starten. Mag der Virenscanner die portable exe nicht, `CatsEye-<Version>-win.zip`
-nehmen, entpacken und `CatsEye.exe` starten. Die App ist noch nicht codesigniert, daher warnt SmartScreen
-beim ersten Start wahrscheinlich: Weitere Informationen, dann Trotzdem ausführen. Jedes Release nennt die
-SHA256 seiner Dateien (PowerShell: `Get-FileHash CatsEye-<Version>.exe`), und die exe kann vorher durch
-virustotal.com laufen. Ab 2.7.0 baut GitHub Actions die Release-Dateien aus dem Quellcode dieses Repositorys und hängt eine
-signierte Build-Provenienz an: `gh attestation verify CatsEye-<Version>.exe --repo CatsEye-EVE/CatsEye`. Die Version steht oben links neben dem Namen, und die App zeigt dort an, wenn ein neueres
-Release da ist.
+[Kit herunterladen (zip)](https://catseye-eve.github.io/CatsEye/assets/brand/cats-eye-streamer-kit.zip) · [Dateien und Nutzungsbedingungen](assets/brand/streamer-kit/README.md) · [Über-Seite](https://catseye-eve.github.io/CatsEye/about.html?lang=de)
 
-macOS 13 oder neuer, Apple Silicon und Intel: `CatsEye-<Version>-mac.dmg` öffnen und CatsEye in den Ordner Programme
-ziehen. Die App ist nicht von Apple notarisiert, daher wird der erste Start blockiert: Systemeinstellungen → Datenschutz &
-Sicherheit → Dennoch öffnen, oder im Terminal `xattr -dr com.apple.quarantine /Applications/CatsEye.app`.
+## Banner, Fehler und Ideen
 
-Linux x64: `CatsEye-<Version>-linux-amd64.deb` für Ubuntu und Debian (`sudo apt install ./CatsEye-<Version>-linux-amd64.deb`,
-dann `catseye` starten) oder `CatsEye-<Version>-linux-x86_64.AppImage` für andere Distributionen (`chmod +x`, dann starten).
-Unter Ubuntu 24.04 und neuer das .deb nehmen: es installiert das AppArmor-Profil, das die Sandbox von Chromium braucht. Die
-Prüfsummen für macOS und Linux stehen in `SHA256SUMS-mac.txt` und `SHA256SUMS-linux.txt`.
+**Banner.** Unter der Karte und dem Markt erscheint ein Banner mit 1200×200. Corporations und Allianzen, EVE-Websites, YouTube-Kanäle und Streams sind willkommen. Bild (PNG, JPG, WebP oder GIF) und Link oder Ingame-Kanal an evecatseye@gmail.com.
 
-Das Abzeichen oben rechts sagt, wie alt die Karte ist: LIVE, danach Minuten oder Stunden. Ein Klick zeigt die Serverzeit (EVE) mit den Spielern online neben der Ortszeit und für jeden Teil der Karte, von wann er ist, woher er kommt und wie oft er geladen wird. Die Koalitionsliste wird alle 5 Minuten neu geprüft; ihr Datum ändert sich, wenn die Liste selbst bearbeitet wird. Schlägt ein
-Download fehl, etwa während der täglichen ESI-Downtime um 11:00 UTC, behält die Karte die letzten Daten und
-sagt, was fehlgeschlagen ist.
-
-Live-Daten folgen den Cache-Headern jedes Servers (EVE-Scout 5 Minuten, ESI bis zu einer Stunde). Eine
-Aktualisierung innerhalb dieser Zeit sendet nichts; danach nur eine Prüfung, ob sich etwas geändert hat.
+**Fehler und Ideen.** Über die Fehlermeldung unter der Mitteilung links unten auf der Karte (EVE-Login nötig) oder per Mail an evecatseye@gmail.com. Was sich in jeder Version geändert hat, steht unter [Releases](../../releases) und in den Patch Notes der App.
 
 ## Datenquellen
 
