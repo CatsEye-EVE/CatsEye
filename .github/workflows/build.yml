@@ -29,6 +29,7 @@ on:
       - 'app/sso.js'
       - 'app/assets.js'
       - 'app/util.js'
+      - 'app/route.js'
       - 'app/chain.js'
       - 'data/wh.js'
       - 'app/admin.js'
