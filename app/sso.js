@@ -18,6 +18,7 @@
     'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1'];
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending';
   var TIMEOUT_MS = 20000;
+  var FRESH_MS = 5 * 60e3;   // a token is renewed this long before it runs out: a slow ESI page can take minutes
 
   var tok = {}, refreshing = {}, cache = {}, subs = [];
   var desktop = !!(window.wcDesktop && window.wcDesktop.login);
@@ -72,7 +73,7 @@
   // keeps a token answer: access token in memory, refresh token stored
   function take(j, pick) {
     var c = claims(j.access_token), v = read();
-    tok[c.id] = { at: j.access_token, exp: Math.min(c.exp || Infinity, Date.now() + (+j.expires_in || 1199) * 1000), scp: c.scp };
+    tok[c.id] = { at: j.access_token, exp: Math.min(c.exp || Infinity, Date.now() + (+j.expires_in || 1199) * 1000), scp: c.scp, got: Date.now() };
     var row = { id: c.id, name: c.name, rt: j.refresh_token || (charOf(c.id) || {}).rt, scp: c.scp };
     v.chars = v.chars.filter(function (x) { return x.id !== c.id; }).concat([row]);
     if (pick || !v.cur) v.cur = c.id;
@@ -165,7 +166,7 @@
   }
   function token(id) {
     var x = tok[id];
-    if (x && x.exp - 60000 > Date.now()) return Promise.resolve(x.at);
+    if (x && x.exp - FRESH_MS > Date.now()) return Promise.resolve(x.at);
     return refresh(id);
   }
 
@@ -178,13 +179,21 @@
     if (!id) return Promise.reject(new Error('login'));
     var url = ESI + path + (path.indexOf('?') >= 0 ? '&' : '?') + DS, key = id + ' ' + url, hit = method === 'GET' ? cache[key] : null;
     if (hit && hit.expires > Date.now()) return Promise.resolve({ body: hit.body, expires: hit.expires, pages: hit.pages });
+    var used = '';
     var go = function (again) {
       return token(id).then(function (at) {
         var h = { Authorization: 'Bearer ' + at };
+        used = at;
         if (hit && hit.etag) h['If-None-Match'] = hit.etag;
         return timed(fetch(url, { method: method, headers: h }), opt.timeout);
       }).then(function (r) {
-        if (r.status === 401 && !again) { delete tok[id]; return go(true); }
+        // a refused token is renewed and the read tried once more, unless a read running alongside has already renewed
+        // it. One renewed in the last minute is not renewed again: ESI refused something else, and the caller decides
+        if (r.status === 401 && !again) {
+          var x = tok[id];
+          if (x && x.at === used && Date.now() - (x.got || 0) > 60e3) delete tok[id];
+          if (!tok[id] || tok[id].at !== used) return go(true);
+        }
         var exp = Date.parse(r.headers.get('expires') || '') || Date.now() + 30000, pages = +r.headers.get('x-pages') || 1;
         if (r.status === 304 && hit) { hit.expires = exp; return { body: hit.body, expires: exp, pages: hit.pages }; }
         if (!r.ok) {
@@ -192,7 +201,9 @@
           // how long ESI asks us to hold off (Retry-After, or the error limit's reset when few errors are left)
           var ra = +r.headers.get('retry-after') || 0, left = r.headers.get('x-esi-error-limit-remain'), reset = +r.headers.get('x-esi-error-limit-reset') || 0;
           e.wait = Math.max(ra, left != null && +left < 20 ? reset : 0) * 1000;
-          throw e;
+          // ESI's own words ({"error": "..."}), short, for a tooltip
+          return r.text().then(function (x) { try { x = JSON.parse(x).error || x; } catch (er) { /* plain text */ } e.detail = String(x || '').slice(0, 120); },
+            function () { /* no body */ }).then(function () { throw e; });
         }
         if (r.status === 204) return { body: null, expires: exp, pages: 1 };
         return r.json().then(function (body) {

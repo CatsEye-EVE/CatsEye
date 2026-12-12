@@ -43,13 +43,14 @@
   function pause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   // one ESI read, tried again after a server error, a timeout or a lost connection. ESI builds a large asset list
   // slowly, so a page may take up to PAGE_MS and is tried five more times over about a minute, longer when ESI says
-  // when to come back (Retry-After, or the error limit's reset when few errors are left). late: the second try of
-  // a page that failed all that, with longer waits
+  // when to come back (Retry-After, or the error limit's reset when few errors are left). ESI also refuses a good
+  // token now and then on some pages of a large list (401 even with a token just renewed), so that is waited out
+  // the same way. late: the second try of a page that failed all that, with longer waits
   function again(A, path, id, job, late) {
     var k = 0, R = late ? RETRY_LATE : RETRY;
     function go() {
       return A.esi(path, { char: id, timeout: PAGE_MS }).catch(function (e) {
-        var st = e && e.status, soft = !st || st >= 500 || st === 420 || st === 429;
+        var st = e && e.status, soft = !st || st >= 500 || st === 420 || st === 429 || st === 401;
         if (!soft || (e && e.message === 'login') || k >= R.length) throw e;
         if (job && prog[job]) prog[job].retry++;
         return pause(Math.min(WAIT_MAX, Math.max(R[k++], +(e && e.wait) || 0))).then(go);
@@ -100,6 +101,7 @@
         rows.missed = bad.length + all - n;
         rows.pages = all;
         rows.why = bad.length ? why(last) : all > n ? 'max' : '';
+        rows.detail = bad.length && last && last.detail || '';
         return rows;
       });
     });
@@ -157,7 +159,7 @@
     var places = {}, need = {}, out = { at: Date.now(), chars: [], places: [], bySys: {}, total: 0, escrow: 0, priced: !!pr };
     pr = pr || {};
     res.forEach(function (r) {
-      var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0, escrow: 0, why: r.why || '', missed: r.rows ? r.rows.missed || 0 : 0, missWhy: r.rows ? r.rows.why || '' : '', pages: r.rows ? r.rows.pages || 1 : 0 };
+      var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0, escrow: 0, why: r.why || '', missed: r.rows ? r.rows.missed || 0 : 0, missWhy: r.rows ? r.rows.why || '' : '', missDetail: r.rows ? r.rows.detail || '' : '', pages: r.rows ? r.rows.pages || 1 : 0 };
       out.chars.push(ch);
       if (r.state !== 'ok') return;
       var byItem = {};
@@ -307,7 +309,7 @@
       return function () {
         var ch = { id: c.id, name: c.name, state: charState(A, c, CON_SCOPE), n: 0 };
         if (ch.state !== 'ok') return ch;
-        return pages(A, '/characters/' + c.id + '/contracts/', c.id, 'contracts').then(function (rows) { ch.rows = rows; ch.missed = rows.missed; ch.missWhy = rows.why; ch.pages = rows.pages; return ch; },
+        return pages(A, '/characters/' + c.id + '/contracts/', c.id, 'contracts').then(function (rows) { ch.rows = rows; ch.missed = rows.missed; ch.missWhy = rows.why; ch.missDetail = rows.detail; ch.pages = rows.pages; return ch; },
           function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; ch.why = why(e); return ch; });
       };
     }), 2).then(function (chars) {
