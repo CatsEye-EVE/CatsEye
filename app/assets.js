@@ -66,7 +66,7 @@
   function pages(A, path, id, job, redo) {
     var P = job && prog[job];
     return again(A, path, id, job).then(function (r) {
-      var all = +r.pages || 1, n = Math.min(all, PAGES_MAX), got = [r.body], bad = [], moved = false, last = null, mine = 1;
+      var all = +r.pages || 1, n = Math.min(all, PAGES_MAX), got = [r.body], bad = [], moved = false, last = null, mine = 1, refused = false;
       if (P) { P.total += n; P.done++; }
       function read(p, late) {
         return function () {
@@ -77,6 +77,7 @@
           }, function (e) {
             if (e && e.message === 'login') throw e;
             if (e && e.status === 404) moved = true;   // the list got shorter
+            if (e && e.status === 401) refused = true;
             last = e; bad.push(p);
           }).then(function () { if (late && P) P.late--; });
         };
@@ -89,7 +90,9 @@
         if (!bad.length || (moved && !redo)) return;
         var late = bad.splice(0).sort(function (a, b) { return a - b; });
         if (P) P.late += late.length;
-        return pause(LATE_GAP).then(function () { return pool(late.map(function (p) { return read(p, true); }), 1); }).then(login);
+        // pages ESI refused (401) are read again with a brand-new token, whatever the one in hand says of itself
+        var fresh = refused && A.renew ? A.renew(id).catch(function () { /* the reads below report it */ }) : null;
+        return Promise.all([pause(LATE_GAP), fresh]).then(function () { return pool(late.map(function (p) { return read(p, true); }), 1); }).then(login);
       }).then(function () {
         if (moved && !redo) {
           if (P) { P.total -= n; P.done -= mine; }

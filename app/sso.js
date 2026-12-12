@@ -164,6 +164,13 @@
     p.then(function () { delete refreshing[id]; }, function () { delete refreshing[id]; });
     return p;
   }
+  // a new access token now, even if the one in hand still looks good (used when ESI keeps refusing it)
+  function renew(id) {
+    var x = tok[id];
+    if (x && Date.now() - (x.got || 0) < 5e3) return Promise.resolve(x.at);   // just got one
+    delete tok[id];
+    return refresh(id);
+  }
   function token(id) {
     var x = tok[id];
     if (x && x.exp - FRESH_MS > Date.now()) return Promise.resolve(x.at);
@@ -185,7 +192,10 @@
         var h = { Authorization: 'Bearer ' + at };
         used = at;
         if (hit && hit.etag) h['If-None-Match'] = hit.etag;
-        return timed(fetch(url, { method: method, headers: h }), opt.timeout);
+        // no-store: the answer is the character's own data, and this file keeps its own copy and ETag (above). The
+        // browser's cache (the desktop app keeps one on disk) must never answer for ESI: an answer stored there, a
+        // refusal (401) included, would come back for that page on every later try, through a new token or login
+        return timed(fetch(url, { method: method, headers: h, cache: 'no-store' }), opt.timeout);
       }).then(function (r) {
         // a refused token is renewed and the read tried once more, unless a read running alongside has already renewed
         // it. One renewed in the last minute is not renewed again: ESI refused something else, and the caller decides
@@ -245,6 +255,7 @@
     logout: logout,
     use: use,
     esi: esi,
+    renew: renew,
     chars: function () { return read().chars.map(function (c) { return { id: c.id, name: c.name, bad: !!c.bad }; }); },
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
     on: function (f) { subs.push(f); }
