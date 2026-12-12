@@ -112,7 +112,7 @@
   function loadPrices() {
     if (prices && Date.now() - pricesAt < PRICE_TTL) return Promise.resolve(prices);
     if (!priceReq) {
-      priceReq = fetch(ESI + '/markets/prices/?' + DS).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); })
+      priceReq = window.WCNet.fetch(ESI + '/markets/prices/?' + DS).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); })
         .then(function (list) {
           var m = {};
           (Array.isArray(list) ? list : []).forEach(function (x) { var v = +x.average_price || +x.adjusted_price; if (v > 0) m[x.type_id] = v; });
@@ -354,7 +354,7 @@
     var todo = ids.filter(function (id) { return id > 0 && nameOf[id] == null; }).slice(0, 1000);
     if (!todo.length) return Promise.resolve(nameOf);
     if (nameReq) return nameReq.then(function () { return names(ids); });
-    nameReq = fetch(ESI + '/universe/names/?' + DS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(todo) })
+    nameReq = window.WCNet.fetch(ESI + '/universe/names/?' + DS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(todo) })
       .then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); })
       .then(function (list) { (list || []).forEach(function (x) { nameOf[x.id] = String(x.name || ''); }); }, function () { todo.forEach(function (id) { if (nameOf[id] == null) nameOf[id] = ''; }); })
       .then(function () { nameReq = null; return nameOf; });

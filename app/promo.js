@@ -298,7 +298,7 @@
     function loadLog() {
       if (patches) { paintLog(); return; }
       paintLog();
-      if (!patchReq) patchReq = fetch(siteBase() + 'data/patches.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      if (!patchReq) patchReq = window.WCNet.fetch(siteBase() + 'data/patches.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function (j) { patches = j && Array.isArray(j.patches) ? j.patches : []; }, function () { patchReq = null; throw 0; });
       patchReq.then(paintLog, function () { paintLog(true); });
     }
@@ -385,7 +385,7 @@
     listAt = Date.now();
     var list = srcs();
     function from(i) {   // the first address that answers with JSON, in order
-      return fetch(list[i], { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      return window.WCNet.fetch(list[i], { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then(function (text) { JSON.parse(text); return [text, list[i]]; })
         .catch(function (e) { if (i + 1 < list.length) return from(i + 1); throw e; });
     }

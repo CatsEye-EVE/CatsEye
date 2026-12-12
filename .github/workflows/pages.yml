@@ -95,13 +95,27 @@ jobs:
         run: python3 tools/killers.py fetch km 90
       - name: Map data (coalitions matched to the verite.space map; the list file stays when it fails)
         run: python3 tools/build_map.py --sde sde.zip --killers km --publish-coalitions
-      - name: Coalition list for the apps (one commit per verite map at most; a refused push waits for the next build)
+      # Someone may push to main while this build runs. The bot's commit is made in a separate worktree on top of
+      # the newest main (3 tries), so a push to main in the meantime no longer drops it until the next build, and
+      # the files this build made stay as they are. Working copies only need "git pull --rebase" (CONTRIBUTING.md).
+      - name: Coalition list for the apps (one commit per verite map at most, on top of the newest main)
         if: github.ref == 'refs/heads/main'
         run: |
           git diff --quiet -- data/coalitions.json && exit 0
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -q -m 'Coalition list matched to the verite.space map' -- data/coalitions.json
-          git push -q origin HEAD:main || echo "coalition list not pushed; the next build tries again"
+          new="$RUNNER_TEMP/coalitions.json"; cp data/coalitions.json "$new"
+          for try in 1 2 3; do
+            git fetch -q origin main || { sleep $((try * 5)); continue; }
+            rm -rf "$RUNNER_TEMP/coal"; git worktree prune
+            git worktree add -q --detach "$RUNNER_TEMP/coal" origin/main
+            cp "$new" "$RUNNER_TEMP/coal/data/coalitions.json"
+            if git -C "$RUNNER_TEMP/coal" diff --quiet -- data/coalitions.json; then echo "main already has this list"; exit 0; fi
+            git -C "$RUNNER_TEMP/coal" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m 'Coalition list matched to the verite.space map' -- data/coalitions.json
+            git -C "$RUNNER_TEMP/coal" push -q origin HEAD:main && exit 0
+            echo "main moved (try $try); trying again on top of it"
+            sleep $((try * 5))
+          done
+          echo "coalition list not pushed; the next build tries again"
       - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
         run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
       - name: Notices and banners from the notice repository (the committed copy stays when it fails)

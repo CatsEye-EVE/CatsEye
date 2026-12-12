@@ -17,7 +17,7 @@ Turnur ofrecen el camino corto cuando lo hay, y los cinco hubs comerciales se co
 | Web | App de escritorio |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Última versión](../../releases/latest)** |
-| Nada que instalar. Las cifras de killmails se recalculan cada 3 horas. | Windows 10/11, macOS 12+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. |
+| Nada que instalar. Las cifras de killmails se recalculan cada 3 horas. | Windows 10/11, macOS 13+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. |
 
 Iniciar sesión es opcional: todo salvo Mis activos va igual sin ello. Sin servidor propio, sin datos personales. Si
 inicias sesión, el token se guarda solo en tu dispositivo y solo va a Fenris. Detalles en
@@ -128,7 +128,7 @@ pasar antes por virustotal.com. Desde la 2.7.0, GitHub Actions compila los archi
 este repositorio y les añade una procedencia de compilación firmada: `gh attestation verify CatsEye-<versión>.exe --repo CatsEye-EVE/CatsEye`. La versión está junto al nombre arriba a la izquierda, y la app avisa ahí
 cuando hay una versión más nueva.
 
-macOS 12 o posterior, Apple Silicon e Intel: abre `CatsEye-<versión>-mac.dmg` y arrastra CatsEye a Aplicaciones. La app
+macOS 13 o posterior, Apple Silicon e Intel: abre `CatsEye-<versión>-mac.dmg` y arrastra CatsEye a Aplicaciones. La app
 no está notarizada por Apple, así que el primer arranque se bloquea: Ajustes del Sistema → Privacidad y seguridad → Abrir
 igualmente, o `xattr -dr com.apple.quarantine /Applications/CatsEye.app` en Terminal.
 

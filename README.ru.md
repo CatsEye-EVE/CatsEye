@@ -17,7 +17,7 @@ A free, comprehensive mapping and navigation platform for EVE Online. Built by a
 | Веб-версия | Приложение для ПК |
 |---|---|
 | **[catseye-eve.github.io/CatsEye](https://catseye-eve.github.io/CatsEye/)** | **[Последний релиз](../../releases/latest)** |
-| Ничего не нужно устанавливать. Статистика по киллмейлам пересобирается каждые 3 часа. | Windows 10/11, macOS 12+ и Linux x64. Само читает киллмейлы за 90 дней и открывается без интернета. |
+| Ничего не нужно устанавливать. Статистика по киллмейлам пересобирается каждые 3 часа. | Windows 10/11, macOS 13+ и Linux x64. Само читает киллмейлы за 90 дней и открывается без интернета. |
 
 Вход не обязателен: всё, кроме «Моего имущества», работает и без него. Своего сервера у меня нет, личные данные не собираются. Если
 войти, токен хранится только на вашем устройстве и уходит только в Fenris. Подробнее в разделах [Вход](https://catseye-eve.github.io/CatsEye/guide-ru.html#login) и [Приватность](#приватность).
@@ -127,7 +127,7 @@ SHA256 файлов (PowerShell: `Get-FileHash CatsEye-<версия>.exe`), exe
 сборки: `gh attestation verify CatsEye-<версия>.exe --repo CatsEye-EVE/CatsEye`.
 Версия видна рядом с названием слева вверху, и там же появляется пометка, когда вышла новая.
 
-macOS 12 и новее, Apple Silicon и Intel: откройте `CatsEye-<версия>-mac.dmg` и перетащите CatsEye в «Программы».
+macOS 13 и новее, Apple Silicon и Intel: откройте `CatsEye-<версия>-mac.dmg` и перетащите CatsEye в «Программы».
 Приложение не нотаризовано Apple, поэтому первый запуск блокируется: «Системные настройки» → «Конфиденциальность и
 безопасность» → «Все равно открыть», или `xattr -dr com.apple.quarantine /Applications/CatsEye.app` в Терминале.
 

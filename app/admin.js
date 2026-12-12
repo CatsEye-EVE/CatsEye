@@ -265,7 +265,7 @@
     var t = opt.anon ? null : opt.token || token, h = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
     if (t) h.Authorization = 'Bearer ' + t;
     if (opt.body) h['Content-Type'] = 'application/json';
-    return fetch(API + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store', referrerPolicy: 'no-referrer' })
+    return window.WCNet.fetch(API + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store', referrerPolicy: 'no-referrer' }, 60000)
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (!r.ok) { var e = new Error((j && j.message) || 'HTTP ' + r.status); e.status = r.status; throw e; }
@@ -287,7 +287,7 @@
   function fetchKeybox() {
     return gh(repo() + '/contents/' + KEYFILE, { anon: true }).then(function (j) { return JSON.parse(b64utf8(j.content)); }, function (e) {
       if (e.status === 404) return false;
-      return fetch(rawBase() + KEYFILE, { cache: 'no-store', referrerPolicy: 'no-referrer' }).then(function (r) {
+      return window.WCNet.fetch(rawBase() + KEYFILE, { cache: 'no-store', referrerPolicy: 'no-referrer' }).then(function (r) {
         if (r.status === 404) return false;
         if (!r.ok) throw e;
         return r.json();
