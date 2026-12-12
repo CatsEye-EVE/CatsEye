@@ -33,6 +33,13 @@ jobs:
         run: node --test 'tests/*.test.js'
       - name: Python tools compile
         run: python -m py_compile tools/*.py
+      # what ships must stay clean: the desktop app's runtime packages and the site's build tools.
+      # The packaging tools (electron-builder 26) carry 11 moderate warnings that go away with electron-builder 27;
+      # see CONTRIBUTING.md. Never "npm audit fix --force": it moves electron-builder back to 24.
+      - name: Package audit (desktop app runtime, site build tools)
+        run: |
+          npm audit --prefix desktop-map --package-lock-only --omit=dev --audit-level=moderate
+          npm audit --prefix tools --package-lock-only --audit-level=moderate
 
   desktop:
     strategy:

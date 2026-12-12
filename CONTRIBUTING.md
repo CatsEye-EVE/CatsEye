@@ -34,3 +34,13 @@ A new `app/*.js` file has to be listed in three places, or the desktop app ships
 3. the `paths` of `.github/workflows/build.yml`
 
 `tests/build-files.test.js` checks all three.
+
+## Package warnings
+
+`npm audit` in `desktop-map/` reports 11 moderate warnings. All of them are in the packaging tools, not in the app:
+electron-builder 26 pins `@electron/asar` 3, which needs the old `glob` 7 and `minimatch`. They read only this
+repository's own files during a build, so the advisories (crafted glob patterns, braces in paths) have no way in.
+electron-builder 27 (alpha as of December 2026) moves to `@electron/asar` 4 and clears them; update when it is
+released. Do not run `npm audit fix --force`, which moves electron-builder back to 24.
+
+`test.yml` fails if the app's own runtime packages or the site's build tools (`tools/`) get a warning.
