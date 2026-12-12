@@ -8,6 +8,7 @@ on:
     paths:
       - 'map.html'
       - 'guide.html'
+      - 'about.html'
       - 'app/**'
       - 'data/coalitions.json'
       - 'data/banners.json'
@@ -15,6 +16,7 @@ on:
       - 'assets/banners/**'
       - 'assets/guide/**'
       - 'assets/fonts/**'
+      - 'assets/brand/**'
       - 'tools/build_map.py'
       - 'tools/killers.py'
       - 'tools/coal_verite.py'
@@ -111,7 +113,9 @@ jobs:
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
-          cp -r map.html guide.html app data assets _site/
+          cp -r map.html guide.html about.html app data assets _site/
+          # the streamer kit as one download for the about page (built here, not kept in the repository)
+          (cd _site/assets/brand && python3 -m zipfile -c cats-eye-streamer-kit.zip streamer-kit/)
           # minify the page scripts in place before the content tags are computed, so a tag matches the file served
           node tools/minify.js _site/app
           cp _site/app/sw.js _site/sw.js   # the worker's scope is the folder it is served from
@@ -135,7 +139,7 @@ jobs:
           # file times on every deploy (so ETags change), which is why app/sw.js keeps tagged files in the browser.
           tag = {}
           for f in sorted(site.rglob('*')):
-              if f.is_file() and f.name not in ('map.html', 'guide.html'):
+              if f.is_file() and f.name not in ('map.html', 'guide.html', 'about.html'):
                   tag[f.relative_to(site).as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
           desc = ('See New Eden Differently. A free map and navigation platform for EVE Online: routes with live gate camps and '
                   'roaming gangs, capital jump planning, Thera and Turnur shortcuts, live fights, sovereignty, faction warfare '
@@ -202,6 +206,18 @@ jobs:
                   assert a in p, a
                   p = p.replace(a, b, 1)
               (site / f'guide-{l}.html').write_text(csp(tagged(p)), encoding='utf-8')
+          # about page: same tags as the map, its own share card
+          adesc = ('Cat\'s Eye, the free EVE Online map: routes with live gate camps, capital jump routes, live kills, '
+                   'the Jita market and profit per jump, on the web or as a desktop app. Kits for streamers and banner ads.')
+          atags = ('<meta property="og:title" content="Cat\'s Eye: See New Eden Differently">\n'
+                   f'<meta name="description" content="{adesc}">\n'
+                   f'<meta property="og:description" content="{adesc}">\n'
+                   f'<meta property="og:image" content="{base}assets/brand/share/share-app-en.jpg">\n'
+                   f'<meta property="og:url" content="{base}about.html">\n'
+                   f'<link rel="canonical" href="{base}about.html">\n'
+                   '<meta name="twitter:card" content="summary_large_image">\n')
+          about = (site / 'about.html').read_text(encoding='utf-8')
+          (site / 'about.html').write_text(csp(tagged(about.replace('<!-- head -->', '<!-- head -->\n' + atags, 1))), encoding='utf-8')
           # sitemap for search engines (robots.txt at the host root points here)
           # lastmod: the map's data changes with every build; a guide changes only with its commits
           import datetime
@@ -211,6 +227,7 @@ jobs:
               return r.stdout.strip() or day
           urls = [(base, day)] + [(f'{base}guide-{l}.html', changed('guide.html', 'app/guide.js', f'app/guide-{l}.js', 'assets/guide'))
                                   for l in LANGS]
+          urls.append((f'{base}about.html', changed('about.html', 'app/about.js', 'assets/brand')))
           (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
               ''.join(f'  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n', encoding='utf-8')
           print(len(tag), 'files tagged')
