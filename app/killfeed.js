@@ -282,8 +282,10 @@
     easyUntil = now() + EASY_MS;
     halt(spread(after || Math.min(SLOW_MAX, SLOW * Math.pow(2, busyN - 1))), 'busy');
   }
+  // the page's fetch with a time limit (app/net.js) when it is loaded, so a stalled request cannot hold the feed
+  function netFetch(u, x) { var N = typeof window !== 'undefined' && window.WCNet; return N ? N.fetch(u, x) : fetch(u, x); }
   function get(seq) {
-    return (o.fetch || fetch)(BASE + seq + '.json').then(function (r) {
+    return (o.fetch || netFetch)(BASE + seq + '.json').then(function (r) {
       if (r.status === 404) return { miss: true };
       if (r.status === 403) return { status: 403 };
       if (r.status === 429) return { status: 429, after: retryAfter(r) };
@@ -369,7 +371,7 @@
     var wait = st.until - now();   // a wait set by this tab or, through storage, by another one
     if (wait > 0) { bootTimer = setTimeout(boot, wait + 50); return; }
     booting = true;
-    (o.fetch || fetch)(BASE + 'sequence.json').then(function (r) {
+    (o.fetch || netFetch)(BASE + 'sequence.json').then(function (r) {
       if (r.status === 403) { halt(BLOCKED, 'blocked'); return null; }
       if (r.status === 429) { busy(retryAfter(r)); return null; }
       return r.ok ? r.json() : null;

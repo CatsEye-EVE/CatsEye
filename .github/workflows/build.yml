@@ -30,6 +30,7 @@ on:
       - 'app/assets.js'
       - 'app/util.js'
       - 'app/route.js'
+      - 'app/net.js'
       - 'app/theme.js'
       - 'app/fonts.css'
       - 'app/enso.webp'

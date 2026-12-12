@@ -2643,7 +2643,7 @@
     tickWait[id] = Date.now() + 3600000;
     if (k !== 'alliance' && k !== 'corporation') return;
     tickBusy++;
-    fetch(ESI_INTEL + '/' + (k === 'alliance' ? 'alliances' : 'corporations') + '/' + id + '/' + ESI_DATE).then(function (r) {
+    window.WCNet.fetch(ESI_INTEL + '/' + (k === 'alliance' ? 'alliances' : 'corporations') + '/' + id + '/' + ESI_DATE).then(function (r) {
       if (!r.ok) throw new Error('ESI ' + r.status);
       return r.json();
     }).then(function (r) {
@@ -3260,7 +3260,7 @@
     if (dcBusy || !dcQueue.length) return;
     dcBusy = true;
     var m = dcQueue.shift();
-    fetch(m.hook, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    window.WCNet.fetch(m.hook, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: "Cat's Eye", content: m.text.slice(0, 1900), allowed_mentions: { parse: [] } }) })
       .then(function (r) { if (m.cb) m.cb(r.ok ? 'dc.ok' : 'dc.fail', r.status); }, function (e) { if (m.cb) m.cb('dc.fail', String((e && e.message) || e)); })
       .then(function () { setTimeout(function () { dcBusy = false; dcPump(); }, 2500); });
@@ -3346,7 +3346,7 @@
     return out.slice(0, 2000);
   }
   function esiPost(path, body, again) {   // one retry after a 5xx
-    return fetch(ESI_INTEL + path + ESI_DATE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    return window.WCNet.fetch(ESI_INTEL + path + ESI_DATE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) {
         if (r.status >= 500 && !again) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return esiPost(path, body, true); });
         if (!r.ok) throw new Error('ESI ' + r.status);
@@ -3361,7 +3361,7 @@
         var next = function () {
           if (k >= list.length) return Promise.resolve();
           var id = list[k++];
-          return fetch(ESI_INTEL + '/characters/' + id + ESI_DATE).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
+          return window.WCNet.fetch(ESI_INTEL + '/characters/' + id + ESI_DATE).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
             .then(function (c) { if (c && c.corporation_id) out.push({ character_id: id, corporation_id: c.corporation_id, alliance_id: c.alliance_id }); return next(); });
         };
         return Promise.all([next(), next(), next(), next(), next(), next()]).then(function () { return out; });
@@ -3691,7 +3691,7 @@
   function kmBody(id, hash, who) {
     var key = id + ':' + who;
     if (kmBodies[key]) return Promise.resolve(kmBodies[key]);
-    return fetch(ESI_INTEL + '/killmails/' + (+id) + '/' + encodeURIComponent(hash) + '/' + ESI_DATE)
+    return window.WCNet.fetch(ESI_INTEL + '/killmails/' + (+id) + '/' + encodeURIComponent(hash) + '/' + ESI_DATE)
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (k) {
         var v = k.victim || {};
@@ -4309,7 +4309,7 @@
     if (sysInfo) return Promise.resolve(sysInfo);
     if (!sysInfoP) {
       sysInfoP = (window.WC_SYS ? Promise.resolve() : fromJson
-        ? fetch('sysinfo.json').then(function (r) { if (!r.ok) throw new Error('sysinfo ' + r.status); return r.json(); }).then(function (d) { window.WC_SYS = d; })
+        ? window.WCNet.fetch('sysinfo.json').then(function (r) { if (!r.ok) throw new Error('sysinfo ' + r.status); return r.json(); }).then(function (d) { window.WC_SYS = d; })
         : loadScript('data/sysinfo.js'))
         .then(function () { sysInfo = window.WC_SYS || null; return sysInfo; }, function (e) { sysInfoP = null; throw e; });
     }
@@ -4444,7 +4444,7 @@
     if (wait > 0) { zkTimer = setTimeout(zkPump, wait); return; }
     var job = zkq.shift();
     zkBusy = true; zkLast = Date.now();
-    fetch(job.url).then(function (r) {
+    window.WCNet.fetch(job.url).then(function (r) {
       if (r.ok) return r.json();
       var e = new Error('HTTP ' + r.status);
       e.stop = r.status === 429 || r.status === 403 || r.status >= 500;
@@ -5773,7 +5773,7 @@
     return /mac/i.test(p) && !/iphone|ipad/i.test(p) ? 'mac' : /linux|x11/i.test(p) && !/android/i.test(p) ? 'linux' : 'win';
   }
   function dlAsset(repo, re) {
-    if (!dlRel) dlRel = fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }, function () { dlRel = null; return null; });
+    if (!dlRel) dlRel = window.WCNet.fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }, function () { dlRel = null; return null; });
     return dlRel.then(function (rel) {
       var hit = rel && (rel.assets || []).filter(function (x) { return re.test(x.name); })[0], u = hit && String(hit.browser_download_url || '');
       return u && u.toLowerCase().indexOf(('https://github.com/' + repo + '/releases/download/').toLowerCase()) === 0 ? u : null;
@@ -5818,7 +5818,7 @@
   function checkUpdate() {
     var repo = window.WCLive && window.WCLive.REPO;
     if (!isDesktop || !repo || !window.WC_VERSION || !window.fetch) return;
-    fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    window.WCNet.fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.tag_name) return;
       var v = String(j.tag_name).replace(/^v/, ''), url = String(j.html_url || '');
       if (!/^\d+\.\d+\.\d+$/.test(v) || url.indexOf('https://github.com/') !== 0) return;
@@ -5873,7 +5873,7 @@
   function tqPlayers() {
     if (!canRefresh() || tq.busy || Date.now() - tq.at < 60000) return;
     tq.busy = true;
-    fetch(ESI_INTEL + '/status/' + ESI_DATE).then(function (r) { return r.ok ? r.json() : null; })
+    window.WCNet.fetch(ESI_INTEL + '/status/' + ESI_DATE).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { tq.n = j && typeof j.players === 'number' ? j.players : null; }, function () { tq.n = null; })
       .then(function () { tq.at = Date.now(); tq.busy = false; if (!$('freshPop').hidden) renderFreshPop(); });
   }
@@ -5954,7 +5954,7 @@
     var H = window.WC_HASH, cur = H && H['data/map_live.js'];
     if (!cur || isDesktop || buildStale || busy || document.hidden || !canRefresh()) return;
     buildAt = Date.now();
-    fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+    window.WCNet.fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
       var m = /"data\/map_live\.js":"([0-9a-f]{10})"/.exec(html);
       if (!m || m[1] === H['data/map_live.js']) return;
       var mine = {};
@@ -6480,7 +6480,7 @@
       return;
     }
     Promise.all(['map-static.json', 'map-live.json'].map(function (u) {
-      return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+      return window.WCNet.fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
     })).then(function (d) { fromJson = true; start(d[0], d[1]); }).catch(function (e) {
       lang = defaultLang();
       $('measureNums').innerHTML = '<dd class="howto error">' + esc(t('loadFail', e.message)) + '</dd>';

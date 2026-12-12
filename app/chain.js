@@ -514,7 +514,7 @@
   function loadKills() {
     if (killReq || now() - kills.at < KILLS_MS || !root.fetch) return;
     killReq = Promise.all(['/universe/system_kills/', '/universe/system_jumps/'].map(function (p) {
-      return fetch(ESI + p + DS).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); });
+      return window.WCNet.fetch(ESI + p + DS).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); });
     })).then(function (x) {
       var k = {}, j = {};
       (x[0] || []).forEach(function (o) { k[o.system_id] = [o.ship_kills || 0, o.pod_kills || 0, o.npc_kills || 0]; });
