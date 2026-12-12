@@ -27,7 +27,7 @@
 - 크기를 바꾸는 것은 괜찮지만, 로고 모양이나 색을 바꾸지 말아 주세요.
 - Cat's Eye가 그 방송이나 채널을 후원하거나 제휴한 것처럼 보이게 쓰지 말아 주세요.
 - 그 밖의 쓰임새는 evecatseye@gmail.com 으로 물어봐 주세요.
-- EVE Online과 관련 이름은 CCP hf.의 상표입니다. Cat's Eye는 CCP와 관계없는 팬 프로젝트입니다.
+- EVE Online과 EVE 로고는 CCP hf.의 등록 상표입니다. Cat's Eye는 팬이 만든 도구이며 Fenris Creations(옛 CCP Games)와 제휴하거나 승인받은 것이 아닙니다.
 
 ## English
 
@@ -53,4 +53,4 @@ Korean versions end in `-ko`.
 - Resize as you like, but please don't change the logo's shape or colours.
 - Please don't use them in a way that suggests Cat's Eye sponsors or endorses your channel.
 - For anything else, write to evecatseye@gmail.com.
-- EVE Online and related names are trademarks of CCP hf. Cat's Eye is a fan project and is not affiliated with CCP.
+- EVE Online and the EVE logo are the registered trademarks of CCP hf. Cat's Eye is a fan-made tool, not affiliated with or endorsed by Fenris Creations (formerly CCP Games).
