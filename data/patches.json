@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "3.10.0",
+   "date": "2026-12-12",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.10.0",
+   "title": {
+    "ko": "응답 없는 요청 20초 뒤 정리, 데스크톱 앱 Electron 45, 소개 페이지와 스트리머 키트",
+    "en": "Requests that never answer end after 20 seconds, desktop app on Electron 45, an About page and a streamer kit",
+    "ru": "Запросы без ответа прерываются через 20 секунд, приложение для ПК на Electron 45, страница «О программе» и набор для стримеров",
+    "ja": "応答のない通信は20秒で打ち切り、デスクトップアプリはElectron 45に、紹介ページと配信者キット",
+    "de": "Anfragen ohne Antwort enden nach 20 Sekunden, Desktop-App auf Electron 45, eine Über-Seite und ein Streamer-Kit",
+    "es": "Las peticiones sin respuesta terminan a los 20 segundos, app de escritorio con Electron 45, página «Acerca de» y kit para streamers",
+    "fr": "Les requêtes sans réponse s’arrêtent après 20 secondes, application de bureau sous Electron 45, page « À propos » et kit pour streamers"
+   },
+   "text": {
+    "ko": "· 고친 것: ESI, GitHub, zKillboard 연결이 멈춰 답이 오지 않으면 그 기능(내 자산, 시장, 체인, 킬피드 등)이 새로고침 전까지 멈춰 있던 문제. 이제 20초 안에 답이 없으면 다른 네트워크 오류처럼 끝내고 다시 시도할 수 있습니다\n· 데스크톱 앱을 Electron 45로 올렸습니다. 맥은 macOS 13 이상이 필요합니다\n· 새 소개 페이지(7개 언어): 기능별 설명과 웹·데스크톱 안내를 한곳에 모았습니다\n· 스트리머·유튜버용 배너 키트: 로고, 트위치 패널, OBS 오버레이, 썸네일 배지, 엔드 카드를 소개 페이지에서 받아 마음껏 쓰면 됩니다\n· 휴대폰 홈 화면 아이콘이 기기의 아이콘 모양에 맞게 잘립니다",
+    "en": "· Fixed: when an ESI, GitHub or zKillboard connection stalled and never answered, the feature waiting on it (my assets, market, chain, kill feed and others) stayed stuck until a reload. A request with no answer in 20 seconds now ends like any other network error and can be tried again\n· The desktop app moves to Electron 45. On a Mac it needs macOS 13 or later\n· New About page in 7 languages: each feature, and the web and desktop versions, in one place\n· Banner kit for streamers and YouTubers: logos, a Twitch panel, OBS overlays, a thumbnail badge and an end card, downloadable from the About page and free to use\n· The phone home-screen icon fits the device's icon shape",
+    "ru": "· Исправлено: если соединение с ESI, GitHub или zKillboard зависало без ответа, ожидающая функция (моё имущество, рынок, цепочка, лента убийств и другие) оставалась застрявшей до перезагрузки. Теперь запрос без ответа за 20 секунд завершается, как любая сетевая ошибка, и его можно повторить\n· Приложение для ПК переходит на Electron 45. На Mac нужна macOS 13 или новее\n· Новая страница «О программе» на 7 языках: все функции, веб-версия и приложение для ПК в одном месте\n· Набор баннеров для стримеров и ютуберов: логотипы, панель для Twitch, оверлеи для OBS, значок для превью и финальная заставка. Скачивается со страницы «О программе», пользоваться можно свободно\n· Значок на главном экране телефона подстраивается под форму значков устройства",
+    "ja": "· 修正: ESI・GitHub・zKillboardへの接続が止まって応答がないと、それを待つ機能(自分の資産、マーケット、チェーン、キルフィードなど)が再読み込みまで止まったままだった問題。20秒以内に応答がなければ他の通信エラーと同じく終了し、やり直せます\n· デスクトップアプリをElectron 45に更新しました。MacではmacOS 13以降が必要です\n· 新しい紹介ページ(7言語): 機能ごとの説明とWeb版・デスクトップ版の案内を1か所にまとめました\n· 配信者・YouTuber向けバナーキット: ロゴ、Twitchパネル、OBSオーバーレイ、サムネイル用バッジ、エンドカードを紹介ページから入手でき、自由に使えます\n· スマホのホーム画面アイコンが端末のアイコンの形に合わせて切り抜かれます",
+    "de": "· Behoben: Hing eine Verbindung zu ESI, GitHub oder zKillboard ohne Antwort, blieb die wartende Funktion (meine Assets, Markt, Kette, Killfeed und andere) bis zum Neuladen hängen. Eine Anfrage ohne Antwort nach 20 Sekunden endet jetzt wie jeder andere Netzwerkfehler und kann wiederholt werden\n· Die Desktop-App wechselt auf Electron 45. Auf dem Mac braucht sie macOS 13 oder neuer\n· Neue Über-Seite in 7 Sprachen: jede Funktion sowie Web- und Desktop-Version an einem Ort\n· Banner-Kit für Streamer und YouTuber: Logos, ein Twitch-Panel, OBS-Overlays, ein Thumbnail-Abzeichen und eine Endkarte, auf der Über-Seite zum Herunterladen und frei nutzbar\n· Das Symbol auf dem Startbildschirm des Handys passt sich der Symbolform des Geräts an",
+    "es": "· Corregido: si una conexión con ESI, GitHub o zKillboard se quedaba colgada sin respuesta, la función que esperaba (mis activos, mercado, cadena, killfeed y otras) seguía atascada hasta recargar. Ahora una petición sin respuesta en 20 segundos termina como cualquier otro error de red y se puede reintentar\n· La app de escritorio pasa a Electron 45. En Mac necesita macOS 13 o posterior\n· Nueva página «Acerca de» en 7 idiomas: cada función y las versiones web y de escritorio en un solo lugar\n· Kit de banners para streamers y youtubers: logos, un panel de Twitch, overlays para OBS, una insignia para miniaturas y una pantalla final, para descargar desde la página «Acerca de» y de uso libre\n· El icono de la pantalla de inicio del móvil se ajusta a la forma de iconos del dispositivo",
+    "fr": "· Corrigé : quand une connexion à ESI, GitHub ou zKillboard restait bloquée sans réponse, la fonction qui l’attendait (mes biens, marché, chaîne, flux de kills et autres) restait figée jusqu’au rechargement. Une requête sans réponse au bout de 20 secondes s’arrête désormais comme toute autre erreur réseau et peut être relancée\n· L’application de bureau passe à Electron 45. Sur Mac, elle demande macOS 13 ou plus récent\n· Nouvelle page « À propos » en 7 langues : chaque fonction, la version web et l’application de bureau au même endroit\n· Kit de bannières pour streamers et youtubeurs : logos, panneau Twitch, overlays OBS, badge de miniature et écran de fin, à télécharger depuis la page « À propos » et libres d’utilisation\n· L’icône de l’écran d’accueil du téléphone s’adapte à la forme d’icône de l’appareil"
+   }
+  },
+  {
    "v": "3.9.0",
    "date": "2026-12-12",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.9.0",
