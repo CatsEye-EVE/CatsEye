@@ -848,8 +848,10 @@
   function typing(el) { return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); }
 
   // ---------- share links: #sys=<system id> opens a system, #route=<from id>-<to id> a route ----------
+  // the page a link opens: this page on the web, the web page from the app or a claude.ai preview
+  function pageBase() { return !isDesktop && !onClaude && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : webBase(); }
   function shareUrl(kind) {
-    var base = !isDesktop && !onClaude && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : webBase();
+    var base = pageBase();
     if (kind === 'sys') return state.sel >= 0 ? base + '#sys=' + S[state.sel].id : '';
     if (state.start < 0 || state.goal < 0 || state.fromThera || state.toThera) return '';
     // route options travel with it: jump ship, JDC, wormhole size or no wormholes, avoided systems
@@ -865,6 +867,9 @@
     try { navigator.clipboard.writeText(url).then(done, fallback); } catch (e) { fallback(); }
   }
   function applyShare(hash) {
+    // #ds=<token> a d-scan, #lc=<token> a local list (app/util.js)
+    var lk = utilOn && /^#(ds|lc)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
+    if (lk) { setView('util'); window.WCUtil.openLink(lk.kind, lk.token); return true; }
     var parts = String(hash || '').split('&'), m = /^#(sys|route)=(\d+)(?:-(\d+))?$/.exec(parts[0]);
     var a = m ? byId[+m[2]] : null, b = m && m[3] ? byId[+m[3]] : null;
     if (a == null || (m[1] === 'route' && b == null)) return false;
@@ -3375,7 +3380,7 @@
   // groups by alliance (corporation without one, NPC corporations together), names seen on camp or gank killmails
   // of the last hour, and the systems where the three largest groups kill most lately (zKillboard stats)
   var ESI_INTEL = 'https://esi.evetech.net', ESI_DATE = '?compatibility_date=2026-11-19';   // same date as app/live.js
-  var intel = { busy: false, res: null, err: '', where: {} };
+  var intel = { busy: false, res: null, err: '', where: {}, from: 0 };   // from: when a shared list was made
   function intelNames(text) {   // one name a line; chat lines '[ time ] Name > text' give the speaker
     var seen = {}, out = [];
     String(text).split(/\r?\n/).forEach(function (line) {
@@ -3405,6 +3410,29 @@
         };
         return Promise.all([next(), next(), next(), next(), next(), next()]).then(function () { return out; });
       });
+  }
+  // a local list from a link (#lc=, app/util.js): the names go in the box and are checked here
+  function intelFromLink(p) {
+    var names = p && p.k === 'lc' && Array.isArray(p.n) ? intelNames(p.n.filter(function (x) { return typeof x === 'string'; }).join('\n')) : [];
+    if (!names.length) return;
+    $('intelIn').value = names.join('\n');
+    $('intelLinkMsg').textContent = '';
+    intel.res = null;
+    intelRun($('intelIn').value);
+    intel.from = (+p.t || 0) * 1000 || Date.now();
+  }
+  function intelLink(btn) {
+    var names = intelNames($('intelIn').value);
+    if (!names.length || !window.WCUtil) return;
+    var p = { k: 'lc', v: 1, t: intel.from ? Math.round(intel.from / 1000) : Math.round(Date.now() / 1000), n: names };
+    window.WCUtil.pack(p).then(function (tok) { window.WCUtil.linkMade(btn, $('intelLinkMsg'), pageBase() + '#lc=' + tok); });
+  }
+  // the box holds a shared link: open it instead of reading it as names
+  function intelTake(text) {
+    var lk = window.WCUtil && utilOn ? window.WCUtil.findLink(text) : null;
+    if (lk && String(text).trim().length < lk.token.length + 400) { $('intelIn').value = ''; window.WCUtil.openLink(lk.kind, lk.token); return; }
+    intel.from = 0; $('intelLinkMsg').textContent = '';
+    intelRun(text);
   }
   function allyObj(id) { for (var k = 0; k < alliances.length; k++) if (alliances[k].id === id) return alliances[k]; return null; }
   function intelRun(text) {
@@ -3464,7 +3492,7 @@
   }
   // Lancer Dreadnought pilots and jump freighter killers, all time, from zKillboard character stats.
   // Lancer: one among the ships they kill with most (all time or lately), or one lost. Kept in memory for this page only.
-  var RISK_MAX = 60, riskMemo = {}, risk = { busy: false, res: null, ids: [], err: '' };
+  var RISK_MAX = 60, RISK_KM = 5, riskMemo = {}, risk = { busy: false, res: null, ids: [], err: '' };
   function riskOf(d) {
     var g = (d && d.groups) || {}, D = window.WC_SHIPS, lz = !!(g[4594] && g[4594].shipsLost);
     ((d && d.topAllTime) || []).concat((d && d.topLists) || []).forEach(function (x) {
@@ -3482,7 +3510,15 @@
       if (!todo.length || intel.res !== res) return null;
       var id = todo.shift();
       return zkApi('https://zkillboard.com/api/stats/characterID/' + id + '/kills/').then(function (d) {
-        riskMemo[id] = riskOf(d); renderIntel(); return next();
+        var x = riskMemo[id] = riskOf(d);
+        renderIntel();
+        if (!x.jf) return next();
+        // the jump freighter killmails themselves, newest first, for links
+        return zkApi('https://zkillboard.com/api/kills/characterID/' + id + '/groupID/902/').then(function (list) {
+          x.jfk = (Array.isArray(list) ? list : []).map(function (k) { return +k.killmail_id; }).filter(Boolean)
+            .sort(function (p, q) { return q - p; }).slice(0, RISK_KM);
+          renderIntel(); return next();
+        }, function (e) { if (e && e.stop === false) return next(); risk.err = String((e && e.message) || e); return null; });
       }, function (e) {
         if (e && e.stop === false) { riskMemo[id] = { lz: false, jf: 0 }; return next(); }   // no stats for this pilot
         risk.err = String((e && e.message) || e); return null;
@@ -3500,7 +3536,9 @@
       hits.map(function (id) {
         var x = riskMemo[id];
         return '<div>' + zk('character', id, r.nameOf[id] || id) + (x.lz ? ' <span class="lz-tag">' + esc(t('risk.lz')) + '</span>' : '') +
-          (x.jf ? ' <span class="lz-tag">' + esc(t('risk.jf', num(x.jf))) + '</span>' : '') + '</div>';
+          (x.jf ? ' ' + (x.jfk && x.jfk.length ? kmLink(x.jfk[0], '<span class="lz-tag">' + esc(t('risk.jf', num(x.jf))) + '</span>') +
+            ' <span class="risk-km note">' + esc(t('risk.km')) + ' ' + x.jfk.map(function (k, n) { return kmLink(k, String(n + 1)); }).join(' · ') + '</span>' :
+            '<span class="lz-tag">' + esc(t('risk.jf', num(x.jf))) + '</span>') : '') + '</div>';
       }).join('') + (risk.err ? '<p class="note">' + esc(t('intel.err', risk.err)) + '</p>' : '');
     return h + tipHtml(t('risk.note', RISK_MAX)) + '</div>';
   }
@@ -3513,7 +3551,8 @@
     if (intel.err) { out.innerHTML = '<p class="note">' + esc(t('intel.err', intel.err)) + '</p>'; return; }
     if (!r) { out.innerHTML = ''; return; }
     var max = r.groups.length ? r.groups[0].chars.length : 1;
-    var h = '<p class="intel-sum">' + esc(t('intel.sum', r.found, r.allies, r.corps)) + (r.asked > r.found ? ' · ' + esc(t('intel.miss', r.asked - r.found)) : '') + '</p>';
+    var h = (intel.from ? '<p class="ds-from">' + esc(t('share.from', when(new Date(intel.from).toISOString()), agoText(intel.from))) + '</p>' : '') +
+      '<p class="intel-sum">' + esc(t('intel.sum', r.found, r.allies, r.corps)) + (r.asked > r.found ? ' · ' + esc(t('intel.miss', r.asked - r.found)) : '') + '</p>';
     h += '<ul class="intel-list">' + r.groups.slice(0, 15).map(function (g) {
       var a = g.kind === 'alliance' ? allyObj(g.id) : null, color = g.kind === 'npc' ? NPC : a ? allianceColor(a) : indieColor(g.id);
       var name = g.kind === 'npc' ? esc(t('intel.npc')) : zk(g.kind, g.id, g.name), w = intel.where[g.key], where = '';
@@ -3674,14 +3713,14 @@
   // ---- recent kills and losses of the logged-in character (esi-killmails), details from the public killmail endpoint ----
   var KM_MAX = 20, KM_TTL = 300000, km = { id: 0, list: null, busy: false, err: '', at: 0 }, kmBodies = {};
   // the fight analysis window is on screen: open in the side panel, or the page shown in the utility tab
-  function pvpShown() {
+  function pvpOnScreen() {
     var d = $('pvpCard');
     if (!d || !d.open) return false;
     return !d.closest('#util') || (curView === 'util' && window.WCUtil.pageKey() === 'pvp');
   }
   function kmLoad() {
     var A = sso(), c = meChar();
-    if (!c || km.busy || ($('pvpCard') && !pvpShown()) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
+    if (!c || km.busy || ($('pvpCard') && !pvpOnScreen()) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
     if (km.id !== c.id) km.list = null;
     km.busy = true; km.id = c.id; km.err = ''; renderKm();
     A.esi('/characters/' + c.id + '/killmails/recent/').then(function (r) {
@@ -4972,6 +5011,7 @@
     document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.dataset.t); });
     document.querySelectorAll('[data-tp]').forEach(function (el) { el.placeholder = t(el.dataset.tp); });
     document.querySelectorAll('[data-ta]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.ta)); });
+    document.querySelectorAll('[data-tt]').forEach(function (el) { el.title = t(el.dataset.tt); });
     $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip'); $('sideGrip').title = t('grip.tip');
     $('refresh').title = t('refresh');
     document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.title = t('brandTip'); });
@@ -5084,6 +5124,7 @@
     if (tool === 'intel' || tool === 'pvp') { tool = 'measure'; save('tool', tool); }
     window.WCUtil.init({ t: t, lang: function () { return lang; }, nameLang: nl, num: num, load: load, save: save, loadScript: loadScript, nav: navLater,
       onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
+      shareBase: pageBase, copyLink: copyLink, when: function (ms) { return when(new Date(ms).toISOString()); }, ago: agoText, onLocal: intelFromLink,
       cards: [{ page: 'intel', el: $('intelCard') }, { page: 'pvp', el: $('pvpCard') }] });
     UI_CARDS = UI_CARDS.filter(function (k) { return k !== 'intel' && k !== 'pvp'; });
     applyUi();
@@ -6446,9 +6487,10 @@
       var hc = load('zHour', {});
       hourData = hc && typeof hc === 'object' ? hc : {};
       alertOn = load('bmAlert', false) === true;
-      $('intelRun').addEventListener('click', function () { intelRun($('intelIn').value); });
-      $('intelClear').addEventListener('click', function () { $('intelIn').value = ''; intel.res = null; intel.err = ''; renderIntel(); });
-      $('intelIn').addEventListener('paste', function () { setTimeout(function () { intelRun($('intelIn').value); }, 0); });
+      $('intelRun').addEventListener('click', function () { intelTake($('intelIn').value); });
+      $('intelClear').addEventListener('click', function () { $('intelIn').value = ''; intel.res = null; intel.err = ''; intel.from = 0; $('intelLinkMsg').textContent = ''; renderIntel(); });
+      $('intelIn').addEventListener('paste', function () { setTimeout(function () { intelTake($('intelIn').value); }, 0); });
+      $('intelLink').addEventListener('click', function () { intelLink(this); });
       $('intelOut').addEventListener('click', function (e) { if (e.target.closest('[data-risk-run]')) riskRun(); });
       $('bmAlert').addEventListener('change', function () { setAlert(this.checked); });
       renderBm();

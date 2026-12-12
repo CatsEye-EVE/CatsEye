@@ -123,7 +123,7 @@
   function restorePage(saved) {
     if (!saved) return { board: 'heat' };
     if (saved.type != null && byType[saved.type] != null) return { item: byType[saved.type] };
-    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board === 'mine' || ((saved.board === 'assets' || saved.board === 'wallet') && asOk()) || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
+    if (saved.board && (saved.board === 'heat' || saved.board === 'watch' || saved.board === 'mine' || ((saved.board === 'assets' || saved.board === 'wallet' || saved.board === 'contracts') && asOk()) || saved.board.indexOf('q:') === 0 || gOf[+saved.board.slice(2)] != null)) return { board: saved.board };
     return { board: 'heat' };
   }
 
@@ -465,12 +465,13 @@
   function renderNav() {
     if (!I) return;
     var cur = st.page && st.page.board;
-    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top"><button type="button" class="mnav-btn' + (cur === 'heat' ? ' on' : '') + '" data-board="heat">▦ ' + esc(t('mkt.ov')) + '</button></div>' +
-      '<div class="mnav-h">' + esc(t('mkt.watch')) + '</div><div class="mnav-list">' +
-      '<button type="button" class="mnav-btn' + (cur === 'watch' ? ' on' : '') + '" data-board="watch">★ ' + esc(t('mkt.watch')) + ' <span class="ct">' + watch().length + '</span></button>' +
-      '<button type="button" class="mnav-btn' + (cur === 'mine' ? ' on' : '') + '" data-board="mine">◆ ' + esc(t('mine.title')) + ' <span class="ct">' + mineCount() + '</span></button>' +
-      (asOk() ? '<button type="button" class="mnav-btn' + (cur === 'assets' ? ' on' : '') + '" data-board="assets">◈ ' + esc(t('as.title')) + '</button>' +
-        '<button type="button" class="mnav-btn' + (cur === 'wallet' ? ' on' : '') + '" data-board="wallet">⇄ ' + esc(t('wl.title')) + '</button>' : '') + '</div>' +
+    var nb = function (key, label, ct) {
+      return '<button type="button" class="mnav-btn' + (cur === key ? ' on' : '') + '" data-board="' + key + '">' + esc(label) + (ct != null ? ' <span class="ct">' + ct + '</span>' : '') + '</button>';
+    };
+    // market pages first, then what belongs to the logged-in characters
+    var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + '</div>' +
+      '<div class="mnav-h">' + esc(t('mkt.my')) + '</div><div class="mnav-list">' + nb('mine', '◆ ' + t('mine.title'), mineCount()) +
+      (asOk() ? nb('assets', '◈ ' + t('as.title')) + nb('contracts', '▤ ' + t('ct.title')) + nb('wallet', '⇄ ' + t('wl.title')) : '') + '</div>' +
       '<div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
       QUICK.map(function (q) {
         return '<button type="button" class="mnav-btn' + (cur === 'q:' + q.key ? ' on' : '') + '" data-board="q:' + q.key + '">' + esc(quickName(q)) + '</button>';
@@ -680,7 +681,9 @@
   }
   function asChips(chars, val) {
     return '<div class="as-chars">' + chars.map(function (c) {
-      return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"><b>' + esc(c.name) + '</b> ' + esc(c.state === 'ok' ? val(c) : t('as.st.' + c.state)) + '</span>';
+      // a failure says what ESI answered, and a list read in part says so
+      return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"' + (c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages)) + '"' : '') + '><b>' + esc(c.name) + '</b> ' +
+        esc(c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : '')) + '</span>';
     }).join('') + '</div>';
   }
   function typeLabel(type) {
@@ -1104,7 +1107,142 @@
     if (sc) sc.addEventListener('change', function () { wlF.char = +sc.value; paintWallet(); });
     asNames(Object.keys(types).map(Number), paintWallet);
   }
+
+  // ---------- contracts over every logged-in character (app/assets.js; their own scope, asked from this page) ----------
+  // a row opens to what the contract holds, read once when first opened
+  var ctSum = null, ctF = { tab: 'live', type: '', char: 0 }, ctOpen = {}, ctItems = {}, CT_ROWS = 200, CT_TYPES = ['item_exchange', 'auction', 'courier'];
+  function renderContracts(force) {
+    var main = $('mmain'), tok = st.token;
+    if (!asOk() || !asChars().length) { main.innerHTML = asHead(t('ct.title'), t('as.noLogin')) + qTip(t('ct.note')); return; }
+    if (!ctSum || force) main.innerHTML = asHead(t('ct.title'), t('mkt.loading'));
+    else paintContracts();
+    if (force) { ctItems = {}; }
+    window.WCAssets.contracts(force).then(function (c) {
+      if (tok !== st.token) return;
+      ctSum = c;
+      api.stations().then(function (f) { wlSt = f; if (tok === st.token) paintContracts(); }, function () { if (tok === st.token) paintContracts(); });
+    }, function (e) { if (tok === st.token) main.innerHTML = asHead(t('ct.title')) + '<p class="mnote mfail">' + esc(t('as.fail', e && e.message || e)) + '</p>'; });
+  }
+  // where a contract stands: open (waiting), going (a courier under way), done, or over without a deal
+  function ctState(c, now) {
+    if (c.status === 'outstanding') return c.expires && c.expires < now ? 'expired' : 'open';
+    if (c.status === 'in_progress') return 'going';
+    if (/^finished/.test(c.status)) return 'done';
+    return ['cancelled', 'rejected', 'failed', 'deleted', 'reversed'].indexOf(c.status) >= 0 ? c.status : 'other';
+  }
+  function ctLive(s) { return s === 'open' || s === 'going'; }
+  // my side of it: I put it up, it was made out to me, or I took it
+  function ctSide(c, mine) { return mine[c.issuer] ? 'out' : mine[c.acceptor] ? 'took' : 'in'; }
+  function ctOther(c, side) { return side === 'out' ? c.acceptor || c.assignee : c.issuer; }
+  function ctLeft(ms) {
+    var h = Math.max(0, ms) / 3600000;
+    return h >= 48 ? t('ct.leftD', Math.floor(h / 24)) : h >= 1 ? t('ct.leftH', Math.floor(h)) : t('ct.leftM', Math.max(1, Math.round(h * 60)));
+  }
+  function ctDay(ms) { return ms ? new Date(ms).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) + ' ' + asTime(ms) : '–'; }
+  function ctPlace(loc) { return loc ? wlPlace(loc) : '–'; }
+  // the deadline of a courier under way, else when it expires
+  function ctDue(c) { return c.status === 'in_progress' && c.accepted && c.days ? c.accepted + c.days * 864e5 : c.expires; }
+  function ctMoney(c) {
+    if (c.type === 'courier') return isk(c.reward) + (c.collateral ? '<small>' + esc(t('ct.coll', isk(c.collateral))) + '</small>' : '');
+    if (c.type === 'auction') return isk(c.price) + (c.buyout ? '<small>' + esc(t('ct.buyout', isk(c.buyout))) + '</small>' : '');
+    return isk(c.price) + (c.reward ? '<small>' + esc(t('ct.reward', isk(c.reward))) + '</small>' : '');
+  }
+  function ctItemsHtml(c) {
+    var got = ctItems[c.id];
+    if (got === undefined) {
+      ctItems[c.id] = null;
+      var tok = st.token;
+      window.WCAssets.contractItems(c.mine[0], c.id).then(function (list) { ctItems[c.id] = list; if (tok === st.token) paintContracts(); },
+        function (e) { ctItems[c.id] = { err: e && e.status ? 'ESI ' + e.status : String(e && e.message || e) }; if (tok === st.token) paintContracts(); });
+    }
+    if (!got) return '<tr class="as-it"><td colspan="7" class="note">' + esc(t('mkt.loading')) + '</td></tr>';
+    if (got.err) return '<tr class="as-it"><td colspan="7" class="note">' + esc(t('as.fail', got.err)) + '</td></tr>';
+    var part = function (inc, label) {
+      var l = got.filter(function (x) { return x.inc === inc; });
+      if (!l.length) return '';
+      return '<tr class="as-it ct-part"><td colspan="7">' + esc(label) + '</td></tr>' + l.slice(0, AS_ROWS).map(function (x) {
+        return '<tr class="as-it"><td class="cname" colspan="7">' + typeCell(x.type, ' <span class="ct-qty">×' + nf(x.qty, 0) + '</span>' + asTag(x)) + '</td></tr>';
+      }).join('');
+    };
+    var h = part(true, t(c.type === 'courier' ? 'ct.cargo' : 'ct.give')) + part(false, t('ct.ask'));
+    return h || '<tr class="as-it"><td colspan="7" class="note">' + esc(t('ct.noItems')) + '</td></tr>';
+  }
+  function paintContracts() {
+    var main = $('mmain'), w = ctSum;
+    if (!w) { main.innerHTML = asHead(t('ct.title'), t('as.noLogin')); return; }
+    var now = Date.now(), ok = w.chars.filter(function (c) { return c.state === 'ok'; }), many = ok.length > 1, mine = {}, who = {};
+    if (ctF.char && !ok.some(function (c) { return c.id === ctF.char; })) ctF.char = 0;
+    w.chars.forEach(function (c) { mine[c.id] = 1; who[c.id] = c.name; });
+    var all = w.list.filter(function (c) { return !ctF.char || c.mine.indexOf(ctF.char) >= 0; });
+    all.forEach(function (c) { c.st = ctState(c, now); });
+    var live = all.filter(function (c) { return ctLive(c.st); }), gone = all.filter(function (c) { return !ctLive(c.st); });
+    var list = (ctF.tab === 'live' ? live : gone).filter(function (c) { return !ctF.type || c.type === ctF.type; });
+    var ids = {}, types = {};
+    list.slice(0, CT_ROWS).forEach(function (c) { [c.issuer, c.assignee, c.acceptor].forEach(function (id) { if (id && !mine[id]) ids[id] = 1; }); });
+    // what is waiting: ISK asked on my open item exchanges and auctions, collateral on couriers under way
+    var ask = 0, nAsk = 0, coll = 0, nGo = 0;
+    live.forEach(function (c) {
+      if (c.st === 'open' && mine[c.issuer] && c.type !== 'courier') { ask += c.price; nAsk++; }
+      if (c.st === 'going' && c.type === 'courier') { coll += c.collateral; nGo++; }
+    });
+    var sel = function (id, cur, opts) {
+      return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+    };
+    var tile = function (label, val, note) {
+      return '<div class="mtile"><span class="mtile-l">' + esc(label) + '</span><span class="mtile-v">' + val + '</span>' + (note ? '<span class="mtile-n">' + esc(note) + '</span>' : '') + '</div>';
+    };
+    var rows = '';
+    list.slice(0, CT_ROWS).forEach(function (c) {
+      var side = ctSide(c, mine), other = ctOther(c, side), open = !!ctOpen[c.id], due = ctDue(c);
+      var name = other ? (mine[other] ? who[other] : xName[other] || '#' + other) : t('ct.public');
+      var what = c.title || (c.type === 'courier' ? t('ct.vol', nf(c.volume, 0)) : '');
+      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr class="as-ph ct-row" data-act="ctOpen" data-k="' + c.id + '">' +
+        '<td><span class="tarrow">' + (open ? '▾' : '▸') + '</span><span class="ct-type">' + esc(t('ct.type.' + (CT_TYPES.indexOf(c.type) >= 0 || c.type === 'loan' ? c.type : 'unknown'))) + '</span></td>' +
+        '<td class="cname ct-what">' + esc(what || '–') + (many ? '<small>' + esc(c.mine.map(function (id) { return who[id]; }).join(', ')) + '</small>' : '') + '</td>' +
+        '<td><span class="ct-st s-' + c.st + '">' + esc(t('ct.st.' + c.st)) + '</span></td>' +
+        '<td class="cnum">' + ctMoney(c) + '</td>' +
+        '<td class="ct-who"><span class="ct-side">' + esc(t('ct.side.' + side)) + '</span> ' + esc(name) + '</td>' +
+        '<td class="wl-place">' + esc(ctPlace(c.from)) + (c.type === 'courier' && c.to ? ' → ' + esc(ctPlace(c.to)) : '') + '</td>' +
+        '<td class="wl-time">' + esc(ctLive(c.st) ? (due ? ctLeft(due - now) : '–') : ctDay(c.done || c.expires)) + '</td></tr>';
+      if (open) {
+        rows += '<tr class="as-it ct-info"><td colspan="7">' + esc([t('ct.issued', ctDay(c.issued)), c.accepted ? t('ct.accepted', ctDay(c.accepted)) : '',
+          c.type === 'courier' ? t('ct.vol', nf(c.volume, 0)) : '', c.type === 'courier' && c.days ? t('ct.days', c.days) : '',
+          t('ct.av.' + (['public', 'personal', 'corporation', 'alliance'].indexOf(c.avail) >= 0 ? c.avail : 'personal'))].filter(Boolean).join(' · ')) + '</td></tr>' + ctItemsHtml(c);
+      }
+      rows += '</tbody>';
+    });
+    var body;
+    if (!ok.length || !all.length) body = '<p class="mnote">' + esc(t(asWhyEmpty(w.chars, ok.length, 'ct.empty'))) + '</p>';
+    else if (!list.length) body = '<p class="mnote">' + esc(t('ct.empty')) + '</p>';
+    else body = '<div class="mscroll"><table class="mtable as-t ct-t"><thead><tr><th>' + esc(t('ct.kind')) + '</th><th class="cname">' + esc(t('ct.what')) + '</th><th>' +
+      esc(t('ct.state')) + '</th><th class="cnum">' + esc(t('ct.isk')) + '</th><th>' + esc(t('ct.who')) + '</th><th>' + esc(t('mine.place')) + '</th><th>' +
+      esc(t(ctF.tab === 'live' ? 'ct.due' : 'ct.ended')) + '</th></tr></thead>' + rows + '</table></div>' +
+      (list.length > CT_ROWS ? '<p class="mnote">' + esc(t('wl.more', CT_ROWS)) + '</p>' : '');
+    var need = w.chars.filter(function (c) { return c.state === 'scope'; }).map(function (c) { return c.name; });
+    main.innerHTML = asHead(t('ct.title'), ok.length ? t('ct.sub', nf(all.length, 0), asTime(w.at)) : '', '<button type="button" class="mbtn" data-act="ctRefresh">' + esc(t('as.refresh')) + '</button>') +
+      (need.length ? '<div class="as-need"><p>' + esc(t('ct.need', need.join(', '))) + '</p><button type="button" class="mbtn on" data-act="ctGrant">' + esc(t('ct.grant')) + '</button></div>' : '') +
+      asChips(w.chars, function (c) { return t('wl.n', nf(c.n, 0)); }) +
+      (ok.length ? '<div class="mtiles wl-tiles">' + tile(t('ct.live'), nf(live.length, 0), '') + tile(t('ct.asking'), isk(ask), t('wl.n', nf(nAsk, 0))) +
+        tile(t('ct.going'), isk(coll), t('ct.nGo', nf(nGo, 0))) + tile(t('ct.over'), nf(gone.length, 0), '') + '</div>' +
+        '<div class="mtabs" role="tablist">' + [['live', t('ct.live'), live.length], ['gone', t('ct.over'), gone.length]].map(function (o) {
+          return '<button type="button" role="tab" data-act="ctTab" data-v="' + o[0] + '" aria-selected="' + (ctF.tab === o[0]) + '">' + esc(o[1]) + ' <span class="ct">' + o[2] + '</span></button>';
+        }).join('') + '</div>' +
+        '<div class="as-filter">' + sel('ctType', ctF.type, [['', t('wl.all')]].concat(CT_TYPES.map(function (k) { return [k, t('ct.type.' + k)]; }))) +
+        (many ? sel('ctChar', ctF.char, [[0, t('wl.allChars')]].concat(ok.map(function (c) { return [c.id, c.name]; }))) : '') + '</div>' : '') +
+      body + qTip(t('ct.note'));
+    var sT = $('ctType'), sC = $('ctChar');
+    if (sT) sT.addEventListener('change', function () { ctF.type = sT.value; paintContracts(); });
+    if (sC) sC.addEventListener('change', function () { ctF.char = +sC.value; paintContracts(); });
+    list.slice(0, CT_ROWS).forEach(function (c) { var g = ctItems[c.id]; if (ctOpen[c.id] && Array.isArray(g)) g.forEach(function (x) { types[x.type] = 1; }); });
+    // people and types apart: one id ESI does not know fails the whole call
+    asNames(Object.keys(ids).map(Number), paintContracts);
+    asNames(Object.keys(types).map(Number), paintContracts);
+  }
   function asAct(a, el) {
+    if (a === 'ctGrant') { window.WCAssets.grantContracts().then(function () { ctSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
+    if (a === 'ctRefresh') { renderContracts(true); return true; }
+    if (a === 'ctTab') { ctF.tab = el.dataset.v === 'gone' ? 'gone' : 'live'; paintContracts(); return true; }
+    if (a === 'ctOpen') { var ck = +el.dataset.k; ctOpen[ck] = !ctOpen[ck]; paintContracts(); return true; }
     if (a === 'asGrant') { window.WCAssets.grant().then(function () { asSum = wlSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
     if (a === 'asRefresh') { asPressed = Date.now(); renderAssets(true); return true; }
     if (a === 'wlRefresh') { renderWallet(true); return true; }
@@ -1505,6 +1643,7 @@
     if (key === 'mine') return renderMine();
     if (key === 'assets') return renderAssets();
     if (key === 'wallet') return renderWallet();
+    if (key === 'contracts') return renderContracts();
     var b = board = resolve(key), main = $('mmain'), h = hub(), tok = st.token, cmp = st.cmp && st.cmp !== st.hub ? Mkt.hub(st.cmp) : null;
     main.innerHTML = '<div class="mhead"><div><h2 class="mtitle">' + esc(b.title) + '</h2><div class="msub">' +
       esc([b.sub, t('mkt.items', b.rows.length), hubName(h)].filter(Boolean).join(' · ')) + '</div></div>' +
@@ -2057,8 +2196,8 @@
       // characters and the scopes they granted: logging in again with the asset scopes counts as a change
       var ids = window.WCAssets && window.WCAssets.key ? window.WCAssets.key() : asChars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join();
       if (ids === asIds) return;   // a token refresh in another tab
-      asIds = ids; asSum = wlSum = null;
-      if (shown && st.page && (st.page.board === 'assets' || st.page.board === 'wallet')) { if (asOk()) renderPage(); else openBoard('heat'); }
+      asIds = ids; asSum = wlSum = ctSum = null;
+      if (shown && st.page && (st.page.board === 'assets' || st.page.board === 'wallet' || st.page.board === 'contracts')) { if (asOk()) renderPage(); else openBoard('heat'); }
       if (shown) renderNav();
     });
     setTimeout(feeSkills, 5000);

@@ -2,7 +2,8 @@
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
    ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, and other objects by type.
-   Nothing leaves this device. window.WCUtil. */
+   Nothing leaves this device unless a link is made: #ds=<token> carries the scan as ship type, distance band and
+   count, #lc=<token> the names of a local list (pack/unpack below; app/map.js opens them). window.WCUtil. */
 (function (root) {
   'use strict';
   var GRID_KM = 10000;
@@ -21,7 +22,7 @@
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
   var PAGES = ['dscan', 'intel', 'pvp'];
-  var api = null, built = false, page = 'dscan', ships = null, shipsReq = null, lastText = '', timer = 0;
+  var api = null, built = false, page = 'dscan', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(id) { return document.getElementById(id); }
@@ -84,6 +85,73 @@
       else out.skipped = (out.skipped || 0) + 1;
     });
     return out;
+  }
+
+  // ---------- share links ----------
+  // token: 'z' + base64url of the deflated JSON where the browser can compress, else 'j' + base64url of the JSON
+  var TOKEN_MAX = 60000, JSON_MAX = 2000000, ROWS_MAX = 5000;
+  function b64u(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64u(s) {
+    var b = atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  }
+  function pipe(bytes, stream) {
+    return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  function pack(obj) {
+    var raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (!root.CompressionStream || !root.Response) return Promise.resolve('j' + b64u(raw));
+    return pipe(raw, new root.CompressionStream('deflate-raw')).then(function (z) { return 'z' + b64u(z); }, function () { return 'j' + b64u(raw); });
+  }
+  function unpack(tok) {
+    tok = String(tok || '');
+    return new Promise(function (ok) {
+      if (tok.length > TOKEN_MAX || !/^[zj][A-Za-z0-9_-]+$/.test(tok)) throw new Error('token');
+      var bytes = unb64u(tok.slice(1));
+      if (tok[0] === 'j') { ok(bytes); return; }
+      if (!root.DecompressionStream || !root.Response) throw new Error('zip');
+      ok(pipe(bytes, new root.DecompressionStream('deflate-raw')));
+    }).then(function (b) {
+      if (b.length > JSON_MAX) throw new Error('size');
+      return JSON.parse(new TextDecoder().decode(b));
+    });
+  }
+  // a Cat's Eye link anywhere in pasted text -> {kind: 'ds'|'lc', token}
+  function findLink(text) {
+    var m = /#(ds|lc)=([zj][A-Za-z0-9_-]{4,})/.exec(String(text || ''));
+    return m ? { kind: m[1], token: m[2] } : null;
+  }
+  // d-scan rows -> what a link carries: ships as [type id, distance band, count], other objects as [name, count, on grid]
+  var BAND_KM = { near: 100, grid: 5000, au1: 1000000, au5: 2 * AU_KM, far: 10 * AU_KM, unk: null };
+  function scanPayload(rows, shipOf) {
+    var s = {}, o = {};
+    rows.forEach(function (x) {
+      if (shipOf(x.type)) { var k = x.type + ':' + BANDS.indexOf(bandOf(x.km)); s[k] = (s[k] || 0) + 1; return; }
+      var name = String(x.typeName || x.name || '?').slice(0, 60), b = o[name] || (o[name] = [name, 0, 0]);
+      b[1]++; if (x.km != null && x.km <= GRID_KM) b[2]++;
+    });
+    return { k: 'ds', v: 1, t: Math.round(Date.now() / 1000),
+      s: Object.keys(s).map(function (k) { var p = k.split(':'); return [+p[0], +p[1], s[k]]; }),
+      o: Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 60) };
+  }
+  // and back to rows that summarize() reads the same way
+  function scanRows(p) {
+    var rows = [];
+    if (!p || p.k !== 'ds' || !Array.isArray(p.s)) return rows;
+    p.s.forEach(function (x) {
+      if (!Array.isArray(x) || !(+x[0] > 0) || !BANDS[x[1]]) return;
+      for (var i = 0; i < Math.min(+x[2] || 0, ROWS_MAX) && rows.length < ROWS_MAX; i++) rows.push({ type: +x[0], name: '', typeName: '', km: BAND_KM[BANDS[x[1]]] });
+    });
+    (Array.isArray(p.o) ? p.o : []).forEach(function (x) {
+      if (!Array.isArray(x) || typeof x[0] !== 'string') return;
+      for (var i = 0; i < Math.min(+x[1] || 0, ROWS_MAX) && rows.length < ROWS_MAX; i++) rows.push({ type: 0, name: x[0], typeName: x[0].slice(0, 60), km: i < (+x[2] || 0) ? 100 : null });
+    });
+    return rows;
   }
 
   // rows + ship table {type id: [group id, names...]} -> summary
@@ -176,15 +244,17 @@
           g.types.map(function (x) { return '<tr class="ds-ty"><td>' + shipImg(x.type, 20) + esc(typeName(x.type, x.name)) + '</td><td class="num">' + x.n + '</td><td class="num">' + (x.grid || '') + '</td></tr>'; }).join('') + '</tbody>';
       }).join('') + '</table>';
   }
+  function scanNow() { return lastText.trim() ? parse(lastText, byName) : shared ? shared.rows : []; }
   function renderScan() {
     var out = $('dsOut');
     if (!out) return;
     var t = api.t;
-    if (!lastText.trim()) { out.innerHTML = ''; return; }
+    $('dsLink').disabled = !lastText.trim() && !shared;
+    if (!lastText.trim() && !shared) { out.innerHTML = ''; return; }
     loadShips().then(function () {
-      var rows = parse(lastText, byName);
-      if (!rows.length) { out.innerHTML = '<p class="note">' + esc(t('ds.none')) + '</p>'; return; }
-      var r = summarize(rows, shipOf), h = '<p class="ds-sum">' + esc(t('ds.sum', r.ships, r.grid, r.total - r.ships)) + '</p>';
+      var rows = scanNow(), from = !lastText.trim() && shared ? '<p class="ds-from">' + esc(t('share.from', api.when(shared.t), api.ago(shared.t))) + '</p>' : '';
+      if (!rows.length) { out.innerHTML = from + '<p class="note">' + esc(t('ds.none')) + '</p>'; return; }
+      var r = summarize(rows, shipOf), h = from + '<p class="ds-sum">' + esc(t('ds.sum', r.ships, r.grid, r.total - r.ships)) + '</p>';
       var w = ['cap', 'bubble', 'cyno', 'cov'].filter(function (k) { return r.watch[k]; });
       if (w.length) h += '<div class="ds-watch">' + w.map(function (k) { return '<span class="ds-w ds-' + k + '">' + esc(t('ds.w.' + k, r.watch[k])) + '</span>'; }).join('') + '</div>';
       if (r.groups.length) {
@@ -206,15 +276,34 @@
     el.innerHTML = '<nav class="util-nav" id="utilNav" role="tablist"></nav><div class="util-main" id="utilMain">' +
       '<section class="util-page" data-page="dscan"><div class="card util-own"><h2 class="util-h" id="dsH"></h2><div class="ds-wrap"><div class="ds-inp">' +
       '<textarea id="dsIn" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
-      '<div class="actions intel-btns"><button type="button" id="dsClear"></button></div></div><div id="dsOut" class="ds-out"></div></div></div></section>' +
+      '<div class="actions intel-btns"><button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
+      '<div id="dsOut" class="ds-out"></div></div></div></section>' +
       '<section class="util-page" data-page="intel"></section><section class="util-page" data-page="pvp"></section></div>';
     api.cards.forEach(function (c) {
       var box = el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
     });
     var inp = $('dsIn');
-    inp.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { lastText = inp.value; renderScan(); }, 150); });
-    $('dsClear').addEventListener('click', function () { inp.value = lastText = ''; renderScan(); inp.focus(); });
+    inp.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        // a shared link pasted here opens what it carries
+        var l = findLink(inp.value);
+        if (l && inp.value.trim().length < l.token.length + 400) { inp.value = lastText = ''; openLink(l.kind, l.token); return; }
+        lastText = inp.value; $('dsLinkMsg').textContent = ''; renderScan();
+      }, 150);
+    });
+    $('dsClear').addEventListener('click', function () { inp.value = lastText = ''; shared = null; $('dsLinkMsg').textContent = ''; renderScan(); inp.focus(); });
+    $('dsLink').addEventListener('click', function () {
+      var btn = this;
+      loadShips().then(function () {
+        var rows = scanNow();
+        if (!rows.length) return;
+        var p = scanPayload(rows, shipOf);
+        if (shared && !lastText.trim()) p.t = shared.t;   // passing on a scan keeps when it was made
+        return pack(p).then(function (tok) { linkMade(btn, $('dsLinkMsg'), api.shareBase() + '#ds=' + tok); });
+      });
+    });
     $('dsOut').addEventListener('click', function (e) { var b = e.target.closest('[data-dsv]'); if (b) { api.save('dsView', b.dataset.dsv); renderScan(); } });
     $('utilNav').addEventListener('click', function (e) { var b = e.target.closest('[data-upage]'); if (b) go(b.dataset.upage); });
     // the moved windows stay open: their summary line is the page title here
@@ -246,18 +335,48 @@
     $('dsIn').placeholder = t('ds.ph');
     $('dsIn').setAttribute('aria-label', t('util.dscan'));
     $('dsClear').textContent = t('intel.clear');
+    $('dsLink').textContent = t('linkCopy');
+    $('dsLink').title = t('share.tip');
     renderScan();
     go(page);
   }
-  // opt: {t, lang: () => code, num, load, save, loadScript, nav, onPage: (page) => void, cards: [{page, el}]}
+  // opt: {t, lang: () => code, num, load, save, loadScript, nav, onPage: (page) => void, cards: [{page, el}],
+  //   shareBase: () => page address for links, copyLink(btn, url), when(ms), ago(ms) -> text, onLocal(payload)}
   function init(opt) {
     api = opt;
     page = String(api.load('utilPage', 'dscan'));
     build();
   }
+  // a link was opened (page address or pasted): a d-scan shows here, a local list goes to the local intel window
+  function openLink(kind, token) {
+    return unpack(token).then(function (p) {
+      if (kind === 'ds') {
+        var rows = scanRows(p);
+        if (!rows.length) throw new Error('empty');
+        shared = { rows: rows, t: (+p.t || 0) * 1000 || Date.now() };
+        lastText = '';
+        if ($('dsIn')) $('dsIn').value = '';
+        go('dscan');
+        renderScan();
+      } else if (api.onLocal) {
+        go('intel');
+        api.onLocal(p);
+      }
+    }).catch(function () {
+      go(kind === 'ds' ? 'dscan' : 'intel');
+      var m = kind === 'ds' ? $('dsLinkMsg') : null;
+      if (m) m.textContent = api.t('share.bad');
+    });
+  }
+  // the link is on the clipboard (or shown to copy by hand); long ones get a word about chat limits
+  function linkMade(btn, msg, url) {
+    api.copyLink(btn, url);
+    if (msg) msg.textContent = url.length > 1900 ? api.t('share.long', api.num(url.length)) : api.t('share.done');
+  }
   function show() { if (built) go(page); }
   function pageKey() { return page; }
 
-  root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, parse: parse, summarize: summarize, distKm: distKm };
+  root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, parse: parse, summarize: summarize, distKm: distKm,
+    pack: pack, unpack: unpack, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
 })(typeof window !== 'undefined' ? window : globalThis);

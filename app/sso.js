@@ -15,7 +15,7 @@
     'esi-skills.read_skills.v1', 'esi-characters.read_fatigue.v1', 'esi-ui.write_waypoint.v1',
     'esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1'];
   var EXTRA = ['esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
-    'esi-universe.read_structures.v1'];
+    'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1'];
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending';
   var TIMEOUT_MS = 20000;
 
@@ -53,9 +53,9 @@
     return { id: id, name: String(c.name || id), scp: [].concat(c.scp || []), exp: (+c.exp || 0) * 1000 };
   }
 
-  function timed(p) {
+  function timed(p, ms) {
     var timer;
-    return Promise.race([p, new Promise(function (_, no) { timer = setTimeout(function () { no(new Error('timeout')); }, TIMEOUT_MS); })])
+    return Promise.race([p, new Promise(function (_, no) { timer = setTimeout(function () { no(new Error('timeout')); }, ms || TIMEOUT_MS); })])
       .then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
   }
   function post(path, form) {
@@ -182,7 +182,7 @@
       return token(id).then(function (at) {
         var h = { Authorization: 'Bearer ' + at };
         if (hit && hit.etag) h['If-None-Match'] = hit.etag;
-        return timed(fetch(url, { method: method, headers: h }));
+        return timed(fetch(url, { method: method, headers: h }), opt.timeout);
       }).then(function (r) {
         if (r.status === 401 && !again) { delete tok[id]; return go(true); }
         var exp = Date.parse(r.headers.get('expires') || '') || Date.now() + 30000, pages = +r.headers.get('x-pages') || 1;

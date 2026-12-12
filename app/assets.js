@@ -6,16 +6,20 @@
    Asset Safety (location 2004, or an outermost item flagged AssetSafety; ESI gives no origin or deadline).
    Value: CCP's average price from /markets/prices/ (else the adjusted price); blueprint copies count 0.
    Wallet: balance and the market transactions ESI keeps (/wallet/transactions/, about 30 days).
+   Contracts: /characters/{id}/contracts/ (CON_SCOPE, asked on its own from the contracts page): the ones a character
+   issued, was assigned or accepted in the last 30 days, one row per contract over every character; what one holds is
+   read when it is opened (/contracts/{id}/items/).
    Requests go to esi.evetech.net only. */
 (function (root) {
   'use strict';
   var SCOPES = ['esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1', 'esi-universe.read_structures.v1'];
   var ORD_SCOPE = 'esi-markets.read_character_orders.v1';   // asked at every login
+  var CON_SCOPE = 'esi-contracts.read_character_contracts.v1';
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/sso.js
   var TTL = 5 * 60e3, PRICE_TTL = 3600e3, ST_KEY = 'wcmap:structs', ST_OK = 7 * 864e5, ST_BAD = 864e5, ST_MAX = 60, ST_KEEP = 400;
-  var PAGES_MAX = 60, PAR = 3, SAFE_LOC = 2004, SAFE_FLAG = 'AssetSafety';
+  var PAGES_MAX = 60, PAR = 3, SAFE_LOC = 2004, SAFE_FLAG = 'AssetSafety', PAGE_MS = 45000, RETRY = [1500, 4000];
   var api = null, subs = [], last = null, run = null, runKey = '', wal = null, walRun = null, walKey = '';
-  var prices = null, pricesAt = 0, priceReq = null, nameOf = {}, nameReq = null;
+  var prices = null, pricesAt = 0, priceReq = null, nameOf = {}, nameReq = null, con = null, conRun = null, conKey = '', conItems = {};
 
   function sso() { return api && api.sso ? api.sso() : null; }
   function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
@@ -33,18 +37,35 @@
     for (var j = 0; j < Math.min(n, jobs.length); j++) w.push(next());
     return Promise.all(w).then(function () { return out; });
   }
+  // one ESI read, tried again after a server error, a timeout or a lost connection (large asset lists are slow to build)
+  function again(A, path, id) {
+    var k = 0;
+    function go() {
+      return A.esi(path, { char: id, timeout: PAGE_MS }).catch(function (e) {
+        var st = e && e.status, soft = !st || st >= 500 || st === 420 || st === 429;
+        if (!soft || (e && e.message === 'login') || k >= RETRY.length) throw e;
+        return new Promise(function (ok) { setTimeout(ok, RETRY[k++]); }).then(go);
+      });
+    }
+    return go();
+  }
+  // every page of a list; a page that still fails is left out and counted in .missed (the first page must come)
   function pages(A, path, id) {
-    return A.esi(path, { char: id }).then(function (r) {
+    return again(A, path, id).then(function (r) {
       var n = Math.min(+r.pages || 1, PAGES_MAX), rest = [];
-      for (var p = 2; p <= n; p++) rest.push(function (p) { return function () { return A.esi(path + '?page=' + p, { char: id }).then(function (x) { return x.body; }); }; }(p));
+      for (var p = 2; p <= n; p++) rest.push(function (p) { return function () { return again(A, path + '?page=' + p, id).then(function (x) { return x.body; }); }; }(p));
       return pool(rest, PAR).then(function (more) {
-        var all = Array.isArray(r.body) ? r.body.slice() : [];
-        more.forEach(function (b) { if (b && b.err) throw b.err; if (Array.isArray(b)) all = all.concat(b); });
+        var all = Array.isArray(r.body) ? r.body.slice() : [], missed = 0;
+        more.forEach(function (b) { if (b && b.err) { if (b.err.message === 'login') throw b.err; missed++; } else if (Array.isArray(b)) all = all.concat(b); });
         all.expires = r.expires;   // ESI gives the same list until then
+        all.missed = missed;
+        all.pages = n;
         return all;
       });
     });
   }
+  // what went wrong, short: "ESI 503", "timeout"
+  function why(e) { return e && e.status ? 'ESI ' + e.status : String((e && e.message) || e || '').slice(0, 40); }
 
   function loadPrices() {
     if (prices && Date.now() - pricesAt < PRICE_TTL) return Promise.resolve(prices);
@@ -96,7 +117,7 @@
     var places = {}, need = {}, out = { at: Date.now(), chars: [], places: [], bySys: {}, total: 0, escrow: 0, priced: !!pr };
     pr = pr || {};
     res.forEach(function (r) {
-      var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0, escrow: 0 };
+      var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0, escrow: 0, why: r.why || '', missed: r.rows ? r.rows.missed || 0 : 0, pages: r.rows ? r.rows.pages || 1 : 0 };
       out.chars.push(ch);
       if (r.state !== 'ok') return;
       var byItem = {};
@@ -153,7 +174,7 @@
   // character again with more scopes), a logout or an expiry makes it stale
   function idsKey(A) {
     return A.chars().map(function (c) {
-      return c.id + (c.bad ? 'b' : '') + [SCOPES[0], SCOPES[1], SCOPES[2], ORD_SCOPE].map(function (s, i) { return A.has(s, c.id) ? 'awso'[i] : ''; }).join('');
+      return c.id + (c.bad ? 'b' : '') + [SCOPES[0], SCOPES[1], SCOPES[2], ORD_SCOPE, CON_SCOPE].map(function (s, i) { return A.has(s, c.id) ? 'awsoc'[i] : ''; }).join('');
     }).sort().join();
   }
   function fresh(x) { var A = sso(); return !!x && !!A && Date.now() - x.at <= TTL && idsKey(A) === x.ids; }
@@ -176,7 +197,7 @@
           var ord = A.has(ORD_SCOPE, c.id) ? A.esi('/characters/' + c.id + '/orders/', { char: c.id })
             .then(function (r) { return Array.isArray(r.body) ? r.body : []; }, function () { return []; }) : Promise.resolve([]);
           return Promise.all([pages(A, '/characters/' + c.id + '/assets/', c.id), ord]).then(function (x) { return { c: c, state: 'ok', rows: x[0], orders: x[1] }; },
-            function (e) { return { c: c, state: e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err' }; });
+            function (e) { return { c: c, state: e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err', why: why(e) }; });
         };
       }), 2).then(function (res) {
         var g = gather(res, pre[1]), next = 0;
@@ -203,7 +224,7 @@
         if (ch.state !== 'ok') return ch;
         return Promise.all([A.esi('/characters/' + c.id + '/wallet/', { char: c.id }), A.esi('/characters/' + c.id + '/wallet/transactions/', { char: c.id })])
           .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; return ch; },
-            function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; return ch; });
+            function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; ch.why = why(e); return ch; });
       };
     }), 2).then(function (chars) {
       var tx = [];
@@ -221,6 +242,67 @@
       return w;
     }, function (e) { if (walRun === my) walRun = null; throw e; });
     return my;
+  }
+
+  // contracts of every logged-in character, newest first; one shared by two of them is one row (mine: both ids)
+  function cRow(x) {
+    var d = function (v) { return Date.parse(v) || 0; };
+    return { id: +x.contract_id, type: String(x.type || 'unknown'), status: String(x.status || ''), title: String(x.title || '').slice(0, 200),
+      issuer: +x.issuer_id || 0, issuerCorp: +x.issuer_corporation_id || 0, assignee: +x.assignee_id || 0, acceptor: +x.acceptor_id || 0,
+      avail: String(x.availability || ''), corp: !!x.for_corporation, price: +x.price || 0, reward: +x.reward || 0, collateral: +x.collateral || 0,
+      buyout: +x.buyout || 0, volume: +x.volume || 0, issued: d(x.date_issued), expires: d(x.date_expired), accepted: d(x.date_accepted),
+      done: d(x.date_completed), days: +x.days_to_complete || 0, from: +x.start_location_id || 0, to: +x.end_location_id || 0, mine: [] };
+  }
+  function contracts(force) {
+    var A = sso();
+    if (!A || !A.chars().length) return Promise.resolve(null);
+    var key = idsKey(A);
+    if (!force && fresh(con)) return Promise.resolve(con);
+    if (conRun && conKey === key) return conRun;
+    var my;
+    conKey = key;
+    my = conRun = pool(A.chars().map(function (c) {
+      return function () {
+        var ch = { id: c.id, name: c.name, state: charState(A, c, CON_SCOPE), n: 0 };
+        if (ch.state !== 'ok') return ch;
+        return pages(A, '/characters/' + c.id + '/contracts/', c.id).then(function (rows) { ch.rows = rows; ch.missed = rows.missed; ch.pages = rows.pages; return ch; },
+          function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; ch.why = why(e); return ch; });
+      };
+    }), 2).then(function (chars) {
+      var by = {}, list = [], need = {};
+      chars.forEach(function (c) {
+        (c.rows || []).forEach(function (x) {
+          var o = by[x.contract_id];
+          if (!o) { o = by[x.contract_id] = cRow(x); list.push(o); }
+          if (o.mine.indexOf(c.id) < 0) o.mine.push(c.id);
+          [o.from, o.to].forEach(function (loc) { if (placeKind(loc) === 'str' && !need[loc]) need[loc] = c.id; });
+        });
+        c.n = (c.rows || []).length;
+        delete c.rows;
+      });
+      list.sort(function (a, b) { return b.issued - a.issued || b.id - a.id; });
+      // names of the structures they start or end in, where docking access allows
+      return structures(A, need).catch(function () { return null; }).then(function () {
+        var out = { at: Date.now(), ids: key, chars: chars, list: list };
+        if (conRun === my) conRun = null;
+        if (key === idsKey(A)) { con = out; emit(); }
+        return out;
+      });
+    }, function (e) { if (conRun === my) conRun = null; throw e; });
+    return my;
+  }
+  // what one contract holds, read by one of the characters it belongs to; kept while the page is open.
+  // inc: false for what the issuer asks in return; bpc: a blueprint copy (raw quantity -2)
+  function contractItems(charId, id) {
+    if (conItems[id]) return conItems[id];
+    var A = sso();
+    if (!A) return Promise.reject(new Error('unavailable'));
+    var p = conItems[id] = again(A, '/characters/' + charId + '/contracts/' + id + '/items/', charId).then(function (r) {
+      return (Array.isArray(r.body) ? r.body : []).map(function (x) {
+        return { type: +x.type_id || 0, qty: +x.quantity || 0, inc: x.is_included !== false, bpc: +x.raw_quantity === -2 };
+      });
+    }, function (e) { delete conItems[id]; throw e; });
+    return p;
   }
 
   // English names of types the item data does not have (/universe/names/, 1000 ids a call)
@@ -241,15 +323,17 @@
     return !!A && A.chars().some(function (c) { return !c.bad && !A.has(SCOPES[0], c.id); });
   }
   function grant() { var A = sso(); return A ? A.login(SCOPES) : Promise.reject(new Error('unavailable')); }
+  function grantContracts() { var A = sso(); return A ? A.login([CON_SCOPE]) : Promise.reject(new Error('unavailable')); }
 
   // opt: {sso: () => WCSSO or null, stations: () => Promise of (station id) => {sys, name} or null}
   function init(opt) {
     api = opt;
-    if (root.WCSSO && root.WCSSO.on) root.WCSSO.on(function () { if (last && !fresh(last)) last = null; if (wal && !fresh(wal)) wal = null; emit(); });
+    if (root.WCSSO && root.WCSSO.on) root.WCSSO.on(function () { if (last && !fresh(last)) last = null; if (wal && !fresh(wal)) wal = null; if (con && !fresh(con)) con = null; emit(); });
   }
 
   root.WCAssets = {
-    SCOPES: SCOPES, init: init, load: load, key: function () { var A = sso(); return A ? idsKey(A) : ''; }, wallet: wallet, names: names, missing: missing, grant: grant,
+    SCOPES: SCOPES, CON_SCOPE: CON_SCOPE, init: init, load: load, key: function () { var A = sso(); return A ? idsKey(A) : ''; }, wallet: wallet, names: names, missing: missing, grant: grant,
+    contracts: contracts, contractItems: contractItems, grantContracts: grantContracts,
     last: function () { return fresh(last) ? last : null; }, structName: structName,
     on: function (f) { subs.push(f); },
     gather: gather, finish: finish, placeKind: placeKind

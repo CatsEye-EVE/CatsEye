@@ -62,22 +62,22 @@ JAO-735 にワープして、エイスターの QOF-456 に出ます。ハイセ
 | 機能 | 内容 |
 |---|---|
 | [マップ](https://catseye-eve.github.io/CatsEye/guide-ja.html#modes) | セキュリティ、領有権、連合、ファクションウォーフェア、キルに加わったパイロット数、直近1時間、CRAB ビーコンで色分け |
-| [ワームホールチェーン](https://catseye-eve.github.io/CatsEye/guide-ja.html#chain) | アルファ版。ログイン後のジャンプからチェーンを記録、シグネチャ、スタティック、エフェクト別の色、固定、ホーム、自分で付けた名前、チェーンを通るルート、ルームで共有 |
+| [ワームホールチェーン](https://catseye-eve.github.io/CatsEye/guide-ja.html#chain) | アルファ版。ログイン後のジャンプからチェーンを記録、シグネチャ、スタティック、エフェクト別の色、固定、ホーム、自分で付けた名前、チェーンを通るルート、ルームで共有、ドラッグで複数を選んで一度に固定・削除、色マーク、質量の減少・危険とEOL・スーパーEOLの表示、見えない整列グリッド |
 | [ルート](https://catseye-eve.github.io/CatsEye/guide-ja.html#route) | 最短・安全ルート、経由地を最短順に、システム・コンステレーション・リージョン・ロー・ヌル単位の回避、ターナー・テーラの近道、目的地をテーラに |
 | [ゲートキャンプ](https://catseye-eve.github.io/CatsEye/guide-ja.html#camps) | zKillboard のライブキルフィードで、ロー・ヌルはゲートキャンプ、ハイセクはガンクを確認。今起きている所はマップ全体で赤。ブックマークした所は通知も |
 | [ライブキル](https://catseye-eve.github.io/CatsEye/guide-ja.html#live) | 直近1時間のプレイヤーキルをすべて地図に表示。進行中の戦闘は双方の陣営まで、ローミングギャングは通った道まで描き、ルートの近くにいれば警告 |
 | [追跡](https://catseye-eve.github.io/CatsEye/guide-ja.html#track) | キャラクター・コーポ・アライアンスがキルメールに出たら通知。ブラウザ、アプリ、Discordチャンネルで受け取れます |
-| [ローカル偵察](https://catseye-eve.github.io/CatsEye/guide-ja.html#intel) | ローカルを貼り付けると、アライアンス・コーポごとにまとめ、そのグループがよくキルしている場所と、ランサー攻城艦に乗る人・ジャンプドライブ搭載型輸送艦をキルした人を表示 |
+| [ローカル偵察](https://catseye-eve.github.io/CatsEye/guide-ja.html#intel) | ローカルを貼り付けると、アライアンス・コーポごとにまとめ、そのグループがよくキルしている場所と、ランサー攻城艦に乗る人・ジャンプドライブ搭載型輸送艦をキルした人を表示。そのキルメールへのリンク付きで、結果はリンクで共有できます |
 | [戦闘分析](https://catseye-eve.github.io/CatsEye/guide-ja.html#pvp) | 自分のゲームログを端末の中で読みます。双方向のダメージ、DPS、誰が誰を拘束したか、武器、命中の質、リペア |
-| [Dスキャン分析](https://catseye-eve.github.io/CatsEye/guide-ja.html#dscan) | Dスキャンを貼り付けると距離の帯と艦種ごとにまとめ、ゲームの艦種アイコンを付けます。キャピタル・バブル・サイノ・隠密艦は別に警告します |
+| [Dスキャン分析](https://catseye-eve.github.io/CatsEye/guide-ja.html#dscan) | Dスキャンを貼り付けると距離の帯と艦種ごとにまとめ、ゲームの艦種アイコンを付けます。キャピタル・バブル・サイノ・隠密艦は別に警告します。リンクを送ると、開いた人も同じまとめを見られます |
 | [キャピタルジャンプ](https://catseye-eve.github.io/CatsEye/guide-ja.html#jump) | 光年、艦種とスキル別の射程、ステーション優先のジャンプルート |
 | [システムカード](https://catseye-eve.github.io/CatsEye/guide-ja.html#system) | 惑星、NPC ステーションとサービス、ミッションエージェント、キルの多い時間帯、領有権の指数、Dotlan・zKillboard・EveWho へのリンク |
 | [エージェントファインダー](https://catseye-eve.github.io/CatsEye/guide-ja.html#agents) | レベル・勢力・部門で近いエージェントを探し、マップに人数を表示、LP の使い道、勢力ごとの最寄りNPCステーション |
 | [ファクションウォーフェア](https://catseye-eve.github.io/CatsEye/guide-ja.html#modes) | 占領ファクション、交戦中のシステム、勝利ポイントの変化、戦線の状況と義勇軍コーポ、海賊の反乱 |
 | [相場](https://catseye-eve.github.io/CatsEye/guide-ja.html#market) | 市場動向(ジタ売値の24時間急騰・急落、場中の約定急増、出来高急増、無機物指数、ISK総量、ジタ市場のヒートマップ)、5ハブの比較、板、価格履歴、手数料を引いたマージン、ジャンプあたり利益 |
-| [自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets) | ログインすると総資産の推定額と日ごとの推移、資産の構成を示し、資産をアイテム別・場所別にFenrisの平均価格で整理します。売り注文の品と買い注文のエスクローも資産に含みます。アセットセーフティの物は一番上にまとめます。マーケット取引履歴、ソーラーシステムごとの資産額レイヤー、ワームホールの資産の枠もあります |
+| [自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets) | ログインすると総資産の推定額と日ごとの推移、資産の構成を示し、資産をアイテム別・場所別にFenrisの平均価格で整理します。売り注文の品と買い注文のエスクローも資産に含みます。アセットセーフティの物は一番上にまとめます。マーケット取引履歴、ソーラーシステムごとの資産額レイヤー、ワームホールの資産の枠、契約の画面もあります |
 | [一緒に描く](https://catseye-eve.github.io/CatsEye/guide-ja.html#draw) | マップ上の描画ツールと FC 向けの暗号化共有ルーム |
-| [ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login) | キャラクターの位置、艦船、スキル、ジャンプ疲労、キルメール、注文、資産、ウォレットを読み込み、ルートをゲームのオートパイロットへ送ります。自分の資産以外はログインなしでも使えます |
+| [ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login) | キャラクターの位置、艦船、スキル、ジャンプ疲労、キルメール、注文、資産、ウォレット、契約を読み込み、ルートをゲームのオートパイロットへ送ります。自分の資産以外はログインなしでも使えます |
 | [ガイド](https://catseye-eve.github.io/CatsEye/guide-ja.html) | 各機能を実例つきで順に説明。マップ上部の **?** ボタンから開けます |
 
 対応言語は日本語、英語、韓国語、ロシア語、ドイツ語、スペイン語、フランス語です。最初はブラウザの言語が7つのどれかならその言語で、

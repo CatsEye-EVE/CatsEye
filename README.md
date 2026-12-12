@@ -64,22 +64,22 @@ the table counts it.
 | Area | What you get |
 |---|---|
 | [Map](#map) | Colours by security, sovereignty, coalitions, faction warfare, pilots on killmails, the last hour or CRAB beacons |
-| [Wormhole chain](#wormhole-chain-alpha) | Alpha: a chain recorded from your jumps after login, signatures, statics, effect colours, lock, home and your own names, routes through the chain, sharing in a room |
+| [Wormhole chain](#wormhole-chain-alpha) | Alpha: a chain recorded from your jumps after login, signatures, statics, effect colours, lock, home and your own names, routes through the chain, sharing in a room, box select to lock or delete many at once, colour marks, reduced or critical mass and EOL or super EOL marks, an invisible snap grid |
 | [Routes](#routes) | Shortest and safer routes, stops in the best order, avoid list by system, constellation, region or security, Turnur/Thera shortcuts, Thera as a destination |
 | [Gate camps](#gate-camps) | zKillboard's live kill feed: camped gates in low and null, ganks in highsec, red where it is happening now, alerts for your bookmarks |
 | [Live kills](#live-kills-and-fights) | Every player kill of the last hour on the map, fights as they happen with both sides, roaming gangs drawn along their path, a warning when one is near your route |
 | [Tracking](#tracking-and-discord-alerts) | Characters, corporations and alliances you follow: where they show up on killmails, alerts in the browser, the app or your Discord channel |
-| [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation with their logos, where those groups kill most, and who flies Lancers or kills jump freighters |
+| [Local intel](#local-intel) | Paste local: pilots grouped by alliance and corporation with their logos, where those groups kill most, and who flies Lancers or kills jump freighters, with links to those killmails and a link to share the result |
 | [Fight analysis](#fight-analysis) | Your own game logs read on your device: damage both ways, DPS, who tackled whom, weapons, hit quality, reps |
-| [D-scan intel](#d-scan-intel) | Paste a d-scan: ships with their pictures by distance band and hull class, with the game's class icons, warnings for capitals, bubble, cyno and covert ships |
+| [D-scan intel](#d-scan-intel) | Paste a d-scan: ships with their pictures by distance band and hull class, with the game's class icons, warnings for capitals, bubble, cyno and covert ships, and a link that shows the same summary to whoever opens it |
 | [Capital jumps](#capital-jumps) | Light years, range per class and skill, a jump path that prefers stations |
 | [System card](#system-card) | Planets, NPC stations, services, mission agents, when kills happen, sovereignty indices, links to Dotlan, zKillboard and EveWho |
 | [Agent Finder](#agent-finder) | Agents by level, faction and division, nearest first, with the count on the map, where to spend LP, and the nearest NPC station of each faction |
 | [Faction warfare](#faction-warfare) | Occupiers, fights happening now, victory point changes, warzone totals and militia corporations, pirate insurgencies |
 | [Market](#market) | Market overview with 24-hour movers at the Jita sell price, intraday surges, volume spikes, a mineral index, ISK supply and a heatmap of Jita's market, five hubs side by side, order book, history, margins after fees, profit per jump |
-| [My assets](#my-assets-and-transactions) | With login: net worth with a daily trend and allocation, assets by item or location at Fenris average prices with sell orders and buy order escrow, items in Asset Safety grouped at the top, market transactions by item and day, a map layer with the value per system and a box for wormhole assets |
+| [My assets](#my-assets-and-transactions) | With login: net worth with a daily trend and allocation, assets by item or location at Fenris average prices with sell orders and buy order escrow, items in Asset Safety grouped at the top, market transactions by item and day, a map layer with the value per system and a box for wormhole assets, and a Contracts page |
 | [Drawing](#drawing-together) | Pen tools on the map and encrypted shared rooms for FCs |
-| [Login (optional)](#login-optional) | Location, ship, skills, jump fatigue, killmails, market orders, assets and wallet read from your character, routes sent to the in-game autopilot. Everything but My assets works without it |
+| [Login (optional)](#login-optional) | Location, ship, skills, jump fatigue, killmails, market orders, assets, wallet and contracts read from your character, routes sent to the in-game autopilot. Everything but My assets works without it |
 | [Guide](https://catseye-eve.github.io/CatsEye/guide-en.html) | Every part step by step with real examples. The **?** button at the top of the map opens it |
 
 Languages: English, Korean, Russian, Japanese, German, Spanish, French. The page opens in your browser's
@@ -171,11 +171,12 @@ The Chain tab is in alpha testing: its screen and storage may change, so keep im
 | Item | Content |
 |---|---|
 | Auto record | With login, the location of each online character is read every 10 seconds. A jump that is not through a stargate adds the system and the wormhole link to the chain |
-| By hand | Search a system and add it, then Link to… from the right-click menu (long press on a phone) |
-| Systems | Class, effect in its own colour, statics, recent kills and jumps. Hover the effect square for its numbers. Rename (J213429 can be "Cat House"), Home and Lock. A locked system stays put, survives expiry and Clear all, and cannot be deleted |
+| By hand | Search a system and add it, then Link to… from the right-click menu (long press on a phone). Six digits are enough for a wormhole: 105443 is J105443 |
+| Systems | Class, effect in its own colour, statics, recent kills and jumps. Hover the effect square for its numbers. Rename (J213429 can be "Cat House"), Home, Lock and a colour mark that gives the box a glow: blue safe, green friendly, yellow caution, red danger, violet other. A locked system stays put, survives expiry and Clear all, and cannot be deleted |
 | Signatures | Paste the probe scanner list; pasting again removes the ones that are gone |
-| Links | Wormhole type with the system's statics first, ship size, mass, end of life (EOL) |
-| View | Ctrl+wheel or pinch to zoom, Fit for the whole chain. Tall screens such as phones lay the chain out from top to bottom, with details in a sheet at the bottom |
+| Links | Wormhole type with the system's statics first, ship size, mass and lifetime, also from the right-click menu. The line shows Reduced or Critical mass and EOL (under 4 hours) or S-EOL (under 1 hour, the line blinks) with the time left |
+| Several at once | Drag on the empty board to pick the systems in the box; Shift or Ctrl (Cmd on a Mac) with a click adds or removes one, Ctrl+A picks all. Drag one of them to move them together. The right-click menu locks, unlocks, colour-marks or deletes them all; Delete removes them, and Ctrl+Z or Undo in the message brings back what was deleted or cleared |
+| View | Ctrl+wheel or pinch to zoom, Fit for the whole chain. Pan by dragging with the right or middle button, or with Space held; on a phone, drag with one finger and long-press empty space to box-select. Systems snap to an invisible 24 px grid so rows and columns line up (Alt while dragging places freely). Tall screens such as phones lay the chain out from top to bottom, with details in a sheet at the bottom |
 | Map | With the Chain layer on, routes go through the chain where the link's ship size allows, and chain exits get a double ring |
 | Share in room | In a shared room, members who switch it on merge their chains. The latest change to a system or link wins; each device keeps its own layout |
 
@@ -250,7 +251,8 @@ tab and press Check. Chat logs work too: the speaker names are picked out.
 | Groups | By alliance, or by corporation when there is none, largest first. NPC corporations share one line. Each line carries the alliance or corporation logo |
 | Kills most in | For the three largest groups, the five systems with the most recent kills in zKillboard's stats. A click opens the system on the map |
 | Camps and ganks | How many of these pilots are on gate camp or gank killmails from the last hour, while Camps & ganks is on |
-| Lancers and jump freighter kills | Optional, a button under the groups: zKillboard's all-time stats for up to 60 pilots, one every 1.5 seconds. Lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first |
+| Lancers and jump freighter kills | Optional, a button under the groups: zKillboard's all-time stats for up to 60 pilots, one every 1.5 seconds. Lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first. The jump freighter tag and the numbers after it open the latest killmails on zKillboard |
+| Copy link | Puts the names in a link: whoever opens it gets the same check on their own screen |
 
 Names go to Fenris's ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard.
 Logos come from the CCP image server (images.evetech.net). Nothing is stored. Up to 2,000 names at a time.
@@ -288,7 +290,7 @@ in the game (Ctrl+A, Ctrl+C) and paste it into D-scan intel; the summary appears
 | Other objects | Everything that is not a ship, counted under the list |
 | Lines without a type ID | A line with only a ship name and a distance, such as "Nighthawk 133km", or a row copied from the overview, is read by the ship name in any of the seven client languages |
 
-The paste is read on your device only and is sent nowhere. Ship pictures come from the CCP image server (images.evetech.net).
+Copy link packs the summary into the part of the address after #, which browsers do not send to any server: whoever opens the link sees the same bands and counts, marked with the time it was taken. Otherwise the paste is read on your device only and is sent nowhere. Ship pictures come from the CCP image server (images.evetech.net).
 
 ## Capital jumps
 
@@ -423,7 +425,8 @@ access, which Fenris asks for separately the first time you open one of them, on
 | Allocation | A bar and legend by market group, location or character, up to eight slices |
 | By item | The same item added up over every location: quantity, unit price, value, share and the places it sits in. Items listed on sell orders count too, tagged sell order |
 | By location | The assets of every logged-in character, grouped by station, structure or system, highest value first. Values use Fenris average prices, the same basis as the estimate in the game's asset window; blueprint copies count as 0. Items inside containers and ships count where those sit. Search by item or place name; a system opens on the map. Items in Asset Safety come first as their own group, with a Show only these filter; ESI does not give their original structure or the time left |
-| Transactions | 7 or 30 days of market buys and sells (ESI keeps about 30): sold, bought, net and wallet balance, daily bars, a By item tab with average buy and sell prices and the realized margin, and a Trades tab grouped by day. Contracts are not included |
+| Transactions | 7 or 30 days of market buys and sells (ESI keeps about 30): sold, bought, net and wallet balance, daily bars, a By item tab with average buy and sell prices and the realized margin, and a Trades tab grouped by day. Contracts have their own page |
+| Contracts | The contracts your characters put up, were assigned or accepted in the last 30 days: type, status, price or reward and collateral, the other party, place (start and end for couriers) and time left. Active and Finished tabs, a filter by type and character, tiles for ISK asked on your open ones and collateral in transit. A row opens to what the contract holds. The contract permission is asked from this page, once per character |
 | My assets layer | A square on every system with assets, sized by value and labelled like 12.3B: gold below 1B, blue from 1B, glowing gold from 1T. The system card shows the amount, and a click narrows My assets to that system. Assets in wormholes and Thera go in a Wormhole assets box in the empty space by the Jove regions |
 
 Assets in a structure your character cannot dock at show as a structure without a name. Sell orders and escrow
@@ -490,12 +493,12 @@ type or pick yourself. The EVE login button at the top opens Fenris's own login 
 | A route sent to the in-game autopilot as waypoints, or one system from the right-click menu | Copy the route as text |
 | Your recent kills and losses next to Fight analysis, matched to each fight | Game logs and zKillboard |
 | My orders on the Market tab with your orders from the game: first, or undercut and by how much, with an alert you can turn off. Your orders are also marked in the order book, and My assets counts items on sell orders and buy order escrow | Enter your price on an item page (up to 50, kept on this device) |
-| My assets, Transactions and the My assets layer (asset, wallet and structure-name permissions, asked only when you open them) | The asset and wallet windows in the game |
+| My assets, Transactions, Contracts and the My assets layer (asset, wallet, structure-name and contract permissions, asked only when you open them) | The asset and wallet windows in the game |
 | Load my standings in Fees: standings toward each hub owner's corporation and faction for the broker fee (the standings permission is asked only from this button) | Type the standings in Fees |
 
 Fenris asks you to approve eight permissions, listed in the login window: location, online status, current ship,
 skills, jump fatigue, waypoints, your killmails and your market orders. Standings are asked separately, only when you
-press Load my standings in Fees, and assets, wallet and structure names only when you open My assets or Transactions.
+press Load my standings in Fees, assets, wallet and structure names only when you open My assets or Transactions, and contracts only from the Contracts page.
 Nothing for mail, contacts or corporations. More than one character can be added; one is active at a time.
 
 There is no server of mine in between. The refresh token is stored in this browser or app only, the short-lived
