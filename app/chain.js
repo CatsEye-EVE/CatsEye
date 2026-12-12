@@ -799,6 +799,7 @@
   // ---------- pointer: select, drag systems, pan the board, pinch or ctrl+wheel to zoom, connect, long press menu ----------
   function onDown(e) {
     if (e.button > 0) return;
+    if (e.target.closest('#chMenu')) return;   // the menu sits in the board: a press on its items is theirs, not the board's
     closeMenu();
     var b = $('chBoard'), el = e.target.closest('.ch-node'), lk = e.target.closest('[data-l]');
     clearTimeout(press);
