@@ -6,8 +6,8 @@ from PIL import Image, ImageDraw, ImageFilter
 OUT = os.path.join(lib.ROOT, 'assets/brand/ad-inquiry')
 E = 'evecatseye@gmail.com'
 T = {
- 'ko': dict(h1='EVE 파일럿이 보는 지도에 배너를 거세요', sub='1200×200 배너와 링크를 {e} 으로 보내 주세요',
-            lab='광고 문의', h2='이 자리가 비어 있습니다', sub2='지도와 시장 화면 아래 배너 자리'),
+ 'ko': dict(h1='EVE 파일럿들이 쓰는 지도에 배너를 걸어 보세요', sub='1200×200 배너와 링크를 {e} 으로 보내 주세요',
+            lab='광고 문의', h2='이 자리에 배너를 걸 수 있어요', sub2='지도·시세 화면 아래 배너 자리'),
  'en': dict(h1='Put your banner on the map EVE pilots use', sub='Send a 1200×200 banner and its link to {e}',
             lab='ADVERTISE', h2='This spot is open', sub2='Banner slot under the map and the market'),
  'ru': dict(h1='Ваш баннер на карте пилотов EVE', sub='Баннер 1200×200 и ссылку присылайте на {e}',

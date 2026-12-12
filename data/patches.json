@@ -6,7 +6,7 @@
    "date": "2026-12-12",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.10.0",
    "title": {
-    "ko": "응답 없는 요청 20초 뒤 정리, 데스크톱 앱 Electron 45, 소개 페이지와 스트리머 키트",
+    "ko": "응답 없는 통신은 20초 뒤 끊고 다시 시도, 데스크톱 앱 Electron 45, 소개 페이지·스트리머 키트",
     "en": "Requests that never answer end after 20 seconds, desktop app on Electron 45, an About page and a streamer kit",
     "ru": "Запросы без ответа прерываются через 20 секунд, приложение для ПК на Electron 45, страница «О программе» и набор для стримеров",
     "ja": "応答のない通信は20秒で打ち切り、デスクトップアプリはElectron 45に、紹介ページと配信者キット",

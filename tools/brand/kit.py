@@ -31,7 +31,7 @@ def pill(size, fill, r):
     im = Image.new('RGBA', size, (0,0,0,0)); ImageDraw.Draw(im).rounded_rectangle([0,0,size[0]-1,size[1]-1], r, fill=fill); return im
 
 T = dict(
- ko=dict(panel='EVE 지도 · 경로 · 게캠 · 시세', lower='지도: Cat\'s Eye', end_h='오늘 쓴 EVE 지도', end_s='경로, 게캠, 실시간 킬, 캡 점프, 지타 시세를 한 화면에서', plat='웹 · Windows · macOS · Linux · 무료', thumb='지도: CAT\'S EYE'),
+ ko=dict(panel='EVE 지도 · 경로 · 게캠 · 시세', lower='Cat\'s Eye 지도 사용 중', end_h='오늘 방송에서 쓴 지도', end_s='경로, 게캠, 실시간 킬, 캡 점프, 지타 시세까지 무료로', plat='웹 · Windows · macOS · Linux · 무료', thumb='CAT\'S EYE 지도'),
  en=dict(panel='EVE map · routes · camps · market', lower='Map: Cat\'s Eye', end_h='The EVE map used today', end_s='Routes, gate camps, live kills, capital jumps and Jita prices in one place', plat='Web · Windows · macOS · Linux · Free', thumb='MAP: CAT\'S EYE'),
 )
 
