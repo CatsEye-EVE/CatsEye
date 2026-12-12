@@ -5047,6 +5047,10 @@
     var site = !local || /\.github\.io$/.test(location.hostname);   // the public site has a page per language
     a.href = (local ? '' : webBase()) + (site ? 'guide-' + lang + '.html' : 'guide.html?lang=' + lang);
     a.title = t('help');
+    // footer links (also what search engines follow from the map to the guide and the about page)
+    var g = $('guideLink'), ab = $('aboutLink');
+    if (g) g.href = a.href;
+    if (ab) ab.href = (local ? '' : webBase()) + 'about.html' + (lang === 'en' ? '' : '?lang=' + lang);
   }
   function setNameLang(l) {
     nameLang = LANGS.indexOf(l) >= 0 ? l : '';

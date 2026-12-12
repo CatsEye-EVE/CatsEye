@@ -697,6 +697,9 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
 .credit-legal { color: var(--dim); font-size: calc(11.5px * var(--fz)); line-height: 1.45; }
 .credit-mail { color: var(--link); text-decoration: none; border-bottom: 1px dotted var(--dim); }
 .credit-mail:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.credit-links { gap: 12px; }
+.credit-links a { color: var(--link); text-decoration: none; border-bottom: 1px dotted var(--dim); }
+.credit-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
 /* corporation / alliance banners: under the side panel, a strip at the bottom of the market view and on phones */
 .promo { grid-area: ad; min-width: 0; padding: 8px max(12px, env(safe-area-inset-right, 0px)) 10px 10px; background: var(--sunk); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }

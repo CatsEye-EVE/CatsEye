@@ -8,7 +8,7 @@
   return {
     langName: ['한국어', 'English', 'Русский', '日本語', 'Deutsch', 'Español', 'Français'],
     brand: ["Cat's Eye", "Cat's Eye", "Cat's Eye", "Cat's Eye", "Cat's Eye", "Cat's Eye", "Cat's Eye"],
-    docTitle: ["Cat's Eye: EVE Online 지도", "Cat's Eye: EVE Online map", "Cat's Eye: карта EVE Online", "Cat's Eye: EVE Online マップ", "Cat's Eye: EVE-Online-Karte", "Cat's Eye: mapa de EVE Online", "Cat's Eye: carte d’EVE Online"],
+    docTitle: ["Cat's Eye: EVE Online 지도", "EVE Online Map, Gate Camps & Route Planner | Cat's Eye", "Cat's Eye: карта EVE Online", "Cat's Eye: EVE Online マップ", "Cat's Eye: EVE-Online-Karte", "Cat's Eye: mapa de EVE Online", "Cat's Eye: carte d’EVE Online"],
     brandClock: ['서버 시각 {0}', 'EVE time {0}', 'Время EVE {0}', 'サーバー時刻 {0}', 'EVE-Zeit {0}', 'Hora EVE {0}', 'Heure EVE {0}'],
     brandSub: ['뉴 에덴 · 항성계 {0}개', 'New Eden · {0} systems', 'Новый Эдем · систем: {0}', 'ニューエデン · {0} システム', 'New Eden · {0} Systeme', 'Nuevo Edén · {0} sistemas', 'New Eden · {0} systèmes'],
     searchPh: ['항성계 찾기', 'Find a solar system', 'Найти систему', 'ソーラーシステムを検索', 'Sonnensystem suchen', 'Buscar sistema solar', 'Chercher un système solaire'],
@@ -1509,6 +1509,8 @@
     'mkt.src': ['허브 주문은 ESI에서 바로 받고(5분 캐시), 목록 가격은 Fuzzwork 허브 요약(약 30분), 일별 시세는 ESI입니다(매일 11:05 UTC 갱신).', 'Hub orders: ESI (5-minute cache). List prices: Fuzzwork station summaries (about 30 minutes). Daily history: ESI (updated 11:05 UTC).', 'Ордера хабов берутся напрямую из ESI (кэш 5 мин.), цены в списках — из сводок Fuzzwork по станциям (около 30 мин.), история по дням — из ESI (обновляется ежедневно в 11:05 UTC).', 'ハブの注文はESIから直接（5分キャッシュ）、一覧の価格はFuzzworkのステーション集計（約30分）、日別相場はESI（毎日11:05 UTCに更新）です。', 'Hub-Aufträge: ESI (5 Minuten Cache). Listenpreise: Fuzzwork-Stationsübersichten (etwa 30 Minuten). Tageshistorie: ESI (aktualisiert um 11:05 UTC).', 'Órdenes de los hubs: ESI (caché de 5 minutos). Precios de las listas: resúmenes por estación de Fuzzwork (unos 30 minutos). Historial diario: ESI (se actualiza a las 11:05 UTC).', 'Ordres des hubs : ESI (cache de 5 minutes). Prix des listes : résumés par station de Fuzzwork (environ 30 minutes). Historique journalier : ESI (mis à jour à 11:05 UTC).'],
     'mkt.b.gas': ['가스', 'Gas', 'Газ', 'ガス', 'Gas', 'Gas', 'Gaz'],
     'mkt.b.plex': ['PLEX · 스킬 인젝터', 'PLEX & skill injectors', 'PLEX и инжекторы навыков', 'PLEX・スキルインジェクター', 'PLEX und Skill-Injektoren', 'PLEX e inyectores de habilidades', 'PLEX et injecteurs de compétences'],
+    aboutLink: ['Cat\'s Eye 소개', 'About Cat\'s Eye', 'О Cat\'s Eye', 'Cat\'s Eye について', 'Über Cat\'s Eye', 'Acerca de Cat\'s Eye', 'À propos de Cat\'s Eye'],
+    guideLink: ['사용법', 'How to use', 'Как пользоваться', '使い方', 'Anleitung', 'Cómo se usa', 'Mode d’emploi'],
     madeBy: ['만든 사람', 'Made by', 'Автор', '制作', 'Erstellt von', 'Hecho por', 'Créé par'],
     support: ['ISK 후원과 건의·버그 제보는 게임 안에서 이 캐릭터에게 보내 주세요', 'ISK donations and feedback go to this character in game', 'Пожертвования ISK и отзывы отправляйте этому персонажу в игре', 'ISKでの寄付やご要望・不具合は、ゲーム内でこのキャラクターまでお送りください', 'ISK-Spenden und Feedback bitte im Spiel an diesen Charakter', 'Las donaciones de ISK y los comentarios, a este personaje dentro del juego', 'Dons en ISK et retours : à ce personnage, dans le jeu'],
     copy: ['이름 복사', 'Copy name', 'Копировать имя', '名前をコピー', 'Name kopieren', 'Copiar nombre', 'Copier le nom'],

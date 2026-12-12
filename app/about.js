@@ -8,7 +8,7 @@
   var FEAT = ['route', 'camps', 'live', 'jump', 'market', 'haul', 'agents', 'draw'];
   var T = {
     en: {
-      title: "Cat's Eye: EVE Online map and navigation", lang: 'Language', open: 'Open the map', guide: 'Guide',
+      title: "About Cat's Eye: free EVE Online map for web and desktop", lang: 'Language', open: 'Open the map', guide: 'Guide',
       sub: 'One map. Every route. Your entire New Eden.',
       intro: 'Cat\'s Eye puts the map, route planning, the risk along the way, capital jump planning, wormhole shortcuts and market data in one place, and they work together. A route shows the gate camps and roaming gangs on it. A jump path prefers systems where you can dock. Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul.',
       dl: 'Download the desktop app', featH: 'What it does', more: 'Read in the guide',

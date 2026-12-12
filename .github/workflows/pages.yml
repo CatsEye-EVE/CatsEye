@@ -155,9 +155,25 @@ jobs:
           for f in sorted(site.rglob('*')):
               if f.is_file() and f.name not in ('map.html', 'guide.html', 'about.html'):
                   tag[f.relative_to(site).as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
-          desc = ('See New Eden Differently. A free map and navigation platform for EVE Online: routes with live gate camps and '
-                  'roaming gangs, capital jump planning, Thera and Turnur shortcuts, live fights, sovereignty, faction warfare '
-                  'and the five trade hubs in one place. 7 languages.')
+          # Search results show about 155 characters, so the words people search for ("EVE Online map") come first.
+          desc = ('Free EVE Online map for the browser and desktop: gate routes with live gate camps and ganks, capital jump '
+                  'planner, Thera and Turnur shortcuts, sov and market.')
+          assert len(desc) <= 160, len(desc)
+          # Structured data: the site name Google shows ("Cat's Eye") and what the page is (a free web app).
+          ld = {'@context': 'https://schema.org', '@graph': [
+              {'@type': 'WebSite', '@id': base + '#website', 'name': "Cat's Eye", 'url': base,
+               'alternateName': ["Cat's Eye EVE map", "Cat's Eye EVE Online map"],
+               'inLanguage': ['en', 'ko', 'ru', 'ja', 'de', 'es', 'fr']},
+              {'@type': 'WebApplication', '@id': base + '#app', 'name': "Cat's Eye", 'url': base,
+               'description': desc, 'applicationCategory': 'GameApplication', 'applicationSubCategory': 'EVE Online map',
+               'operatingSystem': 'Web browser, Windows, macOS, Linux', 'browserRequirements': 'Requires JavaScript',
+               'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
+               'image': base + 'assets/social.jpg', 'screenshot': base + 'assets/brand/share/share-app-en.jpg',
+               'downloadUrl': 'https://github.com/CatsEye-EVE/CatsEye/releases/latest',
+               'author': {'@type': 'Person', 'name': 'Enso Mighty'}, 'isPartOf': {'@id': base + '#website'},
+               'sameAs': ['https://github.com/CatsEye-EVE/CatsEye']}]}
+          ldtag = ('<script type="application/ld+json">' +
+                   json.dumps(ld, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + '</script>\n')
           tags = ('<meta property="og:title" content="Cat\'s Eye: See New Eden Differently">\n'
                   f'<meta name="description" content="{desc}">\n'
                   f'<meta property="og:description" content="{desc}">\n'
@@ -165,9 +181,9 @@ jobs:
                   f'<meta property="og:image" content="{base}assets/social.jpg">\n'
                   f'<meta property="og:url" content="{base}">\n'
                   f'<link rel="canonical" href="{base}">\n'
-                  '<meta name="twitter:card" content="summary_large_image">\n')
+                  '<meta name="twitter:card" content="summary_large_image">\n' + ldtag)
           page = (site / 'map.html').read_text(encoding='utf-8').replace('<!-- head -->', '<!-- head -->\n' + tags, 1)
-          page = page.replace("<title>Cat's Eye</title>", "<title>Cat's Eye: EVE Online map and navigation</title>", 1)
+          page = page.replace("<title>Cat's Eye</title>", "<title>EVE Online Map, Gate Camps &amp; Route Planner | Cat's Eye</title>", 1)
           def tagged(html):
               return re.sub(r'((?:src|href)="((?:app|data)/[^"?]+))"',
                             lambda m: m.group(1) + ('?v=' + tag[m.group(2)] if m.group(2) in tag else '') + '"', html)
@@ -189,7 +205,10 @@ jobs:
                    '<meta name="description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
                    '<meta property="og:description" content="How to use Cat\'s Eye, the EVE Online map, with real examples: routes, gate camps and ganks, jump routes, system info, agents, market and hauling.">\n'
                    f'<meta property="og:image" content="{base}assets/social.jpg">\n'
-                   f'<meta property="og:url" content="{base}guide.html">\n' + alts +
+                   f'<meta property="og:url" content="{base}guide.html">\n' +
+                   # without scripts the page shows the English guide, so that is its canonical page (app/guide.js
+                   # moves the link to the language it shows)
+                   f'<link rel="canonical" href="{base}guide-en.html">\n' + alts +
                    '<meta name="twitter:card" content="summary_large_image">\n' + ghash)
           raw = (site / 'guide.html').read_text(encoding='utf-8')
           (site / 'guide.html').write_text(csp(tagged(raw.replace('<!-- head -->', '<!-- head -->\n' + gtags, 1))), encoding='utf-8')
