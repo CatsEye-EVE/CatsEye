@@ -161,18 +161,6 @@ Linux x64: `CatsEye-<версия>-linux-amd64.deb` для Ubuntu и Debian (`su
 
 Всем спасибо.
 
-## Сборка
-
-```
-cd desktop-map
-npm ci
-npm run dist          # release/CatsEye-<версия>.exe и -win.zip
-```
-
-Данные карты: `python3 tools/killers.py fetch CACHE`, затем
-`python3 tools/build_map.py --sde eve-online-static-data-latest-jsonl.zip --killers CACHE`.
-`map.html` открывается прямо в браузере.
-
 ## Лицензия
 
 Все права защищены. Cat's Eye можно скачивать, запускать и читать здесь код. Изменять его, переносить в

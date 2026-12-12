@@ -160,18 +160,6 @@ Mac と Linux のファイルの SHA256 は `SHA256SUMS-mac.txt` と `SHA256SUMS
 
 皆さんに感謝します。
 
-## ビルド
-
-```
-cd desktop-map
-npm ci
-npm run dist          # release/CatsEye-<バージョン>.exe と -win.zip
-```
-
-マップデータ: `python3 tools/killers.py fetch CACHE` のあと
-`python3 tools/build_map.py --sde eve-online-static-data-latest-jsonl.zip --killers CACHE`。
-`map.html` はブラウザでそのまま開けます。
-
 ## ライセンス
 
 All rights reserved。Cat's Eye のダウンロード、実行、ここでのコードの閲覧は自由です。改変、他の

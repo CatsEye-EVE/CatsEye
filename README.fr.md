@@ -165,18 +165,6 @@ heure). Un rafraîchissement dans ce délai n’envoie rien ; après, seulement 
 
 Merci à eux tous.
 
-## Compilation
-
-```
-cd desktop-map
-npm ci
-npm run dist          # release/CatsEye-<version>.exe et -win.zip
-```
-
-Données de la carte : `python3 tools/killers.py fetch CACHE`, puis
-`python3 tools/build_map.py --sde eve-online-static-data-latest-jsonl.zip --killers CACHE`.
-`map.html` s’ouvre aussi directement dans un navigateur.
-
 ## Licence
 
 Tous droits réservés. Vous pouvez télécharger Cat's Eye, le lancer et lire le code ici. Le modifier, le copier
