@@ -78,11 +78,11 @@
   .g-steps li, .g-list li { margin: 4px 0; }
   .g-steps li::marker { color: var(--accent); font-weight: 700; }
   .g-box { border: 1px solid var(--line2); background: var(--win2); padding: 10px 14px; margin: 12px 0; }
-  .g-box b { display: block; font-size: 12px; letter-spacing: calc(0.12em * var(--track)); text-transform: var(--caps); margin-bottom: 4px; }
+  .g-box > b { display: block; font-size: 12px; letter-spacing: calc(0.12em * var(--track)); text-transform: var(--caps); margin-bottom: 4px; }
   .g-box p { margin: 0; }
-  .g-ex b::before, .g-tip b::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
-  .g-ex b::before { background: var(--good); }
-  .g-tip b::before { background: var(--amber); }
+  .g-ex > b::before, .g-tip > b::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
+  .g-ex > b::before { background: var(--good); }
+  .g-tip > b::before { background: var(--amber); }
   .g-pics { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; align-items: flex-start; }
   .g-pic { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; border: 1px solid var(--line2); background: #000; }
   .g-pic img { display: block; height: auto; max-width: 100%; max-height: 700px; }
@@ -99,10 +99,10 @@
   }
   html[data-theme="classic"] .g-sec { box-shadow: inset 2px 0 0 var(--accent); }
   html[data-theme="classic"] .g-ex { border-left: 3px solid var(--good); }
-  html[data-theme="classic"] .g-ex b { color: var(--good); }
+  html[data-theme="classic"] .g-ex > b { color: var(--good); }
   html[data-theme="classic"] .g-tip { border-left: 3px solid var(--amber); }
-  html[data-theme="classic"] .g-tip b { color: var(--amber); }
-  html[data-theme="classic"] .g-ex b::before, html[data-theme="classic"] .g-tip b::before { display: none; }
+  html[data-theme="classic"] .g-tip > b { color: var(--amber); }
+  html[data-theme="classic"] .g-ex > b::before, html[data-theme="classic"] .g-tip > b::before { display: none; }
 </style>
 <script src="app/theme.js"></script>
 </head>
