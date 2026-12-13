@@ -5313,6 +5313,47 @@
       onWho: function (f) { if (window.WCSSO) window.WCSSO.on(f); } });
   }
 
+  // the left buttons (zoom, then the drawing tools in a second column on short screens) can run down into the
+  // notice, the legend and the hint at the lower left on a short map; then those move right, past the buttons
+  var railTick = 0;
+  function fitRail() {
+    railTick = 0;
+    var stage = $('stage'), zoom = stage && stage.querySelector('.zoom');
+    if (!stage || !zoom) return;
+    var s = stage.getBoundingClientRect(), right = 0, bottom = 0, top = Infinity;
+    [zoom].concat([].slice.call(zoom.querySelectorAll('.draw-tools'))).forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      right = Math.max(right, r.right - s.left); bottom = Math.max(bottom, r.bottom - s.top);
+    });
+    var phone = window.matchMedia && window.matchMedia('(max-width: 860px)').matches;
+    [$('mapLegend'), $('notice'), stage.querySelector('.hint')].forEach(function (el) {
+      if (!el || el.hidden || !el.offsetHeight) return;
+      // an open notice on a phone covers the lower map on purpose, above the buttons
+      if (phone && el.id === 'notice' && !el.classList.contains('folded')) return;
+      top = Math.min(top, el.getBoundingClientRect().top - s.top);
+    });
+    var clash = right > 0 && bottom + 6 > top;
+    stage.classList.toggle('rail-clear', clash);
+    stage.style.setProperty('--rail-x', clash ? Math.ceil(right + 8) + 'px' : '0px');
+  }
+  function railSoon() { if (!railTick) railTick = window.requestAnimationFrame ? window.requestAnimationFrame(fitRail) : setTimeout(fitRail, 16); }
+  function initRail() {
+    var stage = $('stage'), zoom = stage && stage.querySelector('.zoom');
+    if (!stage || !zoom) return;
+    if (window.ResizeObserver) {
+      var ro = new window.ResizeObserver(railSoon);
+      [stage, zoom, $('mapLegend'), $('notice')].forEach(function (el) { if (el) ro.observe(el); });
+    }
+    if (window.MutationObserver) {
+      var mo = new window.MutationObserver(railSoon);
+      mo.observe(zoom, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+      [$('mapLegend'), $('notice')].forEach(function (el) { if (el) mo.observe(el, { attributes: true, attributeFilter: ['hidden', 'class'] }); });
+    }
+    window.addEventListener('resize', railSoon);
+    railSoon();
+  }
+
   // ---------- version: shown by the brand; the Windows app also says when a newer release is out ----------
   var newer = null;
   // drawing tools and rooms (app/draw.js) need the view transform
@@ -6679,6 +6720,7 @@
     initCache();
     initDraw();
     initPromo();
+    initRail();
     initLook();
     initPvp();
     initMeManual();

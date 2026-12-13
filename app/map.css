@@ -2386,3 +2386,8 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .pvp-wide .pvp-f.open > .pvp-row { background: var(--hover, rgba(127, 127, 127, .12)); }
 .pvp-pane > .pv-h:first-child { margin-top: 0; }
 .util-page[data-page="pvp"] { max-width: 1680px; }
+/* the left buttons reach the lower left on a short map: the legend, notice and hint move right past them (map.js fitRail) */
+.stage.rail-clear .map-legend { left: var(--rail-x); width: min(230px, calc(100% - var(--rail-x) - 10px)); }
+.stage.rail-clear .hint { left: var(--rail-x); }
+@media (min-width: 861px) { .stage.rail-clear .notice { left: var(--rail-x); } .stage.rail-clear .notice:not(.folded) { width: min(360px, calc(100% - var(--rail-x) - 10px)); } }
+@media (max-width: 860px) { .stage.rail-clear .notice.folded { left: var(--rail-x); } }
