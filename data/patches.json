@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "3.10.2",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.10.2",
+   "title": {
+    "ko": "내 자산: 쪽이 많은 목록도 끝까지 받기",
+    "en": "My assets: long lists now load to the end",
+    "ru": "Моё имущество: длинные списки загружаются до конца",
+    "ja": "自分の資産: ページの多い一覧も最後まで読み込み",
+    "de": "Meine Assets: lange Listen werden bis zum Ende geladen",
+    "es": "Mis activos: las listas largas se cargan hasta el final",
+    "fr": "Mes biens : les longues listes se chargent jusqu’au bout"
+   },
+   "text": {
+    "ko": "· 자산 목록이 길 때 여러 쪽이 계속 실패하던 문제 수정. ESI가 기다리라고 하면 그만큼 기다렸다가 받습니다\n· 불러오는 동안 남은 대기 시간과 ESI 오류 이름이 보입니다\n· 체인: 조작법을 사이드 패널에 키 목록으로 보여 줍니다",
+    "en": "· Fixed many pages of a long asset list failing again and again. When ESI asks to wait, Cat's Eye waits that long and then reads them\n· While loading, the time left to wait and ESI's error name are shown\n· Chain: the controls are shown as a key list in the side panel",
+    "ru": "· Исправлено: страницы длинного списка имущества раз за разом не загружались. Если ESI просит подождать, Cat's Eye ждёт столько и читает их\n· Во время загрузки видно, сколько ещё ждать, и название ошибки ESI\n· Цепь: управление показано списком клавиш на боковой панели",
+    "ja": "· 資産一覧が長いと複数ページが失敗し続けた問題を修正。ESIに待つよう言われたらその分待ってから読みます\n· 読み込み中は残りの待ち時間とESIのエラー名が出ます\n· チェーン: 操作方法をサイドパネルにキー一覧で表示",
+    "de": "· Behoben: Viele Seiten einer langen Asset-Liste schlugen immer wieder fehl. Bittet ESI zu warten, wartet Cat's Eye so lange und liest sie dann\n· Beim Laden stehen die verbleibende Wartezeit und der Fehlername von ESI da\n· Kette: die Steuerung steht als Tastenliste im Seitenbereich",
+    "es": "· Corregido: muchas páginas de una lista larga de activos fallaban una y otra vez. Si ESI pide esperar, Cat's Eye espera ese tiempo y luego las lee\n· Mientras carga se ven el tiempo de espera restante y el nombre del error de ESI\n· Cadena: los controles se muestran como lista de teclas en el panel lateral",
+    "fr": "· Corrigé : de nombreuses pages d’une longue liste de biens échouaient sans cesse. Quand ESI demande d’attendre, Cat's Eye attend ce temps puis les lit\n· Pendant le chargement, le temps d’attente restant et le nom de l’erreur ESI s’affichent\n· Chaîne : les commandes s’affichent en liste de touches dans le panneau latéral"
+   }
+  },
+  {
    "v": "3.10.1",
    "date": "2026-12-12",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.10.1",
