@@ -36,6 +36,14 @@
     return +best || 0;
   }
 
+  /* two collect() results as one (a killmail in both counts once); merge() alone: an empty result */
+  function merge(a, b) {
+    var out = [], seen = {};
+    [a, b].forEach(function (g) { ((g && g.kms) || []).forEach(function (k) { if (k && !seen[k.id]) { seen[k.id] = 1; out.push(k); } }); });
+    return { kms: out.sort(function (x, y) { return x.t - y.t || x.id - y.id; }), capped: !!((a && a.capped) || (b && b.capped)),
+      listed: ((a && a.listed) || 0) + ((b && b.listed) || 0), failed: ((a && a.failed) || 0) + ((b && b.failed) || 0), near: (a && a.near) || (b && b.near) || 0 };
+  }
+
   /* ESI killmail body + zKillboard's entry -> killmail */
   function norm(body, zkb) {
     if (!body || !body.victim) return null;
@@ -621,7 +629,7 @@
     return { close: close, show: show };
   }
 
-  var WCPvpReport = { range: range, zkUrl: zkUrl, where: where, norm: norm, collect: collect, sides: sides, build: build, lines: lines,
+  var WCPvpReport = { range: range, zkUrl: zkUrl, where: where, merge: merge, norm: norm, collect: collect, sides: sides, build: build, lines: lines,
     report: report, scenes: scenes, play: play, isPod: isPod,
     shareIds: shareIds, shareHash: shareHash, readShare: readShare, shareText: shareText, picture: picture };
   if (typeof module === 'object' && module.exports) module.exports = WCPvpReport;

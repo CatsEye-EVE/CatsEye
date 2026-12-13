@@ -180,3 +180,18 @@ test('names ESI does not know as characters become NPCs, players are counted aga
   P.demote(fs, [], {}, []);
   assert.strictEqual(fs[0].players, 1, 'names that were never asked about stay as they are');
 });
+
+test('fleet: logs with no system join on time and shared opponents, and carry the log characters', () => {
+  const foes = (s) => [out(s, 100, 'Bob[BAD](Rifter)', 'Gun'), out(s + 1, 100, 'Eve[BAD](Slasher)', 'Gun'), out(s + 2, 100, 'Cat[BAD](Atron)', 'Gun')];
+  const a = log('Ann', foes(0).concat([out(3, 40, 'Dan[GOOD](Hurricane)', 'Smartbomb')]));
+  const d = log('Dan', foes(1).concat([out(4, 40, 'Ann[GOOD](Hurricane)', 'Smartbomb')]));
+  const bs = P.fleet(fightsOf(a).concat(fightsOf(d)));
+  assert.strictEqual(bs.length, 1, 'a smartbomb on a corp mate does not split the fleet');
+  assert.strictEqual(bs[0].sys, '');
+  assert.deepStrictEqual(bs[0].charIds, [3], 'one id per character');
+  const f = fightsOf(a)[0];
+  assert.strictEqual(f.charId, 3, 'the character id comes from the log file name');
+  const x = log('Xia', foes(0).concat([out(3, 40, 'Yun[RED](Rifter)', 'Smartbomb')]));
+  const y = log('Yun', foes(1).concat([out(4, 40, 'Xia[BLU](Rifter)', 'Smartbomb')]));
+  assert.strictEqual(P.fleet(fightsOf(x).concat(fightsOf(y))).length, 1, 'three shared opponents outweigh a stray hit');
+});

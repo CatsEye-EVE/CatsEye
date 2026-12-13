@@ -3820,14 +3820,14 @@
       return { t: (m.t - f.start) / 1000, from: m.dir === 'in' ? m.who : f.listener, to: m.dir === 'in' ? f.listener : m.who, fx: fxName(m.fx) };
     });
     return rep[key] = rep[key] || { o: { key: key, sys: f.sys, start: f.start, end: f.end, secs: f.secs, hold: hold,
-      us: uniqNames([f.listener].concat(f.mates)), them: uniqNames(f.foes.filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
+      us: uniqNames([f.listener].concat(f.mates)), usIds: f.charId ? [f.charId] : [], them: uniqNames(f.foes.filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
   }
   function battleRep(b) {
     var key = 'b:' + b.start + ':' + b.sys, us = b.pilots.map(function (p) { return p.name; });
     b.fights.forEach(function (f) { us = us.concat(f.mates); });
     var hold = (b.tackle || []).map(function (x) { return { t: (x.first - b.start) / 1000, from: x.name, to: x.on[0], fx: fxName(x.fx.scram ? 'scram' : 'point') }; })
       .sort(function (x, y) { return x.t - y.t; }).slice(0, 4);
-    return rep[key] = rep[key] || { o: { key: key, sys: b.sys, start: b.start, end: b.end, secs: b.secs, hold: hold, us: uniqNames(us),
+    return rep[key] = rep[key] || { o: { key: key, sys: b.sys, start: b.start, end: b.end, secs: b.secs, hold: hold, us: uniqNames(us), usIds: (b.charIds || []).slice(),
       them: uniqNames(b.targets.concat(b.sources).filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
   }
   function repApi() {
@@ -3854,7 +3854,7 @@
       '<span class="rp-sys-row"><input type="text" class="rp-sys-in" maxlength="40" spellcheck="false" autocomplete="off" data-rp-sys="' + k + '" placeholder="' + esc(t('rp.sysPh')) + '" aria-label="' + esc(t('rp.sysPh')) + '">' +
       '<button type="button" class="rp-btn main" data-rp-sysgo="' + k + '">' + esc(t('rp.sysGo')) + '</button></span></div>';
     return '<div class="rp-go"><button type="button" class="rp-btn main" data-rp-go="' + k + '">' + esc(t(st.err ? 'rp.retry' : 'rp.make')) + '</button>' +
-      '<span class="note">' + esc(st.err || t('rp.makeNote')) + '</span></div>';
+      '<span class="note">' + esc(st.err || t('rp.makeNote')) + '</span><span class="note rp-warn">' + esc(t('rp.zkWarn')) + '</span></div>';
   }
   function repBody(e) {
     var id = +e.killmail_id, h = e.zkb && e.zkb.hash;
@@ -3881,10 +3881,10 @@
   }
   // the fight's system from killmails of its own pilots when the log can't say (a wormhole jump writes no line):
   // the listener's own killmails first (already read), then zKillboard's lists for up to three of the pilots
-  function repFindSys(hint, w, now) {
+  function repFindSys(hint, w, now, skip) {
     var P = window.WCPvpReport, own = P.where(km.list || [], w.from, w.to);
     if (own) return Promise.resolve(own);
-    var ids = hint.us.concat(hint.them).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).slice(0, 3), err = null;
+    var ids = hint.us.concat(hint.them).filter(function (x, k, a) { return x && a.indexOf(x) === k && (skip || []).indexOf(x) < 0; }).slice(0, 3), err = null;
     return ids.reduce(function (c, id) {
       return c.then(function (found) {
         if (found) return found;
@@ -3893,6 +3893,18 @@
           .then(function (got) { return P.where(got.kms, w.from, w.to); }, function (e) { err = e; return 0; });
       });
     }, Promise.resolve(0)).then(function (found) { if (!found && err) throw err; return found; });
+  }
+  // the killmails of the log's own characters at that time (the id is in each log's file name): no system needed,
+  // and where they happened says where the fight was. Up to four characters, one after another
+  function repChars(ids, w, now) {
+    var P = window.WCPvpReport, all = null, err = null;
+    return ids.reduce(function (c, id) {
+      return c.then(function () {
+        return P.collect({ from: w.from, to: w.to, maxPages: 2,
+          page: function (p) { return zkApi(P.zkUrl(id, w.from, now, p, 'characterID')); }, body: repBody })
+          .then(function (got) { all = P.merge(all, got); }, function (e) { err = err || e; });
+      });
+    }, Promise.resolve()).then(function () { if (!all && err) throw err; return all; });
   }
   function repRun(key) {
     var st = rep[key], P = window.WCPvpReport;
@@ -3911,15 +3923,31 @@
         return P.collect({ from: w.from, to: w.to, maxPages: 6,
           page: function (p) { return zkApi(P.zkUrl(sid, w.from, now, p)); }, body: repBody });
       };
-      return (o.sysId || named ? Promise.resolve(o.sysId || named) : repFindSys(hint, w, now)).then(function (sid) {
+      var mine = (o.usIds || []).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).slice(0, 4), own = null;
+      // the log's own characters first: their killmails say where the fight was, even when the log can't
+      return (mine.length && !o.sysId ? repChars(mine, w, now).then(null, function (e) {
+        if (/waiting|HTTP (429|403)/.test(String((e && e.message) || e))) throw e;
+        return null;
+      }) : Promise.resolve(null)).then(function (got) {
+        own = got;
+        var seen = own ? P.where(own.kms, w.from, w.to) : 0;
+        if (o.sysId) return o.sysId;
+        if (o.typed) return named;
+        // the log's system unless its own pilots died or killed somewhere else then (a wormhole jump writes no line)
+        if (named && (!seen || own.kms.some(function (k) { return k.sys === named; }))) return named;
+        return seen || named || repFindSys(hint, w, now, mine);
+      }).then(function (sid) {
         if (!sid) throw new Error('nosys');
-        return read(sid).then(function (got) {
+        var withOwn = function (got) {
+          return own ? P.merge(got, { kms: own.kms.filter(function (k) { return k.sys === sid; }), failed: own.failed }) : got;
+        };
+        return read(sid).then(withOwn).then(function (got) {
           // a logged system may be stale: after a wormhole jump the log still names the last gate system
           if (got.kms.length || got.failed || !logged || !named || o.typed) return got;
-          return repFindSys(hint, w, now).then(function (s2) {
+          return repFindSys(hint, w, now, mine).then(function (s2) {
             if (!s2 || s2 === sid) return got;
             sid = s2;
-            return read(s2);
+            return read(s2).then(withOwn);
           }, function () { return got; });
         }).then(function (got) {
           o.sysId = sid;
@@ -3935,7 +3963,9 @@
       var m = String((e && e.message) || e);
       st.busy = false;
       st.needSys = m === 'nosys';
-      st.err = m === 'nosys' ? t('rp.noSys') : /waiting|HTTP (429|403)/.test(m) ? t('rp.zkBusy') : m === 'unread' ? t('rp.unreadAll') :
+      var mins = Math.max(1, Math.ceil((zkUntil - Date.now()) / 60000));
+      st.err = m === 'nosys' ? t('rp.noSys') : /HTTP (429|403)/.test(m) || (/waiting/.test(m) && zkWhy === 'limit') ? t('rp.zkLimit', mins) :
+        /waiting|HTTP 5\d\d/.test(m) ? t('rp.zkBusy', mins) : m === 'unread' ? t('rp.unreadAll') :
         /^zKillboard: /.test(m) ? t('rp.zkSaid', m.replace(/^zKillboard: /, '').slice(0, 120)) : t('rp.fail');
       renderPvp();
     });
@@ -4757,10 +4787,16 @@
   var ZK_STATS = 'https://zkillboard.com/api/stats/solarSystemID/';
   // zkillboard.com/api: one request at a time, ZK_GAP apart; a 429, 403, 5xx or network error fails the queue
   // and refuses new requests for ZK_WAIT (longer per error in a row)
-  var ZK_GAP = 1500, ZK_WAIT = [120000, 600000, 1800000], zkq = [], zkBusy = false, zkUntil = 0, zkErrs = 0, zkLast = 0, zkTimer = 0;
+  // an answer is kept ZK_KEEP, so building a report again (or a second report on the same pilots) asks nothing new
+  var ZK_GAP = 1500, ZK_WAIT = [120000, 600000, 1800000], ZK_KEEP = 15 * 60000, zkq = [], zkBusy = false, zkUntil = 0, zkWhy = '', zkErrs = 0, zkLast = 0, zkTimer = 0, zkKept = {};
   function zkApi(url) {
+    var c = zkKept[url];
+    if (c && Date.now() - c.at < ZK_KEEP) return c.p;
     if (Date.now() < zkUntil) return Promise.reject(new Error('zKillboard: waiting'));
-    return new Promise(function (ok, no) { zkq.push({ url: url, ok: ok, no: no }); zkPump(); });
+    var p = new Promise(function (ok, no) { zkq.push({ url: url, ok: ok, no: no }); zkPump(); });
+    zkKept[url] = { at: Date.now(), p: p };
+    p.then(null, function () { if (zkKept[url] && zkKept[url].p === p) delete zkKept[url]; });
+    return p;
   }
   function zkPump() {
     clearTimeout(zkTimer); zkTimer = 0;
@@ -4776,6 +4812,7 @@
       throw e;
     }).then(function (d) { zkErrs = 0; job.ok(d); }, function (e) {
       if (e && e.stop === false) { job.no(e); return; }
+      zkWhy = e && /HTTP (429|403)/.test(e.message) ? 'limit' : 'busy';
       zkUntil = Date.now() + Math.round(ZK_WAIT[Math.min(zkErrs++, ZK_WAIT.length - 1)] * (1 + Math.random() * 0.4));   // jitter: pages behind one IP retry apart
       var rest = zkq; zkq = [];
       job.no(e); rest.forEach(function (j) { j.no(e); });

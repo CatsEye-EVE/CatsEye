@@ -436,7 +436,9 @@
       var ev = parseLine(lines[j], tabs);
       if (ev) out.events.push(ev);
     }
-    if (!out.started) out.started = parseFileName(name).opened || (out.events[0] ? out.events[0].t : 0);
+    var fn = parseFileName(name);
+    if (!out.started) out.started = fn.opened || (out.events[0] ? out.events[0].t : 0);
+    out.charId = +fn.char || 0;   // the file name ends with the listener's character ID
     return out;
   }
 
@@ -549,7 +551,7 @@
     var out = [], run = [], sys = '', runSys = '', last = -Infinity;   // sys: where the listener is now
     function close() {
       var real = run.some(function (e) { return e.k !== 'rep'; }) || run.length >= 5;
-      if (run.length && real) out.push(summarize(run, runSys, log.listener));
+      if (run.length && real) { var f = summarize(run, runSys, log.listener); f.charId = log.charId || 0; out.push(f); }
       run = [];
     }
     var seen = [];   // tackle between two others: kept beside the fight it falls in, never starts one
@@ -584,15 +586,28 @@
       f.foes.forEach(function (x) { if (x.dealt || x.taken || Object.keys(x.did).length || Object.keys(x.got).length) o[x.name] = 1; });
       return o;
     });
+    // corp tickers as other logs see each pilot: two listeners in one corp are friends even when smartbombs hit both
+    var tick = {};
+    function note(s) { var p = who(s); if (p.tick && p.name) tick[p.name] = tick[p.name] || p.tick; }
+    fs.forEach(function (f) {
+      f.foes.forEach(function (x) { if (x.tick) tick[x.name] = tick[x.name] || x.tick; });
+      f.healers.concat(f.patients).forEach(function (x) { if (x.tick) tick[x.name] = tick[x.name] || x.tick; });
+      (f.seen || []).forEach(function (e) { note(e.from); note(e.to); });
+    });
     function linked(a, b) {
       var A = fs[a], B = fs[b];
       if (A.listener === B.listener) return false;
       if (A.start - SLACK > B.end || B.start - SLACK > A.end) return false;
       if (A.sys && B.sys && A.sys.toLowerCase() !== B.sys.toLowerCase()) return false;
       if (A.mates.indexOf(B.listener) >= 0 || B.mates.indexOf(A.listener) >= 0) return true;
-      if (names[a][B.listener] || names[b][A.listener]) return false;   // they shot each other
-      for (var k in names[a]) if (names[b][k]) return true;
-      return false;
+      var shared = 0, small = Math.max(1, Math.min(Object.keys(names[a]).length, Object.keys(names[b]).length));
+      for (var k in names[a]) if (names[b][k] && k !== A.listener && k !== B.listener) shared++;
+      if (!shared) return false;
+      var same = tick[A.listener] && tick[A.listener] === tick[B.listener];
+      if (same) return true;
+      // they shot each other: still one fleet when they fought most of the same pilots (friendly fire, smartbombs)
+      if (names[a][B.listener] || names[b][A.listener]) return shared >= 3 && shared >= small * 0.3;
+      return true;
     }
     for (var a = 0; a < fs.length; a++) for (var b = a + 1; b < fs.length; b++) if (linked(a, b)) up[root(a)] = root(b);
     var groups = {};
@@ -649,7 +664,8 @@
     var secs = Math.max(1, (end - start) / 1000 + 1);
     var dealt = sum(pilots.map(function (p) { return p.dealt; })), taken = sum(pilots.map(function (p) { return p.taken; }));
     var T = list(targets), S = list(sources), tk = tackle(g, pilots, T.concat(S));
-    return { start: start, end: end, secs: secs, sys: sys, pilots: pilots, fights: g, bins: bins, targets: T, sources: S,
+    var charIds = g.map(function (f) { return f.charId; }).filter(function (x, k, a) { return x && a.indexOf(x) === k; });
+    return { start: start, end: end, secs: secs, sys: sys, pilots: pilots, fights: g, bins: bins, targets: T, sources: S, charIds: charIds,
       tackle: tk.rows, held: tk.held,
       out: { dmg: dealt, dps: dealt / secs, peak: peak(1) }, in: { dmg: taken, dps: taken / secs, peak: peak(2) } };
   }

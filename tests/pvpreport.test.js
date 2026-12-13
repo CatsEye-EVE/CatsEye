@@ -214,3 +214,16 @@ test('the system a fight happened in, from killmails of its pilots', () => {
   assert.strictEqual(R.where([k(100, 30000142), k(5, 31002238)], T - 60e3, T + 120e3), 31002238, 'a tie goes to the one nearest the middle');
   assert.strictEqual(R.where([], T, T + 1), 0);
 });
+
+test('merge counts a killmail once and adds up the rest', () => {
+  const P = require('../app/pvpreport.js');
+  const a = { kms: [{ id: 2, t: 20 }, { id: 1, t: 10 }], capped: false, listed: 2, failed: 1 };
+  const b = { kms: [{ id: 2, t: 20 }, { id: 3, t: 5 }], capped: true, listed: 3, failed: 0 };
+  const m = P.merge(a, b);
+  assert.deepStrictEqual(m.kms.map((k) => k.id), [3, 1, 2]);
+  assert.strictEqual(m.capped, true);
+  assert.strictEqual(m.listed, 5);
+  assert.strictEqual(m.failed, 1);
+  assert.deepStrictEqual(P.merge().kms, []);
+  assert.strictEqual(P.merge(null, a).kms.length, 2);
+});
