@@ -54,11 +54,20 @@ console.log(`ships to draw: ${ids.length}, ${workers} at a time`);
 const t0 = Date.now();
 const results = [];
 let next = 0, done = 0;
+// One stuck ship must not hold the whole run (there is no protocol timeout): after 10 minutes it is left out
+// and its page is replaced.
+const LIMIT = 10 * 60 * 1000;
 const work = async (page) => {
   while (next < ids.length) {
     const id = ids[next++];
-    try { results.push(...await page.evaluate((list) => window.renderShips(list), [id])); }
-    catch (e) { results.push({ typeId: id, error: String(e.message || e).slice(0, 160) }); }
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('took over 10 minutes')), LIMIT); });
+    try { results.push(...await Promise.race([page.evaluate((list) => window.renderShips(list), [id]), late])); }
+    catch (e) {
+      results.push({ typeId: id, error: String(e.message || e).slice(0, 160) });
+      if (/10 minutes/.test(e.message)) { await page.close().catch(() => {}); page = await open(); }
+    }
+    finally { clearTimeout(timer); }
     if (++done % 25 === 0 || done === ids.length) console.log(`  ${done}/${ids.length} after ${Math.round((Date.now() - t0) / 1000)}s`);
   }
 };
