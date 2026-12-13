@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.13.0",
+   "id": "patch-3.14.0",
    "title": {
-    "ko": "Cat's Eye 3.13.0 · 이제 앱에서 바로 업데이트됩니다",
-    "en": "Cat's Eye 3.13.0 · Update from inside the app",
-    "ru": "Cat's Eye 3.13.0 · Обновление прямо из приложения",
-    "ja": "Cat's Eye 3.13.0 · アプリから直接アップデート",
-    "de": "Cat's Eye 3.13.0 · Updates direkt in der App",
-    "es": "Cat's Eye 3.13.0 · Actualiza desde la app",
-    "fr": "Cat's Eye 3.13.0 · Mise à jour depuis l’app"
+    "ko": "Cat's Eye 3.14.0 · 전투 분석을 새로 만들었습니다",
+    "en": "Cat's Eye 3.14.0 · Fight analysis, rebuilt",
+    "ru": "Cat's Eye 3.14.0 · Новый разбор боя",
+    "ja": "Cat's Eye 3.14.0 · 戦闘分析を作り直しました",
+    "de": "Cat's Eye 3.14.0 · Kampfanalyse neu gebaut",
+    "es": "Cat's Eye 3.14.0 · Análisis de combate renovado",
+    "fr": "Cat's Eye 3.14.0 · Analyse de combat refaite"
    },
    "text": {
-    "ko": "· 데스크톱 앱: 이번 3.13.0만 직접 받으면, 다음부터는 버전 옆 업데이트 버튼으로 바로 바뀝니다\n· PI 계산: 품목 아이콘, 재료 전체 목록과 부피, 시작 단계 고르기\n· 퍽치기 위험도: 아틸러리는 상대에 맞는 탄을 알아서 고름, 코얼서 추가, 시큐 복구 비용, 어비설 모듈",
-    "en": "· Desktop app: get 3.13.0 by hand this once; after that the Update button by the version does it\n· PI profit: item icons, full material list with volumes, pick the starting tier\n· Gank check: artillery picks the right ammo, Coercer added, sec status repair cost, Abyssal modules",
-    "ru": "· Приложение: скачайте 3.13.0 вручную один раз, дальше хватит кнопки «Обновить» рядом с версией\n· Доход с ПИ: значки, полный список материалов с объёмом, выбор начального уровня\n· Риск ганка: артиллерия сама выбирает снаряды, добавлен Coercer, цена восстановления секстатуса, абиссальные модули",
-    "ja": "· デスクトップ版: 今回の3.13.0だけ手動で入れれば、次からはバージョン横のアップデートボタンで更新できます\n· PI収益: アイテムアイコン、材料の全リストと体積、開始段階の選択\n· ガンク危険度: アーティラリーは相手に合う弾を自動で選択、コウアーサー追加、セキュリティ回復費用、アビサルモジュール",
-    "de": "· Desktop-App: 3.13.0 dieses eine Mal selbst laden, danach reicht der Update-Knopf neben der Version\n· PI-Gewinn: Item-Symbole, vollständige Materialliste mit Volumen, Starttier wählbar\n· Gank-Risiko: Artillerie wählt passende Munition, Coercer neu, Kosten der Sicherheitsstatus-Reparatur, Abyssal-Module",
-    "es": "· App de escritorio: descarga 3.13.0 a mano esta vez; después basta el botón Actualizar junto a la versión\n· Beneficio de PI: iconos, lista completa de materiales con volumen, elegir el nivel inicial\n· Riesgo de gankeo: la artillería elige su munición, se añade la Coercer, coste de recuperar el estatus de seguridad, módulos abisales",
-    "fr": "· App de bureau : téléchargez 3.13.0 à la main cette fois ; ensuite, le bouton Mettre à jour près de la version suffit\n· Bénéfice PI : icônes, liste complète des matériaux avec volume, choix du palier de départ\n· Risque de gank : l’artillerie choisit ses munitions, Coercer ajouté, coût de rachat du statut de sécurité, modules abyssaux"
+    "ko": "· 전투 분석: 그래프로 보기, 여러 캐릭터 로그를 플릿 전투로 묶기, 누가 누구를 스크램·포인트로 잡았는지\n· 웜홀 참고표: 효과, 스태틱, 질량, 점프 거리를 유틸리티 탭에서 바로 확인\n· 퍽치기 위험도: 오버히트·임플란트 반영, 판정 7단계, 콩코드 도착 시간",
+    "en": "· Fight analysis: charts, logs from several characters grouped into one fleet fight, who scrammed or pointed whom\n· Wormhole reference: effects, statics, mass and jump range in the utility tab\n· Gank check: overheat and implants, a 7-step verdict, CONCORD arrival time",
+    "ru": "· Разбор боя: графики, логи нескольких персонажей собираются в один флотский бой, кто кого держал скрамблером или дизраптором\n· Справка по вормхолам: эффекты, статики, масса и дальность прыжка во вкладке утилит\n· Риск ганка: перегрев и импланты, вердикт в 7 ступеней, время прибытия CONCORD",
+    "ja": "· 戦闘分析: グラフ表示、複数キャラのログをフリート戦闘としてまとめる、誰が誰をスクラム・ポイントしたか\n· ワームホール早見表: 効果、スタティック、質量、ジャンプ距離をユーティリティタブで確認\n· ガンク危険度: オーバーヒート・インプラント反映、7段階判定、CONCORD到着時間",
+    "de": "· Kampfanalyse: Diagramme, Logs mehrerer Charaktere als ein Flottenkampf, wer wen gescrammt oder gepointet hat\n· Wurmloch-Referenz: Effekte, Statics, Masse und Sprungreichweite im Werkzeug-Tab\n· Gank-Risiko: Überhitzen und Implantate, Urteil in 7 Stufen, Ankunftszeit von CONCORD",
+    "es": "· Análisis de combate: gráficos, registros de varios personajes agrupados en una pelea de flota, quién inmovilizó a quién\n· Referencia de agujeros de gusano: efectos, estáticos, masa y alcance de salto en la pestaña de utilidades\n· Riesgo de gankeo: sobrecalentamiento e implantes, veredicto en 7 niveles, tiempo de llegada de CONCORD",
+    "fr": "· Analyse de combat : graphiques, logs de plusieurs personnages regroupés en un combat de flotte, qui a scrammé ou pointé qui\n· Référence des trous de ver : effets, statiques, masse et portée de saut dans l’onglet utilitaires\n· Risque de gank : surchauffe et implants, verdict en 7 niveaux, délai d’arrivée de CONCORD"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.13.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.14.0"
   }
  ],
  "report": {
