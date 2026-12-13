@@ -21,7 +21,7 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['dscan', 'intel', 'pvp'];
+  var PAGES = ['dscan', 'intel', 'pvp', 'pi'];
   var api = null, built = false, page = 'dscan', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -278,11 +278,12 @@
       '<textarea id="dsIn" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
       '<div class="actions intel-btns"><button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
       '<div id="dsOut" class="ds-out"></div></div></div></section>' +
-      '<section class="util-page" data-page="intel"></section><section class="util-page" data-page="pvp"></section></div>';
+      '<section class="util-page" data-page="intel"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section></div>';
     api.cards.forEach(function (c) {
       var box = el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
     });
+    if (root.WCPI) root.WCPI.init(api, el.querySelector('.util-page[data-page="pi"]'));   // PI profit page (app/pi.js)
     var inp = $('dsIn');
     inp.addEventListener('input', function () {
       clearTimeout(timer);
@@ -317,11 +318,13 @@
     document.querySelectorAll('#util .util-page').forEach(function (s) { s.hidden = s.dataset.page !== page; });
     document.querySelectorAll('#utilNav [data-upage]').forEach(function (b) { var on = b.dataset.upage === page; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     if (page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
+    if (page === 'pi' && root.WCPI) root.WCPI.show();
     if (api.onPage) api.onPage(page);
     if (api.nav) api.nav();
   }
   function pageOk(p) {
     if (p === 'dscan') return true;
+    if (p === 'pi') return !!root.WCPI;
     var c = api.cards.filter(function (x) { return x.page === p; })[0];
     return !!(c && c.el && !c.el.hidden);
   }
@@ -338,6 +341,7 @@
     $('dsLink').textContent = t('linkCopy');
     $('dsLink').title = t('share.tip');
     renderScan();
+    if (root.WCPI) root.WCPI.setLang();
     go(page);
   }
   // opt: {t, lang: () => code, num, load, save, loadScript, nav, onPage: (page) => void, cards: [{page, el}],
