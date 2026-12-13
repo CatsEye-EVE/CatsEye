@@ -2121,7 +2121,7 @@
     state.layers[layer] = on; save('layers', state.layers);
     document.querySelectorAll('.layer').forEach(function (b) { b.setAttribute('aria-pressed', String(!!state.layers[b.dataset.layer])); });
     if (layer === 'agents') { draw(); return; }
-    if (layer === 'assets') { asLoad(); draw(); renderInfo(); return; }
+    if (layer === 'assets') { if (on) asAskLogin(); asLoad(); draw(); renderInfo(); return; }
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
     if (layer === 'kills') { gcRun(); warUpdate(); if (!on) openLivePop(-1); }
   }
@@ -5072,7 +5072,8 @@
   function asReady() { return !!window.WCAssets && !!sso(); }
   function asSync() {
     var A = sso(), on = !!A && A.chars().length > 0;
-    $('asLayer').hidden = !on;
+    // shown before login too, so new users find it; turning it on then opens the login (Discord feedback)
+    $('asLayer').hidden = !A;
     if (!on && asSum) { asSum = null; asSpots = []; draw(); renderInfo(); }
   }
   function asTake(sum) {
@@ -5104,8 +5105,22 @@
       asTake(sum);
     }, function () { /* keep what is drawn */ });
   }
+  // no character logged in yet: open the EVE login window, which says why
+  function asAskLogin() {
+    var A = sso();
+    if (!A || A.chars().length) return;
+    setTimeout(function () { if ($('ssoPop').hidden) $('ssoBtn').click(); }, 0);
+  }
+  // header shortcut: straight to the asset page of the market tab (before login that page explains it)
+  function goAssets() {
+    if (!window.WCMktView || $('views').hidden) return;
+    setView('mkt'); window.WCMktView.openAssets(0);
+    asAskLogin();
+  }
   function initAssets() {
+    $('asGo').hidden = !asReady() || $('views').hidden;
     if (!asReady()) { $('asLayer').hidden = true; return; }
+    $('asGo').addEventListener('click', goAssets);
     window.WCAssets.init({ sso: sso, stations: stations });
     window.WCAssets.on(function () { var x = window.WCAssets.last(); if (state.layers.assets && x !== asSum) asTake(x); });
     if (window.WCSSO) window.WCSSO.on(function () { asSync(); if (state.layers.assets) asLoad(); });
