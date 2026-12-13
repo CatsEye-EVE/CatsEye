@@ -248,7 +248,7 @@
   }
   function renderList(keepInput) {
     var rows = sorted(M.types.filter(function (o) { return matches(o, q, allNames); }), sortKey, sortDir);
-    var head = [['code', 'wr.col.code', ''], ['to', 'wr.col.to', ''], ['from', 'wr.col.from', 'nosort'], ['size', 'wr.col.size', ''], ['stat', 'wr.col.stat', ''],
+    var head = [['code', 'wr.col.code', ''], ['from', 'wr.col.from', 'nosort'], ['to', 'wr.col.to', ''], ['size', 'wr.col.size', ''], ['stat', 'wr.col.stat', ''],
       ['mass', 'wr.col.total', 'num'], ['jump', 'wr.col.jump', 'num'], ['regen', 'wr.col.regen', 'num'], ['life', 'wr.col.life', 'num']];
     var table = '<table class="ds-t wr-t wr-list"><thead><tr>' + head.map(function (x) {
       if (x[2] === 'nosort') return '<th>' + esc(t(x[1])) + '</th>';
@@ -256,7 +256,7 @@
       return '<th class="' + x[2] + '" aria-sort="' + (on ? sortDir > 0 ? 'ascending' : 'descending' : 'none') + '"><button type="button" class="wr-sort" data-wrsort="' + x[0] + '">' + esc(t(x[1])) +
         (on ? (sortDir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
     }).join('') + '</tr></thead><tbody>' + rows.map(function (o) {
-      return '<tr><td><b>' + esc(o.code) + '</b></td><td>' + cls(o.to) + '</td><td>' + (o.from.length ? o.from.map(cls).join(' ') : '<span class="ch-dim">?</span>') + '</td>' +
+      return '<tr><td><b>' + esc(o.code) + '</b></td><td>' + (o.from.length ? o.from.map(cls).join(' ') : '<span class="ch-dim">?</span>') + '</td><td>' + cls(o.to) + '</td>' +
         '<td title="' + esc(o.size ? t('wr.size.' + o.size) : '') + '">' + esc(o.size) + '</td><td>' + (o.stat ? '✓' : '') + '</td>' +
         '<td class="num">' + tons(o.mass) + '</td><td class="num">' + tons(o.jump) + '</td><td class="num">' + (o.regen ? tons(o.regen) : '') + '</td>' +
         '<td class="num">' + (o.life ? nf(o.life, 1) + ' h' : '') + '</td></tr>';
