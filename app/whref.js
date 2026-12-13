@@ -1,0 +1,301 @@
+/* Utility tab, wormhole reference page: system effects by class, which wormhole types open from which class to which,
+   every wormhole type with its mass and lifetime, and how far a ship lands from the hole after a jump.
+   Data
+   - effects, wormhole types (target class, mass, jump mass, regeneration, lifetime), J-space classes and statics:
+     data/wh.js (CCP SDE through tools/build_map.py; statics from anoik.is), the same file the chain tab reads
+   - where each type opens (SRC below): EVE University wiki "Wormhole attributes", column "Goes from", checked 2026-12-13;
+     a type that is a static of a class (data/wh.js) also counts as opening there
+   - C13 systems have C6-strength effects, the five Drifter systems C2-strength (EVE University "W-space", checked 2026-12-13)
+   - distance after a jump: CCP Fozzie, dev blog "Into the Known Unknowns" (2014-08-06), section "Mass-Based Spawn
+     Distance after Wormhole Jumps": a base distance that grows with ship mass (to about 14 km for the heaviest ships), a
+     random shift either way of up to 2 km on a fresh hole and up to 5 km on a heavily used one, never closer than 2.5 km,
+     and the 5 km jump range; JUMP holds the example ships the blog lists with their base distance
+   Nothing is fetched or sent. window.WCWhRef in a page, module.exports in Node (the pure parts, for the tests). */
+(function (root) {
+  'use strict';
+  // classes as in data/wh.js: 1-6 C1-C6, 7 high, 8 low, 9 null, 12 Thera, 13 C13, 14-18 Drifter systems, 25 Pochven
+  var KS = [7, 8, 9];
+  var SRC = {
+    A239: [2], A641: [7], A982: [3], B041: [7], B274: [2], B449: [8, 9], B520: [6], C125: [1], C140: [5, 6], C247: [4], C248: [6], C391: [6],
+    D364: [5], D382: [2], D792: [5], D845: [3], E175: [5], E545: [2], E587: [12], F135: [2, 3, 5], F216: [2, 3, 4, 5, 6], F353: [1], G024: [6],
+    H121: [1], H296: [5], H900: [4], I182: [3], J244: [1], J377: [1, 2, 3, 4], J492: [4], K329: [4], K346: [3], L031: [9], L477: [6], L614: [1],
+    M164: [8], M267: [5], M555: [7], M609: [1], N062: [2], N110: [1], N290: [4], N432: [8, 9], N766: [4], N770: [3], N944: [8, 9], N968: [3],
+    O128: KS, O477: [2], O883: [1], P060: [4], Q063: [12], Q317: [6], R051: [7], R081: [25], R474: [2], R943: KS, S047: [4], S199: [8, 9],
+    S804: [1], T405: [3], T458: [7], U210: [3], U319: [8, 9], U372: [9], U574: [4], V283: [7], V301: [3], V753: [5], V898: [12], V911: [6],
+    W237: [6], X450: [25], X702: KS, X877: [4], Y683: [2], Y790: [5], Z060: [1], Z142: [5, 6], Z457: [6], Z647: [2], Z971: KS
+  };
+  // rows and columns of the connection table; 0 = origin unknown, 14 stands for all five Drifter systems
+  var FROM = [1, 2, 3, 4, 5, 6, 13, 7, 8, 9, 12, 25, 0];
+  var TO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 25, 14];
+  // ships in CCP's example: [text key, mass in tonnes, base distance in km]
+  var JUMP = [['cov', 1280, 5.5], ['t3c', 14300, 6.9], ['bhaal', 101000, 8.8], ['orca', 250000, 10.1], ['carrier', 1120000, 13.5], ['dread', 1240000, 13.8]];
+  var JUMP_RANGE = 5, FLOOR = 2.5, DEV_FRESH = 2, DEV_CRIT = 5;
+  var FX_SHOW = [0, 2, 3, 4, 5, 1];   // data/wh.js effect order -> magnetar, red giant, pulsar, wolf-rayet, cataclysmic, black hole
+
+  function drift(c) { return c >= 14 && c <= 18 ? 14 : c; }
+  // size class by the heaviest ship that may pass (jump mass in kg)
+  function sizeOf(kg) { return kg == null ? '' : kg <= 5e6 ? 'S' : kg <= 62e6 ? 'M' : kg < 1e9 ? 'L' : 'XL'; }
+  // distance left to the 5 km jump range after landing: [nearest, farthest] in km for a base distance and a shift
+  function toRange(base, dev) {
+    var lo = Math.max(FLOOR, base - dev), hi = Math.max(FLOOR, base + dev);
+    var r = function (x) { return Math.round(Math.max(0, x - JUMP_RANGE) * 10) / 10; };
+    return [r(lo), r(hi)];
+  }
+  // what the page shows, from data/wh.js: {types: [{code, to, from, stat, size, mass, jump, regen, life}], cells: {from: {to: [codes]}},
+  //   statics: {class: {code: 1}}, drifters: [[system id, class, code]]}
+  function model(W) {
+    var statics = {}, types = {}, byTo = {}, drifters = [];
+    (W.s || []).forEach(function (r) {
+      var c = r[2];
+      if (c >= 14 && c <= 18) return;
+      (r[4] || []).forEach(function (code) { (statics[c] = statics[c] || {})[code] = 1; });
+    });
+    var list = (W.w || []).filter(function (w) { return w[1] != null; }).map(function (w) {
+      var code = w[0], from = (SRC[code] || []).slice();
+      Object.keys(statics).forEach(function (c) { if (statics[c][code] && from.indexOf(+c) < 0) from.push(+c); });
+      from.sort(function (a, b) { return FROM.indexOf(a) - FROM.indexOf(b); });
+      var stat = Object.keys(statics).some(function (c) { return statics[c][code]; });
+      var o = { code: code, to: w[1], from: from, stat: stat, size: sizeOf(w[4]), mass: w[3], jump: w[4], regen: w[5] || 0, life: w[2] };
+      types[code] = o;
+      byTo[w[1]] = (byTo[w[1]] || []).concat(code);
+      return o;
+    });
+    (W.s || []).forEach(function (r) {
+      if (r[2] >= 14 && r[2] <= 18) (byTo[r[2]] || []).forEach(function (code) { drifters.push([31000000 + r[0], r[2], code]); });
+    });
+    drifters.sort(function (a, b) { return a[1] - b[1]; });
+    var cells = {};
+    list.forEach(function (o) {
+      var to = drift(o.to);
+      if (TO.indexOf(to) < 0) return;
+      (o.from.length ? o.from : [0]).forEach(function (f) {
+        if (FROM.indexOf(f) < 0) return;
+        var row = cells[f] = cells[f] || {};
+        (row[to] = row[to] || []).push(o.code);
+      });
+    });
+    return { types: list, byCode: types, cells: cells, statics: statics, drifters: drifters };
+  }
+  // effects: [{id, name index, rows: [[label index, [C1..C6]]], extra: [[class, strength class]]}]
+  function effects(W) {
+    var extra = {};
+    (W.s || []).forEach(function (r) {
+      var c = r[2];
+      if (r[3] < 0) return;
+      if (c === 13) (extra[r[3]] = extra[r[3]] || {})[13] = 6;
+      if (c >= 14 && c <= 18) (extra[r[3]] = extra[r[3]] || {})[c] = 2;
+    });
+    return FX_SHOW.filter(function (i) { return W.e && W.e[i]; }).map(function (i) {
+      return { i: i, id: W.e[i][0], rows: (W.x && W.x[i]) || [],
+        extra: Object.keys(extra[i] || {}).map(Number).sort(function (a, b) { return a - b; }).map(function (c) { return [c, extra[i][c]]; }) };
+    });
+  }
+  // search: a class name in any language finds what leads there or opens there; anything else is a code (or the start
+  // of a class name, from two letters)
+  var ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 25, -1];
+  function matches(o, q, names) {
+    q = String(q || '').trim().toLowerCase();
+    if (!q) return true;
+    var low = function (c) { return (names(c) || []).map(function (n) { return String(n).toLowerCase(); }); };
+    var exact = ALL.filter(function (c) { return low(c).indexOf(q) >= 0; });
+    if (exact.length) return exact.indexOf(o.to) >= 0 || o.from.some(function (c) { return exact.indexOf(c) >= 0; });
+    if (o.code.toLowerCase().indexOf(q) === 0) return true;
+    var pre = function (c) { return q.length >= 2 && low(c).some(function (n) { return n.indexOf(q) === 0; }); };
+    return pre(o.to) || o.from.some(pre);
+  }
+  var SORTS = {
+    code: function (o) { return o.code; }, to: function (o) { return TO.indexOf(drift(o.to)) * 100 + o.to; }, size: function (o) { return ['S', 'M', 'L', 'XL'].indexOf(o.size); },
+    stat: function (o) { return o.stat ? 0 : 1; }, mass: function (o) { return o.mass || 0; }, jump: function (o) { return o.jump || 0; },
+    regen: function (o) { return o.regen || 0; }, life: function (o) { return o.life || 0; }
+  };
+  function sorted(list, key, dir) {
+    var f = SORTS[key] || SORTS.code;
+    return list.slice().sort(function (a, b) {
+      var x = f(a), y = f(b);
+      return (x < y ? -1 : x > y ? 1 : a.code < b.code ? -1 : 1) * (dir < 0 ? -1 : 1);
+    });
+  }
+
+  // ---------- page ----------
+  var api = null, el = null, built = false, shown = false, W = null, M = null, FX = null, req = null;
+  var tab = 'fx', pick = 0, q = '', sortKey = 'code', sortDir = 1;
+  var TABS = ['fx', 'st', 'list', 'jump'];
+  function t() { return api.t.apply(null, arguments); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
+  function li() { return Math.max(0, LANGS.indexOf(api.lang())); }
+  function nf(v, d) { return Number(v).toLocaleString(api.lang(), { maximumFractionDigits: d || 0 }); }
+  function badge(c) {
+    return c >= 1 && c <= 6 ? ['c' + c, 'C' + c] : c === 7 ? ['hs', 'H'] : c === 8 ? ['ls', 'L'] : c === 9 ? ['ns', '0.0'] : c === 12 ? ['thera', 'T'] :
+      c === 13 ? ['c13', 'C13'] : c === 25 ? ['poch', 'P'] : c >= 14 && c <= 18 ? ['drift', 'D'] : c === -1 ? ['unk', 'K'] : ['unk', '?'];
+  }
+  function sysName(id) {
+    var r = W && W.s.filter(function (x) { return 31000000 + x[0] === id; })[0];
+    return !r ? '' : typeof r[1] === 'string' ? r[1] : r[1][li()] || r[1][1];
+  }
+  function clsName(c) {
+    return c >= 1 && c <= 6 ? 'C' + c : c === 7 ? t('ch.cls.hs') : c === 8 ? t('ch.cls.ls') : c === 9 ? t('ch.cls.ns') : c === 12 ? sysName(31000005) || 'Thera' :
+      c === 13 ? 'C13' : c === 25 ? t('ch.cls.poch') : c >= 14 && c <= 18 ? t('ch.cls.drift') : c === -1 ? t('ch.cls.kspace') : c === 0 ? t('wr.unknown') : '?';
+  }
+  // every name a class goes by, for the search box (all languages of the page's own words)
+  function allNames(c) {
+    var b = badge(c)[1], out = [b, clsName(c)];
+    var k = c === 7 ? 'ch.cls.hs' : c === 8 ? 'ch.cls.ls' : c === 9 ? 'ch.cls.ns' : c === 25 ? 'ch.cls.poch' : c >= 14 && c <= 18 ? 'ch.cls.drift' : c === -1 ? 'ch.cls.kspace' : '';
+    if (k && root.WCText && root.WCText[k]) out = out.concat(root.WCText[k]);
+    if (c === 12) out.push('thera', 'T');
+    if (c === 9) out.push('null', 'ns');
+    return out;
+  }
+  function cls(c) { var b = badge(c); return '<b class="ch-cls ch-' + b[0] + '" title="' + esc(clsName(c)) + '">' + esc(b[1]) + '</b>'; }
+  function tons(kg) { return kg ? nf(Math.round(kg / 1000)) + ' t' : ''; }
+
+  function load() {
+    if (!req) req = (root.WC_WH ? Promise.resolve() : api.loadScript('data/wh.js')).then(function () {
+      W = root.WC_WH || { s: [], e: [], w: [], x: [], xl: [] };
+      M = model(W);
+      FX = effects(W);
+    });
+    return req;
+  }
+  function build(section) {
+    el = section;
+    el.innerHTML = '<div class="card util-own wr"><h2 class="util-h" id="wrH"></h2><div class="mtabs wr-tabs" role="tablist" id="wrTabs"></div><div id="wrOut" class="wr-out"></div></div>';
+    $('wrTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-wrtab]'); if (b) go(b.dataset.wrtab); });
+    $('wrOut').addEventListener('click', function (e) {
+      var p = e.target.closest('[data-wrpick]');
+      if (p) { pick = +p.dataset.wrpick === pick ? 0 : +p.dataset.wrpick; api.save('whrefPick', pick); render(); return; }
+      var c = e.target.closest('[data-wrcode]');
+      if (c) { q = c.dataset.wrcode; go('list'); return; }
+      var s = e.target.closest('[data-wrsort]');
+      if (s) { var k = s.dataset.wrsort; sortDir = k === sortKey ? -sortDir : 1; sortKey = k; render(); }
+    });
+    $('wrOut').addEventListener('input', function (e) {
+      if (e.target.id !== 'wrQ') return;
+      q = e.target.value;
+      renderList(true);
+    });
+    tab = TABS.indexOf(String(api.load('whrefTab', 'fx'))) >= 0 ? String(api.load('whrefTab', 'fx')) : 'fx';
+    pick = +api.load('whrefPick', 0) || 0;
+    built = true;
+  }
+  function go(k) {
+    tab = TABS.indexOf(k) >= 0 ? k : 'fx';
+    api.save('whrefTab', tab);
+    tabs();
+    if (shown) render();
+  }
+  function tabs() {
+    $('wrTabs').innerHTML = TABS.map(function (k) {
+      return '<button type="button" role="tab" data-wrtab="' + k + '" aria-selected="' + (k === tab) + '">' + esc(t('wr.tab.' + k)) + '</button>';
+    }).join('');
+  }
+  function render() {
+    if (!built || !shown) return;
+    if (!M) { $('wrOut').innerHTML = '<p class="note">' + esc(t('wr.loading')) + '</p>'; load().then(render, function () { $('wrOut').innerHTML = '<p class="note">' + esc(t('wr.fail')) + '</p>'; }); return; }
+    if (tab === 'fx') renderFx();
+    else if (tab === 'st') renderSt();
+    else if (tab === 'list') renderList();
+    else renderJump();
+  }
+  function sign(v) { return v == null ? '' : (v > 0 ? '+' : '') + v + '%'; }
+  function renderFx() {
+    var L = li();
+    var picks = [1, 2, 3, 4, 5, 6, 13, 14];
+    var h = '<div class="wr-pick" role="group" aria-label="' + esc(t('wr.pick')) + '"><span>' + esc(t('wr.pick')) + '</span>' + picks.map(function (c) {
+      var b = badge(c);
+      return '<button type="button" data-wrpick="' + c + '" aria-pressed="' + (pick === c) + '" class="ch-cls ch-' + b[0] + '">' + esc(c === 14 ? t('wr.drift') : b[1]) + '</button>';
+    }).join('') + '</div><div class="wr-fx">';
+    FX.forEach(function (f) {
+      var name = W.e[f.i][1 + L] || W.e[f.i][2];
+      var extra = f.extra;
+      var cols = [1, 2, 3, 4, 5, 6].map(function (c) { return [c, c]; }).concat(extra);
+      var on = function (c) { return pick && (pick === c || (pick === 14 && c >= 14 && c <= 18)); };
+      h += '<section class="wr-fxc"><table class="ds-t wr-t"><thead><tr><th class="wr-fxn"><i class="ch-fx fx-' + f.id + '"></i> ' + esc(name) + '</th>' + cols.map(function (x) {
+        var c = x[0], b = badge(c);
+        return '<th class="num' + (on(c) ? ' wr-on' : '') + '"' + (c >= 14 ? ' title="' + esc(sysName(drifterSys(c))) + '"' : '') + '><span class="ch-cls ch-' + b[0] + '">' + esc(c >= 14 ? 'C' + c : b[1]) + '</span></th>';
+      }).join('') + '</tr></thead><tbody>' + f.rows.map(function (r) {
+        var l = W.xl[r[0]] || [];
+        return '<tr><td>' + esc(l[L] || l[1] || '') + '</td>' + cols.map(function (x) {
+          return '<td class="num' + (on(x[0]) ? ' wr-on' : '') + '">' + esc(sign(r[1][x[1] - 1])) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></section>';
+    });
+    h += '</div><p class="note">' + esc(t('wr.fxNote')) + '</p>';
+    $('wrOut').innerHTML = h;
+  }
+  function drifterSys(c) { var r = W.s.filter(function (x) { return x[2] === c; })[0]; return r ? 31000000 + r[0] : 0; }
+  function codeBtn(code, from) {
+    var o = M.byCode[code], st = from && M.statics[from] && M.statics[from][code];
+    return '<button type="button" class="wr-code' + (st ? ' wr-st' : '') + '" data-wrcode="' + esc(code) + '" title="' + esc(code + ' → ' + clsName(o.to) + (st ? ' · ' + t('wr.col.stat') : '')) + '">' + esc(code) + '</button>';
+  }
+  function renderSt() {
+    var h = '<div class="wr-scroll"><table class="ds-t wr-t wr-st-t"><thead><tr><th>' + esc(t('wr.from') + ' \\ ' + t('wr.to')) + '</th>' + TO.map(function (c) {
+      return '<th>' + cls(c) + '</th>';
+    }).join('') + '</tr></thead><tbody>' + FROM.filter(function (f) { return M.cells[f]; }).map(function (f) {
+      var row = M.cells[f];
+      return '<tr><th>' + (f === 0 ? '<span class="ch-cls ch-unk" title="' + esc(t('wr.unknown')) + '">?</span>' : cls(f)) + '</th>' + TO.map(function (c) {
+        return '<td>' + (row[c] || []).sort().map(function (code) { return codeBtn(code, f); }).join(' ') + '</td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div><p class="note">' + esc(t('wr.stNote')) + '</p>';
+    if (M.drifters.length) {
+      h += '<h3 class="gk-h">' + esc(t('wr.driftH')) + '</h3><table class="ds-t wr-t wr-drift"><thead><tr><th>' + esc(t('wr.system')) + '</th><th>' + esc(t('wr.col.code')) + '</th></tr></thead><tbody>' +
+        M.drifters.map(function (d) {
+          return '<tr><td><span class="ch-cls ch-drift">C' + d[1] + '</span> ' + esc(sysName(d[0])) + '</td><td>' + codeBtn(d[2], 0) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+    $('wrOut').innerHTML = h;
+  }
+  function renderList(keepInput) {
+    var rows = sorted(M.types.filter(function (o) { return matches(o, q, allNames); }), sortKey, sortDir);
+    var head = [['code', 'wr.col.code', ''], ['to', 'wr.col.to', ''], ['from', 'wr.col.from', 'nosort'], ['size', 'wr.col.size', ''], ['stat', 'wr.col.stat', ''],
+      ['mass', 'wr.col.total', 'num'], ['jump', 'wr.col.jump', 'num'], ['regen', 'wr.col.regen', 'num'], ['life', 'wr.col.life', 'num']];
+    var table = '<table class="ds-t wr-t wr-list"><thead><tr>' + head.map(function (x) {
+      if (x[2] === 'nosort') return '<th>' + esc(t(x[1])) + '</th>';
+      var on = sortKey === x[0];
+      return '<th class="' + x[2] + '" aria-sort="' + (on ? sortDir > 0 ? 'ascending' : 'descending' : 'none') + '"><button type="button" class="wr-sort" data-wrsort="' + x[0] + '">' + esc(t(x[1])) +
+        (on ? (sortDir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
+    }).join('') + '</tr></thead><tbody>' + rows.map(function (o) {
+      return '<tr><td><b>' + esc(o.code) + '</b></td><td>' + cls(o.to) + '</td><td>' + (o.from.length ? o.from.map(cls).join(' ') : '<span class="ch-dim">?</span>') + '</td>' +
+        '<td title="' + esc(o.size ? t('wr.size.' + o.size) : '') + '">' + esc(o.size) + '</td><td>' + (o.stat ? '✓' : '') + '</td>' +
+        '<td class="num">' + tons(o.mass) + '</td><td class="num">' + tons(o.jump) + '</td><td class="num">' + (o.regen ? tons(o.regen) : '') + '</td>' +
+        '<td class="num">' + (o.life ? nf(o.life, 1) + ' h' : '') + '</td></tr>';
+    }).join('') + '</tbody></table>';
+    var count = '<span class="note" id="wrCount">' + esc(t('wr.count', rows.length)) + '</span>';
+    if (keepInput && $('wrList')) { $('wrList').innerHTML = table; $('wrCount').outerHTML = count; return; }
+    $('wrOut').innerHTML = '<div class="wr-find"><input id="wrQ" type="search" autocomplete="off" spellcheck="false" placeholder="' + esc(t('wr.search')) + '" aria-label="' + esc(t('wr.search')) + '" value="' + esc(q) + '">' +
+      count + '</div><div class="wr-scroll" id="wrList">' + table + '</div><p class="note">' + esc(t('wr.listNote')) + '</p>' +
+      '<p class="note">' + ['S', 'M', 'L', 'XL'].map(function (s) { return esc(t('wr.size.' + s)); }).join(' · ') + '</p>';
+  }
+  function renderJump() {
+    var km = function (v) { return nf(v, 1) + ' km'; };
+    var span = function (r) { return km(r[0]) + ' ~ ' + km(r[1]); };
+    var h = '<table class="ds-t wr-t wr-jump"><thead><tr><th>' + esc(t('wr.col.ship')) + '</th><th class="num">' + esc(t('wr.col.mass')) + '</th><th class="num">' + esc(t('wr.col.base')) + '</th>' +
+      '<th class="num">' + esc(t('wr.col.fresh')) + '</th><th class="num">' + esc(t('wr.col.crit')) + '</th></tr></thead><tbody>' + JUMP.map(function (r) {
+        return '<tr><td>' + esc(t('wr.ship.' + r[0])) + '</td><td class="num">' + nf(r[1]) + ' t</td><td class="num">' + km(r[2]) + '</td>' +
+          '<td class="num">' + span(toRange(r[2], DEV_FRESH)) + '</td><td class="num">' + span(toRange(r[2], DEV_CRIT)) + '</td></tr>';
+      }).join('') + '</tbody></table><p class="note">' + esc(t('wr.jumpSub')) + '</p><ul class="wr-notes">' +
+      ['wr.jump1', 'wr.jump2', 'wr.jump3', 'wr.jump4'].map(function (k) { return '<li>' + esc(t(k)) + '</li>'; }).join('') + '</ul>' +
+      '<p class="note">' + esc(t('wr.jumpSrc')) + ' <a href="https://www.eveonline.com/news/view/into-the-known-unknowns" target="_blank" rel="noopener">eveonline.com</a></p>';
+    $('wrOut').innerHTML = h;
+  }
+
+  // opt: the utility tab's api ({t, lang, load, save, loadScript})
+  function mount(section, opt) { api = opt; build(section); setLang(); }
+  function setLang() {
+    if (!built) return;
+    $('wrH').textContent = t('util.wh');
+    tabs();
+    render();
+  }
+  function show() { if (built) { shown = true; render(); } }
+  // open the page on one tab (the chain tab's effect box links here)
+  function open(k, c) {
+    if (c >= 1 && c <= 6 || c === 13) { pick = c; api.save('whrefPick', pick); } else if (c >= 14 && c <= 18) { pick = 14; api.save('whrefPick', pick); }
+    if (built) go(k); else tab = k;
+  }
+
+  root.WCWhRef = { mount: mount, setLang: setLang, show: show, open: open, model: model, effects: effects, sizeOf: sizeOf, toRange: toRange,
+    matches: matches, sorted: sorted, SRC: SRC, JUMP: JUMP };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.WCWhRef;
+})(typeof window !== 'undefined' ? window : globalThis);

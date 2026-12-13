@@ -32,6 +32,7 @@ on:
       - 'app/assets.js'
       - 'app/util.js'
       - 'app/gank.js'
+      - 'app/whref.js'
       - 'data/tank.js'
       - 'app/route.js'
       - 'app/net.js'
