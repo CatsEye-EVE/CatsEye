@@ -1866,11 +1866,14 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .ch-add button:disabled, .ch-side .actions button:disabled { opacity: .45; cursor: default; }
 .ch-auto-st, .ch-msg { font-size: calc(12px * var(--fz)); color: var(--muted); }
 .ch-msg:empty { display: none; }
-.ch-board { grid-area: board; position: relative; min-width: 0; min-height: 0; overflow: auto; background: var(--bg);
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.2px);
+.ch-board { grid-area: board; position: relative; min-width: 0; min-height: 0; overflow: auto; background-color: var(--chbg, var(--bg));
+  background-image: radial-gradient(circle, var(--chdot, color-mix(in srgb, var(--ink) 9%, transparent)) 1px, transparent 1.2px);
   /* the dots sit on the grid systems snap to (24 px), and scroll and zoom with the chain */
   background-size: calc(24px * var(--chz, 1)) calc(24px * var(--chz, 1)); background-position: calc(-12px * var(--chz, 1)) calc(-12px * var(--chz, 1));
   background-attachment: local; cursor: grab; }
+.ch-board.nogrid { background-image: none; }
+.ch-bgsel { display: inline-flex; align-items: center; gap: 4px; font-size: calc(12px * var(--fz)); color: var(--muted); }
+.ch-bgsel select { font-size: calc(12px * var(--fz)); }
 .ch-board.grab { cursor: grab; }
 .ch-board.panning, .ch-board.panning .ch-node { cursor: grabbing; }
 .ch-box { position: absolute; z-index: 3; border: 1px dashed var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); pointer-events: none; }

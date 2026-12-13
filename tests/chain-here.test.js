@@ -71,3 +71,29 @@ test('100 % on the zoom label is the size that used to read 68 %', () => {
   assert.ok(chain.Z_MIN < chain.Z_BASE && chain.Z_BASE < chain.Z_MAX);
   assert.ok(/narrow\(\) \? 0\.8 : Z_BASE/.test(read('app/chain.js')), 'a new desktop starts at the new 100 %');
 });
+
+test('the zoom buttons step to 125 % and 150 % and on up, and back down', () => {
+  assert.strictEqual(chain.zoomStep(100, 1), 110);
+  assert.strictEqual(chain.zoomStep(110, 1), 125);
+  assert.strictEqual(chain.zoomStep(125, 1), 150);
+  assert.strictEqual(chain.zoomStep(150, -1), 125);
+  assert.strictEqual(chain.zoomStep(137, -1), 125);     // after a wheel zoom the next press lands on a round step
+  assert.strictEqual(chain.zoomStep(250, 1), 250);
+  assert.strictEqual(chain.zoomStep(60, -1), 60);
+  chain.Z_STEPS.forEach((p) => {
+    const z = p * chain.Z_BASE / 100;
+    assert.ok(z >= chain.Z_MIN - 0.01 && z <= chain.Z_MAX + 1e-9, p + ' % fits the zoom range');
+    assert.strictEqual(chain.zoomPct(Math.round(z * 1000) / 1000), p, p + ' % reads back as ' + p);
+  });
+});
+
+test('the board can hide its grid dots and take another background, in every language', () => {
+  ['ch.grid', 'ch.gridTip', 'ch.bg'].concat(Object.keys(chain.BGS).map((k) => 'ch.bg.' + (k || 'theme'))).forEach((k) => {
+    assert.ok(Array.isArray(T[k]) && T[k].length === 7 && T[k].every(Boolean), k);
+  });
+  assert.ok(chain.BGS.gray && chain.BGS[''] === null);
+  const css = read('app/map.css'), src = read('app/chain.js');
+  assert.ok(/\.ch-board\.nogrid \{ background-image: none; \}/.test(css));
+  assert.ok(/background-color: var\(--chbg, var\(--bg\)\)/.test(css));
+  assert.ok(/api\.save\('chainLook'/.test(src) && /api\.load\('chainLook'/.test(src));
+});

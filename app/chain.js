@@ -18,7 +18,10 @@
   var UNDO_MAX = 10, UNDO_AGE = 48 * 3600 * 1000, UNDO_CHARS = 1500000;   // undo steps kept: count, age, stored size
   var LOD1 = 0.85, LOD2 = 0.65;   // zoomed out below these: the second line keeps only its marks, then goes
   var POLL_MS = 10000, GAP_MS = 75000, KILLS_MS = 600000, MAX_NODES = 300, MAX_SIGS = 120;
-  var SHARE_MS = 45000, SHARE_MAX = 120000, HERE_MS = 135000, HERE_MAX = 30, TOMB_MS = 48 * 3600000, Z_MIN = 0.4, Z_MAX = 1.6;
+  var SHARE_MS = 45000, SHARE_MAX = 120000, HERE_MS = 135000, HERE_MAX = 30, TOMB_MS = 48 * 3600000, Z_MIN = 0.4, Z_MAX = 1.7;
+  var Z_STEPS = [60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 250];   // what the − and + buttons step through, as shown
+  // board backgrounds: '' follows the theme; each other one is [colour, dot colour]
+  var BGS = { '': null, gray: ['#34373b', 'rgba(255,255,255,.10)'], dark: ['#222427', 'rgba(255,255,255,.09)'], black: ['#0a0a0b', 'rgba(255,255,255,.09)'], navy: ['#0f1828', 'rgba(255,255,255,.09)'], light: ['#e4e6e9', 'rgba(0,0,0,.12)'] };
   var Z_BASE = 0.68;   // the scale shown as 100 %: systems at the size people found right; zoom itself stays the real scale
   var EOL_MS = 4 * 3600000, EOL2_MS = 3600000, LIFE_DEF_H = 48, LIFE_GRACE_MS = 3600000;
   var TAGS = ['b', 'g', 'y', 'r', 'p'];   // colour marks: blue safe, green friendly, yellow caution, red danger, violet other
@@ -156,6 +159,7 @@
   var sel = null, connectFrom = 0, drag = null, pan = null, lastRight = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = Z_BASE, worldW = 0, worldH = 0;
   var multi = [], box = null, spaceDown = false, undos = [], tickTimer = 0;   // multi: systems picked together (two or more)
   var share = { on: false, timer: 0, beat: 0, seen: {}, wait: {}, offer: '' };
+  var look = { grid: true, bg: '' };   // the board: grid dots, background colour
   var others = {}, lastWhere = '', panelTab = 'base';   // others: room members' characters by member, {who, at, w: [{i, n, s, t}]}
   var chars = {}, pollTimer = 0, autoOn = true, kills = { at: 0, k: {}, j: {} }, killReq = null;
   var subs = [];
@@ -1335,10 +1339,27 @@
     $('chZoomV').textContent = zoomPct(zoom) + '%';
   }
   function zoomPct(z) { return Math.round(z / Z_BASE * 100); }
+  // the next button step from a shown percent: up (dir 1) or down (dir -1), the ends staying put
+  function zoomStep(pct, dir) {
+    if (dir > 0) { for (var i = 0; i < Z_STEPS.length; i++) if (Z_STEPS[i] > pct) return Z_STEPS[i]; return Z_STEPS[Z_STEPS.length - 1]; }
+    for (var k = Z_STEPS.length - 1; k >= 0; k--) if (Z_STEPS[k] < pct) return Z_STEPS[k];
+    return Z_STEPS[0];
+  }
+  function stepZoom(dir) { zoomBy(zoomStep(zoomPct(zoom), dir) * Z_BASE / 100 / zoom); }
+  // the board's look: grid dots on or off, a background colour
+  function applyLook() {
+    var bd = $('chBoard'), g = $('chGrid'), c = $('chBg');
+    if (!bd) return;
+    var bg = BGS[look.bg] || null;
+    bd.classList.toggle('nogrid', !look.grid);
+    if (bg) { bd.style.setProperty('--chbg', bg[0]); bd.style.setProperty('--chdot', bg[1]); } else { bd.style.removeProperty('--chbg'); bd.style.removeProperty('--chdot'); }
+    if (g) { g.setAttribute('aria-pressed', String(look.grid)); g.classList.toggle('on', look.grid); }
+    if (c) c.value = look.bg;
+  }
   // keep world point (wx, wy) under board point (ax, ay)
   function setZoomAt(z, wx, wy, ax, ay) {
     var b = $('chBoard');
-    zoom = Math.max(Z_MIN, Math.min(Z_MAX, Math.round(z * 100) / 100));
+    zoom = Math.max(Z_MIN, Math.min(Z_MAX, Math.round(z * 1000) / 1000));
     applyZoom();
     b.scrollLeft = wx * zoom - ax; b.scrollTop = wy * zoom - ay;
   }
@@ -1444,7 +1465,8 @@
       '<div class="ch-tools"><div class="actions"><button type="button" id="chLayout"></button>' +
       '<button type="button" id="chAuto" aria-pressed="true"></button><span class="ch-auto-st" id="chAutoSt"></span></div>' +
       '<div class="actions"><button type="button" id="chShare" aria-pressed="false"></button><span class="ch-auto-st" id="chShareSt"></span></div>' +
-      '<div class="actions ch-zoom"><button type="button" id="chZoomOut">−</button><span id="chZoomV">100%</span><button type="button" id="chZoomIn">+</button><button type="button" id="chFit"></button></div>' +
+      '<div class="actions ch-zoom"><button type="button" id="chZoomOut">−</button><span id="chZoomV">100%</span><button type="button" id="chZoomIn">+</button><button type="button" id="chFit"></button>' +
+      '<button type="button" id="chGrid" aria-pressed="true"></button><label class="ch-bgsel"><span id="chBgL"></span><select id="chBg"></select></label></div>' +
       '<div class="actions ch-file"><button type="button" id="chExport"></button><button type="button" id="chImportBtn"></button>' +
       '<input type="file" id="chImport" accept="application/json,.json" hidden><button type="button" id="chClear"></button></div></div>' +
       '<span class="ch-msg" id="chMsg" role="status"></span></div>' +
@@ -1467,8 +1489,10 @@
       var r = b.getBoundingClientRect();
       zoomBy(Math.exp(-e.deltaY * 0.0025), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
-    $('chZoomIn').addEventListener('click', function () { zoomBy(1.2); });
-    $('chZoomOut').addEventListener('click', function () { zoomBy(1 / 1.2); });
+    $('chZoomIn').addEventListener('click', function () { stepZoom(1); });
+    $('chZoomOut').addEventListener('click', function () { stepZoom(-1); });
+    $('chGrid').addEventListener('click', function () { look.grid = !look.grid; api.save('chainLook', look); applyLook(); });
+    $('chBg').addEventListener('change', function (e) { look.bg = BGS.hasOwnProperty(e.target.value) ? e.target.value : ''; api.save('chainLook', look); applyLook(); });
     $('chFit').addEventListener('click', fit);
     $('chShare').addEventListener('click', toggleShare);
     b.addEventListener('keydown', function (e) {
@@ -1684,6 +1708,11 @@
     $('chZoomIn').title = $('chZoomIn').ariaLabel = t('ch.zoomIn');
     $('chZoomOut').title = $('chZoomOut').ariaLabel = t('ch.zoomOut');
     $('chFit').textContent = t('ch.fitAll');
+    $('chGrid').textContent = t('ch.grid');
+    $('chGrid').title = t('ch.gridTip');
+    $('chBgL').textContent = t('ch.bg');
+    $('chBg').innerHTML = Object.keys(BGS).map(function (k) { return '<option value="' + k + '">' + esc(t('ch.bg.' + (k || 'theme'))) + '</option>'; }).join('');
+    applyLook();
     $('chAlphaB').textContent = t('ch.alpha');
     $('chAlphaT').textContent = t('ch.alphaT');
     $('chAlphaT').title = t('ch.alphaT');
@@ -1702,6 +1731,8 @@
     ch = load();
     undos = trimUndos(api.load('chainUndo', []), now());
     panelTab = api.load('chainTab', 'base') === 'now' ? 'now' : 'base';
+    var lk = api.load('chainLook', null) || {};
+    look = { grid: lk.grid !== false, bg: typeof lk.bg === 'string' && BGS.hasOwnProperty(lk.bg) ? lk.bg : '' };
     last = sigsOf(ch);
     if (root.WCDraw && root.WCDraw.onRoomMsg) {
       root.WCDraw.onRoomMsg(onRoomChain);
@@ -1740,7 +1771,7 @@
     cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
     mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
-    zoomPct: zoomPct, Z_BASE: Z_BASE, Z_MIN: Z_MIN, Z_MAX: Z_MAX,
+    zoomPct: zoomPct, zoomStep: zoomStep, Z_STEPS: Z_STEPS, BGS: BGS, Z_BASE: Z_BASE, Z_MIN: Z_MIN, Z_MAX: Z_MAX,
     NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCChain;
