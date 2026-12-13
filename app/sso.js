@@ -4,7 +4,10 @@
    Web: the page goes to the login page and comes back to CALLBACK with ?code&state (resume()).
    Desktop app: wcDesktop.login(url) opens the login page in its own window and returns the callback URL.
    Scopes in EXTRA are asked only when a feature needs them (login(more)); once granted they are asked again on later logins.
-   Stored: { cur: character id, chars: [{ id, name, rt, bad, scp }], extra: [scope] } (bad: the refresh token was refused). */
+   Stored: { cur: character id, chars: [{ id, name, rt, bad, scp }], extra: [scope] } (bad: the refresh token was refused).
+   Room pass (WCSSO.pass): a second, separate login with the scope publicData only, kept in wcmap:ssoRoom. Its fresh
+   access token proves who you are to a member of a locked room (app/roomlock.js); it reads nothing private, so handing
+   it to that member gives them nothing but your character's name. */
 (function () {
   'use strict';
   var CLIENT_ID = 'ba0bf39e7e7245c2a1ebd19695489560';
@@ -16,7 +19,7 @@
     'esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1'];
   var EXTRA = ['esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
     'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1'];
-  var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending';
+  var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData';
   var TIMEOUT_MS = 20000;
   var FRESH_MS = 5 * 60e3;   // a token is renewed this long before it runs out: a slow ESI page can take minutes
 
@@ -101,17 +104,18 @@
     localStorage.setItem(PENDING, JSON.stringify(out));
   }
   // more: scopes from EXTRA to ask for this time (the ones granted before are asked again anyway)
-  function login(more) {
+  // pass: the room pass login (scope publicData only, stored apart)
+  function login(more, pass) {
     if (!available()) return Promise.reject(new Error('unavailable'));
     if (busy) return busy;
-    var v = rand(32), state = rand(16), add = extras(more), ask = SCOPES.concat(extras(extras(read().extra).concat(add)));
+    var v = rand(32), state = rand(16), add = extras(more), ask = pass ? [PASS_SCOPE] : SCOPES.concat(extras(extras(read().extra).concat(add)));
     busy = challenge(v).then(function (c) {
       var url = LOGIN + 'authorize?response_type=code&redirect_uri=' + encodeURIComponent(CALLBACK) + '&client_id=' + CLIENT_ID +
         '&scope=' + encodeURIComponent(ask.join(' ')) + '&code_challenge=' + c + '&code_challenge_method=S256&state=' + state;
       if (desktop) {
-        return window.wcDesktop.login(url).then(function (back) { return back ? finish(back, state, v) : null; });
+        return window.wcDesktop.login(url).then(function (back) { return back ? finish(back, state, v, pass) : null; });
       }
-      try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now() }; keepPending(all); } catch (e) { throw new Error('storage'); }
+      try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now(), pass: pass ? 1 : 0 }; keepPending(all); } catch (e) { throw new Error('storage'); }
       location.assign(url);
       // the page normally leaves; if the browser stays (blocked, Esc), the button works again after a while
       return new Promise(function (_, no) { setTimeout(function () { no(new Error('stay')); }, 15000); });
@@ -119,11 +123,12 @@
     busy.then(function () { busy = null; }, function () { busy = null; });
     return busy;
   }
-  function finish(back, state, v) {
+  function finish(back, state, v, pass) {
     var u = new URL(back), code = u.searchParams.get('code');
     if (u.searchParams.get('state') !== state || !code) return Promise.reject(new Error(u.searchParams.get('error') || 'state'));
     return post('token', { grant_type: 'authorization_code', code: code, client_id: CLIENT_ID, code_verifier: v })
       .then(function (j) {
+        if (pass) { var pc = passTake(j); emit(); return { id: pc.id, name: pc.name, pass: true }; }
         var c = take(j, true), x = read();
         x.extra = extras(extras(x.extra).concat(c.scp));
         write(x); emit(); return c;
@@ -144,7 +149,7 @@
     var here = location.href;
     try { history.replaceState(history.state, '', location.pathname + ((p && p.h) || '')); } catch (e) { /* file */ }
     if (!p) return Promise.reject(new Error('state'));
-    return finish(here, state, p.v);
+    return finish(here, state, p.v, !!p.pass);
   }
 
   function refresh(id) {
@@ -231,6 +236,40 @@
     return go(false);
   }
 
+  // ---------- room pass ----------
+  function passRead() {
+    try { var v = JSON.parse(localStorage.getItem(PASS) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
+    return { cur: 0, chars: [] };
+  }
+  function passWrite(v) { try { localStorage.setItem(PASS, JSON.stringify(v)); } catch (e) { /* storage off */ } }
+  function passTake(j) {
+    var c = claims(j.access_token), v = passRead();
+    v.chars = v.chars.filter(function (x) { return x.id !== c.id; }).concat([{ id: c.id, name: c.name, rt: j.refresh_token || '' }]);
+    v.cur = c.id;
+    passWrite(v);
+    return c;
+  }
+  var passBusy = null;
+  // a newly issued access token for the room pass character: a member only takes one issued minutes ago
+  function passToken() {
+    if (passBusy) return passBusy;
+    var v = passRead(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0];
+    if (!c || !c.rt) return Promise.reject(new Error('login'));
+    passBusy = post('token', { grant_type: 'refresh_token', refresh_token: c.rt, client_id: CLIENT_ID }).then(function (j) {
+      passTake(j); return j.access_token;
+    }, function (e) {
+      if (e.status === 400 || e.status === 401) { var x = passRead(); x.chars = x.chars.filter(function (y) { return y.id !== c.id; }); if (x.cur === c.id) x.cur = 0; passWrite(x); emit(); }
+      throw e;
+    });
+    passBusy.then(function () { passBusy = null; }, function () { passBusy = null; });
+    return passBusy;
+  }
+  function passLogout() {
+    var v = passRead();
+    v.chars.forEach(function (c) { if (c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ }); });
+    passWrite({ cur: 0, chars: [] }); emit();
+  }
+
   function logout(id) {
     var c = charOf(id);
     if (c && c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
@@ -249,7 +288,7 @@
   }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
-  window.addEventListener('storage', function (e) { if (e.key === KEY) emit(); });   // another tab logged in or out
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === PASS) emit(); });   // another tab logged in or out
 
   window.WCSSO = {
     SCOPES: SCOPES,
@@ -264,6 +303,13 @@
     renew: renew,
     chars: function () { return read().chars.map(function (c) { return { id: c.id, name: c.name, bad: !!c.bad }; }); },
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
-    on: function (f) { subs.push(f); }
+    on: function (f) { subs.push(f); },
+    CLIENT_ID: CLIENT_ID,
+    pass: {
+      login: function () { return login(null, true); },
+      token: passToken,
+      logout: passLogout,
+      current: function () { var v = passRead(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name } : null; }
+    }
   };
 })();

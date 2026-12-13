@@ -18,6 +18,7 @@ on:
       - 'app/mkt.js'
       - 'app/mktview.js'
       - 'app/draw.js'
+      - 'app/roomlock.js'
       - 'app/promo.js'
       - 'data/items*.js'
       - 'data/sysinfo.js'
