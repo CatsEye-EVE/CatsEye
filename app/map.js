@@ -5182,8 +5182,10 @@
   }
   // the banners sit at the bottom of the screen on the map and on narrow screens; on wide screens the market, chain and
   // utility tabs carry them under their left column (the sections' grid area "ad" in map.css), so the page keeps its height
+  // the element is kept here, so a banner that a section rebuild took out of the page comes back on the next call
+  var promoEl = null;
   function placePromo() {
-    var p = $('promo'), host = curView !== 'map' && tabMode() ? $(curView) : $('app');
+    var p = promoEl || (promoEl = $('promo')), host = curView !== 'map' && tabMode() ? $(curView) : $('app');
     if (p && host && p.parentNode !== host) host.appendChild(p);
   }
   function setView(v) {
@@ -5198,12 +5200,14 @@
     $('util').hidden = curView !== 'util';
     $('chain').hidden = curView !== 'chain';
     pageMode();
-    placePromo();
     if (curView === 'mkt') window.WCMktView.show();
     else if (window.WCMktView) window.WCMktView.hide();
     if (curView === 'util') window.WCUtil.show();
     if (curView === 'chain') window.WCChain.show();
     else if (chainOn) window.WCChain.hide();
+    // after show(): the market and chain tabs fill their section with innerHTML the first time they open, which would
+    // take a banner already moved in there out of the page for good (3.14.0: no banners on those tabs, then none on the map)
+    placePromo();
     if (curView === 'map') { resize(); draw(); }
     if (feedReady) gcRun();
     navLater();

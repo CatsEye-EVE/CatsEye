@@ -25,7 +25,6 @@ test('the bottom banner rules only reach the banner while it is a child of the p
 
 test('map.js moves the banner into the open page tab on wide screens and back otherwise', () => {
   assert.match(js, /function placePromo\(\) \{[^}]*curView !== 'map' && tabMode\(\) \? \$\(curView\) : \$\('app'\)/);
-  assert.match(js, /pageMode\(\);\n\s*placePromo\(\);/);
   assert.match(js, /wideMq\.addEventListener\('change', placePromo\)/);
 });
 
@@ -53,4 +52,35 @@ test('in the left column the banner keeps the same margin and frame as the map t
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'map.css'), 'utf8');
   assert.match(css, /\.mkt > \.promo, \.util > \.promo, \.chain > \.promo \{ grid-area: ad; padding: 8px 10px 10px;/);
   assert.doesNotMatch(css, /\.promo-box \{ border: 0; \}/);
+});
+
+// 3.14.0: placePromo ran before the market and chain tabs built their section with innerHTML on first open, so the
+// banner moved in there was thrown away (no banners on those tabs, then none on the map until a reload)
+test('the banner moves into a page tab only after that tab has built its section', () => {
+  const body = /function setView\(v\) \{([\s\S]*?)\n  \}/.exec(js)[1];
+  const at = (s) => { const i = body.indexOf(s); assert.ok(i >= 0, s); return i; };
+  const place = at('placePromo();');
+  assert.ok(place > at("window.WCMktView.show()"), 'after the market tab is built');
+  assert.ok(place > at('window.WCChain.show()'), 'after the chain tab is built');
+  assert.ok(place > at('window.WCUtil.show()'), 'after the utility tab is shown');
+  assert.match(js, /var p = promoEl \|\| \(promoEl = \$\('promo'\)\)/, 'keeps the element so a detached banner is put back');
+});
+
+test('a section rebuilt with innerHTML keeps the banner: simulated with a tiny DOM', () => {
+  // the same steps as setView with a fake DOM: build on first show, then place the banner
+  function el(id) { return { id, kids: [], parentNode: null, set innerHTML(_) { this.kids.forEach((k) => { k.parentNode = null; }); this.kids = []; },
+    appendChild(c) { if (c.parentNode) c.parentNode.kids = c.parentNode.kids.filter((k) => k !== c); c.parentNode = this; this.kids.push(c); } }; }
+  const app = el('app'), mkt = el('mkt'), promo = el('promo');
+  app.appendChild(promo);
+  let built = false, promoEl = null;
+  const byId = (id) => [app, mkt, promo].find((x) => x.id === id && (x === app || x === mkt || x.parentNode)) || null;
+  function place(view) { const p = promoEl || (promoEl = byId('promo')); const host = view === 'map' ? app : mkt; if (p && p.parentNode !== host) host.appendChild(p); }
+  function setView(view) { if (view === 'mkt' && !built) { built = true; mkt.innerHTML = '<nav></nav>'; } place(view); }
+  setView('mkt');
+  assert.strictEqual(promo.parentNode, mkt, 'banner in the market tab');
+  setView('map');
+  assert.strictEqual(promo.parentNode, app, 'banner back on the map');
+  mkt.innerHTML = '';   // a later rebuild still loses nothing for good
+  setView('mkt');
+  assert.strictEqual(promo.parentNode, mkt);
 });
