@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.15.2",
+   "id": "patch-3.15.3",
    "title": {
-    "ko": "Cat's Eye 3.15.2 · 로그로 본 교전과 전투 알림",
-    "en": "Cat's Eye 3.15.2 · The fight from your logs, and fight alerts",
-    "ru": "Cat's Eye 3.15.2 · Бой по логам и оповещения о боях",
-    "ja": "Cat's Eye 3.15.2 · ログで見る交戦と戦闘通知",
-    "de": "Cat's Eye 3.15.2 · Der Kampf aus deinen Logs und Kampfmeldungen",
-    "es": "Cat's Eye 3.15.2 · El combate según tus registros y avisos de combate",
-    "fr": "Cat's Eye 3.15.2 · Le combat d’après vos logs et alertes de combat"
+    "ko": "Cat's Eye 3.15.3 · 실제 함선으로 보는 3D 재생",
+    "en": "Cat's Eye 3.15.3 · The 3D replay with real ships",
+    "ru": "Cat's Eye 3.15.3 · 3D-повтор с настоящими кораблями",
+    "ja": "Cat's Eye 3.15.3 · 実際の艦船で見る3D再生",
+    "de": "Cat's Eye 3.15.3 · 3D-Wiedergabe mit echten Schiffen",
+    "es": "Cat's Eye 3.15.3 · La repetición 3D con naves reales",
+    "fr": "Cat's Eye 3.15.3 · Le replay 3D avec les vrais vaisseaux"
    },
    "text": {
-    "ko": "· 전투 리포트: 뉴트·스크램 같은 전자전, 누가 무엇을 쐈는지, 언제 들어오고 빠졌는지를 로그로 보여 줍니다\n· 큰 전투 알림을 누르면 그 전투로 바로 가고, 알림과 지도에 양쪽 주력 세력 티커가 나옵니다\n· 3D 재생을 새로 만들었고, 리포트에 효율·BR 링크·떨어진 룻을 넣었습니다",
-    "en": "· Fight report: neuts, scrams and other EWAR, who fired what, and when each ship came and went, from your logs\n· A click on a big-fight alert opens that fight, and alerts and the map name both sides by their main group’s ticker\n· A new 3D replay, plus efficiency, BR links and dropped loot in the report",
-    "ru": "· Отчёт о бое: нейтрализаторы, скрамблеры и прочий РЭБ, кто чем стрелял, кто когда пришёл и ушёл, по вашим логам\n· Нажатие на оповещение о крупном бое открывает этот бой, а в оповещениях и на карте стороны названы тикером главной группы\n· Новый 3D-повтор, а в отчёте эффективность, ссылки на BR и выпавший лут",
-    "ja": "· 戦闘レポート: ニュートやスクラムなどの電子戦、誰が何を撃ったか、いつ入っていつ抜けたかをログから表示します\n· 大規模戦闘の通知を押すとその戦闘へ移動し、通知とマップに両陣営の主力勢力ティッカーが出ます\n· 3D再生を作り直し、レポートに効率・BRリンク・ドロップしたルートを追加しました",
-    "de": "· Kampfbericht: Neuts, Scrams und andere EWAR, wer was abgefeuert hat und wann jedes Schiff kam und ging, aus deinen Logs\n· Ein Klick auf eine Meldung zu einem großen Kampf öffnet diesen Kampf, Meldungen und Karte nennen beide Seiten mit dem Ticker ihrer größten Gruppe\n· Neue 3D-Wiedergabe, dazu Effizienz, BR-Links und gedroppter Loot im Bericht",
-    "es": "· Informe del combate: neuts, scrams y otra guerra electrónica, quién disparó qué y cuándo llegó y se fue cada nave, según tus registros\n· Al pulsar un aviso de combate grande se abre ese combate, y los avisos y el mapa nombran cada bando por el ticker de su grupo principal\n· Nueva repetición 3D, y en el informe eficiencia, enlaces a BR y el botín soltado",
-    "fr": "· Rapport de combat : neuts, scrams et autre guerre électronique, qui a tiré quoi, quand chaque vaisseau est arrivé et parti, d’après vos logs\n· Un clic sur une alerte de gros combat ouvre ce combat, et les alertes et la carte nomment chaque camp par le ticker de son groupe principal\n· Nouveau replay 3D, et dans le rapport l’efficacité, les liens BR et le butin tombé"
+    "ko": "· 3D 전투 재생에 게임 속 함선 모습 그대로 나옵니다\n· 위에서 보기가 생겼고, 터진 배는 회색 잔해로 작아지며 옆에 잃은 금액이 뜹니다",
+    "en": "· The 3D fight replay now shows each ship as it looks in the game\n· A top view, and ships that die turn into small grey wrecks with the ISK lost beside them",
+    "ru": "· В 3D-повторе боя корабли выглядят так же, как в игре\n· Вид сверху, а уничтоженные корабли становятся маленькими серыми обломками с потерей в ISK рядом",
+    "ja": "· 3D戦闘再生でゲーム内と同じ艦船の姿が表示されます\n· 真上から見る表示を追加し、撃沈された艦は灰色の小さな残骸になって横に損失額が出ます",
+    "de": "· Die 3D-Kampfwiedergabe zeigt jedes Schiff so, wie es im Spiel aussieht\n· Eine Draufsicht, und zerstörte Schiffe werden zu kleinen grauen Wracks mit dem ISK-Verlust daneben",
+    "es": "· La repetición 3D del combate muestra cada nave tal como se ve en el juego\n· Vista desde arriba, y las naves destruidas se vuelven pequeños restos grises con el ISK perdido al lado",
+    "fr": "· Le replay 3D du combat montre chaque vaisseau tel qu’il est dans le jeu\n· Une vue du dessus, et les vaisseaux détruits deviennent de petites épaves grises avec l’ISK perdu à côté"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.2"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.3"
   }
  ],
  "report": {
