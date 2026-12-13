@@ -83,3 +83,9 @@ test('a section rebuilt with innerHTML keeps the banner: simulated with a tiny D
   setView('mkt');
   assert.strictEqual(promo.parentNode, mkt);
 });
+
+// the map tab's banner kept the old margin and frame after the left-column banners were made to fill their column
+test('on wide screens the map tab banner fills its column too; full-width strips keep their frame', () => {
+  assert.match(css, /@media \(min-width: 861px\) \{ \.app > \.promo \{ padding: 0; \} \.app > \.promo \.promo-in \{ width: 100%; \} \.app > \.promo \.promo-box \{ border: 0; \}/);
+  assert.match(css, /\.app\.v-page > \.promo \.promo-box, \.app\.lay-b\.lp-off\.side-off > \.promo \.promo-box \{ border: 1px solid var\(--line\); \}/);
+});
