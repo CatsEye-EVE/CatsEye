@@ -28,6 +28,7 @@ on:
       - 'app/killfeed.js'
       - 'app/livewar.js'
       - 'app/pvplog.js'
+      - 'app/pvpview.js'
       - 'app/sso.js'
       - 'app/assets.js'
       - 'app/util.js'
