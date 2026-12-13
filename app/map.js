@@ -3629,7 +3629,7 @@
     var i = sysOf(sys);
     return i >= 0 ? '<div class="pvp-links">' + link(i, t('pvp.show')) + ' · ' + ext(relatedUrl({ sys: S[i].id, first: start }), t('pvp.zkill')) + '</div>' : '';
   }
-  function pvpDetail(f) { return window.WCPvpView.fight(pvpApi, f) + pvpLinks(f.sys, f.start); }
+  function pvpDetail(f) { return repBox(fightRep(f)) + window.WCPvpView.fight(pvpApi, f) + pvpLinks(f.sys, f.start); }
   function pvpWhere(sys) { var i = sysOf(sys); return i >= 0 ? nm(S[i]) : sys || t('pvp.noSys'); }
   function pvpSpark(f) { return window.WCPvpView.spark(f.bins, function (b) { return [b[0], b[1]]; }); }
   function pvpBattleSpark(b) { return window.WCPvpView.spark(b.bins, function (x) { return [x[1].reduce(function (s, v) { return s + v; }, 0), x[2].reduce(function (s, v) { return s + v; }, 0)]; }); }
@@ -3672,7 +3672,7 @@
           '<span class="pvp-where">' + esc(pvpWhere(b.sys)) + ' <span class="pvp-tag fleet">' + esc(t('pvp.fleetN', b.pilots.length)) + '</span></span>' +
           '<span class="pvp-dmg"><b class="d-out">' + kNum(b.out.dmg) + '</b> / <b class="d-in">' + kNum(b.in.dmg) + '</b></span>' +
           '<span class="pvp-meta note">' + dur(b.secs) + (opp ? ' · ' + esc(t('pvp.oppN', opp)) : '') + ' · ' + esc(b.pilots.map(function (p) { return p.name; }).join(', ')) + '</span>' + pvpBattleSpark(b),
-          function () { return window.WCPvpView.battle(pvpApi, b) + pvpLinks(b.sys, b.start); });
+          function () { return repBox(battleRep(b)) + window.WCPvpView.battle(pvpApi, b) + pvpLinks(b.sys, b.start); });
       }).join('') + '</ul><h3 class="pv-h">' + esc(t('pvp.each')) + '</h3>';
     } else if (many) {
       side += '<p class="note">' + esc(t('pvp.fleetHint')) + '</p>';
@@ -3769,6 +3769,102 @@
     var list = km.list.filter(function (k) { return k.t >= a && k.t <= b && (id == null || k.sys === id); });
     return list.length ? '<div class="pvp-kms"><span class="note">' + esc(t('km.match')) + '</span><ul class="pvp-km-list">' + list.map(kmRow).join('') + '</ul></div>' : '';
   }
+  // ---- fight report: the killmails zKillboard lists for the fight's system and time (app/pvpreport.js) ----
+  // per fight or battle {o: what to look for, busy, err, r: report, capped}; killmail bodies are kept for the session
+  var rep = {}, repBodies = {};
+  function uniqNames(list) { var seen = {}; return list.filter(function (n) { var k = String(n || '').toLowerCase(); if (!k || seen[k]) return false; seen[k] = 1; return true; }); }
+  function fxName(fx) { return t('pvp.fx.' + fx); }
+  function fightRep(f) {
+    var key = 'f:' + f.listener + ':' + f.start;
+    var hold = f.marks.filter(function (m) { return m.fx === 'scram' || m.fx === 'point'; }).slice(0, 4).map(function (m) {
+      return { t: (m.t - f.start) / 1000, from: m.dir === 'in' ? m.who : f.listener, to: m.dir === 'in' ? f.listener : m.who, fx: fxName(m.fx) };
+    });
+    return rep[key] = rep[key] || { o: { key: key, sys: f.sys, start: f.start, end: f.end, secs: f.secs, hold: hold,
+      us: uniqNames([f.listener].concat(f.mates)), them: uniqNames(f.foes.filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
+  }
+  function battleRep(b) {
+    var key = 'b:' + b.start + ':' + b.sys, us = b.pilots.map(function (p) { return p.name; });
+    b.fights.forEach(function (f) { us = us.concat(f.mates); });
+    var hold = (b.tackle || []).map(function (x) { return { t: (x.first - b.start) / 1000, from: x.name, to: x.on[0], fx: fxName(x.fx.scram ? 'scram' : 'point') }; })
+      .sort(function (x, y) { return x.t - y.t; }).slice(0, 4);
+    return rep[key] = rep[key] || { o: { key: key, sys: b.sys, start: b.start, end: b.end, secs: b.secs, hold: hold, us: uniqNames(us),
+      them: uniqNames(b.targets.concat(b.sources).filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
+  }
+  function repApi() {
+    return { t: t, esc: esc, num: num, dur: dur, clock: pvpApi.clock, km: kmLink,
+      isk: function (v) { return iskShort(v); },
+      when: function (ms) { return when(new Date(ms).toISOString()); },
+      name: function (id) { return id ? nameFor(id) : ''; },
+      group: function (g) { return nameFor(g.al || g.co); },
+      ship: function (id) { return typeName(id); } };
+  }
+  function repOpts(st) {
+    var o = st.o, i = sysOf(o.sys);
+    return { key: o.key, where: pvpWhere(o.sys), start: o.start, secs: o.secs, hold: o.hold, capped: st.capped,
+      w: Math.round(Math.max(320, Math.min(900, pvpApi.w || 640))),
+      related: o.sysId ? ext(relatedUrl({ sys: o.sysId, first: o.start }), t('pvp.zkill')) : i >= 0 ? ext(relatedUrl({ sys: S[i].id, first: o.start }), t('pvp.zkill')) : '' };
+  }
+  function repBox(st) {
+    if (!window.WCPvpReport) return '';
+    if (st.r) return window.WCPvpReport.report(repApi(), st.r, repOpts(st));
+    var k = esc(st.o.key);
+    if (st.busy) return '<div class="rp-go"><p class="note">' + esc(t('rp.loading')) + '</p></div>';
+    return '<div class="rp-go"><button type="button" class="rp-btn main" data-rp-go="' + k + '">' + esc(t(st.err ? 'rp.retry' : 'rp.make')) + '</button>' +
+      '<span class="note">' + esc(st.err || t('rp.makeNote')) + '</span></div>';
+  }
+  function repBody(e) {
+    var id = +e.killmail_id, h = e.zkb && e.zkb.hash;
+    if (!id || !h) return Promise.resolve(null);
+    return repBodies[id] || (repBodies[id] = window.WCNet.fetch(ESI_INTEL + '/killmails/' + id + '/' + encodeURIComponent(h) + '/' + ESI_DATE)
+      .then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); })
+      .then(function (b) { return window.WCPvpReport.norm(b, e.zkb); }, function () { delete repBodies[id]; return null; }));
+  }
+  // names for the report's pilots and groups before it is drawn (one call per 1000; a bad id splits the call)
+  function repNames(r) {
+    var want = {};
+    function add(id) { if (id && !esiNames[id] && !allyObj(id)) want[id] = 1; }
+    r.sides.forEach(function (s) { s.tiles.forEach(function (x) { add(x.c); }); s.groups.forEach(function (g) { add(g.al || g.co); }); });
+    if (r.top) { add(r.top.v.c); add(r.top.v.al || r.top.v.co); r.top.a.forEach(function (x) { if (x.fb) add(x.c); }); }
+    function ask(list) {
+      return esiPost('/universe/names', list).then(function (rs) { rs.forEach(function (x) { esiNames[x.id] = { n: x.name, c: x.category }; }); }, function () {
+        if (list.length < 2) return null;
+        var h = Math.ceil(list.length / 2);
+        return ask(list.slice(0, h)).then(function () { return ask(list.slice(h)); });
+      });
+    }
+    var ids = Object.keys(want).map(Number);
+    return Promise.all(chunks(ids, 1000).map(ask)).then(function () { if (ids.length) save('names', esiNames); });
+  }
+  function repRun(key) {
+    var st = rep[key], P = window.WCPvpReport;
+    if (!st || st.busy || !P) return;
+    var o = st.o, i = sysOf(o.sys), ask = o.us.concat(o.them).slice(0, 499);
+    if (i < 0 && o.sys) ask.push(o.sys);
+    st.busy = true; st.err = ''; renderPvp();
+    (ask.length ? esiPost('/universe/ids', ask).then(null, function () { return {}; }) : Promise.resolve({})).then(function (ids) {
+      var byName = {};
+      ((ids && ids.characters) || []).forEach(function (c) { byName[String(c.name).toLowerCase()] = c.id; });
+      var sysId = i >= 0 ? S[i].id : (((ids && ids.systems) || [])[0] || {}).id;
+      if (!sysId) throw new Error('nosys');
+      o.sysId = sysId;
+      var pick = function (names) { return names.map(function (n) { return byName[n.toLowerCase()]; }).filter(Boolean); };
+      var hint = { us: pick(o.us), them: pick(o.them) }, w = P.range(o.start, o.end), now = Date.now();
+      return P.collect({ from: w.from, to: w.to, maxPages: 6,
+        page: function (p) { return zkApi(P.zkUrl(sysId, w.from, now, p)); }, body: repBody }).then(function (got) {
+        var r = P.build(got.kms, hint);
+        return Promise.all([loadShips().then(null, function () { return null; }), repNames(r)]).then(function () { st.r = r; st.capped = got.capped; });
+      });
+    }).then(function () { st.busy = false; renderPvp(); }, function (e) {
+      var m = String((e && e.message) || e);
+      st.busy = false;
+      st.err = t(m === 'nosys' ? 'rp.noSys' : /waiting|HTTP (429|403)/.test(m) ? 'rp.zkBusy' : 'rp.fail');
+      renderPvp();
+    });
+  }
+  function repPlay(key) {
+    var st = rep[key];
+    if (st && st.r && st.r.kms.length) window.WCPvpReport.play(document, repApi(), st.r, repOpts(st));
+  }
   function initPvp() {
     var card = $('pvpCard');
     if (!window.WCPvp || !window.WCPvpView || !window.TextDecoder || !window.Promise) { card.hidden = true; return; }
@@ -3785,6 +3881,9 @@
     card.addEventListener('toggle', kmLoad);
     $('pvpClear').addEventListener('click', function () { pvp.logs = []; pvp.fights = []; pvp.battles = []; pvp.skipped = []; pvp.open = ''; renderPvp(); });
     $('pvpOut').addEventListener('click', function (e) {
+      var go = e.target.closest('[data-rp-go]'), pl = e.target.closest('[data-rp-play]');
+      if (go) { repRun(go.dataset.rpGo); return; }
+      if (pl) { repPlay(pl.dataset.rpPlay); return; }
       var b = e.target.closest('[data-pvp]');
       if (!b) return;
       var k = b.dataset.pvp;

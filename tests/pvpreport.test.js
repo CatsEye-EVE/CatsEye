@@ -1,0 +1,125 @@
+// Fight report from killmails (app/pvpreport.js): which zKillboard list to read, reading only the fight's
+// killmails from it, splitting the pilots into two sides, and the report's scenes.
+const test = require('node:test');
+const assert = require('node:assert');
+const R = require('../app/pvpreport.js');
+
+const T0 = Date.UTC(2026, 11, 12, 20, 0, 0);
+const min = (m) => T0 + m * 60000;
+// alliance 1 (pilots 11, 12, 13) against alliance 2 (pilots 21, 22); pods are type 670
+function km(id, t, v, a, isk) { return { id, t, sys: 30000142, isk, v, a }; }
+const P = (c, al, ship) => ({ c, co: al * 10, al, ship });
+const A = (c, al, ship, fb) => ({ c, co: al * 10, al, ship, fb: !!fb });
+const KMS = [
+  km(1, min(0), P(21, 2, 24690), [A(11, 1, 17738, true), A(12, 1, 17738)], 300e6),
+  km(2, min(0.5), P(21, 2, 670), [A(11, 1, 17738, true)], 20e6),
+  km(3, min(1), P(22, 2, 24690), [A(11, 1, 17738), A(13, 1, 11993, true)], 280e6),
+  km(4, min(3), P(13, 1, 11993), [A(22, 2, 24690, true)], 90e6),
+];
+const api = {
+  t: (k, ...v) => k + (v.length ? '(' + v.join('|') + ')' : ''),
+  esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+  num: String, isk: (v) => (v / 1e6).toFixed(0) + 'M', name: (c) => 'pilot' + c, group: (g) => 'group' + (g.al || g.co),
+  ship: (s) => 'ship' + s, clock: String, when: String, dur: (s) => s + 's', km: (id, html) => '<a class="km" href="#' + id + '">' + html + '</a>',
+};
+
+test('the zKillboard list: hours back while within a week, else the fight\'s month', () => {
+  const now = T0 + 3 * 3600000;
+  assert.strictEqual(R.zkUrl(30000142, T0, now, 1), 'https://zkillboard.com/api/kills/systemID/30000142/pastSeconds/14400/page/1/');
+  assert.strictEqual(R.zkUrl(30000142, T0, T0 + 10 * 86400000, 2), 'https://zkillboard.com/api/kills/systemID/30000142/year/2026/month/12/page/2/');
+  assert.deepStrictEqual(R.range(1000000, 2000000), { from: 880000, to: 2300000 });
+});
+
+test('a killmail from ESI and zKillboard', () => {
+  const k = R.norm({ killmail_id: 9, killmail_time: '2026-12-12T20:00:00Z', solar_system_id: 1,
+    victim: { character_id: 5, corporation_id: 6, ship_type_id: 7 }, attackers: [{ character_id: 8, alliance_id: 3, final_blow: true }] }, { totalValue: 1.5e6 });
+  assert.deepStrictEqual(k, { id: 9, t: T0, sys: 1, isk: 1500000, v: { c: 5, co: 6, al: 0, ship: 7 }, a: [{ c: 8, co: 0, al: 3, ship: 0, fb: true }] });
+  assert.strictEqual(R.norm({}, null), null);
+});
+
+test('collect reads only the fight\'s killmails, skipping newer pages and stopping well before it', async () => {
+  // a busy system: kills every minute, newest first, 50 to a page; the fight is minutes 0 to 10
+  const all = [];
+  for (let m = 400; m >= -200; m--) all.push({ id: 1000 + m, t: min(m) });
+  const pages = [];
+  for (let i = 0; i < all.length; i += 50) pages.push(all.slice(i, i + 50).map((x) => ({ killmail_id: x.id, zkb: { hash: 'h' + x.id } })));
+  let reads = 0, pageReads = 0;
+  const byId = Object.fromEntries(all.map((x) => [x.id, x]));
+  const got = await R.collect({ from: min(0), to: min(10), maxPages: 20,
+    page: (p) => { pageReads++; return pages[p - 1] || []; },
+    body: (e) => { reads++; const x = byId[e.killmail_id]; return km(x.id, x.t, P(1, 1, 1), [], 1); } });
+  assert.deepStrictEqual(got.kms.map((k) => k.id), [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010]);
+  assert.strictEqual(got.capped, false);
+  assert.ok(reads < 140, 'read ' + reads + ' bodies');      // not all 601
+  assert.ok(pageReads <= 13);
+});
+
+test('collect stops when the pages run out first', async () => {
+  const got = await R.collect({ from: min(0), to: min(10), maxPages: 2,
+    page: () => [{ killmail_id: 1, zkb: {} }, { killmail_id: 2, zkb: {} }],
+    body: (e) => km(e.killmail_id, min(500), P(1, 1, 1), [], 1) });
+  assert.strictEqual(got.kms.length, 0);
+  assert.strictEqual(got.capped, true);
+  const none = await R.collect({ from: min(0), to: min(10), page: () => null, body: () => null });
+  assert.strictEqual(none.capped, true);
+});
+
+test('sides follow the game logs, and with no hint the busiest group starts side 0', () => {
+  assert.deepStrictEqual(R.sides(KMS, { us: [21] }).side, { a2: 0, a1: 1 });
+  assert.strictEqual(R.sides(KMS, { us: [21] }).us, 0);
+  assert.strictEqual(R.sides(KMS, { them: [11] }).us, 1);
+  assert.deepStrictEqual(R.sides(KMS, null).side, { a1: 0, a2: 1 });
+  assert.strictEqual(R.sides(KMS, null).us, -1);
+});
+
+test('the report: losses per side, ship tiles, minutes, the priciest loss and who won', () => {
+  const r = R.build(KMS, { us: [11] });
+  assert.strictEqual(r.us, 0);
+  assert.deepStrictEqual([r.sides[0].isk, r.sides[0].ships, r.sides[0].pods], [90e6, 1, 0]);
+  assert.deepStrictEqual([r.sides[1].isk, r.sides[1].ships, r.sides[1].pods], [600e6, 2, 1]);
+  assert.strictEqual(r.sides[0].pilots, 3);
+  assert.strictEqual(r.sides[1].pilots, 2);
+  assert.deepStrictEqual(r.sides[1].tiles.map((x) => [x.ship, x.lost]), [[24690, true], [24690, true]]);
+  assert.deepStrictEqual(r.sides[0].tiles.map((x) => [x.ship, x.c, x.lost]), [[11993, 13, true], [17738, 11, false], [17738, 12, false]]);
+  assert.deepStrictEqual(r.bins.map((b) => b.slice(0, 2)), [[0, 1], [0, 1], [0, 0], [1, 0]]);
+  assert.strictEqual(r.top.id, 1);
+  assert.strictEqual(r.win, 0);
+  assert.strictEqual(r.big, true);
+  assert.strictEqual(Math.round(r.ratio * 10) / 10, 6.7);
+  assert.strictEqual(r.ships, 3);
+});
+
+test('a victim with no character and a fight with nothing lost still build', () => {
+  const r = R.build([km(1, min(0), { c: 0, co: 30, al: 0, ship: 24690 }, [A(11, 1, 17738, true)], 5e6)], null);
+  assert.strictEqual(r.sides[0].ships + r.sides[1].ships, 1);
+  const empty = R.build([], null);
+  assert.strictEqual(empty.win, -1);
+  assert.strictEqual(empty.isk, 0);
+});
+
+test('the report page and its subtitles', () => {
+  const r = R.build(KMS, { us: [11] });
+  const o = { where: 'Jita', start: T0, secs: 240, w: 600, key: 'f:x', hold: [{ t: 5, from: 'pilot11', to: 'pilot21', fx: 'scram' }] };
+  const n = R.lines(api, r, o);
+  assert.strictEqual(n.title, 'rp.n.title(Jita|240s|3)');
+  assert.strictEqual(n.grid, 'rp.n.grid(1|1)');
+  assert.strictEqual(n.top, 'rp.n.top(pilot21|ship24690|300M)');
+  assert.strictEqual(n.hold, 'rp.n.hold(0:05|pilot11|pilot21|scram)');
+  assert.match(n.verdict, /^rp\.v\.big\(rp\.us\|6\.7\)$/);
+  assert.deepStrictEqual(R.scenes(api, r, o).map((s) => s.key), ['title', 'isk', 'grid', 'hold', 'top', 'verdict']);
+  const html = R.report(api, r, o);
+  assert.match(html, /data-rp-play="f:x"/);
+  assert.match(html, /rp-ship lost/);
+  assert.match(html, /href="#1"/);
+  assert.ok(!/undefined|NaN/.test(html), 'no undefined or NaN in the page');
+  assert.match(R.report(api, R.build([], null), { capped: true }), /rp\.tooMany/);
+  assert.match(R.report(api, R.build([], null), {}), /rp\.noKills/);
+});
+
+test('names from killmails are escaped', () => {
+  const r = R.build(KMS, { us: [11] });
+  const evil = Object.assign({}, api, { name: () => '<img src=x onerror=1>', group: () => '"><script>' });
+  const html = R.report(evil, r, { where: '<b>', start: T0, secs: 1, key: 'k"' });
+  assert.ok(!/<img src=x|<script>/.test(html));
+  assert.ok(!html.includes('<b><b>') && html.includes('&lt;b&gt;'));
+});
