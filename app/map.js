@@ -3820,6 +3820,7 @@
       return { t: (m.t - f.start) / 1000, from: m.dir === 'in' ? m.who : f.listener, to: m.dir === 'in' ? f.listener : m.who, fx: fxName(m.fx) };
     });
     return rep[key] = rep[key] || { o: { key: key, sys: f.sys, start: f.start, end: f.end, secs: f.secs, hold: hold,
+      ships: window.WCPvp.shipsOf([f]),
       us: uniqNames([f.listener].concat(f.mates)), usIds: f.charId ? [f.charId] : [], them: uniqNames(f.foes.filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
   }
   function battleRep(b) {
@@ -3828,6 +3829,7 @@
     var hold = (b.tackle || []).map(function (x) { return { t: (x.first - b.start) / 1000, from: x.name, to: x.on[0], fx: fxName(x.fx.scram ? 'scram' : 'point') }; })
       .sort(function (x, y) { return x.t - y.t; }).slice(0, 4);
     return rep[key] = rep[key] || { o: { key: key, sys: b.sys, start: b.start, end: b.end, secs: b.secs, hold: hold, us: uniqNames(us), usIds: (b.charIds || []).slice(),
+      ships: window.WCPvp.shipsOf(b.fights),
       them: uniqNames(b.targets.concat(b.sources).filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
   }
   function repApi() {
@@ -3847,7 +3849,7 @@
   }
   function repBox(st) {
     if (!window.WCPvpReport) return '';
-    if (st.r) return window.WCPvpReport.report(repApi(), st.r, repOpts(st));
+    if (st.r) return window.WCPvpReport.report(repApi(), st.r, repOpts(st)) + repDeepBox(st);
     var k = esc(st.o.key);
     if (st.busy) return '<div class="rp-go"><p class="note">' + esc(t('rp.loading')) + '</p></div>';
     if (st.needSys) return '<div class="rp-go rp-sys"><span class="note">' + esc(st.err) + '</span>' +
@@ -3906,6 +3908,37 @@
       });
     }, Promise.resolve()).then(function () { if (!all && err) throw err; return all; });
   }
+  // a ship's type id from the name a game log wrote (any client language); 0 when not a ship the map knows
+  var shipByName = null;
+  function shipId(name) {
+    if (!name || !window.WC_SHIPS) return 0;
+    if (!shipByName) {
+      shipByName = {};
+      window.WC_SHIPS.t.forEach(function (r) { r.slice(2).forEach(function (n) { if (n) shipByName[String(n).toLowerCase()] = r[0]; }); });
+    }
+    return shipByName[String(name).toLowerCase()] || 0;
+  }
+  // pilots the logs saw who are on none of the killmails (they lived and scored no kill): their corporation and
+  // alliance from ESI, so they join their side; ships from the log lines
+  function repExtra(o, byName, kms) {
+    var on = {}, list = [];
+    kms.forEach(function (k) { on[k.v.c] = 1; k.a.forEach(function (x) { on[x.c] = 1; }); });
+    function add(names, foe) {
+      names.forEach(function (n) {
+        var c = byName[String(n).toLowerCase()];
+        if (c && !on[c] && list.length < 300) { on[c] = 1; list.push({ c: c, name: (o.ships || {})[n] || '', foe: foe }); }
+      });
+    }
+    add(o.us, false); add(o.them, true);
+    if (!list.length) return Promise.resolve([]);
+    return affiliation(list.map(function (x) { return x.c; })).then(function (rs) {
+      var by = {};
+      (rs || []).forEach(function (a) { by[a.character_id] = a; });
+      return list.filter(function (x) { return by[x.c]; }).map(function (x) {
+        return { c: x.c, co: by[x.c].corporation_id || 0, al: by[x.c].alliance_id || 0, ship: shipId(x.name), name: x.name, foe: x.foe };
+      });
+    }, function () { return []; });
+  }
   function repRun(key) {
     var st = rep[key], P = window.WCPvpReport;
     if (!st || st.busy || !P) return;
@@ -3953,10 +3986,13 @@
           o.sysId = sid;
           // nothing found while some killmails couldn't be read is a failed read, not "no kills"
           if (!got.kms.length && got.failed) throw new Error('unread');
-          var r = P.build(got.kms, hint);
-          if (o.shared) r.us = -1;   // the sides stay as the sharer saw them, but "us" is not the reader
-          var place = sid === (i >= 0 ? S[i].id : named) && o.sys ? Promise.resolve(null) : repSysName(o, sid);
-          return Promise.all([loadShips().then(null, function () { return null; }), repNames(r), place]).then(function () { st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
+          return Promise.all([loadShips().then(null, function () { return null; }), repExtra(o, byName, got.kms)]).then(function (res) {
+            hint.extra = res[1];
+            var r = P.build(got.kms, hint);
+            if (o.shared) r.us = -1;   // the sides stay as the sharer saw them, but "us" is not the reader
+            var place = sid === (i >= 0 ? S[i].id : named) && o.sys ? Promise.resolve(null) : repSysName(o, sid);
+            return Promise.all([repNames(r), place]).then(function () { st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
+          });
         });
       });
     }).then(function () { st.busy = false; renderPvp(); }, function (e) {
@@ -3967,6 +4003,62 @@
       st.err = m === 'nosys' ? t('rp.noSys') : /HTTP (429|403)/.test(m) || (/waiting/.test(m) && zkWhy === 'limit') ? t('rp.zkLimit', mins) :
         /waiting|HTTP 5\d\d/.test(m) ? t('rp.zkBusy', mins) : m === 'unread' ? t('rp.unreadAll') :
         /^zKillboard: /.test(m) ? t('rp.zkSaid', m.replace(/^zKillboard: /, '').slice(0, 120)) : t('rp.fail');
+      renderPvp();
+    });
+  }
+  // ---- the opponents' own zKillboard records for the fight's time, ten at a time on a click ----
+  // killmails in the fight's system join the report; ones elsewhere (a chase, a second grid) are listed
+  var DEEP_MAX = 10;
+  function deepLeft(st) {
+    var done = st.deepDone || {};
+    return ((st.hint && st.hint.them) || []).filter(function (c, k, a) { return c && !done[c] && a.indexOf(c) === k; });
+  }
+  function repDeepBox(st) {
+    if (st.o.shared || !st.hint) return '';
+    var k = esc(st.o.key), left = deepLeft(st), h = '';
+    if (st.deepBusy) return '<div class="rp-go rp-deep"><p class="note">' + esc(t('rp.deepBusy')) + '</p></div>';
+    if (st.deepN) {
+      var where = (st.elsewhere || []).map(function (x) { return ext(relatedUrl({ sys: x.sys, first: st.o.start }), (x.name || '#' + x.sys) + ' ' + t('rp.kmN', x.n)); });
+      h += '<p class="note">' + esc(t('rp.deepDone', st.deepN, st.deepNew || 0)) + (where.length ? ' ' + esc(t('rp.elsewhere')) + ' ' + where.join(', ') : '') + '</p>';
+    }
+    if (st.deepErr) h += '<p class="note">' + esc(st.deepErr) + '</p>';
+    if (left.length) h += '<button type="button" class="rp-btn" data-rp-deep="' + k + '">' + esc(t('rp.deepGo', Math.min(DEEP_MAX, left.length))) + '</button>' +
+      '<span class="note">' + esc(t('rp.deepNote')) + '</span><span class="note rp-warn">' + esc(t('rp.zkWarn')) + '</span>';
+    return h ? '<div class="rp-go rp-deep">' + h + '</div>' : '';
+  }
+  function repDeep(key) {
+    var st = rep[key], P = window.WCPvpReport;
+    if (!st || !st.r || st.deepBusy || !P) return;
+    var ids = deepLeft(st).slice(0, DEEP_MAX), sid = st.o.sysId;
+    if (!ids.length) return;
+    st.deepBusy = true; st.deepErr = ''; renderPvp();
+    repChars(ids, st.win, Date.now()).then(function (got) {
+      st.deepDone = st.deepDone || {};
+      ids.forEach(function (c) { st.deepDone[c] = 1; });
+      st.deepN = (st.deepN || 0) + ids.length;
+      var had = {}, here = [], far = {};
+      st.got.kms.forEach(function (k) { had[k.id] = 1; });
+      ((got && got.kms) || []).forEach(function (k) {
+        if (k.sys === sid) { if (!had[k.id]) here.push(k); } else far[k.sys] = (far[k.sys] || 0) + 1;
+      });
+      st.deepNew = (st.deepNew || 0) + here.length;
+      var prev = {};
+      (st.elsewhere || []).forEach(function (x) { prev[x.sys] = x.n; });
+      Object.keys(far).forEach(function (s) { prev[s] = Math.max(prev[s] || 0, far[s]); });
+      var ids2 = Object.keys(prev).map(Number);
+      var names = ids2.length ? esiPost('/universe/names', ids2).then(function (rs) { return rs || []; }, function () { return []; }) : Promise.resolve([]);
+      if (here.length) st.got = P.merge(st.got, { kms: here });
+      var r = here.length ? P.build(st.got.kms, st.hint) : st.r;
+      return Promise.all([names, here.length ? repNames(r) : null]).then(function (res) {
+        var nm2 = {};
+        res[0].forEach(function (x) { nm2[x.id] = x.name; });
+        st.elsewhere = ids2.map(function (s) { return { sys: s, n: prev[s], name: nm2[s] || '' }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 6);
+        st.r = r;
+      });
+    }).then(function () { st.deepBusy = false; renderPvp(); }, function (e) {
+      var m = String((e && e.message) || e), mins = Math.max(1, Math.ceil((zkUntil - Date.now()) / 60000));
+      st.deepBusy = false;
+      st.deepErr = /HTTP (429|403)/.test(m) || (/waiting/.test(m) && zkWhy === 'limit') ? t('rp.zkLimit', mins) : /waiting|HTTP 5\d\d/.test(m) ? t('rp.zkBusy', mins) : t('rp.fail');
       renderPvp();
     });
   }
@@ -4074,6 +4166,8 @@
     $('pvpOut').addEventListener('click', function (e) {
       var go = e.target.closest('[data-rp-go]'), pl = e.target.closest('[data-rp-play]'), sh = e.target.closest('[data-rp-share]');
       if (go) { repRun(go.dataset.rpGo); return; }
+      var dp = e.target.closest('[data-rp-deep]');
+      if (dp) { repDeep(dp.dataset.rpDeep); return; }
       var sg = e.target.closest('[data-rp-sysgo]');
       if (sg) { repTypedSys(sg.dataset.rpSysgo); return; }
       if (e.target.closest('[data-rp-sys]')) return;

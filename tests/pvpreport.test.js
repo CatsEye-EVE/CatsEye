@@ -227,3 +227,20 @@ test('merge counts a killmail once and adds up the rest', () => {
   assert.deepStrictEqual(P.merge().kms, []);
   assert.strictEqual(P.merge(null, a).kms.length, 2);
 });
+
+test('build: pilots seen only in the logs join their side as survivors', () => {
+  const P = require('../app/pvpreport.js');
+  const kms = [{ id: 1, t: 1000, sys: 30000142, isk: 5e7, v: { c: 11, co: 100, al: 0, ship: 587 }, a: [{ c: 21, co: 200, al: 0, ship: 621, fb: true }] }];
+  const r = P.build(kms, { us: [21], them: [11], extra: [
+    { c: 12, co: 100, al: 0, ship: 0, name: 'Caracal', foe: true },
+    { c: 22, co: 999, al: 0, ship: 17738, name: 'Machariel', foe: false },
+    { c: 21, co: 200, al: 0, ship: 1, name: 'x', foe: false }] });
+  assert.strictEqual(r.us, 0);
+  const s0 = r.sides[0], s1 = r.sides[1];
+  assert.strictEqual(s1.pilots, 2, 'the logged opponent joins their corp on side 1');
+  assert.ok(s1.tiles.some((x) => x.c === 12 && x.log && x.shipName === 'Caracal' && !x.ship));
+  assert.ok(s0.tiles.some((x) => x.c === 22 && x.log && x.ship === 17738), 'an unknown corp goes with us when not a foe');
+  assert.strictEqual(s0.tiles.filter((x) => x.c === 21).length, 1, 'a pilot on a killmail is not added twice');
+  assert.strictEqual(s0.logOnly, 1);
+  assert.strictEqual(r.ships, 1, 'survivors add no losses');
+});

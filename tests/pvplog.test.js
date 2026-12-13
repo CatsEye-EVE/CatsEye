@@ -195,3 +195,10 @@ test('fleet: logs with no system join on time and shared opponents, and carry th
   const y = log('Yun', foes(1).concat([out(4, 40, 'Xia[BLU](Rifter)', 'Smartbomb')]));
   assert.strictEqual(P.fleet(fightsOf(x).concat(fightsOf(y))).length, 1, 'three shared opponents outweigh a stray hit');
 });
+
+test('shipsOf: the ship each pilot flew, from the log lines', () => {
+  const a = log('Ann', [out(0, 100, 'Bob[BAD](Rifter)', 'Gun'), repBy(2, 50, 'Lou[GOOD](Guardian)'), inc(3, 10, 'Bob[BAD](Slasher)', 'Gun')]);
+  const m = P.shipsOf(fightsOf(a));
+  assert.strictEqual(m.Bob, 'Rifter', 'the first ship seen');
+  assert.strictEqual(m.Lou, 'Guardian');
+});

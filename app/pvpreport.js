@@ -218,6 +218,19 @@
         if (ap && a.ship && !isPod(a.ship)) ap.ships[a.ship] = (ap.ships[a.ship] || 0) + 1;
       });
     });
+    // pilots the game logs saw who are on no killmail (they lived and got no kill): {c, co, al, ship, name, foe}
+    var logged = {};
+    (hint && hint.extra || []).forEach(function (x) {
+      if (!x || !x.c) return;
+      var known = S[0].pilots[x.c] || S[1].pilots[x.c];
+      if (known) return;
+      var s = sd.side[group(x)];
+      if (s == null) s = sd.us >= 0 ? (x.foe ? 1 - sd.us : sd.us) : (x.foe ? 1 : 0);
+      var p = pilot(s, x);
+      if (!p) return;
+      p.log = { ship: +x.ship || 0, name: x.name || '' };
+      logged[x.c] = 1;
+    });
     var sides2 = S.map(function (side) {
       var pilots = Object.keys(side.pilots).map(function (c) { return side.pilots[c]; });
       var tiles = side.lost.map(function (k) { return { ship: k.v.ship, c: k.v.c, lost: true, t: k.t, isk: k.isk, id: k.id }; });
@@ -225,13 +238,15 @@
         if (p.lost) return;
         var ships = Object.keys(p.ships).sort(function (a, b) { return p.ships[b] - p.ships[a] || a - b; });
         if (ships.length) tiles.push({ ship: +ships[0], c: p.c, lost: false });
+        else if (p.log) tiles.push({ ship: p.log.ship, shipName: p.log.name, c: p.c, lost: false, log: true });
       });
       tiles.sort(function (a, b) { return (b.lost - a.lost) || (a.lost ? a.t - b.t : a.ship - b.ship || a.c - b.c); });
       var groups = Object.keys(side.groups).map(function (g) {
         var x = side.groups[g];
         return { al: x.al, co: x.co, pilots: Object.keys(x.pilots).length, lost: x.lost, isk: x.isk };
       }).sort(function (a, b) { return b.pilots - a.pilots || b.isk - a.isk || (a.al || a.co) - (b.al || b.co); });
-      return { isk: side.isk, ships: side.ships, pods: side.pods, pilots: pilots.length, groups: groups, tiles: tiles };
+      return { isk: side.isk, ships: side.ships, pods: side.pods, pilots: pilots.length, groups: groups, tiles: tiles,
+        logOnly: pilots.filter(function (p) { return logged[p.c]; }).length };
     });
     var t0 = used.length ? Math.floor(used[0].t / 60000) * 60000 : 0, bins = [];
     used.forEach(function (k) {
@@ -320,10 +335,12 @@
       var s = r.sides[k], tiles = s.tiles.slice(0, TILE_MAX);
       return '<div class="rp-col s' + k + '"><div class="rp-col-h">' + a.esc(sideName(a, r, k)) + ' <span class="note">' + a.esc(a.t('rp.gridN', s.pilots, s.ships)) + '</span></div>' +
         '<div class="rp-ships">' + tiles.map(function (x) {
-          var tip = a.ship(x.ship) + (x.c ? ' · ' + a.name(x.c) : '') + (x.lost ? ' · ' + a.isk(x.isk) + ' · ' + a.clock(x.t) : '');
-          var body = img('types/' + (+x.ship) + '/icon', 64, 'rp-ico', '') + (x.lost ? '<i class="rp-x" aria-hidden="true"></i>' : '');
+          var sn = x.ship ? a.ship(x.ship) : x.shipName || '?';
+          var tip = sn + (x.c ? ' · ' + a.name(x.c) : '') + (x.lost ? ' · ' + a.isk(x.isk) + ' · ' + a.clock(x.t) : '') + (x.log ? ' · ' + a.t('rp.logOnly') : '');
+          var body = x.ship ? img('types/' + (+x.ship) + '/icon', 64, 'rp-ico', '') : '<span class="rp-ico rp-noico">' + a.esc(sn.slice(0, 3)) + '</span>';
+          body += x.lost ? '<i class="rp-x" aria-hidden="true"></i>' : '';
           return x.lost ? a.km(x.id, '<span class="rp-ship lost" data-t="' + x.t + '" title="' + a.esc(tip) + '">' + body + '</span>')
-            : '<span class="rp-ship" title="' + a.esc(tip) + '">' + body + '</span>';
+            : '<span class="rp-ship' + (x.log ? ' log' : '') + '" title="' + a.esc(tip) + '">' + body + '</span>';
         }).join('') + (s.tiles.length > TILE_MAX ? '<span class="rp-more">+' + (s.tiles.length - TILE_MAX) + '</span>' : '') + '</div></div>';
     }).join('') + '</div>';
   }
@@ -456,7 +473,7 @@
       });
     }
     var want = {}, cols = [0, 1].map(function (k) { return r.sides[k].tiles.slice(0, PIC_TILES); });
-    cols.forEach(function (l) { l.forEach(function (x) { want['types/' + (+x.ship) + '/icon?size=64'] = 1; }); });
+    cols.forEach(function (l) { l.forEach(function (x) { if (x.ship) want['types/' + (+x.ship) + '/icon?size=64'] = 1; }); });
     [0, 1].forEach(function (k) { var g = r.sides[k].groups[0]; if (g && (g.al || g.co)) want[logoPath(g)] = 1; });
     var keys = Object.keys(want);
     return Promise.all(keys.map(load)).then(function (ims) {
@@ -517,7 +534,7 @@
           var X = X0 + (i % per) * (S + G), Y = 364 + Math.floor(i / per) * (S + G), im = got['types/' + (+t.ship) + '/icon?size=64'];
           box(X, Y, S, S, 4, CARD.bg2);
           if (im) { x.globalAlpha = t.lost ? 0.45 : 1; x.drawImage(im, X, Y, S, S); x.globalAlpha = 1; }
-          else txt(a.ship(t.ship).slice(0, 3), X + S / 2, Y + S / 2 + 6, 14, CARD.muted, { align: 'center', max: S - 4 });
+          else txt((t.ship ? a.ship(t.ship) : t.shipName || '?').slice(0, 3), X + S / 2, Y + S / 2 + 6, 14, CARD.muted, { align: 'center', max: S - 4 });
           if (t.lost) {
             x.strokeStyle = CARD.s1; x.lineWidth = 2;
             x.strokeRect(X + 1, Y + 1, S - 2, S - 2);

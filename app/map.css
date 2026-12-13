@@ -2555,3 +2555,6 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .as-go:hover, .as-go:focus-visible { color: var(--ink); border-color: var(--accent); }
 .app.v-mkt .as-go { color: var(--text); }
 @media (max-width: 860px) { .as-go { order: 3; flex: none; height: 28px; padding: 0 9px; font-size: calc(12px * var(--fz)); } .app.v-page .as-go { display: none; } }
+.rp-ship.log { opacity: .8; outline: 1px dashed var(--line2); outline-offset: -1px; }
+.rp-noico { display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--muted); background: var(--sunk); }
+.rp-deep { margin-top: 8px; }

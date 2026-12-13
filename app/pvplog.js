@@ -712,6 +712,18 @@
       .sort(function (a, b) { return b.on.length - a.on.length || b.n - a.n || a.first - b.first; }) };
   }
 
-  return { fleet: fleet, parse: parse, parseLine: parseLine, plain: plain, fights: fights, who: who, demote: demote, playerNames: playerNames, isNpcName: isNpcName, parseFileName: parseFileName,
+  /* the ship each pilot flew, from every line that names them in these fights' logs: {name: ship} */
+  function shipsOf(fights) {
+    var out = {};
+    (fights || []).forEach(function (f) {
+      (f.events || []).forEach(function (e) {
+        if (!e.who) return;
+        var p = who(e.who);
+        if (p.player && p.ship && !out[p.name]) out[p.name] = p.ship;
+      });
+    });
+    return out;
+  }
+  return { shipsOf: shipsOf, fleet: fleet, parse: parse, parseLine: parseLine, plain: plain, fights: fights, who: who, demote: demote, playerNames: playerNames, isNpcName: isNpcName, parseFileName: parseFileName,
     decode: decode, quality: function (l) { return (LANG[l] || LANG.en).q.slice(); }, LANGS: ORDER, GAP: GAP, BIN: BIN, MISS: MISS, SLACK: SLACK };
 });
