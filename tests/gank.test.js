@@ -104,3 +104,39 @@ test('a freighter with 5B in the hold is a target in 0.5', () => {
   const empty = G.assess(T, p, gk, () => 1e6, 0);
   assert.strictEqual(empty.bands[0].verdict, 'low');
 });
+
+test('abyssal modules count as the T2 module of their kind, Pyfa mutation blocks are skipped', () => {
+  const p = G.parseFit('[Vargur, test]\nAbyssal Damage Control\nAbyssal Gyrostabilizer [1]\nAbyssal Shield Extender\n\n' +
+    '[1] Gyrostabilizer II\n  Unstable Gyrostabilizer Mutaplasmid\n  damageMultiplier 1.13, speed 0.89\n', lookup);
+  assert.deepStrictEqual(p.mods.map((m) => [m.type, !!m.aby]), [[lookup('Damage Control II'), true], [lookup('Gyrostabilizer II'), true]]);
+  assert.deepStrictEqual(p.unknown, ['Abyssal Shield Extender']);
+  const w = G.worth(p, () => 1e6);
+  assert.strictEqual(w.aby, 2);
+  assert.strictEqual(w.mods, 0);
+  // the abyssal damage control still counts toward the tank
+  close(tankOf('[Obelisk, x]\nAbyssal Damage Control\n').h.res[0], 0.402);
+});
+
+test('security status: loss per attack and the tags that win it back', () => {
+  close(G.secLoss(0, 1.0), 0.25);
+  close(G.secLoss(0, 0.5), 0.125);
+  close(G.secLoss(-5, 0.5), 0.0625);
+  close(G.secCost(0, 0.5, 30e6), 7.5e6);
+  assert.strictEqual(G.secCost(0, 0.5, null), null);
+  assert.deepStrictEqual(G.TAGS.map((x) => x.type), [lookup('Clone Soldier Negotiator Tag'), lookup('Clone Soldier Transporter Tag'),
+    lookup('Clone Soldier Recruiter Tag'), lookup('Clone Soldier Trainer Tag')]);
+});
+
+test('security repair is added to every band and can make a gank not pay', () => {
+  const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\n', lookup), price = (x) => 1e6;
+  const g = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const plain = G.assess(T, p, g, price, 300e6, null), sec = G.assess(T, p, g, price, 300e6, { start: 0, tagPrice: 30e6 });
+  sec.bands.forEach((b, i) => {
+    const o = b.best;
+    close(o.cost, o.ships + o.sec);
+    close(o.sec, o.n * G.secCost(0, +b.k, 30e6));
+    assert.ok(o.cost >= plain.bands[i].best.cost);
+  });
+  const none = G.assess(T, p, g, price, 300e6, { start: 0, tagPrice: null });
+  assert.strictEqual(none.bands[0].best.cost, null);
+});
