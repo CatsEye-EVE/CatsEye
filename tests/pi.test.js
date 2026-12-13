@@ -36,7 +36,7 @@ test('one P2 product: revenue, inputs, customs', () => {
   assert.strictEqual(qty, 5); assert.strictEqual(cycle, 3600); assert.strictEqual(inputs.length, 2);
   const prices = { [out]: { sell: 10000, buy: 9000 } };
   inputs.forEach(([id]) => { prices[id] = { sell: 500, buy: 450 }; });
-  const cfg = Object.assign({}, pi.DEF, { zone: 'pc', owner: 10, sell: 'sell', mats: 'buy', nFac: 10, ic: 5 });
+  const cfg = Object.assign({}, pi.DEF, { zone: 'pc', owner: 10, sell: 'sell', mats: 'buy', nFac: 10, ic: 5, from: 1 });
   const fee = { tax: 0.05, broker: 0.02 };
   const r = pi.row(out, prices, cfg, fee);
   near(r.revenue, 10000 * 5 * 0.93);
@@ -47,10 +47,20 @@ test('one P2 product: revenue, inputs, customs', () => {
   near(r.margin, 1300 / 50000);
   near(r.perDay, 1300 * 10 * 6 * 24);
   assert.strictEqual(r.missing, false);
-  // own inputs: no price, customs out of the planet they came from and into this one
-  const own = pi.row(out, prices, Object.assign({}, cfg, { mats: 'own' }), fee);
+  near(r.units, 5 * 10 * 6 * 24);
+  // made from mined P0: no input price, the P1 pays customs out of its planet and into this one
+  const own = pi.row(out, prices, Object.assign({}, cfg, { from: 0 }), fee);
+  assert.strictEqual(own.from, 0);
   near(own.cost, 0);
   near(own.tax, 3600 + 2 * 40 * 400 * 0.1 * 1.5);
+  // the planets also run the P1 step, so fewer P2 a day
+  const p1h = inputs.reduce((h, [id, q]) => {
+    const rr = pi.RECIPES.find((x) => x[0] === id);
+    return h + rr[3].reduce((a, x) => a + x[1], 0) * (q / 5) / rr[1] / cfg.p0;
+  }, 0);
+  near(pi.planetHours(out, 1, Object.assign({}, cfg, { from: 0 })), 1 / 5 / 10 + p1h);
+  near(own.units, 6 * 24 / (1 / 5 / 10 + p1h));
+  near(own.perDay, own.unit * own.units);
   // selling into buy orders: no broker fee
   near(pi.row(out, prices, Object.assign({}, cfg, { sell: 'buy' }), fee).revenue, 9000 * 5 * 0.95);
   // a missing price is flagged and sorted last
@@ -60,6 +70,35 @@ test('one P2 product: revenue, inputs, customs', () => {
   assert.strictEqual(list[list.length - 1].missing, true);
 });
 
+test('starting tier is kept below the product', () => {
+  const p1 = pi.ITEMS.find((i) => i[1] === 1)[0], p4 = pi.ITEMS.find((i) => i[1] === 4)[0];
+  assert.strictEqual(pi.fromFor(p1, { from: 3 }), 0);
+  assert.strictEqual(pi.fromFor(p4, { from: 3 }), 3);
+  assert.strictEqual(pi.fromFor(p4, { from: 9 }), 3);
+  assert.strictEqual(pi.fromFor(p4, { from: -2 }), 0);
+});
+
+test('material list down to P0, with volumes', () => {
+  const p4 = pi.RECIPES.find((r) => pi.ITEMS.find((i) => i[0] === r[0])[1] === 4)[0];
+  const root = pi.tree(p4, 1, 0);
+  assert.strictEqual(root.how, 'make');
+  near(root.vol, pi.VOL[4]);
+  const sums = pi.totals(root);
+  assert.deepStrictEqual(Object.keys(sums).sort(), ['0', '1', '2', '3']);
+  Object.keys(sums).forEach((k) => near(sums[k].vol, sums[k].qty * pi.VOL[k]));
+  let leaves = 0;
+  (function walk(n) { if (!n.kids.length && n !== root) { leaves++; assert.ok(n.how === 'mine' || n.tier === 0 && false || n.how === 'buy'); } n.kids.forEach(walk); })(root);
+  assert.ok(leaves > 0);
+  // buying the P3: the list stops there
+  const bought = pi.tree(p4, 1, 3);
+  bought.kids.forEach((k) => { assert.strictEqual(k.kids.length, 0); if (k.tier === 3) assert.strictEqual(k.how, 'buy'); });
+  assert.ok(!pi.totals(bought)[0] || bought.kids.some((k) => k.tier === 1));
+  // the amounts the list is shown for
+  const cfg = Object.assign({}, pi.DEF, { tb: 'one' });
+  assert.strictEqual(pi.treeQty(p4, cfg), 1);
+  near(pi.treeQty(p4, Object.assign({}, cfg, { tb: 'day' })), pi.unitsPerDay(p4, cfg));
+});
+
 test('skills from the ESI answer', () => {
   const body = { skills: [{ skill_id: 2505, active_skill_level: 4, trained_skill_level: 5 }, { skill_id: 2495, active_skill_level: 3 }, { skill_id: 16622, trained_skill_level: 2 }] };
   assert.deepStrictEqual(pi.skillLevels(body), { cc: 4, ic: 3, cce: 0, acc: 2, br: 0 });
@@ -67,7 +106,9 @@ test('skills from the ESI answer', () => {
 });
 
 test('saved settings are checked', () => {
-  const c = pi.readCfg({ zone: 'moon', tier: 9, owner: 500, cc: 7, pads: -1, p0: 'a', sell: 'buy', char: 'x' });
+  const c = pi.readCfg({ zone: 'moon', tier: 9, owner: 500, cc: 7, pads: -1, p0: 'a', sell: 'buy', char: 'x', mats: 'own', from: 7 });
+  assert.strictEqual(c.mats, 'buy'); assert.strictEqual(c.from, 3);
+  assert.strictEqual(pi.readCfg({}).from, 0);
   assert.strictEqual(c.zone, 'hs'); assert.strictEqual(c.tier, pi.DEF.tier); assert.strictEqual(c.owner, 100);
   assert.strictEqual(c.cc, 5); assert.strictEqual(c.pads, 0); assert.strictEqual(c.p0, pi.DEF.p0);
   assert.strictEqual(c.sell, 'buy'); assert.strictEqual(c.char, 0);
@@ -93,7 +134,7 @@ test('recipe data holds together', () => {
 test('every text the page uses is in app/i18n.js', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'pi.js'), 'utf8');
   const keys = new Set((src.match(/t\('(pi\.[\w.]+|util\.pi)'/g) || []).map((m) => m.slice(3, -1)));
-  (src.match(/'pi\.(sellS|sellB|matsB|matsO|matsOwn|zoneHs|zonePc|zoneNpc|skillsOk|skillsBad|skillsWait)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
+  (src.match(/'pi\.(sellS|sellB|matsB|matsO|tagMine|tagBuy|zoneHs|zonePc|zoneNpc|skillsOk|skillsBad|skillsWait)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
   Object.keys(pi.PLANETS).forEach((p) => keys.add('pi.pl.' + p));
   assert.ok(keys.size > 30);
   keys.delete('pi.pl.');   // t('pi.pl.' + planet), added above
