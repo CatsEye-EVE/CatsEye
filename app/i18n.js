@@ -1210,7 +1210,7 @@
     'ch.cBox': ['여러 항성계 한꺼번에 고르기', 'Pick several systems at once', 'Выбрать несколько систем сразу', '複数の星系をまとめて選ぶ', 'Mehrere Systeme auf einmal wählen', 'Elegir varios sistemas a la vez', 'Choisir plusieurs systèmes d’un coup'],
     'ch.cBoxAdd': ['지금 고른 것에 더 고르기', 'Add to the pick', 'Добавить к выбранным', '今の選択に追加', 'Zur Auswahl hinzufügen', 'Añadir a los elegidos', 'Ajouter à la sélection'],
     'ch.cMenu': ['메뉴 열기', 'Open the menu', 'Открыть меню', 'メニューを開く', 'Menü öffnen', 'Abrir el menú', 'Ouvrir le menu'],
-    'ch.cAddHere': ['그 자리에 항성계 추가', 'Add a system there', 'Добавить туда систему', 'そこに星系を追加', 'Dort ein System hinzufügen', 'Añadir ahí un sistema', 'Y ajouter un système'],
+    'ch.cBoardMenu': ['항성계 추가 · 고른 것 삭제', 'Add a system, or delete the pick', 'Добавить систему или удалить выбранное', '星系を追加・選んだものを削除', 'System hinzufügen oder Auswahl löschen', 'Añadir un sistema o eliminar lo elegido', 'Ajouter un système ou supprimer la sélection'],
     'ch.cZoom': ['확대·축소', 'Zoom in and out', 'Приблизить и отдалить', '拡大・縮小', 'Zoomen', 'Acercar y alejar', 'Zoom avant et arrière'],
     'ch.cDel': ['고른 것 삭제 (고정한 곳은 남음)', 'Delete the pick (locked ones stay)', 'Удалить выбранное (закреплённые остаются)', '選んだものを削除(固定は残る)', 'Auswahl löschen (fixierte bleiben)', 'Eliminar lo elegido (los fijados se quedan)', 'Supprimer la sélection (les verrouillés restent)'],
     'ch.cAll': ['전체 고르기', 'Pick all', 'Выбрать всё', 'すべて選ぶ', 'Alle wählen', 'Elegir todos', 'Tout choisir'],

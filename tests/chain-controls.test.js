@@ -7,7 +7,7 @@ const T = require('../app/i18n.js');
 const { read } = require('./helpers.js');
 
 const LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
-const tIn = (i) => (k) => { assert.ok(Array.isArray(T[k]), 'missing text ' + k); return T[k][i]; };
+const tIn = (i) => (k, ...a) => { assert.ok(Array.isArray(T[k]), 'missing text ' + k); return T[k][i].replace(/\{(\d)\}/g, (m, n) => a[n]); };
 
 test('every row has its keys and text in all seven languages', () => {
   LANGS.forEach((lang, i) => {
@@ -26,7 +26,7 @@ test('the mouse list teaches Shift-drag, right-click to add, Delete and undo', (
   const rows = chain.ctlRows('mouse', false, tIn(0));
   const has = (keys, what) => rows.some((r) => r.keys.join('+') === keys && r.what === what);
   assert.ok(has('Shift+빈 곳 끌기', '여러 항성계 한꺼번에 고르기'));
-  assert.ok(has('빈 곳 우클릭', '그 자리에 항성계 추가'));
+  assert.ok(has('빈 곳 우클릭', '항성계 추가 · 고른 것 삭제'));
   assert.ok(has('Delete', '고른 것 삭제 (고정한 곳은 남음)'));
   assert.ok(has('Ctrl+Z', '되돌리기'));
 });
@@ -52,4 +52,19 @@ test('the side panel uses the controls card instead of the long paragraphs', () 
   assert.doesNotMatch(src, /'ch\.pickHelp'|'ch\.pick'\)/);
   assert.ok(!('ch.pick' in T) && !('ch.pickHelp' in T));
   assert.match(read('app/map.css'), /\.ch-ctl \{/);
+});
+
+test('the empty-board menu offers "Delete N" for the picked systems, counting only unlocked ones', () => {
+  const ko = tIn(0);
+  const sys = (s, lk) => ({ s, lk: lk ? 1 : 0 });
+  assert.deepStrictEqual(chain.boardItems([], false, ko), [], 'nothing picked: only the add box');
+  const seven = [1, 2, 3, 4, 5, 6, 7].map((s) => sys(s));
+  assert.deepStrictEqual(chain.boardItems(seven, true, ko), [0, ['delpick', '7곳 삭제'], ['unpick', '선택 풀기']]);
+  assert.deepStrictEqual(chain.boardItems([sys(1), sys(2), sys(3), sys(4, true)], true, ko)[1], ['delpick', '3곳 삭제']);
+  assert.deepStrictEqual(chain.boardItems([sys(9)], false, ko), [0, ['delpick', '1곳 삭제']], 'one system selected');
+  assert.deepStrictEqual(chain.boardItems([sys(1, true), sys(2, true)], true, ko), [0, ['unpick', '선택 풀기']], 'all locked: no delete');
+  assert.deepStrictEqual(chain.boardItems(seven, true, tIn(1))[1], ['delpick', 'Delete 7']);
+  const src = read('app/chain.js');
+  assert.match(src, /items = boardItems\(picked\(\)\.map\(node\)\.filter\(Boolean\), multi\.length > 1, t\)/);
+  assert.match(src, /if \(a === 'delpick'\) \{ removeMany\(picked\(\)\); return; \}/);
 });

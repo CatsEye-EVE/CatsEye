@@ -864,10 +864,10 @@
   // a row is [keys, what it does]; a key is an i18n key or the key's own name. 'mod' is Ctrl, or Cmd on a Mac.
   var CTL = {
     mouse: [[['ch.kClick'], 'ch.cOpen'], [['ch.kDrag'], 'ch.cPan'], [['ch.kShift', 'ch.kDrag'], 'ch.cBox'], [['mod', 'ch.kDrag'], 'ch.cBoxAdd'],
-      [['ch.kRight'], 'ch.cMenu'], [['ch.kRightEmpty'], 'ch.cAddHere'], [['ch.kCtrl', 'ch.kWheel'], 'ch.cZoom'],
+      [['ch.kRight'], 'ch.cMenu'], [['ch.kRightEmpty'], 'ch.cBoardMenu'], [['ch.kCtrl', 'ch.kWheel'], 'ch.cZoom'],
       [['ch.kDel'], 'ch.cDel'], [['mod', 'Z'], 'ch.undo'], [['mod', 'A'], 'ch.cAll']],
     touch: [[['ch.kTap'], 'ch.cOpen'], [['ch.kDrag'], 'ch.cPan'], [['ch.kHold'], 'ch.cMenu'], [['ch.kHoldDrag'], 'ch.cBox'], [['ch.kPinch'], 'ch.cZoom']],
-    multi: [[['ch.kDragSys'], 'ch.cMove'], [['ch.kShift', 'ch.kClick'], 'ch.cToggle'], [['ch.kDel'], 'ch.cDel'], [['mod', 'Z'], 'ch.undo'], [['Esc'], 'ch.unpick']],
+    multi: [[['ch.kDragSys'], 'ch.cMove'], [['ch.kShift', 'ch.kClick'], 'ch.cToggle'], [['ch.kDel'], 'ch.cDel'], [['ch.kRightEmpty'], 'ch.cDel'], [['mod', 'Z'], 'ch.undo'], [['Esc'], 'ch.unpick']],
     multiTouch: [[['ch.kDragSys'], 'ch.cMove']]
   };
   function ctlRows(kind, mac, t) {
@@ -933,6 +933,7 @@
       head = '<div class="ch-mh">' + esc(t('ch.addHere')) + '</div><form class="ch-madd" id="chMenuAdd">' +
         '<input id="chMenuIn" list="chMenuList" autocomplete="off" spellcheck="false" placeholder="' + esc(t('ch.addPh')) + '" aria-label="' + esc(t('ch.addPh')) + '">' +
         '<datalist id="chMenuList"></datalist><button type="submit">' + esc(t('ch.add')) + '</button></form>';
+      items = boardItems(picked().map(node).filter(Boolean), multi.length > 1, t);   // with systems picked: delete them from here too
     } else {
       var l = link(what.id);
       if (!l) return;
@@ -951,6 +952,13 @@
     m.style.left = bd.scrollLeft + Math.max(4, Math.min(x - b.left, bd.clientWidth - w - 4)) + 'px';
     m.style.top = bd.scrollTop + Math.max(4, Math.min(y - b.top, bd.clientHeight - h - 4)) + 'px';
     (what.k === 'b' ? $('chMenuIn') : m.querySelector('button')).focus({ preventScroll: true });
+  }
+  // the empty-board menu's lines under the add box: "Delete 7" for the picked systems (locked ones are not counted), and unpick
+  function boardItems(list, several, t) {
+    var free = list.filter(function (o) { return !o.lk; }).length, out = [];
+    if (free) out.push(['delpick', t('ch.delSel', free)]);
+    if (several) out.push(['unpick', t('ch.unpick')]);
+    return out.length ? [0].concat(out) : [];
   }
   function boardAt(cx, cy) { var w = worldPt(cx, cy); return { k: 'b', x: w.x, y: w.y }; }
   // the menu's box on the empty board: add the typed system at the clicked spot; one already in the chain is shown where it is
@@ -988,6 +996,7 @@
     if (a === 'unpick') { multi = []; render(); return; }
     if (a === 'lockall' || a === 'unlockall') { multi.map(node).forEach(function (o) { if (o) o.lk = a === 'lockall' ? 1 : 0; }); store(); render(); return; }
     if (a === 'delsel') { removeMany(multi); return; }
+    if (a === 'delpick') { removeMany(picked()); return; }
     what = what || sel;
     if (!what) return;
     var n = what.k === 'n' ? node(what.id) : null, l = what.k === 'l' ? link(what.id) : null;
@@ -1633,7 +1642,7 @@
     label: function (id) { return label(+id); },
     // pure helpers for the tests
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
-    mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows,
+    mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems,
     NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCChain;
