@@ -54,10 +54,12 @@
     return { id: id, name: String(c.name || id), scp: [].concat(c.scp || []), exp: (+c.exp || 0) * 1000 };
   }
 
-  function timed(p, ms) {
+  // ac: an AbortController for the request, stopped when time runs out so a dropped request does not stay open
+  function timed(p, ms, ac) {
     var timer;
-    return Promise.race([p, new Promise(function (_, no) { timer = setTimeout(function () { no(new Error('timeout')); }, ms || TIMEOUT_MS); })])
-      .then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
+    return Promise.race([p, new Promise(function (_, no) {
+      timer = setTimeout(function () { if (ac) { try { ac.abort(); } catch (e) { /* done */ } } no(new Error('timeout')); }, ms || TIMEOUT_MS);
+    })]).then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
   }
   function post(path, form) {
     var body = Object.keys(form).map(function (k) { return k + '=' + encodeURIComponent(form[k]); }).join('&');
@@ -195,7 +197,9 @@
         // no-store: the answer is the character's own data, and this file keeps its own copy and ETag (above). The
         // browser's cache (the desktop app keeps one on disk) must never answer for ESI: an answer stored there, a
         // refusal (401) included, would come back for that page on every later try, through a new token or login
-        return timed(fetch(url, { method: method, headers: h, cache: 'no-store' }), opt.timeout);
+        var ac = typeof AbortController === 'function' ? new AbortController() : null, o = { method: method, headers: h, cache: 'no-store' };
+        if (ac) o.signal = ac.signal;
+        return timed(fetch(url, o), opt.timeout, ac);
       }).then(function (r) {
         // a refused token is renewed and the read tried once more, unless a read running alongside has already renewed
         // it. One renewed in the last minute is not renewed again: ESI refused something else, and the caller decides
@@ -205,9 +209,11 @@
           if (!tok[id] || tok[id].at !== used) return go(true);
         }
         var exp = Date.parse(r.headers.get('expires') || '') || Date.now() + 30000, pages = +r.headers.get('x-pages') || 1;
-        if (r.status === 304 && hit) { hit.expires = exp; return { body: hit.body, expires: exp, pages: hit.pages }; }
+        // ESI's rate limit: tokens left in this route's 15-minute bucket (a refusal costs 5, an answer 2); null when not shown
+        var lh = r.headers.get('x-ratelimit-remaining'), left = lh == null || lh === '' ? null : +lh;
+        if (r.status === 304 && hit) { hit.expires = exp; return { body: hit.body, expires: exp, pages: hit.pages, left: left }; }
         if (!r.ok) {
-          var e = new Error('ESI ' + r.status); e.status = r.status;
+          var e = new Error('ESI ' + r.status); e.status = r.status; e.left = left;
           // how long ESI asks us to hold off (Retry-After, or the error limit's reset when few errors are left)
           var ra = +r.headers.get('retry-after') || 0, left = r.headers.get('x-esi-error-limit-remain'), reset = +r.headers.get('x-esi-error-limit-reset') || 0;
           e.wait = Math.max(ra, left != null && +left < 20 ? reset : 0) * 1000;
@@ -215,10 +221,10 @@
           return r.text().then(function (x) { try { x = JSON.parse(x).error || x; } catch (er) { /* plain text */ } e.detail = String(x || '').slice(0, 120); },
             function () { /* no body */ }).then(function () { throw e; });
         }
-        if (r.status === 204) return { body: null, expires: exp, pages: 1 };
+        if (r.status === 204) return { body: null, expires: exp, pages: 1, left: left };
         return r.json().then(function (body) {
           if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp, pages: pages };
-          return { body: body, expires: exp, pages: pages };
+          return { body: body, expires: exp, pages: pages, left: left };
         });
       });
     };

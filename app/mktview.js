@@ -715,6 +715,7 @@
 
   // while a list loads: the pages read so far, and once it runs long or ESI had to be asked again, a note that we keep waiting
   var asWaitT = 0;
+  function asClock(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function asLoadingHtml(title) { return asHead(title, t('mkt.loading')) + '<p class="mnote" id="asSlow" hidden>' + esc(t('as.slow')) + '</p><span id="asLoading" hidden></span>'; }
   function asWait(job) {
     clearInterval(asWaitT);
@@ -722,7 +723,9 @@
     asWaitT = setInterval(function () {
       var p = window.WCAssets.progress ? window.WCAssets.progress(job) : null, sub = document.querySelector('#mmain .msub'), n = $('asSlow');
       if (tok !== st.token || !p || !sub || !$('asLoading')) { clearInterval(asWaitT); return; }
-      sub.textContent = t('mkt.loading') + (p.total > 1 ? ' · ' + t('as.prog', Math.min(p.done, p.total), p.total) : '') + (p.late > 0 ? ' · ' + t('as.late', p.late) : '');
+      sub.textContent = t('mkt.loading') + (p.total > 1 ? ' · ' + t('as.prog', Math.min(p.done, p.total), p.total) : '') + (p.late > 0 ? ' · ' + t('as.late', p.late) : '') +
+        // why it is taking long: ESI asked us to wait (counted down), or ESI's last refusal
+        (p.wait > 0 ? ' · ' + t('as.hold', asClock(p.wait)) : p.why ? ' · ' + t('as.why', p.why) : '');
       if (n) n.hidden = !(p.retry || p.ms > 15000);
     }, 1000);
   }

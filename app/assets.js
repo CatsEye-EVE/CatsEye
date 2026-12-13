@@ -21,7 +21,8 @@
   var RETRY_LATE = [10000, 30000, 60000], LATE_GAP = 5000;
   var api = null, subs = [], last = null, run = null, runKey = '', wal = null, walRun = null, walKey = '';
   var prices = null, pricesAt = 0, priceReq = null, nameOf = {}, nameReq = null, con = null, conRun = null, conKey = '', conItems = {};
-  var prog = {};   // job ('assets', 'contracts') -> {total, done, retry, late, since}: pages read so far, for the loading line
+  var prog = {};   // job ('assets', 'contracts') -> {total, done, retry, late, since, why, hold}: pages read so far, ESI's last
+                   // refusal and until when ESI asked us to wait, for the loading line
 
   function sso() { return api && api.sso ? api.sso() : null; }
   function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
@@ -39,20 +40,43 @@
     for (var j = 0; j < Math.min(n, jobs.length); j++) w.push(next());
     return Promise.all(w).then(function () { return out; });
   }
-  function progNew(job) { prog[job] = { total: 0, done: 0, retry: 0, late: 0, since: Date.now() }; }
+  function progNew(job) { prog[job] = { total: 0, done: 0, retry: 0, late: 0, since: Date.now(), why: '', hold: 0 }; }
   function pause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  // ESI's rate limit (429, or 420 from the older error limit): the route's bucket for this character is empty, and asking
+  // again before ESI's Retry-After only gets more refusals. Every read of that list waits until then (hold), the wait
+  // does not use up a try, and the loading line counts it down. When the wait is not readable: 1, 2, 4... minutes
+  var HOLD_MIN = 60e3, HOLD_MAX = 16 * 60e3, HELD_MAX = 20 * 60e3, LEFT_LOW = 30, RETRY_401 = 2;
+  var hold = {};   // 'character id + path' -> time before which no read of that list goes out
+  function holdKey(id, path) { return id + ' ' + String(path).split('?')[0]; }
+  function gate(key) { var w = (hold[key] || 0) - Date.now(); return w > 0 ? pause(w).then(function () { return gate(key); }) : Promise.resolve(); }
   // one ESI read, tried again after a server error, a timeout or a lost connection. ESI builds a large asset list
-  // slowly, so a page may take up to PAGE_MS and is tried five more times over about a minute, longer when ESI says
-  // when to come back (Retry-After, or the error limit's reset when few errors are left). ESI also refuses a good
-  // token now and then on some pages of a large list (401 even with a token just renewed), so that is waited out
-  // the same way. late: the second try of a page that failed all that, with longer waits
+  // slowly, so a page may take up to PAGE_MS and is tried five more times over about a minute. ESI also refuses a
+  // good token now and then on some pages of a large list (401 even with a token just renewed); each refusal costs
+  // 5 of the bucket's tokens, so a 401 is tried twice more only (once on the late try), and not at all once the
+  // bucket runs low. late: the second try of a page that failed all that, with longer waits
   function again(A, path, id, job, late) {
-    var k = 0, R = late ? RETRY_LATE : RETRY;
+    var k = 0, k401 = 0, n429 = 0, held = 0, R = late ? RETRY_LATE : RETRY, key = holdKey(id, path);
+    function note(f) { if (job && prog[job]) f(prog[job]); }
     function go() {
-      return A.esi(path, { char: id, timeout: PAGE_MS }).catch(function (e) {
-        var st = e && e.status, soft = !st || st >= 500 || st === 420 || st === 429 || st === 401;
-        if (!soft || (e && e.message === 'login') || k >= R.length) throw e;
-        if (job && prog[job]) prog[job].retry++;
+      return gate(key).then(function () { return A.esi(path, { char: id, timeout: PAGE_MS }); }).catch(function (e) {
+        var st = e && e.status;
+        if (e && e.message === 'login') throw e;
+        note(function (P) { P.why = why(e); });
+        if (st === 429 || st === 420) {
+          var w = Math.min(HOLD_MAX, (+e.wait || 0) > 0 ? +e.wait + 1000 : HOLD_MIN * Math.pow(2, n429));
+          n429++;
+          if (held + w > HELD_MAX) throw e;
+          held += w;
+          var until = Date.now() + w;
+          if (!(hold[key] > until)) hold[key] = until;
+          note(function (P) { P.retry++; if (!(P.hold > hold[key])) P.hold = hold[key]; });
+          return go();
+        }
+        var soft = !st || st >= 500 || st === 401;
+        if (!soft || k >= R.length) throw e;
+        if (st === 401 && (k401 >= (late ? 1 : RETRY_401) || (e.left != null && e.left < LEFT_LOW))) throw e;
+        if (st === 401) k401++;
+        note(function (P) { P.retry++; });
         return pause(Math.min(WAIT_MAX, Math.max(R[k++], +(e && e.wait) || 0))).then(go);
       });
     }
@@ -381,7 +405,10 @@
   root.WCAssets = {
     SCOPES: SCOPES, CON_SCOPE: CON_SCOPE, PAGES_MAX: PAGES_MAX, init: init, load: load, key: function () { var A = sso(); return A ? idsKey(A) : ''; }, wallet: wallet, names: names, missing: missing, grant: grant,
     contracts: contracts, contractItems: contractItems, grantContracts: grantContracts,
-    progress: function (job) { var p = prog[job]; return p ? { total: p.total, done: p.done, retry: p.retry, late: p.late, ms: Date.now() - p.since } : null; },
+    progress: function (job) {
+      var p = prog[job];
+      return p ? { total: p.total, done: p.done, retry: p.retry, late: p.late, ms: Date.now() - p.since, why: p.why || '', wait: Math.max(0, (p.hold || 0) - Date.now()) } : null;
+    },
     last: function () { return fresh(last) ? last : null; }, structName: structName,
     on: function (f) { subs.push(f); },
     gather: gather, finish: finish, placeKind: placeKind
