@@ -61,6 +61,76 @@
     return { path: path, legs: legs, jumps: path.length - 1 + extra, whJumps: whJumps, risky: risky, key: path.join(',') };
   }
 
-  root.WCRoute = { isHigh: isHigh, heapPush: heapPush, heapPop: heapPop, findRoute: findRoute };
+  /* "Home": from where the character is to their home system, which may be in wormhole space.
+     o = {from, home: system ids, kspace(id) -> true when the map has the system (stargates),
+          gate(a, b) -> gate jumps or null, links: [{a, b, sa, sb}] the wormhole chain's links}
+     Returns {kind: 'here'} | {kind: 'gate'} (both on the map: the normal route search does it)
+       | {kind: 'chain', wh: [[id, sig]...]} (all through the chain)
+       | {kind: 'in', exit, gate, wh} (stargates to the chain's exit, then wormholes home)
+       | {kind: 'out', exit, gate, wh} (wormholes out to an exit, then stargates home) | {kind: 'none'}
+     wh lists the systems in order, each with the signature to warp to there (or ''). */
+  function homePlan(o) {
+    var from = +o.from, home = +o.home;
+    if (!from || !home) return { kind: 'none' };
+    if (from === home) return { kind: 'here' };
+    var ks = function (id) { return !!o.kspace(id); };
+    if (ks(from) && ks(home)) return { kind: 'gate' };
+    var adj = {};
+    (o.links || []).forEach(function (l) {
+      (adj[l.a] = adj[l.a] || []).push([l.b, l.sa || '', l.sb || '']); (adj[l.b] = adj[l.b] || []).push([l.a, l.sb || '', l.sa || '']);
+    });
+    // breadth first from one end: steps, and for each system where it came from with the signatures on both sides
+    function walk(src) {
+      var prev = {}, d = {}, q = [src];
+      d[src] = 0;
+      for (var i = 0; i < q.length; i++) {
+        var u = q[i];
+        (adj[u] || []).forEach(function (e) { if (d[e[0]] == null) { d[e[0]] = d[u] + 1; prev[e[0]] = [u, e[1], e[2]]; q.push(e[0]); } });
+      }
+      return { d: d, prev: prev };
+    }
+    // from dst back to the walk's start, each system with the signature that leads on toward the start
+    function back(w, dst) {
+      var out = [], v = dst;
+      while (w.prev[v]) { out.push([v, w.prev[v][2]]); v = w.prev[v][0]; }
+      out.push([v, '']);
+      return out;
+    }
+    // from the walk's start out to dst, each system with the signature that leads on toward dst
+    function forth(w, dst) {
+      var out = [[dst, '']], v = dst;
+      while (w.prev[v]) { out.unshift([w.prev[v][0], w.prev[v][1]]); v = w.prev[v][0]; }
+      return out;
+    }
+    var wh = walk(home), best = null;
+    if (wh.d[from] != null) return { kind: 'chain', wh: back(wh, from) };
+    if (ks(from)) {   // in New Eden: stargates to the exit that makes the whole way shortest
+      Object.keys(wh.d).forEach(function (k) {
+        var x = +k;
+        if (x === home || !ks(x)) return;
+        var g = o.gate(from, x);
+        if (g == null) return;
+        var tot = g + wh.d[x];
+        if (!best || tot < best.tot || (tot === best.tot && wh.d[x] < wh.d[best.exit])) best = { tot: tot, exit: x, gate: g };
+      });
+      return best ? { kind: 'in', exit: best.exit, gate: best.gate, wh: back(wh, best.exit) } : { kind: 'none' };
+    }
+    var me = walk(from);   // in wormhole space, away from home's chain: out to New Eden, stargates, and in again when home is a hole
+    var ins = ks(home) ? [home] : Object.keys(wh.d).map(Number).filter(function (y) { return y !== home && ks(y); });
+    Object.keys(me.d).forEach(function (k) {
+      var x = +k;
+      if (!ks(x)) return;
+      ins.forEach(function (y) {
+        var g = o.gate(x, y);
+        if (g == null) return;
+        var tot = me.d[x] + g + (wh.d[y] || 0);
+        if (!best || tot < best.tot || (tot === best.tot && me.d[x] + (wh.d[y] || 0) < best.holes)) best = { tot: tot, holes: me.d[x] + (wh.d[y] || 0), exit: x, entry: y, gate: g };
+      });
+    });
+    if (best && !ks(home)) return { kind: 'both', exit: best.exit, entry: best.entry, gate: best.gate, out: forth(me, best.exit), wh: back(wh, best.entry) };
+    return best ? { kind: 'out', exit: best.exit, gate: best.gate, wh: forth(me, best.exit) } : { kind: 'none' };
+  }
+
+  root.WCRoute = { isHigh: isHigh, heapPush: heapPush, heapPop: heapPop, findRoute: findRoute, homePlan: homePlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCRoute;
 })(typeof window !== 'undefined' ? window : globalThis);
