@@ -7,7 +7,7 @@ name: "Ship sprites"
 # site under ships/. Runs when the client changes (checked daily) or the drawing changes.
 on:
   push:
-    branches: [main, feat/real-hulls]   # feat/real-hulls: trial runs before main (taken out before merging)
+    branches: [main]
     paths:
       - 'tools/ships/**'
       - '.github/workflows/ships.yml'
