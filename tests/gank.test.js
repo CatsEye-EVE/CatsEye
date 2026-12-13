@@ -140,3 +140,18 @@ test('security repair is added to every band and can make a gank not pay', () =>
   const none = G.assess(T, p, g, price, 300e6, { start: 0, tagPrice: null });
   assert.strictEqual(none.bands[0].best.cost, null);
 });
+
+test('gank ships: artillery picks the ammo for the weakest resist, Coercer shoots EM and thermal', () => {
+  const gk = G.PRESETS.map((p) => G.gankerOf(T, p, lookup)).filter(Boolean);
+  assert.deepStrictEqual(gk.map((g) => g.key), ['cat', 'thr', 'tor', 'coe', 'tal']);
+  const tor = gk.find((g) => g.key === 'tor'), coe = gk.find((g) => g.key === 'coe');
+  assert.strictEqual(tor.variants.length, 4);
+  assert.ok(coe.gun.volley[0] > 0 && coe.gun.volley[1] > 0 && coe.gun.volley[2] === 0 && coe.gun.volley[3] === 0);
+  // a hull tank with a thermal hole: every pick must kill in no more volleys than the first ammo would
+  const p = G.parseFit('[Bustard, x]\nLarge Shield Extender II\nLarge Shield Extender II\nEM Shield Hardener II\nThermal Shield Hardener II\nDamage Control II', lookup);
+  const r = G.assess(T, p, gk, () => 1e6, 0, null);
+  const rt = r.gankers.find((g) => g.key === 'tor');
+  assert.ok(rt.kill <= G.volleysToKill(G.calc(T, p).tank, tor.variants[0].gun.volley) + 1e-9);
+  assert.notStrictEqual(rt.ammo, lookup('Republic Fleet EMP L'));
+  assert.strictEqual(r.gankers.find((g) => g.key === 'cat').ammo, lookup('Void S'));
+});
