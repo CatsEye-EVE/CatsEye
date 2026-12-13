@@ -24,23 +24,9 @@ jobs:
       - name: Install converter
         working-directory: holo
         run: node --version && npm ci
-      - name: Hull names for Rifter, Basilisk, Nighthawk
-        id: hulls
-        working-directory: holo
-        run: |
-          cat > /tmp/names.mjs <<'JS'
-          import { hullTypes, readHullTables } from '${{ github.workspace }}/holo/pipeline/client.mjs';
-          const t = await readHullTables();
-          const m = new Map(hullTypes(t));
-          const ids = [587, 11985, 22470];
-          const names = ids.map((id) => m.get(id)).filter(Boolean);
-          console.error(ids.map((id) => id + '=' + m.get(id)).join(' '));
-          console.log(names.join(','));
-          JS
-          echo "only=$(node /tmp/names.mjs)" >> "$GITHUB_OUTPUT"
       - name: Convert
         working-directory: holo
-        run: node pipeline/build.mjs --out ../out --only "${{ steps.hulls.outputs.only }}"
+        run: node pipeline/build.mjs --out ../out --only mf4_t1,cc1_t2a,cbc2_t2   # Rifter, Basilisk, Nighthawk
       - name: Encrypt
         run: |
           cat > pub.pem <<'KEY'
