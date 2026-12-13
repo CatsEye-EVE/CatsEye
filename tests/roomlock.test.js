@@ -133,3 +133,84 @@ test('token with alg none or unknown key id is refused', async () => {
   const t = await token(kp, 'RS256', claims());
   await assert.rejects(R.checkToken(t, { keys: [Object.assign({}, kp.jwk, { kid: 'other' })] }, { clientId: 'cid123', now: NOW, seen: {} }), /token/);
 });
+
+// ---------- member chains: only a member the owner vouched for (directly or through members) can stand in the lobby ----------
+const W = (id) => ({ id, name: 'P' + id, corp: 98000001, ally: 0 });
+
+test('member chain: owner to A to B checks, and gives B\'s key and character', async () => {
+  const o = await R.newSigner(), a = await R.newSigner(), b = await R.newSigner();
+  const c = await code(o);
+  const ca = await R.issue(o, c, 3, a.pub, W(1));
+  const cb = await R.issue(a, c, 3, b.pub, W(2));
+  const leaf = await R.checkCerts(c, o.pub, 3, [ca, cb]);
+  assert.strictEqual(leaf.sp, b.pub);
+  assert.strictEqual(leaf.w.id, 2);
+  assert.strictEqual(leaf.n, 2);
+  assert.strictEqual((await R.checkCerts(c, o.pub, 3, [ca])).sp, a.pub);
+});
+
+test('member chain: other epoch, other room, changed character, wrong root or broken link fail', async () => {
+  const o = await R.newSigner(), a = await R.newSigner(), b = await R.newSigner(), x = await R.newSigner();
+  const c = await code(o), c2 = await code(x);
+  const ca = await R.issue(o, c, 3, a.pub, W(1));
+  const cb = await R.issue(a, c, 3, b.pub, W(2));
+  assert.strictEqual(await R.checkCerts(c, o.pub, 4, [ca]), null, 'a chain is for one epoch');
+  assert.strictEqual(await R.checkCerts(c2, o.pub, 3, [ca]), null, 'and for one room');
+  assert.strictEqual(await R.checkCerts(c, o.pub, 3, [Object.assign({}, ca, { w: W(99) })]), null, 'the character is signed');
+  assert.strictEqual(await R.checkCerts(c, o.pub, 3, [Object.assign({}, ca, { w: Object.assign(W(1), { extra: 1 }) })]), null);
+  assert.strictEqual(await R.checkCerts(c, x.pub, 3, [ca]), null, 'must start at the owner');
+  assert.strictEqual(await R.checkCerts(c, o.pub, 3, [cb]), null, 'B alone is not vouched for by the owner');
+  const self = await R.issue(x, c, 3, x.pub, W(7));
+  assert.strictEqual(await R.checkCerts(c, o.pub, 3, [ca, self]), null, 'a stranger cannot hang itself on a chain');
+  assert.strictEqual(await R.checkCerts(c, o.pub, 3, []), null);
+  assert.strictEqual(await R.checkCerts(c, o.pub, 3, null), null);
+});
+
+test('member chain: longer than the limit is refused', async () => {
+  const o = await R.newSigner();
+  const c = await code(o);
+  let prev = o, cc = [];
+  for (let i = 0; i <= R.MAX_CERTS; i++) {
+    const k = await R.newSigner();
+    cc.push(await R.issue(prev, c, 0, k.pub, W(i + 1)));
+    prev = k;
+  }
+  assert.strictEqual(await R.checkCerts(c, o.pub, 0, cc.slice(0, R.MAX_CERTS)) !== null, true);
+  assert.strictEqual(await R.checkCerts(c, o.pub, 0, cc), null);
+});
+
+test('lobby beacon: someone with the code cannot swap in their own box key (relay of a knocker\'s login)', async () => {
+  const o = await R.newSigner(), m = await R.newSigner(), evil = await R.newSigner();
+  const c = await code(o);
+  const real = await R.newDh(), mine = await R.newDh();
+  const cc = [await R.issue(o, c, 5, m.pub, W(10))];
+  const ds = await R.signDp(m, c, 5, real.pub);
+  // the real member's beacon checks
+  assert.deepStrictEqual((await R.checkMember(c, o.pub, 5, cc, m.pub, real.pub, ds)).w.id, 10);
+  // copied chain and signature, attacker's box key: refused
+  assert.strictEqual(await R.checkMember(c, o.pub, 5, cc, m.pub, mine.pub, ds), null);
+  // attacker signs its own box key with its own key on the member's chain: refused
+  const eds = await R.signDp(evil, c, 5, mine.pub);
+  assert.strictEqual(await R.checkMember(c, o.pub, 5, cc, evil.pub, mine.pub, eds), null);
+  // attacker makes its own chain: not from the owner, refused
+  const ecc = [await R.issue(evil, c, 5, evil.pub, W(10))];
+  assert.strictEqual(await R.checkMember(c, o.pub, 5, ecc, evil.pub, mine.pub, eds), null);
+  // an old epoch's signature does not carry over
+  assert.strictEqual(await R.checkMember(c, o.pub, 6, cc, m.pub, real.pub, ds), null);
+});
+
+test('draw.js: beacons and hellos are checked against member chains, not taken at their word', () => {
+  const { read } = require('./helpers');
+  const src = read('app/draw.js');
+  const fn = (name) => { const i = src.indexOf('function ' + name + '('); return src.slice(i, src.indexOf('\n  }\n', i)); };
+  assert.match(fn('beacon'), /checkMember\(/, 'a beacon\'s box key must be signed by a vouched member');
+  assert.match(fn('lockPeer'), /checkMember\(/, 'a hello\'s box key and character come from its chain');
+  assert.doesNotMatch(fn('lockPeer'), /m\.w\b/, 'the character a hello claims for itself is not used');
+  assert.doesNotMatch(fn('hiMsg'), /m\.w\s*=/);
+  assert.match(fn('admit'), /R\.issue\(/, 'whoever lets someone in vouches for their key');
+  assert.match(fn('admit'), /L\.dsE !== L\.e/, 'only a member with a chain lets anyone in');
+  assert.match(fn('knock'), /sp: L\.sg\.pub/);
+  assert.match(fn('admitted'), /m\.dp !== L\.knockDp/, 'the answer must come from the member that was asked');
+  assert.match(fn('rotate'), /R\.issue\(/, 'a key change gives each member a fresh chain from the owner');
+  assert.match(fn('audit'), /x\.p\.pe === L\.e/, 'only members with a checked chain for this epoch count');
+});

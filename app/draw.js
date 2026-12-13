@@ -624,7 +624,8 @@
   function hiMsg(r, first) {
     var m = { k: 'hi', n: r.me.n, c: r.me.c };
     if (first) m.first = true;
-    if (r.lk && r.lk.key) { m.dp = r.lk.dh.pub; m.sp = r.lk.sg ? r.lk.sg.pub : ''; if (r.lk.w) m.w = r.lk.w; }
+    var L = r.lk;
+    if (L && L.key) { m.dp = L.dh.pub; m.sp = L.sg ? L.sg.pub : ''; if (L.dsE === L.e && L.cc) { m.cc = L.cc; m.ds = L.ds; } }
     return m;
   }
   function handle(m) {
@@ -637,7 +638,7 @@
     if (m.k === 'hi') {
       p.n = String(m.n || '?').replace(/[\u0000-\u001f]/g, '').slice(0, 24) || '?';
       p.c = okColor(m.c) || p.c;
-      if (r.lk) lockPeer(p, m);
+      if (r.lk) lockPeer(r, p, m);
       if (m.first) offerState(m.u);
       // answer a newcomer right away so their list fills
       if (fresh || m.first) setTimeout(function () { if (room === r) send(hiMsg(r)); }, 80 + Math.random() * 400);
@@ -694,13 +695,14 @@
   function canLock() { return !!(RL() && pass()); }
   function lockState(code) {
     return { c10: code.slice(1), st: 'need', key: null, rk: '', e: -1, es: null, ch: null, owner: '', list: null, s: null, sg: null, w: null,
+      cc: null, ds: '', dsE: -1, knockDp: '',
       dh: null, beacons: {}, tried: {}, seen: {}, why: '', busy: false, knocks: {}, knockN: 0, knockT: 0, stale: 0, note: '' };
   }
   function locks() { var v = api.load('roomLocks', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
   function lockSave(r) {
     var L = r.lk, all = locks();
     if (!L.rk) return;
-    all[r.code] = { rk: L.rk, e: L.e, es: L.es, ch: L.ch, s: L.s, sg: L.sg ? L.sg.jwk : null, w: L.w, t: Date.now() };
+    all[r.code] = { rk: L.rk, e: L.e, es: L.es, ch: L.ch, s: L.s, sg: L.sg ? L.sg.jwk : null, w: L.w, cc: L.cc, t: Date.now() };
     var keys = Object.keys(all).sort(function (a, b) { return (all[b].t || 0) - (all[a].t || 0); }).slice(0, LOCKS_MAX), out = {};
     keys.forEach(function (k) { out[k] = all[k]; });
     api.save('roomLocks', out);
@@ -712,7 +714,13 @@
     return RL().newDh().then(function (dh) {
       L.dh = dh;
       if (!x || !x.rk) return null;
-      return Promise.all([x.sg ? RL().signerFrom(x.sg) : null, adopt(r, x)]).then(function (y) { L.sg = y[0]; if (y[1]) L.w = x.w || null; });
+      return Promise.all([x.sg ? RL().signerFrom(x.sg) : null, adopt(r, x)]).then(function (y) {
+        L.sg = y[0];
+        if (!y[1]) return;
+        L.w = x.w || null; L.cc = Array.isArray(x.cc) ? x.cc : null;
+        // a member kept from before member chains (3.14.0 and older) has none: it knocks again
+        return lockProve(r).then(function (ok) { if (!ok) { dropKey(L); lockForget(r.code); } });
+      });
     }).catch(function () { /* start over: knock again */ });
   }
   // takes {rk, e, es, ch, s} when the chain, the list and the epoch all check; resolves true or false
@@ -734,6 +742,27 @@
     }).catch(function () { return false; });
   }
   function isOwner(L) { return !!(L && L.sg && L.owner && L.sg.pub === L.owner); }
+  // this browser's proof for the epoch: its member chain (the owner signs its own) and its signature over its box key.
+  // resolves true when the chain leads from the owner to this browser's signing key
+  function lockProve(r) {
+    var L = r.lk, R = RL(), e = L.e;
+    if (!L.key || !L.sg || !L.dh) return Promise.resolve(false);
+    var mine = isOwner(L) && L.w ? R.issue(L.sg, L.c10, e, L.sg.pub, L.w).then(function (c) { return [c]; }) : Promise.resolve(L.cc);
+    return mine.then(function (cc) {
+      return R.checkCerts(L.c10, L.owner, e, cc).then(function (leaf) {
+        if (!leaf || leaf.sp !== L.sg.pub) return false;
+        return R.signDp(L.sg, L.c10, e, L.dh.pub).then(function (ds) {
+          if (L.e !== e) return false;
+          L.cc = cc; L.ds = ds; L.dsE = e; L.w = leaf.w;
+          return true;
+        });
+      });
+    }).catch(function () { return false; });
+  }
+  function dropKey(L) {
+    L.key = null; L.rk = ''; L.cc = null; L.ds = ''; L.dsE = -1;
+    L.st = pass() && pass().current() ? 'wait' : 'need';
+  }
   function lockLive(r) {
     var L = r.lk;
     if (L.key) { send(hiMsg(r, !r.gotState)); lockBeat(r); }
@@ -744,16 +773,26 @@
   }
   function lockBeat(r) {
     var L = r.lk;
-    if (L.key && L.es) sendLobby({ k: 'lk', dp: L.dh.pub, ch: L.ch, es: L.es });
+    // only a member with a checked chain says it is inside (a chain at its longest cannot let anyone else in)
+    if (L.key && L.es && L.dsE === L.e && L.cc && L.cc.length < RL().MAX_CERTS) {
+      sendLobby({ k: 'lk', dp: L.dh.pub, ch: L.ch, es: L.es, sp: L.sg.pub, cc: L.cc, ds: L.ds });
+    }
     else if (L.st === 'wait') sendLobby({ k: 'kh' });
   }
-  function lockPeer(p, m) {
-    if (typeof m.dp === 'string' && m.dp.length < 200) p.dp = m.dp;
-    if (typeof m.sp === 'string' && m.sp.length < 200) p.sp = m.sp;
-    var w = m.w;
-    if (w && typeof w === 'object' && w.id > 0) {
-      p.w = { id: +w.id, name: String(w.name || w.id).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40), corp: +w.corp || 0, ally: +w.ally || 0 };
-    }
+  // a member's hello: its box key, signing key and character count only when its member chain checks (the character
+  // comes from the chain, never from what the hello says about itself)
+  function lockPeer(r, p, m) {
+    var L = r.lk;
+    if (!L.key || typeof m.dp !== 'string' || typeof m.sp !== 'string' || typeof m.ds !== 'string' || !Array.isArray(m.cc)) return;
+    var e = L.e, id = e + '|' + m.dp + '|' + m.sp + '|' + m.ds + '|' + JSON.stringify(m.cc);
+    if (p.pid === id || id.length > 8000) return;
+    p.pid = id; p.pend = true;
+    RL().checkMember(L.c10, L.owner, e, m.cc, m.sp, m.dp, m.ds).then(function (ok) {
+      if (room !== r || p.pid !== id) return;
+      p.pend = false;
+      if (ok) { p.dp = m.dp; p.sp = m.sp; p.w = ok.w; p.pe = e; } else { p.dp = ''; p.sp = ''; p.w = null; p.pe = -1; }
+      renderRoom();
+    });
   }
   function okU(m, r) { return m && typeof m === 'object' && typeof m.u === 'string' && m.u.length <= 20 && m.u !== r.me.u; }
   function lobbyMsg(m) {
@@ -767,17 +806,21 @@
     else if (m.k === 'kn') refused(r, m);
     else if (m.k === 'rk') rotated(r, m);
   }
-  // a member says it is inside: its chain must hash to the code and its epoch must carry the owner's signature
+  // a member says it is inside: its owner chain must hash to the code, its epoch must carry the owner's signature and
+  // its box key must be signed by a key the owner vouched for (directly or through the members who let it in), so a
+  // stranger with the code cannot put up a box key of their own and catch a knocker's login
   function beacon(r, m) {
     var L = r.lk, R = RL();
-    if (typeof m.dp !== 'string' || m.dp.length > 200 || !m.es || typeof m.es.e !== 'number') return;
+    if (typeof m.dp !== 'string' || m.dp.length > 200 || !m.es || typeof m.es.e !== 'number' || !Array.isArray(m.ch)) return;
+    if (typeof m.sp !== 'string' || typeof m.ds !== 'string' || !Array.isArray(m.cc)) return;
     var b = L.beacons[m.u];
     if (b && b.dp === m.dp && b.e === m.es.e) { b.t = Date.now(); return; }
     R.checkChain(L.c10, m.ch).then(function (owner) {
-      return R.verify(owner, { room: L.c10, e: m.es.e, rid: m.es.rid }, m.es.sig);
-    }).then(function (ok) {
-      if (!ok || room !== r) return;
-      L.beacons[m.u] = { dp: m.dp, e: m.es.e, t: Date.now() };
+      return Promise.all([R.verify(owner, { room: L.c10, e: m.es.e, rid: m.es.rid }, m.es.sig),
+        R.checkMember(L.c10, owner, m.es.e, m.cc, m.sp, m.dp, m.ds)]);
+    }).then(function (y) {
+      if (!y[0] || !y[1] || room !== r) return;
+      L.beacons[m.u] = { dp: m.dp, e: m.es.e, h: m.ch.length, n: y[1].n, t: Date.now() };
       if (L.key && m.es.e > L.e) {   // the owner changed the key while this browser was away: knock again
         L.key = null; L.rk = ''; L.st = 'wait'; L.tried = {}; renderRoom(); renderBar();
       }
@@ -788,17 +831,22 @@
     var L = r.lk, P = pass();
     if (L.busy || L.key) return;
     if (!P || !P.current()) { L.st = 'need'; renderRoom(); return; }
-    var now = Date.now(), best = null, top = -1;
+    var now = Date.now(), best = null, top = null;
     Object.keys(L.beacons).forEach(function (u) {
       var b = L.beacons[u];
       if (now - b.t > PEER_TTL * 2 || L.tried[u]) return;
-      if (b.e > top || (b.e === top && Math.random() < 0.5)) { top = b.e; best = u; }
+      var d = !top ? 1 : (b.h - top.h) || (b.e - top.e) || (top.n - b.n);
+      if (d > 0 || (d === 0 && Math.random() < 0.5)) { top = b; best = u; }
     });
     if (!best) { L.st = L.why ? 'refused' : 'wait'; renderRoom(); return; }
     L.busy = true; L.st = 'knock'; L.tried[best] = 1; renderRoom();
     var b = L.beacons[best];
-    P.token().then(function (jwt) {
-      return RL().box(L.dh, b.dp, { jwt: jwt });
+    L.knockDp = b.dp;
+    (L.sg ? Promise.resolve(L.sg) : RL().newSigner()).then(function (sg) {
+      L.sg = sg;
+      return P.token();
+    }).then(function (jwt) {
+      return RL().box(L.dh, b.dp, { jwt: jwt, sp: L.sg.pub });
     }).then(function (bx) {
       if (room !== r) return;
       sendLobby({ k: 'kq', to: best, dp: L.dh.pub, box: bx });
@@ -812,18 +860,22 @@
       renderRoom();
     });
   }
-  // a member's answer: the room key, checked like a saved one
+  // a member's answer: the room key, checked like a saved one, and a member chain for this browser's signing key
   function admitted(r, m) {
     var L = r.lk;
-    if (L.key || typeof m.dp !== 'string') return;
+    if (L.key || !L.sg || typeof m.dp !== 'string' || m.dp !== L.knockDp) return;
     RL().unbox(L.dh, m.dp, m.box).then(function (x) {
       return adopt(r, x).then(function (ok) {
         if (!ok || room !== r) return;
-        clearTimeout(L.timer); L.busy = false;
         var me = pass() && pass().current();
-        L.w = x.w && me && x.w.id === me.id ? x.w : null;
-        return (L.sg ? Promise.resolve(L.sg) : RL().newSigner()).then(function (sg) {
-          L.sg = sg; lockSave(r);
+        L.cc = Array.isArray(x.cc) ? x.cc : null; L.w = null;
+        return lockProve(r).then(function (proven) {
+          if (room !== r) return;
+          clearTimeout(L.timer); L.busy = false;
+          if (!proven || !me || !L.w || L.w.id !== me.id) {   // no chain for this browser: ask the next member
+            dropKey(L); L.why = 'check'; knock(r); return;
+          }
+          lockSave(r);
           r.gotState = false;
           send(hiMsg(r, true)); lockBeat(r);
           renderRoom(); renderBar(); emitRoom();
@@ -834,19 +886,22 @@
   function refused(r, m) {
     var L = r.lk;
     if (L.key || L.st !== 'knock') return;
-    L.why = ['no', 'token', 'old', 'check'].indexOf(m.why) >= 0 ? m.why : 'check';
+    L.why = ['no', 'token', 'old', 'check', 'ver'].indexOf(m.why) >= 0 ? m.why : 'check';
     clearTimeout(L.timer); L.busy = false;
     knock(r);   // the next member, or refused when everyone was asked
   }
   // a member checks a knock: CCP's signature on the login, the character's corporation and alliance, the list
   function admit(r, m) {
     var L = r.lk, R = RL(), now = Date.now();
-    if (!L.key || typeof m.dp !== 'string' || typeof m.box !== 'string' || m.box.length > 8000) return;
+    if (!L.key || L.dsE !== L.e || !L.cc || L.cc.length >= R.MAX_CERTS) return;   // only a member with a chain lets anyone in
+    if (typeof m.dp !== 'string' || typeof m.box !== 'string' || m.box.length > 8000) return;
     if (now - L.knockT > 60e3) { L.knockT = now; L.knockN = 0; }
     if (++L.knockN > 20 || now - (L.knocks[m.u] || 0) < 4000) return;   // a flood of knocks costs ESI calls
     L.knocks[m.u] = now;
-    var who = null;
+    var who = null, sp = '';
     R.unbox(L.dh, m.dp, m.box).then(function (x) {
+      if (!x || typeof x.sp !== 'string' || x.sp.length > 200) throw new Error('ver');   // an app from before member chains
+      sp = x.sp;
       return R.jwks().catch(function () { throw new Error('check'); }).then(function (keys) {
         return R.checkToken(x.jwt, keys, { clientId: window.WCSSO.CLIENT_ID, seen: L.seen });
       });
@@ -858,11 +913,13 @@
       if (!a) throw new Error('check');
       if (!R.allowed(L.list, a)) throw new Error('no');
       var w = { id: who.id, name: who.name, corp: a.corporation_id || 0, ally: a.alliance_id || 0 };
-      return R.box(L.dh, m.dp, { rk: L.rk, e: L.e, es: L.es, ch: L.ch, s: L.s, w: w }).then(function (bx) {
+      return R.issue(L.sg, L.c10, L.e, sp, w).then(function (cert) {
+        return R.box(L.dh, m.dp, { rk: L.rk, e: L.e, es: L.es, ch: L.ch, s: L.s, cc: L.cc.concat([cert]) });
+      }).then(function (bx) {
         if (room === r) sendLobby({ k: 'kr', to: m.u, dp: L.dh.pub, box: bx });
       });
     }).catch(function (e) {
-      var why = e && /^(no|token|old|used|check)$/.test(e.message) ? e.message : null;
+      var why = e && /^(no|token|old|used|check|ver)$/.test(e.message) ? e.message : null;
       if (why === 'used') why = 'old';
       if (why && room === r) sendLobby({ k: 'kn', to: m.u, why: why });
     });
@@ -873,7 +930,14 @@
     if (typeof m.dp !== 'string' || !L.dh) return;
     RL().unbox(L.dh, m.dp, m.box).then(function (x) {
       if (typeof x.e !== 'number' || x.e <= L.e) return;
-      return adopt(r, x).then(function (ok) { if (ok && room === r) { lockSave(r); renderRoom(); renderBar(); } });
+      return adopt(r, x).then(function (ok) {
+        if (!ok || room !== r) return;
+        L.cc = Array.isArray(x.cc) ? x.cc : null;
+        return lockProve(r).then(function () {
+          if (room !== r) return;
+          lockSave(r); send(hiMsg(r)); lockBeat(r); renderRoom(); renderBar();
+        });
+      });
     }, function () { /* not ours */ });
   }
   // a new list or a new owner, sent inside the room
@@ -883,9 +947,11 @@
     R.checkChain(L.c10, m.ch).then(function (owner) {
       return (m.k === 'ls' ? R.checkList(L.c10, owner, m.s) : Promise.resolve(null)).then(function (list) {
         if (room !== r) return;
+        var was = isOwner(L);
         L.ch = m.ch; L.owner = owner;
         if (list && (!L.list || list.v > L.list.v)) { L.list = list; L.s = m.s; }
         lockSave(r); renderRoom();
+        if (!was && isOwner(L)) audit(r, true);   // handed the room: member chains now start at this browser
       });
     }, function () { /* forged */ });
   }
@@ -906,22 +972,25 @@
   // members in the room checked again on ESI; anyone who no longer fits (or force: someone was taken off the list,
   // and may hold the key while away) gets left out of a new room key
   function audit(r, force) {
-    var L = r.lk, R = RL(), peers = Object.keys(r.peers).map(function (u) { return { u: u, p: r.peers[u] }; });
-    var ids = peers.filter(function (x) { return x.p.w; }).map(function (x) { return x.p.w.id; });
-    return R.affiliation(ids).then(function (aff) {
+    // a member counts only with a checked chain for this epoch; one still being checked is left for the next round
+    var L = r.lk, R = RL(), peers = Object.keys(r.peers).map(function (u) { return { u: u, p: r.peers[u] }; }).filter(function (x) { return !x.p.pend; });
+    var ok = peers.filter(function (x) { return x.p.w && x.p.dp && x.p.sp && x.p.pe === L.e; });
+    return R.affiliation(ok.map(function (x) { return x.p.w.id; })).then(function (aff) {
       var by = {};
       (aff || []).forEach(function (a) { by[a.character_id] = a; });
-      var keep = peers.filter(function (x) { return x.p.w && x.p.dp && R.allowed(L.list, by[x.p.w.id]); });
+      var keep = ok.filter(function (x) { return R.allowed(L.list, by[x.p.w.id]); });
       if (keep.length < peers.length || force) return rotate(r, keep);
-    }, function () { if (force) return rotate(r, peers.filter(function (x) { return x.p.w && x.p.dp && R.allowed(L.list, { character_id: x.p.w.id, corporation_id: x.p.w.corp, alliance_id: x.p.w.ally }); })); });
+    }, function () { if (force) return rotate(r, ok.filter(function (x) { return R.allowed(L.list, { character_id: x.p.w.id, corporation_id: x.p.w.corp, alliance_id: x.p.w.ally }); })); });
   }
   function rotate(r, keep) {
     var L = r.lk, R = RL(), rk = R.newRoomKey(), e = L.e + 1;
     return R.keyId(rk).then(function (rid) {
       return R.sign(L.sg, { room: L.c10, e: e, rid: rid }).then(function (sig) {
-        var es = { e: e, rid: rid, sig: sig }, x = { rk: rk, e: e, es: es, ch: L.ch, s: L.s };
-        return Promise.all(keep.map(function (k) {
-          return R.box(L.dh, k.p.dp, x).then(function (bx) { sendLobby({ k: 'rk', to: k.u, dp: L.dh.pub, box: bx }); });
+        var es = { e: e, rid: rid, sig: sig };
+        return Promise.all(keep.map(function (k) {   // each member gets a chain of one, straight from the owner
+          return R.issue(L.sg, L.c10, e, k.p.sp, k.p.w).then(function (cert) {
+            return R.box(L.dh, k.p.dp, { rk: rk, e: e, es: es, ch: L.ch, s: L.s, cc: [cert] });
+          }).then(function (bx) { sendLobby({ k: 'rk', to: k.u, dp: L.dh.pub, box: bx }); });
         })).then(function () { return R.roomKey(rk); }).then(function (key) {
           if (room !== r) return;
           L.key = key; L.rk = rk; L.e = e; L.es = es;
@@ -930,7 +999,10 @@
           Object.keys(r.peers).forEach(function (u) { if (!stay[u]) delete r.peers[u]; });
           L.note = t('lock.rotated');
           setTimeout(function () { if (r.lk && r.lk.note === t('lock.rotated')) { r.lk.note = ''; renderRoom(); } }, 8000);
-          lockSave(r); renderRoom(); renderBar(); api.redraw();
+          return lockProve(r).then(function () {
+            if (room !== r) return;
+            lockSave(r); send(hiMsg(r)); lockBeat(r); renderRoom(); renderBar(); api.redraw();
+          });
         });
       });
     });

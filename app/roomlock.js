@@ -129,6 +129,48 @@
     return '';
   }
 
+  // ---------- member certificates: who may speak for the room in the lobby ----------
+  // A member's signing key is vouched for by the member who let it in (cert = issuer's signature over the room, the
+  // epoch, the key and the character the issuer checked), back to the owner. A beacon and a hello carry the chain and a
+  // signature by that key over the session's box key (dp), so a knocker only hands its EVE login to a checked member
+  // and nobody can swap in a box key of their own. The owner's key change gives everyone a fresh chain of one.
+  var MAX_CERTS = 12;
+  function cleanW(w) {
+    if (!w || typeof w !== 'object') return null;
+    var id = +w.id;
+    if (!(id > 0 && id < 1e10 && id === Math.floor(id))) return null;
+    return { id: id, name: String(w.name || id).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40), corp: +w.corp > 0 ? +w.corp : 0, ally: +w.ally > 0 ? +w.ally : 0 };
+  }
+  function certBody(code, e, sp, w) { return { k: 'cert', room: code, e: e, sp: sp, w: w }; }
+  function issue(signer, code, e, sp, w) {
+    w = cleanW(w);
+    if (!w || typeof sp !== 'string') return Promise.reject(new Error('cert'));
+    return sign(signer, certBody(code, e, sp, w)).then(function (sig) { return { e: e, sp: sp, w: w, sig: sig }; });
+  }
+  // resolves {sp, w, n} for the last key of a chain that starts at the owner, or null
+  function checkCerts(code, owner, e, cc) {
+    if (!Array.isArray(cc) || !cc.length || cc.length > MAX_CERTS || typeof owner !== 'string') return Promise.resolve(null);
+    var p = Promise.resolve(true);
+    cc.forEach(function (c, i) {
+      p = p.then(function (ok) {
+        if (!ok || !c || c.e !== e || typeof c.sp !== 'string' || c.sp.length > 200 || typeof c.sig !== 'string') return false;
+        var w = cleanW(c.w);
+        if (!w || canon(w) !== canon(c.w)) return false;
+        return verify(i ? cc[i - 1].sp : owner, certBody(code, e, c.sp, w), c.sig);
+      });
+    });
+    return p.then(function (ok) { var last = cc[cc.length - 1]; return ok ? { sp: last.sp, w: cleanW(last.w), n: cc.length } : null; });
+  }
+  function signDp(signer, code, e, dp) { return sign(signer, { k: 'dp', room: code, e: e, dp: dp }); }
+  // a beacon or hello: the chain checks, its last key is sp and sp signed this box key; resolves {w, n} or null
+  function checkMember(code, owner, e, cc, sp, dp, ds) {
+    if (typeof sp !== 'string' || typeof dp !== 'string' || dp.length > 200 || typeof ds !== 'string') return Promise.resolve(null);
+    return checkCerts(code, owner, e, cc).then(function (leaf) {
+      if (!leaf || leaf.sp !== sp) return null;
+      return verify(sp, { k: 'dp', room: code, e: e, dp: dp }, ds).then(function (ok) { return ok ? { w: leaf.w, n: leaf.n } : null; });
+    });
+  }
+
   // ---------- boxes: ECDH P-256 between two browsers, then AES-GCM ----------
   var DH = { name: 'ECDH', namedCurve: 'P-256' };
   function newDh() {
@@ -220,6 +262,7 @@
     newSigner: newSigner, signerFrom: signerFrom, sign: sign, verify: verify,
     genesis: genesis, handover: handover, checkChain: checkChain, extends: extends_,
     cleanList: cleanList, signList: signList, checkList: checkList, allowed: allowed,
+    MAX_CERTS: MAX_CERTS, cleanW: cleanW, issue: issue, checkCerts: checkCerts, signDp: signDp, checkMember: checkMember,
     newDh: newDh, box: box, unbox: unbox,
     newRoomKey: newRoomKey, roomKey: roomKey, keyId: keyId,
     checkToken: checkToken, jwks: jwks, affiliation: affiliation, lookup: lookup, names: names

@@ -3,7 +3,9 @@
    Entry is a password: a fine-grained token limited to that repository, sealed with AES-256-GCM under a PBKDF2-SHA256
    key from the password, kept on this device only (wcmap:adminBox). Older versions published the sealed token in the
    public repository as admin.json, where anyone could try passwords offline; setting up deletes that file.
-   The open token stays in this tab (sessionStorage) or, when asked, on this device (wcmap:admin). */
+   The open token stays in this page's memory only: nothing readable is written to localStorage or sessionStorage, and
+   what older versions kept there (wcmap:admin, wcmap:adminToken) is wiped on load. A token that can also reach the app
+   repository (CatsEye) is refused, so the notice token can never change the site's code. */
 (function (root) {
   'use strict';
   var API = 'https://api.github.com', FILE = 'banners.json', KEYFILE = 'admin.json', IMG_DIR = 'assets/banners/';
@@ -16,7 +18,7 @@
       loading: '불러오는 중입니다.', loadFail: '불러오지 못했습니다: {0}', saving: '저장하는 중입니다.',
       saved: '저장했습니다. 새로 여는 화면에는 5분, 이미 열려 있는 화면에는 15분 안에 뜹니다.',
       saveFail: '저장하지 못했습니다: {0}', conflict: '그사이 다른 곳에서 파일이 바뀌었습니다. 새로 불러왔으니 다시 저장해 주세요.',
-      keyLoading: '설정을 불러오는 중입니다.', pw: '관리자 비밀번호', remember: '이 기기에서 기억하기 (내 기기에서만 켜세요)',
+      keyLoading: '설정을 불러오는 중입니다.', pw: '관리자 비밀번호',
       unlockGo: '들어가기', opening: '여는 중입니다.', pwBad: '비밀번호가 맞지 않습니다.',
       noKey: '이 기기에는 아직 설정이 없습니다. 아래 순서대로 설정해 주세요.',
       oldKey: '공개 저장소에 예전 열쇠 파일(admin.json)이 남아 있습니다. GitHub에서 예전 토큰을 지우고, 아래에서 새 토큰으로 설정해 주세요. 설정하면 이 파일은 지워집니다.',
@@ -32,7 +34,10 @@
       noRepo: '이 토큰으로는 {0} 저장소를 열 수 없습니다. 저장소 선택을 확인해 주세요.', noPush: '이 토큰으로는 {0}에 쓸 수 없습니다. Contents 권한을 Read and write로 해 주세요.',
       ePwShort: '비밀번호는 12자 이상이어야 합니다.', ePwSame: '두 비밀번호가 다릅니다.',
       keyNote: '토큰은 비밀번호로 잠가서 이 기기에만 저장하고, 어디에도 올리지 않습니다. 풀린 토큰은 api.github.com 말고는 보내지 않습니다. 비밀번호를 잊으면 열쇠 바꾸기로 새로 설정하면 됩니다.',
-      setRemember: '이 기기에서 기억 중입니다. 다른 사람과 같이 쓰는 기기라면 잠가 주세요.', setSession: '이 창을 닫으면 다시 비밀번호를 물어봅니다.',
+      setSession: '열린 토큰은 이 화면에만 있고 어디에도 저장하지 않습니다. 새로 고치거나 창을 닫으면 다시 비밀번호를 물어봅니다.',
+      classic: 'github_pat_로 시작하는 토큰만 쓸 수 있습니다. 예전 방식 토큰은 모든 저장소에 쓸 수 있어서 받지 않습니다.',
+      wide: '이 토큰은 앱 저장소({0})에도 닿습니다. 토큰을 만들 때 Only select repositories에서 {1} 저장소 하나만 골라 새로 만들어 주세요.',
+      wideCheck: '토큰 범위를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
       lock: '이 기기에서 잠그기', locked: '잠갔습니다.', pwHead: '비밀번호 바꾸기', pwGo: '바꾸기',
       pwDone: '이 기기의 비밀번호를 바꿨습니다.',
       expired: '열쇠가 만료되었거나 지워졌습니다. 아래에서 열쇠를 바꿔 주세요.',
@@ -55,7 +60,7 @@
       loading: 'Loading.', loadFail: 'Could not load: {0}', saving: 'Saving.',
       saved: 'Saved. New pages show it within 5 minutes, pages already open within 15 minutes.',
       saveFail: 'Could not save: {0}', conflict: 'The file changed elsewhere in the meantime. It was loaded again; save once more.',
-      keyLoading: 'Loading the setup.', pw: 'Admin password', remember: 'Remember on this device (only on your own)',
+      keyLoading: 'Loading the setup.', pw: 'Admin password',
       unlockGo: 'Open', opening: 'Opening.', pwBad: 'Wrong password.',
       noKey: 'Not set up on this device yet. Follow the steps below.',
       oldKey: 'The public repository still holds the old key file (admin.json). Delete the old token on GitHub, then set up below with a new token. Setting up deletes that file.',
@@ -71,7 +76,10 @@
       noRepo: 'This token cannot open {0}. Check the repository selection.', noPush: 'This token cannot write to {0}. Set Contents to Read and write.',
       ePwShort: 'The password needs 12 characters or more.', ePwSame: 'The two passwords differ.',
       keyNote: 'The token is sealed with the password and kept on this device only; it is uploaded nowhere. The open token is sent nowhere but api.github.com. A forgotten password is replaced by setting up again.',
-      setRemember: 'Remembered on this device. Lock it if others use this device.', setSession: 'Closing this tab asks for the password again.',
+      setSession: 'The open token lives only on this screen and is saved nowhere. Reloading or closing asks for the password again.',
+      classic: 'Only tokens starting with github_pat_ work here. Classic tokens can write to every repository, so they are refused.',
+      wide: 'This token also reaches the app repository ({0}). Make a new one with Only select repositories set to {1} alone.',
+      wideCheck: "Couldn't check what this token can reach. Try again in a moment.",
       lock: 'Lock on this device', locked: 'Locked.', pwHead: 'Change the password', pwGo: 'Change',
       pwDone: 'Password changed on this device.',
       expired: 'The key expired or was removed. Replace it below.',
@@ -242,7 +250,7 @@
   }
 
   // ---------- state ----------
-  var api = null, box = null, tab = 'notice', token = null, kept = false, keybox = null, oldKey = false, doc = null, sha = '';
+  var api = null, box = null, tab = 'notice', token = null, keybox = null, oldKey = false, doc = null, sha = '';
   var busy = false, msg = '', msgBad = false, form = null, stats = null, stopStats = null, pick = null;
 
   function L() { return S[api && api.lang() === 'ko' ? 'ko' : 'en']; }
@@ -251,16 +259,27 @@
   function ready() { return !!token; }
   function owner() { return api.repo.split('/')[0]; }
   function rawBase() { return 'https://raw.githubusercontent.com/' + api.repo + '/main/'; }
-  function session(v) {
-    try { if (v) sessionStorage.setItem(SESSION, v); else if (v === null) sessionStorage.removeItem(SESSION); return sessionStorage.getItem(SESSION); } catch (e) { return null; }
-  }
-  function keep(t, remember) {
-    token = t; kept = !!remember;
-    if (remember) { api.save('admin', { token: t }); session(null); } else { api.save('admin', null); session(t); }
+  function dropSession() { try { sessionStorage.removeItem(SESSION); } catch (e) { /* storage off */ } }
+  // the open token is kept in memory only; anything older versions left in storage goes
+  function keep(t) { token = t; wipe(); }
+  function wipe() { if (api.load('admin', null) !== null) api.save('admin', null); dropSession(); }
+  // the app's own repository next to the notice one: a token that may write there could change the site's code
+  function appRepo() { return owner() + '/CatsEye'; }
+  // resolves when the token cannot reach the app repository; listing collaborators needs a token granted that
+  // repository, so 200 means it was (a token limited to the notice repository gets 403 or 404)
+  function narrow(tok) {
+    var T = L();
+    if (!/^github_pat_/.test(tok)) { var c = new Error(T.classic); c.mine = true; return Promise.reject(c); }
+    return gh('/repos/' + appRepo() + '/collaborators?per_page=1', { token: tok }).then(function () {
+      var x = new Error(f(T.wide, appRepo(), api.repo.split('/')[1])); x.mine = true; throw x;
+    }, function (e) {
+      if (e.status === 403 || e.status === 404) return true;
+      var x = new Error(T.wideCheck); x.mine = true; throw x;
+    });
   }
   function lock(text) {
-    token = null; kept = false; doc = null; sha = ''; form = null;
-    api.save('admin', null); session(null); endStats();
+    token = null; doc = null; sha = ''; form = null;
+    wipe(); endStats();
     msg = text || L().locked; msgBad = !!text;
     if (!keybox) fetchKeybox().then(function (k) { keybox = k; paint(); }, function () { keybox = false; paint(); });
   }
@@ -394,7 +413,6 @@
       '<label>' + esc(T.tokenField) + '<input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required></label>' +
       '<label>' + esc(T.pwNew) + '<input type="password" name="pw" autocomplete="new-password" minlength="' + PW_MIN + '" required></label>' +
       '<label>' + esc(T.pwAgain) + '<input type="password" name="pw2" autocomplete="new-password" minlength="' + PW_MIN + '" required></label>' +
-      '<label class="check"><input type="checkbox" name="remember"> ' + esc(T.remember) + '</label>' +
       '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.setupGo) + '</button></div></form>' +
       '<p class="note">' + esc(T.keyNote) + '</p>';
   }
@@ -405,14 +423,13 @@
     if (keybox) {
       h += '<form class="adm-form" data-adm-form="unlock"><label>' + esc(T.pw) +
         '<input type="password" name="pw" autocomplete="current-password" required></label>' +
-        '<label class="check"><input type="checkbox" name="remember"> ' + esc(T.remember) + '</label>' +
-        '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.unlockGo) + '</button></div></form>';
+          '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.unlockGo) + '</button></div></form>';
     } else h += '<p>' + esc(T.noKey) + '</p>';
     return h + '<details class="adm-more"' + (keybox ? '' : ' open') + '><summary>' + esc(T.setupHead) + '</summary>' + setupForm(T) + '</details>';
   }
   function setHtml() {
     var T = L();
-    return '<p>' + esc(kept ? T.setRemember : T.setSession) + '</p>' +
+    return '<p>' + esc(T.setSession) + '</p>' +
       '<div class="adm-acts"><button type="button" class="bad" data-adm="lock">' + esc(T.lock) + '</button></div>' +
       '<h3>' + esc(T.pwHead) + '</h3><form class="adm-form" data-adm-form="pw">' +
       '<label>' + esc(T.pwNew) + '<input type="password" name="pw" autocomplete="new-password" minlength="' + PW_MIN + '" required></label>' +
@@ -536,15 +553,14 @@
   }
   function setup(el) {
     var T = L(), tok = String(el.elements.token.value || '').trim(), pw = el.elements.pw.value, e = pwError(pw, el.elements.pw2.value);
-    var remember = el.elements.remember.checked;
     if (!tok) return;
     if (e) { msg = e; msgBad = true; paintMsg(); return; }
     busy = true; msg = T.checking; msgBad = false; paint();
-    gh(repo(), { token: tok }).then(function (j) {
+    narrow(tok).then(function () { return gh(repo(), { token: tok }); }).then(function (j) {
       if (!j.permissions || !j.permissions.push) { var x = new Error(f(T.noPush, api.repo)); x.mine = true; throw x; }
       return sealAndKeep(tok, pw);
     }).then(function () {
-      keep(tok, remember);
+      keep(tok);
       return dropOldKey(tok).catch(function () { return false; });
     }).then(function (dropped) {
       busy = false; tab = 'notice';
@@ -556,13 +572,16 @@
     });
   }
   function unlock(el) {
-    var T = L(), pw = el.elements.pw.value, remember = el.elements.remember.checked;
+    var T = L(), pw = el.elements.pw.value;
     if (!pw || !keybox) return;
     busy = true; msg = T.opening; msgBad = false; paint();
     unseal(keybox, pw).then(function (tok) {
-      keep(tok, remember);
-      busy = false; msg = ''; tab = 'notice';
-      load();
+      // a token sealed before this check is held to it too; only a clear answer refuses it
+      return narrow(tok).catch(function (x) { if (x.message === T.wideCheck) return true; throw x; }).then(function () {
+        keep(tok);
+        busy = false; msg = ''; tab = 'notice';
+        load();
+      }, function (x) { busy = false; msg = x.message; msgBad = true; paint(); });
     }, function () { busy = false; msg = T.pwBad; msgBad = true; paint(); });
   }
   function changePw(el) {
@@ -703,9 +722,8 @@
   }
   function init(a) {
     api = a;
-    var c = api.load('admin', null);
-    if (c && typeof c.token === 'string' && c.token) { token = c.token; kept = true; }
-    else token = session() || null;
+    token = null;
+    wipe();   // a plain token older versions kept on this device or in this tab
   }
 
   var X = {
