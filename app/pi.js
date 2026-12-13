@@ -485,7 +485,7 @@
     var list = rows(tier, prices, cfg, fee()), sortCol = function (k, label) {
       return '<th class="num"><button type="button" class="pi-sort' + (cfg.sort === k ? ' on' : '') + '" data-pisort="' + k + '" aria-pressed="' + (cfg.sort === k) + '">' + esc(label) + '</button></th>';
     };
-    var hdr = '<thead><tr><th>' + esc(t('pi.cItem')) + '</th>' + sortCol('unit', t('pi.cUnit')) + '<th class="num">' + esc(t('pi.cHour')) + '</th>' +
+    var hdr = '<thead><tr><th class="pi-hn">' + esc(t('pi.cItem')) + '</th>' + sortCol('unit', t('pi.cUnit')) + '<th class="num pi-hh">' + esc(t('pi.cHour')) + '</th>' +
       sortCol('day', t('pi.cDay')) + sortCol('margin', t('pi.cMargin')) + '</tr></thead>';
     var body = list.map(function (r) {
       var cls = function (v) { return v != null && v < 0 ? ' pi-neg' : ''; };
@@ -501,11 +501,12 @@
       if (r.missing) {
         return '<tr class="pi-miss" data-piid="' + r.id + '"><td>' + name + '</td><td class="num" colspan="4">' + esc(t('pi.noPrice')) + '</td></tr>' + sub;
       }
+      var l = function (k) { return ' data-l="' + esc(t(k)) + '"'; };
       return '<tr data-piid="' + r.id + '"><td>' + name + '</td>' +
-        '<td class="num' + cls(r.unit) + '">' + isk(r.unit) + '</td><td class="num' + cls(r.profit) + '">' + isk(r.profit) + '</td>' +
-        '<td class="num' + cls(r.perDay) + '"><b>' + isk(r.perDay) + '</b><small class="pi-units">' + esc(t('pi.perDayN', qtyTxt(r.units))) + '</small></td><td class="num' + cls(r.margin) + '">' + pct(r.margin) + '</td></tr>' + sub;
+        '<td class="num' + cls(r.unit) + '"' + l('pi.cUnit') + '>' + isk(r.unit) + '</td><td class="num' + cls(r.profit) + '"' + l('pi.cHour') + '>' + isk(r.profit) + '</td>' +
+        '<td class="num' + cls(r.perDay) + '"' + l('pi.cDay') + '><b>' + isk(r.perDay) + '</b><small class="pi-units">' + esc(t('pi.perDayN', qtyTxt(r.units))) + '</small></td><td class="num' + cls(r.margin) + '"' + l('pi.cMargin') + '>' + pct(r.margin) + '</td></tr>' + sub;
     }).join('');
-    el.innerHTML = '<div class="pi-scroll"><table class="ds-t pi-t">' + hdr + '<tbody>' + body + '</tbody></table></div>' +
+    el.innerHTML = '<div class="pi-scroll"><table class="ds-t pi-t mc">' + hdr + '<tbody>' + body + '</tbody></table></div>' +
       (tier === 4 ? '<p class="note">' + esc(t('pi.p4note')) + '</p>' : '');
   }
 

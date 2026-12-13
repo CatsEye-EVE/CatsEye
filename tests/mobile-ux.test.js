@@ -1,0 +1,142 @@
+// phones: my assets show the region, a tap on a trade-history day lists that day, market lists become cards
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const vm = require('vm');
+const { read } = require('./helpers');
+const T = require('../app/i18n.js');
+
+const css = read('app/map.css');
+const mkt = read('app/mktview.js');
+
+// pull plain functions out of app/mktview.js and run them with small stand-ins
+function fns(names, extra) {
+  const src = names.map((n) => {
+    const m = new RegExp('\\n  function ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}\\n').exec(mkt);
+    assert.ok(m, n + ' not found');
+    return m[0];
+  }).join('\n');
+  const ctx = Object.assign({
+    esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    t: (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : ''),
+    isk: (v) => String(Math.round(v)), nf: (v) => String(v), fullIsk: (v) => String(v), locale: () => 'en-US',
+    typeCell: (type) => '<span>#' + type + '</span>', wlPlace: () => 'Jita', WL_ROWS: 300,
+  }, extra || {});
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  return ctx;
+}
+const day = (y, m, d, h) => new Date(y, m, d, h || 12).getTime();
+
+test('my assets by location: the region stays on phones, on the second line with the system', () => {
+  const block = /@media \(max-width: 560px\) \{\n  \.as-top[\s\S]*?\n\}/.exec(css)[0];
+  assert.doesNotMatch(block, /as-reg/, 'the phone rule no longer hides the region');
+  assert.match(css, /\.as-pt \.as-ph \.as-reg \{ order: 12; \}/);
+  assert.match(css, /\.as-pt \.as-ph \.as-sysc \{ order: 11;/);
+  assert.match(mkt, /<td class="as-reg">' \+ esc\(asRegion\(p\)\) \+ '<\/td><td class="as-sysc">/);
+});
+
+test('trade history chart: every day is a button and the picked one is marked', () => {
+  const c = fns(['wlChart']);
+  const days = [{ at: day(2026, 11, 12, 0), b: 0, s: 5 }, { at: day(2026, 11, 13, 0), b: 3, s: 0 }];
+  const h = c.wlChart(days, days[1].at);
+  assert.strictEqual((h.match(/data-act="wlDay"/g) || []).length, 2);
+  assert.match(h, new RegExp('class="wl-col on" data-act="wlDay" data-v="' + days[1].at + '"'));
+  assert.match(h, /aria-pressed="false"[\s\S]*aria-pressed="true"/);
+  assert.match(h, /wl\.tapDay/);
+});
+
+test('a picked day lists only that day, with its totals and a close button', () => {
+  const c = fns(['wlOfDay', 'wlSigned', 'wlTone', 'wlTrades', 'wlDayHtml']);
+  const tx = [
+    { at: day(2026, 11, 13, 9), buy: false, qty: 2, price: 50, type: 34, char: 1, loc: 1 },
+    { at: day(2026, 11, 13, 23), buy: true, qty: 1, price: 30, type: 35, char: 1, loc: 1 },
+    { at: day(2026, 11, 12, 23), buy: false, qty: 9, price: 9, type: 36, char: 1, loc: 1 },
+  ];
+  const list = c.wlOfDay(tx, day(2026, 11, 13, 0));
+  assert.deepStrictEqual(list.map((x) => x.type), [34, 35]);
+  const h = c.wlDayHtml(list, day(2026, 11, 13, 0), {}, false);
+  assert.match(h, /id="wlDayP"/);
+  assert.match(h, /data-act="wlDay" data-v="0"/, 'close button');
+  assert.match(h, /<b class="wl-in">100<\/b>/);
+  assert.match(h, /<b class="wl-out">30<\/b>/);
+  assert.match(h, /<b class="wl-in">\+70<\/b>/);
+  assert.doesNotMatch(h, /#36/);
+  assert.doesNotMatch(h, /class="wl-day"/, 'no second day header inside the panel');
+  assert.match(c.wlDayHtml([], day(2026, 11, 11, 0), {}, false), /wl\.dayNone/);
+});
+
+test('the day is pressed again or closed to fold it, and a day outside the period is dropped', () => {
+  assert.match(mkt, /if \(a === 'wlDay'\) \{\n\s*var at = \+el\.dataset\.v \|\| 0;\n\s*wlF\.day = at && at !== wlF\.day \? at : 0;/);
+  assert.match(mkt, /if \(wlF\.day && !S\.day\.some\(function \(d\) \{ return d\.at === wlF\.day; \}\)\) wlF\.day = 0;/);
+  assert.match(mkt, /wlChart\(S\.day, wlF\.day\) \+ dayP/);
+  assert.match(mkt, /e\.target\.matches\('g\[data-act\]'\)\) \{ e\.preventDefault\(\); onClick\(e\); \}/, 'Enter and Space press a chart column');
+});
+
+test('net worth chart: a tap shows that day\'s total', () => {
+  const c = fns(['asChart'], { asDayMs: (n) => new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100).getTime(), asDate: (n) => 'D' + n });
+  const pts = [{ d: 20261211, v: 100 }, { d: 20261212, v: 120 }, { d: 20261213, v: 90 }];
+  assert.match(c.asChart(pts, 0), /as\.hiLo/);
+  const h = c.asChart(pts, 20261212);
+  assert.match(h, /<b class="as-got">D20261212 · 120 ISK<\/b>/);
+  assert.match(h, /class="as-pt on" data-act="asPt" data-v="20261212"/);
+  assert.match(mkt, /if \(a === 'asPt'\) \{ var pd = \+el\.dataset\.v \|\| 0; asF\.pt = pd === asF\.pt \? 0 : pd;/);
+});
+
+test('hover only marks a column where there is a mouse, so a tap does not leave it grey', () => {
+  assert.doesNotMatch(css, /\.wl-chart g:hover/);
+  assert.match(css, /@media \(hover: hover\) \{ \.wl-chart \.wl-col:hover \.wl-hit/);
+  assert.match(css, /@media \(hover: hover\) \{ \.as-chart \.as-pt:hover \.as-cross/);
+});
+
+test('phones: the market lists are cards, not tables that scroll sideways', () => {
+  for (const cls of ['as-t as-ht mc', 'as-t as-pt mc', 'wl-t wl-it mc', 'wl-t wl-tt mc', 'as-t ct-t mc', 'mine-t mc', 'mhubs-t mc', 'mtrade-t mc']) {
+    assert.ok(mkt.includes('<table class="mtable ' + cls + '"'), cls);
+  }
+  const block = /@media \(max-width: 560px\) \{\n  \.mtable\.mc \{[\s\S]*?\n\}/.exec(css)[0];
+  assert.match(block, /\.mtable\.mc thead \{ display: none; \}/);
+  assert.match(block, /\.mtable\.mc tr\[hidden\] \{ display: none; \}/, 'folded rows stay folded');
+  assert.match(block, /\.mtable\.mc td\[data-l\]::before \{ content: attr\(data-l\)/);
+  assert.match(block, /\.mtable\.mc :where\(td\.cname\)/, 'low specificity so each list can size its name cell');
+  assert.match(read('app/pi.js'), /<table class="ds-t pi-t mc">/);
+});
+
+test('item page: every figure on a hub card is labelled from its column heading', () => {
+  const src = /\n  function mcLabels\(body\) \{[\s\S]*?\n  \}\n/.exec(mkt)[0];
+  const td = (cls, span) => ({ classList: { contains: (c) => cls.split(' ').includes(c) }, colSpan: span || 1, dataset: {}, hasAttribute: (a) => a === 'colspan' && span > 1 });
+  const ths = ['Hub', 'Sell', 'Buy', 'Margin'].map((x) => ({ textContent: ' ' + x + ' ' }));
+  const row = [td('cname'), td('cnum'), td('cnum'), td('cnum')], wait = [td('cname'), td('cnum', 3)];
+  const body = { closest: () => ({ querySelectorAll: () => ths }), querySelectorAll: () => [{ children: row }, { children: wait }] };
+  vm.runInNewContext(src + 'mcLabels(body);', { body });
+  assert.deepStrictEqual(row.map((x) => x.dataset.l), [undefined, 'Sell', 'Buy', 'Margin']);
+  assert.strictEqual(wait[1].dataset.l, undefined, 'a loading cell over several columns gets no label');
+  assert.match(mkt, /\}\)\.join\(''\);\n    mcLabels\(body\);\n    var cf = cfOf/);
+});
+
+test('fight charts: a tap shows the value under the finger and it stays', () => {
+  const pv = read('app/pvpview.js');
+  assert.match(pv, /doc\.addEventListener\('pointerdown', show\);/);
+  assert.match(pv, /pointerleave', function \(e\) \{ if \(e\.pointerType === 'mouse'\)/);
+});
+
+test('touch screens get larger buttons', () => {
+  assert.match(css, /@media \(pointer: coarse\) \{\n  \.mbtn \{ min-height: 32px; \}/);
+});
+
+test('new phrases exist in every language', () => {
+  for (const k of ['wl.tapDay', 'wl.dayClose', 'wl.dayNone']) {
+    const row = T.STR ? T.STR[k] : null;
+    if (row) assert.strictEqual(row.filter(Boolean).length, 7, k);
+    else assert.match(read('app/i18n.js'), new RegExp("'" + k.replace('.', '\\.') + "': \\['[^']+', '[^']+', '[^']+', '[^']+', '[^']+', '[^']+', '[^']+'\\]"));
+  }
+});
+
+test('map: the crosshair button says what it is, and a press says what it now does', () => {
+  const html = read('map.html');
+  assert.match(html, /id="zme"[^>]*>[\s\S]*?<span class="zme-l" data-t="zme\.lbl">Me<\/span><\/button>/);
+  const js = read('app/map.js');
+  assert.match(js, /\$\('zme'\)\.addEventListener\('click', function \(\) \{ setFollow\(!meFollow\); zmeTip\(\); \}\);/);
+  assert.match(js, /tip\.textContent = t\(meFollow \? 'zme\.on' : 'zme\.off'\);/);
+  assert.match(css, /\.zoom \.zme-tip \{ position: absolute; left: calc\(100% \+ 8px\)/);
+  assert.match(read('app/i18n.js'), /'zme\.lbl': \['내 위치', 'Me'/);
+});

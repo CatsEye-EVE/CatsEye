@@ -915,6 +915,15 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .mbtn { border: 1px solid var(--line2); background: var(--raised); padding: 3px 10px; font-size: calc(12px * var(--fz)); color: var(--text); border-radius: var(--radius); }
 .mbtn:hover { border-color: var(--accent); color: var(--ink); }
 .mbtn.on { border-color: var(--amber); color: var(--amber); }
+/* touch screens: buttons a finger can hit without zooming in */
+@media (pointer: coarse) {
+  .mbtn { min-height: 32px; }
+  .as-seg .mbtn { min-height: 30px; padding: 4px 10px; }
+  .mtabs button { padding: 9px 14px; }
+  .mkt-nav .mnav-btn, .util-nav .mnav-btn { min-height: 32px; }
+  .link.as-at { padding: 6px 0; }
+  .mine-tg { line-height: 30px; }
+}
 .mback { align-self: flex-start; font-size: calc(12px * var(--fz)); }
 .mnote { margin: 0; color: var(--muted); font-size: calc(13px * var(--fz)); }
 .mnote.mfail, .mfail { color: var(--bad); }
@@ -1305,6 +1314,10 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .zoom .draw-bar { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; position: relative; }
 .zoom .draw-tools { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--line2); }
 .zoom button svg { display: block; margin: 0 auto; }
+.zoom .zme { height: auto; min-height: 30px; padding: 3px 4px 2px; }
+.zoom .zme-tip { position: absolute; left: calc(100% + 8px); z-index: 30; width: max-content; max-width: min(240px, 60vw); padding: 6px 9px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--raised2); color: var(--text); font-size: calc(12px * var(--fz)); line-height: 1.35; box-shadow: 0 6px 18px rgba(0, 0, 0, calc(0.45 * var(--sh))); pointer-events: none; }
+.zoom .zme-tip[hidden] { display: none; }
+.zoom .zme-l { display: block; margin-top: 1px; font-size: calc(10px * var(--fz)); line-height: 1.15; white-space: nowrap; }
 .zoom button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent-deep) 92%, transparent); }
 .zoom .draw-color span { display: block; width: 14px; height: 14px; margin: 0 auto; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, calc(0.6 * var(--sh))), 0 0 0 2px color-mix(in srgb, var(--ink) 25%, transparent); }
 .zoom .draw-colors { position: absolute; left: 44px; top: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 24px); gap: 6px; padding: 8px; background: var(--raised2); border: 1px solid var(--line2); box-shadow: 0 8px 24px rgba(0, 0, 0, calc(0.5 * var(--sh))); }
@@ -1978,7 +1991,10 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .as-chart .as-line { fill: none; stroke: var(--data); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .as-chart .as-hit { fill: transparent; }
 .as-chart .as-cross { stroke: var(--line2); stroke-width: 1; vector-effect: non-scaling-stroke; visibility: hidden; }
-.as-chart g:hover .as-cross { visibility: visible; }
+.as-chart .as-pt { cursor: pointer; outline: none; }
+@media (hover: hover) { .as-chart .as-pt:hover .as-cross { visibility: visible; } }
+.as-chart .as-pt.on .as-cross, .as-chart .as-pt:focus-visible .as-cross { visibility: visible; stroke: var(--accent); }
+.as-got { color: var(--ink); font-weight: 600; }
 .as-histnote { margin: 0; padding: 14px 0; color: var(--dim); font-size: calc(12px * var(--fz)); word-break: keep-all; }
 .as-seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .as-seg .mbtn { padding: 2px 8px; font-size: calc(11.5px * var(--fz)); }
@@ -1999,9 +2015,97 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .as-meter { display: inline-block; width: 48px; height: 4px; background: var(--line-soft); }
 .as-meter i { display: block; height: 100%; background: var(--data); }
 .as-at { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* phones: the market's own lists (my assets, trade history, contracts, my orders) as cards, one or two short lines each,
+   instead of wide tables that scroll sideways. A cell with data-l shows that label in front of its value. */
+@media (max-width: 560px) {
+  .mtable.mc { display: block; width: 100%; }
+  .mtable.mc thead { display: none; }
+  .mtable.mc > tbody { display: block; }
+  .mtable.mc tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; padding: 8px 6px; border-bottom: 1px solid var(--line-soft); }
+  .mtable.mc tr[hidden] { display: none; }
+  .mtable.mc tr::after { content: ""; order: 10; flex: 0 0 100%; height: 0; }   /* line break: order 11 and up go on the second line */
+  .mtable.mc td, .mtable.mc tbody th { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; text-align: left; }
+  .mtable.mc td:empty { display: none; }
+  .mtable.mc :where(td[colspan]) { flex: 1 1 100%; }
+  .mtable.mc td[data-l]::before { content: attr(data-l) " "; color: var(--dim); font-size: calc(11px * var(--fz)); font-weight: 400; }
+  .mtable.mc :where(td.cname) { flex: 1 1 0; }
+  .mtable.mc .iname, .mtable.mc .link.icl { max-width: 100%; }
+  .mtable.mc .link.icl img { width: 24px; height: 24px; }
+  .mscroll:has(> .mtable.mc) { overflow-x: visible; }
+  /* my assets, by location: place and value, then system, region and item types */
+  .as-pt .as-ph { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+  .as-pt .as-ph td { background: none; }
+  .as-pt .as-ph:hover td { background: none; }
+  .as-pt .as-ph .as-v { order: 2; font-weight: 600; }
+  .as-pt .as-ph .as-sysc { order: 11; padding-left: 14px; }
+  .as-pt .as-ph .as-reg { order: 12; }
+  .as-pt .as-ph .as-kn { order: 13; margin-left: auto; font-weight: 400; color: var(--muted); }
+  .as-pt tr.as-it { padding-left: 20px; }
+  .as-pt .as-it td.cname { padding-left: 0; }
+  .as-pt .as-it .as-v { order: 2; }
+  .as-pt .as-it .as-who { order: 11; flex: 1 1 0; }
+  .as-pt .as-it .as-q { order: 12; margin-left: auto; color: var(--muted); }
+  /* by item: item and value, then quantity, share and the places button */
+  .as-ht td.as-v { order: 2; font-weight: 600; }
+  .as-ht td.as-q { order: 11; color: var(--muted); }
+  .as-ht td.as-share { order: 12; color: var(--muted); }
+  .as-ht td.as-pl { order: 13; margin-left: auto; }
+  .as-ht td.as-where { order: 11; flex: 1 1 0; }
+  .as-ht tr.as-it { padding-left: 20px; }
+  .as-ht .as-it td.cname { padding-left: 0; }
+  .as-ht .as-it td.as-v { font-weight: 400; }
+  .as-ht .as-it td.as-q { order: 12; margin-left: auto; }
+  /* trade history, by item: the item, then four labelled figures two by two */
+  .wl-it td.cname { flex: 1 1 100%; }
+  .wl-it td.cnum { order: 11; flex: 1 1 calc(50% - 10px); }
+  .wl-it td[data-l]::before { display: block; }
+  .wl-it td.cnum small { display: inline; margin-left: 4px; }
+  /* trade history, trades: sold/bought, item, total; then time, quantity, price, place and character */
+  .wl-tt tr.wl-day { padding: 0; border-bottom: 0; }
+  .wl-tt tr.wl-day th { flex: 1 1 100%; }
+  .wl-tt td.wl-sd { order: 1; }
+  .wl-tt td.cname { order: 2; }
+  .wl-tt td.wl-tot { order: 3; font-weight: 600; }
+  .wl-tt td.wl-time { order: 11; }
+  .wl-tt td.wl-q { order: 12; }
+  .wl-tt td.wl-p { order: 13; }
+  .wl-tt td.wl-place { order: 14; max-width: none; }
+  .wl-tt td.as-who { order: 15; }
+  .wl-tt td.wl-time, .wl-tt td.wl-q, .wl-tt td.wl-p, .wl-tt td.wl-place, .wl-tt td.as-who { color: var(--muted); font-size: calc(12px * var(--fz)); }
+  /* contracts: kind, what, ISK; then status, time left, who and where */
+  .ct-t .ct-row { background: none; }
+  .ct-t .ct-row td { background: none; }
+  .ct-t td.ct-k { order: 1; }
+  .ct-t td.ct-what { order: 2; max-width: none; }
+  .ct-t td.ct-m { order: 3; }
+  .ct-t td.ct-s { order: 11; }
+  .ct-t td.wl-time { order: 12; color: var(--muted); }
+  .ct-t td.ct-who { order: 13; max-width: none; white-space: normal; }
+  .ct-t td.wl-place { order: 14; flex: 1 1 100%; max-width: none; padding-left: 14px; font-size: calc(12px * var(--fz)); }
+  .ct-t tr.as-it { padding-left: 20px; }
+  .ct-t .ct-info td, .ct-t .ct-part td, .ct-t .as-it td.cname { padding-left: 0; }
+  /* an item's hubs and hub-to-hub trade: the hub on top, its figures under it with their headings */
+  .mhubs-t.mc td.cname, .mtrade-t.mc td.cname { flex: 1 1 100%; font-weight: 600; }
+  .mhubs-t.mc td.cnum, .mtrade-t.mc td.cnum { flex: 1 1 calc(33% - 10px); }
+  .mhubs-t.mc td[data-l]::before, .mtrade-t.mc td[data-l]::before { display: block; }
+  .mhubs-t.mc td.cnum:nth-child(2), .mhubs-t.mc td.cnum:nth-child(3), .mtrade-t.mc td.cnum { flex-basis: calc(50% - 10px); }
+  .mhubs-t.mc tr.cur { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .mhubs-t.mc tr.cur td { background: none; }
+  /* my orders: item and remove; then buy/sell and place; then my price, best other and status */
+  .mine-t td.mine-x { order: 2; }
+  .mine-t td.mine-sd { order: 11; }
+  .mine-t td.mine-place { order: 12; flex: 1 1 0; }
+  .mine-t td.mine-my { order: 13; flex: 1 1 40%; }
+  .mine-t td.mine-best { order: 14; flex: 1 1 40%; }
+  .mine-t td.mine-st { order: 15; flex: 1 1 100%; }
+  .mine-t tr.mine-sub { padding-left: 20px; }
+  .mine-t tr.mine-sub td.mine-x { order: 16; margin-left: auto; }
+  .mine-t tr.mine-sub td { background: none; }
+  .mine-t tr.mine-sub td.cname { box-shadow: none; }
+}
 @media (max-width: 560px) {
   .as-top { grid-template-columns: minmax(0, 1fr); }
-  .as-t .as-unit, .as-meter, .as-t th.as-reg, .as-t td.as-reg { display: none; }
+  .as-t .as-unit, .as-meter { display: none; }
   .as-hero-v { font-size: calc(24px * var(--fz)); }
 }
 .wl-bar .mbtn { min-width: 64px; }
@@ -2016,7 +2120,19 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .wl-chart .wl-bin { fill: var(--good); }
 .wl-chart .wl-bout { fill: var(--bad); }
 .wl-chart .wl-hit { fill: transparent; }
-.wl-chart g:hover .wl-hit { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
+.wl-chart .wl-col { cursor: pointer; outline: none; }
+@media (hover: hover) { .wl-chart .wl-col:hover .wl-hit { fill: color-mix(in srgb, var(--ink) 6%, transparent); } }
+.wl-chart .wl-col:focus-visible .wl-hit { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+.wl-chart .wl-col.on .wl-hit { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
+.wl-tap { color: var(--dim); }
+/* the trades of the day picked on the chart */
+.wl-dayp { border: 1px solid var(--accent); background: var(--win); padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+.wl-dayp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wl-dayp-h b { color: var(--ink); font-size: calc(14px * var(--fz)); }
+.wl-dayp-sum { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: calc(12.5px * var(--fz)); font-variant-numeric: tabular-nums; }
+.wl-dayp-sum b { font-weight: 600; }
+.wl-dayp-sum small { color: var(--dim); }
+.wl-dayp .mscroll { margin: 0 -4px; }
 .wl-chart .wl-axis { stroke: var(--line2); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .wl-ends { display: flex; justify-content: space-between; color: var(--dim); font-size: calc(11px * var(--fz)); font-variant-numeric: tabular-nums; }
 .wl-t td.cnum small { display: block; color: var(--muted); font-size: calc(11px * var(--fz)); }
@@ -2176,6 +2292,21 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .pi-t td { vertical-align: top; }
 .pi-t td b { color: var(--ink); font-weight: 600; }
 .pi-t .num { width: auto; white-space: nowrap; }
+/* phones: one card a product, its four figures two by two; the header stays as a row of sort buttons */
+@media (max-width: 560px) {
+  .pi-t.mc, .pi-t.mc > tbody, .pi-t.mc > thead { display: block; }
+  .pi-t.mc thead tr { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .pi-t.mc thead th { display: block; width: auto; padding: 0; border: 0; }
+  .pi-t.mc thead .pi-hn, .pi-t.mc thead .pi-hh { display: none; }
+  .pi-t.mc .pi-sort { padding: 4px 9px; border: 1px solid var(--line2); border-radius: var(--radius); }
+  .pi-t.mc tbody tr { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+  .pi-t.mc tbody tr[hidden] { display: none; }
+  .pi-t.mc tbody td { display: block; padding: 0; border: 0; min-width: 0; }
+  .pi-t.mc tbody td:first-child, .pi-t.mc tbody td[colspan] { flex: 1 1 100%; }
+  .pi-t.mc tbody td.num { flex: 1 1 calc(50% - 10px); text-align: left; white-space: normal; }
+  .pi-t.mc tbody td.num[colspan] { text-align: left; }
+  .pi-t.mc td[data-l]::before { content: attr(data-l); display: block; color: var(--dim); font-size: calc(11px * var(--fz)); }
+}
 .pi-in { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; color: var(--muted); font-size: calc(11.5px * var(--fz)); }
 .pi-name { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .pi-name > .pi-ic { flex: none; margin-top: 1px; }

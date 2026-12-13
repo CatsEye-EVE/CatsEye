@@ -398,6 +398,10 @@
       if (li) { e.preventDefault(); openItem(+li.dataset.k); }
     });
     root.addEventListener('click', onClick);
+    // chart columns and points are SVG groups, not buttons: Enter and Space press them too
+    root.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g[data-act]')) { e.preventDefault(); onClick(e); }
+    });
     root.addEventListener('pointermove', function (e) { if (st.page && st.page.board === 'heat' && heat) heatTip(e); });
     root.addEventListener('pointerleave', function () { var tip = $('hmTip'); if (tip) tip.hidden = true; });
     root.addEventListener('change', function (e) { if (e.target.closest('[data-haul]')) onHaul(e); });
@@ -613,9 +617,10 @@
   function mineRowHtml(r, sub, hidden) {
     var x = mineRes[r.key];
     return '<tr data-mine="' + esc(r.key) + '"' + (sub ? ' class="mine-sub"' : '') + (hidden ? ' hidden' : '') + '><td class="cname">' + (sub ? '' : mineItemCell(r.type)) + '</td>' +
-      '<td class="mine-place">' + esc(minePlace(r)) + '</td><td>' + esc(t(r.buy ? 'mine.buy' : 'mine.sell')) + (r.game ? '' : ' <span class="note">' + esc(t('mine.hand')) + '</span>') + '</td>' +
-      '<td class="cnum">' + fullIsk(r.price) + '</td><td class="cnum mine-best">' + (x && x.best != null ? fullIsk(x.best) : '–') + '</td><td class="mine-st">' + mineStatus(r) + '</td>' +
-      '<td>' + (r.game ? '' : '<button type="button" class="bm-x" data-act="mineDel" data-n="' + r.n + '" aria-label="' + esc(t('mine.del')) + '">×</button>') + '</td></tr>';
+      '<td class="mine-place">' + esc(minePlace(r)) + '</td><td class="mine-sd">' + esc(t(r.buy ? 'mine.buy' : 'mine.sell')) + (r.game ? '' : ' <span class="note">' + esc(t('mine.hand')) + '</span>') + '</td>' +
+      '<td class="cnum mine-my" data-l="' + esc(t('mine.mine')) + '">' + fullIsk(r.price) + '</td><td class="cnum mine-best" data-l="' + esc(t('mine.best')) + '">' + (x && x.best != null ? fullIsk(x.best) : '–') +
+      '</td><td class="mine-st">' + mineStatus(r) + '</td>' +
+      '<td class="mine-x">' + (r.game ? '' : '<button type="button" class="bm-x" data-act="mineDel" data-n="' + r.n + '" aria-label="' + esc(t('mine.del')) + '">×</button>') + '</td></tr>';
   }
   function mineGroupHtml(g) {
     var r = g.rows[0];
@@ -624,8 +629,9 @@
     return '<tbody data-mine-g="' + esc(g.key) + '" class="mine-grp' + (open ? ' open' : '') + '"><tr class="mine-gh"><td class="cname"><span class="mine-gn">' +
       '<button type="button" class="mine-tg" data-act="mineG" data-mg="' + esc(g.key) + '" aria-expanded="' + open + '" title="' + esc(t(open ? 'mine.fold' : 'mine.unfold')) + '">' +
       '<span class="tarrow">' + (open ? '▾' : '▸') + '</span>' + esc(t('mine.n', g.rows.length)) + '</button>' + mineItemCell(r.type) + '</span></td>' +
-      '<td class="mine-place">' + esc(minePlace(r)) + '</td><td>' + esc(t(r.buy ? 'mine.buy' : 'mine.sell')) + (hand ? ' <span class="note">' + esc(t('mine.hand')) + '</span>' : '') + '</td>' +
-      '<td class="cnum">' + fullIsk(r.price) + '</td><td class="cnum mine-best">' + (x && x.best != null ? fullIsk(x.best) : '–') + '</td><td class="mine-st">' + mineStatus(r) + '</td><td></td></tr>' +
+      '<td class="mine-place">' + esc(minePlace(r)) + '</td><td class="mine-sd">' + esc(t(r.buy ? 'mine.buy' : 'mine.sell')) + (hand ? ' <span class="note">' + esc(t('mine.hand')) + '</span>' : '') + '</td>' +
+      '<td class="cnum mine-my" data-l="' + esc(t('mine.mine')) + '">' + fullIsk(r.price) + '</td><td class="cnum mine-best" data-l="' + esc(t('mine.best')) + '">' + (x && x.best != null ? fullIsk(x.best) : '–') +
+      '</td><td class="mine-st">' + mineStatus(r) + '</td><td class="mine-x"></td></tr>' +
       g.rows.map(function (y) { return mineRowHtml(y, true, !open); }).join('') + '</tbody>';
   }
   function updateMine(r) {
@@ -639,7 +645,7 @@
     main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mine.title')) + '</h2><div class="msub">' +
       esc(s ? t('mine.who', s.c.name) : t('mine.noLogin')) + '</div>' +
       '<div class="mactions"><button type="button" class="mbtn' + (al ? ' on' : '') + '" data-act="mineAlert" aria-pressed="' + al + '">' + esc(t(al ? 'mine.alertOn' : 'mine.alertOff')) + '</button></div></div></div>' +
-      (rows.length ? '<div class="mscroll"><table class="mtable mine-t"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th>' + esc(t('mine.place')) + '</th><th></th>' +
+      (rows.length ? '<div class="mscroll"><table class="mtable mine-t mc"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th>' + esc(t('mine.place')) + '</th><th></th>' +
         '<th class="cnum">' + esc(t('mine.mine')) + '</th><th class="cnum">' + esc(t('mine.best')) + '</th><th>' + esc(t('mine.state')) + '</th><th></th></tr></thead>' +
         mineGroups(rows).map(mineGroupHtml).join('') + '</table></div>' : '<p class="mnote">' + esc(t(s ? 'mine.emptyIn' : 'mine.empty')) + '</p>') +
       qTip(t('mine.note'), t('q.how'));
@@ -668,7 +674,7 @@
   function mineDel(n) { var list = mineManual(); list.splice(n, 1); api.save('mktMine', list); markNav(); renderMine(); }
 
   // ---------- my assets and market transactions over every logged-in character (app/assets.js) ----------
-  var asF = { q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30 }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item' }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
+  var asF = { q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30, pt: 0 }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item', day: 0 }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
   function asOk() { return !!(window.WCAssets && api && api.sso && api.sso()); }
   function asChars() { var A = api.sso(); return A ? A.chars() : []; }
   function asTime(ms) { var d = new Date(ms); return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); }
@@ -814,20 +820,23 @@
       return { d: e.d, v: ids.reduce(function (a, id) { return a + (+e.c[id][0] || 0) + (+e.c[id][1] || 0); }, 0) };
     });
   }
-  function asChart(pts) {
+  // a tap (or hover) on a day shows its total in the middle of the line under the chart
+  function asChart(pts, pick) {
     var t0 = asDayMs(pts[0].d), span = Math.max(asDayMs(pts[pts.length - 1].d) - t0, 1), lo = Infinity, hi = -Infinity;
     pts.forEach(function (p) { lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); });
     var pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.05 || 1, y0 = lo - pad, y1 = hi + pad;
     var X = function (p) { return (asDayMs(p.d) - t0) / span * 1000; }, Y = function (p) { return 96 - (p.v - y0) / (y1 - y0) * 92; };
-    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p).toFixed(1) + ' ' + Y(p).toFixed(1); }).join(''), hit = '';
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p).toFixed(1) + ' ' + Y(p).toFixed(1); }).join(''), hit = '', got = null;
     pts.forEach(function (p, i) {
-      var a = i ? (X(pts[i - 1]) + X(p)) / 2 : 0, b = i < pts.length - 1 ? (X(p) + X(pts[i + 1])) / 2 : 1000, x = X(p).toFixed(1);
-      hit += '<g><title>' + esc(asDate(p.d) + ' · ' + isk(p.v) + ' ISK') + '</title><rect class="as-hit" x="' + a.toFixed(1) + '" y="0" width="' + (b - a).toFixed(1) +
-        '" height="100"></rect><line class="as-cross" x1="' + x + '" y1="0" x2="' + x + '" y2="100"></line></g>';
+      var a = i ? (X(pts[i - 1]) + X(p)) / 2 : 0, b = i < pts.length - 1 ? (X(p) + X(pts[i + 1])) / 2 : 1000, x = X(p).toFixed(1), on = p.d === pick, lab = asDate(p.d) + ' · ' + isk(p.v) + ' ISK';
+      if (on) got = lab;
+      hit += '<g class="as-pt' + (on ? ' on' : '') + '" data-act="asPt" data-v="' + p.d + '" role="button" tabindex="0" aria-pressed="' + on + '" aria-label="' + esc(lab) + '"><title>' + esc(lab) +
+        '</title><rect class="as-hit" x="' + a.toFixed(1) + '" y="0" width="' + (b - a).toFixed(1) + '" height="100"></rect><line class="as-cross" x1="' + x + '" y1="0" x2="' + x + '" y2="100"></line></g>';
     });
-    return '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="' + esc(t('as.trend')) + '">' +
+    return '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="group" aria-label="' + esc(t('as.trend')) + '">' +
       '<path class="as-area" d="' + line + 'L1000 100L0 100Z"></path><path class="as-line" d="' + line + '"></path>' + hit + '</svg>' +
-      '<div class="wl-ends"><span>' + esc(asDate(pts[0].d)) + '</span><span>' + esc(t('as.hiLo', isk(hi), isk(lo))) + '</span><span>' + esc(asDate(pts[pts.length - 1].d)) + '</span></div>';
+      '<div class="wl-ends"><span>' + esc(asDate(pts[0].d)) + '</span>' + (got ? '<b class="as-got">' + esc(got) + '</b>' : '<span>' + esc(t('as.hiLo', isk(hi), isk(lo))) + '</span>') +
+      '<span>' + esc(asDate(pts[pts.length - 1].d)) + '</span></div>';
   }
   // top market group of every market group
   var asTop = null;
@@ -896,19 +905,19 @@
     list.slice(0, AS_ROWS).forEach(function (h) {
       names[h.type] = 1;
       var open = asOpen['t:' + h.key], w = max > 0 ? Math.max(h.value / max * 100, h.value > 0 ? 2 : 0) : 0;
-      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr><td class="cname">' + typeCell(h.type, asTag(h)) +
-        '</td><td class="cnum">' + nf(h.qty, 0) + '</td><td class="cnum as-unit">' + (h.bpc ? '–' : isk(h.value / h.qty)) + '</td><td class="cnum">' + (h.bpc ? '–' : isk(h.value)) +
-        '</td><td class="cnum as-share"><span class="as-sh"><span>' + esc(asPct(h.value, total)) + '</span><span class="as-meter"><i style="width:' + w.toFixed(1) + '%"></i></span></span></td>' +
-        '<td class="cnum"><button type="button" class="link as-at" data-act="asHold" data-k="' + esc(h.key) + '" aria-expanded="' + !!open + '">' +
+      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr><td class="cname as-n">' + typeCell(h.type, asTag(h)) +
+        '</td><td class="cnum as-q" data-l="' + esc(t('as.qty')) + '">' + nf(h.qty, 0) + '</td><td class="cnum as-unit">' + (h.bpc ? '–' : isk(h.value / h.qty)) + '</td><td class="cnum as-v">' + (h.bpc ? '–' : isk(h.value)) +
+        '</td><td class="cnum as-share" data-l="' + esc(t('as.share')) + '"><span class="as-sh"><span>' + esc(asPct(h.value, total)) + '</span><span class="as-meter"><i style="width:' + w.toFixed(1) + '%"></i></span></span></td>' +
+        '<td class="cnum as-pl"><button type="button" class="link as-at" data-act="asHold" data-k="' + esc(h.key) + '" aria-expanded="' + !!open + '">' +
         esc(t('as.nPlaces', nf(h.at.length, 0))) + ' ' + (open ? '▾' : '▸') + '</button></td></tr>';
       if (open) h.at.slice().sort(function (a, b) { return b.value - a.value || b.qty - a.qty; }).forEach(function (a) {
         var rg = asRegion(a.p);
-        rows += '<tr class="as-it"><td class="cname">' + esc(asPlaceName(a.p)) + asOwnTag(a.p) + '</td><td class="cnum">' + nf(a.qty, 0) + '</td><td class="as-unit"></td><td class="cnum">' +
-          (h.bpc ? '–' : isk(a.value)) + '</td><td colspan="2">' + asSysCell(a.p.sys) + (rg ? ' <span class="as-reg">' + esc(rg) + '</span>' : '') + '</td></tr>';
+        rows += '<tr class="as-it"><td class="cname as-n">' + esc(asPlaceName(a.p)) + asOwnTag(a.p) + '</td><td class="cnum as-q" data-l="' + esc(t('as.qty')) + '">' + nf(a.qty, 0) +
+          '</td><td class="as-unit"></td><td class="cnum as-v">' + (h.bpc ? '–' : isk(a.value)) + '</td><td class="as-where" colspan="2">' + asSysCell(a.p.sys) + (rg ? ' <span class="as-reg">' + esc(rg) + '</span>' : '') + '</td></tr>';
       });
       rows += '</tbody>';
     });
-    return '<div class="mscroll"><table class="mtable as-t"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th class="cnum">' + esc(t('as.qty')) +
+    return '<div class="mscroll"><table class="mtable as-t as-ht mc"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th class="cnum">' + esc(t('as.qty')) +
       '</th><th class="cnum as-unit">' + esc(t('wl.price')) + '</th><th class="cnum">' + esc(t('as.value')) + '</th><th class="cnum as-share">' + esc(t('as.share')) +
       '</th><th class="cnum">' + esc(t('mine.place')) + '</th></tr></thead>' + rows + '</table></div>' +
       (list.length > AS_ROWS ? '<p class="mnote">' + esc(t('as.more', list.length - AS_ROWS)) + '</p>' : '');
@@ -919,22 +928,23 @@
       var items = asMatch(p);
       if (!items) return;
       var open = filt || asOpen[p.key], v = items === p.items ? p.value : items.reduce(function (a, x) { return a + x.value; }, 0);
-      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr class="as-ph" data-act="asPlace" data-k="' + esc(p.key) + '"><td class="cname"><span class="tarrow">' + (open ? '▾' : '▸') + '</span>' +
-        esc(asPlaceName(p)) + asOwnTag(p) + '</td><td class="as-reg">' + esc(asRegion(p)) + '</td><td>' + asSysCell(p.sys) + '</td><td class="cnum">' + nf(items.length, 0) + '</td><td class="cnum">' + isk(v) + '</td></tr>';
+      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr class="as-ph" data-act="asPlace" data-k="' + esc(p.key) + '" aria-expanded="' + !!open + '"><td class="cname as-n"><span class="tarrow">' + (open ? '▾' : '▸') + '</span>' +
+        esc(asPlaceName(p)) + asOwnTag(p) + '</td><td class="as-reg">' + esc(asRegion(p)) + '</td><td class="as-sysc">' + asSysCell(p.sys) + '</td><td class="cnum as-kn" data-l="' + esc(t('as.kinds')) + '">' + nf(items.length, 0) +
+        '</td><td class="cnum as-v">' + isk(v) + '</td></tr>';
       if (open) {
         items.slice(0, AS_ROWS).forEach(function (x) {
           names[x.type] = 1;
           var who = Object.keys(x.chars);
-          rows += '<tr class="as-it"><td class="cname">' + typeCell(x.type, asTag(x)) + '</td><td class="as-who" colspan="2">' +
+          rows += '<tr class="as-it"><td class="cname as-n">' + typeCell(x.type, asTag(x)) + '</td><td class="as-who" colspan="2">' +
             esc(sum.chars.length > 1 ? who.map(function (id) { var c = sum.chars.filter(function (y) { return y.id === +id; })[0]; return c ? c.name : id; }).join(', ') : '') +
-            '</td><td class="cnum">' + nf(x.qty, 0) + '</td><td class="cnum">' + (x.bpc ? '–' : isk(x.value)) + '</td></tr>';
+            '</td><td class="cnum as-q" data-l="' + esc(t('as.qty')) + '">' + nf(x.qty, 0) + '</td><td class="cnum as-v">' + (x.bpc ? '–' : isk(x.value)) + '</td></tr>';
         });
         if (items.length > AS_ROWS) rows += '<tr class="as-it"><td colspan="5" class="note">' + esc(t('as.more', items.length - AS_ROWS)) + '</td></tr>';
       }
       rows += '</tbody>';
       shown++;
     });
-    return shown ? '<div class="mscroll"><table class="mtable as-t"><thead><tr><th class="cname">' + esc(t('mine.place')) + '</th><th class="as-reg">' + esc(t('as.region')) + '</th><th>' + esc(t('as.sys')) + '</th><th class="cnum">' + esc(t('as.kinds')) +
+    return shown ? '<div class="mscroll"><table class="mtable as-t as-pt mc"><thead><tr><th class="cname">' + esc(t('mine.place')) + '</th><th class="as-reg">' + esc(t('as.region')) + '</th><th class="as-sysc">' + esc(t('as.sys')) + '</th><th class="cnum">' + esc(t('as.kinds')) +
       '</th><th class="cnum">' + esc(t('as.value')) + '</th></tr></thead>' + rows + '</table></div>' : '';
   }
   // items waiting in Asset Safety: types, value and the characters they belong to, with a filter
@@ -975,7 +985,7 @@
         esc(w ? isk(wv) : asWalErr ? '–' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span></div>';
       var trend = '<figure class="wl-chart as-chart"><figcaption><span>' + esc(t('as.trend')) + '</span>' +
         asSeg('asDays', asF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')]]) + '</figcaption>' +
-        (pts.length >= 2 ? asChart(pts) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
+        (pts.length >= 2 ? asChart(pts, asF.pt) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
       var by = asF.by;
       var alloc = '<section class="as-card"><div class="as-cardh"><span>' + esc(t('as.alloc')) + '</span>' +
         asSeg('asBy', by, [['cat', t('as.byCat')], ['place', t('mine.place')], ['char', t('as.who')]]) + '</div>' + asAllocHtml(asAlloc(sum, bal, by)) + '</section>';
@@ -1064,36 +1074,60 @@
   function wlSigned(v) { return v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + isk(Math.abs(v)); }
   function wlTone(v) { return v > 0 ? ' wl-in' : v < 0 ? ' wl-out' : ''; }
   // sold above the line, bought below, one column per day
-  function wlChart(day) {
+  // sold above the line, bought below, one column per day; a tap on a column lists that day's trades under the chart
+  function wlChart(day, pick) {
     var max = 0, n = day.length, W = 10;
     day.forEach(function (d) { max = Math.max(max, d.b, d.s); });
     var h = '';
     day.forEach(function (d, i) {
-      var x = i * W + 1.5, hs = max ? d.s / max * 46 : 0, hb = max ? d.b / max * 46 : 0;
+      var x = i * W + 1.5, hs = max ? d.s / max * 46 : 0, hb = max ? d.b / max * 46 : 0, on = d.at === pick;
       var tip = new Date(d.at).toLocaleDateString(locale(), { month: 'short', day: 'numeric', weekday: 'short' }) + ' · ' + t('wl.sell') + ' ' + isk(d.s) + ' · ' + t('wl.buy') + ' ' + isk(d.b);
-      h += '<g><title>' + esc(tip) + '</title><rect class="wl-hit" x="' + (i * W) + '" y="0" width="' + W + '" height="100"></rect>' +
+      h += '<g class="wl-col' + (on ? ' on' : '') + '" data-act="wlDay" data-v="' + d.at + '" role="button" tabindex="0" aria-pressed="' + on + '" aria-label="' + esc(tip) + '">' +
+        '<title>' + esc(tip) + '</title><rect class="wl-hit" x="' + (i * W) + '" y="0" width="' + W + '" height="100"></rect>' +
         (hs ? '<rect class="wl-bin" x="' + x + '" y="' + (50 - Math.max(hs, 0.8)) + '" width="7" height="' + Math.max(hs, 0.8) + '"></rect>' : '') +
         (hb ? '<rect class="wl-bout" x="' + x + '" y="50" width="7" height="' + Math.max(hb, 0.8) + '"></rect>' : '') + '</g>';
     });
     var lab = function (d) { return esc(new Date(d.at).toLocaleDateString(locale(), { month: 'short', day: 'numeric' })); };
-    return '<figure class="wl-chart"><figcaption>' + esc(t('wl.daily')) + '</figcaption>' +
-      '<svg viewBox="0 0 ' + (n * W) + ' 100" preserveAspectRatio="none" role="img" aria-label="' + esc(t('wl.daily')) + '">' + h +
+    return '<figure class="wl-chart"><figcaption>' + esc(t('wl.daily')) + ' <span class="wl-tap">' + esc(t('wl.tapDay')) + '</span></figcaption>' +
+      '<svg viewBox="0 0 ' + (n * W) + ' 100" preserveAspectRatio="none" role="group" aria-label="' + esc(t('wl.daily')) + '">' + h +
       '<line class="wl-axis" x1="0" y1="50" x2="' + (n * W) + '" y2="50"></line></svg>' +
       '<div class="wl-ends"><span>' + lab(day[0]) + '</span><span>' + lab(day[n - 1]) + '</span></div></figure>';
   }
+  // the trades of the day picked on the chart: that day's totals, then every trade of it
+  function wlOfDay(list, at) {
+    var d0 = new Date(at);
+    return list.filter(function (x) { var d = new Date(x.at); return d.getFullYear() === d0.getFullYear() && d.getMonth() === d0.getMonth() && d.getDate() === d0.getDate(); });
+  }
+  function wlDayHtml(day, at, who, many) {
+    var d0 = new Date(at);
+    var s = 0, b = 0, ns = 0, nb = 0;
+    day.forEach(function (x) { var v = x.qty * x.price; if (x.buy) { b += v; nb++; } else { s += v; ns++; } });
+    var head = '<div class="wl-dayp-h"><b>' + esc(d0.toLocaleDateString(locale(), { month: 'long', day: 'numeric', weekday: 'short' })) + '</b>' +
+      '<button type="button" class="mbtn" data-act="wlDay" data-v="0">' + esc(t('wl.dayClose')) + '</button></div>';
+    if (!day.length) return '<section class="wl-dayp" id="wlDayP">' + head + '<p class="mnote">' + esc(t('wl.dayNone')) + '</p></section>';
+    return '<section class="wl-dayp" id="wlDayP">' + head +
+      '<div class="wl-dayp-sum"><span>' + esc(t('wl.sell')) + ' <b class="wl-in">' + isk(s) + '</b> <small>' + esc(t('wl.n', nf(ns, 0))) + '</small></span>' +
+      '<span>' + esc(t('wl.buy')) + ' <b class="wl-out">' + isk(b) + '</b> <small>' + esc(t('wl.n', nf(nb, 0))) + '</small></span>' +
+      '<span>' + esc(t('wl.net')) + ' <b class="' + wlTone(s - b).trim() + '">' + wlSigned(s - b) + '</b></span></div>' +
+      wlTrades(day, who, many, true) + '</section>';
+  }
   function wlItems(rows) {
     if (!rows.length) return '';
-    var cell = function (avg, q) { return avg == null ? '<td class="cnum wl-none">–</td>' : '<td class="cnum">' + fullIsk(avg) + '<small>×' + nf(q, 0) + '</small></td>'; };
-    return '<div class="mscroll"><table class="mtable wl-t"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th class="cnum">' + esc(t('wl.avgBuy')) +
+    var cell = function (avg, q, l) {
+      var a = ' data-l="' + esc(t(l)) + '"';
+      return avg == null ? '<td class="cnum wl-none"' + a + '>–</td>' : '<td class="cnum"' + a + '>' + fullIsk(avg) + '<small>×' + nf(q, 0) + '</small></td>';
+    };
+    return '<div class="mscroll"><table class="mtable wl-t wl-it mc"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th class="cnum">' + esc(t('wl.avgBuy')) +
       '</th><th class="cnum">' + esc(t('wl.avgSell')) + '</th><th class="cnum">' + esc(t('wl.real')) + '</th><th class="cnum">' + esc(t('wl.vol')) + '</th></tr></thead><tbody>' +
       rows.slice(0, AS_ROWS).map(function (it) {
-        return '<tr><td class="cname">' + typeCell(it.type, '') + '</td>' + cell(it.ab, it.bq) + cell(it.as, it.sq) +
-          '<td class="cnum' + wlTone(it.real) + '">' + wlSigned(it.real) + '</td><td class="cnum">' + isk(it.vol) + '</td></tr>';
+        return '<tr><td class="cname">' + typeCell(it.type, '') + '</td>' + cell(it.ab, it.bq, 'wl.avgBuy') + cell(it.as, it.sq, 'wl.avgSell') +
+          '<td class="cnum' + wlTone(it.real) + '" data-l="' + esc(t('wl.real')) + '">' + wlSigned(it.real) + '</td><td class="cnum" data-l="' + esc(t('wl.vol')) + '">' + isk(it.vol) + '</td></tr>';
       }).join('') + '</tbody></table></div>' + (rows.length > AS_ROWS ? '<p class="mnote">' + esc(t('as.more', rows.length - AS_ROWS)) + '</p>' : '');
   }
-  function wlTrades(list, who, many) {
+  // oneDay: the list under the chart, whose day and totals are already above it
+  function wlTrades(list, who, many, oneDay) {
     if (!list.length) return '';
-    var cols = many ? 8 : 7, h = '', cur = '', shown = list.slice(0, WL_ROWS), sums = {};
+    var cols = many ? 8 : 7, h = '', cur = oneDay ? new Date(list[0].at).toDateString() : '', shown = list.slice(0, WL_ROWS), sums = {};
     list.forEach(function (x) {
       var k = new Date(x.at).toDateString(), s = sums[k] || (sums[k] = { b: 0, s: 0, n: 0 });
       s[x.buy ? 'b' : 's'] += x.qty * x.price; s.n++;
@@ -1107,11 +1141,12 @@
       }
       h += '<tr><td class="wl-time">' + esc(d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })) + '</td>' +
         (many ? '<td class="as-who">' + esc(who[x.char] || x.char) + '</td>' : '') +
-        '<td><span class="wl-pill ' + (x.buy ? 'b' : 's') + '">' + esc(t(x.buy ? 'wl.buy' : 'wl.sell')) + '</span></td><td class="cname">' + typeCell(x.type, '') + '</td>' +
-        '<td class="cnum">' + nf(x.qty, 0) + '</td><td class="cnum">' + fullIsk(x.price) + '</td><td class="cnum' + (x.buy ? ' wl-out' : ' wl-in') + '">' + (x.buy ? '−' : '+') + isk(x.qty * x.price) + '</td>' +
+        '<td class="wl-sd"><span class="wl-pill ' + (x.buy ? 'b' : 's') + '">' + esc(t(x.buy ? 'wl.buy' : 'wl.sell')) + '</span></td><td class="cname">' + typeCell(x.type, '') + '</td>' +
+        '<td class="cnum wl-q" data-l="' + esc(t('as.qty')) + '">' + nf(x.qty, 0) + '</td><td class="cnum wl-p" data-l="' + esc(t('wl.price')) + '">' + fullIsk(x.price) + '</td>' +
+        '<td class="cnum wl-tot' + (x.buy ? ' wl-out' : ' wl-in') + '">' + (x.buy ? '−' : '+') + isk(x.qty * x.price) + '</td>' +
         '<td class="wl-place">' + esc(wlPlace(x.loc)) + '</td></tr>';
     });
-    return '<div class="mscroll"><table class="mtable wl-t"><thead><tr><th>' + esc(t('wl.when')) + '</th>' + (many ? '<th>' + esc(t('as.who')) + '</th>' : '') +
+    return '<div class="mscroll"><table class="mtable wl-t wl-tt mc"><thead><tr><th>' + esc(t('wl.when')) + '</th>' + (many ? '<th>' + esc(t('as.who')) + '</th>' : '') +
       '<th></th><th class="cname">' + esc(t('mine.item')) + '</th><th class="cnum">' + esc(t('as.qty')) + '</th><th class="cnum">' + esc(t('wl.price')) + '</th><th class="cnum">' +
       esc(t('wl.total')) + '</th><th>' + esc(t('mine.place')) + '</th></tr></thead><tbody>' + h + '</tbody></table></div>' +
       (list.length > WL_ROWS ? '<p class="mnote">' + esc(t('wl.more', WL_ROWS)) + '</p>' : '');
@@ -1125,10 +1160,13 @@
     var bal = ok.reduce(function (a, c) { return a + (!wlF.char || c.id === wlF.char ? c.balance : 0); }, 0);
     var mine = w.tx.filter(function (x) { return !wlF.char || x.char === wlF.char; });
     var S = wlStats(mine, wlF.days, Date.now()), net = S.tot.s - S.tot.b;
+    if (wlF.day && !S.day.some(function (d) { return d.at === wlF.day; })) wlF.day = 0;
     var trades = S.list.filter(function (x) { return !wlF.side || (wlF.side === 'b') === x.buy; });
     var types = {};
     S.items.slice(0, AS_ROWS).forEach(function (it) { types[it.type] = 1; });
     trades.slice(0, WL_ROWS).forEach(function (x) { types[x.type] = 1; });
+    var dayL = wlF.day ? wlOfDay(S.list, wlF.day) : [], dayP = ok.length && S.list.length && wlF.day ? wlDayHtml(dayL, wlF.day, who, many) : '';
+    dayL.slice(0, WL_ROWS).forEach(function (x) { types[x.type] = 1; });
     var sel = function (id, cur, opts) {
       return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     };
@@ -1151,7 +1189,7 @@
         tile(t('wl.sell'), isk(S.tot.s), ' wl-in', t('wl.n', nf(S.tot.ns, 0))) +
         tile(t('wl.buy'), isk(S.tot.b), ' wl-out', t('wl.n', nf(S.tot.nb, 0))) +
         tile(t('wl.net'), wlSigned(net), wlTone(net), '') +
-        tile(t('wl.bal'), isk(bal), '', '') + '</div>' + (S.list.length ? wlChart(S.day) : '') +
+        tile(t('wl.bal'), isk(bal), '', '') + '</div>' + (S.list.length ? wlChart(S.day, wlF.day) + dayP : '') +
         '<div class="mtabs" role="tablist">' + [['item', t('wl.tabItem')], ['trade', t('wl.tabTrade')]].map(function (o) {
           return '<button type="button" role="tab" data-act="wlTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
         }).join('') + '</div>' : '') +
@@ -1251,10 +1289,10 @@
       var name = other ? (mine[other] ? who[other] : xName[other] || '#' + other) : t('ct.public');
       var what = c.title || (c.type === 'courier' ? t('ct.vol', nf(c.volume, 0)) : '');
       rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr class="as-ph ct-row" data-act="ctOpen" data-k="' + c.id + '">' +
-        '<td><span class="tarrow">' + (open ? '▾' : '▸') + '</span><span class="ct-type">' + esc(t('ct.type.' + (CT_TYPES.indexOf(c.type) >= 0 || c.type === 'loan' ? c.type : 'unknown'))) + '</span></td>' +
+        '<td class="ct-k"><span class="tarrow">' + (open ? '▾' : '▸') + '</span><span class="ct-type">' + esc(t('ct.type.' + (CT_TYPES.indexOf(c.type) >= 0 || c.type === 'loan' ? c.type : 'unknown'))) + '</span></td>' +
         '<td class="cname ct-what">' + esc(what || '–') + (many ? '<small>' + esc(c.mine.map(function (id) { return who[id]; }).join(', ')) + '</small>' : '') + '</td>' +
-        '<td><span class="ct-st s-' + c.st + '">' + esc(t('ct.st.' + c.st)) + '</span></td>' +
-        '<td class="cnum">' + ctMoney(c) + '</td>' +
+        '<td class="ct-s"><span class="ct-st s-' + c.st + '">' + esc(t('ct.st.' + c.st)) + '</span></td>' +
+        '<td class="cnum ct-m">' + ctMoney(c) + '</td>' +
         '<td class="ct-who"><span class="ct-side">' + esc(t('ct.side.' + side)) + '</span> ' + esc(name) + '</td>' +
         '<td class="wl-place">' + esc(ctPlace(c.from)) + (c.type === 'courier' && c.to ? ' → ' + esc(ctPlace(c.to)) : '') + '</td>' +
         '<td class="wl-time">' + esc(ctLive(c.st) ? (due ? ctLeft(due - now) : '–') : ctDay(c.done || c.expires)) + '</td></tr>';
@@ -1268,7 +1306,7 @@
     var body;
     if (!ok.length || !all.length) body = asEmptyHtml(w.chars, ok.length, 'ct.empty');
     else if (!list.length) body = '<p class="mnote">' + esc(t('ct.empty')) + '</p>';
-    else body = '<div class="mscroll"><table class="mtable as-t ct-t"><thead><tr><th>' + esc(t('ct.kind')) + '</th><th class="cname">' + esc(t('ct.what')) + '</th><th>' +
+    else body = '<div class="mscroll"><table class="mtable as-t ct-t mc"><thead><tr><th>' + esc(t('ct.kind')) + '</th><th class="cname">' + esc(t('ct.what')) + '</th><th>' +
       esc(t('ct.state')) + '</th><th class="cnum">' + esc(t('ct.isk')) + '</th><th>' + esc(t('ct.who')) + '</th><th>' + esc(t('mine.place')) + '</th><th>' +
       esc(t(ctF.tab === 'live' ? 'ct.due' : 'ct.ended')) + '</th></tr></thead>' + rows + '</table></div>' +
       (list.length > CT_ROWS ? '<p class="mnote">' + esc(t('wl.more', CT_ROWS)) + '</p>' : '');
@@ -1300,6 +1338,14 @@
     if (a === 'asRefresh') { asPressed = Date.now(); renderAssets(true); return true; }
     if (a === 'wlRefresh') { renderWallet(true); return true; }
     if (a === 'wlDays') { wlF.days = +el.dataset.v === 7 ? 7 : 30; paintWallet(); return true; }
+    if (a === 'wlDay') {
+      var at = +el.dataset.v || 0;
+      wlF.day = at && at !== wlF.day ? at : 0;
+      paintWallet();
+      var dp = $('wlDayP');
+      if (dp && dp.scrollIntoView) dp.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return true;
+    }
     if (a === 'wlTab') { wlF.tab = el.dataset.v === 'trade' ? 'trade' : 'item'; paintWallet(); return true; }
     if (a === 'asSysOff') { asF.sys = 0; paintAssets(); return true; }
     if (a === 'asSafe') { asF.safe = !asF.safe; if (asF.safe) asF.tab = 'place'; paintAssets(); return true; }
@@ -1307,6 +1353,7 @@
     if (a === 'asHold') { var h = 't:' + el.dataset.k; asOpen[h] = !asOpen[h]; paintAssets(); return true; }
     if (a === 'asTab') { asF.tab = el.dataset.v === 'place' ? 'place' : 'hold'; paintAssets(); return true; }
     if (a === 'asBy') { asF.by = ['cat', 'place', 'char'].indexOf(el.dataset.v) >= 0 ? el.dataset.v : 'cat'; paintAssets(); return true; }
+    if (a === 'asPt') { var pd = +el.dataset.v || 0; asF.pt = pd === asF.pt ? 0 : pd; paintAssets(); return true; }
     if (a === 'asDays') { asF.days = [7, 30, 90].indexOf(+el.dataset.v) >= 0 ? +el.dataset.v : 30; paintAssets(); return true; }
     return false;
   }
@@ -1855,12 +1902,12 @@
       esc([en !== name ? en : '', groupPath(r[1]), r[2] ? (r[2] < 1 ? String(+r[2].toPrecision(2)) : nf(r[2], r[2] % 1 ? 2 : 0)) + ' m³' : ''].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="mactions"><button type="button" class="mbtn' + (on ? ' on' : '') + '" data-act="watch">' + esc(t(on ? 'mkt.watchDel' : 'mkt.watchAdd')) + '</button>' +
       '<button type="button" class="mbtn" data-act="copy">' + esc(t('copy')) + '</button></div>' + mineForm() + '</div></div>' +
-      '<div class="mscroll"><table class="mtable mhubs-t"><thead><tr><th class="cname">' + esc(t('mkt.hub')) + '</th>' +
+      '<div class="mscroll"><table class="mtable mhubs-t mc"><thead><tr><th class="cname">' + esc(t('mkt.hub')) + '</th>' +
       '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.margin')) + '</th>' +
       '<th class="cnum">' + esc(t('mkt.avg7')) + '</th><th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('mkt.sellVol')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead>' +
       '<tbody id="mhubrows"></tbody></table></div><p class="mcfwhy" id="mcfwhy"></p>' + qTip(t('mkt.deepNote'), t('q.deep')) +
       '<p class="mkt-src" id="mfeeNote" data-trade="0">' + esc(feeNote(false)) + '</p>' +
-      (gReg ? '' : '<div class="msec-h" id="mtradeH"></div><div class="mhaul" id="mhaul"></div><div class="mscroll"><table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.sellTo')) + '</th>' +
+      (gReg ? '' : '<div class="msec-h" id="mtradeH"></div><div class="mhaul" id="mhaul"></div><div class="mscroll"><table class="mtable mtrade-t mc"><thead><tr><th class="cname">' + esc(t('mkt.sellTo')) + '</th>' +
         '<th class="cnum">' + esc(t('mkt.sell')) + '</th><th class="cnum">' + esc(t('mkt.viaSell')) + '</th><th class="cnum">' + esc(t('mkt.buy')) + '</th><th class="cnum">' + esc(t('mkt.viaBuy')) + '</th>' +
         '<th class="cnum">' + esc(t('haul.jumps')) + '</th><th class="cnum">' + esc(t('haul.perJump')) + '</th>' +
         '<th class="cnum">' + esc(t('mkt.vol30')) + '</th><th class="cnum">' + esc(t('cf.title')) + '</th></tr></thead><tbody id="mtrade"></tbody></table></div>' +
@@ -1925,6 +1972,7 @@
       }
       return '<tr class="' + (cur ? 'cur' : '') + '"' + (h.station ? ' data-hub="' + h.key + '"' : '') + '><td class="cname"><span class="hubdot" aria-hidden="true"></span>' + esc(placeName(h)) + '</td>' + cells + '</tr>';
     }).join('');
+    mcLabels(body);
     var cf = cfOf(itemHub().key), why = $('mcfwhy');
     if (why) why.textContent = cf ? t('cf.line', placeName(itemHub()), t('cf.' + cf.level), cf.why.length ? cf.why.map(cfWhy).join(' · ') : t('cf.ok')) + ' ' + t('mkt.depth') : '';
   }
@@ -1942,6 +1990,20 @@
         haulCells(a, h, db, sm) +
         '<td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td></tr>';
     }).join('');
+    mcLabels(body);
+  }
+  // phones show a table with the class mc as cards: each figure carries its column's heading (data-l)
+  function mcLabels(body) {
+    var tb = body && body.closest('table'), hs = tb ? tb.querySelectorAll('thead th') : [];
+    if (!hs.length) return;
+    body.querySelectorAll('tr').forEach(function (tr) {
+      var i = 0;
+      Array.prototype.forEach.call(tr.children, function (td) {
+        var th = hs[i];
+        if (th && td.classList.contains('cnum') && !td.hasAttribute('colspan') && !td.dataset.l) td.dataset.l = th.textContent.trim();
+        i += td.colSpan || 1;
+      });
+    });
   }
   // jumps for the chosen ship and route, and what one load earns per jump
   function haulCells(a, h, db, sm) {

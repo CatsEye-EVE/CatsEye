@@ -6277,6 +6277,18 @@
       setTimeout(function () { if (meFollow && me.sid === sid) window.WCChain.focus(sid); }, 11000);   // after the chain's own poll has added a new system
     }
   }
+  // a phone has no hover, so a press says in words what the crosshair button now does
+  var zmeTipT = 0;
+  function zmeTip() {
+    var b = $('zme'); if (!b) return;
+    var tip = $('zmeTip');
+    if (!tip) { tip = document.createElement('div'); tip.id = 'zmeTip'; tip.className = 'zme-tip'; tip.setAttribute('role', 'status'); b.parentNode.appendChild(tip); }
+    tip.textContent = t(meFollow ? 'zme.on' : 'zme.off');
+    tip.style.top = b.offsetTop + 'px';
+    tip.hidden = false;
+    clearTimeout(zmeTipT);
+    zmeTipT = setTimeout(function () { tip.hidden = true; }, 3200);
+  }
   function setFollow(on) {
     meFollow = !!on; save('meFollow', meFollow);
     if (meFollow) meGo();
@@ -6410,7 +6422,7 @@
     inp.addEventListener('change', function () { readFatigue(inp.value); });
     $('meFromBtn').addEventListener('click', meFrom);
     $('homeBtn').addEventListener('click', goHome);
-    $('zme').addEventListener('click', function () { setFollow(!meFollow); });
+    $('zme').addEventListener('click', function () { setFollow(!meFollow); zmeTip(); });
     renderFatigue();
     setInterval(function () { if (!document.hidden) renderFatigue(); }, 30000);
   }
@@ -6427,7 +6439,7 @@
     if (fb) fb.hidden = meSys() < 0;
     if (cw) cw.hidden = !c;
     if (hb) { hb.hidden = !c; hb.title = myHome() ? t('home.to', sysLabel(myHome())) : t('home.need'); }
-    if (zm) { zm.hidden = !c; zm.setAttribute('aria-pressed', String(!!(c && meFollow))); zm.title = t('sso.follow'); zm.setAttribute('aria-label', t('sso.follow')); }
+    if (zm) { zm.hidden = !c; zm.setAttribute('aria-pressed', String(!!(c && meFollow))); zm.title = t('sso.follow') + '\n' + t(c && meFollow ? 'zme.on' : 'zme.off'); zm.setAttribute('aria-label', t('sso.follow')); }
     if (j) {
       var parts = [];
       if (c && me.ship) parts.push(t('me.ship', typeName(me.ship)));

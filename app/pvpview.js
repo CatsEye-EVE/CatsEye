@@ -309,7 +309,8 @@
     if (hooked || !doc) return;
     hooked = true;
     function hide(box) { var tip = box.querySelector('.pv-tip'), cr = box.querySelector('.pv-cross'); if (tip) tip.hidden = true; if (cr) cr.setAttribute('hidden', ''); }
-    doc.addEventListener('pointermove', function (e) {
+    // a mouse shows the value as it moves; a finger shows it where it taps, and it stays until the next tap
+    function show(e) {
       var box = e.target.closest && e.target.closest('.pv-chart[data-pv]');
       doc.querySelectorAll('.pv-chart[data-pv] .pv-tip:not([hidden])').forEach(function (tp) { if (tp.parentNode !== box) hide(tp.parentNode); });
       if (!box) return;
@@ -325,8 +326,10 @@
       tip.hidden = false;
       var px = cx * scale, tw = tip.offsetWidth;
       tip.style.left = Math.max(0, Math.min(r.width - tw, px + 10 > r.width - tw ? px - tw - 10 : px + 10)) + 'px';
-    });
-    doc.addEventListener('pointerleave', function () { doc.querySelectorAll('.pv-chart[data-pv]').forEach(hide); }, true);
+    }
+    doc.addEventListener('pointermove', show);
+    doc.addEventListener('pointerdown', show);
+    doc.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') doc.querySelectorAll('.pv-chart[data-pv]').forEach(hide); }, true);
   }
 
   var WCPvpView = { fight: fight, battle: battle, spark: spark, hook: hook, niceStep: niceStep, niceMax: niceMax, timeStep: timeStep, mmss: mmss };
