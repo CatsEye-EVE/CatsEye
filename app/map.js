@@ -1780,6 +1780,7 @@
     $('ctxDock').textContent = state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock');
     $('ctxDock').hidden = !s.canJump || s.st > 0;
     $('ctxStopT').textContent = t(hasStop(i) ? 'ctx.unstop' : 'ctx.stop'); $('ctxStop').hidden = !canStop(i);
+    $('ctxHome').hidden = !meChar(); $('ctxHome').textContent = t(myHome() === s.id ? 'home.unset' : 'home.set');
     placeMenu(menu, p);
   }
   // outside the map (a route square): at the pointer, in page coordinates
@@ -1808,6 +1809,7 @@
     var show = function (id, on) { $(id).hidden = !on; };
     var holes = openWh().some(function (w) { return w.hub === 'thera' && w.i != null; });
     show('ctxThera', !state.toThera && holes); show('ctxTheraFrom', !state.fromThera && holes);
+    show('ctxGoHome', !!meChar());
     show('ctxClear', any); show('ctxSwap', both || thera); show('ctxFitRoute', both); show('ctxSave', both); show('ctxCopy', both || thera);
     show('ctxRangeOff', state.rangeOn || state.gateN > 0);
     show('ctxAvoidClear', state.avoid.size > 0); $('ctxAvoidClear').textContent = t('ctx.avoidClear', state.avoid.size);
@@ -1852,7 +1854,8 @@
     avoidClear: function () { state.avoid.clear(); state.avoidArea = []; areaRebuild(); bmChanged(); recompute(); renderInfo(); },
     gc: function () { setLayer('gatecamp', !state.layers.gatecamp); },
     wh: function () { var on = !(state.layers.turnur || state.layers.thera); setLayer('turnur', on); setLayer('thera', on); },
-    refresh: function () { if (!busy) doRefresh(); }
+    refresh: function () { if (!busy) doRefresh(); },
+    goHome: function () { goHome(); }
   };
   function closeMenu() {
     if (state.menu < 0 && $('ctx').hidden) return;
@@ -1876,6 +1879,7 @@
     else if (act === 'info') { select(i); setSheet(false); }
     else if (act === 'range') { state.rangeOn = true; state.gateN = 0; select(i); setSheet(false); }
     else if (act === 'wp') sendWaypoints([i], null);
+    else if (act === 'home') { var hc = meChar(); if (hc) setHome(hc.id, myHome() === S[i].id ? 0 : S[i].id); }
     renderInfo();
   }
   var drawPtr = null, drawReady = false;
@@ -2044,6 +2048,7 @@
       { fast: capPath(state.start, state.goal, r, false), dock: capPath(state.start, state.goal, r, true) };
     var cp = pickCap();
     renderMeasure(cp);
+    renderHome();
     updateRange();
     draw();
     gcRun();
@@ -5165,7 +5170,9 @@
         if (!shipN) loadShips();
         return r && D ? D.g[r[1]][0] : 0;
       },
-      goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
+      goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); },
+      myHome: function () { return meChar() ? myHome() : null; },
+      setMyHome: function (id) { var c = meChar(); if (c) setHome(c.id, +id || 0); }
     });
     chainChanged();
   }
@@ -5450,13 +5457,13 @@
     if ((e && e.name === 'TypeError') || /failed to fetch|networkerror|load failed/i.test(m)) return t('sso.eNet');
     return t('sso.fail', m);
   }
-  var me = { id: 0, name: '', online: null, sys: -1, ship: 0, jdc: null, fat: null, slowAt: 0 }, meTimer = 0, meFollow = false, meErr = '', meNearOn = false, meNearSeen = {};
+  var me = { id: 0, name: '', online: null, sys: -1, sid: 0, ship: 0, jdc: null, fat: null, slowAt: 0 }, meTimer = 0, meFollow = true, meErr = '', meNearOn = false, meNearSeen = {};
   function sso() { var A = window.WCSSO; return A && canRefresh() && A.available() ? A : null; }
   function meChar() { var A = sso(), c = A && A.current(); return c && !c.bad ? c : null; }
   function meSys() { return meChar() && me.sys >= 0 ? me.sys : -1; }
   function meReset(id) {
     clearTimeout(meTimer);
-    me = { id: id || 0, name: '', online: null, sys: -1, ship: 0, jdc: null, fat: null, slowAt: 0 };
+    me = { id: id || 0, name: '', online: null, sys: -1, sid: 0, ship: 0, jdc: null, fat: null, slowAt: 0 };
     meNearSeen = {};
   }
   function meChanged() {
@@ -5505,12 +5512,12 @@
     }, function () { /* manual entry stays */ });
   }
   function meSet(loc, sh) {
-    var i = byId[loc.solar_system_id], moved = (i != null ? i : -1) !== me.sys;
-    me.sys = i != null ? i : -1; meErr = '';
+    var sid = +loc.solar_system_id || 0, i = byId[sid], moved = sid !== me.sid, first = !me.sid;
+    me.sys = i != null ? i : -1; me.sid = sid; meErr = '';
     if (sh.ship_type_id && sh.ship_type_id !== me.ship) { me.ship = sh.ship_type_id; meShip(); }
-    if (moved && me.sys >= 0) {
-      if (meFollow) centerOn(me.sys, Math.max(view.k, 6));
-      meNearCheck();
+    if (moved && sid) {
+      if (meFollow && !(first && meLinked)) meGo();   // a page opened from a shared link keeps its view until the first jump
+      if (me.sys >= 0) meNearCheck();
     }
     renderSso(); renderMeUi(); draw();
   }
@@ -5537,6 +5544,93 @@
     shape(); ctx.strokeStyle = P.accent; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.restore();
     tags.push([S[i], me.name, P.accent, -r - 9]);
+  }
+
+  // follow my location: the map (and the chain tab, when open) moves to the character's system on each jump
+  function meGo() {
+    if (me.sys >= 0) centerOn(me.sys, Math.max(view.k, 6));
+    if (chainOn && me.sid && window.WCChain.focus) {
+      var sid = me.sid;
+      window.WCChain.focus(sid);
+      setTimeout(function () { if (meFollow && me.sid === sid) window.WCChain.focus(sid); }, 11000);   // after the chain's own poll has added a new system
+    }
+  }
+  function setFollow(on) {
+    meFollow = !!on; save('meFollow', meFollow);
+    if (meFollow) meGo();
+    renderSso(); renderMeUi();
+  }
+
+  // home system per character (wcmap:homes {characterId: systemId}); it may be a wormhole system from the chain tab
+  var homes = {}, homeEdit = 0, homeTail = null, meLinked = typeof location !== 'undefined' && String(location.hash || '').length > 2;
+  function homeOf(cid) { var h = +homes[cid]; return h > 0 ? h : 0; }
+  function myHome() { var c = meChar(); return c ? homeOf(c.id) : 0; }
+  function setHome(cid, sid) {
+    if (!cid) return;
+    if (sid) homes[cid] = sid; else delete homes[cid];
+    save('homes', homes);
+    renderSso(); renderMeUi(); draw();
+  }
+  function sysLabel(id) {
+    var i = byId[id];
+    if (i != null) return nm(S[i]);
+    return chainOn ? window.WCChain.label(id) : String(id);
+  }
+  // a typed name: New Eden first, then wormhole systems the chain tab knows by name
+  function homeFind(q) {
+    q = String(q || '').trim();
+    if (!q) return 0;
+    var lq = q.toLowerCase();
+    for (var i = 0; i < S.length; i++) if (S[i].search.indexOf(lq) >= 0) return S[i].id;
+    return chainOn && window.WCChain.exact ? window.WCChain.exact(q) : 0;
+  }
+  function homeSuggest(q) {
+    q = String(q || '').trim().toLowerCase();
+    if (!q) return [];
+    if (chainOn && window.WCChain.find) return window.WCChain.find(q).slice(0, 10);
+    var out = [];
+    for (var i = 0; i < S.length && out.length < 10; i++) if (S[i].search.some(function (x) { return x.indexOf(q) === 0; })) out.push(S[i].id);
+    return out;
+  }
+  function homeMsg(html) { homeTail = { start: state.start, goal: state.goal, html: html }; renderHome(); openCard('measure'); }
+  function whLine(list) {
+    return list.map(function (pt) { return esc(sysLabel(pt[0])) + (pt[1] ? ' <b class="wh-sig">' + esc(pt[1]) + '</b>' : ''); }).join(' → ');
+  }
+  // Home: from where the character is to their home, through stargates and the chain tab's wormholes (WCRoute.homePlan)
+  function goHome() {
+    var c = meChar(), h = myHome();
+    if (!c) return;
+    if (!h) { homeMsg(esc(t('home.need'))); return; }
+    if (!me.sid) { homeMsg(esc(t('home.noLoc'))); return; }
+    var av = avoidAll();
+    var p = window.WCRoute.homePlan({
+      from: me.sid, home: h,
+      kspace: function (id) { return byId[id] != null; },
+      gate: function (a, b) { var r = findRoute(byId[a], byId[b], false, state.whRoute, av); return r ? r.jumps : null; },
+      links: chainOn ? window.WCChain.links() : []
+    });
+    var head = '<b>' + esc(t('home.to', sysLabel(h))) + '</b>';
+    if (p.kind === 'here') { homeMsg(esc(t('home.here'))); return; }
+    if (p.kind === 'none') { homeMsg(head + '<br>' + esc(t(byId[h] == null ? 'home.noWay' : 'home.noLoc'))); return; }
+    if (p.kind === 'chain') { homeMsg(head + '<br>' + esc(t('home.chain', p.wh.length - 1)) + ' ' + whLine(p.wh)); return; }
+    var a = p.kind === 'gate' || p.kind === 'in' ? byId[me.sid] : byId[p.exit];
+    var b = p.kind === 'gate' || p.kind === 'out' ? byId[h] : p.kind === 'in' ? byId[p.exit] : byId[p.entry];
+    var lines = [head];
+    if (p.kind === 'out' || p.kind === 'both') lines.push(esc(t('home.first', (p.out || p.wh).length - 1)) + ' ' + whLine(p.out || p.wh));
+    if (p.kind === 'in' || p.kind === 'both') lines.push(esc(t('home.then', p.wh.length - 1)) + ' ' + whLine(p.wh));
+    state.stops = []; stopNote = ''; save('stops', []);
+    state.toThera = state.fromThera = false;
+    setEnd('start', a);
+    pickEnd('goal', b);
+    homeMsg(lines.join('<br>'));
+    setSheet(false);
+  }
+  function renderHome() {
+    var el = $('homeNote');
+    if (!el) return;
+    if (homeTail && (homeTail.start !== state.start || homeTail.goal !== state.goal)) homeTail = null;
+    el.hidden = !homeTail;
+    el.innerHTML = homeTail ? homeTail.html : '';
   }
 
   // route start from the character's system; Send to game: every system of a gate route as an autopilot waypoint
@@ -5593,6 +5687,8 @@
     var inp = $('fatigueIn');
     inp.addEventListener('change', function () { readFatigue(inp.value); });
     $('meFromBtn').addEventListener('click', meFrom);
+    $('homeBtn').addEventListener('click', goHome);
+    $('zme').addEventListener('click', function () { setFollow(!meFollow); });
     renderFatigue();
     setInterval(function () { if (!document.hidden) renderFatigue(); }, 30000);
   }
@@ -5605,9 +5701,11 @@
 
   // what the login filled in, under the controls it set
   function renderMeUi() {
-    var c = meChar(), j = $('meJump'), fb = $('meFromBtn'), cw = $('ctxWp');
+    var c = meChar(), j = $('meJump'), fb = $('meFromBtn'), cw = $('ctxWp'), hb = $('homeBtn'), zm = $('zme');
     if (fb) fb.hidden = meSys() < 0;
     if (cw) cw.hidden = !c;
+    if (hb) { hb.hidden = !c; hb.title = myHome() ? t('home.to', sysLabel(myHome())) : t('home.need'); }
+    if (zm) { zm.hidden = !c; zm.setAttribute('aria-pressed', String(!!(c && meFollow))); zm.title = t('sso.follow'); zm.setAttribute('aria-label', t('sso.follow')); }
     if (j) {
       var parts = [];
       if (c && me.ship) parts.push(t('me.ship', typeName(me.ship)));
@@ -5666,6 +5764,8 @@
     btn.classList.toggle('bad', !!(c && c.bad));
     btn.title = t('sso.btn');
     if (pop.hidden) return;
+    var fo = document.activeElement;
+    if (homeEdit && fo && fo.closest && fo.closest('.sso-hform')) return;   // the location poll must not wipe a name being typed
     var feats = '<ul class="sso-list">' + SSO_FEATS.map(function (k) {
       return '<li><b>' + esc(t('sso.f.' + k)) + '</b><span>' + esc(t('sso.m.' + k)) + '</span></li>';
     }).join('') + '</ul>';
@@ -5678,7 +5778,7 @@
       h += '<ul class="sso-chars">' + list.map(function (x) {
         var cur = x.id === c.id;
         return '<li' + (cur ? ' class="cur"' : '') + '><img src="https://images.evetech.net/characters/' + (+x.id) + '/portrait?size=64" width="32" height="32" alt="">' +
-          '<span class="sso-name"><b>' + esc(x.name) + '</b><span class="note">' + esc(x.bad ? t('sso.bad') : cur ? meStatus() : '') + '</span></span>' +
+          '<span class="sso-name"><b>' + esc(x.name) + '</b><span class="note">' + esc(x.bad ? t('sso.bad') : cur ? meStatus() : '') + '</span>' + homeRow(x.id) + '</span>' +
           (cur || x.bad ? '' : '<button type="button" class="link" data-sso-use="' + (+x.id) + '">' + esc(t('sso.use')) + '</button>') +
           '<button type="button" class="link" data-sso-out="' + (+x.id) + '">' + esc(t('sso.out')) + '</button></li>';
       }).join('') + '</ul>' +
@@ -5691,11 +5791,27 @@
     if (meErr) h += '<p class="note sso-err">' + esc(meErr) + '</p>';
     pop.innerHTML = h;
   }
+  // the home line under each character in the login window, or the box to type a new one
+  function homeRow(cid) {
+    var h = homeOf(cid);
+    if (homeEdit === cid) {
+      return '<form class="sso-hform" data-hform="' + (+cid) + '"><input id="ssoHomeIn" list="ssoHomeList" autocomplete="off" spellcheck="false" value="' + esc(h ? sysLabel(h) : '') +
+        '" placeholder="' + esc(t('home.ph')) + '" aria-label="' + esc(t('home.label')) + '"><datalist id="ssoHomeList"></datalist>' +
+        '<button type="submit">' + esc(t('home.save')) + '</button>' +
+        (h ? '<button type="button" class="link" data-sso-hclear="' + (+cid) + '">' + esc(t('home.clear')) + '</button>' : '') +
+        '<span class="note sso-hmsg" id="ssoHomeMsg"></span></form>';
+    }
+    return '<span class="note sso-home">' + esc(t('home.label')) + ': ' + esc(h ? sysLabel(h) : t('home.none')) +
+      ' <button type="button" class="link" data-sso-home="' + (+cid) + '">' + esc(t('home.change')) + '</button></span>';
+  }
   function initSso() {
     var A = window.WCSSO, box = $('ssoBox');
     if (!A || !canRefresh() || !A.available()) { if (box) box.hidden = true; return; }
     box.hidden = false;
-    meFollow = load('meFollow', false) === true;
+    meFollow = load('meFollow', true) !== false;
+    var hs = load('homes', {});
+    homes = {};
+    if (hs && typeof hs === 'object') Object.keys(hs).forEach(function (k) { if (+k > 0 && +hs[k] > 0) homes[+k] = +hs[k]; });
     var btn = $('ssoBtn'), pop = $('ssoPop');
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -5704,6 +5820,10 @@
     });
     pop.addEventListener('click', function (e) {
       e.stopPropagation();
+      var hb = e.target.closest('[data-sso-home]');
+      if (hb) { homeEdit = +hb.getAttribute('data-sso-home'); renderSso(); var hi = $('ssoHomeIn'); if (hi) { hi.focus(); hi.select(); } return; }
+      var hx = e.target.closest('[data-sso-hclear]');
+      if (hx) { homeEdit = 0; setHome(+hx.getAttribute('data-sso-hclear'), 0); return; }
       var a = e.target.closest('[data-sso], [data-sso-use], [data-sso-out]');
       if (!a) return;
       if (a.hasAttribute('data-sso-use')) { A.use(+a.getAttribute('data-sso-use')); return; }
@@ -5713,7 +5833,21 @@
       meErr = '';
       A.login().then(function () { renderSso(); }, function (err) { meErr = ssoFail(err); renderSso(); });
     });
-    pop.addEventListener('change', function (e) { if (e.target.id === 'meFollow') { meFollow = e.target.checked; save('meFollow', meFollow); if (meFollow && meSys() >= 0) centerOn(meSys(), Math.max(view.k, 6)); } });
+    pop.addEventListener('change', function (e) { if (e.target.id === 'meFollow') setFollow(e.target.checked); });
+    pop.addEventListener('input', function (e) {
+      if (e.target.id !== 'ssoHomeIn') return;
+      $('ssoHomeList').innerHTML = homeSuggest(e.target.value).map(function (id) { return '<option value="' + esc(sysLabel(id)) + '"></option>'; }).join('');
+    });
+    pop.addEventListener('submit', function (e) {
+      var f = e.target.closest('[data-hform]');
+      if (!f) return;
+      e.preventDefault();
+      var q = $('ssoHomeIn').value, id = homeFind(q);
+      if (!String(q).trim()) { homeEdit = 0; renderSso(); return; }
+      if (!id) { $('ssoHomeMsg').textContent = t('home.notFound', String(q).trim()); return; }
+      homeEdit = 0;
+      setHome(+f.getAttribute('data-hform'), id);
+    });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.sso-box')) closeSso(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) mePoll(); });

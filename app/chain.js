@@ -1112,6 +1112,7 @@
       var n = node(what.id);
       if (!n) return;
       items = [['connect', t('ch.connect')], ['rename', t('ch.rename')]].concat(n.h ? [] : [['home', t('ch.home')]])
+        .concat(api.myHome && api.myHome() != null ? [['myhome', t(api.myHome() === n.s ? 'home.unset' : 'home.set')]] : [])   // the logged-in character's own home
         .concat([['lock', t(n.lk ? 'ch.unlock' : 'ch.lock')]]).concat(isJ(what.id) ? [] : [['map', t('ch.onMap')]]).concat(n.lk ? [] : [['delnode', t('ch.del')]]);
       tags = tagRow(n.c, false);
     } else if (what.k === 'b') {   // the empty board: type a system to put at the clicked spot
@@ -1188,6 +1189,7 @@
     if (a === 'map' && n) { api.goSys(n.s); return; }
     if (a === 'close') { select(null); return; }
     if (a === 'home' && n) { ch.n.forEach(function (x) { x.h = x === n ? 1 : 0; }); store(); render(); return; }
+    if (a === 'myhome' && n && api.setMyHome) { api.setMyHome(api.myHome() === n.s ? 0 : n.s); return; }
     if (a === 'lock' && n) { n.lk = n.lk ? 0 : 1; store(); render(); return; }
     if (a === 'rename' && n) { select({ k: 'n', id: n.s }); var inp = $('chNick'); if (inp) { inp.focus(); inp.select(); } return; }
     if (a === 'connect' && n) { connectFrom = n.s; sel = what; render(); say(api.t('ch.connectHint')); return; }
@@ -1931,6 +1933,10 @@
     exits: function () { return ch.n.filter(function (n) { return !isJ(n.s) && linksOf(n.s).length; }).map(function (n) { return n.s; }); },
     nick: function (id) { var n = node(+id); return n && n.k ? n.k : ''; },
     label: function (id) { return label(+id); },
+    // for the map's home and follow: names typed (wormhole systems too), and the board moved to a system while the tab is open
+    find: function (q) { return findSys(q); },
+    exact: function (q) { return findExact(q); },
+    focus: function (id) { if (shown && built && node(+id)) scrollTo(+id); },
     // pure helpers for the tests
     cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
     cleanPasses: cleanPasses, addPasses: addPasses, massBy: massBy, autoMass: autoMass, PASS_MAX: PASS_MAX, MASS_VAR: MASS_VAR, shipCounts: shipCounts,
