@@ -68,3 +68,24 @@ test('the empty-board menu offers "Delete N" for the picked systems, counting on
   assert.match(src, /items = boardItems\(picked\(\)\.map\(node\)\.filter\(Boolean\), multi\.length > 1, t\)/);
   assert.match(src, /if \(a === 'delpick'\) \{ removeMany\(picked\(\)\); return; \}/);
 });
+
+test('undo keeps several steps, saved with the chain so a reload keeps them', () => {
+  const at = 1e12, step = (i, size) => ({ t: at - (20 - i) * 1000, w: 'step ' + i, s: JSON.stringify({ n: [{ s: i }], pad: 'x'.repeat(size || 0) }) });
+  const many = Array.from({ length: 15 }, (_, i) => step(i));
+  const kept = chain.trimUndos(many, at);
+  assert.strictEqual(kept.length, chain.UNDO_MAX, 'only the newest steps');
+  assert.strictEqual(kept[kept.length - 1].w, 'step 14', 'newest last');
+  assert.strictEqual(kept[0].w, 'step ' + (15 - chain.UNDO_MAX));
+  // too old, broken, or from the future: dropped
+  const old = { t: at - chain.UNDO_AGE - 1, w: 'old', s: '{}' };
+  assert.deepStrictEqual(chain.trimUndos([old, null, { t: at, w: 'x' }, { t: at + 3600e3, w: 'f', s: '{}' }, step(1)], at).map((u) => u.w), ['step 1']);
+  assert.deepStrictEqual(chain.trimUndos('junk', at), []);
+  // a very large step keeps only itself, so the last removal can always be undone
+  const big = chain.trimUndos([step(1), step(2, chain.UNDO_CHARS)], at);
+  assert.deepStrictEqual(big.map((u) => u.w), ['step 2']);
+  const src = read('app/chain.js');
+  assert.match(src, /api\.save\('chainUndo', undos\)/);
+  assert.match(src, /undos = trimUndos\(api\.load\('chainUndo', \[\]\), now\(\)\)/);
+  assert.doesNotMatch(src, /undoSnap/);
+  ['ch.delWhat', 'ch.undoneWhat', 'ch.undoLeft'].forEach((k) => assert.ok(Array.isArray(T[k]) && T[k].length === 7, k));
+});

@@ -15,6 +15,7 @@
 (function (root) {
   'use strict';
   var NODE_W = 168, NODE_H = 54, GRID = 24, COL_W = 264, ROW_H = 72, PAD = 24, GAP_V = 24, ROW_V = 96, ROOM_X = 2400, ROOM_Y = 1600;
+  var UNDO_MAX = 10, UNDO_AGE = 48 * 3600 * 1000, UNDO_CHARS = 1500000;   // undo steps kept: count, age, stored size
   var LOD1 = 0.85, LOD2 = 0.65;   // zoomed out below these: the second line keeps only its marks, then goes
   var POLL_MS = 10000, GAP_MS = 75000, KILLS_MS = 600000, MAX_NODES = 300, MAX_SIGS = 120;
   var SHARE_MS = 45000, SHARE_MAX = 120000, TOMB_MS = 48 * 3600000, Z_MIN = 0.4, Z_MAX = 1.6;
@@ -152,7 +153,7 @@
   var api = null, built = false, shown = false, wh = null, whReq = null, whById = {}, whTypes = {};
   var ch = { n: [], l: [], g: {} };
   var sel = null, connectFrom = 0, drag = null, pan = null, lastRight = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = 1, worldW = 0, worldH = 0;
-  var multi = [], box = null, spaceDown = false, undoSnap = null, tickTimer = 0;   // multi: systems picked together (two or more)
+  var multi = [], box = null, spaceDown = false, undos = [], tickTimer = 0;   // multi: systems picked together (two or more)
   var share = { on: false, timer: 0, beat: 0, seen: {}, wait: {}, offer: '' };
   var chars = {}, pollTimer = 0, autoOn = true, kills = { at: 0, k: {}, j: {} }, killReq = null;
   var subs = [];
@@ -1006,9 +1007,9 @@
     if (a === 'lock' && n) { n.lk = n.lk ? 0 : 1; store(); render(); return; }
     if (a === 'rename' && n) { select({ k: 'n', id: n.s }); var inp = $('chNick'); if (inp) { inp.focus(); inp.select(); } return; }
     if (a === 'connect' && n) { connectFrom = n.s; sel = what; render(); say(api.t('ch.connectHint')); return; }
-    if (a === 'delnode' && n && !n.lk) { keepUndo(); removeNode(n.s); say(api.t('ch.deleted'), true); return; }
+    if (a === 'delnode' && n && !n.lk) { keepUndo(api.t('ch.delWhat', label(n.s))); removeNode(n.s); say(api.t('ch.deleted'), true); return; }
     if (a === 'clrsig' && n) { delete ch.g[n.s]; store(); render(); return; }
-    if (a === 'dellink' && l) { keepUndo(); removeLink(l.id); say(api.t('ch.deleted'), true); return; }
+    if (a === 'dellink' && l) { keepUndo(api.t('ch.delWhat', label(l.a) + ' – ' + label(l.b))); removeLink(l.id); say(api.t('ch.deleted'), true); return; }
     if (/^eol[012]$/.test(a) && l) { setEol(l, +a[3]); store(); render(); return; }
     if (/^m[012]$/.test(a) && l) { l.m = +a[1]; store(); render(); return; }
     if ((a === 'bub_a' || a === 'bub_b') && l) { var k = a === 'bub_a' ? 'ba' : 'bb'; l[k] = l[k] ? 0 : 1; store(); render(); }
@@ -1025,7 +1026,7 @@
     ids.forEach(function (id) { var o = node(id); if (!o) return; if (o.lk) locked++; else set[id] = 1; });
     var n = Object.keys(set).length;
     if (!n) { say(t('ch.delNone')); return; }
-    keepUndo();
+    keepUndo(n === 1 ? t('ch.delWhat', label(+Object.keys(set)[0])) : t('ch.delSel', n));
     ch.n = ch.n.filter(function (o) { return !set[o.s]; });
     ch.l = ch.l.filter(function (l) { return !set[l.a] && !set[l.b]; });
     Object.keys(set).forEach(function (id) { delete ch.g[id]; delete ch.gt[id]; });
@@ -1035,18 +1036,37 @@
     say(t('ch.delMany', n) + (locked ? ' ' + t('ch.delLocked', locked) : ''), true);
   }
   // the last removal can be taken back (Ctrl+Z, or the button beside the message)
-  function keepUndo() { undoSnap = JSON.stringify({ n: ch.n, l: ch.l, g: ch.g, gt: ch.gt }); }
+  // keeps the newest UNDO_MAX well-formed steps younger than UNDO_AGE whose snapshots fit in UNDO_CHARS together (newest last)
+  function trimUndos(list, at) {
+    var out = [], size = 0;
+    (Array.isArray(list) ? list : []).slice().reverse().some(function (u) {
+      if (!u || typeof u.s !== 'string' || !(at - u.t < UNDO_AGE) || u.t > at + 60000) return false;
+      if (out.length >= UNDO_MAX || (out.length && size + u.s.length > UNDO_CHARS)) return true;   // the newest step always stays
+      size += u.s.length; out.unshift({ t: u.t, w: String(u.w || '').slice(0, 80), s: u.s });
+      return false;
+    });
+    return out;
+  }
+  // removals can be taken back several steps (Ctrl+Z, or the button beside the message). The steps are saved with the chain,
+  // so a reload or an app restart keeps them: the last UNDO_MAX removals from the last UNDO_AGE, within UNDO_CHARS of storage (the newest step is kept even if larger).
+  function keepUndo(what) {
+    undos.push({ t: now(), w: String(what || ''), s: JSON.stringify({ n: ch.n, l: ch.l, g: ch.g, gt: ch.gt }) });
+    undos = trimUndos(undos, now());
+    api.save('chainUndo', undos);
+  }
   function undo() {
-    if (!undoSnap) return;
-    var u = JSON.parse(undoSnap), had = {};
-    undoSnap = null;
+    undos = trimUndos(undos, now());
+    var top = undos.pop();
+    api.save('chainUndo', undos);
+    if (!top) return;
+    var u = JSON.parse(top.s), had = {}, t = api.t;
     ch.n.forEach(function (o) { had[o.s] = 1; });
     u.n.forEach(function (o) { delete ch.d['n' + o.s]; });
     u.l.forEach(function (l) { delete ch.d['l' + pairKey(l.a, l.b)]; });
     ch.n = u.n; ch.l = u.l; ch.g = u.g; ch.gt = u.gt;
     multi = []; sel = null;
     store(); render();
-    say(api.t('ch.undone'));
+    say((top.w ? t('ch.undoneWhat', top.w) : t('ch.undone')) + (undos.length ? ' ' + t('ch.undoLeft', undos.length) : ''), true);
   }
   function multiPanel() {
     var t = api.t, list = multi.map(node).filter(Boolean), free = list.filter(function (o) { return !o.lk; }).length;
@@ -1313,7 +1333,7 @@
   function say(msg, withUndo) {
     var el = $('chMsg');
     if (!el) return;
-    el.innerHTML = esc(msg) + (withUndo && undoSnap ? ' <button type="button" class="link" data-undo>' + esc(api.t('ch.undo')) + '</button>' : '');
+    el.innerHTML = esc(msg) + (withUndo && undos.length ? ' <button type="button" class="link" data-undo>' + esc(api.t('ch.undo')) + '</button>' : '');
     clearTimeout(sayTimer);
     sayTimer = setTimeout(function () { el.textContent = ''; }, withUndo ? 12000 : 6000);
   }
@@ -1344,9 +1364,11 @@
       var v = JSON.parse(s), got = v && v.kind === 'catseye-chain' ? clean(v) : null;
       if (!got || !got.n.length) throw new Error('kind');
       if (ch.n.length && !root.confirm(t('ch.importAsk', got.n.length))) return;
+      var had = ch.n.length;
+      if (had) keepUndo(t('ch.import'));   // the chain it replaced can be taken back
       ch = got; sel = null; connectFrom = 0; multi = [];
       store(); render();
-      say(t('ch.imported', ch.n.length, ch.l.length));
+      say(t('ch.imported', ch.n.length, ch.l.length), !!had);
     }).catch(function () { say(t('ch.importBad')); });
   }
 
@@ -1421,7 +1443,7 @@
       if (e.key === ' ' && !e.repeat && !(e.target.closest && e.target.closest('button,a,summary'))) {   // Space held: the left button pans
         spaceDown = true; $('chBoard').classList.add('grab'); e.preventDefault(); return;
       }
-      if (mod && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) { if (undoSnap) { e.preventDefault(); undo(); } return; }
+      if (mod && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) { if (undos.length) { e.preventDefault(); undo(); } return; }
       if (mod && (e.key === 'a' || e.key === 'A') && ch.n.length) { e.preventDefault(); pickMany(ch.n.map(function (n) { return n.s; })); return; }
       if (e.key === 'Escape' && multi.length && !e.defaultPrevented) { multi = []; render(); return; }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
@@ -1448,7 +1470,7 @@
     $('chImport').addEventListener('change', function () { var f = this.files && this.files[0]; if (f) importJson(f); this.value = ''; });
     $('chClear').addEventListener('click', function () {
       if (!ch.n.length || !root.confirm(api.t('ch.clearAsk'))) return;
-      keepUndo();
+      keepUndo(api.t('ch.clear'));
       var kept = ch.n.filter(function (n) { return n.lk; }), keep = {};
       kept.forEach(function (n) { keep[n.s] = 1; });
       ch = { n: kept, l: ch.l.filter(function (l) { return keep[l.a] && keep[l.b]; }), g: ch.g, gt: ch.gt, d: ch.d };
@@ -1606,6 +1628,7 @@
     var z = +api.load('chainZoom', 0);
     zoom = z >= Z_MIN && z <= Z_MAX ? z : narrow() ? 0.8 : 1;
     ch = load();
+    undos = trimUndos(api.load('chainUndo', []), now());
     last = sigsOf(ch);
     if (root.WCDraw && root.WCDraw.onRoomMsg) {
       root.WCDraw.onRoomMsg(onRoomChain);
@@ -1642,7 +1665,7 @@
     label: function (id) { return label(+id); },
     // pure helpers for the tests
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
-    mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems,
+    mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCChain;
