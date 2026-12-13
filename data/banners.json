@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.15.4",
+   "id": "patch-3.15.5",
    "title": {
-    "ko": "Cat's Eye 3.15.4 · 휴대폰에서 더 보기 편하게",
-    "en": "Cat's Eye 3.15.4 · Easier to use on phones",
-    "ru": "Cat's Eye 3.15.4 · Удобнее на телефоне",
-    "ja": "Cat's Eye 3.15.4 · スマホで見やすく",
-    "de": "Cat's Eye 3.15.4 · Besser auf dem Handy",
-    "es": "Cat's Eye 3.15.4 · Más cómodo en el móvil",
-    "fr": "Cat's Eye 3.15.4 · Plus pratique sur téléphone"
+    "ko": "Cat's Eye 3.15.5 · 웜홀 참고표 새 단장",
+    "en": "Cat's Eye 3.15.5 · Wormhole reference redone",
+    "ru": "Cat's Eye 3.15.5 · Новый справочник по ВХ",
+    "ja": "Cat's Eye 3.15.5 · ワームホール資料を刷新",
+    "de": "Cat's Eye 3.15.5 · Wurmloch-Infos überarbeitet",
+    "es": "Cat's Eye 3.15.5 · Datos de agujeros renovados",
+    "fr": "Cat's Eye 3.15.5 · Infos trous de ver revues"
    },
    "text": {
-    "ko": "· 휴대폰에서 표는 카드로 보이고, 내 자산에 리전이 나옵니다\n· 거래 내역 차트에서 날짜를 누르면 그날 거래가 열리고, 지도 조준점 버튼에 \"내 위치\"가 적힙니다",
-    "en": "· On phones, tables show as cards and My assets shows the region\n· Tap a day in the trade chart to see that day's trades; the map's crosshair button now says \"Me\"",
-    "ru": "· На телефоне таблицы показаны карточками, а в «Моих активах» виден регион\n· Нажмите на день в графике сделок, чтобы увидеть сделки за этот день; кнопка прицела на карте подписана «Я»",
-    "ja": "· スマホでは表がカードで表示され、自分の資産にリージョンが出ます\n· 取引チャートで日付を押すとその日の取引が開き、マップの照準ボタンに「現在地」と表示されます",
-    "de": "· Auf dem Handy erscheinen Tabellen als Karten, und Meine Assets zeigt die Region\n· Tippe im Handelsdiagramm auf einen Tag, um seine Abschlüsse zu sehen; der Fadenkreuz-Knopf der Karte heißt jetzt „Ich“",
-    "es": "· En el móvil las tablas se ven como tarjetas y Mis activos muestra la región\n· Toca un día en el gráfico de operaciones para ver las de ese día; el botón de mira del mapa ahora dice «Yo»",
-    "fr": "· Sur téléphone, les tableaux s’affichent en cartes et Mes biens montre la région\n· Touchez un jour du graphique des opérations pour voir celles de ce jour ; le bouton viseur de la carte indique « Moi »"
+    "ko": "· 성계 효과는 등급을 고르면 그 등급 수치만 크게 보이고, 이름도 \"타겟팅 거리 페널티\"처럼 짧아졌습니다\n· 등급별 연결은 한 줄씩, 좁은 화면에서는 카드로 보여서 옆으로 밀 필요가 없습니다",
+    "en": "· Pick a class to see just its system effects, now with short names like \"Targeting range penalty\"\n· Class connections are one line each, and narrow screens get cards, so no more sideways scrolling",
+    "ru": "· Выберите класс, чтобы увидеть только его эффекты; названия стали короче, например «Дальность захвата целей: штраф»\n· Связи классов — по строке на класс, на узком экране — карточки, без прокрутки вбок",
+    "ja": "· クラスを選ぶとそのクラスの星系効果だけ表示され、名前も「ロックオン距離 ペナルティ」のように短くなりました\n· クラス別の接続は1行ずつ、狭い画面ではカード表示なので横スクロール不要です",
+    "de": "· Wähle eine Klasse und sieh nur ihre Systemeffekte, jetzt mit kurzen Namen wie „Aufschaltreichweite Malus“\n· Klassenverbindungen stehen je in einer Zeile, schmale Bildschirme bekommen Karten, kein seitliches Scrollen mehr",
+    "es": "· Elige una clase para ver solo sus efectos, ahora con nombres cortos como «Alcance de fijación: penalización»\n· Las conexiones por clase van en una línea y en pantallas estrechas se ven como tarjetas, sin desplazarse de lado",
+    "fr": "· Choisissez une classe pour ne voir que ses effets, avec des noms courts comme « Portée de verrouillage : malus »\n· Les connexions par classe tiennent sur une ligne, et les écrans étroits ont des cartes, sans défilement latéral"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.4"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.5"
   }
  ],
  "report": {
