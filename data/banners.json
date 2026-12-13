@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.15.0",
+   "id": "patch-3.15.1",
    "title": {
-    "ko": "Cat's Eye 3.15.0 · 전투 리포트와 브리핑 재생",
-    "en": "Cat's Eye 3.15.0 · Fight report and briefing",
-    "ru": "Cat's Eye 3.15.0 · Отчёт о бое и брифинг",
-    "ja": "Cat's Eye 3.15.0 · 戦闘レポートとブリーフィング",
-    "de": "Cat's Eye 3.15.0 · Kampfbericht und Briefing",
-    "es": "Cat's Eye 3.15.0 · Informe del combate y resumen",
-    "fr": "Cat's Eye 3.15.0 · Rapport de combat et briefing"
+    "ko": "Cat's Eye 3.15.1 · 3D 전투 재생과 리포트 공유",
+    "en": "Cat's Eye 3.15.1 · 3D fight replay and report sharing",
+    "ru": "Cat's Eye 3.15.1 · 3D-повтор боя и обмен отчётами",
+    "ja": "Cat's Eye 3.15.1 · 3D戦闘再生とレポート共有",
+    "de": "Cat's Eye 3.15.1 · 3D-Kampfwiedergabe und Berichte teilen",
+    "es": "Cat's Eye 3.15.1 · Repetición 3D y compartir informes",
+    "fr": "Cat's Eye 3.15.1 · Replay 3D et partage des rapports"
    },
    "text": {
-    "ko": "· 전투 리포트: zKillboard 킬메일로 양쪽 손실을 비교하고, 브리핑 재생으로 장면을 차례로 보여 줍니다\n· 화면 정리: 좁은 화면의 상단 바, 지도 왼쪽 버튼 겹침 수정, 위쪽 탭 옆 내 자산 바로가기\n· 보안 강화: 업데이트 파일 서명 확인, 잠금 방 입장 방식 변경(3.14.0 이하와는 잠금 방을 같이 쓸 수 없습니다)",
-    "en": "· Fight report: compares both sides’ losses from zKillboard killmails, and the briefing plays it scene by scene\n· Layout fixes: top bar on narrow screens, map buttons no longer cover the legend, My assets shortcut by the tabs\n· Security: update files are signature-checked, locked rooms join differently (3.14.0 and older can’t share a locked room)",
-    "ru": "· Отчёт о бое: сравнение потерь сторон по киллмейлам zKillboard и брифинг, который показывает бой по сценам\n· Интерфейс: верхняя панель на узких экранах, кнопки карты больше не закрывают легенду, ярлык «Мои активы» у вкладок\n· Безопасность: проверка подписи обновлений, новый вход в закрытые комнаты (3.14.0 и старше не попадут в ту же закрытую комнату)",
-    "ja": "· 戦闘レポート: zKillboardのキルメールで両陣営の損失を比べ、ブリーフィングで場面ごとに再生します\n· 画面の調整: 狭い画面の上部バー、マップ左ボタンの重なりを修正、上部タブ横に資産へのショートカット\n· セキュリティ: アップデートファイルの署名確認、ロック部屋の入室方式を変更（3.14.0以前とはロック部屋を共有できません）",
-    "de": "· Kampfbericht: vergleicht die Verluste beider Seiten aus zKillboard-Killmails, das Briefing spielt ihn Szene für Szene ab\n· Oberfläche: obere Leiste auf schmalen Bildschirmen, Kartenknöpfe verdecken die Legende nicht mehr, Verknüpfung „Meine Assets“ bei den Tabs\n· Sicherheit: Update-Dateien werden auf Signatur geprüft, geschlossene Räume neu betreten (3.14.0 und älter können keinen geschlossenen Raum teilen)",
-    "es": "· Informe del combate: compara las pérdidas de ambos bandos con killmails de zKillboard, y el resumen lo reproduce escena a escena\n· Interfaz: barra superior en pantallas estrechas, los botones del mapa ya no tapan la leyenda, acceso a Mis activos junto a las pestañas\n· Seguridad: se verifica la firma de las actualizaciones y cambia la entrada a salas cerradas (3.14.0 o anterior no puede compartir una sala cerrada)",
-    "fr": "· Rapport de combat : compare les pertes des deux camps d’après les killmails de zKillboard, et le briefing le rejoue scène par scène\n· Interface : barre du haut sur écrans étroits, les boutons de la carte ne cachent plus la légende, raccourci Mes biens près des onglets\n· Sécurité : signature des mises à jour vérifiée, nouvelle entrée dans les salles verrouillées (3.14.0 et avant ne peuvent pas partager une salle verrouillée)"
+    "ko": "· 3D 전투 재생: 터진 배를 킬메일 좌표에 놓고 미사일·터렛·드론 발사를 시간 순서대로 보여 줍니다\n· 전투 리포트: 로그 속 캐릭터로 zKillboard를 찾아 웜홀 J 성계도 잡고, 이미지나 링크로 공유할 수 있습니다\n· 같은 시간에 싸운 여러 캐릭터 로그를 한 플릿으로 묶고, 램펀트 드론 같은 NPC는 유저로 세지 않습니다",
+    "en": "· 3D fight replay: wrecks at their killmail coordinates, with missiles, turrets and drones firing in time order\n· Fight report: finds zKillboard records by the characters in your logs, wormhole systems included, and can be shared as an image or link\n· Logs from several characters fighting at the same time join one fleet, and NPCs like rogue drones no longer count as players",
+    "ru": "· 3D-повтор боя: обломки по координатам киллмейлов, ракеты, турели и дроны стреляют по ходу боя\n· Отчёт о бое: ищет записи zKillboard по персонажам из логов, включая системы вормхолов; можно поделиться картинкой или ссылкой\n· Логи нескольких персонажей, бившихся в одно время, собираются в один флот, а NPC вроде роуг-дронов больше не считаются игроками",
+    "ja": "· 3D戦闘再生: 撃沈艦をキルメール座標に置き、ミサイル・タレット・ドローンの発射を時系列で再生します\n· 戦闘レポート: ログのキャラクターでzKillboardを検索し、ワームホールのJ星系も見つけます。画像やリンクで共有できます\n· 同じ時間に戦った複数キャラのログを1つのフリートにまとめ、ローグドローンなどのNPCをプレイヤーとして数えなくなりました",
+    "de": "· 3D-Kampfwiedergabe: Wracks an ihren Killmail-Koordinaten, Raketen, Geschütze und Drohnen feuern in zeitlicher Reihenfolge\n· Kampfbericht: sucht zKillboard über die Charaktere in den Logs, auch in Wurmloch-Systemen, und lässt sich als Bild oder Link teilen\n· Logs mehrerer Charaktere aus derselben Zeit werden zu einer Flotte, NPCs wie Rogue Drones zählen nicht mehr als Spieler",
+    "es": "· Repetición 3D: los restos en las coordenadas de su killmail, con misiles, torretas y drones disparando en orden\n· Informe del combate: busca en zKillboard por los personajes de tus registros, también en sistemas de agujero de gusano, y se puede compartir como imagen o enlace\n· Los registros de varios personajes que lucharon a la vez se unen en una flota, y los NPC como los drones rebeldes ya no cuentan como jugadores",
+    "fr": "· Replay 3D : épaves aux coordonnées de leur killmail, missiles, tourelles et drones qui tirent dans l’ordre\n· Rapport de combat : cherche sur zKillboard par les personnages de vos logs, systèmes de trou de ver compris, et se partage en image ou en lien\n· Les logs de plusieurs personnages au même moment forment une seule flotte, et les PNJ comme les drones renégats ne comptent plus comme joueurs"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.1"
   }
  ],
  "report": {
