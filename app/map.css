@@ -1903,7 +1903,13 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .ch-link.z0 .ln { stroke-width: 2; } .ch-link.z1 .ln { stroke-width: 2.6; } .ch-link.z2 .ln { stroke-width: 3.4; } .ch-link.z3 .ln { stroke-width: 4.4; } .ch-link.z4 .ln { stroke-width: 5.4; }
 .ch-link:hover .ln { filter: drop-shadow(0 0 2px var(--accent)); }
 /* a warp disruption bubble on one end */
-.ch-link .bub { fill: color-mix(in srgb, var(--bad) 22%, transparent); stroke: var(--bad); stroke-width: 2; pointer-events: all; cursor: pointer; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--bad) 70%, transparent)); }
+.ch-link .bub { pointer-events: all; cursor: pointer; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--bad) 60%, transparent)); }
+.ch-link .bub .bs { fill: url(#chBubG); stroke: var(--bad); stroke-width: 1.5; }
+.ch-link .bub .br { fill: none; stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 2.5; opacity: .7; }
+.ch-link .bub .bh { fill: #fff; opacity: .55; pointer-events: none; }
+.ch-links .bg0 { stop-color: var(--bad); stop-opacity: .06; }
+.ch-links .bg1 { stop-color: var(--bad); stop-opacity: .22; }
+.ch-links .bg2 { stop-color: var(--bad); stop-opacity: .55; }
 .ch-link.m1 .ln { stroke: var(--amber); }
 .ch-link.m2 .ln { stroke: var(--bad); }
 .ch-link.eol .ln { stroke-dasharray: 7 5; }

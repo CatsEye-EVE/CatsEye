@@ -15,7 +15,7 @@
 (function (root) {
   'use strict';
   var NODE_W = 168, NODE_H = 54, GRID = 24, COL_W = 264, ROW_H = 72, PAD = 24, GAP_V = 24, ROW_V = 96, ROOM_X = 2400, ROOM_Y = 1600;
-  var UNDO_MAX = 10, UNDO_AGE = 48 * 3600 * 1000, UNDO_CHARS = 1500000;   // undo steps kept: count, age, stored size
+  var UNDO_MAX = 10, UNDO_AGE = 48 * 3600 * 1000, UNDO_CHARS = 400000;   // the size cap leaves the browser's storage room for the chain itself   // undo steps kept: count, age, stored size
   var LOD1 = 0.85, LOD2 = 0.65;   // zoomed out below these: the second line keeps only its marks, then goes
   var POLL_MS = 10000, GAP_MS = 75000, KILLS_MS = 600000, MAX_NODES = 300, MAX_SIGS = 120;
   var SHARE_MS = 45000, SHARE_MAX = 120000, HERE_MS = 135000, HERE_MAX = 30, TOMB_MS = 48 * 3600000, Z_MIN = 0.4, Z_MAX = 1.7;
@@ -23,7 +23,7 @@
   // board backgrounds: '' follows the theme; each other one is [colour, dot colour]
   var BGS = { '': null, gray: ['#34373b', 'rgba(255,255,255,.10)'], dark: ['#222427', 'rgba(255,255,255,.09)'], black: ['#0a0a0b', 'rgba(255,255,255,.09)'], navy: ['#0f1828', 'rgba(255,255,255,.09)'], light: ['#e4e6e9', 'rgba(0,0,0,.12)'] };
   var Z_BASE = 0.68;   // the scale shown as 100 %: systems at the size people found right; zoom itself stays the real scale
-  var EOL_MS = 4 * 3600000, EOL2_MS = 3600000, LIFE_DEF_H = 48, LIFE_GRACE_MS = 3600000;
+  var EOL_MS = 4 * 3600000, EOL2_MS = 3600000, LIFE_DEF_H = 48;   // no wormhole lives past 48 h; EOL goes within 4 h of being marked, super EOL within 1 h
   var TAGS = ['b', 'g', 'y', 'r', 'p'];   // colour marks: blue safe, green friendly, yellow caution, red danger, violet other
   var CAPSULES = { 670: 1, 33328: 1 };
   var JUMP_HULLS = { 547: 1, 485: 1, 1538: 1, 5120: 1, 4594: 1, 659: 1, 30: 1, 898: 1, 902: 1, 883: 1 };
@@ -511,12 +511,16 @@
   // (48 h when unknown) and an hour's grace
   function eolMs(l) { return l.el === 2 ? EOL2_MS : EOL_MS; }
   function eolLeft(l) { return l.e ? eolMs(l) - (now() - l.e) : 0; }
+  // when a link closes by itself: its type's lifetime (48 h at most, 48 h when the type is unknown) from when it was found,
+  // or 4 h (EOL) or 1 h (super EOL) from when it was marked, whichever comes first
+  function closesAt(l, lifeH) {
+    var h = lifeH > 0 ? Math.min(lifeH, LIFE_DEF_H) : LIFE_DEF_H, at = l.t + h * 3600000;
+    return l.e ? Math.min(at, l.e + eolMs(l)) : at;
+  }
+  function lifeOf(l) { var tp = whTypes[l.w]; return tp && tp.life ? tp.life : 0; }
   function expire() {
     var t = now(), gone = [];
-    ch.l.forEach(function (l) {
-      var tp = whTypes[l.w], life = (tp && tp.life ? tp.life : LIFE_DEF_H) * 3600000;
-      if ((l.e && t - l.e > eolMs(l)) || t - l.t > life + LIFE_GRACE_MS) gone.push(l);
-    });
+    ch.l.forEach(function (l) { if (t >= closesAt(l, lifeOf(l))) gone.push(l); });
     if (!gone.length) return false;
     var ends = {};
     gone.forEach(function (l) { ends[l.a] = 1; ends[l.b] = 1; });
@@ -649,7 +653,7 @@
   // out from it. Boxes that overlap are joined straight. Per link: d (the line), hit (the part a click takes: all of
   // it, or only its own branch when the trunk is shared), ends {a, b}: where it meets each box and which way it
   // leaves, lab: where the label goes
-  var TRUNK = 24, BEND_R = 6, BUB_R = 7;
+  var TRUNK = 24, BEND_R = 6, BUB_R = 10;
   function plan() {
     var out = {}, cnt = {}, fan = {}, prefer = portrait() ? 'y' : 'x';
     var geo = ch.l.map(function (l) {
@@ -723,12 +727,17 @@
     }
     return d;
   }
-  // a warp disruption bubble on the hole in one system: a ring just outside where the link meets that system
+  // a warp disruption bubble on the hole in one system, just outside where the link meets that system:
+  // a see-through sphere with a shine on top and the dashed edge of its field around it
   function bubbleSvg(l, end, id) {
     if (!end) return '';
-    var x = end.x + end.dx * (BUB_R + 2), y = end.y + end.dy * (BUB_R + 2);
-    return '<circle class="bub" cx="' + Math.round(x * 10) / 10 + '" cy="' + Math.round(y * 10) / 10 + '" r="' + BUB_R + '"><title>' + esc(api.t('ch.bubIn', label(id))) + '</title></circle>';
+    var f = function (v) { return Math.round(v * 10) / 10; }, x = end.x + end.dx * (BUB_R + 4), y = end.y + end.dy * (BUB_R + 4), r = BUB_R;
+    return '<g class="bub" transform="translate(' + f(x) + ' ' + f(y) + ')"><title>' + esc(api.t('ch.bubIn', label(id))) + '</title>' +
+      '<circle class="br" r="' + (r + 3) + '"/><circle class="bs" r="' + r + '"/>' +
+      '<ellipse class="bh" cx="' + f(-r * 0.32) + '" cy="' + f(-r * 0.42) + '" rx="' + f(r * 0.38) + '" ry="' + f(r * 0.22) + '" transform="rotate(-28 ' + f(-r * 0.32) + ' ' + f(-r * 0.42) + ')"/></g>';
   }
+  // the bubble's fill: clear in the middle, thicker towards the edge, like a soap bubble
+  var BUB_DEFS = '<defs><radialGradient id="chBubG" cx="45%" cy="40%" r="60%"><stop offset="0" class="bg0"/><stop offset="0.7" class="bg1"/><stop offset="1" class="bg2"/></radialGradient></defs>';
   function linkSvg(l, r) {
     if (!r) return '';
     var on = sel && sel.k === 'l' && sel.id === l.id;
@@ -744,7 +753,7 @@
   }
   function linksHtml() {
     var R = plan();
-    return { svg: ch.l.map(function (l) { return linkSvg(l, R[l.id]); }).join(''), labs: ch.l.map(function (l) { return labelHtml(l, R[l.id]); }).join('') };
+    return { svg: BUB_DEFS + ch.l.map(function (l) { return linkSvg(l, R[l.id]); }).join(''), labs: ch.l.map(function (l) { return labelHtml(l, R[l.id]); }).join('') };
   }
   function render() {
     if (!built) return;
@@ -905,7 +914,7 @@
     if (tp && tp.mass) facts.push(t('ch.mass') + ': ' + fmtMass(tp.mass));
     if (tp && tp.jump) facts.push(t('ch.jumpMass') + ': ' + fmtMass(tp.jump));
     if (tp && tp.life) facts.push(t('ch.life', tp.life));
-    var left = l.e ? eolLeft(l) : (tp && tp.life ? tp.life * 3600000 - age : 0);
+    var left = closesAt(l, lifeOf(l)) - now();
     return '<div class="ch-p-head"><h3>' + badge(l.a) + esc(label(l.a)) + ' ⇄ ' + badge(l.b) + esc(label(l.b)) + '</h3></div>' +
       '<p class="ch-info">' + esc(t('ch.seen', new Date(l.t).toLocaleString(api.lang(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), fmtAge(age))) +
       (l.by === 'auto' ? ' · ' + esc(t('ch.byAuto')) : '') + (left > 0 ? '<br>' + esc(t('ch.left', fmtAge(left))) : '') + '</p>' +
@@ -1738,7 +1747,9 @@
       root.WCDraw.onRoomMsg(onRoomChain);
       root.WCDraw.onRoom(function () { if (!inRoom()) stopShare(); renderBar(); });
     }
-    loadWh().then(function () { if (expire()) store(); if (built) render(); }, function () {});
+    loadWh().then(function () { if (expire()) store(); if (built) render(); }, function () { if (expire()) store(); });
+    // links close on time even while the chain is out of sight and nobody is logged in (the map draws them too)
+    setInterval(function () { if (!shown && !drag && expire()) store(); }, 60000);
     poll();
     document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
     if (root.WCSSO) root.WCSSO.on(function () { poll(); });
@@ -1771,6 +1782,7 @@
     cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
     mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
+    closesAt: closesAt, EOL_MS: EOL_MS, EOL2_MS: EOL2_MS,
     zoomPct: zoomPct, zoomStep: zoomStep, Z_STEPS: Z_STEPS, BGS: BGS, Z_BASE: Z_BASE, Z_MIN: Z_MIN, Z_MAX: Z_MAX,
     NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
   };
