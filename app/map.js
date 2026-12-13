@@ -3751,10 +3751,13 @@
     var card = $('pvpCard');
     if (!window.WCPvp || !window.WCPvpView || !window.TextDecoder || !window.Promise) { card.hidden = true; return; }
     var input = $('pvpFile'), drop = $('pvpDrop');
-    $('pvpPick').addEventListener('click', function () { input.click(); });
+    // the whole box opens the file picker, not just the button
+    drop.addEventListener('click', function (e) { if (e.target !== input && !pvp.busy) input.click(); });
     input.addEventListener('change', function () { pvpRead(input.files); input.value = ''; });
     ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
-    ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+    // moving over the button inside fires dragleave too; only clear when the pointer really leaves the box
+    drop.addEventListener('dragleave', function (e) { if (!drop.contains(e.relatedTarget)) drop.classList.remove('over'); });
+    drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); });
     drop.addEventListener('drop', function (e) { if (e.dataTransfer) pvpRead(e.dataTransfer.files); });
     $('pvpOnly').addEventListener('change', function () { pvp.open = ''; renderPvp(); });
     card.addEventListener('toggle', kmLoad);

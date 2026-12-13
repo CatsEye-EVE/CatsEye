@@ -1561,7 +1561,8 @@ b.wh-sig { font-size: calc(12.5px * var(--fz)); }
 .ui-presets button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); color: var(--ink); }
 
 /* fight analysis (game logs) */
-.pvp-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px; border: 1px dashed var(--line2); border-radius: var(--radius); }
+.pvp-drop { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; min-height: 160px; padding: 20px 10px; border: 2px dashed var(--line2); border-radius: var(--radius); text-align: center; cursor: pointer; }
+.pvp-drop:hover { border-color: var(--accent); }
 .pvp-drop.over { border-color: var(--accent); background: var(--accent-dim); }
 .pvp-opts { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
 .pvp-head { margin: 6px 0 4px; color: var(--muted); }
