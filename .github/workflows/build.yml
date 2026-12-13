@@ -19,6 +19,7 @@ on:
       - 'app/mktview.js'
       - 'app/draw.js'
       - 'app/roomlock.js'
+      - 'app/pi.js'
       - 'app/promo.js'
       - 'data/items*.js'
       - 'data/sysinfo.js'
