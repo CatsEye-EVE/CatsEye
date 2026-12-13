@@ -794,9 +794,10 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .notice-slide.fade { animation: none; } }
 @media (min-width: 861px) { .app.v-page > .promo { grid-column: 1 / -1; grid-row: 3; border-left: 0; padding-block: 6px; } .app.v-page > .promo .promo-in { width: min(100%, 480px); } }
 /* wide screens: the market, chain and utility tabs carry the banners under their left column (app/map.js placePromo) */
-.mkt > .promo, .util > .promo, .chain > .promo { grid-area: ad; padding: 8px 10px 10px; border-left: 0; box-shadow: inset -1px 0 0 var(--line); }
-/* same margin and frame as the map tab's banner; the 320px column leaves a 300x50 box, a quarter of 1200x200 */
+.mkt > .promo, .util > .promo, .chain > .promo { grid-area: ad; padding: 0; border-left: 0; box-shadow: inset -1px 0 0 var(--line); }
+/* no margin and no frame: the banner fills the whole 320px column at 6:1 (320x53) */
 .mkt > .promo .promo-in, .util > .promo .promo-in, .chain > .promo .promo-in { width: 100%; }
+.mkt > .promo .promo-box, .util > .promo .promo-box, .chain > .promo .promo-box { border: 0; }
 
 @media (max-width: 860px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "bar" "stage" "side" "ad"; }

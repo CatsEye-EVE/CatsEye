@@ -48,10 +48,9 @@ test('chain: critical mass is a stronger red than the theme red', () => {
   assert.match(css, /\.ch-link\.m2 \.ln \{ stroke: var\(--crit\); \}/);
 });
 
-test('in the left column the banner keeps the same margin and frame as the map tab, in a 320px column', () => {
-  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'map.css'), 'utf8');
-  assert.match(css, /\.mkt > \.promo, \.util > \.promo, \.chain > \.promo \{ grid-area: ad; padding: 8px 10px 10px;/);
-  assert.doesNotMatch(css, /\.promo-box \{ border: 0; \}/);
+test('in the left column the banner has no margin or frame and fills the 320px column', () => {
+  assert.match(css, /\.mkt > \.promo, \.util > \.promo, \.chain > \.promo \{ grid-area: ad; padding: 0; border-left: 0;/);
+  assert.match(css, /\.mkt > \.promo \.promo-box, \.util > \.promo \.promo-box, \.chain > \.promo \.promo-box \{ border: 0; \}/);
 });
 
 // 3.14.0: placePromo ran before the market and chain tabs built their section with innerHTML on first open, so the
