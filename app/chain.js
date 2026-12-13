@@ -637,12 +637,16 @@
   function notePass(l, x) {
     addPasses(l, [x]);
     autoMass(l);
-    if (!x.k && x.s) massOf(x.s).then(function (kg) {
+    if (!x.k && x.s) fillMass(x.s);
+  }
+  // a ship type's mass into every pass still without it
+  function fillMass(id) {
+    return massOf(id).then(function (kg) {
       if (!kg) return;
       var hit = false;
       ch.l.forEach(function (o) {
         var got = false;
-        (o.p || []).forEach(function (q) { if (q.s === x.s && !q.k) { q.k = kg; got = true; } });
+        (o.p || []).forEach(function (q) { if (q.s === id && !q.k) { q.k = kg; got = true; } });
         if (got) { hit = true; autoMass(o); }
       });
       if (hit) { store(); if (shown) render(); }
@@ -992,7 +996,7 @@
   function passesHtml(l, tp) {
     var t = api.t, list = (l.p || []).slice().reverse();
     if (!list.length) return { sum: '', list: '<h4>' + esc(t('ch.passes')) + '</h4><p class="note">' + esc(t('ch.passNone')) + '</p>' };
-    list.forEach(function (x) { if (!x.k && x.s) massOf(x.s).then(function (kg) { if (kg && !x.k) { x.k = kg; autoMass(l); store(); if (shown) render(); } }); });
+    list.forEach(function (x) { if (!x.k && x.s) fillMass(x.s); });
     var kg = passedKg(l), sum = t('ch.passSum', fmtT(kg));
     if (tp && tp.mass && !tp.regen) {
       var lo = Math.max(0, tp.mass * (1 - MASS_VAR) - kg), hi = Math.max(0, tp.mass * (1 + MASS_VAR) - kg);
@@ -1580,7 +1584,7 @@
       '<button type="button" id="chAuto" aria-pressed="true"></button><span class="ch-auto-st" id="chAutoSt"></span></div>' +
       '<div class="actions"><button type="button" id="chShare" aria-pressed="false"></button><span class="ch-auto-st" id="chShareSt"></span></div>' +
       '<div class="actions ch-zoom"><button type="button" id="chZoomOut">−</button><span id="chZoomV">100%</span><button type="button" id="chZoomIn">+</button><button type="button" id="chFit"></button>' +
-      '<button type="button" id="chGrid" aria-pressed="true"></button><label class="ch-bgsel"><span id="chBgL"></span><select id="chBg"></select></label></div>' +
+      '<button type="button" id="chRefresh"></button><button type="button" id="chGrid" aria-pressed="true"></button><label class="ch-bgsel"><span id="chBgL"></span><select id="chBg"></select></label></div>' +
       '<div class="actions ch-file"><button type="button" id="chExport"></button><button type="button" id="chImportBtn"></button>' +
       '<input type="file" id="chImport" accept="application/json,.json" hidden><button type="button" id="chClear"></button></div></div>' +
       '<span class="ch-msg" id="chMsg" role="status"></span></div>' +
@@ -1609,6 +1613,7 @@
     $('chBg').addEventListener('change', function (e) { look.bg = BGS.hasOwnProperty(e.target.value) ? e.target.value : ''; api.save('chainLook', look); applyLook(); });
     $('chFit').addEventListener('click', fit);
     $('chShare').addEventListener('click', toggleShare);
+    $('chRefresh').addEventListener('click', refreshAll);
     b.addEventListener('keydown', function (e) {
       var nd = e.target.closest && e.target.closest('.ch-node');
       if (nd && (e.key === 'Enter' || (e.key === ' ' && !e.repeat))) {   // Space also pans (below), so it keeps a pick of several
@@ -1752,17 +1757,19 @@
     s.w = myWhere();
     return s;
   }
-  function shareNow() {
+  // ask: the others who share send theirs back at once (the refresh button); an older Cat's Eye ignores it
+  function shareNow(ask) {
     clearTimeout(share.timer);
     if (!share.on || !roomLive()) return;
     var s = snapshot();
     lastWhere = JSON.stringify(myWhere());
-    if (!s) { roomApi().roomSend({ v: 1, w: myWhere() }); say(api.t('ch.shareBig')); return; }
+    if (!s) { s = { v: 1, w: myWhere() }; say(api.t('ch.shareBig')); }
+    if (ask) s.q = 1;
     roomApi().roomSend(s);
   }
   function shareSoon() { if (share.on) { clearTimeout(share.timer); share.timer = setTimeout(shareNow, 1200); } }
   function takeIn(r, who) {
-    if (!mergeChain(ch, r)) return;
+    if (!mergeChain(ch, r)) return false;
     // systems new here go next to a system they link to
     var fresh = ch.n.filter(function (n) { return n.fresh; });
     fresh.forEach(function (n) { delete n.fresh; });
@@ -1776,30 +1783,66 @@
     store(true);
     if (built) render();
     say(api.t('ch.shareGot', who, r.n.length));
+    return true;
   }
   function onRoomChain(c, who, u) {
+    autoShare();
     var w = cleanWhere(c && c.w), at = now();
     if (w && share.on) {
       others[u] = { who: String(who || '?'), at: at, w: w };
       Object.keys(others).forEach(function (k) { if (at - others[k].at > HERE_MS) delete others[k]; });
     }
     var r = clean(c);
-    if (!r) { if (w && share.on && shown) render(); return; }
-    if (!share.on) { share.wait[u] = { r: r, who: who }; share.offer = who; renderBar(); return; }
+    if (!share.on) {
+      if (r || w) { share.wait[u] = { r: r || (share.wait[u] && share.wait[u].r), who: who, w: w, at: at }; share.offer = who; renderBar(); }
+      return;
+    }
     var fresh = !share.seen[u];
     share.seen[u] = 1;
-    takeIn(r, who);
-    if (fresh) shareSoon();
+    // where the members' characters are changes far more often than the chain: draw it even when the chain is the same
+    if (!(r && takeIn(r, who)) && w && built && shown && !drag) render();
+    if (fresh || (c && c.q === 1)) shareSoon();
   }
+  // on by default in a room: switched off stays off (on this device) until switched on again
+  function shareWanted() { return api.load('chainShare', 'on') !== 'off'; }
+  function autoShare() { if (!share.on && roomLive() && shareWanted()) startShare(); }
   function toggleShare() {
     if (!roomLive()) { say(api.t('ch.shareNeed')); if (api.openRoom) api.openRoom(); return; }
-    if (share.on) { stopShare(); renderBar(); return; }
+    if (share.on) { stopShare(); api.save('chainShare', 'off'); renderBar(); return; }
+    api.save('chainShare', 'on');
+    startShare();
+  }
+  function startShare() {
     share.on = true; share.seen = {};
-    Object.keys(share.wait).forEach(function (u) { share.seen[u] = 1; takeIn(share.wait[u].r, share.wait[u].who); });
+    var at = now(), drew = false;
+    Object.keys(share.wait).forEach(function (u) {
+      var x = share.wait[u];
+      if (x.w && at - x.at <= HERE_MS) others[u] = { who: String(x.who || '?'), at: x.at, w: x.w };
+      // asked back at once below, so no need to count them as seen
+      if (x.r && takeIn(x.r, x.who)) drew = true;
+    });
     share.wait = {}; share.offer = '';
-    shareNow();
+    shareNow(true);
+    clearInterval(share.beat);
     share.beat = setInterval(shareNow, SHARE_MS);
+    if (!drew && built && shown) render();
     renderBar();
+  }
+  // the refresh button: my characters' places and ships now, kills and jumps again, the room's chains and characters
+  // asked for at once, links past their time closed, ship masses still missing fetched
+  function refreshAll() {
+    var b = $('chRefresh');
+    if (b) { b.disabled = true; setTimeout(function () { b.disabled = false; }, 3000); }
+    if (expire()) store();
+    kills.at = 0; loadKills();
+    var need = {};
+    ch.l.forEach(function (l) { (l.p || []).forEach(function (x) { if (!x.k && x.s) need[x.s] = 1; }); });
+    Object.keys(need).forEach(function (id) { fillMass(+id); });
+    autoShare();
+    if (share.on) shareNow(true);
+    poll();
+    render();
+    say(api.t(share.on ? 'ch.refreshedRoom' : 'ch.refreshed'));
   }
   function stopShare() { others = {}; lastWhere = ''; share.on = false; clearInterval(share.beat); clearTimeout(share.timer); share.wait = {}; share.offer = ''; }
 
@@ -1822,6 +1865,8 @@
     $('chZoomIn').title = $('chZoomIn').ariaLabel = t('ch.zoomIn');
     $('chZoomOut').title = $('chZoomOut').ariaLabel = t('ch.zoomOut');
     $('chFit').textContent = t('ch.fitAll');
+    $('chRefresh').textContent = t('ch.refresh');
+    $('chRefresh').title = t('ch.refreshTip');
     $('chGrid').textContent = t('ch.grid');
     $('chGrid').title = t('ch.gridTip');
     $('chBgL').textContent = t('ch.bg');
@@ -1852,7 +1897,8 @@
     last = sigsOf(ch);
     if (root.WCDraw && root.WCDraw.onRoomMsg) {
       root.WCDraw.onRoomMsg(onRoomChain);
-      root.WCDraw.onRoom(function () { if (!inRoom()) stopShare(); renderBar(); });
+      root.WCDraw.onRoom(function () { if (!inRoom()) stopShare(); else autoShare(); renderBar(); });
+      autoShare();
     }
     loadWh().then(function () { if (expire()) store(); if (built) render(); }, function () { if (expire()) store(); });
     // links close on time even while the chain is out of sight and nobody is logged in (the map draws them too)
