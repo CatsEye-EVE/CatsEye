@@ -1358,6 +1358,12 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .sso-chars li.cur img { outline: 1px solid var(--accent); }
 .sso-name { display: grid; min-width: 0; flex: 1; }
 .sso-name .note { margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.sso-name .sso-home { white-space: nowrap; }
+.sso-home .link { font-size: inherit; }
+.sso-hform { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
+.sso-hform input { flex: 1 1 120px; min-width: 0; }
+.sso-hform .sso-hmsg { flex-basis: 100%; white-space: normal; }
+.home-note { margin: 6px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
 .sso-pop .check { display: flex; align-items: center; gap: 6px; }
 .sso-err { color: var(--bad-text) !important; }
 @media (max-width: 1180px) { .sso-btn .sso-t { display: none; } .sso-btn { padding: 0; width: 28px; justify-content: center; } }

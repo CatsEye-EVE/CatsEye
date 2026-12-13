@@ -197,7 +197,8 @@
         'The same window adds or switches characters. <b>Log out</b> removes a character and revokes its token at Fenris.'
       ],
       list: [
-        '<b>Location</b>: while the character is online, the map marks your system and <b>From my location</b> in the Route window fills the start. Alerts within 3 jumps count from you.',
+        '<b>Location</b>: while the character is online, the map marks your system and <b>From my location</b> in the Route window fills the start. Alerts within 3 jumps count from you. With the target button on the left of the map (<b>Follow my location</b>) on, the map moves to you on every jump. It starts on; press it again to turn it off.',
+        '<b>Home</b>: each character keeps one home system. Right-click a system on the map or in the chain and pick <b>Set as my home</b>, or use <b>Change</b> in the character menu at the top. <b>Home</b> in the Route window or the map\'s right-click menu finds the way from where you are to your home. For a wormhole home it uses the Chain tab\'s links: the gate route to the way in, then the wormholes in order with their signatures.',
         '<b>Ship, skills, fatigue</b>: the Jump route window gets the ship class, the Jump Drive Calibration level and the jump fatigue time left. Fees on the Market tab take Accounting and Broker Relations from your skills; <b>Load my skills</b> in Fees reads them again. <b>Load my standings</b> asks for one more permission, then fills in the standings toward each hub owner\'s corporation and faction.',
         '<b>Waypoints</b>: each route gets <b>Send to the in-game autopilot</b>, and <b>Set Destination in game</b> in the right-click menu sends one system. Routes with wormhole legs cannot be sent.',
         '<b>Killmails</b>: the Fight analysis window lists your recent kills and losses, and the ones that match the chosen fight.',
