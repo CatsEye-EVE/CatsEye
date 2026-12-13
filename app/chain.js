@@ -15,6 +15,7 @@
 (function (root) {
   'use strict';
   var NODE_W = 168, NODE_H = 54, GRID = 24, COL_W = 264, ROW_H = 72, PAD = 24, GAP_V = 24, ROW_V = 96, ROOM_X = 2400, ROOM_Y = 1600;
+  var PASS_MAX = 40, MASS_VAR = 0.1;   // ships kept per link; a hole's total mass is its type's within ±10 %
   var UNDO_MAX = 10, UNDO_AGE = 48 * 3600 * 1000, UNDO_CHARS = 400000;   // the size cap leaves the browser's storage room for the chain itself   // undo steps kept: count, age, stored size
   var LOD1 = 0.85, LOD2 = 0.65;   // zoomed out below these: the second line keeps only its marks, then goes
   var POLL_MS = 10000, GAP_MS = 75000, KILLS_MS = 600000, MAX_NODES = 300, MAX_SIGS = 120;
@@ -182,7 +183,7 @@
       l.push({ id: x.id.slice(0, 20), a: x.a, b: x.b, w: /^[A-Z]\d{3}$/.test(x.w) ? x.w : '', ws: x.ws === 'b' ? 'b' : 'a',
         z: [0, 1, 2, 3, 4].indexOf(x.z) >= 0 ? x.z : -1, m: [0, 1, 2].indexOf(x.m) >= 0 ? x.m : 0, e: +x.e || 0, el: +x.e ? (x.el === 2 ? 2 : 1) : 0, t: +x.t || now(),
         sa: /^[A-Z]{3}-\d{3}$/.test(x.sa) ? x.sa : '', sb: /^[A-Z]{3}-\d{3}$/.test(x.sb) ? x.sb : '', by: x.by === 'auto' ? 'auto' : 'hand',
-        ba: x.ba ? 1 : 0, bb: x.bb ? 1 : 0, u: +x.u || +x.t || now() });
+        ba: x.ba ? 1 : 0, bb: x.bb ? 1 : 0, p: cleanPasses(x.p), u: +x.u || +x.t || now() });
     });
     var g = {};
     if (v.g && typeof v.g === 'object') Object.keys(v.g).forEach(function (k) {
@@ -195,6 +196,44 @@
     if (v.d && typeof v.d === 'object') Object.keys(v.d).slice(0, 4000).forEach(function (k) { if (/^(n\d+|l\d+-\d+)$/.test(k) && +v.d[k] > old) d[k] = +v.d[k]; });
     return { n: n, l: l, g: g, gt: gt, d: d };
   }
+  // the ships my characters (or the room's) took through a link: {t: when, f: from system, s: ship type, k: hull mass kg, n: who}
+  function cleanPasses(p) {
+    if (!Array.isArray(p)) return [];
+    var seen = {};
+    return p.filter(function (x) {
+      if (!x || !(+x.t > 0) || typeof x.f !== 'number') return false;
+      var k = passKey(x);
+      if (seen[k]) return false;
+      return (seen[k] = 1);
+    }).map(function (x) {
+      return { t: +x.t, f: x.f, s: Math.max(0, Math.floor(+x.s) || 0), k: Math.min(1e10, Math.max(0, +x.k || 0)), n: String(x.n || '').slice(0, 40) };
+    }).sort(function (a, b) { return a.t - b.t; }).slice(-PASS_MAX);
+  }
+  function passKey(x) { return Math.round(+x.t / 1000) + '|' + x.s + '|' + String(x.n || ''); }
+  // another list of passes into the link's own; true when one was new
+  function addPasses(l, more) {
+    var have = {}, add = [];
+    (l.p || []).forEach(function (x) { have[passKey(x)] = 1; });
+    (more || []).forEach(function (x) { if (!have[passKey(x)]) { have[passKey(x)] = 1; add.push(x); } });
+    if (!add.length) return false;
+    l.p = cleanPasses((l.p || []).concat(add));
+    return true;
+  }
+  function passedKg(l) { return (l.p || []).reduce(function (a, x) { return a + (x.k || 0); }, 0); }
+  // what the passed mass says for certain: a hole's total is its type's ±10 %, so it is reduced (half gone) once the
+  // passes reach half of the most it could be, critical once they reach 90 % of that. 0: nothing certain yet.
+  // Holes that grow their mass back are left to the hand.
+  function massBy(kg, tp) {
+    if (!tp || !tp.mass || tp.regen || !(kg > 0)) return 0;
+    var top = tp.mass * (1 + MASS_VAR);
+    return kg >= Math.round(top * 0.9) ? 2 : kg >= Math.round(top * 0.5) ? 1 : 0;
+  }
+  // semi-automatic: the passes only ever move the state up; a hand can set it to anything
+  function autoMass(l) {
+    var m = massBy(passedKg(l), whTypes[l.w]);
+    if (m > (l.m || 0)) { l.m = m; return true; }
+    return false;
+  }
   function empty() { return { n: [], l: [], g: {}, gt: {}, d: {} }; }
   function load() { return clean(api.load('chain', null)) || empty(); }
   // what changed since the last store gets the time now, what went away a removal mark
@@ -203,7 +242,7 @@
   function nodeSig(n) { return [n.k, n.st, n.h, n.lk, n.c || ''].join('|'); }
   function linkSig(l) {
     var f = l.a < l.b;
-    return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, f ? l.sa : l.sb, f ? l.sb : l.sa, (f ? l.ba : l.bb) ? 1 : 0, (f ? l.bb : l.ba) ? 1 : 0].join('|');
+    return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, f ? l.sa : l.sb, f ? l.sb : l.sa, (f ? l.ba : l.bb) ? 1 : 0, (f ? l.bb : l.ba) ? 1 : 0, (l.p || []).length + ':' + ((l.p || []).length ? l.p[l.p.length - 1].t : 0)].join('|');
   }
   function sigsOf(c) {
     var o = { n: {}, l: {}, g: {} };
@@ -262,12 +301,17 @@
       if ((c.d['l' + k] || 0) >= x.u || !byN[x.a] || !byN[x.b]) return;
       var l = byL[k];
       if (!l) {
-        l = byL[k] = { id: c.l.some(function (o) { return o.id === x.id; }) ? rid() : x.id, a: x.a, b: x.b, by: x.by, t: x.t };
+        l = byL[k] = { id: c.l.some(function (o) { return o.id === x.id; }) ? rid() : x.id, a: x.a, b: x.b, by: x.by, t: x.t, p: [] };
         c.l.push(l);
-      } else if (l.u >= x.u) return;
+      } else {
+        // the ships through a link add up from everyone, whoever changed the link last
+        if (addPasses(l, x.p)) { autoMass(l); changed = true; }
+        if (l.u >= x.u) return;
+      }
       var flip = l.a !== x.a;
       l.w = x.w; l.ws = flip ? (x.ws === 'a' ? 'b' : 'a') : x.ws; l.z = x.z; l.m = x.m; l.e = x.e; l.el = x.e ? x.el || 1 : 0;
       l.sa = flip ? x.sb : x.sa; l.sb = flip ? x.sa : x.sb; l.ba = (flip ? x.bb : x.ba) ? 1 : 0; l.bb = (flip ? x.ba : x.bb) ? 1 : 0;
+      if (addPasses(l, x.p)) autoMass(l);
       l.u = x.u; l.t = Math.min(l.t, x.t);
       changed = true;
     });
@@ -408,7 +452,14 @@
     return out;
   }
   function shipName(id) { return !id ? '' : api.typeName ? api.typeName(id) : '#' + id; }
-  function shipPic(id) { return id ? '<img class="ch-ship" src="https://images.evetech.net/types/' + (+id) + '/render?size=64" width="32" height="32" alt="" loading="lazy">' : '<span class="ch-ship"></span>'; }
+  function shipPic(id) { return id ? '<img class="ch-ship" src="https://images.evetech.net/types/' + (+id) + '/render?size=64" width="22" height="22" alt="" loading="lazy">' : '<span class="ch-ship"></span>'; }
+  // with many in one system, a line of what flies how many comes first: 바르거 8 · 로키 2
+  var HERE_SUM = 6;
+  function shipCounts(list) {
+    var by = {}, out = [];
+    list.forEach(function (c) { var k = c.ship || 0; if (!by[k]) out.push(by[k] = { ship: k, n: 0 }); by[k].n++; });
+    return out.sort(function (a, b) { return b.n - a.n; });
+  }
   // the characters in a system with their ships: the one picked in the login window first, then the rest of mine, then the room's
   function hereHtml(list) {
     var t = api.t, A = sso(), cur = A && A.current ? A.current() : null;
@@ -416,9 +467,12 @@
     list = list.slice().sort(function (a, b) {
       return (b.mine - a.mine) || (cur && b.id === +cur.id) - (cur && a.id === +cur.id) || String(a.name).localeCompare(String(b.name));
     });
-    return '<ul class="ch-here">' + list.map(function (c) {
+    var sum = list.length >= HERE_SUM ? '<p class="ch-here-sum">' + shipCounts(list).map(function (x) {
+      return '<span>' + shipPic(x.ship) + esc(shipName(x.ship) || '?') + ' <b>' + x.n + '</b></span>';
+    }).join('') + '</p>' : '';
+    return sum + '<ul class="ch-here">' + list.map(function (c) {
       var sh = shipName(c.ship);
-      return '<li' + (c.who ? ' title="' + esc(t('ch.fromRoom', c.who)) + '"' : '') + '>' + shipPic(c.ship) + '<span><b>' + esc(c.name) + '</b>' +
+      return '<li title="' + esc(c.name + ' · ' + (sh || '?') + (c.who ? '\n' + t('ch.fromRoom', c.who) : '')) + '">' + shipPic(c.ship) + '<span><b>' + esc(c.name) + '</b>' +
         '<span class="ch-dim">' + esc(sh || '?') + (c.who ? ' · ' + esc(c.who) : '') + '</span></span></li>';
     }).join('') + '</ul>' + (share.on ? '' : '<p class="note">' + esc(t('ch.hereHint')) + '</p>');
   }
@@ -485,7 +539,7 @@
     if (a === b) return null;
     var l = linkBetween(a, b);
     if (l) return l;
-    l = { id: rid(), a: a, b: b, w: '', ws: 'a', z: -1, m: 0, e: 0, el: 0, t: now(), sa: '', sb: '', by: how || 'hand' };
+    l = { id: rid(), a: a, b: b, w: '', ws: 'a', z: -1, m: 0, e: 0, el: 0, t: now(), sa: '', sb: '', by: how || 'hand', p: [] };
     ch.l.push(l);
     return l;
   }
@@ -506,6 +560,7 @@
     l.w = code || ''; l.ws = side === 'b' ? 'b' : 'a';
     var tp = whTypes[l.w];
     if (tp && tp.jump) l.z = sizeOf(tp.jump);
+    autoMass(l);
   }
   // wormholes close: an end-of-life mark after 4 h (a super EOL mark after 1 h), any other after the type's lifetime
   // (48 h when unknown) and an hour's grace
@@ -558,24 +613,52 @@
         var loc = x[0].body || {}, sh = x[1].body || {};
         var cur = { sys: loc.solar_system_id || 0, ship: sh.ship_type_id || 0, docked: !!(loc.station_id || loc.structure_id), at: now() };
         var prev = st.sys ? { sys: st.sys, ship: st.ship, at: st.at } : null;
-        moved(prev, cur);
+        moved(prev, cur, c.name);
         st.sys = cur.sys; st.ship = cur.ship; st.at = cur.at;
       });
     }).catch(function () { /* the next poll tries again */ });
   }
-  function moved(prev, cur) {
+  function moved(prev, cur, who) {
     if (!cur.sys) return;
     var changed = false;
     if (isWormholeMove(prev, cur, { gate: api.gate, jspace: isJ, group: api.hullGroup, inChain: node })) {
       addNode(prev.sys, 0);
       addNode(cur.sys, prev.sys);
-      addLink(prev.sys, cur.sys, 'auto');
+      var l = addLink(prev.sys, cur.sys, 'auto');
+      if (l) notePass(l, { t: cur.at, f: prev.sys, s: cur.ship || 0, k: shipKg[cur.ship] || 0, n: who || '' });
       changed = true;
     } else if (isJ(cur.sys) && !node(cur.sys)) {
       addNode(cur.sys, 0);   // in wormhole space with no known way in: the system stands alone until a link is made
       changed = true;
     }
     if (changed) store();
+  }
+  // a ship through a link: kept with its hull mass (fetched once per ship type), which may move the mass state up
+  function notePass(l, x) {
+    addPasses(l, [x]);
+    autoMass(l);
+    if (!x.k && x.s) massOf(x.s).then(function (kg) {
+      if (!kg) return;
+      var hit = false;
+      ch.l.forEach(function (o) {
+        var got = false;
+        (o.p || []).forEach(function (q) { if (q.s === x.s && !q.k) { q.k = kg; got = true; } });
+        if (got) { hit = true; autoMass(o); }
+      });
+      if (hit) { store(); if (shown) render(); }
+    });
+  }
+  var shipKg = {}, kgReq = {};
+  // a ship type's hull mass from ESI (public), kept on the device: no modules, no propulsion running
+  function massOf(id) {
+    if (shipKg[id]) return Promise.resolve(shipKg[id]);
+    if (!root.fetch || !root.WCNet) return Promise.resolve(0);
+    if (!kgReq[id]) kgReq[id] = root.WCNet.fetch(ESI + '/universe/types/' + (+id) + '/' + DS).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
+      var kg = b && +b.mass > 0 ? +b.mass : 0;
+      if (kg) { shipKg[id] = kg; api.save('shipKg', shipKg); }
+      return kg;
+    }, function () { delete kgReq[id]; return 0; });
+    return kgReq[id];
   }
   function charsAt(id) { return hereList(Object.keys(chars).map(function (k) { return chars[k]; }), others, id, now()); }
   // my online characters for the room: where they are and what they fly
@@ -653,7 +736,7 @@
   // out from it. Boxes that overlap are joined straight. Per link: d (the line), hit (the part a click takes: all of
   // it, or only its own branch when the trunk is shared), ends {a, b}: where it meets each box and which way it
   // leaves, lab: where the label goes
-  var TRUNK = 24, BEND_R = 6, BUB_R = 10;
+  var TRUNK = 24, BEND_R = 6, BUB_R = 18;
   function plan() {
     var out = {}, cnt = {}, fan = {}, prefer = portrait() ? 'y' : 'x';
     var geo = ch.l.map(function (l) {
@@ -700,10 +783,10 @@
       var hi2 = fan[g.key] > 1 && !g.atLo ? { x: mine[1][0], y: mine[1][1], dx: g.dir === 'x' ? -1 : 0, dy: g.dir === 'y' ? -1 : 0 } : e2;
       r.ends = lo === g.a ? { a: lo1, b: hi2 } : { a: hi2, b: lo1 };
       // a bubble where the label would sit pushes the label aside
-      var bubAt = function (id) { return id === g.l.a ? g.l.ba : g.l.bb; }, room = 2 * BUB_R + 4;
+      var bubAt = function (id) { return id === g.l.a ? g.l.ba : g.l.bb; }, room = BUB_R + 2;
       if (r.lab.cls === 'lr' && bubAt(hi.s)) r.lab.x -= room;
       if (r.lab.cls === 'll' && bubAt(lo.s)) r.lab.x += room;
-      if ((r.lab.cls === 'lt' && bubAt(hi.s)) || (r.lab.cls === 'lb' && bubAt(lo.s))) r.lab.x += BUB_R + 2;
+      if ((r.lab.cls === 'lt' && bubAt(hi.s)) || (r.lab.cls === 'lb' && bubAt(lo.s))) r.lab.x += room;
       out[g.l.id] = r;
     });
     return out;
@@ -727,17 +810,16 @@
     }
     return d;
   }
-  // a warp disruption bubble on the hole in one system, just outside where the link meets that system:
-  // a see-through sphere with a shine on top and the dashed edge of its field around it
+  // a warp disruption bubble on the hole in one system: a soft see-through field centred where the link meets that
+  // system, so it wraps round the box's edge there the way the bubble wraps round the hole
   function bubbleSvg(l, end, id) {
     if (!end) return '';
-    var f = function (v) { return Math.round(v * 10) / 10; }, x = end.x + end.dx * (BUB_R + 4), y = end.y + end.dy * (BUB_R + 4), r = BUB_R;
-    return '<g class="bub" transform="translate(' + f(x) + ' ' + f(y) + ')"><title>' + esc(api.t('ch.bubIn', label(id))) + '</title>' +
-      '<circle class="br" r="' + (r + 3) + '"/><circle class="bs" r="' + r + '"/>' +
-      '<ellipse class="bh" cx="' + f(-r * 0.32) + '" cy="' + f(-r * 0.42) + '" rx="' + f(r * 0.38) + '" ry="' + f(r * 0.22) + '" transform="rotate(-28 ' + f(-r * 0.32) + ' ' + f(-r * 0.42) + ')"/></g>';
+    var f = function (v) { return Math.round(v * 10) / 10; }, r = BUB_R;
+    return '<g class="bub" transform="translate(' + f(end.x) + ' ' + f(end.y) + ')"><title>' + esc(api.t('ch.bubIn', label(id))) + '</title>' +
+      '<circle class="bs" r="' + r + '"/><circle class="br" r="' + f(r - 0.5) + '"/></g>';
   }
-  // the bubble's fill: clear in the middle, thicker towards the edge, like a soap bubble
-  var BUB_DEFS = '<defs><radialGradient id="chBubG" cx="45%" cy="40%" r="60%"><stop offset="0" class="bg0"/><stop offset="0.7" class="bg1"/><stop offset="1" class="bg2"/></radialGradient></defs>';
+  // the field: strongest round the hole, fading out to nothing at its edge
+  var BUB_DEFS = '<defs><radialGradient id="chBubG" cx="50%" cy="50%" r="50%"><stop offset="0" class="bg0"/><stop offset="0.55" class="bg1"/><stop offset="1" class="bg2"/></radialGradient></defs>';
   function linkSvg(l, r) {
     if (!r) return '';
     var on = sel && sel.k === 'l' && sel.id === l.id;
@@ -904,8 +986,31 @@
       c === 13 ? 'C13' : c === 25 ? t('ch.cls.poch') : c >= 14 && c <= 18 ? t('ch.cls.drift') : c === -1 ? t('ch.cls.kspace') : '?';
   }
   function fmtMass(kg) { return kg >= 1e9 ? (kg / 1e9).toLocaleString(api.lang(), { maximumFractionDigits: 2 }) + 'B kg' : Math.round(kg / 1e6).toLocaleString(api.lang()) + 'M kg'; }
+  function fmtT(kg) { return Math.round(kg / 1000).toLocaleString(api.lang()) + ' t'; }
+  // the ships through this link, newest first, with what they add up to and what may be left
+  // sum: one line under the mass buttons (what passed, what may be left, what that says); list: the ships, at the end
+  function passesHtml(l, tp) {
+    var t = api.t, list = (l.p || []).slice().reverse();
+    if (!list.length) return { sum: '', list: '<h4>' + esc(t('ch.passes')) + '</h4><p class="note">' + esc(t('ch.passNone')) + '</p>' };
+    list.forEach(function (x) { if (!x.k && x.s) massOf(x.s).then(function (kg) { if (kg && !x.k) { x.k = kg; autoMass(l); store(); if (shown) render(); } }); });
+    var kg = passedKg(l), sum = t('ch.passSum', fmtT(kg));
+    if (tp && tp.mass && !tp.regen) {
+      var lo = Math.max(0, tp.mass * (1 - MASS_VAR) - kg), hi = Math.max(0, tp.mass * (1 + MASS_VAR) - kg);
+      sum += ' · ' + t('ch.passLeft', fmtT(lo), fmtT(hi));
+    }
+    var by = massBy(kg, tp);
+    var when = function (ms) { return new Date(ms).toLocaleString(api.lang(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+    return { sum: '<p class="ch-info ch-pass-sum">' + esc(sum) + (by ? '<br>' + esc(t('ch.passBy', t('ch.m' + by))) : '') + '</p>',
+      list: '<h4>' + esc(t('ch.passes')) + ' <span class="ch-tab-n">' + list.length + '</span></h4>' +
+      '<ul class="ch-pass">' + list.map(function (x) {
+        var to = x.f === l.a ? l.b : l.a;
+        return '<li title="' + esc(label(x.f) + ' → ' + label(to)) + '">' + shipPic(x.s) + '<span><b>' + esc(shipName(x.s) || '?') + '</b>' +
+          '<span class="ch-dim">' + esc((x.n ? x.n + ' · ' : '') + when(x.t) + ' · → ' + label(to)) + '</span></span>' +
+          '<span class="ch-pass-kg">' + esc(x.k ? fmtT(x.k) : '…') + '</span></li>';
+      }).join('') + '</ul><p class="note">' + esc(t('ch.passNote')) + '</p>' };
+  }
   function linkPanel(l) {
-    var t = api.t, tp = whTypes[l.w], age = now() - l.t;
+    var t = api.t, tp = whTypes[l.w], age = now() - l.t, ps = passesHtml(l, tp);
     var sigOpt = function (sys, cur) {
       var list = (ch.g[sys] || []).filter(function (s) { return s.k === 'wh' || !s.k; });
       return opt('', '-', cur) + list.map(function (s) { return opt(s.i, s.i + (s.n ? ' · ' + s.n : ''), cur); }).join('') + (cur && !list.some(function (s) { return s.i === cur; }) ? opt(cur, cur, cur) : '');
@@ -925,7 +1030,7 @@
       '<label class="ch-f"><span>' + esc(t('ch.size')) + '</span><select id="chSize">' + opt(-1, t('ch.unknown'), l.z) + [0, 1, 2, 3, 4].map(function (z) { return opt(z, api.sizeName(z), l.z); }).join('') + '</select></label>' +
       '<div class="ch-seg" role="group" aria-label="' + esc(t('ch.massSt')) + '"><span>' + esc(t('ch.massSt')) + '</span>' + [0, 1, 2].map(function (m) {
         return '<button type="button" class="m' + m + '" data-m="' + m + '" aria-pressed="' + (l.m === m) + '" title="' + esc(t('ch.mTip' + m)) + '">' + esc(t('ch.m' + m)) + '</button>';
-      }).join('') + '</div>' +
+      }).join('') + '</div>' + ps.sum +
       '<div class="ch-seg" role="group" aria-label="' + esc(t('ch.lifeSt')) + '"><span>' + esc(t('ch.lifeSt')) + '</span>' + [0, 1, 2].map(function (v) {
         return '<button type="button" class="el' + v + '" data-el="' + v + '" aria-pressed="' + ((l.e ? l.el || 1 : 0) === v) + '">' + esc(t('ch.eol' + v)) + '</button>';
       }).join('') + '</div>' +
@@ -934,7 +1039,7 @@
       }).join('') + '</div>' +
       '<div class="actions"><button type="button" data-act="dellink">' + esc(t('ch.del')) + '</button></div>' +
       '<label class="ch-f"><span>' + esc(t('ch.sigIn', label(l.a))) + '</span><select id="chSa">' + sigOpt(l.a, l.sa) + '</select></label>' +
-      '<label class="ch-f"><span>' + esc(t('ch.sigIn', label(l.b))) + '</span><select id="chSb">' + sigOpt(l.b, l.sb) + '</select></label>';
+      '<label class="ch-f"><span>' + esc(t('ch.sigIn', label(l.b))) + '</span><select id="chSb">' + sigOpt(l.b, l.sb) + '</select></label>' + ps.list;
   }
   // ---------- the controls card in the side panel ----------
   // a row is [keys, what it does]; a key is an i18n key or the key's own name. 'mod' is Ctrl, or Cmd on a Mac.
@@ -1740,6 +1845,8 @@
     ch = load();
     undos = trimUndos(api.load('chainUndo', []), now());
     panelTab = api.load('chainTab', 'base') === 'now' ? 'now' : 'base';
+    var kg = api.load('shipKg', null);
+    if (kg && typeof kg === 'object') Object.keys(kg).forEach(function (k) { if (+kg[k] > 0) shipKg[k] = +kg[k]; });
     var lk = api.load('chainLook', null) || {};
     look = { grid: lk.grid !== false, bg: typeof lk.bg === 'string' && BGS.hasOwnProperty(lk.bg) ? lk.bg : '' };
     last = sigsOf(ch);
@@ -1780,6 +1887,7 @@
     label: function (id) { return label(+id); },
     // pure helpers for the tests
     cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
+    cleanPasses: cleanPasses, addPasses: addPasses, massBy: massBy, autoMass: autoMass, PASS_MAX: PASS_MAX, MASS_VAR: MASS_VAR, shipCounts: shipCounts,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
     mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     closesAt: closesAt, EOL_MS: EOL_MS, EOL2_MS: EOL2_MS,

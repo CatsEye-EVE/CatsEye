@@ -32,10 +32,11 @@ test('the chain is saved on the device at every change and read back at start, a
   assert.ok(chain.UNDO_CHARS <= 400000, 'undo steps leave room for the chain');
 });
 
-test('a bubble is a see-through sphere with a shine and a dashed field edge', () => {
+test('a bubble is a soft see-through field round where the link meets the system, with no hard ring', () => {
   const src = read('app/chain.js'), css = read('app/map.css');
-  assert.ok(/<radialGradient id="chBubG"/.test(src));
-  assert.ok(/class="br"/.test(src) && /class="bs"/.test(src) && /class="bh"/.test(src));
-  assert.ok(/\.ch-link \.bub \.bs \{ fill: url\(#chBubG\)/.test(css));
-  assert.ok(/stroke-dasharray/.test(css));
+  assert.ok(/<radialGradient id="chBubG" cx="50%" cy="50%"/.test(src));
+  assert.ok(/translate\(' \+ f\(end\.x\) \+ ' ' \+ f\(end\.y\)/.test(src), 'centred on the link end');
+  assert.ok(/\.ch-link \.bub \.bs \{ fill: url\(#chBubG\); stroke: none; \}/.test(css));
+  assert.ok(!/\.bub \.br \{[^}]*dasharray/.test(css), 'no dashed ring');
+  assert.ok(/\.ch-links \.bg2 \{ stop-color: var\(--bad\); stop-opacity: \.06/.test(css), 'fades out at the edge');
 });
