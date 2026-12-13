@@ -1,7 +1,7 @@
 /* Drawing on the map and shared rooms.
    Shapes are stored in map units so they follow pan and zoom; lines and arrows snap to systems; solo drawings
    stay in localStorage (wcmap:draw). Rooms run over a public MQTT relay. Each message is AES-GCM encrypted with a key
-   derived from the room code (PBKDF2) and the topic is a hash of the code. The relay keeps nothing; a newcomer gets
+   derived from the room code (PBKDF2) and the topic is a second, separate PBKDF2 of the code (v2; v1 rooms used a fast hash). The relay keeps nothing; a newcomer gets
    the shapes from someone in the room. map.js calls init(api), forwards pointer events and calls paint(ctx).
    Locked rooms (code L-XXXXX-XXXXX, app/roomlock.js): the code only opens the lobby; what the room says is sealed with a
    random room key that a member hands over after checking the newcomer's EVE login against the owner's allowlist. */
@@ -459,7 +459,11 @@
         return sub.deriveKey({ name: 'PBKDF2', salt: enc.encode('catseye-room-v1'), iterations: 120000, hash: 'SHA-256' }, base,
           { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
       }),
-      sub.digest('SHA-256', enc.encode('catseye-topic-v1:' + code)).then(function (h) { return 'catseye/v1/' + hex(new Uint8Array(h)).slice(0, 32); })
+      // the topic is public (anyone on the relay can list topics), so it comes from a slow hash too: a fast one let a
+      // single GPU walk every 10-character code in about a day and find the open rooms behind the topics it saw
+      sub.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']).then(function (base) {
+        return sub.deriveBits({ name: 'PBKDF2', salt: enc.encode('catseye-topic-v2'), iterations: 120000, hash: 'SHA-256' }, base, 128);
+      }).then(function (h) { return 'catseye/v2/' + hex(new Uint8Array(h)); })
     ]).then(function (r) { return { key: r[0], topic: r[1] }; });
   }
   function seal(r, obj) { return sealK(r.key, obj); }

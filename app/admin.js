@@ -1,7 +1,8 @@
 /* Owner window: notices and banners in the notice repository (banners.json and assets/banners/), written
    through the GitHub API, plus the anonymous usage lines of the online counter. Opened with #admin.
-   Entry is a password: a fine-grained token limited to that repository is stored there as admin.json,
-   sealed with AES-256-GCM under a PBKDF2-SHA256 key from the password, and opened in this browser only.
+   Entry is a password: a fine-grained token limited to that repository, sealed with AES-256-GCM under a PBKDF2-SHA256
+   key from the password, kept on this device only (wcmap:adminBox). Older versions published the sealed token in the
+   public repository as admin.json, where anyone could try passwords offline; setting up deletes that file.
    The open token stays in this tab (sessionStorage) or, when asked, on this device (wcmap:admin). */
 (function (root) {
   'use strict';
@@ -17,21 +18,23 @@
       saveFail: '저장하지 못했습니다: {0}', conflict: '그사이 다른 곳에서 파일이 바뀌었습니다. 새로 불러왔으니 다시 저장해 주세요.',
       keyLoading: '설정을 불러오는 중입니다.', pw: '관리자 비밀번호', remember: '이 기기에서 기억하기 (내 기기에서만 켜세요)',
       unlockGo: '들어가기', opening: '여는 중입니다.', pwBad: '비밀번호가 맞지 않습니다.',
-      noKey: '아직 설정 전입니다. 아래 순서대로 한 번만 설정해 주세요.', setupHead: '처음 설정 · 열쇠 바꾸기', setupSteps: [
+      noKey: '이 기기에는 아직 설정이 없습니다. 아래 순서대로 설정해 주세요.',
+      oldKey: '공개 저장소에 예전 열쇠 파일(admin.json)이 남아 있습니다. GitHub에서 예전 토큰을 지우고, 아래에서 새 토큰으로 설정해 주세요. 설정하면 이 파일은 지워집니다.',
+      oldGone: '공개 저장소의 예전 열쇠 파일을 지웠습니다.', setupHead: '처음 설정 · 열쇠 바꾸기', setupSteps: [
         '아래 링크를 누르면 GitHub 토큰 만들기 화면이 이름, 소유자({0}), 기간 1년, 권한(Contents 쓰기)이 채워진 채로 열립니다. GitHub 로그인이 필요합니다.',
         'Repository access에서 Only select repositories를 고르고 {1} 저장소 하나만 고릅니다.',
         '맨 아래 Generate token을 누르고, 나온 github_pat_… 글자를 복사합니다.',
         '아래 칸에 붙여 넣고 새 비밀번호를 정한 뒤 설정하기를 누릅니다. 1년 뒤 만료되면 같은 순서로 열쇠만 바꾸면 됩니다.'],
       tokenLink: 'GitHub 토큰 만들기 화면 열기', tokenField: 'GitHub 토큰 (github_pat_로 시작)',
       pwNew: '새 비밀번호 (12자 이상, 문장처럼 길게)', pwAgain: '새 비밀번호 한 번 더', setupGo: '설정하기',
-      checking: '열쇠를 확인하는 중입니다.', sealing: '비밀번호로 잠가서 올리는 중입니다.',
-      setupDone: '설정했습니다. 다른 기기에서는 주소 끝에 #admin을 붙여 열고 비밀번호만 넣으면 됩니다.',
+      checking: '열쇠를 확인하는 중입니다.', sealing: '비밀번호로 잠그는 중입니다.',
+      setupDone: '설정했습니다. 이 기기에서는 비밀번호만 넣으면 됩니다. 다른 기기에서는 토큰을 새로 만들어 같은 순서로 설정해 주세요.',
       noRepo: '이 토큰으로는 {0} 저장소를 열 수 없습니다. 저장소 선택을 확인해 주세요.', noPush: '이 토큰으로는 {0}에 쓸 수 없습니다. Contents 권한을 Read and write로 해 주세요.',
       ePwShort: '비밀번호는 12자 이상이어야 합니다.', ePwSame: '두 비밀번호가 다릅니다.',
-      keyNote: '토큰은 비밀번호로 잠근 채로만 공지 저장소에 올라갑니다. 풀린 토큰은 api.github.com 말고는 어디에도 보내지 않습니다. 비밀번호를 잊으면 열쇠 바꾸기로 새로 설정하면 됩니다.',
+      keyNote: '토큰은 비밀번호로 잠가서 이 기기에만 저장하고, 어디에도 올리지 않습니다. 풀린 토큰은 api.github.com 말고는 보내지 않습니다. 비밀번호를 잊으면 열쇠 바꾸기로 새로 설정하면 됩니다.',
       setRemember: '이 기기에서 기억 중입니다. 다른 사람과 같이 쓰는 기기라면 잠가 주세요.', setSession: '이 창을 닫으면 다시 비밀번호를 물어봅니다.',
       lock: '이 기기에서 잠그기', locked: '잠갔습니다.', pwHead: '비밀번호 바꾸기', pwGo: '바꾸기',
-      pwDone: '비밀번호를 바꿨습니다. 다른 기기에서도 새 비밀번호를 쓰면 됩니다.',
+      pwDone: '이 기기의 비밀번호를 바꿨습니다.',
       expired: '열쇠가 만료되었거나 지워졌습니다. 아래에서 열쇠를 바꿔 주세요.',
       newNotice: '새 공지', newBanner: '새 배너', edit: '수정', up: '위로', del: '삭제', hide: '숨기기', show: '보이기',
       save: '저장', cancel: '취소', none: '없습니다.', delAsk: '"{0}"을(를) 지울까요?',
@@ -54,21 +57,23 @@
       saveFail: 'Could not save: {0}', conflict: 'The file changed elsewhere in the meantime. It was loaded again; save once more.',
       keyLoading: 'Loading the setup.', pw: 'Admin password', remember: 'Remember on this device (only on your own)',
       unlockGo: 'Open', opening: 'Opening.', pwBad: 'Wrong password.',
-      noKey: 'Not set up yet. Follow the steps below once.', setupHead: 'First setup · replace the key', setupSteps: [
+      noKey: 'Not set up on this device yet. Follow the steps below.',
+      oldKey: 'The public repository still holds the old key file (admin.json). Delete the old token on GitHub, then set up below with a new token. Setting up deletes that file.',
+      oldGone: 'Deleted the old key file from the public repository.', setupHead: 'First setup · replace the key', setupSteps: [
         'The link below opens the GitHub new token form with the name, owner ({0}), one year and Contents write filled in. It needs the GitHub login.',
         'Under Repository access choose Only select repositories and pick the {1} repository only.',
         'Press Generate token at the bottom and copy the github_pat_… text.',
         'Paste it below, choose a new password and press Set up. When it expires after a year, replace the key the same way.'],
       tokenLink: 'Open the GitHub token form', tokenField: 'GitHub token (starts with github_pat_)',
       pwNew: 'New password (12 characters or more, a long phrase)', pwAgain: 'New password again', setupGo: 'Set up',
-      checking: 'Checking the key.', sealing: 'Sealing it with the password and uploading.',
-      setupDone: 'Set up. On other devices open the address with #admin at the end and enter the password.',
+      checking: 'Checking the key.', sealing: 'Sealing it with the password.',
+      setupDone: 'Set up. On this device the password is enough. On other devices make a new token and set up the same way.',
       noRepo: 'This token cannot open {0}. Check the repository selection.', noPush: 'This token cannot write to {0}. Set Contents to Read and write.',
       ePwShort: 'The password needs 12 characters or more.', ePwSame: 'The two passwords differ.',
-      keyNote: 'The token goes to the notice repository only sealed with the password. The open token is sent nowhere but api.github.com. A forgotten password is replaced by setting up again.',
+      keyNote: 'The token is sealed with the password and kept on this device only; it is uploaded nowhere. The open token is sent nowhere but api.github.com. A forgotten password is replaced by setting up again.',
       setRemember: 'Remembered on this device. Lock it if others use this device.', setSession: 'Closing this tab asks for the password again.',
       lock: 'Lock on this device', locked: 'Locked.', pwHead: 'Change the password', pwGo: 'Change',
-      pwDone: 'Password changed. Other devices use the new password too.',
+      pwDone: 'Password changed on this device.',
       expired: 'The key expired or was removed. Replace it below.',
       newNotice: 'New notice', newBanner: 'New banner', edit: 'Edit', up: 'Up', del: 'Delete', hide: 'Hide', show: 'Show',
       save: 'Save', cancel: 'Cancel', none: 'None.', delAsk: 'Delete "{0}"?',
@@ -237,7 +242,7 @@
   }
 
   // ---------- state ----------
-  var api = null, box = null, tab = 'notice', token = null, kept = false, keybox = null, doc = null, sha = '';
+  var api = null, box = null, tab = 'notice', token = null, kept = false, keybox = null, oldKey = false, doc = null, sha = '';
   var busy = false, msg = '', msgBad = false, form = null, stats = null, stopStats = null, pick = null;
 
   function L() { return S[api && api.lang() === 'ko' ? 'ko' : 'en']; }
@@ -283,16 +288,23 @@
       return { sha: j.sha, doc: JSON.parse(b64utf8(j.content)) };
     });
   }
-  // the sealed token, readable without a login once the repository is public
+  // the sealed token on this device; the old public admin.json is only looked for so it can be flagged and deleted
+  function okBox(b) { return !!(b && typeof b === 'object' && b.v === 1 && b.kdf === 'PBKDF2-SHA256' && b.salt && b.iv && b.ct); }
   function fetchKeybox() {
-    return gh(repo() + '/contents/' + KEYFILE, { anon: true }).then(function (j) { return JSON.parse(b64utf8(j.content)); }, function (e) {
-      if (e.status === 404) return false;
-      return window.WCNet.fetch(rawBase() + KEYFILE, { cache: 'no-store', referrerPolicy: 'no-referrer' }).then(function (r) {
-        if (r.status === 404) return false;
-        if (!r.ok) throw e;
-        return r.json();
-      });
-    });
+    var b = api.load('adminBox', null);
+    return Promise.resolve(okBox(b) ? b : false);
+  }
+  function probeOldKey() {
+    gh(repo() + '/contents/' + KEYFILE, { anon: true }).then(function (j) {
+      if (!oldKey) { oldKey = j.sha || true; if (box && !box.hidden) paint(); }
+    }, function () { /* 404: gone, or GitHub busy: nothing to flag */ });
+  }
+  // deletes the old public admin.json with the new token (its history still holds the old sealed token: revoke it)
+  function dropOldKey(tok) {
+    return gh(repo() + '/contents/' + KEYFILE, { token: tok }).then(function (j) {
+      var who = Object.assign({ date: new Date().toISOString() }, AUTHOR);
+      return gh(repo() + '/contents/' + KEYFILE, { token: tok, method: 'DELETE', body: { message: 'Remove the public admin key', sha: j.sha, author: who, committer: who } });
+    }).then(function () { oldKey = false; return true; }, function (e) { if (e.status === 404) { oldKey = false; return false; } throw e; });
   }
   function load() {
     busy = true; msg = L().loading; msgBad = false; paint();
@@ -371,7 +383,7 @@
     else if (form) h = form.kind === 'notice' ? noticeForm() : bannerForm();
     else h = tab === 'notice' ? noticeList() : bannerList();
     var body = box.querySelector('.adm-body');
-    body.innerHTML = h;
+    body.innerHTML = (oldKey ? '<p class="note bad adm-oldkey">' + esc(L().oldKey) + '</p>' : '') + h;
     body.querySelectorAll('button, input, textarea, select').forEach(function (el) { if (busy && !el.closest('.adm-keep')) el.disabled = true; });
     paintMsg();
   }
@@ -518,11 +530,9 @@
     if (pw !== pw2) return T.ePwSame;
     return '';
   }
-  function sealAndPush(tok, pw, message) {
+  function sealAndKeep(tok, pw) {
     msg = L().sealing; msgBad = false; paintMsg();
-    return seal(tok, pw).then(function (bx) {
-      return push([{ path: KEYFILE, text: JSON.stringify(bx, null, 1) + '\n' }], message, null, tok).then(function () { keybox = bx; });
-    });
+    return seal(tok, pw).then(function (bx) { api.save('adminBox', bx); keybox = bx; });
   }
   function setup(el) {
     var T = L(), tok = String(el.elements.token.value || '').trim(), pw = el.elements.pw.value, e = pwError(pw, el.elements.pw2.value);
@@ -532,11 +542,13 @@
     busy = true; msg = T.checking; msgBad = false; paint();
     gh(repo(), { token: tok }).then(function (j) {
       if (!j.permissions || !j.permissions.push) { var x = new Error(f(T.noPush, api.repo)); x.mine = true; throw x; }
-      return sealAndPush(tok, pw, 'Admin key');
+      return sealAndKeep(tok, pw);
     }).then(function () {
       keep(tok, remember);
+      return dropOldKey(tok).catch(function () { return false; });
+    }).then(function (dropped) {
       busy = false; tab = 'notice';
-      return load().then(function () { msg = T.setupDone; msgBad = false; paint(); });
+      return load().then(function () { msg = T.setupDone + (dropped ? ' ' + T.oldGone : ''); msgBad = false; paint(); });
     }, function (x) {
       busy = false;
       msg = x.mine ? x.message : x.status === 401 || x.status === 403 || x.status === 404 ? f(T.noRepo, api.repo) : f(T.saveFail, x.message);
@@ -557,7 +569,7 @@
     var T = L(), pw = el.elements.pw.value, e = pwError(pw, el.elements.pw2.value);
     if (e) { msg = e; msgBad = true; paintMsg(); return; }
     busy = true; paint();
-    sealAndPush(token, pw, 'Admin password').then(function () {
+    sealAndKeep(token, pw).then(function () {
       busy = false; msg = T.pwDone; msgBad = false; paint();
     }, function (x) { if (expired(x)) return; busy = false; msg = f(T.saveFail, x.message); msgBad = true; paint(); });
   }
@@ -673,6 +685,7 @@
     labels();
     box.hidden = false;
     msg = ''; form = null; pick = null;
+    probeOldKey();
     if (!ready()) {
       keybox = null; paint();
       fetchKeybox().then(function (k) { keybox = k; paint(); }, function (e) { keybox = false; msg = f(L().loadFail, e.message); msgBad = true; paint(); });
