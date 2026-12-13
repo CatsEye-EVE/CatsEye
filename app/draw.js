@@ -2,7 +2,9 @@
    Shapes are stored in map units so they follow pan and zoom; lines and arrows snap to systems; solo drawings
    stay in localStorage (wcmap:draw). Rooms run over a public MQTT relay. Each message is AES-GCM encrypted with a key
    derived from the room code (PBKDF2) and the topic is a hash of the code. The relay keeps nothing; a newcomer gets
-   the shapes from someone in the room. map.js calls init(api), forwards pointer events and calls paint(ctx). */
+   the shapes from someone in the room. map.js calls init(api), forwards pointer events and calls paint(ctx).
+   Locked rooms (code L-XXXXX-XXXXX, app/roomlock.js): the code only opens the lobby; what the room says is sealed with a
+   random room key that a member hands over after checking the newcomer's EVE login against the owner's allowlist. */
 (function () {
   'use strict';
   var api = null;
@@ -352,14 +354,21 @@
 
   // ---------- room panel ----------
   function myName() { var n = api.load('drawName', ''); return typeof n === 'string' && n ? n : t('room.pilot') + ' ' + rnd(3, '0123456789'); }
-  function fmtCode(c) { return c.slice(0, 5) + '-' + c.slice(5); }
+  // open rooms: 10 characters; locked rooms: L and 10 characters (older versions refuse those, so they never talk in the lobby)
+  function fmtCode(c) { return c.length === 11 ? 'L-' + c.slice(1, 6) + '-' + c.slice(6) : c.slice(0, 5) + '-' + c.slice(5); }
   function normCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function okCode(c) { return c.length === 10 || (c.length === 11 && c[0] === 'L'); }
   function okRelay(u) { return typeof u === 'string' && /^wss:\/\/[^\s"'<>]+$|^ws:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[^\s"'<>]*)?$/.test(u) ? u : ''; }
   function savedRelay() { return okRelay(api.load('drawBroker', '')); }
   function roomLink() { return api.webUrl + '#room=' + fmtCode(room.code) + (room.relay ? '&relay=' + encodeURIComponent(room.relay) : ''); }
   function brokers() { var b = (room && room.relay) || savedRelay(); return b ? [b] : BROKERS; }
   function host(u) { return String(u).replace(/^wss?:\/\//, '').replace(/[:/].*$/, ''); }
   var roomSubs = [], msgSubs = [];
+  function passLine() {
+    var P = pass(), me = P && P.current();
+    return me ? '<p class="note">' + esc(t('lock.pass', me.name)) + ' <button type="button" class="mbtn dr-link" data-ra="passLogin">' + esc(t('lock.change')) + '</button></p>'
+      : '<p class="note">' + esc(t('lock.passNone')) + '</p><button type="button" class="mbtn" data-ra="passLogin">' + esc(t('lock.login')) + '</button>';
+  }
   function renderRoom() {
     renderChip();
     roomSubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
@@ -368,8 +377,10 @@
     var h = '<div class="dr-head"><span>' + esc(t('room.title')) + '</span><button type="button" class="win-x" data-ra="close" aria-label="' + esc(t('close')) + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>';
     if (!room) {
       h += '<label class="dr-field"><span>' + esc(t('room.name')) + '</span><input id="drName" maxlength="24" value="' + esc(myName()) + '"></label>' +
+        (canLock() ? '<label class="dr-check"><input type="checkbox" id="drLock"' + (api.load('drawLockMake', false) === true ? ' checked' : '') + '> ' + esc(t('lock.make')) + '</label>' +
+          (api.load('drawLockMake', false) === true ? passLine() : '') : '') +
         '<button type="button" class="mbtn dr-main" data-ra="create">' + esc(t('room.create')) + '</button>' +
-        '<div class="dr-join"><input id="drCode" maxlength="13" autocomplete="off" spellcheck="false" placeholder="' + esc(t('room.codePh')) + '" value="' + esc(pendingCode) + '">' +
+        '<div class="dr-join"><input id="drCode" maxlength="15" autocomplete="off" spellcheck="false" placeholder="' + esc(t('room.codePh')) + '" value="' + esc(pendingCode) + '">' +
         '<button type="button" class="mbtn" data-ra="join">' + esc(t('room.join')) + '</button></div>' +
         '<p class="dr-msg" id="drMsg"></p>' +
         '<p class="note">' + esc(t('room.note', host(brokers()[0]))) + '</p>' +
@@ -377,16 +388,23 @@
         '<input id="drRelay" spellcheck="false" autocomplete="off" placeholder="wss://relay.example.com/mqtt" value="' + esc(pendingRelay || savedRelay()) + '">' +
         '<p class="note">' + esc(t('room.relayNote')) + '</p></details>';
     } else {
-      var people = [{ n: room.me.n + ' (' + t('room.you') + ')', c: room.me.c }].concat(Object.keys(room.peers).map(function (u) { return room.peers[u]; }));
-      h += '<div class="dr-code"><span>' + esc(t('room.code')) + '</span><b>' + esc(fmtCode(room.code)) + '</b></div>' +
+      var L = room.lk, mine = L && L.w ? L.w.name + ' · ' + room.me.n : room.me.n;
+      var people = [{ n: mine + ' (' + t('room.you') + ')', c: room.me.c, own: L && isOwner(L) }].concat(Object.keys(room.peers).map(function (u) {
+        var p = room.peers[u];
+        return { u: u, n: p.w ? p.w.name + ' · ' + p.n : p.n, c: p.c, own: L && p.sp && p.sp === L.owner, give: L && isOwner(L) && p.sp && p.w };
+      }));
+      h += '<div class="dr-code"><span>' + esc(t('room.code')) + '</span><b>' + esc(fmtCode(room.code)) + '</b>' + (L ? '<span class="dr-badge">' + esc(t('lock.badge')) + '</span>' : '') + '</div>' +
         '<div class="dr-row"><button type="button" class="mbtn" data-ra="copyCode">' + esc(t('room.copyCode')) + '</button>' +
         '<button type="button" class="mbtn" data-ra="copyLink">' + esc(t('room.copyLink')) + '</button></div>' +
         '<p class="dr-state dr-' + room.st + '">' + esc(t('room.' + room.st, host(room.url || ''))) + '</p>' +
         (room.st === 'fail' ? '<button type="button" class="mbtn" data-ra="retry">' + esc(t('room.retry')) + '</button>' : '') +
+        (L && room.st === 'live' ? lockHtml(room) : '') + (L ? '<p class="dr-msg" id="drMsg"></p>' : '') +
         '<div class="dr-sub">' + esc(t('room.people', people.length)) + '</div><ul class="dr-people">' + people.map(function (p) {
-          return '<li><span class="dr-dot" style="background:' + esc(p.c) + '"></span>' + esc(p.n) + '</li>';
+          return '<li><span class="dr-dot" style="background:' + esc(p.c) + '"></span><span class="dr-nm">' + esc(p.n) + '</span>' +
+            (p.own ? '<span class="dr-badge">' + esc(t('lock.owner')) + '</span>' : '') +
+            (p.give ? '<button type="button" class="mbtn dr-give" data-ra="give" data-u="' + esc(p.u) + '">' + esc(t('lock.give')) + '</button>' : '') + '</li>';
         }).join('') + '</ul>' +
-        '<p class="note">' + esc(t('room.board')) + '</p>' +
+        '<p class="note">' + esc(t(L ? 'lock.note' : 'room.board')) + '</p>' +
         '<button type="button" class="mbtn" data-ra="leave">' + esc(t('room.leave')) + '</button>';
     }
     box.innerHTML = h;
@@ -405,10 +423,26 @@
       var raw = ($('drRelay').value || '').trim(), relay = okRelay(raw);
       if (raw && !relay) { flashMsg(t('room.badRelay')); return; }
       api.save('drawBroker', relay);
+      var lockIt = a === 'create' && $('drLock') && $('drLock').checked;
+      if (lockIt) {
+        api.save('drawName', String($('drName').value || '').trim().slice(0, 24));
+        if (!pass().current()) { passLogin('#newlock=1'); return; }
+        createLocked($('drName').value, relay).catch(function () { /* shown */ });
+        return;
+      }
       var code = a === 'create' ? rnd(10, CODE_CHARS) : normCode($('drCode').value);
-      if (code.length !== 10) { flashMsg(t('room.bad')); return; }
+      if (!okCode(code)) { flashMsg(t('room.bad')); return; }
+      if (code.length === 11 && !canLock()) { flashMsg(t('lock.cant')); return; }
       join(code, $('drName').value, relay);
     }
+    else if (a === 'passLogin') {
+      if (room && room.lk) passLogin('#room=' + fmtCode(room.code) + (room.relay ? '&relay=' + encodeURIComponent(room.relay) : '') + '&go=1');
+      else passLogin(api.load('drawLockMake', false) === true ? '#newlock=1' : '');
+    }
+    else if (a === 'reknock' && room && room.lk) { room.lk.tried = {}; room.lk.why = ''; room.lk.st = 'wait'; sendLobby({ k: 'kh' }); knock(room); renderRoom(); }
+    else if (a === 'add' && room && room.lk) addEntry(room, $('drKind').value, $('drAdd').value);
+    else if (a === 'drop' && room && room.lk) dropEntry(room, b.dataset.k, +b.dataset.id);
+    else if (a === 'give' && room && room.lk) give(room, b.dataset.u);
     else if (a === 'copyCode') copy(fmtCode(room.code), b);
     else if (a === 'copyLink') copy(roomLink(), b);
     else if (a === 'retry') { room.bi = 0; connect(); }
@@ -428,17 +462,19 @@
       sub.digest('SHA-256', enc.encode('catseye-topic-v1:' + code)).then(function (h) { return 'catseye/v1/' + hex(new Uint8Array(h)).slice(0, 32); })
     ]).then(function (r) { return { key: r[0], topic: r[1] }; });
   }
-  function seal(r, obj) {
+  function seal(r, obj) { return sealK(r.key, obj); }
+  function sealK(key, obj) {
     var iv = crypto.getRandomValues(new Uint8Array(12));
-    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, r.key, new TextEncoder().encode(JSON.stringify(obj))).then(function (ct) {
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(JSON.stringify(obj))).then(function (ct) {
       var out = new Uint8Array(12 + ct.byteLength);
       out.set(iv); out.set(new Uint8Array(ct), 12);
       return out;
     });
   }
-  function unseal(r, bytes) {
+  function unseal(r, bytes) { return unsealK(r.key, bytes); }
+  function unsealK(key, bytes) {
     if (bytes.length < 29) return Promise.reject(new Error('short'));
-    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, r.key, bytes.slice(12)).then(function (pt) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, key, bytes.slice(12)).then(function (pt) {
       return JSON.parse(new TextDecoder().decode(pt));
     });
   }
@@ -513,12 +549,13 @@
     var me = { u: rnd(10), n: String(name || '').trim().slice(0, 24) || myName(), c: COLORS[Math.floor(Math.random() * COLORS.length)] };
     api.save('drawName', me.n);
     room = { code: code, me: me, peers: {}, shapes: [], st: 'connecting', bi: 0, mq: null, gotState: false, waiting: {}, url: '', relay: relay || '' };
+    if (code.length === 11) room.lk = lockState(code);
     st.mine = [];
     pendingCode = ''; pendingRelay = '';
     if (!st.open) { st.open = true; api.save('drawOpen', true); }
     renderBar(); renderRoom(); api.redraw();
     var r = room;
-    prepare(code).then(function (k) { if (room !== r) return; r.key = k.key; r.topic = k.topic; connect(); },
+    Promise.all([prepare(code), r.lk ? lockLoad(r) : null]).then(function (k) { if (room !== r) return; r.key = k[0].key; r.topic = k[0].topic; connect(); },
       function () { if (room === r) { r.st = 'fail'; renderRoom(); } });
   }
   function connect() {
@@ -531,12 +568,17 @@
     renderRoom();
     r.mq = mqtt(r.url, 'ce-' + r.me.u, r.topic, function (bytes) {
       if (room !== r) return;
-      unseal(r, bytes).then(handle, function () { /* not ours or broken */ });
+      var L = r.lk, lobby = function () {
+        unseal(r, bytes).then(function (m) { if (room === r) { if (L) lobbyMsg(m); else handle(m); } }, function () { /* not ours or broken */ });
+      };
+      if (L && L.key) unsealK(L.key, bytes).then(function (m) { if (room === r) handle(m); }, lobby);
+      else lobby();
     }, function (s) {
       if (room !== r) return;
       if (s === 'live') {
         r.st = 'live'; r.tries = 0;
-        send({ k: 'hi', n: r.me.n, c: r.me.c, first: !r.gotState });
+        if (r.lk) lockLive(r);
+        else send({ k: 'hi', n: r.me.n, c: r.me.c, first: !r.gotState });
         clearInterval(r.beat);
         r.beat = setInterval(beat, HELLO_MS);
       } else if (s === 'fail' && r.st !== 'lost' && r.bi + 1 < list.length) {
@@ -553,17 +595,33 @@
   function beat() {
     var r = room;
     if (!r) return;
-    send({ k: 'hi', n: r.me.n, c: r.me.c });
+    send(hiMsg(r));
+    if (r.lk) lockBeat(r);
     var now = Date.now(), gone = false;
     Object.keys(r.peers).forEach(function (u) { if (now - r.peers[u].last > PEER_TTL) { delete r.peers[u]; gone = true; } });
     if (gone) { renderRoom(); renderBar(); api.redraw(); }
   }
   // parting: the bye still goes out after room is cleared
+  // a locked room's messages go under the room key, and nowhere before this browser has it
   function send(obj, parting) {
     var r = room;
     if (!r || r.st !== 'live' || !r.mq) return;
+    if (r.lk && !r.lk.key) return;
     obj.u = r.me.u;
-    seal(r, obj).then(function (b) { if ((room === r || parting) && r.mq) r.mq.pub(b); }, function () {});
+    (r.lk ? sealK(r.lk.key, obj) : seal(r, obj)).then(function (b) { if ((room === r || parting) && r.mq) r.mq.pub(b); }, function () {});
+  }
+  // lobby: sealed with the code's key, for knocking on a locked room
+  function sendLobby(obj) {
+    var r = room;
+    if (!r || r.st !== 'live' || !r.mq) return;
+    obj.u = r.me.u;
+    seal(r, obj).then(function (b) { if (room === r && r.mq) r.mq.pub(b); }, function () {});
+  }
+  function hiMsg(r, first) {
+    var m = { k: 'hi', n: r.me.n, c: r.me.c };
+    if (first) m.first = true;
+    if (r.lk && r.lk.key) { m.dp = r.lk.dh.pub; m.sp = r.lk.sg ? r.lk.sg.pub : ''; if (r.lk.w) m.w = r.lk.w; }
+    return m;
   }
   function handle(m) {
     var r = room;
@@ -575,9 +633,10 @@
     if (m.k === 'hi') {
       p.n = String(m.n || '?').replace(/[\u0000-\u001f]/g, '').slice(0, 24) || '?';
       p.c = okColor(m.c) || p.c;
+      if (r.lk) lockPeer(p, m);
       if (m.first) offerState(m.u);
       // answer a newcomer right away so their list fills
-      if (fresh || m.first) setTimeout(function () { if (room === r) send({ k: 'hi', n: r.me.n, c: r.me.c }); }, 80 + Math.random() * 400);
+      if (fresh || m.first) setTimeout(function () { if (room === r) send(hiMsg(r)); }, 80 + Math.random() * 400);
       renderRoom(); renderBar();
     } else if (m.k === 'cur') {
       if (isNum(m.x) && isNum(m.y)) { p.cur = { x: m.x, y: m.y, t: Date.now() }; api.redraw(); }
@@ -596,6 +655,8 @@
       if (m.c && typeof m.c === 'object') msgSubs.forEach(function (f) { try { f(m.c, p.n, m.u); } catch (e) { /* listener */ } });
     } else if (m.k === 'bye') {
       delete r.peers[m.u]; renderRoom(); renderBar(); api.redraw();
+    } else if (r.lk && (m.k === 'ls' || m.k === 'ow')) {
+      lockUpdate(r, m);
     }
     if (fresh && m.k !== 'hi' && m.k !== 'bye') renderRoom();
   }
@@ -610,12 +671,387 @@
     if (!r) return;
     send({ k: 'bye' }, true);
     clearInterval(r.beat);
+    if (r.lk) { clearTimeout(r.lk.timer); clearInterval(r.lk.audit); }
     Object.keys(r.waiting).forEach(function (k) { clearTimeout(r.waiting[k]); });
     var mq = r.mq;
     setTimeout(function () { if (mq) mq.close(); }, 400);
     room = null;
     st.mine = [];
     if (!quiet) { renderRoom(); renderBar(); api.redraw(); }
+  }
+
+  // ---------- room: locked rooms (app/roomlock.js) ----------
+  // r.lk.st: member (holds the room key), need (no EVE login yet), wait (nobody inside to check), knock (asked a
+  // member), refused (every member said no). Saved per room (wcmap:roomLocks): room key, epoch, owner chain, signed
+  // list, this browser's signing key (owner key or handover target) and the character a member checked.
+  var KNOCK_MS = 15000, AUDIT_MS = 10 * 60e3, LOCKS_MAX = 30;
+  function RL() { return window.WCRoomLock; }
+  function pass() { return window.WCSSO && window.WCSSO.pass && window.WCSSO.available() ? window.WCSSO.pass : null; }
+  function canLock() { return !!(RL() && pass()); }
+  function lockState(code) {
+    return { c10: code.slice(1), st: 'need', key: null, rk: '', e: -1, es: null, ch: null, owner: '', list: null, s: null, sg: null, w: null,
+      dh: null, beacons: {}, tried: {}, seen: {}, why: '', busy: false, knocks: {}, knockN: 0, knockT: 0, stale: 0, note: '' };
+  }
+  function locks() { var v = api.load('roomLocks', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+  function lockSave(r) {
+    var L = r.lk, all = locks();
+    if (!L.rk) return;
+    all[r.code] = { rk: L.rk, e: L.e, es: L.es, ch: L.ch, s: L.s, sg: L.sg ? L.sg.jwk : null, w: L.w, t: Date.now() };
+    var keys = Object.keys(all).sort(function (a, b) { return (all[b].t || 0) - (all[a].t || 0); }).slice(0, LOCKS_MAX), out = {};
+    keys.forEach(function (k) { out[k] = all[k]; });
+    api.save('roomLocks', out);
+  }
+  function lockForget(code) { var all = locks(); delete all[code]; api.save('roomLocks', all); }
+  // what this browser kept about the room, checked again before it is used
+  function lockLoad(r) {
+    var L = r.lk, x = locks()[r.code];
+    return RL().newDh().then(function (dh) {
+      L.dh = dh;
+      if (!x || !x.rk) return null;
+      return Promise.all([x.sg ? RL().signerFrom(x.sg) : null, adopt(r, x)]).then(function (y) { L.sg = y[0]; if (y[1]) L.w = x.w || null; });
+    }).catch(function () { /* start over: knock again */ });
+  }
+  // takes {rk, e, es, ch, s} when the chain, the list and the epoch all check; resolves true or false
+  function adopt(r, x) {
+    var L = r.lk, R = RL();
+    if (!x || typeof x.rk !== 'string' || typeof x.e !== 'number' || !x.es) return Promise.resolve(false);
+    return R.checkChain(L.c10, x.ch).then(function (owner) {
+      if (L.ch && !R.extends(L.ch, x.ch) && !R.extends(x.ch, L.ch)) throw new Error('chain');
+      return Promise.all([owner, R.checkList(L.c10, owner, x.s), R.keyId(x.rk),
+        R.verify(owner, { room: L.c10, e: x.e, rid: x.es.rid }, x.es.sig)]);
+    }).then(function (y) {
+      if (!y[1] || !y[3] || x.es.rid !== y[2] || x.es.e !== x.e) return false;
+      if (L.list && y[1].v < L.list.v && L.e >= x.e) return false;
+      return R.roomKey(x.rk).then(function (key) {
+        L.key = key; L.rk = x.rk; L.e = x.e; L.es = x.es; L.ch = x.ch; L.owner = y[0]; L.list = y[1]; L.s = x.s;
+        L.st = 'member'; L.why = ''; L.tried = {}; L.stale = 0;
+        return true;
+      });
+    }).catch(function () { return false; });
+  }
+  function isOwner(L) { return !!(L && L.sg && L.owner && L.sg.pub === L.owner); }
+  function lockLive(r) {
+    var L = r.lk;
+    if (L.key) { send(hiMsg(r, !r.gotState)); lockBeat(r); }
+    else { L.st = pass() && pass().current() ? 'wait' : 'need'; sendLobby({ k: 'kh' }); }
+    clearInterval(L.audit);
+    L.audit = setInterval(function () { if (room === r && isOwner(L)) audit(r, false); }, AUDIT_MS);
+    renderRoom();
+  }
+  function lockBeat(r) {
+    var L = r.lk;
+    if (L.key && L.es) sendLobby({ k: 'lk', dp: L.dh.pub, ch: L.ch, es: L.es });
+    else if (L.st === 'wait') sendLobby({ k: 'kh' });
+  }
+  function lockPeer(p, m) {
+    if (typeof m.dp === 'string' && m.dp.length < 200) p.dp = m.dp;
+    if (typeof m.sp === 'string' && m.sp.length < 200) p.sp = m.sp;
+    var w = m.w;
+    if (w && typeof w === 'object' && w.id > 0) {
+      p.w = { id: +w.id, name: String(w.name || w.id).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40), corp: +w.corp || 0, ally: +w.ally || 0 };
+    }
+  }
+  function okU(m, r) { return m && typeof m === 'object' && typeof m.u === 'string' && m.u.length <= 20 && m.u !== r.me.u; }
+  function lobbyMsg(m) {
+    var r = room, L = r && r.lk;
+    if (!L || !okU(m, r)) return;
+    if (m.k === 'kh') { if (L.key) setTimeout(function () { if (room === r) lockBeat(r); }, 100 + Math.random() * 600); }
+    else if (m.k === 'lk') beacon(r, m);
+    else if (m.to !== r.me.u) return;
+    else if (m.k === 'kq') admit(r, m);
+    else if (m.k === 'kr') admitted(r, m);
+    else if (m.k === 'kn') refused(r, m);
+    else if (m.k === 'rk') rotated(r, m);
+  }
+  // a member says it is inside: its chain must hash to the code and its epoch must carry the owner's signature
+  function beacon(r, m) {
+    var L = r.lk, R = RL();
+    if (typeof m.dp !== 'string' || m.dp.length > 200 || !m.es || typeof m.es.e !== 'number') return;
+    var b = L.beacons[m.u];
+    if (b && b.dp === m.dp && b.e === m.es.e) { b.t = Date.now(); return; }
+    R.checkChain(L.c10, m.ch).then(function (owner) {
+      return R.verify(owner, { room: L.c10, e: m.es.e, rid: m.es.rid }, m.es.sig);
+    }).then(function (ok) {
+      if (!ok || room !== r) return;
+      L.beacons[m.u] = { dp: m.dp, e: m.es.e, t: Date.now() };
+      if (L.key && m.es.e > L.e) {   // the owner changed the key while this browser was away: knock again
+        L.key = null; L.rk = ''; L.st = 'wait'; L.tried = {}; renderRoom(); renderBar();
+      }
+      if (!L.key && (L.st === 'wait' || L.st === 'refused' && !L.tried[m.u])) knock(r);
+    }, function () { /* not a member */ });
+  }
+  function knock(r) {
+    var L = r.lk, P = pass();
+    if (L.busy || L.key) return;
+    if (!P || !P.current()) { L.st = 'need'; renderRoom(); return; }
+    var now = Date.now(), best = null, top = -1;
+    Object.keys(L.beacons).forEach(function (u) {
+      var b = L.beacons[u];
+      if (now - b.t > PEER_TTL * 2 || L.tried[u]) return;
+      if (b.e > top || (b.e === top && Math.random() < 0.5)) { top = b.e; best = u; }
+    });
+    if (!best) { L.st = L.why ? 'refused' : 'wait'; renderRoom(); return; }
+    L.busy = true; L.st = 'knock'; L.tried[best] = 1; renderRoom();
+    var b = L.beacons[best];
+    P.token().then(function (jwt) {
+      return RL().box(L.dh, b.dp, { jwt: jwt });
+    }).then(function (bx) {
+      if (room !== r) return;
+      sendLobby({ k: 'kq', to: best, dp: L.dh.pub, box: bx });
+      clearTimeout(L.timer);
+      L.timer = setTimeout(function () { if (room === r && !L.key) { L.busy = false; knock(r); } }, KNOCK_MS);
+    }, function (e) {
+      L.busy = false;
+      if (room !== r) return;
+      L.st = /login|400|401/.test(String(e && (e.message || e.status))) ? 'need' : 'refused';
+      if (L.st === 'refused') L.why = 'check';
+      renderRoom();
+    });
+  }
+  // a member's answer: the room key, checked like a saved one
+  function admitted(r, m) {
+    var L = r.lk;
+    if (L.key || typeof m.dp !== 'string') return;
+    RL().unbox(L.dh, m.dp, m.box).then(function (x) {
+      return adopt(r, x).then(function (ok) {
+        if (!ok || room !== r) return;
+        clearTimeout(L.timer); L.busy = false;
+        var me = pass() && pass().current();
+        L.w = x.w && me && x.w.id === me.id ? x.w : null;
+        return (L.sg ? Promise.resolve(L.sg) : RL().newSigner()).then(function (sg) {
+          L.sg = sg; lockSave(r);
+          r.gotState = false;
+          send(hiMsg(r, true)); lockBeat(r);
+          renderRoom(); renderBar(); emitRoom();
+        });
+      });
+    }, function () { /* not for this knock */ });
+  }
+  function refused(r, m) {
+    var L = r.lk;
+    if (L.key || L.st !== 'knock') return;
+    L.why = ['no', 'token', 'old', 'check'].indexOf(m.why) >= 0 ? m.why : 'check';
+    clearTimeout(L.timer); L.busy = false;
+    knock(r);   // the next member, or refused when everyone was asked
+  }
+  // a member checks a knock: CCP's signature on the login, the character's corporation and alliance, the list
+  function admit(r, m) {
+    var L = r.lk, R = RL(), now = Date.now();
+    if (!L.key || typeof m.dp !== 'string' || typeof m.box !== 'string' || m.box.length > 8000) return;
+    if (now - L.knockT > 60e3) { L.knockT = now; L.knockN = 0; }
+    if (++L.knockN > 20 || now - (L.knocks[m.u] || 0) < 4000) return;   // a flood of knocks costs ESI calls
+    L.knocks[m.u] = now;
+    var who = null;
+    R.unbox(L.dh, m.dp, m.box).then(function (x) {
+      return R.jwks().catch(function () { throw new Error('check'); }).then(function (keys) {
+        return R.checkToken(x.jwt, keys, { clientId: window.WCSSO.CLIENT_ID, seen: L.seen });
+      });
+    }).then(function (c) {
+      who = c;
+      return R.affiliation([c.id]).catch(function () { throw new Error('check'); });
+    }).then(function (aff) {
+      var a = (aff || []).filter(function (x) { return x.character_id === who.id; })[0];
+      if (!a) throw new Error('check');
+      if (!R.allowed(L.list, a)) throw new Error('no');
+      var w = { id: who.id, name: who.name, corp: a.corporation_id || 0, ally: a.alliance_id || 0 };
+      return R.box(L.dh, m.dp, { rk: L.rk, e: L.e, es: L.es, ch: L.ch, s: L.s, w: w }).then(function (bx) {
+        if (room === r) sendLobby({ k: 'kr', to: m.u, dp: L.dh.pub, box: bx });
+      });
+    }).catch(function (e) {
+      var why = e && /^(no|token|old|used|check)$/.test(e.message) ? e.message : null;
+      if (why === 'used') why = 'old';
+      if (why && room === r) sendLobby({ k: 'kn', to: m.u, why: why });
+    });
+  }
+  // the owner changed the room key; this member is still on the list
+  function rotated(r, m) {
+    var L = r.lk;
+    if (typeof m.dp !== 'string' || !L.dh) return;
+    RL().unbox(L.dh, m.dp, m.box).then(function (x) {
+      if (typeof x.e !== 'number' || x.e <= L.e) return;
+      return adopt(r, x).then(function (ok) { if (ok && room === r) { lockSave(r); renderRoom(); renderBar(); } });
+    }, function () { /* not ours */ });
+  }
+  // a new list or a new owner, sent inside the room
+  function lockUpdate(r, m) {
+    var L = r.lk, R = RL();
+    if (!L.key || !Array.isArray(m.ch) || !R.extends(L.ch, m.ch)) return;
+    R.checkChain(L.c10, m.ch).then(function (owner) {
+      return (m.k === 'ls' ? R.checkList(L.c10, owner, m.s) : Promise.resolve(null)).then(function (list) {
+        if (room !== r) return;
+        L.ch = m.ch; L.owner = owner;
+        if (list && (!L.list || list.v > L.list.v)) { L.list = list; L.s = m.s; }
+        lockSave(r); renderRoom();
+      });
+    }, function () { /* forged */ });
+  }
+  function emitRoom() { roomSubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
+
+  // ---------- owner: list, key change, handover ----------
+  function setList(r, list, removed) {
+    var L = r.lk, R = RL();
+    list.v = (L.list ? L.list.v : 0) + 1;
+    return R.signList(L.c10, L.sg, list).then(function (s) {
+      if (room !== r) return;
+      L.list = s.list; L.s = s; lockSave(r);
+      send({ k: 'ls', s: s, ch: L.ch });
+      renderRoom();
+      if (removed) return audit(r, true);
+    });
+  }
+  // members in the room checked again on ESI; anyone who no longer fits (or force: someone was taken off the list,
+  // and may hold the key while away) gets left out of a new room key
+  function audit(r, force) {
+    var L = r.lk, R = RL(), peers = Object.keys(r.peers).map(function (u) { return { u: u, p: r.peers[u] }; });
+    var ids = peers.filter(function (x) { return x.p.w; }).map(function (x) { return x.p.w.id; });
+    return R.affiliation(ids).then(function (aff) {
+      var by = {};
+      (aff || []).forEach(function (a) { by[a.character_id] = a; });
+      var keep = peers.filter(function (x) { return x.p.w && x.p.dp && R.allowed(L.list, by[x.p.w.id]); });
+      if (keep.length < peers.length || force) return rotate(r, keep);
+    }, function () { if (force) return rotate(r, peers.filter(function (x) { return x.p.w && x.p.dp && R.allowed(L.list, { character_id: x.p.w.id, corporation_id: x.p.w.corp, alliance_id: x.p.w.ally }); })); });
+  }
+  function rotate(r, keep) {
+    var L = r.lk, R = RL(), rk = R.newRoomKey(), e = L.e + 1;
+    return R.keyId(rk).then(function (rid) {
+      return R.sign(L.sg, { room: L.c10, e: e, rid: rid }).then(function (sig) {
+        var es = { e: e, rid: rid, sig: sig }, x = { rk: rk, e: e, es: es, ch: L.ch, s: L.s };
+        return Promise.all(keep.map(function (k) {
+          return R.box(L.dh, k.p.dp, x).then(function (bx) { sendLobby({ k: 'rk', to: k.u, dp: L.dh.pub, box: bx }); });
+        })).then(function () { return R.roomKey(rk); }).then(function (key) {
+          if (room !== r) return;
+          L.key = key; L.rk = rk; L.e = e; L.es = es;
+          var stay = {};
+          keep.forEach(function (k) { stay[k.u] = 1; });
+          Object.keys(r.peers).forEach(function (u) { if (!stay[u]) delete r.peers[u]; });
+          L.note = t('lock.rotated');
+          setTimeout(function () { if (r.lk && r.lk.note === t('lock.rotated')) { r.lk.note = ''; renderRoom(); } }, 8000);
+          lockSave(r); renderRoom(); renderBar(); api.redraw();
+        });
+      });
+    });
+  }
+  function give(r, u) {
+    var L = r.lk, p = r.peers[u];
+    if (!isOwner(L) || !p || !p.sp) return;
+    if (!window.confirm(t('lock.giveAsk', p.w ? p.w.name : p.n))) return;
+    RL().handover(L.c10, L.ch, L.sg, p.sp).then(function (ch) {
+      if (room !== r) return;
+      L.ch = ch; L.owner = p.sp; lockSave(r);
+      send({ k: 'ow', ch: ch });
+      renderRoom();
+    });
+  }
+  function addEntry(r, kind, name) {
+    var L = r.lk, R = RL();
+    name = String(name || '').trim();
+    if (!name || !isOwner(L)) return;
+    var field = { p: 'characters', c: 'corporations', a: 'alliances' }[kind];
+    flashMsg('');
+    R.lookup([name]).then(function (got) {
+      var hit = ((got && got[field]) || []).filter(function (x) { return String(x.name).toLowerCase() === name.toLowerCase(); })[0];
+      if (!hit) { flashMsg(t('lock.notFound', name)); return; }
+      var l = JSON.parse(JSON.stringify(L.list));
+      if (l[kind].indexOf(hit.id) < 0) l[kind].push(hit.id);
+      l.n[hit.id] = hit.name;
+      return setList(r, l, false);
+    }, function () { flashMsg(t('lock.why.check')); });
+  }
+  function dropEntry(r, kind, id) {
+    var L = r.lk;
+    if (!isOwner(L)) return;
+    var l = JSON.parse(JSON.stringify(L.list));
+    l[kind] = l[kind].filter(function (x) { return x !== id; });
+    delete l.n[id];
+    setList(r, l, true);
+  }
+  // a new locked room: this browser's signing key is the first owner and the code is its hash
+  function createLocked(name, relay) {
+    var R = RL(), P = pass(), me = P && P.current(), sg, code;
+    if (!me) return Promise.reject(new Error('login'));
+    flashMsg(t('lock.making'));
+    return R.newSigner().then(function (k) { sg = k; return R.codeOf(sg.pub); }).then(function (c10) {
+      code = 'L' + c10;
+      return P.token().then(function (jwt) {   // also proves this browser can check logins (CCP's keys reachable)
+        return R.jwks().then(function (keys) { return R.checkToken(jwt, keys, { clientId: window.WCSSO.CLIENT_ID }); });
+      });
+    }).then(function (who) {
+      return R.affiliation([who.id]).then(function (aff) {
+        var a = aff[0] || {};
+        return R.names([a.corporation_id].filter(Boolean)).then(function (nm) {
+          var n = {};
+          n[who.id] = who.name;
+          (nm || []).forEach(function (x) { n[x.id] = x.name; });
+          var list = { v: 1, p: [who.id], c: a.corporation_id ? [a.corporation_id] : [], a: [], n: n };
+          var rk = R.newRoomKey(), c10 = code.slice(1);
+          return Promise.all([R.signList(c10, sg, list), R.keyId(rk)]).then(function (y) {
+            return R.sign(sg, { room: c10, e: 0, rid: y[1] }).then(function (sig) {
+              var all = locks();
+              all[code] = { rk: rk, e: 0, es: { e: 0, rid: y[1], sig: sig }, ch: R.genesis(sg.pub), s: y[0], sg: sg.jwk,
+                w: { id: who.id, name: who.name, corp: a.corporation_id || 0, ally: a.alliance_id || 0 }, t: Date.now() };
+              api.save('roomLocks', all);
+              join(code, name, relay);
+            });
+          });
+        });
+      });
+    }).catch(function (e) { flashMsg(t('lock.makeFail', t(/login|400|401/.test(String(e && e.message)) ? 'lock.why.token' : 'lock.why.check'))); throw e; });
+  }
+  // the room pass login; on the web the page leaves and comes back with the hash set here
+  function passLogin(hash) {
+    var P = pass();
+    if (!P) return;
+    if (hash) { try { history.replaceState(history.state, '', location.pathname + location.search + hash); } catch (e) { location.hash = hash; } }
+    P.login().then(function () { goOn(); }, function () { /* the page left, or the login was closed */ });
+  }
+  // after a room pass login: carry on with what the hash asked (join a locked room, make one)
+  function goOn() {
+    var P = pass();
+    if (!P || !P.current()) return;
+    var h = location.hash || '', m = /[#&]room=([A-Za-z0-9-]{10,15})/.exec(h);
+    if (/[#&]go=1/.test(h) && m) {
+      clearGo();
+      var code = normCode(m[1]);
+      if (room && room.code === code && room.lk) { room.lk.st = 'wait'; sendLobby({ k: 'kh' }); knock(room); renderRoom(); }
+      else if (!room && okCode(code)) join(code, myName(), pendingRelay);
+    } else if (/[#&]newlock=1/.test(h) && !room) {
+      clearGo();
+      createLocked(myName(), savedRelay()).catch(function () { /* shown */ });
+    } else if (room && room.lk && room.lk.st === 'need') { room.lk.st = 'wait'; sendLobby({ k: 'kh' }); renderRoom(); }
+    else renderRoom();
+  }
+  function clearGo() {
+    var h = (location.hash || '').replace(/[#&](go|newlock)=1/g, '').replace(/^&/, '#');
+    try { history.replaceState(history.state, '', location.pathname + location.search + (h === '#' ? '' : h)); } catch (e) { /* file */ }
+  }
+  var KINDS = ['p', 'c', 'a'];
+  function lockHtml(r) {
+    var L = r.lk, own = isOwner(L), P = pass(), me = P && P.current(), h = '';
+    h += '<p class="dr-state dr-lk-' + L.st + '">' + esc(L.st === 'refused' ? t('lock.st.refused', t('lock.why.' + (L.why || 'check'))) : t('lock.st.' + L.st)) + '</p>';
+    if (L.note) h += '<p class="dr-msg">' + esc(L.note) + '</p>';
+    if (L.st === 'need' || L.st === 'refused') {
+      h += '<button type="button" class="mbtn dr-main" data-ra="passLogin">' + esc(me ? t('lock.change') : t('lock.login')) + '</button>';
+      if (L.st === 'refused') h += '<button type="button" class="mbtn" data-ra="reknock">' + esc(t('room.retry')) + '</button>';
+    }
+    if (me) h += '<p class="note">' + esc(t('lock.pass', me.name)) + '</p>';
+    if (L.list) {
+      var n = KINDS.reduce(function (a, k) { return a + L.list[k].length; }, 0);
+      h += '<details class="dr-adv dr-allow"' + (own ? ' open' : '') + '><summary>' + esc(t('lock.list', n)) + '</summary><ul class="dr-people">';
+      KINDS.forEach(function (k) {
+        L.list[k].forEach(function (id) {
+          h += '<li><span class="dr-kind">' + esc(t('lock.kind.' + k)) + '</span><span class="dr-nm">' + esc(L.list.n[id] || String(id)) + '</span>' +
+            (own ? '<button type="button" class="mbtn dr-x" data-ra="drop" data-k="' + k + '" data-id="' + id + '" aria-label="' + esc(t('lock.remove')) + '" title="' + esc(t('lock.remove')) + '">×</button>' : '') + '</li>';
+        });
+      });
+      h += '</ul>';
+      if (own) {
+        h += '<div class="dr-join dr-add"><select id="drKind">' + KINDS.map(function (k) { return '<option value="' + k + '"' + (k === 'c' ? ' selected' : '') + '>' + esc(t('lock.kind.' + k)) + '</option>'; }).join('') + '</select>' +
+          '<input id="drAdd" maxlength="40" autocomplete="off" spellcheck="false" placeholder="' + esc(t('lock.addPh')) + '">' +
+          '<button type="button" class="mbtn" data-ra="add">' + esc(t('lock.add')) + '</button></div>';
+      } else h += '<p class="note">' + esc(t('lock.ownerOnly')) + '</p>';
+      h += '</details>';
+    }
+    return h;
   }
 
   // ---------- online counter ----------
@@ -791,17 +1227,24 @@
     box.addEventListener('click', onRoom);
     box.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && e.target.id === 'drCode') { e.preventDefault(); onRoom({ target: box.querySelector('[data-ra="join"]') }); }
+      if (e.key === 'Enter' && e.target.id === 'drAdd') { e.preventDefault(); onRoom({ target: box.querySelector('[data-ra="add"]') }); }
     });
+    box.addEventListener('change', function (e) {
+      if (e.target.id === 'drLock') { api.save('drawLockMake', e.target.checked); api.save('drawName', String($('drName').value || '').trim().slice(0, 24)); renderRoom(); }
+    });
+    if (window.WCSSO) window.WCSSO.on(function () { goOn(); });
     document.addEventListener('keydown', onKey);
     var chip = $('roomChip');
     if (chip && api.canNet) chip.addEventListener('click', function () { if ($('drawRoom').hidden) openRoom(); else $('drawRoom').hidden = true; });
     window.addEventListener('beforeunload', function () { leave(true); stopOnline(); });
     setInterval(function () { if (online) onlineReport(); }, 15000);
-    var m = /[#&]room=([A-Za-z0-9-]{10,13})/.exec(location.hash || ''), rl = /[#&]relay=([^&]+)/.exec(location.hash || '');
+    var m = /[#&]room=([A-Za-z0-9-]{10,15})/.exec(location.hash || ''), rl = /[#&]relay=([^&]+)/.exec(location.hash || '');
+    if (/[#&]newlock=1/.test(location.hash || '') && api.canNet) { st.open = true; box.hidden = false; setTimeout(goOn, 0); }
     if (m && api.canNet) {
       pendingCode = fmtCode(normCode(m[1]));
       try { pendingRelay = rl ? okRelay(decodeURIComponent(rl[1])) : ''; } catch (e) { pendingRelay = ''; }
       st.open = true; box.hidden = false;
+      if (/[#&]go=1/.test(location.hash || '')) setTimeout(goOn, 0);
     }
     renderBar(); renderRoom();
   }
@@ -809,11 +1252,12 @@
   window.WCDraw = { init: init, active: active, down: down, move: move, up: up, hover: hover, paint: paint, setLang: setLang,
     startOnline: startOnline, stopOnline: stopOnline, watchStats: watchStats, statsWindow: STATS_MS, openRoom: openRoom, canRoom: function () { return !!(api && api.canNet); },
     clear: askClear, count: function () { return shapes().length; },
-    roomLive: function () { return !!room && room.st === 'live'; },
+    roomLive: function () { return !!room && room.st === 'live' && (!room.lk || !!room.lk.key); },
     inRoom: function () { return !!room; },
     roomSend: function (c) { send({ k: 'ch', c: c }); },
     onRoomMsg: function (f) { msgSubs.push(f); }, onRoom: function (f) { roomSubs.push(f); },
     _state: function () { return { shapes: shapes().length, tool: st.tool, room: room ? { st: room.st, peers: Object.keys(room.peers).length, code: room.code, cursors: Object.keys(room.peers).filter(function (u) { return !!room.peers[u].cur; }).length } : null }; },
     _test: { clean: clean, packet: packet, strField: strField, prepare: prepare, seal: seal, unseal: unseal, normCode: normCode, fmtCode: fmtCode, okRelay: okRelay,
-      online: function () { return online && { lv: online.lv, shard: online.shard, subs: Object.keys(online.subs).length, seen: Object.keys(online.seen).length }; } } };
+      online: function () { return online && { lv: online.lv, shard: online.shard, subs: Object.keys(online.subs).length, seen: Object.keys(online.seen).length }; },
+      okCode: okCode, lockState: lockState } };
 })();

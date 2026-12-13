@@ -5717,7 +5717,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) mePoll(); });
     A.on(meChanged);
-    A.resume().then(function (c) { if (c) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); renderSso(); } },
+    A.resume().then(function (c) { if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); renderSso(); } },
       function (err) { meErr = ssoFail(err); pop.hidden = false; renderSso(); });
     meChanged();
   }

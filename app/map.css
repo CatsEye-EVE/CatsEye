@@ -1303,6 +1303,16 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .draw-room .dr-adv summary { cursor: pointer; color: var(--muted); font-size: calc(12px * var(--fz)); }
 .draw-room .dr-adv input { margin-top: 6px; }
 .draw-room .note { margin: 0; }
+.draw-room .dr-check { display: flex; align-items: center; gap: 6px; font-size: calc(12px * var(--fz)); color: var(--text); cursor: pointer; }
+.draw-room .dr-check input { width: auto; }
+.draw-room .dr-badge { padding: 0 6px; border: 1px solid var(--line2); border-radius: var(--radius); font-size: calc(11px * var(--fz)); color: var(--muted); }
+.draw-room .dr-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.draw-room .dr-kind { flex: none; font-size: calc(11px * var(--fz)); color: var(--muted); }
+.draw-room .dr-x, .draw-room .dr-give { padding: 0 6px; font-size: calc(12px * var(--fz)); }
+.draw-room .dr-link { padding: 0 4px; border: 0; background: none; color: var(--accent); text-decoration: underline; }
+.draw-room .dr-add select { padding: 5px 4px; border: 1px solid var(--line2); background: var(--sunk); border-radius: var(--radius); color: var(--text); font-size: calc(12px * var(--fz)); }
+.draw-room .dr-lk-member { color: var(--good); }
+.draw-room .dr-lk-refused { color: var(--amber); }
 @media (max-width: 860px) { .draw-room { left: 54px; width: calc(100% - 62px); } }
 /* short or narrow screens: tools go in a second column */
 @media (max-width: 860px), (max-height: 820px) {
