@@ -168,14 +168,21 @@
     return loot >= cost / 2 || cost < CHEAP ? 'mid' : 'low';
   }
 
-  // gank ships as fits, worked out by the same engine (T2 guns, faction or T2 ammo, damage mods, no implants)
+  // gank ships as fits, worked out by the same engine (T2 guns, faction or T2 ammo, damage mods, no implants).
+  // ammo: charges the ship can load instead (same size); the one that kills the target in fewest volleys is used,
+  // as artillery pilots pick it for the target's weakest resist. Blasters (Void) and lasers (Conflagration) keep
+  // their one best ammo, since their other faction ammo hits the same two damage types for less.
   var PRESETS = [
     { key: 'cat', fit: '[Catalyst, gank]\nMagnetic Field Stabilizer II\nMagnetic Field Stabilizer II\nMagnetic Field Stabilizer II\n' + rep('Light Neutron Blaster II, Void S', 8) +
       'Small Hybrid Collision Accelerator I\nSmall Ancillary Current Router I\nSmall Ancillary Current Router I\n' },
     { key: 'thr', fit: '[Thrasher, gank]\nGyrostabilizer II\nGyrostabilizer II\n' + rep('280mm Howitzer Artillery II, Republic Fleet EMP S', 7) +
-      'Small Projectile Collision Accelerator I\nSmall Projectile Collision Accelerator I\nSmall Ancillary Current Router I\n' },
+      'Small Projectile Collision Accelerator I\nSmall Projectile Collision Accelerator I\nSmall Ancillary Current Router I\n',
+      ammo: ['Republic Fleet Phased Plasma S', 'Republic Fleet Fusion S', 'Quake S'] },
     { key: 'tor', fit: '[Tornado, gank]\nGyrostabilizer II\nGyrostabilizer II\nGyrostabilizer II\n' + rep('1400mm Howitzer Artillery II, Republic Fleet EMP L', 8) +
-      'Medium Projectile Collision Accelerator I\nMedium Ancillary Current Router I\nMedium Ancillary Current Router I\n' },
+      'Medium Projectile Collision Accelerator I\nMedium Ancillary Current Router I\nMedium Ancillary Current Router I\n',
+      ammo: ['Republic Fleet Phased Plasma L', 'Republic Fleet Fusion L', 'Quake L'] },
+    { key: 'coe', fit: '[Coercer, gank]\nHeat Sink II\nHeat Sink II\nHeat Sink II\n' + rep('Small Focused Pulse Laser II, Conflagration S', 8) +
+      'Small Energy Collision Accelerator I\nSmall Energy Burst Aerator I\nSmall Energy Burst Aerator I\n' },
     { key: 'tal', fit: '[Talos, gank]\nMagnetic Field Stabilizer II\nMagnetic Field Stabilizer II\nMagnetic Field Stabilizer II\nMagnetic Field Stabilizer II\n' +
       rep('Neutron Blaster Cannon II, Void L', 8) + 'Medium Hybrid Collision Accelerator I\nMedium Ancillary Current Router I\nMedium Ancillary Current Router I\n' }
   ];
@@ -258,7 +265,10 @@
     var w = worth(p, price), cargo = w.cargo + (extraCargo || 0), priced = price(p.ship) != null || w.mods > 0 || cargo > 0;
     var loot = (w.mods + cargo) / 2;
     var gk = gankers.map(function (g) {
-      return { key: g.key, ship: g.ship, alpha: g.gun.alpha, dps: g.gun.dps, cycle: g.gun.cycle, kill: volleysToKill(c.tank, g.gun.volley), gun: g.gun, cost: g.cost };
+      var v = (g.variants || [g]).map(function (x) { return { x: x, kill: volleysToKill(c.tank, x.gun.volley) }; })
+        .sort(function (a, b) { return a.kill - b.kill; })[0], x = v.x;
+      return { key: g.key, ship: g.ship, ammo: x.ammo || 0, alpha: x.gun.alpha, dps: x.gun.dps, cycle: x.gun.cycle, kill: v.kill, gun: x.gun, volley: x.gun.volley,
+        cost: x.cost !== undefined ? x.cost : g.cost };
     });
     var bands = SECS.map(function (s) {
       var sv = +s.k, each = sec ? secCost(sec.start, sv, sec.tagPrice) : 0;
@@ -273,8 +283,17 @@
       target: !!TARGET_GRP[c.ship.grp], grp: c.ship.grp };
   }
   function gankerOf(T, preset, lookup) {
-    var p = parseFit(preset.fit, lookup), c = p.ship && calc(T, p), gun = c && shipGuns(c.guns);
-    return gun ? { key: preset.key, ship: p.ship, gun: gun, parsed: p } : null;
+    var one = function (fit) {
+      var p = parseFit(fit, lookup), c = p.ship && calc(T, p), gun = c && shipGuns(c.guns);
+      return gun ? { gun: gun, parsed: p, ammo: p.mods.filter(function (m) { return m.charge; }).map(function (m) { return m.charge; })[0] || 0 } : null;
+    };
+    var first = one(preset.fit);
+    if (!first) return null;
+    var base = first.ammo && (preset.fit.match(/\n[^\[\n][^\n]*?, ([^\n]+)\n/) || [])[1];
+    var variants = [first].concat((preset.ammo || []).map(function (a) {
+      return base ? one(preset.fit.split(', ' + base + '\n').join(', ' + a + '\n')) : null;
+    }).filter(Boolean));
+    return { key: preset.key, ship: first.parsed.ship, gun: first.gun, parsed: first.parsed, ammo: first.ammo, variants: variants };
   }
 
   // ---------- page ----------
@@ -344,7 +363,7 @@
       if (!p.ship || !isShip(T, p.ship)) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
       draw(p, out);
       var types = fitTypes(p);
-      gankers.forEach(function (g) { types = types.concat(fitTypes(g.parsed)); });
+      gankers.forEach(function (g) { (g.variants || [g]).forEach(function (x) { types = types.concat(fitTypes(x.parsed)); }); });
       TAGS.forEach(function (x) { types.push(x.type); });
       fetchPrices(types).then(function (got) { if (got && $('gkIn').value === text) draw(p, out); });
     }, function () { out.innerHTML = '<p class="note">' + esc(t('gr.fail')) + '</p>'; });
@@ -352,8 +371,8 @@
   function draw(p, out) {
     var T = root.WC_TANK;
     gankers.forEach(function (g) {
-      var w = worth(g.parsed, price);
-      g.cost = w.unpriced > 2 ? null : w.hull + w.mods;
+      (g.variants || [g]).forEach(function (x) { var w = worth(x.parsed, price); x.cost = w.unpriced > 2 ? null : w.hull + w.mods; });
+      g.cost = (g.variants || [g])[0].cost;
     });
     // no Jita price for the tag (yet): the bands go without the repair rather than without a cost
     var st = secStart(), tag = st == null ? null : tagOf(st);
@@ -384,7 +403,7 @@
     h += '</section><section>';
     h += '<h3 class="gk-h">' + esc(t('gr.ganker')) + '</h3><table class="ds-t gk-t"><thead><tr><th></th><th class="num">' + esc(t('gr.alpha')) + '</th><th class="num">' + esc(t('gr.volleys')) +
       '</th><th class="num">' + esc(t('gr.fitCost')) + '</th></tr></thead><tbody>' + r.gankers.map(function (g) {
-        return '<tr><th>' + esc(typeName(g.ship)) + '</th><td class="num">' + nf(Math.round(g.alpha), 0) + '</td><td class="num">' + esc(t('gr.shots', nf(Math.ceil(g.kill - 1e-9), 0))) +
+        return '<tr><th>' + esc(typeName(g.ship)) + (g.ammo ? '<span class="gk-ammo">' + esc(typeName(g.ammo)) + ' · ' + esc(dmgKinds(g.volley)) + '</span>' : '') + '</th><td class="num">' + nf(Math.round(g.alpha), 0) + '</td><td class="num">' + esc(t('gr.shots', nf(Math.ceil(g.kill - 1e-9), 0))) +
           '</td><td class="num">' + isk(g.cost) + '</td></tr>';
       }).join('') + '</tbody></table>';
     // security bands: the cheapest gank, its ships and the gankers' security status repair
@@ -404,6 +423,11 @@
   }
   // bands in a row: "0.5~0.7" (the last band also stands for 1.0)
   function span(bs) { var a = bs[0].k, z = bs[bs.length - 1].k === '0.9' ? '1.0' : bs[bs.length - 1].k; return bs.length > 1 ? a + '~' + z : a === '0.9' ? '0.9 · 1.0' : a; }
+  // the damage types a volley mostly carries, "EM·열"
+  function dmgKinds(v) {
+    var sum = v.reduce(function (s, x) { return s + x; }, 0) || 1, keys = ['EM', 'gr.th', 'gr.ki', 'gr.ex'];
+    return v.map(function (x, i) { return x / sum >= 0.15 ? (i ? t(keys[i]) : 'EM') : null; }).filter(Boolean).join('·');
+  }
   // the gankers' starting security status from the page, or null when they don't repair it
   function secStart() { var v = $('gkSec') && $('gkSec').value; return v == null || v === 'none' ? null : +v; }
   function shipsTxt(o) { return o ? typeName(o.ship) + ' ' + t('gr.ships', o.n) : '–'; }
