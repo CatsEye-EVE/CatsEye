@@ -16,6 +16,7 @@
   var BIN = 5000;             // timeline bin
   var MARK_GAP = 30000;       // tackle or a jam that lapses this long starts a new mark
   var SLACK = 60000;          // fleet: fights this close in time can be the same fight
+  var MOVE_NEAR = 600000;     // a jump or undock this close before or after a fight is how the listener came in or left
   var MISS = 6;
   var OUT_DMG = '0xff00ffff', IN_DMG = '0xffcc0000', CAP_IN = '0xffe57f7f';
   var NUM = '[+-]?\\s*(\\d[\\d.,\\s\']*)';
@@ -396,7 +397,7 @@
     if (ch === 'combat') return combat(t, text, tabs);
     for (var i = 0; i < tabs.length; i++) {
       var h = first(tabs[i].move, text);
-      if (h) return { k: 'move', t: t, sys: h.g.sys, how: h.o.how };
+      if (h) return { k: 'move', t: t, sys: h.g.sys, how: h.o.how, from: h.g.gate || h.g.station || '' };
     }
     return null;
   }
@@ -554,9 +555,9 @@
       if (run.length && real) { var f = summarize(run, runSys, log.listener); f.charId = log.charId || 0; out.push(f); }
       run = [];
     }
-    var seen = [];   // tackle between two others: kept beside the fight it falls in, never starts one
+    var seen = [], moves = [];   // seen: tackle between two others, kept beside the fight it falls in, never starts one
     log.events.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
-      if (e.k === 'move') { sys = e.sys; return; }
+      if (e.k === 'move') { sys = e.sys; moves.push(e); return; }
       if (e.dir === 'x') { seen.push(e); return; }
       if (e.t - last >= GAP) { close(); runSys = sys; }
       run.push(e); last = e.t;
@@ -564,6 +565,11 @@
     close();
     out.forEach(function (f) {
       f.seen = seen.filter(function (e) { return e.t >= f.start - SLACK / 2 && e.t <= f.end + SLACK / 2; });
+      // the listener's own gate jump or undock just before the fight (how they came in) and just after it (how they left)
+      var before = moves.filter(function (e) { return e.t <= f.start && f.start - e.t <= MOVE_NEAR; }).pop();
+      var after = moves.filter(function (e) { return e.t >= f.end && e.t - f.end <= MOVE_NEAR; })[0];
+      if (before) f.arrive = { t: before.t, how: before.how, from: before.from, sys: before.sys };
+      if (after) f.leave = { t: after.t, how: after.how, sys: after.sys };
     });
     return out.reverse();
   }
@@ -712,6 +718,99 @@
       .sort(function (a, b) { return b.on.length - a.on.length || b.n - a.n || a.first - b.first; }) };
   }
 
+  /* What the logs say about a fight seen from one or more characters, for the fight report:
+     ewar: neuts, nos, scrams, points and jams, one row per kind, source and target (dedupe across logs):
+       {fx, from, to, n (cycles), gj (neut/nos), first, last}
+     guns: per pilot the weapons the logs name: our characters' own modules from their outgoing hits, anyone else's
+       from the incoming lines (a turret's module, or the missile's ammo): {name, tick, ship, side 'us'|'them'|'',
+       w: [{name, dmg, hits, miss}], dmg}
+     times: per pilot the first and last line that names them, and for a logged character how they came in or left
+       (gate jump or undock, exact): {name, tick, ship, side, first, last, arrive, leave, logged}
+     Webs, damps, disruptors, target painters and drone names on others are not written to the game log. */
+  function detail(list) {
+    var fs = (list || []).filter(function (f) { return f && f.events; });
+    var ours = {}, theirs = {};
+    fs.forEach(function (f) {
+      ours[f.listener] = 1;
+      (f.mates || []).forEach(function (n) { ours[n] = 1; });
+    });
+    fs.forEach(function (f) { (f.foes || []).forEach(function (x) { if (x.player && (x.dealt || x.taken) && !ours[x.name]) theirs[x.name] = 1; }); });
+    function side(n) { return ours[n] ? 'us' : theirs[n] ? 'them' : ''; }
+    var people = {}, guns = {}, ew = {}, once = {};
+    function person(p, t) {
+      if (!p || !p.player || !p.name) return null;
+      var x = people[p.name] || (people[p.name] = { name: p.name, tick: p.tick, ship: '', first: t, last: t, logged: false });
+      if (p.tick && !x.tick) x.tick = p.tick;
+      if (p.ship && !x.ship) x.ship = p.ship;
+      if (t < x.first) x.first = t;
+      if (t > x.last) x.last = t;
+      return x;
+    }
+    function self(f) { return { name: f.listener, player: true, tick: '', ship: '' }; }
+    function gun(p, w, n, hit) {
+      if (!p || !p.player || !w) return;
+      var g = guns[p.name] || (guns[p.name] = { name: p.name, tick: p.tick, ship: p.ship, w: {}, dmg: 0 });
+      var x = g.w[w] || (g.w[w] = { name: w, dmg: 0, hits: 0, miss: 0 });
+      x.dmg += n; g.dmg += n;
+      if (hit) x.hits++; else x.miss++;
+    }
+    function ewar(fx, from, to, t, n) {
+      if (!from.name || !to.name) return;
+      var k = fx + '|' + from.name + '|' + to.name, r = ew[k] || (ew[k] = { fx: fx, from: from.name, to: to.name, fromTick: from.tick, toTick: to.tick, n: 0, gj: 0, first: t, last: t });
+      r.n++; r.gj += n || 0;
+      if (t < r.first) r.first = t;
+      if (t > r.last) r.last = t;
+    }
+    fs.forEach(function (f) {
+      var me = person(self(f), f.start);
+      me.logged = true;
+      person(self(f), f.end);
+      if (f.arrive && (!me.arrive || f.arrive.t < me.arrive.t)) me.arrive = f.arrive;
+      if (f.leave && (!me.leave || f.leave.t > me.leave.t)) me.leave = f.leave;
+      f.events.forEach(function (e) {
+        if (!e.who) return;
+        var p = who(e.who), o = p.player ? person(p, e.t) : null;
+        // a line both logs wrote (two of our characters on the same target) counts once
+        var key = e.k + '|' + e.dir + '|' + e.t + '|' + (e.dir === 'out' ? f.listener + '>' + p.name : p.name + '>' + f.listener) + '|' + (e.w || '') + '|' + e.n;
+        if (once[key]) return;
+        once[key] = 1;
+        if (e.k === 'dmg') {
+          if (e.dir === 'out') gun(self(f), e.w, e.n, e.q !== MISS);
+          else if (o) gun(p, e.w, e.n, e.q !== MISS);
+        } else if (e.k === 'cap' || e.k === 'ewar') {
+          var me2 = { name: f.listener, tick: '' };
+          if (e.dir === 'in') ewar(e.fx, p, me2, e.t, e.k === 'cap' ? e.n : 0);
+          else ewar(e.fx, me2, p, e.t, e.k === 'cap' ? e.n : 0);
+        }
+      });
+      (f.seen || []).forEach(function (e) {
+        var a = who(e.from), b = who(e.to), key = 'x|' + e.fx + '|' + a.name + '|' + b.name + '|' + e.t;
+        person(a, e.t); person(b, e.t);
+        if (once[key]) return;
+        once[key] = 1;
+        ewar(e.fx, a, b, e.t, 0);
+      });
+    });
+    var vals = function (m) { return Object.keys(m).map(function (k) { return m[k]; }); };
+    vals(ew).forEach(function (r) {   // whoever tackled or neuted one of ours, or was tackled by one of ours, is on the other side
+      if (ours[r.to] && !ours[r.from]) theirs[r.from] = 1;
+      if (ours[r.from] && !ours[r.to]) theirs[r.to] = 1;
+    });
+    var ewRows = vals(ew).map(function (r) { r.fromSide = side(r.from); r.toSide = side(r.to); return r; })
+      .sort(function (a, b) { return a.first - b.first || a.from.localeCompare(b.from); });
+    var gunRows = vals(guns).map(function (g) {
+      g.side = side(g.name);
+      if (people[g.name]) { g.tick = g.tick || people[g.name].tick; g.ship = g.ship || people[g.name].ship; }
+      g.w = vals(g.w).sort(function (a, b) { return b.dmg - a.dmg || (b.hits + b.miss) - (a.hits + a.miss); });
+      return g;
+    }).sort(function (a, b) { return (a.side === 'us' ? 0 : 1) - (b.side === 'us' ? 0 : 1) || b.dmg - a.dmg || a.name.localeCompare(b.name); });
+    var times = vals(people).map(function (x) { x.side = side(x.name); return x; })
+      .sort(function (a, b) { return (a.arrive ? a.arrive.t : a.first) - (b.arrive ? b.arrive.t : b.first) || a.name.localeCompare(b.name); });
+    var start = Infinity, end = -Infinity;
+    fs.forEach(function (f) { start = Math.min(start, f.start); end = Math.max(end, f.end); });
+    return { start: start, end: end, ewar: ewRows, guns: gunRows, times: times };
+  }
+
   /* the ship each pilot flew, from every line that names them in these fights' logs: {name: ship} */
   function shipsOf(fights) {
     var out = {};
@@ -724,6 +823,6 @@
     });
     return out;
   }
-  return { shipsOf: shipsOf, fleet: fleet, parse: parse, parseLine: parseLine, plain: plain, fights: fights, who: who, demote: demote, playerNames: playerNames, isNpcName: isNpcName, parseFileName: parseFileName,
+  return { shipsOf: shipsOf, detail: detail, fleet: fleet, parse: parse, parseLine: parseLine, plain: plain, fights: fights, who: who, demote: demote, playerNames: playerNames, isNpcName: isNpcName, parseFileName: parseFileName,
     decode: decode, quality: function (l) { return (LANG[l] || LANG.en).q.slice(); }, LANGS: ORDER, GAP: GAP, BIN: BIN, MISS: MISS, SLACK: SLACK };
 });

@@ -202,3 +202,25 @@ test('shipsOf: the ship each pilot flew, from the log lines', () => {
   assert.strictEqual(m.Bob, 'Rifter', 'the first ship seen');
   assert.strictEqual(m.Lou, 'Guardian');
 });
+
+// 3.15.1 feedback: neuts and ewar, who fired what, when each ship came and went
+const neutIn = (s, n, who) => `${stamp(s)} (combat) <color=0xffe57f7f><b>${n} GJ</b><color=0x77ffffff><font size=10> energy neutralized </font><b><color=0xffffffff>${who}</b><color=0x77ffffff><font size=10> - Heavy Energy Neutralizer II</font>`;
+test('fight detail: ewar and neuts, weapons per pilot, arrival by gate and the estimate for others', () => {
+  const l = log('Ann', [jump(-30, 'Tama'),
+    out(0, 300, 'Bob[BAD](Rifter)', '200mm AutoCannon II'), inc(1, 80, 'Bob[BAD](Rifter)', '200mm AutoCannon II'),
+    inc(3, 120, 'Cat[BAD](Caracal)', 'Scourge Heavy Missile'), scram(1, 'Bob[BAD](Rifter)'), scram(10, 'Bob[BAD](Rifter)'),
+    neutIn(5, 200, 'Dan[BAD](Curse)'), neutIn(17, 200, 'Dan[BAD](Curse)'),
+    `${stamp(20)} (combat) Your 200mm AutoCannon II misses Cat[BAD](Caracal) completely - 200mm AutoCannon II`, jump(200, 'Away')]);
+  const fs = fightsOf(l);
+  assert.deepStrictEqual(fs[0].arrive, { t: BASE - 30000, how: 'jump', from: 'Somewhere', sys: 'Tama' });
+  assert.strictEqual(fs[0].leave.sys, 'Away');
+  const d = P.detail(fs);
+  assert.deepStrictEqual(d.ewar.map((r) => [r.fx, r.from, r.to, r.n, r.gj, r.fromSide]), [['scram', 'Bob', 'Ann', 2, 0, 'them'], ['neut', 'Dan', 'Ann', 2, 400, 'them']]);
+  const g = Object.fromEntries(d.guns.map((x) => [x.name, x]));
+  assert.deepStrictEqual(g.Ann.w.map((w) => [w.name, w.dmg, w.hits, w.miss]), [['200mm AutoCannon II', 300, 1, 1]]);
+  assert.strictEqual(g.Cat.w[0].name, 'Scourge Heavy Missile', 'a missile names its ammo');
+  assert.strictEqual(d.guns[0].name, 'Ann', 'our side first');
+  const t = Object.fromEntries(d.times.map((x) => [x.name, x]));
+  assert.ok(t.Ann.logged && t.Ann.arrive.how === 'jump');
+  assert.ok(!t.Dan.logged && t.Dan.first === BASE + 5000 && t.Dan.last === BASE + 17000);
+});

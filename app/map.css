@@ -1811,6 +1811,34 @@ rect.pv-swatch { fill: var(--pv); }
 .rp-verdict.s1 { border-top-color: var(--bad); }
 .rp-verdict b { display: block; margin-top: 2px; font-size: calc(17px * var(--fz)); }
 .rp-src { margin: 8px 0 0; }
+.rp-log .rp-lg-h { margin: 12px 0 4px; font-size: calc(13px * var(--fz)); }
+.rp-lg-n { font-weight: 600; }
+.rp-lg-n.s0 { color: var(--data); }
+.rp-lg-n.s1 { color: var(--bad-text); }
+.rp-lg-tab th:first-child { width: 4.6em; }
+.rp-lg-tab .rp-lg-t { width: 7.5em; }
+.rp-lg-guns, .rp-lg-times { list-style: none; margin: 0; padding: 0; }
+.rp-lg-guns li { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr); gap: 2px 10px; padding: 5px 0; border-bottom: 1px solid var(--line-soft); }
+.rp-lg-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-lg-w { display: flex; flex-wrap: wrap; gap: 4px; }
+.rp-lg-chip { padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--sunk); font-size: calc(12px * var(--fz)); white-space: nowrap; font-variant-numeric: var(--nums); }
+.rp-lg-chip b { font-weight: 600; }
+.rp-lg-times li { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr); grid-template-areas: "who track" ". how"; gap: 0 10px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
+.rp-lg-times .rp-lg-who { grid-area: who; }
+.rp-lg-how { grid-area: how; font-variant-numeric: var(--nums); }
+.rp-lg-track { grid-area: track; position: relative; height: 14px; align-self: center; border-radius: 3px; background: var(--sunk); }
+.rp-lg-fight { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.rp-lg-bar { position: absolute; top: 3px; height: 8px; min-width: 3px; border-radius: 4px; background: var(--muted); }
+.rp-lg-bar.s0 { background: var(--data); }
+.rp-lg-bar.s1 { background: var(--bad); }
+.rp-lg-bar.est { opacity: 0.55; background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--bg) 45%, transparent) 3px 5px); }
+.rp-lg-in, .rp-lg-x { position: absolute; top: -1px; width: 10px; height: 16px; margin-left: -5px; }
+.rp-lg-in::before { content: ""; position: absolute; inset: 3px 1px; border: 2px solid var(--text); border-radius: 50%; }
+.rp-lg-x::before, .rp-lg-x::after { content: ""; position: absolute; left: 4px; top: 2px; width: 2px; height: 12px; background: var(--bad); transform: rotate(45deg); }
+.rp-lg-x::after { transform: rotate(-45deg); }
+@media (max-width: 560px) {
+  .rp-lg-guns li, .rp-lg-times li { grid-template-columns: minmax(0, 1fr); grid-template-areas: "who" "track" "how"; }
+}
 @media (max-width: 560px) {
   .rp-top { grid-template-columns: auto minmax(0, 1fr); }
   .rp-render { display: none; }

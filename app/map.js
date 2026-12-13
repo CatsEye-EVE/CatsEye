@@ -3859,7 +3859,28 @@
       share: st.r && o.sysId ? { save: !isDesktop } : null,
       r3: st.r && o.sysId && window.HTMLCanvasElement ? { busy: st.r3busy, err: st.r3err } : null,
       w: Math.round(Math.max(320, Math.min(900, pvpApi.w || 640))),
-      related: o.sysId ? brLinks(o.sysId, o.start) : i >= 0 ? brLinks(S[i].id, o.start) : '' };
+      related: o.sysId ? brLinks(o.sysId, o.start) : i >= 0 ? brLinks(S[i].id, o.start) : '', log: st.r ? repLog(st) : null };
+  }
+  // what the uploaded logs add to the report: ewar and neuts, weapons, when each ship came and went; deaths from the killmails
+  function repLog(st) {
+    if (st.logFor === st.r) return st.log;
+    var W = window.WCPvp, d = W && W.detail ? W.detail(st.o.fights || []) : null, byId = {}, died = {};
+    Object.keys(st.byName || {}).forEach(function (n) { byId[st.byName[n]] = n; });
+    ((st.r && st.r.kms) || []).forEach(function (k) {
+      var n = k.v && k.v.c && byId[k.v.c];
+      if (n && !(k.v.ship && window.WCPvpReport.isPod(k.v.ship)) && (!died[n] || k.t < died[n])) died[n] = k.t;
+    });
+    // a character's own log never names their ship: take it from the killmails they are on
+    var flew = {};
+    ((st.r && st.r.kms) || []).forEach(function (k) {
+      [k.v].concat(k.a || []).forEach(function (x) {
+        var n = x && x.c && byId[x.c];
+        if (n && x.ship && !window.WCPvpReport.isPod(x.ship) && !flew[n]) flew[n] = typeName(x.ship);
+      });
+    });
+    if (d) d.times.concat(d.guns).forEach(function (x) { if (!x.ship) x.ship = flew[x.name.toLowerCase()] || ''; });
+    st.logFor = st.r; st.log = d ? { d: d, died: died } : null;
+    return st.log;
   }
   function repBox(st) {
     if (!window.WCPvpReport) return '';

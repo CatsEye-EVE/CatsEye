@@ -399,6 +399,74 @@
       { key: 'verdict', html: '<div class="rp-verdict' + (r.win >= 0 ? ' s' + r.win : '') + '"><span class="rp-kicker">' + a.esc(a.t('rp.verdict')) + '</span><b>' + a.esc(n.verdict) + '</b></div>', say: '' }
     ].filter(function (s) { return s.html; });
   }
+  // ---------- what the uploaded game logs add: ewar and neuts, who fired what, when each ship came and went ----------
+  var LOG_ROWS = 24;
+  var LOG_FX = ['scram', 'point', 'jam', 'neut', 'nos'];
+  function sideCls(r, s) { return r.us < 0 || !s ? '' : ' s' + (s === 'us' ? r.us : 1 - r.us); }
+  function pname(a, r, name, tick, ship, s) {
+    return '<span class="rp-lg-n' + sideCls(r, s) + '">' + a.esc(name) + '</span>' + (tick ? ' <span class="note">[' + a.esc(tick) + ']</span>' : '') +
+      (ship ? ' <span class="note">' + a.esc(ship) + '</span>' : '');
+  }
+  function rel(t, t0) { var s = Math.round((t - t0) / 1000); return (s < 0 ? '−' : '+') + mmss(Math.abs(s)); }
+  function more(a, n) { return n > 0 ? '<p class="note">' + a.esc(a.t('rp.log.more', n)) + '</p>' : ''; }
+  function logEwar(a, r, d) {
+    if (!d.ewar.length) return '<p class="note">' + a.esc(a.t('rp.log.ewarNone')) + '</p>';
+    var rows = d.ewar.slice(0, LOG_ROWS).map(function (x) {
+      var fx = LOG_FX.indexOf(x.fx) >= 0 ? x.fx : 'jam';
+      return '<tr><td><span class="pvp-tag fx-' + fx + '">' + a.esc(a.t('pvp.fx.' + fx)) + '</span></td>' +
+        '<td>' + pname(a, r, x.from, x.fromTick, '', x.fromSide) + '</td><td>' + pname(a, r, x.to, x.toTick, '', x.toSide) + '</td>' +
+        '<td class="num">' + (x.gj ? a.esc(a.num(x.gj)) + ' GJ' : a.esc(a.t('rp.log.count', x.n))) + '</td>' +
+        '<td class="num rp-lg-t">' + rel(x.first, d.start) + (x.last - x.first >= 1000 ? '~' + rel(x.last, d.start) : '') + '</td></tr>';
+    }).join('');
+    return '<table class="pv-tab rp-lg-tab"><thead><tr><th>' + a.esc(a.t('rp.log.kind')) + '</th><th>' + a.esc(a.t('rp.log.from')) + '</th><th>' +
+      a.esc(a.t('rp.log.to')) + '</th><th class="num">' + a.esc(a.t('rp.log.amount')) + '</th><th class="num">' + a.esc(a.t('rp.log.when')) + '</th></tr></thead><tbody>' +
+      rows + '</tbody></table>' + more(a, d.ewar.length - LOG_ROWS);
+  }
+  function logGuns(a, r, d) {
+    if (!d.guns.length) return '';
+    return '<ul class="rp-lg-guns">' + d.guns.slice(0, LOG_ROWS).map(function (g) {
+      return '<li><div class="rp-lg-who">' + pname(a, r, g.name, g.tick, g.ship, g.side) + '</div><div class="rp-lg-w">' + g.w.slice(0, 4).map(function (w) {
+        var shots = w.hits + w.miss;
+        return '<span class="rp-lg-chip"><b>' + a.esc(w.name) + '</b> ' + a.esc(a.num(w.dmg)) +
+          (shots ? ' <span class="note">' + a.esc(a.t('rp.log.hits', w.hits, shots)) + '</span>' : '') + '</span>';
+      }).join('') + (g.w.length > 4 ? '<span class="note">+' + (g.w.length - 4) + '</span>' : '') + '</div></li>';
+    }).join('') + '</ul>' + more(a, d.guns.length - LOG_ROWS) + '<p class="note">' + a.esc(a.t('rp.log.gunsNote')) + '</p>';
+  }
+  function logTimes(a, r, d, died) {
+    if (!d.times.length) return '';
+    var list = d.times.slice(0, LOG_ROWS), lo = d.start, hi = d.end;
+    list.forEach(function (x) {
+      var dt = died[x.name.toLowerCase()];
+      if (x.arrive) lo = Math.min(lo, x.arrive.t);
+      if (x.leave) hi = Math.max(hi, x.leave.t);
+      if (dt) hi = Math.max(hi, dt);
+    });
+    var span = Math.max(1000, hi - lo), pct = function (t) { return Math.max(0, Math.min(100, (t - lo) / span * 100)).toFixed(2) + '%'; };
+    return '<ul class="rp-lg-times">' + list.map(function (x) {
+      var dt = died[x.name.toLowerCase()], a0 = x.arrive ? x.arrive.t : x.first, b0 = dt || (x.leave ? x.leave.t : x.last);
+      var how = [];
+      if (x.arrive) how.push(a.t(x.arrive.how === 'undock' ? 'rp.log.undock' : 'rp.log.jumpIn') + ' ' + rel(x.arrive.t, d.start));
+      else how.push(a.t('rp.log.first') + ' ' + rel(x.first, d.start) + (x.logged ? '' : ' ' + a.t('rp.log.est')));
+      if (dt) how.push(a.t('rp.log.died') + ' ' + rel(dt, d.start));
+      else if (x.leave) how.push(a.t('rp.log.jumpOut') + ' ' + rel(x.leave.t, d.start));
+      else how.push(a.t('rp.log.last') + ' ' + rel(x.last, d.start) + (x.logged ? '' : ' ' + a.t('rp.log.est')));
+      var bar = '<span class="rp-lg-bar' + (x.arrive || x.logged ? '' : ' est') + sideCls(r, x.side) + '" style="left:' + pct(a0) + ';width:calc(' + pct(b0) + ' - ' + pct(a0) + ' + 3px)"></span>' +
+        (x.arrive ? '<i class="rp-lg-in" style="left:' + pct(x.arrive.t) + '" title="' + a.esc(a.t(x.arrive.how === 'undock' ? 'rp.log.undock' : 'rp.log.jumpIn')) + '"></i>' : '') +
+        (dt ? '<i class="rp-lg-x" style="left:' + pct(dt) + '" title="' + a.esc(a.t('rp.log.died')) + '"></i>' : '');
+      return '<li><div class="rp-lg-who">' + pname(a, r, x.name, x.tick, x.ship, x.side) + '</div><div class="rp-lg-track">' +
+        '<i class="rp-lg-fight" style="left:' + pct(d.start) + ';width:calc(' + pct(d.end) + ' - ' + pct(d.start) + ')"></i>' + bar + '</div>' +
+        '<div class="note rp-lg-how">' + a.esc(how.join(' · ')) + '</div></li>';
+    }).join('') + '</ul>' + more(a, d.times.length - LOG_ROWS) + '<p class="note">' + a.esc(a.t('rp.log.timesNote')) + '</p>';
+  }
+  /* o.log: {d: WCPvp.detail(fights), died: {lower-case name: killmail time}} */
+  function logDetail(a, r, o) {
+    var L = o && o.log, d = L && L.d;
+    if (!d || !(d.ewar.length || d.guns.length || d.times.length)) return '';
+    var h3 = function (k) { return '<h4 class="rp-lg-h">' + a.esc(a.t(k)) + '</h4>'; };
+    return '<div class="rp-scene rp-log"><h3 class="pv-h">' + a.esc(a.t('rp.log.h')) + '</h3><p class="note">' + a.esc(a.t('rp.log.note')) + '</p>' +
+      h3('rp.log.ewar') + logEwar(a, r, d) + h3('rp.log.guns') + logGuns(a, r, d) + h3('rp.log.timesH') + logTimes(a, r, d, L.died || {}) + '</div>';
+  }
+
   /* why the report is empty, with what was searched: o.got {listed, failed, near}, o.win {from, to} */
   function empty(a, o) {
     var g = o.got || {}, w = o.win, eve = a.eve || a.clock;
@@ -425,7 +493,7 @@
       '<button type="button" class="rp-btn rp-play-btn" data-rp-play="' + a.esc(o.key || '') + '">' + a.esc(a.t('rp.play')) + '</button>' +
       (o.r3 ? '<button type="button" class="rp-btn rp-3d-btn" data-rp-3d="' + a.esc(o.key || '') + '"' + (o.r3.busy ? ' disabled' : '') + '>' + a.esc(a.t(o.r3.busy ? 'r3.loading' : 'r3.open')) + '</button>' : '') +
       '</div></div>' + (o.r3 && o.r3.err ? '<p class="note rp-3d-err">' + a.esc(o.r3.err) + '</p>' : '') +
-      scenes(a, r, o).map(function (s) { return '<div class="rp-scene rp-' + s.key + '">' + s.html + say(a.esc(s.say)) + '</div>'; }).join('') +
+      scenes(a, r, o).map(function (s) { return '<div class="rp-scene rp-' + s.key + '">' + s.html + say(a.esc(s.say)) + '</div>'; }).join('') + logDetail(a, r, o) +
       '<p class="note rp-src">' + a.esc(a.t('rp.src', r.kms.length)) + (o.capped ? ' ' + a.esc(a.t('rp.capped')) : '') + (o.got && o.got.failed ? ' ' + a.esc(a.t('rp.unread', o.got.failed)) : '') + (o.related ? ' · ' + o.related : '') + '</p></section>';
   }
 
@@ -653,7 +721,7 @@
   }
 
   var WCPvpReport = { range: range, zkUrl: zkUrl, where: where, merge: merge, norm: norm, collect: collect, sides: sides, build: build, lines: lines,
-    report: report, scenes: scenes, play: play, isPod: isPod,
+    report: report, scenes: scenes, logDetail: logDetail, play: play, isPod: isPod,
     shareIds: shareIds, shareHash: shareHash, readShare: readShare, shareText: shareText, picture: picture };
   if (typeof module === 'object' && module.exports) module.exports = WCPvpReport;
   else root.WCPvpReport = WCPvpReport;

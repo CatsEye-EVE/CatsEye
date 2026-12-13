@@ -279,3 +279,22 @@ test('sides go by their biggest group\'s ticker, not "our side"', () => {
   assert.ok(h.includes('[CAT4U] G300') && !h.includes('rp.us'));
   assert.ok(h.includes('rp.eff(100)'), 'efficiency: the share of the ISK the side destroyed');
 });
+
+test('the report shows what the logs add, and nothing when there are no logs', () => {
+  const r = R.build(KMS, { us: [11] });
+  const d = { start: T0, end: T0 + 60000,
+    ewar: [{ fx: 'neut', from: 'pilot22', to: 'pilot11', n: 3, gj: 900, first: T0, last: T0 + 20000, fromSide: 'them', toSide: 'us' }],
+    guns: [{ name: 'pilot11', tick: 'A', ship: 'Loki', side: 'us', dmg: 500, w: [{ name: 'Gun <II>', dmg: 500, hits: 4, miss: 1 }] }],
+    times: [{ name: 'pilot11', side: 'us', first: T0, last: T0 + 60000, logged: true, arrive: { t: T0 - 30000, how: 'jump' } },
+      { name: 'pilot13', side: 'us', first: T0 + 10000, last: T0 + 50000, logged: false }] };
+  const h = R.report(api, r, { log: { d, died: { pilot13: T0 + 180000 } } });
+  assert.match(h, /rp-scene rp-log"/);
+  assert.match(h, /pvp\.fx\.neut/);
+  assert.match(h, /900 GJ/);
+  assert.match(h, /Gun &lt;II&gt;/, 'weapon names are escaped');
+  assert.match(h, /rp\.log\.hits\(4\|5\)/);
+  assert.match(h, /rp\.log\.jumpIn −0:30/, 'a gate jump before the fight');
+  assert.match(h, /rp\.log\.first \+0:10 rp\.log\.est/, 'someone without a log is an estimate');
+  assert.match(h, /rp\.log\.died \+3:00/, 'death from the killmail');
+  assert.doesNotMatch(R.report(api, r, {}), /rp-scene rp-log"/);
+});
