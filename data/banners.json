@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.11.0",
+   "id": "patch-3.12.0",
    "title": {
-    "ko": "Cat's Eye 3.11.0 · 지도가 내 위치를 따라가고, 집으로 가는 길을 바로 찾습니다",
-    "en": "Cat's Eye 3.11.0 · The map follows you, and Home finds the way back",
-    "ru": "Cat's Eye 3.11.0 · Карта следует за вами, а «Домой» находит путь назад",
-    "ja": "Cat's Eye 3.11.0 · 地図が自分の位置を追いかけ、「家へ」で帰り道をすぐ表示",
-    "de": "Cat's Eye 3.11.0 · Die Karte folgt dir, und „Nach Hause“ findet den Weg zurück",
-    "es": "Cat's Eye 3.11.0 · El mapa te sigue y «A casa» encuentra el camino de vuelta",
-    "fr": "Cat's Eye 3.11.0 · La carte vous suit, et « Maison » trouve le chemin du retour"
+    "ko": "Cat's Eye 3.12.0 · PI 수익 계산과 퍽치기 위험도가 생겼습니다",
+    "en": "Cat's Eye 3.12.0 · PI profit and a gank check",
+    "ru": "Cat's Eye 3.12.0 · Доход с ПИ и риск ганка",
+    "ja": "Cat's Eye 3.12.0 · PI収益計算とガンク危険度",
+    "de": "Cat's Eye 3.12.0 · PI-Gewinn und Gank-Risiko",
+    "es": "Cat's Eye 3.12.0 · Beneficio de PI y riesgo de gankeo",
+    "fr": "Cat's Eye 3.12.0 · Bénéfice PI et risque de gank"
    },
    "text": {
-    "ko": "· 내 위치 따라가기: 로그인해 두면 점프할 때마다 지도가 내 캐릭터로 옮겨 갑니다. 지도 왼쪽 조준 버튼으로 켜고 끕니다\n· 집으로: 캐릭터마다 집 성계를 정해 두면 지금 있는 곳에서 가는 길을 보여 줍니다. 웜홀 집이면 체인 연결까지 알려 줍니다\n· 체인 250%까지 확대·바닥 점 끄기·배경색, 공유방 잠금 방(EVE 로그인으로 허락한 사람만 입장)\n· 3.10: 내 자산 긴 목록도 끝까지 받기, 소개 페이지·스트리머 배너 키트",
-    "en": "· Follow my location: while you're logged in, the map moves to your character on every jump. Turn it on or off with the target button on the map's left\n· Home: set a home system for each character and see the way there from where you are. For a wormhole home it includes the chain's links\n· Chain zoom up to 250 %, hide the grid dots, background colour; locked shared rooms (only people you allow, checked with EVE login)\n· 3.10: long asset lists load to the end, an about page and a banner kit for streamers",
-    "ru": "· Следовать за мной: пока вы вошли, карта переходит к персонажу после каждого прыжка. Включается кнопкой-прицелом слева на карте\n· Домой: задайте домашнюю систему для каждого персонажа и увидите путь туда. Для дома в червоточине — с переходами цепи\n· Цепь: масштаб до 250 %, скрыть точки сетки, цвет фона; закрытые общие комнаты (только те, кого вы разрешили, через вход EVE)\n· 3.10: длинные списки имущества загружаются до конца, страница о программе и набор баннеров для стримеров",
-    "ja": "· 自分の位置を追う: ログイン中はジャンプのたびに地図が自分のキャラへ移動。地図左の照準ボタンで切り替え\n· 家へ: キャラごとに家の星系を決めると、今いる場所からの道を表示。ワームホールの家ならチェーンのつながりも\n· チェーン250%まで拡大・格子の点を消す・背景色、共有ルームのロック(EVEログインで許可した人だけ)\n· 3.10: 長い資産一覧も最後まで読み込み、紹介ページと配信者向けバナーキット",
-    "de": "· Meinem Standort folgen: Eingeloggt springt die Karte bei jedem Sprung zu deinem Charakter. Mit dem Zielknopf links auf der Karte ein- und ausschalten\n· Nach Hause: Lege pro Charakter ein Heimatsystem fest und sieh den Weg dorthin. Bei einem Wurmloch-Zuhause samt den Verbindungen der Kette\n· Kette bis 250 % Zoom, Rasterpunkte ausblenden, Hintergrundfarbe; gesperrte geteilte Räume (nur Erlaubte, geprüft per EVE-Login)\n· 3.10: lange Asset-Listen laden bis zum Ende, eine Infoseite und ein Banner-Kit für Streamer",
-    "es": "· Seguir mi ubicación: con la sesión iniciada, el mapa va a tu personaje en cada salto. Se activa con el botón de mira a la izquierda del mapa\n· A casa: elige un sistema de casa por personaje y ve el camino desde donde estás. Si la casa está en un agujero de gusano, incluye las conexiones de la cadena\n· Cadena con zoom hasta 250 %, ocultar los puntos de la cuadrícula, color de fondo; salas compartidas cerradas (solo quien permitas, con el inicio de sesión de EVE)\n· 3.10: las listas largas de activos se cargan hasta el final, página de presentación y kit de banners para streamers",
-    "fr": "· Suivre ma position : connecté, la carte va à votre personnage à chaque saut. Activez-la avec le bouton viseur à gauche de la carte\n· Maison : choisissez un système maison par personnage et voyez le chemin depuis votre position. Pour une maison en trou de ver, avec les liaisons de la chaîne\n· Chaîne : zoom jusqu’à 250 %, masquer les points de la grille, couleur de fond ; salons partagés verrouillés (seulement ceux que vous autorisez, via la connexion EVE)\n· 3.10 : les longues listes de biens se chargent jusqu’au bout, une page de présentation et un kit de bannières pour streamers"
+    "ko": "· 유틸리티 탭: PI 수익 계산(내 스킬·지금 시세), 퍽치기 위험도(핏을 넣으면 몇 척에 터지는지)\n· 체인: 넘어간 질량으로 리듀스·크리 자동 표시, 시간 지난 연결은 저절로 끊김, 새 버블 모양\n· 공유 방에 들어가면 체인 공유가 바로 켜지고, 새로고침으로 바로 다시 받아옵니다",
+    "en": "· Utility tab: PI profit (your skills, today's prices) and a gank check (paste a fit, see how many ships kill it)\n· Chain: Reduced and Critical from the mass through, links close on time, new bubbles\n· Chain sharing is on when you join a room, and Refresh fetches it again at once",
+    "ru": "· Вкладка «Утилиты»: доход с ПИ (ваши навыки, текущие цены) и риск ганка (вставьте фит — сколько кораблей нужно)\n· Цепь: Reduced и Critical по прошедшей массе, проходы закрываются по времени, новые пузыри\n· Обмен цепью включается при входе в комнату, «Обновить» сразу получает её заново",
+    "ja": "· ユーティリティ: PI収益計算(自分のスキル・今の相場)、ガンク危険度(フィットを貼ると何隻で落ちるか)\n· チェーン: 通った質量でReduced・Criticalを自動表示、期限切れの接続は自動で消える、新しいバブル\n· 共有ルームに入るとチェーン共有がすぐオン、更新ですぐ受け取り直し",
+    "de": "· Werkzeuge: PI-Gewinn (deine Skills, heutige Preise) und Gank-Risiko (Fit einfügen, sehen, wie viele Schiffe es braucht)\n· Kette: Reduced und Critical aus der durchgeflogenen Masse, Verbindungen schließen nach Zeit, neue Blasen\n· Kettenteilen ist beim Beitreten an, Aktualisieren holt sie sofort neu",
+    "es": "· Utilidades: beneficio de PI (tus habilidades, precios de hoy) y riesgo de gankeo (pega un fit y ve cuántas naves hacen falta)\n· Cadena: Reduced y Critical según la masa que pasó, las conexiones se cierran a su hora, burbujas nuevas\n· Compartir la cadena se activa al entrar en una sala, y Actualizar la vuelve a pedir al momento",
+    "fr": "· Outils : bénéfice PI (vos compétences, prix du jour) et risque de gank (collez un fit, voyez combien de vaisseaux il faut)\n· Chaîne : Reduced et Critical d’après la masse passée, liaisons fermées à l’heure, nouvelles bulles\n· Le partage de chaîne s’active en entrant dans un salon, et Actualiser la redemande aussitôt"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.11.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.12.0"
   }
  ],
  "report": {

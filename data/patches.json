@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "3.12.0",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.12.0",
+   "title": {
+    "ko": "유틸리티에 PI 수익 계산과 퍽치기 위험도 추가",
+    "en": "PI profit and a gank check in the Utility tab",
+    "ru": "Доход с ПИ и риск ганка во вкладке «Утилиты»",
+    "ja": "ユーティリティにPI収益計算とガンク危険度を追加",
+    "de": "PI-Gewinn und Gank-Risiko im Werkzeuge-Tab",
+    "es": "Beneficio de PI y riesgo de gankeo en la pestaña Utilidades",
+    "fr": "Bénéfice PI et risque de gank dans l’onglet Outils"
+   },
+   "text": {
+    "ko": "· PI 수익 계산: 내 스킬과 지금 시세로 행성 생산품마다 얼마가 남는지 계산합니다\n· 퍽치기 위험도: 핏을 붙여 넣으면 하이섹 보안 등급마다 몇 척이면 터지는지, 퍽치기 비용보다 드롭이 큰지 알려 줍니다\n· 체인: 연결을 넘어간 배·질량·시각을 남기고 리듀스·크리를 저절로 바꿉니다. 시간이 지난 연결은 저절로 끊기고, 버블 모양과 캐릭터 목록이 새로 바뀌었습니다\n· 공유 방: 들어가면 방에 공유가 바로 켜지고, 새로고침 버튼으로 방 사람들의 체인과 캐릭터를 바로 다시 받아옵니다",
+    "en": "· PI profit: what each planetary product earns with your skills at today's prices\n· Gank check: paste a fit to see how many ships kill it in each high-sec band, and whether the drop is worth more than the gank\n· Chain: ships, mass and time through a link are kept, and Reduced or Critical is set by itself. Links close on time, with new bubbles and a compact character list\n· Shared rooms: sharing switches on when you join, and Refresh asks the room for everyone's chain and characters at once",
+    "ru": "· Доход с ПИ: сколько приносит каждый продукт планет с вашими навыками по текущим ценам\n· Риск ганка: вставьте фит и узнайте, сколько кораблей нужно в каждой зоне хайсека и стоит ли дроп ганка\n· Цепь: корабли, масса и время через проход сохраняются, Reduced и Critical ставятся сами. Проходы закрываются по времени, новые пузыри и компактный список персонажей\n· Общие комнаты: обмен включается при входе, а «Обновить» сразу запрашивает цепи и персонажей у всех",
+    "ja": "· PI収益計算: 自分のスキルと今の相場で惑星生産品ごとの利益を計算\n· ガンク危険度: フィットを貼るとハイセクの保安度ごとに何隻で落ちるか、ドロップがガンク費用より大きいかを表示\n· チェーン: 接続を通った艦・質量・時刻を記録し、Reduced・Criticalを自動で切り替え。期限が来た接続は自動で消え、バブルとキャラ一覧も新しく\n· 共有ルーム: 入ると共有がすぐオンに。更新ボタンでみんなのチェーンとキャラをすぐ受け取り",
+    "de": "· PI-Gewinn: was jedes Planetenprodukt mit deinen Skills zu heutigen Preisen einbringt\n· Gank-Risiko: Fit einfügen und sehen, wie viele Schiffe es in jeder Highsec-Stufe braucht und ob der Drop mehr wert ist als der Gank\n· Kette: Schiffe, Masse und Zeit durch eine Verbindung werden gespeichert, Reduced und Critical setzen sich selbst. Verbindungen schließen nach Zeit, neue Blasen und eine kompakte Charakterliste\n· Geteilte Räume: Teilen ist beim Beitreten an, und Aktualisieren holt sofort Ketten und Charaktere aller",
+    "es": "· Beneficio de PI: lo que deja cada producto planetario con tus habilidades a precios de hoy\n· Riesgo de gankeo: pega un fit y ve cuántas naves hacen falta en cada nivel de alta seguridad y si el botín vale más que el gankeo\n· Cadena: se guardan las naves, la masa y la hora por cada conexión, y Reduced o Critical se marca solo. Las conexiones se cierran a su hora, con burbujas nuevas y una lista de personajes compacta\n· Salas compartidas: compartir se activa al entrar y Actualizar pide al momento las cadenas y personajes de todos",
+    "fr": "· Bénéfice PI : ce que rapporte chaque produit planétaire avec vos compétences aux prix du jour\n· Risque de gank : collez un fit pour voir combien de vaisseaux il faut dans chaque niveau de haute sécurité et si le butin vaut plus que le gank\n· Chaîne : vaisseaux, masse et heure par liaison sont gardés, Reduced ou Critical se met tout seul. Les liaisons se ferment à l’heure, nouvelles bulles et liste de personnages compacte\n· Salons partagés : le partage s’active en entrant, et Actualiser redemande tout de suite les chaînes et personnages de chacun"
+   }
+  },
+  {
    "v": "3.11.0",
    "date": "2026-12-13",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.11.0",
