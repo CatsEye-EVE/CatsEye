@@ -33,12 +33,13 @@ test('the zKillboard list: hours back while within a week, else the fight\'s mon
 test('a killmail from ESI and zKillboard', () => {
   const k = R.norm({ killmail_id: 9, killmail_time: '2026-12-12T20:00:00Z', solar_system_id: 1,
     victim: { character_id: 5, corporation_id: 6, ship_type_id: 7 }, attackers: [{ character_id: 8, alliance_id: 3, final_blow: true }] }, { totalValue: 1.5e6 });
-  assert.deepStrictEqual(k, { id: 9, t: T0, sys: 1, isk: 1500000, loc: 0, v: { c: 5, co: 6, al: 0, ship: 7 }, a: [{ c: 8, co: 0, al: 3, ship: 0, fb: true }] });
+  assert.deepStrictEqual(k, { id: 9, t: T0, sys: 1, isk: 1500000, drop: 0, loc: 0, v: { c: 5, co: 6, al: 0, ship: 7 }, a: [{ c: 8, co: 0, al: 3, ship: 0, fb: true }] });
   const p = R.norm({ killmail_id: 9, killmail_time: '2026-12-12T20:00:00Z', solar_system_id: 1,
     victim: { character_id: 5, ship_type_id: 7, position: { x: 1.5, y: -2, z: 3e9 } }, attackers: [{ character_id: 8, weapon_type_id: 2488 }] }, { totalValue: 1, locationID: 50000001 });
   assert.deepStrictEqual(p.v.pos, [1.5, -2, 3e9], 'where the victim died, for the 3D replay');
   assert.strictEqual(p.a[0].w, 2488);
   assert.strictEqual(p.loc, 50000001);
+  assert.strictEqual(R.norm({ killmail_id: 1, killmail_time: '2026-12-12T20:00:00Z', victim: { ship_type_id: 7 } }, { totalValue: 348430000, droppedValue: 34530000 }).drop, 34530000, 'loot dropped, from zKillboard');
   assert.strictEqual(R.norm({}, null), null);
 });
 
@@ -248,4 +249,21 @@ test('build: pilots seen only in the logs join their side as survivors', () => {
   assert.strictEqual(s0.tiles.filter((x) => x.c === 21).length, 1, 'a pilot on a killmail is not added twice');
   assert.strictEqual(s0.logOnly, 1);
   assert.strictEqual(r.ships, 1, 'survivors add no losses');
+});
+
+test('build and report: loot dropped per side, on the priciest loss and in the title', () => {
+  const P = require('../app/pvpreport.js');
+  const kms = [
+    { id: 1, t: 1000, sys: 31000001, isk: 348430000, drop: 34530000, v: { c: 11, co: 100, al: 0, ship: 22470 }, a: [{ c: 21, co: 200, al: 0, ship: 621, fb: true }] },
+    { id: 2, t: 2000, sys: 31000001, isk: 1e7, drop: 0, v: { c: 22, co: 200, al: 0, ship: 621 }, a: [{ c: 11, co: 100, al: 0, ship: 22470, fb: true }] }];
+  const r = P.build(kms, { us: [21], them: [11] });
+  assert.strictEqual(r.drop, 34530000);
+  assert.strictEqual(r.sides[1].drop, 34530000);
+  assert.strictEqual(r.sides[0].drop, 0);
+  assert.strictEqual(r.top.drop, 34530000);
+  const a = { t: (k, ...v) => k + (v.length ? ':' + v.join(',') : ''), esc: (x) => String(x), num: String, dur: String, clock: String, isk: (v) => v + ' ISK',
+    when: String, eve: String, km: (id, h) => h, name: () => '', group: () => '', ship: () => '' };
+  const h = P.report(a, r, { key: 'k', where: 'J011563', start: 0, secs: 60, hold: [] });
+  assert.ok(h.includes('rp.drop'), 'a title tile for the loot');
+  assert.ok(h.includes('rp.dropped:34530000 ISK'), 'the side that lost it and the priciest loss say how much dropped');
 });

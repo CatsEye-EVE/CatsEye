@@ -55,7 +55,7 @@
     var v = p(body.victim), at = body.victim.position;
     if (at && isFinite(at.x) && isFinite(at.y) && isFinite(at.z)) v.pos = [+at.x, +at.y, +at.z];   // metres in the system (the 3D replay)
     return { id: +body.killmail_id, t: Date.parse(body.killmail_time), sys: body.solar_system_id, isk: Math.round(+((zkb && zkb.totalValue) || 0)),
-      loc: +((zkb && zkb.locationID) || 0) || 0,
+      drop: Math.round(+((zkb && zkb.droppedValue) || 0)), loc: +((zkb && zkb.locationID) || 0) || 0,
       v: v, a: (body.attackers || []).map(function (x) { var o = p(x, true); if (x.weapon_type_id) o.w = x.weapon_type_id; return o; }) };
   }
 
@@ -188,10 +188,10 @@
 
   // ---------- the report ----------
   /* killmails (oldest first) + hint -> {from, to, kms (with s: side), sides: [{isk, ships, pods, pilots,
-       groups: [{al, co, pilots, lost, isk}], tiles: [{ship, c, lost, t, isk, id}]}], bins: per minute
+       groups: [{al, co, pilots, lost, isk}], drop, tiles: [{ship, c, lost, t, isk, drop, id}]}], drop: loot dropped, bins: per minute
        [[ships 0, ships 1, isk 0, isk 1]], top: priciest loss, us: our side or -1, win: 0|1|-1, big, ratio, share} */
   function build(kms, hint) {
-    var sd = sides(kms, hint), S = [0, 1].map(function () { return { isk: 0, ships: 0, pods: 0, pilots: {}, groups: {}, lost: [] }; });
+    var sd = sides(kms, hint), S = [0, 1].map(function () { return { isk: 0, drop: 0, ships: 0, pods: 0, pilots: {}, groups: {}, lost: [] }; });
     var used = [];
     function grp(sideNo, p) {
       var gk = group(p);
@@ -206,10 +206,10 @@
     kms.forEach(function (k) {
       var vs = sd.side[group(k.v)];
       if (vs == null) return;
-      var km = { id: k.id, t: k.t, isk: k.isk, v: k.v, a: k.a, s: vs, loc: k.loc || 0 };
+      var km = { id: k.id, t: k.t, isk: k.isk, drop: k.drop || 0, v: k.v, a: k.a, s: vs, loc: k.loc || 0 };
       used.push(km);
       var side = S[vs], pod = isPod(k.v.ship);
-      side.isk += k.isk;
+      side.isk += k.isk; side.drop += k.drop || 0;
       if (pod) side.pods++; else { side.ships++; side.lost.push(km); }
       var vp = pilot(vs, k.v), gr = grp(vs, k.v);
       gr.lost += pod ? 0 : 1; gr.isk += k.isk;
@@ -236,7 +236,7 @@
     });
     var sides2 = S.map(function (side) {
       var pilots = Object.keys(side.pilots).map(function (c) { return side.pilots[c]; });
-      var tiles = side.lost.map(function (k) { return { ship: k.v.ship, c: k.v.c, lost: true, t: k.t, isk: k.isk, id: k.id }; });
+      var tiles = side.lost.map(function (k) { return { ship: k.v.ship, c: k.v.c, lost: true, t: k.t, isk: k.isk, drop: k.drop, id: k.id }; });
       pilots.forEach(function (p) {
         if (p.lost) return;
         var ships = Object.keys(p.ships).sort(function (a, b) { return p.ships[b] - p.ships[a] || a - b; });
@@ -248,7 +248,7 @@
         var x = side.groups[g];
         return { al: x.al, co: x.co, pilots: Object.keys(x.pilots).length, lost: x.lost, isk: x.isk };
       }).sort(function (a, b) { return b.pilots - a.pilots || b.isk - a.isk || (a.al || a.co) - (b.al || b.co); });
-      return { isk: side.isk, ships: side.ships, pods: side.pods, pilots: pilots.length, groups: groups, tiles: tiles,
+      return { isk: side.isk, drop: side.drop, ships: side.ships, pods: side.pods, pilots: pilots.length, groups: groups, tiles: tiles,
         logOnly: pilots.filter(function (p) { return logged[p.c]; }).length };
     });
     var t0 = used.length ? Math.floor(used[0].t / 60000) * 60000 : 0, bins = [];
@@ -264,7 +264,7 @@
     var win = !total ? -1 : share >= 0.6 ? 0 : share <= 0.4 ? 1 : -1;
     var lo = Math.min(sides2[0].isk, sides2[1].isk), hi = Math.max(sides2[0].isk, sides2[1].isk);
     return { kms: used, sides: sides2, bins: bins, t0: t0, top: top, us: sd.us, win: win, big: win >= 0 && (share >= 0.8 || share <= 0.2),
-      share: share, ratio: lo ? hi / lo : 0, isk: total, ships: sides2[0].ships + sides2[1].ships };
+      share: share, ratio: lo ? hi / lo : 0, isk: total, drop: sides2[0].drop + sides2[1].drop, ships: sides2[0].ships + sides2[1].ships };
   }
 
   // ---------- view ----------
@@ -317,7 +317,7 @@
     return '<div class="rp-title"><span class="rp-kicker">' + a.esc(a.t('rp.kicker')) + '</span>' +
       '<b class="rp-where">' + a.esc(o.where) + '</b><span class="rp-when">' + a.esc(a.when(o.start) + ' · ' + a.dur(o.secs)) + '</span>' +
       '<div class="pv-tiles rp-tiles">' +
-      tile(a.t('rp.ships'), a.num(r.ships)) + tile(a.t('rp.isk'), a.isk(r.isk)) +
+      tile(a.t('rp.ships'), a.num(r.ships)) + tile(a.t('rp.isk'), a.isk(r.isk)) + (r.drop ? tile(a.t('rp.drop'), a.isk(r.drop)) : '') +
       tile(a.t('rp.pilots'), a.num(r.sides[0].pilots) + ' : ' + a.num(r.sides[1].pilots)) + '</div></div>';
   }
   function tile(l, v) { return '<div class="pv-tile"><span class="pv-tile-l">' + l + '</span><b class="pv-tile-v">' + v + '</b></div>'; }
@@ -326,7 +326,8 @@
     var side = function (k) {
       var s = r.sides[k], g = s.groups[0];
       return '<div class="rp-side s' + k + '">' + (g ? logo(g, 64) : '') + '<span class="rp-team">' + a.esc(sideName(a, r, k)) + '</span>' +
-        '<b class="rp-lost">' + a.esc(a.isk(s.isk)) + '</b><span class="note">' + a.esc(a.t('rp.lostShips', s.ships) + (s.pods ? ' · ' + a.t('rp.pods', s.pods) : '')) + '</span></div>';
+        '<b class="rp-lost">' + a.esc(a.isk(s.isk)) + '</b><span class="note">' + a.esc(a.t('rp.lostShips', s.ships) + (s.pods ? ' · ' + a.t('rp.pods', s.pods) : '')) + '</span>' +
+        (s.drop ? '<span class="note rp-drop">' + a.esc(a.t('rp.dropped', a.isk(s.drop))) + '</span>' : '') + '</div>';
     };
     return '<div class="rp-isk">' + side(0) + '<div class="rp-mid"><span class="rp-ratio">' + a.esc(ratioText(r)) + ' : 1</span>' +
       '<span class="rp-badge' + (r.win >= 0 ? ' s' + r.win : '') + '">' + a.esc(r.win >= 0 ? a.t(r.big ? 'rp.big' : 'rp.win', shortName(a, r, r.win)) : a.t('rp.even')) + '</span></div>' + side(1) +
@@ -339,7 +340,7 @@
       return '<div class="rp-col s' + k + '"><div class="rp-col-h">' + a.esc(sideName(a, r, k)) + ' <span class="note">' + a.esc(a.t('rp.gridN', s.pilots, s.ships)) + '</span></div>' +
         '<div class="rp-ships">' + tiles.map(function (x) {
           var sn = x.ship ? a.ship(x.ship) : x.shipName || '?';
-          var tip = sn + (x.c ? ' · ' + a.name(x.c) : '') + (x.lost ? ' · ' + a.isk(x.isk) + ' · ' + a.clock(x.t) : '') + (x.log ? ' · ' + a.t('rp.logOnly') : '');
+          var tip = sn + (x.c ? ' · ' + a.name(x.c) : '') + (x.lost ? ' · ' + a.isk(x.isk) + (x.drop ? ' · ' + a.t('rp.dropped', a.isk(x.drop)) : '') + ' · ' + a.clock(x.t) : '') + (x.log ? ' · ' + a.t('rp.logOnly') : '');
           var body = x.ship ? img('types/' + (+x.ship) + '/icon', 64, 'rp-ico', '') : '<span class="rp-ico rp-noico">' + a.esc(sn.slice(0, 3)) + '</span>';
           body += x.lost ? '<i class="rp-x" aria-hidden="true"></i>' : '';
           return x.lost ? a.km(x.id, '<span class="rp-ship lost" data-t="' + x.t + '" title="' + a.esc(tip) + '">' + body + '</span>')
@@ -375,6 +376,7 @@
       img('types/' + (+k.v.ship) + '/render', 256, 'rp-render') +
       '<div class="rp-top-txt"><span class="rp-kicker">' + a.esc(a.t('rp.top')) + '</span><b class="rp-top-isk">' + a.esc(a.isk(k.isk)) + '</b>' +
       '<span class="rp-top-ship">' + a.esc(a.ship(k.v.ship)) + '</span>' +
+      (k.drop ? '<span class="note">' + a.esc(a.t('rp.dropped', a.isk(k.drop))) + '</span>' : '') +
       '<span>' + a.esc(a.name(k.v.c) || '') + (k.v.al || k.v.co ? ' <span class="note">' + a.esc(a.group(k.v)) + '</span>' : '') + '</span>' +
       (fb && fb.c ? '<span class="note">' + a.esc(a.t('rp.fb', a.name(fb.c), a.ship(fb.ship))) + '</span>' : '') +
       '<span>' + a.km(k.id, a.esc(a.t('rp.open'))) + '</span></div></div>';

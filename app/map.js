@@ -3631,6 +3631,7 @@
       pvp.busy = false; pvp.open = '';
       renderPvp();
       pvpCheckNames();
+      pvpGuessSys();
     });
   }
   // names that look like pilots but aren't characters to ESI are NPCs (some NPCs carry brackets in newer logs);
@@ -3664,12 +3665,17 @@
     quality: function () { return window.WCPvp.quality(lang); },
     clock: function (ms) { var d = new Date(ms); return 'EVE ' + [d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()].map(function (v) { return String(v).padStart(2, '0'); }).join(':'); }
   };
-  function pvpLinks(sys, start) {
+  function pvpLinks(sys, start, zk) {
     var i = sysOf(sys);
+    if (i < 0 && !sys && zk && zk.id) { i = S.findIndex(function (x) { return x.id === zk.id; }); if (i < 0) return '<div class="pvp-links">' + ext(relatedUrl({ sys: zk.id, first: start }), t('pvp.zkill')) + '</div>'; }
     return i >= 0 ? '<div class="pvp-links">' + link(i, t('pvp.show')) + ' · ' + ext(relatedUrl({ sys: S[i].id, first: start }), t('pvp.zkill')) + '</div>' : '';
   }
-  function pvpDetail(f) { return repBox(fightRep(f)) + window.WCPvpView.fight(pvpApi, f) + pvpLinks(f.sys, f.start); }
-  function pvpWhere(sys) { var i = sysOf(sys); return i >= 0 ? nm(S[i]) : sys || t('pvp.noSys'); }
+  function pvpDetail(f) { return repBox(fightRep(f)) + window.WCPvpView.fight(pvpApi, f) + pvpLinks(f.sys, f.start, f.zk); }
+  // x: the fight or fleet; its zk is where its own characters' zKillboard records put it (the log named no system)
+  function pvpWhere(sys, x) {
+    var i = sysOf(sys), z = x && x.zk;
+    return i >= 0 ? nm(S[i]) : sys || (z && z.name) || t(z && z.busy ? 'pvp.sysFind' : 'pvp.noSys');
+  }
   function pvpSpark(f) { return window.WCPvpView.spark(f.bins, function (b) { return [b[0], b[1]]; }); }
   function pvpBattleSpark(b) { return window.WCPvpView.spark(b.bins, function (x) { return [x[1].reduce(function (s, v) { return s + v; }, 0), x[2].reduce(function (s, v) { return s + v; }, 0)]; }); }
   function renderPvp() {
@@ -3709,10 +3715,10 @@
         var opp = b.targets.concat(b.sources).map(function (x) { return x.name; }).filter(function (x, i, arr) { return arr.indexOf(x) === i; }).length;
         return item('b' + k, ' fleet',
           '<span class="pvp-when">' + esc(rowWhen(b.start)) + '</span>' +
-          '<span class="pvp-where">' + esc(pvpWhere(b.sys)) + ' <span class="pvp-tag fleet">' + esc(t('pvp.fleetN', b.pilots.length)) + '</span></span>' +
+          '<span class="pvp-where">' + esc(pvpWhere(b.sys, b)) + ' <span class="pvp-tag fleet">' + esc(t('pvp.fleetN', b.pilots.length)) + '</span></span>' +
           '<span class="pvp-dmg"><b class="d-out">' + kNum(b.out.dmg) + '</b> / <b class="d-in">' + kNum(b.in.dmg) + '</b></span>' +
           '<span class="pvp-meta note">' + rowEve(b.start) + dur(b.secs) + (opp ? ' · ' + esc(t('pvp.oppN', opp)) : '') + ' · ' + esc(b.pilots.map(function (p) { return p.name; }).join(', ')) + '</span>' + pvpBattleSpark(b),
-          function () { return repBox(battleRep(b)) + window.WCPvpView.battle(pvpApi, b) + pvpLinks(b.sys, b.start); });
+          function () { return repBox(battleRep(b)) + window.WCPvpView.battle(pvpApi, b) + pvpLinks(b.sys, b.start, b.zk); });
       }).join('') + '</ul><h3 class="pv-h">' + esc(t('pvp.each')) + '</h3>';
     } else if (many) {
       side += '<p class="note">' + esc(t('pvp.fleetHint')) + '</p>';
@@ -3721,7 +3727,7 @@
       var k = pvp.fights.indexOf(f);
       return item('f' + k, '',
         '<span class="pvp-when">' + esc(rowWhen(f.start)) + '</span>' +
-        '<span class="pvp-where">' + esc(pvpWhere(f.sys)) + (many ? ' <span class="note">' + esc(f.listener) + '</span>' : '') +
+        '<span class="pvp-where">' + esc(pvpWhere(f.sys, f)) + (many ? ' <span class="note">' + esc(f.listener) + '</span>' : '') +
         (inBattle.indexOf(f) >= 0 ? ' <span class="pvp-tag fleet">' + esc(t('pvp.inFleet')) + '</span>' : '') + '</span>' +
         '<span class="pvp-dmg"><b class="d-out">' + kNum(f.out.dmg) + '</b> / <b class="d-in">' + kNum(f.in.dmg) + '</b></span>' +
         '<span class="pvp-meta note">' + rowEve(f.start) + dur(f.secs) + (f.players ? ' · ' + esc(t('pvp.pilots', f.players)) : '') + '</span>' + pvpSpark(f),
@@ -3829,7 +3835,7 @@
     var hold = (b.tackle || []).map(function (x) { return { t: (x.first - b.start) / 1000, from: x.name, to: x.on[0], fx: fxName(x.fx.scram ? 'scram' : 'point') }; })
       .sort(function (x, y) { return x.t - y.t; }).slice(0, 4);
     return rep[key] = rep[key] || { o: { key: key, sys: b.sys, start: b.start, end: b.end, secs: b.secs, hold: hold, us: uniqNames(us), usIds: (b.charIds || []).slice(),
-      ships: window.WCPvp.shipsOf(b.fights), fights: b.fights,
+      ships: window.WCPvp.shipsOf(b.fights), fights: b.fights, src: b,
       them: uniqNames(b.targets.concat(b.sources).filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
   }
   function repApi() {
@@ -3940,6 +3946,62 @@
       });
     }, function () { return []; });
   }
+  // the list's rows before any report: where each fleet or lone fight was, from one of its own characters'
+  // zKillboard records (a second character only if the first has none then). The first GUESS_MAX groups only,
+  // one at a time through the same queue; the report later reads these pages from the 15-minute cache.
+  var GUESS_MAX = 6, guessRun = 0;
+  function pvpSysFound(b, fights, sid, name) {
+    if (!sid || !name) return;
+    var z = { id: sid, name: name };
+    (fights || []).forEach(function (f) { if (!f.sys) f.zk = z; });
+    pvp.battles.forEach(function (x) {
+      if (!x.sys && (x === b || x.fights.some(function (f) { return (fights || []).indexOf(f) >= 0; }))) {
+        x.zk = z; x.fights.forEach(function (f) { if (!f.sys) f.zk = z; });
+      }
+    });
+  }
+  function pvpGuessSys() {
+    var P = window.WCPvpReport;
+    if (!P || !pvp.fights.length) return;
+    var run = ++guessRun, todo = [], inB = [];
+    pvp.battles.forEach(function (b) {
+      inB = inB.concat(b.fights);
+      var ids = (b.charIds || []).filter(function (x, k, a) { return x && a.indexOf(x) === k; });
+      if (!b.sys && !b.zk && ids.length) todo.push({ x: b, ids: ids, fights: b.fights });
+    });
+    pvp.fights.forEach(function (f) {
+      if (!f.sys && !f.zk && f.charId && inB.indexOf(f) < 0) todo.push({ x: f, ids: [f.charId], fights: [f] });
+    });
+    todo = todo.slice(0, GUESS_MAX);
+    if (!todo.length || Date.now() < zkUntil) return;
+    // the group and its log rows say "finding" until its answer; settle() puts back whatever wasn't found
+    var mark = function (g, z) { [g.x].concat(g.fights).forEach(function (y) { if (!y.sys && (!y.zk || y.zk.busy)) y.zk = z; }); };
+    todo.forEach(function (g) { mark(g, { busy: true }); });
+    renderPvp();
+    var stop = false;
+    todo.reduce(function (c, g) {
+      return c.then(function () {
+        if (stop || run !== guessRun) { mark(g, null); return; }
+        var w = P.range(g.x.start, g.x.end), now = Date.now(), sid = 0;
+        var one = function (k) {
+          if (k >= Math.min(2, g.ids.length)) return Promise.resolve(0);
+          return repChars([g.ids[k]], w, now).then(function (got) { return (got && P.where(got.kms, w.from, w.to)) || one(k + 1); });
+        };
+        return one(0).then(function (s) {
+          sid = s;
+          if (!sid) return null;
+          var tmp = {};
+          return repSysName(tmp, sid).then(function () { return tmp.sys; });
+        }).then(function (name) {
+          if (sid && name) pvpSysFound(g.x.fights ? g.x : null, g.fights, sid, name);
+          mark(g, null);
+        }, function (e) {
+          mark(g, null);
+          if (/waiting|HTTP (429|403|5\d\d)/.test(String((e && e.message) || e))) stop = true;
+        }).then(function () { if (run === guessRun) renderPvp(); });
+      });
+    }, Promise.resolve());
+  }
   function repRun(key) {
     var st = rep[key], P = window.WCPvpReport;
     if (!st || st.busy || !P) return;
@@ -3993,7 +4055,7 @@
             var r = P.build(got.kms, hint);
             if (o.shared) r.us = -1;   // the sides stay as the sharer saw them, but "us" is not the reader
             var place = sid === (i >= 0 ? S[i].id : named) && o.sys ? Promise.resolve(null) : repSysName(o, sid);
-            return Promise.all([repNames(r), place]).then(function () { st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
+            return Promise.all([repNames(r), place]).then(function () { pvpSysFound(o.src, o.fights, sid, o.sys); st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
           });
         });
       });
@@ -4224,7 +4286,7 @@
     drop.addEventListener('drop', function (e) { if (e.dataTransfer) pvpRead(e.dataTransfer.files); });
     $('pvpOnly').addEventListener('change', function () { pvp.open = ''; renderPvp(); });
     card.addEventListener('toggle', kmLoad);
-    $('pvpClear').addEventListener('click', function () { pvp.logs = []; pvp.fights = []; pvp.battles = []; pvp.skipped = []; pvp.open = ''; renderPvp(); });
+    $('pvpClear').addEventListener('click', function () { guessRun++; pvp.logs = []; pvp.fights = []; pvp.battles = []; pvp.skipped = []; pvp.open = ''; renderPvp(); });
     $('pvpOut').addEventListener('keydown', function (e) {
       var box = e.key === 'Enter' && e.target.closest && e.target.closest('[data-rp-sys]');
       if (box) { e.preventDefault(); repTypedSys(box.dataset.rpSys); }
