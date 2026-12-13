@@ -1797,7 +1797,7 @@ rect.pv-swatch { fill: var(--pv); }
   .rp-lost { font-size: calc(18px * var(--fz)); }
 }
 /* the briefing: the same scenes full screen, one at a time, with a subtitle */
-.rp-play { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; gap: 12px; padding: 24px 20px 16px; background: color-mix(in srgb, var(--bg) 96%, transparent); }
+.rp-play { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; gap: 12px; padding: 24px 20px 16px; background: var(--bg); }
 .rp-stage { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; overflow: auto; }
 .rp-stage > .rp-scene { width: min(1000px, 100%); margin: auto; }
 .rp-play .rp-where { font-size: calc(40px * var(--fz)); }
