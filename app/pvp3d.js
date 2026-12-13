@@ -180,10 +180,13 @@
   function motion(sc, hullOf) {
     var k = (sc.t1 - sc.t0) / sc.play, WARP = Math.max(1500, 1400 * k), BLEND = Math.max(6000, 2500 * k);
     sc.warp = WARP;
-    var ev = {};
-    function seen(x, t) { var o = ev[x.key] || (ev[x.key] = { a: t, b: t }); o.a = Math.min(o.a, t); o.b = Math.max(o.b, t); }
+    var ev = {}, busy = {}, PAD = Math.max(4000, 2500 * k);
+    function seen(x, t, t2) {
+      var o = ev[x.key] || (ev[x.key] = { a: t, b: t }); o.a = Math.min(o.a, t); o.b = Math.max(o.b, t2 || t);
+      (busy[x.key] = busy[x.key] || []).push([t - PAD, (t2 || t) + PAD]);
+    }
     sc.shots.forEach(function (s) { seen(s.from, s.t); seen(s.to, s.t); });
-    sc.ties.forEach(function (s) { seen(s.from, s.t); seen(s.to, s.end); });
+    sc.ties.forEach(function (s) { seen(s.from, s.t, s.end); seen(s.to, s.t, s.end); });
     sc.kills.forEach(function (q) { if (q.actor) seen(q.actor, q.t); });
     var span = Math.max(1, sc.t1 - sc.t0);
     sc.actors.forEach(function (x) {
@@ -216,7 +219,19 @@
       x.wd = unit([away[0], 0.25 + hash(n * 11) * 0.3, away[2]]);
       x.wD = sc.R * 3;
       x.T = sc.t0;
+      // the times it shot, was shot or held a point or a neut, merged: it only moves inside these
+      var iv = (busy[x.key] || []).sort(function (p, q) { return p[0] - q[0]; }), m = [];
+      iv.forEach(function (r) { var l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); });
+      var acc = 0;
+      x.busy = m.map(function (r) { var o = { a: r[0], b: r[1], c: acc }; acc += r[1] - r[0]; return o; });
     });
+  }
+  /* ms of game time up to t that actor x spent fighting: its orbit only turns by these, so an idle ship holds still */
+  function actT(x, t) {
+    var b = x.busy, lo = 0, hi = b ? b.length - 1 : -1;
+    if (hi < 0 || t <= b[0].a) return 0;
+    while (lo < hi) { var m = (lo + hi + 1) >> 1; if (b[m].a <= t) lo = m; else hi = m - 1; }
+    return b[lo].c + Math.min(t, b[lo].b) - b[lo].a;
   }
   /* where actor x is at game time t (km), null while it isn't on grid */
   function posAt(sc, x, t) {
@@ -226,7 +241,7 @@
     if (x.at) {
       if (t >= x.dies) return x.at;
       var left = x.dies - t, r = x.orb * smooth(left / 50000 + 0.15);
-      p = add(x.at, circ(r, x.ph - x.dir * left / 1000 * x.v / Math.max(1, r), x.tilt));
+      p = add(x.at, circ(r, x.ph - x.dir * (actT(x, x.dies) - actT(x, t)) / 1000 * x.v / Math.max(1, r), x.tilt));
     } else {
       var seq = x.seq, c = x.p, i = 0;
       if (seq.length) {
@@ -234,7 +249,7 @@
         c = seq[i].c;
         if (i > 0 && t - seq[i].t < sc.warp * 4) c = lerp(seq[i - 1].c, c, smooth((t - seq[i].t) / (sc.warp * 4)));
       }
-      var orbit = seq.length ? add(c, circ(x.range, x.ph + x.dir * (t - x.T) / 1000 * x.v / x.range, x.tilt)) : add(x.p, circ(1.2, x.ph + (t - x.T) / 1000 * 0.2, x.tilt));
+      var orbit = seq.length ? add(c, circ(x.range, x.ph + x.dir * actT(x, t) / 1000 * x.v / x.range, x.tilt)) : x.p;
       p = lerp(x.p, orbit, smooth((t - (x.eng - 40000)) / 40000));
     }
     if (x.tIn && t < x.tIn) { var a = (x.tIn - t) / sc.warp; p = add(p, mul(x.wd, x.wD * a * a * a)); }
@@ -345,6 +360,7 @@
       '<span class="r3-clock"></span>' +
       '<select class="r3-speed" aria-label="' + a.esc(a.t('r3.speed')) + '">' + speeds.map(function (s) { return '<option value="' + s + '"' + (s === 1 ? ' selected' : '') + '>' + s + '×</option>'; }).join('') + '</select>' +
       '<button type="button" class="rp-btn" data-k="cam" aria-pressed="' + (still ? 'false' : 'true') + '">' + a.esc(a.t('r3.cam')) + '</button>' +
+      '<button type="button" class="rp-btn" data-k="top" aria-pressed="false">' + a.esc(a.t('r3.top')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="close">' + a.esc(a.t('rp.close')) + '</button></div>' +
       '<p class="r3-note">' + KINDS.map(function (k) { return '<i style="background:' + COL[k] + '"></i>' + a.esc(a.t('r3.w.' + k)); }).join(' ') +
       ' · ' + a.esc(a.t(sc.staged ? 'r3.posNote' : 'r3.posAll')) + ' · ' + a.esc(a.t('r3.hint')) + '</p></div>';
@@ -352,13 +368,15 @@
     var cv = box.querySelector('canvas'), g = cv.getContext('2d'), seek = box.querySelector('.r3-seek'), clockEl = box.querySelector('.r3-clock');
     var sayEl = box.querySelector('.r3-say'), feed = box.querySelector('.r3-feed'), score = box.querySelector('.r3-score'), tip = box.querySelector('.r3-tip');
     var card = box.querySelector('.r3-card'), big = box.querySelector('.r3-big b');
-    var playBtn = box.querySelector('[data-k="play"]'), camBtn = box.querySelector('[data-k="cam"]'), speedSel = box.querySelector('.r3-speed');
+    var playBtn = box.querySelector('[data-k="play"]'), camBtn = box.querySelector('[data-k="cam"]'), topBtn = box.querySelector('[data-k="top"]'), speedSel = box.querySelector('.r3-speed');
+    var foot = box.querySelector('.r3-foot'), bigBox = box.querySelector('.r3-big');
     var W = 0, H = 0, dpr = 1;
     function size() {
       dpr = Math.min(2, win.devicePixelRatio || 1);
       W = box.clientWidth; H = box.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      if (foot) { var fb = (foot.offsetHeight || 120) + 12 + 'px'; card.style.bottom = fb; bigBox.style.bottom = fb; }   // above the caption, however tall the bar wraps
     }
     size();
     var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -367,7 +385,8 @@
     var span = Math.max(10, len(sub(hi, lo)) * 0.62);
     var mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 4, (lo[2] + hi[2]) / 2];
     // the camera: auto follows the fight (wide shots, then in close on each kill), a drag hands it to the viewer
-    var cam = { c: mid.slice(), dist: span * 3.4, yaw: -0.6, pitch: 0.55, auto: !still, touched: 0 };
+    var cam = { c: mid.slice(), dist: span * 3.4, yaw: -0.6, pitch: 0.55, auto: !still, top: false, touched: 0 };
+    var TOP = 1.52;   // looking straight down (a hair short of it, so the turn stays defined)
     var shipSize = span * 0.014;
     var stars = [];
     for (var i = 0; i < 420; i++) {
@@ -423,7 +442,8 @@
       }
       if (k.pod) return;
       if (pods.length < 30) pods.push({ p: p, d: unit([hash(k.id) - 0.5, 0.4, hash(k.id * 2) - 0.5]), born: wall });
-      labels.push({ p: p, text: (a.name(k.c) || '?') + ' · ' + a.ship(k.ship) + (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: wall, s: k.s });
+      labels.push({ p: p, text: (a.name(k.c) || '?') + ' · ' + a.ship(k.ship) + (k.isk ? ' −' + a.isk(k.isk).replace(/ ISK$/, '') : '') +
+        (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: wall, s: k.s });
       sayEl.textContent = a.clock(k.t) + ' · ' + killText(k) + (k.isk ? ' · ' + a.isk(k.isk) : '');
       var li = doc.createElement('li');
       li.className = k.s === 1 ? 's1' : 's0';
@@ -523,10 +543,15 @@
       g.restore();
     }
     function tag(x, y, text, line) {
-      var w = g.measureText(text).width + 12;
-      g.fillStyle = 'rgba(5,10,16,0.8)'; g.fillRect(x - 6, y - 13, w, 19);
+      var w = g.measureText(text).width + 12, i = text.indexOf(' −'), j = i < 0 ? -1 : text.indexOf(' · ', i);
+      g.fillStyle = 'rgba(5,10,16,0.82)'; g.fillRect(x - 6, y - 13, w, 19);
       g.strokeStyle = line; g.lineWidth = 1; g.strokeRect(x - 6 + 0.5, y - 13 + 0.5, w - 1, 18);
-      g.fillStyle = COL.text; g.fillText(text, x, y);
+      g.fillStyle = COL.text;
+      if (i < 0) { g.fillText(text, x, y); return; }
+      var head = text.slice(0, i), loss = j < 0 ? text.slice(i) : text.slice(i, j), rest = j < 0 ? '' : text.slice(j), hw = g.measureText(head).width, lw = g.measureText(loss).width;
+      g.fillText(head, x, y);
+      g.fillStyle = '#ffd34d'; g.fillText(loss, x + hw, y);   // the loss in the kill card's gold
+      if (rest) { g.fillStyle = COL.text; g.fillText(rest, x + hw + lw, y); }
     }
     function drawStars() {
       var f = Math.min(W, H) * 0.95;
@@ -554,7 +579,7 @@
         if (dead) col = [70 * sh + 20, 72 * sh + 20, 76 * sh + 22];
         else if (t[3] === 2) col = [150 + 90 * sh, 215 + 40 * sh, 255];
         else if (t[3] === 1) col = [acc[0] * (0.45 + 0.6 * sh), acc[1] * (0.45 + 0.6 * sh), acc[2] * (0.45 + 0.6 * sh)];
-        else col = [222 * sh + 18, 228 * sh + 18, 236 * sh + 18];
+        else col = [(222 * 0.55 + acc[0] * 0.45) * sh + 18, (228 * 0.55 + acc[1] * 0.45) * sh + 18, (236 * 0.55 + acc[2] * 0.45) * sh + 18];   // the hull in its side's colour
         tris.push({ a: ps[t[0]], b: ps[t[1]], c: ps[t[2]], z: A[2] + B[2] + C[2], col: 'rgb(' + Math.min(255, col[0] | 0) + ',' + Math.min(255, col[1] | 0) + ',' + Math.min(255, col[2] | 0) + ')' });
       });
       tris.sort(function (p, q) { return q.z - p.z; });
@@ -580,7 +605,7 @@
         var tipP = proj(add(x._w, mul(f, sz * 2))), dx = tipP ? tipP.x - q.x : 4, dy = tipP ? tipP.y - q.y : 0, l = Math.max(0.01, Math.hypot(dx, dy)), s = 4.5;
         dx /= l; dy /= l;
         g.beginPath(); g.moveTo(q.x + dx * s * 1.4, q.y + dy * s * 1.4); g.lineTo(q.x - dx * s - dy * s * 0.8, q.y - dy * s + dx * s * 0.8); g.lineTo(q.x - dx * s * 0.4, q.y - dy * s * 0.4); g.lineTo(q.x - dx * s + dy * s * 0.8, q.y - dy * s - dx * s * 0.8); g.closePath();
-        g.fillStyle = dead ? '#4a4e55' : '#e8edf3'; g.fill();
+        g.fillStyle = dead ? '#4a4e55' : side ? '#f2b8b2' : '#bcd8f2'; g.fill();
         g.strokeStyle = dead ? '#e0675c' : side ? COL.s1 : COL.s0; g.lineWidth = 1.2; g.stroke();
       } else mesh(MESH[x.h] || MESH.cruiser, x._w, f, u, r, sz, side, dead);
       g.globalAlpha = 1;
@@ -740,13 +765,13 @@
       g.restore(); g.globalAlpha = 1;
     }
     function drawLabels(wall) {
-      g.save(); g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'left';
+      g.save(); g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'left';
       labels = labels.filter(function (l) {
         var age = wall - l.born;
-        if (age > 5000) return false;
+        if (age > 6500) return false;
         var q = proj(l.p);
         if (!q) return true;
-        g.globalAlpha = age < 300 ? age / 300 : age > 4200 ? (5000 - age) / 800 : 1;
+        g.globalAlpha = age < 300 ? age / 300 : age > 5700 ? (6500 - age) / 800 : 1;
         g.strokeStyle = l.s === 1 ? COL.s1 : COL.s0; g.lineWidth = 1;
         g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 18, q.y - 22); g.stroke();
         tag(q.x + 22, q.y - 24, l.text, l.s === 1 ? COL.s1 : COL.s0);
@@ -796,13 +821,13 @@
       if (!cam.auto || wall - cam.touched < 9000) return;
       var gc, gd, gp, yr;
       if (k && k.actor && k.actor._w) {
-        gc = k.actor._w; gd = Math.max(span * 0.34, hullSize(k.actor) * 30); gp = 0.3; yr = 0.00022;
+        gc = k.actor._w; gd = Math.max(span * 0.34, hullSize(k.actor) * 30); gp = 0.3; yr = 0;
       } else {
         var on = sc.actors.filter(function (x) { return x._w && alive(x); }), sum = [0, 0, 0];
         on.forEach(function (x) { sum = add(sum, x._w); });
         gc = on.length ? mul(sum, 1 / on.length) : mid;
         var rad = on.reduce(function (m, x) { return Math.max(m, len(sub(x._w, gc))); }, span * 0.3);
-        gd = Math.max(span * 0.9, Math.min(span * 2.4, rad * 2.6)); gp = 0.5; yr = 0.00009;
+        gd = Math.max(span * 0.9, Math.min(span * 2.4, rad * 2.6)); gp = 0.5; yr = 0;
       }
       var e1 = 1 - Math.exp(-dt / 700), e2 = 1 - Math.exp(-dt / 1100);
       cam.c = lerp(cam.c, gc, e1);
@@ -810,13 +835,24 @@
       cam.pitch += (gp - cam.pitch) * e2;
       cam.yaw += dt * yr;
     }
+    // the top view: straight down on the ships still flying, framed to fit them
+    function topView(dt) {
+      var on = sc.actors.filter(function (x) { return x._w && alive(x); }), sum = [0, 0, 0];
+      on.forEach(function (x) { sum = add(sum, x._w); });
+      var gc = on.length ? mul(sum, 1 / on.length) : mid;
+      var rad = on.reduce(function (m, x) { return Math.max(m, len(sub(x._w, gc))); }, span * 0.3);
+      var e = 1 - Math.exp(-dt / 450);
+      cam.c = lerp(cam.c, gc, e);
+      cam.pitch += (TOP - cam.pitch) * e;
+      if (!cam.zoomed) cam.dist += (Math.max(span * 0.8, rad * 2.8) - cam.dist) * e;
+    }
     function frame(wall) {
       var dt = last ? Math.min(100, wall - last) : 0;
       last = wall;
       step(dt, wall);
       sc.actors.forEach(function (x) { x._w = posAt(sc, x, now); });
       director(dt, wall);
-      if (!still && !cam.auto && wall - cam.touched > 4000) cam.yaw += dt * 0.00005;
+      if (cam.top) topView(dt);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       var bg = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.75);
       bg.addColorStop(0, COL.bg1); bg.addColorStop(1, COL.bg0);
@@ -838,7 +874,8 @@
       raf = win.requestAnimationFrame(frame);
     }
     function label() { playBtn.textContent = a.t(playing ? 'rp.pause' : now >= T1 ? 'r3.again' : 'r3.play'); }
-    function camLabel() { camBtn.setAttribute('aria-pressed', cam.auto ? 'true' : 'false'); }
+    function camLabel() { camBtn.setAttribute('aria-pressed', cam.auto ? 'true' : 'false'); topBtn.setAttribute('aria-pressed', cam.top ? 'true' : 'false'); }
+    function hand() { cam.auto = false; cam.touched = performance.now(); camLabel(); }   // the viewer took the camera: it stays theirs
     function close() {
       if (raf) win.cancelAnimationFrame(raf);
       win.removeEventListener('resize', size);
@@ -860,18 +897,23 @@
       if (b.dataset.k === 'close') close();
       else if (b.dataset.k === 'play') toggle();
       else if (b.dataset.k === 'again') { reset(T0); playing = true; label(); }
-      else if (b.dataset.k === 'cam') { cam.auto = !cam.auto; cam.touched = 0; camLabel(); }
+      else if (b.dataset.k === 'cam') { cam.auto = !cam.auto; cam.top = false; cam.touched = 0; camLabel(); }
+      else if (b.dataset.k === 'top') { cam.top = !cam.top; cam.auto = false; cam.zoomed = false; if (!cam.top) cam.pitch = 0.55; camLabel(); }
     });
     seek.addEventListener('input', function () { reset(T0 + +seek.value / 1000 * gameLen); });
     speedSel.addEventListener('change', function () { speed = +speedSel.value || 1; });
     // drag to turn, wheel to zoom: the viewer takes the camera for a while
     var drag = null;
-    cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; cam.touched = performance.now(); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', function (e) {
       if (drag) {
-        cam.yaw += (e.clientX - drag.x) * 0.006;
-        cam.pitch = Math.max(0.05, Math.min(1.45, cam.pitch + (e.clientY - drag.y) * 0.005));
-        drag = { x: e.clientX, y: e.clientY }; cam.touched = performance.now(); tip.hidden = true;
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y, moved = drag.moved + Math.abs(dx) + Math.abs(dy);
+        if (moved > 3) {
+          hand();
+          cam.yaw += dx * 0.006;
+          if (Math.abs(dy) > 0) { cam.top = false; camLabel(); cam.pitch = Math.max(0.05, Math.min(TOP, cam.pitch + dy * 0.005)); }
+        }
+        drag = { x: e.clientX, y: e.clientY, moved: moved }; tip.hidden = true;
         return;
       }
       hover(e);
@@ -881,7 +923,7 @@
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
       cam.dist = Math.max(span * 0.15, Math.min(span * 8, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
-      cam.touched = performance.now();
+      cam.zoomed = true; hand();
     }, { passive: false });
     function hover(e) {
       var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, best = null, bd = 196;

@@ -64,7 +64,7 @@ test('no positions at all: both sides staged apart, nothing breaks', () => {
   assert.strictEqual(sc.kills[0].km, null);
 });
 
-test('ships move: a wreck ends exactly at its killmail spot, a staged ship orbits, a late one warps in', () => {
+test('ships move: a wreck ends exactly at its killmail spot, a staged ship orbits while it fights and holds still between, a late one warps in', () => {
   const sc = D.scene({ start: 0, end: 600000, anchors: [gate],
     kms: [km(1, 300000, 1, 51, 587, [1e9 + 8000, 0, 0])],
     pilots: [{ c: 50, side: 0, ship: 24690 }, { c: 52, side: 0, ship: 24690 }],
@@ -79,7 +79,9 @@ test('ships move: a wreck ends exactly at its killmail spot, a staged ship orbit
   assert.strictEqual(s50.h, 'bs'); assert.strictEqual(v.h, 'frig');
   assert.strictEqual(s50.wk, 'laser'); assert.strictEqual(s52.wk, 'missile');
   const a1 = D.posAt(sc, s50, 100000), a2 = D.posAt(sc, s50, 160000);
-  assert.ok(a1 && a2 && Math.hypot(a1[0] - a2[0], a1[1] - a2[1], a1[2] - a2[2]) > 0.5);   // it moves
+  assert.ok(a1 && a2 && Math.hypot(a1[0] - a2[0], a1[1] - a2[1], a1[2] - a2[2]) < 1e-9);   // nothing fired between: it holds still
+  const b1 = D.posAt(sc, s50, 276000), b2 = D.posAt(sc, s50, 299000);
+  assert.ok(b1 && b2 && Math.hypot(b1[0] - b2[0], b1[1] - b2[1], b1[2] - b2[2]) > 0.3);   // firing again: it moves
   const d = Math.hypot(a1[0] - v.at[0], a1[1] - v.at[1], a1[2] - v.at[2]);
   assert.ok(Math.abs(d - s50.range) < 0.01);   // at its weapon range from the target
   assert.ok(s52.tIn > 0 && D.posAt(sc, s52, 0) === null && D.posAt(sc, s52, 285000));   // first seen late: warps in
@@ -104,4 +106,18 @@ test('hull classes from ship group names', () => {
   assert.strictEqual(D.hullClass('Lancer Dreadnought'), 'cap');
   assert.strictEqual(D.hullClass('Titan'), 'titan');
   assert.strictEqual(D.hullClass('Capsule'), 'pod');
+});
+
+test('the viewer keeps the camera: a top view button, no spin of its own, and a drag or wheel turns the auto camera off', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'pvp3d.js'), 'utf8');
+  assert.match(src, /data-k="top"/);
+  assert.match(src, /b\.dataset\.k === 'top'\) \{ cam\.top = !cam\.top; cam\.auto = false;/);
+  assert.ok(!/yr = 0\.000/.test(src), 'the auto camera does not keep turning');
+  assert.ok(!/cam\.yaw \+= dt \* 0\.00005/.test(src), 'a still camera does not drift');
+  assert.match(src, /function hand\(\) \{ cam\.auto = false;/);
+});
+
+test('the label beside a ship that blows up carries what it cost', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'pvp3d.js'), 'utf8');
+  assert.match(src, /\(k\.isk \? ' −' \+ a\.isk\(k\.isk\)\.replace\(\/ ISK\$\/, ''\) : ''\)/);
 });

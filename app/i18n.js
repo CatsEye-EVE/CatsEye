@@ -764,6 +764,7 @@
     'r3.w.scram': ['스크램·포인트', 'Scram/point', 'Скрам/дизр', 'スクラム・ポイント', 'Scram/Disruptor', 'Scram/punto', 'Scram/point'],
     'r3.w.jam': ['재밍', 'Jams', 'Глушение', 'ジャム', 'Jams', 'Interferencias', 'Brouillage'],
     'r3.cam': ['🎥 자동 카메라', '🎥 Auto camera', '🎥 Автокамера', '🎥 自動カメラ', '🎥 Autokamera', '🎥 Cámara automática', '🎥 Caméra auto'],
+    'r3.top': ['위에서 보기', 'Top view', 'Вид сверху', '真上から', 'Draufsicht', 'Vista cenital', 'Vue de dessus'],
     'r3.isk': ['파괴된 ISK', 'ISK destroyed', 'Уничтожено ISK', '破壊されたISK', 'ISK zerstört', 'ISK destruido', 'ISK détruits'],
     'r3.down': ['격추', 'Destroyed', 'Уничтожен', '撃沈', 'Zerstört', 'Destruida', 'Détruit'],
     'r3.from': ['{0}에서 {1} km', '{1} km from {0}', '{1} км от {0}', '{0}から{1} km', '{1} km von {0}', 'a {1} km de {0}', 'à {1} km de {0}'],
