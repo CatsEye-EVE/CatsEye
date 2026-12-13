@@ -57,11 +57,11 @@
       var x = null;
       if (pod) {   // a pod dies where its ship did: no actor of its own, a small pop
         x = (byC[k.v.c] || []).filter(function (y) { return y.dies && y.dies <= k.t; }).pop() || null;
-        kills.push({ t: k.t, actor: x, at: at, km: at ? len(at) : null, pod: true, id: k.id, c: k.v.c, ship: k.v.ship, isk: k.isk, s: k.s });
+        kills.push({ t: k.t, actor: x, at: at, km: at ? len(at) : null, pod: true, id: k.id, c: k.v.c, ship: k.v.ship, isk: k.isk, drop: k.drop || 0, s: k.s });
         return;
       }
       x = actor({ key: 'k' + k.id, c: k.v.c, side: k.s, ship: k.v.ship, real: !!at, at: at, dies: k.t, km: k.id, isk: k.isk });
-      kills.push({ t: k.t, actor: x, at: at, km: at ? len(at) : null, pod: false, id: k.id, c: k.v.c, ship: k.v.ship, isk: k.isk, s: k.s });
+      kills.push({ t: k.t, actor: x, at: at, km: at ? len(at) : null, pod: false, id: k.id, c: k.v.c, ship: k.v.ship, isk: k.isk, drop: k.drop || 0, s: k.s, by: (k.a || []).map(function (y) { return y.c; }).filter(Boolean) });
     });
     (inp.pilots || []).forEach(function (p) {
       if (!p || !p.c || byC[p.c]) return;
@@ -131,34 +131,212 @@
     });
     shots.sort(function (a, b) { return a.t - b.t; });
     if (shots.length > 6000) shots = shots.filter(function (_, i) { return i % Math.ceil(shots.length / 6000) === 0; });
+    // tackle and capacitor warfare from the logs: one tether per pilot pair and kind while it keeps going
+    var ties = [], tieBy = {};
+    (inp.ewar || []).forEach(function (e) {
+      if (!e || !e.from || !e.to || e.from === e.to) return;
+      var a = pick(e.from, e.t), b = pick(e.to, e.t);
+      if (!a || !b) return;
+      var fx = e.fx === 'nos' ? 'neut' : e.fx === 'point' ? 'scram' : e.fx, key = a.key + '>' + b.key + ':' + fx, prev = tieBy[key];
+      if (prev && e.t - prev.end <= 30000) { prev.end = Math.max(prev.end, e.t); prev.n++; return; }
+      ties.push(tieBy[key] = { t: e.t, end: e.t, from: a, to: b, fx: fx, n: 1 });
+    });
+    ties.sort(function (a, b) { return a.t - b.t; });
+    if (ties.length > 1500) ties = ties.slice(0, 1500);
     var t0 = Math.min(inp.start || Infinity, kms.length ? kms[0].t : Infinity, shots.length ? shots[0].t : Infinity);
     var t1 = Math.max(inp.end || 0, kms.length ? kms[kms.length - 1].t : 0, shots.length ? shots[shots.length - 1].t : 0);
     if (!isFinite(t0)) t0 = t1 - 60000;
-    return { anchor: anchor ? { name: anchor.name, kind: anchor.kind, p: [0, 0, 0] } : null, actors: actors, kills: kills, shots: shots,
+    var sc = { anchor: anchor ? { name: anchor.name, kind: anchor.kind, p: [0, 0, 0] } : null, actors: actors, kills: kills, shots: shots, ties: ties,
       t0: t0 - 3000, t1: t1 + 4000, R: R, staged: staged, cen: cen };
+    sc.play = Math.max(20000, Math.min(90000, (sc.t1 - sc.t0) / 8));   // wall ms the whole fight takes at 1×
+    motion(sc, inp.hull);
+    return sc;
+  }
+
+  /* how each ship moves (km, game time). Nothing in the killmails or logs says where a ship flew, so the
+     motion is drawn from who fought whom: a ship closes on its main targets and orbits them at its weapons'
+     range; a ship that died spirals in to the exact spot its killmail gives, at the exact time; a ship first
+     seen well after the start warps in, one last seen long before the end (and alive) warps out. */
+  var SPEED = { pod: 1.2, frig: 1.1, dest: 0.85, cruiser: 0.55, bc: 0.4, bs: 0.25, indy: 0.3, cap: 0.1, super: 0.07, titan: 0.06 };   // km/s
+  var RANGE = { turret: 7, laser: 14, missile: 30, drone: 18, bomb: 3 };   // km, a typical engagement range per weapon
+  /* a ship type's group name (English) -> a hull class for its look, speed and size */
+  function hullClass(group) {
+    var g = String(group || '');
+    if (/Capsule/.test(g)) return 'pod';
+    if (/Titan/.test(g)) return 'titan';
+    if (/Supercarrier/.test(g)) return 'super';
+    if (/Carrier|Dreadnought|Force Auxiliary|Capital|Freighter|Rorqual/.test(g)) return 'cap';
+    if (/Industrial|Hauler|Transport|Blockade|Barge|Exhumer|Yacht/.test(g)) return 'indy';
+    if (/Battlecruiser|Command Ship/.test(g)) return 'bc';
+    if (/Battleship|Black Ops|Marauder/.test(g)) return 'bs';
+    if (/Destroyer|Interdictor$/.test(g)) return 'dest';
+    if (/Cruiser|Recon|Logistics$|Strategic|Expedition Command/.test(g)) return 'cruiser';
+    if (/Frigate|Interceptor|Covert|Electronic Attack|Bomber|Shuttle|Corvette|Prototype/.test(g)) return 'frig';
+    return '';
+  }
+  function circ(r, ang, tilt) { var c = Math.cos(ang) * r, s = Math.sin(ang) * r; return [c, s * Math.sin(tilt), s * Math.cos(tilt)]; }
+  function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function lerp(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+  function motion(sc, hullOf) {
+    var k = (sc.t1 - sc.t0) / sc.play, WARP = Math.max(1500, 1400 * k), BLEND = Math.max(6000, 2500 * k);
+    sc.warp = WARP;
+    var ev = {};
+    function seen(x, t) { var o = ev[x.key] || (ev[x.key] = { a: t, b: t }); o.a = Math.min(o.a, t); o.b = Math.max(o.b, t); }
+    sc.shots.forEach(function (s) { seen(s.from, s.t); seen(s.to, s.t); });
+    sc.ties.forEach(function (s) { seen(s.from, s.t); seen(s.to, s.end); });
+    sc.kills.forEach(function (q) { if (q.actor) seen(q.actor, q.t); });
+    var span = Math.max(1, sc.t1 - sc.t0);
+    sc.actors.forEach(function (x) {
+      var n = x.c || x.key.length;
+      x.h = (hullOf && x.ship && hullOf(x.ship)) || (PODS.indexOf(x.ship) >= 0 ? 'pod' : x.isk > 6e10 ? 'titan' : x.isk > 2e10 ? 'super' : x.isk > 3e9 ? 'cap' : 'cruiser');
+      x.v = SPEED[x.h] || 0.5;
+      // the weapon it used most and the targets it shot, in order
+      var kinds = {}, seq = [];
+      sc.shots.forEach(function (s) {
+        if (s.from !== x) return;
+        kinds[s.kind] = (kinds[s.kind] || 0) + s.n;
+        var last = seq[seq.length - 1];
+        if (!last || (last.x !== s.to && s.t - last.t > BLEND)) seq.push({ t: s.t, x: s.to });
+      });
+      if (!seq.length) sc.shots.forEach(function (s) { if (s.to === x && !seq.length) seq.push({ t: s.t, x: s.from }); });
+      if (!seq.length) sc.ties.forEach(function (s) { if (!seq.length && (s.from === x || s.to === x)) seq.push({ t: s.t, x: s.from === x ? s.to : s.from }); });
+      x.wk = Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; })[0] || 'turret';
+      x.range = Math.max(1, Math.min(RANGE[x.wk] || 8, sc.R * 0.45));
+      x.seq = seq.slice(0, 40).map(function (q) { return { t: q.t, c: q.x.p }; });
+      x.ph = hash(n * 3 + 1) * Math.PI * 2;
+      x.tilt = (hash(n * 5 + 2) - 0.5) * 0.9;
+      x.dir = hash(n * 7 + 3) < 0.5 ? -1 : 1;
+      x.orb = Math.min(x.range, Math.max(1.5, sc.R * 0.08));
+      var e = ev[x.key];
+      x.eng = e ? e.a : sc.t0;
+      x.tIn = e && e.a - sc.t0 > Math.max(45000, span * 0.12) ? e.a - WARP * 2 : 0;
+      x.tOut = e && !x.dies && sc.t1 - e.b > Math.max(90000, span * 0.2) ? e.b + WARP * 3 : 0;
+      // warps come from behind its own side and leave away from the other one
+      var other = sc.cen[x.side === 1 ? 0 : 1], away = unit(sub(x.p, other));
+      x.wd = unit([away[0], 0.25 + hash(n * 11) * 0.3, away[2]]);
+      x.wD = sc.R * 3;
+      x.T = sc.t0;
+    });
+  }
+  /* where actor x is at game time t (km), null while it isn't on grid */
+  function posAt(sc, x, t) {
+    if (x.tIn && t < x.tIn - sc.warp) return null;
+    if (x.tOut && t > x.tOut + sc.warp) return null;
+    var p;
+    if (x.at) {
+      if (t >= x.dies) return x.at;
+      var left = x.dies - t, r = x.orb * smooth(left / 50000 + 0.15);
+      p = add(x.at, circ(r, x.ph - x.dir * left / 1000 * x.v / Math.max(1, r), x.tilt));
+    } else {
+      var seq = x.seq, c = x.p, i = 0;
+      if (seq.length) {
+        while (i + 1 < seq.length && seq[i + 1].t <= t) i++;
+        c = seq[i].c;
+        if (i > 0 && t - seq[i].t < sc.warp * 4) c = lerp(seq[i - 1].c, c, smooth((t - seq[i].t) / (sc.warp * 4)));
+      }
+      var orbit = seq.length ? add(c, circ(x.range, x.ph + x.dir * (t - x.T) / 1000 * x.v / x.range, x.tilt)) : add(x.p, circ(1.2, x.ph + (t - x.T) / 1000 * 0.2, x.tilt));
+      p = lerp(x.p, orbit, smooth((t - (x.eng - 40000)) / 40000));
+    }
+    if (x.tIn && t < x.tIn) { var a = (x.tIn - t) / sc.warp; p = add(p, mul(x.wd, x.wD * a * a * a)); }
+    if (x.tOut && t > x.tOut) { var b = (t - x.tOut) / sc.warp; p = add(p, mul(x.wd, -x.wD * b * b * b)); }
+    return p;
+  }
+  /* is x warping at t: -1 in, 1 out, 0 no */
+  function warping(sc, x, t) {
+    if (x.tIn && t < x.tIn && t >= x.tIn - sc.warp) return -1;
+    if (x.tOut && t > x.tOut && t <= x.tOut + sc.warp) return 1;
+    return 0;
   }
 
   // ---------------------------------------------------------------- view
-  var COL = { bg0: '#03060b', bg1: '#08121c', grid: '47,211,176', s0: '#6ea8dc', s1: '#e0675c', text: '#e4e2de', muted: '#8f9aa3',
-    laser: '#ffd34d', turret: '#ffb26b', missile: '#ff7a45', drone: '#7fd6ff', bomb: '#c69bff' };
-  var LIFE = { laser: 280, turret: 420, missile: 950, drone: 760, bomb: 650 };
+  var COL = { bg0: '#02050a', bg1: '#0a1622', grid: '47,211,176', s0: '#6ea8dc', s1: '#e0675c', text: '#e4e2de', muted: '#8f9aa3',
+    laser: '#ffd34d', turret: '#ffb26b', missile: '#ff7a45', drone: '#7fd6ff', bomb: '#c69bff', neut: '#8fdcff', scram: '#c69bff', jam: '#7cf29a', lock: '#ff5a4f' };
+  var SIDE_RGB = [[110, 168, 220], [224, 103, 92]];
+  var LIFE = { laser: 280, turret: 420, missile: 1100, drone: 760, bomb: 650 };
   var RINGS = [1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
-  var SHIP = [[1.7, 0, 0], [-1, 0, 1], [-0.55, 0, 0], [-1, 0, -1], [-0.9, 0.55, 0]];   // nose, wing, tail, wing, fin
+  var KINDS = ['laser', 'turret', 'missile', 'drone', 'bomb', 'neut', 'scram', 'jam'];
 
-  /* a: {t, esc, name(c), ship(type id), isk(v), clock(ms), dur(s)}; o: {where, start, secs} */
+  /* low-poly hulls in the style of the reference renders: white panels, a stripe of the side's colour.
+     sec: cross-sections along the length [x, half width, half height] (diamond shaped), wing: [front x, back x,
+     root half width, span, sweep], fin: height of the dorsal fin. s: size against a cruiser. */
+  var HULLS = {
+    pod: { s: 0.32, sec: [[1, 0, 0], [0.35, 0.45, 0.45], [-0.6, 0.42, 0.42], [-1, 0.2, 0.2]] },
+    frig: { s: 0.7, sec: [[1.7, 0, 0], [0.7, 0.3, 0.18], [-0.5, 0.4, 0.22], [-1.1, 0.28, 0.16]], wing: [0.1, -0.9, 0.35, 0.85, 0.35], fin: 0.35 },
+    dest: { s: 0.85, sec: [[1.9, 0, 0], [1, 0.2, 0.14], [-1, 0.3, 0.18], [-1.5, 0.22, 0.14]], wing: [-0.2, -1.3, 0.28, 0.6, 0.2], fin: 0.3 },
+    cruiser: { s: 1, sec: [[2, 0, 0], [1.1, 0.32, 0.24], [-0.2, 0.5, 0.3], [-1.2, 0.45, 0.28], [-1.6, 0.3, 0.2]], wing: [0.2, -1.2, 0.45, 0.55, 0.4], fin: 0.45 },
+    bc: { s: 1.25, sec: [[2.1, 0, 0], [1.4, 0.42, 0.3], [0, 0.62, 0.4], [-1.4, 0.6, 0.38], [-1.9, 0.4, 0.28]], wing: [-0.2, -1.6, 0.6, 0.5, 0.3], fin: 0.5 },
+    bs: { s: 1.6, sec: [[2.3, 0, 0], [1.7, 0.5, 0.38], [0.3, 0.75, 0.55], [-1.5, 0.72, 0.5], [-2.1, 0.5, 0.36]], wing: [0.2, -1.6, 0.72, 0.35, 0.2], fin: 0.7 },
+    indy: { s: 1.3, sec: [[1.6, 0, 0], [1.3, 0.55, 0.5], [-1.4, 0.6, 0.55], [-1.7, 0.4, 0.36]], fin: 0.3 },
+    cap: { s: 2.6, sec: [[2.6, 0, 0], [2, 0.5, 0.4], [0.6, 0.8, 0.55], [-1.8, 0.8, 0.5], [-2.5, 0.55, 0.38]], wing: [0.4, -2, 0.8, 0.5, 0.3], fin: 0.8 },
+    super: { s: 3.1, sec: [[2.8, 0, 0], [2.2, 0.6, 0.45], [0.4, 0.95, 0.6], [-2, 0.95, 0.6], [-2.7, 0.6, 0.4]], wing: [0.6, -2.2, 0.95, 0.7, 0.4], fin: 0.9 },
+    titan: { s: 3.8, sec: [[3.2, 0, 0], [2.6, 0.45, 0.4], [1, 0.9, 0.7], [-2.2, 1, 0.7], [-3, 0.6, 0.45]], wing: [0.8, -2.6, 1, 0.9, 0.6], fin: 1.1 }
+  };
+  function build(d) {
+    var v = [], f = [], n = d.sec.length;
+    d.sec.forEach(function (s) { v.push([s[0], s[2], 0], [s[0], 0, s[1]], [s[0], -s[2], 0], [s[0], 0, -s[1]]); });
+    for (var i = 0; i + 1 < n; i++) for (var j = 0; j < 4; j++) {
+      var a = i * 4 + j, b = i * 4 + (j + 1) % 4, c = (i + 1) * 4 + (j + 1) % 4, e = (i + 1) * 4 + j;
+      var stripe = j === 0 && i === Math.floor(n / 2) - 1 ? 1 : 0;
+      f.push([a, b, c, stripe], [a, c, e, stripe]);
+    }
+    var l = (n - 1) * 4;
+    f.push([l, l + 1, l + 2, 2], [l, l + 2, l + 3, 2]);   // engines
+    if (d.wing) {
+      var w = d.wing;
+      [1, -1].forEach(function (sd) {
+        var k = v.length;
+        v.push([w[0], 0, sd * w[2]], [w[1], 0, sd * w[2]], [w[1] - w[4], 0, sd * (w[2] + w[3])]);
+        f.push([k, k + 1, k + 2, 1]);
+      });
+    }
+    if (d.fin) {
+      var top = Math.max.apply(null, d.sec.map(function (s) { return s[2]; })), back = d.sec[n - 1][0], k2 = v.length;
+      v.push([back * 0.2, top * 0.9, 0], [back * 0.85, top * 0.9, 0], [back * 1.05, top + d.fin, 0]);
+      f.push([k2, k2 + 1, k2 + 2, 1]);
+    }
+    return { v: v, f: f, s: d.s };
+  }
+  var MESH = {};
+  Object.keys(HULLS).forEach(function (k) { MESH[k] = build(HULLS[k]); });
+  // a stargate's ring and a station's block for the anchor
+  var GATE = (function () {
+    var v = [], f = [], N = 18;
+    for (var i = 0; i < N; i++) {
+      var a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      v.push([0.14, c, s], [0.14, c * 0.72, s * 0.72], [-0.14, c * 0.72, s * 0.72], [-0.14, c, s]);
+    }
+    for (var j = 0; j < N; j++) {
+      var p = j * 4, q = ((j + 1) % N) * 4;
+      f.push([p, q, q + 1, 0], [p, q + 1, p + 1, 0], [p + 3, q + 3, q + 2, 0], [p + 3, q + 2, p + 2, 0], [p, q, q + 3, j % 3 ? 0 : 1], [p, q + 3, p + 3, j % 3 ? 0 : 1]);
+    }
+    return { v: v, f: f, s: 1 };
+  })();
+  var STATION = build({ s: 1, sec: [[1.3, 0, 0], [0.9, 0.9, 0.5], [-0.9, 0.9, 0.5], [-1.3, 0, 0]], wing: [0.5, -0.5, 0.9, 1.1, 0], fin: 0.9 });
+  var LIGHT = unit([-0.45, 0.75, -0.5]);
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+  /* a: {t, esc, name(c), ship(type id), isk(v), clock(ms), dur(s)}; o: {where, start, secs, sides: [name, name]} */
   function open(doc, a, sc, o) {
     var win = doc.defaultView || root, back = doc.activeElement;
     var still = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var sides = o.sides || ['', ''];
     var box = doc.createElement('div');
     box.className = 'r3';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-label', a.t('r3.title'));
     var speeds = [0.5, 1, 2, 4];
+    var vs = sides[0] || sides[1] ? '<span class="s0">' + a.esc(sides[0] || '?') + '</span> <i>vs</i> <span class="s1">' + a.esc(sides[1] || '?') + '</span>' : '';
+    var when = a.esc(a.clock(o.start) + ' · ' + a.dur(o.secs)) + (sc.anchor ? ' · ' + a.esc(a.t('r3.near', sc.anchor.name)) : '');
     box.innerHTML = '<canvas class="r3-c"></canvas>' +
       '<div class="r3-head"><span class="r3-kick">COMBAT REPLAY · 3D</span><b class="r3-where">' + a.esc(o.where || '') + '</b>' +
-      '<span class="r3-when">' + a.esc(a.clock(o.start) + ' · ' + a.dur(o.secs)) + (sc.anchor ? ' · ' + a.esc(a.t('r3.near', sc.anchor.name)) : '') + '</span></div>' +
+      (vs ? '<span class="r3-vs">' + vs + '</span>' : '') + '<span class="r3-when">' + when + '</span></div>' +
+      (still ? '' : '<div class="r3-intro" aria-hidden="true"><span class="r3-kick">COMBAT REPLAY · ' + a.esc(o.where || '') + '</span>' +
+        '<b>' + (vs || a.esc(o.where || '')) + '</b><span>' + when + '</span></div>') +
       '<div class="r3-side"><div class="r3-score"></div><ul class="r3-feed" aria-live="polite"></ul></div>' +
+      '<div class="r3-card" hidden></div>' +
+      '<div class="r3-big"><b></b><span>' + a.esc(a.t('r3.isk')) + '</span></div>' +
       '<div class="r3-tip" hidden></div>' +
       '<div class="r3-foot"><p class="r3-say"></p>' +
       '<div class="r3-bar"><button type="button" class="rp-btn" data-k="play"></button>' +
@@ -166,13 +344,15 @@
       '<input type="range" class="r3-seek" min="0" max="1000" value="0" aria-label="' + a.esc(a.t('r3.seek')) + '">' +
       '<span class="r3-clock"></span>' +
       '<select class="r3-speed" aria-label="' + a.esc(a.t('r3.speed')) + '">' + speeds.map(function (s) { return '<option value="' + s + '"' + (s === 1 ? ' selected' : '') + '>' + s + '×</option>'; }).join('') + '</select>' +
+      '<button type="button" class="rp-btn" data-k="cam" aria-pressed="' + (still ? 'false' : 'true') + '">' + a.esc(a.t('r3.cam')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="close">' + a.esc(a.t('rp.close')) + '</button></div>' +
-      '<p class="r3-note">' + ['laser', 'turret', 'missile', 'drone', 'bomb'].map(function (k) { return '<i style="background:' + COL[k] + '"></i>' + a.esc(a.t('r3.w.' + k)); }).join(' ') +
+      '<p class="r3-note">' + KINDS.map(function (k) { return '<i style="background:' + COL[k] + '"></i>' + a.esc(a.t('r3.w.' + k)); }).join(' ') +
       ' · ' + a.esc(a.t(sc.staged ? 'r3.posNote' : 'r3.posAll')) + ' · ' + a.esc(a.t('r3.hint')) + '</p></div>';
     doc.body.appendChild(box);
     var cv = box.querySelector('canvas'), g = cv.getContext('2d'), seek = box.querySelector('.r3-seek'), clockEl = box.querySelector('.r3-clock');
     var sayEl = box.querySelector('.r3-say'), feed = box.querySelector('.r3-feed'), score = box.querySelector('.r3-score'), tip = box.querySelector('.r3-tip');
-    var playBtn = box.querySelector('[data-k="play"]'), speedSel = box.querySelector('.r3-speed');
+    var card = box.querySelector('.r3-card'), big = box.querySelector('.r3-big b');
+    var playBtn = box.querySelector('[data-k="play"]'), camBtn = box.querySelector('[data-k="cam"]'), speedSel = box.querySelector('.r3-speed');
     var W = 0, H = 0, dpr = 1;
     function size() {
       dpr = Math.min(2, win.devicePixelRatio || 1);
@@ -181,135 +361,170 @@
       cv.style.width = W + 'px'; cv.style.height = H + 'px';
     }
     size();
-    // the camera circles the middle of the fight
     var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     sc.actors.forEach(function (x) { for (var i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], x.p[i]); hi[i] = Math.max(hi[i], x.p[i]); } });
     if (!sc.actors.length) { lo = [-10, -10, -10]; hi = [10, 10, 10]; }
-    var center = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2 * 0.5, (lo[2] + hi[2]) / 2];
     var span = Math.max(10, len(sub(hi, lo)) * 0.62);
-    var cam = { yaw: -0.6, pitch: 0.42, dist: span * 2.3, touched: 0 };
-    var shipSize = span * 0.016;
-    // facing: every ship points at the other side
-    sc.actors.forEach(function (x) {
-      var f = unit(sub(sc.cen[x.side === 1 ? 0 : 1], x.p));
-      x.f = [f[0], f[1] * 0.3, f[2]];
-      x.f = unit(x.f);
-      x.r = [x.f[2], 0, -x.f[0]];
-    });
+    var mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 4, (lo[2] + hi[2]) / 2];
+    // the camera: auto follows the fight (wide shots, then in close on each kill), a drag hands it to the viewer
+    var cam = { c: mid.slice(), dist: span * 3.4, yaw: -0.6, pitch: 0.55, auto: !still, touched: 0 };
+    var shipSize = span * 0.014;
     var stars = [];
-    for (var i = 0; i < 360; i++) {
+    for (var i = 0; i < 420; i++) {
       var u = hash(i + 1) * 2 - 1, th = hash(i * 3 + 7) * Math.PI * 2, rr = Math.sqrt(1 - u * u);
-      stars.push({ d: [rr * Math.cos(th), u, rr * Math.sin(th)], b: 0.25 + hash(i * 5 + 3) * 0.75, s: hash(i * 11 + 1) < 0.08 ? 1.6 : 0.9 });
+      stars.push({ d: [rr * Math.cos(th), u, rr * Math.sin(th)], b: 0.2 + hash(i * 5 + 3) * 0.8, s: hash(i * 11 + 1) < 0.07 ? 1.7 : 0.9 });
     }
     function rot(p) {   // world -> camera (no perspective)
       var x = p[0], y = p[1], z = p[2];
       var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
       var x1 = x * cy - z * sy, z1 = x * sy + z * cy;
-      var y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-      return [x1, y2, z2];
+      return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
     }
-    function proj(p) {
-      var c = rot(sub(p, center)), z = c[2] + cam.dist;
-      if (z < cam.dist * 0.05) return null;
+    function toCam(p) { var c = rot(sub(p, cam.c)); c[2] += cam.dist; return c; }
+    function projC(c) {
+      if (c[2] < cam.dist * 0.04) return null;
       var f = Math.min(W, H) * 0.95;
-      return { x: W / 2 + c[0] * f / z, y: H * 0.47 - c[1] * f / z, k: f / z, z: z };
+      return { x: W / 2 + c[0] * f / c[2], y: H * 0.47 - c[1] * f / c[2], k: f / c[2], z: c[2] };
     }
-    // time: the whole fight plays in 20 to 90 seconds at 1×
-    var T0 = sc.t0, T1 = sc.t1, gameLen = Math.max(1, T1 - T0), playLen = Math.max(20000, Math.min(90000, gameLen / 8));
-    var now = T0, speed = 1, playing = !still, raf = 0, last = 0, nextShot = 0, nextKill = 0, fx = [], booms = [], labels = [], lost = [0, 0], iskLost = [0, 0];
+    function proj(p) { return projC(toCam(p)); }
+    // time: the whole fight in sc.play ms at 1×, slowed down around each kill
+    var T0 = sc.t0, T1 = sc.t1, gameLen = Math.max(1, T1 - T0), playLen = sc.play || 40000, gk = gameLen / playLen;
+    var now = T0, speed = 1, playing = !still, raf = 0, last = 0, nextShot = 0, nextKill = 0;
+    var fx = [], booms = [], sparks = [], pods = [], labels = [], lost = [0, 0], iskLost = [0, 0], cardUntil = 0, focus = null, focusSince = 0;
     function reset(t) {
-      now = t; fx = []; booms = []; labels = [];
+      now = t; fx = []; booms = []; sparks = []; pods = []; labels = [];
       nextShot = 0; while (nextShot < sc.shots.length && sc.shots[nextShot].t < t) nextShot++;
       nextKill = 0; lost = [0, 0]; iskLost = [0, 0];
-      feed.innerHTML = '';
+      feed.innerHTML = ''; card.hidden = true;
       while (nextKill < sc.kills.length && sc.kills[nextKill].t < t) { count(sc.kills[nextKill]); nextKill++; }
       drawScore();
     }
     function count(k) { var s = k.s === 1 ? 1 : 0; if (!k.pod) lost[s]++; iskLost[s] += k.isk || 0; }
     function drawScore() {
-      score.innerHTML = '<span class="s0">' + a.esc(a.t('r3.lost', lost[0], a.isk(iskLost[0]))) + '</span><span class="s1">' + a.esc(a.t('r3.lost', lost[1], a.isk(iskLost[1]))) + '</span>';
+      score.innerHTML = [0, 1].map(function (s) {
+        return '<span class="s' + s + '">' + (sides[s] ? a.esc(sides[s]) + ' · ' : '') + a.esc(a.t('r3.lost', lost[s], a.isk(iskLost[s]))) + '</span>';
+      }).join('');
+      big.textContent = a.isk(iskLost[0] + iskLost[1]);
     }
+    function fmtKm(v) { return v >= 100 ? Math.round(v).toLocaleString() : v >= 10 ? v.toFixed(0) : v.toFixed(1); }
     function killText(k) {
       var who = a.name(k.c) || '?', ship = a.ship(k.ship);
       return k.km != null && sc.anchor ? a.t('r3.kill', who, ship, sc.anchor.name, fmtKm(k.km)) : a.t('r3.killNo', who, ship);
     }
-    function fmtKm(v) { return v >= 100 ? Math.round(v).toLocaleString() : v >= 10 ? v.toFixed(0) : v.toFixed(1); }
-    function onKill(k) {
+    function onKill(k, wall) {
       count(k); drawScore();
-      booms.push({ p: k.p, born: performance.now(), big: !k.pod, s: k.s });
+      var p = k.actor ? live(k.actor) || k.p : k.p;
+      if (!p) return;
+      booms.push({ p: p, born: wall, big: !k.pod, s: k.s, h: k.actor ? k.actor.h : 'pod' });
+      var n = k.pod ? 6 : 18;
+      for (var j = 0; j < n && sparks.length < 500; j++) {
+        var d = unit([hash(k.id * 3 + j) - 0.5, (hash(k.id * 5 + j) - 0.5) * 0.7, hash(k.id * 7 + j) - 0.5]);
+        sparks.push({ p: p, d: d, v: span * (0.0002 + hash(k.id + j * 13) * 0.0005), born: wall, life: 900 + hash(j * 17 + k.id) * 900 });
+      }
       if (k.pod) return;
-      var text = killText(k);
-      labels.push({ p: k.p, text: (a.name(k.c) || '?') + ' · ' + a.ship(k.ship) + (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: performance.now(), s: k.s });
-      sayEl.textContent = a.clock(k.t) + ' · ' + text + (k.isk ? ' · ' + a.isk(k.isk) : '');
+      if (pods.length < 30) pods.push({ p: p, d: unit([hash(k.id) - 0.5, 0.4, hash(k.id * 2) - 0.5]), born: wall });
+      labels.push({ p: p, text: (a.name(k.c) || '?') + ' · ' + a.ship(k.ship) + (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: wall, s: k.s });
+      sayEl.textContent = a.clock(k.t) + ' · ' + killText(k) + (k.isk ? ' · ' + a.isk(k.isk) : '');
       var li = doc.createElement('li');
       li.className = k.s === 1 ? 's1' : 's0';
       li.textContent = a.clock(k.t) + ' ' + (a.name(k.c) || '?') + ' · ' + a.ship(k.ship);
       feed.insertBefore(li, feed.firstChild);
       while (feed.children.length > 8) feed.removeChild(feed.lastChild);
+      // the kill card: the ship's render, who flew it, what it cost and what fell out of it
+      card.className = 'r3-card s' + (k.s === 1 ? 1 : 0);
+      card.innerHTML = (k.ship ? '<img src="https://images.evetech.net/types/' + (+k.ship) + '/render?size=128" alt="" width="96" height="96" decoding="async">' : '') +
+        '<div><span class="r3-card-k">' + a.esc(a.t('r3.down')) + ' · ' + a.esc(a.clock(k.t)) + '</span>' +
+        '<b>' + a.esc(a.ship(k.ship)) + '</b><span>' + a.esc(a.name(k.c) || '?') + '</span>' +
+        (k.isk ? '<span class="r3-card-isk">' + a.esc(a.isk(k.isk)) + (k.drop ? ' · ' + a.esc(a.t('rp.dropped', a.isk(k.drop))) : '') + '</span>' : '') +
+        (k.km != null && sc.anchor ? '<span>' + a.esc(a.t('r3.from', sc.anchor.name, fmtKm(k.km))) + '</span>' : '') + '</div>';
+      var im = card.querySelector('img');
+      if (im) im.onerror = function () { im.remove(); };
+      card.hidden = false; cardUntil = wall + 4800;
     }
     function spawn(s, t) {
-      if (fx.length > 400) return;
+      if (fx.length > 420) return;
       var n = Math.min(3, s.n);
       for (var j = 0; j < n; j++) fx.push({ s: s, born: t + j * 70, seed: hash(s.t + j + s.from.key.length) });
     }
-    function step(dt) {
+    // the next kill worth a close-up, or the one that just happened
+    function findFocus() {
+      var look = 3400 * gk, hold = 1900 * gk, best = null;
+      for (var i = 0; i < sc.kills.length; i++) {
+        var k = sc.kills[i];
+        if (k.pod || k.t < now - hold) continue;
+        if (k.t > now + look) break;
+        if (!best || (best.t < now && k.t >= now) || (k.isk || 0) > (best.isk || 0) * 3) best = k;
+      }
+      return best;
+    }
+    function step(dt, wall) {
       if (!playing) return;
-      var to = Math.min(T1, now + dt * speed * gameLen / playLen), wall = performance.now(), born = 0;
+      var f = findFocus(), slow = f && Math.abs(f.t - now) < 1300 * gk ? 0.42 : 1;
+      var to = Math.min(T1, now + dt * speed * slow * gk), born = 0;
       while (nextShot < sc.shots.length && sc.shots[nextShot].t <= to) {
         var s = sc.shots[nextShot++];
         if (born++ < 60) spawn(s, wall);
       }
-      while (nextKill < sc.kills.length && sc.kills[nextKill].t <= to) onKill(sc.kills[nextKill++]);
       now = to;
+      while (nextKill < sc.kills.length && sc.kills[nextKill].t <= to) onKill(sc.kills[nextKill++], wall);
       if (now >= T1) { playing = false; label(); }
     }
     function alive(x) { return !x.dies || x.dies > now; }
-    function shipAt(x) { return x.p; }
+    function live(x) { return x._w; }
+    function facing(x) {
+      if (x.dies && now >= x.dies && x._f) return x._f;
+      var d = 500 * gk, p1 = posAt(sc, x, now - d), p2 = posAt(sc, x, now + d);
+      var v = p1 && p2 ? sub(p2, p1) : null;
+      var f = v && len(v) > 0.02 ? unit(v) : unit(sub(sc.cen[x.side === 1 ? 0 : 1], x._w || x.p));
+      x._f = f;
+      return f;
+    }
     // ---- drawing ----
-    function ring(r, alpha) {
-      var pts = [], n = 96;
-      for (var k = 0; k <= n; k++) { var th = k / n * Math.PI * 2, q = proj([Math.cos(th) * r, 0, Math.sin(th) * r]); if (q) pts.push(q); }
+    function ringAt(c0, r, alpha, width) {
+      var pts = [], n = 72;
+      for (var k = 0; k <= n; k++) { var th = k / n * Math.PI * 2, q = proj(add(c0, [Math.cos(th) * r, 0, Math.sin(th) * r])); if (q) pts.push(q); }
       if (pts.length < 2) return null;
       g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
       for (var j = 1; j < pts.length; j++) g.lineTo(pts[j].x, pts[j].y);
-      g.strokeStyle = 'rgba(' + COL.grid + ',' + alpha + ')'; g.stroke();
-      var front = pts.reduce(function (b, q) { return !b || q.y > b.y ? q : b; }, null);
-      return front;
+      g.lineWidth = width || 1; g.strokeStyle = 'rgba(' + COL.grid + ',' + alpha + ')'; g.stroke();
+      return pts.reduce(function (b, q) { return !b || q.y > b.y ? q : b; }, null);
     }
     function drawGrid() {
       var shown = RINGS.filter(function (r) { return r <= sc.R * 1.15 && r >= sc.R * 0.08; }).slice(-4);
       if (!shown.length) shown = [sc.R];
-      g.save(); g.lineWidth = 1;
-      g.setLineDash([2, 6]); ring(sc.R * 1.25, 0.12);
+      g.save();
+      g.setLineDash([2, 6]); ringAt([0, 0, 0], sc.R * 1.25, 0.1);
       shown.forEach(function (r, i) {
-        g.setLineDash(i === shown.length - 1 ? [] : [6, 5]);
-        g.lineWidth = i === shown.length - 1 ? 1.6 : 1;
-        var f = ring(r, i === shown.length - 1 ? 0.55 : 0.3);
+        var outer = i === shown.length - 1;
+        g.setLineDash(outer ? [] : [6, 5]);
+        var f = ringAt([0, 0, 0], r, outer ? 0.4 : 0.22, outer ? 1.4 : 1);
         if (f) {
-          g.setLineDash([]); g.fillStyle = 'rgba(' + COL.grid + ',0.8)'; g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center';
+          g.setLineDash([]); g.fillStyle = 'rgba(' + COL.grid + ',0.75)'; g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center';
           g.fillText(r.toLocaleString() + ' km', f.x, f.y + 14);
         }
       });
       g.setLineDash([]);
-      // the anchor: a gate, station or planet at the middle of the rings
       var c = proj([0, 0, 0]);
       if (c) {
-        var glow = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, 26);
-        glow.addColorStop(0, 'rgba(' + COL.grid + ',0.55)'); glow.addColorStop(1, 'rgba(' + COL.grid + ',0)');
-        g.fillStyle = glow; g.beginPath(); g.arc(c.x, c.y, 26, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = 'rgba(' + COL.grid + ',0.95)'; g.lineWidth = 2;
-        g.beginPath(); g.ellipse(c.x, c.y, 9, 9 * Math.max(0.25, Math.sin(cam.pitch)), 0, 0, Math.PI * 2); g.stroke();
-        g.beginPath(); g.moveTo(c.x, c.y - 14); g.lineTo(c.x, c.y + 4); g.stroke();
-        if (sc.anchor) {
-          g.fillStyle = COL.text; g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'left';
-          tag(c.x + 14, c.y - 18, sc.anchor.name, 'rgba(' + COL.grid + ',0.9)');
+        var gl = Math.max(20, c.k * span * 0.06);
+        var glow = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, gl);
+        glow.addColorStop(0, 'rgba(' + COL.grid + ',0.45)'); glow.addColorStop(1, 'rgba(' + COL.grid + ',0)');
+        g.fillStyle = glow; g.beginPath(); g.arc(c.x, c.y, gl, 0, Math.PI * 2); g.fill();
+        var kind = sc.anchor ? sc.anchor.kind : '';
+        if (kind === 'stargates') mesh(GATE, [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], span * 0.05, null, false);
+        else if (kind === 'stations') mesh(STATION, [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], span * 0.04, null, false);
+        else if (sc.anchor) {
+          var pr = Math.max(6, c.k * span * 0.03), pg = g.createRadialGradient(c.x - pr * 0.35, c.y - pr * 0.35, pr * 0.1, c.x, c.y, pr);
+          pg.addColorStop(0, '#e9eef3'); pg.addColorStop(1, '#3b4652');
+          g.fillStyle = pg; g.beginPath(); g.arc(c.x, c.y, pr, 0, Math.PI * 2); g.fill();
         }
+        if (sc.anchor) { g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'left'; tag(c.x + 16, c.y - 22, sc.anchor.name, 'rgba(' + COL.grid + ',0.9)'); }
       }
       g.restore();
     }
     function tag(x, y, text, line) {
       var w = g.measureText(text).width + 12;
-      g.fillStyle = 'rgba(5,10,16,0.78)'; g.fillRect(x - 6, y - 13, w, 19);
+      g.fillStyle = 'rgba(5,10,16,0.8)'; g.fillRect(x - 6, y - 13, w, 19);
       g.strokeStyle = line; g.lineWidth = 1; g.strokeRect(x - 6 + 0.5, y - 13 + 0.5, w - 1, 18);
       g.fillStyle = COL.text; g.fillText(text, x, y);
     }
@@ -324,55 +539,142 @@
       });
       g.globalAlpha = 1;
     }
-    function drawShip(x, q) {
-      var dead = !alive(x), col = x.side === 1 ? COL.s1 : COL.s0, sz = shipSize * (x.isk > 2e9 ? 2.2 : x.isk > 3e8 ? 1.5 : 1);
-      var up = [0, 1, 0], pts = SHIP.map(function (v) { return proj(add(x.p, add(add(mul(x.f, v[0] * sz), mul(up, v[1] * sz)), mul(x.r, v[2] * sz)))); });
-      if (pts.some(function (p) { return !p; })) return;
-      g.globalAlpha = dead ? 0.55 : x.real ? 1 : 0.85;
-      // hull: two wings, then the fin
-      g.beginPath(); g.moveTo(pts[0].x, pts[0].y); g.lineTo(pts[1].x, pts[1].y); g.lineTo(pts[2].x, pts[2].y); g.lineTo(pts[3].x, pts[3].y); g.closePath();
-      g.fillStyle = dead ? '#3a3d42' : col; g.fill();
-      g.beginPath(); g.moveTo(pts[0].x, pts[0].y); g.lineTo(pts[4].x, pts[4].y); g.lineTo(pts[2].x, pts[2].y); g.closePath();
-      g.fillStyle = dead ? '#55595f' : '#eef3f7'; g.globalAlpha *= 0.75; g.fill();
+    /* a shaded mesh: panels lit from the upper left, painted back to front. side: 0, 1 or null (anchor) */
+    function mesh(m, P, f, u, r, sz, side, dead) {
+      var cs = m.v.map(function (v) { return toCam(add(P, add(add(mul(f, v[0] * sz), mul(u, v[1] * sz)), mul(r, v[2] * sz)))); });
+      var ps = cs.map(projC);
+      if (ps.some(function (p) { return !p; })) return;
+      var acc = side == null ? [47, 211, 176] : SIDE_RGB[side], tris = [];
+      m.f.forEach(function (t) {
+        var A = cs[t[0]], B = cs[t[1]], C = cs[t[2]], n = cross(sub(B, A), sub(C, A)), l = len(n);
+        if (l < 1e-12) return;
+        n = mul(n, 1 / l);
+        if (dot(n, A) > 0) n = mul(n, -1);   // face the camera (the eye sits at the camera's origin)
+        var lam = Math.max(0, dot(n, LIGHT)), rim = Math.pow(1 - Math.abs(n[2]), 3) * 0.35, sh = 0.22 + 0.7 * lam + rim, col;
+        if (dead) col = [70 * sh + 20, 72 * sh + 20, 76 * sh + 22];
+        else if (t[3] === 2) col = [150 + 90 * sh, 215 + 40 * sh, 255];
+        else if (t[3] === 1) col = [acc[0] * (0.45 + 0.6 * sh), acc[1] * (0.45 + 0.6 * sh), acc[2] * (0.45 + 0.6 * sh)];
+        else col = [222 * sh + 18, 228 * sh + 18, 236 * sh + 18];
+        tris.push({ a: ps[t[0]], b: ps[t[1]], c: ps[t[2]], z: A[2] + B[2] + C[2], col: 'rgb(' + Math.min(255, col[0] | 0) + ',' + Math.min(255, col[1] | 0) + ',' + Math.min(255, col[2] | 0) + ')' });
+      });
+      tris.sort(function (p, q) { return q.z - p.z; });
+      g.lineWidth = 0.6; g.lineJoin = 'round';
+      tris.forEach(function (t) {
+        g.beginPath(); g.moveTo(t.a.x, t.a.y); g.lineTo(t.b.x, t.b.y); g.lineTo(t.c.x, t.c.y); g.closePath();
+        g.fillStyle = t.col; g.fill(); g.strokeStyle = t.col; g.stroke();
+      });
+    }
+    function hullSize(x) { var m = MESH[x.h] || MESH.cruiser; return shipSize * m.s; }
+    function drawShip(x, q, wall) {
+      var dead = !alive(x), side = x.side === 1 ? 1 : 0, sz = hullSize(x), f = facing(x);
+      var r = unit(cross([0, 1, 0], f)), u = cross(f, r);
+      if (dead) {   // a wreck tumbles slowly
+        var tum = (now - x.dies) / 1000 * 0.08 / Math.max(1, gk / 4);
+        u = unit(add(mul(u, Math.cos(tum)), mul(r, Math.sin(tum))));
+        r = cross(u, f);
+      }
+      var px = q.k * sz;
+      g.globalAlpha = dead ? 0.7 : 1;
+      if (!dead) trail(x, side, px);
+      if (px < 5) {   // far away: a small arrowhead
+        var tipP = proj(add(x._w, mul(f, sz * 2))), dx = tipP ? tipP.x - q.x : 4, dy = tipP ? tipP.y - q.y : 0, l = Math.max(0.01, Math.hypot(dx, dy)), s = 4.5;
+        dx /= l; dy /= l;
+        g.beginPath(); g.moveTo(q.x + dx * s * 1.4, q.y + dy * s * 1.4); g.lineTo(q.x - dx * s - dy * s * 0.8, q.y - dy * s + dx * s * 0.8); g.lineTo(q.x - dx * s * 0.4, q.y - dy * s * 0.4); g.lineTo(q.x - dx * s + dy * s * 0.8, q.y - dy * s - dx * s * 0.8); g.closePath();
+        g.fillStyle = dead ? '#4a4e55' : '#e8edf3'; g.fill();
+        g.strokeStyle = dead ? '#e0675c' : side ? COL.s1 : COL.s0; g.lineWidth = 1.2; g.stroke();
+      } else mesh(MESH[x.h] || MESH.cruiser, x._w, f, u, r, sz, side, dead);
       g.globalAlpha = 1;
-      if (dead) {
-        g.strokeStyle = '#e0675c'; g.lineWidth = 1.5; var r = Math.max(3, q.k * sz * 0.9);
-        g.beginPath(); g.moveTo(q.x - r, q.y - r); g.lineTo(q.x + r, q.y + r); g.moveTo(q.x + r, q.y - r); g.lineTo(q.x - r, q.y + r); g.stroke();
-        return;
-      }
-      var tail = proj(add(x.p, mul(x.f, -1.1 * sz)));   // engine glow
+      if (dead) return;
+      var tail = proj(add(x._w, mul(f, -1.9 * sz * (HULLS[x.h] || HULLS.cruiser).s)));   // engine glow
       if (tail) {
-        var gr = g.createRadialGradient(tail.x, tail.y, 0, tail.x, tail.y, Math.max(3, q.k * sz * 0.9));
-        gr.addColorStop(0, 'rgba(150,220,255,0.9)'); gr.addColorStop(1, 'rgba(150,220,255,0)');
-        g.fillStyle = gr; g.beginPath(); g.arc(tail.x, tail.y, Math.max(3, q.k * sz * 0.9), 0, Math.PI * 2); g.fill();
+        var gr = Math.max(2.5, px * 0.7), eg = g.createRadialGradient(tail.x, tail.y, 0, tail.x, tail.y, gr);
+        eg.addColorStop(0, 'rgba(190,235,255,0.95)'); eg.addColorStop(1, 'rgba(120,200,255,0)');
+        g.fillStyle = eg; g.beginPath(); g.arc(tail.x, tail.y, gr, 0, Math.PI * 2); g.fill();
       }
-      if (!x.real) { g.strokeStyle = 'rgba(255,255,255,0.18)'; g.setLineDash([2, 3]); g.beginPath(); g.arc(q.x, q.y, Math.max(5, q.k * sz * 1.6), 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+      var wp = warping(sc, x, now);
+      if (wp) {   // a warp: a long white streak along the warp line
+        var far = proj(add(x._w, mul(x.wd, sc.R * 0.9 * (wp < 0 ? 1 : -1))));
+        if (far) {
+          g.save(); g.globalCompositeOperation = 'lighter';
+          var lg = g.createLinearGradient(q.x, q.y, far.x, far.y);
+          lg.addColorStop(0, 'rgba(230,245,255,0.95)'); lg.addColorStop(1, 'rgba(120,190,255,0)');
+          g.strokeStyle = lg; g.lineWidth = Math.max(2, px * 0.6); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(far.x, far.y); g.stroke();
+          g.restore();
+        }
+      }
+      if (!x.real) { g.strokeStyle = 'rgba(255,255,255,0.14)'; g.setLineDash([2, 3]); g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, Math.max(7, px * 2.2), 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+    }
+    function trail(x, side, px) {
+      var pts = [], d = 140 * gk;
+      for (var j = 1; j <= 7; j++) { var p = posAt(sc, x, now - j * d); if (!p) break; var q = proj(p); if (!q) break; pts.push(q); }
+      if (pts.length < 2) return;
+      var q0 = proj(x._w), rgb = SIDE_RGB[side];
+      g.save(); g.lineCap = 'round';
+      var prev = q0;
+      pts.forEach(function (q, j) {
+        g.strokeStyle = 'rgba(' + rgb.join(',') + ',' + (0.5 * (1 - j / pts.length)) + ')';
+        g.lineWidth = Math.max(1, Math.min(4, px * 0.35)) * (1 - j / pts.length * 0.7);
+        g.beginPath(); g.moveTo(prev.x, prev.y); g.lineTo(q.x, q.y); g.stroke();
+        prev = q;
+      });
+      g.restore();
     }
     function bez(p0, p1, p2, t) { var u = 1 - t; return { x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y }; }
+    function drawTies(wall) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      sc.ties.forEach(function (s) {
+        if (now < s.t || now > s.end + 4000 * gk || !alive(s.from) || !alive(s.to)) return;
+        var A = s.from._w && proj(s.from._w), B = s.to._w && proj(s.to._w);
+        if (!A || !B) return;
+        var col = COL[s.fx] || COL.scram, ph = wall / 140;
+        if (s.fx === 'neut') {   // a wavering beam that drains
+          g.strokeStyle = col; g.lineWidth = 1.4; g.globalAlpha = 0.55 + 0.3 * Math.sin(ph);
+          g.beginPath();
+          for (var k = 0; k <= 16; k++) {
+            var p = k / 16, nx = -(B.y - A.y), ny = B.x - A.x, nl = Math.max(1, Math.hypot(nx, ny)), w = Math.sin(p * 14 - ph) * 3 * Math.sin(p * Math.PI);
+            var X = A.x + (B.x - A.x) * p + nx / nl * w, Y = A.y + (B.y - A.y) * p + ny / nl * w;
+            if (k) g.lineTo(X, Y); else g.moveTo(X, Y);
+          }
+          g.stroke();
+        } else if (s.fx === 'jam') {
+          g.strokeStyle = col; g.globalAlpha = 0.7; g.lineWidth = 1;
+          for (var j = 0; j < 2; j++) { var rr = 6 + ((wall / 18 + j * 10) % 20); g.beginPath(); g.arc(B.x, B.y, rr, 0, Math.PI * 2); g.stroke(); }
+        } else {   // tackle: a dashed tether and a ring on the tackled ship
+          g.strokeStyle = col; g.globalAlpha = 0.75; g.lineWidth = 1.2; g.setLineDash([5, 4]); g.lineDashOffset = -wall / 40;
+          g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); g.setLineDash([]);
+          g.beginPath(); g.arc(B.x, B.y, 9, 0, Math.PI * 2); g.stroke();
+        }
+      });
+      g.restore(); g.globalAlpha = 1;
+    }
     function drawFx(wall) {
       g.save(); g.globalCompositeOperation = 'lighter';
       fx = fx.filter(function (e) {
         var life = LIFE[e.s.kind], age = wall - e.born;
         if (age < 0) return true;
         if (age > life) return false;
-        var A = proj(shipAt(e.s.from)), B = proj(shipAt(e.s.to));
+        if (!e.s.from._w || !e.s.to._w) return false;
+        var A = proj(e.s.from._w), B = proj(e.s.to._w);
         if (!A || !B) return true;
         var p = age / life, col = COL[e.s.kind];
         var jit = (e.seed - 0.5) * 10;
-        B = { x: B.x + jit, y: B.y + (e.seed * 7 - 3.5) };
+        B = { x: B.x + jit, y: B.y + (e.seed * 7 - 3.5), k: B.k };
+        if (age < 90) hitFlash(A, '#ffffff', 0.7 * (1 - age / 90), 4);   // muzzle flash
         if (e.s.kind === 'laser') {
           var al = p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85;
-          g.strokeStyle = col; g.globalAlpha = al * 0.35; g.lineWidth = 5; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke();
+          g.strokeStyle = col; g.globalAlpha = al * 0.3; g.lineWidth = 6; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke();
           g.globalAlpha = al; g.lineWidth = 1.4; g.strokeStyle = '#fff6cf'; g.stroke();
-          if (e.s.hit) hitFlash(B, col, al * 0.8, 5);
+          if (e.s.hit) hitFlash(B, col, al * 0.8, 6);
         } else if (e.s.kind === 'missile') {
-          var c = { x: (A.x + B.x) / 2 + (e.seed - 0.5) * 80, y: (A.y + B.y) / 2 - 40 - e.seed * 50 };
+          var c = { x: (A.x + B.x) / 2 + (e.seed - 0.5) * 110, y: (A.y + B.y) / 2 - 50 - e.seed * 60 };
           var head = bez(A, c, B, p);
-          g.strokeStyle = col; g.lineWidth = 1.6; g.globalAlpha = 0.65; g.beginPath();
-          for (var k = 0; k <= 8; k++) { var q = bez(A, c, B, Math.max(0, p - 0.25 + k * 0.03125)); if (k) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); }
+          g.strokeStyle = 'rgba(200,200,210,0.35)'; g.lineWidth = 2.4; g.beginPath();   // smoke
+          for (var k = 0; k <= 10; k++) { var q = bez(A, c, B, Math.max(0, p - 0.35 + k * 0.035)); if (k) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); }
           g.stroke();
-          g.globalAlpha = 1; g.fillStyle = '#fff2e0'; g.beginPath(); g.arc(head.x, head.y, 2, 0, Math.PI * 2); g.fill();
-          if (p > 0.9 && e.s.hit) hitFlash(B, col, (1 - p) * 10, 9);
+          g.strokeStyle = col; g.lineWidth = 1.2; g.globalAlpha = 0.8; g.stroke();
+          g.globalAlpha = 1; hitFlash(head, col, 0.9, 4);
+          g.fillStyle = '#fff2e0'; g.beginPath(); g.arc(head.x, head.y, 1.6, 0, Math.PI * 2); g.fill();
+          if (p > 0.92 && e.s.hit) hitFlash(B, col, (1 - p) * 12, 12);
         } else if (e.s.kind === 'drone') {
           var orb = wall / 160 + e.seed * 6, rad = 10 + e.seed * 8, d = { x: B.x + Math.cos(orb) * rad, y: B.y + Math.sin(orb) * rad * 0.5 };
           g.fillStyle = col; g.globalAlpha = 0.9; g.beginPath(); g.arc(d.x, d.y, 1.8, 0, Math.PI * 2); g.fill();
@@ -381,14 +683,14 @@
           var R = A.k * shipSize * (2 + p * 10);
           g.strokeStyle = col; g.globalAlpha = (1 - p) * 0.8; g.lineWidth = 2; g.beginPath(); g.arc(A.x, A.y, R, 0, Math.PI * 2); g.stroke();
           g.globalAlpha = (1 - p) * 0.15; g.fillStyle = col; g.fill();
-        } else {   // projectile and hybrid turrets: two fast tracers
-          for (var m2 = 0; m2 < 2; m2++) {
-            var pp = Math.min(1, p * 1.4 - m2 * 0.18);
+        } else {   // projectile and hybrid turrets: fast tracers
+          for (var m2 = 0; m2 < 3; m2++) {
+            var pp = Math.min(1, p * 1.5 - m2 * 0.16);
             if (pp <= 0) continue;
-            var hx = A.x + (B.x - A.x) * pp, hy = A.y + (B.y - A.y) * pp, tx = A.x + (B.x - A.x) * Math.max(0, pp - 0.12), ty = A.y + (B.y - A.y) * Math.max(0, pp - 0.12);
+            var hx = A.x + (B.x - A.x) * pp, hy = A.y + (B.y - A.y) * pp, tx = A.x + (B.x - A.x) * Math.max(0, pp - 0.1), ty = A.y + (B.y - A.y) * Math.max(0, pp - 0.1);
             g.strokeStyle = col; g.globalAlpha = 0.9; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx, ty); g.lineTo(hx, hy); g.stroke();
           }
-          if (p > 0.7 && e.s.hit) hitFlash(B, col, (1 - p) * 3, 5);
+          if (p > 0.66 && e.s.hit) hitFlash(B, col, (1 - p) * 3, 6);
         }
         g.globalAlpha = 1;
         return true;
@@ -404,19 +706,38 @@
     function drawBooms(wall) {
       g.save(); g.globalCompositeOperation = 'lighter';
       booms = booms.filter(function (b) {
-        var age = wall - b.born, life = b.big ? 1400 : 700;
-        if (age > life || !b.p) return false;
+        var age = wall - b.born, life = b.big ? 1900 : 800;
+        if (age > life) return false;
         var q = proj(b.p);
         if (!q) return true;
-        var p = age / life, base = Math.max(6, q.k * shipSize * (b.big ? 7 : 3));
+        var p = age / life, base = Math.max(7, q.k * shipSize * (b.big ? 6 * ((HULLS[b.h] || HULLS.cruiser).s + 0.4) : 2.5));
+        if (age < 120) { g.globalAlpha = 1 - age / 120; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(q.x, q.y, base * 1.6, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
         var gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, base * (0.4 + p));
         gr.addColorStop(0, 'rgba(255,255,240,' + (1 - p) + ')'); gr.addColorStop(0.35, 'rgba(255,170,80,' + (0.8 * (1 - p)) + ')'); gr.addColorStop(1, 'rgba(255,80,40,0)');
         g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, base * (0.4 + p), 0, Math.PI * 2); g.fill();
-        g.strokeStyle = 'rgba(255,190,120,' + (0.7 * (1 - p)) + ')'; g.lineWidth = 2;
-        g.beginPath(); g.ellipse(q.x, q.y, base * 2.2 * p, base * 2.2 * p * Math.max(0.3, Math.sin(cam.pitch)), 0, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(255,200,140,' + (0.75 * (1 - p)) + ')'; g.lineWidth = 2;
+        g.beginPath(); g.ellipse(q.x, q.y, base * 2.6 * p, base * 2.6 * p * Math.max(0.3, Math.sin(cam.pitch)), 0, 0, Math.PI * 2); g.stroke();
         return true;
       });
-      g.restore();
+      sparks = sparks.filter(function (s) {
+        var age = wall - s.born;
+        if (age > s.life) return false;
+        var p1 = proj(add(s.p, mul(s.d, s.v * age))), p0 = proj(add(s.p, mul(s.d, s.v * Math.max(0, age - 90))));
+        if (!p1 || !p0) return true;
+        g.strokeStyle = 'rgba(255,' + (190 + (s.life - age) / s.life * 60 | 0) + ',140,' + (1 - age / s.life) + ')'; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
+        return true;
+      });
+      pods = pods.filter(function (o2) {   // the capsule ejects, then warps off
+        var age = wall - o2.born;
+        if (age > 2200) return false;
+        var dd = age < 1300 ? age * span * 0.00005 : 1300 * span * 0.00005 + Math.pow((age - 1300) / 900, 3) * sc.R * 2;
+        var q = proj(add(o2.p, mul(o2.d, dd)));
+        if (!q) return true;
+        hitFlash(q, '#bfe6ff', age < 1300 ? 0.8 : 1 - (age - 1300) / 900, 4);
+        return true;
+      });
+      g.restore(); g.globalAlpha = 1;
     }
     function drawLabels(wall) {
       g.save(); g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'left';
@@ -433,27 +754,91 @@
       });
       g.restore();
     }
+    // the close-up: lock brackets on the ship about to die, dashed lines to who is shooting it, a range ring
+    function drawFocus(k, wall) {
+      var x = k.actor;
+      if (!x || !x._w || !alive(x)) return;
+      var q = proj(x._w);
+      if (!q) return;
+      var shooters = (k.by || []).map(function (c) {
+        for (var i = 0; i < sc.actors.length; i++) { var y = sc.actors[i]; if (y.c === c && y !== x && y._w && alive(y)) return y; }
+        return null;
+      }).filter(Boolean).slice(0, 8);
+      g.save();
+      if (shooters.length) {
+        var ds = shooters.map(function (y) { return len(sub(y._w, x._w)); }).sort(function (u, v) { return u - v; }), rr = ds[Math.floor(ds.length / 2)];
+        g.globalCompositeOperation = 'lighter';
+        ringAt(x._w, rr, 0.12, 7);
+        var front = ringAt(x._w, rr, 0.75, 1.3);
+        g.globalCompositeOperation = 'source-over';
+        if (front) { g.font = '700 12px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(' + COL.grid + ',1)'; g.fillText(fmtKm(rr) + ' km', front.x, front.y + 15); }
+        g.setLineDash([4, 6]); g.lineWidth = 1;
+        shooters.forEach(function (y) {
+          var p = proj(y._w);
+          if (!p) return;
+          g.strokeStyle = 'rgba(' + SIDE_RGB[y.side === 1 ? 1 : 0].join(',') + ',0.45)';
+          g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+        });
+        g.setLineDash([]);
+      }
+      var lock = Math.min(1, (wall - focusSince) / 600), b = Math.max(14, q.k * hullSize(x) * 2.4) * (1.8 - 0.8 * lock), c = b * 0.4;
+      g.strokeStyle = COL.lock; g.lineWidth = 2; g.globalAlpha = 0.5 + 0.5 * lock;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (s) {
+        g.beginPath(); g.moveTo(q.x + s[0] * b, q.y + s[1] * (b - c)); g.lineTo(q.x + s[0] * b, q.y + s[1] * b); g.lineTo(q.x + s[0] * (b - c), q.y + s[1] * b); g.stroke();
+      });
+      g.globalAlpha = 1; g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'left';
+      tag(q.x + b + 8, q.y - b + 4, a.t('r3.lock') + ' · ' + a.ship(x.ship) + ' · ' + (a.name(x.c) || '?'), COL.lock);
+      g.restore();
+    }
+    function director(dt, wall) {
+      var k = findFocus();
+      if (k !== focus) { focus = k; focusSince = wall; }
+      if (!cam.auto || wall - cam.touched < 9000) return;
+      var gc, gd, gp, yr;
+      if (k && k.actor && k.actor._w) {
+        gc = k.actor._w; gd = Math.max(span * 0.34, hullSize(k.actor) * 30); gp = 0.3; yr = 0.00022;
+      } else {
+        var on = sc.actors.filter(function (x) { return x._w && alive(x); }), sum = [0, 0, 0];
+        on.forEach(function (x) { sum = add(sum, x._w); });
+        gc = on.length ? mul(sum, 1 / on.length) : mid;
+        var rad = on.reduce(function (m, x) { return Math.max(m, len(sub(x._w, gc))); }, span * 0.3);
+        gd = Math.max(span * 0.9, Math.min(span * 2.4, rad * 2.6)); gp = 0.5; yr = 0.00009;
+      }
+      var e1 = 1 - Math.exp(-dt / 700), e2 = 1 - Math.exp(-dt / 1100);
+      cam.c = lerp(cam.c, gc, e1);
+      cam.dist += (gd - cam.dist) * e2;
+      cam.pitch += (gp - cam.pitch) * e2;
+      cam.yaw += dt * yr;
+    }
     function frame(wall) {
       var dt = last ? Math.min(100, wall - last) : 0;
       last = wall;
-      step(dt);
-      if (!still && wall - cam.touched > 4000) cam.yaw += dt * 0.00006;
+      step(dt, wall);
+      sc.actors.forEach(function (x) { x._w = posAt(sc, x, now); });
+      director(dt, wall);
+      if (!still && !cam.auto && wall - cam.touched > 4000) cam.yaw += dt * 0.00005;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       var bg = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.75);
       bg.addColorStop(0, COL.bg1); bg.addColorStop(1, COL.bg0);
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
       drawStars();
       drawGrid();
-      var list = sc.actors.map(function (x) { return { x: x, q: proj(x.p) }; }).filter(function (o2) { return o2.q; }).sort(function (u, v) { return v.q.z - u.q.z; });
-      list.forEach(function (o2) { drawShip(o2.x, o2.q); });
+      drawTies(wall);
+      var list = [];
+      sc.actors.forEach(function (x) { if (x._w) { var q = proj(x._w); if (q) list.push({ x: x, q: q }); } });
+      list.sort(function (u, v) { return v.q.z - u.q.z; });
+      list.forEach(function (o2) { drawShip(o2.x, o2.q, wall); });
       drawFx(wall);
       drawBooms(wall);
+      if (focus) drawFocus(focus, wall);
       drawLabels(wall);
+      if (cardUntil && wall > cardUntil) { card.hidden = true; cardUntil = 0; }
       seek.value = String(Math.round((now - T0) / gameLen * 1000));
       clockEl.textContent = a.clock(now);
       raf = win.requestAnimationFrame(frame);
     }
     function label() { playBtn.textContent = a.t(playing ? 'rp.pause' : now >= T1 ? 'r3.again' : 'r3.play'); }
+    function camLabel() { camBtn.setAttribute('aria-pressed', cam.auto ? 'true' : 'false'); }
     function close() {
       if (raf) win.cancelAnimationFrame(raf);
       win.removeEventListener('resize', size);
@@ -475,10 +860,11 @@
       if (b.dataset.k === 'close') close();
       else if (b.dataset.k === 'play') toggle();
       else if (b.dataset.k === 'again') { reset(T0); playing = true; label(); }
+      else if (b.dataset.k === 'cam') { cam.auto = !cam.auto; cam.touched = 0; camLabel(); }
     });
     seek.addEventListener('input', function () { reset(T0 + +seek.value / 1000 * gameLen); });
     speedSel.addEventListener('change', function () { speed = +speedSel.value || 1; });
-    // drag to turn, wheel or pinch to zoom
+    // drag to turn, wheel to zoom: the viewer takes the camera for a while
     var drag = null;
     cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; cam.touched = performance.now(); cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', function (e) {
@@ -494,13 +880,13 @@
     cv.addEventListener('pointerleave', function () { drag = null; tip.hidden = true; });
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
-      cam.dist = Math.max(span * 0.5, Math.min(span * 8, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
+      cam.dist = Math.max(span * 0.15, Math.min(span * 8, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
       cam.touched = performance.now();
     }, { passive: false });
     function hover(e) {
       var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, best = null, bd = 196;
       sc.actors.forEach(function (x) {
-        var q = proj(x.p);
+        var q = x._w && proj(x._w);
         if (!q) return;
         var d = (q.x - mx) * (q.x - mx) + (q.y - my) * (q.y - my);
         if (d < bd) { bd = d; best = x; }
@@ -508,18 +894,18 @@
       if (!best) { tip.hidden = true; return; }
       var ship = best.ship ? a.ship(best.ship) : best.shipName || '?';
       var where = best.real ? (sc.anchor ? a.t('r3.atKm', sc.anchor.name, fmtKm(len(best.at))) : a.t('r3.real')) : a.t('r3.staged');
-      tip.textContent = (a.name(best.c) || '?') + ' · ' + ship + (best.dies ? ' · ' + a.t('r3.diedAt', a.clock(best.dies)) : '') + ' · ' + where;
+      tip.textContent = (a.name(best.c) || '?') + ' · ' + ship + (best.dies ? ' · ' + a.t('r3.diedAt', a.clock(best.dies)) : '') + ' · ' + a.t('r3.w.' + best.wk) + ' · ' + where;
       tip.style.left = Math.min(W - 260, mx + 14) + 'px'; tip.style.top = (my + 14) + 'px';
       tip.hidden = false;
     }
     win.addEventListener('resize', size);
     doc.addEventListener('keydown', key, true);
-    reset(T0); label();
+    reset(T0); label(); camLabel();
     sayEl.textContent = a.t('r3.start', sc.actors.length, sc.kills.filter(function (k) { return !k.pod; }).length);
     raf = win.requestAnimationFrame(frame);
     playBtn.focus();
     return { close: close };
   }
 
-  return { weaponKind: weaponKind, scene: scene, open: open };
+  return { weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, open: open };
 });

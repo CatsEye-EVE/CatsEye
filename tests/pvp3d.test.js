@@ -63,3 +63,45 @@ test('no positions at all: both sides staged apart, nothing breaks', () => {
   assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 5);
   assert.strictEqual(sc.kills[0].km, null);
 });
+
+test('ships move: a wreck ends exactly at its killmail spot, a staged ship orbits, a late one warps in', () => {
+  const sc = D.scene({ start: 0, end: 600000, anchors: [gate],
+    kms: [km(1, 300000, 1, 51, 587, [1e9 + 8000, 0, 0])],
+    pilots: [{ c: 50, side: 0, ship: 24690 }, { c: 52, side: 0, ship: 24690 }],
+    fire: [{ t: 20000, from: 50, to: 51, w: 'Mega Pulse Laser II' }, { t: 290000, from: 50, to: 51, w: 'Mega Pulse Laser II' },
+      { t: 280000, from: 52, to: 51, w: 'Scourge Heavy Missile' }],
+    hull: (id) => (id === 24690 ? 'bs' : 'frig') });
+  const v = sc.actors.find((x) => x.c === 51), s50 = sc.actors.find((x) => x.c === 50), s52 = sc.actors.find((x) => x.c === 52);
+  assert.deepStrictEqual(D.posAt(sc, v, 300000), v.at);
+  assert.deepStrictEqual(D.posAt(sc, v, 400000), v.at);
+  const before = D.posAt(sc, v, 280000);
+  assert.ok(before && Math.hypot(before[0] - v.at[0], before[1] - v.at[1], before[2] - v.at[2]) > 0.01);
+  assert.strictEqual(s50.h, 'bs'); assert.strictEqual(v.h, 'frig');
+  assert.strictEqual(s50.wk, 'laser'); assert.strictEqual(s52.wk, 'missile');
+  const a1 = D.posAt(sc, s50, 100000), a2 = D.posAt(sc, s50, 160000);
+  assert.ok(a1 && a2 && Math.hypot(a1[0] - a2[0], a1[1] - a2[1], a1[2] - a2[2]) > 0.5);   // it moves
+  const d = Math.hypot(a1[0] - v.at[0], a1[1] - v.at[1], a1[2] - v.at[2]);
+  assert.ok(Math.abs(d - s50.range) < 0.01);   // at its weapon range from the target
+  assert.ok(s52.tIn > 0 && D.posAt(sc, s52, 0) === null && D.posAt(sc, s52, 285000));   // first seen late: warps in
+});
+
+test('tackle and neuts become tethers, one per pair and kind while they keep going', () => {
+  const sc = D.scene({ start: 0, end: 60000, anchors: [],
+    kms: [km(1, 50000, 1, 61, 587, null)], pilots: [{ c: 60, side: 0, ship: 1 }],
+    ewar: [{ t: 1000, from: 60, to: 61, fx: 'scram' }, { t: 6000, from: 60, to: 61, fx: 'point' }, { t: 2000, from: 60, to: 61, fx: 'neut' },
+      { t: 3000, from: 60, to: 61, fx: 'nos' }, { t: 9000, from: 99, to: 61, fx: 'jam' }] });
+  assert.strictEqual(sc.ties.length, 2);
+  assert.deepStrictEqual(sc.ties.map((x) => x.fx).sort(), ['neut', 'scram']);
+  assert.strictEqual(sc.ties.find((x) => x.fx === 'scram').end, 6000);
+});
+
+test('hull classes from ship group names', () => {
+  assert.strictEqual(D.hullClass('Heavy Assault Cruiser'), 'cruiser');
+  assert.strictEqual(D.hullClass('Attack Battlecruiser'), 'bc');
+  assert.strictEqual(D.hullClass('Interdictor'), 'dest');
+  assert.strictEqual(D.hullClass('Heavy Interdiction Cruiser'), 'cruiser');
+  assert.strictEqual(D.hullClass('Stealth Bomber'), 'frig');
+  assert.strictEqual(D.hullClass('Lancer Dreadnought'), 'cap');
+  assert.strictEqual(D.hullClass('Titan'), 'titan');
+  assert.strictEqual(D.hullClass('Capsule'), 'pod');
+});

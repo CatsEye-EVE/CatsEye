@@ -4216,18 +4216,41 @@
     });
     return out;
   }
+  // tackle, jams and capacitor warfare from the same logs, for the 3D replay's tethers
+  function repEwar(st) {
+    var by = st.byName || {}, out = [], W = window.WCPvp, seen = {};
+    var id = function (s) { var p = W.who(s); return p.player ? by[String(p.name || '').toLowerCase()] : 0; };
+    (st.o.fights || []).forEach(function (f) {
+      var self = by[String(f.listener || '').toLowerCase()] || f.charId;
+      (f.events || []).forEach(function (e) {
+        if ((e.k !== 'cap' && e.k !== 'ewar') || !e.who || out.length > 20000 || !self) return;
+        var c = id(e.who);
+        if (c) out.push(e.dir === 'out' ? { t: e.t, from: self, to: c, fx: e.fx } : { t: e.t, from: c, to: self, fx: e.fx });
+      });
+      (f.seen || []).forEach(function (e) {
+        var a = id(e.from), b = id(e.to), k = e.t + ':' + a + ':' + b + ':' + e.fx;
+        if (a && b && !seen[k]) { seen[k] = 1; out.push({ t: e.t, from: a, to: b, fx: e.fx }); }
+      });
+    });
+    return out;
+  }
+  function repHull(id) {
+    var r = shipN && shipN[id], D = window.WC_SHIPS;
+    return r && D && D.g[r[1]] ? window.WCPvp3D.hullClass(D.g[r[1]][2]) : '';
+  }
   function repScene(key) {
     var st = rep[key];
     if (!st || !st.r || !st.r.kms.length || st.r3busy) return;
     st.r3busy = true; st.r3err = ''; renderPvp();
-    Promise.all([load3d(), repAnchors(st.o.sysId, st.r.kms)]).then(function (res) {
+    Promise.all([load3d(), repAnchors(st.o.sysId, st.r.kms), loadShips().then(null, function () { return null; })]).then(function (res) {
       var r = st.r, pilots = [];
       [0, 1].forEach(function (s) {
         r.sides[s].tiles.forEach(function (x) { if (!x.lost && x.c && pilots.length < 300) pilots.push({ c: x.c, side: s, ship: x.ship, shipName: x.shipName }); });
       });
-      var sc = window.WCPvp3D.scene({ start: st.o.start, end: st.o.end, kms: r.kms, pilots: pilots, anchors: res[1], fire: repFire(st) });
+      var sc = window.WCPvp3D.scene({ start: st.o.start, end: st.o.end, kms: r.kms, pilots: pilots, anchors: res[1], fire: repFire(st), ewar: repEwar(st), hull: repHull });
+      var api = repApi(), sides = [0, 1].map(function (k) { var g = r.sides[k].groups[0]; return g ? api.tick(g) || api.group(g) : ''; });
       st.r3busy = false; renderPvp();
-      window.WCPvp3D.open(document, repApi(), sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs });
+      window.WCPvp3D.open(document, api, sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs, sides: sides });
     }).then(null, function () { st.r3busy = false; st.r3err = t('r3.fail'); renderPvp(); });
   }
   // ---- sharing a report: a link that rebuilds it from zKillboard, or the report as a PNG ----
