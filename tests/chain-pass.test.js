@@ -58,7 +58,7 @@ test('the characters in a system: two columns, small pictures, a ship count line
   const css = read('app/map.css');
   assert.ok(/\.ch-here \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/.test(css));
   assert.ok(/\.ch-ship \{[^}]*width: 22px; height: 22px/.test(css));
-  assert.ok(/grid-template-columns: minmax\(0, 1fr\) 360px/.test(css), 'side panel a little wider');
+  assert.ok(/\.chain \{[^}]*grid-template-columns: 360px minmax\(0, 1fr\)/.test(css), 'side panel a little wider, on the left');
   const c = chain.shipCounts([{ ship: 1 }, { ship: 2 }, { ship: 2 }, { ship: 2 }, { ship: 1 }, { ship: 3 }]);
   assert.deepStrictEqual(c.map((x) => [x.ship, x.n]), [[2, 3], [1, 2], [3, 1]]);
 });
