@@ -63,3 +63,11 @@ test('the system panel has a basics tab and a right-now tab, and the room gets w
   assert.ok(/images\.evetech\.net\/types\/' \+ \(\+id\) \+ '\/render/.test(src), 'ship picture');
   assert.ok(/typeName: function \(id\) \{ loadShips\(\); return typeName\(id\); \}/.test(read('app/map.js')));
 });
+
+test('100 % on the zoom label is the size that used to read 68 %', () => {
+  assert.strictEqual(chain.Z_BASE, 0.68);
+  assert.strictEqual(chain.zoomPct(0.68), 100);
+  assert.strictEqual(chain.zoomPct(1), 147);          // a zoom saved before keeps its look and gets the new number
+  assert.ok(chain.Z_MIN < chain.Z_BASE && chain.Z_BASE < chain.Z_MAX);
+  assert.ok(/narrow\(\) \? 0\.8 : Z_BASE/.test(read('app/chain.js')), 'a new desktop starts at the new 100 %');
+});

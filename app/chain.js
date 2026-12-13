@@ -19,6 +19,7 @@
   var LOD1 = 0.85, LOD2 = 0.65;   // zoomed out below these: the second line keeps only its marks, then goes
   var POLL_MS = 10000, GAP_MS = 75000, KILLS_MS = 600000, MAX_NODES = 300, MAX_SIGS = 120;
   var SHARE_MS = 45000, SHARE_MAX = 120000, HERE_MS = 135000, HERE_MAX = 30, TOMB_MS = 48 * 3600000, Z_MIN = 0.4, Z_MAX = 1.6;
+  var Z_BASE = 0.68;   // the scale shown as 100 %: systems at the size people found right; zoom itself stays the real scale
   var EOL_MS = 4 * 3600000, EOL2_MS = 3600000, LIFE_DEF_H = 48, LIFE_GRACE_MS = 3600000;
   var TAGS = ['b', 'g', 'y', 'r', 'p'];   // colour marks: blue safe, green friendly, yellow caution, red danger, violet other
   var CAPSULES = { 670: 1, 33328: 1 };
@@ -152,7 +153,7 @@
   // ---------- state ----------
   var api = null, built = false, shown = false, wh = null, whReq = null, whById = {}, whTypes = {};
   var ch = { n: [], l: [], g: {} };
-  var sel = null, connectFrom = 0, drag = null, pan = null, lastRight = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = 1, worldW = 0, worldH = 0;
+  var sel = null, connectFrom = 0, drag = null, pan = null, lastRight = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = Z_BASE, worldW = 0, worldH = 0;
   var multi = [], box = null, spaceDown = false, undos = [], tickTimer = 0;   // multi: systems picked together (two or more)
   var share = { on: false, timer: 0, beat: 0, seen: {}, wait: {}, offer: '' };
   var others = {}, lastWhere = '', panelTab = 'base';   // others: room members' characters by member, {who, at, w: [{i, n, s, t}]}
@@ -1331,8 +1332,9 @@
     bd.classList.toggle('lod1', zoom < LOD1 && zoom >= LOD2);
     bd.classList.toggle('lod2', zoom < LOD2);
     z.style.width = Math.ceil(worldW * zoom) + 'px'; z.style.height = Math.ceil(worldH * zoom) + 'px';
-    $('chZoomV').textContent = Math.round(zoom * 100) + '%';
+    $('chZoomV').textContent = zoomPct(zoom) + '%';
   }
+  function zoomPct(z) { return Math.round(z / Z_BASE * 100); }
   // keep world point (wx, wy) under board point (ax, ay)
   function setZoomAt(z, wx, wy, ax, ay) {
     var b = $('chBoard');
@@ -1696,7 +1698,7 @@
     api = opt;
     autoOn = api.load('chainAuto', true) !== false;
     var z = +api.load('chainZoom', 0);
-    zoom = z >= Z_MIN && z <= Z_MAX ? z : narrow() ? 0.8 : 1;
+    zoom = z >= Z_MIN && z <= Z_MAX ? z : narrow() ? 0.8 : Z_BASE;
     ch = load();
     undos = trimUndos(api.load('chainUndo', []), now());
     panelTab = api.load('chainTab', 'base') === 'now' ? 'now' : 'base';
@@ -1738,6 +1740,7 @@
     cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
     mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
+    zoomPct: zoomPct, Z_BASE: Z_BASE, Z_MIN: Z_MIN, Z_MAX: Z_MAX,
     NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCChain;
