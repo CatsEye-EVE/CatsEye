@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.15.1",
+   "id": "patch-3.15.2",
    "title": {
-    "ko": "Cat's Eye 3.15.1 · 3D 전투 재생과 리포트 공유",
-    "en": "Cat's Eye 3.15.1 · 3D fight replay and report sharing",
-    "ru": "Cat's Eye 3.15.1 · 3D-повтор боя и обмен отчётами",
-    "ja": "Cat's Eye 3.15.1 · 3D戦闘再生とレポート共有",
-    "de": "Cat's Eye 3.15.1 · 3D-Kampfwiedergabe und Berichte teilen",
-    "es": "Cat's Eye 3.15.1 · Repetición 3D y compartir informes",
-    "fr": "Cat's Eye 3.15.1 · Replay 3D et partage des rapports"
+    "ko": "Cat's Eye 3.15.2 · 로그로 본 교전과 전투 알림",
+    "en": "Cat's Eye 3.15.2 · The fight from your logs, and fight alerts",
+    "ru": "Cat's Eye 3.15.2 · Бой по логам и оповещения о боях",
+    "ja": "Cat's Eye 3.15.2 · ログで見る交戦と戦闘通知",
+    "de": "Cat's Eye 3.15.2 · Der Kampf aus deinen Logs und Kampfmeldungen",
+    "es": "Cat's Eye 3.15.2 · El combate según tus registros y avisos de combate",
+    "fr": "Cat's Eye 3.15.2 · Le combat d’après vos logs et alertes de combat"
    },
    "text": {
-    "ko": "· 3D 전투 재생: 터진 배를 킬메일 좌표에 놓고 미사일·터렛·드론 발사를 시간 순서대로 보여 줍니다\n· 전투 리포트: 로그 속 캐릭터로 zKillboard를 찾아 웜홀 J 성계도 잡고, 이미지나 링크로 공유할 수 있습니다\n· 같은 시간에 싸운 여러 캐릭터 로그를 한 플릿으로 묶고, 램펀트 드론 같은 NPC는 유저로 세지 않습니다",
-    "en": "· 3D fight replay: wrecks at their killmail coordinates, with missiles, turrets and drones firing in time order\n· Fight report: finds zKillboard records by the characters in your logs, wormhole systems included, and can be shared as an image or link\n· Logs from several characters fighting at the same time join one fleet, and NPCs like rogue drones no longer count as players",
-    "ru": "· 3D-повтор боя: обломки по координатам киллмейлов, ракеты, турели и дроны стреляют по ходу боя\n· Отчёт о бое: ищет записи zKillboard по персонажам из логов, включая системы вормхолов; можно поделиться картинкой или ссылкой\n· Логи нескольких персонажей, бившихся в одно время, собираются в один флот, а NPC вроде роуг-дронов больше не считаются игроками",
-    "ja": "· 3D戦闘再生: 撃沈艦をキルメール座標に置き、ミサイル・タレット・ドローンの発射を時系列で再生します\n· 戦闘レポート: ログのキャラクターでzKillboardを検索し、ワームホールのJ星系も見つけます。画像やリンクで共有できます\n· 同じ時間に戦った複数キャラのログを1つのフリートにまとめ、ローグドローンなどのNPCをプレイヤーとして数えなくなりました",
-    "de": "· 3D-Kampfwiedergabe: Wracks an ihren Killmail-Koordinaten, Raketen, Geschütze und Drohnen feuern in zeitlicher Reihenfolge\n· Kampfbericht: sucht zKillboard über die Charaktere in den Logs, auch in Wurmloch-Systemen, und lässt sich als Bild oder Link teilen\n· Logs mehrerer Charaktere aus derselben Zeit werden zu einer Flotte, NPCs wie Rogue Drones zählen nicht mehr als Spieler",
-    "es": "· Repetición 3D: los restos en las coordenadas de su killmail, con misiles, torretas y drones disparando en orden\n· Informe del combate: busca en zKillboard por los personajes de tus registros, también en sistemas de agujero de gusano, y se puede compartir como imagen o enlace\n· Los registros de varios personajes que lucharon a la vez se unen en una flota, y los NPC como los drones rebeldes ya no cuentan como jugadores",
-    "fr": "· Replay 3D : épaves aux coordonnées de leur killmail, missiles, tourelles et drones qui tirent dans l’ordre\n· Rapport de combat : cherche sur zKillboard par les personnages de vos logs, systèmes de trou de ver compris, et se partage en image ou en lien\n· Les logs de plusieurs personnages au même moment forment une seule flotte, et les PNJ comme les drones renégats ne comptent plus comme joueurs"
+    "ko": "· 전투 리포트: 뉴트·스크램 같은 전자전, 누가 무엇을 쐈는지, 언제 들어오고 빠졌는지를 로그로 보여 줍니다\n· 큰 전투 알림을 누르면 그 전투로 바로 가고, 알림과 지도에 양쪽 주력 세력 티커가 나옵니다\n· 3D 재생을 새로 만들었고, 리포트에 효율·BR 링크·떨어진 룻을 넣었습니다",
+    "en": "· Fight report: neuts, scrams and other EWAR, who fired what, and when each ship came and went, from your logs\n· A click on a big-fight alert opens that fight, and alerts and the map name both sides by their main group’s ticker\n· A new 3D replay, plus efficiency, BR links and dropped loot in the report",
+    "ru": "· Отчёт о бое: нейтрализаторы, скрамблеры и прочий РЭБ, кто чем стрелял, кто когда пришёл и ушёл, по вашим логам\n· Нажатие на оповещение о крупном бое открывает этот бой, а в оповещениях и на карте стороны названы тикером главной группы\n· Новый 3D-повтор, а в отчёте эффективность, ссылки на BR и выпавший лут",
+    "ja": "· 戦闘レポート: ニュートやスクラムなどの電子戦、誰が何を撃ったか、いつ入っていつ抜けたかをログから表示します\n· 大規模戦闘の通知を押すとその戦闘へ移動し、通知とマップに両陣営の主力勢力ティッカーが出ます\n· 3D再生を作り直し、レポートに効率・BRリンク・ドロップしたルートを追加しました",
+    "de": "· Kampfbericht: Neuts, Scrams und andere EWAR, wer was abgefeuert hat und wann jedes Schiff kam und ging, aus deinen Logs\n· Ein Klick auf eine Meldung zu einem großen Kampf öffnet diesen Kampf, Meldungen und Karte nennen beide Seiten mit dem Ticker ihrer größten Gruppe\n· Neue 3D-Wiedergabe, dazu Effizienz, BR-Links und gedroppter Loot im Bericht",
+    "es": "· Informe del combate: neuts, scrams y otra guerra electrónica, quién disparó qué y cuándo llegó y se fue cada nave, según tus registros\n· Al pulsar un aviso de combate grande se abre ese combate, y los avisos y el mapa nombran cada bando por el ticker de su grupo principal\n· Nueva repetición 3D, y en el informe eficiencia, enlaces a BR y el botín soltado",
+    "fr": "· Rapport de combat : neuts, scrams et autre guerre électronique, qui a tiré quoi, quand chaque vaisseau est arrivé et parti, d’après vos logs\n· Un clic sur une alerte de gros combat ouvre ce combat, et les alertes et la carte nomment chaque camp par le ticker de son groupe principal\n· Nouveau replay 3D, et dans le rapport l’efficacité, les liens BR et le butin tombé"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.1"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.2"
   }
  ],
  "report": {
