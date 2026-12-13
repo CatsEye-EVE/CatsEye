@@ -5159,6 +5159,7 @@
       },
       gate: function (a, b) { var i = byId[a], j = byId[b]; return i != null && j != null && adj[i].indexOf(j) >= 0; },
       jumps: jumpsBetween,
+      typeName: function (id) { loadShips(); return typeName(id); },
       hullGroup: function (id) {
         var r = shipN && shipN[id], D = window.WC_SHIPS;
         if (!shipN) loadShips();

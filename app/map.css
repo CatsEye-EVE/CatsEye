@@ -2008,6 +2008,17 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .ch-keys i { font-style: normal; color: var(--muted); font-size: calc(11px * var(--fz)); }
 .ch-k { display: inline-block; padding: 1px 6px; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 4px; background: var(--win); color: var(--ink); font-size: calc(11.5px * var(--fz)); font-weight: 600; line-height: 1.45; }
 .ch-ctl li > span:last-child { color: var(--text); font-size: calc(12.5px * var(--fz)); line-height: 1.35; }
+.ch-tabs { display: flex; gap: 2px; margin: 6px 0 8px; border-bottom: 1px solid var(--line2); }
+.ch-tabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); padding: 5px 6px; font-size: calc(12.5px * var(--fz)); cursor: pointer; }
+.ch-tabs button:hover { color: var(--text); }
+.ch-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.ch-tab-n { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--good); color: #000; font-size: calc(10.5px * var(--fz)); font-variant-numeric: tabular-nums; }
+.ch-here { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.ch-here li { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border: 1px solid var(--line-soft); background: var(--raised); }
+.ch-here li > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.ch-here b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-ship { flex: none; width: 32px; height: 32px; border-radius: 3px; background: var(--win); object-fit: cover; }
+.ch-me.ch-room { color: var(--accent); }
 .ch-p-head { display: flex; align-items: center; gap: 7px; padding-right: 28px; }
 .ch-info { margin: 0; font-size: calc(12.5px * var(--fz)); color: var(--text); line-height: 1.5; }
 .ch-f { display: flex; flex-direction: column; gap: 3px; font-size: calc(12px * var(--fz)); color: var(--muted); }

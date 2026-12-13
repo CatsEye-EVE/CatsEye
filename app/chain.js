@@ -18,7 +18,7 @@
   var UNDO_MAX = 10, UNDO_AGE = 48 * 3600 * 1000, UNDO_CHARS = 1500000;   // undo steps kept: count, age, stored size
   var LOD1 = 0.85, LOD2 = 0.65;   // zoomed out below these: the second line keeps only its marks, then goes
   var POLL_MS = 10000, GAP_MS = 75000, KILLS_MS = 600000, MAX_NODES = 300, MAX_SIGS = 120;
-  var SHARE_MS = 45000, SHARE_MAX = 120000, TOMB_MS = 48 * 3600000, Z_MIN = 0.4, Z_MAX = 1.6;
+  var SHARE_MS = 45000, SHARE_MAX = 120000, HERE_MS = 135000, HERE_MAX = 30, TOMB_MS = 48 * 3600000, Z_MIN = 0.4, Z_MAX = 1.6;
   var EOL_MS = 4 * 3600000, EOL2_MS = 3600000, LIFE_DEF_H = 48, LIFE_GRACE_MS = 3600000;
   var TAGS = ['b', 'g', 'y', 'r', 'p'];   // colour marks: blue safe, green friendly, yellow caution, red danger, violet other
   var CAPSULES = { 670: 1, 33328: 1 };
@@ -155,6 +155,7 @@
   var sel = null, connectFrom = 0, drag = null, pan = null, lastRight = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = 1, worldW = 0, worldH = 0;
   var multi = [], box = null, spaceDown = false, undos = [], tickTimer = 0;   // multi: systems picked together (two or more)
   var share = { on: false, timer: 0, beat: 0, seen: {}, wait: {}, offer: '' };
+  var others = {}, lastWhere = '', panelTab = 'base';   // others: room members' characters by member, {who, at, w: [{i, n, s, t}]}
   var chars = {}, pollTimer = 0, autoOn = true, kills = { at: 0, k: {}, j: {} }, killReq = null;
   var subs = [];
 
@@ -369,12 +370,52 @@
     var fx = effectId(id);
     return fx ? '<div class="ch-fxh"><i class="ch-fx fx-' + fx + '"></i><b>' + esc(effectName(id)) + '</b>' + badge(id) + '</div>' + fxTable(id) : '';
   }
-  // my characters in a system: the one picked in the login window first, the rest as "+N" with every name on hover
-  function charsHtml(me) {
-    var A = sso(), cur = A && A.current ? A.current() : null;
-    var list = me.slice().sort(function (a, b) { return (cur && b.id === cur.id) - (cur && a.id === cur.id) || String(a.name).localeCompare(String(b.name)); });
-    return '<span class="ch-who" title="' + esc(list.map(function (c) { return c.name; }).join('\n')) + '">' + esc(list[0].name) +
-      (list.length > 1 ? ' <span class="ch-dim">' + esc(api.t('ch.more', list.length - 1)) + '</span>' : '') + '</span>';
+  // a whole number that can be an EVE id
+  function isId(x) { return typeof x === 'number' && x > 0 && x < 1e10 && Math.floor(x) === x; }
+  // a room member's characters from their message: [{i: character, n: name, s: system, t: ship type}], checked and capped
+  function cleanWhere(w) {
+    if (!Array.isArray(w)) return null;
+    var out = [], seen = {};
+    w.slice(0, HERE_MAX).forEach(function (c) {
+      if (!c || !isId(c.i) || !isId(c.s) || seen[c.i]) return;
+      seen[c.i] = 1;
+      out.push({ i: c.i, n: String(c.n || '').replace(/[\u0000-\u001f]/g, '').slice(0, 40) || '?', s: c.s, t: isId(c.t) ? c.t : 0 });
+    });
+    return out;
+  }
+  // everyone seen in one system: my own online characters first, then what room members sent in the last HERE_MS
+  function hereList(mine, room, sys, at) {
+    var out = [], seen = {};
+    mine.forEach(function (c) {
+      if (!c.online || c.sys !== sys || seen[c.id]) return;
+      seen[c.id] = 1;
+      out.push({ id: +c.id, name: c.name, ship: c.ship || 0, mine: true, who: '' });
+    });
+    Object.keys(room).forEach(function (u) {
+      var r = room[u];
+      if (!r || at - r.at > HERE_MS) return;
+      r.w.forEach(function (c) {
+        if (c.s !== sys || seen[c.i]) return;
+        seen[c.i] = 1;
+        out.push({ id: c.i, name: c.n, ship: c.t, mine: false, who: r.who });
+      });
+    });
+    return out;
+  }
+  function shipName(id) { return !id ? '' : api.typeName ? api.typeName(id) : '#' + id; }
+  function shipPic(id) { return id ? '<img class="ch-ship" src="https://images.evetech.net/types/' + (+id) + '/render?size=64" width="32" height="32" alt="" loading="lazy">' : '<span class="ch-ship"></span>'; }
+  // the characters in a system with their ships: the one picked in the login window first, then the rest of mine, then the room's
+  function hereHtml(list) {
+    var t = api.t, A = sso(), cur = A && A.current ? A.current() : null;
+    if (!list.length) return '<p class="note">' + esc(t('ch.noOne')) + (share.on ? '' : ' ' + esc(t('ch.hereHint'))) + '</p>';
+    list = list.slice().sort(function (a, b) {
+      return (b.mine - a.mine) || (cur && b.id === +cur.id) - (cur && a.id === +cur.id) || String(a.name).localeCompare(String(b.name));
+    });
+    return '<ul class="ch-here">' + list.map(function (c) {
+      var sh = shipName(c.ship);
+      return '<li' + (c.who ? ' title="' + esc(t('ch.fromRoom', c.who)) + '"' : '') + '>' + shipPic(c.ship) + '<span><b>' + esc(c.name) + '</b>' +
+        '<span class="ch-dim">' + esc(sh || '?') + (c.who ? ' · ' + esc(c.who) : '') + '</span></span></li>';
+    }).join('') + '</ul>' + (share.on ? '' : '<p class="note">' + esc(t('ch.hereHint')) + '</p>');
   }
   function badge(id) { var c = clsOf(id); return '<b class="ch-cls ch-' + c.c + '"' + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + '>' + esc(c.b) + '</b>'; }
   function loadWh() {
@@ -493,6 +534,7 @@
     Object.keys(chars).forEach(function (id) { if (!list.some(function (c) { return String(c.id) === id; })) delete chars[id]; });
     Promise.all(list.map(function (c) { return pollChar(A, c); })).then(function () {
       if (expire()) store();
+      shareWhere();
       renderBar(); if (shown) render();
     }, function () {}).then(function () { pollTimer = setTimeout(poll, POLL_MS); });
   }
@@ -526,8 +568,19 @@
     }
     if (changed) store();
   }
-  function charsAt(id) {
-    return Object.keys(chars).map(function (k) { return chars[k]; }).filter(function (c) { return c.online && c.sys === id; });
+  function charsAt(id) { return hereList(Object.keys(chars).map(function (k) { return chars[k]; }), others, id, now()); }
+  // my online characters for the room: where they are and what they fly
+  function myWhere() {
+    return Object.keys(chars).map(function (k) { return chars[k]; }).filter(function (c) { return c.online && c.sys; })
+      .slice(0, HERE_MAX).map(function (c) { return { i: +c.id, n: String(c.name || ''), s: c.sys, t: c.ship || 0 }; });
+  }
+  // a move or a ship change goes to the room at once, in a small message an older Cat's Eye ignores
+  function shareWhere() {
+    if (!share.on || !roomLive()) return;
+    var w = myWhere(), key = JSON.stringify(w);
+    if (key === lastWhere) return;
+    lastWhere = key;
+    roomApi().roomSend({ v: 1, w: w });
   }
 
   // ---------- kills and jumps in the last hour (ESI, public) ----------
@@ -556,7 +609,7 @@
     return m < 60 ? api.t('ch.min', m) : api.t('ch.hm', Math.floor(m / 60), m % 60);
   }
   function nodeHtml(n) {
-    var me = charsAt(n.s), k = kills.k[n.s], kn = k ? k[0] + k[1] : 0, eff = effectName(n.s), kin = isJ(n.s) ? null : api.sysInfo(n.s);
+    var all = charsAt(n.s), me = all.filter(function (c) { return c.mine; }), k = kills.k[n.s], kn = k ? k[0] + k[1] : 0, eff = effectName(n.s), kin = isJ(n.s) ? null : api.sysInfo(n.s);
     var on = sel && sel.k === 'n' && sel.id === n.s;
     var fx = effectId(n.s);
     var sub = [n.k ? '<span class="ch-real">' + esc(sysName(n.s)) + '</span>' : '',
@@ -564,7 +617,7 @@
     var marks = (staticsOf(n.s).length ? '<span class="ch-sts">' + staticBadges(n.s) + '</span>' : '') +
       (n.h ? '<span class="ch-home" title="' + esc(api.t('ch.home')) + '">' + ICON.home + '</span>' : '') +
       (n.lk ? '<span class="ch-lock" title="' + esc(api.t('ch.lock')) + '">' + ICON.lock + '</span>' : '') +
-      (me.length ? '<span class="ch-me" title="' + esc(me.map(function (c) { return c.name; }).join('\n')) + '">' + ICON.me + me.length + '</span>' : '') +
+      (all.length ? '<span class="ch-me' + (me.length ? '' : ' ch-room') + '" title="' + esc(all.map(function (c) { return c.name + (c.ship ? ' · ' + shipName(c.ship) : ''); }).join('\n')) + '">' + ICON.me + all.length + '</span>' : '') +
       (kn ? '<span class="ch-kill" title="' + esc(api.t('ch.kills1h', k[0], k[1], k[2])) + '">' + ICON.kill + kn + '</span>' : '');
     return '<div class="ch-node' + (on ? ' on' : '') + (connectFrom === n.s ? ' from' : '') + (me.length ? ' here' : '') + (n.h ? ' home' : '') + (n.lk ? ' locked' : '') +
       (n.c ? ' tg-' + n.c : '') + (multi.indexOf(n.s) >= 0 ? ' pick' : '') +
@@ -775,20 +828,29 @@
         esc(t('ch.whN', x.n) + (hj ? ' · ' + t('ch.jumpsTo', sysName(hj.h), hj.n) : '')) + '</span></button></li>';
     }).join('') + '</ul>';
   }
+  // a system's panel in two tabs: what you keep about it (marks, names, notes, links, signatures) and what is going on there now
   function nodePanel(n) {
-    var t = api.t, id = n.s, me = charsAt(id), k = kills.k[id], j = kills.j[id], eff = effectName(id), kin = api.sysInfo(id);
-    var info = [];
-    if (eff && !fxRows(id).length) info.push(esc(t('ch.effect') + ': ' + eff));
-    if (kin && kin.region) info.push(esc(kin.region));
-    info.push(esc(t('ch.kills1h', k ? k[0] : 0, k ? k[1] : 0, k ? k[2] : 0) + (isJ(id) ? '' : ' · ' + t('ch.jumps1h', j || 0))));
-    if (me.length) info.push(esc(t('ch.chars')) + ': ' + charsHtml(me));
-    var av = api.assets ? api.assets(id) : '';
-    if (av) info.push(esc(t('ch.assets', av)));
-    var ls = linksOf(id);
-    return '<div class="ch-p-head">' + badge(id) + (effectId(id) ? '<i class="ch-fx fx-' + effectId(id) + '"></i>' : '') + '<h3>' + esc(label(id)) +
+    var t = api.t, id = n.s, here = charsAt(id), k = kills.k[id], j = kills.j[id], eff = effectName(id), kin = api.sysInfo(id);
+    var ls = linksOf(id), tab = panelTab === 'now' ? 'now' : 'base';
+    var head = '<div class="ch-p-head">' + badge(id) + (effectId(id) ? '<i class="ch-fx fx-' + effectId(id) + '"></i>' : '') + '<h3>' + esc(label(id)) +
       (n.k ? ' <small class="ch-dim">' + esc(sysName(id)) + '</small>' : '') + '</h3></div>' +
-      (fxRows(id).length ? '<div class="ch-fxbox">' + fxTip(id) + '</div>' : '') +
-      '<p class="ch-info">' + info.join('<br>') + '</p>' +
+      '<div class="ch-tabs" role="tablist">' +
+      '<button type="button" role="tab" data-tab="base" aria-selected="' + (tab === 'base') + '">' + esc(t('ch.tabBase')) + '</button>' +
+      '<button type="button" role="tab" data-tab="now" aria-selected="' + (tab === 'now') + '">' + esc(t('ch.tabNow')) +
+      (here.length ? ' <span class="ch-tab-n">' + here.length + '</span>' : '') + '</button></div>';
+    if (tab === 'now') {
+      var info = [];
+      if (eff && !fxRows(id).length) info.push(esc(t('ch.effect') + ': ' + eff));
+      if (kin && kin.region) info.push(esc(kin.region));
+      info.push(esc(t('ch.kills1h', k ? k[0] : 0, k ? k[1] : 0, k ? k[2] : 0) + (isJ(id) ? '' : ' · ' + t('ch.jumps1h', j || 0))));
+      var av = api.assets ? api.assets(id) : '';
+      if (av) info.push(esc(t('ch.assets', av)));
+      return head + '<h4>' + esc(t('ch.chars')) + '</h4>' + hereHtml(here) +
+        '<p class="ch-info">' + info.join('<br>') + '</p>' +
+        (fxRows(id).length ? '<div class="ch-fxbox">' + fxTip(id) + '</div>' : '') +
+        hubsHtml(id);
+    }
+    return head +
       '<div class="actions">' + (isJ(id) ? '' : '<button type="button" data-act="map">' + esc(t('ch.onMap')) + '</button>') +
       '<button type="button" data-act="home" aria-pressed="' + !!n.h + '"' + (n.h ? ' class="on"' : '') + '>' + esc(t('ch.home')) + '</button>' +
       '<button type="button" data-act="lock" aria-pressed="' + !!n.lk + '"' + (n.lk ? ' class="on"' : '') + ' title="' + esc(t('ch.lockTip')) + '">' + esc(t(n.lk ? 'ch.unlock' : 'ch.lock')) + '</button>' +
@@ -802,7 +864,6 @@
           esc([w.jump ? t('ch.jumpMass') + ' ' + fmtMass(w.jump) : '', w.life ? t('ch.life', w.life) : ''].filter(Boolean).join(' · ')) + '</span></li>';
       }).join('') + '</ul>' : '') +
       '<label class="ch-f"><span>' + esc(t(staticsOf(id).length ? 'ch.note' : 'ch.statics')) + '</span><input id="chSt" maxlength="40" value="' + esc(n.st) + '" placeholder="' + esc(t(staticsOf(id).length ? 'ch.notePh' : 'ch.staticsPh')) + '" autocomplete="off"></label>' +
-      hubsHtml(id) +
       (ls.length ? '<h4>' + esc(t('ch.links')) + '</h4><ul class="ch-ll">' + ls.map(function (l) {
         var o = other(l, id);
         return '<li><button type="button" data-sel-l="' + esc(l.id) + '">' + badge(o) + '<span>' + esc(label(o)) + '</span><span class="ch-dim">' + esc(linkLabel(l)) + '</span></button></li>';
@@ -1481,8 +1542,9 @@
     });
     var side = $('chSide');
     side.addEventListener('click', function (e) {
-      var x = e.target.closest('[data-act],[data-sel-l],[data-sel-n],[data-delsig],[data-ws],[data-m],[data-el],[data-tag]');
+      var x = e.target.closest('[data-act],[data-sel-l],[data-sel-n],[data-delsig],[data-ws],[data-m],[data-el],[data-tag],[data-tab]');
       if (!x) return;
+      if (x.dataset.tab) { panelTab = x.dataset.tab === 'now' ? 'now' : 'base'; api.save('chainTab', panelTab); renderSide(); return; }
       if (x.dataset.tag) { setTag(multi.length > 1 ? { k: 'm' } : sel, x.dataset.tag); return; }
       if (x.dataset.selL) { select({ k: 'l', id: x.dataset.selL }); return; }
       if (x.dataset.selN) { select({ k: 'n', id: +x.dataset.selN }); scrollTo(+x.dataset.selN); return; }
@@ -1546,13 +1608,16 @@
   function snapshot() {
     var s = { v: 1, n: ch.n, l: ch.l, g: ch.g, gt: ch.gt, d: ch.d };
     if (JSON.stringify(s).length > SHARE_MAX) s = { v: 1, n: ch.n, l: ch.l, g: {}, gt: {}, d: ch.d };
-    return JSON.stringify(s).length > SHARE_MAX ? null : s;
+    if (JSON.stringify(s).length > SHARE_MAX) return null;
+    s.w = myWhere();
+    return s;
   }
   function shareNow() {
     clearTimeout(share.timer);
     if (!share.on || !roomLive()) return;
     var s = snapshot();
-    if (!s) { say(api.t('ch.shareBig')); return; }
+    lastWhere = JSON.stringify(myWhere());
+    if (!s) { roomApi().roomSend({ v: 1, w: myWhere() }); say(api.t('ch.shareBig')); return; }
     roomApi().roomSend(s);
   }
   function shareSoon() { if (share.on) { clearTimeout(share.timer); share.timer = setTimeout(shareNow, 1200); } }
@@ -1573,8 +1638,13 @@
     say(api.t('ch.shareGot', who, r.n.length));
   }
   function onRoomChain(c, who, u) {
+    var w = cleanWhere(c && c.w), at = now();
+    if (w && share.on) {
+      others[u] = { who: String(who || '?'), at: at, w: w };
+      Object.keys(others).forEach(function (k) { if (at - others[k].at > HERE_MS) delete others[k]; });
+    }
     var r = clean(c);
-    if (!r) return;
+    if (!r) { if (w && share.on && shown) render(); return; }
     if (!share.on) { share.wait[u] = { r: r, who: who }; share.offer = who; renderBar(); return; }
     var fresh = !share.seen[u];
     share.seen[u] = 1;
@@ -1591,7 +1661,7 @@
     share.beat = setInterval(shareNow, SHARE_MS);
     renderBar();
   }
-  function stopShare() { share.on = false; clearInterval(share.beat); clearTimeout(share.timer); share.wait = {}; share.offer = ''; }
+  function stopShare() { others = {}; lastWhere = ''; share.on = false; clearInterval(share.beat); clearTimeout(share.timer); share.wait = {}; share.offer = ''; }
 
   function setLang() {
     if (!built) return;
@@ -1621,7 +1691,7 @@
 
   // opt: {t, lang, nameLang, load, save, loadScript, nav, sizeName(z), sso() -> WCSSO|null,
   //   sysInfo(id) -> {name, cls: 'H'|'L'|'N', poch, region}|null for k-space, search(q, n) -> [systemId],
-  //   gate(a, b) -> stargate between two k-space systems, jumps(a, b) -> gate jumps or null, hullGroup(typeId) -> group id or 0, goSys(id)}
+  //   gate(a, b) -> stargate between two k-space systems, jumps(a, b) -> gate jumps or null, hullGroup(typeId) -> group id or 0, typeName(typeId) -> ship name, goSys(id)}
   function init(opt) {
     api = opt;
     autoOn = api.load('chainAuto', true) !== false;
@@ -1629,6 +1699,7 @@
     zoom = z >= Z_MIN && z <= Z_MAX ? z : narrow() ? 0.8 : 1;
     ch = load();
     undos = trimUndos(api.load('chainUndo', []), now());
+    panelTab = api.load('chainTab', 'base') === 'now' ? 'now' : 'base';
     last = sigsOf(ch);
     if (root.WCDraw && root.WCDraw.onRoomMsg) {
       root.WCDraw.onRoomMsg(onRoomChain);
@@ -1664,6 +1735,7 @@
     nick: function (id) { var n = node(+id); return n && n.k ? n.k : ''; },
     label: function (id) { return label(+id); },
     // pure helpers for the tests
+    cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
     mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
