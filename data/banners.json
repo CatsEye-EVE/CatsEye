@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.14.0",
+   "id": "patch-3.15.0",
    "title": {
-    "ko": "Cat's Eye 3.14.0 · 전투 분석을 새로 만들었습니다",
-    "en": "Cat's Eye 3.14.0 · Fight analysis, rebuilt",
-    "ru": "Cat's Eye 3.14.0 · Новый разбор боя",
-    "ja": "Cat's Eye 3.14.0 · 戦闘分析を作り直しました",
-    "de": "Cat's Eye 3.14.0 · Kampfanalyse neu gebaut",
-    "es": "Cat's Eye 3.14.0 · Análisis de combate renovado",
-    "fr": "Cat's Eye 3.14.0 · Analyse de combat refaite"
+    "ko": "Cat's Eye 3.15.0 · 전투 리포트와 브리핑 재생",
+    "en": "Cat's Eye 3.15.0 · Fight report and briefing",
+    "ru": "Cat's Eye 3.15.0 · Отчёт о бое и брифинг",
+    "ja": "Cat's Eye 3.15.0 · 戦闘レポートとブリーフィング",
+    "de": "Cat's Eye 3.15.0 · Kampfbericht und Briefing",
+    "es": "Cat's Eye 3.15.0 · Informe del combate y resumen",
+    "fr": "Cat's Eye 3.15.0 · Rapport de combat et briefing"
    },
    "text": {
-    "ko": "· 전투 분석: 그래프로 보기, 여러 캐릭터 로그를 플릿 전투로 묶기, 누가 누구를 스크램·포인트로 잡았는지\n· 웜홀 참고표: 효과, 스태틱, 질량, 점프 거리를 유틸리티 탭에서 바로 확인\n· 퍽치기 위험도: 오버히트·임플란트 반영, 판정 7단계, 콩코드 도착 시간",
-    "en": "· Fight analysis: charts, logs from several characters grouped into one fleet fight, who scrammed or pointed whom\n· Wormhole reference: effects, statics, mass and jump range in the utility tab\n· Gank check: overheat and implants, a 7-step verdict, CONCORD arrival time",
-    "ru": "· Разбор боя: графики, логи нескольких персонажей собираются в один флотский бой, кто кого держал скрамблером или дизраптором\n· Справка по вормхолам: эффекты, статики, масса и дальность прыжка во вкладке утилит\n· Риск ганка: перегрев и импланты, вердикт в 7 ступеней, время прибытия CONCORD",
-    "ja": "· 戦闘分析: グラフ表示、複数キャラのログをフリート戦闘としてまとめる、誰が誰をスクラム・ポイントしたか\n· ワームホール早見表: 効果、スタティック、質量、ジャンプ距離をユーティリティタブで確認\n· ガンク危険度: オーバーヒート・インプラント反映、7段階判定、CONCORD到着時間",
-    "de": "· Kampfanalyse: Diagramme, Logs mehrerer Charaktere als ein Flottenkampf, wer wen gescrammt oder gepointet hat\n· Wurmloch-Referenz: Effekte, Statics, Masse und Sprungreichweite im Werkzeug-Tab\n· Gank-Risiko: Überhitzen und Implantate, Urteil in 7 Stufen, Ankunftszeit von CONCORD",
-    "es": "· Análisis de combate: gráficos, registros de varios personajes agrupados en una pelea de flota, quién inmovilizó a quién\n· Referencia de agujeros de gusano: efectos, estáticos, masa y alcance de salto en la pestaña de utilidades\n· Riesgo de gankeo: sobrecalentamiento e implantes, veredicto en 7 niveles, tiempo de llegada de CONCORD",
-    "fr": "· Analyse de combat : graphiques, logs de plusieurs personnages regroupés en un combat de flotte, qui a scrammé ou pointé qui\n· Référence des trous de ver : effets, statiques, masse et portée de saut dans l’onglet utilitaires\n· Risque de gank : surchauffe et implants, verdict en 7 niveaux, délai d’arrivée de CONCORD"
+    "ko": "· 전투 리포트: zKillboard 킬메일로 양쪽 손실을 비교하고, 브리핑 재생으로 장면을 차례로 보여 줍니다\n· 화면 정리: 좁은 화면의 상단 바, 지도 왼쪽 버튼 겹침 수정, 위쪽 탭 옆 내 자산 바로가기\n· 보안 강화: 업데이트 파일 서명 확인, 잠금 방 입장 방식 변경(3.14.0 이하와는 잠금 방을 같이 쓸 수 없습니다)",
+    "en": "· Fight report: compares both sides’ losses from zKillboard killmails, and the briefing plays it scene by scene\n· Layout fixes: top bar on narrow screens, map buttons no longer cover the legend, My assets shortcut by the tabs\n· Security: update files are signature-checked, locked rooms join differently (3.14.0 and older can’t share a locked room)",
+    "ru": "· Отчёт о бое: сравнение потерь сторон по киллмейлам zKillboard и брифинг, который показывает бой по сценам\n· Интерфейс: верхняя панель на узких экранах, кнопки карты больше не закрывают легенду, ярлык «Мои активы» у вкладок\n· Безопасность: проверка подписи обновлений, новый вход в закрытые комнаты (3.14.0 и старше не попадут в ту же закрытую комнату)",
+    "ja": "· 戦闘レポート: zKillboardのキルメールで両陣営の損失を比べ、ブリーフィングで場面ごとに再生します\n· 画面の調整: 狭い画面の上部バー、マップ左ボタンの重なりを修正、上部タブ横に資産へのショートカット\n· セキュリティ: アップデートファイルの署名確認、ロック部屋の入室方式を変更（3.14.0以前とはロック部屋を共有できません）",
+    "de": "· Kampfbericht: vergleicht die Verluste beider Seiten aus zKillboard-Killmails, das Briefing spielt ihn Szene für Szene ab\n· Oberfläche: obere Leiste auf schmalen Bildschirmen, Kartenknöpfe verdecken die Legende nicht mehr, Verknüpfung „Meine Assets“ bei den Tabs\n· Sicherheit: Update-Dateien werden auf Signatur geprüft, geschlossene Räume neu betreten (3.14.0 und älter können keinen geschlossenen Raum teilen)",
+    "es": "· Informe del combate: compara las pérdidas de ambos bandos con killmails de zKillboard, y el resumen lo reproduce escena a escena\n· Interfaz: barra superior en pantallas estrechas, los botones del mapa ya no tapan la leyenda, acceso a Mis activos junto a las pestañas\n· Seguridad: se verifica la firma de las actualizaciones y cambia la entrada a salas cerradas (3.14.0 o anterior no puede compartir una sala cerrada)",
+    "fr": "· Rapport de combat : compare les pertes des deux camps d’après les killmails de zKillboard, et le briefing le rejoue scène par scène\n· Interface : barre du haut sur écrans étroits, les boutons de la carte ne cachent plus la légende, raccourci Mes biens près des onglets\n· Sécurité : signature des mises à jour vérifiée, nouvelle entrée dans les salles verrouillées (3.14.0 et avant ne peuvent pas partager une salle verrouillée)"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.14.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.0"
   }
  ],
  "report": {
