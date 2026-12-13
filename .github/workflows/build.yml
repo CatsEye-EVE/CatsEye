@@ -31,6 +31,8 @@ on:
       - 'app/sso.js'
       - 'app/assets.js'
       - 'app/util.js'
+      - 'app/gank.js'
+      - 'data/tank.js'
       - 'app/route.js'
       - 'app/net.js'
       - 'app/theme.js'

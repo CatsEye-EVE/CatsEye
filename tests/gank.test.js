@@ -1,0 +1,106 @@
+// app/gank.js: fit text, the dogma engine against hand-worked numbers, gank math and the verdict
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const vm = require('vm');
+const { read } = require('./helpers');
+const G = require('../app/gank.js');
+
+const ctx = { window: {} };
+vm.createContext(ctx);
+vm.runInContext(read('data/tank.js'), ctx);
+vm.runInContext(read('data/items.js'), ctx);
+const T = ctx.window.WC_TANK, I = ctx.window.WC_ITEMS;
+const names = {};
+I.n.forEach((n, k) => { names[String(n).toLowerCase()] = I.t[k][0]; });
+const lookup = (n) => names[String(n).trim().toLowerCase()] || 0;
+const close = (a, b, eps = 1e-3) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), a + ' vs ' + b);
+const tankOf = (fit) => G.calc(T, G.parseFit(fit, lookup)).tank;
+
+test('tank data has the ships and modules the presets need', () => {
+  assert.strictEqual(T.v, 1);
+  for (const n of ['Catalyst', 'Tornado', 'Talos', 'Thrasher', 'Obelisk', 'Light Neutron Blaster II', 'Void S', 'Damage Control II']) {
+    assert.ok(T.t.some((r) => r[0] === lookup(n)), n);
+  }
+});
+
+test('EFT fit: header, charges, offline, empty slots, cargo, unknown lines', () => {
+  const p = G.parseFit('[Catalyst, test]\nDamage Control II\n[Empty Low slot]\nLight Neutron Blaster II, Void S\n' +
+    'Reinforced Bulkheads II /offline\n\nHobgoblin II x5\nTritanium x1,000\nNo Such Module\n', lookup);
+  assert.strictEqual(p.ship, lookup('Catalyst'));
+  assert.strictEqual(p.mods.length, 3);
+  assert.strictEqual(p.mods[1].charge, lookup('Void S'));
+  assert.strictEqual(p.mods[2].off, true);
+  assert.deepStrictEqual(p.cargo.map((c) => c.n), [5, 1000]);
+  assert.deepStrictEqual(p.unknown, ['No Such Module']);
+});
+
+test('inventory copy (name, tab, quantity) counts as cargo', () => {
+  const p = G.parseFit('[Obelisk, x]\nTritanium\t2,500\tMineral\n', lookup);
+  assert.deepStrictEqual(p.cargo, [{ type: lookup('Tritanium'), n: 2500 }]);
+});
+
+test('ISK amounts', () => {
+  assert.strictEqual(G.parseIsk('2.5b'), 2.5e9);
+  assert.strictEqual(G.parseIsk('800m'), 8e8);
+  assert.strictEqual(G.parseIsk('1,200,000,000'), 1.2e9);
+  assert.strictEqual(G.parseIsk('30억'), 3e9);
+  assert.strictEqual(G.parseIsk('3000만'), 3e7);
+  assert.strictEqual(G.parseIsk(''), 0);
+  assert.strictEqual(G.parseIsk('lots'), 0);
+});
+
+test('skills at V: Obelisk layers get +25 % each', () => {
+  const t = tankOf('[Obelisk, bare]');
+  close(t.s.hp, 21000); close(t.a.hp, 60000); close(t.h.hp, 165000);
+});
+
+test('hull HP modules stack without penalty, a damage control is not penalized', () => {
+  close(tankOf('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nReinforced Bulkheads II').h.hp, 165000 * 1.25 ** 3);
+  const d = tankOf('[Obelisk, x]\nDamage Control II');
+  close(d.h.res[0], 0.67 * 0.6);
+  close(d.a.res[0], 0.5 * 0.85);
+});
+
+test('resistance modules are stacking penalized', () => {
+  const one = tankOf('[Catalyst, x]\nMultispectrum Energized Membrane II').a.res[0];
+  const three = tankOf('[Catalyst, x]\nMultispectrum Energized Membrane II\nMultispectrum Energized Membrane II\nMultispectrum Energized Membrane II').a.res[0];
+  const b = 1 - one / 0.5, pen = (i) => Math.exp(-((i / 2.67) ** 2));
+  close(three, 0.5 * (1 - b) * (1 - b * pen(1)) * (1 - b * pen(2)));
+});
+
+test('offline modules and the assault damage control burst are left out', () => {
+  close(tankOf('[Iteron Mark V, x]\nReactive Armor Hardener /offline').a.res[0], 0.5);
+  close(tankOf('[Iteron Mark V, x]\nReactive Armor Hardener').a.res[0], 0.5 * 0.85);
+  assert.ok(tankOf('[Catalyst, x]\nAssault Damage Control II').h.res[0] > 0.4);
+});
+
+test('gank presets: a T2 blaster Catalyst lands near the known 680 DPS', () => {
+  const cat = G.gankerOf(T, G.PRESETS[0], lookup);
+  assert.ok(cat.gun.dps > 620 && cat.gun.dps < 720, cat.gun.dps);
+  for (const p of G.PRESETS) assert.ok(G.gankerOf(T, p, lookup), p.key);
+});
+
+test('ships needed before CONCORD, and the verdict', () => {
+  const gun = { cycle: 2000 };
+  assert.strictEqual(G.shipsNeeded(10, gun, 19), 1);   // 1 + 9 volleys each
+  assert.strictEqual(G.shipsNeeded(25, gun, 19), 3);
+  assert.strictEqual(G.shipsNeeded(25, gun, 6), 7);    // 4 volleys each
+  assert.strictEqual(G.verdict(100e6, 150e6), 'high');
+  assert.strictEqual(G.verdict(400e6, 250e6), 'mid');
+  assert.strictEqual(G.verdict(30e6, 1e6), 'mid');
+  assert.strictEqual(G.verdict(400e6, 10e6), 'low');
+  assert.strictEqual(G.verdict(null, 1), null);
+});
+
+test('a freighter with 5B in the hold is a target in 0.5', () => {
+  const gk = G.PRESETS.map((p) => G.gankerOf(T, p, lookup));
+  gk.forEach((g) => { g.cost = 20e6; });
+  const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nReinforced Bulkheads II', lookup);
+  const r = G.assess(T, p, gk, () => 1e6, 5e9);
+  assert.strictEqual(r.target, true);
+  assert.strictEqual(r.bands[0].verdict, 'high');
+  assert.ok(r.bands[0].best.n < r.bands[4].best.n);
+  const empty = G.assess(T, p, gk, () => 1e6, 0);
+  assert.strictEqual(empty.bands[0].verdict, 'low');
+});

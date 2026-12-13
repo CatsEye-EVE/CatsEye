@@ -18,6 +18,7 @@ on:
       - 'assets/fonts/**'
       - 'assets/brand/**'
       - 'tools/build_map.py'
+      - 'tools/build_tank.py'
       - 'tools/killers.py'
       - 'tools/coal_verite.py'
       - 'tools/build_heat.py'
@@ -97,6 +98,8 @@ jobs:
         run: python3 tools/killers.py fetch km 90
       - name: Map data (coalitions matched to the verite.space map; the list file stays when it fails)
         run: python3 tools/build_map.py --sde sde.zip --killers km --publish-coalitions
+      - name: Tank data for the gank check (the committed copy stays when it fails)
+        run: python3 tools/build_tank.py --sde sde.zip || echo "tank data kept from the repository"
       # Someone may push to main while this build runs. The bot's commit is made in a separate worktree on top of
       # the newest main (3 tries), so a push to main in the meantime no longer drops it until the next build, and
       # the files this build made stay as they are. Working copies only need "git pull --rebase" (CONTRIBUTING.md).
