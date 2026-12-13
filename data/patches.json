@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "3.11.0",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.11.0",
+   "title": {
+    "ko": "지도가 내 위치를 따라가고, 집으로 가는 길을 바로 찾기",
+    "en": "The map follows you, and a Home button finds the way back",
+    "ru": "Карта следует за вами, а кнопка «Домой» находит путь назад",
+    "ja": "地図が自分の位置を追いかけ、「家へ」で帰り道をすぐ表示",
+    "de": "Die Karte folgt dir, und „Nach Hause“ findet den Weg zurück",
+    "es": "El mapa te sigue y el botón «A casa» encuentra el camino de vuelta",
+    "fr": "La carte vous suit, et « Maison » trouve le chemin du retour"
+   },
+   "text": {
+    "ko": "· 내 위치 따라가기: 로그인해 두면 점프할 때마다 지도가 내 캐릭터로 옮겨 갑니다. 지도 왼쪽 조준 버튼으로 끄고 켭니다\n· 집으로: 캐릭터마다 집 성계를 정해 두면 지금 있는 곳에서 가는 길을 바로 보여 줍니다. 웜홀 집이면 체인 연결과 시그니처까지 알려 줍니다\n· 체인: 125·150%를 넘어 250%까지 확대, 바닥 점 끄기, 배경색 고르기, 지운 성계 되살리기(10개), 성계 패널에서 누가 있는지 보기\n· 공유방 잠금 방: EVE 로그인으로 허락한 캐릭터·콥·얼라만 들어옵니다",
+    "en": "· Follow my location: while you're logged in, the map moves to your character on every jump. Turn it on or off with the target button on the map's left\n· Home: set a home system for each character and see the way there from where you are. For a wormhole home it also lists the chain's holes and signatures\n· Chain: zoom past 125 and 150 % up to 250 %, hide the grid dots, pick a background colour, undo the last 10 removals, see who is in a system\n· Locked shared rooms: only characters, corps and alliances you allow get in, checked with EVE login",
+    "ru": "· Следовать за мной: пока вы вошли, карта переходит к вашему персонажу после каждого прыжка. Включается кнопкой-прицелом слева на карте\n· Домой: задайте домашнюю систему для каждого персонажа и сразу увидите путь туда. Для дома в червоточине — дыры цепи и сигнатуры\n· Цепь: масштаб до 250 %, можно скрыть точки сетки, выбрать цвет фона, вернуть 10 последних удалений, увидеть, кто в системе\n· Закрытые общие комнаты: входят только разрешённые персонажи, корпорации и альянсы, проверка через вход EVE",
+    "ja": "· 自分の位置を追う: ログイン中はジャンプのたびに地図が自分のキャラへ移動。地図左の照準ボタンで切り替え\n· 家へ: キャラごとに家の星系を決めると、今いる場所からの道をすぐ表示。ワームホールの家ならチェーンの穴とシグネチャも\n· チェーン: 250%まで拡大、格子の点を消す、背景色の選択、消した星系を10個まで戻す、星系に誰がいるか表示\n· 共有ルームのロック: EVEログインで許可したキャラ・コープ・アライアンスだけ入れます",
+    "de": "· Meinem Standort folgen: Eingeloggt springt die Karte bei jedem Sprung zu deinem Charakter. Mit dem Zielknopf links auf der Karte ein- und ausschalten\n· Nach Hause: Lege pro Charakter ein Heimatsystem fest und sieh sofort den Weg dorthin. Bei einem Wurmloch-Zuhause auch die Löcher der Kette mit Signaturen\n· Kette: Zoom bis 250 %, Rasterpunkte ausblenden, Hintergrundfarbe wählen, die letzten 10 Löschungen zurückholen, sehen, wer im System ist\n· Gesperrte geteilte Räume: Nur erlaubte Charaktere, Corps und Allianzen kommen rein, geprüft per EVE-Login",
+    "es": "· Seguir mi ubicación: con la sesión iniciada, el mapa va a tu personaje en cada salto. Se activa con el botón de mira a la izquierda del mapa\n· A casa: elige un sistema de casa por personaje y ve al instante el camino desde donde estás. Si la casa está en un agujero de gusano, también los agujeros de la cadena con sus firmas\n· Cadena: zoom hasta 250 %, ocultar los puntos de la cuadrícula, elegir el color de fondo, deshacer las 10 últimas eliminaciones, ver quién está en un sistema\n· Salas compartidas cerradas: solo entran los personajes, corps y alianzas que permitas, comprobado con el inicio de sesión de EVE",
+    "fr": "· Suivre ma position : connecté, la carte va à votre personnage à chaque saut. Activez-la avec le bouton viseur à gauche de la carte\n· Maison : choisissez un système maison par personnage et voyez tout de suite le chemin depuis votre position. Pour une maison en trou de ver, les trous de la chaîne et leurs signatures aussi\n· Chaîne : zoom jusqu’à 250 %, masquer les points de la grille, choisir la couleur de fond, annuler les 10 dernières suppressions, voir qui est dans un système\n· Salons partagés verrouillés : seuls les personnages, corpos et alliances autorisés entrent, vérifiés par la connexion EVE"
+   }
+  },
+  {
    "v": "3.10.2",
    "date": "2026-12-13",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.10.2",
