@@ -3648,34 +3648,47 @@
     h += '<p class="pvp-head">' + esc(who.join(', ')) + (who.length ? ' · ' : '') + esc(t('pvp.files', pvp.logs.length)) + '</p>';
     if (!events) { out.innerHTML = h + '<p class="note">' + esc(t('pvp.empty')) + '</p>'; return; }
     if (!list.length) { out.innerHTML = h + '<p class="note">' + esc(t(pvp.fights.length ? 'pvp.none' : 'pvp.noFights')) + '</p>'; return; }
-    var many = who.length > 1, inBattle = [];
+    var many = who.length > 1, inBattle = [], body = '';
+    // wide screen: list on the left, the chosen fight on the right; narrow: it opens under its row
+    var W = out.clientWidth, wide = W >= 980;
+    pvp.wide = wide;
+    pvpApi.w = wide ? W - 400 - 33 : W;
     // fleet battles: logs of different characters that fought the same fight
     var battles = pvp.battles.filter(function (b) { return b.fights.some(function (f) { return list.indexOf(f) >= 0; }); });
     battles.forEach(function (b) { inBattle = inBattle.concat(b.fights); });
+    if (wide && !pvp.open) pvp.open = battles.length ? 'b0' : 'f' + pvp.fights.indexOf(list[0]);
+    function item(key, cls, row, detail) {
+      var open = pvp.open === key;
+      if (open && wide) body = detail();
+      return '<li class="pvp-f' + cls + (open ? ' open' : '') + '"><button type="button" class="pvp-row" data-pvp="' + key + '" aria-' + (wide ? 'current' : 'expanded') + '="' + open + '">' + row + '</button>' +
+        (open && !wide ? '<div class="pvp-body">' + detail() + '</div>' : '') + '</li>';
+    }
+    var side = '';
     if (battles.length) {
-      h += '<h3 class="pv-h">' + esc(t('pvp.fleet')) + '</h3><ul class="pvp-list">' + battles.slice(0, 20).map(function (b, k) {
-        var key = 'b' + k, open = pvp.open === key;
-        return '<li class="pvp-f fleet' + (open ? ' open' : '') + '"><button type="button" class="pvp-row" data-pvp="' + key + '" aria-expanded="' + open + '">' +
+      side += '<h3 class="pv-h">' + esc(t('pvp.fleet')) + '</h3><ul class="pvp-list">' + battles.slice(0, 20).map(function (b, k) {
+        var opp = b.targets.concat(b.sources).map(function (x) { return x.name; }).filter(function (x, i, arr) { return arr.indexOf(x) === i; }).length;
+        return item('b' + k, ' fleet',
           '<span class="pvp-when">' + esc(when(new Date(b.start).toISOString())) + '</span>' +
           '<span class="pvp-where">' + esc(pvpWhere(b.sys)) + ' <span class="pvp-tag fleet">' + esc(t('pvp.fleetN', b.pilots.length)) + '</span></span>' +
           '<span class="pvp-dmg"><b class="d-out">' + kNum(b.out.dmg) + '</b> / <b class="d-in">' + kNum(b.in.dmg) + '</b></span>' +
-          '<span class="pvp-meta note">' + dur(b.secs) + ' · ' + esc(b.pilots.map(function (p) { return p.name; }).join(', ')) + '</span>' + pvpBattleSpark(b) + '</button>' +
-          (open ? '<div class="pvp-body">' + window.WCPvpView.battle(pvpApi, b) + pvpLinks(b.sys, b.start) + '</div>' : '') + '</li>';
+          '<span class="pvp-meta note">' + dur(b.secs) + (opp ? ' · ' + esc(t('pvp.oppN', opp)) : '') + ' · ' + esc(b.pilots.map(function (p) { return p.name; }).join(', ')) + '</span>' + pvpBattleSpark(b),
+          function () { return window.WCPvpView.battle(pvpApi, b) + pvpLinks(b.sys, b.start); });
       }).join('') + '</ul><h3 class="pv-h">' + esc(t('pvp.each')) + '</h3>';
     } else if (many) {
-      h += '<p class="note">' + esc(t('pvp.fleetHint')) + '</p>';
+      side += '<p class="note">' + esc(t('pvp.fleetHint')) + '</p>';
     }
-    h += '<ul class="pvp-list">' + list.slice(0, 50).map(function (f) {
-      var k = pvp.fights.indexOf(f), key = 'f' + k, open = pvp.open === key;
-      return '<li class="pvp-f' + (open ? ' open' : '') + '"><button type="button" class="pvp-row" data-pvp="' + key + '" aria-expanded="' + open + '">' +
+    side += '<ul class="pvp-list">' + list.slice(0, 50).map(function (f) {
+      var k = pvp.fights.indexOf(f);
+      return item('f' + k, '',
         '<span class="pvp-when">' + esc(when(new Date(f.start).toISOString())) + '</span>' +
         '<span class="pvp-where">' + esc(pvpWhere(f.sys)) + (many ? ' <span class="note">' + esc(f.listener) + '</span>' : '') +
         (inBattle.indexOf(f) >= 0 ? ' <span class="pvp-tag fleet">' + esc(t('pvp.inFleet')) + '</span>' : '') + '</span>' +
         '<span class="pvp-dmg"><b class="d-out">' + kNum(f.out.dmg) + '</b> / <b class="d-in">' + kNum(f.in.dmg) + '</b></span>' +
-        '<span class="pvp-meta note">' + dur(f.secs) + (f.players ? ' · ' + esc(t('pvp.pilots', f.players)) : '') + '</span>' + pvpSpark(f) + '</button>' +
-        (open ? '<div class="pvp-body">' + pvpDetail(f) + kmOfFight(f) + '</div>' : '') + '</li>';
+        '<span class="pvp-meta note">' + dur(f.secs) + (f.players ? ' · ' + esc(t('pvp.pilots', f.players)) : '') + '</span>' + pvpSpark(f),
+        function () { return pvpDetail(f) + kmOfFight(f); });
     }).join('') + '</ul>';
-    if (list.length > 50) h += '<p class="note">' + esc(t('gc.more', list.length - 50)) + '</p>';
+    if (list.length > 50) side += '<p class="note">' + esc(t('gc.more', list.length - 50)) + '</p>';
+    h += wide ? '<div class="pvp-wide"><div class="pvp-side">' + side + '</div><div class="pvp-pane">' + (body || '<p class="note">' + esc(t('pvp.pickOne')) + '</p>') + '</div></div>' : side;
     out.innerHTML = h;
   }
   // ---- recent kills and losses of the logged-in character (esi-killmails), details from the public killmail endpoint ----
@@ -3750,12 +3763,21 @@
       var b = e.target.closest('[data-pvp]');
       if (!b) return;
       var k = b.dataset.pvp;
-      pvp.open = pvp.open === k ? '' : k;
+      pvp.open = pvp.open === k && !pvp.wide ? '' : k;
       renderPvp();
+      if (pvp.wide) { var pane = $('pvpOut').querySelector('.pvp-pane'); if (pane && pane.getBoundingClientRect().top < 0) pane.scrollIntoView({ block: 'start' }); return; }
       var row = $('pvpOut').querySelector('[data-pvp="' + k + '"]');
       if (row && pvp.open === k) row.scrollIntoView({ block: 'nearest' });
     });
     if (window.WCPvpView) window.WCPvpView.hook(document, pvpApi);
+    if (window.ResizeObserver) {
+      var lastW = 0, rt = 0;
+      new ResizeObserver(function () {
+        var w = $('pvpOut').clientWidth;
+        if (!w || !pvp.logs.length || Math.abs(w - lastW) < 60) return;
+        lastW = w; clearTimeout(rt); rt = setTimeout(renderPvp, 120);
+      }).observe($('pvpOut'));
+    }
     renderPvp();
   }
   function routeSet() {

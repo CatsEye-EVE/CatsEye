@@ -2369,3 +2369,15 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .wr-out a { color: var(--accent); }
 .ch-fxref { display: block; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--accent); font-size: calc(12px * var(--fz)); cursor: pointer; text-align: left; }
 .ch-fxref:hover { text-decoration: underline; }
+
+/* fight analysis: tackle and the wide two-pane layout */
+.pv-bar i.fx-scram, .pv-bar i.fx-point { background: var(--camp); }
+.pv-held { fill: var(--camp); }
+.pv-key i.pv-sq.held { background: var(--camp); }
+.pv-help { margin: 0 0 4px; }
+.pvp-wide { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.pvp-wide > .pvp-side { min-width: 0; position: sticky; top: 0; max-height: calc(100vh - 120px); overflow-y: auto; }
+.pvp-wide > .pvp-pane { min-width: 0; border-left: 1px solid var(--line); padding-left: 16px; }
+.pvp-wide .pvp-f.open > .pvp-row { background: var(--hover, rgba(127, 127, 127, .12)); }
+.pvp-pane > .pv-h:first-child { margin-top: 0; }
+.util-page[data-page="pvp"] { max-width: 1680px; }

@@ -105,3 +105,50 @@ test('views render a fight and a battle without throwing, text escaped', () => {
   assert.match(hb, /pv-heat/);
   assert.match(V.spark(fa[0].bins, (x) => [x[0], x[1]]), /polyline/);
 });
+
+// Korean client, newer name style: "(Ship)▶Name CORP[ALLIANCE]" in coloured pieces (made-up pilots)
+const nm = (ship, name, corp, alli) => `<font size=14><color=0xFF40FF40>(<b><localized hint="${ship}">${ship}*</b>)</color></font>▶<font size=14><color=0xFFFF4040><b>${name}</b></color></font> <color=0xFF409FFF> ${corp}</color>` +
+  (alli ? `<color=0xFFFFFF40>[${alli}]</color>` : '');
+const koScramX = (s, a, b) => `${stamp(s)} (combat) <color=0xffffffff><b>워프 스크램블 시도</b> <color=0x77ffffff><font size=10>시전자 - </font> <color=0xffffffff><b>${a}</b> <color=0x77ffffff><font size=10>, 대상 - <b><color=0xffffffff></font>${b}`;
+const koPointX = (s, a, b) => `${stamp(s)} (combat) <color=0xffffffff><b>워프 디스럽트 시도:</b> <color=0x77ffffff><font size=10>시전자 - </font> <color=0xffffffff><b>${a}</b> <color=0x77ffffff><font size=10> 대상 - <b><color=0xffffffff></font>${b}`;
+const koRepTo = (s, n, b) => `${stamp(s)} (combat) <color=0xffccff66><b>${n}</b><color=0x77ffffff><font size=10>: 원격 장갑 수리 -</font><b><color=0xffffffff> ${b}</b><color=0x77ffffff><font size=10> - <localized hint="Medium Remote Armor Repairer II">중형 원격 장갑수리 장치 II*</font>`;
+const koNos0 = (s, b) => `${stamp(s)} (combat) <color=0xff7fffff><b>+0 GJ</b><color=0x77ffffff><font size=10>: 에너지 흡수 -</font><b><color=0xffffffff> ${b}</b><color=0x77ffffff><font size=10> - <localized hint="Small Energy Nosferatu II">소형 에너지 노스페라투 II*</font>`;
+const koOut = (s, n, who, ship) => `${stamp(s)} (combat) <color=0xff00ffff><b>${n}</b> <color=0x77ffffff><font size=10>의 피해를</font> <b><color=0xffffffff>${who}(<localized hint="${ship}">${ship}*)</b><font size=10><color=0x77ffffff>에게 입힘 - <localized hint="Gun">메가 펄스 레이저 II*</localized> - 스침`;
+
+test('Korean newer name style: repairs, third-party tackle, empty nosferatu', () => {
+  const rep = P.parseLine(koRepTo(0, 256, nm('오멘', 'Bea Ro', 'NIDU.', 'NIS')));
+  assert.deepStrictEqual([rep.k, rep.dir, rep.n, rep.who, rep.w], ['rep', 'out', 256, 'Bea Ro[NIDU.](오멘)', '중형 원격 장갑수리 장치 II']);
+  assert.deepStrictEqual(P.who(rep.who), { name: 'Bea Ro', tick: 'NIDU.', ship: '오멘', player: true });
+  const x = P.parseLine(koScramX(1, nm('나이트호크', 'Rex Vo', 'DKVC', 'SINK'), nm('엑제큐러', 'Han Su', 'CAT4U', 'CAT')));
+  assert.deepStrictEqual([x.k, x.dir, x.fx, x.from, x.to], ['ewar', 'x', 'scram', 'Rex Vo[DKVC](나이트호크)', 'Han Su[CAT4U](엑제큐러)']);
+  const pt = P.parseLine(koPointX(2, nm('스틸레토', 'Sed Io', 'DKVC', 'SINK'), nm('세노타프', 'Pun Ga', 'XX')));
+  assert.deepStrictEqual([pt.dir, pt.fx, pt.to], ['x', 'point', 'Pun Ga[XX](세노타프)']);
+  assert.strictEqual(P.parseLine(koNos0(3, nm('호크', 'Baby F', 'DKVC', 'SINK'))), null, 'a +0 GJ line is noise');
+  const d = P.parseLine(koOut(4, 253, 'Gui Gh[DKVC]', '바실리스크'));
+  assert.strictEqual(d.who, 'Gui Gh[DKVC](바실리스크)', 'the * after a localized name goes');
+  assert.deepStrictEqual(P.who('[니엄마] )x([AB](Rifter)'), { name: '[니엄마] )x(', tick: 'AB', ship: 'Rifter', player: true });
+});
+
+const enScramX = (s, a, b) => `${stamp(s)} (combat) <color=0xffffffff><b>Warp scramble attempt</b> <color=0x77ffffff><font size=10>from </font> <color=0xffffffff><b>${a}</b> <color=0x77ffffff><font size=10> to <b><color=0xffffffff></font>${b}`;
+test('battle: tackle from every log, sides by who we fought and repaired', () => {
+  const foe = 'Rex Vo[DKVC](Nighthawk)';
+  const a = log('Ann', [jump(-30, 'Tama'), out(0, 300, foe, 'Gun'), inc(2, 200, foe, 'Missile'), scram(3, foe),
+    enScramX(5, nm('Nighthawk', 'Rex Vo', 'DKVC', 'SINK'), nm('Exequror', 'Han Su', 'CAT4U', 'CAT')),
+    enScramX(6, nm('Broadsword', 'Odd One', 'ZZZ'), nm('Rifter', 'Who Else', 'YYY'))]);
+  const d = log('Dan', [jump(-30, 'Tama'), out(1, 500, foe, 'Missile'), repTo(4, 100, 'Han Su[CAT4U](Exequror)'),
+    enScramX(5, nm('Nighthawk', 'Rex Vo', 'DKVC', 'SINK'), nm('Exequror', 'Han Su', 'CAT4U', 'CAT'))]);
+  const b = P.fleet(fightsOf(a).concat(fightsOf(d)))[0];
+  assert.ok(b, 'one battle');
+  const rex = b.tackle.find((r) => r.name === 'Rex Vo');
+  assert.strictEqual(rex.side, 'them');
+  assert.deepStrictEqual(rex.on.sort(), ['Ann', 'Han Su']);
+  assert.strictEqual(rex.n, 2, 'the same line in two logs counts once');
+  assert.ok(!b.tackle.some((r) => r.name === 'Odd One'), 'tackle between strangers is left out');
+  assert.strictEqual(b.held.Ann, P.parseLine(scram(3, foe)).t);
+  const api = { t: (k, ...x) => k + (x.length ? '(' + x.join(',') + ')' : ''), esc: (s) => String(s).replace(/</g, '&lt;'), num: String, w: 1100,
+    kNum: (v) => String(Math.round(v)), pct: (x) => Math.round(x * 100) + '%', dur: (s) => s + 's', quality: () => ['a', 'b', 'c', 'd', 'e', 'f'], clock: () => '' };
+  const h = V.battle(api, b);
+  assert.match(h, /pvp\.tackleThem/);
+  assert.match(h, /pv-held/);
+  assert.match(h, /viewBox="0 0 1100 /);
+});

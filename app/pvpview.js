@@ -5,7 +5,8 @@
 (function (root) {
   'use strict';
   var BIN = 5;          // seconds per timeline bin (WCPvp.BIN)
-  var W = 640;          // chart width in viewBox units; the card is about this wide, so text stays near 1:1
+  var W = 640;          // chart width in viewBox units, set from the space the chart gets (a.w) so text stays near 1:1
+  function width(a) { W = Math.round(Math.max(480, Math.min(1200, (a && a.w) || 640))); }
   var PAL = 8;          // pilot colours --pv1..--pv8 (map.css); the rest share --pv0
   var MARK_KINDS = ['scram', 'point', 'jam', 'neut', 'nos'];
 
@@ -131,6 +132,7 @@
 
   /* ---------- one fight ---------- */
   function fight(a, f) {
+    width(a);
     var o = f.out, n = f.in, so = o.hits + o.miss, si = n.hits + n.miss, both = o.dmg + n.dmg;
     var foes = f.foes.filter(function (x) { return x.dealt || x.taken || Object.keys(x.did).length || Object.keys(x.got).length; });
     var h = '<div class="pv-tiles">' +
@@ -200,6 +202,7 @@
     return by.map(function (v, i) { return { cls: pc(i), n: v, tip: b.pilots[i].name + ' ' + a.kNum(v) }; });
   }
   function battle(a, b) {
+    width(a);
     var opp = b.targets.concat(b.sources).map(function (x) { return x.name; }).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
     var shots = sum(b.pilots.map(function (p) { return p.hits + p.miss; })), hits = sum(b.pilots.map(function (p) { return p.hits; }));
     var h = '<div class="pv-tiles">' +
@@ -211,7 +214,7 @@
     h += h3(a, 'pvp.dpsChart') + timeChart(a, [
       { cls: 'out', label: a.t('pvp.dealt'), vals: b.bins.map(function (x) { return sum(x[1]) / BIN; }) },
       { cls: 'in', label: a.t('pvp.taken'), vals: b.bins.map(function (x) { return sum(x[2]) / BIN; }) }], b.start, nb, null);
-    h += h3(a, 'pvp.lanes') + lanes(a, b);
+    h += h3(a, 'pvp.lanes') + '<p class="note pv-help">' + a.esc(a.t('pvp.laneHelp')) + '</p>' + lanes(a, b);
     // who did what
     h += h3(a, 'pvp.contrib') + '<table class="pv-tab"><thead><tr><th></th><th>' + a.esc(a.t('pvp.dealt')) + '</th><th>' + a.esc(a.t('pvp.taken')) +
       '</th><th class="num">' + a.esc(a.t('pvp.repsOutShort')) + '</th><th class="num">' + a.esc(a.t('pvp.hitrate')) + '</th></tr></thead><tbody>' +
@@ -221,19 +224,39 @@
           '<td>' + cell(a, p.dealt, b.out.dmg, 'out') + '</td><td>' + cell(a, p.taken, b.in.dmg, 'in') + '</td>' +
           '<td class="num">' + (p.repOut ? a.esc(a.kNum(p.repOut)) : '') + '</td><td class="num">' + (s ? a.esc(a.pct(p.hits / s)) : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
+    var cols = '';
     if (b.targets.length) {
-      h += h3(a, 'pvp.focus') + bars(a, b.targets.slice(0, 10).map(function (x) {
+      cols += '<div>' + h3(a, 'pvp.focus') + bars(a, b.targets.slice(0, 10).map(function (x) {
         return { name: foeName(a, x), sub: a.esc((x.ships.length ? x.ships.join(', ') + ' · ' : '') + a.t('pvp.shooters', x.count) + ' · ' + span(x, b.start)), n: x.n, segs: pilotSegs(a, b, x.by) };
-      }), '', b.out.dmg) + more(a, b.targets.length - 10);
+      }), '', b.out.dmg) + more(a, b.targets.length - 10) + '</div>';
     }
     if (b.sources.length) {
-      h += h3(a, 'pvp.focusIn') + bars(a, b.sources.slice(0, 8).map(function (x) {
+      cols += '<div>' + h3(a, 'pvp.focusIn') + bars(a, b.sources.slice(0, 8).map(function (x) {
         return { name: foeName(a, x), sub: a.esc((x.ships.length ? x.ships.join(', ') + ' · ' : '') + a.t('pvp.victims', x.count) + ' · ' + span(x, b.start)), n: x.n, segs: pilotSegs(a, b, x.by) };
-      }), '', b.in.dmg) + more(a, b.sources.length - 8);
+      }), '', b.in.dmg) + more(a, b.sources.length - 8) + '</div>';
     }
+    if (cols) h += '<div class="pv-cols">' + cols + '</div>';
+    h += tackle(a, b);
     h += '<div class="pv-key">' + b.pilots.map(function (p, i) { return '<span><i class="' + pc(i) + '"></i>' + a.esc(p.name) + '</span>'; }).join('') + '</div>' +
       '<p class="note pv-rule">' + a.esc(a.t('pvp.fleetRule')) + '</p>';
     return h;
+  }
+  // who held whom, one row per tackler: bar length = how many of the other side they held
+  function tackle(a, b) {
+    var rows = b.tackle || [];
+    if (!rows.length) return '';
+    function list(side, key) {
+      var r = rows.filter(function (x) { return x.side === side; });
+      if (!r.length) return '';
+      return '<div>' + h3(a, key) + bars(a, r.slice(0, 10).map(function (x) {
+        var fx = ['scram', 'point'].filter(function (k) { return x.fx[k]; });
+        return { name: foeName(a, x) + ' ' + fx.map(function (k) { return '<span class="pvp-tag fx-' + k + '">' + a.esc(a.t('pvp.fx.' + k)) + '</span>'; }).join(' '),
+          sub: a.esc((x.ships.length ? x.ships.join(', ') + ' · ' : '') + a.t('pvp.heldOn', x.on.length) + ' · ' + mmss((x.first - b.start) / 1000) + '–' + mmss((x.last - b.start) / 1000) +
+            ' · ' + x.on.slice(0, 4).join(', ') + (x.on.length > 4 ? ' …' : '')),
+          n: x.on.length, tip: x.on.join(', '), segs: [{ cls: 'fx-' + fx[0], n: x.on.length }] };
+      }), '', 0) + more(a, r.length - 10) + '</div>';
+    }
+    return h3(a, 'pvp.tackle') + '<div class="pv-cols">' + list('them', 'pvp.tackleThem') + list('us', 'pvp.tackleUs') + '</div><p class="note">' + a.esc(a.t('pvp.tackleNote')) + '</p>';
   }
   function span(x, start) { return mmss((x.first - start) / 1000) + '–' + mmss((x.last - start) / 1000); }
   function cell(a, v, total, cls) {
@@ -257,11 +280,17 @@
         if (o) g += '<rect class="pv-heat out" x="' + xx + '" y="' + y0 + '" width="' + ww + '" height="' + (RH / 2) + '" style="opacity:' + (0.18 + 0.82 * o / maxOut).toFixed(2) + '">' + tip + '</rect>';
         if (n) g += '<rect class="pv-heat in" x="' + xx + '" y="' + (y0 + RH / 2) + '" width="' + ww + '" height="' + (RH / 2) + '" style="opacity:' + (0.18 + 0.82 * n / maxIn).toFixed(2) + '">' + tip + '</rect>';
       });
+      var ht = b.held && b.held[p.name];
+      if (ht >= b.start && ht <= b.end + BIN) {
+        var hx = (left + (ht - b.start) / BIN / nb * pw).toFixed(1);
+        g += '<rect class="pv-held" x="' + hx + '" y="' + (y0 - 1) + '" width="2.5" height="' + (RH + 2) + '"><title>' + a.esc(mmss((ht - b.start) / 1000) + ' · ' + p.name + ' · ' + a.t('pvp.held')) + '</title></rect>';
+      }
     });
     var tstep = timeStep(nb * BIN), yb = b.pilots.length * (RH + gap) + 12;
     for (var s = 0; s < nb * BIN; s += tstep) g += '<text class="pv-ax" x="' + (left + s / BIN * bw).toFixed(1) + '" y="' + yb + '" text-anchor="middle">' + mmss(s) + '</text>';
     return '<div class="pv-chart pv-lanes"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + attr(a.t('pvp.lanes')) + '">' + g + '</svg></div>' +
-      '<div class="pv-key"><span><i class="out"></i>' + a.esc(a.t('pvp.laneOut')) + '</span><span><i class="in"></i>' + a.esc(a.t('pvp.laneIn')) + '</span></div>';
+      '<div class="pv-key"><span><i class="out"></i>' + a.esc(a.t('pvp.laneOut')) + '</span><span><i class="in"></i>' + a.esc(a.t('pvp.laneIn')) + '</span>' +
+      (b.held && Object.keys(b.held).length ? '<span><i class="pv-sq held"></i>' + a.esc(a.t('pvp.held')) + '</span>' : '') + '</div>';
   }
 
   /* a small dealt/taken sparkline for a list row */

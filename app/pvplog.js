@@ -81,12 +81,12 @@
         ["^(.+)의\\s+(.+?)이\\(가\\)\\s+완전히\\s+빗나감[.。]?(?:\\s*-\\s*.*)?$","who,weapon","in"],
         ["^(.+)의\\s+공격이\\s+완전히\\s+빗나감[.。]?(?:\\s*-\\s*.*)?$","who","in"]],
       ewar: [
-        ["^워프\\s+스크램블\\s+시도\\s+시전자\\s+-\\s+(.+?)\\s+,\\s+대상\\s+-\\s+당신$","from","scram","in"],
-        ["^워프\\s+디스럽트\\s+시도:\\s+시전자\\s+-\\s+(.+?),\\s+대상\\s+-\\s+당신$","from","point","in"],
-        ["^워프\\s+스크램블\\s+시도\\s+시전자\\s+-\\s+당신\\s+,\\s+대상\\s+-\\s+(.+?)$","to","scram","out"],
-        ["^워프\\s+디스럽트\\s+시도:\\s+시전자\\s+-\\s+당신,\\s+대상\\s+-\\s+(.+?)$","to","point","out"],
-        ["^워프\\s+스크램블\\s+시도\\s+시전자\\s+-\\s+(.+?)\\s+,\\s+대상\\s+-\\s+(.+?)$","from,to","scram","x"],
-        ["^워프\\s+디스럽트\\s+시도:\\s+시전자\\s+-\\s+(.+?),\\s+대상\\s+-\\s+(.+?)$","from,to","point","x"]],
+        ["^워프\\s+스크램블\\s+시도:?\\s+시전자\\s+-\\s+(.+?)\\s*,?\\s+대상\\s+-\\s+당신$","from","scram","in"],
+        ["^워프\\s+디스럽트\\s+시도:?\\s+시전자\\s+-\\s+(.+?)\\s*,?\\s+대상\\s+-\\s+당신$","from","point","in"],
+        ["^워프\\s+스크램블\\s+시도:?\\s+시전자\\s+-\\s+당신\\s*,?\\s+대상\\s+-\\s+(.+?)$","to","scram","out"],
+        ["^워프\\s+디스럽트\\s+시도:?\\s+시전자\\s+-\\s+당신\\s*,?\\s+대상\\s+-\\s+(.+?)$","to","point","out"],
+        ["^워프\\s+스크램블\\s+시도:?\\s+시전자\\s+-\\s+(.+?)\\s*,?\\s+대상\\s+-\\s+(.+?)$","from,to","scram","x"],
+        ["^워프\\s+디스럽트\\s+시도:?\\s+시전자\\s+-\\s+(.+?)\\s*,?\\s+대상\\s+-\\s+(.+?)$","from,to","point","x"]],
       jam: [["^재밍당함\\s+-\\s+(.+)\\s+-\\s+(.+?)$","who,mod","in"], ["^(.+)을\\(를\\)\\s+재밍함\\s+-\\s+(.+?)$","who,mod","out"]],
       move: [["^점프\\s+중\\s+-\\s+(.+?)\\s+출발,\\s+(.+?)\\s+도착$","gate,sys","jump"], ["^(.+?)에서\\s+도킹\\s+해제하여\\s+(.+?)\\s+항성계로\\s+이동합니다\\.$","station,sys","undock"]]
     },
@@ -316,12 +316,20 @@
   /* markup -> the text the client shows; <localized hint="EN">SHOWN*</localized> keeps the shown name */
   function plain(s) {
     return String(s)
-      .replace(/<localized\b[^>]*>([^<]*?)\*?<\/localized>/gi, '$1')
+      .replace(/<localized\b[^>]*>([^<*]*)\*/gi, '$1')
+      .replace(/<localized\b[^>]*>([^<]*?)<\/localized>/gi, '$1')
       .replace(/<br\s*\/?>/gi, ' ')
       .replace(/<[^>]*>/g, '')
       .replace(/&(amp|lt|gt|quot|apos|#39);/g, function (_, e) { return ENT[e]; })
       .replace(/\s+/g, ' ')
       .trim();
+  }
+  /* newer clients write a pilot as "(Ship)▶Name CORP[ALLIANCE]" in coloured pieces; make it "Name[CORP](Ship)" like damage lines */
+  var STYLED = /<font size=\d+>\s*<color=0x[0-9a-f]{8}>\s*\(([\s\S]*?)\)\s*<\/color>\s*<\/font>\s*▶\s*<font size=\d+>\s*<color=0x[0-9a-f]{8}>\s*<b>([\s\S]*?)<\/b>\s*<\/color>\s*<\/font>(?:\s*<color=0x[0-9a-f]{8}>\s*([^<]*?)\s*<\/color>)?(?:\s*<color=0x[0-9a-f]{8}>\s*\[([^<\]]*)\]\s*<\/color>)?/gi;
+  function styled(body) {
+    return body.indexOf('▶') < 0 ? body : body.replace(STYLED, function (_, ship, name, corp) {
+      return plain(name) + '[' + plain(corp || '') + '](' + plain(ship) + ')';
+    });
   }
   function digits(s) { return Number(String(s).replace(/[^\d]/g, '') || 0); }
 
@@ -356,6 +364,7 @@
       if (!hit) continue;
       var o = hit.o, g = hit.g;
       if (o.kind === 'rep') return { k: 'rep', t: t, dir: o.dir, n: digits(g.n), who: g.who, w: g.mod, layer: o.layer };
+      if (!digits(g.n)) return null;
       return { k: 'cap', t: t, dir: color === CAP_IN ? 'in' : 'out', n: digits(g.n), who: g.who, w: g.mod, fx: o.kind };
     }
     return null;
@@ -366,7 +375,7 @@
       var T = tabs[i], h;
       if ((h = first(T.miss, text))) return { k: 'dmg', t: t, dir: h.o.dir, n: 0, who: h.g.who, w: h.g.weapon || '', q: MISS };
       if ((h = first(T.ewar, text))) {
-        if (h.o.dir === 'x') continue;   // between two others
+        if (h.o.dir === 'x') return { k: 'ewar', t: t, dir: 'x', from: h.g.from, to: h.g.to, fx: h.o.fx };   // between two others
         return { k: 'ewar', t: t, dir: h.o.dir, who: h.o.dir === 'in' ? h.g.from : h.g.to, fx: h.o.fx };
       }
       if ((h = first(T.jam, text))) return { k: 'ewar', t: t, dir: h.o.dir, who: h.g.who, fx: 'jam', w: h.g.mod };
@@ -380,6 +389,7 @@
     if (!m) return null;
     tabs = tabs || ORDER.map(table);
     var t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]), ch = m[7].trim().toLowerCase(), body = m[8];
+    body = styled(body);
     var ev = colored(t, body, tabs);
     if (ev) return ev;
     var text = plain(body);
@@ -432,8 +442,8 @@
 
   /* "Pilot[TICK](Ship)" -> parts; NPCs and drones have no brackets */
   function who(s) {
-    var m = /^(.*?)\s*\[([^\]]*)\]\s*\((.*)\)\s*$/.exec(s || '');
-    return m ? { name: m[1], tick: m[2], ship: m[3], player: true } : { name: s || '?', tick: '', ship: '', player: false };
+    var m = /^(.*)\[([^\[\]]*)\]\s*\(([^()]*)\)\s*$/.exec(s || '');
+    return m ? { name: m[1].trim(), tick: m[2].trim(), ship: m[3].trim(), player: true } : { name: s || '?', tick: '', ship: '', player: false };
   }
 
   function layers() { return { shield: 0, armor: 0, hull: 0, cap: 0 }; }
@@ -516,12 +526,17 @@
       if (run.length && real) out.push(summarize(run, runSys, log.listener));
       run = [];
     }
+    var seen = [];   // tackle between two others: kept beside the fight it falls in, never starts one
     log.events.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
       if (e.k === 'move') { sys = e.sys; return; }
+      if (e.dir === 'x') { seen.push(e); return; }
       if (e.t - last >= GAP) { close(); runSys = sys; }
       run.push(e); last = e.t;
     });
     close();
+    out.forEach(function (f) {
+      f.seen = seen.filter(function (e) { return e.t >= f.start - SLACK / 2 && e.t <= f.end + SLACK / 2; });
+    });
     return out.reverse();
   }
 
@@ -607,8 +622,52 @@
     var peak = function (k) { return Math.max.apply(null, bins.map(function (b) { return sum(b[k]); })) / (BIN / 1000); };
     var secs = Math.max(1, (end - start) / 1000 + 1);
     var dealt = sum(pilots.map(function (p) { return p.dealt; })), taken = sum(pilots.map(function (p) { return p.taken; }));
-    return { start: start, end: end, secs: secs, sys: sys, pilots: pilots, fights: g, bins: bins, targets: list(targets), sources: list(sources),
+    var T = list(targets), S = list(sources), tk = tackle(g, pilots, T.concat(S));
+    return { start: start, end: end, secs: secs, sys: sys, pilots: pilots, fights: g, bins: bins, targets: T, sources: S,
+      tackle: tk.rows, held: tk.held,
       out: { dmg: dealt, dps: dealt / secs, peak: peak(1) }, in: { dmg: taken, dps: taken / secs, peak: peak(2) } };
+  }
+
+  /* who held whom: scrams and points from every log (each log also shows tackle between others), one row per
+     tackler. Side: our pilots and the pilots they repaired; theirs are the pilots we traded damage with; anyone
+     else by corporation ticker when only one side has it. held: {our pilot: first time tackled}. Rows: {name, tick, ships, side 'us'|'them', fx: {scram, point},
+       on: [names], first, last} */
+  function tackle(g, pilots, opp) {
+    var ours = {}, theirs = {}, oursT = {}, theirsT = {};
+    pilots.forEach(function (p) { ours[p.name] = 1; });
+    g.forEach(function (f) { f.mates.forEach(function (n) { ours[n] = 1; }); });
+    opp.forEach(function (x) { if (!ours[x.name]) theirs[x.name] = 1; if (x.tick) theirsT[x.tick] = 1; });
+    var seen = {}, rows = {}, evs = [], held = {};
+    g.forEach(function (f) {
+      f.events.concat(f.seen || []).forEach(function (e) {
+        if (e.k !== 'ewar' || e.fx === 'jam') return;
+        var from = e.dir === 'x' ? e.from : e.dir === 'in' ? e.who : f.listener, to = e.dir === 'x' ? e.to : e.dir === 'in' ? f.listener : e.who;
+        var key = e.fx + '|' + pilot(from) + '|' + pilot(to) + '|' + e.t;
+        if (seen[key]) return;
+        seen[key] = 1;
+        evs.push({ t: e.t, fx: e.fx, from: who(from), to: who(to) });
+      });
+    });
+    evs.forEach(function (e) { if (ours[e.from.name] && e.from.tick) oursT[e.from.tick] = 1; if (ours[e.to.name] && e.to.tick) oursT[e.to.tick] = 1; });
+    function side(p) {
+      if (ours[p.name]) return 'us';
+      if (theirs[p.name]) return 'them';
+      if (p.tick && oursT[p.tick] && !theirsT[p.tick]) return 'us';
+      if (p.tick && theirsT[p.tick] && !oursT[p.tick]) return 'them';
+      return '';
+    }
+    evs.sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
+      var a = side(e.from), b = side(e.to);
+      if (!a || !b || a === b) return;
+      if (b === 'us' && !held[e.to.name]) held[e.to.name] = e.t;
+      var r = rows[e.from.name] || (rows[e.from.name] = { name: e.from.name, tick: e.from.tick, ships: [], side: a, fx: {}, on: [], first: e.t, last: e.t, n: 0 });
+      if (e.from.ship && r.ships.indexOf(e.from.ship) < 0) r.ships.push(e.from.ship);
+      r.fx[e.fx] = (r.fx[e.fx] || 0) + 1;
+      if (r.on.indexOf(e.to.name) < 0) r.on.push(e.to.name);
+      r.last = e.t; r.n++;
+    });
+    return { held: held, rows: Object.keys(rows).map(function (k) { return rows[k]; })
+      .sort(function (a, b) { return b.on.length - a.on.length || b.n - a.n || a.first - b.first; }) };
   }
 
   return { fleet: fleet, parse: parse, parseLine: parseLine, plain: plain, fights: fights, who: who, parseFileName: parseFileName,
