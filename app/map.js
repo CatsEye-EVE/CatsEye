@@ -5992,9 +5992,10 @@
     a.hidden = !v;
     if (!v) return;
     a.textContent = 'v' + v + (newer ? ' → ' + newer.v : '');
-    a.title = newer ? t('ver.new', newer.v) : t('ver.title', v);
+    a.title = newer ? t(updApi() ? 'upd.newTip' : 'ver.new', newer.v) : t(updApi() ? 'upd.checkTip' : 'ver.title', v);
     a.classList.toggle('new', !!newer);
     if (newer) a.href = newer.url; else if (repo) a.href = 'https://github.com/' + repo + '/releases'; else a.removeAttribute('href');
+    renderUpd();
   }
   function cmpVer(a, b) {
     a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
@@ -6003,6 +6004,7 @@
   }
   function checkUpdate() {
     var repo = window.WCLive && window.WCLive.REPO;
+    if (updApi()) return updCheck(false);
     if (!isDesktop || !repo || !window.WC_VERSION || !window.fetch) return;
     window.WCNet.fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.tag_name) return;
@@ -6010,6 +6012,82 @@
       if (!/^\d+\.\d+\.\d+$/.test(v) || url.indexOf('https://github.com/') !== 0) return;
       if (cmpVer(v, window.WC_VERSION) > 0) { newer = { v: v, url: url }; renderVersion(); }
     }).catch(function () { /* offline: no notice */ });
+  }
+  /* Desktop updates (desktop-map/updater.js): the version chip checks, the Update button downloads the Release file
+     and checks its SHA256. The Windows exe and the Linux AppImage restart in the new version; the zip, dmg and .deb
+     are saved to Downloads and opened, and the note says what to do with them. */
+  var upd = { info: null, st: null, pct: 0, note: null }, updTimer = null;
+  function updApi() { return isDesktop && window.wcDesktop.update ? window.wcDesktop.update : null; }
+  function updSet(st, note) {
+    upd.st = st; upd.note = note === undefined ? upd.note : note;
+    clearTimeout(updTimer);
+    if (st === 'latest' || st === 'checkErr') updTimer = setTimeout(function () { upd.st = null; renderUpd(); }, 5000);
+    renderUpd();
+  }
+  function updCheck(manual) {
+    var api = updApi();
+    if (!api || upd.st === 'dl' || upd.st === 'restart') return;
+    if (manual) updSet('checking', null);
+    api.check().then(function (r) {
+      if (!r || r.error) { if (manual) updSet('checkErr'); return; }
+      upd.info = r;
+      newer = r.newer ? { v: r.latest, url: r.page } : null;
+      if (manual || upd.st === 'checking') updSet(r.newer ? null : 'latest');
+      renderVersion();
+    }, function () { if (manual) updSet('checkErr'); });
+  }
+  var UPD_ERR = { net: 'upd.errNet', notyet: 'upd.errNotYet', hash: 'upd.errHash', none: 'upd.errNone', dev: 'upd.errDev', check: 'upd.errCheck', latest: 'upd.latest' };
+  function updInstall() {
+    var api = updApi();
+    if (!api || upd.st === 'dl' || upd.st === 'restart') return;
+    upd.pct = 0;
+    updSet('dl', null);
+    api.install().then(function (r) {
+      if (!r || r.error) {
+        var code = (r && r.error) || 'net';
+        if (code === 'none' || code === 'dev') window.open((upd.info && upd.info.page) || 'https://github.com/' + window.WCLive.REPO + '/releases/latest', '_blank', 'noopener');
+        return updSet(code === 'none' || code === 'dev' ? 'page' : 'err', [UPD_ERR[code] || 'upd.errNet']);
+      }
+      if (r.how === 'restart') return updSet('restart', null);
+      var how = r.how === 'saved' ? 'upd.howSaved' : r.kind === 'dmg' ? 'upd.howDmg' : r.kind === 'zip' ? 'upd.howZip' : 'upd.howDeb';
+      updSet('opened', [how, r.file]);
+    }, function () { updSet('err', ['upd.errNet']); });
+  }
+  function updEvent(ev) {
+    if (ev.stage === 'dl' && upd.st === 'dl') { upd.pct = ev.pct || 0; renderUpd(); }
+  }
+  function renderUpd() {
+    var b = $('brandUpd'), box = $('updNote');
+    if (!b) return;
+    var st = upd.st, label = '', tip = '', off = false, calm = false;
+    if (st === 'checking') { label = t('upd.checking'); off = calm = true; }
+    else if (st === 'latest') { label = t('upd.latest'); off = calm = true; }
+    else if (st === 'checkErr') { label = t('upd.errShort'); off = calm = true; tip = t('upd.errCheck'); }
+    else if (st === 'dl') { label = t('upd.dl', upd.pct); off = true; }
+    else if (st === 'restart') { label = t('upd.restart'); off = true; }
+    else if (st === 'opened') { label = t('upd.opened'); tip = upd.note ? t.apply(null, upd.note) : ''; }
+    else if (st === 'err') { label = t('upd.retry'); tip = upd.note ? t(upd.note[0]) : ''; }
+    else if (st === 'page') { label = t('upd.page'); tip = upd.note ? t(upd.note[0]) : ''; }
+    else if (newer && updApi()) { label = t('upd.go'); tip = t(upd.info && upd.info.kind !== 'dev' && !upd.info.auto ? 'upd.goTipFile' : 'upd.goTip', newer.v); }
+    b.hidden = !label || !updApi();
+    b.textContent = label;
+    b.title = tip;
+    b.disabled = off;
+    b.classList.toggle('calm', calm);
+    if (box) {
+      box.hidden = !upd.note || !(st === 'opened' || st === 'err' || st === 'page');
+      if (!box.hidden) $('updNoteT').textContent = t.apply(null, upd.note);
+    }
+  }
+  function initUpd() {
+    if (!updApi()) return;
+    $('brandVer').addEventListener('click', function (e) {   // the app checks here; the release page is behind Update
+      e.preventDefault();
+      if (newer && !upd.st) return updInstall();
+      updCheck(true);
+    });
+    $('brandUpd').addEventListener('click', updInstall);
+    $('updNoteX').addEventListener('click', function () { upd.note = null; if (upd.st === 'err' || upd.st === 'page') upd.st = null; renderUpd(); });
   }
   function renderAll() {
     renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
@@ -6614,9 +6692,11 @@
     if (applyShare(location.hash) || adminHash()) clearHash();
     window.addEventListener('hashchange', function () { if (applyShare(location.hash) || adminHash()) clearHash(); });
     initNav();
+    initUpd();
     setTimeout(checkUpdate, 4000);
     if (isDesktop) {
       window.wcDesktop.onEvent(function (ev) {
+        if (ev.type === 'update') updEvent(ev);
         if (ev.type === 'progress') { if (ev.stage === 'km') progress(ev.total ? 'rf.km' : 'rf.kmCount', ev.done, ev.total); else progress('rf.esi'); }
         if (ev.type === 'live') applyLive(ev.live);
       });

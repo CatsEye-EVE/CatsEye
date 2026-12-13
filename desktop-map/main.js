@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const { fileURLToPath } = require('url');
 const { Worker } = require('worker_threads');
+const { spawn } = require('child_process');
+const { makeUpdater } = require('./updater');
 
 const SMOKE = process.argv.includes('--smoke-test');
 const WEB = path.join(__dirname, 'web');
@@ -114,6 +116,29 @@ ipcMain.handle('live:refresh', (e, skip) => {
   const s = skip && typeof skip === 'object' ? { fw: skip.fw === true, scout: skip.scout === true, coal: skip.coal === true } : {};
   if (!running) running = refresh(KILL_DAYS, s).finally(() => { running = null; });
   return running;
+});
+
+// updates (updater.js): the page asks, this process picks the Release file, downloads it and checks its SHA256
+let updater = null, installing = null;
+function getUpdater() {
+  return updater || (updater = makeUpdater({
+    fetch: netFetch, headers: headers(), version: app.getVersion(), platform: process.platform, arch: process.arch,
+    packaged: app.isPackaged, env: process.env, downloads: app.getPath('downloads'), fs, spawn,
+    openPath: (p) => shell.openPath(p), showItem: (p) => shell.showItemInFolder(p), quit: () => app.quit()
+  }));
+}
+const updError = (e) => ({ error: (e && e.code) || 'net' });
+ipcMain.handle('update:check', (e) => {
+  if (!fromPage(e)) throw new Error('refused');
+  return getUpdater().check().catch(updError);
+});
+ipcMain.handle('update:install', (e) => {
+  if (!fromPage(e)) throw new Error('refused');
+  if (!installing) {
+    installing = getUpdater().install((p) => send(Object.assign({ type: 'update' }, p)))
+      .catch(updError).finally(() => { installing = null; });
+  }
+  return installing;
 });
 
 // bookmark alerts: flash the taskbar button, or bring the window forward when an alert is clicked

@@ -190,7 +190,7 @@ button { cursor: pointer; }
 .brand-mark { width: 38px; height: 26px; display: block; cursor: pointer; }
 /* the eye mark is see-through and pale; on the light bar give it a dark tile so it stays visible */
 html[data-theme="light"] .brand-mark { background: #0e141b; border-radius: 5px; }
-.brand-name { font-weight: 700; font-size: calc(15px * var(--fz)); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); cursor: pointer; user-select: none; }
+.brand-name { font-weight: 700; font-size: calc(15px * var(--fz)); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); cursor: pointer; user-select: none; white-space: nowrap; }
 .brand-sub { color: var(--dim); font-size: calc(12px * var(--fz)); letter-spacing: calc(0.04em * var(--track)); }
 .search { position: relative; flex: 1 1 180px; min-width: 0; max-width: 300px; }
 .search input { width: 100%; padding: 5px 10px; border-radius: var(--radius); border: 1px solid var(--line2); background: var(--sunk); }
@@ -839,6 +839,20 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
 .brand-ver { color: var(--dim); font-size: calc(12px * var(--fz)); letter-spacing: calc(0.03em * var(--track)); text-decoration: none; border: 1px solid var(--line); padding: 0 5px; line-height: 16px; border-radius: var(--radius); font-variant-numeric: tabular-nums; white-space: nowrap; }
 a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .brand-ver.new { color: #120c02; background: var(--amber); border-color: var(--amber); font-weight: 700; }
+/* desktop app: Update button by the version, and what to do next when the file has to be opened by hand */
+.brand { position: relative; }
+.brand-upd { font: inherit; font-size: calc(12px * var(--fz)); line-height: 16px; padding: 0 7px; border-radius: var(--radius); white-space: nowrap; cursor: pointer;
+  color: #120c02; background: var(--amber); border: 1px solid var(--amber); font-weight: 700; font-variant-numeric: tabular-nums; }
+.brand-upd:hover:not(:disabled) { filter: brightness(1.1); }
+.brand-upd:disabled { cursor: default; opacity: 0.85; }
+.brand-upd.calm { color: var(--dim); background: none; border-color: var(--line); font-weight: 400; }
+.brand-upd[hidden], .upd-note[hidden] { display: none; }
+.upd-note { position: absolute; top: calc(100% + 6px); left: 0; z-index: 61; width: 340px; display: flex; gap: 8px; align-items: flex-start;
+  padding: 9px 10px; background: var(--win); border: 1px solid var(--line2); border-radius: var(--radius); color: var(--text);
+  font-size: calc(12px * var(--fz)); line-height: 1.5; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+.upd-note span { flex: 1; overflow-wrap: anywhere; }
+.upd-x { background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px; }
+.upd-x:hover { color: var(--text); }
 .views { display: flex; border: 1px solid var(--line2); background: var(--sunk); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent); }
 .view-tab { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; background: transparent; padding: 7px 20px; color: var(--muted); font-size: calc(13px * var(--fz)); font-weight: 700; letter-spacing: calc(0.12em * var(--track)); text-transform: var(--caps); white-space: nowrap; }
 .view-tab svg { flex: none; opacity: 0.75; }
