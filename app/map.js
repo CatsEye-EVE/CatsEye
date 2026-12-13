@@ -2577,7 +2577,7 @@
       box.addEventListener('click', function (e) {
         var x = e.target.closest('[data-al-x]'), go = e.target.closest('[data-al-go]');
         if (x) { alertLog = alertLog.filter(function (a) { return a.key !== x.dataset.alX; }); renderAlerts(); return; }
-        if (go && go.dataset.alGo !== '') { var i = +go.dataset.alGo; centerOn(i, 6); select(i); }
+        if (go) goAlert(alertLog.filter(function (a) { return a.key === go.dataset.alKey; })[0]);
       });
     }
     alertLog = alertLog.filter(function (a) { return !a.ttl || now - a.at < a.ttl; });
@@ -2585,7 +2585,8 @@
     box.style.top = bar && window.innerWidth > 860 ? Math.round(bar.getBoundingClientRect().bottom + 8) + 'px' : '';
     box.hidden = !alertLog.length;
     box.innerHTML = alertLog.map(function (a) {
-      return '<div class="alert-item' + (a.quiet ? ' quiet' : '') + '"><button type="button" class="alert-go" data-al-go="' + (a.i != null ? a.i : '') + '"><b>' + esc(a.title) + '</b><span>' + esc(a.body) + '</span></button>' +
+      return '<div class="alert-item' + (a.quiet ? ' quiet' : '') + '"><button type="button" class="alert-go" data-al-go data-al-key="' + esc(a.key) + '"><span class="al-head"><b>' + esc(a.title) + '</b>' + (a.tag ? '<em class="al-tag">' + esc(a.tag) + '</em>' : '') + '</span>' +
+        '<span class="al-body">' + esc(a.body) + '</span></button>' +
         '<button type="button" class="alert-x" data-al-x="' + esc(a.key) + '" aria-label="' + esc(t('close')) + '">×</button></div>';
     }).join('');
     var next = alertLog.filter(function (a) { return a.ttl; }).map(function (a) { return a.at + a.ttl - now; }).sort(function (a, b) { return a - b; })[0];
@@ -2727,7 +2728,7 @@
       tickTimer = setTimeout(function () {
         var keep = {}; Object.keys(tickers).slice(-4000).forEach(function (x) { keep[x] = tickers[x]; });
         tickers = keep; save('tickers', tickers);
-        renderLive(); renderFollow(); renderLivePop();
+        renderLive(); renderFollow(); renderLivePop(); draw();
       }, 400);
     });
   }
@@ -2882,6 +2883,19 @@
   function sideTxt(sd) { return sd.lost ? t('war.side', sidePilots(sd), sd.lost, iskShort(sd.isk).replace(/ ISK$/, '')) : t('war.side0', sidePilots(sd)); }
   // sides are named Team A (sides[0]) and Team B (sides[1]) everywhere a fight is shown
   function team(n) { return t('war.team', n ? 'B' : 'A'); }
+  // the ticker of a side's biggest group (its alliance or corporation), '' until ESI has it or when both sides share it
+  function sideTick(sd) {
+    var g = sd && sd.groups[0], k = g ? kindOf(g.id) : '';
+    if (g && !k) needNames([g.id]);
+    return k === 'alliance' || k === 'corporation' ? tickerOf(g.id, k) : '';
+  }
+  function teamTick(b, n) {
+    var a = sideTick(b.sides[n]), o = sideTick(b.sides[1 - n]);
+    return a && a !== o ? a : '';
+  }
+  // "A팀[CONDI] vs B팀[FRT]": the teams introduced by their biggest group
+  function teamName(b, n) { var tk = teamTick(b, n); return team(n) + (tk ? (lang === 'ko' || lang === 'ja' ? '' : ' ') + '[' + tk + ']' : ''); }
+  function fightTag(b) { return teamName(b, 0) + ' ' + t('war.vs') + ' ' + teamName(b, 1); }
   function teamTxt(b, n) { return team(n) + ' ' + sideTxt(b.sides[n]); }
   function warTag(b) { return teamTxt(b, 0) + ' ' + t('war.vs') + ' ' + teamTxt(b, 1); }
   // the map tag of a fight: the system name, then one row per team (team, pilots, losses, ISK), drawn by plate()
@@ -2893,7 +2907,7 @@
   function hugeFight(b) { return b.active && b.isk >= HUGE_FIGHT; }
   function warRows(b, i) {
     return { i: i, title: nm(S[i]), sub: plateSub(S[i]), gold: hugeFight(b), tag: t(b.gank ? 'war.gank' : 'war.fight'), rows: b.sides.map(function (sd, n) {
-      return { color: n ? P.bad : P.accent, cells: [team(n), t('war.pN', sidePilots(sd)),
+      return { color: n ? P.bad : P.accent, cells: [teamTick(b, n) ? '[' + teamTick(b, n) + ']' : team(n), t('war.pN', sidePilots(sd)),
         t('war.lN', sd.lost), sd.lost ? iskShort(sd.isk).replace(/ ISK$/, '') : ''] };
     }) };
   }
@@ -2955,10 +2969,16 @@
     war.fights.forEach(function (b) {
       if (!b.active || (b.ships < fightMin.s && b.isk < fightMin.i) || fightHot[b.sys] > now - 3600000) return;
       fightHot[b.sys] = now;
-      var i = byId[b.sys];
-      notify({ key: 'fight:' + b.sys, i: i, title: nm(S[i]) + ' · ' + t(b.gank ? 'war.gank' : 'war.fightAlert'),
-        body: warTag(b) + ' · ' + sideNames(b.sides[0], 1) + ' / ' + sideNames(b.sides[1], 1) + '\n' + warSay(b), url: relatedUrl(b) });
+      fightNotify(b, 0);
     });
+  }
+  // the alert waits up to about four seconds for both teams' tickers, then goes with what it has
+  function fightNotify(b, tries) {
+    var want = b.sides.some(function (sd) { return sd.groups[0] && !sideTick(sd); });
+    if (want && tries < 4) { setTimeout(function () { fightNotify(b, tries + 1); }, 1000); return; }
+    var i = byId[b.sys];
+    notify({ key: 'fight:' + b.sys, i: i, fight: 1, title: nm(S[i]) + ' · ' + t(b.gank ? 'war.gank' : 'war.fightAlert'), tag: fightTag(b),
+      body: warTag(b) + '\n' + warSay(b), url: relatedUrl(b) });
   }
   function bigKillNote(r, i) {
     needNames([r[6][2] || r[6][1]]);
@@ -3302,20 +3322,31 @@
     alertLog = [a].concat(alertLog.filter(function (x) { return x.key !== a.key; })).slice(0, 4);
     renderAlerts();
     if (a.quiet) return;
-    dcSend(a.title, a.body, a.url);
+    var title = a.title + (a.tag ? ' · ' + a.tag : '');
+    dcSend(title, a.body, a.url);
     if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('flash');
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     var opt = { body: a.body, tag: 'catseye-' + a.key, icon: 'assets/icon-192.png' };  // the app icon tile: the bar's eye mark is see-through
     try {
-      var n = new Notification(a.title, opt);
+      var n = new Notification(title, opt);
       n.onclick = function () {
         if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('focus'); else window.focus();
-        if (a.i != null) { centerOn(a.i, 6); select(a.i); }
+        goAlert(a);
         n.close();
       };
     } catch (e) {   // phones: notifications only through the service worker
-      if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.showNotification(a.title, opt); }).catch(function () { /* no worker */ });
+      if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.showNotification(title, opt); }).catch(function () { /* no worker */ });
     }
+  }
+  // an alert opens what it is about: the map on its system, and for a fight that fight in the live window
+  function goAlert(a) {
+    if (!a || a.i == null) return;
+    if (curView !== 'map') setView('map');
+    var i = a.i;
+    setTimeout(function () {   // after the map view has its size again
+      centerOn(i, 6);
+      if (a.fight && liveAt(i).fight) { select(i); showLiveAt(i); } else select(i);
+    }, 0);
   }
   function askNotify() {
     if ('Notification' in window && Notification.permission === 'default') {

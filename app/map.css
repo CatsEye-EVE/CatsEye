@@ -1177,6 +1177,9 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .alert-go b { font-size: calc(13px * var(--fz)); color: var(--ink); }
 .alert-go b::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--alarm); vertical-align: 1px; }
 .alert-go span { font-size: calc(12px * var(--fz)); color: var(--muted); overflow-wrap: anywhere; }
+.alert-go .al-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: inherit; color: var(--ink); }
+.alert-go .al-tag { margin-left: auto; font-style: normal; font-weight: 600; font-size: calc(12px * var(--fz)); color: var(--ink); white-space: nowrap; }
+.alert-go .al-body { white-space: pre-line; }
 .alert-x { all: unset; cursor: pointer; padding: 0 12px; color: var(--dim); font-size: calc(16px * var(--fz)); }
 .alert-x:hover { color: var(--ink); }
 .alert-go:focus-visible, .alert-x:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
