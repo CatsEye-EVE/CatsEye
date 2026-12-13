@@ -1,4 +1,5 @@
 // Makes the key pair for signed desktop updates: node tools/make-update-key.js
+// (no Node? open tools/make-update-key.html in Chrome or Edge instead)
 // The public half goes into desktop-map/updater.js (PUBKEY). The private half is saved OUTSIDE the repository, in
 // your home folder as catseye-update-signing-key.txt: paste its whole text into the GitHub secret
 // UPDATE_SIGNING_KEY (Settings > Secrets and variables > Actions), then delete the file. Never commit it.
