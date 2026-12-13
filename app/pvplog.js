@@ -14,6 +14,8 @@
 
   var GAP = 120000;           // a lull this long ends a fight
   var BIN = 5000;             // timeline bin
+  var MARK_GAP = 30000;       // tackle or a jam that lapses this long starts a new mark
+  var SLACK = 60000;          // fleet: fights this close in time can be the same fight
   var MISS = 6;
   var OUT_DMG = '0xff00ffff', IN_DMG = '0xffcc0000', CAP_IN = '0xffe57f7f';
   var NUM = '[+-]?\\s*(\\d[\\d.,\\s\']*)';
@@ -438,24 +440,32 @@
 
   function summarize(evs, sys, listener) {
     var start = evs[0].t, end = evs[evs.length - 1].t, nb = Math.floor((end - start) / BIN) + 1, bins = [];
-    for (var i = 0; i < nb; i++) bins.push([0, 0]);
+    for (var i = 0; i < nb; i++) bins.push([0, 0, 0, 0]);   // dealt, taken, repaired on me, repaired by me
     var f = { listener: listener, start: start, end: end, secs: Math.max(1, (end - start) / 1000 + 1), sys: sys,
-      out: { dmg: 0, hits: 0, miss: 0, top: 0 }, in: { dmg: 0, hits: 0, miss: 0, top: 0 },
-      reps: { in: layers(), out: layers() }, cap: { neutIn: 0, neutOut: 0, nosIn: 0, nosOut: 0 }, bins: bins };
-    var foes = {}, weapons = {}, hostile = {}, healers = {};
+      out: { dmg: 0, hits: 0, miss: 0, top: 0, q: [0, 0, 0, 0, 0, 0] }, in: { dmg: 0, hits: 0, miss: 0, top: 0, q: [0, 0, 0, 0, 0, 0] },
+      reps: { in: layers(), out: layers() }, cap: { neutIn: 0, neutOut: 0, nosIn: 0, nosOut: 0 }, bins: bins,
+      marks: [], events: evs };
+    var foes = {}, weapons = {}, hostile = {}, healers = {}, patients = {}, mates = {}, marked = {};
     function foe(s) {
       var p = who(s), key = p.player ? p.name : s;
       var x = foes[key] || (foes[key] = { name: p.name, tick: p.tick, ships: [], player: p.player, dealt: 0, taken: 0,
-        hitsOut: 0, missOut: 0, hitsIn: 0, missIn: 0, did: {}, got: {} });
+        hitsOut: 0, missOut: 0, hitsIn: 0, missIn: 0, did: {}, got: {}, first: 0, last: 0 });
       if (p.ship && x.ships.indexOf(p.ship) < 0) x.ships.push(p.ship);
       return x;
+    }
+    function mark(dir, fx, name, t) {
+      var mk = dir + fx + name, prev = marked[mk];
+      if (!prev || t - prev.end > MARK_GAP) f.marks.push(marked[mk] = { t: t, end: t, dir: dir, fx: fx, who: name });
+      else prev.end = t;
     }
     evs.forEach(function (e) {
       var b = bins[Math.floor((e.t - start) / BIN)], side = f[e.dir];
       if (e.k === 'dmg') {
         var x = foe(e.who), hit = e.q !== MISS;
         side.dmg += e.n; side.top = Math.max(side.top, e.n);
-        if (hit) side.hits++; else side.miss++;
+        if (hit) { side.hits++; if (e.q >= 0) side.q[e.q]++; } else side.miss++;
+        if (!x.first) x.first = e.t;
+        x.last = e.t;
         b[e.dir === 'out' ? 0 : 1] += e.n;
         if (e.dir === 'out') {
           x.dealt += e.n; if (hit) x.hitsOut++; else x.missOut++;
@@ -468,12 +478,19 @@
         }
       } else if (e.k === 'rep') {
         f.reps[e.dir][e.layer] += e.n;
-        if (e.dir === 'in') { var p = who(e.who), hk = p.name; (healers[hk] = healers[hk] || { name: p.name, tick: p.tick, n: 0 }).n += e.n; }
+        if (e.layer !== 'cap') b[e.dir === 'in' ? 2 : 3] += e.n;
+        var p = who(e.who);
+        mates[p.name] = 1;
+        if (e.dir === 'in') (healers[p.name] = healers[p.name] || { name: p.name, tick: p.tick, n: 0 }).n += e.n;
+        else (patients[p.name] = patients[p.name] || { name: p.name, tick: p.tick, n: 0 }).n += e.n;
       } else if (e.k === 'cap') {
         f.cap[e.fx + (e.dir === 'in' ? 'In' : 'Out')] += e.n;
         var c = foe(e.who); (e.dir === 'in' ? c.did : c.got)[e.fx] = ((e.dir === 'in' ? c.did : c.got)[e.fx] || 0) + e.n;
+        mark(e.dir, e.fx, c.name, e.t);
       } else if (e.k === 'ewar') {
         var y = foe(e.who); (e.dir === 'in' ? y.did : y.got)[e.fx] = ((e.dir === 'in' ? y.did : y.got)[e.fx] || 0) + 1;
+        // one mark per kind, side and pilot until it lapses for a while (tackle repeats every cycle)
+        mark(e.dir, e.fx, y.name, e.t);
       }
     });
     function sorted(m, by) { return Object.keys(m).map(function (k) { return m[k]; }).sort(by); }
@@ -481,6 +498,8 @@
     f.weapons = sorted(weapons, function (a, b) { return b.dmg - a.dmg; });
     f.hostile = sorted(hostile, function (a, b) { return b.dmg - a.dmg; });
     f.healers = sorted(healers, function (a, b) { return b.n - a.n; });
+    f.patients = sorted(patients, function (a, b) { return b.n - a.n; });
+    f.mates = Object.keys(mates);   // pilots repairing or repaired by the listener: same side
     f.players = f.foes.filter(function (x) { return x.player && (x.dealt || x.taken || Object.keys(x.did).length || Object.keys(x.got).length); }).length;
     f.out.dps = f.out.dmg / f.secs; f.in.dps = f.in.dmg / f.secs;
     f.out.peak = Math.max.apply(null, bins.map(function (x) { return x[0]; })) / (BIN / 1000);
@@ -506,6 +525,92 @@
     return out.reverse();
   }
 
-  return { parse: parse, parseLine: parseLine, plain: plain, fights: fights, who: who, parseFileName: parseFileName,
-    decode: decode, quality: function (l) { return (LANG[l] || LANG.en).q.slice(); }, LANGS: ORDER, GAP: GAP, BIN: BIN, MISS: MISS };
+  /* a pilot's name as other logs see it: "Name[TICK](Ship)" -> "Name" */
+  function pilot(s) { return who(s).name; }
+
+  /* fights from several characters' logs -> fleet battles, newest first. Two fights belong together when
+     they are from different characters, overlap in time (SLACK either side), are in the same system (or one
+     system is unknown) and either shot at a common opponent or repaired one another. The game logs carry no
+     position, so "same grid" is read from these. A battle needs two characters or more.
+     Battle: {start, end, secs, sys, pilots: [{name, fight, dealt, taken, repOut, repIn, hits, miss}],
+       out, in: {dmg, peak}, bins: [[t, [dealt per pilot], [taken per pilot]]], targets, sources} */
+  function fleet(list) {
+    var fs = (list || []).filter(function (f) { return f && f.listener; });
+    var up = fs.map(function (_, i) { return i; });
+    function root(i) { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }
+    var names = fs.map(function (f) {
+      var o = {};
+      f.foes.forEach(function (x) { if (x.dealt || x.taken || Object.keys(x.did).length || Object.keys(x.got).length) o[x.name] = 1; });
+      return o;
+    });
+    function linked(a, b) {
+      var A = fs[a], B = fs[b];
+      if (A.listener === B.listener) return false;
+      if (A.start - SLACK > B.end || B.start - SLACK > A.end) return false;
+      if (A.sys && B.sys && A.sys.toLowerCase() !== B.sys.toLowerCase()) return false;
+      if (A.mates.indexOf(B.listener) >= 0 || B.mates.indexOf(A.listener) >= 0) return true;
+      if (names[a][B.listener] || names[b][A.listener]) return false;   // they shot each other
+      for (var k in names[a]) if (names[b][k]) return true;
+      return false;
+    }
+    for (var a = 0; a < fs.length; a++) for (var b = a + 1; b < fs.length; b++) if (linked(a, b)) up[root(a)] = root(b);
+    var groups = {};
+    fs.forEach(function (f, i) { (groups[root(i)] = groups[root(i)] || []).push(f); });
+    return Object.keys(groups).map(function (k) { return groups[k]; }).filter(function (g) {
+      return g.map(function (f) { return f.listener; }).filter(function (x, i, arr) { return arr.indexOf(x) === i; }).length > 1;
+    }).map(battle).sort(function (x, y) { return y.start - x.start; });
+  }
+
+  function battle(g) {
+    var start = Infinity, end = -Infinity, sys = '';
+    g.forEach(function (f) { start = Math.min(start, f.start); end = Math.max(end, f.end); sys = sys || f.sys; });
+    var by = {}, pilots = [];
+    g.forEach(function (f) {   // one character may have two fights in the battle (a lull in between)
+      var p = by[f.listener];
+      if (!p) pilots.push(p = by[f.listener] = { name: f.listener, fights: [], dealt: 0, taken: 0, repOut: 0, repIn: 0, hits: 0, miss: 0 });
+      p.fights.push(f);
+      p.dealt += f.out.dmg; p.taken += f.in.dmg; p.hits += f.out.hits; p.miss += f.out.miss;
+      ['shield', 'armor', 'hull'].forEach(function (l) { p.repOut += f.reps.out[l]; p.repIn += f.reps.in[l]; });
+    });
+    pilots.sort(function (a, b) { return b.dealt - a.dealt || b.taken - a.taken || a.name.localeCompare(b.name); });
+    var idx = {};
+    pilots.forEach(function (p, i) { idx[p.name] = i; });
+    var nb = Math.floor((end - start) / BIN) + 1, bins = [], targets = {}, sources = {};
+    for (var i = 0; i < nb; i++) bins.push([start + i * BIN, pilots.map(function () { return 0; }), pilots.map(function () { return 0; })]);
+    function row(m, s) {
+      var p = who(s), key = p.player ? p.name : s;
+      var x = m[key] || (m[key] = { name: p.name, tick: p.tick, ships: [], player: p.player, n: 0, by: pilots.map(function () { return 0; }), first: 0, last: 0 });
+      if (p.ship && x.ships.indexOf(p.ship) < 0) x.ships.push(p.ship);
+      return x;
+    }
+    var mates = {};
+    pilots.forEach(function (p) { mates[p.name] = 1; });
+    g.forEach(function (f) {
+      var me = idx[f.listener];
+      f.events.forEach(function (e) {
+        if (e.k !== 'dmg') return;
+        if (mates[pilot(e.who)]) return;   // a fleet mate in another's log (a stray shot or a duel inside the fleet)
+        var b = bins[Math.floor((e.t - start) / BIN)], x = row(e.dir === 'out' ? targets : sources, e.who);
+        b[e.dir === 'out' ? 1 : 2][me] += e.n;
+        if (!e.n) return;
+        x.n += e.n; x.by[me] += e.n;
+        if (!x.first) x.first = e.t;
+        x.last = e.t;
+      });
+    });
+    function list(m) {
+      return Object.keys(m).map(function (k) { return m[k]; }).filter(function (x) { return x.n > 0; })
+        .map(function (x) { x.count = x.by.filter(Boolean).length; return x; })
+        .sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name); });
+    }
+    var sum = function (a) { return a.reduce(function (s, v) { return s + v; }, 0); };
+    var peak = function (k) { return Math.max.apply(null, bins.map(function (b) { return sum(b[k]); })) / (BIN / 1000); };
+    var secs = Math.max(1, (end - start) / 1000 + 1);
+    var dealt = sum(pilots.map(function (p) { return p.dealt; })), taken = sum(pilots.map(function (p) { return p.taken; }));
+    return { start: start, end: end, secs: secs, sys: sys, pilots: pilots, fights: g, bins: bins, targets: list(targets), sources: list(sources),
+      out: { dmg: dealt, dps: dealt / secs, peak: peak(1) }, in: { dmg: taken, dps: taken / secs, peak: peak(2) } };
+  }
+
+  return { fleet: fleet, parse: parse, parseLine: parseLine, plain: plain, fights: fights, who: who, parseFileName: parseFileName,
+    decode: decode, quality: function (l) { return (LANG[l] || LANG.en).q.slice(); }, LANGS: ORDER, GAP: GAP, BIN: BIN, MISS: MISS, SLACK: SLACK };
 });
