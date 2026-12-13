@@ -25,9 +25,9 @@ test('every row has its keys and text in all seven languages', () => {
 test('the mouse list teaches Shift-drag, right-click to add, Delete and undo', () => {
   const rows = chain.ctlRows('mouse', false, tIn(0));
   const has = (keys, what) => rows.some((r) => r.keys.join('+') === keys && r.what === what);
-  assert.ok(has('Shift+빈 곳 끌기', '여러 항성계 한꺼번에 고르기'));
-  assert.ok(has('빈 곳 우클릭', '항성계 추가 · 고른 것 삭제'));
-  assert.ok(has('Delete', '고른 것 삭제 (고정한 곳은 남음)'));
+  assert.ok(has('Shift+빈 곳 끌기', '여러 개 고르기'));
+  assert.ok(has('빈 곳 우클릭', '항성계 추가·삭제'));
+  assert.ok(has('Delete', '고른 것 삭제'));
   assert.ok(has('Ctrl+Z', '되돌리기'));
 });
 

@@ -9,11 +9,11 @@ const js = read('app/map.js');
 const rule = (sel) => { const m = new RegExp('(?:^|\\n)' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}').exec(css); return m ? m[1] : ''; };
 
 test('the page tabs have a left column with room for the banner under it', () => {
-  assert.match(rule('.mkt'), /grid-template-columns: 260px minmax\(0, 1fr\)/);
+  assert.match(rule('.mkt'), /grid-template-columns: 300px minmax\(0, 1fr\)/);
   assert.match(rule('.mkt'), /grid-template-areas: "top top" "nav main" "ad main"/);
-  assert.match(rule('.util'), /grid-template-columns: 260px minmax\(0, 1fr\)/);
+  assert.match(rule('.util'), /grid-template-columns: 300px minmax\(0, 1fr\)/);
   assert.match(rule('.util'), /grid-template-areas: "nav main" "ad main"/);
-  assert.match(rule('.chain'), /grid-template-columns: 260px minmax\(0, 1fr\)/);
+  assert.match(rule('.chain'), /grid-template-columns: 300px minmax\(0, 1fr\)/);
   assert.match(rule('.chain'), /grid-template-areas: "bar bar" "side board" "ad board"/);
   assert.match(css, /\.mkt > \.promo, \.util > \.promo, \.chain > \.promo \{ grid-area: ad;/);
 });
@@ -47,4 +47,10 @@ test('chain: dragging from a name links two systems, elsewhere on the box moves 
 test('chain: critical mass is a stronger red than the theme red', () => {
   assert.match(css, /\.chain \{ --crit: color-mix\(in srgb, var\(--bad\) 35%, #ff1f1f\); \}/);
   assert.match(css, /\.ch-link\.m2 \.ln \{ stroke: var\(--crit\); \}/);
+});
+
+test('in the left column the banner has no margin and fills the 300px column at 6:1', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'map.css'), 'utf8');
+  assert.match(css, /\.mkt > \.promo, \.util > \.promo, \.chain > \.promo \{ grid-area: ad; padding: 0; border-left: 0; \}/);
+  assert.match(css, /\.chain > \.promo \.promo-box \{ border: 0; \}/);
 });
