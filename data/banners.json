@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.12.0",
+   "id": "patch-3.13.0",
    "title": {
-    "ko": "Cat's Eye 3.12.0 · PI 수익 계산과 퍽치기 위험도가 생겼습니다",
-    "en": "Cat's Eye 3.12.0 · PI profit and a gank check",
-    "ru": "Cat's Eye 3.12.0 · Доход с ПИ и риск ганка",
-    "ja": "Cat's Eye 3.12.0 · PI収益計算とガンク危険度",
-    "de": "Cat's Eye 3.12.0 · PI-Gewinn und Gank-Risiko",
-    "es": "Cat's Eye 3.12.0 · Beneficio de PI y riesgo de gankeo",
-    "fr": "Cat's Eye 3.12.0 · Bénéfice PI et risque de gank"
+    "ko": "Cat's Eye 3.13.0 · 이제 앱에서 바로 업데이트됩니다",
+    "en": "Cat's Eye 3.13.0 · Update from inside the app",
+    "ru": "Cat's Eye 3.13.0 · Обновление прямо из приложения",
+    "ja": "Cat's Eye 3.13.0 · アプリから直接アップデート",
+    "de": "Cat's Eye 3.13.0 · Updates direkt in der App",
+    "es": "Cat's Eye 3.13.0 · Actualiza desde la app",
+    "fr": "Cat's Eye 3.13.0 · Mise à jour depuis l’app"
    },
    "text": {
-    "ko": "· 유틸리티 탭: PI 수익 계산(내 스킬·지금 시세), 퍽치기 위험도(핏을 넣으면 몇 척에 터지는지)\n· 체인: 넘어간 질량으로 리듀스·크리 자동 표시, 시간 지난 연결은 저절로 끊김, 새 버블 모양\n· 공유 방에 들어가면 체인 공유가 바로 켜지고, 새로고침으로 바로 다시 받아옵니다",
-    "en": "· Utility tab: PI profit (your skills, today's prices) and a gank check (paste a fit, see how many ships kill it)\n· Chain: Reduced and Critical from the mass through, links close on time, new bubbles\n· Chain sharing is on when you join a room, and Refresh fetches it again at once",
-    "ru": "· Вкладка «Утилиты»: доход с ПИ (ваши навыки, текущие цены) и риск ганка (вставьте фит — сколько кораблей нужно)\n· Цепь: Reduced и Critical по прошедшей массе, проходы закрываются по времени, новые пузыри\n· Обмен цепью включается при входе в комнату, «Обновить» сразу получает её заново",
-    "ja": "· ユーティリティ: PI収益計算(自分のスキル・今の相場)、ガンク危険度(フィットを貼ると何隻で落ちるか)\n· チェーン: 通った質量でReduced・Criticalを自動表示、期限切れの接続は自動で消える、新しいバブル\n· 共有ルームに入るとチェーン共有がすぐオン、更新ですぐ受け取り直し",
-    "de": "· Werkzeuge: PI-Gewinn (deine Skills, heutige Preise) und Gank-Risiko (Fit einfügen, sehen, wie viele Schiffe es braucht)\n· Kette: Reduced und Critical aus der durchgeflogenen Masse, Verbindungen schließen nach Zeit, neue Blasen\n· Kettenteilen ist beim Beitreten an, Aktualisieren holt sie sofort neu",
-    "es": "· Utilidades: beneficio de PI (tus habilidades, precios de hoy) y riesgo de gankeo (pega un fit y ve cuántas naves hacen falta)\n· Cadena: Reduced y Critical según la masa que pasó, las conexiones se cierran a su hora, burbujas nuevas\n· Compartir la cadena se activa al entrar en una sala, y Actualizar la vuelve a pedir al momento",
-    "fr": "· Outils : bénéfice PI (vos compétences, prix du jour) et risque de gank (collez un fit, voyez combien de vaisseaux il faut)\n· Chaîne : Reduced et Critical d’après la masse passée, liaisons fermées à l’heure, nouvelles bulles\n· Le partage de chaîne s’active en entrant dans un salon, et Actualiser la redemande aussitôt"
+    "ko": "· 데스크톱 앱: 이번 3.13.0만 직접 받으면, 다음부터는 버전 옆 업데이트 버튼으로 바로 바뀝니다\n· PI 계산: 품목 아이콘, 재료 전체 목록과 부피, 시작 단계 고르기\n· 퍽치기 위험도: 아틸러리는 상대에 맞는 탄을 알아서 고름, 코얼서 추가, 시큐 복구 비용, 어비설 모듈",
+    "en": "· Desktop app: get 3.13.0 by hand this once; after that the Update button by the version does it\n· PI profit: item icons, full material list with volumes, pick the starting tier\n· Gank check: artillery picks the right ammo, Coercer added, sec status repair cost, Abyssal modules",
+    "ru": "· Приложение: скачайте 3.13.0 вручную один раз, дальше хватит кнопки «Обновить» рядом с версией\n· Доход с ПИ: значки, полный список материалов с объёмом, выбор начального уровня\n· Риск ганка: артиллерия сама выбирает снаряды, добавлен Coercer, цена восстановления секстатуса, абиссальные модули",
+    "ja": "· デスクトップ版: 今回の3.13.0だけ手動で入れれば、次からはバージョン横のアップデートボタンで更新できます\n· PI収益: アイテムアイコン、材料の全リストと体積、開始段階の選択\n· ガンク危険度: アーティラリーは相手に合う弾を自動で選択、コウアーサー追加、セキュリティ回復費用、アビサルモジュール",
+    "de": "· Desktop-App: 3.13.0 dieses eine Mal selbst laden, danach reicht der Update-Knopf neben der Version\n· PI-Gewinn: Item-Symbole, vollständige Materialliste mit Volumen, Starttier wählbar\n· Gank-Risiko: Artillerie wählt passende Munition, Coercer neu, Kosten der Sicherheitsstatus-Reparatur, Abyssal-Module",
+    "es": "· App de escritorio: descarga 3.13.0 a mano esta vez; después basta el botón Actualizar junto a la versión\n· Beneficio de PI: iconos, lista completa de materiales con volumen, elegir el nivel inicial\n· Riesgo de gankeo: la artillería elige su munición, se añade la Coercer, coste de recuperar el estatus de seguridad, módulos abisales",
+    "fr": "· App de bureau : téléchargez 3.13.0 à la main cette fois ; ensuite, le bouton Mettre à jour près de la version suffit\n· Bénéfice PI : icônes, liste complète des matériaux avec volume, choix du palier de départ\n· Risque de gank : l’artillerie choisit ses munitions, Coercer ajouté, coût de rachat du statut de sécurité, modules abyssaux"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.12.0"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.13.0"
   }
  ],
  "report": {
