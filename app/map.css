@@ -1730,6 +1730,16 @@ rect.pv-swatch { fill: var(--pv); }
 .rp { margin: 4px 0 16px; padding: 10px 14px 12px; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); }
 .rp-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .rp-bar-top .pv-h { margin: 4px 0; }
+.rp-acts { display: flex; align-items: center; gap: 6px; }
+.rp-share { position: relative; }
+.rp-share > summary { list-style: none; cursor: pointer; }
+.rp-share > summary::-webkit-details-marker { display: none; }
+.rp-share-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; gap: 6px; width: 260px; padding: 10px; background: var(--raised); border: 1px solid var(--line2); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.rp-share-menu .rp-btn { text-align: left; }
+.rp-share-msg { margin: 2px 0 0; font-size: calc(12px * var(--fz)); }
+.pvp-shared { margin: 0 0 14px; }
+.pvp-shared-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 4px; }
+.pvp-shared-h .win-x { margin-left: auto; }
 .rp-scene { margin: 12px 0 16px; }
 .rp-say { margin: 8px 0 0; padding-left: 9px; border-left: 2px solid var(--line2); font-size: calc(13px * var(--fz)); }
 .rp-kicker { display: block; font-size: calc(11px * var(--fz)); letter-spacing: calc(0.08em * var(--track)); text-transform: var(--caps); color: var(--muted); }

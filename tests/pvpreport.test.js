@@ -153,3 +153,53 @@ test('names from killmails are escaped', () => {
   assert.ok(!/<img src=x|<script>/.test(html));
   assert.ok(!html.includes('<b><b>') && html.includes('&lt;b&gt;'));
 });
+
+test('a share link carries the system, the time and our pilots who are on the killmails, nothing else', () => {
+  const r = R.build(KMS, { us: [11] });
+  // 99 was in our fleet but on no killmail: it stays out of the link
+  assert.deepStrictEqual(R.shareIds(r, [11, 99, 11, 13, 12, 22]), [11, 13, 12]);
+  const h = R.shareHash({ sys: 30000142, start: T0 + 400, end: min(4) + 1, us: R.shareIds(r, [11, 99]) });
+  assert.strictEqual(h, '#rp=30000142-' + T0 / 1000 + '-' + (min(4) / 1000 + 1) + '&u=11');
+  assert.deepStrictEqual(R.readShare(h, T0), { sys: 30000142, start: T0, end: min(4) + 1000, us: [11] });
+  assert.deepStrictEqual(R.readShare('#rp=31000005-' + T0 / 1000 + '-' + T0 / 1000, T0).us, []);
+  // the same sides come out for whoever opens it
+  const back = R.build(KMS, { us: R.readShare(h, T0).us });
+  assert.strictEqual(back.sides[0].isk, r.sides[0].isk);
+});
+
+test('broken or odd share links are turned away', () => {
+  const s = T0 / 1000;
+  ['', '#rp=', '#sys=30000142', '#rp=30000142-' + s, '#rp=29999999-' + s + '-' + s, '#rp=30000142-' + s + '-' + (s - 1),
+    '#rp=30000142-' + s + '-' + (s + 7 * 3600), '#rp=30000142-1000000000-1000000060', '#rp=30000142-' + (s + 3 * 86400) + '-' + (s + 3 * 86400)]
+    .forEach((h) => assert.strictEqual(R.readShare(h, T0), null, h));
+  assert.deepStrictEqual(R.readShare('#rp=30000142-' + s + '-' + s + '&u=1.x.2.3.4', T0).us, [1, 2, 3]);
+});
+
+test('the share menu: image, save where files can be saved, link', () => {
+  const r = R.build(KMS, { us: [11] });
+  const o = { where: 'Jita', start: T0, secs: 240, key: 'f:x' };
+  assert.doesNotMatch(R.report(api, r, o), /data-rp-share/);
+  const web = R.report(api, r, Object.assign({ share: { save: true } }, o));
+  assert.match(web, /data-rp-share="img" data-rp-key="f:x"/);
+  assert.match(web, /data-rp-share="save"/);
+  assert.match(web, /data-rp-share="link"/);
+  assert.doesNotMatch(R.report(api, r, Object.assign({ share: { save: false } }, o)), /data-rp-share="save"/);
+  assert.strictEqual(R.shareText(api, r, o), 'rp.shareText(Jita|' + T0 + '|rp.us|90M|group2|600M)');
+});
+
+test('the share picture draws with or without icons', async () => {
+  const r = R.build(KMS, { us: [11] });
+  const said = [];
+  const ctx = new Proxy({ measureText: (s) => ({ width: s.length * 10 }), fillText: (s) => said.push(s), getImageData: () => ({}) },
+    { get: (o, k) => (k in o ? o[k] : () => {}), set: () => true });
+  const doc = { createElement: () => ({ getContext: () => ctx }) };
+  // EVE's image server unreachable: every icon fails and the picture still comes out
+  function NoImg() {}
+  Object.defineProperty(NoImg.prototype, 'src', { set() { setTimeout(() => this.onerror(), 0); } });
+  const c = await R.picture(doc, api, r, { where: 'Jita', start: T0, secs: 240, site: 'catseye-eve.github.io/CatsEye', Image: NoImg });
+  assert.strictEqual(c.width, 1200);
+  assert.strictEqual(c.height, 675);
+  assert.ok(said.includes('Jita'));
+  assert.ok(said.includes('catseye-eve.github.io/CatsEye'));
+  assert.ok(said.some((s) => /^rp\.v\./.test(s)), 'the verdict is on it');
+});

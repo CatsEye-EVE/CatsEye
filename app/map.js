@@ -871,6 +871,13 @@
     // #ds=<token> a d-scan, #lc=<token> a local list (app/util.js)
     var lk = utilOn && /^#(ds|lc)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
     if (lk) { setView('util'); window.WCUtil.openLink(lk.kind, lk.token); return true; }
+    // #rp=<system>-<start>-<end> a fight report (app/pvpreport.js)
+    if (/^#rp=/.test(String(hash || ''))) {
+      var rp = window.WCPvpReport && window.WCPvpReport.readShare(hash);
+      if (!utilOn || !$('pvpCard') || $('pvpCard').hidden || !window.WCPvpReport) return false;
+      if (rp) repShared(rp); else { pvp.shared = 'bad'; setView('util'); window.WCUtil.go('pvp'); renderPvp(); }
+      return true;
+    }
     var parts = String(hash || '').split('&'), m = /^#(sys|route)=(\d+)(?:-(\d+))?$/.exec(parts[0]);
     var a = m ? byId[+m[2]] : null, b = m && m[3] ? byId[+m[3]] : null;
     if (a == null || (m[1] === 'route' && b == null)) return false;
@@ -3596,7 +3603,7 @@
     out.innerHTML = h;
   }
   // ---------- fight analysis from the client's game logs (app/pvplog.js); files stay on the device ----------
-  var pvp = { logs: [], fights: [], battles: [], skipped: [], busy: false, open: '' };
+  var pvp = { logs: [], fights: [], battles: [], skipped: [], busy: false, open: '', shared: '' };
   var PVP_MAX = 64 * 1024 * 1024;
   var sysByName = null;
   function sysOf(name) {
@@ -3651,7 +3658,8 @@
     $('pvpPick').disabled = pvp.busy;
     $('pvpOpts').hidden = !pvp.logs.length;
     if (pvp.busy) { out.innerHTML = '<p class="note">' + esc(t('pvp.reading')) + '</p>'; $('pvpSum').textContent = ''; return; }
-    var list = pvpShown(), h = '';
+    if (pvp.shared && !pvp.logs.length) pvpApi.w = out.clientWidth || pvpApi.w;
+    var list = pvpShown(), h = repSharedBox();
     $('pvpSum').textContent = pvp.logs.length ? t('pvp.sum', list.length) : '';
     if (pvp.skipped.length) h += '<p class="note">' + esc(t('pvp.skip', pvp.skipped.join(', '))) + '</p>';
     if (!pvp.logs.length) { out.innerHTML = h; return; }
@@ -3813,6 +3821,7 @@
   function repOpts(st) {
     var o = st.o, i = sysOf(o.sys);
     return { key: o.key, where: pvpWhere(o.sys), start: o.start, secs: o.secs, hold: o.hold, capped: st.capped, got: st.got, win: st.win,
+      share: st.r && o.sysId ? { save: !isDesktop } : null,
       w: Math.round(Math.max(320, Math.min(900, pvpApi.w || 640))),
       related: o.sysId ? ext(relatedUrl({ sys: o.sysId, first: o.start }), t('pvp.zkill')) : i >= 0 ? ext(relatedUrl({ sys: S[i].id, first: o.start }), t('pvp.zkill')) : '' };
   }
@@ -3851,22 +3860,23 @@
     var st = rep[key], P = window.WCPvpReport;
     if (!st || st.busy || !P) return;
     var o = st.o, i = sysOf(o.sys), ask = o.us.concat(o.them).slice(0, 499);
-    if (i < 0 && o.sys) ask.push(o.sys);
+    if (i < 0 && o.sys && !o.sysId) ask.push(o.sys);
     st.busy = true; st.err = ''; renderPvp();
     (ask.length ? esiPost('/universe/ids', ask).then(null, function () { return {}; }) : Promise.resolve({})).then(function (ids) {
       var byName = {};
       ((ids && ids.characters) || []).forEach(function (c) { byName[String(c.name).toLowerCase()] = c.id; });
-      var sysId = i >= 0 ? S[i].id : (((ids && ids.systems) || [])[0] || {}).id;
+      var sysId = o.sysId || (i >= 0 ? S[i].id : (((ids && ids.systems) || [])[0] || {}).id);
       if (!sysId) throw new Error('nosys');
       o.sysId = sysId;
       var pick = function (names) { return names.map(function (n) { return byName[n.toLowerCase()]; }).filter(Boolean); };
-      var hint = { us: pick(o.us), them: pick(o.them) }, w = P.range(o.start, o.end), now = Date.now();
+      var hint = { us: pick(o.us).concat(o.usIds || []), them: pick(o.them) }, w = P.range(o.start, o.end), now = Date.now();
       return P.collect({ from: w.from, to: w.to, maxPages: 6,
         page: function (p) { return zkApi(P.zkUrl(sysId, w.from, now, p)); }, body: repBody }).then(function (got) {
         // nothing found while some killmails couldn't be read is a failed read, not "no kills"
         if (!got.kms.length && got.failed) throw new Error('unread');
         var r = P.build(got.kms, hint);
-        return Promise.all([loadShips().then(null, function () { return null; }), repNames(r)]).then(function () { st.r = r; st.capped = got.capped; st.got = got; st.win = w; });
+        if (o.shared) r.us = -1;   // the sides stay as the sharer saw them, but "us" is not the reader
+        return Promise.all([loadShips().then(null, function () { return null; }), repNames(r)]).then(function () { st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
       });
     }).then(function () { st.busy = false; renderPvp(); }, function (e) {
       var m = String((e && e.message) || e);
@@ -3879,6 +3889,66 @@
   function repPlay(key) {
     var st = rep[key];
     if (st && st.r && st.r.kms.length) window.WCPvpReport.play(document, repApi(), st.r, repOpts(st));
+  }
+  // ---- sharing a report: a link that rebuilds it from zKillboard, or the report as a PNG ----
+  function repLink(st) {
+    var P = window.WCPvpReport, o = st.o;
+    return pageBase() + P.shareHash({ sys: o.sysId, start: o.start, end: o.end, us: P.shareIds(st.r, (st.hint && st.hint.us) || []) });
+  }
+  function repPng(st) {
+    var o = Object.assign(repOpts(st), { font: getComputedStyle(document.body).fontFamily, site: webBase().replace(/^https:\/\//, '').replace(/\/$/, '') });
+    return window.WCPvpReport.picture(document, repApi(), st.r, o).then(function (c) {
+      return new Promise(function (ok, no) { c.toBlob(function (b) { if (b) ok(b); else no(new Error('png')); }, 'image/png'); });
+    });
+  }
+  function repFile(st) {
+    var d = new Date(st.o.start), two = function (v) { return String(v).padStart(2, '0'); };
+    return 'catseye-fight-' + st.o.sysId + '-' + d.getUTCFullYear() + two(d.getUTCMonth() + 1) + two(d.getUTCDate()) + '-' + two(d.getUTCHours()) + two(d.getUTCMinutes()) + '.png';
+  }
+  function repShare(btn) {
+    var st = rep[btn.dataset.rpKey], P = window.WCPvpReport, what = btn.dataset.rpShare;
+    if (!st || !st.r || !st.o.sysId || !P) return;
+    var box = btn.closest('.rp-share-menu'), msg = box && box.querySelector('.rp-share-msg');
+    var say = function (k) { if (msg) msg.textContent = t(k); };
+    if (what === 'link') {
+      var url = repLink(st), text = P.shareText(repApi(), st.r, repOpts(st)) + '\n' + url;
+      var ask = function () { window.prompt(t('rp.shareLink'), url); };
+      try { navigator.clipboard.writeText(text).then(function () { say('rp.linkCopied'); }, ask); } catch (e) { ask(); }
+      return;
+    }
+    say('rp.imgMaking');
+    var png = repPng(st), failed = function () { say(what === 'img' && !isDesktop ? 'rp.imgFail' : 'rp.imgFailNoSave'); };
+    if (what === 'img') {
+      // the PNG is handed over as a promise so the copy still counts as the click (Safari)
+      try { navigator.clipboard.write([new window.ClipboardItem({ 'image/png': png })]).then(function () { say('rp.imgCopied'); }, failed); } catch (e) { failed(); }
+      return;
+    }
+    png.then(function (b) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = repFile(st);
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      say('rp.imgSaved');
+    }, failed);
+  }
+  // a report link was opened: the report shows on the fight analysis page, built the same way
+  function repShared(x) {
+    var i = byId[x.sys], key = 's:' + x.sys + ':' + x.start;
+    rep[key] = rep[key] || { o: { key: key, sys: i != null ? S[i].nm[1] : '', sysId: x.sys, start: x.start, end: x.end, secs: Math.round((x.end - x.start) / 1000),
+      hold: [], us: [], them: [], usIds: x.us, shared: true } };
+    pvp.shared = key;
+    setView('util'); window.WCUtil.go('pvp'); $('pvpCard').open = true;
+    renderPvp();
+    if (!rep[key].r) repRun(key);
+    var el = $('pvpOut').querySelector('.pvp-shared');
+    if (el) el.scrollIntoView({ block: 'start' });
+  }
+  function repSharedBox() {
+    var st = pvp.shared && rep[pvp.shared], x = '<button type="button" class="win-x" data-rp-unshare aria-label="' + esc(t('close')) + '">' + CLOSE_ICON + '</button>';
+    if (pvp.shared === 'bad') return '<div class="pvp-shared"><div class="pvp-shared-h"><span class="note">' + esc(t('rp.shareBad')) + '</span>' + x + '</div></div>';
+    if (!st) return '';
+    return '<div class="pvp-shared"><div class="pvp-shared-h"><b>' + esc(t('rp.sharedHead')) + '</b> <span class="note">' + esc(t('rp.sharedNote')) + '</span>' + x + '</div>' + repBox(st) + '</div>';
   }
   function initPvp() {
     var card = $('pvpCard');
@@ -3896,9 +3966,11 @@
     card.addEventListener('toggle', kmLoad);
     $('pvpClear').addEventListener('click', function () { pvp.logs = []; pvp.fights = []; pvp.battles = []; pvp.skipped = []; pvp.open = ''; renderPvp(); });
     $('pvpOut').addEventListener('click', function (e) {
-      var go = e.target.closest('[data-rp-go]'), pl = e.target.closest('[data-rp-play]');
+      var go = e.target.closest('[data-rp-go]'), pl = e.target.closest('[data-rp-play]'), sh = e.target.closest('[data-rp-share]');
       if (go) { repRun(go.dataset.rpGo); return; }
       if (pl) { repPlay(pl.dataset.rpPlay); return; }
+      if (sh) { repShare(sh); return; }
+      if (e.target.closest('[data-rp-unshare]')) { pvp.shared = ''; renderPvp(); return; }
       var b = e.target.closest('[data-pvp]');
       if (!b) return;
       var k = b.dataset.pvp;
