@@ -86,11 +86,49 @@ test('ships needed before CONCORD, and the verdict', () => {
   assert.strictEqual(G.shipsNeeded(10, gun, 19), 1);   // 1 + 9 volleys each
   assert.strictEqual(G.shipsNeeded(25, gun, 19), 3);
   assert.strictEqual(G.shipsNeeded(25, gun, 6), 7);    // 4 volleys each
-  assert.strictEqual(G.verdict(100e6, 150e6), 'high');
-  assert.strictEqual(G.verdict(400e6, 250e6), 'mid');
-  assert.strictEqual(G.verdict(30e6, 1e6), 'mid');
-  assert.strictEqual(G.verdict(400e6, 10e6), 'low');
+  // seven steps by drop / cost
+  assert.strictEqual(G.verdict(100e6, 250e6), 'v7');
+  assert.strictEqual(G.verdict(100e6, 150e6), 'v6');
+  assert.strictEqual(G.verdict(100e6, 80e6), 'v5');
+  assert.strictEqual(G.verdict(400e6, 250e6), 'v4');
+  assert.strictEqual(G.verdict(100e6, 35e6), 'v3');
+  assert.strictEqual(G.verdict(100e6, 20e6), 'v2');
+  assert.strictEqual(G.verdict(400e6, 10e6), 'v1');
+  assert.strictEqual(G.verdict(30e6, 1e6), 'v4');     // a cheap gank is never below caution
+  assert.strictEqual(G.verdict(30e6, 70e6), 'v7');
   assert.strictEqual(G.verdict(null, 1), null);
+  assert.deepStrictEqual(['v1', 'v3', 'v4', 'v5', 'v6', 'v7'].map(G.tone), ['low', 'low', 'mid', 'mid', 'high', 'high']);
+});
+
+test('wrecking shots: the chance that one ship fewer is enough', () => {
+  const gun = { cycle: 2000, turrets: 8 };
+  assert.strictEqual(G.luck(25, gun, 19, 1), 0);
+  // 3 ships needed, 2 fire 20 volleys: 5 volleys short needs 20 wrecking shots out of 160, next to impossible
+  assert.ok(G.luck(25, gun, 19, 3) < 1e-6);
+  // 20.1 volleys: 0.1 short is one wrecking shot out of 160 shots, 1 - 0.99^160 = 80 %
+  const one = G.luck(20.1, gun, 19, 3);
+  assert.ok(Math.abs(one - (1 - Math.pow(0.99, 160))) < 1e-9, one);
+  // 20.3 volleys: two wrecking shots, P(X >= 2)
+  const two = G.luck(20.3, gun, 19, 3), p0 = Math.pow(0.99, 160), p1 = 160 * 0.01 * Math.pow(0.99, 159);
+  assert.ok(Math.abs(two - (1 - p0 - p1)) < 1e-9, two);
+});
+
+test('overheat, implants and booster raise the ganker damage and can cut the ships needed', () => {
+  const blast = { volley: [0, 0, 100, 100], cycle: 2000, turrets: 8 };
+  const h = G.pumped(blast, 'dmg', 'full');
+  assert.ok(Math.abs(h.alpha - 200 * 1.15 * 1.06 * 1.06 * 1.07) < 1e-9);
+  assert.strictEqual(h.cycle, 2000);
+  assert.strictEqual(h.turrets, 8);
+  const art = G.pumped(blast, 'rof', 'none');
+  assert.strictEqual(art.alpha, 200);
+  assert.ok(Math.abs(art.cycle - 1700) < 1e-9);
+  const gk = G.PRESETS.map((p) => G.gankerOf(T, p, lookup)).filter(Boolean);
+  assert.strictEqual(gk.find((g) => g.key === 'tor').heat, 'rof');
+  assert.strictEqual(gk.find((g) => g.key === 'cat').heat, 'dmg');
+  const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II', lookup);
+  const r = G.assess(T, p, gk.map((g) => Object.assign(g, { cost: 20e6 })), () => 1e6, 3e9, null, 'full');
+  r.bands.forEach((b) => b.opts.forEach((o) => assert.ok(o.n <= o.n0, o.key)));
+  assert.ok(r.bands.some((b) => b.opts.some((o) => o.n < o.n0)));
 });
 
 test('a freighter with 5B in the hold is a target in 0.5', () => {
@@ -99,10 +137,10 @@ test('a freighter with 5B in the hold is a target in 0.5', () => {
   const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nReinforced Bulkheads II', lookup);
   const r = G.assess(T, p, gk, () => 1e6, 5e9);
   assert.strictEqual(r.target, true);
-  assert.strictEqual(r.bands[0].verdict, 'high');
+  assert.strictEqual(G.tone(r.bands[0].verdict), 'high');
   assert.ok(r.bands[0].best.n < r.bands[4].best.n);
   const empty = G.assess(T, p, gk, () => 1e6, 0);
-  assert.strictEqual(empty.bands[0].verdict, 'low');
+  assert.strictEqual(empty.bands[0].verdict, 'v1');
 });
 
 test('abyssal modules count as the T2 module of their kind, Pyfa mutation blocks are skipped', () => {

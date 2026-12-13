@@ -140,10 +140,11 @@
     if (!guns.length) return null;
     var v = [0, 0, 0, 0], c = 0;
     guns.forEach(function (g) { g.volley.forEach(function (x, i) { v[i] += x; }); c = Math.max(c, g.cycle); });
-    return { volley: v, cycle: c, alpha: v[0] + v[1] + v[2] + v[3], dps: c > 0 ? (v[0] + v[1] + v[2] + v[3]) / c * 1000 : 0 };
+    return { volley: v, cycle: c, alpha: v[0] + v[1] + v[2] + v[3], dps: c > 0 ? (v[0] + v[1] + v[2] + v[3]) / c * 1000 : 0, turrets: guns.length };
   }
 
-  // CONCORD response in seconds (community measurements, EVE University) and the bands shown
+  // CONCORD response in seconds as the EVE University wiki gives them ("roughly"; 19 s in 0.5) and the bands shown;
+  // players report a few seconds either way in practice
   var SECS = [{ k: '0.5', t: 19 }, { k: '0.6', t: 14 }, { k: '0.7', t: 10 }, { k: '0.8', t: 7 }, { k: '0.9', t: 6 }];
   // security status (EVE University "Security status"): an unprovoked attack on a capsuleer's ship costs
   // 2.5 % x system security of the way down to -10, so (10 + status) x 0.025 x security; the victim's own
@@ -156,17 +157,45 @@
   // ISK of the tags that win back one ganker's loss, counted by the half point (tags are bought by the piece)
   function secCost(start, sec, tagPrice) { return tagPrice == null ? null : secLoss(start, sec) / 0.5 * tagPrice; }
   // ships needed when each fires its first volley at once and keeps firing until CONCORD lands
+  // what gankers bring on top of the fit (EVE Ref item data): every turret overheated, which is +15 % damage for
+  // blasters, autocannons and pulse lasers and -15 % cycle time for artillery; implants and a booster by level.
+  // Implants and boosters are never stacking-penalized. mid: Surgical Strike SS-903 (+3 % all turrets), the
+  // turret-size hardwiring -03 (+3 %), Agency 'Pyrolancea' DB3 (+3 %); full: SS-906, -06 (+6 % each) and DB7 (+7 %).
+  var BOOST = { none: 1, mid: 1.03 * 1.03 * 1.03, full: 1.06 * 1.06 * 1.07 }, HEAT = 0.15;
+  function pumped(gun, heat, lvl) {
+    var m = (BOOST[lvl] || 1) * (heat === 'dmg' ? 1 + HEAT : 1), c = heat === 'rof' ? gun.cycle * (1 - HEAT) : gun.cycle;
+    var v = gun.volley.map(function (x) { return x * m; }), a = v[0] + v[1] + v[2] + v[3];
+    return { volley: v, cycle: c, alpha: a, dps: c > 0 ? a / c * 1000 : 0, turrets: gun.turrets };
+  }
   function shipsNeeded(kill, gun, seconds) {
     var each = 1 + Math.floor(seconds * 1000 / gun.cycle);
     return Math.max(1, Math.ceil(kill / each - 1e-9));
   }
-  // verdict from the ISK sides: the gankers' cost against half of what can drop (the hull never drops)
-  var CHEAP = 50e6;
+  // wrecking shots (EVE University "Turret mechanics"): each shot has a 1 % chance to do 300 % damage, which is
+  // two more shots' worth from that turret. The chance that one ship fewer (n - 1) still kills before CONCORD:
+  // the shortfall in volleys, turned into wrecking shots needed among all shots fired, by the binomial sum.
+  var WRECK = 0.01, LUCKY = 0.1;
+  function luck(kill, gun, seconds, n) {
+    if (n <= 1 || !gun.turrets) return 0;
+    var each = 1 + Math.floor(seconds * 1000 / gun.cycle), V = (n - 1) * each, short = kill - V;
+    if (short <= 0) return 1;
+    var k = Math.ceil(short * gun.turrets / 2 - 1e-9), N = V * gun.turrets;
+    if (k > N) return 0;
+    var q = Math.pow(1 - WRECK, N), below = 0;
+    for (var i = 0; i < k; i++) { below += q; q = q * (N - i) / (i + 1) * WRECK / (1 - WRECK); }
+    return Math.max(0, 1 - below);
+  }
+  // verdict in seven steps from the ISK sides: half of what can drop (the hull never drops) over the gankers' cost.
+  // A gank under 50M ISK is cheap enough to be done for fun, so it is never below caution (v4).
+  var CHEAP = 50e6, STEPS = [[2, 'v7'], [1, 'v6'], [0.7, 'v5'], [0.5, 'v4'], [0.3, 'v3'], [0.15, 'v2']];
   function verdict(cost, loot) {
     if (cost == null || loot == null) return null;
-    if (loot >= cost) return 'high';
-    return loot >= cost / 2 || cost < CHEAP ? 'mid' : 'low';
+    var r = cost > 0 ? loot / cost : Infinity, v = 'v1';
+    for (var i = 0; i < STEPS.length; i++) if (r >= STEPS[i][0]) { v = STEPS[i][1]; break; }
+    return cost < CHEAP && v < 'v4' ? 'v4' : v;
   }
+  // three colours for the seven steps
+  function tone(v) { return v >= 'v6' ? 'high' : v >= 'v4' ? 'mid' : 'low'; }
 
   // gank ships as fits, worked out by the same engine (T2 guns, faction or T2 ammo, damage mods, no implants).
   // ammo: charges the ship can load instead (same size); the one that kills the target in fewest volleys is used,
@@ -177,10 +206,10 @@
       'Small Hybrid Collision Accelerator I\nSmall Ancillary Current Router I\nSmall Ancillary Current Router I\n' },
     { key: 'thr', fit: '[Thrasher, gank]\nGyrostabilizer II\nGyrostabilizer II\n' + rep('280mm Howitzer Artillery II, Republic Fleet EMP S', 7) +
       'Small Projectile Collision Accelerator I\nSmall Projectile Collision Accelerator I\nSmall Ancillary Current Router I\n',
-      ammo: ['Republic Fleet Phased Plasma S', 'Republic Fleet Fusion S', 'Quake S'] },
+      ammo: ['Republic Fleet Phased Plasma S', 'Republic Fleet Fusion S', 'Quake S'], heat: 'rof' },
     { key: 'tor', fit: '[Tornado, gank]\nGyrostabilizer II\nGyrostabilizer II\nGyrostabilizer II\n' + rep('1400mm Howitzer Artillery II, Republic Fleet EMP L', 8) +
       'Medium Projectile Collision Accelerator I\nMedium Ancillary Current Router I\nMedium Ancillary Current Router I\n',
-      ammo: ['Republic Fleet Phased Plasma L', 'Republic Fleet Fusion L', 'Quake L'] },
+      ammo: ['Republic Fleet Phased Plasma L', 'Republic Fleet Fusion L', 'Quake L'], heat: 'rof' },
     { key: 'coe', fit: '[Coercer, gank]\nHeat Sink II\nHeat Sink II\nHeat Sink II\n' + rep('Small Focused Pulse Laser II, Conflagration S', 8) +
       'Small Energy Collision Accelerator I\nSmall Energy Burst Aerator I\nSmall Energy Burst Aerator I\n' },
     { key: 'tal', fit: '[Talos, gank]\nMagnetic Field Stabilizer II\nMagnetic Field Stabilizer II\nMagnetic Field Stabilizer II\nMagnetic Field Stabilizer II\n' +
@@ -259,25 +288,33 @@
   // everything the page shows, from a parsed fit, the static data, presets already worked out, and prices
   // -> {tank, ehp, value, loot, gankers: [{key, ship, alpha, dps, cycle, kill, cost}], bands: [{k, t, best, cost, verdict}]}
   // sec: {start, tagPrice} to add the gankers' security status repair to their bill, or null
-  function assess(T, p, gankers, price, extraCargo, sec) {
+  // boost: 'none' | 'mid' | 'full' for the gankers' implants and booster, with every turret overheated; left out,
+  // the plain fit (no overheat) as before
+  function assess(T, p, gankers, price, extraCargo, sec, boost) {
     var c = calc(T, p);
     if (!c) return null;
     var w = worth(p, price), cargo = w.cargo + (extraCargo || 0), priced = price(p.ship) != null || w.mods > 0 || cargo > 0;
     var loot = (w.mods + cargo) / 2;
     var gk = gankers.map(function (g) {
-      var v = (g.variants || [g]).map(function (x) { return { x: x, kill: volleysToKill(c.tank, x.gun.volley) }; })
-        .sort(function (a, b) { return a.kill - b.kill; })[0], x = v.x;
-      return { key: g.key, ship: g.ship, ammo: x.ammo || 0, alpha: x.gun.alpha, dps: x.gun.dps, cycle: x.gun.cycle, kill: v.kill, gun: x.gun, volley: x.gun.volley,
-        cost: x.cost !== undefined ? x.cost : g.cost };
+      var v = (g.variants || [g]).map(function (x) {
+          var gun = boost ? pumped(x.gun, g.heat, boost) : x.gun;
+          return { x: x, gun: gun, kill: volleysToKill(c.tank, gun.volley), kill0: volleysToKill(c.tank, x.gun.volley) };
+        }).sort(function (a, b) { return a.kill - b.kill; })[0], x = v.x, gun = v.gun;
+      return { key: g.key, ship: g.ship, ammo: x.ammo || 0, alpha: gun.alpha, dps: gun.dps, cycle: gun.cycle, kill: v.kill, gun: gun, volley: gun.volley,
+        kill0: v.kill0, gun0: x.gun, cost: x.cost !== undefined ? x.cost : g.cost };
     });
     var bands = SECS.map(function (s) {
       var sv = +s.k, each = sec ? secCost(sec.start, sv, sec.tagPrice) : 0;
       var opts = gk.map(function (g) {
         var n = shipsNeeded(g.kill, g.gun, s.t), ships = g.cost != null ? n * g.cost : null, tags = each == null ? null : n * each;
-        return { key: g.key, ship: g.ship, n: n, ships: ships, sec: tags, cost: ships == null || tags == null ? null : ships + tags };
+        var lk = luck(g.kill, g.gun, s.t, n), cost = ships == null || tags == null ? null : ships + tags;
+        // when wrecking shots make one ship fewer likely enough, gankers can plan for it and the verdict counts it
+        var lucky = lk >= LUCKY && cost != null ? cost / n * (n - 1) : null;
+        return { key: g.key, ship: g.ship, n: n, n0: shipsNeeded(g.kill0, g.gun0, s.t), ships: ships, sec: tags, cost: cost, luck: lk, lucky: lucky };
       });
       var best = opts.slice().sort(function (a, b) { return (a.cost == null ? Infinity : a.cost) - (b.cost == null ? Infinity : b.cost) || a.n - b.n; })[0];
-      return { k: s.k, t: s.t, loss: sec ? secLoss(sec.start, sv) : 0, opts: opts, best: best, verdict: priced ? verdict(best && best.cost, loot) : null };
+      var low = opts.reduce(function (m, o) { var x = o.lucky != null ? o.lucky : o.cost; return x != null && (m == null || x < m) ? x : m; }, null);
+      return { k: s.k, t: s.t, loss: sec ? secLoss(sec.start, sv) : 0, opts: opts, best: best, verdict: priced ? verdict(low, loot) : null };
     });
     return { tank: c.tank, ehp: ehp(c.tank, [1, 1, 1, 1]), worth: w, cargo: cargo, loot: priced ? loot : null, gankers: gk, bands: bands,
       target: !!TARGET_GRP[c.ship.grp], grp: c.ship.grp };
@@ -293,7 +330,7 @@
     var variants = [first].concat((preset.ammo || []).map(function (a) {
       return base ? one(preset.fit.split(', ' + base + '\n').join(', ' + a + '\n')) : null;
     }).filter(Boolean));
-    return { key: preset.key, ship: first.parsed.ship, gun: first.gun, parsed: first.parsed, ammo: first.ammo, variants: variants };
+    return { key: preset.key, ship: first.parsed.ship, gun: first.gun, parsed: first.parsed, ammo: first.ammo, variants: variants, heat: preset.heat || 'dmg' };
   }
 
   // ---------- page ----------
@@ -377,13 +414,14 @@
     // no Jita price for the tag (yet): the bands go without the repair rather than without a cost
     var st = secStart(), tag = st == null ? null : tagOf(st);
     if (tag && price(tag.type) == null) tag = null;
-    var r = assess(T, p, gankers, price, parseIsk($('gkCargo').value), tag ? { start: st, tagPrice: price(tag.type) } : null);
+    var lvl = boostLvl();
+    var r = assess(T, p, gankers, price, parseIsk($('gkCargo').value), tag ? { start: st, tagPrice: price(tag.type) } : null, lvl);
     if (!r) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
     var pct = function (x) { return Math.round((1 - x) * 100) + '%'; };
     var h = '<div class="gk-head"><img class="ds-img" src="https://images.evetech.net/types/' + p.ship + '/icon?size=64" width="40" height="40" alt="">' +
       '<div><b class="gk-name">' + esc(typeName(p.ship)) + '</b><span class="gk-val">' + esc(t('gr.val', isk(r.worth.hull + r.worth.mods), isk(r.cargo), r.loot == null ? '–' : isk(r.loot))) + '</span></div></div>';
     // the headline: the worst band
-    var worst = r.bands.filter(function (b) { return b.verdict === 'high'; }), mid = r.bands.filter(function (b) { return b.verdict === 'mid'; });
+    var worst = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'high'; }), mid = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'mid'; });
     if (r.loot == null) h += '<p class="note">' + esc(t('gr.noPrice')) + '</p>';
     else if (worst.length) h += '<p class="gk-say gk-high">' + esc(t('gr.say.high', span(worst), isk(worst[0].best.cost), isk(r.loot))) + '</p>';
     else if (mid.length) h += '<p class="gk-say gk-mid">' + esc(t('gr.say.mid', span(mid), shipsTxt(mid[0].best), isk(mid[0].best.cost))) + '</p>';
@@ -412,13 +450,14 @@
       '</th>' + (withSec ? '<th class="num">' + esc(t('gr.shipCost')) + '</th><th class="num">' + esc(t('gr.secCost')) + '</th><th class="num">' + esc(t('gr.total')) + '</th>' : '<th class="num">' + esc(t('gr.cost')) + '</th>') +
       '<th>' + esc(t('gr.verdict')) + '</th></tr></thead><tbody>' + r.bands.map(function (b) {
         var all = b.opts.map(function (o) { return typeName(o.ship) + ' ' + t('gr.ships', o.n); }).join(' · '), o = b.best;
-        return '<tr><th>' + esc(b.k === '0.9' ? '0.9 · 1.0' : b.k) + '</th><td class="num">' + esc(t('gr.sec.s', b.t)) + '</td><td title="' + esc(all) + '">' + esc(shipsTxt(o)) + '</td>' +
+        return '<tr><th>' + esc(b.k === '0.9' ? '0.9 · 1.0' : b.k) + '</th><td class="num">' + esc(t('gr.sec.s', b.t)) + '</td><td title="' + esc(all) + '">' + esc(shipsTxt(o)) + plainTxt(o) + luckTxt(o) + '</td>' +
           (withSec ? '<td class="num">' + isk(o && o.ships) + '</td><td class="num" title="' + esc(t('gr.secEach', nf(b.loss, 2))) + '">' + isk(o && o.sec) + '</td>' : '') + '<td class="num">' + isk(o && o.cost) +
-          '</td><td>' + (b.verdict ? '<span class="gk-v gk-' + b.verdict + '">' + esc(t('gr.v.' + b.verdict)) + '</span>' : '–') + '</td></tr>';
+          '</td><td>' + (b.verdict ? '<span class="gk-v gk-' + tone(b.verdict) + ' gk-' + b.verdict + '">' + esc(t('gr.v.' + b.verdict)) + '</span>' : '–') + '</td></tr>';
       }).join('') + '</tbody></table>';
+    h += '<p class="note">' + esc(t('gr.vNote')) + '</p><p class="note">' + esc(t('gr.boost.' + lvl)) + '</p>';
     if (withSec) h += '<p class="note">' + esc(t('gr.secNote', typeName(tag.type), isk(price(tag.type)), nf(st, 1))) + '</p>';
     h += '</section></div>';
-    h += '<p class="note">' + esc(t('gr.note')) + '</p><p class="note"><a href="https://zkillboard.com/ship/' + p.ship + '/losses/" target="_blank" rel="noopener">' + esc(t('gr.zkill')) + '</a></p>';
+    h += '<p class="note">' + esc(t('gr.note')) + '</p><p class="note"><a href="https://zkillboard.com/ship/' + p.ship + '/losses/ganked/" target="_blank" rel="noopener">' + esc(t('gr.zkill')) + '</a></p>';
     out.innerHTML = h;
   }
   // bands in a row: "0.5~0.7" (the last band also stands for 1.0)
@@ -431,6 +470,9 @@
   // the gankers' starting security status from the page, or null when they don't repair it
   function secStart() { var v = $('gkSec') && $('gkSec').value; return v == null || v === 'none' ? null : +v; }
   function shipsTxt(o) { return o ? typeName(o.ship) + ' ' + t('gr.ships', o.n) : '–'; }
+  function plainTxt(o) { return o && o.n0 !== o.n ? '<span class="gk-ammo">' + esc(t('gr.plain', o.n0)) + '</span>' : ''; }
+  function luckTxt(o) { return o && o.lucky != null ? '<span class="gk-ammo">' + esc(t('gr.luck', o.n - 1, Math.min(99, Math.round(o.luck * 100)))) + '</span>' : ''; }
+  function boostLvl() { var v = $('gkBoost') && $('gkBoost').value; return BOOST[v] ? v : 'mid'; }
 
   function build(section) {
     el = section;
@@ -439,6 +481,7 @@
       '<label class="gk-cargo"><span id="gkCargoL"></span><input id="gkCargo" type="text" inputmode="decimal" autocomplete="off"></label>' +
       '<label class="gk-cargo"><span id="gkSecL"></span><select id="gkSec">' + TAGS.map(function (x) { return '<option value="' + x.s + '">' + x.s.toFixed(1) + '</option>'; }).join('') +
       '<option value="none" id="gkSecNone"></option></select></label>' +
+      '<label class="gk-cargo"><span id="gkBoostL"></span><select id="gkBoost">' + ['none', 'mid', 'full'].map(function (k) { return '<option value="' + k + '" id="gkBoost_' + k + '"></option>'; }).join('') + '</select></label>' +
       '<div class="actions intel-btns"><button type="button" id="gkClear"></button></div></div><div id="gkOut" class="ds-out gk-out"></div></div></div>';
     var again = function () { clearTimeout(timer); timer = setTimeout(function () { api.save('gankFit', $('gkIn').value.slice(0, 20000)); api.save('gankCargo', $('gkCargo').value.slice(0, 40)); render(); }, 250); };
     $('gkIn').value = String(api.load('gankFit', '') || '');
@@ -446,6 +489,9 @@
     var sv = String(api.load('gankSec', '0'));
     $('gkSec').value = sv === 'none' || tagOf(+sv) ? sv : '0';
     $('gkSec').addEventListener('change', function () { api.save('gankSec', $('gkSec').value); render(); });
+    var bv = String(api.load('gankBoost', 'mid'));
+    $('gkBoost').value = BOOST[bv] ? bv : 'mid';
+    $('gkBoost').addEventListener('change', function () { api.save('gankBoost', $('gkBoost').value); render(); });
     $('gkIn').addEventListener('input', again);
     $('gkCargo').addEventListener('input', again);
     $('gkClear').addEventListener('click', function () { $('gkIn').value = ''; $('gkCargo').value = ''; again(); $('gkIn').focus(); });
@@ -461,6 +507,8 @@
     $('gkCargoL').textContent = t('gr.cargo');
     $('gkSecL').textContent = t('gr.secStart');
     $('gkSecNone').textContent = t('gr.secNone');
+    $('gkBoostL').textContent = t('gr.boostL');
+    ['none', 'mid', 'full'].forEach(function (k) { $('gkBoost_' + k).textContent = t('gr.boostO.' + k); });
     $('gkClear').textContent = t('intel.clear');
     if (shown) render();
   }
@@ -468,6 +516,6 @@
   function show() { if (built && !shown) { shown = true; render(); } }
 
   root.WCGank = { mount: mount, setLang: setLang, show: show, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded,
-    verdict: verdict, secLoss: secLoss, secCost: secCost, TAGS: TAGS, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
+    verdict: verdict, tone: tone, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, TAGS: TAGS, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);
