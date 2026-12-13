@@ -322,7 +322,12 @@
   function go(p) {
     page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : 'dscan';
     api.save('utilPage', page);
-    document.querySelectorAll('#util .util-page').forEach(function (s) { s.hidden = s.dataset.page !== page; });
+    document.querySelectorAll('#util .util-page').forEach(function (s) {
+      s.hidden = s.dataset.page !== page;
+      s.id = 'upage-' + s.dataset.page;   // screen readers: each page is the panel of its tab
+      s.setAttribute('role', 'tabpanel');
+      s.setAttribute('aria-labelledby', 'utab-' + s.dataset.page);
+    });
     document.querySelectorAll('#utilNav [data-upage]').forEach(function (b) { var on = b.dataset.upage === page; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     if (page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
     if (page === 'pi' && root.WCPI) root.WCPI.show();
@@ -343,7 +348,7 @@
     if (!built) return;
     var t = api.t;
     $('utilNav').innerHTML = PAGES.map(function (p) {
-      return '<button type="button" class="mnav-btn" role="tab" data-upage="' + p + '"' + (pageOk(p) ? '' : ' disabled') + '>' + esc(t('util.' + p)) + '</button>';
+      return '<button type="button" class="mnav-btn" role="tab" id="utab-' + p + '" aria-controls="upage-' + p + '" data-upage="' + p + '"' + (pageOk(p) ? '' : ' disabled') + '>' + esc(t('util.' + p)) + '</button>';
     }).join('');
     $('dsH').textContent = t('util.dscan');
     $('dsIn').placeholder = t('ds.ph');

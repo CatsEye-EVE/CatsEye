@@ -102,6 +102,7 @@
   function itemName(k) { var N = window.WC_ITEMS_N, l = nlang(), x = N && N[l] && N[l][k]; return x || I.n[k]; }
   function groupName(g) { var r = I.g[g], k = LIDX[lang()]; return (k != null && r[2 + k]) || r[3]; }
   function groupPath(g) { var p = []; while (g >= 0) { p.unshift(groupName(g)); g = I.g[g][1]; } return p.join(' › '); }
+  var MISS_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="6.5" y="6.5" width="19" height="19" rx="2" fill="none" stroke="#7d8a99" stroke-width="1.5" stroke-dasharray="3 2.5"/></svg>');
   function icon(k, size) {
     var r = I.t[k];
     return '<img class="micon" src="' + ICON + r[0] + '/' + (r[3] ? 'bp' : 'icon') + '?size=' + (size > 32 ? 64 : 32) + '" width="' + size + '" height="' + size +
@@ -607,7 +608,7 @@
   }
   function mineItemCell(type) {
     var k = byType[type];
-    return k != null ? '<button type="button" class="link" data-item="' + k + '">' + icon(k, 32) + esc(itemName(k)) + '</button>' : esc('#' + type);
+    return k != null ? '<button type="button" class="link icl" data-item="' + k + '">' + icon(k, 32) + '<span class="icl-t">' + esc(itemName(k)) + '</span></button>' : esc('#' + type);
   }
   function mineRowHtml(r, sub, hidden) {
     var x = mineRes[r.key];
@@ -640,7 +641,7 @@
       '<div class="mactions"><button type="button" class="mbtn' + (al ? ' on' : '') + '" data-act="mineAlert" aria-pressed="' + al + '">' + esc(t(al ? 'mine.alertOn' : 'mine.alertOff')) + '</button></div></div></div>' +
       (rows.length ? '<div class="mscroll"><table class="mtable mine-t"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th>' + esc(t('mine.place')) + '</th><th></th>' +
         '<th class="cnum">' + esc(t('mine.mine')) + '</th><th class="cnum">' + esc(t('mine.best')) + '</th><th>' + esc(t('mine.state')) + '</th><th></th></tr></thead>' +
-        mineGroups(rows).map(mineGroupHtml).join('') + '</table></div>' : '<p class="mnote">' + esc(t('mine.empty')) + '</p>') +
+        mineGroups(rows).map(mineGroupHtml).join('') + '</table></div>' : '<p class="mnote">' + esc(t(s ? 'mine.emptyIn' : 'mine.empty')) + '</p>') +
       qTip(t('mine.note'), t('q.how'));
     rows.forEach(function (r) { mineCheck(r).then(function () { updateMine(r); }, function () {}); });
     if (s && mineGame == null) mineFetch().then(function () { if (st.page && st.page.board === 'mine') renderMine(); });
@@ -704,7 +705,7 @@
   }
   function typeCell(type, extra) {
     var k = byType[type];
-    return k != null ? '<button type="button" class="link" data-item="' + k + '">' + icon(k, 32) + esc(itemName(k)) + extra + '</button>'
+    return k != null ? '<button type="button" class="link icl" data-item="' + k + '">' + icon(k, 32) + '<span class="icl-t">' + esc(itemName(k)) + '</span>' + extra + '</button>'
       : '<span class="as-plain">' + esc(typeLabel(type)) + extra + '</span>';
   }
   // English names of types outside the item data, then paint again
@@ -717,6 +718,11 @@
   function asWhyEmpty(chars, ok, none) {
     if (ok) return none;
     return chars.some(function (c) { return c.state === 'err'; }) ? 'as.retry' : chars.some(function (c) { return c.state === 'scope'; }) ? 'as.none' : 'as.relog';
+  }
+  // the note under an empty page; none when the band above already asks for the access (it said it three times: UI review 3.14.0)
+  function asEmptyHtml(chars, ok, none) {
+    var k = asWhyEmpty(chars, ok, none);
+    return k === 'as.none' ? '' : '<p class="mnote">' + esc(t(k)) + '</p>';
   }
   function asSysCell(id) { return id ? '<button type="button" class="link" data-sys="' + (+id) + '">' + esc(api.sysName(id)) + '</button>' : '–'; }
   function asPlaceName(p) {
@@ -981,7 +987,7 @@
       '<div class="as-filter"><input id="asQ" type="search" autocomplete="off" spellcheck="false" placeholder="' + esc(t('as.q')) + '" aria-label="' + esc(t('as.q')) + '" value="' + esc(asF.q) + '">' +
       (asF.sys ? '<button type="button" class="mbtn on" data-act="asSysOff">' + esc(t('as.sysOnly', api.sysName(asF.sys))) + ' ×</button>' : '') +
       (asF.safe ? '<button type="button" class="mbtn on" data-act="asSafe">' + esc(t('as.safe')) + ' ×</button>' : '') + '</div>' +
-      (body || '<p class="mnote">' + esc(t(asWhyEmpty(sum.chars, ok.length, 'as.empty'))) + '</p>') +
+      (body || asEmptyHtml(sum.chars, ok.length, 'as.empty')) +
       qTip(t('as.note'));
     var q = $('asQ');
     q.addEventListener('input', function () {
@@ -1113,7 +1119,7 @@
       return '<div class="mtile"><span class="mtile-l">' + esc(label) + '</span><span class="mtile-v' + tone + '">' + val + '</span>' + (note ? '<span class="mtile-n">' + esc(note) + '</span>' : '') + '</div>';
     };
     var tab = wlF.tab === 'trade' ? 'trade' : 'item', body;
-    if (!ok.length || !S.list.length) body = '<p class="mnote">' + esc(t(asWhyEmpty(w.chars, ok.length, 'wl.empty'))) + '</p>';
+    if (!ok.length || !S.list.length) body = asEmptyHtml(w.chars, ok.length, 'wl.empty');
     else if (tab === 'item') body = wlItems(S.items) + '<p class="mnote">' + esc(t('wl.realNote')) + '</p>';
     else body = '<div class="as-filter">' + sel('wlSide', wlF.side, [['', t('wl.all')], ['b', t('wl.buy')], ['s', t('wl.sell')]]) + '</div>' +
       (trades.length ? wlTrades(trades, who, many) : '<p class="mnote">' + esc(t('wl.empty')) + '</p>');
@@ -1240,7 +1246,7 @@
       rows += '</tbody>';
     });
     var body;
-    if (!ok.length || !all.length) body = '<p class="mnote">' + esc(t(asWhyEmpty(w.chars, ok.length, 'ct.empty'))) + '</p>';
+    if (!ok.length || !all.length) body = asEmptyHtml(w.chars, ok.length, 'ct.empty');
     else if (!list.length) body = '<p class="mnote">' + esc(t('ct.empty')) + '</p>';
     else body = '<div class="mscroll"><table class="mtable as-t ct-t"><thead><tr><th>' + esc(t('ct.kind')) + '</th><th class="cname">' + esc(t('ct.what')) + '</th><th>' +
       esc(t('ct.state')) + '</th><th class="cnum">' + esc(t('ct.isk')) + '</th><th>' + esc(t('ct.who')) + '</th><th>' + esc(t('mine.place')) + '</th><th>' +
@@ -2233,7 +2239,8 @@
     // a missing item icon hides itself (no inline handler: the page's CSP allows no inline script)
     document.addEventListener('error', function (e) {
       var el = e.target;
-      if (el && el.tagName === 'IMG' && el.classList.contains('micon')) el.style.visibility = 'hidden';
+      // SKINs and some other types have no icon: a plain box of the same size, so the rows stay lined up (UI review 3.14.0)
+      if (el && el.tagName === 'IMG' && el.classList.contains('micon') && !el.classList.contains('miss')) { el.classList.add('miss'); el.src = MISS_ICON; }
     }, true);
   }
   function show() {

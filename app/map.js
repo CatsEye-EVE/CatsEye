@@ -2649,7 +2649,7 @@
       var keep = {}, keys = Object.keys(esiNames).slice(-4000);
       keys.forEach(function (k) { keep[k] = esiNames[k]; });
       esiNames = keep; save('names', esiNames);
-      renderLive(); renderFollow(); renderLivePop(); draw();
+      renderLive(); renderFollow(); renderLivePop(); draw(); kmNamesCame();
       if (Object.keys(nameWait).some(function (k) { return !nameWait[k]; })) setTimeout(nameRun, 300);
     });
   }
@@ -2659,7 +2659,7 @@
       var D = window.WC_SHIPS;
       shipN = {};
       if (D) D.t.forEach(function (r) { shipN[r[0]] = r; });
-      renderLive(); renderFollow(); renderLivePop();
+      renderLive(); renderFollow(); renderLivePop(); kmNamesCame();
     }, function () { shipsP = null; });
     return shipsP;
   }
@@ -3723,10 +3723,32 @@
         return (kmBodies[key] = { id: +id, t: Date.parse(k.killmail_time), sys: k.solar_system_id, ship: v.ship_type_id, loss: v.character_id === who });
       });
   }
+  // names in the list: ships from data/ships.js, other types and wormhole systems by their ESI name. Until those
+  // arrive the row says "wormhole system" / "unknown ship", never the bare id; kmMiss redraws the list when they come
+  var kmMiss = false;
+  function kmSys(id) {
+    var i = byId[id];
+    if (i != null) return link(i);
+    if (esiNames[id]) return esc(esiNames[id].n);
+    kmMiss = true; needNames([id]);
+    return '<span title="' + (+id) + '">' + esc(t(+id >= 31000000 && +id < 32000000 ? 'km.whSys' : 'km.someSys')) + '</span>';
+  }
+  function kmShip(id) {
+    if (!shipN) { kmMiss = true; loadShips(); }
+    var n = typeName(id);
+    if (n.charAt(0) !== '#') return esc(n);
+    kmMiss = true;
+    return '<span title="' + (+id) + '">' + esc(t('km.someShip')) + '</span>';
+  }
+  function kmNamesCame() {
+    if (!kmMiss) return;
+    kmMiss = false;
+    renderKm();
+    if (pvp.fights.length) renderPvp();
+  }
   function kmRow(k) {
-    var i = byId[k.sys];
     return '<li><span class="km-tag' + (k.loss ? ' loss' : '') + '">' + esc(t(k.loss ? 'km.loss' : 'km.kill')) + '</span> ' + esc(when(new Date(k.t).toISOString())) +
-      ' · ' + (i != null ? link(i) : esc(String(k.sys))) + ' · ' + shipIcon(k.ship) + esc(typeName(k.ship)) + ' ' + kmLink(k.id, 'zKill') + '</li>';
+      ' · ' + kmSys(k.sys) + ' · ' + shipIcon(k.ship) + kmShip(k.ship) + ' ' + kmLink(k.id, 'zKill') + '</li>';
   }
   function renderKm() {
     var box = $('pvpKm'), c = meChar();
@@ -5369,6 +5391,32 @@
     railSoon();
   }
 
+  // the top bar on wide screens is one line (lay-b): when it does not fit (a narrow window, a long ESI error, a login,
+  // a longer language) it gives up room step by step: fit-1 … fit-4 in app/map.css, cumulative; fit-5 lets it wrap.
+  // Phones wrap the bar on purpose and are left alone. (UI review 3.14.0: settings, help and language went off screen)
+  var BAR_FIT = 5, barTick = 0;
+  function fitBar() {
+    barTick = 0;
+    var bar = document.querySelector('.bar');
+    if (!bar) return 0;
+    var k;
+    for (k = 1; k <= BAR_FIT; k++) bar.classList.remove('fit-' + k);
+    if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) return 0;
+    for (k = 0; k < BAR_FIT && bar.scrollWidth > bar.clientWidth + 1;) bar.classList.add('fit-' + (++k));
+    return k;
+  }
+  function barSoon() { if (!barTick) barTick = window.requestAnimationFrame ? window.requestAnimationFrame(fitBar) : setTimeout(fitBar, 16); }
+  function initBar() {
+    var bar = document.querySelector('.bar');
+    if (!bar) return;
+    if (window.ResizeObserver) new window.ResizeObserver(barSoon).observe(bar);
+    // what is in the bar changes: login, tabs, the status text, the version badge; not the bar's own class (no loop)
+    if (window.MutationObserver) new window.MutationObserver(barSoon).observe(bar, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('resize', barSoon);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(barSoon);
+    barSoon();
+  }
+
   // ---------- version: shown by the brand; the Windows app also says when a newer release is out ----------
   var newer = null;
   // drawing tools and rooms (app/draw.js) need the view transform
@@ -5816,14 +5864,14 @@
     $('ssoT').textContent = c ? c.name : t('sso.btn');
     $('ssoFace').innerHTML = c ? '<img src="https://images.evetech.net/characters/' + (+c.id) + '/portrait?size=64" width="20" height="20" alt="">' : KEY_ICON;
     btn.classList.toggle('bad', !!(c && c.bad));
-    btn.title = t('sso.btn');
+    btn.title = c ? t('sso.btnIn', c.name) : t('sso.btn');   // logged in: no "(optional)" any more (UI review 3.14.0)
     if (pop.hidden) return;
     var fo = document.activeElement;
     if (homeEdit && fo && fo.closest && fo.closest('.sso-hform')) return;   // the location poll must not wipe a name being typed
     var feats = '<ul class="sso-list">' + SSO_FEATS.map(function (k) {
       return '<li><b>' + esc(t('sso.f.' + k)) + '</b><span>' + esc(t('sso.m.' + k)) + '</span></li>';
     }).join('') + '</ul>';
-    var h = '<h3>' + esc(t('sso.btn')) + '</h3><p class="sso-opt">' + esc(t('sso.opt')) + '</p>';
+    var h = c ? '<h3>' + esc(t('sso.chars')) + '</h3>' : '<h3>' + esc(t('sso.btn')) + '</h3><p class="sso-opt">' + esc(t('sso.opt')) + '</p>';
     if (!c) {
       h += '<p class="note">' + esc(t('sso.what')) + '</p>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p>' +
         '<div class="sso-acts"><button type="button" class="sso-go" data-sso="login">' + esc(t('sso.go')) + '</button>' +
@@ -6154,6 +6202,7 @@
   function showRefreshState() {
     $('refreshBox').hidden = !canRefresh();
     $('refreshStatus').textContent = rfMsg ? t.apply(null, rfMsg) : '';
+    $('refreshStatus').title = $('refreshStatus').textContent;   // cut short with … in a narrow bar
     renderFresh();
   }
   // How old the map is: LIVE right after a refresh, then minutes / hours / days.
@@ -6736,6 +6785,7 @@
     initDraw();
     initPromo();
     initRail();
+    initBar();
     initLook();
     initPvp();
     initMeManual();
