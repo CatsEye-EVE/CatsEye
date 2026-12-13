@@ -1,0 +1,64 @@
+// Renders every converted ship into a sprite sheet with headless Chrome and writes <dir>/<typeId>.webp and
+// <dir>/index.json. Prints only counts, timings and pixel checks.
+// node sprites.mjs <hologram dist> <converted out> <sprite dir> [typeId,typeId...]
+import { createServer } from 'node:http';
+import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { extname, join, normalize, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+
+const [dist, out, dest, only] = process.argv.slice(2);
+const here = fileURLToPath(new URL('.', import.meta.url));
+const roots = { '/dist/': resolve(dist), '/out/': resolve(out), '/': here };
+const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp' };
+const server = createServer(async (req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const pre = Object.keys(roots).find((p) => path.startsWith(p));
+  const file = normalize(join(roots[pre], path.slice(pre.length)));
+  if (!file.startsWith(roots[pre])) { res.writeHead(403).end(); return; }
+  try { const body = await readFile(file); res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(body); }
+  catch { res.writeHead(404).end(); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/render.html`;
+await mkdir(dest, { recursive: true });
+
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME || '/usr/bin/google-chrome',
+  args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+const page = await browser.newPage();
+page.on('pageerror', (e) => console.log('page error:', e.message));
+const metas = {}, checks = [], times = [];
+let bytes = 0;
+await page.exposeFunction('saveShip', async (r) => {
+  if (r.skipped) { console.log(`type ${r.typeId}: skipped (${r.skipped})`); return; }
+  const buf = Buffer.from(r.webp, 'base64');
+  await writeFile(join(dest, `${r.typeId}.webp`), buf);
+  bytes += buf.length; times.push(r.ms);
+  metas[r.typeId] = { m: Math.round(r.radius) };
+  checks.push({ id: r.typeId, nose: r.nose ? r.nose.join(',') : 'none', ...r.check });
+});
+await page.goto(url);
+await page.waitForFunction('window.ready === true');
+const ids = only ? only.split(',').map(Number) : await page.evaluate('window.shipIds()');
+console.log(`ships to draw: ${ids.length}`);
+const t0 = Date.now();
+const results = [];
+for (let i = 0; i < ids.length; i += 20) {
+  results.push(...await page.evaluate((list) => window.renderShips(list, [0, 0, 1]), ids.slice(i, i + 20)));
+  if (i % 100 === 0) console.log(`  ${Math.min(i + 20, ids.length)}/${ids.length} after ${Math.round((Date.now() - t0) / 1000)}s`);
+}
+await browser.close(); server.close();
+const errors = results.filter((r) => r.error);
+errors.slice(0, 20).forEach((r) => console.log(`type ${r.typeId}: ${r.error}`));
+const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+const hist = {}; checks.forEach((c) => { hist[c.nose] = (hist[c.nose] || 0) + 1; });
+console.log(`drawn ${checks.length}, errors ${errors.length}, ${(bytes / 1e6).toFixed(1)}MB, median ${Math.round(med(times))}ms a ship, ${Math.round((Date.now() - t0) / 1000)}s in all`);
+console.log('nose axes:', JSON.stringify(hist));
+console.log(`median cover front ${med(checks.map((c) => c.front.cover)).toFixed(3)} side ${med(checks.map((c) => c.side.cover)).toFixed(3)} top ${med(checks.map((c) => c.top.cover)).toFixed(3)}`);
+console.log(`side wider than head-on: ${checks.filter((c) => c.side.w > c.front.w * 1.3).length}/${checks.length}; top taller than wide: ${checks.filter((c) => c.top.h > c.top.w).length}/${checks.length}`);
+console.log(`back brighter than front: ${checks.filter((c) => c.back.lum > c.front.lum).length}/${checks.length}; empty side views: ${checks.filter((c) => c.side.cover < 0.002).length}`);
+checks.slice(0, 6).forEach((c) => console.log(`  ${c.id}: nose ${c.nose} side ${c.side.w}x${c.side.h} front ${c.front.w}x${c.front.h} top ${c.top.w}x${c.top.h} lum f/b ${c.front.lum.toFixed(0)}/${c.back.lum.toFixed(0)}`));
+await writeFile(join(dest, 'index.json'), JSON.stringify({ v: 1, size: 128, yaw: 24, pitch: [-60, -30, 0, 30, 60], dist: 3, focal: 1.762, types: metas }));
+if (!checks.length) process.exit(1);
