@@ -3,6 +3,10 @@
 // restarted; the zip, the macOS dmg and the .deb are saved to Downloads and opened, because replacing them needs
 // the user (an unpacked folder, Applications, apt). Without an Apple Developer ID the app is not signed, and
 // macOS only lets a signed app replace itself.
+// The SHA256 list itself is signed (Ed25519) by build.yml with the key in the UPDATE_SIGNING_KEY secret, and the
+// list is used only when its .sig matches PUBKEY below, so a Release made with a stolen GitHub login or token cannot
+// swap in its own files: without the signing key there is no valid .sig, and the app opens the Release page instead.
+// tools/make-update-key.js makes a new pair and writes the public half here.
 // No Electron here: main.js passes in fetch, fs, spawn and the shell calls, so tests/updater.test.js runs it in Node.
 'use strict';
 const path = require('path');
@@ -13,6 +17,8 @@ const API = `https://api.github.com/repos/${REPO}/releases/latest`;
 const DL = `https://github.com/${REPO}/releases/download/`;
 const PAGE = `https://github.com/${REPO}/releases/latest`;
 const MAX_BYTES = 600 * 1024 * 1024;
+// Ed25519 public key (SPKI DER, base64) that the SHA256 lists must be signed with; empty = nothing is installed
+const PUBKEY = '';
 const AUTO = new Set(['portable', 'appimage']);   // replaced in place and restarted
 
 function cmpVer(a, b) {
@@ -66,10 +72,21 @@ function hashFor(text, name) {
   return null;
 }
 
+// the SHA256 list's .sig (base64 Ed25519 signature) checked against the app's public key
+function verifySums(text, sig, pub) {
+  pub = pub === undefined ? PUBKEY : pub;
+  if (!pub || typeof sig !== 'string' || !/^[A-Za-z0-9+/=\s]+$/.test(sig)) return false;
+  try {
+    const key = crypto.createPublicKey({ key: Buffer.from(pub, 'base64'), format: 'der', type: 'spki' });
+    const raw = Buffer.from(sig.trim(), 'base64');
+    return raw.length === 64 && crypto.verify(null, Buffer.from(String(text), 'utf8'), key, raw);
+  } catch (e) { return false; }
+}
+
 function fail(code, detail) { const e = new Error(detail || code); e.code = code; return e; }
 
 function makeUpdater(d) {
-  // d: { fetch, headers, version, platform, arch, packaged, env, downloads, fs, spawn, openPath, showItem, quit }
+  // d: { pubkey (tests only; default PUBKEY), fetch, headers, version, platform, arch, packaged, env, downloads, fs, spawn, openPath, showItem, quit }
   const kind = kindOf(d);
   let last = null;   // the Release seen by the last check
 
@@ -87,7 +104,7 @@ function makeUpdater(d) {
     const f = filesFor(kind, rel.version);
     return {
       current: d.version, latest: rel.version, newer: cmpVer(rel.version, d.version) > 0, kind, auto: AUTO.has(kind),
-      ready: !!(f && rel.assets[f.file] && rel.assets[f.sums]), page: PAGE
+      ready: !!(f && rel.assets[f.file] && rel.assets[f.sums]), signed: !!(f && rel.assets[f.sums + '.sig']), page: PAGE
     };
   }
 
@@ -158,10 +175,13 @@ function makeUpdater(d) {
     const rel = last || (await check(), last);
     if (cmpVer(rel.version, d.version) <= 0) throw fail('latest');
     const f = filesFor(kind, rel.version);
-    const asset = rel.assets[f.file], sums = rel.assets[f.sums];
+    const asset = rel.assets[f.file], sums = rel.assets[f.sums], sig = rel.assets[f.sums + '.sig'];
     if (!asset || !sums) throw fail('notyet');   // macOS and Linux files come a few minutes after Windows
-    let want;
-    try { want = hashFor(await fetchText(sums.url), f.file); } catch (e) { throw fail('net', e.message); }
+    if (!sig) throw fail('sign');                // unsigned list: install by hand from the Release page
+    let text, sigText;
+    try { [text, sigText] = await Promise.all([fetchText(sums.url), fetchText(sig.url)]); } catch (e) { throw fail('net', e.message); }
+    if (!verifySums(text, sigText, d.pubkey)) throw fail('sign');
+    const want = hashFor(text, f.file);
     if (!want) throw fail('notyet');
 
     const t = target(f.file);
@@ -195,4 +215,4 @@ function makeUpdater(d) {
   return { kind, check, install };
 }
 
-module.exports = { makeUpdater, kindOf, filesFor, parseRelease, hashFor, cmpVer, REPO, PAGE };
+module.exports = { makeUpdater, kindOf, filesFor, parseRelease, hashFor, verifySums, cmpVer, REPO, PAGE, PUBKEY };

@@ -12,6 +12,11 @@ const { read } = require('./helpers');
 
 const DL = 'https://github.com/CatsEye-EVE/CatsEye/releases/download/';
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+// a throwaway key pair standing in for the release key; files lists get a .sig made with it
+const KEYS = crypto.generateKeyPairSync('ed25519');
+const PUB = KEYS.publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+const signed = (text, key) => crypto.sign(null, Buffer.from(text), key || KEYS.privateKey).toString('base64') + '\n';
+const withSig = (files) => { for (const n of Object.keys(files)) if (/^SHA256SUMS.*\.txt$/.test(n)) files[n + '.sig'] = signed(files[n]); return files; };
 
 function release(v, files) {
   return {
@@ -45,7 +50,7 @@ function setup(kind, v, files, opts) {
   const gh = github(v, files, opts);
   const did = { spawned: [], opened: [], shown: [], quit: 0 };
   const up = U.makeUpdater({
-    fetch: gh.fetch, headers: { 'User-Agent': 'test' }, version: '3.12.0', platform, arch: 'x64', packaged: kind !== 'dev', env, downloads, fs,
+    pubkey: opts && 'pubkey' in opts ? opts.pubkey : PUB, fetch: gh.fetch, headers: { 'User-Agent': 'test' }, version: '3.12.0', platform, arch: 'x64', packaged: kind !== 'dev', env, downloads, fs,
     spawn: (p, args, o) => { did.spawned.push({ p, o }); return { unref() {} }; },
     openPath: async (p) => { did.opened.push(p); return ''; }, showItem: (p) => did.shown.push(p), quit: () => { did.quit++; }
   });
@@ -53,7 +58,8 @@ function setup(kind, v, files, opts) {
 }
 function winFiles(v, exe) {
   const zip = Buffer.from('zip ' + v);
-  return { [`CatsEye-${v}.exe`]: exe, [`CatsEye-${v}-win.zip`]: zip, 'SHA256SUMS.txt': `${sha(exe)}  CatsEye-${v}.exe\n${sha(zip)}  CatsEye-${v}-win.zip\n` };
+  const sums = `${sha(exe)}  CatsEye-${v}.exe\n${sha(zip)}  CatsEye-${v}-win.zip\n`;
+  return { [`CatsEye-${v}.exe`]: exe, [`CatsEye-${v}-win.zip`]: zip, 'SHA256SUMS.txt': sums, 'SHA256SUMS.txt.sig': signed(sums) };
 }
 
 test('install type from platform, packaging and the portable / AppImage variables', () => {
@@ -129,7 +135,7 @@ test('portable exe: new exe next to the old one, started, app quits', async (t) 
 test('AppImage: replaced in place, executable, restarted', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const img = Buffer.from('new appimage');
-  const files = { 'CatsEye-3.13.0-linux-x86_64.AppImage': img, 'SHA256SUMS-linux.txt': `${sha(img)}  CatsEye-3.13.0-linux-x86_64.AppImage\n` };
+  const files = withSig({ 'CatsEye-3.13.0-linux-x86_64.AppImage': img, 'SHA256SUMS-linux.txt': `${sha(img)}  CatsEye-3.13.0-linux-x86_64.AppImage\n` });
   const { up, env, did } = setup('appimage', '3.13.0', files);
   const r = await up.install();
   assert.strictEqual(r.how, 'restart');
@@ -141,7 +147,7 @@ test('AppImage: replaced in place, executable, restarted', async (t) => {
 
 test('dmg, zip and deb: saved to Downloads and opened or shown, no restart', async () => {
   const dmg = Buffer.from('dmg');
-  const mac = setup('dmg', '3.13.0', { 'CatsEye-3.13.0-mac.dmg': dmg, 'SHA256SUMS-mac.txt': `${sha(dmg)}  CatsEye-3.13.0-mac.dmg\n` });
+  const mac = setup('dmg', '3.13.0', withSig({ 'CatsEye-3.13.0-mac.dmg': dmg, 'SHA256SUMS-mac.txt': `${sha(dmg)}  CatsEye-3.13.0-mac.dmg\n` }));
   const r = await mac.up.install();
   assert.deepStrictEqual([r.how, r.kind], ['opened', 'dmg']);
   assert.deepStrictEqual(mac.did.opened, [path.join(mac.downloads, 'CatsEye-3.13.0-mac.dmg')]);
@@ -152,7 +158,7 @@ test('dmg, zip and deb: saved to Downloads and opened or shown, no restart', asy
   assert.deepStrictEqual(zip.did.shown, [path.join(zip.downloads, 'CatsEye-3.13.0-win.zip')]);
 
   const deb = Buffer.from('deb');
-  const lin = setup('deb', '3.13.0', { 'CatsEye-3.13.0-linux-amd64.deb': deb, 'SHA256SUMS-linux.txt': `${sha(deb)}  CatsEye-3.13.0-linux-amd64.deb\n` });
+  const lin = setup('deb', '3.13.0', withSig({ 'CatsEye-3.13.0-linux-amd64.deb': deb, 'SHA256SUMS-linux.txt': `${sha(deb)}  CatsEye-3.13.0-linux-amd64.deb\n` }));
   assert.strictEqual((await lin.up.install()).kind, 'deb');
   assert.ok(fs.existsSync(path.join(lin.downloads, 'CatsEye-3.13.0-linux-amd64.deb')));
 });
@@ -184,6 +190,64 @@ test('macOS or Linux files not on the Release yet, dev runs and the newest versi
   const gone = setup('zip', '3.13.0', { 'SHA256SUMS.txt': files['SHA256SUMS.txt'] }, { listed: files });
   await assert.rejects(gone.up.install(), { code: 'net' });
   assert.deepStrictEqual(fs.existsSync(gone.downloads) ? fs.readdirSync(gone.downloads) : [], []);
+});
+
+test('an unsigned, wrongly signed or unknown-key SHA256 list installs nothing', async () => {
+  const good = winFiles('3.13.0', Buffer.from('new'));
+  const unsigned = Object.assign({}, good); delete unsigned['SHA256SUMS.txt.sig'];
+  const other = crypto.generateKeyPairSync('ed25519').privateKey;
+  const forged = Object.assign({}, good, { 'SHA256SUMS.txt.sig': signed(good['SHA256SUMS.txt'], other) });
+  const swapped = winFiles('3.13.0', Buffer.from('evil'));
+  swapped['SHA256SUMS.txt.sig'] = good['SHA256SUMS.txt.sig'];   // someone else's files under the real signature
+  for (const [files, opts] of [[unsigned], [forged], [swapped], [good, { pubkey: '' }]]) {
+    const { up, dir, did } = setup('portable', '3.13.0', files, opts);
+    await assert.rejects(up.install(), { code: 'sign' });
+    assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['CatsEye-3.12.0.exe']);
+    assert.strictEqual(did.spawned.length + did.quit, 0);
+  }
+  assert.strictEqual((await setup('zip', '3.13.0', unsigned).up.check()).signed, false);
+  assert.strictEqual((await setup('zip', '3.13.0', good).up.check()).signed, true);
+});
+
+test('verifySums takes only a 64-byte signature of the exact text', () => {
+  const t = 'abc  CatsEye-3.13.0.exe\n';
+  assert.ok(U.verifySums(t, signed(t), PUB));
+  assert.ok(!U.verifySums(t + ' ', signed(t), PUB));
+  assert.ok(!U.verifySums(t, 'not base64!', PUB));
+  assert.ok(!U.verifySums(t, '', PUB));
+  assert.ok(!U.verifySums(t, signed(t), ''));
+});
+
+test('tools/sign-sums.js signs with the secret and refuses a key that does not match the app', async (t) => {
+  const { execFileSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catseye-sign-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  // a copy of the repository files the script needs, with the test key as the app's public key
+  fs.mkdirSync(path.join(dir, 'tools')); fs.mkdirSync(path.join(dir, 'desktop-map'));
+  fs.copyFileSync(path.join(__dirname, '..', 'tools', 'sign-sums.js'), path.join(dir, 'tools', 'sign-sums.js'));
+  fs.writeFileSync(path.join(dir, 'desktop-map', 'updater.js'),
+    read('desktop-map/updater.js').replace(/^const PUBKEY = '[^']*';/m, `const PUBKEY = '${PUB}';`));
+  const list = path.join(dir, 'SHA256SUMS.txt');
+  fs.writeFileSync(list, 'abc  CatsEye-3.13.0.exe\n');
+  const run = (key) => execFileSync(process.execPath, [path.join(dir, 'tools', 'sign-sums.js'), list],
+    { env: Object.assign({}, process.env, { UPDATE_SIGNING_KEY: key }), stdio: 'pipe' }).toString();
+  assert.match(run(''), /not set/);
+  assert.ok(!fs.existsSync(list + '.sig'));
+  run(KEYS.privateKey.export({ type: 'pkcs8', format: 'pem' }));
+  assert.ok(U.verifySums(fs.readFileSync(list, 'utf8'), fs.readFileSync(list + '.sig', 'utf8'), PUB));
+  fs.unlinkSync(list + '.sig');
+  const wrong = crypto.generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' });
+  assert.throws(() => run(wrong));
+  assert.ok(!fs.existsSync(list + '.sig'));
+});
+
+test('build.yml signs every SHA256 list and uploads the .sig files', () => {
+  const y = read('.github/workflows/build.yml');
+  for (const f of ['SHA256SUMS.txt', 'SHA256SUMS-linux.txt', 'SHA256SUMS-mac.txt']) {
+    assert.ok(y.includes('node ../tools/sign-sums.js release/' + f), f);
+    assert.ok(y.includes(f + '.sig'), f + '.sig');
+  }
+  assert.strictEqual((y.match(/secrets\.UPDATE_SIGNING_KEY/g) || []).length, 3);
 });
 
 test('the desktop app ships updater.js and the page has the Update button', () => {

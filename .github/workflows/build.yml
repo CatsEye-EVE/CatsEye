@@ -51,6 +51,7 @@ on:
       - 'data/map.js'
       - 'data/map_live.js'
       - 'tools/minify.js'
+      - 'tools/sign-sums.js'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -108,6 +109,12 @@ jobs:
           cd release
           sha256sum "CatsEye-$version.exe" "CatsEye-$version-win.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
+      # the app installs an update only when the SHA256 list carries a signature made with this secret
+      - name: Sign the checksums
+        shell: bash
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node ../tools/sign-sums.js release/SHA256SUMS.txt
       # signed build provenance for the exe and zip; GitHub offers attestations on public repositories only
       - name: Build provenance
         if: ${{ !github.event.repository.private }}
@@ -167,7 +174,8 @@ jobs:
           $sums
           \`\`\`
           EOF
-          gh release create "$tag" "CatsEye-$VERSION.exe" "CatsEye-$VERSION-win.zip" SHA256SUMS.txt \
+          sig=''; [ -f SHA256SUMS.txt.sig ] && sig=SHA256SUMS.txt.sig
+          gh release create "$tag" "CatsEye-$VERSION.exe" "CatsEye-$VERSION-win.zip" SHA256SUMS.txt $sig \
             --target "$GITHUB_SHA" --title "Cat's Eye $VERSION" --latest --notes-file notes.md
           echo "published=true" >> "$GITHUB_OUTPUT"
           echo "Published $tag" >> "$GITHUB_STEP_SUMMARY"
@@ -206,6 +214,10 @@ jobs:
           cd release
           sha256sum "CatsEye-$version-linux-x86_64.AppImage" "CatsEye-$version-linux-amd64.deb" > SHA256SUMS-linux.txt
           cat SHA256SUMS-linux.txt
+      - name: Sign the checksums
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node ../tools/sign-sums.js release/SHA256SUMS-linux.txt
       - name: Build provenance
         if: ${{ !github.event.repository.private && needs.windows.outputs.published == 'true' }}
         uses: actions/attest-build-provenance@v4
@@ -221,7 +233,8 @@ jobs:
         run: |
           tag="v$VERSION"
           cd release
-          gh release upload "$tag" "CatsEye-$VERSION-linux-x86_64.AppImage" "CatsEye-$VERSION-linux-amd64.deb" SHA256SUMS-linux.txt --clobber
+          sig=''; [ -f SHA256SUMS-linux.txt.sig ] && sig=SHA256SUMS-linux.txt.sig
+          gh release upload "$tag" "CatsEye-$VERSION-linux-x86_64.AppImage" "CatsEye-$VERSION-linux-amd64.deb" SHA256SUMS-linux.txt $sig --clobber
 
   mac:
     needs: windows
@@ -259,6 +272,10 @@ jobs:
           cd release
           shasum -a 256 "CatsEye-$version-mac.dmg" > SHA256SUMS-mac.txt
           cat SHA256SUMS-mac.txt
+      - name: Sign the checksums
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node ../tools/sign-sums.js release/SHA256SUMS-mac.txt
       - name: Build provenance
         if: ${{ needs.windows.outputs.published == 'true' }}
         uses: actions/attest-build-provenance@v4
@@ -272,4 +289,5 @@ jobs:
         run: |
           tag="v$VERSION"
           cd release
-          gh release upload "$tag" "CatsEye-$VERSION-mac.dmg" SHA256SUMS-mac.txt --clobber
+          sig=''; [ -f SHA256SUMS-mac.txt.sig ] && sig=SHA256SUMS-mac.txt.sig
+          gh release upload "$tag" "CatsEye-$VERSION-mac.dmg" SHA256SUMS-mac.txt $sig --clobber

@@ -6034,7 +6034,7 @@
       renderVersion();
     }, function () { if (manual) updSet('checkErr'); });
   }
-  var UPD_ERR = { net: 'upd.errNet', notyet: 'upd.errNotYet', hash: 'upd.errHash', none: 'upd.errNone', dev: 'upd.errDev', check: 'upd.errCheck', latest: 'upd.latest' };
+  var UPD_ERR = { net: 'upd.errNet', notyet: 'upd.errNotYet', hash: 'upd.errHash', sign: 'upd.errSign', none: 'upd.errNone', dev: 'upd.errDev', check: 'upd.errCheck', latest: 'upd.latest' };
   function updInstall() {
     var api = updApi();
     if (!api || upd.st === 'dl' || upd.st === 'restart') return;
@@ -6043,8 +6043,8 @@
     api.install().then(function (r) {
       if (!r || r.error) {
         var code = (r && r.error) || 'net';
-        if (code === 'none' || code === 'dev') window.open((upd.info && upd.info.page) || 'https://github.com/' + window.WCLive.REPO + '/releases/latest', '_blank', 'noopener');
-        return updSet(code === 'none' || code === 'dev' ? 'page' : 'err', [UPD_ERR[code] || 'upd.errNet']);
+        if (code === 'none' || code === 'dev' || code === 'sign') window.open((upd.info && upd.info.page) || 'https://github.com/' + window.WCLive.REPO + '/releases/latest', '_blank', 'noopener');
+        return updSet(code === 'none' || code === 'dev' || code === 'sign' ? 'page' : 'err', [UPD_ERR[code] || 'upd.errNet']);
       }
       if (r.how === 'restart') return updSet('restart', null);
       var how = r.how === 'saved' ? 'upd.howSaved' : r.kind === 'dmg' ? 'upd.howDmg' : r.kind === 'zip' ? 'upd.howZip' : 'upd.howDeb';
