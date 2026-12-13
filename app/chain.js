@@ -860,12 +860,38 @@
       '<label class="ch-f"><span>' + esc(t('ch.sigIn', label(l.a))) + '</span><select id="chSa">' + sigOpt(l.a, l.sa) + '</select></label>' +
       '<label class="ch-f"><span>' + esc(t('ch.sigIn', label(l.b))) + '</span><select id="chSb">' + sigOpt(l.b, l.sb) + '</select></label>';
   }
+  // ---------- the controls card in the side panel ----------
+  // a row is [keys, what it does]; a key is an i18n key or the key's own name. 'mod' is Ctrl, or Cmd on a Mac.
+  var CTL = {
+    mouse: [[['ch.kClick'], 'ch.cOpen'], [['ch.kDrag'], 'ch.cPan'], [['ch.kShift', 'ch.kDrag'], 'ch.cBox'], [['mod', 'ch.kDrag'], 'ch.cBoxAdd'],
+      [['ch.kRight'], 'ch.cMenu'], [['ch.kRightEmpty'], 'ch.cAddHere'], [['ch.kCtrl', 'ch.kWheel'], 'ch.cZoom'],
+      [['ch.kDel'], 'ch.cDel'], [['mod', 'Z'], 'ch.undo'], [['mod', 'A'], 'ch.cAll']],
+    touch: [[['ch.kTap'], 'ch.cOpen'], [['ch.kDrag'], 'ch.cPan'], [['ch.kHold'], 'ch.cMenu'], [['ch.kHoldDrag'], 'ch.cBox'], [['ch.kPinch'], 'ch.cZoom']],
+    multi: [[['ch.kDragSys'], 'ch.cMove'], [['ch.kShift', 'ch.kClick'], 'ch.cToggle'], [['ch.kDel'], 'ch.cDel'], [['mod', 'Z'], 'ch.undo'], [['Esc'], 'ch.unpick']],
+    multiTouch: [[['ch.kDragSys'], 'ch.cMove']]
+  };
+  function ctlRows(kind, mac, t) {
+    return (CTL[kind] || []).map(function (r) {
+      return { keys: r[0].map(function (k) { return k === 'mod' ? (mac ? '⌘ Cmd' : t('ch.kCtrl')) : /^ch\./.test(k) ? t(k) : k; }), what: t(r[1]) };
+    });
+  }
+  function touchOnly() { return !!(root.matchMedia && root.matchMedia('(hover: none) and (pointer: coarse)').matches); }
+  function onMac() {
+    var nv = root.navigator || {}, p = String((nv.userAgentData && nv.userAgentData.platform) || nv.platform || '') + ' ' + (nv.userAgent || '');
+    return /mac/i.test(p) && !/iphone|ipad/i.test(p);
+  }
+  function ctlHtml(kind, title) {
+    var t = api.t, touch = touchOnly(), rows = ctlRows(touch ? (kind === 'multi' ? 'multiTouch' : 'touch') : kind, onMac(), t);
+    return '<section class="ch-ctl" aria-label="' + esc(t('ch.ctl')) + '">' + (title ? '<h4>' + esc(t('ch.ctl')) + '</h4>' : '') + '<ul>' + rows.map(function (r) {
+      return '<li><span class="ch-keys">' + r.keys.map(function (k) { return '<span class="ch-k">' + esc(k) + '</span>'; }).join('<i>+</i>') + '</span><span>' + esc(r.what) + '</span></li>';
+    }).join('') + '</ul></section>';
+  }
   function renderSide() {
     var el = $('chSide'), t = api.t, focus = document.activeElement && document.activeElement.id;
     if (focus === 'chNick' || focus === 'chSt' || focus === 'chSigIn') return;   // typing: the list refreshes when it ends
     if (multi.length > 1) { el.innerHTML = '<button type="button" class="ch-close" data-act="unpick" aria-label="' + esc(t('ch.unpick')) + '" title="' + esc(t('ch.unpick')) + '">×</button>' + multiPanel(); return; }
     var n = sel && sel.k === 'n' ? node(sel.id) : null, l = sel && sel.k === 'l' ? link(sel.id) : null;
-    if (!n && !l) { sel = null; $('chain').classList.remove('has-sel'); el.innerHTML = '<p class="note">' + esc(t(ch.n.length ? 'ch.pick' : 'ch.help')) + '</p>' + '<p class="note">' + esc(t('ch.keep')) + '</p>'; return; }
+    if (!n && !l) { sel = null; $('chain').classList.remove('has-sel'); el.innerHTML = (ch.n.length ? '' : '<p class="note">' + esc(t('ch.help')) + '</p>') + ctlHtml('mouse', true) + '<p class="note">' + esc(t('ch.keep')) + '</p>'; return; }
     el.innerHTML = '<button type="button" class="ch-close" data-act="close" aria-label="' + esc(t('ch.close')) + '" title="' + esc(t('ch.close')) + '">×</button>' + (n ? nodePanel(n) : linkPanel(l));
   }
   function select(s) {
@@ -1021,7 +1047,7 @@
       '<div class="actions"><button type="button" data-act="lockall">' + esc(t('ch.lockAll')) + '</button><button type="button" data-act="unlockall">' + esc(t('ch.unlockAll')) + '</button>' +
       '<button type="button" data-act="delsel"' + (free ? '' : ' disabled') + '>' + esc(t('ch.delSel', free)) + '</button></div>' +
       tagRow(sameTag(list), true) +
-      '<p class="note">' + esc(t('ch.pickHelp')) + '</p>';
+      ctlHtml('multi', false);
   }
 
   // ---------- pointer: select, drag systems, pick in a box, pan the board, pinch or ctrl+wheel to zoom, connect, long press menu ----------
@@ -1607,7 +1633,7 @@
     label: function (id) { return label(+id); },
     // pure helpers for the tests
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
-    mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx,
+    mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows,
     NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCChain;
