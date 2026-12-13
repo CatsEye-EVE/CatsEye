@@ -19,13 +19,10 @@ let ships = null;
 const skins = skinSource(BASE);
 async function shipSet() { return ships ??= readHologram(await fetchShipIndex(BASE), { baseUrl: BASE }); }
 
-// The nose: EVE hulls lie along z. The engines sit behind the hull's middle, so the nose is the other way;
-// a hull without engines keeps +z.
-function noseOf(engines, centre) {
-  if (!engines.length) return { nose: [0, 0, 1], guessed: true };
-  const z = engines.reduce((s, e) => s + e[2], 0) / engines.length;
-  return { nose: [0, 0, centre[2] - z < 0 ? -1 : 1], guessed: false };
-}
+// The nose: every EVE hull points along +z. The hologram's own engine shader draws every exhaust towards -z
+// (dist/scene engine pass, axis (0,0,-1)), so the back is -z for all of them; reading it from engine positions
+// per hull went wrong on about a third of them.
+function noseOf() { return { nose: [0, 0, 1], guessed: false }; }
 
 function eyeFor(E, up, d) {
   const back = E, right = cross(up, back);
@@ -48,7 +45,7 @@ async function one(typeId) {
   if (!skin) { gl.getExtension('WEBGL_lose_context')?.loseContext(); return { typeId, skipped: 'no skin' }; }
   reach = Math.max(reach, scene.setSkin(skin, false));
   scene.setFill(1);
-  const found = noseOf(skin.engines || [], files.hull.centre);
+  const found = noseOf();
   const N = found.nose, U = [0, 1, 0], R = cross(N, U);
   const sheet = document.createElement('canvas');
   sheet.width = S * COLS; sheet.height = S * ROWS;
