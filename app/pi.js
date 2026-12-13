@@ -284,6 +284,10 @@
     if (a >= 1000) return api.num(Math.round(v));
     return n2(v);
   }
+  // item picture from CCP's image server (the same one the d-scan and market pages use)
+  function icon(id, size) {
+    return '<img class="ds-img pi-ic" src="https://images.evetech.net/types/' + (+id) + '/icon?size=' + (size >= 32 ? 64 : 32) + '" width="' + size + '" height="' + size + '" alt="" loading="lazy">';
+  }
   function pct(x) { return x == null || !isFinite(x) ? '–' : api.num(Math.round(x * 1000) / 10) + '%'; }
 
   // saved settings, each value checked
@@ -393,12 +397,13 @@
       var from = r.inputs.map(function (x) {
         var nm = itemName(x.id) + ' ×' + api.num(x.qty);
         if (tier === 1) nm += ' (' + (planetOf[x.id] || []).map(function (p) { return t('pi.pl.' + p); }).join(', ') + ')';
-        return nm;
-      }).join(' · ');
+        return '<span class="pi-inp">' + icon(x.id, 16) + esc(nm) + '</span>';
+      }).join(' ');
+      var name = '<div class="pi-name">' + icon(r.id, 32) + '<div><b>' + esc(itemName(r.id)) + '</b><span class="pi-in">' + from + '</span></div></div>';
       if (r.missing) {
-        return '<tr class="pi-miss"><td><b>' + esc(itemName(r.id)) + '</b><span class="pi-in">' + esc(from) + '</span></td><td class="num" colspan="4">' + esc(t('pi.noPrice')) + '</td></tr>';
+        return '<tr class="pi-miss"><td>' + name + '</td><td class="num" colspan="4">' + esc(t('pi.noPrice')) + '</td></tr>';
       }
-      return '<tr><td><b>' + esc(itemName(r.id)) + '</b><span class="pi-in">' + esc(from) + '</span></td>' +
+      return '<tr><td>' + name + '</td>' +
         '<td class="num' + cls(r.unit) + '">' + isk(r.unit) + '</td><td class="num' + cls(r.profit) + '">' + isk(r.profit) + '</td>' +
         '<td class="num' + cls(r.perDay) + '"><b>' + isk(r.perDay) + '</b></td><td class="num' + cls(r.margin) + '">' + pct(r.margin) + '</td></tr>';
     }).join('');
