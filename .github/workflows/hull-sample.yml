@@ -1,6 +1,6 @@
-# One-off test: converts three ship hulls with eve-ship-hologram so they can be previewed privately.
-# The converted files are CCP's art: they are encrypted to a key only the maintainer holds, kept for
-# one day as an artifact and deleted after download. Never committed, never hosted.
+# One-off test: converts three ship hulls with eve-ship-hologram into one password-locked preview page.
+# The converted files are CCP's art: the page is encrypted, kept one day as an artifact and deleted after
+# download. Never committed, never hosted.
 name: hull sample
 on:
   push:
@@ -27,8 +27,16 @@ jobs:
       - name: Convert
         working-directory: holo
         run: node pipeline/build.mjs --out ../out --only mf4_t1,cc1_t2a,cbc2_t2   # Rifter, Basilisk, Nighthawk
-      - name: Encrypt
+      - uses: actions/checkout@v4
+        with:
+          path: self
+      - name: Locked preview page
         run: |
+          python3 self/preview/payload.py out holo/dist payload.json
+          du -sh out payload.json
+          pass=$(openssl rand -hex 10)
+          openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -in payload.json -out payload.enc -pass "pass:$pass"
+          python3 self/preview/embed.py payload.enc self/preview/locked.html catseye-hull-sample.html
           cat > pub.pem <<'KEY'
           -----BEGIN PUBLIC KEY-----
           MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA334l3P7Gd0jbShKWnKai
@@ -46,16 +54,11 @@ jobs:
           -----END PUBLIC KEY-----
           KEY
           sed -i 's/^ *//' pub.pem
-          du -sh out; find out -type f | wc -l
-          tar czf out.tgz out
-          pass=$(openssl rand -hex 32)
-          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.tgz -out sample.enc -pass "pass:$pass"
-          printf %s "$pass" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -out key.enc
-          rm -rf out out.tgz
+          echo "LOCKED_PASSWORD=$(printf %s "$pass" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0)"
+          rm -rf out payload.json payload.enc
+          ls -la catseye-hull-sample.html
       - uses: actions/upload-artifact@v4
         with:
-          name: hull-sample-encrypted
-          path: |
-            sample.enc
-            key.enc
+          name: catseye-hull-sample
+          path: catseye-hull-sample.html
           retention-days: 1

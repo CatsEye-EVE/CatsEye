@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Cat's Eye 실제 선체 샘플</title>
+<style>
+body{margin:0;background:#05080d;color:#dfe8f2;font:14px/1.5 system-ui,"Malgun Gothic",sans-serif}
+header{padding:18px 24px 4px}h1{font-size:20px;margin:0 0 4px}p{margin:2px 0;color:#9fb0c2}
+h2{font-size:15px;margin:22px 24px 8px;color:#cfe0f0}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 24px}
+.cell{position:relative;background:#0b1118;border:1px solid #1c2a38;border-radius:8px;overflow:hidden;aspect-ratio:4/3}
+.cell canvas{width:100%;height:100%;display:block}
+.cap{position:absolute;left:10px;top:8px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none}
+.sub{position:absolute;left:10px;bottom:8px;font-size:12px;color:#c6d3e0;text-shadow:0 1px 3px #000;pointer-events:none}
+.tint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:color}
+.blue .tint{background:rgba(110,168,220,.55)}.red .tint{background:rgba(224,103,92,.55)}
+.wreck canvas{filter:grayscale(1) brightness(.5) contrast(1.15);transform:scale(.62)}
+.big canvas{transform:scale(1.12)}
+.err{padding:40px;color:#f3a29a}
+footer{padding:20px 24px 30px;color:#71849a;font-size:12px}
+</style></head><body>
+<div id="lock" style="padding:30px 24px"><p>미리보기 암호를 넣어 주세요.</p>
+<input id="pw" type="password" style="font:16px monospace;padding:6px 10px;width:260px;background:#0b1118;color:#dfe8f2;border:1px solid #2a3c4e;border-radius:6px">
+<button id="go" style="font:15px system-ui;padding:6px 14px;margin-left:6px">열기</button> <span id="msg" style="color:#f3a29a"></span></div>
+<div id="main" style="display:none"><header><h1>Cat's Eye 실제 선체 샘플</h1>
+<p>마우스로 끌면 돌아가고, 휠로 확대합니다. 게임 클라이언트에서 직접 변환한 선체입니다.</p></header>
+<h2>원래 모습</h2>
+<div class="row">
+<div class="cell" data-type="587"><canvas></canvas><div class="cap">리프터</div></div>
+<div class="cell" data-type="11985"><canvas></canvas><div class="cap">바실리스크</div></div>
+<div class="cell" data-type="22470"><canvas></canvas><div class="cap">나이트호크</div></div>
+</div>
+<h2>전투 재생에서 쓰면 (아이디어 예시)</h2>
+<div class="row">
+<div class="cell blue" data-type="11985" data-compact="1"><canvas></canvas><div class="tint"></div><div class="cap">A팀 바실리스크</div><div class="sub">편 색을 파랗게 입힘</div></div>
+<div class="cell red big" data-type="22470" data-compact="1"><canvas></canvas><div class="tint"></div><div class="cap">B팀 나이트호크</div><div class="sub">비싼 배라 조금 크게</div></div>
+<div class="cell wreck" data-type="587" data-compact="1"><canvas></canvas><div class="cap">터진 리프터</div><div class="sub">회색 잔해로 작아짐</div></div>
+</div>
+<footer>아래 줄의 색과 잔해 효과는 미리보기용으로 화면 위에 덧씌운 것입니다. 실제 재생에서는 선체 재질에 직접 입힙니다.<br>
+이 파일에는 CCP의 함선 모델이 들어 있으니 공개된 곳에 올리지 말아 주세요. © CCP hf. All rights reserved. "EVE", "EVE Online", "CCP"는 CCP hf.의 상표입니다.</footer>
+</div><script>
+const ENC="/*ENC*/";let FILES,MODS,ORDER;
+const TYPES={json:'application/json',webp:'image/webp',hull:'application/octet-stream'};
+function b64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+const realFetch=window.fetch.bind(window);
+window.fetch=async function(url,opt){const s=String(url);if(s.startsWith('emb:/')){const p=s.slice(5);const d=FILES[p];
+ if(d==null)return new Response('missing',{status:404,headers:{'content-type':'text/plain'}});
+ const ext=p.split('.').pop();return new Response(b64(d),{status:200,headers:{'content-type':TYPES[ext]||'application/octet-stream'}})}
+ return realFetch(url,opt)};
+async function run(){const urls={};
+ for(const k of ORDER){const src=MODS[k].replace(/from\s+(["'])\.\/([\w.]+)\1/g,(m,q,n)=>'from "'+urls[n]+'"');
+  urls[k]=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))}
+ const {createHologram}=await import(urls['index.js']);
+ const holo=createHologram({baseUrl:'emb:/'});
+ for(const c of document.querySelectorAll('.cell')){const cv=c.querySelector('canvas');
+  holo.show(cv,+c.dataset.type,{compact:!!c.dataset.compact}).catch(e=>{c.innerHTML='<div class="err">이 배를 그리지 못했습니다: '+(e&&e.message||e)+'</div>'})}
+}
+async function unlock(pw){const b=b64(ENC),salt=b.subarray(8,16),ct=b.subarray(16),s=crypto.subtle;
+ const k=await s.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+ const bits=new Uint8Array(await s.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,384));
+ const key=await s.importKey('raw',bits.slice(0,32),'AES-CBC',false,['decrypt']);
+ const p=JSON.parse(new TextDecoder().decode(await s.decrypt({name:'AES-CBC',iv:bits.slice(32)},key,ct)));
+ FILES=p.files;MODS=p.mods;ORDER=p.order}
+document.getElementById('go').onclick=async()=>{const m=document.getElementById('msg');m.textContent='여는 중…';
+ try{await unlock(document.getElementById('pw').value.trim())}catch(e){m.textContent='암호가 맞지 않습니다';return}
+ document.getElementById('lock').remove();document.getElementById('main').style.display='';
+ run().catch(e=>{document.body.insertAdjacentHTML('afterbegin','<div class="err">미리보기를 열지 못했습니다: '+(e&&e.message||e)+'</div>')})};
+document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')document.getElementById('go').click()};
+</script></body></html>
