@@ -950,7 +950,7 @@
       if (av) info.push(esc(t('ch.assets', av)));
       return head + '<h4>' + esc(t('ch.chars')) + '</h4>' + hereHtml(here) +
         '<p class="ch-info">' + info.join('<br>') + '</p>' +
-        (fxRows(id).length ? '<div class="ch-fxbox">' + fxTip(id) + '</div>' : '') +
+        (fxRows(id).length ? '<div class="ch-fxbox">' + fxTip(id) + (api.openRef ? '<button type="button" class="linkish ch-fxref" data-act="whref">' + esc(t('wr.open')) + '</button>' : '') + '</div>' : '') +
         hubsHtml(id);
     }
     return head +
@@ -1190,6 +1190,7 @@
     if (!what) return;
     var n = what.k === 'n' ? node(what.id) : null, l = what.k === 'l' ? link(what.id) : null;
     if (a === 'map' && n) { api.goSys(n.s); return; }
+    if (a === 'whref' && n && api.openRef) { var wi = whInfo(n.s); api.openRef('fx', wi ? wi.c : 0); return; }
     if (a === 'close') { select(null); return; }
     if (a === 'home' && n) { ch.n.forEach(function (x) { x.h = x === n ? 1 : 0; }); store(); render(); return; }
     if (a === 'myhome' && n && api.setMyHome) { api.setMyHome(api.myHome() === n.s ? 0 : n.s); return; }

@@ -5111,6 +5111,7 @@
     window.WCChain.on(chainChanged);
     window.WCChain.init({ t: t, lang: function () { return lang; }, nameLang: nl, load: load, save: save, loadScript: loadScript, nav: navLater, sizeName: sizeName, sso: sso,
       openRoom: function () { if (!drawReady) return; setView('map'); window.WCDraw.openRoom(); },
+      openRef: window.WCWhRef ? function (tab, c) { if (!utilOn) return; setView('util'); window.WCWhRef.open(tab, c); window.WCUtil.go('wh'); } : null,
       assets: function (id) { var a = asWh.filter(function (x) { return x.id === id; })[0]; return a ? iskB(a.v) : ''; },
       sysInfo: function (id) {
         var i = byId[id];

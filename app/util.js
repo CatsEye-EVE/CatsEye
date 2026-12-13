@@ -1,4 +1,5 @@
-/* Utility tab: d-scan reading, the local intel and fight analysis windows and the gank check (app/gank.js), one page at a time (wcmap:utilPage).
+/* Utility tab: d-scan reading, the local intel and fight analysis windows, the gank check (app/gank.js) and the wormhole
+   reference (app/whref.js), one page at a time (wcmap:utilPage).
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
    ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, and other objects by type.
@@ -21,7 +22,7 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['dscan', 'intel', 'pvp', 'pi', 'gank'];
+  var PAGES = ['dscan', 'intel', 'pvp', 'pi', 'gank', 'wh'];
   var api = null, built = false, page = 'dscan', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -278,7 +279,7 @@
       '<textarea id="dsIn" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
       '<div class="actions intel-btns"><button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
       '<div id="dsOut" class="ds-out"></div></div></div></section>' +
-      '<section class="util-page" data-page="intel"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section></div>';
+      '<section class="util-page" data-page="intel"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="wh"></section></div>';
     api.cards.forEach(function (c) {
       var box = el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
@@ -312,6 +313,9 @@
     // gank check (app/gank.js): its own page, mounted once
     var gk = el.querySelector('.util-page[data-page="gank"]');
     if (root.WCGank && gk) root.WCGank.mount(gk, api);
+    // wormhole reference (app/whref.js): its own page, mounted once
+    var wr = el.querySelector('.util-page[data-page="wh"]');
+    if (root.WCWhRef && wr) root.WCWhRef.mount(wr, api);
     built = true;
     setLang();
   }
@@ -323,6 +327,7 @@
     if (page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
     if (page === 'pi' && root.WCPI) root.WCPI.show();
     if (page === 'gank' && root.WCGank) root.WCGank.show();
+    if (page === 'wh' && root.WCWhRef) root.WCWhRef.show();
     if (api.onPage) api.onPage(page);
     if (api.nav) api.nav();
   }
@@ -330,6 +335,7 @@
     if (p === 'dscan') return true;
     if (p === 'pi') return !!root.WCPI;
     if (p === 'gank') return !!root.WCGank;
+    if (p === 'wh') return !!root.WCWhRef;
     var c = api.cards.filter(function (x) { return x.page === p; })[0];
     return !!(c && c.el && !c.el.hidden);
   }
@@ -348,6 +354,7 @@
     renderScan();
     if (root.WCPI) root.WCPI.setLang();
     if (root.WCGank) root.WCGank.setLang();
+    if (root.WCWhRef) root.WCWhRef.setLang();
     go(page);
   }
   // opt: {t, lang: () => code, num, load, save, loadScript, nav, onPage: (page) => void, cards: [{page, el}],

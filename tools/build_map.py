@@ -14,7 +14,7 @@ Output
                     t: [[typeId, group index, names]]}, a type name equal to the English one is 0
   data/wh.js        WC_WH, wormhole space for the chain tab: {v, sde, s: [[systemId - 31000000, name or names,
                     class, effect index or -1, static codes]], e: [[effect typeId, names]], w: [[code, target class, lifetime h,
-                    total mass, jump mass, mass regeneration (kg), typeId]]}; class 1-6 C1-C6, 7 high, 8 low, 9 null,
+                    total mass, jump mass, mass regeneration (kg), typeId]]}, lifetime to the half hour; class 1-6 C1-C6, 7 high, 8 low, 9 null,
                     12 Thera, 13 C13, 14-18 Drifter systems, 25 Pochven, -1 Drifter wormholes into k-space; K162 has
                     no numbers. Statics come from anoik.is (tools/wh_statics.py) and are kept from the previous data/wh.js
                     x: per effect, [[label index, [percent for C1..C6]]], xl: the labels (effect beacons, SDE dogma)
@@ -731,7 +731,10 @@ def build_wh(zf):
             continue
         a = dogma.get(t['_key'], {})
         num = lambda k, f=1: int(round(a[k] / f)) if k in a else None
-        holes[m.group(1)] = [m.group(1), num(1381), num(1382, 60), num(1383), num(1385), num(1384), t['_key']]
+        # lifetime in hours to the half hour (frigate holes live 4.5 h; round() alone made that 4)
+        life = round(a[1382] / 30) / 2 if 1382 in a else None
+        life = int(life) if life is not None and life == int(life) else life
+        holes[m.group(1)] = [m.group(1), num(1381), life, num(1383), num(1385), num(1384), t['_key']]
     eidx = {e: i for i, e in enumerate(eff_ids)}
     rows = []
     for sid, names, cls, eff in sorted(systems):
