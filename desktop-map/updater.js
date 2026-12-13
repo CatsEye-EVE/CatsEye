@@ -18,7 +18,7 @@ const DL = `https://github.com/${REPO}/releases/download/`;
 const PAGE = `https://github.com/${REPO}/releases/latest`;
 const MAX_BYTES = 600 * 1024 * 1024;
 // Ed25519 public key (SPKI DER, base64) that the SHA256 lists must be signed with; empty = nothing is installed
-const PUBKEY = '';
+const PUBKEY = 'MCowBQYDK2VwAyEA+wxkbro8w90CUdWQbHuHR0Ye5HnGJ1kKcJMf3FgzE4Y=';
 const AUTO = new Set(['portable', 'appimage']);   // replaced in place and restarted
 
 function cmpVer(a, b) {
