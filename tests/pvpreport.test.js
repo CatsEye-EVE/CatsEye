@@ -203,3 +203,14 @@ test('the share picture draws with or without icons', async () => {
   assert.ok(said.includes('catseye-eve.github.io/CatsEye'));
   assert.ok(said.some((s) => /^rp\.v\./.test(s)), 'the verdict is on it');
 });
+
+// wormhole space: a wormhole jump writes no line, so the system comes from the pilots' own killmails
+test('the system a fight happened in, from killmails of its pilots', () => {
+  assert.match(R.zkUrl(9001, Date.now() - 3600e3, Date.now(), 1, 'characterID'), /\/api\/characterID\/9001\/pastSeconds\/\d+\/page\/1\/$/);
+  assert.match(R.zkUrl(31000005, Date.now() - 3600e3, Date.now(), 1), /\/api\/systemID\/31000005\//);
+  const T = Date.UTC(2026, 11, 13, 12, 0, 0), k = (t, sys) => ({ id: t, t: T + t * 1000, sys });
+  assert.strictEqual(R.where([k(0, 31002238), k(30, 31002238), k(60, 30000142)], T - 60e3, T + 120e3), 31002238);
+  assert.strictEqual(R.where([k(-600, 30000142), k(10, 31002238)], T - 60e3, T + 120e3), 31002238, 'outside the window does not count');
+  assert.strictEqual(R.where([k(100, 30000142), k(5, 31002238)], T - 60e3, T + 120e3), 31002238, 'a tie goes to the one nearest the middle');
+  assert.strictEqual(R.where([], T, T + 1), 0);
+});

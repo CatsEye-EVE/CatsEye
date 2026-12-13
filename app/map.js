@@ -3630,7 +3630,27 @@
       pvp.battles = window.WCPvp.fleet(pvp.fights);
       pvp.busy = false; pvp.open = '';
       renderPvp();
+      pvpCheckNames();
     });
+  }
+  // names that look like pilots but aren't characters to ESI are NPCs (some NPCs carry brackets in newer logs);
+  // asked once per name for the session, and only a lookup that worked changes anything
+  var pvpChars = {}, pvpAsked = {};
+  function pvpCheckNames() {
+    var P = window.WCPvp, ask = P.playerNames(pvp.fights, pvp.battles).filter(function (n) { return !pvpAsked[n.toLowerCase()]; });
+    function apply() {
+      var known = Object.keys(pvpAsked);
+      P.demote(pvp.fights, pvp.battles, pvpChars, known);
+      Object.keys(rep).forEach(function (k) { if (/^[fb]:/.test(k) && !rep[k].r && !rep[k].busy) delete rep[k]; });   // reports not made yet pick up the new sides
+      renderPvp();
+    }
+    if (!ask.length) { if (Object.keys(pvpAsked).length) apply(); return; }
+    Promise.all(chunks(ask.slice(0, 1500), 500).map(function (c) {
+      return esiPost('/universe/ids', c).then(function (r) {
+        c.forEach(function (n) { pvpAsked[n.toLowerCase()] = 1; });
+        ((r && r.characters) || []).forEach(function (x) { pvpChars[String(x.name).toLowerCase()] = 1; });
+      }, function () { return null; });
+    })).then(apply);
   }
   function pvpShown() {
     var only = $('pvpOnly').checked;
@@ -3830,6 +3850,9 @@
     if (st.r) return window.WCPvpReport.report(repApi(), st.r, repOpts(st));
     var k = esc(st.o.key);
     if (st.busy) return '<div class="rp-go"><p class="note">' + esc(t('rp.loading')) + '</p></div>';
+    if (st.needSys) return '<div class="rp-go rp-sys"><span class="note">' + esc(st.err) + '</span>' +
+      '<span class="rp-sys-row"><input type="text" class="rp-sys-in" maxlength="40" spellcheck="false" autocomplete="off" data-rp-sys="' + k + '" placeholder="' + esc(t('rp.sysPh')) + '" aria-label="' + esc(t('rp.sysPh')) + '">' +
+      '<button type="button" class="rp-btn main" data-rp-sysgo="' + k + '">' + esc(t('rp.sysGo')) + '</button></span></div>';
     return '<div class="rp-go"><button type="button" class="rp-btn main" data-rp-go="' + k + '">' + esc(t(st.err ? 'rp.retry' : 'rp.make')) + '</button>' +
       '<span class="note">' + esc(st.err || t('rp.makeNote')) + '</span></div>';
   }
@@ -3856,35 +3879,84 @@
     var ids = Object.keys(want).map(Number);
     return Promise.all(chunks(ids, 1000).map(ask)).then(function () { if (ids.length) save('names', esiNames); });
   }
+  // the fight's system from killmails of its own pilots when the log can't say (a wormhole jump writes no line):
+  // the listener's own killmails first (already read), then zKillboard's lists for up to three of the pilots
+  function repFindSys(hint, w, now) {
+    var P = window.WCPvpReport, own = P.where(km.list || [], w.from, w.to);
+    if (own) return Promise.resolve(own);
+    var ids = hint.us.concat(hint.them).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).slice(0, 3), err = null;
+    return ids.reduce(function (c, id) {
+      return c.then(function (found) {
+        if (found) return found;
+        return P.collect({ from: w.from, to: w.to, maxPages: 2,
+          page: function (p) { return zkApi(P.zkUrl(id, w.from, now, p, 'characterID')); }, body: repBody })
+          .then(function (got) { return P.where(got.kms, w.from, w.to); }, function (e) { err = e; return 0; });
+      });
+    }, Promise.resolve(0)).then(function (found) { if (!found && err) throw err; return found; });
+  }
   function repRun(key) {
     var st = rep[key], P = window.WCPvpReport;
     if (!st || st.busy || !P) return;
     var o = st.o, i = sysOf(o.sys), ask = o.us.concat(o.them).slice(0, 499);
     if (i < 0 && o.sys && !o.sysId) ask.push(o.sys);
-    st.busy = true; st.err = ''; renderPvp();
+    st.busy = true; st.err = ''; st.needSys = false; renderPvp();
     (ask.length ? esiPost('/universe/ids', ask).then(null, function () { return {}; }) : Promise.resolve({})).then(function (ids) {
       var byName = {};
       ((ids && ids.characters) || []).forEach(function (c) { byName[String(c.name).toLowerCase()] = c.id; });
-      var sysId = o.sysId || (i >= 0 ? S[i].id : (((ids && ids.systems) || [])[0] || {}).id);
-      if (!sysId) throw new Error('nosys');
-      o.sysId = sysId;
       var pick = function (names) { return names.map(function (n) { return byName[n.toLowerCase()]; }).filter(Boolean); };
       var hint = { us: pick(o.us).concat(o.usIds || []), them: pick(o.them) }, w = P.range(o.start, o.end), now = Date.now();
-      return P.collect({ from: w.from, to: w.to, maxPages: 6,
-        page: function (p) { return zkApi(P.zkUrl(sysId, w.from, now, p)); }, body: repBody }).then(function (got) {
-        // nothing found while some killmails couldn't be read is a failed read, not "no kills"
-        if (!got.kms.length && got.failed) throw new Error('unread');
-        var r = P.build(got.kms, hint);
-        if (o.shared) r.us = -1;   // the sides stay as the sharer saw them, but "us" is not the reader
-        return Promise.all([loadShips().then(null, function () { return null; }), repNames(r)]).then(function () { st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
+      // from the log (or typed) unless a link or an earlier run already settled it
+      var logged = !o.sysId, named = i >= 0 ? S[i].id : (((ids && ids.systems) || [])[0] || {}).id;
+      var read = function (sid) {
+        return P.collect({ from: w.from, to: w.to, maxPages: 6,
+          page: function (p) { return zkApi(P.zkUrl(sid, w.from, now, p)); }, body: repBody });
+      };
+      return (o.sysId || named ? Promise.resolve(o.sysId || named) : repFindSys(hint, w, now)).then(function (sid) {
+        if (!sid) throw new Error('nosys');
+        return read(sid).then(function (got) {
+          // a logged system may be stale: after a wormhole jump the log still names the last gate system
+          if (got.kms.length || got.failed || !logged || !named || o.typed) return got;
+          return repFindSys(hint, w, now).then(function (s2) {
+            if (!s2 || s2 === sid) return got;
+            sid = s2;
+            return read(s2);
+          }, function () { return got; });
+        }).then(function (got) {
+          o.sysId = sid;
+          // nothing found while some killmails couldn't be read is a failed read, not "no kills"
+          if (!got.kms.length && got.failed) throw new Error('unread');
+          var r = P.build(got.kms, hint);
+          if (o.shared) r.us = -1;   // the sides stay as the sharer saw them, but "us" is not the reader
+          var place = sid === (i >= 0 ? S[i].id : named) && o.sys ? Promise.resolve(null) : repSysName(o, sid);
+          return Promise.all([loadShips().then(null, function () { return null; }), repNames(r), place]).then(function () { st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
+        });
       });
     }).then(function () { st.busy = false; renderPvp(); }, function (e) {
       var m = String((e && e.message) || e);
       st.busy = false;
+      st.needSys = m === 'nosys';
       st.err = m === 'nosys' ? t('rp.noSys') : /waiting|HTTP (429|403)/.test(m) ? t('rp.zkBusy') : m === 'unread' ? t('rp.unreadAll') :
         /^zKillboard: /.test(m) ? t('rp.zkSaid', m.replace(/^zKillboard: /, '').slice(0, 120)) : t('rp.fail');
       renderPvp();
     });
+  }
+  // the name of a system the log didn't give (or gave wrong): the map's own list, else ESI
+  function repSysName(o, sid) {
+    var k = S.findIndex(function (x) { return x.id === sid; });
+    if (k >= 0) { o.sys = S[k].nm[1]; return Promise.resolve(null); }
+    return esiPost('/universe/names', [sid]).then(function (rs) {
+      var x = (rs || []).filter(function (y) { return y.id === sid; })[0];
+      o.sys = x ? x.name : '';
+    }, function () { o.sys = ''; });
+  }
+  // a system typed in when the report couldn't find one (J123456 or any name ESI knows)
+  function repTypedSys(key) {
+    var st = rep[key], box = document.querySelector('[data-rp-sys="' + CSS.escape(key) + '"]');
+    var v = box ? box.value.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+    if (/^j\d{6}$/i.test(v)) v = v.toUpperCase();
+    if (!st || !v) { if (box) box.focus(); return; }
+    st.o.sys = v; st.o.sysId = null; st.o.typed = true;
+    repRun(key);
   }
   function repPlay(key) {
     var st = rep[key];
@@ -3965,9 +4037,16 @@
     $('pvpOnly').addEventListener('change', function () { pvp.open = ''; renderPvp(); });
     card.addEventListener('toggle', kmLoad);
     $('pvpClear').addEventListener('click', function () { pvp.logs = []; pvp.fights = []; pvp.battles = []; pvp.skipped = []; pvp.open = ''; renderPvp(); });
+    $('pvpOut').addEventListener('keydown', function (e) {
+      var box = e.key === 'Enter' && e.target.closest && e.target.closest('[data-rp-sys]');
+      if (box) { e.preventDefault(); repTypedSys(box.dataset.rpSys); }
+    });
     $('pvpOut').addEventListener('click', function (e) {
       var go = e.target.closest('[data-rp-go]'), pl = e.target.closest('[data-rp-play]'), sh = e.target.closest('[data-rp-share]');
       if (go) { repRun(go.dataset.rpGo); return; }
+      var sg = e.target.closest('[data-rp-sysgo]');
+      if (sg) { repTypedSys(sg.dataset.rpSysgo); return; }
+      if (e.target.closest('[data-rp-sys]')) return;
       if (pl) { repPlay(pl.dataset.rpPlay); return; }
       if (sh) { repShare(sh); return; }
       if (e.target.closest('[data-rp-unshare]')) { pvp.shared = ''; renderPvp(); return; }

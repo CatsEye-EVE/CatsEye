@@ -16,12 +16,24 @@
   /* zKillboard's list of killmails in a system, newest first, one page at a time. Up to 7 days back the
      list covers the hours since the fight; older fights read the month (from's month). Kills and losses both
      (no /kills/ modifier), so a fight where only NPCs or no one on the far side shot is still listed. */
-  function zkUrl(sys, from, now, page) {
-    var base = 'https://zkillboard.com/api/systemID/' + (+sys) + '/';
+  function zkUrl(sys, from, now, page, by) {   // by: 'systemID' (default) or 'characterID'
+    var base = 'https://zkillboard.com/api/' + (by === 'characterID' ? 'characterID' : 'systemID') + '/' + (+sys) + '/';
     var past = Math.ceil((now - from) / 3600000 + 1) * 3600;
     if (past <= WEEK) return base + 'pastSeconds/' + past + '/page/' + page + '/';
     var d = new Date(from);
     return base + 'year/' + d.getUTCFullYear() + '/month/' + (d.getUTCMonth() + 1) + '/page/' + page + '/';
+  }
+
+  /* the system most of these killmails happened in (ties: the one nearest the middle of from..to); 0: none */
+  function where(kms, from, to) {
+    var n = {}, near = {}, mid = (from + to) / 2, best = 0;
+    (kms || []).forEach(function (k) {
+      if (!k || !k.sys || k.t < from || k.t > to) return;
+      n[k.sys] = (n[k.sys] || 0) + 1;
+      near[k.sys] = Math.min(near[k.sys] == null ? Infinity : near[k.sys], Math.abs(k.t - mid));
+    });
+    Object.keys(n).forEach(function (s) { if (!best || n[s] > n[best] || (n[s] === n[best] && near[s] < near[best])) best = s; });
+    return +best || 0;
   }
 
   /* ESI killmail body + zKillboard's entry -> killmail */
@@ -609,7 +621,7 @@
     return { close: close, show: show };
   }
 
-  var WCPvpReport = { range: range, zkUrl: zkUrl, norm: norm, collect: collect, sides: sides, build: build, lines: lines,
+  var WCPvpReport = { range: range, zkUrl: zkUrl, where: where, norm: norm, collect: collect, sides: sides, build: build, lines: lines,
     report: report, scenes: scenes, play: play, isPod: isPod,
     shareIds: shareIds, shareHash: shareHash, readShare: readShare, shareText: shareText, picture: picture };
   if (typeof module === 'object' && module.exports) module.exports = WCPvpReport;

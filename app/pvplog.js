@@ -440,10 +440,36 @@
     return out;
   }
 
-  /* "Pilot[TICK](Ship)" -> parts; NPCs and drones have no brackets */
+  /* "Pilot[TICK](Ship)" -> parts. NPCs usually have no brackets, but the newer "(Ship)▶Name" pieces give
+     some NPCs brackets too, so a pilot also needs a corp ticker, a name that isn't the ship's (drones,
+     rogue drones) and a name that isn't a known NPC kind. */
+  var NPC_NAME = /^(?:rampant|infesting|dismantler|strain|elite strain|sentient|rogue drone|hive)\s|rogue drone|램펀트|인페스팅|디스맨틀러|로그 드론|로그드론/i;
+  function bare(s) { return String(s || '').replace(/\*+\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function isNpcName(name, ship) { return NPC_NAME.test(name) || (!!ship && bare(name) === bare(ship)); }
   function who(s) {
     var m = /^(.*)\[([^\[\]]*)\]\s*\(([^()]*)\)\s*$/.exec(s || '');
-    return m ? { name: m[1].trim(), tick: m[2].trim(), ship: m[3].trim(), player: true } : { name: s || '?', tick: '', ship: '', player: false };
+    if (!m) return { name: s || '?', tick: '', ship: '', player: false };
+    var name = m[1].trim(), tick = m[2].trim(), ship = m[3].trim();
+    return { name: name, tick: tick, ship: ship, player: !!tick && !isNpcName(name, ship) };
+  }
+  /* names ESI doesn't know as characters are NPCs: fights' and battles' foes become non-players.
+     chars: {lowercased name: 1} from a lookup that worked; names: the names that were asked about. */
+  function demote(fights, battles, chars, names) {
+    var asked = {};
+    (names || []).forEach(function (n) { asked[String(n).toLowerCase()] = 1; });
+    function fix(x) { var k = String(x.name).toLowerCase(); if (x.player && asked[k] && !chars[k]) x.player = false; }
+    (fights || []).forEach(function (f) {
+      f.foes.forEach(fix);
+      f.players = f.foes.filter(function (x) { return x.player && (x.dealt || x.taken || Object.keys(x.did).length || Object.keys(x.got).length); }).length;
+    });
+    (battles || []).forEach(function (b) { b.targets.forEach(fix); b.sources.forEach(fix); });
+  }
+  function playerNames(fights, battles) {
+    var seen = {}, out = [];
+    function add(x) { var k = String(x.name).toLowerCase(); if (x.player && !seen[k]) { seen[k] = 1; out.push(x.name); } }
+    (fights || []).forEach(function (f) { f.foes.forEach(add); });
+    (battles || []).forEach(function (b) { b.targets.forEach(add); b.sources.forEach(add); });
+    return out;
   }
 
   function layers() { return { shield: 0, armor: 0, hull: 0, cap: 0 }; }
@@ -670,6 +696,6 @@
       .sort(function (a, b) { return b.on.length - a.on.length || b.n - a.n || a.first - b.first; }) };
   }
 
-  return { fleet: fleet, parse: parse, parseLine: parseLine, plain: plain, fights: fights, who: who, parseFileName: parseFileName,
+  return { fleet: fleet, parse: parse, parseLine: parseLine, plain: plain, fights: fights, who: who, demote: demote, playerNames: playerNames, isNpcName: isNpcName, parseFileName: parseFileName,
     decode: decode, quality: function (l) { return (LANG[l] || LANG.en).q.slice(); }, LANGS: ORDER, GAP: GAP, BIN: BIN, MISS: MISS, SLACK: SLACK };
 });

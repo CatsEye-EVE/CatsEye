@@ -152,3 +152,31 @@ test('battle: tackle from every log, sides by who we fought and repaired', () =>
   assert.match(h, /pv-held/);
   assert.match(h, /viewBox="0 0 1100 /);
 });
+
+// rogue drone sites: newer logs can write NPCs as "(Ship)▶Name" too, with or without a ticker (made-up lines)
+test('NPCs written like pilots are not players', () => {
+  const npc = `<font size=14><color=0xFF40FF40>(<b>Rampant Alvatis</b>)</color></font>▶<font size=14><color=0xFFFF4040><b>Rampant Alvatis</b></color></font>`;
+  const x = P.parseLine(koScramX(0, npc, nm('엑제큐러', 'Han Su', 'CAT4U', 'CAT')));
+  assert.strictEqual(x.from, 'Rampant Alvatis[](Rampant Alvatis)');
+  assert.strictEqual(P.who(x.from).player, false, 'no corp ticker');
+  assert.strictEqual(P.who('Rampant Alvatis[RD](Rampant Alvatis)').player, false, 'name is the ship (drones, rogue drones)');
+  assert.strictEqual(P.who('Infesting Alvior[X](Alvior)').player, false, 'known rogue drone name');
+  assert.strictEqual(P.who('램펀트 알바티스[X](알바)').player, false, 'Korean client');
+  assert.strictEqual(P.who('Hobgoblin II*[CORP](Hobgoblin II)').player, false, 'a pilot\'s drone is not a pilot');
+  assert.strictEqual(P.who('Rex Vo[DKVC](Nighthawk)').player, true);
+  assert.strictEqual(P.who('Angel Hive[X](Rifter)').player, true, 'words inside a pilot\'s name are fine');
+});
+
+test('names ESI does not know as characters become NPCs, players are counted again', () => {
+  const l = log('Ann', [out(0, 300, 'Swarm Overseer[RD](Overseer Hull)', 'Gun'), inc(2, 200, 'Swarm Overseer[RD](Overseer Hull)', 'Missile'),
+    out(4, 300, 'Rex Vo[DKVC](Nighthawk)', 'Gun')]);
+  const fs = P.fights(l);
+  assert.strictEqual(fs[0].players, 2, 'before the check both look like pilots');
+  const names = P.playerNames(fs, []);
+  assert.deepStrictEqual(names.sort(), ['Rex Vo', 'Swarm Overseer']);
+  P.demote(fs, [], { 'rex vo': 1 }, names);
+  assert.strictEqual(fs[0].players, 1);
+  assert.strictEqual(fs[0].foes.find((x) => x.name === 'Swarm Overseer').player, false);
+  P.demote(fs, [], {}, []);
+  assert.strictEqual(fs[0].players, 1, 'names that were never asked about stay as they are');
+});
