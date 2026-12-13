@@ -180,7 +180,7 @@
   var P0_PER_BASIC = 6000;   // P0 an hour one basic factory uses
   var HUB_JA = { jita: 'ジタ', amarr: 'アマー', dodixie: 'ドディクシー', rens: 'レンズ', hek: 'ヘク' };
   var LANG_IX = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
-  var DEF = { char: 0, hub: 'jita', sell: 'sell', mats: 'buy', zone: 'hs', owner: 5, cc: 4, ic: 4, cce: 3, acc: 4, br: 4, pads: 2, p0: 12000, nFac: 0, tier: 2, sort: 'day' };
+  var DEF = { char: 0, hub: 'jita', sell: 'sell', mats: 'buy', zone: 'hs', owner: 5, cc: 4, ic: 4, cce: 3, acc: 4, br: 4, pads: 2, p0: 12000, nFac: 0, tier: 2, sort: 'day', tb: 'hour', from: 0 };
 
   var item = {}, recipe = {};
   ITEMS.forEach(function (r) { item[r[0]] = { id: r[0], tier: r[1], names: r.slice(2) }; });
@@ -213,35 +213,60 @@
     return n > 0 ? n : factories(tier, cfg.cc, cfg.pads);
   }
 
-  // one product, one factory, one hour. prices: {typeId: {sell, buy}}; fee: {tax, broker} (fractions)
-  // -> {id, tier, outQty, revenue, cost, tax, profit, unit, margin, perDay, inputs: [{id, qty, price}], missing}
+  // the tier a product's chain starts from: P0 mined (0), or that tier bought; never the product's own tier or above
+  function fromFor(id, cfg) { return Math.max(0, Math.min(Math.round(+cfg.from || 0), item[id].tier - 1)); }
+  function perHour(id) { var r = recipe[id]; return r.qty * 3600 / r.cycle; }
+  // planet hours to make qty of id with everything above `from` made on own planets: P1 from mined P0 takes the
+  // P0 an hour a planet extracts; higher tiers take factory hours over the factories one planet holds
+  function planetHours(id, qty, cfg, from) {
+    var r = recipe[id], tier = item[id].tier, h;
+    if (from == null) from = fromFor(id, cfg);
+    if (tier === 1) {
+      var p0 = clampNum(cfg.p0, 0, 1e6, DEF.p0);
+      h = p0 > 0 ? r.inputs.reduce(function (s, x) { return s + x.qty * qty / r.qty; }, 0) / p0 : Infinity;
+    } else {
+      var n = Math.round(+cfg.nFac || 0) || factories(tier, cfg.cc, cfg.pads);
+      h = n > 0 ? qty / perHour(id) / n : Infinity;
+    }
+    r.inputs.forEach(function (x) { if (item[x.id].tier > from) h += planetHours(x.id, x.qty * qty / r.qty, cfg, from); });
+    return h;
+  }
+  // how many a character makes a day with all planets on this product's chain
+  function unitsPerDay(id, cfg) {
+    var ph = planetHours(id, 1, cfg);
+    return ph > 0 && isFinite(ph) ? planets(cfg.ic) * 24 / ph : 0;
+  }
+
+  // one product, the batch one factory makes in an hour, with its whole chain down to the starting tier.
+  // prices: {typeId: {sell, buy}}; fee: {tax, broker} (fractions)
+  // -> {id, tier, from, outQty, revenue, cost, tax, profit, unit, margin, perDay, units, inputs: [{id, qty}], missing}
   function row(id, prices, cfg, fee) {
     var r = recipe[id], it = item[id];
     if (!r || !it) return null;
     cfg = cfg || DEF; fee = fee || { tax: 0, broker: 0 };
-    var cph = 3600 / r.cycle, outQty = r.qty * cph, rate = taxRate(cfg.zone, cfg.owner, cfg.cce);
+    var from = fromFor(id, cfg), outQty = perHour(id), rate = taxRate(cfg.zone, cfg.owner, cfg.cce), order = cfg.mats === 'order';
     var p = prices[id] || {}, missing = false;
     var outPrice = cfg.sell === 'buy' ? p.buy : p.sell;
     if (outPrice == null) missing = true;
     var revenue = (outPrice || 0) * outQty * (1 - fee.tax - (cfg.sell === 'buy' ? 0 : fee.broker));
     var tax = outQty * BASE[it.tier] * rate, cost = 0;
-    var inputs = r.inputs.map(function (x) {
-      var q = x.qty * cph, ip = prices[x.id] || {}, tin = item[x.id].tier, price = null;
-      if (cfg.mats === 'own') {
-        // own inputs: P0 is mined on the factory's planet; anything else is carried over from another planet
-        if (tin > 0) tax += q * BASE[tin] * rate * 1.5;
-      } else {
-        price = cfg.mats === 'order' ? ip.buy : ip.sell;
+    // an input of qty: mined P0 is used where it is extracted; a bought one is carried up to the planet (import);
+    // a made one leaves its planet (export) and comes in to the next (import), and its own inputs count too
+    (function use(rr, qty) {
+      rr.inputs.forEach(function (x) {
+        var q = x.qty * qty / rr.qty, tin = item[x.id].tier;
+        if (tin > from) { tax += q * BASE[tin] * rate * 1.5; use(recipe[x.id], q); return; }
+        if (tin === 0 && from === 0) return;
+        var ip = prices[x.id] || {}, price = order ? ip.buy : ip.sell;
         if (price == null) missing = true;
-        cost += (price || 0) * q * (cfg.mats === 'order' ? 1 + fee.broker : 1);
+        cost += (price || 0) * q * (order ? 1 + fee.broker : 1);
         tax += q * BASE[tin] * rate * 0.5;
-      }
-      return { id: x.id, qty: x.qty, price: price };
-    });
-    var profit = revenue - cost - tax, gross = (outPrice || 0) * outQty;
-    var n = perPlanet(it.tier, cfg) * planets(cfg.ic);
-    return { id: id, tier: it.tier, outQty: outQty, revenue: revenue, cost: cost, tax: tax, profit: profit,
-      unit: profit / outQty, margin: gross > 0 ? profit / gross : null, perDay: profit * n * 24, inputs: inputs, missing: missing };
+      });
+    })(r, outQty);
+    var profit = revenue - cost - tax, gross = (outPrice || 0) * outQty, units = unitsPerDay(id, cfg);
+    return { id: id, tier: it.tier, from: from, outQty: outQty, revenue: revenue, cost: cost, tax: tax, profit: profit,
+      unit: profit / outQty, margin: gross > 0 ? profit / gross : null, perDay: profit / outQty * units, units: units,
+      inputs: r.inputs.map(function (x) { return { id: x.id, qty: x.qty }; }), missing: missing };
   }
   function rows(tier, prices, cfg, fee) {
     var out = RECIPES.filter(function (r) { return item[r[0]].tier === tier; }).map(function (r) { return row(r[0], prices, cfg, fee); });
@@ -260,9 +285,41 @@
   }
   function allTypes() { return ITEMS.map(function (r) { return r[0]; }); }
 
+  // m3 per unit by tier (data/items.js, SDE 2026-12-10: the same for every item of a tier)
+  var VOL = [0.005, 0.19, 0.75, 3, 50];
+  // what qty of a product takes, made from the starting tier up -> {id, tier, qty, vol, how: make|buy|mine, kids: [same]}
+  function tree(id, qty, from) {
+    var r = recipe[id], it = item[id];
+    if (!it) return null;
+    var make = !!r && it.tier > from;
+    var n = { id: id, tier: it.tier, qty: qty, vol: qty * VOL[it.tier], how: make ? 'make' : it.tier === 0 && from === 0 ? 'mine' : 'buy', kids: [] };
+    if (make) n.kids = r.inputs.map(function (x) { return tree(x.id, x.qty * qty / r.qty, from); });
+    return n;
+  }
+  // a tree's inputs added up by tier: {tier: {qty, vol, items: {id: qty}}}, the product itself left out
+  function totals(node) {
+    var out = {};
+    (function walk(n, top) {
+      if (!top) {
+        var g = out[n.tier] || (out[n.tier] = { qty: 0, vol: 0, items: {} });
+        g.qty += n.qty; g.vol += n.vol; g.items[n.id] = (g.items[n.id] || 0) + n.qty;
+      }
+      n.kids.forEach(function (k) { walk(k, false); });
+    })(node, true);
+    return out;
+  }
+  // how many of a product the material list is for: 1, one factory's hour, or every factory for a day
+  function treeQty(id, cfg) {
+    var r = recipe[id];
+    if (!r) return 1;
+    if (cfg.tb === 'one') return 1;
+    var hour = r.qty * 3600 / r.cycle;
+    return cfg.tb === 'day' ? unitsPerDay(id, cfg) : hour;
+  }
+
   // ---------- page (browser only) ----------
   var api = null, box = null, cfg = null, built = false;
-  var prices = null, priceAt = 0, priceState = '', skillState = '', skillChar = 0, reqN = 0;
+  var open = {}, prices = null, priceAt = 0, priceState = '', skillState = '', skillChar = 0, reqN = 0;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sso() { return root.WCSSO || null; }
@@ -288,17 +345,48 @@
   function icon(id, size) {
     return '<img class="ds-img pi-ic" src="https://images.evetech.net/types/' + (+id) + '/icon?size=' + (size >= 32 ? 64 : 32) + '" width="' + size + '" height="' + size + '" alt="" loading="lazy">';
   }
+  function qtyTxt(v) { return api.num(Math.abs(v) < 10 && v % 1 ? Math.round(v * 100) / 100 : Math.round(v)); }
+  function m3(v) { return api.num(v < 10 ? Math.round(v * 100) / 100 : Math.round(v)) + ' m³'; }
+  // an input name: a button to its own row when it is made on a planet (P1 and up)
+  function inputHtml(id, text) {
+    if (item[id].tier < 1) return '<span class="pi-inp">' + icon(id, 16) + esc(text) + '</span>';
+    return '<button type="button" class="pi-inp pi-go" data-pigo="' + id + '" title="' + esc(api.t('pi.goTo', itemName(id))) + '">' + icon(id, 16) + esc(text) + '</button>';
+  }
+  // the material list under a row: every input down to P0 with amount and volume, then the sums by tier
+  function treeHtml(id) {
+    var t = api.t, q = treeQty(id, cfg), root = tree(id, q, fromFor(id, cfg)), sums = totals(root), lines = [];
+    (function walk(n, depth) {
+      lines.push('<li style="--d:' + depth + '"><span class="pi-tn">' + (depth ? inputHtml(n.id, itemName(n.id)) : '<span class="pi-inp">' + icon(n.id, 16) + '<b>' + esc(itemName(n.id)) + '</b></span>') +
+        (depth && !n.kids.length ? '<em class="pi-tag pi-' + n.how + '">' + esc(t(n.how === 'mine' ? 'pi.tagMine' : 'pi.tagBuy')) + '</em>' : '') +
+        '</span><span class="pi-tq">' + qtyTxt(n.qty) + '</span><span class="pi-tv">' + m3(n.vol) + '</span></li>');
+      n.kids.forEach(function (k) { walk(k, depth + 1); });
+    })(root, 0);
+    var tiers = Object.keys(sums).map(Number).sort(function (a, b) { return b - a; });
+    return '<div class="pi-tree-in"><div class="seg pi-tb" role="radiogroup" aria-label="' + esc(t('pi.more')) + '">' +
+      [['one', t('pi.tbOne')], ['hour', t('pi.tbHour')], ['day', t('pi.tbDay')]].map(function (o) {
+        return '<button type="button" role="radio" data-pitb="' + o[0] + '" aria-checked="' + (cfg.tb === o[0]) + '">' + esc(o[1]) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="pi-tfor">' + esc(t('pi.treeFor', itemName(id), qtyTxt(q), m3(root.vol))) + '</p>' +
+      '<ul class="pi-tl">' + lines.join('') + '</ul>' +
+      '<ul class="pi-sum">' + tiers.map(function (k) {
+        var g = sums[k];
+        return '<li><b>' + esc(t('pi.sum', 'P' + k, qtyTxt(g.qty), m3(g.vol))) + '</b><span class="pi-in">' + Object.keys(g.items).map(function (x) {
+          return inputHtml(+x, itemName(+x) + ' ' + qtyTxt(g.items[x]));
+        }).join(' ') + '</span></li>';
+      }).join('') + '</ul><p class="note">' + esc(t('pi.sumNote')) + '</p></div>';
+  }
   function pct(x) { return x == null || !isFinite(x) ? '–' : api.num(Math.round(x * 1000) / 10) + '%'; }
 
   // saved settings, each value checked
   function readCfg(v) {
     v = v && typeof v === 'object' ? v : {};
     var c = {}, pick = function (k, ok) { c[k] = ok.indexOf(v[k]) >= 0 ? v[k] : DEF[k]; };
-    pick('sell', ['sell', 'buy']); pick('mats', ['buy', 'order', 'own']); pick('zone', ['hs', 'pc', 'npc']);
-    pick('tier', [1, 2, 3, 4]); pick('sort', ['day', 'unit', 'margin']);
+    pick('sell', ['sell', 'buy']); pick('mats', ['buy', 'order']); pick('zone', ['hs', 'pc', 'npc']);
+    pick('tier', [1, 2, 3, 4]); pick('sort', ['day', 'unit', 'margin']); pick('tb', ['one', 'hour', 'day']);
     c.hub = typeof v.hub === 'string' ? v.hub : DEF.hub;
     ['cc', 'ic', 'cce', 'acc', 'br'].forEach(function (k) { c[k] = v[k] == null ? DEF[k] : lv(v[k]); });
     c.char = +v.char > 0 ? +v.char : 0;
+    c.from = Math.round(clampNum(v.from, 0, 3, DEF.from));
     c.owner = clampNum(v.owner, 0, 100, DEF.owner);
     c.pads = Math.round(clampNum(v.pads, 0, 3, DEF.pads));
     c.p0 = Math.round(clampNum(v.p0, 0, 1e6, DEF.p0));
@@ -331,7 +419,7 @@
       '<div class="pi-set">' +
       sel('hub', hubs().map(function (x) { return [x.key, hubName(x)]; }), t('pi.hub')) +
       sel('sell', [['sell', t('pi.sellS')], ['buy', t('pi.sellB')]], t('pi.sell')) +
-      sel('mats', [['buy', t('pi.matsB')], ['order', t('pi.matsO')], ['own', t('pi.matsOwn')]], t('pi.mats')) +
+      sel('mats', [['buy', t('pi.matsB')], ['order', t('pi.matsO')]], t('pi.mats')) +
       sel('zone', [['hs', t('pi.zoneHs')], ['pc', t('pi.zonePc')], ['npc', t('pi.zoneNpc')]], t('pi.zone')) +
       (cfg.zone === 'npc' ? '' : numIn('owner', t('pi.owner'), 100, 0.5)) +
       numIn('p0', t('pi.p0'), 1000000, 500) + numIn('nFac', t('pi.facN'), 99, 1) +
@@ -340,6 +428,7 @@
       '<div class="seg pi-tiers" role="radiogroup" aria-label="' + esc(t('pi.tier')) + '">' + [1, 2, 3, 4].map(function (n) {
         return '<button type="button" role="radio" data-pitier="' + n + '" aria-checked="' + (cfg.tier === n) + '">P' + n + '</button>';
       }).join('') + '</div>' +
+      '<div class="pi-from"><span>' + esc(t('pi.from')) + '</span><div class="seg" role="radiogroup" aria-label="' + esc(t('pi.from')) + '" id="piFrom"></div></div>' +
       '<p class="pi-layout" id="piLayout"></p><div id="piOut" class="pi-out"></div>' +
       '<div class="pi-foot"><span class="note" id="piAt" aria-live="polite"></span><button type="button" class="mbtn" id="piRefresh">' + esc(t('pi.refresh')) + '</button></div>' +
       '<p class="note">' + esc(t('pi.note')) + '</p>';
@@ -380,9 +469,15 @@
   function out() {
     var t = api.t, el = box && box.querySelector('#piOut');
     if (!el) return;
-    var tier = cfg.tier, pp = planets(cfg.ic);
+    var tier = cfg.tier, pp = planets(cfg.ic), fr = Math.min(cfg.from, tier - 1);
+    // where the chain starts: P0 mined, or a lower tier bought; a tier's own products can't be a start
+    box.querySelector('.pi-from').hidden = tier === 1;
+    box.querySelector('#piFrom').innerHTML = [0, 1, 2, 3].filter(function (k) { return k < tier; }).map(function (k) {
+      return '<button type="button" role="radio" data-pifrom="' + k + '" aria-checked="' + (fr === k) + '">' + esc(k ? t('pi.fromBuy', 'P' + k) : t('pi.fromMine')) + '</button>';
+    }).join('');
     box.querySelector('#piLayout').textContent = tier === 1 ? t('pi.layoutP1', pp, api.num(cfg.p0), n2(perPlanet(1, cfg))) :
-      t('pi.layout', pp, perPlanet(tier, cfg)) + (cfg.nFac > 0 ? '' : ' ' + t('pi.ccAt', cfg.cc));
+      t('pi.layout', pp, perPlanet(tier, cfg)) + (cfg.nFac > 0 ? '' : ' ' + t('pi.ccAt', cfg.cc)) +
+      (fr < tier - 1 ? ' ' + t('pi.layoutChain') : '');
     var at = box.querySelector('#piAt'), h = hubOf(cfg.hub);
     at.textContent = priceState === 'wait' ? t('pi.loading') : priceState === 'fail' ? t('pi.priceFail') :
       priceAt && h ? t('pi.priceAt', hubName(h), api.ago ? api.ago(priceAt) : '') : '';
@@ -397,15 +492,18 @@
       var from = r.inputs.map(function (x) {
         var nm = itemName(x.id) + ' ×' + api.num(x.qty);
         if (tier === 1) nm += ' (' + (planetOf[x.id] || []).map(function (p) { return t('pi.pl.' + p); }).join(', ') + ')';
-        return '<span class="pi-inp">' + icon(x.id, 16) + esc(nm) + '</span>';
+        return inputHtml(x.id, nm);
       }).join(' ');
-      var name = '<div class="pi-name">' + icon(r.id, 32) + '<div><b>' + esc(itemName(r.id)) + '</b><span class="pi-in">' + from + '</span></div></div>';
+      var o = !!open[r.id];
+      var name = '<div class="pi-name"><button type="button" class="pi-more" data-pimore="' + r.id + '" aria-expanded="' + o + '" title="' + esc(t('pi.more')) + '" aria-label="' + esc(t('pi.more')) + '">' + (o ? '−' : '+') + '</button>' +
+        icon(r.id, 32) + '<div><b>' + esc(itemName(r.id)) + '</b><span class="pi-in">' + from + '</span></div></div>';
+      var sub = o ? '<tr class="pi-tree"><td colspan="5">' + treeHtml(r.id) + '</td></tr>' : '';
       if (r.missing) {
-        return '<tr class="pi-miss"><td>' + name + '</td><td class="num" colspan="4">' + esc(t('pi.noPrice')) + '</td></tr>';
+        return '<tr class="pi-miss" data-piid="' + r.id + '"><td>' + name + '</td><td class="num" colspan="4">' + esc(t('pi.noPrice')) + '</td></tr>' + sub;
       }
-      return '<tr><td>' + name + '</td>' +
+      return '<tr data-piid="' + r.id + '"><td>' + name + '</td>' +
         '<td class="num' + cls(r.unit) + '">' + isk(r.unit) + '</td><td class="num' + cls(r.profit) + '">' + isk(r.profit) + '</td>' +
-        '<td class="num' + cls(r.perDay) + '"><b>' + isk(r.perDay) + '</b></td><td class="num' + cls(r.margin) + '">' + pct(r.margin) + '</td></tr>';
+        '<td class="num' + cls(r.perDay) + '"><b>' + isk(r.perDay) + '</b><small class="pi-units">' + esc(t('pi.perDayN', qtyTxt(r.units))) + '</small></td><td class="num' + cls(r.margin) + '">' + pct(r.margin) + '</td></tr>' + sub;
     }).join('');
     el.innerHTML = '<div class="pi-scroll"><table class="ds-t pi-t">' + hdr + '<tbody>' + body + '</tbody></table></div>' +
       (tier === 4 ? '<p class="note">' + esc(t('pi.p4note')) + '</p>' : '');
@@ -424,13 +522,30 @@
     else if (k === 'zone' && (before.zone === 'npc') !== (cfg.zone === 'npc')) form();
     if (k === 'hub') loadPrices(); else out();
   }
+  function tierButtons() {
+    box.querySelectorAll('[data-pitier]').forEach(function (y) { y.setAttribute('aria-checked', String(+y.dataset.pitier === cfg.tier)); });
+  }
+  // an input's own row: its tier's tab, scrolled to and marked for a moment
+  function goTo(id) {
+    if (!item[id] || item[id].tier < 1) return;
+    cfg.tier = item[id].tier; store(); tierButtons(); out();
+    var tr = box.querySelector('tr[data-piid="' + id + '"]');
+    if (!tr) return;
+    if (tr.scrollIntoView) tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    tr.classList.add('pi-hit');
+    setTimeout(function () { tr.classList.remove('pi-hit'); }, 1600);
+  }
   function onClick(e) {
-    var b = e.target.closest('[data-pitier],[data-pisort],#piRefresh');
+    var b = e.target.closest('[data-pitier],[data-pisort],[data-pigo],[data-pimore],[data-pitb],[data-pifrom],#piRefresh');
     if (!b) return;
     if (b.id === 'piRefresh') { loadPrices(true); return; }
+    if (b.dataset.pigo) { goTo(+b.dataset.pigo); return; }
+    if (b.dataset.pimore) { var id = +b.dataset.pimore; open[id] = !open[id]; out(); return; }
+    if (b.dataset.pitb) { cfg.tb = b.dataset.pitb; store(); out(); return; }
+    if (b.dataset.pifrom) { cfg.from = +b.dataset.pifrom; store(); out(); return; }
     if (b.dataset.pitier) {
       cfg.tier = +b.dataset.pitier;
-      box.querySelectorAll('[data-pitier]').forEach(function (y) { y.setAttribute('aria-checked', String(+y.dataset.pitier === cfg.tier)); });
+      tierButtons();
     } else cfg.sort = b.dataset.pisort;
     store(); out();
   }
@@ -461,7 +576,8 @@
   var WCPI = {
     ITEMS: ITEMS, RECIPES: RECIPES, PLANETS: PLANETS, SKILLS: SKILLS, BASE: BASE, DEF: DEF,
     taxRate: taxRate, planets: planets, factories: factories, perPlanet: perPlanet, row: row, rows: rows,
-    skillLevels: skillLevels, allTypes: allTypes, readCfg: readCfg,
+    fromFor: fromFor, planetHours: planetHours, unitsPerDay: unitsPerDay,
+    skillLevels: skillLevels, allTypes: allTypes, readCfg: readCfg, VOL: VOL, tree: tree, totals: totals, treeQty: treeQty,
     init: init, show: show, setLang: setLang
   };
   if (typeof module === 'object' && module.exports) module.exports = WCPI;
