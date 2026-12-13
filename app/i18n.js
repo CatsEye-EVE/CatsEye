@@ -660,6 +660,7 @@
     'rp.kicker': ['킬메일로 본 전투', 'The fight by its killmails', 'Бой по киллмейлам', 'キルメールで見る戦闘', 'Der Kampf in Killmails', 'El combate según sus killmails', 'Le combat d’après ses killmails'],
     'rp.play': ['▶ 브리핑 재생', '▶ Play briefing', '▶ Брифинг', '▶ ブリーフィング再生', '▶ Briefing abspielen', '▶ Reproducir resumen', '▶ Lancer le briefing'],
     'rp.ships': ['터진 함선', 'Ships lost', 'Потеряно кораблей', '撃沈数', 'Verlorene Schiffe', 'Naves perdidas', 'Vaisseaux perdus'],
+    'rp.eff': ['효율 {0}%', 'Efficiency {0}%', 'Эффективность {0}%', '効率 {0}%', 'Effizienz {0}%', 'Eficiencia {0}%', 'Efficacité {0}%'],
     'rp.drop': ['떨어진 룻', 'Loot dropped', 'Выпало лута', 'ドロップ品', 'Gedroppte Beute', 'Botín soltado', 'Butin lâché'],
     'rp.dropped': ['룻 {0} 떨어짐', '{0} of loot dropped', 'выпало лута на {0}', '{0}分がドロップ', '{0} Beute gedroppt', '{0} de botín soltado', '{0} de butin lâché'],
     'rp.isk': ['날아간 ISK', 'ISK destroyed', 'Уничтожено ISK', '損失ISK', 'Zerstörte ISK', 'ISK destruidos', 'ISK détruits'],

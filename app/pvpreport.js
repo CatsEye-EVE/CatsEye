@@ -278,15 +278,13 @@
   function sideName(a, r, k) {
     var gs = r.sides[k].groups;
     if (!gs.length) return a.t('rp.noSide');
-    var n = a.group(gs[0]);
-    if (r.us === k) n = a.t('rp.us') + ' · ' + n;
+    var tk = a.tick ? a.tick(gs[0]) : '', n = (tk ? '[' + tk + '] ' : '') + a.group(gs[0]);
     return gs.length > 1 ? a.t('rp.andMore', n, gs.length - 1) : n;
   }
-  // the side's short name for badges and subtitles: "Us", else its biggest group
+  // the side's short name for badges and subtitles: its biggest group's ticker (CAT4U vs DKVC), else its name
   function shortName(a, r, k) {
-    if (r.us === k) return a.t('rp.us');
     var g = r.sides[k].groups[0];
-    return g ? a.group(g) : a.t('rp.noSide');
+    return g ? (a.tick && a.tick(g)) || a.group(g) : a.t('rp.noSide');
   }
   function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function ratioText(r) { return r.ratio ? (Math.round(r.ratio * 10) / 10).toFixed(1) : '–'; }
@@ -327,6 +325,7 @@
       var s = r.sides[k], g = s.groups[0];
       return '<div class="rp-side s' + k + '">' + (g ? logo(g, 64) : '') + '<span class="rp-team">' + a.esc(sideName(a, r, k)) + '</span>' +
         '<b class="rp-lost">' + a.esc(a.isk(s.isk)) + '</b><span class="note">' + a.esc(a.t('rp.lostShips', s.ships) + (s.pods ? ' · ' + a.t('rp.pods', s.pods) : '')) + '</span>' +
+        (r.isk ? '<span class="note">' + a.esc(a.t('rp.eff', Math.round(r.sides[1 - k].isk / r.isk * 100))) + '</span>' : '') +
         (s.drop ? '<span class="note rp-drop">' + a.esc(a.t('rp.dropped', a.isk(s.drop))) + '</span>' : '') + '</div>';
     };
     return '<div class="rp-isk">' + side(0) + '<div class="rp-mid"><span class="rp-ratio">' + a.esc(ratioText(r)) + ' : 1</span>' +

@@ -141,7 +141,7 @@ test('the report page and its subtitles', () => {
   assert.strictEqual(n.grid, 'rp.n.grid(1|1)');
   assert.strictEqual(n.top, 'rp.n.top(pilot21|ship24690|300M)');
   assert.strictEqual(n.hold, 'rp.n.hold(0:05|pilot11|pilot21|scram)');
-  assert.match(n.verdict, /^rp\.v\.big\(rp\.us\|6\.7\)$/);
+  assert.match(n.verdict, /^rp\.v\.big\(group1\|6\.7\)$/);
   assert.deepStrictEqual(R.scenes(api, r, o).map((s) => s.key), ['title', 'isk', 'grid', 'hold', 'top', 'verdict']);
   const html = R.report(api, r, o);
   assert.match(html, /data-rp-play="f:x"/);
@@ -190,7 +190,7 @@ test('the share menu: image, save where files can be saved, link', () => {
   assert.match(web, /data-rp-share="save"/);
   assert.match(web, /data-rp-share="link"/);
   assert.doesNotMatch(R.report(api, r, Object.assign({ share: { save: false } }, o)), /data-rp-share="save"/);
-  assert.strictEqual(R.shareText(api, r, o), 'rp.shareText(Jita|' + T0 + '|rp.us|90M|group2|600M)');
+  assert.strictEqual(R.shareText(api, r, o), 'rp.shareText(Jita|' + T0 + '|group1|90M|group2|600M)');
 });
 
 test('the share picture draws with or without icons', async () => {
@@ -266,4 +266,16 @@ test('build and report: loot dropped per side, on the priciest loss and in the t
   const h = P.report(a, r, { key: 'k', where: 'J011563', start: 0, secs: 60, hold: [] });
   assert.ok(h.includes('rp.drop'), 'a title tile for the loot');
   assert.ok(h.includes('rp.dropped:34530000 ISK'), 'the side that lost it and the priciest loss say how much dropped');
+});
+
+test('sides go by their biggest group\'s ticker, not "our side"', () => {
+  const P = require('../app/pvpreport.js');
+  const kms = [{ id: 1, t: 1000, sys: 1, isk: 9e8, v: { c: 11, co: 100, al: 0, ship: 587 }, a: [{ c: 21, co: 200, al: 300, ship: 621, fb: true }] }];
+  const r = P.build(kms, { us: [21], them: [11] });
+  const a = { t: (k, ...v) => k + '(' + v.join('|') + ')', esc: String, num: String, dur: String, clock: String, isk: (v) => v, when: String, eve: String,
+    km: (id, h) => h, name: () => '', group: (g) => 'G' + (g.al || g.co), ship: () => '', tick: (g) => ({ 300: 'CAT4U', 100: 'DKVC' })[g.al || g.co] || '' };
+  assert.strictEqual(P.shareText(a, r, { where: 'J011563', start: 0 }), 'rp.shareText(J011563|0|CAT4U|0|DKVC|900000000)');
+  const h = P.report(a, r, { key: 'k', where: 'J011563', start: 0, secs: 60, hold: [] });
+  assert.ok(h.includes('[CAT4U] G300') && !h.includes('rp.us'));
+  assert.ok(h.includes('rp.eff(100)'), 'efficiency: the share of the ISK the side destroyed');
 });

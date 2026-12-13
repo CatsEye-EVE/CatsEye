@@ -2918,6 +2918,12 @@
       '<div class="ws-bar" title="' + esc(t('war.barTip')) + '"><span class="s0" style="width:' + Math.round(b.sides[0].lost / lost * 100) + '%"></span>' +
       '<span class="s1" style="width:' + Math.round(b.sides[1].lost / lost * 100) + '%"></span></div><p class="ws-say">' + esc(warSay(b)) + '</p></div>';
   }
+  // the same hour on the battle-report sites that read zKillboard (/related/<system>/<YYYYMMDDHH00>)
+  function brLinks(sid, start) {
+    var tail = relatedUrl({ sys: sid, first: start }).replace(/^https:\/\/zkillboard\.com\/related\//, '');
+    return ext(relatedUrl({ sys: sid, first: start }), t('pvp.zkill')) + ' · ' + ext('https://br.evetools.org/related/' + tail.replace(/\/$/, ''), 'EVE Tools BR') +
+      ' · ' + ext('https://warbeacon.net/br/related/' + tail, 'WarBeacon BR');
+  }
   function relatedUrl(b) {
     var d = new Date(b.first), p = function (x) { return ('0' + x).slice(-2); };
     return 'https://zkillboard.com/related/' + b.sys + '/' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + '00/';
@@ -3667,8 +3673,8 @@
   };
   function pvpLinks(sys, start, zk) {
     var i = sysOf(sys);
-    if (i < 0 && !sys && zk && zk.id) { i = S.findIndex(function (x) { return x.id === zk.id; }); if (i < 0) return '<div class="pvp-links">' + ext(relatedUrl({ sys: zk.id, first: start }), t('pvp.zkill')) + '</div>'; }
-    return i >= 0 ? '<div class="pvp-links">' + link(i, t('pvp.show')) + ' · ' + ext(relatedUrl({ sys: S[i].id, first: start }), t('pvp.zkill')) + '</div>' : '';
+    if (i < 0 && !sys && zk && zk.id) { i = S.findIndex(function (x) { return x.id === zk.id; }); if (i < 0) return '<div class="pvp-links">' + brLinks(zk.id, start) + '</div>'; }
+    return i >= 0 ? '<div class="pvp-links">' + link(i, t('pvp.show')) + ' · ' + brLinks(S[i].id, start) + '</div>' : '';
   }
   function pvpDetail(f) { return repBox(fightRep(f)) + window.WCPvpView.fight(pvpApi, f) + pvpLinks(f.sys, f.start, f.zk); }
   // x: the fight or fleet; its zk is where its own characters' zKillboard records put it (the log named no system)
@@ -3844,6 +3850,7 @@
       when: fightWhen, eve: eveWhen,
       name: function (id) { return id ? nameFor(id) : ''; },
       group: function (g) { return nameFor(g.al || g.co); },
+      tick: function (g) { return tickers[g.al || g.co] || ''; },
       ship: function (id) { return typeName(id); } };
   }
   function repOpts(st) {
@@ -3852,7 +3859,7 @@
       share: st.r && o.sysId ? { save: !isDesktop } : null,
       r3: st.r && o.sysId && window.HTMLCanvasElement ? { busy: st.r3busy, err: st.r3err } : null,
       w: Math.round(Math.max(320, Math.min(900, pvpApi.w || 640))),
-      related: o.sysId ? ext(relatedUrl({ sys: o.sysId, first: o.start }), t('pvp.zkill')) : i >= 0 ? ext(relatedUrl({ sys: S[i].id, first: o.start }), t('pvp.zkill')) : '' };
+      related: o.sysId ? brLinks(o.sysId, o.start) : i >= 0 ? brLinks(S[i].id, o.start) : '' };
   }
   function repBox(st) {
     if (!window.WCPvpReport) return '';
@@ -3945,6 +3952,17 @@
         return { c: x.c, co: by[x.c].corporation_id || 0, al: by[x.c].alliance_id || 0, ship: shipId(x.name), name: x.name, foe: x.foe };
       });
     }, function () { return []; });
+  }
+  // the tickers of each side's biggest groups (CAT4U vs DKVC), read before the report is drawn
+  function repTicks(r) {
+    var want = [];
+    r.sides.forEach(function (s) { s.groups.slice(0, 3).forEach(function (g) { var id = g.al || g.co; if (id && !tickers[id] && want.indexOf(id) < 0) want.push(id); }); });
+    return Promise.all(want.map(function (id) {
+      var al = !!r.sides.some(function (s) { return s.groups.some(function (g) { return g.al === id; }); });
+      return window.WCNet.fetch(ESI_INTEL + '/' + (al ? 'alliances' : 'corporations') + '/' + id + '/' + ESI_DATE)
+        .then(function (x) { return x.ok ? x.json() : null; })
+        .then(function (b) { var tk = b && typeof b.ticker === 'string' ? b.ticker.trim().slice(0, 5) : ''; if (tk) tickers[id] = tk; }, function () {});
+    }));
   }
   // the list's rows before any report: where each fleet or lone fight was, from one of its own characters'
   // zKillboard records (a second character only if the first has none then). The first GUESS_MAX groups only,
@@ -4055,7 +4073,7 @@
             var r = P.build(got.kms, hint);
             if (o.shared) r.us = -1;   // the sides stay as the sharer saw them, but "us" is not the reader
             var place = sid === (i >= 0 ? S[i].id : named) && o.sys ? Promise.resolve(null) : repSysName(o, sid);
-            return Promise.all([repNames(r), place]).then(function () { pvpSysFound(o.src, o.fights, sid, o.sys); st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
+            return Promise.all([repNames(r), place, repTicks(r)]).then(function () { pvpSysFound(o.src, o.fights, sid, o.sys); st.r = r; st.capped = got.capped; st.got = got; st.win = w; st.hint = hint; });
           });
         });
       });
