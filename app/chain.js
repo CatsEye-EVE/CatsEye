@@ -698,7 +698,10 @@
     me: '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2.5 14c.6-3 2.7-4.6 5.5-4.6s4.9 1.6 5.5 4.6z"/></svg>',
     kill: '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/></svg>',
     home: '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" fill="currentColor"><path d="M8 2 1.5 7.5h2V14h3.5v-4h2v4h3.5V7.5h2z"/></svg>',
-    lock: '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" fill="currentColor"><path d="M4.5 7V5a3.5 3.5 0 017 0v2h1v7.5h-9V7zm2 0h3V5a1.5 1.5 0 00-3 0z"/></svg>'
+    lock: '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" fill="currentColor"><path d="M4.5 7V5a3.5 3.5 0 017 0v2h1v7.5h-9V7zm2 0h3V5a1.5 1.5 0 00-3 0z"/></svg>',
+    up: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    down: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    fit: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   function fmtAge(ms) {
     var m = Math.max(0, Math.round(ms / 60000));
@@ -1048,10 +1051,10 @@
   // ---------- the controls card in the side panel ----------
   // a row is [keys, what it does]; a key is an i18n key or the key's own name. 'mod' is Ctrl, or Cmd on a Mac.
   var CTL = {
-    mouse: [[['ch.kClick'], 'ch.cOpen'], [['ch.kDrag'], 'ch.cPan'], [['ch.kShift', 'ch.kDrag'], 'ch.cBox'], [['mod', 'ch.kDrag'], 'ch.cBoxAdd'],
+    mouse: [[['ch.kClick'], 'ch.cOpen'], [['ch.kDragName'], 'ch.cLink'], [['ch.kDragBox'], 'ch.cMoveOne'], [['ch.kDrag'], 'ch.cPan'], [['ch.kShift', 'ch.kDrag'], 'ch.cBox'], [['mod', 'ch.kDrag'], 'ch.cBoxAdd'],
       [['ch.kRight'], 'ch.cMenu'], [['ch.kRightEmpty'], 'ch.cBoardMenu'], [['ch.kCtrl', 'ch.kWheel'], 'ch.cZoom'],
       [['ch.kDel'], 'ch.cDel'], [['mod', 'Z'], 'ch.undo'], [['mod', 'A'], 'ch.cAll']],
-    touch: [[['ch.kTap'], 'ch.cOpen'], [['ch.kDrag'], 'ch.cPan'], [['ch.kHold'], 'ch.cMenu'], [['ch.kHoldDrag'], 'ch.cBox'], [['ch.kPinch'], 'ch.cZoom']],
+    touch: [[['ch.kTap'], 'ch.cOpen'], [['ch.kDragName'], 'ch.cLink'], [['ch.kDragBox'], 'ch.cMoveOne'], [['ch.kDrag'], 'ch.cPan'], [['ch.kHold'], 'ch.cMenu'], [['ch.kHoldDrag'], 'ch.cBox'], [['ch.kPinch'], 'ch.cZoom']],
     multi: [[['ch.kDragSys'], 'ch.cMove'], [['ch.kShift', 'ch.kClick'], 'ch.cToggle'], [['ch.kDel'], 'ch.cDel'], [['ch.kRightEmpty'], 'ch.cDel'], [['mod', 'Z'], 'ch.undo'], [['Esc'], 'ch.unpick']],
     multiTouch: [[['ch.kDragSys'], 'ch.cMove']]
   };
@@ -1335,7 +1338,9 @@
       var id = +el.dataset.s, n = node(id);
       if (!n) return;
       var add = e.shiftKey || e.ctrlKey || e.metaKey, group = !add && multi.indexOf(id) >= 0 ? multi : [id];
-      drag = { id: id, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId, lk: !!n.lk, add: add,
+      // a drag that starts on the name draws a line to another system and links the two; elsewhere on the box it moves it
+      var pull = !add && !!e.target.closest('.ch-n-name');
+      drag = { id: id, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId, lk: !!n.lk, add: add, pull: pull, to: 0,
         group: group.map(node).filter(Boolean).map(function (o) { return { s: o.s, x0: o.x, y0: o.y, lk: !!o.lk }; }) };
       if (!mouse) press = setTimeout(function () { if (drag && !drag.moved) { var d = drag; drag = null; openMenu(d.sx, d.sy, multi.indexOf(d.id) >= 0 ? { k: 'm' } : { k: 'n', id: d.id }); } }, 550);
       el.setPointerCapture(e.pointerId);
@@ -1359,6 +1364,32 @@
       if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { /* not allowed */ }
     }, 500);
     pan = { link: lid, sx: e.clientX, sy: e.clientY, l: b.scrollLeft, t: b.scrollTop, moved: false };
+  }
+  // the line from a grabbed name to the pointer, and the system under the pointer that it would link to
+  function pullTo(cx, cy) {
+    var n = node(drag.id), svg = $('chPull');
+    if (!n || !svg) return;
+    var w = worldPt(cx, cy), hit = document.elementFromPoint ? document.elementFromPoint(cx, cy) : null;
+    var over = hit && hit.closest ? hit.closest('.ch-node') : null, to = over ? +over.dataset.s : 0;
+    if (to === drag.id) to = 0;
+    if (to !== drag.to) {
+      $('chNodes').querySelectorAll('.ch-node.drop').forEach(function (el) { el.classList.remove('drop'); });
+      if (to) over.classList.add('drop');
+      drag.to = to;
+    }
+    var t = to && node(to), x2 = t ? t.x + NODE_W / 2 : w.x, y2 = t ? t.y + NODE_H / 2 : w.y;
+    var ln = svg.firstChild;
+    ln.setAttribute('x1', n.x + NODE_W / 2); ln.setAttribute('y1', n.y + NODE_H / 2);
+    ln.setAttribute('x2', x2); ln.setAttribute('y2', y2);
+    svg.classList.toggle('ok', !!to);
+    svg.removeAttribute('hidden');
+    $('chBoard').classList.add('pulling');
+  }
+  function endPull() {
+    var svg = $('chPull');
+    if (svg) svg.setAttribute('hidden', '');
+    $('chBoard').classList.remove('pulling');
+    $('chNodes').querySelectorAll('.ch-node.drop').forEach(function (el) { el.classList.remove('drop'); });
   }
   function startPinch() {
     clearTimeout(press);
@@ -1389,6 +1420,7 @@
       var dx = (e.clientX - drag.sx) / zoom, dy = (e.clientY - drag.sy) / zoom;
       if (!drag.moved && Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 5) return;
       drag.moved = true; clearTimeout(press);
+      if (drag.pull) { pullTo(e.clientX, e.clientY); return; }
       if (drag.add || drag.lk) return;
       // the grabbed system snaps to the grid (Alt: freely) and the others picked with it keep their places beside it
       var lead = drag.group.filter(function (g) { return g.s === drag.id; })[0];
@@ -1424,6 +1456,15 @@
     }
     if (drag) {
       var d = drag; drag = null;
+      if (d.pull && d.moved) {
+        endPull();
+        if (e.type === 'pointercancel' || !d.to || d.to === d.id) return;
+        var had = !!linkBetween(d.id, d.to), nl = addLink(d.id, d.to, 'hand');
+        connectFrom = 0;
+        if (!had) store();
+        select({ k: 'l', id: nl.id });
+        return;
+      }
       if (e.type === 'pointercancel') return;
       if (d.add) { togglePick(d.id); return; }
       if (d.moved && !d.lk) { store(); render(); return; }
@@ -1456,7 +1497,7 @@
     bd.classList.toggle('lod1', zoom < LOD1 && zoom >= LOD2);
     bd.classList.toggle('lod2', zoom < LOD2);
     z.style.width = Math.ceil(worldW * zoom) + 'px'; z.style.height = Math.ceil(worldH * zoom) + 'px';
-    $('chZoomV').textContent = zoomPct(zoom) + '%';
+    $('chZoomV').textContent = zoomPct(zoom);
   }
   function zoomPct(z) { return Math.round(z / Z_BASE * 100); }
   // the next button step from a shown percent: up (dir 1) or down (dir -1), the ends staying put
@@ -1585,14 +1626,17 @@
       '<div class="ch-tools"><div class="actions"><button type="button" id="chLayout"></button>' +
       '<button type="button" id="chAuto" aria-pressed="true"></button><span class="ch-auto-st" id="chAutoSt"></span></div>' +
       '<div class="actions"><button type="button" id="chShare" aria-pressed="false"></button><span class="ch-auto-st" id="chShareSt"></span></div>' +
-      '<div class="actions ch-zoom"><button type="button" id="chZoomOut">−</button><span id="chZoomV">100%</span><button type="button" id="chZoomIn">+</button><button type="button" id="chFit"></button>' +
+      '<div class="actions ch-look">' +
       '<button type="button" id="chRefresh"></button><button type="button" id="chGrid" aria-pressed="true"></button><label class="ch-bgsel"><span id="chBgL"></span><select id="chBg"></select></label></div>' +
       '<div class="actions ch-file"><button type="button" id="chExport"></button><button type="button" id="chImportBtn"></button>' +
       '<input type="file" id="chImport" accept="application/json,.json" hidden><button type="button" id="chClear"></button></div></div>' +
       '<span class="ch-msg" id="chMsg" role="status"></span></div>' +
-      '<div class="ch-board" id="chBoard" tabindex="-1"><div class="ch-sizer" id="chSizer"></div><div class="ch-world" id="chWorld"><svg class="ch-links" id="chLinks" aria-hidden="true"></svg><div id="chNodes"></div><div class="ch-box" id="chBox" hidden></div></div>' +
+      '<div class="ch-board" id="chBoard" tabindex="-1"><div class="ch-sizer" id="chSizer"></div><div class="ch-world" id="chWorld"><svg class="ch-links" id="chLinks" aria-hidden="true"></svg><div id="chNodes"></div><svg class="ch-pull" id="chPull" aria-hidden="true" hidden><line/></svg><div class="ch-box" id="chBox" hidden></div></div>' +
       '<p class="ch-empty note" id="chEmpty"></p><div class="ch-menu" id="chMenu" role="menu" hidden></div><div class="ch-tip" id="chTip" role="tooltip" hidden></div></div>' +
-      '<aside class="ch-side" id="chSide" aria-live="polite"></aside>';
+      '<aside class="ch-side" id="chSide" aria-live="polite"></aside>' +
+      // zoom: a small column over the lower left corner of the board, out of the way of the chain
+      '<div class="ch-zoomer" id="chZoomer" role="group"><button type="button" id="chZoomIn">' + ICON.up + '</button><span id="chZoomV">100</span>' +
+      '<button type="button" id="chZoomOut">' + ICON.down + '</button><button type="button" id="chFit">' + ICON.fit + '</button></div>';
     var b = $('chBoard');
     b.addEventListener('pointerdown', onDown);
     b.addEventListener('pointerdown', hideTip, true);
@@ -1866,7 +1910,8 @@
     $('chShare').title = t('ch.shareTip');
     $('chZoomIn').title = $('chZoomIn').ariaLabel = t('ch.zoomIn');
     $('chZoomOut').title = $('chZoomOut').ariaLabel = t('ch.zoomOut');
-    $('chFit').textContent = t('ch.fitAll');
+    $('chFit').title = $('chFit').ariaLabel = t('ch.fitAll');
+    $('chZoomer').ariaLabel = t('ch.cZoom');
     $('chRefresh').textContent = t('ch.refresh');
     $('chRefresh').title = t('ch.refreshTip');
     $('chGrid').textContent = t('ch.grid');

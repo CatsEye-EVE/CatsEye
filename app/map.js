@@ -5154,6 +5154,12 @@
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
     setView(load('view', 'map'));
   }
+  // the banners sit at the bottom of the screen on the map and on narrow screens; on wide screens the market, chain and
+  // utility tabs carry them under their left column (the sections' grid area "ad" in map.css), so the page keeps its height
+  function placePromo() {
+    var p = $('promo'), host = curView !== 'map' && tabMode() ? $(curView) : $('app');
+    if (p && host && p.parentNode !== host) host.appendChild(p);
+  }
   function setView(v) {
     curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : v === 'chain' && chainOn ? 'chain' : 'map';
     save('view', curView);
@@ -5166,6 +5172,7 @@
     $('util').hidden = curView !== 'util';
     $('chain').hidden = curView !== 'chain';
     pageMode();
+    placePromo();
     if (curView === 'mkt') window.WCMktView.show();
     else if (window.WCMktView) window.WCMktView.hide();
     if (curView === 'util') window.WCUtil.show();
@@ -6511,6 +6518,7 @@
     $('lpClose').addEventListener('click', function () { setLp(true); });
     $('lpOpen').addEventListener('click', function () { setLp(false); });
     if (wideMq) { if (wideMq.addEventListener) wideMq.addEventListener('change', placeUi); else if (wideMq.addListener) wideMq.addListener(placeUi); }
+    if (wideMq) { if (wideMq.addEventListener) wideMq.addEventListener('change', placePromo); else if (wideMq.addListener) wideMq.addListener(placePromo); }
     placeUi();
     $('sideNav').addEventListener('click', function (e) {
       var b = e.target.closest('[data-card]');

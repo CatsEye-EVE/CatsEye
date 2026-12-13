@@ -38,5 +38,8 @@ test('a bubble is a soft see-through field round where the link meets the system
   assert.ok(/translate\(' \+ f\(end\.x\) \+ ' ' \+ f\(end\.y\)/.test(src), 'centred on the link end');
   assert.ok(/\.ch-link \.bub \.bs \{ fill: url\(#chBubG\); stroke: none; \}/.test(css));
   assert.ok(!/\.bub \.br \{[^}]*dasharray/.test(css), 'no dashed ring');
-  assert.ok(/\.ch-links \.bg2 \{ stop-color: var\(--bad\); stop-opacity: \.06/.test(css), 'fades out at the edge');
+  // EVE's warp disruption bubble: white in the middle, pale green, then grey and fainter at the edge
+  assert.ok(/\.ch-links \.bg0 \{ stop-color: #eef7ef; stop-opacity: \.8/.test(css), 'white-green centre');
+  assert.ok(/\.ch-links \.bg1 \{ stop-color: #9fd4aa; stop-opacity: \.55/.test(css), 'pale green');
+  assert.ok(/\.ch-links \.bg2 \{ stop-color: #8c968f; stop-opacity: \.3/.test(css), 'grey and fainter at the edge');
 });
