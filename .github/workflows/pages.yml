@@ -269,6 +269,23 @@ jobs:
           print(len(tag), 'files tagged')
           PY
           touch _site/.nojekyll
+      # Ship sprite sheets for the 3D fight replay, made by ships.yml from CCP's ship models. They are CCP's art,
+      # so they are served here and never committed; the newest set is taken, and without one the replay draws
+      # its own hulls.
+      - name: Ship sprite sheets (the newest set ships.yml made)
+        uses: actions/cache/restore@v6
+        with:
+          path: ship-sheets
+          key: ships-none
+          restore-keys: ships-
+      - name: Ship sprite sheets onto the site
+        run: |
+          if [ -s ship-sheets/index.json ]; then
+            mkdir -p _site/ships && cp ship-sheets/*.webp ship-sheets/index.json _site/ships/
+            echo "ship sheets: $(ls _site/ships | wc -l) files, $(du -sh _site/ships | cut -f1)"
+          else
+            echo "no ship sheets yet; the replay draws its own hulls"
+          fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

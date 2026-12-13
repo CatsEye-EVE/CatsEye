@@ -121,3 +121,24 @@ test('the label beside a ship that blows up carries what it cost', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'pvp3d.js'), 'utf8');
   assert.match(src, /\(k\.isk \? ' −' \+ a\.isk\(k\.isk\)\.replace\(\/ ISK\$\/, ''\) : ''\)/);
 });
+
+test('a real hull picks the sheet cell for the side the camera sees', () => {
+  const ix = { yaw: 24, pitch: [-60, -30, 0, 30, 60] };
+  const f = [1, 0, 0], u = [0, 1, 0], r = [0, 0, -1];   // r = u × f, as drawShip builds it
+  assert.deepStrictEqual(D.sheetCell(ix, f, f, r, u), { col: 0, row: 2, up: 'u' });          // nose on
+  assert.deepStrictEqual(D.sheetCell(ix, r, f, r, u), { col: 6, row: 2, up: 'u' });          // its right side
+  assert.deepStrictEqual(D.sheetCell(ix, [-1, 0, 0], f, r, u), { col: 12, row: 2, up: 'u' }); // from behind
+  assert.deepStrictEqual(D.sheetCell(ix, [0, 0, 1], f, r, u), { col: 18, row: 2, up: 'u' });  // its left side
+  assert.deepStrictEqual(D.sheetCell(ix, u, f, r, u), { col: 0, row: 5, up: 'f' });           // straight down on it
+  assert.deepStrictEqual(D.sheetCell(ix, [0, -1, 0], f, r, u), { col: 1, row: 5, up: 'f' });  // from below
+  const a = 40 * Math.PI / 180;
+  assert.deepStrictEqual(D.sheetCell(ix, [Math.cos(a), Math.sin(a), 0], f, r, u), { col: 0, row: 3, up: 'u' });   // 40° up: the 30° row
+});
+
+test('sprite sheets come from the web site and never block the drawn hulls', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'pvp3d.js'), 'utf8');
+  assert.match(src, /'https:\/\/catseye-eve\.github\.io\/CatsEye\/ships\/'/);
+  assert.match(src, /img\.crossOrigin = 'anonymous'/);
+  assert.match(src, /if \(D >= 14\) \{/);
+  assert.match(src, /\} else mesh\(MESH\[x\.h\] \|\| MESH\.cruiser/);
+});

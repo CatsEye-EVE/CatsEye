@@ -313,6 +313,43 @@
   }
   var MESH = {};
   Object.keys(HULLS).forEach(function (k) { MESH[k] = build(HULLS[k]); });
+  /* real hulls: a sprite sheet per ship type, drawn when the web site is built from CCP's own ship models
+     (tools/ships). The sheets are served by the web site only, never kept in the repository. A sheet holds
+     the ship seen from 24 sides (every 15°) at 5 heights (−60° to 60°), plus straight down and straight up;
+     until a sheet arrives, or for a type without one, the drawn hull stands in. */
+  var SHEETS = { base: null, index: null, img: {} };
+  function sheetBase() {
+    var l = root.location;
+    return l && /^https?:$/.test(l.protocol) && /(^|\.)github\.io$/.test(l.hostname) ? 'ships/' : 'https://catseye-eve.github.io/CatsEye/ships/';
+  }
+  function loadSheets(types) {
+    if (!root.fetch || typeof root.Image !== 'function') return;
+    var base = SHEETS.base || (SHEETS.base = sheetBase());
+    SHEETS.index = SHEETS.index || root.fetch(base + 'index.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    SHEETS.index.then(function (ix) {
+      if (!ix || !ix.types) { SHEETS.index = null; return; }
+      types.forEach(function (id) {
+        if (!id || SHEETS.img[id] || !ix.types[id]) return;
+        var img = new root.Image(), it = { img: img, ok: false, ix: ix };
+        SHEETS.img[id] = it;
+        img.crossOrigin = 'anonymous';
+        img.decoding = 'async';
+        img.onload = function () { it.ok = img.naturalWidth >= ix.size * ix.yaw; };
+        img.onerror = function () { delete SHEETS.img[id]; };
+        img.src = base + id + '.webp?v=' + encodeURIComponent(ix.build || '1');
+      });
+    });
+  }
+  /* the cell to use for a ship seen from e (unit vector from the ship to the eye) with forward f, right r, up u,
+     and the turn that brings the cell's "up" onto the screen: {col, row, up: 'u' | 'f'} */
+  function sheetCell(ix, e, f, r, u) {
+    var pitch = Math.asin(Math.max(-1, Math.min(1, dot(e, u)))) * 180 / Math.PI, P = ix.pitch;
+    if (pitch > (P[P.length - 1] + 90) / 2) return { col: 0, row: P.length, up: 'f' };
+    if (pitch < (P[0] - 90) / 2) return { col: 1, row: P.length, up: 'f' };
+    var yaw = Math.atan2(dot(e, r), dot(e, f)) * 180 / Math.PI, row = 0;
+    P.forEach(function (p, i) { if (Math.abs(p - pitch) < Math.abs(P[row] - pitch)) row = i; });
+    return { col: ((Math.round(yaw / (360 / ix.yaw)) % ix.yaw) + ix.yaw) % ix.yaw, row: row, up: 'u' };
+  }
   // a stargate's ring and a station's block for the anchor
   var GATE = (function () {
     var v = [], f = [], N = 18;
@@ -363,8 +400,9 @@
       '<button type="button" class="rp-btn" data-k="top" aria-pressed="false">' + a.esc(a.t('r3.top')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="close">' + a.esc(a.t('rp.close')) + '</button></div>' +
       '<p class="r3-note">' + KINDS.map(function (k) { return '<i style="background:' + COL[k] + '"></i>' + a.esc(a.t('r3.w.' + k)); }).join(' ') +
-      ' · ' + a.esc(a.t(sc.staged ? 'r3.posNote' : 'r3.posAll')) + ' · ' + a.esc(a.t('r3.hint')) + '</p></div>';
+      ' · ' + a.esc(a.t(sc.staged ? 'r3.posNote' : 'r3.posAll')) + ' · ' + a.esc(a.t('r3.hint')) + ' · ' + a.esc(a.t('r3.ccp')) + '</p></div>';
     doc.body.appendChild(box);
+    loadSheets(sc.actors.map(function (x) { return x.ship; }));
     var cv = box.querySelector('canvas'), g = cv.getContext('2d'), seek = box.querySelector('.r3-seek'), clockEl = box.querySelector('.r3-clock');
     var sayEl = box.querySelector('.r3-say'), feed = box.querySelector('.r3-feed'), score = box.querySelector('.r3-score'), tip = box.querySelector('.r3-tip');
     var card = box.querySelector('.r3-card'), big = box.querySelector('.r3-big b');
@@ -590,18 +628,52 @@
       });
     }
     function hullSize(x) { var m = MESH[x.h] || MESH.cruiser; return shipSize * m.s; }
+    // the costliest losses stand out a little: up to 12% bigger from 300M ISK to 30B
+    function weight(x) { return x.isk > 3e8 ? 1 + 0.12 * Math.min(1, Math.log(x.isk / 3e8) / Math.log(100)) : 1; }
+    var tmp = doc.createElement('canvas'), tg = tmp.getContext('2d');
+    /* one cell of a ship's sprite sheet: lightly tinted in its side's colour with a glow of it around the hull,
+       or dark grey once it is a wreck */
+    function drawSheet(it, cell, q, D, ang, side, dead) {
+      var S = it.ix.size;
+      if (tmp.width !== S) { tmp.width = S; tmp.height = S; }
+      tg.globalCompositeOperation = 'source-over';
+      tg.clearRect(0, 0, S, S);
+      tg.drawImage(it.img, cell.col * S, cell.row * S, S, S, 0, 0, S, S);
+      tg.globalCompositeOperation = 'source-atop';
+      tg.fillStyle = dead ? 'rgba(44,47,52,0.74)' : 'rgba(' + SIDE_RGB[side].join(',') + ',0.2)';
+      tg.fillRect(0, 0, S, S);
+      g.save();
+      g.translate(q.x, q.y); g.rotate(ang);
+      if (!dead) { g.shadowColor = 'rgba(' + SIDE_RGB[side].join(',') + ',0.8)'; g.shadowBlur = Math.max(3, Math.min(14, D * 0.06)); }
+      g.drawImage(tmp, -D / 2, -D / 2, D, D);
+      g.restore();
+    }
     function drawShip(x, q, wall) {
-      var dead = !alive(x), side = x.side === 1 ? 1 : 0, sz = hullSize(x), f = facing(x);
+      var dead = !alive(x), side = x.side === 1 ? 1 : 0, sz = hullSize(x) * weight(x), f = facing(x);
       var r = unit(cross([0, 1, 0], f)), u = cross(f, r);
-      if (dead) {   // a wreck tumbles slowly
+      if (dead) {   // a wreck tumbles slowly and shrinks into the background
         var tum = (now - x.dies) / 1000 * 0.08 / Math.max(1, gk / 4);
         u = unit(add(mul(u, Math.cos(tum)), mul(r, Math.sin(tum))));
         r = cross(u, f);
+        sz *= 1 - 0.4 * smooth((now - x.dies) / (1800 * gk));
       }
-      var px = q.k * sz;
+      var px = q.k * sz, it = SHEETS.img[x.ship];
       g.globalAlpha = dead ? 0.7 : 1;
       if (!dead) trail(x, side, px);
-      if (px < 5) {   // far away: a small arrowhead
+      // the real hull: its sheet cell for the side the camera sees, turned so the hull's up (or, seen from
+      // straight above or below, its nose) points where it does on screen. The sheet frames the hull's reach
+      // at focal/dist of half a cell; the drawn hulls reach about 1.9 × size from their middle.
+      var D = it && it.ok ? 2 * 1.9 * px / (it.ix.focal / it.ix.dist) : 0;
+      if (D >= 14) {
+        var c = toCam(x._w), cl = len(c) || 1, e = [-c[0] / cl, -c[1] / cl, -c[2] / cl];
+        var cell = sheetCell(it.ix, e, rot(f), rot(r), rot(u));
+        var tip = proj(add(x._w, mul(cell.up === 'f' ? f : u, sz)));
+        var ang = tip ? Math.atan2(tip.y - q.y, tip.x - q.x) + Math.PI / 2 : 0;
+        g.globalAlpha = dead ? 0.8 : 1;
+        drawSheet(it, cell, q, D, ang, side, dead);
+        g.globalAlpha = 1;
+        if (dead) return;
+      } else if (px < 5) {   // far away: a small arrowhead
         var tipP = proj(add(x._w, mul(f, sz * 2))), dx = tipP ? tipP.x - q.x : 4, dy = tipP ? tipP.y - q.y : 0, l = Math.max(0.01, Math.hypot(dx, dy)), s = 4.5;
         dx /= l; dy /= l;
         g.beginPath(); g.moveTo(q.x + dx * s * 1.4, q.y + dy * s * 1.4); g.lineTo(q.x - dx * s - dy * s * 0.8, q.y - dy * s + dx * s * 0.8); g.lineTo(q.x - dx * s * 0.4, q.y - dy * s * 0.4); g.lineTo(q.x - dx * s + dy * s * 0.8, q.y - dy * s - dx * s * 0.8); g.closePath();
@@ -610,7 +682,7 @@
       } else mesh(MESH[x.h] || MESH.cruiser, x._w, f, u, r, sz, side, dead);
       g.globalAlpha = 1;
       if (dead) return;
-      var tail = proj(add(x._w, mul(f, -1.9 * sz * (HULLS[x.h] || HULLS.cruiser).s)));   // engine glow
+      var tail = D >= 14 ? null : proj(add(x._w, mul(f, -1.9 * sz * (HULLS[x.h] || HULLS.cruiser).s)));   // engine glow
       if (tail) {
         var gr = Math.max(2.5, px * 0.7), eg = g.createRadialGradient(tail.x, tail.y, 0, tail.x, tail.y, gr);
         eg.addColorStop(0, 'rgba(190,235,255,0.95)'); eg.addColorStop(1, 'rgba(120,200,255,0)');
@@ -949,5 +1021,5 @@
     return { close: close };
   }
 
-  return { weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, open: open };
+  return { weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });
