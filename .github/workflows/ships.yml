@@ -56,12 +56,27 @@ jobs:
           node-version: 22
       - uses: astral-sh/setup-uv@v6
         if: steps.have.outputs.cache-hit != 'true'
-      - name: Convert every hull from the game client
+      - id: hulls
+        name: Hulls already converted for this build?
+        if: steps.have.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: hulls
+          key: hulls-${{ steps.build.outputs.client }}-07ce35c
+      - name: Install the converter
         if: steps.have.outputs.cache-hit != 'true'
         working-directory: holo
-        run: |
-          npm ci
-          node pipeline/build.mjs --out ../hulls
+        run: npm ci
+      - name: Convert every hull from the game client
+        if: steps.have.outputs.cache-hit != 'true' && steps.hulls.outputs.cache-hit != 'true'
+        working-directory: holo
+        run: node pipeline/build.mjs --out ../hulls
+      - name: Keep the converted hulls (so a second drawing run skips the 40 minute conversion)
+        if: steps.have.outputs.cache-hit != 'true' && steps.hulls.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: hulls
+          key: hulls-${{ steps.build.outputs.client }}-07ce35c
       - name: Draw the sprite sheets
         if: steps.have.outputs.cache-hit != 'true'
         env:

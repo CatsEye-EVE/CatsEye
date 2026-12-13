@@ -26,29 +26,45 @@ await mkdir(dest, { recursive: true });
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME || '/usr/bin/google-chrome',
   args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  protocolTimeout: 0,   // a big hull takes well over the default three minutes in software rendering
 });
-const page = await browser.newPage();
-page.on('pageerror', (e) => console.log('page error:', e.message));
 const metas = {}, checks = [], times = [];
 let bytes = 0;
-await page.exposeFunction('saveShip', async (r) => {
+const saveShip = async (r) => {
   if (r.skipped) { console.log(`type ${r.typeId}: skipped (${r.skipped})`); return; }
   const buf = Buffer.from(r.webp, 'base64');
   await writeFile(join(dest, `${r.typeId}.webp`), buf);
   bytes += buf.length; times.push(r.ms);
   metas[r.typeId] = { m: Math.round(r.radius) };
   checks.push({ id: r.typeId, nose: (r.guessed ? 'guess ' : '') + r.nose.join(','), grow: r.reach / r.hullReach, ...r.check });
-});
-await page.goto(url);
-await page.waitForFunction('window.ready === true');
-const ids = only ? only.split(',').map(Number) : await page.evaluate('window.shipIds()');
-console.log(`ships to draw: ${ids.length}`);
+};
+const open = async () => {
+  const page = await browser.newPage();
+  page.on('pageerror', (e) => console.log('page error:', e.message));
+  await page.exposeFunction('saveShip', saveShip);
+  await page.goto(url);
+  await page.waitForFunction('window.ready === true');
+  return page;
+};
+const first = await open();
+const ids = only ? only.split(',').map(Number) : await first.evaluate('window.shipIds()');
+// Several pages draw side by side: software rendering is single-threaded per page, and the runner has more cores.
+const workers = Math.max(1, Math.min(Number(process.env.WORKERS) || 3, ids.length));
+console.log(`ships to draw: ${ids.length}, ${workers} at a time`);
 const t0 = Date.now();
 const results = [];
-for (let i = 0; i < ids.length; i += 20) {
-  results.push(...await page.evaluate((list) => window.renderShips(list), ids.slice(i, i + 20)));
-  if (i % 100 === 0) console.log(`  ${Math.min(i + 20, ids.length)}/${ids.length} after ${Math.round((Date.now() - t0) / 1000)}s`);
-}
+let next = 0, done = 0;
+const work = async (page) => {
+  while (next < ids.length) {
+    const id = ids[next++];
+    try { results.push(...await page.evaluate((list) => window.renderShips(list), [id])); }
+    catch (e) { results.push({ typeId: id, error: String(e.message || e).slice(0, 160) }); }
+    if (++done % 25 === 0 || done === ids.length) console.log(`  ${done}/${ids.length} after ${Math.round((Date.now() - t0) / 1000)}s`);
+  }
+};
+const pages = [first];
+for (let i = 1; i < workers; i++) pages.push(await open());
+await Promise.all(pages.map(work));
 await browser.close(); server.close();
 const errors = results.filter((r) => r.error);
 errors.slice(0, 20).forEach((r) => console.log(`type ${r.typeId}: ${r.error}`));
