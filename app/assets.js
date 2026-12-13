@@ -55,7 +55,7 @@
   // 5 of the bucket's tokens, so a 401 is tried twice more only (once on the late try), and not at all once the
   // bucket runs low. late: the second try of a page that failed all that, with longer waits
   function again(A, path, id, job, late) {
-    var k = 0, k401 = 0, n429 = 0, held = 0, R = late ? RETRY_LATE : RETRY, key = holdKey(id, path);
+    var k = 0, k401 = 0, k403 = 0, n429 = 0, held = 0, R = late ? RETRY_LATE : RETRY, key = holdKey(id, path);
     function note(f) { if (job && prog[job]) f(prog[job]); }
     function go() {
       return gate(key).then(function () { return A.esi(path, { char: id, timeout: PAGE_MS }); }).catch(function (e) {
@@ -71,6 +71,13 @@
           if (!(hold[key] > until)) hold[key] = until;
           note(function (P) { P.retry++; if (!(P.hold > hold[key])) P.hold = hold[key]; });
           return go();
+        }
+        // a 403 for a token that carries the scope: one more try with a brand-new token (one issued before the scopes
+        // were given, in another tab or before a refresh, can be refused this way), then ESI's answer stands
+        if (st === 403 && !k403 && A.renew) {
+          k403++;
+          note(function (P) { P.retry++; });
+          return A.renew(id).catch(function () { /* the read below reports it */ }).then(go);
         }
         var soft = !st || st >= 500 || st === 401;
         if (!soft || k >= R.length) throw e;
@@ -398,8 +405,9 @@
     var A = sso();
     return !!A && A.chars().some(function (c) { return !c.bad && !A.has(SCOPES[0], c.id); });
   }
-  function grant() { var A = sso(); return A ? A.login(SCOPES) : Promise.reject(new Error('unavailable')); }
-  function grantContracts() { var A = sso(); return A ? A.login([CON_SCOPE]) : Promise.reject(new Error('unavailable')); }
+  // id: the character the login is for (checked against the one CCP's page hands back: WCSSO.lastLogin())
+  function grant(id) { var A = sso(); return A ? A.login(SCOPES, false, id) : Promise.reject(new Error('unavailable')); }
+  function grantContracts(id) { var A = sso(); return A ? A.login([CON_SCOPE], false, id) : Promise.reject(new Error('unavailable')); }
 
   // opt: {sso: () => WCSSO or null, stations: () => Promise of (station id) => {sys, name} or null}
   function init(opt) {

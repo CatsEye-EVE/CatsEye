@@ -675,10 +675,22 @@
     return '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(title) + '</h2>' + (sub ? '<div class="msub">' + esc(sub) + '</div>' : '') +
       (acts ? '<div class="mactions">' + acts + '</div>' : '') + '</div></div>';
   }
-  function asGrantHtml(chars) {
-    var need = chars.filter(function (c) { return c.state === 'scope'; }).map(function (c) { return c.name; });
-    return need.length ? '<div class="as-need"><p>' + esc(t('as.need', need.join(', '))) + '</p><button type="button" class="mbtn on" data-act="asGrant">' + esc(t('as.grant')) + '</button></div>' : '';
+  // Characters that must log in again (no scope, or a refused login), each with its own button. CCP's login page
+  // cannot be told which character to pick, so the one that came back is checked: picked another character (or it is
+  // on another EVE account), or came back without the scopes, is said right here, with nobody to explain it
+  function grantHtml(chars, needKey, act) {
+    var need = chars.filter(function (c) { return c.state === 'scope' || c.state === 'bad'; });
+    if (!need.length) return '';
+    var A = api.sso(), L = A && A.lastLogin ? A.lastLogin() : null, msg = '';
+    if (L && need.some(function (c) { return c.id === L.want; })) {
+      msg = L.got !== L.want ? t(window.wcDesktop && window.wcDesktop.login ? 'as.wrongD' : 'as.wrong', L.gotName, L.wantName) : t('as.noScp', L.gotName);
+    }
+    return '<div class="as-need"><p>' + esc(t(needKey, need.map(function (c) { return c.name; }).join(', '))) + '</p>' +
+      (msg ? '<p class="as-wrong">' + esc(msg) + '</p>' : '') + '<div class="as-grants">' + need.map(function (c) {
+        return '<button type="button" class="mbtn on" data-act="' + act + '" data-id="' + (+c.id) + '">' + esc(t('as.grantOne', c.name)) + '</button>';
+      }).join('') + '</div></div>';
   }
+  function asGrantHtml(chars) { return grantHtml(chars, 'as.need', 'asGrant'); }
   function asChips(chars, val) {
     return '<div class="as-chars">' + chars.map(function (c) {
       // a failure says what ESI answered, and a list read in part says so, with ESI's own words (no tooltip on a phone)
@@ -1234,9 +1246,8 @@
       esc(t('ct.state')) + '</th><th class="cnum">' + esc(t('ct.isk')) + '</th><th>' + esc(t('ct.who')) + '</th><th>' + esc(t('mine.place')) + '</th><th>' +
       esc(t(ctF.tab === 'live' ? 'ct.due' : 'ct.ended')) + '</th></tr></thead>' + rows + '</table></div>' +
       (list.length > CT_ROWS ? '<p class="mnote">' + esc(t('wl.more', CT_ROWS)) + '</p>' : '');
-    var need = w.chars.filter(function (c) { return c.state === 'scope'; }).map(function (c) { return c.name; });
     main.innerHTML = asHead(t('ct.title'), ok.length ? t('ct.sub', nf(all.length, 0), asTime(w.at)) : '', '<button type="button" class="mbtn" data-act="ctRefresh">' + esc(t('as.refresh')) + '</button>') +
-      (need.length ? '<div class="as-need"><p>' + esc(t('ct.need', need.join(', '))) + '</p><button type="button" class="mbtn on" data-act="ctGrant">' + esc(t('ct.grant')) + '</button></div>' : '') +
+      grantHtml(w.chars, 'ct.need', 'ctGrant') +
       asChips(w.chars, function (c) { return t('wl.n', nf(c.n, 0)); }) +
       (ok.length ? '<div class="mtiles wl-tiles">' + tile(t('ct.live'), nf(live.length, 0), '') + tile(t('ct.asking'), isk(ask), t('wl.n', nf(nAsk, 0))) +
         tile(t('ct.going'), isk(coll), t('ct.nGo', nf(nGo, 0))) + tile(t('ct.over'), nf(gone.length, 0), '') + '</div>' +
@@ -1255,11 +1266,11 @@
     asNames(Object.keys(types).map(Number), paintContracts);
   }
   function asAct(a, el) {
-    if (a === 'ctGrant') { window.WCAssets.grantContracts().then(function () { ctSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
+    if (a === 'ctGrant') { window.WCAssets.grantContracts(+el.dataset.id).then(function () { ctSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
     if (a === 'ctRefresh') { renderContracts(true); return true; }
     if (a === 'ctTab') { ctF.tab = el.dataset.v === 'gone' ? 'gone' : 'live'; paintContracts(); return true; }
     if (a === 'ctOpen') { var ck = +el.dataset.k; ctOpen[ck] = !ctOpen[ck]; paintContracts(); return true; }
-    if (a === 'asGrant') { window.WCAssets.grant().then(function () { asSum = wlSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
+    if (a === 'asGrant') { window.WCAssets.grant(+el.dataset.id).then(function () { asSum = wlSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
     if (a === 'asRefresh') { asPressed = Date.now(); renderAssets(true); return true; }
     if (a === 'wlRefresh') { renderWallet(true); return true; }
     if (a === 'wlDays') { wlF.days = +el.dataset.v === 7 ? 7 : 30; paintWallet(); return true; }

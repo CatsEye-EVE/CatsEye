@@ -20,6 +20,7 @@
   var EXTRA = ['esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
     'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1'];
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData';
+  var LAST = 'wcmap:ssoLast', LAST_MS = 30 * 60e3;   // the last login made for one character: who was meant, who came back
   var TIMEOUT_MS = 20000;
   var FRESH_MS = 5 * 60e3;   // a token is renewed this long before it runs out: a slow ESI page can take minutes
 
@@ -103,19 +104,29 @@
     keys.forEach(function (k) { out[k] = all[k]; });
     localStorage.setItem(PENDING, JSON.stringify(out));
   }
+  // the last login made for one character (want), when it was in the last LAST_MS: { want, wantName, got, gotName, scp, at }
+  function lastLogin() {
+    try { var x = JSON.parse(localStorage.getItem(LAST) || 'null'); if (x && x.want && Date.now() - x.at < LAST_MS) return x; } catch (e) { /* none */ }
+    return null;
+  }
   // more: scopes from EXTRA to ask for this time (the ones granted before are asked again anyway)
   // pass: the room pass login (scope publicData only, stored apart)
-  function login(more, pass) {
+  // want: the character this login is for. CCP's login page cannot be told which character to pick, so the one that
+  // comes back is checked against it (lastLogin()). In the desktop app, a second try after the wrong character came
+  // back starts from a signed-out login page, where another EVE account can be entered
+  function login(more, pass, want) {
     if (!available()) return Promise.reject(new Error('unavailable'));
     if (busy) return busy;
+    want = +want || 0;
+    var before = lastLogin(), fresh = !!(want && before && before.want === want && before.got !== want);
     var v = rand(32), state = rand(16), add = extras(more), ask = pass ? [PASS_SCOPE] : SCOPES.concat(extras(extras(read().extra).concat(add)));
     busy = challenge(v).then(function (c) {
       var url = LOGIN + 'authorize?response_type=code&redirect_uri=' + encodeURIComponent(CALLBACK) + '&client_id=' + CLIENT_ID +
         '&scope=' + encodeURIComponent(ask.join(' ')) + '&code_challenge=' + c + '&code_challenge_method=S256&state=' + state;
       if (desktop) {
-        return window.wcDesktop.login(url).then(function (back) { return back ? finish(back, state, v, pass) : null; });
+        return window.wcDesktop.login(url, { fresh: fresh }).then(function (back) { return back ? finish(back, state, v, pass, want) : null; });
       }
-      try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now(), pass: pass ? 1 : 0 }; keepPending(all); } catch (e) { throw new Error('storage'); }
+      try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now(), pass: pass ? 1 : 0, want: want }; keepPending(all); } catch (e) { throw new Error('storage'); }
       location.assign(url);
       // the page normally leaves; if the browser stays (blocked, Esc), the button works again after a while
       return new Promise(function (_, no) { setTimeout(function () { no(new Error('stay')); }, 15000); });
@@ -123,15 +134,19 @@
     busy.then(function () { busy = null; }, function () { busy = null; });
     return busy;
   }
-  function finish(back, state, v, pass) {
+  function finish(back, state, v, pass, want) {
     var u = new URL(back), code = u.searchParams.get('code');
     if (u.searchParams.get('state') !== state || !code) return Promise.reject(new Error(u.searchParams.get('error') || 'state'));
     return post('token', { grant_type: 'authorization_code', code: code, client_id: CLIENT_ID, code_verifier: v })
       .then(function (j) {
         if (pass) { var pc = passTake(j); emit(); return { id: pc.id, name: pc.name, pass: true }; }
-        var c = take(j, true), x = read();
+        var meant = want ? charOf(want) : null, c = take(j, true), x = read();
         x.extra = extras(extras(x.extra).concat(c.scp));
-        write(x); emit(); return c;
+        write(x);
+        if (want) {
+          try { localStorage.setItem(LAST, JSON.stringify({ want: want, wantName: meant ? meant.name : String(want), got: c.id, gotName: c.name, scp: c.scp, at: Date.now() })); } catch (e) { /* storage off */ }
+        }
+        emit(); return c;
       });
   }
   // web: on load, a ?code&state from the login page is exchanged and taken out of the address bar
@@ -149,7 +164,7 @@
     var here = location.href;
     try { history.replaceState(history.state, '', location.pathname + ((p && p.h) || '')); } catch (e) { /* file */ }
     if (!p) return Promise.reject(new Error('state'));
-    return finish(here, state, p.v, !!p.pass);
+    return finish(here, state, p.v, !!p.pass, +p.want || 0);
   }
 
   function refresh(id) {
@@ -315,6 +330,7 @@
     has: has,
     available: available,
     login: login,
+    lastLogin: lastLogin,
     resume: resume,
     logout: logout,
     use: use,

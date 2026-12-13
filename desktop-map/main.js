@@ -154,11 +154,14 @@ const SSO_AUTH = 'https://login.eveonline.com/v2/oauth/authorize?';
 const SSO_CALLBACK = 'https://catseye-eve.github.io/CatsEye/';
 const ssoContents = new Set();
 let ssoWin = null, ssoLocked = false;
-ipcMain.handle('sso:login', (e, url) => {
+// fresh: forget the EVE sign-in first, so the login page asks for an account again (the wrong character came back last
+// time, and CCP's page cannot be told which one to pick)
+ipcMain.handle('sso:login', async (e, url, fresh) => {
   if (!fromPage(e) || typeof url !== 'string' || !url.startsWith(SSO_AUTH)) throw new Error('refused');
   if (ssoWin && !ssoWin.isDestroyed()) ssoWin.close();
   const ses = session.fromPartition('sso');
   if (!ssoLocked) { lockDown(ses); ssoLocked = true; }
+  if (fresh === true) { try { await ses.clearStorageData(); } catch (err) { /* a login page with the old sign-in */ } }
   return new Promise((resolve) => {
     let done = false;
     const w = ssoWin = new BrowserWindow({

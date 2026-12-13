@@ -1750,6 +1750,8 @@ html[data-theme="classic"] .cf-low { color: var(--bad); border-color: color-mix(
 /* my assets and transactions (Market tab) */
 .as-need { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border-left: 2px solid var(--amber); background: var(--sunk); }
 .as-need p { margin: 0; flex: 1 1 260px; font-size: calc(12.5px * var(--fz)); color: var(--text); word-break: keep-all; }
+.as-need p.as-wrong { flex-basis: 100%; color: var(--amber); font-weight: 600; }
+.as-grants { display: flex; flex-wrap: wrap; gap: 6px; }
 .as-chars { display: flex; flex-wrap: wrap; gap: 6px; }
 .as-chip { padding: 3px 8px; border: 1px solid var(--line2); background: var(--raised); font-size: calc(12px * var(--fz)); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .as-chip b { font-weight: 600; color: var(--text); }

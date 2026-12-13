@@ -111,3 +111,83 @@ test('a character whose token lacks the scope still asks for it', async () => {
   const sum = await W.load(true);
   assert.strictEqual(sum.chars[0].state, 'scope');
 });
+
+// app/sso.js as the desktop app (wcDesktop.login) or the web page, where the EVE login page hands back character `got`
+function loadLogin(got, opt) {
+  opt = opt || {};
+  const store = new Map([['wcmap:sso', JSON.stringify({ cur: 5, chars: [{ id: 5, name: 'Main 5', rt: 'old', scp: [] }], extra: [] })]]);
+  const seen = { desk: [], assigned: [] };
+  const fetch = () => Promise.resolve(fakeResponse(200, { access_token: jwt(got(), [ASSETS, WALLET], 1), refresh_token: 'r', expires_in: 1199 }));
+  const ctx = {
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+    sessionStorage: { getItem: () => null, removeItem() {} },
+    addEventListener() {}, history: { state: null, replaceState() {} },
+    location: { href: 'https://catseye-eve.github.io/CatsEye/', search: '', pathname: '/CatsEye/', hash: '#mkt', assign: (u) => seen.assigned.push(u) },
+    crypto: globalThis.crypto, TextEncoder, TextDecoder, atob, btoa, URL, URLSearchParams, setTimeout, clearTimeout, Promise, JSON, fetch
+  };
+  if (opt.desktop) {
+    ctx.wcDesktop = { login: (url, o) => { seen.desk.push(o); const st = new URL(url).searchParams.get('state'); return Promise.resolve('https://catseye-eve.github.io/CatsEye/?code=c&state=' + st); } };
+  }
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('app/sso.js'), ctx);
+  return { S: ctx.WCSSO, ctx, seen };
+}
+
+test('desktop: the wrong character coming back is noted, and the next try starts signed out', async () => {
+  let who = 9;
+  const t = loadLogin(() => who, { desktop: true });
+  await t.S.login([ASSETS], false, 5);
+  const L = t.S.lastLogin();
+  assert.strictEqual(L.want, 5);
+  assert.strictEqual(L.got, 9);
+  assert.strictEqual(L.wantName, 'Main 5');
+  assert.strictEqual(L.gotName, 'Pilot 9');
+  assert.strictEqual(t.seen.desk[0].fresh, false);
+  who = 5;
+  await t.S.login([ASSETS], false, 5);
+  assert.strictEqual(t.seen.desk[1].fresh, true);
+  assert.strictEqual(t.S.lastLogin().got, 5);
+  assert.strictEqual(t.S.has(WALLET, 5), true);
+  // a plain login (no character meant) neither checks nor starts signed out
+  await t.S.login([]);
+  assert.strictEqual(t.seen.desk[2].fresh, false);
+});
+
+test('web: the character a login was for survives the trip to the EVE login page', async () => {
+  const t = loadLogin(() => 9);
+  t.S.login([ASSETS], false, 5).catch(() => {});
+  await new Promise((ok) => setTimeout(ok, 50));
+  const state = new URL(t.seen.assigned[0]).searchParams.get('state');
+  t.ctx.location.search = '?code=c&state=' + state;
+  t.ctx.location.href = 'https://catseye-eve.github.io/CatsEye/?code=c&state=' + state;
+  await t.S.resume();
+  const L = t.S.lastLogin();
+  assert.strictEqual(L.want, 5);
+  assert.strictEqual(L.got, 9);
+});
+
+test('a 403 is read once more with a brand-new token before it counts', async () => {
+  let n = 0, renewed = 0;
+  const A = {
+    chars: () => [{ id: 7, name: 'Hauler', bad: false }], has: () => true,
+    renew: () => { renewed++; return Promise.resolve('t'); },
+    esi: (path) => {
+      if (/orders/.test(path)) return Promise.resolve({ body: [] });
+      if (n++ === 0) return Promise.reject(Object.assign(new Error('ESI 403'), { status: 403 }));
+      return Promise.resolve({ body: [], expires: 1e13, pages: 1 });
+    }
+  };
+  const W = loadAssets();
+  W.init({ sso: () => A, stations: () => Promise.resolve(() => null) });
+  const sum = await W.load(true);
+  assert.strictEqual(renewed, 1);
+  assert.strictEqual(sum.chars[0].state, 'ok');
+});
+
+test('desktop app: a fresh login clears the EVE sign-in of the login window first', () => {
+  const main = read('desktop-map/main.js'), pre = read('desktop-map/preload.js');
+  assert.match(main, /ipcMain\.handle\('sso:login', async \(e, url, fresh\)/);
+  assert.match(main, /if \(fresh === true\) \{ try \{ await ses\.clearStorageData\(\)/);
+  assert.match(pre, /invoke\('sso:login', url, !!\(opt && opt\.fresh\)\)/);
+});
