@@ -725,6 +725,16 @@
     return k === 'as.none' ? '' : '<p class="mnote">' + esc(t(k)) + '</p>';
   }
   function asSysCell(id) { return id ? '<button type="button" class="link" data-sys="' + (+id) + '">' + esc(api.sysName(id)) + '</button>' : '–'; }
+  // region of a place: the map's own for known space, ESI's (kept by app/assets.js) for wormhole space
+  function asRegion(p) { return p.reg || (p.sys && api.sysRegion ? api.sysRegion(p.sys) : '') || ''; }
+  // a structure's owner: its alliance's ticker and logo, or its corporation's when it has no alliance.
+  // NPC stations get none: their name already names the corporation that runs them
+  function asOwnTag(p) {
+    var o = p.own;
+    if (!o || !o.t) return '';
+    return ' <span class="as-own" title="' + esc(t(o.k === 'a' ? 'as.ownA' : 'as.ownC', o.t)) + '"><img src="https://images.evetech.net/' + (o.k === 'a' ? 'alliances/' : 'corporations/') +
+      (+o.id) + '/logo?size=32" width="16" height="16" alt="" loading="lazy">' + esc(o.t) + '</span>';
+  }
   function asPlaceName(p) {
     if (p.name) return p.name;
     return t(p.kind === 'safe' ? 'as.safe' : p.kind === 'str' ? 'as.struct' : p.kind === 'sys' ? 'as.space' : 'as.other');
@@ -765,7 +775,8 @@
     if (asF.sys && p.sys !== asF.sys) return null;
     if (asF.safe && p.kind !== 'safe') return null;
     if (!q) return p.items;
-    if (asPlaceName(p).toLowerCase().indexOf(q) >= 0 || (p.sys && api.sysName(p.sys).toLowerCase().indexOf(q) >= 0)) return p.items;
+    if (asPlaceName(p).toLowerCase().indexOf(q) >= 0 || (p.sys && api.sysName(p.sys).toLowerCase().indexOf(q) >= 0) ||
+      asRegion(p).toLowerCase().indexOf(q) >= 0 || (p.own && p.own.t.toLowerCase() === q)) return p.items;
     var hit = p.items.filter(function (x) {
       var k = byType[x.type];
       return typeLabel(x.type).toLowerCase().indexOf(q) >= 0 || (k != null && String(I.n[k]).toLowerCase().indexOf(q) >= 0);
@@ -891,8 +902,9 @@
         '<td class="cnum"><button type="button" class="link as-at" data-act="asHold" data-k="' + esc(h.key) + '" aria-expanded="' + !!open + '">' +
         esc(t('as.nPlaces', nf(h.at.length, 0))) + ' ' + (open ? '▾' : '▸') + '</button></td></tr>';
       if (open) h.at.slice().sort(function (a, b) { return b.value - a.value || b.qty - a.qty; }).forEach(function (a) {
-        rows += '<tr class="as-it"><td class="cname">' + esc(asPlaceName(a.p)) + '</td><td class="cnum">' + nf(a.qty, 0) + '</td><td class="as-unit"></td><td class="cnum">' +
-          (h.bpc ? '–' : isk(a.value)) + '</td><td colspan="2">' + asSysCell(a.p.sys) + '</td></tr>';
+        var rg = asRegion(a.p);
+        rows += '<tr class="as-it"><td class="cname">' + esc(asPlaceName(a.p)) + asOwnTag(a.p) + '</td><td class="cnum">' + nf(a.qty, 0) + '</td><td class="as-unit"></td><td class="cnum">' +
+          (h.bpc ? '–' : isk(a.value)) + '</td><td colspan="2">' + asSysCell(a.p.sys) + (rg ? ' <span class="as-reg">' + esc(rg) + '</span>' : '') + '</td></tr>';
       });
       rows += '</tbody>';
     });
@@ -908,21 +920,21 @@
       if (!items) return;
       var open = filt || asOpen[p.key], v = items === p.items ? p.value : items.reduce(function (a, x) { return a + x.value; }, 0);
       rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr class="as-ph" data-act="asPlace" data-k="' + esc(p.key) + '"><td class="cname"><span class="tarrow">' + (open ? '▾' : '▸') + '</span>' +
-        esc(asPlaceName(p)) + '</td><td>' + asSysCell(p.sys) + '</td><td class="cnum">' + nf(items.length, 0) + '</td><td class="cnum">' + isk(v) + '</td></tr>';
+        esc(asPlaceName(p)) + asOwnTag(p) + '</td><td class="as-reg">' + esc(asRegion(p)) + '</td><td>' + asSysCell(p.sys) + '</td><td class="cnum">' + nf(items.length, 0) + '</td><td class="cnum">' + isk(v) + '</td></tr>';
       if (open) {
         items.slice(0, AS_ROWS).forEach(function (x) {
           names[x.type] = 1;
           var who = Object.keys(x.chars);
-          rows += '<tr class="as-it"><td class="cname">' + typeCell(x.type, asTag(x)) + '</td><td class="as-who">' +
+          rows += '<tr class="as-it"><td class="cname">' + typeCell(x.type, asTag(x)) + '</td><td class="as-who" colspan="2">' +
             esc(sum.chars.length > 1 ? who.map(function (id) { var c = sum.chars.filter(function (y) { return y.id === +id; })[0]; return c ? c.name : id; }).join(', ') : '') +
             '</td><td class="cnum">' + nf(x.qty, 0) + '</td><td class="cnum">' + (x.bpc ? '–' : isk(x.value)) + '</td></tr>';
         });
-        if (items.length > AS_ROWS) rows += '<tr class="as-it"><td colspan="4" class="note">' + esc(t('as.more', items.length - AS_ROWS)) + '</td></tr>';
+        if (items.length > AS_ROWS) rows += '<tr class="as-it"><td colspan="5" class="note">' + esc(t('as.more', items.length - AS_ROWS)) + '</td></tr>';
       }
       rows += '</tbody>';
       shown++;
     });
-    return shown ? '<div class="mscroll"><table class="mtable as-t"><thead><tr><th class="cname">' + esc(t('mine.place')) + '</th><th>' + esc(t('as.sys')) + '</th><th class="cnum">' + esc(t('as.kinds')) +
+    return shown ? '<div class="mscroll"><table class="mtable as-t"><thead><tr><th class="cname">' + esc(t('mine.place')) + '</th><th class="as-reg">' + esc(t('as.region')) + '</th><th>' + esc(t('as.sys')) + '</th><th class="cnum">' + esc(t('as.kinds')) +
       '</th><th class="cnum">' + esc(t('as.value')) + '</th></tr></thead>' + rows + '</table></div>' : '';
   }
   // items waiting in Asset Safety: types, value and the characters they belong to, with a filter
@@ -996,6 +1008,14 @@
       var n = $('asQ'); n.focus(); try { n.setSelectionRange(at, at); } catch (e) { /* search input */ }
     });
     asNames(Object.keys(names).map(Number), paintAssets);
+    asDeco(sum);
+  }
+  // owners and wormhole regions come in after the list: paint once more when anything new arrived
+  var asDecoFor = null;
+  function asDeco(sum) {
+    if (!sum || asDecoFor === sum || !window.WCAssets.decorate) return;
+    asDecoFor = sum;
+    window.WCAssets.decorate(sum).then(function (got) { if (got && asSum === sum && $('asQ')) paintAssets(); }, function () { /* names stay as they are */ });
   }
 
   function renderWallet(force) {

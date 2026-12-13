@@ -5325,6 +5325,7 @@
       loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
+      sysRegion: function (id) { var i = byId[id]; return i != null ? nm(regions[S[i].r]) : ''; },
       heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso, stations: stations,
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
     });

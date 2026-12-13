@@ -4,6 +4,9 @@
    outermost one. Places: NPC stations (api.stations), structures (/universe/structures/{id}/, needs docking access
    and the structures scope; kept in wcmap:structs for 7 days, a refusal for a day), solar systems (items in space),
    Asset Safety (location 2004, or an outermost item flagged AssetSafety; ESI gives no origin or deadline).
+   A structure's owner corporation comes with its name; its ticker, and its alliance's, from the public
+   /corporations/{id}/ and /alliances/{id}/ (wcmap:owners, 3 days). Wormhole systems are not in the map data, so
+   their region comes from /universe/systems -> constellations -> regions once (wcmap:whreg, kept).
    Value: CCP's average price from /markets/prices/ (else the adjusted price); blueprint copies count 0.
    Wallet: balance and the market transactions ESI keeps (/wallet/transactions/, about 30 days).
    Contracts: /characters/{id}/contracts/ (CON_SCOPE, asked on its own from the contracts page): the ones a character
@@ -173,17 +176,90 @@
     var c = stRead(), now = Date.now();
     var todo = Object.keys(need).filter(function (id) {
       var x = c[id];
-      return (!x || now - (+x.at || 0) > (x.bad ? ST_BAD : ST_OK)) && A.has(SCOPES[2], need[id]);
+      // entries from before the owner was kept are read again once
+      return (!x || (!x.bad && x.o == null) || now - (+x.at || 0) > (x.bad ? ST_BAD : ST_OK)) && A.has(SCOPES[2], need[id]);
     }).slice(0, ST_MAX);
     if (!todo.length) return Promise.resolve(c);
     return pool(todo.map(function (id) {
       return function () {
         return A.esi('/universe/structures/' + id + '/', { char: need[id] }).then(function (r) {
           var b = r.body || {};
-          c[id] = { n: String(b.name || '').slice(0, 120), s: +b.solar_system_id || 0, at: Date.now() };
+          c[id] = { n: String(b.name || '').slice(0, 120), s: +b.solar_system_id || 0, o: +b.owner_id || 0, at: Date.now() };
         }, function (e) { if (e && (e.status === 403 || e.status === 404)) c[id] = { bad: 1, at: Date.now() }; });
       };
     }), 2).then(function () { stWrite(c); return c; });
+  }
+  // ---------- owners of structures, regions of wormhole systems: public ESI, kept on this device ----------
+  var OW_KEY = 'wcmap:owners', OW_TTL = 3 * 864e5, OW_MAX = 30, WR_KEY = 'wcmap:whreg', WR_MAX = 20;
+  function jRead(k) { try { var v = JSON.parse(localStorage.getItem(k) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
+  function jWrite(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } }
+  function pub(path) {
+    return root.WCNet.fetch(ESI + path + '?' + DS).then(function (r) {
+      if (!r.ok) { var e = new Error('ESI ' + r.status); e.status = r.status; throw e; }
+      return r.json();
+    });
+  }
+  function owRead() { var o = jRead(OW_KEY); if (!o.c || typeof o.c !== 'object') o.c = {}; if (!o.a || typeof o.a !== 'object') o.a = {}; return o; }
+  function isWh(sys) { return sys >= 31000000 && sys < 32000000; }
+  // owner corporation id -> {k: 'a' alliance or 'c' corporation, id, t: ticker}, from what is kept
+  function ownerFrom(o, corp) {
+    var c = corp && o.c[corp];
+    if (!c) return null;
+    var a = c[1] && o.a[c[1]];
+    if (a && a[0]) return { k: 'a', id: +c[1], t: String(a[0]) };
+    return c[0] && !c[1] ? { k: 'c', id: +corp, t: String(c[0]) } : null;
+  }
+  function owner(corp) { return ownerFrom(owRead(), +corp); }
+  function whRegion(sys) { return isWh(+sys) ? String(jRead(WR_KEY)[sys] || '') : ''; }
+  function dress(sum) {
+    var o = owRead(), wr = jRead(WR_KEY);
+    sum.places.forEach(function (p) {
+      p.own = p.oc ? ownerFrom(o, p.oc) : null;
+      p.reg = isWh(p.sys) ? String(wr[p.sys] || '') : '';
+    });
+    return sum;
+  }
+  // fills in the owners and wormhole regions a list still lacks; resolves true when anything new came in
+  var decoRun = null;
+  function decorate(sum) {
+    if (!sum || !root.WCNet) return Promise.resolve(false);
+    if (decoRun) return decoRun.then(function () { return decorate(sum); });
+    var o = owRead(), wr = jRead(WR_KEY), now = Date.now(), got = false;
+    var old = function (x, i) { return !x || now - (+x[i] || 0) > OW_TTL; };
+    var corps = {}, whs = {};
+    sum.places.forEach(function (p) { if (p.oc) corps[p.oc] = 1; if (isWh(p.sys) && !wr[p.sys]) whs[p.sys] = 1; });
+    var cTodo = Object.keys(corps).filter(function (id) { return old(o.c[id], 2); }).slice(0, OW_MAX);
+    var my = decoRun = pool(cTodo.map(function (id) {
+      return function () {
+        return pub('/corporations/' + id + '/').then(function (b) { o.c[id] = [String(b.ticker || '').slice(0, 8), +b.alliance_id || 0, Date.now()]; got = true; },
+          function (e) { if (e && e.status === 404) o.c[id] = ['', 0, Date.now()]; });
+      };
+    }), 2).then(function () {
+      var al = {};
+      Object.keys(corps).forEach(function (id) { var c = o.c[id]; if (c && c[1] && old(o.a[c[1]], 1)) al[c[1]] = 1; });
+      return pool(Object.keys(al).slice(0, OW_MAX).map(function (id) {
+        return function () {
+          return pub('/alliances/' + id + '/').then(function (b) { o.a[id] = [String(b.ticker || '').slice(0, 8), Date.now()]; got = true; }, function () { /* next time */ });
+        };
+      }), 2);
+    }).then(function () {
+      jWrite(OW_KEY, o);
+      var conReg = wr._c && typeof wr._c === 'object' ? wr._c : (wr._c = {});
+      return pool(Object.keys(whs).slice(0, WR_MAX).map(function (sys) {
+        return function () {
+          return pub('/universe/systems/' + sys + '/').then(function (s) {
+            var con = +s.constellation_id || 0;
+            if (!con) return;
+            return (conReg[con] ? Promise.resolve(conReg[con]) : pub('/universe/constellations/' + con + '/').then(function (c) {
+              var rid = +c.region_id || 0;
+              return rid ? pub('/universe/regions/' + rid + '/').then(function (r) { conReg[con] = String(r.name || '').slice(0, 40); return conReg[con]; }) : '';
+            })).then(function (name) { if (name) { wr[sys] = name; got = true; } });
+          }, function () { /* next time */ });
+        };
+      }), 2).then(function () { jWrite(WR_KEY, wr); });
+    }).then(function () { if (decoRun === my) decoRun = null; dress(sum); return got; },
+      function () { if (decoRun === my) decoRun = null; return false; });
+    return my;
   }
   function structName(id) { var x = stRead()[id]; return x && !x.bad ? { sys: x.s, name: x.n } : null; }
 
@@ -233,7 +309,7 @@
       var p = g.places[k];
       if (p.kind === 'st') { var s = stSys(p.loc); if (s) { p.sys = s.sys; p.name = s.name; } }
       else if (p.kind === 'sys') p.sys = p.loc;
-      else if (p.kind === 'str') { var x = sc[p.loc]; if (x && !x.bad) { p.sys = x.s; p.name = x.n; } }
+      else if (p.kind === 'str') { var x = sc[p.loc]; if (x && !x.bad) { p.sys = x.s; p.name = x.n; if (x.o) p.oc = x.o; } }
       else if (p.kind === 'safe') { var b = placeKind(p.loc), y = b === 'st' && stSys(p.loc); if (y) p.sys = y.sys; else if (b === 'sys') p.sys = p.loc; }
       p.items = Object.keys(p.types).map(function (t) { return p.types[t]; }).sort(byValue);
       delete p.types;
@@ -244,7 +320,7 @@
     // Asset Safety first: it waits for the owner to move it out
     out.places.sort(function (a, b) { return (b.kind === 'safe') - (a.kind === 'safe') || byValue(a, b); });
     out.chars.sort(byValue);
-    return out;
+    return dress(out);
   }
 
   function charState(A, c, scope) {
@@ -423,6 +499,7 @@
       return p ? { total: p.total, done: p.done, retry: p.retry, late: p.late, ms: Date.now() - p.since, why: p.why || '', wait: Math.max(0, (p.hold || 0) - Date.now()) } : null;
     },
     last: function () { return fresh(last) ? last : null; }, structName: structName,
+    decorate: decorate, owner: owner, whRegion: whRegion,
     on: function (f) { subs.push(f); },
     gather: gather, finish: finish, placeKind: placeKind
   };

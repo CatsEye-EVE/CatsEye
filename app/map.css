@@ -1901,6 +1901,11 @@ html[data-theme="classic"] .cf-low { color: var(--bad); border-color: color-mix(
 .as-t .as-ph .tarrow { display: inline-block; width: 14px; color: var(--muted); }
 .as-t .as-it td.cname { padding-left: 26px; }
 .as-t .as-who { color: var(--muted); font-size: calc(12px * var(--fz)); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.as-t .as-reg { color: var(--muted); font-size: calc(12px * var(--fz)); white-space: nowrap; }
+.as-t .as-ph td.as-reg { font-weight: 400; color: var(--muted); }
+.as-own { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 0 5px 0 2px; border-radius: 4px; vertical-align: middle;
+  font-size: calc(11px * var(--fz)); font-weight: 600; color: var(--muted); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.as-own img { width: 16px; height: 16px; border-radius: 3px; }
 .as-plain { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
 /* my assets: net worth, trend, allocation */
 :root { --as-c1: #338ced; --as-c2: #e76624; --as-c3: #00a888; --as-c4: #d28e05; --as-c5: #e24d8b; --as-c6: #0aac23; --as-c7: #9887ef; --as-c8: #eb6263; }
@@ -1945,7 +1950,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .as-at { white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) {
   .as-top { grid-template-columns: minmax(0, 1fr); }
-  .as-t .as-unit, .as-meter { display: none; }
+  .as-t .as-unit, .as-meter, .as-t th.as-reg, .as-t td.as-reg { display: none; }
   .as-hero-v { font-size: calc(24px * var(--fz)); }
 }
 .wl-bar .mbtn { min-width: 64px; }
