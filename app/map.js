@@ -119,6 +119,18 @@
   }
   function pct(x) { return x >= 0.995 ? '100%' : x < 0.005 ? '<1%' : Math.round(x * 100) + '%'; }
   function hhmm(min) { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
+  function eveWhen(ms) {   // "EVE 11/29 09:41": EVE time (UTC), which the game and its logs use
+    var d = new Date(ms); if (isNaN(d)) return '';
+    return 'EVE ' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+  }
+  /* a fight's time: the language's clock, with EVE time beside it where the two differ (ko, ja), so a time in
+     the list can be matched against the logs, zKillboard and the charts, which all use EVE time */
+  function eveClock(ms) { var d = new Date(ms); return 'EVE ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
+  function fightWhen(ms) { var local = when(new Date(ms).toISOString()); return tzOff() ? local + ' · ' + eveClock(ms) : local + ' EVE'; }
+  // a row in the fight list: the date in .pvp-when ("10/18 15:35", or "10/18 06:35 EVE" where the two clocks are
+  // the same), and EVE time at the start of the row's second line where they differ
+  function rowWhen(ms) { return tzOff() ? when(new Date(ms).toISOString()) : fightWhen(ms); }
+  function rowEve(ms) { return tzOff() ? eveClock(ms) + ' · ' : ''; }
   function when(iso) {   // "11/29 18:41" in the language's time zone
     var ms = Date.parse(iso); if (isNaN(ms)) return '';
     var d = new Date(ms + tzOff() * 60000);
@@ -3668,10 +3680,10 @@
       side += '<h3 class="pv-h">' + esc(t('pvp.fleet')) + '</h3><ul class="pvp-list">' + battles.slice(0, 20).map(function (b, k) {
         var opp = b.targets.concat(b.sources).map(function (x) { return x.name; }).filter(function (x, i, arr) { return arr.indexOf(x) === i; }).length;
         return item('b' + k, ' fleet',
-          '<span class="pvp-when">' + esc(when(new Date(b.start).toISOString())) + '</span>' +
+          '<span class="pvp-when">' + esc(rowWhen(b.start)) + '</span>' +
           '<span class="pvp-where">' + esc(pvpWhere(b.sys)) + ' <span class="pvp-tag fleet">' + esc(t('pvp.fleetN', b.pilots.length)) + '</span></span>' +
           '<span class="pvp-dmg"><b class="d-out">' + kNum(b.out.dmg) + '</b> / <b class="d-in">' + kNum(b.in.dmg) + '</b></span>' +
-          '<span class="pvp-meta note">' + dur(b.secs) + (opp ? ' · ' + esc(t('pvp.oppN', opp)) : '') + ' · ' + esc(b.pilots.map(function (p) { return p.name; }).join(', ')) + '</span>' + pvpBattleSpark(b),
+          '<span class="pvp-meta note">' + rowEve(b.start) + dur(b.secs) + (opp ? ' · ' + esc(t('pvp.oppN', opp)) : '') + ' · ' + esc(b.pilots.map(function (p) { return p.name; }).join(', ')) + '</span>' + pvpBattleSpark(b),
           function () { return repBox(battleRep(b)) + window.WCPvpView.battle(pvpApi, b) + pvpLinks(b.sys, b.start); });
       }).join('') + '</ul><h3 class="pv-h">' + esc(t('pvp.each')) + '</h3>';
     } else if (many) {
@@ -3680,11 +3692,11 @@
     side += '<ul class="pvp-list">' + list.slice(0, 50).map(function (f) {
       var k = pvp.fights.indexOf(f);
       return item('f' + k, '',
-        '<span class="pvp-when">' + esc(when(new Date(f.start).toISOString())) + '</span>' +
+        '<span class="pvp-when">' + esc(rowWhen(f.start)) + '</span>' +
         '<span class="pvp-where">' + esc(pvpWhere(f.sys)) + (many ? ' <span class="note">' + esc(f.listener) + '</span>' : '') +
         (inBattle.indexOf(f) >= 0 ? ' <span class="pvp-tag fleet">' + esc(t('pvp.inFleet')) + '</span>' : '') + '</span>' +
         '<span class="pvp-dmg"><b class="d-out">' + kNum(f.out.dmg) + '</b> / <b class="d-in">' + kNum(f.in.dmg) + '</b></span>' +
-        '<span class="pvp-meta note">' + dur(f.secs) + (f.players ? ' · ' + esc(t('pvp.pilots', f.players)) : '') + '</span>' + pvpSpark(f),
+        '<span class="pvp-meta note">' + rowEve(f.start) + dur(f.secs) + (f.players ? ' · ' + esc(t('pvp.pilots', f.players)) : '') + '</span>' + pvpSpark(f),
         function () { return pvpDetail(f) + kmOfFight(f); });
     }).join('') + '</ul>';
     if (list.length > 50) side += '<p class="note">' + esc(t('gc.more', list.length - 50)) + '</p>';
@@ -3793,14 +3805,14 @@
   function repApi() {
     return { t: t, esc: esc, num: num, dur: dur, clock: pvpApi.clock, km: kmLink,
       isk: function (v) { return iskShort(v); },
-      when: function (ms) { return when(new Date(ms).toISOString()); },
+      when: fightWhen, eve: eveWhen,
       name: function (id) { return id ? nameFor(id) : ''; },
       group: function (g) { return nameFor(g.al || g.co); },
       ship: function (id) { return typeName(id); } };
   }
   function repOpts(st) {
     var o = st.o, i = sysOf(o.sys);
-    return { key: o.key, where: pvpWhere(o.sys), start: o.start, secs: o.secs, hold: o.hold, capped: st.capped,
+    return { key: o.key, where: pvpWhere(o.sys), start: o.start, secs: o.secs, hold: o.hold, capped: st.capped, got: st.got, win: st.win,
       w: Math.round(Math.max(320, Math.min(900, pvpApi.w || 640))),
       related: o.sysId ? ext(relatedUrl({ sys: o.sysId, first: o.start }), t('pvp.zkill')) : i >= 0 ? ext(relatedUrl({ sys: S[i].id, first: o.start }), t('pvp.zkill')) : '' };
   }
@@ -3851,13 +3863,16 @@
       var hint = { us: pick(o.us), them: pick(o.them) }, w = P.range(o.start, o.end), now = Date.now();
       return P.collect({ from: w.from, to: w.to, maxPages: 6,
         page: function (p) { return zkApi(P.zkUrl(sysId, w.from, now, p)); }, body: repBody }).then(function (got) {
+        // nothing found while some killmails couldn't be read is a failed read, not "no kills"
+        if (!got.kms.length && got.failed) throw new Error('unread');
         var r = P.build(got.kms, hint);
-        return Promise.all([loadShips().then(null, function () { return null; }), repNames(r)]).then(function () { st.r = r; st.capped = got.capped; });
+        return Promise.all([loadShips().then(null, function () { return null; }), repNames(r)]).then(function () { st.r = r; st.capped = got.capped; st.got = got; st.win = w; });
       });
     }).then(function () { st.busy = false; renderPvp(); }, function (e) {
       var m = String((e && e.message) || e);
       st.busy = false;
-      st.err = t(m === 'nosys' ? 'rp.noSys' : /waiting|HTTP (429|403)/.test(m) ? 'rp.zkBusy' : 'rp.fail');
+      st.err = m === 'nosys' ? t('rp.noSys') : /waiting|HTTP (429|403)/.test(m) ? t('rp.zkBusy') : m === 'unread' ? t('rp.unreadAll') :
+        /^zKillboard: /.test(m) ? t('rp.zkSaid', m.replace(/^zKillboard: /, '').slice(0, 120)) : t('rp.fail');
       renderPvp();
     });
   }

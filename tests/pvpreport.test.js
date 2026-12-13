@@ -25,8 +25,8 @@ const api = {
 
 test('the zKillboard list: hours back while within a week, else the fight\'s month', () => {
   const now = T0 + 3 * 3600000;
-  assert.strictEqual(R.zkUrl(30000142, T0, now, 1), 'https://zkillboard.com/api/kills/systemID/30000142/pastSeconds/14400/page/1/');
-  assert.strictEqual(R.zkUrl(30000142, T0, T0 + 10 * 86400000, 2), 'https://zkillboard.com/api/kills/systemID/30000142/year/2026/month/12/page/2/');
+  assert.strictEqual(R.zkUrl(30000142, T0, now, 1), 'https://zkillboard.com/api/systemID/30000142/pastSeconds/14400/page/1/');
+  assert.strictEqual(R.zkUrl(30000142, T0, T0 + 10 * 86400000, 2), 'https://zkillboard.com/api/systemID/30000142/year/2026/month/12/page/2/');
   assert.deepStrictEqual(R.range(1000000, 2000000), { from: 880000, to: 2300000 });
 });
 
@@ -62,6 +62,36 @@ test('collect stops when the pages run out first', async () => {
   assert.strictEqual(got.capped, true);
   const none = await R.collect({ from: min(0), to: min(10), page: () => null, body: () => null });
   assert.strictEqual(none.capped, true);
+});
+
+test('a zKillboard error is a failed read, not "no kills"', async () => {
+  await assert.rejects(R.collect({ from: min(0), to: min(10), page: () => ({ error: 'pastSeconds is limited to a max of 7 days' }), body: () => null }),
+    /zKillboard: pastSeconds is limited/);
+});
+
+test('bodies that fail are tried once more, and what was searched is reported', async () => {
+  const tries = {};
+  const list = [3, 2, 1].map((id) => ({ killmail_id: id, zkb: { hash: 'h' } }));
+  const got = await R.collect({ from: min(0), to: min(10), page: (p) => (p === 1 ? list : []),
+    body: (e) => {
+      const n = tries[e.killmail_id] = (tries[e.killmail_id] || 0) + 1;
+      if (e.killmail_id === 2 && n === 1) throw new Error('ESI 429');   // fails once, then reads
+      if (e.killmail_id === 3) return null;                              // never reads
+      return km(e.killmail_id, min(e.killmail_id === 1 ? 30 : 5), P(1, 1, 1), [], 1);
+    } });
+  assert.deepStrictEqual(got.kms.map((k) => k.id), [2]);
+  assert.strictEqual(got.listed, 3);
+  assert.strictEqual(got.failed, 1);
+  assert.strictEqual(got.near, min(5));
+});
+
+test('an empty report says what was searched', () => {
+  const a = Object.assign({}, api, { eve: (ms) => 'EVE 12/12 ' + new Date(ms).toISOString().slice(11, 16) });
+  const r = R.build([], {});
+  const win = { from: min(-2), to: min(15) };
+  assert.match(R.report(a, r, { win, got: { listed: 0 } }), /rp\.noList\(EVE 12\/12 19:58 ~ 20:15\)/);
+  assert.match(R.report(a, r, { win, got: { listed: 40, near: min(90) } }), /rp\.noMatch\(40\|EVE 12\/12 19:58 ~ 20:15\) rp\.near\(EVE 12\/12 21:30\)/);
+  assert.match(R.report(a, r, { win, capped: true, got: { listed: 40 } }), /rp\.tooMany/);
 });
 
 test('sides follow the game logs, and with no hint the busiest group starts side 0', () => {

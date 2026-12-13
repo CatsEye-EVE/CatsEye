@@ -14,9 +14,10 @@
   function range(start, end) { return { from: start - 120000, to: end + 300000 }; }
 
   /* zKillboard's list of killmails in a system, newest first, one page at a time. Up to 7 days back the
-     list covers the hours since the fight; older fights read the month (from's month). */
+     list covers the hours since the fight; older fights read the month (from's month). Kills and losses both
+     (no /kills/ modifier), so a fight where only NPCs or no one on the far side shot is still listed. */
   function zkUrl(sys, from, now, page) {
-    var base = 'https://zkillboard.com/api/kills/systemID/' + (+sys) + '/';
+    var base = 'https://zkillboard.com/api/systemID/' + (+sys) + '/';
     var past = Math.ceil((now - from) / 3600000 + 1) * 3600;
     if (past <= WEEK) return base + 'pastSeconds/' + past + '/page/' + page + '/';
     var d = new Date(from);
@@ -39,30 +40,50 @@
      o: {from, to, page(p) -> list of {killmail_id, zkb} (null: can't read), body(entry) -> killmail or null, maxPages}
      Pages are newest first. A page newer than the fight is skipped on its oldest entry alone; inside the
      right page a binary search finds the start, then bodies are read 8 at a time until QUIET in a row are
-     more than SLACK before the fight. -> {kms (oldest first), capped: true when pages ran out first} */
+     more than SLACK before the fight. A page that isn't a list (zKillboard answers errors as {error}) fails the
+     whole read rather than reading as "no kills"; bodies that couldn't be read are tried once more at the end.
+     -> {kms (oldest first), capped: true when pages ran out first, listed: entries seen in the lists,
+         failed: entries whose body couldn't be read, near: time of the killmail closest to the fight (0: none)} */
   function collect(o) {
     var from = o.from, to = o.to, maxP = o.maxPages || 8, out = [], seen = {}, capped = false, cache = {};
+    var listed = {}, bad = {}, near = 0;
+    function read(e) {
+      return Promise.resolve().then(function () { return o.body(e); }).then(null, function () { return null; }).then(function (k) {
+        if (k) { delete bad[e.killmail_id]; if (!near || Math.abs(k.t - (from + to) / 2) < Math.abs(near - (from + to) / 2)) near = k.t; }
+        else bad[e.killmail_id] = e;
+        return k;
+      });
+    }
     function at(e) {
       var k = e && e.killmail_id;
       if (!k) return Promise.resolve(null);
-      return cache[k] || (cache[k] = Promise.resolve().then(function () { return o.body(e); }).then(null, function () { return null; }));
+      return cache[k] || (cache[k] = read(e));
     }
     function keep(k) { if (k && k.t >= from && k.t <= to && !seen[k.id]) { seen[k.id] = 1; out.push(k); } }
     function page(p) {
       if (p > maxP) { capped = true; return Promise.resolve(null); }
       return Promise.resolve().then(function () { return o.page(p); }).then(function (l) {
         if (l == null) { capped = true; return null; }
-        return Array.isArray(l) ? l : [];
+        if (!Array.isArray(l)) throw new Error('zKillboard: ' + ((l && l.error) || 'not a list'));
+        l.forEach(function (e) { if (e && e.killmail_id) listed[e.killmail_id] = 1; });
+        return l;
       });
     }
-    function done() { return { kms: out.sort(function (a, b) { return a.t - b.t || a.id - b.id; }), capped: capped }; }
+    function done() {
+      var again = Object.keys(bad).map(function (k) { return bad[k]; });
+      return again.reduce(function (c, e) { return c.then(function () { return read(e).then(keep); }); }, Promise.resolve()).then(function () {
+        return { kms: out.sort(function (a, b) { return a.t - b.t || a.id - b.id; }), capped: capped,
+          listed: Object.keys(listed).length, failed: Object.keys(bad).length, near: near };
+      });
+    }
     function seek(list, limit) {   // first index at or before limit; -1 when every entry is newer
       var lo = 0, hi = list.length - 1, ans = -1;
       function step() {
         if (lo > hi) return Promise.resolve(ans);
         var mid = (lo + hi) >> 1;
         return at(list[mid]).then(function (k) {
-          if (k && k.t <= limit) { ans = mid; hi = mid - 1; } else lo = mid + 1;
+          if (!k) return lo;   // a body that can't be read says nothing: read on from lo, so no fight kill is skipped
+          if (k.t <= limit) { ans = mid; hi = mid - 1; } else lo = mid + 1;
           return step();
         });
       }
@@ -337,13 +358,23 @@
       { key: 'verdict', html: '<div class="rp-verdict' + (r.win >= 0 ? ' s' + r.win : '') + '"><span class="rp-kicker">' + a.esc(a.t('rp.verdict')) + '</span><b>' + a.esc(n.verdict) + '</b></div>', say: '' }
     ].filter(function (s) { return s.html; });
   }
-  /* the report as one page under the fight; o: {where, start, secs, w, related (url), capped, key} */
+  /* why the report is empty, with what was searched: o.got {listed, failed, near}, o.win {from, to} */
+  function empty(a, o) {
+    var g = o.got || {}, w = o.win, eve = a.eve || a.clock;
+    if (o.capped) return a.t('rp.tooMany');
+    if (!w) return a.t('rp.noKills');
+    var a1 = eve(w.from), a2 = eve(w.to);
+    var span = a1 + ' ~ ' + (a1.slice(0, -5) === a2.slice(0, -5) ? a2.slice(-5) : a2);   // "EVE 10/18 06:33 ~ 06:54"
+    if (!g.listed) return a.t('rp.noList', span);
+    return a.t('rp.noMatch', g.listed, span) + (g.near ? ' ' + a.t('rp.near', eve(g.near)) : '');
+  }
+  /* the report as one page under the fight; o: {where, start, secs, w, related (url), capped, key, got, win} */
   function report(a, r, o) {
-    if (!r.kms.length) return '<div class="rp rp-empty"><p class="note">' + a.esc(a.t(o.capped ? 'rp.tooMany' : 'rp.noKills')) + '</p>' + (o.related ? '<p class="note">' + o.related + '</p>' : '') + '</div>';
+    if (!r.kms.length) return '<div class="rp rp-empty"><p class="note">' + a.esc(empty(a, o)) + '</p>' + (o.related ? '<p class="note">' + o.related + '</p>' : '') + '</div>';
     return '<section class="rp" aria-label="' + a.esc(a.t('rp.title')) + '">' +
       '<div class="rp-bar-top"><h3 class="pv-h">' + a.esc(a.t('rp.title')) + '</h3><button type="button" class="rp-btn rp-play-btn" data-rp-play="' + a.esc(o.key || '') + '">' + a.esc(a.t('rp.play')) + '</button></div>' +
       scenes(a, r, o).map(function (s) { return '<div class="rp-scene rp-' + s.key + '">' + s.html + say(a.esc(s.say)) + '</div>'; }).join('') +
-      '<p class="note rp-src">' + a.esc(a.t('rp.src', r.kms.length)) + (o.capped ? ' ' + a.esc(a.t('rp.capped')) : '') + (o.related ? ' · ' + o.related : '') + '</p></section>';
+      '<p class="note rp-src">' + a.esc(a.t('rp.src', r.kms.length)) + (o.capped ? ' ' + a.esc(a.t('rp.capped')) : '') + (o.got && o.got.failed ? ' ' + a.esc(a.t('rp.unread', o.got.failed)) : '') + (o.related ? ' · ' + o.related : '') + '</p></section>';
   }
 
   // ---------- briefing: the scenes one after another with their subtitles ----------
