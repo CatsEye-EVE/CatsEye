@@ -3820,7 +3820,7 @@
       return { t: (m.t - f.start) / 1000, from: m.dir === 'in' ? m.who : f.listener, to: m.dir === 'in' ? f.listener : m.who, fx: fxName(m.fx) };
     });
     return rep[key] = rep[key] || { o: { key: key, sys: f.sys, start: f.start, end: f.end, secs: f.secs, hold: hold,
-      ships: window.WCPvp.shipsOf([f]),
+      ships: window.WCPvp.shipsOf([f]), fights: [f],
       us: uniqNames([f.listener].concat(f.mates)), usIds: f.charId ? [f.charId] : [], them: uniqNames(f.foes.filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
   }
   function battleRep(b) {
@@ -3829,7 +3829,7 @@
     var hold = (b.tackle || []).map(function (x) { return { t: (x.first - b.start) / 1000, from: x.name, to: x.on[0], fx: fxName(x.fx.scram ? 'scram' : 'point') }; })
       .sort(function (x, y) { return x.t - y.t; }).slice(0, 4);
     return rep[key] = rep[key] || { o: { key: key, sys: b.sys, start: b.start, end: b.end, secs: b.secs, hold: hold, us: uniqNames(us), usIds: (b.charIds || []).slice(),
-      ships: window.WCPvp.shipsOf(b.fights),
+      ships: window.WCPvp.shipsOf(b.fights), fights: b.fights,
       them: uniqNames(b.targets.concat(b.sources).filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
   }
   function repApi() {
@@ -3844,6 +3844,7 @@
     var o = st.o, i = sysOf(o.sys);
     return { key: o.key, where: pvpWhere(o.sys), start: o.start, secs: o.secs, hold: o.hold, capped: st.capped, got: st.got, win: st.win,
       share: st.r && o.sysId ? { save: !isDesktop } : null,
+      r3: st.r && o.sysId && window.HTMLCanvasElement ? { busy: st.r3busy, err: st.r3err } : null,
       w: Math.round(Math.max(320, Math.min(900, pvpApi.w || 640))),
       related: o.sysId ? ext(relatedUrl({ sys: o.sysId, first: o.start }), t('pvp.zkill')) : i >= 0 ? ext(relatedUrl({ sys: S[i].id, first: o.start }), t('pvp.zkill')) : '' };
   }
@@ -3948,6 +3949,7 @@
     (ask.length ? esiPost('/universe/ids', ask).then(null, function () { return {}; }) : Promise.resolve({})).then(function (ids) {
       var byName = {};
       ((ids && ids.characters) || []).forEach(function (c) { byName[String(c.name).toLowerCase()] = c.id; });
+      st.byName = byName;
       var pick = function (names) { return names.map(function (n) { return byName[n.toLowerCase()]; }).filter(Boolean); };
       var hint = { us: pick(o.us).concat(o.usIds || []), them: pick(o.them) }, w = P.range(o.start, o.end), now = Date.now();
       // from the log (or typed) unless a link or an earlier run already settled it
@@ -4084,6 +4086,70 @@
     var st = rep[key];
     if (st && st.r && st.r.kms.length) window.WCPvpReport.play(document, repApi(), st.r, repOpts(st));
   }
+  // ---- 3D replay (app/pvp3d.js, loaded on the first click): wrecks at their killmail coordinates around the
+  // nearest celestial zKillboard names, the fire from the game logs on a time line. Two to three ESI calls a fight.
+  var r3P = null, r3Where = {};
+  function load3d() {
+    return r3P || (r3P = (window.WCPvp3D ? Promise.resolve() : loadScript('app/pvp3d.js')).then(null, function (e) { r3P = null; throw e; }));
+  }
+  function repEsi(path) {
+    return window.WCNet.fetch(ESI_INTEL + path + ESI_DATE).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); });
+  }
+  function repAnchors(sid, kms) {
+    if (!sid || !kms.some(function (k) { return k.v && k.v.pos; })) return Promise.resolve([]);
+    var n = {}, loc = 0;
+    kms.forEach(function (k) { if (k.loc) { n[k.loc] = (n[k.loc] || 0) + 1; if (!loc || n[k.loc] > n[loc]) loc = k.loc; } });
+    var key = sid + ':' + loc;
+    if (r3Where[key]) return r3Where[key];
+    return r3Where[key] = repEsi('/universe/systems/' + sid + '/').then(function (s) {
+      var kind = '';
+      if (loc >= 50000000 && loc < 60000000) kind = 'stargates';
+      else if (loc >= 60000000 && loc < 70000000) kind = 'stations';
+      else if (loc) (s.planets || []).forEach(function (p) {
+        if (p.planet_id === loc) kind = 'planets';
+        else if ((p.moons || []).indexOf(loc) >= 0) kind = 'moons';
+        else if ((p.asteroid_belts || []).indexOf(loc) >= 0) kind = 'asteroid_belts';
+      });
+      // zKillboard's nearest celestial when it gave one; otherwise the gates and stations to pick from
+      var list = kind ? [[kind, loc]] : (s.stargates || []).slice(0, 10).map(function (g) { return ['stargates', g]; })
+        .concat((s.stations || []).slice(0, 8).map(function (g) { return ['stations', g]; }));
+      return Promise.all(list.map(function (x) {
+        return repEsi('/universe/' + x[0] + '/' + x[1] + '/').then(function (b) {
+          return b && b.position ? { id: x[1], kind: x[0], name: b.name, pos: [b.position.x, b.position.y, b.position.z] } : null;
+        }, function () { return null; });
+      })).then(function (a) { return a.filter(Boolean); });
+    }).then(function (a) { if (!a.length) delete r3Where[key]; return a; }, function () { delete r3Where[key]; return []; });
+  }
+  // who shot whom, when and with what, from the fights' own log lines (characters ESI named only)
+  function repFire(st) {
+    var by = st.byName || {}, out = [], W = window.WCPvp;
+    var id = function (nm2) { return by[String(nm2 || '').toLowerCase()]; };
+    (st.o.fights || []).forEach(function (f) {
+      var self = id(f.listener) || f.charId;
+      if (!self) return;
+      (f.events || []).forEach(function (e) {
+        if (e.k !== 'dmg' || !e.who || out.length > 40000) return;
+        var p = W.who(e.who), c = p.player ? id(p.name) : 0;
+        if (!c) return;
+        out.push(e.dir === 'out' ? { t: e.t, from: self, to: c, w: e.w, hit: e.q !== 6 } : { t: e.t, from: c, to: self, w: e.w, hit: e.q !== 6 });
+      });
+    });
+    return out;
+  }
+  function repScene(key) {
+    var st = rep[key];
+    if (!st || !st.r || !st.r.kms.length || st.r3busy) return;
+    st.r3busy = true; st.r3err = ''; renderPvp();
+    Promise.all([load3d(), repAnchors(st.o.sysId, st.r.kms)]).then(function (res) {
+      var r = st.r, pilots = [];
+      [0, 1].forEach(function (s) {
+        r.sides[s].tiles.forEach(function (x) { if (!x.lost && x.c && pilots.length < 300) pilots.push({ c: x.c, side: s, ship: x.ship, shipName: x.shipName }); });
+      });
+      var sc = window.WCPvp3D.scene({ start: st.o.start, end: st.o.end, kms: r.kms, pilots: pilots, anchors: res[1], fire: repFire(st) });
+      st.r3busy = false; renderPvp();
+      window.WCPvp3D.open(document, repApi(), sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs });
+    }).then(null, function () { st.r3busy = false; st.r3err = t('r3.fail'); renderPvp(); });
+  }
   // ---- sharing a report: a link that rebuilds it from zKillboard, or the report as a PNG ----
   function repLink(st) {
     var P = window.WCPvpReport, o = st.o;
@@ -4172,6 +4238,8 @@
       if (sg) { repTypedSys(sg.dataset.rpSysgo); return; }
       if (e.target.closest('[data-rp-sys]')) return;
       if (pl) { repPlay(pl.dataset.rpPlay); return; }
+      var r3 = e.target.closest('[data-rp-3d]');
+      if (r3) { repScene(r3.getAttribute('data-rp-3d')); return; }
       if (sh) { repShare(sh); return; }
       if (e.target.closest('[data-rp-unshare]')) { pvp.shared = ''; renderPvp(); return; }
       var b = e.target.closest('[data-pvp]');

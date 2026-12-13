@@ -191,8 +191,8 @@ jobs:
               return re.sub(r'((?:src|href)="((?:app|data)/[^"?]+))"',
                             lambda m: m.group(1) + ('?v=' + tag[m.group(2)] if m.group(2) in tag else '') + '"', html)
           page = tagged(page)
-          # tags for scripts loaded on demand (system info, market items)
-          lazy = {k: v for k, v in tag.items() if k.startswith('data/') and k.endswith('.js')}
+          # tags for scripts loaded on demand (system info, market items, the 3D fight replay)
+          lazy = {k: v for k, v in tag.items() if (k.startswith('data/') and k.endswith('.js')) or k == 'app/pvp3d.js'}
           page = page.replace('<!-- head -->', '<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>', 1)
           page = csp(page)
           for name in ('map.html', 'index.html'):

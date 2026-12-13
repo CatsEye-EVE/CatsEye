@@ -52,8 +52,11 @@
       if (fb) o.fb = !!x.final_blow;
       return o;
     };
+    var v = p(body.victim), at = body.victim.position;
+    if (at && isFinite(at.x) && isFinite(at.y) && isFinite(at.z)) v.pos = [+at.x, +at.y, +at.z];   // metres in the system (the 3D replay)
     return { id: +body.killmail_id, t: Date.parse(body.killmail_time), sys: body.solar_system_id, isk: Math.round(+((zkb && zkb.totalValue) || 0)),
-      v: p(body.victim), a: (body.attackers || []).map(function (x) { return p(x, true); }) };
+      loc: +((zkb && zkb.locationID) || 0) || 0,
+      v: v, a: (body.attackers || []).map(function (x) { var o = p(x, true); if (x.weapon_type_id) o.w = x.weapon_type_id; return o; }) };
   }
 
   /* the killmails in [from, to] from a list read page by page.
@@ -203,7 +206,7 @@
     kms.forEach(function (k) {
       var vs = sd.side[group(k.v)];
       if (vs == null) return;
-      var km = { id: k.id, t: k.t, isk: k.isk, v: k.v, a: k.a, s: vs };
+      var km = { id: k.id, t: k.t, isk: k.isk, v: k.v, a: k.a, s: vs, loc: k.loc || 0 };
       used.push(km);
       var side = S[vs], pod = isPod(k.v.ship);
       side.isk += k.isk;
@@ -418,7 +421,9 @@
     if (!r.kms.length) return '<div class="rp rp-empty"><p class="note">' + a.esc(empty(a, o)) + '</p>' + (o.related ? '<p class="note">' + o.related + '</p>' : '') + '</div>';
     return '<section class="rp" aria-label="' + a.esc(a.t('rp.title')) + '">' +
       '<div class="rp-bar-top"><h3 class="pv-h">' + a.esc(a.t('rp.title')) + '</h3><div class="rp-acts">' + shareMenu(a, o) +
-      '<button type="button" class="rp-btn rp-play-btn" data-rp-play="' + a.esc(o.key || '') + '">' + a.esc(a.t('rp.play')) + '</button></div></div>' +
+      '<button type="button" class="rp-btn rp-play-btn" data-rp-play="' + a.esc(o.key || '') + '">' + a.esc(a.t('rp.play')) + '</button>' +
+      (o.r3 ? '<button type="button" class="rp-btn rp-3d-btn" data-rp-3d="' + a.esc(o.key || '') + '"' + (o.r3.busy ? ' disabled' : '') + '>' + a.esc(a.t(o.r3.busy ? 'r3.loading' : 'r3.open')) + '</button>' : '') +
+      '</div></div>' + (o.r3 && o.r3.err ? '<p class="note rp-3d-err">' + a.esc(o.r3.err) + '</p>' : '') +
       scenes(a, r, o).map(function (s) { return '<div class="rp-scene rp-' + s.key + '">' + s.html + say(a.esc(s.say)) + '</div>'; }).join('') +
       '<p class="note rp-src">' + a.esc(a.t('rp.src', r.kms.length)) + (o.capped ? ' ' + a.esc(a.t('rp.capped')) : '') + (o.got && o.got.failed ? ' ' + a.esc(a.t('rp.unread', o.got.failed)) : '') + (o.related ? ' · ' + o.related : '') + '</p></section>';
   }

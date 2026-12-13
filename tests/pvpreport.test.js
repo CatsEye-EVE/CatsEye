@@ -33,7 +33,12 @@ test('the zKillboard list: hours back while within a week, else the fight\'s mon
 test('a killmail from ESI and zKillboard', () => {
   const k = R.norm({ killmail_id: 9, killmail_time: '2026-12-12T20:00:00Z', solar_system_id: 1,
     victim: { character_id: 5, corporation_id: 6, ship_type_id: 7 }, attackers: [{ character_id: 8, alliance_id: 3, final_blow: true }] }, { totalValue: 1.5e6 });
-  assert.deepStrictEqual(k, { id: 9, t: T0, sys: 1, isk: 1500000, v: { c: 5, co: 6, al: 0, ship: 7 }, a: [{ c: 8, co: 0, al: 3, ship: 0, fb: true }] });
+  assert.deepStrictEqual(k, { id: 9, t: T0, sys: 1, isk: 1500000, loc: 0, v: { c: 5, co: 6, al: 0, ship: 7 }, a: [{ c: 8, co: 0, al: 3, ship: 0, fb: true }] });
+  const p = R.norm({ killmail_id: 9, killmail_time: '2026-12-12T20:00:00Z', solar_system_id: 1,
+    victim: { character_id: 5, ship_type_id: 7, position: { x: 1.5, y: -2, z: 3e9 } }, attackers: [{ character_id: 8, weapon_type_id: 2488 }] }, { totalValue: 1, locationID: 50000001 });
+  assert.deepStrictEqual(p.v.pos, [1.5, -2, 3e9], 'where the victim died, for the 3D replay');
+  assert.strictEqual(p.a[0].w, 2488);
+  assert.strictEqual(p.loc, 50000001);
   assert.strictEqual(R.norm({}, null), null);
 });
 

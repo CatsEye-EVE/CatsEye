@@ -30,6 +30,7 @@ on:
       - 'app/pvplog.js'
       - 'app/pvpview.js'
       - 'app/pvpreport.js'
+      - 'app/pvp3d.js'
       - 'app/sso.js'
       - 'app/assets.js'
       - 'app/util.js'
