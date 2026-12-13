@@ -34,6 +34,11 @@ on:
   # The same times are also dispatched from outside through the REST API, since GitHub can skip
   # schedules for long stretches; both count as timed runs below.
   workflow_dispatch:
+  # New ship sprite sheets (ships.yml) go on the site right away instead of waiting for the next timed run.
+  workflow_run:
+    workflows: ["Ship sprites"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
