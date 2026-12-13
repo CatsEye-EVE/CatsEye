@@ -1051,10 +1051,12 @@
   // ---------- the controls card in the side panel ----------
   // a row is [keys, what it does]; a key is an i18n key or the key's own name. 'mod' is Ctrl, or Cmd on a Mac.
   var CTL = {
-    mouse: [[['ch.kClick'], 'ch.cOpen'], [['ch.kDragName'], 'ch.cLink'], [['ch.kDragBox'], 'ch.cMoveOne'], [['ch.kDrag'], 'ch.cPan'], [['ch.kShift', 'ch.kDrag'], 'ch.cBox'], [['mod', 'ch.kDrag'], 'ch.cBoxAdd'],
-      [['ch.kRight'], 'ch.cMenu'], [['ch.kRightEmpty'], 'ch.cBoardMenu'], [['ch.kCtrl', 'ch.kWheel'], 'ch.cZoom'],
+    mouse: [[['ch.kClick'], 'ch.cOpen'], [['ch.kDragName'], 'ch.cLink'], [['ch.kDragBox'], 'ch.cMoveOne'], [['ch.kDrag'], 'ch.cPan'],
+      [['ch.kRight'], 'ch.cMenu'], [['ch.kCtrl', 'ch.kWheel'], 'ch.cZoom']],
+    mouseMore: [[['ch.kShift', 'ch.kDrag'], 'ch.cBox'], [['mod', 'ch.kDrag'], 'ch.cBoxAdd'], [['ch.kRightEmpty'], 'ch.cBoardMenu'],
       [['ch.kDel'], 'ch.cDel'], [['mod', 'Z'], 'ch.undo'], [['mod', 'A'], 'ch.cAll']],
-    touch: [[['ch.kTap'], 'ch.cOpen'], [['ch.kDragName'], 'ch.cLink'], [['ch.kDragBox'], 'ch.cMoveOne'], [['ch.kDrag'], 'ch.cPan'], [['ch.kHold'], 'ch.cMenu'], [['ch.kHoldDrag'], 'ch.cBox'], [['ch.kPinch'], 'ch.cZoom']],
+    touch: [[['ch.kTap'], 'ch.cOpen'], [['ch.kDragName'], 'ch.cLink'], [['ch.kDragBox'], 'ch.cMoveOne'], [['ch.kDrag'], 'ch.cPan'], [['ch.kHold'], 'ch.cMenu'], [['ch.kPinch'], 'ch.cZoom']],
+    touchMore: [[['ch.kHoldDrag'], 'ch.cBox']],
     multi: [[['ch.kDragSys'], 'ch.cMove'], [['ch.kShift', 'ch.kClick'], 'ch.cToggle'], [['ch.kDel'], 'ch.cDel'], [['ch.kRightEmpty'], 'ch.cDel'], [['mod', 'Z'], 'ch.undo'], [['Esc'], 'ch.unpick']],
     multiTouch: [[['ch.kDragSys'], 'ch.cMove']]
   };
@@ -1069,10 +1071,15 @@
     return /mac/i.test(p) && !/iphone|ipad/i.test(p);
   }
   function ctlHtml(kind, title) {
-    var t = api.t, touch = touchOnly(), rows = ctlRows(touch ? (kind === 'multi' ? 'multiTouch' : 'touch') : kind, onMac(), t);
-    return '<section class="ch-ctl" aria-label="' + esc(t('ch.ctl')) + '">' + (title ? '<h4>' + esc(t('ch.ctl')) + '</h4>' : '') + '<ul>' + rows.map(function (r) {
-      return '<li><span class="ch-keys">' + r.keys.map(function (k) { return '<span class="ch-k">' + esc(k) + '</span>'; }).join('<i>+</i>') + '</span><span>' + esc(r.what) + '</span></li>';
-    }).join('') + '</ul></section>';
+    var t = api.t, touch = touchOnly(), k = touch ? (kind === 'multi' ? 'multiTouch' : 'touch') : kind, mac = onMac();
+    var li = function (rows) {
+      return '<ul>' + rows.map(function (r) {
+        return '<li><span class="ch-keys">' + r.keys.map(function (x) { return '<span class="ch-k">' + esc(x) + '</span>'; }).join('<i>+</i>') + '</span><span>' + esc(r.what) + '</span></li>';
+      }).join('') + '</ul>';
+    };
+    var more = ctlRows(k + 'More', mac, t);
+    return '<section class="ch-ctl" aria-label="' + esc(t('ch.ctl')) + '">' + (title ? '<h4>' + esc(t('ch.ctl')) + '</h4>' : '') + li(ctlRows(k, mac, t)) +
+      (more.length ? '<details class="ch-more"><summary>' + esc(t('ch.ctlMore')) + '</summary>' + li(more) + '</details>' : '') + '</section>';
   }
   function renderSide() {
     var el = $('chSide'), t = api.t, focus = document.activeElement && document.activeElement.id;
