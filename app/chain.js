@@ -407,12 +407,18 @@
     var w = whInfo(id);
     if (!w || w.e < 0 || !(w.c >= 1 && w.c <= 6) || !wh.x || !wh.x[w.e]) return [];
     var li = Math.max(0, LANGS.indexOf(api.lang()));
-    return wh.x[w.e].map(function (r) { var l = wh.xl[r[0]] || []; return [l[li] || l[1] || '', r[1][w.c - 1]]; }).filter(function (r) { return r[1] != null; });
+    var R = root.WCWhRef;
+    return wh.x[w.e].map(function (r) {
+      var l = wh.xl[r[0]] || [], v = r[1][w.c - 1];
+      var f = R && R.fxName ? R.fxName(l, v, li, api.t) : { n: l[li] || l[1] || '', k: '' };
+      return [f.n, v, f.k];
+    }).filter(function (r) { return r[1] != null; });
   }
+  // the same words as the wormhole reference page: our own short name, then bonus or penalty from the sign
   function fxTable(id) {
     var rows = fxRows(id);
     return rows.length ? '<table class="ch-fxt">' + rows.map(function (r) {
-      return '<tr><td>' + esc(r[0]) + '</td><td>' + (r[1] > 0 ? '+' : '') + r[1] + '%</td></tr>';
+      return '<tr class="wr-' + (r[2] || 'na') + '"><td>' + esc(r[0]) + (r[2] ? ' <b class="wr-k">' + esc(api.t('wr.' + r[2])) + '</b>' : '') + '</td><td>' + (r[1] > 0 ? '+' : '') + r[1] + '%</td></tr>';
     }).join('') + '</table>' : '';
   }
   function fxTip(id) {

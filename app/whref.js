@@ -76,6 +76,30 @@
     });
     return { types: list, byCode: types, cells: cells, statics: statics, drifters: drifters };
   }
+  // effect rows by CCP's English attribute name: our own short name (wr.fx.*) and whether a rise helps the ship (1) or
+  // hurts it (-1). CCP's names say "bonus" or "multiplier" whatever the sign, and one attribute can help in one
+  // effect and hurt in another (targeting range: Magnetar down, Black Hole up), so the word comes from the sign.
+  var FXN = {
+    'Targeting Range Bonus': ['range', 1], 'Tracking Speed Multiplier': ['track', 1], 'Damage multiplier multiplier': ['dmg', 1],
+    'Explosion radius multiplier': ['expRad', -1], 'Target painter effectiveness multiplier': ['tp', 1], 'Inertia Modifier': ['inertia', -1],
+    'Missile velocity multiplier': ['misVel', 1], 'Maximum velocity multiplier': ['maxVel', 1], 'Explosion Velocity Multiplier': ['expVel', 1],
+    'Stasis Webifier strength multiplier': ['web', 1], 'Heat damage multiplier': ['heat', -1], 'Overload bonus multiplier': ['overload', 1],
+    'Smart bomb range multiplier': ['sbRange', 1], 'Smart bomb damage multiplier': ['sbDmg', 1], 'Shield Hitpoint Bonus': ['shHp', 1],
+    'Signature Penalty': ['sig', -1], 'Armor Damage Resistance': ['armRes', 1], 'Capacitor recharge multiplier': ['capRe', -1],
+    'Energy warfare modifier': ['ewar', 1], 'Armor Hitpoint Bonus': ['armHp', 1], 'Shield Resistance': ['shRes', 1],
+    'Small weapon damage multiplier': ['smallDmg', 1], 'Repair amount multiplier': ['rep', 1], 'Shield repair multiplier': ['shRep', 1],
+    'Shield transfer amount multiplier': ['shTr', 1], 'Remote repair amount multiplier': ['rrep', 1], 'Capacitor capacity multiplier': ['capCap', 1],
+    'Energy Transfer Amount': ['capTr', 1]
+  };
+  // one effect row's name and its kind: {n: name, k: 'good' | 'bad' | ''}; l is the data/wh.js label row, v a value
+  // of the row (every class moves the same way), L the language index, tr the page's text function
+  function fxName(l, v, L, tr) {
+    l = l || [];
+    var f = FXN[l[1]];
+    var own = f && tr ? tr('wr.fx.' + f[0]) : '';
+    var n = own && own !== 'wr.fx.' + f[0] ? own : (l[L] || l[1] || '');
+    return { n: n, k: f && v ? (v * f[1] > 0 ? 'good' : 'bad') : '' };
+  }
   // effects: [{id, name index, rows: [[label index, [C1..C6]]], extra: [[class, strength class]]}]
   function effects(W) {
     var extra = {};
@@ -164,7 +188,7 @@
     $('wrTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-wrtab]'); if (b) go(b.dataset.wrtab); });
     $('wrOut').addEventListener('click', function (e) {
       var p = e.target.closest('[data-wrpick]');
-      if (p) { pick = +p.dataset.wrpick === pick ? 0 : +p.dataset.wrpick; api.save('whrefPick', pick); render(); return; }
+      if (p) { pick = +p.dataset.wrpick || 0; api.save('whrefPick', pick); render(); return; }
       var c = e.target.closest('[data-wrcode]');
       if (c) { q = c.dataset.wrcode; go('list'); return; }
       var s = e.target.closest('[data-wrsort]');
@@ -199,45 +223,64 @@
     else renderJump();
   }
   function sign(v) { return v == null ? '' : (v > 0 ? '+' : '') + v + '%'; }
+  // one class picked: each effect as a short list of that class's numbers; none: the C1-C6 table of every effect
   function renderFx() {
     var L = li();
-    var picks = [1, 2, 3, 4, 5, 6, 13, 14];
+    var picks = [0, 1, 2, 3, 4, 5, 6, 13, 14];
     var h = '<div class="wr-pick" role="group" aria-label="' + esc(t('wr.pick')) + '"><span>' + esc(t('wr.pick')) + '</span>' + picks.map(function (c) {
+      if (!c) return '<button type="button" data-wrpick="0" aria-pressed="' + (!pick) + '" class="wr-all">' + esc(t('wr.all')) + '</button>';
       var b = badge(c);
       return '<button type="button" data-wrpick="' + c + '" aria-pressed="' + (pick === c) + '" class="ch-cls ch-' + b[0] + '">' + esc(c === 14 ? t('wr.drift') : b[1]) + '</button>';
-    }).join('') + '</div><div class="wr-fx">';
+    }).join('') + '</div>';
+    if (!pick) h += '<p class="note">' + esc(t('wr.pickHint')) + '</p>';
+    h += '<div class="wr-fx' + (pick ? ' wr-fx1' : '') + '">';
+    var shown = 0;
     FX.forEach(function (f) {
       var name = W.e[f.i][1 + L] || W.e[f.i][2];
-      var extra = f.extra;
-      var cols = [1, 2, 3, 4, 5, 6].map(function (c) { return [c, c]; }).concat(extra);
-      var on = function (c) { return pick && (pick === c || (pick === 14 && c >= 14 && c <= 18)); };
-      h += '<section class="wr-fxc"><table class="ds-t wr-t"><thead><tr><th class="wr-fxn"><i class="ch-fx fx-' + f.id + '"></i> ' + esc(name) + '</th>' + cols.map(function (x) {
-        var c = x[0], b = badge(c);
-        return '<th class="num' + (on(c) ? ' wr-on' : '') + '"' + (c >= 14 ? ' title="' + esc(sysName(drifterSys(c))) + '"' : '') + '><span class="ch-cls ch-' + b[0] + '">' + esc(c >= 14 ? 'C' + c : b[1]) + '</span></th>';
+      var head = '<i class="ch-fx fx-' + f.id + '"></i> ' + esc(name);
+      var row = function (r, v) { return fxName(W.xl[r[0]], v, L, t); };
+      var label = function (fn) { return esc(fn.n) + (fn.k ? ' <b class="wr-k">' + esc(t('wr.' + fn.k)) + '</b>' : ''); };
+      if (pick) {
+        // C13 has C6 strength and the Drifter systems C2; an effect no system of the class has is left out
+        var at = pick >= 1 && pick <= 6 ? pick : 0;
+        f.extra.forEach(function (x) { if (pick === x[0] || (pick === 14 && x[0] >= 14 && x[0] <= 18)) at = x[1]; });
+        if (!at) return;
+        shown++;
+        h += '<section class="wr-fxc"><h3 class="wr-fxh">' + head + '</h3><dl class="wr-fxd">' + f.rows.map(function (r) {
+          var v = r[1][at - 1], fn = row(r, v);
+          return v == null ? '' : '<div class="wr-' + (fn.k || 'na') + '"><dt>' + label(fn) + '</dt><dd>' + esc(sign(v)) + '</dd></div>';
+        }).join('') + '</dl></section>';
+        return;
+      }
+      shown++;
+      var also = [];
+      f.extra.forEach(function (x) { var k = x[0] === 13 ? 'wr.alsoC13' : 'wr.alsoDrift'; if (also.indexOf(k) < 0) also.push(k); });
+      h += '<section class="wr-fxc"><table class="ds-t wr-t wr-fxt"><thead><tr><th class="wr-fxn">' + head + '</th>' + [1, 2, 3, 4, 5, 6].map(function (c) {
+        var b = badge(c);
+        return '<th class="num"><span class="ch-cls ch-' + b[0] + '">' + esc(b[1]) + '</span></th>';
       }).join('') + '</tr></thead><tbody>' + f.rows.map(function (r) {
-        var l = W.xl[r[0]] || [];
-        return '<tr><td>' + esc(l[L] || l[1] || '') + '</td>' + cols.map(function (x) {
-          return '<td class="num' + (on(x[0]) ? ' wr-on' : '') + '">' + esc(sign(r[1][x[1] - 1])) + '</td>';
+        var fn = row(r, r[1].filter(function (x) { return x; })[0]);
+        return '<tr class="wr-' + (fn.k || 'na') + '"><td class="wr-fxl">' + label(fn) + '</td>' + [1, 2, 3, 4, 5, 6].map(function (c) {
+          return '<td class="num">' + esc(sign(r[1][c - 1])) + '</td>';
         }).join('') + '</tr>';
-      }).join('') + '</tbody></table></section>';
+      }).join('') + '</tbody></table>' + (also.length ? '<p class="wr-also">' + also.map(function (k) { return esc(t(k)); }).join(' · ') + '</p>' : '') + '</section>';
     });
-    h += '</div><p class="note">' + esc(t('wr.fxNote')) + '</p>';
+    h += '</div>' + (pick && !shown ? '<p class="note">' + esc(t('wr.pickNone')) + '</p>' : '') + '<p class="note">' + esc(t('wr.fxNote')) + '</p>';
     $('wrOut').innerHTML = h;
   }
-  function drifterSys(c) { var r = W.s.filter(function (x) { return x[2] === c; })[0]; return r ? 31000000 + r[0] : 0; }
   function codeBtn(code, from) {
     var o = M.byCode[code], st = from && M.statics[from] && M.statics[from][code];
     return '<button type="button" class="wr-code' + (st ? ' wr-st' : '') + '" data-wrcode="' + esc(code) + '" title="' + esc(code + ' → ' + clsName(o.to) + (st ? ' · ' + t('wr.col.stat') : '')) + '">' + esc(code) + '</button>';
   }
   function renderSt() {
-    var h = '<div class="wr-scroll"><table class="ds-t wr-t wr-st-t"><thead><tr><th>' + esc(t('wr.from') + ' \\ ' + t('wr.to')) + '</th>' + TO.map(function (c) {
-      return '<th>' + cls(c) + '</th>';
-    }).join('') + '</tr></thead><tbody>' + FROM.filter(function (f) { return M.cells[f]; }).map(function (f) {
+    // one line per class the hole opens in, with the classes it leads to after it: it wraps instead of scrolling sideways
+    var h = '<p class="note">' + esc(t('wr.stLine')) + '</p><div class="wr-sg" role="list">' + FROM.filter(function (f) { return M.cells[f]; }).map(function (f) {
       var row = M.cells[f];
-      return '<tr><th>' + (f === 0 ? '<span class="ch-cls ch-unk" title="' + esc(t('wr.unknown')) + '">?</span>' : cls(f)) + '</th>' + TO.map(function (c) {
-        return '<td>' + (row[c] || []).sort().map(function (code) { return codeBtn(code, f); }).join(' ') + '</td>';
-      }).join('') + '</tr>';
-    }).join('') + '</tbody></table></div><p class="note">' + esc(t('wr.stNote')) + '</p>';
+      return '<div class="wr-sr" role="listitem"><div class="wr-sf">' + (f === 0 ? '<span class="ch-cls ch-unk" title="' + esc(t('wr.unknown')) + '">?</span>' : cls(f)) +
+        '<span class="wr-arr" aria-hidden="true">→</span></div><div class="wr-sto">' + TO.filter(function (c) { return (row[c] || []).length; }).map(function (c) {
+          return '<span class="wr-sd">' + cls(c) + ' ' + row[c].sort().map(function (code) { return codeBtn(code, f); }).join(' ') + '</span>';
+        }).join('') + '</div></div>';
+    }).join('') + '</div><p class="note">' + esc(t('wr.stNote')) + '</p>';
     if (M.drifters.length) {
       h += '<h3 class="gk-h">' + esc(t('wr.driftH')) + '</h3><table class="ds-t wr-t wr-drift"><thead><tr><th>' + esc(t('wr.system')) + '</th><th>' + esc(t('wr.col.code')) + '</th></tr></thead><tbody>' +
         M.drifters.map(function (d) {
@@ -256,10 +299,12 @@
       return '<th class="' + x[2] + '" aria-sort="' + (on ? sortDir > 0 ? 'ascending' : 'descending' : 'none') + '"><button type="button" class="wr-sort" data-wrsort="' + x[0] + '">' + esc(t(x[1])) +
         (on ? (sortDir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
     }).join('') + '</tr></thead><tbody>' + rows.map(function (o) {
-      return '<tr><td><b>' + esc(o.code) + '</b></td><td>' + (o.from.length ? o.from.map(cls).join(' ') : '<span class="ch-dim">?</span>') + '</td><td>' + cls(o.to) + '</td>' +
-        '<td title="' + esc(o.size ? t('wr.size.' + o.size) : '') + '">' + esc(o.size) + '</td><td>' + (o.stat ? '✓' : '') + '</td>' +
-        '<td class="num">' + tons(o.mass) + '</td><td class="num">' + tons(o.jump) + '</td><td class="num">' + (o.regen ? tons(o.regen) : '') + '</td>' +
-        '<td class="num">' + (o.life ? nf(o.life, 1) + ' h' : '') + '</td></tr>';
+      var l = function (k) { return ' data-l="' + esc(t(k)) + '"'; };
+      return '<tr><td class="wr-lc"><b>' + esc(o.code) + '</b></td><td class="wr-lf">' + (o.from.length ? o.from.map(cls).join(' ') : '<span class="ch-dim">?</span>') + '</td>' +
+        '<td class="wr-lt">' + cls(o.to) + '</td><td class="wr-ls" title="' + esc(o.size ? t('wr.size.' + o.size) : '') + '">' + esc(o.size) + '</td>' +
+        '<td class="wr-lst">' + (o.stat ? '<span title="' + esc(t('wr.col.stat')) + '">✓<i class="wr-lsn"> ' + esc(t('wr.col.stat')) + '</i></span>' : '') + '</td>' +
+        '<td class="num"' + l('wr.col.total') + '>' + tons(o.mass) + '</td><td class="num"' + l('wr.col.jump') + '>' + tons(o.jump) + '</td><td class="num"' + l('wr.col.regen') + '>' + (o.regen ? tons(o.regen) : '') + '</td>' +
+        '<td class="num"' + l('wr.col.life') + '>' + (o.life ? nf(o.life, 1) + ' h' : '') + '</td></tr>';
     }).join('') + '</tbody></table>';
     var count = '<span class="note" id="wrCount">' + esc(t('wr.count', rows.length)) + '</span>';
     if (keepInput && $('wrList')) { $('wrList').innerHTML = table; $('wrCount').outerHTML = count; return; }
@@ -272,8 +317,9 @@
     var span = function (r) { return km(r[0]) + ' ~ ' + km(r[1]); };
     var h = '<table class="ds-t wr-t wr-jump"><thead><tr><th>' + esc(t('wr.col.ship')) + '</th><th class="num">' + esc(t('wr.col.mass')) + '</th><th class="num">' + esc(t('wr.col.base')) + '</th>' +
       '<th class="num">' + esc(t('wr.col.fresh')) + '</th><th class="num">' + esc(t('wr.col.crit')) + '</th></tr></thead><tbody>' + JUMP.map(function (r) {
-        return '<tr><td>' + esc(t('wr.ship.' + r[0])) + '</td><td class="num">' + nf(r[1]) + ' t</td><td class="num">' + km(r[2]) + '</td>' +
-          '<td class="num">' + span(toRange(r[2], DEV_FRESH)) + '</td><td class="num">' + span(toRange(r[2], DEV_CRIT)) + '</td></tr>';
+        var l = function (k) { return ' data-l="' + esc(t(k)) + '"'; };
+        return '<tr><td class="wr-jn">' + esc(t('wr.ship.' + r[0])) + '</td><td class="num"' + l('wr.col.mass') + '>' + nf(r[1]) + ' t</td><td class="num"' + l('wr.col.base') + '>' + km(r[2]) + '</td>' +
+          '<td class="num"' + l('wr.col.fresh') + '>' + span(toRange(r[2], DEV_FRESH)) + '</td><td class="num"' + l('wr.col.crit') + '>' + span(toRange(r[2], DEV_CRIT)) + '</td></tr>';
       }).join('') + '</tbody></table><p class="note">' + esc(t('wr.jumpSub')) + '</p><ul class="wr-notes">' +
       ['wr.jump1', 'wr.jump2', 'wr.jump3', 'wr.jump4'].map(function (k) { return '<li>' + esc(t(k)) + '</li>'; }).join('') + '</ul>' +
       '<p class="note">' + esc(t('wr.jumpSrc')) + ' <a href="https://www.eveonline.com/news/view/into-the-known-unknowns" target="_blank" rel="noopener">eveonline.com</a></p>';
@@ -295,7 +341,7 @@
     if (built) go(k); else tab = k;
   }
 
-  root.WCWhRef = { mount: mount, setLang: setLang, show: show, open: open, model: model, effects: effects, sizeOf: sizeOf, toRange: toRange,
+  root.WCWhRef = { mount: mount, setLang: setLang, show: show, open: open, model: model, effects: effects, fxName: fxName, FXN: FXN, sizeOf: sizeOf, toRange: toRange,
     matches: matches, sorted: sorted, SRC: SRC, JUMP: JUMP };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCWhRef;
 })(typeof window !== 'undefined' ? window : globalThis);
