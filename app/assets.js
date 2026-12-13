@@ -135,6 +135,11 @@
   }
   // what went wrong, short: "ESI 503", "timeout"
   function why(e) { return e && e.status ? 'ESI ' + e.status : String((e && e.message) || e || '').slice(0, 40); }
+  // A read that failed for a character whose token carries the scope. A 403 here is not a missing scope (charState
+  // checks that before any read, and a token older than the scopes on file is renewed first): calling it "needs access"
+  // sent people to log in again and again for nothing, so it is an error with ESI's own words
+  function failState(e) { return e && e.message === 'login' ? 'bad' : 'err'; }
+  function failWhy(e) { return e && e.status === 403 && e.detail ? why(e) + ': ' + String(e.detail).slice(0, 60) : why(e); }
 
   function loadPrices() {
     if (prices && Date.now() - pricesAt < PRICE_TTL) return Promise.resolve(prices);
@@ -267,7 +272,7 @@
           var ord = A.has(ORD_SCOPE, c.id) ? A.esi('/characters/' + c.id + '/orders/', { char: c.id })
             .then(function (r) { return Array.isArray(r.body) ? r.body : []; }, function () { return []; }) : Promise.resolve([]);
           return Promise.all([pages(A, '/characters/' + c.id + '/assets/', c.id, 'assets'), ord]).then(function (x) { return { c: c, state: 'ok', rows: x[0], orders: x[1] }; },
-            function (e) { return { c: c, state: e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err', why: why(e) }; });
+            function (e) { return { c: c, state: failState(e), why: failWhy(e) }; });
         };
       }), 2).then(function (res) {
         var g = gather(res, pre[1]), next = 0;
@@ -294,7 +299,7 @@
         if (ch.state !== 'ok') return ch;
         return Promise.all([again(A, '/characters/' + c.id + '/wallet/', c.id), again(A, '/characters/' + c.id + '/wallet/transactions/', c.id)])
           .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; return ch; },
-            function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; ch.why = why(e); return ch; });
+            function (e) { ch.state = failState(e); ch.why = failWhy(e); return ch; });
       };
     }), 2).then(function (chars) {
       var tx = [];
@@ -337,7 +342,7 @@
         var ch = { id: c.id, name: c.name, state: charState(A, c, CON_SCOPE), n: 0 };
         if (ch.state !== 'ok') return ch;
         return pages(A, '/characters/' + c.id + '/contracts/', c.id, 'contracts').then(function (rows) { ch.rows = rows; ch.missed = rows.missed; ch.missWhy = rows.why; ch.missDetail = rows.detail; ch.pages = rows.pages; return ch; },
-          function (e) { ch.state = e && e.status === 403 ? 'scope' : e && e.message === 'login' ? 'bad' : 'err'; ch.why = why(e); return ch; });
+          function (e) { ch.state = failState(e); ch.why = failWhy(e); return ch; });
       };
     }), 2).then(function (chars) {
       var by = {}, list = [], need = {};

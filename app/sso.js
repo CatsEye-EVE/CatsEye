@@ -158,7 +158,13 @@
     if (!c || !c.rt || c.bad) return Promise.reject(new Error('login'));
     var used = c.rt;
     var p = refreshing[id] = post('token', { grant_type: 'refresh_token', refresh_token: used, client_id: CLIENT_ID })
-      .then(function (j) { take(j); return tok[id].at; }, function (e) {
+      .then(function (j) {
+        // a login in another tab (or window) while this refresh ran gave the character more scopes: the answer to the
+        // old refresh token must not overwrite it. Refresh again with the newer one
+        var now = charOf(id);
+        if (now && now.rt && now.rt !== used && !covers(scopesOf(j), now.scp)) { delete refreshing[id]; return refresh(id); }
+        take(j); return tok[id].at;
+      }, function (e) {
         var now = charOf(id);
         if (now && now.rt && now.rt !== used) { delete refreshing[id]; return refresh(id); }   // another tab refreshed first
         if (e.status === 400 || e.status === 401) {
@@ -178,7 +184,18 @@
     delete tok[id];
     return refresh(id);
   }
+  // scopes of a token answer, [] when it cannot be read
+  function scopesOf(j) { try { return claims(j.access_token).scp; } catch (e) { return []; } }
+  function covers(have, want) { return [].concat(want || []).every(function (s) { return (have || []).indexOf(s) >= 0; }); }
+  // the access token in memory came before a login that granted more scopes (another tab logged in again, or a
+  // refresh there kept them): it cannot read what the new scopes allow, so it is dropped and a new one asked for
+  function stale(id) {
+    var x = tok[id], c = charOf(id);
+    if (x && c && !c.bad && !covers(x.scp, c.scp)) { delete tok[id]; return true; }
+    return false;
+  }
   function token(id) {
+    stale(id);
     var x = tok[id];
     if (x && x.exp - FRESH_MS > Date.now()) return Promise.resolve(x.at);
     return refresh(id);
@@ -281,9 +298,11 @@
     write(v); emit();
   }
   // whether a character's token carries a scope (known after a login or a token refresh)
+  // The stored scopes come first: a login in another tab writes them there, and the token in memory is renewed with
+  // them on its next use (stale())
   function has(scope, id) {
     id = id || read().cur;
-    var x = tok[id], c = charOf(id), l = x ? x.scp : c && c.scp;
+    var x = tok[id], c = charOf(id), l = (c && c.scp) || (x && x.scp);
     return !!(l && l.indexOf(scope) >= 0);
   }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
