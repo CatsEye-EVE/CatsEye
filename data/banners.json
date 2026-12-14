@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.15.8",
+   "id": "patch-3.15.9",
    "title": {
-    "ko": "Cat's Eye 3.15.8 · 전투 리포트 불러오는 화면",
-    "en": "Cat's Eye 3.15.8 · Fight report loading screen",
-    "ru": "Cat's Eye 3.15.8 · Экран загрузки отчёта о бое",
-    "ja": "Cat's Eye 3.15.8 · 戦闘レポートの読み込み画面",
-    "de": "Cat's Eye 3.15.8 · Ladeanzeige für Kampfberichte",
-    "es": "Cat's Eye 3.15.8 · Pantalla de carga del informe de combate",
-    "fr": "Cat's Eye 3.15.8 · Écran de chargement du rapport de combat"
+    "ko": "Cat's Eye 3.15.9 · 데스크톱 앱 빨리 켜기",
+    "en": "Cat's Eye 3.15.9 · Faster desktop start",
+    "ru": "Cat's Eye 3.15.9 · Быстрый запуск приложения",
+    "ja": "Cat's Eye 3.15.9 · デスクトップ版の起動を高速化",
+    "de": "Cat's Eye 3.15.9 · Schnellerer Start der Desktop-App",
+    "es": "Cat's Eye 3.15.9 · La app de escritorio arranca más rápido",
+    "fr": "Cat's Eye 3.15.9 · Démarrage plus rapide de l’app de bureau"
    },
    "text": {
-    "ko": "· 전투 리포트를 불러오는 동안 화면 가운데에 큰 진행 표시가 떠요\n· 어느 전투인지, 지금 어떤 단계인지, 킬메일을 몇 건 읽었는지 보여 줘요",
-    "en": "· A large progress box now shows while a fight report loads\n· It shows which fight it is, the current step and how many killmails have been read",
-    "ru": "· Пока загружается отчёт о бое, в центре экрана видно крупное окно прогресса\n· В нём видно, какой это бой, текущий шаг и сколько киллмейлов прочитано",
-    "ja": "· 戦闘レポートの読み込み中、画面中央に大きな進行表示が出ます\n· どの戦闘か、今どの段階か、キルメールを何件読んだかを表示します",
-    "de": "· Während ein Kampfbericht lädt, erscheint eine große Fortschrittsanzeige in der Mitte\n· Sie zeigt, welcher Kampf es ist, den aktuellen Schritt und wie viele Killmails gelesen wurden",
-    "es": "· Mientras carga un informe de combate aparece un indicador grande en el centro\n· Muestra qué combate es, el paso actual y cuántos killmails se han leído",
-    "fr": "· Pendant le chargement d’un rapport de combat, un grand indicateur s’affiche au centre\n· Il montre de quel combat il s’agit, l’étape en cours et le nombre de killmails lus"
+    "ko": "· 데스크톱 앱이 켤 때마다 킬메일 90일치를 다시 세던 걸 하루 한 번만 해서 훨씬 빨리 켜져요\n· 설치 파일 크기도 조금 줄었어요",
+    "en": "· The desktop app no longer recounts 90 days of killmails on every start, only once a day, so it opens much faster\n· The installers are a little smaller too",
+    "ru": "· Приложение больше не пересчитывает 90 дней киллмейлов при каждом запуске, только раз в день, поэтому открывается намного быстрее\n· Установщики стали немного меньше",
+    "ja": "· 起動のたびに90日分のキルメールを数え直すのをやめ、1日1回だけにしたので大幅に速く起動します\n· インストーラーも少し小さくなりました",
+    "de": "· Die Desktop-App zählt nicht mehr bei jedem Start 90 Tage Killmails neu, nur einmal am Tag, und startet dadurch viel schneller\n· Die Installer sind auch etwas kleiner",
+    "es": "· La app de escritorio ya no recuenta 90 días de killmails en cada arranque, solo una vez al día, así que abre mucho más rápido\n· Los instaladores también son algo más pequeños",
+    "fr": "· L’app de bureau ne recompte plus 90 jours de killmails à chaque démarrage, une seule fois par jour, et s’ouvre donc bien plus vite\n· Les installateurs sont aussi un peu plus légers"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.8"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.9"
   }
  ],
  "report": {
