@@ -144,3 +144,27 @@ test('the damage words are in all 7 languages, and the 3D gets the weapon names'
 test('copying a report link copies the address alone', () => {
   assert.match(js, /var url = repLink\(st\);[^\n]*\n[\s\S]{0,200}navigator\.clipboard\.writeText\(url\)/);
 });
+
+test('a report being read shows a big moving box: which fight, the step and how many killmails so far', () => {
+  assert.match(js, /if \(st\.busy\) return repLoadBox\(st\);/);
+  assert.match(js, /class="rp-load" role="status" aria-live="polite" data-rp-load=/);
+  assert.match(js, /rp-load-ring/);
+  assert.match(js, /rp-load-bar/);
+  assert.match(js, /pvpWhere\(o\.sys\) \+ ' · ' \+ fightWhen\(o\.start\)/);
+  // each step of the read, and the killmails counted as they come in, without redrawing the whole tab
+  ['names', 'where', 'read', 'build'].forEach((k) => assert.match(js, new RegExp("repProg\\(st, '" + k + "'\\)")));
+  assert.match(js, /st\.prog\.read\+\+/);
+  assert.match(js, /st\.prog\.listed\+\+/);
+  assert.match(js, /\.rp-load-step'\);/);
+  assert.match(js, /repChars\(mine, w, now, zk, body\)/);
+  assert.match(js, /repFindSys\(hint, w, now, mine, zk, body\)/);
+  const css = read('app/map.css');
+  assert.match(css, /\.rp-load \{[^}]*min-height: 240px/);
+  assert.match(css, /@keyframes rp-load-slide/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.rp-load-ring/);
+  ['rp.loading', 'rp.st.names', 'rp.st.where', 'rp.st.read', 'rp.st.build', 'rp.readOf', 'rp.readN', 'rp.loadNote'].forEach((k) => {
+    const m = new RegExp("'" + k.replace(/\./g, '\\.') + "': \\[('(?:[^'\\\\]|\\\\.)*',? ?){7}\\]").exec(i18n);
+    assert.ok(m, k + ' in 7 languages');
+  });
+  assert.doesNotMatch(i18n, /'rp\.loading': \['킬메일을 읽는 중/);
+});

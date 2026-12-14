@@ -3939,11 +3939,39 @@
     st.logFor = st.r; st.log = d ? { d: d, died: died } : null;
     return st.log;
   }
+  // while a report is read: a big box with a moving bar, which fight it is, the step and how many killmails so far
+  function repLoadText(st) {
+    var g = st.prog || {}, step = t('rp.st.' + (g.step || 'names'));
+    if (g.read) step += ' · ' + (g.listed ? t('rp.readOf', g.read, g.listed) : t('rp.readN', g.read));
+    return step;
+  }
+  function repLoadBox(st) {
+    var o = st.o;
+    return '<div class="rp-load" role="status" aria-live="polite" data-rp-load="' + esc(o.key) + '">' +
+      '<div class="rp-load-ring" aria-hidden="true"></div>' +
+      '<b class="rp-load-h">' + esc(t('rp.loading')) + '</b>' +
+      '<span class="rp-load-where">' + esc(pvpWhere(o.sys) + ' · ' + fightWhen(o.start)) + '</span>' +
+      '<span class="rp-load-bar" aria-hidden="true"><i></i></span>' +
+      '<span class="rp-load-step">' + esc(repLoadText(st)) + '</span>' +
+      '<span class="note rp-load-note">' + esc(t('rp.loadNote')) + '</span></div>';
+  }
+  // only the step line changes while reading: no full redraw for every killmail
+  function repProg(st, step) {
+    var g = st.prog = st.prog || { read: 0, listed: 0, seen: {}, ids: {} };
+    if (step) g.step = step;
+    if (g.tick) return;
+    g.tick = setTimeout(function () {
+      g.tick = 0;
+      if (!st.busy) return;
+      var el = document.querySelector('[data-rp-load="' + (window.CSS && CSS.escape ? CSS.escape(st.o.key) : st.o.key) + '"] .rp-load-step');
+      if (el) el.textContent = repLoadText(st);
+    }, 150);
+  }
   function repBox(st) {
     if (!window.WCPvpReport) return '';
     if (st.r) return window.WCPvpReport.report(repApi(), st.r, repOpts(st)) + repDeepBox(st);
     var k = esc(st.o.key);
-    if (st.busy) return '<div class="rp-go"><p class="note">' + esc(t('rp.loading')) + '</p></div>';
+    if (st.busy) return repLoadBox(st);
     if (st.needSys) return '<div class="rp-go rp-sys"><span class="note">' + esc(st.err) + '</span>' +
       '<span class="rp-sys-row"><input type="text" class="rp-sys-in" maxlength="40" spellcheck="false" autocomplete="off" data-rp-sys="' + k + '" placeholder="' + esc(t('rp.sysPh')) + '" aria-label="' + esc(t('rp.sysPh')) + '">' +
       '<button type="button" class="rp-btn main" data-rp-sysgo="' + k + '">' + esc(t('rp.sysGo')) + '</button></span></div>';
@@ -3982,7 +4010,8 @@
   }
   // the fight's system from killmails of its own pilots when the log can't say (a wormhole jump writes no line):
   // the listener's own killmails first (already read), then zKillboard's lists for up to three of the pilots
-  function repFindSys(hint, w, now, skip) {
+  function repFindSys(hint, w, now, skip, zk, body) {
+    zk = zk || zkApi; body = body || repBody;
     var P = window.WCPvpReport, own = P.where(km.list || [], w.from, w.to);
     if (own) return Promise.resolve(own);
     var ids = hint.us.concat(hint.them).filter(function (x, k, a) { return x && a.indexOf(x) === k && (skip || []).indexOf(x) < 0; }).slice(0, 3), err = null;
@@ -3990,19 +4019,20 @@
       return c.then(function (found) {
         if (found) return found;
         return P.collect({ from: w.from, to: w.to, maxPages: 2,
-          page: function (p) { return zkApi(P.zkUrl(id, w.from, now, p, 'characterID')); }, body: repBody })
+          page: function (p) { return zk(P.zkUrl(id, w.from, now, p, 'characterID')); }, body: body })
           .then(function (got) { return P.where(got.kms, w.from, w.to); }, function (e) { err = e; return 0; });
       });
     }, Promise.resolve(0)).then(function (found) { if (!found && err) throw err; return found; });
   }
   // the killmails of the log's own characters at that time (the id is in each log's file name): no system needed,
   // and where they happened says where the fight was. Up to four characters, one after another
-  function repChars(ids, w, now) {
+  function repChars(ids, w, now, zk, body) {
+    zk = zk || zkApi; body = body || repBody;
     var P = window.WCPvpReport, all = null, err = null;
     return ids.reduce(function (c, id) {
       return c.then(function () {
         return P.collect({ from: w.from, to: w.to, maxPages: 2,
-          page: function (p) { return zkApi(P.zkUrl(id, w.from, now, p, 'characterID')); }, body: repBody })
+          page: function (p) { return zk(P.zkUrl(id, w.from, now, p, 'characterID')); }, body: body })
           .then(function (got) { all = P.merge(all, got); }, function (e) { err = err || e; });
       });
     }, Promise.resolve()).then(function () { if (!all && err) throw err; return all; });
@@ -4110,7 +4140,17 @@
     if (!st || st.busy || !P) return;
     var o = st.o, i = sysOf(o.sys), ask = o.us.concat(o.them).slice(0, 499);
     if (i < 0 && o.sys && !o.sysId) ask.push(o.sys);
-    st.busy = true; st.err = ''; st.needSys = false; renderPvp();
+    st.busy = true; st.err = ''; st.needSys = false; st.prog = null; repProg(st, 'names'); renderPvp();
+    // count what is read, for the loading box: killmail lists from zKillboard, then each killmail's own record
+    var zk = function (url) {
+      return zkApi(url).then(function (l) {
+        if (Array.isArray(l)) l.forEach(function (e) { var id = e && e.killmail_id; if (id && !st.prog.ids[id]) { st.prog.ids[id] = 1; st.prog.listed++; } });
+        repProg(st); return l;
+      });
+    };
+    var body = function (e) {
+      return repBody(e).then(function (k) { var id = e && e.killmail_id; if (k && id && !st.prog.seen[id]) { st.prog.seen[id] = 1; st.prog.read++; repProg(st); } return k; });
+    };
     (ask.length ? esiPost('/universe/ids', ask).then(null, function () { return {}; }) : Promise.resolve({})).then(function (ids) {
       var byName = {};
       ((ids && ids.characters) || []).forEach(function (c) { byName[String(c.name).toLowerCase()] = c.id; });
@@ -4121,11 +4161,12 @@
       var logged = !o.sysId, named = i >= 0 ? S[i].id : (((ids && ids.systems) || [])[0] || {}).id;
       var read = function (sid) {
         return P.collect({ from: w.from, to: w.to, maxPages: 6,
-          page: function (p) { return zkApi(P.zkUrl(sid, w.from, now, p)); }, body: repBody });
+          page: function (p) { repProg(st, 'read'); return zk(P.zkUrl(sid, w.from, now, p)); }, body: body });
       };
       var mine = (o.usIds || []).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).slice(0, 4), own = null;
       // the log's own characters first: their killmails say where the fight was, even when the log can't
-      return (mine.length && !o.sysId ? repChars(mine, w, now).then(null, function (e) {
+      if (mine.length && !o.sysId) repProg(st, 'where');
+      return (mine.length && !o.sysId ? repChars(mine, w, now, zk, body).then(null, function (e) {
         if (/waiting|HTTP (429|403)/.test(String((e && e.message) || e))) throw e;
         return null;
       }) : Promise.resolve(null)).then(function (got) {
@@ -4135,7 +4176,9 @@
         if (o.typed) return named;
         // the log's system unless its own pilots died or killed somewhere else then (a wormhole jump writes no line)
         if (named && (!seen || own.kms.some(function (k) { return k.sys === named; }))) return named;
-        return seen || named || repFindSys(hint, w, now, mine);
+        if (seen || named) return seen || named;
+        repProg(st, 'where');
+        return repFindSys(hint, w, now, mine, zk, body);
       }).then(function (sid) {
         if (!sid) throw new Error('nosys');
         var withOwn = function (got) {
@@ -4144,13 +4187,14 @@
         return read(sid).then(withOwn).then(function (got) {
           // a logged system may be stale: after a wormhole jump the log still names the last gate system
           if (got.kms.length || got.failed || !logged || !named || o.typed) return got;
-          return repFindSys(hint, w, now, mine).then(function (s2) {
+          repProg(st, 'where');
+          return repFindSys(hint, w, now, mine, zk, body).then(function (s2) {
             if (!s2 || s2 === sid) return got;
             sid = s2;
             return read(s2).then(withOwn);
           }, function () { return got; });
         }).then(function (got) {
-          o.sysId = sid;
+          o.sysId = sid; repProg(st, 'build');
           // nothing found while some killmails couldn't be read is a failed read, not "no kills"
           if (!got.kms.length && got.failed) throw new Error('unread');
           return Promise.all([loadShips().then(null, function () { return null; }), repExtra(o, byName, got.kms)]).then(function (res) {
