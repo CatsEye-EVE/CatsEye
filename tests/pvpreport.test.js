@@ -137,8 +137,8 @@ test('the report page and its subtitles', () => {
   const r = R.build(KMS, { us: [11] });
   const o = { where: 'Jita', start: T0, secs: 240, w: 600, key: 'f:x', hold: [{ t: 5, from: 'pilot11', to: 'pilot21', fx: 'scram' }] };
   const n = R.lines(api, r, o);
-  assert.strictEqual(n.title, 'rp.n.title(Jita|240s|3)');
-  assert.strictEqual(n.grid, 'rp.n.grid(1|1)');
+  assert.strictEqual(n.title, 'rp.n.title(Jita|rp.minSec(4|0)|3)', 'the fight\'s length in words, not 4:00');
+  assert.ok(!('grid' in n), 'no "most ships went down in minute 3" line');
   assert.strictEqual(n.top, 'rp.n.top(pilot21|ship24690|300M)');
   assert.strictEqual(n.hold, 'rp.n.hold(0:05|pilot11|pilot21|scram)');
   assert.match(n.verdict, /^rp\.v\.big\(group1\|6\.7\)$/);
@@ -297,4 +297,33 @@ test('the report shows what the logs add, and nothing when there are no logs', (
   assert.match(h, /rp\.log\.first \+0:10 rp\.log\.est/, 'someone without a log is an estimate');
   assert.match(h, /rp\.log\.died \+3:00/, 'death from the killmail');
   assert.doesNotMatch(R.report(api, r, {}), /rp-scene rp-log"/);
+});
+
+test('3.15.6 feedback: fight length in words, kills and value destroyed, loot shown', () => {
+  assert.strictEqual(R.durText(api, 2556), 'rp.minSec(42|36)');
+  assert.strictEqual(R.durText(api, 40), 'rp.sec(40)');
+  assert.strictEqual(R.durText(api, 3720), 'rp.hMin(1|2)');
+  const r = R.build(KMS, { us: [11] });
+  const html = R.report(api, r, { where: 'Jita', start: T0, secs: 2556, w: 600, key: 'k' });
+  assert.match(html, /rp\.fightFor\(rp\.minSec\(42\|36\)\)/, 'the head says it is the fight\'s length');
+  assert.match(html, /rp\.shipsN\(3\)/, 'ships shot down, capsules not counted');
+  assert.match(html, /rp\.drop<\/span>/, 'the loot tile shows even when no loot dropped');
+  assert.strictEqual(R.summary(api, r, { secs: 2556 }), 'rp.sum(rp.minSec(42|36)|3|690M) · rp.sumDrop(0M)');
+  const scenes = R.scenes(api, r, { where: 'Jita', start: T0, secs: 60, w: 600 });
+  assert.strictEqual(scenes.filter((s) => s.key === 'grid')[0].say, '');
+  assert.match(html, /class="rp-scene rp-s-grid"/, 'the scene box has its own class, so it doesn\'t take the grid layout of what is inside');
+  assert.match(html, /rp\.minN\(1\)/, 'minutes written on the chart axis');
+});
+
+test('3.15.6 feedback: ships grouped by hull class with the game brackets, and the corner marks', () => {
+  const BR = { 24690: 'battlecruiser', 670: 'capsule', 11993: 'cruiser', 17738: 'battleship' };
+  const a = Object.assign({}, api, { brk: (s) => BR[s] || '', metaTag: (s) => (s === 11993 ? '<i class="mt mt-t2"></i>' : '') });
+  const r = R.build(KMS, { us: [11] });
+  const html = R.report(a, r, { where: 'Jita', start: T0, secs: 240, w: 600, key: 'k' });
+  assert.match(html, /<div class="rp-hc"><span class="rp-hc-l"><i class="ds-ic b-battlecruiser"[^>]*><\/i><b>rp\.hc\.battlecruiser<\/b>/);
+  assert.ok(html.indexOf('rp.hc.battleship') < html.indexOf('rp.hc.cruiser'), 'bigger classes first');
+  assert.match(html, /<i class="mt mt-t2"><\/i>/, 'a Tech II ship gets its corner mark');
+  const plain = R.report(api, r, { where: 'Jita', start: T0, secs: 240, w: 600, key: 'k' });
+  assert.match(plain, /rp\.hc\.other/, 'without class data everything sits in one group');
+  assert.ok(!/class="mt /.test(plain));
 });

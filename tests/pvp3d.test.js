@@ -142,3 +142,14 @@ test('sprite sheets come from the web site and never block the drawn hulls', () 
   assert.match(src, /if \(D >= 14\) \{/);
   assert.match(src, /\} else mesh\(MESH\[x\.h\] \|\| MESH\.cruiser/);
 });
+
+test('3.15.6 feedback: play again after moving the camera, quiet stretches go fast, Alpha shown, no explaining notes', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'pvp3d.js'), 'utf8');
+  assert.match(src, /class="r3-resume" data-k="resume" hidden/);
+  assert.match(src, /resumeBtn\.hidden = playing && \(cam\.auto \|\| cam\.top\)/);
+  assert.match(src, /function quiet\(t\)/, 'idle time between events is sped up');
+  assert.match(src, /class="tab-alpha" title="' \+ a\.esc\(a\.t\('r3\.alphaT'\)\)/);
+  ['r3.posNote', 'r3.posAll', 'r3.hint', 'r3.staged', 'r3.real'].forEach((k) => assert.ok(!src.includes("'" + k + "'"), k));
+  assert.match(src, /filter = 'brightness\(1\.55\) contrast\(1\.3\)/, 'hulls drawn brighter and with more contrast');
+  assert.match(src, /, born: wall, s: k\.s, m: metaCol\(k\.ship\) \}/, 'the label carries the Tech II / faction mark');
+});

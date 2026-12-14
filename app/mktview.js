@@ -83,11 +83,14 @@
       document.head.appendChild(s);
     });
   }
+  var shipsLoad = null;
   function ensureData() {
     if (!itemsLoad) itemsLoad = (window.WC_ITEMS ? Promise.resolve() : loadScript('data/items.js')).then(prep);
     var N = window.WC_ITEMS_N || {};
     var names = [lang(), nlang()].map(function (l) { var src = langSrc(l); return src && !N[l] ? (langLoad[l] = langLoad[l] || loadScript(src)) : Promise.resolve(); });
-    return Promise.all([itemsLoad].concat(names)).then(function () { searchIdx = null; });
+    // ships.js tells which ships carry a Tech II / faction mark; the market still opens if it fails
+    if (!shipsLoad) shipsLoad = window.WC_SHIPS ? Promise.resolve() : loadScript('data/ships.js').catch(function () { shipsLoad = null; });
+    return Promise.all([itemsLoad, shipsLoad].concat(names)).then(function () { searchIdx = null; });
   }
   function prep() {
     I = window.WC_ITEMS;
@@ -105,8 +108,10 @@
   var MISS_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="6.5" y="6.5" width="19" height="19" rx="2" fill="none" stroke="#7d8a99" stroke-width="1.5" stroke-dasharray="3 2.5"/></svg>');
   function icon(k, size) {
     var r = I.t[k];
-    return '<img class="micon" src="' + ICON + r[0] + '/' + (r[3] ? 'bp' : 'icon') + '?size=' + (size > 32 ? 64 : 32) + '" width="' + size + '" height="' + size +
+    var im = '<img class="micon" src="' + ICON + r[0] + '/' + (r[3] ? 'bp' : 'icon') + '?size=' + (size > 32 ? 64 : 32) + '" width="' + size + '" height="' + size +
       '" alt="" loading="lazy">';
+    // ships get the game's Tech II / faction corner mark (not on blueprints, which have their own look)
+    return !r[3] && window.WCUtil && window.WCUtil.metaWrap ? window.WCUtil.metaWrap(im, r[0], size) : im;
   }
   function watch() { var w = api.load('mktWatch', []); return Array.isArray(w) ? w : []; }
   function setWatch(w) { api.save('mktWatch', w); markNav(); }

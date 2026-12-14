@@ -294,6 +294,13 @@
   function img(path, size, cls, alt) {
     return '<img class="' + cls + '" src="' + IMG + path + '?size=' + size + '" alt="' + (alt || '') + '" loading="lazy" decoding="async">';
   }
+  /* the game's corner mark (Tech II, faction, ...) on a ship picture; nothing when the app gives none */
+  function metaTag(a, ship, size) { return ship && a.metaTag ? a.metaTag(ship, size || 64) : ''; }
+  function shipIco(a, ship, size, cls) {
+    var tag = metaTag(a, ship, size);
+    var im = img('types/' + (+ship) + '/icon', size, cls, '');
+    return tag ? '<span class="mt-w">' + im + tag + '</span>' : im;
+  }
   function logo(g, size) { return g.al ? img('alliances/' + (+g.al) + '/logo', size, 'rp-logo') : g.co ? img('corporations/' + (+g.co) + '/logo', size, 'rp-logo') : ''; }
   function sideName(a, r, k) {
     var gs = r.sides[k].groups;
@@ -306,6 +313,15 @@
     var g = r.sides[k].groups[0];
     return g ? (a.tick && a.tick(g)) || a.group(g) : a.t('rp.noSide');
   }
+  function durText(a, secs) {
+    secs = Math.max(0, Math.round(secs || 0));
+    var h = Math.floor(secs / 3600), m = Math.floor(secs % 3600 / 60), sec = secs % 60;
+    return h ? a.t('rp.hMin', h, m) : m ? a.t('rp.minSec', m, sec) : a.t('rp.sec', sec);
+  }
+  /* the one line under the title: how long, how many ships went down, the ISK and the loot */
+  function summary(a, r, o) {
+    return a.t('rp.sum', durText(a, o.secs), a.num(r.ships), a.isk(r.isk)) + ' · ' + a.t('rp.sumDrop', a.isk(r.drop || 0));
+  }
   function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function ratioText(r) { return r.ratio ? (Math.round(r.ratio * 10) / 10).toFixed(1) : '–'; }
   function verdict(a, r) {
@@ -313,18 +329,12 @@
     if (r.win < 0) return a.t('rp.v.even', ratioText(r));
     return a.t(r.big ? 'rp.v.big' : 'rp.v.win', shortName(a, r, r.win), ratioText(r));
   }
-  function peakMin(r) {
-    var best = -1, bv = 0;
-    r.bins.forEach(function (b, i) { if (b[0] + b[1] > bv) { bv = b[0] + b[1]; best = i; } });
-    return best;
-  }
   /* one subtitle per scene, also read out by the briefing */
   function lines(a, r, o) {
-    var top = r.top, peak = peakMin(r);
+    var top = r.top;
     return {
-      title: a.t('rp.n.title', o.where, a.dur(o.secs), r.ships),
+      title: a.t('rp.n.title', o.where, durText(a, o.secs), r.ships),
       isk: a.t('rp.n.isk', shortName(a, r, 0), a.isk(r.sides[0].isk), shortName(a, r, 1), a.isk(r.sides[1].isk)),
-      grid: peak >= 0 && r.ships ? a.t('rp.n.grid', peak + 1, r.bins[peak][0] + r.bins[peak][1]) : a.t('rp.n.gridNone'),
       dmg: (function () { var b = topDealer(r); return b ? a.t('rp.n.dmg', who(a, b.x), b.x.ship ? a.ship(b.x.ship) : '?', a.num(b.x.dmg), b.x.kills) : ''; })(),
       top: top ? a.t('rp.n.top', a.name(top.v.c) || a.group(top.v), a.ship(top.v.ship), a.isk(top.isk)) : '',
       hold: o.hold && o.hold.length ? a.t('rp.n.hold', mmss(o.hold[0].t), o.hold[0].from, o.hold[0].to, o.hold[0].fx) : '',
@@ -334,9 +344,9 @@
   function say(text) { return text ? '<p class="rp-say">' + text + '</p>' : ''; }
   function head(a, r, o) {
     return '<div class="rp-title"><span class="rp-kicker">' + a.esc(a.t('rp.kicker')) + '</span>' +
-      '<b class="rp-where">' + a.esc(o.where) + '</b><span class="rp-when">' + a.esc(a.when(o.start) + ' · ' + a.dur(o.secs)) + '</span>' +
+      '<b class="rp-where">' + a.esc(o.where) + '</b><span class="rp-when">' + a.esc(a.when(o.start) + ' · ' + a.t('rp.fightFor', durText(a, o.secs))) + '</span>' +
       '<div class="pv-tiles rp-tiles">' +
-      tile(a.t('rp.ships'), a.num(r.ships)) + tile(a.t('rp.isk'), a.isk(r.isk)) + (r.drop ? tile(a.t('rp.drop'), a.isk(r.drop)) : '') +
+      tile(a.t('rp.ships'), a.t('rp.shipsN', a.num(r.ships))) + tile(a.t('rp.isk'), a.isk(r.isk)) + tile(a.t('rp.drop'), a.isk(r.drop || 0)) +
       tile(a.t('rp.pilots'), a.num(r.sides[0].pilots) + ' : ' + a.num(r.sides[1].pilots)) + '</div></div>';
   }
   function tile(l, v) { return '<div class="pv-tile"><span class="pv-tile-l">' + l + '</span><b class="pv-tile-v">' + v + '</b></div>'; }
@@ -353,47 +363,63 @@
       '<span class="rp-badge' + (r.win >= 0 ? ' s' + r.win : '') + '">' + a.esc(r.win >= 0 ? a.t(r.big ? 'rp.big' : 'rp.win', shortName(a, r, r.win)) : a.t('rp.even')) + '</span></div>' + side(1) +
       '<div class="rp-bar" role="img" aria-label="' + a.esc(a.t('rp.barTip')) + '"><span class="s0" style="width:' + w0 + '%"></span><span class="s1" style="width:' + (100 - w0) + '%"></span></div></div>';
   }
-  var TILE_MAX = 60;
+  var TILE_MAX = 30;   // per hull class and side
+  /* hull classes, biggest first, each with a small size symbol (a wedge that grows, a hexagon for capitals) */
+  /* hull classes, biggest first; the icon is the game's own bracket for that class (.ds-ic, from the D-scan page) */
+  var HC = ['titan', 'supercarrier', 'carrier', 'dreadnought', 'forceauxiliary', 'freighter', 'battleship', 'battlecruiser', 'cruiser', 'destroyer', 'frigate',
+    'industrialcommand', 'industrial', 'mining', 'capsule', 'other'];
+  var HC_OF = { miningbarge: 'mining', miningfrigate: 'mining', rookie: 'other', shuttle: 'other' };
+  var HC_BRK = { mining: 'miningbarge', other: '' };
+  function hcIcon(h) { var b = h in HC_BRK ? HC_BRK[h] : h; return '<i class="ds-ic ' + (b ? 'b-' + b : 'ds-none') + '" aria-hidden="true"></i>'; }
+  function hullOf(a, x) { var b = x.ship && a.brk ? a.brk(x.ship) : ''; b = HC_OF[b] || b; return HC.indexOf(b) >= 0 ? b : 'other'; }
+  function shipTile(a, x) {
+    var sn = x.ship ? a.ship(x.ship) : x.shipName || '?';
+    var tip = sn + (x.c ? ' · ' + a.name(x.c) : '') + (x.lost ? ' · ' + a.isk(x.isk) + (x.drop ? ' · ' + a.t('rp.dropped', a.isk(x.drop)) : '') + ' · ' + a.clock(x.t) : '') + (x.log ? ' · ' + a.t('rp.logOnly') : '');
+    var body = x.ship ? img('types/' + (+x.ship) + '/icon', 64, 'rp-ico', '') + metaTag(a, x.ship, 40) : '<span class="rp-ico rp-noico">' + a.esc(sn.slice(0, 3)) + '</span>';
+    body += x.lost ? '<i class="rp-x" aria-hidden="true"></i>' : '';
+    return x.lost ? a.km(x.id, '<span class="rp-ship lost" data-t="' + x.t + '" title="' + a.esc(tip) + '">' + body + '</span>')
+      : '<span class="rp-ship' + (x.log ? ' log' : '') + '" title="' + a.esc(tip) + '">' + body + '</span>';
+  }
   function grid(a, r) {
-    return '<div class="rp-grid">' + [0, 1].map(function (k) {
-      var s = r.sides[k], tiles = s.tiles.slice(0, TILE_MAX);
-      return '<div class="rp-col s' + k + '"><div class="rp-col-h">' + a.esc(sideName(a, r, k)) + ' <span class="note">' + a.esc(a.t('rp.gridN', s.pilots, s.ships)) + '</span></div>' +
-        '<div class="rp-ships">' + tiles.map(function (x) {
-          var sn = x.ship ? a.ship(x.ship) : x.shipName || '?';
-          var tip = sn + (x.c ? ' · ' + a.name(x.c) : '') + (x.lost ? ' · ' + a.isk(x.isk) + (x.drop ? ' · ' + a.t('rp.dropped', a.isk(x.drop)) : '') + ' · ' + a.clock(x.t) : '') + (x.log ? ' · ' + a.t('rp.logOnly') : '');
-          var body = x.ship ? img('types/' + (+x.ship) + '/icon', 64, 'rp-ico', '') : '<span class="rp-ico rp-noico">' + a.esc(sn.slice(0, 3)) + '</span>';
-          body += x.lost ? '<i class="rp-x" aria-hidden="true"></i>' : '';
-          return x.lost ? a.km(x.id, '<span class="rp-ship lost" data-t="' + x.t + '" title="' + a.esc(tip) + '">' + body + '</span>')
-            : '<span class="rp-ship' + (x.log ? ' log' : '') + '" title="' + a.esc(tip) + '">' + body + '</span>';
-        }).join('') + (s.tiles.length > TILE_MAX ? '<span class="rp-more">+' + (s.tiles.length - TILE_MAX) + '</span>' : '') + '</div></div>';
+    return '<div class="rp-grid rp-ship-grid">' + [0, 1].map(function (k) {
+      var s = r.sides[k], by = {};
+      s.tiles.forEach(function (x) { var h = hullOf(a, x); (by[h] = by[h] || []).push(x); });
+      var rows = HC.filter(function (h) { return by[h]; }).map(function (h) {
+        var l = by[h], lost = l.filter(function (x) { return x.lost; }).length;
+        return '<div class="rp-hc"><span class="rp-hc-l">' + hcIcon(h) + '<b>' + a.esc(a.t('rp.hc.' + h)) + '</b>' +
+          '<span class="note">' + a.esc(lost ? a.t('rp.hc.nLost', l.length, lost) : a.t('rp.hc.n', l.length)) + '</span></span>' +
+          '<div class="rp-ships">' + l.slice(0, TILE_MAX).map(function (x) { return shipTile(a, x); }).join('') +
+          (l.length > TILE_MAX ? '<span class="rp-more">+' + (l.length - TILE_MAX) + '</span>' : '') + '</div></div>';
+      }).join('');
+      return '<div class="rp-col s' + k + '"><div class="rp-col-h">' + a.esc(sideName(a, r, k)) + ' <span class="note">' + a.esc(a.t('rp.gridN', s.pilots, s.ships)) + '</span></div>' + rows + '</div>';
     }).join('') + '</div>';
   }
   /* ships lost per minute: side 0 above the line, side 1 below */
   function minutes(a, r, W) {
-    var n = Math.max(1, r.bins.length), H = 120, mid = 60, left = 30, right = 6, pw = W - left - right, bw = pw / n;
+    var n = Math.max(1, r.bins.length), H = 140, mid = 66, left = 30, right = 6, pw = W - left - right, bw = pw / n;
     var max = 1;
     r.bins.forEach(function (b) { max = Math.max(max, b[0], b[1]); });
-    var hh = mid - 8, g = '', step = n <= 12 ? 1 : n <= 30 ? 5 : 10;
+    var hh = mid - 8, g = '', step = n <= 12 ? 1 : n <= 30 ? 5 : 10, lab = W < 420 ? 2 : 1;
     r.bins.forEach(function (b, i) {
       var x = left + i * bw + Math.min(2, bw * 0.15), w = Math.max(1, bw - Math.min(4, bw * 0.3));
       var tip = a.clock(r.t0 + i * 60000) + ' · ' + shortName(a, r, 0) + ' ' + b[0] + ' · ' + shortName(a, r, 1) + ' ' + b[1];
       if (b[0]) g += '<rect class="rp-m s0" data-m="' + i + '" x="' + x.toFixed(1) + '" y="' + (mid - 1 - b[0] / max * hh).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (b[0] / max * hh).toFixed(1) + '" rx="2"><title>' + a.esc(tip) + '</title></rect>';
       if (b[1]) g += '<rect class="rp-m s1" data-m="' + i + '" x="' + x.toFixed(1) + '" y="' + (mid + 1) + '" width="' + w.toFixed(1) + '" height="' + (b[1] / max * hh).toFixed(1) + '" rx="2"><title>' + a.esc(tip) + '</title></rect>';
-      if (i % step === 0) g += '<text class="pv-ax" x="' + (left + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 2) + '" text-anchor="middle">' + (i + 1) + '</text>';
+      if (i % (step * lab) === 0) g += '<text class="pv-ax" x="' + (left + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 2) + '" text-anchor="middle">' + a.esc(a.t('rp.minN', i + 1)) + '</text>';
     });
     g += '<line class="pv-base" x1="' + left + '" x2="' + (W - right) + '" y1="' + mid + '" y2="' + mid + '"/>' +
       '<text class="pv-ax" x="' + (left - 4) + '" y="' + (mid - hh + 8) + '" text-anchor="end">' + max + '</text>' +
       '<text class="pv-ax" x="' + (left - 4) + '" y="' + (mid + hh) + '" text-anchor="end">' + max + '</text>' +
-      '<line class="rp-cursor" x1="0" x2="0" y1="4" y2="' + (H - 14) + '" hidden/>';
+      '<line class="rp-cursor" x1="0" x2="0" y1="4" y2="' + (H - 16) + '" hidden/>';
     return '<div class="rp-min"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + a.esc(a.t('rp.minTip')) + '" data-n="' + n + '" data-l="' + left + '" data-w="' + pw + '">' + g + '</svg>' +
-      '<div class="rp-min-key note"><span><i class="s0"></i>' + a.esc(shortName(a, r, 0)) + '</span><span><i class="s1"></i>' + a.esc(shortName(a, r, 1)) + '</span><span>' + a.esc(a.t('rp.minAxis')) + '</span></div></div>';
+      '<div class="rp-min-key note"><span><i class="s0"></i>' + a.esc(shortName(a, r, 0)) + '</span><span><i class="s1"></i>' + a.esc(shortName(a, r, 1)) + '</span></div></div>';
   }
   function topCard(a, r) {
     var k = r.top;
     if (!k) return '';
     var fb = k.a.filter(function (x) { return x.fb; })[0];
     return '<div class="rp-top s' + k.s + '">' + (k.v.c ? img('characters/' + (+k.v.c) + '/portrait', 128, 'rp-face') : '') +
-      img('types/' + (+k.v.ship) + '/render', 256, 'rp-render') +
+      (metaTag(a, k.v.ship, 120) ? '<span class="mt-w rp-render-w">' + img('types/' + (+k.v.ship) + '/render', 256, 'rp-render') + metaTag(a, k.v.ship, 120) + '</span>' : img('types/' + (+k.v.ship) + '/render', 256, 'rp-render')) +
       '<div class="rp-top-txt"><span class="rp-kicker">' + a.esc(a.t('rp.top')) + '</span><b class="rp-top-isk">' + a.esc(a.isk(k.isk)) + '</b>' +
       '<span class="rp-top-ship">' + a.esc(a.ship(k.v.ship)) + '</span>' +
       (k.drop ? '<span class="note">' + a.esc(a.t('rp.dropped', a.isk(k.drop))) + '</span>' : '') +
@@ -417,7 +443,7 @@
         var g = x.al || x.co ? ' <span class="note">' + a.esc(a.group(x)) + '</span>' : '';
         var line = a.t('rp.dmg.line', x.kills) + (x.fb ? ' · ' + a.t('rp.dmg.fb', x.fb) : '');
         return '<li>' + img('characters/' + (+x.c) + '/portrait', 64, 'rp-dl-face') +
-          '<span class="rp-dl-ico">' + (x.ship ? '<span title="' + a.esc(a.ship(x.ship)) + '">' + img('types/' + (+x.ship) + '/icon', 32, 'rp-dl-i', '') + '</span>' : '') +
+          '<span class="rp-dl-ico">' + (x.ship ? '<span title="' + a.esc(a.ship(x.ship)) + '">' + shipIco(a, x.ship, 32, 'rp-dl-i') + '</span>' : '') +
           (x.w ? '<span title="' + a.esc(a.ship(x.w)) + '">' + img('types/' + (+x.w) + '/icon', 32, 'rp-dl-i', '') + '</span>' : '') + '</span>' +
           '<span class="rp-dl-txt"><b>' + a.esc(who(a, x)) + '</b>' + g + '<span class="note">' + a.esc((x.ship ? a.ship(x.ship) + ' · ' : '') + line) + '</span></span>' +
           '<span class="rp-dl-n"><b>' + a.esc(a.num(x.dmg)) + '</b><span class="note">' + pct(x.share) + '%</span></span>' +
@@ -429,8 +455,9 @@
     var kl = losses.slice(0, KILL_ROWS).map(function (k) {
       var tot = k.v.dt || k.a.reduce(function (n, x) { return n + (x.d || 0); }, 0) || 1;
       var at = k.a.filter(function (x) { return x.d; }).sort(function (x, y) { return y.d - x.d; });
-      return '<li class="s' + k.s + '">' + a.km(k.id, img('types/' + (+k.v.ship) + '/icon', 64, 'rp-kl-i', '')) +
-        '<span class="rp-kl-v"><b>' + a.esc(a.ship(k.v.ship)) + '</b><span class="note">' + a.esc((k.v.c ? a.name(k.v.c) + ' · ' : '') + a.isk(k.isk) + ' · ' + a.clock(k.t)) + '</span></span>' +
+      return '<li class="s' + k.s + '">' + a.km(k.id, shipIco(a, k.v.ship, 64, 'rp-kl-i')) +
+        '<span class="rp-kl-v"><b>' + a.esc(a.ship(k.v.ship)) + '</b><span class="note">' + a.esc((k.v.c ? a.name(k.v.c) + ' · ' : '') + a.isk(k.isk) + ' · ' + a.clock(k.t)) + '</span>' +
+        (k.drop ? '<span class="note rp-drop">' + a.esc(a.t('rp.dropped', a.isk(k.drop))) + '</span>' : '') + '</span>' +
         '<span class="rp-kl-a">' + at.slice(0, 3).map(function (x) {
           return '<span class="rp-lg-chip" title="' + a.esc(a.ship(x.ship) + (x.w && x.w !== x.ship ? ' · ' + a.ship(x.w) : '') + ' · ' + a.num(x.d)) + '"><b>' + a.esc(who(a, x)) + '</b> ' + pct(x.d / tot) + '%</span>';
         }).join('') + '<span class="note">' + a.esc(a.t('rp.dmg.inv', k.a.length)) + '</span></span></li>';
@@ -457,7 +484,7 @@
     return [
       { key: 'title', html: head(a, r, o), say: n.title },
       { key: 'isk', html: iskBar(a, r), say: n.isk },
-      { key: 'grid', html: grid(a, r) + minutes(a, r, o.w || 640), say: n.grid },
+      { key: 'grid', html: grid(a, r) + minutes(a, r, o.w || 640), say: '' },
       { key: 'dmg', html: damage(a, r), say: n.dmg },
       { key: 'hold', html: hold(a, o), say: n.hold },
       { key: 'top', html: topCard(a, r), say: n.top },
@@ -561,7 +588,7 @@
       '<button type="button" class="rp-btn rp-play-btn" data-rp-play="' + a.esc(o.key || '') + '">' + a.esc(a.t('rp.play')) + '</button>' +
       (o.r3 ? '<button type="button" class="rp-btn rp-3d-btn" data-rp-3d="' + a.esc(o.key || '') + '"' + (o.r3.busy ? ' disabled' : '') + '>' + a.esc(a.t(o.r3.busy ? 'r3.loading' : 'r3.open')) + '</button>' : '') +
       '</div></div>' + (o.r3 && o.r3.err ? '<p class="note rp-3d-err">' + a.esc(o.r3.err) + '</p>' : '') +
-      scenes(a, r, o).map(function (s) { return '<div class="rp-scene rp-' + s.key + '">' + s.html + say(a.esc(s.say)) + '</div>'; }).join('') + logDetail(a, r, o) +
+      scenes(a, r, o).map(function (s) { return '<div class="rp-scene rp-s-' + s.key + '">' + s.html + say(a.esc(s.say)) + '</div>'; }).join('') + logDetail(a, r, o) +
       '<p class="note rp-src">' + a.esc(a.t('rp.src', r.kms.length)) + (o.capped ? ' ' + a.esc(a.t('rp.capped')) : '') + (o.got && o.got.failed ? ' ' + a.esc(a.t('rp.unread', o.got.failed)) : '') + (o.related ? ' · ' + o.related : '') + '</p></section>';
   }
 
@@ -648,7 +675,7 @@
       txt("Cat's Eye · " + a.t('rp.kicker'), P, 58, 18, CARD.muted);
       txt(o.where, P, 108, 46, CARD.text, { bold: true, max: 640 });
       txt(a.when(o.start), W - P, 58, 18, CARD.muted, { align: 'right', max: 460 });
-      txt(a.dur(o.secs) + ' · ' + a.t('rp.ships') + ' ' + a.num(r.ships) + ' · ' + a.t('rp.isk') + ' ' + a.isk(r.isk), W - P, 104, 22, CARD.text, { align: 'right', max: 460 });
+      txt(summary(a, r, o), W - P, 104, 20, CARD.text, { align: 'right', max: 520 });
       box(P, 134, W - 2 * P, 1, 0, CARD.line);
       // what each side lost, the ratio between them
       [0, 1].forEach(function (k) {
@@ -657,7 +684,7 @@
         var al = right ? 'right' : 'left';
         txt(sideName(a, r, k), tx, 186, 24, k ? CARD.s1t : CARD.s0, { bold: true, align: al, max: 380 });
         txt(a.isk(s.isk), tx, 230, 38, CARD.text, { bold: true, align: al, max: 380 });
-        txt(a.t('rp.lostShips', s.ships) + (s.pods ? ' · ' + a.t('rp.pods', s.pods) : ''), tx, 262, 18, CARD.muted, { align: al, max: 380 });
+        txt(a.t('rp.lostShips', s.ships) + (s.pods ? ' · ' + a.t('rp.pods', s.pods) : '') + (s.drop ? ' · ' + a.t('rp.dropped', a.isk(s.drop)) : ''), tx, 262, 18, CARD.muted, { align: al, max: 380 });
       });
       txt(ratioText(r) + ' : 1', W / 2, 200, 32, CARD.text, { bold: true, align: 'center', max: 220 });
       txt(r.win >= 0 ? a.t(r.big ? 'rp.big' : 'rp.win', shortName(a, r, r.win)) : a.t('rp.even'), W / 2, 236, 18,
@@ -749,7 +776,7 @@
       stop();
       at = Math.max(0, Math.min(list.length - 1, i));
       var s = list[at];
-      stage.innerHTML = '<div class="rp-scene rp-' + s.key + (still ? '' : ' rp-in') + '">' + s.html + '</div>';
+      stage.innerHTML = '<div class="rp-scene rp-s-' + s.key + (still ? '' : ' rp-in') + '">' + s.html + '</div>';
       sub.textContent = s.say || '';
       [].forEach.call(box.querySelectorAll('.rp-dots i'), function (d, k) { d.className = k === at ? 'on' : k < at ? 'seen' : ''; });
       var len = SCENE_MS;
@@ -790,7 +817,7 @@
 
   var WCPvpReport = { range: range, zkUrl: zkUrl, where: where, merge: merge, norm: norm, collect: collect, sides: sides, build: build, lines: lines,
     report: report, scenes: scenes, damage: damage, logDetail: logDetail, play: play, isPod: isPod,
-    shareIds: shareIds, shareHash: shareHash, readShare: readShare, shareText: shareText, picture: picture };
+    shareIds: shareIds, shareHash: shareHash, readShare: readShare, shareText: shareText, picture: picture, durText: durText, summary: summary };
   if (typeof module === 'object' && module.exports) module.exports = WCPvpReport;
   else root.WCPvpReport = WCPvpReport;
 })(typeof window !== 'undefined' ? window : this);

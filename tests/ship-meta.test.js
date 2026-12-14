@@ -1,0 +1,45 @@
+// The game's corner mark (Tech II, faction, ...) on ship icons across the app, from data/ships.js "m".
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { read } = require('./helpers');
+
+const src = read('data/ships.js');
+global.window = global.window || {};
+new Function('window', src)(global.window);
+const D = global.window.WC_SHIPS;
+const U = require('../app/util.js');
+const nameOf = (n) => D.t.filter((r) => r[3] === n)[0][0];
+
+test('ships.js says which ships carry a mark, and look-alike hulls come apart', () => {
+  assert.ok(D.m && D.m['2'] && D.m['4'] && D.m['14']);
+  assert.strictEqual(U.metaOf(nameOf('Drake')), 0);
+  assert.strictEqual(U.metaOf(nameOf('Drake Navy Issue')), 4);
+  assert.strictEqual(U.metaOf(nameOf('Nighthawk')), 2);
+  assert.strictEqual(U.metaOf(nameOf('Tengu')), 14);
+});
+
+test('the mark goes over the icon only when there is one; big icons show II / III', () => {
+  const img = '<img src="x">';
+  assert.strictEqual(U.metaWrap(img, nameOf('Drake'), 32), img);
+  assert.match(U.metaWrap(img, nameOf('Nighthawk'), 40), /^<span class="mt-w"><img src="x"><i class="mt mt-t2" data-g="II"/);
+  assert.match(U.metaWrap(img, nameOf('Drake Navy Issue'), 16, 'gk'), /^<span class="mt-w gk"><img src="x"><i class="mt mt-fac"><\/i><\/span>$/);
+  assert.strictEqual(U.brkOf(nameOf('Drake')), 'battlecruiser');
+});
+
+test('every place that shows a ship icon puts the mark on it', () => {
+  assert.match(read('app/map.js'), /window\.WCUtil\.metaWrap\(im, id, 16, 'gk'\)/);
+  assert.ok(!/\(k\.ship \? '<img class="gk-ship"/.test(read('app/map.js')));
+  assert.match(read('app/gank.js'), /'<div class="gk-head">' \+ shipPic\(p\.ship\)/);
+  assert.match(read('app/chain.js'), /root\.WCUtil\.metaWrap\(im, id, 22\)/);
+  assert.match(read('app/mktview.js'), /!r\[3\] && window\.WCUtil && window\.WCUtil\.metaWrap/);
+  assert.match(read('app/map.js'), /brk: U\.brkOf \|\| null, metaOf: U\.metaOf \|\| null, metaTag: U\.metaTag \|\| null/);
+  assert.match(read('tools/build_map.py'), /META_TAGS = \(2, 3, 4, 5, 6, 14\)/);
+  const css = read('app/map.css');
+  ['t2', 't3', 'fac', 'story', 'off', 'dead'].forEach((k) => assert.match(css, new RegExp('\\.mt-' + k + ' \\{')));
+});
+
+test('the chain tab has no Alpha badge any more', () => {
+  assert.ok(!/data-t="ch\.alpha"/.test(read('map.html')));
+  assert.ok(!/ch-alpha/.test(read('app/chain.js')));
+});

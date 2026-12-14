@@ -42,19 +42,18 @@ test('the report from those pilots puts Team A on side 0', () => {
   assert.strictEqual(flip.sides[0].groups[0].al, 2, 'the hint, not the killmail order, picks side 0');
 });
 
-test('the fight in the live list and on the map has report and 3D buttons that open it with no logs', () => {
+test('the fight in the live list and on the map has a report button that opens it with no logs (no 3D button there)', () => {
   assert.match(js, /'<div class="war-acts">' \+ warRepBtns\(b\) \+ ext\(relatedUrl\(b\), t\('war\.related'\)\)/);
   assert.match(js, /scoreHtml\(f\) \+ \(warRepOk\(\) \? '<div class="war-acts">' \+ warRepBtns\(f\)/);
   assert.match(js, /data-war-rep="' \+ k \+ '">' \+ esc\(t\('war\.rep'\)\)/);
-  assert.match(js, /data-war-3d="' \+ k \+ '">' \+ esc\(t\('war\.r3'\)\)/);
+  assert.ok(!/data-war-3d/.test(js), 'the 3D replay opens from the report\'s own green button');
   assert.match(js, /if \(warRepClick\(e\)\) return;/);
   assert.match(js, /if \(warRepClick\(e\)\) \{ popSys = -1; renderLivePop\(\); return; \}/);
-  const fn = /\n  function repWar\(b, want3d\) \{[\s\S]*?\n  \}/.exec(js)[0];
+  const fn = /\n  function repWar\(b\) \{[\s\S]*?\n  \}/.exec(js)[0];
   assert.match(fn, /usIds: \(b\.sides\[0\]\.chars \|\| \[\]\)\.slice\(\)/);
   assert.match(fn, /themIds: \(b\.sides\[1\]\.chars \|\| \[\]\)\.slice\(\), shared: true, war: true/);
-  assert.match(fn, /if \(want3d\) st\.want3d = true;/);
   assert.match(js, /them: pick\(o\.them\)\.concat\(o\.themIds \|\| \[\]\)/);
-  assert.match(js, /if \(st\.want3d\) \{ st\.want3d = false; if \(st\.r && st\.r\.kms\.length\) repScene\(key\); \}/);
+  assert.ok(!/want3d/.test(js));
   assert.match(js, /noLog: !!o\.war/);
 });
 
@@ -67,7 +66,7 @@ test('a report with no logs says what only the logs could add', () => {
 });
 
 test('the new words are in all 7 languages', () => {
-  ['war.rep', 'war.r3', 'rp.warHead', 'rp.warNote', 'rp.noLog'].forEach((k) => {
+  ['war.rep', 'rp.warHead', 'rp.warNote', 'rp.noLog'].forEach((k) => {
     const m = new RegExp("'" + k.replace('.', '\\.') + "': \\[('(?:[^'\\\\]|\\\\.)*',? ?){7}\\]").exec(i18n);
     assert.ok(m, k);
   });
@@ -140,4 +139,8 @@ test('the damage words are in all 7 languages, and the 3D gets the weapon names'
     assert.ok(m, k);
   });
   assert.match(js, /hull: repHull, wname: typeName \}\);/);
+});
+
+test('copying a report link copies the address alone', () => {
+  assert.match(js, /var url = repLink\(st\);[^\n]*\n[\s\S]{0,200}navigator\.clipboard\.writeText\(url\)/);
 });

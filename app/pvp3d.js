@@ -166,6 +166,8 @@
   var SPEED = { pod: 1.2, frig: 1.1, dest: 0.85, cruiser: 0.55, bc: 0.4, bs: 0.25, indy: 0.3, cap: 0.1, super: 0.07, titan: 0.06 };   // km/s
   var RANGE = { turret: 7, laser: 14, missile: 30, drone: 18, bomb: 3 };   // km, a typical engagement range per weapon
   /* a ship type's group name (English) -> a hull class for its look, speed and size */
+  // the corner mark colours, as in map.css .mt-* (Tech II, Tech III, faction, storyline, officer, deadspace)
+  var META_COL = { 2: '#d9821c', 14: '#a77b26', 4: '#3e9a3a', 3: '#2a6a3a', 5: '#8c46c2', 6: '#2f7fc4' };
   function hullClass(group) {
     var g = String(group || '');
     if (/Capsule/.test(g)) return 'pod';
@@ -388,7 +390,7 @@
     var vs = sides[0] || sides[1] ? '<span class="s0">' + a.esc(sides[0] || '?') + '</span> <i>vs</i> <span class="s1">' + a.esc(sides[1] || '?') + '</span>' : '';
     var when = a.esc(a.clock(o.start) + ' · ' + a.dur(o.secs)) + (sc.anchor ? ' · ' + a.esc(a.t('r3.near', sc.anchor.name)) : '');
     box.innerHTML = '<canvas class="r3-c"></canvas>' +
-      '<div class="r3-head"><span class="r3-kick">COMBAT REPLAY · 3D</span><b class="r3-where">' + a.esc(o.where || '') + '</b>' +
+      '<div class="r3-head"><span class="r3-kick">COMBAT REPLAY · 3D <span class="tab-alpha" title="' + a.esc(a.t('r3.alphaT')) + '">' + a.esc(a.t('r3.alpha')) + '</span></span><b class="r3-where">' + a.esc(o.where || '') + '</b>' +
       (vs ? '<span class="r3-vs">' + vs + '</span>' : '') + '<span class="r3-when">' + when + '</span></div>' +
       (still ? '' : '<div class="r3-intro" aria-hidden="true"><span class="r3-kick">COMBAT REPLAY · ' + a.esc(o.where || '') + '</span>' +
         '<b>' + (vs || a.esc(o.where || '')) + '</b><span>' + when + '</span></div>') +
@@ -396,6 +398,7 @@
       '<div class="r3-card" hidden></div>' +
       '<div class="r3-big"><b></b><span>' + a.esc(a.t('r3.isk')) + '</span></div>' +
       '<div class="r3-tip" hidden></div>' +
+      '<button type="button" class="r3-resume" data-k="resume" hidden>' + a.esc(a.t('r3.resume')) + '</button>' +
       '<div class="r3-foot"><p class="r3-say"></p>' +
       '<div class="r3-bar"><button type="button" class="rp-btn" data-k="play"></button>' +
       '<button type="button" class="rp-btn" data-k="again" aria-label="' + a.esc(a.t('r3.again')) + '">↺</button>' +
@@ -406,21 +409,21 @@
       '<button type="button" class="rp-btn" data-k="top" aria-pressed="false">' + a.esc(a.t('r3.top')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="close">' + a.esc(a.t('rp.close')) + '</button></div>' +
       '<p class="r3-note">' + KINDS.map(function (k) { return '<i style="background:' + COL[k] + '"></i>' + a.esc(a.t('r3.w.' + k)); }).join(' ') +
-      ' · ' + a.esc(a.t(sc.staged ? 'r3.posNote' : 'r3.posAll')) + ' · ' + a.esc(a.t('r3.hint')) + ' · ' + a.esc(a.t('r3.ccp')) + '</p></div>';
+      ' · ' + a.esc(a.t('r3.ccp')) + '</p></div>';
     doc.body.appendChild(box);
     loadSheets(sc.actors.map(function (x) { return x.ship; }));
     var cv = box.querySelector('canvas'), g = cv.getContext('2d'), seek = box.querySelector('.r3-seek'), clockEl = box.querySelector('.r3-clock');
     var sayEl = box.querySelector('.r3-say'), feed = box.querySelector('.r3-feed'), score = box.querySelector('.r3-score'), tip = box.querySelector('.r3-tip');
     var card = box.querySelector('.r3-card'), big = box.querySelector('.r3-big b');
     var playBtn = box.querySelector('[data-k="play"]'), camBtn = box.querySelector('[data-k="cam"]'), topBtn = box.querySelector('[data-k="top"]'), speedSel = box.querySelector('.r3-speed');
-    var foot = box.querySelector('.r3-foot'), bigBox = box.querySelector('.r3-big');
+    var foot = box.querySelector('.r3-foot'), bigBox = box.querySelector('.r3-big'), resumeBtn = box.querySelector('[data-k="resume"]');
     var W = 0, H = 0, dpr = 1;
     function size() {
       dpr = Math.min(2, win.devicePixelRatio || 1);
       W = box.clientWidth; H = box.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       cv.style.width = W + 'px'; cv.style.height = H + 'px';
-      if (foot) { var fb = (foot.offsetHeight || 120) + 12 + 'px'; card.style.bottom = fb; bigBox.style.bottom = fb; }   // above the caption, however tall the bar wraps
+      if (foot) { var fb = (foot.offsetHeight || 120) + 12 + 'px'; card.style.bottom = fb; bigBox.style.bottom = fb; resumeBtn.style.bottom = fb; }   // above the caption, however tall the bar wraps
     }
     size();
     var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -487,7 +490,7 @@
       if (k.pod) return;
       if (pods.length < 30) pods.push({ p: p, d: unit([hash(k.id) - 0.5, 0.4, hash(k.id * 2) - 0.5]), born: wall });
       labels.push({ p: p, text: (a.name(k.c) || '?') + ' · ' + a.ship(k.ship) + (k.isk ? ' −' + a.isk(k.isk).replace(/ ISK$/, '') : '') +
-        (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: wall, s: k.s });
+        (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: wall, s: k.s, m: metaCol(k.ship) });
       sayEl.textContent = a.clock(k.t) + ' · ' + killText(k) + (k.isk ? ' · ' + a.isk(k.isk) : '');
       var li = doc.createElement('li');
       li.className = k.s === 1 ? 's1' : 's0';
@@ -496,7 +499,9 @@
       while (feed.children.length > 8) feed.removeChild(feed.lastChild);
       // the kill card: the ship's render, who flew it, what it cost and what fell out of it
       card.className = 'r3-card s' + (k.s === 1 ? 1 : 0);
-      card.innerHTML = (k.ship ? '<img src="https://images.evetech.net/types/' + (+k.ship) + '/render?size=128" alt="" width="96" height="96" decoding="async">' : '') +
+      var pic = k.ship ? '<img src="https://images.evetech.net/types/' + (+k.ship) + '/render?size=128" alt="" width="96" height="96" decoding="async">' : '';
+      var mt = k.ship && a.metaTag ? a.metaTag(k.ship, 96) : '';
+      card.innerHTML = (mt ? '<span class="mt-w">' + pic + mt + '</span>' : pic) +
         '<div><span class="r3-card-k">' + a.esc(a.t('r3.down')) + ' · ' + a.esc(a.clock(k.t)) + '</span>' +
         '<b>' + a.esc(a.ship(k.ship)) + '</b><span>' + a.esc(a.name(k.c) || '?') + '</span>' +
         (k.isk ? '<span class="r3-card-isk">' + a.esc(a.isk(k.isk)) + (k.drop ? ' · ' + a.esc(a.t('rp.dropped', a.isk(k.drop))) : '') + '</span>' : '') +
@@ -521,10 +526,28 @@
       }
       return best;
     }
+    // when something happens, in game time: shots, tackle, kills, warps in and out
+    var busy = [];
+    sc.shots.forEach(function (x) { busy.push(x.t); });
+    sc.kills.forEach(function (x) { busy.push(x.t); });
+    sc.ties.forEach(function (x) { busy.push(x.t, x.end); });
+    sc.actors.forEach(function (x) { if (x.tIn) busy.push(x.tIn); if (x.tOut) busy.push(x.tOut); });
+    busy.push(T1);
+    busy.sort(function (u, v) { return u - v; });
+    var bi = 0, LEAD = 900 * gk, TAIL = 1400 * gk;
+    function quiet(t) {   // nothing happened just now and nothing will for a while: skip through it
+      while (bi > 0 && busy[bi - 1] > t) bi--;
+      while (bi < busy.length && busy[bi] <= t) bi++;
+      var prev = bi ? busy[bi - 1] : -Infinity, next = bi < busy.length ? busy[bi] : Infinity;
+      return t - prev > TAIL && next - t > LEAD;
+    }
+    var fast = false;
     function step(dt, wall) {
       if (!playing) return;
       var f = findFocus(), slow = f && Math.abs(f.t - now) < 1300 * gk ? 0.42 : 1;
-      var to = Math.min(T1, now + dt * speed * slow * gk), born = 0;
+      fast = slow === 1 && quiet(now);
+      var to = Math.min(T1, now + dt * speed * slow * gk * (fast ? 10 : 1)), born = 0;
+      if (fast) { var nx = bi < busy.length ? busy[bi] - LEAD * 0.8 : T1; if (to > nx && nx > now) to = nx; }
       while (nextShot < sc.shots.length && sc.shots[nextShot].t <= to) {
         var s = sc.shots[nextShot++];
         if (born++ < 60) spawn(s, wall);
@@ -586,10 +609,14 @@
       }
       g.restore();
     }
-    function tag(x, y, text, line) {
+    function metaCol(ship) { var m = ship && a.metaOf ? a.metaOf(ship) : 0; return META_COL[m] || ''; }
+    function tag(x, y, text, line, meta) {
       var w = g.measureText(text).width + 12, i = text.indexOf(' −'), j = i < 0 ? -1 : text.indexOf(' · ', i);
       g.fillStyle = 'rgba(5,10,16,0.82)'; g.fillRect(x - 6, y - 13, w, 19);
       g.strokeStyle = line; g.lineWidth = 1; g.strokeRect(x - 6 + 0.5, y - 13 + 0.5, w - 1, 18);
+      if (meta) {   // the game's Tech II / faction mark, in the tag's top-left corner
+        g.fillStyle = meta; g.beginPath(); g.moveTo(x - 6, y - 13); g.lineTo(x + 3, y - 13); g.lineTo(x - 6, y - 4); g.closePath(); g.fill();
+      }
       g.fillStyle = COL.text;
       if (i < 0) { g.fillText(text, x, y); return; }
       var head = text.slice(0, i), loss = j < 0 ? text.slice(i) : text.slice(i, j), rest = j < 0 ? '' : text.slice(j), hw = g.measureText(head).width, lw = g.measureText(loss).width;
@@ -646,12 +673,19 @@
       tg.clearRect(0, 0, S, S);
       tg.drawImage(it.img, cell.col * S, cell.row * S, S, S, 0, 0, S, S);
       tg.globalCompositeOperation = 'source-atop';
-      tg.fillStyle = dead ? 'rgba(44,47,52,0.74)' : 'rgba(' + SIDE_RGB[side].join(',') + ',0.2)';
+      tg.fillStyle = dead ? 'rgba(44,47,52,0.74)' : 'rgba(' + SIDE_RGB[side].join(',') + ',0.07)';
       tg.fillRect(0, 0, S, S);
       g.save();
       g.translate(q.x, q.y); g.rotate(ang);
-      if (!dead) { g.shadowColor = 'rgba(' + SIDE_RGB[side].join(',') + ',0.8)'; g.shadowBlur = Math.max(3, Math.min(14, D * 0.06)); }
+      if (!dead) {
+        // a thin outline of the side's colour, then the hull itself brightened, without a blur over it
+        g.shadowColor = 'rgba(' + SIDE_RGB[side].join(',') + ',0.9)'; g.shadowBlur = Math.max(2, Math.min(6, D * 0.03));
+        g.drawImage(tmp, -D / 2, -D / 2, D, D);
+        g.shadowColor = 'transparent'; g.shadowBlur = 0;
+        g.filter = 'brightness(1.55) contrast(1.3) saturate(1.1)';
+      }
       g.drawImage(tmp, -D / 2, -D / 2, D, D);
+      g.filter = 'none';
       g.restore();
     }
     function drawShip(x, q, wall) {
@@ -675,7 +709,7 @@
         var cell = sheetCell(it.ix, e, rot(f), rot(r), rot(u));
         var tip = proj(add(x._w, mul(cell.up === 'f' ? f : u, sz)));
         var ang = tip ? Math.atan2(tip.y - q.y, tip.x - q.x) + Math.PI / 2 : 0;
-        g.globalAlpha = dead ? 0.8 : 1;
+        g.globalAlpha = dead ? 0.85 : 1;
         drawSheet(it, cell, q, D, ang, side, dead);
         g.globalAlpha = 1;
         if (dead) return;
@@ -852,7 +886,7 @@
         g.globalAlpha = age < 300 ? age / 300 : age > 5700 ? (6500 - age) / 800 : 1;
         g.strokeStyle = l.s === 1 ? COL.s1 : COL.s0; g.lineWidth = 1;
         g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 18, q.y - 22); g.stroke();
-        tag(q.x + 22, q.y - 24, l.text, l.s === 1 ? COL.s1 : COL.s0);
+        tag(q.x + 22, q.y - 24, l.text, l.s === 1 ? COL.s1 : COL.s0, l.m);
         return true;
       });
       g.restore();
@@ -890,13 +924,13 @@
         g.beginPath(); g.moveTo(q.x + s[0] * b, q.y + s[1] * (b - c)); g.lineTo(q.x + s[0] * b, q.y + s[1] * b); g.lineTo(q.x + s[0] * (b - c), q.y + s[1] * b); g.stroke();
       });
       g.globalAlpha = 1; g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'left';
-      tag(q.x + b + 8, q.y - b + 4, a.t('r3.lock') + ' · ' + a.ship(x.ship) + ' · ' + (a.name(x.c) || '?'), COL.lock);
+      tag(q.x + b + 8, q.y - b + 4, a.t('r3.lock') + ' · ' + a.ship(x.ship) + ' · ' + (a.name(x.c) || '?'), COL.lock, metaCol(x.ship));
       g.restore();
     }
     function director(dt, wall) {
       var k = findFocus();
       if (k !== focus) { focus = k; focusSince = wall; }
-      if (!cam.auto || wall - cam.touched < 9000) return;
+      if (!cam.auto) return;
       var gc, gd, gp, yr;
       if (k && k.actor && k.actor._w) {
         gc = k.actor._w; gd = Math.max(span * 0.34, hullSize(k.actor) * 30); gp = 0.3; yr = 0;
@@ -948,11 +982,18 @@
       drawLabels(wall);
       if (cardUntil && wall > cardUntil) { card.hidden = true; cardUntil = 0; }
       seek.value = String(Math.round((now - T0) / gameLen * 1000));
-      clockEl.textContent = a.clock(now);
+      clockEl.textContent = a.clock(now) + (fast && playing ? ' »' : '');
       raf = win.requestAnimationFrame(frame);
     }
-    function label() { playBtn.textContent = a.t(playing ? 'rp.pause' : now >= T1 ? 'r3.again' : 'r3.play'); }
-    function camLabel() { camBtn.setAttribute('aria-pressed', cam.auto ? 'true' : 'false'); topBtn.setAttribute('aria-pressed', cam.top ? 'true' : 'false'); }
+    function label() { playBtn.textContent = a.t(playing ? 'rp.pause' : now >= T1 ? 'r3.again' : 'r3.play'); showResume(); }
+    function camLabel() { camBtn.setAttribute('aria-pressed', cam.auto ? 'true' : 'false'); topBtn.setAttribute('aria-pressed', cam.top ? 'true' : 'false'); showResume(); }
+    // after a drag, a zoom or a pause the scene keeps still: one press plays on with the camera following again
+    function showResume() { resumeBtn.hidden = playing && (cam.auto || cam.top); }
+    function resume() {
+      if (now >= T1) reset(T0);
+      cam.auto = true; cam.top = false; cam.zoomed = false; cam.touched = 0;
+      playing = true; label(); camLabel();
+    }
     function hand() { cam.auto = false; cam.touched = performance.now(); camLabel(); }   // the viewer took the camera: it stays theirs
     function close() {
       if (raf) win.cancelAnimationFrame(raf);
@@ -974,6 +1015,7 @@
       if (!b) return;
       if (b.dataset.k === 'close') close();
       else if (b.dataset.k === 'play') toggle();
+      else if (b.dataset.k === 'resume') resume();
       else if (b.dataset.k === 'again') { reset(T0); playing = true; label(); }
       else if (b.dataset.k === 'cam') { cam.auto = !cam.auto; cam.top = false; cam.touched = 0; camLabel(); }
       else if (b.dataset.k === 'top') { cam.top = !cam.top; cam.auto = false; cam.zoomed = false; if (!cam.top) cam.pitch = 0.55; camLabel(); }
@@ -1013,8 +1055,7 @@
       });
       if (!best) { tip.hidden = true; return; }
       var ship = best.ship ? a.ship(best.ship) : best.shipName || '?';
-      var where = best.real ? (sc.anchor ? a.t('r3.atKm', sc.anchor.name, fmtKm(len(best.at))) : a.t('r3.real')) : a.t('r3.staged');
-      tip.textContent = (a.name(best.c) || '?') + ' · ' + ship + (best.dies ? ' · ' + a.t('r3.diedAt', a.clock(best.dies)) : '') + ' · ' + a.t('r3.w.' + best.wk) + ' · ' + where;
+      tip.textContent = (a.name(best.c) || '?') + ' · ' + ship + (best.dies ? ' · ' + a.t('r3.diedAt', a.clock(best.dies)) : '');
       tip.style.left = Math.min(W - 260, mx + 14) + 'px'; tip.style.top = (my + 14) + 'px';
       tip.hidden = false;
     }

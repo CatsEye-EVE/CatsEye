@@ -2212,7 +2212,7 @@
       (lost ? '<div class="note">' + esc(t('fw.lost', lost)) + '</div>' : '') +
       x.kills.slice(0, 3).map(function (k) {
         return '<div class="gc-line gk-line"><a class="zk" href="https://zkillboard.com/kill/' + (+k.id) + '/" target="_blank" rel="noopener" title="zKillboard">' +
-          (k.ship ? '<img class="gk-ship" src="https://images.evetech.net/types/' + (+k.ship) + '/icon?size=32" width="16" height="16" alt="" loading="lazy">' : '') +
+          shipIcon(k.ship) +
           esc(iskShort(k.isk)) + '</a> · ' + esc(agoText(k.t)) +
           (k.vf ? ' · <span class="sw-inline" style="background:' + milColor(k.vf) + '"></span>' + esc(factionName(k.vf)) : '') + '</div>';
       }).join('');
@@ -2689,7 +2689,12 @@
     if (shipN && !esiNames[id]) needNames([id]);
     return esiNames[id] ? esiNames[id].n : '#' + id;
   }
-  function shipIcon(id) { return id ? '<img class="gk-ship" src="https://images.evetech.net/types/' + (+id) + '/icon?size=32" width="16" height="16" alt="" loading="lazy">' : ''; }
+  // a ship's 16px icon, with the game's Tech II / faction corner mark when it has one (WCUtil.metaWrap)
+  function shipIcon(id) {
+    if (!id) return '';
+    var im = '<img class="gk-ship" src="https://images.evetech.net/types/' + (+id) + '/icon?size=32" width="16" height="16" alt="" loading="lazy">';
+    return window.WCUtil && window.WCUtil.metaWrap ? window.WCUtil.metaWrap(im, id, 16, 'gk') : im;
+  }
   function kmLink(id, html) { return '<a class="zk" href="https://zkillboard.com/kill/' + (+id) + '/" target="_blank" rel="noopener" title="zKillboard">' + html + '</a>'; }
   function entLink(id, kind) {
     var k = kind || kindOf(id);
@@ -2943,15 +2948,15 @@
   function warRepBtns(b) {
     if (!warRepOk()) return '';
     var k = esc(fightKey(b));
-    return '<button type="button" class="rp-btn war-rp" data-war-rep="' + k + '">' + esc(t('war.rep')) + '</button>' +
-      '<button type="button" class="rp-btn war-rp" data-war-3d="' + k + '">' + esc(t('war.r3')) + '</button>';
+    // the report only: its own green 3D button opens the replay for whoever wants it
+    return '<button type="button" class="rp-btn war-rp" data-war-rep="' + k + '">' + esc(t('war.rep')) + '</button>';
   }
   function warByKey(k) { return war.fights.filter(function (b) { return fightKey(b) === k; })[0] || null; }
   function warRepClick(e) {
-    var x = e.target.closest('[data-war-rep],[data-war-3d]');
+    var x = e.target.closest('[data-war-rep]');
     if (!x) return false;
-    var b = warByKey(x.getAttribute('data-war-rep') || x.getAttribute('data-war-3d'));
-    if (b) repWar(b, x.hasAttribute('data-war-3d'));
+    var b = warByKey(x.getAttribute('data-war-rep'));
+    if (b) repWar(b);
     return true;
   }
   function relatedUrl(b) {
@@ -3894,8 +3899,11 @@
       them: uniqNames(b.targets.concat(b.sources).filter(function (x) { return x.player; }).map(function (x) { return x.name; })) } };
   }
   function repApi() {
+    var U = window.WCUtil || {};
     return { t: t, esc: esc, num: num, dur: dur, clock: pvpApi.clock, km: kmLink,
       isk: function (v) { return iskShort(v); },
+      // the game's hull class bracket and Tech II / faction corner mark for a ship (data/ships.js)
+      brk: U.brkOf || null, metaOf: U.metaOf || null, metaTag: U.metaTag || null,
       when: fightWhen, eve: eveWhen,
       name: function (id) { return id ? nameFor(id) : ''; },
       group: function (g) { return nameFor(g.al || g.co); },
@@ -4156,9 +4164,7 @@
       });
     }).then(function () {
       st.busy = false; renderPvp();
-      if (st.want3d) { st.want3d = false; if (st.r && st.r.kms.length) repScene(key); }
     }, function (e) {
-      st.want3d = false;
       var m = String((e && e.message) || e);
       st.busy = false;
       st.needSys = m === 'nosys';
@@ -4355,9 +4361,9 @@
     var box = btn.closest('.rp-share-menu'), msg = box && box.querySelector('.rp-share-msg');
     var say = function (k) { if (msg) msg.textContent = t(k); };
     if (what === 'link') {
-      var url = repLink(st), text = P.shareText(repApi(), st.r, repOpts(st)) + '\n' + url;
+      var url = repLink(st);   // the address alone, so it pastes as a link
       var ask = function () { window.prompt(t('rp.shareLink'), url); };
-      try { navigator.clipboard.writeText(text).then(function () { say('rp.linkCopied'); }, ask); } catch (e) { ask(); }
+      try { navigator.clipboard.writeText(url).then(function () { say('rp.linkCopied'); }, ask); } catch (e) { ask(); }
       return;
     }
     say('rp.imgMaking');
@@ -4389,8 +4395,7 @@
     if (el) el.scrollIntoView({ block: 'start' });
   }
   // a fight from the live kills: the same report, built from zKillboard with no game logs; Team A stays side 0.
-  // want3d: open the 3D replay as soon as the report is ready
-  function repWar(b, want3d) {
+  function repWar(b) {
     var i = byId[b.sys], end = b.active ? Math.max(b.last, Date.now()) : b.last, key = 'w:' + b.sys + ':' + b.first;
     var st = rep[key] = rep[key] || { o: { key: key, sys: i != null ? S[i].nm[1] : '', sysId: b.sys, start: b.first, end: end,
       secs: Math.round((end - b.first) / 1000), hold: [], us: [], them: [], usIds: (b.sides[0].chars || []).slice(),
@@ -4399,10 +4404,8 @@
     if (st.r && b.active && !st.busy && end - st.o.end > 60000) { st.o.end = end; st.o.secs = Math.round((end - st.o.start) / 1000); st.r = null; }
     pvp.shared = key;
     setView('util'); window.WCUtil.go('pvp'); $('pvpCard').open = true;
-    if (want3d) st.want3d = true;
     renderPvp();
-    if (st.r) { if (st.want3d) { st.want3d = false; repScene(key); } }
-    else repRun(key);
+    if (!st.r) repRun(key);
     var el = $('pvpOut').querySelector('.pvp-shared');
     if (el) el.scrollIntoView({ block: 'start' });
   }
@@ -4529,7 +4532,7 @@
     return g.list.slice(0, 4).map(function (x, n) {
       var hot = Date.now() - x.t < GANK_HOT;
       return '<div class="gc-line gk-line' + (hot ? ' hot' : '') + '"><a class="zk" href="https://zkillboard.com/kill/' + (+x.id) + '/" target="_blank" rel="noopener" title="zKillboard">' +
-        (x.ship ? '<img class="gk-ship" src="https://images.evetech.net/types/' + (+x.ship) + '/icon?size=32" width="16" height="16" alt="" loading="lazy">' : '') +
+        shipIcon(x.ship) +
         esc(iskShort(x.isk)) + '</a> · ' + esc(t('gk.line', agoText(x.t), x.att)) + '</div>';
     }).join('') + (g.list.length > 4 ? '<div class="note">' + esc(t('gc.more', g.list.length - 4)) + '</div>' : '');
   }

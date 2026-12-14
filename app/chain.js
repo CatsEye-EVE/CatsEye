@@ -458,7 +458,11 @@
     return out;
   }
   function shipName(id) { return !id ? '' : api.typeName ? api.typeName(id) : '#' + id; }
-  function shipPic(id) { return id ? '<img class="ch-ship" src="https://images.evetech.net/types/' + (+id) + '/render?size=64" width="22" height="22" alt="" loading="lazy">' : '<span class="ch-ship"></span>'; }
+  function shipPic(id) {
+    if (!id) return '<span class="ch-ship"></span>';
+    var im = '<img class="ch-ship" src="https://images.evetech.net/types/' + (+id) + '/render?size=64" width="22" height="22" alt="" loading="lazy">';
+    return root.WCUtil && root.WCUtil.metaWrap ? root.WCUtil.metaWrap(im, id, 22) : im;
+  }
   // with many in one system, a line of what flies how many comes first: 바르거 8 · 로키 2
   var HERE_SUM = 6;
   function shipCounts(list) {
@@ -1627,7 +1631,7 @@
   // ---------- build ----------
   function build() {
     var el = $('chain');
-    el.innerHTML = '<div class="ch-bar" id="chBar"><p class="ch-alpha"><b id="chAlphaB"></b><span id="chAlphaT"></span></p>' +
+    el.innerHTML = '<div class="ch-bar" id="chBar">' +
       '<div class="ch-add"><input id="chAdd" list="chAddList" autocomplete="off" spellcheck="false"><datalist id="chAddList"></datalist>' +
       '<button type="button" id="chAddBtn"></button><button type="button" id="chLinkTo"></button></div>' +
       '<div class="ch-tools"><div class="actions"><button type="button" id="chLayout"></button>' +
@@ -1926,9 +1930,6 @@
     $('chBgL').textContent = t('ch.bg');
     $('chBg').innerHTML = Object.keys(BGS).map(function (k) { return '<option value="' + k + '">' + esc(t('ch.bg.' + (k || 'theme'))) + '</option>'; }).join('');
     applyLook();
-    $('chAlphaB').textContent = t('ch.alpha');
-    $('chAlphaT').textContent = t('ch.alphaT');
-    $('chAlphaT').title = t('ch.alphaT');
     $('chEmpty').textContent = t('ch.empty');
     render();
   }

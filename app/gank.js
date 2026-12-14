@@ -20,6 +20,11 @@
   var TURRETS = { 53: 1, 55: 1, 74: 1 };
   var OPS = [-1, 0, 1, 2, 3, 4, 5, 6, 7];
 
+  // the 40px ship picture, with the game's Tech II / faction corner mark when it has one
+  function shipPic(ship) {
+    var im = '<img class="ds-img" src="https://images.evetech.net/types/' + (+ship) + '/icon?size=64" width="40" height="40" alt="">';
+    return root.WCUtil && root.WCUtil.metaWrap ? root.WCUtil.metaWrap(im, ship, 40) : im;
+  }
   function index(T) {
     if (T._ix) return T._ix;
     var a = {}, t = {};
@@ -418,7 +423,7 @@
     var r = assess(T, p, gankers, price, parseIsk($('gkCargo').value), tag ? { start: st, tagPrice: price(tag.type) } : null, lvl);
     if (!r) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
     var pct = function (x) { return Math.round((1 - x) * 100) + '%'; };
-    var h = '<div class="gk-head"><img class="ds-img" src="https://images.evetech.net/types/' + p.ship + '/icon?size=64" width="40" height="40" alt="">' +
+    var h = '<div class="gk-head">' + shipPic(p.ship) +
       '<div><b class="gk-name">' + esc(typeName(p.ship)) + '</b><span class="gk-val">' + esc(t('gr.val', isk(r.worth.hull + r.worth.mods), isk(r.cargo), r.loot == null ? '–' : isk(r.loot))) + '</span></div></div>';
     // the headline: the worst band
     var worst = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'high'; }), mid = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'mid'; });

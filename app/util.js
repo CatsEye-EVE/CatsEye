@@ -222,8 +222,38 @@
   }
 
   function shipImg(type, size) {
-    return +type > 0 ? '<img class="ds-img" src="https://images.evetech.net/types/' + (+type) + '/icon?size=64" width="' + size + '" height="' + size + '" alt="" loading="lazy">' : '';
+    return +type > 0 ? metaWrap('<img class="ds-img" src="https://images.evetech.net/types/' + (+type) + '/icon?size=64" width="' + size + '" height="' + size + '" alt="" loading="lazy">', type, size) : '';
   }
+  /* The game's corner mark on a ship icon (Tech II, faction and the rest), so a Drake Navy Issue doesn't read as a Drake.
+     Which ships carry which mark comes from data/ships.js "m" (SDE metaGroupID); nothing loads until the ships are in. */
+  var META = { 2: 't2', 14: 't3', 4: 'fac', 3: 'story', 5: 'off', 6: 'dead' }, META_G = { 2: 'II', 14: 'III' };
+  var metaD = null, metaIx = null, grpD = null, grpIx = null;
+  function metaOf(type) {
+    var D = root.WC_SHIPS;
+    if (!D || !D.m) return 0;
+    if (metaD !== D) { metaD = D; metaIx = {}; Object.keys(D.m).forEach(function (k) { D.m[k].forEach(function (id) { metaIx[id] = +k; }); }); }
+    return metaIx[+type] || 0;
+  }
+  function metaTag(type, size) {
+    var m = META[metaOf(type)];
+    if (!m) return '';
+    var g = size >= 24 ? META_G[metaOf(type)] || '' : '';
+    var lang = api && api.t ? api.t : null, tip = lang ? lang('meta.' + m) : '';
+    return '<i class="mt mt-' + m + '"' + (g ? ' data-g="' + g + '" style="font-size:' + Math.max(7, Math.round(size * 0.17)) + 'px"' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '></i>';
+  }
+  /* img html with the mark laid over its top-left corner; unchanged when the ship has no mark */
+  function metaWrap(imgHtml, type, size, cls) {
+    var tag = metaTag(type, size || 32);
+    return tag ? '<span class="mt-w' + (cls ? ' ' + cls : '') + '">' + imgHtml + tag + '</span>' : imgHtml;
+  }
+  /* the game's bracket class for a ship type ("frigate", "titan", ...), '' when unknown */
+  function brkOf(type) {
+    var D = root.WC_SHIPS;
+    if (!D) return '';
+    if (grpD !== D) { grpD = D; grpIx = {}; D.t.forEach(function (r) { grpIx[r[0]] = D.g[r[1]][0]; }); }
+    return BRK[grpIx[+type]] || '';
+  }
+  function brkRank(b) { return RANK[b] || 0; }
   function hullIcon(g) { return BRK[g] ? '<i class="ds-ic b-' + BRK[g] + '" aria-hidden="true"></i>' : '<i class="ds-ic ds-none" aria-hidden="true"></i>'; }
   function bandsHtml(r, t) {
     return '<div class="ds-bands">' + r.bands.map(function (b) {
@@ -399,6 +429,7 @@
   function pageKey() { return page; }
 
   root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, parse: parse, summarize: summarize, distKm: distKm,
-    pack: pack, unpack: unpack, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows };
+    pack: pack, unpack: unpack, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
+    metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
 })(typeof window !== 'undefined' ? window : globalThis);

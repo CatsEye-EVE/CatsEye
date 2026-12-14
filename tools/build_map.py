@@ -628,22 +628,32 @@ def build_gates(zf, static):
     return {'v': 1, 'u': 10000, 'g': flat}
 
 
+META_TAGS = (2, 3, 4, 5, 6, 14)   # Tech II, Storyline, Faction, Officer, Deadspace, Tech III
+
+
 def build_ships(zf):
     """Published ships and capsules (category 6) for killmail rows, names in LANGS order.
-    g: [[groupId, names...]]; t: [[typeId, group index, names...]], a name equal to the English one is 0."""
+    g: [[groupId, names...]]; t: [[typeId, group index, names...]], a name equal to the English one is 0;
+    m: {metaGroupId: [typeIds]} for the hulls the game marks in a corner of their icon (Tech II, Storyline,
+    Faction, Officer, Deadspace, Tech III), so a Drake, a Drake Navy Issue and a Nighthawk tell apart."""
     groups = {g['_key']: g for g in jl(zf, 'groups.jsonl') if g.get('categoryID') == 6}
     types = sorted((o for o in jl(zf, 'types.jsonl') if o.get('published') and o.get('groupID') in groups),
                    key=lambda o: o['_key'])
     used = sorted({o['groupID'] for o in types}, key=lambda g: groups[g]['name'].get('en', ''))
     gi = {g: k for k, g in enumerate(used)}
     en_k = LANGS.index('en')
+    meta = {}
+    for o in types:
+        if o.get('metaGroupID') in META_TAGS:
+            meta.setdefault(str(o['metaGroupID']), []).append(o['_key'])
 
     def row(names):
         return [x if k == en_k or x != names[en_k] else 0 for k, x in enumerate(names)]
 
     return {'v': 1, 'sde': '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3],
             'g': [[g] + lang_names(groups[g]['name']) for g in used],
-            't': [[o['_key'], gi[o['groupID']]] + row(lang_names(o['name'])) for o in types]}
+            't': [[o['_key'], gi[o['groupID']]] + row(lang_names(o['name'])) for o in types],
+            'm': meta}
 
 
 WH_GROUP = 988   # Wormhole
