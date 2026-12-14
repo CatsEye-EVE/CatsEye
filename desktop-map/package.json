@@ -27,6 +27,7 @@
     "appId": "site.wormholecats.catseye",
     "productName": "CatsEye",
     "asar": true,
+    "electronLanguages": ["en", "ko", "ru", "ja", "de", "es", "fr"],
     "electronFuses": {
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,

@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const crypto = require('crypto');
 
 const BASE = 'https://data.everef.net/killmails';
 // co-attack thresholds (see tools/killers.py)
@@ -11,6 +12,30 @@ const CO_MIN_KILLS = 30, CO_MIN_PAIR = 15, CO_MIN_SHARE = 0.15;
 const DAY = 86400000;
 const CRAB = 60244;   // CONCORD Rogue Analysis Beacon
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+// The counts depend only on which day files there are, the systems and the Lancer types: a day file is written once
+// and never changed. So the last result is kept next to the day files and used again while those are the same
+// (every refresh between two EVE Ref days, and every start of the app on the same day), instead of reading
+// 90 days of killmails again. Bump CACHE_V when the counting below changes.
+const CACHE_V = 1;
+const CACHE = 'counts.json.gz';
+function cacheKey(have, opts) {
+  const h = crypto.createHash('sha256');
+  h.update(JSON.stringify([CACHE_V, opts.days, have, opts.systems, [...(opts.lancers || [])].sort((a, b) => a - b)]));
+  return h.digest('hex');
+}
+function readCache(dir, key) {
+  try {
+    const c = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, CACHE))).toString('utf8'));
+    return c && c.key === key && c.result && typeof c.result === 'object' ? c.result : null;
+  } catch (e) { return null; }   // none yet, or a broken file: count again
+}
+function writeCache(dir, key, result) {
+  const file = path.join(dir, CACHE);
+  try {
+    fs.writeFileSync(file + '.tmp', zlib.gzipSync(JSON.stringify({ key, result })));
+    fs.renameSync(file + '.tmp', file);
+  } catch (e) { /* counted again next time */ }
+}
 
 function compact(km) {
   const v = km.victim || {};
@@ -68,13 +93,22 @@ async function update(opts, onProgress) {
   const have = want.filter(has).sort();
   if (!have.length) throw lastErr || new Error('no killmail days available');
   const last = have[have.length - 1];
+  onProgress({ done: 0, total: 0 });
+  const key = cacheKey(have, opts);
+  const kept = readCache(dir, key);
+  if (kept) return kept;
+  const result = count(dir, have, last, systems, opts.lancers);
+  writeCache(dir, key, result);
+  return result;
+}
+
+function count(dir, have, last, systems, lancerIds) {
   const in7 = new Set(have.filter((d) => Date.parse(d) > Date.parse(last) - 7 * DAY));
   const in90 = have.filter((d) => Date.parse(d) > Date.parse(last) - 90 * DAY);
-  onProgress({ done: 0, total: 0 });
   const m7 = { k: new Map(), kc: new Map(), kr: new Map(), ka: new Map() };
   const m90 = { k: new Map(), kc: new Map(), kr: new Map(), ka: new Map() };
   const coN = new Map(), coPair = new Map(), coShot = new Map();
-  const lancers = new Set(opts.lancers || []);
+  const lancers = new Set(lancerIds || []);
   const in30 = new Set(have.filter((d) => Date.parse(d) > Date.parse(last) - 30 * DAY));
   const lz = {};   // systemId -> [killmails with a Lancer Dreadnought, attacking, lost, last day], 30 days
   const cb = {}, cbOwn = {};   // systemId -> [CRAB beacons lost in 7 days, 90 days, last day, owner alliance, owner corporation]
