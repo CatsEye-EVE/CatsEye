@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.15.6",
+   "id": "patch-3.15.7",
    "title": {
-    "ko": "Cat's Eye 3.15.6 · 로그 없이 보는 큰 전투 리포트",
-    "en": "Cat's Eye 3.15.6 · Big-fight reports with no logs",
-    "ru": "Cat's Eye 3.15.6 · Отчёт о большом бое без логов",
-    "ja": "Cat's Eye 3.15.6 · ログなしで大規模戦レポート",
-    "de": "Cat's Eye 3.15.6 · Großkampf-Berichte ohne Logs",
-    "es": "Cat's Eye 3.15.6 · Informes de grandes batallas sin logs",
-    "fr": "Cat's Eye 3.15.6 · Rapports de grosses batailles sans logs"
+    "ko": "Cat's Eye 3.15.7 · 함급별 리포트와 T2·팩션 표시",
+    "en": "Cat's Eye 3.15.7 · Reports by hull class, Tech II and faction marks",
+    "ru": "Cat's Eye 3.15.7 · Отчёт по классам кораблей, метки Тех II и фракции",
+    "ja": "Cat's Eye 3.15.7 · 艦種別レポートとT2・勢力マーク",
+    "de": "Cat's Eye 3.15.7 · Berichte nach Schiffsklasse, Tech-II- und Fraktionszeichen",
+    "es": "Cat's Eye 3.15.7 · Informes por clase de nave y marcas Tech II y de facción",
+    "fr": "Cat's Eye 3.15.7 · Rapports par classe de vaisseau, marques Tech II et faction"
    },
    "text": {
-    "ko": "· 실시간 킬의 큰 전투와 지도 전투 팝업에서 \"전투 리포트\"와 \"3D 재생\"을 바로 열 수 있습니다\n· 킬메일 기록으로 누가 얼마나 때렸는지, 격추마다 누가 많이 때렸는지 보여 줍니다",
-    "en": "· Open a \"Fight report\" and \"3D replay\" right from a big fight in live kills or the map's fight popup\n· Killmails show who did how much damage, and who did most of each kill",
-    "ru": "· «Отчёт о бое» и «3D-повтор» открываются прямо из большого боя в живых киллах и во всплывающем окне на карте\n· По киллмейлам видно, кто сколько нанёс урона и кто больше всех по каждой цели",
-    "ja": "· ライブキルの大規模戦と地図の戦闘ポップアップから「戦闘レポート」と「3D再生」をすぐ開けます\n· キルメールから、誰がどれだけ削ったか、撃沈ごとの主なアタッカーを表示します",
-    "de": "· „Kampfbericht“ und „3D-Wiedergabe“ direkt aus einem Großkampf in den Live-Kills oder dem Kampf-Popup der Karte\n· Die Killmails zeigen, wer wie viel Schaden machte und wer bei jedem Abschuss am meisten",
-    "es": "· Abre el «Informe de combate» y la «Repetición 3D» desde una gran batalla en las bajas en vivo o en la ventana del mapa\n· Los killmails muestran quién hizo cuánto daño y quién hizo más en cada baja",
-    "fr": "· Ouvrez le « Rapport de combat » et le « Replay 3D » depuis une grosse bataille des kills en direct ou la fenêtre de la carte\n· Les killmails montrent qui a fait combien de dégâts et qui a le plus contribué à chaque kill"
+    "ko": "· 전투 리포트 함선을 함급별로 나누고, 교전 시간·피해액·떨어진 룻을 보여 줍니다\n· 함선 아이콘 모서리에 게임처럼 T2·팩션 등 표시가 붙습니다\n· 3D 재생(알파)이 더 선명해지고, 빈 시간은 빨리 지나갑니다",
+    "en": "· Fight reports group ships by hull class and show fight length, value destroyed and loot dropped\n· Ship icons carry the game's Tech II, faction and other corner marks\n· The 3D replay (alpha) is sharper and skips quickly through quiet stretches",
+    "ru": "· В отчёте о бое корабли разбиты по классам, видны длительность боя, ущерб и выпавший лут\n· На иконках кораблей, как в игре, метки Тех II, фракции и другие\n· 3D-повтор (альфа) стал чётче, затишья проматываются быстро",
+    "ja": "· 戦闘レポートの艦を艦種別に分け、交戦時間・損害額・ドロップ品を表示します\n· 艦アイコンの角にゲームと同じT2・勢力などのマークが付きます\n· 3D再生(アルファ)がより鮮明になり、何もない時間は早送りします",
+    "de": "· Kampfberichte ordnen Schiffe nach Klasse und zeigen Kampfdauer, zerstörten Wert und gedroppte Beute\n· Schiffssymbole tragen die Tech-II-, Fraktions- und anderen Eckzeichen aus dem Spiel\n· Die 3D-Wiedergabe (Alpha) ist schärfer und spult ruhige Abschnitte schnell vor",
+    "es": "· Los informes agrupan las naves por clase y muestran duración, valor destruido y botín soltado\n· Los iconos de naves llevan las marcas de esquina del juego: Tech II, facción y otras\n· La repetición 3D (alfa) es más nítida y pasa rápido por los momentos sin acción",
+    "fr": "· Les rapports classent les vaisseaux par classe et montrent la durée, la valeur détruite et le butin lâché\n· Les icônes de vaisseaux portent les marques d’angle du jeu : Tech II, faction et autres\n· Le replay 3D (alpha) est plus net et passe vite les moments calmes"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.6"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.7"
   }
  ],
  "report": {
