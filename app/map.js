@@ -4197,6 +4197,51 @@
     return '<div class="rp-go"><button type="button" class="rp-btn main" data-rp-go="' + k + '">' + esc(t(st.err ? 'rp.retry' : 'rp.make')) + '</button>' +
       '<span class="note">' + esc(st.err || t('rp.makeNote')) + '</span><span class="note rp-warn">' + esc(t('rp.zkWarn')) + '</span></div>';
   }
+  // the fight's killmails as the live feed kept them ({killmail_id, zkb} like a zKillboard list), or null when the
+  // feed can't vouch for the whole fight: a fight from the live kills needs every one of its killmails with a hash,
+  // a fight from logs needs the feed to have read without a gap from before the fight to well after it
+  var FEED_LATE = 10 * 60000;   // killmails reach zKillboard a few minutes after the fight
+  // f over every item, n at a time, results in order (ESI is kind, but not to hundreds of requests at once)
+  function repPool(items, n, f) {
+    var out = new Array(items.length), at = 0;
+    var lane = function () {
+      if (at >= items.length) return Promise.resolve();
+      var k = at++;
+      return Promise.resolve().then(function () { return f(items[k]); }).then(null, function () { return null; }).then(function (v) { out[k] = v; return lane(); });
+    };
+    var lanes = [];
+    for (var j = 0; j < Math.min(n, items.length); j++) lanes.push(lane());
+    return Promise.all(lanes).then(function () { return out; });
+  }
+  function repFeedCovers(w) {
+    var F = window.WCFeed, f = F && F.status ? F.status() : null, all = F && F.kills ? F.kills() : [];
+    var oldest = all.reduce(function (m, r) { return Math.min(m, r[2]); }, Infinity);
+    return !!(f && f.since && !f.err && all.length && w.from >= f.since && w.from >= oldest && w.to <= (f.at || 0) - FEED_LATE);
+  }
+  // where the log's own pilots killed or died then, from the live feed; null when the feed doesn't cover the fight
+  function repFeedWhere(ids, w) {
+    if (!ids.length || !repFeedCovers(w)) return null;
+    var mine = {}, n = {}, best = 0;
+    ids.forEach(function (id) { mine[id] = 1; });
+    window.WCFeed.kills().forEach(function (r) {
+      if (r[2] < w.from || r[2] > w.to || !r[11]) return;
+      if (mine[r[6][0]] || r[8].some(function (a) { return mine[a[0]]; })) n[r[3]] = (n[r[3]] || 0) + 1;
+    });
+    Object.keys(n).forEach(function (k) { if (!best || n[k] > n[best]) best = +k; });
+    return best;
+  }
+  function repFeed(o, sid, w) {
+    var F = window.WCFeed;
+    if (!F || !F.kills || !sid) return null;
+    var all = F.kills(), rows = all.filter(function (r) { return r[3] === sid && r[2] >= w.from && r[2] <= w.to; });
+    if (!rows.length || rows.some(function (r) { return !r[11]; })) return null;
+    if (o.war) {
+      var have = {};
+      rows.forEach(function (r) { have[r[1]] = 1; });
+      if ((o.ids || []).some(function (id) { return !have[id]; })) return null;
+    } else if (!repFeedCovers(w)) return null;
+    return rows.map(function (r) { return { killmail_id: r[1], zkb: { hash: r[11], totalValue: r[5], droppedValue: r[12] || 0, locationID: r[13] || 0 } }; });
+  }
   function repBody(e) {
     var id = +e.killmail_id, h = e.zkb && e.zkb.hash;
     if (!id || !h) return Promise.resolve(null);
@@ -4377,22 +4422,33 @@
       // from the log (or typed) unless a link or an earlier run already settled it
       var logged = !o.sysId, named = i >= 0 ? S[i].id : (((ids && ids.systems) || [])[0] || {}).id;
       var read = function (sid) {
+        // killmails the live feed already saw: each one straight from ESI, no zKillboard list at all
+        var fed = repFeed(o, sid, w);
+        if (fed) {
+          repProg(st, 'read'); st.prog.listed = fed.length;
+          return repPool(fed, 6, body).then(function (ks) {
+            var kms = ks.filter(function (k) { return k && k.t >= w.from && k.t <= w.to; }).sort(function (a, b) { return a.t - b.t || a.id - b.id; });
+            return { kms: kms, capped: false, listed: fed.length, failed: ks.filter(function (k) { return !k; }).length, near: 0, feed: true };
+          });
+        }
         return P.collect({ from: w.from, to: w.to, maxPages: 6,
           page: function (p) { repProg(st, 'read'); return zk(P.zkUrl(sid, w.from, now, p)); }, body: body });
       };
       var mine = (o.usIds || []).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).slice(0, 4), own = null;
       // the log's own characters first: their killmails say where the fight was, even when the log can't
-      if (mine.length && !o.sysId) repProg(st, 'where');
-      return (mine.length && !o.sysId ? repChars(mine, w, now, zk, body).then(null, function (e) {
+      // the live feed may already say where they were: then no zKillboard search by pilot
+      var fedAt = !o.sysId ? repFeedWhere(mine.concat(hint.us, hint.them).filter(function (x, k, a) { return x && a.indexOf(x) === k; }), w) : null;
+      if (mine.length && !o.sysId && fedAt == null) repProg(st, 'where');
+      return (fedAt != null ? Promise.resolve(fedAt ? { kms: [], fedAt: fedAt } : null) : mine.length && !o.sysId ? repChars(mine, w, now, zk, body).then(null, function (e) {
         if (/waiting|HTTP (429|403)/.test(String((e && e.message) || e))) throw e;
         return null;
       }) : Promise.resolve(null)).then(function (got) {
-        own = got;
-        var seen = own ? P.where(own.kms, w.from, w.to) : 0;
+        own = got && got.fedAt ? null : got;
+        var seen = got && got.fedAt ? got.fedAt : own ? P.where(own.kms, w.from, w.to) : 0;
         if (o.sysId) return o.sysId;
         if (o.typed) return named;
         // the log's system unless its own pilots died or killed somewhere else then (a wormhole jump writes no line)
-        if (named && (!seen || own.kms.some(function (k) { return k.sys === named; }))) return named;
+        if (named && (!seen || (own ? own.kms.some(function (k) { return k.sys === named; }) : seen === named))) return named;
         if (seen || named) return seen || named;
         repProg(st, 'where');
         return repFindSys(hint, w, now, mine, zk, body);
@@ -4430,8 +4486,9 @@
       st.busy = false;
       st.needSys = m === 'nosys';
       var mins = Math.max(1, Math.ceil((zkUntil - Date.now()) / 60000));
-      st.err = m === 'nosys' ? t('rp.noSys') : /HTTP (429|403)/.test(m) || (/waiting/.test(m) && zkWhy === 'limit') ? t('rp.zkLimit', mins) :
-        /waiting|HTTP 5\d\d/.test(m) ? t('rp.zkBusy', mins) : m === 'unread' ? t('rp.unreadAll') :
+      var held = zkUntil > Date.now() && m !== 'nosys' && m !== 'unread';   // the queue stopped: a 429, a 5xx or a block that looks like a network error
+      st.err = m === 'nosys' ? t('rp.noSys') : /HTTP (429|403)/.test(m) || ((/waiting/.test(m) || held) && zkWhy === 'limit') ? t('rp.zkLimit', mins) :
+        /waiting|HTTP 5\d\d/.test(m) || held ? t('rp.zkBusy', mins) : m === 'unread' ? t('rp.unreadAll') :
         /^zKillboard: /.test(m) ? t('rp.zkSaid', m.replace(/^zKillboard: /, '').slice(0, 120)) : t('rp.fail');
       renderPvp();
     });
@@ -4662,9 +4719,9 @@
     var i = byId[b.sys], end = b.active ? Math.max(b.last, Date.now()) : b.last, key = 'w:' + b.sys + ':' + b.first;
     var st = rep[key] = rep[key] || { o: { key: key, sys: i != null ? S[i].nm[1] : '', sysId: b.sys, start: b.first, end: end,
       secs: Math.round((end - b.first) / 1000), hold: [], us: [], them: [], usIds: (b.sides[0].chars || []).slice(),
-      themIds: (b.sides[1].chars || []).slice(), shared: true, war: true } };
+      themIds: (b.sides[1].chars || []).slice(), shared: true, war: true, ids: (b.ids || []).slice() } };
     // a fight still going on: read again for the kills since, unless a read is under way
-    if (st.r && b.active && !st.busy && end - st.o.end > 60000) { st.o.end = end; st.o.secs = Math.round((end - st.o.start) / 1000); st.r = null; }
+    if (st.r && b.active && !st.busy && end - st.o.end > 60000) { st.o.end = end; st.o.secs = Math.round((end - st.o.start) / 1000); st.o.ids = (b.ids || []).slice(); st.r = null; }
     pvp.shared = key;
     setView('util'); window.WCUtil.go('pvp'); $('pvpCard').open = true;
     renderPvp();
@@ -5443,21 +5500,27 @@
   // and refuses new requests for ZK_WAIT (longer per error in a row)
   // an answer is kept ZK_KEEP, so building a report again (or a second report on the same pilots) asks nothing new
   var ZK_GAP = 1500, ZK_WAIT = [120000, 600000, 1800000], ZK_KEEP = 15 * 60000, zkq = [], zkBusy = false, zkUntil = 0, zkWhy = '', zkErrs = 0, zkLast = 0, zkTimer = 0, zkKept = {};
-  function zkApi(url) {
+  // bg: a look-ahead nobody is waiting for (usual kills along a route): it waits while anything else is queued or a
+  // fight report is being read, and goes ZK_GAP_BG apart, so it never uses up zKillboard's patience before a report
+  var ZK_GAP_BG = 4000, zkbg = [];
+  function zkApi(url, bg) {
     var c = zkKept[url];
     if (c && Date.now() - c.at < ZK_KEEP) return c.p;
     if (Date.now() < zkUntil) return Promise.reject(new Error('zKillboard: waiting'));
-    var p = new Promise(function (ok, no) { zkq.push({ url: url, ok: ok, no: no }); zkPump(); });
+    var p = new Promise(function (ok, no) { (bg ? zkbg : zkq).push({ url: url, ok: ok, no: no }); zkPump(); });
     zkKept[url] = { at: Date.now(), p: p };
     p.then(null, function () { if (zkKept[url] && zkKept[url].p === p) delete zkKept[url]; });
     return p;
   }
+  function repReading() { return Object.keys(rep).some(function (k) { return rep[k] && rep[k].busy; }); }
   function zkPump() {
     clearTimeout(zkTimer); zkTimer = 0;
-    if (zkBusy || !zkq.length) return;
-    var wait = zkLast + ZK_GAP - Date.now();
+    if (zkBusy) return;
+    var bg = !zkq.length;
+    if (bg && (!zkbg.length || repReading())) { if (zkbg.length) zkTimer = setTimeout(zkPump, ZK_GAP_BG); return; }
+    var wait = zkLast + (bg ? ZK_GAP_BG : ZK_GAP) - Date.now();
     if (wait > 0) { zkTimer = setTimeout(zkPump, wait); return; }
-    var job = zkq.shift();
+    var job = (bg ? zkbg : zkq).shift();
     zkBusy = true; zkLast = Date.now();
     window.WCNet.fetch(job.url).then(function (r) {
       if (r.ok) return r.json();
@@ -5468,7 +5531,7 @@
       if (e && e.stop === false) { job.no(e); return; }
       zkWhy = e && /HTTP (429|403)/.test(e.message) ? 'limit' : 'busy';
       zkUntil = Date.now() + Math.round(ZK_WAIT[Math.min(zkErrs++, ZK_WAIT.length - 1)] * (1 + Math.random() * 0.4));   // jitter: pages behind one IP retry apart
-      var rest = zkq; zkq = [];
+      var rest = zkq.concat(zkbg); zkq = []; zkbg = [];
       job.no(e); rest.forEach(function (j) { j.no(e); });
     }).then(function () { zkBusy = false; zkPump(); });
   }
@@ -5546,7 +5609,7 @@
     if (hourBusy || !hourQ.length || document.hidden) return;
     var id = hourQ.shift();
     hourBusy = true;
-    zkApi(ZK_STATS + id + '/kills/')
+    zkApi(ZK_STATS + id + '/kills/', true)
       .then(function (d) { zst[id] = { at: Date.now(), d: d }; hourKeep(id, hourStats(d)); }, function () { hourFail[id] = Date.now(); })
       .then(function () { hourBusy = false; gcChanged(-1); hourPump(); });
   }

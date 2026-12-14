@@ -17,7 +17,9 @@
          victim ship type id, total value ISK, victim [character, corporation, alliance] (0 when none),
          player attackers (count), attackers [[character, corporation, alliance, ship type], ...] (final blow first,
          then by damage, up to ATT_MAX), groups [[alliance or corporation id, attackers], ...] (largest first,
-         up to GRP_MAX), flags (1 = zKillboard 'solo', 2 = pod, 4 = CONCORD on the killmail)].
+         up to GRP_MAX), flags (1 = zKillboard 'solo', 2 = pod, 4 = CONCORD on the killmail),
+         killmail hash ('' in rows kept before 3.15.10), dropped value ISK, zKillboard location id]. With the hash a fight
+         report reads each killmail from ESI and asks zKillboard nothing.
    Follow hit (opt.watch() ids, kept FOLLOW_MS; every attacker is checked, not only the kept ones):
          [killmail id, time ms, system id, watched id, role (1 = attacker, 2 = victim), how many of the watched
          id's pilots on the killmail, victim ship type id, total value ISK].
@@ -114,7 +116,8 @@
     return [d.sequence_id, d.killmail_id, Date.parse(e.killmail_time) || 0, e.solar_system_id, v.ship_type_id || 0,
       Math.round(+z.totalValue || 0), [v.character_id || 0, v.corporation_id || 0, v.alliance_id || 0], pl.length,
       pl.slice(0, ATT_MAX).map(function (a) { return [a.character_id, a.corporation_id || 0, a.alliance_id || 0, a.ship_type_id || 0]; }),
-      groups.slice(0, GRP_MAX), (z.solo || labels.indexOf('solo') >= 0 ? 1 : 0) | (PODS[v.ship_type_id] ? 2 : 0) | (cc ? 4 : 0)];
+      groups.slice(0, GRP_MAX), (z.solo || labels.indexOf('solo') >= 0 ? 1 : 0) | (PODS[v.ship_type_id] ? 2 : 0) | (cc ? 4 : 0),
+      String(z.hash || d.hash || ''), Math.round(+z.droppedValue || 0), +z.locationID || 0];
   }
   // follow hits of one R2Z2 file: watched = {id: 1} (characters, corporations, alliances)
   function followHits(d, watched) {
