@@ -32,7 +32,8 @@
   function unit(a) { var l = len(a); return l ? mul(a, 1 / l) : [1, 0, 0]; }
   function median(list) { var s = list.slice().sort(function (a, b) { return a - b; }); return s.length ? s[Math.floor(s.length / 2)] : 0; }
 
-  /* input: {start, end, kms: [{id, t, s (side), isk, v: {c, ship, pos: [x, y, z] metres}, a: [{c, ship, fb}]}],
+  /* input: {start, end, kms: [{id, t, s (side), isk, v: {c, ship, pos: [x, y, z] metres}, a: [{c, ship, fb, w: weapon type, d: damage}]}],
+       wname(type id) -> weapon name (optional: what each killmail attacker shot with),
        pilots: [{c, side, ship, shipName}] (the report's ship tiles), anchors: [{id, name, pos: [metres]}],
        fire: [{t, from: character id, to: character id, w: weapon name, hit}] (game log lines)}
      -> {anchor, actors: [{key, c, side, ship, shipName, real, at (km, real), p (km, drawn), dies, km, isk}],
@@ -123,10 +124,15 @@
       if (PODS.indexOf(k.v.ship) >= 0) return;
       var v = (byC[k.v.c] || []).filter(function (y) { return y.km === k.id; })[0];
       if (!v || shotAt[v.key]) return;
-      (k.a || []).filter(function (a) { return a.c; }).slice(0, 8).forEach(function (a, i) {
+      // the killmail's own attacker list: the heaviest hitters first, more volleys for a bigger share of the
+      // damage, each with the weapon it names (a turret when the name says nothing)
+      var at = (k.a || []).filter(function (a) { return a.c; }), tot = at.reduce(function (n, a) { return n + (a.d || 0); }, 0);
+      at.slice().sort(function (p, q) { return (q.d || 0) - (p.d || 0) || (q.fb ? 1 : 0) - (p.fb ? 1 : 0); }).slice(0, 10).forEach(function (a, i) {
         var x = pick(a.c, k.t);
         if (!x || x === v) return;
-        for (var j = 0; j < 3; j++) shots.push({ t: k.t - 5500 + j * 1800 + i * 140, from: x, to: v, kind: 'turret', n: 1, hit: true });
+        var kind = a.w && inp.wname ? weaponKind(inp.wname(a.w)) : 'turret';
+        var n = tot ? Math.max(1, Math.min(6, Math.round((a.d || 0) / tot * 12))) : 3;
+        for (var j = 0; j < n; j++) shots.push({ t: k.t - 6000 + j * (5000 / n) + i * 140, from: x, to: v, kind: kind, n: 1, hit: true });
       });
     });
     shots.sort(function (a, b) { return a.t - b.t; });

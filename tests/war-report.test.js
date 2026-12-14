@@ -72,3 +72,72 @@ test('the new words are in all 7 languages', () => {
     assert.ok(m, k);
   });
 });
+
+// ---- who did the damage: each killmail's attacker list (zKillboard's "involved") ----
+const D3 = require('../app/pvp3d.js');
+const ESI = {
+  killmail_id: 7, killmail_time: '2026-12-09T15:03:00Z', solar_system_id: 30003195,
+  victim: { character_id: 21, corporation_id: 20, alliance_id: 2, ship_type_id: 24690, damage_taken: 1000, position: { x: 0, y: 0, z: 0 } },
+  attackers: [
+    { character_id: 11, corporation_id: 10, alliance_id: 1, ship_type_id: 17738, weapon_type_id: 2929, damage_done: 600, final_blow: false },
+    { character_id: 12, corporation_id: 10, alliance_id: 1, ship_type_id: 17738, weapon_type_id: 2488, damage_done: 300, final_blow: true },
+    { character_id: 13, corporation_id: 10, alliance_id: 1, ship_type_id: 11987, weapon_type_id: 11987, damage_done: 100 },
+  ],
+};
+
+test('a killmail keeps each attacker\'s damage and the damage the victim took', () => {
+  const k = R.norm(ESI, { totalValue: 2e8 });
+  assert.strictEqual(k.v.dt, 1000);
+  assert.deepStrictEqual(k.a.map((x) => [x.c, x.d, x.w]), [[11, 600, 2929], [12, 300, 2488], [13, 100, 11987]]);
+});
+
+test('the report ranks each side\'s pilots by the damage on the killmails, with kills, final blows, ship and weapon', () => {
+  const k1 = R.norm(ESI, { totalValue: 2e8 });
+  const k2 = R.norm(Object.assign({}, ESI, { killmail_id: 8, killmail_time: '2026-12-09T15:04:00Z',
+    victim: Object.assign({}, ESI.victim, { character_id: 22, damage_taken: 500 }),
+    attackers: [{ character_id: 12, corporation_id: 10, alliance_id: 1, ship_type_id: 17738, weapon_type_id: 2488, damage_done: 500, final_blow: true }] }), {});
+  const r = R.build([k1, k2], { us: [11], them: [21] });
+  assert.ok(r.hasDmg);
+  const d = r.dealers[0];
+  assert.deepStrictEqual(d.map((x) => [x.c, x.dmg, x.kills, x.fb]), [[12, 800, 2, 2], [11, 600, 1, 0], [13, 100, 1, 0]]);
+  assert.strictEqual(d[0].ship, 17738);
+  assert.strictEqual(d[0].w, 2488);
+  assert.strictEqual(d[2].w, 0, 'a drone-less ship whose "weapon" is itself has no weapon');
+  assert.strictEqual(r.dealt[0], 1500);
+  assert.ok(Math.abs(d[0].share - 800 / 1500) < 1e-9);
+  assert.deepStrictEqual(r.dealers[1], []);
+});
+
+test('the damage scene shows the dealers, each loss\'s top hitters, and that ships that lived are not counted', () => {
+  const api = { t: (k, ...v) => k + (v.length ? '(' + v.join(',') + ')' : ''), esc: String, num: String, isk: String, name: (c) => 'P' + c,
+    group: () => 'g', ship: (id) => 'T' + id, clock: String, when: String, dur: String, km: (id, h) => h };
+  const r = R.build([R.norm(ESI, { totalValue: 2e8 })], { us: [11], them: [21] });
+  const h = R.damage(api, r);
+  assert.match(h, /rp\.dmg\.h[\s\S]*rp\.dmg\.note/);
+  assert.match(h, /<ol class="rp-dl">[\s\S]*P11[\s\S]*P12[\s\S]*P13/);
+  assert.match(h, /rp-kl[\s\S]*<b>P11<\/b> 60%[\s\S]*<b>P12<\/b> 30%[\s\S]*<b>P13<\/b> 10%[\s\S]*rp\.dmg\.inv\(3\)/);
+  assert.match(R.report(api, r, { start: T0, secs: 60, noLog: true }), /rp-dmg[\s\S]*rp-nolog/);
+  // killmails with no damage figures (an old cache) draw no damage scene
+  const bare = R.build([{ id: 1, t: T0, isk: 1, v: { c: 21, co: 20, al: 2, ship: 24690 }, a: [{ c: 11, co: 10, al: 1, ship: 17738 }] }], null);
+  assert.strictEqual(R.damage(api, bare), '');
+});
+
+test('the 3D replay fires the killmail\'s heaviest hitters most, with the weapon each one used', () => {
+  const k = Object.assign(R.norm(ESI, {}), { s: 1 });
+  const names = { 2929: 'Mega Pulse Laser II', 2488: 'Warrior II', 11987: 'Guardian' };
+  const sc = D3.scene({ start: 0, end: k.t + 60000, kms: [k], anchors: [], wname: (id) => names[id] || '',
+    pilots: [{ c: 11, side: 0, ship: 17738 }, { c: 12, side: 0, ship: 17738 }, { c: 13, side: 0, ship: 11987 }] });
+  const by = (c) => sc.shots.filter((x) => x.from.c === c);
+  assert.ok(by(11).length > by(12).length && by(12).length > by(13).length, 'more volleys for more damage');
+  assert.ok(by(11).every((x) => x.kind === 'laser'));
+  assert.ok(by(12).every((x) => x.kind === 'drone'));
+  assert.ok(sc.shots.every((x) => x.to.c === 21 && x.t < k.t));
+});
+
+test('the damage words are in all 7 languages, and the 3D gets the weapon names', () => {
+  ['rp.dmg.h', 'rp.dmg.note', 'rp.dmg.total', 'rp.dmg.none', 'rp.dmg.line', 'rp.dmg.fb', 'rp.dmg.byKill', 'rp.dmg.inv', 'rp.n.dmg'].forEach((k) => {
+    const m = new RegExp("'" + k.replace(/\./g, '\\.') + "': \\[('(?:[^'\\\\]|\\\\.)*',? ?){7}\\]").exec(i18n);
+    assert.ok(m, k);
+  });
+  assert.match(js, /hull: repHull, wname: typeName \}\);/);
+});

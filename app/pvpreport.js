@@ -1,7 +1,7 @@
 /* Fight report from killmails, for a fight read from the game logs (app/pvplog.js): the killmails zKillboard
    lists for that system and time (bodies from ESI), who was on which side, what each side lost, and the
    report and briefing scenes. The game logs carry no kills, so this is the part they can't show.
-   Killmail: {id, t: ms UTC, isk, v: {c, co, al, ship}, a: [{c, co, al, ship, fb}]}
+   Killmail: {id, t: ms UTC, isk, v: {c, co, al, ship, dt: damage taken}, a: [{c, co, al, ship, fb, w: weapon type, d: damage done}]}
    window.WCPvpReport in a page, module.exports in Node. */
 (function (root) {
   'use strict';
@@ -53,10 +53,11 @@
       return o;
     };
     var v = p(body.victim), at = body.victim.position;
+    if (body.victim.damage_taken) v.dt = +body.victim.damage_taken;
     if (at && isFinite(at.x) && isFinite(at.y) && isFinite(at.z)) v.pos = [+at.x, +at.y, +at.z];   // metres in the system (the 3D replay)
     return { id: +body.killmail_id, t: Date.parse(body.killmail_time), sys: body.solar_system_id, isk: Math.round(+((zkb && zkb.totalValue) || 0)),
       drop: Math.round(+((zkb && zkb.droppedValue) || 0)), loc: +((zkb && zkb.locationID) || 0) || 0,
-      v: v, a: (body.attackers || []).map(function (x) { var o = p(x, true); if (x.weapon_type_id) o.w = x.weapon_type_id; return o; }) };
+      v: v, a: (body.attackers || []).map(function (x) { var o = p(x, true); if (x.weapon_type_id) o.w = x.weapon_type_id; if (x.damage_done) o.d = +x.damage_done; return o; }) };
   }
 
   /* the killmails in [from, to] from a list read page by page.
@@ -192,7 +193,7 @@
        [[ships 0, ships 1, isk 0, isk 1]], top: priciest loss, us: our side or -1, win: 0|1|-1, big, ratio, share} */
   function build(kms, hint) {
     var sd = sides(kms, hint), S = [0, 1].map(function () { return { isk: 0, drop: 0, ships: 0, pods: 0, pilots: {}, groups: {}, lost: [] }; });
-    var used = [];
+    var used = [], dealt = {}, anyDmg = false;
     function grp(sideNo, p) {
       var gk = group(p);
       return S[sideNo].groups[gk] || (S[sideNo].groups[gk] = { al: p.al, co: p.al ? 0 : p.co, pilots: {}, lost: 0, isk: 0 });
@@ -219,6 +220,14 @@
         if (as == null || !a.c) return;
         var ap = pilot(as, a);
         if (ap && a.ship && !isPod(a.ship)) ap.ships[a.ship] = (ap.ships[a.ship] || 0) + 1;
+        // who did the damage: the killmail's own attacker list (damage_done), as zKillboard shows it under "involved"
+        var dl = dealt[a.c] || (dealt[a.c] = { c: a.c, co: a.co, al: a.al, s: as, dmg: 0, kills: 0, pods: 0, fb: 0, ships: {}, ws: {} });
+        dl.dmg += a.d || 0;
+        if (pod) dl.pods++; else dl.kills++;
+        if (a.fb) dl.fb++;
+        if (a.ship && !isPod(a.ship)) dl.ships[a.ship] = (dl.ships[a.ship] || 0) + (a.d || 0) + 1;
+        if (a.w && a.w !== a.ship) dl.ws[a.w] = (dl.ws[a.w] || 0) + (a.d || 0) + 1;
+        if (a.d) anyDmg = true;
       });
     });
     // pilots the game logs saw who are on no killmail (they lived and got no kill): {c, co, al, ship, name, foe}
@@ -251,6 +260,17 @@
       return { isk: side.isk, drop: side.drop, ships: side.ships, pods: side.pods, pilots: pilots.length, groups: groups, tiles: tiles,
         logOnly: pilots.filter(function (p) { return logged[p.c]; }).length };
     });
+    // damage dealt per pilot, most first, per side: {c, co, al, dmg, share (of the side's), kills, pods, fb, ship, w}
+    var dealers = [[], []], dealtBy = [0, 0];
+    Object.keys(dealt).forEach(function (c) {
+      var x = dealt[c], top = function (o) { return +(Object.keys(o).sort(function (a, b) { return o[b] - o[a] || a - b; })[0] || 0); };
+      dealtBy[x.s] += x.dmg;
+      dealers[x.s].push({ c: x.c, co: x.co, al: x.al, dmg: x.dmg, kills: x.kills, pods: x.pods, fb: x.fb, ship: top(x.ships), w: top(x.ws) });
+    });
+    dealers.forEach(function (l, k) {
+      l.forEach(function (x) { x.share = dealtBy[k] ? x.dmg / dealtBy[k] : 0; });
+      l.sort(function (a, b) { return b.dmg - a.dmg || b.kills - a.kills || a.c - b.c; });
+    });
     var t0 = used.length ? Math.floor(used[0].t / 60000) * 60000 : 0, bins = [];
     used.forEach(function (k) {
       var m = Math.floor((k.t - t0) / 60000);
@@ -263,7 +283,7 @@
     var total = sides2[0].isk + sides2[1].isk, share = total ? sides2[1].isk / total : 0.5;   // side 1's share of the ISK destroyed: high means side 0 won
     var win = !total ? -1 : share >= 0.6 ? 0 : share <= 0.4 ? 1 : -1;
     var lo = Math.min(sides2[0].isk, sides2[1].isk), hi = Math.max(sides2[0].isk, sides2[1].isk);
-    return { kms: used, sides: sides2, bins: bins, t0: t0, top: top, us: sd.us, win: win, big: win >= 0 && (share >= 0.8 || share <= 0.2),
+    return { kms: used, sides: sides2, bins: bins, t0: t0, top: top, us: sd.us, dealers: dealers, dealt: dealtBy, hasDmg: anyDmg, win: win, big: win >= 0 && (share >= 0.8 || share <= 0.2),
       share: share, ratio: lo ? hi / lo : 0, isk: total, drop: sides2[0].drop + sides2[1].drop, ships: sides2[0].ships + sides2[1].ships };
   }
 
@@ -305,6 +325,7 @@
       title: a.t('rp.n.title', o.where, a.dur(o.secs), r.ships),
       isk: a.t('rp.n.isk', shortName(a, r, 0), a.isk(r.sides[0].isk), shortName(a, r, 1), a.isk(r.sides[1].isk)),
       grid: peak >= 0 && r.ships ? a.t('rp.n.grid', peak + 1, r.bins[peak][0] + r.bins[peak][1]) : a.t('rp.n.gridNone'),
+      dmg: (function () { var b = topDealer(r); return b ? a.t('rp.n.dmg', who(a, b.x), b.x.ship ? a.ship(b.x.ship) : '?', a.num(b.x.dmg), b.x.kills) : ''; })(),
       top: top ? a.t('rp.n.top', a.name(top.v.c) || a.group(top.v), a.ship(top.v.ship), a.isk(top.isk)) : '',
       hold: o.hold && o.hold.length ? a.t('rp.n.hold', mmss(o.hold[0].t), o.hold[0].from, o.hold[0].to, o.hold[0].fx) : '',
       verdict: verdict(a, r)
@@ -380,6 +401,49 @@
       (fb && fb.c ? '<span class="note">' + a.esc(a.t('rp.fb', a.name(fb.c), a.ship(fb.ship))) + '</span>' : '') +
       '<span>' + a.km(k.id, a.esc(a.t('rp.open'))) + '</span></div></div>';
   }
+  /* who did the damage, from each killmail's attacker list: per side the pilots who dealt the most, and for the
+     priciest losses the few who did most of each. Damage on ships that lived is on no killmail. */
+  var DEAL_ROWS = 8, KILL_ROWS = 10;
+  function pct(v) { return v >= 0.995 ? '100' : v >= 0.095 ? String(Math.round(v * 100)) : (Math.round(v * 1000) / 10).toFixed(1); }
+  function who(a, x) { return x.c ? a.name(x.c) || '?' : a.ship(x.ship); }
+  function damage(a, r) {
+    if (!r.hasDmg) return '';
+    var cols = [0, 1].map(function (k) {
+      var l = r.dealers[k], max = (l[0] && l[0].dmg) || 1;
+      var h = '<div class="rp-col s' + k + '"><div class="rp-col-h">' + a.esc(sideName(a, r, k)) +
+        (r.dealt[k] ? ' <span class="note">' + a.esc(a.t('rp.dmg.total', a.num(r.dealt[k]))) + '</span>' : '') + '</div>';
+      if (!l.length || !r.dealt[k]) return h + '<p class="note">' + a.esc(a.t('rp.dmg.none')) + '</p></div>';
+      return h + '<ol class="rp-dl">' + l.slice(0, DEAL_ROWS).filter(function (x) { return x.dmg; }).map(function (x) {
+        var g = x.al || x.co ? ' <span class="note">' + a.esc(a.group(x)) + '</span>' : '';
+        var line = a.t('rp.dmg.line', x.kills) + (x.fb ? ' · ' + a.t('rp.dmg.fb', x.fb) : '');
+        return '<li>' + img('characters/' + (+x.c) + '/portrait', 64, 'rp-dl-face') +
+          '<span class="rp-dl-ico">' + (x.ship ? '<span title="' + a.esc(a.ship(x.ship)) + '">' + img('types/' + (+x.ship) + '/icon', 32, 'rp-dl-i', '') + '</span>' : '') +
+          (x.w ? '<span title="' + a.esc(a.ship(x.w)) + '">' + img('types/' + (+x.w) + '/icon', 32, 'rp-dl-i', '') + '</span>' : '') + '</span>' +
+          '<span class="rp-dl-txt"><b>' + a.esc(who(a, x)) + '</b>' + g + '<span class="note">' + a.esc((x.ship ? a.ship(x.ship) + ' · ' : '') + line) + '</span></span>' +
+          '<span class="rp-dl-n"><b>' + a.esc(a.num(x.dmg)) + '</b><span class="note">' + pct(x.share) + '%</span></span>' +
+          '<i class="rp-dl-bar" style="width:' + (x.dmg / max * 100).toFixed(1) + '%"></i></li>';
+      }).join('') + '</ol>' + more(a, l.length - DEAL_ROWS) + '</div>';
+    }).join('');
+    var losses = r.kms.filter(function (k) { return !isPod(k.v.ship) && k.a.some(function (x) { return x.d; }); })
+      .sort(function (x, y) { return y.isk - x.isk || x.t - y.t; });
+    var kl = losses.slice(0, KILL_ROWS).map(function (k) {
+      var tot = k.v.dt || k.a.reduce(function (n, x) { return n + (x.d || 0); }, 0) || 1;
+      var at = k.a.filter(function (x) { return x.d; }).sort(function (x, y) { return y.d - x.d; });
+      return '<li class="s' + k.s + '">' + a.km(k.id, img('types/' + (+k.v.ship) + '/icon', 64, 'rp-kl-i', '')) +
+        '<span class="rp-kl-v"><b>' + a.esc(a.ship(k.v.ship)) + '</b><span class="note">' + a.esc((k.v.c ? a.name(k.v.c) + ' · ' : '') + a.isk(k.isk) + ' · ' + a.clock(k.t)) + '</span></span>' +
+        '<span class="rp-kl-a">' + at.slice(0, 3).map(function (x) {
+          return '<span class="rp-lg-chip" title="' + a.esc(a.ship(x.ship) + (x.w && x.w !== x.ship ? ' · ' + a.ship(x.w) : '') + ' · ' + a.num(x.d)) + '"><b>' + a.esc(who(a, x)) + '</b> ' + pct(x.d / tot) + '%</span>';
+        }).join('') + '<span class="note">' + a.esc(a.t('rp.dmg.inv', k.a.length)) + '</span></span></li>';
+    }).join('');
+    return '<h3 class="pv-h">' + a.esc(a.t('rp.dmg.h')) + '</h3><p class="note">' + a.esc(a.t('rp.dmg.note')) + '</p>' +
+      '<div class="rp-grid rp-dmg-grid">' + cols + '</div>' +
+      (kl ? '<h4 class="rp-lg-h">' + a.esc(a.t('rp.dmg.byKill')) + '</h4><ul class="rp-kl">' + kl + '</ul>' + more(a, losses.length - KILL_ROWS) : '');
+  }
+  function topDealer(r) {
+    var best = null;
+    (r.dealers || []).forEach(function (l, k) { if (l[0] && l[0].dmg && (!best || l[0].dmg > best.x.dmg)) best = { x: l[0], s: k }; });
+    return best;
+  }
   /* who held whom first, from the game logs: o.hold [{t: secs from the fight's start, from, to, fx: label}] */
   function hold(a, o) {
     if (!o.hold || !o.hold.length) return '';
@@ -394,6 +458,7 @@
       { key: 'title', html: head(a, r, o), say: n.title },
       { key: 'isk', html: iskBar(a, r), say: n.isk },
       { key: 'grid', html: grid(a, r) + minutes(a, r, o.w || 640), say: n.grid },
+      { key: 'dmg', html: damage(a, r), say: n.dmg },
       { key: 'hold', html: hold(a, o), say: n.hold },
       { key: 'top', html: topCard(a, r), say: n.top },
       { key: 'verdict', html: '<div class="rp-verdict' + (r.win >= 0 ? ' s' + r.win : '') + '"><span class="rp-kicker">' + a.esc(a.t('rp.verdict')) + '</span><b>' + a.esc(n.verdict) + '</b></div>', say: '' }
@@ -724,7 +789,7 @@
   }
 
   var WCPvpReport = { range: range, zkUrl: zkUrl, where: where, merge: merge, norm: norm, collect: collect, sides: sides, build: build, lines: lines,
-    report: report, scenes: scenes, logDetail: logDetail, play: play, isPod: isPod,
+    report: report, scenes: scenes, damage: damage, logDetail: logDetail, play: play, isPod: isPod,
     shareIds: shareIds, shareHash: shareHash, readShare: readShare, shareText: shareText, picture: picture };
   if (typeof module === 'object' && module.exports) module.exports = WCPvpReport;
   else root.WCPvpReport = WCPvpReport;

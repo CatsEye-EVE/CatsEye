@@ -1815,6 +1815,26 @@ rect.pv-swatch { fill: var(--pv); }
 .rp-min-key i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; vertical-align: -1px; }
 .rp-min-key i.s0 { background: var(--data); }
 .rp-min-key i.s1 { background: var(--bad); }
+.rp-dl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rp-dl li { position: relative; display: grid; grid-template-columns: 32px auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 6px 6px; background: var(--sunk); border-radius: var(--radius); }
+.rp-dl-face { width: 32px; height: 32px; border-radius: 4px; }
+.rp-dl-ico { display: flex; gap: 2px; }
+.rp-dl-i { width: 22px; height: 22px; border-radius: 3px; }
+.rp-dl-txt { display: flex; flex-direction: column; min-width: 0; }
+.rp-dl-txt b, .rp-dl-txt .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-dl-n { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.rp-dl-bar { position: absolute; left: 6px; bottom: 2px; height: 2px; max-width: calc(100% - 12px); border-radius: 1px; background: currentColor; opacity: .55; }
+.rp-col.s0 .rp-dl-bar { color: var(--data); }
+.rp-col.s1 .rp-dl-bar { color: var(--bad); }
+.rp-kl { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rp-kl li { display: grid; grid-template-columns: 36px minmax(120px, 220px) minmax(0, 1fr); gap: 10px; align-items: center; padding: 4px 6px; border-left: 3px solid var(--line2); background: var(--sunk); border-radius: var(--radius); }
+.rp-kl li.s0 { border-left-color: var(--data); }
+.rp-kl li.s1 { border-left-color: var(--bad); }
+.rp-kl-i { width: 36px; height: 36px; border-radius: 4px; display: block; }
+.rp-kl-v { display: flex; flex-direction: column; min-width: 0; }
+.rp-kl-v b, .rp-kl-v .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-kl-a { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+@media (max-width: 560px) { .rp-kl li { grid-template-columns: 36px minmax(0, 1fr); } .rp-kl-a { grid-column: 1 / -1; } }
 .rp-top { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px; background: var(--sunk); border-left: 3px solid var(--line2); border-radius: var(--radius); }
 .rp-top.s0 { border-left-color: var(--data); }
 .rp-top.s1 { border-left-color: var(--bad); }

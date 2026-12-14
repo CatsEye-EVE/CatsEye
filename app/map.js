@@ -3955,6 +3955,13 @@
     function add(id) { if (id && !esiNames[id] && !allyObj(id)) want[id] = 1; }
     r.sides.forEach(function (s) { s.tiles.forEach(function (x) { add(x.c); }); s.groups.forEach(function (g) { add(g.al || g.co); }); });
     if (r.top) { add(r.top.v.c); add(r.top.v.al || r.top.v.co); r.top.a.forEach(function (x) { if (x.fb) add(x.c); }); }
+    // the damage scene: the top dealers, the few who did most of each loss, and the weapons they used (type names)
+    (r.dealers || []).forEach(function (l) { l.slice(0, 8).forEach(function (x) { add(x.c); add(x.al || x.co); if (x.w && !(shipN && shipN[x.w])) add(x.w); }); });
+    r.kms.forEach(function (k) {
+      (k.a || []).filter(function (x) { return x.d; }).sort(function (x, y) { return y.d - x.d; }).slice(0, 3).forEach(function (x) {
+        add(x.c); if (x.w && !(shipN && shipN[x.w])) add(x.w);
+      });
+    });
     function ask(list) {
       return esiPost('/universe/names', list).then(function (rs) { rs.forEach(function (x) { esiNames[x.id] = { n: x.name, c: x.category }; }); }, function () {
         if (list.length < 2) return null;
@@ -4321,7 +4328,7 @@
       [0, 1].forEach(function (s) {
         r.sides[s].tiles.forEach(function (x) { if (!x.lost && x.c && pilots.length < 300) pilots.push({ c: x.c, side: s, ship: x.ship, shipName: x.shipName }); });
       });
-      var sc = window.WCPvp3D.scene({ start: st.o.start, end: st.o.end, kms: r.kms, pilots: pilots, anchors: res[1], fire: repFire(st), ewar: repEwar(st), hull: repHull });
+      var sc = window.WCPvp3D.scene({ start: st.o.start, end: st.o.end, kms: r.kms, pilots: pilots, anchors: res[1], fire: repFire(st), ewar: repEwar(st), hull: repHull, wname: typeName });
       var api = repApi(), sides = [0, 1].map(function (k) { var g = r.sides[k].groups[0]; return g ? api.tick(g) || api.group(g) : ''; });
       st.r3busy = false; renderPvp();
       window.WCPvp3D.open(document, api, sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs, sides: sides });
