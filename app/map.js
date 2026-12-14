@@ -2938,6 +2938,22 @@
     return ext(relatedUrl({ sys: sid, first: start }), t('pvp.zkill')) + ' · ' + ext('https://br.evetools.org/related/' + tail.replace(/\/$/, ''), 'EVE Tools BR') +
       ' · ' + ext('https://warbeacon.net/br/related/' + tail, 'WarBeacon BR');
   }
+  // a fight report and the 3D replay straight from a fight here, from its killmails alone (no game logs needed)
+  function warRepOk() { return utilOn && !!window.WCPvpReport && !!$('pvpCard') && !$('pvpCard').hidden; }
+  function warRepBtns(b) {
+    if (!warRepOk()) return '';
+    var k = esc(fightKey(b));
+    return '<button type="button" class="rp-btn war-rp" data-war-rep="' + k + '">' + esc(t('war.rep')) + '</button>' +
+      '<button type="button" class="rp-btn war-rp" data-war-3d="' + k + '">' + esc(t('war.r3')) + '</button>';
+  }
+  function warByKey(k) { return war.fights.filter(function (b) { return fightKey(b) === k; })[0] || null; }
+  function warRepClick(e) {
+    var x = e.target.closest('[data-war-rep],[data-war-3d]');
+    if (!x) return false;
+    var b = warByKey(x.getAttribute('data-war-rep') || x.getAttribute('data-war-3d'));
+    if (b) repWar(b, x.hasAttribute('data-war-3d'));
+    return true;
+  }
   function relatedUrl(b) {
     var d = new Date(b.first), p = function (x) { return ('0' + x).slice(-2); };
     return 'https://zkillboard.com/related/' + b.sys + '/' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + '00/';
@@ -2953,7 +2969,7 @@
       '<button type="button" class="war-line" data-war-open="' + esc(key) + '" aria-expanded="' + open + '" title="' + esc(t(open ? 'war.less' : 'war.more')) + '">' +
       '<span class="wl-s s0">' + esc(teamTxt(b, 0)) + '</span><span class="wl-vs">' + esc(t('war.vs')) + '</span><span class="wl-s s1">' + esc(teamTxt(b, 1)) + '</span></button>';
     if (open) {
-      h += scoreHtml(b) + '<div class="war-acts">' + ext(relatedUrl(b), t('war.related')) + '</div>';
+      h += scoreHtml(b) + '<div class="war-acts">' + warRepBtns(b) + ext(relatedUrl(b), t('war.related')) + '</div>';
       h += b.sides.map(function (sd, n) {
         return '<div class="war-detail s' + n + '"><div class="wd-team">' + esc(team(n)) + '</div><table class="war-groups"><tbody>' + sd.groups.slice(0, 12).map(function (g) {
           return '<tr><th scope="row">' + entLink(g.id) + '</th><td>' + esc(t('gang.n', g.n)) + '</td><td>' + esc(t('war.lostN', g.lost)) + '</td><td>' + esc(iskShort(g.isk)) + '</td>' +
@@ -3088,7 +3104,7 @@
     if (a.fight) {
       var f = a.fight;
       h += '<div class="lp-fight' + (f.active ? ' active' : '') + '"><b>' + esc(f.active ? t('war.on') + ' · ' + t('war.dur', Math.max(1, Math.round((f.last - f.first) / 60000))) : t('war.ended', agoText(f.last))) + '</b>' +
-        scoreHtml(f) + '</div>';
+        scoreHtml(f) + (warRepOk() ? '<div class="war-acts">' + warRepBtns(f) + '</div>' : '') + '</div>';
     }
     if (a.rows.length) {
       h += '<h3>' + esc(t('lp.kills')) + '</h3><ul class="lp-kills">' + a.rows.slice(0, 5).map(function (r) {
@@ -3128,6 +3144,7 @@
   function livePopClick(e) {
     var x;
     if (e.target.closest('[data-lp-close]')) { popSys = -1; renderLivePop(); return; }
+    if (warRepClick(e)) { popSys = -1; renderLivePop(); return; }
     if ((x = e.target.closest('[data-gang-show]'))) { showGang(+x.dataset.gangShow); return; }
     if (e.target.closest('[data-lp-more]')) {
       showLiveAt(popSys);
@@ -3191,6 +3208,7 @@
   function liveClick(e) {
     var x;
     if ((x = e.target.closest('[data-livetab]'))) { liveTab = x.dataset.livetab; save('liveTab', liveTab); renderLive(); return; }
+    if (warRepClick(e)) return;
     if ((x = e.target.closest('[data-war-open]'))) {
       var f = war.fights.filter(function (b) { return fightKey(b) === x.dataset.warOpen; })[0];
       openFight(f && !fightIsOpen(f) ? f : null); renderLive(); return;
@@ -3890,7 +3908,7 @@
       share: st.r && o.sysId ? { save: !isDesktop } : null,
       r3: st.r && o.sysId && window.HTMLCanvasElement ? { busy: st.r3busy, err: st.r3err } : null,
       w: Math.round(Math.max(320, Math.min(900, pvpApi.w || 640))),
-      related: o.sysId ? brLinks(o.sysId, o.start) : i >= 0 ? brLinks(S[i].id, o.start) : '', log: st.r ? repLog(st) : null };
+      related: o.sysId ? brLinks(o.sysId, o.start) : i >= 0 ? brLinks(S[i].id, o.start) : '', log: st.r ? repLog(st) : null, noLog: !!o.war };
   }
   // what the uploaded logs add to the report: ewar and neuts, weapons, when each ship came and went; deaths from the killmails
   function repLog(st) {
@@ -4083,7 +4101,7 @@
       ((ids && ids.characters) || []).forEach(function (c) { byName[String(c.name).toLowerCase()] = c.id; });
       st.byName = byName;
       var pick = function (names) { return names.map(function (n) { return byName[n.toLowerCase()]; }).filter(Boolean); };
-      var hint = { us: pick(o.us).concat(o.usIds || []), them: pick(o.them) }, w = P.range(o.start, o.end), now = Date.now();
+      var hint = { us: pick(o.us).concat(o.usIds || []), them: pick(o.them).concat(o.themIds || []) }, w = P.range(o.start, o.end), now = Date.now();
       // from the log (or typed) unless a link or an earlier run already settled it
       var logged = !o.sysId, named = i >= 0 ? S[i].id : (((ids && ids.systems) || [])[0] || {}).id;
       var read = function (sid) {
@@ -4129,7 +4147,11 @@
           });
         });
       });
-    }).then(function () { st.busy = false; renderPvp(); }, function (e) {
+    }).then(function () {
+      st.busy = false; renderPvp();
+      if (st.want3d) { st.want3d = false; if (st.r && st.r.kms.length) repScene(key); }
+    }, function (e) {
+      st.want3d = false;
       var m = String((e && e.message) || e);
       st.busy = false;
       st.needSys = m === 'nosys';
@@ -4359,11 +4381,30 @@
     var el = $('pvpOut').querySelector('.pvp-shared');
     if (el) el.scrollIntoView({ block: 'start' });
   }
+  // a fight from the live kills: the same report, built from zKillboard with no game logs; Team A stays side 0.
+  // want3d: open the 3D replay as soon as the report is ready
+  function repWar(b, want3d) {
+    var i = byId[b.sys], end = b.active ? Math.max(b.last, Date.now()) : b.last, key = 'w:' + b.sys + ':' + b.first;
+    var st = rep[key] = rep[key] || { o: { key: key, sys: i != null ? S[i].nm[1] : '', sysId: b.sys, start: b.first, end: end,
+      secs: Math.round((end - b.first) / 1000), hold: [], us: [], them: [], usIds: (b.sides[0].chars || []).slice(),
+      themIds: (b.sides[1].chars || []).slice(), shared: true, war: true } };
+    // a fight still going on: read again for the kills since, unless a read is under way
+    if (st.r && b.active && !st.busy && end - st.o.end > 60000) { st.o.end = end; st.o.secs = Math.round((end - st.o.start) / 1000); st.r = null; }
+    pvp.shared = key;
+    setView('util'); window.WCUtil.go('pvp'); $('pvpCard').open = true;
+    if (want3d) st.want3d = true;
+    renderPvp();
+    if (st.r) { if (st.want3d) { st.want3d = false; repScene(key); } }
+    else repRun(key);
+    var el = $('pvpOut').querySelector('.pvp-shared');
+    if (el) el.scrollIntoView({ block: 'start' });
+  }
   function repSharedBox() {
     var st = pvp.shared && rep[pvp.shared], x = '<button type="button" class="win-x" data-rp-unshare aria-label="' + esc(t('close')) + '">' + CLOSE_ICON + '</button>';
     if (pvp.shared === 'bad') return '<div class="pvp-shared"><div class="pvp-shared-h"><span class="note">' + esc(t('rp.shareBad')) + '</span>' + x + '</div></div>';
     if (!st) return '';
-    return '<div class="pvp-shared"><div class="pvp-shared-h"><b>' + esc(t('rp.sharedHead')) + '</b> <span class="note">' + esc(t('rp.sharedNote')) + '</span>' + x + '</div>' + repBox(st) + '</div>';
+    var w = st.o.war;
+    return '<div class="pvp-shared"><div class="pvp-shared-h"><b>' + esc(t(w ? 'rp.warHead' : 'rp.sharedHead')) + '</b> <span class="note">' + esc(t(w ? 'rp.warNote' : 'rp.sharedNote')) + '</span>' + x + '</div>' + repBox(st) + '</div>';
   }
   function initPvp() {
     var card = $('pvpCard');

@@ -1227,6 +1227,9 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .wl-vs { color: var(--muted); }
 .war-item.open { background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .war-acts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; font-size: calc(12px * var(--fz)); }
+.war-acts { align-items: center; }
+.war-acts .war-rp { padding: 3px 10px; }
+.lp-fight .war-acts { margin-top: 8px; }
 .war-detail { margin-top: 6px; padding-left: 6px; border-left: 2px solid var(--line2); }
 /* head-to-head board: side A | ships destroyed | side B, bar of ships lost and one plain sentence underneath */
 .war-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 8px; align-items: start; margin: 6px 0 2px; }

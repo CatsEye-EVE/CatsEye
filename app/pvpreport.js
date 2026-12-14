@@ -461,7 +461,10 @@
   /* o.log: {d: WCPvp.detail(fights), died: {lower-case name: killmail time}} */
   function logDetail(a, r, o) {
     var L = o && o.log, d = L && L.d;
-    if (!d || !(d.ewar.length || d.guns.length || d.times.length)) return '';
+    if (!d || !(d.ewar.length || d.guns.length || d.times.length)) {
+      // built from killmails alone: say plainly what only the game logs could add
+      return o && o.noLog ? '<div class="rp-scene rp-log rp-nolog"><h3 class="pv-h">' + a.esc(a.t('rp.log.h')) + '</h3><p class="note">' + a.esc(a.t('rp.noLog')) + '</p></div>' : '';
+    }
     var h3 = function (k) { return '<h4 class="rp-lg-h">' + a.esc(a.t(k)) + '</h4>'; };
     return '<div class="rp-scene rp-log"><h3 class="pv-h">' + a.esc(a.t('rp.log.h')) + '</h3><p class="note">' + a.esc(a.t('rp.log.note')) + '</p>' +
       h3('rp.log.ewar') + logEwar(a, r, d) + h3('rp.log.guns') + logGuns(a, r, d) + h3('rp.log.timesH') + logTimes(a, r, d, L.died || {}) + '</div>';

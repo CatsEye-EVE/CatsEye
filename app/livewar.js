@@ -66,7 +66,7 @@
   }
 
   function summary(rows, now) {
-    var side = sides(rows), out = [0, 1].map(function () { return { groups: {}, lost: 0, pods: 0, isk: 0, ships: {} }; });
+    var side = sides(rows), out = [0, 1].map(function () { return { groups: {}, lost: 0, pods: 0, isk: 0, ships: {}, chars: {} }; });
     var size = {}, seen = {};
     rows.forEach(function (r) {
       var v = vGroup(r), s = side[v] != null ? side[v] : 1, o = out[s];
@@ -76,8 +76,14 @@
         var g = o.groups[v] = o.groups[v] || { id: v, n: 0, lost: 0, isk: 0 };
         if (!pod(r)) g.lost++;
         g.isk += r[5];
-        if (r[6][0]) (seen[v] = seen[v] || {})[r[6][0]] = 1;
+        if (r[6][0]) { (seen[v] = seen[v] || {})[r[6][0]] = 1; o.chars[r[6][0]] = 1; }
       }
+      // pilots on the killmail's top attackers, by their side (a fight report built from killmails alone uses them to
+      // keep Team A and Team B as they are here)
+      r[8].forEach(function (x) {
+        var g = x[2] || x[1];
+        if (x[0] && g && side[g] != null) out[side[g]].chars[x[0]] = 1;
+      });
       r[9].forEach(function (x) {
         var t = out[side[x[0]] != null ? side[x[0]] : 0];
         t.groups[x[0]] = t.groups[x[0]] || { id: x[0], n: 0, lost: 0, isk: 0 };
@@ -97,6 +103,7 @@
       }).sort(function (a, b) { return b.n - a.n || b.isk - a.isk || a.id - b.id; });
       o.pilots = o.groups.reduce(function (n, g) { return n + g.n; }, 0);
       o.ships = top(o.ships, 6);
+      o.chars = Object.keys(o.chars).map(Number).slice(0, 40);
     });
     if (out[1].pilots > out[0].pilots) out.reverse();   // the bigger side first
     return { sys: rows[0][3], first: first, last: last, ships: ships, pods: pods, isk: isk, sides: out, gank: cc > 0 && cc * 2 >= ships,
