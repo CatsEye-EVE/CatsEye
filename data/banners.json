@@ -68,26 +68,26 @@
  ],
  "notices": [
   {
-   "id": "patch-3.15.7",
+   "id": "patch-3.15.8",
    "title": {
-    "ko": "Cat's Eye 3.15.7 · 함급별 리포트와 T2·팩션 표시",
-    "en": "Cat's Eye 3.15.7 · Reports by hull class, Tech II and faction marks",
-    "ru": "Cat's Eye 3.15.7 · Отчёт по классам кораблей, метки Тех II и фракции",
-    "ja": "Cat's Eye 3.15.7 · 艦種別レポートとT2・勢力マーク",
-    "de": "Cat's Eye 3.15.7 · Berichte nach Schiffsklasse, Tech-II- und Fraktionszeichen",
-    "es": "Cat's Eye 3.15.7 · Informes por clase de nave y marcas Tech II y de facción",
-    "fr": "Cat's Eye 3.15.7 · Rapports par classe de vaisseau, marques Tech II et faction"
+    "ko": "Cat's Eye 3.15.8 · 전투 리포트 불러오는 화면",
+    "en": "Cat's Eye 3.15.8 · Fight report loading screen",
+    "ru": "Cat's Eye 3.15.8 · Экран загрузки отчёта о бое",
+    "ja": "Cat's Eye 3.15.8 · 戦闘レポートの読み込み画面",
+    "de": "Cat's Eye 3.15.8 · Ladeanzeige für Kampfberichte",
+    "es": "Cat's Eye 3.15.8 · Pantalla de carga del informe de combate",
+    "fr": "Cat's Eye 3.15.8 · Écran de chargement du rapport de combat"
    },
    "text": {
-    "ko": "· 전투 리포트 함선을 함급별로 나누고, 교전 시간·피해액·떨어진 룻을 보여 줍니다\n· 함선 아이콘 모서리에 게임처럼 T2·팩션 등 표시가 붙습니다\n· 3D 재생(알파)이 더 선명해지고, 빈 시간은 빨리 지나갑니다",
-    "en": "· Fight reports group ships by hull class and show fight length, value destroyed and loot dropped\n· Ship icons carry the game's Tech II, faction and other corner marks\n· The 3D replay (alpha) is sharper and skips quickly through quiet stretches",
-    "ru": "· В отчёте о бое корабли разбиты по классам, видны длительность боя, ущерб и выпавший лут\n· На иконках кораблей, как в игре, метки Тех II, фракции и другие\n· 3D-повтор (альфа) стал чётче, затишья проматываются быстро",
-    "ja": "· 戦闘レポートの艦を艦種別に分け、交戦時間・損害額・ドロップ品を表示します\n· 艦アイコンの角にゲームと同じT2・勢力などのマークが付きます\n· 3D再生(アルファ)がより鮮明になり、何もない時間は早送りします",
-    "de": "· Kampfberichte ordnen Schiffe nach Klasse und zeigen Kampfdauer, zerstörten Wert und gedroppte Beute\n· Schiffssymbole tragen die Tech-II-, Fraktions- und anderen Eckzeichen aus dem Spiel\n· Die 3D-Wiedergabe (Alpha) ist schärfer und spult ruhige Abschnitte schnell vor",
-    "es": "· Los informes agrupan las naves por clase y muestran duración, valor destruido y botín soltado\n· Los iconos de naves llevan las marcas de esquina del juego: Tech II, facción y otras\n· La repetición 3D (alfa) es más nítida y pasa rápido por los momentos sin acción",
-    "fr": "· Les rapports classent les vaisseaux par classe et montrent la durée, la valeur détruite et le butin lâché\n· Les icônes de vaisseaux portent les marques d’angle du jeu : Tech II, faction et autres\n· Le replay 3D (alpha) est plus net et passe vite les moments calmes"
+    "ko": "· 전투 리포트를 불러오는 동안 화면 가운데에 큰 진행 표시가 떠요\n· 어느 전투인지, 지금 어떤 단계인지, 킬메일을 몇 건 읽었는지 보여 줘요",
+    "en": "· A large progress box now shows while a fight report loads\n· It shows which fight it is, the current step and how many killmails have been read",
+    "ru": "· Пока загружается отчёт о бое, в центре экрана видно крупное окно прогресса\n· В нём видно, какой это бой, текущий шаг и сколько киллмейлов прочитано",
+    "ja": "· 戦闘レポートの読み込み中、画面中央に大きな進行表示が出ます\n· どの戦闘か、今どの段階か、キルメールを何件読んだかを表示します",
+    "de": "· Während ein Kampfbericht lädt, erscheint eine große Fortschrittsanzeige in der Mitte\n· Sie zeigt, welcher Kampf es ist, den aktuellen Schritt und wie viele Killmails gelesen wurden",
+    "es": "· Mientras carga un informe de combate aparece un indicador grande en el centro\n· Muestra qué combate es, el paso actual y cuántos killmails se han leído",
+    "fr": "· Pendant le chargement d’un rapport de combat, un grand indicateur s’affiche au centre\n· Il montre de quel combat il s’agit, l’étape en cours et le nombre de killmails lus"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.7"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.8"
   }
  ],
  "report": {
