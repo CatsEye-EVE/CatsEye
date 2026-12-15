@@ -1725,26 +1725,29 @@
     rows.forEach(function (r) { r.cells.forEach(function (c, k) { cols[k] = Math.max(cols[k] || 0, c ? ctx.measureText(c).width : 0); }); });
     cols.forEach(function (w) { sum += w; });
     ctx.font = font(700, 12);
-    var tw = ctx.measureText(tg.title).width, head = h + 2 * fk;
+    var tw = ctx.measureText(tg.title).width, closeSize = Math.max(24, Math.round(24 * fk));
     ctx.font = font(600, 11);
     var gw = tg.tag ? ctx.measureText(tg.tag).width + gap : 0, sw = tg.sub ? ctx.measureText(tg.sub.text).width + gap : 0;
-    var w = Math.ceil(Math.max(sum + gap * (cols.length - 1), tw + sw + gw) + padX * 2), ht = Math.ceil(head + h * rows.length + padY * 2);
+    var w = Math.ceil(Math.max(sum + gap * (cols.length - 1), tw + sw + gw + closeSize) + padX * 2), ht = Math.ceil(closeSize + h * rows.length + padY);
     var x0 = Math.round(x - w / 2), y0 = Math.round(bottom - ht), r = [x0, y0, x0 + w, y0 + ht];
     for (var n = 0; n < placed.length; n++) {
       var p = placed[n];
       if (r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]) return;
     }
-    placed.push(r); plates.push({ r: r, i: tg.i });
+    placed.push(r); plates.push({ r: r, i: tg.i, fight: tg.fight, closeSize: closeSize });
     ctx.fillStyle = alpha(P.bg, 0.9); ctx.fillRect(x0, y0, w, ht);
-    ctx.fillStyle = alpha(P.bad, 0.16); ctx.fillRect(x0, y0, w, Math.round(padY + head));
+    ctx.fillStyle = alpha(P.bad, 0.16); ctx.fillRect(x0, y0, w, closeSize);
     ctx.strokeStyle = tg.gold ? P.amber : alpha(P.bad, 0.85); ctx.lineWidth = tg.gold ? 1.5 : 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
-    if (tg.tag) { ctx.fillStyle = tg.gold ? P.amber : P.bad; ctx.textAlign = 'right'; ctx.fillText(tg.tag, x0 + w - padX, y0 + padY + h / 2); }
-    if (tg.sub) { ctx.fillStyle = tg.sub.color; ctx.textAlign = 'left'; ctx.fillText(tg.sub.text, x0 + padX + tw + gap, y0 + padY + h / 2); }
+    var mid = y0 + closeSize / 2;
+    if (tg.tag) { ctx.fillStyle = tg.gold ? P.amber : P.bad; ctx.textAlign = 'right'; ctx.fillText(tg.tag, x0 + w - closeSize - padX, mid); }
+    if (tg.sub) { ctx.fillStyle = tg.sub.color; ctx.textAlign = 'left'; ctx.fillText(tg.sub.text, x0 + padX + tw + gap, mid); }
+    ctx.font = font(700, 18); ctx.fillStyle = P.ink; ctx.textAlign = 'center';
+    ctx.fillText('×', x0 + w - closeSize / 2, mid);
     ctx.font = font(700, 12); ctx.fillStyle = P.ink; ctx.textAlign = 'left';
-    ctx.fillText(tg.title, x0 + padX, y0 + padY + h / 2);
+    ctx.fillText(tg.title, x0 + padX, mid);
     ctx.font = font(600, 12);
     rows.forEach(function (row, i) {
-      var cx = x0 + padX, cy = y0 + padY + head + h * (i + 0.5);
+      var cx = x0 + padX, cy = y0 + closeSize + h * (i + 0.5);
       row.cells.forEach(function (c, k) {
         var right = k === 1 || k === 3;
         ctx.fillStyle = k ? row.color : alpha(P.ink, 0.62);
@@ -1776,8 +1779,8 @@
     return best;
   }
   function plateAt(x, y) {
-    for (var n = plates.length - 1; n >= 0; n--) { var r = plates[n].r; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return plates[n].i; }
-    return -1;
+    for (var n = plates.length - 1; n >= 0; n--) { var r = plates[n].r; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return plates[n]; }
+    return null;
   }
   function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
@@ -1931,7 +1934,7 @@
     });
     canvas.addEventListener('pointermove', function (e) {
       if (drawReady) window.WCDraw.hover(local(e));
-      if (!pointers.size && e.pointerType === 'mouse') { var hp = local(e); canvas.classList.toggle('on-plate', plateAt(hp.x, hp.y) >= 0); }
+      if (!pointers.size && e.pointerType === 'mouse') { var hp = local(e); canvas.classList.toggle('on-plate', !!plateAt(hp.x, hp.y)); }
       if (drawPtr === e.pointerId) { window.WCDraw.move(local(e)); return; }
       if (!pointers.has(e.pointerId)) return;
       var prev = pointers.get(e.pointerId), cur = local(e);
@@ -1954,8 +1957,16 @@
       clearTimeout(pressTimer);
       canvas.classList.remove('dragging');
       if (pointers.size < 2) pinch = null;
-      if (downAt && !downAt.moved && !downAt.long && pointers.size === 0) {
-        var p = local(e), pl = plateAt(p.x, p.y), i = pl >= 0 ? pl : pick(p.x, p.y);
+      if (e.type === 'pointerup' && downAt && !downAt.moved && !downAt.long && pointers.size === 0) {
+        var p = local(e), pl = plateAt(p.x, p.y);
+        if (pl && p.x >= pl.r[2] - pl.closeSize && p.y <= pl.r[1] + pl.closeSize) {
+          pl.fight.dismissed = true;
+          downAt = null;
+          canvas.classList.remove('on-plate');
+          draw();
+          return;
+        }
+        var i = pl ? pl.i : pick(p.x, p.y);
         select(i);
         if (i >= 0 && liveFightAt(i)) { showLiveAt(i); openLivePop(narrowMq.matches ? -1 : i); }
         else { if (i >= 0) setSheet(false); openLivePop(i); }
@@ -2763,7 +2774,9 @@
     });
     seenKm = seen;
     war.big.sort(function (a, b) { return b[5] - a[5]; });
-    war.fights = window.WCWar.battles(all, now).filter(function (b) { return byId[b.sys] != null; });
+    var fights = window.WCWar.battles(all, now).filter(function (b) { return byId[b.sys] != null; });
+    keepDismissed(war.fights, fights);
+    war.fights = fights;
     war.gangs = window.WCWar.gangs(rows, now, war.fights).filter(function (g) { return g.path.every(function (p) { return byId[p.sys] != null; }); });
     war.at = now;
     war.fights.slice(0, 12).forEach(function (b) { b.sides.forEach(function (s) { s.groups.slice(0, 8).forEach(function (g) { ids.push(g.id); }); }); });
@@ -2815,7 +2828,7 @@
         ctx.setLineDash(b.active ? [] : [3, 3]);
         ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
         if (hugeFight(b)) { ctx.setLineDash([]); glitter(sx(s), sy(s), r, tnow); huge = true; }
-        if (b.active) tags.push([s, warRows(b, i), P.bad, -r - 4]);
+        if (b.active && !b.dismissed) tags.push([s, warRows(b, i), P.bad, -r - 4]);
       });
       ctx.setLineDash([]);
       gangsShown().forEach(function (x) { trail(x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
@@ -2874,6 +2887,15 @@
   }
 
   // ---- fights ----
+  // Backfilled kills can move a fight's start. Match by killmail, so a new fight in the same system still shows.
+  function keepDismissed(previous, fights) {
+    var hidden = new Set();
+    previous.forEach(function (b) { if (b.dismissed) hidden.add(b.ids[b.ids.length - 1]); });
+    if (!hidden.size) return;
+    fights.forEach(function (b) {
+      if (b.active && b.ids.some(function (id) { return hidden.has(id); })) b.dismissed = true;
+    });
+  }
   function fightKey(b) { return b.sys + ':' + b.first; }
   // a fight stays unfolded by its killmails: its first kill moves back while the hour is still being read
   function fightIsOpen(b) { return !!fightOpen && b.ids.some(function (id) { return fightOpen[id]; }); }
@@ -2911,7 +2933,7 @@
   }
   function hugeFight(b) { return b.active && b.isk >= HUGE_FIGHT; }
   function warRows(b, i) {
-    return { i: i, title: nm(S[i]), sub: plateSub(S[i]), gold: hugeFight(b), tag: t(b.gank ? 'war.gank' : 'war.fight'), rows: b.sides.map(function (sd, n) {
+    return { i: i, fight: b, title: nm(S[i]), sub: plateSub(S[i]), gold: hugeFight(b), tag: t(b.gank ? 'war.gank' : 'war.fight'), rows: b.sides.map(function (sd, n) {
       return { color: n ? P.bad : P.accent, cells: [teamTick(b, n) ? '[' + teamTick(b, n) + ']' : team(n), t('war.pN', sidePilots(sd)),
         t('war.lN', sd.lost), sd.lost ? iskShort(sd.isk).replace(/ ISK$/, '') : ''] };
     }) };

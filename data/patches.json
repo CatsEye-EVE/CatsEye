@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.0.2",
+   "date": "2026-12-15",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.0.2",
+   "title": {
+    "ko": "지도에서 전투 팝업 닫기",
+    "en": "Dismiss fight popups on the map",
+    "ru": "Закрытие сводок о боях на карте",
+    "ja": "マップ上の戦闘ポップアップを閉じる機能",
+    "de": "Kampffenster auf der Karte schließen",
+    "es": "Cierra los avisos de combate del mapa",
+    "fr": "Fermer les résumés de combat sur la carte"
+   },
+   "text": {
+    "ko": "전투 팝업 오른쪽 위의 ×를 누르면 확대 없이 가려진 성계를 선택할 수 있습니다. 실시간 데이터가 갱신돼도 닫은 팝업은 다시 뜨지 않으며, 전투 중인 성계를 누르면 상세 정보를 볼 수 있습니다.",
+    "en": "Click or tap × in the top right of a fight popup to select systems behind it without zooming in. The popup stays closed as live data updates. Select the fight system to see the details.",
+    "ru": "Нажмите × в правом верхнем углу сводки, чтобы выбрать систему под ней без увеличения масштаба. При обновлении данных сводка останется закрытой. Выберите систему, где идёт бой, чтобы увидеть подробности.",
+    "ja": "戦闘ポップアップ右上の × を押すと、マップを拡大せずに隠れていた星系を選べます。データが更新されても閉じたままです。戦闘中の星系を選ぶと詳細を確認できます。",
+    "de": "Klicke oder tippe oben rechts im Kampffenster auf ×, um verdeckte Systeme ohne Zoomen auszuwählen. Das Fenster bleibt bei Live-Updates geschlossen. Wähle das umkämpfte System aus, um Details zu sehen.",
+    "es": "Pulsa la × de la esquina superior derecha del aviso de combate para seleccionar los sistemas ocultos sin ampliar el mapa. El aviso seguirá cerrado cuando se actualicen los datos. Selecciona el sistema donde se libra el combate para ver los detalles.",
+    "fr": "Appuyez sur la croix × en haut à droite du résumé de combat pour sélectionner les systèmes masqués sans zoomer. Le résumé reste fermé quand les données sont actualisées. Sélectionnez le système où se déroule le combat pour en voir les détails."
+   }
+  },
+  {
    "v": "4.0.1",
    "date": "2026-12-15",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.0.1",

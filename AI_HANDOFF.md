@@ -101,3 +101,10 @@ Owner: Enso Mighty.
 - `desktop-map/killers.js` checkpoints successful UTC archives and caches each day's distinct pilots and unfiltered co-attack, CRAB and Lancer data. A new or corrected day only requires parsing that day's killmails. Missing publications are retried. A bad archive is quarantined for the next refresh. The window still merges compact daily summaries when it changes, and the first run rebuilds them.
 - Added eight cases in `tests/killers-cache.test.js`. 338 Node tests passed. An isolated Linux Electron profile with fixture archives and a stub for external live-data enrichment exercised the startup refresh and Refresh button through IPC and the worker. After one day was corrected, distinct pilot counts changed from 7/90 to 6/89.
 - Version files in app and desktop-map and data/patches.json synchronized. Verify Pages and release assets after publication. A live full-network desktop refresh and physical Windows/macOS were not tested locally.
+
+### 2026-12-15 — GPT — Dismiss live fight popups (4.0.2)
+- Based on `cec54d5` after `4d1f5f4` (v4.0.1). This 4.0.2 commit includes the changes below.
+- `app/map.js` adds a × target to each live fight header. Dismissal follows the fight across updates by killmail ID. Rings, system details and later fights in the same system remain available. Reloading the app resets dismissals.
+- Added two regression cases in `tests/fight-alert.test.js`. Updated `app/version.js`, both desktop-map package files, `data/patches.json` and the localized patch notice in `data/banners.json`.
+- All 340 Node tests and version consistency checks passed. Headless Chromium with fixture killmails verified dismissal, refresh, a separate fight and selecting Aldranette behind the Vlillirier popup with mouse and emulated touch. Physical devices and packaged apps were not tested locally.
+- After publication, verify Pages, patch history and desktop release assets.

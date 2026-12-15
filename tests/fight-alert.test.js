@@ -53,3 +53,48 @@ test('a click on the alert, or on the system notification, goes to that fight', 
 test('map fight plates use the tickers in place of A and B', () => {
   assert.match(fn('warRows'), /cells: \[teamTick\(b, n\) \? '\[' \+ teamTick\(b, n\) \+ '\]' : team\(n\)/);
 });
+
+test('closing a plate consumes the tap, leaving its body and the uncovered map selectable', () => {
+  const events = {}, selected = [], fight = {};
+  const canvas = {
+    addEventListener(type, callback) { events[type] = callback; },
+    setPointerCapture() {}, classList: { remove() {} }
+  };
+  const plates = [{ r: [10, 10, 190, 70], closeSize: 24, i: 36, fight }];
+  const bind = new Function('canvas', 'plates', 'select', `
+    const pointers = new Map(), local = e => e, pick = () => 37;
+    const closeMenu = () => {}, setSheet = () => {}, openLivePop = () => {}, liveFightAt = () => false;
+    let downAt, pressTimer, pinch, drawPtr, drawReady;
+    function draw() { if (plates[0].fight.dismissed) plates.length = 0; }
+    ${fn('plateAt')}
+    ${fn('bindCanvas')}
+    bindCanvas();
+  `);
+  bind(canvas, plates, i => selected.push(i));
+  function tap(x, y, type = 'pointerup') {
+    const e = { pointerId: 1, pointerType: 'touch', x, y };
+    events.pointerdown(e);
+    events[type]({ ...e, type });
+  }
+  tap(178, 22, 'pointercancel');
+  tap(178, 52);
+  assert.deepEqual(selected, [36]);
+  tap(178, 22);
+  assert.strictEqual(fight.dismissed, true);
+  assert.deepEqual(selected, [36]);
+  tap(60, 42);
+  assert.deepEqual(selected, [36, 37]);
+});
+
+test('dismissal follows a fight through backfill and fresh kills, then expires', () => {
+  const keep = new Function(fn('keepDismissed') + '\nreturn keepDismissed;')();
+  const fight = (...ids) => ({ sys: 36, ids, active: true });
+  const previous = { ...fight(2, 3), dismissed: true };
+  const refreshed = fight(1, 2, 3, 4), next = fight(5, 6);
+  keep([previous], [refreshed, next]);
+  assert.strictEqual(refreshed.dismissed, true);
+  assert.ok(!next.dismissed);
+  const ended = { ...fight(1, 2, 3, 4), active: false };
+  keep([refreshed], [ended]);
+  assert.ok(!ended.dismissed);
+});
