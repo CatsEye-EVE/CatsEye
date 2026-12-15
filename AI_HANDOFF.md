@@ -78,3 +78,8 @@ Owner: Enso Mighty.
 - Local checks passed for 44 entries in seven languages, seven version/Discord tests and five invalid fixtures. The release workflow passed the new preflight step.
 - CI passed (unit and Linux/Windows smoke tests). Pages run 49516346574 deployed successfully. After refreshing, the live Korean patch history showed 44 entries, with all 12 restored versions before 3.12.0. Opened 3.15.9 and checked its body and release link.
 - Next release: confirm the new entry and notice together. Older releases before 3.3.0 do not all have individual history entries and were left as published.
+
+### 2026-12-15 — GPT — Online session counter
+- `893c46d` changed app/draw.js, app/map.js, app/i18n.js, app/admin.js and added tests/online.test.js. Both relays are read, each heartbeat goes to one live relay, and repeated IDs count once. Tabs use BroadcastChannel to share an in-memory ID when supported. The chip waits for 35 seconds of signals and marks partial or sampled counts with ≈. Admin reports show relay status and distinct IDs across the 200-second usage window.
+- 317 tests passed with Linux and Windows smoke checks on the branch and main. Pages run 49520363921 deployed successfully. Live Korean UI showed the waiting state, then matching counts at desktop and mobile widths in two tabs. Verified 44 patch entries through 3.15.9 in the deployment source.
+- Physical phone network changes were not tested. Suspension and relay failover were simulated. Sessions on separate devices and older clients can still count separately. No version bump. Include this change in the next desktop release and verify mobile resume on a real device.
