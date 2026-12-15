@@ -95,3 +95,9 @@ Owner: Enso Mighty.
 - `ccdfd9c` added `tools/check-release.js` to the Pages and desktop build workflows, tightened `tools/bump_version.py` and added `tests/release-policy.test.js`. Unversioned app changes, skipped versions and major bumps without the version-specific approval record stop deployment. Ask the owner before recording approval.
 - Updated AGENTS.md, CONTRIBUTING.md and this workflow for future releases. No app changes since v4.0.0. Keep that tag and its history entry unchanged.
 - Local checks passed for all 330 Node tests, Python compilation, both workflow YAML files, the tag comparison and nine bump scenarios on temporary copies. Desktop packaging and live checks are left to the workflows. On the next app patch verify the new version on Pages and all release assets.
+
+### 2026-12-15 — GPT — Incremental desktop killmail refresh (4.0.1)
+- Based on `66ddad9`, release branch `perf/incremental-killmail`. The implementation and seven-language history are in the same 4.0.1 commit as this entry.
+- `desktop-map/killers.js` checkpoints successful UTC archives and caches each day's distinct pilots and unfiltered co-attack, CRAB and Lancer data. A new or corrected day only requires parsing that day's killmails. Missing publications are retried. A bad archive is quarantined for the next refresh. The window still merges compact daily summaries when it changes, and the first run rebuilds them.
+- Added eight cases in `tests/killers-cache.test.js`. 338 Node tests passed. An isolated Linux Electron profile with fixture archives and a stub for external live-data enrichment exercised the startup refresh and Refresh button through IPC and the worker. After one day was corrected, distinct pilot counts changed from 7/90 to 6/89.
+- Version files in app and desktop-map and data/patches.json synchronized. Verify Pages and release assets after publication. A live full-network desktop refresh and physical Windows/macOS were not tested locally.

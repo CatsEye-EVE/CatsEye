@@ -12,29 +12,28 @@ const CO_MIN_KILLS = 30, CO_MIN_PAIR = 15, CO_MIN_SHARE = 0.15;
 const DAY = 86400000;
 const CRAB = 60244;   // CONCORD Rogue Analysis Beacon
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
-// The counts depend only on which day files there are, the systems and the Lancer types: a day file is written once
-// and never changed. So the last result is kept next to the day files and used again while those are the same
-// (every refresh between two EVE Ref days, and every start of the app on the same day), instead of reading
-// 90 days of killmails again. Bump CACHE_V when the counting below changes.
-const CACHE_V = 1;
+// The UTC dates actually on disk are the checkpoint. A last-login timestamp alone
+// would skip late publications and failed downloads. Invalidate changed files too.
+const CACHE_V = 2;
 const CACHE = 'counts.json.gz';
-function cacheKey(have, opts) {
-  const h = crypto.createHash('sha256');
-  h.update(JSON.stringify([CACHE_V, opts.days, have, opts.systems, [...(opts.lancers || [])].sort((a, b) => a - b)]));
-  return h.digest('hex');
+function fingerprint(value) {
+  return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
-function readCache(dir, key) {
+function readCache(file, key) {
   try {
-    const c = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, CACHE))).toString('utf8'));
+    const c = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)));
     return c && c.key === key && c.result && typeof c.result === 'object' ? c.result : null;
-  } catch (e) { return null; }   // none yet, or a broken file: count again
+  } catch (e) { return null; }
 }
-function writeCache(dir, key, result) {
-  const file = path.join(dir, CACHE);
+function writeCache(file, key, result) {
   try {
-    fs.writeFileSync(file + '.tmp', zlib.gzipSync(JSON.stringify({ key, result })));
+    fs.writeFileSync(file + '.tmp', zlib.gzipSync(JSON.stringify({ key, result }), { level: 1 }));
     fs.renameSync(file + '.tmp', file);
-  } catch (e) { /* counted again next time */ }
+  } catch (e) { /* a missing summary is rebuilt on the next cache miss */ }
+}
+function stamp(dir, day) {
+  const st = fs.statSync(path.join(dir, `km-${day}.json.gz`));
+  return [day, st.size, st.mtimeMs, st.ctimeMs];
 }
 
 function compact(km) {
@@ -54,6 +53,7 @@ async function fetchDay(day, dir, U, headers, get) {
   const dec = new TextDecoder();
   const rows = [];
   for (const f of files) if (f.name.endsWith('.json')) rows.push(compact(JSON.parse(dec.decode(f.data))));
+  if (!rows.length) throw new Error(`killmails ${day}: empty archive`);
   fs.writeFileSync(file + '.tmp', zlib.gzipSync(JSON.stringify(rows)));
   fs.renameSync(file + '.tmp', file);
   return true;
@@ -72,7 +72,7 @@ async function update(opts, onProgress) {
   const get = opts.fetch || fetch;
   const U = require(opts.bzip2);
   fs.mkdirSync(dir, { recursive: true });
-  const now = new Date();
+  const now = new Date(opts.now ?? Date.now());
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const want = [];
   for (let i = 1; i <= days + 1; i++) want.push(iso(today - i * DAY));
@@ -87,62 +87,115 @@ async function update(opts, onProgress) {
     onProgress({ done, total: want.length });
   }
   for (const f of fs.readdirSync(dir)) {
-    const m = /^km-(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(f);
+    const m = /^(?:km|summary)-(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(f);
     if (m && Date.parse(m[1]) < today - (days + 10) * DAY) fs.unlinkSync(path.join(dir, f));
   }
   const have = want.filter(has).sort();
   if (!have.length) throw lastErr || new Error('no killmail days available');
   const last = have[have.length - 1];
   onProgress({ done: 0, total: 0 });
-  const key = cacheKey(have, opts);
-  const kept = readCache(dir, key);
+  const config = fingerprint([CACHE_V, systems, [...(opts.lancers || [])].sort((a, b) => a - b)]);
+  const files = have.filter(d => Date.parse(d) > Date.parse(last) - 90 * DAY).map(d => stamp(dir, d));
+  const key = fingerprint([config, files]);
+  const cache = path.join(dir, CACHE);
+  const kept = readCache(cache, key);
   if (kept) return kept;
-  const result = count(dir, have, last, systems, opts.lancers);
-  writeCache(dir, key, result);
+  const result = count(dir, files, config, last, opts.lancers, systems);
+  writeCache(cache, key, result);
   return result;
 }
 
-function count(dir, have, last, systems, lancerIds) {
-  const in7 = new Set(have.filter((d) => Date.parse(d) > Date.parse(last) - 7 * DAY));
-  const in90 = have.filter((d) => Date.parse(d) > Date.parse(last) - 90 * DAY);
+// Store distinct pilots and unthresholded co-attack counts. Adding daily totals
+// would double-count pilots and lose pairs that only cross a threshold over time.
+function summarize(rows, lancers) {
+  const bySystem = new Map(), byAlliance = new Map(), coN = new Map(), coPair = new Map(), coShot = new Map();
+  const lz = {}, beacons = [];
+  const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+  for (const km of rows) {
+    const sid = km[2], victim = km[3][2];
+    const la = km[4].some(a => lancers.has(a[3])), lv = lancers.has(km[3][3]);
+    if (la || lv) {
+      const r = lz[sid] || (lz[sid] = [0, 0, 0]);
+      r[0]++; if (la) r[1]++; if (lv) r[2]++;
+    }
+    if (km[3][3] === CRAB) beacons.push([sid, victim || 0, km[3][1] || 0]);
+    const att = [...new Set(km[4].map(a => a[2]).filter(Boolean))].sort((a, b) => a - b);
+    for (let x = 0; x < att.length; x++) {
+      bump(coN, att[x]);
+      for (let y = x + 1; y < att.length; y++) bump(coPair, att[x] + ',' + att[y]);
+    }
+    if (victim && !att.includes(victim)) for (const a of att) bump(coShot, a < victim ? a + ',' + victim : victim + ',' + a);
+    for (const [ch, , al] of km[4]) {
+      add(bySystem, sid, ch);
+      if (al) add(byAlliance, al, ch);
+    }
+  }
+  const pack = map => Array.from(map, ([id, chars]) => [id, [...chars]]);
+  return { bySystem: pack(bySystem), byAlliance: pack(byAlliance), coN: [...coN], coPair: [...coPair], coShot: [...coShot], lz, beacons };
+}
+
+function daySummary(dir, file, config, lancers) {
+  const day = file[0], src = path.join(dir, `km-${day}.json.gz`);
+  const dest = path.join(dir, `summary-${day}.json.gz`), key = fingerprint([config, file]);
+  const kept = readCache(dest, key);
+  if (kept && Array.isArray(kept.bySystem) && Array.isArray(kept.byAlliance)) return kept;
+  let rows;
+  try {
+    rows = JSON.parse(zlib.gunzipSync(fs.readFileSync(src)));
+    if (!Array.isArray(rows) || rows.some(k => !Array.isArray(k?.[3]) || !Array.isArray(k?.[4]))) throw Error('invalid day');
+  } catch (e) {
+    // Never publish an incomplete replacement for a previously cached day.
+    if (e instanceof SyntaxError || e.code === 'Z_DATA_ERROR' || e.code === 'Z_BUF_ERROR' || e.message === 'invalid day') {
+      fs.renameSync(src, src + '.bad');
+    }
+    throw e;
+  }
+  const summary = summarize(rows, lancers);
+  writeCache(dest, key, summary);
+  return summary;
+}
+
+function count(dir, files, config, last, lancerIds, systems) {
+  const in90 = files.map(f => f[0]);
+  const in7 = new Set(in90.filter(d => Date.parse(d) > Date.parse(last) - 7 * DAY));
   const m7 = { k: new Map(), kc: new Map(), kr: new Map(), ka: new Map() };
   const m90 = { k: new Map(), kc: new Map(), kr: new Map(), ka: new Map() };
   const coN = new Map(), coPair = new Map(), coShot = new Map();
   const lancers = new Set(lancerIds || []);
-  const in30 = new Set(have.filter((d) => Date.parse(d) > Date.parse(last) - 30 * DAY));
+  const in30 = new Set(in90.filter((d) => Date.parse(d) > Date.parse(last) - 30 * DAY));
   const lz = {};   // systemId -> [killmails with a Lancer Dreadnought, attacking, lost, last day], 30 days
   const cb = {}, cbOwn = {};   // systemId -> [CRAB beacons lost in 7 days, 90 days, last day, owner alliance, owner corporation]
-  const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
-  for (const d of in90) {
-    const rows = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, `km-${d}.json.gz`))).toString('utf8'));
-    const week = in7.has(d), month = lancers.size > 0 && in30.has(d);
-    for (const km of rows) {
-      if (month && systems[km[2]]) {
-        const la = km[4].some((a) => lancers.has(a[3])), lv = lancers.has(km[3][3]);
-        if (la || lv) { const r = lz[km[2]] || (lz[km[2]] = [0, 0, 0, '']); r[0]++; if (la) r[1]++; if (lv) r[2]++; if (d > r[3]) r[3] = d; }
+  const merge = (map, entries) => {
+    for (const [key, value] of entries) map.set(key, (map.get(key) || 0) + value);
+  };
+  for (const file of files) {
+    const d = file[0], week = in7.has(d);
+    const day = daySummary(dir, file, config, lancers);
+    merge(coN, day.coN); merge(coPair, day.coPair); merge(coShot, day.coShot);
+    if (in30.has(d)) for (const [sid, counts] of Object.entries(day.lz)) {
+      if (!systems[sid]) continue;
+      const r = lz[sid] || (lz[sid] = [0, 0, 0, '']);
+      for (let i = 0; i < 3; i++) r[i] += counts[i];
+      r[3] = d;
+    }
+    for (const [sid, al, corp] of day.beacons) {
+      if (!systems[sid]) continue;
+      const r = cb[sid] || (cb[sid] = [0, 0, '', 0, 0]);
+      r[1]++; if (week) r[0]++; r[2] = d;
+      const owners = cbOwn[sid] || (cbOwn[sid] = new Map()), key = al + ',' + corp;
+      owners.set(key, (owners.get(key) || 0) + 1);
+    }
+    for (const [sid, chars] of day.bySystem) {
+      const info = systems[sid];
+      if (!info) continue;
+      for (const ch of chars) {
+        add(m90.k, sid, ch); add(m90.kc, info[0], ch); add(m90.kr, info[1], ch);
+        if (week) { add(m7.k, sid, ch); add(m7.kc, info[0], ch); add(m7.kr, info[1], ch); }
       }
-      if (km[3][3] === CRAB && systems[km[2]]) {
-        const r = cb[km[2]] || (cb[km[2]] = [0, 0, '', 0, 0]);
-        r[1]++; if (week) r[0]++; if (d > r[2]) r[2] = d;
-        const o = cbOwn[km[2]] || (cbOwn[km[2]] = new Map()), key = (km[3][2] || 0) + ',' + (km[3][1] || 0);
-        o.set(key, (o.get(key) || 0) + 1);
-      }
-      const att = [...new Set(km[4].map((a) => a[2]).filter(Boolean))].sort((a, b) => a - b);
-      for (let x = 0; x < att.length; x++) {
-        bump(coN, att[x]);
-        for (let y = x + 1; y < att.length; y++) bump(coPair, att[x] + ',' + att[y]);
-      }
-      const victim = km[3][2];
-      if (victim && att.length && !att.includes(victim)) for (const a of att) bump(coShot, a < victim ? a + ',' + victim : victim + ',' + a);
-      const info = systems[km[2]];
-      for (const a of km[4]) {
-        const ch = a[0];
-        if (info) {
-          add(m90.k, km[2], ch); add(m90.kc, info[0], ch); add(m90.kr, info[1], ch);
-          if (week) { add(m7.k, km[2], ch); add(m7.kc, info[0], ch); add(m7.kr, info[1], ch); }
-        }
-        if (a[2]) { add(m90.ka, a[2], ch); if (week) add(m7.ka, a[2], ch); }
-      }
+    }
+    for (const [al, chars] of day.byAlliance) for (const ch of chars) {
+      add(m90.ka, al, ch);
+      if (week) add(m7.ka, al, ch);
     }
   }
   const pack = (name) => {

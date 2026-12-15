@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.0.1",
+   "date": "2026-12-15",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.0.1",
+   "title": {
+    "ko": "데스크톱 킬메일 집계 개선",
+    "en": "Faster desktop killmail updates",
+    "ru": "Обновление статистики боёв",
+    "ja": "デスクトップ版のキルメール集計を改善",
+    "de": "Schnellere Killmail-Auswertung",
+    "es": "Actualización de bajas más rápida",
+    "fr": "Actualisation des pertes accélérée"
+   },
+   "text": {
+    "ko": "데스크톱 앱은 일별 집계를 저장해 새로 추가되거나 바뀐 날짜만 다시 분석합니다. 누락된 날짜는 다음 새로고침 때 다시 확인합니다.",
+    "en": "The desktop app saves daily summaries and only processes new or changed killmail archives. It retries missing dates on the next refresh.",
+    "ru": "Приложение сохраняет дневные сводки и обрабатывает только новые или изменённые архивы. Пропущенные дни проверяются при следующем обновлении.",
+    "ja": "日別の集計を保存し、新しい日と変更された日だけを再集計します。欠けている日付は次回更新時に再確認します。",
+    "de": "Die Desktop-App speichert Tageswerte und verarbeitet nur neue oder geänderte Archive. Fehlende Tage werden bei der nächsten Aktualisierung erneut geprüft.",
+    "es": "La aplicación de escritorio guarda resúmenes diarios y procesa solo archivos nuevos o modificados. Vuelve a buscar los días que faltan al actualizar.",
+    "fr": "L’application de bureau conserve les bilans quotidiens et ne traite que les archives nouvelles ou modifiées. Les jours manquants sont vérifiés à la prochaine actualisation."
+   }
+  },
+  {
    "v": "4.0.0",
    "date": "2026-12-15",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.0.0",
