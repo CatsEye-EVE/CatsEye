@@ -24,6 +24,7 @@ on:
       - 'tools/build_heat.py'
       - 'tools/pull_notice.py'
       - 'tools/guide_pages.js'
+      - 'tools/route-planner/**'
       - 'tools/minify.js'
       - 'tools/package-lock.json'
       - '.github/workflows/pages.yml'
@@ -136,6 +137,8 @@ jobs:
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
           cp -r map.html guide.html about.html app data assets _site/
+          mkdir -p _site/tools
+          cp -r tools/route-planner _site/tools/
           # the streamer kit as one download for the about page (built here, not kept in the repository)
           (cd _site/assets/brand && python3 -m zipfile -c cats-eye-streamer-kit.zip streamer-kit/)
           # minify the page scripts in place before the content tags are computed, so a tag matches the file served
@@ -269,6 +272,7 @@ jobs:
           urls = [(base, day)] + [(f'{base}guide-{l}.html', changed('guide.html', 'app/guide.js', f'app/guide-{l}.js', 'assets/guide'))
                                   for l in LANGS]
           urls.append((f'{base}about.html', changed('about.html', 'app/about.js', 'assets/brand')))
+          urls.append((f'{base}tools/route-planner/', changed('tools/route-planner/index.html')))
           (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
               ''.join(f'  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n', encoding='utf-8')
           print(len(tag), 'files tagged')
