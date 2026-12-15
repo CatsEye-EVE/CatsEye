@@ -51,3 +51,8 @@ Owner: Enso Mighty.
 - `e1b56dc`: added tests/feature-pages.test.js for counts, language/canonical links, guide anchors, images and navigation.
 - `2857227`, `aff13a5`: integrated generator and sitemap into Pages workflow; added visible links on About.
 - Generator exercised with current seven guide sources and in-memory filesystem: 91 distinct pages, single H1, canonical and eight alternate tags per page before final shortcut-copy adjustment. Full Node test, browser rendering, deployed sitemap and indexing are pending. No app logic or desktop version changes.
+
+### 2026-12-15 — GPT — Match SEO pages to existing site visual identity
+- `9e68b7e`: all 91 generated feature pages now use the existing Cat's Eye mark, IBM Plex/Saira fonts, guide/about palette, square panels and navigation. New visitors default to the site's Light palette; existing wcmap:theme preferences (Graphite, Classic, Light, faction accent and text size) are read without modifying storage. This only affects feature pages; no app code or version changed.
+- `4bdf399`: extended feature-page tests to require common branding and the single same-origin theme script; tested default, saved and invalid preferences.
+- In-memory generation against all seven actual guide sources: 91 pages, zero structural/branding/SEO metadata failures; all four theme cases passed. Live visual inspection and latest CI/Pages deployment pending. Original English pilot pages use the same template style at build time.
