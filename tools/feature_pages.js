@@ -60,7 +60,80 @@ const rel = (slug,l) => 'tools/' + (slug ? slug + '/' : '') + (l === 'en' ? '' :
 const title = (topic,i) => 'EVE Online ' + topic[4][i];
 const DL = 'https://github.com/CatsEye-EVE/CatsEye/releases/latest';
 const DISCORD = 'https://discord.gg/vTZBW32BdU';
-const CSS = ':root{color-scheme:dark;background:#101112;color:#e4e2de;font:17px/1.65 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}main,header,footer{max-width:1000px;margin:auto;padding:24px}header,footer{border-bottom:1px solid #303236}footer{border-top:1px solid #303236;font-size:14px}a{color:#9bc5ed}h1{font-size:clamp(28px,4.5vw,46px);line-height:1.2}h2{margin-top:32px;line-height:1.3}img{max-width:100%;max-height:540px;width:auto;height:auto;border:1px solid #303236}.hero{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.cta{display:inline-block;padding:10px 16px;background:#e4e2de;color:#101112;font-weight:700;text-decoration:none;border-radius:4px}nav{display:flex;gap:12px;flex-wrap:wrap}.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{border:1px solid #303236;padding:16px}.card h2{margin:0;font-size:20px}a:focus-visible{outline:2px solid #9bc5ed;outline-offset:4px}@media(max-width:700px){.hero,.cards{grid-template-columns:1fr}}';
+const CSS = `
+/* Match the existing guide/about palette, type and squared EVE-style panels. */
+:root {
+ --bg:#eceae5;--win:#f9f8f5;--win2:#f4f3ef;--sunk:#e8e6e1;--bar:#f4f3ef;--line:#d4d1ca;--line2:#bdb9b1;
+ --text:#2a2926;--muted:#625e57;--ink:#161513;--link:#2b4d75;--accent-base:#2f2e2b;--accent:var(--accent-base);
+ --ui:"IBM Plex Sans","IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+ --fz:1; color-scheme:light;
+}
+html[data-theme="graphite"] {
+ --bg:#101112;--win:#18191b;--win2:#1c1d20;--sunk:#141517;--bar:#161719;--line:#2c2d30;--line2:#3d3f43;
+ --text:#e4e2de;--muted:#a09d97;--ink:#f0eeea;--link:#8db7e3;--accent-base:#e9e6e1;color-scheme:dark;
+}
+html[data-theme="classic"] {
+ --bg:#05070a;--win:#0b1014;--win2:#0d1318;--sunk:#070a0d;--bar:#080b0e;--line:#1d2a33;--line2:#2a3a45;
+ --text:#d7e2e7;--muted:#8ea3ad;--ink:#eef4f7;--link:#8ecce0;--accent-base:#4fb8d4;color-scheme:dark;
+ --ui:"Saira Semi Condensed","IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic","Hiragino Sans","Yu Gothic UI",sans-serif;
+}
+html[data-accent="amarr"]{--accent:#96701f}html[data-accent="caldari"]{--accent:#2d69b0}html[data-accent="gallente"]{--accent:#1c805f}html[data-accent="minmatar"]{--accent:#a14d2d}
+html:is([data-theme="graphite"],[data-theme="classic"])[data-accent="amarr"]{--accent:#d2a64c}
+html:is([data-theme="graphite"],[data-theme="classic"])[data-accent="caldari"]{--accent:#5f9fe6}
+html:is([data-theme="graphite"],[data-theme="classic"])[data-accent="gallente"]{--accent:#45b48f}
+html:is([data-theme="graphite"],[data-theme="classic"])[data-accent="minmatar"]{--accent:#c86c4c}
+html[data-fs="l"]{--fz:1.125}html[data-fs="xl"]{--fz:1.25}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:calc(16px * var(--fz))/1.65 var(--ui);overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+html[lang="ko"] body{word-break:keep-all}
+a{color:var(--link)}a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header{background:var(--bar);border-bottom:1px solid var(--line)}
+.topbar,.language-bar,main,footer{max-width:1180px;margin:auto;padding-inline:22px}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;min-height:60px;padding-block:10px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;white-space:nowrap}
+.brand img{width:38px;height:26px;display:block;object-fit:contain;border:0;background:#0e141b;border-radius:3px}
+.brand small{display:block;color:var(--muted);font-size:11px;font-weight:400;letter-spacing:.02em;white-space:normal}
+.toplinks{display:flex;flex-wrap:wrap;gap:10px 18px;margin-left:auto;align-items:center;font-size:14px}
+.language-bar{display:flex;flex-wrap:wrap;gap:3px 7px;padding-block:8px;border-top:1px solid var(--line)}
+.language-bar a{padding:3px 8px;font-size:13px;text-decoration:none;color:var(--muted);border:1px solid transparent}
+.language-bar a[aria-current="page"]{color:var(--ink);border-color:var(--line2);background:var(--win);box-shadow:inset 0 -2px var(--accent)}
+.language-bar a:hover{color:var(--ink);background:var(--win2)}
+main{padding-block:32px 48px;min-width:0}h1{font-size:clamp(28px,4.5vw,42px);line-height:1.2;color:var(--ink);margin:0 0 22px}
+h2{margin:30px 0 12px;font-size:calc(21px * var(--fz));line-height:1.35;color:var(--ink);padding-bottom:7px;border-bottom:1px solid var(--line)}
+h3{font-size:calc(17px * var(--fz));color:var(--ink);margin:18px 0 5px}p{margin:0 0 14px}li{margin:5px 0}ol,ul{padding-inline-start:24px}
+img{max-width:100%;height:auto;object-fit:contain;border:1px solid var(--line2)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;background:var(--win);border:1px solid var(--line);padding:24px}
+.hero>img{display:block;justify-self:center;max-height:540px;width:auto;max-width:100%}
+.cta{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;background:color-mix(in srgb,var(--accent) 14%,var(--win));color:var(--ink);border:1px solid var(--accent);font-weight:600;text-decoration:none}
+.cta:hover{background:color-mix(in srgb,var(--accent) 23%,var(--win))}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+.card{min-width:0;background:var(--win);border:1px solid var(--line);padding:18px 20px}
+.card:hover,.card:focus-within{border-color:var(--accent)}
+.card h2{margin:0 0 10px;font-size:calc(19px * var(--fz));border:0;padding:0}.card h2 a{color:var(--ink);text-decoration:none}.card h2 a:hover{text-decoration:underline}.card p{margin:0;color:var(--muted)}
+.related{margin-top:32px;background:var(--win);border:1px solid var(--line);padding:18px 22px}
+.related h2{margin-top:0}.related ul{columns:2;column-gap:30px}.related li{break-inside:avoid}
+footer{color:var(--muted);border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.topbar,.language-bar,main,footer{padding-inline:14px}.toplinks{margin-left:0}.cards{grid-template-columns:1fr}.hero,.card,.related{padding:16px}.related ul{columns:1}main{padding-top:22px}}
+`;
+// Read only the site's existing display preferences; never change app storage.
+// A first-time search visitor gets the same Light palette already offered in Cat's Eye.
+const THEME_JS = `(function(){
+ var root=document.documentElement;
+ function apply(){
+  var v={};try{v=JSON.parse(localStorage.getItem('wcmap:theme'))||{};}catch(e){}
+  root.setAttribute('data-theme',['graphite','classic','light'].indexOf(v.t)>=0?v.t:'light');
+  if(['amarr','caldari','gallente','minmatar'].indexOf(v.a)>=0)root.setAttribute('data-accent',v.a);else root.removeAttribute('data-accent');
+  if(['l','xl'].indexOf(v.fz)>=0)root.setAttribute('data-fs',v.fz);else root.removeAttribute('data-fs');
+ }
+ apply();window.addEventListener('storage',function(e){if(e.key==='wcmap:theme'||e.key===null)apply();});
+})();`;
+function pageStyle(base) {
+ return '<link rel="stylesheet" href="'+esc(base+'app/fonts.css')+'"><script src="'+esc(base+'tools/feature-theme.js')+'"></script><style>'+CSS+'</style>';
+}
+function header(base,slug,l) {
+ const u=UI[LANGS.indexOf(l)];
+ return '<header><div class="topbar"><a class="brand" href="'+esc(base)+'"><img src="'+esc(base+'app/mark.png')+'" alt="" width="38" height="26"><span>Cat’s Eye<small>All-in-One Tool for EVE Online</small></span></a><div class="toplinks"><a href="'+esc(base+rel('',l))+'">'+esc(u[0])+'</a><a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(u[2])+'</a><a class="cta" href="'+esc(base)+'">'+esc(u[1])+'</a></div></div>'+languages(base,slug,l)+'</header>';
+}
 function loadGuides() {
  global.window = {};
  for(const l of LANGS) require(path.join(ROOT,'app','guide-'+l+'.js'));
@@ -70,16 +143,16 @@ function alternates(base,slug) {
  return LANGS.map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+esc(base+rel(slug,l))+'">').join('\n')+'\n<link rel="alternate" hreflang="x-default" href="'+esc(base+rel(slug,'en'))+'">';
 }
 function languages(base,slug,l) {
- return '<nav aria-label="Language">'+LANGS.map((x,i)=>'<a href="'+esc(base+rel(slug,x))+'" lang="'+x+'" hreflang="'+x+'"'+(x===l?' aria-current="page"':'')+'>'+NAMES[i]+'</a>').join(' ')+'</nav>';
+ return '<nav class="language-bar" aria-label="Language">'+LANGS.map((x,i)=>'<a href="'+esc(base+rel(slug,x))+'" lang="'+x+'" hreflang="'+x+'"'+(x===l?' aria-current="page"':'')+'>'+NAMES[i]+'</a>').join(' ')+'</nav>';
 }
 function links(base,l,slug) {
  const i=LANGS.indexOf(l);
- return '<h2>'+esc(UI[i][4])+'</h2><ul>'+TOPICS.filter(t=>t[0]!==slug).map(t=>'<li><a href="'+esc(base+rel(t[0],l))+'">'+esc(title(t,i))+'</a></li>').join('')+'</ul>';
+ return '<section class="related"><h2>'+esc(UI[i][4])+'</h2><ul>'+TOPICS.filter(t=>t[0]!==slug).map(t=>'<li><a href="'+esc(base+rel(t[0],l))+'">'+esc(title(t,i))+'</a></li>').join('')+'</ul></section>';
 }
 function shell(base,slug,l,h,desc,body,shot) {
  const i=LANGS.indexOf(l), u=UI[i], url=base+rel(slug,l), t=h+" | Cat's Eye";
  const metaDesc=Array.from(desc).length>160?Array.from(desc).slice(0,157).join('')+'…':desc;
- return '<!doctype html>\n<html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noai, noimageai"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<title>'+esc(t)+'</title><meta name="description" content="'+esc(metaDesc)+'"><link rel="canonical" href="'+esc(url)+'">\n'+alternates(base,slug)+'\n<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(metaDesc)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(base+(shot||'assets/social.jpg'))+'"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="'+esc(base+'assets/favicon-32.png')+'"><style>'+CSS+'</style></head><body>\n<header><a href="'+esc(base)+'">Cat’s Eye</a> · <a href="'+esc(base+rel('',l))+'">'+esc(u[0])+'</a> · <a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(u[2])+'</a>'+languages(base,slug,l)+'</header><main><h1>'+esc(h)+'</h1>'+body+'</main><footer>'+esc(u[7])+'</footer></body></html>\n';
+ return '<!doctype html>\n<html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noai, noimageai"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<title>'+esc(t)+'</title><meta name="description" content="'+esc(metaDesc)+'"><link rel="canonical" href="'+esc(url)+'">\n'+alternates(base,slug)+'\n<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(metaDesc)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(base+(shot||'assets/social.jpg'))+'"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="'+esc(base+'assets/favicon-32.png')+'">'+pageStyle(base)+'</head><body>\n'+header(base,slug,l)+'<main><h1>'+esc(h)+'</h1>'+body+'</main><footer>'+esc(u[7])+'</footer></body></html>\n';
 }
 function ctas(base,l,guide) {
  const u=UI[LANGS.indexOf(l)];
@@ -121,6 +194,8 @@ function hub(base,l) {
 function build(base,site,guides=loadGuides()) {
  if(!base.endsWith('/')) throw Error('Base must end with /');
  const files=[];
+ fs.mkdirSync(path.join(site,'tools'),{recursive:true});
+ fs.writeFileSync(path.join(site,'tools','feature-theme.js'),THEME_JS,'utf8');
  function write(r,html){const f=path.join(site,r,'index.html');fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,html,'utf8');files.push(r);}
  for(const l of LANGS){
   write(rel('',l),hub(base,l));
@@ -129,7 +204,7 @@ function build(base,site,guides=loadGuides()) {
    if(l==='en'&&PILOTS.includes(slug)){
     const src=fs.readFileSync(path.join(ROOT,'tools',slug,'index.html'),'utf8');
     if(!src.includes('</head>')||!src.includes('</main>'))throw Error('Pilot markup missing '+slug);
-    const html=src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">').replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">').replace('</head>',alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n</head>').replace('</header>',languages(base,slug,l)+'</header>').replace('</main>',links(base,l,slug)+'</main>');
+    const html=src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">').replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">').replace('</head>',alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n</head>').replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base)).replace('</main>',links(base,l,slug)+'</main>');
     write(r,html);
    }else write(r,feature(base,l,t,guides[l]));
   }
