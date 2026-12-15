@@ -23,3 +23,5 @@ Owner: Enso Mighty.
 - Existing pages.yml generates metadata, canonical URLs, JSON-LD, sitemap and seven static language guides. Preserve these mechanisms.
 - Next: inspect guide/about content and build useful static feature landing pages with internal links and sitemap integration.
 - Google and Bing webmaster registration already completed per owner. Preserve verification. Indexing and deployment tests outstanding.
+
+- Coordination commits: `27d07ed91be48d30e3886027940951f46184a545` (AI_HANDOFF.md), `d9b467d49609bff5c8b2764c2bf3b34803968f91` (CONTRIBUTING.md). Documentation-only changes; application tests not run.
