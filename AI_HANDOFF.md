@@ -38,3 +38,7 @@ Owner: Enso Mighty.
 - Pages workflow publishes all five feature pages and sitemap entries (`a593a8b`); About links to all five (`9d62436`).
 - Re-fetched all five pages and checked canonical, single H1, workflow trigger, sitemap entry and About link. All passed. Full CI, browser and live deployment not verified. No desktop/app logic or version changes.
 - Next: confirm live deployment and indexing; improve cross-links and localize only after validating pilot. Existing search verification untouched.
+
+### 2026-12-15 — GPT — Discord community banners
+- Replaced seven house ad slots with localized 1200×200 WebP banners. Preserved external banners and notices. Notice commit: `ab25192ff876a5b0931c30529f9f284e600186fc`.
+- Verified shared banner placement in map, market, utilities and wormhole chain in source; no application logic or version changes. Live browser/desktop rendering not verified.
