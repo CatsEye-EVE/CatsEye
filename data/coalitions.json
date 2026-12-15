@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2026-12-12 09:34",
- "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-11 16:13 UTC. Other alliances are placed automatically from killmails.",
+ "updated": "2026-12-15 02:01",
+ "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-14 16:13 UTC. Other alliances are placed automatically from killmails.",
  "coalitions": [
   {
    "key": "imperium",
@@ -68,7 +68,7 @@
     "STAKAN UNIVERSE",
     "Legion of xXDEATHXx",
     "Scumlords",
-    "Calculated Disorder"
+    "Heirs To The Pleasurehub"
    ]
   },
   {
@@ -92,6 +92,7 @@
  "neutral": [
   "Broken Chains Alliance",
   "Burning Contingent Holdings",
+  "Calculated Disorder",
   "Cold Horizon",
   "Curatores Veritatis Alliance",
   "DRAKE LAIR.",
@@ -125,7 +126,7 @@
   "ZERG SPAWNER"
  ],
  "auto": {
-  "map": "2026-12-11 16:13",
+  "map": "2026-12-14 16:13",
   "changes": 2
  }
 }
