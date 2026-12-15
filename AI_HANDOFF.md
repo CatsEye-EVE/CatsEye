@@ -62,3 +62,10 @@ Owner: Enso Mighty.
 - All 91 feature pages, including the five original English pilots, receive localized About, guide, GitHub, Discord, download, developer and email links plus full localized trademark and independent fan-tool notices based on the existing site footer.
 - `e340c4c`: regression tests extended for local names and footer destinations. In-memory generation using actual seven guide sources: 91 pages, zero failures for headings, canonical, hreflang and footer checks. Current CI and live deployment not yet verified. No URL or desktop version changes.
 - Owner confirmed six priority Google URL indexing requests completed; actual indexing is not confirmed.
+
+### 2026-12-15 — GPT — Discord release delivery and live checks
+- `609e248` updated `.github/workflows/build.yml` and `.github/workflows/catseye-release.yml`, added `tools/discord-release.js` and `tests/discord-release.test.js`. The desktop job now calls the notifier only when it creates a release. GitHub's built-in token does not trigger a separate published event. Manual publication still uses the release event.
+- The message links the exact tag and uses its English patch notice from `data/banners.json` when available. Keep the notice ID in sync with the version. No role pings. Linux and macOS attach their files separately after Windows publishes.
+- Local checks passed with 309 Node tests, Python tools compilation, version consistency, actionlint on both workflows, web preparation and a Linux Electron smoke test. Mocked publishing sent one announcement for a new tag, one for a manual release, none for an existing tag or a failed creation.
+- Live Pages checks passed for the 100 sitemap URLs including 91 localized feature pages and directories, the official invite and 15 banner files. Search indexing remains unverified.
+- No version bump or live Discord test. On the next release, check the Discord job and verify one message in the intended channel before retrying any failed delivery. This workflow is independent of user-configured game alerts and the moderation bot.
