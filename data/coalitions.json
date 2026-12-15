@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2026-12-15 02:01",
- "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-14 16:13 UTC. Other alliances are placed automatically from killmails.",
+ "updated": "2026-12-15 21:48",
+ "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-15 16:13 UTC. Other alliances are placed automatically from killmails.",
  "coalitions": [
   {
    "key": "imperium",
@@ -81,8 +81,7 @@
    "color": "#4a5ae0",
    "members": [
     "Project Oasis",
-    "SUETA UNIVERSE",
-    "Playing with Fire"
+    "SUETA UNIVERSE"
    ]
   }
  ],
@@ -106,6 +105,7 @@
   "Outsmarted",
   "PUT THE FRIES IN THE BAG",
   "Paws n Claws Collective",
+  "Playing with Fire",
   "Proximity.",
   "Red Alliance",
   "Rote Kapelle",
@@ -126,7 +126,7 @@
   "ZERG SPAWNER"
  ],
  "auto": {
-  "map": "2026-12-14 16:13",
-  "changes": 2
+  "map": "2026-12-15 16:13",
+  "changes": 1
  }
 }
