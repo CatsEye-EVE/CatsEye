@@ -42,3 +42,12 @@ Owner: Enso Mighty.
 ### 2026-12-15 — GPT — Discord community banners
 - Replaced seven house ad slots with localized 1200×200 WebP banners. Preserved external banners and notices. Notice commit: `ab25192ff876a5b0931c30529f9f284e600186fc`.
 - Verified shared banner placement in map, market, utilities and wormhole chain in source; no application logic or version changes. Live browser/desktop rendering not verified.
+
+### 2026-12-15 — GPT — Restore banner inquiry slots
+- Restored all seven original Your Banner Here entries alongside Discord banners; external ad and notices preserved. Notice main `4d7b249`, CatsEye main `8a7a4ec`. Existing image files verified before restoring. Banner rotation uses existing 8 s timer; live rendering not independently tested.
+
+### 2026-12-15 — GPT — Multilingual feature SEO
+- `962efb0`, `cfd45e3`: added tools/feature_pages.js, generating 12 topic pages and one directory in each of seven languages (91 pages). Existing five English URLs and editorial content retained, with cross-links and reciprocal hreflang. Localized summaries plus curated existing guide instructions, not new app features.
+- `e1b56dc`: added tests/feature-pages.test.js for counts, language/canonical links, guide anchors, images and navigation.
+- `2857227`, `aff13a5`: integrated generator and sitemap into Pages workflow; added visible links on About.
+- Generator exercised with current seven guide sources and in-memory filesystem: 91 distinct pages, single H1, canonical and eight alternate tags per page before final shortcut-copy adjustment. Full Node test, browser rendering, deployed sitemap and indexing are pending. No app logic or desktop version changes.
