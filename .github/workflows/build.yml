@@ -67,6 +67,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       published: ${{ steps.release.outputs.published }}
+      tag: ${{ steps.release.outputs.tag }}
     permissions:
       contents: write
       id-token: write      # build provenance (public repository)
@@ -179,8 +180,22 @@ jobs:
           sig=''; [ -f SHA256SUMS.txt.sig ] && sig=SHA256SUMS.txt.sig
           gh release create "$tag" "CatsEye-$VERSION.exe" "CatsEye-$VERSION-win.zip" SHA256SUMS.txt $sig \
             --target "$GITHUB_SHA" --title "Cat's Eye $VERSION" --latest --notes-file notes.md
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "published=true" >> "$GITHUB_OUTPUT"
           echo "Published $tag" >> "$GITHUB_STEP_SUMMARY"
+
+  # GITHUB_TOKEN releases don't trigger a separate release:published run.
+  # Notify once on creation. Linux and macOS upload to the same release independently.
+  discord:
+    needs: windows
+    if: needs.windows.outputs.published == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/catseye-release.yml
+    with:
+      tag: ${{ needs.windows.outputs.tag }}
+    secrets:
+      CATSEYE_RELEASE_WEBHOOK: ${{ secrets.CATSEYE_RELEASE_WEBHOOK }}
 
   linux:
     needs: windows

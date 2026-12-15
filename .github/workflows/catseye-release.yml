@@ -1,22 +1,36 @@
 name: Discord release announcement
+
 on:
+  # Releases published manually on GitHub.
   release:
     types: [published]
-permissions: {}
+  # New releases from build.yml. A rebuild of an existing tag skips this call.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      CATSEYE_RELEASE_WEBHOOK:
+        required: true
+
+permissions:
+  contents: read
+
 jobs:
   announce:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/discord-release.js
+            data/banners.json
+          sparse-checkout-cone-mode: false
       - name: Notify Discord
         env:
           WEBHOOK: ${{ secrets.CATSEYE_RELEASE_WEBHOOK }}
-        run: |
-          python - <<'PYCODE'
-          import json, os, urllib.request
-          with open(os.environ['GITHUB_EVENT_PATH']) as f:
-              r = json.load(f)['release']
-          payload = {'allowed_mentions': {'parse': []}, 'embeds': [{'title': (r.get('name') or r['tag_name'])[:256], 'url': r['html_url'], 'description': (r.get('body') or 'A new CAT'S EYE release is available.')[:4000], 'color': 3447003}]}
-          req = urllib.request.Request(os.environ['WEBHOOK'], data=json.dumps(payload).encode(), headers={'Content-Type':'application/json','User-Agent':'CatsEye-Release-Notifier'}, method='POST')
-          with urllib.request.urlopen(req, timeout=30) as response:
-              print('Discord status:', response.status)
-          PYCODE
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: node tools/discord-release.js
