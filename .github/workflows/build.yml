@@ -82,6 +82,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop-map/package-lock.json
+      - name: Check version and localized patch history before packaging
+        run: node --test ../tests/version.test.js
       - run: npm ci
       - run: npm run prepare-web
       - name: Smoke test from source

@@ -13,3 +13,30 @@ test('version is the same in the web app and the desktop app', () => {
   assert.strictEqual(lock.version, web, 'package-lock.json version');
   assert.strictEqual(lock.packages[''].version, web, 'package-lock.json packages[""].version');
 });
+
+test('patch history starts with the shipping version and is readable in all seven languages', () => {
+  const version = require('../app/version.js');
+  const { patchOk } = require('../app/promo.js');
+  const { patches } = JSON.parse(read('data/patches.json'));
+  assert.ok(Array.isArray(patches) && patches.length, 'empty data/patches.json');
+  assert.strictEqual(patches[0].v, version, 'prepend the new release to data/patches.json');
+  assert.strictEqual(patches[0].url, 'https://github.com/CatsEye-EVE/CatsEye/releases/tag/v' + version);
+  const languages = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
+  for (const lang of languages) {
+    assert.ok(patches[0].title?.[lang]?.trim(), version + ': missing title in ' + lang);
+  }
+  let previous;
+  for (const patch of patches) {
+    for (const lang of languages) {
+      assert.ok(patchOk(patch, lang), patch.v + ': invalid patch entry for ' + lang);
+      // The UI can fall back to English. A release needs the actual translations.
+      assert.ok(patch.text?.[lang]?.trim(), patch.v + ': missing text in ' + lang);
+    }
+    const parts = patch.v.split('.').map(Number);
+    if (previous) {
+      const i = parts.findIndex((value, index) => value !== previous[index]);
+      assert.ok(i !== -1 && parts[i] < previous[i], patch.v + ': duplicate or out of order');
+    }
+    previous = parts;
+  }
+});
