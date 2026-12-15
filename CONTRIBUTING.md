@@ -4,7 +4,8 @@ Notes for whoever changes this repository (people and coding assistants alike).
 
 ## Branches and main
 
-- Work on a branch and open a pull request; main is what the site and the desktop app ship.
+- Read [AI_HANDOFF.md](AI_HANDOFF.md) before starting AI-assisted work and record completed batches there.
+- External contributors work on a branch and open a pull request. Owner-authorized GPT and Claude work may be committed directly to main after coordination and applicable tests; use a branch for risky or overlapping changes. Main is what the site and the desktop app ship.
 - A push to main rebuilds the site (`pages.yml`). A new version in `desktop-map/package.json` on main also
   publishes a desktop Release (`build.yml`), so change the version only when a release should go out.
 - A bot commits `data/coalitions.json` to main every few hours ("Coalition list matched to the verite.space
