@@ -8,12 +8,12 @@ const NAMES = ['English','한국어','Русский','日本語','Deutsch','Esp
 const PILOTS = ['route-planner','capital-jump-planner','gate-camp-checker','thera-turnur','market-hauling'];
 const UI = [
  ['EVE Online tools','Open Cat’s Eye','User guide','How to use it','Related tools','Download','Official Discord','Independent fan-made tool; not endorsed by the EVE Online developer.','Data and limitations'],
- ['EVE Online 도구','캣츠아이 실행','사용 가이드','사용 방법','관련 도구','다운로드','공식 디스코드','EVE Online 개발사의 공식 또는 인증 서비스가 아닌 팬 제작 도구입니다.','데이터와 한계'],
- ['Инструменты EVE Online','Открыть Cat’s Eye','Руководство','Как пользоваться','Другие инструменты','Скачать','Официальный Discord','Независимый фанатский инструмент, не одобренный разработчиком EVE Online.','Данные и ограничения'],
- ['EVE Online ツール','Cat’s Eyeを開く','ユーザーガイド','使い方','関連ツール','ダウンロード','公式Discord','EVE Onlineの開発元とは無関係の非公式ファンツールです。','データと注意点'],
- ['EVE Online Tools','Cat’s Eye öffnen','Anleitung','So funktioniert es','Weitere Tools','Download','Offizieller Discord','Unabhängiges Fan-Tool ohne Empfehlung des EVE Online-Entwicklers.','Daten und Grenzen'],
- ['Herramientas de EVE Online','Abrir Cat’s Eye','Guía de usuario','Cómo usarlo','Otras herramientas','Descargar','Discord oficial','Herramienta independiente de aficionados, sin respaldo del desarrollador de EVE Online.','Datos y limitaciones'],
- ['Outils EVE Online','Ouvrir Cat’s Eye','Guide utilisateur','Mode d’emploi','Outils associés','Télécharger','Discord officiel','Outil indépendant créé par des fans, non approuvé par le développeur d’EVE Online.','Données et limites']
+ ['이브 온라인 올인원 도구','캣츠아이 실행','사용 가이드','사용 방법','관련 도구','다운로드','공식 디스코드','EVE Online 개발사의 공식 또는 인증 서비스가 아닌 팬 제작 도구입니다.','데이터와 한계'],
+ ['Инструменты для EVE Online','Открыть Cat’s Eye','Руководство','Как пользоваться','Другие инструменты','Скачать','Официальный Discord','Независимый фанатский инструмент, не одобренный разработчиком EVE Online.','Данные и ограничения'],
+ ['EVE Online（イブオンライン）ツール','Cat’s Eyeを開く','ユーザーガイド','使い方','関連ツール','ダウンロード','公式Discord','EVE Onlineの開発元とは無関係の非公式ファンツールです。','データと注意点'],
+ ['Tools für EVE Online','Cat’s Eye öffnen','Anleitung','So funktioniert es','Weitere Tools','Download','Offizieller Discord','Unabhängiges Fan-Tool ohne Empfehlung des EVE Online-Entwicklers.','Daten und Grenzen'],
+ ['Herramientas para EVE Online','Abrir Cat’s Eye','Guía de usuario','Cómo usarlo','Otras herramientas','Descargar','Discord oficial','Herramienta independiente de aficionados, sin respaldo del desarrollador de EVE Online.','Datos y limitaciones'],
+ ['Outils pour EVE Online','Ouvrir Cat’s Eye','Guide utilisateur','Mode d’emploi','Outils associés','Télécharger','Discord officiel','Outil indépendant créé par des fans, non approuvé par le développeur d’EVE Online.','Données et limites']
 ];
 // [slug, guide section(s), screenshot or empty, selected detail indexes, titles, unique summaries]
 // Details come from the corresponding maintained, translated user-guide section.
@@ -57,7 +57,30 @@ const TOPICS = [
 ];
 const esc = x => String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rel = (slug,l) => 'tools/' + (slug ? slug + '/' : '') + (l === 'en' ? '' : l + '/');
-const title = (topic,i) => 'EVE Online ' + topic[4][i];
+// Keep the official trademark; add established local spellings and natural local word order.
+const GAME = ['EVE Online','이브 온라인','EVE Online','EVE Online','EVE Online','EVE Online','EVE Online'];
+const TAGLINE = [
+ 'All-in-One Tool for EVE Online',
+ '이브 온라인(EVE Online) 올인원 도구',
+ 'Универсальный инструмент для EVE Online (Ева онлайн)',
+ 'EVE Online（イブオンライン）向けオールインワンツール',
+ 'All-in-One-Tool für EVE Online',
+ 'Herramienta todo en uno para EVE Online',
+ 'Outil tout-en-un pour EVE Online'
+];
+const title = (topic,i) => {
+ const n=topic[4][i];
+ return [GAME[0]+' '+n,GAME[1]+' '+n,n+' для EVE Online','EVE Online '+n,n+' für EVE Online',n+' para EVE Online',n+' pour EVE Online'][i];
+};
+const LEGAL = [
+ ["About Cat’s Eye","How to use","Contact","Made by","A fan-made tool, not affiliated with or endorsed by Fenris Creations (formerly CCP Games). EVE Online and the EVE logo are registered trademarks of CCP hf. All rights reserved. Other trademarks belong to their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf."],
+ ["캣츠아이 소개","사용법","문의","제작자","이브 온라인의 공식 서비스가 아닌 독립적인 팬 제작 도구이며, Fenris Creations(구 CCP Games)와 제휴하거나 그 승인을 받은 서비스가 아닙니다. EVE Online 및 EVE 로고는 CCP hf.의 등록상표입니다. 모든 권리는 해당 권리자에게 있습니다. 기타 상표는 각 소유자에게 귀속됩니다. EVE Online, EVE 로고, EVE 및 관련 로고와 디자인은 CCP hf.의 지식재산입니다."],
+ ["О Cat’s Eye","Как пользоваться","Связь","Автор","Независимый фанатский инструмент, не связанный с Fenris Creations (бывшая CCP Games) и не одобренный ею. EVE Online и логотип EVE — зарегистрированные товарные знаки CCP hf. Все права защищены. Прочие товарные знаки принадлежат их владельцам. EVE Online, EVE, логотип EVE и связанные логотипы и дизайны являются интеллектуальной собственностью CCP hf."],
+ ["Cat’s Eyeについて","使い方","お問い合わせ","制作","Fenris Creations（旧CCP Games）と提携しておらず、同社の承認を受けていない非公式のファン制作ツールです。EVE OnlineおよびEVEロゴはCCP hf.の登録商標です。すべての権利は留保されています。その他の商標は各権利者に帰属します。EVE Online、EVEロゴ、EVEおよび関連するロゴとデザインはCCP hf.の知的財産です。"],
+ ["Über Cat’s Eye","Anleitung","Kontakt","Erstellt von","Ein unabhängiges Fan-Tool, das weder mit Fenris Creations (ehemals CCP Games) verbunden noch von ihr empfohlen ist. EVE Online und das EVE-Logo sind eingetragene Marken von CCP hf. Alle Rechte vorbehalten. Andere Marken gehören ihren jeweiligen Inhabern. EVE Online, EVE, das EVE-Logo sowie zugehörige Logos und Designs sind geistiges Eigentum von CCP hf."],
+ ["Acerca de Cat’s Eye","Cómo se usa","Contacto","Creado por","Herramienta independiente hecha por fans, sin afiliación ni respaldo de Fenris Creations (antes CCP Games). EVE Online y el logotipo de EVE son marcas registradas de CCP hf. Todos los derechos reservados. Las demás marcas pertenecen a sus respectivos propietarios. EVE Online, EVE, el logotipo de EVE y los logotipos y diseños asociados son propiedad intelectual de CCP hf."],
+ ["À propos de Cat’s Eye","Mode d’emploi","Contact","Créé par","Outil indépendant créé par des fans, sans affiliation ni approbation de Fenris Creations (anciennement CCP Games). EVE Online et le logo EVE sont des marques déposées de CCP hf. Tous droits réservés. Les autres marques appartiennent à leurs propriétaires respectifs. EVE Online, EVE, le logo EVE et les logos et designs associés sont la propriété intellectuelle de CCP hf."]
+];
 const DL = 'https://github.com/CatsEye-EVE/CatsEye/releases/latest';
 const DISCORD = 'https://discord.gg/vTZBW32BdU';
 const CSS = `
@@ -111,7 +134,11 @@ img{max-width:100%;height:auto;object-fit:contain;border:1px solid var(--line2)}
 .card h2{margin:0 0 10px;font-size:calc(19px * var(--fz));border:0;padding:0}.card h2 a{color:var(--ink);text-decoration:none}.card h2 a:hover{text-decoration:underline}.card p{margin:0;color:var(--muted)}
 .related{margin-top:32px;background:var(--win);border:1px solid var(--line);padding:18px 22px}
 .related h2{margin-top:0}.related ul{columns:2;column-gap:30px}.related li{break-inside:avoid}
-footer{color:var(--muted);border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px}
+footer{color:var(--muted);border-top:1px solid var(--line);padding-block:22px 30px;font-size:13px}
+.footer-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px 28px;padding-bottom:12px}
+.footer-brand p{margin:8px 0 0}.footer-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:10px}
+.footer-legal{border-top:1px solid var(--line);padding-top:14px;margin:0;line-height:1.6;max-width:100%}
+@media(max-width:700px){.footer-inner{grid-template-columns:1fr}}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.topbar,.language-bar,main,footer{padding-inline:14px}.toplinks{margin-left:0}.cards{grid-template-columns:1fr}.hero,.card,.related{padding:16px}.related ul{columns:1}main{padding-top:22px}}
 `;
@@ -132,7 +159,11 @@ function pageStyle(base) {
 }
 function header(base,slug,l) {
  const u=UI[LANGS.indexOf(l)];
- return '<header><div class="topbar"><a class="brand" href="'+esc(base)+'"><img src="'+esc(base+'app/mark.png')+'" alt="" width="38" height="26"><span>Cat’s Eye<small>All-in-One Tool for EVE Online</small></span></a><div class="toplinks"><a href="'+esc(base+rel('',l))+'">'+esc(u[0])+'</a><a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(u[2])+'</a><a class="cta" href="'+esc(base)+'">'+esc(u[1])+'</a></div></div>'+languages(base,slug,l)+'</header>';
+ return '<header><div class="topbar"><a class="brand" href="'+esc(base)+'"><img src="'+esc(base+'app/mark.png')+'" alt="" width="38" height="26"><span>Cat’s Eye<small>'+esc(TAGLINE[LANGS.indexOf(l)])+'</small></span></a><div class="toplinks"><a href="'+esc(base+rel('',l))+'">'+esc(u[0])+'</a><a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(u[2])+'</a><a class="cta" href="'+esc(base)+'">'+esc(u[1])+'</a></div></div>'+languages(base,slug,l)+'</header>';
+}
+function footer(base,l) {
+ const i=LANGS.indexOf(l),a=LEGAL[i],u=UI[i];
+ return '<footer><div class="footer-inner"><div class="footer-brand"><a class="brand" href="'+esc(base)+'"><img src="'+esc(base+'app/mark.png')+'" alt="" width="38" height="26"><span>Cat’s Eye<small>'+esc(TAGLINE[i])+'</small></span></a><p>'+esc(a[3])+': <a href="https://zkillboard.com/character/2115848793/">Enso Mighty</a></p></div><div><nav class="footer-links" aria-label="'+esc(a[0])+'"><a href="'+esc(base+'about.html?lang='+l)+'">'+esc(a[0])+'</a><a href="'+esc(base+'guide-'+l+'.html')+'">'+esc(a[1])+'</a><a href="https://github.com/CatsEye-EVE/CatsEye">GitHub</a><a href="'+esc(DISCORD)+'">'+esc(u[6])+'</a><a href="'+esc(DL)+'">'+esc(u[5])+'</a></nav><p>'+esc(a[2])+': <a href="mailto:evecatseye@gmail.com">evecatseye@gmail.com</a></p></div></div><p class="footer-legal">'+esc(a[4])+'</p></footer>';
 }
 function loadGuides() {
  global.window = {};
@@ -151,8 +182,9 @@ function links(base,l,slug) {
 }
 function shell(base,slug,l,h,desc,body,shot) {
  const i=LANGS.indexOf(l), u=UI[i], url=base+rel(slug,l), t=h+" | Cat's Eye";
- const metaDesc=Array.from(desc).length>160?Array.from(desc).slice(0,157).join('')+'…':desc;
- return '<!doctype html>\n<html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noai, noimageai"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<title>'+esc(t)+'</title><meta name="description" content="'+esc(metaDesc)+'"><link rel="canonical" href="'+esc(url)+'">\n'+alternates(base,slug)+'\n<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(metaDesc)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(base+(shot||'assets/social.jpg'))+'"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="'+esc(base+'assets/favicon-32.png')+'">'+pageStyle(base)+'</head><body>\n'+header(base,slug,l)+'<main><h1>'+esc(h)+'</h1>'+body+'</main><footer>'+esc(u[7])+'</footer></body></html>\n';
+ const fullDesc=GAME[i]+(i===1?' (EVE Online)':i===2?' (Ева онлайн)':i===3?'（イブオンライン）':'')+' — '+desc;
+ const metaDesc=Array.from(fullDesc).length>160?Array.from(fullDesc).slice(0,157).join('')+'…':fullDesc;
+ return '<!doctype html>\n<html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noai, noimageai"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">\n<title>'+esc(t)+'</title><meta name="description" content="'+esc(metaDesc)+'"><link rel="canonical" href="'+esc(url)+'">\n'+alternates(base,slug)+'\n<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(metaDesc)+'"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(base+(shot||'assets/social.jpg'))+'"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="'+esc(base+'assets/favicon-32.png')+'">'+pageStyle(base)+'</head><body>\n'+header(base,slug,l)+'<main><h1>'+esc(h)+'</h1>'+body+'</main>'+footer(base,l)+'</body></html>\n';
 }
 function ctas(base,l,guide) {
  const u=UI[LANGS.indexOf(l)];
@@ -188,7 +220,7 @@ function feature(base,l,t,g) {
  return shell(base,slug,l,h,lead,body+links(base,l,slug),shot);
 }
 function hub(base,l) {
- const i=LANGS.indexOf(l), h=UI[i][0], desc=TOPICS.slice(0,4).map(t=>t[4][i]).join(' · ');
+ const i=LANGS.indexOf(l), h=UI[i][0], desc=TAGLINE[i]+' — '+TOPICS.slice(0,4).map(t=>t[4][i]).join(' · ');
  return shell(base,'',l,h,desc,ctas(base,l,'')+'<div class="cards">'+TOPICS.map(t=>'<article class="card"><h2><a href="'+esc(base+rel(t[0],l))+'">'+esc(title(t,i))+'</a></h2><p>'+esc(t[5][i])+'</p></article>').join('')+'</div>','');
 }
 function build(base,site,guides=loadGuides()) {
@@ -204,7 +236,7 @@ function build(base,site,guides=loadGuides()) {
    if(l==='en'&&PILOTS.includes(slug)){
     const src=fs.readFileSync(path.join(ROOT,'tools',slug,'index.html'),'utf8');
     if(!src.includes('</head>')||!src.includes('</main>'))throw Error('Pilot markup missing '+slug);
-    const html=src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">').replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">').replace('</head>',alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n</head>').replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base)).replace('</main>',links(base,l,slug)+'</main>');
+    const html=src.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(base+r)+'">').replace(/<meta property="og:url" content="[^"]+">/,'<meta property="og:url" content="'+esc(base+r)+'">').replace('</head>',alternates(base,slug)+'\n<meta name="twitter:card" content="summary_large_image">\n</head>').replace(/<header>[\s\S]*?<\/header>/,header(base,slug,l)).replace(/<style>[\s\S]*?<\/style>/,pageStyle(base)).replace('</main>',links(base,l,slug)+'</main>').replace(/<footer>[\s\S]*?<\/footer>/,footer(base,l));
     write(r,html);
    }else write(r,feature(base,l,t,guides[l]));
   }
