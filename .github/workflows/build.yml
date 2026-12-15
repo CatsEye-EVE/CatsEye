@@ -54,6 +54,7 @@ on:
       - 'data/map_live.js'
       - 'tools/minify.js'
       - 'tools/sign-sums.js'
+      - 'tools/release-notes.js'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -85,7 +86,25 @@ jobs:
           cache: npm
           cache-dependency-path: desktop-map/package-lock.json
       - name: Check version and localized patch history before packaging
-        run: node --test ../tests/version.test.js
+        run: node --test ../tests/version.test.js ../tests/release-notes.test.js
+      - name: Add missing highlights to an existing generated release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v$version"
+          notes_dir="$(mktemp -d)"
+          trap 'rm -rf "$notes_dir"' EXIT
+          # New releases get their notes during publication instead.
+          if gh release view "$tag" --json tagName,isDraft,isPrerelease,body > "$notes_dir/existing.json"; then
+            node ../tools/release-notes.js "$version" "$notes_dir/existing.json" > "$notes_dir/notes.md"
+            if [ -s "$notes_dir/notes.md" ]; then
+              gh release edit "$tag" --notes-file "$notes_dir/notes.md"
+              echo "Added patch notes to existing $tag (no new release)" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
       - run: npm ci
       - run: npm run prepare-web
       - name: Smoke test from source
@@ -150,7 +169,8 @@ jobs:
             prov_en="- Built by GitHub Actions from the source in this repository, with signed build provenance. Check: \`gh attestation verify CatsEye-$VERSION.exe --repo $GH_REPO\`"
             prov_ko="- 이 저장소의 코드로 GitHub Actions가 빌드했다는 서명된 증명이 붙어 있습니다. 확인: \`gh attestation verify CatsEye-$VERSION.exe --repo $GH_REPO\`"
           fi
-          cat > notes.md <<EOF
+          node ../../tools/release-notes.js "$VERSION" > notes.md
+          cat >> notes.md <<EOF
           Windows 10/11, 64-bit. Download \`CatsEye-$VERSION.exe\` and run it, nothing to install. If your antivirus holds the exe, take the zip, unzip it and run \`CatsEye.exe\`.
 
           macOS 13 or later, Apple Silicon and Intel: \`CatsEye-$VERSION-mac.dmg\`. Open it and drag CatsEye to Applications. The app is not notarized by Apple, so the first launch is blocked: System Settings, Privacy & Security, Open Anyway. Or in Terminal: \`xattr -dr com.apple.quarantine /Applications/CatsEye.app\`.
