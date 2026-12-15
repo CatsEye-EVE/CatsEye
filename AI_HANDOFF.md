@@ -56,3 +56,9 @@ Owner: Enso Mighty.
 - `9e68b7e`: all 91 generated feature pages now use the existing Cat's Eye mark, IBM Plex/Saira fonts, guide/about palette, square panels and navigation. New visitors default to the site's Light palette; existing wcmap:theme preferences (Graphite, Classic, Light, faction accent and text size) are read without modifying storage. This only affects feature pages; no app code or version changed.
 - `4bdf399`: extended feature-page tests to require common branding and the single same-origin theme script; tested default, saved and invalid preferences.
 - In-memory generation against all seven actual guide sources: 91 pages, zero structural/branding/SEO metadata failures; all four theme cases passed. Live visual inspection and latest CI/Pages deployment pending. Original English pilot pages use the same template style at build time.
+
+### 2026-12-15 — GPT — Local game names and full feature page footers
+- `4772099`: Korean headings and titles now use 이브 온라인, with official EVE Online name in descriptions and branding. Japanese and Russian local aliases in descriptions and branding; German, Spanish, French and Russian titles use natural local word order while retaining the official trademark.
+- All 91 feature pages, including the five original English pilots, receive localized About, guide, GitHub, Discord, download, developer and email links plus full localized trademark and independent fan-tool notices based on the existing site footer.
+- `e340c4c`: regression tests extended for local names and footer destinations. In-memory generation using actual seven guide sources: 91 pages, zero failures for headings, canonical, hreflang and footer checks. Current CI and live deployment not yet verified. No URL or desktop version changes.
+- Owner confirmed six priority Google URL indexing requests completed; actual indexing is not confirmed.
