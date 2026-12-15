@@ -6152,35 +6152,51 @@
     initOnline();
   }
   // online counter chip; wcmap:noCount turns it off and nothing is sent
-  var onlineN = null, onlineEst = false;
+  var onlineN = null, onlineEst = false, onlineOff = false;
   function onOnline(n, est) { onlineN = n; onlineEst = !!est; renderOnline(); renderOnlinePop(); }
   function onlineText(key) { return t(onlineEst ? key + 'Est' : key, num(onlineN)); }
   function initOnline() {
     var chip = $('online');
     if (!chip || onClaude || !window.WebSocket) return;
     chip.hidden = false;
+    onlineOff = load('noCount', false) === true;
+    var away = false, delay = setTimeout(sync, 2000);
+    function sync() {
+      clearTimeout(delay);
+      if (away || onlineOff) { window.WCDraw.stopOnline(); onOnline(null, false); }
+      else window.WCDraw.startOnline(onOnline);
+      renderOnline(); renderOnlinePop();
+    }
+    window.addEventListener('storage', function (e) {
+      if (e.key !== null && e.key !== 'wcmap:noCount') return;
+      onlineOff = load('noCount', false) === true;
+      sync();
+    });
+    window.addEventListener('pagehide', function () { away = true; sync(); });
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      away = false; onlineOff = load('noCount', onlineOff) === true; sync();
+    });
     renderOnline();
     chip.addEventListener('click', function (e) { e.stopPropagation(); var pop = $('onlinePop'); pop.hidden = !pop.hidden; if (!pop.hidden) renderOnlinePop(); });
     $('onlinePop').addEventListener('change', function (e) {
       if (e.target.id !== 'noCount') return;
-      save('noCount', e.target.checked);
-      if (e.target.checked) { window.WCDraw.stopOnline(); onlineN = null; } else window.WCDraw.startOnline(onOnline);
-      renderOnline(); renderOnlinePop();
+      onlineOff = e.target.checked;
+      save('noCount', onlineOff); sync();
     });
     document.addEventListener('click', function (e) { var pop = $('onlinePop'); if (!pop.hidden && !e.target.closest('.online-box')) pop.hidden = true; });
-    if (load('noCount', false) !== true) setTimeout(function () { window.WCDraw.startOnline(onOnline); }, 2000);
   }
   function renderOnline() {
     var chip = $('online');
     if (!chip || chip.hidden) return;
-    var off = load('noCount', false) === true;
-    $('onlineN').textContent = off || onlineN == null ? '–' : (onlineEst ? '≈' : '') + num(onlineN);
+    var off = onlineOff;
+    $('onlineN').textContent = off ? '–' : onlineN == null ? '…' : (onlineEst ? '≈' : '') + num(onlineN);
     chip.classList.toggle('live', !off && onlineN != null);
     chip.title = off ? t('online.offTitle') : onlineN == null ? t('online.wait') : onlineText('online.title');
     chip.setAttribute('aria-label', chip.title);
   }
   function renderOnlinePop() {
-    var pop = $('onlinePop'), off = load('noCount', false) === true;
+    var pop = $('onlinePop'), off = onlineOff;
     if (!pop || pop.hidden) return;
     pop.innerHTML = '<p>' + esc(off ? t('online.offTitle') : onlineN == null ? t('online.wait') : onlineText('online.title')) + '</p>' +
       '<p class="note">' + esc(t('online.note')) + '</p>' +
@@ -6693,7 +6709,7 @@
     adminOn = true;
     window.WCAdmin.init({
       esc: esc, lang: function () { return lang; }, load: load, save: save, repo: window.WCLive.NOTICE,
-      draw: window.WCDraw, online: function () { return onlineN; }
+      draw: window.WCDraw, online: function () { return onlineN == null ? null : (onlineEst ? '≈' : '') + onlineN; }
     });
   }
   function adminBtn() { return adminOn && window.WCAdmin.ready() ? '<button type="button" data-sso="admin">' + esc(t('admin.open')) + '</button>' : ''; }

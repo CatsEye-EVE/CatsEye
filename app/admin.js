@@ -51,8 +51,9 @@
       eDate: '날짜가 맞지 않습니다.', eName: '이름을 넣어 주세요.', eImg: '그림을 골라 주세요.', eImgType: 'PNG·JPG·WebP·GIF 그림만 됩니다.',
       eImgBig: '그림이 1MB를 넘습니다.', wRatio: '그림이 {0}×{1}입니다. 1200×200(6:1)이 아니면 잘리거나 늘어나 보입니다.',
       stHidden: '숨김', stOver: '기간 끝남', stSoon: '시작 전', stOn: '보이는 중', stAll: '모든 언어', stEver: '기간 없음',
-      sHead: '지금 신호를 보낸 화면 {0}곳', sCounter: '접속자 수 표시: {0}', sWait: '중계 서버에 붙는 중입니다.',
-      sNote: '3.4.0 이상에서 접속자 수를 켜 둔 화면만 3분마다 신호를 보냅니다. 연 뒤 3분은 지나야 다 모입니다. 무작위 번호와 언어, 버전, 웹/앱만 오고 캐릭터는 오지 않습니다.',
+      sHead: '중복을 뺀 접속 세션 {0}개', sCounter: '접속자 수 표시: {0}', sWait: '중계 서버에 붙는 중입니다.',
+      sUp: '연결됨', sDown: '재연결 중',
+      sNote: '3.4.0 이상에서 집계에 참여한 세션의 최근 200초간 보고입니다. 3분마다 무작위 번호, 언어, 버전, 웹/앱 구분을 받습니다. 서버를 옮긴 세션은 양쪽에 보여도 합계에는 한 번만 들어갑니다.',
       sApp: '웹 / 앱', sLang: '화면 언어', sVer: '버전', web: '웹', app: '앱'
     },
     en: {
@@ -93,8 +94,9 @@
       eDate: 'The dates do not fit.', eName: 'Enter a name.', eImg: 'Pick a picture.', eImgType: 'Only PNG, JPG, WebP or GIF pictures.',
       eImgBig: 'The picture is over 1 MB.', wRatio: 'The picture is {0}×{1}. Anything but 1200×200 (6:1) is cropped or stretched.',
       stHidden: 'Hidden', stOver: 'Ended', stSoon: 'Not started', stOn: 'Showing', stAll: 'All languages', stEver: 'No dates',
-      sHead: '{0} pages reported', sCounter: 'Online counter: {0}', sWait: 'Connecting to the relay.',
-      sNote: 'Only pages on 3.4.0 or later with the online counter on report, every 3 minutes, so the list fills up after 3 minutes. A random ID, language, version and web or app arrive; no characters.',
+      sHead: '{0} distinct sessions', sCounter: 'Online counter: {0}', sWait: 'Connecting to the relay.',
+      sUp: 'Connected', sDown: 'Reconnecting',
+      sNote: 'Reports from participating sessions on 3.4.0 or later in the last 200 seconds. Random ID, language, version and web or app arrive every 3 minutes. Sessions switching relays count only once in the total.',
       sApp: 'Web / app', sLang: 'Page language', sVer: 'Version', web: 'Web', app: 'App'
     }
   };
@@ -524,6 +526,9 @@
     var T = L(), n = api.online ? api.online() : null;
     var h = '<p class="note">' + esc(T.sNote) + '</p>';
     if (n != null) h += '<p>' + esc(f(T.sCounter, n)) + '</p>';
+    if (stats && stats.relays) stats.relays.forEach(function (r) {
+      h += '<p>' + esc(r.name) + ' · ' + esc(r.live ? T.sUp : T.sDown) + ' · ' + r.count + '</p>';
+    });
     if (!stats || !stats.live) return h + '<p>' + esc(T.sWait) + '</p>';
     var t = tally(stats.rows);
     return h + '<p class="adm-total">' + esc(f(T.sHead, t.total)) + '</p>' + (t.total ? bars(t.app, T.sApp) + bars(t.lang, T.sLang) + bars(t.ver, T.sVer) : '');
