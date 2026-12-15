@@ -73,6 +73,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: tools/package-lock.json
+      - name: Check release version and localized patch history
+        run: |
+          node tools/check-release.js
+          node --test tests/version.test.js
       - name: Build tools (terser for minifying the page scripts)
         run: npm ci --prefix tools
       - id: sde

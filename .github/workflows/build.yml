@@ -80,13 +80,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop-map/package-lock.json
       - name: Check version and localized patch history before packaging
-        run: node --test ../tests/version.test.js ../tests/release-notes.test.js
+        shell: bash
+        run: |
+          node ../tools/check-release.js
+          node --test ../tests/version.test.js ../tests/release-notes.test.js
       - name: Add missing highlights to an existing generated release
         shell: bash
         env:
