@@ -34,6 +34,17 @@ test('localized feature pages are complete, crawlable and linked',()=>{
     assert.ok(h.includes('src="'+BASE+'app/mark.png"'),r);
     assert.ok(h.includes('html[data-theme="graphite"]')&&h.includes('html[data-theme="classic"]')&&h.includes('color-scheme:light'),r);
     assert.ok(h.includes('class="language-bar"'),r);
+    const footer=h.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(footer,r);
+    for(const dest of [BASE+'about.html?lang='+l,BASE+'guide-'+l+'.html','https://github.com/CatsEye-EVE/CatsEye','https://discord.gg/vTZBW32BdU','mailto:evecatseye@gmail.com'])assert.ok(footer.includes('href="'+dest+'"'),r+' '+dest);
+    assert.ok(footer.includes('Enso Mighty')&&footer.includes('CCP hf.')&&footer.includes('Fenris Creations'),r);
+    const heading=h.match(/<h1>(.*?)<\/h1>/)?.[1], title=h.match(/<title>(.*?)<\/title>/)?.[1];
+    assert.ok(heading&&title,r);
+    assert.ok(heading.includes(l==='ko'?'이브 온라인':'EVE Online'),r);
+    assert.ok(title.includes(l==='ko'?'이브 온라인':'EVE Online'),r);
+    if(l==='ko') assert.ok(h.includes('이브 온라인 (EVE Online)'),r);
+    if(l==='ja') assert.ok(h.includes('イブオンライン'),r);
+    if(l==='ru') assert.ok(h.includes('Ева онлайн'),r);
     for(const m of h.matchAll(/href="([^"]+)"/g)){
      const href=m[1];
      if(href.startsWith(BASE+'tools/')) assert.ok(pages.has(href.slice(BASE.length)),href);
