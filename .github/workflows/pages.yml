@@ -24,6 +24,7 @@ on:
       - 'tools/build_heat.py'
       - 'tools/pull_notice.py'
       - 'tools/guide_pages.js'
+      - 'tools/feature_pages.js'
       - 'tools/route-planner/**'
       - 'tools/capital-jump-planner/**'
       - 'tools/gate-camp-checker/**'
@@ -141,8 +142,6 @@ jobs:
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
           cp -r map.html guide.html about.html app data assets _site/
-          mkdir -p _site/tools
-          cp -r tools/route-planner tools/capital-jump-planner tools/gate-camp-checker tools/thera-turnur tools/market-hauling _site/tools/
           # the streamer kit as one download for the about page (built here, not kept in the repository)
           (cd _site/assets/brand && python3 -m zipfile -c cats-eye-streamer-kit.zip streamer-kit/)
           # minify the page scripts in place before the content tags are computed, so a tag matches the file served
@@ -276,11 +275,21 @@ jobs:
           urls = [(base, day)] + [(f'{base}guide-{l}.html', changed('guide.html', 'app/guide.js', f'app/guide-{l}.js', 'assets/guide'))
                                   for l in LANGS]
           urls.append((f'{base}about.html', changed('about.html', 'app/about.js', 'assets/brand')))
-          urls.append((f'{base}tools/route-planner/', changed('tools/route-planner/index.html')))
-          urls.append((f'{base}tools/capital-jump-planner/', changed('tools/capital-jump-planner/index.html')))
-          urls.append((f'{base}tools/gate-camp-checker/', changed('tools/gate-camp-checker/index.html')))
-          urls.append((f'{base}tools/thera-turnur/', changed('tools/thera-turnur/index.html')))
-          urls.append((f'{base}tools/market-hauling/', changed('tools/market-hauling/index.html')))
+          # Localized, static feature guides and tool directories. Preserve the original English URLs.
+          feature_urls = json.loads(subprocess.run(
+              ['node', 'tools/feature_pages.js', base, str(site)],
+              capture_output=True, text=True, check=True).stdout)
+          for rel in feature_urls:
+              assert re.fullmatch(r'tools/(?:[a-z-]+/)*', rel), rel
+              assert (site / rel / 'index.html').is_file(), rel
+              parts = rel.strip('/').split('/')
+              lang = parts[-1] if parts[-1] in LANGS else 'en'
+              slug = parts[1] if len(parts) > 1 and parts[1] not in LANGS else ''
+              paths = ['tools/feature_pages.js', f'app/guide-{lang}.js', 'assets/guide']
+              if slug and (Path('tools') / slug / 'index.html').is_file():
+                  paths.append(f'tools/{slug}/index.html')
+              urls.append((base + rel, changed(*paths)))
+          assert len({u for u, d in urls}) == len(urls), 'duplicate sitemap URL'
           (site / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
               ''.join(f'  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n', encoding='utf-8')
           print(len(tag), 'files tagged')
