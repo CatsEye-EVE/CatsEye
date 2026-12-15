@@ -2,6 +2,282 @@
  "v": 1,
  "patches": [
   {
+   "v": "3.15.9",
+   "date": "2026-12-14",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.9",
+   "title": {
+    "ko": "데스크톱 앱 빨리 켜기",
+    "en": "Faster desktop start",
+    "ru": "Быстрый запуск приложения",
+    "ja": "デスクトップ版の起動を高速化",
+    "de": "Schnellerer Start der Desktop-App",
+    "es": "La app de escritorio arranca más rápido",
+    "fr": "Démarrage plus rapide de l’app de bureau"
+   },
+   "text": {
+    "ko": "· 데스크톱 앱이 켤 때마다 킬메일 90일치를 다시 세던 걸 하루 한 번만 해서 훨씬 빨리 켜져요\n· 설치 파일 크기도 조금 줄었어요",
+    "en": "· The desktop app no longer recounts 90 days of killmails on every start, only once a day, so it opens much faster\n· The installers are a little smaller too",
+    "ru": "· Приложение больше не пересчитывает 90 дней киллмейлов при каждом запуске, только раз в день, поэтому открывается намного быстрее\n· Установщики стали немного меньше",
+    "ja": "· 起動のたびに90日分のキルメールを数え直すのをやめ、1日1回だけにしたので大幅に速く起動します\n· インストーラーも少し小さくなりました",
+    "de": "· Die Desktop-App zählt nicht mehr bei jedem Start 90 Tage Killmails neu, nur einmal am Tag, und startet dadurch viel schneller\n· Die Installer sind auch etwas kleiner",
+    "es": "· La app de escritorio ya no recuenta 90 días de killmails en cada arranque, solo una vez al día, así que abre mucho más rápido\n· Los instaladores también son algo más pequeños",
+    "fr": "· L’app de bureau ne recompte plus 90 jours de killmails à chaque démarrage, une seule fois par jour, et s’ouvre donc bien plus vite\n· Les installateurs sont aussi un peu plus légers"
+   }
+  },
+  {
+   "v": "3.15.8",
+   "date": "2026-12-14",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.8",
+   "title": {
+    "ko": "전투 리포트 불러오는 화면",
+    "en": "Fight report loading screen",
+    "ru": "Экран загрузки отчёта о бое",
+    "ja": "戦闘レポートの読み込み画面",
+    "de": "Ladeanzeige für Kampfberichte",
+    "es": "Pantalla de carga del informe de combate",
+    "fr": "Écran de chargement du rapport de combat"
+   },
+   "text": {
+    "ko": "· 전투 리포트를 불러오는 동안 화면 가운데에 큰 진행 표시가 떠요\n· 어느 전투인지, 지금 어떤 단계인지, 킬메일을 몇 건 읽었는지 보여 줘요",
+    "en": "· A large progress box now shows while a fight report loads\n· It shows which fight it is, the current step and how many killmails have been read",
+    "ru": "· Пока загружается отчёт о бое, в центре экрана видно крупное окно прогресса\n· В нём видно, какой это бой, текущий шаг и сколько киллмейлов прочитано",
+    "ja": "· 戦闘レポートの読み込み中、画面中央に大きな進行表示が出ます\n· どの戦闘か、今どの段階か、キルメールを何件読んだかを表示します",
+    "de": "· Während ein Kampfbericht lädt, erscheint eine große Fortschrittsanzeige in der Mitte\n· Sie zeigt, welcher Kampf es ist, den aktuellen Schritt und wie viele Killmails gelesen wurden",
+    "es": "· Mientras carga un informe de combate aparece un indicador grande en el centro\n· Muestra qué combate es, el paso actual y cuántos killmails se han leído",
+    "fr": "· Pendant le chargement d’un rapport de combat, un grand indicateur s’affiche au centre\n· Il montre de quel combat il s’agit, l’étape en cours et le nombre de killmails lus"
+   }
+  },
+  {
+   "v": "3.15.7",
+   "date": "2026-12-14",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.7",
+   "title": {
+    "ko": "함급별 리포트와 T2·팩션 표시",
+    "en": "Reports by hull class, Tech II and faction marks",
+    "ru": "Отчёт по классам кораблей, метки Тех II и фракции",
+    "ja": "艦種別レポートとT2・勢力マーク",
+    "de": "Berichte nach Schiffsklasse, Tech-II- und Fraktionszeichen",
+    "es": "Informes por clase de nave y marcas Tech II y de facción",
+    "fr": "Rapports par classe de vaisseau, marques Tech II et faction"
+   },
+   "text": {
+    "ko": "· 전투 리포트 함선을 함급별로 나누고, 교전 시간·피해액·떨어진 룻을 보여 줍니다\n· 함선 아이콘 모서리에 게임처럼 T2·팩션 등 표시가 붙습니다\n· 3D 재생(알파)이 더 선명해지고, 빈 시간은 빨리 지나갑니다",
+    "en": "· Fight reports group ships by hull class and show fight length, value destroyed and loot dropped\n· Ship icons carry the game's Tech II, faction and other corner marks\n· The 3D replay (alpha) is sharper and skips quickly through quiet stretches",
+    "ru": "· В отчёте о бое корабли разбиты по классам, видны длительность боя, ущерб и выпавший лут\n· На иконках кораблей, как в игре, метки Тех II, фракции и другие\n· 3D-повтор (альфа) стал чётче, затишья проматываются быстро",
+    "ja": "· 戦闘レポートの艦を艦種別に分け、交戦時間・損害額・ドロップ品を表示します\n· 艦アイコンの角にゲームと同じT2・勢力などのマークが付きます\n· 3D再生(アルファ)がより鮮明になり、何もない時間は早送りします",
+    "de": "· Kampfberichte ordnen Schiffe nach Klasse und zeigen Kampfdauer, zerstörten Wert und gedroppte Beute\n· Schiffssymbole tragen die Tech-II-, Fraktions- und anderen Eckzeichen aus dem Spiel\n· Die 3D-Wiedergabe (Alpha) ist schärfer und spult ruhige Abschnitte schnell vor",
+    "es": "· Los informes agrupan las naves por clase y muestran duración, valor destruido y botín soltado\n· Los iconos de naves llevan las marcas de esquina del juego: Tech II, facción y otras\n· La repetición 3D (alfa) es más nítida y pasa rápido por los momentos sin acción",
+    "fr": "· Les rapports classent les vaisseaux par classe et montrent la durée, la valeur détruite et le butin lâché\n· Les icônes de vaisseaux portent les marques d’angle du jeu : Tech II, faction et autres\n· Le replay 3D (alpha) est plus net et passe vite les moments calmes"
+   }
+  },
+  {
+   "v": "3.15.6",
+   "date": "2026-12-14",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.6",
+   "title": {
+    "ko": "로그 없이 보는 큰 전투 리포트",
+    "en": "Big-fight reports with no logs",
+    "ru": "Отчёт о большом бое без логов",
+    "ja": "ログなしで大規模戦レポート",
+    "de": "Großkampf-Berichte ohne Logs",
+    "es": "Informes de grandes batallas sin logs",
+    "fr": "Rapports de grosses batailles sans logs"
+   },
+   "text": {
+    "ko": "· 실시간 킬의 큰 전투와 지도 전투 팝업에서 \"전투 리포트\"와 \"3D 재생\"을 바로 열 수 있습니다\n· 킬메일 기록으로 누가 얼마나 때렸는지, 격추마다 누가 많이 때렸는지 보여 줍니다",
+    "en": "· Open a \"Fight report\" and \"3D replay\" right from a big fight in live kills or the map's fight popup\n· Killmails show who did how much damage, and who did most of each kill",
+    "ru": "· «Отчёт о бое» и «3D-повтор» открываются прямо из большого боя в живых киллах и во всплывающем окне на карте\n· По киллмейлам видно, кто сколько нанёс урона и кто больше всех по каждой цели",
+    "ja": "· ライブキルの大規模戦と地図の戦闘ポップアップから「戦闘レポート」と「3D再生」をすぐ開けます\n· キルメールから、誰がどれだけ削ったか、撃沈ごとの主なアタッカーを表示します",
+    "de": "· „Kampfbericht“ und „3D-Wiedergabe“ direkt aus einem Großkampf in den Live-Kills oder dem Kampf-Popup der Karte\n· Die Killmails zeigen, wer wie viel Schaden machte und wer bei jedem Abschuss am meisten",
+    "es": "· Abre el «Informe de combate» y la «Repetición 3D» desde una gran batalla en las bajas en vivo o en la ventana del mapa\n· Los killmails muestran quién hizo cuánto daño y quién hizo más en cada baja",
+    "fr": "· Ouvrez le « Rapport de combat » et le « Replay 3D » depuis une grosse bataille des kills en direct ou la fenêtre de la carte\n· Les killmails montrent qui a fait combien de dégâts et qui a le plus contribué à chaque kill"
+   }
+  },
+  {
+   "v": "3.15.5",
+   "date": "2026-12-14",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.5",
+   "title": {
+    "ko": "웜홀 참고표 새 단장",
+    "en": "Wormhole reference redone",
+    "ru": "Новый справочник по ВХ",
+    "ja": "ワームホール資料を刷新",
+    "de": "Wurmloch-Infos überarbeitet",
+    "es": "Datos de agujeros renovados",
+    "fr": "Infos trous de ver revues"
+   },
+   "text": {
+    "ko": "· 성계 효과는 등급을 고르면 그 등급 수치만 크게 보이고, 이름도 \"타겟팅 거리 페널티\"처럼 짧아졌습니다\n· 등급별 연결은 한 줄씩, 좁은 화면에서는 카드로 보여서 옆으로 밀 필요가 없습니다",
+    "en": "· Pick a class to see just its system effects, now with short names like \"Targeting range penalty\"\n· Class connections are one line each, and narrow screens get cards, so no more sideways scrolling",
+    "ru": "· Выберите класс, чтобы увидеть только его эффекты; названия стали короче, например «Дальность захвата целей: штраф»\n· Связи классов — по строке на класс, на узком экране — карточки, без прокрутки вбок",
+    "ja": "· クラスを選ぶとそのクラスの星系効果だけ表示され、名前も「ロックオン距離 ペナルティ」のように短くなりました\n· クラス別の接続は1行ずつ、狭い画面ではカード表示なので横スクロール不要です",
+    "de": "· Wähle eine Klasse und sieh nur ihre Systemeffekte, jetzt mit kurzen Namen wie „Aufschaltreichweite Malus“\n· Klassenverbindungen stehen je in einer Zeile, schmale Bildschirme bekommen Karten, kein seitliches Scrollen mehr",
+    "es": "· Elige una clase para ver solo sus efectos, ahora con nombres cortos como «Alcance de fijación: penalización»\n· Las conexiones por clase van en una línea y en pantallas estrechas se ven como tarjetas, sin desplazarse de lado",
+    "fr": "· Choisissez une classe pour ne voir que ses effets, avec des noms courts comme « Portée de verrouillage : malus »\n· Les connexions par classe tiennent sur une ligne, et les écrans étroits ont des cartes, sans défilement latéral"
+   }
+  },
+  {
+   "v": "3.15.4",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.4",
+   "title": {
+    "ko": "휴대폰에서 더 보기 편하게",
+    "en": "Easier to use on phones",
+    "ru": "Удобнее на телефоне",
+    "ja": "スマホで見やすく",
+    "de": "Besser auf dem Handy",
+    "es": "Más cómodo en el móvil",
+    "fr": "Plus pratique sur téléphone"
+   },
+   "text": {
+    "ko": "· 휴대폰에서 표는 카드로 보이고, 내 자산에 리전이 나옵니다\n· 거래 내역 차트에서 날짜를 누르면 그날 거래가 열리고, 지도 조준점 버튼에 \"내 위치\"가 적힙니다",
+    "en": "· On phones, tables show as cards and My assets shows the region\n· Tap a day in the trade chart to see that day's trades; the map's crosshair button now says \"Me\"",
+    "ru": "· На телефоне таблицы показаны карточками, а в «Моих активах» виден регион\n· Нажмите на день в графике сделок, чтобы увидеть сделки за этот день; кнопка прицела на карте подписана «Я»",
+    "ja": "· スマホでは表がカードで表示され、自分の資産にリージョンが出ます\n· 取引チャートで日付を押すとその日の取引が開き、マップの照準ボタンに「現在地」と表示されます",
+    "de": "· Auf dem Handy erscheinen Tabellen als Karten, und Meine Assets zeigt die Region\n· Tippe im Handelsdiagramm auf einen Tag, um seine Abschlüsse zu sehen; der Fadenkreuz-Knopf der Karte heißt jetzt „Ich“",
+    "es": "· En el móvil las tablas se ven como tarjetas y Mis activos muestra la región\n· Toca un día en el gráfico de operaciones para ver las de ese día; el botón de mira del mapa ahora dice «Yo»",
+    "fr": "· Sur téléphone, les tableaux s’affichent en cartes et Mes biens montre la région\n· Touchez un jour du graphique des opérations pour voir celles de ce jour ; le bouton viseur de la carte indique « Moi »"
+   }
+  },
+  {
+   "v": "3.15.3",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.3",
+   "title": {
+    "ko": "실제 함선으로 보는 3D 재생",
+    "en": "The 3D replay with real ships",
+    "ru": "3D-повтор с настоящими кораблями",
+    "ja": "実際の艦船で見る3D再生",
+    "de": "3D-Wiedergabe mit echten Schiffen",
+    "es": "La repetición 3D con naves reales",
+    "fr": "Le replay 3D avec les vrais vaisseaux"
+   },
+   "text": {
+    "ko": "· 3D 전투 재생에 게임 속 함선 모습 그대로 나옵니다\n· 위에서 보기가 생겼고, 터진 배는 회색 잔해로 작아지며 옆에 잃은 금액이 뜹니다",
+    "en": "· The 3D fight replay now shows each ship as it looks in the game\n· A top view, and ships that die turn into small grey wrecks with the ISK lost beside them",
+    "ru": "· В 3D-повторе боя корабли выглядят так же, как в игре\n· Вид сверху, а уничтоженные корабли становятся маленькими серыми обломками с потерей в ISK рядом",
+    "ja": "· 3D戦闘再生でゲーム内と同じ艦船の姿が表示されます\n· 真上から見る表示を追加し、撃沈された艦は灰色の小さな残骸になって横に損失額が出ます",
+    "de": "· Die 3D-Kampfwiedergabe zeigt jedes Schiff so, wie es im Spiel aussieht\n· Eine Draufsicht, und zerstörte Schiffe werden zu kleinen grauen Wracks mit dem ISK-Verlust daneben",
+    "es": "· La repetición 3D del combate muestra cada nave tal como se ve en el juego\n· Vista desde arriba, y las naves destruidas se vuelven pequeños restos grises con el ISK perdido al lado",
+    "fr": "· Le replay 3D du combat montre chaque vaisseau tel qu’il est dans le jeu\n· Une vue du dessus, et les vaisseaux détruits deviennent de petites épaves grises avec l’ISK perdu à côté"
+   }
+  },
+  {
+   "v": "3.15.2",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.2",
+   "title": {
+    "ko": "로그로 본 교전과 전투 알림",
+    "en": "The fight from your logs, and fight alerts",
+    "ru": "Бой по логам и оповещения о боях",
+    "ja": "ログで見る交戦と戦闘通知",
+    "de": "Der Kampf aus deinen Logs und Kampfmeldungen",
+    "es": "El combate según tus registros y avisos de combate",
+    "fr": "Le combat d’après vos logs et alertes de combat"
+   },
+   "text": {
+    "ko": "· 전투 리포트: 뉴트·스크램 같은 전자전, 누가 무엇을 쐈는지, 언제 들어오고 빠졌는지를 로그로 보여 줍니다\n· 큰 전투 알림을 누르면 그 전투로 바로 가고, 알림과 지도에 양쪽 주력 세력 티커가 나옵니다\n· 3D 재생을 새로 만들었고, 리포트에 효율·BR 링크·떨어진 룻을 넣었습니다",
+    "en": "· Fight report: neuts, scrams and other EWAR, who fired what, and when each ship came and went, from your logs\n· A click on a big-fight alert opens that fight, and alerts and the map name both sides by their main group’s ticker\n· A new 3D replay, plus efficiency, BR links and dropped loot in the report",
+    "ru": "· Отчёт о бое: нейтрализаторы, скрамблеры и прочий РЭБ, кто чем стрелял, кто когда пришёл и ушёл, по вашим логам\n· Нажатие на оповещение о крупном бое открывает этот бой, а в оповещениях и на карте стороны названы тикером главной группы\n· Новый 3D-повтор, а в отчёте эффективность, ссылки на BR и выпавший лут",
+    "ja": "· 戦闘レポート: ニュートやスクラムなどの電子戦、誰が何を撃ったか、いつ入っていつ抜けたかをログから表示します\n· 大規模戦闘の通知を押すとその戦闘へ移動し、通知とマップに両陣営の主力勢力ティッカーが出ます\n· 3D再生を作り直し、レポートに効率・BRリンク・ドロップしたルートを追加しました",
+    "de": "· Kampfbericht: Neuts, Scrams und andere EWAR, wer was abgefeuert hat und wann jedes Schiff kam und ging, aus deinen Logs\n· Ein Klick auf eine Meldung zu einem großen Kampf öffnet diesen Kampf, Meldungen und Karte nennen beide Seiten mit dem Ticker ihrer größten Gruppe\n· Neue 3D-Wiedergabe, dazu Effizienz, BR-Links und gedroppter Loot im Bericht",
+    "es": "· Informe del combate: neuts, scrams y otra guerra electrónica, quién disparó qué y cuándo llegó y se fue cada nave, según tus registros\n· Al pulsar un aviso de combate grande se abre ese combate, y los avisos y el mapa nombran cada bando por el ticker de su grupo principal\n· Nueva repetición 3D, y en el informe eficiencia, enlaces a BR y el botín soltado",
+    "fr": "· Rapport de combat : neuts, scrams et autre guerre électronique, qui a tiré quoi, quand chaque vaisseau est arrivé et parti, d’après vos logs\n· Un clic sur une alerte de gros combat ouvre ce combat, et les alertes et la carte nomment chaque camp par le ticker de son groupe principal\n· Nouveau replay 3D, et dans le rapport l’efficacité, les liens BR et le butin tombé"
+   }
+  },
+  {
+   "v": "3.15.1",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.1",
+   "title": {
+    "ko": "3D 전투 재생과 리포트 공유",
+    "en": "3D fight replay and report sharing",
+    "ru": "3D-повтор боя и обмен отчётами",
+    "ja": "3D戦闘再生とレポート共有",
+    "de": "3D-Kampfwiedergabe und Berichte teilen",
+    "es": "Repetición 3D y compartir informes",
+    "fr": "Replay 3D et partage des rapports"
+   },
+   "text": {
+    "ko": "· 3D 전투 재생: 터진 배를 킬메일 좌표에 놓고 미사일·터렛·드론 발사를 시간 순서대로 보여 줍니다\n· 전투 리포트: 로그 속 캐릭터로 zKillboard를 찾아 웜홀 J 성계도 잡고, 이미지나 링크로 공유할 수 있습니다\n· 같은 시간에 싸운 여러 캐릭터 로그를 한 플릿으로 묶고, 램펀트 드론 같은 NPC는 유저로 세지 않습니다",
+    "en": "· 3D fight replay: wrecks at their killmail coordinates, with missiles, turrets and drones firing in time order\n· Fight report: finds zKillboard records by the characters in your logs, wormhole systems included, and can be shared as an image or link\n· Logs from several characters fighting at the same time join one fleet, and NPCs like rogue drones no longer count as players",
+    "ru": "· 3D-повтор боя: обломки по координатам киллмейлов, ракеты, турели и дроны стреляют по ходу боя\n· Отчёт о бое: ищет записи zKillboard по персонажам из логов, включая системы вормхолов; можно поделиться картинкой или ссылкой\n· Логи нескольких персонажей, бившихся в одно время, собираются в один флот, а NPC вроде роуг-дронов больше не считаются игроками",
+    "ja": "· 3D戦闘再生: 撃沈艦をキルメール座標に置き、ミサイル・タレット・ドローンの発射を時系列で再生します\n· 戦闘レポート: ログのキャラクターでzKillboardを検索し、ワームホールのJ星系も見つけます。画像やリンクで共有できます\n· 同じ時間に戦った複数キャラのログを1つのフリートにまとめ、ローグドローンなどのNPCをプレイヤーとして数えなくなりました",
+    "de": "· 3D-Kampfwiedergabe: Wracks an ihren Killmail-Koordinaten, Raketen, Geschütze und Drohnen feuern in zeitlicher Reihenfolge\n· Kampfbericht: sucht zKillboard über die Charaktere in den Logs, auch in Wurmloch-Systemen, und lässt sich als Bild oder Link teilen\n· Logs mehrerer Charaktere aus derselben Zeit werden zu einer Flotte, NPCs wie Rogue Drones zählen nicht mehr als Spieler",
+    "es": "· Repetición 3D: los restos en las coordenadas de su killmail, con misiles, torretas y drones disparando en orden\n· Informe del combate: busca en zKillboard por los personajes de tus registros, también en sistemas de agujero de gusano, y se puede compartir como imagen o enlace\n· Los registros de varios personajes que lucharon a la vez se unen en una flota, y los NPC como los drones rebeldes ya no cuentan como jugadores",
+    "fr": "· Replay 3D : épaves aux coordonnées de leur killmail, missiles, tourelles et drones qui tirent dans l’ordre\n· Rapport de combat : cherche sur zKillboard par les personnages de vos logs, systèmes de trou de ver compris, et se partage en image ou en lien\n· Les logs de plusieurs personnages au même moment forment une seule flotte, et les PNJ comme les drones renégats ne comptent plus comme joueurs"
+   }
+  },
+  {
+   "v": "3.15.0",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.0",
+   "title": {
+    "ko": "전투 리포트와 브리핑 재생",
+    "en": "Fight report and briefing",
+    "ru": "Отчёт о бое и брифинг",
+    "ja": "戦闘レポートとブリーフィング",
+    "de": "Kampfbericht und Briefing",
+    "es": "Informe del combate y resumen",
+    "fr": "Rapport de combat et briefing"
+   },
+   "text": {
+    "ko": "· 전투 리포트: zKillboard 킬메일로 양쪽 손실을 비교하고, 브리핑 재생으로 장면을 차례로 보여 줍니다\n· 화면 정리: 좁은 화면의 상단 바, 지도 왼쪽 버튼 겹침 수정, 위쪽 탭 옆 내 자산 바로가기\n· 보안 강화: 업데이트 파일 서명 확인, 잠금 방 입장 방식 변경(3.14.0 이하와는 잠금 방을 같이 쓸 수 없습니다)",
+    "en": "· Fight report: compares both sides’ losses from zKillboard killmails, and the briefing plays it scene by scene\n· Layout fixes: top bar on narrow screens, map buttons no longer cover the legend, My assets shortcut by the tabs\n· Security: update files are signature-checked, locked rooms join differently (3.14.0 and older can’t share a locked room)",
+    "ru": "· Отчёт о бое: сравнение потерь сторон по киллмейлам zKillboard и брифинг, который показывает бой по сценам\n· Интерфейс: верхняя панель на узких экранах, кнопки карты больше не закрывают легенду, ярлык «Мои активы» у вкладок\n· Безопасность: проверка подписи обновлений, новый вход в закрытые комнаты (3.14.0 и старше не попадут в ту же закрытую комнату)",
+    "ja": "· 戦闘レポート: zKillboardのキルメールで両陣営の損失を比べ、ブリーフィングで場面ごとに再生します\n· 画面の調整: 狭い画面の上部バー、マップ左ボタンの重なりを修正、上部タブ横に資産へのショートカット\n· セキュリティ: アップデートファイルの署名確認、ロック部屋の入室方式を変更（3.14.0以前とはロック部屋を共有できません）",
+    "de": "· Kampfbericht: vergleicht die Verluste beider Seiten aus zKillboard-Killmails, das Briefing spielt ihn Szene für Szene ab\n· Oberfläche: obere Leiste auf schmalen Bildschirmen, Kartenknöpfe verdecken die Legende nicht mehr, Verknüpfung „Meine Assets“ bei den Tabs\n· Sicherheit: Update-Dateien werden auf Signatur geprüft, geschlossene Räume neu betreten (3.14.0 und älter können keinen geschlossenen Raum teilen)",
+    "es": "· Informe del combate: compara las pérdidas de ambos bandos con killmails de zKillboard, y el resumen lo reproduce escena a escena\n· Interfaz: barra superior en pantallas estrechas, los botones del mapa ya no tapan la leyenda, acceso a Mis activos junto a las pestañas\n· Seguridad: se verifica la firma de las actualizaciones y cambia la entrada a salas cerradas (3.14.0 o anterior no puede compartir una sala cerrada)",
+    "fr": "· Rapport de combat : compare les pertes des deux camps d’après les killmails de zKillboard, et le briefing le rejoue scène par scène\n· Interface : barre du haut sur écrans étroits, les boutons de la carte ne cachent plus la légende, raccourci Mes biens près des onglets\n· Sécurité : signature des mises à jour vérifiée, nouvelle entrée dans les salles verrouillées (3.14.0 et avant ne peuvent pas partager une salle verrouillée)"
+   }
+  },
+  {
+   "v": "3.14.0",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.14.0",
+   "title": {
+    "ko": "전투 분석을 새로 만들었습니다",
+    "en": "Fight analysis, rebuilt",
+    "ru": "Новый разбор боя",
+    "ja": "戦闘分析を作り直しました",
+    "de": "Kampfanalyse neu gebaut",
+    "es": "Análisis de combate renovado",
+    "fr": "Analyse de combat refaite"
+   },
+   "text": {
+    "ko": "· 전투 분석: 그래프로 보기, 여러 캐릭터 로그를 플릿 전투로 묶기, 누가 누구를 스크램·포인트로 잡았는지\n· 웜홀 참고표: 효과, 스태틱, 질량, 점프 거리를 유틸리티 탭에서 바로 확인\n· 퍽치기 위험도: 오버히트·임플란트 반영, 판정 7단계, 콩코드 도착 시간",
+    "en": "· Fight analysis: charts, logs from several characters grouped into one fleet fight, who scrammed or pointed whom\n· Wormhole reference: effects, statics, mass and jump range in the utility tab\n· Gank check: overheat and implants, a 7-step verdict, CONCORD arrival time",
+    "ru": "· Разбор боя: графики, логи нескольких персонажей собираются в один флотский бой, кто кого держал скрамблером или дизраптором\n· Справка по вормхолам: эффекты, статики, масса и дальность прыжка во вкладке утилит\n· Риск ганка: перегрев и импланты, вердикт в 7 ступеней, время прибытия CONCORD",
+    "ja": "· 戦闘分析: グラフ表示、複数キャラのログをフリート戦闘としてまとめる、誰が誰をスクラム・ポイントしたか\n· ワームホール早見表: 効果、スタティック、質量、ジャンプ距離をユーティリティタブで確認\n· ガンク危険度: オーバーヒート・インプラント反映、7段階判定、CONCORD到着時間",
+    "de": "· Kampfanalyse: Diagramme, Logs mehrerer Charaktere als ein Flottenkampf, wer wen gescrammt oder gepointet hat\n· Wurmloch-Referenz: Effekte, Statics, Masse und Sprungreichweite im Werkzeug-Tab\n· Gank-Risiko: Überhitzen und Implantate, Urteil in 7 Stufen, Ankunftszeit von CONCORD",
+    "es": "· Análisis de combate: gráficos, registros de varios personajes agrupados en una pelea de flota, quién inmovilizó a quién\n· Referencia de agujeros de gusano: efectos, estáticos, masa y alcance de salto en la pestaña de utilidades\n· Riesgo de gankeo: sobrecalentamiento e implantes, veredicto en 7 niveles, tiempo de llegada de CONCORD",
+    "fr": "· Analyse de combat : graphiques, logs de plusieurs personnages regroupés en un combat de flotte, qui a scrammé ou pointé qui\n· Référence des trous de ver : effets, statiques, masse et portée de saut dans l’onglet utilitaires\n· Risque de gank : surchauffe et implants, verdict en 7 niveaux, délai d’arrivée de CONCORD"
+   }
+  },
+  {
+   "v": "3.13.0",
+   "date": "2026-12-13",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.13.0",
+   "title": {
+    "ko": "이제 앱에서 바로 업데이트됩니다",
+    "en": "Update from inside the app",
+    "ru": "Обновление прямо из приложения",
+    "ja": "アプリから直接アップデート",
+    "de": "Updates direkt in der App",
+    "es": "Actualiza desde la app",
+    "fr": "Mise à jour depuis l’app"
+   },
+   "text": {
+    "ko": "· 데스크톱 앱: 이번 3.13.0만 직접 받으면, 다음부터는 버전 옆 업데이트 버튼으로 바로 바뀝니다\n· PI 계산: 품목 아이콘, 재료 전체 목록과 부피, 시작 단계 고르기\n· 퍽치기 위험도: 아틸러리는 상대에 맞는 탄을 알아서 고름, 코얼서 추가, 시큐 복구 비용, 어비설 모듈",
+    "en": "· Desktop app: get 3.13.0 by hand this once; after that the Update button by the version does it\n· PI profit: item icons, full material list with volumes, pick the starting tier\n· Gank check: artillery picks the right ammo, Coercer added, sec status repair cost, Abyssal modules",
+    "ru": "· Приложение: скачайте 3.13.0 вручную один раз, дальше хватит кнопки «Обновить» рядом с версией\n· Доход с ПИ: значки, полный список материалов с объёмом, выбор начального уровня\n· Риск ганка: артиллерия сама выбирает снаряды, добавлен Coercer, цена восстановления секстатуса, абиссальные модули",
+    "ja": "· デスクトップ版: 今回の3.13.0だけ手動で入れれば、次からはバージョン横のアップデートボタンで更新できます\n· PI収益: アイテムアイコン、材料の全リストと体積、開始段階の選択\n· ガンク危険度: アーティラリーは相手に合う弾を自動で選択、コウアーサー追加、セキュリティ回復費用、アビサルモジュール",
+    "de": "· Desktop-App: 3.13.0 dieses eine Mal selbst laden, danach reicht der Update-Knopf neben der Version\n· PI-Gewinn: Item-Symbole, vollständige Materialliste mit Volumen, Starttier wählbar\n· Gank-Risiko: Artillerie wählt passende Munition, Coercer neu, Kosten der Sicherheitsstatus-Reparatur, Abyssal-Module",
+    "es": "· App de escritorio: descarga 3.13.0 a mano esta vez; después basta el botón Actualizar junto a la versión\n· Beneficio de PI: iconos, lista completa de materiales con volumen, elegir el nivel inicial\n· Riesgo de gankeo: la artillería elige su munición, se añade la Coercer, coste de recuperar el estatus de seguridad, módulos abisales",
+    "fr": "· App de bureau : téléchargez 3.13.0 à la main cette fois ; ensuite, le bouton Mettre à jour près de la version suffit\n· Bénéfice PI : icônes, liste complète des matériaux avec volume, choix du palier de départ\n· Risque de gank : l’artillerie choisit ses munitions, Coercer ajouté, coût de rachat du statut de sécurité, modules abyssaux"
+   }
+  },
+  {
    "v": "3.12.0",
    "date": "2026-12-13",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.12.0",
