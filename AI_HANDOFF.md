@@ -32,3 +32,9 @@ Owner: Enso Mighty.
 - `3dcf6220ba7f44d8716c2b11d8f32098db129f16`: visible English link from about.html.
 - Checked edit anchors and successful API commits; full CI, browser rendering, deployment and indexing not yet verified. No desktop version change or app logic change.
 - Next: verify Pages deployment, then expand to capital jumps and gate camps; localize after pilot validation.
+
+### 2026-12-15 — GPT — Expand SEO pilot
+- Added English static pages: capital-jump-planner (`342170a`), gate-camp-checker (`d01f323`), thera-turnur (`3451a14`), market-hauling (`5ed1064`). Content grounded in app/guide-en.js.
+- Pages workflow publishes all five feature pages and sitemap entries (`a593a8b`); About links to all five (`9d62436`).
+- Re-fetched all five pages and checked canonical, single H1, workflow trigger, sitemap entry and About link. All passed. Full CI, browser and live deployment not verified. No desktop/app logic or version changes.
+- Next: confirm live deployment and indexing; improve cross-links and localize only after validating pilot. Existing search verification untouched.
