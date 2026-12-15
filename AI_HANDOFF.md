@@ -15,6 +15,8 @@ Owner: Enso Mighty.
 - Prefix commits with [GPT][SEO], [Claude][Feature], or an accurate agent/scope label.
 - After each batch, record date, agent, commit references, changed files, purpose, tests, outstanding issues and next steps here. Re-read before updating.
 - Never include credentials, tokens or private analytics in this public document.
+- For every version bump, prepend the matching entry to `data/patches.json` in the same commit. Include the version (no v prefix), ISO date, GitHub release tag URL, and titles and text in ko/en/ru/ja/de/es/fr. Keep the previous entries. The current `data/banners.json` notice and Discord announcement do not populate the web history.
+- Run `node --test tests/version.test.js` before pushing. The Windows release job runs it before packaging. If a missing entry stops the job, correct the history on main and dispatch the desktop workflow on the corrected commit. A history-only push rebuilds Pages.
 
 ## Handoff log
 
@@ -69,3 +71,10 @@ Owner: Enso Mighty.
 - Local checks passed with 309 Node tests, Python tools compilation, version consistency, actionlint on both workflows, web preparation and a Linux Electron smoke test. Mocked publishing sent one announcement for a new tag, one for a manual release, none for an existing tag or a failed creation.
 - Live Pages checks passed for the 100 sitemap URLs including 91 localized feature pages and directories, the official invite and 15 banner files. Search indexing remains unverified.
 - No version bump or live Discord test. On the next release, check the Discord job and verify one message in the intended channel before retrying any failed delivery. This workflow is independent of user-configured game alerts and the moderation bot.
+
+### 2026-12-15 — GPT — Restore patch history and check releases
+- `f92d09d` restored 3.13.0 through 3.15.9 in `data/patches.json` from all 12 tagged notices, using UTC publication dates and removing repeated version prefixes. Preserved the 32 earlier entries.
+- `534bb0f` updated `tests/version.test.js` and `.github/workflows/build.yml`. The test checks the latest version, tag link and titles, localized bodies, UI validity and descending order. No version bump.
+- Local checks passed for 44 entries in seven languages, seven version/Discord tests and five invalid fixtures. The release workflow passed the new preflight step.
+- CI passed (unit and Linux/Windows smoke tests). Pages run 49516346574 deployed successfully. After refreshing, the live Korean patch history showed 44 entries, with all 12 restored versions before 3.12.0. Opened 3.15.9 and checked its body and release link.
+- Next release: confirm the new entry and notice together. Older releases before 3.3.0 do not all have individual history entries and were left as published.
