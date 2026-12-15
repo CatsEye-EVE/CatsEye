@@ -15,8 +15,9 @@ Owner: Enso Mighty.
 - Prefix commits with [GPT][SEO], [Claude][Feature], or an accurate agent/scope label.
 - After each batch, record date, agent, commit references, changed files, purpose, tests, outstanding issues and next steps here. Re-read before updating.
 - Never include credentials, tokens or private analytics in this public document.
+- Ship every app patch with its own release and deployment. Use one patch step for small fixes and one minor step for medium changes. Ask the owner before a major overhaul release and wait for explicit approval for that version. See CONTRIBUTING.md for the release checks and approval record.
 - For every version bump, prepend the matching entry to `data/patches.json` in the same commit. Include the version (no v prefix), ISO date, GitHub release tag URL, and titles and text in ko/en/ru/ja/de/es/fr. Keep the previous entries. The current `data/banners.json` notice and Discord announcement do not populate the web history.
-- Run `node --test tests/version.test.js` before pushing. The Windows release job runs it before packaging. If a missing entry stops the job, correct the history on main and dispatch the desktop workflow on the corrected commit. A history-only push rebuilds Pages.
+- Run `node --test tests/version.test.js` before pushing. Both Pages and the Windows release job check the history and run `node tools/check-release.js` against the latest stable tag. If a missing entry stops the job, correct the history on main and dispatch the desktop workflow on the corrected commit. A history-only push rebuilds Pages.
 
 ## Handoff log
 
@@ -89,3 +90,8 @@ Owner: Enso Mighty.
 - Verified live Pages serves 4.0.0 and its Korean patch entry; Pages run `49526896090` and tests run `49526896032` succeeded. Desktop run `49526896075` passed packaged smoke checks for Windows, Linux and macOS; its Discord sub-job logged a successful v4.0.0 announcement. Do not repost it.
 - `tools/release-notes.js` renders Korean and English highlights for the exact release version from `data/patches.json`, ahead of the existing installation and checksums. `build.yml` can prepend the same highlights once to an existing release made with the old install-only template, without re-tagging, replacing assets or triggering the Discord publication job. Manually written release notes are left alone.
 - Local checks: all 327 Node tests passed; release workflow YAML and changed Bash blocks parsed. The release metadata update must still be verified against the existing public v4.0.0 release after the workflow runs. No version bump. Visual review of the new replay with a real battle report and physical-mobile resume were not part of this release-notes pass.
+
+### 2026-12-15 — GPT — Per-patch release policy
+- `ccdfd9c` added `tools/check-release.js` to the Pages and desktop build workflows, tightened `tools/bump_version.py` and added `tests/release-policy.test.js`. Unversioned app changes, skipped versions and major bumps without the version-specific approval record stop deployment. Ask the owner before recording approval.
+- Updated AGENTS.md, CONTRIBUTING.md and this workflow for future releases. No app changes since v4.0.0. Keep that tag and its history entry unchanged.
+- Local checks passed for all 330 Node tests, Python compilation, both workflow YAML files, the tag comparison and nine bump scenarios on temporary copies. Desktop packaging and live checks are left to the workflows. On the next app patch verify the new version on Pages and all release assets.

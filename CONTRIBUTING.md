@@ -19,12 +19,32 @@ Notes for whoever changes this repository (people and coding assistants alike).
 No packages to install. `test.yml` runs them on every branch and pull request, compiles the Python tools and
 starts the desktop app on Linux and Windows (smoke test). It never publishes anything.
 
-## Version
+## Releasing an application patch
 
-    python3 tools/bump_version.py patch      # or minor, major, or x.y.z
-    python3 tools/bump_version.py --check
+Each application patch ships with a new version, a GitHub Release and a Pages deployment.
+Use the latest stable tag as the baseline. Pick one step for the whole patch.
 
-It sets `app/version.js`, `desktop-map/package.json` and its lock file together.
+| Scope | Example from 4.2.7 | Command |
+|---|---|---|
+| Small fix or adjustment | 4.2.8 | `python3 tools/bump_version.py patch` |
+| Medium feature or improvement | 4.3.0 | `python3 tools/bump_version.py minor` |
+| Major overhaul | 5.0.0 | Ask the owner first and wait for explicit approval for this version. |
+
+After approval for a major release, run e.g. `python3 tools/bump_version.py major --approved-major 5.0.0`
+and include the printed `Owner-Approved-Major: 5.0.0` trailer in the version commit on main.
+The trailer records the decision. The person making the commit must obtain the approval.
+
+1. Commit the app changes together with the synchronized version files and a new first entry in
+   `data/patches.json`. Keep older entries. Include the date, exact tag URL, and titles and text
+   in ko/en/ru/ja/de/es/fr. Match any patch notice to this version.
+2. With tags fetched, run `python3 tools/bump_version.py --check`, `node --test 'tests/*.test.js'`
+   and, after committing, `node tools/check-release.js`. The last command compares HEAD with the
+   latest stable tag. Deployment checks run on scheduled builds too.
+3. Push to main and verify the matching Pages version, patch history, GitHub tag and desktop downloads
+   before shipping another patch. Never move a published tag to cover new code.
+
+Documentation, web-only SEO, notices, release tooling and scheduled data refreshes alone
+do not require an application release.
 
 ## Adding a page script
 
