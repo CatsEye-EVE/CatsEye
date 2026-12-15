@@ -25,3 +25,10 @@ Owner: Enso Mighty.
 - Google and Bing webmaster registration already completed per owner. Preserve verification. Indexing and deployment tests outstanding.
 
 - Coordination commits: `27d07ed91be48d30e3886027940951f46184a545` (AI_HANDOFF.md), `d9b467d49609bff5c8b2764c2bf3b34803968f91` (CONTRIBUTING.md). Documentation-only changes; application tests not run.
+
+### 2026-12-15 — GPT — Route planner SEO pilot
+- `9089ce72c383262ad9d6f50c3210b3d62f53170e`: static English route planner page at tools/route-planner/index.html, based on app/guide-en.js.
+- `2db78bf2d80e7431d6601d443fc9c7b13a4936aa`: Pages build copy, trigger and sitemap entry.
+- `3dcf6220ba7f44d8716c2b11d8f32098db129f16`: visible English link from about.html.
+- Checked edit anchors and successful API commits; full CI, browser rendering, deployment and indexing not yet verified. No desktop version change or app logic change.
+- Next: verify Pages deployment, then expand to capital jumps and gate camps; localize after pilot validation.
