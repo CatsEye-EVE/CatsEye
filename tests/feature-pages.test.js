@@ -7,10 +7,11 @@ const path=require('node:path');
 const {LANGS,TOPICS,rel,build,loadGuides}=require('../tools/feature_pages.js');
 const ROOT=path.resolve(__dirname,'..');
 const BASE='https://catseye-eve.github.io/CatsEye/';
+const GUIDE_DATA=loadGuides();
 test('localized feature pages are complete, crawlable and linked',()=>{
  const out=fs.mkdtempSync(path.join(os.tmpdir(),'cats-eye-seo-'));
  try{
-  const guides=loadGuides(), files=build(BASE,out,guides);
+  const guides=GUIDE_DATA, files=build(BASE,out,guides);
   assert.equal(files.length,LANGS.length*(TOPICS.length+1));
   assert.equal(new Set(files).size,files.length);
   const pages=new Set(files);
@@ -28,7 +29,11 @@ test('localized feature pages are complete, crawlable and linked',()=>{
     assert.ok(h.includes('hreflang="x-default" href="'+BASE+rel(slug,'en')+'"'),r);
     assert.ok(h.includes('https://discord.gg/vTZBW32BdU'),r);
     assert.ok(h.includes('https://github.com/CatsEye-EVE/CatsEye/releases/latest'),r);
-    assert.ok(!/<script\b/i.test(h),r);
+    assert.deepEqual(h.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi),['<script src="'+BASE+'tools/feature-theme.js"></script>'],r);
+    assert.ok(h.includes('href="'+BASE+'app/fonts.css"'),r);
+    assert.ok(h.includes('src="'+BASE+'app/mark.png"'),r);
+    assert.ok(h.includes('html[data-theme="graphite"]')&&h.includes('html[data-theme="classic"]')&&h.includes('color-scheme:light'),r);
+    assert.ok(h.includes('class="language-bar"'),r);
     for(const m of h.matchAll(/href="([^"]+)"/g)){
      const href=m[1];
      if(href.startsWith(BASE+'tools/')) assert.ok(pages.has(href.slice(BASE.length)),href);
@@ -43,6 +48,20 @@ test('localized feature pages are complete, crawlable and linked',()=>{
      assert.ok(fs.existsSync(path.join(ROOT,src)),src);
     }
    }
+  }
+ }finally{fs.rmSync(out,{recursive:true,force:true});}
+});
+
+test('feature theme respects saved Cat’s Eye settings without writing them',()=>{
+ const vm=require('node:vm'),out=fs.mkdtempSync(path.join(os.tmpdir(),'cats-eye-theme-'));
+ try{
+  build(BASE,out,GUIDE_DATA);
+  const js=fs.readFileSync(path.join(out,'tools','feature-theme.js'),'utf8');
+  for(const [stored,expected] of [[null,{'data-theme':'light'}],[JSON.stringify({t:'graphite',a:'caldari',fz:'xl'}),{'data-theme':'graphite','data-accent':'caldari','data-fs':'xl'}],[JSON.stringify({t:'classic'}),{'data-theme':'classic'}],['broken',{'data-theme':'light'}]]){
+   const attrs={};let onStorage;
+   vm.runInNewContext(js,{document:{documentElement:{setAttribute:(k,v)=>attrs[k]=v,removeAttribute:k=>delete attrs[k]}},localStorage:{getItem:()=>stored,setItem:()=>assert.fail('must not write app settings')},window:{addEventListener:(k,f)=>{if(k==='storage')onStorage=f;}}});
+   assert.deepEqual(attrs,expected);
+   assert.equal(typeof onStorage,'function');
   }
  }finally{fs.rmSync(out,{recursive:true,force:true});}
 });
