@@ -6,8 +6,8 @@
     { id: 'start', h: 'Primeros pasos',
       p: ['Cat\'s Eye existe como página web sin instalación y como app de escritorio para Windows, macOS y Linux que lee 90 días de killmails en tu propio PC. Las dos se ven igual.'],
       list: [
-        'La <b>barra superior</b> tiene las pestañas Mapa y Mercado, los modos del mapa (seguridad, soberanía, coaliciones, muertes, última hora, FW, insurgencias, marcadores) y las capas (gatecamps y ganks, muertes en vivo, Thera, Turnur, combates de soberanía, salidas de Pochven).',
-        '<b>Arriba a la derecha</b>, la insignia EN VIVO dice lo recientes que son los datos; al pulsarla muestra la hora del servidor (EVE) y los jugadores conectados junto a la hora local, y para cada parte del mapa de qué hora es, de dónde viene y cada cuánto se descarga. El icono de una persona con un número es cuánta gente tiene Cat\'s Eye abierto, el de dos personas es la sala compartida, la flecha circular actualiza y el signo de interrogación abre esta guía.',
+        "Las cuatro pestañas abren mapa, mercado, cadena y utilidades. En pantallas anchas, los modos y las capas están a la izquierda.",
+        "Pulsa la hora de actualización para ver el estado de EVE. Tras 35 segundos, el icono de persona muestra las sesiones de los últimos 75 segundos. ≈ indica conexión parcial o muestreo. Pulsa el icono para excluirte.",
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
         'El <b>panel derecho</b> tiene ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel eligen la ventana.',
         'En una pantalla de 861 píxeles de ancho o más, los modos del mapa y las capas pasan al <b>panel izquierdo</b> con la leyenda y las fuentes de datos, y el panel derecho muestra una ventana cada vez. × cierra esa ventana y <b>‹</b> en el panel izquierdo pliega el panel del mapa; los botones del mapa traen de vuelta cualquiera de los dos.'
@@ -56,7 +56,8 @@
         'Si pasan dos minutos o más entre líneas de combate, empieza otro combate. Los más recientes van primero, y el sistema sale del último salto o desatraque anterior. <b>Solo combates con jugadores</b> deja fuera el ratting y las misiones.',
         'Al abrir un combate se ven el daño hecho y recibido, la DPS media y máxima, el mayor impacto y el porcentaje de aciertos. En la línea de tiempo el daño hecho va sobre la línea y el recibido debajo, 5 segundos por barra.',
         '<b>Rivales</b> muestra piloto, ticker y nave, el daño en ambos sentidos y el scram, disruptor, jam, neut o nos entre ambos. <b>Mis armas</b> da la calidad de impacto de Destruye a Roza y los fallos; <b>Armas contra mí</b>, lo que te dio.',
-        'La reparación remota recibida y dada sale por escudo, blindaje y casco. <b>Ver en el mapa</b> abre el sistema, y el enlace de zKillboard muestra las muertes allí en esa hora.'
+        'La reparación remota recibida y dada sale por escudo, blindaje y casco. <b>Ver en el mapa</b> abre el sistema, y el enlace de zKillboard muestra las muertes allí en esa hora.',
+        "Abre <b>Repetición 3D</b> en el informe. Doble clic para seguir una nave, arrastra para girar y usa la rueda para ampliar. Modelos por clase y rutas ilustrativas. Se cargan imágenes clásicas para ocho tipos como máximo."
       ],
       tip: 'Los archivos se leen solo en tu dispositivo. No se sube ni se guarda nada, y al cerrar la página se olvidan. Sirven los registros de los clientes en los siete idiomas.' },
     { id: 'dscan', h: 'Intel de D-scan',

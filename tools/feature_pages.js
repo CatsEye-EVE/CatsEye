@@ -228,7 +228,14 @@ function build(base,site,guides=loadGuides()) {
  const files=[];
  fs.mkdirSync(path.join(site,'tools'),{recursive:true});
  fs.writeFileSync(path.join(site,'tools','feature-theme.js'),THEME_JS,'utf8');
- function write(r,html){const f=path.join(site,r,'index.html');fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,html,'utf8');files.push(r);}
+ function write(r,html){
+  const f=path.join(site,r,'index.html');
+  const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'";
+  const head='<meta http-equiv="Content-Security-Policy" content="'+policy+'"><meta name="referrer" content="strict-origin-when-cross-origin">';
+  html=html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">/i,head);
+  if(!html.includes(head))throw Error('No CSP in '+r);
+  fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,html,'utf8');files.push(r);
+ }
  for(const l of LANGS){
   write(rel('',l),hub(base,l));
   for(const t of TOPICS){

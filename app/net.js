@@ -15,6 +15,42 @@
     return root.fetch(url, o).then(function (r) { clearTimeout(timer); return r; },
       function (e) { clearTimeout(timer); throw e && e.name === 'AbortError' ? new Error('timeout') : e; });
   }
-  root.WCNet = { fetch: timedFetch, TIMEOUT_MS: TIMEOUT_MS };
+  // Public ESI reads for the map and fight reports only. Never put authorization headers in this pool.
+  var jobs = [], active = 0, pending = new Map(), cooldown = new Map();
+  function defer(bucket, response) {
+    var value = response.headers && response.headers.get('retry-after');
+    var wait = value && /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value || '') - Date.now();
+    cooldown.set(bucket, Math.max(cooldown.get(bucket) || 0, Date.now() + (wait > 0 ? wait : 60000)));
+  }
+  async function read(job) {
+    if (cooldown.get(job.bucket) > Date.now()) throw new Error('ESI cooldown');
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer;
+    var timeout = new Promise(function (_, reject) {
+      timer = setTimeout(function () { reject(new Error('timeout')); if (ctl) ctl.abort(); }, TIMEOUT_MS);
+    });
+    try {
+      var r = await Promise.race([root.fetch(job.url, ctl ? { signal: ctl.signal } : {}), timeout]);
+      if (r.status === 429 || r.status === 420) defer(job.bucket, r);
+      if (!r.ok) throw new Error('ESI ' + r.status);
+      return await Promise.race([r.json(), timeout]);
+    } finally { clearTimeout(timer); }
+  }
+  function drain() {
+    while (active < 4 && jobs.length) {
+      let job = jobs.shift();
+      active++;
+      read(job).finally(function () { pending.delete(job.url); active--; drain(); }).then(job.ok, job.fail);
+    }
+  }
+  function publicJson(url) {
+    var u = new URL(url);
+    if (u.origin !== 'https://esi.evetech.net' || u.username || u.password) return Promise.reject(new Error('unexpected origin'));
+    if (pending.has(url)) return pending.get(url);
+    var p = new Promise(function (ok, fail) { jobs.push({ url: url, bucket: u.pathname.split('/')[1], ok: ok, fail: fail }); });
+    pending.set(url, p);
+    drain();
+    return p;
+  }
+  root.WCNet = { fetch: timedFetch, publicJson: publicJson, TIMEOUT_MS: TIMEOUT_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCNet;
 })(typeof window !== 'undefined' ? window : globalThis);

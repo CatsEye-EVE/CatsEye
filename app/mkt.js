@@ -35,17 +35,26 @@
 
   function hub(key) { return HUBS.filter(function (h) { return h.key === key; })[0] || HUBS[0]; }
 
-  function withTimeout(p, ms) {
-    var timer;
-    return Promise.race([p, new Promise(function (_, no) { timer = setTimeout(function () { no(new Error('timeout')); }, ms); })])
-      .then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
-  }
+  // Per route family: a history cooldown does not block orders or Fuzzwork.
+  var holds = Object.create(null);
   function getJson(url, opt) {
     var f = (opt && opt.fetch) || fetch;
-    return withTimeout(f(url), TIMEOUT_MS).then(function (r) {
+    var bucket = url.indexOf(ESI + '/') === 0 ? (url.indexOf('/history/') >= 0 ? 'history' : 'orders') : 'summary';
+    if (Date.now() < holds[bucket]) return Promise.reject(new Error('HTTP 429 (cooldown)'));
+    var ac = typeof AbortController === 'function' ? new AbortController() : null, timer;
+    var work = Promise.resolve().then(function () { return f(url, ac ? { signal: ac.signal } : {}); }).then(function (r) {
+      if (r.status === 420 || r.status === 429) {
+        var h = r.headers && r.headers.get ? r.headers.get('retry-after') : null;
+        var wait = h && /^[0-9]+$/.test(h) ? Number(h) * 1000 : Date.parse(h || '') - Date.now();
+        holds[bucket] = Math.max(holds[bucket] || 0, Date.now() + (wait > 0 ? wait : 60000));
+      }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json().then(function (body) { return { body: body, headers: r.headers }; });
     });
+    var timeout = new Promise(function (_, no) {
+      timer = setTimeout(function () { no(new Error('timeout')); if (ac) ac.abort(); }, TIMEOUT_MS);
+    });
+    return Promise.race([work, timeout]).finally(function () { clearTimeout(timer); });
   }
 
   // One promise per key while it is fresh, so two views asking at once share a request.
@@ -54,6 +63,10 @@
     var hit = mem[key];
     if (hit && hit.until > Date.now()) return hit.p;
     var p = make();
+    if (Object.keys(mem).length >= 512) {
+      var now = Date.now();
+      Object.keys(mem).forEach(function (k) { if (mem[k].until <= now) delete mem[k]; });
+    }
     mem[key] = { p: p, until: Date.now() + ttl };
     p.catch(function () { if (mem[key] && mem[key].p === p) delete mem[key]; });
     return p;
@@ -64,10 +77,10 @@
     var active = 0, hi = [], lo = [], byKey = {};
     function next() {
       while (active < n && (hi.length || lo.length)) {
-        var job = hi.length ? hi.shift() : lo.shift();
+        let job = hi.length ? hi.shift() : lo.shift();
         if (job.key) delete byKey[job.key];
         active++;
-        job.fn().then(function (v) { active--; job.ok(v); next(); }, function (e) { active--; job.no(e); next(); });
+        Promise.resolve().then(job.fn).then(function (v) { active--; job.ok(v); next(); }, function (e) { active--; job.no(e); next(); });
       }
     }
     var run = function (fn, urgent, key) {

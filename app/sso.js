@@ -79,6 +79,7 @@
   // keeps a token answer: access token in memory, refresh token stored
   function take(j, pick) {
     var c = claims(j.access_token), v = read();
+    if (pick) discardReads(c.id);
     tok[c.id] = { at: j.access_token, exp: Math.min(c.exp || Infinity, Date.now() + (+j.expires_in || 1199) * 1000), scp: c.scp, got: Date.now() };
     var row = { id: c.id, name: c.name, rt: j.refresh_token || (charOf(c.id) || {}).rt, scp: c.scp };
     v.chars = v.chars.filter(function (x) { return x.id !== c.id; }).concat([row]);
@@ -171,16 +172,18 @@
     if (refreshing[id]) return refreshing[id];
     var c = charOf(id);
     if (!c || !c.rt || c.bad) return Promise.reject(new Error('login'));
-    var used = c.rt;
+    var used = c.rt, gen = generations[id] || 0;
     var p = refreshing[id] = post('token', { grant_type: 'refresh_token', refresh_token: used, client_id: CLIENT_ID })
       .then(function (j) {
         // a login in another tab (or window) while this refresh ran gave the character more scopes: the answer to the
         // old refresh token must not overwrite it. Refresh again with the newer one
         var now = charOf(id);
+        if (!now || (generations[id] || 0) !== gen) throw new Error('login');
         if (now && now.rt && now.rt !== used && !covers(scopesOf(j), now.scp)) { delete refreshing[id]; return refresh(id); }
         take(j); return tok[id].at;
       }, function (e) {
         var now = charOf(id);
+        if (!now || (generations[id] || 0) !== gen) throw new Error('login');
         if (now && now.rt && now.rt !== used) { delete refreshing[id]; return refresh(id); }   // another tab refreshed first
         if (e.status === 400 || e.status === 401) {
           var v = read();
@@ -189,7 +192,8 @@
         }
         throw e;
       });
-    p.then(function () { delete refreshing[id]; }, function () { delete refreshing[id]; });
+    function clear() { if (refreshing[id] === p) delete refreshing[id]; }
+    p.then(clear, clear);
     return p;
   }
   // a new access token now, even if the one in hand still looks good (used when ESI keeps refusing it)
@@ -219,15 +223,26 @@
   /* Authorized ESI call for a character (default: the current one). GET answers are kept until their Expires
      time and revalidated with ETag afterwards. Resolves { body, expires, pages } (expires in ms since epoch, pages from
      X-Pages for paged lists). */
+  // Never merge across characters, timeouts or login sessions.
+  var pendingReads = new Map(), generations = Object.create(null);
+  function discardReads(id) {
+    generations[id] = (generations[id] || 0) + 1;
+    delete refreshing[id];
+    Object.keys(cache).forEach(function (k) { if (k.indexOf(id + ' ') === 0) delete cache[k]; });
+  }
   function esi(path, opt) {
     opt = opt || {};
     var id = opt.char || read().cur, method = opt.method || 'GET';
     if (!id) return Promise.reject(new Error('login'));
     var url = ESI + path + (path.indexOf('?') >= 0 ? '&' : '?') + DS, key = id + ' ' + url, hit = method === 'GET' ? cache[key] : null;
     if (hit && hit.expires > Date.now()) return Promise.resolve({ body: hit.body, expires: hit.expires, pages: hit.pages });
+    var gen = generations[id] || 0;
+    var flight = JSON.stringify([id, gen, path, opt.timeout || 0]);
+    if (method === 'GET' && pendingReads.has(flight)) return pendingReads.get(flight);
     var used = '';
     var go = function (again) {
       return token(id).then(function (at) {
+        if (gen !== (generations[id] || 0)) throw new Error('login');
         var h = { Authorization: 'Bearer ' + at };
         used = at;
         if (hit && hit.etag) h['If-None-Match'] = hit.etag;
@@ -238,6 +253,7 @@
         if (ac) o.signal = ac.signal;
         return timed(fetch(url, o), opt.timeout, ac);
       }).then(function (r) {
+        if (gen !== (generations[id] || 0)) throw new Error('login');
         // a refused token is renewed and the read tried once more, unless a read running alongside has already renewed
         // it. One renewed in the last minute is not renewed again: ESI refused something else, and the caller decides
         if (r.status === 401 && !again) {
@@ -260,12 +276,16 @@
         }
         if (r.status === 204) return { body: null, expires: exp, pages: 1, left: left };
         return r.json().then(function (body) {
+          if (gen !== (generations[id] || 0)) throw new Error('login');
           if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp, pages: pages };
           return { body: body, expires: exp, pages: pages, left: left };
         });
       });
     };
-    return go(false);
+    if (method !== 'GET') return go(false);
+    var request = go(false).finally(function () { pendingReads.delete(flight); });
+    pendingReads.set(flight, request);
+    return request;
   }
 
   // ---------- room pass ----------
@@ -306,7 +326,7 @@
     var c = charOf(id);
     if (c && c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
     delete tok[id];
-    Object.keys(cache).forEach(function (k) { if (k.indexOf(id + ' ') === 0) delete cache[k]; });
+    discardReads(id);
     var v = read();
     v.chars = v.chars.filter(function (x) { return x.id !== id; });
     if (v.cur === id) v.cur = v.chars.length ? v.chars[0].id : 0;
@@ -322,7 +342,14 @@
   }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
-  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === PASS) emit(); });   // another tab logged in or out
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY || e.key === null) {
+      var live = read().chars.map(function (c) { return String(c.id); });
+      var known = new Set(Object.keys(tok).concat(Object.keys(refreshing), Object.keys(cache).map(function (k) { return k.split(' ')[0]; })));
+      known.forEach(function (id) { if (live.indexOf(id) < 0) { delete tok[id]; discardReads(id); } });
+    }
+    if (e.key === KEY || e.key === PASS || e.key === null) emit();
+  });   // another tab logged in or out
 
   window.WCSSO = {
     SCOPES: SCOPES,

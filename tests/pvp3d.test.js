@@ -140,7 +140,8 @@ test('sprite sheets come from the web site and never block the drawn hulls', () 
   assert.match(src, /'https:\/\/catseye-eve\.github\.io\/CatsEye\/ships\/'/);
   assert.match(src, /img\.crossOrigin = 'anonymous'/);
   assert.match(src, /if \(D >= 14\) \{/);
-  assert.match(src, /\} else mesh\(MESH\[x\.h\] \|\| MESH\.cruiser/);
+  assert.match(src, /\} else renderHull\(x, q/);
+  assert.match(src, /if \(classic\) loadSheets/);
 });
 
 test('3.15.6 feedback: play again after moving the camera, quiet stretches go fast, Alpha shown, no explaining notes', () => {

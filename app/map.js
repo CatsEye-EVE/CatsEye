@@ -3480,19 +3480,21 @@
     return window.WCNet.fetch(ESI_INTEL + path + ESI_DATE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) {
         if (r.status >= 500 && !again) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return esiPost(path, body, true); });
-        if (!r.ok) throw new Error('ESI ' + r.status);
+        if (!r.ok) { var err = new Error('ESI ' + r.status); err.status = r.status; throw err; }
         return r.json();
       });
   }
   function chunks(a, n) { var out = []; for (var k = 0; k < a.length; k += n) out.push(a.slice(k, k + n)); return out; }
   function affiliation(ids) {   // POST /characters/affiliation; when that route fails, GET /characters/{id} each (first 300, 6 at a time)
     return Promise.all(chunks(ids, 1000).map(function (c) { return esiPost('/characters/affiliation', c); }))
-      .then(function (rs) { return [].concat.apply([], rs); }, function () {
+      .then(function (rs) { return [].concat.apply([], rs); }, function (err) {
+        // Never turn an outage or a rate limit into hundreds of fallback requests.
+        if (!err || [400, 404, 422].indexOf(err.status) < 0) throw err;
         var list = ids.slice(0, 300), out = [], k = 0;
         var next = function () {
           if (k >= list.length) return Promise.resolve();
           var id = list[k++];
-          return window.WCNet.fetch(ESI_INTEL + '/characters/' + id + ESI_DATE).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
+          return window.WCNet.publicJson(ESI_INTEL + '/characters/' + id + ESI_DATE).catch(function () { return null; })
             .then(function (c) { if (c && c.corporation_id) out.push({ character_id: id, corporation_id: c.corporation_id, alliance_id: c.alliance_id }); return next(); });
         };
         return Promise.all([next(), next(), next(), next(), next(), next()]).then(function () { return out; });
@@ -3809,24 +3811,25 @@
     var A = sso(), c = meChar();
     if (!c || km.busy || ($('pvpCard') && !pvpOnScreen()) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
     if (km.id !== c.id) km.list = null;
+    var request = km;
     km.busy = true; km.id = c.id; km.err = ''; renderKm();
     A.esi('/characters/' + c.id + '/killmails/recent/').then(function (r) {
+      if (km !== request) return [];
       var refs = (Array.isArray(r.body) ? r.body : []).slice(0, KM_MAX);
       return Promise.all(refs.map(function (x) { return kmBody(x.killmail_id, x.killmail_hash, c.id).catch(function () { return null; }); }));
     }).then(function (list) {
-      if (km.id !== c.id) return;
+      if (km !== request || km.id !== c.id) return;
       km.list = list.filter(Boolean).sort(function (a, b) { return b.t - a.t; }); km.at = Date.now(); km.busy = false;
       renderKm(); renderPvp();
-    }, function (e) { km.busy = false; km.err = ssoFail(e); renderKm(); });
+    }, function (e) { if (km !== request) return; km.busy = false; km.err = ssoFail(e); renderKm(); });
   }
   function kmBody(id, hash, who) {
-    var key = id + ':' + who;
+    var key = id + ':' + who, bodies = kmBodies;
     if (kmBodies[key]) return Promise.resolve(kmBodies[key]);
-    return window.WCNet.fetch(ESI_INTEL + '/killmails/' + (+id) + '/' + encodeURIComponent(hash) + '/' + ESI_DATE)
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    return window.WCNet.publicJson(ESI_INTEL + '/killmails/' + (+id) + '/' + encodeURIComponent(hash) + '/' + ESI_DATE)
       .then(function (k) {
         var v = k.victim || {};
-        return (kmBodies[key] = { id: +id, t: Date.parse(k.killmail_time), sys: k.solar_system_id, ship: v.ship_type_id, loss: v.character_id === who });
+        return (bodies[key] = { id: +id, t: Date.parse(k.killmail_time), sys: k.solar_system_id, ship: v.ship_type_id, loss: v.character_id === who });
       });
   }
   // names in the list: ships from data/ships.js, other types and wormhole systems by their ESI name. Until those
@@ -3981,8 +3984,7 @@
   function repBody(e) {
     var id = +e.killmail_id, h = e.zkb && e.zkb.hash;
     if (!id || !h) return Promise.resolve(null);
-    return repBodies[id] || (repBodies[id] = window.WCNet.fetch(ESI_INTEL + '/killmails/' + id + '/' + encodeURIComponent(h) + '/' + ESI_DATE)
-      .then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); })
+    return repBodies[id] || (repBodies[id] = window.WCNet.publicJson(ESI_INTEL + '/killmails/' + id + '/' + encodeURIComponent(h) + '/' + ESI_DATE)
       .then(function (b) { return window.WCPvpReport.norm(b, e.zkb); }, function () { delete repBodies[id]; return null; }));
   }
   // names for the report's pilots and groups before it is drawn (one call per 1000; a bad id splits the call)
@@ -4074,8 +4076,7 @@
     r.sides.forEach(function (s) { s.groups.slice(0, 3).forEach(function (g) { var id = g.al || g.co; if (id && !tickers[id] && want.indexOf(id) < 0) want.push(id); }); });
     return Promise.all(want.map(function (id) {
       var al = !!r.sides.some(function (s) { return s.groups.some(function (g) { return g.al === id; }); });
-      return window.WCNet.fetch(ESI_INTEL + '/' + (al ? 'alliances' : 'corporations') + '/' + id + '/' + ESI_DATE)
-        .then(function (x) { return x.ok ? x.json() : null; })
+      return window.WCNet.publicJson(ESI_INTEL + '/' + (al ? 'alliances' : 'corporations') + '/' + id + '/' + ESI_DATE)
         .then(function (b) { var tk = b && typeof b.ticker === 'string' ? b.ticker.trim().slice(0, 5) : ''; if (tk) tickers[id] = tk; }, function () {});
     }));
   }
@@ -4304,7 +4305,7 @@
     return r3P || (r3P = (window.WCPvp3D ? Promise.resolve() : loadScript('app/pvp3d.js')).then(null, function (e) { r3P = null; throw e; }));
   }
   function repEsi(path) {
-    return window.WCNet.fetch(ESI_INTEL + path + ESI_DATE).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); });
+    return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE);
   }
   function repAnchors(sid, kms) {
     if (!sid || !kms.some(function (k) { return k.v && k.v.pos; })) return Promise.resolve([]);
@@ -6298,6 +6299,8 @@
     clearTimeout(meTimer);
     me = { id: id || 0, name: '', online: null, sys: -1, sid: 0, ship: 0, jdc: null, fat: null, slowAt: 0 };
     meNearSeen = {};
+    km = { id: id || 0, list: null, busy: false, err: '', at: 0 };
+    kmBodies = {};
   }
   function meChanged() {
     var c = meChar();
@@ -6804,9 +6807,12 @@
     return /mac/i.test(p) && !/iphone|ipad/i.test(p) ? 'mac' : /linux|x11/i.test(p) && !/android/i.test(p) ? 'linux' : 'win';
   }
   function dlAsset(repo, re) {
-    if (!dlRel) dlRel = window.WCNet.fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }, function () { dlRel = null; return null; });
+    if (!dlRel) dlRel = window.WCNet.fetch('https://api.github.com/repos/' + repo + '/releases/latest')
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (rel) { if (!rel || !rel.assets || !rel.assets.length) dlRel = null; return rel; });
     return dlRel.then(function (rel) {
       var hit = rel && (rel.assets || []).filter(function (x) { return re.test(x.name); })[0], u = hit && String(hit.browser_download_url || '');
+      if (!u) dlRel = null;
       return u && u.toLowerCase().indexOf(('https://github.com/' + repo + '/releases/download/').toLowerCase()) === 0 ? u : null;
     });
   }

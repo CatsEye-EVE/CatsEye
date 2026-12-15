@@ -28,11 +28,11 @@
 
   // A request that hangs fails after this long instead of keeping the refresh busy forever.
   var TIMEOUT_MS = 60000;
-  function withTimeout(promise, ms, what) {
+  function withTimeout(promise, ms, what, ctl) {
     var timer;
     return Promise.race([
       promise,
-      new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error(what + ' timeout')); }, ms); })
+      new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error(what + ' timeout')); if (ctl) ctl.abort(); }, ms); })
     ]).finally(function () { clearTimeout(timer); });
   }
 
@@ -58,11 +58,26 @@
 
   // Node sends a User-Agent; pages send no headers so GETs skip the CORS preflight
   // opt.fetch = Electron net.fetch in the app (system proxy and certificates)
+  var requests = new Map();
+  // Coalesce public GETs only. Keep caller-specific metadata and isolate injected transports.
   async function getJson(url, opt) {
     opt = opt || {};
+    if (opt.body !== undefined) return readJson(url, opt, memo);
+    var key = JSON.stringify([url, opt.headers || {}, !!opt.revalidate]);
+    var flight = requests.get(key);
+    if (!flight || flight.transport !== opt.fetch) {
+      flight = { transport: opt.fetch, promise: readJson(url, opt, memo) };
+      requests.set(key, flight);
+    }
+    try { return answer(await flight.promise, opt); }
+    finally { if (requests.get(key) === flight) requests.delete(key); }
+  }
+  async function readJson(url, opt, entries) {
+    opt = opt || {};
     var what = url.replace(/\/?\?.*$/, '').replace(/^https:\/\//, '');
-    var post = opt.body !== undefined, now = Date.now(), e = post ? null : memo[url];
-    if (e && now < e.until) return answer(e, opt);
+    var variant = JSON.stringify([url, opt.headers || {}]);
+    var post = opt.body !== undefined, now = Date.now(), e = post ? null : entries[variant];
+    if (e && now < e.until) return e;
     var init = { headers: Object.assign({}, opt.headers || {}) };
     if (post) {
       init.method = 'POST';
@@ -72,24 +87,26 @@
       if (e.etag) init.headers['If-None-Match'] = e.etag;
       else if (e.lm) init.headers['If-Modified-Since'] = e.lm;
     }
-    var r = await withTimeout((opt.fetch || fetch)(url, init), TIMEOUT_MS, what);
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    if (ctl) init.signal = ctl.signal;
+    var r = await withTimeout((opt.fetch || fetch)(url, init), TIMEOUT_MS, what, ctl);
     var hdr = function (k) { return r.headers.get(k); };
     if (r.status === 304 && e) {
       KEEP.forEach(function (k) { var v = hdr(k); if (v) e.h[k] = v; });
       if (hdr('etag')) e.etag = hdr('etag');
       e.got = now;
       e.until = now + freshFor(function (k) { return e.h[k]; }, now);
-      return answer(e, opt);
+      return e;
     }
     if (!r.ok) throw new Error(what + ' ' + r.status);
-    var body = await withTimeout(r.json(), TIMEOUT_MS, what);
+    var body = await withTimeout(r.json(), TIMEOUT_MS, what, ctl);
     if (post) return body;
-    e = memo[url] = { body: body, at: isoOf(hdr('last-modified')), etag: hdr('etag'), lm: hdr('last-modified'), h: {}, got: now, until: now };
+    e = entries[variant] = { body: body, at: isoOf(hdr('last-modified')), etag: hdr('etag'), lm: hdr('last-modified'), h: {}, got: now, until: now };
     KEEP.forEach(function (k) { var v = hdr(k); if (v) e.h[k] = v; });
     e.until = now + freshFor(hdr, now);
-    return answer(e, opt);
+    return e;
   }
-  function clearCache() { memo = {}; }
+  function clearCache() { memo = {}; requests.clear(); }
 
   function minutesUTC(iso) {
     var t = new Date(iso);

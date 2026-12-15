@@ -6,8 +6,8 @@
     { id: 'start', h: 'Getting started',
       p: ['Cat\'s Eye comes as a web page that needs no install and as a desktop app for Windows, macOS and Linux that reads 90 days of killmails on your own PC. Both look the same.'],
       list: [
-        'The <b>top bar</b> holds the Map and Market tabs, the map modes (security, sovereignty, coalitions, kills, last hour, FW, insurgencies, bookmarks) and the layers (gate camps and ganks, live kills, Thera, Turnur, sov fights, Pochven exits).',
-        'At the <b>top right</b>, the LIVE badge says how fresh the data is; click it for the server time (EVE) and players online next to local time, and for each part of the map: when it is from, where it comes from and how often it is fetched. The person icon with a number is how many people have Cat\'s Eye open, the two-person icon is the shared room, the circular arrow refreshes, and the question mark opens this guide.',
+        "Use the four tabs for Map, Market, Chain and Utility. On wide screens map modes and layers are on the left.",
+        "Click the data age for EVE status. The person icon shows sessions seen over 75 seconds after 35 seconds of collection. ≈ means partial coverage or sampling. Click to opt out.",
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> holds windows such as the system card, the route and the jump route. The buttons at its top pick the window.',
         'On a screen 861 pixels wide or more, the map modes and layers move to the <b>left panel</b> with the legend and data sources, and the right panel shows one window at a time. × closes that window and <b>‹</b> on the left panel folds the map panel away; buttons on the map bring either back.'
@@ -56,7 +56,8 @@
         'A gap of two minutes or more between combat lines starts a new fight. The newest fights come first, and the system is the one of the last jump or undock before the fight. <b>Fights with players only</b> leaves out ratting and missions.',
         'Open a fight for damage dealt and taken, average and peak DPS, the biggest hit and the hit rate. The timeline puts damage dealt above the line and damage taken below, 5 seconds per bar.',
         '<b>Opponents</b> lists each pilot with ticker and ship, damage both ways, and any scram, point, jam, neut or nos between you. <b>My weapons</b> shows hit quality from Wrecks to Grazes and the misses; <b>Weapons on me</b> shows what hit you.',
-        'Remote repairs received and given are split into shield, armor and hull. <b>Show on map</b> opens the system, and the zKillboard link lists the kills there in that hour.'
+        'Remote repairs received and given are split into shield, armor and hull. <b>Show on map</b> opens the system, and the zKillboard link lists the kills there in that hour.',
+        "Open <b>3D replay</b> in a fight report. Double-click to follow a ship, drag to orbit and scroll to zoom. Class models and flight paths are illustrative. Classic hull images load on demand for up to eight types."
       ],
       tip: 'The files are read on your device only. Nothing is uploaded or saved, and closing the page forgets them. Logs from all seven client languages work.' },
     { id: 'dscan', h: 'D-scan intel',

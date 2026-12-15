@@ -6,8 +6,8 @@
     { id: 'start', h: 'Premiers pas',
       p: ['Cat\'s Eye existe en page web sans installation et en app de bureau pour Windows, macOS et Linux qui lit 90 jours de killmails sur votre PC. Les deux se ressemblent.'],
       list: [
-        'La <b>barre du haut</b> contient les onglets Carte et Marché, les modes de carte (sécurité, souveraineté, coalitions, kills, dernière heure, FW, insurrections, signets) et les calques (gatecamps et ganks, kills en direct, Thera, Turnur, combats de souveraineté, sorties de Pochven).',
-        '<b>En haut à droite</b>, le badge EN DIRECT indique la fraîcheur des données ; un clic montre l’heure du serveur (EVE) et les joueurs connectés à côté de l’heure locale, et pour chaque partie de la carte : de quand elle date, d’où elle vient et à quelle fréquence elle est relue. L’icône d’une personne avec un nombre indique combien de personnes ont Cat\'s Eye ouvert, l’icône à deux personnes ouvre le salon partagé, la flèche circulaire rafraîchit et le point d’interrogation ouvre ce guide.',
+        "Les onglets donnent accès à la carte, au marché, à la chaîne et aux outils. Sur écran large, les modes et calques se trouvent à gauche.",
+        "Cliquez sur la date des données pour voir l’état d’EVE. Après 35 secondes, l’icône de personne indique les sessions des 75 dernières secondes. ≈ indique une connexion partielle ou un échantillonnage. Cliquez pour vous exclure.",
         '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
         'Le <b>panneau de droite</b> contient des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau choisissent la fenêtre.',
         'Sur un écran de 861 pixels de large ou plus, les modes de carte et les calques passent dans le <b>panneau de gauche</b> avec la légende et les sources de données, et le panneau de droite montre une fenêtre à la fois. × ferme cette fenêtre et <b>‹</b> sur le panneau de gauche replie le panneau de carte ; des boutons sur la carte les rouvrent.'
@@ -56,7 +56,8 @@
         'Deux minutes ou plus sans ligne de combat ouvrent un nouveau combat. Les plus récents viennent d’abord, et le système est celui du dernier saut ou désamarrage avant. <b>Combats contre des joueurs uniquement</b> écarte le ratting et les missions.',
         'Un combat ouvert donne les dégâts infligés et subis, le DPS moyen et maximal, le plus gros coup et le taux de réussite. Sur la chronologie, les dégâts infligés sont au-dessus de la ligne et les dégâts subis en dessous, 5 secondes par barre.',
         '<b>Adversaires</b> liste pilote, ticker et vaisseau, les dégâts dans les deux sens et le scram, disrupt, jam, neut ou nos de part et d’autre. <b>Mes armes</b> donne la qualité des coups de Détruit à Égratigne et les ratés ; <b>Armes contre moi</b>, ce qui vous a touché.',
-        'Les réparations à distance reçues et données sont réparties entre boucliers, blindage et coque. <b>Voir sur la carte</b> ouvre le système, et le lien zKillboard montre les kills de ce système à cette heure.'
+        'Les réparations à distance reçues et données sont réparties entre boucliers, blindage et coque. <b>Voir sur la carte</b> ouvre le système, et le lien zKillboard montre les kills de ce système à cette heure.',
+        "Dans le <b>replay 3D</b> du rapport, double-cliquez pour suivre un vaisseau. Faites glisser pour pivoter et utilisez la molette pour zoomer. Modèles par classe et trajectoires indicatives. Les images classiques couvrent jusqu’à huit types."
       ],
       tip: 'Les fichiers sont lus sur votre appareil seulement. Rien n’est envoyé ni enregistré, et fermer la page les oublie. Les journaux des clients dans les sept langues marchent.' },
     { id: 'dscan', h: 'Intel D-scan',

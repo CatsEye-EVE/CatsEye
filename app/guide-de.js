@@ -6,8 +6,8 @@
     { id: 'start', h: 'Erste Schritte',
       p: ['Cat\'s Eye gibt es als Webseite ohne Installation und als Desktop-App für Windows, macOS und Linux, die 90 Tage Killmails auf dem eigenen PC liest. Beide sehen gleich aus.'],
       list: [
-        'In der <b>oberen Leiste</b> stehen die Tabs Karte und Markt, die Kartenmodi (Sicherheit, Souveränität, Koalitionen, Kills, letzte Stunde, FW, Aufstände, Lesezeichen) und die Ebenen (Gatecamps und Ganks, Live-Kills, Thera, Turnur, Souveränitätskämpfe, Pochven-Ausgänge).',
-        '<b>Oben rechts</b> zeigt das LIVE-Abzeichen, wie frisch die Daten sind; ein Klick zeigt die Serverzeit (EVE) mit den Spielern online neben der Ortszeit und für jeden Teil der Karte, von wann er ist, woher er kommt und wie oft er geladen wird. Das Personen-Symbol mit Zahl zeigt, wie viele Leute Cat\'s Eye gerade offen haben, das Symbol mit zwei Personen ist der geteilte Raum, der Kreispfeil aktualisiert, das Fragezeichen öffnet diese Anleitung.',
+        "Oben wechseln Sie zwischen Karte, Markt, Kette und Werkzeugen. Auf breiten Bildschirmen finden Sie Kartenmodi und Ebenen links.",
+        "Ein Klick auf den Datenstand zeigt den EVE-Status. Das Personensymbol zählt nach 35 Sekunden die Sitzungen der letzten 75 Sekunden. ≈ bedeutet teilweise Verbindung oder Stichprobe. Ein Klick erlaubt die Abmeldung.",
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel wählen das Fenster.',
         'Auf einem Bildschirm ab 861 Pixel Breite wandern Kartenmodi und Ebenen mit Legende und Datenquellen ins <b>linke Panel</b>, und das rechte zeigt ein Fenster nach dem anderen. × schließt das Fenster, <b>‹</b> im linken Panel klappt die Kartenleiste weg; Knöpfe auf der Karte holen beide zurück.'
@@ -56,7 +56,8 @@
         'Liegen zwei Minuten oder mehr zwischen Kampfzeilen, beginnt ein neuer Kampf. Die neuesten stehen oben, das System kommt vom letzten Sprung oder Abdocken davor. <b>Nur Kämpfe gegen Spieler</b> blendet Ratting und Missionen aus.',
         'Ein geöffneter Kampf zeigt ausgeteilten und erlittenen Schaden, durchschnittliche und höchste DPS, den größten Treffer und die Trefferquote. Die Zeitleiste zeigt ausgeteilten Schaden über der Linie und erlittenen darunter, 5 Sekunden pro Balken.',
         '<b>Gegner</b> listet Pilot, Ticker und Schiff, Schaden in beide Richtungen und Scram, Disruptor, Jam, Neut oder Nos zwischen beiden Seiten. <b>Meine Waffen</b> zeigt die Trefferqualität von Vernichtender Treffer bis Leichter Streifschuss und die Fehlschüsse, <b>Waffen auf mich</b> zeigt, was einen getroffen hat.',
-        'Erhaltene und gegebene Fernreparatur steht getrennt nach Schilden, Panzerung und Rumpf. <b>Auf der Karte zeigen</b> öffnet das System, der zKillboard-Link zeigt die Kills dort in dieser Stunde.'
+        'Erhaltene und gegebene Fernreparatur steht getrennt nach Schilden, Panzerung und Rumpf. <b>Auf der Karte zeigen</b> öffnet das System, der zKillboard-Link zeigt die Kills dort in dieser Stunde.',
+        "In der <b>3D-Wiedergabe</b> des Kampfberichts folgt ein Doppelklick einem Schiff. Ziehen dreht die Kamera, das Mausrad zoomt. Klassenmodelle und Flugbahnen sind schematisch. Klassische Bilder sind für bis zu acht Typen verfügbar."
       ],
       tip: 'Die Dateien werden nur auf dem eigenen Gerät gelesen. Nichts wird hochgeladen oder gespeichert, nach dem Schließen der Seite sind sie weg. Protokolle aller sieben Client-Sprachen funktionieren.' },
     { id: 'dscan', h: 'D-Scan-Intel',

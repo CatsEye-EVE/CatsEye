@@ -101,9 +101,11 @@
     $('gDoc').innerHTML = docHtml(G, lang);
     toHash();
   }
+  var showing = 0;
   function show(lang) {
+    var version = ++showing;
     var path = 'app/guide-' + lang + '.js', h = window.WC_HASH && window.WC_HASH[path];
-    script(path + (h ? '?v=' + h : '')).then(function () { render(lang); }, function () { if (lang !== 'en') show('en'); });
+    script(path + (h ? '?v=' + h : '')).then(function () { if (version === showing) render(lang); }, function () { if (version === showing && lang !== 'en') show('en'); });
   }
   function init() {
     var lang = pickLang(), sel = $('gLang');

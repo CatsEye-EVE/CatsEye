@@ -30,14 +30,14 @@ function keep(cache, req, res) {   // store, dropping older tags of the same pat
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (names) {
-    return Promise.all(names.filter(function (n) { return n !== CACHE; }).map(function (n) { return caches.delete(n); }));
+    return Promise.all(names.filter(function (n) { return n !== CACHE && /^catseye-files-v[0-9]+$/.test(n); }).map(function (n) { return caches.delete(n); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
   if (!own(e.request) || /\/sw\.js$/.test(new URL(e.request.url).pathname)) return;
   if (!tagged(e.request)) {
     var key = plainKey(e.request);
-    var stored = caches.open(CACHE).then(function (c) { return c.match(key); });
+    var stored = caches.open(CACHE).then(function (c) { return c.match(key); }).catch(function () { return null; });
     var net = fetch(e.request);
     e.waitUntil(net.then(function (res) {
       if (!res.ok || res.type !== 'basic') return null;
@@ -59,13 +59,15 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
-  e.respondWith(caches.open(CACHE).then(function (cache) {
-    return cache.match(e.request).then(function (hit) {
-      if (hit) return hit;
-      return fetch(e.request).then(function (res) {
-        if (res.ok && res.type === 'basic') e.waitUntil(keep(cache, e.request, res.clone()));
-        return res;
-      });
+  var cache;
+  e.respondWith(caches.open(CACHE).then(function (c) {
+    cache = c;
+    return c.match(e.request);
+  }).catch(function () { return null; }).then(function (hit) {
+    if (hit) return hit;
+    return fetch(e.request).then(function (res) {
+      if (cache && res.ok && res.type === 'basic') e.waitUntil(keep(cache, e.request, res.clone()).catch(function () {}));
+      return res;
     });
   }));
 });
@@ -79,6 +81,7 @@ self.addEventListener('notificationclick', function (e) {
 self.addEventListener('message', function (e) {
   var urls = (e.data && Array.isArray(e.data.warm)) ? e.data.warm : [];
   var page = e.data && typeof e.data.page === 'string' ? e.data.page : '';
+  urls = Array.from(new Set(urls));
   e.waitUntil(caches.open(CACHE).then(function (cache) {
     var jobs = [];
     if (page) {

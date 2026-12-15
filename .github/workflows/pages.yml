@@ -25,6 +25,7 @@ on:
       - 'tools/pull_notice.py'
       - 'tools/guide_pages.js'
       - 'tools/feature_pages.js'
+      - 'tools/check_site.py'
       - 'tools/route-planner/**'
       - 'tools/capital-jump-planner/**'
       - 'tools/gate-camp-checker/**'
@@ -269,6 +270,8 @@ jobs:
           # lastmod: the map's data changes with every build; a guide changes only with its commits
           import datetime
           day = datetime.date.today().isoformat()
+          from functools import cache
+          @cache
           def changed(*paths):
               r = subprocess.run(['git', 'log', '-1', '--format=%cs', '--', *paths], capture_output=True, text=True)
               return r.stdout.strip() or day
@@ -294,6 +297,7 @@ jobs:
               ''.join(f'  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n', encoding='utf-8')
           print(len(tag), 'files tagged')
           PY
+          python3 tools/check_site.py _site "$base"
           touch _site/.nojekyll
       # Ship sprite sheets for the 3D fight replay, made by ships.yml from CCP's ship models. They are CCP's art,
       # so they are served here and never committed; the newest set is taken, and without one the replay draws

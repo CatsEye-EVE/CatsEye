@@ -2835,6 +2835,8 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .r3-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .r3 .rp-btn { background: rgba(10,18,28,.85); color: #e4e2de; border-color: #2a3a48; }
 .r3 .rp-btn:hover { border-color: #2fd3b0; }
+.r3 .rp-btn[data-k="hulls"][aria-pressed="true"] { color: #aefff3; border-color: #2fd3b0; }
+.r3 .rp-btn:focus-visible, .r3 select:focus-visible, .r3 input:focus-visible { outline: 2px solid #85dfff; outline-offset: 3px; }
 .r3-seek { flex: 1 1 180px; accent-color: #2fd3b0; }
 .r3-clock { font-variant-numeric: tabular-nums; color: #8f9aa3; font-size: 12px; min-width: 9ch; }
 .r3-speed { background: rgba(10,18,28,.85); color: #e4e2de; border: 1px solid #2a3a48; border-radius: var(--radius); padding: 3px 4px; }
@@ -2860,6 +2862,13 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .r3-big b { font-size: clamp(26px, 4vw, 44px); line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
 .r3-big span { font-size: 11px; letter-spacing: .14em; color: #2fd3b0; font-weight: 600; margin-top: 4px; }
 .r3 .rp-btn[aria-pressed="true"] { border-color: #2fd3b0; color: #2fd3b0; }
+@media (max-width: 640px) {
+  .r3 .r3-foot { padding: 8px 10px max(10px,env(safe-area-inset-bottom)); max-height: 48%; overflow-y: auto; }
+  .r3 .r3-bar { gap: 5px; }
+  .r3 .r3-seek { flex: 1 1 100%; order: -1; }
+  .r3 .r3-bar button { min-height: 32px; font-size: 12px; }
+  .r3 .r3-head { right: 12px; left: 12px; }
+}
 @media (max-width: 640px) { .r3-where { font-size: 20px; } .r3-side { display: none; } .r3-say { font-size: 14px; } .r3-card { bottom: 150px; left: 10px; } .r3-card img { width: 64px; height: 64px; } .r3-card b { font-size: 16px; } .r3-big { bottom: 150px; right: 12px; } }
 
 /* the game's corner mark on ship icons: a small triangle over the top-left corner, Tech II and III with their numerals */

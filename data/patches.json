@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.0.0",
+   "date": "2026-12-15",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.0.0",
+   "title": {
+    "ko": "3D 전투 리플레이 전면 개편",
+    "en": "A new 3D battle replay",
+    "ru": "Обновлённый 3D-повтор боя",
+    "ja": "3D戦闘リプレイを刷新",
+    "de": "Neue 3D-Gefechtswiedergabe",
+    "es": "Nueva repetición de combates en 3D",
+    "fr": "Nouvelle reconstitution des combats en 3D"
+   },
+   "text": {
+    "ko": "· 10개 함급의 3D 모형과 엔진 빛, 피격·폭발 효과를 새로 만들었습니다. 함선을 더블클릭해 따라가거나 기존 함선 이미지로 바꿔 보세요. 비행 경로는 추정치입니다.\n· 지도와 마켓에서 중복 요청을 줄이고 API가 요청 제한을 알리면 대기합니다. 로그아웃 뒤 도착한 응답도 처리하지 않습니다.\n· 7개 언어 가이드와 도구 페이지를 정비했습니다. 이번 버전부터 ChatGPT가 개발과 검증에 함께합니다.",
+    "en": "· Explore 10 new 3D hull classes with engine glow, impact arcs and explosions. Double-click a ship to follow it or switch to classic images. Flight paths are estimates.\n· Fewer duplicate requests, backoff for rate-limited map and market data, and better handling of late responses after logout.\n· Updated guides and tools in seven languages. ChatGPT joined the development and testing effort for this release.",
+    "ru": "· Новые 3D-модели для 10 классов кораблей, свечение двигателей, попадания и взрывы. Двойной щелчок включает слежение. Можно вернуть прежние изображения. Траектории приблизительны.\n· Сокращены повторные запросы. Карта и рынок учитывают ограничения API. Запоздалые ответы после выхода отбрасываются.\n· Обновлены руководства и инструменты на семи языках. ChatGPT помог с разработкой и тестированием.",
+    "ja": "· 10艦級の3Dモデルとエンジンの光、着弾、爆発の演出を刷新。ダブルクリックで艦船を追跡でき、従来の画像にも切り替えられます。航跡は推定です。\n· 重複リクエストを削減し、マップとマーケットでAPIの制限時に待機。ログアウト後の応答は破棄します。\n· 7言語のガイドとツールを更新。今回からChatGPTが開発とテストに参加しました。",
+    "de": "· Neue 3D-Modelle für zehn Schiffsklassen mit Triebwerksleuchten, Treffern und Explosionen. Per Doppelklick einem Schiff folgen oder zu klassischen Bildern wechseln. Flugbahnen sind geschätzt.\n· Weniger doppelte Anfragen, Wartezeiten bei API-Limits für Karte und Markt. Verspätete Antworten nach dem Abmelden werden verworfen.\n· Anleitungen und Werkzeuge in sieben Sprachen aktualisiert. ChatGPT unterstützte Entwicklung und Tests.",
+    "es": "· Nuevos modelos 3D para diez clases de naves, brillo de motores, impactos y explosiones. Haz doble clic para seguir una nave o cambia a las imágenes clásicas. Las trayectorias son estimaciones.\n· Menos consultas duplicadas y pausas al alcanzar los límites de la API en el mapa y el mercado. Se descartan las respuestas tardías tras cerrar sesión.\n· Guías y herramientas actualizadas en siete idiomas. ChatGPT colaboró en el desarrollo y las pruebas.",
+    "fr": "· Nouveaux modèles 3D pour dix classes de vaisseaux, lueurs des moteurs, impacts et explosions. Double-cliquez pour suivre un vaisseau ou revenez aux images classiques. Les trajectoires sont estimées.\n· Moins de requêtes en double, mise en attente en cas de limitation de l’API sur la carte et le marché. Les réponses tardives après déconnexion sont ignorées.\n· Guides et outils actualisés en sept langues. ChatGPT a participé au développement et aux tests."
+   }
+  },
+  {
    "v": "3.15.9",
    "date": "2026-12-14",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v3.15.9",
