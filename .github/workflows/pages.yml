@@ -57,6 +57,9 @@ concurrency:
 
 jobs:
   build:
+    # Keep rerun artifacts distinct and pass the actual name to the deploy job.
+    outputs:
+      pages_artifact: ${{ steps.pages-artifact.outputs.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -327,8 +330,11 @@ jobs:
           else
             echo "no ship sheets yet; the replay draws its own hulls"
           fi
+      - id: pages-artifact
+        run: echo "name=github-pages-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: ${{ steps.pages-artifact.outputs.name }}
           path: _site
 
   deploy:
@@ -343,6 +349,8 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.pages_artifact }}
 
   # GitHub turns off schedules after 60 days without repository activity; re-enabling the workflow resets that.
   keepalive:
