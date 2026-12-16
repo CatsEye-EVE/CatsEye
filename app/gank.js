@@ -15,7 +15,7 @@
   var REQ = [182, 183, 184, 1285, 1289, 1290];
   // sources the game never stacking-penalizes: ships, charges, skills, implants, subsystems; damage controls
   var FREE_CAT = { 6: 1, 8: 1, 16: 1, 20: 1, 32: 1 }, FREE_GRP = { 60: 1 };
-  // active effects left off: the assault damage control's burst, siege and bastion modules
+  // active effects left off: the assault damage control's burst, siege modules (Bastion enabled on Marauders)
   var OFF_EFFECT = { 7012: 1 }, OFF_GROUP = { 515: 1 };
   var TURRETS = { 53: 1, 55: 1, 74: 1 };
   var OPS = [-1, 0, 1, 2, 3, 4, 5, 6, 7];
@@ -69,8 +69,15 @@
       if (f === 3) return fitted.filter(function (x) { return x.req.indexOf(m[5]) >= 0; });
       return [];
     }
+    // All published Bastion variants carry the active effect 6658. The SDE permits
+    // one per Marauder. Keep the individual type's attributes and rig-set effects.
+    function isBastion(m) {
+      return m.grp === 515 && m.eff.some(function (k) { return T.e[k][0] === 6658; });
+    }
+    var bastion = ship.grp === 900 && mods.find(function (m) { return !m.off && isBastion(m); });
     function on(src, cat, id) {
       if (src.kind !== 'mod') return cat === 0;
+      if (isBastion(src)) return src === bastion && (cat !== 1 || id === 6658);
       if (src.off) return cat === 0;
       return cat !== 1 || !(OFF_EFFECT[id] || OFF_GROUP[src.grp]);
     }
@@ -122,7 +129,15 @@
       var mult = val(m, DMG_MULT);
       return { type: m.type, volley: DMG.map(function (a) { return mult * val(m.charge, a); }), cycle: val(m, ROF) };
     });
-    return { tank: tank, guns: guns, val: val, ship: ship };
+    // Local, non-ancillary boosters/repairers. Cycle in ms, after skills and active effects.
+    var repairs = mods.filter(function (m) { return !m.off && (m.grp === 62 || m.grp === 40); }).map(function (m) {
+      return { type: m.type, layer: m.grp === 62 ? 'a' : 's', hp: val(m, m.grp === 62 ? 84 : 68), cycle: val(m, 73) };
+    }).filter(function (r) { return r.hp > 0 && r.cycle > 0; });
+    repairs.forEach(function (r) {
+      var resonance = tank[r.layer].res.reduce(function (sum, x) { return sum + x; }, 0) / 4;
+      r.ehps = r.hp * 1000 / r.cycle / resonance;
+    });
+    return { tank: tank, repairs: repairs, guns: guns, val: val, ship: ship };
   }
 
   // damage soaked before the hull goes, for a damage mix (any scale): EHP when the mix sums to 1
@@ -175,6 +190,38 @@
   function shipsNeeded(kill, gun, seconds) {
     var each = 1 + Math.floor(seconds * 1000 / gun.cycle);
     return Math.max(1, Math.ceil(kill / each - 1e-9));
+  }
+  // Resolve synchronized volleys at t=0 and each cycle, giving credit only for completed
+  // local cycles up to the next volley. No overheal or revival after hull loss.
+  function withRepairs(c, kill, gun, seconds) {
+    var low = shipsNeeded(kill, gun, seconds);
+    if (!c.repairs.length || !isFinite(kill) || !(gun.cycle > 0)) return low;
+    var high = Math.ceil(kill), damage = {};
+    LAYERS.forEach(function (l) {
+      damage[l] = c.tank[l].res.reduce(function (sum, x, i) { return sum + x * gun.volley[i]; }, 0);
+    });
+    function breaks(n) {
+      var hp = { s: c.tank.s.hp, a: c.tank.a.hp, h: c.tank.h.hp };
+      for (var shot = 0; shot * gun.cycle <= seconds * 1000; shot++) {
+        var time = shot * gun.cycle;
+        if (shot) c.repairs.forEach(function (r) {
+          var cycles = Math.floor(time / r.cycle) - Math.floor((time - gun.cycle) / r.cycle);
+          hp[r.layer] = Math.min(c.tank[r.layer].hp, hp[r.layer] + cycles * r.hp);
+        });
+        var left = n;
+        for (var i = 0; i < LAYERS.length && left > 0; i++) {
+          var l = LAYERS[i], used = Math.min(left, hp[l] / damage[l]);
+          hp[l] -= used * damage[l]; left -= used;
+        }
+        if (hp.h <= 1e-7) return true;
+      }
+      return false;
+    }
+    while (low < high) {
+      var mid = Math.floor((low + high) / 2);
+      if (breaks(mid)) high = mid; else low = mid + 1;
+    }
+    return low;
   }
   // wrecking shots (EVE University "Turret mechanics"): each shot has a 1 % chance to do 300 % damage, which is
   // two more shots' worth from that turret. The chance that one ship fewer (n - 1) still kills before CONCORD:
@@ -281,11 +328,15 @@
     return isFinite(v) ? v * mul : 0;
   }
   // ISK of a parsed fit: {fit, cargo, unpriced}; hull, fitted modules and loaded charges; cargo and drones
-  function worth(p, price) {
+  function worth(p, price, T) {
     var r = { hull: 0, mods: 0, cargo: 0, unpriced: 0, aby: 0 };
     function pr(type) { var x = price(type); if (x == null) r.unpriced++; return x || 0; }
     r.hull = p.ship ? pr(p.ship) : 0;
-    p.mods.forEach(function (m) { if (m.aby) r.aby++; else r.mods += pr(m.type); });
+    p.mods.forEach(function (m) {
+      var row = T && index(T).t[m.type];
+      if (row && row[2] === 20) return; // installed implants and boosters never enter the wreck
+      if (m.aby) r.aby++; else r.mods += pr(m.type);
+    });
     p.cargo.forEach(function (c) { r.cargo += pr(c.type) * c.n; });
     return r;
   }
@@ -298,7 +349,7 @@
   function assess(T, p, gankers, price, extraCargo, sec, boost) {
     var c = calc(T, p);
     if (!c) return null;
-    var w = worth(p, price), cargo = w.cargo + (extraCargo || 0), priced = price(p.ship) != null || w.mods > 0 || cargo > 0;
+    var w = worth(p, price, T), cargo = w.cargo + (extraCargo || 0), priced = price(p.ship) != null || w.mods > 0 || cargo > 0;
     var loot = (w.mods + cargo) / 2;
     var gk = gankers.map(function (g) {
       var v = (g.variants || [g]).map(function (x) {
@@ -311,17 +362,17 @@
     var bands = SECS.map(function (s) {
       var sv = +s.k, each = sec ? secCost(sec.start, sv, sec.tagPrice) : 0;
       var opts = gk.map(function (g) {
-        var n = shipsNeeded(g.kill, g.gun, s.t), ships = g.cost != null ? n * g.cost : null, tags = each == null ? null : n * each;
-        var lk = luck(g.kill, g.gun, s.t, n), cost = ships == null || tags == null ? null : ships + tags;
+        var n = withRepairs(c, g.kill, g.gun, s.t), ships = g.cost != null ? n * g.cost : null, tags = each == null ? null : n * each;
+        var lk = c.repairs.length ? 0 : luck(g.kill, g.gun, s.t, n), cost = ships == null || tags == null ? null : ships + tags;
         // when wrecking shots make one ship fewer likely enough, gankers can plan for it and the verdict counts it
         var lucky = lk >= LUCKY && cost != null ? cost / n * (n - 1) : null;
-        return { key: g.key, ship: g.ship, n: n, n0: shipsNeeded(g.kill0, g.gun0, s.t), ships: ships, sec: tags, cost: cost, luck: lk, lucky: lucky };
+        return { key: g.key, ship: g.ship, n: n, n0: withRepairs(c, g.kill0, g.gun0, s.t), ships: ships, sec: tags, cost: cost, luck: lk, lucky: lucky };
       });
       var best = opts.slice().sort(function (a, b) { return (a.cost == null ? Infinity : a.cost) - (b.cost == null ? Infinity : b.cost) || a.n - b.n; })[0];
       var low = opts.reduce(function (m, o) { var x = o.lucky != null ? o.lucky : o.cost; return x != null && (m == null || x < m) ? x : m; }, null);
       return { k: s.k, t: s.t, loss: sec ? secLoss(sec.start, sv) : 0, opts: opts, best: best, verdict: priced ? verdict(low, loot) : null };
     });
-    return { tank: c.tank, ehp: ehp(c.tank, [1, 1, 1, 1]), worth: w, cargo: cargo, loot: priced ? loot : null, gankers: gk, bands: bands,
+    return { tank: c.tank, repairs: c.repairs, ehp: ehp(c.tank, [1, 1, 1, 1]), worth: w, cargo: cargo, loot: priced ? loot : null, gankers: gk, bands: bands,
       target: !!TARGET_GRP[c.ship.grp], grp: c.ship.grp };
   }
   function gankerOf(T, preset, lookup) {
@@ -443,6 +494,12 @@
         var x = r.tank[L[0]];
         return '<tr><th>' + esc(t(L[1])) + '</th><td class="num">' + nf(Math.round(x.hp), 0) + '</td>' + x.res.map(function (v) { return '<td class="num">' + pct(v) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table>';
+    if (r.repairs.length) {
+      h += r.repairs.map(function (rep) {
+        return '<p class="gk-repair">' + esc(typeName(rep.type)) + ' · ' + nf(rep.hp, 1) + ' HP / ' + nf(rep.cycle / 1000, 3) +
+          ' s · ' + nf(rep.hp * 1000 / rep.cycle, 1) + ' HP/s · ' + nf(rep.ehps, 1) + ' EHP/s</p>';
+      }).join('') + '<p class="note">' + esc(t('gr.repairs')) + '</p>';
+    }
     h += '</section><section>';
     h += '<h3 class="gk-h">' + esc(t('gr.ganker')) + '</h3><table class="ds-t gk-t"><thead><tr><th></th><th class="num">' + esc(t('gr.alpha')) + '</th><th class="num">' + esc(t('gr.volleys')) +
       '</th><th class="num">' + esc(t('gr.fitCost')) + '</th></tr></thead><tbody>' + r.gankers.map(function (g) {
@@ -520,7 +577,7 @@
   // the page came into view: the data files load the first time only
   function show() { if (built && !shown) { shown = true; render(); } }
 
-  root.WCGank = { mount: mount, setLang: setLang, show: show, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded,
+  root.WCGank = { mount: mount, setLang: setLang, show: show, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
     verdict: verdict, tone: tone, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, TAGS: TAGS, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);

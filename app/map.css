@@ -1797,6 +1797,7 @@ rect.pv-swatch { fill: var(--pv); }
 .rp-ships a.zk { display: inline-flex; }
 .rp-ship { position: relative; display: inline-block; width: 32px; height: 32px; overflow: hidden; border-radius: 3px; background: var(--sunk); }
 .rp-ico { display: block; width: 100%; height: 100%; }
+.rp-ship > .mt { z-index: 1; } /* keep the corner badge above the loss slash */
 .rp-ship.lost .rp-ico { filter: grayscale(0.7) brightness(0.55); }
 .rp-x { position: absolute; inset: 0; border: 2px solid var(--bad); border-radius: 3px;
   background: linear-gradient(to top right, transparent calc(50% - 1px), var(--bad) calc(50% - 1px), var(--bad) calc(50% + 1px), transparent calc(50% + 1px)); }
@@ -2839,7 +2840,7 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .r3 .rp-btn:focus-visible, .r3 select:focus-visible, .r3 input:focus-visible { outline: 2px solid #85dfff; outline-offset: 3px; }
 .r3-seek { flex: 1 1 180px; accent-color: #2fd3b0; }
 .r3-clock { font-variant-numeric: tabular-nums; color: #8f9aa3; font-size: 12px; min-width: 9ch; }
-.r3-speed { background: rgba(10,18,28,.85); color: #e4e2de; border: 1px solid #2a3a48; border-radius: var(--radius); padding: 3px 4px; }
+.r3 .r3-speed { width: auto; background: rgba(10,18,28,.85); color: #e4e2de; border: 1px solid #2a3a48; border-radius: var(--radius); padding: 3px 4px; }
 .r3-note { margin: 0; font-size: 11px; color: #8f9aa3; }
 .r3-note i { display: inline-block; width: 10px; height: 3px; margin: 0 4px 2px 6px; vertical-align: middle; }
 .r3-vs { font-size: 15px; font-weight: 700; letter-spacing: .04em; }
@@ -2881,6 +2882,7 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .mt[data-g]::after { content: attr(data-g); position: absolute; left: 9%; top: 4%; color: #fff; font: 800 1em/1 system-ui, sans-serif; letter-spacing: -.04em; }
 .mt-t2 { background: #d9821c; }
 .mt-t3 { background: #a77b26; }
+.mt-navy { background: #168da6; }
 .mt-fac { background: #3e9a3a; }
 .mt-story { background: #2a6a3a; }
 .mt-off { background: #8c46c2; }
@@ -2898,3 +2900,31 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .rp-load-step { font-size: calc(13px * var(--fz)); color: var(--ink); font-variant-numeric: tabular-nums; }
 .rp-load-note { font-size: calc(11.5px * var(--fz)); max-width: 420px; }
 @media (prefers-reduced-motion: reduce) { .rp-load-ring { animation-duration: 3s; } .rp-load-bar i { animation: none; left: 0; width: 100%; opacity: .5; } }
+.wl-bar label { display: inline-flex; align-items: center; gap: 5px; }
+.wl-bar input[type=date] { width: auto; min-height: 32px; border: 1px solid var(--line2); background: var(--sunk); color: var(--text); padding: 3px 6px; }
+.wl-it tr[data-act] { cursor: pointer; }
+.wl-it tr[data-act]:is(:hover,:focus-within) { background: var(--hover); }
+
+/* Density is independent of the Simple preset. Keep canvas coordinates in CSS pixels. */
+.side-grip { position: relative; }
+.side-grip::after { content: ""; position: absolute; top: 44%; left: -2px; width: 11px; height: 42px; border: 1px solid var(--line2); border-radius: 8px; background: radial-gradient(circle, var(--muted) 1px, transparent 1.6px) center / 5px 6px repeat-y var(--win-head); }
+.side-grip:is(:hover,:focus-visible,.drag)::after { border-color: var(--accent); }
+@media (min-width: 861px) {
+  html.ui-dense { --fz: .8; }
+  html.ui-dense[data-fs="l"] { --fz: .9; }
+  html.ui-dense[data-fs="xl"] { --fz: 1; }
+  .ui-dense .bar { gap: 5px 10px; padding-block: 4px; }
+  .ui-dense .bar .view-tab, .ui-dense .mnav-btn, .ui-dense .mbtn { padding: 4px 8px; }
+  .ui-dense .bar .brand-mark { width: 30px; height: 21px; }
+  .ui-dense .bar :is(button,select,input) { min-height: 24px; padding-block: 3px; }
+  .ui-dense .side, .ui-dense .lpanel { padding-inline: 8px; gap: 6px; }
+  .ui-dense .card-body { padding: 8px 9px 10px; gap: 7px; }
+  .ui-dense details.card > summary { min-height: 26px; padding: 5px 8px; }
+  .ui-dense .side-nav .sn { line-height: 21px; }
+  .ui-dense .card-body :is(select,.end-in), .ui-dense .layer, .ui-dense .mode { min-height: 25px; padding-block: 3px; }
+  .ui-dense .mtable :is(td,th) { padding-block: 4px; }
+}
+@media (max-width: 860px) {
+  .ui-dense .card-body { padding-block: 8px; gap: 7px; }
+  .ui-dense .bar { padding-block: 5px; gap: 5px 8px; }
+}

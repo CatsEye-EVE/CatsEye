@@ -679,7 +679,7 @@
   function mineDel(n) { var list = mineManual(); list.splice(n, 1); api.save('mktMine', list); markNav(); renderMine(); }
 
   // ---------- my assets and market transactions over every logged-in character (app/assets.js) ----------
-  var asF = { q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30, pt: 0 }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item', day: 0 }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
+  var asF = { q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30, pt: 0 }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item', day: 0, from: '', to: '', type: 0, limit: 300 }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
   function asOk() { return !!(window.WCAssets && api && api.sso && api.sso()); }
   function asChars() { var A = api.sso(); return A ? A.chars() : []; }
   function asTime(ms) { var d = new Date(ms); return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); }
@@ -1052,15 +1052,25 @@
     return x ? x.name : t('as.struct');
   }
   // transactions in the chosen period: totals, one bucket per local day, one row per item
-  function wlStats(tx, days, now) {
+  function wlDate(ms) {
+    var d = new Date(ms);
+    return [d.getFullYear(), ('0' + (d.getMonth() + 1)).slice(-2), ('0' + d.getDate()).slice(-2)].join('-');
+  }
+  function wlStats(tx, days, now, from, to) {
     var end = new Date(now), start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - days + 1).getTime();
+    if (from && to && from <= to) {
+      start = new Date(from + 'T00:00:00').getTime();
+      end = new Date(to + 'T00:00:00');
+      days = Math.round((end.getTime() - start) / 86400000) + 1;
+    }
+    var stop = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1).getTime();
     var day = [], idx = {}, items = {}, tot = { b: 0, s: 0, nb: 0, ns: 0 };
     for (var i = 0; i < days; i++) {
       var d = new Date(start); d.setDate(d.getDate() + i);
       idx[d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate()] = i;
       day.push({ at: d.getTime(), b: 0, s: 0, n: 0 });
     }
-    var list = tx.filter(function (x) { return x.at >= start; });
+    var list = tx.filter(function (x) { return x.at >= start && x.at < stop; });
     list.forEach(function (x) {
       var v = x.qty * x.price, d = new Date(x.at), k = idx[d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate()];
       var it = items[x.type] || (items[x.type] = { type: x.type, bq: 0, bv: 0, sq: 0, sv: 0, n: 0, last: 0 });
@@ -1125,14 +1135,17 @@
     return '<div class="mscroll"><table class="mtable wl-t wl-it mc"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th class="cnum">' + esc(t('wl.avgBuy')) +
       '</th><th class="cnum">' + esc(t('wl.avgSell')) + '</th><th class="cnum">' + esc(t('wl.real')) + '</th><th class="cnum">' + esc(t('wl.vol')) + '</th></tr></thead><tbody>' +
       rows.slice(0, AS_ROWS).map(function (it) {
-        return '<tr><td class="cname">' + typeCell(it.type, '') + '</td>' + cell(it.ab, it.bq, 'wl.avgBuy') + cell(it.as, it.sq, 'wl.avgSell') +
+        var k = byType[it.type];
+        return '<tr data-act="wlPick" data-v="' + it.type + '"><td class="cname"><button type="button" class="link icl">' +
+          (k != null ? icon(k, 32) : '') + '<span class="icl-t">' + esc(typeLabel(it.type)) + ' ›</span></button></td>' + cell(it.ab, it.bq, 'wl.avgBuy') + cell(it.as, it.sq, 'wl.avgSell') +
           '<td class="cnum' + wlTone(it.real) + '" data-l="' + esc(t('wl.real')) + '">' + wlSigned(it.real) + '</td><td class="cnum" data-l="' + esc(t('wl.vol')) + '">' + isk(it.vol) + '</td></tr>';
       }).join('') + '</tbody></table></div>' + (rows.length > AS_ROWS ? '<p class="mnote">' + esc(t('as.more', rows.length - AS_ROWS)) + '</p>' : '');
   }
   // oneDay: the list under the chart, whose day and totals are already above it
-  function wlTrades(list, who, many, oneDay) {
+  function wlTrades(list, who, many, oneDay, limit) {
+    limit = limit || WL_ROWS;
     if (!list.length) return '';
-    var cols = many ? 8 : 7, h = '', cur = oneDay ? new Date(list[0].at).toDateString() : '', shown = list.slice(0, WL_ROWS), sums = {};
+    var cols = many ? 8 : 7, h = '', cur = oneDay ? new Date(list[0].at).toDateString() : '', shown = list.slice(0, limit), sums = {};
     list.forEach(function (x) {
       var k = new Date(x.at).toDateString(), s = sums[k] || (sums[k] = { b: 0, s: 0, n: 0 });
       s[x.buy ? 'b' : 's'] += x.qty * x.price; s.n++;
@@ -1154,7 +1167,8 @@
     return '<div class="mscroll"><table class="mtable wl-t wl-tt mc"><thead><tr><th>' + esc(t('wl.when')) + '</th>' + (many ? '<th>' + esc(t('as.who')) + '</th>' : '') +
       '<th></th><th class="cname">' + esc(t('mine.item')) + '</th><th class="cnum">' + esc(t('as.qty')) + '</th><th class="cnum">' + esc(t('wl.price')) + '</th><th class="cnum">' +
       esc(t('wl.total')) + '</th><th>' + esc(t('mine.place')) + '</th></tr></thead><tbody>' + h + '</tbody></table></div>' +
-      (list.length > WL_ROWS ? '<p class="mnote">' + esc(t('wl.more', WL_ROWS)) + '</p>' : '');
+      (list.length > limit ? (oneDay ? '<p class="mnote">' + esc(t('wl.more', limit)) + '</p>' :
+        '<button type="button" class="mbtn" data-act="wlMore">' + esc(t('wl.next')) + ' · ' + limit + '/' + list.length + '</button>') : '');
   }
   function paintWallet() {
     var main = $('mmain'), w = wlSum;
@@ -1164,12 +1178,15 @@
     w.chars.forEach(function (c) { who[c.id] = c.name; });
     var bal = ok.reduce(function (a, c) { return a + (!wlF.char || c.id === wlF.char ? c.balance : 0); }, 0);
     var mine = w.tx.filter(function (x) { return !wlF.char || x.char === wlF.char; });
-    var S = wlStats(mine, wlF.days, Date.now()), net = S.tot.s - S.tot.b;
+    var now = new Date(), today = wlDate(now), earliest = wlDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29));
+    if (wlF.from && (wlF.from < earliest || wlF.to > today)) wlF.from = wlF.to = '';
+    if (wlF.type) mine = mine.filter(function (x) { return x.type === wlF.type; });
+    var S = wlStats(mine, wlF.days, now, wlF.from, wlF.to), net = S.tot.s - S.tot.b;
     if (wlF.day && !S.day.some(function (d) { return d.at === wlF.day; })) wlF.day = 0;
     var trades = S.list.filter(function (x) { return !wlF.side || (wlF.side === 'b') === x.buy; });
     var types = {};
     S.items.slice(0, AS_ROWS).forEach(function (it) { types[it.type] = 1; });
-    trades.slice(0, WL_ROWS).forEach(function (x) { types[x.type] = 1; });
+    trades.slice(0, wlF.limit).forEach(function (x) { types[x.type] = 1; });
     var dayL = wlF.day ? wlOfDay(S.list, wlF.day) : [], dayP = ok.length && S.list.length && wlF.day ? wlDayHtml(dayL, wlF.day, who, many) : '';
     dayL.slice(0, WL_ROWS).forEach(function (x) { types[x.type] = 1; });
     var sel = function (id, cur, opts) {
@@ -1185,10 +1202,13 @@
     if (!ok.length || !S.list.length) body = asEmptyHtml(w.chars, ok.length, 'wl.empty');
     else if (tab === 'item') body = wlItems(S.items) + '<p class="mnote">' + esc(t('wl.realNote')) + '</p>';
     else body = '<div class="as-filter">' + sel('wlSide', wlF.side, [['', t('wl.all')], ['b', t('wl.buy')], ['s', t('wl.sell')]]) + '</div>' +
-      (trades.length ? wlTrades(trades, who, many) : '<p class="mnote">' + esc(t('wl.empty')) + '</p>');
+      (trades.length ? wlTrades(trades, who, many, false, wlF.limit) : '<p class="mnote">' + esc(t('wl.empty')) + '</p>');
     main.innerHTML = asHead(t('wl.title'), ok.length ? t('wl.sub', isk(bal), asTime(w.at)) : '', '<button type="button" class="mbtn" data-act="wlRefresh">' + esc(t('as.refresh')) + '</button>') +
       asGrantHtml(w.chars) + asChips(w.chars, function (c) { return isk(c.balance) + ' ISK'; }) +
-      '<div class="as-filter wl-bar">' + seg('wlDays', wlF.days, [[7, t('wl.d7')], [30, t('wl.d30')]]) +
+      '<div class="as-filter wl-bar">' + seg('wlDays', wlF.from ? 0 : wlF.days, [[7, t('wl.d7')], [30, t('wl.d30')]]) +
+      '<label>' + esc(t('wl.from')) + ' <input id="wlFrom" type="date" min="' + earliest + '" max="' + today + '" value="' + wlDate(S.day[0].at) + '"></label>' +
+      '<label>' + esc(t('wl.to')) + ' <input id="wlTo" type="date" min="' + earliest + '" max="' + today + '" value="' + wlDate(S.day[S.day.length - 1].at) + '"></label>' +
+      (wlF.type ? '<button type="button" class="mbtn on" data-act="wlClear">' + esc(typeLabel(wlF.type)) + ' ×</button>' : '') +
       (many ? sel('wlChar', wlF.char, [[0, t('wl.allChars')]].concat(ok.map(function (c) { return [c.id, c.name]; }))) : '') + '</div>' +
       (ok.length ? '<div class="mtiles wl-tiles">' +
         tile(t('wl.sell'), isk(S.tot.s), ' wl-in', t('wl.n', nf(S.tot.ns, 0))) +
@@ -1199,6 +1219,17 @@
           return '<button type="button" role="tab" data-act="wlTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
         }).join('') + '</div>' : '') +
       body + qTip(t('wl.note'));
+    function dates(e) {
+      var from = $('wlFrom'), to = $('wlTo');
+      if (!from.value || !to.value || !from.validity.valid || !to.validity.valid) { paintWallet(); return; }
+      if (from.value > to.value) {
+        if (e.target === from) to.value = from.value; else from.value = to.value;
+      }
+      wlF.from = from.value; wlF.to = to.value;
+      wlF.day = 0; wlF.limit = WL_ROWS; paintWallet();
+    }
+    $('wlFrom').addEventListener('change', dates);
+    $('wlTo').addEventListener('change', dates);
     var ss = $('wlSide'), sc = $('wlChar');
     if (ss) ss.addEventListener('change', function () { wlF.side = ss.value; paintWallet(); });
     if (sc) sc.addEventListener('change', function () { wlF.char = +sc.value; paintWallet(); });
@@ -1342,7 +1373,16 @@
     if (a === 'asGrant') { window.WCAssets.grant(+el.dataset.id).then(function () { asSum = wlSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
     if (a === 'asRefresh') { asPressed = Date.now(); renderAssets(true); return true; }
     if (a === 'wlRefresh') { renderWallet(true); return true; }
-    if (a === 'wlDays') { wlF.days = +el.dataset.v === 7 ? 7 : 30; paintWallet(); return true; }
+    if (a === 'wlPick' || a === 'wlClear') {
+      wlF.type = a === 'wlPick' ? +el.dataset.v : 0;
+      wlF.tab = wlF.type ? 'trade' : 'item'; wlF.day = 0; wlF.side = ''; wlF.limit = WL_ROWS;
+      paintWallet();
+      var panel = document.querySelector('.wl-bar');
+      if (panel) panel.scrollIntoView({ block: 'nearest' });
+      return true;
+    }
+    if (a === 'wlMore') { wlF.limit += WL_ROWS; paintWallet(); return true; }
+    if (a === 'wlDays') { wlF.from = wlF.to = ''; wlF.limit = WL_ROWS; wlF.days = +el.dataset.v === 7 ? 7 : 30; paintWallet(); return true; }
     if (a === 'wlDay') {
       var at = +el.dataset.v || 0;
       wlF.day = at && at !== wlF.day ? at : 0;
@@ -1351,7 +1391,7 @@
       if (dp && dp.scrollIntoView) dp.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return true;
     }
-    if (a === 'wlTab') { wlF.tab = el.dataset.v === 'trade' ? 'trade' : 'item'; paintWallet(); return true; }
+    if (a === 'wlTab') { if (el.dataset.v === 'item') wlF.type = 0; wlF.tab = el.dataset.v === 'trade' ? 'trade' : 'item'; paintWallet(); return true; }
     if (a === 'asSysOff') { asF.sys = 0; paintAssets(); return true; }
     if (a === 'asSafe') { asF.safe = !asF.safe; if (asF.safe) asF.tab = 'place'; paintAssets(); return true; }
     if (a === 'asPlace') { var k = el.dataset.k; asOpen[k] = !asOpen[k]; paintAssets(); return true; }
@@ -2316,7 +2356,7 @@
       // characters and the scopes they granted: logging in again with the asset scopes counts as a change
       var ids = window.WCAssets && window.WCAssets.key ? window.WCAssets.key() : asChars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join();
       if (ids === asIds) return;   // a token refresh in another tab
-      asIds = ids; asSum = wlSum = ctSum = null;
+      asIds = ids; asSum = wlSum = ctSum = null; wlF.type = wlF.day = 0;
       if (shown && st.page && (st.page.board === 'assets' || st.page.board === 'wallet' || st.page.board === 'contracts')) { if (asOk()) renderPage(); else openBoard('heat'); }
       if (shown) renderNav();
     });

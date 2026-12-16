@@ -15,6 +15,8 @@ Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como ap
 | **[Abrir el mapa](https://catseye-eve.github.io/CatsEye/)** | **[Descargar la última versión](../../releases/latest)** |
 | Nada que instalar. Las cifras de killmails se recalculan cada 3 horas. | Windows 10/11, macOS 13+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. |
 
+En la primera visita verás la presentación. Abre el mapa desde allí. Tras la primera sincronización, la aplicación reutiliza los totales diarios de bajas y vuelve a descargar los días que faltan.
+
 Iniciar sesión es opcional: todo salvo Mis activos funciona sin ello.
 
 ![Cat's Eye en uso](assets/demo-es.webp)

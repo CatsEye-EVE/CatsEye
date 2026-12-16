@@ -630,22 +630,33 @@
      use them in a picture (no CORS, offline) the picture is drawn without them. -> Promise of a canvas */
   var CARD = { w: 1200, h: 675, pad: 48, bg: '#101112', bg2: '#17181a', line: '#2c2d30', text: '#e4e2de', muted: '#a09d97',
     s0: '#6ea8dc', s1: '#e0675c', s1t: '#e47b70' };
+  // Shared by exported reports and the replay. Keep the browser's normal HTTP cache.
+  function loadImage(path, ImageCtor, signal) {
+    return new Promise(function (ok) {
+      if (signal && signal.aborted) return ok(null);
+      var im = new (ImageCtor || root.Image)(), timer = setTimeout(cancel, 6000);
+      function finish(value) {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', cancel);
+        im.onload = im.onerror = null;
+        ok(value);
+      }
+      function cancel() { finish(null); im.removeAttribute('src'); }
+      im.crossOrigin = 'anonymous';
+      im.decoding = 'async';
+      im.onload = function () { finish(im); };
+      im.onerror = function () { finish(null); };
+      if (signal) signal.addEventListener('abort', cancel);
+      im.src = IMG + path;
+    });
+  }
   function picture(doc, a, r, o) {
     var font = o.font || 'system-ui, sans-serif';
-    function load(path) {
-      return new Promise(function (ok) {
-        var im = new (o.Image || root.Image)(), t = setTimeout(function () { ok(null); }, 6000);
-        im.crossOrigin = 'anonymous';
-        im.onload = function () { clearTimeout(t); ok(im); };
-        im.onerror = function () { clearTimeout(t); ok(null); };
-        im.src = IMG + path;
-      });
-    }
     var want = {}, cols = [0, 1].map(function (k) { return r.sides[k].tiles.slice(0, PIC_TILES); });
     cols.forEach(function (l) { l.forEach(function (x) { if (x.ship) want['types/' + (+x.ship) + '/icon?size=64'] = 1; }); });
     [0, 1].forEach(function (k) { var g = r.sides[k].groups[0]; if (g && (g.al || g.co)) want[logoPath(g)] = 1; });
     var keys = Object.keys(want);
-    return Promise.all(keys.map(load)).then(function (ims) {
+    return Promise.all(keys.map(function (key) { return loadImage(key, o.Image); })).then(function (ims) {
       var got = {};
       keys.forEach(function (k, i) { got[k] = ims[i]; });
       var c = draw(got);
@@ -817,7 +828,7 @@
 
   var WCPvpReport = { range: range, zkUrl: zkUrl, where: where, merge: merge, norm: norm, collect: collect, sides: sides, build: build, lines: lines,
     report: report, scenes: scenes, damage: damage, logDetail: logDetail, play: play, isPod: isPod,
-    shareIds: shareIds, shareHash: shareHash, readShare: readShare, shareText: shareText, picture: picture, durText: durText, summary: summary };
+    shareIds: shareIds, shareHash: shareHash, readShare: readShare, shareText: shareText, picture: picture, loadImage: loadImage, durText: durText, summary: summary };
   if (typeof module === 'object' && module.exports) module.exports = WCPvpReport;
   else root.WCPvpReport = WCPvpReport;
 })(typeof window !== 'undefined' ? window : this);

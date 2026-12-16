@@ -23,6 +23,7 @@ on:
       - 'tools/coal_verite.py'
       - 'tools/build_heat.py'
       - 'tools/pull_notice.py'
+      - 'tools/release-notice.js'
       - 'tools/guide_pages.js'
       - 'tools/feature_pages.js'
       - 'tools/check_site.py'
@@ -141,12 +142,18 @@ jobs:
         run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
       - name: Notices and banners from the notice repository (the committed copy stays when it fails)
         run: python3 tools/pull_notice.py || echo "notices kept from the repository"
+      - name: Identify the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --max-time 30 -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/CatsEye-EVE/CatsEye/releases/latest -o "$RUNNER_TEMP/release.json"
       - name: Site
         run: |
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
           cp -r map.html guide.html about.html app data assets _site/
+          node tools/release-notice.js _site/data "$RUNNER_TEMP/release.json"
           # the streamer kit as one download for the about page (built here, not kept in the repository)
           (cd _site/assets/brand && python3 -m zipfile -c cats-eye-streamer-kit.zip streamer-kit/)
           # minify the page scripts in place before the content tags are computed, so a tag matches the file served

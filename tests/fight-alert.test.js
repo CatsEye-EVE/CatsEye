@@ -54,7 +54,7 @@ test('map fight plates use the tickers in place of A and B', () => {
   assert.match(fn('warRows'), /cells: \[teamTick\(b, n\) \? '\[' \+ teamTick\(b, n\) \+ '\]' : team\(n\)/);
 });
 
-test('closing a plate consumes the tap, leaving its body and the uncovered map selectable', () => {
+test('folding a plate consumes the tap, leaving its body and the uncovered map selectable', () => {
   const events = {}, selected = [], fight = {};
   const canvas = {
     addEventListener(type, callback) { events[type] = callback; },
@@ -65,7 +65,7 @@ test('closing a plate consumes the tap, leaving its body and the uncovered map s
     const pointers = new Map(), local = e => e, pick = () => 37;
     const closeMenu = () => {}, setSheet = () => {}, openLivePop = () => {}, liveFightAt = () => false;
     let downAt, pressTimer, pinch, drawPtr, drawReady;
-    function draw() { if (plates[0].fight.dismissed) plates.length = 0; }
+    function draw() { plates[0].r = plates[0].fight.folded ? [100,46,124,70] : [10,10,190,70]; }
     ${fn('plateAt')}
     ${fn('bindCanvas')}
     bindCanvas();
@@ -80,21 +80,38 @@ test('closing a plate consumes the tap, leaving its body and the uncovered map s
   tap(178, 52);
   assert.deepEqual(selected, [36]);
   tap(178, 22);
-  assert.strictEqual(fight.dismissed, true);
+  assert.strictEqual(fight.folded, true);
   assert.deepEqual(selected, [36]);
   tap(60, 42);
   assert.deepEqual(selected, [36, 37]);
+  tap(112, 58);
+  assert.strictEqual(fight.folded, false);
+  tap(60, 42);
+  assert.deepEqual(selected, [36, 37, 36]);
 });
 
-test('dismissal follows a fight through backfill and fresh kills, then expires', () => {
-  const keep = new Function(fn('keepDismissed') + '\nreturn keepDismissed;')();
+test('folding follows a fight through backfill and fresh kills, then expires', () => {
+  const keep = new Function(fn('keepFolded') + '\nreturn keepFolded;')();
   const fight = (...ids) => ({ sys: 36, ids, active: true });
-  const previous = { ...fight(2, 3), dismissed: true };
+  const previous = { ...fight(2, 3), folded: true };
   const refreshed = fight(1, 2, 3, 4), next = fight(5, 6);
   keep([previous], [refreshed, next]);
-  assert.strictEqual(refreshed.dismissed, true);
-  assert.ok(!next.dismissed);
+  assert.strictEqual(refreshed.folded, true);
+  assert.ok(!next.folded);
   const ended = { ...fight(1, 2, 3, 4), active: false };
   keep([refreshed], [ended]);
-  assert.ok(!ended.dismissed);
+  assert.ok(!ended.folded);
+});
+
+test('the visible toggle controls the refreshed fight before the next paint', () => {
+  const keep = new Function(fn('keepFolded') + '\nreturn keepFolded;')();
+  for (const folded of [true, false]) {
+    const old = { active: true, ids: [1, 2], folded };
+    const plate = { fight: old };
+    const fresh = { active: true, ids: [1, 2, 3] };
+    keep([old], [fresh], [plate]);
+    assert.equal(plate.fight, fresh);
+    plate.fight.folded = !plate.fight.folded;
+    assert.equal(fresh.folded, !folded);
+  }
 });

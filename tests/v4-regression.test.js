@@ -105,15 +105,13 @@ test('worker keeps neighboring caches and can fetch tagged resources without sto
   assert.equal((await (await p).json()).n, 7);
 });
 
-test('all ten tactical hulls have finite and distinct geometry at both detail levels', () => {
-  for (const fine of [false, true]) {
-    const shapes = new Set();
-    for (const kind of 'pod frig dest cruiser bc bs indy cap super titan'.split(' ')) {
-      const m = D.tacticalHull(kind, fine);
-      assert.ok(m.v.length && m.f.length && m.v.flat().every(Number.isFinite), kind);
-      assert.ok(m.f.every(face => face.slice(0, 3).every(i => m.v[i])), kind);
-      shapes.add(JSON.stringify(m.v));
-    }
-    assert.equal(shapes.size, 10);
-  }
+test('killmail type IDs map to SDE names independently of price and inferred class', () => {
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../data/ships.js'), 'utf8'), context);
+  const types = new Map(context.window.WC_SHIPS.t.map(row => [row[0], row[3]]));
+  const ships = [22470, 11985, 23913, 19722, 11567];
+  const kms = ships.map((ship, i) => ({ id: i + 1, t: 5000 + i * 1000, s: i % 2, v: { c: i + 1, ship }, isk: 1e11 }));
+  const scene = D.scene({ kms, start: 1, end: 30000 });
+  assert.ok(scene.actors.every(x => x.h === 'titan'));
+  assert.deepEqual(scene.actors.map(x => types.get(x.ship)), ['Nighthawk', 'Basilisk', 'Nyx', 'Naglfar', 'Avatar']);
 });

@@ -227,17 +227,27 @@
   /* The game's corner mark on a ship icon (Tech II, faction and the rest), so a Drake Navy Issue doesn't read as a Drake.
      Which ships carry which mark comes from data/ships.js "m" (SDE metaGroupID); nothing loads until the ships are in. */
   var META = { 2: 't2', 14: 't3', 4: 'fac', 3: 'story', 5: 'off', 6: 'dead' }, META_G = { 2: 'II', 14: 'III' };
-  var metaD = null, metaIx = null, grpD = null, grpIx = null;
+  var navyIx = {}, metaD = null, metaIx = null, grpD = null, grpIx = null;
   function metaOf(type) {
     var D = root.WC_SHIPS;
     if (!D || !D.m) return 0;
-    if (metaD !== D) { metaD = D; metaIx = {}; Object.keys(D.m).forEach(function (k) { D.m[k].forEach(function (id) { metaIx[id] = +k; }); }); }
+    if (metaD !== D) {
+      metaD = D; metaIx = {}; navyIx = {};
+      Object.keys(D.m).forEach(function (k) { D.m[k].forEach(function (id) { metaIx[id] = +k; }); });
+      // SDE metaGroup 4 also contains pirate and special-edition hulls.
+      // Use the canonical English SDE name, independent of the UI language.
+      (D.t || []).forEach(function (r) {
+        if (metaIx[r[0]] === 4 && (/(?: Navy| Fleet) Issue$/.test(r[3]) ||
+          /^(Caldari Navy Hookbill|Imperial Navy Slicer|Federation Navy Comet|Republic Fleet Firetail)$/.test(r[3]))) navyIx[r[0]] = true;
+      });
+    }
     return metaIx[+type] || 0;
   }
+  function isNavy(type) { return metaOf(type) === 4 && !!navyIx[+type]; }
   function metaTag(type, size) {
-    var m = META[metaOf(type)];
+    var m = isNavy(type) ? 'navy' : META[metaOf(type)];
     if (!m) return '';
-    var g = size >= 24 ? META_G[metaOf(type)] || '' : '';
+    var g = size >= 24 ? (m === 'navy' ? 'N' : META_G[metaOf(type)] || '') : '';
     var lang = api && api.t ? api.t : null, tip = lang ? lang('meta.' + m) : '';
     return '<i class="mt mt-' + m + '"' + (g ? ' data-g="' + g + '" style="font-size:' + Math.max(7, Math.round(size * 0.17)) + 'px"' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '></i>';
   }
@@ -430,6 +440,6 @@
 
   root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, parse: parse, summarize: summarize, distKm: distKm,
     pack: pack, unpack: unpack, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
-    metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
+    isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
 })(typeof window !== 'undefined' ? window : globalThis);

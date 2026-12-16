@@ -5,7 +5,7 @@
    ending with the same request to share the map and send feedback (notice.ask). The panel folds into a tab in the
    same corner and opens again from it (wcmap:noticeOpen); folded notices stay folded on this device
    (wcmap:noticeClosed) until a notice with a new id arrives. Under the notices, the patch notes of every version
-   (data/patches.json) open one version at a time; the file is read the first time that list is opened.
+   (data/patches.json) open one version at a time; the published list is shared with the release notice.
    Below them a logged-in character can send a bug report or feedback (notice.rep): the text, its kind, the character
    name and id, version, page language, web or desktop and the browser go to Web3Forms (api.web3forms.com), which mails
    them to MAIL. Without an access key, or when the send fails, the same text opens in the mail app instead. One report
@@ -70,6 +70,56 @@
     return !!p && /^\d+\.\d+\.\d+$/.test(p.v) && /^\d{4}-\d\d-\d\d$/.test(p.date) &&
       (p.url == null || /^https:\/\/[^\s"'<>\\]+$/i.test(p.url)) && !!noticeLang({ text: p.text }, lang);
   }
+  var heads = { ko: '지난 주요 업데이트 이후', en: 'Since the last major release', ru: 'После прошлого крупного обновления',
+    ja: '前回の大型アップデート以降', de: 'Seit dem letzten großen Update', es: 'Desde la última versión principal', fr: 'Depuis la dernière version majeure' };
+  function releaseNotice(doc) {
+    var rows = doc && doc.patches, p = Array.isArray(rows) && rows[0];
+    if (!p || p.v !== doc.published || !patchOk(p, 'en') ||
+        p.url !== 'https://github.com/CatsEye-EVE/CatsEye/releases/tag/v' + p.v) throw Error('Unverified release');
+    // The published row must be the newest visible version, even if the input was misordered.
+    if (rows.slice(1).some(function (r) {
+      return !r || !/^\d+\.\d+\.\d+$/.test(r.v) || r.v.localeCompare(p.v, 'en', { numeric: true }) >= 0;
+    })) throw Error('Unpublished or duplicate version in history');
+    var n = { id: 'patch-' + p.v, title: {}, text: {}, url: p.url }, refs = [];
+    if (p.recap !== undefined) {
+      if (!/^[1-9]\d*\.0\.0$/.test(p.v) || !Array.isArray(p.recap) || p.recap.length < 3 ||
+          p.recap.length > 5 || new Set(p.recap).size !== p.recap.length) throw Error('Invalid major recap');
+      refs = p.recap.map(function (v) {
+        var r = rows.find(function (x) { return x.v === v; });
+        if (!r || !/^\d+\.\d+\.\d+$/.test(v) || +v.split('.')[0] !== +p.v.split('.')[0] - 1 ||
+            /\.0\.0$/.test(v)) throw Error('Invalid recap source');
+        return r;
+      });
+    }
+    if (typeof p.text !== 'object' || [p].concat(refs).some(function (r) { return typeof r.title !== 'object'; })) throw Error('Missing translation map');
+    Object.keys(heads).forEach(function (l) {
+      var titles = [p].concat(refs).map(function (r) { return textIn(r.title, l).trim(); });
+      if (titles.indexOf('') >= 0 || new Set(titles).size !== titles.length || !textIn(p.text, l).trim()) throw Error('Invalid translation ' + l);
+      n.title[l] = "Cat's Eye " + p.v + ' · ' + titles[0];
+      n.text[l] = p.text[l] + (refs.length ? '\n\n' + heads[l] + '\n• ' + titles.slice(1).join('\n• ') : '');
+    });
+    return n;
+  }
+  function mergeNotices(rows, release) {
+    var normal = (Array.isArray(rows) ? rows : []).filter(function (n) { return n && !/^patch-/i.test(n.id); });
+    return release ? [release].concat(normal) : normal;
+  }
+  var release = null;
+  function refreshPatches() {
+    if (patchReq) return patchReq;
+    patchReq = window.WCNet.fetch(siteBase() + 'data/patches.json', { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        var next = releaseNotice(j);
+        if (JSON.stringify(j.patches) === JSON.stringify(patches)) return;
+        patches = j.patches;
+        release = next;
+        data.notices = mergeNotices(data.notices, release);
+        pickAll();
+      }).finally(function () { patchReq = null; });
+    return patchReq;
+  }
+
   function repKey(r) {
     var k = r && r.key;
     return typeof k === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k) ? k : '';
@@ -227,7 +277,7 @@
         : o.load('noticeOpen', false) !== true && !next.some(function (n) { return closed.indexOf(noticeId(n)) < 0; });
       s.picked = true;
       var key = kind === 'promo' ? function (b) { return b.img + '|' + (b.url || '') + '|' + (b.channel || ''); } : noticeId;
-      if (next.map(key).join('\n') === s.list.map(key).join('\n')) { s.render(); return; }
+      if (next.map(key).join('\n') === s.list.map(key).join('\n')) { s.list = next; s.render(); return; }
       s.list = next;
       s.cur = kind === 'promo' && next.length ? Math.floor(Math.random() * next.length) : 0;
       s.render();
@@ -298,9 +348,7 @@
     function loadLog() {
       if (patches) { paintLog(); return; }
       paintLog();
-      if (!patchReq) patchReq = window.WCNet.fetch(siteBase() + 'data/patches.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then(function (j) { patches = j && Array.isArray(j.patches) ? j.patches : []; }, function () { patchReq = null; throw 0; });
-      patchReq.then(paintLog, function () { paintLog(true); });
+      refreshPatches().then(paintLog, function () { paintLog(true); });
     }
     function paintLog(failed) {
       var box = s.log.lastChild;
@@ -383,6 +431,7 @@
   // notices edited in the admin window reach open pages within RECHECK; unchanged lists keep the rotation
   function fetchList() {
     listAt = Date.now();
+    refreshPatches().catch(function () { /* retain the last verified in-memory release */ });
     var list = srcs();
     function from(i) {   // the first address that answers with JSON, in order
       return window.WCNet.fetch(list[i], { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
@@ -391,11 +440,11 @@
     }
     return from(0)
       .then(function (got) {
-        if (got[0] === listText) return;
+        if (got[0] === listText && listBase === baseOf(got[1])) return;
         var j = JSON.parse(got[0]);
         listText = got[0]; listBase = baseOf(got[1]);
         data.items = j && Array.isArray(j.items) ? j.items : [];
-        data.notices = j && Array.isArray(j.notices) ? j.notices : [];
+        data.notices = mergeNotices(j && j.notices, release);
         data.report = j && j.report && typeof j.report === 'object' ? j.report : null;
         pickAll();
       }).catch(function () { /* keep what is shown */ });
@@ -426,6 +475,6 @@
   function setLang() { if (o && strips.length) pickAll(); }
   function report(k) { return strips.some(function (x) { return x.report && x.report(k); }); }
 
-  root.WCPromo = { init: init, setLang: setLang, report: report, usable: usable, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
+  root.WCPromo = { releaseNotice: releaseNotice, mergeNotices: mergeNotices, init: init, setLang: setLang, report: report, usable: usable, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCPromo;
 })(typeof window !== 'undefined' ? window : globalThis);

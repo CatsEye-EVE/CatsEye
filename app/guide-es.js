@@ -6,6 +6,7 @@
     { id: 'start', h: 'Primeros pasos',
       p: ['Cat\'s Eye existe como página web sin instalación y como app de escritorio para Windows, macOS y Linux que lee 90 días de killmails en tu propio PC. Las dos se ven igual.'],
       list: [
+        "En la primera visita verás la presentación. Abre el mapa desde allí. Tras la primera sincronización, la aplicación reutiliza los totales diarios de bajas y vuelve a descargar los días que faltan.",
         "Las cuatro pestañas abren mapa, mercado, cadena y utilidades. En pantallas anchas, los modos y las capas están a la izquierda.",
         "Pulsa la hora de actualización para ver el estado de EVE. Tras 35 segundos, el icono de persona muestra las sesiones de los últimos 75 segundos. ≈ indica conexión parcial o muestreo. Pulsa el icono para excluirte.",
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
@@ -57,7 +58,7 @@
         'Al abrir un combate se ven el daño hecho y recibido, la DPS media y máxima, el mayor impacto y el porcentaje de aciertos. En la línea de tiempo el daño hecho va sobre la línea y el recibido debajo, 5 segundos por barra.',
         '<b>Rivales</b> muestra piloto, ticker y nave, el daño en ambos sentidos y el scram, disruptor, jam, neut o nos entre ambos. <b>Mis armas</b> da la calidad de impacto de Destruye a Roza y los fallos; <b>Armas contra mí</b>, lo que te dio.',
         'La reparación remota recibida y dada sale por escudo, blindaje y casco. <b>Ver en el mapa</b> abre el sistema, y el enlace de zKillboard muestra las muertes allí en esa hora.',
-        "Abre <b>Repetición 3D</b> en el informe. Doble clic para seguir una nave, arrastra para girar y usa la rueda para ampliar. Modelos por clase y rutas ilustrativas. Se cargan imágenes clásicas para ocho tipos como máximo."
+        "Abre <b>Repetición 3D</b> en el informe. Doble clic para seguir una nave, arrastra para girar y usa la rueda para ampliar. Cada nave usa por defecto una imagen 2D oficial de CCP con ángulo fijo. Si falta la imagen, aparece un marcador con nombre. Las trayectorias son estimadas. Se cargan imágenes clásicas para ocho tipos como máximo."
       ],
       tip: 'Los archivos se leen solo en tu dispositivo. No se sube ni se guarda nada, y al cerrar la página se olvidan. Sirven los registros de los clientes en los siete idiomas.' },
     { id: 'dscan', h: 'Intel de D-scan',

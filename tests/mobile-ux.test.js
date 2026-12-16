@@ -140,3 +140,24 @@ test('map: the crosshair button says what it is, and a press says what it now do
   assert.match(css, /\.zoom \.zme-tip \{ position: absolute; left: calc\(100% \+ 8px\)/);
   assert.match(read('app/i18n.js'), /'zme\.lbl': \['내 위치', 'Me'/);
 });
+
+test('wallet custom range includes both local dates and excludes the following midnight', () => {
+  const {wlStats,wlDate}=fns(['wlStats','wlDate']);
+  const rows=[8,9,10,11].map((d,i)=>({at:new Date(2026,2,d,0,0).getTime(),type:i===1?34:35,buy:true,qty:1,price:10}));
+  const s=wlStats(rows,30,day(2026,2,12),'2026-03-09','2026-03-10');
+  assert.equal(s.day.length,2);assert.equal(s.list.length,2);assert.equal(s.tot.b,20);
+  assert.equal(wlDate(s.day[0].at),'2026-03-09');
+  assert.equal(wlStats(rows.filter(t=>t.type===34),30,day(2026,2,12),'2026-03-09','2026-03-09').list.length,1);
+  assert.match(mkt,/data-act="wlPick"/);
+});
+
+test('Compact UI keeps visibility and canvas coordinates independent of density', () => {
+  const src = require('fs').readFileSync(require.resolve('../app/map.js'), 'utf8');
+  const css = require('fs').readFileSync(require.resolve('../app/map.css'), 'utf8');
+  assert.match(src, /setDense\(load\('dense', false\) === true\)/);
+  const action = src.slice(src.indexOf("if (e.target.closest('#denseUi'))"), src.indexOf('if (pr) { setPreset'));
+  assert.match(action, /save\('dense', dense\)/);
+  assert.doesNotMatch(action, /uiOff|hideUi|setPreset/);
+  assert.match(css, /\.side-grip::after/);
+  assert.doesNotMatch(css.slice(css.indexOf('html.ui-dense')), /zoom:|scale\(/);
+});

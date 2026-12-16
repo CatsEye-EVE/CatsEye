@@ -15,6 +15,8 @@ Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le naviga
 | **[Ouvrir la carte](https://catseye-eve.github.io/CatsEye/)** | **[Télécharger la dernière version](../../releases/latest)** |
 | Rien à installer. Les chiffres des killmails sont recalculés toutes les 3 heures. | Windows 10/11, macOS 13+ et Linux x64. Lit 90 jours de killmails sur votre PC et s’ouvre hors ligne. |
 
+À la première visite, la page de présentation vous permet d’ouvrir la carte. Après la première synchronisation, l’application réutilise les bilans journaliers de killmails et récupère les jours manquants.
+
 La connexion est facultative : tout sauf Mes biens marche sans elle.
 
 ![Cat's Eye en action](assets/demo-fr.webp)

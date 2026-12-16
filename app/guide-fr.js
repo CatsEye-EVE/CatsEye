@@ -6,6 +6,7 @@
     { id: 'start', h: 'Premiers pas',
       p: ['Cat\'s Eye existe en page web sans installation et en app de bureau pour Windows, macOS et Linux qui lit 90 jours de killmails sur votre PC. Les deux se ressemblent.'],
       list: [
+        "À la première visite, la page de présentation vous permet d’ouvrir la carte. Après la première synchronisation, l’application réutilise les bilans journaliers de killmails et récupère les jours manquants.",
         "Les onglets donnent accès à la carte, au marché, à la chaîne et aux outils. Sur écran large, les modes et calques se trouvent à gauche.",
         "Cliquez sur la date des données pour voir l’état d’EVE. Après 35 secondes, l’icône de personne indique les sessions des 75 dernières secondes. ≈ indique une connexion partielle ou un échantillonnage. Cliquez pour vous exclure.",
         '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
@@ -57,7 +58,7 @@
         'Un combat ouvert donne les dégâts infligés et subis, le DPS moyen et maximal, le plus gros coup et le taux de réussite. Sur la chronologie, les dégâts infligés sont au-dessus de la ligne et les dégâts subis en dessous, 5 secondes par barre.',
         '<b>Adversaires</b> liste pilote, ticker et vaisseau, les dégâts dans les deux sens et le scram, disrupt, jam, neut ou nos de part et d’autre. <b>Mes armes</b> donne la qualité des coups de Détruit à Égratigne et les ratés ; <b>Armes contre moi</b>, ce qui vous a touché.',
         'Les réparations à distance reçues et données sont réparties entre boucliers, blindage et coque. <b>Voir sur la carte</b> ouvre le système, et le lien zKillboard montre les kills de ce système à cette heure.',
-        "Dans le <b>replay 3D</b> du rapport, double-cliquez pour suivre un vaisseau. Faites glisser pour pivoter et utilisez la molette pour zoomer. Modèles par classe et trajectoires indicatives. Les images classiques couvrent jusqu’à huit types."
+        "Dans le <b>replay 3D</b> du rapport, double-cliquez pour suivre un vaisseau. Faites glisser pour pivoter et utilisez la molette pour zoomer. Par défaut, chaque vaisseau utilise un rendu 2D officiel de CCP à angle fixe. Un repère nommé remplace toute image indisponible. Les trajectoires sont estimées. Les images classiques couvrent jusqu’à huit types."
       ],
       tip: 'Les fichiers sont lus sur votre appareil seulement. Rien n’est envoyé ni enregistré, et fermer la page les oublie. Les journaux des clients dans les sept langues marchent.' },
     { id: 'dscan', h: 'Intel D-scan',

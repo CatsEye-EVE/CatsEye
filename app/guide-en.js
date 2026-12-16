@@ -6,6 +6,7 @@
     { id: 'start', h: 'Getting started',
       p: ['Cat\'s Eye comes as a web page that needs no install and as a desktop app for Windows, macOS and Linux that reads 90 days of killmails on your own PC. Both look the same.'],
       list: [
+        "Your first visit to the website opens About. Choose Open the map to get started. After the first sync, the desktop app reuses daily killmail totals and retries missing days.",
         "Use the four tabs for Map, Market, Chain and Utility. On wide screens map modes and layers are on the left.",
         "Click the data age for EVE status. The person icon shows sessions seen over 75 seconds after 35 seconds of collection. ≈ means partial coverage or sampling. Click to opt out.",
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
@@ -57,7 +58,7 @@
         'Open a fight for damage dealt and taken, average and peak DPS, the biggest hit and the hit rate. The timeline puts damage dealt above the line and damage taken below, 5 seconds per bar.',
         '<b>Opponents</b> lists each pilot with ticker and ship, damage both ways, and any scram, point, jam, neut or nos between you. <b>My weapons</b> shows hit quality from Wrecks to Grazes and the misses; <b>Weapons on me</b> shows what hit you.',
         'Remote repairs received and given are split into shield, armor and hull. <b>Show on map</b> opens the system, and the zKillboard link lists the kills there in that hour.',
-        "Open <b>3D replay</b> in a fight report. Double-click to follow a ship, drag to orbit and scroll to zoom. Class models and flight paths are illustrative. Classic hull images load on demand for up to eight types."
+        "Open <b>3D replay</b> in a fight report. Double-click to follow a ship, drag to orbit and scroll to zoom. Ships use fixed-angle 2D renders from CCP by default. A labeled marker replaces an unavailable image. Flight paths are estimated. Classic hull images load on demand for up to eight types."
       ],
       tip: 'The files are read on your device only. Nothing is uploaded or saved, and closing the page forgets them. Logs from all seven client languages work.' },
     { id: 'dscan', h: 'D-scan intel',

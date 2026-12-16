@@ -6,6 +6,7 @@
     { id: 'start', h: 'Erste Schritte',
       p: ['Cat\'s Eye gibt es als Webseite ohne Installation und als Desktop-App für Windows, macOS und Linux, die 90 Tage Killmails auf dem eigenen PC liest. Beide sehen gleich aus.'],
       list: [
+        "Beim ersten Webbesuch öffnet sich die Infoseite. Von dort aus kannst du die Karte öffnen. Nach der ersten Synchronisierung verwendet die Desktop-App die Killmail-Tageswerte erneut und lädt fehlende Tage nach.",
         "Oben wechseln Sie zwischen Karte, Markt, Kette und Werkzeugen. Auf breiten Bildschirmen finden Sie Kartenmodi und Ebenen links.",
         "Ein Klick auf den Datenstand zeigt den EVE-Status. Das Personensymbol zählt nach 35 Sekunden die Sitzungen der letzten 75 Sekunden. ≈ bedeutet teilweise Verbindung oder Stichprobe. Ein Klick erlaubt die Abmeldung.",
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
@@ -57,7 +58,7 @@
         'Ein geöffneter Kampf zeigt ausgeteilten und erlittenen Schaden, durchschnittliche und höchste DPS, den größten Treffer und die Trefferquote. Die Zeitleiste zeigt ausgeteilten Schaden über der Linie und erlittenen darunter, 5 Sekunden pro Balken.',
         '<b>Gegner</b> listet Pilot, Ticker und Schiff, Schaden in beide Richtungen und Scram, Disruptor, Jam, Neut oder Nos zwischen beiden Seiten. <b>Meine Waffen</b> zeigt die Trefferqualität von Vernichtender Treffer bis Leichter Streifschuss und die Fehlschüsse, <b>Waffen auf mich</b> zeigt, was einen getroffen hat.',
         'Erhaltene und gegebene Fernreparatur steht getrennt nach Schilden, Panzerung und Rumpf. <b>Auf der Karte zeigen</b> öffnet das System, der zKillboard-Link zeigt die Kills dort in dieser Stunde.',
-        "In der <b>3D-Wiedergabe</b> des Kampfberichts folgt ein Doppelklick einem Schiff. Ziehen dreht die Kamera, das Mausrad zoomt. Klassenmodelle und Flugbahnen sind schematisch. Klassische Bilder sind für bis zu acht Typen verfügbar."
+        "In der <b>3D-Wiedergabe</b> des Kampfberichts folgt ein Doppelklick einem Schiff. Ziehen dreht die Kamera, das Mausrad zoomt. Standardmäßig erscheinen offizielle 2D-Bilder von CCP mit festem Blickwinkel. Bei fehlendem Bild erscheint eine beschriftete Markierung. Flugbahnen sind geschätzt. Klassische Bilder sind für bis zu acht Typen verfügbar."
       ],
       tip: 'Die Dateien werden nur auf dem eigenen Gerät gelesen. Nichts wird hochgeladen oder gespeichert, nach dem Schließen der Seite sind sie weg. Protokolle aller sieben Client-Sprachen funktionieren.' },
     { id: 'dscan', h: 'D-Scan-Intel',

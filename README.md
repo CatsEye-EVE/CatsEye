@@ -16,6 +16,8 @@ Cat's Eye is a free EVE Online map and route planner, in your browser or as a de
 | **[Open the map](https://catseye-eve.github.io/CatsEye/)** | **[Download the latest version](../../releases/latest)** |
 | Nothing to install. Killmail numbers are rebuilt every 3 hours. | Windows 10/11, macOS 13+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. |
 
+Your first visit to the website opens About. Choose Open the map to get started. After the first sync, the desktop app reuses daily killmail totals and retries missing days.
+
 No login needed: everything but My assets works without it.
 
 ![Cat's Eye in use](assets/demo.webp)

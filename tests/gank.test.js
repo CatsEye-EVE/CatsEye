@@ -193,3 +193,68 @@ test('gank ships: artillery picks the ammo for the weakest resist, Coercer shoot
   assert.notStrictEqual(rt.ammo, lookup('Republic Fleet EMP L'));
   assert.strictEqual(r.gankers.find((g) => g.key === 'cat').ammo, lookup('Void S'));
 });
+
+test('Pyfa Effect6658 on Marauders: all resonances, repair amount and cycle', () => {
+  for (const [ship, mod] of [['Paladin', 'Large Armor Repairer II'], ['Golem', 'X-Large Shield Booster II']]) {
+    const fit = (suffix) => G.calc(T, G.parseFit('[' + ship + ', test]\n' + mod + '\n' + suffix, lookup));
+    const off = fit('Bastion Module I /offline'), on = fit('Bastion Module I');
+    for (const l of ['s','a','h']) off.tank[l].res.forEach((v, i) => close(on.tank[l].res[i], v * 0.7));
+    const a = on.repairs[0], b = off.repairs[0];
+    close(a.hp, b.hp * 1.6);
+    close(a.cycle, b.cycle * 0.8);
+    close(a.hp / a.cycle, b.hp / b.cycle * 2);
+    assert.deepEqual(fit('').tank, off.tank);
+    assert.deepEqual(fit('Bastion Module I\nBastion Module I').tank, on.tank);
+  }
+  assert.deepEqual(tankOf('[Catalyst, fit]\nBastion Module I'), tankOf('[Catalyst, fit]'));
+});
+test('installed implants stay out of loot while packaged implants are cargo', () => {
+  const imp = 20358;
+  assert.equal(T.t.find(r => r[0] === imp)[2], 20);
+  const p = { ship: lookup('Paladin'), mods: [{type:imp}], cargo: [{type:imp, n:2}] };
+  const w = G.worth(p, () => 100, T);
+  assert.equal(w.mods,0);
+  assert.equal(w.cargo,200);
+});
+test('local cycles affect later volleys only and cannot overheal', () => {
+  const layer = hp => ({hp, res:[1,1,1,1]});
+  const c = { tank:{s:layer(10), a:layer(80), h:layer(10)}, repairs:[{layer:'a',hp:80,cycle:1000}] };
+  const gun = {cycle:1000,volley:[50,0,0,0]};
+  assert.equal(G.withRepairs(c,2,gun,1),2);
+  c.repairs[0].cycle = 1100;
+  assert.equal(G.withRepairs(c,2,gun,1),1);
+  assert.equal(G.withRepairs(c,2,gun,0),2);
+});
+
+test('all five published Bastion types apply their own dogma to a Marauder', () => {
+  const variants = [
+    [33400,'Bastion Module I',.7,1.6,.8,1.6,.8],
+    [93999,'Imperial Navy Bastion Module',.8,1.75,.7,1.6,.8],
+    [94010,'Caldari Navy Bastion Module',.8,1.6,.8,1.7,.75],
+    [94009,'Federation Navy Bastion Module',.7,1.55,.85,1.55,.85],
+    [94008,'Republic Fleet Bastion Module',.6,1.5,.9,1.5,.9]
+  ];
+  const fit = name => G.calc(T,G.parseFit('[Paladin, test]\nImperial Navy Large Armor Repairer\nCaldari Navy X-Large Shield Booster\n'+name,lookup));
+  const base = fit('');
+  for (const [id,name,res,armor,ac,shield,sc] of variants) {
+    assert.equal(lookup(name),id);
+    const active = fit(name);
+    assert.deepEqual(fit(name+' /offline').tank,base.tank);
+    assert.deepEqual(fit(name+'\nBastion Module I').repairs,active.repairs);
+    for (const l of ['s','a','h']) base.tank[l].res.forEach((v,i)=>close(active.tank[l].res[i],v*(l==='h'?.7:res)));
+    for (const [i,hp,cycle] of [[0,armor,ac],[1,shield,sc]]) {
+      close(active.repairs[i].hp,base.repairs[i].hp*hp);
+      close(active.repairs[i].cycle,base.repairs[i].cycle*cycle);
+      close(active.repairs[i].ehps,base.repairs[i].ehps*hp/cycle/res);
+    }
+  }
+});
+test('local repairs and membranes preserve faction and deadspace attributes', () => {
+  const fit = mod => G.calc(T,G.parseFit('[Paladin, test]\n'+mod,lookup));
+  for (const [mod,hp,ms] of [['Large Armor Repairer II',920,15000],['Imperial Navy Large Armor Repairer',1035,15000],['Core X-Type Large Armor Repairer',1288,15000],['X-Large Shield Booster II',690,5000],['Caldari Navy X-Large Shield Booster',630,4000],['Pith X-Type X-Large Shield Booster',924,4000]]) {
+    const r=fit(mod).repairs[0];
+    close(r.hp,hp*(r.layer==='a'?1.375:1));
+    close(r.cycle,ms*(r.layer==='a'?.75:1));
+  }
+  assert.ok(fit('Imperial Navy Multispectrum Energized Membrane').tank.a.res[0] < fit('Multispectrum Energized Membrane II').tank.a.res[0]);
+});

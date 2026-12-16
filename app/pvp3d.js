@@ -169,7 +169,7 @@
      seen well after the start warps in, one last seen long before the end (and alive) warps out. */
   var SPEED = { pod: 1.2, frig: 1.1, dest: 0.85, cruiser: 0.55, bc: 0.4, bs: 0.25, indy: 0.3, cap: 0.1, super: 0.07, titan: 0.06 };   // km/s
   var RANGE = { turret: 7, laser: 14, missile: 30, drone: 18, bomb: 3 };   // km, a typical engagement range per weapon
-  /* a ship type's group name (English) -> a hull class for its look, speed and size */
+  /* a ship type's group name (English) -> a hull class for speed and projected size */
   // the corner mark colours, as in map.css .mt-* (Tech II, Tech III, faction, storyline, officer, deadspace)
   var META_COL = { 2: '#d9821c', 14: '#a77b26', 4: '#3e9a3a', 3: '#2a6a3a', 5: '#8c46c2', 6: '#2f7fc4' };
   function hullClass(group) {
@@ -293,150 +293,33 @@
   var RINGS = [1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
   var KINDS = ['laser', 'turret', 'missile', 'drone', 'bomb', 'neut', 'scram', 'jam'];
 
-  // Original tactical silhouettes, in ship space (fore, up, starboard). Each station is
-  // [fore, half-beam, half-height, rise, offset]. Chamfered sections form closed solids.
-  // Palette slots: alloy, identification band, engine, graphite, canopy, ceramic, running light.
+  // Class affects projected size and flight only. Never infer artwork from it or ISK.
   var SCALES = { pod: .32, frig: .7, dest: .85, cruiser: 1, bc: 1.25, bs: 1.6, indy: 1.3, cap: 2.6, super: 3.1, titan: 3.8 };
-  function tacticalHull(kind, fine) {
-    var v = [], f = [], engines = [];
-    function skin(rows, mat, exhaust) {
-      var corners = fine ? [[-.64,1],[.64,1],[1,.52],[1,-.55],[.65,-1],[-.65,-1],[-1,-.55],[-1,.52]]
-        : [[-.65,1],[.65,1],[1,-.7],[-1,-.7]];
-      var n = corners.length, start = v.length;
-      rows.forEach(function (p, i) {
-        var at = v.length;
-        corners.forEach(function (q) { v.push([p[0], (p[3] || 0) + p[2] * q[1], (p[4] || 0) + p[1] * q[0]]); });
-        if (i) for (var j = 0; j < n; j++) {
-          var a = at + j, b = at + (j + 1) % n;
-          var c = Array.isArray(mat) ? mat[i - 1] : mat;
-          f.push([a - n, b - n, b, c], [a - n, b, a, c]);
+  // A replay owns its queue and decoded images. A failed type stays a marker until
+  // the next open. The kill card and all pilots of this type use the same Image.
+  function loadRenders(types, api, wake) {
+    var ids = Array.from(new Set(types)).filter(function (id) {
+      return Number.isSafeInteger(id) && id > 0 && api.isShip(id);
+    });
+    var images = new Map(), abort = new AbortController(), cursor = 0;
+    function next() {
+      if (abort.signal.aborted || cursor === ids.length) return;
+      var id = ids[cursor++];
+      function done(im) {
+        if (abort.signal.aborted) return;
+        if (im && im.naturalWidth && im.naturalHeight) {
+          images.set(id, im);
+          wake();
         }
-      });
-      var tail = v.length - n;
-      for (var j = 1; j < n - 1; j++) {
-        f.push([start, start + j, start + j + 1, 3], [tail, tail + j + 1, tail + j, exhaust ? 2 : 3]);
+        next();
       }
-      var end = rows[rows.length - 1];
-      if (exhaust) engines.push([end[0], end[3] || 0, end[4] || 0, Math.min(end[1], end[2])]);
+      api.loadImage('types/' + id + '/render?size=256', null, abort.signal).then(done, function () { done(null); });
     }
-    function rail(a, b, y, z, w, h, material) {
-      skin([[a,w*.73,h*.5,y,z],[a-(a-b)*.17,w,h,y,z],[b,w,h*.91,y,z]],material);
-    }
-    function pair(fn) { fn(-1); fn(1); }
-    function drive(x, y, z, w) {
-      skin([[x+.72,w*.65,w*.7,y+.05,z],[x+.32,w,w,y,z],[x+.12,w*.91,w*.9,y,z],[x,w*.67,w*.65,y,z]],[0,3,1],true);
-    }
-    if (kind === 'pod') {
-      skin([[.94,.08,.08],[.3,.49,.51],[-.1,.52,.54],[-.65,.39,.38],[-.9,.2,.2]],[4,5,0,1],true);
-    } else if (kind === 'frig') {
-      skin([[1.68,.032,.044],[.58,.22,.14],[-.12,.3,.23],[-.94,.17,.12]],[5,0,3],true);
-      pair(function (d) {
-        skin([[.76,.065,.03,0,.16*d],[-.49,.29,.105,0,.49*d],[-1.32,.085,.09,.26,1.06*d]],[0,1],true);
-      });
-    } else if (kind === 'dest') {
-      skin([[1.22,.13,.08],[.4,.29,.15],[-.67,.36,.24],[-1.52,.19,.115]],[1,0,3],true);
-      pair(function (d) {
-        skin([[1.98,.04,.049,.02,.37*d],[1.38,.105,.08,0,.4*d],[-.54,.18,.145,0,.42*d],[-1.13,.1,.095,.11,.52*d]],[5,0,1],true);
-      });
-    } else if (kind === 'indy') {
-      rail(1.73,-1.46,0,0,.24,.24,3);
-      for (var i = 0; i < 5; i++) rail(1.14-i*.49,.69-i*.49,-.025,0,.52,.45,i === 1 ? 1 : 0);
-      rail(1.66,1.07,.24,0,.44,.2,5);
-      pair(function (d) { drive(-1.79,.04,.26*d,.23); });
-    } else if (kind === 'cap') {
-      skin([[2.3,.29,.12],[1.48,.44,.34],[.32,.5,.38],[-1.92,.44,.35]],[5,0,3]);
-      pair(function (d) {
-        skin([[1.78,.09,.1,.07,.76*d],[1.12,.22,.23,.05,.67*d],[-1.46,.35,.35,0,.67*d],[-2.05,.23,.27,.08,.71*d]],[1,0,3],true);
-        drive(-2.27,-.08,.26*d,.24);
-      });
-      rail(.05,-.81,.55,-.12,.23,.34,0);
-      rail(-.34,-.87,.91,-.12,.18,.13,1);
-    } else if (kind === 'super') {
-      skin([[1.39,.22,.17],[.51,.85,.21],[-1.43,.91,.25],[-2.03,.64,.15]],[1,3,0],true);
-      pair(function (d) {
-        skin([[2.39,.12,.065,.16,.68*d],[1.57,.28,.17,.09,.72*d],[-.46,.52,.32,0,1.09*d],[-1.8,.29,.2,.11,1.36*d]],[5,0,1],true);
-        rail(1.3,-1.49,.22,.5*d,.13,.085,3);
-      });
-    } else if (kind === 'titan') {
-      skin([[2.95,.07,.085],[2.24,.51,.42],[.82,.34,.37],[-1.03,.55,.49],[-2.3,.68,.48],[-2.78,.37,.31]],[5,1,3,0,3],true);
-      pair(function (d) {
-        skin([[2.48,.09,.08,0,1.07*d],[2.14,.22,.27,0,.8*d],[1.59,.19,.26,0,.37*d]],[1,5]);
-        skin([[.77,.08,.08,.12,.36*d],[-1.12,.27,.35,.07,.61*d],[-2.54,.2,.24,.12,.75*d]],[0,1],true);
-      });
-      for (var k = 0; k < 4; k++) rail(1.3-k*.53,.99-k*.53,0,0,.49+k*.046,.49+k*.036,k === 0 ? 1 : 0);
-    } else {
-      var heavy = kind === 'bs', command = kind === 'bc';
-      var w = heavy ? .68 : command ? .53 : .39;
-      skin([[2.05,.09,.08,.1],[1.59,w*.57,.19,.08],[.53,w,.29],[.12,w*.81,.25],[-1.18,w,.32],[-1.73,w*.67,.22]],[5,0,1,0,3],true);
-      pair(function (d) {
-        var z = d * w;
-        if (heavy) skin([[1.66,.092,.16,.03,z*.63],[.86,.28,.33,0,z],[-.92,.38,.37,0,z],[-1.74,.21,.22,-.1,z*.92]],[5,0,3],true);
-        else if (command) skin([[1.05,.05,.11,.03,z],[.47,.19,.2,.1,z],[-.84,.29,.21,.19,z*1.64],[-1.52,.12,.14,.3,z*1.8]],[5,1,0],true);
-        else skin([[1.06,.061,.054,.01,z*.69],[.01,.2,.16,-.04,z*1.28],[-1.32,.15,.14,.02,z*1.68]],[1,0],true);
-        if (fine) {
-          drive(-1.91,-.015,z*.54,.14);
-          rail(1.41,-.7,.21,z*.65,.067,.052,5);
-          rail(-.21,-1.21,-.21,z*.67,.083,.08,3);
-        }
-      });
-    }
-    if (fine && kind !== 'pod') {
-      // Split the silhouette with radiators, lift booms, cargo trusses and recessed hangar decks.
-      if (kind === 'cap' || kind === 'bs' || kind === 'super') pair(function (d) {
-        var s = kind === 'super' ? 1.04 : .68;
-        var h = kind === 'super' ? .29 : .35;
-        rail(.85,-1.42,h,s*d,.126,.04,3);
-        rail(.71,-1.35,h+.041,(s-.104)*d,.018,.014,1);
-        for (var j=0;j<6;j++) {
-          rail(-.21-j*.164,-.33-j*.164,h+.048,(s+.046)*d,.085,.038,j===1?1:0);
-          rail(.56-j*.093,.51-j*.093,h+.046,s*d,.036,.008,6);
-        }
-        if (kind==='bs') {
-          rail(.97,-.7,.06,1.008*d,.092,.092,3);
-          skin([[.59,.055,.08,.12,1.06*d],[-.21,.09,.19,.24,1.15*d],[-.66,.052,.085,.52,1.26*d]],[0,1]);
-        } else if (kind==='cap') {
-          rail(1.29,.41,.405,.27*d,.085,.09,5);
-          rail(-.19,-.52,.81,-.08+d*.115,.045,.15,3);
-        } else {
-          rail(1.84,-.55,.25,.73*d,.11,.067,5);
-          rail(.81,-.89,.32,1.26*d,.04,.019,1);
-        }
-      });
-      if (kind==='indy') pair(function (d) {
-        rail(1.15,-1.4,.26,.52*d,.06,.05,3);
-        rail(1.15,-1.4,-.18,.52*d,.06,.047,5);
-      });
-      if (kind==='titan') pair(function (d) {
-        skin([[1.61,.06,.035,.21,.17*d],[.71,.16,.12,.38,.44*d],[-1.36,.17,.2,.57,.63*d],[-2.32,.071,.115,.84,.84*d]],[5,3,1],true);
-        rail(-.22,-2.2,.36,.81*d,.088,.04,0);
-        for (var j=0;j<5;j++) rail(-.82-j*.24,-.98-j*.24,.39,.81*d,.05,.022,6);
-      });
-      if (kind==='cruiser') {
-        rail(.05,-.62,.16,.54,.12,.12,3);
-        rail(-.11,-.53,.34,.54,.07,.11,5);
-      }
-      if (kind==='bc') pair(function (d) {
-        rail(1.02,-.34,.24,.56*d,.082,.056,3);
-        rail(.59,-.46,.29,.56*d,.036,.027,5);
-      });
-      var y = kind === 'frig' ? .18 : kind === 'dest' ? .16 : kind === 'indy' ? .43 : kind === 'titan' ? .59 : kind === 'cap' ? .34 : .28;
-      var beam = kind === 'frig' || kind === 'dest' ? .12 : .22;
-      rail(.53,-.92,y,0,beam,.09,3);
-      skin([[.32,.048,.024,y+.1],[-.05,beam*.72,.085,y+.135],[-.42,beam*.8,.087,y+.137],[-.68,beam*.76,.028,y+.07]],[4,4,5]);
-      for (var j = 0; j < 5; j++) rail(-.74-j*.095,-.8-j*.095,y+.039,0,beam*(1-j*.08),.061, j === 0 ? 1 : 0);
-      pair(function (d) {
-        rail(.39,-.48,y+.076,d*beam*.92,.014,.024,1);
-        for (var j = 0; j < 4; j++) rail(.12-j*.13,.05-j*.13,y+.127,d*beam*.78,.012,.012,6);
-      });
-    }
-    return { v:v, f:f, s:SCALES[kind], engines:engines };
+    for (var i = 0; i < 6; i++) next();
+    return { ids: ids, images: images, close: function () { abort.abort(); images.clear(); } };
   }
-  var MESH = {}, DETAIL = {};
-  Object.keys(SCALES).forEach(function (k) { MESH[k] = tacticalHull(k, false); DETAIL[k] = tacticalHull(k, true); });
-  /* real hulls: a sprite sheet per ship type, drawn when the web site is built from CCP's own ship models
-     (tools/ships). The sheets are served by the web site only, never kept in the repository. A sheet holds
-     the ship seen from 24 sides (every 15°) at 5 heights (−60° to 60°), plus straight down and straight up;
-     until a sheet arrives, or for a type without one, the drawn hull stands in. */
+
+  // Optional, pre-existing multi-angle sheets. Missing cells use the same CCP render.
   var SHEETS = { base: null, index: null };
   function sheetBase() {
     var l = root.location;
@@ -447,7 +330,7 @@
     var base = SHEETS.base || (SHEETS.base = sheetBase());
     SHEETS.index = SHEETS.index || (root.WCNet ? root.WCNet.fetch(base + 'index.json') : root.fetch(base + 'index.json')).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     SHEETS.index.then(function (ix) {
-      if (!ix || !ix.types) { SHEETS.index = null; return; }
+      if (!ix || !ix.types || !Array.isArray(ix.pitch) || !ix.pitch.length || !(ix.size > 0 && ix.yaw > 0 && ix.focal > 0 && ix.dist > 0)) { SHEETS.index = null; return; }
       var ids = Array.from(new Set(types)).filter(function (id) { return id && ix.types[id]; }).slice(0, 8);
       function next() {
         if (!active() || !ids.length) return;
@@ -455,11 +338,18 @@
         images[id] = it;
         img.crossOrigin = 'anonymous';
         img.decoding = 'async';
-        img.onload = function () { it.ok = img.naturalWidth >= ix.size * ix.yaw; if (active()) { wake(); next(); } };
+        img.onload = function () { it.ok = img.naturalWidth >= ix.size * ix.yaw && img.naturalHeight >= ix.size * (ix.pitch.length + 1); if (active()) { wake(); next(); } };
         img.onerror = function () { delete images[id]; next(); };
         img.src = base + id + '.webp?v=' + encodeURIComponent(ix.build || '1');
       }
       next(); next();
+    });
+  }
+  function releaseSheets(images) {
+    Object.keys(images).forEach(function (id) {
+      var im = images[id].img;
+      im.onload = im.onerror = null;
+      im.removeAttribute('src');
     });
   }
   /* the cell to use for a ship seen from e (unit vector from the ship to the eye) with forward f, right r, up u,
@@ -485,65 +375,11 @@
     }
     return { v: v, f: f, s: 1 };
   })();
-  var STATION = DETAIL.indy;
   var LIGHT = unit([-0.45, 0.75, -0.5]);
   function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
   /* a: {t, esc, name(c), ship(type id), isk(v), clock(ms), dur(s)}; o: {where, start, secs, sides: [name, name]} */
-  // Local depth buffer per visible hull. Costs scale with projected pixels, independent of screen size.
-  // Geometry and lighting rotate continuously, including when looking straight down the longitudinal axis.
-  function plate(ctx, model, side, dead, forward, up, right, eye, scale, tile) {
-    var n = tile.width, pixels = tile.data, zbuf = tile.depth;
-    pixels.fill(0); zbuf.fill(0);
-    var team = SIDE_RGB[side], tint = [[155,174,191],team,[144,227,255],[54,73,92],[39,146,183],[221,226,223],[255,189,86]];
-    var vertices = model.v.map(function (v) {
-      var p = add(eye, add(mul(forward,v[0]), add(mul(up,v[1]),mul(right,v[2]))));
-      var inv = 1 / Math.max(.01,p[2]);
-      return { p:p, x:n*.5 + (p[0]*inv-eye[0]/eye[2])*scale, y:n*.5 - (p[1]*inv-eye[1]/eye[2])*scale, iz:inv };
-    });
-    model.f.forEach(function (tri) {
-      var A=vertices[tri[0]], B=vertices[tri[1]], C=vertices[tri[2]], material=tri[3];
-      var ax=A.x, ay=A.y, bx=B.x, by=B.y, cx=C.x, cy=C.y;
-      var area=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
-      if (Math.abs(area)<.02 || Math.min(A.p[2],B.p[2],C.p[2])<=.01) return;
-      var x0=Math.max(0,Math.floor(Math.min(ax,bx,cx))), x1=Math.min(n-1,Math.ceil(Math.max(ax,bx,cx)));
-      var y0=Math.max(0,Math.floor(Math.min(ay,by,cy))), y1=Math.min(n-1,Math.ceil(Math.max(ay,by,cy)));
-      var N=unit(cross(sub(B.p,A.p),sub(C.p,A.p)));
-      if (dot(N,A.p)>0) N=mul(N,-1);
-      var key=Math.max(0,dot(N,LIGHT)), rim=Math.pow(1-Math.abs(N[2]),3);
-      var glint=Math.pow(Math.max(0,dot(N,[-.25,.41,-.877])),18);
-      var glow = !dead && (material===2 || material===6);
-      var shade=dead ? .18+.21*key : glow ? 1.28 : .28+.73*key+.26*rim;
-      var shine=dead ? 0 : 58*glint + (material===4 ? 65 : 29)*rim;
-      var base=dead ? tint[0] : tint[material];
-      var R=base[0]*shade+shine, G=base[1]*shade+shine, Bc=base[2]*shade+shine+9;
-      var du=(by-cy)/area, dv=(cy-ay)/area;
-      for (var y=y0;y<=y1;y++) {
-        var u=du*(x0+.5-cx)+(cx-bx)*(y+.5-cy)/area;
-        var v=dv*(x0+.5-cx)+(ax-cx)*(y+.5-cy)/area;
-        for (var x=x0, i=y*n+x0;x<=x1;x++,i++,u+=du,v+=dv) {
-          var w=1-u-v;
-          if (u<-.0001 || v<-.0001 || w<-.0001) continue;
-          var iz=u*A.iz+v*B.iz+w*C.iz;
-          if (iz<=zbuf[i]) continue;
-          zbuf[i]=iz;
-          var br=0;
-          if (n>=128 && !glow && material!==4) {
-            var sx=model.v[tri[0]][0]*u + model.v[tri[1]][0]*v + model.v[tri[2]][0]*w;
-            var seam=(sx+4)*4.5;
-            if (seam-Math.floor(seam)<.036) br=-22;
-          }
-          if (material===2 && !dead) {
-            br=8;
-          }
-          pixels[i*4]=R+br; pixels[i*4+1]=G+br; pixels[i*4+2]=Bc+br; pixels[i*4+3]=255;
-        }
-      }
-    });
-    ctx.putImageData(tile,0,0);
-  }
-
   function open(doc, a, sc, o) {
     var win = doc.defaultView || root, back = doc.activeElement;
     var still = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -579,7 +415,8 @@
       '<p class="r3-note">' + KINDS.map(function (k) { return '<i style="background:' + COL[k] + '"></i>' + a.esc(a.t('r3.w.' + k)); }).join(' ') +
       ' · ' + a.esc(a.t('r3.inspect')) + ' · ' + a.esc(a.t('r3.ccp')) + '</p></div>';
     doc.body.appendChild(box);
-    var images = {}, classic = false, track = null, closed = false, tiles = {}, renderBudget = 0;
+    var images = {}, classic = false, track = null, closed = false;
+    var renders = loadRenders(sc.actors.concat(sc.kills).map(function (x) { return x.ship; }), a, wake);
     var cv = box.querySelector('canvas'), g = cv.getContext('2d'), seek = box.querySelector('.r3-seek'), clockEl = box.querySelector('.r3-clock');
     var sayEl = box.querySelector('.r3-say'), feed = box.querySelector('.r3-feed'), score = box.querySelector('.r3-score'), tip = box.querySelector('.r3-tip');
     var card = box.querySelector('.r3-card'), big = box.querySelector('.r3-big b');
@@ -671,15 +508,17 @@
       while (feed.children.length > 8) feed.removeChild(feed.lastChild);
       // the kill card: the ship's render, who flew it, what it cost and what fell out of it
       card.className = 'r3-card s' + (k.s === 1 ? 1 : 0);
-      var pic = k.ship ? '<img src="https://images.evetech.net/types/' + (+k.ship) + '/render?size=128" alt="" width="96" height="96" decoding="async">' : '';
-      var mt = k.ship && a.metaTag ? a.metaTag(k.ship, 96) : '';
-      card.innerHTML = (mt ? '<span class="mt-w">' + pic + mt + '</span>' : pic) +
+      var pic = renders.images.get(k.ship);
+      var mt = pic && a.metaTag ? a.metaTag(k.ship, 96) : '';
+      card.innerHTML = (mt ? '<span class="mt-w">' + mt + '</span>' : '') +
         '<div><span class="r3-card-k">' + a.esc(a.t('r3.down')) + ' · ' + a.esc(a.clock(k.t)) + '</span>' +
         '<b>' + a.esc(a.ship(k.ship)) + '</b><span>' + a.esc(a.name(k.c) || '?') + '</span>' +
         (k.isk ? '<span class="r3-card-isk">' + a.esc(a.isk(k.isk)) + (k.drop ? ' · ' + a.esc(a.t('rp.dropped', a.isk(k.drop))) : '') + '</span>' : '') +
         (k.km != null && sc.anchor ? '<span>' + a.esc(a.t('r3.from', sc.anchor.name, fmtKm(k.km))) + '</span>' : '') + '</div>';
-      var im = card.querySelector('img');
-      if (im) im.onerror = function () { im.remove(); };
+      if (pic) {
+        pic.alt = '';
+        (mt ? card.firstChild : card).prepend(pic);
+      }
       card.hidden = false; cardUntil = wall + 4800;
     }
     function spawn(s, t) {
@@ -773,7 +612,10 @@
         g.fillStyle = glow; g.beginPath(); g.arc(c.x, c.y, gl, 0, Math.PI * 2); g.fill();
         var kind = sc.anchor ? sc.anchor.kind : '';
         if (kind === 'stargates') mesh(GATE, [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], span * 0.05, null, false);
-        else if (kind === 'stations') mesh(STATION, [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], span * 0.04, null, false);
+        else if (kind === 'stations') {
+          var size = Math.max(6, c.k * span * 0.03);
+          g.strokeStyle = 'rgb(' + COL.grid + ')'; g.strokeRect(c.x - size, c.y - size, 2 * size, 2 * size);
+        }
         else if (sc.anchor) {
           var pr = Math.max(6, c.k * span * 0.03), pg = g.createRadialGradient(c.x - pr * 0.35, c.y - pr * 0.35, pr * 0.1, c.x, c.y, pr);
           pg.addColorStop(0, '#e9eef3'); pg.addColorStop(1, '#3b4652');
@@ -783,7 +625,7 @@
       }
       g.restore();
     }
-    function metaCol(ship) { var m = ship && a.metaOf ? a.metaOf(ship) : 0; return META_COL[m] || ''; }
+    function metaCol(ship) { if (a.isNavy && a.isNavy(ship)) return '#168da6'; var m = ship && a.metaOf ? a.metaOf(ship) : 0; return META_COL[m] || ''; }
     function tag(x, y, text, line, meta) {
       var w = g.measureText(text).width + 12, i = text.indexOf(' −'), j = i < 0 ? -1 : text.indexOf(' · ', i);
       g.fillStyle = 'rgba(5,10,16,0.82)'; g.fillRect(x - 6, y - 13, w, 19);
@@ -834,7 +676,7 @@
         g.fillStyle = t.col; g.fill(); g.strokeStyle = t.col; g.stroke();
       });
     }
-    function hullSize(x) { var m = MESH[x.h] || MESH.cruiser; return shipSize * m.s; }
+    function hullSize(x) { return shipSize * (SCALES[x.h] || 1); }
     // the costliest losses stand out a little: up to 12% bigger from 300M ISK to 30B
     function weight(x) { return x.isk > 3e8 ? 1 + 0.12 * Math.min(1, Math.log(x.isk / 3e8) / Math.log(100)) : 1; }
     var tmp = doc.createElement('canvas'), tg = tmp.getContext('2d');
@@ -862,66 +704,53 @@
       g.filter = 'none';
       g.restore();
     }
-    function renderHull(x, q, f, u, r, sz, side, dead) {
-      var px = q.k * sz;
-      var model = (px >= 14 ? DETAIL[x.h] : MESH[x.h]) || MESH.cruiser;
-      var d = px * (x.h === 'titan' ? 7.7 : 6.1);
-      var n = d < 46 ? 48 : d < 94 ? 96 : d < 184 ? 192 : d < 320 ? 320 : 512;
-      // Reserve the highest detail for a few close ships. All pilots remain visible.
-      if (n > 96 && renderBudget < n*n && x !== track) n=96;
-      renderBudget -= n*n;
-      var t = tiles[n];
-      if (!t) {
-        var canvas=doc.createElement('canvas'); canvas.width=canvas.height=n;
-        var context=canvas.getContext('2d'), pixels=context.createImageData(n,n);
-        pixels.depth=new Float32Array(n*n);
-        t=tiles[n]={ canvas:canvas, ctx:context, pixels:pixels };
-      }
-      plate(t.ctx, model, side, dead, rot(f), rot(u), rot(r), mul(toCam(x._w),1/sz), n/d*Math.min(W,H)*.95, t.pixels);
-      if (!dead) model.engines.forEach(function (nozzle) {
-        var tail = proj(add(x._w, add(mul(f,nozzle[0]*sz),add(mul(u,nozzle[1]*sz),mul(r,nozzle[2]*sz)))));
-        if (!tail) return;
-        var size=Math.max(2,Math.min(50,px*nozzle[3]*3.3));
-        var bloom=g.createRadialGradient(tail.x,tail.y,0,tail.x,tail.y,size);
-        bloom.addColorStop(0,'rgba(174,239,255,.94)'); bloom.addColorStop(.24,'rgba(50,177,255,.48)');
-        bloom.addColorStop(1,'rgba(20,108,222,0)');
-        g.fillStyle=bloom; g.fillRect(tail.x-size,tail.y-size,2*size,2*size);
-      });
-      g.drawImage(t.canvas,q.x-d*.5,q.y-d*.5,d,d);
+    function shipLabel(x) {
+      if (x.ship && a.isShip(x.ship)) return a.ship(x.ship);
+      return x.shipName || a.t('r3.unknown') + (x.ship ? ' #' + x.ship : '');
     }
-    function drawShip(x, q, wall) {
-      var dead = !alive(x), side = x.side === 1 ? 1 : 0, sz = hullSize(x) * weight(x), f = facing(x);
-      var r = unit(cross(Math.abs(f[1]) > .999 ? [0,0,1] : [0,1,0], f)), u = cross(f, r);
-      if (dead) {   // a wreck tumbles slowly and shrinks into the background
-        var tum = (now - x.dies) / 1000 * 0.08 / Math.max(1, gk / 4);
-        u = unit(add(mul(u, Math.cos(tum)), mul(r, Math.sin(tum))));
-        r = cross(u, f);
-        sz *= 1 - 0.4 * smooth((now - x.dies) / (1800 * gk));
-      }
-      var px = q.k * sz, it = classic && images[x.ship];
-      g.globalAlpha = dead ? 0.7 : 1;
-      if (!dead) trail(x, side, px);
-      // the real hull: its sheet cell for the side the camera sees, turned so the hull's up (or, seen from
-      // straight above or below, its nose) points where it does on screen. The sheet frames the hull's reach
-      // at focal/dist of half a cell; the drawn hulls reach about 1.9 × size from their middle.
-      var D = it && it.ok ? 2 * 1.9 * px / (it.ix.focal / it.ix.dist) : 0;
+    function imageSize(x, q) {
+      var min = sc.actors.length > 48 ? 12 : sc.actors.length > 12 ? 24 : W < 640 ? 36 : sc.actors.length <= 6 ? 76 : 54;
+      return Math.min(256, Math.max(min, q.k * hullSize(x) * weight(x) * 5));
+    }
+    function drawShip(x, q) {
+      var dead = !alive(x), side = x.side === 1 ? 1 : 0, sz = hullSize(x) * weight(x);
+      var col = dead ? '#727a86' : side ? COL.s1 : COL.s0;
+      var fade = dead ? 1 - 0.4 * smooth((now - x.dies) / (1800 * gk)) : 1;
+      var px = q.k * sz * fade, it = classic && images[x.ship], pic = renders.images.get(x.ship);
+      var d = imageSize(x, q) * fade;
+      if (!dead && (sc.actors.length <= 48 || px >= 4 || x === track || (focus && focus.actor === x))) trail(x, side, px);
+      var D = it && it.ok ? 3.8 * px / (it.ix.focal / it.ix.dist) : 0;
       if (D >= 14) {
+        var f = facing(x), r = unit(cross(Math.abs(f[1]) > .999 ? [0,0,1] : [0,1,0], f)), u = cross(f, r);
         var c = toCam(x._w), cl = len(c) || 1, e = [-c[0] / cl, -c[1] / cl, -c[2] / cl];
         var cell = sheetCell(it.ix, e, rot(f), rot(r), rot(u));
         var tip = proj(add(x._w, mul(cell.up === 'f' ? f : u, sz)));
         var ang = tip ? Math.atan2(tip.y - q.y, tip.x - q.x) + Math.PI / 2 : 0;
-        g.globalAlpha = dead ? 0.85 : 1;
         drawSheet(it, cell, q, D, ang, side, dead);
-        g.globalAlpha = 1;
-        if (dead) return;
-      } else if (px < 2.6 || (renderBudget <= 0 && px < 9 && x !== track)) {   // far away: a small arrowhead
-        var tipP = proj(add(x._w, mul(f, sz * 2))), dx = tipP ? tipP.x - q.x : 4, dy = tipP ? tipP.y - q.y : 0, l = Math.max(0.01, Math.hypot(dx, dy)), s = 4.5;
-        dx /= l; dy /= l;
-        g.beginPath(); g.moveTo(q.x + dx * s * 1.4, q.y + dy * s * 1.4); g.lineTo(q.x - dx * s - dy * s * 0.8, q.y - dy * s + dx * s * 0.8); g.lineTo(q.x - dx * s * 0.4, q.y - dy * s * 0.4); g.lineTo(q.x - dx * s + dy * s * 0.8, q.y - dy * s - dx * s * 0.8); g.closePath();
-        g.fillStyle = dead ? '#4a4e55' : side ? '#f2b8b2' : '#bcd8f2'; g.fill();
-        g.strokeStyle = dead ? '#e0675c' : side ? COL.s1 : COL.s0; g.lineWidth = 1.2; g.stroke();
-      } else renderHull(x, q, f, u, r, sz, side, dead);
-      g.globalAlpha = 1;
+      } else {
+        // The Image Server returns opaque square renders at a fixed angle.
+        // Keep the full frame upright, including long noses and vertical hulls.
+        g.save();
+        g.translate(q.x, q.y);
+        if (dead) g.globalAlpha = 0.38;
+        g.strokeStyle = col;
+        g.lineWidth = 1.5;
+        if (pic) {
+          g.drawImage(pic, -d / 2, -d / 2, d, d);
+          g.strokeRect(-d / 2, -d / 2, d, d);
+        } else {
+          d = Math.min(22, d);
+          g.fillStyle = COL.bg1;
+          g.beginPath(); g.arc(0, 0, d / 2, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = COL.text; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.fillText('?', 0, 4);
+        }
+        if (!dead && (!pic || d >= 36 || x === track)) {
+          var name = shipLabel(x);
+          g.textAlign = 'left'; g.font = '600 12px system-ui, sans-serif';
+          tag(-g.measureText(name).width / 2, d / 2 + 15, name, col, metaCol(x.ship));
+        }
+        g.restore();
+      }
       if (dead) return;
       var wp = warping(sc, x, now);
       if (wp) {   // a warp: a long white streak along the warp line
@@ -934,7 +763,7 @@
           g.restore();
         }
       }
-      if (!x.real) { g.strokeStyle = 'rgba(255,255,255,0.14)'; g.setLineDash([2, 3]); g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, Math.max(7, px * 2.2), 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+      if (!x.real) { g.strokeStyle = 'rgba(255,255,255,0.14)'; g.setLineDash([2, 3]); g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, Math.max(7, d * 0.73), 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
     }
     function trail(x, side, px) {
       var pts = [], d = 140 * gk;
@@ -1137,13 +966,17 @@
         });
         g.setLineDash([]);
       }
-      var lock = Math.min(1, (wall - focusSince) / 600), b = Math.max(14, q.k * hullSize(x) * 2.4) * (1.8 - 0.8 * lock), c = b * 0.4;
+      var lock = Math.min(1, (wall - focusSince) / 600), b = Math.max(14, imageSize(x, q) / 2 + 5) * (1.8 - 0.8 * lock), c = b * 0.4;
       g.strokeStyle = COL.lock; g.lineWidth = 2; g.globalAlpha = 0.5 + 0.5 * lock;
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (s) {
         g.beginPath(); g.moveTo(q.x + s[0] * b, q.y + s[1] * (b - c)); g.lineTo(q.x + s[0] * b, q.y + s[1] * b); g.lineTo(q.x + s[0] * (b - c), q.y + s[1] * b); g.stroke();
       });
       g.globalAlpha = 1; g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'left';
-      tag(q.x + b + 8, q.y - b + 4, a.t('r3.lock') + ' · ' + a.ship(x.ship) + ' · ' + (a.name(x.c) || '?'), COL.lock, metaCol(x.ship));
+      var title = a.t('r3.lock') + ' · ' + shipLabel(x) + ' · ' + (a.name(x.c) || '?');
+      var width = g.measureText(title).width;
+      var left = q.x + b + 8;
+      if (left + width + 8 > W) left = q.x - b - width - 8;
+      tag(Math.max(8, left), Math.max(15, q.y - b + (left < 8 ? -9 : 4)), title, COL.lock, metaCol(x.ship));
       g.restore();
     }
     function director(dt, wall) {
@@ -1207,23 +1040,12 @@
       drawTies(wall);
       var list = [];
       sc.actors.forEach(function (x) { if (x._w) { var q = proj(x._w); if (q) list.push({ x: x, q: q }); } });
-      renderBudget = 700000;
       list = list.filter(function (item) {
-        var p=item.q, d=p.k*hullSize(item.x)*4+20;
+        var p=item.q, d=Math.max(imageSize(item.x, p) / 2, p.k*hullSize(item.x)*4)+20;
         return p.x>=-d && p.y>=-d && p.x<=W+d && p.y<=H+d;
       });
       list.sort(function (u, v) { return v.q.z - u.q.z; });
-      var near = list.length > 48 ? list.slice(-48) : list;
-      for (var i=0; i<list.length-near.length; i++) {
-        var pt=list[i], l=pt.x;
-        if (track===l || (focus && focus.actor===l)) drawShip(l,pt.q,wall);
-        else {
-          g.fillStyle = !alive(l) ? '#59616a' : l.side === 1 ? COL.s1 : COL.s0;
-          g.fillRect(pt.q.x-1.5,pt.q.y-1.5,3,3);
-        }
-      }
-      list=near;
-      list.forEach(function (o2) { drawShip(o2.x, o2.q, wall); });
+      list.forEach(function (o2) { drawShip(o2.x, o2.q); });
       drawFx(wall);
       drawBooms(wall);
       if (focus) drawFocus(focus, wall);
@@ -1248,7 +1070,7 @@
       closed = true;
       if (raf) win.cancelAnimationFrame(raf);
       doc.removeEventListener('visibilitychange', visibility);
-      tiles = {}; images = {};
+      renders.close(); releaseSheets(images); images = {};
       win.removeEventListener('resize', size);
       doc.removeEventListener('keydown', key, true);
       box.remove();
@@ -1268,9 +1090,9 @@
       wake();
       if (b.dataset.k === 'hulls') {
         classic = !classic; b.setAttribute('aria-pressed', String(classic));
-        images = {};
+        releaseSheets(images); images = {};
         var batch = images;
-        if (classic) loadSheets(sc.actors.map(function (x) { return x.ship; }), wake, batch,
+        if (classic) loadSheets(renders.ids, wake, batch,
           function () { return !closed && classic && images === batch; });
       } else if (b.dataset.k === 'close') close();
       else if (b.dataset.k === 'play') toggle();
@@ -1304,28 +1126,30 @@
       cam.dist = Math.max(track ? hullSize(track) * 6 : span * 0.15, Math.min(span * 8, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
       cam.zoomed = true; hand();
     }, { passive: false });
-    function hover(e) {
-      var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, best = null, bd = 196;
+    // The full projected thumbnail is a target, even when zoomed in.
+    function shipAt(mx, my, radius) {
+      var best = null, nearest = Infinity;
       sc.actors.forEach(function (x) {
         var q = x._w && proj(x._w);
         if (!q) return;
-        var d = (q.x - mx) * (q.x - mx) + (q.y - my) * (q.y - my);
-        if (d < bd) { bd = d; best = x; }
+        var dx = q.x - mx, dy = q.y - my, dist = dx * dx + dy * dy;
+        var half = renders.images.has(x.ship) ? imageSize(x, q) / 2 : 0;
+        if (dist < nearest && (dist < radius * radius || Math.max(Math.abs(dx), Math.abs(dy)) <= half)) {
+          nearest = dist; best = x;
+        }
       });
+      return best;
+    }
+    function hover(e) {
+      var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, best = shipAt(mx, my, 14);
       if (!best) { tip.hidden = true; return; }
-      var ship = best.ship ? a.ship(best.ship) : best.shipName || '?';
+      var ship = shipLabel(best);
       tip.textContent = (a.name(best.c) || '?') + ' · ' + ship + (best.dies ? ' · ' + a.t('r3.diedAt', a.clock(best.dies)) : '');
       tip.style.left = Math.min(W - 260, mx + 14) + 'px'; tip.style.top = (my + 14) + 'px';
       tip.hidden = false;
     }
     cv.addEventListener('dblclick', function (e) {
-      var rect = cv.getBoundingClientRect(), best = null, radius = 24;
-      sc.actors.forEach(function (x) {
-        var q = x._w && proj(x._w);
-        if (!q) return;
-        var d = Math.hypot(q.x - (e.clientX - rect.left), q.y - (e.clientY - rect.top));
-        if (d < radius) { radius = d; best = x; }
-      });
+      var rect = cv.getBoundingClientRect(), best = shipAt(e.clientX - rect.left, e.clientY - rect.top, 24);
       if (!best) return;
       track = best; cam.top = false; cam.c = best._w.slice(); cam.dist = hullSize(best) * 10; hand();
     });
@@ -1339,5 +1163,5 @@
     return { close: close };
   }
 
-  return { tacticalHull: tacticalHull, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
+  return { loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });

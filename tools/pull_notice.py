@@ -54,6 +54,9 @@ def main():
     if not isinstance(doc, dict) or not isinstance(doc.get('items'), list) or not isinstance(doc.get('notices'), list):
         print('banners.json has no items and notices; kept the repository copy')
         return 1
+    # Pages adds the verified release notice after copying operational content.
+    doc['notices'] = [n for n in doc['notices'] if isinstance(n, dict) and not str(n.get('id', '')).lower().startswith('patch-')]
+    text = json.dumps(doc, ensure_ascii=False, indent=1) + '\n'
     got = 0
     for img in pictures(doc):
         dest = ROOT / img

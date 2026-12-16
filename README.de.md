@@ -15,6 +15,8 @@ Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-A
 | **[Karte öffnen](https://catseye-eve.github.io/CatsEye/)** | **[Neueste Version herunterladen](../../releases/latest)** |
 | Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet. | Windows 10/11, macOS 13+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. |
 
+Beim ersten Webbesuch öffnet sich die Infoseite. Von dort aus kannst du die Karte öffnen. Nach der ersten Synchronisierung verwendet die Desktop-App die Killmail-Tageswerte erneut und lädt fehlende Tage nach.
+
 Der Login ist optional: Alles außer Meine Assets geht auch ohne ihn.
 
 ![Cat's Eye im Einsatz](assets/demo-de.webp)

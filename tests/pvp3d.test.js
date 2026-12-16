@@ -135,12 +135,13 @@ test('a real hull picks the sheet cell for the side the camera sees', () => {
   assert.deepStrictEqual(D.sheetCell(ix, [Math.cos(a), Math.sin(a), 0], f, r, u), { col: 0, row: 3, up: 'u' });   // 40° up: the 30° row
 });
 
-test('sprite sheets come from the web site and never block the drawn hulls', () => {
+test('classic sheets stay opt-in and fall back to the official render', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'pvp3d.js'), 'utf8');
   assert.match(src, /'https:\/\/catseye-eve\.github\.io\/CatsEye\/ships\/'/);
   assert.match(src, /img\.crossOrigin = 'anonymous'/);
   assert.match(src, /if \(D >= 14\) \{/);
-  assert.match(src, /\} else renderHull\(x, q/);
+  assert.doesNotMatch(src, /tacticalHull|renderHull|DETAIL\.indy|arrowhead/);
+  assert.match(src, /g\.drawImage\(pic, -d \/ 2, -d \/ 2, d, d\)/);
   assert.match(src, /if \(classic\) loadSheets/);
 });
 
@@ -153,4 +154,55 @@ test('3.15.6 feedback: play again after moving the camera, quiet stretches go fa
   ['r3.posNote', 'r3.posAll', 'r3.hint', 'r3.staged', 'r3.real'].forEach((k) => assert.ok(!src.includes("'" + k + "'"), k));
   assert.match(src, /filter = 'brightness\(1\.55\) contrast\(1\.3\)/, 'hulls drawn brighter and with more contrast');
   assert.match(src, /, born: wall, s: k\.s, m: metaCol\(k\.ship\) \}/, 'the label carries the Tech II / faction mark');
+});
+
+
+const Report = require('../app/pvpreport');
+const turn = () => new Promise(resolve => setImmediate(resolve));
+
+test('one exact CCP render per verified ship type, including large fleets and repeated deaths', async () => {
+  const ids = [22470, 11985, 23913, 19722, 11567];
+  const seen = [];
+  const batch = D.loadRenders([...Array.from({ length: 500 }, (_, i) => ids[i % 5]),
+    0, 1, -1, 2.5, NaN, null, '22470', 99999999], {
+    isShip: id => ids.includes(id),
+    loadImage: async path => { seen.push(path); return { path, naturalWidth: 256, naturalHeight: 256 }; }
+  }, () => {});
+  await turn();
+  assert.deepStrictEqual(seen, ids.map(id => 'types/' + id + '/render?size=256'));
+  for (const id of ids) assert.strictEqual(batch.images.get(id).path, 'types/' + id + '/render?size=256');
+  batch.close();
+  assert.strictEqual(batch.images.size, 0);
+});
+
+test('closing cancels the six active loads and the queue, failure retries on reopen', async () => {
+  const pending = [];
+  let wakes = 0;
+  class Loader {
+    set src(path) { this.path = path; pending.push(this); }
+    removeAttribute(key) { if (key === 'src') this.path = null; }
+  }
+  const api = { isShip: () => true, loadImage: (path, _, signal) => Report.loadImage(path, Loader, signal) };
+  const ids = [22470, 11985, 23913, 19722, 11567, 587, 588, 589, 590];
+  const batch = D.loadRenders(ids, api, () => wakes++);
+  assert.strictEqual(pending.length, 6);
+  pending[0].onerror();
+  pending[1].onload(); // invalid dimensions
+  await turn();
+  assert.strictEqual(batch.images.size, 0);
+  assert.strictEqual(pending.length, 8);
+  batch.close();
+  await turn();
+  assert.strictEqual(wakes, 0);
+  assert.strictEqual(pending.length, 8);
+  assert.ok(pending.slice(2).every(im => !im.path && !im.onload && !im.onerror));
+  const fresh = D.loadRenders([22470], api, () => wakes++);
+  const im = pending.at(-1);
+  assert.strictEqual(im.path, 'https://images.evetech.net/types/22470/render?size=256');
+  im.naturalWidth = im.naturalHeight = 256;
+  im.onload();
+  await turn();
+  assert.strictEqual(fresh.images.get(22470), im);
+  assert.strictEqual(wakes, 1);
+  fresh.close();
 });

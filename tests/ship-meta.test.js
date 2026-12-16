@@ -23,7 +23,7 @@ test('the mark goes over the icon only when there is one; big icons show II / II
   const img = '<img src="x">';
   assert.strictEqual(U.metaWrap(img, nameOf('Drake'), 32), img);
   assert.match(U.metaWrap(img, nameOf('Nighthawk'), 40), /^<span class="mt-w"><img src="x"><i class="mt mt-t2" data-g="II"/);
-  assert.match(U.metaWrap(img, nameOf('Drake Navy Issue'), 16, 'gk'), /^<span class="mt-w gk"><img src="x"><i class="mt mt-fac"><\/i><\/span>$/);
+  assert.match(U.metaWrap(img, nameOf('Drake Navy Issue'), 16, 'gk'), /^<span class="mt-w gk"><img src="x"><i class="mt mt-navy"><\/i><\/span>$/);
   assert.strictEqual(U.brkOf(nameOf('Drake')), 'battlecruiser');
 });
 
@@ -42,4 +42,17 @@ test('every place that shows a ship icon puts the mark on it', () => {
 test('the chain tab has no Alpha badge any more', () => {
   assert.ok(!/data-t="ch\.alpha"/.test(read('map.html')));
   assert.ok(!/ch-alpha/.test(read('app/chain.js')));
+});
+test('Navy is a display distinction within SDE faction metaGroup 4', () => {
+  for (const id of [33155, 33157, 17619, 17703, 17841, 17812, 73787]) {
+    assert.equal(U.metaOf(id), 4);
+    assert.ok(U.isNavy(id));
+    assert.match(U.metaTag(id, 40), /mt-navy" data-g="N"/);
+  }
+  for (const id of [17715, 17738, 11936, 33468]) {
+    assert.ok(!U.isNavy(id));
+    assert.match(U.metaTag(id, 40), /mt-fac/);
+  }
+  assert.match(read('app/map.css'), /\.rp-ship > \.mt \{ z-index: 1/);
+  assert.equal(U.isNavy(0), false);
 });

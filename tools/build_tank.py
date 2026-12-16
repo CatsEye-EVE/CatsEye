@@ -18,7 +18,7 @@ WC_TANK  {v, sde,
          3 LocationRequiredSkillModifier, 4 OwnerRequiredSkillModifier
          operation (dogma): -1 PreAssign, 0 PreMul, 1 PreDiv, 2 ModAdd, 3 ModSub, 4 PostMul, 5 PostDiv,
          6 PostPercent, 7 PostAssign
-Types: published ships, modules, subsystems and skills with such effects, turrets, and turret charges.
+Types: published ships, implants, local repair modules, modules, subsystems and skills with such effects, turrets, and turret charges.
 
 The reactive armor and shield hardeners have no modifiers in the SDE (the game runs them in code); they get the
 PreMul modifiers of their 15 % starting split here, which is what they give before they adapt.
@@ -29,7 +29,7 @@ import json
 import sys
 import zipfile
 
-SHIP, MODULE, CHARGE, SKILL, SUBSYSTEM = 6, 7, 8, 16, 32
+SHIP, MODULE, CHARGE, SKILL, IMPLANT, SUBSYSTEM = 6, 7, 8, 16, 20, 32
 TURRET_GROUPS = {53, 55, 74}                         # energy, projectile, hybrid weapons
 CHARGE_GROUPS = {83, 85, 86, 372, 373, 374, 375, 376, 377}   # projectile, hybrid, frequency crystals (T1/T2)
 DOMAINS = {'itemID': 0, 'shipID': 1, 'charID': 2}
@@ -37,7 +37,7 @@ FUNCS = {'ItemModifier': 0, 'LocationModifier': 1, 'LocationGroupModifier': 2, '
          'OwnerRequiredSkillModifier': 4}
 CATEGORIES = {'passive': 0, 'active': 1, 'target': 2, 'area': 3, 'online': 4, 'overload': 5, 'dungeon': 6, 'system': 7}
 KEEP_CATEGORIES = {0, 1, 4}
-SEED = ['hp', 'armorHP', 'shieldCapacity',
+SEED = ['duration', 'armorDamageAmount', 'shieldBonus', 'hp', 'armorHP', 'shieldCapacity',
         'shieldEmDamageResonance', 'shieldExplosiveDamageResonance', 'shieldKineticDamageResonance', 'shieldThermalDamageResonance',
         'armorEmDamageResonance', 'armorExplosiveDamageResonance', 'armorKineticDamageResonance', 'armorThermalDamageResonance',
         'emDamageResonance', 'explosiveDamageResonance', 'kineticDamageResonance', 'thermalDamageResonance',
@@ -107,7 +107,7 @@ def build(zf):
         if not o or not o.get('published'):
             continue
         cat, grp = cat_of(t), o.get('groupID')
-        if cat not in (SHIP, MODULE, CHARGE, SKILL, SUBSYSTEM):
+        if cat not in (SHIP, MODULE, CHARGE, SKILL, IMPLANT, SUBSYSTEM):
             continue
         d = dogma[t]
         effs = []
@@ -115,7 +115,7 @@ def build(zf):
             e = effects.get(de['effectID'])
             if e and any(m[2] in rel for m in e[1]):
                 effs.append(de['effectID'])
-        keep = (cat == SHIP or effs or (cat == MODULE and grp in TURRET_GROUPS) or (cat == CHARGE and grp in CHARGE_GROUPS))
+        keep = (cat in (SHIP, IMPLANT) or effs or (cat == MODULE and grp in TURRET_GROUPS | {40, 62}) or (cat == CHARGE and grp in CHARGE_GROUPS))
         if not keep:
             continue
         idx = []
