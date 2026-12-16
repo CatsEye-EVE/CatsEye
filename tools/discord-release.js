@@ -1,6 +1,16 @@
 // A single message for the release, independent of the community bot and in-app alerts.
 'use strict';
 
+function patchAnnouncement(tag, repository, patches, release) {
+  const version = tag.replace(/^v/, '');
+  const patch = patches.find(p => p.v === version);
+  if (!patch?.title?.en?.trim() || !patch?.text?.en?.trim()) {
+    throw new Error('Missing English patch notes for ' + tag);
+  }
+  const note = {id: 'patch-' + version, title: {en: "Cat's Eye " + version + ' · ' + patch.title.en}, text: patch.text};
+  return announcement(tag, repository, [note], release);
+}
+
 function announcement(tag, repository, notices, release) {
   if (!tag) throw new Error('Missing release tag');
   const version = tag.replace(/^v/, '');
@@ -40,12 +50,12 @@ async function send(webhook, payload, post = fetch) {
 async function main() {
   const { WEBHOOK, RELEASE_TAG, GITHUB_REPOSITORY, GITHUB_EVENT_PATH } = process.env;
   const { release } = JSON.parse(require('node:fs').readFileSync(GITHUB_EVENT_PATH, 'utf8'));
-  const { notices } = require('../data/banners.json');
-  await send(WEBHOOK, announcement(RELEASE_TAG, GITHUB_REPOSITORY, notices, release));
+  const { patches } = require('../data/patches.json');
+  await send(WEBHOOK, patchAnnouncement(RELEASE_TAG, GITHUB_REPOSITORY, patches, release));
   console.log('Discord announcement sent for ' + RELEASE_TAG);
 }
 
-module.exports = { announcement, send };
+module.exports = { announcement, patchAnnouncement, send };
 
 if (require.main === module) {
   main().catch(error => {

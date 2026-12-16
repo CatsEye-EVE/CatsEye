@@ -6,6 +6,10 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
+**[4.1.1 · Equipos más fáciles de distinguir en las repeticiones](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1)**
+
+En la repetición 3D, el equipo A lleva un círculo cian arriba a la izquierda y el B un cuadrado ámbar arriba a la derecha. Los bordes son más gruesos y luminosos. La leyenda y los marcadores sin imagen también muestran A y B. [A / B ↗](assets/guide/replay-4.1.1.webp)
+
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
 
 ## Empezar

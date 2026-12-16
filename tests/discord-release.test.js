@@ -73,3 +73,20 @@ test('missing configuration or failed delivery is visible without logging a webh
   assert.equal(calls, 1);
   await assert.rejects(send(hook, {}, async () => ({ ok: false, status: 429 })), /HTTP 429/);
 });
+
+test('release workflow renders the exact tag from localized history without sending', () => {
+  const {patchAnnouncement} = require('../tools/discord-release');
+  const {patches} = require('../data/patches.json');
+  const workflow = read('.github/workflows/catseye-release.yml');
+  assert.ok(workflow.includes('data/patches.json'));
+  assert.ok(!workflow.includes('data/banners.json'));
+  for (const version of ['4.0.3','4.1.0','4.1.1']) {
+    const p = patches.find(x=>x.v===version);
+    const {embeds:[e]} = patchAnnouncement('v'+version, repo, patches);
+    assert.equal(e.title,"Cat's Eye "+version+' · '+p.title.en);
+    assert.equal(e.description,p.text.en);
+    assert.equal(e.url,p.url);
+  }
+  assert.throws(()=>patchAnnouncement('v99.0.0',repo,patches), /Missing English/);
+  assert.throws(()=>patchAnnouncement('v1.0.1',repo,[{v:'1.0.1',title:{en:'X'},text:{en:' '}}]), /Missing English/);
+});

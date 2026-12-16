@@ -65,3 +65,7 @@ electron-builder 27 (alpha as of December 2026) moves to `@electron/asar` 4 and 
 released. Do not run `npm audit fix --force`, which moves electron-builder back to 24.
 
 `test.yml` fails if the app's own runtime packages or the site's build tools (`tools/`) get a warning.
+
+## Release announcement check
+
+Before a release, run `node --test tests/discord-release.test.js`. The notification reads the English title and body for the exact release tag from `data/patches.json`. The public Pages banner is generated separately. Check the rendered text as well as the delivery status. Never rerun a successful notification to refresh the wording.

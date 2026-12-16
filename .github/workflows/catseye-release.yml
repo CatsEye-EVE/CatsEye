@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             tools/discord-release.js
-            data/banners.json
+            data/patches.json
           sparse-checkout-cone-mode: false
       - name: Notify Discord
         env:

@@ -6,6 +6,10 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
+**[4.1.1 · Équipes plus visibles dans les replays de combat](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1)**
+
+Dans le replay 3D, un cercle cyan en haut à gauche indique A et un carré ambre en haut à droite indique B. Les contours sont plus épais et lumineux. La légende et les marqueurs sans image affichent aussi A et B. [A / B ↗](assets/guide/replay-4.1.1.webp)
+
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
 
 ## Commencer

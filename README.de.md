@@ -6,6 +6,10 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
+**[4.1.1 · Deutlichere Teammarkierungen in Gefechtswiederholungen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1)**
+
+In 3D-Gefechtswiederholungen trägt Team A oben links einen türkisfarbenen Kreis und Team B oben rechts ein bernsteinfarbenes Quadrat. Die Schiffsrahmen sind heller und dicker. Auch Legende und Ersatzmarker zeigen A und B. [A / B ↗](assets/guide/replay-4.1.1.webp)
+
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
 
 ## Loslegen

@@ -154,3 +154,7 @@ Owner: Enso Mighty.
 - From aa01baa, owner-authorized patch release. app/pvp3d.js and app/map.css add brighter outlined frames, upper-left cyan A circles and upper-right amber B squares, also in the legend. Dense fleets skip the blur. No changes to the asset overlay or the fixed-angle CCP render loader.
 - tests/pvp3d.test.js covers both sides, boundary sizes, dimmed ships, fallback and dense markers. Local Chromium fixture through the combat report verified the same five types before and after, mobile, tracking, zoom, image failure and reopening. No physical phone or installed desktop test.
 - Version files and seven-language patches.json updated together. Verify the stable release, automatic announcement and Pages after publication.
+
+### 2026-12-16 · 4.1.1 release documentation and announcement follow-up
+- Public 2e560f2 shipped all five verified downloads, desktop run 49822884819 and Pages 49822884704 attempt 2. The deployed replay and announcement were checked with fixture killmails. Discord posted once, but the old checked-in banner list lacked 4.1.0 and 4.1.1 so both messages used generic copy.
+- Link the current replay example from all seven READMEs and expose release links in the About and Guide metadata. For future notifications use data/patches.json from the checkout. Test three exact versions and missing notes without posting. Leave existing GitHub releases, tags, and Discord messages untouched.

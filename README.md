@@ -7,6 +7,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 
 ![Cat's Eye](assets/banner.jpg)
 
+**[4.1.1 · Clearer team markers in combat replays](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1)**
+
+In 3D combat replays, look for a cyan circle marked A at the top left or an amber square marked B at the top right. Ships have brighter, thicker outlines. The legend and fallback markers also show the team letters. [A / B ↗](assets/guide/replay-4.1.1.webp)
+
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
 
 ## Get started
