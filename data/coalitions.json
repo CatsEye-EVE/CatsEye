@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2026-12-15 21:48",
- "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-15 16:13 UTC. Other alliances are placed automatically from killmails.",
+ "updated": "2026-12-16 21:11",
+ "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-16 16:13 UTC. Other alliances are placed automatically from killmails.",
  "coalitions": [
   {
    "key": "imperium",
@@ -105,12 +105,10 @@
   "Outsmarted",
   "PUT THE FRIES IN THE BAG",
   "Paws n Claws Collective",
-  "Playing with Fire",
   "Proximity.",
   "Red Alliance",
   "Rote Kapelle",
   "Rowle Industries",
-  "Sedition.",
   "Siege Green.",
   "Sportmodel",
   "Suddenly An Unpaid Alliance Bill",
@@ -126,7 +124,7 @@
   "ZERG SPAWNER"
  ],
  "auto": {
-  "map": "2026-12-15 16:13",
-  "changes": 1
+  "map": "2026-12-16 16:13",
+  "changes": 0
  }
 }
