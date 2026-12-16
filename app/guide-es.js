@@ -1,6 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).es = {
   title: "Guía de Cat's Eye",
-  sub: 'Cómo usar cada parte, con ejemplos reales. Los números de los ejemplos son datos del 4 de diciembre de 2026, así que al abrir el mapa serán un poco distintos.',
+  sub: 'Cómo usar el mapa y las herramientas. Los precios varían. Los activos de DEMO son ficticios.',
   open: 'Abrir el mapa', toc: 'Contenido', ex: 'Ejemplo', tip: 'Consejo', lang: 'Idioma',
   sections: [
     { id: 'start', h: 'Primeros pasos',
@@ -31,6 +31,7 @@
     { id: 'camps', h: 'Comprobar gatecamps y ganks',
       p: ['El mapa lee el feed de muertes en vivo de zKillboard para todos los sistemas lowsec y nullsec. Las muertes nuevas llegan en segundos y, al abrir la página, se lee la última hora desde la muerte más reciente hacia atrás. Solo cuenta como muerte en portal la que ocurre a menos de 300 km de un portal estelar.'],
       list: [
+        'Pega el montaje de un Marauder en la calculadora de gank de Utilidades. La variante activa de Bastion cambia las resistencias y los ciclos. EHP mide la resistencia antes de reparar y EHP/s la reparación efectiva por segundo. Se excluyen las mutaciones.',
         '<b>Rojo</b>: 2 o más muertes en un portal en 30 minutos, o una muerte con 4 o más pilotos en 15. Tómalo como un campeo. Las marcas rojas salen en todo el mapa, aunque no haya ruta.',
         '<b>Ámbar</b>: alguna muerte en un portal en la última hora. Las marcas ámbar salen al acercar, en la ruta y en el sistema seleccionado.',
         '<b>Movido a esta hora</b>: cuántas muertes suele haber en ese sistema este día de la semana a esta hora, aunque ahora nadie esté campeando.',
@@ -73,6 +74,7 @@
     { id: 'live', h: 'Muertes y combates en vivo',
       p: ['El feed en vivo de zKillboard trae las muertes de jugadores de todo Nuevo Edén. Activa la capa <b>Muertes en vivo</b> y las muertes de la última hora aparecen como puntos en el mapa; una muerte nueva lanza un anillo desde su sistema. Cuanto más grande el punto, más ISK perdido. Al activar la capa se abre también la ventana <b>Muertes en vivo</b>; <b>Cómo leer el mapa</b>, arriba, explica cada marca.'],
       list: [
+        'Pulsa − para plegar el combate y + para volver a ver el resumen actualizado. Puedes seguir seleccionando sistemas.',
         '<b>Ficha junto al sistema</b>: al pulsar un sistema con muertes en la última hora se abre a su lado una ficha con el combate de allí, las cinco últimas muertes (corporación de la víctima, número de atacantes) y los gangs que pasaron. En el móvil la ficha aparece en la parte baja del mapa. Un sistema con un combate o un gang itinerante abre la ventana Muertes en vivo directamente en ese combate o gang, desplegado; en el móvil, sin la ficha. <b>Abrir en Muertes en vivo</b>, al pie de la ficha, hace lo mismo.',
         '<b>Combates</b>: seis o más naves perdidas en un sistema sin pausas de más de 10 minutos y pérdidas en ambos bandos forman un combate; con pérdidas de un solo bando hacen falta 15 naves. Un combate de más de una hora cuenta desde su primera muerte (hasta 6 horas). Un combate en curso lleva un anillo rojo y encima una pequeña tabla, con el nombre del sistema arriba y una fila por bando debajo, como «Equipo A · 34 pilotos · 9 perdidas · 1,4B» sobre «Equipo B · 21 pilotos · 6 perdidas · 3,2B»; al pulsar la tabla se abre el detalle. Las filas dan los pilotos de cada bando, las naves que perdió ese bando y su valor. La ventana Muertes en vivo muestra cada combate en una línea con las mismas cifras; pulsa la línea para desplegarlo. Desplegado, y en la tarjeta junto a un sistema, se ponen los dos bandos lado a lado con pilotos, naves perdidas e ISK perdido; la barra de abajo es la proporción de naves perdidas. Una línea debajo nombra al bando que destruyó más, por ejemplo «Equipo B: 9 destruidas, 6 perdidas», así que la victoria del bando pequeño se ve enseguida. En la pestaña <b>Combates</b> de la ventana <b>Muertes en vivo</b> se ven las alianzas y corporaciones de cada bando, los pilotos, las naves e ISK perdidos y el informe de batalla en zKill. Junto al nombre del sistema va el ticker del dueño de la soberanía, o la seguridad en lowsec. Un combate en el que CONCORD destruyó al menos la mitad de las naves se marca Gank en vez de Combate, y uno de más de 100B destruidos brilla con un borde dorado.',
         '<b>Gangs en roaming</b>: los mismos pilotos en varios killmails dentro de 45 minutos forman un gang. Un gang con muertes en dos o más sistemas se dibuja como un camino con flecha. Un gang que entró en un combate y no tiene muertes después se muestra solo como ese combate. Su etiqueta da los pilotos: «Gang de 5», o «Solo» si es uno. Se muestran hasta 10 gangs que se movieron en los últimos 30 minutos; <b>Ver en el mapa</b> en la lista resalta uno.',
@@ -175,6 +177,7 @@
       tip: 'No se cuentan el combustible del carguero de salto, la fatiga de salto ni el riesgo en el camino. Los precios cambian, así que revisa otra vez antes de cargar.' },
     { id: 'assets', h: 'Mis activos y transacciones',
       steps: [
+        'Elige las fechas inicial y final en Transacciones y selecciona un artículo para consultar las compras y ventas por fecha. En el mapa de activos, Jita → Ver lista filtra por ese sistema. Los datos DEMO son ficticios.',
         'Inicia sesión, abre la pestaña <b>Mercado</b> y pulsa <b>Mis activos</b> a la izquierda. La primera vez aparece <b>Iniciar sesión con acceso a activos y cartera</b>: púlsalo una vez por personaje y acepta.',
         'Arriba aparece el patrimonio estimado: valor de los objetos más el saldo de las carteras, con el cambio desde el último registro. El gráfico <b>Evolución del patrimonio</b> suma un punto cada día que se abre esta página y muestra 7, 30 o 90 días. La barra <b>Distribución</b> de al lado reparte el total por grupo de mercado, lugar o personaje. También suma el <b>Depósito de mercado</b> de tus órdenes de compra, y los objetos puestos a la venta cuentan con la marca <b>pedido de venta</b>.',
         '<b>Por objeto</b> suma el mismo objeto de todos los lugares y muestra cantidad, precio unitario, valor y peso; pulsa el número de lugares para ver dónde está. <b>Por lugar</b> es la lista por estación y estructura. La búsqueda acepta un objeto o un lugar, y el nombre de un sistema lo abre en el mapa. Los objetos en la seguridad de los bienes aparecen agrupados arriba como <b>Seguridad de los bienes</b>. <b>Ver solo estos</b>, en la línea superior, deja solo esos objetos y, con varios personajes, indica de quién son. ESI no da la estructura original ni el tiempo restante: consúltalos en la ventana de activos del juego.',
@@ -182,6 +185,7 @@
         '<b>Contratos</b>, a la izquierda, muestra lo que tus personajes publicaron, recibieron o aceptaron en los últimos 30 días: tipo, estado, precio o recompensa y garantía, la otra parte, el lugar y el tiempo restante. Las pestañas <b>Activos</b> y <b>Terminados</b> los separan, y un clic en una fila muestra lo que contiene. La primera vez, pulsa <b>Iniciar sesión con acceso a contratos</b> una vez por personaje.',
         'Activa <b>Mis activos</b> en <b>Capas</b> del mapa y cada sistema con activos tendrá un cuadrado dorado y una cifra como 12.3B. La línea <b>Mis activos</b> de la ficha del sistema reduce la lista del mercado a ese sistema. Desde 1B la cifra se vuelve azul y desde 1T brilla en dorado. Los activos en agujeros de gusano y en Thera no tienen sitio en el mapa, así que aparecen en el recuadro <b>Activos en agujeros de gusano</b>, en el hueco junto a las regiones jove.'
       ],
+      img: ['assetmap', 'assetlist'],
       tip: 'Los valores usan los precios medios de Fenris, la misma base que la estimación de la ventana de activos del juego. Las copias de plano cuentan 0. Los activos en una estructura sin acceso salen como estructura sin nombre. La evolución del patrimonio se guarda solo en este dispositivo, así que el PC y el móvil tienen gráficos distintos. El servidor del juego renueva la lista de activos una vez por hora. Si pulsas Actualizar antes, te dice cuándo llega la siguiente.' },
     { id: 'draw', h: 'Dibujar y salas compartidas',
       steps: [
@@ -192,7 +196,7 @@
       img: ['draw'],
       tip: 'Si tu alianza tiene su propio relay, pon su dirección wss:// en <b>Relay propio</b> dentro de la ventana de la sala.' },
     { id: 'login', h: 'Inicio de sesión (opcional)',
-      p: ['Iniciar sesión es opcional. Todas las funciones salvo Mis activos van igual sin ello. Solo rellena lo que, si no, escribes o eliges tú.'],
+      p: ['El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin iniciar sesión. Los activos personales, las transacciones de la cartera y los contratos requieren EVE SSO y los permisos correspondientes.'],
       steps: [
         'Pulsa <b>Acceso EVE (opcional)</b> arriba. La ventana muestra qué se lee y cómo hacer lo mismo sin sesión. <b>Acceder con EVE Online</b> abre la página de inicio de sesión de Fenris.',
         'Elige el personaje en la página de Fenris y aprueba los ocho permisos; vuelves al mapa. El botón muestra ahora el nombre del personaje.',
@@ -210,14 +214,15 @@
       tip: 'Los tokens se quedan en este dispositivo y solo van a Fenris. El permiso de prestigio solo se pide desde «Cargar mi prestigio» en Comisiones. El acceso a activos y cartera también se pide aparte, la primera vez que abres Mis activos o Transacciones. No hay permisos de correo, contactos ni corporación. Sin sesión, escribe tú el inicio, la nave, el nivel y la fatiga, y para Mis órdenes pon tu precio en la página del objeto.' },
     { id: 'save', h: 'Guardado, web y app de escritorio',
       list: [
-        'Los colores de marcadores, los sistemas evitados, las rutas guardadas, los dibujos y los ajustes se quedan en este dispositivo. Iniciar sesión es opcional; todo funciona sin ello.',
+        'Activa ⚙ → Interfaz compacta. En el móvil se pliegan el menú y los detalles y queda visible la búsqueda. Usa ☰ Menú y el botón inferior por separado. El dispositivo recuerda los ajustes. Abajo se ven las vistas normal y compacta.',
+        'Los colores de marcadores, los sistemas evitados, las rutas guardadas, los dibujos y los ajustes se quedan en este dispositivo.',
         'La web carga datos frescos al abrirla y luego cada 5 minutos (Thera y Turnur cada 5 minutos, las cifras de ESI cada hora); las cifras de killmails se recalculan cada 3 horas. Tras una visita, la página también abre sin conexión, con los datos de esa visita. Desde el menú del navegador se puede instalar como aplicación (en el móvil, Añadir a pantalla de inicio). Con conexión lenta, la página guardada aparece a los 4 segundos.',
         'La app de escritorio (Windows, macOS, Linux) hace lo mismo, lee cada 30 minutos 90 días de killmails en tu PC y sin conexión abre con los últimos datos.',
         'El idioma se cambia arriba a la derecha: coreano, inglés, ruso, japonés, alemán, español y francés.',
         'El engranaje de arriba abre los <b>Ajustes</b>. Allí el <b>Tema de color</b> cambia entre Grafito, Clásico y Claro (un tema luminoso para el día), con un acento del color de una de las cuatro facciones imperiales y el <b>Modo para daltónicos</b>, que muestra la seguridad en azul (highsec), naranja (lowsec) y morado (nullsec). El <b>Tamaño del texto</b> (Grande, Más grande) agranda el texto de los paneles y los nombres del mapa. <b>Invertir el zoom de la rueda</b> invierte el sentido de la rueda. En <b>Nombres importantes</b> eliges otro idioma solo para los nombres de sistemas, regiones, objetos y naves, por ejemplo la interfaz en coreano con nombres en inglés. La búsqueda acepta los dos idiomas.',
         '<b>Mostrar</b>, en la misma ventana, quita uno a uno los modos del mapa, las capas y las fichas que no uses. <b>Simple</b> deja Seguridad, Soberanía, Ruta y la leyenda; <b>Mostrar todo</b> lo devuelve todo. Lo apagado tampoco descarga nada: sin Thera, Turnur y la ventana de agujeros de gusano no se consulta EVE-Scout, y sin FW no se piden las estadísticas de FW, las clasificaciones de milicias ni el estado de las insurgencias. Tampoco salen los avisos de FW ni las filas de FW de la ficha del sistema. Con todas las capas apagadas, su recuadro se va también.'
       ],
-      img: ['phone'],
+      img: ['phone', 'compact'],
       tip: 'Cuando sale una versión nueva, el número de versión junto al nombre en la app de escritorio se vuelve ámbar; haz clic para descargarla.' },
     { id: 'faq', h: 'Preguntas',
       qa: [

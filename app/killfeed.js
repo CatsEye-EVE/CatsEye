@@ -206,16 +206,24 @@
     s.fh = (Array.isArray(c.fh) ? c.fh : []).filter(function (h) { return Array.isArray(h) && h.length === 8; });
     s.fh.forEach(function (h) { s.hids[hitKey(h)] = 1; });
     s.done = c.done.filter(function (r) { return Array.isArray(r) && r.length === 3; });
-    s.at = +c.at || 0; s.headAt = +c.headAt || 0;
+    s.headRetry = +c.headRetry || 0; s.at = +c.at || 0; s.headAt = +c.headAt || 0;
     s.err = typeof c.err === 'string' ? c.err : ''; s.until = +c.until || 0;
     return s;
   }
+  function flush() {
+    if (!saveTimer) return;
+    clearTimeout(saveTimer); saveTimer = 0;
+    var lease = o.get('kfLease');
+    if (leader && lease && lease.id === me) o.set('kf', { v: STORE_V, rows: st.rows, gk: st.gk, fw: st.fw, ak: st.ak, fh: st.fh, done: st.done, headRetry: st.headRetry || 0, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
+  }
   function store() {
-    if (saveTimer) return;
-    saveTimer = setTimeout(function () {
-      saveTimer = 0;
-      if (leader) o.set('kf', { v: STORE_V, rows: st.rows, gk: st.gk, fw: st.fw, ak: st.ak, fh: st.fh, done: st.done, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
-    }, 2000);
+    if (!saveTimer) saveTimer = setTimeout(flush, 2000);
+  }
+  function release() {
+    flush();
+    var lease = o.get('kfLease');
+    if (leader && lease && lease.id === me) o.set('kfLease', { id: me, until: 0 });
+    leader = false;
   }
   /* kill rows to keep: the last hour, plus older kills chained to it in their system with no lull over CHAIN_GAP,
      so a fight longer than an hour keeps its start; nothing older than HOLD_MS */
@@ -269,8 +277,10 @@
   }
 
   function retryAfter(r) {   // Retry-After in ms, 0 when absent
-    var v = r.headers && r.headers.get ? +r.headers.get('Retry-After') : 0;
-    return v > 0 ? Math.min(v * 1000, BLOCKED) : 0;
+    var v = r.headers && r.headers.get && r.headers.get('Retry-After');
+    if (!v) return 0;
+    var ms = /^\d+$/.test(v) ? Number(v) * 1000 : Date.parse(v) - now();
+    return isFinite(ms) && ms > 0 ? ms : 0;
   }
   function spread(ms) { return Math.round(ms * (1 + Math.random() * JITTER)); }
   // a 429: wait as told, else SLOW doubled per 429 in a row; read slower for EASY_MS afterwards.
@@ -290,7 +300,11 @@
       if (r.status === 403) return { status: 403 };
       if (r.status === 429) return { status: 429, after: retryAfter(r) };
       if (!r.ok) return { status: r.status };
-      return r.json().then(function (d) { return { d: d }; });
+      return r.json().then(function (d) {
+        if (!d || +d.sequence_id !== seq || !(d.killmail_id > 0) || !(d.uploaded_at > 0) ||
+            !d.esi || !isFinite(Date.parse(d.esi.killmail_time))) return { status: 502 };
+        return { d: d };
+      });
     });
   }
   // no requests until now + ms, then start again from the newest (boot)
@@ -299,7 +313,7 @@
     if (st.until > t + ms) return;
     st.err = err; st.until = t + ms;
     fwd = 0; fwdAt = st.until; gaps = [];
-    clearTimeout(bootTimer); bootTimer = setTimeout(boot, ms + 50);
+    clearTimeout(bootTimer); bootTimer = setTimeout(boot, Math.min(ms + 50, 2147483647));
     store();
     if (o.onChange) o.onChange();
   }
@@ -329,7 +343,7 @@
       if (wait > 0) { timer = setTimeout(pump, wait); return; }
       var job = nextJob();
       if (!job) {
-        if (!fwdBusy && fwdAt > now()) timer = setTimeout(pump, fwdAt - now() + 5);
+        if (!fwdBusy && fwdAt > now()) timer = setTimeout(pump, Math.min(fwdAt - now() + 5, 2147483647));
         return;
       }
       lastStart = now(); inflight++;
@@ -337,14 +351,21 @@
     }
   }
   function run(job) {
+    var current = st;
     get(job.seq).then(function (res) {
+      if (!leader || current !== st) return;
       if (res.status === 403) return halt(BLOCKED, 'blocked');
       if (res.status === 429) return busy(res.after);
       if (res.status) return fail();
       st.at = now();
       if (!(st.until > st.at)) { st.err = ''; st.until = 0; fails = 0; busyN = 0; }
       if (job.up) {
-        if (res.miss) { fwdAt = now() + headWait(); return; }
+        if (res.miss) {
+          st.headRetry = now() + 6000;
+          fwdAt = Math.max(st.headRetry, now() + headWait());
+          store(); return;
+        }
+        st.headRetry = 0;
         if (fwd) fwd = job.seq + 1;   // 0 after a halt: boot sets it again
         if (take(job.seq, res.d)) changed(); else store();
         return;
@@ -357,7 +378,7 @@
       var hit = take(job.seq, res.d);
       if (job.g.until && (+res.d.uploaded_at || 0) * 1000 < job.g.until) job.g.next = job.g.lo - 1;   // far enough back
       if (hit) changed(); else store();
-    }, fail).then(function () {
+    }, function () { if (leader && current === st) fail(); }).then(function () {
       inflight--;
       if (job.up) fwdBusy = false;
       pump();
@@ -369,26 +390,30 @@
     if (booting || !leader) return;
     clearTimeout(bootTimer); bootTimer = 0;
     var wait = st.until - now();   // a wait set by this tab or, through storage, by another one
-    if (wait > 0) { bootTimer = setTimeout(boot, wait + 50); return; }
+    if (wait > 0) { bootTimer = setTimeout(boot, Math.min(wait + 50, 2147483647)); return; }
+    var snapshot = st;
     booting = true;
     (o.fetch || netFetch)(BASE + 'sequence.json').then(function (r) {
+      if (!leader || snapshot !== st) return null;
       if (r.status === 403) { halt(BLOCKED, 'blocked'); return null; }
       if (r.status === 429) { busy(retryAfter(r)); return null; }
       return r.ok ? r.json() : null;
     }).then(function (j) {
+      if (!leader || snapshot !== st) return;
       var top = j && +j.sequence;
       if (!top) { fail(); return; }
       var t = now();
       var recent = st.done.length && t - st.at < KEEP_MS && top - st.done[0][1] <= BACK_MAX;
       if (!recent) {
-        var old = st; st = blank(); st.rows = old.rows; st.gk = old.gk; st.fw = old.fw; st.ak = old.ak; st.fh = old.fh; index(st); prune();
+        var old = st; st = blank(); st.headRetry = old.headRetry; st.rows = old.rows; st.gk = old.gk; st.fw = old.fw; st.ak = old.ak; st.fh = old.fh; index(st); prune();
       }
       var head = Math.max(top, st.done.length ? st.done[0][1] : 0);
-      fwd = head + 1; fwdAt = 0; backCount = 0; misses = 0;
+      fwd = head + 1; fwdAt = st.headRetry || 0; backCount = 0; misses = 0;
       gaps = gapsBelow(st.done, top, t - FILL_MS);
       st.until = 0;   // err and fails clear on the first file read
-    }, fail).then(function () {
+    }, function () { if (leader && snapshot === st) fail(); }).then(function () {
       booting = false;
+      if (leader && snapshot !== st && !fwd) { boot(); return; }
       pump();
     });
   }
@@ -399,7 +424,7 @@
     if (mine && !paused()) {
       o.set('kfLease', { id: me, until: t + LEASE_MS });
       if (!leader) {
-        leader = true; st = fromStore(); if (o.onChange) o.onChange();
+        leader = true; fwd = 0; gaps = []; st = fromStore(); if (o.onChange) o.onChange();
         clearTimeout(bootTimer); bootTimer = setTimeout(boot, Math.floor(Math.random() * START_SPREAD));
       }
     } else if (leader) {
@@ -413,7 +438,7 @@
   }
   function onVisible() {
     if (!on) return;
-    if (paused()) { pausedAt = now(); if (leader) o.set('kfLease', { id: me, until: 0 }); leader = false; clearTimeout(timer); timer = 0; return; }
+    if (paused()) { pausedAt = now(); release(); clearTimeout(timer); timer = 0; return; }
     if (hidden()) return;   // kept reading in the background
     var long = pausedAt && now() - pausedAt > RESUME_MS;
     pausedAt = 0;
@@ -429,7 +454,7 @@
   function init(opt) {
     o = opt;
     st = fromStore();
-    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', onStorage);
+    if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('storage', onStorage); window.addEventListener('pagehide', flush); }
     if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', onVisible);
   }
   function start() {
@@ -443,15 +468,14 @@
     if (!on) return;
     on = false;
     clearInterval(leaseTimer); clearTimeout(timer); clearTimeout(bootTimer); timer = 0; bootTimer = 0;
-    if (leader) o.set('kfLease', { id: me, until: 0 });
-    leader = false;
+    release();
   }
   // the refresh button: ask for new kills now instead of after the wait
   function poke() {
     if (!on) return;
     if (!leader) { leaseTick(); return; }
-    if (!st.done.length || !fwd) { boot(); return; }   // boot waits out an error first
-    if (!fwdBusy) fwdAt = 0;
+    if (!fwd) { boot(); return; }   // boot waits out an error first
+    if (!fwdBusy) fwdAt = st.headRetry || 0;
     pump();
   }
   function rows() { if (st) prune(); return st ? st.rows : []; }

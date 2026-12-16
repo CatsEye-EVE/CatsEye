@@ -14,7 +14,7 @@ const CRAB = 60244;   // CONCORD Rogue Analysis Beacon
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 // The UTC dates actually on disk are the checkpoint. A last-login timestamp alone
 // would skip late publications and failed downloads. Invalidate changed files too.
-const CACHE_V = 2;
+const CACHE_V = 3;
 const CACHE = 'counts.json.gz';
 function fingerprint(value) {
   return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -48,11 +48,24 @@ async function fetchDay(day, dir, U, headers, get) {
   if (fs.existsSync(file)) return true;
   const r = await get(`${BASE}/${day.slice(0, 4)}/killmails-${day}.tar.bz2`, { headers });
   if (r.status === 404) return false;            // not published yet
+  if ([403, 429, 503].includes(r.status)) {
+    const retry = r.retryAfter || r.headers?.get?.('retry-after') || '';
+    const delay = /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now();
+    const until = Date.now() + Math.max(60000, Number.isFinite(delay) ? delay : 0);
+    throw Object.assign(new Error(`killmails ${day}: HTTP ${r.status}`), { until });
+  }
   if (!r.ok) throw new Error(`killmails ${day}: HTTP ${r.status}`);
   const files = U.untar(U.bunzip2(new Uint8Array(await r.arrayBuffer())));
   const dec = new TextDecoder();
   const rows = [];
-  for (const f of files) if (f.name.endsWith('.json')) rows.push(compact(JSON.parse(dec.decode(f.data))));
+  for (const f of files) if (f.name.endsWith('.json')) {
+    const km = JSON.parse(dec.decode(f.data));
+    if (!(Number.isSafeInteger(km.killmail_id) && km.killmail_id > 0 && km.solar_system_id > 0 &&
+        Number.isFinite(Date.parse(km.killmail_time)) && iso(Date.parse(km.killmail_time)) === day)) {
+      throw new Error(`killmails ${day}: invalid entry`);
+    }
+    rows.push(compact(km));
+  }
   if (!rows.length) throw new Error(`killmails ${day}: empty archive`);
   fs.writeFileSync(file + '.tmp', zlib.gzipSync(JSON.stringify(rows)));
   fs.renameSync(file + '.tmp', file);
@@ -79,16 +92,29 @@ async function update(opts, onProgress) {
   const has = (d) => fs.existsSync(path.join(dir, `km-${d}.json.gz`));
   let done = want.filter(has).length;
   onProgress({ done, total: want.length });
+  // Re-opened desktop workers must honor the previous server cooldown too.
+  const cooldown = path.join(dir, 'retry-at');
   let lastErr = null;
+  if (fs.existsSync(cooldown) && Number(fs.readFileSync(cooldown, 'utf8')) > Date.now()) {
+    lastErr = new Error('killmails: retry later');
+  }
+  const cooling = !!lastErr;
   for (const d of want) {
+    if (cooling) break;
     if (has(d)) continue;
-    try { await fetchDay(d, dir, U, headers, get); } catch (e) { lastErr = e; }
+    try { await fetchDay(d, dir, U, headers, get); } catch (e) {
+      lastErr = e;
+      if (e.until) {
+        fs.writeFileSync(cooldown, String(e.until));
+        break;
+      }
+    }
     done++;
     onProgress({ done, total: want.length });
   }
-  for (const f of fs.readdirSync(dir)) {
+  if (!lastErr && want.some(has)) for (const f of fs.readdirSync(dir)) {
     const m = /^(?:km|summary)-(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(f);
-    if (m && Date.parse(m[1]) < today - (days + 10) * DAY) fs.unlinkSync(path.join(dir, f));
+    if (m && Date.parse(m[1]) < today - (Math.max(days, 90) + 10) * DAY) fs.unlinkSync(path.join(dir, f));
   }
   const have = want.filter(has).sort();
   if (!have.length) throw lastErr || new Error('no killmail days available');
@@ -111,7 +137,11 @@ function summarize(rows, lancers) {
   const bySystem = new Map(), byAlliance = new Map(), coN = new Map(), coPair = new Map(), coShot = new Map();
   const lz = {}, beacons = [];
   const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+  const seen = new Set();
   for (const km of rows) {
+    // Rebuild older summaries without rewriting the raw day.
+    if (km[0] > 0 && seen.has(km[0])) continue;
+    if (km[0] > 0) seen.add(km[0]);
     const sid = km[2], victim = km[3][2];
     const la = km[4].some(a => lancers.has(a[3])), lv = lancers.has(km[3][3]);
     if (la || lv) {

@@ -1,6 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).fr = {
   title: "Guide de Cat's Eye",
-  sub: 'Comment utiliser chaque partie, avec de vrais exemples. Les chiffres des exemples datent du 4 décembre 2026 et seront un peu différents quand vous ouvrirez la carte.',
+  sub: 'Utilisation de la carte et des outils. Les prix évoluent. Les biens DEMO sont fictifs.',
   open: 'Ouvrir la carte', toc: 'Sommaire', ex: 'Exemple', tip: 'Astuce', lang: 'Langue',
   sections: [
     { id: 'start', h: 'Premiers pas',
@@ -31,6 +31,7 @@
     { id: 'camps', h: 'Repérer les gatecamps et les ganks',
       p: ['La carte lit le flux de kills en direct de zKillboard pour tous les systèmes lowsec et nullsec. Les nouveaux kills arrivent en quelques secondes, et à l’ouverture l’heure passée est lue à rebours depuis le kill le plus récent. Seul un kill à moins de 300 km d’un portail stellaire compte comme kill au portail.'],
       list: [
+        'Dans les utilitaires, collez le montage du Marauder dans le calculateur de gank. La variante active de Bastion modifie les résistances et les cycles. EHP mesure la solidité avant réparation et EHP/s la réparation effective par seconde. Les mutations sont exclues.',
         '<b>Rouge</b> : 2 kills ou plus sur un portail en 30 minutes, ou un kill par 4 pilotes ou plus en 15. Considérez qu’il y a un camp. Les marques rouges apparaissent sur toute la carte, même sans itinéraire.',
         '<b>Ambre</b> : un kill à un portail dans la dernière heure. Les marques ambre apparaissent en zoomant, sur l’itinéraire et pour le système sélectionné.',
         '<b>Chaud à cette heure</b> : le nombre de kills habituel dans ce système ce jour de la semaine à cette heure, même sans camp en ce moment.',
@@ -73,6 +74,7 @@
     { id: 'live', h: 'Kills et combats en direct',
       p: ['Le flux en direct de zKillboard apporte les kills de joueurs de tout New Eden. Activez le calque <b>Kills en direct</b> : les kills de la dernière heure apparaissent en points sur la carte, et un nouveau kill fait partir un anneau de son système. Plus le point est gros, plus d’ISK ont été perdus. Le calque ouvre aussi la fenêtre <b>Kills en direct</b> ; <b>Lire la carte</b>, en haut, explique chaque marque.'],
       list: [
+        'Appuyez sur − pour replier le combat et sur + pour rouvrir le résumé actualisé. Les systèmes restent sélectionnables.',
         '<b>Fiche à côté du système</b> : un clic sur un système avec des kills dans la dernière heure ouvre à côté une fiche avec le combat sur place, les cinq derniers kills (corporation de la victime, nombre d’attaquants) et les gangs passés par là. Sur téléphone, la fiche se place en bas de la carte. Un système avec un combat ou un gang itinérant ouvre la fenêtre Kills en direct directement sur ce combat ou ce gang, déplié ; sur téléphone, sans la fiche. <b>Ouvrir dans Kills en direct</b>, au bas de la fiche, fait de même.',
         '<b>Combats</b> : six vaisseaux perdus ou plus dans un système sans pause de plus de 10 minutes, avec des pertes des deux côtés, forment un combat ; avec des pertes d’un seul côté, il en faut 15. Un combat de plus d’une heure compte depuis son premier kill (jusqu’à 6 heures). Un combat en cours porte un anneau rouge et, au-dessus, un petit tableau avec le nom du système en haut et une ligne par camp, comme « Équipe A · 34 pilotes · 9 perdus · 1,4B » au-dessus de « Équipe B · 21 pilotes · 6 perdus · 3,2B » ; un clic sur le tableau ouvre le détail. Les lignes donnent les pilotes de chaque camp, les vaisseaux perdus par ce camp et leur valeur. La fenêtre Kills en direct affiche chaque combat sur une ligne avec les mêmes chiffres ; un clic sur la ligne le déplie. Déplié, et dans la carte à côté d’un système, on voit les deux camps côte à côte avec pilotes, vaisseaux perdus et ISK perdu ; la barre en dessous est la part des vaisseaux perdus. Une ligne en dessous nomme le camp qui a détruit le plus, par exemple « Équipe B : 9 détruits, 6 perdus » : la victoire du petit camp se lit tout de suite. L’onglet <b>Combats</b> de la fenêtre <b>Kills en direct</b> donne les alliances et corporations de chaque camp, le nombre de pilotes, les vaisseaux et ISK perdus et le rapport de bataille zKill. À côté du nom du système figure le ticker du détenteur de la souveraineté, ou le statut de sécurité en lowsec. Un combat où CONCORD a détruit au moins la moitié des vaisseaux est marqué Gank au lieu de Combat, et un combat de plus de 100B détruits scintille dans un cadre doré.',
         '<b>Gangs en roaming</b> : les mêmes pilotes sur plusieurs killmails en moins de 45 minutes forment un gang. Un gang qui a tué dans deux systèmes ou plus est tracé comme un chemin fléché. Un gang qui a pris part à un combat sans kill après celui-ci n’apparaît que comme ce combat. Son étiquette donne les pilotes : « Gang de 5 », ou « Solo » pour un seul. Jusqu’à 10 gangs ayant bougé dans les 30 dernières minutes sont affichés ; <b>Voir sur la carte</b> dans la liste en met un en avant.',
@@ -175,6 +177,7 @@
       tip: 'Le carburant du transport de fret hyperspatial, la fatigue de saut et le risque en route ne sont pas comptés. Les prix bougent : vérifiez encore avant de charger.' },
     { id: 'assets', h: 'Mes biens et transactions',
       steps: [
+        'Choisissez les dates de début et de fin des transactions, puis un objet pour voir ses achats et ventes par date. Sur la carte des biens, Jita → Voir la liste limite les résultats à ce système. Les données DEMO sont fictives.',
         'Connectez-vous, ouvrez l’onglet <b>Marché</b> et appuyez sur <b>Mes biens</b> à gauche. La première fois, un bouton <b>Se connecter avec accès aux biens et au portefeuille</b> apparaît : appuyez une fois par personnage et acceptez.',
         'En haut s’affiche le patrimoine estimé : valeur des objets plus solde des portefeuilles, avec la variation depuis le dernier relevé. La courbe <b>Évolution du patrimoine</b> gagne un point chaque jour où la page est ouverte et couvre 7, 30 ou 90 jours. La barre <b>Répartition</b> à côté découpe le total par groupe du marché, lieu ou personnage. Le <b>Dépôt fiduciaire au marché</b> de vos ordres d’achat est ajouté, et les objets mis en vente comptent avec la mention <b>ordre de vente</b>.',
         '<b>Par objet</b> additionne le même objet sur tous les lieux et affiche quantité, prix unitaire, valeur et part ; cliquez sur le nombre de lieux pour voir où il se trouve. <b>Par lieu</b> est la liste par station et structure. La recherche accepte un objet ou un lieu, et un nom de système l’ouvre sur la carte. Les objets du système de protection des biens sont regroupés en haut sous <b>Système de protection des biens</b>. <b>Afficher seulement ceux-ci</b>, dans la ligne au-dessus, ne garde qu’eux et indique à qui ils appartiennent quand plusieurs personnages sont connectés. ESI ne donne ni la structure d’origine ni le temps restant : voyez-les dans la fenêtre des biens du jeu.',
@@ -182,6 +185,7 @@
         '<b>Contrats</b>, à gauche, liste ce que vos personnages ont publié, reçu ou accepté ces 30 derniers jours : type, statut, prix ou récompense et caution, l’autre partie, le lieu et le temps restant. Les onglets <b>En cours</b> et <b>Terminés</b> les séparent, et un clic sur une ligne montre le contenu du contrat. La première fois, appuyez sur <b>Se connecter avec l’accès aux contrats</b> une fois par personnage.',
         'Activez <b>Mes biens</b> dans <b>Calques</b> sur la carte : chaque système où vous avez des biens reçoit un carré doré et un montant comme 12.3B. La ligne <b>Mes biens</b> de la fiche système réduit la liste du marché à ce système. À partir de 1B le montant passe au bleu, et à partir de 1T il brille en or. Les biens en trou de ver et à Thera n’ont pas de place sur la carte, ils sont donc réunis dans le cadre <b>Biens en trou de ver</b>, dans l’espace vide près des régions jove.'
       ],
+      img: ['assetmap', 'assetlist'],
       tip: 'Les valeurs utilisent les prix moyens de Fenris, la même base que l’estimation de la fenêtre des biens du jeu. Les copies de plan comptent 0. Les biens dans une structure sans accès apparaissent comme une structure sans nom. L’évolution du patrimoine est enregistrée sur cet appareil seulement : un PC et un téléphone ont chacun leur courbe. Le serveur du jeu renouvelle la liste des biens une fois par heure. Un clic sur Actualiser avant cela indique l’heure de la prochaine mise à jour.' },
     { id: 'draw', h: 'Dessin et salons partagés',
       steps: [
@@ -192,7 +196,7 @@
       img: ['draw'],
       tip: 'Si votre alliance a son propre relais, saisissez son adresse wss:// sous <b>Votre propre relais</b> dans la fenêtre du salon.' },
     { id: 'login', h: 'Connexion (facultative)',
-      p: ['La connexion est facultative. Toutes les fonctions sauf Mes biens marchent de la même façon sans elle. Elle remplit seulement ce que vous saisiriez ou choisiriez vous-même.'],
+      p: ['La carte, les itinéraires, les prix publics et les calculateurs sont accessibles sans connexion. Les biens personnels, les transactions du portefeuille et les contrats nécessitent EVE SSO et les autorisations correspondantes.'],
       steps: [
         'Appuyez sur <b>Connexion EVE (facultative)</b> en haut. La fenêtre montre ce qui est lu et comment faire pareil sans connexion. <b>Se connecter avec EVE Online</b> ouvre la page de connexion de Fenris.',
         'Choisissez le personnage sur la page de Fenris et approuvez les huit autorisations ; vous revenez à la carte. Le bouton affiche alors le nom du personnage.',
@@ -210,14 +214,15 @@
       tip: 'Les jetons restent sur cet appareil et ne vont qu’à Fenris. L’autorisation des réputations n’est demandée que par « Charger mes réputations » dans Frais. L’accès aux biens et au portefeuille n’est lui aussi demandé qu’à la première ouverture de Mes biens ou Transactions. Aucune autorisation pour le courrier, les contacts ou la corporation. Sans connexion, saisissez vous-même le départ, le vaisseau, le niveau et l’épuisement, et pour Mes ordres entrez votre prix sur la page de l’objet.' },
     { id: 'save', h: 'Enregistrement, web et app de bureau',
       list: [
-        'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil. La connexion est facultative ; tout marche sans elle.',
+        'Activez ⚙ → Interface compacte. Sur mobile, la recherche reste visible quand le menu et les détails se replient. Utilisez ☰ Menu et le bouton du bas séparément. Le réglage reste sur cet appareil. Les vues normale et compacte figurent ci-dessous.',
+        'Les couleurs des signets, les systèmes évités, les itinéraires enregistrés, les dessins et les réglages restent sur cet appareil.',
         'La version web charge des données fraîches à l’ouverture puis toutes les 5 minutes (Thera et Turnur toutes les 5 minutes, les chiffres d’ESI toutes les heures) ; les chiffres des killmails sont recalculés toutes les 3 heures. Après une visite, la page s’ouvre aussi sans réseau, avec les données de cette visite. Le menu du navigateur permet de l’installer comme application (Ajouter à l’écran d’accueil sur mobile). Sur une connexion lente, la page enregistrée s’affiche après 4 secondes.',
         'L’app de bureau (Windows, macOS, Linux) fait de même, lit toutes les 30 minutes 90 jours de killmails sur votre PC et s’ouvre hors ligne avec les dernières données.',
         'La langue se change en haut à droite : coréen, anglais, russe, japonais, allemand, espagnol et français.',
         'La roue dentée en haut ouvre les <b>Réglages</b>. Le <b>Thème de couleur</b> y passe de Graphite à Classique ou à Clair, un thème lumineux pour la journée, avec un accent aux couleurs de l’une des quatre factions impériales et le <b>Mode daltonisme</b>, qui affiche la sécurité en bleu (highsec), orange (lowsec) et violet (nullsec). La <b>Taille du texte</b> (Grande, Plus grande) agrandit le texte des panneaux et les noms sur la carte. <b>Inverser le zoom à la molette</b> inverse le sens de la molette. <b>Noms importants</b> choisit une langue à part pour les noms de systèmes, régions, objets et vaisseaux, par exemple une interface en coréen avec les noms en anglais. La recherche accepte les deux langues.',
         '<b>Afficher</b>, dans la même fenêtre, masque un à un les modes de carte, calques et fiches inutilisés. <b>Simple</b> garde Sécurité, Souveraineté, Itinéraire et la légende ; <b>Tout afficher</b> remet tout. Ce qui est masqué ne télécharge plus rien : sans Thera, Turnur et la fenêtre des trous de ver, EVE-Scout n’est pas interrogé, et sans FW les statistiques FW, les classements des milices et l’état des insurrections ne sont pas demandés. Les alertes FW et les lignes FW de la fiche du système disparaissent aussi. Quand tous les calques sont masqués, leur cadre s’en va.'
       ],
-      img: ['phone'],
+      img: ['phone', 'compact'],
       tip: 'Quand une nouvelle version sort, le numéro de version à côté du nom dans l’app de bureau passe en ambre ; cliquez dessus pour la télécharger.' },
     { id: 'faq', h: 'Questions',
       qa: [

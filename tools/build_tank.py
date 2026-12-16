@@ -37,7 +37,7 @@ FUNCS = {'ItemModifier': 0, 'LocationModifier': 1, 'LocationGroupModifier': 2, '
          'OwnerRequiredSkillModifier': 4}
 CATEGORIES = {'passive': 0, 'active': 1, 'target': 2, 'area': 3, 'online': 4, 'overload': 5, 'dungeon': 6, 'system': 7}
 KEEP_CATEGORIES = {0, 1, 4}
-SEED = ['duration', 'armorDamageAmount', 'shieldBonus', 'hp', 'armorHP', 'shieldCapacity',
+SEED = ['duration', 'structureDamageAmount', 'armorDamageAmount', 'shieldBonus', 'hp', 'armorHP', 'shieldCapacity',
         'shieldEmDamageResonance', 'shieldExplosiveDamageResonance', 'shieldKineticDamageResonance', 'shieldThermalDamageResonance',
         'armorEmDamageResonance', 'armorExplosiveDamageResonance', 'armorKineticDamageResonance', 'armorThermalDamageResonance',
         'emDamageResonance', 'explosiveDamageResonance', 'kineticDamageResonance', 'thermalDamageResonance',
@@ -115,7 +115,7 @@ def build(zf):
             e = effects.get(de['effectID'])
             if e and any(m[2] in rel for m in e[1]):
                 effs.append(de['effectID'])
-        keep = (cat in (SHIP, IMPLANT) or effs or (cat == MODULE and grp in TURRET_GROUPS | {40, 62}) or (cat == CHARGE and grp in CHARGE_GROUPS))
+        keep = (cat in (SHIP, IMPLANT) or effs or (cat == MODULE and grp in TURRET_GROUPS | {40, 62, 63}) or (cat == CHARGE and grp in CHARGE_GROUPS))
         if not keep:
             continue
         idx = []

@@ -161,3 +161,18 @@ test('Compact UI keeps visibility and canvas coordinates independent of density'
   assert.match(css, /\.side-grip::after/);
   assert.doesNotMatch(css.slice(css.indexOf('html.ui-dense')), /zoom:|scale\(/);
 });
+
+test('mobile map controls remain native buttons, store both folds and preserve explicit folds on selection', () => {
+  const html = read('map.html'), src = read('app/map.js');
+  for (const id of ['mapMenu', 'sheetToggle']) {
+    assert.match(html, new RegExp('<button [^>]*id="' + id + '"[^>]*aria-expanded='));
+    assert.match(css, new RegExp('[#.]' + (id === 'mapMenu' ? id : 'sheet-toggle') + ' \\{[^}]*min-height: 44px'));
+  }
+  for (const key of ['menuFold', 'sheetFold']) {
+    assert.ok(src.includes("save('" + key + "', fold)"));
+    assert.ok(src.includes("load('" + key + "'"));
+  }
+  assert.match(src, /selection && phoneSheet\(\) && load\('sheetFold', false\) === true/);
+  assert.match(css, /\.bar \.views \{[^}]*flex-wrap: wrap/);
+  assert.match(css, /\.gk-cols \.gk-ammo \{ white-space: normal/);
+});

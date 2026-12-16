@@ -258,3 +258,20 @@ test('local repairs and membranes preserve faction and deadspace attributes', ()
   }
   assert.ok(fit('Imperial Navy Multispectrum Energized Membrane').tank.a.res[0] < fit('Multispectrum Energized Membrane II').tank.a.res[0]);
 });
+
+test('SDE group 63 uses structureDamageAmount, repair skills and Bastion duration only', () => {
+  const calc = mod => G.calc(T, G.parseFit('[Paladin, test]\n' + mod,lookup));
+  const base = calc('Small Hull Repairer I').repairs[0];
+  assert.equal(base.type,524); assert.equal(base.layer,'h');
+  close(base.hp,25); close(base.cycle,30000*.75);
+  const b = calc('Small Hull Repairer I\nBastion Module I').repairs[0];
+  close(b.hp,25); close(b.cycle,18000); close(b.ehps,base.ehps/.8/.7);
+  assert.equal(calc('Small Hull Repairer II').repairs[0].hp,30);
+  assert.equal(calc('Small Hull Repairer II /offline').repairs.length,0);
+  assert.equal(T.t.filter(x=>x[1]===63).length,25);
+});
+test('floating point rounding does not delay a repair completed exactly on a volley',()=>{
+  const layer = hp=>({hp,res:[1,1,1,1]});
+  const c = {tank:{s:layer(10),a:layer(80),h:layer(10)},repairs:[{layer:'a',hp:80,cycle:18000.000000000004}]};
+  assert.equal(G.withRepairs(c,2,{cycle:18000,volley:[50,0,0,0]},18),2);
+});

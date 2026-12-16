@@ -25,6 +25,7 @@
 <div class="app" id="app">
   <h1 class="sr">Cat's Eye: EVE Online map, gate camp checker and route planner</h1>
   <header class="bar">
+    <button type="button" id="mapMenu" aria-expanded="true" aria-controls="views mapTools mapSettings"><span aria-hidden="true">☰</span> <span data-t="phone.menu">Menu</span></button>
     <div class="brand">
       <img class="brand-mark" src="app/mark.png" alt="" width="38" height="26">
       <span class="brand-name" data-t="brand">Cat's Eye</span>
@@ -46,7 +47,7 @@
       <kbd class="key-hint" aria-hidden="true">/</kbd>
       <ul class="suggest" id="suggest" role="listbox" hidden></ul>
     </div>
-    <div class="controls">
+    <div class="controls" id="mapTools">
       <div class="modes" role="radiogroup" aria-label="Map colours">
         <button type="button" class="mode" data-mode="sec" role="radio" data-t="mode.sec">Security</button>
         <button type="button" class="mode" data-mode="sov" role="radio" data-t="mode.sov">Sovereignty</button>
@@ -76,7 +77,7 @@
         <button type="button" class="layer" data-layer="assets" id="asLayer" aria-pressed="false" hidden><span class="dot assets"></span><span data-t="layer.assets">My assets</span><span class="layer-n" id="asCount" hidden></span></button>
       </div>
     </div>
-    <div class="bar-end">
+    <div class="bar-end" id="mapSettings">
       <div class="dl-box" id="dlBox" hidden>
         <button type="button" class="dl-win" id="dlWin" data-tt="dl.app" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dl.app">Desktop app</span></button>
         <div class="dl-menu" id="dlMenu" role="menu" hidden>

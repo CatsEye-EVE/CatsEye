@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.1.0",
+   "date": "2026-12-16",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.0",
+   "title": {
+    "ko": "모바일 지도 공간 확대·가이드 및 집계 개선",
+    "en": "More room for the mobile map, updated guides and data fixes",
+    "ru": "Больше места для мобильной карты, обновлённые гайды и обработка данных",
+    "ja": "モバイルマップの表示領域を拡大し、ガイドと集計を改善",
+    "de": "Mehr Platz auf der mobilen Karte, neue Anleitungen und Datenkorrekturen",
+    "es": "Más espacio para el mapa móvil, guías actualizadas y mejoras de datos",
+    "fr": "Plus de place pour la carte mobile, guides et traitement des données améliorés"
+   },
+   "text": {
+    "ko": "· 컴팩트 UI에서 상단 메뉴와 성계 상세를 접어 지도 공간을 넓힐 수 있습니다. 좁은 화면에서 탭과 피팅 방어 표가 잘리던 문제를 수정했습니다.\n· 7개 언어 가이드의 화면과 사용법을 갱신하고, 로그인 없이 쓸 수 있는 기능과 EVE 로그인이 필요한 개인 자산·지갑·컨트랙트를 구분했습니다.\n· 실시간 킬메일 재개와 중복 방지, 데스크톱 일별 집계 재시도를 개선했습니다. 퍽치기 계산기에 헐 수리를 반영하고 계산 범위를 명시했습니다.",
+    "en": "· Compact UI can fold the header and system details to give the map more room. Tabs and the fitting defense table no longer overflow on narrow screens.\n· Updated screenshots and instructions in all seven guides. Public features work without signing in; personal assets, wallet activity and contracts require EVE SSO.\n· Improved live killmail resume, deduplication and desktop archive retries. The gank calculator now accounts for local hull repair and spells out its limits.",
+    "ru": "· В компактном режиме можно свернуть верхнюю панель и сведения о системе. Вкладки и таблица защиты теперь помещаются на узких экранах.\n· Обновлены снимки экрана и инструкции на семи языках. Для личных активов, операций кошелька и контрактов требуется вход через EVE SSO.\n· Улучшены возобновление загрузки киллмейлов, удаление дублей и повторные запросы дневных архивов. Калькулятор ганка учитывает локальный ремонт корпуса и показывает ограничения.",
+    "ja": "· コンパクトUIで上部メニューと星系詳細を折りたためます。狭い画面でタブやフィッティングの防御表がはみ出す問題を修正しました。\n· 7言語のガイド画像と操作説明を更新しました。公開機能はログイン不要ですが、個人資産、ウォレット履歴、契約にはEVE SSOが必要です。\n· キルメールの取得再開、重複排除、デスクトップ版の日別アーカイブ再取得を改善しました。ギャンク計算は船体の自己修理を考慮し、計算の制約を表示します。",
+    "de": "· In der kompakten Ansicht lassen sich Kopfzeile und Systemdetails einklappen. Navigation und Verteidigungstabelle passen nun auch auf schmale Displays.\n· Anleitungen und Bilder in sieben Sprachen aktualisiert. Öffentliche Funktionen laufen ohne Anmeldung; persönliche Vermögenswerte, Wallet und Verträge benötigen EVE SSO.\n· Fortsetzung, Duplikaterkennung und erneute Archivabfragen für Killmails verbessert. Der Gank-Rechner berücksichtigt lokale Hüllenreparatur und zeigt seine Grenzen.",
+    "es": "· La interfaz compacta permite plegar la cabecera y los detalles del sistema. Las pestañas y la tabla de defensas caben en pantallas estrechas.\n· Guías y capturas actualizadas en siete idiomas. Las funciones públicas no requieren iniciar sesión; los activos personales, la cartera y los contratos requieren EVE SSO.\n· Mejoras en la reanudación, la eliminación de duplicados y los reintentos de archivos de bajas. La calculadora de gank incluye la reparación local de estructura e indica sus límites.",
+    "fr": "· L’interface compacte permet de replier l’en-tête et les détails du système. Les onglets et le tableau des défenses tiennent sur les écrans étroits.\n· Captures et guides actualisés dans les sept langues. Les fonctions publiques restent accessibles sans connexion. Les actifs personnels, le portefeuille et les contrats nécessitent EVE SSO.\n· Reprise des killmails, dédoublonnage et nouvelles tentatives de récupération des archives améliorés. Le calculateur de gank tient compte des réparations locales de coque et indique ses limites."
+   }
+  },
+  {
    "v": "4.0.3",
    "date": "2026-12-16",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.0.3",

@@ -2928,3 +2928,48 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
   .ui-dense .card-body { padding-block: 8px; gap: 7px; }
   .ui-dense .bar { padding-block: 5px; gap: 5px 8px; }
 }
+
+/* Keep navigation reachable without scaling canvas coordinates or tap targets. */
+#mapMenu { display: none; }
+@media (max-width: 860px) {
+  .app:not(.v-page) #mapMenu {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-height: 44px; padding: 0 10px; font: 600 13px var(--ui);
+    background: var(--raised); border: 1px solid var(--line2); color: var(--ink);
+    border-radius: var(--radius);
+  }
+  .app.menu-folded:not(.v-page) .bar { flex-wrap: nowrap; padding-block: 4px; gap: 8px; }
+  .app.menu-folded:not(.v-page) .bar > :not(.search):not(#mapMenu) { display: none; }
+  .app.menu-folded .bar .search { min-width: 0; flex: 1; }
+  .app.menu-folded #q { min-height: 42px; }
+  .bar .views { max-width: 100%; min-width: 0; flex-wrap: wrap; }
+  .bar .views .view-tab { min-width: 0; padding: 4px 6px; white-space: normal; overflow-wrap: anywhere; min-height: 36px; }
+  .bar .views .view-tab span { min-width: 0; }
+  html.m-page { overflow-anchor: none; }
+  .side.collapsed > :not(.sheet-toggle) { display: none; }
+  .side .sheet-toggle {
+    position: sticky; top: 4px; z-index: 4; margin-top: 3px;
+    min-height: 44px; min-width: 112px; color: var(--ink); background: var(--raised);
+  }
+  .gk-cols { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  .gk-cols > section { overflow-x: auto; }
+  .gk-cols .ds-t :is(td,th) { padding-inline: 3px; white-space: normal; overflow-wrap: anywhere; }
+  .gk-cols .ds-t .num { width: auto; }
+  .gk-cols > section:not(.gk-wide) .gk-t td.num { overflow-wrap: normal; }
+  .gk-cols .gk-ammo { white-space: normal; }
+}
+@media (max-width: 480px) {
+  .app .bar .views { flex: 1 1 auto; }
+  .app:not(.v-page):not(.menu-folded) .bar-end { display: contents; }
+  .app:not(.v-page) .bar :is(#mapMenu, .brand, .search, .lang-box) { order: -1; }
+  .app:not(.v-page) .lang-box { gap: 0; }
+  .app:not(.v-page) .lang-pick { position: absolute; width: 1px; overflow: hidden; }
+  .app:not(.v-page) .lang { max-width: 80px; }
+  .app .bar .modes { flex-basis: 104px; }
+  .app:not(.v-page) .bar .brand-name { display: none; }
+  .app:not(.v-page) .bar { gap: 5px; padding-inline: 8px; }
+  .app:not(.v-page) .bar .search { flex-basis: 88px; }
+  .app .bar .views .view-tab { flex: 1 1 auto; padding-inline: 4px; letter-spacing: normal; }
+  .bar .views .view-tab svg { display: none; }
+  .bar .brand-sub { display: none; }
+}

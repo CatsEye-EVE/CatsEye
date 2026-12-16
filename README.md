@@ -18,7 +18,7 @@ Cat's Eye is a free EVE Online map and route planner, in your browser or as a de
 
 Your first visit to the website opens About. Choose Open the map to get started. After the first sync, the desktop app reuses daily killmail totals and retries missing days.
 
-No login needed: everything but My assets works without it.
+Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions.
 
 ![Cat's Eye in use](assets/demo.webp)
 
@@ -70,7 +70,7 @@ The first run downloads about 220 MB of killmails and takes a few minutes; after
 
 ## Login is optional
 
-Everything but My assets works without logging in. Logging in only fills in what you would otherwise type yourself: your system as the route start, your current ship, your jump skills and jump fatigue, and it sends routes to the in-game autopilot.
+Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions. Logging in also fills in what you would otherwise type yourself: your system as the route start, your current ship, your jump skills and jump fatigue, and it sends routes to the in-game autopilot.
 
 There is no server of mine in between. The token stays on your device and goes only to Fenris. Mail, contacts and corporation access are never asked for. More in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html#login).
 

@@ -47,3 +47,28 @@ test('major preview uses distinct previous-cycle titles in seven languages', () 
   assert.throws(()=>preview(current,recap));
   assert.throws(()=>preview({...major,title:{...major.title,fr:''}},recap));
 });
+
+test('offline major preview cross-checks stable GitHub receipts and never changes live notices',()=>{
+  const preview = require('../tools/preview-recap');
+  const versions = ['3.15.6','3.13.0','3.12.0','3.11.0'];
+  const receipts = versions.map(v=>meta(rows.find(r=>r.v===v)));
+  const h = {patches:rows}, before = JSON.stringify(h);
+  const out = preview(h,receipts,'4.0.0');
+  assert.ok(out.previewOnly);
+  assert.equal(out.recap.length,4);
+  assert.deepEqual(preview(h,receipts.slice().reverse().concat(receipts),'4.0.0'),out);
+  assert.equal(JSON.stringify(h),before);
+  assert.equal(Object.keys(out.text).length,7);
+  for (const bad of [{draft:true},{prerelease:true},{published_at:'bad'},{html_url:'https://example.com/v3.15.6'}]) {
+    const altered = [{...receipts[0],...bad},...receipts.slice(1)];
+    assert.throws(()=>preview(h,altered,'4.0.0',versions),/Unverified/);
+  }
+  assert.throws(()=>preview(h,receipts,'4.0.3'));
+  assert.throws(()=>preview(h,receipts.slice(0,2),'4.0.0'));
+  assert.throws(()=>preview(h,receipts,'4.0.0',[...versions,versions[0]]),/Duplicate/);
+  const duplicate=structuredClone(h);
+  const p=duplicate.patches.find(r=>r.v===versions[0]);
+  p.title.ko='  '+duplicate.patches.find(r=>r.v===versions[1]).title.ko+'! ';
+  assert.throws(()=>preview(duplicate,receipts,'4.0.0',versions),/Duplicate/);
+  assert.equal(preview(duplicate,receipts,'4.0.0').recap.length,3);
+});

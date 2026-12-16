@@ -130,8 +130,8 @@
       return { type: m.type, volley: DMG.map(function (a) { return mult * val(m.charge, a); }), cycle: val(m, ROF) };
     });
     // Local, non-ancillary boosters/repairers. Cycle in ms, after skills and active effects.
-    var repairs = mods.filter(function (m) { return !m.off && (m.grp === 62 || m.grp === 40); }).map(function (m) {
-      return { type: m.type, layer: m.grp === 62 ? 'a' : 's', hp: val(m, m.grp === 62 ? 84 : 68), cycle: val(m, 73) };
+    var repairs = mods.filter(function (m) { return !m.off && (m.grp === 62 || m.grp === 40 || m.grp === 63); }).map(function (m) {
+      return { type: m.type, layer: m.grp === 63 ? 'h' : m.grp === 62 ? 'a' : 's', hp: val(m, m.grp === 63 ? 83 : m.grp === 62 ? 84 : 68), cycle: val(m, 73) };
     }).filter(function (r) { return r.hp > 0 && r.cycle > 0; });
     repairs.forEach(function (r) {
       var resonance = tank[r.layer].res.reduce(function (sum, x) { return sum + x; }, 0) / 4;
@@ -205,7 +205,7 @@
       for (var shot = 0; shot * gun.cycle <= seconds * 1000; shot++) {
         var time = shot * gun.cycle;
         if (shot) c.repairs.forEach(function (r) {
-          var cycles = Math.floor(time / r.cycle) - Math.floor((time - gun.cycle) / r.cycle);
+          var cycles = Math.floor(time / r.cycle + 1e-9) - Math.floor((time - gun.cycle) / r.cycle + 1e-9);
           hp[r.layer] = Math.min(c.tank[r.layer].hp, hp[r.layer] + cycles * r.hp);
         });
         var left = n;
@@ -482,6 +482,7 @@
     else if (worst.length) h += '<p class="gk-say gk-high">' + esc(t('gr.say.high', span(worst), isk(worst[0].best.cost), isk(r.loot))) + '</p>';
     else if (mid.length) h += '<p class="gk-say gk-mid">' + esc(t('gr.say.mid', span(mid), shipsTxt(mid[0].best), isk(mid[0].best.cost))) + '</p>';
     else h += '<p class="gk-say gk-low">' + esc(t('gr.say.low', isk(r.bands[0].best && r.bands[0].best.cost), isk(r.loot))) + '</p>';
+    h += '<p class="note gk-limit">' + esc(t('gr.limit')) + '</p>';
     if (r.target) h += '<p class="note gk-tgt">' + esc(t('gr.target')) + '</p>';
     if (p.unknown.length) h += '<p class="note">' + esc(t('gr.unknown', p.unknown.length, p.unknown.slice(0, 5).join(', '))) + '</p>';
     if (r.worth.aby) h += '<p class="note">' + esc(t('gr.aby', r.worth.aby)) + '</p>';

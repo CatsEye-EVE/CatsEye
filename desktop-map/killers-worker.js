@@ -11,7 +11,7 @@ parentPort.on('message', (m) => {
   if (!p) return;
   pending.delete(m.id);
   if (m.error) p.reject(new Error(m.error));
-  else p.resolve({ status: m.status, ok: m.status >= 200 && m.status < 300, arrayBuffer: async () => m.body });
+  else p.resolve({ status: m.status, retryAfter: m.retryAfter, ok: m.status >= 200 && m.status < 300, arrayBuffer: async () => m.body });
 });
 function viaMain(url, init) {
   return new Promise((resolve, reject) => {

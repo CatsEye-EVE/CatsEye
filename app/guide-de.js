@@ -1,6 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).de = {
   title: "Cat's Eye – Anleitung",
-  sub: 'So funktioniert jeder Teil, mit echten Beispielen. Die Zahlen in den Beispielen stammen vom 4. Dezember 2026 und weichen beim Öffnen der Karte etwas ab.',
+  sub: 'So nutzt du Karte und Werkzeuge. Preise ändern sich. DEMO zeigt fiktive Assets.',
   open: 'Karte öffnen', toc: 'Inhalt', ex: 'Beispiel', tip: 'Tipp', lang: 'Sprache',
   sections: [
     { id: 'start', h: 'Erste Schritte',
@@ -31,6 +31,7 @@
     { id: 'camps', h: 'Gatecamps und Ganks prüfen',
       p: ['Die Karte liest den Live-Kill-Feed von zKillboard für alle Lowsec- und Nullsec-Systeme. Neue Kills kommen in Sekunden an, und beim Öffnen wird die letzte Stunde vom neuesten Kill an rückwärts gelesen. Als Tor-Kill zählt nur ein Kill bis 300 km von einem Sprungtor.'],
       list: [
+        'Füge unter Werkzeuge ein Marauder-Fitting in den Gank-Rechner ein. Die aktive Bastion-Variante verändert Resistenzen und Reparaturzyklen. EHP zeigt die Haltbarkeit vor Reparaturen, EHP/s die effektive Reparatur pro Sekunde. Mutationen sind ausgenommen.',
         '<b>Rot</b>: 2 oder mehr Kills an einem Tor in 30 Minuten oder ein Kill durch 4 oder mehr Piloten in 15 Minuten. Dort steht ein Camp. Rote Markierungen erscheinen auf der ganzen Karte, auch ohne Route.',
         '<b>Orange</b>: irgendein Tor-Kill in der letzten Stunde. Orange Markierungen erscheinen beim Hineinzoomen, auf der Route und beim gewählten System.',
         '<b>Zu dieser Stunde viel los</b>: wie viele Kills das System an diesem Wochentag um diese Zeit üblicherweise hat, auch wenn gerade niemand campt.',
@@ -73,6 +74,7 @@
     { id: 'live', h: 'Live-Kills und Kämpfe',
       p: ['Der Live-Feed von zKillboard liefert Spielerkills aus ganz New Eden. Mit der Ebene <b>Live-Kills</b> erscheinen die Kills der letzten Stunde als Punkte auf der Karte; ein neuer Kill schickt einen Ring aus seinem System. Je größer der Punkt, desto mehr ISK gingen verloren. Mit der Ebene öffnet sich auch das Fenster <b>Live-Kills</b>; <b>Zeichen auf der Karte</b> oben darin erklärt jede Markierung.'],
       list: [
+        'Mit − klappst du das Kampffenster ein, mit + öffnest du die aktualisierte Übersicht. Systeme bleiben auswählbar.',
         '<b>Infokarte am System</b>: ein Klick auf ein System mit Kills in der letzten Stunde öffnet daneben eine Infokarte mit dem Kampf dort, den letzten fünf Kills (Corporation des Opfers, Zahl der Angreifer) und den Gangs, die durchkamen. Auf dem Handy erscheint sie am unteren Kartenrand. Ein System mit einem Kampf oder einer Roaming-Gang öffnet das Fenster Live-Kills direkt bei diesem Kampf oder dieser Gang, aufgeklappt; auf dem Handy ohne Infokarte. <b>In Live-Kills öffnen</b> unten auf der Karte tut dasselbe.',
         '<b>Kämpfe</b>: sechs oder mehr verlorene Schiffe in einem System ohne Pause über 10 Minuten und Verluste auf beiden Seiten ergeben einen Kampf; einseitige Verluste brauchen 15 Schiffe. Ein Kampf über eine Stunde zählt weiter ab dem ersten Kill (bis 6 Stunden). Ein laufender Kampf bekommt einen roten Ring und darüber eine kleine Tabelle, oben der Systemname, darunter eine Zeile je Seite, etwa „Team A · 34 Piloten · 9 verloren · 1,4B“ über „Team B · 21 Piloten · 6 verloren · 3,2B“; ein Klick auf die Tabelle öffnet die Details. Die Zeilen nennen die Piloten jeder Seite, die Schiffe, die diese Seite verloren hat, und ihren Wert. Das Fenster Live-Kills zeigt jeden Kampf in einer Zeile mit denselben Zahlen; ein Klick auf die Zeile klappt ihn auf. Aufgeklappt und in der Karte neben einem System stehen beide Seiten mit Piloten, verlorenen Schiffen und ISK nebeneinander; der Balken darunter ist der Anteil verlorener Schiffe. Eine Zeile darunter nennt die Seite, die mehr zerstört hat, etwa „Team B: 9 zerstört, 6 verloren“, damit ein Sieg der kleineren Seite sofort zu sehen ist. Im Tab <b>Kämpfe</b> des Fensters <b>Live-Kills</b> stehen die Allianzen und Corporations beider Seiten, die Zahl der Piloten, verlorene Schiffe und ISK und der zKill-Kampfbericht. Neben dem Systemnamen steht der Ticker des Sov-Inhabers, im Lowsec der Sicherheitsstatus. Ein Kampf, in dem CONCORD mindestens die Hälfte der Schiffe zerstört hat, heißt Gank statt Kampf, und ein Kampf mit über 100B Verlust funkelt im goldenen Rahmen.',
         '<b>Roaming-Gangs</b>: dieselben Piloten auf mehreren Killmails innerhalb von 45 Minuten bilden eine Gang. Eine Gang mit Kills in zwei oder mehr Systemen wird als Weg mit Pfeil gezeichnet. Eine Gang, die in einen Kampf geriet und danach keinen Kill mehr hat, erscheint nur als dieser Kampf. Die Marke daran nennt die Piloten: „Gang (5)“, bei einem Piloten „Solo“. Bis zu 10 Gangs, die sich in den letzten 30 Minuten bewegt haben, sind zu sehen; <b>Auf der Karte</b> in der Liste hebt eine hervor.',
@@ -175,6 +177,7 @@
       tip: 'Treibstoff des Sprung-Frachters, Sprungmüdigkeit und das Risiko unterwegs sind nicht eingerechnet. Preise ändern sich, also vor dem Beladen noch einmal prüfen.' },
     { id: 'assets', h: 'Meine Assets und Transaktionen',
       steps: [
+        'Wähle in den Transaktionen Start- und Enddatum und in der Artikelansicht einen Artikel für Käufe und Verkäufe nach Datum. Auf der Asset-Karte zeigt Jita → Liste zeigen nur dieses System. DEMO verwendet Beispieldaten.',
         'Anmelden, den Tab <b>Markt</b> öffnen und links <b>Meine Assets</b> drücken. Beim ersten Mal erscheint <b>Mit Asset- und Wallet-Zugriff anmelden</b>: einmal pro Charakter drücken und bestätigen.',
         'Oben steht das geschätzte Gesamtvermögen: Wert der Gegenstände plus Wallet-Guthaben, dazu die Änderung seit dem letzten Eintrag. Der <b>Vermögensverlauf</b> darunter bekommt an jedem Tag, an dem die Seite geöffnet wird, einen Punkt und zeigt 7, 30 oder 90 Tage. Der Balken <b>Aufteilung</b> daneben teilt die Summe nach Marktgruppe, Ort oder Charakter. Die <b>Markt-Treuhand</b> offener Kaufaufträge wird mitgezählt, und Gegenstände in Verkaufsaufträgen zählen mit dem Hinweis <b>Verkaufsauftrag</b> zu den Gegenständen.',
         '<b>Nach Gegenstand</b> fasst gleiche Gegenstände aller Orte zusammen und zeigt Menge, Stückpreis, Schätzwert und Anteil; ein Klick auf die Zahl der Orte zeigt, wo sie liegen. <b>Nach Ort</b> ist die Liste pro Station und Struktur. Ins Suchfeld kommt ein Gegenstand oder Ort, ein Systemname öffnet das System auf der Karte. Gegenstände in der Besitzsicherheit stehen gesammelt als <b>Besitzsicherheit</b> ganz oben. <b>Nur diese zeigen</b> in der Zeile darüber lässt nur sie stehen, bei mehreren Charakteren mit dem Besitzer. Ursprüngliche Struktur und Restzeit liefert ESI nicht; die zeigt das Asset-Fenster im Spiel.',
@@ -182,6 +185,7 @@
         '<b>Verträge</b> links listet, was Ihre Charaktere in den letzten 30 Tagen erstellt, zugewiesen bekommen oder angenommen haben: Art, Status, Preis oder Belohnung und Sicherheit, Gegenseite, Ort und Restzeit. Die Reiter <b>Aktiv</b> und <b>Beendet</b> teilen sie auf, ein Klick auf eine Zeile zeigt den Inhalt. Beim ersten Mal je Charakter einmal <b>Mit Vertragszugriff anmelden</b> drücken.',
         'Unter <b>Ebenen</b> auf der Karte <b>Meine Assets</b> einschalten: Jedes System mit Assets bekommt ein goldenes Quadrat und einen Wert wie 12.3B. Die Zeile <b>Meine Assets</b> in der Systemkarte grenzt die Liste im Markt auf dieses System ein. Ab 1B wird der Wert blau, ab 1T leuchtet er golden. Assets im Wurmlochraum und in Thera haben keinen Platz auf der Karte und stehen deshalb im Kasten <b>Assets im Wurmlochraum</b> in der freien Fläche bei den Jove-Regionen.'
       ],
+      img: ['assetmap', 'assetlist'],
       tip: 'Die Werte beruhen auf Fenris-Durchschnittspreisen, wie die Schätzung im Asset-Fenster des Spiels. Blaupausenkopien zählen 0. Assets in einer Struktur ohne Andockrecht erscheinen als Struktur ohne Namen. Der Vermögensverlauf wird nur auf diesem Gerät gespeichert, PC und Handy haben also getrennte Kurven. Der Spielserver erneuert die Asset-Liste einmal pro Stunde. Wer vorher auf Aktualisieren drückt, sieht die Uhrzeit der nächsten Erneuerung.' },
     { id: 'draw', h: 'Zeichnen und geteilte Räume',
       steps: [
@@ -192,7 +196,7 @@
       img: ['draw'],
       tip: 'Betreibt die Allianz ein eigenes Relay, dessen wss://-Adresse im Raumfenster unter <b>Eigenes Relay</b> eintragen.' },
     { id: 'login', h: 'Login (optional)',
-      p: ['Der Login ist optional. Alle Funktionen außer Meine Assets gehen ohne ihn genauso. Er füllt nur aus, was man sonst selbst eingibt oder auswählt.'],
+      p: ['Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Persönliche Assets, Wallet-Transaktionen und Verträge erfordern EVE SSO und die jeweiligen Berechtigungen.'],
       steps: [
         'Oben <b>EVE-Login (optional)</b> drücken. Das Fenster zeigt, was gelesen wird und wie es ohne Login geht. <b>Mit EVE Online anmelden</b> öffnet die Anmeldeseite von Fenris.',
         'Auf der Seite von Fenris den Charakter wählen und die acht Berechtigungen bestätigen, danach geht es zurück zur Karte. Der Knopf zeigt jetzt den Namen des Charakters.',
@@ -210,14 +214,15 @@
       tip: 'Tokens bleiben auf diesem Gerät und gehen nur an Fenris. Die Berechtigung für Ansehen wird nur über „Mein Ansehen laden“ unter Gebühren erfragt. Auch der Asset- und Wallet-Zugriff wird erst beim ersten Öffnen von Meine Assets oder Transaktionen erfragt. Keine Berechtigungen für Mail, Kontakte oder Corporation. Ohne Login gibt man Start, Schiff, Stufe und Erschöpfung selbst ein und trägt für Meine Aufträge den Preis auf der Artikelseite ein.' },
     { id: 'save', h: 'Speichern, Web und Desktop-App',
       list: [
-        'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät. Der Login ist optional, alle Funktionen gehen auch ohne ihn.',
+        '⚙ → Kompakte UI klappt auf dem Handy Menü und Details ein. Die Suche bleibt sichtbar. Über ☰ Menü und die untere Taste lassen sich beide getrennt öffnen. Die Auswahl bleibt auf dem Gerät. Unten sind Standardansicht und kompakte Ansicht zu sehen.',
+        'Lesezeichenfarben, gemiedene Systeme, gespeicherte Routen, Zeichnungen und Einstellungen bleiben auf diesem Gerät.',
         'Die Webseite lädt beim Öffnen frische Daten und danach alle 5 Minuten (Thera und Turnur alle 5 Minuten, die ESI-Zahlen stündlich); die Killmail-Zahlen werden alle 3 Stunden neu berechnet. Nach einem Besuch öffnet die Seite auch ohne Netz, mit den Daten dieses Besuchs. Über das Browsermenü lässt sich die Seite als App installieren (am Handy: Zum Startbildschirm). Bei langsamer Verbindung erscheint nach 4 Sekunden die gespeicherte Seite.',
         'Die Desktop-App (Windows, macOS, Linux) macht es genauso, liest alle 30 Minuten 90 Tage Killmails auf dem PC und startet offline mit den letzten Daten.',
         'Die Sprache wird oben rechts gewechselt: Koreanisch, Englisch, Russisch, Japanisch, Deutsch, Spanisch und Französisch.',
         'Das Zahnrad oben öffnet die <b>Einstellungen</b>. Dort wechselt das <b>Farbthema</b> zwischen Graphit, Klassisch und Hell (ein helles Thema für den Tag), mit einer Akzentfarbe aus einer der vier Imperiumsfraktionen und dem <b>Farbenblindheitsmodus</b>, der Sicherheit in Blau (Highsec), Orange (Lowsec) und Violett (Nullsec) zeigt. Die <b>Textgröße</b> (Groß, Größer) vergrößert die Schrift in den Fenstern und die Namen auf der Karte. <b>Mausrad-Zoom umkehren</b> dreht die Richtung des Mausrads um. Unter <b>Wichtige Namen</b> lässt sich eine eigene Sprache für System-, Regions-, Gegenstands- und Schiffsnamen wählen, etwa eine koreanische Oberfläche mit englischen Namen. Die Suche versteht beide Sprachen.',
         '<b>Anzeigen</b> im selben Fenster blendet ungenutzte Kartenmodi, Ebenen und Karten einzeln aus. <b>Einfach</b> behält Sicherheit, Souveränität, Route und Legende, <b>Alles zeigen</b> holt alles zurück. Was aus ist, lädt auch nichts: Ohne Thera, Turnur und das Wurmloch-Fenster wird EVE-Scout nicht gefragt, ohne FW werden FW-Statistik, Milizranglisten und Aufstandsstatus nicht abgefragt. FW-Meldungen und die FW-Zeilen der Systemkarte entfallen ebenfalls. Sind alle Ebenen aus, verschwindet auch ihr Kasten.'
       ],
-      img: ['phone'],
+      img: ['phone', 'compact'],
       tip: 'Ist eine neue Version da, wird die Versionsanzeige neben dem Namen in der Desktop-App orange; ein Klick lädt sie herunter.' },
     { id: 'faq', h: 'Fragen',
       qa: [

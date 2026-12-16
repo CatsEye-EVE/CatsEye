@@ -17,7 +17,7 @@ Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-A
 
 Beim ersten Webbesuch öffnet sich die Infoseite. Von dort aus kannst du die Karte öffnen. Nach der ersten Synchronisierung verwendet die Desktop-App die Killmail-Tageswerte erneut und lädt fehlende Tage nach.
 
-Der Login ist optional: Alles außer Meine Assets geht auch ohne ihn.
+Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Persönliche Assets, Wallet-Transaktionen und Verträge erfordern EVE SSO und die jeweiligen Berechtigungen.
 
 ![Cat's Eye im Einsatz](assets/demo-de.webp)
 
@@ -69,7 +69,7 @@ Der erste Start lädt etwa 220 MB Killmails und dauert ein paar Minuten, danach 
 
 ## Login ist optional
 
-Ohne Login geht alles außer Meine Assets. Der Login trägt nur ein, was man sonst selbst eingibt: das eigene System als Start der Route, das aktuelle Schiff, die Sprung-Skills und die Sprungmüdigkeit, und er schickt Routen an den Autopiloten im Spiel.
+Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Persönliche Assets, Wallet-Transaktionen und Verträge erfordern EVE SSO und die jeweiligen Berechtigungen. Der Login trägt auch ein, was man sonst selbst eingibt: das eigene System als Start der Route, das aktuelle Schiff, die Sprung-Skills und die Sprungmüdigkeit, und er schickt Routen an den Autopiloten im Spiel.
 
 Dazwischen steht kein eigener Server. Das Token bleibt auf dem eigenen Gerät und geht nur an Fenris. Rechte für Mail, Kontakte oder Corporation werden nie verlangt. Mehr in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#login).
 

@@ -175,3 +175,47 @@ test('worker entry point uses cached days and retries unpublished dates', async(
     assert.deepEqual(result.k[30000001],[2,2]);
   } finally {await worker.terminate();}
 });
+
+test('duplicate IDs cannot double count CRAB and Lancer losses, raw days are unchanged', async () => {
+  const dir = tmp();
+  writeDay(dir, 1, [row(1), row(1)]); writeDay(dir, 60, [row(60)]);
+  const file = path.join(dir, 'km-' + dayIso(1) + '.json.gz'), before = fs.readFileSync(file);
+  const r = await run(dir, {days: 2});
+  assert.equal(r.lz[30000001][0], 1);
+  assert.equal(r.cb[30000001][0], 1);
+  assert.deepEqual(fs.readFileSync(file), before);
+  assert.ok(fs.existsSync(path.join(dir, 'km-' + dayIso(60) + '.json.gz')));
+});
+test('429 pauses all missing days across refreshes, then resumes backfill', async () => {
+  const dir = tmp(), calls = [];
+  writeDay(dir, 2, [row(2)]);
+  const fetch = async u => { calls.push(u); return {status:429,retryAfter:'120'}; };
+  const a = await run(dir,{days:3,fetch}), b = await run(dir,{days:3,fetch});
+  assert.deepEqual(a,b); assert.equal(calls.length,1);
+  const f = path.join(dir,'retry-at');
+  assert.ok(Number(fs.readFileSync(f,'utf8')) > Date.now()+110000);
+  fs.writeFileSync(f,'0');
+  await run(dir,{days:3,fetch:async u=>{calls.push(u);return {status:404};}});
+  assert.equal(calls.length,4);
+  assert.ok(calls.every(u=>!u.includes(dayIso(2))));
+});
+
+test('invalid archive is never committed, then backfill publishes one complete day', async()=>{
+  const dir=tmp(), decoder=path.join(dir,'fixture.js');
+  // Decode the JSON payload as a tar entry without a network dependency.
+  fs.writeFileSync(decoder,"exports.bunzip2=x=>x;exports.untar=data=>[{name:'kill.json',data}];");
+  writeDay(dir,2,[row(2)]);
+  const file = path.join(dir,'km-'+dayIso(1)+'.json.gz');
+  let payload = {killmail_id:7,solar_system_id:30000001,killmail_time:dayIso(2)+'T09:00:00Z'};
+  let calls = 0;
+  const o={days:1,bzip2:decoder,fetch:async()=>{
+    calls++;
+    return {ok:true,status:200,arrayBuffer:async()=>Buffer.from(JSON.stringify(payload))};
+  }};
+  await run(dir,o);assert.ok(!fs.existsSync(file));
+  payload.killmail_time=dayIso(1)+'T09:00:00Z';
+  await run(dir,o);await run(dir,o);
+  assert.equal(calls,2);
+  assert.equal(JSON.parse(zlib.gunzipSync(fs.readFileSync(file)))[0][0],7);
+  assert.ok(!fs.existsSync(file+'.tmp'));
+});

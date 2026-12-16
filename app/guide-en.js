@@ -1,6 +1,6 @@
 (window.WCGuide = window.WCGuide || {}).en = {
   title: "Cat's Eye guide",
-  sub: 'How to use each part, with real examples. The numbers in the examples are live data from 4 December 2026, so they will differ a little when you open the map.',
+  sub: 'Learn to use the map and tools. Prices change over time. Assets marked DEMO are fictional.',
   open: 'Open the map', toc: 'Contents', ex: 'Example', tip: 'Tip', lang: 'Language',
   sections: [
     { id: 'start', h: 'Getting started',
@@ -31,6 +31,7 @@
     { id: 'camps', h: 'Gate camps and ganks',
       p: ['The map reads zKillboard\'s live kill feed for every lowsec and nullsec system. New kills arrive within seconds, and when the page opens it reads the past hour back from the newest kill. Only kills within 300 km of a stargate count as gate kills.'],
       list: [
+        'Paste a Marauder fit into the gank calculator in Utilities. The online Bastion variant affects resists and repair cycles. EHP is durability before repairs and EHP/s is effective repair per second. Mutation rolls are excluded.',
         '<b>Red</b>: 2 or more kills on one gate within 30 minutes, or a kill by 4 or more pilots within 15. Treat it as a camp. Red marks show across the whole map, with or without a route.',
         '<b>Amber</b>: a gate kill somewhere in the last hour. Amber marks show when you zoom in, on your route and for the selected system.',
         '<b>Busy at this hour</b>: how many kills this system usually sees on this weekday around this time, shown even when nobody is camping right now.',
@@ -73,6 +74,7 @@
     { id: 'live', h: 'Live kills and fights',
       p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost. Switching the layer on also opens the <b>Live kills</b> window; <b>Reading the map</b> at its top explains every mark.'],
       list: [
+        'Press − to fold the fight popup and + to reopen the updated summary. You can still select systems while it is folded.',
         '<b>Card beside a system</b>: click a system with kills in the last hour and a card opens next to it with the fight there, the latest five kills (the victim\'s corporation and the attacker count) and the gangs that passed through. On a phone the card sits at the bottom of the map. A system with a fight or a roaming gang opens the Live kills window at that fight or gang, unfolded; on a phone it goes straight there without the card. <b>Open in Live kills</b> at the bottom of the card does the same.',
         '<b>Fights</b>: six or more ships lost in one system with no gap over 10 minutes, and losses on both sides, make a fight; one-sided losses need 15 ships. A fight longer than an hour still counts from its first kill, up to 6 hours. A fight in progress gets a red ring and, above it, a small table with the system name on top and one row per side, such as "Team A · 34 pilots · 9 lost · 1.4B" over "Team B · 21 pilots · 6 lost · 3.2B"; click the table for the fight details. The rows give the pilots of each side, the ships that side lost and what they were worth. The Live kills window lists each fight on one line with the same numbers; click the line to unfold it. Unfolded, and in the card beside a system, both sides sit next to each other with pilots, ships lost and ISK lost; the bar underneath is the share of ships lost. A line below names the side that destroyed more, such as "Team B: 9 destroyed, 6 lost", so a small side that won reads as such. Open it in the <b>Fights</b> tab of the <b>Live kills</b> window for both sides\' alliances and corporations, pilot counts, ships and ISK lost, and the zKill battle report. Next to the system name the label shows the ticker of the sov holder, or the security status in lowsec. A fight where CONCORD destroyed at least half the ships is labelled Gank instead of Fight, and a fight above 100B destroyed sparkles in a gold border.',
         '<b>Roaming gangs</b>: the same pilots on several killmails within 45 minutes form one gang. A gang with kills in two or more systems is drawn as a path with an arrow. A gang that joins a fight and has no kill after it is shown as that fight only. Its tag gives the pilots, "Gang of 5", or "Solo" for one pilot. Up to 10 gangs that moved in the last 30 minutes are shown; <b>Show on map</b> in the list highlights one.',
@@ -175,6 +177,7 @@
       tip: 'Jump freighter fuel, jump fatigue and the risk on the way are not counted. Prices move, so check again before you load.' },
     { id: 'assets', h: 'My assets and transactions',
       steps: [
+        'Choose start and end dates in Transactions. Under By item select an item to review its purchases and sales by date. In the DEMO example, select Jita on the asset map and press Show list to see just that system. All balances are fictional.',
         'Log in, open the <b>Market</b> tab and press <b>My assets</b> on the left. The first time, a <b>Log in with asset and wallet access</b> button appears: press it once per character and approve.',
         'The top shows your estimated net worth: item value plus wallet balances, with the change since the last record. The <b>Net worth over time</b> chart below gains one point on each day this page is opened and shows 7, 30 or 90 days. The <b>Allocation</b> bar beside it splits the total by market group, location or character. Market escrow held by your buy orders is added too, and items listed on sell orders count with a <b>sell order</b> tag.',
         '<b>By item</b> adds up the same item over every location and shows quantity, unit price, value and share; click the location count to see where it sits. <b>By location</b> is the list per station and structure. The search box takes an item or place name, and a system name opens that system on the map. Items in Asset Safety are grouped as <b>Asset Safety</b> at the top. <b>Show only these</b> in the line above the list leaves just those items, with the owning character when several are logged in. ESI does not give the original structure or the time left, so check those in the game\'s asset window.',
@@ -182,6 +185,7 @@
         '<b>Contracts</b> on the left lists what your characters put up, were assigned or accepted in the last 30 days: type, status, price or reward and collateral, the other party, the place and the time left. The <b>Active</b> and <b>Finished</b> tabs split them, and a click on a row shows what the contract holds. The first time, press <b>Log in with contract access</b> once per character.',
         'Turn on <b>My assets</b> under <b>Layers</b> on the map and every system holding your assets gets a gold square and a value such as 12.3B. The <b>My assets</b> line in a system card narrows the market list to that system. From 1B the value turns blue, and from 1T it glows gold. Assets in wormholes and Thera have no place on the map, so a <b>Wormhole assets</b> box in the empty space by the Jove regions lists them.'
       ],
+      img: ['assetmap', 'assetlist'],
       tip: 'Values use Fenris average prices, the same basis as the estimate in the game\'s asset window. Blueprint copies count as 0. Assets in a structure you cannot dock at show as a structure without a name. The net worth history is stored on this device only, so a PC and a phone build separate charts. The game server refreshes the asset list once an hour. Pressing Refresh before then tells you when the next update comes.' },
     { id: 'draw', h: 'Drawing and shared rooms',
       steps: [
@@ -192,7 +196,7 @@
       img: ['draw'],
       tip: 'If your alliance runs its own relay, put its wss:// address under <b>Your own relay</b> in the room window.' },
     { id: 'login', h: 'Login (optional)',
-      p: ['Login is optional. Every feature but My assets works the same without it. Logging in fills in values you would otherwise type or pick yourself.'],
+      p: ['Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions.'],
       steps: [
         'Press <b>EVE login (optional)</b> at the top. The window lists what is read and how to do the same without login. <b>Log in with EVE Online</b> opens Fenris\'s login page.',
         'Choose the character on Fenris\'s page and approve the eight permissions; you come back to the map. The button now shows the character\'s name.',
@@ -210,14 +214,15 @@
       tip: 'Tokens stay on this device and go only to Fenris. The standings permission is asked only from Load my standings in Fees. Asset and wallet access is also asked separately, the first time you open My assets or Transactions. No permissions for mail, contacts or corporations. Without login, type the start, ship, level and fatigue yourself, and for My orders enter your price on an item page.' },
     { id: 'save', h: 'Saving, web and desktop app',
       list: [
-        'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device. Login is optional; every feature works without it.',
+        'Turn on ⚙ → Compact UI. On phones this folds the toolbar and details while keeping search visible. Use ☰ Menu and the bottom button independently. Choices stay on this device. Compare the standard and compact views below.',
+        'Bookmark colours, avoided systems, saved routes, drawings and settings stay on this device.',
         'The web page loads fresh data when you open it and every 5 minutes after that (Thera and Turnur every 5 minutes, ESI\'s numbers once an hour); killmail numbers are rebuilt every 3 hours. After one visit the page also opens without a network, with the data of that visit. The browser menu can install it as an app (Add to Home Screen on a phone). On a slow connection the stored page shows after 4 seconds.',
         'The desktop app (Windows, macOS, Linux) does the same, reads 90 days of killmails on your PC every 30 minutes and opens with the last data when you are offline.',
         'Change the language at the top right: Korean, English, Russian, Japanese, German, Spanish and French.',
         'The gear at the top opens <b>Settings</b>. Its <b>Color theme</b> switches between Graphite, Classic and Light (a pale theme for daytime), takes an accent in the colour of one of the four empire factions, and has <b>Color blind mode</b>, which shows security as blue (highsec), orange (lowsec) and purple (null). <b>Text size</b> (Normal, Large, Larger) enlarges the panel text and the names on the map. <b>Invert mouse wheel zoom</b> flips the wheel direction. <b>Important Names</b> sets a separate language for system, region, item and ship names, for example a Korean screen with English names. Search accepts both languages.',
         '<b>Show on screen</b>, in the same window, turns off the map modes, layers and cards you don’t use, one by one. <b>Simple</b> keeps Security, Sovereignty, Route and the legend; <b>Show all</b> brings everything back. A part that is off also stops downloading: with Thera, Turnur and the wormhole window off, EVE-Scout is not asked, and with FW off the FW statistics, militia rankings and insurgency status are not requested. FW alerts and the FW rows of the system card stop too. With every layer off, the layer box goes as well.'
       ],
-      img: ['phone'],
+      img: ['phone', 'compact'],
       tip: 'When a new version is out, the version next to the name in the desktop app turns amber; click it to download.' },
     { id: 'faq', h: 'Questions',
       qa: [

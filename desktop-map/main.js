@@ -51,7 +51,7 @@ async function download(url, hdrs) {
   const late = new Promise((_, reject) => { timer = setTimeout(() => { ctl.abort(); reject(new Error('timeout')); }, ARCHIVE_TIMEOUT_MS); });
   try {
     return await Promise.race([
-      net.fetch(url, { headers: hdrs, signal: ctl.signal }).then(async (r) => ({ status: r.status, body: r.ok ? await r.arrayBuffer() : null })),
+      net.fetch(url, { headers: hdrs, signal: ctl.signal }).then(async (r) => ({ status: r.status, retryAfter: r.headers.get('retry-after'), body: r.ok ? await r.arrayBuffer() : null })),
       late
     ]);
   } finally {
@@ -77,7 +77,7 @@ function runKillers(days) {
       if (m.type === 'progress') send({ type: 'progress', stage: 'km', done: m.done, total: m.total });
       else if (m.type === 'fetch') {
         download(m.url, m.headers).then(
-          (r) => w.postMessage({ type: 'fetched', id: m.id, status: r.status, body: r.body }, r.body ? [r.body] : []),
+          (r) => w.postMessage({ type: 'fetched', id: m.id, status: r.status, retryAfter: r.retryAfter, body: r.body }, r.body ? [r.body] : []),
           (e) => w.postMessage({ type: 'fetched', id: m.id, error: `${m.url.replace(/^https:\/\//, '')}: ${(e && e.message) || e}` }));
       } else if (m.type === 'done') { resolve(m.result); w.terminate(); }
       else if (m.type === 'error') { reject(new Error(m.message)); w.terminate(); }

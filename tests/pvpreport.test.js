@@ -327,3 +327,17 @@ test('3.15.6 feedback: ships grouped by hull class with the game brackets, and t
   assert.match(plain, /rp\.hc\.other/, 'without class data everything sits in one group');
   assert.ok(!/class="mt /.test(plain));
 });
+
+test('page overlap shares body reads and retries only the failed ID', async () => {
+  const attempts = {}, pages = [];
+  const got = await R.collect({from:min(0),to:min(10),maxPages:2,
+    page(n){ pages.push(n); return (n === 1 ? [4,3,2] : [2,1]).map(killmail_id=>({killmail_id})); },
+    body({killmail_id:id}) {
+      attempts[id] = (attempts[id]||0)+1;
+      if (id===2 && attempts[id]===1) throw Error('offline');
+      return km(id,min(id),P(1,1,1),[],1);
+    }});
+  assert.deepEqual(pages,[1,2]); assert.equal(got.capped,true);
+  assert.deepEqual(got.kms.map(x=>x.id),[1,2,3,4]); assert.equal(got.failed,0);
+  assert.deepEqual(attempts,{1:1,2:2,3:1,4:1});
+});

@@ -17,7 +17,7 @@ Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le naviga
 
 À la première visite, la page de présentation vous permet d’ouvrir la carte. Après la première synchronisation, l’application réutilise les bilans journaliers de killmails et récupère les jours manquants.
 
-La connexion est facultative : tout sauf Mes biens marche sans elle.
+La carte, les itinéraires, les prix publics et les calculateurs sont accessibles sans connexion. Les biens personnels, les transactions du portefeuille et les contrats nécessitent EVE SSO et les autorisations correspondantes.
 
 ![Cat's Eye en action](assets/demo-fr.webp)
 
@@ -69,7 +69,7 @@ Le premier lancement télécharge environ 220 Mo de killmails et prend quelques 
 
 ## La connexion est facultative
 
-Sans connexion, tout marche sauf Mes biens. La connexion remplit seulement ce que vous saisiriez sinon vous-même : votre système comme départ de l’itinéraire, le vaisseau actuel, les compétences de saut et la fatigue de saut, et elle envoie les itinéraires au pilote automatique du jeu.
+La carte, les itinéraires, les prix publics et les calculateurs sont accessibles sans connexion. Les biens personnels, les transactions du portefeuille et les contrats nécessitent EVE SSO et les autorisations correspondantes. La connexion remplit aussi ce que vous saisiriez sinon vous-même : votre système comme départ de l’itinéraire, le vaisseau actuel, les compétences de saut et la fatigue de saut, et elle envoie les itinéraires au pilote automatique du jeu.
 
 Aucun serveur à moi au milieu. Le jeton reste sur votre appareil et ne va qu’à Fenris. Les droits sur le courrier, les contacts ou la corporation ne sont jamais demandés. Plus de détails dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html#login).
 

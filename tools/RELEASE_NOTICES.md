@@ -32,3 +32,13 @@ Run these commands at the repository root. The outputs stay in a temporary direc
     node --test tests/release-notice.test.js tests/version.test.js
 
 To preview 4.0.0 without publishing, use the major preview fixture in tests/release-notice.test.js. For browser testing serve the staged history at the application's site data URL. Return an older patch notice from the raw operations URL. Check the map notice title, language switch, fold and reload, then fail the history request during a refresh. No notification or release API writes are required.
+
+### Offline candidate preview
+
+Fetch the public GitHub Releases list for CatsEye-EVE/CatsEye using a read-only request. Include enough pages to cover the previous major cycle. Use the original JSON arrays, one per file. The trust boundary is the public API response, not an arbitrary file submitted by a contributor.
+
+    curl -fsSL 'https://api.github.com/repos/CatsEye-EVE/CatsEye/releases?per_page=100&page=1' -o /tmp/catseye-releases.json
+    node tools/preview-recap.js 4.0.0 /tmp/catseye-releases.json
+    node tools/preview-recap.js 4.0.0 /tmp/catseye-releases.json --pick 3.15.6 3.13.0 3.12.0 3.11.0
+
+Additional pages go before --pick. The tool reads the major row in data/patches.json and writes only a preview to stdout. It checks stable tag URLs and publication times against the previous cycle. For a pending target the cutoff is the current time. Automatic suggestions prioritize feature releases and limit each minor series to one entry. Repeated titles are normalized per language, including punctuation. Fewer than three eligible entries fails closed. Inspect all seven previews for meaning, including changes already covered by the major release, and adjust the shortlist with --pick. Only transfer the reviewed recap array to a future major row. Do not copy preview text to the operations feed or edit an existing public release. The normal published-version gate remains in force.

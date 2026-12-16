@@ -1997,7 +1997,7 @@
         var i = pl ? pl.i : pick(p.x, p.y);
         select(i);
         if (i >= 0 && liveFightAt(i)) { showLiveAt(i); openLivePop(narrowMq.matches ? -1 : i); }
-        else { if (i >= 0) setSheet(false); openLivePop(i); }
+        else { if (i >= 0) setSheet(false, true); openLivePop(i); }
       }
       if (pointers.size === 0) downAt = null;
     }
@@ -2019,7 +2019,7 @@
     if (i >= 0 && tabMode()) setTool('info');
     gcRun();
     $('side').scrollTop = 0;
-    if (i >= 0) requestAnimationFrame(function () { var c = $('infoCard'); if (!c.hidden) pageReveal(c, 190); });
+    if (i >= 0) requestAnimationFrame(function () { var c = $('infoCard'); if (!c.hidden && !$('side').classList.contains('collapsed')) pageReveal(c, 190); });
     draw();
     navLater();
   }
@@ -6274,11 +6274,17 @@
   var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
   var uiOff = new Set();
   function uiKeys() { return MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; })); }
+  // Folding is only a presentation choice. Never change the active layers or presets.
+  function phoneMenu(folded) {
+    $('app').classList.toggle('menu-folded', folded);
+    $('mapMenu').setAttribute('aria-expanded', String(!folded));
+  }
   function setDense(on) {
     document.documentElement.classList.toggle('ui-dense', on);
   }
   function uiLoad() {
     setDense(load('dense', false) === true);
+    phoneMenu(load('menuFold', load('dense', false)) === true);
     var ok = uiKeys();
     var v = load('hideUi', []);
     uiOff = new Set((Array.isArray(v) ? v : []).filter(function (k) { return ok.indexOf(k) >= 0; }));
@@ -6809,6 +6815,15 @@
         var dense = !document.documentElement.classList.contains('ui-dense');
         save('dense', dense); setDense(dense);
         $('denseUi').setAttribute('aria-pressed', String(dense));
+        if (phoneSheet()) {
+          phoneMenu(dense); save('menuFold', dense);
+          save('sheetFold', dense || null);
+          if (curView === 'map') {
+            if (dense) { closeLook(); $('mapMenu').focus(); setSheet(true); }
+            window.scrollTo(0, 0);
+          }
+          pageMode();
+        }
         barSoon(); railSoon(); resize();
         return;
       }
@@ -7259,16 +7274,21 @@
   }
   function choose(i) {
     $('suggest').hidden = true; $('q').value = ''; $('q').blur();
-    centerOn(i, 8); select(i); setSheet(false);
+    centerOn(i, 8); select(i); setSheet(false, true);
   }
 
   // ---------- wiring ----------
-  function setSheet(collapsed) {
+  function setSheet(collapsed, selection) {
+    if (selection && phoneSheet() && load('sheetFold', false) === true) return;
     var side = $('side'), btn = $('sheetToggle');
     if (side.classList.contains('collapsed') === collapsed) return;
     side.classList.toggle('collapsed', collapsed);
     btn.textContent = collapsed ? t('sheet.open') : t('sheet.fold'); btn.setAttribute('aria-expanded', String(!collapsed));
-    if (!collapsed) pageReveal(side, 220);
+    // Let navLater push the open state before scrolling. Otherwise history.back()
+    // restores the scrolled position over the folded toolbar.
+    if (!collapsed) requestAnimationFrame(function () {
+      if (!side.classList.contains('collapsed')) pageReveal(side, 220);
+    });
     setTimeout(resize, 0);
     navLater();
   }
@@ -7279,7 +7299,7 @@
     root.classList.toggle('m-page', on);
     if (!on) return;
     root.style.setProperty('--bar-h', document.querySelector('.bar').offsetHeight + 'px');
-    root.style.setProperty('--peek', ($('sheetToggle').offsetHeight + 28) + 'px');
+    root.style.setProperty('--peek', ($('sheetToggle').offsetHeight + 8) + 'px');
   }
   // scrolls the page just enough to show the first `span` px of el, the bar going first and then the map
   function pageReveal(el, span) {
@@ -7505,7 +7525,21 @@
     picker($('goalIn'), function () { return endName('goal'); }, function (i) { pickEnd('goal', i); });
     picker($('stopIn'), function () { return ''; }, function (i) { if (i >= 0 && !hasStop(i)) toggleStop(i); }, true);
     picker($('cynoIn'), function () { return endName('cyno'); }, pickCyno);
-    $('sheetToggle').addEventListener('click', function () { setSheet(!$('side').classList.contains('collapsed')); });
+    $('mapMenu').addEventListener('click', function () {
+      var fold = !$('app').classList.contains('menu-folded');
+      phoneMenu(fold); save('menuFold', fold);
+      pageMode(); resize(); railSoon();
+    });
+    $('sheetToggle').addEventListener('click', function () {
+      var fold = !$('side').classList.contains('collapsed');
+      save('sheetFold', fold); setSheet(fold);
+      if (fold) {
+        pageMode();
+        requestAnimationFrame(function () {
+          if ($('side').classList.contains('collapsed')) window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+      }
+    });
     if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe($('stage'));
     else window.addEventListener('resize', resize);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontName = null; draw(); });
@@ -7601,7 +7635,7 @@
     state.capLaunch = via && state.capVia === via.via && byId[via.launch] != null ? via.launch : 0;
     applyUi();
     setMode(uiOff.has('mode:' + state.mode) ? firstMode() : state.mode);
-    if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) setSheet(true);
+    if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) setSheet(load('sheetFold', null) !== false);
     renderAll();
     resize();
     renderVersion();
