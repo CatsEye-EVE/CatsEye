@@ -149,3 +149,8 @@ Owner: Enso Mighty.
 - Owner explicitly authorized the 4.1.0 full release. Promote the tested audit follow-up tree (local review head b5880d4) with synced app/desktop versions and a new first patch history entry in seven languages. Keep the previous releases and historical patch entries.
 - Use the existing desktop and Pages workflows. Verify the public tag, all desktop downloads and the single automated Discord announcement. After publication, check the live 4.1.0 version, patch history and notice; if Pages built before publication, use the next fresh Pages run.
 - Hardware Android, actual EVE SSO, and installed Windows/macOS testing remain outside the local checks. External map imports remain research only.
+
+### 2026-12-16 · 4.1.1 · Replay team contrast
+- From aa01baa, owner-authorized patch release. app/pvp3d.js and app/map.css add brighter outlined frames, upper-left cyan A circles and upper-right amber B squares, also in the legend. Dense fleets skip the blur. No changes to the asset overlay or the fixed-angle CCP render loader.
+- tests/pvp3d.test.js covers both sides, boundary sizes, dimmed ships, fallback and dense markers. Local Chromium fixture through the combat report verified the same five types before and after, mobile, tracking, zoom, image failure and reopening. No physical phone or installed desktop test.
+- Version files and seven-language patches.json updated together. Verify the stable release, automatic announcement and Pages after publication.

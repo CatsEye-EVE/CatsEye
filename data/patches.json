@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.1.1",
+   "date": "2026-12-16",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1",
+   "title": {
+    "ko": "전투 리플레이 A팀·B팀 구분 강화",
+    "en": "Clearer team markers in combat replays",
+    "ru": "Заметные метки команд в повторах боёв",
+    "ja": "戦闘リプレイのチーム表示を改善",
+    "de": "Deutlichere Teammarkierungen in Gefechtswiederholungen",
+    "es": "Equipos más fáciles de distinguir en las repeticiones",
+    "fr": "Équipes plus visibles dans les replays de combat"
+   },
+   "text": {
+    "ko": "3D 전투 리플레이에서 A팀은 왼쪽 위 청록색 원, B팀은 오른쪽 위 주황색 사각형으로 표시합니다. 함선 테두리를 더 밝고 굵게 만들고, 이미지가 없는 표식과 범례에도 A·B를 붙였습니다.",
+    "en": "In 3D combat replays, look for a cyan circle marked A at the top left or an amber square marked B at the top right. Ships have brighter, thicker outlines. The legend and fallback markers also show the team letters.",
+    "ru": "В 3D-повторе боя команда A отмечена бирюзовым кругом слева вверху, а B — янтарным квадратом справа вверху. Рамки стали ярче и толще. Буквы команд видны в легенде и на метках без изображений.",
+    "ja": "3D戦闘リプレイでAチームは左上のシアンの丸、Bチームは右上のオレンジの四角で示します。船の枠を太く明るくし、凡例と画像がない場合のマーカーにもA・Bを追加しました。",
+    "de": "In 3D-Gefechtswiederholungen trägt Team A oben links einen türkisfarbenen Kreis und Team B oben rechts ein bernsteinfarbenes Quadrat. Die Schiffsrahmen sind heller und dicker. Auch Legende und Ersatzmarker zeigen A und B.",
+    "es": "En la repetición 3D, el equipo A lleva un círculo cian arriba a la izquierda y el B un cuadrado ámbar arriba a la derecha. Los bordes son más gruesos y luminosos. La leyenda y los marcadores sin imagen también muestran A y B.",
+    "fr": "Dans le replay 3D, un cercle cyan en haut à gauche indique A et un carré ambre en haut à droite indique B. Les contours sont plus épais et lumineux. La légende et les marqueurs sans image affichent aussi A et B."
+   }
+  },
+  {
    "v": "4.1.0",
    "date": "2026-12-16",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.0",

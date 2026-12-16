@@ -206,3 +206,25 @@ test('closing cancels the six active loads and the queue, failure retries on reo
   assert.strictEqual(wakes, 1);
   fresh.close();
 });
+
+test('teams keep separate corners and shapes on renders, fallback dots and dimmed wrecks', () => {
+  for (const side of [0, 1]) for (const dead of [false,true]) for (const size of [12,22,36,76,256]) {
+    const calls = [];
+    const g = new Proxy({shadowBlur:0}, {get(obj,k) {
+      return obj[k] ?? ((...args)=>calls.push([k,...args]));
+    }});
+    const fallback = size === 22;
+    D.teamFrame(g,side,size,fallback,dead,size===12);
+    assert.ok(calls.some(c=>c[0]===(fallback?'arc':'rect')));
+    assert.equal(g.strokeStyle,side?'#ffb338':'#38edff');
+    assert.ok(g.lineWidth>=2);
+    assert.equal(g.globalAlpha,dead ? 0.56 : 1);
+    assert.equal(g.shadowBlur,dead || size === 12 ? 0 : 7);
+    calls.length=0;
+    D.teamBadge(g,side,size,dead);
+    assert.ok(calls.some(c=>c[0]===(side?'rect':'arc')));
+    assert.equal(calls.find(c=>c[0]==='fillText')[1],side?'B':'A');
+    assert.equal(Math.sign(calls.find(c=>c[0]==='translate')[1]),side?1:-1);
+    assert.equal(calls.at(-1)[0],'restore');
+  }
+});

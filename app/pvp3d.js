@@ -285,9 +285,40 @@
   }
 
   // ---------------------------------------------------------------- view
-  var COL = { bg0: '#02050a', bg1: '#0a1622', grid: '47,211,176', s0: '#6ea8dc', s1: '#e0675c', text: '#e4e2de', muted: '#8f9aa3',
+  var COL = { bg0: '#02050a', bg1: '#0a1622', grid: '47,211,176', s0: '#38edff', s1: '#ffb338', text: '#e4e2de', muted: '#8f9aa3',
     laser: '#ffd34d', turret: '#ffb26b', missile: '#ff7a45', drone: '#7fd6ff', bomb: '#c69bff', neut: '#8fdcff', scram: '#c69bff', jam: '#7cf29a', lock: '#ff5a4f' };
-  var SIDE_RGB = [[110, 168, 220], [224, 103, 92]];
+  // Draw outside the opaque render. Alternate the badge corner so opposite
+  // teams are discernible even when their projected centers coincide.
+  function teamFrame(g, side, size, round, dead, dense) {
+    var r = size / 2 + 1, hue = side ? COL.s1 : COL.s0;
+    var width = size < 24 ? 2 : size < 45 ? 2.5 : 3;
+    g.save();
+    g.globalAlpha = dead ? 0.56 : 1;
+    g.beginPath();
+    if (round) g.arc(0, 0, r, 0, Math.PI * 2);
+    else g.rect(-r, -r, r * 2, r * 2);
+    g.strokeStyle = '#03101a'; g.lineWidth = width + 3; g.stroke();
+    if (!dead && !dense) { g.shadowColor = hue; g.shadowBlur = 7; }
+    g.strokeStyle = hue; g.lineWidth = width; g.stroke();
+    g.restore();
+  }
+  function teamBadge(g, side, size, dead) {
+    var r = Math.min(9, Math.max(5, size / 5)), dir = side ? 1 : -1;
+    g.save();
+    g.globalAlpha = dead ? 0.68 : 1;
+    g.translate(dir * (size / 2 - 1), -size / 2 - 1);
+    g.fillStyle = side ? COL.s1 : COL.s0;
+    g.strokeStyle = '#02111d'; g.lineWidth = 1.5;
+    g.beginPath();
+    if (side) g.rect(-r, -r, 2*r, 2*r);
+    else g.arc(0, 0, r + 0.5, 0, Math.PI * 2);
+    g.fill(); g.stroke();
+    g.fillStyle = '#02111d'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 ' + Math.round(r * 1.5) + 'px system-ui, sans-serif';
+    g.fillText(side ? 'B' : 'A', 0, 0);
+    g.restore();
+  }
+  var SIDE_RGB = [[56, 237, 255], [255, 179, 56]];
   var IMPACT = { laser:.05, turret:.67, missile:.88, drone:.48, bomb:.55 };
   var LIFE = { laser: 280, turret: 420, missile: 1100, drone: 760, bomb: 650 };
   var RINGS = [1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
@@ -390,7 +421,7 @@
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-label', a.t('r3.title'));
     var speeds = [0.5, 1, 2, 4];
-    var vs = sides[0] || sides[1] ? '<span class="s0">' + a.esc(sides[0] || '?') + '</span> <i>vs</i> <span class="s1">' + a.esc(sides[1] || '?') + '</span>' : '';
+    var vs = sides[0] || sides[1] ? '<span class="s0"><b class="r3-team">A</b> ' + a.esc(sides[0] || '?') + '</span> <i>vs</i> <span class="s1"><b class="r3-team">B</b> ' + a.esc(sides[1] || '?') + '</span>' : '';
     var when = a.esc(a.clock(o.start) + ' · ' + a.dur(o.secs)) + (sc.anchor ? ' · ' + a.esc(a.t('r3.near', sc.anchor.name)) : '');
     box.innerHTML = '<canvas class="r3-c"></canvas>' +
       '<div class="r3-head"><span class="r3-kick">COMBAT REPLAY · 3D <span class="tab-alpha" title="' + a.esc(a.t('r3.alphaT')) + '">' + a.esc(a.t('r3.alpha')) + '</span></span><b class="r3-where">' + a.esc(o.where || '') + '</b>' +
@@ -477,7 +508,7 @@
     function count(k) { var s = k.s === 1 ? 1 : 0; if (!k.pod) lost[s]++; iskLost[s] += k.isk || 0; }
     function drawScore() {
       score.innerHTML = [0, 1].map(function (s) {
-        return '<span class="s' + s + '">' + (sides[s] ? a.esc(sides[s]) + ' · ' : '') + a.esc(a.t('r3.lost', lost[s], a.isk(iskLost[s]))) + '</span>';
+        return '<span class="s' + s + '"><b class="r3-team">' + (s ? 'B' : 'A') + '</b> ' + (sides[s] ? a.esc(sides[s]) + ' · ' : '') + a.esc(a.t('r3.lost', lost[s], a.isk(iskLost[s]))) + '</span>';
       }).join('');
       big.textContent = a.isk(iskLost[0] + iskLost[1]);
     }
@@ -727,23 +758,24 @@
         var tip = proj(add(x._w, mul(cell.up === 'f' ? f : u, sz)));
         var ang = tip ? Math.atan2(tip.y - q.y, tip.x - q.x) + Math.PI / 2 : 0;
         drawSheet(it, cell, q, D, ang, side, dead);
+        g.save(); g.translate(q.x, q.y);
+        teamFrame(g, side, d, true, dead, sc.actors.length > 48);
+        g.restore();
       } else {
         // The Image Server returns opaque square renders at a fixed angle.
         // Keep the full frame upright, including long noses and vertical hulls.
         g.save();
         g.translate(q.x, q.y);
         if (dead) g.globalAlpha = 0.38;
-        g.strokeStyle = col;
-        g.lineWidth = 1.5;
         if (pic) {
           g.drawImage(pic, -d / 2, -d / 2, d, d);
-          g.strokeRect(-d / 2, -d / 2, d, d);
         } else {
           d = Math.min(22, d);
           g.fillStyle = COL.bg1;
-          g.beginPath(); g.arc(0, 0, d / 2, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.beginPath(); g.arc(0, 0, d / 2, 0, Math.PI * 2); g.fill();
           g.fillStyle = COL.text; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.fillText('?', 0, 4);
         }
+        teamFrame(g, side, d, !pic, dead, sc.actors.length > 48);
         if (!dead && (!pic || d >= 36 || x === track)) {
           var name = shipLabel(x);
           g.textAlign = 'left'; g.font = '600 12px system-ui, sans-serif';
@@ -751,6 +783,7 @@
         }
         g.restore();
       }
+      q.badgeSize = d;
       if (dead) return;
       var wp = warping(sc, x, now);
       if (wp) {   // a warp: a long white streak along the warp line
@@ -1049,6 +1082,12 @@
       drawFx(wall);
       drawBooms(wall);
       if (focus) drawFocus(focus, wall);
+      list.forEach(function (item) {
+        var q = item.q;
+        g.save(); g.translate(q.x, q.y);
+        teamBadge(g, item.x.side === 1 ? 1 : 0, q.badgeSize, !alive(item.x));
+        g.restore();
+      });
       drawLabels(wall);
       if (cardUntil && wall > cardUntil) { card.hidden = true; cardUntil = 0; }
       seek.value = String(Math.round((now - T0) / gameLen * 1000));
@@ -1163,5 +1202,5 @@
     return { close: close };
   }
 
-  return { loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
+  return { teamFrame: teamFrame, teamBadge: teamBadge, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });
