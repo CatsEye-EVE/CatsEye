@@ -12,8 +12,8 @@ Owner: Enso Mighty.
 - Owner permits coordinated direct commits to main by GPT and Claude. Use branches for risky or overlapping changes; external contributors follow CONTRIBUTING.md.
 - Check current files and recent commits before writing. Never force-push or overwrite concurrent changes. Coordinate shared files, especially pages.yml.
 - Run applicable tests; report unrun tests explicitly. Do not edit data/coalitions.json manually or bump desktop versions for web-only SEO.
-- Prefix commits with [GPT][SEO], [Claude][Feature], or an accurate agent/scope label.
-- After each batch, record date, agent, commit references, changed files, purpose, tests, outstanding issues and next steps here. Re-read before updating.
+- Describe the change in plain language in public commit subjects, pull request titles, and release titles. Do not prefix or label them with the name of a model, assistant, or development tool. Preserve accurate author metadata and required attribution.
+- After each batch, record the date, commit references, changed files, purpose, tests, outstanding issues, and next steps. Use change-focused headings for new entries. Re-read before updating.
 - Never include credentials, tokens or private analytics in this public document.
 - Ship every app patch with its own release and deployment. Use one patch step for small fixes and one minor step for medium changes. Ask the owner before a major overhaul release and wait for explicit approval for that version. See CONTRIBUTING.md for the release checks and approval record.
 - For every version bump, prepend the matching entry to `data/patches.json` in the same commit. Include the version (no v prefix), ISO date, GitHub release tag URL, and titles and text in ko/en/ru/ja/de/es/fr. Keep the previous entries. The current `data/banners.json` notice and Discord announcement do not populate the web history.
