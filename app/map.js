@@ -217,7 +217,7 @@
     byId = {}; indieCache = {};
     var names = function (row, from, en) { var out = []; for (var k = 0; k < NL - 2; k++) out.push(row[from + k] || en); return out; };   // ru onwards
     regions = M.r.map(function (r) { return { id: r[0], nm: [r[1], r[2]].concat(names(r, 3, r[2])), en: r[2], sx: 0, sy: 0, n: 0 }; });
-    cons = M.c.map(function (c) { return { id: c[0], nm: [c[1], c[2]].concat(names(c, 4, c[2])), r: c[3], sx: 0, sy: 0, n: 0 }; });
+    cons = M.c.map(function (c) { return { id: c[0], nm: [c[1], c[2]].concat(names(c, 4, c[2])), r: c[3], members: [], sx: 0, sy: 0, n: 0 }; });
     S = M.s.map(function (r, i) {
       var s = { i: i, id: r[0], nm: [r[1], r[2]].concat(names(r, 11, r[2])), en: r[2], x: r[3], y: -r[4], X: r[5], Y: r[6], Z: r[7], sec: r[8], c: r[9], st: r[10] };
       s.ds = dispSec(s.sec);
@@ -228,6 +228,7 @@
       s.search = s.nm.map(function (x) { return String(x).toLowerCase(); });
       byId[s.id] = i;
       var c = cons[s.c], g = regions[s.r];
+      c.members.push(s);
       c.sx += s.x; c.sy += s.y; c.n++; g.sx += s.x; g.sy += s.y; g.n++;
       return s;
     });
@@ -1292,6 +1293,22 @@
   }
 
   // ---------- drawing ----------
+  var highlightConstellation = load('highlightConstellation', false) === true;
+  function drawConstellation(sel, vis, rad) {
+    if (!highlightConstellation || !sel || !cons[sel.c]) return;
+    ctx.save();
+    ctx.strokeStyle = '#ba88ff';
+    ctx.fillStyle = 'rgba(173,111,255,0.22)';
+    ctx.lineWidth = 2;
+    cons[sel.c].members.forEach(function (s) {
+      if (!vis(s)) return;
+      ctx.beginPath();
+      ctx.arc(sx(s), sy(s), rad * 1.6 + 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
   function draw() { if (!raf) raf = requestAnimationFrame(paint); }
   function paint() {
     raf = 0;
@@ -1317,6 +1334,9 @@
       }
       ctx.restore();
     }
+
+    // Decoration only. Gates, routes and intel retain their normal draw order.
+    drawConstellation(sel, vis, rad);
 
     // gates
     ctx.lineWidth = k > 6 ? 1.1 : k > 2 ? 0.8 : 0.5;
@@ -5511,6 +5531,8 @@
     if (asHere) h += '<div class="info-as"><span>' + esc(t('as.here', iskShort(asHere))) + '</span> <button type="button" class="link" data-as-open="' + s.id + '">' + esc(t('as.open')) + '</button></div>';
     var isAvoided = state.avoid.has(s.id) || state.avoidLink.has(s.id);
     h += '<div class="actions">' +
+      '<button type="button" data-act="constellation" aria-pressed="' + highlightConstellation + '"' +
+        (highlightConstellation ? ' class="on"' : '') + '>◎ ' + esc(t('highlightConstellation')) + '</button>' +
       '<button type="button" data-act="start"><span class="end-tag start">' + esc(t('tag.start')) + '</span>' + esc(t('toStart')) + '</button>' +
       '<button type="button" data-act="goal"><span class="end-tag goal">' + esc(t('tag.goal')) + '</span>' + esc(t('toGoal')) + '</button>' +
       (canStop(s.i) ? '<button type="button" data-act="stop"' + (hasStop(s.i) ? ' class="on"' : '') + '><span class="end-tag stop">' + esc(t('tag.stop')) + '</span>' + esc(t(hasStop(s.i) ? 'ctx.unstop' : 'toStop')) + '</button>' : '') +
@@ -7460,6 +7482,14 @@
       if (aso && window.WCMktView && !$('views').hidden) { setView('mkt'); window.WCMktView.openAssets(+aso.dataset.asOpen); return; }
       var act = e.target.closest('[data-act]');
       if (act && state.sel >= 0) {
+        if (act.dataset.act === 'constellation') {
+          highlightConstellation = !highlightConstellation;
+          save('highlightConstellation', highlightConstellation);
+          act.setAttribute('aria-pressed', String(highlightConstellation));
+          act.classList.toggle('on', highlightConstellation);
+          draw();
+          return;
+        }
         if (act.dataset.act === 'start') setEnd('start', state.sel);
         if (act.dataset.act === 'goal') setEnd('goal', state.sel);
         if (act.dataset.act === 'stop') toggleStop(state.sel);

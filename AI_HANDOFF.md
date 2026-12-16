@@ -158,3 +158,7 @@ Owner: Enso Mighty.
 ### 2026-12-16 · 4.1.1 release documentation and announcement follow-up
 - Public 2e560f2 shipped all five verified downloads, desktop run 49822884819 and Pages 49822884704 attempt 2. The deployed replay and announcement were checked with fixture killmails. Discord posted once, but the old checked-in banner list lacked 4.1.0 and 4.1.1 so both messages used generic copy.
 - Link the current replay example from all seven READMEs and expose release links in the About and Guide metadata. For future notifications use data/patches.json from the checkout. Test three exact versions and missing notes without posting. Leave existing GitHub releases, tags, and Discord messages untouched.
+
+### 2026-12-17 — Highlight the selected constellation (4.1.2)
+- System details → Highlight constellation. Default off, stored locally as wcmap:highlightConstellation. The map draws violet rings for visible members of the selected system's constellation before gates, routes and intel. No selection means no rings. This does not filter the map or change routing.
+- Checked from system search on Chromium, 360×800 touch emulation and Linux Electron with sample fight intel. Vlillirier → Aldranette route, Jita selection, reload and toggle off passed. No physical phone or Windows/macOS runtime check. 372 Node tests passed. Previewed the exact English tag announcement locally.

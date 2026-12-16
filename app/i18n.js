@@ -1163,6 +1163,7 @@
     'area.r': ['지역', 'region', 'сектор', 'リージョン', 'Region', 'región', 'région'],
     'area.c': ['성좌', 'constellation', 'созвездие', 'コンステレーション', 'Konstellation', 'constelación', 'constellation'],
     avoidNone: ['우클릭 → "경로에서 피하기"로 게이트 캠프 같은 곳을 빼고 길을 찾을 수 있습니다.', 'Right-click → "Avoid in routes" keeps routes away from gate camps.', 'ПКМ → «Избегать в маршрутах» — маршруты обойдут кемпы.', '右クリック →「ルートで避ける」でゲートキャンプを避けたルートを探せます。', 'Rechtsklick → „In Routen meiden“ hält Routen von Gatecamps fern.', 'Clic derecho → «Evitar en rutas» aleja las rutas de los gatecamps.', 'Clic droit → « Éviter dans les itinéraires » tient les itinéraires à l’écart des gatecamps.'],
+    highlightConstellation: ['성좌 강조', 'Highlight constellation', 'Выделить созвездие', '星座を強調', 'Konstellation hervorheben', 'Resaltar constelación', 'Surligner la constellation'],
     toStart: ['출발지로', 'Start here', 'Отсюда', 'ここから', 'Hier starten', 'Empezar aquí', 'Partir d’ici'],
     toGoal: ['도착지로', 'Go here', 'Сюда', 'ここへ', 'Hierhin', 'Ir aquí', 'Aller ici'],
     range: ['점프 범위', 'Jump range', 'Дальность', 'ジャンプ範囲', 'Sprungreichweite', 'Alcance de salto', 'Portée de saut'],

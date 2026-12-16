@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.1.2",
+   "date": "2026-12-17",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.2",
+   "title": {
+    "ko": "선택한 성계의 성좌 강조",
+    "en": "Highlight the selected system’s constellation",
+    "ru": "Подсветка созвездия выбранной системы",
+    "ja": "選択した星系の星座を強調",
+    "de": "Konstellation des gewählten Systems hervorheben",
+    "es": "Resalta la constelación del sistema seleccionado",
+    "fr": "Mise en évidence de la constellation du système sélectionné"
+   },
+   "text": {
+    "ko": "성계 상세에서 ‘성좌 강조’를 켜면 같은 성좌의 성계에 보라색 링이 표시됩니다. 다른 성계를 선택하면 강조도 따라갑니다. 주변 성계와 게이트, 경로, 인텔은 계속 보입니다. 기본은 꺼짐이며 선택은 저장됩니다.",
+    "en": "Turn on Highlight constellation in system details to mark systems in the same constellation with violet rings. The highlight follows your selection. Nearby systems, gates, routes and intel stay visible. The setting starts off and is remembered.",
+    "ru": "В карточке системы включите «Выделить созвездие». Фиолетовые кольца отмечают системы в созвездии выбранной системы. Соседние системы, врата, маршруты и разведданные остаются видны. По умолчанию подсветка выключена. Выбор сохраняется.",
+    "ja": "星系の詳細で「星座を強調」をオンにすると、選択中の星系と同じ星座の星系に紫色のリングが付きます。周辺の星系、ゲート、ルート、インテルはそのまま表示されます。初期設定はオフで、設定は保存されます。",
+    "de": "Aktiviere „Konstellation hervorheben“ in den Systemdetails. Violette Ringe folgen der gewählten Konstellation. Nachbarsysteme, Sprungtore, Routen und Intel bleiben sichtbar. Die Option ist anfangs aus und wird gespeichert.",
+    "es": "Activa «Resaltar constelación» en los detalles del sistema. Los anillos violetas siguen la constelación del sistema seleccionado. Los sistemas cercanos, puertas, rutas e informes siguen visibles. La opción está desactivada por defecto y se guarda.",
+    "fr": "Activez « Surligner la constellation » dans les détails du système. Des anneaux violets suivent la constellation du système sélectionné. Les systèmes voisins, portails, itinéraires et renseignements restent visibles. Le réglage est désactivé par défaut et mémorisé."
+   }
+  },
+  {
    "v": "4.1.1",
    "date": "2026-12-16",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1",
