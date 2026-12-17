@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2026-12-16 21:11",
- "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-16 16:13 UTC. Other alliances are placed automatically from killmails.",
+ "updated": "2026-12-17 17:57",
+ "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-17 16:13 UTC. Other alliances are placed automatically from killmails.",
  "coalitions": [
   {
    "key": "imperium",
@@ -91,7 +91,6 @@
  "neutral": [
   "Broken Chains Alliance",
   "Burning Contingent Holdings",
-  "Calculated Disorder",
   "Cold Horizon",
   "Curatores Veritatis Alliance",
   "DRAKE LAIR.",
@@ -105,6 +104,7 @@
   "Outsmarted",
   "PUT THE FRIES IN THE BAG",
   "Paws n Claws Collective",
+  "Playing with Fire",
   "Proximity.",
   "Red Alliance",
   "Rote Kapelle",
@@ -124,7 +124,7 @@
   "ZERG SPAWNER"
  ],
  "auto": {
-  "map": "2026-12-16 16:13",
+  "map": "2026-12-17 16:13",
   "changes": 0
  }
 }
