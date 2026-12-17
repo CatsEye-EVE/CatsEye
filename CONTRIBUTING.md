@@ -41,7 +41,10 @@ The trailer records the decision. The person making the commit must obtain the a
    and, after committing, `node tools/check-release.js`. The last command compares HEAD with the
    latest stable tag. Deployment checks run on scheduled builds too.
 3. Push to main and verify the matching Pages version, patch history, GitHub tag and desktop downloads
-   before shipping another patch. Never move a published tag to cover new code.
+   before shipping another patch. The in-app patch notice is made from `data/patches.json` once the release
+   exists; `build.yml` (job `site-notice`) rebuilds the site after creating the release and fails if the
+   notice has not moved. Do not add `patch-*` entries to the notice repository: apps from 4.0.3 on
+   ignore them. Never move a published tag to cover new code.
 
 Documentation, web-only SEO, notices, release tooling and scheduled data refreshes alone
 do not require an application release.

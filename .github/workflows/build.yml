@@ -229,6 +229,43 @@ jobs:
     secrets:
       CATSEYE_RELEASE_WEBHOOK: ${{ secrets.CATSEYE_RELEASE_WEBHOOK }}
 
+  # The in-app patch notice (web and desktop) comes from the site's data/patches.json, which pages.yml cuts at
+  # the latest published release. The push build of the version commit usually reads "latest" before this job
+  # has created the release, so the site kept announcing the previous version until a timed build (every 3 hours,
+  # often skipped). A GITHUB_TOKEN release starts no other workflow, but a dispatch does: rebuild the site now,
+  # then wait until it announces this version, so a stale notice shows up as a failed job instead of going unseen.
+  site-notice:
+    needs: windows
+    if: needs.windows.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      actions: write      # gh workflow run
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.windows.outputs.tag }}
+    steps:
+      - name: Rebuild the site so its notice moves to the new release
+        run: gh workflow run pages.yml --ref main
+      - name: Wait until the site announces the release
+        run: |
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
+          url="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/data/patches.json"
+          want="${TAG#v}"
+          for try in $(seq 1 90); do
+            got="$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "$url?release=$want&try=$try" | jq -r '.published // empty' || true)"
+            if [ "$got" = "$want" ]; then
+              echo "The site announces $want" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "try $try: the site announces ${got:-nothing}, waiting for $want"
+            sleep 60
+          done
+          echo "::error::The site still announces ${got:-nothing}, not $want. Check the Pages run, then run pages.yml again."
+          exit 1
+
   linux:
     needs: windows
     runs-on: ubuntu-latest
