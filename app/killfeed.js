@@ -50,6 +50,7 @@
   var BACK_MAX = 2500;          // files filled into the past per start
   var MISS_MAX = 25;            // 404s in a row going back = files already expired
   var LEASE_MS = 15000;
+  var SAVE_MS = 30000;          // the shared copy (wcmap:kf) is written at most this often while reading
   var RESUME_MS = 180000;       // hidden longer than this: start again from the newest
   var BUBBLERS = { 22456: 1, 22464: 1, 22452: 1, 22460: 1, 12013: 1, 11995: 1, 12017: 1, 12021: 1 };
   var PODS = { 670: 1, 33328: 1 };
@@ -219,8 +220,10 @@
     var lease = o.get('kfLease');
     if (leader && lease && lease.id === me) o.set('kf', { v: STORE_V, rows: st.rows, gk: st.gk, fw: st.fw, ak: st.ak, fh: st.fh, done: st.done, headRetry: st.headRetry || 0, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
   }
+  // wcmap:kf grows to about 1 MB with an hour of kills, and writing it every 2 s came to about 15 MB a minute on disk;
+  // other tabs read it through storage events, and the page writes it at once when it is hidden or closed
   function store() {
-    if (!saveTimer) saveTimer = setTimeout(flush, 2000);
+    if (!saveTimer) saveTimer = setTimeout(flush, SAVE_MS);
   }
   function release() {
     flush();
@@ -442,7 +445,7 @@
   function onVisible() {
     if (!on) return;
     if (paused()) { pausedAt = now(); release(); clearTimeout(timer); timer = 0; return; }
-    if (hidden()) return;   // kept reading in the background
+    if (hidden()) { flush(); return; }   // kept reading in the background; the store is current for other tabs
     var long = pausedAt && now() - pausedAt > RESUME_MS;
     pausedAt = 0;
     leaseTick();

@@ -27,7 +27,7 @@ async function feed(bad, response) {
   assert.equal(db.kf,undefined);
   return {f,db,events,requests,now};
 }
-test('page hide and stop preserve completed ranges before the two-second debounce', async()=>{
+test('page hide and stop preserve completed ranges before the delayed write', async()=>{
   for (const stop of [true,false]) {
     const {f,db,events}=await feed(false);
     if (stop) f.stop(); else events.pagehide();

@@ -2641,6 +2641,7 @@
     if (!gatesP) gatesP = (window.WC_GATES ? Promise.resolve() : loadScript('data/gates.js')).then(function () {
       var G = window.WC_GATES, g = (G && G.g) || [], u = (G && G.u) || 10000, id = 0;
       for (var n = 0; n + 4 < g.length; n += 5) { id += g[n]; sgInfo[id] = [30000000 + g[n + 1], g[n + 2] * u, g[n + 3] * u, g[n + 4] * u]; }
+      campMemoOf = null;   // gate positions change what counts as a camp
       gcChanged(-1);
     }, function () { gatesP = null; });
     return gatesP;
@@ -2661,12 +2662,20 @@
     out.hot = (out.n >= 2 && now - out.last < 30 * 60000) || (out.n >= 1 && now - out.last < 15 * 60000 && out.att >= 4);
     return out;
   }
+  /* One system's gates, worked out at most every CAMP_MEMO_MS per feed update: the map, the layer count and the
+     cards ask for the same systems many times per redraw, and each answer measures every kill against its gate. */
+  var campMemo = {}, campMemoOf = null, campMemoAt = 0, CAMP_MEMO_MS = 15000;
   function campOf(i) {
     if (!campable(S[i])) return null;
-    var f = feedState();
+    var f = feedState(), now = Date.now();
     if (!f.at && !gateCamp[i]) return null;   // nothing from the feed yet
-    var gates = (gateCamp[i] || []).map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
-    return { at: f.at, gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '' };
+    if (campMemoOf !== gateCamp || now - campMemoAt > CAMP_MEMO_MS) { campMemo = {}; campMemoOf = gateCamp; campMemoAt = now; }
+    var m = campMemo[i];
+    if (!m) {
+      var gates = (gateCamp[i] || []).map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
+      m = campMemo[i] = { gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '' };
+    }
+    return { at: f.at, gates: m.gates, status: m.status };
   }
   function gankOf(i) {
     if (!gankable(S[i])) return null;
@@ -2703,9 +2712,19 @@
     }
     el.textContent = n; el.hidden = !n;
   }
+  /* Feed updates come once per killmail (twice a second while the past hour fills in); the map, the cards and the
+     fight list are worked out again at most every GC_FEED_GAP. In a hidden tab only the alerts are checked;
+     the rest is drawn once when the tab is shown again. */
+  var gcFeedT = 0, gcFeedAt = 0, GC_FEED_GAP = 2000, gcHidden = false;
+  function gcFeedSoon() {
+    if (gcFeedT) return;
+    gcFeedT = setTimeout(function () { gcFeedT = 0; gcFeedAt = Date.now(); gcFeed(); }, Math.max(0, gcFeedAt + GC_FEED_GAP - Date.now()));
+  }
+  function gcShown() { if (!document.hidden && gcHidden) { gcHidden = false; gcChanged(-1); } }
   function gcChanged(i) {
     clearTimeout(gcTimer);
     gcTimer = setTimeout(function () {
+      if (document.hidden) { alertCheck(); meNearCheck(); warUpdate(); gcHidden = true; return; }
       gcCount();
       alertCheck();
       meNearCheck();
@@ -2809,7 +2828,8 @@
     var u = ISK_UNIT[lang] || [1e9, 'B'];
     return num(Math.round(v / u[0])) + u[1];
   }
-  var esiNames = {}, nameWait = {}, nameBusy = false, shipsP = null, shipN = null;
+  var esiNames = {}, nameWait = {}, nameBusy = false, nameTimer = 0, namesSaveT = 0, namesHook = false, shipsP = null, shipN = null;
+  var NAME_GATHER_MS = 400, NAME_RETRY_MS = 300000;
   var liveTab = 'fights', gangSel = 0, fightOpen = null, gangOpen = 0;   // fightOpen: killmail ids of the unfolded fight
   function liveOn() { return canRefresh() && !!window.WCFeed && !!window.WCWar; }
   function liveFeed() { return (liveOn() && (state.layers.kills || fightAlert || crabOn())) || followWatch(); }   // runs the feed
@@ -2832,31 +2852,52 @@
   function needNames(ids) {
     var now = Date.now(), add = false;
     ids.forEach(function (id) { if (id && !esiNames[id] && !allyObj(id) && !(nameWait[id] > now)) { nameWait[id] = 0; add = true; } });
-    if (add) setTimeout(nameRun, 0);
+    if (add && !nameTimer) nameTimer = setTimeout(nameRun, NAME_GATHER_MS);   // ids asked for within this time go in one call
   }
   function nameRun() {
+    nameTimer = 0;
     if (nameBusy) return;
     var ids = Object.keys(nameWait).filter(function (k) { return !nameWait[k]; }).map(Number).slice(0, 1000);
     if (!ids.length) return;
     nameBusy = true;
     var mark = function (list, ms) { list.forEach(function (id) { nameWait[id] = Date.now() + ms; }); };
-    var ask = function (list) {   // one unknown id fails the whole call: split until the bad one is alone
-      return esiPost('/universe/names', list).then(function (r) {
-        r.forEach(function (x) { esiNames[x.id] = { n: x.name, c: x.category }; delete nameWait[x.id]; });
-      }, function () {
-        if (list.length === 1) { mark(list, 3600000); return null; }
-        var h = Math.ceil(list.length / 2);
-        return ask(list.slice(0, h)).then(function () { return ask(list.slice(h)); });
-      });
+    var got = 0;
+    var ask = function (list) {
+      return namesAsk(list, function (x) { esiNames[x.id] = { n: x.name, c: x.category }; delete nameWait[x.id]; got++; },
+        function (bad) { mark(bad, 3600000); }, function (later) { mark(later, NAME_RETRY_MS); });
     };
     ask(ids).then(function () {
       nameBusy = false;
-      var keep = {}, keys = Object.keys(esiNames).slice(-4000);
-      keys.forEach(function (k) { keep[k] = esiNames[k]; });
-      esiNames = keep; save('names', esiNames);
-      renderLive(); renderFollow(); renderLivePop(); draw(); kmNamesCame();
-      if (Object.keys(nameWait).some(function (k) { return !nameWait[k]; })) setTimeout(nameRun, 300);
+      mark(ids.filter(function (id) { return nameWait[id] === 0; }), 3600000);   // left out of a good answer: not asked again for an hour
+      if (got) {
+        namesSaveSoon();
+        renderLive(); renderFollow(); renderLivePop(); draw(); kmNamesCame();
+      }
+      if (Object.keys(nameWait).some(function (k) { return !nameWait[k]; })) nameTimer = setTimeout(nameRun, 300);
     });
+  }
+  /* /universe/names for up to 1000 ids. ESI fails the whole call with 404 when one id is unknown, so only a 404
+     splits the list until the bad id is alone (bad(list)); any other failure (offline, 5xx, error limit) gives
+     the whole list back once (later(list)) instead of turning one outage into hundreds of calls. */
+  function namesAsk(list, each, bad, later) {
+    return esiPost('/universe/names', list).then(function (rs) { (rs || []).forEach(each); }, function (err) {
+      if (!err || err.status !== 404) { if (later) later(list); return null; }
+      if (list.length < 2) { if (bad) bad(list); return null; }
+      var h = Math.ceil(list.length / 2);
+      return namesAsk(list.slice(0, h), each, bad, later).then(function () { return namesAsk(list.slice(h), each, bad, later); });
+    });
+  }
+  // wcmap:names (up to 4000 names) is written at most every 5 s and when the page goes away, not after every answer
+  function namesSaveSoon() {
+    if (!namesSaveT) namesSaveT = setTimeout(namesSaveNow, 5000);
+    if (!namesHook) { namesHook = true; window.addEventListener('pagehide', namesSaveNow); }
+  }
+  function namesSaveNow() {
+    if (!namesSaveT) return;
+    clearTimeout(namesSaveT); namesSaveT = 0;
+    var keep = {}, keys = Object.keys(esiNames).slice(-4000);
+    keys.forEach(function (k) { keep[k] = esiNames[k]; });
+    esiNames = keep; save('names', esiNames);
   }
   // ship names from data/ships.js (SDE, loaded when first needed); other types by their ESI name
   function loadShips() {
@@ -4261,15 +4302,9 @@
         add(x.c); if (x.w && !(shipN && shipN[x.w])) add(x.w);
       });
     });
-    function ask(list) {
-      return esiPost('/universe/names', list).then(function (rs) { rs.forEach(function (x) { esiNames[x.id] = { n: x.name, c: x.category }; }); }, function () {
-        if (list.length < 2) return null;
-        var h = Math.ceil(list.length / 2);
-        return ask(list.slice(0, h)).then(function () { return ask(list.slice(h)); });
-      });
-    }
+    function ask(list) { return namesAsk(list, function (x) { esiNames[x.id] = { n: x.name, c: x.category }; }); }
     var ids = Object.keys(want).map(Number);
-    return Promise.all(chunks(ids, 1000).map(ask)).then(function () { if (ids.length) save('names', esiNames); });
+    return Promise.all(chunks(ids, 1000).map(ask)).then(function () { if (ids.length) namesSaveSoon(); });
   }
   // the fight's system from killmails of its own pilots when the log can't say (a wormhole jump writes no line):
   // the listener's own killmails first (already read), then zKillboard's lists for up to three of the pilots
@@ -8006,7 +8041,7 @@
       renderBm();
       if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); },
         keepHs: function (id) { var i = byId[id]; return i != null && gankable(S[i]); },
-        keepFw: function (id) { var i = byId[id]; return fwOn() && i != null && !!S[i].fwx; }, onChange: gcFeed, background: liveBackground, wait: feedWait,
+        keepFw: function (id) { var i = byId[id]; return fwOn() && i != null && !!S[i].fwx; }, onChange: gcFeedSoon, background: liveBackground, wait: feedWait,
         all: liveRows, watch: function () { return followSet; },
         get: function (k) { return load(k, null); }, set: save });
       liveInit();
@@ -8014,6 +8049,7 @@
       gcRun();
       setInterval(gcRun, CAMP_TTL);
       document.addEventListener('visibilitychange', gcRun);
+      document.addEventListener('visibilitychange', gcShown);
       ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, feedInput, { passive: true, capture: true }); });
       setTimeout(doRefresh, 1200);
       setInterval(lightRefresh, LIGHT_MS);

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.3.1",
+   "date": "2026-12-18",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.3.1",
+   "title": {
+    "ko": "더 가볍게: 켜 두었을 때 CPU·디스크 사용 줄임",
+    "en": "Lighter: less CPU and disk use while the app stays open",
+    "ru": "Легче: меньше нагрузки на процессор и диск, пока приложение открыто",
+    "ja": "軽量化: 開いたままでもCPUとディスクの使用を削減",
+    "de": "Leichter: weniger CPU- und Festplattenlast bei offener App",
+    "es": "Más ligero: menos CPU y disco con la app abierta",
+    "fr": "Plus léger : moins de processeur et de disque quand l'app reste ouverte"
+   },
+   "text": {
+    "ko": "· 실시간 킬이 들어올 때마다 지도를 다시 그리던 것을 2초에 한 번으로 묶어, 켜 두기만 해도 쓰던 CPU를 줄였습니다.\n· 킬 기록 저장을 2초마다에서 30초마다로 바꿔 디스크 쓰기를 크게 줄였습니다(창을 숨기거나 닫을 때는 바로 저장).\n· ESI가 불안정할 때 이름 조회 요청이 수백 번 반복되던 문제를 고쳤습니다.",
+    "en": "· Live kills no longer redraw the map one by one: updates are gathered every 2 seconds, so an open map uses less CPU.\n· The live kill history is saved every 30 seconds instead of every 2 (and at once when the window is hidden or closed), which cuts disk writes sharply.\n· Name lookups no longer repeat hundreds of times when ESI is unstable.",
+    "ru": "· Карта больше не перерисовывается на каждый новый килл: обновления собираются раз в 2 секунды, и открытая карта меньше нагружает процессор.\n· История живых киллов сохраняется раз в 30 секунд вместо 2 (и сразу, когда окно скрыто или закрыто), поэтому записей на диск намного меньше.\n· Запросы имён больше не повторяются сотни раз, когда ESI работает с перебоями.",
+    "ja": "· ライブキルが届くたびにマップを描き直していたのを2秒に1回にまとめ、開いておくだけで使っていたCPUを減らしました。\n· ライブキル履歴の保存を2秒ごとから30秒ごとに変更し(ウィンドウを隠す・閉じるときはすぐ保存)、ディスク書き込みを大きく減らしました。\n· ESIが不安定なときに名前の問い合わせが何百回も繰り返される問題を修正しました。",
+    "de": "· Live-Kills zeichnen die Karte nicht mehr einzeln neu: Updates werden alle 2 Sekunden gesammelt, sodass eine offene Karte weniger CPU braucht.\n· Der Live-Kill-Verlauf wird alle 30 statt alle 2 Sekunden gespeichert (und sofort, wenn das Fenster verborgen oder geschlossen wird). Das senkt die Schreibzugriffe deutlich.\n· Namensabfragen wiederholen sich nicht mehr hundertfach, wenn ESI instabil ist.",
+    "es": "· Las muertes en vivo ya no redibujan el mapa una a una: las actualizaciones se agrupan cada 2 segundos y un mapa abierto usa menos CPU.\n· El historial de muertes en vivo se guarda cada 30 segundos en lugar de cada 2 (y al instante al ocultar o cerrar la ventana), lo que reduce mucho las escrituras en disco.\n· Las consultas de nombres ya no se repiten cientos de veces cuando ESI está inestable.",
+    "fr": "· Les kills en direct ne redessinent plus la carte un par un : les mises à jour sont regroupées toutes les 2 secondes, et une carte ouverte sollicite moins le processeur.\n· L'historique des kills en direct est enregistré toutes les 30 secondes au lieu de 2 (et aussitôt quand la fenêtre est masquée ou fermée), ce qui réduit fortement les écritures disque.\n· Les recherches de noms ne se répètent plus des centaines de fois quand ESI est instable."
+   }
+  },
+  {
    "v": "4.3.0",
    "date": "2026-12-17",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.3.0",
