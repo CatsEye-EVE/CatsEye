@@ -309,6 +309,11 @@ test('the battlefield view: its own camera, hulls without their black squares, u
   assert.match(src, /g\.globalCompositeOperation = 'screen'/);
   assert.match(src, /a\.t\('rp\.hc\.' \+ u\.band\) \+ ' · ' \+ a\.t\('rp\.hc\.n', n\)/);
   assert.match(src, /teamPip\(g, item\.x\.side === 1 \? 1 : 0/);
+  // CCP's hull models (the site's sprite sheets) on the battlefield, most common types first, CCP's render otherwise
+  assert.match(src, /loadSheets\(Object\.keys\(fieldCount\)[\s\S]{0,200}fieldSheets,[\s\S]{0,80}, 12\);/);
+  assert.match(src, /var fs = fieldSheets\[x\.ship\];\n\s*if \(fs && fs\.ok && x\._b\) \{/);
+  assert.match(src, /drawSheet\(fs, cell, \{ x: 0, y: 0 \}/);
+  assert.match(src, /releaseSheets\(fieldSheets\)/);
   assert.doesNotMatch(src, /r3\.estimated'\) \+ ' →'/, 'no range axis over the field');
   const calls = [];
   const g = new Proxy({}, { get(obj, k) { return k in obj ? obj[k] : (...args) => calls.push([k, ...args]); }, set(obj, k, v) { obj[k] = v; return true; } });

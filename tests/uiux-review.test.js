@@ -57,6 +57,11 @@ test('map.js runs fitBar at start and when the bar, its content, fonts or the wi
   assert.match(init, /document\.fonts/);
 });
 
+test('switching views refits the bar (web 1280, logged in: My assets -> Asset map pushed settings off screen)', () => {
+  const view = /function setView\(v\) \{[\s\S]*?\n  \}\n/.exec(js)[0];
+  assert.match(view, /pageMode\(\);\n\s*barSoon\(\);/);
+});
+
 test('the CSS for each step is wide-layout only and fit-5 wraps', () => {
   assert.match(css, /\.app\.lay-b \.bar\.fit-5 \{ flex-wrap: wrap; \}/);
   for (let k = 1; k <= 4; k++) assert.match(css, new RegExp('\\.bar\\.fit-' + k + ' '), 'fit-' + k);

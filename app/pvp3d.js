@@ -515,13 +515,13 @@
     var l = root.location;
     return l && /^https?:$/.test(l.protocol) && /(^|\.)github\.io$/.test(l.hostname) ? 'ships/' : 'https://catseye-eve.github.io/CatsEye/ships/';
   }
-  function loadSheets(types, wake, images, active) {
+  function loadSheets(types, wake, images, active, max) {
     if (!root.fetch || typeof root.Image !== 'function') return;
     var base = SHEETS.base || (SHEETS.base = sheetBase());
     SHEETS.index = SHEETS.index || (root.WCNet ? root.WCNet.fetch(base + 'index.json') : root.fetch(base + 'index.json')).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     SHEETS.index.then(function (ix) {
       if (!ix || !ix.types || !Array.isArray(ix.pitch) || !ix.pitch.length || !(ix.size > 0 && ix.yaw > 0 && ix.focal > 0 && ix.dist > 0)) { SHEETS.index = null; return; }
-      var ids = Array.from(new Set(types)).filter(function (id) { return id && ix.types[id]; }).slice(0, 8);
+      var ids = Array.from(new Set(types)).filter(function (id) { return id && ix.types[id]; }).slice(0, max || 8);
       function next() {
         if (!active() || !ids.length) return;
         var id = ids.shift(), img = new root.Image(), it = { img: img, ok: false, ix: ix };
@@ -607,6 +607,12 @@
       ' · ' + a.esc(a.t('r3.inspect')) + ' · ' + a.esc(a.t('r3.ccp')) + '</p></div>';
     doc.body.appendChild(box);
     var images = {}, classic = false, track = null, closed = false;
+    // the battlefield draws CCP's own hull models (the site's sprite sheets, made from the game client's ships)
+    // turned to face the other side; types without a sheet keep CCP's render. Most common types first.
+    var fieldSheets = {}, fieldCount = {};
+    sc.actors.forEach(function (x) { if (x.ship) fieldCount[x.ship] = (fieldCount[x.ship] || 0) + 1; });
+    loadSheets(Object.keys(fieldCount).map(Number).sort(function (l, r) { return fieldCount[r] - fieldCount[l] || l - r; }), wake, fieldSheets,
+      function () { return !closed; }, 12);
     var renders = loadRenders(sc.actors.concat(sc.kills).map(function (x) { return x.ship; }), a, wake);
     var cv = box.querySelector('canvas'), g = cv.getContext('2d'), seek = box.querySelector('.r3-seek'), clockEl = box.querySelector('.r3-clock');
     var sayEl = box.querySelector('.r3-say'), feed = box.querySelector('.r3-feed'), score = box.querySelector('.r3-score'), tip = box.querySelector('.r3-tip');
@@ -1083,7 +1089,17 @@
             g.fillStyle = 'rgba(' + SIDE_RGB[side].join(',') + ',0.26)';
             g.beginPath(); g.ellipse(0, d * 0.3, d * 0.42, d * 0.13, 0, 0, Math.PI * 2); g.fill();
           }
-          if (pic) {
+          var fs = fieldSheets[x.ship];
+          if (fs && fs.ok && x._b) {
+            // the model from the angle the field camera sees it, nose toward the enemy (a little turned per ship)
+            var sg = side ? 1 : -1, tw = (hash((x.c || 1) * 37 + 3) - 0.5) * 0.5;
+            var ff = [-sg * Math.cos(tw), 0, Math.sin(tw)], fr = unit(cross([0, 1, 0], ff)), fu = cross(ff, fr);
+            var fc = frot(sub(x._b, fcam.c)); fc[2] += fcam.dist;
+            var fl = len(fc) || 1, cell = sheetCell(fs.ix, [-fc[0] / fl, -fc[1] / fl, -fc[2] / fl], frot(ff), frot(fr), frot(fu));
+            var nose = fproj(add(x._b, mul(cell.up === 'f' ? ff : fu, x.f.u.s * 0.4)));
+            var turn = nose ? Math.atan2(nose.y - q.y, nose.x - q.x) + Math.PI / 2 : 0;
+            drawSheet(fs, cell, { x: 0, y: 0 }, d * 0.9 / (fs.ix.focal / fs.ix.dist), turn, side, dead);
+          } else if (pic) {
             g.globalCompositeOperation = 'screen';
             g.filter = dead ? 'grayscale(1) brightness(0.62)' : 'brightness(1.35) contrast(1.2)';
             g.drawImage(pic, -d / 2, -d / 2, d, d);
@@ -1501,7 +1517,7 @@
       closed = true;
       if (raf) win.cancelAnimationFrame(raf);
       doc.removeEventListener('visibilitychange', visibility);
-      renders.close(); releaseSheets(images); images = {};
+      renders.close(); releaseSheets(images); images = {}; releaseSheets(fieldSheets); fieldSheets = {};
       win.removeEventListener('resize', size);
       doc.removeEventListener('keydown', key, true);
       box.remove();

@@ -6294,6 +6294,7 @@
     $('util').hidden = curView !== 'util';
     $('chain').hidden = curView !== 'chain';
     pageMode();
+    barSoon();   // the bar holds other controls on each view; a view change neither resizes nor mutates the bar
     if (curView === 'mkt') window.WCMktView.show();
     else if (window.WCMktView) window.WCMktView.hide();
     if (curView === 'util') window.WCUtil.show();
