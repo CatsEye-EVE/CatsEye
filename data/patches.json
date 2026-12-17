@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.3.0",
+   "date": "2026-12-17",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.3.0",
+   "title": {
+    "ko": "3D 리플레이 전장 보기와 함선 3D 모델",
+    "en": "A battlefield view and 3D ship models in the replay",
+    "ru": "Поле боя и 3D-модели кораблей в повторе",
+    "ja": "3Dリプレイの戦場ビューと艦船3Dモデル",
+    "de": "Schlachtfeld-Ansicht und 3D-Schiffsmodelle in der Wiederholung",
+    "es": "Vista de campo de batalla y modelos 3D de naves en la repetición",
+    "fr": "Vue champ de bataille et modèles 3D des vaisseaux dans le replay"
+   },
+   "text": {
+    "ko": "· 3D 리플레이의 A ↔ B 진형도가 전장으로 바뀌었습니다. 편마다 같은 함급끼리 부대로 뭉쳐 서고, 교전이 시작되면 서로 다가가 맞붙습니다.\n· 전장의 함선은 게임 클라이언트의 실제 3D 모델로 그립니다. 모델을 받지 못하면 CCP 함선 이미지로 보여 줍니다.\n· 1280 폭에서 내 자산 → 자산 지도로 넘어갈 때 상단 바 오른쪽 버튼이 화면 밖으로 밀리던 문제를 고쳤습니다.",
+    "en": "· The A ↔ B formation in the 3D replay is now a battlefield. Each side stands in units of one hull class, and the units close in once the fighting starts.\n· Ships on the battlefield are the game client's own 3D models. Where a model can't be loaded, CCP's ship image is shown.\n· At 1280 px, going from My assets to the asset map no longer pushes the right end of the top bar off screen.",
+    "ru": "· Схема A ↔ B в 3D-повторе стала полем боя. Каждая сторона стоит отрядами из кораблей одного класса, и отряды сходятся, когда начинается бой.\n· Корабли на поле боя показаны 3D-моделями из клиента игры. Если модель не загрузилась, показывается изображение корабля от CCP.\n· При ширине 1280 px переход из «Моих активов» на карту активов больше не выталкивает правую часть верхней панели за экран.",
+    "ja": "· 3DリプレイのA ↔ B配置図が戦場ビューになりました。陣営ごとに同じ艦種で部隊を組み、交戦が始まると互いに距離を詰めます。\n· 戦場の艦船はゲームクライアントの3Dモデルで描きます。モデルを読み込めない場合はCCPの艦船画像を表示します。\n· 幅1280pxで「マイアセット」からアセットマップに移ると上部バーの右端が画面外に押し出される問題を修正しました。",
+    "de": "· Die A ↔ B-Aufstellung der 3D-Wiederholung ist jetzt ein Schlachtfeld. Jede Seite steht in Einheiten einer Schiffsklasse, und die Einheiten rücken zusammen, sobald der Kampf beginnt.\n· Schiffe auf dem Schlachtfeld sind die 3D-Modelle aus dem Spielclient. Lässt sich ein Modell nicht laden, erscheint das Schiffsbild von CCP.\n· Bei 1280 px schiebt der Wechsel von „Meine Assets“ zur Asset-Karte das rechte Ende der oberen Leiste nicht mehr aus dem Bild.",
+    "es": "· La formación A ↔ B de la repetición 3D es ahora un campo de batalla. Cada bando forma unidades de una misma clase de casco, y las unidades se acercan cuando empieza el combate.\n· Las naves del campo de batalla son los modelos 3D del propio cliente del juego. Si un modelo no carga, se muestra la imagen de la nave de CCP.\n· A 1280 px, pasar de Mis activos al mapa de activos ya no empuja fuera de pantalla el extremo derecho de la barra superior.",
+    "fr": "· La formation A ↔ B du replay 3D devient un champ de bataille. Chaque camp se range en unités d'une même classe de coque, et les unités se rapprochent dès que le combat commence.\n· Les vaisseaux du champ de bataille sont les modèles 3D du client du jeu. Si un modèle ne se charge pas, l'image du vaisseau de CCP s'affiche.\n· En 1280 px, passer de Mes actifs à la carte des actifs ne pousse plus l'extrémité droite de la barre du haut hors de l'écran."
+   }
+  },
+  {
    "v": "4.2.3",
    "date": "2026-12-17",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3",

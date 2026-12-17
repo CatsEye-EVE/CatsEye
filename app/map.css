@@ -2832,6 +2832,8 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .r3 { position: fixed; inset: 0; z-index: 210; background: #03060b; color: #e4e2de; overflow: hidden; font-size: 13px; }
 .r3-c { position: absolute; inset: 0; display: block; cursor: grab; touch-action: none; }
 .r3-c:active { cursor: grabbing; }
+.r3-under { pointer-events: none; }
+.r3-under[hidden] { display: none; }
 .r3-head { position: absolute; left: 24px; top: 18px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; text-shadow: 0 1px 6px #000; }
 .r3-kick { font-size: 11px; letter-spacing: .18em; color: #2fd3b0; font-weight: 600; }
 .r3-kick .tab-alpha { display: inline-block; margin-left: 6px; letter-spacing: .08em; vertical-align: 1px; }

@@ -430,6 +430,168 @@
     return p;
   }
 
+  /* the battlefield camera: cam {c (centre), dist, yaw, pitch, cy (screen row of the centre)}; camProject draws a
+     point the way the 2D layers do, camMatrix is the same projection as one 4×4 (column-major) for the WebGL layer */
+  function camRot(cam, p) {
+    var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var x1 = p[0] * cy - p[2] * sy, z1 = p[0] * sy + p[2] * cy;
+    return [x1, p[1] * cp + z1 * sp, z1 * cp - p[1] * sp];
+  }
+  function camProject(cam, W, H, p, dist) {
+    var c = camRot(cam, sub(p, cam.c)), d = dist || cam.dist;
+    c[2] += d;
+    if (c[2] < d * 0.05) return null;
+    var f = Math.min(W, H) * 0.95;
+    return { x: W / 2 + c[0] * f / c[2], y: cam.cy - c[1] * f / c[2], k: f / c[2], z: c[2] };
+  }
+  function camMatrix(cam, W, H) {
+    var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var R = [[cy, 0, -sy], [sy * sp, cp, cy * sp], [sy * cp, -sp, cy * cp]], C = cam.c, d = cam.dist;
+    var t = R.map(function (r, i) { return -(r[0] * C[0] + r[1] * C[1] + r[2] * C[2]) + (i === 2 ? d : 0); });
+    var f = Math.min(W, H) * 0.95, near = d * 0.05, far = d * 20, za = (far + near) / (far - near), zb = -2 * far * near / (far - near);
+    var row = function (i) { return R[i].concat([t[i]]); }, r0 = row(0), r1 = row(1), r2 = row(2), k1 = 1 - 2 * cam.cy / H;
+    var rows = [r0.map(function (v) { return v * 2 * f / W; }), r1.map(function (v, i) { return v * 2 * f / H + k1 * r2[i]; }),
+      r2.map(function (v, i) { return za * v + (i === 3 ? zb : 0); }), r2];
+    var m = new Float32Array(16);
+    for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) m[c * 4 + r] = rows[r][c];
+    return { m: m, eye: [C[0] - d * R[2][0], C[1] - d * R[2][1], C[2] - d * R[2][2]] };
+  }
+  // ---------------------------------------------------------------- CCP's hulls in WebGL (the battlefield)
+  /* The site carries the game's own hull meshes under ships/3d/ (ships.yml converts them from the game client with
+     eve-ship-hologram, MIT © 2026 Shawn Dibble, and pages.yml puts them on the site; they are CCP's art, so never in
+     this repository). A hull file is gzip around: a 4-byte header length, a JSON header, then the values in three
+     byte planes (low, middle, high byte). unpackHull reads that layout, as eve-ship-hologram's own viewer does. */
+  function unpackHull(buf) {
+    var bytes = new Uint8Array(buf), dv = new DataView(buf), headerEnd = 4 + dv.getUint32(0, true);
+    var head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, headerEnd)));
+    var plane = (bytes.length - headerEnd) / 3, read = headerEnd;
+    function next() { var v = bytes[read] | (bytes[read + plane] << 8) | (bytes[read + 2 * plane] << 16); read++; return v; }
+    function refs(n) { var seen = 0, out = new Uint32Array(n); for (var i = 0; i < n; i++) { var b = next(); out[i] = b === 0 ? seen++ : seen - b; } return out; }
+    function col(n) { var v = 0, out = new Int32Array(n); for (var i = 0; i < n; i++) { var d = next(); v += d & 1 ? -(d + 1) / 2 : d / 2; out[i] = v; } return out; }
+    var tri = head.parts.reduce(function (s, p) { return s + p.triangles * 3; }, 0);
+    var indices = refs(tri), posOf = refs(head.vertices), axes = head.origin.map(function () { return col(head.positions); });
+    var nx = col(head.vertices), ny = col(head.vertices);
+    col(head.vertices); col(head.vertices);   // texture coordinates: the bare hull needs none
+    var pos = new Float32Array(head.vertices * 3), nrm = new Float32Array(head.vertices * 3);
+    var c = head.centre || [0, 0, 0], r = head.radius || head.size || 1;
+    for (var i = 0; i < head.vertices; i++) {
+      for (var a = 0; a < 3; a++) pos[i * 3 + a] = (head.origin[a] + axes[a][posOf[i]] * head.step - c[a]) / r;   // centred, reach 1
+      var x = nx[i] / 255 * 2 - 1, y = ny[i] / 255 * 2 - 1, z = 1 - Math.abs(x) - Math.abs(y);
+      if (z < 0) { var ox = x; x = (1 - Math.abs(y)) * (ox < 0 ? -1 : 1); y = (1 - Math.abs(ox)) * (y < 0 ? -1 : 1); }
+      var l = Math.sqrt(x * x + y * y + z * z) || 1;
+      nrm[i * 3] = x / l; nrm[i * 3 + 1] = y / l; nrm[i * 3 + 2] = z / l;
+    }
+    return { pos: pos, nrm: nrm, idx: indices };
+  }
+  var HULLS = { base: null, index: null, got: new Map() };
+  function hullBase() { return (HULLS.base = HULLS.base || sheetBase() + '3d/'); }
+  function hullIndex() {
+    if (!HULLS.index) HULLS.index = (root.WCNet ? root.WCNet.fetch(hullBase() + 'ships.json') : root.fetch(hullBase() + 'ships.json'))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (ix) { if (!ix || !ix.types || !ix.hulls) HULLS.index = null; return ix; }, function () { HULLS.index = null; return null; });
+    return HULLS.index;
+  }
+  /* one type's hull, decoded once per page (null when the build has none or it fails to load) */
+  function loadHull(type, signal) {
+    if (HULLS.got.has(type)) return HULLS.got.get(type);
+    var p = hullIndex().then(function (ix) {
+      var name = ix && ix.types[type], h = name != null && ix.hulls[name];
+      if (!h || !h.mesh) return null;
+      return root.fetch(hullBase() + 'hulls/' + h.mesh + '.hull', { signal: signal }).then(function (r) {
+        if (!r.ok || !r.body) throw new Error('hull ' + r.status);
+        return new Response(r.body.pipeThrough(new root.DecompressionStream('gzip'))).arrayBuffer();
+      }).then(unpackHull);
+    }).then(null, function () { HULLS.got.delete(type); return null; });
+    HULLS.got.set(type, p);
+    return p;
+  }
+  var HULL_VS = '#version 300 es\n' +
+    'layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;\n' +
+    'layout(location=2) in vec4 iA; layout(location=3) in vec4 iB; layout(location=4) in vec4 iC;\n' +
+    'uniform mat4 uM; out vec3 vN; out vec3 vW; out vec4 vC;\n' +
+    'void main() {\n' +
+    '  vec3 f = normalize(iB.xyz), r = normalize(cross(vec3(0.0, 1.0, 0.0), f)), u = cross(f, r);\n' +
+    '  vec3 p = (aP.x * r + aP.y * u + aP.z * f) * iA.w + iA.xyz;\n' +
+    '  vN = aN.x * r + aN.y * u + aN.z * f; vW = p; vC = iC;\n' +
+    '  gl_Position = uM * vec4(p, 1.0);\n' +
+    '}\n';
+  // lit from the upper left like the 2D renders, a fill from behind, the side's colour on the rim; a wreck is dull grey
+  var HULL_FS = '#version 300 es\nprecision highp float;\n' +
+    'in vec3 vN; in vec3 vW; in vec4 vC; uniform vec3 uEye; out vec4 o;\n' +
+    'void main() {\n' +
+    '  vec3 n = normalize(vN), v = normalize(uEye - vW);\n' +
+    '  if (dot(n, v) < 0.0) n = -n;\n' +
+    '  vec3 L = normalize(vec3(-0.45, 0.8, -0.4)), B = normalize(vec3(0.6, 0.25, 0.75));\n' +
+    '  float lam = max(dot(n, L), 0.0), fill = max(dot(n, B), 0.0) * 0.28, rim = pow(1.0 - max(dot(n, v), 0.0), 2.5);\n' +
+    '  float spec = pow(max(dot(n, normalize(L + v)), 0.0), 28.0);\n' +
+    '  vec3 hull = vec3(0.74, 0.77, 0.82), col;\n' +
+    '  if (vC.a > 0.5) col = vec3(0.26, 0.27, 0.29) * (0.35 + 0.65 * lam) + rim * 0.06;\n' +
+    '  else col = hull * (0.16 + 0.78 * lam + fill) + spec * 0.55 + rim * vC.rgb * 0.95 + vC.rgb * 0.06;\n' +
+    '  o = vec4(col, 1.0);\n' +
+    '}\n';
+  /* a WebGL 2 layer that draws hulls, many of a type in one call. null where WebGL 2 or gzip reading is missing. */
+  function hullLayer(canvas) {
+    if (!root.DecompressionStream || typeof Response === 'undefined') return null;
+    var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
+    if (!gl) return null;
+    function shader(type, src) {
+      var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    var prog;
+    try {
+      prog = gl.createProgram();
+      gl.attachShader(prog, shader(gl.VERTEX_SHADER, HULL_VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, HULL_FS));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    } catch (e) { return null; }
+    var uM = gl.getUniformLocation(prog, 'uM'), uEye = gl.getUniformLocation(prog, 'uEye');
+    var types = new Map(), lost = false;
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; });
+    return {
+      has: function (type) { return !lost && types.has(type); },
+      size: function () { return lost ? 0 : types.size; },
+      add: function (type, h) {
+        if (lost || types.has(type)) return;
+        var vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+        var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, h.pos, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        var n = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, n); gl.bufferData(gl.ARRAY_BUFFER, h.nrm, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+        var ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, h.idx, gl.STATIC_DRAW);
+        var inst = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, inst);
+        for (var k = 0; k < 3; k++) { gl.enableVertexAttribArray(2 + k); gl.vertexAttribPointer(2 + k, 4, gl.FLOAT, false, 48, k * 16); gl.vertexAttribDivisor(2 + k, 1); }
+        gl.bindVertexArray(null);
+        types.set(type, { vao: vao, inst: inst, n: h.idx.length, bufs: [b, n, ib, inst] });
+      },
+      /* m: the field camera as a column-major 4×4, eye: its position; byType: type -> Float32Array, 12 floats a ship */
+      draw: function (w, h, m, eye, byType) {
+        if (lost) return;
+        gl.viewport(0, 0, w, h);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+        gl.useProgram(prog); gl.uniformMatrix4fv(uM, false, m); gl.uniform3fv(uEye, eye);
+        byType.forEach(function (data, type) {
+          var t = types.get(type);
+          if (!t || !data.length) return;
+          gl.bindVertexArray(t.vao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, t.inst); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+          gl.drawElementsInstanced(gl.TRIANGLES, t.n, gl.UNSIGNED_INT, 0, data.length / 12);
+        });
+        gl.bindVertexArray(null);
+      },
+      clear: function () { if (!lost) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } },
+      close: function () {
+        types.forEach(function (t) { t.bufs.forEach(function (x) { gl.deleteBuffer(x); }); gl.deleteVertexArray(t.vao); });
+        types.clear();
+        var ext = gl.getExtension('WEBGL_lose_context');
+        if (ext) ext.loseContext();
+        lost = true;
+      }
+    };
+  }
+
   // ---------------------------------------------------------------- view
   var COL = { bg0: '#02050a', bg1: '#0a1622', grid: '47,211,176', s0: '#38edff', s1: '#ffb338', text: '#e4e2de', muted: '#8f9aa3',
     laser: '#ffd34d', turret: '#ffb26b', missile: '#ff7a45', drone: '#7fd6ff', bomb: '#c69bff', neut: '#8fdcff', scram: '#c69bff', jam: '#7cf29a', lock: '#ff5a4f' };
@@ -615,6 +777,23 @@
       function () { return !closed; }, 12);
     var renders = loadRenders(sc.actors.concat(sc.kills).map(function (x) { return x.ship; }), a, wake);
     var cv = box.querySelector('canvas'), g = cv.getContext('2d'), seek = box.querySelector('.r3-seek'), clockEl = box.querySelector('.r3-clock');
+    // the battlefield's hulls: CCP's meshes on a WebGL layer between the ground (under) and the shots and labels (cv).
+    // Most common types first; a type whose hull does not come stays a CCP render, and no WebGL 2 keeps them all renders.
+    var under = doc.createElement('canvas'), glc = doc.createElement('canvas'), gf = g, gb = under.getContext('2d');
+    under.className = glc.className = 'r3-c r3-under';
+    under.hidden = glc.hidden = true;
+    box.insertBefore(under, cv); box.insertBefore(glc, cv);
+    var hl = null, hullStop = typeof AbortController === 'function' ? new AbortController() : null;
+    try { hl = hullLayer(glc); } catch (e) { hl = null; }
+    if (hl) {
+      var hullWant = Object.keys(fieldCount).map(Number).filter(function (id) { return PODS.indexOf(id) < 0; })
+        .sort(function (l, r) { return fieldCount[r] - fieldCount[l] || l - r; }).slice(0, Math.min(box.clientWidth, box.clientHeight) < 640 ? 10 : 24);
+      (function more() {
+        if (closed || !hullWant.length) return;
+        var id = hullWant.shift();
+        loadHull(id, hullStop && hullStop.signal).then(function (h) { if (h && !closed && hl) { hl.add(id, h); wake(); } more(); });
+      })();
+    }
     var sayEl = box.querySelector('.r3-say'), feed = box.querySelector('.r3-feed'), score = box.querySelector('.r3-score'), tip = box.querySelector('.r3-tip');
     var card = box.querySelector('.r3-card'), big = box.querySelector('.r3-big b');
     var playBtn = box.querySelector('[data-k="play"]'), camBtn = box.querySelector('[data-k="cam"]'), topBtn = box.querySelector('[data-k="top"]'), speedSel = box.querySelector('.r3-speed');
@@ -625,8 +804,11 @@
       W = box.clientWidth; H = box.clientHeight;
       if (raf !== undefined) wake();
       sky = null;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      [cv, under, glc].forEach(function (c) {
+        var k = c === glc ? Math.min(dpr, W < 640 ? 1.25 : 1.5) : dpr;
+        c.width = Math.round(W * k); c.height = Math.round(H * k);
+        c.style.width = W + 'px'; c.style.height = H + 'px';
+      });
       if (foot) { var fb = (foot.offsetHeight || 120) + 12 + 'px'; card.style.bottom = fb; bigBox.style.bottom = fb; resumeBtn.style.bottom = fb; }   // above the caption, however tall the bar wraps
     }
     size();
@@ -661,18 +843,8 @@
     var teams = true, slots = new Map(), teamBtn = box.querySelector('[data-k="teams"]');
     var field = null, layoutKey = '';
     var fcam = { c: [0, 0, 0], dist: 60, fit: 60, base: [0, 0, 0], yaw: 0.16, yaw0: 0.16, pitch: 0.6, cy: H / 2, top: 0, bottom: H };
-    function frot(p) {
-      var cy = Math.cos(fcam.yaw), sy = Math.sin(fcam.yaw), cp = Math.cos(fcam.pitch), sp = Math.sin(fcam.pitch);
-      var x1 = p[0] * cy - p[2] * sy, z1 = p[0] * sy + p[2] * cy;
-      return [x1, p[1] * cp + z1 * sp, z1 * cp - p[1] * sp];
-    }
-    function fproj(p, dist) {
-      var c = frot(sub(p, fcam.c)), d = dist || fcam.dist;
-      c[2] += d;
-      if (c[2] < d * 0.05) return null;
-      var f = Math.min(W, H) * 0.95;
-      return { x: W / 2 + c[0] * f / c[2], y: fcam.cy - c[1] * f / c[2], k: f / c[2], z: c[2] };
-    }
+    function frot(p) { return camRot(fcam, p); }
+    function fproj(p, dist) { return camProject(fcam, W, H, p, dist); }
     function flying(x) { return !!x._b && alive(x); }
     function unitAdv(u, t) { return smooth((t - u.eng + field.ramp * 0.5) / field.ramp); }
     // frame the whole field, as it starts and at its closest, between the title and the controls
@@ -741,10 +913,56 @@
         q.d = Math.max(6, Math.min(170, q.k * x.f.u.s * 1.05 * weight(x)));
         q.fk = q.k; q.width = q.d * 1.8;
         q.k = q.d / (5 * Math.max(.01, hullSize(x) * weight(x)));   // effects keep their size against the ship
+        x._3d = !!(hl && hl.has(x.ship));
         slots.set(x.p, q);
         slots.set(x._w, q);
       });
       drawField();
+    }
+    // which way a ship on the field points: at the other side, a little turned per ship
+    function fieldNose(x) {
+      var sg = x.side === 1 ? 1 : -1, tw = (hash((x.c || 1) * 37 + 3) - 0.5) * 0.5;
+      return [-sg * Math.cos(tw), 0, Math.sin(tw)];
+    }
+    function fieldMatrix() { return camMatrix(fcam, W, H); }
+    var glowSprites = [0, 1].map(function (side) {
+      var c = doc.createElement('canvas'); c.width = c.height = 32;
+      var x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16), rgb = SIDE_RGB[side].join(',');
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.3, 'rgba(' + rgb + ',0.8)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+      return c;
+    });
+    function engineGlow(x, q) {
+      var n = fieldNose(x), e = fproj(add(x._b, mul(n, -x.f.u.s * 0.5 * weight(x))));
+      if (!e) return;
+      var r = Math.max(3, q.d * 0.16) * (0.85 + 0.15 * Math.sin(fxTime / 90 + (x.c || 0)));
+      g.save(); g.globalCompositeOperation = 'lighter';
+      g.drawImage(glowSprites[x.side === 1 ? 1 : 0], e.x - r, e.y - r, 2 * r, 2 * r);
+      g.restore();
+    }
+    // the hulls, one draw a type; under each live one a glow on the ground in its side's colour
+    var TINT = [[0.32, 0.93, 1.0], [1.0, 0.7, 0.22]];
+    function drawHulls() {
+      var byType = new Map(), count = new Map();
+      sc.actors.forEach(function (x) { if (x._3d && x._b && slots.get(x._w)) count.set(x.ship, (count.get(x.ship) || 0) + 1); });
+      count.forEach(function (n, type) { byType.set(type, { a: new Float32Array(n * 12), i: 0 }); });
+      g.save();
+      sc.actors.forEach(function (x) {
+        var q = x._3d && x._b && slots.get(x._w);
+        if (!q) return;
+        var dead = !alive(x), side = x.side === 1 ? 1 : 0, n = fieldNose(x), b = byType.get(x.ship), o = b.i * 12, tint = TINT[side];
+        b.a.set([x._b[0], x._b[1], x._b[2], x.f.u.s * 0.5 * weight(x), n[0], n[1], n[2], 0, tint[0], tint[1], tint[2], dead ? 1 : 0], o);
+        b.i++;
+        if (!dead) {
+          g.fillStyle = 'rgba(' + SIDE_RGB[side].join(',') + ',0.22)';
+          g.beginPath(); g.ellipse(q.x, q.y + q.d * 0.32, q.d * 0.45, q.d * 0.14, 0, 0, Math.PI * 2); g.fill();
+        }
+      });
+      g.restore();
+      var data = new Map();
+      byType.forEach(function (b, type) { data.set(type, b.a); });
+      var fm = fieldMatrix();
+      hl.draw(glc.width, glc.height, fm.m, fm.eye, data);
     }
     function fieldPath(pts) {
       var ps = pts.map(function (p) { return fproj(p); });
@@ -1060,6 +1278,7 @@
       return Math.min(256, Math.max(min, q.k * hullSize(x) * weight(x) * 5));
     }
     function drawShip(x, q) {
+      if (teams && x._3d) { q.badgeSize = q.d; if (alive(x)) engineGlow(x, q); return; }   // drawn in 3D: its engines here
       var dead = !alive(x), side = x.side === 1 ? 1 : 0, sz = hullSize(x) * weight(x);
       var col = dead ? '#727a86' : side ? COL.s1 : COL.s0;
       var fade = dead ? 1 - 0.4 * smooth((now - x.dies) / (1800 * gk)) : 1;
@@ -1092,8 +1311,7 @@
           var fs = fieldSheets[x.ship];
           if (fs && fs.ok && x._b) {
             // the model from the angle the field camera sees it, nose toward the enemy (a little turned per ship)
-            var sg = side ? 1 : -1, tw = (hash((x.c || 1) * 37 + 3) - 0.5) * 0.5;
-            var ff = [-sg * Math.cos(tw), 0, Math.sin(tw)], fr = unit(cross([0, 1, 0], ff)), fu = cross(ff, fr);
+            var ff = fieldNose(x), fr = unit(cross([0, 1, 0], ff)), fu = cross(ff, fr);
             var fc = frot(sub(x._b, fcam.c)); fc[2] += fcam.dist;
             var fl = len(fc) || 1, cell = sheetCell(fs.ix, [-fc[0] / fl, -fc[1] / fl, -fc[2] / fl], frot(ff), frot(fr), frot(fu));
             var nose = fproj(add(x._b, mul(cell.up === 'f' ? ff : fu, x.f.u.s * 0.4)));
@@ -1467,6 +1685,9 @@
       sc.actors.forEach(function (x) { x._w = posAt(sc, x, now); });
       director(dt, wall);
       if (cam.top) topView(dt);
+      var three = teams && hl && hl.size() > 0;
+      under.hidden = glc.hidden = !three;
+      g = three ? gb : gf;   // with hulls in 3D the sky and the ground go under them, the rest over them
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (!sky) {
         sky = g.createRadialGradient(W*.27,H*.19,0,W*.28,H*.2,Math.max(W,H)*.88);
@@ -1475,7 +1696,6 @@
       g.fillStyle = sky; g.fillRect(0,0,W,H);
       drawStars();
       if (teams) teamLayout(dt, wall); else drawGrid();
-      drawTies(wall);
       var list = [];
       sc.actors.forEach(function (x) { if (x._w) { var q = proj(x._w); if (q) list.push({ x: x, q: q }); } });
       list = list.filter(function (item) {
@@ -1483,8 +1703,15 @@
         return p.x>=-d && p.y>=-d && p.x<=W+d && p.y<=H+d;
       });
       list.sort(function (u, v) { return v.q.z - u.q.z; });
+      if (three) {
+        // a type whose hull has not come is still its render, on the ground layer where its black square screens away
+        list.forEach(function (o2) { if (!o2.x._3d) drawShip(o2.x, o2.q); });
+        drawHulls();
+        g = gf; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      }
+      drawTies(wall);
       if (teams) drawFx(fxTime);
-      list.forEach(function (o2) { drawShip(o2.x, o2.q); });
+      list.forEach(function (o2) { if (!three || o2.x._3d) drawShip(o2.x, o2.q); });
       if (!teams) drawFx(fxTime);
       drawBooms(wall);
       if (focus) drawFocus(focus, wall);
@@ -1518,6 +1745,8 @@
       if (raf) win.cancelAnimationFrame(raf);
       doc.removeEventListener('visibilitychange', visibility);
       renders.close(); releaseSheets(images); images = {}; releaseSheets(fieldSheets); fieldSheets = {};
+      if (hullStop) hullStop.abort();
+      if (hl) { hl.close(); hl = null; }
       win.removeEventListener('resize', size);
       doc.removeEventListener('keydown', key, true);
       box.remove();
@@ -1617,5 +1846,5 @@
     return { close: close };
   }
 
-  return { formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
+  return { camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });

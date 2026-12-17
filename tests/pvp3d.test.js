@@ -334,3 +334,51 @@ test('CCP weapon IDs drive the diagram even without translated item names', () =
   assert.ok(!sc.shots.some(x=>x.from.c===106));
   assert.ok(sc.shots.every(x=>x.kind===x.from.role));
 });
+
+// 4.3.0: CCP's hull meshes on the battlefield. A stand-in frigate (made-up geometry, not CCP's), packed by
+// eve-ship-hologram's own packer (pipeline/lib/hologramHull.mjs at 07ce35c), the format the site serves under ships/3d/.
+const STANDIN_HULL = 'H4sIAAAAAAACA+2STWsTURiFn+m004IWqatCVr5QyOIm3M5MxslAdu7EQtahi1CHcIskw8zowpJ/0L+gO6FbcSX+BF21LhV12a9Fhab1W1KmEEWLYBcV88C95+Xcy3s25wmwJitxN09jiVpaaaWXlWTmfizRopK0fdvczSQKq1ovun69rl2vVte6pqSXmo7pStSqeFVf/4CvKroaqMr14ao8TiTSVa2164ZhWPPc0K9p3w88T0nSy0xuet1MIs9Vci9Oc7MSZxLVAyVJO80ziVprkqem3e3cGT74YX+5D9gWF+o+YcqxJ53pCXt6xpqYmZq0zsuf32F7/SVb6ztsLy1xq7/H7lCThzzoJPQGHHKVTVZ5xOqIbnANwwABXgFPgRfA80KvADeAr8CXInsP2AX2i/nUfwu8Ad4V81n+ZeA9cABcGtl/BBwDA+BwxP8EfAY+Ah/+wP/2U8aYf4ubTZoLDs5Ck2apROlxoY2AwG7QKFNmDgebWewRnUWwKZ/0+TXwrOjx6Zkr+mz9Jvc8fOuM/3+DNa7Ff82vejXuxMXgO/2pWxAnCQAA';
+test('a hull file in eve-ship-hologram\'s format reads as a centred mesh of reach 1', () => {
+  const raw = require('node:zlib').gunzipSync(Buffer.from(STANDIN_HULL, 'base64'));
+  const h = D.unpackHull(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+  assert.strictEqual(h.pos.length, 96 * 3);
+  assert.deepStrictEqual(Array.from(h.idx.slice(0, 12)), [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  // the same values eve-ship-hologram's own unpackHull gives, centred and divided by the radius
+  [[-0.149971, 0.074994, -0.749883], [0.149965, 0.074994, -0.749883], [0.149965, -0.074988, -0.749883], [-0.124969, -0.024985, -0.624902]]
+    .forEach((p, k) => p.forEach((v, a) => assert.ok(Math.abs(h.pos[[0, 1, 2, 50][k] * 3 + a] - v) < 1e-5)));
+  let far = 0;
+  for (let i = 0; i < h.pos.length; i += 3) {
+    far = Math.max(far, Math.hypot(h.pos[i], h.pos[i + 1], h.pos[i + 2]));
+    assert.ok(Math.abs(Math.hypot(h.nrm[i], h.nrm[i + 1], h.nrm[i + 2]) - 1) < 1e-6);
+  }
+  assert.ok(far <= 1 + 1e-6 && far > 0.99, 'reach 1');
+  assert.ok(Math.max(...h.idx) < 96);
+});
+test('the WebGL layer draws through the same camera as the 2D layers, and steps aside without WebGL 2', () => {
+  const cam = { c: [1, 2, -3], dist: 57, yaw: 0.3, pitch: 0.6, cy: 420 };
+  for (let i = 0; i < 50; i++) {
+    const p = [i * 1.3 - 30, (i % 7) - 2, 25 - i], q = D.camProject(cam, 1440, 900, p), m = D.camMatrix(cam, 1440, 900).m;
+    const v = [0, 1, 2, 3].map((r) => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
+    assert.ok(Math.abs((v[0] / v[3] + 1) / 2 * 1440 - q.x) < 1e-3 && Math.abs((1 - v[1] / v[3]) / 2 * 900 - q.y) < 1e-3);
+    assert.ok(Math.abs(v[2] / v[3]) <= 1, 'inside the depth range');
+  }
+  assert.strictEqual(D.hullLayer({ getContext: () => null, addEventListener() {} }), null);
+  const src = require('./helpers').read('app/pvp3d.js');
+  assert.match(src, /var three = teams && hl && hl\.size\(\) > 0;/, 'the 3D layer only on the battlefield, once a hull has come');
+  assert.match(src, /if \(teams && x\._3d\) \{ q\.badgeSize = q\.d;/, 'a hull drawn in 3D is not drawn again as a picture');
+  assert.match(src, /sheetBase\(\) \+ '3d\/'/);
+  assert.match(src, /hullStop\.abort\(\)/);
+  assert.match(src, /hl\.close\(\)/);
+});
+test('the hull meshes go on the site from the Actions cache and are never committed', () => {
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  const ships = fs.readFileSync(path.join(root, '.github/workflows/ships.yml'), 'utf8');
+  const pages = fs.readFileSync(path.join(root, '.github/workflows/pages.yml'), 'utf8');
+  assert.match(ships, /cp hulls\/ships\.json ship-3d\/ && cp -r hulls\/hulls ship-3d\//, 'the meshes only, no paint');
+  assert.match(ships, /key: hull3d-\$\{\{ steps\.build\.outputs\.client \}\}-07ce35c/);
+  assert.match(pages, /restore-keys: hull3d-/);
+  assert.match(pages, /cp ship-3d\/ships\.json _site\/ships\/3d\/ && cp -r ship-3d\/hulls _site\/ships\/3d\//);
+  assert.doesNotMatch(ships + pages, /git (add|commit|push)/);
+  const tracked = require('child_process').execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' });
+  assert.doesNotMatch(tracked, /\.hull$/m, 'no hull file in the repository');
+});
