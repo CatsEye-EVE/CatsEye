@@ -148,7 +148,7 @@ test('classic sheets stay opt-in and fall back to the official render', () => {
 test('3.15.6 feedback: play again after moving the camera, quiet stretches go fast, Alpha shown, no explaining notes', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'pvp3d.js'), 'utf8');
   assert.match(src, /class="r3-resume" data-k="resume" hidden/);
-  assert.match(src, /resumeBtn\.hidden = playing && \(cam\.auto \|\| cam\.top\)/);
+  assert.match(src, /resumeBtn\.hidden = playing && \(teams \|\| cam\.auto \|\| cam\.top\)/);
   assert.match(src, /function quiet\(t\)/, 'idle time between events is sped up');
   assert.match(src, /class="tab-alpha" title="' \+ a\.esc\(a\.t\('r3\.alphaT'\)\)/);
   ['r3.posNote', 'r3.posAll', 'r3.hint', 'r3.staged', 'r3.real'].forEach((k) => assert.ok(!src.includes("'" + k + "'"), k));
@@ -226,5 +226,24 @@ test('teams keep separate corners and shapes on renders, fallback dots and dimme
     assert.equal(calls.find(c=>c[0]==='fillText')[1],side?'B':'A');
     assert.equal(Math.sign(calls.find(c=>c[0]==='translate')[1]),side?1:-1);
     assert.equal(calls.at(-1)[0],'restore');
+  }
+});
+
+test('formation separates coincident ships, keeps kill anchors and recomputes on resize', () => {
+  const src = require('./helpers').read('app/pvp3d.js');
+  const env = { W: 390, H: 844, foot: {offsetHeight: 190}, slots: new Map(), hullSize: () => 1, weight: () => 1,
+    groups: [33, 32].map(n => Array.from({length:n}, () => ({p:[0,0,0], _w:[0,0,0]}))) };
+  require('node:vm').runInNewContext(src.slice(src.indexOf('    function teamLayout()'), src.indexOf('    function proj(p)')), env);
+  for (const [w,h] of [[390,844],[1440,900]]) {
+    env.W = w; env.H = h; env.teamLayout();
+    const seen = [];
+    env.groups.forEach((group,side) => group.forEach(ship => {
+      const q = env.slots.get(ship._w);
+      assert.equal(q,env.slots.get(ship.p));
+      assert.ok(side ? q.x - q.d / 2 > w / 2 : q.x + q.d / 2 < w / 2);
+      assert.ok(q.y + q.d / 2 < h - env.foot.offsetHeight - 64);
+      for (const other of seen) assert.ok(Math.max(Math.abs(q.x-other.x),Math.abs(q.y-other.y)) >= (q.d+other.d)/2);
+      seen.push(q);
+    }));
   }
 });

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.1.4",
+   "date": "2026-12-17",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.4",
+   "title": {
+    "ko": "전투 리플레이 팀별 좌우 배치",
+    "en": "Side-by-side teams in combat replays",
+    "ru": "Раздельное расположение команд в повторах боя",
+    "ja": "戦闘リプレイで両チームを左右に配置",
+    "de": "Teams in Kampfaufzeichnungen nebeneinander anzeigen",
+    "es": "Equipos separados en las repeticiones de combate",
+    "fr": "Équipes côte à côte dans les replays de combat"
+   },
+   "text": {
+    "ko": "전투 리포트에서 3D 리플레이를 열면 A팀은 왼쪽, B팀은 오른쪽에 표시됩니다. 같은 좌표의 함선도 구분할 수 있습니다. 진형도는 실제 거리를 나타내지 않습니다. 진형도를 끄거나 확대하면 기존 공간 보기로 돌아갑니다.",
+    "en": "Combat replays open with Team A on the left and Team B on the right, so ships at the same coordinates are easier to distinguish. The formation is not to scale. Turn it off or zoom to return to the spatial view.",
+    "ru": "В начале повтора боя команда A слева, а команда B справа. Так проще различить корабли с одинаковыми координатами. Схема не в масштабе. Отключите её или измените масштаб, чтобы вернуться к пространственному виду.",
+    "ja": "戦闘リプレイでは最初にAチームが左、Bチームが右に並び、同じ座標の艦船も区別できます。配置図は実際の距離を示しません。配置図をオフにするかズームすると元の空間表示に戻ります。",
+    "de": "Kampfaufzeichnungen starten mit Team A links und Team B rechts. So lassen sich Schiffe an derselben Position unterscheiden. Die Formation ist nicht maßstabsgetreu. Schalte sie aus oder zoome, um zur räumlichen Ansicht zurückzukehren.",
+    "es": "Las repeticiones muestran al equipo A a la izquierda y al B a la derecha para distinguir naves en las mismas coordenadas. La formación no está a escala. Desactívala o usa el zoom para volver a la vista espacial.",
+    "fr": "Les replays affichent d’abord l’équipe A à gauche et l’équipe B à droite pour distinguer les vaisseaux aux mêmes coordonnées. La formation n’est pas à l’échelle. Désactivez-la ou zoomez pour revenir à la vue spatiale."
+   }
+  },
+  {
    "v": "4.1.3",
    "date": "2026-12-17",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.3",

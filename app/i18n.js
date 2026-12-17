@@ -831,6 +831,7 @@
     'r3.w.neut': ['뉴트', 'Neuts', 'Нейтрики', 'ニュート', 'Neuts', 'Neutralizadores', 'Neutraliseurs'],
     'r3.w.scram': ['스크램·포인트', 'Scram/point', 'Скрам/дизр', 'スクラム・ポイント', 'Scram/Disruptor', 'Scram/punto', 'Scram/point'],
     'r3.w.jam': ['재밍', 'Jams', 'Глушение', 'ジャム', 'Jams', 'Interferencias', 'Brouillage'],
+    'r3.teams': ['A ↔ B 진형도', 'A ↔ B formation', 'Схема A ↔ B', 'A ↔ B 配置図', 'Formation A ↔ B', 'Formación A ↔ B', 'Formation A ↔ B'],
     'r3.cam': ['🎥 자동 카메라', '🎥 Auto camera', '🎥 Автокамера', '🎥 自動カメラ', '🎥 Autokamera', '🎥 Cámara automática', '🎥 Caméra auto'],
     'r3.classic': ['기존 함선 이미지', 'Classic hull images', 'Прежние изображения', '従来の艦船画像', 'Klassische Schiffsbilder', 'Imágenes clásicas', 'Images classiques'],
     'r3.inspect': ['함선 더블클릭으로 추적 · 비행 경로는 추정치입니다.', 'Double-click a ship to follow it · Flight paths are estimated.', 'Двойной щелчок по кораблю включает слежение · Траектории приблизительные.', '艦船をダブルクリックで追跡 · 航跡は推定です。', 'Doppelklick folgt einem Schiff · Flugbahnen sind geschätzt.', 'Doble clic para seguir una nave · Rutas estimadas.', 'Double-cliquez sur un vaisseau pour le suivre · Trajectoires estimées.'],

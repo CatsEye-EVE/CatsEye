@@ -440,6 +440,7 @@
       '<span class="r3-clock"></span>' +
       '<select class="r3-speed" aria-label="' + a.esc(a.t('r3.speed')) + '">' + speeds.map(function (s) { return '<option value="' + s + '"' + (s === 1 ? ' selected' : '') + '>' + s + '×</option>'; }).join('') + '</select>' +
       '<button type="button" class="rp-btn" data-k="hulls" aria-pressed="false">' + a.esc(a.t('r3.classic')) + '</button>' +
+      '<button type="button" class="rp-btn" data-k="teams" aria-pressed="true">' + a.esc(a.t('r3.teams')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="cam" aria-pressed="' + (still ? 'false' : 'true') + '">' + a.esc(a.t('r3.cam')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="top" aria-pressed="false">' + a.esc(a.t('r3.top')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="close">' + a.esc(a.t('rp.close')) + '</button></div>' +
@@ -490,7 +491,35 @@
       var f = Math.min(W, H) * 0.95;
       return { x: W / 2 + c[0] * f / c[2], y: H * 0.47 - c[1] * f / c[2], k: f / c[2], z: c[2] };
     }
-    function proj(p) { return projC(toCam(p)); }
+    // Diagram positions are screen-only. Keep the scene, clock and reported distances intact.
+    var teams = true, slots = new Map(), teamBtn = box.querySelector('[data-k="teams"]');
+    var groups = [[], []];
+    sc.actors.forEach(function (x) { groups[x.side === 1 ? 1 : 0].push(x); });
+    function teamLayout() {
+      slots.clear();
+      var top = Math.min(H * .23, W < 640 ? 105 : 149);
+      // Keep the resume button and loss counter clear even when paused.
+      var h = Math.max(1, H - top - foot.offsetHeight - 80), w = W * .42;
+      groups.forEach(function (group, side) {
+        var cols = Math.max(1, Math.min(group.length, Math.round(Math.sqrt(group.length * w / h))));
+        var rows = Math.ceil(group.length / cols), dx = w / cols, dy = h / rows;
+        var d = Math.max(4, Math.min(W < 640 ? 86 : 132, dx * .72, dy * .65));
+        group.forEach(function (x, i) {
+          var row = Math.floor(i / cols), n = Math.min(cols, group.length - row * cols);
+          var q = { x: W * (side ? .75 : .25) + (i % cols - (n - 1) / 2) * dx,
+            y: top + (row + .5) * dy - Math.min(10, dy * .08), d: d, width: dx,
+            k: d / (5 * Math.max(.01, hullSize(x) * weight(x))), z: 1 };
+          slots.set(x.p, q);
+          if (x._w) slots.set(x._w, q);
+        });
+      });
+    }
+    function proj(p) { return teams ? slots.get(p) : projC(toCam(p)); }
+    function offset(p, v) {
+      if (!teams) return proj(add(p, v));
+      var q = slots.get(p);
+      return q && { x: q.x + v[0] * q.k, y: q.y - v[1] * q.k, k: q.k };
+    }
     // time: the whole fight in sc.play ms at 1×, slowed down around each kill
     var T0 = sc.t0, T1 = sc.t1, gameLen = Math.max(1, T1 - T0), playLen = sc.play || 40000, gk = gameLen / playLen;
     var now = T0, speed = 1, playing = !still, raf = 0, last = 0, nextShot = 0, nextKill = 0;
@@ -612,6 +641,7 @@
     }
     // ---- drawing ----
     function ringAt(c0, r, alpha, width) {
+      if (teams) return null;
       var pts = [], n = 72;
       for (var k = 0; k <= n; k++) { var th = k / n * Math.PI * 2, q = proj(add(c0, [Math.cos(th) * r, 0, Math.sin(th) * r])); if (q) pts.push(q); }
       if (pts.length < 2) return null;
@@ -740,6 +770,7 @@
       return x.shipName || a.t('r3.unknown') + (x.ship ? ' #' + x.ship : '');
     }
     function imageSize(x, q) {
+      if (q.d) return q.d;
       var min = sc.actors.length > 48 ? 12 : sc.actors.length > 12 ? 24 : W < 640 ? 36 : sc.actors.length <= 6 ? 76 : 54;
       return Math.min(256, Math.max(min, q.k * hullSize(x) * weight(x) * 5));
     }
@@ -749,8 +780,8 @@
       var fade = dead ? 1 - 0.4 * smooth((now - x.dies) / (1800 * gk)) : 1;
       var px = q.k * sz * fade, it = classic && images[x.ship], pic = renders.images.get(x.ship);
       var d = imageSize(x, q) * fade;
-      if (!dead && (sc.actors.length <= 48 || px >= 4 || x === track || (focus && focus.actor === x))) trail(x, side, px);
-      var D = it && it.ok ? 3.8 * px / (it.ix.focal / it.ix.dist) : 0;
+      if (!teams && !dead && (sc.actors.length <= 48 || px >= 4 || x === track || (focus && focus.actor === x))) trail(x, side, px);
+      var D = !teams && it && it.ok ? 3.8 * px / (it.ix.focal / it.ix.dist) : 0;
       if (D >= 14) {
         var f = facing(x), r = unit(cross(Math.abs(f[1]) > .999 ? [0,0,1] : [0,1,0], f)), u = cross(f, r);
         var c = toCam(x._w), cl = len(c) || 1, e = [-c[0] / cl, -c[1] / cl, -c[2] / cl];
@@ -779,14 +810,19 @@
         if (!dead && (!pic || d >= 36 || x === track)) {
           var name = shipLabel(x);
           g.textAlign = 'left'; g.font = '600 12px system-ui, sans-serif';
-          tag(-g.measureText(name).width / 2, d / 2 + 15, name, col, metaCol(x.ship));
+          if (teams && g.measureText(name).width > q.width - 16) {
+            var short = name;
+            while (short && g.measureText(short + '…').width > q.width - 16) short = short.slice(0, -1);
+            name = short ? short + '…' : '';
+          }
+          if (name) tag(-g.measureText(name).width / 2, d / 2 + 15, name, col, metaCol(x.ship));
         }
         g.restore();
       }
       q.badgeSize = d;
       if (dead) return;
       var wp = warping(sc, x, now);
-      if (wp) {   // a warp: a long white streak along the warp line
+      if (!teams && wp) {   // a warp: a long white streak along the warp line
         var far = proj(add(x._w, mul(x.wd, sc.R * 0.9 * (wp < 0 ? 1 : -1))));
         if (far) {
           g.save(); g.globalCompositeOperation = 'lighter';
@@ -940,7 +976,7 @@
       sparks = sparks.filter(function (s) {
         var age = wall - s.born;
         if (age > s.life) return false;
-        var p1 = proj(add(s.p, mul(s.d, s.v * age))), p0 = proj(add(s.p, mul(s.d, s.v * Math.max(0, age - 90))));
+        var p1 = offset(s.p, mul(s.d, s.v * age)), p0 = offset(s.p, mul(s.d, s.v * Math.max(0, age - 90)));
         if (!p1 || !p0) return true;
         g.strokeStyle = 'rgba(255,' + (190 + (s.life - age) / s.life * 60 | 0) + ',140,' + (1 - age / s.life) + ')'; g.lineWidth = 1.4;
         g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
@@ -950,7 +986,7 @@
         var age = wall - o2.born;
         if (age > 2200) return false;
         var dd = age < 1300 ? age * span * 0.00005 : 1300 * span * 0.00005 + Math.pow((age - 1300) / 900, 3) * sc.R * 2;
-        var q = proj(add(o2.p, mul(o2.d, dd)));
+        var q = offset(o2.p, mul(o2.d, dd));
         if (!q) return true;
         hitFlash(q, '#bfe6ff', age < 1300 ? 0.8 : 1 - (age - 1300) / 900, 4);
         return true;
@@ -1069,7 +1105,7 @@
       }
       g.fillStyle = sky; g.fillRect(0,0,W,H);
       drawStars();
-      drawGrid();
+      if (teams) teamLayout(); else drawGrid();
       drawTies(wall);
       var list = [];
       sc.actors.forEach(function (x) { if (x._w) { var q = proj(x._w); if (q) list.push({ x: x, q: q }); } });
@@ -1095,16 +1131,16 @@
       if (playing) wake(); else last = 0;
     }
     function label() { playBtn.textContent = a.t(playing ? 'rp.pause' : now >= T1 ? 'r3.again' : 'r3.play'); showResume(); }
-    function camLabel() { camBtn.setAttribute('aria-pressed', cam.auto ? 'true' : 'false'); topBtn.setAttribute('aria-pressed', cam.top ? 'true' : 'false'); showResume(); }
+    function camLabel() { teamBtn.setAttribute('aria-pressed', String(teams)); camBtn.setAttribute('aria-pressed', !teams && cam.auto ? 'true' : 'false'); topBtn.setAttribute('aria-pressed', cam.top ? 'true' : 'false'); showResume(); }
     // after a drag, a zoom or a pause the scene keeps still: one press plays on with the camera following again
-    function showResume() { resumeBtn.hidden = playing && (cam.auto || cam.top); }
+    function showResume() { resumeBtn.hidden = playing && (teams || cam.auto || cam.top); }
     function resume() {
       last = 0;
       if (now >= T1) reset(T0);
       track = null; cam.auto = true; cam.top = false; cam.zoomed = false; cam.touched = 0;
       playing = true; label(); camLabel();
     }
-    function hand() { cam.auto = false; wake(); cam.touched = performance.now(); camLabel(); }   // the viewer took the camera: it stays theirs
+    function hand() { cam.auto = false; teams = false; wake(); cam.touched = performance.now(); camLabel(); }   // the viewer took the camera: it stays theirs
     function close() {
       closed = true;
       if (raf) win.cancelAnimationFrame(raf);
@@ -1127,6 +1163,13 @@
       var b = e.target.closest('[data-k]');
       if (!b) return;
       wake();
+      if (b.dataset.k === 'teams') {
+        teams = !teams; track = null; cam.top = false; camLabel(); return;
+      }
+      if (b.dataset.k === 'cam' || b.dataset.k === 'top' || b.dataset.k === 'hulls') {
+        if (teams) cam.auto = false;
+        teams = false; camLabel();
+      }
       if (b.dataset.k === 'hulls') {
         classic = !classic; b.setAttribute('aria-pressed', String(classic));
         releaseSheets(images); images = {};

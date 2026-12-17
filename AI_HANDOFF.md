@@ -173,3 +173,7 @@ Owner: Enso Mighty.
 - Map tools are grouped by task. Route exposes wormhole size and avoidance controls; Wormholes and Live fights link to related tools. System details put bookmark editing and long-range kill statistics behind disclosures, and My assets links back to its map layer.
 - Nexum v2 JSON imports are local, previewed and opt-in for separate route alternatives. Imported connections never enter the shared chain. Live sync, Wanderer, storms, incursions and replay formations are not part of this release.
 - Check the same desktop and touch route scenarios with both changes applied, then verify the tag, five desktop downloads, live Pages history and one Discord announcement.
+
+### 2026-12-17 — Side-by-side teams in combat replays (4.1.4)
+- Combat report → 3D replay starts with team A on the left and B on the right. Formation is a diagram. Ship slots, selection and effects use the same layout. Report positions stay intact. Toggle the formation off, zoom, drag or double-click a ship for the spatial camera. The bottom margin keeps resume and loss controls clear.
+- Checked coincident ships, five cached CCP renders, fallback, zoom and tracking, 65 ships at 360 px and 1440 px, and reopen with synthetic reports. Linux Electron menu and Nexum regression checks passed. 378 Node tests passed. English announcement preview checked for v4.1.4. Very large battles can still crowd badges or event labels. No physical phone test.
