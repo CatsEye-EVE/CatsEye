@@ -205,6 +205,9 @@ test('the share picture draws with or without icons', async () => {
   const c = await R.picture(doc, api, r, { where: 'Jita', start: T0, secs: 240, site: 'catseye-eve.github.io/CatsEye', Image: NoImg });
   assert.strictEqual(c.width, 1200);
   assert.strictEqual(c.height, 675);
+  assert.ok(said.includes('rp.hc.other'));
+  assert.ok(said.some(s=>/^ship[0-9]/.test(s)));
+  assert.ok(said.includes('×'));
   assert.ok(said.includes('Jita'));
   assert.ok(said.includes('catseye-eve.github.io/CatsEye'));
   assert.ok(said.some((s) => /^rp\.v\./.test(s)), 'the verdict is on it');

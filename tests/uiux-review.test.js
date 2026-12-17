@@ -125,10 +125,12 @@ test('wide tables stop at 1400px on big screens', () => {
 });
 
 // ---------- a11y ----------
-test('utility pages are tab panels named by their tab', () => {
-  assert.match(util, /id="utab-' \+ p \+ '" aria-controls="upage-' \+ p \+ '"/);
-  assert.match(util, /setAttribute\('role', 'tabpanel'\)/);
-  assert.match(util, /setAttribute\('aria-labelledby', 'utab-' \+ s\.dataset\.page\)/);
+test('utility disclosures label the active region and expose mobile expanded state', () => {
+  assert.match(util, /aria-controls="utilNav" aria-expanded="false"/);
+  assert.match(util, /aria-controls="upage-'\+p/);
+  assert.match(util, /setAttribute\('role','region'\)/);
+  assert.match(util, /setAttribute\('aria-labelledby',active.id\)/);
+  assert.match(util, /setAttribute\('aria-current','page'\)/);
 });
 
 test('the login button names the character on hover and in its popover', () => {

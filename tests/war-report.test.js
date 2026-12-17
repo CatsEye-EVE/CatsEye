@@ -78,7 +78,7 @@ const ESI = {
   killmail_id: 7, killmail_time: '2026-12-09T15:03:00Z', solar_system_id: 30003195,
   victim: { character_id: 21, corporation_id: 20, alliance_id: 2, ship_type_id: 24690, damage_taken: 1000, position: { x: 0, y: 0, z: 0 } },
   attackers: [
-    { character_id: 11, corporation_id: 10, alliance_id: 1, ship_type_id: 17738, weapon_type_id: 2929, damage_done: 600, final_blow: false },
+    { character_id: 11, corporation_id: 10, alliance_id: 1, ship_type_id: 17738, weapon_type_id: 3057, damage_done: 600, final_blow: false },
     { character_id: 12, corporation_id: 10, alliance_id: 1, ship_type_id: 17738, weapon_type_id: 2488, damage_done: 300, final_blow: true },
     { character_id: 13, corporation_id: 10, alliance_id: 1, ship_type_id: 11987, weapon_type_id: 11987, damage_done: 100 },
   ],
@@ -87,7 +87,7 @@ const ESI = {
 test('a killmail keeps each attacker\'s damage and the damage the victim took', () => {
   const k = R.norm(ESI, { totalValue: 2e8 });
   assert.strictEqual(k.v.dt, 1000);
-  assert.deepStrictEqual(k.a.map((x) => [x.c, x.d, x.w]), [[11, 600, 2929], [12, 300, 2488], [13, 100, 11987]]);
+  assert.deepStrictEqual(k.a.map((x) => [x.c, x.d, x.w]), [[11, 600, 3057], [12, 300, 2488], [13, 100, 11987]]);
 });
 
 test('the report ranks each side\'s pilots by the damage on the killmails, with kills, final blows, ship and weapon', () => {
@@ -123,7 +123,7 @@ test('the damage scene shows the dealers, each loss\'s top hitters, and that shi
 
 test('the 3D replay fires the killmail\'s heaviest hitters most, with the weapon each one used', () => {
   const k = Object.assign(R.norm(ESI, {}), { s: 1 });
-  const names = { 2929: 'Mega Pulse Laser II', 2488: 'Warrior II', 11987: 'Guardian' };
+  const names = { 3057: 'Mega Pulse Laser II', 2488: 'Warrior II', 11987: 'Guardian' };
   const sc = D3.scene({ start: 0, end: k.t + 60000, kms: [k], anchors: [], wname: (id) => names[id] || '',
     pilots: [{ c: 11, side: 0, ship: 17738 }, { c: 12, side: 0, ship: 17738 }, { c: 13, side: 0, ship: 11987 }] });
   const by = (c) => sc.shots.filter((x) => x.from.c === c);

@@ -34,9 +34,11 @@ test('every place that shows a ship icon puts the mark on it', () => {
   assert.match(read('app/chain.js'), /root\.WCUtil\.metaWrap\(im, id, 22\)/);
   assert.match(read('app/mktview.js'), /!r\[3\] && window\.WCUtil && window\.WCUtil\.metaWrap/);
   assert.match(read('app/map.js'), /brk: U\.brkOf \|\| null, metaOf: U\.metaOf \|\| null, metaTag: U\.metaTag \|\| null/);
-  assert.match(read('tools/build_map.py'), /META_TAGS = \(2, 3, 4, 5, 6, 14\)/);
+  assert.match(read('tools/build_map.py'), /META_TAGS = \(2, 3, 4, 5, 6, 14, 15\)/);
   const css = read('app/map.css');
-  ['t2', 't3', 'fac', 'story', 'off', 'dead'].forEach((k) => assert.match(css, new RegExp('\\.mt-' + k + ' \\{')));
+  assert.doesNotMatch(css, /\.mt-(?:t2|t3|fac|off|dead|abyssal)\s*\{/);
+  assert.match(css, /\.mt-navy \{ left: auto; right: 0/);
+
 });
 
 test('the chain tab has no Alpha badge any more', () => {
@@ -55,4 +57,11 @@ test('Navy is a display distinction within SDE faction metaGroup 4', () => {
   }
   assert.match(read('app/map.css'), /\.rp-ship > \.mt \{ z-index: 1/);
   assert.equal(U.isNavy(0), false);
+});
+
+test('official item icon grades stay distinct, including mutated drones', () => {
+  for (const [id,key] of [[14484,'off'],[47408,'abyssal'],[60479,'abyssal'],[17715,'fac'],[33155,'navy'],[22470,'t2'],[11567,'t1'],[19722,'']]) {
+    assert.equal(U.gradeName(id),key);
+    assert.doesNotMatch(U.metaTag(id,40), /background|clip-path/);
+  }
 });

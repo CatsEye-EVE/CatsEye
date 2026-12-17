@@ -142,6 +142,7 @@
 
   // ---------- page ----------
   var api = null, el = null, built = false, shown = false, W = null, M = null, FX = null, req = null;
+  var onTab = null;
   var tab = 'fx', pick = 0, q = '', sortKey = 'code', sortDir = 1;
   var TABS = ['fx', 'st', 'list', 'jump'];
   function t() { return api.t.apply(null, arguments); }
@@ -208,8 +209,12 @@
     api.save('whrefTab', tab);
     tabs();
     if (shown) render();
+    if (onTab) onTab();
   }
   function tabs() {
+    $('wrH').textContent=t('util.wh') + (onTab?' / '+t('wr.tab.'+tab):'');
+    $('wrTabs').hidden=!!onTab;
+    if (onTab) return;
     $('wrTabs').innerHTML = TABS.map(function (k) {
       return '<button type="button" role="tab" data-wrtab="' + k + '" aria-selected="' + (k === tab) + '">' + esc(t('wr.tab.' + k)) + '</button>';
     }).join('');
@@ -327,21 +332,21 @@
   }
 
   // opt: the utility tab's api ({t, lang, load, save, loadScript})
-  function mount(section, opt) { api = opt; build(section); setLang(); }
+  function mount(section, opt, onChange) { onTab=onChange; api = opt; build(section); setLang(); }
   function setLang() {
     if (!built) return;
-    $('wrH').textContent = t('util.wh');
     tabs();
     render();
   }
   function show() { if (built) { shown = true; render(); } }
   // open the page on one tab (the chain tab's effect box links here)
-  function open(k, c) {
+  function open(k, c, code) {
+    if (k==='list' && code!=null) q=code;
     if (c >= 1 && c <= 6 || c === 13) { pick = c; api.save('whrefPick', pick); } else if (c >= 14 && c <= 18) { pick = 14; api.save('whrefPick', pick); }
     if (built) go(k); else tab = k;
   }
 
-  root.WCWhRef = { mount: mount, setLang: setLang, show: show, open: open, model: model, effects: effects, fxName: fxName, FXN: FXN, sizeOf: sizeOf, toRange: toRange,
+  root.WCWhRef = { tabKey:function(){return tab;}, mount: mount, setLang: setLang, show: show, open: open, model: model, effects: effects, fxName: fxName, FXN: FXN, sizeOf: sizeOf, toRange: toRange,
     matches: matches, sorted: sorted, SRC: SRC, JUMP: JUMP };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCWhRef;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -153,7 +153,7 @@ test('3.15.6 feedback: play again after moving the camera, quiet stretches go fa
   assert.match(src, /class="tab-alpha" title="' \+ a\.esc\(a\.t\('r3\.alphaT'\)\)/);
   ['r3.posNote', 'r3.posAll', 'r3.hint', 'r3.staged', 'r3.real'].forEach((k) => assert.ok(!src.includes("'" + k + "'"), k));
   assert.match(src, /filter = 'brightness\(1\.55\) contrast\(1\.3\)/, 'hulls drawn brighter and with more contrast');
-  assert.match(src, /, born: wall, s: k\.s, m: metaCol\(k\.ship\) \}/, 'the label carries the Tech II / faction mark');
+  assert.doesNotMatch(src, /metaCol\(|META_COL/, 'no painted grade triangles');
 });
 
 
@@ -233,9 +233,17 @@ test('formation separates coincident ships, keeps kill anchors and recomputes on
   const src = require('./helpers').read('app/pvp3d.js');
   const env = { W: 390, H: 844, foot: {offsetHeight: 190}, slots: new Map(), hullSize: () => 1, weight: () => 1,
     groups: [33, 32].map(n => Array.from({length:n}, () => ({p:[0,0,0], _w:[0,0,0]}))) };
-  require('node:vm').runInNewContext(src.slice(src.indexOf('    function teamLayout()'), src.indexOf('    function proj(p)')), env);
+  env.a = { brk: ship => ship === 11567 ? 'titan' : 'cruiser', t: String };
+  env.g = {save(){},restore(){},fillText(){},fillRect(){}};
+  env.sc = {actors:env.groups.flat()};
+  env.groups.forEach(group=>group.forEach((x,i)=>Object.assign(x,{role:'laser',estimate:i+1,ship:i?17715:11567})));
+  require('node:vm').runInNewContext(src.slice(src.indexOf('    var classes ='), src.indexOf('    function proj(p)')), env);
   for (const [w,h] of [[390,844],[1440,900]]) {
     env.W = w; env.H = h; env.teamLayout();
+    for (const group of env.groups) {
+      assert.ok(group[0].slot.y < group[1].slot.y);
+      assert.ok(Math.abs(group[1].slot.x-w/2) < Math.abs(group.at(-1).slot.x-w/2));
+    }
     const seen = [];
     env.groups.forEach((group,side) => group.forEach(ship => {
       const q = env.slots.get(ship._w);
@@ -246,4 +254,17 @@ test('formation separates coincident ships, keeps kill anchors and recomputes on
       seen.push(q);
     }));
   }
+});
+
+test('CCP weapon IDs drive the diagram even without translated item names', () => {
+  const ids = [3520,3090,209,31866,60479,1877,3244];
+  const at = ids.map((w,i)=>({c:100+i,ship:17715,w,d:500}));
+  const sc = D.scene({ start:1, end:60000, anchors:[],
+    pilots:at.map(x=>({c:x.c,side:0,ship:x.ship})),
+    kms:[km(1,30000,1,31,587,[0,0,0],at)] });
+  const attackers = at.map(a=>sc.actors.find(x=>x.c===a.c));
+  assert.deepEqual(attackers.map(x=>x.role),['laser','turret','missile','drone','drone','missile','']);
+  assert.ok(attackers[0].estimate < attackers[1].estimate);
+  assert.ok(!sc.shots.some(x=>x.from.c===106));
+  assert.ok(sc.shots.every(x=>x.kind===x.from.role));
 });

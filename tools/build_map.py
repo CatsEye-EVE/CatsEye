@@ -628,7 +628,7 @@ def build_gates(zf, static):
     return {'v': 1, 'u': 10000, 'g': flat}
 
 
-META_TAGS = (2, 3, 4, 5, 6, 14)   # Tech II, Storyline, Faction, Officer, Deadspace, Tech III
+META_TAGS = (2, 3, 4, 5, 6, 14, 15)   # Tech II, Storyline, Faction, Officer, Deadspace, Tech III, Abyssal
 
 
 def build_ships(zf):

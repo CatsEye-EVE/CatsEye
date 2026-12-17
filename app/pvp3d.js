@@ -19,6 +19,12 @@
     ['drone', /drone|fighter|드론|파이터|дрон|истребител|ドローン|ファイター|drohne|jäger|dron|caza|chasseur|hobgoblin|hammerhead|ogre|warrior|valkyrie|berserker|acolyte|infiltrator|praetor|hornet|vespa|wasp|curator|bouncer|garde|warden|gecko|templar|dragonfly|firbolg|einherji|홉고블린|해머헤드|오우거|워리어|발키리|버서커|아콜라이트|인필트레이터|프라이토르|호넷|베스파|와스프|큐레이터|바운서|가드|워든|게코/i],
     ['laser', /laser|beam|pulse|레이저|빔|펄스|лазер|レーザー|láser|faisceau/i]
   ];
+  var WEAPON_ROWS = [["drone",30,[1201,2173,2175,2183,2185,2193,2195,2203,2205,2436,2444,2446,2454,2456,2464,2466,2476,2478,2486,2488,2948,15508,15510,21638,21640,23055,23057,23059,23061,23525,23559,23561,23563,28209,28211,28213,28215,28262,28264,28266,28268,28270,28272,28274,28276,28278,28280,28282,28284,28286,28288,28290,28292,28294,28296,28298,28300,28302,28304,28306,28308,31864,31866,31868,31870,31872,31874,31876,31878,31880,31882,31884,31886,31888,31890,31892,31894,32325,32340,32342,32344,32465,33681,40358,40359,40360,40361,40362,40363,40364,40365,40552,40553,40554,40555,40556,40557,40558,40559,40560,40561,40562,40563,40564,40565,40566,40567,48744,60478,60479,60480,60481,60766,83579,83582,83583,83584,83585,83586,83587,83589]],["laser",5,[450,5175,5177,5181]],["laser",6,[451,453,3017,5179,5215,5217,5221,13803,13826,15853,15868,34272]],["laser",7,[3001,5219,6671,6673,6677,13797,13823,15856,15871,23836]],["laser",8,[3041,6675,13811,13830,15849,15864,85012,85013]],["laser",9,[455]],["laser",10,[6757,6759]],["laser",11,[452,456,3285,6633,6761,6763,23834]],["laser",12,[454,6631,6637,6805,6807,13819,13833,15846,15861,23838,34274]],["laser",13,[458,2993,3512,6635,6715,6717,6809,6811,13795,13822,15857,15872]],["laser",14,[3033,6719,6721,6919,6921,13801,13825,15854,15869,23842]],["laser",15,[3520,6923,6925,13809,13829,15850,15865]],["laser",16,[13807,13828,15851,15866,85014,85015]],["laser",22,[457]],["laser",23,[460,6861,23840]],["laser",24,[6859,7001,34276]],["laser",25,[6865,6999]],["laser",26,[459,462,3009,6863,7005]],["laser",27,[4147,6961,7003,7085,13791,13799,13821,13824,14425,14427,14429,14431,15855,15858,15870,15873,23844,23846]],["laser",28,[6959,7083]],["laser",29,[6965,7089]],["laser",30,[3025,3057,6963,7087,13815,13832,14441,14443,14445,14447,15847,15862]],["laser",32,[13805,13827,15852,15867]],["laser",41,[461,37290,37297,41063,41065]],["laser",43,[7045,41064]],["laser",44,[7043,37296,41066,41067]],["laser",46,[7049]],["laser",48,[463,2985,7047,13793,13820,14417,14419,14421,14423,15859,15874]],["laser",50,[7125,23848]],["laser",52,[7123,20444,41099,41100,41102]],["laser",54,[464,7131,41101]],["laser",56,[3049,3559,7127,7169,13813,13831,14433,14435,14437,14439,15848,15863,23850,37298,41103,41104]],["laser",58,[7167]],["laser",61,[7173]],["laser",63,[3065,7171,13817,13834,14449,14451,14453,14455,15845,15860]],["laser",121,[20446,41114,41115,41117]],["laser",126,[41116]],["laser",131,[3561,37299,41118,41119]],["missile",4,[266,2512,2514,2516,2817,10629,10631,13931,13933,16065,16521,16523,16525,16527,17488,20593,21542,22564,24471,24473,24475,27313,27315,27317,27319,27321,27323,27325,27327,27329,27331,27333,27335,28511,34290,85021]],["missile",7,[13119,24477,24478,24479]],["missile",8,[2679,24486,24488,24490]],["missile",9,[2647,20138,20306,20307,20308,21867,24501,24503,24505,25707,25709,25711,25713,25715,27393,27397,27401,27403,27405,27407,27411,27413,27415,27417,27419,27421,28375,28377,28379,28381,28383,28565,34292,85023]],["missile",11,[2811,24519,24521,24523]],["missile",13,[267,503,2420,2506,2508,2510,8001,8113,8115,8117,13923,13924,14524,14525,14526,14527,14680,14681,14682,14683,16067,17490,20603,22569,27337,27339,27341,27343,27345,27347,27349,27351,27355,27357,27359,27363,28513,34294,37288,37292,37293,41223,41224]],["missile",14,[2613,2655,13856,24492,24493,24494,24495,24497,24499,24513,24515,24517]],["missile",19,[210,211,212,213,269,499,1810,1814,1816,1875,1877,2404,2801,8007,8023,8025,8027,8089,8091,13919,13920,13925,13926,16061,16068,17484,17491,20595,20597,22565,22566,24525,24527,24529,27353,27361,27365,27367,27369,27371,27375,27379,27381,27383,27385,27387,27507,27513,27519,27525,32461,32463]],["missile",21,[2629,24507,24509,24511]],["missile",22,[41271,41273,41275,41277]],["missile",26,[3565,17857,17859,17861,17863,20539,29616,29618,29620,29622,37294,41180,41181,41182]],["missile",28,[206,207,208,209,501,1818,1820,1822,1824,2410,7997,8101,8103,8105,13921,13922,16064,17487,20599,22567,27433,27435,27437,27439,27441,27443,27445,27447,27449,27451,27453,27455,27483,27489,27495,27501,33440,33441,33442,33446,33448,33450,33452,33453,33454,33455,33456,33457,33458,33459,33461,33462,33463,33464,33465,33466]],["missile",33,[2637,24537,24539,24541]],["missile",39,[41270,41272,41274,41276]],["missile",49,[2621,24531,24533,24535]],["missile",50,[32782]],["missile",52,[41286,41290,41295,41298]],["missile",66,[202,203,204,205,1826,1828,1830,1832,13320,13927,13929,14516,14518,14520,14522,14672,14674,14676,14678,16062,16513,16515,16517,16519,17485,19739,20601,22568,27373,27377,27389,27391,27395,27399,27409,27423,27425,27427,27429,27431,27459,27465,27471,27477]],["missile",79,[41287,41291,41294,41299]],["missile",105,[2178,2180,2182,2188,3563,32436,32438,32440,32442,32444,37295,41174,41175,41176]],["missile",840,[37843]],["missile",900,[37844]],["missile",1035,[37846]],["missile",1102,[37847]],["missile",1425,[37848]],["turret",2,[562,563,3162,3170,7487,7489,7491,7493,7535,7537,7539,7541,13886,13887,15827,15828,22899,22901,34278]],["turret",3,[484,485,564,2873,2881,3178,7579,7581,7583,7585,8759,8785,8787,8789,8815,8817,8819,8821,13773,13776,13888,15826,16046,16049,22903,34284,85008]],["turret",4,[486,566,569,2889,3130,7619,7621,7623,7625,8863,8865,8867,8869,13777,13884,15832,16050,21545,22905,85010]],["turret",5,[3138,7663,7665,7667,7669,13885,15831,22907,34280]],["turret",6,[489,568,2937,3146,7703,7705,7707,7709,9071,9073,9091,9093,13786,13892,15830,16058,22909,34286,85009]],["turret",7,[490,491,571,2897,7745,7747,9127,9129,9131,9133,13778,13889,14375,14377,15833,16051]],["turret",8,[561,2913,3122,7249,7251,7253,7743,7749,9135,9137,9139,9141,13782,16054,21551,22911,85011]],["turret",9,[575,3098,7247,7831,13890,13893,13894,14379,14381,15816,15829,15836]],["turret",10,[3154,7827,7829,7833,22913,34282]],["turret",11,[573,7787,13891,14383,14385,15825]],["turret",12,[487,494,2945,3186,7783,7785,7789,9247,9249,9251,9253,10678,10688,10690,13787,14469,14471,16059,22915,34288]],["turret",13,[495,8905,8907,9289,9291,10680,10692,10694,13864,15844,21547]],["turret",14,[488,496,567,2905,2953,7331,8903,8909,9287,9293,13779,13788,13865,14473,14475,15824,16052,16060]],["turret",15,[565,2929,7329,7333,9327,9329,9331,9333,9413,9415,13785,14457,14459,16057,20587,21549,21557]],["turret",16,[2977,3106,7289,7291,7327,9411,9417,13781,13880,15835,16053]],["turret",17,[3074,7287,7293,13866,13881,15815,15843]],["turret",19,[13867,15823]],["turret",21,[12344,13868,15841]],["turret",22,[14272,14274]],["turret",23,[14276]],["turret",24,[12346,14278]],["turret",25,[492]],["turret",26,[9209,9211,13870,15821,21553,37291,37301,41076,41078]],["turret",27,[570,572,9213,20589,41077]],["turret",28,[2921,7371,7411,9207,13783,16055,37300,41079]],["turret",29,[493,7369,7409]],["turret",30,[7373,7413,9453,21555]],["turret",31,[3082,3114,7367,7407,9455,13872,13882,14407,14409,15834,15840]],["turret",32,[9457,20450,37289,37305,41080,41081,41082,41126,41127,41129]],["turret",33,[2969,9451,13784,13873,13883,14411,15814,15820,16056]],["turret",34,[3546,37302,37304,41083,41128,41130]],["turret",35,[14413]],["turret",36,[14415]],["turret",39,[20452,41150,41151,41153]],["turret",41,[12354,41152]],["turret",42,[3573,37306,41154]],["turret",43,[14280]],["turret",45,[14282]],["turret",46,[14284]],["turret",48,[12356,13874,14286,14387,14389,15838]],["turret",50,[497]],["turret",51,[9369,13876,14391,14463,15818,21559]],["turret",53,[9371,14393]],["turret",54,[574,20591]],["turret",55,[9377,14395]],["turret",56,[2865,7451,9367,13774,14461,16047]],["turret",58,[498,7449]],["turret",59,[21561]],["turret",60,[7453,9493]],["turret",62,[9495]],["turret",63,[3090,7447,13878,14397,14399,15837]],["turret",64,[9497]],["turret",66,[2961,9491,13775,14465,14467,16048]],["turret",67,[13879,14401,15817]],["turret",70,[14403]],["turret",73,[14405]],["turret",136,[20448,41138,41139,41141]],["turret",139,[20454,41156,41157,41159]],["turret",142,[41140]],["turret",144,[41158]],["turret",148,[3550,3571,37303,37307,41142,41160]]];
+  // Generated by tools/build_replay_weapons.py. Distances are diagram hints, never telemetry.
+  var profiles = new Map();
+  WEAPON_ROWS.forEach(function (row) {
+    row[2].forEach(function (id) { profiles.set(id, { kind: row[0], km: row[1] }); });
+  });
   function weaponKind(w) {
     var s = String(w || '');
     for (var i = 0; i < KIND_RE.length; i++) if (KIND_RE[i][1].test(s)) return KIND_RE[i][0];
@@ -127,16 +133,27 @@
     kms.forEach(function (k) {
       if (PODS.indexOf(k.v.ship) >= 0) return;
       var v = (byC[k.v.c] || []).filter(function (y) { return y.km === k.id; })[0];
+      (k.a || []).forEach(function (att) {
+        var x = att.c && pick(att.c, k.t), profile = profiles.get(+att.w);
+        if (!x || !profile || (att.ship && x.ship && att.ship !== x.ship)) return;
+        var scores = x.weaponDamage || (x.weaponDamage = {});
+        scores[att.w] = (scores[att.w] || 0) + Math.max(1, att.d || 0);
+        if (!x.weapon || scores[att.w] > scores[x.weapon]) {
+          x.weapon = att.w; x.profile = profile;
+        }
+      });
       if (!v || shotAt[v.key]) return;
       // the killmail's own attacker list: the heaviest hitters first, more volleys for a bigger share of the
-      // damage, each with the weapon it names (a turret when the name says nothing)
+      // damage. Unknown weapon events still inform movement but do not invent a projectile.
       var at = (k.a || []).filter(function (a) { return a.c; }), tot = at.reduce(function (n, a) { return n + (a.d || 0); }, 0);
       at.slice().sort(function (p, q) { return (q.d || 0) - (p.d || 0) || (q.fb ? 1 : 0) - (p.fb ? 1 : 0); }).slice(0, 10).forEach(function (a, i) {
         var x = pick(a.c, k.t);
         if (!x || x === v) return;
-        var kind = a.w && inp.wname ? weaponKind(inp.wname(a.w)) : 'turret';
+        var info = profiles.get(+a.w), name = a.w && inp.wname && inp.wname(a.w);
+        var kind = info ? info.kind : weaponKind(name);
+        if (!info && a.w && kind === 'turret' && !/gun|cannon|blaster|artillery|howitzer|포대|레일건|블래스터/i.test(name || '')) return;
         var n = tot ? Math.max(1, Math.min(6, Math.round((a.d || 0) / tot * 12))) : 3;
-        for (var j = 0; j < n; j++) shots.push({ t: k.t - 6000 + j * (5000 / n) + i * 140, from: x, to: v, kind: kind, n: 1, hit: true });
+        for (var j = 0; j < n; j++) shots.push({ t: k.t - 6000 + j * (5000 / n) + i * 140, from: x, to: v, kind: kind, n: 1, hit: true, unidentified: !a.w });
       });
     });
     shots.sort(function (a, b) { return a.t - b.t; });
@@ -171,7 +188,6 @@
   var RANGE = { turret: 7, laser: 14, missile: 30, drone: 18, bomb: 3 };   // km, a typical engagement range per weapon
   /* a ship type's group name (English) -> a hull class for speed and projected size */
   // the corner mark colours, as in map.css .mt-* (Tech II, Tech III, faction, storyline, officer, deadspace)
-  var META_COL = { 2: '#d9821c', 14: '#a77b26', 4: '#3e9a3a', 3: '#2a6a3a', 5: '#8c46c2', 6: '#2f7fc4' };
   function hullClass(group) {
     var g = String(group || '');
     if (/Capsule/.test(g)) return 'pod';
@@ -225,6 +241,8 @@
       var first = incoming.get(x) || firstTie.get(x);
       if (!seq.length && first) seq.push({ t: first.t, x: first.from === x ? first.to : first.from });
       x.wk = Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; })[0] || 'turret';
+      x.role = x.profile ? x.profile.kind : ((outgoing.get(x) || []).some(function (s) { return !s.unidentified; }) ? x.wk : '');
+      x.estimate = x.profile ? x.profile.km : RANGE[x.role] || 0;
       x.range = Math.max(1, Math.min(RANGE[x.wk] || 8, sc.R * 0.45));
       x.seq = seq.slice(0, 40).map(function (q) { return { t: q.t, c: q.x.p }; });
       x.ph = hash(n * 3 + 1) * Math.PI * 2;
@@ -319,8 +337,8 @@
     g.restore();
   }
   var SIDE_RGB = [[56, 237, 255], [255, 179, 56]];
-  var IMPACT = { laser:.05, turret:.67, missile:.88, drone:.48, bomb:.55 };
-  var LIFE = { laser: 280, turret: 420, missile: 1100, drone: 760, bomb: 650 };
+  var IMPACT = { laser:.05, turret:.67, missile:.88, drone:.56, bomb:.55 };
+  var LIFE = { laser: 520, turret: 560, missile: 1280, drone: 2050, bomb: 650 };
   var RINGS = [1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
   var KINDS = ['laser', 'turret', 'missile', 'drone', 'bomb', 'neut', 'scram', 'jam'];
 
@@ -495,24 +513,74 @@
     var teams = true, slots = new Map(), teamBtn = box.querySelector('[data-k="teams"]');
     var groups = [[], []];
     sc.actors.forEach(function (x) { groups[x.side === 1 ? 1 : 0].push(x); });
-    function teamLayout() {
-      slots.clear();
-      var top = Math.min(H * .23, W < 640 ? 105 : 149);
-      // Keep the resume button and loss counter clear even when paused.
-      var h = Math.max(1, H - top - foot.offsetHeight - 80), w = W * .42;
-      groups.forEach(function (group, side) {
-        var cols = Math.max(1, Math.min(group.length, Math.round(Math.sqrt(group.length * w / h))));
-        var rows = Math.ceil(group.length / cols), dx = w / cols, dy = h / rows;
-        var d = Math.max(4, Math.min(W < 640 ? 86 : 132, dx * .72, dy * .65));
-        group.forEach(function (x, i) {
-          var row = Math.floor(i / cols), n = Math.min(cols, group.length - row * cols);
-          var q = { x: W * (side ? .75 : .25) + (i % cols - (n - 1) / 2) * dx,
-            y: top + (row + .5) * dy - Math.min(10, dy * .08), d: d, width: dx,
-            k: d / (5 * Math.max(.01, hullSize(x) * weight(x))), z: 1 };
-          slots.set(x.p, q);
-          if (x._w) slots.set(x._w, q);
+    var classes = ['titan','supercarrier','carrier','dreadnought','forceauxiliary','freighter','battleship','battlecruiser','cruiser','destroyer','frigate','industrialcommand','industrial','mining','capsule','other'];
+    groups.forEach(function (group) {
+      group.forEach(function (x) {
+        var key = a.brk && a.brk(x.ship);
+        x.band = classes.indexOf(key) >= 0 ? key : /^mining/.test(key) ? 'mining' : 'other';
+      });
+    });
+    var bands = classes.map(function (key) {
+      var sides = groups.map(function (group) {
+        return group.filter(function (x) { return x.band === key; }).sort(function (l, r) {
+          return (l.estimate || 25) - (r.estimate || 25) || l.role.localeCompare(r.role) || l.ship - r.ship;
         });
       });
+      return { key:key, sides:sides, n:Math.max(sides[0].length, sides[1].length) };
+    }).filter(function (row) { return row.n; });
+    var layoutKey = '';
+    function teamLayout() {
+      var top = Math.min(H * .23, W < 640 ? 105 : 149) + 16;
+      var h = Math.max(1, H - top - foot.offsetHeight - 80), gutter = W < 640 ? 35 : 78;
+      var w = W / 2 - gutter - Math.min(28, W * .04), key = [W,H,h].join('/');
+      if (layoutKey !== key) {
+        layoutKey = key;
+        var count = 0, cols = 1;
+        do {
+          count = bands.reduce(function (sum, b) { return sum + Math.ceil(b.n / cols); }, 0);
+          if (w / cols <= h / count || cols >= sc.actors.length) break;
+          cols++;
+        } while (true);
+        var dy = h / Math.max(1, count), y = top;
+        bands.forEach(function (b) {
+          var rows = Math.ceil(b.n / cols);
+          b.y = y; b.mid = y + rows * dy / 2;
+          b.sides.forEach(function (list, side) {
+            var n = Math.ceil(list.length / rows), dx = w / n;
+            var d = Math.max(4, Math.min(W < 640 ? 82 : 132, dx * .70, dy * .62));
+            list.forEach(function (x, i) {
+              var col = Math.floor(i / rows), row = i % rows;
+              var near = Math.min(dx/2,d / 2 + 7), step = Math.min(dx, d * 1.6 + 14);
+              var space = Math.max(0, w - near * 2 - step * (n - 1));
+              var bias = x.estimate ? Math.min(1, Math.log(1 + x.estimate / 5) / Math.log(21)) : .5;
+              var offset = gutter + near + col * step + space * bias;
+              var q = { x: W / 2 + (side ? 1 : -1) * offset,
+                y: y + (row + .5) * dy - Math.min(10, dy * .08), d:d,
+                width: Math.min(n === 1 ? w : step, (offset - gutter) * 2, W - offset * 2),
+                k: d / (5 * Math.max(.01, hullSize(x) * weight(x))), z:1 };
+              x.slot = q;
+            });
+          });
+          y += rows * dy;
+        });
+      }
+      // Actors receive a fresh animated position each frame.
+      slots.clear();
+      groups.forEach(function (group) { group.forEach(function (x) {
+        slots.set(x.p, x.slot);
+        if (x._w) slots.set(x._w, x.slot);
+      }); });
+      g.save(); g.textAlign = 'center'; g.font = '600 ' + (W < 640 ? 10 : 13) + 'px system-ui';
+      g.fillStyle = '#9fb6cd'; g.fillRect(W / 2, top, 1, h);
+      g.fillText('0 km', W / 2, top - 5);
+      g.fillText('← ' + a.t('r3.estimated'), W * .25, top - 5, w);
+      g.fillText(a.t('r3.estimated') + ' →', W * .75, top - 5, w);
+      bands.forEach(function (b) {
+        g.fillStyle = '#93bbdc35'; g.fillRect(12, b.y, W - 24, 1);
+        g.fillStyle = '#122336'; g.fillRect(W / 2 - gutter + 3, b.mid - 12, gutter * 2 - 6, 22);
+        g.fillStyle = '#c6d8e8'; g.fillText(a.t('rp.hc.' + b.key), W / 2, b.mid + 3, gutter * 2 - 10);
+      });
+      g.restore();
     }
     function proj(p) { return teams ? slots.get(p) : projC(toCam(p)); }
     function offset(p, v) {
@@ -523,11 +591,11 @@
     // time: the whole fight in sc.play ms at 1×, slowed down around each kill
     var T0 = sc.t0, T1 = sc.t1, gameLen = Math.max(1, T1 - T0), playLen = sc.play || 40000, gk = gameLen / playLen;
     var now = T0, speed = 1, playing = !still, raf = 0, last = 0, nextShot = 0, nextKill = 0;
-    var fx = [], booms = [], sparks = [], pods = [], labels = [], lost = [0, 0], iskLost = [0, 0], cardUntil = 0, focus = null, focusSince = 0;
+    var fxTime = 0, fx = [], booms = [], sparks = [], pods = [], labels = [], lost = [0, 0], iskLost = [0, 0], cardUntil = 0, focus = null, focusSince = 0;
     function reset(t) {
       cardUntil = 0; focus = null;
       sc.actors.forEach(function (x) { x._f = null; });
-      now = t; fx = []; booms = []; sparks = []; pods = []; labels = [];
+      now = t; fxTime = 0; fx = []; booms = []; sparks = []; pods = []; labels = [];
       nextShot = 0; while (nextShot < sc.shots.length && sc.shots[nextShot].t < t) nextShot++;
       nextKill = 0; lost = [0, 0]; iskLost = [0, 0];
       feed.innerHTML = ''; card.hidden = true;
@@ -559,7 +627,7 @@
       if (k.pod) return;
       if (pods.length < 30) pods.push({ p: p, d: unit([hash(k.id) - 0.5, 0.4, hash(k.id * 2) - 0.5]), born: wall });
       labels.push({ p: p, text: (a.name(k.c) || '?') + ' · ' + a.ship(k.ship) + (k.isk ? ' −' + a.isk(k.isk).replace(/ ISK$/, '') : '') +
-        (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: wall, s: k.s, m: metaCol(k.ship) });
+        (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: wall, s: k.s });
       sayEl.textContent = a.clock(k.t) + ' · ' + killText(k) + (k.isk ? ' · ' + a.isk(k.isk) : '');
       var li = doc.createElement('li');
       li.className = k.s === 1 ? 's1' : 's0';
@@ -569,7 +637,7 @@
       // the kill card: the ship's render, who flew it, what it cost and what fell out of it
       card.className = 'r3-card s' + (k.s === 1 ? 1 : 0);
       var pic = renders.images.get(k.ship);
-      var mt = pic && a.metaTag ? a.metaTag(k.ship, 96) : '';
+      var mt = pic && a.isNavy && a.isNavy(k.ship) && a.metaTag ? a.metaTag(k.ship, 96) : '';
       card.innerHTML = (mt ? '<span class="mt-w">' + mt + '</span>' : '') +
         '<div><span class="r3-card-k">' + a.esc(a.t('r3.down')) + ' · ' + a.esc(a.clock(k.t)) + '</span>' +
         '<b>' + a.esc(a.ship(k.ship)) + '</b><span>' + a.esc(a.name(k.c) || '?') + '</span>' +
@@ -582,7 +650,7 @@
       card.hidden = false; cardUntil = wall + 4800;
     }
     function spawn(s, t) {
-      if (fx.length > 420) return;
+      if (s.unidentified || fx.length > 420) return;
       var n = Math.min(3, s.n);
       for (var j = 0; j < n; j++) fx.push({ s: s, born: t + j * 70, seed: hash(s.t + j + s.from.key.length) });
     }
@@ -623,7 +691,7 @@
       if (fast) { var nx = bi < busy.length ? busy[bi] - LEAD * 0.8 : T1; if (to > nx && nx > now) to = nx; }
       while (nextShot < sc.shots.length && sc.shots[nextShot].t <= to) {
         var s = sc.shots[nextShot++];
-        if (born++ < 60) spawn(s, wall);
+        if (born++ < 60) spawn(s, fxTime);
       }
       now = to;
       while (nextKill < sc.kills.length && sc.kills[nextKill].t <= to) onKill(sc.kills[nextKill++], wall);
@@ -686,14 +754,10 @@
       }
       g.restore();
     }
-    function metaCol(ship) { if (a.isNavy && a.isNavy(ship)) return '#168da6'; var m = ship && a.metaOf ? a.metaOf(ship) : 0; return META_COL[m] || ''; }
-    function tag(x, y, text, line, meta) {
+    function tag(x, y, text, line) {
       var w = g.measureText(text).width + 12, i = text.indexOf(' −'), j = i < 0 ? -1 : text.indexOf(' · ', i);
       g.fillStyle = 'rgba(5,10,16,0.82)'; g.fillRect(x - 6, y - 13, w, 19);
       g.strokeStyle = line; g.lineWidth = 1; g.strokeRect(x - 6 + 0.5, y - 13 + 0.5, w - 1, 18);
-      if (meta) {   // the game's Tech II / faction mark, in the tag's top-left corner
-        g.fillStyle = meta; g.beginPath(); g.moveTo(x - 6, y - 13); g.lineTo(x + 3, y - 13); g.lineTo(x - 6, y - 4); g.closePath(); g.fill();
-      }
       g.fillStyle = COL.text;
       if (i < 0) { g.fillText(text, x, y); return; }
       var head = text.slice(0, i), loss = j < 0 ? text.slice(i) : text.slice(i, j), rest = j < 0 ? '' : text.slice(j), hw = g.measureText(head).width, lw = g.measureText(loss).width;
@@ -815,7 +879,7 @@
             while (short && g.measureText(short + '…').width > q.width - 16) short = short.slice(0, -1);
             name = short ? short + '…' : '';
           }
-          if (name) tag(-g.measureText(name).width / 2, d / 2 + 15, name, col, metaCol(x.ship));
+          if (name) tag(-g.measureText(name).width / 2, d / 2 + 15, name, col);
         }
         g.restore();
       }
@@ -877,6 +941,38 @@
       });
       g.restore(); g.globalAlpha = 1;
     }
+    // Original low-poly drone. Roll its vertices about the flight axis, then
+    // draw the facets back to front. A pair of engine pods marks its heading.
+    var droneMesh = [[13,0,0],[-8,-4,0],[-8,4,0],[-1,0,5],[-1,0,-4],
+      [-10,-12,0],[4,-5,1],[-10,12,0],[4,5,1],[-6,-8,2],[-6,8,2]];
+    var faces = [[0,1,3],[0,3,2],[1,2,3],[0,4,1],[0,2,4],[1,4,2],
+      [1,5,9],[6,9,5],[6,1,9],[2,10,7],[8,7,10],[8,10,2]];
+    function droneModel(q, yaw, bank, scale) {
+      var cs = Math.cos(bank), sn = Math.sin(bank);
+      var v = droneMesh.map(function (p) { return [p[0],p[1]*cs-p[2]*sn,p[1]*sn+p[2]*cs]; });
+      g.save(); g.translate(q.x, q.y); g.rotate(yaw); g.scale(scale, scale);
+      g.globalCompositeOperation = 'source-over'; g.lineWidth = .7;
+      faces.map(function (f, index) {
+        return { f:f, i:index, z:v[f[0]][2]+v[f[1]][2]+v[f[2]][2] };
+      }).sort(function (a,b) { return a.z-b.z; }).forEach(function (face) {
+        g.beginPath();
+        face.f.forEach(function (id) { g.lineTo(v[id][0],v[id][1]); });
+        g.closePath(); g.fillStyle = ['#d6e9f4','#62859d','#29455f'][face.i%3];
+        g.fill(); g.strokeStyle = '#152f42'; g.stroke();
+      });
+      [5,7].forEach(function (id) {
+        g.fillStyle = '#5cfcff'; g.fillRect(-12,v[id][1]-1,5,2);
+        g.fillStyle = '#239eed'; g.fillRect(-17,v[id][1]-.6,5,1.2);
+      });
+      g.fillStyle = '#ffc666'; g.fillRect(4,-1,5,2); g.restore();
+    }
+    function flyby(A, B, p, seed) {
+      var u = p < .55 ? smooth(p / .55) : 1 - smooth((p - .65) / .35);
+      var dx = B.x-A.x, dy = B.y-A.y, length = Math.max(1, Math.hypot(dx,dy));
+      var bend = (seed < .5 ? -1 : 1) * Math.min(length*.22,75) * Math.sin(p*2*Math.PI);
+      var at = u * (1 - Math.min(.38, 48/length));
+      return { x:A.x+dx*at-dy*bend/length, y:A.y+dy*at+dx*bend/length };
+    }
     function drawFx(wall) {
       g.save(); g.globalCompositeOperation = 'lighter';
       fx = fx.filter(function (e) {
@@ -889,6 +985,12 @@
         var p = age / life, col = COL[e.s.kind];
         var jit = (e.seed - 0.5) * 10;
         B = { x: B.x + jit, y: B.y + (e.seed * 7 - 3.5), k: B.k };
+        var vx = B.x - A.x, vy = B.y - A.y, span = Math.max(1, Math.abs(vx), Math.abs(vy));
+        var start = Math.min(.35, imageSize(e.s.from, A) / (2 * span));
+        var end = Math.min(.35, imageSize(e.s.to, B) / (2 * span));
+        A = { x:A.x+vx*start, y:A.y+vy*start, k:A.k };
+        B.x -= vx*end; B.y -= vy*end;
+        if (!e.s.hit) { B.x -= vy/span*46; B.y += vx/span*46; }
         if (age < 90) hitFlash(A, col, .72 * (1 - age / 90), 6);
         // A grazing arc on the target, sized to the projected hull, never for a miss.
         var impact = IMPACT[e.s.kind];
@@ -908,18 +1010,32 @@
           if (e.s.hit) hitFlash(B, col, al * 0.8, 6);
         } else if (e.s.kind === 'missile') {
           var c = { x: (A.x + B.x) / 2 + (e.seed - 0.5) * 110, y: (A.y + B.y) / 2 - 50 - e.seed * 60 };
-          var head = bez(A, c, B, p);
+          var travel = Math.min(1,p/impact), head = bez(A, c, B, travel);
           g.strokeStyle = 'rgba(200,200,210,0.35)'; g.lineWidth = 2.4; g.beginPath();   // smoke
-          for (var k = 0; k <= 10; k++) { var q = bez(A, c, B, Math.max(0, p - 0.35 + k * 0.035)); if (k) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); }
+          for (var k = 0; k <= 10; k++) { var q = bez(A, c, B, Math.max(0, travel - 0.35 + k * 0.035)); if (k) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); }
           g.stroke();
           g.strokeStyle = col; g.lineWidth = 1.2; g.globalAlpha = 0.8; g.stroke();
           g.globalAlpha = 1; hitFlash(head, col, 0.9, 4);
-          g.fillStyle = '#fff2e0'; g.beginPath(); g.arc(head.x, head.y, 1.6, 0, Math.PI * 2); g.fill();
-          if (p > 0.92 && e.s.hit) hitFlash(B, col, (1 - p) * 12, 12);
+          if (travel < 1) {
+            var tail = bez(A,c,B,Math.max(0,travel-.015));
+            g.save(); g.translate(head.x,head.y); g.rotate(Math.atan2(head.y-tail.y,head.x-tail.x));
+            g.globalCompositeOperation = 'source-over';
+            g.fillStyle = '#ff892d'; g.beginPath(); g.moveTo(-22,0); g.lineTo(-5,-2); g.lineTo(-5,2); g.fill();
+            g.fillStyle = '#e4efff'; g.beginPath(); g.moveTo(10,0); g.lineTo(4,-2); g.lineTo(-4,-2);
+            g.lineTo(-8,-5); g.lineTo(-7,5); g.lineTo(-4,2); g.lineTo(4,2); g.fill();
+            g.fillStyle = '#ed512d'; g.fillRect(2,-2,3,4); g.restore();
+          } else if (e.s.hit) hitFlash(B,col,1-phase,24+phase*10);
         } else if (e.s.kind === 'drone') {
-          var orb = wall / 160 + e.seed * 6, rad = 10 + e.seed * 8, d = { x: B.x + Math.cos(orb) * rad, y: B.y + Math.sin(orb) * rad * 0.5 };
-          g.fillStyle = col; g.globalAlpha = 0.9; g.beginPath(); g.arc(d.x, d.y, 1.8, 0, Math.PI * 2); g.fill();
-          if (Math.floor(p * 6) % 2 === 0) { g.strokeStyle = col; g.globalAlpha = 0.6; g.lineWidth = 1; g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(B.x, B.y); g.stroke(); }
+          var d = flyby(A,B,p,e.seed), next = flyby(A,B,p+.005,e.seed);
+          var firing = p > .5 && p < .69;
+          if (firing && Math.floor(p*35)%2) {
+            g.strokeStyle = '#95faff'; g.lineWidth = 2; g.beginPath(); g.moveTo(d.x,d.y); g.lineTo(B.x,B.y); g.stroke();
+            if (e.s.hit) hitFlash(B,col,.85,11);
+          }
+          g.globalAlpha = 1;
+          var aim = firing ? B : next;
+          if (fx.length < 70) droneModel(d, Math.atan2(aim.y-d.y,aim.x-d.x), Math.sin(p*9+e.seed)*.95, W<640 ? .64 : 1);
+          else { g.fillStyle = col; g.fillRect(d.x-2,d.y-2,4,4); }
         } else if (e.s.kind === 'bomb') {
           var R = A.k * shipSize * (2 + p * 10);
           g.strokeStyle = col; g.globalAlpha = (1 - p) * 0.8; g.lineWidth = 2; g.beginPath(); g.arc(A.x, A.y, R, 0, Math.PI * 2); g.stroke();
@@ -927,9 +1043,10 @@
         } else {   // projectile and hybrid turrets: fast tracers
           for (var m2 = 0; m2 < 3; m2++) {
             var pp = Math.min(1, p * 1.5 - m2 * 0.16);
-            if (pp <= 0) continue;
+            if (pp <= 0 || pp >= 1) continue;
             var hx = A.x + (B.x - A.x) * pp, hy = A.y + (B.y - A.y) * pp, tx = A.x + (B.x - A.x) * Math.max(0, pp - 0.1), ty = A.y + (B.y - A.y) * Math.max(0, pp - 0.1);
             g.strokeStyle = col; g.globalAlpha = 0.9; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx, ty); g.lineTo(hx, hy); g.stroke();
+            g.fillStyle = "#fff0cb"; g.fillRect(hx-2,hy-2,4,4);
           }
           if (p > 0.66 && e.s.hit) hitFlash(B, col, (1 - p) * 3, 6);
         }
@@ -1003,7 +1120,7 @@
         g.globalAlpha = age < 300 ? age / 300 : age > 5700 ? (6500 - age) / 800 : 1;
         g.strokeStyle = l.s === 1 ? COL.s1 : COL.s0; g.lineWidth = 1;
         g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 18, q.y - 22); g.stroke();
-        tag(q.x + 22, q.y - 24, l.text, l.s === 1 ? COL.s1 : COL.s0, l.m);
+        tag(q.x + 22, q.y - 24, l.text, l.s === 1 ? COL.s1 : COL.s0);
         return true;
       });
       g.restore();
@@ -1045,7 +1162,7 @@
       var width = g.measureText(title).width;
       var left = q.x + b + 8;
       if (left + width + 8 > W) left = q.x - b - width - 8;
-      tag(Math.max(8, left), Math.max(15, q.y - b + (left < 8 ? -9 : 4)), title, COL.lock, metaCol(x.ship));
+      tag(Math.max(8, left), Math.max(15, q.y - b + (left < 8 ? -9 : 4)), title, COL.lock);
       g.restore();
     }
     function director(dt, wall) {
@@ -1094,6 +1211,7 @@
       var dt = last ? Math.min(100, wall - last) : 0;
       if (playing && dt > 0 && dt < (sc.actors.length > 90 ? 30 : 15)) { wake(); return; }
       last = wall;
+      if (playing) fxTime += dt;
       step(dt, wall);
       sc.actors.forEach(function (x) { x._w = posAt(sc, x, now); });
       director(dt, wall);
@@ -1114,8 +1232,9 @@
         return p.x>=-d && p.y>=-d && p.x<=W+d && p.y<=H+d;
       });
       list.sort(function (u, v) { return v.q.z - u.q.z; });
+      if (teams) drawFx(fxTime);
       list.forEach(function (o2) { drawShip(o2.x, o2.q); });
-      drawFx(wall);
+      if (!teams) drawFx(fxTime);
       drawBooms(wall);
       if (focus) drawFocus(focus, wall);
       list.forEach(function (item) {
@@ -1226,7 +1345,7 @@
       var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, best = shipAt(mx, my, 14);
       if (!best) { tip.hidden = true; return; }
       var ship = shipLabel(best);
-      tip.textContent = (a.name(best.c) || '?') + ' · ' + ship + (best.dies ? ' · ' + a.t('r3.diedAt', a.clock(best.dies)) : '');
+      tip.textContent = (a.name(best.c) || '?') + ' · ' + ship + (best.role ? ' · ' + a.t('r3.w.' + best.role) + (best.weapon ? ' #' + best.weapon : '') + (best.estimate && best.role !== 'drone' ? ' · ' + a.t('r3.estimated') + ' ≈' + best.estimate + ' km' : '') : '') + (best.dies ? ' · ' + a.t('r3.diedAt', a.clock(best.dies)) : '');
       tip.style.left = Math.min(W - 260, mx + 14) + 'px'; tip.style.top = (my + 14) + 'px';
       tip.hidden = false;
     }

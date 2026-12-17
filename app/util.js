@@ -1,10 +1,10 @@
-/* Utility tab: d-scan reading, the local intel and fight analysis windows, the gank check (app/gank.js) and the wormhole
+/* Utility tab: combined D-scan/local intel, fight analysis, the gank check (app/gank.js) and the wormhole
    reference (app/whref.js), one page at a time (wcmap:utilPage).
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
    ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, and other objects by type.
-   Nothing leaves this device unless a link is made: #ds=<token> carries the scan as ship type, distance band and
-   count, #lc=<token> the names of a local list (pack/unpack below; app/map.js opens them). window.WCUtil. */
+   D-scan stays local. Only pilot names are submitted for ESI lookup, never chat bodies.
+   #ds=<token> carries type, distance band and count; #lc=<token> carries names. window.WCUtil. */
 (function (root) {
   'use strict';
   var GRID_KM = 10000;
@@ -22,7 +22,7 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['dscan', 'intel', 'pvp', 'gank', 'wh', 'pi'];
+  var PAGES = ['field', 'dscan', 'pvp', 'gank', 'wh', 'pi'];
   var api = null, built = false, page = 'dscan', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -68,13 +68,20 @@
   var DIST = new RegExp('^(-|' + NUM + UNIT + ')$', 'i');
   var ID_LINE = new RegExp('^\\s*(\\d+)\\s+(?!' + UNIT + '(?:\\s|$))(.+?)\\s+(-|' + NUM + UNIT + ')\\s*$', 'i');
   var CHAT = /^\s*\[[^\]\n]{1,40}\]\s*(?:[^\t>:]{1,40}?\s*[>:]\s*)?/;
-  function parse(text, byName) {
+  function parse(text, byName, strict) {
     var out = [];
     String(text || '').split(/\r?\n/).forEach(function (line) {
       line = line.replace(CHAT, '');
       if (!line.trim()) return;
       var c = line.split('\t');
-      if (c.length >= 3 && /^\d+$/.test(c[0].trim())) { out.push({ type: +c[0], name: c[1].trim(), typeName: c[2].trim(), km: distKm(c[3]) }); return; }
+      if (c.length >= 3 && /^\d+$/.test(c[0].trim())) {
+        // In auto mode, a generic numeric table is not a native D-scan.
+        // Manual parse keeps the older partial/tabbed input behavior.
+        if (!strict || (c.length === 4 && c[2].trim() && DIST.test(c[3].trim()))) {
+          out.push({ type: +c[0], name: c[1].trim(), typeName: c[2].trim(), km: distKm(c[3]) });
+        } else out.skipped = (out.skipped || 0) + 1;
+        return;
+      }
       c = line.trim().split(/\s{2,}/);
       if (c.length >= 4 && /^\d+$/.test(c[0]) && DIST.test(c[c.length - 1])) {
         out.push({ type: +c[0], name: c.slice(1, -2).join(' '), typeName: c[c.length - 2], km: distKm(c[c.length - 1]) });
@@ -86,6 +93,59 @@
       else out.skipped = (out.skipped || 0) + 1;
     });
     return out;
+  }
+
+  // Local names are plain text, not a typed clipboard format. Don't guess from
+  // one unmarked line, a partial paste, prose, hull names or mixed rows.
+  var SPEAKER = /^\[\s*(?:\d{4}[.\/-]\d\d[.\/-]\d\d\s+)?\d{1,2}:\d\d(?::\d\d)?\s*(?:[ap]m)?\s*\]\s*([^>:\t]{1,38}?)\s*([>:])/i;
+  function legacyName(n) { return /^[A-Za-z0-9][A-Za-z0-9 .'-]{1,35}[A-Za-z0-9.'-]$/.test(n); }
+  function pilotName(n) {
+    return legacyName(n) && /[a-z]/i.test(n) && n.split(' ').length <= 3 && !/^EVE System$/i.test(n) && !D_ONLY.test(n);
+  }
+  function detectIntel(text, lookup, model) {
+    var names = [], seen = new Set(), scans = 0, chat = 0, eveChat = 0, plain = 0, unknown = 0, hull = false, distinctive = false;
+    if (String(text || '').length > 500000) return { kind: 'unsure', suggest: '', names: [] };
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      if (line.length > 1024) { unknown++; return; }
+      // Includes scans forwarded via chat; never treat the sender as the scan.
+      if (parse(line, lookup, true).length) { scans++; return; }
+      var m = SPEAKER.exec(line), n = m ? m[1].trim() : line;
+      if (m && /^EVE System$/i.test(n)) return;
+      if (!pilotName(n) || (!m && (D_HEAD.test(n) || D_TAIL.test(n)))) { unknown++; return; }
+      if (m) {
+        chat++;
+        if (m[2] === '>') eveChat++;
+      } else {
+        plain++;
+        // Without a client marker, normal names/headings can't be told
+        // apart. Look for an attached digit or CamelCase in at least one
+        // pilot handle. Spaces and title case alone aren't enough.
+        if (/(?:[A-Za-z]-?\d|\d[A-Za-z]|[a-z][A-Z])/.test(n)) distinctive = true;
+        if (lookup && lookup(n)) hull = true;
+      }
+      if (!seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); names.push(n); }
+    });
+    var kind = 'unsure', suggest = '';
+    if (scans && !plain && !chat && !unknown) kind = 'ds';
+    if (!scans && !unknown && names.length && names.length <= 2000) {
+      if (chat && !plain) {
+        if (chat === eveChat) kind = 'lc';
+        else suggest = 'lc';
+      }
+      if (!chat && plain && !hull) {
+        // Local inference only. The model can veto a lookup, not turn an
+        // invalid row, bare single pilot or arbitrary prose into an ESI post.
+        model = model || root.WCIntelModel;
+        var result = model && model.predict(text);
+        if (result && result.kind === 'lc' && result.confidence >= 0.85) {
+          if (names.length > 1 && distinctive) kind = 'lc';
+          else suggest = 'lc';
+        } else if (names.length === 1) suggest = 'lc';
+      }
+    }
+    return { kind: kind, suggest: suggest, names: names.slice(0, 2000) };
   }
 
   // ---------- share links ----------
@@ -226,9 +286,16 @@
   }
   /* The game's corner mark on a ship icon (Tech II, faction and the rest), so a Drake Navy Issue doesn't read as a Drake.
      Which ships carry which mark comes from data/ships.js "m" (SDE metaGroupID); nothing loads until the ships are in. */
-  var META = { 2: 't2', 14: 't3', 4: 'fac', 3: 'story', 5: 'off', 6: 'dead' }, META_G = { 2: 'II', 14: 'III' };
+  // Explicit Tech I hulls, Officer and Abyssal items. tools/build_item_grades.py
+  var SPECIAL = {"1":[582,583,584,585,586,587,589,590,592,593,594,597,598,599,602,603,605,607,608,609,620,621,622,623,624,625,626,627,628,629,630,631,632,633,634,635,638,639,640,641,642,643,644,645,648,649,650,652,653,655,656,670,671,672,1944,2006,2161,2863,2998,3764,3766,11567,16227,16229,16231,16233,16236,16238,16240,16242,17476,17478,17480,19720,19724,19726,19744,20183,20185,20187,20189,23913,24696,24698,24700,24702,29248,32872,32874,32876,32878,32880,37604,37605,47269,47270,49710,49712,54731,54732,64034,77114,81008,81040,89240],"5":[14375,14377,14379,14381,14383,14385,14387,14389,14391,14393,14395,14397,14399,14401,14403,14405,14407,14409,14411,14413,14415,14417,14419,14421,14423,14425,14427,14429,14431,14433,14435,14437,14439,14441,14443,14445,14447,14449,14451,14453,14455,14457,14459,14461,14463,14465,14467,14469,14471,14473,14475,14484,14486,14488,14490,14492,14494,14496,14498,14500,14502,14504,14506,14508,14510,14512,14514,14516,14518,14520,14522,14524,14525,14526,14527,14528,14530,14532,14534,14536,14538,14540,14542,14544,14546,14548,14550,14552,14554,14556,14560,14564,14568,14572,14576,14580,14584,14588,14592,14597,14599,14601,14603,14606,14610,14614,14618,14622,14626,14630,14634,14636,14638,14640,14642,14644,14646,14648,14650,14652,14654,14656,14658,14660,14662,14664,14666,14668,14670,14672,14674,14676,14678,14680,14681,14682,14683,14684,14686,14688,14690,14692,14694,14696,14698,14700,14701,14702,14703,14704,14705,14706,14707,14708,14710,14712,14714,14716,14718,14720,14722,14724,14726,14728,14730,14732,14734,14736,14738,14740,14742,14744,14746,14748,14749,14750,14751,14752,14753,14754,14755,14756,14757,14758,14759,14760,14761,14762,14763,14764,14765,14766,14767,14768,14770,14772,14774,14776,14778,14780,14782,14784,14786,14788,14790,14792,14794,14796,14798,14800,14802,14804,14806,14808,14810,14812,14814,14816,14818,14820,14822,14824,14826,14828,14830,14832,14834,14836,14838,14840,14842,14844,14846,14848,14849,14850,14851,14852,14853,14854,14855,14856,14858,14860,14862,14864,14866,14868,14870,14872,14874,14876,14878,14880,14882,14884,14886,14888,14890,14892,14894,14896,14898,14900,14902,14904,14906,14908,14910,14912,14914,14916,14918,14920,14922,14924,14926,14928,14930,14932,14934,14936,14938,14940,14942,14944,14946,14948,14950,14952,14954,14956,14958,14960,14962,14964,14966,14968,14970,14972,14974,14976,14978,14980,14982,14984,14986,14988,14990,14992,14994,14996,14998,15000,15002,15004,15006,15008,15010,15012,15014,15016,15018,15020,15022,15024,15026,15028,15030,15032,15034,15036,15038,15040,15042,15044,15046,15048,15050,15052,15054,15056,15058,15060,15062,15064,15066,15068,15070,15072,15074,15076,15078,15080,15082,15084,15086,15088,15090,15092,15094,15096,15098,15100,15102,15104,15106,15108,15110,15112,15114,15116,15118,15120,15122,15124,15126,15128,15130,15132,15134,15136,15138,15140,15142,15144,15146,15148,15150,15152,15154,15156,15158,15160,15161,15162,15163,15164,15166,15168,15170,15172,15174,15176,15178,15180,15182,15184,15186,15188,15190,15192,15194,15196,15198,15200,15202,15204,15206,15208,15210,15212,15214,15216,15218,15220,15222,15224,15226,15228,15230,15232,15234,15236,15238,15240,15242,15244,15246,15248,15250,15252,15254,15256,15258,15260,15262,15264,15266,15268,15270,15272,15274,15276,15278,15280,15282,15284,15286,15288,15290,15292,15294,15296,15298,15300,15302,15304,15306,15308,15310,15312,15314,15437,15447,16599,16601,16603,16605,20201,20203,20205,20207,21816,21817,21818,21819,32919,32921,32923,32925,32927,32929,32931,32933,32935,32937,32939,32941,32943,32945,32947,32949,32951,32953,32955,32957,33454,33455,33456,33457,33458,33461,33462,33463,33465,33834,33836,33838,33840,40691,40692,40693,40694,41192,41193,41194,41195,41203,41204,41205,41206,41207,41208,41210,41211,52236,52237,52238,52239,52240,52241,52242,52243,78741,79176,83660,83661,84740,84741,84742,84743,84959,84961,84962,84963,84964,84965,84966,84967,84968,84969,84970,84971,84972,84973,84985,84986,84987,84988,84989,84991,84992,84993,84994,84995,84996,84997,84998,84999,85000,85001,85002,85003,85004,85005,85007,85008,85009,85010,85011,85012,85013,85014,85015,85021,85023,85025,85026,85027,85028,85033,85034,85035,88262,88264,88265,88266,88267,92451,92453,92454,93905,93906,93910,93912,93914,93919,93920,93965,95556,97710,97711,97712,97716,97717,97718,98168,98725,98726,98751,98752,98831,99058],"15":[47408,47702,47732,47736,47740,47745,47749,47753,47757,47769,47773,47777,47781,47785,47789,47793,47800,47804,47808,47812,47817,47820,47824,47828,47832,47836,47838,47840,47842,47844,47846,48419,48423,48427,48431,48435,48439,49722,49726,49730,49734,49738,52227,52230,56303,56304,56305,56306,56307,56308,56309,56310,56311,56312,56313,60478,60479,60480,60481,60482,60483,78621,84434,84435,84436,84437,84438,84439,84440,84441,84442,84443,84444,84445,85438,85439,85440,85441,85442,85443,85445,85446,85447,85448,85449,85450,85451,85452,85453,85454,85455,85456,85457,85458,85459,85460,85461,85462,85463,85464,85465,85466,85467,85468,85469,85470,85471,85472,85473,85474,85475,85476,85477,85478,85479,85480,85481,85482,85483,85484,85485,85486,85487,85488,85489,85490,85491,85492,85493,85494,85495,85496,85497,85498,85499,85500,85501,85502,85504,85506,85507,85508,85509,85510,85511,85512,85513,85514,85515,85516,85517,85518,85519,85520,85521,85522,85523,85524,85525,85526,85527,85528,85529,85530,85531,85532,85533,85534,85535,85536,85537,85538,85539,85540,85541,85542,85543,85544,85545,85546,85547,85548,85549,85550,85551,85552,85553,85554,85555,85556,85557,85558,85559,85640,85641,85642,85643,85644,85645,85646,85647,85648,85649,85650,85651,85652,85653,85654,85655,85656,85657,85660,85661,85662,85663,85664,85665,85666,85667,85668,85669,85670,85671,85672,85673,85674,85675,85676,85677,85678,85679,85680,85681,85682,85685,85686,85687,85688,85690,85691,85692,85693,85696,85698,85942,90460,90467,90474,90483,90487,90493,90498,90502,90524,90529,90593,90614,90618,90621,90622,97242,97243,97244,97245,97641,97642,97643,97648,97653,97654,97655,97657,97665,97666,97667,97668,97672,97673,97674,97675]};
+  var techOne = new Set(SPECIAL[1]);
+  var extraMeta = {};
+  [5, 15].forEach(function (id) { SPECIAL[id].forEach(function (type) { extraMeta[type] = +id; }); });
+  function gradeName(type) { return isNavy(type) ? 'navy' : META[metaOf(type)] || (techOne.has(+type) ? 't1' : ''); }
+  var META = { 2: 't2', 14: 't3', 4: 'fac', 3: 'story', 5: 'off', 6: 'dead', 15: 'abyssal' }, META_G = { 2: 'II', 14: 'III' };
   var navyIx = {}, metaD = null, metaIx = null, grpD = null, grpIx = null;
   function metaOf(type) {
+    if (extraMeta[+type]) return extraMeta[+type];
     var D = root.WC_SHIPS;
     if (!D || !D.m) return 0;
     if (metaD !== D) {
@@ -245,13 +312,13 @@
   }
   function isNavy(type) { return metaOf(type) === 4 && !!navyIx[+type]; }
   function metaTag(type, size) {
-    var m = isNavy(type) ? 'navy' : META[metaOf(type)];
-    if (!m) return '';
+    var m = gradeName(type);
+    if (!m || m === 't1') return '';
     var g = size >= 24 ? (m === 'navy' ? 'N' : META_G[metaOf(type)] || '') : '';
     var lang = api && api.t ? api.t : null, tip = lang ? lang('meta.' + m) : '';
     return '<i class="mt mt-' + m + '"' + (g ? ' data-g="' + g + '" style="font-size:' + Math.max(7, Math.round(size * 0.17)) + 'px"' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '></i>';
   }
-  /* img html with the mark laid over its top-left corner; unchanged when the ship has no mark */
+  /* img html with a grade tooltip and separate Navy label; unchanged when the ship has no mark */
   function metaWrap(imgHtml, type, size, cls) {
     var tag = metaTag(type, size || 32);
     return tag ? '<span class="mt-w' + (cls ? ' ' + cls : '') + '">' + imgHtml + tag + '</span>' : imgHtml;
@@ -288,13 +355,15 @@
   function scanNow() { return lastText.trim() ? parse(lastText, byName) : shared ? shared.rows : []; }
   function renderScan() {
     var out = $('dsOut');
-    if (!out) return;
-    var t = api.t;
-    $('dsLink').disabled = !lastText.trim() && !shared;
+    if (!out || active !== 'ds') return;
+    var t = api.t, job = generation;
+    $('dsLink').disabled = true;
     if (!lastText.trim() && !shared) { out.innerHTML = ''; return; }
     loadShips().then(function () {
+      if (job !== generation) return;
       var rows = scanNow(), from = !lastText.trim() && shared ? '<p class="ds-from">' + esc(t('share.from', api.when(shared.t), api.ago(shared.t))) + '</p>' : '';
       if (!rows.length) { out.innerHTML = from + '<p class="note">' + esc(t('ds.none')) + '</p>'; return; }
+      $('dsLink').disabled = false;
       var r = summarize(rows, shipOf), h = from + '<p class="ds-sum">' + esc(t('ds.sum', r.ships, r.grid, r.total - r.ships)) + '</p>';
       var w = ['cap', 'bubble', 'cyno', 'cov'].filter(function (k) { return r.watch[k]; });
       if (w.length) h += '<div class="ds-watch">' + w.map(function (k) { return '<span class="ds-w ds-' + k + '">' + esc(t('ds.w.' + k, r.watch[k])) + '</span>'; }).join('') + '</div>';
@@ -309,45 +378,126 @@
           r.other.slice(0, 40).map(function (o) { return '<li><span>' + esc(o.name) + '</span><b>' + o.n + '</b></li>'; }).join('') + '</ul></details>';
       }
       out.innerHTML = h;
-    }, function () { out.innerHTML = '<p class="note">' + esc(t('ds.fail')) + '</p>'; });
+    }, function () { if (job === generation) out.innerHTML = '<p class="note">' + esc(t('ds.fail')) + '</p>'; });
+  }
+
+  var generation = 0, active = '', localNames = [], localFrom = 0, statusKey = '', statusCount = 0, openedLink = '';
+  function status(key, count) {
+    statusKey = key; statusCount = count;
+    $('dsStatus').textContent = key ? api.t(key, count) : '';
+  }
+  function resetIntel() {
+    generation++;
+    clearTimeout(timer);
+    if (active === 'lc') api.clearLocal();
+    lastText = active = openedLink = '';
+    shared = null; localNames = []; localFrom = 0;
+    $('dsLocal').hidden = true;
+    $('dsOut').innerHTML = $('dsLinkMsg').textContent = '';
+    $('dsLink').disabled = true;
+    status('');
+  }
+  function showLocal(names, from, manual) {
+    if (!api.canLocal()) { status('intel.offline'); return; }
+    if (!names.length) { status('intel.noNames'); return; }
+    if (!manual && !$('dsAuto').checked) { status('intel.suggestLocal', names.length); return; }
+    active = 'lc'; localNames = names; localFrom = from;
+    $('dsLocal').hidden = false;
+    $('dsLink').disabled = false;
+    status('intel.detected', names.length);
+    api.runLocal(names, from);
+  }
+  function readIntel(paste, mode) {
+    var text = $('dsIn').value;
+    if (paste && openedLink && text.trim().endsWith(openedLink)) { $('dsIn').value = lastText; return; }
+    if (paste && active && text === lastText) return;
+    if (mode === 'lc' && active === 'lc' && api.localBusy()) return;
+    resetIntel();
+    var job = generation;
+    if (!text.trim()) return;
+    var l = findLink(text);
+    if (l && !/[\r\n]/.test(text.trim()) && text.trim().length < l.token.length + 400 && (paste || mode)) {
+      openLink(l.kind, l.token); return;
+    }
+    lastText = text;
+    // Manual buttons are one-shot actions, never a persistent lookup mode.
+    if (mode === 'ds') { active = 'ds'; status('intel.scan'); renderScan(); return; }
+    if (mode === 'lc') {
+      var candidates = detectIntel(text, byName);
+      showLocal(candidates.names, 0, true);
+      return;
+    }
+    timer = setTimeout(function () {
+      loadShips().then(function () {
+        if (job !== generation) return;
+        var r = detectIntel(text, byName);
+        if (r.kind === 'ds') { active = 'ds'; status('intel.scan'); renderScan(); }
+        else if (r.kind === 'lc' && paste) showLocal(r.names, 0);
+        else status(r.kind === 'lc' || r.suggest === 'lc' ? 'intel.suggestLocal' : 'intel.choose', r.names.length);
+      }, function () { if (job === generation) status('ds.fail'); });
+    }, 120);
+  }
+  function bindIntel() {
+    var inp = $('dsIn'), paste = null;
+    $('dsAuto').checked = api.load('intelAuto', true) !== false;
+    $('dsAuto').addEventListener('change', function () { api.save('intelAuto', this.checked); });
+    inp.addEventListener('paste', function (e) {
+      // Do not accidentally submit text that was already in the editor.
+      paste = !e.clipboardData || (inp.selectionStart === 0 && inp.selectionEnd === inp.value.length);
+      setTimeout(function () { paste = null; }, 0);
+    });
+    inp.addEventListener('input', function (e) {
+      readIntel(paste != null ? paste : e.inputType === 'insertFromPaste');
+      paste = null;
+    });
+    $('dsClear').addEventListener('click', function () { inp.value = ''; resetIntel(); inp.focus(); });
+    $('dsAsScan').addEventListener('click', function () { readIntel(false, 'ds'); });
+    $('dsAsLocal').addEventListener('click', function () { readIntel(false, 'lc'); });
+    $('dsLink').addEventListener('click', function () {
+      var btn = this, job = generation;
+      var payload = active === 'lc' ? { k: 'lc', v: 1, n: localNames, t: Math.round((localFrom || Date.now()) / 1000) } : null;
+      if (active === 'ds') {
+        var rows = scanNow();
+        if (!rows.length) return;
+        payload = scanPayload(rows, shipOf);
+        if (shared) payload.t = Math.round(shared.t / 1000);
+      }
+      if (payload) pack(payload).then(function (tok) {
+        if (job === generation) linkMade(btn, $('dsLinkMsg'), api.shareBase() + '#' + payload.k + '=' + tok);
+      });
+    });
+    $('dsOut').addEventListener('click', function (e) { var b = e.target.closest('[data-dsv]'); if (b) { api.save('dsView', b.dataset.dsv); renderScan(); } });
   }
 
   function build() {
     var el = $('util'), t = api.t;
-    el.innerHTML = '<nav class="util-nav" id="utilNav" role="tablist"></nav><div class="util-main" id="utilMain">' +
+    el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-main" id="utilMain">' +
       '<section class="util-page" data-page="dscan"><div class="card util-own"><h2 class="util-h" id="dsH"></h2><div class="ds-wrap"><div class="ds-inp">' +
-      '<textarea id="dsIn" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
-      '<div class="actions intel-btns"><button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
-      '<div id="dsOut" class="ds-out"></div></div></div></section>' +
-      '<section class="util-page" data-page="intel"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="wh"></section></div>';
+      '<textarea id="dsIn" aria-describedby="dsPrivacy dsStatus" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
+      '<label class="check"><input id="dsAuto" type="checkbox"><span id="dsAutoLabel"></span></label>' +
+      '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
+      '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
+      '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
+      '<div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div></div></section>' +
+      '<section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div>';
     api.cards.forEach(function (c) {
-      var box = el.querySelector('.util-page[data-page="' + c.page + '"]');
+      var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
     });
     if (root.WCPI) root.WCPI.init(api, el.querySelector('.util-page[data-page="pi"]'));   // PI profit page (app/pi.js)
-    var inp = $('dsIn');
-    inp.addEventListener('input', function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        // a shared link pasted here opens what it carries
-        var l = findLink(inp.value);
-        if (l && inp.value.trim().length < l.token.length + 400) { inp.value = lastText = ''; openLink(l.kind, l.token); return; }
-        lastText = inp.value; $('dsLinkMsg').textContent = ''; renderScan();
-      }, 150);
+    // The old map-only editor remains a fallback if Utilities cannot start.
+    $('intelIn').remove();
+    $('intelRun').parentElement.remove();
+    bindIntel();
+    resetIntel();
+    $('utilMenuToggle').addEventListener('click',function(){
+      this.setAttribute('aria-expanded',String(this.getAttribute('aria-expanded')!=='true'));
     });
-    $('dsClear').addEventListener('click', function () { inp.value = lastText = ''; shared = null; $('dsLinkMsg').textContent = ''; renderScan(); inp.focus(); });
-    $('dsLink').addEventListener('click', function () {
-      var btn = this;
-      loadShips().then(function () {
-        var rows = scanNow();
-        if (!rows.length) return;
-        var p = scanPayload(rows, shipOf);
-        if (shared && !lastText.trim()) p.t = shared.t;   // passing on a scan keeps when it was made
-        return pack(p).then(function (tok) { linkMade(btn, $('dsLinkMsg'), api.shareBase() + '#ds=' + tok); });
-      });
+    $('utilNav').addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
+    $('utilNav').addEventListener('click',function(e){
+      var b=e.target.closest('[data-upage]');
+      if (b) go(b.dataset.upage,b.dataset.whTab || b.dataset.topic);
     });
-    $('dsOut').addEventListener('click', function (e) { var b = e.target.closest('[data-dsv]'); if (b) { api.save('dsView', b.dataset.dsv); renderScan(); } });
-    $('utilNav').addEventListener('click', function (e) { var b = e.target.closest('[data-upage]'); if (b) go(b.dataset.upage); });
     // the moved windows stay open: their summary line is the page title here
     el.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('util-card') && !e.target.open) e.target.open = true; }, true);
     // gank check (app/gank.js): its own page, mounted once
@@ -355,20 +505,87 @@
     if (root.WCGank && gk) root.WCGank.mount(gk, api);
     // wormhole reference (app/whref.js): its own page, mounted once
     var wr = el.querySelector('.util-page[data-page="wh"]');
-    if (root.WCWhRef && wr) root.WCWhRef.mount(wr, api);
+    if (root.WCWhRef && wr) root.WCWhRef.mount(wr,api,root.WCFieldRef ? function(){
+      if (page==='wh') { $('utilMain').scrollTop=0; syncNav(); }
+    } : null);
+    var field = el.querySelector('.util-page[data-page="field"]');
+    if (root.WCFieldRef && field) root.WCFieldRef.mount(field, {t:api.t, lang:api.lang, openPage:go, onSearch:syncNav, scrollTop:function(){ $('utilMain').scrollTop=0; }});
     built = true;
     setLang();
   }
-  function go(p) {
+  // One disclosure tree on both desktop and touch. The wiki index and its search
+  // results share the same article keys and live wormhole pages as the rail.
+  function navMarkup() {
+    var t=api.t, nav=$('utilNav'), expanded={};
+    nav.querySelectorAll('[data-group]').forEach(function(d){expanded[d.dataset.group]=d.open;});
+    function button(p,title,id,attrs) {
+      return '<button type="button" class="mnav-btn" id="utab-'+id+'" aria-controls="upage-'+p+'" data-upage="'+p+'"'+attrs+
+        (pageOk(p)?'':' disabled')+'>'+esc(title)+'</button>';
+    }
+    function branch(group,title,items) {
+      // Keep the mobile menu compact: syncNav opens the active branch, not every tool group.
+      var open=expanded[group]===true;
+      return '<details data-group="'+group+'"'+(open?' open':'')+'><summary'+(group==='wh'?' id="utab-wh"':'')+'>'+
+        esc(title)+'<small>'+items.length+'</small></summary><div class="util-children">'+items.join('')+'</div></details>';
+    }
+    function tool(p) { return button(p,t('util.'+p),p,''); }
+    function article(item) {
+      return item.tab ? button('wh',item.title,'wh-'+item.tab,' data-wh-tab="'+item.tab+'"') :
+        button('field',item.title,'field-'+item.id,' data-topic="'+item.id+'"');
+    }
+    var catalog=root.WCFieldRef ? root.WCFieldRef.menu() : [];
+    function tools(key,items) {
+      var group=catalog.find(function(g){return g.external && g.id===key;});
+      return branch(key,t('util.'+key),items.map(tool).concat(group ? group.items.map(article) : []));
+    }
+    var html=tools('combat',['dscan','pvp','gank'])+tools('industry',['pi']);
+    if (root.WCFieldRef) {
+      html+='<section class="util-wiki" aria-labelledby="utab-field">'+button('field',t('util.field'),'field',' data-topic=""');
+      html+=catalog.filter(function(group){return !group.external;}).map(function(group){
+        return branch(group.id,group.title,group.items.map(article));
+      }).join('')+'</section>';
+    } else if(root.WCWhRef) html+=tool('wh');
+    nav.setAttribute('aria-label',t('view.util'));
+    nav.innerHTML=html;
+  }
+  function syncNav() {
+    var id=page;
+    if (page==='field' && root.WCFieldRef.current()) id+='-'+root.WCFieldRef.current();
+    if (page==='wh' && root.WCFieldRef) id+='-'+root.WCWhRef.tabKey();
+    var active=$('utab-'+id);
+    $('utilNav').querySelectorAll('[data-upage]').forEach(function(b) {
+      b.classList.toggle('on',b===active);
+      if (b===active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+    });
+    if (!active) return;
+    var group=active.closest('details');
+    if (group) group.open=true;
+    $('utilMenuToggle').textContent=api.t('util.menu')+'  /  '+active.textContent;
+    var panel=$('upage-'+page);
+    if (panel) panel.setAttribute('aria-labelledby',active.id);
+  }
+  function closeMenu() {
+    var toggle=$('utilMenuToggle');
+    if (toggle.getAttribute('aria-expanded')==='true') {
+      toggle.setAttribute('aria-expanded','false');
+      if ($('utilNav').contains(document.activeElement)) toggle.focus({preventScroll:true});
+    }
+  }
+  function go(p, leaf, code) {
+    if (p==='intel') p='dscan'; // saved local-intel pages and older links
+    var oldPage = page;
     page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : 'dscan';
     api.save('utilPage', page);
+    closeMenu();
+    if (page==='field' && leaf!=null) root.WCFieldRef.select(leaf);
+    if (page==='wh' && leaf) root.WCWhRef.open(leaf,null,code);
+    if (oldPage !== page) $('utilMain').scrollTop = 0;
     document.querySelectorAll('#util .util-page').forEach(function (s) {
       s.hidden = s.dataset.page !== page;
-      s.id = 'upage-' + s.dataset.page;   // screen readers: each page is the panel of its tab
-      s.setAttribute('role', 'tabpanel');
-      s.setAttribute('aria-labelledby', 'utab-' + s.dataset.page);
+      s.id = 'upage-' + s.dataset.page;
+      s.setAttribute('role','region');
     });
-    document.querySelectorAll('#utilNav [data-upage]').forEach(function (b) { var on = b.dataset.upage === page; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    syncNav();
     if (page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
     if (page === 'pi' && root.WCPI) root.WCPI.show();
     if (page === 'gank' && root.WCGank) root.WCGank.show();
@@ -381,17 +598,23 @@
     if (p === 'pi') return !!root.WCPI;
     if (p === 'gank') return !!root.WCGank;
     if (p === 'wh') return !!root.WCWhRef;
+    if (p === 'field') return !!root.WCFieldRef;
     var c = api.cards.filter(function (x) { return x.page === p; })[0];
     return !!(c && c.el && !c.el.hidden);
   }
   function setLang() {
     if (!built) return;
     var t = api.t;
-    $('utilNav').innerHTML = PAGES.map(function (p) {
-      return '<button type="button" class="mnav-btn" role="tab" id="utab-' + p + '" aria-controls="upage-' + p + '" data-upage="' + p + '"' + (pageOk(p) ? '' : ' disabled') + '>' + esc(t('util.' + p)) + '</button>';
-    }).join('');
+    navMarkup();
     $('dsH').textContent = t('util.dscan');
-    $('dsIn').placeholder = t('ds.ph');
+    $('dsIn').placeholder = t('intel.input');
+    $('dsAsScan').textContent = t('intel.scan');
+    $('dsAsLocal').textContent = t('intel.query');
+    $('dsAsLocal').disabled = !api.canLocal();
+    $('dsPrivacy').textContent = t(api.canLocal() ? 'intel.privacy' : 'intel.offline');
+    $('dsAutoLabel').textContent = t('intel.auto');
+    $('dsAuto').disabled = !api.canLocal();
+    status(statusKey, statusCount);
     $('dsIn').setAttribute('aria-label', t('util.dscan'));
     $('dsClear').textContent = t('intel.clear');
     $('dsLink').textContent = t('linkCopy');
@@ -400,35 +623,41 @@
     if (root.WCPI) root.WCPI.setLang();
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
+    if (root.WCFieldRef) root.WCFieldRef.setLang();
     go(page);
   }
   // opt: {t, lang: () => code, num, load, save, loadScript, nav, onPage: (page) => void, cards: [{page, el}],
-  //   shareBase: () => page address for links, copyLink(btn, url), when(ms), ago(ms) -> text, onLocal(payload)}
+  //   shareBase: () => page address for links, copyLink(btn, url), when(ms), ago(ms) -> text, canLocal(), runLocal(names, from), clearLocal(), localBusy()}
   function init(opt) {
     api = opt;
     page = String(api.load('utilPage', 'dscan'));
     build();
   }
-  // a link was opened (page address or pasted): a d-scan shows here, a local list goes to the local intel window
+  // Opening either legacy link supersedes any pending paste or link decode.
   function openLink(kind, token) {
+    resetIntel();
+    var job = generation;
+    $('dsIn').value = '';
+    go('dscan');
     return unpack(token).then(function (p) {
+      if (job !== generation) return;
+      var from = +p.t * 1000;
+      if (!isFinite(from) || from <= 0 || from > 8640000000000000) from = Date.now();
       if (kind === 'ds') {
         var rows = scanRows(p);
         if (!rows.length) throw new Error('empty');
-        shared = { rows: rows, t: (+p.t || 0) * 1000 || Date.now() };
-        lastText = '';
-        if ($('dsIn')) $('dsIn').value = '';
-        go('dscan');
+        active = 'ds'; shared = { rows: rows, t: from };
+        status('intel.scan');
         renderScan();
-      } else if (api.onLocal) {
-        go('intel');
-        api.onLocal(p);
+      } else {
+        if (p.k !== 'lc' || !Array.isArray(p.n) || !p.n.length || p.n.length > 2000 ||
+            !p.n.every(function (n) { return typeof n === 'string' && legacyName(n); })) throw new Error('names');
+        var names = Array.from(new Set(p.n));
+        $('dsIn').value = lastText = names.join('\n');
+        showLocal(names, from);
       }
-    }).catch(function () {
-      go(kind === 'ds' ? 'dscan' : 'intel');
-      var m = kind === 'ds' ? $('dsLinkMsg') : null;
-      if (m) m.textContent = api.t('share.bad');
-    });
+      openedLink = '#' + kind + '=' + token;
+    }).catch(function () { if (job === generation) status('share.bad'); });
   }
   // the link is on the clipboard (or shown to copy by hand); long ones get a word about chat limits
   function linkMade(btn, msg, url) {
@@ -438,8 +667,8 @@
   function show() { if (built) go(page); }
   function pageKey() { return page; }
 
-  root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     pack: pack, unpack: unpack, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
-    isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
+    gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.2.0",
+   "date": "2026-12-17",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.0",
+   "title": {
+    "ko": "유틸리티 개편과 디스캔·로컬 통합 입력",
+    "en": "Utilities reorganized with one paste box for D-scan and Local",
+    "ru": "Утилиты и единое поле для D-скана и локального чата",
+    "ja": "ユーティリティの整理とDスキャン・ローカルの入力欄統合",
+    "de": "Werkzeuge neu geordnet und ein Eingabefeld für D-Scan und Lokal",
+    "es": "Utilidades reorganizadas y entrada común para D-scan y Local",
+    "fr": "Utilitaires réorganisés et saisie commune pour le D-scan et le canal local"
+   },
+   "text": {
+    "ko": "· 유틸리티에서 전투·인텔과 산업 도구를 나눴습니다. 산업에서 PI 수익, 마켓 수수료, 운송 계약과 행성 개발·세금을 함께 확인하세요.\n· EVE 위키에 웜홀 표와 FAQ를 모았습니다. 한국어·영어 주제 24개를 검색하면 도구 안의 위치도 표시됩니다.\n· 디스캔과 로컬 명단을 한 곳에 붙여넣으세요. 기기에서 형식을 구분하며, 로컬 자동 조회를 켜면 인식된 명단의 이름을 ESI에 보냅니다. 모호한 입력은 확인을 기다리고 기존 공유 링크도 열립니다.\n· 전투 리포트 복사 이미지에 함급과 함선명을 넣고 격추 표시를 줄였습니다. 리플레이는 양 팀을 함급과 추정 사거리로 배치하며 레이저·포탄·미사일·드론을 다르게 보여 줍니다. 발사 시점은 추정치입니다.",
+    "en": "· Utilities now groups Combat & Intel and Industry tools separately. Find PI profit, market fees, courier contracts and planetary taxes under Industry.\n· Browse wormhole tables and FAQs in the EVE Wiki. Search 24 Korean and English topics and see where each lives in the menu.\n· Paste D-scan or a Local list in one box. Detection runs on your device. With automatic Local lookup enabled, recognized pilot names go to ESI. Ambiguous input waits for confirmation. Existing share links still work.\n· Copied battle reports show hull classes, ship names and smaller loss marks. Replay formations use classes and estimated ranges. Lasers, shells, missiles and drones have distinct effects with estimated firing times.",
+    "ru": "· В утилитах разделены бой и разведка и промышленность. В промышленности собраны доход от PI, торговые сборы, курьерские контракты и планетарные налоги.\n· В EVE Wiki собраны таблицы червоточин и FAQ. Поиск по 24 темам на корейском и английском показывает путь в меню.\n· Вставьте D-скан или список пилотов в одно поле. Формат определяется на устройстве. При автопоиске имена распознанных пилотов передаются в ESI. Для неоднозначного ввода нужно подтверждение. Старые ссылки работают.\n· На копии отчёта видны классы и названия кораблей, отметки потерь уменьшены. Повтор группирует корабли по классу и примерной дальности. Лазеры, снаряды, ракеты и дроны показаны по-разному. Время выстрелов приблизительное.",
+    "ja": "· ユーティリティの戦闘・情報と産業を分けました。PI収益、市場手数料、輸送契約、惑星開発と税金を産業にまとめました。\n· EVE Wikiにワームホール表とFAQを集約。韓国語・英語の24項目を検索し、メニューの場所を確認できます。\n· Dスキャンとローカル名簿を同じ欄に貼り付けます。形式は端末内で判定し、自動検索が有効な場合は認識したパイロット名をESIに送信します。曖昧な入力は確認を待ちます。既存の共有リンクも使えます。\n· 戦闘レポートのコピーに艦級と艦名を追加し、撃沈マークを縮小。リプレイでは艦級と推定射程で配置し、レーザー、砲弾、ミサイル、ドローンを別々に描画します。発射時刻は推定です。",
+    "de": "· Die Werkzeuge trennen Kampf und Aufklärung von Industrie. Unter Industrie stehen PI-Ertrag, Marktgebühren, Kurierverträge und Planetensteuern.\n· Das EVE-Wiki bündelt Wurmlochtabellen und FAQ. Die Suche zeigt den Menüpfad für 24 Themen auf Koreanisch und Englisch.\n· D-Scan und lokale Pilotenlisten nutzen dasselbe Feld. Die Erkennung läuft auf dem Gerät. Bei aktiver automatischer Suche gehen erkannte Pilotennamen an ESI. Unklare Eingaben erfordern Bestätigung. Alte Links bleiben gültig.\n· Kopierte Kampfberichte zeigen Schiffsklassen, Namen und kleinere Verlustmarken. Replays sortieren nach Klasse und geschätzter Reichweite. Laser, Geschosse, Raketen und Drohnen haben eigene Effekte. Schusszeiten sind geschätzt.",
+    "es": "· Utilidades separa combate e inteligencia de industria. Industria reúne beneficios de PI, tasas de mercado, contratos de transporte e impuestos planetarios.\n· La wiki de EVE agrupa tablas de agujeros de gusano y preguntas frecuentes. Busca entre 24 temas en coreano e inglés y consulta su ubicación en el menú.\n· Pega el D-scan o la lista de Local en el mismo campo. El dispositivo reconoce el formato. La consulta automática envía los nombres reconocidos a ESI si está activa. Las entradas dudosas requieren confirmación. Los enlaces anteriores siguen funcionando.\n· La imagen del informe muestra clases, nombres y marcas de pérdida más pequeñas. La repetición agrupa por clase y alcance estimado. Láseres, proyectiles, misiles y drones tienen efectos propios. Los tiempos de disparo son estimaciones.",
+    "fr": "· Les utilitaires séparent le combat et le renseignement de l’industrie. Retrouvez les bénéfices PI, les frais de marché, les contrats de transport et les taxes planétaires sous Industrie.\n· Le wiki EVE regroupe les tableaux des trous de ver et la FAQ. Recherchez 24 sujets en coréen et en anglais et retrouvez leur emplacement dans le menu.\n· Collez le D-scan ou la liste locale dans le même champ. La détection se fait sur votre appareil. Si la recherche automatique est activée, les noms reconnus sont envoyés à ESI. Les entrées ambiguës attendent confirmation. Les anciens liens restent valides.\n· Les rapports copiés affichent les classes et les noms des vaisseaux avec de petits repères de perte. Les replays regroupent les vaisseaux par classe et portée estimée. Lasers, obus, missiles et drones ont des effets distincts. Les horaires de tir sont estimés."
+   }
+  },
+  {
    "v": "4.1.4",
    "date": "2026-12-17",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.4",

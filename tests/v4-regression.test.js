@@ -58,7 +58,7 @@ test('map public reads cap at four, share in-flight work and allow immediate rec
 });
 
 test('affiliation outage does not fan out into hundreds of character lookups', async () => {
-  const code = read('map').match(/function affiliation\(ids\)[\s\S]*?\n  \}/)[0];
+  const code = read('map').match(/function affiliation\(ids, job\)[\s\S]*?\n  \}/)[0];
   let status, gets = 0;
   const request = vm.runInNewContext('(' + code + ')', {
     chunks: ids => [ids], esiPost:async () => { throw Object.assign(Error('bulk'), { status }); },
