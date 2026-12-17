@@ -7795,7 +7795,11 @@
     if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe($('stage'));
     else window.addEventListener('resize', resize);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontName = null; draw(); });
-    setInterval(function () { buildWhAdj(); renderWh(); renderCamp(); draw(); }, 5 * 60000);
+    // wormhole ages and camp marks move on; a hidden tab skips the redraw and does it once when shown
+    var ageDue = false;
+    function ageRedraw() { if (document.hidden) { ageDue = true; return; } ageDue = false; buildWhAdj(); renderWh(); renderCamp(); draw(); }
+    setInterval(ageRedraw, 5 * 60000);
+    document.addEventListener('visibilitychange', function () { if (ageDue && !document.hidden) ageRedraw(); });
     xsInit();
   }
   // rows that scroll sideways (phones): an arrow on the side with more that scrolls on tap, and the
@@ -7953,7 +7957,8 @@
       document.addEventListener('visibilitychange', liveVisible);
       if (isDesktop) setInterval(function () { if (!busy && !document.hidden) doRefresh(); }, AUTO_REFRESH_MS);
     }
-    setInterval(renderFresh, 15000);
+    setInterval(function () { if (!document.hidden) renderFresh(); }, 15000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) renderFresh(); });
     // relative times ("6 min ago") in the live windows keep moving while no new kill arrives
     setInterval(function () { if (!document.hidden && liveOn()) { renderLive(); renderFollow(); renderLivePop(); } }, 30000);
   }

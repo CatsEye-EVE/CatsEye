@@ -470,7 +470,8 @@
     });
     if (opt.onWho) opt.onWho(function () { strips.forEach(function (s) { if (s.rep && s.rep.open) s.paintRep(); }); });
     fetchList();
-    setInterval(fetchList, RECHECK);
+    // a hidden tab waits; the visibilitychange handler above catches up when it is shown again
+    setInterval(function () { if (!document.hidden) fetchList(); }, RECHECK);
   }
   function setLang() { if (o && strips.length) pickAll(); }
   function report(k) { return strips.some(function (x) { return x.report && x.report(k); }); }
