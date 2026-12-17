@@ -45,7 +45,9 @@
     for (const e of edges.values()) {
       const a = resolve(nodes.get(e.sourceId)), b = resolve(nodes.get(e.targetId));
       const type = typeof e.type === 'string' && types.get(e.type.toUpperCase());
-      const end = time(e.lifetimeExpiresAt), born = time(e.createdAt);
+      // Nexum leaves the lifetime blank until someone overrides it and counts it from
+      // createdAt and the type's lifetime instead (web/src/utils/whLifetime.ts).
+      const set = time(e.lifetimeExpiresAt), end = Number.isFinite(set) ? set : Infinity, born = time(e.createdAt);
       const z = type && sizes.has(e.size) ? Math.min(sizes.get(e.size), chain.sizeOf(type[4])) : -1;
       const expiry = Math.min(end, born + (type ? type[2] : 0) * HOUR);
       // Keep a four-hour safety margin before the known lifetime limit.
@@ -53,7 +55,9 @@
       function status() {
         if (!a || !b || a === b || !key(e.sourceId) || !key(e.targetId)) return 'mapping';
         if (e.broken === true || e.brokenAt != null || e.timeStatus === 'expired' || end <= now) return 'closed';
+        if (['gate', 'jumpgate', 'cyno'].includes(e.connectionType)) return 'gate';
         if (e.connectionType !== 'standard' || e.broken !== false) return 'unknown';
+        if (!type || !type[2] || !type[3]) return 'type';
         const evidence = [e];
         for (const side of ['source', 'target']) {
           const id = e[side + 'SignatureId'];
@@ -66,10 +70,10 @@
           if (item.eolAt != null || ['eol','lessThan4h','lessThan1h','expired'].includes(item.timeStatus)) return 'eol';
           if (['critical','destabilized'].includes(item.massStatus)) return 'mass';
           if (item !== e && !item.timeStatus && !item.massStatus) continue;
-          if (item === e || item.timeStatus) {
-            if (!['fresh','moreThan24h','lessThan24h'].includes(item.timeStatus)) return 'unknown';
-          }
-          if ((item === e || item.massStatus) && !['stable','moreThan50'].includes(item.massStatus)) return 'unknown';
+          // A blank state on the connection is Nexum's "nothing noted": stable and fresh.
+          if (item.timeStatus && !['fresh','moreThan24h','lessThan24h'].includes(item.timeStatus)) return 'unknown';
+          if (item.massStatus && !['stable','moreThan50'].includes(item.massStatus)) return 'unknown';
+          if (item === e && (item.timeStatus === undefined || item.massStatus === undefined)) return 'unknown';
         }
         if (z < 0 || !Number.isFinite(until) || born > at || !(born > 0) ||
             !Number.isFinite(e.massUsed) || e.massUsed < 0) return 'unknown';
@@ -101,7 +105,70 @@
     }
     return wa;
   }
-  const api = { LIMIT, parse, reason, candidate };
+  // A Nexum map backup as a Cat's Eye chain file ({kind: 'catseye-chain'}), for the Chain tab's
+  // Import. Systems are matched by EVE id alone (Nexum takes names from the SDE); stargate links,
+  // broken and expired holes and systems without an EVE id stay out. known(id): true for a
+  // system the app knows. lifeOf(code): the type's lifetime in hours, or 0.
+  // Returns {chain, skipped: {systems, links}}.
+  const SIG_KIND = { wormhole: 'wh', combat: 'combat', relic: 'relic', data: 'data', gas: 'gas', ore: 'ore' };
+  function toChain(text, known, lifeOf, now, max) {
+    check(typeof text === 'string' && text.length <= LIMIT);
+    const file = JSON.parse(text);
+    check(file && file.format === 'nexum-map' && (file.version === 1 || file.version === 2) &&
+      Array.isArray(file.systems) && Array.isArray(file.connections));
+    check(file.systems.length <= 500 && file.connections.length <= 2000);
+    const sigRows = Array.isArray(file.signatures) ? file.signatures.slice(0, 20000) : [];
+    const when = v => { const n = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(n) ? n : NaN; };
+    const byRow = new Map(), n = [], seen = new Set();
+    for (const r of file.systems) {
+      const id = r && r.eveSystemId;
+      if (!Number.isSafeInteger(id) || !known(id) || seen.has(id) || !(typeof r.id === 'string' || typeof r.id === 'number')) continue;
+      if (n.length >= (max || 300)) break;
+      seen.add(id); byRow.set(String(r.id), id);
+      const alias = typeof r.alias === 'string' ? r.alias.trim() : '';
+      n.push({ s: id, x: 0, y: 0, k: alias.slice(0, 24), h: r.isHome === true ? 1 : 0, lk: r.locked === true ? 1 : 0, t: now, u: now });
+    }
+    const sigOf = new Map();
+    for (const g of sigRows) if (g && (typeof g.id === 'string' || typeof g.id === 'number')) sigOf.set(String(g.id), g);
+    const SIG = /^[A-Z]{3}-\d{3}$/, l = [], pairs = new Map(), weak = w => !w || w === 'K162';
+    let dropped = 0;
+    file.connections.forEach((c, i) => {
+      const a = c && byRow.get(String(c.sourceId)), b = c && byRow.get(String(c.targetId));
+      const pair = a < b ? a + '-' + b : b + '-' + a;
+      if (!a || !b || a === b || (c.connectionType && c.connectionType !== 'standard') ||
+          c.broken === true || c.brokenAt != null || c.timeStatus === 'expired') { dropped++; return; }
+      const code = typeof c.type === 'string' && /^[A-Za-z]\d{3}$/.test(c.type.trim()) ? c.type.trim().toUpperCase() : '';
+      const life = code === 'K162' ? 48 : lifeOf(code);
+      const born = Math.min(now, when(c.createdAt) || now), set = when(c.lifetimeExpiresAt), eol = when(c.eolAt);
+      // as Nexum: an override, else a legacy EOL mark (4 h), else creation plus the type's lifetime
+      const end = Number.isFinite(set) ? set : Number.isFinite(eol) ? eol + 4 * HOUR : life ? born + life * HOUR : Infinity;
+      const left = end - now;
+      if (left <= 0) { dropped++; return; }
+      let e = 0, el = 0;
+      if (left <= HOUR || c.timeStatus === 'lessThan1h') { el = 2; e = Number.isFinite(end) && left <= HOUR ? end - HOUR : now; }
+      else if (left <= 4 * HOUR || ['eol', 'lessThan4h'].includes(c.timeStatus)) { el = 1; e = Number.isFinite(end) && left <= 4 * HOUR ? end - 4 * HOUR : now; }
+      const sig = side => { const g = sigOf.get(String(c[side + 'SignatureId'])); return g && SIG.test(g.sigId) ? g.sigId : ''; };
+      const link = { id: 'nx' + i.toString(36) + '-' + (now % 1e6).toString(36), a, b, w: code, ws: 'a',
+        // Nexum marks every new link "large" until told otherwise, so only the other sizes say something
+        z: c.size === 'small' ? 0 : c.size === 'medium' ? 1 : c.size === 'xl' ? 3 : -1,
+        m: c.massStatus === 'critical' ? 2 : c.massStatus === 'destabilized' ? 1 : 0, e, el,
+        t: born, u: now, sa: sig('source'), sb: sig('target'), by: 'hand', p: [] };
+      // the chain keeps one link per pair: a typed hole wins over a K162 or an untyped one
+      if (pairs.has(pair)) { const j = pairs.get(pair); if (weak(l[j].w) && !weak(code)) l[j] = link; dropped++; return; }
+      pairs.set(pair, l.length);
+      l.push(link);
+    });
+    const g = {};
+    for (const r of sigRows) {
+      const id = r && byRow.get(String(r.systemId));
+      if (!id || !SIG.test(r.sigId)) continue;
+      const list = g[id] = g[id] || [];
+      if (list.length < 120 && !list.some(x => x.i === r.sigId))
+        list.push({ i: r.sigId, k: SIG_KIND[r.sigType] || '', n: String(r.name || '').slice(0, 60), p: null, t: Math.min(now, when(r.createdAt) || now) });
+    }
+    return { chain: { kind: 'catseye-chain', v: 1, n, l, g }, skipped: { systems: file.systems.length - n.length, links: dropped } };
+  }
+  const api = { LIMIT, parse, reason, candidate, toChain };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WCNexum = api;
 })(typeof window !== 'undefined' ? window : globalThis);

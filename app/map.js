@@ -1000,7 +1000,9 @@
         (why ? t('nx.' + why) : t('upTo', sizeName(l.z)) + ' · ' + new Date(l.until).toISOString().slice(5, 16).replace('T', ' ') + ' UTC');
     }
     if (nxDraft) {
-      line(preview, new Date(nxDraft.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC');
+      line(preview, new Date(nxDraft.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC · ' +
+        t('nx.count', nxDraft.links.filter(function (l) { return !nx.reason(l, size, now); }).length, nxDraft.links.length));
+      line(preview, t('nx.chainHint')).className = 'note';
       nxDraft.links.forEach(function (l) {
         var label = document.createElement('label'), input = document.createElement('input');
         input.type = 'checkbox'; input.disabled = !!nx.reason(l, size, now);

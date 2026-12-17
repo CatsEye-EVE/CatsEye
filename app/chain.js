@@ -1614,17 +1614,36 @@
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
+  // a Nexum map backup comes in as a chain file: systems by EVE id, laid out here as a tree from its home
+  function fromNexum(s) {
+    if (!root.WCNexum || s.indexOf('nexum-map') < 0) return Promise.resolve(null);
+    return loadWh().then(function () {
+      var r = root.WCNexum.toChain(s, function (id) { return isJ(id) ? !!whById[id] : !!api.sysInfo(id); },
+        function (code) { var tp = whTypes[code]; return tp && tp.life ? tp.life : 0; }, now(), MAX_NODES);
+      var got = clean(r.chain);
+      if (!got) return null;
+      got.l.forEach(function (l) { var tp = whTypes[l.w]; if (l.z < 0 && tp && tp.jump) l.z = sizeOf(tp.jump); });
+      var h = got.n.filter(function (n) { return n.h; })[0], pos = layout(got.n, got.l, h ? h.s : got.n.length ? got.n[0].s : 0, built && portrait());
+      got.n.forEach(function (n) { if (pos[n.s]) { n.x = pos[n.s].x; n.y = pos[n.s].y; } });
+      if (!h && got.n.length) got.n[0].h = 1;
+      got.skipped = r.skipped;
+      return got;
+    });
+  }
   function importJson(file) {
     var t = api.t;
     file.text().then(function (s) {
-      var v = JSON.parse(s), got = v && v.kind === 'catseye-chain' ? clean(v) : null;
+      return fromNexum(s).then(function (nx) { return { s: s, nx: nx }; });
+    }).then(function (r) {
+      var v = r.nx ? null : JSON.parse(r.s), got = r.nx || (v && v.kind === 'catseye-chain' ? clean(v) : null);
       if (!got || !got.n.length) throw new Error('kind');
       if (ch.n.length && !root.confirm(t('ch.importAsk', got.n.length))) return;
       var had = ch.n.length;
       if (had) keepUndo(t('ch.import'));   // the chain it replaced can be taken back
       ch = got; sel = null; connectFrom = 0; multi = [];
       store(); render();
-      say(t('ch.imported', ch.n.length, ch.l.length), !!had);
+      say(t('ch.imported', ch.n.length, ch.l.length) + (got.skipped && (got.skipped.systems || got.skipped.links) ?
+        ' ' + t('ch.importSkip', got.skipped.systems, got.skipped.links) : ''), !!had);
     }).catch(function () { say(t('ch.importBad')); });
   }
 
