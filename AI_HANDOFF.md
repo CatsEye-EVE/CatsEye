@@ -272,3 +272,12 @@ Owner: Enso Mighty.
 - After, same run: average busy 2.1 % (end of run 2.7 % instead of 9.7 %), JS 0.9 %; wcmap:kf written 41 times, 24 MB in 20 min. With fight alerts on (feed keeps reading while hidden), 2 min visible then 3.5 min hidden: hidden busy 1.1 % → 0.4 %, wcmap:kf writes 138 → 12. Requests unchanged apart from /universe/names 57 → 53. Startup unchanged (48 files, 4.9 MB, 1.7 MB gzip; two long tasks at load).
 - tools/bump_version.py patch → 4.3.1, first entry in data/patches.json (seven languages). tests/esi-names.test.js (3). node --test 'tests/*.test.js' passes.
 - Not done, proposals: load i18n per language (app/i18n.js is the largest startup file, 268 KB gzip, all seven languages); load data/gates.js (172 KB gzip, loaded at start for the gate-camp layer) and mktview/chain/pvp* only when their view opens. Not checked: a real browser with GPU, live ESI/zKillboard, phones, the packaged desktop app, several tabs at once.
+
+### 2026-12-18 — Remaining guide pictures from past and made-up data (on main, no version bump)
+- Owner asked to redo the pictures the 4.2.3 refresh left out, using past data or made-up data. Pictures only: no app code, no version bump.
+- Market, heat, haul, book (ko/en) and assets/demo-market*.webp (7 languages, 4 frames, 2 s): daily market data from data/heat.json (Dec 2). Mobile Depot hub prices and order book reuse the numbers from the 4.0.2 pictures; other items use heat.json prices. Not live.
+- Kills (ko/en): Jita's zKillboard stats box with names and counts copied from the old picture and a made-up hour/day grid.
+- Draw (ko/en): an arrow and a circle drawn around Jita with the agents card open.
+- Assetlist and assetmap (ko/en): a made-up character DEMO (no real account). A fake SSO token and fake ESI answers for assets, wallet, transactions, one order and skills (Accounting and Broker Relations 5); total 2.86B over Jita, Amarr, Dodixie and Rens. Pages were served from the public address so the browser login counts as available.
+- Found while shooting, not fixed (app code): on the web at 1280 px with a character logged in, Market > My assets > Asset map switches to the map without refitting the top bar (fitBar runs only on bar changes and resize), so Settings, Help and the language menu sit off screen until the window is resized. Calling barSoon() when the view changes should fix it.
+- demo-market*.webp and demo-jump*.webp are not linked from any page or README.
