@@ -883,6 +883,14 @@
     try { navigator.clipboard.writeText(url).then(done, fallback); } catch (e) { fallback(); }
   }
   function applyShare(hash) {
+    // Preserve bookmarks to the former wiki menu buttons as FAQ row links.
+    var entry = /^#utab-field-([a-z0-9]+)$/.exec(hash);
+    if (utilOn && entry && window.WCFieldRef && window.WCFieldRef.hasTopic(entry[1])) {
+      setView('util'); window.WCUtil.go('field', entry[1]); return true;
+    }
+    if (utilOn && hash === '#utab-gank' && window.WCGank) {
+      setView('util'); window.WCUtil.go('gank'); return true;
+    }
     // #ds=<token> a d-scan, #lc=<token> a local list (app/util.js)
     var lk = utilOn && /^#(ds|lc)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
     if (lk) { setView('util'); window.WCUtil.openLink(lk.kind, lk.token); return true; }
@@ -6116,6 +6124,13 @@
     utilOn = true;
     if (tool === 'intel' || tool === 'pvp') { tool = 'measure'; save('tool', tool); }
     window.WCUtil.init({ t: t, lang: function () { return lang; }, nameLang: nl, num: num, load: load, save: save, loadScript: loadScript, nav: navLater,
+      fwAvailable: fwOn,
+      openFwMap: function () {
+        if (!fwOn()) return;
+        setView('map');
+        setFwView('occ');
+        setMode('fw');
+      },
       onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
       shareBase: pageBase, copyLink: copyLink, when: function (ms) { return when(new Date(ms).toISOString()); }, ago: agoText, canLocal: canRefresh, runLocal: intelRun, clearLocal: clearIntel,
       localBusy: function () { return intel.busy; },
@@ -6492,6 +6507,7 @@
   }
   function firstMode() { return MODES.filter(function (m) { return !uiOff.has('mode:' + m); })[0] || 'sov'; }
   function applyUi() {
+    if (window.WCFieldRef) window.WCFieldRef.syncFw();
     document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
     document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
     $('routeWhLabel').hidden = $('routeSize').hidden = uiOff.has('card:wh');

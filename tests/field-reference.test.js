@@ -25,27 +25,29 @@ function fixture(lang) {
   vm.runInNewContext(read('app/fieldref.js'),{window,document});
   const host=new Element('section'), opened=[], ref=window.WCFieldRef;
   const t=key=>translations[key][languages.indexOf(lang)];
-  ref.mount(host,{lang:()=>lang,t,openPage:(...args)=>opened.push(args)});
-  const [heading,intro,filters,path,empty,result]=host.firstElementChild.children;
-  const search=filters.firstElementChild;
-  const children=()=>result.children.flatMap(s=>s.children);
+  const searchHost=new Element('div');
+  ref.mount(host,{searchHost,lang:()=>lang,t,openPage:(...args)=>opened.push(args)});
+  const [heading,intro,empty,result]=host.firstElementChild.children;
+  const search=searchHost.firstElementChild.firstElementChild;
+  assert.equal(search.attrs['aria-label'],t('util.wikiSearch'));
+  const children=()=>result.children;
   const entries=()=>children().filter(e=>e.tag==='details');
-  const tables=()=>children().filter(e=>e.tag==='button');
-  return {heading,intro,path,empty,result,opened,entries,tables,ref,search:s=>{search.value=s;search.events.input();}};
+  const tables=()=>children().filter(e=>e.dataset.whTab);
+  return {heading,intro,empty,result,opened,entries,tables,ref,search:s=>{search.value=s;search.events.input();}};
 }
 
 test('wiki searches Korean and English terms together and restores an open article',()=>{
   const f=fixture('ko');
-  assert.equal(f.entries().length,20);
+  assert.equal(f.entries().length,24);
   f.search('프로브 d-scan 14.3'); assert.equal(f.entries().length,1);
   assert.match(f.entries()[0].querySelector('summary').textContent,/D-스캔/);
-  assert.ok(f.entries()[0].open);
-  f.ref.select('assets'); assert.equal(f.entries().length,1);
+  assert.equal(f.entries()[0].open,false);
+  f.ref.select('assets'); assert.equal(f.entries().length,24);
   f.search('not-a-topic'); assert.equal(f.entries().length,0); assert.equal(f.empty.hidden,false);
   f.search('점프클론'); assert.equal(f.entries().length,1);
   assert.match(f.entries()[0].querySelector('summary').textContent,/점프 클론/);
-  f.search(''); assert.equal(f.entries().length,1);
-  assert.match(f.entries()[0].querySelector('summary').textContent,/자산/);
+  f.search(''); assert.equal(f.entries().length,24);
+  assert.match(f.entries().find(e=>e.open).querySelector('summary').textContent,/자산/);
   assert.equal(f.ref.current(),'assets');
 });
 
@@ -69,38 +71,21 @@ test('keeps non-Korean/English fallback explicit and can open an existing tool l
   assert.deepEqual(f.opened,[['dscan',undefined]]);
 });
 
-test('all seven trees have 24 unique linked articles and four interactive wormhole pages',()=>{
+test('one FAQ, stable direct links, four separate wormhole tables in all seven languages',()=>{
   for (const lang of languages) {
-    const f=fixture(lang), groups=f.ref.menu();
-    const expected={
-      wh:['st','list','fx','jump','k162','polar'],
-      safety:['security','crimewatch','logoff'],
-      travel:['travel','clones','fatigue'],
-      scan:['scanning','overview'],
-      pve:['abyss','missions'],
-      stations:['assets','tether'],
-      faq:['rescue','sleepers','pinpoint','cloak','perch','dock'],
-      combat:['fw'],
-      industry:['fees','courier','planetary']
-    };
-    assert.deepEqual(Array.from(groups,g=>g.id),Object.keys(expected));
-    for(const group of groups) assert.deepEqual(Array.from(group.items,i=>i.id||i.tab),expected[group.id]);
-    assert.deepEqual(Array.from(groups.filter(g=>g.external),g=>g.id),['combat','industry']);
-    const items=Array.from(groups).flatMap(g=>g.items);
-    assert.ok(items.every(i=>i.title && i.title.trim()));
-    const ids=items.filter(i=>i.id).map(i=>i.id);
-    assert.equal(ids.length,24);
-    assert.equal(new Set(ids).size,24);
-    assert.deepEqual(items.filter(i=>i.tab).map(i=>i.tab),['st','list','fx','jump']);
-    assert.equal(f.tables().length,4);
-    for (const id of ids) {
+    const f=fixture(lang);
+    assert.deepEqual(Array.from(f.ref.tables(),t=>t.tab),['st','list','fx','jump']);
+    assert.equal(f.tables().length,0);
+    assert.equal(f.entries().length,24);
+    const ids=new Set(f.entries().map(e=>e.dataset.article));
+    assert.equal(ids.size,24);
+    for(const id of ids) {
       f.ref.select(id);
-      assert.equal(f.entries().length,1,id);
-      const entry=f.entries()[0];
-      assert.equal(entry.dataset.article,id);
-      assert.equal(entry.open,true);
-      assert.match(entry.querySelector('a').href,/^https:/);
-      assert.equal(entry.querySelector('div').lang,lang==='ko'?'ko':'en');
+      const open=f.entries().filter(e=>e.open);
+      assert.equal(open.length,1);
+      assert.equal(open[0].dataset.article,id);
+      assert.match(open[0].querySelector('a').href,/^https:/);
+      assert.equal(open[0].querySelector('div').lang,lang==='ko'?'ko':'en');
     }
   }
 });
@@ -117,34 +102,26 @@ test('the wiki index sends an exact wormhole code to the original interactive ty
   f.search('웜홀 갇혔'); assert.equal(f.entries()[0].dataset.article,'rescue');
 });
 
-test('the question tree and topical links lead to the same article',()=>{
+test('cross-links between FAQ answers preserve the destination ID',()=>{
   const f=fixture('ko');
-  assert.equal(f.ref.menu().find(g=>g.id==='faq').title,'자주 묻는 질문');
+  assert.equal(f.heading.textContent,'자주 묻는 질문');
   f.ref.select('k162');
-  const related=f.entries()[0].children.at(-1).children.at(-1);
+  const related=f.entries().find(e=>e.open).children.at(-1).children.at(-1);
   related.querySelector('button').events.click();
   assert.deepEqual(f.opened,[['field','rescue']]);
   assert.equal(translations['util.gank'][0],'퍽치기 위험도 계산기');
   assert.equal(translations['util.field'][0],'EVE 위키');
 });
 
-test('combat and industry own their articles without hiding them from global search',()=>{
+test('search finds former standalone topics, calculator and bilingual questions',()=>{
   const f=fixture('ko');
-  assert.ok(f.entries().every(e=>!['fw','fees','courier','planetary'].includes(e.dataset.article)));
-  for (const [q,id,group] of [
-    ['팩션 워페어','fw','전투·인텔'],
-    ['마켓 수수료','fees','산업'],
-    ['운송 계약','courier','산업'],
-    ['PI 라우팅','planetary','산업']
-  ]) {
+  for(const [q,id] of [['팩션 워페어','fw'],['마켓 수수료','fees'],['운송 계약','courier'],['PI 라우팅','planetary'],['accepting a courier contract','courier']]){
     f.search(q);
-    const hit=f.result.children.find(s=>s.children.some(e=>e.dataset.article===id));
-    assert.equal(hit.querySelector('h4').textContent,'유틸리티 / '+group);
-    f.ref.select(id);
-    assert.equal(f.heading.textContent,group);
-    assert.equal(f.path.querySelector('h3').textContent,'유틸리티 / '+group);
-    assert.equal(f.ref.current(),id);
+    assert.ok(f.entries().some(e=>e.dataset.article===id),q);
   }
+  f.search('퍽치기');
+  f.result.children.find(e=>e.dataset.tool==='gank').events.click();
+  assert.deepEqual(f.opened,[['gank']]);
 });
 
 test('clear from global search restores the original FAQ article, not a second copy',()=>{
@@ -154,7 +131,7 @@ test('clear from global search restores the original FAQ article, not a second c
   assert.equal(f.ref.current(),'');
   assert.ok(f.entries().some(e=>e.dataset.article==='courier'));
   f.search('');
-  assert.deepEqual(f.entries().map(e=>e.dataset.article),['rescue']);
+  assert.deepEqual(f.entries().filter(e=>e.open).map(e=>e.dataset.article),['rescue']);
   assert.equal(f.ref.current(),'rescue');
-  assert.equal(f.path.querySelector('h3').textContent,'자주 묻는 질문');
+  assert.equal(f.entries().length,24);
 });

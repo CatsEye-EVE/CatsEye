@@ -251,31 +251,42 @@
       'Test with an empty hold. A slow ship can still be probed at the destination.'
     ]]);
   related.k162=['wh:list']; related.polar=['wh:jump']; related.rescue=['wh:st']; related.cloak=['dscan'];
-  // Short labels for the rail. Korean and English keep fuller questions as article headings.
+  // Localized search terms and short labels for related questions.
   // Cross-links keep situational answers findable without duplicating them.
   var faqLinks={k162:['rescue','sleepers'], polar:['rescue'], scanning:['pinpoint','sleepers'], travel:['cloak','perch','dock'], tether:['dock']};
   var localTitles = {
-    ko:['성계 시큐리티','세이프티·타이머','어비셜 티어·날씨','디스캔·프로브','워프·버블·북마크','자산 안전','안전 로그오프','오버뷰 필터','점프 클론','점프 피로도','미션 평판','팩션 워페어·LP','테더링','마켓 수수료','운송 계약','행성 개발·세금','K162·수명·질량','분극화·왕복 제한','웜홀에 갇혔을 때','유물·데이터와 슬리퍼','스캔이 99%에 멈출 때','점프 클록·널리파이어','관측 핑·드래그 버블','도킹·언독 북마크'],
-    en:['System security','Safety & timers','Abyss tiers & weather','D-scan & probes','Warp & bubbles','Asset safety','Safe logoff','Overview filters','Jump clones','Jump fatigue','Mission standings','Faction warfare & LP','Tethering','Market fees','Courier contracts','Planetary industry & taxes','K162, life & mass','Polarization','Stranded in a wormhole','Relic, data & Sleepers','Stuck at 99%','Gate cloak & nullifiers','Gate pings & drag bubbles','Dock & undock bookmarks'],
-    ru:['Безопасность систем','Предохранитель и таймеры','Бездны · уровни и эффекты','D-скан и зонды','Варп, пузыри и закладки','Сохранность активов','Безопасный выход','Фильтры обзора','Прыжковые клоны','Усталость от прыжков','Задания и отношения','Войны фракций и LP','Привязка','Комиссии рынка','Курьерские контракты','Планетарное производство и налоги','K162, срок и масса','Поляризация','Застрял в ВХ','Спящие на объектах','Сканирование на 99%','Маскировка и стабилизаторы нуль-поля','Закладки у врат и пузыри','Закладки входа и выхода'],
-    ja:['星系セキュリティ','セーフティとタイマー','アビサル · ティアと天候','Dスキャンとプローブ','ワープ・バブル・ブックマーク','資産保護','安全なログオフ','オーバービューの絞り込み','ジャンプクローン','ジャンプ疲労','ミッションとスタンディング','勢力戦争とLP','テザリング','取引手数料','輸送契約','惑星開発と税金','K162・寿命・質量','分極化','ワームホールで遭難したら','遺物・データとスリーパー','スキャンが99%で止まる','ゲートクロークと無効化','ゲート偵察とバブル','入出港ブックマーク'],
-    de:['Systemsicherheit','Sicherheit und Timer','Abyss · Stufen und Wetter','D-Scan und Sonden','Warp, Bubbles und Lesezeichen','Asset Safety','Sicher ausloggen','Übersichtsfilter','Sprungklone','Sprungermüdung','Missionen und Ansehen','Fraktionskrieg und LP','Tethering','Marktgebühren','Kurierverträge','Planetenindustrie und Steuern','K162, Dauer und Masse','Polarisation','Im Wurmloch gestrandet','Relikt-, Datengebiete und Sleeper','Scan bleibt bei 99 %','Sprungtarnung und Nullifier','Gate-Pings und Drag-Bubbles','Lesezeichen zum An- und Abdocken'],
-    es:['Seguridad del sistema','Seguridad y temporizadores','Abismo · niveles y clima','Escáner y sondas','Warp, burbujas y marcadores','Seguridad de activos','Cierre de sesión seguro','Filtros de vista general','Clones de salto','Fatiga de salto','Reputación y misiones','Guerra de facciones y LP','Anclaje protector','Comisiones del mercado','Contratos de transporte','Industria planetaria e impuestos','K162, duración y masa','Polarización','Atrapado en un agujero de gusano','Reliquias, datos y Sleepers','Escaneo al 99 %','Camuflaje de salto y anuladores','Puntos de observación y burbujas','Marcadores de atraque y salida'],
-    fr:['Sécurité des systèmes','Sécurité et minuteurs','Abysses · niveaux et météo','D-scan et sondes','Warp, bulles et signets','Sécurité des biens','Déconnexion sécurisée','Filtres de la vue d’ensemble','Clones de saut','Fatigue de saut','Missions et réputation','Guerre de factions et LP','Amarrage','Frais de marché','Contrats de transport','Industrie planétaire et taxes','K162, durée et masse','Polarisation','Bloqué dans un trou de ver','Reliques, données et Sleepers','Scan bloqué à 99 %','Camouflage de saut et neutraliseurs','Points de guet et bulles','Signets d’entrée et de sortie']
+    ko:['성계 시큐리티','세이프티·타이머','어비셜 티어·날씨','디스캔·프로브','워프·버블·북마크','자산 안전','안전 로그오프','오버뷰 필터','점프 클론','점프 피로도','미션 평판','팩션 워페어 입문','테더링','마켓 수수료','운송 계약','행성 개발·세금','K162·수명·질량','분극화·왕복 제한','웜홀에 갇혔을 때','유물·데이터와 슬리퍼','스캔이 99%에 멈출 때','점프 클록·널리파이어','관측 핑·드래그 버블','도킹·언독 북마크'],
+    en:['System security','Safety & timers','Abyss tiers & weather','D-scan & probes','Warp & bubbles','Asset safety','Safe logoff','Overview filters','Jump clones','Jump fatigue','Mission standings','Getting started with Faction Warfare','Tethering','Market fees','Courier contracts','Planetary industry & taxes','K162, life & mass','Polarization','Stranded in a wormhole','Relic, data & Sleepers','Stuck at 99%','Gate cloak & nullifiers','Gate pings & drag bubbles','Dock & undock bookmarks'],
+    ru:['Безопасность систем','Предохранитель и таймеры','Бездны · уровни и эффекты','D-скан и зонды','Варп, пузыри и закладки','Сохранность активов','Безопасный выход','Фильтры обзора','Прыжковые клоны','Усталость от прыжков','Задания и отношения','Введение во фракционные войны','Привязка','Комиссии рынка','Курьерские контракты','Планетарное производство и налоги','K162, срок и масса','Поляризация','Застрял в ВХ','Спящие на объектах','Сканирование на 99%','Маскировка и стабилизаторы нуль-поля','Закладки у врат и пузыри','Закладки входа и выхода'],
+    ja:['星系セキュリティ','セーフティとタイマー','アビサル · ティアと天候','Dスキャンとプローブ','ワープ・バブル・ブックマーク','資産保護','安全なログオフ','オーバービューの絞り込み','ジャンプクローン','ジャンプ疲労','ミッションとスタンディング','国家間戦争入門','テザリング','取引手数料','輸送契約','惑星開発と税金','K162・寿命・質量','分極化','ワームホールで遭難したら','遺物・データとスリーパー','スキャンが99%で止まる','ゲートクロークと無効化','ゲート偵察とバブル','入出港ブックマーク'],
+    de:['Systemsicherheit','Sicherheit und Timer','Abyss · Stufen und Wetter','D-Scan und Sonden','Warp, Bubbles und Lesezeichen','Asset Safety','Sicher ausloggen','Übersichtsfilter','Sprungklone','Sprungermüdung','Missionen und Ansehen','Einstieg in den Fraktionskrieg','Tethering','Marktgebühren','Kurierverträge','Planetenindustrie und Steuern','K162, Dauer und Masse','Polarisation','Im Wurmloch gestrandet','Relikt-, Datengebiete und Sleeper','Scan bleibt bei 99 %','Sprungtarnung und Nullifier','Gate-Pings und Drag-Bubbles','Lesezeichen zum An- und Abdocken'],
+    es:['Seguridad del sistema','Seguridad y temporizadores','Abismo · niveles y clima','Escáner y sondas','Warp, burbujas y marcadores','Seguridad de activos','Cierre de sesión seguro','Filtros de vista general','Clones de salto','Fatiga de salto','Reputación y misiones','Introducción a la guerra de facciones','Anclaje protector','Comisiones del mercado','Contratos de transporte','Industria planetaria e impuestos','K162, duración y masa','Polarización','Atrapado en un agujero de gusano','Reliquias, datos y Sleepers','Escaneo al 99 %','Camuflaje de salto y anuladores','Puntos de observación y burbujas','Marcadores de atraque y salida'],
+    fr:['Sécurité des systèmes','Sécurité et minuteurs','Abysses · niveaux et météo','D-scan et sondes','Warp, bulles et signets','Sécurité des biens','Déconnexion sécurisée','Filtres de la vue d’ensemble','Clones de saut','Fatigue de saut','Missions et réputation','Introduction à la guerre de factions','Amarrage','Frais de marché','Contrats de transport','Industrie planétaire et taxes','K162, durée et masse','Polarisation','Bloqué dans un trou de ver','Reliques, données et Sleepers','Scan bloqué à 99 %','Camouflage de saut et neutraliseurs','Points de guet et bulles','Signets d’entrée et de sortie']
   };
-  // Combat and industry own their reference leaves; the wiki searches those articles too.
-  var externalGroups = ['combat','industry'];
-  var wikiGroups = ['wh','safety','travel','scan','pve','stations','faq'];
-  var groups = wikiGroups.concat(externalGroups);
-  var host, api, query, result, intro, empty, selected='', sectionName, home;
-  function categoryLabels(lang) {
-    var names={all:(labels[lang]||labels.en).index};
-    groups.forEach(function(key){names[key]=api.t('util.'+key);});
-    return names;
+  // Stable topic IDs link to individual rows of one searchable FAQ.
+  var questions={
+    security:['성계 시큐리티에 따라 어떤 위험이 달라지나요?', 'How does system security affect my safety?'],
+    crimewatch:['세이프티와 타이머는 언제 공격을 막나요?', 'When do safety settings and timers restrict my actions?'],
+    abyss:['어비셜에 들어가기 전 티어와 날씨는 어떻게 확인하나요?', 'Which Abyss tier and weather should I check before entering?'],
+    scanning:['D-스캔과 프로브는 언제 쓰나요?', 'When should I use D-scan or probes?'],
+    travel:['워프할 때 버블을 어떻게 피하나요?', 'How do I avoid bubbles when warping?'],
+    assets:['구조물을 잃으면 자산은 어디서 찾나요?', 'How do I recover assets after losing a structure?'],
+    logoff:['안전 로그오프는 언제 가능한가요?', 'When can I log off safely?'],
+    overview:['오버뷰에 함선이나 프로브가 안 보이면 어떻게 하나요?', 'Why are ships or probes missing from my overview?'],
+    clones:['점프 클론으로 이동하면 임플란트는 어떻게 되나요?', 'What happens to my implants when I jump clones?'],
+    fatigue:['점프 피로도와 재사용 대기시간은 어떻게 다른가요?', 'How does jump fatigue differ from the cooldown?'],
+    missions:['미션을 거절하면 평판이 떨어지나요?', 'When does declining a mission cost standings?'],
+    fw:['팩션 워페어 입문 · 전장과 플렉스는 어떻게 고르나요?', 'Getting started with Faction Warfare · How do I choose a warzone and complex?'],
+    tether:['구조물에서 테더링이 안 되는 이유는 뭔가요?', 'Why won’t a structure tether my ship?'],
+    fees:['마켓 수수료는 주문과 수정 때 어떻게 붙나요?', 'Which market fees apply when I place or change an order?'],
+    courier:['운송 계약 수락 전에 무엇을 확인하나요?', 'What should I check before accepting a courier contract?'],
+    planetary:['행성 개발에서 경로와 세금은 어떻게 확인하나요?', 'How do I check planetary routes and taxes?']
+  };
+  function question(id,row,lang,label) {
+    if (lang!=='ko' && lang!=='en') return label;
+    return questions[id] ? questions[id][lang==='ko'?0:1] : row[0];
   }
-  function pathLabel(group, names) {
-    return externalGroups.indexOf(group)>=0 ? api.t('view.util')+' / '+names[group] : names[group];
-  }
+  var host, api, query, result, intro, empty, selected='';
   // The table links open the existing interactive module, not a duplicate of its data.
   function tables() {
     if (!root.WCWhRef) return [];
@@ -286,16 +297,9 @@
       return {tab:key,title:api.t('wr.tab.'+key),aliases:aliases[key]};
     });
   }
-  function menu() {
-    var lang=api.lang(), names=categoryLabels(lang), titles=localTitles[lang] || localTitles.en;
-    return groups.map(function(group){
-      var items=group==='wh'?tables():[];
-      topics.forEach(function(t,i){ if(t[1]===group) items.push({id:t[0],title:titles[i]}); });
-      return {id:group,title:names[group],items:items,external:externalGroups.indexOf(group)>=0};
-    });
-  }
+  function hasTopic(id) { return Object.hasOwn(articles.en,id); }
   function select(id) {
-    selected=articles.en[id]?id:'';
+    selected=hasTopic(id)?id:'';
     query.value='';
     render();
     if (api.scrollTop) api.scrollTop();
@@ -323,23 +327,17 @@
     if (!host) return;
     var lang = api.lang(), L = labels[lang] || labels.en, data = articles[lang] || articles.en, count = 0;
     var terms = norm(query.value.trim()).split(/\s+/).filter(Boolean);
-    var names=categoryLabels(lang), matches={}, active=current();
-    var titles=localTitles[lang] || localTitles.en;
-    home.hidden=!active;
-    // The index explains search; an open article only needs the language note, if any.
-    intro.hidden=!!active && !!articles[lang];
-    intro.textContent=active ? L.fallback+'.' : L.intro+(articles[lang]?'':' '+L.fallback+'.');
-    query.placeholder=active?api.t('util.searchWiki'):L.placeholder;
-    var topic=active && topics.find(function(t){return t[0]===active;});
-    var owned=topic && externalGroups.indexOf(topic[1])>=0;
-    host.querySelector('h2').textContent=owned ? names[topic[1]] : api.t('util.field');
-    sectionName.textContent=terms.length ? api.t('util.searchWiki') : names.all;
+    var active=current(), titles=localTitles[lang] || localTitles.en;
+    intro.hidden=!!articles[lang];
+    intro.textContent=articles[lang]?'':L.fallback+'.';
+    query.placeholder=api.t('util.wikiSearch');
+    host.querySelector('h2').textContent=api.t('util.faq');
     result.replaceChildren();
     function match(group, text) {
-      var hay=norm([names[group],group==='wh'?'wh wormhole 웜홀':'',text].join(' '));
+      var hay=norm([api.t('util.'+group),group==='wh'?'wh wormhole 웜홀':'',text].join(' '));
       return terms.every(function(term){return hay.includes(term);});
     }
-    if (!active) tables().forEach(function(link){
+    if (terms.length) tables().forEach(function(link){
       var code=query.value.trim().toUpperCase();
       var exactCode=link.tab==='list' && Object.hasOwn(root.WCWhRef.SRC,code);
       if (!exactCode && !match('wh',link.title+' '+link.aliases)) return;
@@ -348,21 +346,33 @@
       b.addEventListener('click',function(){
         api.openPage('wh',link.tab,exactCode?code:'');
       });
-      (matches.wh || (matches.wh=[])).push(b);
+      result.appendChild(b);
       count++;
     });
+    if (terms.length && match('industry',api.t('util.gank')+' '+api.t('util.transport')+' gank hauling 퍽치기')) {
+      var calc=node('button','field-table-link',api.t('util.gank'));
+      calc.type='button'; calc.dataset.tool='gank';
+      calc.addEventListener('click',function(){api.openPage('gank');});
+      result.appendChild(calc); count++;
+    }
     topics.forEach(function (t,i) {
-      var id=t[0], row=data[id], title=articles[lang]?row[0]:titles[i];
-      if (active && active!==id) return;
-      if (!active && !terms.length && externalGroups.indexOf(t[1])>=0) return;
-      if (!match(t[1],[t[2],titles[i]].concat(row, articles.en[id], articles.ko[id]).flat().join(' '))) return;
+      var id=t[0], row=data[id], title=question(id,row,lang,titles[i]);
+      var words=[title,t[2],titles[i],localTitles.ko[i],localTitles.en[i],id==='courier'?api.t('util.transport'):''];
+      if (questions[id]) words.push.apply(words,questions[id]);
+      if (!match(t[1],words.concat(articles.en[id],articles.ko[id]).flat().join(' '))) return;
       count++;
-      if (active) sectionName.textContent=pathLabel(t[1],names);
       var detail=node('details','field-entry'), summary=node('summary','field-title',title);
       detail.name='field-reference'; detail.open=active===id; detail.dataset.article=id;
+      detail.id='utab-field-'+id;
+      detail.addEventListener('toggle',function(){
+        if (!detail.isConnected || query.value.trim()) return;
+        if (detail.open) selected=id;
+        else if (selected===id) selected='';
+      });
       var body=node('div','field-body'), list=node('ul');
       var originalLang=lang==='ko'?'ko':'en';
       body.lang=originalLang;
+      if (!articles[lang]) body.appendChild(node('strong','field-question',question(id,row,'en',titles[i])));
       body.appendChild(node('p','field-answer',row[1]));
       row[2].forEach(function (p){list.appendChild(node('li','',p));}); body.appendChild(list);
       if (id==='abyss') { var table=tierTable(L); table.lang=labels[lang]?lang:'en'; body.appendChild(table); }
@@ -381,39 +391,39 @@
       }
       if (faqLinks[id]) {
         var linksToFAQ=node('div','field-related');
-        linksToFAQ.appendChild(node('strong','',names.faq+': '));
+        linksToFAQ.appendChild(node('strong','',api.t('util.faq')+': '));
         faqLinks[id].forEach(function(key){
           var b=node('button','mbtn',titles[topics.findIndex(function(t){return t[0]===key;})]);
-          b.type='button'; b.addEventListener('click',function(){api.openPage('field',key);});
+          b.type='button'; b.dataset.faq=key; b.addEventListener('click',function(){api.openPage('field',key);});
           linksToFAQ.appendChild(b);
         });
         footer.appendChild(linksToFAQ);
       }
       footer.lang=labels[lang]?lang:'en';
-      detail.append(summary,body,footer);
-      (matches[t[1]] || (matches[t[1]]=[])).push(detail);
-    });
-    groups.forEach(function(g){
-      if (!matches[g]) return;
-      var group=node('section','field-section');
-      if (!active) {
-        var head=node('h4','field-group-title',pathLabel(g,names));
-        head.id='field-group-'+g; group.setAttribute('aria-labelledby',head.id); group.appendChild(head);
+      detail.appendChild(summary);
+      if (id==='fw' && api.openFwMap) {
+        var cta=node('button','mbtn field-fw',api.t('util.fwMap'));
+        cta.type='button'; cta.addEventListener('click',api.openFwMap);
+        var hint=node('p','note field-fw-hint',api.t('util.fwHidden'));
+        detail.append(cta,hint);
       }
-      matches[g].forEach(function(el){ group.appendChild(el); });
-      result.appendChild(group);
+      detail.append(body,footer);
+      result.appendChild(detail);
     });
+    syncFw();
     empty.hidden=!!count;
-    if (count===1 && terms.length) {
-      var detail=result.querySelector('details');
-      if(detail) detail.open=true;
-    }
+  }
+  function syncFw() {
+    if (!api || !api.fwAvailable) return;
+    var btn=result.querySelector('.field-fw');
+    if (!btn) return;
+    btn.disabled=!api.fwAvailable();
+    result.querySelector('.field-fw-hint').hidden=!btn.disabled;
   }
   function setLang() {
     if (!host) return;
     var l=api.lang(), L=labels[l] || labels.en;
-    home.textContent='‹ '+api.t('util.field');
-    query.setAttribute('aria-label',api.t('util.searchWiki'));
+    query.setAttribute('aria-label',api.t('util.wikiSearch'));
     empty.textContent=L.empty;
     render();
   }
@@ -422,16 +432,14 @@
     var card=node('div','card util-own field-guide'), filters=node('div','field-filters');
     intro=node('p','note field-intro');
     query=node('input'); query.type='search'; query.autocomplete='off'; query.spellcheck=false;
-    sectionName=node('h3','field-section-name');
-    home=node('button','mbtn field-home'); home.type='button';
-    home.addEventListener('click',function(){api.openPage('field','');});
     result=node('div','field-results'); empty=node('p','note field-empty'); empty.setAttribute('role','status');
     filters.append(query);
-    var path=node('div','field-path'); path.append(home,sectionName);
-    card.append(node('h2','util-h'),intro,filters,path,empty,result);
+    api.searchHost.appendChild(filters);
+    card.append(node('h2','util-h'),intro,empty,result);
     el.appendChild(card);
-    query.addEventListener('input',function(){render(); if(api.onSearch) api.onSearch();});
+    query.addEventListener('input',function(){render(); if(api.onSearch) api.onSearch(!!query.value.trim());});
     setLang();
   }
-  root.WCFieldRef = {mount:mount,setLang:setLang,menu:menu,select:select,current:current};
+  function clearSearch() { query.value=''; render(); }
+  root.WCFieldRef = {hasTopic:hasTopic,syncFw:syncFw,clearSearch:clearSearch,mount:mount,setLang:setLang,tables:tables,select:select,current:current};
 })(typeof window === 'undefined' ? module.exports : window);

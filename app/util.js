@@ -471,7 +471,7 @@
 
   function build() {
     var el = $('util'), t = api.t;
-    el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-main" id="utilMain">' +
+    el.innerHTML = '<aside class="util-rail"><h2 id="utilMenuTitle"></h2><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div id="utilTrail"></div><div class="util-main" id="utilMain">' +
       '<section class="util-page" data-page="dscan"><div class="card util-own"><h2 class="util-h" id="dsH"></h2><div class="ds-wrap"><div class="ds-inp">' +
       '<textarea id="dsIn" aria-describedby="dsPrivacy dsStatus" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
       '<label class="check"><input id="dsAuto" type="checkbox"><span id="dsAutoLabel"></span></label>' +
@@ -479,7 +479,7 @@
       '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
       '<div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div></div></section>' +
-      '<section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div>';
+      '<section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
@@ -508,13 +508,25 @@
     if (root.WCWhRef && wr) root.WCWhRef.mount(wr,api,root.WCFieldRef ? function(){
       if (page==='wh') { $('utilMain').scrollTop=0; syncNav(); }
     } : null);
+    if (root.WCWhRef && root.WCFieldRef) {
+      var back=document.createElement('button');
+      back.type='button'; back.id='utilWhBack'; back.className='mbtn';
+      back.setAttribute('aria-controls','utilNav');
+      back.addEventListener('click',function(){
+        var summary=$('utab-wh');
+        $('utilMenuToggle').setAttribute('aria-expanded','true');
+        summary.parentElement.open=true;
+        summary.focus({preventScroll:true});
+        summary.scrollIntoView({block:'start',inline:'nearest'});
+      });
+      wr.prepend(back);
+    }
     var field = el.querySelector('.util-page[data-page="field"]');
-    if (root.WCFieldRef && field) root.WCFieldRef.mount(field, {t:api.t, lang:api.lang, openPage:go, onSearch:syncNav, scrollTop:function(){ $('utilMain').scrollTop=0; }});
+    if (root.WCFieldRef && field) root.WCFieldRef.mount(field, {t:api.t, lang:api.lang, openPage:go, fwAvailable:api.fwAvailable, openFwMap:api.openFwMap, searchHost:$('utilSearch'), onSearch:searchWiki, scrollTop:function(){ $('utilMain').scrollTop=0; }});
     built = true;
     setLang();
   }
-  // One disclosure tree on both desktop and touch. The wiki index and its search
-  // results share the same article keys and live wormhole pages as the rail.
+  // One menu on desktop and touch. Short articles share one FAQ entry.
   function navMarkup() {
     var t=api.t, nav=$('utilNav'), expanded={};
     nav.querySelectorAll('[data-group]').forEach(function(d){expanded[d.dataset.group]=d.open;});
@@ -529,28 +541,20 @@
         esc(title)+'<small>'+items.length+'</small></summary><div class="util-children">'+items.join('')+'</div></details>';
     }
     function tool(p) { return button(p,t('util.'+p),p,''); }
-    function article(item) {
-      return item.tab ? button('wh',item.title,'wh-'+item.tab,' data-wh-tab="'+item.tab+'"') :
-        button('field',item.title,'field-'+item.id,' data-topic="'+item.id+'"');
-    }
-    var catalog=root.WCFieldRef ? root.WCFieldRef.menu() : [];
-    function tools(key,items) {
-      var group=catalog.find(function(g){return g.external && g.id===key;});
-      return branch(key,t('util.'+key),items.map(tool).concat(group ? group.items.map(article) : []));
-    }
-    var html=tools('combat',['dscan','pvp','gank'])+tools('industry',['pi']);
+    var html=branch('combat',t('util.combat'),[tool('dscan'),tool('pvp')])+
+      branch('industry',t('util.industry'),[tool('pi'),branch('transport',t('util.transport'),[tool('gank')])]);
     if (root.WCFieldRef) {
-      html+='<section class="util-wiki" aria-labelledby="utab-field">'+button('field',t('util.field'),'field',' data-topic=""');
-      html+=catalog.filter(function(group){return !group.external;}).map(function(group){
-        return branch(group.id,group.title,group.items.map(article));
-      }).join('')+'</section>';
+      html+='<section class="util-wiki" aria-labelledby="utilWikiTitle"><h3 id="utilWikiTitle">'+esc(t('util.field'))+'</h3>';
+      if (root.WCWhRef) html+=branch('wh',t('util.wh'),root.WCFieldRef.tables().map(function(item){
+        return button('wh',item.title,'wh-'+item.tab,' data-wh-tab="'+item.tab+'"');
+      }));
+      html+=button('field',t('util.faq'),'field',' data-topic=""')+'</section>';
     } else if(root.WCWhRef) html+=tool('wh');
     nav.setAttribute('aria-label',t('view.util'));
     nav.innerHTML=html;
   }
   function syncNav() {
     var id=page;
-    if (page==='field' && root.WCFieldRef.current()) id+='-'+root.WCFieldRef.current();
     if (page==='wh' && root.WCFieldRef) id+='-'+root.WCWhRef.tabKey();
     var active=$('utab-'+id);
     $('utilNav').querySelectorAll('[data-upage]').forEach(function(b) {
@@ -558,11 +562,37 @@
       if (b===active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
     });
     if (!active) return;
-    var group=active.closest('details');
-    if (group) group.open=true;
-    $('utilMenuToggle').textContent=api.t('util.menu')+'  /  '+active.textContent;
+    var group=active.closest('details'), path=[active.textContent];
+    while (group) {
+      group.open=true;
+      path.unshift(group.querySelector('summary').firstChild.textContent);
+      group=group.parentElement.closest('details');
+    }
+    if (active.closest('.util-wiki')) path.unshift(api.t('util.field'));
+    $('utilTrail').textContent=path.join('  ›  ');
     var panel=$('upage-'+page);
     if (panel) panel.setAttribute('aria-labelledby',active.id);
+  }
+  // Keep the active tool mounted while the shared wiki search shows results.
+  var returnPage=null;
+  function searchWiki(hasText) {
+    if (hasText) {
+      if (returnPage===null) returnPage=page;
+      go('field',null,null,true);
+    } else {
+      var target=returnPage || page;
+      returnPage=null;
+      go(target,null,null,true);
+    }
+    $('utilMain').scrollTop=0;
+    if (!hasText && page==='field') revealQuestion(false);
+  }
+  function revealQuestion(focus) {
+    var row=$('upage-field').querySelector('details[open] > summary');
+    if (row) {
+      if (focus) row.focus({preventScroll:true});
+      row.scrollIntoView({block:'nearest'});
+    }
   }
   function closeMenu() {
     var toggle=$('utilMenuToggle');
@@ -571,13 +601,18 @@
       if ($('utilNav').contains(document.activeElement)) toggle.focus({preventScroll:true});
     }
   }
-  function go(p, leaf, code) {
+  function go(p, leaf, code, searching) {
+    if (!searching && returnPage!==null) {
+      root.WCFieldRef.clearSearch();
+      returnPage=null;
+    }
     if (p==='intel') p='dscan'; // saved local-intel pages and older links
     var oldPage = page;
     page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : 'dscan';
-    api.save('utilPage', page);
+    if (!searching) api.save('utilPage', page);
     closeMenu();
     if (page==='field' && leaf!=null) root.WCFieldRef.select(leaf);
+    if (page==='field') root.WCFieldRef.syncFw();
     if (page==='wh' && leaf) root.WCWhRef.open(leaf,null,code);
     if (oldPage !== page) $('utilMain').scrollTop = 0;
     document.querySelectorAll('#util .util-page').forEach(function (s) {
@@ -586,7 +621,8 @@
       s.setAttribute('role','region');
     });
     syncNav();
-    if (page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
+    if (page==='field' && leaf) revealQuestion(true);
+    if (!searching && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
     if (page === 'pi' && root.WCPI) root.WCPI.show();
     if (page === 'gank' && root.WCGank) root.WCGank.show();
     if (page === 'wh' && root.WCWhRef) root.WCWhRef.show();
@@ -606,6 +642,9 @@
     if (!built) return;
     var t = api.t;
     navMarkup();
+    $('utilMenuTitle').textContent=$('utilMenuToggle').textContent=t('util.menu');
+    $('utilSearch').setAttribute('aria-label',t('util.wikiSearch'));
+    if ($('utilWhBack')) $('utilWhBack').textContent='← '+t('util.whBack');
     $('dsH').textContent = t('util.dscan');
     $('dsIn').placeholder = t('intel.input');
     $('dsAsScan').textContent = t('intel.scan');
@@ -624,7 +663,7 @@
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
     if (root.WCFieldRef) root.WCFieldRef.setLang();
-    go(page);
+    go(page,null,null,returnPage!==null);
   }
   // opt: {t, lang: () => code, num, load, save, loadScript, nav, onPage: (page) => void, cards: [{page, el}],
   //   shareBase: () => page address for links, copyLink(btn, url), when(ms), ago(ms) -> text, canLocal(), runLocal(names, from), clearLocal(), localBusy()}
@@ -664,7 +703,7 @@
     api.copyLink(btn, url);
     if (msg) msg.textContent = url.length > 1900 ? api.t('share.long', api.num(url.length)) : api.t('share.done');
   }
-  function show() { if (built) go(page); }
+  function show() { if (built) go(page,null,null,returnPage!==null); }
   function pageKey() { return page; }
 
   root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,

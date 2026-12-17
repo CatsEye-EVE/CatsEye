@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.2.1",
+   "date": "2026-12-17",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.1",
+   "title": {
+    "ko": "유틸리티 메뉴 정리와 FAQ 통합 검색",
+    "en": "Utility menu and searchable FAQ",
+    "ru": "Меню утилит и поиск по частым вопросам",
+    "ja": "ユーティリティのメニュー整理とFAQ検索",
+    "de": "Werkzeugmenü und durchsuchbare FAQ",
+    "es": "Menú de utilidades y búsqueda en preguntas frecuentes",
+    "fr": "Menu des utilitaires et recherche dans la FAQ"
+   },
+   "text": {
+    "ko": "· EVE 위키의 짧은 설명 24개를 자주 묻는 질문 한 곳에 모았습니다. 메뉴를 닫은 채 본문 상단에서 한국어와 영어로 검색하고 질문을 눌러 답을 확인하세요.\n· 퍽치기 위험도 계산기를 산업 → 운송으로 옮겼습니다. 검색어를 지우면 입력하던 도구로 돌아갑니다.\n· 웜홀 참고표 4개에 목록으로 돌아가는 버튼을 추가했습니다. 팩션 워페어 답변에서 점령 지도를 바로 열 수 있습니다.",
+    "en": "· Find all 24 short EVE Wiki topics in one FAQ. Search questions and answers in English or Korean above the tools, even with the menu closed. Select a question to expand it.\n· The Gank risk calculator is now under Industry → Hauling. Clear the search to return to your tool with its inputs intact.\n· All four wormhole tables now link back to the list. Open the occupancy map directly from the Faction Warfare answer.",
+    "ru": "· Все 24 краткие статьи Вики EVE собраны в разделе «Частые вопросы». Даже при закрытом меню можно искать вопросы и ответы на английском и корейском. Нажмите на вопрос, чтобы раскрыть ответ.\n· Калькулятор риска ганка теперь находится в разделе «Промышленность → Перевозки». Очистите поиск, чтобы вернуться к инструменту без потери введённых данных.\n· Из каждой из четырёх таблиц можно вернуться к списку червоточин. Из ответа о фракционных войнах можно открыть карту контроля систем.",
+    "ja": "· EVE ウィキの短い解説24件を「よくある質問」にまとめました。メニューを閉じたまま画面上部で英語・韓国語の質問と回答を検索し、質問を押して回答を開けます。\n· ガンク危険度計算機を「産業 → 輸送」に移動しました。検索語を消すと、入力内容を残したまま元のツールに戻ります。\n· 4つのワームホール早見表から一覧に戻れるようになりました。国家間戦争の回答から占領状況マップを直接開けます。",
+    "de": "· Die 24 Kurzartikel im EVE-Wiki stehen jetzt unter „Häufige Fragen“. Auch bei geschlossenem Menü kannst du oben Fragen und Antworten auf Englisch und Koreanisch durchsuchen. Wähle eine Frage aus, um die Antwort zu lesen.\n· Der Gank-Risikorechner ist jetzt unter Industrie → Transport zu finden. Leere die Suche, um mit deinen Eingaben zum Werkzeug zurückzukehren.\n· Alle vier Wurmlochtabellen führen zurück zur Liste. Die Antwort zum Fraktionskrieg öffnet direkt die Karte der Systemkontrolle.",
+    "es": "· Los 24 artículos breves de la Wiki de EVE están en Preguntas frecuentes. Busca preguntas y respuestas en inglés o coreano desde la parte superior, incluso con el menú cerrado. Pulsa una pregunta para ver la respuesta.\n· La calculadora de riesgo de gankeo está en Industria → Transporte. Borra la búsqueda para volver a la herramienta sin perder los datos introducidos.\n· Las cuatro tablas de agujeros de gusano permiten volver a la lista. Desde la respuesta sobre la guerra de facciones puedes abrir el mapa de control de sistemas.",
+    "fr": "· Les 24 articles courts du Wiki EVE sont regroupés dans les questions fréquentes. Même si le menu est fermé, recherchez les questions et réponses en anglais ou en coréen en haut de la page. Sélectionnez une question pour lire la réponse.\n· Le calculateur de risque de gank se trouve dans Industrie → Transport. Effacez la recherche pour retrouver votre outil et vos saisies.\n· Les quatre tableaux de trous de ver permettent de revenir à la liste. La réponse sur la guerre de factions donne accès à la carte de contrôle des systèmes."
+   }
+  },
+  {
    "v": "4.2.0",
    "date": "2026-12-17",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.0",
