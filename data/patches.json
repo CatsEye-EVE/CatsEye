@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.2.3",
+   "date": "2026-12-17",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3",
+   "title": {
+    "ko": "전투 리포트 요청 줄이기와 Nexum 가져오기 수정",
+    "en": "Fewer zKillboard requests and fixed Nexum imports",
+    "ru": "Меньше запросов к zKillboard и исправленный импорт из Nexum",
+    "ja": "zKillboardへのリクエスト削減とNexum取り込みの修正",
+    "de": "Weniger zKillboard-Anfragen und korrigierter Nexum-Import",
+    "es": "Menos peticiones a zKillboard e importación de Nexum corregida",
+    "fr": "Moins de requêtes zKillboard et import Nexum corrigé"
+   },
+   "text": {
+    "ko": "· 실시간 킬에 뜬 전투는 리포트를 열 때 zKillboard에 다시 묻지 않아 요청 제한에 덜 걸립니다. 그래도 막히면 몇 분 뒤에 다시 하면 되는지 알려 줍니다.\n· Nexum에서 내보낸 파일을 가져오면 연결이 전부 막히던 문제를 고쳤습니다. 체인 탭에서 가져오면 체인 지도에도 그려지고, 공유 방에서는 멤버에게도 보입니다.\n· 다른 탭을 보고 있을 때는 공지 확인과 시계 갱신을 쉬어 덜 무겁습니다.",
+    "en": "· Fight reports for battles from the live kill feed no longer ask zKillboard again, so you hit its rate limit far less. If you are still blocked, the message says how many minutes to wait.\n· Fixed Nexum exports where every connection was refused. Importing one from the Chain tab now draws it on the chain map, and in a shared room members see it too.\n· Hidden tabs pause the notice check and clock redraws.",
+    "ru": "· Отчёты о боях из ленты убийств в реальном времени больше не запрашивают zKillboard повторно, поэтому лимит срабатывает гораздо реже. Если доступ всё же закрыт, сообщение подскажет, сколько минут подождать.\n· Исправлен импорт экспорта из Nexum, при котором отклонялись все связи. Импорт на вкладке «Цепь» теперь рисует карту цепи, а в общей комнате её видят и участники.\n· В скрытой вкладке проверка объявлений и обновление часов приостанавливаются.",
+    "ja": "· リアルタイムキルに出た戦闘はレポートを開くときzKillboardに再度問い合わせないため、リクエスト制限にかかりにくくなりました。制限された場合は何分後に再試行すればよいか表示します。\n· Nexumのエクスポートを取り込むと接続がすべて拒否される問題を修正しました。チェーンタブから取り込むとチェーンマップに描かれ、共有ルームではメンバーにも表示されます。\n· 別のタブを見ている間は、お知らせの確認と時計の更新を休止します。",
+    "de": "· Kampfberichte zu Gefechten aus dem Live-Kill-Feed fragen zKillboard nicht mehr erneut ab, daher greift das Anfragelimit viel seltener. Wirst du trotzdem gesperrt, steht in der Meldung, wie viele Minuten du warten musst.\n· Nexum-Exporte, bei denen jede Verbindung abgelehnt wurde, funktionieren wieder. Ein Import im Ketten-Tab erscheint jetzt auf der Kettenkarte und ist in geteilten Räumen auch für Mitglieder sichtbar.\n· In ausgeblendeten Tabs pausieren die Mitteilungsprüfung und die Uhr.",
+    "es": "· Los informes de combates del feed de muertes en directo ya no vuelven a consultar zKillboard, así que el límite de peticiones salta mucho menos. Si aun así te bloquea, el mensaje indica cuántos minutos esperar.\n· Corregidas las exportaciones de Nexum en las que se rechazaban todas las conexiones. Al importarlas desde la pestaña Cadena se dibujan en el mapa de cadena, y en una sala compartida también las ven los miembros.\n· Las pestañas ocultas pausan la comprobación de avisos y el reloj.",
+    "fr": "· Les rapports de combat issus du flux de kills en direct ne réinterrogent plus zKillboard, la limite de requêtes est donc bien plus rare. Si vous êtes bloqué malgré tout, le message indique combien de minutes attendre.\n· Correction des exports Nexum dont toutes les connexions étaient refusées. Importés depuis l’onglet Chaîne, ils s’affichent désormais sur la carte de chaîne et, dans un salon partagé, les membres les voient aussi.\n· Les onglets masqués mettent en pause la vérification des annonces et l’horloge."
+   }
+  },
+  {
    "v": "4.2.2",
    "date": "2026-12-17",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.2",

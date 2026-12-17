@@ -124,26 +124,26 @@
  ],
  "notices": [
   {
-   "id": "patch-4.0.3",
+   "id": "patch-4.2.3",
    "title": {
-    "ko": "Cat's Eye 4.0.3 · 지도·전투 리플레이·피팅과 거래내역 개선",
-    "en": "Cat's Eye 4.0.3 · Map, replay, fitting and transaction improvements",
-    "ru": "Cat's Eye 4.0.3 · Карта, повторы, оснащение и сделки",
-    "ja": "Cat's Eye 4.0.3 · マップ、リプレイ、装備、取引履歴の改善",
-    "de": "Cat's Eye 4.0.3 · Karte, Gefechtswiedergabe, Ausrüstung und Transaktionen",
-    "es": "Cat's Eye 4.0.3 · Mejoras del mapa, repeticiones, equipamiento y transacciones",
-    "fr": "Cat's Eye 4.0.3 · Carte, relecture, équipement et transactions"
+    "ko": "Cat's Eye 4.2.3 · 요청 제한 덜 걸리게, Nexum 가져오기 수정",
+    "en": "Cat's Eye 4.2.3 · Fewer rate limits, Nexum import fixed",
+    "ru": "Cat's Eye 4.2.3 · Реже лимит запросов, исправлен импорт Nexum",
+    "ja": "Cat's Eye 4.2.3 · リクエスト制限の緩和とNexum取り込みの修正",
+    "de": "Cat's Eye 4.2.3 · Seltener Anfragelimits, Nexum-Import behoben",
+    "es": "Cat's Eye 4.2.3 · Menos límites de peticiones e importación de Nexum corregida",
+    "fr": "Cat's Eye 4.2.3 · Moins de limites de requêtes, import Nexum corrigé"
    },
    "text": {
-    "ko": "· −로 전투 팝업을 접고 +로 최신 내용을 다시 펼칠 수 있습니다. Compact UI와 패널 너비 조절 손잡이를 추가했습니다.\n· 3D 리플레이에 CCP 공식 고정 각도 2D 함선 이미지를 적용하고 해군과 팩션 배지를 구분했습니다.\n· 바스티온 5종의 저항·수리 주기·수리량과 일반 수리 모듈의 EHP/s를 반영하고 장착 임플란트를 드랍에서 제외했습니다.\n· 거래내역에서 날짜 범위와 종목을 선택할 수 있습니다. 첫 방문 소개와 가이드를 갱신하고 버전 공지를 공개 패치 기록과 연동했습니다.",
-    "en": "· Collapse fight popups with − and reopen the latest summary with +. Try Compact UI and the visible panel resize handle.\n· 3D replays use fixed-angle 2D CCP ship renders. Navy and faction ships have distinct badges.\n· All five Bastion variants use their own resistances, repair amounts and cycles. Standard local repairs show EHP/s. Installed implants no longer count as loot.\n· Filter transactions by date or item. Updated first-visit introduction and guides. Version notices follow published patch history.",
-    "ru": "· Сверните сводку боя кнопкой − и откройте свежие данные кнопкой +. Добавлены компактный интерфейс и ручка изменения ширины панели.\n· В 3D-повторах используются официальные 2D-изображения CCP с фиксированным ракурсом. Различаются флотские и фракционные значки.\n· Учтены сопротивления, объём и цикл ремонта пяти вариантов Bastion. Для обычного локального ремонта показаны EHP/s. Установленные импланты исключены из добычи.\n· Фильтруйте сделки по датам и предмету. Обновлены вводная страница и руководства. Уведомления о версиях берутся из опубликованных изменений.",
-    "ja": "· −で戦闘表示を折りたたみ、+で最新情報を表示できます。コンパクトUIとパネル幅調整用ハンドルを追加しました。\n· 3DリプレイにCCP公式の固定角度2D画像を採用し、海軍仕様と勢力仕様のバッジを区別しました。\n· バスティオン5種のレジスト、修理量、サイクルを反映し、通常の自己修理のEHP/sを表示します。装着済みインプラントはドロップから除外しました。\n· 日付と品目で取引を絞り込めます。初回案内とガイドを更新し、バージョン告知を公開済みのパッチ履歴に連動させました。",
-    "de": "· Mit − Kampffenster einklappen und mit + den aktuellen Stand sehen. Kompakte Ansicht und sichtbarer Griff für die Seitenleiste.\n· 3D-Wiedergaben nutzen offizielle 2D-Bilder von CCP aus festem Blickwinkel. Marine und Fraktion haben eigene Abzeichen.\n· Alle fünf Bastionsmodule nutzen eigene Resistenzen, Reparaturmengen und Zyklen. Normale lokale Reparaturen zeigen EHP/s. Eingesetzte Implantate zählen nicht zur Beute.\n· Transaktionen nach Datum und Artikel filtern. Einführung und Anleitungen aktualisiert. Versionshinweise folgen veröffentlichten Patchnotes.",
-    "es": "· Contrae los avisos de combate con − y abre el resumen actualizado con +. Nueva interfaz compacta y control visible para ajustar el panel.\n· Las repeticiones 3D usan imágenes 2D oficiales de CCP con ángulo fijo. Insignias distintas para naves de armada y facción.\n· Se aplican resistencias, cantidad y ciclo de reparación de las cinco variantes de Bastion. La reparación local normal muestra EHP/s. Los implantes instalados no cuentan como botín.\n· Filtra transacciones por fecha y artículo. Se actualizaron la bienvenida y las guías. Los avisos de versión siguen las notas publicadas.",
-    "fr": "· Réduisez les résumés avec − et retrouvez les données à jour avec +. Interface compacte et poignée de redimensionnement du panneau.\n· Les relectures 3D utilisent des images 2D officielles de CCP à angle fixe. Badges distincts pour la marine et les factions.\n· Les cinq variantes de Bastion ont leurs propres résistances, quantités et cycles de réparation. Les réparations locales standard affichent les EHP/s. Les implants installés sont exclus du butin.\n· Filtrez les transactions par date et par objet. Accueil et guides actualisés. Les annonces de version suivent les notes publiées."
+    "ko": "· 실시간 킬에 뜬 전투 리포트는 zKillboard에 다시 묻지 않아 요청 제한에 훨씬 덜 걸려요\n· Nexum 파일을 가져오면 연결이 다 막히던 문제를 고쳤고, 체인 탭에서 가져오면 체인 지도에 그려져요",
+    "en": "· Fight reports from the live kill feed no longer ask zKillboard again, so rate limits are much rarer\n· Nexum imports no longer refuse every connection, and importing from the Chain tab draws them on the chain map",
+    "ru": "· Отчёты о боях из ленты в реальном времени больше не запрашивают zKillboard повторно, лимит срабатывает гораздо реже\n· Импорт из Nexum больше не отклоняет все связи, а на вкладке «Цепь» он рисует карту цепи",
+    "ja": "· リアルタイムキルの戦闘レポートはzKillboardに再度問い合わせないため、制限にかかりにくくなりました\n· Nexumの取り込みで接続がすべて拒否される問題を修正し、チェーンタブから取り込むとチェーンマップに描かれます",
+    "de": "· Kampfberichte aus dem Live-Kill-Feed fragen zKillboard nicht erneut ab, Anfragelimits sind viel seltener\n· Nexum-Importe lehnen nicht mehr jede Verbindung ab und erscheinen beim Import im Ketten-Tab auf der Kettenkarte",
+    "es": "· Los informes de combate del feed en directo ya no vuelven a consultar zKillboard, así que el límite salta mucho menos\n· La importación de Nexum ya no rechaza todas las conexiones y, desde la pestaña Cadena, se dibuja en el mapa de cadena",
+    "fr": "· Les rapports de combat du flux en direct ne réinterrogent plus zKillboard, la limite de requêtes devient rare\n· Les imports Nexum ne refusent plus toutes les connexions et, depuis l’onglet Chaîne, s’affichent sur la carte de chaîne"
    },
-   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.0.3"
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3"
   }
  ],
  "report": {
