@@ -302,6 +302,134 @@
     return 0;
   }
 
+  /* the A ↔ B battlefield: each side's ships packed into small units by hull class, the units in lines the
+     way a field army stands (brawlers in front, long range behind them, ships that never fired (logistics,
+     links) behind those, capitals at the back, frigates and destroyers on the wings), A on the left, B on the
+     right. Units close in once their ships start fighting. A picture of the fight, not where anyone was:
+     the spatial view keeps the killmail positions. x: across (A < 0 < B), y: up, z: along the line. */
+  var FIELD_BANDS = ['titan', 'supercarrier', 'carrier', 'dreadnought', 'forceauxiliary', 'freighter', 'battleship', 'battlecruiser', 'cruiser', 'destroyer', 'frigate', 'industrialcommand', 'industrial', 'mining', 'capsule', 'other'];
+  var FIELD_OF_HULL = { frig: 'frigate', dest: 'destroyer', cruiser: 'cruiser', bc: 'battlecruiser', bs: 'battleship', indy: 'industrial', cap: 'dreadnought', super: 'supercarrier', titan: 'titan', pod: 'capsule' };
+  // the room one ship takes in its unit, in field units (a frigate is 1)
+  var FIELD_GAP = { frigate: 1, destroyer: 1.15, cruiser: 1.35, battlecruiser: 1.55, battleship: 1.8, industrialcommand: 2, industrial: 1.5, mining: 1.5, freighter: 2.6,
+    dreadnought: 2.6, carrier: 2.6, forceauxiliary: 2.6, supercarrier: 3.1, titan: 3.6, capsule: .7, other: 1.2 };
+  var FIELD_FRONT = 5.5, FIELD_UNIT = 14, FIELD_LINE = 40;
+  /* ranks: 0 front line, 1 long range, 2 support, 3 capitals, 4 rear; wings ride beside the main line */
+  function fieldRank(band, x) {
+    if (band === 'frigate' || band === 'destroyer') return 'wing';
+    if (/^(titan|supercarrier|carrier|dreadnought|forceauxiliary)$/.test(band)) return 3;
+    if (/^(freighter|industrialcommand|industrial|mining|capsule|other)$/.test(band)) return 4;
+    if (!x.role) return 2;
+    return (x.estimate || 0) >= 25 ? 1 : 0;
+  }
+  function formation(sc, brk, tall) {
+    // a tall (phone) screen: wider, shallower units in longer lines, so the field is narrower than it is long
+    var wide = tall ? 3.2 : 1.3, LINE = tall ? 90 : FIELD_LINE;
+    var groups = {}, units = [];
+    sc.actors.forEach(function (x) {
+      var b = brk ? brk(x.ship) : '';
+      if (/^mining/.test(b)) b = 'mining';
+      if (FIELD_BANDS.indexOf(b) < 0) b = FIELD_OF_HULL[x.h] && !b ? FIELD_OF_HULL[x.h] : 'other';
+      x.band = b;
+      var side = x.side === 1 ? 1 : 0, rank = fieldRank(b, x), key = side + ':' + rank + ':' + b;
+      (groups[key] = groups[key] || { side: side, rank: rank, band: b, list: [] }).list.push(x);
+    });
+    Object.keys(groups).forEach(function (key) {
+      var gr = groups[key], list = gr.list.sort(function (l, r) {
+        return (l.estimate || 25) - (r.estimate || 25) || String(l.role || '').localeCompare(String(r.role || '')) || (l.ship || 0) - (r.ship || 0) || (l.c || 0) - (r.c || 0);
+      });
+      var n = Math.ceil(list.length / FIELD_UNIT), size = Math.ceil(list.length / n);
+      for (var i = 0; i < n; i++) {
+        var members = list.slice(i * size, (i + 1) * size), s = FIELD_GAP[gr.band] || 1.2;
+        var files = Math.min(members.length, Math.max(1, Math.ceil(Math.sqrt(members.length * wide)))), ranks = Math.ceil(members.length / files);
+        units.push({ side: gr.side, rank: gr.rank, band: gr.band, members: members, s: s, files: files, ranks: ranks,
+          w: files * s, dep: Math.max(s, ranks * s * 0.85) });
+      }
+    });
+    units.sort(function (l, r) { return FIELD_BANDS.indexOf(l.band) - FIELD_BANDS.indexOf(r.band) || l.members[0].c - r.members[0].c; });
+    var ext = { x: 1, z: 1, y0: 0, y1: 0 };
+    [0, 1].forEach(function (side) {
+      var mine = units.filter(function (u) { return u.side === side; }), sg = side ? 1 : -1, depth = FIELD_FRONT, line = 0, rows = [];
+      // no ship of this side was seen firing (no game log): the hulls that would fight make the front line
+      if (!mine.some(function (u) { return u.rank === 0 || u.rank === 1; })) mine.forEach(function (u) { if (u.rank === 2) u.rank = 0; });
+      // the main line and the ranks behind it; a rank too long for the field wraps into a second row
+      [0, 1, 2, 3, 4].forEach(function (rank) {
+        var row = [], width = 0;
+        mine.filter(function (u) { return u.rank === rank; }).forEach(function (u) {
+          if (row.length && width + u.w > LINE) { rows.push({ rank: rank, units: row, w: width }); row = []; width = 0; }
+          row.push(u); width += u.w + (row.length > 1 ? 1.4 : 0);
+        });
+        if (row.length) rows.push({ rank: rank, units: row, w: width });
+      });
+      var wings = mine.filter(function (u) { return u.rank === 'wing'; });
+      if (!rows.length && wings.length) {   // a frigate gang: the wings are the line
+        wings.forEach(function (u) { u.rank = 0; });
+        var row = [], width = 0;
+        wings.forEach(function (u) {
+          if (row.length && width + u.w > LINE) { rows.push({ rank: 0, units: row, w: width }); row = []; width = 0; }
+          row.push(u); width += u.w + (row.length > 1 ? 1.4 : 0);
+        });
+        rows.push({ rank: 0, units: row, w: width });
+        wings = [];
+      }
+      rows.forEach(function (row, i) {
+        var dep = Math.max.apply(null, row.units.map(function (u) { return u.dep; })), z = -row.w / 2;
+        row.units.forEach(function (u) {
+          u.c = [sg * (depth + u.dep / 2), (typeof row.rank === 'number' ? row.rank : 0) * 0.55, z + u.w / 2];
+          u.adv = [3.8, 3.1, 2.6, 1.8, 1][row.rank] * (i && rows[i - 1].rank === row.rank ? 0.9 : 1);
+          z += u.w + 1.4;
+        });
+        if (row.rank <= 2) line = Math.max(line, row.w);
+        depth += dep + (i + 1 < rows.length && rows[i + 1].rank === row.rank ? 0.8 : 1.6);
+      });
+      // wings: alternate ends of the main line, a little forward, and they sweep in further than the line
+      var ends = [line / 2 + 1.8, line / 2 + 1.8];
+      wings.forEach(function (u, i) {
+        var e = i % 2, zs = e ? 1 : -1;
+        u.c = [sg * (FIELD_FRONT - 1 + u.dep / 2), 0.3, zs * (ends[e] + u.w / 2)];
+        u.adv = FIELD_FRONT - 1.5;
+        ends[e] += u.w + 1.2;
+      });
+    });
+    units.forEach(function (u, ui) {
+      var sg = u.side ? 1 : -1;
+      u.eng = Infinity;
+      u.members.forEach(function (x, i) {
+        var r = Math.floor(i / u.files), f = i % u.files, inRow = Math.min(u.files, u.members.length - r * u.files), n = x.c || ui * 31 + i;
+        var lx = (r + 0.5) * u.s * 0.85 - u.dep / 2 + (hash(n * 17 + 5) - 0.5) * 0.32 * u.s;
+        var lz = (f - (inRow - 1) / 2) * u.s + (hash(n * 19 + 7) - 0.5) * 0.36 * u.s + (r % 2 ? 0.25 * u.s : 0);
+        var ly = (hash(n * 23 + 11) - 0.5) * 0.55 * u.s;
+        x.f = { u: u, home: [u.c[0] + sg * lx, u.c[1] + ly, u.c[2] + lz], ph: hash(n * 29 + 13) * Math.PI * 2 };
+        u.eng = Math.min(u.eng, x.eng == null ? -Infinity : x.eng);
+        ext.x = Math.max(ext.x, Math.abs(x.f.home[0])); ext.z = Math.max(ext.z, Math.abs(x.f.home[2]));
+        ext.y0 = Math.min(ext.y0, x.f.home[1]); ext.y1 = Math.max(ext.y1, x.f.home[1]);
+      });
+      if (!isFinite(u.eng)) u.eng = -Infinity;
+    });
+    var span = Math.max(1, (sc.t1 || 0) - (sc.t0 || 0));
+    return { units: units, ext: ext, ramp: Math.max(6000, Math.min(90000, span * 0.2)), back: ext.x * 2 + 10 };
+  }
+  /* where actor x stands on the battlefield at game time t (null while it isn't on grid). wall: a clock for
+     the idle sway. A unit closes on the enemy over ramp ms from a little before its first shot; a wreck stays
+     where its ship died and drifts down slowly. */
+  function fieldPos(fd, sc, x, t, wall) {
+    var f = x.f;
+    if (!f) return null;
+    if (x.tIn && t < x.tIn - sc.warp) return null;
+    if (x.tOut && t > x.tOut + sc.warp) return null;
+    var u = f.u, sg = u.side ? 1 : -1, at = x.dies && t > x.dies ? x.dies : t;
+    var k = smooth((at - u.eng + fd.ramp * 0.5) / fd.ramp), p = [f.home[0] - sg * u.adv * k, f.home[1], f.home[2]];
+    if (x.dies && t > x.dies) p[1] -= 0.5 * u.s * smooth((t - x.dies) / Math.max(20000, fd.ramp));
+    else if (wall != null) {
+      p[1] += Math.sin(wall * 0.0011 + f.ph) * 0.09 * u.s;
+      p[2] += Math.sin(wall * 0.0007 + f.ph * 1.7) * 0.07 * u.s;
+      p[0] += Math.sin(wall * 0.0005 + f.ph * 2.3) * 0.05 * u.s;
+    }
+    // reinforcements warp in from behind their own side; a ship that leaves warps out the same way
+    if (x.tIn && t < x.tIn) { var a = (x.tIn - t) / sc.warp; p[0] += sg * fd.back * a * a * a; }
+    if (x.tOut && t > x.tOut) { var b = (t - x.tOut) / sc.warp; p[0] += sg * fd.back * b * b * b; }
+    return p;
+  }
+
   // ---------------------------------------------------------------- view
   var COL = { bg0: '#02050a', bg1: '#0a1622', grid: '47,211,176', s0: '#38edff', s1: '#ffb338', text: '#e4e2de', muted: '#8f9aa3',
     laser: '#ffd34d', turret: '#ffb26b', missile: '#ff7a45', drone: '#7fd6ff', bomb: '#c69bff', neut: '#8fdcff', scram: '#c69bff', jam: '#7cf29a', lock: '#ff5a4f' };
@@ -334,6 +462,19 @@
     g.fillStyle = '#02111d'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '900 ' + Math.round(r * 1.5) + 'px system-ui, sans-serif';
     g.fillText(side ? 'B' : 'A', 0, 0);
+    g.restore();
+  }
+  // the small A / B mark of a ship in a packed unit: the same circle (A) or square (B), without the letter
+  function teamPip(g, side, size, dead) {
+    if (dead) return;
+    var r = Math.max(2, Math.min(4, size / 9)), dir = side ? 1 : -1;
+    g.save();
+    g.translate(dir * size * 0.36, -size * 0.36);
+    g.fillStyle = side ? COL.s1 : COL.s0; g.strokeStyle = '#02111d'; g.lineWidth = 1;
+    g.beginPath();
+    if (side) g.rect(-r, -r, 2 * r, 2 * r);
+    else g.arc(0, 0, r + 0.4, 0, Math.PI * 2);
+    g.fill(); g.stroke();
     g.restore();
   }
   var SIDE_RGB = [[56, 237, 255], [255, 179, 56]];
@@ -509,78 +650,152 @@
       var f = Math.min(W, H) * 0.95;
       return { x: W / 2 + c[0] * f / c[2], y: H * 0.47 - c[1] * f / c[2], k: f / c[2], z: c[2] };
     }
-    // Diagram positions are screen-only. Keep the scene, clock and reported distances intact.
+    // The A ↔ B battlefield (formation above) has a camera of its own, low over the field like a strategy
+    // game's, A on the left and B on the right. Positions are a picture; the scene, clock and distances stay real.
     var teams = true, slots = new Map(), teamBtn = box.querySelector('[data-k="teams"]');
-    var groups = [[], []];
-    sc.actors.forEach(function (x) { groups[x.side === 1 ? 1 : 0].push(x); });
-    var classes = ['titan','supercarrier','carrier','dreadnought','forceauxiliary','freighter','battleship','battlecruiser','cruiser','destroyer','frigate','industrialcommand','industrial','mining','capsule','other'];
-    groups.forEach(function (group) {
-      group.forEach(function (x) {
-        var key = a.brk && a.brk(x.ship);
-        x.band = classes.indexOf(key) >= 0 ? key : /^mining/.test(key) ? 'mining' : 'other';
+    var field = null, layoutKey = '';
+    var fcam = { c: [0, 0, 0], dist: 60, fit: 60, base: [0, 0, 0], yaw: 0.16, yaw0: 0.16, pitch: 0.6, cy: H / 2, top: 0, bottom: H };
+    function frot(p) {
+      var cy = Math.cos(fcam.yaw), sy = Math.sin(fcam.yaw), cp = Math.cos(fcam.pitch), sp = Math.sin(fcam.pitch);
+      var x1 = p[0] * cy - p[2] * sy, z1 = p[0] * sy + p[2] * cy;
+      return [x1, p[1] * cp + z1 * sp, z1 * cp - p[1] * sp];
+    }
+    function fproj(p, dist) {
+      var c = frot(sub(p, fcam.c)), d = dist || fcam.dist;
+      c[2] += d;
+      if (c[2] < d * 0.05) return null;
+      var f = Math.min(W, H) * 0.95;
+      return { x: W / 2 + c[0] * f / c[2], y: fcam.cy - c[1] * f / c[2], k: f / c[2], z: c[2] };
+    }
+    function flying(x) { return !!x._b && alive(x); }
+    function unitAdv(u, t) { return smooth((t - u.eng + field.ramp * 0.5) / field.ramp); }
+    // frame the whole field, as it starts and at its closest, between the title and the controls
+    function fieldFit() {
+      var tall = H > W * 1.1;
+      if (!field || field.tall !== tall) { field = formation(sc, a.brk, tall); field.tall = tall; }
+      fcam.top = Math.min(H * .2, W < 640 ? 96 : 132) + 14;
+      fcam.bottom = H - (foot.offsetHeight || 120) - 18;
+      fcam.cy = (fcam.top + fcam.bottom) / 2;
+      fcam.yaw0 = fcam.yaw = W < H ? 0.06 : 0.16;
+      fcam.pitch = W < H ? 0.98 : 0.62;   // a phone looks down more steeply, so the length of the line fills its height
+      var pts = [];
+      sc.actors.forEach(function (x) {
+        if (!x.f) return;
+        var u = x.f.u, sg = u.side ? 1 : -1;
+        pts.push([x.f.home, u.s], [[x.f.home[0] - sg * u.adv, x.f.home[1], x.f.home[2]], u.s]);
       });
-    });
-    var bands = classes.map(function (key) {
-      var sides = groups.map(function (group) {
-        return group.filter(function (x) { return x.band === key; }).sort(function (l, r) {
-          return (l.estimate || 25) - (r.estimate || 25) || l.role.localeCompare(r.role) || l.ship - r.ship;
-        });
-      });
-      return { key:key, sides:sides, n:Math.max(sides[0].length, sides[1].length) };
-    }).filter(function (row) { return row.n; });
-    var layoutKey = '';
-    function teamLayout() {
-      var top = Math.min(H * .23, W < 640 ? 105 : 149) + 16;
-      var h = Math.max(1, H - top - foot.offsetHeight - 80), gutter = W < 640 ? 35 : 78;
-      var w = W / 2 - gutter - Math.min(28, W * .04), key = [W,H,h].join('/');
-      if (layoutKey !== key) {
-        layoutKey = key;
-        var count = 0, cols = 1;
-        do {
-          count = bands.reduce(function (sum, b) { return sum + Math.ceil(b.n / cols); }, 0);
-          if (w / cols <= h / count || cols >= sc.actors.length) break;
-          cols++;
-        } while (true);
-        var dy = h / Math.max(1, count), y = top;
-        bands.forEach(function (b) {
-          var rows = Math.ceil(b.n / cols);
-          b.y = y; b.mid = y + rows * dy / 2;
-          b.sides.forEach(function (list, side) {
-            var n = Math.ceil(list.length / rows), dx = w / n;
-            var d = Math.max(4, Math.min(W < 640 ? 82 : 132, dx * .70, dy * .62));
-            list.forEach(function (x, i) {
-              var col = Math.floor(i / rows), row = i % rows;
-              var near = Math.min(dx/2,d / 2 + 7), step = Math.min(dx, d * 1.6 + 14);
-              var space = Math.max(0, w - near * 2 - step * (n - 1));
-              var bias = x.estimate ? Math.min(1, Math.log(1 + x.estimate / 5) / Math.log(21)) : .5;
-              var offset = gutter + near + col * step + space * bias;
-              var q = { x: W / 2 + (side ? 1 : -1) * offset,
-                y: y + (row + .5) * dy - Math.min(10, dy * .08), d:d,
-                width: Math.min(n === 1 ? w : step, (offset - gutter) * 2, W - offset * 2),
-                k: d / (5 * Math.max(.01, hullSize(x) * weight(x))), z:1 };
-              x.slot = q;
-            });
-          });
-          y += rows * dy;
+      field.units.forEach(function (u) { pts.push([[u.c[0], u.c[1] + u.s + 1.6, u.c[2]], 1]); });
+      if (!pts.length) pts.push([[0, 0, 0], 1]);
+      var y0 = Infinity, y1 = -Infinity;
+      pts.forEach(function (q) { y0 = Math.min(y0, q[0][1]); y1 = Math.max(y1, q[0][1]); });
+      fcam.c = fcam.base = [0, (y0 + y1) / 2, 0];
+      function fits(d) {
+        return pts.every(function (q) {
+          var r = fproj(q[0], d);
+          if (!r) return false;
+          var h = Math.min(170, r.k * q[1] * 0.5) + 6;
+          return r.x - h >= 10 && r.x + h <= W - 10 && r.y - h >= fcam.top && r.y + h <= fcam.bottom;
         });
       }
-      // Actors receive a fresh animated position each frame.
+      var hi = 4000;
+      // fit, then centre what is drawn between the title and the controls, and fit again
+      for (var pass = 0; pass < 3; pass++) {
+        var lo = 1;
+        hi = 4000;
+        for (var i = 0; i < 40; i++) { var m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
+        var ya = Infinity, yb = -Infinity;
+        pts.forEach(function (q) {
+          var r = fproj(q[0], hi);
+          if (!r) return;
+          var h = Math.min(170, r.k * q[1] * 0.5) + 6;
+          ya = Math.min(ya, r.y - h); yb = Math.max(yb, r.y + h);
+        });
+        if (isFinite(ya)) fcam.cy += (fcam.top + fcam.bottom) / 2 - (ya + yb) / 2;
+      }
+      fcam.fit = fcam.dist = hi * 1.08;   // room for the drift and for leaning in on a kill
+    }
+    // a slow drift over the field; on each kill worth a close-up it leans in toward the ship going down
+    function fieldCamera(dt, wall) {
+      var c = fcam.base, d = fcam.fit, x = focus && focus.actor;
+      if (!still && x && x._b && alive(x)) { c = lerp(fcam.base, x._b, 0.12); d = fcam.fit * 0.92; }
+      var e = dt ? 1 - Math.exp(-dt / 900) : 1;
+      fcam.c = lerp(fcam.c, c, e);
+      fcam.dist += (d - fcam.dist) * e;
+      fcam.yaw = fcam.yaw0 + (still ? 0 : 0.04 * Math.sin(wall / 9000));
+    }
+    function teamLayout(dt, wall) {
+      var key = [W, H, foot.offsetHeight].join('/');
+      if (layoutKey !== key) { layoutKey = key; fieldFit(); }
+      fieldCamera(dt, wall);
       slots.clear();
-      groups.forEach(function (group) { group.forEach(function (x) {
-        slots.set(x.p, x.slot);
-        if (x._w) slots.set(x._w, x.slot);
-      }); });
-      g.save(); g.textAlign = 'center'; g.font = '600 ' + (W < 640 ? 10 : 13) + 'px system-ui';
-      g.fillStyle = '#9fb6cd'; g.fillRect(W / 2, top, 1, h);
-      g.fillText('0 km', W / 2, top - 5);
-      g.fillText('← ' + a.t('r3.estimated'), W * .25, top - 5, w);
-      g.fillText(a.t('r3.estimated') + ' →', W * .75, top - 5, w);
-      bands.forEach(function (b) {
-        g.fillStyle = '#93bbdc35'; g.fillRect(12, b.y, W - 24, 1);
-        g.fillStyle = '#122336'; g.fillRect(W / 2 - gutter + 3, b.mid - 12, gutter * 2 - 6, 22);
-        g.fillStyle = '#c6d8e8'; g.fillText(a.t('rp.hc.' + b.key), W / 2, b.mid + 3, gutter * 2 - 10);
+      sc.actors.forEach(function (x) {
+        x._b = x._w ? fieldPos(field, sc, x, now, still ? null : wall) : null;
+        var q = x._b && fproj(x._b);
+        if (!q) return;
+        q.d = Math.max(6, Math.min(170, q.k * x.f.u.s * 1.05 * weight(x)));
+        q.fk = q.k; q.width = q.d * 1.8;
+        q.k = q.d / (5 * Math.max(.01, hullSize(x) * weight(x)));   // effects keep their size against the ship
+        slots.set(x.p, q);
+        slots.set(x._w, q);
+      });
+      drawField();
+    }
+    function fieldPath(pts) {
+      var ps = pts.map(function (p) { return fproj(p); });
+      if (ps.some(function (p) { return !p; })) return false;
+      g.beginPath(); g.moveTo(ps[0].x, ps[0].y);
+      for (var i = 1; i < ps.length; i++) g.lineTo(ps[i].x, ps[i].y);
+      return true;
+    }
+    // the ground: a grid under the armies, the line where they meet, and each unit's footprint in its side's colour
+    function drawField() {
+      var X = field.ext.x + 8, Z = field.ext.z + 8, Y = field.ext.y0 - 1.6, step = Math.max(2, Math.round(Math.max(X, Z) / 9));
+      g.save(); g.lineWidth = 1;
+      for (var v = -Math.floor(Z / step) * step; v <= Z; v += step) {
+        g.strokeStyle = 'rgba(' + COL.grid + ',0.07)';
+        if (fieldPath([[-X, Y, v], [X, Y, v]])) g.stroke();
+      }
+      for (v = -Math.floor(X / step) * step; v <= X; v += step) {
+        g.strokeStyle = 'rgba(' + COL.grid + ',' + (v ? 0.07 : 0.3) + ')';
+        if (!v) g.setLineDash([8, 6]);
+        if (fieldPath([[v, Y, -Z], [v, Y, Z]])) g.stroke();
+        g.setLineDash([]);
+      }
+      field.units.forEach(function (u) {
+        var sg = u.side ? 1 : -1, k = unitAdv(u, now), cx = u.c[0] - sg * u.adv * k, y = u.c[1] - 0.65 * u.s;
+        var hx = u.dep / 2 + 0.35 * u.s, hz = u.w / 2 + 0.3 * u.s, live = u.members.some(flying);
+        if (!live && !u.members.some(function (x) { return x._b; })) return;   // not on grid yet, or warped off
+        if (!fieldPath([[cx - hx, y, u.c[2] - hz], [cx + hx, y, u.c[2] - hz], [cx + hx, y, u.c[2] + hz], [cx - hx, y, u.c[2] + hz]])) return;
+        g.closePath();
+        var rgb = live ? SIDE_RGB[u.side] : [110, 116, 124];
+        g.fillStyle = 'rgba(' + rgb.join(',') + ',0.09)'; g.fill();
+        g.strokeStyle = 'rgba(' + rgb.join(',') + ',0.42)'; g.stroke();
       });
       g.restore();
+    }
+    // a banner over each unit: its class and how many of it still fly
+    function drawBanners() {
+      var small = W < 640, taken = [];
+      g.save(); g.font = '700 ' + (small ? 10 : 11) + 'px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      // the biggest units first; a banner that would cover one already up is left off
+      field.units.slice().sort(function (l, r) { return r.members.length - l.members.length || l.s - r.s; }).forEach(function (u) {
+        var sg = u.side ? 1 : -1, k = unitAdv(u, now), n = u.members.filter(flying).length;
+        if (!n && !u.members.some(function (x) { return x._b; })) return;
+        var q = fproj([u.c[0] - sg * u.adv * k, u.c[1] + u.s * 0.75 + 0.8, u.c[2]]);
+        if (!q) return;
+        var text = a.t('rp.hc.' + u.band) + ' · ' + a.t('rp.hc.n', n), w = g.measureText(text).width + 12, h = small ? 15 : 17;
+        var hue = n ? (u.side ? COL.s1 : COL.s0) : '#6d7580', top = q.y - 18 - h;
+        g.globalAlpha = n ? 0.95 : 0.5;
+        g.strokeStyle = hue; g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x, top + h); g.stroke();
+        var left = Math.max(4, Math.min(W - w - 4, q.x - w / 2));
+        if (taken.some(function (b) { return left < b[0] + b[2] + 3 && b[0] < left + w + 3 && top < b[1] + b[3] + 2 && b[1] < top + h + 2; })) return;
+        taken.push([left, top, w, h]);
+        g.fillStyle = 'rgba(5,10,16,0.86)'; g.fillRect(left, top, w, h);
+        g.fillStyle = hue; g.fillRect(left, top, 3, h);
+        g.fillStyle = n ? COL.text : '#9aa3ad'; g.fillText(text, left + 7, top + h / 2 + 0.5);
+      });
+      g.restore(); g.globalAlpha = 1;
     }
     function proj(p) { return teams ? slots.get(p) : projC(toCam(p)); }
     function offset(p, v) {
@@ -861,17 +1076,37 @@
         // Keep the full frame upright, including long noses and vertical hulls.
         g.save();
         g.translate(q.x, q.y);
-        if (dead) g.globalAlpha = 0.38;
-        if (pic) {
-          g.drawImage(pic, -d / 2, -d / 2, d, d);
-        } else {
-          d = Math.min(22, d);
-          g.fillStyle = COL.bg1;
-          g.beginPath(); g.arc(0, 0, d / 2, 0, Math.PI * 2); g.fill();
-          g.fillStyle = COL.text; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.fillText('?', 0, 4);
+        if (teams) {
+          // on the battlefield the render's black square drops away (screen blend) so a unit reads as ships,
+          // not a stack of cards; a glow in the side's colour sits under each hull, a wreck goes grey
+          if (!dead) {
+            g.fillStyle = 'rgba(' + SIDE_RGB[side].join(',') + ',0.26)';
+            g.beginPath(); g.ellipse(0, d * 0.3, d * 0.42, d * 0.13, 0, 0, Math.PI * 2); g.fill();
+          }
+          if (pic) {
+            g.globalCompositeOperation = 'screen';
+            g.filter = dead ? 'grayscale(1) brightness(0.62)' : 'brightness(1.35) contrast(1.2)';
+            g.drawImage(pic, -d / 2, -d / 2, d, d);
+            g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+          } else {
+            d = Math.min(18, d);
+            g.fillStyle = dead ? '#5d646d' : col;
+            g.beginPath(); g.arc(0, 0, d / 3, 0, Math.PI * 2); g.fill();
+          }
         }
-        teamFrame(g, side, d, !pic, dead, sc.actors.length > 48);
-        if (!dead && (!pic || d >= 36 || x === track)) {
+        else {
+          if (dead) g.globalAlpha = 0.38;
+          if (pic) {
+            g.drawImage(pic, -d / 2, -d / 2, d, d);
+          } else {
+            d = Math.min(22, d);
+            g.fillStyle = COL.bg1;
+            g.beginPath(); g.arc(0, 0, d / 2, 0, Math.PI * 2); g.fill();
+            g.fillStyle = COL.text; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.fillText('?', 0, 4);
+          }
+        }
+        if (!teams) teamFrame(g, side, d, !pic, dead, sc.actors.length > 48);
+        if (!dead && (teams ? d >= 84 || x === track : !pic || d >= 36 || x === track)) {
           var name = shipLabel(x);
           g.textAlign = 'left'; g.font = '600 12px system-ui, sans-serif';
           if (teams && g.measureText(name).width > q.width - 16) {
@@ -1223,7 +1458,7 @@
       }
       g.fillStyle = sky; g.fillRect(0,0,W,H);
       drawStars();
-      if (teams) teamLayout(); else drawGrid();
+      if (teams) teamLayout(dt, wall); else drawGrid();
       drawTies(wall);
       var list = [];
       sc.actors.forEach(function (x) { if (x._w) { var q = proj(x._w); if (q) list.push({ x: x, q: q }); } });
@@ -1237,10 +1472,12 @@
       if (!teams) drawFx(fxTime);
       drawBooms(wall);
       if (focus) drawFocus(focus, wall);
+      if (teams) drawBanners();
       list.forEach(function (item) {
         var q = item.q;
         g.save(); g.translate(q.x, q.y);
-        teamBadge(g, item.x.side === 1 ? 1 : 0, q.badgeSize, !alive(item.x));
+        if (teams && q.badgeSize < 56) teamPip(g, item.x.side === 1 ? 1 : 0, q.badgeSize, !alive(item.x));
+        else teamBadge(g, item.x.side === 1 ? 1 : 0, q.badgeSize, !alive(item.x));
         g.restore();
       });
       drawLabels(wall);
@@ -1364,5 +1601,5 @@
     return { close: close };
   }
 
-  return { teamFrame: teamFrame, teamBadge: teamBadge, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
+  return { formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });

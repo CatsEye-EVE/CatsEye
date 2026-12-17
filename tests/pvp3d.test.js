@@ -229,31 +229,92 @@ test('teams keep separate corners and shapes on renders, fallback dots and dimme
   }
 });
 
-test('formation separates coincident ships, keeps kill anchors and recomputes on resize', () => {
-  const src = require('./helpers').read('app/pvp3d.js');
-  const env = { W: 390, H: 844, foot: {offsetHeight: 190}, slots: new Map(), hullSize: () => 1, weight: () => 1,
-    groups: [33, 32].map(n => Array.from({length:n}, () => ({p:[0,0,0], _w:[0,0,0]}))) };
-  env.a = { brk: ship => ship === 11567 ? 'titan' : 'cruiser', t: String };
-  env.g = {save(){},restore(){},fillText(){},fillRect(){}};
-  env.sc = {actors:env.groups.flat()};
-  env.groups.forEach(group=>group.forEach((x,i)=>Object.assign(x,{role:'laser',estimate:i+1,ship:i?17715:11567})));
-  require('node:vm').runInNewContext(src.slice(src.indexOf('    var classes ='), src.indexOf('    function proj(p)')), env);
-  for (const [w,h] of [[390,844],[1440,900]]) {
-    env.W = w; env.H = h; env.teamLayout();
-    for (const group of env.groups) {
-      assert.ok(group[0].slot.y < group[1].slot.y);
-      assert.ok(Math.abs(group[1].slot.x-w/2) < Math.abs(group.at(-1).slot.x-w/2));
+// the A ↔ B battlefield: units of one side and one hull class, packed tight, in lines that face each other
+const fleet = (counts) => {
+  const BRK = { 17715: 'cruiser', 11987: 'cruiser', 22456: 'destroyer', 11198: 'frigate', 17738: 'battleship', 19722: 'dreadnought', 670: 'capsule' };
+  const pilots = [];
+  let c = 500;
+  [0, 1].forEach((side) => Object.entries(counts).forEach(([ship, n]) => { for (let i = 0; i < n; i++) pilots.push({ c: c++, side, ship: +ship }); }));
+  const sc = D.scene({ start: 0, end: 600000, anchors: [], kms: [], pilots });
+  return { sc, brk: (id) => BRK[id] || '' };
+};
+test('battlefield packs each side into tight units by hull class, A on the left and B on the right', () => {
+  const { sc, brk } = fleet({ 17715: 31, 11987: 6, 22456: 5, 11198: 7, 17738: 9, 19722: 2, 670: 3 });
+  const fd = D.formation(sc, brk);
+  assert.strictEqual(fd.units.reduce((n, u) => n + u.members.length, 0), sc.actors.length);
+  const shipsOf = (u) => u.members.map((x) => x.f.home);
+  for (const u of fd.units) {
+    assert.ok(u.members.length <= 14, 'a unit stays small');
+    assert.ok(u.members.every((x) => x.side === u.side && x.band === u.band && x.f.u === u));
+    for (const h of shipsOf(u)) assert.ok(u.side ? h[0] > 0 : h[0] < 0, 'A left of the centre line, B right of it');
+    // packed: every ship has a unit-mate within about one ship's room, and no two sit on top of each other
+    if (u.members.length > 1) for (const h of shipsOf(u)) {
+      const near = Math.min(...shipsOf(u).filter((o) => o !== h).map((o) => Math.hypot(o[0] - h[0], o[1] - h[1], o[2] - h[2])));
+      assert.ok(near <= u.s * 1.6, 'tight: ' + u.band + ' ' + near);
+      assert.ok(near >= u.s * 0.3, 'not stacked: ' + u.band + ' ' + near);
     }
-    const seen = [];
-    env.groups.forEach((group,side) => group.forEach(ship => {
-      const q = env.slots.get(ship._w);
-      assert.equal(q,env.slots.get(ship.p));
-      assert.ok(side ? q.x - q.d / 2 > w / 2 : q.x + q.d / 2 < w / 2);
-      assert.ok(q.y + q.d / 2 < h - env.foot.offsetHeight - 64);
-      for (const other of seen) assert.ok(Math.max(Math.abs(q.x-other.x),Math.abs(q.y-other.y)) >= (q.d+other.d)/2);
-      seen.push(q);
-    }));
   }
+  // units of one side never share ground
+  for (const p of fd.units) for (const q of fd.units) {
+    if (p === q || p.side !== q.side) continue;
+    const apartX = Math.abs(p.c[0] - q.c[0]) >= (p.dep + q.dep) / 2, apartZ = Math.abs(p.c[2] - q.c[2]) >= (p.w + q.w) / 2;
+    assert.ok(apartX || apartZ, p.band + ' / ' + q.band);
+  }
+  for (const side of [0, 1]) {
+    const mine = fd.units.filter((u) => u.side === side), at = (band) => mine.filter((u) => u.band === band);
+    const front = Math.min(...mine.filter((u) => u.rank === 0).map((u) => Math.abs(u.c[0])));
+    const line = Math.max(...mine.filter((u) => typeof u.rank === 'number' && u.rank <= 2).map((u) => Math.abs(u.c[2]) + u.w / 2));
+    for (const u of at('dreadnought')) assert.ok(Math.abs(u.c[0]) > front, 'capitals stand behind the line');
+    for (const u of at('capsule')) assert.ok(Math.abs(u.c[0]) > front, 'pods at the rear');
+    for (const u of at('frigate').concat(at('destroyer'))) assert.ok(Math.abs(u.c[2]) - u.w / 2 > line, 'small hulls ride on the wings');
+  }
+  // the same report draws the same field; a phone gets a narrower one
+  const again = D.formation(sc, brk);
+  assert.deepStrictEqual(sc.actors.map((x) => x.f.home), again.units.flatMap((u) => u.members).sort((l, r) => sc.actors.indexOf(l) - sc.actors.indexOf(r)).map((x) => x.f.home));
+  assert.ok(D.formation(sc, brk, true).ext.x < D.formation(sc, brk).ext.x);
+});
+test('a frigate gang makes its own line and a fleet seen in no log still has a front line', () => {
+  const { sc, brk } = fleet({ 11198: 12, 17715: 0 });
+  const fd = D.formation(sc, brk);
+  assert.ok(fd.units.every((u) => u.rank === 0));
+  const big = fleet({ 17715: 20 }), fd2 = D.formation(big.sc, big.brk);
+  assert.ok(fd2.units.every((u) => u.rank === 0), 'pilots with no weapon seen fight in front');
+});
+test('units close in once their ships fight, wrecks stay where they died, late ships warp in from behind', () => {
+  const at = [{ c: 41, ship: 17715, w: 2929, d: 900 }];
+  const sc = D.scene({ start: 0, end: 600000, anchors: [], fire: [{ t: 200000, from: 41, to: 42, w: '720mm Howitzer Artillery II' }],
+    pilots: [{ c: 41, side: 0, ship: 17715 }, { c: 43, side: 0, ship: 17715 }, { c: 44, side: 1, ship: 17738 }],
+    kms: [km(9, 300000, 1, 42, 17715, [0, 0, 0], at)] });
+  const fd = D.formation(sc, () => 'cruiser');
+  const a = sc.actors.find((x) => x.c === 41), dead = sc.actors.find((x) => x.c === 42);
+  const x0 = D.fieldPos(fd, sc, a, sc.t0)[0], x1 = D.fieldPos(fd, sc, a, 230000)[0];
+  assert.ok(x0 < 0 && x1 > x0, 'A moves right, toward B');
+  const d1 = D.fieldPos(fd, sc, dead, sc.t0)[0], d2 = D.fieldPos(fd, sc, dead, 300000), d3 = D.fieldPos(fd, sc, dead, sc.t1);
+  assert.ok(d1 > 0 && d2[0] < d1, 'B moves left, toward A');
+  assert.strictEqual(d3[0], d2[0]);
+  assert.strictEqual(d3[2], d2[2]);
+  assert.ok(d3[1] < d2[1], 'the wreck drifts down where it died');
+  const late = sc.actors.find((x) => x.tIn);
+  if (late) {
+    assert.strictEqual(D.fieldPos(fd, sc, late, late.tIn - sc.warp - 1), null);
+    const far = D.fieldPos(fd, sc, late, late.tIn - sc.warp / 2), there = D.fieldPos(fd, sc, late, late.tIn);
+    assert.ok(Math.abs(far[0]) > Math.abs(there[0]), 'warps in from behind its own side');
+  }
+  assert.ok(D.fieldPos(fd, sc, a, 100000, 0).every(isFinite));
+});
+test('the battlefield view: its own camera, hulls without their black squares, unit banners', () => {
+  const src = require('./helpers').read('app/pvp3d.js');
+  assert.match(src, /function proj\(p\) \{ return teams \? slots\.get\(p\) : projC\(toCam\(p\)\); \}/);
+  assert.match(src, /var q = x\._b && fproj\(x\._b\)/);
+  assert.match(src, /g\.globalCompositeOperation = 'screen'/);
+  assert.match(src, /a\.t\('rp\.hc\.' \+ u\.band\) \+ ' · ' \+ a\.t\('rp\.hc\.n', n\)/);
+  assert.match(src, /teamPip\(g, item\.x\.side === 1 \? 1 : 0/);
+  assert.doesNotMatch(src, /r3\.estimated'\) \+ ' →'/, 'no range axis over the field');
+  const calls = [];
+  const g = new Proxy({}, { get(obj, k) { return k in obj ? obj[k] : (...args) => calls.push([k, ...args]); }, set(obj, k, v) { obj[k] = v; return true; } });
+  D.teamPip(g, 0, 20, false); assert.ok(calls.some((c) => c[0] === 'arc'));
+  calls.length = 0; D.teamPip(g, 1, 20, false); assert.ok(calls.some((c) => c[0] === 'rect'));
+  calls.length = 0; D.teamPip(g, 1, 20, true); assert.strictEqual(calls.length, 0);
 });
 
 test('CCP weapon IDs drive the diagram even without translated item names', () => {
