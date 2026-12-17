@@ -1,5 +1,5 @@
 /* Utility tab: combined D-scan/local intel, fight analysis, the gank check (app/gank.js) and the wormhole
-   reference (app/whref.js), one page at a time (wcmap:utilPage).
+   reference (app/whref.js). Open a tool explicitly from the rail or a shortcut.
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
    ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, and other objects by type.
@@ -22,8 +22,9 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['field', 'dscan', 'pvp', 'gank', 'wh', 'pi'];
-  var api = null, built = false, page = 'dscan', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
+  var PAGES = ['field', 'dscan', 'pvp', 'gank', 'wh', 'whhome', 'pi'];
+  var MENU = ['dscan', 'gank', 'wh', 'pi', 'pvp', 'field'], WH_TABS = ['st', 'list', 'fx', 'jump'];
+  var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(id) { return document.getElementById(id); }
@@ -471,7 +472,7 @@
 
   function build() {
     var el = $('util'), t = api.t;
-    el.innerHTML = '<aside class="util-rail"><h2 id="utilMenuTitle"></h2><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div id="utilTrail"></div><div class="util-main" id="utilMain">' +
+    el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
       '<section class="util-page" data-page="dscan"><div class="card util-own"><h2 class="util-h" id="dsH"></h2><div class="ds-wrap"><div class="ds-inp">' +
       '<textarea id="dsIn" aria-describedby="dsPrivacy dsStatus" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
       '<label class="check"><input id="dsAuto" type="checkbox"><span id="dsAutoLabel"></span></label>' +
@@ -479,7 +480,7 @@
       '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
       '<div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div></div></section>' +
-      '<section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
+      '<section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
@@ -496,7 +497,7 @@
     $('utilNav').addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
     $('utilNav').addEventListener('click',function(e){
       var b=e.target.closest('[data-upage]');
-      if (b) go(b.dataset.upage,b.dataset.whTab || b.dataset.topic);
+      if (b) go(b.dataset.upage === 'wh' ? 'whhome' : b.dataset.upage, b.dataset.upage === 'field' ? '' : null);
     });
     // the moved windows stay open: their summary line is the page title here
     el.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('util-card') && !e.target.open) e.target.open = true; }, true);
@@ -505,87 +506,55 @@
     if (root.WCGank && gk) root.WCGank.mount(gk, api);
     // wormhole reference (app/whref.js): its own page, mounted once
     var wr = el.querySelector('.util-page[data-page="wh"]');
-    if (root.WCWhRef && wr) root.WCWhRef.mount(wr,api,root.WCFieldRef ? function(){
-      if (page==='wh') { $('utilMain').scrollTop=0; syncNav(); }
-    } : null);
-    if (root.WCWhRef && root.WCFieldRef) {
+    if (root.WCWhRef && wr) root.WCWhRef.mount(wr,api,function(){
+      if (page==='wh') $('utilMain').scrollTop=0;
+    });
+    if (root.WCWhRef) {
       var back=document.createElement('button');
       back.type='button'; back.id='utilWhBack'; back.className='mbtn';
-      back.setAttribute('aria-controls','utilNav');
+      back.setAttribute('aria-controls','upage-whhome');
       back.addEventListener('click',function(){
-        var summary=$('utab-wh');
-        $('utilMenuToggle').setAttribute('aria-expanded','true');
-        summary.parentElement.open=true;
-        summary.focus({preventScroll:true});
-        summary.scrollIntoView({block:'start',inline:'nearest'});
+        var last=root.WCWhRef.tabKey();
+        go('whhome');
+        var item=$('utilWhList').querySelector('[data-wh-tab="'+last+'"]');
+        if (item) {
+          item.focus({preventScroll:true});
+          item.scrollIntoView({block:'nearest'});
+        }
+      });
+      $('utilWhList').addEventListener('click',function(e){
+        var item=e.target.closest('[data-wh-tab]');
+        if (!item) return;
+        go('wh',item.dataset.whTab);
+        back.focus({preventScroll:true});
+        back.scrollIntoView({block:'nearest'});
       });
       wr.prepend(back);
     }
     var field = el.querySelector('.util-page[data-page="field"]');
-    if (root.WCFieldRef && field) root.WCFieldRef.mount(field, {t:api.t, lang:api.lang, openPage:go, fwAvailable:api.fwAvailable, openFwMap:api.openFwMap, searchHost:$('utilSearch'), onSearch:searchWiki, scrollTop:function(){ $('utilMain').scrollTop=0; }});
+    if (root.WCFieldRef && field) root.WCFieldRef.mount(field, {t:api.t, lang:api.lang, openPage:go, fwAvailable:api.fwAvailable, openFwMap:api.openFwMap, searchHost:$('utilSearch'), onSearch:function(){ $('utilMain').scrollTop=0; }, scrollTop:function(){ $('utilMain').scrollTop=0; }});
     built = true;
     setLang();
   }
-  // One menu on desktop and touch. Short articles share one FAQ entry.
+  // The rail lists tools without categories; individual wormhole tables live in the content pane.
   function navMarkup() {
-    var t=api.t, nav=$('utilNav'), expanded={};
-    nav.querySelectorAll('[data-group]').forEach(function(d){expanded[d.dataset.group]=d.open;});
-    function button(p,title,id,attrs) {
-      return '<button type="button" class="mnav-btn" id="utab-'+id+'" aria-controls="upage-'+p+'" data-upage="'+p+'"'+attrs+
-        (pageOk(p)?'':' disabled')+'>'+esc(title)+'</button>';
-    }
-    function branch(group,title,items) {
-      // Keep the mobile menu compact: syncNav opens the active branch, not every tool group.
-      var open=expanded[group]===true;
-      return '<details data-group="'+group+'"'+(open?' open':'')+'><summary'+(group==='wh'?' id="utab-wh"':'')+'>'+
-        esc(title)+'<small>'+items.length+'</small></summary><div class="util-children">'+items.join('')+'</div></details>';
-    }
-    function tool(p) { return button(p,t('util.'+p),p,''); }
-    var html=branch('combat',t('util.combat'),[tool('dscan'),tool('pvp')])+
-      branch('industry',t('util.industry'),[tool('pi'),branch('transport',t('util.transport'),[tool('gank')])]);
-    if (root.WCFieldRef) {
-      html+='<section class="util-wiki" aria-labelledby="utilWikiTitle"><h3 id="utilWikiTitle">'+esc(t('util.field'))+'</h3>';
-      if (root.WCWhRef) html+=branch('wh',t('util.wh'),root.WCFieldRef.tables().map(function(item){
-        return button('wh',item.title,'wh-'+item.tab,' data-wh-tab="'+item.tab+'"');
-      }));
-      html+=button('field',t('util.faq'),'field',' data-topic=""')+'</section>';
-    } else if(root.WCWhRef) html+=tool('wh');
+    var t=api.t, nav=$('utilNav');
     nav.setAttribute('aria-label',t('view.util'));
-    nav.innerHTML=html;
+    nav.innerHTML=MENU.map(function(p){
+      return '<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+(p==='wh'?'whhome':p)+'" data-upage="'+p+'"'+
+        (pageOk(p)?'':' disabled')+'>'+esc(t(p==='field'?'util.faq':p==='wh'?'util.whReference':'util.'+p))+'</button>';
+    }).join('');
+    $('utilWhTitle').textContent=t('util.whReference');
+    $('utilWhList').innerHTML=WH_TABS.map(function(k){
+      return '<button type="button" class="field-table-link" data-wh-tab="'+k+'" aria-controls="upage-wh">'+esc(t('wr.tab.'+k))+'</button>';
+    }).join('');
   }
   function syncNav() {
-    var id=page;
-    if (page==='wh' && root.WCFieldRef) id+='-'+root.WCWhRef.tabKey();
-    var active=$('utab-'+id);
+    var active=$('utab-'+(page==='whhome'?'wh':page));
     $('utilNav').querySelectorAll('[data-upage]').forEach(function(b) {
       b.classList.toggle('on',b===active);
       if (b===active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
     });
-    if (!active) return;
-    var group=active.closest('details'), path=[active.textContent];
-    while (group) {
-      group.open=true;
-      path.unshift(group.querySelector('summary').firstChild.textContent);
-      group=group.parentElement.closest('details');
-    }
-    if (active.closest('.util-wiki')) path.unshift(api.t('util.field'));
-    $('utilTrail').textContent=path.join('  ›  ');
-    var panel=$('upage-'+page);
-    if (panel) panel.setAttribute('aria-labelledby',active.id);
-  }
-  // Keep the active tool mounted while the shared wiki search shows results.
-  var returnPage=null;
-  function searchWiki(hasText) {
-    if (hasText) {
-      if (returnPage===null) returnPage=page;
-      go('field',null,null,true);
-    } else {
-      var target=returnPage || page;
-      returnPage=null;
-      go(target,null,null,true);
-    }
-    $('utilMain').scrollTop=0;
-    if (!hasText && page==='field') revealQuestion(false);
   }
   function revealQuestion(focus) {
     var row=$('upage-field').querySelector('details[open] > summary');
@@ -601,16 +570,13 @@
       if ($('utilNav').contains(document.activeElement)) toggle.focus({preventScroll:true});
     }
   }
-  function go(p, leaf, code, searching) {
-    if (!searching && returnPage!==null) {
-      root.WCFieldRef.clearSearch();
-      returnPage=null;
-    }
+  function go(p, leaf, code) {
     if (p==='intel') p='dscan'; // saved local-intel pages and older links
     var oldPage = page;
-    page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : 'dscan';
-    if (!searching) api.save('utilPage', page);
-    closeMenu();
+    page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : '';
+    if (page) closeMenu();
+    else $('utilMenuToggle').setAttribute('aria-expanded','true');
+    $('utilSearch').hidden = page !== 'field';
     if (page==='field' && leaf!=null) root.WCFieldRef.select(leaf);
     if (page==='field') root.WCFieldRef.syncFw();
     if (page==='wh' && leaf) root.WCWhRef.open(leaf,null,code);
@@ -618,11 +584,15 @@
     document.querySelectorAll('#util .util-page').forEach(function (s) {
       s.hidden = s.dataset.page !== page;
       s.id = 'upage-' + s.dataset.page;
-      s.setAttribute('role','region');
+      var navId = s.dataset.page==='wh' || s.dataset.page==='whhome' ? 'wh' : s.dataset.page;
+      if (MENU.indexOf(navId)>=0) {
+        s.setAttribute('role','region');
+        s.setAttribute('aria-labelledby','utab-'+navId);
+      }
     });
     syncNav();
     if (page==='field' && leaf) revealQuestion(true);
-    if (!searching && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
+    if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
     if (page === 'pi' && root.WCPI) root.WCPI.show();
     if (page === 'gank' && root.WCGank) root.WCGank.show();
     if (page === 'wh' && root.WCWhRef) root.WCWhRef.show();
@@ -633,7 +603,7 @@
     if (p === 'dscan') return true;
     if (p === 'pi') return !!root.WCPI;
     if (p === 'gank') return !!root.WCGank;
-    if (p === 'wh') return !!root.WCWhRef;
+    if (p === 'wh' || p === 'whhome') return !!root.WCWhRef;
     if (p === 'field') return !!root.WCFieldRef;
     var c = api.cards.filter(function (x) { return x.page === p; })[0];
     return !!(c && c.el && !c.el.hidden);
@@ -642,7 +612,7 @@
     if (!built) return;
     var t = api.t;
     navMarkup();
-    $('utilMenuTitle').textContent=$('utilMenuToggle').textContent=t('util.menu');
+    $('utilMenuToggle').textContent=t('util.menu');
     $('utilSearch').setAttribute('aria-label',t('util.wikiSearch'));
     if ($('utilWhBack')) $('utilWhBack').textContent='← '+t('util.whBack');
     $('dsH').textContent = t('util.dscan');
@@ -663,13 +633,12 @@
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
     if (root.WCFieldRef) root.WCFieldRef.setLang();
-    go(page,null,null,returnPage!==null);
+    go(page);
   }
   // opt: {t, lang: () => code, num, load, save, loadScript, nav, onPage: (page) => void, cards: [{page, el}],
   //   shareBase: () => page address for links, copyLink(btn, url), when(ms), ago(ms) -> text, canLocal(), runLocal(names, from), clearLocal(), localBusy()}
   function init(opt) {
     api = opt;
-    page = String(api.load('utilPage', 'dscan'));
     build();
   }
   // Opening either legacy link supersedes any pending paste or link decode.
@@ -703,7 +672,7 @@
     api.copyLink(btn, url);
     if (msg) msg.textContent = url.length > 1900 ? api.t('share.long', api.num(url.length)) : api.t('share.done');
   }
-  function show() { if (built) go(page,null,null,returnPage!==null); }
+  function show() { if (built) go(''); }
   function pageKey() { return page; }
 
   root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,

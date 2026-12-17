@@ -77,8 +77,6 @@ def exercise(browser, width):
     tap("[data-view=util]")
     if not page.locator("#utilNav").is_visible():
         tap("#utilMenuToggle")
-    if not page.locator("[data-upage=dscan]").is_visible():
-        tap("#utilNav [data-group=combat] > summary")
     tap("[data-upage=dscan]")
     assert page.locator("#util textarea:visible").count() == 1
     assert "ESI" in page.locator("#dsPrivacy").inner_text()

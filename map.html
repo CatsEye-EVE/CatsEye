@@ -191,8 +191,10 @@
 
   <div class="side-grip" id="sideGrip" role="separator" aria-orientation="vertical" tabindex="0" data-ta="grip.tip"></div>
   <aside class="side" id="side">
-    <button type="button" class="sheet-toggle" id="sheetToggle" aria-expanded="true">Hide</button>
-    <nav class="side-nav" id="sideNav" data-ta="nav.label"></nav>
+    <div class="side-tools" id="sideTools">
+      <nav class="side-nav" id="sideNav" data-ta="nav.label"></nav>
+      <button type="button" class="sheet-toggle" id="sheetToggle" aria-expanded="true" aria-controls="sideNav">Hide</button>
+    </div>
 
     <details class="card" id="infoCard" data-key="info" hidden>
       <summary><span class="card-title" id="infoTitle"></span><span class="card-sum" id="infoSum"></span></summary>

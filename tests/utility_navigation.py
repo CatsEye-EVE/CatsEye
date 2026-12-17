@@ -47,57 +47,70 @@ def exercise(browser, width, lang, hidden=False):
         if not find('#utilNav').is_visible():
             hit('#utilMenuToggle')
 
-    def expand(key):
-        sel=f'#utilNav [data-group="{key}"]'
-        if not find(sel).evaluate('d=>d.open'):
-            hit(sel+' > summary')
+    def blank():
+        assert find('#util .util-page:visible').count()==0
+        assert not find('#utilSearch').is_visible()
+        assert find('#utilNav [aria-current]').count()==0
+        assert find('#utilNav').is_visible()
 
     def back():
         assert find('#utilWhBack').is_visible()
         if touch:
             assert not find('#utilNav').is_visible()
         hit('#utilWhBack')
-        assert page.evaluate('document.activeElement.id')=='utab-wh'
-        assert find('#utab-wh').evaluate('e=>e.parentElement.open')
-        assert find('#utilNav [data-wh-tab]:visible').count()==4
-        assert find('#utab-wh').evaluate('e=>{let b=e.getBoundingClientRect();return b.top>=0 && b.bottom<=innerHeight}')
+        assert find('#utilWhList [data-wh-tab]:visible').count()==4
+        assert find('#utilWhList [data-wh-tab]:focus').count()==1
+        assert find('#utilNav [data-wh-tab]').count()==0
 
     try:
         page.goto(SITE,wait_until='domcontentloaded')
+        page.evaluate("localStorage.setItem('wcmap:utilPage',JSON.stringify('field'))")
         hit('[data-view=util]')
         q=find('#utilSearch input[type=search]')
-        assert q.is_visible() and find('#util input[type=search]:visible').count()==1
-        assert find('.util-rail input, #upage-field input').count()==0
-        assert find('#utilNav [data-upage=field]').count()==1
-        assert find('#utilNav [data-group=combat] #utab-gank').count()==0
-        assert find('#utilNav [data-group=industry] [data-group=transport] #utab-gank').count()==1
+        blank()
+        assert find('#utilNav > button').evaluate_all('buttons=>buttons.map(b=>b.dataset.upage)')==['dscan','gank','wh','pi','pvp','field']
+        if lang=='ko': assert find('#utilNav > button').all_text_contents()==['디스캔ㆍ로컬 인텔','퍽치기 위험도 계산기','웜홀 참고표','PI 수익 계산','전투 분석','자주 묻는 질문']
+        assert find('#utilNav details, #utilNav h2, #utilNav h3, #utilNav small').count()==0
+        shot('first-entry')
+        hit('#utab-pi')
+        assert find('#upage-pi .pi').is_visible() and not q.is_visible()
         menu()
-        expand('industry')
-        expand('transport')
+        hit('#utab-pvp')
+        assert find('#pvpCard').is_visible() and not q.is_visible()
+        menu()
+        hit('#utab-dscan')
+        assert find('#dsIn').is_visible() and not q.is_visible()
+        hit('[data-view=map]')
+        hit('[data-view=util]')
+        blank()
         hit('#utab-gank')
-        assert find('#gkIn').is_visible()
-        assert find('#utilTrail').inner_text().count('›')==2
-        assert find('#utilTrail').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        assert find('#gkIn').is_visible() and not q.is_visible()
         if lang=='ko' and not hidden:
             find('#gkIn').fill('[Drake, Hauling]\nDamage Control II')
             find('#gkCargo').fill('12500000')
             find('#gkOut table').first.wait_for()
             shot('calculator')
-            if touch:
-                menu()
-                shot('menu')
-                hit('#utilMenuToggle')
+        menu()
+        hit('#utab-field')
+        assert q.is_visible() and find('#util input[type=search]:visible').count()==1
+        assert find('.util-rail input, #upage-field input').count()==0
         q.fill('courier contract')
         assert find('[data-article=courier]').is_visible()
         hit('[data-article=courier] summary')
         assert find('[data-article=courier] .field-answer').is_visible()
         q.fill('')
-        assert find('#gkIn').is_visible()
+        assert not find('#gkIn').is_visible()
         menu()
         hit('#utab-field')
         assert find('.field-entry').count()==24
         assert find('.field-entry[open]').count()==0
         shot('faq')
+        q.fill('planetary routes')
+        hit('[data-article=planetary] summary')
+        hit('[data-article=planetary] .field-related button')
+        assert find('#upage-pi').is_visible() and not q.is_visible()
+        menu()
+        hit('#utab-field')
         q.fill('팩션 워페어')
         assert find('[data-article=fw]').is_visible()
         hit('[data-article=fw] summary')
@@ -126,17 +139,19 @@ def exercise(browser, width, lang, hidden=False):
         back()
         shot('back')
         for tab in ['st','fx','jump','list']:
-            hit('#utab-wh-'+tab)
-            assert find('#utab-wh-'+tab).get_attribute('aria-current')=='page'
+            hit('#utilWhList [data-wh-tab='+tab+']')
+            assert find('#utab-wh').get_attribute('aria-current')=='page'
             back()
-        if touch:
-            hit('#utilMenuToggle')
+        menu()
+        hit('#utab-field')
         q.fill('퍽치기')
         hit('[data-tool=gank]')
         if lang=='ko':
             assert find('#gkCargo').input_value()=='12500000'
             assert 'Drake' in find('#gkIn').input_value()
             find('#gkOut table').first.wait_for()
+        menu()
+        hit('#utab-field')
         q.fill('K162')
         hit('[data-article=k162] summary')
         hit('[data-article=k162] [data-faq=rescue]')
@@ -151,6 +166,16 @@ def exercise(browser, width, lang, hidden=False):
         hit('[data-view=map]')
         page.goto(SITE+'#utab-gank',wait_until='domcontentloaded')
         find('#gkIn').wait_for()
+        page.goto(SITE+'#utab-pi',wait_until='domcontentloaded')
+        find('#upage-pi').wait_for()
+        page.goto(SITE+'#utab-wh-fx',wait_until='domcontentloaded')
+        find('#utilWhBack').wait_for()
+        page.goto(SITE+'#util',wait_until='domcontentloaded')
+        find('#utilNav').wait_for()
+        blank()
+        page.reload(wait_until='domcontentloaded')
+        find('#utilNav').wait_for()
+        blank()
         assert not errors,errors
         print(width,lang,'PASS',flush=True)
     except Exception:

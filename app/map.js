@@ -888,8 +888,12 @@
     if (utilOn && entry && window.WCFieldRef && window.WCFieldRef.hasTopic(entry[1])) {
       setView('util'); window.WCUtil.go('field', entry[1]); return true;
     }
-    if (utilOn && hash === '#utab-gank' && window.WCGank) {
-      setView('util'); window.WCUtil.go('gank'); return true;
+    if (utilOn && hash === '#util') { setView('util'); return true; }
+    var utility = /^#utab-(dscan|gank|pi|pvp|field|wh)(?:-(st|list|fx|jump))?$/.exec(hash);
+    if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
+      setView('util');
+      window.WCUtil.go(utility[1] === 'wh' && !utility[2] ? 'whhome' : utility[1], utility[2]);
+      return true;
     }
     // #ds=<token> a d-scan, #lc=<token> a local list (app/util.js)
     var lk = utilOn && /^#(ds|lc)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
@@ -4863,7 +4867,7 @@
     $('side').style.setProperty('--nav-h', navH() + 'px');
   }
   function toolSync() { if (tabMode()) applyTool(); else syncNav(); }
-  function navH() { var n = $('sideNav'); return n.offsetParent ? n.offsetHeight : 0; }
+  function navH() { var n = $('sideTools'); return n.offsetParent ? n.offsetHeight : 0; }
   function cardInView(d) {
     var box = $('side').getBoundingClientRect(), r = d.getBoundingClientRect(), top = box.top + navH();
     var bottom = box.bottom;
@@ -7588,7 +7592,7 @@
     document.querySelectorAll('[data-tool-page]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         setView('util');
-        window.WCUtil.go(btn.dataset.toolPage);
+        window.WCUtil.go(btn.dataset.toolPage === 'wh' ? 'whhome' : btn.dataset.toolPage);
         var tab = $('utab-' + btn.dataset.toolPage);
         if (tab && document.activeElement !== $('dsIn')) tab.focus();
         if (phoneSheet()) window.scrollTo(0, 0);
@@ -7727,10 +7731,11 @@
       var sh = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-sec]');
       if (sh) { e.preventDefault(); toggleSec(sh.dataset.sec); }
     });
-    var open = load('open', CARD_DEFAULT);
+    var defaults = phoneSheet() ? { info: true } : CARD_DEFAULT;
+    var open = load('open', null) || Object.assign({}, defaults);
     document.querySelectorAll('details[data-key]').forEach(function (d) {
       var k = d.dataset.key;
-      d.open = k in open ? !!open[k] : !!CARD_DEFAULT[k];
+      d.open = k in open ? !!open[k] : !!defaults[k];
       d.addEventListener('toggle', function () {
         if (tabMode() && d.closest('#side')) return;
         open[k] = d.open; save('open', open); if (!d.open) keepHeader(d); syncNav();
@@ -7751,7 +7756,7 @@
       if (b) goCard(b.dataset.card);
       else if (e.target.closest('[data-fold-all]')) foldAll();
     });
-    if (window.ResizeObserver) new ResizeObserver(syncNav).observe($('sideNav'));
+    if (window.ResizeObserver) new ResizeObserver(syncNav).observe($('sideTools'));
     if (window.ResizeObserver) new ResizeObserver(pageMode).observe(document.querySelector('.bar'));
     initGrip();
     $('agentCard').addEventListener('toggle', function () { renderAgents(); draw(); });

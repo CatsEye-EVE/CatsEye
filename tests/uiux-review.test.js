@@ -125,12 +125,14 @@ test('wide tables stop at 1400px on big screens', () => {
 });
 
 // ---------- a11y ----------
-test('utility disclosures label the active region and expose mobile expanded state', () => {
+test('the flat utility menu labels regions and exposes mobile expanded state', () => {
   assert.match(util, /aria-controls="utilNav" aria-expanded="false"/);
-  assert.match(util, /aria-controls="upage-'\+p/);
+  assert.match(util, /aria-controls=\"upage-'\+\(p==='wh'\?'whhome':p\)/);
   assert.match(util, /setAttribute\('role','region'\)/);
-  assert.match(util, /setAttribute\('aria-labelledby',active.id\)/);
+  assert.match(util, /setAttribute\('aria-labelledby','utab-'\+navId\)/);
   assert.match(util, /setAttribute\('aria-current','page'\)/);
+  assert.match(util, /MENU = \['dscan', 'gank', 'wh', 'pi', 'pvp', 'field'\]/);
+  assert.match(util, /function show\(\) \{ if \(built\) go\(''\); \}/);
 });
 
 test('the login button names the character on hover and in its popover', () => {

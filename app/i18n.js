@@ -2019,6 +2019,7 @@
     'util.faq': ['자주 묻는 질문', 'Frequently asked questions', 'Частые вопросы', 'よくある質問', 'Häufige Fragen', 'Preguntas frecuentes', 'Questions fréquentes'],
     'util.field': ['EVE 위키', 'EVE Wiki', 'Вики EVE', 'EVE ウィキ', 'EVE-Wiki', 'Wiki de EVE', 'Wiki EVE'],
     // wormhole reference page (app/whref.js)
+    'util.whReference': ['웜홀 참고표', 'Wormhole reference', 'Справочник по червоточинам', 'ワームホール参考表', 'Wurmloch-Nachschlagewerk', 'Referencia de agujeros de gusano', 'Référence des trous de ver'],
     'util.wh': ['웜홀', 'Wormholes', 'Червоточины', 'ワームホール', 'Wurmlöcher', 'Agujeros de gusano', 'Trous de ver'],
     'wr.tab.fx': ['성계 효과', 'System effects', 'Эффекты систем', '星系効果', 'Systemeffekte', 'Efectos de sistema', 'Effets de système'],
     'wr.tab.st': ['등급·스태틱', 'Classes & statics', 'Классы и статики', 'クラス・固定接続', 'Klassen & Statics', 'Clases y estáticos', 'Classes et statiques'],

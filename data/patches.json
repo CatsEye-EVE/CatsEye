@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.2.2",
+   "date": "2026-12-17",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.2",
+   "title": {
+    "ko": "유틸리티 메뉴와 모바일 지도 간소화",
+    "en": "Simpler Utilities and mobile map panels",
+    "ru": "Упрощённые утилиты и панели мобильной карты",
+    "ja": "ユーティリティとモバイル地図パネルを簡素化",
+    "de": "Einfachere Werkzeuge und Kartenbereiche auf Mobilgeräten",
+    "es": "Utilidades y paneles del mapa móvil más sencillos",
+    "fr": "Utilitaires et panneaux de carte mobile simplifiés"
+   },
+   "text": {
+    "ko": "· 유틸리티의 하위 메뉴를 없앴습니다. 디스캔·로컬 인텔, 퍽치기 위험도 계산기, 웜홀 참고표, PI 수익 계산, 전투 분석, 자주 묻는 질문을 바로 열 수 있습니다.\n· 유틸리티를 열면 본문은 비어 있습니다. 자주 묻는 질문을 선택하면 검색창과 답변 목록이 열립니다.\n· 웜홀 참고표 네 개는 본문에서 바로 고를 수 있습니다. 기존 공유 링크와 도구 바로가기는 계속 작동합니다.\n· 모바일 지도에서 선택한 카드만 표시합니다. 내용을 읽다가도 상단 메뉴에서 다른 카드로 바꿀 수 있습니다.",
+    "en": "· Open D-scan & Local intel, Gank risk calculator, Wormhole reference, PI profit, Fight analysis or FAQ directly from the Utilities menu.\n· The content area starts blank. Choose FAQ to open its search box and list of questions.\n· Pick any of the four wormhole tables in the content pane. Existing share links and tool shortcuts still work.\n· On mobile, map details show only the panels you select. Use the panel buttons while scrolling to switch without going back to the top.",
+    "ru": "· Из меню утилит можно сразу открыть D-скан и локал, калькулятор риска ганка, справочник по червоточинам, расчёт дохода от PI, анализ боя или частые вопросы.\n· При открытии утилит область содержимого пуста. Выберите частые вопросы, чтобы открыть поиск и список вопросов.\n· Любую из четырёх таблиц по червоточинам можно открыть в области содержимого. Прежние ссылки и быстрые переходы работают.\n· На мобильных устройствах видны только выбранные панели карты. Переключайтесь между ними кнопками, не возвращаясь к началу страницы.",
+    "ja": "· ユーティリティからDスキャン・ローカル分析、ガンク危険度計算機、ワームホール参考表、PI収益計算、戦闘分析、よくある質問を直接開けます。\n· ユーティリティを開くと本文は空のままです。「よくある質問」を選ぶと検索欄と質問一覧が表示されます。\n· ワームホール参考表の4つの表は本文から選べます。既存の共有リンクやショートカットも使えます。\n· モバイル地図では選択したパネルだけを表示します。スクロール中もボタンから切り替えられます。",
+    "de": "· D-Scan und Lokal-Intel, Gank-Risikorechner, Wurmloch-Nachschlagewerk, PI-Gewinn, Kampfanalyse und häufige Fragen lassen sich direkt im Werkzeugmenü öffnen.\n· Beim Öffnen der Werkzeuge bleibt der Inhaltsbereich leer. Suche und Fragenliste erscheinen erst, wenn du die häufigen Fragen auswählst.\n· Die vier Wurmlochtabellen lassen sich im Inhaltsbereich auswählen. Bestehende Freigabelinks und Verknüpfungen funktionieren weiterhin.\n· Auf der mobilen Karte erscheinen nur ausgewählte Bereiche. Mit den Schaltflächen wechseln Sie auch beim Scrollen zwischen ihnen.",
+    "es": "· Abre directamente desde Utilidades el D-scan e intel local, la calculadora de riesgo de gankeo, la referencia de agujeros de gusano, el cálculo de beneficio de PI, el análisis de combate o las preguntas frecuentes.\n· El área de contenido empieza vacía. El buscador y la lista de preguntas aparecen al elegir Preguntas frecuentes.\n· Las cuatro tablas de agujeros de gusano se eligen en el área de contenido. Los enlaces compartidos y accesos directos siguen funcionando.\n· El mapa móvil solo muestra los paneles seleccionados. Puedes cambiarlos con los botones sin volver arriba.",
+    "fr": "· Le menu donne directement accès au D-scan et à l’intel locale, au calculateur de risque de gank, à la référence des trous de ver, au bénéfice PI, à l’analyse de combat et aux questions fréquentes.\n· La zone de contenu est vide à l’ouverture des utilitaires. La recherche et la liste des questions apparaissent après avoir choisi les questions fréquentes.\n· Sélectionnez l’un des quatre tableaux de trous de ver dans la zone de contenu. Les anciens liens de partage et raccourcis fonctionnent toujours.\n· Sur la carte mobile, seuls les panneaux sélectionnés s’affichent. Les boutons permettent de les changer sans remonter la page."
+   }
+  },
+  {
    "v": "4.2.1",
    "date": "2026-12-17",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.1",
