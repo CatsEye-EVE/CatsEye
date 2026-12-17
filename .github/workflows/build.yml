@@ -38,6 +38,7 @@ on:
       - 'app/whref.js'
       - 'data/tank.js'
       - 'app/route.js'
+      - 'app/nexum.js'
       - 'app/net.js'
       - 'app/theme.js'
       - 'app/fonts.css'

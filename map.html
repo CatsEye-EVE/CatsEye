@@ -218,8 +218,28 @@
           </div>
           <p class="note home-note" id="homeNote" hidden></p>
         </div>
+        <div class="route-options">
+          <label class="check" id="routeWhLabel" data-tt="whRoute"><input type="checkbox" id="routeWh" data-ta="whRoute"> <span data-t="nav.wh">WH</span></label>
+          <select id="routeSize" data-ta="whSize" data-tt="whSize"></select>
+          <button type="button" class="link" id="avoidJump" aria-controls="avoidBox"><span data-t="avoid">Avoid</span><span id="avoidCount"></span> ↓</button>
+        </div>
+        <p class="note" id="routeLayerNote" data-t="route.layersOff" hidden></p>
         <dl class="nums" id="measureNums"></dl>
-        <div class="avoid" id="avoidBox"></div>
+        <details id="nxBox">
+          <summary data-t="nx.title">Nexum JSON</summary>
+          <p class="note" data-t="nx.note"></p>
+          <div class="actions"><button type="button" id="nxPick" data-t="nx.pick" disabled></button></div>
+          <input hidden type="file" id="nxFile" accept=".json,application/json" aria-label="Nexum JSON" disabled>
+          <p id="nxError" role="alert" data-t="nx.error" hidden></p>
+          <div id="nxPreview"></div>
+          <div class="actions">
+            <button id="nxApply" type="button" data-t="nx.apply" hidden></button>
+            <button id="nxCancel" type="button" data-t="nx.cancel" hidden></button>
+            <button id="nxClear" type="button" data-t="clear" hidden></button>
+          </div>
+          <div id="nxRoute" aria-live="polite"></div>
+        </details>
+        <div class="avoid" id="avoidBox" tabindex="-1" data-ta="avoidTitle"></div>
         <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button><button type="button" id="routeLink" data-t="linkCopy">Copy link</button></div>
         <label class="check near-alert" id="nearBox"><input type="checkbox" id="nearAlert"> <span data-t="near.alert">Alerts within 3 jumps of the start</span></label>
         <div class="saved-routes" id="savedRoutes"></div>
@@ -261,6 +281,11 @@
 
     <details class="card" id="liveCard" data-key="live">
       <summary><span class="card-title" data-t="card.live">Live fights</span><span class="card-sum" id="liveSum"></span></summary>
+      <div class="route-tools live-links" id="liveLinks" hidden>
+        <button type="button" data-tool-page="dscan" data-t="util.dscan">D-scan intel</button>
+        <button type="button" data-tool-page="intel" data-t="util.intel">Local intel</button>
+        <button type="button" data-tool-page="pvp" data-t="util.pvp">Fight analysis</button>
+      </div>
       <div class="card-body" id="liveBox"></div>
     </details>
 
@@ -328,6 +353,11 @@
     <details class="card" id="whCard" data-key="wh">
       <summary><span class="card-title" data-t="card.wh">Wormholes · Pochven</span><span class="card-sum" id="whSum"></span></summary>
       <div class="card-body">
+        <div class="route-tools" id="whLinks">
+          <button type="button" id="whPlan" data-t="nav.measure">Route</button>
+          <button type="button" id="whChain" data-t="view.chain" hidden>Chain</button>
+          <button type="button" data-tool-page="wh" data-t="util.wh" hidden>Wormhole reference</button>
+        </div>
         <div class="wh-opts">
           <label class="check"><input type="checkbox" id="whRoute"> <span data-t="whRoute">Use Turnur and Thera wormholes in routes</span></label>
           <label for="whSize" data-t="whSize">My ship size</label>
@@ -420,6 +450,7 @@
 <script src="app/roomlock.js"></script>
 <script src="app/draw.js"></script>
 <script src="app/promo.js"></script>
+<script src="app/nexum.js"></script>
 <script src="app/route.js"></script>
 <script src="app/map.js"></script>
 </body>

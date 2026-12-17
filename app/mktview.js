@@ -1002,6 +1002,9 @@
       else body = asPlaceHtml(sum, names);
     }
     var acts = '<button type="button" class="mbtn" data-act="asRefresh">' + esc(t('as.refresh')) + '</button>';
+    if (ok.length && api.openAssetMap && sum.bySys && Object.keys(sum.bySys).some(function (id) { return sum.bySys[id] > 0; })) {
+      acts += '<button type="button" class="mbtn" data-act="asMap">' + esc(t('as.map')) + '</button>';
+    }
     // a refresh inside the hour gets the same list back from ESI: say when the next one comes
     var same = asPressed && Date.now() - asPressed < 20000 && sum.next > Date.now();
     main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, asTime(sum.at)) : '', acts) +
@@ -1371,6 +1374,7 @@
     if (a === 'ctTab') { ctF.tab = el.dataset.v === 'gone' ? 'gone' : 'live'; paintContracts(); return true; }
     if (a === 'ctOpen') { var ck = +el.dataset.k; ctOpen[ck] = !ctOpen[ck]; paintContracts(); return true; }
     if (a === 'asGrant') { window.WCAssets.grant(+el.dataset.id).then(function () { asSum = wlSum = null; renderPage(); }, function () { /* the login page said no */ }); return true; }
+    if (a === 'asMap' && api.openAssetMap) { api.openAssetMap(asF.sys); return true; }
     if (a === 'asRefresh') { asPressed = Date.now(); renderAssets(true); return true; }
     if (a === 'wlRefresh') { renderWallet(true); return true; }
     if (a === 'wlPick' || a === 'wlClear') {

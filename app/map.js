@@ -964,13 +964,125 @@
     if (hasStop(i)) state.stops = state.stops.filter(function (x) { return x !== i; }); else state.stops.push(i);
     stopNote = ''; stopsChanged();
   }
-  function stopRoute(a, b, safe, useWh, av) {
+  // A local alternative only. Do not put imported paths in state.routes: intel,
+  // alerts, sharing and ESI waypoint actions read the normal routes.
+  var nxDraft = null, nxActive = [], nxTicket = 0, nxTimer = 0, nxError = false;
+  function nxRender() {
+    var nx = window.WCNexum, now = Date.now(), size = state.whSize;
+    var preview = $('nxPreview'), output = $('nxRoute'), next = Infinity;
+    clearTimeout(nxTimer);
+    $('nxError').hidden = !nxError;
+    $('nxCancel').hidden = $('nxApply').hidden = !nxDraft;
+    $('nxClear').hidden = !nxActive.length && !nxDraft;
+    preview.textContent = ''; output.textContent = '';
+    function line(parent, str) {
+      var el = document.createElement('div');
+      el.textContent = str;
+      parent.appendChild(el);
+      return el;
+    }
+    function describe(l) {
+      var why = nx.reason(l, size, now);
+      if (!l.reason && l.until > now) next = Math.min(next, l.until);
+      return (l.left || '?') + ' ↔ ' + (l.right || '?') + ' · ' +
+        (why ? t('nx.' + why) : t('upTo', sizeName(l.z)) + ' · ' + new Date(l.until).toISOString().slice(5, 16).replace('T', ' ') + ' UTC');
+    }
+    if (nxDraft) {
+      line(preview, new Date(nxDraft.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC');
+      nxDraft.links.forEach(function (l) {
+        var label = document.createElement('label'), input = document.createElement('input');
+        input.type = 'checkbox'; input.disabled = !!nx.reason(l, size, now);
+        if (input.disabled) l.checked = false;
+        input.checked = !!l.checked;
+        input.onchange = function () { l.checked = input.checked; nxButtons(); };
+        label.append(input, ' ' + describe(l));
+        preview.appendChild(label);
+      });
+      nxButtons();
+    }
+    if (nxActive.length) {
+      line(output, t('nx.active'));
+      var names = new Map();
+      nxActive.forEach(function (l) {
+        names.set(l.a, l.left); names.set(l.b, l.right);
+        var row = line(output, describe(l)), button = document.createElement('button');
+        button.type = 'button'; button.className = 'link'; button.textContent = t('nx.remove');
+        button.setAttribute('aria-label', t('nx.remove') + ' ' + l.left + ' ↔ ' + l.right);
+        button.onclick = function () {
+          nxActive = nxActive.filter(function (link) { return link !== l; });
+          nxRender();
+        };
+        row.append(' ', button);
+      });
+      if (!state.whRoute) line(output, t('nx.enable'));
+      else if (state.start < 0 || state.goal < 0 || state.fromThera || state.toThera) line(output, t('pickBoth'));
+      else {
+        var wa = nx.candidate(whAdj, nxActive, size, now, byId, window.WCChain);
+        [false, true].forEach(function (safe) {
+          var r = stopRoute(state.start, state.goal, safe, true, avoidAll(), wa);
+          if (!r || !r.legs.some(function (l) { return l.t && l.t.nexum; })) {
+            line(output, t(safe ? 'sum.safe' : 'sum.short', '—') + ' · ' + t('nx.unused'));
+            return;
+          }
+          var path = [nm(S[state.start])];
+          r.legs.forEach(function (l) {
+            if (l.t && l.t.nexum) {
+              var mid = l.t.via.map(function (id) { return names.get(id); });
+              if (byId[l.t.a] !== l.a) mid.reverse();
+              path.push('[Nexum' + (mid.length ? ' · ' + mid.join(' → ') : '') + ']', nm(S[l.b]));
+            } else if (l.hub) path.push(legText(l));
+            else path.push(nm(S[l.b]));
+          });
+          line(output, t(safe ? 'sum.safe' : 'sum.short', t('jumps', r.jumps)) + ' · ' + path.join(' → '));
+        });
+      }
+    }
+    if (next < Infinity) nxTimer = setTimeout(nxRender, next - now + 1);
+  }
+  function nxButtons() {
+    $('nxApply').disabled = !nxDraft.links.some(function (l) { return l.checked; });
+  }
+  function nxBind() {
+    var file = $('nxFile');
+    $('nxPick').onclick = function () { file.click(); };
+    $('nxBox').addEventListener('toggle', function () {
+      if (!$('nxBox').open || !file.disabled) return;
+      (window.WC_WH ? Promise.resolve() : loadScript('data/wh.js')).then(function () {
+        $('nxPick').disabled = file.disabled = false; nxError = false; nxRender();
+      }).catch(function () { nxError = true; nxRender(); });
+    });
+    file.onchange = async function () {
+      var f = file.files[0];
+      file.value = '';
+      if (!f) return;
+      var ticket = ++nxTicket;
+      nxDraft = null; nxError = false; nxRender();
+      try {
+        if (!/\.json$/i.test(f.name) || !f.size || f.size > window.WCNexum.LIMIT) throw new Error();
+        var text = new TextDecoder('utf-8', {fatal:true}).decode(await f.arrayBuffer());
+        if (ticket !== nxTicket) return;
+        nxDraft = window.WCNexum.parse(text, S, window.WC_WH, window.WCChain, Date.now());
+      } catch (err) { if (ticket !== nxTicket) return; nxError = true; }
+      nxRender();
+    };
+    $('nxApply').onclick = function () {
+      if (!nxDraft) return;
+      var selected = nxDraft.links.filter(function (l) { return l.checked; });
+      if (!selected.length || selected.some(function (l) { return window.WCNexum.reason(l, state.whSize, Date.now()); })) return nxRender();
+      nxActive = selected; nxDraft = null; nxRender();
+    };
+    $('nxCancel').onclick = function () { nxTicket++; nxDraft = null; nxError = false; nxRender(); };
+    $('nxClear').onclick = function () { nxActive = []; $('nxCancel').onclick(); };
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) nxRender(); });
+    window.addEventListener('pageshow', nxRender);
+  }
+  function stopRoute(a, b, safe, useWh, av, wa) {
     if (a < 0 || b < 0) return null;
     var pts = [a].concat(stopList(a, b), [b]);
-    if (pts.length === 2) return findRoute(a, b, safe, useWh, av);
+    if (pts.length === 2) return findRoute(a, b, safe, useWh, av, wa);
     var out = { path: [a], legs: [], jumps: 0, whJumps: 0, risky: 0, stops: [] };
     for (var k = 1; k < pts.length; k++) {
-      var r = findRoute(pts[k - 1], pts[k], safe, useWh, av);
+      var r = findRoute(pts[k - 1], pts[k], safe, useWh, av, wa);
       if (!r) return null;
       out.path = out.path.concat(r.path.slice(1)); out.legs = out.legs.concat(r.legs);
       out.jumps += r.jumps; out.whJumps += r.whJumps; out.risky += r.risky;
@@ -4703,12 +4815,19 @@
 
   // Strip of window buttons at the top of the panel. A button opens its window and scrolls to it,
   // or folds it when it is already in view. Card headers stick right under the strip.
-  var NAV_KEYS = ['info', 'measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'pvp', 'legend'];
+  var NAV_GROUPS = [
+    ['info', 'measure', 'wh', 'jump', 'bm'],
+    ['live', 'follow', 'intel', 'pvp', 'camp', 'fw', 'agents', 'legend']
+  ];
+  var NAV_KEYS = NAV_GROUPS[0].concat(NAV_GROUPS[1]);
   var FOLD_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/></svg>';
   var CLOSE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   function buildNav() {
-    $('sideNav').innerHTML = '<div class="sn-grid">' + NAV_KEYS.filter(function (k) { var d = cardOf(k); return !d || !!d.closest('#side'); }).map(function (k) {
-      return '<button type="button" class="sn" data-card="' + k + '" title="' + esc(t('nav.go', t('card.' + k))) + '">' + esc(t('nav.' + k)) + '</button>';
+    $('sideNav').innerHTML = '<div class="sn-grid">' + NAV_GROUPS.map(function (keys, i) {
+      return '<div class="sn-group" role="group" aria-label="' + esc(t(i ? 'nav.intelligence' : 'nav.travel')) + '">' +
+        keys.filter(function (k) { var d = cardOf(k); return !d || !!d.closest('#side'); }).map(function (k) {
+          return '<button type="button" class="sn" data-card="' + k + '" title="' + esc(t('nav.go', t('card.' + k))) + '">' + esc(t('nav.' + k)) + '</button>';
+        }).join('') + '</div>';
     }).join('') + '</div><button type="button" class="sn sn-fold" data-fold-all title="' + esc(t('nav.foldAll')) + '" aria-label="' + esc(t('nav.foldAll')) + '">' + FOLD_ICON + '</button>';
     syncNav();
   }
@@ -4731,11 +4850,20 @@
   function navH() { var n = $('sideNav'); return n.offsetParent ? n.offsetHeight : 0; }
   function cardInView(d) {
     var box = $('side').getBoundingClientRect(), r = d.getBoundingClientRect(), top = box.top + navH();
-    return Math.min(r.bottom, box.bottom) - Math.max(r.top, top) >= Math.min(48, r.height);
+    var bottom = box.bottom;
+    if (document.documentElement.classList.contains('m-page')) {
+      top = Math.max(top, navH());
+      bottom = Math.min(bottom, innerHeight);
+    }
+    return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= Math.min(48, r.height);
   }
   function scrollToCard(d, below) {   // below: px of sticky header to keep clear above d
     var side = $('side'), dy = d.getBoundingClientRect().top - side.getBoundingClientRect().top - navH() - (below || 0) - 4;
-    side.scrollTo({ top: side.scrollTop + dy, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    var behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    // On phones the document scrolls, not the panel. Leave a folded sheet folded.
+    if (document.documentElement.classList.contains('m-page')) {
+      if (!side.classList.contains('collapsed')) window.scrollBy({ top: dy + side.getBoundingClientRect().top, behavior: behavior });
+    } else side.scrollTo({ top: side.scrollTop + dy, behavior: behavior });
   }
   function goCard(k) {
     var d = cardOf(k);
@@ -4943,6 +5071,11 @@
   }
   function hhmmLocal(ms) { return when(new Date(ms).toISOString()).replace(/^\d+\/\d+ /, ''); }
   function renderMeasure(cp) {
+    if (nxDraft || nxActive.length || nxError) nxRender();
+    // Shared links, saved settings and either panel all use the same route state.
+    $('routeWh').checked = $('whRoute').checked = state.whRoute;
+    $('routeLayerNote').hidden = !state.whRoute || state.layers.turnur || state.layers.thera;
+    $('routeSize').value = $('whSize').value = String(state.whSize);
     ['start', 'goal'].forEach(function (k) { var el = $(k + 'In'); if (document.activeElement !== el) el.value = endName(k); });
     $('rangeText').innerHTML = esc(t('rangeText', shipName(), '')) + '<b>' + esc(t('ly', lyTxt(range()))) + '</b>';
     var nums = '', hops = '', sum = t('pickBoth'), jnums = '', jsum = t('rangeText', shipName(), t('ly', lyTxt(range())));
@@ -4998,6 +5131,8 @@
     renderJf(); renderCyno();
     var av = Array.from(state.avoid).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
     var ar = state.avoidArea, places = ar.filter(function (k) { return k !== 'low' && k !== 'null'; });
+    var excluded = avoidAll().size;
+    $('avoidCount').textContent = excluded ? ' (' + num(excluded) + ')' : '';
     $('avoidBox').innerHTML = '<div class="avoid-head">' + esc(t('avoidTitle')) + (av.length ? ' <span>' + av.length + '</span>' : '') +
       (av.length || ar.length ? ' <button type="button" class="link avoid-clear" data-avoid-clear>' + esc(t(Date.now() < avoidArm ? 'avoidClearSure' : 'avoidClear')) + '</button>' : '') + '</div>' +
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
@@ -5543,8 +5678,6 @@
       '<label class="gate-range"><span>' + esc(t('gateRange')) + '</span><select id="gateSel">' + [0, 1, 2, 3, 4, 5, 7, 10].map(function (n) {
         return '<option value="' + n + '"' + (state.gateN === n ? ' selected' : '') + '>' + esc(n ? t('gateN', n) : t('gateOff')) + '</option>';
       }).join('') + '</select></label></div>';
-    h += '<div class="bm-row"><div class="bm-head">' + esc(t('bmColor')) + (mine ? '' : ' · ' + esc(t('bmPick'))) + '</div><div class="swatches">' + swatches(s.i, 'data-bm') + '</div>' +
-      (mine ? '<input id="bmMemo" type="text" maxlength="60" placeholder="' + esc(t('memoPh')) + '" value="' + esc(mine.n || '') + '">' : '') + '</div>';
     h += '<dl class="kv">';
     if (s.ds <= 0) h += '<dt>' + esc(t('trueSec')) + '</dt><dd class="num">' + s.sec.toFixed(2) + '</dd>';
     h += '<dt>' + esc(t('stations')) + '</dt><dd class="num">' + s.st + '</dd>';
@@ -5617,10 +5750,21 @@
           groups[r].sort(function (x, y) { return nm(S[x]).localeCompare(nm(S[y])); }).map(function (i) { return link(i) + '<span class="note"> ' + S[i].ds.toFixed(1) + '</span>'; }).join(' · ') + '</div>';
       }).join('') + '</div>';
     }
+    // Keep disclosures and an in-progress memo through live refreshes of this system only.
+    function extra(id, title, expanded) {
+      var old = $(id), open = old && old.dataset.sys === String(s.id) ? old.open : expanded;
+      return '<details class="info-extra" id="' + id + '" data-sys="' + s.id + '"' + (open ? ' open' : '') + '><summary>' + esc(title) + '</summary>';
+    }
+    var editing = $('bmMemo') && document.activeElement === $('bmMemo') && $('infoBookmark').dataset.sys === String(s.id) ? $('bmMemo') : null;
+    h += extra('infoBookmark', t('ctx.bm'), mine && mine.n);
+    h += '<div class="bm-row"><div class="bm-head">' + esc(t('bmColor')) + (mine ? '' : ' · ' + esc(t('bmPick'))) + '</div><div class="swatches">' + swatches(s.i, 'data-bm') + '</div>' +
+      (mine ? '<input id="bmMemo" type="text" maxlength="60" placeholder="' + esc(t('memoPh')) + '" value="' + esc(mine.n || '') + '">' : '') + '</div>';
+    h += '</details>';
     if (L.kills) {
+      h += extra('infoPilots', t('killers') + ' · ' + t('d7') + ' / ' + t('d90'), false);
       h += '<table class="kill-table"><thead><tr><th>' + esc(t('killers')) + '</th><th>' + esc(t('d7')) + '</th><th>' + esc(t('d90')) + '</th></tr></thead><tbody>' +
         killRow(esc(t('rowSys')), s.k) + killRow(esc(t('rowCon', nm(c))), L.kc && L.kc[c.id]) + killRow(esc(t('rowReg', nm(g))), L.kr && L.kr[g.id]) +
-        (s.sov && s.sov.a ? killRow(esc(t('rowAlly')), L.ka && L.ka[s.sov.ai]) : '') + '</tbody></table>';
+        (s.sov && s.sov.a ? killRow(esc(t('rowAlly')), L.ka && L.ka[s.sov.ai]) : '') + '</tbody></table></details>';
     }
     h += '<div id="sysFac" class="sysfac"></div><div id="zBox" class="sysfac"></div>';
     if (state.rangeOn && state.inRange) h += '<p class="note">' + esc(t('rangeNote', shipName(), t('ly', lyTxt(range())), state.inRange.size)) + '</p>';
@@ -5630,6 +5774,10 @@
     renderFac(s); renderZ(s);
     if (side.scrollTop !== keep) side.scrollTop = keep;
     var memo = $('bmMemo');
+    if (memo && editing) {
+      memo.value = editing.value; memo.focus({ preventScroll: true });
+      memo.setSelectionRange(editing.selectionStart, editing.selectionEnd);
+    }
     if (memo) memo.addEventListener('change', function () { bmMemo(s.i, memo.value); });
     $('gateSel').addEventListener('change', function () {
       state.gateN = +this.value; if (state.gateN) state.rangeOn = false;
@@ -5838,6 +5986,7 @@
     shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', lyTxt(s.base))) + ')</option>'; }).join('');
     jdc.innerHTML = [5, 4, 3, 2, 1, 0].map(function (n) { return '<option value="' + n + '">' + esc(t('level', n)) + '</option>'; }).join('');
     whSize.innerHTML = [0, 1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + esc(sizeName(n)) + '</option>'; }).join('');
+    $('routeSize').innerHTML = whSize.innerHTML;
     shipSel.value = state.ship; jdc.value = String(state.jdc); whSize.value = String(state.whSize);
     $('sheetToggle').textContent = $('side').classList.contains('collapsed') ? t('sheet.open') : t('sheet.fold');
     var j = S.length ? jitaIdx() : -1;
@@ -6007,7 +6156,20 @@
     if (!ok) return;
     initUtil();
     initChain();
+    $('whChain').hidden = !chainOn;
+    $('liveLinks').hidden = !utilOn;
+    document.querySelectorAll('[data-tool-page]').forEach(function (btn) {
+      var p = btn.dataset.toolPage, card = $(p + 'Card');
+      btn.hidden = !utilOn || (p === 'wh' ? !window.WCWhRef : !!(card && card.hidden));
+    });
     window.WCMktView.init({
+      openAssetMap: function (id) {
+        setView('map');
+        if (!state.layers.assets) setLayer('assets', true);
+        if (id && byId[id] != null) { centerOn(byId[id], 6); select(byId[id]); }
+        document.querySelector('.view-tab[data-view="map"]').focus({ preventScroll: true });
+        if (phoneSheet()) window.scrollTo(0, 0);
+      },
       t: t, lang: function () { return lang; }, nameLang: nl, load: load, save: save,
       loadSysInfo: loadSysInfo, locName: locName, jumps: jumpsBetween, route: haulRoute,
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
@@ -6323,6 +6485,8 @@
   function applyUi() {
     document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
     document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
+    $('routeWhLabel').hidden = $('routeSize').hidden = uiOff.has('card:wh');
+    $('whPlan').hidden = uiOff.has('card:measure');
     $('agLayer').classList.toggle('ui-off', uiOff.has('card:agents'));
     $('lpLayers').classList.toggle('ui-off', UI_LAYERS.every(function (l) { return uiOff.has('layer:' + l); }));
     document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', (uiOff.has('card:' + d.dataset.key) && !d.closest('#util')) || (d.dataset.key === 'fw' && !fwOn())); });
@@ -7330,6 +7494,7 @@
     if (need > 0) window.scrollBy({ top: need, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function bindUi() {
+    nxBind();
     document.querySelectorAll('.mode').forEach(function (b) {
       b.addEventListener('click', function () {
         var m = b.dataset.mode;
@@ -7380,7 +7545,30 @@
     whRoute.checked = state.whRoute; $('hourSel').value = state.hour;
     shipSel.addEventListener('change', function () { state.ship = shipSel.value; save('ship', state.ship); stDefault(); recompute(); renderInfo(); });
     jdc.addEventListener('change', function () { state.jdc = +jdc.value; save('jdc', state.jdc); recompute(); renderInfo(); });
-    whRoute.addEventListener('change', function () { state.whRoute = whRoute.checked; save('whRoute', state.whRoute); recompute(); });
+    [whRoute, $('routeWh')].forEach(function (box) {
+      box.addEventListener('change', function () { state.whRoute = box.checked; save('whRoute', state.whRoute); recompute(); });
+    });
+    $('avoidJump').addEventListener('click', function () {
+      $('avoidBox').focus({ preventScroll: true });
+      $('avoidBox').scrollIntoView({ block: 'center' });
+    });
+    $('whPlan').addEventListener('click', function () {
+      showCard('measure');
+      $('routeWh').focus({ preventScroll: true });
+    });
+    $('whChain').addEventListener('click', function () {
+      setView('chain');
+      document.querySelector('.view-tab[data-view="chain"]').focus();
+    });
+    document.querySelectorAll('[data-tool-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setView('util');
+        window.WCUtil.go(btn.dataset.toolPage);
+        var tab = $('utab-' + btn.dataset.toolPage);
+        if (tab && document.activeElement !== $('dsIn')) tab.focus();
+        if (phoneSheet()) window.scrollTo(0, 0);
+      });
+    });
     var noLz = $('noLancer');
     noLz.checked = state.noLancer;
     noLz.addEventListener('change', function () { state.noLancer = noLz.checked; save('noLancer', state.noLancer); state.altOpen = -1; recompute(); });
@@ -7389,7 +7577,9 @@
     $('routeCopy').addEventListener('click', routeCopy);
     $('measureNums').addEventListener('toggle', function (e) { var d = e.target.closest && e.target.closest('[data-rsys]'); if (d) rsysOpen[d.dataset.rsys] = d.open; }, true);
     $('routeLink').addEventListener('click', function () { copyLink($('routeLink'), shareUrl('route')); });
-    whSize.addEventListener('change', function () { state.whSize = +whSize.value; save('whSize', state.whSize); buildWhAdj(); renderWh(); recompute(); });
+    [whSize, $('routeSize')].forEach(function (size) {
+      size.addEventListener('change', function () { state.whSize = +size.value; save('whSize', state.whSize); buildWhAdj(); renderWh(); recompute(); });
+    });
     document.addEventListener('change', function (e) {
       var r = e.target.closest && e.target.closest('[data-route]');
       if (r) { state.show[r.dataset.route] = r.checked; save('show', state.show); renderMeasure(capPath(state.start, state.goal, range())); draw(); }

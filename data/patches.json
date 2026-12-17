@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.1.3",
+   "date": "2026-12-17",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.3",
+   "title": {
+    "ko": "지도 메뉴 정리 및 Nexum 경로 가져오기",
+    "en": "Grouped map controls and Nexum route imports",
+    "ru": "Упорядоченные меню карты и импорт маршрутов из Nexum",
+    "ja": "マップメニューの整理とNexum経路の取り込み",
+    "de": "Übersichtlichere Kartenmenüs und Nexum-Routenimport",
+    "es": "Menús del mapa reorganizados e importación de rutas de Nexum",
+    "fr": "Menus de carte réorganisés et import des trajets Nexum"
+   },
+   "text": {
+    "ko": "경로 화면에서 웜홀 사용 여부, 함급, 회피 설정을 바로 바꿀 수 있습니다. 웜홀 화면에는 체인과 도감, 실시간 교전 화면에는 D-scan과 로컬 인텔, 전투 분석 바로가기가 추가됐습니다. 성계 상세의 즐겨찾기 편집과 장기 킬 통계는 필요할 때 펼칠 수 있습니다.\n\n지도 → 경로에서 Nexum JSON 내보내기 파일을 열고 사용할 연결을 미리 본 뒤 선택하면 별도 경로 후보가 표시됩니다. 파일은 기기에서 처리하며 공유 체인에는 적용되지 않습니다. 만료·수명 임박·상태 미상 연결은 제외됩니다. 실시간 동기화는 지원하지 않습니다.",
+    "en": "The Route panel now puts wormhole routing, ship size and avoidance controls together. The Wormholes panel links to Chain and the wormhole reference, and Live fights links to D-scan, local intel and fight analysis. Bookmark editing and longer-term kill stats can be expanded in system details.\n\nUnder Map → Route, open a Nexum JSON export, preview its connections and choose which ones to consider in a separate route option. The file stays on your device and does not change your shared chain. Expired, end-of-life and unknown-status connections are excluded. This is a snapshot, not live sync.",
+    "ru": "В панели маршрута теперь вместе находятся настройки червоточин, размера корабля и обхода. Из панели червоточин можно открыть цепочку и справочник, а из панели боёв — D-scan, локальную разведку и анализ боёв. Редактор закладок и долгосрочную статистику можно развернуть в карточке системы.\n\nВ разделе «Карта → Маршрут» откройте экспорт Nexum в JSON, просмотрите связи и выберите, какие из них использовать в отдельном варианте маршрута. Файл остаётся на устройстве и не меняет общую цепочку. Истёкшие связи, связи на исходе срока и связи с неизвестным состоянием исключаются. Синхронизации в реальном времени нет.",
+    "ja": "ルート画面に、ワームホールの使用、船体サイズ、回避設定をまとめました。ワームホール画面からチェーンと資料へ、交戦画面からDスキャン、ローカル情報、戦闘分析へ移動できます。星系詳細でブックマーク編集や長期の撃墜統計を展開できます。\n\n「マップ → ルート」でNexumのJSONエクスポートを開き、接続をプレビューして選ぶと別の経路候補が表示されます。ファイルは端末内で処理され、共有チェーンは変更されません。期限切れ、寿命切れ間近、状態不明の接続は除外されます。リアルタイム同期には対応していません。",
+    "de": "Wurmlochnutzung, Schiffsgröße und Vermeidung stehen jetzt zusammen im Routenfenster. Von den Wurmlöchern gelangst du zur Kette und zum Nachschlagewerk, von laufenden Kämpfen zu D-Scan, Local-Intel und Gefechtsanalyse. Lesezeichen und längerfristige Abschussstatistiken lassen sich in den Systemdetails aufklappen.\n\nÖffne unter Karte → Route einen JSON-Export aus Nexum, prüfe die Verbindungen in der Vorschau und wähle sie für eine separate Routenoption aus. Die Datei bleibt auf deinem Gerät; die gemeinsame Kette ändert sich nicht. Abgelaufene Verbindungen, Verbindungen kurz vor dem Ende ihrer Lebensdauer und Verbindungen mit unbekanntem Status werden ausgeschlossen. Es gibt keine Live-Synchronisierung.",
+    "es": "El panel de ruta reúne ahora el uso de agujeros de gusano, el tamaño de nave y las opciones para evitar sistemas. El panel de agujeros enlaza a la cadena y la guía de referencia; el de combates, a D-scan, inteligencia local y análisis de combates. La edición de marcadores y las estadísticas de bajas a largo plazo se pueden desplegar en los detalles del sistema.\n\nEn Mapa → Ruta, abre un archivo JSON exportado desde Nexum, revisa las conexiones y elige cuáles usar en una ruta alternativa. El archivo se queda en tu dispositivo y no modifica la cadena compartida. Se descartan las conexiones caducadas, próximas a caducar o de estado desconocido. No hay sincronización en directo.",
+    "fr": "Le volet Itinéraire regroupe l’utilisation des trous de ver, la taille du vaisseau et les réglages d’évitement. Le volet Trous de ver donne accès à la chaîne et à la référence ; celui des combats en cours renvoie au D-scan, aux renseignements locaux et à l’analyse de combats. Les favoris et les statistiques de destructions à long terme se déplient dans la fiche du système.\n\nDans Carte → Itinéraire, ouvre un export JSON de Nexum, prévisualise les connexions et sélectionne celles à utiliser dans un trajet distinct. Le fichier reste sur ton appareil et ne modifie pas la chaîne partagée. Les connexions expirées, en fin de vie ou d’état inconnu sont exclues. Il n’y a pas de synchronisation en direct."
+   }
+  },
+  {
    "v": "4.1.2",
    "date": "2026-12-17",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.2",
