@@ -11,10 +11,11 @@
         "Click the data age for EVE status. The person icon shows sessions seen over 75 seconds after 35 seconds of collection. ≈ means partial coverage or sampling. Click to opt out.",
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> holds windows such as the system card, the route and the jump route. The buttons at its top pick the window.',
-        'On a screen 861 pixels wide or more, the map modes and layers move to the <b>left panel</b> with the legend and data sources, and the right panel shows one window at a time. × closes that window and <b>‹</b> on the left panel folds the map panel away; buttons on the map bring either back.'
+        'On a screen 861 pixels wide or more, the map modes and layers move to the <b>left panel</b> with the legend and data sources, and the right panel shows one window at a time. × closes that window and <b>‹</b> on the left panel folds the map panel away; buttons on the map bring either back.',
+        "The list on the left of the <b>Utility</b> tab opens D-scan & local intel, the gank risk calculator, the wormhole reference, PI profit, fight analysis and the frequently asked questions directly. The right side starts empty; choose the frequently asked questions to get the search box and the answers."
       ],
       img: ['screen'],
-      tip: 'On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu.' },
+      tip: "On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu. On the phone map only the card you picked is shown, and the menu at the top switches to another card at any time." },
     { id: 'route', h: 'Planning a gate route',
       steps: [
         'Type the start in the <b>Start</b> box of the route window, or right-click a system on the map (long press on a phone) and choose <b>Set as start</b>. The search box at the top finds a system too; on a PC the <b>/</b> key jumps there. <b>?</b> opens the list of keys and mouse actions.',
@@ -24,7 +25,8 @@
         'The route window shows the shortest route and a safer one. The safer route counts every lowsec, nullsec or wormhole system it enters as 10,000 jumps, so it only goes there when nothing else connects.',
         'Under each route, a row of squares shows every system from start to goal in its security colour; a red ring marks a camp and a bar a wormhole step. Click a square to open that system; right-click it for the same menu as on the map. <b>Systems on the route</b> below it lists each one with ESI\'s ship and capsule kills of the last hour and a zKillboard link.',
         'To keep a system out of your routes, right-click it and choose <b>Avoid in routes</b>. The same menu avoids its whole constellation or region. Under the avoid list, <b>All lowsec</b> and <b>All nullsec</b> keep routes out of those areas, and <b>Clear all</b> empties the list.',
-        '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord. <b>Copy link</b> gives an address that opens the same route for whoever clicks it; the same button in the system card opens that system. The link also carries the stops, jump ship, JDC, wormhole size and avoided systems, and Copy as text ends with the same link.'
+        '<b>Save route</b> lets you check the same route later with fresh data, and <b>Copy as text</b> gives you something to paste into Discord. <b>Copy link</b> gives an address that opens the same route for whoever clicks it; the same button in the system card opens that system. The link also carries the stops, jump ship, JDC, wormhole size and avoided systems, and Copy as text ends with the same link.',
+        "If you use Nexum, open its export with <b>Import Nexum JSON</b> in Route. Preview the links, tick the ones to use and press <b>Apply selection</b> to get one more route option. Broken or expired links, links at end of life and links without enough mass cannot be ticked. The file is read on this device only, never enters the shared chain and is gone when you close the tab."
       ],
       ex: 'Jita to Amamake was 15 jumps on the shortest route, 10 of them in lowsec or nullsec; no Thera hole made it shorter at that moment. The safer route, staying in highsec where it could, was 27 jumps, with Amamake itself the only lowsec system.',
       img: ['route'],
@@ -32,7 +34,7 @@
     { id: 'camps', h: 'Gate camps and ganks',
       p: ['The map reads zKillboard\'s live kill feed for every lowsec and nullsec system. New kills arrive within seconds, and when the page opens it reads the past hour back from the newest kill. Only kills within 300 km of a stargate count as gate kills.'],
       list: [
-        'Paste a Marauder fit into the gank calculator in Utilities. The online Bastion variant affects resists and repair cycles. EHP is durability before repairs and EHP/s is effective repair per second. Mutation rolls are excluded.',
+        "Paste a Marauder fit into <b>Utility</b> → <b>Gank risk calculator</b>. The online Bastion module type changes resistances and the repair cycle. EHP is durability before repairs and EHP/s is effective repair per second. Mutated rolls are not applied.",
         '<b>Red</b>: 2 or more kills on one gate within 30 minutes, or a kill by 4 or more pilots within 15. Treat it as a camp. Red marks show across the whole map, with or without a route.',
         '<b>Amber</b>: a gate kill somewhere in the last hour. Amber marks show when you zoom in, on your route and for the selected system.',
         '<b>Busy at this hour</b>: how many kills this system usually sees on this weekday around this time, shown even when nobody is camping right now.',
@@ -44,13 +46,14 @@
     { id: 'intel', h: 'Local intel',
       steps: [
         'In the game, click the local member list and copy all of it with Ctrl+A, Ctrl+C.',
-        'Open the <b>Utility</b> tab at the top, paste it into <b>Local intel</b> and press <b>Check</b>. A chat log works too: the speaker names are picked out.',
+        "Paste it into <b>D-scan & local intel</b> on the <b>Utility</b> tab. It is the same box as the D-scan, and your device tells a local list from a scan by itself. With <b>Auto-check local on paste</b> on (the default) a clear local list is looked up at once; anything doubtful waits for <b>Check local</b>. Pasting chat works too: the speakers’ names are picked out.",
         'Pilots are grouped by alliance, or by corporation when there is none, largest first. NPC corporations share one line. Each line carries the alliance logo, or the corporation logo when there is none.',
         'The three largest groups get the five systems where they killed most lately, from zKillboard\'s stats. A click opens the system on the map.',
         'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.',
         'Below the groups, <b>Check N pilots on zKillboard</b> reads the all-time stats of up to 60 pilots, one every 1.5 seconds, and lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first.',
         'A tag such as "Jump freighters killed: 1" opens the latest killmail on zKillboard, and the numbers after it open the others. <b>Copy link</b> puts the names in a link: whoever opens it gets the same check on their own screen.'
       ],
+      img: ['intel'],
       tip: 'Names go to Fenris\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. Nothing is stored. Alliance and corporation logos come from the CCP image server (images.evetech.net).' },
     { id: 'pvp', h: 'Fight analysis',
       steps: [
@@ -60,13 +63,16 @@
         'Open a fight for damage dealt and taken, average and peak DPS, the biggest hit and the hit rate. The timeline puts damage dealt above the line and damage taken below, 5 seconds per bar.',
         '<b>Opponents</b> lists each pilot with ticker and ship, damage both ways, and any scram, point, jam, neut or nos between you. <b>My weapons</b> shows hit quality from Wrecks to Grazes and the misses; <b>Weapons on me</b> shows what hit you.',
         'Remote repairs received and given are split into shield, armor and hull. <b>Show on map</b> opens the system, and the zKillboard link lists the kills there in that hour.',
-        "Open <b>3D replay</b> in a fight report. Double-click to follow a ship, drag to orbit and scroll to zoom. Ships use fixed-angle 2D renders from CCP by default. A labeled marker replaces an unavailable image. Flight paths are estimated. Classic hull images load on demand for up to eight types."
+        "Open <b>3D replay</b> in a fight report. Double-click to follow a ship, drag to orbit and scroll to zoom. Ships use fixed-angle 2D renders from CCP by default. A labeled marker replaces an unavailable image. Flight paths are estimated. Classic hull images load on demand for up to eight types.",
+        "The 3D replay puts team A on the left and team B on the right and lines them up by ship class and the estimated range of their weapons. Lasers, projectiles, missiles and drones each look different. The formation is a diagram, not real distance, and firing times are estimates. Switch off <b>A ↔ B formation</b>, zoom or drag to go back to the view with the reported positions.",
+        "<b>Copy image</b> in a fight report copies a summary picture with ship classes and names, ready to paste into Discord."
       ],
+      img: ['replay'],
       tip: 'The files are read on your device only. Nothing is uploaded or saved, and closing the page forgets them. Logs from all seven client languages work.' },
     { id: 'dscan', h: 'D-scan intel',
       steps: [
         'In the game, click into the d-scan results and copy them all with Ctrl+A, Ctrl+C.',
-        'Open <b>D-scan intel</b> on the <b>Utility</b> tab and paste. The summary appears at once, no button needed.',
+        "Paste it into <b>D-scan & local intel</b> on the <b>Utility</b> tab. It is the same box as local intel, and a scan is summarised without pressing anything. If the paste could also be a local list, press <b>Analyze D-scan</b>.",
         'The default view is <b>By distance</b>: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU, and no distance shown. Each band lists the hull classes with their counts and ship names, and the icon before a class is the class bracket from the game overview. <b>By hull class</b> shows the table with the on-grid column. Each ship name comes with a picture of the ship. On wide windows the paste box moves to the left and the bands spread over several columns.',
         'Capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) get their own warning line at the top.',
         '<b>Copy link</b> packs the summary into a link. Whoever opens it, or pastes it into the d-scan box, sees the same bands and counts with the time the scan was taken. The summary rides in the part of the link after #, which browsers send to no server.'
@@ -120,7 +126,8 @@
         '<b>Facilities</b>: planets by type, moons, belts, NPC stations with their services (repair, cloning, reprocessing %, LP store and more) and mission agent levels.',
         '<b>Activity</b>: the last hour\'s kills and jumps, how many pilots appeared on killmails over 7 and 90 days, and jumps to the trade hubs.',
         '<b>Sovereignty</b>: the holding alliance and its ADM. Click ADM for the military, industry and strategic index, the day the claim began and whether it is the alliance capital.',
-        '<b>Kill times</b>: kills by weekday and hour in EVE time, the alliances and corporations doing most of the killing, and the busiest gates.'
+        '<b>Kill times</b>: kills by weekday and hour in EVE time, the alliances and corporations doing most of the killing, and the busiest gates.',
+        "Switch on <b>Highlight constellation</b> to put violet rings on the systems in the same constellation; the rings follow when you select another system. It does not filter the map or change routes. It is off by default and the setting is saved on this device."
       ],
       img: ['system', 'kills'],
       tip: 'Alliance, corporation and place names open zKillboard. Next to the sovereignty holder and in the <b>Other tools</b> row at the bottom: Dotlan, EveWho and zKillboard.' },
@@ -154,8 +161,10 @@
         'Hold Shift and drag on the empty board to pick every system in the box (Ctrl or Cmd adds them to the pick); Shift or Ctrl (Cmd on a Mac) with a click adds or removes one, and Ctrl+A picks all. Drag one of the picked systems to move them together. Right-click them to lock, unlock, colour-mark or delete them all, or press Delete. Right-clicking the empty board offers the delete too, with the count (for example <b>Delete 7</b>). <b>Undo</b> in the message, or Ctrl+Z, brings back what was deleted or cleared. The last 10 removals can be undone one by one, and they stay for 48 hours even after a reload or an app restart.',
         'Drag the empty board with any mouse button to move around it. On a phone, drag with one finger and long-press empty space to box-select. Systems snap to an invisible grid so rows and columns line up; hold Alt while dragging to place one freely.',
         'With the <b>Chain</b> layer on the map, routes can go through the chain and its exits get a double ring.',
-        'Join a shared room and switch on <b>Share in room</b>: members who switch it on merge their chains. For the same system the latest change wins, and each device keeps its own layout. Sharing switches on by itself when you join a room; switch it off and it stays off on that device. <b>Refresh</b> in the toolbar reads my characters’ places and the kills and jumps again and asks the room for everyone’s chain and characters at once.'
+        'Join a shared room and switch on <b>Share in room</b>: members who switch it on merge their chains. For the same system the latest change wins, and each device keeps its own layout. Sharing switches on by itself when you join a room; switch it off and it stays off on that device. <b>Refresh</b> in the toolbar reads my characters’ places and the kills and jumps again and asks the room for everyone’s chain and characters at once.',
+        "If you use Nexum, you can also open its map backup (JSON) with <b>Import</b> in the toolbar. It asks before replacing the current chain, then draws the EVE systems and wormhole links. Gates, broken or expired links and places that are not EVE systems are left out, and it tells you how many. With Share in room on, the room sees it too. It does not stay in sync with Nexum."
       ],
+      img: ['chain'],
       tip: 'The chain is saved on this device only. With Auto record on, location is also read while the page is in the background. Only with Share in room on does the chain (systems, links, signatures and the names you gave) cross the public relay, encrypted with the room code. It also sends the name, system and ship of each of your online characters, which people in the room see on the <b>Right now</b> tab of the system panel. Statics come from anoik.is.' },
     { id: 'market', h: 'Reading the market',
       steps: [

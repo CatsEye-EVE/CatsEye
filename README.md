@@ -7,9 +7,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.1.1 · Clearer team markers in combat replays](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1)**
+**[4.2.3 · Fewer zKillboard requests and fixed Nexum imports](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3)**
 
-In 3D combat replays, look for a cyan circle marked A at the top left or an amber square marked B at the top right. Ships have brighter, thicker outlines. The legend and fallback markers also show the team letters. [A / B ↗](assets/guide/replay-4.1.1.webp)
+- Fight reports for battles from the live kill feed no longer ask zKillboard again, so you hit its rate limit far less. If you are still blocked, the message says how many minutes to wait.
+- Fixed Nexum exports where every connection was refused. Importing one from the Chain tab now draws it on the chain map, and in a shared room members see it too.
+- Hidden tabs pause the notice check and clock redraws.
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
 
@@ -34,10 +36,11 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 - **[Plan capital jumps](https://catseye-eve.github.io/CatsEye/guide-en.html#jump)**: range for every class and skill level, and jump routes that stop where you can dock.
 - **[Trade and haul](https://catseye-eve.github.io/CatsEye/guide-en.html#market)**: the five hubs side by side, order books, margins after fees and profit per jump.
 - **[Find agents](https://catseye-eve.github.io/CatsEye/guide-en.html#agents)**: by level, faction and division, nearest first.
-- **[Map a wormhole chain](https://catseye-eve.github.io/CatsEye/guide-en.html#chain)**: (alpha) recorded from your jumps, with signatures, statics, mass and time left.
-- **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste local or d-scan for a summary, or open your own game logs to break down a fight.
+- **[Map a wormhole chain](https://catseye-eve.github.io/CatsEye/guide-en.html#chain)**: (alpha) recorded from your jumps, with signatures, statics, mass and time left. A Nexum map backup (JSON) can be imported onto the chain too.
+- **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart, or break down a fight from your game logs or killmails and replay it in 3D.
 - **[Draw together](https://catseye-eve.github.io/CatsEye/guide-en.html#draw)**: draw on the map and share it with your fleet in an encrypted room.
 - **[See your assets](https://catseye-eve.github.io/CatsEye/guide-en.html#assets)**: with login, net worth, assets, orders and transactions in one place.
+- **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: gank risk calculator, wormhole reference, PI profit and frequently asked questions in one tab.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route from Jita to Amamake through Thera"> <img src="assets/guide/kills-en.webp" width="260" alt="When kills happen in a system"> <img src="assets/guide/market-en.webp" width="260" alt="The five trade hubs side by side"></p>
 
@@ -88,7 +91,7 @@ Cat's Eye has no server of its own and collects no usage data. Apart from reques
 | Goes to | What | When |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
-| ESI (Fenris) | Character names pasted into Local intel | Only when you press Check |
+| ESI (Fenris) | Character names pasted into Local intel | When a local list is pasted (with auto-check off, only when you press Check local) |
 | zKillboard | Character IDs from Local intel, up to 60 | Only when you press the Lancer and jump freighter check |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
@@ -101,7 +104,7 @@ Cat's Eye has no server of its own and collects no usage data. Apart from reques
 | ESI (Fenris) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
-| Nowhere | Game logs opened in Fight analysis, d-scan pastes, the daily net worth totals of My assets | Read and kept on your device only |
+| Nowhere | Game logs opened in Fight analysis, d-scan pastes, the daily net worth totals of My assets, Nexum files opened in Route | Read and kept on your device only |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](https://catseye-eve.github.io/CatsEye/guide-en.html#login) | Only after you log in |
 
 </details>

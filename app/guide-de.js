@@ -11,10 +11,11 @@
         "Ein Klick auf den Datenstand zeigt den EVE-Status. Das Personensymbol zählt nach 35 Sekunden die Sitzungen der letzten 75 Sekunden. ≈ bedeutet teilweise Verbindung oder Stichprobe. Ein Klick erlaubt die Abmeldung.",
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel wählen das Fenster.',
-        'Auf einem Bildschirm ab 861 Pixel Breite wandern Kartenmodi und Ebenen mit Legende und Datenquellen ins <b>linke Panel</b>, und das rechte zeigt ein Fenster nach dem anderen. × schließt das Fenster, <b>‹</b> im linken Panel klappt die Kartenleiste weg; Knöpfe auf der Karte holen beide zurück.'
+        'Auf einem Bildschirm ab 861 Pixel Breite wandern Kartenmodi und Ebenen mit Legende und Datenquellen ins <b>linke Panel</b>, und das rechte zeigt ein Fenster nach dem anderen. × schließt das Fenster, <b>‹</b> im linken Panel klappt die Kartenleiste weg; Knöpfe auf der Karte holen beide zurück.',
+        "Die Liste links im Tab <b>Werkzeuge</b> öffnet D-Scan & Lokal-Intel, den Gank-Risikorechner, das Wurmloch-Nachschlagewerk, PI-Gewinn, die Kampfanalyse und die häufigen Fragen direkt. Rechts ist es anfangs leer; wähle die häufigen Fragen, dann erscheinen Suchfeld und Antworten."
       ],
       img: ['screen'],
-      tip: 'Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü.' },
+      tip: "Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü. Auf der Handykarte ist nur die gewählte Karte zu sehen; über das Menü oben wechselst du jederzeit zu einer anderen." },
     { id: 'route', h: 'Eine Route über Sprungtore planen',
       steps: [
         'Den Start ins Feld <b>Start</b> im Routenfenster tippen, oder ein System auf der Karte rechts anklicken (am Handy lange drücken) und <b>Als Start setzen</b> wählen. Das Suchfeld oben findet Systeme ebenfalls; am PC springt die Taste <b>/</b> direkt dorthin. <b>?</b> öffnet die Liste der Tasten und Mausaktionen.',
@@ -24,7 +25,8 @@
         'Das Routenfenster zeigt die kürzeste und eine sicherere Route. Die sicherere rechnet jedes Lowsec-, Nullsec- oder Wurmloch-System als 10.000 Sprünge und geht nur dorthin, wenn nichts anderes verbindet.',
         'Unter jeder Route zeigt eine Reihe von Quadraten jedes System vom Start bis zum Ziel in seiner Sicherheitsfarbe; ein roter Rahmen markiert ein Camp, ein Balken einen Wurmlochschritt. Ein Quadrat öffnet das System, ein Rechtsklick darauf zeigt dasselbe Menü wie auf der Karte. Darunter listet <b>Systeme auf der Route</b> jedes System mit den Schiffs- und Kapselabschüssen der letzten Stunde laut ESI und einem zKillboard-Link.',
         'Um ein System zu umgehen, im Rechtsklick-Menü <b>In Routen meiden</b> wählen. Dasselbe Menü meidet auch seine ganze Konstellation oder Region. Unter der Meiden-Liste halten <b>Ganzes Lowsec</b> und <b>Ganzes Nullsec</b> Routen aus diesen Gebieten heraus, <b>Alle entfernen</b> leert die Liste.',
-        'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord. <b>Link kopieren</b> liefert eine Adresse, die bei jedem dieselbe Route öffnet; derselbe Knopf in der Systemkarte öffnet das System. Der Link enthält auch Zwischenstopps, Sprungschiff, JDC, Schiffsgröße für Wurmlöcher und gemiedene Systeme; Als Text kopieren endet mit demselben Link.'
+        'Mit <b>Route speichern</b> lässt sich dieselbe Route später mit frischen Daten prüfen; <b>Als Text kopieren</b> liefert Text für Discord. <b>Link kopieren</b> liefert eine Adresse, die bei jedem dieselbe Route öffnet; derselbe Knopf in der Systemkarte öffnet das System. Der Link enthält auch Zwischenstopps, Sprungschiff, JDC, Schiffsgröße für Wurmlöcher und gemiedene Systeme; Als Text kopieren endet mit demselben Link.',
+        "Wer Nexum nutzt, öffnet dessen Export mit <b>Nexum-JSON importieren</b> im Routenfenster. Verbindungen ansehen, die gewünschten abhaken und <b>Auswahl anwenden</b> drücken: Dann erscheint eine weitere Routenvariante. Getrennte, abgelaufene, sterbende Verbindungen und solche ohne genug Masse lassen sich nicht abhaken. Die Datei wird nur auf diesem Gerät gelesen, kommt nicht in die geteilte Kette und ist weg, wenn du den Tab schließt."
       ],
       ex: 'Von Jita nach Amamake waren es auf der kürzesten Route 15 Sprünge, 10 davon in Lowsec oder Nullsec; ein kürzerer Weg durch Thera war gerade nicht offen. Die sicherere Route über Highsec brauchte 27 Sprünge, Lowsec war dort nur Amamake selbst.',
       img: ['route'],
@@ -32,7 +34,7 @@
     { id: 'camps', h: 'Gatecamps und Ganks prüfen',
       p: ['Die Karte liest den Live-Kill-Feed von zKillboard für alle Lowsec- und Nullsec-Systeme. Neue Kills kommen in Sekunden an, und beim Öffnen wird die letzte Stunde vom neuesten Kill an rückwärts gelesen. Als Tor-Kill zählt nur ein Kill bis 300 km von einem Sprungtor.'],
       list: [
-        'Füge unter Werkzeuge ein Marauder-Fitting in den Gank-Rechner ein. Die aktive Bastion-Variante verändert Resistenzen und Reparaturzyklen. EHP zeigt die Haltbarkeit vor Reparaturen, EHP/s die effektive Reparatur pro Sekunde. Mutationen sind ausgenommen.',
+        "Füge unter <b>Werkzeuge</b> → <b>Gank-Risikorechner</b> ein Marauder-Fitting ein. Der aktive Bastion-Typ verändert Resistenzen und Reparaturzyklus. EHP ist die Haltbarkeit vor Reparaturen, EHP/s die effektive Reparatur pro Sekunde. Mutierte Werte werden nicht berücksichtigt.",
         '<b>Rot</b>: 2 oder mehr Kills an einem Tor in 30 Minuten oder ein Kill durch 4 oder mehr Piloten in 15 Minuten. Dort steht ein Camp. Rote Markierungen erscheinen auf der ganzen Karte, auch ohne Route.',
         '<b>Orange</b>: irgendein Tor-Kill in der letzten Stunde. Orange Markierungen erscheinen beim Hineinzoomen, auf der Route und beim gewählten System.',
         '<b>Zu dieser Stunde viel los</b>: wie viele Kills das System an diesem Wochentag um diese Zeit üblicherweise hat, auch wenn gerade niemand campt.',
@@ -44,13 +46,14 @@
     { id: 'intel', h: 'Local-Intel',
       steps: [
         'Im Spiel die Mitgliederliste des Local anklicken und mit Strg+A, Strg+C ganz kopieren.',
-        'Oben den Tab <b>Werkzeuge</b> öffnen, in <b>Local-Intel</b> einfügen und <b>Prüfen</b> drücken. Ein Chat-Log geht auch: daraus werden die Namen der Sprecher genommen.',
+        "In <b>D-Scan & Lokal-Intel</b> im Tab <b>Werkzeuge</b> einfügen. Es ist dasselbe Feld wie für den D-Scan; das Gerät erkennt selbst, ob eine Local-Liste oder ein Scan vorliegt. Ist <b>Lokal beim Einfügen automatisch prüfen</b> an (Standard), wird eine eindeutige Local-Liste sofort geprüft; Zweifelsfälle warten auf <b>Lokal prüfen</b>. Auch Chat lässt sich einfügen: Die Namen der Sprecher werden herausgesucht.",
         'Die Piloten stehen nach Allianz gruppiert, ohne Allianz nach Corporation, die größten zuerst. NPC-Corporations teilen sich eine Zeile. Jede Zeile trägt das Allianzlogo, ohne Allianz das Corporation-Logo.',
         'Die drei größten Gruppen bekommen die fünf Systeme mit ihren meisten letzten Kills laut zKillboard-Statistik. Ein Klick öffnet das System auf der Karte.',
         'Ist <b>Gatecamps &amp; Ganks</b> an, steht dort auch, wie viele davon auf Gatecamp- oder Gank-Killmails der letzten Stunde vorkommen.',
         'Unter den Gruppen liest <b>N Piloten auf zKillboard prüfen</b> die zKillboard-Statistik aller Zeiten für bis zu 60 Piloten, einer alle 1,5 Sekunden, und zeigt, wer einen Lancer-Dreadnought fliegt oder verloren hat und wie viele Sprung-Frachter jeder zerstört hat, Lancer-Piloten zuerst.',
         'Eine Marke wie „Sprung-Frachter zerstört: 1“ öffnet die neueste Killmail auf zKillboard, die Zahlen dahinter die übrigen. <b>Link kopieren</b> packt die Namen in einen Link: Wer ihn öffnet, bekommt dieselbe Prüfung auf dem eigenen Bildschirm.'
       ],
+      img: ['intel'],
       tip: 'Namen gehen an Fenris’ ESI, um die Zugehörigkeit abzufragen; die Lancer- und Sprung-Frachter-Prüfung schickt Charakter-IDs an zKillboard. Gespeichert wird nichts. Allianz- und Corporation-Logos kommen vom Bildserver von CCP (images.evetech.net).' },
     { id: 'pvp', h: 'Kampfanalyse',
       steps: [
@@ -60,13 +63,16 @@
         'Ein geöffneter Kampf zeigt ausgeteilten und erlittenen Schaden, durchschnittliche und höchste DPS, den größten Treffer und die Trefferquote. Die Zeitleiste zeigt ausgeteilten Schaden über der Linie und erlittenen darunter, 5 Sekunden pro Balken.',
         '<b>Gegner</b> listet Pilot, Ticker und Schiff, Schaden in beide Richtungen und Scram, Disruptor, Jam, Neut oder Nos zwischen beiden Seiten. <b>Meine Waffen</b> zeigt die Trefferqualität von Vernichtender Treffer bis Leichter Streifschuss und die Fehlschüsse, <b>Waffen auf mich</b> zeigt, was einen getroffen hat.',
         'Erhaltene und gegebene Fernreparatur steht getrennt nach Schilden, Panzerung und Rumpf. <b>Auf der Karte zeigen</b> öffnet das System, der zKillboard-Link zeigt die Kills dort in dieser Stunde.',
-        "In der <b>3D-Wiedergabe</b> des Kampfberichts folgt ein Doppelklick einem Schiff. Ziehen dreht die Kamera, das Mausrad zoomt. Standardmäßig erscheinen offizielle 2D-Bilder von CCP mit festem Blickwinkel. Bei fehlendem Bild erscheint eine beschriftete Markierung. Flugbahnen sind geschätzt. Klassische Bilder sind für bis zu acht Typen verfügbar."
+        "In der <b>3D-Wiedergabe</b> des Kampfberichts folgt ein Doppelklick einem Schiff. Ziehen dreht die Kamera, das Mausrad zoomt. Standardmäßig erscheinen offizielle 2D-Bilder von CCP mit festem Blickwinkel. Bei fehlendem Bild erscheint eine beschriftete Markierung. Flugbahnen sind geschätzt. Klassische Bilder sind für bis zu acht Typen verfügbar.",
+        "Die 3D-Wiedergabe stellt Team A links und Team B rechts auf, geordnet nach Schiffsklasse und geschätzter Waffenreichweite. Laser, Projektile, Raketen und Drohnen sehen jeweils anders aus. Die Formation ist ein Schema, keine echte Entfernung, und die Feuerzeitpunkte sind geschätzt. <b>Formation A ↔ B</b> ausschalten, zoomen oder ziehen führt zurück zur Ansicht mit den gemeldeten Positionen.",
+        "<b>Bild kopieren</b> im Kampfbericht kopiert eine Übersicht mit Schiffsklassen und -namen, die du direkt in Discord einfügen kannst."
       ],
+      img: ['replay'],
       tip: 'Die Dateien werden nur auf dem eigenen Gerät gelesen. Nichts wird hochgeladen oder gespeichert, nach dem Schließen der Seite sind sie weg. Protokolle aller sieben Client-Sprachen funktionieren.' },
     { id: 'dscan', h: 'D-Scan-Intel',
       steps: [
         'Im Spiel in die D-Scan-Ergebnisse klicken und mit Strg+A, Strg+C alles kopieren.',
-        'Im Tab <b>Werkzeuge</b> das <b>D-Scan-Intel</b> öffnen und einfügen. Die Übersicht erscheint sofort, ohne Knopf.',
+        "In <b>D-Scan & Lokal-Intel</b> im Tab <b>Werkzeuge</b> einfügen. Es ist dasselbe Feld wie für Local, und der Scan wird ohne Knopfdruck ausgewertet. Könnte das Eingefügte auch eine Local-Liste sein, <b>D-Scan auswerten</b> drücken.",
         'Zuerst erscheint die Ansicht <b>Nach Entfernung</b>: bis 500 km, 500–10.000 km (im Grid), bis 1 AE, 1–5 AE, 5–14,3 AE und ohne Entfernung. Jeder Bereich zeigt die Schiffsklassen mit Anzahl und Schiffsnamen; das Symbol vor der Klasse ist dasselbe wie in der Übersicht des Spiels. <b>Nach Klasse</b> zeigt die Tabelle mit der Grid-Spalte. Vor jedem Schiffsnamen steht ein Bild des Schiffs. In breiten Fenstern rückt das Einfügefeld nach links und die Bereiche verteilen sich auf mehrere Spalten.',
         'Capitals, Bubble-Schiffe (Dictors, HICs), Cyno-Schiffe (Force Recons, Black Ops) und Tarnschiffe (Bomber, Covert Ops) bekommen oben eine eigene Warnzeile.',
         '<b>Link kopieren</b> packt die Übersicht in einen Link. Wer ihn öffnet oder ins D-Scan-Feld einfügt, sieht dieselben Bereiche und Zahlen samt Zeitpunkt des Scans. Die Übersicht steckt im Teil des Links nach #, den Browser an keinen Server schicken.'
@@ -120,7 +126,8 @@
         '<b>Einrichtungen</b>: Planeten nach Typ, Monde, Asteroidengürtel, NPC-Stationen mit Diensten (Reparatur, Klonen, Aufbereitung in %, LP-Shop und mehr) und Stufen der Missionsagenten.',
         '<b>Aktivität</b>: Kills und Sprünge der letzten Stunde, wie viele Piloten in 7 und 90 Tagen auf Killmails standen, Sprünge zu den Handelshubs.',
         '<b>Souveränität</b>: die besitzende Allianz und ihr ADM. Ein Klick auf ADM zeigt Militär-, Industrie- und Strategieindex, den Tag, seit dem das System gehalten wird, und ob es der Allianz-Hauptsitz ist.',
-        '<b>Uhrzeiten der Kills</b>: Kills nach Wochentag und Stunde in EVE-Zeit, die Allianzen und Corporations mit den meisten Kills und die gefährlichsten Tore.'
+        '<b>Uhrzeiten der Kills</b>: Kills nach Wochentag und Stunde in EVE-Zeit, die Allianzen und Corporations mit den meisten Kills und die gefährlichsten Tore.',
+        "Mit <b>Konstellation hervorheben</b> bekommen die Systeme derselben Konstellation violette Ringe; wählst du ein anderes System, wandern die Ringe mit. Die Karte wird nicht gefiltert und Routen ändern sich nicht. Standardmäßig aus, die Einstellung bleibt auf dem Gerät gespeichert."
       ],
       img: ['system', 'kills'],
       tip: 'Namen von Allianzen, Corporations und Orten öffnen zKillboard. Neben dem Souveränitätshalter und in der Zeile <b>Andere Tools</b> ganz unten: Dotlan, EveWho und zKillboard.' },
@@ -154,8 +161,10 @@
         'Mit gedrückter Umschalttaste auf der leeren Fläche einen Rahmen ziehen wählt alle Systeme darin (mit Strg oder Cmd kommen sie zur Auswahl dazu); Umschalt oder Strg (Cmd auf dem Mac) mit Klick nimmt eines hinzu oder heraus, Strg+A wählt alle. Eines der gewählten Systeme ziehen verschiebt alle zusammen. Per Rechtsklick werden alle fixiert, gelöst, farbig markiert oder gelöscht, ebenso mit Entf. Ein Rechtsklick auf die leere Fläche bietet das Löschen ebenfalls an, mit der Anzahl (etwa <b>7 löschen</b>). <b>Rückgängig</b> in der Meldung oder Strg+Z holt Gelöschtes oder Geleertes zurück. Die letzten 10 Löschungen lassen sich nacheinander zurücknehmen, auch nach Neuladen oder Neustart der App, 48 Stunden lang.',
         'Die leere Fläche mit einer beliebigen Maustaste ziehen verschiebt sie. Am Handy mit einem Finger verschieben; langes Drücken auf eine leere Stelle startet die Rahmenauswahl. Systeme rasten an einem unsichtbaren Raster ein, damit Reihen und Spalten fluchten; mit Alt beim Ziehen frei platzieren.',
         'Mit der Ebene <b>Kette</b> auf der Karte können Routen durch die Kette führen, und ihre Ausgänge bekommen einen Doppelring.',
-        'Einem geteilten Raum beitreten und <b>Im Raum teilen</b> einschalten: Wer es einschaltet, führt seine Kette mit den anderen zusammen. Beim gleichen System gilt die neueste Änderung, die Anordnung bleibt je Gerät. Im Raum schaltet sich das Teilen selbst ein; ausgeschaltet bleibt es auf diesem Gerät aus. <b>Aktualisieren</b> in der Leiste liest Standorte, Kills und Sprünge neu und fragt den Raum sofort nach allen Ketten und Charakteren.'
+        'Einem geteilten Raum beitreten und <b>Im Raum teilen</b> einschalten: Wer es einschaltet, führt seine Kette mit den anderen zusammen. Beim gleichen System gilt die neueste Änderung, die Anordnung bleibt je Gerät. Im Raum schaltet sich das Teilen selbst ein; ausgeschaltet bleibt es auf diesem Gerät aus. <b>Aktualisieren</b> in der Leiste liest Standorte, Kills und Sprünge neu und fragt den Raum sofort nach allen Ketten und Charakteren.',
+        "Wer Nexum nutzt, kann auch dessen Karten-Backup (JSON) mit <b>Importieren</b> in der Werkzeugleiste öffnen. Es fragt zuerst, ob die aktuelle Kette ersetzt werden soll, und zeichnet dann EVE-Systeme und Wurmlochverbindungen. Tore, getrennte oder abgelaufene Verbindungen und Orte, die keine EVE-Systeme sind, bleiben draußen, und es sagt, wie viele. Mit „Im Raum teilen“ sieht der Raum sie auch. Mit Nexum wird nicht laufend abgeglichen."
       ],
+      img: ['chain'],
       tip: 'Die Kette wird nur auf diesem Gerät gespeichert. Mit Automatisch erfassen wird der Standort auch gelesen, wenn die Seite im Hintergrund ist. Nur mit Im Raum teilen geht die Kette (Systeme, Verbindungen, Signaturen und vergebene Namen) mit dem Raumcode verschlüsselt über das öffentliche Relay. Dabei werden auch Name, System und Schiff deiner eingeloggten Charaktere gesendet; die anderen sehen sie im Systempanel unter <b>Gerade jetzt</b>. Die Statics stammen von anoik.is.' },
     { id: 'market', h: 'Den Markt lesen',
       steps: [

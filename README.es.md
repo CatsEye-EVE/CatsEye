@@ -6,9 +6,11 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.1.1 · Equipos más fáciles de distinguir en las repeticiones](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1)**
+**[4.2.3 · Menos peticiones a zKillboard e importación de Nexum corregida](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3)**
 
-En la repetición 3D, el equipo A lleva un círculo cian arriba a la izquierda y el B un cuadrado ámbar arriba a la derecha. Los bordes son más gruesos y luminosos. La leyenda y los marcadores sin imagen también muestran A y B. [A / B ↗](assets/guide/replay-4.1.1.webp)
+- Los informes de combates del feed de muertes en directo ya no vuelven a consultar zKillboard, así que el límite de peticiones salta mucho menos. Si aun así te bloquea, el mensaje indica cuántos minutos esperar.
+- Corregidas las exportaciones de Nexum en las que se rechazaban todas las conexiones. Al importarlas desde la pestaña Cadena se dibujan en el mapa de cadena, y en una sala compartida también las ven los miembros.
+- Las pestañas ocultas pausan la comprobación de avisos y el reloj.
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
 
@@ -33,10 +35,11 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 - **[Saltos de capitales](https://catseye-eve.github.io/CatsEye/guide-es.html#jump)**: alcance para cada clase y nivel de habilidad, y rutas de salto que paran donde puedes atracar.
 - **[Mercado y transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#market)**: los cinco hubs lado a lado, libro de órdenes, margen tras comisiones y beneficio por salto.
 - **[Buscar agentes](https://catseye-eve.github.io/CatsEye/guide-es.html#agents)**: por nivel, facción y división, los más cercanos primero.
-- **[Cadena de agujeros de gusano](https://catseye-eve.github.io/CatsEye/guide-es.html#chain)**: (alfa) registrada a partir de tus saltos, con firmas, statics, masa y tiempo restante.
-- **[Inteligencia](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega el local o el d-scan para un resumen, o abre tus logs de juego para analizar un combate.
+- **[Cadena de agujeros de gusano](https://catseye-eve.github.io/CatsEye/guide-es.html#chain)**: (alfa) registrada a partir de tus saltos, con firmas, statics, masa y tiempo restante. También puedes importar a la cadena una copia del mapa de Nexum (JSON).
+- **[Inteligencia](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo; analiza un combate desde tus logs o killmails y míralo en 3D.
 - **[Dibujo y salas compartidas](https://catseye-eve.github.io/CatsEye/guide-es.html#draw)**: dibuja en el mapa y compártelo con tu flota en una sala cifrada.
 - **[Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets)**: con sesión iniciada, patrimonio, activos, órdenes y transacciones en un solo lugar.
+- **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: calculadora de riesgo de gankeo, referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Ruta de Jita a Amamake por Thera"> <img src="assets/guide/kills-en.webp" width="260" alt="Cuándo hay muertes en un sistema"> <img src="assets/guide/market-en.webp" width="260" alt="Los cinco hubs comerciales lado a lado"></p>
 
@@ -87,7 +90,7 @@ Cat's Eye no tiene servidor propio ni recoge datos de uso. Aparte de pedir datos
 | Va a | Qué | Cuándo |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, este repositorio | Peticiones de datos públicos del juego | Al abrir y al actualizar |
-| ESI (Fenris) | Nombres de personajes pegados en Intel de local | Solo al pulsar Comprobar |
+| ESI (Fenris) | Nombres de personajes pegados en Intel de local | Al pegar una lista de local (con la consulta automática desactivada, solo al pulsar Consultar local) |
 | zKillboard | ID de personaje de Intel de local, hasta 60 | Solo al pulsar la comprobación de lancers y cargueros de salto |
 | Fenris eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados, y cada 3 minutos el mismo número con el idioma de la página, la versión de Cat's Eye y si es web o app | Mientras la página está abierta; un clic en el contador lo desactiva |
@@ -100,7 +103,7 @@ Cat's Eye no tiene servidor propio ni recoge datos de uso. Aparte de pedir datos
 | ESI (Fenris) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
 | Tu webhook de Discord | Texto del aviso: título, sistema y un enlace | Solo después de pegar tu propia URL de webhook, mientras la página o la app están abiertas |
 | Web3Forms (api.web3forms.com), por correo a evecatseye@gmail.com | Tu informe y su tipo, nombre e ID del personaje, versión de Cat's Eye, idioma de la página, web o app, navegador | Solo al pulsar Enviar en Informar de un error |
-| A ningún sitio | Registros de juego abiertos en Análisis de combate, D-scans pegados, los totales diarios de Mis activos | Se leen y se guardan solo en tu dispositivo |
+| A ningún sitio | Registros de juego abiertos en Análisis de combate, D-scans pegados, los totales diarios de Mis activos, archivos de Nexum abiertos en la ruta | Se leen y se guardan solo en tu dispositivo |
 | Fenris (login.eveonline.com, esi.evetech.net) | Inicio de sesión y los datos del personaje que permitiste: ver [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) | Solo después de iniciar sesión |
 
 </details>

@@ -11,10 +11,11 @@
         "Cliquez sur la date des données pour voir l’état d’EVE. Après 35 secondes, l’icône de personne indique les sessions des 75 dernières secondes. ≈ indique une connexion partielle ou un échantillonnage. Cliquez pour vous exclure.",
         '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
         'Le <b>panneau de droite</b> contient des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau choisissent la fenêtre.',
-        'Sur un écran de 861 pixels de large ou plus, les modes de carte et les calques passent dans le <b>panneau de gauche</b> avec la légende et les sources de données, et le panneau de droite montre une fenêtre à la fois. × ferme cette fenêtre et <b>‹</b> sur le panneau de gauche replie le panneau de carte ; des boutons sur la carte les rouvrent.'
+        'Sur un écran de 861 pixels de large ou plus, les modes de carte et les calques passent dans le <b>panneau de gauche</b> avec la légende et les sources de données, et le panneau de droite montre une fenêtre à la fois. × ferme cette fenêtre et <b>‹</b> sur le panneau de gauche replie le panneau de carte ; des boutons sur la carte les rouvrent.',
+        "La liste à gauche de l’onglet <b>Utilitaires</b> ouvre directement D-scan et intel locale, le calculateur de risque de gank, la référence des trous de ver, le bénéfice PI, l’analyse de combat et les questions fréquentes. La partie droite est vide au départ ; choisissez les questions fréquentes pour afficher la recherche et les réponses."
       ],
       img: ['screen'],
-      tip: 'Sur mobile, le panneau de droite passe en bas de l’écran, et un appui long sur un système ouvre le menu du clic droit.' },
+      tip: "Sur mobile, le panneau de droite passe en bas de l’écran, et un appui long sur un système ouvre le menu du clic droit. Sur la carte du téléphone, seule la fiche choisie s’affiche, et le menu du haut passe à une autre à tout moment." },
     { id: 'route', h: 'Préparer un itinéraire par portails',
       steps: [
         'Tapez le départ dans la case <b>Départ</b> de la fenêtre d’itinéraire, ou faites un clic droit sur un système (appui long sur mobile) et choisissez <b>Définir comme départ</b>. La recherche en haut trouve aussi un système ; sur PC, la touche <b>/</b> y place directement le curseur. <b>?</b> ouvre la liste des touches et actions de la souris.',
@@ -24,7 +25,8 @@
         'La fenêtre d’itinéraire montre le plus court et un plus sûr. Le plus sûr compte chaque système lowsec, nullsec ou de trou de ver comme 10 000 sauts, il n’y passe donc que si rien d’autre ne relie.',
         'Sous chaque itinéraire, une rangée de carrés montre chaque système du départ à la destination dans sa couleur de sécurité ; un cadre rouge marque un camp et une barre un passage par trou de ver. Un carré ouvre ce système, et un clic droit dessus ouvre le même menu que sur la carte. En dessous, <b>Systèmes de l’itinéraire</b> donne chaque système avec les vaisseaux et capsules détruits dans la dernière heure selon ESI et un lien zKillboard.',
         'Pour tenir un système à l’écart, choisissez <b>Éviter dans les itinéraires</b> dans son menu. Le même menu évite aussi toute sa constellation ou sa région. Sous la liste à éviter, <b>Tout le lowsec</b> et <b>Tout le nullsec</b> tiennent les itinéraires hors de ces zones, et <b>Tout retirer</b> vide la liste.',
-        '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord. <b>Copier le lien</b> donne une adresse qui ouvre le même itinéraire chez n’importe qui ; le même bouton dans la fiche du système ouvre ce système. Le lien contient aussi les étapes, le vaisseau de saut, la JDC, la taille de vaisseau pour les trous de ver et les systèmes évités, et « Copier en texte » se termine par le même lien.'
+        '<b>Enregistrer l’itinéraire</b> permet de le revérifier plus tard avec des données fraîches, et <b>Copier en texte</b> donne un texte à coller dans Discord. <b>Copier le lien</b> donne une adresse qui ouvre le même itinéraire chez n’importe qui ; le même bouton dans la fiche du système ouvre ce système. Le lien contient aussi les étapes, le vaisseau de saut, la JDC, la taille de vaisseau pour les trous de ver et les systèmes évités, et « Copier en texte » se termine par le même lien.',
+        "Si vous utilisez Nexum, ouvrez son export avec <b>Importer un JSON Nexum</b> dans la fenêtre d’itinéraire. Parcourez les liens, cochez ceux à utiliser et appuyez sur <b>Appliquer la sélection</b> pour obtenir un itinéraire de plus. Les liens rompus, expirés, en fin de vie ou sans assez de masse ne peuvent pas être cochés. Le fichier est lu sur cet appareil seulement, n’entre pas dans la chaîne partagée et disparaît quand vous fermez l’onglet."
       ],
       ex: 'De Jita à Amamake, le plus court faisait 15 sauts, dont 10 en lowsec ou nullsec ; aucun trou vers Thera ne raccourcissait le trajet à ce moment-là. L’itinéraire plus sûr, par le highsec, faisait 27 sauts, et le seul système de lowsec était Amamake lui-même.',
       img: ['route'],
@@ -32,7 +34,7 @@
     { id: 'camps', h: 'Repérer les gatecamps et les ganks',
       p: ['La carte lit le flux de kills en direct de zKillboard pour tous les systèmes lowsec et nullsec. Les nouveaux kills arrivent en quelques secondes, et à l’ouverture l’heure passée est lue à rebours depuis le kill le plus récent. Seul un kill à moins de 300 km d’un portail stellaire compte comme kill au portail.'],
       list: [
-        'Dans les utilitaires, collez le montage du Marauder dans le calculateur de gank. La variante active de Bastion modifie les résistances et les cycles. EHP mesure la solidité avant réparation et EHP/s la réparation effective par seconde. Les mutations sont exclues.',
+        "Collez le montage d’un Marauder dans <b>Utilitaires</b> → <b>Calculateur de risque de gank</b>. Le type de module Bastion actif change les résistances et le cycle de réparation. L’EHP est la résistance avant réparation, l’EHP/s la réparation effective par seconde. Les valeurs mutées ne sont pas prises en compte.",
         '<b>Rouge</b> : 2 kills ou plus sur un portail en 30 minutes, ou un kill par 4 pilotes ou plus en 15. Considérez qu’il y a un camp. Les marques rouges apparaissent sur toute la carte, même sans itinéraire.',
         '<b>Ambre</b> : un kill à un portail dans la dernière heure. Les marques ambre apparaissent en zoomant, sur l’itinéraire et pour le système sélectionné.',
         '<b>Chaud à cette heure</b> : le nombre de kills habituel dans ce système ce jour de la semaine à cette heure, même sans camp en ce moment.',
@@ -44,13 +46,14 @@
     { id: 'intel', h: 'Intel du local',
       steps: [
         'Dans le jeu, cliquez dans la liste des membres du local et copiez-la entière avec Ctrl+A, Ctrl+C.',
-        'Ouvrez l’onglet <b>Utilitaires</b> en haut, collez-la dans <b>Intel du local</b> et appuyez sur <b>Vérifier</b>. Un journal de chat marche aussi : les noms de ceux qui parlent sont repris.',
+        "Collez-la dans <b>D-scan et intel locale</b> de l’onglet <b>Utilitaires</b>. C’est la même zone que pour le d-scan, et votre appareil distingue seul une liste du local d’un scan. Avec <b>Vérifier le local au collage</b> activé (par défaut), une liste du local évidente est vérifiée tout de suite ; un collage ambigu attend <b>Vérifier le local</b>. Vous pouvez aussi coller le chat : les noms de ceux qui parlent sont repérés.",
         'Les pilotes sont groupés par alliance, ou par corporation sans alliance, les plus grands d’abord. Les corporations PNJ partagent une ligne. Chaque ligne porte le logo de l’alliance, ou celui de la corporation sans alliance.',
         'Les trois plus grands groupes reçoivent les cinq systèmes où ils ont le plus tué ces derniers temps, selon les statistiques de zKillboard. Un clic ouvre le système sur la carte.',
         'Avec <b>Gatecamps et ganks</b> activé, elle indique aussi combien figurent sur des killmails de gatecamps ou de ganks de la dernière heure.',
         'Sous les groupes, <b>Vérifier N pilotes sur zKillboard</b> lit les statistiques de zKillboard depuis toujours pour 60 pilotes au plus, un toutes les 1,5 seconde, et liste qui vole ou a perdu un supercuirassé lancier et combien de transports de fret hyperspatiaux chacun a détruits, les pilotes de lanciers d’abord.',
         'Une étiquette comme « Transports de fret hyperspatiaux détruits : 1 » ouvre le killmail le plus récent sur zKillboard, et les numéros qui la suivent ouvrent les autres. <b>Copier le lien</b> met les noms dans un lien : qui l’ouvre obtient la même vérification sur son écran.'
       ],
+      img: ['intel'],
       tip: 'Les noms partent vers l’ESI de Fenris pour connaître leur affiliation ; la vérification des lanciers et des transports de fret hyperspatiaux envoie les identifiants de personnage à zKillboard. Rien n’est enregistré. Les logos d’alliance et de corporation viennent du serveur d’images de CCP (images.evetech.net).' },
     { id: 'pvp', h: 'Analyse de combat',
       steps: [
@@ -60,13 +63,16 @@
         'Un combat ouvert donne les dégâts infligés et subis, le DPS moyen et maximal, le plus gros coup et le taux de réussite. Sur la chronologie, les dégâts infligés sont au-dessus de la ligne et les dégâts subis en dessous, 5 secondes par barre.',
         '<b>Adversaires</b> liste pilote, ticker et vaisseau, les dégâts dans les deux sens et le scram, disrupt, jam, neut ou nos de part et d’autre. <b>Mes armes</b> donne la qualité des coups de Détruit à Égratigne et les ratés ; <b>Armes contre moi</b>, ce qui vous a touché.',
         'Les réparations à distance reçues et données sont réparties entre boucliers, blindage et coque. <b>Voir sur la carte</b> ouvre le système, et le lien zKillboard montre les kills de ce système à cette heure.',
-        "Dans le <b>replay 3D</b> du rapport, double-cliquez pour suivre un vaisseau. Faites glisser pour pivoter et utilisez la molette pour zoomer. Par défaut, chaque vaisseau utilise un rendu 2D officiel de CCP à angle fixe. Un repère nommé remplace toute image indisponible. Les trajectoires sont estimées. Les images classiques couvrent jusqu’à huit types."
+        "Dans le <b>replay 3D</b> du rapport, double-cliquez pour suivre un vaisseau. Faites glisser pour pivoter et utilisez la molette pour zoomer. Par défaut, chaque vaisseau utilise un rendu 2D officiel de CCP à angle fixe. Un repère nommé remplace toute image indisponible. Les trajectoires sont estimées. Les images classiques couvrent jusqu’à huit types.",
+        "Le replay 3D place l’équipe A à gauche et la B à droite, rangées par classe de vaisseau et portée estimée des armes. Lasers, projectiles, missiles et drones ont chacun leur aspect. La formation est un schéma, pas la vraie distance, et les instants de tir sont estimés. Désactivez <b>Formation A ↔ B</b>, zoomez ou faites glisser pour revenir à la vue aux positions du rapport.",
+        "<b>Copier l’image</b> dans un rapport de combat copie un résumé avec classes et noms de vaisseaux, prêt à coller dans Discord."
       ],
+      img: ['replay'],
       tip: 'Les fichiers sont lus sur votre appareil seulement. Rien n’est envoyé ni enregistré, et fermer la page les oublie. Les journaux des clients dans les sept langues marchent.' },
     { id: 'dscan', h: 'Intel D-scan',
       steps: [
         'Dans le jeu, cliquez dans les résultats du D-scan et copiez tout avec Ctrl+A, Ctrl+C.',
-        'Ouvrez <b>Intel D-scan</b> dans l’onglet <b>Utilitaires</b> et collez. Le résumé s’affiche tout de suite, sans bouton.',
+        "Collez-le dans <b>D-scan et intel locale</b> de l’onglet <b>Utilitaires</b>. C’est la même zone que pour l’intel du local, et le scan est résumé sans rien appuyer. Si le collage pourrait aussi être une liste du local, appuyez sur <b>Analyser le scan</b>.",
         'La vue <b>Par distance</b> s’affiche d’abord : moins de 500 km, 500–10 000 km (sur grille), moins de 1 UA, 1–5 UA, 5–14,3 UA et sans distance. Chaque tranche liste les classes de vaisseaux avec leur nombre et les noms des vaisseaux ; l’icône devant la classe est celle de la vue d’ensemble du jeu. <b>Par classe</b> affiche le tableau avec la colonne de grille. Devant chaque nom de vaisseau figure son image. Dans une fenêtre large, la zone de collage passe à gauche et les tranches se répartissent sur plusieurs colonnes.',
         'Capitaux, vaisseaux à bulle (dictors, HIC), vaisseaux cyno (force recons, black ops) et vaisseaux furtifs (bombardiers, covert ops) ont leur propre ligne d’alerte en haut.',
         '<b>Copier le lien</b> met le résumé dans un lien. Qui l’ouvre, ou le colle dans la case du D-scan, voit les mêmes tranches et nombres avec l’heure du scan. Le résumé se trouve dans la partie du lien après #, que les navigateurs n’envoient à aucun serveur.'
@@ -120,7 +126,8 @@
         '<b>Installations</b> : planètes par type, lunes, ceintures, stations PNJ avec leurs services (réparation, clonage, retraitement en %, magasin PL et plus) et niveaux des agents de mission.',
         '<b>Activité</b> : kills et sauts de la dernière heure, nombre de pilotes vus sur des killmails sur 7 et 90 jours, sauts jusqu’aux hubs.',
         '<b>Souveraineté</b> : l’alliance propriétaire et son ADM. Un clic sur l’ADM montre l’index militaire, l’index de souveraineté et l’index stratégique, la date de début de la revendication et si c’est la capitale de l’alliance.',
-        '<b>Heures des kills</b> : kills par jour de la semaine et par heure en heure EVE, les alliances et corporations qui tuent le plus, et les portails les plus dangereux.'
+        '<b>Heures des kills</b> : kills par jour de la semaine et par heure en heure EVE, les alliances et corporations qui tuent le plus, et les portails les plus dangereux.',
+        "Activez <b>Surligner la constellation</b> pour entourer de violet les systèmes de la même constellation ; les anneaux suivent quand vous choisissez un autre système. La carte n’est pas filtrée et les itinéraires ne changent pas. Désactivé par défaut, le réglage reste sur l’appareil."
       ],
       img: ['system', 'kills'],
       tip: 'Les noms d’alliances, de corporations et de lieux ouvrent zKillboard. À côté du détenteur de la souveraineté et dans la ligne <b>Autres outils</b> en bas : Dotlan, EveWho et zKillboard.' },
@@ -154,8 +161,10 @@
         'Avec Maj enfoncée, tracez un cadre sur le vide pour choisir tous les systèmes qu’il contient (avec Ctrl ou Cmd, ils s’ajoutent à la sélection) ; Maj ou Ctrl (Cmd sur Mac) avec un clic en ajoute ou en retire un, et Ctrl+A les prend tous. Glissez l’un des systèmes choisis pour les déplacer ensemble. Le clic droit les verrouille, les déverrouille, les marque de couleur ou les supprime tous, tout comme la touche Suppr. Un clic droit sur le fond vide propose aussi la suppression, avec le nombre (par exemple <b>Supprimer 7</b>). <b>Annuler</b> dans le message, ou Ctrl+Z, rend ce qui a été supprimé ou vidé. Les 10 dernières suppressions s’annulent une à une, et restent 48 heures même après un rechargement ou un redémarrage de l’app.',
         'Faites glisser le vide avec n’importe quel bouton de la souris pour vous déplacer sur le plan. Sur téléphone, glissez d’un doigt et appuyez longuement sur un endroit vide pour sélectionner au cadre. Les systèmes s’alignent sur une grille invisible pour que lignes et colonnes tombent droit ; Alt pendant le glissement les place librement.',
         'Avec le calque <b>Chaîne</b> sur la carte, les itinéraires peuvent passer par la chaîne et ses sorties portent un double anneau.',
-        'Entrez dans un salon partagé et activez <b>Partager au salon</b> : les membres qui l’activent fusionnent leurs chaînes. Pour un même système, la modification la plus récente l’emporte et chaque appareil garde sa disposition. Le partage s’active tout seul en entrant dans un salon ; désactivé, il le reste sur cet appareil. <b>Actualiser</b> dans la barre relit les positions, kills et sauts et demande aussitôt au salon les chaînes et personnages de chacun.'
+        'Entrez dans un salon partagé et activez <b>Partager au salon</b> : les membres qui l’activent fusionnent leurs chaînes. Pour un même système, la modification la plus récente l’emporte et chaque appareil garde sa disposition. Le partage s’active tout seul en entrant dans un salon ; désactivé, il le reste sur cet appareil. <b>Actualiser</b> dans la barre relit les positions, kills et sauts et demande aussitôt au salon les chaînes et personnages de chacun.',
+        "Si vous utilisez Nexum, vous pouvez aussi ouvrir la sauvegarde de sa carte (JSON) avec <b>Importer</b> dans la barre d’outils. Il demande d’abord s’il faut remplacer la chaîne actuelle, puis trace les systèmes d’EVE et les liens de trous de ver. Portails, liens rompus ou expirés et lieux qui ne sont pas des systèmes d’EVE sont écartés, et le nombre est indiqué. Avec « Partager dans le salon », le salon la voit aussi. Pas de synchronisation continue avec Nexum."
       ],
+      img: ['chain'],
       tip: 'La chaîne est enregistrée sur cet appareil uniquement. Avec Enregistrement auto, la position est lue même page en arrière-plan. Seulement avec Partager au salon, la chaîne (systèmes, liaisons, signatures et noms donnés) passe par le relais public, chiffrée avec le code du salon. Il envoie aussi le nom, le système et le vaisseau de chacun de vos personnages connectés, que les autres voient dans l’onglet <b>En ce moment</b> du panneau du système. Les statics viennent d’anoik.is.' },
     { id: 'market', h: 'Lire le marché',
       steps: [

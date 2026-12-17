@@ -11,10 +11,11 @@
         "Pulsa la hora de actualización para ver el estado de EVE. Tras 35 segundos, el icono de persona muestra las sesiones de los últimos 75 segundos. ≈ indica conexión parcial o muestreo. Pulsa el icono para excluirte.",
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
         'El <b>panel derecho</b> tiene ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel eligen la ventana.',
-        'En una pantalla de 861 píxeles de ancho o más, los modos del mapa y las capas pasan al <b>panel izquierdo</b> con la leyenda y las fuentes de datos, y el panel derecho muestra una ventana cada vez. × cierra esa ventana y <b>‹</b> en el panel izquierdo pliega el panel del mapa; los botones del mapa traen de vuelta cualquiera de los dos.'
+        'En una pantalla de 861 píxeles de ancho o más, los modos del mapa y las capas pasan al <b>panel izquierdo</b> con la leyenda y las fuentes de datos, y el panel derecho muestra una ventana cada vez. × cierra esa ventana y <b>‹</b> en el panel izquierdo pliega el panel del mapa; los botones del mapa traen de vuelta cualquiera de los dos.',
+        "La lista de la izquierda de la pestaña <b>Utilidades</b> abre directamente D-scan e intel local, la calculadora de riesgo de gankeo, la referencia de agujeros de gusano, el beneficio de PI, el análisis de combate y las preguntas frecuentes. La parte derecha empieza vacía; elige las preguntas frecuentes para ver el buscador y las respuestas."
       ],
       img: ['screen'],
-      tip: 'En el móvil el panel derecho baja a la parte inferior de la pantalla, y una pulsación larga sobre un sistema abre el menú del clic derecho.' },
+      tip: "En el móvil el panel derecho baja a la parte inferior de la pantalla, y una pulsación larga sobre un sistema abre el menú del clic derecho. En el mapa del móvil solo se ve la ficha elegida, y el menú de arriba cambia a otra en cualquier momento." },
     { id: 'route', h: 'Planear una ruta por portales',
       steps: [
         'Escribe el inicio en la casilla <b>Inicio</b> de la ventana de ruta, o haz clic derecho en un sistema del mapa (pulsación larga en el móvil) y elige <b>Fijar como inicio</b>. El buscador de arriba también encuentra sistemas; en el PC, la tecla <b>/</b> te lleva directo a él. <b>?</b> abre la lista de teclas y acciones del ratón.',
@@ -24,7 +25,8 @@
         'La ventana de ruta muestra la ruta más corta y una más segura. La más segura cuenta cada sistema lowsec, nullsec o de agujero de gusano como 10.000 saltos, así que solo entra ahí si no hay otra conexión.',
         'Bajo cada ruta, una fila de cuadros muestra cada sistema del inicio al destino en su color de seguridad; un borde rojo marca un campeo y una barra un paso por agujero de gusano. Un cuadro abre ese sistema, y el clic derecho sobre él abre el mismo menú que en el mapa. Debajo, <b>Sistemas de la ruta</b> da cada sistema con las naves y cápsulas destruidas en la última hora según ESI y un enlace a zKillboard.',
         'Para que las rutas no pasen por un sistema, elige <b>Evitar en rutas</b> en su menú. El mismo menú evita también toda su constelación o región. Bajo la lista de evitados, <b>Todo lowsec</b> y <b>Todo nullsec</b> mantienen las rutas fuera de esas zonas, y <b>Quitar todos</b> vacía la lista.',
-        '<b>Guardar ruta</b> te deja revisar la misma ruta más tarde con datos frescos, y <b>Copiar como texto</b> da un texto para pegar en Discord. <b>Copiar enlace</b> da una dirección que abre la misma ruta a quien la pulse; el mismo botón en la ficha del sistema abre ese sistema. El enlace también lleva las paradas, la nave de salto, JDC, tamaño de nave para agujeros de gusano y sistemas evitados, y Copiar como texto termina con el mismo enlace.'
+        '<b>Guardar ruta</b> te deja revisar la misma ruta más tarde con datos frescos, y <b>Copiar como texto</b> da un texto para pegar en Discord. <b>Copiar enlace</b> da una dirección que abre la misma ruta a quien la pulse; el mismo botón en la ficha del sistema abre ese sistema. El enlace también lleva las paradas, la nave de salto, JDC, tamaño de nave para agujeros de gusano y sistemas evitados, y Copiar como texto termina con el mismo enlace.',
+        "Si usas Nexum, abre su exportación con <b>Importar JSON de Nexum</b> en la ventana de ruta. Revisa los enlaces, marca los que quieras y pulsa <b>Aplicar selección</b> para ver una opción de ruta más. Los enlaces rotos, caducados, al final de su vida o sin masa suficiente no se pueden marcar. El archivo se lee solo en este dispositivo, no entra en la cadena compartida y desaparece al cerrar la pestaña."
       ],
       ex: 'De Jita a Amamake, la ruta más corta fue de 15 saltos, 10 de ellos en lowsec o nullsec; en ese momento no había un agujero de Thera que la acortara. La ruta más segura, por highsec, fue de 27 saltos, y el único sistema de lowsec era el propio Amamake.',
       img: ['route'],
@@ -32,7 +34,7 @@
     { id: 'camps', h: 'Comprobar gatecamps y ganks',
       p: ['El mapa lee el feed de muertes en vivo de zKillboard para todos los sistemas lowsec y nullsec. Las muertes nuevas llegan en segundos y, al abrir la página, se lee la última hora desde la muerte más reciente hacia atrás. Solo cuenta como muerte en portal la que ocurre a menos de 300 km de un portal estelar.'],
       list: [
-        'Pega el montaje de un Marauder en la calculadora de gank de Utilidades. La variante activa de Bastion cambia las resistencias y los ciclos. EHP mide la resistencia antes de reparar y EHP/s la reparación efectiva por segundo. Se excluyen las mutaciones.',
+        "Pega el montaje de un Marauder en <b>Utilidades</b> → <b>Calculadora de riesgo de gankeo</b>. El tipo de módulo Bastion activo cambia las resistencias y el ciclo de reparación. EHP es la resistencia antes de reparar y EHP/s la reparación efectiva por segundo. No se aplican valores mutados.",
         '<b>Rojo</b>: 2 o más muertes en un portal en 30 minutos, o una muerte con 4 o más pilotos en 15. Tómalo como un campeo. Las marcas rojas salen en todo el mapa, aunque no haya ruta.',
         '<b>Ámbar</b>: alguna muerte en un portal en la última hora. Las marcas ámbar salen al acercar, en la ruta y en el sistema seleccionado.',
         '<b>Movido a esta hora</b>: cuántas muertes suele haber en ese sistema este día de la semana a esta hora, aunque ahora nadie esté campeando.',
@@ -44,13 +46,14 @@
     { id: 'intel', h: 'Intel de local',
       steps: [
         'En el juego, haz clic en la lista de miembros del local y cópiala entera con Ctrl+A, Ctrl+C.',
-        'Abre la pestaña <b>Utilidades</b> arriba, pégala en <b>Intel de local</b> y pulsa <b>Comprobar</b>. También sirve un registro del chat: se toman los nombres de quien habla.',
+        "Pégala en <b>D-scan e intel local</b> en la pestaña <b>Utilidades</b>. Es el mismo cuadro que el del d-scan y tu dispositivo distingue solo una lista de local de un escaneo. Con <b>Consultar local al pegar</b> activado (por defecto), una lista de local clara se consulta al momento; lo dudoso espera a que pulses <b>Consultar local</b>. También puedes pegar el chat: se sacan los nombres de quien habla.",
         'Los pilotos salen agrupados por alianza, o por corporación si no hay alianza, los más grandes primero. Las corporaciones NPC comparten una línea. Cada línea lleva el logotipo de la alianza, o el de la corporación si no hay alianza.',
         'Los tres grupos más grandes muestran los cinco sistemas donde más han matado últimamente, según las estadísticas de zKillboard. Un clic abre el sistema en el mapa.',
         'Con <b>Gatecamps y ganks</b> activado, también dice cuántos aparecen en killmails de gatecamps o ganks de la última hora.',
         'Bajo los grupos, <b>Comprobar N pilotos en zKillboard</b> lee las estadísticas de siempre de zKillboard de hasta 60 pilotos, uno cada 1,5 segundos, y muestra quién vuela o ha perdido un superacorazado lancer y cuántos cargueros de salto ha destruido cada uno, primero los pilotos de lancer.',
         'Una marca como «Cargueros de salto destruidos: 1» abre el killmail más reciente en zKillboard, y los números que la siguen abren los demás. <b>Copiar enlace</b> mete los nombres en un enlace: quien lo abra obtiene la misma comprobación en su pantalla.'
       ],
+      img: ['intel'],
       tip: 'Los nombres se envían al ESI de Fenris para consultar su afiliación; la comprobación de lancers y cargueros de salto envía los ID de personaje a zKillboard. No se guarda nada. Los logotipos de alianzas y corporaciones vienen del servidor de imágenes de CCP (images.evetech.net).' },
     { id: 'pvp', h: 'Análisis de combate',
       steps: [
@@ -60,13 +63,16 @@
         'Al abrir un combate se ven el daño hecho y recibido, la DPS media y máxima, el mayor impacto y el porcentaje de aciertos. En la línea de tiempo el daño hecho va sobre la línea y el recibido debajo, 5 segundos por barra.',
         '<b>Rivales</b> muestra piloto, ticker y nave, el daño en ambos sentidos y el scram, disruptor, jam, neut o nos entre ambos. <b>Mis armas</b> da la calidad de impacto de Destruye a Roza y los fallos; <b>Armas contra mí</b>, lo que te dio.',
         'La reparación remota recibida y dada sale por escudo, blindaje y casco. <b>Ver en el mapa</b> abre el sistema, y el enlace de zKillboard muestra las muertes allí en esa hora.',
-        "Abre <b>Repetición 3D</b> en el informe. Doble clic para seguir una nave, arrastra para girar y usa la rueda para ampliar. Cada nave usa por defecto una imagen 2D oficial de CCP con ángulo fijo. Si falta la imagen, aparece un marcador con nombre. Las trayectorias son estimadas. Se cargan imágenes clásicas para ocho tipos como máximo."
+        "Abre <b>Repetición 3D</b> en el informe. Doble clic para seguir una nave, arrastra para girar y usa la rueda para ampliar. Cada nave usa por defecto una imagen 2D oficial de CCP con ángulo fijo. Si falta la imagen, aparece un marcador con nombre. Las trayectorias son estimadas. Se cargan imágenes clásicas para ocho tipos como máximo.",
+        "La repetición 3D coloca al equipo A a la izquierda y al B a la derecha, ordenados por clase de nave y alcance estimado de sus armas. Láseres, proyectiles, misiles y drones se ven distintos. La formación es un esquema, no la distancia real, y los momentos de disparo son estimados. Desactiva <b>Formación A ↔ B</b>, haz zoom o arrastra para volver a la vista con las posiciones del informe.",
+        "<b>Copiar imagen</b> en un informe de combate copia un resumen con clases y nombres de nave, listo para pegar en Discord."
       ],
+      img: ['replay'],
       tip: 'Los archivos se leen solo en tu dispositivo. No se sube ni se guarda nada, y al cerrar la página se olvidan. Sirven los registros de los clientes en los siete idiomas.' },
     { id: 'dscan', h: 'Intel de D-scan',
       steps: [
         'En el juego, haz clic en los resultados del D-scan y cópialos todos con Ctrl+A, Ctrl+C.',
-        'Abre <b>Intel de D-scan</b> en la pestaña <b>Utilidades</b> y pega. El resumen sale al momento, sin botón.',
+        "Pégalo en <b>D-scan e intel local</b> en la pestaña <b>Utilidades</b>. Es el mismo cuadro que el de intel local, y el escaneo se resume sin pulsar nada. Si lo pegado también podría ser una lista de local, pulsa <b>Analizar escaneo</b>.",
         'Primero aparece la vista <b>Por distancia</b>: hasta 500 km, 500–10.000 km (en grid), hasta 1 UA, 1–5 UA, 5–14,3 UA y sin distancia. Cada tramo muestra las clases de nave con su número y los nombres de las naves; el icono delante de la clase es el mismo que en la vista general del juego. <b>Por clase</b> muestra la tabla con la columna de grid. Delante de cada nombre de nave aparece su imagen. En ventanas anchas el cuadro de pegado pasa a la izquierda y los tramos se reparten en varias columnas.',
         'Capitales, naves de burbuja (dictors, HICs), naves de cyno (force recons, black ops) y naves encubiertas (bombarderos, covert ops) tienen su propia línea de aviso arriba.',
         '<b>Copiar enlace</b> mete el resumen en un enlace. Quien lo abra, o lo pegue en el cuadro de D-scan, ve los mismos tramos y cantidades con la hora del escaneo. El resumen va en la parte del enlace tras #, que los navegadores no envían a ningún servidor.'
@@ -120,7 +126,8 @@
         '<b>Instalaciones</b>: planetas por tipo, lunas, cinturones, estaciones NPC con sus servicios (reparación, clonación, reprocesamiento en %, tienda de PL y más) y niveles de agentes de misión.',
         '<b>Actividad</b>: muertes y saltos de la última hora, cuántos pilotos salieron en killmails en 7 y 90 días y saltos hasta los hubs.',
         '<b>Soberanía</b>: la alianza propietaria y su ADM. Un clic en ADM muestra los índices militar, de industria y estratégico, el día desde el que se posee y si es la capital de la alianza.',
-        '<b>Horas de muertes</b>: muertes por día y hora en hora EVE, las alianzas y corporaciones que más matan y los portales más peligrosos.'
+        '<b>Horas de muertes</b>: muertes por día y hora en hora EVE, las alianzas y corporaciones que más matan y los portales más peligrosos.',
+        "Activa <b>Resaltar constelación</b> para poner anillos violeta en los sistemas de la misma constelación; al elegir otro sistema, los anillos lo siguen. No filtra el mapa ni cambia rutas. Viene desactivado y la opción se guarda en el dispositivo."
       ],
       img: ['system', 'kills'],
       tip: 'Los nombres de alianzas, corporaciones y lugares abren zKillboard. Junto al dueño de la soberanía y en la fila <b>Otras herramientas</b> de abajo: Dotlan, EveWho y zKillboard.' },
@@ -154,8 +161,10 @@
         'Con Mayús pulsada, arrastra sobre el espacio vacío para elegir todos los sistemas del recuadro (con Ctrl o Cmd se suman a los elegidos); Mayús o Ctrl (Cmd en Mac) con un clic añade o quita uno, y Ctrl+A elige todos. Arrastra uno de los elegidos para moverlos juntos. Con clic derecho los fijas, liberas, marcas con color o eliminas todos, o pulsa Supr. Un clic derecho en el tablero vacío también ofrece eliminar, con el número (por ejemplo <b>Eliminar 7</b>). <b>Deshacer</b> en el mensaje, o Ctrl+Z, recupera lo eliminado o vaciado. Se pueden deshacer una a una las últimas 10 eliminaciones, y se guardan 48 horas aunque recargues o reinicies la app.',
         'Arrastra el espacio vacío con cualquier botón del ratón para moverte por el tablero. En el móvil, arrastra con un dedo y mantén pulsado un sitio vacío para elegir con recuadro. Los sistemas se ajustan a una cuadrícula invisible para que filas y columnas queden alineadas; con Alt al arrastrar se colocan libremente.',
         'Con la capa <b>Cadena</b> activa en el mapa, las rutas pueden pasar por la cadena y sus salidas llevan un doble anillo.',
-        'Entra en una sala compartida y activa <b>Compartir en sala</b>: quienes lo activan combinan sus cadenas. En un mismo sistema gana el cambio más reciente y cada dispositivo guarda su propia disposición. Al entrar en una sala se activa solo; si lo desactivas, queda desactivado en ese dispositivo. <b>Actualizar</b> en la barra vuelve a leer posiciones, muertes y saltos y pide a la sala al momento las cadenas y personajes de todos.'
+        'Entra en una sala compartida y activa <b>Compartir en sala</b>: quienes lo activan combinan sus cadenas. En un mismo sistema gana el cambio más reciente y cada dispositivo guarda su propia disposición. Al entrar en una sala se activa solo; si lo desactivas, queda desactivado en ese dispositivo. <b>Actualizar</b> en la barra vuelve a leer posiciones, muertes y saltos y pide a la sala al momento las cadenas y personajes de todos.',
+        "Si usas Nexum, también puedes abrir la copia de su mapa (JSON) con <b>Importar</b> en la barra. Primero pregunta si quieres sustituir la cadena actual y luego dibuja los sistemas de EVE y los enlaces de agujeros de gusano. Deja fuera portales, enlaces rotos o caducados y lugares que no son sistemas de EVE, e indica cuántos. Con «Compartir en la sala» activado, la sala también la ve. No se mantiene sincronizada con Nexum."
       ],
+      img: ['chain'],
       tip: 'La cadena se guarda solo en este dispositivo. Con Registro automático la ubicación se lee también con la página en segundo plano. Solo con Compartir en sala activo la cadena (sistemas, enlaces, firmas y los nombres que pusiste) pasa por el relé público, cifrada con el código de la sala. También envía el nombre, el sistema y la nave de cada personaje tuyo conectado, que los demás ven en la pestaña <b>Ahora mismo</b> del panel del sistema. Los estáticos vienen de anoik.is.' },
     { id: 'market', h: 'Leer el mercado',
       steps: [

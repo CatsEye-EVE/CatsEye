@@ -6,9 +6,11 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.1.1 · Équipes plus visibles dans les replays de combat](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1)**
+**[4.2.3 · Moins de requêtes zKillboard et import Nexum corrigé](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3)**
 
-Dans le replay 3D, un cercle cyan en haut à gauche indique A et un carré ambre en haut à droite indique B. Les contours sont plus épais et lumineux. La légende et les marqueurs sans image affichent aussi A et B. [A / B ↗](assets/guide/replay-4.1.1.webp)
+- Les rapports de combat issus du flux de kills en direct ne réinterrogent plus zKillboard, la limite de requêtes est donc bien plus rare. Si vous êtes bloqué malgré tout, le message indique combien de minutes attendre.
+- Correction des exports Nexum dont toutes les connexions étaient refusées. Importés depuis l’onglet Chaîne, ils s’affichent désormais sur la carte de chaîne et, dans un salon partagé, les membres les voient aussi.
+- Les onglets masqués mettent en pause la vérification des annonces et l’horloge.
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
 
@@ -33,10 +35,11 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Sauts de capitaux](https://catseye-eve.github.io/CatsEye/guide-fr.html#jump)** : la portée de chaque classe et niveau de compétence, et des trajets de sauts qui s’arrêtent là où l’on peut docker.
 - **[Marché et transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#market)** : les cinq hubs côte à côte, carnet d’ordres, marge après frais et profit par saut.
 - **[Trouver des agents](https://catseye-eve.github.io/CatsEye/guide-fr.html#agents)** : par niveau, faction et division, les plus proches d’abord.
-- **[Chaîne de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#chain)** : (alpha) enregistrée à partir de vos sauts, avec signatures, statics, masse et temps restant.
-- **[Renseignement](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez le local ou le d-scan pour un résumé, ou ouvrez vos logs de jeu pour analyser un combat.
+- **[Chaîne de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#chain)** : (alpha) enregistrée à partir de vos sauts, avec signatures, statics, masse et temps restant. Une sauvegarde de carte Nexum (JSON) peut aussi être importée dans la chaîne.
+- **[Renseignement](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls ; analysez un combat depuis vos logs ou killmails et revoyez-le en 3D.
 - **[Dessin et salons partagés](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw)** : dessinez sur la carte et partagez-le avec votre flotte dans un salon chiffré.
 - **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit.
+- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : calculateur de risque de gank, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Itinéraire de Jita à Amamake par Thera"> <img src="assets/guide/kills-en.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-en.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
 
@@ -87,7 +90,7 @@ Cat's Eye n’a pas de serveur à lui et ne collecte aucune donnée d’usage. �
 | Va vers | Quoi | Quand |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement |
-| ESI (Fenris) | Les noms de personnages collés dans Intel du local | Seulement en appuyant sur Vérifier |
+| ESI (Fenris) | Les noms de personnages collés dans Intel du local | Au collage d’une liste du local (vérification automatique désactivée : seulement en appuyant sur Vérifier le local) |
 | zKillboard | Identifiants de personnage d’Intel du local, jusqu’à 60 | Seulement en appuyant sur la vérification des lanciers et des transports de fret hyperspatiaux |
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
@@ -100,7 +103,7 @@ Cat's Eye n’a pas de serveur à lui et ne collecte aucune donnée d’usage. �
 | ESI (Fenris) | Noms saisis dans Suivi, pour trouver leur ID | Seulement quand vous appuyez sur Suivre |
 | Votre webhook Discord | Texte de l’alerte : titre, système et lien | Seulement après avoir collé votre propre URL de webhook, tant que la page ou l’app est ouverte |
 | Web3Forms (api.web3forms.com), par mail à evecatseye@gmail.com | Votre message et son type, nom et ID du personnage, version de Cat's Eye, langue de la page, web ou app, navigateur | Seulement quand vous appuyez sur Envoyer sous Signaler un bug |
-| Nulle part | Journaux de jeu ouverts dans Analyse de combat, D-scans collés, totaux quotidiens de Mes biens | Lus et gardés sur votre appareil seulement |
+| Nulle part | Journaux de jeu ouverts dans Analyse de combat, D-scans collés, totaux quotidiens de Mes biens, fichiers Nexum ouverts dans l’itinéraire | Lus et gardés sur votre appareil seulement |
 | Fenris (login.eveonline.com, esi.evetech.net) | Connexion, puis les données du personnage que vous avez autorisées : voir [Connexion](https://catseye-eve.github.io/CatsEye/guide-fr.html#login) | Seulement après connexion |
 
 </details>

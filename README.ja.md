@@ -6,9 +6,11 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.1.1 · 戦闘リプレイのチーム表示を改善](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1)**
+**[4.2.3 · zKillboardへのリクエスト削減とNexum取り込みの修正](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3)**
 
-3D戦闘リプレイでAチームは左上のシアンの丸、Bチームは右上のオレンジの四角で示します。船の枠を太く明るくし、凡例と画像がない場合のマーカーにもA・Bを追加しました。 [A / B ↗](assets/guide/replay-4.1.1.webp)
+- リアルタイムキルに出た戦闘はレポートを開くときzKillboardに再度問い合わせないため、リクエスト制限にかかりにくくなりました。制限された場合は何分後に再試行すればよいか表示します。
+- Nexumのエクスポートを取り込むと接続がすべて拒否される問題を修正しました。チェーンタブから取り込むとチェーンマップに描かれ、共有ルームではメンバーにも表示されます。
+- 別のタブを見ている間は、お知らせの確認と時計の更新を休止します。
 
 Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。ブラウザでもデスクトップアプリでも使えます。ルートを引くと、その道のゲートキャンプやローミングギャングが一緒に表示されます。キャピタルのジャンプルートはドックできるシステムを優先し、テーラやターナーを通る近道があれば知らせ、運送の前には5つのハブの相場を並べて比べられます。
 
@@ -33,10 +35,11 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 - **[キャピタルのジャンプルート](https://catseye-eve.github.io/CatsEye/guide-ja.html#jump)**: 艦種とスキルに合わせて射程を計算し、ドックできる所を優先してジャンプルートを組みます。
 - **[相場と運送](https://catseye-eve.github.io/CatsEye/guide-ja.html#market)**: 5つのハブの相場を並べて比較。板、手数料を引いたマージン、ジャンプあたり利益も計算します。
 - **[エージェントを探す](https://catseye-eve.github.io/CatsEye/guide-ja.html#agents)**: レベル・勢力・部門を選ぶと、近い順に探します。
-- **[ワームホールチェーン](https://catseye-eve.github.io/CatsEye/guide-ja.html#chain)**: (アルファ版) 自分のジャンプからチェーンを記録し、シグネチャ、スタティック、質量、残り時間を表示します。
-- **[偵察](https://catseye-eve.github.io/CatsEye/guide-ja.html#intel)**: ローカルやDスキャンを貼り付けるとすぐにまとめ、自分のゲームログを開けば戦闘を分析します。
+- **[ワームホールチェーン](https://catseye-eve.github.io/CatsEye/guide-ja.html#chain)**: (アルファ版) 自分のジャンプからチェーンを記録し、シグネチャ、スタティック、質量、残り時間を表示します。 Nexum のマップバックアップ（JSON）もチェーンに取り込めます。
+- **[偵察](https://catseye-eve.github.io/CatsEye/guide-ja.html#intel)**: Dスキャンやローカル名簿を一つの欄に貼れば自動で見分けてまとめ、ゲームログやキルメールから戦闘を分析して3Dで再生します。
 - **[描画と共有ルーム](https://catseye-eve.github.io/CatsEye/guide-ja.html#draw)**: マップに作戦を描き、暗号化されたルームでフリートと共有します。
 - **[自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets)**: ログインすると、総資産、資産一覧、注文、取引履歴をまとめて見られます。
+- **[ユーティリティ](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: ガンク危険度計算機、ワームホール参考表、PI収益計算、よくある質問を一つのタブにまとめました。
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="テーラ経由でジタからアマメイクへのルート"> <img src="assets/guide/kills-en.webp" width="260" alt="システムでキルが起きる時間帯"> <img src="assets/guide/market-en.webp" width="260" alt="5つのハブの相場比較"></p>
 
@@ -87,7 +90,7 @@ Cat's Eye には自前のサーバーがなく、利用状況も集めません�
 | 送り先 | 内容 | いつ |
 |---|---|---|
 | ESI、EVE-Scout、EVE Ref、zKillboard、Fuzzwork、このリポジトリ | 公開ゲームデータの取得 | 開いたときと更新のとき |
-| ESI（Fenris） | ローカル偵察に貼り付けたキャラクター名 | 「確認」を押したときだけ |
+| ESI（Fenris） | ローカル偵察に貼り付けたキャラクター名 | ローカル名簿を貼り付けたとき（自動照会をオフにするとローカル照会を押したときだけ） |
 | zKillboard | ローカル偵察のキャラクターID（60人まで） | ランサー・ジャンプ輸送艦の確認を押したときだけ |
 | Fenris eveonline.com | 海賊の反乱状況の取得 | デスクトップアプリのみ、開いたときと更新のとき。Web版はサイト生成時の値を使用 |
 | 公開 MQTT 中継サーバー | 接続人数用のランダムな番号1つ、30秒ごと。3分ごとに同じ番号に画面の言語、Cat's Eyeのバージョン、ウェブかアプリかを付けてもう一度 | ページを開いている間。人数表示を押すと止められる |
@@ -100,7 +103,7 @@ Cat's Eye には自前のサーバーがなく、利用状況も集めません�
 | ESI (Fenris) | 追跡に入れた名前(IDを調べるため) | 追跡を押したときだけ |
 | 自分の Discord ウェブフック | 通知の文面(タイトル、システム、リンク) | 自分のウェブフックURLを入れた後、ページかアプリを開いている間だけ |
 | Web3Forms（api.web3forms.com）経由で evecatseye@gmail.com | 報告の本文と種類、キャラクター名とID、Cat's Eyeのバージョン、画面の言語、ウェブかアプリか、ブラウザ | 不具合報告で送信を押したときだけ |
-| どこにも送らない | 戦闘分析で開いたゲームログ、Dスキャン分析に貼り付けた内容、自分の資産の1日ごとの合計 | 端末の中で読み、保存するだけ |
+| どこにも送らない | 戦闘分析で開いたゲームログ、Dスキャン分析に貼り付けた内容、自分の資産の1日ごとの合計、ルート画面で開いた Nexum ファイル | 端末の中で読み、保存するだけ |
 | Fenris (login.eveonline.com、esi.evetech.net) | ログインと、許可したキャラクター情報([ログイン](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)参照) | ログインした後だけ |
 
 </details>

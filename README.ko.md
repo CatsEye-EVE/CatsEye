@@ -6,9 +6,11 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.1.1 · 전투 리플레이 A팀·B팀 구분 강화](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.1.1)**
+**[4.2.3 · 전투 리포트 요청 줄이기와 Nexum 가져오기 수정](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3)**
 
-3D 전투 리플레이에서 A팀은 왼쪽 위 청록색 원, B팀은 오른쪽 위 주황색 사각형으로 표시합니다. 함선 테두리를 더 밝고 굵게 만들고, 이미지가 없는 표식과 범례에도 A·B를 붙였습니다. [A / B ↗](assets/guide/replay-4.1.1.webp)
+- 실시간 킬에 뜬 전투는 리포트를 열 때 zKillboard에 다시 묻지 않아 요청 제한에 덜 걸립니다. 그래도 막히면 몇 분 뒤에 다시 하면 되는지 알려 줍니다.
+- Nexum에서 내보낸 파일을 가져오면 연결이 전부 막히던 문제를 고쳤습니다. 체인 탭에서 가져오면 체인 지도에도 그려지고, 공유 방에서는 멤버에게도 보입니다.
+- 다른 탭을 보고 있을 때는 공지 확인과 시계 갱신을 쉬어 덜 무겁습니다.
 
 이브 온라인(EVE Online)용 무료 지도입니다. 브라우저에서 바로 쓰거나 데스크톱 앱으로 받아 쓸 수 있습니다. 경로를 찍으면 가는 길에 있는 게캠과 로밍 갱이 같이 표시되고, 캡 점프 경로는 도킹할 수 있는 항성계 위주로 잡아 줍니다. 테라나 터너를 거치는 지름길이 있으면 알려 주고, 운송 전에는 5대 허브 시세를 나란히 놓고 비교할 수 있습니다.
 
@@ -33,10 +35,11 @@
 - **[캡 점프 경로](https://catseye-eve.github.io/CatsEye/guide-ko.html#jump)**: 함급과 스킬에 맞춰 사거리를 계산하고, 도킹할 수 있는 곳 위주로 점프 경로를 잡습니다.
 - **[시세·운송](https://catseye-eve.github.io/CatsEye/guide-ko.html#market)**: 5대 허브 시세를 나란히 비교합니다. 호가창, 수수료를 뺀 마진, 점프당 수익까지 계산해 줍니다.
 - **[에이전트 찾기](https://catseye-eve.github.io/CatsEye/guide-ko.html#agents)**: 레벨, 팩션, 분야를 고르면 가까운 순서대로 찾아 줍니다.
-- **[웜홀 체인](https://catseye-eve.github.io/CatsEye/guide-ko.html#chain)**: (알파) 내가 점프한 기록으로 체인을 그리고 시그, 스태틱, 질량, 남은 시간을 표시합니다.
-- **[인텔](https://catseye-eve.github.io/CatsEye/guide-ko.html#intel)**: 로컬이나 디스캔을 붙여 넣으면 바로 정리해 주고, 내 게임로그를 열면 전투를 분석해 줍니다.
+- **[웜홀 체인](https://catseye-eve.github.io/CatsEye/guide-ko.html#chain)**: (알파) 내가 점프한 기록으로 체인을 그리고 시그, 스태틱, 질량, 남은 시간을 표시합니다. Nexum 지도 백업(JSON)도 가져와 체인에 그릴 수 있습니다.
+- **[인텔](https://catseye-eve.github.io/CatsEye/guide-ko.html#intel)**: 디스캔 결과나 로컬 명단을 한 칸에 붙여 넣으면 알아서 구분해 정리해 주고, 내 게임로그나 킬메일로 전투를 분석하고 3D로 다시 봅니다.
 - **[지도 그리기·공유 방](https://catseye-eve.github.io/CatsEye/guide-ko.html#draw)**: 지도에 작전을 그리고, 암호화된 방에서 플릿원들과 같이 봅니다.
 - **[내 자산](https://catseye-eve.github.io/CatsEye/guide-ko.html#assets)**: 로그인하면 총 자산, 자산 목록, 오더, 거래 내역을 한곳에서 봅니다.
+- **[유틸리티](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: 퍽치기 위험도 계산기, 웜홀 참고표, PI 수익 계산, 자주 묻는 질문을 탭 하나에 모았습니다.
 
 <p><img src="assets/guide/route-ko.webp" width="260" alt="테라를 거쳐 지타에서 아마마케로 가는 경로"> <img src="assets/guide/kills-ko.webp" width="260" alt="항성계별 킬이 나는 시간대"> <img src="assets/guide/market-ko.webp" width="260" alt="5대 허브 시세 비교"></p>
 
@@ -87,7 +90,7 @@ Cat's Eye는 자체 서버가 없고 사용 기록도 모으지 않습니다. �
 | 가는 곳 | 내용 | 언제 |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, 이 저장소 | 공개 게임 데이터 요청 | 열 때와 새로고침할 때 |
-| ESI(Fenris) | 로컬 인텔에 붙여 넣은 캐릭 이름 | 로컬 인텔에서 확인을 누를 때만 |
+| ESI(Fenris) | 로컬 인텔에 붙여 넣은 캐릭 이름 | 로컬 명단을 붙여 넣었을 때(자동 조회를 끄면 로컬 조회를 누를 때만) |
 | zKillboard | 로컬 인텔의 캐릭터 ID(60명까지) | 랜서·점프 프레이터 확인을 누를 때만 |
 | Fenris eveonline.com | 해적 반란 현황 요청 | 데스크톱 앱에서만, 열 때와 새로고침할 때. 웹판은 사이트를 만들 때 받은 값을 씀 |
 | 공개 MQTT 중계 서버 | 접속자 수용 무작위 번호 하나를 30초마다. 3분마다 같은 번호에 화면 언어, Cat's Eye 버전, 웹/앱 구분을 붙여 한 번 더 | 페이지가 열려 있는 동안. 접속자 수를 눌러 끌 수 있음 |
@@ -100,7 +103,7 @@ Cat's Eye는 자체 서버가 없고 사용 기록도 모으지 않습니다. �
 | ESI (Fenris) | 추적 창에 넣은 이름(ID를 찾으려고) | 추적을 누를 때만 |
 | 본인의 디스코드 웹후크 | 알림 문구(제목, 항성계, 링크) | 본인 웹후크 주소를 넣은 뒤, 페이지나 앱이 열려 있는 동안만 |
 | Web3Forms(api.web3forms.com)를 거쳐 evecatseye@gmail.com | 리포트 내용과 종류, 캐릭터 이름과 ID, Cat's Eye 버전, 화면 언어, 웹/앱 구분, 브라우저 | 버그 리포트에서 보내기를 누를 때만 |
-| 어디에도 보내지 않음 | 전투 분석에서 연 게임로그, 디스캔 인텔에 붙여 넣은 내용, 내 자산의 하루 합계 기록 | 이 기기 안에서만 읽고 보관함 |
+| 어디에도 보내지 않음 | 전투 분석에서 연 게임로그, 디스캔 인텔에 붙여 넣은 내용, 내 자산의 하루 합계 기록, 경로 창에서 연 Nexum 파일 | 이 기기 안에서만 읽고 보관함 |
 | Fenris (login.eveonline.com, esi.evetech.net) | 로그인, 그리고 허락한 캐릭터 정보([로그인](https://catseye-eve.github.io/CatsEye/guide-ko.html#login) 참고) | 로그인한 뒤에만 |
 
 </details>

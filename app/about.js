@@ -6,14 +6,14 @@
   try { localStorage.setItem('wcmap:welcome', '1'); } catch (e) { /* optional */ }
   var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
   var NAMES = { ko: '한국어', en: 'English', ru: 'Русский', ja: '日本語', de: 'Deutsch', es: 'Español', fr: 'Français' };
-  var FEAT = ['route', 'camps', 'live', 'jump', 'market', 'haul', 'agents', 'draw'];
+  var FEAT = ['route', 'camps', 'live', 'jump', 'market', 'haul', 'agents', 'draw', 'chain', 'intel', 'pvp', 'assets'];
   var T = {
     en: {
       title: "About Cat's Eye: free EVE Online map for web and desktop", lang: 'Language', open: 'Open the map', guide: 'Guide',
       sub: 'One map. Every route. Your entire New Eden.',
       intro: 'Cat\'s Eye puts the map, route planning, the risk along the way, capital jump planning, wormhole shortcuts and market data in one place, and they work together. A route shows the gate camps and roaming gangs on it. A jump path prefers systems where you can dock. Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul.',
       dl: 'Download the desktop app', featH: 'What it does', more: 'Read in the guide',
-      f: ['Planning a gate route', 'Gate camps and ganks', 'Live kills and fights', 'Capital jump routes', 'Reading the market', 'Profit per jump', 'Finding agents', 'Drawing and shared rooms'],
+      f: ['Planning a gate route', 'Gate camps and ganks', 'Live kills and fights', 'Capital jump routes', 'Reading the market', 'Profit per jump', 'Finding agents', 'Drawing and shared rooms', 'Mapping a wormhole chain', 'D-scan and local intel', 'Fight reports and 3D replay', 'Your assets and wallet'],
       getH: 'Web or desktop', web: 'Web', webP: 'Nothing to install. Killmail numbers are rebuilt every 3 hours.',
       desk: 'Desktop app', deskP: 'Windows 10/11, macOS 13+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. After the first sync, the desktop app reuses daily killmail totals and retries missing days.',
       strH: 'For streamers and YouTubers', strP: 'Using Cat\'s Eye on stream or in a video? Take the logos, a Twitch panel, OBS overlays, a thumbnail badge and an end card.',
@@ -25,7 +25,7 @@
       sub: '완전히 새로운 뉴에덴, 캣츠아이로 경험하세요.',
       intro: 'EVE Online용 무료 지도입니다. 경로를 찍으면 가는 길에 있는 게캠과 로밍 갱이 같이 표시되고, 캡 점프 경로는 도킹할 수 있는 항성계 위주로 잡아 줍니다. 테라나 터너를 거치는 지름길이 있으면 알려 주고, 운송 전에는 5대 허브 시세를 나란히 놓고 비교할 수 있습니다.',
       dl: '데스크톱 앱 받기', featH: '주요 기능', more: '자세히 보기',
-      f: ['게이트 경로 짜기', '게캠·퍽치기 확인', '실시간 킬·교전', '캡 점프 경로', '시세 보기', '점프당 수익', '에이전트 찾기', '지도 그리기·공유 방'],
+      f: ['게이트 경로 짜기', '게캠·퍽치기 확인', '실시간 킬·교전', '캡 점프 경로', '시세 보기', '점프당 수익', '에이전트 찾기', '지도 그리기·공유 방', '웜홀 체인', '디스캔·로컬 인텔', '전투 분석·3D 재생', '내 자산과 거래 내역'],
       getH: '웹 버전과 데스크톱 앱', web: '웹 버전', webP: '설치 없이 바로 씁니다. 킬메일 통계는 3시간마다 갱신됩니다.',
       desk: '데스크톱 앱', deskP: '윈도우 10/11, macOS 13 이상, 리눅스(x64)를 지원합니다. 최근 90일 킬메일을 PC에서 직접 받아 오고, 인터넷이 끊겨도 실행됩니다. 데스크톱 앱은 첫 동기화 이후 날짜별 킬메일 집계를 재사용하고 누락된 날짜를 다시 불러옵니다.',
       strH: '스트리머·유튜버용 배너', strP: '방송이나 영상에 Cat\'s Eye를 쓰신다면 로고, 트위치 패널, OBS 오버레이, 썸네일 배지, 엔드 카드를 자유롭게 가져다 쓰세요.',
@@ -37,7 +37,7 @@
       sub: 'Одна карта. Все маршруты. Весь Новый Эдем.',
       intro: 'Бесплатная карта и навигатор для EVE Online. Карта, прокладка маршрута, риск по пути, планирование прыжков капиталов, короткие пути через вормхолы и рынок связаны в одном окне. На маршруте видны гейткемпы и роумы. Путь прыжков сначала выбирает системы, где можно пристыковаться. Thera и Turnur подсказывают короткую дорогу, если она есть, а пять торговых хабов стоят рядом перед перевозкой.',
       dl: 'Скачать приложение', featH: 'Что умеет', more: 'Подробнее в руководстве',
-      f: ['Маршрут по гейтам', 'Гейткемпы и ганки', 'Киллы и бои онлайн', 'Прыжковые маршруты капиталов', 'Рынок', 'Прибыль за прыжок', 'Поиск агентов', 'Рисование и общие комнаты'],
+      f: ['Маршрут по гейтам', 'Гейткемпы и ганки', 'Киллы и бои онлайн', 'Прыжковые маршруты капиталов', 'Рынок', 'Прибыль за прыжок', 'Поиск агентов', 'Рисование и общие комнаты', 'Цепочка вормхолов', 'Д-скан и локал', 'Разбор боя и 3D-повтор', 'Имущество и кошелёк'],
       getH: 'Веб или ПК', web: 'Веб-версия', webP: 'Ничего не нужно устанавливать. Статистика по киллмейлам пересобирается каждые 3 часа.',
       desk: 'Приложение для ПК', deskP: 'Windows 10/11, macOS 13+ и Linux x64. Само читает киллмейлы за 90 дней и открывается без интернета. После первой синхронизации приложение использует сохранённые суточные сводки киллмейлов и повторно запрашивает пропущенные дни.',
       strH: 'Для стримеров и ютуберов', strP: 'Используете Cat\'s Eye на стриме или в видео? Берите логотипы, панель для Twitch, оверлеи для OBS, значок для превью и финальную заставку.',
@@ -49,7 +49,7 @@
       sub: 'ひとつのマップで、すべてのルートを。ニューエデンのすべてを。',
       intro: 'EVE Online のための無料のマップ兼ナビゲーションツールです。マップ、ルート探索、道中の危険度、キャピタルのジャンプ計画、ワームホールの近道、相場が一つの画面でつながっています。ルートを引くとその道のゲートキャンプやローミングギャングも表示されます。ジャンプルートはドックできるシステムを優先します。テーラやターナーを通る近道があれば知らせ、運送の前には5つのハブの相場を並べて比べられます。',
       dl: 'デスクトップアプリを入手', featH: 'できること', more: 'ガイドで見る',
-      f: ['ゲートルートを作る', 'ゲートキャンプとガンクを確認する', 'ライブキルと戦闘', 'キャピタルのジャンプルート', '相場を見る', 'ジャンプあたり利益', 'エージェントを探す', '描画と共有ルーム'],
+      f: ['ゲートルートを作る', 'ゲートキャンプとガンクを確認する', 'ライブキルと戦闘', 'キャピタルのジャンプルート', '相場を見る', 'ジャンプあたり利益', 'エージェントを探す', '描画と共有ルーム', 'ワームホールチェーン', 'Dスキャン・ローカル分析', '戦闘分析と3D再生', '自分の資産と取引履歴'],
       getH: 'Web版とデスクトップアプリ', web: 'Web版', webP: 'インストール不要。キルメールの集計は3時間ごとに作り直します。',
       desk: 'デスクトップアプリ', deskP: 'Windows 10/11、macOS 13以降、Linux x64。90日分のキルメールを PC で読み込み、オフラインでも開けます。 デスクトップ版は初回の同期後、日ごとのキルメール集計を再利用し、抜けている日を再取得します。',
       strH: '配信者・YouTuber の方へ', strP: '配信や動画で Cat\'s Eye を使うなら、ロゴ、Twitch パネル、OBS オーバーレイ、サムネイル用バッジ、エンドカードをお使いください。',
@@ -61,7 +61,7 @@
       sub: 'Eine Karte. Jede Route. Ganz New Eden.',
       intro: 'Eine kostenlose Karte und Navigationshilfe für EVE Online. Karte, Routenplanung, das Risiko unterwegs, Sprungplanung für Capitals, Wurmloch-Abkürzungen und Marktdaten hängen in einem Fenster zusammen. Eine Route zeigt die Gatecamps und Roaming-Gangs auf ihr. Ein Sprungweg bevorzugt Systeme, in denen man andocken kann. Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.',
       dl: 'Desktop-App herunterladen', featH: 'Was es kann', more: 'In der Anleitung lesen',
-      f: ['Eine Route über Sprungtore planen', 'Gatecamps und Ganks prüfen', 'Live-Kills und Kämpfe', 'Sprungrouten für Capitals', 'Den Markt lesen', 'Gewinn pro Sprung', 'Agenten finden', 'Zeichnen und geteilte Räume'],
+      f: ['Eine Route über Sprungtore planen', 'Gatecamps und Ganks prüfen', 'Live-Kills und Kämpfe', 'Sprungrouten für Capitals', 'Den Markt lesen', 'Gewinn pro Sprung', 'Agenten finden', 'Zeichnen und geteilte Räume', 'Wurmloch-Kette', 'D-Scan & Lokal-Intel', 'Kampfanalyse und 3D-Wiedergabe', 'Assets und Wallet'],
       getH: 'Web oder Desktop', web: 'Web', webP: 'Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet.',
       desk: 'Desktop-App', deskP: 'Windows 10/11, macOS 13+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. Nach der ersten Synchronisierung verwendet die Desktop-App die Killmail-Tageswerte erneut und lädt fehlende Tage nach.',
       strH: 'Für Streamer und YouTuber', strP: 'Nutzt du Cat\'s Eye im Stream oder im Video? Nimm dir Logos, ein Twitch-Panel, OBS-Overlays, ein Thumbnail-Abzeichen und eine Endkarte.',
@@ -73,7 +73,7 @@
       sub: 'Un mapa. Todas las rutas. Todo New Eden.',
       intro: 'Un mapa y navegador gratuito para EVE Online. El mapa, la planificación de rutas, el riesgo del camino, los saltos de capitales, los atajos por agujeros de gusano y los datos del mercado están conectados en una sola ventana. Una ruta muestra los gatecamps y gangs en roaming que hay en ella. Un camino de saltos prefiere sistemas donde se puede atracar. Thera y Turnur ofrecen el camino corto cuando lo hay, y los cinco hubs comerciales se comparan lado a lado antes de transportar.',
       dl: 'Descargar la app de escritorio', featH: 'Qué hace', more: 'Leer en la guía',
-      f: ['Planear una ruta por portales', 'Comprobar gatecamps y ganks', 'Muertes y combates en vivo', 'Rutas de salto para capitales', 'Leer el mercado', 'Beneficio por salto', 'Buscar agentes', 'Dibujar y salas compartidas'],
+      f: ['Planear una ruta por portales', 'Comprobar gatecamps y ganks', 'Muertes y combates en vivo', 'Rutas de salto para capitales', 'Leer el mercado', 'Beneficio por salto', 'Buscar agentes', 'Dibujar y salas compartidas', 'Cadena de agujeros de gusano', 'D-scan e intel local', 'Análisis de combate y repetición 3D', 'Tus activos y cartera'],
       getH: 'Web o escritorio', web: 'Web', webP: 'Nada que instalar. Las cifras de killmails se recalculan cada 3 horas.',
       desk: 'App de escritorio', deskP: 'Windows 10/11, macOS 13+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. Tras la primera sincronización, la aplicación reutiliza los totales diarios de bajas y vuelve a descargar los días que faltan.',
       strH: 'Para streamers y youtubers', strP: '¿Usas Cat\'s Eye en directo o en un vídeo? Llévate los logos, un panel de Twitch, overlays para OBS, una insignia para miniaturas y una pantalla final.',
@@ -85,7 +85,7 @@
       sub: 'Une carte. Chaque itinéraire. Tout New Eden.',
       intro: 'Une carte et un outil de navigation gratuits pour EVE Online. La carte, le calcul d’itinéraire, le risque en chemin, les sauts de capitaux, les raccourcis par trous de ver et les données de marché sont reliés dans une seule fenêtre. Un itinéraire montre les gatecamps et les gangs en roaming sur son chemin. Un trajet de sauts préfère les systèmes où l’on peut docker. Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.',
       dl: 'Télécharger l’app de bureau', featH: 'Ce qu’il fait', more: 'Lire dans le guide',
-      f: ['Préparer un itinéraire par portails', 'Repérer les gatecamps et les ganks', 'Kills et combats en direct', 'Itinéraires de saut des capitaux', 'Lire le marché', 'Profit par saut', 'Trouver des agents', 'Dessin et salons partagés'],
+      f: ['Préparer un itinéraire par portails', 'Repérer les gatecamps et les ganks', 'Kills et combats en direct', 'Itinéraires de saut des capitaux', 'Lire le marché', 'Profit par saut', 'Trouver des agents', 'Dessin et salons partagés', 'Chaîne de trous de ver', 'D-scan et intel locale', 'Analyse de combat et replay 3D', 'Vos biens et portefeuille'],
       getH: 'Web ou bureau', web: 'Web', webP: 'Rien à installer. Les chiffres des killmails sont recalculés toutes les 3 heures.',
       desk: 'App de bureau', deskP: 'Windows 10/11, macOS 13+ et Linux x64. Lit 90 jours de killmails sur votre PC et s’ouvre hors ligne. Après la première synchronisation, l’application réutilise les bilans journaliers de killmails et récupère les jours manquants.',
       strH: 'Pour les streamers et youtubeurs', strP: 'Vous utilisez Cat\'s Eye en stream ou en vidéo ? Prenez les logos, un panneau Twitch, des overlays OBS, un badge de miniature et un écran de fin.',
