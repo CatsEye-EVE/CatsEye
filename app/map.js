@@ -7141,7 +7141,7 @@
       open(false);
       if (!file) return;
       e.preventDefault();
-      dlAsset(repo, file).then(function (u) { location.href = u || page; }, function () { location.href = page; });
+      dlAsset(repo, file).then(function (u) { if (u) location.href = u; else window.open(page, '_blank', 'noopener'); });
     });
   }
   function renderVersion() {
