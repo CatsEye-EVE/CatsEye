@@ -33,6 +33,7 @@ on:
       - 'tools/thera-turnur/**'
       - 'tools/market-hauling/**'
       - 'tools/minify.js'
+      - 'tools/split_i18n.js'
       - 'tools/package-lock.json'
       - '.github/workflows/pages.yml'
   schedule:
@@ -159,6 +160,8 @@ jobs:
           node tools/release-notice.js _site/data "$RUNNER_TEMP/release.json"
           # the streamer kit as one download for the about page (built here, not kept in the repository)
           (cd _site/assets/brand && python3 -m zipfile -c cats-eye-streamer-kit.zip streamer-kit/)
+          # the UI text one file per language (map.html loads the visitor's), before minifying so they are minified too
+          node tools/split_i18n.js _site
           # minify the page scripts in place before the content tags are computed, so a tag matches the file served
           node tools/minify.js _site/app
           cp _site/app/sw.js _site/sw.js   # the worker's scope is the folder it is served from
@@ -217,8 +220,10 @@ jobs:
               return re.sub(r'((?:src|href)="((?:app|data)/[^"?]+))"',
                             lambda m: m.group(1) + ('?v=' + tag[m.group(2)] if m.group(2) in tag else '') + '"', html)
           page = tagged(page)
-          # tags for scripts loaded on demand (system info, market items, the 3D fight replay)
-          lazy = {k: v for k, v in tag.items() if (k.startswith('data/') and k.endswith('.js')) or k == 'app/pvp3d.js'}
+          # tags for scripts loaded on demand (system info, market items, the 3D fight replay, the UI text of each
+          # language, the admin panel)
+          lazy = {k: v for k, v in tag.items() if (k.startswith('data/') and k.endswith('.js'))
+                  or k in ('app/pvp3d.js', 'app/admin.js') or re.fullmatch(r'app/i18n-[a-z]{2}\.js', k)}
           page = page.replace('<!-- head -->', '<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>', 1)
           page = csp(page)
           for name in ('map.html', 'index.html'):

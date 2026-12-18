@@ -104,20 +104,39 @@
     var normal = (Array.isArray(rows) ? rows : []).filter(function (n) { return n && !/^patch-/i.test(n.id); });
     return release ? [release].concat(normal) : normal;
   }
-  var release = null;
+  var release = null, releaseKey = '', relReq = null, relV = '';   // relV: newest version data/release.json named
+  function useRelease(next) {
+    var key = JSON.stringify(next);
+    if (key === releaseKey) return;
+    releaseKey = key; release = next;
+    data.notices = mergeNotices(data.notices, release);
+    pickAll();
+  }
+  // the whole history (about 120 KB): only for the update log
   function refreshPatches() {
     if (patchReq) return patchReq;
     patchReq = window.WCNet.fetch(siteBase() + 'data/patches.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) {
         var next = releaseNotice(j);
-        if (JSON.stringify(j.patches) === JSON.stringify(patches)) return;
         patches = j.patches;
-        release = next;
-        data.notices = mergeNotices(data.notices, release);
-        pickAll();
+        useRelease(next);
       }).finally(function () { patchReq = null; });
     return patchReq;
+  }
+  /* the version notice from data/release.json (the published row only, a few KB; tools/release-notice.js writes it
+     beside the history). A site built before that file existed, or one that does not answer, falls back to the history. */
+  function refreshRelease() {
+    if (relReq) return relReq;
+    relReq = window.WCNet.fetch(siteBase() + 'data/release.json', { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        var p = j && Array.isArray(j.patches) && j.patches[0];
+        relV = p && p.v || relV;
+        useRelease(releaseNotice(j));
+      }, function () { return refreshPatches(); })
+      .finally(function () { relReq = null; });
+    return relReq;
   }
 
   function repKey(r) {
@@ -346,7 +365,8 @@
       });
     }
     function loadLog() {
-      if (patches) { paintLog(); return; }
+      // the history read earlier still serves, unless a newer version came out since (seen in data/release.json)
+      if (patches && !(relV && patches[0] && patches[0].v !== relV)) { paintLog(); return; }
       paintLog();
       refreshPatches().then(paintLog, function () { paintLog(true); });
     }
@@ -431,7 +451,7 @@
   // notices edited in the admin window reach open pages within RECHECK; unchanged lists keep the rotation
   function fetchList() {
     listAt = Date.now();
-    refreshPatches().catch(function () { /* retain the last verified in-memory release */ });
+    refreshRelease().catch(function () { /* retain the last verified in-memory release */ });
     var list = srcs();
     function from(i) {   // the first address that answers with JSON, in order
       return window.WCNet.fetch(list[i], { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })

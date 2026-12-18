@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.4.1",
+   "date": "2026-12-18",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.4.1",
+   "title": {
+    "ko": "더 가벼운 시작: 언어별 화면 글자, 작아진 업데이트 확인",
+    "en": "Lighter start: interface text per language, a smaller update check",
+    "ru": "Лёгкий запуск: текст интерфейса по языкам, меньшая проверка обновлений",
+    "ja": "軽い起動: 言語ごとの画面テキスト、小さくなった更新確認",
+    "de": "Leichterer Start: Oberflächentext pro Sprache, kleinere Update-Prüfung",
+    "es": "Inicio más ligero: textos por idioma y una comprobación de versión más pequeña",
+    "fr": "Démarrage plus léger : textes par langue, vérification des mises à jour allégée"
+   },
+   "text": {
+    "ko": "· 웹 지도가 화면 글자를 쓰는 언어 것만 받습니다(약 260KB → 40KB). 다른 언어를 고르면 그때 받아 옵니다.\n· 업데이트 알림은 15분마다 전체 패치 기록(약 120KB) 대신 작은 릴리스 파일(몇 KB)만 확인합니다. 패치 기록은 열 때 받아 옵니다.\n· 느린 연결에서 지도가 1초 남짓 빨리 뜹니다. 기능과 화면은 그대로이고, 데스크톱 앱은 모든 언어의 글자를 그대로 함께 담고 있습니다.",
+    "en": "· The web map downloads the interface text for your language only (about 40 KB instead of 260 KB); another language is downloaded when you pick it.\n· Every 15 minutes the update notice reads a small release file (a few KB) instead of the whole patch history (about 120 KB); the history loads when you open the patch notes.\n· On a slow connection the map appears about a second sooner. Features and screens are unchanged, and the desktop app still carries the text for every language.",
+    "ru": "· Веб-карта загружает текст интерфейса только на вашем языке (около 40 КБ вместо 260 КБ); другой язык загружается, когда вы его выбираете.\n· Каждые 15 минут уведомление об обновлении читает небольшой файл релиза (несколько КБ) вместо всей истории патчей (около 120 КБ); история загружается, когда вы открываете список изменений.\n· При медленном соединении карта появляется примерно на секунду раньше. Функции и экраны не изменились, а приложение для ПК по-прежнему содержит текст на всех языках.",
+    "ja": "· Web版マップは表示言語の画面テキストだけを読み込みます(約260KB → 約40KB)。別の言語を選ぶと、そのときに読み込みます。\n· 更新のお知らせは15分ごとに、パッチ履歴全体(約120KB)ではなく小さなリリースファイル(数KB)だけを確認します。履歴はパッチノートを開いたときに読み込みます。\n· 遅い回線ではマップが1秒ほど早く表示されます。機能と画面は変わらず、デスクトップアプリは全言語のテキストをこれまでどおり内蔵しています。",
+    "de": "· Die Web-Karte lädt den Oberflächentext nur in der eingestellten Sprache (etwa 40 KB statt 260 KB); eine andere Sprache wird geladen, sobald sie gewählt wird.\n· Der Update-Hinweis liest alle 15 Minuten eine kleine Release-Datei (wenige KB) statt des ganzen Patch-Verlaufs (etwa 120 KB); der Verlauf lädt beim Öffnen der Patchnotes.\n· Bei langsamer Verbindung erscheint die Karte etwa eine Sekunde früher. Funktionen und Ansichten bleiben gleich, und die Desktop-App enthält weiterhin den Text aller Sprachen.",
+    "es": "· El mapa web descarga solo los textos de la interfaz en tu idioma (unos 40 KB en lugar de 260 KB); otro idioma se descarga cuando lo eliges.\n· Cada 15 minutos, el aviso de actualización lee un pequeño archivo de versión (pocos KB) en lugar de todo el historial de parches (unos 120 KB); el historial se carga al abrir las notas del parche.\n· Con una conexión lenta, el mapa aparece alrededor de un segundo antes. Las funciones y pantallas no cambian, y la aplicación de escritorio sigue incluyendo los textos de todos los idiomas.",
+    "fr": "· La carte web ne télécharge plus que les textes de l’interface dans votre langue (environ 40 Ko au lieu de 260 Ko) ; une autre langue est chargée quand vous la choisissez.\n· Toutes les 15 minutes, l’avis de mise à jour lit un petit fichier de version (quelques Ko) au lieu de tout l’historique des patchs (environ 120 Ko) ; l’historique se charge à l’ouverture des notes de patch.\n· Sur une connexion lente, la carte s’affiche environ une seconde plus tôt. Les fonctions et les écrans ne changent pas, et l’application de bureau contient toujours les textes de toutes les langues."
+   }
+  },
+  {
    "v": "4.4.0",
    "date": "2026-12-18",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.4.0",

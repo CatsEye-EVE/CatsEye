@@ -13,7 +13,12 @@ function build(history, banners, latest) {
   const doc = {...history, published, patches};
   const notice = releaseNotice(doc);
   if (notice.url !== latest.html_url) throw Error('Unexpected release URL');
-  return {history: doc, banners: {...banners, notices: mergeNotices(banners.notices, notice)}};
+  // what the app needs for the notice alone (app/promo.js reads it at start and every 15 minutes): the published
+  // row and, for a major release, the rows its recap names; the full history is read only when the log opens
+  const recap = patches[0].recap || [];
+  const release = {...history, published, patches: [patches[0], ...patches.filter(p => recap.includes(p.v))]};
+  if (JSON.stringify(releaseNotice(release)) !== JSON.stringify(notice)) throw Error('Release file differs from the history');
+  return {history: doc, release, banners: {...banners, notices: mergeNotices(banners.notices, notice)}};
 }
 module.exports = build;
 
@@ -23,5 +28,6 @@ if (require.main === module) {
   const h = path.join(dir, 'patches.json'), b = path.join(dir, 'banners.json');
   const result = build(read(h), read(b), read(release));
   for (const [file, json] of [[h,result.history],[b,result.banners]]) fs.writeFileSync(file, JSON.stringify(json, null, 1) + '\n');
+  fs.writeFileSync(path.join(dir, 'release.json'), JSON.stringify(result.release) + '\n');
   console.log('Published notice', result.history.published);
 }

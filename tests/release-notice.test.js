@@ -72,3 +72,36 @@ test('offline major preview cross-checks stable GitHub receipts and never change
   assert.throws(()=>preview(duplicate,receipts,'4.0.0',versions),/Duplicate/);
   assert.equal(preview(duplicate,receipts,'4.0.0').recap.length,3);
 });
+test('the release file carries the notice without the whole history', () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {execFileSync} = require('node:child_process');
+  const out = build(history,banners,meta(current));
+  assert.deepEqual(out.release.patches, [current]);
+  assert.equal(out.release.published, current.v);
+  assert.deepEqual(releaseNotice(out.release), releaseNotice(out.history));
+  // a major release keeps the rows its recap names, so the notice reads the same from either file
+  const recap = ['3.15.6','3.13.0','3.12.0','3.11.0'];
+  const big = build({patches:[{...major,recap},...history.patches.slice(3)]},banners,meta(major));
+  assert.deepEqual(big.release.patches.map(p => p.v), [major.v, ...recap]);
+  assert.deepEqual(releaseNotice(big.release), releaseNotice(big.history));
+  // the command writes it beside the history, at a small part of its size
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notice-'));
+  fs.writeFileSync(path.join(dir, 'patches.json'), JSON.stringify(history));
+  fs.writeFileSync(path.join(dir, 'banners.json'), JSON.stringify(banners));
+  fs.writeFileSync(path.join(dir, 'gh.json'), JSON.stringify(meta(current)));
+  execFileSync(process.execPath, [path.join(__dirname, '..', 'tools', 'release-notice.js'), dir, path.join(dir, 'gh.json')]);
+  const file = fs.readFileSync(path.join(dir, 'release.json'), 'utf8');
+  assert.deepEqual(JSON.parse(file), JSON.parse(JSON.stringify(out.release)));
+  assert.ok(file.length * 10 < fs.readFileSync(path.join(dir, 'patches.json'), 'utf8').length);
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+test('the app reads the notice from the release file and the history only for the log', () => {
+  const src = require('node:fs').readFileSync(require.resolve('../app/promo.js'), 'utf8');
+  const fn = name => src.slice(src.indexOf('function ' + name + '('), src.indexOf('\n  }\n', src.indexOf('function ' + name + '(')));
+  assert.match(fn('fetchList'), /refreshRelease\(\)/);
+  assert.doesNotMatch(fn('fetchList'), /refreshPatches/);
+  assert.match(fn('refreshRelease'), /data\/release\.json/);
+  assert.match(fn('refreshRelease'), /function \(\) \{ return refreshPatches\(\); \}/);   // older site or no answer
+  assert.match(fn('refreshPatches'), /data\/patches\.json/);
+  // the log reads the history again once the release file names a newer version
+  assert.match(src, /if \(patches && !\(relV && patches\[0\] && patches\[0\]\.v !== relV\)\)/);
+});

@@ -6259,6 +6259,25 @@
     if (utilOn) window.WCUtil.setLang();
     if (chainOn) window.WCChain.setLang();
   }
+  /* The web build loads the UI text of the visitor's language only (tools/split_i18n.js puts a loader in map.html
+     that picks it as startLang does); another one is loaded when the language menu picks it. The desktop app and a
+     local copy load app/i18n.js whole, so every language is already there. */
+  var langP = {};
+  function langLoaded(l) { return !!(TX.sizes && TX.sizes[LI[l]]); }
+  function langReady(l) {
+    if (langLoaded(l)) return Promise.resolve();
+    return langP[l] || (langP[l] = loadScript('app/i18n-' + l + '.js').then(function () {
+      if (!langLoaded(l)) throw new Error('i18n ' + l);
+    }).then(null, function (e) { delete langP[l]; throw e; }));
+  }
+  // the saved pick, else the browser's language, else English; while that one is still loading, a loaded one
+  function startLang() {
+    var s = load('lang', null), l = LANGS.indexOf(s) >= 0 ? s : defaultLang();   // as map.html's scripts pick it
+    return { want: l, now: langLoaded(l) ? l : LANGS.filter(langLoaded)[0] || l };
+  }
+  function pickLang(l) {
+    langReady(l).then(function () { if ($('lang').value === l) setLang(l); }, function () { if ($('lang').value === l) $('lang').value = lang; });
+  }
   function setLang(l) {
     lang = LANGS.indexOf(l) >= 0 ? l : 'en';
     save('lang', lang); $('lang').value = lang;
@@ -6269,7 +6288,7 @@
     if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
     if (utilOn) window.WCUtil.setLang();
     if (chainOn) window.WCChain.setLang();
-    if (adminOn) window.WCAdmin.setLang();
+    if (adminOn && window.WCAdmin) window.WCAdmin.setLang();
     if (drawReady) window.WCDraw.setLang();
     if (window.WCPromo) window.WCPromo.setLang();
     renderOnline(); renderOnlinePop(); renderLookPop();
@@ -7213,19 +7232,27 @@
   }
 
   // ---------- owner window (app/admin.js): opened with #admin; the login window shows it while unlocked ----------
-  var adminOn = false;
+  // app/admin.js is loaded only when the owner opens the window: nobody else needs its 30 KB
+  var adminOn = false, adminP = null;
   function initAdmin() {
-    if (!window.WCAdmin || onClaude || !window.fetch || !window.WCLive || !(window.crypto && window.crypto.subtle)) return;
+    if (onClaude || !window.fetch || !window.WCLive || !(window.crypto && window.crypto.subtle)) return;
     adminOn = true;
-    window.WCAdmin.init({
-      esc: esc, lang: function () { return lang; }, load: load, save: save, repo: window.WCLive.NOTICE,
-      draw: window.WCDraw, release: function () { return window.WCPromo && window.WCPromo.current ? window.WCPromo.current() : null; }, online: function () { return onlineN == null ? null : (onlineEst ? '≈' : '') + onlineN; }
-    });
+    // a plain token older versions kept on this device (app/admin.js drops it too when the window opens)
+    if (load('admin', null) !== null) save('admin', null);
   }
-  function adminBtn() { return adminOn && window.WCAdmin.ready() ? '<button type="button" data-sso="admin">' + esc(t('admin.open')) + '</button>' : ''; }
+  function adminLoad() {
+    if (!adminP) adminP = (window.WCAdmin ? Promise.resolve() : loadScript('app/admin.js')).then(function () {
+      window.WCAdmin.init({
+        esc: esc, lang: function () { return lang; }, load: load, save: save, repo: window.WCLive.NOTICE,
+        draw: window.WCDraw, release: function () { return window.WCPromo && window.WCPromo.current ? window.WCPromo.current() : null; }, online: function () { return onlineN == null ? null : (onlineEst ? '≈' : '') + onlineN; }
+      });
+    }, function (e) { adminP = null; throw e; });
+    return adminP;
+  }
+  function adminBtn() { return adminOn && window.WCAdmin && window.WCAdmin.ready() ? '<button type="button" data-sso="admin">' + esc(t('admin.open')) + '</button>' : ''; }
   function adminHash() {
     if (location.hash !== '#admin') return false;
-    if (adminOn) window.WCAdmin.open();
+    if (adminOn) adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline: #admin again later */ });
     return true;
   }
 
@@ -7760,7 +7787,7 @@
     function foldLegend() { state.legendFold = !state.legendFold; save('legendFold', state.legendFold); renderMapLegend(); }
     $('mapLegend').addEventListener('click', foldLegend);
     $('mapLegend').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); foldLegend(); } });
-    $('lang').addEventListener('change', function () { setLang(this.value); });
+    $('lang').addEventListener('change', function () { pickLang(this.value); });
     $('refresh').addEventListener('click', doRefresh);
     initFresh();
     $('zin').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1.6); });
@@ -8077,8 +8104,8 @@
   function start(m, l) {
     M = m; L = l;
     applyPalette();
-    lang = load('lang', null) || defaultLang();
-    if (LANGS.indexOf(lang) < 0) lang = 'en';
+    var sl = startLang();
+    lang = sl.now;
     nameLang = load('nameLang', '');
     if (LANGS.indexOf(nameLang) < 0) nameLang = '';
     uiLoad();
@@ -8104,6 +8131,7 @@
     bindUi(); bindCanvas();
     $('lang').value = lang;
     applyStaticText();
+    if (sl.want !== lang) { $('lang').value = sl.want; pickLang(sl.want); }   // its text was not loaded yet (web build)
     document.querySelectorAll('.layer').forEach(function (b) { b.setAttribute('aria-pressed', String(!!state.layers[b.dataset.layer])); });
     var ends = load('ends2', null);
     state.start = ends && byId[ends[0]] != null ? byId[ends[0]] : -1;
@@ -8205,7 +8233,7 @@
     Promise.all(['map-static.json', 'map-live.json'].map(function (u) {
       return window.WCNet.fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
     })).then(function (d) { fromJson = true; start(d[0], d[1]); }).catch(function (e) {
-      lang = defaultLang();
+      lang = startLang().now;
       $('measureNums').innerHTML = '<dd class="howto error">' + esc(t('loadFail', e.message)) + '</dd>';
     });
   }

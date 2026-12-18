@@ -324,3 +324,46 @@ Owner: Enso Mighty.
 - Not checked: real killmails, a physical phone (touch turning), the packaged desktop app. Large fights in the far spatial view can push a spread group past the screen edge; zooming out brings it back.
 - Follow-up, same day, still 4.4.0 (not released yet): owner found the coloured floor tiles confusing ("걍 배에만 색상을 주자") and the sky-blue/yellow pair too AI-looking, asking for something like neon orange. Unit tiles are gone and the coloured glow under each hull is a neutral dark shadow; hulls are washed in their side colour (WebGL shader mixes 34 % into the hull, stronger rim; sprite sheets tinted 24 %). Side colours now live in `SIDE_RGB` (pvp3d.js, exported as `SIDE`) and `--r3-s0`/`--r3-s1` on `.r3` (map.css), checked equal by a test: A electric blue #4a7dff, B neon orange #ff6a1f. Orange against ice white and against lime were shot too; the owner chose to keep electric blue ("전기 파랑 유지", 2026-12-18). Changing the pair later means editing those two places. Resume button glow neutral. Patch notes updated in seven languages; 30 replay tests pass.
 - Released 2026-12-18 at the owner's request ("main에 병합"): main fast-forwarded 619348d → 320f7fa. Desktop run 50287658933 (Windows, Linux, macOS, site-notice, Discord), web 50287658938 and tests 50287658847 all succeeded. Release "Cat's Eye 4.4.0" on tag v4.4.0 (320f7fa) is the latest, with exe, win zip, AppImage, deb, dmg and signed checksums. Live site serves app/version.js 4.4.0 and the 4.4.0 patch entry first. Discord logged "Discord announcement sent for v4.4.0" once; do not resend. The tests run of the same commit on the branch (50286061992) had failed its desktop smoke tests on ESI 502 answers (sovereignty/systems, fw/systems) at 11:30 UTC; ESI answered 200 again minutes later and the release run passed.
+
+### 2026-12-18 — Claude — 4.4.1: lighter start (interface text per language, small release file, admin panel on demand) (branch claude/confident-feynman-mbmkt5)
+- Owner asked (2026-12-18): review again for what is unnecessary. Make it lighter, optimised and free of bottlenecks without hurting performance ("가볍게, 최적화, 병목제거, 그러나 성능에는 문제가 없도록"). Based on main 86ea19d (4.4.0). Not merged, not released: owner decides.
+- Live 4.4.0 site measured in headless Chromium with a fresh profile:
+  - Start: load about 3.0 s; main thread busy 857 ms in the first 8 s (script 274 ms); long tasks of 80 ms and 172 ms; heap 18 MB.
+  - Idle: 1.7–2.1 % of a core while visible, 81 ms in 30 s while hidden. CPU is not the bottleneck; the startup download is.
+  - Startup scripts total 1193 KB gzip: app/i18n.js 263 KB (all seven languages), data/map.js 246, data/gates.js 173, data/map_live.js 150, data/patches.json 120 (read at start and every 15 minutes only for the version notice), app/map.js 97.
+- `tools/split_i18n.js` (new; pages.yml Site step, before minifying):
+  - Writes `_site/app/i18n-<lang>.js`, one language each. `langName` and `ch.cls.*` stay whole, since the language menu and the wormhole class search use every language.
+  - Replaces map.html's `app/i18n.js` tag with a loader that picks the file the way the page picks its language: a valid saved `wcmap:lang`, else the browser's language, else English. The loader writes the file with `document.write` (same origin, so CSP `'self'` allows it).
+  - An entry of unknown shape stops the build.
+  - gzip per language is 38–47 KB, against 270 KB for all seven. `WC_HASH` now also tags `app/i18n-xx.js` and `app/admin.js`.
+- `app/map.js` (`langLoaded`, `langReady`, `pickLang`, `startLang`):
+  - The language menu loads the next file, then switches. The last pick wins, and a failed load puts the menu back.
+  - `start()` uses a loaded language while the wanted one is missing, and switches once it arrives.
+  - A saved value that is not one of ours now falls back to the browser language, as map.html's scripts always did; before, map.js alone fell back to English.
+  - The desktop app and local copies keep `app/i18n.js` whole, so every language counts as loaded.
+- Release notice:
+  - `tools/release-notice.js` also writes `data/release.json`: the published row plus any recap rows, checked to give the same notice as the history.
+  - `app/promo.js` (`refreshRelease`) reads that file at start and every 15 minutes. It falls back to patches.json when the file is missing (a site built before this) or does not answer.
+  - The history loads when the patch log opens, and loads again if release.json names a newer version than the history read earlier.
+- `app/admin.js`: no longer in map.html. map.js loads it on `#admin` (`adminLoad`). The desktop app still ships it (prepare-web.js).
+- Measured on local copies of the Pages build: the Site step run on 86ea19d and on this tree, served with gzip, service worker blocked, 3 runs each.
+  - Same-origin JS at start: 1182 → 945 KB (en) and 951 KB (ko). UI text: 261 → 37–43 KB.
+  - Notice check: 120 KB of history → release.json (5 KB before gzip).
+  - Local timings unchanged (about 0.5 s). At 1.6 Mbps and 150 ms: DOMContentLoaded 11.8 → 10.4 s, load 14.5 → 13.2 s. Heap 22–23 → 21–22 MB.
+  - No page errors. Language switching works for ko→de→ja→en→ko and for a fast ru→fr (fr wins). Reload keeps fr and loads only i18n-fr.js.
+  - `#admin` loads admin.js and opens the panel.
+  - The notice is the same 4.4.0 HTML from release.json, and the log shows 63 rows once it loads patches.json.
+  - Both builds pass tools/check_site.py.
+- Left alone (proposals for the owner):
+  - data/gates.js: needed at start for camp detection.
+  - Snapshot and ESI overlap at start: small gain for the added complexity.
+  - CSS minification: map.css is 55 KB; small gain, with a risk to `calc()` spacing.
+  - fonts.css and its fonts: needed for symbols.
+  - Lazy-loading mktview, chain, fieldref, draw and pi: all are initialised at start, so this is a larger refactor.
+  - The R2Z2 hour backfill (about 2400 small files on a fresh start): by design, for camp detection.
+- Release: tools/bump_version.py patch → 4.4.1, plus the first entry in data/patches.json (seven languages).
+- Tests:
+  - New tests/i18n-split.test.js (5): each file against the original, the merge against the whole table, the loader against map.js's choice, Pages wiring, the admin panel on demand.
+  - tests/release-notice.test.js: +2 for release.json and promo wiring.
+  - 450 Node tests, version and Discord tests pass. The exact v4.4.1 English announcement was previewed.
+- Not checked: a live Pages deploy, real phones, the packaged desktop app. A desktop 4.4.1 that starts before Pages has deployed release.json reads patches.json once, through the fallback.
