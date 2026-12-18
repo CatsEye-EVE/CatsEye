@@ -73,20 +73,32 @@ test('the day is pressed again or closed to fold it, and a day outside the perio
   assert.match(mkt, /e\.target\.matches\('g\[data-act\]'\)\) \{ e\.preventDefault\(\); onClick\(e\); \}/, 'Enter and Space press a chart column');
 });
 
-test('net worth chart: a tap shows that day\'s total', () => {
-  const c = fns(['asChart'], { asDayMs: (n) => new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100).getTime(), asDate: (n) => 'D' + n });
+test('net worth chart: a tap pins that day, and its total and change show without a mouse', () => {
+  const c = fns(['niceStep', 'iskTick', 'asPctChg', 'asShort', 'asChart', 'asTipText', 'asTipHtml'], {
+    asDayMs: (n) => new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100).getTime(), asDate: (n) => 'D' + n,
+    wlSigned: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)), wlTone: (v) => (v > 0 ? ' wl-in' : v < 0 ? ' wl-out' : ''),
+    AS_PH: 132, AS_BH: 40, AS_PAD: 8, AS_IN: 24, AS_DOTS: 16, asPlot: null,
+  });
   const pts = [{ d: 20261211, v: 100 }, { d: 20261212, v: 120 }, { d: 20261213, v: 90 }];
-  assert.match(c.asChart(pts, 0), /as\.hiLo/);
   const h = c.asChart(pts, 20261212);
-  assert.match(h, /<b class="as-got">D20261212 · 120 ISK<\/b>/);
-  assert.match(h, /class="as-pt on" data-act="asPt" data-v="20261212"/);
+  assert.match(h, /class="as-pt on" data-act="asPt" data-v="20261212" data-k="1"/);
+  // each day says its total and change to a screen reader and in the pinned tooltip
+  assert.match(h, /aria-label="D20261212 · 120 ISK · \+20 \(\+20%\) as\.chg\(D20261211\)"/);
+  assert.match(c.asTipHtml(pts, 2), /as-tip-c wl-out">−30 \(−25%\)/);
+  assert.equal(c.asPlot.pick, 20261212);
+  assert.deepStrictEqual(c.asPlot.chg, [0, 20, -30]);
+  // two change bars: one up, one down
+  assert.equal((h.match(/class="as-up"/g) || []).length, 1);
+  assert.equal((h.match(/class="as-dn"/g) || []).length, 1);
   assert.match(mkt, /if \(a === 'asPt'\) \{ var pd = \+el\.dataset\.v \|\| 0; asF\.pt = pd === asF\.pt \? 0 : pd;/);
 });
 
 test('hover only marks a column where there is a mouse, so a tap does not leave it grey', () => {
   assert.doesNotMatch(css, /\.wl-chart g:hover/);
   assert.match(css, /@media \(hover: hover\) \{ \.wl-chart \.wl-col:hover \.wl-hit/);
-  assert.match(css, /@media \(hover: hover\) \{ \.as-chart \.as-pt:hover \.as-cross/);
+  // the net worth chart follows a mouse only; a finger pins a day with a tap instead
+  assert.match(mkt, /box\.addEventListener\('pointermove', function \(e\) \{ if \(e\.pointerType !== 'touch'\) show\(near\(e\)\); \}\);/);
+  assert.doesNotMatch(css, /\.as-chart \.as-pt:hover/);
 });
 
 test('phones: the market lists are cards, not tables that scroll sideways', () => {

@@ -403,6 +403,8 @@
       if (li) { e.preventDefault(); openItem(+li.dataset.k); }
     });
     root.addEventListener('click', onClick);
+    // toggle does not bubble: caught on the way down, so a fold (character list, day table) stays as left over repaints
+    root.addEventListener('toggle', function (e) { var k = e.target.dataset && e.target.dataset.keep; if (k) keepOpen[k] = e.target.open; }, true);
     // chart columns and points are SVG groups, not buttons: Enter and Space press them too
     root.addEventListener('keydown', function (e) {
       if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g[data-act]')) { e.preventDefault(); onClick(e); }
@@ -703,12 +705,24 @@
       }).join('') + '</div></div>';
   }
   function asGrantHtml(chars) { return grantHtml(chars, 'as.need', 'asGrant'); }
-  function asChips(chars, val) {
-    return '<div class="as-chars">' + chars.map(function (c) {
-      // a failure says what ESI answered, and a list read in part says so, with ESI's own words (no tooltip on a phone)
-      return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"' + (c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages) + (c.missDetail ? '\n' + c.missWhy + ': ' + c.missDetail : '')) + '"' : '') + '><b>' + esc(c.name) + '</b> ' +
-        esc(c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) + (c.missWhy ? ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy + (c.missDetail ? ': ' + c.missDetail.slice(0, 60) : '')) + ')' : '') : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : '')) + '</span>';
-    }).join('') + '</div>';
+  function asChip(c, val) {
+    // a failure says what ESI answered, and a list read in part says so, with ESI's own words (no tooltip on a phone)
+    return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"' + (c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages) + (c.missDetail ? '\n' + c.missWhy + ': ' + c.missDetail : '')) + '"' : '') + '><b>' + esc(c.name) + '</b> ' +
+      esc(c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) + (c.missWhy ? ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy + (c.missDetail ? ': ' + c.missDetail.slice(0, 60) : '')) + ')' : '') : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : '')) + '</span>';
+  }
+  /* one chip per character; past AS_CHIPS characters the ones read in full fold into one list, largest first (num),
+     and the ones that need a look (not read, read in part) stay in view above it. The fold stays as it was left. */
+  var AS_CHIPS = 8, keepOpen = {};   // details[data-keep] the viewer opened (see the toggle listener in init)
+  function asChips(chars, val, num) {
+    if (chars.length <= AS_CHIPS) return '<div class="as-chars">' + chars.map(function (c) { return asChip(c, val); }).join('') + '</div>';
+    var look = chars.filter(function (c) { return c.state !== 'ok' || c.missed; }), fine = chars.filter(function (c) { return c.state === 'ok' && !c.missed; });
+    fine = fine.slice().sort(function (a, b) { return (num ? (num(b) || 0) - (num(a) || 0) : 0) || String(a.name).localeCompare(String(b.name)); });
+    return (look.length ? '<div class="as-chars">' + look.map(function (c) { return asChip(c, val); }).join('') + '</div>' : '') +
+      '<details class="as-chars-fold" data-keep="chars"' + (keepOpen.chars ? ' open' : '') + '><summary>' + esc(t('as.nChars', nf(chars.length, 0))) +
+      (look.length ? ' <span class="as-chars-look">' + esc(t('as.nLook', nf(look.length, 0))) + '</span>' : '') + '</summary>' +
+      '<ul class="as-clist">' + fine.map(function (c) {
+        return '<li><span class="as-cn" title="' + esc(c.name) + '">' + esc(c.name) + '</span><span class="as-cv">' + esc(val(c)) + '</span></li>';
+      }).join('') + '</ul></details>';
   }
   function typeLabel(type) {
     var k = byType[type];
@@ -825,23 +839,144 @@
       return { d: e.d, v: ids.reduce(function (a, id) { return a + (+e.c[id][0] || 0) + (+e.c[id][1] || 0); }, 0) };
     });
   }
-  // a tap (or hover) on a day shows its total in the middle of the line under the chart
+  // the value axis: a step of 1, 2 or 5 times a power of ten, about n of them over the span
+  function niceStep(span, n) {
+    var raw = span / n, p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  }
+  // an axis tick in the unit of the axis top (T, B, M), with only the decimals its step needs
+  function iskTick(v, step, top) {
+    var a = Math.abs(top), u = a >= 1e12 ? 1e12 : a >= 1e9 ? 1e9 : a >= 1e6 ? 1e6 : 1, r = step / u;
+    return nf(v / u, r >= 1 ? 0 : r >= 0.1 ? 1 : r >= 0.01 ? 2 : 3) + (u === 1e12 ? 'T' : u === 1e9 ? 'B' : u === 1e6 ? 'M' : '');
+  }
+  // a change against a base in percent, with the decimals a small move needs (−13M of 481B is −0.003%, not −0.00%)
+  function asPctChg(chg, base) {
+    if (!(base > 0) || !isFinite(chg)) return '';
+    var p = Math.abs(chg / base * 100), s = chg > 0 ? '+' : chg < 0 ? '−' : '';
+    if (!p) return '0%';
+    if (p < 0.001) return s + '<' + nf(0.001, 3) + '%';
+    return s + nf(p, p >= 0.01 ? 2 : 3) + '%';
+  }
+  function asShort(n) { return new Date(asDayMs(n)).toLocaleDateString(locale(), { month: 'numeric', day: 'numeric' }); }
+  /* The trend: net worth on each recorded day against a value axis, and under it the change from the day before
+     as bars above or below a centre line. Both share the days. Pointing at a day (or tapping, focusing) shows its
+     total and change in a tooltip; a tap pins it (asF.pt). The plot heights match their viewBox, so y is in pixels,
+     and dots are round caps of zero-length strokes, which stay round while x stretches with the width. */
+  var AS_PH = 132, AS_BH = 40, AS_PAD = 8, AS_IN = 24, AS_DOTS = 16, asPlot = null;
   function asChart(pts, pick) {
-    var t0 = asDayMs(pts[0].d), span = Math.max(asDayMs(pts[pts.length - 1].d) - t0, 1), lo = Infinity, hi = -Infinity;
+    var n = pts.length, t0 = asDayMs(pts[0].d), span = Math.max(asDayMs(pts[n - 1].d) - t0, 1), lo = Infinity, hi = -Infinity;
     pts.forEach(function (p) { lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); });
-    var pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.05 || 1, y0 = lo - pad, y1 = hi + pad;
-    var X = function (p) { return (asDayMs(p.d) - t0) / span * 1000; }, Y = function (p) { return 96 - (p.v - y0) / (y1 - y0) * 92; };
-    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p).toFixed(1) + ' ' + Y(p).toFixed(1); }).join(''), hit = '', got = null;
-    pts.forEach(function (p, i) {
-      var a = i ? (X(pts[i - 1]) + X(p)) / 2 : 0, b = i < pts.length - 1 ? (X(p) + X(pts[i + 1])) / 2 : 1000, x = X(p).toFixed(1), on = p.d === pick, lab = asDate(p.d) + ' · ' + isk(p.v) + ' ISK';
-      if (on) got = lab;
-      hit += '<g class="as-pt' + (on ? ' on' : '') + '" data-act="asPt" data-v="' + p.d + '" role="button" tabindex="0" aria-pressed="' + on + '" aria-label="' + esc(lab) + '"><title>' + esc(lab) +
-        '</title><rect class="as-hit" x="' + a.toFixed(1) + '" y="0" width="' + (b - a).toFixed(1) + '" height="100"></rect><line class="as-cross" x1="' + x + '" y1="0" x2="' + x + '" y2="100"></line></g>';
+    var step = niceStep(hi - lo || Math.abs(hi) * 0.02 || 1, 4), y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step;
+    if (y1 <= y0) y1 = y0 + step;
+    var X = pts.map(function (p) { return AS_IN + (asDayMs(p.d) - t0) / span * (1000 - 2 * AS_IN); });   // inset: end dots and bars stay inside
+    var Y = function (v) { return AS_PAD + (y1 - v) / (y1 - y0) * (AS_PH - 2 * AS_PAD); };
+    var f1 = function (v) { return v.toFixed(1); }, grid = '', ylab = '';
+    for (var i = 0; y0 + i * step <= y1 + step / 2; i++) {
+      var gv = y0 + i * step, gy = f1(Y(gv));
+      grid += '<line class="as-grid" x1="0" x2="1000" y1="' + gy + '" y2="' + gy + '"></line>';
+      ylab += '<span style="top:' + gy + 'px">' + esc(iskTick(gv, step, y1)) + '</span>';
+    }
+    var line = pts.map(function (p, k) { return (k ? 'L' : 'M') + f1(X[k]) + ' ' + f1(Y(p.v)); }).join('');
+    var dot = function (k, cls) { var d = 'M' + f1(X[k]) + ' ' + f1(Y(pts[k].v)) + 'h0'; return '<path class="as-dot-r" d="' + d + '"></path><path class="' + cls + '" d="' + d + '"></path>'; };
+    var dots = '', hit = '';
+    pts.forEach(function (p, k) { if (n <= AS_DOTS || k === n - 1) dots += dot(k, 'as-dot'); });
+    // the change from the day before (the day recorded before it), one bar per day after the first
+    var chg = pts.map(function (p, k) { return k ? p.v - pts[k - 1].v : 0; }), dmax = 0, gap = 1000, bars = '', mid = AS_BH / 2;
+    chg.forEach(function (c, k) { dmax = Math.max(dmax, Math.abs(c)); if (k) gap = Math.min(gap, X[k] - X[k - 1]); });
+    var bw = Math.min(gap * 0.62, 2 * AS_IN - 4);
+    chg.forEach(function (c, k) {
+      if (!k || !c) return;
+      var h = Math.max(Math.abs(c) / dmax * (mid - 2), 1.5);
+      bars += '<rect class="' + (c > 0 ? 'as-up' : 'as-dn') + '" x="' + f1(X[k] - bw / 2) + '" y="' + f1(c > 0 ? mid - h : mid) + '" width="' + f1(bw) + '" height="' + f1(h) + '"></rect>';
     });
-    return '<svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="group" aria-label="' + esc(t('as.trend')) + '">' +
-      '<path class="as-area" d="' + line + 'L1000 100L0 100Z"></path><path class="as-line" d="' + line + '"></path>' + hit + '</svg>' +
-      '<div class="wl-ends"><span>' + esc(asDate(pts[0].d)) + '</span>' + (got ? '<b class="as-got">' + esc(got) + '</b>' : '<span>' + esc(t('as.hiLo', isk(hi), isk(lo))) + '</span>') +
-      '<span>' + esc(asDate(pts[pts.length - 1].d)) + '</span></div>';
+    pts.forEach(function (p, k) {
+      var a = k ? (X[k - 1] + X[k]) / 2 : -20, b = k < n - 1 ? (X[k] + X[k + 1]) / 2 : 1020, on = p.d === pick;
+      hit += '<g class="as-pt' + (on ? ' on' : '') + '" data-act="asPt" data-v="' + p.d + '" data-k="' + k + '" role="button" tabindex="0" aria-pressed="' + on + '" aria-label="' + esc(asTipText(pts, k)) + '">' +
+        '<rect class="as-hit" x="' + f1(a) + '" y="0" width="' + f1(b - a) + '" height="' + AS_PH + '"></rect></g>';
+    });
+    // dates under the plot: every day when they fit, else about five spread over the time, never crowding
+    var marks = [], want = n <= 8 ? n : 5;
+    if (n <= 8) marks = pts.map(function (p, k) { return k; });
+    else for (var j = 0; j < want; j++) {
+      var tx = AS_IN + j / (want - 1) * (1000 - 2 * AS_IN), best = 0;
+      X.forEach(function (x, k) { if (Math.abs(x - tx) < Math.abs(X[best] - tx)) best = k; });
+      if (marks.indexOf(best) < 0 && (!marks.length || X[best] - X[marks[marks.length - 1]] >= 140)) marks.push(best);
+    }
+    if (n > 8 && marks[marks.length - 1] !== n - 1) { if (X[n - 1] - X[marks[marks.length - 1]] < 140) marks.pop(); marks.push(n - 1); }
+    var xlab = marks.map(function (k, j) {
+      var edge = j === 0 && X[k] < 80 ? ' class="l"' : j === marks.length - 1 && X[k] > 920 ? ' class="r"' : '';
+      return '<span' + edge + ' style="left:' + (X[k] / 10).toFixed(2) + '%">' + esc(asShort(pts[k].d)) + '</span>';
+    }).join('');
+    asPlot = { pts: pts, X: X, Y: pts.map(function (p) { return Y(p.v); }), chg: chg, pick: pick };
+    var bl = dmax ? isk(dmax) : '';
+    return '<div class="as-plot">' +
+      '<div class="as-yax" style="height:' + AS_PH + 'px" aria-hidden="true">' + ylab + '</div>' +
+      '<div class="as-pw"><svg class="as-svg" viewBox="0 0 1000 ' + AS_PH + '" preserveAspectRatio="none" role="group" aria-label="' + esc(t('as.trend')) + '">' +
+        grid + '<path class="as-area" d="' + line + 'L' + f1(X[n - 1]) + ' ' + AS_PH + 'L0 ' + AS_PH + 'Z"></path><path class="as-line" d="' + line + '"></path>' +
+        '<line class="as-xh" x1="0" x2="0" y1="0" y2="' + AS_PH + '" visibility="hidden"></line>' + dots +
+        '<path class="as-dot-r as-hd" d="M0 0h0" visibility="hidden"></path><path class="as-dot as-hd" d="M0 0h0" visibility="hidden"></path>' + hit + '</svg></div>' +
+      '<span></span><div class="as-xax" aria-hidden="true">' + xlab + '</div>' +
+      '<div class="as-yax as-bl" style="height:' + AS_BH + 'px" aria-hidden="true"><span style="top:2px">' + esc(bl && '+' + bl) + '</span><span style="top:' + (AS_BH - 2) + 'px">' + esc(bl && '−' + bl) + '</span></div>' +
+      '<div class="as-pw"><svg class="as-bars" viewBox="0 0 1000 ' + AS_BH + '" preserveAspectRatio="none" aria-hidden="true">' +
+        '<line class="as-mid" x1="0" x2="1000" y1="' + mid + '" y2="' + mid + '"></line>' + bars +
+        '<line class="as-xh" x1="0" x2="0" y1="0" y2="' + AS_BH + '" visibility="hidden"></line></svg></div>' +
+      '<span></span><div class="as-bcap" aria-hidden="true">' + esc(t('as.daily')) + '</div>' +
+      '<div class="as-tip" role="status" hidden></div></div>';
+  }
+  // every day of the chart in a table, newest first: the values without pointing at the chart
+  function asDayTable(pts) {
+    var rows = '';
+    for (var k = pts.length - 1; k >= 0; k--) {
+      var p = pts[k], q = k ? pts[k - 1] : null, c = q ? p.v - q.v : 0;
+      rows += '<tr><td>' + esc(asDate(p.d)) + '</td><td class="cnum">' + esc(isk(p.v)) + '</td><td class="cnum' + (q ? wlTone(c) : '') + '">' +
+        (q ? esc(wlSigned(c)) + ' <small>' + esc(asPctChg(c, q.v)) + '</small>' : '–') + '</td></tr>';
+    }
+    return '<details class="as-days" data-keep="asDays"' + (keepOpen.asDays ? ' open' : '') + '><summary>' + esc(t('mkt.table')) + '</summary>' +
+      '<div class="mscroll"><table class="mtable as-dt"><thead><tr><th>' + esc(t('mkt.date')) + '</th><th class="cnum">' + esc(t('as.net')) + '</th><th class="cnum">' +
+      esc(t('as.chgCol')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></details>';
+  }
+  // what the tooltip and a point's label say: the day, its total, and the change from the day recorded before it
+  function asTipText(pts, k) {
+    var p = pts[k], q = k ? pts[k - 1] : null;
+    return asDate(p.d) + ' · ' + isk(p.v) + ' ISK' + (q ? ' · ' + wlSigned(p.v - q.v) + ' (' + asPctChg(p.v - q.v, q.v) + ') ' + t('as.chg', asDate(q.d)) : '');
+  }
+  function asTipHtml(pts, k) {
+    var p = pts[k], q = k ? pts[k - 1] : null, c = q ? p.v - q.v : 0;
+    return '<b class="as-tip-d">' + esc(asDate(p.d)) + '</b><span class="as-tip-v">' + esc(isk(p.v)) + ' <small>ISK</small></span>' +
+      (q ? '<span class="as-tip-c' + wlTone(c) + '">' + esc(wlSigned(c) + ' (' + asPctChg(c, q.v) + ')') + ' <small>' + esc(t('as.chg', asDate(q.d))) + '</small></span>' : '');
+  }
+  // the hover layer: the crosshair follows the nearest day in both plots, the tooltip sits beside it
+  function asChartBind() {
+    var box = document.querySelector('#mmain .as-plot'), P = asPlot;
+    if (!box || !P) return;
+    var svg = box.querySelector('.as-svg'), tip = box.querySelector('.as-tip'), xh = box.querySelectorAll('.as-xh'), hd = box.querySelectorAll('.as-hd');
+    var show = function (k) {
+      if (k == null || !P.pts[k]) {
+        tip.hidden = true;
+        [].forEach.call(xh, function (l) { l.setAttribute('visibility', 'hidden'); });
+        [].forEach.call(hd, function (d) { d.setAttribute('visibility', 'hidden'); });
+        return;
+      }
+      var x = P.X[k].toFixed(1), d = 'M' + x + ' ' + P.Y[k].toFixed(1) + 'h0';
+      [].forEach.call(xh, function (l) { l.setAttribute('x1', x); l.setAttribute('x2', x); l.setAttribute('visibility', 'visible'); });
+      [].forEach.call(hd, function (e) { e.setAttribute('d', d); e.setAttribute('visibility', 'visible'); });
+      tip.innerHTML = asTipHtml(P.pts, k); tip.hidden = false;
+      var r = svg.getBoundingClientRect(), br = box.getBoundingClientRect(), px = r.left - br.left + P.X[k] / 1000 * r.width, w = tip.offsetWidth;
+      var left = px + 12 + w <= br.width ? px + 12 : px - 12 - w;
+      tip.style.left = Math.max(0, left) + 'px';
+      tip.style.top = (r.top - br.top + (P.Y[k] < AS_PH / 2 ? AS_PH - tip.offsetHeight - 4 : 4)) + 'px';
+    };
+    var near = function (e) {
+      var r = svg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * 1000, best = 0;
+      P.X.forEach(function (x, k) { if (Math.abs(x - fx) < Math.abs(P.X[best] - fx)) best = k; });
+      return best;
+    };
+    var pinned = function () { var k = -1; P.pts.forEach(function (p, i) { if (p.d === P.pick) k = i; }); return k >= 0 ? k : null; };
+    box.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') show(near(e)); });
+    box.addEventListener('pointerleave', function () { show(pinned()); });
+    box.addEventListener('focusin', function (e) { var g = e.target.closest && e.target.closest('g[data-k]'); if (g) show(+g.dataset.k); });
+    box.addEventListener('focusout', function () { show(pinned()); });
+    show(pinned());
   }
   // top market group of every market group
   var asTop = null;
@@ -984,13 +1119,15 @@
       var chg = prev ? net - prev.v : 0, pts = asSeries(ids, asF.days);
       var hero = '<div class="as-hero"><span class="as-hero-l">' + esc(t('as.total')) + '</span>' +
         '<span class="as-hero-v" title="' + esc(fullIsk(net) + ' ISK') + '">' + esc(isk(net)) + ' <small>ISK</small></span>' +
-        (prev ? '<span class="as-hero-d' + wlTone(chg) + '">' + esc(wlSigned(chg) + (prev.v > 0 ? ' (' + (chg > 0 ? '+' : chg < 0 ? '−' : '') + nf(Math.abs(chg / prev.v * 100), 2) + '%)' : '')) +
+        (prev ? '<span class="as-hero-d' + wlTone(chg) + '">' + esc(wlSigned(chg) + (prev.v > 0 ? ' (' + asPctChg(chg, prev.v) + ')' : '')) +
           ' <span>' + esc(t('as.chg', asDate(prev.d))) + '</span></span>' : '') +
         '<span class="as-hero-split"><span>' + esc(t('as.items')) + ' <b>' + esc(isk(sum.total)) + '</b></span><span>' + esc(t('wl.bal')) + ' <b>' +
         esc(w ? isk(wv) : asWalErr ? '–' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span></div>';
-      var trend = '<figure class="wl-chart as-chart"><figcaption><span>' + esc(t('as.trend')) + '</span>' +
+      var rng = pts.length >= 2 ? pts[pts.length - 1].v - pts[0].v : 0;
+      var trend = '<figure class="wl-chart as-chart"><figcaption><span class="as-cap"><span>' + esc(t('as.trend')) + '</span>' +
+        (pts.length >= 2 ? '<span class="as-rng' + wlTone(rng) + '">' + esc(wlSigned(rng) + ' (' + asPctChg(rng, pts[0].v) + ')') + ' <small>' + esc(t('as.chg', asDate(pts[0].d))) + '</small></span>' : '') + '</span>' +
         asSeg('asDays', asF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')]]) + '</figcaption>' +
-        (pts.length >= 2 ? asChart(pts, asF.pt) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
+        (pts.length >= 2 ? asChart(pts, asF.pt) + asDayTable(pts) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
       var by = asF.by;
       var alloc = '<section class="as-card"><div class="as-cardh"><span>' + esc(t('as.alloc')) + '</span>' +
         asSeg('asBy', by, [['cat', t('as.byCat')], ['place', t('mine.place')], ['char', t('as.who')]]) + '</div>' + asAllocHtml(asAlloc(sum, bal, by)) + '</section>';
@@ -1009,7 +1146,7 @@
     var same = asPressed && Date.now() - asPressed < 20000 && sum.next > Date.now();
     main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, asTime(sum.at)) : '', acts) +
       (same ? '<p class="mnote" role="status">' + esc(t('as.cached', asTime(sum.next))) + '</p>' : '') +
-      asGrantHtml(sum.chars) + asChips(sum.chars, function (c) { return isk(c.value + (c.escrow || 0) + (bal[c.id] || 0)); }) +
+      asGrantHtml(sum.chars) + asChips(sum.chars, function (c) { return isk(c.value + (c.escrow || 0) + (bal[c.id] || 0)); }, function (c) { return c.value + (c.escrow || 0) + (bal[c.id] || 0); }) +
       (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + (ok.length ? asSafeHtml(sum) : '') + top +
       (ok.length ? '<div class="mtabs" role="tablist">' + [['hold', t('as.tabHold')], ['place', t('as.tabPlace')]].map(function (o) {
         return '<button type="button" role="tab" data-act="asTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
@@ -1027,6 +1164,7 @@
     });
     asNames(Object.keys(names).map(Number), paintAssets);
     asDeco(sum);
+    if (top && main.querySelector('.as-plot')) asChartBind(); else asPlot = null;
   }
   // owners and wormhole regions come in after the list: paint once more when anything new arrived
   var asDecoFor = null;
@@ -1207,7 +1345,7 @@
     else body = '<div class="as-filter">' + sel('wlSide', wlF.side, [['', t('wl.all')], ['b', t('wl.buy')], ['s', t('wl.sell')]]) + '</div>' +
       (trades.length ? wlTrades(trades, who, many, false, wlF.limit) : '<p class="mnote">' + esc(t('wl.empty')) + '</p>');
     main.innerHTML = asHead(t('wl.title'), ok.length ? t('wl.sub', isk(bal), asTime(w.at)) : '', '<button type="button" class="mbtn" data-act="wlRefresh">' + esc(t('as.refresh')) + '</button>') +
-      asGrantHtml(w.chars) + asChips(w.chars, function (c) { return isk(c.balance) + ' ISK'; }) +
+      asGrantHtml(w.chars) + asChips(w.chars, function (c) { return isk(c.balance) + ' ISK'; }, function (c) { return +c.balance || 0; }) +
       '<div class="as-filter wl-bar">' + seg('wlDays', wlF.from ? 0 : wlF.days, [[7, t('wl.d7')], [30, t('wl.d30')]]) +
       '<label>' + esc(t('wl.from')) + ' <input id="wlFrom" type="date" min="' + earliest + '" max="' + today + '" value="' + wlDate(S.day[0].at) + '"></label>' +
       '<label>' + esc(t('wl.to')) + ' <input id="wlTo" type="date" min="' + earliest + '" max="' + today + '" value="' + wlDate(S.day[S.day.length - 1].at) + '"></label>' +
@@ -1351,7 +1489,7 @@
       (list.length > CT_ROWS ? '<p class="mnote">' + esc(t('wl.more', CT_ROWS)) + '</p>' : '');
     main.innerHTML = asHead(t('ct.title'), ok.length ? t('ct.sub', nf(all.length, 0), asTime(w.at)) : '', '<button type="button" class="mbtn" data-act="ctRefresh">' + esc(t('as.refresh')) + '</button>') +
       grantHtml(w.chars, 'ct.need', 'ctGrant') +
-      asChips(w.chars, function (c) { return t('wl.n', nf(c.n, 0)); }) +
+      asChips(w.chars, function (c) { return t('wl.n', nf(c.n, 0)); }, function (c) { return +c.n || 0; }) +
       (ok.length ? '<div class="mtiles wl-tiles">' + tile(t('ct.live'), nf(live.length, 0), '') + tile(t('ct.asking'), isk(ask), t('wl.n', nf(nAsk, 0))) +
         tile(t('ct.going'), isk(coll), t('ct.nGo', nf(nGo, 0))) + tile(t('ct.over'), nf(gone.length, 0), '') + '</div>' +
         '<div class="mtabs" role="tablist">' + [['live', t('ct.live'), live.length], ['gone', t('ct.over'), gone.length]].map(function (o) {

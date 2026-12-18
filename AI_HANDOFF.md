@@ -367,3 +367,22 @@ Owner: Enso Mighty.
   - tests/release-notice.test.js: +2 for release.json and promo wiring.
   - 450 Node tests, version and Discord tests pass. The exact v4.4.1 English announcement was previewed.
 - Not checked: a live Pages deploy, real phones, the packaged desktop app. A desktop 4.4.1 that starts before Pages has deployed release.json reads patches.json once, through the fallback.
+- Owner, same day: the five items left alone stay as they are ("이거는 너말대로 손안대는게 좋겠다"): data/gates.js, fonts, CSS minification, lazy-loading the other views, the R2Z2 hour backfill. Do not raise them again unless the owner asks.
+- Follow-up, same day, still 4.4.1:
+  - The owner sent a screenshot of the net worth card (481.72B, −13.27M shown as −0.00%, a bare area line from 12/13 to 12/19) and asked for something more intuitive ("날짜별 이거 좀 아쉽넹 차트가 낫지않으려나?").
+  - `app/mktview.js` `asChart`: the plot now has a value axis with clean steps (`niceStep`, `iskTick`, e.g. 470/475/480/485B) and solid hairline gridlines. Dates sit under it (every day up to 8 points, else about five). Each day gets a dot (up to 16 points; past that only the last one).
+  - Under the plot, a strip of change-per-day bars (`as.daily`): green up, red down, from the centre line, against the day recorded before.
+  - `asChartBind`: a mouse gets a crosshair across both plots plus a tooltip with the day, the total and the change since the previous record; it sits beside the line, so it never covers the dot. A tap pins a day (`asF.pt`, as before), and keyboard focus on a day shows it too. Each day's `aria-label` carries the same text.
+  - The caption shows the change over the days shown. `asDayTable` (`mkt.table`) lists every day, newest first.
+  - `asPctChg` keeps the digits of a small move (−13.27M of 481.72B → −0.003%; under 0.001% → <0.001%), in the hero, the caption, the tooltip and the table.
+  - Points are inset from the edges (`AS_IN`), so end dots and bars stay inside.
+  - The owner then sent the Transactions page with 36 linked characters: 36 chips in seven rows. `asChips(chars, val, num)`: up to 8 characters stay chips. Past that, characters read in full fold into one `details.as-chars-fold` list in columns, largest first (`num`). Characters not read, or read in part, stay as chips above it, and the summary counts them (`as.nChars`, `as.nLook`). This covers My assets, Transactions and Contracts.
+  - Folds marked `data-keep` remember being open over repaints (a capturing `toggle` listener on the market root, `keepOpen`).
+  - New texts in seven languages: `as.daily`, `as.net`, `as.chgCol`, `as.nChars`, `as.nLook`. Guides (7): the asset step now names the tooltip, the change bars and the daily table. The 4.4.1 patch entry has a new title and three new lines in seven languages; the line saying screens were unchanged is gone.
+  - Tests: new tests/assets-trend.test.js (5). tests/mobile-ux.test.js: two net-worth-chart tests rewritten for the pinned tooltip and mouse-only hover. 455 Node tests pass.
+  - Headless Chromium, with app/sso.js and app/assets.js replaced by stubs (36 characters, one failed, one read in part, 7 and 30 days of history with gaps):
+    - 1440×1100 and 390 px wide: axis, dots, bars, hover tooltip.
+    - Touch phone: a tap pins the day.
+    - The list stays open after switching 7/30 days. No page errors.
+- Owner approved merging and releasing 4.4.1 with these fixes ("이거까지 수정해서 4.4.1로 병합 배포", 2026-12-18).
+- Next, asked by the owner the same day: review the market tab, including market trends, for behaviour that does not match its intent and for design flaws, and propose directions that raise the app's functional reliability. Report first; nothing is to be changed before the owner decides.

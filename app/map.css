@@ -2028,6 +2028,14 @@ html[data-theme="classic"] .cf-low { color: var(--bad); border-color: color-mix(
 .as-chip { padding: 3px 8px; border: 1px solid var(--line2); background: var(--raised); font-size: calc(12px * var(--fz)); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .as-chip b { font-weight: 600; color: var(--text); }
 .as-chip.off { color: var(--muted); border-style: dashed; }
+/* many characters: one folded list, largest first */
+.as-chars-fold { border: 1px solid var(--line); background: var(--sunk); }
+.as-chars-fold > summary { cursor: pointer; padding: 5px 9px; color: var(--text); font-size: calc(12px * var(--fz)); font-weight: 600; }
+.as-chars-look { color: var(--amber); font-weight: 400; margin-left: 6px; }
+.as-clist { list-style: none; margin: 0; padding: 2px 9px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); column-gap: 18px; max-height: 260px; overflow: auto; }
+.as-clist li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--line); font-size: calc(12px * var(--fz)); }
+.as-cn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.as-cv { flex: none; color: var(--ink2); font-variant-numeric: tabular-nums; }
 .as-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .as-filter input[type="search"] { flex: 0 1 280px; min-width: 0; padding: 4px 8px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--sunk); color: var(--text); }
 .as-filter select { width: auto; }
@@ -2058,15 +2066,45 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .as-hero-split b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .wl-chart.as-chart { border: 0; padding: 0; background: transparent; }
 .as-chart figcaption, .as-cardh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: calc(12px * var(--fz)); }
-.as-chart svg { height: 110px; }
-.as-chart .as-area { fill: color-mix(in srgb, var(--data) 14%, transparent); }
+/* net worth trend: value axis on the left, the days under the plot, the change per day as bars under that */
+.as-cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.as-rng { font-weight: 600; font-variant-numeric: tabular-nums; }
+.as-rng small { color: var(--muted); font-weight: 400; font-size: inherit; }
+.as-plot { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; margin-top: 4px; }
+.as-yax { position: relative; min-width: 34px; color: var(--dim); font-size: calc(10.5px * var(--fz)); font-variant-numeric: tabular-nums; }
+.as-yax span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; line-height: 1; }
+.as-pw { position: relative; min-width: 0; }
+.as-chart .as-svg, .as-chart .as-bars { display: block; width: 100%; overflow: visible; }
+.as-chart .as-svg { height: 132px; }
+.as-chart .as-bars { height: 40px; margin-top: 6px; }
+.as-bl { margin-top: 6px; }
+.as-chart .as-grid, .as-chart .as-mid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.as-chart .as-mid { stroke: var(--line2); }
+.as-chart .as-area { fill: color-mix(in srgb, var(--data) 10%, transparent); }
 .as-chart .as-line { fill: none; stroke: var(--data); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.as-chart .as-dot { fill: none; stroke: var(--data); stroke-width: 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.as-chart .as-dot-r { fill: none; stroke: var(--win); stroke-width: 12; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.as-chart .as-dot.as-hd { stroke: var(--ink); }
+.as-chart .as-xh { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.as-chart .as-up { fill: var(--good); }
+.as-chart .as-dn { fill: var(--bad); }
 .as-chart .as-hit { fill: transparent; }
-.as-chart .as-cross { stroke: var(--line2); stroke-width: 1; vector-effect: non-scaling-stroke; visibility: hidden; }
 .as-chart .as-pt { cursor: pointer; outline: none; }
-@media (hover: hover) { .as-chart .as-pt:hover .as-cross { visibility: visible; } }
-.as-chart .as-pt.on .as-cross, .as-chart .as-pt:focus-visible .as-cross { visibility: visible; stroke: var(--accent); }
-.as-got { color: var(--ink); font-weight: 600; }
+.as-chart .as-pt:focus-visible .as-hit { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.as-xax { position: relative; height: 18px; color: var(--dim); font-size: calc(10.5px * var(--fz)); font-variant-numeric: tabular-nums; }
+.as-xax span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+.as-xax span.l { transform: none; }
+.as-xax span.r { transform: translateX(-100%); }
+.as-bcap { color: var(--dim); font-size: calc(10.5px * var(--fz)); padding-top: 2px; }
+.as-tip { position: absolute; z-index: 2; pointer-events: none; display: flex; flex-direction: column; gap: 1px; padding: 6px 9px; border: 1px solid var(--line2); background: var(--raised); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); font-size: calc(12px * var(--fz)); white-space: nowrap; }
+.as-tip-d { color: var(--muted); font-weight: 400; }
+.as-tip-v { color: var(--ink); font-size: calc(14px * var(--fz)); font-weight: 600; }
+.as-tip-v small, .as-tip-c small { color: var(--muted); font-weight: 400; font-size: calc(11px * var(--fz)); }
+.as-tip-c { font-weight: 600; font-variant-numeric: tabular-nums; }
+.as-days { margin-top: 6px; }
+.as-days > summary { cursor: pointer; color: var(--muted); font-size: calc(12px * var(--fz)); }
+.as-days .mscroll { max-height: 260px; overflow: auto; margin-top: 4px; }
+.as-dt td small { color: var(--muted); font-weight: 400; margin-left: 4px; }
 .as-histnote { margin: 0; padding: 14px 0; color: var(--dim); font-size: calc(12px * var(--fz)); word-break: keep-all; }
 .as-seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .as-seg .mbtn { padding: 2px 8px; font-size: calc(11.5px * var(--fz)); }
