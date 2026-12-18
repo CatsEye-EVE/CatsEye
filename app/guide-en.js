@@ -123,6 +123,7 @@
       p: ['Click a system and its card opens on the right.'],
       list: [
         'Below the hub distances, expand Bookmark to edit the colour and note or Pilots on kills to compare 7 and 90 days.',
+        'In Facilities, the ☆ in front of an NPC station bookmarks the station too. Station bookmarks sit under their system in the Bookmarks window; click a name to make it the destination, the dot to change its colour, and type a note beside it.',
         '<b>Facilities</b>: planets by type, moons, belts, NPC stations with their services (repair, cloning, reprocessing %, LP store and more) and mission agent levels.',
         '<b>Activity</b>: the last hour\'s kills and jumps, how many pilots appeared on killmails over 7 and 90 days, and jumps to the trade hubs.',
         '<b>Sovereignty</b>: the holding alliance and its ADM. Click ADM for the military, industry and strategic index, the day the claim began and whether it is the alliance capital.',
@@ -137,7 +138,7 @@
         '<b>7d kills</b>, <b>90d kills</b> and <b>Last hour</b> show activity as bigger, redder circles. The scale in the lower left gives the real numbers.',
         '<b>CRAB beacons (7 days)</b> in the <b>Last hour</b> list marks systems where a CONCORD Rogue Analysis Beacon was destroyed on killmails over the last 7 days. Owners usually destroy their own beacon when a run ends, so this shows where CRAB sites are run. A bright ring means a beacon killmail on the live feed in the last hour; the system info gives the 7 and 90 day counts and who runs them most. A running beacon is not in ESI.',
         '<b>FW</b> shows occupiers and how close each system is to flipping; <b>Bookmarks</b> shows only the colours you set.',
-        '<b>FW</b> and <b>Insurgencies</b> are two buttons in the top bar, and either one opens the <b>Faction warfare</b> window. The switch at the top of that window does the same thing. Occupancy shows where militias are fighting now (red ring: 15 min, dashed amber: 1 hour), victory point changes from the 30-minute ESI updates (triangles), warzone totals and militia corporations. Insurgencies shows the corruption and suppression stages and the Forward Operating Bases of the Angel Cartel and the Guristas Pirates.',
+        '<b>FW</b> and <b>Insurgencies</b> are two buttons in the top bar, and either one opens the <b>Conflicts</b> window. Its <b>Occupancy</b> and <b>Insurgencies</b> tabs do the same thing, and its <b>Incursions</b> and <b>Sov fights</b> tabs list Sansha incursions and sovereignty fights. Occupancy shows where militias are fighting now (red ring: 15 min, dashed amber: 1 hour), victory point changes from the 30-minute ESI updates (triangles), warzone totals and militia corporations. Insurgencies shows the corruption and suppression stages and the Forward Operating Bases of the Angel Cartel and the Guristas Pirates.',
         'In the legend window, click a coalition or alliance row to switch its colour off and on.'
       ],
       img: ['modes'] },

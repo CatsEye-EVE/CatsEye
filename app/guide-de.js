@@ -123,6 +123,7 @@
       p: ['Ein Klick auf ein System öffnet rechts seine Karte.'],
       list: [
         'Unter den Entfernungen zu Handelszentren lässt sich das Lesezeichen für Farbe und Notiz aufklappen. Die Pilotenstatistik vergleicht 7 und 90 Tage.',
+        'Unter Einrichtungen setzt der ☆ vor einer NPC-Station auch die Station als Lesezeichen. Im Lesezeichenfenster stehen Stationen unter ihrem System: ein Klick auf den Namen macht sie zum Ziel, auf den Punkt ändert die Farbe, daneben passt eine Notiz.',
         '<b>Einrichtungen</b>: Planeten nach Typ, Monde, Asteroidengürtel, NPC-Stationen mit Diensten (Reparatur, Klonen, Aufbereitung in %, LP-Shop und mehr) und Stufen der Missionsagenten.',
         '<b>Aktivität</b>: Kills und Sprünge der letzten Stunde, wie viele Piloten in 7 und 90 Tagen auf Killmails standen, Sprünge zu den Handelshubs.',
         '<b>Souveränität</b>: die besitzende Allianz und ihr ADM. Ein Klick auf ADM zeigt Militär-, Industrie- und Strategieindex, den Tag, seit dem das System gehalten wird, und ob es der Allianz-Hauptsitz ist.',
@@ -137,7 +138,7 @@
         '<b>7-Tage-Kills</b>, <b>90-Tage-Kills</b> und <b>Letzte Stunde</b> zeigen Aktivität als größere, rötere Kreise. Die Skala unten links nennt die echten Zahlen.',
         '<b>CRAB-Beacons (7 Tage)</b> in der Liste <b>Letzte Stunde</b> markiert Systeme, in denen laut Killmails der letzten 7 Tage ein CONCORD Rogue Analysis Beacon zerstört wurde. Besitzer zerstören ihr Beacon meist selbst am Ende eines Durchlaufs, daher zeigt dies, wo CRAB-Sites geflogen werden. Ein heller Ring bedeutet ein Beacon-Killmail im Live-Feed der letzten Stunde; die Systeminfo nennt die Zahlen für 7 und 90 Tage und wer dort am meisten fliegt. Ein laufendes Beacon steht nicht in ESI.',
         '<b>FW</b> zeigt Besatzer und wie nah ein System dem Wechsel ist; <b>Lesezeichen</b> zeigt nur die eigenen Farben.',
-        '<b>FW</b> und <b>Aufstände</b> sind zwei Knöpfe in der oberen Leiste; beide öffnen das Fenster <b>Fraktionskrieg</b>. Der Umschalter oben darin macht dasselbe. Besetzung zeigt, wo Milizen gerade kämpfen (roter Ring: 15 Min., gestrichelt gelb: 1 Stunde), die Änderung der Siegpunkte aus den ESI-Ständen alle 30 Minuten (Dreiecke), die Frontlage und die Miliz-Corporations. Aufstände zeigt Korruptions- und Bekämpfungsphasen und die Einsatzbasen von Angel Cartel und Guristas Pirates.',
+        '<b>FW</b> und <b>Aufstände</b> sind zwei Knöpfe in der oberen Leiste; beide öffnen das Fenster <b>Konflikte</b>. Die Reiter <b>Besetzung</b> und <b>Aufstände</b> oben darin machen dasselbe, die Reiter <b>Incursions</b> und <b>Sov-Kämpfe</b> listen Sansha-Incursions und Souveränitätskämpfe. Besetzung zeigt, wo Milizen gerade kämpfen (roter Ring: 15 Min., gestrichelt gelb: 1 Stunde), die Änderung der Siegpunkte aus den ESI-Ständen alle 30 Minuten (Dreiecke), die Frontlage und die Miliz-Corporations. Aufstände zeigt Korruptions- und Bekämpfungsphasen und die Einsatzbasen von Angel Cartel und Guristas Pirates.',
         'Im Legendenfenster schaltet ein Klick auf eine Koalitions- oder Allianzzeile ihre Farbe aus und wieder ein.'
       ],
       img: ['modes'] },

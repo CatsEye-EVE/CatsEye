@@ -601,6 +601,14 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .bm-list li:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .bm-dot { width: 9px; height: 9px; flex: none; }
 .bm-name { flex: none; }
+.bm-list li.bm-st { padding-left: 18px; gap: 6px; }
+.bm-list li.bm-st-sys { color: var(--dim); }
+.bm-dot-btn { border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
+.bm-st-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: calc(12.5px * var(--fz)); }
+.bm-st-memo { flex: 0 1 38%; min-width: 0; font-size: calc(12px * var(--fz)); padding: 2px 5px; }
+.st-bm { border: 0; background: transparent; padding: 0 5px 0 0; cursor: pointer; color: var(--dim); font-size: calc(13px * var(--fz)); line-height: 1; }
+.st-bm[aria-pressed="true"] { color: #f2c14e; }
+.st-bm:hover { color: var(--ink); }
 .bm-memo { color: var(--dim); font-size: calc(12px * var(--fz)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .bm-x { border: 0; background: transparent; color: var(--dim); padding: 0 4px; font-size: calc(14px * var(--fz)); line-height: 1; }
 .bm-x:hover { color: var(--bad); }

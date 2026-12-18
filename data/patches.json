@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.3.3",
+   "date": "2026-12-18",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.3.3",
+   "title": {
+    "ko": "분쟁 지역 창: 점령·반란·인커전·소버린티 전투를 한곳에",
+    "en": "Conflicts window: occupancy, insurgencies, incursions and sov fights in one place",
+    "ru": "Окно «Конфликты»: оккупация, интервенции, инкурсии и бои за владения в одном месте",
+    "ja": "紛争地域ウィンドウ: 占領・反乱・インカージョン・領有権戦をひとまとめに",
+    "de": "Fenster Konflikte: Besetzung, Aufstände, Incursions und Sov-Kämpfe an einem Ort",
+    "es": "Ventana Conflictos: ocupación, insurgencias, incursiones y combates sov en un solo lugar",
+    "fr": "Fenêtre Conflits : occupation, insurrections, incursions et combats sov au même endroit"
+   },
+   "text": {
+    "ko": "· 팩션워페어와 소버린티 전투 창을 '분쟁 지역' 하나로 합쳤습니다. 점령·반란·인커전·소버린티 전투 탭으로 나뉩니다.\n· 에이전트 레이어를 에이전트 창을 열지 않아도 바로 켤 수 있습니다. 에이전트 목록도 처음엔 접혀 있습니다.\n· '지금 교전 중'을 '실시간 교전'으로 바꿨습니다.\n· NPC 정거장도 즐겨찾기할 수 있습니다(항성계 창 시설에서 ☆). 즐겨찾기 창에서 이름을 누르면 도착지가 됩니다.",
+    "en": "· Faction warfare and Sovereignty fights are now one Conflicts window, with Occupancy, Insurgencies, Incursions and Sov fights tabs.\n· The Agents layer works without opening the Agents window, and the agent list starts folded.\n· \"Fighting now\" is now \"Live fights\".\n· NPC stations can be bookmarked too (☆ in a system's Facilities). Click one in the Bookmarks window to make it the destination.",
+    "ru": "· Фракционные войны и бои за владения объединены в одно окно «Конфликты» с вкладками: оккупация, интервенции, инкурсии и бои за владения.\n· Слой «Агенты» работает без открытия окна агентов, а список агентов сначала свёрнут.\n· «Бои сейчас» теперь называются «Бои в реальном времени».\n· Станции NPC тоже можно добавлять в закладки (☆ в объектах системы). Нажмите станцию в окне закладок, чтобы сделать её пунктом назначения.",
+    "ja": "· ファクションウォーフェアと領有権戦のウィンドウを「紛争地域」ひとつにまとめました。占領・反乱・インカージョン・領有権戦のタブに分かれます。\n· エージェントのレイヤーはエージェント画面を開かなくてもすぐ使えます。エージェント一覧も最初は閉じています。\n· 「交戦中」を「リアルタイム交戦」に変えました。\n· NPCステーションもブックマークできます(星系画面の施設で☆)。ブックマーク画面で名前を押すと目的地になります。",
+    "de": "· Fraktionskrieg und Souveränitätskämpfe sind jetzt ein Fenster Konflikte mit den Reitern Besetzung, Aufstände, Incursions und Sov-Kämpfe.\n· Die Ebene Agenten funktioniert, ohne das Agentenfenster zu öffnen, und die Agentenliste ist zuerst zugeklappt.\n· „Kämpfe jetzt“ heißt jetzt „Live-Kämpfe“.\n· Auch NPC-Stationen lassen sich als Lesezeichen setzen (☆ unter Einrichtungen eines Systems). Ein Klick im Lesezeichenfenster macht sie zum Ziel.",
+    "es": "· Guerra de facciones y Combates de soberanía son ahora una sola ventana Conflictos, con pestañas Ocupación, Insurgencias, Incursiones y Combates sov.\n· La capa Agentes funciona sin abrir la ventana de agentes, y la lista de agentes empieza plegada.\n· «Combates ahora» pasa a llamarse «Combates en directo».\n· Las estaciones NPC también se pueden guardar en marcadores (☆ en Instalaciones de un sistema). Pulsa una en la ventana de marcadores para fijarla como destino.",
+    "fr": "· Guerre des factions et Combats de souveraineté forment maintenant une seule fenêtre Conflits, avec les onglets Occupation, Insurrections, Incursions et Combats sov.\n· Le calque Agents fonctionne sans ouvrir la fenêtre des agents, et la liste des agents est repliée au départ.\n· « Combats en cours » devient « Combats en direct ».\n· Les stations NPC peuvent aussi être mises en signet (☆ dans les installations d’un système). Cliquez dessus dans la fenêtre des signets pour en faire la destination."
+   }
+  },
+  {
    "v": "4.3.2",
    "date": "2026-12-18",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.3.2",

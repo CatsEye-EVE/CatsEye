@@ -32,13 +32,13 @@ test('Turnur, Thera and Pochven start folded and keep what the viewer opened acr
   assert.match(js, /h \+= foldHtml\(hub, head, '<ul class="wh-list'/);
   assert.match(js, /\$\('pochBox'\)\.innerHTML = foldHtml\('poch'/);
   assert.match(js, /whOpen\[d\.dataset\.fold\] = d\.open/);
-  assert.match(js, /\['whList', 'pochBox', 'campList', 'fwBox'\]\.forEach/);
+  assert.match(js, /\['whList', 'pochBox', 'fwBox', 'agentBox'\]\.forEach/);
 });
 
 test('sovereignty fights and faction warfare sections start folded too', () => {
   assert.match(js, /return foldHtml\('camp-' \+ k, /);
   for (const k of ['fw-fights', 'fw-moves', 'fw-hot', 'fw-board', 'fw-corps', 'ins-fights', 'ins-militia']) assert.ok(js.includes("foldHtml('" + k + "'"), k);
   assert.match(js, /foldHtml\('ins-' \+ c\.f \+ '-' \+ c\.start, head, b\)/);
-  // the occupancy / insurgency switch and the map link stay outside the folds
-  assert.match(js, /box\.innerHTML = fwViewSeg\(\) \+ /);
+  // the sub-tab switch and the map link stay outside the folds
+  assert.match(js, /box\.innerHTML = cfSeg\(tab\) \+ /);
 });

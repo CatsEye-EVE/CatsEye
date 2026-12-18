@@ -37,7 +37,7 @@
   var HOME = ['Niarja', 'Archee', 'Kino'], BORDER = ['Senda', 'Ahtila', 'Arvasaras', 'Sakenta', 'Urhinichi', 'Otanuomi'];
   var BM_PALETTE = ['#ff6b6b', '#ff9f43', '#f2c14e', '#9fd65a', '#3ecf8e', '#22d3ee', '#4aa8ff', '#9a86ff', '#f472b6', '#e4e8f5'];
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
-  var CARD_DEFAULT = { info: true, measure: true, jump: true, bm: true, agents: false, wh: false, camp: false, legend: true, source: false };
+  var CARD_DEFAULT = { info: true, measure: true, jump: true, bm: true, agents: false, wh: false, fw: false, legend: true, source: false };
   var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'fw', 'bm'];
   // Faction warfare: occupier colours (checked with the dataviz validator, all pairs, on the map background)
   var FWC = { 500003: '#c39327', 500001: '#3f86ea', 500004: '#26a596', 500002: '#c43d2c' };   // Amarr, Caldari, Gallente, Minmatar
@@ -56,9 +56,9 @@
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: true, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
+    layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: false, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
     stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], capLaunch: 0, stops: [], altOpen: -1, dock: new Set(), dockCoal: '',
-    fwView: 'occ', fwPer: 'y', cyno: -1
+    fwView: 'occ', cfTab: 'occ', fwPer: 'y', cyno: -1
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, THERA_ID = 31000005, whAdj = [], pochMax = 0.01, pochDist = null;
   // lists in the wormhole, sovereignty fights and faction warfare cards start folded; what the viewer opens stays open while the app runs
@@ -1265,7 +1265,32 @@
   }
   function bmList() {
     return Object.keys(bm.items).map(function (id) { return { i: byId[id], it: bm.items[id] }; })
-      .filter(function (x) { return x.i != null; }).sort(function (a, b) { return (a.it.t || 0) - (b.it.t || 0); });
+      .filter(function (x) { return x.i != null && !x.it.y; }).sort(function (a, b) { return (a.it.t || 0) - (b.it.t || 0); });
+  }
+  // station bookmarks (4.3.3) share the record: key = station id, y = its system id. Older versions skip them
+  // (no system has that id) and write them back untouched, so the record works across versions and devices.
+  function bmStations() {
+    return Object.keys(bm.items).filter(function (id) { return bm.items[id].y && byId[bm.items[id].y] != null; })
+      .map(function (id) { return { id: id, it: bm.items[id], i: byId[bm.items[id].y] }; }).sort(function (a, b) { return (a.it.t || 0) - (b.it.t || 0); });
+  }
+  function bmStToggle(stId, sysId) {
+    if (bm.items[stId]) delete bm.items[stId];
+    else { var sys = bm.items[sysId]; bm.items[stId] = { c: sys && !sys.y ? sys.c : BM_PALETTE[2], n: '', t: Date.now(), d: 0, y: +sysId }; }
+    bmChanged();
+  }
+  function bmStColor(stId) {
+    var it = bm.items[stId]; if (!it) return;
+    it.c = BM_PALETTE[(BM_PALETTE.indexOf(it.c) + 1) % BM_PALETTE.length]; bmChanged();
+  }
+  function bmStMemo(stId, text) {
+    var it = bm.items[stId]; if (!it) return;
+    text = String(text).trim().slice(0, 60);
+    if (it.n !== text) { it.n = text; bmChanged(); }
+  }
+  function bmStName(x) {
+    stIndex();
+    var hit = stById && stById[x.id];
+    return hit ? stationName(S[x.i], hit[1]) : t('bm.stOf', nm(S[x.i]));
   }
   // own list plus the systems a shared route link avoids (those last for that route only)
   function avoided(id) { return state.avoid.has(id) || state.avoidLink.has(id) || areaIds.has(id); }
@@ -2346,14 +2371,20 @@
     var k = modeKey();
     document.querySelectorAll('.mode').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.mode === k)); });
   }
-  function setFwView(v) { state.fwView = v === 'ins' ? 'ins' : 'occ'; save('fwView', state.fwView); }
+  function setFwView(v) { state.fwView = v === 'ins' ? 'ins' : 'occ'; save('fwView', state.fwView); setCfTab(state.fwView); }
+  // Conflicts card (the old Faction warfare and Sovereignty fights cards): occupancy, insurgencies, incursions, sovereignty fights.
+  // Only the first two follow the map's FW mode (state.fwView); without the FW mode the card keeps the other two.
+  var CF_TABS = ['occ', 'ins', 'inc', 'sov'];
+  function cfTabs() { return fwOn() ? CF_TABS : ['inc', 'sov']; }
+  function cfTab() { return cfTabs().indexOf(state.cfTab) >= 0 ? state.cfTab : cfTabs()[0]; }
+  function setCfTab(v) { if (CF_TABS.indexOf(v) < 0) return; state.cfTab = v; save('cfTab', v); }
   function setLayer(layer, on) {
     state.layers[layer] = on; save('layers', state.layers);
     document.querySelectorAll('.layer').forEach(function (b) { b.setAttribute('aria-pressed', String(!!state.layers[b.dataset.layer])); });
-    if (layer === 'agents') { draw(); return; }
+    if (layer === 'agents') { if (on && !afHits.length) afEnsure(); draw(); return; }
     if (layer === 'assets') { if (on) asAskLogin(); asLoad(); draw(); renderInfo(); return; }
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
-    if (layer === 'inc') renderCamp();
+    if (layer === 'inc' || layer === 'camp') renderFw();
     if (layer === 'kills') { gcRun(); warUpdate(); if (!on) openLivePop(-1); }
   }
 
@@ -2568,15 +2599,23 @@
     return h;
   }
   function fwViewSeg() { return segHtml('fwview', state.fwView, [['occ', t('fw.vOcc')], ['ins', t('fw.vIns')]]); }
+  function cfSeg(cur) {
+    var name = { occ: t('fw.vOcc'), ins: t('fw.vIns'), inc: t('inc.title'), sov: t('cf.sov') };
+    return segHtml('cftab', cur, cfTabs().map(function (k) { return [k, name[k]]; }));
+  }
   // faction warfare window: occupancy (fights, VP, contested systems, warzone totals, corporations) or insurgencies
   function renderFw() {
     var box = $('fwBox');
     if (!box) return;
     var ins = insList.filter(function (c) { return c.state === 0; }).length, fights = 0;
     Object.keys(fwFight).forEach(function (k) { var x = fightOf(+k); if (x && x.status === 'hot') fights++; });
-    $('fwSum').textContent = [fights ? t('fw.sumFights', fights) : '', ins ? t('fw.sumIns', ins) : ''].filter(Boolean).join(' · ');
-    box.innerHTML = fwViewSeg() + (state.mode !== 'fw' ? '<p class="note"><button type="button" class="link" data-fw-show>' + esc(t('fw.showMap')) + '</button></p>' : '') +
-      (state.fwView === 'ins' ? insPanel() : fwPanel());
+    if (!fwOn()) { fights = 0; ins = 0; }
+    $('fwSum').textContent = [fights ? t('fw.sumFights', fights) : '', ins ? t('fw.sumIns', ins) : '', incs.length ? t('inc.sum', incs.length) : '',
+      camps.length ? t('cf.sumSov', camps.length) : ''].filter(Boolean).join(' · ');
+    var tab = cfTab();
+    box.innerHTML = cfSeg(tab) + (tab === 'inc' ? incPanel() : tab === 'sov' ? sovPanel() :
+      (state.mode !== 'fw' ? '<p class="note"><button type="button" class="link" data-fw-show>' + esc(t('fw.showMap')) + '</button></p>' : '') +
+      (tab === 'ins' ? insPanel() : fwPanel()));
   }
   // FW mode marks: militia fights (red ring now, dashed amber within the hour), VP change, insurgency suppression and FOB
   function fwOverlay(rad, vis) {
@@ -4945,7 +4984,7 @@
   // ---------- panel ----------
   function openCard(key) { if (tabMode()) { setTool(key); return; } var d = cardOf(key); if (d) d.open = true; }
   // a map mode or layer with a window of its own opens that window when it is switched on
-  var MODE_CARD = { fw: 'fw', ins: 'fw', bm: 'bm' }, LAYER_CARD = { kills: 'live', camp: 'camp', inc: 'camp', poch: 'wh', agents: 'agents' };
+  var MODE_CARD = { fw: 'fw', ins: 'fw', bm: 'bm' }, LAYER_CARD = { kills: 'live', camp: 'fw', inc: 'fw', poch: 'wh' }, LAYER_TAB = { camp: 'sov', inc: 'inc' };
   function showCard(key) {
     var d = cardOf(key);
     if (!d || d.hidden || d.classList.contains('ui-off')) return;
@@ -4959,7 +4998,7 @@
   // or folds it when it is already in view. Card headers stick right under the strip.
   var NAV_GROUPS = [
     ['info', 'measure', 'wh', 'jump', 'bm'],
-    ['live', 'follow', 'intel', 'pvp', 'camp', 'fw', 'agents', 'legend']
+    ['live', 'follow', 'intel', 'pvp', 'fw', 'agents', 'legend']
   ];
   var NAV_KEYS = NAV_GROUPS[0].concat(NAV_GROUPS[1]);
   var FOLD_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5l4-4 4 4M4 12.5l4-4 4 4"/></svg>';
@@ -5030,7 +5069,8 @@
   // at a time (wcmap:tool, '' = closed) and gives its width to the map when closed or when every tool is hidden.
   // Narrow screens keep the bar controls and the bottom sheet of cards.
   var wideMq = window.matchMedia ? window.matchMedia('(min-width: 861px)') : null;
-  var tool = String(load('tool', 'measure') || ''), toolBack = '', toolLast = tool || 'measure', lpOff = !!load('lpOff', false);
+  var toolWasCamp = load('tool', '') === 'camp';   // the Sovereignty fights card is a tab of Conflicts since 4.3.3
+  var tool = String(load('tool', 'measure') || '').replace(/^camp$/, 'fw'), toolBack = '', toolLast = tool || 'measure', lpOff = !!load('lpOff', false);
   function tabMode() { return !wideMq || wideMq.matches; }
   function toolOk(k) { var d = k && k !== 'legend' && cardOf(k); return !!d && !d.hidden && !d.classList.contains('ui-off') && !!d.closest('#side'); }
   function placeUi() {
@@ -5381,9 +5421,8 @@
       '<label>' + esc(t('af.co')) + '<select data-af="co">' + afOptions(coList, af.co) + '</select></label>' +
       '<label>' + esc(t('af.sec')) + '<select data-af="sec">' + afOptions(secList, af.sec) + '</select></label></div>' +
       (af.dv >= 3 ? '' : '<label class="check"><input type="checkbox" data-af="lp"' + (af.lp ? ' checked' : '') + '> ' + esc(t('af.lpHere')) + '</label>') +
-      '<p class="note af-from">' + esc(o >= 0 ? t('af.from', nm(S[o])) : '') +
-      (state.sel >= 0 && state.sel !== o ? ' <button type="button" class="link" data-af-here>' + esc(t('af.here')) + '</button>' : '') + '</p>' +
-      afByFaction() +
+      (state.sel >= 0 && state.sel !== o ? '<p class="note af-from"><button type="button" class="link" data-af-here>' + esc(t('af.here')) + '</button></p>' : '') +
+      foldHtml('af-list', esc(o >= 0 ? t('af.from', nm(S[o])) : t('af.all')) + ' <span>' + num(afHits.length) + '</span>', afByFaction() +
       (shown.length ? '<ol class="af-list">' + shown.map(function (h) {
         var s = S[h.i];
         return '<li><button type="button" class="link af-go" data-af-go="' + h.i + '">' + esc(stationName(s, h.x)) + '</button>' +
@@ -5392,7 +5431,7 @@
           (af.dv === 4 ? (af.fa ? '' : ' · ' + esc(afFaName(h.c))) : h.c !== h.x[3] || af.co === 0 ? ' · ' + esc(tr(sysInfo.co[h.c])) : '') +
           (h.lp ? ' <span class="st-tag" title="' + esc(t('af.lpTitle')) + '">LP</span>' : '') + '</span></li>';
       }).join('') + '</ol>' : '<p class="note">' + esc(t('af.none')) + '</p>') +
-      (afHits.length > shown.length ? '<button type="button" class="link" data-af-more>' + esc(t('mkt.moreN', num(afHits.length - shown.length))) + '</button>' : '') +
+      (afHits.length > shown.length ? '<button type="button" class="link" data-af-more>' + esc(t('mkt.moreN', num(afHits.length - shown.length))) + '</button>' : '')) +
       qTip(t('af.note'));
   }
   function onAgentBox(e) {
@@ -5410,8 +5449,13 @@
     else if (more) { afMore += 40; renderAgents(); }
     else if (here) { afFrom = state.sel; afMore = 20; afShow(); renderAgents(); draw(); }
   }
-  // results stay on the map under the Agents layer, which appears once a search has hits
-  function afLayer() { $('agLayer').hidden = !afHits.length; }
+  // results stay on the map under the Agents layer; the layer works without opening the card (4.3.3):
+  // turning it on runs the saved search (or the default one) once data/sysinfo.js is in
+  function afLayer() { $('agLayer').hidden = false; }
+  function afEnsure() {
+    if (!af) af = Object.assign({}, AF_DEFAULT, load('agentFind', {}));
+    return loadSysInfo().then(function () { afSearch(); draw(); }, function () { /* the card says why when opened */ });
+  }
   function afShow() { if (!state.layers.agents) setLayer('agents', true); }
   // one mark per system, nearest first: {i, n} with n = matching agents over its stations (0 for LP stores)
   function afMarks() {
@@ -5547,7 +5591,8 @@
           if (!(mask & (1 << b))) return '';
           return '<span class="svc">' + esc(tr(sv.slice(1)) + (sv[0] === 5 && x[6] ? ' ' + x[6] + '%' : '')) + '</span>';
         }).join('');
-        return '<li><div class="st-name">' + esc(stationName(s, x)) + '</div>' + (chips ? '<div class="svcs">' + chips + '</div>' : '') + agentHtml(x) + '</li>';
+        var on = !!bm.items[x[0]];
+        return '<li><div class="st-name"><button type="button" class="st-bm" data-st-bm="' + x[0] + '" data-st-sys="' + s.id + '" aria-pressed="' + on + '" title="' + esc(t(on ? 'bm.stOff' : 'bm.stAdd')) + '" aria-label="' + esc(t(on ? 'bm.stOff' : 'bm.stAdd')) + '">' + (on ? '★' : '☆') + '</button>' + esc(stationName(s, x)) + '</div>' + (chips ? '<div class="svcs">' + chips + '</div>' : '') + agentHtml(x) + '</li>';
       }).join('') + '</ul>' +
         (st.length > 4 ? '<button type="button" class="link fac-more" data-fac-more="' + s.id + '">' + esc(all ? t('facLess') : t('facMore', st.length - 4)) + '</button>' : '');
     } else {
@@ -5934,14 +5979,29 @@
   }
 
   function renderBm() {
-    var list = bmList();
-    $('bmSum').textContent = t('bmCount', list.length) + ' · ' + t('bm.' + bm.mode);
-    $('bmList').innerHTML = list.length ? list.map(function (m) {
-      var s = S[m.i];
+    var list = bmList(), sts = bmStations();
+    if (sts.length && !sysInfo) loadSysInfo().then(renderBm, function () { /* names wait for the next try */ });
+    $('bmSum').textContent = t('bmCount', list.length) + (sts.length ? ' · ' + t('bm.stSum', sts.length) : '') + ' · ' + t('bm.' + bm.mode);
+    var under = {}, order = [];
+    sts.forEach(function (x) { if (!under[x.i]) { under[x.i] = []; order.push(x.i); } under[x.i].push(x); });
+    var stRows = function (i) {
+      return (under[i] || []).map(function (x) {
+        return '<li class="bm-st"><button type="button" class="bm-dot bm-dot-btn" data-bm-st-color="' + x.id + '" style="background:' + x.it.c + '" title="' + esc(t('bm.stColor')) + '" aria-label="' + esc(t('bm.stColor')) + '"></button>' +
+          '<button type="button" class="link bm-st-name" data-bm-goal="' + x.i + '" title="' + esc(t('bm.stGoal')) + '">' + esc(bmStName(x)) + '</button>' +
+          '<input class="bm-st-memo" type="text" maxlength="60" data-bm-st-memo="' + x.id + '" value="' + esc(x.it.n || '') + '" placeholder="' + esc(t('memoPh')) + '" aria-label="' + esc(t('memoPh')) + '">' +
+          '<button type="button" class="bm-x" data-bm-st-del="' + x.id + '" aria-label="' + esc(t('bm.stOff')) + '">×</button></li>';
+      }).join('');
+    };
+    var marked = {};
+    var h = list.map(function (m) {
+      var s = S[m.i]; marked[m.i] = 1;
       return '<li><span class="bm-dot" style="background:' + m.it.c + '"></span><span class="bm-name">' + link(m.i) + '</span>' +
         '<span class="bm-memo">' + esc(bmNote(m.it, s)) + '</span>' +
-        '<button type="button" class="bm-x" data-bm-del="' + m.i + '" aria-label="' + esc(t('bmOff')) + '">×</button></li>';
-    }).join('') : '<li class="note">' + esc(t('bmEmpty')) + '</li>';
+        '<button type="button" class="bm-x" data-bm-del="' + m.i + '" aria-label="' + esc(t('bmOff')) + '">×</button></li>' + stRows(m.i);
+    }).join('') + order.filter(function (i) { return !marked[i]; }).map(function (i) {
+      return '<li class="bm-st-sys"><span class="bm-name">' + link(i) + '</span> ' + secBadge(S[i].ds) + '</li>' + stRows(i);
+    }).join('');
+    $('bmList').innerHTML = h || '<li class="note">' + esc(t('bmEmpty')) + '</li>';
     $('bmNote').textContent = bm.err ? t('bmNote.err', bm.err) : t('bmNote.' + bm.mode);
     var ab = $('bmAlert');
     ab.checked = alertOn; ab.parentNode.hidden = !canRefresh();
@@ -5987,21 +6047,23 @@
       TX.traits.map(function (row) { return '<li>' + (row[LI[lang]] || row[1]) + '</li>'; }).join('') + '</ul></details>';
     $('pochBox').innerHTML = foldHtml('poch', '<span class="dot" style="background:' + POCH + '"></span>' + esc(t('pochTitle')) + ' <span>' + esc(t('pochSub')) + '</span>', h);
   }
-  function renderCamp() {
-    $('campSum').textContent = t('campSum', camps.length) + (incs.length ? ' · ' + t('inc.sum', incs.length) : '');
+  // sovereignty fights and incursions are tabs of the Conflicts card (renderFw)
+  function renderCamp() { renderFw(); }
+  function sovPanel() {
     var kinds = [];
     camps.forEach(function (c) { if (kinds.indexOf(c.type) < 0) kinds.push(c.type); });
-    $('campList').innerHTML = (camps.length ? kinds.map(function (k) {
-      var rows = camps.filter(function (c) { return c.type === k; });
-      return foldHtml('camp-' + k, esc(t('ev.' + k)) + ' <span>' + rows.length + '</span>', '<ul class="camp-list">' + rows.map(campRow).join('') + '</ul>');
-    }).join('') : '<p class="note">' + esc(t('campEmpty')) + '</p>') + qTip(t('campNote')) + incFold();
+    return (state.layers.camp ? '' : '<p class="note"><button type="button" class="link" data-layer-on="camp">' + esc(t('cf.sovMap')) + '</button></p>') +
+      (camps.length ? kinds.map(function (k) {
+        var rows = camps.filter(function (c) { return c.type === k; });
+        return foldHtml('camp-' + k, esc(t('ev.' + k)) + ' <span>' + rows.length + '</span>', '<ul class="camp-list">' + rows.map(campRow).join('') + '</ul>');
+      }).join('') : '<p class="note">' + esc(t('campEmpty')) + '</p>') + qTip(t('campNote'));
   }
-  function incFold() {
+  function incPanel() {
     var head = '<span class="dot" style="background:' + INC + '"></span>' + esc(t('inc.title')) + ' <span>' + incs.length + '</span>';
-    if (!L.inc) return foldHtml('inc', head, '<p class="note">' + esc(t('inc.noData')) + '</p>');
-    return foldHtml('inc', head, (incs.length ? '<ul class="camp-list inc-list">' + incs.map(incRow).join('') + '</ul>' : '<p class="note">' + esc(t('inc.none')) + '</p>') +
-      (state.layers.inc ? '' : '<p class="note"><button type="button" class="link" data-inc-layer>' + esc(t('inc.showMap')) + '</button></p>') +
-      qTip(t('inc.note', when(L.inc.at))));
+    if (!L.inc) return '<p class="note">' + esc(t('inc.noData')) + '</p>';
+    return (state.layers.inc ? '' : '<p class="note"><button type="button" class="link" data-layer-on="inc">' + esc(t('inc.showMap')) + '</button></p>') +
+      (incs.length ? foldHtml('inc', head, '<ul class="camp-list inc-list">' + incs.map(incRow).join('') + '</ul>') : '<p class="note">' + esc(t('inc.none')) + '</p>') +
+      qTip(t('inc.note', when(L.inc.at)));
   }
   function incRow(c) {
     var s = S[c.i], fn = factionName(c.f);
@@ -6632,8 +6694,8 @@
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
   // ---------- screen layout: map modes, layers and side cards turned off by the viewer (wcmap:hideUi) ----------
-  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'pvp', 'legend'];
-  var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: true };
+  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'fw', 'pvp', 'legend'];
+  var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: false };
   var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
   var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
   var uiOff = new Set();
@@ -6660,7 +6722,7 @@
     var routeWh = state.whRoute && !uiOff.has('card:measure');
     return { fw: !fwOn(), coal: uiOff.has('mode:coal') && uiOff.has('mode:sov'),
       scout: uiOff.has('layer:thera') && uiOff.has('layer:turnur') && uiOff.has('card:wh') && !routeWh,
-      inc: uiOff.has('card:camp') && uiOff.has('layer:inc') };
+      inc: uiOff.has('card:fw') && uiOff.has('layer:inc') };
   }
   function firstMode() { return MODES.filter(function (m) { return !uiOff.has('mode:' + m); })[0] || 'sov'; }
   function applyUi() {
@@ -6669,7 +6731,7 @@
     document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
     $('agLayer').classList.toggle('ui-off', uiOff.has('card:agents'));
     $('lpLayers').classList.toggle('ui-off', UI_LAYERS.every(function (l) { return uiOff.has('layer:' + l); }));
-    document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', (uiOff.has('card:' + d.dataset.key) && !d.closest('#util')) || (d.dataset.key === 'fw' && !fwOn())); });
+    document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', uiOff.has('card:' + d.dataset.key) && !d.closest('#util')); });
     toolSync();
   }
   function setUi(key, on) {
@@ -7687,6 +7749,7 @@
       b.addEventListener('click', function () {
         var l = b.dataset.layer, on = !state.layers[l];
         setLayer(l, on);
+        if (on && LAYER_TAB[l]) { setCfTab(LAYER_TAB[l]); renderFw(); }
         if (on && LAYER_CARD[l]) showCard(LAYER_CARD[l]);
       });
     });
@@ -7747,7 +7810,8 @@
     $('routeCopy').addEventListener('click', routeCopy);
     $('measureNums').addEventListener('toggle', function (e) { var d = e.target.closest && e.target.closest('[data-rsys]'); if (d) rsysOpen[d.dataset.rsys] = d.open; }, true);
     $('routeLink').addEventListener('click', function () { copyLink($('routeLink'), shareUrl('route')); });
-    ['whList', 'pochBox', 'campList', 'fwBox'].forEach(function (id) {
+    $('bmList').addEventListener('change', function (e) { var m = e.target.closest && e.target.closest('[data-bm-st-memo]'); if (m) bmStMemo(m.dataset.bmStMemo, m.value); });
+    ['whList', 'pochBox', 'fwBox', 'agentBox'].forEach(function (id) {
       $(id).addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('wh-fold')) whOpen[d.dataset.fold] = d.open; }, true);
     });
     routeSize.addEventListener('change', function () { state.whSize = +routeSize.value; save('whSize', state.whSize); buildWhAdj(); renderWh(); recompute(); });
@@ -7771,6 +7835,14 @@
       if (ib && state.sel >= 0) { if (ib.dataset.bm === 'off') bmRemove(state.sel); else bmSet(state.sel, ib.dataset.bm); return; }
       var del = e.target.closest('[data-bm-del]');
       if (del) { bmRemove(+del.dataset.bmDel); return; }
+      var sbm = e.target.closest('[data-st-bm]');
+      if (sbm) { bmStToggle(sbm.dataset.stBm, sbm.dataset.stSys); renderInfo(); return; }
+      var sdl = e.target.closest('[data-bm-st-del]');
+      if (sdl) { delete bm.items[sdl.dataset.bmStDel]; bmChanged(); return; }
+      var scl = e.target.closest('[data-bm-st-color]');
+      if (scl) { bmStColor(scl.dataset.bmStColor); return; }
+      var sgo = e.target.closest('[data-bm-goal]');
+      if (sgo) { var gi = +sgo.dataset.bmGoal; setEnd('goal', gi); showCard('measure'); return; }
       var area = e.target.closest('[data-area]');
       if (area) { toggleArea(area.dataset.area); renderInfo(); return; }
       var adel = e.target.closest('[data-avoid-del]');
@@ -7822,7 +7894,14 @@
       var fp = e.target.closest('[data-fwper]');
       if (fp) { state.fwPer = fp.dataset.fwper === 'w' ? 'w' : 'y'; save('fwPer', state.fwPer); renderFw(); return; }
       if (e.target.closest('[data-fw-show]')) { setMode('fw'); return; }
-      if (e.target.closest('[data-inc-layer]')) { setLayer('inc', true); return; }
+      var lo = e.target.closest('[data-layer-on]');
+      if (lo) { setLayer(lo.dataset.layerOn, true); renderFw(); return; }
+      var ct = e.target.closest('[data-cftab]');
+      if (ct) {
+        var v = ct.dataset.cftab;
+        if (v === 'occ' || v === 'ins') { setFwView(v); syncModes(); renderLegend(); draw(); } else setCfTab(v);
+        renderFw(); return;
+      }
       var cg = e.target.closest('[data-card-go]');
       if (cg) { openCard(cg.dataset.cardGo); var cd = cardOf(cg.dataset.cardGo); if (cd) cd.scrollIntoView({ block: 'nearest' }); return; }
       var hb = e.target.closest('[data-hide]');
@@ -7876,6 +7955,7 @@
     });
     var defaults = phoneSheet() ? { info: true } : CARD_DEFAULT;
     var open = load('open', null) || Object.assign({}, defaults);
+    if ('camp' in open && !('fw' in open)) open.fw = open.camp;
     document.querySelectorAll('details[data-key]').forEach(function (d) {
       var k = d.dataset.key;
       d.open = k in open ? !!open[k] : !!defaults[k];
@@ -8001,9 +8081,15 @@
     uiLoad();
     state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
     state.layers = Object.assign({}, LAYER_DEFAULT, load('layers', {}));
+    // the Agents layer used to be on by default with nothing to show until a search; it stays on only after one
+    if (state.layers.agents && !load('agentFind', null)) state.layers.agents = false;
     state.whRoute = load('whRoute', true); state.whSize = load('whSize', 0);
     stDefault();
-    state.fwView = load('fwView', 'occ') === 'ins' ? 'ins' : 'occ'; state.fwPer = load('fwPer', 'y') === 'w' ? 'w' : 'y';
+    state.fwView = load('fwView', 'occ') === 'ins' ? 'ins' : 'occ';
+    // 4.3.3 merged the Sovereignty fights card into Conflicts: an old pick of that card opens its tab
+    var cf = load('cfTab', null);
+    state.cfTab = CF_TABS.indexOf(cf) >= 0 ? cf : toolWasCamp ? 'sov' : state.fwView;
+    state.fwPer = load('fwPer', 'y') === 'w' ? 'w' : 'y';
     state.noLancer = !!load('noLancer', false);
     state.dock = new Set(load('dock', []));
     state.dockCoal = load('dockCoal', '') || '';
@@ -8036,6 +8122,7 @@
     renderAll();
     resize();
     renderVersion();
+    if (state.layers.agents) setTimeout(afEnsure, 2500);   // the saved agent search, drawn without opening its card
     document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.addEventListener('click', function () { location.reload(); }); });
     initDownload();
     initCache();

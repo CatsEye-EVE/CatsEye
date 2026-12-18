@@ -123,6 +123,7 @@
       p: ['Haz clic en un sistema y su ficha se abre a la derecha.'],
       list: [
         'Bajo las distancias a los centros comerciales, despliega el marcador para editar el color y la nota o la lista de pilotos para comparar 7 y 90 días.',
+        'En Instalaciones, la ☆ delante de una estación NPC también la guarda en marcadores. En la ventana de marcadores las estaciones aparecen bajo su sistema: pulsa el nombre para fijarla como destino, el punto para cambiar el color y escribe una nota al lado.',
         '<b>Instalaciones</b>: planetas por tipo, lunas, cinturones, estaciones NPC con sus servicios (reparación, clonación, reprocesamiento en %, tienda de PL y más) y niveles de agentes de misión.',
         '<b>Actividad</b>: muertes y saltos de la última hora, cuántos pilotos salieron en killmails en 7 y 90 días y saltos hasta los hubs.',
         '<b>Soberanía</b>: la alianza propietaria y su ADM. Un clic en ADM muestra los índices militar, de industria y estratégico, el día desde el que se posee y si es la capital de la alianza.',
@@ -137,7 +138,7 @@
         '<b>Muertes 7 d</b>, <b>Muertes 90 d</b> y <b>Última hora</b> muestran la actividad con círculos más grandes y más rojos. La escala de abajo a la izquierda da las cifras reales.',
         '<b>Balizas CRAB (7 días)</b> en la lista <b>Última hora</b> marca los sistemas donde se destruyó una Baliza de análisis rebelde de CONCORD según los killmails de los últimos 7 días. Los dueños suelen destruir su baliza al terminar, así que muestra dónde se hacen CRAB. Un anillo brillante indica un killmail de baliza en el feed en vivo de la última hora; la información del sistema da las cifras de 7 y 90 días y quién los hace más. Una baliza activa no aparece en ESI.',
         '<b>FW</b> muestra los ocupantes y lo cerca que está cada sistema de cambiar de manos; <b>Marcadores</b> muestra solo tus colores.',
-        '<b>FW</b> e <b>Insurgencias</b> son dos botones de la barra superior, y los dos abren la ventana <b>Guerra de facciones</b>. El selector de arriba de esa ventana hace lo mismo. Ocupación muestra dónde combaten ahora las milicias (anillo rojo: 15 min, ámbar discontinuo: 1 hora), los cambios en puntos de victoria de las actualizaciones de ESI cada 30 minutos (triángulos), el balance de los frentes y las corporaciones de milicia. Insurgencias muestra las fases de corrupción y represión y las bases de operaciones de avanzada del Cártel de los Ángeles y los Piratas Guristas.',
+        '<b>FW</b> e <b>Insurgencias</b> son dos botones de la barra superior, y los dos abren la ventana <b>Conflictos</b>. Sus pestañas <b>Ocupación</b> e <b>Insurgencias</b> hacen lo mismo, y las pestañas <b>Incursiones</b> y <b>Combates sov</b> listan las incursiones de Sansha y los combates de soberanía. Ocupación muestra dónde combaten ahora las milicias (anillo rojo: 15 min, ámbar discontinuo: 1 hora), los cambios en puntos de victoria de las actualizaciones de ESI cada 30 minutos (triángulos), el balance de los frentes y las corporaciones de milicia. Insurgencias muestra las fases de corrupción y represión y las bases de operaciones de avanzada del Cártel de los Ángeles y los Piratas Guristas.',
         'En la ventana de leyenda, un clic en la fila de una coalición o alianza apaga y enciende su color.'
       ],
       img: ['modes'] },

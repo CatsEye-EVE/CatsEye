@@ -21,17 +21,17 @@ test('incOf keeps known staging systems and the infested ones, in the snapshot r
 test('the request follows the cache rules and is skipped when the viewer hides incursions', () => {
   assert.match(live, /skip\.inc \? null : get\(ESI \+ '\/incursions' \+ Q, \{ withTime: true \}\)\.catch/);
   assert.match(live, /var inc = incOf\(res\[10\], kept\) \|\| prev\.inc \|\| null;/);
-  assert.match(js, /inc: uiOff\.has\('card:camp'\) && uiOff\.has\('layer:inc'\)/);
+  assert.match(js, /inc: uiOff\.has\('card:fw'\) && uiOff\.has\('layer:inc'\)/);
   assert.match(py, /get_json\(f'\{ESI\}\/incursions\{ESI_Q\}', with_time=True\)/);
   assert.match(py, /'inc': None if incursions is None else/);
 });
 
-test('incursions fold in the sovereignty fights card and have a map layer and colours', () => {
+test('incursions are a tab of the Conflicts card and have a map layer and colours', () => {
   assert.match(js, /foldHtml\('inc', head,/);
-  assert.match(js, /\+ qTip\(t\('campNote'\)\) \+ incFold\(\);/);
+  assert.match(js, /tab === 'inc' \? incPanel\(\)/);
   assert.match(html, /data-layer="inc" aria-pressed="false"/);
   assert.match(js, /var UI_LAYERS = \[[^\]]*'inc'/);
-  assert.match(js, /LAYER_CARD = \{[^}]*inc: 'camp'/);
+  assert.match(js, /LAYER_CARD = \{[^}]*inc: 'fw'/);
   assert.strictEqual((theme.match(/ inc: '#[0-9a-f]{6}'/g) || []).length, 3);
   for (const k of ['layer.inc', 'inc.title', 'inc.sum', 'inc.st.established', 'inc.st.mobilizing', 'inc.st.withdrawing', 'inc.boss', 'inc.infl', 'inc.sys',
     'inc.staging', 'inc.sansha', 'inc.none', 'inc.noData', 'inc.showMap', 'inc.note']) {
