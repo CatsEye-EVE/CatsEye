@@ -589,7 +589,8 @@
     '  vN = aN.x * r + aN.y * u + aN.z * f; vW = p; vC = iC;\n' +
     '  gl_Position = uM * vec4(p, 1.0);\n' +
     '}\n';
-  // lit from the upper left like the 2D renders, a fill from behind, the side's colour on the rim; a wreck is dull grey
+  // lit from the upper left like the 2D renders, a fill from behind; the hull is washed in its side's colour and the
+  // rim carries it strongly, so the ship itself tells the side (the floor stays neutral); a wreck is dull grey
   var HULL_FS = '#version 300 es\nprecision highp float;\n' +
     'in vec3 vN; in vec3 vW; in vec4 vC; uniform vec3 uEye; out vec4 o;\n' +
     'void main() {\n' +
@@ -598,9 +599,9 @@
     '  vec3 L = normalize(vec3(-0.45, 0.8, -0.4)), B = normalize(vec3(0.6, 0.25, 0.75));\n' +
     '  float lam = max(dot(n, L), 0.0), fill = max(dot(n, B), 0.0) * 0.28, rim = pow(1.0 - max(dot(n, v), 0.0), 2.5);\n' +
     '  float spec = pow(max(dot(n, normalize(L + v)), 0.0), 28.0);\n' +
-    '  vec3 hull = vec3(0.74, 0.77, 0.82), col;\n' +
+    '  vec3 hull = mix(vec3(0.74, 0.77, 0.82), vC.rgb, 0.34), col;\n' +
     '  if (vC.a > 0.5) col = vec3(0.26, 0.27, 0.29) * (0.35 + 0.65 * lam) + rim * 0.06;\n' +
-    '  else col = hull * (0.16 + 0.78 * lam + fill) + spec * 0.55 + rim * vC.rgb * 0.95 + vC.rgb * 0.06;\n' +
+    '  else col = hull * (0.16 + 0.78 * lam + fill) + spec * 0.55 + rim * vC.rgb * 1.25 + vC.rgb * 0.08;\n' +
     '  o = vec4(col, 1.0);\n' +
     '}\n';
   /* a WebGL 2 layer that draws hulls, many of a type in one call. null where WebGL 2 or gzip reading is missing. */
@@ -667,7 +668,11 @@
   }
 
   // ---------------------------------------------------------------- view
-  var COL = { bg0: '#000000', bg1: '#141416', grid: '214,209,200', s0: '#38edff', s1: '#ffb338', text: '#e4e2de', muted: '#8f9aa3',
+  // the two sides' colours, in this one place (map.css --r3-s0 / --r3-s1 match): A electric blue, B neon orange.
+  // Only the ships, their marks and labels carry them; the floor stays neutral.
+  var SIDE_RGB = [[74, 125, 255], [255, 106, 31]];
+  function rgbHex(c) { return '#' + c.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  var COL = { bg0: '#000000', bg1: '#141416', grid: '214,209,200', s0: rgbHex(SIDE_RGB[0]), s1: rgbHex(SIDE_RGB[1]), text: '#e4e2de', muted: '#8f9aa3',
     laser: '#ffd34d', turret: '#ffb26b', missile: '#ff7a45', drone: '#7fd6ff', bomb: '#c69bff', neut: '#8fdcff', scram: '#c69bff', jam: '#7cf29a', lock: '#ff5a4f' };
   // Draw outside the opaque render. Alternate the badge corner so opposite
   // teams are discernible even when their projected centers coincide.
@@ -706,12 +711,12 @@
       return;
     }
     g.fillStyle = side ? COL.s1 : COL.s0;
-    g.strokeStyle = '#02111d'; g.lineWidth = 1.5;
+    g.strokeStyle = '#000'; g.lineWidth = 1.5;
     g.beginPath();
     if (side) g.rect(-r, -r, 2*r, 2*r);
     else g.arc(0, 0, r + 0.5, 0, Math.PI * 2);
     g.fill(); g.stroke();
-    g.fillStyle = '#02111d'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '900 ' + Math.round(r * 1.5) + 'px system-ui, sans-serif';
     g.fillText(side ? 'B' : 'A', 0, 0);
     g.restore();
@@ -722,14 +727,13 @@
     var r = Math.max(2, Math.min(4, size / 9)), dir = side ? 1 : -1;
     g.save();
     g.translate(dir * size * 0.36, -size * 0.36);
-    g.fillStyle = side ? COL.s1 : COL.s0; g.strokeStyle = '#02111d'; g.lineWidth = 1;
+    g.fillStyle = side ? COL.s1 : COL.s0; g.strokeStyle = '#000'; g.lineWidth = 1;
     g.beginPath();
     if (side) g.rect(-r, -r, 2 * r, 2 * r);
     else g.arc(0, 0, r + 0.4, 0, Math.PI * 2);
     g.fill(); g.stroke();
     g.restore();
   }
-  var SIDE_RGB = [[56, 237, 255], [255, 179, 56]];
   var IMPACT = { laser:.05, turret:.67, missile:.88, drone:.56, bomb:.55 };
   var LIFE = { laser: 520, turret: 560, missile: 1280, drone: 2050, bomb: 650 };
   var RINGS = [1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
@@ -1097,7 +1101,7 @@
       g.restore();
     }
     // the hulls, one draw a type; under each live one a glow on the ground in its side's colour
-    var TINT = [[0.32, 0.93, 1.0], [1.0, 0.7, 0.22]];
+    var TINT = SIDE_RGB.map(function (c) { return c.map(function (v) { return v / 255; }); });
     function drawHulls() {
       var byType = new Map(), count = new Map();
       sc.actors.forEach(function (x) { if (x._3d && x._b && slots.get(x._w)) count.set(x.ship, (count.get(x.ship) || 0) + 1); });
@@ -1109,8 +1113,8 @@
         var dead = !alive(x), side = x.side === 1 ? 1 : 0, n = fieldNose(x), b = byType.get(x.ship), o = b.i * 12, tint = TINT[side];
         b.a.set([x._b[0], x._b[1], x._b[2], x.f.u.s * 0.5 * weight(x), n[0], n[1], n[2], 0, tint[0], tint[1], tint[2], dead ? 1 : 0], o);
         b.i++;
-        if (!dead) {
-          g.fillStyle = 'rgba(' + SIDE_RGB[side].join(',') + ',0.22)';
+        if (!dead) {   // a soft dark shadow under the hull, no colour on the floor
+          g.fillStyle = 'rgba(0,0,0,0.5)';
           g.beginPath(); g.ellipse(q.x, q.y + q.d * 0.32, q.d * 0.45, q.d * 0.14, 0, 0, Math.PI * 2); g.fill();
         }
       });
@@ -1149,16 +1153,7 @@
         if (fieldPath([[v, Y, -Z], [v, Y, Z]])) g.stroke();
         g.setLineDash([]);
       }
-      field.units.forEach(function (u) {
-        var sg = u.side ? 1 : -1, k = unitAdv(u, now), cx = u.c[0] - sg * u.adv * k, y = u.c[1] - 0.65 * u.s;
-        var hx = u.dep / 2 + 0.35 * u.s, hz = u.w / 2 + 0.3 * u.s, live = u.members.some(flying);
-        if (!live && !u.members.some(function (x) { return x._b; })) return;   // not on grid yet, or warped off
-        if (!fieldPath([[cx - hx, y, u.c[2] - hz], [cx + hx, y, u.c[2] - hz], [cx + hx, y, u.c[2] + hz], [cx - hx, y, u.c[2] + hz]])) return;
-        g.closePath();
-        var rgb = live ? SIDE_RGB[u.side] : [110, 116, 124];
-        g.fillStyle = 'rgba(' + rgb.join(',') + ',0.09)'; g.fill();
-        g.strokeStyle = 'rgba(' + rgb.join(',') + ',0.42)'; g.stroke();
-      });
+      // no tile under each unit: only the ships carry their side's colour (owner, 4.4.0)
       g.restore();
     }
     // a banner over each unit: CCP's picture and the name of each ship type in it, with how many of a type still
@@ -1520,7 +1515,7 @@
     // the costliest losses stand out a little: up to 12% bigger from 300M ISK to 30B
     function weight(x) { return x.isk > 3e8 ? 1 + 0.12 * Math.min(1, Math.log(x.isk / 3e8) / Math.log(100)) : 1; }
     var tmp = doc.createElement('canvas'), tg = tmp.getContext('2d');
-    /* one cell of a ship's sprite sheet: lightly tinted in its side's colour with a glow of it around the hull,
+    /* one cell of a ship's sprite sheet: washed in its side's colour with a glow of it around the hull,
        or dark grey once it is a wreck */
     function drawSheet(it, cell, q, D, ang, side, dead) {
       var S = it.ix.size;
@@ -1529,7 +1524,7 @@
       tg.clearRect(0, 0, S, S);
       tg.drawImage(it.img, cell.col * S, cell.row * S, S, S, 0, 0, S, S);
       tg.globalCompositeOperation = 'source-atop';
-      tg.fillStyle = dead ? 'rgba(44,47,52,0.74)' : 'rgba(' + SIDE_RGB[side].join(',') + ',0.07)';
+      tg.fillStyle = dead ? 'rgba(44,47,52,0.74)' : 'rgba(' + SIDE_RGB[side].join(',') + ',0.24)';
       tg.fillRect(0, 0, S, S);
       g.save();
       g.translate(q.x, q.y); g.rotate(ang);
@@ -1580,9 +1575,9 @@
         g.translate(q.x, q.y);
         if (teams) {
           // on the battlefield the render's black square drops away (screen blend) so a unit reads as ships,
-          // not a stack of cards; a glow in the side's colour sits under each hull, a wreck goes grey
+          // not a stack of cards; a soft dark shadow sits under each hull (no colour on the floor), a wreck goes grey
           if (!dead) {
-            g.fillStyle = 'rgba(' + SIDE_RGB[side].join(',') + ',0.26)';
+            g.fillStyle = 'rgba(0,0,0,0.5)';
             g.beginPath(); g.ellipse(0, d * 0.3, d * 0.42, d * 0.13, 0, 0, Math.PI * 2); g.fill();
           }
           var fs = (classic && images[x.ship]) || fieldSheets[x.ship];
@@ -2137,5 +2132,5 @@
     return { close: close };
   }
 
-  return { spreadOut: spreadOut, typesOf: typesOf, camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
+  return { SIDE: [COL.s0, COL.s1], spreadOut: spreadOut, typesOf: typesOf, camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });

@@ -216,7 +216,7 @@ test('teams keep separate corners and shapes on renders, fallback dots and dimme
     const fallback = size === 22;
     D.teamFrame(g,side,size,fallback,dead,size===12);
     assert.ok(calls.some(c=>c[0]===(fallback?'arc':'rect')));
-    assert.equal(g.strokeStyle,side?'#ffb338':'#38edff');
+    assert.equal(g.strokeStyle,D.SIDE[side]);
     assert.ok(g.lineWidth>=2);
     assert.equal(g.globalAlpha,dead ? 0.56 : 1);
     assert.equal(g.shadowBlur,dead || size === 12 ? 0 : 7);
@@ -431,7 +431,7 @@ test('a ship badge shows its alliance logo in the side\'s circle or square, the 
     assert.ok(calls.some((c) => c[0] === 'drawImage' && c[1] === logo), 'the logo is drawn');
     assert.ok(calls.some((c) => c[0] === 'clip'), 'inside the badge shape');
     assert.ok(calls.some((c) => c[0] === (side ? 'rect' : 'arc')), 'A round, B square');
-    assert.ok(calls.some((c) => c[0] === 'stroke=' && c[1] === (side ? '#ffb338' : '#38edff')), 'ringed in its side colour');
+    assert.ok(calls.some((c) => c[0] === 'stroke=' && c[1] === D.SIDE[side]), 'ringed in its side colour');
     assert.ok(!calls.some((c) => c[0] === 'fillText'), 'no letter over the logo');
   }
   const src = require('./helpers').read('app/pvp3d.js');
@@ -477,4 +477,18 @@ test('the battlefield turns and zooms under the mouse and stays the battlefield;
   assert.match(src, /var c = teams \? camRot\(fcam, s\.d\) : rot\(s\.d\);/, 'the stars turn with the battlefield');
   assert.doesNotMatch(src, /#1e354b|#cfe6ff/, 'no blue sky');
   assert.strictEqual(require('../app/i18n.js')['r3.view'].length, 7, 'the reset label in seven languages');
+});
+
+test('side colours live in one place and only the ships carry them, not the floor', () => {
+  const read = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', 'app', f), 'utf8');
+  const css = read('map.css'), src = read('pvp3d.js');
+  const vars = css.match(/\.r3 \{ --r3-s0: (#[0-9a-f]{6}); --r3-s1: (#[0-9a-f]{6});/);
+  assert.ok(vars, 'map.css sets --r3-s0 and --r3-s1 on .r3');
+  assert.deepEqual([vars[1], vars[2]], D.SIDE, 'map.css matches SIDE_RGB');
+  assert.ok(!/#38edff|#ffb338|#02111d/i.test(src + css), 'the old sky-blue and yellow are gone');
+  assert.ok(!/r3[^{]*\{[^}]*(#38edff|#ffb338)/i.test(css));
+  // no tile under a unit and no coloured glow under a hull: a dark shadow instead
+  assert.ok(!/SIDE_RGB\[u\.side\]/.test(src), 'no unit tile in its side colour');
+  assert.equal((src.match(/g\.fillStyle = 'rgba\(0,0,0,0\.5\)';\s*g\.beginPath\(\); g\.ellipse/g) || []).length, 2, 'hull and render shadows are neutral');
+  assert.match(src, /var TINT = SIDE_RGB\.map/);
 });

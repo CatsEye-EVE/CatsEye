@@ -2854,7 +2854,8 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .rp-3d-btn { border-color: #2fd3b0; color: #2fd3b0; }
 .rp-3d-btn[disabled] { opacity: .6; cursor: progress; }
 .rp-3d-err { margin: 4px 0 0; }
-.r3 { position: fixed; inset: 0; z-index: 210; background: #000; color: #e4e2de; overflow: hidden; font-size: 13px; }
+/* side colours: keep in step with SIDE_RGB in app/pvp3d.js */
+.r3 { --r3-s0: #4a7dff; --r3-s1: #ff6a1f; position: fixed; inset: 0; z-index: 210; background: #000; color: #e4e2de; overflow: hidden; font-size: 13px; }
 .r3-c { position: absolute; inset: 0; display: block; cursor: grab; touch-action: none; }
 .r3-c:active { cursor: grabbing; }
 .r3-under { pointer-events: none; }
@@ -2862,15 +2863,15 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .r3-head { position: absolute; left: 24px; top: 18px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; text-shadow: 0 1px 6px #000; }
 .r3-kick { font-size: 11px; letter-spacing: .24em; color: #a9a398; font-weight: 600; }
 .r3-kick .tab-alpha { display: inline-block; margin-left: 6px; letter-spacing: .08em; vertical-align: 1px; }
-.r3-resume { position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); padding: 10px 22px; border: 1px solid rgba(232,227,218,.55); border-radius: 999px; background: rgba(10,10,12,.88); color: #f1ede6; font: 700 15px system-ui, sans-serif; cursor: pointer; box-shadow: 0 0 18px rgba(47,211,176,.35); }
+.r3-resume { position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); padding: 10px 22px; border: 1px solid rgba(232,227,218,.55); border-radius: 999px; background: rgba(10,10,12,.88); color: #f1ede6; font: 700 15px system-ui, sans-serif; cursor: pointer; box-shadow: 0 0 18px rgba(232,227,218,.18); }
 .r3-resume:hover, .r3-resume:focus-visible { background: #e8e3da; color: #0b0b0c; }
 .r3-resume[hidden] { display: none; }
 .r3-where { font-size: 28px; line-height: 1.15; font-weight: 700; color: #fff; }
 .r3-when { font-size: 12px; color: #8f9aa3; }
 .r3-side { position: absolute; right: 18px; top: 18px; width: min(300px, 40vw); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .r3-score { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; text-align: right; }
-.r3-score .s0, .r3-feed .s0 { color: #38edff; }
-.r3-score .s1, .r3-feed .s1 { color: #ffb338; }
+.r3-score .s0, .r3-feed .s0 { color: var(--r3-s0); }
+.r3-score .s1, .r3-feed .s1 { color: var(--r3-s1); }
 .r3-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; text-align: right; }
 .r3-feed li { background: rgba(12,12,14,.72); padding: 2px 8px; border-right: 2px solid currentColor; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .r3-tip { position: absolute; max-width: 260px; background: rgba(10,10,12,.94); border: 1px solid rgba(232,227,218,.32); padding: 6px 8px; font-size: 12px; pointer-events: none; white-space: pre-line; }
@@ -2887,15 +2888,15 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .r3-note { margin: 0; font-size: 11px; color: #8f9aa3; }
 .r3-note i { display: inline-block; width: 10px; height: 3px; margin: 0 4px 2px 6px; vertical-align: middle; }
 .r3-vs { font-size: 15px; font-weight: 700; letter-spacing: .04em; }
-.r3-vs .s0, .r3-intro .s0 { color: #38edff; }
-.r3-vs .s1, .r3-intro .s1 { color: #ffb338; }
+.r3-vs .s0, .r3-intro .s0 { color: var(--r3-s0); }
+.r3-vs .s1, .r3-intro .s1 { color: var(--r3-s1); }
 .r3-vs i, .r3-intro i { font-style: normal; color: #8f9aa3; font-weight: 400; margin: 0 .3em; }
 .r3-intro { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; pointer-events: none; text-shadow: 0 2px 14px #000; animation: r3-intro 3.6s ease forwards; }
 .r3-intro b { font-size: clamp(28px, 5vw, 56px); line-height: 1.1; color: #fff; letter-spacing: .02em; }
 .r3-intro > span:last-child { color: #8f9aa3; font-size: 13px; }
 @keyframes r3-intro { 0% { opacity: 0; transform: translate(-50%, -46%); } 15%, 70% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -54%); visibility: hidden; } }
-.r3-card { position: absolute; left: 20px; bottom: 132px; display: flex; gap: 12px; align-items: center; max-width: min(420px, 80vw); padding: 10px 14px 10px 10px; background: rgba(12,12,14,.84); border-left: 3px solid #38edff; pointer-events: none; animation: r3-card .35s ease; }
-.r3-card.s1 { border-left-color: #ffb338; }
+.r3-card { position: absolute; left: 20px; bottom: 132px; display: flex; gap: 12px; align-items: center; max-width: min(420px, 80vw); padding: 10px 14px 10px 10px; background: rgba(12,12,14,.84); border-left: 3px solid var(--r3-s0); pointer-events: none; animation: r3-card .35s ease; }
+.r3-card.s1 { border-left-color: var(--r3-s1); }
 .r3-card img { width: 96px; height: 96px; object-fit: cover; background: #111; }
 .r3-card div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; color: #c9cfd4; }
 .r3-card b { font-size: 20px; color: #fff; line-height: 1.15; }
@@ -3019,11 +3020,11 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
   .bar .brand-sub { display: none; }
 }
 
-.r3-team { display: inline-block; min-width: 1.35em; line-height: 1.35; text-align: center; font-weight: 900; color: #02111d; background: #38edff; border-radius: 50%; }
-.s1 .r3-team { background: #ffb338; border-radius: 1px; }
+.r3-team { display: inline-block; min-width: 1.35em; line-height: 1.35; text-align: center; font-weight: 900; color: #000; background: var(--r3-s0); border-radius: 50%; }
+.s1 .r3-team { background: var(--r3-s1); border-radius: 1px; }
 /* a side's alliance or corporation logo in place of the letter: a circle (A) or a square (B) in its colour */
-.r3-logo { display: inline-block; width: 1.5em; height: 1.5em; vertical-align: -.4em; box-sizing: border-box; border: 1.5px solid #38edff; border-radius: 50%; background: #000; object-fit: cover; }
-.s1 .r3-logo { border-color: #ffb338; border-radius: 2px; }
+.r3-logo { display: inline-block; width: 1.5em; height: 1.5em; vertical-align: -.4em; box-sizing: border-box; border: 1.5px solid var(--r3-s0); border-radius: 50%; background: #000; object-fit: cover; }
+.s1 .r3-logo { border-color: var(--r3-s1); border-radius: 2px; }
 
 #nxBox { margin: 10px 0; overflow-wrap: anywhere; }
 #nxBox summary { color: var(--amber); cursor: pointer; padding: 6px 0; }
