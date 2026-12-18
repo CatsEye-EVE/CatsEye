@@ -304,14 +304,21 @@ test('units close in once their ships fight, wrecks stay where they died, late s
 });
 test('the battlefield view: its own camera, hulls without their black squares, unit banners', () => {
   const src = require('./helpers').read('app/pvp3d.js');
-  assert.match(src, /function proj\(p\) \{ return teams \? slots\.get\(p\) : projC\(toCam\(p\)\); \}/);
+  assert.match(src, /function proj\(p\) \{ return teams \? slots\.get\(p\) : spot\.get\(p\) \|\| projC\(toCam\(p\)\); \}/);
   assert.match(src, /var q = x\._b && fproj\(x\._b\)/);
   assert.match(src, /g\.globalCompositeOperation = 'screen'/);
-  assert.match(src, /a\.t\('rp\.hc\.' \+ u\.band\) \+ ' · ' \+ a\.t\('rp\.hc\.n', n\)/);
+  // banners name the ship types with CCP's picture of each, not the hull class
+  // a unit banner names its ships: "Ferox ×3" while all fly, "Ferox 1/3" once two are down
+  // counted against the ships of that type that have shown up so far, so one not there yet is not taken for lost
+  assert.match(src, /var c = fl\.by\[t\[0\]\] \|\| 0, m = fl\.seen\[t\[0\]\];/);
+  assert.match(src, /var tail = m < 2 \? '' : c === m \? ' ×' \+ c : ' ' \+ c \+ '\/' \+ m;/);
+  assert.match(src, /text: typeName\(t\[0\], u\) \+ tail/);
+  assert.match(src, /pic = renders\.images\.get\(r\.id\)/);
+  assert.doesNotMatch(src, /a\.t\('rp\.hc\.' \+ u\.band\)/);
   assert.match(src, /teamPip\(g, item\.x\.side === 1 \? 1 : 0/);
   // CCP's hull models (the site's sprite sheets) on the battlefield, most common types first, CCP's render otherwise
   assert.match(src, /loadSheets\(Object\.keys\(fieldCount\)[\s\S]{0,200}fieldSheets,[\s\S]{0,80}, 12\);/);
-  assert.match(src, /var fs = fieldSheets\[x\.ship\];\n\s*if \(fs && fs\.ok && x\._b\) \{/);
+  assert.match(src, /var fs = \(classic && images\[x\.ship\]\) \|\| fieldSheets\[x\.ship\];\n\s*if \(fs && fs\.ok && x\._b\) \{/);
   assert.match(src, /drawSheet\(fs, cell, \{ x: 0, y: 0 \}/);
   assert.match(src, /releaseSheets\(fieldSheets\)/);
   assert.doesNotMatch(src, /r3\.estimated'\) \+ ' →'/, 'no range axis over the field');
@@ -364,7 +371,7 @@ test('the WebGL layer draws through the same camera as the 2D layers, and steps 
   }
   assert.strictEqual(D.hullLayer({ getContext: () => null, addEventListener() {} }), null);
   const src = require('./helpers').read('app/pvp3d.js');
-  assert.match(src, /var three = teams && hl && hl\.size\(\) > 0;/, 'the 3D layer only on the battlefield, once a hull has come');
+  assert.match(src, /var three = teams && !classic && hl && hl\.size\(\) > 0;/, 'the 3D layer only on the battlefield, once a hull has come, unless classic images are on');
   assert.match(src, /if \(teams && x\._3d\) \{ q\.badgeSize = q\.d;/, 'a hull drawn in 3D is not drawn again as a picture');
   assert.match(src, /sheetBase\(\) \+ '3d\/'/);
   assert.match(src, /hullStop\.abort\(\)/);
@@ -381,4 +388,93 @@ test('the hull meshes go on the site from the Actions cache and are never commit
   assert.doesNotMatch(ships + pages, /git (add|commit|push)/);
   const tracked = require('child_process').execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' });
   assert.doesNotMatch(tracked, /\.hull$/m, 'no hull file in the repository');
+});
+
+// 4.4.0: ship names on the battlefield, logos, the battlefield turns, spread-out ships in the spatial view
+test('a unit flies one ship type where there are a few of it; the odd ones of a class share a unit', () => {
+  const BRK = { 17715: 'cruiser', 11987: 'cruiser', 11993: 'cruiser', 12003: 'cruiser', 17738: 'battleship' };
+  const pilots = [];
+  let c = 900;
+  const add = (side, ship, n) => { for (let i = 0; i < n; i++) pilots.push({ c: c++, side, ship }); };
+  add(0, 17715, 18); add(0, 11987, 3); add(0, 11993, 1); add(0, 12003, 2); add(1, 17738, 4);
+  const sc = D.scene({ start: 0, end: 600000, anchors: [], kms: [], pilots });
+  const fd = D.formation(sc, (id) => BRK[id] || '');
+  assert.strictEqual(fd.units.reduce((n, u) => n + u.members.length, 0), sc.actors.length);
+  const mine = (ship) => fd.units.filter((u) => u.members.some((x) => x.ship === ship));
+  assert.ok(mine(17715).length === 2 && mine(17715).every((u) => u.types.length === 1 && u.members.length <= 14), '18 of a type: two units of it alone');
+  assert.ok(mine(11987).length === 1 && mine(11987)[0].types.length === 1, 'three of a type: a unit of its own');
+  const odd = mine(11993)[0];
+  assert.strictEqual(odd, mine(12003)[0], 'one and two of a type share a unit');
+  assert.deepStrictEqual(odd.types, [[12003, 2], [11993, 1]], 'most first');
+  assert.deepStrictEqual(D.typesOf([{ ship: 5 }, { ship: 7 }, { ship: 7 }, { ship: 0 }]), [[7, 2], [0, 1], [5, 1]]);
+});
+
+test('pilots carry their alliance, else their corporation, from the killmails', () => {
+  const a = [{ c: 21, co: 98000001, al: 99000001, ship: 17715 }, { c: 22, co: 98000002, ship: 17738 }];
+  const k = km(7, 30000, 1, 23, 587, null, a);
+  k.v.co = 98000003; k.v.al = 99000003;
+  const sc = D.scene({ start: 0, end: 60000, anchors: [], kms: [k],
+    pilots: [{ c: 21, side: 0, ship: 17715 }, { c: 22, side: 0, ship: 17738 }, { c: 24, side: 0, ship: 17738 }] });
+  const by = (c) => sc.actors.find((x) => x.c === c);
+  assert.deepStrictEqual([by(21).al, by(21).co], [99000001, 0]);
+  assert.deepStrictEqual([by(22).al, by(22).co], [0, 98000002]);
+  assert.deepStrictEqual([by(23).al, by(23).co], [99000003, 0], 'the victim');
+  assert.deepStrictEqual([by(24).al, by(24).co], [0, 0], 'a pilot on no killmail keeps the letter');
+});
+
+test('a ship badge shows its alliance logo in the side\'s circle or square, the letter until the logo comes', () => {
+  for (const side of [0, 1]) {
+    const calls = [];
+    const g = new Proxy({}, { get(obj, k) { return k in obj ? obj[k] : (...args) => calls.push([k, ...args]); }, set(obj, k, v) { obj[k] = v; if (k === 'strokeStyle') calls.push(['stroke=', v]); return true; } });
+    const logo = { naturalWidth: 64 };
+    D.teamBadge(g, side, 40, false, logo);
+    assert.ok(calls.some((c) => c[0] === 'drawImage' && c[1] === logo), 'the logo is drawn');
+    assert.ok(calls.some((c) => c[0] === 'clip'), 'inside the badge shape');
+    assert.ok(calls.some((c) => c[0] === (side ? 'rect' : 'arc')), 'A round, B square');
+    assert.ok(calls.some((c) => c[0] === 'stroke=' && c[1] === (side ? '#ffb338' : '#38edff')), 'ringed in its side colour');
+    assert.ok(!calls.some((c) => c[0] === 'fillText'), 'no letter over the logo');
+  }
+  const src = require('./helpers').read('app/pvp3d.js');
+  assert.match(src, /teamBadge\(g, item\.x\.side === 1 \? 1 : 0, q\.badgeSize, !alive\(item\.x\), logoOf\(item\.x\)\)/);
+  assert.match(src, /a\.loadImage\(k \+ '\/logo\?size=64', null, logoStop && logoStop\.signal\)/);
+  assert.match(src, /sideLogo\[sd\] = im\.src;/, 'the title and score swap A / B for the side\'s logo');
+  assert.match(src, /if \(logoStop\) logoStop\.abort\(\);/);
+  assert.match(require('./helpers').read('app/map.js'), /groups: \[0, 1\]\.map\(function \(k\) \{ return r\.sides\[k\]\.groups\[0\] \|\| null; \}\)/);
+});
+
+test('ships drawn on one another spread out: A left of the middle, B right, a locked ship stays put', () => {
+  const pt = (x, y, side, key, keep) => ({ x, y, s: 30, side, key, keep: !!keep });
+  const lone = D.spreadOut([pt(0, 0, 0, 'a'), pt(200, 0, 1, 'b')]);
+  assert.deepStrictEqual(lone, [null, null], 'pictures apart stay where they are');
+  const items = [pt(100, 100, 0, 'a1'), pt(101, 99, 1, 'b1'), pt(99, 101, 0, 'a2'), pt(100, 102, 1, 'b2'), pt(102, 100, 0, 'a3')];
+  const out = D.spreadOut(items), at = items.map((p, i) => [p.x + out[i][0], p.y + out[i][1]]);
+  items.forEach((p, i) => assert.ok(p.side ? at[i][0] > 100 : at[i][0] < 100, p.key + ' on its side'));
+  for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) assert.ok(Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) >= 30, 'no picture covers another');
+  assert.deepStrictEqual(D.spreadOut(items.slice().reverse()).reverse(), out, 'the same ships give the same picture');
+  // two crowds near each other: spread, they would land on one another, so they become one picture
+  const crowd = [];
+  for (let i = 0; i < 9; i++) crowd.push(pt(100 + (i % 3), 100 + i, i % 2, 'l' + i), pt(175 + (i % 3), 100 + i, i % 2, 'r' + i));
+  const co = D.spreadOut(crowd), cat = crowd.map((p, i) => [p.x + co[i][0], p.y + co[i][1], co[i][2]]);
+  for (let i = 0; i < cat.length; i++) for (let j = i + 1; j < cat.length; j++) {
+    assert.ok(Math.max(Math.abs(cat[i][0] - cat[j][0]), Math.abs(cat[i][1] - cat[j][1])) >= 0.8 * 30, 'crowds do not land on each other ' + i + '/' + j);
+  }
+  assert.ok(co.every((d) => d[2] <= 30), 'a spread picture is never drawn bigger');
+  const locked = items.map((p, i) => i === 1 ? Object.assign({}, p, { keep: true }) : p), o2 = D.spreadOut(locked);
+  assert.deepStrictEqual(o2[1], [0, 0], 'the locked ship stays');
+  assert.ok(o2.every((d, i) => i === 1 || d[0] !== 0 || d[1] !== 0));
+});
+
+test('the battlefield turns and zooms under the mouse and stays the battlefield; classic images stay in the view', () => {
+  const src = require('./helpers').read('app/pvp3d.js');
+  assert.match(src, /if \(moved > 3 && teams\) fieldTurn\(dx, dy\);\n\s*else if \(moved > 3\) \{\n\s*hand\(\);/);
+  assert.match(src, /if \(teams\) \{ fieldZoom\(e\.deltaY > 0 \? 1\.1 : 0\.9\); return; \}/);
+  assert.match(src, /fcam\.yaw = fcam\.yaw0 \+ fcam\.uyaw \+/);
+  assert.match(src, /fcam\.pitch = Math\.max\(PITCH\[0\], Math\.min\(PITCH\[1\], fcam\.pitch0 \+ fcam\.upitch\)\);/);
+  assert.match(src, /data-k="view" hidden/);
+  assert.match(src, /if \(b\.dataset\.k === 'view'\) \{ fieldReset\(\); return; \}/);
+  assert.match(src, /if \(b\.dataset\.k === 'cam' \|\| b\.dataset\.k === 'top'\) \{/, 'classic images no longer leave the battlefield');
+  assert.match(src, /x\._3d = !classic && !!\(hl && hl\.has\(x\.ship\)\);/);
+  assert.match(src, /var c = teams \? camRot\(fcam, s\.d\) : rot\(s\.d\);/, 'the stars turn with the battlefield');
+  assert.doesNotMatch(src, /#1e354b|#cfe6ff/, 'no blue sky');
+  assert.strictEqual(require('../app/i18n.js')['r3.view'].length, 7, 'the reset label in seven languages');
 });

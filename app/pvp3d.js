@@ -42,7 +42,7 @@
        wname(type id) -> weapon name (optional: what each killmail attacker shot with),
        pilots: [{c, side, ship, shipName}] (the report's ship tiles), anchors: [{id, name, pos: [metres]}],
        fire: [{t, from: character id, to: character id, w: weapon name, hit}] (game log lines)}
-     -> {anchor, actors: [{key, c, side, ship, shipName, real, at (km, real), p (km, drawn), dies, km, isk}],
+     -> {anchor, actors: [{key, c, side, ship, shipName, al, co (its alliance, else corporation), real, at (km, real), p (km, drawn), dies, km, isk}],
          kills: [{t, actor, km (distance from the anchor), pod}], shots: [{t, from, to, kind, n}], t0, t1, R, staged} */
   function scene(inp) {
     var kms = (inp.kms || []).filter(function (k) { return k && k.v; }).slice().sort(function (a, b) { return a.t - b.t || a.id - b.id; });
@@ -57,7 +57,14 @@
     var origin = anchor ? anchor.pos : mid || [0, 0, 0];
     var km = function (pos) { var r = mul(sub(pos, origin), 0.001); return [r[0], r[1], -r[2]]; };   // EVE's z points away; flip so the picture isn't mirrored
     var actors = [], byC = {}, kills = [];
-    function actor(o) { actors.push(o); (byC[o.c] = byC[o.c] || []).push(o); return o; }
+    // each pilot's alliance (else corporation) from the killmails, for its logo: {c: {al, co}}
+    var org = {};
+    kms.forEach(function (k) { [k.v].concat(k.a || []).forEach(function (p) { if (p && p.c && (p.al || p.co) && !org[p.c]) org[p.c] = { al: p.al || 0, co: p.co || 0 }; }); });
+    function actor(o) {
+      var g = (o.al || o.co) ? o : org[o.c];
+      o.al = g ? g.al || 0 : 0; o.co = g && !o.al ? g.co || 0 : 0;
+      actors.push(o); (byC[o.c] = byC[o.c] || []).push(o); return o;
+    }
     kms.forEach(function (k) {
       var pod = PODS.indexOf(k.v.ship) >= 0;
       var at = k.v.pos ? km(k.v.pos) : null;
@@ -67,12 +74,12 @@
         kills.push({ t: k.t, actor: x, at: at, km: at ? len(at) : null, pod: true, id: k.id, c: k.v.c, ship: k.v.ship, isk: k.isk, drop: k.drop || 0, s: k.s });
         return;
       }
-      x = actor({ key: 'k' + k.id, c: k.v.c, side: k.s, ship: k.v.ship, real: !!at, at: at, dies: k.t, km: k.id, isk: k.isk });
+      x = actor({ key: 'k' + k.id, c: k.v.c, side: k.s, ship: k.v.ship, real: !!at, at: at, dies: k.t, km: k.id, isk: k.isk, al: k.v.al || 0, co: k.v.co || 0 });
       kills.push({ t: k.t, actor: x, at: at, km: at ? len(at) : null, pod: false, id: k.id, c: k.v.c, ship: k.v.ship, isk: k.isk, drop: k.drop || 0, s: k.s, by: (k.a || []).map(function (y) { return y.c; }).filter(Boolean) });
     });
     (inp.pilots || []).forEach(function (p) {
       if (!p || !p.c || byC[p.c]) return;
-      actor({ key: 'p' + p.c, c: p.c, side: p.side, ship: p.ship || 0, shipName: p.shipName || '', real: false, at: null, dies: 0 });
+      actor({ key: 'p' + p.c, c: p.c, side: p.side, ship: p.ship || 0, shipName: p.shipName || '', real: false, at: null, dies: 0, al: p.al || 0, co: p.co || 0 });
     });
     // where each side was: the middle of its own wrecks; a side with none faces the other one
     var cen = [0, 1].map(function (s) {
@@ -302,17 +309,23 @@
     return 0;
   }
 
-  /* the A ↔ B battlefield: each side's ships packed into small units by hull class, the units in lines the
-     way a field army stands (brawlers in front, long range behind them, ships that never fired (logistics,
-     links) behind those, capitals at the back, frigates and destroyers on the wings), A on the left, B on the
-     right. Units close in once their ships start fighting. A picture of the fight, not where anyone was:
+  /* the A ↔ B battlefield: each side's ships packed into small units of one hull class (and one ship type where
+     there are a few of it), the units in lines the way a field army stands (brawlers in front, long range behind
+     them, ships that never fired (logistics, links) behind those, capitals at the back, frigates and destroyers on
+     the wings), A on the left, B on the right. Units close in once their ships start fighting. A picture of the fight, not where anyone was:
      the spatial view keeps the killmail positions. x: across (A < 0 < B), y: up, z: along the line. */
   var FIELD_BANDS = ['titan', 'supercarrier', 'carrier', 'dreadnought', 'forceauxiliary', 'freighter', 'battleship', 'battlecruiser', 'cruiser', 'destroyer', 'frigate', 'industrialcommand', 'industrial', 'mining', 'capsule', 'other'];
   var FIELD_OF_HULL = { frig: 'frigate', dest: 'destroyer', cruiser: 'cruiser', bc: 'battlecruiser', bs: 'battleship', indy: 'industrial', cap: 'dreadnought', super: 'supercarrier', titan: 'titan', pod: 'capsule' };
   // the room one ship takes in its unit, in field units (a frigate is 1)
   var FIELD_GAP = { frigate: 1, destroyer: 1.15, cruiser: 1.35, battlecruiser: 1.55, battleship: 1.8, industrialcommand: 2, industrial: 1.5, mining: 1.5, freighter: 2.6,
     dreadnought: 2.6, carrier: 2.6, forceauxiliary: 2.6, supercarrier: 3.1, titan: 3.6, capsule: .7, other: 1.2 };
-  var FIELD_FRONT = 5.5, FIELD_UNIT = 14, FIELD_LINE = 40;
+  var FIELD_FRONT = 5.5, FIELD_UNIT = 14, FIELD_LINE = 40, FIELD_TYPE = 3;
+  // the ship types in a unit, most first: [[type id, ships]]
+  function typesOf(members) {
+    var n = {}, order = [];
+    members.forEach(function (x) { var k = x.ship || 0; if (!n[k]) order.push(k); n[k] = (n[k] || 0) + 1; });
+    return order.map(function (k) { return [k, n[k]]; }).sort(function (l, r) { return r[1] - l[1] || l[0] - r[0]; });
+  }
   /* ranks: 0 front line, 1 long range, 2 support, 3 capitals, 4 rear; wings ride beside the main line */
   function fieldRank(band, x) {
     if (band === 'frigate' || band === 'destroyer') return 'wing';
@@ -337,13 +350,25 @@
       var gr = groups[key], list = gr.list.sort(function (l, r) {
         return (l.estimate || 25) - (r.estimate || 25) || String(l.role || '').localeCompare(String(r.role || '')) || (l.ship || 0) - (r.ship || 0) || (l.c || 0) - (r.c || 0);
       });
-      var n = Math.ceil(list.length / FIELD_UNIT), size = Math.ceil(list.length / n);
-      for (var i = 0; i < n; i++) {
-        var members = list.slice(i * size, (i + 1) * size), s = FIELD_GAP[gr.band] || 1.2;
-        var files = Math.min(members.length, Math.max(1, Math.ceil(Math.sqrt(members.length * wide)))), ranks = Math.ceil(members.length / files);
-        units.push({ side: gr.side, rank: gr.rank, band: gr.band, members: members, s: s, files: files, ranks: ranks,
-          w: files * s, dep: Math.max(s, ranks * s * 0.85) });
-      }
+      // a unit flies one ship type, so its banner can name it: FIELD_TYPE or more of a type make their own units,
+      // the odd ones of the class share one
+      var count = {}, own = {}, packs = [], odd = [];
+      list.forEach(function (x) { count[x.ship] = (count[x.ship] || 0) + 1; });
+      list.forEach(function (x) {
+        if (count[x.ship] < FIELD_TYPE) { odd.push(x); return; }
+        if (!own[x.ship]) packs.push(own[x.ship] = []);
+        own[x.ship].push(x);
+      });
+      if (odd.length) packs.push(odd);
+      packs.forEach(function (pack) {
+        var n = Math.ceil(pack.length / FIELD_UNIT), size = Math.ceil(pack.length / n);
+        for (var i = 0; i < n; i++) {
+          var members = pack.slice(i * size, (i + 1) * size), s = FIELD_GAP[gr.band] || 1.2;
+          var files = Math.min(members.length, Math.max(1, Math.ceil(Math.sqrt(members.length * wide)))), ranks = Math.ceil(members.length / files);
+          units.push({ side: gr.side, rank: gr.rank, band: gr.band, members: members, types: typesOf(members), s: s, files: files, ranks: ranks,
+            w: files * s, dep: Math.max(s, ranks * s * 0.85) });
+        }
+      });
     });
     units.sort(function (l, r) { return FIELD_BANDS.indexOf(l.band) - FIELD_BANDS.indexOf(r.band) || l.members[0].c - r.members[0].c; });
     var ext = { x: 1, z: 1, y0: 0, y1: 0 };
@@ -428,6 +453,55 @@
     if (x.tIn && t < x.tIn) { var a = (x.tIn - t) / sc.warp; p[0] += sg * fd.back * a * a * a; }
     if (x.tOut && t > x.tOut) { var b = (t - x.tOut) / sc.warp; p[0] += sg * fd.back * b * b * b; }
     return p;
+  }
+
+  /* ships drawn on top of one another, spread out: items [{x, y (screen), s (picture size), side, key, keep}],
+     cap (largest grid cell, px) -> for each item [dx, dy, size]: the move that puts it in its cluster's grid and
+     the size it takes there, or null when it covers nothing. Square pictures that cover a fifth or more of each
+     other form a cluster; in it A stands left of the middle and B right of it, each side in a small square grid,
+     in a fixed order (key). A kept item (the ship locked or followed) does not move ([0, 0]) and the others
+     gather beside it. */
+  function spreadOut(items, cap) {
+    var n = items.length, up = items.map(function (_, i) { return i; }), out = new Array(n).fill(null);
+    var at = items.map(function (it) { return [it.x, it.y, it.s]; });
+    function top(i) { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }
+    function covers(p, q) { var r = (p[2] + q[2]) * 0.4; return Math.abs(p[0] - q[0]) < r && Math.abs(p[1] - q[1]) < r; }
+    function join() {
+      var more = false;
+      for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) if (top(i) !== top(j) && covers(at[i], at[j])) { up[top(i)] = top(j); more = true; }
+      return more;
+    }
+    function lay(m) {
+      var keep = -1, cx = 0, cy = 0, by = [[], []];
+      m.forEach(function (i) { if (items[i].keep && keep < 0) keep = i; });
+      var size = Math.min(cap || 96, Math.max.apply(null, m.map(function (i) { return i === keep ? 0 : items[i].s; }))), cell = size * 1.1;
+      if (keep >= 0) { cx = items[keep].x; cy = items[keep].y; out[keep] = [0, 0]; }
+      else { m.forEach(function (i) { cx += items[i].x; cy += items[i].y; }); cx /= m.length; cy /= m.length; }
+      m.forEach(function (i) { if (i !== keep) by[items[i].side === 1 ? 1 : 0].push(i); });
+      var centred = keep < 0 && !(by[0].length && by[1].length), gap = keep >= 0 ? items[keep].s / 2 + cell * 0.12 : cell * 0.12;
+      [0, 1].forEach(function (sd) {
+        var l = by[sd].sort(function (p, q) { return String(items[p].key) < String(items[q].key) ? -1 : 1; });
+        if (!l.length) return;
+        var cols = Math.ceil(Math.sqrt(l.length)), rows = Math.ceil(l.length / cols);
+        l.forEach(function (i, k) {
+          var col = k % cols, row = Math.floor(k / cols);
+          var X = centred ? cx + (col - (cols - 1) / 2) * cell : cx + (sd ? 1 : -1) * (gap + cell / 2 + col * cell);
+          out[i] = [X - items[i].x, cy + (row - (rows - 1) / 2) * cell - items[i].y, Math.min(items[i].s, size)];
+          at[i] = [X, cy + (row - (rows - 1) / 2) * cell, out[i][2]];
+        });
+      });
+    }
+    join();
+    // a spread group can land on another: the two become one group, laid out again (a few rounds at most)
+    for (var pass = 0; pass < 5; pass++) {
+      var groups = {};
+      out.fill(null);
+      at = items.map(function (it) { return [it.x, it.y, it.s]; });
+      for (var i = 0; i < n; i++) (groups[top(i)] = groups[top(i)] || []).push(i);
+      Object.keys(groups).forEach(function (k) { var m = groups[k]; if (m.length > 1 && m.length <= 160) lay(m); });
+      if (!join()) break;
+    }
+    return out;
   }
 
   /* the battlefield camera: cam {c (centre), dist, yaw, pitch, cy (screen row of the centre)}; camProject draws a
@@ -593,7 +667,7 @@
   }
 
   // ---------------------------------------------------------------- view
-  var COL = { bg0: '#02050a', bg1: '#0a1622', grid: '47,211,176', s0: '#38edff', s1: '#ffb338', text: '#e4e2de', muted: '#8f9aa3',
+  var COL = { bg0: '#000000', bg1: '#141416', grid: '214,209,200', s0: '#38edff', s1: '#ffb338', text: '#e4e2de', muted: '#8f9aa3',
     laser: '#ffd34d', turret: '#ffb26b', missile: '#ff7a45', drone: '#7fd6ff', bomb: '#c69bff', neut: '#8fdcff', scram: '#c69bff', jam: '#7cf29a', lock: '#ff5a4f' };
   // Draw outside the opaque render. Alternate the badge corner so opposite
   // teams are discernible even when their projected centers coincide.
@@ -610,11 +684,27 @@
     g.strokeStyle = hue; g.lineWidth = width; g.stroke();
     g.restore();
   }
-  function teamBadge(g, side, size, dead) {
+  // logo: the pilot's alliance (else corporation) logo when it has come; it sits in the same circle (A) or
+  // square (B), ringed in its side's colour, so the side still reads at a glance
+  function teamBadge(g, side, size, dead, logo) {
     var r = Math.min(9, Math.max(5, size / 5)), dir = side ? 1 : -1;
     g.save();
     g.globalAlpha = dead ? 0.68 : 1;
     g.translate(dir * (size / 2 - 1), -size / 2 - 1);
+    if (logo) {
+      r = Math.min(12, Math.max(7, size / 4.2));
+      g.beginPath();
+      if (side) g.rect(-r, -r, 2 * r, 2 * r);
+      else g.arc(0, 0, r, 0, Math.PI * 2);
+      g.fillStyle = '#050506'; g.fill();
+      g.save(); g.clip();
+      g.drawImage(logo, -r, -r, 2 * r, 2 * r);
+      g.restore();
+      g.strokeStyle = '#000'; g.lineWidth = 3.2; g.stroke();
+      g.strokeStyle = side ? COL.s1 : COL.s0; g.lineWidth = 1.6; g.stroke();
+      g.restore();
+      return;
+    }
     g.fillStyle = side ? COL.s1 : COL.s0;
     g.strokeStyle = '#02111d'; g.lineWidth = 1.5;
     g.beginPath();
@@ -742,7 +832,12 @@
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-label', a.t('r3.title'));
     var speeds = [0.5, 1, 2, 4];
-    var vs = sides[0] || sides[1] ? '<span class="s0"><b class="r3-team">A</b> ' + a.esc(sides[0] || '?') + '</span> <i>vs</i> <span class="s1"><b class="r3-team">B</b> ' + a.esc(sides[1] || '?') + '</span>' : '';
+    // each side's mark: its biggest group's alliance or corporation logo once it has come, A / B until then
+    var sideLogo = ['', ''];
+    function chip(s) {
+      return sideLogo[s] ? '<img class="r3-logo" data-s="' + s + '" alt="" src="' + a.esc(sideLogo[s]) + '">' : '<b class="r3-team" data-s="' + s + '">' + (s ? 'B' : 'A') + '</b>';
+    }
+    var vs = sides[0] || sides[1] ? '<span class="s0">' + chip(0) + ' ' + a.esc(sides[0] || '?') + '</span> <i>vs</i> <span class="s1">' + chip(1) + ' ' + a.esc(sides[1] || '?') + '</span>' : '';
     var when = a.esc(a.clock(o.start) + ' · ' + a.dur(o.secs)) + (sc.anchor ? ' · ' + a.esc(a.t('r3.near', sc.anchor.name)) : '');
     box.innerHTML = '<canvas class="r3-c"></canvas>' +
       '<div class="r3-head"><span class="r3-kick">COMBAT REPLAY · 3D <span class="tab-alpha" title="' + a.esc(a.t('r3.alphaT')) + '">' + a.esc(a.t('r3.alpha')) + '</span></span><b class="r3-where">' + a.esc(o.where || '') + '</b>' +
@@ -764,6 +859,7 @@
       '<button type="button" class="rp-btn" data-k="teams" aria-pressed="true">' + a.esc(a.t('r3.teams')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="cam" aria-pressed="' + (still ? 'false' : 'true') + '">' + a.esc(a.t('r3.cam')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="top" aria-pressed="false">' + a.esc(a.t('r3.top')) + '</button>' +
+      '<button type="button" class="rp-btn" data-k="view" hidden>' + a.esc(a.t('r3.view')) + '</button>' +
       '<button type="button" class="rp-btn" data-k="close">' + a.esc(a.t('rp.close')) + '</button></div>' +
       '<p class="r3-note">' + KINDS.map(function (k) { return '<i style="background:' + COL[k] + '"></i>' + a.esc(a.t('r3.w.' + k)); }).join(' ') +
       ' · ' + a.esc(a.t('r3.inspect')) + ' · ' + a.esc(a.t('r3.ccp')) + '</p></div>';
@@ -776,6 +872,37 @@
     loadSheets(Object.keys(fieldCount).map(Number).sort(function (l, r) { return fieldCount[r] - fieldCount[l] || l - r; }), wake, fieldSheets,
       function () { return !closed; }, 12);
     var renders = loadRenders(sc.actors.concat(sc.kills).map(function (x) { return x.ship; }), a, wake);
+    // alliance and corporation logos from the image server: each side's biggest group for the title, then the
+    // groups of the pilots, most pilots first. One image per group, shared by every ship of it.
+    var logos = new Map(), logoStop = typeof AbortController === 'function' ? new AbortController() : null;
+    function orgPath(x) { return x && x.al ? 'alliances/' + (+x.al) : x && x.co ? 'corporations/' + (+x.co) : ''; }
+    function logoOf(x) { var k = orgPath(x); return k ? logos.get(k) || null : null; }
+    (function () {
+      var n = {}, want = [];
+      (o.groups || []).forEach(function (gr) { var k = orgPath(gr); if (k && !n[k]) { n[k] = 1e9; want.push(k); } });
+      sc.actors.forEach(function (x) { var k = orgPath(x); if (k) { if (!n[k]) want.push(k); n[k] = (n[k] || 0) + 1; } });
+      want = want.sort(function (l, r) { return n[r] - n[l]; }).slice(0, 60);
+      if (!a.loadImage) return;
+      var at = 0;
+      function next() {
+        if (closed || at >= want.length) return;
+        var k = want[at++];
+        a.loadImage(k + '/logo?size=64', null, logoStop && logoStop.signal).then(function (im) {
+          if (closed) return;
+          if (im && im.naturalWidth) {
+            logos.set(k, im);
+            [0, 1].forEach(function (sd) {
+              if (sideLogo[sd] || orgPath((o.groups || [])[sd]) !== k) return;
+              sideLogo[sd] = im.src;
+              [].forEach.call(box.querySelectorAll('.r3-team[data-s="' + sd + '"]'), function (el) { el.outerHTML = chip(sd); });
+            });
+            wake();
+          }
+          next();
+        }, next);
+      }
+      for (var i = 0; i < 4; i++) next();
+    })();
     var cv = box.querySelector('canvas'), g = cv.getContext('2d'), seek = box.querySelector('.r3-seek'), clockEl = box.querySelector('.r3-clock');
     // the battlefield's hulls: CCP's meshes on a WebGL layer between the ground (under) and the shots and labels (cv).
     // Most common types first; a type whose hull does not come stays a CCP render, and no WebGL 2 keeps them all renders.
@@ -798,6 +925,7 @@
     var card = box.querySelector('.r3-card'), big = box.querySelector('.r3-big b');
     var playBtn = box.querySelector('[data-k="play"]'), camBtn = box.querySelector('[data-k="cam"]'), topBtn = box.querySelector('[data-k="top"]'), speedSel = box.querySelector('.r3-speed');
     var foot = box.querySelector('.r3-foot'), bigBox = box.querySelector('.r3-big'), resumeBtn = box.querySelector('[data-k="resume"]');
+    var viewBtn = box.querySelector('[data-k="view"]');
     var W = 0, H = 0, dpr = 1;
     function size() {
       dpr = Math.min(2, win.devicePixelRatio || 1);
@@ -809,7 +937,19 @@
         c.width = Math.round(W * k); c.height = Math.round(H * k);
         c.style.width = W + 'px'; c.style.height = H + 'px';
       });
-      if (foot) { var fb = (foot.offsetHeight || 120) + 12 + 'px'; card.style.bottom = fb; bigBox.style.bottom = fb; resumeBtn.style.bottom = fb; }   // above the caption, however tall the bar wraps
+      footAt = '';
+      overFoot();
+    }
+    // the kill card, the ISK total and the resume button sit above the caption, however tall it and the bar wrap;
+    // on a phone the card goes above the total, as the two do not fit side by side
+    var footAt = '';
+    function overFoot() {
+      if (!foot) return;
+      var fh = (foot.offsetHeight || 120) + 12, key = W + '/' + fh;
+      if (key === footAt) return;
+      footAt = key;
+      bigBox.style.bottom = resumeBtn.style.bottom = fh + 'px';
+      card.style.bottom = (W < 640 ? fh + bigBox.offsetHeight + 8 : fh) + 'px';
     }
     size();
     var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -824,7 +964,7 @@
     var stars = [], sky = null;
     for (var i = 0; i < 420; i++) {
       var u = hash(i + 1) * 2 - 1, th = hash(i * 3 + 7) * Math.PI * 2, rr = Math.sqrt(1 - u * u);
-      stars.push({ d: [rr * Math.cos(th), u, rr * Math.sin(th)], b: 0.2 + hash(i * 5 + 3) * 0.8, s: hash(i * 11 + 1) < 0.07 ? 1.7 : 0.9 });
+      stars.push({ d: [rr * Math.cos(th), u, rr * Math.sin(th)], b: 0.15 + Math.pow(hash(i * 5 + 3), 2) * 0.85, s: hash(i * 11 + 1) < 0.05 ? 1.5 : 0.8, warm: hash(i * 13 + 5) < 0.55 });
     }
     function rot(p) {   // world -> camera (no perspective)
       var x = p[0], y = p[1], z = p[2];
@@ -842,7 +982,9 @@
     // game's, A on the left and B on the right. Positions are a picture; the scene, clock and distances stay real.
     var teams = true, slots = new Map(), teamBtn = box.querySelector('[data-k="teams"]');
     var field = null, layoutKey = '';
-    var fcam = { c: [0, 0, 0], dist: 60, fit: 60, base: [0, 0, 0], yaw: 0.16, yaw0: 0.16, pitch: 0.6, cy: H / 2, top: 0, bottom: H };
+    // turn (drag) and zoom (wheel) stay the viewer's on top of the framing: uyaw, upitch, uzoom
+    var fcam = { c: [0, 0, 0], dist: 60, fit: 60, base: [0, 0, 0], yaw: 0.16, yaw0: 0.16, pitch: 0.6, pitch0: 0.6, cy: H / 2, top: 0, bottom: H,
+      uyaw: 0, upitch: 0, uzoom: 1, moved: false };
     function frot(p) { return camRot(fcam, p); }
     function fproj(p, dist) { return camProject(fcam, W, H, p, dist); }
     function flying(x) { return !!x._b && alive(x); }
@@ -855,7 +997,7 @@
       fcam.bottom = H - (foot.offsetHeight || 120) - 18;
       fcam.cy = (fcam.top + fcam.bottom) / 2;
       fcam.yaw0 = fcam.yaw = W < H ? 0.06 : 0.16;
-      fcam.pitch = W < H ? 0.98 : 0.62;   // a phone looks down more steeply, so the length of the line fills its height
+      fcam.pitch0 = fcam.pitch = W < H ? 0.98 : 0.62;   // a phone looks down more steeply, so the length of the line fills its height
       var pts = [];
       sc.actors.forEach(function (x) {
         if (!x.f) return;
@@ -898,9 +1040,23 @@
       if (!still && x && x._b && alive(x)) { c = lerp(fcam.base, x._b, 0.12); d = fcam.fit * 0.92; }
       var e = dt ? 1 - Math.exp(-dt / 900) : 1;
       fcam.c = lerp(fcam.c, c, e);
-      fcam.dist += (d - fcam.dist) * e;
-      fcam.yaw = fcam.yaw0 + (still ? 0 : 0.04 * Math.sin(wall / 9000));
+      fcam.dist += (d * fcam.uzoom - fcam.dist) * e;
+      fcam.yaw = fcam.yaw0 + fcam.uyaw + (still || fcam.moved ? 0 : 0.04 * Math.sin(wall / 9000));
+      fcam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], fcam.pitch0 + fcam.upitch));
     }
+    var PITCH = [0.08, 1.5];   // from just over the ground to nearly straight down
+    // the viewer turns the battlefield (drag) or zooms it (wheel); it stays the battlefield
+    function fieldTurn(dx, dy) {
+      fcam.uyaw += dx * 0.006;
+      fcam.upitch = Math.max(PITCH[0] - fcam.pitch0, Math.min(PITCH[1] - fcam.pitch0, fcam.upitch + dy * 0.005));
+      fcam.moved = true; viewBtn.hidden = false; wake();
+    }
+    function fieldZoom(f) {
+      var z = Math.max(0.25, Math.min(3, fcam.uzoom * f));
+      fcam.dist *= z / fcam.uzoom; fcam.uzoom = z;
+      fcam.moved = true; viewBtn.hidden = false; wake();
+    }
+    function fieldReset() { fcam.uyaw = fcam.upitch = 0; fcam.uzoom = 1; fcam.moved = false; viewBtn.hidden = true; wake(); }
     function teamLayout(dt, wall) {
       var key = [W, H, foot.offsetHeight].join('/');
       if (layoutKey !== key) { layoutKey = key; fieldFit(); }
@@ -913,7 +1069,7 @@
         q.d = Math.max(6, Math.min(170, q.k * x.f.u.s * 1.05 * weight(x)));
         q.fk = q.k; q.width = q.d * 1.8;
         q.k = q.d / (5 * Math.max(.01, hullSize(x) * weight(x)));   // effects keep their size against the ship
-        x._3d = !!(hl && hl.has(x.ship));
+        x._3d = !classic && !!(hl && hl.has(x.ship));   // classic images: CCP's pictures on the battlefield too
         slots.set(x.p, q);
         slots.set(x._w, q);
       });
@@ -971,10 +1127,18 @@
       for (var i = 1; i < ps.length; i++) g.lineTo(ps[i].x, ps[i].y);
       return true;
     }
-    // the ground: a grid under the armies, the line where they meet, and each unit's footprint in its side's colour
+    // the ground: a faint pool of light under the armies, a grid, the line where they meet, and each unit's
+    // footprint in its side's colour
     function drawField() {
       var X = field.ext.x + 8, Z = field.ext.z + 8, Y = field.ext.y0 - 1.6, step = Math.max(2, Math.round(Math.max(X, Z) / 9));
       g.save(); g.lineWidth = 1;
+      var c0 = fproj([0, Y, 0]), c1 = fproj([X * 1.4, Y, 0]);
+      if (c0 && c1 && fieldPath([[-X * 1.4, Y, -Z * 1.3], [X * 1.4, Y, -Z * 1.3], [X * 1.4, Y, Z * 1.3], [-X * 1.4, Y, Z * 1.3]])) {
+        g.closePath();
+        var fl = g.createRadialGradient(c0.x, c0.y, 0, c0.x, c0.y, Math.max(40, Math.hypot(c1.x - c0.x, c1.y - c0.y)));
+        fl.addColorStop(0, 'rgba(236,229,217,0.055)'); fl.addColorStop(0.6, 'rgba(236,229,217,0.02)'); fl.addColorStop(1, 'rgba(236,229,217,0)');
+        g.fillStyle = fl; g.fill();
+      }
       for (var v = -Math.floor(Z / step) * step; v <= Z; v += step) {
         g.strokeStyle = 'rgba(' + COL.grid + ',0.07)';
         if (fieldPath([[-X, Y, v], [X, Y, v]])) g.stroke();
@@ -997,31 +1161,123 @@
       });
       g.restore();
     }
-    // a banner over each unit: its class and how many of it still fly
+    // a banner over each unit: CCP's picture and the name of each ship type in it, with how many of a type still
+    // fly (up to three types; "+n" for the rest). Hovering a banner lists them all.
+    var bannerAt = [];
+    function typeName(id, u) {
+      if (id && a.isShip && a.isShip(id)) return a.ship(id);
+      var m = u && u.members.filter(function (x) { return (x.ship || 0) === id && x.shipName; })[0];
+      return m ? m.shipName : a.t('r3.unknown') + (id ? ' #' + id : '');
+    }
+    // per ship type of a unit: how many fly now, and how many have shown up so far
+    function flyingOf(u) {
+      var fly = {}, seen = {}, n = 0;
+      u.members.forEach(function (x) {
+        var t = x.ship || 0;
+        if (x._b) seen[t] = (seen[t] || 0) + 1;
+        if (flying(x)) { fly[t] = (fly[t] || 0) + 1; n++; }
+      });
+      return { by: fly, seen: seen, n: n };
+    }
     function drawBanners() {
-      var small = W < 640, taken = [];
-      g.save(); g.font = '700 ' + (small ? 10 : 11) + 'px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-      // the biggest units first; a banner that would cover one already up is left off
+      var small = W < 640, taken = [], ic = small ? 14 : 18, rowH = ic + 3, maxW = small ? 150 : 220;
+      bannerAt = [];
+      g.save(); g.font = '600 ' + (small ? 10 : 11) + 'px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      function fit(text, room) {
+        if (g.measureText(text).width <= room) return text;
+        while (text && g.measureText(text + '…').width > room) text = text.slice(0, -1);
+        return text + '…';
+      }
+      function hit(l, t, w, h) {
+        for (var i = 0; i < taken.length; i++) { var b = taken[i]; if (l < b[0] + b[2] + 3 && b[0] < l + w + 3 && t < b[1] + b[3] + 2 && b[1] < t + h + 2) return b; }
+        return null;
+      }
+      // the biggest units first; a banner that would cover one already up moves above it, or is left off
       field.units.slice().sort(function (l, r) { return r.members.length - l.members.length || l.s - r.s; }).forEach(function (u) {
-        var sg = u.side ? 1 : -1, k = unitAdv(u, now), n = u.members.filter(flying).length;
+        var sg = u.side ? 1 : -1, k = unitAdv(u, now), fl = flyingOf(u), n = fl.n;
         if (!n && !u.members.some(function (x) { return x._b; })) return;
         var q = fproj([u.c[0] - sg * u.adv * k, u.c[1] + u.s * 0.75 + 0.8, u.c[2]]);
         if (!q) return;
-        var text = a.t('rp.hc.' + u.band) + ' · ' + a.t('rp.hc.n', n), w = g.measureText(text).width + 12, h = small ? 15 : 17;
-        var hue = n ? (u.side ? COL.s1 : COL.s0) : '#6d7580', top = q.y - 18 - h;
-        g.globalAlpha = n ? 0.95 : 0.5;
-        g.strokeStyle = hue; g.lineWidth = 1.2;
-        g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x, top + h); g.stroke();
-        var left = Math.max(4, Math.min(W - w - 4, q.x - w / 2));
-        if (taken.some(function (b) { return left < b[0] + b[2] + 3 && b[0] < left + w + 3 && top < b[1] + b[3] + 2 && b[1] < top + h + 2; })) return;
+        // the types that have shown up, most first
+        var types = (u.types || typesOf(u.members)).filter(function (t) { return fl.seen[t[0]]; });
+        var shown = types.slice(0, types.length > 3 ? 2 : 3), more = types.length - shown.length;
+        var rows = shown.map(function (t, i) {
+          var c = fl.by[t[0]] || 0, m = fl.seen[t[0]];
+          // "Ferox ×3" while all three fly, "Ferox 1/3" once two are down
+          var tail = m < 2 ? '' : c === m ? ' ×' + c : ' ' + c + '/' + m;
+          return { id: t[0], text: typeName(t[0], u) + tail, live: c > 0, more: i === shown.length - 1 && more > 0 ? ' +' + more : '' };
+        });
+        var w = Math.min(maxW, Math.max.apply(null, rows.map(function (r) { return g.measureText(r.text + r.more).width; })) + ic + 17);
+        var h = rows.length * rowH + 5, left = Math.max(4, Math.min(W - w - 4, q.x - w / 2)), top = q.y - 18 - h, b;
+        for (var tries = 0; tries < 4 && (b = hit(left, top, w, h)); tries++) top = b[1] - h - 3;
+        if (b || top < fcam.top - 60) return;
         taken.push([left, top, w, h]);
-        g.fillStyle = 'rgba(5,10,16,0.86)'; g.fillRect(left, top, w, h);
-        g.fillStyle = hue; g.fillRect(left, top, 3, h);
-        g.fillStyle = n ? COL.text : '#9aa3ad'; g.fillText(text, left + 7, top + h / 2 + 0.5);
+        bannerAt.push({ x: left, y: top, w: w, h: h, u: u });
+        var hue = n ? (u.side ? COL.s1 : COL.s0) : '#6d7580';
+        g.globalAlpha = n ? 1 : 0.55;
+        g.strokeStyle = hue; g.lineWidth = 1; g.globalAlpha *= 0.7;
+        g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x, top + h); g.stroke();
+        g.globalAlpha = n ? 1 : 0.55;
+        g.fillStyle = 'rgba(10,10,12,0.84)'; g.fillRect(left, top, w, h);
+        g.strokeStyle = 'rgba(255,255,255,0.08)'; g.strokeRect(left + 0.5, top + 0.5, w - 1, h - 1);
+        g.fillStyle = hue; g.fillRect(left, top, 2, h);
+        rows.forEach(function (r, i) {
+          var y = top + 3 + i * rowH, pic = renders.images.get(r.id);
+          g.globalAlpha = (n ? 1 : 0.55) * (r.live ? 1 : 0.5);
+          if (pic) g.drawImage(pic, left + 6, y, ic, ic);
+          else { g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(left + 6, y, ic, ic); }
+          var room = w - ic - 17, main = fit(r.text, room - (r.more ? g.measureText(r.more).width : 0));
+          g.fillStyle = r.live ? COL.text : '#8a8f96'; g.fillText(main, left + ic + 11, y + ic / 2 + 0.5);
+          if (r.more) { g.fillStyle = '#8a8f96'; g.fillText(r.more, left + ic + 11 + g.measureText(main).width, y + ic / 2 + 0.5); }
+        });
       });
       g.restore(); g.globalAlpha = 1;
     }
-    function proj(p) { return teams ? slots.get(p) : projC(toCam(p)); }
+    function bannerHit(mx, my) {
+      for (var i = bannerAt.length - 1; i >= 0; i--) { var b = bannerAt[i]; if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) return b.u; }
+      return null;
+    }
+    function proj(p) { return teams ? slots.get(p) : spot.get(p) || projC(toCam(p)); }
+    /* the spatial view: ships whose pictures land on one another spread out around their middle, A to the left and
+       B to the right, each tied by a thin line to where it really is. The ship being locked or followed stays put.
+       Shots, tethers and the hover follow the spread pictures (spot); positions and distances stay the real ones. */
+    var spot = new Map();
+    function spread(list, dt) {
+      spot.clear();
+      if (teams) { list.forEach(function (o2) { o2.x._sp = null; }); return; }
+      var e = dt ? 1 - Math.exp(-dt / 180) : 1;
+      var sizes = list.map(function (o2) { return Math.max(12, imageSize(o2.x, o2.q)); });
+      var want = spreadOut(list.map(function (o2, i) {
+        var x = o2.x;
+        return { x: o2.q.x, y: o2.q.y, s: sizes[i], side: x.side === 1 ? 1 : 0, key: x.key, keep: x === track || !!(focus && focus.actor === x) };
+      }), W < 640 ? 56 : 88);
+      list.forEach(function (o2, i) {
+        // where it goes and how big it is there (a share of its own size, so a zoom does not undo it), eased
+        var x = o2.x, w = want[i], cur = x._sp || [0, 0, 1], k = w && w[2] ? w[2] / sizes[i] : 1;
+        w = w || [0, 0];
+        cur = [cur[0] + (w[0] - cur[0]) * e, cur[1] + (w[1] - cur[1]) * e, cur[2] + (k - cur[2]) * e];
+        if (!want[i] && Math.abs(cur[0]) + Math.abs(cur[1]) < 0.6 && cur[2] > 0.99) { x._sp = null; return; }
+        x._sp = cur;
+        var q = o2.q;
+        o2.q = { x: q.x + cur[0], y: q.y + cur[1], k: q.k, z: q.z, rx: q.x, ry: q.y, moved: Math.abs(cur[0]) + Math.abs(cur[1]) > 1 };
+        if (cur[2] < 0.99) o2.q.d = sizes[i] * cur[2];
+        spot.set(x._w, o2.q);
+      });
+    }
+    // from where a spread ship really is to its picture
+    function drawTethers(list) {
+      g.save(); g.lineWidth = 1;
+      list.forEach(function (o2) {
+        var q = o2.q;
+        if (!q.moved || Math.hypot(q.x - q.rx, q.y - q.ry) < 4) return;
+        var rgb = alive(o2.x) ? SIDE_RGB[o2.x.side === 1 ? 1 : 0] : [120, 124, 130];
+        g.strokeStyle = 'rgba(' + rgb.join(',') + ',0.32)';
+        g.beginPath(); g.moveTo(q.rx, q.ry); g.lineTo(q.x, q.y); g.stroke();
+        g.fillStyle = 'rgba(' + rgb.join(',') + ',0.75)';
+        g.beginPath(); g.arc(q.rx, q.ry, 1.8, 0, Math.PI * 2); g.fill();
+      });
+      g.restore();
+    }
     function offset(p, v) {
       if (!teams) return proj(add(p, v));
       var q = slots.get(p);
@@ -1044,7 +1300,7 @@
     function count(k) { var s = k.s === 1 ? 1 : 0; if (!k.pod) lost[s]++; iskLost[s] += k.isk || 0; }
     function drawScore() {
       score.innerHTML = [0, 1].map(function (s) {
-        return '<span class="s' + s + '"><b class="r3-team">' + (s ? 'B' : 'A') + '</b> ' + (sides[s] ? a.esc(sides[s]) + ' · ' : '') + a.esc(a.t('r3.lost', lost[s], a.isk(iskLost[s]))) + '</span>';
+        return '<span class="s' + s + '">' + chip(s) + ' ' + (sides[s] ? a.esc(sides[s]) + ' · ' : '') + a.esc(a.t('r3.lost', lost[s], a.isk(iskLost[s]))) + '</span>';
       }).join('');
       big.textContent = a.isk(iskLost[0] + iskLost[1]);
     }
@@ -1195,7 +1451,7 @@
     }
     function tag(x, y, text, line) {
       var w = g.measureText(text).width + 12, i = text.indexOf(' −'), j = i < 0 ? -1 : text.indexOf(' · ', i);
-      g.fillStyle = 'rgba(5,10,16,0.82)'; g.fillRect(x - 6, y - 13, w, 19);
+      g.fillStyle = 'rgba(10,10,12,0.84)'; g.fillRect(x - 6, y - 13, w, 19);
       g.strokeStyle = line; g.lineWidth = 1; g.strokeRect(x - 6 + 0.5, y - 13 + 0.5, w - 1, 18);
       g.fillStyle = COL.text;
       if (i < 0) { g.fillText(text, x, y); return; }
@@ -1204,14 +1460,34 @@
       g.fillStyle = '#ffd34d'; g.fillText(loss, x + hw, y);   // the loss in the kill card's gold
       if (rest) { g.fillStyle = COL.text; g.fillText(rest, x + hw + lw, y); }
     }
+    /* the backdrop: black space, a soft warm light from the upper left, a cooler one low on the right, two faint
+       veils of dust and a dark edge, painted once per size at half resolution (it is all soft) */
+    function paintSky() {
+      var c = doc.createElement('canvas'), w = Math.max(2, Math.ceil(W / 2)), h = Math.max(2, Math.ceil(H / 2)), x = c.getContext('2d'), M = Math.max(w, h);
+      c.width = w; c.height = h;
+      function glow(cx, cy, r, stops, sx, sy, turn) {
+        x.save(); x.translate(cx, cy); if (turn) x.rotate(turn); x.scale(sx || 1, sy || 1);
+        var gr = x.createRadialGradient(0, 0, 0, 0, 0, r);
+        stops.forEach(function (st) { gr.addColorStop(st[0], st[1]); });
+        x.fillStyle = gr; x.fillRect(-r, -r, 2 * r, 2 * r);
+        x.restore();
+      }
+      x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+      glow(w * .2, h * .1, M * .95, [[0, 'rgba(62,57,52,.62)'], [.4, 'rgba(26,24,22,.4)'], [1, 'rgba(0,0,0,0)']]);
+      glow(w * .9, h * 1.02, M * .65, [[0, 'rgba(30,34,41,.5)'], [1, 'rgba(0,0,0,0)']]);
+      glow(w * .64, h * .3, M * .3, [[0, 'rgba(84,70,60,.13)'], [1, 'rgba(0,0,0,0)']], 2.4, .5, -.32);
+      glow(w * .3, h * .72, M * .26, [[0, 'rgba(52,56,66,.1)'], [1, 'rgba(0,0,0,0)']], 2.1, .45, .22);
+      glow(w / 2, h / 2, M * .78, [[0, 'rgba(0,0,0,0)'], [.55, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.72)']]);
+      return c;
+    }
     function drawStars() {
-      var f = Math.min(W, H) * 0.95;
+      var f = Math.min(W, H) * 0.95, cy = teams ? fcam.cy : H * 0.47;
       stars.forEach(function (s) {
-        var c = rot(s.d);
+        var c = teams ? camRot(fcam, s.d) : rot(s.d);   // the sky turns with whichever camera is in use
         if (c[2] <= 0.05) return;
-        var x = W / 2 + c[0] * f / c[2] * 0.6, y = H * 0.47 - c[1] * f / c[2] * 0.6;
+        var x = W / 2 + c[0] * f / c[2] * 0.6, y = cy - c[1] * f / c[2] * 0.6;
         if (x < 0 || y < 0 || x > W || y > H) return;
-        g.globalAlpha = s.b * 0.7; g.fillStyle = '#cfe6ff'; g.fillRect(x, y, s.s, s.s);
+        g.globalAlpha = s.b * 0.55; g.fillStyle = s.warm ? '#f2ece2' : '#dfe4ea'; g.fillRect(x, y, s.s, s.s);
       });
       g.globalAlpha = 1;
     }
@@ -1220,7 +1496,7 @@
       var cs = m.v.map(function (v) { return toCam(add(P, add(add(mul(f, v[0] * sz), mul(u, v[1] * sz)), mul(r, v[2] * sz)))); });
       var ps = cs.map(projC);
       if (ps.some(function (p) { return !p; })) return;
-      var acc = side == null ? [47, 211, 176] : SIDE_RGB[side], tris = [];
+      var acc = side == null ? [206, 201, 192] : SIDE_RGB[side], tris = [];
       m.f.forEach(function (t) {
         var A = cs[t[0]], B = cs[t[1]], C = cs[t[2]], n = cross(sub(B, A), sub(C, A)), l = len(n);
         if (l < 1e-12) return;
@@ -1274,8 +1550,9 @@
     }
     function imageSize(x, q) {
       if (q.d) return q.d;
-      var min = sc.actors.length > 48 ? 12 : sc.actors.length > 12 ? 24 : W < 640 ? 36 : sc.actors.length <= 6 ? 76 : 54;
-      return Math.min(256, Math.max(min, q.k * hullSize(x) * weight(x) * 5));
+      var n = sc.actors.length, min = n > 48 ? 12 : n > 12 ? 24 : W < 640 ? 36 : n <= 6 ? 76 : 54;
+      var max = n <= 6 ? 256 : n <= 12 ? 180 : n <= 48 ? 128 : 96;   // in a big fight a close-up is not a wall of cards
+      return Math.min(W < 640 ? Math.min(max, 120) : max, Math.max(min, q.k * hullSize(x) * weight(x) * 5));
     }
     function drawShip(x, q) {
       if (teams && x._3d) { q.badgeSize = q.d; if (alive(x)) engineGlow(x, q); return; }   // drawn in 3D: its engines here
@@ -1284,14 +1561,14 @@
       var fade = dead ? 1 - 0.4 * smooth((now - x.dies) / (1800 * gk)) : 1;
       var px = q.k * sz * fade, it = classic && images[x.ship], pic = renders.images.get(x.ship);
       var d = imageSize(x, q) * fade;
-      if (!teams && !dead && (sc.actors.length <= 48 || px >= 4 || x === track || (focus && focus.actor === x))) trail(x, side, px);
+      if (!teams && !dead && !q.moved && (sc.actors.length <= 48 || px >= 4 || x === track || (focus && focus.actor === x))) trail(x, side, px);
       var D = !teams && it && it.ok ? 3.8 * px / (it.ix.focal / it.ix.dist) : 0;
       if (D >= 14) {
         var f = facing(x), r = unit(cross(Math.abs(f[1]) > .999 ? [0,0,1] : [0,1,0], f)), u = cross(f, r);
         var c = toCam(x._w), cl = len(c) || 1, e = [-c[0] / cl, -c[1] / cl, -c[2] / cl];
         var cell = sheetCell(it.ix, e, rot(f), rot(r), rot(u));
         var tip = proj(add(x._w, mul(cell.up === 'f' ? f : u, sz)));
-        var ang = tip ? Math.atan2(tip.y - q.y, tip.x - q.x) + Math.PI / 2 : 0;
+        var ang = tip ? Math.atan2(tip.y - (q.moved ? q.ry : q.y), tip.x - (q.moved ? q.rx : q.x)) + Math.PI / 2 : 0;
         drawSheet(it, cell, q, D, ang, side, dead);
         g.save(); g.translate(q.x, q.y);
         teamFrame(g, side, d, true, dead, sc.actors.length > 48);
@@ -1308,7 +1585,7 @@
             g.fillStyle = 'rgba(' + SIDE_RGB[side].join(',') + ',0.26)';
             g.beginPath(); g.ellipse(0, d * 0.3, d * 0.42, d * 0.13, 0, 0, Math.PI * 2); g.fill();
           }
-          var fs = fieldSheets[x.ship];
+          var fs = (classic && images[x.ship]) || fieldSheets[x.ship];
           if (fs && fs.ok && x._b) {
             // the model from the angle the field camera sees it, nose toward the enemy (a little turned per ship)
             var ff = fieldNose(x), fr = unit(cross([0, 1, 0], ff)), fu = cross(ff, fr);
@@ -1680,35 +1957,36 @@
       var dt = last ? Math.min(100, wall - last) : 0;
       if (playing && dt > 0 && dt < (sc.actors.length > 90 ? 30 : 15)) { wake(); return; }
       last = wall;
+      overFoot();
       if (playing) fxTime += dt;
       step(dt, wall);
       sc.actors.forEach(function (x) { x._w = posAt(sc, x, now); });
       director(dt, wall);
       if (cam.top) topView(dt);
-      var three = teams && hl && hl.size() > 0;
+      var three = teams && !classic && hl && hl.size() > 0;
       under.hidden = glc.hidden = !three;
       g = three ? gb : gf;   // with hulls in 3D the sky and the ground go under them, the rest over them
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!sky) {
-        sky = g.createRadialGradient(W*.27,H*.19,0,W*.28,H*.2,Math.max(W,H)*.88);
-        sky.addColorStop(0,'#1e354b'); sky.addColorStop(.36,'#0e1b2a'); sky.addColorStop(.76,'#080e19'); sky.addColorStop(1,'#03060c');
-      }
-      g.fillStyle = sky; g.fillRect(0,0,W,H);
+      if (!sky) sky = paintSky();
+      g.drawImage(sky, 0, 0, W, H);
       drawStars();
       if (teams) teamLayout(dt, wall); else drawGrid();
       var list = [];
+      spot.clear();   // the real places first; spread() then moves the pictures that cover one another
       sc.actors.forEach(function (x) { if (x._w) { var q = proj(x._w); if (q) list.push({ x: x, q: q }); } });
       list = list.filter(function (item) {
         var p=item.q, d=Math.max(imageSize(item.x, p) / 2, p.k*hullSize(item.x)*4)+20;
         return p.x>=-d && p.y>=-d && p.x<=W+d && p.y<=H+d;
       });
       list.sort(function (u, v) { return v.q.z - u.q.z; });
+      spread(list, dt);
       if (three) {
         // a type whose hull has not come is still its render, on the ground layer where its black square screens away
         list.forEach(function (o2) { if (!o2.x._3d) drawShip(o2.x, o2.q); });
         drawHulls();
         g = gf; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
       }
+      if (!teams) drawTethers(list);
       drawTies(wall);
       if (teams) drawFx(fxTime);
       list.forEach(function (o2) { if (!three || o2.x._3d) drawShip(o2.x, o2.q); });
@@ -1720,7 +1998,7 @@
         var q = item.q;
         g.save(); g.translate(q.x, q.y);
         if (teams && q.badgeSize < 56) teamPip(g, item.x.side === 1 ? 1 : 0, q.badgeSize, !alive(item.x));
-        else teamBadge(g, item.x.side === 1 ? 1 : 0, q.badgeSize, !alive(item.x));
+        else teamBadge(g, item.x.side === 1 ? 1 : 0, q.badgeSize, !alive(item.x), logoOf(item.x));
         g.restore();
       });
       drawLabels(wall);
@@ -1730,7 +2008,7 @@
       if (playing) wake(); else last = 0;
     }
     function label() { playBtn.textContent = a.t(playing ? 'rp.pause' : now >= T1 ? 'r3.again' : 'r3.play'); showResume(); }
-    function camLabel() { teamBtn.setAttribute('aria-pressed', String(teams)); camBtn.setAttribute('aria-pressed', !teams && cam.auto ? 'true' : 'false'); topBtn.setAttribute('aria-pressed', cam.top ? 'true' : 'false'); showResume(); }
+    function camLabel() { teamBtn.setAttribute('aria-pressed', String(teams)); camBtn.setAttribute('aria-pressed', !teams && cam.auto ? 'true' : 'false'); topBtn.setAttribute('aria-pressed', cam.top ? 'true' : 'false'); viewBtn.hidden = !(teams && fcam.moved); showResume(); }
     // after a drag, a zoom or a pause the scene keeps still: one press plays on with the camera following again
     function showResume() { resumeBtn.hidden = playing && (teams || cam.auto || cam.top); }
     function resume() {
@@ -1746,6 +2024,8 @@
       doc.removeEventListener('visibilitychange', visibility);
       renders.close(); releaseSheets(images); images = {}; releaseSheets(fieldSheets); fieldSheets = {};
       if (hullStop) hullStop.abort();
+      if (logoStop) logoStop.abort();
+      logos.clear();
       if (hl) { hl.close(); hl = null; }
       win.removeEventListener('resize', size);
       doc.removeEventListener('keydown', key, true);
@@ -1767,7 +2047,9 @@
       if (b.dataset.k === 'teams') {
         teams = !teams; track = null; cam.top = false; camLabel(); return;
       }
-      if (b.dataset.k === 'cam' || b.dataset.k === 'top' || b.dataset.k === 'hulls') {
+      if (b.dataset.k === 'view') { fieldReset(); return; }
+      // classic images keep the view the viewer is in (on the battlefield: CCP's pictures in place of the 3D hulls)
+      if (b.dataset.k === 'cam' || b.dataset.k === 'top') {
         if (teams) cam.auto = false;
         teams = false; camLabel();
       }
@@ -1786,13 +2068,15 @@
     });
     seek.addEventListener('input', function () { wake(); reset(T0 + +seek.value / 1000 * gameLen); });
     speedSel.addEventListener('change', function () { speed = +speedSel.value || 1; });
-    // drag to turn, wheel to zoom: the viewer takes the camera for a while
+    // drag to turn, wheel to zoom: on the battlefield it turns the field and stays there; in the spatial view the
+    // viewer takes the camera for a while
     var drag = null;
     cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', function (e) {
       if (drag) {
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y, moved = drag.moved + Math.abs(dx) + Math.abs(dy);
-        if (moved > 3) {
+        if (moved > 3 && teams) fieldTurn(dx, dy);
+        else if (moved > 3) {
           hand();
           cam.yaw += dx * 0.006;
           if (Math.abs(dy) > 0) { cam.top = false; camLabel(); cam.pitch = Math.max(0.05, Math.min(TOP, cam.pitch + dy * 0.005)); }
@@ -1806,6 +2090,7 @@
     cv.addEventListener('pointerleave', function () { drag = null; tip.hidden = true; });
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
+      if (teams) { fieldZoom(e.deltaY > 0 ? 1.1 : 0.9); return; }
       cam.dist = Math.max(track ? hullSize(track) * 6 : span * 0.15, Math.min(span * 8, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
       cam.zoomed = true; hand();
     }, { passive: false });
@@ -1825,15 +2110,21 @@
     }
     function hover(e) {
       var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, best = shipAt(mx, my, 14);
+      var u = !best && teams ? bannerHit(mx, my) : null;
+      if (u) {   // a unit's banner: every ship type in it, still flying / all
+        var fl = flyingOf(u);
+        tip.textContent = (u.types || typesOf(u.members)).map(function (t) { return typeName(t[0], u) + '  ' + (fl.by[t[0]] || 0) + ' / ' + t[1]; }).join('\n');
+      }
+      if (u) { tip.style.left = Math.min(W - 260, mx + 14) + 'px'; tip.style.top = (my + 14) + 'px'; tip.hidden = false; return; }
       if (!best) { tip.hidden = true; return; }
-      var ship = shipLabel(best);
-      tip.textContent = (a.name(best.c) || '?') + ' · ' + ship + (best.role ? ' · ' + a.t('r3.w.' + best.role) + (best.weapon ? ' #' + best.weapon : '') + (best.estimate && best.role !== 'drone' ? ' · ' + a.t('r3.estimated') + ' ≈' + best.estimate + ' km' : '') : '') + (best.dies ? ' · ' + a.t('r3.diedAt', a.clock(best.dies)) : '');
+      var ship = shipLabel(best), tk = (best.al || best.co) && a.tick ? a.tick(best) : '';
+      tip.textContent = (a.name(best.c) || '?') + (tk ? ' [' + tk + ']' : '') + ' · ' + ship + (best.role ? ' · ' + a.t('r3.w.' + best.role) + (best.weapon ? ' #' + best.weapon : '') + (best.estimate && best.role !== 'drone' ? ' · ' + a.t('r3.estimated') + ' ≈' + best.estimate + ' km' : '') : '') + (best.dies ? ' · ' + a.t('r3.diedAt', a.clock(best.dies)) : '');
       tip.style.left = Math.min(W - 260, mx + 14) + 'px'; tip.style.top = (my + 14) + 'px';
       tip.hidden = false;
     }
     cv.addEventListener('dblclick', function (e) {
       var rect = cv.getBoundingClientRect(), best = shipAt(e.clientX - rect.left, e.clientY - rect.top, 24);
-      if (!best) return;
+      if (!best) { if (teams && fcam.moved) fieldReset(); return; }   // on empty ground: the field as it was framed
       track = best; cam.top = false; cam.c = best._w.slice(); cam.dist = hullSize(best) * 10; hand();
     });
     win.addEventListener('resize', size);
@@ -1846,5 +2137,5 @@
     return { close: close };
   }
 
-  return { camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
+  return { spreadOut: spreadOut, typesOf: typesOf, camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });

@@ -4759,7 +4759,8 @@
       st.r3busy = false; renderPvp();
       api.isShip = function (id) { return !!(shipN && shipN[id]); };
       api.loadImage = window.WCPvpReport.loadImage;
-      window.WCPvp3D.open(document, api, sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs, sides: sides });
+      window.WCPvp3D.open(document, api, sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs, sides: sides,
+        groups: [0, 1].map(function (k) { return r.sides[k].groups[0] || null; }) });
     }).then(null, function () { st.r3busy = false; st.r3err = t('r3.fail'); renderPvp(); });
   }
   // ---- sharing a report: a link that rebuilds it from zKillboard, or the report as a PNG ----
