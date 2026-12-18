@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.3.2",
+   "date": "2026-12-18",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.3.2",
+   "title": {
+    "ko": "인커전 추가, 오른쪽 창 목록 접기, 웜홀 경로 설정은 경로 창으로",
+    "en": "Incursions, folded side panel lists, wormhole routing set in Route",
+    "ru": "Инкурсии, свёрнутые списки в боковой панели, червоточины в маршрутах настраиваются в окне маршрута",
+    "ja": "インカージョン追加、サイドパネルの一覧を折りたたみ、ワームホール経由はルート画面で設定",
+    "de": "Incursions, zugeklappte Listen im Seitenfenster, Wurmlochrouten in der Route",
+    "es": "Incursiones, listas plegadas en el panel lateral y rutas por agujeros de gusano en Ruta",
+    "fr": "Incursions, listes repliées dans le panneau latéral, trous de ver réglés dans l'itinéraire"
+   },
+   "text": {
+    "ko": "· 웜홀(터너·테라·포치벤), 소버린티 전투, 팩션워페어 창의 목록이 처음엔 접혀 있습니다. 눌러서 펼치세요.\n· 경로에 테라·터너·체인 웜홀을 쓸지와 내 배 크기는 이제 경로 창에서만 정합니다. 쓰던 설정은 그대로 이어집니다.\n· 소버린티 전투 창에 인커전이 생겼습니다(스테이징 성계, 상태, 영향력). 레이어에서 인커전을 켜면 지도에도 표시됩니다.",
+    "en": "· The lists in the wormhole (Turnur, Thera, Pochven), sovereignty fights and faction warfare panels start folded. Click one to open it.\n· Whether routes use Thera, Turnur and chain wormholes, and your ship size, are now set in Route only. Your saved settings carry over.\n· Incursions are now in the sovereignty fights panel (staging system, state, influence). Turn on the Incursions layer to see them on the map.",
+    "ru": "· Списки в окнах червоточин (Turnur, Thera, Почвень), боёв за владения и фракционных войн сначала свёрнуты. Нажмите, чтобы раскрыть.\n· Использование червоточин Thera, Turnur и цепочки в маршрутах и размер корабля теперь задаются только в окне маршрута. Сохранённые настройки остаются.\n· В окне боёв за владения появились инкурсии (стейджинг, состояние, влияние). Включите слой «Инкурсии», чтобы видеть их на карте.",
+    "ja": "· ワームホール(ターナー・テーラ・ポクヴェン)、領有権戦、ファクションウォーフェアの一覧は最初は閉じています。押すと開きます。\n· ルートでテーラ・ターナー・チェーンのワームホールを使うかと艦のサイズは、ルート画面だけで設定します。今までの設定はそのまま引き継がれます。\n· 領有権戦の画面にインカージョンを追加しました(ステージング星系、状態、影響力)。レイヤーでインカージョンをオンにすると地図にも表示されます。",
+    "de": "· Die Listen in den Fenstern Wurmlöcher (Turnur, Thera, Pochven), Souveränitätskämpfe und Fraktionskrieg sind zuerst zugeklappt. Zum Öffnen anklicken.\n· Ob Routen Thera-, Turnur- und Kettenwurmlöcher nutzen und die Schiffsgröße stellst du jetzt nur noch in der Route ein. Deine Einstellungen bleiben erhalten.\n· Incursions stehen jetzt im Fenster Souveränitätskämpfe (Staging-System, Zustand, Einfluss). Mit der Ebene Incursions erscheinen sie auch auf der Karte.",
+    "es": "· Las listas de los paneles de agujeros de gusano (Turnur, Thera, Pochven), combates de soberanía y guerra de facciones empiezan plegadas. Pulsa una para abrirla.\n· Si las rutas usan los agujeros de Thera, Turnur y la cadena, y el tamaño de tu nave, ahora se eligen solo en Ruta. Tus ajustes se conservan.\n· Las incursiones aparecen ahora en el panel de combates de soberanía (sistema de reunión, estado, influencia). Activa la capa Incursiones para verlas en el mapa.",
+    "fr": "· Les listes des panneaux trous de ver (Turnur, Thera, Pochven), combats de souveraineté et guerre des factions sont repliées au départ. Cliquez pour les ouvrir.\n· L'usage des trous de ver de Thera, Turnur et de la chaîne dans les itinéraires, et la taille du vaisseau, se règlent désormais uniquement dans l'itinéraire. Vos réglages sont conservés.\n· Les incursions figurent désormais dans le panneau des combats de souveraineté (système de rassemblement, état, influence). Activez le calque Incursions pour les voir sur la carte."
+   }
+  },
+  {
    "v": "4.3.1",
    "date": "2026-12-18",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.3.1",

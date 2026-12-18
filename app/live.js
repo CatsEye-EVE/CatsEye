@@ -169,7 +169,19 @@
 
   /* M = WC_MAP, prev = the WC_LIVE being replaced.
      opts: headers, fetch, revalidate, killers ({k, kc, kr, ka, co, meta} or null), onStep('esi' | 'names'),
-     skip {fw, scout, coal}: parts the viewer has hidden; their previous values are kept and nothing is requested. */
+     skip {fw, scout, coal, inc}: parts the viewer has hidden; their previous values are kept and nothing is requested. */
+  // Sansha incursions (ESI /incursions): [staging, [infested systems], state, influence 0..1, boss 0|1, faction, constellation]
+  function incOf(r, kept) {
+    if (!r || !Array.isArray(r.body)) return null;
+    return {
+      at: r.at || new Date(r.got || Date.now()).toISOString().replace(/\.\d+Z$/, 'Z'),
+      list: r.body.filter(function (c) { return c && kept[c.staging_solar_system_id]; }).map(function (c) {
+        return [c.staging_solar_system_id, (c.infested_solar_systems || []).filter(function (i) { return kept[i]; }), c.state || '',
+          Math.round((+c.influence || 0) * 1000) / 1000, c.has_boss ? 1 : 0, c.faction_id || 0, c.constellation_id || 0];
+      })
+    };
+  }
+
   async function buildLive(M, prev, opts) {
     opts = opts || {};
     prev = prev || {};
@@ -189,13 +201,15 @@
       skip.coal ? null : get(COALITIONS).catch(function () { return null; }),
       skip.fw ? null : get(ESI + '/fw/stats' + Q, { withTime: true }).catch(function () { return null; }),
       skip.fw ? null : get(ESI + '/fw/leaderboards/corporations' + Q, { withTime: true }).catch(function () { return null; }),
-      opts.fetch && !skip.fw ? get(INSURGENCY, { withTime: true }).catch(function () { return null; }) : null
+      opts.fetch && !skip.fw ? get(INSURGENCY, { withTime: true }).catch(function () { return null; }) : null,
+      skip.inc ? null : get(ESI + '/incursions' + Q, { withTime: true }).catch(function () { return null; })
     ]);
     // claim per system: {alliance: {alliance_id, sovereignty_hub, development, ...}} | {faction: {faction_id}} (format in build_map.py)
     var claims = res[0].solar_systems || [], fw = res[1].body, campaigns = res[2], kills = res[3], jumps = res[4], scoutR = res[5], scout = scoutR && scoutR.body;
     var fwStats = fwStatsOf(res[7]) || prev.fws || null;
     var fwLb = (await fwBoard(res[8], prev.fwlb, get)) || prev.fwlb || null;
     var ins = insOf(res[9]) || prev.ins || null;
+    var inc = incOf(res[10], kept) || prev.inc || null;
     var cl = prev.cl || null, newCl = res[6];
     if (newCl && Array.isArray(newCl.coalitions) && (!cl || String(newCl.updated || '') >= String(cl.updated || ''))) cl = newCl;
 
@@ -297,6 +311,7 @@
       fws: fwStats,
       fwlb: fwLb,
       ins: ins,
+      inc: inc,
       k: K ? K.k : prev.k || {},
       lz: K ? K.lz || {} : prev.lz || {},
       lzd: K ? K.lzd || null : prev.lzd || null,
@@ -315,5 +330,5 @@
     };
   }
 
-  return { buildLive: buildLive, getJson: getJson, clearCache: clearCache, REPO: REPO, NOTICE: NOTICE };
+  return { buildLive: buildLive, incOf: incOf, getJson: getJson, clearCache: clearCache, REPO: REPO, NOTICE: NOTICE };
 });

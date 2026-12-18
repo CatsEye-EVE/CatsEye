@@ -314,6 +314,11 @@ def build_live(static, systems, faction_ko, killer_cache, verite=True):
     claims = get_json(f'{ESI}/sovereignty/systems{ESI_Q}')['solar_systems']
     fw, fw_at = get_json(f'{ESI}/fw/systems{ESI_Q}', with_time=True)
     campaigns = get_json(f'{ESI}/sovereignty/campaigns{ESI_Q}')
+    try:   # the map works without incursions
+        incursions, inc_at = get_json(f'{ESI}/incursions{ESI_Q}', with_time=True)
+    except Exception as e:
+        print('incursions:', e)
+        incursions, inc_at = None, ''
     kills_h, kills_at = get_json(f'{ESI}/universe/system_kills{ESI_Q}', with_time=True)
     jumps_h, _ = get_json(f'{ESI}/universe/system_jumps{ESI_Q}', with_time=True)
     kept = {s[0] for s in static['s']}
@@ -466,6 +471,11 @@ def build_live(static, systems, faction_ko, killer_cache, verite=True):
         'h': {k: v for k, v in hour.items() if any(v)},
         'hAt': kills_at,
         'wh': {'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'list': whs},
+        'inc': None if incursions is None else {
+            'at': inc_at or now.strftime('%Y-%m-%dT%H:%M:%SZ'),
+            'list': [[c['staging_solar_system_id'], [i for i in c.get('infested_solar_systems') or [] if i in kept], c.get('state', ''),
+                      round(float(c.get('influence') or 0), 3), 1 if c.get('has_boss') else 0, c.get('faction_id') or 0,
+                      c.get('constellation_id') or 0] for c in incursions if c.get('staging_solar_system_id') in kept]},
     }
 
 

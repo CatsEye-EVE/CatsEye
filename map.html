@@ -72,6 +72,7 @@
         <button type="button" class="layer" data-layer="turnur" aria-pressed="true"><span class="dot turnur"></span><span data-t="layer.turnur">Turnur</span></button>
         <button type="button" class="layer" data-layer="chain" id="chainLayer" aria-pressed="true" hidden><span class="dot chain"></span><span data-t="layer.chain">Chain</span></button>
         <button type="button" class="layer" data-layer="camp" aria-pressed="false"><span class="dot camp"></span><span data-t="layer.camp">Sov fights</span></button>
+        <button type="button" class="layer" data-layer="inc" aria-pressed="false"><span class="dot inc"></span><span data-t="layer.inc">Incursions</span></button>
         <button type="button" class="layer" data-layer="agents" id="agLayer" aria-pressed="true" hidden><span class="dot agents"></span><span data-t="layer.agents">Agents</span></button>
         <button type="button" class="layer" data-layer="poch" aria-pressed="false"><span class="dot poch"></span><span data-t="layer.poch">Pochven exits</span></button>
         <button type="button" class="layer" data-layer="assets" id="asLayer" aria-pressed="false" hidden><span class="dot assets"></span><span data-t="layer.assets">My assets</span><span class="layer-n" id="asCount" hidden></span></button>
@@ -221,8 +222,9 @@
           <p class="note home-note" id="homeNote" hidden></p>
         </div>
         <div class="route-options">
-          <label class="check" id="routeWhLabel" data-tt="whRoute"><input type="checkbox" id="routeWh" data-ta="whRoute"> <span data-t="nav.wh">WH</span></label>
-          <select id="routeSize" data-ta="whSize" data-tt="whSize"></select>
+          <label class="check route-wh" id="routeWhLabel"><input type="checkbox" id="routeWh"> <span id="routeWhText" data-t="route.whUse">Use Thera, Turnur and chain wormholes in routes</span></label>
+          <label class="route-size-l" for="routeSize" data-t="whSize">My ship size</label>
+          <select id="routeSize"></select>
           <button type="button" class="link" id="avoidJump" aria-controls="avoidBox"><span data-t="avoid">Avoid</span><span id="avoidCount"></span> ↓</button>
         </div>
         <p class="note" id="routeLayerNote" data-t="route.layersOff" hidden></p>
@@ -354,16 +356,6 @@
     <details class="card" id="whCard" data-key="wh">
       <summary><span class="card-title" data-t="card.wh">Wormholes · Pochven</span><span class="card-sum" id="whSum"></span></summary>
       <div class="card-body">
-        <div class="route-tools" id="whLinks">
-          <button type="button" id="whPlan" data-t="nav.measure">Route</button>
-          <button type="button" id="whChain" data-t="view.chain" hidden>Chain</button>
-          <button type="button" data-tool-page="wh" data-t="util.wh" hidden>Wormhole reference</button>
-        </div>
-        <div class="wh-opts">
-          <label class="check"><input type="checkbox" id="whRoute"> <span data-t="whRoute">Use Turnur and Thera wormholes in routes</span></label>
-          <label for="whSize" data-t="whSize">My ship size</label>
-          <select id="whSize"></select>
-        </div>
         <p class="note" id="whNote"></p>
         <div id="whList"></div>
         <div id="pochBox"></div>

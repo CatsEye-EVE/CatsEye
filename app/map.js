@@ -33,7 +33,7 @@
   ];
   var SIZES = ['small', 'medium', 'large', 'xlarge', 'capital'];   // EVE-Scout max_ship_size
   // colours of the current theme (app/theme.js), set by applyPalette()
-  var P = {}, HUB = { turnur: {}, thera: {}, chain: {} }, ROUTE = {}, POCH, POCH_FILL, CAMP, AVOID, SEC, HEAT, NPC, EMPIRE, OFF, NEUTRAL;
+  var P = {}, HUB = { turnur: {}, thera: {}, chain: {} }, ROUTE = {}, POCH, POCH_FILL, CAMP, INC, AVOID, SEC, HEAT, NPC, EMPIRE, OFF, NEUTRAL;
   var HOME = ['Niarja', 'Archee', 'Kino'], BORDER = ['Senda', 'Ahtila', 'Arvasaras', 'Sakenta', 'Urhinichi', 'Otanuomi'];
   var BM_PALETTE = ['#ff6b6b', '#ff9f43', '#f2c14e', '#9fd65a', '#3ecf8e', '#22d3ee', '#4aa8ff', '#9a86ff', '#f472b6', '#e4e8f5'];
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
@@ -49,18 +49,23 @@
   var INS_CORR = '#a35bd0', INS_SUPP = '#8fcbee';
   var FW_HOT_MS = 15 * 60000, FW_BASE_MAX = 3.5 * 3600000;   // fight "now"; oldest snapshot a VP change is measured against
 
-  var M, L, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [];
+  var M, L, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [], incs = [];
   var coal = { list: [], of: {}, held: [], cl: null }, coalColors = {}, coalSpots = [];
   var AUTO_REFRESH_MS = 30 * 60000, LIGHT_MS = 5 * 60000;   // app: full refresh with killmails; everywhere: ESI and EVE-Scout
   var lang = 'ko', nameLang = '';   // nameLang: language of system, region and type names ('' follows lang)
   var state = {
     mode: 'sov', hour: 'ship', ship: 'cap', jdc: 5, sel: -1, menu: -1, start: -1, goal: -1,
     rangeOn: false, gateN: 0, inRange: null, routes: { short: null, safe: null }, show: { short: true, safe: true }, hops: null,
-    layers: { turnur: true, thera: true, poch: false, camp: false, gatecamp: true, kills: true, agents: true, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
+    layers: { turnur: true, thera: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: true, assets: false }, whRoute: true, whSize: 0, avoid: new Set(), avoidLink: new Set(), avoidArea: [], hide: new Set(), cp: null,
     stOnly: false, noLancer: false, toThera: false, fromThera: false, capVia: [], capLaunch: 0, stops: [], altOpen: -1, dock: new Set(), dockCoal: '',
     fwView: 'occ', fwPer: 'y', cyno: -1
   };
   var wh = { list: [], at: '', live: false }, THERA = -1, THERA_ID = 31000005, whAdj = [], pochMax = 0.01, pochDist = null;
+  // lists in the wormhole, sovereignty fights and faction warfare cards start folded; what the viewer opens stays open while the app runs
+  var whOpen = {};
+  function foldHtml(key, head, body, cls) {
+    return '<details class="wh-fold" data-fold="' + key + '"' + (whOpen[key] ? ' open' : '') + '><summary><h3' + (cls ? ' class="' + cls + '"' : '') + '>' + head + '</h3></summary>' + body + '</details>';
+  }
   var view = { k: 1, ox: 0, oy: 0 }, W = 0, H = 0, dpr = 1, canvas, ctx, raf = 0;
   var killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1, crab: 1 };
   var crabLive = {}, CRAB = 60244;   // system index -> beacon kill rows of the last hour (live feed)
@@ -191,7 +196,7 @@
     P = window.WCTheme.pal();
     HUB.turnur.color = P.hub.turnur; HUB.thera.color = P.hub.thera; HUB.chain.color = P.hub.chain;
     ROUTE.short = P.route.short; ROUTE.safe = P.route.safe;
-    POCH = P.poch; POCH_FILL = P.pochFill; CAMP = P.camp; AVOID = P.avoid;
+    POCH = P.poch; POCH_FILL = P.pochFill; CAMP = P.camp; INC = P.inc; AVOID = P.avoid;
     SEC = P.sec; HEAT = P.heat; NPC = P.npc; EMPIRE = P.empire; OFF = P.off; NEUTRAL = P.neutral;
     indieCache = {};
     coal.list.forEach(function (c) { c.color = tone(c.base); });
@@ -279,6 +284,12 @@
       S[i].camp = o;
       return o;
     }).filter(Boolean).sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start); });
+    // incursions: established first, then mobilizing, then withdrawing; higher influence first
+    var IST = { established: 0, mobilizing: 1, withdrawing: 2 };
+    incs = ((L.inc && L.inc.list) || []).map(function (c) {
+      var i = byId[c[0]]; if (i == null) return null;
+      return { i: i, sys: (c[1] || []).map(function (x) { return byId[x]; }).filter(function (x) { return x != null; }), state: c[2], infl: +c[3] || 0, boss: !!c[4], f: c[5] };
+    }).filter(Boolean).sort(function (a, b) { return ((IST[a.state] == null ? 3 : IST[a.state]) - (IST[b.state] == null ? 3 : IST[b.state])) || b.infl - a.infl; });
     setWh((L.wh && L.wh.list) || [], (L.wh && L.wh.at) || '', !!(L.wh && L.wh.live));
   }
   // one coalition label per stretch of land, the biggest stretch plus any with 25+ systems
@@ -915,8 +926,8 @@
     if (o.s && SHIPS.some(function (x) { return x.id === o.s; })) { state.ship = o.s; save('ship', state.ship); $('ship').value = state.ship; stDefault(); }
     if (/^[0-5]$/.test(o.j || '')) { state.jdc = +o.j; save('jdc', state.jdc); $('jdc').value = String(state.jdc); }
     if (o.w === 'off' || /^[0-4]$/.test(o.w || '')) {
-      state.whRoute = o.w !== 'off'; save('whRoute', state.whRoute); $('whRoute').checked = state.whRoute;
-      if (state.whRoute) { state.whSize = +o.w; save('whSize', state.whSize); $('whSize').value = String(state.whSize); buildWhAdj(); renderWh(); }
+      state.whRoute = o.w !== 'off'; save('whRoute', state.whRoute); $('routeWh').checked = state.whRoute;
+      if (state.whRoute) { state.whSize = +o.w; save('whSize', state.whSize); $('routeSize').value = String(state.whSize); buildWhAdj(); renderWh(); }
     }
     state.avoidLink = new Set((o.x || '').split('.').map(Number).filter(function (id) { return byId[id] != null && !state.avoid.has(id); }));
     state.start = a; state.goal = b; state.fromThera = false; state.toThera = false; state.capVia = []; state.capLaunch = 0; state.altOpen = -1;
@@ -1502,6 +1513,21 @@
         var s = S[c.i]; if (!vis(s)) return;
         var x = sx(s), y = sy(s), r = rad + 6;
         ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // incursions: a dashed ring on each infested system, a solid one on the staging system
+    if (state.layers.inc && incs.length) {
+      ctx.save(); ctx.strokeStyle = INC;
+      incs.forEach(function (c) {
+        c.sys.forEach(function (i) {
+          var s = S[i]; if (!vis(s)) return;
+          var st = i === c.i;
+          ctx.lineWidth = st ? 2.2 : 1.3; ctx.setLineDash(st ? [] : [3, 2]);
+          ctx.beginPath(); ctx.arc(sx(s), sy(s), rad + (st ? 6 : 4), 0, Math.PI * 2); ctx.stroke();
+        });
+        if (c.sys.indexOf(c.i) < 0 && vis(S[c.i])) { ctx.lineWidth = 2.2; ctx.setLineDash([]); ctx.beginPath(); ctx.arc(sx(S[c.i]), sy(S[c.i]), rad + 6, 0, Math.PI * 2); ctx.stroke(); }
       });
       ctx.restore();
     }
@@ -2327,6 +2353,7 @@
     if (layer === 'agents') { draw(); return; }
     if (layer === 'assets') { if (on) asAskLogin(); asLoad(); draw(); renderInfo(); return; }
     buildWhAdj(); renderWh(); recompute(); renderInfo(); renderLegend(); gcCount();
+    if (layer === 'inc') renderCamp();
     if (layer === 'kills') { gcRun(); warUpdate(); if (!on) openLivePop(-1); }
   }
 
@@ -2501,17 +2528,17 @@
     hot.sort(function (a, b) { return fwBp(b.fwx) - fwBp(a.fwx); });
     moved.sort(function (a, b) { return Math.abs(b.fwd) - Math.abs(a.fwd); });
     var h = '';
-    if (canRefresh()) h += '<h3>' + esc(t('fw.fights')) + ' <span class="h-sub">' + esc(t('fw.fightsSub')) + '</span></h3>' + fightListHtml(FW_ORDER);
-    h += '<h3>' + esc(t('fw.moves')) + (fwBase ? ' <span class="h-sub">' + esc(t('fw.since', when(fwBase.at))) + '</span>' : '') + '</h3>' +
-      (!fwBase ? '<p class="note">' + esc(t('fw.movesWait')) + '</p>' : moved.length ? '<ol class="top-list">' + moved.slice(0, 8).map(function (x) {
+    if (canRefresh()) h += foldHtml('fw-fights', esc(t('fw.fights')) + ' <span class="h-sub">' + esc(t('fw.fightsSub')) + '</span>', fightListHtml(FW_ORDER));
+    h += foldHtml('fw-moves', esc(t('fw.moves')) + (fwBase ? ' <span class="h-sub">' + esc(t('fw.since', when(fwBase.at))) + '</span>' : ''),
+      !fwBase ? '<p class="note">' + esc(t('fw.movesWait')) + '</p>' : moved.length ? '<ol class="top-list">' + moved.slice(0, 8).map(function (x) {
         return '<li><span class="sw-inline" style="background:' + FWC[x.fwx[0]] + '"></span>' + link(x.i) + ' ' + fwDeltaHtml(x) + '<span class="v">' + bpText(fwBp(x.fwx)) + '</span></li>';
       }).join('') + '</ol>' : '<p class="note">' + esc(t('fw.movesNone')) + '</p>');
-    if (hot.length) h += '<h3>' + esc(t('fwHot')) + '</h3><ol class="top-list">' + hot.slice(0, 8).map(function (x) {
+    if (hot.length) h += foldHtml('fw-hot', esc(t('fwHot')), '<ol class="top-list">' + hot.slice(0, 8).map(function (x) {
       return '<li><span class="sw-inline" style="background:' + FWC[x.fwx[0]] + '"></span>' + link(x.i) + ' <span class="note">' + esc(t('fwSt' + x.fwx[2])) + '</span><span class="v">' + bpText(fwBp(x.fwx)) + '</span></li>';
-    }).join('') + '</ol>';
+    }).join('') + '</ol>');
     if (L.fws || L.fwlb) {
-      h += '<h3>' + esc(t('fw.board')) + '</h3>' + perSeg() + fwBoardHtml(FW_FRONTS);
-      if (L.fwlb) h += '<h3>' + esc(t('fw.corps')) + '</h3>' + fwCorpsHtml();
+      h += foldHtml('fw-board', esc(t('fw.board')), perSeg() + fwBoardHtml(FW_FRONTS));
+      if (L.fwlb) h += foldHtml('fw-corps', esc(t('fw.corps')), fwCorpsHtml());
       h += qTip(t('fw.boardNote', when((L.fws && L.fws.at) || (L.fwlb && L.fwlb.at) || '')));
     }
     return h;
@@ -2526,17 +2553,18 @@
     var h = '';
     if (!insList.length) h += '<p class="note">' + esc(t(L.ins ? 'ins.none' : 'ins.noData')) + '</p>';
     insList.forEach(function (c) {
-      h += '<div class="ins-camp"><h3><span class="sw-inline" style="background:' + INS_CORR + '"></span>' + esc(factionName(c.f)) + ' <span class="h-sub">' +
-        esc(c.state === 0 ? t('ins.started', when(c.start)) : t('ins.st' + c.state)) + '</span></h3>';
-      if (c.origin >= 0) h += '<div class="note">' + esc(t('ins.fob')) + ' ' + link(c.origin) + '</div>';
-      h += '<div class="dist ins-prog"><span>' + esc(t('ins.corrDone')) + '</span><span class="dbar" style="background:' + INS_CORR + ';width:' + Math.min(100, Math.max(3, 100 * c.corr / (c.cth || 1))) + '%"></span><span class="v">' + c.corr + ' / ' + c.cth + '</span>' +
+      var head = '<span class="sw-inline" style="background:' + INS_CORR + '"></span>' + esc(factionName(c.f)) + ' <span class="h-sub">' +
+        esc(c.state === 0 ? t('ins.started', when(c.start)) : t('ins.st' + c.state)) + '</span>', b = '';
+      if (c.origin >= 0) b += '<div class="note">' + esc(t('ins.fob')) + ' ' + link(c.origin) + '</div>';
+      b += '<div class="dist ins-prog"><span>' + esc(t('ins.corrDone')) + '</span><span class="dbar" style="background:' + INS_CORR + ';width:' + Math.min(100, Math.max(3, 100 * c.corr / (c.cth || 1))) + '%"></span><span class="v">' + c.corr + ' / ' + c.cth + '</span>' +
         '<span>' + esc(t('ins.suppDone')) + '</span><span class="dbar" style="background:' + INS_SUPP + ';width:' + Math.min(100, Math.max(3, 100 * c.supp / (c.sth || 1))) + '%"></span><span class="v">' + c.supp + ' / ' + c.sth + '</span></div>';
-      h += '<ol class="top-list ins-sys">' + c.sys.map(function (x) {
+      b += '<ol class="top-list ins-sys">' + c.sys.map(function (x) {
         return '<li>' + link(x.i) + (x.i === c.origin ? ' <span class="chip">' + esc(t('ins.fobShort')) + '</span>' : '') + '<span class="v ins-v" title="' + esc(insStageText(x)) + '">' + esc(t('ins.stageShort', x.cs, x.ss)) + '</span></li>';
-      }).join('') + '</ol></div>';
+      }).join('') + '</ol>';
+      h += '<div class="ins-camp">' + foldHtml('ins-' + c.f + '-' + c.start, head, b) + '</div>';
     });
-    if (canRefresh()) h += '<h3>' + esc(t('ins.fights')) + ' <span class="h-sub">' + esc(t('fw.fightsSub')) + '</span></h3>' + fightListHtml(PIRATES);
-    if (L.fws && L.fws.f) h += '<h3>' + esc(t('ins.militia')) + '</h3>' + perSeg() + fwBoardHtml([PIRATES]);
+    if (canRefresh()) h += foldHtml('ins-fights', esc(t('ins.fights')) + ' <span class="h-sub">' + esc(t('fw.fightsSub')) + '</span>', fightListHtml(PIRATES));
+    if (L.fws && L.fws.f) h += foldHtml('ins-militia', esc(t('ins.militia')), perSeg() + fwBoardHtml([PIRATES]));
     return h;
   }
   function fwViewSeg() { return segHtml('fwview', state.fwView, [['occ', t('fw.vOcc')], ['ins', t('fw.vIns')]]); }
@@ -4917,7 +4945,7 @@
   // ---------- panel ----------
   function openCard(key) { if (tabMode()) { setTool(key); return; } var d = cardOf(key); if (d) d.open = true; }
   // a map mode or layer with a window of its own opens that window when it is switched on
-  var MODE_CARD = { fw: 'fw', ins: 'fw', bm: 'bm' }, LAYER_CARD = { kills: 'live', camp: 'camp', poch: 'wh', agents: 'agents' };
+  var MODE_CARD = { fw: 'fw', ins: 'fw', bm: 'bm' }, LAYER_CARD = { kills: 'live', camp: 'camp', inc: 'camp', poch: 'wh', agents: 'agents' };
   function showCard(key) {
     var d = cardOf(key);
     if (!d || d.hidden || d.classList.contains('ui-off')) return;
@@ -5187,9 +5215,9 @@
   function renderMeasure(cp) {
     if (nxDraft || nxActive.length || nxError) nxRender();
     // Shared links, saved settings and either panel all use the same route state.
-    $('routeWh').checked = $('whRoute').checked = state.whRoute;
+    $('routeWh').checked = state.whRoute;
     $('routeLayerNote').hidden = !state.whRoute || state.layers.turnur || state.layers.thera;
-    $('routeSize').value = $('whSize').value = String(state.whSize);
+    $('routeSize').value = String(state.whSize);
     ['start', 'goal'].forEach(function (k) { var el = $(k + 'In'); if (document.activeElement !== el) el.value = endName(k); });
     $('rangeText').innerHTML = esc(t('rangeText', shipName(), '')) + '<b>' + esc(t('ly', lyTxt(range()))) + '</b>';
     var nums = '', hops = '', sum = t('pickBoth'), jnums = '', jsum = t('rangeText', shipName(), t('ly', lyTxt(range())));
@@ -5921,6 +5949,7 @@
     $('alTip').hidden = !$('alNote').textContent;
   }
 
+  function routeWhText() { $('routeWhText').textContent = t(chainOn ? 'route.whUse' : 'whRoute'); }
   function renderWh() {
     var all = openWh();
     var count = function (hub) { return all.filter(function (w) { return w.hub === hub; }).length; };
@@ -5933,14 +5962,14 @@
         return (a.i == null) - (b.i == null) || (a.cls > b.cls ? 1 : a.cls < b.cls ? -1 : 0) || hoursLeft(b.exp) - hoursLeft(a.exp);
       });
       var off = !state.layers[hub];
-      h += '<h3 class="wh-hub' + (off ? ' off' : '') + '"><span class="dot" style="background:' + HUB[hub].color + '"></span>' + esc(t('layer.' + hub)) + ' <span>' + rows.length + (off ? ' · ' + esc(t('off')) : '') + '</span></h3>';
-      if (!rows.length) { h += '<p class="note">' + esc(t('whNone')) + '</p>'; return; }
-      h += '<ul class="wh-list' + (off ? ' off' : '') + '">' + rows.map(function (w) {
+      var head = '<span class="dot" style="background:' + HUB[hub].color + '"></span>' + esc(t('layer.' + hub)) + ' <span>' + rows.length + (off ? ' · ' + esc(t('off')) : '') + '</span>';
+      if (!rows.length) { h += foldHtml(hub, head, '<p class="note">' + esc(t('whNone')) + '</p>', 'wh-hub' + (off ? ' off' : '')); return; }
+      h += foldHtml(hub, head, '<ul class="wh-list' + (off ? ' off' : '') + '">' + rows.map(function (w) {
         var place = w.i != null
           ? link(w.i) + ' ' + secBadge(S[w.i].ds) + ' <span class="wh-meta">' + esc(nm(regions[S[w.i].r])) + '</span>'
           : '<span class="jname">' + esc(w.name) + '</span> <span class="wh-meta">' + esc(String(w.cls).toUpperCase()) + '</span>';
         return '<li class="' + (w.size < state.whSize ? 'small' : '') + '"><span>' + place + (w.sig ? ' <span class="wh-sig" title="' + esc(t('whSigTip', w.hubSig || '-')) + '">' + esc(w.sig) + '</span>' : '') + '</span><span class="wh-size">' + esc(t('upTo', sizeName(w.size))) + ' · ' + esc(leftText(hoursLeft(w.exp))) + '</span></li>';
-      }).join('') + '</ul>';
+      }).join('') + '</ul>', 'wh-hub' + (off ? ' off' : ''));
     });
     $('whList').innerHTML = h;
     renderPoch();
@@ -5948,7 +5977,7 @@
   function renderPoch() {
     var d = pochDist; if (!d) return;
     var max = d.reg.length ? d.reg[0][1] : 1;
-    var h = '<h3><span class="dot" style="background:' + POCH + '"></span>' + esc(t('pochTitle')) + ' <span>' + esc(t('pochSub')) + '</span></h3>';
+    var h = '';
     h += '<div class="dist">' + d.reg.slice(0, 9).map(function (r) {
       return '<span>' + esc(nm(regions[r[0]])) + '</span><span class="dbar" style="width:' + Math.max(4, r[1] / max * 100) + '%"></span><span class="v">' + r[1].toFixed(1) + '</span>';
     }).join('') + '</div>';
@@ -5956,16 +5985,38 @@
       t('pochNote', t(M.ps === 'manual' ? 'pochSrcManual' : 'pochSrcEst')), t('q.poch'));
     h += '<details class="tip"><summary>' + esc(t('pochTraits')) + '</summary><ul class="traits">' +
       TX.traits.map(function (row) { return '<li>' + (row[LI[lang]] || row[1]) + '</li>'; }).join('') + '</ul></details>';
-    $('pochBox').innerHTML = h;
+    $('pochBox').innerHTML = foldHtml('poch', '<span class="dot" style="background:' + POCH + '"></span>' + esc(t('pochTitle')) + ' <span>' + esc(t('pochSub')) + '</span>', h);
   }
   function renderCamp() {
-    $('campSum').textContent = t('campSum', camps.length);
-    $('campList').innerHTML = (camps.length ? '<ul class="camp-list">' + camps.map(function (c) {
-      var s = S[c.i];
-      return '<li><div>' + link(c.i) + ' ' + secBadge(s.ds) + ' <span class="wh-meta">' + esc(nm(regions[s.r])) + '</span></div>' +
-        '<div class="camp-meta"><span>' + esc(t('ev.' + c.type)) + '</span><span>' + esc(when(c.start)) + ' · ' + esc(campStatus(c)) + '</span></div>' +
-        '<div class="camp-meta"><span>' + esc(c.def ? c.def.name : '-') + '</span><span>' + esc(t('score', pct(c.ds), pct(c.as))) + '</span></div></li>';
-    }).join('') + '</ul>' : '<p class="note">' + esc(t('campEmpty')) + '</p>') + qTip(t('campNote'));
+    $('campSum').textContent = t('campSum', camps.length) + (incs.length ? ' · ' + t('inc.sum', incs.length) : '');
+    var kinds = [];
+    camps.forEach(function (c) { if (kinds.indexOf(c.type) < 0) kinds.push(c.type); });
+    $('campList').innerHTML = (camps.length ? kinds.map(function (k) {
+      var rows = camps.filter(function (c) { return c.type === k; });
+      return foldHtml('camp-' + k, esc(t('ev.' + k)) + ' <span>' + rows.length + '</span>', '<ul class="camp-list">' + rows.map(campRow).join('') + '</ul>');
+    }).join('') : '<p class="note">' + esc(t('campEmpty')) + '</p>') + qTip(t('campNote')) + incFold();
+  }
+  function incFold() {
+    var head = '<span class="dot" style="background:' + INC + '"></span>' + esc(t('inc.title')) + ' <span>' + incs.length + '</span>';
+    if (!L.inc) return foldHtml('inc', head, '<p class="note">' + esc(t('inc.noData')) + '</p>');
+    return foldHtml('inc', head, (incs.length ? '<ul class="camp-list inc-list">' + incs.map(incRow).join('') + '</ul>' : '<p class="note">' + esc(t('inc.none')) + '</p>') +
+      (state.layers.inc ? '' : '<p class="note"><button type="button" class="link" data-inc-layer>' + esc(t('inc.showMap')) + '</button></p>') +
+      qTip(t('inc.note', when(L.inc.at))));
+  }
+  function incRow(c) {
+    var s = S[c.i], fn = factionName(c.f);
+    if (!c.f || /^\d+$/.test(fn)) fn = t('inc.sansha');
+    var others = c.sys.filter(function (i) { return i !== c.i; });
+    return '<li><div>' + link(c.i) + ' ' + secBadge(s.ds) + ' <span class="wh-meta">' + esc(nm(cons[s.c])) + ' · ' + esc(nm(regions[s.r])) + '</span></div>' +
+      '<div class="camp-meta"><span class="inc-st inc-' + esc(c.state) + '">' + esc(t('inc.st.' + c.state)) + (c.boss ? ' · ' + esc(t('inc.boss')) : '') + '</span><span>' + esc(t('inc.infl', Math.round(c.infl * 100))) + '</span></div>' +
+      '<div class="camp-meta"><span>' + esc(fn) + ' · ' + esc(t('inc.staging')) + '</span><span>' + esc(t('inc.sys', c.sys.length)) + '</span></div>' +
+      (others.length ? '<div class="inc-sys">' + others.map(function (i) { return link(i); }).join(' ') + '</div>' : '') + '</li>';
+  }
+  function campRow(c) {
+    var s = S[c.i];
+    return '<li><div>' + link(c.i) + ' ' + secBadge(s.ds) + ' <span class="wh-meta">' + esc(nm(regions[s.r])) + '</span></div>' +
+      '<div class="camp-meta"><span>' + esc(t('ev.' + c.type)) + '</span><span>' + esc(when(c.start)) + ' · ' + esc(campStatus(c)) + '</span></div>' +
+      '<div class="camp-meta"><span>' + esc(c.def ? c.def.name : '-') + '</span><span>' + esc(t('score', pct(c.ds), pct(c.as))) + '</span></div></li>';
   }
 
   function renderLegend() {
@@ -6102,11 +6153,11 @@
     document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.title = t('brandTip'); });
     buildNav();
     document.title = isDesktop && window.WC_VERSION ? "Cat's Eye " + window.WC_VERSION : t('docTitle');
-    var shipSel = $('ship'), jdc = $('jdc'), whSize = $('whSize');
+    var shipSel = $('ship'), jdc = $('jdc'), whSize = $('routeSize');
     shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', lyTxt(s.base))) + ')</option>'; }).join('');
     jdc.innerHTML = [5, 4, 3, 2, 1, 0].map(function (n) { return '<option value="' + n + '">' + esc(t('level', n)) + '</option>'; }).join('');
     whSize.innerHTML = [0, 1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + esc(sizeName(n)) + '</option>'; }).join('');
-    $('routeSize').innerHTML = whSize.innerHTML;
+    routeWhText();
     shipSel.value = state.ship; jdc.value = String(state.jdc); whSize.value = String(state.whSize);
     $('sheetToggle').textContent = $('side').classList.contains('collapsed') ? t('sheet.open') : t('sheet.fold');
     var j = S.length ? jitaIdx() : -1;
@@ -6284,7 +6335,7 @@
     if (!ok) return;
     initUtil();
     initChain();
-    $('whChain').hidden = !chainOn;
+    routeWhText();
     $('liveLinks').hidden = !utilOn;
     document.querySelectorAll('[data-tool-page]').forEach(function (btn) {
       var p = btn.dataset.toolPage, card = $(p + 'Card');
@@ -6581,8 +6632,8 @@
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
   // ---------- screen layout: map modes, layers and side cards turned off by the viewer (wcmap:hideUi) ----------
-  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'pvp', 'legend'];
-  var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, gatecamp: true, kills: true, agents: true };
+  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'camp', 'fw', 'pvp', 'legend'];
+  var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: true };
   var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
   var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
   var uiOff = new Set();
@@ -6608,15 +6659,14 @@
   function liveSkip() {
     var routeWh = state.whRoute && !uiOff.has('card:measure');
     return { fw: !fwOn(), coal: uiOff.has('mode:coal') && uiOff.has('mode:sov'),
-      scout: uiOff.has('layer:thera') && uiOff.has('layer:turnur') && uiOff.has('card:wh') && !routeWh };
+      scout: uiOff.has('layer:thera') && uiOff.has('layer:turnur') && uiOff.has('card:wh') && !routeWh,
+      inc: uiOff.has('card:camp') && uiOff.has('layer:inc') };
   }
   function firstMode() { return MODES.filter(function (m) { return !uiOff.has('mode:' + m); })[0] || 'sov'; }
   function applyUi() {
     if (window.WCFieldRef) window.WCFieldRef.syncFw();
     document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
     document.querySelectorAll('.layer').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('layer:' + b.dataset.layer)); });
-    $('routeWhLabel').hidden = $('routeSize').hidden = uiOff.has('card:wh');
-    $('whPlan').hidden = uiOff.has('card:measure');
     $('agLayer').classList.toggle('ui-off', uiOff.has('card:agents'));
     $('lpLayers').classList.toggle('ui-off', UI_LAYERS.every(function (l) { return uiOff.has('layer:' + l); }));
     document.querySelectorAll('details.card[data-key]').forEach(function (d) { d.classList.toggle('ui-off', (uiOff.has('card:' + d.dataset.key) && !d.closest('#util')) || (d.dataset.key === 'fw' && !fwOn())); });
@@ -7671,24 +7721,14 @@
         navigator.clipboard.writeText('Enso Mighty').then(done, function () { selectName(); });
       } catch (e) { selectName(); }
     });
-    var shipSel = $('ship'), jdc = $('jdc'), whRoute = $('whRoute'), whSize = $('whSize');
-    whRoute.checked = state.whRoute; $('hourSel').value = state.hour;
+    var shipSel = $('ship'), jdc = $('jdc'), routeWh = $('routeWh'), routeSize = $('routeSize');
+    routeWh.checked = state.whRoute; $('hourSel').value = state.hour;
     shipSel.addEventListener('change', function () { state.ship = shipSel.value; save('ship', state.ship); stDefault(); recompute(); renderInfo(); });
     jdc.addEventListener('change', function () { state.jdc = +jdc.value; save('jdc', state.jdc); recompute(); renderInfo(); });
-    [whRoute, $('routeWh')].forEach(function (box) {
-      box.addEventListener('change', function () { state.whRoute = box.checked; save('whRoute', state.whRoute); recompute(); });
-    });
+    routeWh.addEventListener('change', function () { state.whRoute = routeWh.checked; save('whRoute', state.whRoute); recompute(); });
     $('avoidJump').addEventListener('click', function () {
       $('avoidBox').focus({ preventScroll: true });
       $('avoidBox').scrollIntoView({ block: 'center' });
-    });
-    $('whPlan').addEventListener('click', function () {
-      showCard('measure');
-      $('routeWh').focus({ preventScroll: true });
-    });
-    $('whChain').addEventListener('click', function () {
-      setView('chain');
-      document.querySelector('.view-tab[data-view="chain"]').focus();
     });
     document.querySelectorAll('[data-tool-page]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -7707,9 +7747,10 @@
     $('routeCopy').addEventListener('click', routeCopy);
     $('measureNums').addEventListener('toggle', function (e) { var d = e.target.closest && e.target.closest('[data-rsys]'); if (d) rsysOpen[d.dataset.rsys] = d.open; }, true);
     $('routeLink').addEventListener('click', function () { copyLink($('routeLink'), shareUrl('route')); });
-    [whSize, $('routeSize')].forEach(function (size) {
-      size.addEventListener('change', function () { state.whSize = +size.value; save('whSize', state.whSize); buildWhAdj(); renderWh(); recompute(); });
+    ['whList', 'pochBox', 'campList', 'fwBox'].forEach(function (id) {
+      $(id).addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('wh-fold')) whOpen[d.dataset.fold] = d.open; }, true);
     });
+    routeSize.addEventListener('change', function () { state.whSize = +routeSize.value; save('whSize', state.whSize); buildWhAdj(); renderWh(); recompute(); });
     document.addEventListener('change', function (e) {
       var r = e.target.closest && e.target.closest('[data-route]');
       if (r) { state.show[r.dataset.route] = r.checked; save('show', state.show); renderMeasure(capPath(state.start, state.goal, range())); draw(); }
@@ -7781,6 +7822,7 @@
       var fp = e.target.closest('[data-fwper]');
       if (fp) { state.fwPer = fp.dataset.fwper === 'w' ? 'w' : 'y'; save('fwPer', state.fwPer); renderFw(); return; }
       if (e.target.closest('[data-fw-show]')) { setMode('fw'); return; }
+      if (e.target.closest('[data-inc-layer]')) { setLayer('inc', true); return; }
       var cg = e.target.closest('[data-card-go]');
       if (cg) { openCard(cg.dataset.cardGo); var cd = cardOf(cg.dataset.cardGo); if (cd) cd.scrollIntoView({ block: 'nearest' }); return; }
       var hb = e.target.closest('[data-hide]');
