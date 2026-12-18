@@ -476,6 +476,6 @@
   function setLang() { if (o && strips.length) pickAll(); }
   function report(k) { return strips.some(function (x) { return x.report && x.report(k); }); }
 
-  root.WCPromo = { releaseNotice: releaseNotice, mergeNotices: mergeNotices, init: init, setLang: setLang, report: report, usable: usable, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
+  root.WCPromo = { current: function () { return release; }, releaseNotice: releaseNotice, mergeNotices: mergeNotices, init: init, setLang: setLang, report: report, usable: usable, noticeOk: noticeOk, noticeLang: noticeLang, patchOk: patchOk, reportFields: reportFields, repKey: repKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCPromo;
 })(typeof window !== 'undefined' ? window : globalThis);

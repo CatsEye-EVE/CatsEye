@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.3.4",
+   "date": "2026-12-18",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.3.4",
+   "title": {
+    "ko": "항성계 창 시설·킬 시간대 접기",
+    "en": "System window: Facilities and kill times start folded",
+    "ru": "Окно системы: сооружения и время киллов свёрнуты",
+    "ja": "星系ウィンドウ: 施設とキル時間帯を折りたたみ",
+    "de": "Systemfenster: Einrichtungen und Kill-Zeiten eingeklappt",
+    "es": "Ventana de sistema: instalaciones y horas de muertes plegadas",
+    "fr": "Fenêtre système : installations et heures des kills repliées"
+   },
+   "text": {
+    "ko": "· 항성계 창의 시설과 킬 시간대가 처음엔 접혀 있습니다. 한 번 펼치면 다음에도 펼친 채로 열립니다.\n· 킬 시간대는 펼쳤을 때만 zKillboard에서 불러와서 항성계를 누를 때 더 가볍습니다.",
+    "en": "· Facilities and kill times in the system window start folded. Open one and it stays open next time.\n· Kill times are only fetched from zKillboard when opened, so clicking a system is lighter.",
+    "ru": "· Сооружения и время киллов в окне системы сначала свёрнуты. Раскрытый раздел остаётся раскрытым.\n· Время киллов запрашивается у zKillboard только при раскрытии, поэтому выбор системы стал легче.",
+    "ja": "· 星系ウィンドウの施設とキル時間帯は最初は折りたたまれています。一度開くと次回も開いたままです。\n· キル時間帯は開いたときだけzKillboardから読み込むので、星系を選ぶ動作が軽くなりました。",
+    "de": "· Einrichtungen und Kill-Zeiten im Systemfenster sind anfangs eingeklappt. Einmal geöffnet, bleiben sie offen.\n· Kill-Zeiten werden nur beim Öffnen von zKillboard geladen, ein System anzuklicken ist dadurch leichter.",
+    "es": "· Instalaciones y horas de muertes de la ventana de sistema empiezan plegadas. Si abres una, sigue abierta la próxima vez.\n· Las horas de muertes solo se piden a zKillboard al abrirlas, así seleccionar un sistema es más ligero.",
+    "fr": "· Les installations et les heures des kills de la fenêtre système sont repliées au départ. Une section ouverte le reste.\n· Les heures des kills ne sont demandées à zKillboard qu’à l’ouverture : sélectionner un système est plus léger."
+   }
+  },
+  {
    "v": "4.3.3",
    "date": "2026-12-18",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.3.3",

@@ -5555,15 +5555,16 @@
   }
   // facilities and kill times fold from their headers; folded sections stay folded (wcmap:infoFold)
   var infoFold = null;
+  // Facilities and the zKillboard hour box start folded (4.3.4); infoFold[key] === false keeps one the viewer opened
+  function secShut(key) { if (!infoFold) infoFold = load('infoFold', {}) || {}; return infoFold[key] !== false; }
   function secHead(key, title, extra, sum) {
-    if (!infoFold) infoFold = load('infoFold', {}) || {};
-    var shut = !!infoFold[key];
+    var shut = secShut(key);
     return '<div class="fac-head sec-head" data-sec="' + key + '" role="button" tabindex="0" aria-expanded="' + !shut + '">' + title +
       (shut && sum ? ' <span class="sec-sum">' + esc(sum) + '</span>' : '') + (extra || '') + '</div>';
   }
-  function secBox(box, key) { box.classList.toggle('folded', !!(infoFold && infoFold[key])); }
+  function secBox(box, key) { box.classList.toggle('folded', secShut(key)); }
   function toggleSec(key) {
-    infoFold[key] = !infoFold[key]; save('infoFold', infoFold);
+    infoFold[key] = !secShut(key); save('infoFold', infoFold);
     if (state.sel >= 0) { if (key === 'fac') renderFac(S[state.sel]); else renderZ(S[state.sel]); }
   }
   function renderFac(s) {
@@ -5649,6 +5650,7 @@
     if (!canRefresh()) { box.innerHTML = ''; return; }
     secBox(box, 'z');
     var z = zst[s.id], head = secHead('z', esc(t('zTitle')), ' <a class="link zlink" href="https://zkillboard.com/system/' + s.id + '/" target="_blank" rel="noopener">zKillboard</a>');
+    if (secShut('z')) { box.innerHTML = head; return; }   // folded: nothing is asked of zKillboard until it is opened
     if (!z || (!z.loading && Date.now() - z.at > 30 * 60000)) {
       box.innerHTML = head + '<p class="note">' + esc(t('loadingShort')) + '</p>';
       clearTimeout(zTimer);
@@ -7216,7 +7218,7 @@
     adminOn = true;
     window.WCAdmin.init({
       esc: esc, lang: function () { return lang; }, load: load, save: save, repo: window.WCLive.NOTICE,
-      draw: window.WCDraw, online: function () { return onlineN == null ? null : (onlineEst ? '≈' : '') + onlineN; }
+      draw: window.WCDraw, release: function () { return window.WCPromo && window.WCPromo.current ? window.WCPromo.current() : null; }, online: function () { return onlineN == null ? null : (onlineEst ? '≈' : '') + onlineN; }
     });
   }
   function adminBtn() { return adminOn && window.WCAdmin.ready() ? '<button type="button" data-sso="admin">' + esc(t('admin.open')) + '</button>' : ''; }

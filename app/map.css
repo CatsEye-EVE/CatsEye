@@ -2699,6 +2699,8 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .adm-list li.off { opacity: .6; }
 .adm-row-main { min-width: 0; display: grid; gap: 3px; }
 .adm-row-main b { color: var(--ink); overflow-wrap: anywhere; }
+.adm-auto { display: grid; gap: 3px; margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 6px; }
+.adm-auto b { color: var(--ink); overflow-wrap: anywhere; }
 .adm-prev { color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; word-break: keep-all; }
 .adm-url { overflow-wrap: anywhere; }
 .adm-row-acts { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; flex: none; max-width: 45%; }

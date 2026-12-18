@@ -41,6 +41,8 @@
       lock: '이 기기에서 잠그기', locked: '잠갔습니다.', pwHead: '비밀번호 바꾸기', pwGo: '바꾸기',
       pwDone: '이 기기의 비밀번호를 바꿨습니다.',
       expired: '열쇠가 만료되었거나 지워졌습니다. 아래에서 열쇠를 바꿔 주세요.',
+      autoNotice: '앱에 지금 보이는 버전 공지 (patches.json에서 자동)', autoNone: '버전 공지를 아직 못 읽었습니다. 사이트의 data/patches.json에서 자동으로 만듭니다.',
+      oldPatch: '앱에 안 보이는 옛 버전 공지입니다. 버전 공지는 patches.json에서 자동으로 만들어서 이 줄은 지워도 됩니다.',
       newNotice: '새 공지', newBanner: '새 배너', edit: '수정', up: '위로', del: '삭제', hide: '숨기기', show: '보이기',
       save: '저장', cancel: '취소', none: '없습니다.', delAsk: '"{0}"을(를) 지울까요?',
       fTitle: '제목', fText: '내용', fMore: '다른 언어 (ru, ja, de, es, fr)', fUrl: '링크 (https:// 또는 mailto:, 없어도 됨)',
@@ -84,6 +86,8 @@
       lock: 'Lock on this device', locked: 'Locked.', pwHead: 'Change the password', pwGo: 'Change',
       pwDone: 'Password changed on this device.',
       expired: 'The key expired or was removed. Replace it below.',
+      autoNotice: 'Version notice the app shows now (made from patches.json)', autoNone: 'The version notice has not been read yet. It is made from the site\'s data/patches.json.',
+      oldPatch: 'Old version notice the app does not show. Version notices are made from patches.json, so this row can be deleted.',
       newNotice: 'New notice', newBanner: 'New banner', edit: 'Edit', up: 'Up', del: 'Delete', hide: 'Hide', show: 'Show',
       save: 'Save', cancel: 'Cancel', none: 'None.', delAsk: 'Delete "{0}"?',
       fTitle: 'Title', fText: 'Text', fMore: 'Other languages (ru, ja, de, es, fr)', fUrl: 'Link (https:// or mailto:, optional)',
@@ -460,12 +464,23 @@
       (i > 0 ? '<button type="button" data-adm="up" data-i="' + i + '">' + esc(T.up) + '</button>' : '') +
       '<button type="button" class="bad" data-adm="del" data-i="' + i + '">' + esc(T.del) + '</button></div>';
   }
+  // The app drops patch-* rows from the notice repository and builds the version notice from the site's patches.json (app/promo.js),
+  // so the window shows that notice read-only on top and marks old patch-* rows as unseen instead of listing them as live.
+  function oldPatch(n) { return !!(n && /^patch-/i.test(n.id)); }
+  function relHtml(T) {
+    var r = api.release && api.release();
+    if (!r) return '<p class="note adm-auto">' + esc(T.autoNone) + '</p>';
+    var text = pickText(r.text);
+    return '<div class="adm-auto"><span class="note">' + esc(T.autoNotice) + '</span><b>' + esc(pickText(r.title) || r.id) + '</b>' +
+      '<p class="adm-prev">' + esc(text.length > 160 ? text.slice(0, 160) + '…' : text) + '</p></div>';
+  }
   function noticeList() {
     var T = L(), list = doc.notices;
-    return '<div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newNotice) + '</button></div>' +
+    return '<div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newNotice) + '</button></div>' + relHtml(T) +
       (list.length ? '<ul class="adm-list">' + list.map(function (n, i) {
-        var text = pickText(n.text);
-        return '<li><div class="adm-row-main"><b>' + esc(pickText(n.title) || n.id) + '</b><span class="note">' + esc(n.id) + '</span>' +
+        var text = pickText(n.text), old = oldPatch(n);
+        return '<li' + (old ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(pickText(n.title) || n.id) + '</b><span class="note">' + esc(n.id) + '</span>' +
+          (old ? '<span class="note bad">' + esc(T.oldPatch) + '</span>' : '') +
           (n.img ? '<span class="note">' + esc(n.img) + '</span>' : '<p class="adm-prev">' + esc(text.length > 160 ? text.slice(0, 160) + '…' : text) + '</p>') +
           '<span class="note">' + meta(n) + '</span></div>' + rowActs('notice', i, list.length, n) + '</li>';
       }).join('') + '</ul>' : '<p class="note">' + esc(T.none) + '</p>');
@@ -735,7 +750,7 @@
     init: init, open: open, close: close, ready: ready, setLang: function () { if (box && !box.hidden) { labels(); paint(); } },
     cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state,
     tally: tally, move: move, sniff: sniff, slug: slug, serialize: serialize, utf8b64: utf8b64, b64utf8: b64utf8,
-    seal: seal, unseal: unseal, tokenUrl: tokenUrl, S: S
+    seal: seal, unseal: unseal, tokenUrl: tokenUrl, oldPatch: oldPatch, S: S
   };
   if (typeof module === 'object' && module.exports) module.exports = X;
   else root.WCAdmin = X;
