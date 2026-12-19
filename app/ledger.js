@@ -1,0 +1,278 @@
+/* Records kept on this device for longer than ESI keeps them. window.WCLedger in a page, module.exports in Node.
+   ESI hands out a character's market transactions and wallet journal for about 30 days only; each read is added here
+   (IndexedDB 'catseye-ledger', one value per key), so the trade history grows for as long as the page is opened at
+   least once a month. Keys: 'tx:<character>' and 'fee:<character>' (rows newest first, by ESI id), 'nw' (one total a
+   day per character: [{d: yyyymmdd, c: {id: [items + escrow, balance]}}]) and 'meta' ({chars: {id: {name, n: rows kept,
+   cover, fcover}}}). cover / fcover: the spans of time read whole, as [from, to] in ms: a read at T covers T - 29 days to T
+   (one day short of ESI's 30, to claim nothing ESI may already have dropped), or from its oldest row when ESI sent a
+   full page (TX_PAGE rows). The holes between spans are what was lost while the page stayed closed for over a month.
+   A backup file carries all of it plus the lists and settings in LOCAL; reading one back merges, never replaces.
+   Without IndexedDB (some private windows) everything still works for the session, and nothing is kept. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.WCLedger = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var DB = 'catseye-ledger', STORE = 'kv', DAY = 864e5, SPAN = 29 * DAY, TX_PAGE = 2500, NW_KEEP = 3660;
+  var KIND = "Cat's Eye backup", BACKUP_V = 1, FILE_MAX = 64 * 1024 * 1024;
+  // lists merged with what this device has; settings taken only when this device has none
+  var LOCAL = { lists: ['mktWatch', 'mktMine', 'routes', 'follows'], sets: ['mktFees', 'mktHaul', 'homes', 'tickers', 'pi', 'gankFit', 'gankCargo', 'jdc', 'ship'] };
+
+  // ---------- storage: IndexedDB, or a Map for the session (and for tests) ----------
+  function memStore() {
+    var m = {};
+    return {
+      kept: false,
+      get: function (k) { return Promise.resolve(m[k] === undefined ? undefined : JSON.parse(m[k])); },
+      put: function (k, v) { m[k] = JSON.stringify(v); return Promise.resolve(); }
+    };
+  }
+  function idbStore(idb) {
+    var dbP = new Promise(function (ok, no) {
+      var r = idb.open(DB, 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore(STORE); };
+      r.onsuccess = function () { ok(r.result); };
+      r.onerror = function () { no(r.error); };
+      r.onblocked = function () { no(new Error('blocked')); };
+    });
+    function run(mode, fn) {
+      return dbP.then(function (db) {
+        return new Promise(function (ok, no) {
+          var tr = db.transaction(STORE, mode), out = fn(tr.objectStore(STORE));
+          tr.oncomplete = function () { ok(out && 'result' in out ? out.result : undefined); };
+          tr.onerror = tr.onabort = function () { no(tr.error || new Error('idb')); };
+        });
+      });
+    }
+    return {
+      kept: true, ready: dbP,
+      get: function (k) { return run('readonly', function (s) { return s.get(k); }); },
+      put: function (k, v) { return run('readwrite', function (s) { s.put(v, k); }); }
+    };
+  }
+  var store = null, readyP = null, meta = { chars: {} }, nwMem = null, chain = Promise.resolve();
+  function use(s) { store = s; readyP = null; meta = { chars: {} }; nwMem = null; chain = Promise.resolve(); }
+  function ready() {
+    if (readyP) return readyP;
+    if (!store) {
+      var idb = null;
+      try { idb = typeof indexedDB !== 'undefined' ? indexedDB : null; } catch (e) { idb = null; }
+      store = idb ? idbStore(idb) : memStore();
+    }
+    var s = store;
+    readyP = (s.ready || Promise.resolve()).then(function () { return Promise.all([s.get('meta'), s.get('nw')]); })
+      .catch(function () { if (store === s) store = memStore(); return [null, null]; })
+      .then(function (r) {
+        meta = r[0] && r[0].chars ? r[0] : { chars: {} };
+        nwMem = Array.isArray(r[1]) ? r[1] : [];
+        return api;
+      });
+    return readyP;
+  }
+  // writes one after another, so two reads of the same character never interleave
+  function serial(fn) { var p = chain.then(fn); chain = p.catch(function () {}); return p; }
+
+  // ---------- pure helpers (exported for tests) ----------
+  // rows of the same character by id, newest first; add wins over old (ESI may correct a row)
+  function mergeRows(old, add) {
+    var by = {}, n = 0;
+    (old || []).forEach(function (r) { by[r.id] = r; });
+    (add || []).forEach(function (r) { if (!(r.id in by)) n++; by[r.id] = r; });
+    var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.at - a.at || b.id - a.id; });
+    return { rows: rows, added: n };
+  }
+  // spans [from, to] joined where they touch or overlap, oldest first
+  function joinSpans(list) {
+    var s = (list || []).filter(function (x) { return Array.isArray(x) && x[1] >= x[0]; }).map(function (x) { return [+x[0], +x[1]]; })
+      .sort(function (a, b) { return a[0] - b[0]; }), out = [];
+    s.forEach(function (x) {
+      var l = out[out.length - 1];
+      if (l && x[0] <= l[1] + 1) l[1] = Math.max(l[1], x[1]); else out.push(x);
+    });
+    return out;
+  }
+  // the span one read covers: back to 29 days before it, or only to its oldest row when ESI sent a full page
+  function spanOf(at, rows, full) {
+    var from = at - SPAN;
+    if (full && rows.length) from = Math.max(from, Math.min.apply(null, rows.map(function (r) { return r.at; })));
+    return [from, at];
+  }
+  // the holes between covered spans, [from, to]
+  function holes(spans) {
+    var s = joinSpans(spans), out = [];
+    for (var i = 1; i < s.length; i++) out.push([s[i - 1][1], s[i][0]]);
+    return out;
+  }
+  // net worth days merged: a day this side has keeps its numbers, a character it lacks comes from the other side
+  function mergeNw(mine, other) {
+    var by = {};
+    (mine || []).forEach(function (e) { if (e && e.d > 0 && e.c) by[e.d] = { d: e.d, c: Object.assign({}, e.c) }; });
+    (other || []).forEach(function (e) {
+      if (!e || !(e.d > 0) || !e.c || typeof e.c !== 'object') return;
+      var x = by[e.d] || (by[e.d] = { d: e.d, c: {} });
+      Object.keys(e.c).forEach(function (id) { if (!x.c[id] && Array.isArray(e.c[id])) x.c[id] = e.c[id].slice(0, 2).map(function (v) { return +v || 0; }); });
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.d - b.d; }).slice(-NW_KEEP);
+  }
+  function txRow(x) {
+    return { id: +x.id, at: +x.at, type: +x.type, qty: +x.qty || 0, price: +x.price || 0, buy: !!x.buy, loc: +x.loc || 0, client: +x.client || 0, personal: !!x.personal };
+  }
+  function feeRow(x) { return { id: +x.id, at: +x.at, kind: x.kind === 'broker' ? 'broker' : 'tax', v: +x.v || 0 }; }
+  function goodTx(x) { return x && isFinite(x.id) && x.id > 0 && x.at > 0 && x.type > 0; }
+  function goodFee(x) { return x && isFinite(x.id) && x.id > 0 && x.at > 0 && (x.kind === 'tax' || x.kind === 'broker'); }
+
+  // ---------- the wallet: this read added to what is kept, and everything kept for these characters ----------
+  // w: WCAssets.wallet()'s result (chars, tx and fees with .char, feeOk, at). Resolves to
+  // {tx, fees, chars: {id: {first, cover, fcover, gaps}}, kept: whether it stays after the page closes}
+  function mergeWallet(w) {
+    return ready().then(function () {
+      return serial(function () {
+        var ok = (w.chars || []).filter(function (c) { return c.state === 'ok'; });
+        return Promise.all(ok.map(function (c) { return Promise.all([store.get('tx:' + c.id), store.get('fee:' + c.id)]); })).then(function (old) {
+          var writes = [], tx = [], fees = [], info = {};
+          ok.forEach(function (c, i) {
+            var m = meta.chars[c.id] || (meta.chars[c.id] = { cover: [], fcover: [] });
+            m.name = c.name;
+            var mine = (w.tx || []).filter(function (x) { return x.char === c.id; }).map(txRow);
+            var t = mergeRows(old[i][0], mine);
+            m.cover = joinSpans((m.cover || []).concat([spanOf(w.at, mine, mine.length >= TX_PAGE)]));
+            m.n = t.rows.length;
+            if (t.added || !old[i][0]) writes.push(store.put('tx:' + c.id, t.rows));
+            var f = { rows: old[i][1] || [] };
+            if (w.feeOk && w.feeOk[c.id]) {
+              var got = (w.fees || []).filter(function (x) { return x.char === c.id && goodFee(x); }).map(feeRow);
+              f = mergeRows(old[i][1], got);
+              m.fcover = joinSpans((m.fcover || []).concat([spanOf(w.at, got, false)]));
+              if (f.added || !old[i][1]) writes.push(store.put('fee:' + c.id, f.rows));
+            }
+            t.rows.forEach(function (r) { var x = Object.assign({}, r); x.char = c.id; tx.push(x); });
+            f.rows.forEach(function (r) { var x = Object.assign({}, r); x.char = c.id; fees.push(x); });
+            info[c.id] = { first: m.cover.length ? m.cover[0][0] : w.at, cover: m.cover, fcover: m.fcover || [], gaps: holes(m.cover) };
+          });
+          writes.push(store.put('meta', meta));
+          tx.sort(function (a, b) { return b.at - a.at || b.id - a.id; });
+          return Promise.all(writes).catch(function () { /* kept for the session */ }).then(function () {
+            return { tx: tx, fees: fees, chars: info, kept: store.kept };
+          });
+        });
+      });
+    });
+  }
+
+  // ---------- net worth days ----------
+  function nw() { return nwMem; }   // null until ready()
+  function putNw(list) {
+    nwMem = (list || []).slice(-NW_KEEP);
+    var v = nwMem;
+    return ready().then(function () { return serial(function () { return store.put('nw', v).catch(function () {}); }); });
+  }
+  // the days this device had before 4.5.0 (localStorage, 120 days) join the kept ones once
+  function adoptNw(local) {
+    return ready().then(function () {
+      var m = mergeNw(nwMem, local);
+      if (m.length === nwMem.length) return nwMem;
+      return putNw(m).then(function () { return nwMem; });
+    });
+  }
+
+  // ---------- what is kept, for the records panel ----------
+  function stats() {
+    return ready().then(function () {
+      var ids = Object.keys(meta.chars), n = 0, first = 0;
+      ids.forEach(function (id) {
+        var m = meta.chars[id], c = m.cover || [];
+        n += +m.n || 0;
+        if (c.length && (!first || c[0][0] < first)) first = c[0][0];
+      });
+      return { tx: n, first: first, days: (nwMem || []).length, chars: ids.length, kept: store.kept };
+    });
+  }
+
+  // ---------- backup file ----------
+  function backup(local, version) {
+    return ready().then(function () {
+      var ids = Object.keys(meta.chars);
+      return Promise.all(ids.map(function (id) { return Promise.all([store.get('tx:' + id), store.get('fee:' + id)]); })).then(function (rows) {
+        var chars = {};
+        ids.forEach(function (id, i) {
+          var m = meta.chars[id];
+          chars[id] = { name: m.name || '', cover: m.cover || [], fcover: m.fcover || [], tx: rows[i][0] || [], fees: rows[i][1] || [] };
+        });
+        var keep = {};
+        LOCAL.lists.concat(LOCAL.sets).forEach(function (k) { var v = local(k); if (v !== undefined && v !== null) keep[k] = v; });
+        return { kind: KIND, v: BACKUP_V, at: new Date().toISOString(), app: version || '', ledger: { chars: chars }, nw: nwMem || [], local: keep };
+      });
+    });
+  }
+  // a backup file read back: checked whole first, then merged. local(k) reads and local(k, v) writes this device's value
+  function check(doc) {
+    if (!doc || typeof doc !== 'object' || doc.kind !== KIND) return 'kind';
+    if (!(doc.v >= 1) || doc.v > BACKUP_V) return 'version';
+    if (!doc.ledger || typeof doc.ledger.chars !== 'object' || Array.isArray(doc.ledger.chars)) return 'shape';
+    var bad = Object.keys(doc.ledger.chars).some(function (id) {
+      var c = doc.ledger.chars[id];
+      return !/^\d{1,12}$/.test(id) || !c || !Array.isArray(c.tx) || !Array.isArray(c.fees) || !Array.isArray(c.cover || []);
+    });
+    if (bad || (doc.nw && !Array.isArray(doc.nw)) || (doc.local && (typeof doc.local !== 'object' || Array.isArray(doc.local)))) return 'shape';
+    return '';
+  }
+  function restore(doc, local) {
+    var why = check(doc);
+    if (why) return Promise.reject(new Error(why));
+    return ready().then(function () {
+      return serial(function () {
+        var ids = Object.keys(doc.ledger.chars), got = { tx: 0, fees: 0, days: 0, local: 0 };
+        return Promise.all(ids.map(function (id) { return Promise.all([store.get('tx:' + id), store.get('fee:' + id)]); })).then(function (old) {
+          var writes = [];
+          ids.forEach(function (id, i) {
+            var c = doc.ledger.chars[id], m = meta.chars[id] || (meta.chars[id] = { cover: [], fcover: [] });
+            if (!m.name && typeof c.name === 'string') m.name = c.name.slice(0, 64);
+            var t = mergeRows(old[i][0], c.tx.filter(goodTx).map(txRow)), f = mergeRows(old[i][1], c.fees.filter(goodFee).map(feeRow));
+            got.tx += t.added; got.fees += f.added; m.n = t.rows.length;
+            m.cover = joinSpans((m.cover || []).concat(c.cover || []));
+            m.fcover = joinSpans((m.fcover || []).concat(c.fcover || []));
+            writes.push(store.put('tx:' + id, t.rows), store.put('fee:' + id, f.rows));
+          });
+          writes.push(store.put('meta', meta));
+          var before = (nwMem || []).length;
+          nwMem = mergeNw(nwMem, doc.nw || []);
+          got.days = nwMem.length - before;
+          writes.push(store.put('nw', nwMem));
+          var L = doc.local || {};
+          LOCAL.lists.forEach(function (k) {
+            if (!Array.isArray(L[k])) return;
+            var mine = local(k), have = {}, out = Array.isArray(mine) ? mine.slice() : [];
+            out.forEach(function (x) { have[JSON.stringify(x)] = 1; });
+            L[k].forEach(function (x) { var s = JSON.stringify(x); if (!have[s]) { have[s] = 1; out.push(x); got.local++; } });
+            local(k, out);
+          });
+          LOCAL.sets.forEach(function (k) {
+            var cur = local(k);
+            if (L[k] !== undefined && L[k] !== null && (cur === undefined || cur === null)) { local(k, L[k]); got.local++; }
+          });
+          return Promise.all(writes).then(function () { return got; });
+        });
+      });
+    });
+  }
+
+  // ---------- CSV ----------
+  function csvCell(v) {
+    var s = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s)) s = "'" + s;   // a cell a spreadsheet would run as a formula
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function csv(head, rows) {
+    return '\ufeff' + [head].concat(rows).map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+
+  var api = {
+    ready: ready, use: use, memStore: memStore, mergeWallet: mergeWallet, nw: nw, putNw: putNw, adoptNw: adoptNw, stats: stats,
+    backup: backup, restore: restore, check: check, csv: csv, csvCell: csvCell,
+    mergeRows: mergeRows, joinSpans: joinSpans, spanOf: spanOf, holes: holes, mergeNw: mergeNw,
+    LOCAL: LOCAL, KIND: KIND, SPAN: SPAN, TX_PAGE: TX_PAGE, FILE_MAX: FILE_MAX, NW_KEEP: NW_KEEP,
+    kept: function () { return !!(store && store.kept); }
+  };
+  return api;
+});

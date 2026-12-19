@@ -6,11 +6,12 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.2.3 · Moins de requêtes zKillboard et import Nexum corrigé](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3)**
+**[4.5.0 · Transactions conservées au-delà de 30 jours, sauvegardes, résumé depuis votre dernière visite et évaluation aux prix de Jita](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.0)**
 
-- Les rapports de combat issus du flux de kills en direct ne réinterrogent plus zKillboard, la limite de requêtes est donc bien plus rare. Si vous êtes bloqué malgré tout, le message indique combien de minutes attendre.
-- Correction des exports Nexum dont toutes les connexions étaient refusées. Importés depuis l’onglet Chaîne, ils s’affichent désormais sur la carte de chaîne et, dans un salon partagé, les membres les voient aussi.
-- Les onglets masqués mettent en pause la vérification des annonces et l’horloge.
+- Transactions et Mes biens conservent chaque transaction et frais sur votre appareil au-delà des 30 jours d'ESI, avec des vues sur 90 jours, 1 an et par mois. L'historique de la valeur nette est gardé des années.
+- Mes archives enregistre tout dans un fichier de sauvegarde à charger sur un autre appareil ou navigateur, et exporte les transactions et les totaux mensuels en CSV.
+- Mes biens s'ouvre sur ce qui a changé depuis votre dernière visite, et la valeur nette peut être évaluée à la moyenne CCP, à l'achat ou à la vente à Jita, avec la source et l'âge de chaque chiffre.
+- Les mises à jour sortent désormais une fois par semaine ; les correctifs urgents sortent toujours immédiatement.
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
 
@@ -103,7 +104,7 @@ Cat's Eye n’a pas de serveur à lui et ne collecte aucune donnée d’usage. �
 | ESI (Fenris) | Noms saisis dans Suivi, pour trouver leur ID | Seulement quand vous appuyez sur Suivre |
 | Votre webhook Discord | Texte de l’alerte : titre, système et lien | Seulement après avoir collé votre propre URL de webhook, tant que la page ou l’app est ouverte |
 | Web3Forms (api.web3forms.com), par mail à evecatseye@gmail.com | Votre message et son type, nom et ID du personnage, version de Cat's Eye, langue de la page, web ou app, navigateur | Seulement quand vous appuyez sur Envoyer sous Signaler un bug |
-| Nulle part | Journaux de jeu ouverts dans Analyse de combat, D-scans collés, totaux quotidiens de Mes biens, fichiers Nexum ouverts dans l’itinéraire | Lus et gardés sur votre appareil seulement |
+| Nulle part | Journaux de jeu ouverts dans Analyse de combat, D-scans collés, totaux quotidiens de Mes biens, registre des transactions et frais et fichiers de sauvegarde de Mes archives, fichiers Nexum ouverts dans l’itinéraire | Lus et gardés sur votre appareil seulement |
 | Fenris (login.eveonline.com, esi.evetech.net) | Connexion, puis les données du personnage que vous avez autorisées : voir [Connexion](https://catseye-eve.github.io/CatsEye/guide-fr.html#login) | Seulement après connexion |
 
 </details>

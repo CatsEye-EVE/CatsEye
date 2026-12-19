@@ -681,7 +681,7 @@
   function mineDel(n) { var list = mineManual(); list.splice(n, 1); api.save('mktMine', list); markNav(); renderMine(); }
 
   // ---------- my assets and market transactions over every logged-in character (app/assets.js) ----------
-  var asF = { q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30, pt: 0 }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item', day: 0, from: '', to: '', type: 0, limit: 300 }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
+  var asF = { q: '', sys: 0, safe: false, tab: 'hold', by: 'cat', days: 30, pt: 0, val: 'avg' }, asOpen = {}, asIds = '', asSum = null, asWalErr = false, wlSum = null, wlF = { side: '', char: 0, days: 30, tab: 'item', day: 0, from: '', to: '', type: 0, limit: 300 }, xName = {}, AS_ROWS = 200, WL_ROWS = 300, AS_KEEP = 120, AS_SLICES = 8;
   function asOk() { return !!(window.WCAssets && api && api.sso && api.sso()); }
   function asChars() { var A = api.sso(); return A ? A.chars() : []; }
   function asTime(ms) { var d = new Date(ms); return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); }
@@ -792,7 +792,7 @@
     window.WCAssets.load(force).then(function (sum) { if (tok !== st.token) return; asSum = sum; asRecord(); paintAssets(); },
       function (e) { if (tok === st.token) main.innerHTML = asHead(t('as.title')) + '<p class="mnote mfail">' + esc(t('as.fail', e && e.message || e)) + '</p>'; });
     // wallet balances join the total once they are in
-    window.WCAssets.wallet(force).then(function (w) { if (tok !== st.token) return; wlSum = w; asRecord(); if ($('asQ')) paintAssets(); },
+    wlLoad(force).then(function (w) { if (tok !== st.token) return; wlSum = w; asRecord(); if ($('asQ')) paintAssets(); },
       function () { if (tok !== st.token) return; asWalErr = true; if ($('asQ')) paintAssets(); });
   }
   function asMatch(p) {
@@ -815,12 +815,13 @@
     if (w) w.chars.forEach(function (c) { if (c.state === 'ok') b[c.id] = +c.balance || 0; });
     return b;
   }
-  // one total a local day per character, kept on this device only, for the trend line
+  // one total a local day per character, kept on this device only, for the trend line: by app/ledger.js once it is
+  // open (nwOk), with the last AS_KEEP days also in wcmap:asHist as before
   function asDay(ms) { var d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
   function asDayMs(n) { return new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100).getTime(); }
   function asDate(n) { return new Date(asDayMs(n)).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }); }
   function asHist() {
-    var h = api.load('asHist', []);
+    var h = nwOk ? Led.nw() : api.load('asHist', []);
     return Array.isArray(h) ? h.filter(function (e) { return e && e.d > 0 && e.c && typeof e.c === 'object'; }) : [];
   }
   function asRecord() {
@@ -830,11 +831,124 @@
     if (!e) { e = { d: d, c: {} }; h.push(e); h.sort(function (a, b) { return a.d - b.d; }); }
     sum.chars.forEach(function (c) { if (c.state === 'ok') e.c[c.id] = [Math.round(c.value + (c.escrow || 0)), (e.c[c.id] || [])[1] || 0]; });
     if (w) w.chars.forEach(function (c) { if (c.state === 'ok' && e.c[c.id]) e.c[c.id][1] = Math.round(+c.balance || 0); });
+    if (nwOk) Led.putNw(h);
     api.save('asHist', h.slice(-AS_KEEP));
+    seenPut(function (cur) {
+      cur.v = {}; sum.chars.forEach(function (c) { if (c.state === 'ok') cur.v[c.id] = Math.round(c.value + (c.escrow || 0)); });
+      if (w) { cur.b = {}; w.chars.forEach(function (c) { if (c.state === 'ok') cur.b[c.id] = Math.round(+c.balance || 0); }); }
+    });
   }
+  // ---------- since the last visit: what changed while the page was closed ----------
+  // wcmap:seen keeps one snapshot per visit (s: when the visit began, at: its last update): each character's items +
+  // escrow (v) and wallet (b), the Jita sell of watched items (w), and per character the killmails already known (k).
+  // The baseline is the last earlier visit that ended an hour or more ago, else the last earlier one. Trades come from
+  // the kept ledger, contracts from their own read (only with that scope); kills and watched prices are read once a
+  // visit, in the background, after the asset list.
+  var SEEN_MAX = 8, SEEN_S = Date.now(), SEEN_KM = 20, KM_SCOPE = 'esi-killmails.read_killmails.v1', JITA = 60003760;
+  var seenX = { km: null, kmRun: false, w: null, wRun: false, ctRun: false };
+  function seenList() { var l = api.load('seen', []); return Array.isArray(l) ? l.filter(function (x) { return x && x.s > 0 && x.at > 0; }) : []; }
+  function seenBase() {
+    var prev = seenList().filter(function (x) { return x.s < SEEN_S; }), old = prev.filter(function (x) { return x.at <= Date.now() - 3600e3; });
+    return (old.length ? old : prev).sort(function (a, b) { return a.at - b.at; }).pop() || null;
+  }
+  function seenPut(fn) {
+    var l = seenList(), cur = l.filter(function (x) { return x.s === SEEN_S; })[0];
+    if (!cur) { cur = { s: SEEN_S, at: Date.now() }; l.push(cur); }
+    fn(cur); cur.at = Date.now();
+    l.sort(function (a, b) { return a.s - b.s; });
+    api.save('seen', l.slice(-SEEN_MAX));
+  }
+  // the background reads, once a visit each; every one paints the page again when it is in
+  function seenLoad() {
+    var A = api.sso && api.sso(), again = function () { if (shown && st.page && st.page.board === 'assets' && asSum) paintAssets(); };
+    if (!A || !asSum) return;
+    var ok = asSum.chars.filter(function (c) { return c.state === 'ok'; });
+    var ids = watch().slice(0, 200);
+    if (!seenX.wRun && ids.length) {
+      seenX.wRun = true;
+      Mkt.stationPrices(JITA, ids, { background: true }).then(function (p) {
+        var w = {};
+        ids.forEach(function (id) { var x = p[id]; if (x && x.sell != null) w[id] = x.sell; });
+        seenX.w = w; seenPut(function (c) { c.w = w; }); again();
+      }, function () { /* no watch line */ });
+    }
+    if (!seenX.ctRun && !ctSum && A.has && ok.some(function (c) { return A.has(window.WCAssets.CON_SCOPE, c.id); })) {
+      seenX.ctRun = true;
+      window.WCAssets.contracts().then(function (c) { if (!ctSum) ctSum = c; again(); }, function () { /* no contracts line */ });
+    }
+    var kc = ok.filter(function (c) { return A.has && A.has(KM_SCOPE, c.id); });
+    if (!seenX.kmRun && kc.length && A.esi) {
+      seenX.kmRun = true;
+      var base = seenBase(), known = base && base.k || null, got = {}, fresh = [];
+      Promise.all(kc.map(function (c) {
+        return A.esi('/characters/' + c.id + '/killmails/recent/', { char: c.id }).then(function (r) {
+          var list = (Array.isArray(r.body) ? r.body : []).slice(0, 50);
+          got[c.id] = list.map(function (x) { return +x.killmail_id; });
+          if (known && known[c.id]) list.forEach(function (x) { if (known[c.id].indexOf(+x.killmail_id) < 0) fresh.push({ id: +x.killmail_id, h: x.killmail_hash, c: c.id }); });
+        }, function () { /* that character's line is left out */ });
+      })).then(function () {
+        seenPut(function (c) { c.k = got; });
+        // only the new ones are read, at most SEEN_KM: when and whose loss
+        return Promise.all(fresh.slice(0, SEEN_KM).map(function (x) {
+          return window.WCNet.publicJson('https://esi.evetech.net/killmails/' + x.id + '/' + encodeURIComponent(x.h) + '/?compatibility_date=2026-11-19').then(function (k) {
+            return { at: Date.parse(k.killmail_time) || 0, loss: !!(k.victim && k.victim.character_id === x.c) };
+          }, function () { return null; });
+        }));
+      }).then(function (list) {
+        seenX.km = { all: !!known, list: (list || []).filter(Boolean), more: Math.max(0, fresh.length - SEEN_KM) }; again();
+      }, function () { /* no kills line */ });
+    }
+  }
+  function seenHtml(ok, bal) {
+    var base = seenBase(), now = Date.now();
+    if (!base) return '<p class="as-since as-since0">' + esc(t('as.sinceFirst')) + '</p>';
+    var rows = [], busy = false;
+    // net worth: the characters in both, items + escrow, and the wallet where both visits had it
+    if (base.v) {
+      var d = 0, from = 0, n = 0;
+      ok.forEach(function (c) {
+        if (base.v[c.id] == null) return;
+        var v = c.value + (c.escrow || 0); d += v - base.v[c.id]; from += base.v[c.id]; n++;
+        if (base.b && base.b[c.id] != null && bal[c.id] != null) { d += bal[c.id] - base.b[c.id]; from += base.b[c.id]; }
+      });
+      if (n) rows.push('<li><span>' + esc(t('as.total')) + '</span><b class="' + wlTone(d).trim() + '">' + esc(wlSigned(d) + (from > 0 ? ' (' + asPctChg(d, from) + ')' : '')) + '</b></li>');
+    }
+    var w = asWal();
+    if (w) {
+      var s = 0, b = 0, ns = 0, nb = 0;
+      w.tx.forEach(function (x) { if (x.at > base.at) { if (x.buy) { b += x.qty * x.price; nb++; } else { s += x.qty * x.price; ns++; } } });
+      if (ns || nb) rows.push('<li><span>' + esc(t('wl.title')) + '</span><b>' + esc(t('as.sinceTx', nf(ns, 0), isk(s), nf(nb, 0), isk(b))) + '</b></li>');
+    } else busy = true;
+    if (ctSum) {
+      var mine = {}, cd = 0, cn = 0, cx = 0;
+      ctSum.chars.forEach(function (c) { mine[c.id] = 1; });
+      ctSum.list.forEach(function (c) {
+        if (/^finished/.test(c.status) && c.done > base.at) cd++;
+        else if (c.issued > base.at && !mine[c.issuer] && ctLive(ctState(c, now))) cn++;
+        else if (c.status === 'outstanding' && mine[c.issuer] && c.expires > base.at && c.expires <= now) cx++;
+      });
+      if (cd || cn || cx) rows.push('<li><span>' + esc(t('ct.title')) + '</span><b>' + esc(t('as.sinceCt', nf(cd, 0), nf(cn, 0), nf(cx, 0))) + '</b></li>');
+    } else if (seenX.ctRun) busy = true;
+    if (seenX.km && seenX.km.all) {
+      var kk = 0, kl = 0;
+      seenX.km.list.forEach(function (x) { if (x.at > base.at) { if (x.loss) kl++; else kk++; } });
+      if (kk || kl) rows.push('<li><span>' + esc(t('km.kill') + ' · ' + t('km.loss')) + '</span><b>' + esc(t('as.sinceKm', nf(kk, 0), nf(kl, 0)) + (seenX.km.more ? ' +' : '')) + '</b></li>');
+    } else if (seenX.kmRun) busy = true;
+    if (seenX.w && base.w) {
+      var mv = Object.keys(seenX.w).filter(function (id) { return base.w[id] > 0; }).map(function (id) { return { id: +id, c: seenX.w[id] / base.w[id] - 1 }; })
+        .filter(function (x) { return Math.abs(x.c) >= 0.03; }).sort(function (a, b) { return Math.abs(b.c) - Math.abs(a.c); });
+      if (mv.length) rows.push('<li><span>' + esc(t('mkt.watch')) + '</span><b>' + mv.slice(0, 3).map(function (x) {
+        return esc(typeLabel(x.id)) + ' <span class="' + wlTone(x.c).trim() + '">' + esc((x.c > 0 ? '+' : '−') + nf(Math.abs(x.c) * 100, 1) + '%') + '</span>';
+      }).join(', ') + (mv.length > 3 ? ' +' + (mv.length - 3) : '') + '</b></li>');
+    } else if (seenX.wRun) busy = true;
+    var when = new Date(base.at).toLocaleString(locale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return '<section class="as-since" aria-label="' + esc(t('as.since', when)) + '"><h3>' + esc(t('as.since', when)) + (busy ? ' <span class="note">…</span>' : '') + '</h3>' +
+      (rows.length ? '<ul>' + rows.join('') + '</ul>' : '<p class="note">' + esc(busy ? t('mkt.loading') : t('as.sinceNone')) + '</p>') + '</section>';
+  }
+
   // daily totals of the characters read now, on the days that have all of them
   function asSeries(ids, days) {
-    var from = asDay(Date.now() - (days - 1) * 864e5);
+    var from = days ? asDay(Date.now() - (days - 1) * 864e5) : 0;
     return asHist().filter(function (e) { return e.d >= from && ids.every(function (id) { return e.c[id]; }); }).map(function (e) {
       return { d: e.d, v: ids.reduce(function (a, id) { return a + (+e.c[id][0] || 0) + (+e.c[id][1] || 0); }, 0) };
     });
@@ -858,7 +972,7 @@
      as bars above or below a centre line. Both share the days. Pointing at a day (or tapping, focusing) shows its
      total and change in a tooltip; a tap pins it (asF.pt). The plot heights match their viewBox, so y is in pixels,
      and dots are round caps of zero-length strokes, which stay round while x stretches with the width. */
-  var AS_PH = 132, AS_BH = 40, AS_PAD = 8, AS_IN = 24, AS_DOTS = 16, asPlot = null;
+  var AS_PH = 132, AS_BH = 40, AS_PAD = 8, AS_IN = 24, AS_DOTS = 16, AS_TABS = 120, asPlot = null;
   function asChart(pts, pick) {
     var n = pts.length, t0 = asDayMs(pts[0].d), span = Math.max(asDayMs(pts[n - 1].d) - t0, 1), lo = Infinity, hi = -Infinity;
     pts.forEach(function (p) { lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); });
@@ -887,7 +1001,7 @@
     });
     pts.forEach(function (p, k) {
       var a = k ? (X[k - 1] + X[k]) / 2 : -20, b = k < n - 1 ? (X[k] + X[k + 1]) / 2 : 1020, on = p.d === pick;
-      hit += '<g class="as-pt' + (on ? ' on' : '') + '" data-act="asPt" data-v="' + p.d + '" data-k="' + k + '" role="button" tabindex="0" aria-pressed="' + on + '" aria-label="' + esc(asTipText(pts, k)) + '">' +
+      hit += '<g class="as-pt' + (on ? ' on' : '') + '" data-act="asPt" data-v="' + p.d + '" data-k="' + k + '" role="button" tabindex="' + (n <= AS_TABS || on || k === n - 1 ? 0 : -1) + '" aria-pressed="' + on + '" aria-label="' + esc(asTipText(pts, k)) + '">' +
         '<rect class="as-hit" x="' + f1(a) + '" y="0" width="' + f1(b - a) + '" height="' + AS_PH + '"></rect></g>';
     });
     // dates under the plot: every day when they fit, else about five spread over the time, never crowding
@@ -1033,6 +1147,84 @@
   }
   // every item type over the matching places, largest first
   // a copy or an item on a sell order says so after its name
+  // ---------- what the net worth is valued at ----------
+  // avg: CCP's average price (ESI /markets/prices/; the history is kept in it); buy: Jita's best buy (selling all of it
+  // now, before fees); sell: Jita's lowest sell. Jita prices are Fuzzwork's summaries for every type held, read once
+  // per asset list in the background. A type without a Jita price on the chosen side keeps its average price (kept).
+  // A type is flagged (asFar) when it is worth AS_FAR_MIN or more at its average and the average is AS_FAR_X times
+  // Jita's best buy or more, or Jita has no buy order for it: what it would sell for can be far below its average.
+  var asJita = null, asJitaRun = null, asViewGot = null, asFarGot = null, AS_FAR_MIN = 1e7, AS_FAR_X = 2;
+  function asJitaLoad(sum) {
+    if (!sum || (asJita && asJita.for === sum) || asJitaRun === sum) return;
+    asJitaRun = sum;
+    var types = {};
+    sum.places.forEach(function (p) { p.items.forEach(function (x) { if (!x.bpc) types[x.type] = 1; }); });
+    Mkt.stationPrices(JITA, Object.keys(types).map(Number), { background: true }).then(function (p) {
+      if (asJitaRun !== sum) return;
+      asJita = { for: sum, p: p, at: Date.now() }; asJitaRun = null;
+      if (shown && st.page && st.page.board === 'assets' && asSum === sum) paintAssets();
+    }, function () { if (asJitaRun === sum) { asJitaRun = null; asJita = { for: sum, p: null, at: Date.now() }; } });
+  }
+  // type -> how many times Jita's best buy its average is (Infinity: no buy order in Jita), for the flagged types
+  function asFarOf(sum) {
+    if (!asJita || asJita.for !== sum || !asJita.p) return {};
+    if (asFarGot && asFarGot.for === sum && asFarGot.at === asJita.at) return asFarGot.m;
+    var q = {}, v = {}, m = {};
+    sum.places.forEach(function (p) { p.items.forEach(function (x) { if (!x.bpc) { q[x.type] = (q[x.type] || 0) + x.qty; v[x.type] = (v[x.type] || 0) + x.value; } }); });
+    Object.keys(q).forEach(function (k) {
+      if (v[k] < AS_FAR_MIN || !q[k]) return;
+      var j = asJita.p[k], unit = v[k] / q[k];
+      if (!j || j.buy == null) m[k] = { x: Infinity, v: v[k] };
+      else if (unit >= j.buy * AS_FAR_X) m[k] = { x: unit / j.buy, v: v[k] };
+    });
+    asFarGot = { for: sum, at: asJita.at, m: m };
+    return m;
+  }
+  // the asset list valued on the chosen side: a copy with every item, place and character total worked out again
+  function asView(sum) {
+    var mode = asF.val;
+    if (mode !== 'buy' && mode !== 'sell') return sum;
+    if (!asJita || asJita.for !== sum || !asJita.p) return sum;
+    if (asViewGot && asViewGot.for === sum && asViewGot.mode === mode && asViewGot.at === asJita.at) return asViewGot.sum;
+    var P = asJita.p, chars = {}, out = Object.assign({}, sum, { places: [], chars: [], total: 0, bySys: {}, kept: 0, mode: mode });
+    sum.chars.forEach(function (c) { chars[c.id] = Object.assign({}, c, { value: 0 }); });
+    sum.places.forEach(function (p) {
+      var q = Object.assign({}, p, { items: [], value: 0 });
+      p.items.forEach(function (x) {
+        var j = P[x.type], u = j ? j[mode] : null, unit = x.bpc ? 0 : u != null ? u : x.qty ? x.value / x.qty : 0;
+        if (!x.bpc && u == null) out.kept++;
+        var y = Object.assign({}, x, { value: unit * x.qty });
+        Object.keys(x.chars).forEach(function (id) { if (chars[id]) chars[id].value += unit * x.chars[id]; });
+        q.items.push(y); q.value += y.value;
+      });
+      q.items.sort(function (a, b) { return b.value - a.value; });
+      out.places.push(q); out.total += q.value;
+      if (q.sys) out.bySys[q.sys] = (out.bySys[q.sys] || 0) + q.value;
+    });
+    out.places.sort(function (a, b) { return (b.kind === 'safe') - (a.kind === 'safe') || b.value - a.value; });
+    out.chars = sum.chars.map(function (c) { return chars[c.id]; }).sort(function (a, b) { return b.value - a.value; });
+    asViewGot = { for: sum, mode: mode, at: asJita.at, sum: out };
+    return out;
+  }
+  function asFarLine(far, valued, sum) {
+    var ks = Object.keys(far), v = ks.reduce(function (a, k) { return a + far[k].v; }, 0);
+    var kept = valued && sum.kept ? '<p class="as-farl">' + esc(t('as.valKept', nf(sum.kept, 0))) + '</p>' : '';
+    if (!ks.length || valued) return kept;
+    return '<p class="as-farl">' + esc(t('as.farLine', nf(ks.length, 0), isk(v))) + ' <button type="button" class="link" data-act="asVal" data-v="buy">' + esc(t('as.farSee')) + '</button></p>';
+  }
+  // where the numbers come from and how old they are
+  function asSrcLine(sum) {
+    var parts = [t('as.srcEsi', asTime(sum.at))];
+    if (sum.priceAt) parts.push(t('as.srcAvg', asTime(sum.priceAt)));
+    if (asJita && asJita.for === sum) parts.push(asJita.p ? t('as.srcJita', asTime(asJita.at)) : t('as.srcJitaNo'));
+    return parts.join(' · ');
+  }
+  function asFarTag(f) {
+    if (!f) return '';
+    var tip = f.x === Infinity ? t('as.farNone') : t('as.farTip', nf(f.x, 1));
+    return ' <span class="as-far" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + esc(t('as.far')) + '</span>';
+  }
+
   function asTag(x) { return x.bpc || x.sell ? ' <span class="note">' + esc(t(x.bpc ? 'as.bpc' : 'as.onSale')) + '</span>' : ''; }
   function asHoldings(sum) {
     var m = {}, list = [];
@@ -1047,12 +1239,12 @@
     });
     return list.sort(function (a, b) { return b.value - a.value || b.qty - a.qty; });
   }
-  function asHoldHtml(list, total, names) {
+  function asHoldHtml(list, total, names, far) {
     var max = list.length ? list[0].value : 0, rows = '';
     list.slice(0, AS_ROWS).forEach(function (h) {
       names[h.type] = 1;
       var open = asOpen['t:' + h.key], w = max > 0 ? Math.max(h.value / max * 100, h.value > 0 ? 2 : 0) : 0;
-      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr><td class="cname as-n">' + typeCell(h.type, asTag(h)) +
+      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr><td class="cname as-n">' + typeCell(h.type, asTag(h) + (h.bpc ? '' : asFarTag(far && far[h.type]))) +
         '</td><td class="cnum as-q" data-l="' + esc(t('as.qty')) + '">' + nf(h.qty, 0) + '</td><td class="cnum as-unit">' + (h.bpc ? '–' : isk(h.value / h.qty)) + '</td><td class="cnum as-v">' + (h.bpc ? '–' : isk(h.value)) +
         '</td><td class="cnum as-share" data-l="' + esc(t('as.share')) + '"><span class="as-sh"><span>' + esc(asPct(h.value, total)) + '</span><span class="as-meter"><i style="width:' + w.toFixed(1) + '%"></i></span></span></td>' +
         '<td class="cnum as-pl"><button type="button" class="link as-at" data-act="asHold" data-k="' + esc(h.key) + '" aria-expanded="' + !!open + '">' +
@@ -1115,25 +1307,29 @@
     }).join('') + '</span>';
   }
   function paintAssets() {
-    var main = $('mmain'), sum = asSum;
-    if (!sum) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')); return; }
+    var main = $('mmain'), base = asSum;
+    if (!base) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')); return; }
+    var sum = asView(base), far = asFarOf(base), valued = sum !== base;
     var ok = sum.chars.filter(function (c) { return c.state === 'ok'; }), names = {}, w = asWal(), bal = asBal(w);
-    var wv = Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0), net = sum.total + (sum.escrow || 0) + wv;
+    var wv = Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0), net = sum.total + (sum.escrow || 0) + wv, netAvg = base.total + (base.escrow || 0) + wv;
     var top = '';
     if (ok.length) {
       var ids = ok.map(function (c) { return c.id; }), today = asDay(sum.at), prev = null;
-      asSeries(ids, AS_KEEP).forEach(function (p) { if (p.d < today) prev = p; });
-      var chg = prev ? net - prev.v : 0, pts = asSeries(ids, asF.days);
+      asSeries(ids, 0).forEach(function (p) { if (p.d < today) prev = p; });
+      var chg = prev ? netAvg - prev.v : 0, pts = asSeries(ids, asF.days);
       var hero = '<div class="as-hero"><span class="as-hero-l">' + esc(t('as.total')) + '</span>' +
         '<span class="as-hero-v" title="' + esc(fullIsk(net) + ' ISK') + '">' + esc(isk(net)) + ' <small>ISK</small></span>' +
-        (prev ? '<span class="as-hero-d' + wlTone(chg) + '">' + esc(wlSigned(chg) + (prev.v > 0 ? ' (' + asPctChg(chg, prev.v) + ')' : '')) +
+        (valued ? '<span class="as-hero-d"><span>' + esc(t('as.valAvgIs', isk(netAvg))) + '</span></span>' :
+          prev ? '<span class="as-hero-d' + wlTone(chg) + '">' + esc(wlSigned(chg) + (prev.v > 0 ? ' (' + asPctChg(chg, prev.v) + ')' : '')) +
           ' <span>' + esc(t('as.chg', asDate(prev.d))) + '</span></span>' : '') +
         '<span class="as-hero-split"><span>' + esc(t('as.items')) + ' <b>' + esc(isk(sum.total)) + '</b></span><span>' + esc(t('wl.bal')) + ' <b>' +
-        esc(w ? isk(wv) : asWalErr ? '–' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span></div>';
+        esc(w ? isk(wv) : asWalErr ? '–' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span>' +
+        '<div class="as-val"><span>' + esc(t('as.val')) + '</span>' + asSeg('asVal', asF.val, [['avg', t('as.valAvg')], ['buy', t('as.valBuy')], ['sell', t('as.valSell')]]) + '</div>' +
+        asFarLine(far, valued, sum) + '<p class="as-src">' + esc(asSrcLine(base)) + '</p></div>';
       var rng = pts.length >= 2 ? pts[pts.length - 1].v - pts[0].v : 0;
-      var trend = '<figure class="wl-chart as-chart"><figcaption><span class="as-cap"><span>' + esc(t('as.trend')) + '</span>' +
+      var trend = '<figure class="wl-chart as-chart"><figcaption><span class="as-cap"><span>' + esc(t('as.trend')) + (valued ? ' <small>' + esc(t('as.trendAvg')) + '</small>' : '') + '</span>' +
         (pts.length >= 2 ? '<span class="as-rng' + wlTone(rng) + '">' + esc(wlSigned(rng) + ' (' + asPctChg(rng, pts[0].v) + ')') + ' <small>' + esc(t('as.chg', asDate(pts[0].d))) + '</small></span>' : '') + '</span>' +
-        asSeg('asDays', asF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')]]) + '</figcaption>' +
+        asSeg('asDays', asF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')], [365, t('as.d365')], [0, t('as.dAll')]]) + '</figcaption>' +
         (pts.length >= 2 ? asChart(pts, asF.pt) + asDayTable(pts) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
       var by = asF.by;
       var alloc = '<section class="as-card"><div class="as-cardh"><span>' + esc(t('as.alloc')) + '</span>' +
@@ -1142,7 +1338,7 @@
     }
     var tab = asF.tab === 'place' ? 'place' : 'hold', body = '';
     if (ok.length) {
-      if (tab === 'hold') { var hold = asHoldings(sum); body = hold.length ? asHoldHtml(hold, net, names) : ''; }
+      if (tab === 'hold') { var hold = asHoldings(sum); body = hold.length ? asHoldHtml(hold, net, names, far) : ''; }
       else body = asPlaceHtml(sum, names);
     }
     var acts = '<button type="button" class="mbtn" data-act="asRefresh">' + esc(t('as.refresh')) + '</button>';
@@ -1154,7 +1350,7 @@
     main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, asTime(sum.at)) : '', acts) +
       (same ? '<p class="mnote" role="status">' + esc(t('as.cached', asTime(sum.next))) + '</p>' : '') +
       asGrantHtml(sum.chars) + asChips(sum.chars, function (c) { return isk(c.value + (c.escrow || 0) + (bal[c.id] || 0)); }, function (c) { return c.value + (c.escrow || 0) + (bal[c.id] || 0); }) +
-      (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + (ok.length ? asSafeHtml(sum) : '') + top +
+      (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + (ok.length ? asSafeHtml(sum) : '') + (ok.length && sum.priced ? seenHtml(base.chars.filter(function (c) { return c.state === 'ok'; }), bal) : '') + top +
       (ok.length ? '<div class="mtabs" role="tablist">' + [['hold', t('as.tabHold')], ['place', t('as.tabPlace')]].map(function (o) {
         return '<button type="button" role="tab" data-act="asTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
       }).join('') + '</div>' : '') +
@@ -1162,7 +1358,8 @@
       (asF.sys ? '<button type="button" class="mbtn on" data-act="asSysOff">' + esc(t('as.sysOnly', api.sysName(asF.sys))) + ' ×</button>' : '') +
       (asF.safe ? '<button type="button" class="mbtn on" data-act="asSafe">' + esc(t('as.safe')) + ' ×</button>' : '') + '</div>' +
       (body || asEmptyHtml(sum.chars, ok.length, 'as.empty')) +
-      qTip(t('as.note'));
+      (ok.length ? recHtml(false) : '') + qTip(t('as.note'));
+    recBind();
     var q = $('asQ');
     q.addEventListener('input', function () {
       var at = q.selectionStart;
@@ -1171,6 +1368,7 @@
     });
     asNames(Object.keys(names).map(Number), paintAssets);
     asDeco(sum);
+    if (ok.length && sum.priced) { seenLoad(); asJitaLoad(base); }
     if (top && main.querySelector('.as-plot')) asChartBind(); else asPlot = null;
   }
   // owners and wormhole regions come in after the list: paint once more when anything new arrived
@@ -1181,18 +1379,107 @@
     window.WCAssets.decorate(sum).then(function (got) { if (got && asSum === sum && $('asQ')) paintAssets(); }, function () { /* names stay as they are */ });
   }
 
+  // ---------- records kept on this device past ESI's 30 days (app/ledger.js) ----------
+  // the wallet as ESI sent it, with every trade and fee this device kept for the same characters added (w.led: per
+  // character, the spans read whole and the gaps between them). The same read is merged once.
+  var Led = window.WCLedger || null, nwOk = false, ledFor = null, ledGot = null, recStat = null, recAsk = null, recMsg = '';
+  function wlLoad(force) {
+    return window.WCAssets.wallet(force).then(function (w) {
+      if (!w || !Led) return w;
+      if (ledFor === w && ledGot) return ledGot;
+      return Led.mergeWallet(w).then(function (led) {
+        ledFor = w; recStat = null;
+        return (ledGot = Object.assign({}, w, { tx: led.tx, fees: led.fees, led: led }));
+      }, function () { return w; });
+    });
+  }
+  // the first day kept for the characters of a wallet (yyyy-mm-dd), else ESI's 30 days
+  function wlFirst(w, char) {
+    var now = new Date(), esi = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29).getTime(), first = 0;
+    if (w && w.led) Object.keys(w.led.chars).forEach(function (id) { if (!char || +id === char) { var f = w.led.chars[id].first; if (f && (!first || f < first)) first = f; } });
+    return wlDate(new Date(first && first < esi ? first : esi));
+  }
+  // the spans no read covered inside [start, stop): ESI dropped them before the page was opened again
+  function wlGaps(w, start, stop, char) {
+    if (!w || !w.led) return [];
+    var out = [];
+    Object.keys(w.led.chars).forEach(function (id) {
+      if (char && +id !== char) return;
+      w.led.chars[id].gaps.forEach(function (g) { var a = Math.max(g[0], start), b = Math.min(g[1], stop); if (b > a) out.push([a, b]); });
+    });
+    return Led ? Led.joinSpans(out) : out;
+  }
+  function recLocal(k, v) { if (arguments.length > 1) { api.save(k, v); return v; } return api.load(k, null); }
+  function recDay(ms) { return new Date(ms).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }); }
+  // what this device keeps, a backup to move it to another device, and (wallet page) the trades as CSV
+  function recHtml(csv) {
+    if (!Led) return '';
+    var s = recStat;
+    if (!s && !recAsk) recAsk = Led.stats().then(function (x) {
+      recStat = x; recAsk = null;
+      var box = $('recBox'); if (box) { box.outerHTML = recHtml(!!box.dataset.csv); recBind(); }
+    }, function () { recAsk = null; });
+    var line = !s ? t('mkt.loading') : t('rec.line', nf(s.tx, 0), s.first ? recDay(s.first) : '–', nf(s.days, 0));
+    return '<details class="rec" id="recBox" data-keep="rec"' + (csv ? ' data-csv="1"' : '') + (keepOpen.rec ? ' open' : '') + '><summary><b>' + esc(t('rec.title')) + '</b> <span>' + esc(line) + '</span></summary>' +
+      (s && !s.kept ? '<p class="mnote mfail">' + esc(t('rec.noKeep')) + '</p>' : '') +
+      '<p class="note">' + esc(t('rec.note')) + '</p>' +
+      '<div class="rec-acts"><button type="button" class="mbtn" data-act="recSave">' + esc(t('rec.save')) + '</button>' +
+      '<button type="button" class="mbtn" data-act="recLoad">' + esc(t('rec.load')) + '</button><input type="file" id="recFile" accept="application/json,.json" hidden>' +
+      (csv ? '<button type="button" class="mbtn" data-act="recCsv">' + esc(t('rec.csvTx')) + '</button><button type="button" class="mbtn" data-act="recCsvM">' + esc(t('rec.csvM')) + '</button>' : '') + '</div>' +
+      (recMsg ? '<p class="mnote" role="status">' + esc(recMsg) + '</p>' : '') + '</details>';
+  }
+  function recFile(name, body, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([body], { type: type }));
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function recStamp() { return wlDate(new Date()).replace(/-/g, ''); }
+  function recRepaint() { var b = st.page && st.page.board; if (b === 'assets') paintAssets(); else if (b === 'wallet') paintWallet(); }
+  function recSave() {
+    Led.backup(recLocal, window.WC_VERSION || '').then(function (doc) {
+      recFile('catseye-backup-' + recStamp() + '.json', JSON.stringify(doc), 'application/json');
+      recMsg = t('rec.saved'); recRepaint();
+    }, function (e) { recMsg = t('rec.fail', e && e.message || e); recRepaint(); });
+  }
+  function recLoad(file) {
+    if (!file) return;
+    if (file.size > Led.FILE_MAX) { recMsg = t('rec.bad'); recRepaint(); return; }
+    file.text().then(function (txt) { return Led.restore(JSON.parse(txt), recLocal); }).then(function (got) {
+      recMsg = t('rec.loaded', nf(got.tx, 0), nf(got.days, 0), nf(got.local, 0)); recStat = null; ledFor = ledGot = null; nwOk = true;
+      feeCfg = loadFees(); loadHaul();
+      if (st.page && st.page.board === 'wallet') renderWallet(); else recRepaint();
+    }, function () { recMsg = t('rec.bad'); recRepaint(); });
+  }
+  // the trades of the period on screen (with the character and type filters), and every month kept
+  function recCsvTx(list, who) {
+    var rows = list.map(function (x) {
+      return [new Date(x.at).toISOString(), who[x.char] || x.char, typeLabel(x.type), x.type, x.buy ? 'buy' : 'sell', x.qty, x.price, x.qty * x.price, wlPlace(x.loc), x.id];
+    });
+    recFile('catseye-trades-' + recStamp() + '.csv', Led.csv(['time_utc', 'character', 'item', 'type_id', 'side', 'quantity', 'unit_price', 'total', 'place', 'transaction_id'], rows), 'text/csv');
+  }
+  function recCsvMonths(months) {
+    var rows = months.map(function (m) { return [m.key, Math.round(m.s), Math.round(m.b), Math.round(m.s - m.b), m.fee ? Math.round(m.fee.tax) : '', m.fee ? Math.round(m.fee.broker) : '', Math.round(m.real), m.ns, m.nb]; });
+    recFile('catseye-months-' + recStamp() + '.csv', Led.csv(['month', 'sold', 'bought', 'net', 'sales_tax', 'broker_fee', 'realized', 'sales', 'purchases'], rows), 'text/csv');
+  }
+  function recBind() {
+    var f = $('recFile');
+    if (f) f.addEventListener('change', function () { recLoad(f.files && f.files[0]); f.value = ''; });
+  }
+
   function renderWallet(force) {
     var main = $('mmain'), tok = st.token;
     if (!asOk() || !asChars().length) { main.innerHTML = asHead(t('wl.title'), t('as.noLogin')) + qTip(t('wl.note')); return; }
     if (!wlSum || force) main.innerHTML = asHead(t('wl.title'), t('mkt.loading'));
     else paintWallet();
-    window.WCAssets.wallet(force).then(function (w) {
+    wlLoad(force).then(function (w) {
       if (tok !== st.token) return;
       wlSum = w;
       api.stations().then(function (f) { wlSt = f; if (tok === st.token) paintWallet(); }, function () { if (tok === st.token) paintWallet(); });
     }, function (e) { if (tok === st.token) main.innerHTML = asHead(t('wl.title')) + '<p class="mnote mfail">' + esc(t('as.fail', e && e.message || e)) + '</p>'; });
   }
-  var wlSt = null;
+  var wlSt = null, wlView = null;
   function wlPlace(loc) {
     var s = wlSt && wlSt(loc);
     if (s) return s.name;
@@ -1235,9 +1522,11 @@
     return { list: list, day: day, items: rows, tot: tot, start: start, stop: stop };
   }
   // fees paid in a period (wallet journal), for one character or all: {tax, broker}, or null when a journal it needs is missing
+  // with kept records (w.led), also null when the journal was read over less of the period than the trades were
   function wlFees(w, start, stop, char) {
     var ok = w.chars.filter(function (c) { return c.state === 'ok' && (!char || c.id === char); });
     if (!w.fees || !ok.length || ok.some(function (c) { return !(w.feeOk && w.feeOk[c.id]); })) return null;
+    if (w.led && ok.some(function (c) { var l = w.led.chars[c.id]; return l && spanIn(l.fcover, start, stop) < spanIn(l.cover, start, stop) - 864e5; })) return null;
     var out = { tax: 0, broker: 0 };
     w.fees.forEach(function (f) { if ((!char || f.char === char) && f.at >= start && f.at < stop) out[f.kind] += f.v; });
     return out;
@@ -1249,6 +1538,50 @@
       var m = Math.min(it.bq, it.sq);
       it.real = m > 0 ? m * (it.as * (1 - rate) - it.ab) : null;
     });
+  }
+  // every month kept, newest first: sold, bought, the journal's fees when it covers the month as far as the trades
+  // do, and realized after that month's tax rate (the fee settings' rate where the journal falls short)
+  function spanIn(spans, a, b) { return (spans || []).reduce(function (n, x) { return n + Math.max(0, Math.min(x[1], b) - Math.max(x[0], a)); }, 0); }
+  function wlMonths(w, list, char) {
+    var by = {}, out = [], led = w.led ? w.led.chars : {};
+    list.forEach(function (x) {
+      var d = new Date(x.at), key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+      var m = by[key] || (by[key] = { key: key, a: new Date(d.getFullYear(), d.getMonth(), 1).getTime(), z: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(), s: 0, b: 0, ns: 0, nb: 0, it: {} });
+      var v = x.qty * x.price, it = m.it[x.type] || (m.it[x.type] = { bq: 0, bv: 0, sq: 0, sv: 0 });
+      if (x.buy) { m.b += v; m.nb++; it.bq += x.qty; it.bv += v; } else { m.s += v; m.ns++; it.sq += x.qty; it.sv += v; }
+    });
+    var ids = Object.keys(led).filter(function (id) { return !char || +id === char; });
+    Object.keys(by).sort().reverse().forEach(function (k) {
+      var m = by[k], whole = ids.length > 0 && ids.every(function (id) {
+        var c = led[id];
+        return spanIn(c.fcover, m.a, m.z) >= spanIn(c.cover, m.a, m.z) - 864e5;
+      });
+      if (whole) {
+        m.fee = { tax: 0, broker: 0 };
+        (w.fees || []).forEach(function (f) { if ((!char || f.char === char) && f.at >= m.a && f.at < m.z) m.fee[f.kind] += f.v; });
+      }
+      var rate = m.fee && m.s > 0 ? Math.min(Mkt.FEE.tax, m.fee.tax / m.s) : Mkt.fees(feeCfg, 'jita').tax;
+      var items = Object.keys(m.it).map(function (t) { var x = m.it[t]; x.ab = x.bq ? x.bv / x.bq : null; x.as = x.sq ? x.sv / x.sq : null; return x; });
+      wlReal(items, rate);
+      m.real = items.reduce(function (a, x) { return a + (x.real || 0); }, 0);
+      delete m.it;
+      out.push(m);
+    });
+    return out;
+  }
+  function wlMonthsHtml(months) {
+    if (!months.length) return '';
+    var rows = months.map(function (m) {
+      var lab = new Date(m.a).toLocaleDateString(locale(), { year: 'numeric', month: 'long' });
+      return '<tr><td>' + esc(lab) + '</td><td class="cnum wl-in" data-l="' + esc(t('wl.sell')) + '">' + isk(m.s) + ' <small>' + esc(t('wl.n', nf(m.ns, 0))) + '</small></td>' +
+        '<td class="cnum wl-out" data-l="' + esc(t('wl.buy')) + '">' + isk(m.b) + ' <small>' + esc(t('wl.n', nf(m.nb, 0))) + '</small></td>' +
+        '<td class="cnum' + wlTone(m.s - m.b) + '" data-l="' + esc(t('wl.net')) + '">' + wlSigned(m.s - m.b) + '</td>' +
+        '<td class="cnum" data-l="' + esc(t('wl.fees')) + '"' + (m.fee ? '' : ' title="' + esc(t('wl.feesNone')) + '"') + '>' + (m.fee ? wlSigned(-(m.fee.tax + m.fee.broker)) : '–') + '</td>' +
+        '<td class="cnum' + wlTone(m.real) + '" data-l="' + esc(t('wl.real')) + '">' + wlSigned(m.real) + '</td></tr>';
+    }).join('');
+    return '<div class="mscroll"><table class="mtable wl-t wl-mo mc"><thead><tr><th>' + esc(t('wl.month')) + '</th><th class="cnum">' + esc(t('wl.sell')) + '</th><th class="cnum">' +
+      esc(t('wl.buy')) + '</th><th class="cnum">' + esc(t('wl.net')) + '</th><th class="cnum">' + esc(t('wl.fees')) + '</th><th class="cnum">' + esc(t('wl.real')) + '</th></tr></thead><tbody>' +
+      rows + '</tbody></table></div><p class="mnote">' + esc(t('wl.monthNote')) + '</p>';
   }
   function wlSigned(v) { return v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + isk(Math.abs(v)); }
   function wlTone(v) { return v > 0 ? ' wl-in' : v < 0 ? ' wl-out' : ''; }
@@ -1342,7 +1675,7 @@
     w.chars.forEach(function (c) { who[c.id] = c.name; });
     var bal = ok.reduce(function (a, c) { return a + (!wlF.char || c.id === wlF.char ? c.balance : 0); }, 0);
     var mine = w.tx.filter(function (x) { return !wlF.char || x.char === wlF.char; });
-    var now = new Date(), today = wlDate(now), earliest = wlDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29));
+    var now = new Date(), today = wlDate(now), earliest = wlFirst(w, wlF.char);
     if (wlF.from && (wlF.from < earliest || wlF.to > today)) wlF.from = wlF.to = '';
     var every = mine;
     if (wlF.type) mine = mine.filter(function (x) { return x.type === wlF.type; });
@@ -1366,14 +1699,16 @@
     var tile = function (label, val, tone, note) {
       return '<div class="mtile"><span class="mtile-l">' + esc(label) + '</span><span class="mtile-v' + tone + '">' + val + '</span>' + (note ? '<span class="mtile-n">' + esc(note) + '</span>' : '') + '</div>';
     };
-    var tab = wlF.tab === 'trade' ? 'trade' : 'item', body;
-    if (!ok.length || !S.list.length) body = asEmptyHtml(w.chars, ok.length, 'wl.empty');
+    var tab = wlF.tab === 'trade' || wlF.tab === 'month' ? wlF.tab : 'item', body, months = ok.length ? wlMonths(w, mine, wlF.char) : [];
+    var gaps = wlGaps(w, S.start, S.stop, wlF.char);
+    if (tab === 'month' && months.length) body = wlMonthsHtml(months);
+    else if (!ok.length || !S.list.length) body = asEmptyHtml(w.chars, ok.length, 'wl.empty');
     else if (tab === 'item') body = wlItems(S.items) + '<p class="mnote">' + esc(t('wl.realNote')) + '</p>';
     else body = '<div class="as-filter">' + sel('wlSide', wlF.side, [['', t('wl.all')], ['b', t('wl.buy')], ['s', t('wl.sell')]]) + '</div>' +
       (trades.length ? wlTrades(trades, who, many, false, wlF.limit) : '<p class="mnote">' + esc(t('wl.empty')) + '</p>');
     main.innerHTML = asHead(t('wl.title'), ok.length ? t('wl.sub', isk(bal), asTime(w.at)) : '', '<button type="button" class="mbtn" data-act="wlRefresh">' + esc(t('as.refresh')) + '</button>') +
       asGrantHtml(w.chars) + asChips(w.chars, function (c) { return isk(c.balance) + ' ISK'; }, function (c) { return +c.balance || 0; }) +
-      '<div class="as-filter wl-bar">' + seg('wlDays', wlF.from ? 0 : wlF.days, [[7, t('wl.d7')], [30, t('wl.d30')]]) +
+      '<div class="as-filter wl-bar">' + seg('wlDays', wlF.from ? 0 : wlF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')], [365, t('as.d365')]]) +
       '<label>' + esc(t('wl.from')) + ' <input id="wlFrom" type="date" min="' + earliest + '" max="' + today + '" value="' + wlDate(S.day[0].at) + '"></label>' +
       '<label>' + esc(t('wl.to')) + ' <input id="wlTo" type="date" min="' + earliest + '" max="' + today + '" value="' + wlDate(S.day[S.day.length - 1].at) + '"></label>' +
       (wlF.type ? '<button type="button" class="mbtn on" data-act="wlClear">' + esc(typeLabel(wlF.type)) + ' ×</button>' : '') +
@@ -1384,11 +1719,15 @@
         tile(t('wl.net'), wlSigned(net), wlTone(net), '') +
         (wlF.type ? '' : tile(t('wl.fees'), fee ? wlSigned(-(fee.tax + fee.broker)) : '–', fee && fee.tax + fee.broker > 0 ? ' wl-out' : '',
           fee ? t('wl.feesNote', isk(fee.tax), isk(fee.broker)) : t('wl.feesNone'))) +
-        tile(t('wl.bal'), isk(bal), '', '') + '</div>' + (S.list.length ? wlChart(S.day, wlF.day) + dayP : '') +
-        '<div class="mtabs" role="tablist">' + [['item', t('wl.tabItem')], ['trade', t('wl.tabTrade')]].map(function (o) {
+        tile(t('wl.bal'), isk(bal), '', '') + '</div>' +
+        (gaps.length ? '<p class="mnote mfail" role="note">' + esc(t('rec.gap', gaps.map(function (g) { return recDay(g[0]) + ' – ' + recDay(g[1]); }).join(', '))) + '</p>' : '') +
+        (S.list.length ? wlChart(S.day, wlF.day) + dayP : '') +
+        '<div class="mtabs" role="tablist">' + [['item', t('wl.tabItem')], ['trade', t('wl.tabTrade')], ['month', t('wl.tabMonth')]].map(function (o) {
           return '<button type="button" role="tab" data-act="wlTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
         }).join('') + '</div>' : '') +
-      body + qTip(t('wl.note'));
+      body + recHtml(true) + qTip(t('wl.note'));
+    recBind();
+    wlView = { list: trades, who: who, months: months };
     function dates(e) {
       var from = $('wlFrom'), to = $('wlTo');
       if (!from.value || !to.value || !from.validity.valid || !to.validity.valid) { paintWallet(); return; }
@@ -1553,7 +1892,11 @@
       return true;
     }
     if (a === 'wlMore') { wlF.limit += WL_ROWS; paintWallet(); return true; }
-    if (a === 'wlDays') { wlF.from = wlF.to = ''; wlF.limit = WL_ROWS; wlF.days = +el.dataset.v === 7 ? 7 : 30; paintWallet(); return true; }
+    if (a === 'wlDays') { wlF.from = wlF.to = ''; wlF.limit = WL_ROWS; wlF.days = [7, 90, 365].indexOf(+el.dataset.v) >= 0 ? +el.dataset.v : 30; wlF.day = 0; paintWallet(); return true; }
+    if (a === 'recSave') { recSave(); return true; }
+    if (a === 'recLoad') { var rf = $('recFile'); if (rf) rf.click(); return true; }
+    if (a === 'recCsv') { if (wlView) recCsvTx(wlView.list, wlView.who); return true; }
+    if (a === 'recCsvM') { if (wlView) recCsvMonths(wlView.months); return true; }
     if (a === 'wlDay') {
       var at = +el.dataset.v || 0;
       wlF.day = at && at !== wlF.day ? at : 0;
@@ -1562,7 +1905,7 @@
       if (dp && dp.scrollIntoView) dp.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return true;
     }
-    if (a === 'wlTab') { if (el.dataset.v === 'item') wlF.type = 0; wlF.tab = el.dataset.v === 'trade' ? 'trade' : 'item'; paintWallet(); return true; }
+    if (a === 'wlTab') { if (el.dataset.v === 'item') wlF.type = 0; wlF.tab = el.dataset.v === 'trade' || el.dataset.v === 'month' ? el.dataset.v : 'item'; paintWallet(); return true; }
     if (a === 'asSysOff') { asF.sys = 0; paintAssets(); return true; }
     if (a === 'asSafe') { asF.safe = !asF.safe; if (asF.safe) asF.tab = 'place'; paintAssets(); return true; }
     if (a === 'asPlace') { var k = el.dataset.k; asOpen[k] = !asOpen[k]; paintAssets(); return true; }
@@ -1570,7 +1913,8 @@
     if (a === 'asTab') { asF.tab = el.dataset.v === 'place' ? 'place' : 'hold'; paintAssets(); return true; }
     if (a === 'asBy') { asF.by = ['cat', 'place', 'char'].indexOf(el.dataset.v) >= 0 ? el.dataset.v : 'cat'; paintAssets(); return true; }
     if (a === 'asPt') { var pd = +el.dataset.v || 0; asF.pt = pd === asF.pt ? 0 : pd; paintAssets(); return true; }
-    if (a === 'asDays') { asF.days = [7, 30, 90].indexOf(+el.dataset.v) >= 0 ? +el.dataset.v : 30; paintAssets(); return true; }
+    if (a === 'asVal') { asF.val = el.dataset.v === 'buy' || el.dataset.v === 'sell' ? el.dataset.v : 'avg'; api.save('asVal', asF.val); paintAssets(); return true; }
+    if (a === 'asDays') { asF.days = [7, 30, 90, 365, 0].indexOf(+el.dataset.v) >= 0 ? +el.dataset.v : 30; paintAssets(); return true; }
     return false;
   }
 
@@ -2586,6 +2930,13 @@
     st.saved = saved.page || null;
     feeCfg = loadFees();
     loadHaul();
+    var av = api.load('asVal', 'avg');
+    asF.val = av === 'buy' || av === 'sell' ? av : 'avg';
+    // net worth days move from wcmap:asHist (120 days) to the ledger, which keeps them for years
+    if (Led) Led.ready().then(function () { return Led.adoptNw(api.load('asHist', [])); }).then(function () {
+      nwOk = true;
+      if (shown && st.page && st.page.board === 'assets' && asSum) paintAssets();
+    }, function () { /* the 120 days of wcmap:asHist stay in use */ });
     setTimeout(mineTick, 5000);
     setInterval(mineTick, MINE_MS);
     if (api.sso && window.WCSSO) window.WCSSO.on(function () {

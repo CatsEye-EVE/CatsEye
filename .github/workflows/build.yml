@@ -33,6 +33,7 @@ on:
       - 'app/pvp3d.js'
       - 'app/sso.js'
       - 'app/assets.js'
+      - 'app/ledger.js'
       - 'app/intelmodel.js'
       - 'app/util.js'
       - 'app/gank.js'

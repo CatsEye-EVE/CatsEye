@@ -10,6 +10,7 @@
    Value: CCP's average price from /markets/prices/ (else the adjusted price); blueprint copies count 0.
    Wallet: balance and the market transactions ESI keeps (/wallet/transactions/, about 30 days), and the sales tax and
    broker fees the journal shows for the same days (/wallet/journal/, same scope; the wallet comes without them when it fails).
+   app/ledger.js keeps both on the device past ESI's 30 days.
    Contracts: /characters/{id}/contracts/ (CON_SCOPE, asked on its own from the contracts page): the ones a character
    issued, was assigned or accepted in the last 30 days, one row per contract over every character; what one holds is
    read when it is opened (/contracts/{id}/items/).
@@ -272,7 +273,7 @@
   }
   // res: [{c: {id, name}, state, rows}], pr: type id -> price; the places are filled in by finish()
   function gather(res, pr) {
-    var places = {}, need = {}, out = { at: Date.now(), chars: [], places: [], bySys: {}, total: 0, escrow: 0, priced: !!pr };
+    var places = {}, need = {}, out = { at: Date.now(), chars: [], places: [], bySys: {}, total: 0, escrow: 0, priced: !!pr, priceAt: pr ? pricesAt : 0 };
     pr = pr || {};
     res.forEach(function (r) {
       var ch = { id: r.c.id, name: r.c.name, state: r.state, value: 0, items: 0, escrow: 0, why: r.why || '', missed: r.rows ? r.rows.missed || 0 : 0, missWhy: r.rows ? r.rows.why || '' : '', missDetail: r.rows ? r.rows.detail || '' : '', pages: r.rows ? r.rows.pages || 1 : 0 };
@@ -368,14 +369,14 @@
     return my;
   }
 
-  // sales tax and broker fees paid, from wallet journal rows: [{at, kind: 'tax' | 'broker', v: ISK paid}], null without a journal
+  // sales tax and broker fees paid, from wallet journal rows: [{id, at, kind: 'tax' | 'broker', v: ISK paid}], null without a journal
   var FEE_REF = { transaction_tax: 'tax', brokers_fee: 'broker' };
   function feeRows(rows) {
     if (!Array.isArray(rows)) return null;
     var out = [];
     rows.forEach(function (x) {
       var kind = x && FEE_REF[x.ref_type];
-      if (kind) out.push({ at: Date.parse(x.date) || 0, kind: kind, v: -(+x.amount || 0) });
+      if (kind) out.push({ id: +x.id || 0, at: Date.parse(x.date) || 0, kind: kind, v: -(+x.amount || 0) });
     });
     return out;
   }
@@ -392,10 +393,11 @@
       return function () {
         var ch = { id: c.id, name: c.name, state: charState(A, c, SCOPES[1]), balance: null };
         if (ch.state !== 'ok') return ch;
-        // the journal only adds the fees: when it cannot be read the wallet still comes, without them (fees: null)
+        // the journal only adds the fees: when it cannot be read whole the wallet still comes, without them (fees: null),
+        // so the ledger never counts a journal with missing pages as covering its days
         var journal = pages(A, '/characters/' + c.id + '/wallet/journal/', c.id).catch(function (e) { if (e && e.message === 'login') throw e; return null; });
         return Promise.all([again(A, '/characters/' + c.id + '/wallet/', c.id), again(A, '/characters/' + c.id + '/wallet/transactions/', c.id), journal])
-          .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; ch.fees = feeRows(r[2]); return ch; },
+          .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; ch.fees = r[2] && r[2].missed ? null : feeRows(r[2]); return ch; },
             function (e) { ch.state = failState(e); ch.why = failWhy(e); return ch; });
       };
     }), 2).then(function (chars) {

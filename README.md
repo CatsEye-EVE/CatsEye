@@ -7,11 +7,12 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.2.3 · Fewer zKillboard requests and fixed Nexum imports](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.2.3)**
+**[4.5.0 · Trades kept past 30 days, backups, a since-last-visit summary and Jita valuation](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.0)**
 
-- Fight reports for battles from the live kill feed no longer ask zKillboard again, so you hit its rate limit far less. If you are still blocked, the message says how many minutes to wait.
-- Fixed Nexum exports where every connection was refused. Importing one from the Chain tab now draws it on the chain map, and in a shared room members see it too.
-- Hidden tabs pause the notice check and clock redraws.
+- Transactions and My assets keep every trade and fee on your device, past the 30 days ESI keeps, with 90-day, 1-year and By month views. Net worth history is kept for years.
+- My records saves everything to a backup file you can load on another device or browser, and exports trades and month totals as CSV.
+- My assets opens with what changed since your last visit, and net worth can be valued at CCP's average, Jita buy or Jita sell, with each number's source and age shown.
+- Updates now come once a week; urgent fixes still ship right away.
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
 
@@ -104,7 +105,7 @@ Cat's Eye has no server of its own and collects no usage data. Apart from reques
 | ESI (Fenris) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
-| Nowhere | Game logs opened in Fight analysis, d-scan pastes, the daily net worth totals of My assets, Nexum files opened in Route | Read and kept on your device only |
+| Nowhere | Game logs opened in Fight analysis, d-scan pastes, the daily net worth totals of My assets, the trade and fee ledger and backup files of My records, Nexum files opened in Route | Read and kept on your device only |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](https://catseye-eve.github.io/CatsEye/guide-en.html#login) | Only after you log in |
 
 </details>

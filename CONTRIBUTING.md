@@ -49,6 +49,13 @@ The trailer records the decision. The person making the commit must obtain the a
 Documentation, web-only SEO, notices, release tooling and scheduled data refreshes alone
 do not require an application release.
 
+### Release cadence
+
+From 4.5.0, application releases go out once a week. Collect the week's changes on the
+working branch and ship them together as one patch or minor version. Ship outside the weekly
+release only for an urgent fix: a crash, data loss, a broken login or data source, or a
+security problem. Say in that release's notes that it is an urgent fix.
+
 ## Adding a page script
 
 A new `app/*.js` file has to be listed in three places, or the desktop app ships without it:

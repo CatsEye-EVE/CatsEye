@@ -56,7 +56,8 @@ test('the chart has a value axis, a dot per day, a hover layer, the change per d
   assert.match(chart, /stroke-linecap|h0/);
   assert.match(chart, /'as-up' : 'as-dn'/);                      // change per day above or below the centre line
   assert.match(chart, /t\('as\.daily'\)/);
-  assert.match(chart, /data-act="asPt"[^]*?tabindex="0"[^]*?aria-label/);
+  // every day is a tab stop up to AS_TABS days; past that (a year or more kept) only the picked and the last day
+  assert.match(chart, /data-act="asPt"[^]*?tabindex="' \+ \(n <= AS_TABS \|\| on \|\| k === n - 1 \? 0 : -1\)[^]*?aria-label/);
   const bind = fn('asChartBind');
   assert.match(bind, /pointermove/);
   assert.match(bind, /focusin/);

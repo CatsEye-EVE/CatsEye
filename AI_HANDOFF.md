@@ -495,3 +495,47 @@ Owner: Enso Mighty.
      - A weekly release rhythm, with hotfixes only.
      - A current README header.
      - Code signing (costs money; the owner decides).
+
+### 2026-12-19 — Claude — 4.5.0: trade ledger, backups, since-last-visit card, Jita valuation, daily live check, weekly releases (branch claude/confident-feynman-mbmkt5 → main)
+- Owner: "1번부터 3번까지 전부 진행하되, 코드서명은 나중에하자 / 릴리스 이번에 완전하게 패치후 4.5.0 버전 내고 이제 릴리즈는 긴급이 아니면 1주일에 한번씩 낸다고 공지에 추가하자". This approves shipping 4.5.0 to main. Code signing is deferred.
+- 1. Ledger (new app/ledger.js, `window.WCLedger`):
+  - Storage: IndexedDB `catseye-ledger` / store `kv`. Keys `tx:<char>`, `fee:<char>`, `nw` and `meta` (names, row counts, covered spans). Without IndexedDB it keeps memory only (`kept()` false) and the panel warns.
+  - `mergeWallet(w)` adds each wallet read (app/assets.js `wallet()`) to what is kept and returns every kept row.
+    - A read covers [at − 29 d, at]; a full page of 2500 rows covers only back to its oldest row. The holes between covered spans are shown as a gap note (`rec.gap`).
+    - Fees are covered only for characters whose journal came whole. assets.js now gives `fees: null` when a journal page was missed, and journal rows carry their `id`.
+  - Net worth days: up to 3660 (`NW_KEEP`) in IndexedDB. The localStorage `asHist` (120 days) stays as a fallback and is adopted once (`adoptNw`).
+  - Backup file `catseye-backup-YYYYMMDD.json` = {kind "Cat's Eye backup", v 1, ledger, nw, local}.
+    - `check()` refuses a wrong file whole, before any change.
+    - `restore()` merges rows by id and days by date. The lists (mktWatch, mktMine, routes, follows) are joined; the settings (`LOCAL.sets`) are taken only when this device has none.
+  - CSV: trades for the chosen period and month totals, with a BOM, quoting and a formula guard.
+  - Wallet (app/mktview.js):
+    - Periods 7/30/90/365 days.
+    - New By month tab (`wlMonths`). It counts fees only for months the journal covers, and realized profit per month.
+    - The My records panel (`recHtml`, `#recBox`) sits under both Transactions and My assets.
+  - Net worth trend: ranges 7/30/90/365/All. Past 120 days (`AS_TABS`), only the picked and the last day are tab stops.
+- 2. Since your last visit (`seenList`/`seenBase`/`seenPut`/`seenLoad`/`seenHtml`):
+  - Storage: localStorage `seen`, the last 8 visits. The base is the latest earlier visit that ended an hour or more ago.
+  - Rows: net worth change (items + escrow + wallet per character), trades since, contracts (finished, newly offered to you, yours expired), kills and losses, and watchlist movers of 3% or more.
+  - Kills and losses: `killmails/recent` needs `esi-killmails.read_killmails.v1`. Only new ids are read, at most 20 bodies (public ESI).
+  - Watch prices come from Fuzzwork for Jita.
+  - Not done: orders filled or undercut (needs order history per character).
+- 3. Trust:
+  - Valuation seg (`asF.val`, saved as `asVal`): CCP average / Jita buy / Jita sell.
+    - `asJitaLoad` reads Fuzzwork Jita prices for every held type in the background. `asView` revalues a copy of the summary; types with no order on that side keep the average (`as.valKept`).
+    - The history stays at the average, so the day change is hidden while revalued and the trend caption says "(at CCP average)".
+  - Flags: `asFarOf` flags types worth at least 10M whose average is at least 2× Jita buy, or that have no Jita buy. They get an `.as-far` tag in the list and a line with a "See at Jita buy" button.
+  - Sources: `asSrcLine` says assets ESI time · CCP average time (`priceAt`, new in gather) · Jita Fuzzwork time.
+  - Daily live check: tools/live-check.js (ESI status/prices/history/orders, Fuzzwork, R2Z2, zKill API soft, EVE-Scout) and .github/workflows/live-check.yml (daily 12:41 UTC). It opens, comments on or closes one issue titled "Live data check failed". It passed locally (8/8).
+  - Weekly releases: CONTRIBUTING.md "Release cadence" and a line in AGENTS.md. The 4.5.0 notes tell players in 7 languages.
+  - README ×7 now lead with 4.5.0, and their privacy tables list the ledger and backup files as kept on the device.
+- Checked in Chromium on a local server, with stubbed SSO, assets and wallet plus ESI and Fuzzwork:
+  - My assets at 1440 and 390 px, Korean and English: the since card, the valuation seg (Jita buy 41.40B against an average of 406.52B, flags 16) and the source line.
+  - Records: saving a backup, loading it back (0 new), and a bad file refused with nothing changed.
+  - Wallet: the By month tab gives realized +12,113 after 17,888 tax. Both CSV buttons are present.
+  - No page errors.
+- Tests: new tests/ledger.test.js (8), tests/since-value.test.js (7) and tests/live-check.test.js (3). tests/assets-trend.test.js was updated for the tab-stop limit. Full suite 483/483.
+- Not done:
+  - A data-age line on the market board and item page cards.
+  - Orders filled or undercut in the since card.
+  - Code signing (deferred by the owner).
+  - The site notice repository (separate repo) was not changed: the patch notes carry the weekly-release notice.

@@ -1,0 +1,57 @@
+name: "Cat's Eye (live data check)"
+
+# Once a day, after ESI's daily market update: every outside source the app reads still answers, in the shape the
+# app expects (tools/live-check.js: ESI, Fuzzwork, zKillboard, EVE-Scout). A failure opens an issue titled
+# "Live data check failed" (or adds to the open one), so a change at CCP or a data site is seen before players
+# report it; the next passing run closes it. Read-only for the code: it never builds, publishes or deploys.
+on:
+  schedule:
+    - cron: '41 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check the live sources
+        id: run
+        continue-on-error: true
+        run: node tools/live-check.js --json "$RUNNER_TEMP/live.json"
+      - name: Open, add to or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.run.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Live data check failed"
+          num=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          body=$(node -e '
+            const fs = require("fs"), f = process.argv[1];
+            const r = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : { checks: [] };
+            const rows = r.checks.map((c) => "| " + (c.ok ? "ok" : c.soft ? "warn" : "**FAIL**") + " | " + c.name + " | " + c.note.replace(/\|/g, "/") + " |");
+            console.log(["Run: " + process.env.RUN_URL, "", "| | Source | Result |", "|---|---|---|"].concat(rows.length ? rows : ["| **FAIL** | (no result) | the check did not finish |"]).join("\n"));
+          ' "$RUNNER_TEMP/live.json")
+          if [ "$OUTCOME" = "failure" ]; then
+            if [ -n "$num" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$num/comments" -f body="$body" > /dev/null
+            else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" > /dev/null; fi
+          elif [ -n "$num" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$num/comments" -f body="Passing again.
+          $body" > /dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$num" -f state=closed > /dev/null
+          fi
+      - name: Fail the run when a source failed
+        if: steps.run.outcome == 'failure'
+        run: exit 1
