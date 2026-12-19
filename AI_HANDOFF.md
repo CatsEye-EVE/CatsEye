@@ -630,3 +630,4 @@ Owner: Enso Mighty.
 - Not checked: a real signed pack from GitHub (needs the release key, so the first real test is 4.6.0 → the next web-only release), Windows and macOS packaged builds with a pack, real slow networks. The download/install path from GitHub was exercised only through fakes in Node.
 - Players on 4.5.x get 4.6.0 through their existing Update button (full exe). From then on web-only releases come as packs.
 - Remaining limit (not changed): a full exe update still writes `CatsEye-<v>.exe` next to the old exe, so shortcuts keep the old file. This now matters only for shell releases.
+- Owner approved the release the same day: "main에 병합 배포" (2026-12-19). Like 4.5.1, this ships outside the weekly cadence by the owner's choice; it is not an urgent fix. main fast-forwarded from 0aa9053.
