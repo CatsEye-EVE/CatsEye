@@ -539,3 +539,7 @@ Owner: Enso Mighty.
   - Orders filled or undercut in the since card.
   - Code signing (deferred by the owner).
   - The site notice repository (separate repo) was not changed: the patch notes carry the weekly-release notice.
+- Shipped: main was fast-forwarded to a4b39cc.
+  - Release v4.5.0: 11 assets, tag at a4b39cc. Jobs windows, mac, linux, site-notice and discord all succeeded; the tests and web workflows succeeded too.
+  - Pages serves version 4.5.0, patches.json heads with 4.5.0, and app/ledger.js is served.
+  - The live data check workflow was run once by hand (run 50427881108). All 8 sources were ok on the GitHub runner, zKill API included, and no issue was opened.
