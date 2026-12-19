@@ -1261,12 +1261,15 @@
       '</th><th class="cnum">' + esc(t('mine.place')) + '</th></tr></thead>' + rows + '</table></div>' +
       (list.length > AS_ROWS ? '<p class="mnote">' + esc(t('as.more', list.length - AS_ROWS)) + '</p>' : '');
   }
+  // while a search or filter is on, every matching place opens; one closed by hand stays closed until the filter changes
+  var asShut = { f: '', m: {} };
+  function asFilt() { return asF.q.trim() || asF.sys || asF.safe ? asF.q.trim().toLowerCase() + '|' + asF.sys + '|' + asF.safe : ''; }
   function asPlaceHtml(sum, names) {
-    var rows = '', shown = 0, filt = !!(asF.q.trim() || asF.sys || asF.safe);
+    var rows = '', shown = 0, filt = asFilt();
     sum.places.forEach(function (p) {
       var items = asMatch(p);
       if (!items) return;
-      var open = filt || asOpen[p.key], v = items === p.items ? p.value : items.reduce(function (a, x) { return a + x.value; }, 0);
+      var open = filt ? !(asShut.f === filt && asShut.m[p.key]) : asOpen[p.key], v = items === p.items ? p.value : items.reduce(function (a, x) { return a + x.value; }, 0);
       rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr class="as-ph" data-act="asPlace" data-k="' + esc(p.key) + '" aria-expanded="' + !!open + '"><td class="cname as-n"><span class="tarrow">' + (open ? '▾' : '▸') + '</span>' +
         esc(asPlaceName(p)) + asOwnTag(p) + '</td><td class="as-reg">' + esc(asRegion(p)) + '</td><td class="as-sysc">' + asSysCell(p.sys) + '</td><td class="cnum as-kn" data-l="' + esc(t('as.kinds')) + '">' + nf(items.length, 0) +
         '</td><td class="cnum as-v">' + isk(v) + '</td></tr>';
@@ -1908,7 +1911,11 @@
     if (a === 'wlTab') { if (el.dataset.v === 'item') wlF.type = 0; wlF.tab = el.dataset.v === 'trade' || el.dataset.v === 'month' ? el.dataset.v : 'item'; paintWallet(); return true; }
     if (a === 'asSysOff') { asF.sys = 0; paintAssets(); return true; }
     if (a === 'asSafe') { asF.safe = !asF.safe; if (asF.safe) asF.tab = 'place'; paintAssets(); return true; }
-    if (a === 'asPlace') { var k = el.dataset.k; asOpen[k] = !asOpen[k]; paintAssets(); return true; }
+    if (a === 'asPlace') {
+      var k = el.dataset.k, f = asFilt();
+      if (f) { if (asShut.f !== f) asShut = { f: f, m: {} }; asShut.m[k] = !asShut.m[k]; } else asOpen[k] = !asOpen[k];
+      paintAssets(); return true;
+    }
     if (a === 'asHold') { var h = 't:' + el.dataset.k; asOpen[h] = !asOpen[h]; paintAssets(); return true; }
     if (a === 'asTab') { asF.tab = el.dataset.v === 'place' ? 'place' : 'hold'; paintAssets(); return true; }
     if (a === 'asBy') { asF.by = ['cat', 'place', 'char'].indexOf(el.dataset.v) >= 0 ? el.dataset.v : 'cat'; paintAssets(); return true; }

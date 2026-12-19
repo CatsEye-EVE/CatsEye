@@ -138,3 +138,17 @@ test('every new text exists in all seven languages', () => {
     assert.ok(Array.isArray(row) && row.length === 7 && row.every((s) => typeof s === 'string' && s.trim()), k);
   }
 });
+
+test('a place folds by hand while a search is on, and a new search opens every match again', () => {
+  const box = { asF: { q: ' Cat ', sys: 0, safe: false } };
+  vm.runInNewContext(fn('asFilt') + 'this.f = asFilt;', box);
+  assert.equal(box.f(), 'cat|0|false');
+  box.asF.q = '';
+  assert.equal(box.f(), '');
+  box.asF.safe = true;
+  assert.equal(box.f(), '|0|true');
+  // the list opens a matching place unless it was closed under this same filter; the click toggles that mark
+  assert.match(fn('asPlaceHtml'), /var open = filt \? !\(asShut\.f === filt && asShut\.m\[p\.key\]\) : asOpen\[p\.key\]/);
+  assert.match(src, /if \(f\) \{ if \(asShut\.f !== f\) asShut = \{ f: f, m: \{\} \}; asShut\.m\[k\] = !asShut\.m\[k\]; \} else asOpen\[k\] = !asOpen\[k\];/);
+  assert.doesNotMatch(src, /var open = filt \|\| asOpen\[p\.key\]/);
+});
