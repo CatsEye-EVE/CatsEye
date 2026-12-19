@@ -665,3 +665,4 @@ Owner: Enso Mighty.
   - `--start-test` built-in, from a pack, and from a broken pack (back to built-in, marked bad) all passed.
   - The minified build (prepare-web.js) saved and restored the same way.
 - Not checked: maximize on a real desktop (Xvfb has no window manager; covered by the stand-in test), Windows and macOS, real multi-monitor hardware (geometry tests only), and real window focus changes in Electron (Chromium with a simulated blur).
+- Branch CI, tests run 50523112994 on 0b81b55: unit, desktop ubuntu and desktop windows all passed (the Windows job includes the start from a web pack and from a broken one).
