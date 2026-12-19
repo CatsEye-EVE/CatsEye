@@ -559,3 +559,16 @@ Owner: Enso Mighty.
   - Checked in Chromium at 1100 and 390 px, Korean and English: auto, changed, reset, manual, loading and a second character all behave. No page errors.
 - Tests: tests/since-value.test.js +1, tests/pi.test.js +1; full suite 485/485.
 - Owner chose "Wait for weekly" for these two fixes. Ship them with the next weekly release, not as an urgent patch.
+
+### 2026-12-19 — Claude — Data-age line on the market board and item page (branch, held for the weekly release)
+- Owner: "마켓 보드에서 데이터 기준 시각 표시해줘". Held on the branch with the two earlier fixes, per "Wait for weekly".
+- app/mkt.js:
+  - `stationPrices()` results carry a non-enumerable `at` (when Fuzzwork answered; the oldest chunk).
+  - ESI `orders()` rows carry a non-enumerable `at`: ESI's Last-Modified (a CORS-safelisted header), else the arrival time. The rows array is now a copy.
+  - `hubBook()` returns `{st, all, at}`.
+- app/mktview.js: `#mAt` under the title of a board (`atSlot('board')`) and an item page (`atSlot('item')`).
+  - Example: "데이터 기준 · 가격 hh:mm(Fuzzwork, 약 30분 주기 집계) · 주문서 hh:mm–hh:mm(ESI) · 일별 기록 12월 18일까지(ESI, 매일 [local 11:05 UTC] 갱신)".
+  - `paintAt` works it out from what is loaded (`fzAt[hub]`, each row's `d.bk.at` and `d.sum.last`, or `item.books`/`item.hists`), so a board redrawn from memory still shows the right age. It is coalesced with `atSoon()` (150 ms).
+  - Four new `mkt.at*` keys in 7 languages; `.msub.mat` style.
+- Checked in Chromium: board at 1440 and item page at 390, Korean. No page errors.
+- Tests: new tests/data-age.test.js (4); full suite 489/489.

@@ -110,8 +110,12 @@
       return esiQueue(function () { return getJson(url + '&page=1', opt); }, urgent, qk).then(function (first) {
         var n = Math.min(+(first.headers.get('x-pages') || 1) || 1, 20), more = [];
         for (var p = 2; p <= n; p++) more.push(esiQueue(getJson.bind(null, url + '&page=' + p, opt), urgent));
+        // when ESI made this copy of the book (Last-Modified), kept on the rows for the age line; not enumerable
+        var at = Date.parse(first.headers.get('last-modified') || '');
         return Promise.all(more).then(function (rest) {
-          return rest.reduce(function (all, r) { return all.concat(r.body); }, first.body);
+          var all = rest.reduce(function (a, r) { return a.concat(r.body); }, Array.isArray(first.body) ? first.body.slice() : first.body);
+          if (Array.isArray(all)) Object.defineProperty(all, 'at', { value: isFinite(at) ? at : Date.now(), configurable: true });
+          return all;
         });
       });
     });
@@ -203,7 +207,7 @@
     var g = GLOBAL[type];
     return orders(g || h.region, type, opt).then(function (rows) {
       var st = book(rows, g ? null : h.station);
-      return { st: st, all: g ? st : book(rows, null) };
+      return { st: st, all: g ? st : book(rows, null), at: (rows && rows.at) || Date.now() };
     });
   }
 
@@ -289,9 +293,17 @@
     return Promise.all(chunks.map(function (ids) {
       var key = 'f' + station + ':' + ids.join(',');
       return cached(key, 5 * 60000, function () {
-        return getJson(FUZZ + '?station=' + station + '&types=' + ids.join(','), opt).then(function (r) { return parseAggregates(r.body); });
+        return getJson(FUZZ + '?station=' + station + '&types=' + ids.join(','), opt).then(function (r) {
+          var o = parseAggregates(r.body);
+          Object.defineProperty(o, 'at', { value: Date.now(), configurable: true });   // when it came; not enumerable, so never a type
+          return o;
+        });
       });
-    })).then(function (parts) { return Object.assign.apply(null, [{}].concat(parts)); });
+    })).then(function (parts) {
+      var out = Object.assign.apply(null, [{}].concat(parts));
+      Object.defineProperty(out, 'at', { value: parts.length ? Math.min.apply(null, parts.map(function (x) { return x.at || Date.now(); })) : Date.now() });
+      return out;
+    });
   }
 
   // ---------- daily history ----------

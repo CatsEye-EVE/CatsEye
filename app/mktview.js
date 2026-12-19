@@ -2313,7 +2313,7 @@
     if (key === 'contracts') return renderContracts();
     var b = board = resolve(key), main = $('mmain'), h = hub(), tok = st.token, cmp = st.cmp && st.cmp !== st.hub ? Mkt.hub(st.cmp) : null;
     main.innerHTML = '<div class="mhead"><div><h2 class="mtitle">' + esc(b.title) + '</h2><div class="msub">' +
-      esc([b.sub, t('mkt.items', b.rows.length), hubName(h)].filter(Boolean).join(' · ')) + '</div></div>' +
+      esc([b.sub, t('mkt.items', b.rows.length), hubName(h)].filter(Boolean).join(' · ')) + '</div>' + atSlot('board') + '</div>' +
       '<label class="mcmp"><span>' + esc(t('mkt.cmp')) + '</span><select id="mcmpSel"><option value="">' + esc(t('mkt.cmpNone')) + '</option>' +
       Mkt.HUBS.filter(function (x) { return x.key !== st.hub; }).map(function (x) {
         return '<option value="' + x.key + '"' + (cmp && cmp.key === x.key ? ' selected' : '') + '>' + esc(hubName(x)) + '</option>';
@@ -2336,7 +2336,8 @@
           d.fz = { sell: x.sell, buy: x.buy };
           rate(d);
         });
-        renderBoardRows();
+        fzAt[hx.key] = p.at || Date.now();
+        renderBoardRows(); atSoon();
       }, function (e) { if (tok === st.token) flash(t('mkt.fail', e.message)); });
       // the first rows get history and the ESI order book, and are priced and rated as on the item page
       sortedRows().slice(0, HISTORY_ROWS).forEach(function (k) { boardHist(hx, k, tok, 0); boardBook(hx, k, tok, 0); });
@@ -2350,6 +2351,40 @@
     if (n >= LOAD_TRIES) return;
     setTimeout(function () { if (tok === st.token) fn(n + 1); }, Math.max(Mkt.cooldown(kind), LOAD_WAIT * (n + 1)) + Math.random() * LOAD_SPREAD);
   }
+  /* How old the numbers on screen are, as one line under the title of a board or an item page: when Fuzzwork's
+     summaries came (they are already about 30 minutes old there), the oldest and newest ESI order book (ESI's
+     Last-Modified) and the newest day in the ESI history read (ESI adds the day before at 11:05 UTC). It is worked
+     out from what is loaded, so a board drawn again from memory still says how old its numbers are. */
+  var fzAt = {}, atTimer = 0;
+  function atSlot(kind) { return '<div class="msub mat" id="mAt" data-for="' + kind + '" hidden></div>'; }
+  function atSoon() { if (!atTimer) atTimer = setTimeout(function () { atTimer = 0; paintAt(); }, 150); }
+  function atText(a) {
+    var parts = [], n = new Date();
+    if (a.fz) parts.push(t('mkt.atFz', asTime(a.fz)));
+    if (a.bk[0]) parts.push(t('mkt.atBook', asTime(a.bk[0]) + (a.bk[1] - a.bk[0] >= 60000 ? '–' + asTime(a.bk[1]) : '')));
+    if (a.day) parts.push(t('mkt.atHist', new Date(a.day * 864e5).toLocaleDateString(locale(), { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+      asTime(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), 11, 5))));
+    return parts.length ? t('mkt.at') + ' · ' + parts.join(' · ') : '';
+  }
+  function atSeen(a, bk, sm) {
+    if (bk && bk.at) { a.bk[0] = a.bk[0] ? Math.min(a.bk[0], bk.at) : bk.at; a.bk[1] = Math.max(a.bk[1], bk.at); }
+    if (sm && sm.last > a.day) a.day = sm.last;
+  }
+  function paintAt() {
+    var el = $('mAt');
+    if (!el) return;
+    var a = { fz: 0, bk: [0, 0], day: 0 };
+    if (el.dataset.for === 'board' && board) {
+      var keys = [st.hub].concat(st.cmp && st.cmp !== st.hub ? [st.cmp] : []);
+      keys.forEach(function (hk) {
+        if (fzAt[hk]) a.fz = a.fz ? Math.min(a.fz, fzAt[hk]) : fzAt[hk];
+        var data = rowData[hk] || {};
+        board.rows.forEach(function (k) { var d = data[k]; if (d) atSeen(a, d.bk, d.sum); });
+      });
+    } else if (el.dataset.for === 'item' && item) item.hubs.forEach(function (h) { atSeen(a, bookOf(h.key), sumOf(h.key)); });
+    var txt = atText(a);
+    el.textContent = txt; el.hidden = !txt;
+  }
   function boardRow(hx, k) { var data = rowData[hx.key] = rowData[hx.key] || {}; return data[k] = data[k] || {}; }
   function boardHist(hx, k, tok, n) {
     var d = boardRow(hx, k);
@@ -2358,7 +2393,7 @@
       if (tok !== st.token) return;
       var sm = Mkt.summary(hist);
       d.hist = true; d.herr = null; d.sum = sm; d.chg7 = sm ? sm.chg7 : null; d.vol = sm ? sm.vol30 : 0; d.spark = sm ? sm.spark : [];
-      rate(d); updateRow(k);
+      rate(d); updateRow(k); atSoon();
     }, function (e) {
       if (tok !== st.token) return;
       d.hist = true; d.herr = (e && e.message) || 'error'; d.sum = null; d.chg7 = null; d.vol = null; d.spark = [];
@@ -2370,7 +2405,7 @@
     var d = boardRow(hx, k);
     Mkt.hubBook(hx, I.t[k][0], { background: true }).then(function (bk) {
       if (tok !== st.token) return;
-      d.bk = bk; d.berr = null; rate(d); updateRow(k);
+      d.bk = bk; d.berr = null; rate(d); updateRow(k); atSoon();
     }, function (e) {
       if (tok !== st.token) return;
       d.berr = (e && e.message) || 'error'; rate(d); updateRow(k);
@@ -2508,7 +2543,7 @@
     main.innerHTML =
       (st.back ? '<button type="button" class="link mback" data-act="back">' + esc(t('mkt.back')) + '</button>' : '') +
       '<div class="mhead mitem">' + icon(k, 64) + '<div class="mhead-txt"><h2 class="mtitle">' + esc(name) + '</h2><div class="msub">' +
-      esc([en !== name ? en : '', groupPath(r[1]), r[2] ? (r[2] < 1 ? String(+r[2].toPrecision(2)) : nf(r[2], r[2] % 1 ? 2 : 0)) + ' m³' : ''].filter(Boolean).join(' · ')) + '</div>' +
+      esc([en !== name ? en : '', groupPath(r[1]), r[2] ? (r[2] < 1 ? String(+r[2].toPrecision(2)) : nf(r[2], r[2] % 1 ? 2 : 0)) + ' m³' : ''].filter(Boolean).join(' · ')) + '</div>' + atSlot('item') +
       '<div class="mactions"><button type="button" class="mbtn' + (on ? ' on' : '') + '" data-act="watch">' + esc(t(on ? 'mkt.watchDel' : 'mkt.watchAdd')) + '</button>' +
       '<button type="button" class="mbtn" data-act="copy">' + esc(t('copy')) + '</button></div>' + mineForm() + '</div></div>' +
       '<div class="mscroll"><table class="mtable mhubs-t mc"><thead><tr><th class="cname">' + esc(t('mkt.hub')) + '</th>' +
@@ -2531,7 +2566,7 @@
   function itemBook(h, tok, n) {
     Mkt.hubBook(h, item.id).then(function (bk) {
       if (tok !== st.token) return;
-      item.books[h.key] = bk; renderHubRows(); renderTrade();
+      item.books[h.key] = bk; renderHubRows(); renderTrade(); atSoon();
       if (h.key === itemHub().key && item.tab === 'orders') renderTab();
     }, function (e) {
       if (tok !== st.token) return;
@@ -2542,7 +2577,7 @@
   function itemHist(h, tok, n) {
     Mkt.historyAt(h, item.id).then(function (hist) {
       if (tok !== st.token) return;
-      item.hists[h.key] = hist; renderHubRows(); renderTrade();
+      item.hists[h.key] = hist; renderHubRows(); renderTrade(); atSoon();
       if (h.key === itemHub().key && item.tab === 'history') renderTab();
     }, function (e) {
       if (tok !== st.token) return;
