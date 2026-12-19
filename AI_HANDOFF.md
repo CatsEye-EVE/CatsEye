@@ -473,3 +473,25 @@ Owner: Enso Mighty.
   - Allocation cards both 394 px at 1440; stacked at 900/390.
 - Tests: tests/market-reliability.test.js (10); full suite 465/465.
 - Not done (from the review's directions): net worth in Jita buy/sell modes, ESI rate-limit headers in mkt.js, an ESI fallback when Fuzzwork is down, a data-age line per card, alt orders in undercut checks.
+
+### 2026-12-19 — Claude — 4.4.2 released; proposal for trust and reasons to come back (proposal only, nothing built) (branch claude/confident-feynman-mbmkt5)
+- Owner approved "4.4.2 병합 및 배포". main was fast-forwarded to ee22d51.
+  - Release v4.4.2: 11 assets, tag at ee22d51.
+  - Jobs: windows, mac, linux, site-notice and discord all succeeded.
+  - Pages serves 4.4.2, and patches.json heads with 4.4.2.
+- Owner then asked: "오래 장수할수있게 신뢰도와 꾸준히 이용해야만 하는 이유를 만들어야해". I sent a proposal in Korean and asked which to build. Facts it rests on:
+  - Wallet transactions and journal come from ESI, which keeps about 30 days. Cat's Eye does not keep them past that.
+  - Net worth history (`asHist`) keeps 120 days in one browser's storage only. It is lost across devices, and the owner works from a PC, a laptop and a phone.
+  - There is no backup or export of settings, history or watchlists.
+  - Releases: about 40 between 12-12 (3.8.x) and 12-18 (4.4.1), with several per day on 12-18. Desktop downloads run 5–37 per version, and the unsigned app needs a manual download each time.
+  - README.md (and its translations) still lead with 4.2.3.
+- Proposed, in this order:
+  1. A personal ledger that grows: transactions and fees past ESI's 30 days, net worth without the 120-day cap, monthly profit, and CSV plus a backup file to move between devices.
+  2. "Since your last visit": net worth change, orders filled or undercut, contracts done, the character's kills and losses, and big watchlist moves.
+  3. Trust:
+     - Source and age on each card.
+     - Net worth valued by Jita buy, Jita sell or CCP average, with items far from the hub flagged.
+     - A daily live check against ESI, Fuzzwork and zKillboard.
+     - A weekly release rhythm, with hotfixes only.
+     - A current README header.
+     - Code signing (costs money; the owner decides).
