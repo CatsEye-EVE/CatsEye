@@ -558,3 +558,4 @@ Owner: Enso Mighty.
   - `pi.skillsOk` was removed; six `pi.sk*` keys were added in 7 languages.
   - Checked in Chromium at 1100 and 390 px, Korean and English: auto, changed, reset, manual, loading and a second character all behave. No page errors.
 - Tests: tests/since-value.test.js +1, tests/pi.test.js +1; full suite 485/485.
+- Owner chose "Wait for weekly" for these two fixes. Ship them with the next weekly release, not as an urgent patch.
