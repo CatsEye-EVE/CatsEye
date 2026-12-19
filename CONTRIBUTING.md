@@ -56,6 +56,29 @@ working branch and ship them together as one patch or minor version. Ship outsid
 release only for an urgent fix: a crash, data loss, a broken login or data source, or a
 security problem. Say in that release's notes that it is an urgent fix.
 
+## Desktop shell and web packs
+
+From 4.6.0 each Release also carries a web pack: `CatsEye-<v>-web.pack`, `.json` and `.json.sig`, made from
+`desktop-map/web` by `desktop-map/scripts/make-pack.js` and signed in `build.yml` with the same key as the SHA256
+lists. A desktop app downloads that pack (a few MB) instead of the whole app when the pack was made for its shell,
+and uses it from the next start or when the player presses Apply (`desktop-map/pack.js`, `updater.js`).
+
+The shell is what only a new exe, dmg, AppImage or .deb can bring: `desktop-map/main.js`, `preload.js`,
+`updater.js`, `pack.js`, `killers.js`, `killers-worker.js` and `package.json` (Electron, build settings).
+`desktop-map/shell.json` holds `api`, the shell generation packs are made for, and `sum`, a hash of those files.
+
+- Change only page files (`map.html`, `app/`, `data/`, assets): nothing to do. Players get the pack.
+- Change a shell file: run `node desktop-map/scripts/shell-sum.js --bump`. It raises `api` and records the new
+  sum, so the next Release goes out as the full download for everyone; apps with the older shell no longer take
+  its pack. `tests/pack.test.js` fails until you do.
+- `--write` records the sum without raising `api`. Use it only for a change that makes no difference to a running
+  app, such as a comment.
+- `app/live.js` runs in the main process too, and comes from the pack. If you change what `main.js` calls in it,
+  you change `main.js` as well, and the rule above applies.
+
+`test.yml` starts the app from a pack signed with a throwaway key, and from a broken pack, which must send the app
+back to its built-in page (`desktop-map/scripts/pack-test.js`).
+
 ## Adding a page script
 
 A new `app/*.js` file has to be listed in three places, or the desktop app ships without it:

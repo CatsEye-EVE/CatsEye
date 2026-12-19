@@ -62,7 +62,7 @@ Ouvrez `CatsEye-<version>-mac.dmg` et glissez CatsEye dans Applications. Fonctio
 
 Ubuntu et Debian : `sudo apt install ./CatsEye-<version>-linux-amd64.deb`, puis `catseye`. Sous Ubuntu 24.04 et plus récent, prenez le .deb : il installe le profil AppArmor dont le bac à sable a besoin. Autres distributions : `CatsEye-<version>-linux-x86_64.AppImage`, `chmod +x`, puis lancez-le.
 
-Le premier lancement télécharge environ 220 Mo de killmails et prend quelques minutes ; ensuite, seuls les nouveaux jours arrivent. Quand une nouvelle version sort, l’app le signale à côté du numéro de version, en haut à gauche.
+Le premier lancement télécharge environ 220 Mo de killmails et prend quelques minutes ; ensuite, seuls les nouveaux jours arrivent. Quand une nouvelle version sort, l’app la télécharge d’elle-même et affiche en haut à gauche le bouton Appliquer la mise à jour. Depuis 4.6.0, les versions qui ne changent que la carte, ses données ou ses écrans arrivent en quelques Mo, sans retélécharger le fichier de l’app. Seules les rares versions qui changent l’app elle-même se téléchargent en entier avec le bouton Mettre à jour.
 
 <details>
 <summary>Vérifier les fichiers et où sont gardées les données</summary>

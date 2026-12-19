@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('wcDesktop', {
   login: (url, opt) => ipcRenderer.invoke('sso:login', url, !!(opt && opt.fresh)),
   update: {   // newest Release: check() says what is out, install() downloads it (progress as live:event type 'update')
     check: () => ipcRenderer.invoke('update:check'),
-    install: () => ipcRenderer.invoke('update:install')
+    install: (o) => ipcRenderer.invoke('update:install', !!(o && o.packOnly)),   // packOnly: never the full download
+    apply: () => ipcRenderer.invoke('update:apply')   // a downloaded web pack: reload into it now
   }
 });

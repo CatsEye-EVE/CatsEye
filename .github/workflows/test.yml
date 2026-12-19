@@ -66,6 +66,18 @@ jobs:
       - name: Smoke test from source (Windows)
         if: runner.os == 'Windows'
         run: npx electron . --smoke-test
+      # web packs (desktop-map/pack.js), with a throwaway key: the app starts from an installed pack, and a pack whose
+      # page never starts is marked bad and the app goes back to the built-in page
+      - name: Start from a web pack
+        shell: bash
+        run: |
+          run() { if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a npx electron . --start-test --no-sandbox "$@"; else npx electron . --start-test "$@"; fi; }
+          key="$(node scripts/pack-test.js)"
+          CATSEYE_PACK_TEST_KEY="$key" run --expect-web=pack
+          key="$(node scripts/pack-test.js --broken)"
+          CATSEYE_PACK_TEST_KEY="$key" CATSEYE_PACK_READY_MS=5000 run --expect-web=built-in
+          node scripts/pack-test.js --state | grep -q '"bad":\["'
+          node scripts/pack-test.js --clean
       # package without publishing, then start the packaged app once
       - name: Package and smoke test (Linux)
         if: runner.os == 'Linux'

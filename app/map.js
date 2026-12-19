@@ -7416,8 +7416,12 @@
   }
   /* Desktop updates (desktop-map/updater.js): the version chip checks, the Update button downloads the Release file
      and checks its SHA256. The Windows exe and the Linux AppImage restart in the new version; the zip, dmg and .deb
-     are saved to Downloads and opened, and the note says what to do with them. */
-  var upd = { info: null, st: null, pct: 0, note: null }, updTimer = null;
+     are saved to Downloads and opened, and the note says what to do with them.
+     A release whose web pack fits this app (desktop-map/pack.js) comes down by itself after a check, a few MB, and
+     the button turns into Apply: the window reloads into it, or the next start does. The Update button, pressed by
+     hand, downloads and applies at once. */
+  var upd = { info: null, st: null, pct: 0, note: null, quiet: false, ready: null }, updTimer = null;
+  var UPD_EVERY = 6 * 3600 * 1000;   // a window left open still finds the weekly release
   function updApi() { return isDesktop && window.wcDesktop.update ? window.wcDesktop.update : null; }
   function updSet(st, note) {
     upd.st = st; upd.note = note === undefined ? upd.note : note;
@@ -7425,9 +7429,10 @@
     if (st === 'latest' || st === 'checkErr') updTimer = setTimeout(function () { upd.st = null; renderUpd(); }, 5000);
     renderUpd();
   }
+  function updBusy() { return upd.st === 'dl' || upd.st === 'restart' || upd.st === 'ready' || upd.st === 'applying'; }
   function updCheck(manual) {
     var api = updApi();
-    if (!api || upd.st === 'dl' || upd.st === 'restart') return;
+    if (!api || updBusy()) return;
     if (manual) updSet('checking', null);
     api.check().then(function (r) {
       if (!r || r.error) { if (manual) updSet('checkErr'); return; }
@@ -7435,15 +7440,22 @@
       newer = r.newer ? { v: r.latest, url: r.page } : null;
       if (manual || upd.st === 'checking') updSet(r.newer ? null : 'latest');
       renderVersion();
+      if (r.newer && r.pack && !updBusy()) updInstall(true);
     }, function () { if (manual) updSet('checkErr'); });
   }
-  var UPD_ERR = { net: 'upd.errNet', notyet: 'upd.errNotYet', hash: 'upd.errHash', sign: 'upd.errSign', none: 'upd.errNone', dev: 'upd.errDev', check: 'upd.errCheck', latest: 'upd.latest' };
-  function updInstall() {
+  var UPD_ERR = { net: 'upd.errNet', notyet: 'upd.errNotYet', hash: 'upd.errHash', sign: 'upd.errSign', none: 'upd.errNone', dev: 'upd.errDev', check: 'upd.errCheck', latest: 'upd.latest', disk: 'upd.errDisk' };
+  // quiet: the download a check starts by itself; it fails without a note (the Update button stays) and ends at Apply
+  function updInstall(quiet) {
     var api = updApi();
-    if (!api || upd.st === 'dl' || upd.st === 'restart') return;
+    if (!api || upd.st === 'dl' || upd.st === 'restart' || upd.st === 'applying') return;
+    if (upd.st === 'ready') return updApply();
+    quiet = quiet === true;
     upd.pct = 0;
+    upd.quiet = quiet;
     updSet('dl', null);
-    api.install().then(function (r) {
+    api.install({ packOnly: quiet }).then(function (r) {
+      if (quiet && (!r || r.error)) return updSet(null, null);
+      if (r && r.how === 'ready') { upd.ready = r.version; return quiet ? updSet('ready', null) : updApply(); }
       if (!r || r.error) {
         var code = (r && r.error) || 'net';
         if (code === 'none' || code === 'dev' || code === 'sign') window.open((upd.info && upd.info.page) || 'https://github.com/' + window.WCLive.REPO + '/releases/latest', '_blank', 'noopener');
@@ -7452,6 +7464,15 @@
       if (r.how === 'restart') return updSet('restart', null);
       var how = r.how === 'saved' ? 'upd.howSaved' : r.kind === 'dmg' ? 'upd.howDmg' : r.kind === 'zip' ? 'upd.howZip' : 'upd.howDeb';
       updSet('opened', [how, r.file]);
+    }, function () { updSet(quiet ? null : 'err', quiet ? null : ['upd.errNet']); });
+  }
+  // a downloaded web pack: the main process reloads the window into it, so success needs nothing here
+  function updApply() {
+    var api = updApi();
+    if (!api || !api.apply) return;
+    updSet('applying', null);
+    api.apply().then(function (r) {
+      if (r && r.error) updSet('err', [UPD_ERR[r.error] || 'upd.errNet']);
     }, function () { updSet('err', ['upd.errNet']); });
   }
   function updEvent(ev) {
@@ -7464,12 +7485,18 @@
     if (st === 'checking') { label = t('upd.checking'); off = calm = true; }
     else if (st === 'latest') { label = t('upd.latest'); off = calm = true; }
     else if (st === 'checkErr') { label = t('upd.errShort'); off = calm = true; tip = t('upd.errCheck'); }
-    else if (st === 'dl') { label = t('upd.dl', upd.pct); off = true; }
+    else if (st === 'dl') { label = t('upd.dl', upd.pct); off = true; calm = upd.quiet; }
     else if (st === 'restart') { label = t('upd.restart'); off = true; }
+    else if (st === 'ready') { label = t('upd.ready'); tip = t('upd.readyTip', upd.ready || (newer && newer.v) || ''); }
+    else if (st === 'applying') { label = t('upd.applying'); off = true; }
     else if (st === 'opened') { label = t('upd.opened'); tip = upd.note ? t.apply(null, upd.note) : ''; }
     else if (st === 'err') { label = t('upd.retry'); tip = upd.note ? t(upd.note[0]) : ''; }
     else if (st === 'page') { label = t('upd.page'); tip = upd.note ? t(upd.note[0]) : ''; }
-    else if (newer && updApi()) { label = t('upd.go'); tip = t(upd.info && upd.info.kind !== 'dev' && !upd.info.auto ? 'upd.goTipFile' : 'upd.goTip', newer.v); }
+    else if (newer && updApi()) {
+      label = t('upd.go');
+      tip = upd.info && upd.info.pack ? t('upd.goTipPack', newer.v, Math.max(1, Math.round((upd.info.size || 0) / 1048576)))
+        : t(upd.info && upd.info.kind !== 'dev' && !upd.info.auto ? 'upd.goTipFile' : 'upd.goTip', newer.v);
+    }
     b.hidden = !label || !updApi();
     b.textContent = label;
     b.title = tip;
@@ -7484,10 +7511,12 @@
     if (!updApi()) return;
     $('brandVer').addEventListener('click', function (e) {   // the app checks here; the release page is behind Update
       e.preventDefault();
-      if (newer && !upd.st) return updInstall();
+      if (upd.st === 'ready') return updApply();
+      if (newer && !upd.st) return updInstall(false);
       updCheck(true);
     });
-    $('brandUpd').addEventListener('click', updInstall);
+    $('brandUpd').addEventListener('click', function () { updInstall(false); });
+    setInterval(function () { updCheck(false); }, UPD_EVERY);
     $('updNoteX').addEventListener('click', function () { upd.note = null; if (upd.st === 'err' || upd.st === 'page') upd.st = null; renderUpd(); });
   }
   function renderAll() {

@@ -1,4 +1,5 @@
-// Signs SHA256 lists for the desktop updater (desktop-map/updater.js): node tools/sign-sums.js <list> [...]
+// Signs SHA256 lists and web pack manifests for the desktop updater (desktop-map/updater.js, pack.js):
+// node tools/sign-sums.js <file> [...]
 // writes <list>.sig, the base64 Ed25519 signature made with the UPDATE_SIGNING_KEY secret (PKCS#8 PEM), and checks
 // it against the public key built into the app, so a wrong secret stops the build instead of shipping bad .sig files.
 // Without the secret it only warns: the Release then has no .sig and the app sends people to the Release page.

@@ -63,7 +63,7 @@ Open `CatsEye-<version>-mac.dmg` and drag CatsEye to Applications. It runs on Ap
 
 Ubuntu and Debian: `sudo apt install ./CatsEye-<version>-linux-amd64.deb`, then run `catseye`. On Ubuntu 24.04 and later take the .deb, which installs the AppArmor profile the sandbox needs. Other distributions: `CatsEye-<version>-linux-x86_64.AppImage`, `chmod +x`, then run it.
 
-The first run downloads about 220 MB of killmails and takes a few minutes; after that only new days come in. When a new version is out, the app says so next to its version number in the top left.
+The first run downloads about 220 MB of killmails and takes a few minutes; after that only new days come in. When a new version is out, the app downloads it by itself and shows an Apply update button in the top left. From 4.6.0 on, releases that change only the map, its data or its screens come down as a few MB, so there is no app file to download again. Only the rare releases that change the app itself take the full download, through the Update button.
 
 <details>
 <summary>Checking the files, and where the app keeps its data</summary>

@@ -578,3 +578,51 @@ Owner: Enso Mighty.
 - The owner then chose "4.5.1 as a 4.5.0 follow-up, now": "응 1. 진행". It is an owner exception to the weekly cadence, not an urgent fix.
 - Contents: d3985f7 (places fold during a search), ecb4fd4 (PI character first, skills on one line) and 1bb70ca (data-age line on market boards and item pages). The titles say "4.5.0 마무리 보완" in 7 languages.
 - READMEs still lead with 4.5.0 (the feature release). Their 4.5.0 text stays accurate, so they were not changed.
+
+### 2026-12-19 — Claude — 4.6.0: in-app updates through signed web packs (branch claude/happy-lamport-hcmauj, not merged)
+- Owner asked whether the desktop app could keep one executable and update its contents like firmware, since players found downloading a new exe for every update inconvenient ("실행파일은 하나인데 안에 내용은 업데이트되는 일종의 펌웨어 형식"). After a plain summary (possible, no signing work for the owner, players download once more and then update inside the app), the owner approved: "4.6.0 작업 시작". Merge and release wait for the owner; the weekly cadence applies.
+- Why it fits: of the 21 releases from v4.0.0 to v4.5.1, only 4.0.1 (killers.js) and 4.1.0 (main.js, killers) changed desktop-map code, and Electron stayed 45.7.0. The other 19 changed only web/, yet shipped as a 105 MB exe (219 MB dmg). web/ as a pack is 7.5 MB (469 files).
+- desktop-map/pack.js (new):
+  - Format: `CatsEye-<v>-web.pack` (the web/ files joined end to end, gzipped) plus `CatsEye-<v>-web.json`, a one-line manifest (kind, version, shell api, pack size and SHA256, each file's path, size and SHA256), plus `.json.sig`.
+  - The manifest is signed with the existing UPDATE_SIGNING_KEY / PUBKEY (tools/sign-sums.js signs it like the SHA256 lists). It is one line of JSON, so it can never read as a SHA256 list, and a SHA256 list never parses as a manifest.
+  - Strict manifest parsing: safe relative paths only (no `..`, dot files, backslashes, case duplicates, file-as-folder), at most 4000 files and 256 MB, and map.html, app/version.js and app/live.js must be present.
+  - Installed under `<userData>/pack/<version>/` (web/ + pack.json + pack.sig), written to a `.tmp-` folder and renamed.
+  - At every start the signature and every file's SHA256 are checked again (about 19 ms for the real pack). The newest pack that is newer than the built-in web/, made for this shell's api and not marked bad is used.
+  - `state.json` counts starts until the page reports ready. Two starts without ready mark the pack bad. Cleanup 15 s after start keeps the active pack and the newest one; `.tmp-`/`.dl-` leftovers go only after an hour, so a running download is left alone.
+- desktop-map/shell.json (new) `{api, sum}` and desktop-map/scripts/shell-sum.js:
+  - The shell = main.js, preload.js, updater.js, pack.js, killers.js, killers-worker.js and package.json without its version.
+  - tests/pack.test.js fails when the sum differs. Run `shell-sum.js --bump` (raises api, so the next release goes out as the full download) or `--write` for a change that makes no difference to a running app. CONTRIBUTING.md has a new section on this.
+  - 4.6.0 is api 1, the first shell that knows packs.
+- desktop-map/updater.js:
+  - `check()` looks for the Release's pack (signed, version equals tag, `shell === api`, not marked bad). When found, it returns `pack: true, auto: true, size`.
+  - `install()` then downloads only the pack and returns `{how: 'ready', kind: 'pack'}`; no exe, spawn or quit.
+  - `install(progress, {packOnly: true})` never falls back to the full app (`nopack`). A network error while reading the manifest is not cached as "no pack".
+  - `version` may be a function (the version in use), and `forget()` drops the cached release after Apply.
+  - Packs also work for dmg, .deb, zip and Linux arm64 ('none'), where the full app cannot replace itself.
+- desktop-map/main.js:
+  - `WEB` is chosen at start (`startWeb` → `Pack.startPick`). live.js, data/map.js, map_live.js and bzip2.js for the worker come from the same folder. `inWeb`/`fromPage` follow it.
+  - New `update:apply` reloads the window into the newest pack without restarting.
+  - A pack page that fails to load, crashes, or sends no page:ready within 60 s is marked bad, and the window goes back to the built-in page (or an older good pack). The updater then offers that version as the full download.
+  - Only a packaged app uses the release key. From source, packs load only with `CATSEYE_PACK_TEST_KEY`, and `CATSEYE_PACK_READY_MS` shortens the wait; a packaged app ignores both.
+  - New `--start-test [--expect-web=pack|built-in]` for CI.
+- Page (app/map.js, preload, app/i18n.js):
+  - A check that finds a pack starts a quiet download (`packOnly`), shown as a calm "받는 중 n%". The button then reads "새 버전 적용"; it applies on click, or at the next start.
+  - The Update button pressed by hand downloads and applies at once. A quiet failure leaves the normal Update button with no note.
+  - The window re-checks every 6 hours.
+  - New keys in 7 languages: upd.goTipPack, upd.ready, upd.readyTip, upd.applying, upd.errDisk.
+- Release pipeline:
+  - build.yml (Windows job) runs `scripts/make-pack.js` after packaging, signs `release/CatsEye-$VERSION-web.json` in the same step as SHA256SUMS.txt (still three UPDATE_SIGNING_KEY uses), adds the pack to build provenance, and uploads pack, json and json.sig with the Release only when the .sig exists.
+  - The release body explains the pack files in English and Korean.
+  - test.yml (Linux and Windows) starts the app from a throwaway-key pack (`--expect-web=pack`), then from a broken pack with a 5 s wait (`--expect-web=built-in`), and checks state.json marks it bad (`scripts/pack-test.js`).
+- Version 4.6.0 (bump_version minor) with a 7-language first entry in data/patches.json, dated 2026-12-19. If the weekly release goes out on another day, correct the date before merging. The 7 READMEs' "new version" sentence now describes in-app updates.
+- Checks:
+  - Node: 505/505, including new tests/pack.test.js (16): format, refusals, tampering, choose/startPick/cleanup, updater pack path, shell sum, wiring.
+  - actionlint 1.7.12 is clean on build.yml and test.yml.
+  - The release-notes highlights and the exact v4.6.0 English Discord embed were previewed (991 chars, no mentions).
+  - Electron 45.7.0 from source on Linux: the start test from built-in, from a pack, and from a broken pack (back to built-in, marked bad, skipped on the next start). The full `--smoke-test` with live refresh passed both built-in and with live.js from a pack.
+  - Playwright + Electron: on the built-in page, localStorage and IndexedDB were written; a pack was installed while running; `update.apply()` reloaded into the pack (path, WC_VERSION and title 4.6.1), both stores were still there, and a second apply answered `latest`.
+  - Chromium with a stubbed bridge, Korean and English: quiet download → Apply → applying; a quiet failure leaves Update; a manual click sends packOnly false. No page errors.
+  - `electron-builder --linux dir`: the asar holds pack.js and shell.json, and the packaged app ignored a throwaway-key pack (built-in).
+- Not checked: a real signed pack from GitHub (needs the release key, so the first real test is 4.6.0 → the next web-only release), Windows and macOS packaged builds, real slow networks. The download/install path from GitHub was exercised only through fakes in Node.
+- Players on 4.5.x get 4.6.0 through their existing Update button (full exe). From then on web-only releases come as packs.
+- Remaining limit (not changed): a full exe update still writes `CatsEye-<v>.exe` next to the old exe, so shortcuts keep the old file. This now matters only for shell releases.

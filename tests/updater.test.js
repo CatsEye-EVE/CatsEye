@@ -225,6 +225,7 @@ test('tools/sign-sums.js signs with the secret and refuses a key that does not m
   // a copy of the repository files the script needs, with the test key as the app's public key
   fs.mkdirSync(path.join(dir, 'tools')); fs.mkdirSync(path.join(dir, 'desktop-map'));
   fs.copyFileSync(path.join(__dirname, '..', 'tools', 'sign-sums.js'), path.join(dir, 'tools', 'sign-sums.js'));
+  fs.copyFileSync(path.join(__dirname, '..', 'desktop-map', 'pack.js'), path.join(dir, 'desktop-map', 'pack.js'));
   fs.writeFileSync(path.join(dir, 'desktop-map', 'updater.js'),
     read('desktop-map/updater.js').replace(/^const PUBKEY = '[^']*';/m, `const PUBKEY = '${PUB}';`));
   const list = path.join(dir, 'SHA256SUMS.txt');

@@ -1,16 +1,20 @@
-// Desktop updates from the newest GitHub Release. The file for this copy of the app is downloaded and checked
-// against the SHA256 list on the same Release. The Windows portable exe and the Linux AppImage are swapped in and
-// restarted; the zip, the macOS dmg and the .deb are saved to Downloads and opened, because replacing them needs
-// the user (an unpacked folder, Applications, apt). Without an Apple Developer ID the app is not signed, and
-// macOS only lets a signed app replace itself.
-// The SHA256 list itself is signed (Ed25519) by build.yml with the key in the UPDATE_SIGNING_KEY secret, and the
-// list is used only when its .sig matches PUBKEY below, so a Release made with a stolen GitHub login or token cannot
-// swap in its own files: without the signing key there is no valid .sig, and the app opens the Release page instead.
-// tools/make-update-key.js makes a new pair and writes the public half here.
+// Desktop updates from the newest GitHub Release.
+// When the Release has a web pack (pack.js) made for this app's shell, only that is downloaded (a few MB): it is
+// unpacked into the profile folder and the window reloads into it, or the next start uses it. The exe stays as it is.
+// Otherwise (a release that changes the shell itself, or no usable pack) the file for this copy of the app is
+// downloaded and checked against the SHA256 list on the same Release. The Windows portable exe and the Linux AppImage
+// are swapped in and restarted; the zip, the macOS dmg and the .deb are saved to Downloads and opened, because
+// replacing them needs the user (an unpacked folder, Applications, apt). Without an Apple Developer ID the app is not
+// signed, and macOS only lets a signed app replace itself.
+// The SHA256 lists and the pack manifest are signed (Ed25519) by build.yml with the key in the UPDATE_SIGNING_KEY
+// secret, and they are used only when their .sig matches PUBKEY below, so a Release made with a stolen GitHub login or
+// token cannot swap in its own files: without the signing key there is no valid .sig, and the app opens the Release
+// page instead. tools/make-update-key.js makes a new pair and writes the public half here.
 // No Electron here: main.js passes in fetch, fs, spawn and the shell calls, so tests/updater.test.js runs it in Node.
 'use strict';
 const path = require('path');
 const crypto = require('crypto');
+const Pack = require('./pack');
 
 const REPO = 'CatsEye-EVE/CatsEye';
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
@@ -21,11 +25,7 @@ const MAX_BYTES = 600 * 1024 * 1024;
 const PUBKEY = 'MCowBQYDK2VwAyEA+wxkbro8w90CUdWQbHuHR0Ye5HnGJ1kKcJMf3FgzE4Y=';
 const AUTO = new Set(['portable', 'appimage']);   // replaced in place and restarted
 
-function cmpVer(a, b) {
-  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
-  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
-  return 0;
-}
+const cmpVer = Pack.cmpVer;
 
 // how this copy was installed: portable exe, unzipped folder, dmg, AppImage, .deb, run from source, or no build
 function kindOf({ platform, arch, packaged, env }) {
@@ -74,21 +74,20 @@ function hashFor(text, name) {
 
 // the SHA256 list's .sig (base64 Ed25519 signature) checked against the app's public key
 function verifySums(text, sig, pub) {
-  pub = pub === undefined ? PUBKEY : pub;
-  if (!pub || typeof sig !== 'string' || !/^[A-Za-z0-9+/=\s]+$/.test(sig)) return false;
-  try {
-    const key = crypto.createPublicKey({ key: Buffer.from(pub, 'base64'), format: 'der', type: 'spki' });
-    const raw = Buffer.from(sig.trim(), 'base64');
-    return raw.length === 64 && crypto.verify(null, Buffer.from(String(text), 'utf8'), key, raw);
-  } catch (e) { return false; }
+  return Pack.verifySig(text, sig, pub === undefined ? PUBKEY : pub);
 }
 
 function fail(code, detail) { const e = new Error(detail || code); e.code = code; return e; }
 
 function makeUpdater(d) {
-  // d: { pubkey (tests only; default PUBKEY), fetch, headers, version, platform, arch, packaged, env, downloads, fs, spawn, openPath, showItem, quit }
+  // d: { pubkey (tests only; default PUBKEY), fetch, headers, version (string, or a function for the version in use),
+  //      platform, arch, packaged, env, downloads, fs, spawn, openPath, showItem, quit,
+  //      pack: { dir, api } to take web packs (main.js leaves it out when running from source) }
   const kind = kindOf(d);
-  let last = null;   // the Release seen by the last check
+  const pub = d.pubkey === undefined ? PUBKEY : d.pubkey;
+  const ver = () => (typeof d.version === 'function' ? d.version() : d.version);
+  let last = null;    // the Release seen by the last check
+  let lastPack = null, packOf = null;   // its usable pack (or null), and the version that was looked at
 
   async function getRelease() {
     let r;
@@ -99,13 +98,58 @@ function makeUpdater(d) {
     return rel;
   }
 
+  // the Release's web pack when this app can take it: signed with our key, the same version as the tag, made for
+  // this shell, not marked bad here before; null means the full download
+  async function packFor(rel) {
+    if (packOf === rel.version) return lastPack;
+    let found;
+    try { found = await findPack(rel); } catch (e) { return null; }   // a network error: look again next time
+    packOf = rel.version; lastPack = found;
+    return found;
+  }
+  async function findPack(rel) {
+    if (!d.pack) return null;
+    const n = Pack.packFiles(rel.version);
+    const man = rel.assets[n.manifest], sig = rel.assets[n.sig], file = rel.assets[n.pack];
+    if (!man || !sig || !file) return null;
+    if (Pack.isBad({ dir: d.pack.dir, fs: d.fs }, rel.version)) return null;
+    const [text, sigText] = await Promise.all([fetchText(man.url), fetchText(sig.url)]);
+    const m = Pack.openManifest(text, sigText, pub);
+    if (!m || m.version !== rel.version || m.shell !== d.pack.api) return null;
+    return { man: m, text, sig: sigText, url: file.url, size: m.pack.size, file: n.pack };
+  }
+
   async function check() {
     const rel = last = await getRelease();
+    const cur = ver(), newer = cmpVer(rel.version, cur) > 0;
+    const pk = newer ? await packFor(rel) : null;
+    if (pk) return { current: cur, latest: rel.version, newer, kind, pack: true, size: pk.size, auto: true, ready: true, signed: true, page: PAGE };
     const f = filesFor(kind, rel.version);
     return {
-      current: d.version, latest: rel.version, newer: cmpVer(rel.version, d.version) > 0, kind, auto: AUTO.has(kind),
+      current: cur, latest: rel.version, newer, kind, pack: false, auto: AUTO.has(kind),
       ready: !!(f && rel.assets[f.file] && rel.assets[f.sums]), signed: !!(f && rel.assets[f.sums + '.sig']), page: PAGE
     };
+  }
+
+  // download the pack, check it and unpack it next to the others; main.js loads it (apply) or the next start does
+  async function installPack(rel, pk, progress) {
+    const fs = d.fs;
+    fs.mkdirSync(d.pack.dir, { recursive: true });
+    const tmp = path.join(d.pack.dir, '.dl-' + rel.version + '-' + crypto.randomBytes(4).toString('hex'));
+    let got, buf;
+    try {
+      got = await download(pk.url, tmp, pk.size, progress);
+      if (got === pk.man.pack.sha256) buf = fs.readFileSync(tmp);
+    } catch (e) {
+      throw e.code ? e : fail('net', e.message);
+    } finally {
+      try { fs.unlinkSync(tmp); } catch (_) { /* never written */ }
+    }
+    if (!buf) throw fail('hash');
+    let dir;
+    try { dir = Pack.install(buf, pk.text, pk.sig, { dir: d.pack.dir, pub, fs }); } catch (e) { throw e.code ? e : fail('disk', e.message); }
+    progress({ stage: 'ready', pct: 100 });
+    return { how: 'ready', kind: 'pack', file: pk.file, version: rel.version, dir };
   }
 
   async function fetchText(url) {
@@ -169,18 +213,24 @@ function makeUpdater(d) {
     return env;
   }
 
-  async function install(progress) {
+  // opts.packOnly: the download the page starts by itself; it never fetches, swaps or restarts the full app
+  async function install(progress, opts) {
     progress = progress || (() => {});
-    if (kind === 'dev' || kind === 'none') throw fail(kind);
+    const packOnly = !!(opts && opts.packOnly);
+    if ((kind === 'dev' || kind === 'none') && !d.pack) throw fail(kind);
     const rel = last || (await check(), last);
-    if (cmpVer(rel.version, d.version) <= 0) throw fail('latest');
+    if (cmpVer(rel.version, ver()) <= 0) throw fail('latest');
+    const pk = await packFor(rel);
+    if (pk) return installPack(rel, pk, progress);
+    if (packOnly) throw fail('nopack');
+    if (kind === 'dev' || kind === 'none') throw fail(kind);   // no build of the full app for this device
     const f = filesFor(kind, rel.version);
     const asset = rel.assets[f.file], sums = rel.assets[f.sums], sig = rel.assets[f.sums + '.sig'];
     if (!asset || !sums) throw fail('notyet');   // macOS and Linux files come a few minutes after Windows
     if (!sig) throw fail('sign');                // unsigned list: install by hand from the Release page
     let text, sigText;
     try { [text, sigText] = await Promise.all([fetchText(sums.url), fetchText(sig.url)]); } catch (e) { throw fail('net', e.message); }
-    if (!verifySums(text, sigText, d.pubkey)) throw fail('sign');
+    if (!verifySums(text, sigText, pub)) throw fail('sign');
     const want = hashFor(text, f.file);
     if (!want) throw fail('notyet');
 
@@ -212,7 +262,10 @@ function makeUpdater(d) {
     return { how: t.how, kind, file, version: rel.version };
   }
 
-  return { kind, check, install };
+  // the version a pack check last settled on; main.js forgets it after loading a pack so the next check looks again
+  function forget() { last = null; packOf = null; lastPack = null; }
+
+  return { kind, check, install, forget };
 }
 
 module.exports = { makeUpdater, kindOf, filesFor, parseRelease, hashFor, verifySums, cmpVer, REPO, PAGE, PUBKEY };

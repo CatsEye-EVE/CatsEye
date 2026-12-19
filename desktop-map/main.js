@@ -6,12 +6,24 @@ const path = require('path');
 const { fileURLToPath } = require('url');
 const { Worker } = require('worker_threads');
 const { spawn } = require('child_process');
-const { makeUpdater } = require('./updater');
+const { makeUpdater, PUBKEY } = require('./updater');
+const Pack = require('./pack');
+const SHELL = require('./shell.json');   // api: which web packs this shell can run (pack.js)
 
 const SMOKE = process.argv.includes('--smoke-test');
-const WEB = path.join(__dirname, 'web');
-// a file: URL inside web/ (the page may only navigate there), compared as a path: one folder can be spelled
-// differently in URLs (percent escapes, drive letter case), and '..' is resolved before the check
+const START = process.argv.includes('--start-test');   // CI: the page starts (from a pack when one is installed), then exit
+const EXPECT_WEB = (process.argv.find((a) => a.startsWith('--expect-web=')) || '').slice(13);   // with it: 'pack' or 'built-in'
+const BUILTIN = path.join(__dirname, 'web');
+const BUILTIN_VERSION = app.getVersion();
+// Web packs (pack.js): a packaged app takes those signed with the release key. Run from source it takes none,
+// unless CATSEYE_PACK_TEST_KEY names a test key (tests and local checks); a packaged app ignores that variable.
+const PACK_PUB = app.isPackaged ? PUBKEY : (process.env.CATSEYE_PACK_TEST_KEY || '');
+const PACKS = path.join(app.getPath('userData'), 'pack');
+const packOpts = () => ({ dir: PACKS, fs, pub: PACK_PUB, api: SHELL.api, builtin: BUILTIN_VERSION });
+// the page in use: the built-in web/ or an installed pack's web/ folder, and its version
+let WEB = BUILTIN, webVersion = BUILTIN_VERSION, webPack = null, Live = null;
+// a file: URL inside the page's folder (the page may only navigate there), compared as a path: one folder can be
+// spelled differently in URLs (percent escapes, drive letter case), and '..' is resolved before the check
 function inWeb(u) {
   if (typeof u !== 'string' || !/^file:/i.test(u)) return false;
   let p;
@@ -21,11 +33,33 @@ function inWeb(u) {
 }
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'notifications']);   // copy buttons, bookmark alerts; everything else is denied
 const KILL_DAYS = 90;
-const Live = require(path.join(WEB, 'app', 'live.js'));
+// a pack whose page has not reported ready by then is given up (shorter from source for tests: CATSEYE_PACK_READY_MS)
+const READY_MS = (!app.isPackaged && +process.env.CATSEYE_PACK_READY_MS) || 60000;
+
+// switch to a pack (or null: the built-in page). live.js runs here too, so it comes from the same folder as the page.
+function useWeb(pick) {
+  const root = pick ? pick.root : BUILTIN;
+  const live = require(path.join(root, 'app', 'live.js'));
+  WEB = root; webVersion = pick ? pick.version : BUILTIN_VERSION; webPack = pick ? pick.version : null;
+  Live = live; mapData = null;
+}
+function startWeb() {
+  let pick = null;
+  if (PACK_PUB) { try { pick = Pack.startPick(packOpts()); } catch (e) { pick = null; } }
+  while (pick) {
+    try { useWeb(pick); return; } catch (e) {
+      console.error(`web pack ${pick.version} does not load: ${e.message}`);
+      Pack.markBad(packOpts(), pick.version);
+      try { pick = Pack.startPick(packOpts()); } catch (err) { pick = null; }
+    }
+  }
+  useWeb(null);
+}
 
 let win = null;
 let running = null;
 let mapData = null;
+startWeb();
 
 function readScriptData(file, name) {
   const holder = {};
@@ -41,7 +75,7 @@ function saveLive(live) {
   fs.writeFileSync(livePath() + '.tmp', JSON.stringify(live));
   fs.renameSync(livePath() + '.tmp', livePath());
 }
-function headers() { return { 'User-Agent': `CatsEye/${app.getVersion()}` }; }
+function headers() { return { 'User-Agent': `CatsEye/${webVersion}` }; }
 // Chromium's network stack: Windows proxy settings and certificate store, as in a browser.
 const netFetch = (url, init) => net.fetch(url, init);
 const ARCHIVE_TIMEOUT_MS = 180000;
@@ -118,12 +152,13 @@ ipcMain.handle('live:refresh', (e, skip) => {
   return running;
 });
 
-// updates (updater.js): the page asks, this process picks the Release file, downloads it and checks its SHA256
+// updates (updater.js): the page asks, this process picks the web pack or the Release file, downloads it and checks it
 let updater = null, installing = null;
 function getUpdater() {
   return updater || (updater = makeUpdater({
-    fetch: netFetch, headers: headers(), version: app.getVersion(), platform: process.platform, arch: process.arch,
+    fetch: netFetch, headers: headers(), version: () => webVersion, platform: process.platform, arch: process.arch,
     packaged: app.isPackaged, env: process.env, downloads: app.getPath('downloads'), fs, spawn,
+    pubkey: app.isPackaged ? undefined : (PACK_PUB || undefined), pack: PACK_PUB ? { dir: PACKS, api: SHELL.api } : null,
     openPath: (p) => shell.openPath(p), showItem: (p) => shell.showItemInFolder(p), quit: () => app.quit()
   }));
 }
@@ -132,13 +167,56 @@ ipcMain.handle('update:check', (e) => {
   if (!fromPage(e)) throw new Error('refused');
   return getUpdater().check().catch(updError);
 });
-ipcMain.handle('update:install', (e) => {
+ipcMain.handle('update:install', (e, packOnly) => {
   if (!fromPage(e)) throw new Error('refused');
   if (!installing) {
-    installing = getUpdater().install((p) => send(Object.assign({ type: 'update' }, p)))
+    installing = getUpdater().install((p) => send(Object.assign({ type: 'update' }, p)), { packOnly: packOnly === true })
       .catch(updError).finally(() => { installing = null; });
   }
   return installing;
+});
+// a downloaded pack now: the window reloads into it (the page saves everything as it goes, like a refresh)
+ipcMain.handle('update:apply', (e) => {
+  if (!fromPage(e)) throw new Error('refused');
+  if (!PACK_PUB) return { error: 'dev' };
+  let pick = null;
+  try { pick = Pack.choose(packOpts()); } catch (err) { pick = null; }
+  if (!pick || Pack.cmpVer(pick.version, webVersion) <= 0) return { error: 'latest' };
+  try { useWeb(pick); } catch (err) { Pack.markBad(packOpts(), pick.version); return { error: 'hash' }; }
+  Pack.tryStart(packOpts(), pick.version);
+  if (updater) updater.forget();
+  setImmediate(loadPage);   // after this answer has reached the page
+  return { version: pick.version };
+});
+
+// a pack's page counts as working once it reports ready; until then a failed load, a crashed page or READY_MS of
+// silence marks the pack bad and the window goes back to the built-in page (or an older pack that works)
+let pageReady = false, readyTimer = null;
+function loadPage() {
+  if (!win || win.isDestroyed()) return;
+  clearTimeout(readyTimer);
+  pageReady = false;
+  if (webPack) readyTimer = setTimeout(() => packFailed('no ready signal'), READY_MS);
+  win.loadFile(path.join(WEB, 'map.html'));
+}
+function packFailed(why) {
+  clearTimeout(readyTimer);
+  const v = webPack;
+  if (!v || pageReady) return;
+  console.error(`web pack ${v} failed (${why}); loading the built-in page`);
+  Pack.markBad(packOpts(), v);
+  let next = null;
+  try { next = Pack.choose(packOpts()); } catch (e) { next = null; }
+  try { useWeb(next); } catch (e) { if (next) Pack.markBad(packOpts(), next.version); next = null; useWeb(null); }
+  if (next) Pack.tryStart(packOpts(), next.version);
+  if (updater) updater.forget();
+  loadPage();
+}
+ipcMain.on('page:ready', (e) => {
+  if (!fromPage(e)) return;
+  clearTimeout(readyTimer);
+  pageReady = true;
+  if (webPack) Pack.markGood(packOpts(), webPack);
 });
 
 // bookmark alerts: flash the taskbar button, or bring the window forward when an alert is clicked
@@ -214,9 +292,11 @@ function createWindow() {
       webSecurity: true, allowRunningInsecureContent: false, webviewTag: false, spellcheck: false
     }
   });
-  win.once('ready-to-show', () => { if (!SMOKE) win.show(); });
+  win.once('ready-to-show', () => { if (!SMOKE && !START) win.show(); });
   win.on('focus', () => win.flashFrame(false));
-  win.loadFile(path.join(WEB, 'map.html'));
+  win.webContents.on('render-process-gone', () => packFailed('page crashed'));
+  win.webContents.on('did-fail-load', (_e, code, _desc, _url, mainFrame) => { if (mainFrame && code !== -3) packFailed('load failed ' + code); });
+  loadPage();
 }
 
 if (SMOKE) {
@@ -238,8 +318,19 @@ if (SMOKE) {
       fail(String((e && e.stack) || e));
     }
   });
-} else {
-  ipcMain.on('page:ready', () => {});
+}
+
+if (START) {
+  const timer = setTimeout(() => { console.error('START FAIL: timeout'); app.exit(1); }, 120000);
+  ipcMain.on('page:ready', async (e) => {
+    if (!fromPage(e)) return;
+    clearTimeout(timer);
+    let shown = '';
+    try { shown = await win.webContents.executeJavaScript("document.getElementById('brandSub').textContent ? String(window.WC_VERSION) : ''"); } catch (err) { /* empty */ }
+    const from = webPack ? 'pack' : 'built-in', ok = !!shown && (!EXPECT_WEB || EXPECT_WEB === from);
+    console.log(`START ${ok ? 'OK' : 'FAIL'}: web ${webVersion} from ${from}, page version ${shown || 'none'}`);
+    app.exit(ok ? 0 : 1);
+  });
 }
 
 if (process.platform === 'win32') app.setAppUserModelId('site.wormholecats.catseye');   // Windows notifications name the app
@@ -249,5 +340,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
   lockDown(session.defaultSession);
   createWindow();
+  // packs the app no longer needs: older than the built-in page, bad, or behind the one in use and the newest
+  if (PACK_PUB) setTimeout(() => { try { Pack.cleanup(packOpts(), webPack); } catch (e) { /* next start */ } }, 15000);
 });
 app.on('window-all-closed', () => app.quit());

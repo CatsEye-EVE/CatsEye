@@ -62,7 +62,7 @@ Sprachen: Deutsch, Englisch, Koreanisch, Russisch, Japanisch, Spanisch und Franz
 
 Ubuntu und Debian: `sudo apt install ./CatsEye-<Version>-linux-amd64.deb`, dann `catseye` starten. Unter Ubuntu 24.04 und neuer das .deb nehmen: es installiert das AppArmor-Profil, das die Sandbox braucht. Andere Distributionen: `CatsEye-<Version>-linux-x86_64.AppImage`, `chmod +x`, dann starten.
 
-Der erste Start lädt etwa 220 MB Killmails und dauert ein paar Minuten, danach kommen nur neue Tage dazu. Erscheint eine neue Version, zeigt die App das oben links neben der Versionsnummer an.
+Der erste Start lädt etwa 220 MB Killmails und dauert ein paar Minuten, danach kommen nur neue Tage dazu. Erscheint eine neue Version, lädt die App sie selbst herunter und zeigt oben links den Knopf „Update anwenden“. Ab 4.6.0 kommen Releases, die nur die Karte, ihre Daten oder die Ansichten ändern, mit wenigen MB, ohne dass die App-Datei neu heruntergeladen werden muss. Nur die seltenen Releases, die die App selbst ändern, kommen als vollständiger Download über den Knopf „Aktualisieren“.
 
 <details>
 <summary>Dateien prüfen und wo die Daten liegen</summary>
