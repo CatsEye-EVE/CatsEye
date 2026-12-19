@@ -89,3 +89,11 @@ test('on wide screens the map tab banner fills its column too; full-width strips
   assert.match(css, /@media \(min-width: 861px\) \{ \.app > \.promo \{ padding: 0; \} \.app > \.promo \.promo-in \{ width: 100%; \} \.app > \.promo \.promo-box \{ border: 0; \}/);
   assert.match(css, /\.app\.v-page > \.promo \.promo-box, \.app\.lay-b\.lp-off\.side-off > \.promo \.promo-box \{ border: 1px solid var\(--line\); \}/);
 });
+
+test('banners and notices stand still while the window is in the background', () => {
+  const promo = read('app/promo.js');
+  assert.match(promo, /function active\(\) \{ return !document\.hidden && \(typeof document\.hasFocus !== 'function' \|\| document\.hasFocus\(\)\); \}/);
+  assert.match(promo, /if \(s\.list\.length > 1 && !s\.held && !s\.folded && active\(\) && el\.offsetWidth > 0\) s\.timer = setTimeout/);
+  assert.match(promo, /root\.addEventListener\('blur', function \(\) \{ strips\.forEach\(function \(s\) \{ s\.arm\(\); \}\); \}\);/);
+  assert.match(promo, /root\.addEventListener\('focus', function \(\) \{ strips\.forEach\(function \(s\) \{ s\.arm\(\); \}\); \}\);/);
+});

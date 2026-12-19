@@ -10,8 +10,10 @@
    name and id, version, page language, web or desktop and the browser go to Web3Forms (api.web3forms.com), which mails
    them to MAIL. Without an access key, or when the send fails, the same text opens in the mail app instead. One report
    a minute and five a day per device (wcmap:reportLog).
-   Several banners or notices rotate every 8 s, banners from a random start, both in list order. Links open without
-   a referrer; a banner with only an in-game channel copies the channel name.
+   Several banners or notices rotate every 8 s, banners from a random start, both in list order. They stand still
+   while the window is in the background (another window has focus, or the tab is hidden), so a map left open on a
+   second screen does not move, and go on when the window is used again. Links open without a referrer; a banner
+   with only an in-game channel copies the channel name.
 
    data/banners.json: {"v": 1,
      "items": [{
@@ -174,6 +176,8 @@
   function closedIds() { var v = o.load('noticeClosed', []); return Array.isArray(v) ? v : []; }
   function narrow() { return !!(root.matchMedia && root.matchMedia('(max-width: 860px)').matches); }
   function still() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  // the window is in use: its tab is shown and it has focus, not a map left open on another screen
+  function active() { return !document.hidden && (typeof document.hasFocus !== 'function' || document.hasFocus()); }
   // pictures resolve beside the list that was read; patch notes come from the site
   function baseOf(u) { return String(u).replace(/(data\/)?banners\.json(\?.*)?$/, ''); }
   function srcs() { return o.srcs && o.srcs.length ? o.srcs : [o.src]; }
@@ -261,7 +265,7 @@
     }
     s.arm = function () {
       clearTimeout(s.timer); s.timer = 0;
-      if (s.list.length > 1 && !s.held && !s.folded && !document.hidden && el.offsetWidth > 0) s.timer = setTimeout(function () { s.show(s.cur + 1, 1); s.arm(); }, EVERY);
+      if (s.list.length > 1 && !s.held && !s.folded && active() && el.offsetWidth > 0) s.timer = setTimeout(function () { s.show(s.cur + 1, 1); s.arm(); }, EVERY);
     };
     function hold(bit, on) { s.held = on ? s.held | bit : s.held & ~bit; s.arm(); }
     s.render = function () {
@@ -484,6 +488,9 @@
         opt.notice.style.setProperty('--below', h ? h + 8 + 'px' : '0px');
       }).observe(opt.below);
     }
+    // in the background the strips stand still; back in use they wait a full turn before moving on
+    root.addEventListener('blur', function () { strips.forEach(function (s) { s.arm(); }); });
+    root.addEventListener('focus', function () { strips.forEach(function (s) { s.arm(); }); });
     document.addEventListener('visibilitychange', function () {
       strips.forEach(function (s) { s.arm(); });
       if (!document.hidden && Date.now() - listAt >= RECHECK) fetchList();

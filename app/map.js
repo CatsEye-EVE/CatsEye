@@ -1356,8 +1356,27 @@
     var fresh = !W;
     W = rect.width; H = rect.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    if (fresh) fit(); else draw();
+    if (fresh && W && camBack()) draw();
+    else if (fresh) fit(); else draw();
   }
+  // the map opens where it was left: the middle of the screen in map units and the zoom (wcmap:cam), saved shortly
+  // after the view stops moving and when the page goes away. A share link opened afterwards still moves it.
+  var camAt = null, camT = 0;
+  function camBack() {
+    var c = load('cam', null);
+    if (!Array.isArray(c) || c.length !== 3 || !c.every(function (v) { return typeof v === 'number' && isFinite(v); }) || c[2] < 0.3 || c[2] > 60) return false;
+    view.k = c[2]; view.ox = W / 2 - c[0] * c[2]; view.oy = H / 2 - c[1] * c[2];
+    camAt = c;
+    return true;
+  }
+  function camSave() {
+    clearTimeout(camT); camT = 0;
+    if (!W || !H) return;
+    var c = [Math.round((W / 2 - view.ox) / view.k * 100) / 100, Math.round((H / 2 - view.oy) / view.k * 100) / 100, Math.round(view.k * 1e4) / 1e4];
+    if (camAt && camAt[0] === c[0] && camAt[1] === c[1] && camAt[2] === c[2]) return;
+    camAt = c; save('cam', c);
+  }
+  function camSoon() { if (!camT && W) camT = setTimeout(camSave, 1500); }
   function fitTo(list, pad) {
     if (!list.length || !W) return;
     var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -1471,7 +1490,7 @@
     });
     ctx.restore();
   }
-  function draw() { if (!raf) raf = requestAnimationFrame(paint); }
+  function draw() { if (!raf) raf = requestAnimationFrame(paint); camSoon(); }
   function paint() {
     raf = 0;
     clearBtn();
@@ -8074,6 +8093,7 @@
     });
     if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe($('stage'));
     else window.addEventListener('resize', resize);
+    window.addEventListener('pagehide', camSave);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontName = null; draw(); });
     // wormhole ages and camp marks move on; a hidden tab skips the redraw and does it once when shown
     var ageDue = false;

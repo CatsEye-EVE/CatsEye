@@ -75,6 +75,11 @@ The shell is what only a new exe, dmg, AppImage or .deb can bring: `desktop-map/
   app, such as a comment.
 - `app/live.js` runs in the main process too, and comes from the pack. If you change what `main.js` calls in it,
   you change `main.js` as well, and the rule above applies.
+- `app/winstate.js` keeps the window's size, place and maximized state (`<userData>/window-state.json`). `app/live.js`
+  starts it in the main process, so it is a page file and comes with the pack: 4.6.0 apps got it without a full
+  download. It takes the window over from the page before when a pack is applied while the app runs. Keep such
+  main-process code small and limited to what the 4.6.0 shell's Electron offers; anything that needs `main.js`
+  itself still follows the rule above.
 
 `test.yml` starts the app from a pack signed with a throwaway key, and from a broken pack, which must send the app
 back to its built-in page (`desktop-map/scripts/pack-test.js`).

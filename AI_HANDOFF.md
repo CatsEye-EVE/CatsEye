@@ -639,3 +639,29 @@ Owner: Enso Mighty.
   - Discord: "Discord announcement sent for v4.6.0", once. No retry, no resend.
   - Pages: app/version.js is 4.6.0, and release.json and patches.json announce 4.6.0. The Pages edges this container reaches (IAD) kept the pre-release patches.json (published 4.5.1, last-modified 13:45:58) for about two minutes after site-notice saw 4.6.0 at 13:52:48, then served 4.6.0. release.json, which the in-app notice reads, was already 4.6.0.
   - Players on 4.5.x: the Update button downloads the full 4.6.0 exe one last time. From 4.6.0 on, a web-only release comes in as a pack and is applied with the button.
+
+### 2026-12-19 — Claude — Player feedback (Froody Guy, Discord): window and map state, banners in the background, market search (branch claude/happy-lamport-hcmauj, not on main, held for the next release)
+- Owner, after reading the five requests: "5가지 모두 작업". For the banner: "2번은 너말대로 비활성화했을때멈추기" (stop while the window is not in use). No version bump or patch notes yet: they go with the release (7 languages).
+- 1. State as it was left:
+  - Window size, place and maximized state: new app/winstate.js, saved in `<userData>/window-state.json`. It runs in the main process, started by app/live.js only when `process.type === 'browser'`. So it is a page file and comes with the web pack: 4.6.0 apps get it without a full download, and the shell is unchanged (`shell-sum.js` still matches). A place on a screen that is gone opens centered on the main screen. A title bar off every screen does not count. The size is fitted to the screen, minimum 960×600. Maximize happens on ready-to-show, never in the CI starts. When a pack is applied while running, the new page takes the window over without moving it. The EVE login window (it has a parent) is left alone. desktop-map/scripts/prepare-web.js and the build.yml paths list carry the file. CONTRIBUTING notes the rule.
+  - Map zoom and position: app/map.js `wcmap:cam` = [centre x, centre y, zoom] in map units. It is saved 1.5 s after the view stops moving and on pagehide, and restored at the first size instead of fit(). Share links are read after that, so they still move the map.
+  - Already kept before this change, so not touched: the top tab (view), the market page and orders/history tab, the chain tab, the side tool, the panel width and the folds.
+  - Not changed: the Utility tab opens on its menu. That was the 4.2.1 design (89656d9 removed wcmap:utilPage), and tests/utility_navigation.py checks it. The owner was told and can decide.
+- 2. Banners and notices: app/promo.js `active()` = tab shown and `document.hasFocus()`. The 8 s turn waits while another window has focus and starts a full turn again on focus (window blur/focus listeners).
+- 3–5. Market search (app/mktview.js):
+  - Each row has a title with the whole name and group.
+  - A pick from the list keeps the words in the box (`openItem(k, fromList)`).
+  - A click, focus or ↓ on the box brings the list back, with the last pick highlighted.
+  - Escape still clears the box: that is the search field's own behaviour.
+- Tests: tests/restore-state.test.js (12: window geometry and wiring with stand-ins for Electron, the live.js start, the map camera), tests/market-search.test.js (3), and one more in tests/side-banner.test.js. Full suite 521/521. bump_version --check, check-release and shell-sum match.
+- Checked in Chromium on a local server:
+  - Search "Advanced Comp": the rows are cut, and the titles hold the whole names (L-Set … Efficiency I / II).
+  - A pick keeps "Advanced Comp". A click brings the list back on the picked row. ↓ and Enter work. Clicking outside and back brings the list back.
+  - Banner: it moved while in use, stood still for 17 s with hasFocus false and a blur event, and moved again after focus.
+  - Map: zoom and drag, reload, the same view (cam [122.85,-54.28,5.51] → [122.85,-54.51,5.51]; fit would be [-24.65,28.96,0.64]). A #sys= link still centres on Jita. No page errors.
+- Checked in Electron 45.7.0 from source (Xvfb, the 4.6.0 shell), as a 4.6.0 player gets it:
+  - The built-in page was the v4.6.0 tag's page, which does not save the window. A test pack of this branch's page (4.6.1, throwaway key) was installed while the app ran. Apply moved to it without moving the window. Closing saved {640,300,1300,820}. The next two starts from the pack opened at the saved places.
+  - The new built-in page alone: a saved place at x 3400 on a 2560 screen opened centered (530,245).
+  - `--start-test` built-in, from a pack, and from a broken pack (back to built-in, marked bad) all passed.
+  - The minified build (prepare-web.js) saved and restored the same way.
+- Not checked: maximize on a real desktop (Xvfb has no window manager; covered by the stand-in test), Windows and macOS, real multi-monitor hardware (geometry tests only), and real window focus changes in Electron (Chromium with a simulated blur).

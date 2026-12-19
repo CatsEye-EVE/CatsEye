@@ -365,13 +365,16 @@
     rankHeat = heat; rankMap = m;
     return m;
   }
-  var sugg = [], sIdx = 0;
+  // sPick: the item last opened from the list, marked again when the list comes back for the same words
+  var sugg = [], sIdx = 0, sPick = -1;
   function showSuggest() {
     var ul = $('msug');
     if (!sugg.length) { ul.hidden = true; ul.innerHTML = ''; return; }
     ul.innerHTML = sugg.map(function (k, n) {
-      return '<li role="option" data-k="' + k + '" class="' + (n === sIdx ? 'on' : '') + '">' + icon(k, 24) +
-        '<span class="sname">' + esc(itemName(k)) + '</span><span class="smeta">' + esc(groupName(I.t[k][1])) + '</span></li>';
+      // long names (Standup L-Set ... I / II) are cut to the box: the whole name and group show on hover
+      var name = itemName(k), group = groupName(I.t[k][1]);
+      return '<li role="option" data-k="' + k + '" class="' + (n === sIdx ? 'on' : '') + '" title="' + esc(name + '\n' + group) + '">' + icon(k, 24) +
+        '<span class="sname">' + esc(name) + '</span><span class="smeta">' + esc(group) + '</span></li>';
     }).join('');
     ul.hidden = false;
     var on = ul.querySelector('li.on');
@@ -390,17 +393,29 @@
       '<nav class="mkt-nav" id="mnav"></nav>' +
       '<div class="mkt-main" id="mmain" tabindex="-1"></div>';
     var q = $('mq');
+    // the list comes back for the words still in the box: on a click or focus, or the down arrow
+    var reopen = function () {
+      if (sugg.length) return false;
+      sugg = search(q.value);
+      var at = sugg.indexOf(sPick);
+      sIdx = at >= 0 ? at : 0;
+      showSuggest();
+      return sugg.length > 0;
+    };
     q.addEventListener('input', function () { sIdx = 0; sugg = search(q.value); showSuggest(); });
+    q.addEventListener('focus', reopen);
+    q.addEventListener('click', reopen);
     q.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown' && sugg.length) { sIdx = (sIdx + 1) % sugg.length; showSuggest(); e.preventDefault(); }
+      if (e.key === 'ArrowDown' && !sugg.length) { if (reopen()) e.preventDefault(); }
+      else if (e.key === 'ArrowDown' && sugg.length) { sIdx = (sIdx + 1) % sugg.length; showSuggest(); e.preventDefault(); }
       else if (e.key === 'ArrowUp' && sugg.length) { sIdx = (sIdx + sugg.length - 1) % sugg.length; showSuggest(); e.preventDefault(); }
-      else if (e.key === 'Enter' && sugg.length) { openItem(sugg[sIdx]); e.preventDefault(); }
+      else if (e.key === 'Enter' && sugg.length) { openItem(sugg[sIdx], true); e.preventDefault(); }
       else if (e.key === 'Escape') { sugg = []; showSuggest(); }
     });
     q.addEventListener('blur', function () { setTimeout(function () { sugg = []; showSuggest(); }, 150); });
     $('msug').addEventListener('mousedown', function (e) {
       var li = e.target.closest('li[data-k]');
-      if (li) { e.preventDefault(); openItem(+li.dataset.k); }
+      if (li) { e.preventDefault(); openItem(+li.dataset.k, true); }
     });
     root.addEventListener('click', onClick);
     // toggle does not bubble: caught on the way down, so a fold (character list, day table) stays as left over repaints
@@ -1927,8 +1942,11 @@
 
   // ---------- pages ----------
   function openBoard(key) { st.page = { board: key }; st.back = null; st.sort = null; persist(); markNav(); renderPage(); if (api.nav) api.nav(); }
-  function openItem(k) {
-    sugg = []; showSuggest(); $('mq').value = '';
+  // fromList: picked in the search list. The words stay in the box, so the next of several similar items
+  // (Standup L-Set ... I, II, M-Set ...) is one click on the box away.
+  function openItem(k, fromList) {
+    sugg = []; showSuggest();
+    if (fromList) sPick = k;
     if (st.page && st.page.board) st.back = st.page;
     st.page = { item: k }; persist(); renderPage();
     $('mmain').scrollTop = 0;

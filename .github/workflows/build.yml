@@ -13,6 +13,7 @@ on:
       - 'app/map.css'
       - 'app/i18n.js'
       - 'app/live.js'
+      - 'app/winstate.js'
       - 'app/coal.js'
       - 'app/version.js'
       - 'app/mkt.js'

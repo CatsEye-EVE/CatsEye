@@ -1,9 +1,15 @@
 /* Rebuilds WC_LIVE (format in tools/build_map.py) from ESI, EVE-Scout and the public coalition list, no Python needed.
    Killer counts come from the caller (the Windows app) or stay as they were.
-   window.WCLive in a page, module.exports in Node. */
+   window.WCLive in a page, module.exports in Node.
+   The desktop app's main process loads this file from the page folder (the built-in one or a web pack), so it also
+   starts app/winstate.js there: the window's size and place come with the page and update with it. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.WCLive = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+    if (typeof process === 'object' && process.type === 'browser') {
+      try { require('./winstate.js').start(); } catch (e) { console.error('window state: ' + e.message); }
+    }
+  } else root.WCLive = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
