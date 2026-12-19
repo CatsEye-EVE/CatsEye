@@ -319,7 +319,8 @@
 
   // ---------- page (browser only) ----------
   var api = null, box = null, cfg = null, built = false;
-  var open = {}, prices = null, priceAt = 0, priceState = '', skillState = '', skillChar = 0, reqN = 0;
+  var open = {}, prices = null, priceAt = 0, priceState = '', skillState = '', skillChar = 0, skillGot = null, skOpen = null, reqN = 0;
+  var SK = ['cc', 'ic', 'cce', 'acc', 'br'];
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function sso() { return root.WCSSO || null; }
@@ -412,10 +413,14 @@
     var t = api.t, s = sso(), chars = s ? s.chars() : [];
     if (cfg.char && !chars.some(function (c) { return c.id === cfg.char; })) cfg.char = 0;
     var charList = [[0, t('pi.manual')]].concat(chars.map(function (c) { return [c.id, c.name]; }));
-    var h = '<div class="pi-set">' + sel('char', charList, t('pi.char')) +
-      ['cc', 'ic', 'cce', 'acc', 'br'].map(function (k) {
+    // the character comes first; its skills are filled in and shown as one line, the five levels folded away
+    // (open by hand, or while there is no character or its skills could not be read)
+    var h = '<div class="pi-who"><label class="pi-f pi-char"><span>' + esc(t('pi.char')) + '</span><select data-pi="char">' + opts(charList, cfg.char) + '</select></label>' +
+      '<p class="pi-skl" id="piSkMsg" aria-live="polite"></p></div>' +
+      '<details class="pi-skd" id="piSkd"' + (skOpenNow() ? ' open' : '') + '><summary>' + esc(t(cfg.char ? 'pi.skEdit' : 'pi.skLv')) + '</summary><div class="pi-set">' +
+      SK.map(function (k) {
         return '<label class="pi-f"><span>' + esc(skillName(k)) + '</span><select data-pi="' + k + '">' + lvls(k) + '</select></label>';
-      }).join('') + '</div><p class="note pi-msg" id="piSkMsg" aria-live="polite"></p>' +
+      }).join('') + '</div></details>' +
       '<div class="pi-set">' +
       sel('hub', hubs().map(function (x) { return [x.key, hubName(x)]; }), t('pi.hub')) +
       sel('sell', [['sell', t('pi.sellS')], ['buy', t('pi.sellB')]], t('pi.sell')) +
@@ -436,11 +441,20 @@
     skillMsg();
   }
 
+  function skOpenNow() { return skOpen != null ? skOpen : !cfg.char || skillState === 'bad'; }
+  // the line beside the character: skills applied (and their levels), changed by hand, loading, failed, or how to fill them
   function skillMsg() {
     var el = box && box.querySelector('#piSkMsg'), t = api.t, s = sso();
     if (!el) return;
-    if (cfg.char) el.textContent = t(skillState === 'ok' ? 'pi.skillsOk' : skillState === 'bad' ? 'pi.skillsBad' : 'pi.skillsWait');
-    else el.textContent = s && s.available() && !s.chars().length ? t('pi.loginTip') : '';
+    var lv = SK.map(function (k) { return '<span class="pi-lv">' + esc(skillName(k)) + ' <b>' + cfg[k] + '</b></span>'; }).join('');
+    var changed = skillGot && skillState === 'ok' && SK.some(function (k) { return cfg[k] !== skillGot[k]; });
+    if (!cfg.char) {
+      var tip = s && s.available() ? (s.chars().length ? t('pi.skPick') : t('pi.loginTip')) : '';
+      el.innerHTML = tip ? '<span class="pi-skh">' + esc(tip) + '</span>' : '';
+    } else if (skillState === 'ok') {
+      el.innerHTML = (changed ? '<span class="pi-skh pi-skc">✎ ' + esc(t('pi.skChanged')) + '</span>' : '<span class="pi-skh pi-sko">✓ ' + esc(t('pi.skAuto')) + '</span>') + lv +
+        (changed ? '<button type="button" class="link" data-pireset="1">' + esc(t('pi.skReset')) + '</button>' : '');
+    } else el.innerHTML = '<span class="pi-skh' + (skillState === 'bad' ? ' pi-skb' : '') + '">' + esc(t(skillState === 'bad' ? 'pi.skillsBad' : 'pi.skillsWait')) + '</span>';
   }
   // skills of the chosen character from ESI; the selects stay editable afterwards
   function loadSkills() {
@@ -451,8 +465,8 @@
       if (cfg.char !== id) return;
       var k = skillLevels(r.body);
       Object.keys(k).forEach(function (x) { cfg[x] = k[x]; });
-      skillState = 'ok'; store(); form(); out();
-    }, function () { if (cfg.char === id) { skillState = 'bad'; skillMsg(); } });
+      skillGot = k; skillState = 'ok'; store(); form(); out();
+    }, function () { if (cfg.char === id) { skillState = 'bad'; skillGot = null; form(); } });
   }
 
   function loadPrices(force) {
@@ -519,7 +533,8 @@
     var before = cfg;
     cfg = readCfg(next);
     store();
-    if (k === 'char') { skillState = ''; form(); loadSkills(); }
+    if (k === 'char') { skillState = ''; skillGot = null; skOpen = null; form(); loadSkills(); }
+    else if (SK.indexOf(k) >= 0) skillMsg();
     else if (k === 'zone' && (before.zone === 'npc') !== (cfg.zone === 'npc')) form();
     if (k === 'hub') loadPrices(); else out();
   }
@@ -537,8 +552,12 @@
     setTimeout(function () { tr.classList.remove('pi-hit'); }, 1600);
   }
   function onClick(e) {
-    var b = e.target.closest('[data-pitier],[data-pisort],[data-pigo],[data-pimore],[data-pitb],[data-pifrom],#piRefresh');
+    var b = e.target.closest('[data-pitier],[data-pisort],[data-pigo],[data-pimore],[data-pitb],[data-pifrom],[data-pireset],#piRefresh');
     if (!b) return;
+    if (b.dataset.pireset) {
+      if (skillGot) SK.forEach(function (k) { cfg[k] = skillGot[k]; });
+      store(); form(); out(); return;
+    }
     if (b.id === 'piRefresh') { loadPrices(true); return; }
     if (b.dataset.pigo) { goTo(+b.dataset.pigo); return; }
     if (b.dataset.pimore) { var id = +b.dataset.pimore; open[id] = !open[id]; out(); return; }
@@ -558,6 +577,8 @@
     box.innerHTML = '<div class="card util-own pi"><h2 class="util-h" id="piH"></h2><div class="pi-body"></div></div>';
     box.addEventListener('change', onChange);
     box.addEventListener('click', onClick);
+    // the folded skill levels stay as the user left them while the form is drawn again
+    box.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'piSkd') skOpen = e.target.open; }, true);
     var s = sso();
     if (s && s.on) s.on(function () { if (built) { form(); out(); } });
   }

@@ -543,3 +543,18 @@ Owner: Enso Mighty.
   - Release v4.5.0: 11 assets, tag at a4b39cc. Jobs windows, mac, linux, site-notice and discord all succeeded; the tests and web workflows succeeded too.
   - Pages serves version 4.5.0, patches.json heads with 4.5.0, and app/ledger.js is served.
   - The live data check workflow was run once by hand (run 50427881108). All 8 sources were ok on the GitHub runner, zKill API included, and no issue was opened.
+
+### 2026-12-19 — Claude — After 4.5.0: two fixes held for the next weekly release (branch claude/confident-feynman-mbmkt5, not on main)
+- Under the new weekly cadence these wait on the branch. Bump to 4.5.1 (or 4.6.0 if more lands) with a 7-language entry at the next weekly release, or sooner only if the owner calls one urgent.
+- d3985f7 My assets › By location: places now fold while a search, system or Asset Safety filter is on.
+  - Owner's screenshot: searched "cat", and the headers would not close.
+  - Cause: `open = filt || asOpen[p.key]` forced every match open.
+  - Fix: `asShut` remembers places closed by hand under the current filter (`asFilt()`); a new search opens every match again.
+  - Checked in Chromium: a real mouse click toggles it.
+- PI profit form. Owner: "캐릭터만 선택하면 스킬은 자동적용된다는 걸 직관적으로".
+  - The character select comes first and larger (`.pi-who`/`.pi-char`). Beside it, one line reads "✓ 스킬 자동 적용됨" with the five levels.
+  - The five level selects fold into `<details id="piSkd">` ("스킬 레벨 직접 바꾸기"). They are open with no character (`pi.skPick` hint) or when ESI fails; a hand toggle is kept across redraws.
+  - Changing a level after it loaded shows "✎ 바꾼 스킬로 계산 중" and a "캐릭터 스킬로 되돌리기" link (`skillGot`, `data-pireset`).
+  - `pi.skillsOk` was removed; six `pi.sk*` keys were added in 7 languages.
+  - Checked in Chromium at 1100 and 390 px, Korean and English: auto, changed, reset, manual, loading and a second character all behave. No page errors.
+- Tests: tests/since-value.test.js +1, tests/pi.test.js +1; full suite 485/485.

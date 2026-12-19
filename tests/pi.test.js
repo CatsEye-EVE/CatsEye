@@ -134,10 +134,29 @@ test('recipe data holds together', () => {
 test('every text the page uses is in app/i18n.js', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'pi.js'), 'utf8');
   const keys = new Set((src.match(/t\('(pi\.[\w.]+|util\.pi)'/g) || []).map((m) => m.slice(3, -1)));
-  (src.match(/'pi\.(sellS|sellB|matsB|matsO|tagMine|tagBuy|zoneHs|zonePc|zoneNpc|skillsOk|skillsBad|skillsWait)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
+  (src.match(/'pi\.(sellS|sellB|matsB|matsO|tagMine|tagBuy|zoneHs|zonePc|zoneNpc|skillsBad|skillsWait|skEdit|skLv)'/g) || []).forEach((m) => keys.add(m.slice(1, -1)));
   Object.keys(pi.PLANETS).forEach((p) => keys.add('pi.pl.' + p));
   assert.ok(keys.size > 30);
   keys.delete('pi.pl.');   // t('pi.pl.' + planet), added above
   const missing = [...keys].filter((k) => !Array.isArray(T[k]));
   assert.deepStrictEqual(missing, []);
+});
+
+test('the character comes first and its skills fold into one line once they are applied', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'pi.js'), 'utf8');
+  const form = src.slice(src.indexOf('  function form()'), src.indexOf('  function skillMsg()'));
+  assert.ok(form.indexOf('data-pi="char"') < form.indexOf('id="piSkd"'));
+  assert.match(form, /<details class="pi-skd" id="piSkd"' \+ \(skOpenNow\(\) \? ' open' : ''\)/);
+  // folded while a character's skills are in; open with no character or when they could not be read; a hand toggle is kept
+  assert.match(src, /function skOpenNow\(\) \{ return skOpen != null \? skOpen : !cfg\.char \|\| skillState === 'bad'; \}/);
+  assert.match(src, /addEventListener\('toggle'[^\n]*skOpen = e\.target\.open/);
+  // the line says applied, or changed by hand with a way back to the character's levels
+  const msg = src.slice(src.indexOf('  function skillMsg()'), src.indexOf('  function loadSkills()'));
+  assert.match(msg, /t\('pi\.skAuto'\)/);
+  assert.match(msg, /t\('pi\.skChanged'\)/);
+  assert.match(msg, /data-pireset/);
+  assert.match(msg, /t\('pi\.skPick'\)/);
+  assert.match(src, /if \(skillGot\) SK\.forEach\(function \(k\) \{ cfg\[k\] = skillGot\[k\]; \}\);/);
+  const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'map.css'), 'utf8');
+  for (const k of ['.pi-who', '.pi-char', '.pi-skl', '.pi-skd']) assert.ok(css.includes(k + ' '), k);
 });
