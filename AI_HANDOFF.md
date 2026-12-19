@@ -623,6 +623,10 @@ Owner: Enso Mighty.
   - Playwright + Electron: on the built-in page, localStorage and IndexedDB were written; a pack was installed while running; `update.apply()` reloaded into the pack (path, WC_VERSION and title 4.6.1), both stores were still there, and a second apply answered `latest`.
   - Chromium with a stubbed bridge, Korean and English: quiet download → Apply → applying; a quiet failure leaves Update; a manual click sends packOnly false. No page errors.
   - `electron-builder --linux dir`: the asar holds pack.js and shell.json, and the packaged app ignored a throwaway-key pack (built-in).
-- Not checked: a real signed pack from GitHub (needs the release key, so the first real test is 4.6.0 → the next web-only release), Windows and macOS packaged builds, real slow networks. The download/install path from GitHub was exercised only through fakes in Node.
+- CI on the branch (tests run 50492718179, commit 05d6290) passed:
+  - unit: Node tests, Python compile and the package audit.
+  - Linux: smoke test, the start from a web pack and from a broken one, and the packaged smoke test.
+  - Windows: smoke test, and the start from a web pack and from a broken one.
+- Not checked: a real signed pack from GitHub (needs the release key, so the first real test is 4.6.0 → the next web-only release), Windows and macOS packaged builds with a pack, real slow networks. The download/install path from GitHub was exercised only through fakes in Node.
 - Players on 4.5.x get 4.6.0 through their existing Update button (full exe). From then on web-only releases come as packs.
 - Remaining limit (not changed): a full exe update still writes `CatsEye-<v>.exe` next to the old exe, so shortcuts keep the old file. This now matters only for shell releases.
