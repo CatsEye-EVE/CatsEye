@@ -37,6 +37,7 @@
 
   // Per route family: a history cooldown does not block orders or Fuzzwork.
   var holds = Object.create(null);
+  function cooldown(kind) { return Math.max(0, (holds[kind] || 0) - Date.now()); }   // ms until a held family asks again
   function getJson(url, opt) {
     var f = (opt && opt.fetch) || fetch;
     var bucket = url.indexOf(ESI + '/') === 0 ? (url.indexOf('/history/') >= 0 ? 'history' : 'orders') : 'summary';
@@ -100,13 +101,15 @@
   var esiQueue = limiter(6);
 
   // ---------- orders ----------
-  // all orders of a type in a region, cached 5 min like ESI
+  // all orders of a type in a region, cached 5 min like ESI; opt.background for list rows, behind what is on screen
   function orders(region, type, opt) {
-    return cached('o' + region + ':' + type, 5 * 60000, function () {
+    var qk = 'o' + region + ':' + type, urgent = !(opt && opt.background);
+    if (urgent) esiQueue.promote(qk);
+    return cached(qk, 5 * 60000, function () {
       var url = ESI + '/markets/' + region + '/orders/?' + DS + '&order_type=all&type_id=' + type;
-      return esiQueue(function () { return getJson(url + '&page=1', opt); }).then(function (first) {
+      return esiQueue(function () { return getJson(url + '&page=1', opt); }, urgent, qk).then(function (first) {
         var n = Math.min(+(first.headers.get('x-pages') || 1) || 1, 20), more = [];
-        for (var p = 2; p <= n; p++) more.push(esiQueue(getJson.bind(null, url + '&page=' + p, opt)));
+        for (var p = 2; p <= n; p++) more.push(esiQueue(getJson.bind(null, url + '&page=' + p, opt), urgent));
         return Promise.all(more).then(function (rest) {
           return rest.reduce(function (all, r) { return all.concat(r.body); }, first.body);
         });
@@ -156,6 +159,17 @@
     if (vb != null && vb < b.buy * 0.99) { out.buy = vb; out.thinBuy = true; }
     return out;
   }
+  // A hub's prices and confidence, the same on item pages and in lists: prices for refQty units (deep), stock counted
+  // within 10% of those prices, so one cheap unit on top moves neither. b = book(), s = summary() (null: no history yet
+  // or none at all; the caller knows which). Returns {d: deep(), sellVol, buyVol, cf: confidence()}
+  function quote(b, s) {
+    if (!b) return null;
+    var d = deep(b, refQty(s)), near = function (l, ok) { return (l || []).reduce(function (a, x) { return ok(x.p) ? a + x.q : a; }, 0); };
+    var sellVol = d.sell != null ? near(b.sells, function (p) { return p <= d.sell * 1.1; }) : 0;
+    var buyVol = d.buy != null ? near(b.buys, function (p) { return p >= d.buy * 0.9; }) : 0;
+    return { d: d, sellVol: sellVol, buyVol: buyVol, cf: confidence({ sell: d.sell, buy: d.buy, sellVol: sellVol, buyVol: buyVol, sellN: b.sellN, buyN: b.buyN,
+      thinSell: d.thinSell, thinBuy: d.thinBuy }, s) };
+  }
   // One load hauled from hub A to hub B: buy A's sell orders cheapest first while each unit still earns at B.
   // opt.mode 'buy' = into B's buy orders, best first, after sales tax; 'sell' = as a sell order at opt.price
   // after broker fee and tax, at most opt.daily units. opt.cap = units the cargo holds.
@@ -201,6 +215,8 @@
     var score = 100, why = [], price = s.avg30 || s.avg, iskDay = s.vol30 * price;
     if (s.days30 < 10) { score -= 40; why.push(['cf.rare', s.days30]); }
     else if (s.days30 < 20) { score -= 20; why.push(['cf.some', s.days30]); }
+    // the last trade is a week or more old: what it paid is no longer a price
+    if (s.idle >= 7) { score -= 20; why.push(['cf.stale', s.idle]); }
     if (iskDay < 5e6) { score -= 35; why.push(['cf.thin', iskDay]); }
     else if (iskDay < 5e7) { score -= 15; why.push(['cf.small', iskDay]); }
     if (b.sell != null && price) {
@@ -309,20 +325,31 @@
   }
   // a margin built on a quote far from real trades means nothing
   function oddMargin(o) { return o.buy === 'low' || o.sell === 'high'; }
-  // list row numbers: latest average, 7/30-day change, mean daily volume (empty days count as 0), 30-day trend
-  function summary(h) {
+  // The newest day ESI history can hold: the day before, once ESI's update at 11:05 UTC is out, else the day before that.
+  var HIST_UTC = (11 * 60 + 5) * 60000;
+  function histDay(now) { return Math.floor(((now == null ? Date.now() : now) - HIST_UTC) / 864e5) - 1; }
+  // list row numbers: latest average, 7/30-day change, mean daily volume (empty days count as 0), 30-day trend.
+  // ESI history has no rows for days without trades, so the windows end at the newest day ESI can hold (one day
+  // earlier, for a late update), not at the item's last trade: an item that stopped trading months ago counts no
+  // trades now. idle = days from its last trade to that newest day. A change needs a trade inside its window and one
+  // in the window before it, else it is null (a change against a trade 59 days back is not a 7-day change).
+  function summary(h, now) {
     if (!h || !h.length) return null;
-    var last = h[h.length - 1], day = last[0];
-    function avgAt(d) { for (var k = h.length - 1; k >= 0; k--) if (h[k][0] <= day - d) return h[k][1]; return null; }
+    var last = h[h.length - 1], top = histDay(now), day = Math.max(last[0], top - 1);
+    function avgAt(d) {
+      for (var k = h.length - 1; k >= 0; k--) { if (h[k][0] <= day - 2 * d) return null; if (h[k][0] <= day - d) return h[k][1]; }
+      return null;
+    }
+    function chg(d) { var a = last[0] > day - d ? avgAt(d) : null; return a ? last[1] / a - 1 : null; }
     function volOver(n) { var s = 0; for (var k = h.length - 1; k >= 0 && h[k][0] > day - n; k--) s += h[k][4]; return s / n; }
-    var a7 = avgAt(7), a30 = avgAt(30), isk = 0, units = 0, days = 0, isk7 = 0, units7 = 0, lows = [], highs = [];
+    var isk = 0, units = 0, days = 0, isk7 = 0, units7 = 0, lows = [], highs = [];
     for (var k = h.length - 1; k >= 0 && h[k][0] > day - 30; k--) {
       isk += h[k][1] * h[k][4]; units += h[k][4]; if (h[k][4] > 0) days++;
       if (h[k][0] > day - 7 && h[k][4] > 0) { isk7 += h[k][1] * h[k][4]; units7 += h[k][4]; lows.push(h[k][3]); highs.push(h[k][2]); }
     }
     return {
-      day: day, avg: last[1], chg7: a7 ? last[1] / a7 - 1 : null, chg30: a30 ? last[1] / a30 - 1 : null,
-      vol7: volOver(7), vol30: volOver(30), avg30: units ? isk / units : last[1], days30: days,
+      day: day, last: last[0], idle: Math.max(0, top - last[0]), avg: last[1], chg7: chg(7), chg30: chg(30),
+      vol7: volOver(7), vol30: volOver(30), avg30: units ? isk / units : null, days30: days,
       avg7: units7 ? isk7 / units7 : null, lo7: median(lows), hi7: median(highs),
       spark: h.filter(function (r) { return r[0] > day - 30; }).map(function (r) { return [r[0], r[1]]; })
     };
@@ -364,7 +391,7 @@
   return {
     HUBS: HUBS, hub: hub, globalRegion: globalRegion, historyAt: historyAt, getJson: getJson, limiter: limiter,
     orders: orders, book: book, hubBook: hubBook, confidence: confidence, hubTrade: hubTrade, regionOf: regionOf,
-    vwap: vwap, refQty: refQty, deep: deep, odd: odd, oddMargin: oddMargin, haul: haul,
+    vwap: vwap, refQty: refQty, deep: deep, quote: quote, odd: odd, oddMargin: oddMargin, haul: haul, cooldown: cooldown, histDay: histDay,
     FEE: FEE, FEE_DEFAULT: FEE_DEFAULT, salesTax: salesTax, brokerFee: brokerFee, structureFee: structureFee, fees: fees, margin: margin,
     parseAggregates: parseAggregates, stationPrices: stationPrices,
     compactHistory: compactHistory, summary: summary, history: history

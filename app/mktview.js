@@ -484,7 +484,7 @@
     var h = '<div class="mnav-chips"><div class="mnav-list mnav-top">' + nb('heat', '▦ ' + t('mkt.ov')) + nb('watch', '★ ' + t('mkt.watch'), watch().length) + '</div>' +
       '<div class="mnav-h">' + esc(t('mkt.my')) + '</div><div class="mnav-list">' + nb('mine', '◆ ' + t('mine.title'), mineCount()) +
       (asOk() ? nb('assets', '◈ ' + t('as.title')) + nb('contracts', '▤ ' + t('ct.title')) + nb('wallet', '⇄ ' + t('wl.title')) : '') + '</div>' +
-      '<div class="mnav-h">' + esc(t('mkt.quick')) + '</div><div class="mnav-list">' +
+      '<div class="mnav-h">' + esc(t('mkt.listTip')) + '</div><div class="mnav-list">' +
       QUICK.map(function (q) {
         return '<button type="button" class="mnav-btn' + (cur === 'q:' + q.key ? ' on' : '') + '" data-board="q:' + q.key + '">' + esc(quickName(q)) + '</button>';
       }).join('') + '</div></div>' +
@@ -839,11 +839,7 @@
       return { d: e.d, v: ids.reduce(function (a, id) { return a + (+e.c[id][0] || 0) + (+e.c[id][1] || 0); }, 0) };
     });
   }
-  // the value axis: a step of 1, 2 or 5 times a power of ten, about n of them over the span
-  function niceStep(span, n) {
-    var raw = span / n, p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), m = raw / p;
-    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
-  }
+  // the value axis steps come from niceStep (with the item chart's code below): 1, 2 or 5 times a power of ten
   // an axis tick in the unit of the axis top (T, B, M), with only the decimals its step needs
   function iskTick(v, step, top) {
     var a = Math.abs(top), u = a >= 1e12 ? 1e12 : a >= 1e9 ? 1e9 : a >= 1e6 ? 1e6 : 1, r = step / u;
@@ -987,7 +983,8 @@
     return asTop;
   }
   function asPlaceLabel(p) { return asPlaceName(p) + (p.kind === 'sys' && p.sys ? ' · ' + api.sysName(p.sys) : ''); }
-  // slices of the whole: market group, location or character; at most eight, the rest folded into Other
+  // slices of the whole: market group, location or character; at most eight (the validated hues), the rest folded into
+  // Other, whose parts come along (.parts, largest first) for the list under the legend
   function asAlloc(sum, bal, by) {
     var m = {}, add = function (k, name, v) { if (v > 0) { var s = m[k] || (m[k] = { name: name, v: 0 }); s.v += v; } };
     if (by === 'char') sum.chars.forEach(function (c) { if (c.state === 'ok') add('c' + c.id, c.name, c.value + (c.escrow || 0) + (bal[c.id] || 0)); });
@@ -1003,13 +1000,14 @@
       add('isk', t('as.isk'), Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0));
       add('esc', t('as.escrow'), sum.escrow || 0);
     }
-    var other = m.x ? m.x.v : 0, list = Object.keys(m).filter(function (k) { return k !== 'x'; }).map(function (k) { return m[k]; })
-      .sort(function (a, b) { return b.v - a.v; });
+    var other = m.x ? m.x.v : 0, parts = m.x ? [{ name: t('as.noGroup'), v: m.x.v }] : [];
+    var list = Object.keys(m).filter(function (k) { return k !== 'x'; }).map(function (k) { return m[k]; }).sort(function (a, b) { return b.v - a.v; });
     if (list.length + (other ? 1 : 0) > AS_SLICES) {
+      parts = parts.concat(list.slice(AS_SLICES - 1));
       other += list.slice(AS_SLICES - 1).reduce(function (a, s) { return a + s.v; }, 0);
       list = list.slice(0, AS_SLICES - 1);
     }
-    if (other > 0) list.push({ name: t('as.rest'), v: other, rest: true });
+    if (other > 0) list.push({ name: t('as.rest'), v: other, rest: true, parts: parts.sort(function (a, b) { return b.v - a.v; }) });
     return list;
   }
   function asPct(v, total) { var p = total > 0 ? v / total * 100 : 0; return p > 0 && p < 0.1 ? '<' + nf(0.1, 1) + '%' : nf(p, 1) + '%'; }
@@ -1022,7 +1020,16 @@
     }).join('') + '</div><ul class="as-leg">' + list.map(function (s, i) {
       return '<li><i class="as-sw ' + cls(s, i) + '"></i><span class="as-ln">' + esc(s.name) + '</span><span class="as-lp">' + esc(asPct(s.v, total)) +
         '</span><span class="as-lv">' + esc(isk(s.v)) + '</span></li>';
-    }).join('') + '</ul>';
+    }).join('') + '</ul>' + asRestHtml(list[list.length - 1], total);
+  }
+  // what Other holds, one row each under the legend: no hue of its own (a 9th colour is not told apart), its share of
+  // the whole and its value. Beside the trend card it fills the height left and scrolls past it (map.css .as-more)
+  function asRestHtml(rest, total) {
+    if (!rest || !rest.rest || !rest.parts || !rest.parts.length) return '';
+    return '<div class="as-more"><div class="as-more-h">' + esc(t('as.restIn', nf(rest.parts.length, 0))) + '</div><ul class="as-leg">' + rest.parts.map(function (s) {
+      return '<li title="' + esc(s.name) + '"><i class="as-sw as-sw-o"></i><span class="as-ln">' + esc(s.name) + '</span><span class="as-lp">' + esc(asPct(s.v, total)) +
+        '</span><span class="as-lv">' + esc(isk(s.v)) + '</span></li>';
+    }).join('') + '</ul></div>';
   }
   // every item type over the matching places, largest first
   // a copy or an item on a sell order says so after its name
@@ -1225,7 +1232,23 @@
       it.real = m > 0 ? m * (it.as - it.ab) : null; it.vol = it.bv + it.sv;
       return it;
     }).sort(function (a, b) { return b.vol - a.vol; });
-    return { list: list, day: day, items: rows, tot: tot };
+    return { list: list, day: day, items: rows, tot: tot, start: start, stop: stop };
+  }
+  // fees paid in a period (wallet journal), for one character or all: {tax, broker}, or null when a journal it needs is missing
+  function wlFees(w, start, stop, char) {
+    var ok = w.chars.filter(function (c) { return c.state === 'ok' && (!char || c.id === char); });
+    if (!w.fees || !ok.length || ok.some(function (c) { return !(w.feeOk && w.feeOk[c.id]); })) return null;
+    var out = { tax: 0, broker: 0 };
+    w.fees.forEach(function (f) { if ((!char || f.char === char) && f.at >= start && f.at < stop) out[f.kind] += f.v; });
+    return out;
+  }
+  // realized after sales tax: the period's rate is the tax paid over the sales of every item (journal), else the
+  // fee settings' rate; at most the base rate, as a journal can hold days the transaction list no longer has
+  function wlReal(items, rate) {
+    items.forEach(function (it) {
+      var m = Math.min(it.bq, it.sq);
+      it.real = m > 0 ? m * (it.as * (1 - rate) - it.ab) : null;
+    });
   }
   function wlSigned(v) { return v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + isk(Math.abs(v)); }
   function wlTone(v) { return v > 0 ? ' wl-in' : v < 0 ? ' wl-out' : ''; }
@@ -1321,8 +1344,12 @@
     var mine = w.tx.filter(function (x) { return !wlF.char || x.char === wlF.char; });
     var now = new Date(), today = wlDate(now), earliest = wlDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29));
     if (wlF.from && (wlF.from < earliest || wlF.to > today)) wlF.from = wlF.to = '';
+    var every = mine;
     if (wlF.type) mine = mine.filter(function (x) { return x.type === wlF.type; });
     var S = wlStats(mine, wlF.days, now, wlF.from, wlF.to), net = S.tot.s - S.tot.b;
+    var fee = wlFees(w, S.start, S.stop, wlF.char), all = wlF.type ? wlStats(every, wlF.days, now, wlF.from, wlF.to) : S;
+    var rate = fee && all.tot.s > 0 ? Math.min(Mkt.FEE.tax, fee.tax / all.tot.s) : Mkt.fees(feeCfg, 'jita').tax;
+    wlReal(S.items, rate);
     if (wlF.day && !S.day.some(function (d) { return d.at === wlF.day; })) wlF.day = 0;
     var trades = S.list.filter(function (x) { return !wlF.side || (wlF.side === 'b') === x.buy; });
     var types = {};
@@ -1355,6 +1382,8 @@
         tile(t('wl.sell'), isk(S.tot.s), ' wl-in', t('wl.n', nf(S.tot.ns, 0))) +
         tile(t('wl.buy'), isk(S.tot.b), ' wl-out', t('wl.n', nf(S.tot.nb, 0))) +
         tile(t('wl.net'), wlSigned(net), wlTone(net), '') +
+        (wlF.type ? '' : tile(t('wl.fees'), fee ? wlSigned(-(fee.tax + fee.broker)) : '–', fee && fee.tax + fee.broker > 0 ? ' wl-out' : '',
+          fee ? t('wl.feesNote', isk(fee.tax), isk(fee.broker)) : t('wl.feesNone'))) +
         tile(t('wl.bal'), isk(bal), '', '') + '</div>' + (S.list.length ? wlChart(S.day, wlF.day) + dayP : '') +
         '<div class="mtabs" role="tablist">' + [['item', t('wl.tabItem')], ['trade', t('wl.tabTrade')]].map(function (o) {
           return '<button type="button" role="tab" data-act="wlTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
@@ -1953,24 +1982,58 @@
         if (tok !== st.token) return;
         b.rows.forEach(function (k) {
           var x = p[I.t[k][0]] || {}, d = data[k] = data[k] || {};
-          d.sell = x.sell; d.buy = x.buy;
-          d.book = { sell: x.sell, buy: x.buy, sellVol: null, sellN: x.sellN, buyN: x.buyN };
+          d.fz = { sell: x.sell, buy: x.buy };
           rate(d);
         });
         renderBoardRows();
       }, function (e) { if (tok === st.token) flash(t('mkt.fail', e.message)); });
-      sortedRows().slice(0, HISTORY_ROWS).forEach(function (k) {
-        if (data[k] && data[k].hist) return;
-        Mkt.historyAt(hx, I.t[k][0], { background: true }).then(function (hist) {
-          if (tok !== st.token) return;
-          var sm = Mkt.summary(hist), d = data[k] = data[k] || {};
-          d.hist = true; d.sum = sm; d.chg7 = sm ? sm.chg7 : null; d.vol = sm ? sm.vol30 : 0; d.spark = sm ? sm.spark : [];
-          rate(d); updateRow(k);
-        }, function () { if (tok !== st.token) return; var d = data[k] = data[k] || {}; d.hist = true; d.vol = null; rate(d); updateRow(k); });
-      });
+      // the first rows get history and the ESI order book, and are priced and rated as on the item page
+      sortedRows().slice(0, HISTORY_ROWS).forEach(function (k) { boardHist(hx, k, tok, 0); boardBook(hx, k, tok, 0); });
     });
   }
-  function rate(d) { if (d.book && d.hist) { d.cf = Mkt.confidence(d.book, d.sum); d.cfs = d.cf.score; } }
+  // a failed request asks again once its route family is free (Mkt.cooldown), at most LOAD_TRIES more times, while the
+  // same page is open; until then the row or hub says it failed instead of showing an empty history. One rate limit
+  // fails every queued row at once, so the tries are spread over a few seconds rather than sent together
+  var LOAD_TRIES = 3, LOAD_WAIT = 15000, LOAD_SPREAD = 8000;
+  function later(kind, n, tok, fn) {
+    if (n >= LOAD_TRIES) return;
+    setTimeout(function () { if (tok === st.token) fn(n + 1); }, Math.max(Mkt.cooldown(kind), LOAD_WAIT * (n + 1)) + Math.random() * LOAD_SPREAD);
+  }
+  function boardRow(hx, k) { var data = rowData[hx.key] = rowData[hx.key] || {}; return data[k] = data[k] || {}; }
+  function boardHist(hx, k, tok, n) {
+    var d = boardRow(hx, k);
+    if (d.hist && !d.herr) return;
+    Mkt.historyAt(hx, I.t[k][0], { background: true }).then(function (hist) {
+      if (tok !== st.token) return;
+      var sm = Mkt.summary(hist);
+      d.hist = true; d.herr = null; d.sum = sm; d.chg7 = sm ? sm.chg7 : null; d.vol = sm ? sm.vol30 : 0; d.spark = sm ? sm.spark : [];
+      rate(d); updateRow(k);
+    }, function (e) {
+      if (tok !== st.token) return;
+      d.hist = true; d.herr = (e && e.message) || 'error'; d.sum = null; d.chg7 = null; d.vol = null; d.spark = [];
+      rate(d); updateRow(k);
+      later('history', n, tok, function (m) { boardHist(hx, k, tok, m); });
+    });
+  }
+  function boardBook(hx, k, tok, n) {
+    var d = boardRow(hx, k);
+    Mkt.hubBook(hx, I.t[k][0], { background: true }).then(function (bk) {
+      if (tok !== st.token) return;
+      d.bk = bk; d.berr = null; rate(d); updateRow(k);
+    }, function (e) {
+      if (tok !== st.token) return;
+      d.berr = (e && e.message) || 'error'; rate(d); updateRow(k);
+      later('orders', n, tok, function (m) { boardBook(hx, k, tok, m); });
+    });
+  }
+  // a row's prices: the item page's (Mkt.quote on the ESI book) once the book is in, Fuzzwork's top orders until then.
+  // Confidence comes only from the ESI book with history, as on the item page; a failed request says so
+  function rate(d) {
+    var q = d.bk ? Mkt.quote(d.bk.st, d.sum) : null, f = d.fz || {};
+    d.esi = !!q; d.sell = q ? q.d.sell : f.sell; d.buy = q ? q.d.buy : f.buy;
+    d.cf = d.herr ? { err: d.herr } : q && d.hist ? q.cf : d.berr && d.hist ? { err: d.berr } : null;
+    d.cfs = d.cf && !d.cf.err ? d.cf.score : null;
+  }
   function boardHeads() {
     var cmp = st.cmp && st.cmp !== st.hub ? Mkt.hub(st.cmp) : null, a = hubName(hub());
     var star = '<th class="cstar" aria-label="' + esc(t('mkt.watch')) + '"></th>' + th('name', 'mkt.item', 'cname');
@@ -2018,6 +2081,7 @@
   }
   function cfBadge(cf) {
     if (!cf) return '<span class="mdim">…</span>';
+    if (cf.err) return '<span class="cf cf-err" title="' + esc(t('mkt.fail', cf.err) + ' ' + t('cf.retry')) + '">' + esc(t('cf.err')) + '</span>';
     var why = cf.why.map(cfWhy).join(' · ');
     return '<span class="cf cf-' + cf.level + '" title="' + esc(why || t('cf.ok')) + '">' + esc(t('cf.' + cf.level)) + '</span>';
   }
@@ -2026,6 +2090,7 @@
     if (w[0] === 'cf.thin' || w[0] === 'cf.small') v = isk(v) + ' ISK';
     else if (w[0] === 'cf.far' || w[0] === 'cf.off' || w[0] === 'cf.buyFar' || w[0] === 'cf.buyOff') v = (v > 0 ? '+' : '') + nf(v * 100, 0) + '%';
     else if (w[0] === 'cf.shallow') v = nf(v * 100, 0) + '%';
+    else if (w[0] === 'cf.stale') v = nf(v, 0);
     return t(w[0], v);
   }
   // "!" next to a quote far outside the last week's trades (Mkt.odd); the 7-day average is in the tooltip
@@ -2034,14 +2099,20 @@
     var o = Mkt.odd(x, s)[side];
     return o ? '<span class="modd" title="' + esc(t(ODD_TEXT[side][o], fullIsk(s.avg7))) + '">!</span> ' : '';
   }
+  // Fuzzwork's top order carries a tooltip saying so, until the row's ESI book prices it like the item page
+  function listPrice(v, d) {
+    return d && !d.esi && v != null ? '<span class="mquick" title="' + esc(t('mkt.listTip')) + '">' + esc(isk(v)) + '</span>' : esc(isk(v));
+  }
+  function failDash(msg) { return '<span class="mdim" title="' + esc(t('mkt.fail', msg)) + '">–</span>'; }
+  function volCell(d, v) { return d.herr ? failDash(d.herr) : esc(d.hist ? qty(v) : '…'); }
   function rowHtml(k) {
     var v = rowVals(k), on = isWatched(k), cmp = st.cmp && st.cmp !== st.hub;
     var cells = cmp
-      ? '<td class="cnum">' + oddMark(v.d, v.d.sum, 'sell') + esc(isk(v.sell)) + '</td><td class="cnum">' + oddMark(v.e, v.e.sum, 'sell') + esc(isk(v.bsell)) + '</td><td class="cnum">' + gainHtml(v.viaSell) + '</td>' +
-        '<td class="cnum">' + oddMark(v.e, v.e.sum, 'buy') + esc(isk(v.bbuy)) + '</td><td class="cnum">' + gainHtml(v.viaBuy) + '</td><td class="cnum">' + esc(v.e.hist ? qty(v.bvol) : '…') + '</td>' +
+      ? '<td class="cnum">' + oddMark(v.d, v.d.sum, 'sell') + listPrice(v.sell, v.d) + '</td><td class="cnum">' + oddMark(v.e, v.e.sum, 'sell') + listPrice(v.bsell, v.e) + '</td><td class="cnum">' + gainHtml(v.viaSell) + '</td>' +
+        '<td class="cnum">' + oddMark(v.e, v.e.sum, 'buy') + listPrice(v.bbuy, v.e) + '</td><td class="cnum">' + gainHtml(v.viaBuy) + '</td><td class="cnum">' + volCell(v.e, v.bvol) + '</td>' +
         '<td class="cnum">' + cfBadge(v.e.cf) + '</td>'
-      : '<td class="cnum">' + oddMark(v.d, v.d.sum, 'sell') + esc(isk(v.sell)) + '</td><td class="cnum">' + oddMark(v.d, v.d.sum, 'buy') + esc(isk(v.buy)) + '</td><td class="cnum">' + esc(pctTxt(v.margin)) + '</td>' +
-        '<td class="cspark">' + spark(v.d.spark) + '</td><td class="cnum">' + chgHtml(v.chg7) + '</td><td class="cnum">' + esc(v.d.hist ? qty(v.vol) : '…') + '</td>' +
+      : '<td class="cnum">' + oddMark(v.d, v.d.sum, 'sell') + listPrice(v.sell, v.d) + '</td><td class="cnum">' + oddMark(v.d, v.d.sum, 'buy') + listPrice(v.buy, v.d) + '</td><td class="cnum">' + esc(pctTxt(v.margin)) + '</td>' +
+        '<td class="cspark">' + spark(v.d.spark) + '</td><td class="cnum">' + chgHtml(v.chg7) + '</td><td class="cnum">' + volCell(v.d, v.vol) + '</td>' +
         '<td class="cnum">' + cfBadge(v.d.cf) + '</td>';
     return '<tr data-item="' + k + '" id="mr' + k + '"><td class="cstar"><button type="button" class="star' + (on ? ' on' : '') + '" data-act="star" data-k="' + k + '" aria-label="' + esc(t('mkt.watch')) + '">' + (on ? '★' : '☆') + '</button></td>' +
       '<td class="cname"><span class="iname">' + icon(k, 24) + '<span>' + esc(itemName(k)) + '</span></span></td>' + cells + '</tr>';
@@ -2103,35 +2174,56 @@
       '<button type="button" role="tab" data-tab="history" aria-selected="' + (item.tab === 'history') + '">' + esc(t('mkt.tabHistory')) + '</button></div>' +
       '<div id="mtabbody" class="mtabbody"></div>' + srcNote();
     renderHubRows(); renderHaulCtl(); renderTrade(); renderTab();
-    item.hubs.forEach(function (h) {
-      Mkt.hubBook(h, r[0]).then(function (bk) {
-        if (tok !== st.token) return;
-        item.books[h.key] = bk; renderHubRows(); renderTrade();
-        if (h.key === itemHub().key && item.tab === 'orders') renderTab();
-      }, function (e) { if (tok === st.token) { item.books[h.key] = e; renderHubRows(); if (h.key === itemHub().key) renderTab(); } });
-      Mkt.historyAt(h, r[0]).then(function (hist) {
-        if (tok !== st.token) return;
-        item.hists[h.key] = hist; renderHubRows(); renderTrade();
+    item.hubs.forEach(function (h) { itemBook(h, tok, 0); itemHist(h, tok, 0); });
+  }
+  // a failure is kept only where nothing loaded before it, and asks again (later)
+  function itemBook(h, tok, n) {
+    Mkt.hubBook(h, item.id).then(function (bk) {
+      if (tok !== st.token) return;
+      item.books[h.key] = bk; renderHubRows(); renderTrade();
+      if (h.key === itemHub().key && item.tab === 'orders') renderTab();
+    }, function (e) {
+      if (tok !== st.token) return;
+      if (!bookOf(h.key)) { item.books[h.key] = e; renderHubRows(); renderTrade(); if (h.key === itemHub().key) renderTab(); }
+      later('orders', n, tok, function (m) { itemBook(h, tok, m); });
+    });
+  }
+  function itemHist(h, tok, n) {
+    Mkt.historyAt(h, item.id).then(function (hist) {
+      if (tok !== st.token) return;
+      item.hists[h.key] = hist; renderHubRows(); renderTrade();
+      if (h.key === itemHub().key && item.tab === 'history') renderTab();
+    }, function (e) {
+      if (tok !== st.token) return;
+      if (!(item.hists[h.key] && !(item.hists[h.key] instanceof Error))) {
+        item.hists[h.key] = e; renderHubRows(); renderTrade();
         if (h.key === itemHub().key && item.tab === 'history') renderTab();
-      }, function (e) { if (tok === st.token) { item.hists[h.key] = e; renderHubRows(); if (h.key === itemHub().key && item.tab === 'history') renderTab(); } });
+      }
+      later('history', n, tok, function (m) { itemHist(h, tok, m); });
     });
   }
   function bookOf(key) { var b = item && item.books[key]; return b && !(b instanceof Error) ? b : null; }
   function sumOf(key) { var h = item && item.hists[key]; return h && !(h instanceof Error) ? Mkt.summary(h) : null; }
-  // prices for a meaningful quantity (2% of a day's units, at least one); the raw top until history is in
-  function deepOf(key) { var b = bookOf(key); return b ? Mkt.deep(b.st, Mkt.refQty(sumOf(key))) : null; }
+  function histErr(key) { var h = item && item.hists[key]; return h instanceof Error ? h.message || 'error' : null; }
+  // prices for a meaningful quantity (2% of a day's units, at least one; the raw top until history is in) and
+  // confidence, through Mkt.quote as in the lists
+  function quoteOf(key) { var b = bookOf(key); return b ? Mkt.quote(b.st, sumOf(key)) : null; }
+  function deepOf(key) { var q = quoteOf(key); return q ? q.d : null; }
   function cfOf(key) {
-    var b = bookOf(key), h = item && item.hists[key], d = deepOf(key);
-    if (!b || !h) return null;
-    return Mkt.confidence(Object.assign({}, b.st, { sell: d.sell, buy: d.buy, thinSell: d.thinSell, thinBuy: d.thinBuy }), h instanceof Error ? null : Mkt.summary(h));
+    var q = quoteOf(key), h = item && item.hists[key];
+    if (!q || !h) return null;
+    return h instanceof Error ? { err: histErr(key) } : q.cf;
   }
+  // a hub's 30-day volume: loading, failed (with the reason) or the figure (0 when ESI has no trades)
+  function vol30Cell(key, sm) { return !item.hists[key] ? '…' : histErr(key) ? failDash(histErr(key)) : esc(qty(sm ? sm.vol30 : 0)); }
   function deepTag(d, side) {
     if (!d || !(side === 'sell' ? d.thinSell : d.thinBuy)) return '';
     var top = d.top[side], tq = d.top[side + 'Q'];
     return ' <span class="mdeep" title="' + esc(t('mkt.deepTip', nf(d.q, 0), fullIsk(top), nf(tq, 0))) + '">' + esc(t('mkt.deep')) + '</span>';
   }
-  function avg7Cell(sm, loaded) {
+  function avg7Cell(sm, loaded, err) {
     if (!loaded) return '<span class="mdim">…</span>';
+    if (err) return failDash(err);
     if (!sm || sm.avg7 == null) return '<span class="mdim">–</span>';
     return '<span title="' + esc(t('mkt.avg7Tip', fullIsk(sm.avg7), fullIsk(sm.lo7), fullIsk(sm.hi7))) + '">' + esc(fullIsk(sm.avg7)) + '</span>';
   }
@@ -2153,15 +2245,16 @@
         var d = deepOf(h.key), od = Mkt.odd(d, sm), margin = Mkt.oddMargin(od) ? null : Mkt.margin(d.sell, d.buy, feeAt(h.key));
         cells = '<td class="cnum">' + oddMark(d, sm, 'sell') + priceCell(d.sell, d.sell != null && d.sell === best.sell, 'mkt.lowest') + deepTag(d, 'sell') + '</td>' +
           '<td class="cnum">' + oddMark(d, sm, 'buy') + priceCell(d.buy, d.buy != null && d.buy === best.buy, 'mkt.highest') + deepTag(d, 'buy') + '</td>' +
-          '<td class="cnum">' + esc(pctTxt(margin)) + '</td><td class="cnum">' + avg7Cell(sm, !!item.hists[h.key]) + '</td>' +
-          '<td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td>' +
-          '<td class="cnum">' + esc(qty(b.st.sellVol)) + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td>';
+          '<td class="cnum">' + esc(pctTxt(margin)) + '</td><td class="cnum">' + avg7Cell(sm, !!item.hists[h.key], histErr(h.key)) + '</td>' +
+          '<td class="cnum">' + vol30Cell(h.key, sm) + '</td>' +
+          '<td class="cnum">' + esc(qty(quoteOf(h.key).sellVol)) + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td>';
       }
       return '<tr class="' + (cur ? 'cur' : '') + '"' + (h.station ? ' data-hub="' + h.key + '"' : '') + '><td class="cname"><span class="hubdot" aria-hidden="true"></span>' + esc(placeName(h)) + '</td>' + cells + '</tr>';
     }).join('');
     mcLabels(body);
     var cf = cfOf(itemHub().key), why = $('mcfwhy');
-    if (why) why.textContent = cf ? t('cf.line', placeName(itemHub()), t('cf.' + cf.level), cf.why.length ? cf.why.map(cfWhy).join(' · ') : t('cf.ok')) + ' ' + t('mkt.depth') : '';
+    if (why) why.textContent = !cf ? '' : cf.err ? t('mkt.fail', cf.err) + ' ' + t('cf.retry') :
+      t('cf.line', placeName(itemHub()), t('cf.' + cf.level), cf.why.length ? cf.why.map(cfWhy).join(' · ') : t('cf.ok')) + ' ' + t('mkt.depth');
   }
   // buy at the chosen hub, sell at each other one
   function renderTrade() {
@@ -2175,7 +2268,7 @@
         '<td class="cnum">' + esc(db ? fullIsk(db.sell) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaSell) + '</td>' +
         '<td class="cnum">' + esc(db ? fullIsk(db.buy) : '…') + '</td><td class="cnum">' + gainHtml(tr && tr.viaBuy) + '</td>' +
         haulCells(a, h, db, sm) +
-        '<td class="cnum">' + esc(item.hists[h.key] ? qty(sm ? sm.vol30 : 0) : '…') + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td></tr>';
+        '<td class="cnum">' + vol30Cell(h.key, sm) + '</td><td class="cnum">' + cfBadge(cfOf(h.key)) + '</td></tr>';
     }).join('');
     mcLabels(body);
   }
@@ -2199,6 +2292,8 @@
     var ab = bookOf(a.key), b = bookOf(h.key);
     if (!rt || !rt.jumps) return '<td class="cnum">' + jumps + '</td><td class="cnum"><span class="mdim">–</span></td>';
     if (!ab || !b || (haulCfg.sell === 'sell' && !item.hists[h.key])) return '<td class="cnum">' + jumps + '</td><td class="cnum"><span class="mdim">…</span></td>';
+    // selling needs the day's volume: without history there is no load to price, not an unprofitable one
+    if (haulCfg.sell === 'sell' && histErr(h.key)) return '<td class="cnum">' + jumps + '</td><td class="cnum">' + failDash(histErr(h.key)) + '</td>';
     var vol = +I.t[item.k][2] || 0, cap = vol > 0 ? Math.floor(ship.cargo / vol) : 1e12;
     // a sell order sells no higher than the usual daily high of the last week (a lone high ask is not a price)
     var price = db && db.sell != null ? (sm && sm.hi7 ? Math.min(db.sell, sm.hi7) : db.sell) : null;
@@ -2300,14 +2395,15 @@
   function renderTiles() {
     var box = $('mtiles');
     if (!box || !item) return;
-    var h = itemHub(), b = bookOf(h.key), s = sumOf(h.key);
+    var h = itemHub(), d = deepOf(h.key), s = sumOf(h.key), err = histErr(h.key), hs = item.hists[h.key];
+    var hv = function (f) { return err ? failDash(err) : s ? f(s) : hs ? '–' : '…'; };
     box.innerHTML =
-      tile(t('mkt.sell') + ' · ' + placeName(h), esc(b ? fullIsk(b.st.sell) : '…')) +
-      tile(t('mkt.buy') + ' · ' + placeName(h), esc(b ? fullIsk(b.st.buy) : '…')) +
-      tile(t('mkt.avg30'), esc(s ? isk(s.avg30) : '…')) +
-      tile(t('mkt.chg7'), s ? chgHtml(s.chg7) : '…') +
-      tile(t('mkt.chg30'), s ? chgHtml(s.chg30) : '…') +
-      tile(t('mkt.vol'), esc(s ? qty(s.vol30) : '…'), t('mkt.volNote30'));
+      tile(t('mkt.sell') + ' · ' + placeName(h), d ? esc(fullIsk(d.sell)) + deepTag(d, 'sell') : '…') +
+      tile(t('mkt.buy') + ' · ' + placeName(h), d ? esc(fullIsk(d.buy)) + deepTag(d, 'buy') : '…') +
+      tile(t('mkt.avg30'), hv(function (x) { return esc(isk(x.avg30)); })) +
+      tile(t('mkt.chg7'), hv(function (x) { return chgHtml(x.chg7); })) +
+      tile(t('mkt.chg30'), hv(function (x) { return chgHtml(x.chg30); })) +
+      tile(t('mkt.vol'), hv(function (x) { return esc(qty(x.vol30)); }), t('mkt.volNote30') + (s && s.idle >= 2 ? ' · ' + t('cf.stale', nf(s.idle, 0)) : ''));
   }
   function renderItemChart() {
     if (!item || !$('mchart')) return;

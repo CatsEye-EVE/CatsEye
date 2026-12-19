@@ -8,7 +8,8 @@
    /corporations/{id}/ and /alliances/{id}/ (wcmap:owners, 3 days). Wormhole systems are not in the map data, so
    their region comes from /universe/systems -> constellations -> regions once (wcmap:whreg, kept).
    Value: CCP's average price from /markets/prices/ (else the adjusted price); blueprint copies count 0.
-   Wallet: balance and the market transactions ESI keeps (/wallet/transactions/, about 30 days).
+   Wallet: balance and the market transactions ESI keeps (/wallet/transactions/, about 30 days), and the sales tax and
+   broker fees the journal shows for the same days (/wallet/journal/, same scope; the wallet comes without them when it fails).
    Contracts: /characters/{id}/contracts/ (CON_SCOPE, asked on its own from the contracts page): the ones a character
    issued, was assigned or accepted in the last 30 days, one row per contract over every character; what one holds is
    read when it is opened (/contracts/{id}/items/).
@@ -367,7 +368,18 @@
     return my;
   }
 
-  // balances and market transactions of every logged-in character, newest first
+  // sales tax and broker fees paid, from wallet journal rows: [{at, kind: 'tax' | 'broker', v: ISK paid}], null without a journal
+  var FEE_REF = { transaction_tax: 'tax', brokers_fee: 'broker' };
+  function feeRows(rows) {
+    if (!Array.isArray(rows)) return null;
+    var out = [];
+    rows.forEach(function (x) {
+      var kind = x && FEE_REF[x.ref_type];
+      if (kind) out.push({ at: Date.parse(x.date) || 0, kind: kind, v: -(+x.amount || 0) });
+    });
+    return out;
+  }
+  // balances and market transactions of every logged-in character, newest first, with the fees their journals show
   function wallet(force) {
     var A = sso();
     if (!A || !A.chars().length) return Promise.resolve(null);
@@ -380,13 +392,17 @@
       return function () {
         var ch = { id: c.id, name: c.name, state: charState(A, c, SCOPES[1]), balance: null };
         if (ch.state !== 'ok') return ch;
-        return Promise.all([again(A, '/characters/' + c.id + '/wallet/', c.id), again(A, '/characters/' + c.id + '/wallet/transactions/', c.id)])
-          .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; return ch; },
+        // the journal only adds the fees: when it cannot be read the wallet still comes, without them (fees: null)
+        var journal = pages(A, '/characters/' + c.id + '/wallet/journal/', c.id).catch(function (e) { if (e && e.message === 'login') throw e; return null; });
+        return Promise.all([again(A, '/characters/' + c.id + '/wallet/', c.id), again(A, '/characters/' + c.id + '/wallet/transactions/', c.id), journal])
+          .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; ch.fees = feeRows(r[2]); return ch; },
             function (e) { ch.state = failState(e); ch.why = failWhy(e); return ch; });
       };
     }), 2).then(function (chars) {
-      var tx = [];
+      var tx = [], fees = [], feeOk = {};
       chars.forEach(function (c) {
+        if (c.state === 'ok' && c.fees) { feeOk[c.id] = 1; c.fees.forEach(function (f) { f.char = c.id; fees.push(f); }); }
+        delete c.fees;
         (c.tx || []).forEach(function (x) {
           tx.push({ id: x.transaction_id, char: c.id, at: Date.parse(x.date) || 0, type: x.type_id, qty: +x.quantity || 0, price: +x.unit_price || 0,
             buy: !!x.is_buy, loc: x.location_id, client: x.client_id, personal: !!x.is_personal });
@@ -394,7 +410,7 @@
         delete c.tx;
       });
       tx.sort(function (a, b) { return b.at - a.at || b.id - a.id; });
-      var w = { at: Date.now(), ids: key, chars: chars, tx: tx };
+      var w = { at: Date.now(), ids: key, chars: chars, tx: tx, fees: fees, feeOk: feeOk };
       if (walRun === my) walRun = null;
       if (key === idsKey(A)) { wal = w; emit(); }
       return w;

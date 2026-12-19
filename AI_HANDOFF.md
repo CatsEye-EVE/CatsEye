@@ -435,3 +435,41 @@ Owner: Enso Mighty.
   - Fall back to ESI for visible rows when Fuzzwork is down.
   - A data-age line per card.
   - Fixture tests for stale or failed data.
+
+### 2026-12-19 — Claude — 4.4.2: market fixes 1–4 from the review, Other listed in Allocation (branch claude/confident-feynman-mbmkt5, not merged yet)
+- Owner's choice: fix items 1–4 of the review above, as a patch. Also from the owner (screenshot of My assets): unfold Other in the Allocation card so it matches the taller trend chart. Item 8 (`niceStep` twice) folded in.
+- 1. Windows from today (app/mkt.js):
+  - `histDay(now)` is the newest day ESI can hold (it updates at 11:05 UTC).
+  - `summary(h, now)` counts 7/30-day windows back from that day, with one day's grace when ESI is late. It no longer counts from the item's last trade.
+  - Adds `idle` (days since the last trade).
+  - `chg7`/`chg30` are null unless the window has a trade and so does the window before it.
+  - `confidence()` takes 20 off and adds `cf.stale` when `idle >= 7`.
+  - Example: Heimatar type 20889 read +14,851,385% over 7 days before; now it reads –, low.
+- 2. Failures (app/mktview.js):
+  - The board and the item page keep the error (`d.herr`, `d.berr`, `histErr`).
+  - They show `cf.err` "확인 실패" or a dim – with `mkt.fail` in the title, instead of "no trades".
+  - `later()` retries up to 3 times, after `Mkt.cooldown(kind)` or 15 s × try, plus up to 8 s of random spread (one 429 used to fail every queued row at once).
+  - A failure replaces data only when nothing loaded before it.
+- 3. One price model:
+  - New `Mkt.quote(book, summary)` gives the depth prices, the stock within 10% of them and the confidence.
+  - The item page uses it.
+  - The first 100 board rows read their ESI book in the background (`orders(..., {background:true})`, a queue key, promoted when the user opens the item) and switch to the same price.
+  - Until then the board shows Fuzzwork's top order with a dotted underline (`.mquick`, `mkt.listTip`).
+  - `sellVol: null` is gone.
+- 4. Wallet:
+  - app/assets.js also reads `/wallet/journal/` (same scope) and keeps `transaction_tax` and `brokers_fee` rows (`fees`, `feeOk`).
+  - Realized = matched qty × (avg sell × (1 − rate) − avg buy). The rate is the period's tax paid over all sales, capped at the base 7.5%; the fee settings rate is used without a journal.
+  - A Fees tile shows the tax and broker totals; it is hidden when filtered by type.
+  - Correction to my review: `wl.realNote` already said fees were not included. The owner was told.
+- Allocation:
+  - The `rest` slice carries `parts`; `asRestHtml` lists them under the legend with hollow grey swatches, so there are still 8 hues at most.
+  - A container query on `.as-top` (≥648 px) stretches the card to the trend card's height; the list scrolls inside.
+  - Stacked layouts cap it at 240 px.
+- Checked in Chromium on a local server with stubbed ESI/Fuzzwork:
+  - Board 429 → "확인 실패", then loads on retry.
+  - Stale Mexallon low with "마지막 거래 89일 전".
+  - Pyerite depth price 10.10 with 1.0M near best (was 1 unit).
+  - Wallet −30,233 fees, realized after 3.375% tax.
+  - Allocation cards both 394 px at 1440; stacked at 900/390.
+- Tests: tests/market-reliability.test.js (10); full suite 465/465.
+- Not done (from the review's directions): net worth in Jita buy/sell modes, ESI rate-limit headers in mkt.js, an ESI fallback when Fuzzwork is down, a data-age line per card, alt orders in undercut checks.

@@ -1111,6 +1111,11 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .cf-high::before { background: var(--good); }
 .cf-mid::before { background: var(--amber); }
 .cf-low::before { background: var(--bad); }
+/* the request failed: no grade, a hollow dot, retried on its own */
+.cf-err { color: var(--muted); }
+.cf-err::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--dim); }
+/* a list price straight from Fuzzwork's top order, before the ESI book is read */
+.mquick { text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; cursor: help; }
 .mcfwhy { margin: 0; color: var(--muted); font-size: calc(12px * var(--fz)); }
 .mcfwhy:empty { display: none; }
 .gain { color: var(--good); }
@@ -1993,6 +1998,7 @@ html[data-theme="classic"] .cf::before { display: none; }
 html[data-theme="classic"] .cf-high { color: var(--good); border-color: color-mix(in srgb, var(--good) 55%, transparent); }
 html[data-theme="classic"] .cf-mid { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
 html[data-theme="classic"] .cf-low { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+html[data-theme="classic"] .cf-err { color: var(--muted); border-style: dashed; border-color: var(--line2); }
 /* recent killmails of the logged-in character in the fight analysis card */
 .pvp-km { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 .pvp-km-h { margin: 0 0 4px; font-size: calc(12px * var(--fz)); font-weight: 600; color: var(--muted); }
@@ -2120,6 +2126,18 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .as-ln { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .as-lp { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }
 .as-lv { color: var(--ink2); font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+/* what Other holds: a hollow grey swatch, no new hue. Side by side (two columns from 648 px) the allocation card is as
+   tall as the trend card and this list takes the height left, scrolling past it; stacked it is at most 240 px */
+.as-top { container-type: inline-size; }
+.as-more { display: flex; flex-direction: column; gap: 6px; min-height: 0; max-height: 240px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+.as-more-h { color: var(--muted); font-size: calc(11.5px * var(--fz)); }
+.as-more .as-leg { overflow-y: auto; min-height: 0; padding-right: 2px; }
+.as-more .as-ln { color: var(--ink2); }
+.as-sw-o { background: transparent; box-shadow: inset 0 0 0 1.5px var(--dim); }
+@container (min-width: 648px) {
+  .as-top > .as-card { align-self: stretch; }
+  .as-more { flex: 1 1 0; max-height: none; }
+}
 .as-t .as-share { white-space: nowrap; }
 .as-sh { display: inline-flex; align-items: center; gap: 6px; }
 .as-meter { display: inline-block; width: 48px; height: 4px; background: var(--line-soft); }
