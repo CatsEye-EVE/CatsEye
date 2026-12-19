@@ -386,3 +386,52 @@ Owner: Enso Mighty.
     - The list stays open after switching 7/30 days. No page errors.
 - Owner approved merging and releasing 4.4.1 with these fixes ("이거까지 수정해서 4.4.1로 병합 배포", 2026-12-18).
 - Next, asked by the owner the same day: review the market tab, including market trends, for behaviour that does not match its intent and for design flaws, and propose directions that raise the app's functional reliability. Report first; nothing is to be changed before the owner decides.
+
+### 2026-12-19 — Claude — 4.4.1 released; market review (report only, nothing changed) (branch claude/confident-feynman-mbmkt5)
+- 4.4.1 shipped from main e38422a:
+  - The release "Cat's Eye 4.4.1" is on tag v4.4.1 with 11 assets.
+  - Tests, web and desktop builds passed. Windows, mac, linux and the Discord announcement succeeded.
+  - The live site serves app/version.js 4.4.1 and app/i18n-ko.js.
+  - data/patches.json and data/release.json announce 4.4.1 (`published`). The site-notice job passed.
+- Market review asked by the owner (2026-12-18, from the market tab screenshots session). Reported in Korean; no code changed. The owner decides what goes into a later release.
+- Findings, most serious first:
+  1. `Mkt.summary` (app/mkt.js:313) counts its windows from the item's last trade day, not from today. ESI history has no rows for days without trades.
+     - Effect: an item last traded 4 months ago still reports 30 trading days and its old volume.
+     - It also gets confidence "high" (score 100).
+     - `chg7` can compare against a day 59 days back.
+     - Repro: a 30-day history that ends 91 days ago.
+  2. A failed or rate-limited history request reads as a fact about the item:
+     - On the board it shows "no trade history", confidence low (app/mktview.js:1969).
+     - On the item page it shows a 30-day volume of 0 (mktview.js:2126, 2157).
+     - Background history requests are never retried after the 429 cooldown.
+  3. The board and the item page price the same item two ways:
+     - The board uses Fuzzwork's raw minimum and maximum (about 30 minutes old). It skips the stock-near-best check (`sellVol: null`, mktview.js:1957).
+     - The item page uses ESI with prices for 2% of daily volume.
+     - Example: one cheap unit on top gives a board margin of −27.9% against −4.3% on the item page.
+     - The item page's "stock near best" is measured from the raw top, not from the volume price.
+  4. Wallet "실현 차익" (`wlStats`, mktview.js:1200) is min(bought, sold) × (average sell − average buy). Sales tax and broker fees are not taken off, and the screen does not say so.
+  5. Net worth uses CCP's cluster average price (`/markets/prices/`), else the adjusted price (app/assets.js:160).
+     - Thin items can be far off. Live example: High-grade Spur Gamma averages 161.8M, while the Jita best buy is 22M and there are no sell orders.
+     - Liquid items match Jita closely: PLEX, injectors, minerals, Machariel.
+  6. The hub rows' "7-day average" and "30-day volume" are the whole region's (ESI history is per region). For Jita that includes Perimeter structures; the screen does not say so.
+  7. Smaller issues:
+     - My orders checks the current character only, so an alt's order counts as an undercut.
+     - Character orders are cached by ESI for 20 minutes, so a just-repriced order can still alert.
+     - The heatmap tooltip and table show the daily average price next to a 24-hour change taken from Jita sell prices.
+     - Intraday fills count cancels near the best price (documented).
+     - The `haul` sell mode assumes one hub sells a whole region day's volume.
+  8. Mine, from 4.4.1: `niceStep` is declared twice in app/mktview.js (843 and 2340). The later one wins for both charts, so behaviour is unchanged and tests pass. Remove one in the next patch.
+- Checked and fine:
+  - The fee rates match the in-game skill texts (Accounting 11% of 7.5%; Broker Relations 0.3% of 3%).
+  - The live heat.json: newest day 2026-12-17 filled from ESI, `now` 0.1 h old with a 24.0 h reference, intraday 4.67 h, MER 2026-11.
+  - The orders 20-page cap is not reachable for one type.
+- Directions proposed, not started:
+  - Count from today and show the last trade date. Cap confidence for stale items.
+  - Separate "failed to load" from "no data" everywhere, with a retry after the cooldown.
+  - One price model across board, item page and net worth, with labels.
+  - Fees in the wallet results; the actual fees from the wallet journal if wanted.
+  - Net worth in two modes: Jita buy (liquidation) and Jita sell. Flag items whose average is far from the hub.
+  - Read ESI rate-limit headers in app/mkt.js as app/sso.js already does.
+  - Fall back to ESI for visible rows when Fuzzwork is down.
+  - A data-age line per card.
+  - Fixture tests for stale or failed data.
