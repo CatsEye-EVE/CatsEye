@@ -572,3 +572,9 @@ Owner: Enso Mighty.
   - Four new `mkt.at*` keys in 7 languages; `.msub.mat` style.
 - Checked in Chromium: board at 1440 and item page at 390, Korean. No page errors.
 - Tests: new tests/data-age.test.js (4); full suite 489/489.
+
+### 2026-12-19 — Claude — 4.5.1 "4.5.0 follow-up" shipped outside the weekly cadence, by the owner's choice (branch → main)
+- The owner first asked to add the held changes to 4.5.0 itself. I refused: already-installed 4.5.0 apps would never be offered them, there would be two different 4.5.0 builds, the published tag would have to move, and check-release blocks it.
+- The owner then chose "4.5.1 as a 4.5.0 follow-up, now": "응 1. 진행". It is an owner exception to the weekly cadence, not an urgent fix.
+- Contents: d3985f7 (places fold during a search), ecb4fd4 (PI character first, skills on one line) and 1bb70ca (data-age line on market boards and item pages). The titles say "4.5.0 마무리 보완" in 7 languages.
+- READMEs still lead with 4.5.0 (the feature release). Their 4.5.0 text stays accurate, so they were not changed.

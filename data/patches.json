@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.5.1",
+   "date": "2026-12-19",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.1",
+   "title": {
+    "ko": "4.5.0 마무리 보완: 데이터 기준 시각, PI 스킬 자동 적용 표시, 장소별 목록 접기",
+    "en": "4.5.0 follow-up: data age on market pages, PI skills applied automatically, folding places in a search",
+    "ru": "Дополнение к 4.5.0: время данных на рынке, навыки ПИ подставляются сами, сворачивание мест при поиске",
+    "ja": "4.5.0の仕上げ：相場データの時点、PIスキルの自動適用表示、検索中の場所別折りたたみ",
+    "de": "Nachtrag zu 4.5.0: Datenstand auf Marktseiten, PI-Skills automatisch übernommen, Orte beim Suchen einklappen",
+    "es": "Complemento de 4.5.0: antigüedad de los datos de mercado, habilidades de PI aplicadas solas y lugares plegables al buscar",
+    "fr": "Suite de 4.5.0 : âge des données de marché, compétences PI appliquées automatiquement, lieux repliables pendant une recherche"
+   },
+   "text": {
+    "ko": "· 마켓 목록과 품목 화면의 제목 아래에 데이터 기준 시각이 나옵니다: Fuzzwork 가격을 받은 시각, ESI 주문서 시각, ESI 일별 기록이 며칠까지 들어왔는지.\n· PI 수익 계산에서 캐릭터를 맨 앞에 두었습니다. 캐릭터를 고르면 스킬이 자동으로 들어가고 '스킬 자동 적용됨' 한 줄로 보이며, 스킬 레벨은 필요할 때만 펼쳐서 바꿉니다. 바꾼 뒤에는 캐릭터 스킬로 되돌릴 수 있습니다.\n· 내 자산 '장소별'에서 검색 중에도 장소를 접을 수 있습니다. 검색어를 바꾸면 일치하는 장소가 다시 모두 펼쳐집니다.",
+    "en": "· Market lists and item pages show how old their numbers are under the title: when Fuzzwork's prices came, the time of ESI's order books and the last day of ESI's daily history.\n· PI profit puts the character first. Pick one and its skills are filled in and shown as one line, Skills applied automatically; the levels unfold only when you want to change them, with a link back to the character's skills.\n· My assets, By location: places now fold while a search is on. A new search opens every match again.",
+    "ru": "· Под заголовком рыночных списков и страниц предметов видно, насколько свежи данные: когда пришли цены Fuzzwork, время стаканов ESI и последний день дневной истории ESI.\n· В «Доходе с ПИ» персонаж теперь первым. Выберите его — навыки подставятся сами и покажутся одной строкой «Навыки подставлены автоматически»; уровни раскрываются, только если хотите их изменить, со ссылкой для возврата к навыкам персонажа.\n· «Моё имущество», «По местам»: места теперь сворачиваются и во время поиска. Новый поиск снова раскрывает все совпадения.",
+    "ja": "· マーケットの一覧とアイテム画面のタイトルの下に、データの時点を表示します。Fuzzworkの価格を受け取った時刻、ESI注文板の時刻、ESI日別記録が何日まで入っているかです。\n· PI収益計算でキャラクターを先頭にしました。選ぶとスキルが自動で入り「スキルを自動で適用」の1行で表示され、レベルは変えたいときだけ開きます。変えた後はキャラクターのスキルに戻せます。\n· 自分の資産の「場所別」で、検索中も場所を折りたためます。検索語を変えると一致する場所がすべて開き直します。",
+    "de": "· Marktlisten und Gegenstandsseiten zeigen unter dem Titel, wie alt ihre Zahlen sind: wann die Fuzzwork-Preise kamen, den Stand der ESI-Orderbücher und den letzten Tag des ESI-Tagesverlaufs.\n· PI-Gewinn stellt den Charakter an den Anfang. Wähle einen, und seine Skills werden übernommen und in einer Zeile „Skills automatisch übernommen“ gezeigt; die Stufen klappen nur auf, wenn du sie ändern willst, mit einem Link zurück zu den Skills des Charakters.\n· Meine Assets, Nach Ort: Orte lassen sich jetzt auch während einer Suche einklappen. Eine neue Suche öffnet wieder alle Treffer.",
+    "es": "· Las listas de mercado y las páginas de objetos muestran bajo el título la antigüedad de sus datos: cuándo llegaron los precios de Fuzzwork, la hora de los libros de órdenes de ESI y el último día del historial diario de ESI.\n· Beneficio de PI pone primero el personaje. Elige uno y sus habilidades se rellenan solas y se muestran en una línea, Habilidades aplicadas automáticamente; los niveles se despliegan solo si quieres cambiarlos, con un enlace para volver a las del personaje.\n· Mis activos, Por lugar: los lugares ya se pliegan durante una búsqueda. Una búsqueda nueva vuelve a abrir todas las coincidencias.",
+    "fr": "· Les listes du marché et les pages d'objet indiquent sous le titre l'âge de leurs chiffres : l'heure des prix Fuzzwork, celle des carnets d'ordres ESI et le dernier jour de l'historique quotidien ESI.\n· Bénéfice PI place le personnage en premier. Choisissez-en un et ses compétences sont reprises et résumées en une ligne, Compétences appliquées automatiquement ; les niveaux ne se déplient que pour les modifier, avec un lien pour revenir à celles du personnage.\n· Mes biens, Par lieu : les lieux se replient désormais pendant une recherche. Une nouvelle recherche rouvre toutes les correspondances."
+   }
+  },
+  {
    "v": "4.5.0",
    "date": "2026-12-19",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.0",
