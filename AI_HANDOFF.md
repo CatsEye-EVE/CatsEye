@@ -579,7 +579,7 @@ Owner: Enso Mighty.
 - Contents: d3985f7 (places fold during a search), ecb4fd4 (PI character first, skills on one line) and 1bb70ca (data-age line on market boards and item pages). The titles say "4.5.0 마무리 보완" in 7 languages.
 - READMEs still lead with 4.5.0 (the feature release). Their 4.5.0 text stays accurate, so they were not changed.
 
-### 2026-12-19 — Claude — 4.6.0: in-app updates through signed web packs (branch claude/happy-lamport-hcmauj, not merged)
+### 2026-12-19 — Claude — 4.6.0: in-app updates through signed web packs (branch claude/happy-lamport-hcmauj → main)
 - Owner asked whether the desktop app could keep one executable and update its contents like firmware, since players found downloading a new exe for every update inconvenient ("실행파일은 하나인데 안에 내용은 업데이트되는 일종의 펌웨어 형식"). After a plain summary (possible, no signing work for the owner, players download once more and then update inside the app), the owner approved: "4.6.0 작업 시작". Merge and release wait for the owner; the weekly cadence applies.
 - Why it fits: of the 21 releases from v4.0.0 to v4.5.1, only 4.0.1 (killers.js) and 4.1.0 (main.js, killers) changed desktop-map code, and Electron stayed 45.7.0. The other 19 changed only web/, yet shipped as a 105 MB exe (219 MB dmg). web/ as a pack is 7.5 MB (469 files).
 - desktop-map/pack.js (new):
@@ -627,7 +627,15 @@ Owner: Enso Mighty.
   - unit: Node tests, Python compile and the package audit.
   - Linux: smoke test, the start from a web pack and from a broken one, and the packaged smoke test.
   - Windows: smoke test, and the start from a web pack and from a broken one.
-- Not checked: a real signed pack from GitHub (needs the release key, so the first real test is 4.6.0 → the next web-only release), Windows and macOS packaged builds with a pack, real slow networks. The download/install path from GitHub was exercised only through fakes in Node.
+- Not checked before the release: a real signed pack from GitHub (needs the release key), Windows and macOS packaged builds with a pack, real slow networks. Before the release the download/install path was exercised only through fakes in Node. After the release the real pack was checked in Node (see Shipped below); a packaged app applying a real pack is first seen at the next web-only release.
 - Players on 4.5.x get 4.6.0 through their existing Update button (full exe). From then on web-only releases come as packs.
 - Remaining limit (not changed): a full exe update still writes `CatsEye-<v>.exe` next to the old exe, so shortcuts keep the old file. This now matters only for shell releases.
 - Owner approved the release the same day: "main에 병합 배포" (2026-12-19). Like 4.5.1, this ships outside the weekly cadence by the owner's choice; it is not an urgent fix. main fast-forwarded from 0aa9053.
+- Shipped: main fast-forwarded to 39572ef (0aa9053 → 05d6290, 50e1399, 39572ef).
+  - Release v4.6.0, published 13:48:31 UTC, has 14 assets: exe, win.zip, mac.dmg, AppImage, deb, the three SHA256SUMS files with their .sig files, and CatsEye-4.6.0-web.pack (7.47 MB, 469 files) with web.json and web.json.sig.
+  - Desktop run 50494518735 succeeded: windows, mac, linux, site-notice and discord. The web run (50494518713), the dispatched Pages run (50495058762) and both tests runs (50494518813, 50494522799) succeeded too.
+  - The three SHA256SUMS signatures verify with the release key (updater.js PUBKEY).
+  - Real pack, checked from this container: the real makeUpdater posed as a 4.5.9 portable app with shell api 1, against the live GitHub release. check() answered pack true, size 7829458, signed. install() fetched only releases/latest, web.json, web.json.sig and web.pack (no exe), and answered how ready, kind pack, version 4.6.0. The release key verified the manifest, and Pack.choose picked 4.6.0.
+  - Discord: "Discord announcement sent for v4.6.0", once. No retry, no resend.
+  - Pages: app/version.js is 4.6.0, and release.json and patches.json announce 4.6.0. The Pages edges this container reaches (IAD) kept the pre-release patches.json (published 4.5.1, last-modified 13:45:58) for about two minutes after site-notice saw 4.6.0 at 13:52:48, then served 4.6.0. release.json, which the in-app notice reads, was already 4.6.0.
+  - Players on 4.5.x: the Update button downloads the full 4.6.0 exe one last time. From 4.6.0 on, a web-only release comes in as a pack and is applied with the button.
