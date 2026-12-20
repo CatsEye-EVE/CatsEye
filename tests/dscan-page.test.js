@@ -1,0 +1,83 @@
+// the D-scan page, catseye-eve.github.io/d/ (owner, 2026-12-20: players often need only the d-scan reader and want
+// it as a bookmark of its own). app/dscan-page.js runs the d-scan card of app/util.js there; the root site's
+// d/index.html and d/boot.js (CatsEye-EVE/catseye-eve.github.io) load it from /CatsEye/app/.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const vm = require('node:vm');
+const util = require('../app/util.js');
+const { read } = require('./helpers');
+
+const TOK = util.packScan({ t: 1797745260, s: [[587, 1, 1], [11393, 0, 3]], o: [[33474, 1, 0]] });
+
+// app/dscan-page.js in a bare context: enough of a page for its setup, no DOM
+function page(lang) {
+  const store = new Map();
+  const ctx = {
+    document: { currentScript: { src: 'https://catseye-eve.github.io/CatsEye/app/dscan-page.js' } },
+    location: { href: 'https://catseye-eve.github.io/d/', origin: 'https://catseye-eve.github.io', pathname: '/d/', hash: '' },
+    navigator: { language: lang || 'en-US' },
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
+    URL, Intl, Promise, setTimeout, clearTimeout,
+    WCText: require('../app/i18n.js')
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('app/dscan-page.js'), ctx);
+  return ctx.WCDscanPage.api;
+}
+
+test('a link copied on the D-scan page is found in pasted text, as the full app\'s links are', () => {
+  assert.deepStrictEqual(util.findLink('scan https://catseye-eve.github.io/d/#' + TOK + ' here'), { kind: 'ds', token: TOK });
+  assert.deepStrictEqual(util.findLink('https://catseye-eve.github.io/CatsEye/#ds=' + TOK), { kind: 'ds', token: TOK });
+  assert.deepStrictEqual(util.findLink('https://catseye-eve.github.io/CatsEye/#lc=zAbCdEf'), { kind: 'lc', token: 'zAbCdEf' });
+  assert.strictEqual(util.findLink('https://example.com/#' + TOK), null, 'a bare #token elsewhere is not ours');
+});
+
+test('the page links d-scans to itself and local lists to the full app', () => {
+  const api = page();
+  assert.strictEqual(api.linkFor('ds', TOK), 'https://catseye-eve.github.io/d/#' + TOK);
+  assert.strictEqual(api.linkFor('lc', 'zAbCdEf'), 'https://catseye-eve.github.io/CatsEye/#lc=zAbCdEf');
+  assert.ok(('https://catseye-eve.github.io/d/#' + TOK).length < ('https://catseye-eve.github.io/CatsEye/#ds=' + TOK).length);
+});
+
+test('the full app copies d-scan links for the D-scan page only from the official site', () => {
+  const src = read('app/map.js');
+  assert.match(src, /OFFICIAL_SITE = 'https:\/\/catseye-eve\.github\.io\/CatsEye\/', DS_PAGE = 'https:\/\/catseye-eve\.github\.io\/d\/'/);
+  assert.match(src, /kind === 'ds' && base\.indexOf\(OFFICIAL_SITE\) === 0 \? DS_PAGE \+ '#' \+ tok : base \+ '#' \+ kind \+ '=' \+ tok/);
+});
+
+test('the page gives util.js everything the d-scan card asks of it', () => {
+  const api = page();
+  const used = new Set([...read('app/util.js').matchAll(/\bapi\.([a-zA-Z]+)/g)].map((m) => m[1]));
+  // the other utility pages and the page menu only (not built on the D-scan page)
+  ['nav', 'onPage', 'fwAvailable', 'openFwMap'].forEach((k) => used.delete(k));
+  assert.deepStrictEqual([...used].filter((k) => api[k] == null), []);
+  assert.strictEqual(api.cards.length, 0, 'no other cards');
+  assert.strictEqual(api.canLocal(), true, 'a local list is offered in the full app');
+  assert.strictEqual(api.localBusy(), false);
+});
+
+test('the page picks the language as the full app does and writes times the same way', () => {
+  assert.strictEqual(page('ko-KR').lang(), 'ko');
+  assert.strictEqual(page('pt-BR').lang(), 'en', 'a language we do not have falls back to English');
+  const ms = Date.UTC(2026, 11, 20, 9, 5);
+  assert.strictEqual(page('ko-KR').when(ms), '12/20 18:05', 'Korean in KST');
+  assert.strictEqual(page('de-DE').when(ms), '12/20 09:05', 'others in EVE time');
+  assert.strictEqual(page('en-US').t('dp.lcGo'), 'Open this list there');
+  assert.strictEqual(page('ko-KR').t('linkCopy'), '링크 복사');
+});
+
+test('the page\'s own texts are in all seven languages', () => {
+  const T = require('../app/i18n.js');
+  ['dp.full', 'dp.lc', 'dp.lcGo'].forEach((k) => {
+    assert.strictEqual(T[k].length, 7, k);
+    assert.ok(T[k].every((s) => typeof s === 'string' && s.trim()), k);
+  });
+});
+
+test('util.js has the D-scan-only mode the page starts', () => {
+  assert.strictEqual(typeof util.initDscan, 'function');
+  const src = read('app/util.js');
+  assert.match(src, /function go\(p, leaf, code\) \{\n\s+if \(solo\) return;/, 'no other pages to open');
+});

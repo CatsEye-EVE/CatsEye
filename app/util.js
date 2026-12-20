@@ -187,8 +187,10 @@
   }
   // a Cat's Eye link anywhere in pasted text -> {kind: 'ds'|'lc', token}
   function findLink(text) {
-    var m = /#(ds|lc)=([zjb][A-Za-z0-9_-]{4,})/.exec(String(text || ''));
-    return m ? { kind: m[1], token: m[2] } : null;
+    var s = String(text || ''), m = /#(ds|lc)=([zjb][A-Za-z0-9_-]{4,})/.exec(s);
+    if (m) return { kind: m[1], token: m[2] };
+    m = /\/d\/#([zjb][A-Za-z0-9_-]{4,})/.exec(s);   // the D-scan page: catseye-eve.github.io/d/#<token>
+    return m ? { kind: 'ds', token: m[1] } : null;
   }
 
   // Short d-scan links (4.6.2; a player found them too long): 'b' + base64url of bytes, type ids instead of names.
@@ -542,22 +544,25 @@
         if (shared) payload.t = Math.round(shared.t / 1000);
       }
       if (payload) (payload.k === 'ds' ? Promise.resolve(packScan(payload)) : pack(payload)).then(function (tok) {
-        if (job === generation) linkMade(btn, $('dsLinkMsg'), api.shareBase() + '#' + payload.k + '=' + tok);
+        if (job === generation) linkMade(btn, $('dsLinkMsg'), api.linkFor ? api.linkFor(payload.k, tok) : api.shareBase() + '#' + payload.k + '=' + tok);
       });
     });
     $('dsOut').addEventListener('click', function (e) { var b = e.target.closest('[data-dsv]'); if (b) { api.save('dsView', b.dataset.dsv); renderScan(); } });
   }
 
-  function build() {
-    var el = $('util'), t = api.t;
-    el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
-      '<section class="util-page" data-page="dscan"><div class="card util-own"><h2 class="util-h" id="dsH"></h2><div class="ds-wrap"><div class="ds-inp">' +
+  function dscanCard() {
+    return '<div class="card util-own"><h2 class="util-h" id="dsH"></h2><div class="ds-wrap"><div class="ds-inp">' +
       '<textarea id="dsIn" aria-describedby="dsPrivacy dsStatus" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
       '<label class="check"><input id="dsAuto" type="checkbox"><span id="dsAutoLabel"></span></label>' +
       '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
       '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
-      '<div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div></div></section>' +
+      '<div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div></div>';
+  }
+  function build() {
+    var el = $('util'), t = api.t;
+    el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
+      '<section class="util-page" data-page="dscan">' + dscanCard() + '</section>' +
       '<section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
@@ -649,6 +654,7 @@
     }
   }
   function go(p, leaf, code) {
+    if (solo) return;   // the D-scan page has no other pages
     if (p==='intel') p='dscan'; // saved local-intel pages and older links
     var oldPage = page;
     page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : '';
@@ -689,10 +695,12 @@
   function setLang() {
     if (!built) return;
     var t = api.t;
-    navMarkup();
-    $('utilMenuToggle').textContent=t('util.menu');
-    $('utilSearch').setAttribute('aria-label',t('util.wikiSearch'));
-    if ($('utilWhBack')) $('utilWhBack').textContent='← '+t('util.whBack');
+    if (!solo) {
+      navMarkup();
+      $('utilMenuToggle').textContent=t('util.menu');
+      $('utilSearch').setAttribute('aria-label',t('util.wikiSearch'));
+      if ($('utilWhBack')) $('utilWhBack').textContent='← '+t('util.whBack');
+    }
     $('dsH').textContent = t('util.dscan');
     $('dsIn').placeholder = t('intel.input');
     $('dsAsScan').textContent = t('intel.scan');
@@ -707,6 +715,7 @@
     $('dsLink').textContent = t('linkCopy');
     $('dsLink').title = t('share.tip');
     renderScan();
+    if (solo) return;
     if (root.WCPI) root.WCPI.setLang();
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
@@ -718,6 +727,17 @@
   function init(opt) {
     api = opt;
     build();
+  }
+  // Only the d-scan card, for the D-scan page at catseye-eve.github.io/d/ (app/dscan-page.js). opt as for init(),
+  // with cards: []; runLocal hands a local list to the full app there.
+  var solo = false;
+  function initDscan(opt, el) {
+    api = opt; solo = true;
+    el.innerHTML = dscanCard();
+    bindIntel();
+    resetIntel();
+    built = true;
+    setLang();
   }
   // Opening either legacy link supersedes any pending paste or link decode.
   function openLink(kind, token) {
@@ -755,7 +775,7 @@
   function pageKey() { return page; }
 
   root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
-    pack: pack, unpack: unpack, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
+    initDscan: initDscan, pack: pack, unpack: unpack, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
 })(typeof window !== 'undefined' ? window : globalThis);

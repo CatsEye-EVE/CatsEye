@@ -1869,6 +1869,10 @@
     'ds.b.unk': ['거리 표시 없음', 'No distance shown', 'Без дальности', '距離表示なし', 'Ohne Entfernung', 'Sin distancia', 'Sans distance'],
     'ds.other': ['함선이 아닌 물체 {0}개', 'Other objects: {0}', 'Прочие объекты: {0}', '艦船以外の物体 {0}個', 'Andere Objekte: {0}', 'Otros objetos: {0}', 'Autres objets : {0}'],
     'ds.obj': ['물체 #{0}', 'Object #{0}', 'Объект #{0}', 'オブジェクト #{0}', 'Objekt #{0}', 'Objeto #{0}', 'Objet #{0}'],
+    // the D-scan page (catseye-eve.github.io/d/, app/dscan-page.js)
+    'dp.full': ['Cat\'s Eye 전체 열기', 'Open full Cat\'s Eye', 'Открыть полный Cat\'s Eye', 'Cat\'s Eye 本体を開く', 'Ganzes Cat\'s Eye öffnen', 'Abrir Cat\'s Eye completo', 'Ouvrir Cat\'s Eye complet'],
+    'dp.lc': ['로컬 조회는 Cat\'s Eye 전체 화면에서 합니다.', 'Local checks run in the full Cat\'s Eye.', 'Проверка локала работает в полном Cat\'s Eye.', 'ローカル照会は Cat\'s Eye 本体で行います。', 'Lokal wird im ganzen Cat\'s Eye geprüft.', 'La consulta del local se hace en Cat\'s Eye completo.', 'La vérification du local se fait dans Cat\'s Eye complet.'],
+    'dp.lcGo': ['이 목록을 거기서 열기', 'Open this list there', 'Открыть этот список там', 'このリストを本体で開く', 'Diese Liste dort öffnen', 'Abrir esta lista allí', 'Ouvrir cette liste là-bas'],
     'ds.fail': ['함선 자료를 불러오지 못했습니다. 잠시 후 다시 붙여 넣어 주세요.', 'Ship data could not be loaded. Paste again in a moment.', 'Не удалось загрузить данные кораблей. Вставьте снова чуть позже.', '艦船データを読み込めませんでした。少ししてからもう一度貼り付けてください。', 'Schiffsdaten nicht geladen. Gleich erneut einfügen.', 'No se pudieron cargar los datos de naves. Vuelve a pegar en un momento.', 'Données des vaisseaux non chargées. Recollez dans un instant.'],
     'ver.title': ['버전 {0} · 릴리스 보기', 'Version {0} · releases', 'Версия {0} · релизы', 'バージョン {0} · リリース一覧', 'Version {0} · Releases', 'Versión {0} · versiones publicadas', 'Version {0} · publications'],
     'ver.new': ['새 버전 {0}이 나왔습니다. 누르면 받는 곳으로 갑니다', 'Version {0} is out. Click to download', 'Вышла версия {0}. Нажмите, чтобы скачать', '新しいバージョン {0} が出ました。クリックでダウンロード', 'Version {0} ist da. Zum Herunterladen klicken', 'Ya está la versión {0}. Haz clic para descargarla', 'La version {0} est sortie. Cliquer pour la télécharger'],

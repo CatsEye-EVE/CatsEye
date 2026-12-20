@@ -719,3 +719,37 @@ Owner: Enso Mighty.
   - Copy link from an opened link gave the same link.
   - The real ESI POST `/universe/names` at 2026-11-19 was checked with curl (English names, CORS *).
 - Not checked: a real browser against live ESI (curl only), and old desktop apps opening a b link.
+
+### 2026-12-20 — Claude — D-scan page at catseye-eve.github.io/d/ (branches claude/amazing-carson-lyuoks in CatsEye and catseye-eve.github.io, not on main, held with the two entries above)
+- Owner: d-scan channels use links of about 10–15 characters. Is there a way? And a separate d-scan site under the Cat's Eye address, to bookmark, because people often need only that ("디스캔인포 채널만 별도로 캣츠아이 기본주소에 뒤에 따로 사이트를 따서 즐겨찾기로 운영하고싶기도 해 사람들이 저것만 필요로할때가 많아서").
+- Links of 10–15 characters need a server that stores each scan under a short key. The site is static, and the public MQTT brokers draw.js uses do not keep data reliably. The owner chose "no server, keep the current links" and the address catseye-eve.github.io/d/.
+- How it is split:
+  - The root site repo holds only a shell: d/index.html (CSP, /CatsEye/app/fonts.css, map.css, dscan-page.css, theme.js) and d/boot.js. boot.js loads net.js, intelmodel.js, util.js and dscan-page.js from /CatsEye/app/, fetched together and run in order. If any file fails, or util.js has no `initDscan` (a release before this one), it opens the full app with the same link (`#<token>` becomes `#ds=<token>`). The README says the same.
+  - Everything else is in this repo, so the page follows each release:
+    - app/dscan-page.js: header (mark, title, "Open full Cat's Eye", language menu), the card, the fan notice and the CCP legal line. It picks the language like map.html and loads app/i18n-<lang>.js, else app/i18n.js. It switches language without a reload and saves wcmap:lang. It has its own t/when/ago/num/copyLink/typeNames, as in map.js.
+    - app/dscan-page.css: the page scrolls, plus the header and footer styles.
+    - util.js `initDscan(api, el)`: only the d-scan card (`dscanCard()`, also used by `build()`). `go()` does nothing in this mode, and `setLang()` skips the menu and other pages.
+  - map.html does not load these files, so they are not on the desktop list.
+- Links:
+  - The D-scan page copies `catseye-eve.github.io/d/#<token>`, 9 characters shorter than `/CatsEye/#ds=`.
+  - The full app copies the same /d/ link only when its page address starts with https://catseye-eve.github.io/CatsEye/ (map.js `OFFICIAL_SITE`, `DS_PAGE`, api `linkFor`). The desktop app (webBase is the official site) copies them too. Forks, local servers and claude.ai previews keep `#ds=` links to their own page.
+  - `findLink` also finds `/d/#<token>` in pasted text. The page opens `#<token>`, `#ds=` and `#lc=`, and listens for hash changes.
+  - Local lists: the page has no pilot lookup. `runLocal` shows "Local checks run in the full Cat's Eye." (dp.lc) and a button (dp.lcGo) to `/CatsEye/#lc=<token>`. Copy link for a local list gives that full-app link too.
+- New text: dp.full, dp.lc, dp.lcGo (7 languages). The page keeps English copies for the minutes a cached i18n file can be older than the script. Each of the 7 guides got a step after Copy link pointing to the page.
+- Weight, measured in Chromium on a site copy (split text, minified scripts), gzip:
+  - First visit to /d/: 354 KB, of which 171 KB is fonts. The fonts are the same files as the full app's, so the browser cache shares them.
+  - The full app opened at the d-scan tab: 1683 KB.
+  - Reading a scan adds data/ships.js (15 KB).
+- Tests: new tests/dscan-page.test.js (7): /d/ links found in text, page links (ds to itself, lc to the full app), map.js linkFor only for the official site, every api field util.js uses is there, language and time zone like the full app, the new text in 7 languages, `initDscan` and solo `go`. Full suite 548/548.
+- Checked in Chromium on a copy of the site built like pages.yml (split_i18n, minify), served at the real addresses through Playwright routes, with ESI mocked and no page errors:
+  - First visit in English: English title and header, only i18n-en.js loaded, focus in the box.
+  - Paste, Analyze, Copy link gave `https://catseye-eve.github.io/d/#b…`, 76 characters for 6 ships and 2 objects, with no ESI call.
+  - Opening that link: "Shared result", one ESI call for the 2 objects, English object names, the box left empty. Copying again gave the same link.
+  - The owner's 4.6.1 link as /d/#ds=… opened with 38 ships. Pasting a /d/ link into the box opened it.
+  - A local list offered the full-app link; clicking it opened the list in the full app.
+  - Switching to Korean loaded i18n-ko.js, changed the page without a reload, saved wcmap:lang, and was still Korean after a reload.
+  - The full app at the official address copied the same /d/ link and still opens `#ds=` links.
+  - Fallbacks: with app/dscan-page.js missing, /d/#token went to /CatsEye/#ds=token and showed the scan. With a util.js lacking initDscan, /d/ went to /CatsEye/. A first-time visitor then gets the existing about.html welcome.
+  - iPhone 13 (Korean): no sideways scroll. Screenshots at 1366 and on the phone looked right.
+- Not checked: the real site (needs both deploys), live ESI from the page, Electron.
+- Deploy order when released: merge the root repo's d/ to its main first (it falls back to the full app until the CatsEye release is live), then the CatsEye release. In the other order, links copied from the new full app would point to a /d/ page that does not exist yet. Both main merges need the owner's go-ahead.
