@@ -70,9 +70,20 @@
       var v = k.victim || {};
       if (v.character_id) put(v.character_id, { k: k.killmail_id, t: t, s: s, ship: v.ship_type_id, corp: v.corporation_id, ally: v.alliance_id, loss: true, n: 1, na: n });
     });
+    // opts.lossOnly: loss pages read only for the died-together sign. The victim's row is kept but marked (so), and it
+    // counts neither as a shared killmail nor in the coupling: an alt is never on its main's own loss, so these
+    // losses would only dilute the coupling of the few characters whose loss pages were read.
+    ((opts && opts.lossOnly) || []).forEach(function (k) {
+      var v = (k && k.victim) || {};
+      if (!k || !k.killmail_id || !k.killmail_time || !v.character_id || seen.has(k.killmail_id) || (k.zkb && k.zkb.npc)) return;
+      seen.add(k.killmail_id);
+      if (!on.has(v.character_id)) on.set(v.character_id, []);
+      on.get(v.character_id).push({ k: k.killmail_id, t: Date.parse(k.killmail_time) / 1000, s: k.solar_system_id, ship: v.ship_type_id, corp: v.corporation_id,
+        ally: v.alliance_id, loss: true, n: 1, na: (k.attackers || []).filter(function (a) { return a.character_id; }).length, so: true });
+    });
     // candidate pairs: together on MIN_SHARED+ killmails that are not big fleet fights
     var byKm = new Map();
-    on.forEach(function (rows, c) { rows.forEach(function (r) { if (r.n <= BIG_FLEET || r.loss) { if (!byKm.has(r.k)) byKm.set(r.k, []); byKm.get(r.k).push([c, r]); } }); });
+    on.forEach(function (rows, c) { rows.forEach(function (r) { if (!r.so && (r.n <= BIG_FLEET || r.loss)) { if (!byKm.has(r.k)) byKm.set(r.k, []); byKm.get(r.k).push([c, r]); } }); });
     var pairs = new Map();
     byKm.forEach(function (members, km) {
       if (members.length < 2) return;
@@ -98,9 +109,9 @@
       if (p.km.length < MIN_SHARED) return;
       var A = on.get(p.a), B = on.get(p.b);
       // coupling only over the time both characters play: a new alt of an old main is on most of the main's kills since
-      var span = function (rows) { return rows.reduce(function (m, r) { return [Math.min(m[0], r.t), Math.max(m[1], r.t)]; }, [Infinity, -Infinity]); };
+      var span = function (rows) { return rows.reduce(function (m, r) { return r.so ? m : [Math.min(m[0], r.t), Math.max(m[1], r.t)]; }, [Infinity, -Infinity]); };
       var sa0 = span(A), sb0 = span(B), from = Math.max(sa0[0], sb0[0]) - 3600, to = Math.min(sa0[1], sb0[1]) + 3600;
-      var small = function (rows) { return new Set(rows.filter(function (r) { return (r.n <= BIG_FLEET || r.loss) && r.t >= from && r.t <= to; }).map(function (r) { return r.k; })); };
+      var small = function (rows) { return new Set(rows.filter(function (r) { return !r.so && (r.n <= BIG_FLEET || r.loss) && r.t >= from && r.t <= to; }).map(function (r) { return r.k; })); };
       var sa = small(A), sb = small(B), nab = Math.max(1, p.km.filter(function (k) { return sa.has(k) || sb.has(k); }).length);
       var pba = Math.min(1, nab / Math.max(1, sa.size)), pab = Math.min(1, nab / Math.max(1, sb.size));
       var split = 0, lossSync = 0, splitKm = [], syncKm = [], syncDays = new Set();
@@ -236,7 +247,7 @@
   function playersIn(rep, kind, id) {
     var field = kind === 'alliance' ? 'ally' : 'corp';
     return rep.players.filter(function (p) {
-      var rows = [].concat.apply([], p.chars.map(function (c) { return rep.on.get(c) || []; }));
+      var rows = [].concat.apply([], p.chars.map(function (c) { return (rep.on.get(c) || []).filter(function (r) { return !r.so; }); }));
       return rows.length && rows.filter(function (r) { return r[field] === id; }).length / rows.length >= 0.5;
     });
   }

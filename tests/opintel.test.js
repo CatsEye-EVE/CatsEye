@@ -192,7 +192,7 @@ test('wired into the d-scan & local intel card of the full app only, and shipped
   assert.match(read('.github/workflows/pages.yml'), /'app\/opintel\.js'[,)]/, 'lazy content tag on the web');
 });
 
-test('multibox and fight roles: co-attackers\' pages, high groups only, roles from the pilot\'s own kills, coalition in the header', async () => {
+test('multibox and fight roles: co-attackers\' pages and loss pages, high groups only, roles from the pilot\'s own kills, coalition in the header', async () => {
   const ctx = { console };
   ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
@@ -210,15 +210,27 @@ test('multibox and fight roles: co-attackers\' pages, high groups only, roles fr
     [{ character_id: 7, corporation_id: 70, ship_type_id: 11393 }], { solar_system_id: 30000300 }));
   const r = OI.analyze('character', A, STATS, list, NOW, ships, 0);
   const asked = [];
-  const c = { zk: (u) => { asked.push(u); return Promise.resolve(list); } };
-  const all = await OI.companions(c, r, list);
-  assert.ok(asked.length >= 1 && asked.length <= 4 && asked.every((u) => /\/api\/characterID\/\d+\/$/.test(u)), 'at most 4 companion pages');
-  assert.strictEqual(all.length, list.length * (asked.length + 1));
-  OI.estimate(MB, r, all, list, { group: ships.group, names: {} });
+  const c = { zk: (u) => {
+    asked.push(u);
+    const m = /\/api\/losses\/characterID\/(\d+)\/$/.exec(u);
+    return Promise.resolve(m ? list.filter((k) => k.victim.character_id === +m[1]) : list);
+  } };
+  const got = await OI.companions(c, r, list);
+  const comp = asked.filter((u) => /\/api\/characterID\/\d+\/$/.test(u)), loss = asked.filter((u) => /\/api\/losses\/characterID\/\d+\/$/.test(u));
+  assert.ok(comp.length >= 1 && comp.length <= 4, 'at most 4 companion pages');
+  assert.strictEqual(loss.length, 2, 'the loss pages of the pilot and of the first companion');
+  assert.ok(loss[0].endsWith('/characterID/' + A + '/') && comp[0].replace('/api/', '/api/losses/') === loss[1]);
+  assert.strictEqual(comp.length + loss.length, asked.length);
+  assert.strictEqual(got.all.length, list.length * (comp.length + 1));
+  assert.strictEqual(got.losses.length, 14, '7 losses each');
+  const all = got.all;
+  OI.estimate(MB, r, all, list, { group: ships.group, names: {}, lossOnly: got.losses });
+  assert.strictEqual(r.mbx.pages, asked.length);
   assert.ok(r.mbx.player, 'a high group');
   assert.deepStrictEqual(j(r.mbx.player.chars).sort(), [A, B, C2].sort());
   assert.ok(r.mbx.player.proofKm > 0 && r.mbx.player.proven === 3);
   assert.deepStrictEqual(j(r.fight.roles.map((x) => x.role)), ['cyno'], 'a fitted cyno on a loss');
+  assert.strictEqual(r.fight.losses, 7, 'the pilot\'s loss page counted once with the kills page');
   const t = (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : '');
   const cx = { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '', coalOf: (id) => id === 100 ? { key: 'imperium', name: 'Imperium', color: '#e3b341' } : null };
   const html = OI.render(r, cx);

@@ -253,8 +253,8 @@
       if ((!st || !st.info) && !(Array.isArray(kms) && kms.length)) throw new Error(c.t('opi.noData'));
       var r = analyze(target.kind, target.id, st, kms, Date.now(), ships, c.tzOff ? c.tzOff() : 0);
       if (!r.name) r.name = target.name || String(target.id);
-      return companions(c, r, kms).then(function (all) {
-        var M = root.WCMbx, opts = { group: function (ty) { return (ships && ships.group(ty)) || 0; } };
+      return companions(c, r, kms).then(function (got) {
+        var all = got.all, M = root.WCMbx, opts = { group: function (ty) { return (ships && ships.group(ty)) || 0; } };
         var ids = wanted(r, function (ty) { return !!ships.rows[ty]; });
         var pc = M ? M.pairChars(all, opts) : [], seen = {};
         ids = ids.concat(pc).filter(function (x) { return !seen[x] && (seen[x] = 1); }).slice(0, 1000);
@@ -262,22 +262,29 @@
           (Array.isArray(list) ? list : []).forEach(function (x) { r.names[x.id] = x.name; });
         }, function () { /* names are optional */ }) : Promise.resolve();
         return named.then(function () {
-          if (M) { opts.names = r.names; estimate(M, r, all, kms, opts); }
+          if (M) { opts.names = r.names; opts.lossOnly = got.losses; estimate(M, r, all, kms, opts); }
           return r;
         });
       });
     });
   }
   // The multibox estimate needs each candidate's own killmails too (is the pilot on most of theirs, both ways), so a
-  // pilot's analysis reads the pages of up to MBX_PAGES frequent companions through the same zKillboard queue.
-  var MBX_PAGES = 4, MBX_MIN = 3;
+  // pilot's analysis reads the pages of up to MBX_PAGES frequent companions through the same zKillboard queue, and the
+  // loss pages of the pilot and the first MBX_LOSS of them: two characters dying together on many days is the sign
+  // of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
+  var MBX_PAGES = 4, MBX_MIN = 3, MBX_LOSS = 1;
   function companions(c, r, kms) {
-    if (r.kind !== 'character' || !root.WCMbx) return Promise.resolve(kms || []);
+    var mine = Array.isArray(kms) ? kms : [];
+    if (r.kind !== 'character' || !root.WCMbx) return Promise.resolve({ all: mine, losses: [] });
     var ids = r.withC.filter(function (x) { return x[1] >= MBX_MIN; }).slice(0, MBX_PAGES).map(function (x) { return x[0]; });
-    r.mbxPages = ids.length;
-    return Promise.all(ids.map(function (id) {
-      return Promise.resolve(c.zk(ZK + '/api/characterID/' + id + '/')).then(function (list) { return Array.isArray(list) ? list : []; }, function () { return []; });
-    })).then(function (lists) { return [].concat.apply(Array.isArray(kms) ? kms : [], lists); });
+    var lossOf = [r.id].concat(ids.slice(0, MBX_LOSS));
+    var page = function (u) { return Promise.resolve(c.zk(u)).then(function (list) { return Array.isArray(list) ? list : []; }, function () { return []; }); };
+    r.mbxPages = ids.length + lossOf.length;
+    return Promise.all(ids.map(function (id) { return page(ZK + '/api/characterID/' + id + '/'); })
+      .concat(lossOf.map(function (id) { return page(ZK + '/api/losses/characterID/' + id + '/'); })))
+      .then(function (lists) {
+        return { all: [].concat.apply(mine.slice(), lists.slice(0, ids.length)), losses: [].concat.apply([], lists.slice(ids.length)) };
+      });
   }
   // Only "high" groups are shown (owner's choice): two pilots who always fly together look like one at "med".
   function estimate(M, r, all, kms, opts) {
@@ -288,7 +295,8 @@
     if (r.kind === 'character') {
       var mine = M.playerOf(rep, r.id);
       r.mbx.player = mine && mine.confidence === 'high' ? pack(mine) : null;
-      r.fight = M.roles(kms, r.id, opts);
+      var lost = (opts.lossOnly || []).filter(function (k) { return k && k.victim && k.victim.character_id === r.id; });
+      r.fight = M.roles((kms || []).concat(lost), r.id, opts);
     } else {
       var inside = M.playersIn(rep, r.kind, r.id).filter(function (p) { return p.confidence === 'high'; });
       r.mbx.total = inside.length;

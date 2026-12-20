@@ -91,6 +91,35 @@ test('a set made together (ids next to each other, one name pattern) becomes one
   assert.deepStrictEqual(j(M.playersIn(rep, 'corporation', 500).map((p) => p.chars.length)), [g.chars.length], 'the group sits inside its corporation');
 });
 
+test('loss pages only feed the died-together sign: two old characters who die together on 7 days link, coupling unchanged', () => {
+  // made-up old ids far apart, different corporations and names: nothing says "made together"
+  const X = 91000001, Y = 95000003, kms = [], lossOnly = [], t0 = Date.parse('2026-11-01T18:00:00Z');
+  let id = 1;
+  const att = (c, corp) => ({ character_id: c, corporation_id: corp, ship_type_id: 11393, weapon_type_id: 3001, damage_done: 1000 });
+  const km = (list, time, sys, attackers, victim) => list.push({ killmail_id: id++, killmail_time: new Date(time).toISOString(), solar_system_id: sys, attackers,
+    victim: victim || { character_id: 8000 + id, corporation_id: 9, ship_type_id: 587 } });
+  for (let d = 0; d < 5; d++) km(kms, t0 + d * 864e5, 30000100 + d, [att(X, 11), att(Y, 12), att(7000 + d, 70)]);   // together on 5 kills
+  for (let d = 0; d < 10; d++) {   // and each often out alone, so neither is on most of the other's kills
+    km(kms, t0 + d * 864e5 + 7200e3, 30000200 + d, [att(X, 11), att(7100 + d, 71)]);
+    km(kms, t0 + d * 864e5 + 10800e3, 30000300 + d, [att(Y, 12), att(7200 + d, 72)]);
+  }
+  for (let d = 0; d < 7; d++) for (const c of [X, Y]) {   // both die in one small fight on 7 days: only on their loss pages
+    km(lossOnly, t0 + d * 864e5 + 14400e3 + (c === Y ? 40e3 : 0), 30000400 + d, [att(7300 + d, 73), att(7400 + d, 74)],
+      { character_id: c, corporation_id: c === X ? 11 : 12, ship_type_id: 11393 });
+  }
+  const pair = (rep) => rep.pairs.find((p) => p.a === X && p.b === Y);
+  const without = M.report(kms, {}), withLoss = M.report(kms, { lossOnly });
+  assert.ok(!M.playerOf(without, X) || M.playerOf(without, X).confidence === 'low', 'one page of kills alone: not linked');
+  const mine = M.playerOf(withLoss, X);
+  assert.ok(mine && mine.confidence === 'high' && mine.why.diedTogether, 'linked by dying together');
+  assert.deepStrictEqual(j(mine.chars).sort(), [X, Y].sort());
+  assert.strictEqual(pair(withLoss).syncDays, 7);
+  assert.deepStrictEqual(j(pair(withLoss).together), j(pair(without).together), 'loss pages do not change the coupling');
+  assert.strictEqual(pair(withLoss).shared, pair(without).shared);
+  assert.strictEqual(withLoss.killmails, without.killmails, 'loss-page killmails are not counted as shared fights');
+  assert.strictEqual(mine.clients.seenTogetherMax, 2);
+});
+
 test('fight roles: a fitted cyno on a loss is a fact; drops and tackle are estimates with killmail ids', () => {
   const G = { 22852: 898, 23757: 547, 11963: 833, 12034: 834, 587: 25, 11176: 831, 621: 26 };
   const group = (t) => G[t] || 0, ME = 7001, kms = [];
