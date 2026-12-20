@@ -816,7 +816,7 @@ Owner: Enso Mighty.
   - Fleet make-up: median and maximum attackers, hull classes, the most-seen hulls as the likely doctrine.
   - Recent activity: last 7 days, 6 months of kills/losses, the latest 8 killmails, top systems.
   - Known about them: an empty hook (`c.notable(kind, id)`, tags fc/streamer/youtuber/at) for a curated list later.
-- Gate: WCSSO.current() must be a character. Once per EVE (UTC) day per character, kept in localStorage `wcmap:opiUsed`. A failed or no-data run does not count. Today's report is kept in `wcmap:opiLast` and shown again for free. This is a soft, client-side limit; a promotion needs a server to enforce it. The login button shows only where WCSSO.available().
+- Gate: WCSSO.current() must be a character. Once per character between two downtimes (11:00 EVE time = 20:00 KST), no exceptions, admin included (owner: "응 무조건 1회로 하고 DT 기준으로"; commit "Reset the daily opponent analysis at downtime"). Kept in localStorage `wcmap:opiUsed`. A failed or no-data run does not count. Today's report is kept in `wcmap:opiLast` and shown again for free. This is a soft, client-side limit; a promotion needs a server to enforce it. The login button shows only where WCSSO.available().
 - Files:
   - app/opintel.js (new, loaded lazily by map.js when Utilities builds).
   - app/map.js: the opi api, opiCtx, a button per local intel group.
@@ -834,7 +834,19 @@ Owner: Enso Mighty.
   - Screenshots are in the session scratchpad only.
 - Facts checked on the way: "Goryn Clade" is a corporation [GORYN] (98567606, 75 members), not an alliance. A web search found nothing on it and the Alliance Tournament. AT matches run on the tournament server, so zKillboard has no AT data.
 - Next steps (owner decisions):
-  - Wording and tiers of the grade. Whether the admin is exempt from the daily limit.
+  - Wording and tiers of the grade. (Daily limit decided: no exceptions, reset at downtime.)
   - A curated list (FC, YouTuber/streamer, AT rosters) with sources. Possibly GitHub Actions collecting zKillboard data on a schedule, within zKillboard's rate limits.
   - A server for real limits if the promotion needs it.
   - Release only after the owner says so: a minor step (4.8.0) with 7-language notes.
+
+### 2026-12-20 — Claude — Notable-pilot research, first pass (branch claude/amazing-carson-lyuoks only)
+- Owner: "응 무조건 1회로 하고 DT 기준으로 EVE 시간 11시인가? / 커뮤니티를 읽고 학습하고, 트위치나 유튜브 검색을통해 유저이름들 수집하고, 대충하자는게아냐 며칠에 걸쳐 아주 상세하게 수집해서 FC가 누구고 이런것까지 다 완전 빅데이터를 쌓고 분석해서 적층시키는거야 뭐 당장 배포 이런게 중요한게아냐지금". Release is not the goal now; collect carefully over several days.
+- Where: the private repository CatsEye-EVE/catseye-research, folder notable/ (README.md = sources, rules, data shapes; PLAN.md = progress and next batches), pushed to its main branch. It was first pushed here under research/notable; at the owner's request ("Move to private repo") it was moved, and this branch's commit was rewritten so the data is no longer in its history. The app does not load it; publishing a trimmed list for the app needs the owner's go-ahead.
+- Rules: public sources only; keep only what a pilot published about their EVE play (character, corp/alliance, channel handles, killmail facts); never real names, faces, ages, places or other contacts; every entry has a source; opt-outs go to data/optout.json.
+- Layers (tools/*.js, data/*.json):
+  - A monitor.js: Monitor (FC-only flag cruiser) pilots from zKillboard month pages. 12 months (2025-12 to 2026-11), 779 pilots, 193 on 10+ days.
+  - B twitch.js: Playwright samples of the live Twitch EVE category plus About pages, names checked with ESI; About text is not stored. 1 sample (14 channels) so far.
+  - C forums.js: first-person claims on forums.eveonline.com (posts are signed by the character): 175 pilots, fc 76, csm 67, streamer 27, youtuber 27. Kept clause is scrubbed of links and contact handles.
+  - D at.js: AT XVIII–XXII results typed in from the official wrap-up posts, resolved to 70 alliances. Rosters are not public, so this tags alliances only.
+  - merge.js: data/notable.json, 932 characters with tags and confidence (fc high/med/low by Monitor days), 70 alliances.
+- Next: Twitch samples at other hours over several days, YouTube channels, more forum phrases and languages, older Monitor months, small-gang strength (layer E), then hook notable.json into the analysis's "known" section. Proxy note: Node fetch needs NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt in the cloud session.
