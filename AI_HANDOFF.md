@@ -694,3 +694,28 @@ Owner: Enso Mighty.
 - Not checked: touch dragging on a real tablet, and Electron. The grip uses the same pointer code as the tool panel's grip.
 - Branch CI, tests run 50574805564 on f775b4a: unit, desktop ubuntu and desktop windows all passed.
 - No version bump or patch notes yet. This waits for the weekly release, or ships sooner if the owner decides. For the release, add a 7-language data/patches.json entry (patch step, 4.6.2) and credit the bug report in the text without the player's name.
+
+### 2026-12-20 — Claude — Short d-scan links (branch claude/amazing-carson-lyuoks, not on main, held with the map panel fix)
+- Owner (mobile): a copied d-scan link was too long ("디스캔인포 링크복사하니까 이렇게 너무길게나오는데,, 이거줄일방법필요할듯"). The example was 378 characters: 13 ship entries and 4 objects. The token was deflated JSON (251 bytes), with object names in the sender's language (Korean takes 3 bytes a character). Deflate saves little on such a small body, and base64 adds a third.
+- Options offered with measured lengths (that scan / a 45-entry fleet scan): now 378/685; names kept, compact bytes 265/477; objects as type ids 125/255. The site is static and has no server of ours, so a short-link service was not an option (it would also put scans on a server).
+- Owner chose type ids with names from ESI. Then checked: at ESI_DATE 2026-11-19, `/universe/types/{id}` is gone (it still answers at 2025-12-16). `/universe/names` answers in English whatever Accept-Language says (tried ko, ko-KR, de, ja). The owner was told this corrected the earlier "each reader's language", and chose English names for non-ship objects. Ships keep their 7-language names from data/ships.js. Links carry only ids, so a built-in name table added later would localize links already made.
+- Format (app/util.js `packScan` / `unpackScan`), token `b` + base64url:
+  - Byte 1 (format version), then minutes since 2025-01-01 UTC.
+  - Ships: count, then [type id step, count·8 + band], sorted by type and band.
+  - Objects: count, then [type id step, count, on grid], sorted.
+  - Named objects: count, then [UTF-8 length, name, count, on grid]. These are only for rows without a type id, which happens when an older link is copied again.
+  - Varints are unsigned base 128, at most 5 bytes. Lists of more than 5000 are refused, and so are names over 240 bytes, short reads and other versions.
+  - `unpack` and `findLink` accept b, z and j, so old links still open. Local-list links (#lc=) are unchanged.
+- Sender: `scanPayload` (v 2) keys objects by type id when the row has one. Copy link uses `packScan` for d-scans.
+- Receiver: rows from a b link name objects "물체 #id" (new key ds.obj, 7 languages). Once ships.js is in, `nameObjects` sends one POST `/universe/names` (map.js `typeNames` → esiPost) with the unknown non-ship ids, only when `api.canLocal()`. Names are kept for the session, the shared rows take them, and the scan is drawn again. Offline, or when ESI fails, the numbers stay.
+- Privacy text: intel.privacy (7 languages) now adds that opening a shared link fetches object names from ESI in English. Guide line 78 (Copy link, d-scan) says the same in all 7 guides.
+- Old apps: an app older than this change shows "could not open the link" for a b link. 4.6.x desktop apps get the new page as a web pack. Say so in the patch notes.
+- Tests: new tests/short-scan-link.test.js (10): the owner's real 4.6.1 link still opens (38 ships, 12 objects), the same scan as a b link is ≤130 characters with the site address and reads back the same, time kept to the minute, an old link copied again keeps its names, payload keys, rows from a b link, junk refused (cut short, wrong version, 6000 entries, an endless varint), Copy link wiring, ESI wiring, privacy text and guides. Full suite 541/541. bump_version --check and shell-sum match.
+- Checked in Chromium with ESI mocked by Playwright, on map.html and on the minified desktop page (prepare-web.js), with no page errors:
+  - Pasting 9 rows and pressing Copy link gave a 44-character token (78 characters on the local server, about 86 on the site).
+  - Opening it showed the same 5 ships in Korean. One ESI call went out for 1529, 29624 and 33474, and Mobile Depot, Stargate (Amarr System) and Caldari Administrative Station appeared.
+  - With ESI failing, the objects showed as 물체 #33474 and so on.
+  - The owner's old link showed its 38 ships and Korean object names, with no ESI call.
+  - Copy link from an opened link gave the same link.
+  - The real ESI POST `/universe/names` at 2026-11-19 was checked with curl (English names, CORS *).
+- Not checked: a real browser against live ESI (curl only), and old desktop apps opening a b link.

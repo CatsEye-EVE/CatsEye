@@ -173,20 +173,79 @@
   function unpack(tok) {
     tok = String(tok || '');
     return new Promise(function (ok) {
-      if (tok.length > TOKEN_MAX || !/^[zj][A-Za-z0-9_-]+$/.test(tok)) throw new Error('token');
+      if (tok.length > TOKEN_MAX || !/^[zjb][A-Za-z0-9_-]+$/.test(tok)) throw new Error('token');
       var bytes = unb64u(tok.slice(1));
+      if (tok[0] === 'b') { ok(unpackScan(bytes)); return; }
       if (tok[0] === 'j') { ok(bytes); return; }
       if (!root.DecompressionStream || !root.Response) throw new Error('zip');
       ok(pipe(bytes, new root.DecompressionStream('deflate-raw')));
     }).then(function (b) {
+      if (!(b instanceof Uint8Array)) return b;   // a 'b' link, already read
       if (b.length > JSON_MAX) throw new Error('size');
       return JSON.parse(new TextDecoder().decode(b));
     });
   }
   // a Cat's Eye link anywhere in pasted text -> {kind: 'ds'|'lc', token}
   function findLink(text) {
-    var m = /#(ds|lc)=([zj][A-Za-z0-9_-]{4,})/.exec(String(text || ''));
+    var m = /#(ds|lc)=([zjb][A-Za-z0-9_-]{4,})/.exec(String(text || ''));
     return m ? { kind: m[1], token: m[2] } : null;
+  }
+
+  // Short d-scan links (4.6.2; a player found them too long): 'b' + base64url of bytes, type ids instead of names.
+  //   1, minutes since 2025-01-01 UTC,
+  //   ships:   n, then [type id step from the one before, count * 8 + band] sorted by type and band,
+  //   objects: n, then [type id step, count, on grid] sorted by type (names come from ESI when the link opens),
+  //   named:   n, then [UTF-8 length, name, count, on grid] for objects without a type id (from an older link).
+  // Numbers are unsigned base-128 varints. The 'z' / 'j' JSON links from before still open.
+  var BIN_V = 1, BIN_EPOCH = 1735689600, BIN_MAX = 5000;
+  function putNum(out, n) {
+    n = Math.max(0, Math.floor(+n || 0));
+    while (n >= 128) { out.push(n % 128 + 128); n = Math.floor(n / 128); }
+    out.push(n);
+  }
+  function packScan(p) {
+    var out = [BIN_V], last = 0;
+    putNum(out, Math.round(((+p.t || 0) - BIN_EPOCH) / 60));
+    var s = (p.s || []).slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    putNum(out, s.length);
+    s.forEach(function (x) { putNum(out, x[0] - last); last = x[0]; putNum(out, x[2] * 8 + x[1]); });
+    var ids = (p.o || []).filter(function (x) { return typeof x[0] === 'number'; }).sort(function (a, b) { return a[0] - b[0]; });
+    var named = (p.o || []).filter(function (x) { return typeof x[0] !== 'number'; });
+    putNum(out, ids.length); last = 0;
+    ids.forEach(function (x) { putNum(out, x[0] - last); last = x[0]; putNum(out, x[1]); putNum(out, x[2]); });
+    putNum(out, named.length);
+    named.forEach(function (x) {
+      var u = new TextEncoder().encode(String(x[0]).slice(0, 60));
+      putNum(out, u.length); for (var i = 0; i < u.length; i++) out.push(u[i]);
+      putNum(out, x[1]); putNum(out, x[2]);
+    });
+    return 'b' + b64u(new Uint8Array(out));
+  }
+  // -> the same shape as a JSON link, with objects as [type id, count, on grid] or [name, count, on grid]; throws on junk
+  function unpackScan(bytes) {
+    var k = 0;
+    var num = function () {
+      var n = 0, f = 1;
+      for (var i = 0; i < 5; i++) {
+        if (k >= bytes.length) throw new Error('short');
+        var c = bytes[k++];
+        n += (c % 128) * f; f *= 128;
+        if (c < 128) return n;
+      }
+      throw new Error('number');
+    };
+    var list = function () { var n = num(); if (n > BIN_MAX) throw new Error('size'); return n; };
+    if (bytes[k++] !== BIN_V) throw new Error('version');
+    var p = { k: 'ds', v: 2, t: BIN_EPOCH + num() * 60, s: [], o: [] }, i, n, last = 0;
+    for (i = 0, n = list(); i < n; i++) { last += num(); var cb = num(); p.s.push([last, cb % 8, Math.floor(cb / 8)]); }
+    for (i = 0, n = list(), last = 0; i < n; i++) { last += num(); p.o.push([last, num(), num()]); }
+    for (i = 0, n = list(); i < n; i++) {
+      var len = num();
+      if (len > 240 || k + len > bytes.length) throw new Error('name');
+      var name = new TextDecoder().decode(bytes.subarray(k, k + len)); k += len;
+      p.o.push([name, num(), num()]);
+    }
+    return p;
   }
   // d-scan rows -> what a link carries: ships as [type id, distance band, count], other objects as [name, count, on grid]
   var BAND_KM = { near: 100, grid: 5000, au1: 1000000, au5: 2 * AU_KM, far: 10 * AU_KM, unk: null };
@@ -194,10 +253,11 @@
     var s = {}, o = {};
     rows.forEach(function (x) {
       if (shipOf(x.type)) { var k = x.type + ':' + BANDS.indexOf(bandOf(x.km)); s[k] = (s[k] || 0) + 1; return; }
-      var name = String(x.typeName || x.name || '?').slice(0, 60), b = o[name] || (o[name] = [name, 0, 0]);
+      var key = x.type > 0 && x.type < 2147483648 ? x.type : String(x.typeName || x.name || '?').slice(0, 60);
+      var b = o['k' + key] || (o['k' + key] = [key, 0, 0]);
       b[1]++; if (x.km != null && x.km <= GRID_KM) b[2]++;
     });
-    return { k: 'ds', v: 1, t: Math.round(Date.now() / 1000),
+    return { k: 'ds', v: 2, t: Math.round(Date.now() / 1000),
       s: Object.keys(s).map(function (k) { var p = k.split(':'); return [+p[0], +p[1], s[k]]; }),
       o: Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 60) };
   }
@@ -210,10 +270,28 @@
       for (var i = 0; i < Math.min(+x[2] || 0, ROWS_MAX) && rows.length < ROWS_MAX; i++) rows.push({ type: +x[0], name: '', typeName: '', km: BAND_KM[BANDS[x[1]]] });
     });
     (Array.isArray(p.o) ? p.o : []).forEach(function (x) {
-      if (!Array.isArray(x) || typeof x[0] !== 'string') return;
-      for (var i = 0; i < Math.min(+x[1] || 0, ROWS_MAX) && rows.length < ROWS_MAX; i++) rows.push({ type: 0, name: x[0], typeName: x[0].slice(0, 60), km: i < (+x[2] || 0) ? 100 : null });
+      if (!Array.isArray(x)) return;
+      var id = typeof x[0] === 'number' && x[0] > 0 && x[0] < 2147483648 ? Math.floor(x[0]) : 0;
+      if (!id && typeof x[0] !== 'string') return;
+      var label = id ? objLabel(id) : x[0].slice(0, 60);
+      for (var i = 0; i < Math.min(+x[1] || 0, ROWS_MAX) && rows.length < ROWS_MAX; i++) rows.push({ type: id, name: id ? '' : x[0], typeName: label, km: i < (+x[2] || 0) ? 100 : null });
     });
     return rows;
+  }
+  // Names of the objects in a short link: ESI's /universe/names, which answers in English only (the localized
+  // /universe/types route is gone at ESI_DATE). Kept for the session; until then "Object #id".
+  var objNames = {};
+  function objLabel(id) { return objNames[id] || (api ? api.t('ds.obj', id) : '#' + id); }
+  function nameObjects(rows, job) {
+    var ids = [];
+    rows.forEach(function (x) { if (x.type > 0 && !x.name && !objNames[x.type] && ids.indexOf(x.type) < 0 && !shipOf(x.type)) ids.push(x.type); });
+    if (!ids.length || !api.typeNames || !api.canLocal()) return;
+    api.typeNames(ids.slice(0, 1000)).then(function (got) {
+      Object.keys(got || {}).forEach(function (k) { if (typeof got[k] === 'string' && got[k]) objNames[k] = got[k].slice(0, 60); });
+      if (job !== generation || !shared) return;
+      shared.rows.forEach(function (x) { if (x.type > 0 && !x.name && objNames[x.type]) x.typeName = objNames[x.type]; });
+      renderScan();
+    }, function () { /* offline or ESI down: the objects keep their numbers */ });
   }
 
   // rows + ship table {type id: [group id, names...]} -> summary
@@ -463,7 +541,7 @@
         payload = scanPayload(rows, shipOf);
         if (shared) payload.t = Math.round(shared.t / 1000);
       }
-      if (payload) pack(payload).then(function (tok) {
+      if (payload) (payload.k === 'ds' ? Promise.resolve(packScan(payload)) : pack(payload)).then(function (tok) {
         if (job === generation) linkMade(btn, $('dsLinkMsg'), api.shareBase() + '#' + payload.k + '=' + tok);
       });
     });
@@ -657,6 +735,7 @@
         active = 'ds'; shared = { rows: rows, t: from };
         status('intel.scan');
         renderScan();
+        loadShips().then(function () { if (job === generation) nameObjects(rows, job); }, function () {});
       } else {
         if (p.k !== 'lc' || !Array.isArray(p.n) || !p.n.length || p.n.length > 2000 ||
             !p.n.every(function (n) { return typeof n === 'string' && legacyName(n); })) throw new Error('names');
@@ -676,7 +755,7 @@
   function pageKey() { return page; }
 
   root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
-    pack: pack, unpack: unpack, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
+    pack: pack, unpack: unpack, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
 })(typeof window !== 'undefined' ? window : globalThis);

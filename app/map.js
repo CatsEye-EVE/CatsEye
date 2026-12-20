@@ -6396,6 +6396,13 @@
         setMode('fw');
       },
       onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
+      typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)
+        return esiPost('/universe/names', ids).then(function (r) {
+          var o = {};
+          (Array.isArray(r) ? r : []).forEach(function (x) { if (x && x.category === 'inventory_type') o[x.id] = x.name; });
+          return o;
+        });
+      },
       shareBase: pageBase, copyLink: copyLink, when: function (ms) { return when(new Date(ms).toISOString()); }, ago: agoText, canLocal: canRefresh, runLocal: intelRun, clearLocal: clearIntel,
       localBusy: function () { return intel.busy; },
       cards: [{ page: 'intel', el: $('intelCard') }, { page: 'pvp', el: $('pvpCard') }] });
