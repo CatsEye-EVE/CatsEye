@@ -753,4 +753,5 @@ Owner: Enso Mighty.
   - iPhone 13 (Korean): no sideways scroll. Screenshots at 1366 and on the phone looked right.
 - Not checked: the real site (needs both deploys), live ESI from the page, Electron.
 - Branch CI, tests run 50589929872 on bf31134: unit, desktop ubuntu and desktop windows all passed. The root repo change is 43b9007 on its branch (that repo has no CI; Pages serves its main).
+- Owner decision, 2026-12-20 ("주간 배포 때 함께"): the map panel fix, short d-scan links and this page ship together as 4.6.2 with the weekly release, not sooner. Until then nothing goes to main in either repository. At release: bump_version patch, a 7-language patches.json entry (credit the bug report without the player's name; say apps older than 4.6.2 cannot open the new b links), merge the root repo's d/ to its main first, then release CatsEye.
 - Deploy order when released: merge the root repo's d/ to its main first (it falls back to the full app until the CatsEye release is live), then the CatsEye release. In the other order, links copied from the new full app would point to a /d/ page that does not exist yet. Both main merges need the owner's go-ahead.
