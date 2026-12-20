@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.7.3",
+   "date": "2026-12-20",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.3",
+   "title": {
+    "ko": "경로 위 스마트밤·버블 게캠 경고",
+    "en": "Smartbomb and bubble camp warnings on routes",
+    "ru": "Предупреждения о смартбомб- и бабл-кемпах на маршруте",
+    "ja": "ルート上のスマートボム・バブルキャンプ警告",
+    "de": "Warnungen vor Smartbomb- und Bubble-Camps auf der Route",
+    "es": "Avisos de camps de smartbombs y burbujas en la ruta",
+    "fr": "Alertes de camps de smartbombs et de bulles sur l’itinéraire"
+   },
+   "text": {
+    "ko": "· 경로에 스마트밤 게캠이 있으면 ‘스마트밤 게캠’으로 따로 알려 줍니다. 게이트에서 스마트밤으로 잡은 킬은 한 건만으로 30분 동안 게캠으로 보고, 최근 1시간 안에 그런 킬이 난 성계는 경로에 몇 분 전인지와 함께 나옵니다. 셔틀과 캡슐도 워프하기 전에 터지는 곳이니 우회를 고려하세요.\n· 인터딕터나 HIC가 킬에 참여한 게캠은 ‘버블 게캠’으로 알려 줍니다.\n· 경로의 게캠 목록, 경로 칸, 지도 표시, 성계 정보, 복사한 경로 글에도 ‘스마트밤’·‘버블’이 붙습니다.\n· 4.6.x~4.7.2 데스크톱 앱은 앱 안 업데이트로 받습니다.",
+    "en": "· A route names smartbomb gate camps on its own line, ‘Smartbomb camp’. One gate kill by a smartbomb counts as a camp for 30 minutes, and any system with such a kill in the last hour is listed with how long ago it was. Shuttles and pods die there before they can warp, so consider another way.\n· A camp where an interdictor or HIC was on the kills is named a ‘Bubble camp’.\n· The route’s camp list, its squares, the map tag, system info and copied route text show ‘smartbombs’ and ‘bubbles’ too.\n· On 4.6.x to 4.7.2 the desktop app gets this as an in-app update.",
+    "ru": "· Маршрут отдельной строкой показывает смартбомб-кемпы на гейтах. Один килл смартбомбой на гейте считается кемпом на 30 минут, а системы с таким киллом за последний час перечислены с указанием, сколько минут назад он был. Шаттлы и капсулы гибнут там раньше, чем уйдут в варп, так что подумайте об обходе.\n· Кемп, где в киллах участвовал интердиктор или HIC, показан как «бабл-кемп».\n· Пометки «смартбомбы» и «баблы» есть и в списке кемпов маршрута, в квадратах маршрута, на карте, в карточке системы и в скопированном тексте маршрута.\n· В версиях 4.6.x–4.7.2 настольное приложение получает это как обновление внутри приложения.",
+    "ja": "· ルート上にスマートボムのゲートキャンプがあると「スマートボムキャンプ」として別に表示します。ゲートでスマートボムによるキルが1件あれば30分間キャンプとみなし、直近1時間にそのようなキルがあった星系は何分前かと一緒に表示します。シャトルやポッドもワープ前に落ちる場所なので、迂回を検討してください。\n· インターディクターかHICがキルに参加したキャンプは「バブルキャンプ」として表示します。\n· ルートのキャンプ一覧、ルートのマス、地図の表示、星系情報、コピーしたルートの文にも「スマートボム」「バブル」が付きます。\n· 4.6.x〜4.7.2のデスクトップアプリはアプリ内アップデートで受け取れます。",
+    "de": "· Eine Route nennt Smartbomb-Gatecamps in einer eigenen Zeile, „Smartbomb-Camp“. Ein Torkill durch eine Smartbomb gilt allein schon 30 Minuten lang als Camp, und jedes System mit so einem Kill in der letzten Stunde steht dort mit der Zeit seit dem Kill. Shuttles und Kapseln sterben dort, bevor sie warpen können, also einen Umweg erwägen.\n· Ein Camp, an dessen Kills ein Interdictor oder HIC beteiligt war, heißt „Bubble-Camp“.\n· Auch die Camp-Liste der Route, ihre Quadrate, die Kartenmarke, die Systeminfo und kopierter Routentext zeigen „Smartbombs“ und „Bubbles“.\n· Mit 4.6.x bis 4.7.2 bekommt die Desktop-App das als Update in der App.",
+    "es": "· La ruta señala en una línea aparte los gatecamps de smartbombs, «Camp de smartbombs». Una sola muerte en un portal hecha con smartbomb cuenta como gatecamp durante 30 minutos, y cada sistema con una muerte así en la última hora aparece con cuánto hace que ocurrió. Allí lanzaderas y cápsulas caen antes de poder warpear, así que considera otra ruta.\n· Un gatecamp en cuyas muertes participó un interdictor o HIC se señala como «Camp con burbujas».\n· La lista de gatecamps de la ruta, sus cuadros, la marca del mapa, la información del sistema y el texto copiado de la ruta también muestran «smartbombs» y «burbujas».\n· En 4.6.x a 4.7.2 la aplicación de escritorio lo recibe como actualización dentro de la aplicación.",
+    "fr": "· L’itinéraire signale sur une ligne à part les gatecamps à smartbombs, « Camp de smartbombs ». Un seul kill sur un portail fait avec une smartbomb compte comme un camp pendant 30 minutes, et chaque système avec un tel kill dans l’heure est listé avec le temps écoulé. Navettes et capsules y meurent avant de pouvoir warper : envisagez un détour.\n· Un camp où un interdicteur ou un HIC a participé aux kills est signalé comme « Camp à bulles ».\n· La liste des camps de l’itinéraire, ses carrés, la marque sur la carte, la fiche du système et le texte copié de l’itinéraire affichent aussi « smartbombs » et « bulles ».\n· De 4.6.x à 4.7.2, l’application de bureau le reçoit comme mise à jour dans l’application."
+   }
+  },
+  {
    "v": "4.7.2",
    "date": "2026-12-20",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2",

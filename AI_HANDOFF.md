@@ -841,3 +841,16 @@ Owner: Enso Mighty.
 - Checked: node --test 'tests/*.test.js' 564 pass; check-release passes; a Pages build from the working tree (pages.yml Site step) passed check_site.py; in Chromium the built About shows 16 tiles with no broken pictures in ko and en, the guide shows the new section and pictures, the feature pages build (their pictures use the live URL, so they appear after deploy).
 - Seen, not changed (app code, would need a release): on the D-scan page (/d/) ship names stay in English in every language, while the in-app card shows them in the screen language (로키, プロテウス). The guide's D-scan tip says names follow the screen language.
 - The root site repository (catseye-eve.github.io) has no version-specific text; nothing changed there.
+
+### 2026-12-20 — Claude — 4.7.3: smartbomb and bubble camp warnings on routes (branch claude/amazing-carson-lyuoks → main)
+- Owner: "경로에 스마트밤 여러개로 죽이는거 셔틀로 가다가도 아바존같은데서 캡슐 다 갈릴수도 있거든? / 이거 맛밤게캠 이라고 부르는데 경로 딱 찍었는데 이게 있으면 버블게캠있다고 알려주는 뭔가 그런게 있으면 좋을거같은데". Asked whether to ship it this week; owner chose "Ship this week". 4.7.2 had gone out the same day, so this is an owner exception to the weekly cadence like 4.7.0–4.7.2.
+- Only this change ships. The opponent analysis prototype (app/opintel.js, d-scan/local intel "분석") stays on the branch claude/amazing-carson-lyuoks, unreleased; the feature commit was cherry-picked onto main without it.
+- app/killfeed.js: gate rows get flag 4 when an attacker's weapon_type_id is in the Smart Bomb group (72; the 138 type ids from ESI /latest/universe/groups/72/ in SMARTBOMBS). Rows stored before have no flag 4.
+- app/map.js:
+  - gateSummary counts smartbomb kills (sb, sbLast); one smartbomb gate kill makes that gate red for 30 min.
+  - campOf adds sb (newest smartbomb gate kill in the hour) and bubble (a red camp with an interdictor/HIC on its kills).
+  - routeCamps: a "스마트밤 게캠" line (route systems with a smartbomb gate kill in the hour, with its age, and a note to go around) and a "버블 게캠" line (red camps with bubbles); the camp list tags systems 스마트밤/버블 (campKinds).
+  - The same words in the route squares' tooltips, copied route text, the system card's gate lines and the map tag ("게캠 · 스마트밤").
+- app/i18n.js: gc.sb, gc.sbRoute, gc.sbNote, gc.bubbleRoute, gc.bubbleNote (7 languages). app/map.css: .gc-tag, .gc-kind. Guides (7 languages): a "Smartbombs and bubbles" bullet in Gate camps and ganks, after Amber.
+- tests/smartbomb-camp.test.js: the flag from a fake R2Z2 file, the 30-minute rule, route texts in 7 languages.
+- Version 4.7.3 (patch) with 7-language notes. Shell unchanged, so 4.6.x–4.7.2 apps get a web pack.
