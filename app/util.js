@@ -551,7 +551,7 @@
   }
 
   function dscanCard() {
-    return '<div class="card util-own"><h2 class="util-h" id="dsH"></h2><div class="ds-wrap"><div class="ds-inp">' +
+    return '<div class="card util-own"><div class="ds-head"><h2 class="util-h" id="dsH"></h2><a class="mbtn ds-page" id="dsPage" target="_blank" rel="noopener" hidden></a></div><div class="ds-wrap"><div class="ds-inp">' +
       '<textarea id="dsIn" aria-describedby="dsPrivacy dsStatus" class="intel-in" rows="3" spellcheck="false" autocomplete="off"></textarea>' +
       '<label class="check"><input id="dsAuto" type="checkbox"><span id="dsAutoLabel"></span></label>' +
       '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
@@ -620,12 +620,17 @@
     setLang();
   }
   // The rail lists tools without categories; individual wormhole tables live in the content pane.
+  // the address of the D-scan page (catseye-eve.github.io/d/) when this copy links to it; '' on that page itself
+  function dsPage() { return !solo && api.dsPage ? api.dsPage() : ''; }
   function navMarkup() {
     var t=api.t, nav=$('utilNav');
     nav.setAttribute('aria-label',t('view.util'));
+    var dp = dsPage();
     nav.innerHTML=MENU.map(function(p){
-      return '<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+(p==='wh'?'whhome':p)+'" data-upage="'+p+'"'+
+      var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+(p==='wh'?'whhome':p)+'" data-upage="'+p+'"'+
         (pageOk(p)?'':' disabled')+'>'+esc(t(p==='field'?'util.faq':p==='wh'?'util.whReference':'util.'+p))+'</button>';
+      // the D-scan page beside its menu item, to open on its own and bookmark (owner, 4.7.1)
+      return p==='dscan'&&dp ? '<div class="unav-row">'+b+'<a class="unav-ext" href="'+esc(dp)+'" target="_blank" rel="noopener" title="'+esc(t('dp.openTip'))+'" aria-label="'+esc(t('dp.open'))+'">↗</a></div>' : b;
     }).join('');
     $('utilWhTitle').textContent=t('util.whReference');
     $('utilWhList').innerHTML=WH_TABS.map(function(k){
@@ -702,6 +707,9 @@
       if ($('utilWhBack')) $('utilWhBack').textContent='← '+t('util.whBack');
     }
     $('dsH').textContent = t('util.dscan');
+    var dp = dsPage(), dpa = $('dsPage');
+    dpa.hidden = !dp;
+    if (dp) { dpa.href = dp; dpa.textContent = t('dp.open') + ' ↗'; dpa.title = t('dp.openTip'); }
     $('dsIn').placeholder = t('intel.input');
     $('dsAsScan').textContent = t('intel.scan');
     $('dsAsLocal').textContent = t('intel.query');

@@ -877,6 +877,7 @@
   // ---------- share links: #sys=<system id> opens a system, #route=<from id>-<to id> a route ----------
   // the page a link opens: this page on the web, the web page from the app or a claude.ai preview
   var OFFICIAL_SITE = 'https://catseye-eve.github.io/CatsEye/', DS_PAGE = 'https://catseye-eve.github.io/d/';
+  function dsPage() { return pageBase().indexOf(OFFICIAL_SITE) === 0 ? DS_PAGE : ''; }
   function pageBase() { return !isDesktop && !onClaude && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : webBase(); }
   function shareUrl(kind) {
     var base = pageBase();
@@ -6407,9 +6408,10 @@
       // d-scans open on the light D-scan page of the official site (catseye-eve.github.io/d/, app/dscan-page.js);
       // local lists, copies elsewhere (a fork, a local server) and the desktop app pointing elsewhere keep this page
       linkFor: function (kind, tok) {
-        var base = pageBase();
-        return kind === 'ds' && base.indexOf(OFFICIAL_SITE) === 0 ? DS_PAGE + '#' + tok : base + '#' + kind + '=' + tok;
+        var d = kind === 'ds' && dsPage();
+        return d ? d + '#' + tok : pageBase() + '#' + kind + '=' + tok;
       },
+      dsPage: dsPage,   // the D-scan page button on the d-scan card and beside its menu item
       shareBase: pageBase, copyLink: copyLink, when: function (ms) { return when(new Date(ms).toISOString()); }, ago: agoText, canLocal: canRefresh, runLocal: intelRun, clearLocal: clearIntel,
       localBusy: function () { return intel.busy; },
       cards: [{ page: 'intel', el: $('intelCard') }, { page: 'pvp', el: $('pvpCard') }] });

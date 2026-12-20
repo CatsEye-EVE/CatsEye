@@ -1871,6 +1871,8 @@
     'ds.obj': ['물체 #{0}', 'Object #{0}', 'Объект #{0}', 'オブジェクト #{0}', 'Objekt #{0}', 'Objeto #{0}', 'Objet #{0}'],
     // the D-scan page (catseye-eve.github.io/d/, app/dscan-page.js)
     'dp.name': ['디스캔', 'D-scan', 'Д-скан', 'Dスキャン', 'D-Scan', 'D-scan', 'D-scan'],
+    'dp.open': ['디스캔 전용 페이지', 'D-scan page', 'Страница д-скана', 'Dスキャン専用ページ', 'D-Scan-Seite', 'Página de d-scan', 'Page D-scan'],
+    'dp.openTip': ['디스캔만 있는 가벼운 페이지를 따로 엽니다. 즐겨찾기해 두면 바로 열 수 있어요.', 'Opens a light page with only the d-scan reader on its own. Bookmark it to go straight there.', 'Открывает отдельно лёгкую страницу только с д-сканом. Добавьте её в закладки, чтобы открывать сразу.', 'Dスキャンだけの軽いページを別に開きます。ブックマークしておくとすぐ開けます。', 'Öffnet eine leichte Seite nur mit dem D-Scan für sich. Setz ein Lesezeichen, um direkt dorthin zu kommen.', 'Abre aparte una página ligera solo con el d-scan. Guárdala en marcadores para ir directo.', 'Ouvre à part une page légère avec seulement le scan. Ajoutez-la à vos favoris pour y aller directement.'],
     'dp.full': ['Cat\'s Eye 전체 열기', 'Open full Cat\'s Eye', 'Открыть полный Cat\'s Eye', 'Cat\'s Eye 本体を開く', 'Ganzes Cat\'s Eye öffnen', 'Abrir Cat\'s Eye completo', 'Ouvrir Cat\'s Eye complet'],
     'dp.lc': ['로컬 조회는 Cat\'s Eye 전체 화면에서 합니다.', 'Local checks run in the full Cat\'s Eye.', 'Проверка локала работает в полном Cat\'s Eye.', 'ローカル照会は Cat\'s Eye 本体で行います。', 'Lokal wird im ganzen Cat\'s Eye geprüft.', 'La consulta del local se hace en Cat\'s Eye completo.', 'La vérification du local se fait dans Cat\'s Eye complet.'],
     'dp.lcGo': ['이 목록을 거기서 열기', 'Open this list there', 'Открыть этот список там', 'このリストを本体で開く', 'Diese Liste dort öffnen', 'Abrir esta lista allí', 'Ouvrir cette liste là-bas'],
