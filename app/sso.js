@@ -15,9 +15,9 @@
   var LOGIN = 'https://login.eveonline.com/v2/oauth/';
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/live.js
   var SCOPES = ['esi-location.read_location.v1', 'esi-location.read_online.v1', 'esi-location.read_ship_type.v1',
-    'esi-skills.read_skills.v1', 'esi-characters.read_fatigue.v1', 'esi-ui.write_waypoint.v1',
-    'esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1'];
-  var EXTRA = ['esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
+    'esi-skills.read_skills.v1', 'esi-characters.read_fatigue.v1', 'esi-ui.write_waypoint.v1'];
+  var EXTRA = ['esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1',
+    'esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
     'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1'];
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData';
   var LAST = 'wcmap:ssoLast', LAST_MS = 30 * 60e3;   // the last login made for one character: who was meant, who came back

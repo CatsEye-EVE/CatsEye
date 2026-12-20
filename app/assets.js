@@ -18,7 +18,7 @@
 (function (root) {
   'use strict';
   var SCOPES = ['esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1', 'esi-universe.read_structures.v1'];
-  var ORD_SCOPE = 'esi-markets.read_character_orders.v1';   // asked at every login
+  var ORD_SCOPE = 'esi-markets.read_character_orders.v1';   // granted in My orders
   var CON_SCOPE = 'esi-contracts.read_character_contracts.v1';
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/sso.js
   var TTL = 5 * 60e3, PRICE_TTL = 3600e3, ST_KEY = 'wcmap:structs', ST_OK = 7 * 864e5, ST_BAD = 864e5, ST_MAX = 60, ST_KEEP = 400;

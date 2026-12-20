@@ -4192,6 +4192,7 @@
     out.innerHTML = h;
   }
   // ---- recent kills and losses of the logged-in character (esi-killmails), details from the public killmail endpoint ----
+  var KM_SCOPE = 'esi-killmails.read_killmails.v1';
   var KM_MAX = 20, KM_TTL = 300000, km = { id: 0, list: null, busy: false, err: '', at: 0 }, kmBodies = {};
   // the fight analysis window is on screen: open in the side panel, or the page shown in the utility tab
   function pvpOnScreen() {
@@ -4201,7 +4202,7 @@
   }
   function kmLoad() {
     var A = sso(), c = meChar();
-    if (!c || km.busy || ($('pvpCard') && !pvpOnScreen()) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
+    if (!c || !A.has(KM_SCOPE, c.id) || km.busy || ($('pvpCard') && !pvpOnScreen()) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
     if (km.id !== c.id) km.list = null;
     var request = km;
     km.busy = true; km.id = c.id; km.err = ''; renderKm();
@@ -4257,6 +4258,17 @@
     box.hidden = !c;
     if (!c) return;
     var h = '<h3 class="pvp-km-h">' + esc(t('km.title', c.name)) + '</h3>';
+    if (!sso().has(KM_SCOPE, c.id)) {
+      box.innerHTML = h + '<button type="button" data-km-grant>' + esc(t('km.grant')) + '</button>';
+      box.querySelector('[data-km-grant]').onclick = function () {
+        var request = km;
+        sso().login([KM_SCOPE], false, c.id).catch(function (e) {
+          if (request === km) { km.err = ssoFail(e); renderKm(); }
+        });
+      };
+      if (km.err) { var note = document.createElement('p'); note.textContent = km.err; box.appendChild(note); }
+      return;
+    }
     if (km.err) h += '<p class="note">' + esc(km.err) + '</p>';
     else if (!km.list) h += '<p class="note">' + esc(t('sso.reading')) + '</p>';
     else if (!km.list.length) h += '<p class="note">' + esc(t('km.none')) + '</p>';
@@ -6967,6 +6979,7 @@
   function meChanged() {
     var c = meChar();
     if (!c || c.id !== me.id) meReset(c ? c.id : 0);
+    else if (!sso().has(KM_SCOPE, c.id)) { km = { id: c.id, list: null, busy: false, err: '', at: 0 }; kmBodies = {}; }
     if (c) me.name = c.name;
     renderSso(); renderMeUi(); renderKm(); draw();
     if (c) { mePoll(); kmLoad(); }

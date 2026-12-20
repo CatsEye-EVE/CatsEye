@@ -12,6 +12,7 @@
 - In den Einstellungen gibt es Kartenprofile für Transport, PvP, Großkampfschiffe, Wurmlöcher, Industrie und Handel. 30 oder 15 FPS begrenzen nur die Karte, Warnungen laufen weiter.
 - Die Route zeigt die letzte Killbeteiligung eines Dictors oder HIC. Eine Bubble ist damit nicht bestätigt. Bei fehlenden Preisen oder Fittingdaten entfällt die Gank-Einstufung.
 - Neue Piloten übernehmen keine Zusatzanfragen anderer Piloten. Alle lokal abmelden oder den Discord-Webhook löschen.
+- Die Anmeldung fragt sechs statt acht Rechte ab. Killmails in der Kampfanalyse und Aufträge unter Meine Aufträge freigeben. Fehler beim Abruf lösen keine Wiederholungsschleife mehr aus.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

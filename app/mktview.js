@@ -465,6 +465,11 @@
     else if (el.dataset.act === 'star') { e.stopPropagation(); toggleWatch(+el.dataset.k); el.classList.toggle('on', isWatched(+el.dataset.k)); el.textContent = isWatched(+el.dataset.k) ? '★' : '☆'; if (st.page && st.page.board === 'watch') renderPage(); }
     else if (el.dataset.act === 'watch') { toggleWatch(st.page.item); el.textContent = t(isWatched(st.page.item) ? 'mkt.watchDel' : 'mkt.watchAdd'); el.classList.toggle('on', isWatched(st.page.item)); }
     else if (el.dataset.act === 'copy') { copyName(el); }
+    else if (el.dataset.act === 'mineGrant') {
+      var pilot = mineSso();
+      if (pilot) pilot.A.login([ORD_SCOPE], false, pilot.c.id).catch(function () { el.textContent = t('sso.eDeny') + ' · ' + t('mine.grant'); });
+    }
+    else if (el.dataset.act === 'mineRetry') { mineFailed = false; mineGame = null; renderMine(); }
     else if (el.dataset.act === 'mineAdd') { mineAdd(); }
     else if (el.dataset.act === 'mineDel') { mineDel(+el.dataset.n); }
     else if (el.dataset.act === 'mineAlert') { api.save('mineAlert', !mineAlertOn()); renderMine(); }
@@ -541,6 +546,8 @@
   // against higher bids (buy ranges are not counted). Checked every MINE_MS while the page is open; a new undercut alerts once.
   // Orders of one item, side and place make one group: one row when alone, else a folding header row (the best of
   // my prices against the best other order) with the orders under it; the undercut alert is per group.
+  var ORD_SCOPE = 'esi-markets.read_character_orders.v1', mineFailed = false;
+  function ordersGranted(s) { return !!s && s.A.has(ORD_SCOPE, s.c.id); }
   var MINE_MS = 300000, MINE_MAX = 50, mineGame = null, mineOf = 0, mineSeen = {}, mineRes = {}, mineOpen = null;
   function mineAlertOn() { return api.load('mineAlert', true) !== false; }   // wcmap:mineAlert, off: the table still updates
   function mineManual() {
@@ -581,9 +588,16 @@
   }
   function mineFetch() {
     var s = mineSso();
-    if (!s) { mineGame = null; mineOf = 0; return Promise.resolve(); }
-    if (mineOf !== s.c.id) { mineGame = null; mineOf = s.c.id; }
-    return s.A.esi('/characters/' + s.c.id + '/orders/').then(function (r) { if (mineOf === s.c.id) mineGame = Array.isArray(r.body) ? r.body : []; }, function () { /* manual rows still checked */ });
+    if (!ordersGranted(s)) { mineFailed = false; mineGame = null; mineOf = 0; return Promise.resolve(); }
+    if (mineOf !== s.c.id) { mineFailed = false; mineGame = null; mineOf = s.c.id; }
+    return s.A.esi('/characters/' + s.c.id + '/orders/').then(function (r) {
+      if (mineOf !== s.c.id) return;
+      mineFailed = false;
+      mineGame = Array.isArray(r.body) ? r.body : [];
+    }, function () {
+      // End the load cycle. A missing result must never recursively fetch on every repaint.
+      if (mineOf === s.c.id) { mineFailed = true; mineGame = []; }
+    });
   }
   function mineCheck(r) {
     var own = {};
@@ -601,7 +615,9 @@
   }
   function mineName(type) { var k = I ? byType[type] : null; return k != null ? itemName(k) : '#' + type; }
   function mineTick() {
+    var failed = mineFailed;
     mineFetch().then(function () {
+      if (failed !== mineFailed && shown && st.page && st.page.board === 'mine') renderMine();
       var rows = mineRows();
       markNav();
       if (!rows.length) return;
@@ -663,16 +679,18 @@
   }
   function renderMine() {
     var main = $('mmain'), rows = mineRows(), s = mineSso();
-    var al = mineAlertOn();
+    var al = mineAlertOn(), allowed = ordersGranted(s);
     main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mine.title')) + '</h2><div class="msub">' +
-      esc(s ? t('mine.who', s.c.name) : t('mine.noLogin')) + '</div>' +
+      (s && !allowed ? '<button type="button" class="mbtn" data-act="mineGrant">' + esc(t('mine.grant')) + '</button>' :
+        mineFailed ? esc(t('as.retry')) + ' <button type="button" class="mbtn" data-act="mineRetry">' + esc(t('refresh')) + '</button>' :
+        esc(s ? t('mine.who', s.c.name) : t('mine.noLogin'))) + '</div>' +
       '<div class="mactions"><button type="button" class="mbtn' + (al ? ' on' : '') + '" data-act="mineAlert" aria-pressed="' + al + '">' + esc(t(al ? 'mine.alertOn' : 'mine.alertOff')) + '</button></div></div></div>' +
       (rows.length ? '<div class="mscroll"><table class="mtable mine-t mc"><thead><tr><th class="cname">' + esc(t('mine.item')) + '</th><th>' + esc(t('mine.place')) + '</th><th></th>' +
         '<th class="cnum">' + esc(t('mine.mine')) + '</th><th class="cnum">' + esc(t('mine.best')) + '</th><th>' + esc(t('mine.state')) + '</th><th></th></tr></thead>' +
-        mineGroups(rows).map(mineGroupHtml).join('') + '</table></div>' : '<p class="mnote">' + esc(t(s ? 'mine.emptyIn' : 'mine.empty')) + '</p>') +
+        mineGroups(rows).map(mineGroupHtml).join('') + '</table></div>' : '<p class="mnote">' + (mineFailed || (s && !allowed) ? '' : esc(t(s ? 'mine.emptyIn' : 'mine.empty'))) + '</p>') +
       qTip(t('mine.note'), t('q.how'));
     rows.forEach(function (r) { mineCheck(r).then(function () { updateMine(r); }, function () {}); });
-    if (s && mineGame == null) mineFetch().then(function () { if (st.page && st.page.board === 'mine') renderMine(); });
+    if (allowed && mineGame == null && !mineFailed) mineFetch().then(function () { if (st.page && st.page.board === 'mine') renderMine(); });
   }
   function mineAdd() {
     var k = st.page && st.page.item, h = itemHub(), side = $('mineSide'), inp = $('minePrice');
@@ -2757,7 +2775,7 @@
       return r === 'station' ? t('rg.station') : r === 'solarsystem' ? t('rg.system') : r === 'region' ? t('rg.region') : /^\d+$/.test(r) ? t('rg.jumps', r) : r;
     };
     var buys = bk.buys.slice(0, item.nB), sells = bk.sells.slice(0, item.nS), mine = {}, sso = mineSso();
-    if (sso && mineGame == null && !bookMineAsk) {   // first look after login: fetch my orders once, then mark them
+    if (ordersGranted(sso) && mineGame == null && !bookMineAsk) {   // first look after login: fetch my orders once, then mark them
       bookMineAsk = true;
       mineFetch().then(function () { if (item && item.tab === 'orders' && mineGame) renderTab(); });
     }
@@ -3001,7 +3019,7 @@
     setTimeout(mineTick, 5000);
     setInterval(mineTick, MINE_MS);
     if (api.sso && window.WCSSO) window.WCSSO.on(function () {
-      mineGame = null; bookMineAsk = false; mineTick(); feeSkills(); renderFeeSk();
+      mineFailed = false; mineGame = null; bookMineAsk = false; mineTick(); feeSkills(); renderFeeSk();
       if (shown && st.page && st.page.board === 'mine') renderMine();
       // characters and the scopes they granted: logging in again with the asset scopes counts as a change
       var ids = window.WCAssets && window.WCAssets.key ? window.WCAssets.key() : asChars().map(function (c) { return c.id + (c.bad ? 'b' : ''); }).sort().join();

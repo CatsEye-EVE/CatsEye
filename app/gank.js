@@ -439,15 +439,32 @@
     var k = I._k[type];
     return k == null ? String(type) : (N && N[l] && N[l][k]) || I.n[k];
   }
-  function price(type) { var x = priceMap[type]; return x ? (x.sell != null ? x.sell : x.buy) : null; }
+  // Keep the same five-minute lifetime as stationPrices, including misses.
+  var priceUntil = {};
+  function price(type) {
+    var x = priceUntil[type] > Date.now() && priceMap[type];
+    if (!x) return null;
+    return x.sell > 0 ? x.sell : x.buy > 0 ? x.buy : null;
+  }
   function fetchPrices(types) {
-    var Mkt = root.WCMkt, want = types.filter(function (x, i) { return x && !(x in priceMap) && !priceReq[x] && types.indexOf(x) === i; });
-    if (!Mkt || !want.length) return Promise.resolve(false);
-    want.forEach(function (x) { priceReq[x] = 1; });
-    return Mkt.stationPrices(JITA_STATION, want).then(function (r) {
-      want.forEach(function (x) { priceMap[x] = r[x] || null; delete priceReq[x]; });
-      return true;
-    }, function () { want.forEach(function (x) { delete priceReq[x]; }); return false; });
+    var Mkt = root.WCMkt, wait = new Set(), want = [];
+    if (!Mkt) return Promise.resolve(false);
+    new Set(types).forEach(function (id) {
+      if (!id || priceUntil[id] > Date.now()) return;
+      if (priceReq[id]) wait.add(priceReq[id]); else want.push(id);
+    });
+    if (want.length) {
+      var job = Mkt.stationPrices(JITA_STATION, want).then(function (r) {
+        var until = (r.at || Date.now()) + 300000;
+        want.forEach(function (id) { priceMap[id] = r[id] || null; priceUntil[id] = until; });
+        return true;
+      }, function () { return false; }).finally(function () {
+        want.forEach(function (id) { delete priceReq[id]; });
+      });
+      want.forEach(function (id) { priceReq[id] = job; });
+      wait.add(job);
+    }
+    return Promise.all(Array.from(wait)).then(function (results) { return results.some(Boolean); });
   }
   function fitTypes(p) {
     var ids = [p.ship];
@@ -461,6 +478,7 @@
     if (!text.trim()) { out.innerHTML = ''; return; }
     out.innerHTML = '<p class="note">' + esc(t('gr.loading')) + '</p>';
     load().then(function () {
+      if ($('gkIn').value !== text) return;
       var T = root.WC_TANK, p = parseFit(text, lookup, function (x) { return isShip(T, x); });
       if (!p.ship || !isShip(T, p.ship)) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
       draw(p, out);
@@ -468,7 +486,7 @@
       gankers.forEach(function (g) { (g.variants || [g]).forEach(function (x) { types = types.concat(fitTypes(x.parsed)); }); });
       TAGS.forEach(function (x) { types.push(x.type); });
       fetchPrices(types).then(function (got) { if (got && $('gkIn').value === text) draw(p, out); });
-    }, function () { out.innerHTML = '<p class="note">' + esc(t('gr.fail')) + '</p>'; });
+    }, function () { if ($('gkIn').value === text) out.innerHTML = '<p class="note">' + esc(t('gr.fail')) + '</p>'; });
   }
   function draw(p, out) {
     var T = root.WC_TANK;
@@ -476,11 +494,15 @@
       (g.variants || [g]).forEach(function (x) { var w = worth(x.parsed, price); x.cost = w.unpriced || w.aby || x.parsed.unknown.length ? null : w.hull + w.mods; });
       g.cost = (g.variants || [g])[0].cost;
     });
-    // no Jita price for the tag (yet): the bands go without the repair rather than without a cost
+    // A requested security repair with no price cannot be treated as free.
     var st = secStart(), tag = st == null ? null : tagOf(st);
-    if (tag && price(tag.type) == null) tag = null;
     var lvl = boostLvl();
-    var r = assess(T, p, gankers, price, parseIsk($('gkCargo').value), tag ? { start: st, tagPrice: price(tag.type) } : null, lvl);
+    var rawCargo = $('gkCargo').value.trim(), amount = parseIsk(rawCargo);
+    if (!Number.isFinite(amount) || (!amount && rawCargo && !/^0+(?:[.,]0+)?(?:\s*ISK)?$/i.test(rawCargo))) {
+      out.innerHTML = '<p class="note">' + esc(t('gr.badCargo')) + '</p>';
+      return;
+    }
+    var r = assess(T, p, gankers, price, amount, tag ? { start: st, tagPrice: price(tag.type) } : null, lvl);
     if (!r) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
     var pct = function (x) { return Math.round((1 - x) * 100) + '%'; };
     var h = '<div class="gk-head">' + shipPic(p.ship) +

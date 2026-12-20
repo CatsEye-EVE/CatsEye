@@ -223,3 +223,26 @@ test('sign out all clears pending and room logins without deleting routes, even 
   assert.equal(ls.getItem('wcmap:ssoLast'), null);
   assert.equal(ls.getItem('wcmap:routes'), '[1]');
 });
+
+test('a new login omits killmails and orders, then requests only the selected feature', async () => {
+  const {ctx, S} = loadLogin(() => 5, {desktop: true});
+  const requests = [];
+  const kills = 'esi-killmails.read_killmails.v1', orders = 'esi-markets.read_character_orders.v1';
+  ctx.wcDesktop.login = async url => { requests.push(new URL(url).searchParams.get('scope').split(' ')); };
+  await S.login();
+  await S.login([kills], false, 5);
+  await S.login([orders], false, 5);
+  assert.equal(requests[0].length,6);
+  assert.ok(!requests[0].includes(kills) && !requests[0].includes(orders));
+  assert.deepEqual(requests[1],requests[0].concat(kills));
+  assert.deepEqual(requests[2],requests[0].concat(orders));
+});
+
+test('expired login state is rejected before exchanging a code', async () => {
+  const {ctx,S} = loadLogin(() => 5);
+  ctx.localStorage.setItem('wcmap:ssoPending',JSON.stringify({expired:{v:'verifier',t:Date.now()-3600000}}));
+  ctx.location.search = '?code=c&state=expired';
+  ctx.location.href += ctx.location.search;
+  await assert.rejects(S.resume(),/state/);
+  assert.equal(ctx.localStorage.getItem('wcmap:ssoPending'),'{}');
+});

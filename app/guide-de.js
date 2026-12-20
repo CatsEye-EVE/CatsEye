@@ -227,7 +227,8 @@
       p: ['Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Persönliche Assets, Wallet-Transaktionen und Verträge erfordern EVE SSO und die jeweiligen Berechtigungen.'],
       steps: [
         'Oben <b>EVE-Login (optional)</b> drücken. Das Fenster zeigt, was gelesen wird und wie es ohne Login geht. <b>Mit EVE Online anmelden</b> öffnet die Anmeldeseite von Fenris.',
-        'Auf der Seite von Fenris den Charakter wählen und die acht Berechtigungen bestätigen, danach geht es zurück zur Karte. Der Knopf zeigt jetzt den Namen des Charakters.',
+        'Auf der Seite von Fenris den Charakter wählen und die sechs Berechtigungen bestätigen, danach geht es zurück zur Karte. Der Knopf zeigt jetzt den Namen des Charakters.',
+        "Sechs Basisrechte für Standort, Onlinestatus, Schiff, Skills, Sprungermüdung und Wegpunkte. Eigene Killmails in der Kampfanalyse und Aufträge unter Meine Aufträge freigeben.",
         'Im selben Fenster lassen sich Charaktere hinzufügen oder wechseln. <b>Abmelden</b> entfernt einen Charakter und widerruft sein Token bei Fenris.'
       ],
       list: [

@@ -227,7 +227,8 @@
       p: ['Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions.'],
       steps: [
         'Press <b>EVE login (optional)</b> at the top. The window lists what is read and how to do the same without login. <b>Log in with EVE Online</b> opens Fenris\'s login page.',
-        'Choose the character on Fenris\'s page and approve the eight permissions; you come back to the map. The button now shows the character\'s name.',
+        'Choose the character on Fenris\'s page and approve the six permissions; you come back to the map. The button now shows the character\'s name.',
+        "Six basic permissions cover location, online status, ship, skills, fatigue and setting waypoints. Grant personal killmail access in Fight analysis and order access in My orders.",
         'The same window adds or switches characters. <b>Log out</b> removes a character and revokes its token at Fenris.'
       ],
       list: [

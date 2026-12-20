@@ -861,3 +861,10 @@ Owner: Enso Mighty.
   - Pages serves version.js 4.7.3 and patches.json starts with 4.7.3. `node tools/live-check.js`: every source ok.
   - The real updater in Node, posing as a 4.7.2 Windows portable app (shell api 1), against the live release: newer true, pack true, auto true, 7858627 bytes. 4.6.x–4.7.2 apps take it in the app.
 - Opponent analysis and the notable-pilot research stay off main (the research is in the private repository CatsEye-EVE/catseye-research).
+
+### 2026-12-21 — Map presets, risk estimates and optional private reads (weekly candidate)
+- Branch work/pilot-safety-20261221 from fba1c05. First batch 75fb41c and the follow-up carrying this entry. No main change, deployment, billing or announcement. 4.8.0 is a candidate. Reconcile with the latest main/tag and update the release date before merging.
+- app/map.js, gank.js, sso.js, mktview.js, assets.js, map.html, i18n and guides: six role presets, 15/30 FPS limits, dictor participation timestamps, incomplete pricing handling, device sign-out, webhook removal, per-pilot extra scopes, optional killmail and market reads, bounded order retries and shared price lookups.
+- Seven READMEs now follow data/patches.json via node tools/sync-readmes.js. Version files, tests, CONTRIBUTING.md and docs/ACTION_PLAN.ko.md updated. No desktop shell change.
+- 75fb41c passed GitHub tests (575), package checks and desktop smoke on Ubuntu and Windows (run 50687598431). Follow-up passed the local 145-test subset and version/README checks. English announcement previewed only. Check the new branch run before merging.
+- Next: use the checklist in docs/ACTION_PLAN.ko.md for actual phone/desktop UI, live permission transitions with test accounts, storage migration and performance measurement. No local Chromium executable was available for the UI check.
