@@ -817,7 +817,8 @@
     var out = [];
     var sysTxt = function (i) {
       var s = S[i], c = campOf(i), g = gankOf(i);
-      return nm(s) + ' (' + s.ds.toFixed(1) + ')' + (c && c.status === 'camp' ? ' [' + t('gc.camp') + ']' : '') +
+      var kinds = c ? campWords(c) : '';
+      return nm(s) + ' (' + s.ds.toFixed(1) + ')' + (c && (c.status === 'camp' || c.sb) ? ' [' + t('gc.camp') + (kinds ? ': ' + kinds : '') + ']' : '') +
         (g && g.status === 'gank' ? ' [' + t('gk.tag') + ']' : '');
     };
     var ends = [state.fromThera ? t('layer.thera') : nm(S[state.start])].concat(stopList(state.start, state.goal).map(function (i) { return nm(S[i]); }), [state.toThera ? t('layer.thera') : nm(S[state.goal])]);
@@ -1761,7 +1762,7 @@
         var mine = onRoute.has(i), hot = c.status === 'camp';
         if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
         campMark(sx(s), sy(s), rad, hot, mine, k);
-        if (mine && hot) campTags.push([s, t('gc.camp')]);
+        if (mine && (hot || c.sb)) campTags.push([s, t('gc.camp') + (c.sb ? ' · ' + t('gc.sb') : '')]);
       });
       Object.keys(gankBy).forEach(function (key) {
         var i = +key, g = gankOf(i), s = S[i];
@@ -2725,7 +2726,7 @@
       var i = byId[r[3]];
       if (i == null) return;
       var c = by[i] = by[i] || {};
-      (c[r[4]] = c[r[4]] || []).push({ t: r[2], p: r[5] != null ? [r[5], r[6], r[7]] : null, att: r[8], bubble: !!(r[9] & 1), pod: !!(r[9] & 2) });
+      (c[r[4]] = c[r[4]] || []).push({ t: r[2], p: r[5] != null ? [r[5], r[6], r[7]] : null, att: r[8], bubble: !!(r[9] & 1), pod: !!(r[9] & 2), sb: !!(r[9] & 4) });
     });
     crabFeed();
     gateCamp = {};
@@ -2747,8 +2748,10 @@
     }, function () { gatesP = null; });
     return gatesP;
   }
+  // A smartbomb kill on a gate counts as a camp for 30 min on its own: nobody smartbombs a gate by chance, and pods and
+  // shuttles die there before they can warp.
   function gateSummary(g) {   // counts only kills near the gate once its position is known
-    var info = sgInfo[g.sg], now = Date.now(), chars = {}, out = { sg: g.sg, n: 0, last: 0, att: 0, bubble: false, pods: 0, hot: false };
+    var info = sgInfo[g.sg], now = Date.now(), chars = {}, out = { sg: g.sg, n: 0, last: 0, att: 0, bubble: false, pods: 0, sb: 0, sbLast: 0, hot: false };
     g.list.forEach(function (k) {
       if (info && info[1] != null && k.p) {
         var dx = k.p[0] - info[1], dy = k.p[1] - info[2], dz = k.p[2] - info[3];
@@ -2758,9 +2761,11 @@
       k.att.forEach(function (c) { chars[c] = 1; });
       if (k.bubble) out.bubble = true;
       if (k.pod) out.pods++;
+      if (k.sb) { out.sb++; out.sbLast = Math.max(out.sbLast, k.t); }
     });
     out.att = Object.keys(chars).length;
-    out.hot = (out.n >= 2 && now - out.last < 30 * 60000) || (out.n >= 1 && now - out.last < 15 * 60000 && out.att >= 4);
+    out.hot = (out.n >= 2 && now - out.last < 30 * 60000) || (out.n >= 1 && now - out.last < 15 * 60000 && out.att >= 4) ||
+      (out.sb > 0 && now - out.sbLast < 30 * 60000);
     return out;
   }
   /* One system's gates, worked out at most every CAMP_MEMO_MS per feed update: the map, the layer count and the
@@ -2774,9 +2779,11 @@
     var m = campMemo[i];
     if (!m) {
       var gates = (gateCamp[i] || []).map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
-      m = campMemo[i] = { gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '' };
+      m = campMemo[i] = { gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '',
+        sb: gates.reduce(function (t0, g) { return Math.max(t0, g.sbLast); }, 0),   // newest smartbomb gate kill this hour
+        bubble: gates.some(function (g) { return g.hot && g.bubble; }) };
     }
-    return { at: f.at, gates: m.gates, status: m.status };
+    return { at: f.at, gates: m.gates, status: m.status, sb: m.sb, bubble: m.bubble };
   }
   function gankOf(i) {
     if (!gankable(S[i])) return null;
@@ -4961,6 +4968,7 @@
     if (!c.gates.length) return esc(feedState().filling && cover < 60 ? t('gc.noneSoFar', cover) : t('gc.none'));
     return c.gates.slice(0, 4).map(function (g) {
       return '<div class="gc-line' + (g.hot ? ' hot' : '') + '">' + esc(t('gc.line', gateName(g.sg), g.n, agoText(g.last), g.att)) +
+        (g.sb ? ' · <b class="gc-sb">' + esc(t('gc.sb')) + '</b>' : '') +
         (g.bubble ? ' · <b>' + esc(t('gc.bubble')) + '</b>' : '') + (g.pods ? ' · ' + esc(t('gc.pods', g.pods)) : '') + '</div>';
     }).join('');
   }
@@ -5238,24 +5246,32 @@
         return '<span class="rs" style="--c:' + HUB.thera.color + '" title="' + esc(th) + '" aria-label="' + esc(th) + '"></span>';
       }
       var s = S[i], c = campOf(i), g = gankOf(i), camp = c && c.status === 'camp', gank = g && g.status === 'gank', hub = via[i];
-      var tip = nm(s) + ' ' + s.ds.toFixed(1) + (camp ? ' · ' + t('gc.camp') : '') + (gank ? ' · ' + t('gk.tag') : '') + (hub ? ' · ' + t('layer.' + hub) : '') +
+      var kinds = c ? campWords(c) : '';
+      var tip = nm(s) + ' ' + s.ds.toFixed(1) + (camp ? ' · ' + t('gc.camp') : '') + (kinds ? ' · ' + kinds : '') + (gank ? ' · ' + t('gk.tag') : '') + (hub ? ' · ' + t('layer.' + hub) : '') +
         (stopAt[n] ? ' · ' + t('tag.stop') + ' ' + stopAt[n] : '');
-      camp = camp || gank;
+      camp = camp || gank || !!(c && c.sb);
       return '<button type="button" class="rs' + (camp ? ' camp' : '') + (hub ? ' via' : '') + (stopAt[n] ? ' stop' : '') + '" data-go="' + i + '" style="--c:' + secColor(s.ds) +
         (hub ? ';--w:' + HUB[hub].color : '') + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"></button>';
     }).join('') + '</div>';
   }
   function routeCamps(r) {
     var path = r.path.filter(function (i) { return i < S.length; }), f = feedState(), cover = feedCover();
-    var hot = [], gk = [], out = [];
+    var hot = [], gk = [], sb = [], bub = [], out = [];
     path.forEach(function (i, j) {
       if (path.indexOf(i) < j) return;   // a route through stops can pass a system twice
       var c = campOf(i), g = gankOf(i);
-      if (c && c.status === 'camp') hot.push([i, campOnPath(path, j)]);
+      if (c && c.status === 'camp') hot.push([i, campOnPath(path, j), c]);
+      if (c && c.sb) sb.push([i, c.sb]);   // smartbombs: any gate kill this hour, a camp like that stays put
+      if (c && c.status === 'camp' && c.bubble) bub.push(i);
       if (g && g.status) gk.push([i, g]);
     });
+    if (sb.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.sbRoute')) + ': ' + sb.map(function (x) {
+      return link(x[0]) + ' <span class="note">' + esc(agoText(x[1])) + '</span>';
+    }).join(', ') + '<br><span class="note">' + esc(t('gc.sbNote')) + '</span></span>');
+    if (bub.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.bubbleRoute')) + ': ' + bub.map(function (i) { return link(i); }).join(', ') +
+      '<br><span class="note">' + esc(t('gc.bubbleNote')) + '</span></span>');
     if (hot.length) out.push('<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
-      return link(h[0]) + (h[1] ? ' <span class="gc-yours">' + esc(t('gc.yours')) + '</span>' : '');
+      return link(h[0]) + campKinds(h[2]) + (h[1] ? ' <span class="gc-yours">' + esc(t('gc.yours')) + '</span>' : '');
     }).join(', ') + '</span>');
     if (gk.length) out.push('<span class="gc-sum ' + (gk.some(function (x) { return x[1].status === 'gank'; }) ? 'bad' : 'usual') + '">' +
       esc(t('gk.row')) + ': ' + gk.map(function (x) { return link(x[0]) + ' ' + esc(t('gk.n', x[1].list.length)); }).join(', ') + '</span>');
@@ -5266,6 +5282,12 @@
       else out.push('<span class="gc-sum ok">' + esc(t(hi ? (lo ? 'gk.clearAll' : 'gk.clear') : 'gc.clear', hhmmLocal(f.at))) + '</span>');
     }
     return out.join('<br>') + usualLine(path);
+  }
+  function campKinds(c) {   // what kind of camp, as small tags after the system name
+    return (c.sb ? ' <span class="gc-tag sb">' + esc(t('gc.sb')) + '</span>' : '') + (c.bubble ? ' <span class="gc-tag">' + esc(t('gc.bubble')) + '</span>' : '');
+  }
+  function campWords(c) {   // the same as plain words, for tooltips and copied text
+    return [c.sb ? t('gc.sb') : '', c.bubble ? t('gc.bubble') : ''].filter(Boolean).join(', ');
   }
   function usualLine(path) {   // systems on the path that usually see kills at this hour
     var busy = path.filter(function (i, j) { return campable(S[i]) && path.indexOf(i) === j; }).map(function (i) { return [i, usualNow(S[i].id)]; })
