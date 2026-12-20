@@ -5138,39 +5138,45 @@
   }
   function setLp(off) { lpOff = off; save('lpOff', off); applyTool(); }
 
-  // Panel width: drag the grip on the panel's left edge (saved as wcmap:sideW), double-click resets.
-  var SIDE_MIN = 300;
-  function sideWidth(px) {
-    if (px > 0) $('app').style.setProperty('--side-w', px + 'px'); else $('app').style.removeProperty('--side-w');
+  // Panel widths: drag a grip, arrows step 20 px, double-click resets. The tool panel's grip is on its left edge
+  // (wcmap:sideW, up to 50vw); the map panel's is on its right edge (wcmap:lpW, up to 40vw, the same limits as the CSS).
+  var GRIPS = {
+    side: { grip: 'sideGrip', panel: 'side', prop: '--side-w', key: 'sideW', min: 300, max: 0.5, dir: -1 },
+    lp: { grip: 'lpGrip', panel: 'lpanel', prop: '--lp-w', key: 'lpW', min: 200, max: 0.4, dir: 1 }   // bug report, 4.6.1: it could not be resized
+  };
+  function panelWidth(o, px) {
+    if (px > 0) $('app').style.setProperty(o.prop, px + 'px'); else $('app').style.removeProperty(o.prop);
   }
-  function clampSide(w) { return Math.round(Math.max(SIDE_MIN, Math.min(window.innerWidth * 0.5, w))); }
-  function initGrip() {
-    var g = $('sideGrip'), x0 = 0, w0 = 0, drag = false, moved = false;
-    var saved = +load('sideW', 0) || 0;
-    if (saved >= SIDE_MIN) sideWidth(saved);
+  function clampPanel(o, w) { return Math.round(Math.max(o.min, Math.min(window.innerWidth * o.max, w))); }
+  function initGrip() { initPanelGrip(GRIPS.side); initPanelGrip(GRIPS.lp); }
+  function initPanelGrip(o) {   // o.dir: 1 when moving right widens the panel
+    var g = $(o.grip), x0 = 0, w0 = 0, drag = false, moved = false;
+    var width = function () { return $(o.panel).getBoundingClientRect().width; };
+    var saved = +load(o.key, 0) || 0;
+    if (saved >= o.min) panelWidth(o, saved);
     g.title = t('grip.tip');
     g.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
-      drag = true; moved = false; x0 = e.clientX; w0 = $('side').getBoundingClientRect().width;
+      drag = true; moved = false; x0 = e.clientX; w0 = width();
       g.setPointerCapture(e.pointerId); g.classList.add('drag'); e.preventDefault();
     });
     g.addEventListener('pointermove', function (e) {
       if (!drag || (!moved && Math.abs(e.clientX - x0) < 3)) return;
-      moved = true; sideWidth(clampSide(w0 + x0 - e.clientX));
+      moved = true; panelWidth(o, clampPanel(o, w0 + o.dir * (e.clientX - x0)));
     });
     var end = function () {
       if (!drag) return;
       drag = false; g.classList.remove('drag');
-      if (moved) save('sideW', Math.round($('side').getBoundingClientRect().width));
+      if (moved) save(o.key, Math.round(width()));
     };
     g.addEventListener('pointerup', end);
     g.addEventListener('pointercancel', end);
-    g.addEventListener('dblclick', function () { sideWidth(0); save('sideW', 0); });
+    g.addEventListener('dblclick', function () { panelWidth(o, 0); save(o.key, 0); });
     g.addEventListener('keydown', function (e) {
-      var d = e.key === 'ArrowLeft' ? 20 : e.key === 'ArrowRight' ? -20 : 0;
+      var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
       if (!d) return;
-      var w = clampSide($('side').getBoundingClientRect().width + d);
-      sideWidth(w); save('sideW', w); e.preventDefault();
+      var w = clampPanel(o, width() + o.dir * d);
+      panelWidth(o, w); save(o.key, w); e.preventDefault();
     });
   }
   function nameOf(i) { if (i < 0) return ''; var s = S[i]; return nm(s) + (nm(s) !== s.en ? ' (' + s.en + ')' : ''); }
@@ -6145,7 +6151,7 @@
       var top = S.filter(function (x) { return act.v(x) > 0; }).sort(function (a, b) { return act.v(b) - act.v(a); }).slice(0, 8);
       h = scaleHtml(act) + qTip(note) +
         '<h3>' + esc(t('busiest')) + '</h3><ol class="top-list">' + top.map(function (x) {
-          return '<li>' + link(x.i) + ' <span class="note">' + esc(nm(regions[x.r])) + '</span><span class="v">' + num(act.v(x)) + '</span></li>';
+          return '<li>' + link(x.i) + ' <span class="note" title="' + esc(nm(regions[x.r])) + '">' + esc(nm(regions[x.r])) + '</span><span class="v">' + num(act.v(x)) + '</span></li>';
         }).join('') + '</ol>';
     }
     h += '<h3>' + esc(t('overlays')) + '</h3><div class="legend-rows">' +
@@ -6169,7 +6175,7 @@
   function tgRow(key, sw, text, ct) {
     var off = state.hide.has(key);
     return '<button type="button" class="legend-row lg-tg' + (off ? ' off' : '') + '" data-hide="' + esc(key) + '" aria-pressed="' + (!off) + '">' +
-      sw + '<span class="lg-name">' + text + '</span>' + (ct != null ? '<span class="ct">' + ct + '</span>' : '') + '</button>';
+      sw + '<span class="lg-name" title="' + text + '">' + text + '</span>' + (ct != null ? '<span class="ct">' + ct + '</span>' : '') + '</button>';
   }
   function hideFoot() {
     var n = 0;
@@ -6189,7 +6195,7 @@
     var off = state.hide.has('c:' + c.key);
     // the coalition's own colour is the show/hide switch: filled when shown, a ring when hidden
     return '<details class="coal' + (off ? ' off' : '') + '"><summary><button type="button" class="eye" data-hide="c:' + esc(c.key) + '" aria-pressed="' + (!off) + '" aria-label="' + esc(t(off ? 'hideOn' : 'hideOff')) + '" title="' + esc(t(off ? 'hideOn' : 'hideOff')) + '" style="--c:' + c.color + '"></button>' +
-      '<span class="coal-name">' + esc(coalName(c)) + '</span><span class="ct">' + num(c.sys) + '</span></summary>' +
+      '<span class="coal-name" title="' + esc(coalName(c)) + '">' + esc(coalName(c)) + '</span><span class="ct">' + num(c.sys) + '</span></summary>' +
       '<div class="coal-body"><div class="note">' + esc(t('coalMeta', c.members.length, num(k7), num(k90))) + '</div>' +
       '<ol class="coal-members">' + held.map(function (m) {
         return '<li><span>' + zk('alliance', alliances[m.i].id, alliances[m.i].name) + (m.auto && !c.auto ? ' <span class="auto">*</span>' : '') + '</span><span class="ct">' + m.sys + '</span></li>';
@@ -6232,7 +6238,7 @@
     document.querySelectorAll('[data-tp]').forEach(function (el) { el.placeholder = t(el.dataset.tp); });
     document.querySelectorAll('[data-ta]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.ta)); });
     document.querySelectorAll('[data-tt]').forEach(function (el) { el.title = t(el.dataset.tt); });
-    $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip'); $('sideGrip').title = t('grip.tip');
+    $('zclear').title = t('zclearTip'); $('zdclear').title = t('zdclearTip'); $('sideGrip').title = $('lpGrip').title = t('grip.tip');
     $('refresh').title = t('refresh');
     document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.title = t('brandTip'); });
     buildNav();

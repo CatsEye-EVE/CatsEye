@@ -657,6 +657,9 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .top-list li { display: flex; gap: 6px; align-items: baseline; }
 .top-list li::marker { color: var(--dim); }
 .top-list .v { margin-left: auto; font-weight: 700; color: var(--bad-text); font-variant-numeric: tabular-nums; }
+/* the legend's busiest systems: a system name never breaks, a long region name gives way (bug report, 4.6.1) */
+#legend .top-list li > .link { flex: none; white-space: nowrap; }
+#legend .top-list li > .note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .map-legend {
   position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); bottom: 36px; width: 230px;
   display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 9px;
@@ -1575,10 +1578,11 @@ b.wh-sig { font-size: calc(12.5px * var(--fz)); }
 .ins-sys .v.ins-v { color: var(--muted); font-weight: 400; font-size: calc(12px * var(--fz)); white-space: nowrap; }
 
 /* ---------- wide screens (lay-b): map panel on the left, one tool at a time on the right ---------- */
-.lpanel { display: none; }
+.lpanel, .lp-grip { display: none; }
 @media (min-width: 861px) {
-  .app.lay-b { --lp-w: calc(216px * var(--fz)); grid-template-columns: var(--lp-w) minmax(0, 1fr) min(var(--side-w), 50vw); grid-template-areas: "bar bar bar" "lp stage side" "lp stage ad"; }
-  .app.lay-b.side-off { grid-template-columns: var(--lp-w) minmax(0, 1fr); grid-template-areas: "bar bar" "lp stage" "ad stage"; }
+  /* the map panel fits the legend's names (bug report, 4.6.1: 216 px cut them); a dragged width (inline --lp-w) wins, up to 40vw */
+  .app.lay-b { --lp-w: calc(248px * var(--fz)); grid-template-columns: min(var(--lp-w), 40vw) minmax(0, 1fr) min(var(--side-w), 50vw); grid-template-areas: "bar bar bar" "lp stage side" "lp stage ad"; }
+  .app.lay-b.side-off { grid-template-columns: min(var(--lp-w), 40vw) minmax(0, 1fr); grid-template-areas: "bar bar" "lp stage" "ad stage"; }
   .app.lay-b.lp-off { grid-template-columns: minmax(0, 1fr) min(var(--side-w), 50vw); grid-template-areas: "bar bar" "stage side" "stage ad"; }
   .app.lay-b.lp-off.side-off { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar" "stage" "ad"; }
   .app.lay-b.lp-off.side-off > .promo { border-left: 0; padding-block: 6px; }
@@ -1589,6 +1593,11 @@ b.wh-sig { font-size: calc(12.5px * var(--fz)); }
   .app.lay-b .bar-end { min-width: 0; }
   .app.lay-b.v-page { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar" "main" "ad"; }
   .app.lay-b.v-page .lpanel { display: none; }
+  /* the map panel's width grip sits on its right edge, like the tool panel's on its left */
+  .app.lay-b:not(.lp-off):not(.v-page) > .lp-grip { display: block; grid-area: lp; justify-self: end; position: relative; width: 9px; margin-right: -5px; z-index: 6; cursor: col-resize; touch-action: none; }
+  .lp-grip:hover, .lp-grip.drag, .lp-grip:focus-visible { background: linear-gradient(90deg, transparent 4px, var(--accent) 4px, var(--accent) 6px, transparent 6px); outline: none; }
+  .lp-grip::after { content: ""; position: absolute; top: 44%; left: -1px; width: 11px; height: 42px; border: 1px solid var(--line2); border-radius: 8px; background: radial-gradient(circle, var(--muted) 1px, transparent 1.6px) center / 5px 6px repeat-y var(--win-head); }
+  .lp-grip:is(:hover,:focus-visible,.drag)::after { border-color: var(--accent); }
   .lpanel {
     grid-area: lp; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
     padding: 0 10px 14px max(10px, env(safe-area-inset-left, 0px)); background: var(--sunk); border-right: 1px solid var(--line);
@@ -1617,6 +1626,7 @@ b.wh-sig { font-size: calc(12.5px * var(--fz)); }
   .lpan-open:hover { color: var(--text); border-color: var(--accent); }
   .stage:has(> #lpOpen:not([hidden])) > .zoom { top: 48px; }
 }
+@media (min-width: 1600px) { .app.lay-b { --lp-w: calc(280px * var(--fz)); } }
 @media (max-width: 860px) { .tools-open, .lpan-open { display: none !important; } }
 @media (min-width: 861px) and (max-width: 1499px) { .app.lay-b .brand-sub { display: none; } }
 @media (min-width: 861px) and (max-width: 1099px) { .app.lay-b .refresh-status { display: none; } }

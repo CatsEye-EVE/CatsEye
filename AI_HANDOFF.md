@@ -674,3 +674,22 @@ Owner: Enso Mighty.
   - About 3 s after the page started, the quiet download finished and the Apply update button showed (#brandUpd, next to "v4.6.0 → 4.6.1"). Pressing it reloaded into pack/4.6.1 (WC_VERSION 4.6.1) without moving the window. A resize from the page was saved by winstate from the pack (1500×960). The next start of the same 4.6.0 app opened from pack/4.6.1 at 1500×960.
   - This is the first packaged app applying a real pack, which the 4.6.0 entry listed as not yet seen. Still not seen: Windows and macOS packaged apps applying it.
   - Testing note: in an earlier run my script only read the version label, so it missed the Apply button and reported no quiet download. update.check() answered pack true six times in a row. The SSL handshake errors in the log come from this container's proxy, not the app.
+
+### 2026-12-20 — Claude — Map panel: resizable and wide enough for the legend (branch claude/amazing-carson-lyuoks, not on main, held for the next release)
+- Bug report from the site form (web app, 4.6.1, English, Linux Chrome): "The map (left) panel is too narrow for the contents of the legend and the panel cannot be resized." The reporter's name is not recorded here.
+- Reproduced in Chromium at 1366×768 and 1920×1080: the map panel was a fixed `calc(216px * var(--fz))`. In every language 3–4 legend names were cut (e.g. "Curatores Veritatis All…", "PUT THE FRIES IN TH…"), and in the activity modes the Busiest list broke system names ("4-HWWF" over two lines) next to long region names. Only the tool panel on the right had a grip.
+- Measured how many names were cut at each width (en/ru/de/ko): 216 px 3–4, 240 px 1–3, 260 px 0–2, 280 px none.
+- Changes (page files only; the shell sum still matches, so 4.6.x desktop apps take it as a web pack):
+  - map.html: `#lpGrip` (role separator, tabindex 0, aria-controls lpanel, data-ta grip.tip) right after the map panel.
+  - app/map.css: default width 248 px·fz, 280 px·fz from 1600 px wide. Both lay-b column rules cap it with `min(var(--lp-w), 40vw)`. The grip shows only with `.app.lay-b:not(.lp-off):not(.v-page)` and looks like the tool panel's grip. In the legend's Busiest list a system name never wraps, and a long region name is cut instead.
+  - app/map.js: one grip helper for both panels (`GRIPS`, `initPanelGrip`). The tool panel keeps its behaviour (wcmap:sideW, 300 px to 50vw, ← widens). The map panel: wcmap:lpW, 200 px to 40vw, → widens, arrows step 20 px, double-click resets to the default. Legend names, coalition names and Busiest regions carry a title with the whole name. The grip's tip follows a language change. No new interface text: grip.tip is reused.
+- Tests: new tests/map-panel-width.test.js (10: markup, CSS limits and visibility, legend titles, the grip code in a vm for drag, the limits, a wiggle, keys for both panels, restore, double-click, an ignored saved width). Full suite 531/531. `bump_version --check` and `shell-sum` match.
+- Checked in Chromium on a local server, with no page errors:
+  - 1366: default 248. Drag +60 gave 308 (saved). Far right stopped at 546 (40vw), far left at 200. ←← gave 506, then 5× → from 200 gave 300. 300 was still there after a reload, and a double-click went back to 248 (saved 0).
+  - The tool panel grip still works: drag 380 → 440 (saved), → went to 420.
+  - The grip is hidden while the map panel is closed, on the Market page and at 390 px wide.
+  - 1920: default 280, and no legend name is cut in Sovereignty or Coalitions.
+  - At 1366 (248 px), 1–2 long names are still cut in Sovereignty/Coalitions; hover shows them, and the grip widens the panel.
+  - The minified desktop page (prepare-web.js with tools/ terser) had the same default and drag, with no errors.
+- Not checked: touch dragging on a real tablet, and Electron. The grip uses the same pointer code as the tool panel's grip.
+- No version bump or patch notes yet. This waits for the weekly release, or ships sooner if the owner decides. For the release, add a 7-language data/patches.json entry (patch step, 4.6.2) and credit the bug report in the text without the player's name.
