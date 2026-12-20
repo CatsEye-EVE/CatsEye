@@ -3912,6 +3912,16 @@
       }, function () { job.where[g.key] = { list: [] }; })
       .then(function () { if (job === intel) renderIntel(); });
   }
+  // opponent analysis (app/opintel.js): zKillboard through the shared queue, names from ESI, systems as map links
+  function opiCtx() {
+    return { t: t, lang: function () { return lang; }, nameLang: nl, num: num, isk: iskB, tzOff: tzOff, when: when, ago: agoText,
+      load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips,
+      sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null };
+  }
+  function opiGo(btn) {
+    var p = String(btn.dataset.opi).split(':'), g = intel.res && intel.res.groups.filter(function (x) { return x.kind === p[0] && x.id === +p[1]; })[0];
+    if (window.WCOpIntel && g) window.WCOpIntel.open({ kind: g.kind, id: g.id, name: g.name });
+  }
   function intelSeen(ids) {   // character id -> {system id: 1} on camp or gank killmails of the last hour
     var want = {}, out = {};
     ids.forEach(function (id) { want[id] = 1; });
@@ -3994,7 +4004,8 @@
       else if (w && w.list.length) where = '<div class="intel-where"><span class="note">' + esc(t('intel.where')) + '</span> ' + w.list.map(function (i) { return link(i); }).join(' · ') + '</div>';
       var coalTip = a && a.coal && !a.coal.solo ? ' title="' + esc(coalName(a.coal)) + '"' : '';
       var logo = g.kind === 'npc' ? '<span class="intel-logo"></span>' : '<img class="intel-logo" src="https://images.evetech.net/' + (g.kind === 'alliance' ? 'alliances/' : 'corporations/') + (+g.id) + '/logo?size=32" width="20" height="20" alt="" loading="lazy">';
-      return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span>' + logo + '<span class="intel-name"' + coalTip + '>' + name + '</span>' +
+      return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span>' + logo + '<span class="intel-name"' + coalTip + '>' + name +
+        (window.WCOpIntel && g.kind !== 'npc' ? ' <button type="button" class="link opi-go" data-opi="' + g.kind + ':' + g.id + '" title="' + esc(t('opi.goTip')) + '">' + esc(t('opi.run')) + '</button>' : '') + '</span>' +
         '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + where + '</li>';
     }).join('') + '</ul>';
     if (r.groups.length > 15) h += '<p class="note">' + esc(t('gc.more', r.groups.length - 15)) + '</p>';
@@ -6398,6 +6409,9 @@
         setMode('fw');
       },
       onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
+      opi: function (el) {   // opponent analysis (app/opintel.js), loaded with the d-scan & local intel page
+        (window.WCOpIntel ? Promise.resolve() : loadScript('app/opintel.js')).then(function () { window.WCOpIntel.mount(el, opiCtx()); }, function () { /* the page works without it */ });
+      },
       typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)
         return esiPost('/universe/names', ids).then(function (r) {
           var o = {};
@@ -8267,7 +8281,7 @@
         $('intelIn').addEventListener('input', clearIntel);
         $('intelLink').addEventListener('click', function () { intelLink(this); });
       }
-      $('intelOut').addEventListener('click', function (e) { if (e.target.closest('[data-risk-run]')) riskRun(); });
+      $('intelOut').addEventListener('click', function (e) { var o = e.target.closest('[data-opi]'); if (e.target.closest('[data-risk-run]')) riskRun(); else if (o) opiGo(o); });
       $('bmAlert').addEventListener('change', function () { setAlert(this.checked); });
       renderBm();
       if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); },

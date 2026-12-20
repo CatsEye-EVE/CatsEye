@@ -801,3 +801,40 @@ Owner: Enso Mighty.
   - Live check in Chromium with no page errors: on the real site (WC_VERSION 4.7.1), the card button and the menu ↗ point to /d/. The button opened the live D-scan page ("디스캔 · Cat's Eye") in a new tab.
   - The real updater posing as a 4.7.0 Windows portable app (shell api 1) gets newer true, pack true, auto true, 7834746 bytes.
 - Note for the next release: run `git fetch --tags` before `node tools/check-release.js`. Without the fresh v4.7.0 tag it compared against v4.6.1 and refused 4.7.1.
+
+### 2026-12-20 — Claude — Opponent analysis prototype (branch claude/amazing-carson-lyuoks only, not released)
+- Owner: "디스캔 인텔이나 로컬인텔에 서 "분석" 기능 같은걸 넣어서 누르면 / 상대 닉네임/ 콥티커 얼라이름 보고 그 상대가 보통 몇시에 누구랑 같이 다니며 어떻게 싸우는지 뭘주로타고 플릿과 인원 구성은어떻게 되는지 상세하게 분석해주는거지 최근에 어떤활동을 했고 이런걸 / 이건 일단 로그인유저가 하루 1회만 가능하게하고 추후 프로모션 프로그램으로 쓰려고하는거니 우선 만들어서 예시로 한번 내게 보여줘". Added mid-way: "얘가 바보인지 고수인지 이런것도 알면 좋을듯".
+- Owner, later: "AT경험이 있는사람의 경우 스커미쉬 고수일 가능성이 있고 고린클레이드 같은 얼라 말이지.. 이런걸 분석하기 전에 아마 빅데이터를 수집하는게 먼저일것같긴해 누가 FC고 유튜버고 스트리머고". Not built yet; see the next steps below.
+- What it is: an "상대 분석" box under the d-scan & local intel card (full app only), plus an "분석" button on each local intel group. It takes a pilot, corporation or alliance name, or a ticker. ESI /universe/ids is tried first; it also resolves corporation tickers. zKillboard /autocomplete/ (CORS *) covers the rest. When several match, the user picks one. A capitalised short word lists groups first.
+- Data, all public, no server: zKillboard /api/stats/{kind}ID/{id}/kills/ (all-time stats) and /api/{kind}ID/{id}/ (the latest 200 killmails with attackers), through map.js zkApi (same queue and cache). Names come from one ESI /universe/names call, and ship names and classes from data/ships.js.
+- The report has 8 sections:
+  - Skill estimate (0–100, tiers 초보/미숙/보통/숙련자/고수, or "판단 보류" under 20 killmails). Points: small-gang (4 or fewer attackers) K/L 35, ISK efficiency 25, solo kills weighted by solo K/L 15, record size 15, character age 10 (pilots only). Every factor is shown with its value and points, together with zKillboard's danger ratio and average gang size. The note warns that blob kills and PvE hunting inflate the numbers.
+  - Active hours: zKillboard's weekday × hour grid moved to the page's time zone (KST/JST for ko/ja, EVE time otherwise). Shows the busiest 3 hours and their share, EVE time, a 24-hour strip, a weekday heatmap, the busiest days and zKillboard's TZ split.
+  - How they fight: style tags (solo, small gang, mid or large fleets, capitals, highsec ganking, wormholes, FW, abyssal, awox), gang-size bars, space, and roles from their hulls on recent kills. "FC or booster (estimate)" appears when command/boost hulls are ≥25% of a pilot's recent kills, or with 3+ Monitor kills.
+  - Main ships: recently flown, all-time top, recently lost.
+  - Who they fly with: companions and groups on recent kills (for groups: most active members and outside groups).
+  - Fleet make-up: median and maximum attackers, hull classes, the most-seen hulls as the likely doctrine.
+  - Recent activity: last 7 days, 6 months of kills/losses, the latest 8 killmails, top systems.
+  - Known about them: an empty hook (`c.notable(kind, id)`, tags fc/streamer/youtuber/at) for a curated list later.
+- Gate: WCSSO.current() must be a character. Once per EVE (UTC) day per character, kept in localStorage `wcmap:opiUsed`. A failed or no-data run does not count. Today's report is kept in `wcmap:opiLast` and shown again for free. This is a soft, client-side limit; a promotion needs a server to enforce it. The login button shows only where WCSSO.available().
+- Files:
+  - app/opintel.js (new, loaded lazily by map.js when Utilities builds).
+  - app/map.js: the opi api, opiCtx, a button per local intel group.
+  - app/util.js: the #opi box. Solo mode (/d/) has no opi; that page's CSP allows only ESI.
+  - app/map.css: .opi-*.
+  - app/i18n.js: 121 opi.* keys in 7 languages.
+  - The desktop list, build.yml paths, and pages.yml lazy content tags list app/opintel.js.
+  - tests/opintel.test.js: 10 tests. tests/dscan-page.test.js excludes api.opi.
+- Tests: full suite 559/559.
+- Demo in Chromium on the working tree, with real zKillboard/ESI and login simulated (WCSSO.current stubbed), no page errors:
+  - GORYN: the ticker matched pilot "Goryn" and corp Goryn Clade, listed corp first. Result 93 (고수): small gang 7.3 K/L, solo 3,091, peak 21:00–24:00 KST, last kill 14 days ago.
+  - Amelia Duskspace: 100.
+  - Arthur Hemanseh (FRT, large fleets): 94 in English.
+  - The second run the same day was refused, and the report was still shown after reload. iPhone 13 showed no sideways scroll.
+  - Screenshots are in the session scratchpad only.
+- Facts checked on the way: "Goryn Clade" is a corporation [GORYN] (98567606, 75 members), not an alliance. A web search found nothing on it and the Alliance Tournament. AT matches run on the tournament server, so zKillboard has no AT data.
+- Next steps (owner decisions):
+  - Wording and tiers of the grade. Whether the admin is exempt from the daily limit.
+  - A curated list (FC, YouTuber/streamer, AT rosters) with sources. Possibly GitHub Actions collecting zKillboard data on a schedule, within zKillboard's rate limits.
+  - A server for real limits if the promotion needs it.
+  - Release only after the owner says so: a minor step (4.8.0) with 7-language notes.

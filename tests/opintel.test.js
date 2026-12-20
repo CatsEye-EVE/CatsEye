@@ -1,0 +1,187 @@
+// opponent analysis (app/opintel.js): the report built from zKillboard stats and killmails, the skill estimate,
+// the hours moved to the page's time zone, the name search, the once-a-day gate, the drawing and the wiring
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const vm = require('vm');
+const { read, webFiles } = require('./helpers');
+
+function load() {
+  const ctx = { console };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('app/opintel.js'), ctx);
+  return ctx.WCOpIntel;
+}
+const O = load();
+const j = (x) => JSON.parse(JSON.stringify(x));   // arrays made in the vm context are of another realm
+const deq = (a, b, m) => assert.deepStrictEqual(j(a), j(b), m);
+const NOW = Date.UTC(2026, 11, 20, 8, 0);
+// a few ship types: Malediction (interceptor 831), Astarte (command ship 540), Retribution (assault frigate 324)
+const GROUP = { 11186: 831, 22466: 540, 11393: 324, 670: 29 };
+const ships = { group: (ty) => GROUP[ty] || 0 };
+
+const ME = 1001;
+function km(id, t, victim, attackers, extra) {
+  return Object.assign({ killmail_id: id, killmail_time: t, solar_system_id: 30000142, victim, attackers, zkb: { totalValue: 1e8, npc: false } }, extra || {});
+}
+const KMS = [
+  km(1, '2026-12-19T20:00:00Z', { character_id: 5, corporation_id: 50, ship_type_id: 11393 },
+    [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 22466 }, { character_id: 2, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 }]),
+  km(2, '2026-12-19T21:00:00Z', { character_id: 6, corporation_id: 60, ship_type_id: 11393 },
+    [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 22466 }, { character_id: 2, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 },
+      { character_id: 3, corporation_id: 30, ship_type_id: 11393 }, { ship_type_id: 0, corporation_id: 1000125 }]),
+  km(3, '2026-12-18T10:00:00Z', { character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 },
+    [{ character_id: 7, corporation_id: 70, ship_type_id: 11393 }]),
+  km(4, '2026-12-17T10:00:00Z', { character_id: 8, corporation_id: 80, ship_type_id: 11393 }, [{ character_id: 9, corporation_id: 90 }], { zkb: { npc: true } })
+];
+const STATS = {
+  shipsDestroyed: 600, shipsLost: 100, iskDestroyed: 9e11, iskLost: 1e11, soloKills: 120, soloLosses: 30, dangerRatio: 88, avgGangSize: 4.2,
+  info: { name: 'Test Pilot', corporationID: 10, allianceID: 100, secStatus: -2.3, birthday: '2016-12-20T00:00:00Z' },
+  labels: { '#:1': { shipsDestroyed: 120, shipsLost: 30 }, '#:2+': { shipsDestroyed: 300, shipsLost: 40 }, '#:5+': { shipsDestroyed: 150, shipsLost: 20 },
+    '#:10+': { shipsDestroyed: 30, shipsLost: 10 }, 'loc:lowsec': { shipsDestroyed: 500 }, 'loc:nullsec': { shipsDestroyed: 100 }, 'tz:eu': { shipsDestroyed: 400, shipsLost: 50 } },
+  activity: { 0: { 20: 10, 21: 30, 22: 20 }, 3: { 1: 5 } },
+  months: { 202607: { shipsDestroyed: 1, shipsLost: 0 }, 202608: { shipsDestroyed: 2 }, 202609: { shipsDestroyed: 3 }, 202610: { shipsDestroyed: 4 }, 202611: { shipsDestroyed: 5 }, 202612: { shipsDestroyed: 6, shipsLost: 1 }, 202606: { shipsDestroyed: 9 } },
+  topAllTime: [{ type: 'ship', data: [{ shipTypeID: 22466, kills: 300 }] }],
+  activepvp: { kills: { count: 12 }, ships: { count: 3 }, systems: { count: 4 } }
+};
+
+test('a pilot report: kills and losses, own ships and roles, companions, fleets and the latest killmails', () => {
+  const r = O.analyze('character', ME, STATS, KMS, NOW, ships, 540);
+  assert.strictEqual(r.n, 3, 'NPC killmails are left out');
+  deq([r.kills, r.losses], [2, 1]);
+  deq(r.flown, [[22466, 2]]);
+  deq(r.roles, [['command', 2]]);
+  assert.strictEqual(r.fc, false, 'too few kills to call anyone an FC');
+  deq(r.withC, [[2, 2], [3, 1]], 'companions without the pilot and without NPCs');
+  deq(r.withG, [['a100', 2], ['c30', 1]]);
+  deq(r.lost, [[11186, 1]]);
+  deq([r.fleet.med, r.fleet.max, r.fleet.pilots], [3, 3, 5]);
+  deq(r.events.map((e) => [e.km, e.loss, e.ship, e.vs]), [[2, false, 22466, 11393], [1, false, 22466, 11393], [3, true, 11186, 0]]);
+  assert.strictEqual(r.to, Date.parse('2026-12-19T21:00:00Z'));
+  deq(r.months.map((m) => m[0]), ['202607', '202608', '202609', '202610', '202611', '202612'], 'the last six months');
+  deq(r.allTime, [[22466, 300]]);
+  deq(r.week, { kills: 12, ships: 3, systems: 4 });
+  deq([r.name, r.corp, r.ally], ['Test Pilot', 10, 100]);
+  // names to ask ESI for: companions, groups, corporation and alliance, ships data/ships.js lacks
+  const ids = O.wanted(r, (ty) => ty in GROUP);
+  deq(ids.sort((a, b) => a - b), [2, 3, 10, 30, 100]);
+});
+
+test('a group report counts its members, and outside groups only', () => {
+  const r = O.analyze('alliance', 100, STATS, KMS, NOW, ships, 0);
+  deq(r.withC, [[1001, 2], [2, 2]], 'members on the kills');
+  deq(r.withG, [['c30', 1]], 'outside groups');
+  deq(r.flown, [[11186, 2], [22466, 2]]);
+});
+
+test('skill: small-gang kill/loss, ISK, solo, record and age, with a grade only on enough data', () => {
+  const s = O.skill(STATS, 'character', NOW);
+  deq(s.f.map((x) => x.k), ['sg', 'isk', 'solo', 'exp', 'age']);
+  deq(s.f.map((x) => x.m), [35, 25, 15, 15, 10]);
+  deq(s.f[0].v, ['5.9', 420, 70], 'small-gang kill/loss with its counts');
+  assert.ok(s.score >= 60 && s.tier >= 4, 'a 6:1 small-gang pilot is skilled or better: ' + s.score);
+  const rookie = O.skill({ shipsDestroyed: 12, shipsLost: 40, iskDestroyed: 1e8, iskLost: 9e8, labels: { '#:1': { shipsLost: 10 }, '#:2+': { shipsDestroyed: 3, shipsLost: 20 } }, info: { birthday: '2026-10-01T00:00:00Z' } }, 'character', NOW);
+  assert.strictEqual(rookie.tier, 1, 'rookie: ' + rookie.score);
+  assert.strictEqual(O.skill({ shipsDestroyed: 5, shipsLost: 3 }, 'character', NOW).tier, 0, 'too little data: no grade');
+  const corp = O.skill(STATS, 'corporation', NOW);
+  assert.ok(!corp.f.some((x) => x.k === 'age'), 'a group has no character age');
+  assert.ok(corp.score >= 0 && corp.score <= 100);
+});
+
+test('active hours move to the page time zone; the busiest three hours and days', () => {
+  const h = O.hours(STATS.activity, 540);   // KST
+  // Sunday 20-22 UTC is Monday 05-07 KST; Wednesday 01 UTC is Wednesday 10 KST
+  deq([h.grid[1][5], h.grid[1][6], h.grid[1][7], h.grid[3][10]], [10, 30, 20, 5]);
+  assert.strictEqual(h.peak, 5);
+  assert.strictEqual(Math.round(h.share * 100), 92);
+  deq(Array.from(h.top), [1, 3]);
+  assert.strictEqual(O.hours({}, 0), null);
+  const back = O.hours({ 0: { 2: 4 } }, -300);   // UTC-5: Sunday 02 UTC is Saturday 21
+  assert.strictEqual(back.grid[6][21], 4);
+});
+
+test('fighting style tags come from the share of kills by gang size and place', () => {
+  const st = O.styles(STATS).map((x) => x[0]);
+  deq(st, ['solo', 'small']);
+  const blob = O.styles({ shipsDestroyed: 100, labels: { '#:50+': { shipsDestroyed: 60 }, '#:10+': { shipsDestroyed: 40 }, capinv: { shipsDestroyed: 30 } } }).map((x) => x[0]);
+  deq(blob, ['blob', 'cap']);
+  deq(O.styles({}), []);
+});
+
+test('names: exact ESI names, tickers from zKillboard search, groups first for a capitalised ticker', () => {
+  assert.strictEqual(O.clean('  [GORYN] '), 'GORYN');
+  assert.strictEqual(O.clean('<FRT>'), 'FRT');
+  const auto = [{ id: 98567606, name: 'Goryn Clade [GORYN]', type: 'corporation' }, { id: 98627541, name: 'Gorynych Corporation', type: 'corporation' },
+    { id: 30000142, name: 'Jita (The Forge)', type: 'system' }];
+  deq(O.candidates('goryn', {}, auto), [{ kind: 'corporation', id: 98567606, name: 'Goryn Clade [GORYN]' }]);
+  const both = O.candidates('GORYN', { characters: [{ id: 2114028869, name: 'Goryn' }], corporations: [{ id: 98567606, name: 'Goryn Clade' }] }, auto);
+  deq(both.map((x) => x.kind), ['corporation', 'character'], 'ticker typed in capitals: the group first');
+  deq(O.candidates('Goryn', { characters: [{ id: 2114028869, name: 'Goryn' }] }, []).map((x) => x.kind), ['character']);
+  assert.strictEqual(O.candidates('gory', {}, auto.slice(0, 2)).length, 2, 'no exact match: the search list to pick from');
+  assert.strictEqual(O.candidates('jita', {}, auto.slice(2)).length, 0, 'systems are not targets');
+});
+
+test('once a day per logged-in character, in EVE days', () => {
+  const store = {};
+  const c = (who) => ({ sso: { current: () => who }, load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); } });
+  const a = { id: 1, name: 'A' }, b = { id: 2, name: 'B' };
+  deq(O.gate(c(null), NOW), { ok: false, why: 'login' });
+  assert.strictEqual(O.gate(c(a), NOW).ok, true);
+  O.spend(c(a), a, NOW);
+  assert.strictEqual(O.gate(c(a), NOW).why, 'used');
+  assert.strictEqual(O.gate(c(b), NOW).ok, true, 'another character has its own');
+  const tomorrow = Date.UTC(2026, 11, 21, 0, 1);
+  assert.strictEqual(O.gate(c(a), tomorrow).ok, true, 'a new EVE day');
+  O.spend(c(b), b, tomorrow);
+  deq(JSON.parse(store.opiUsed), { 2: '2026-12-21' }, 'old days are dropped');
+  assert.strictEqual(O.untilReset(Date.UTC(2026, 11, 20, 23, 30)), 30 * 60000);
+});
+
+test('the report draws every section and escapes names from the records', () => {
+  const r = O.analyze('character', ME, Object.assign({}, STATS, { info: Object.assign({}, STATS.info, { name: '<img src=x onerror=alert(1)>' }) }), KMS, NOW, ships, 540);
+  r.names[2] = '<b>evil</b>';
+  const text = JSON.parse(read('app/i18n.js').match(/'opi\.title': (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  assert.strictEqual(text.length, 7);
+  const c = { t: (k) => k, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
+  const html = O.render(r, c);
+  ['skill', 'hours', 'style', 'ships', 'with', 'fleet', 'recent', 'known'].forEach((s) => assert.ok(html.includes('opi-s-' + s), s));
+  assert.ok(!html.includes('<img src=x') && html.includes('&lt;img src=x'), 'pilot name escaped');
+  assert.ok(!html.includes('<b>evil') && html.includes('&lt;b&gt;evil'), 'companion name escaped');
+  assert.ok(html.includes('https://zkillboard.com/kill/2/'), 'killmail links');
+  assert.ok(/class="opi-grade opi-t[0-5]"><b>opi\.tier[0-5]<\/b>/.test(html), 'the grade');
+});
+
+test('every analysis text is in all seven languages with the same placeholders', () => {
+  const src = read('app/i18n.js'), js = read('app/opintel.js') + read('app/map.js');
+  const rows = {};
+  for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) rows[m[1]] = m[2];
+  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.tier'];
+  const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
+  deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
+  const dyn = { 'opi.s.': ['skill', 'hours', 'style', 'ships', 'with', 'fleet', 'recent', 'known'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
+    'opi.f.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.v.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.kind.': ['character', 'corporation', 'alliance'],
+    'opi.st.': ['solo', 'small', 'mid', 'blob', 'cap', 'gank', 'wh', 'fw', 'aby', 'awox'], 'opi.sp.': ['highsec', 'lowsec', 'nullsec', 'w-space', 'pochven', 'abyssal'],
+    'opi.r.': ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'other'] };
+  Object.keys(dyn).forEach((p) => dyn[p].forEach((k) => assert.ok(rows[p + k], p + k)));
+  for (const [k, row] of Object.entries(rows)) {
+    const cells = [...row.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
+    assert.strictEqual(cells.length, 7, k);
+    assert.ok(cells.every(Boolean), k + ' has an empty language');
+    const ph = (s) => [...s.matchAll(/\{\d\}/g)].map((m) => m[0]).sort().join();
+    assert.ok(cells.every((s) => ph(s) === ph(cells[0])), k + ' placeholders differ');
+  }
+});
+
+test('wired into the d-scan & local intel card of the full app only, and shipped with it', () => {
+  const util = read('app/util.js'), map = read('app/map.js');
+  assert.match(util, /<div class="opi" id="opi" hidden><\/div>/);
+  assert.match(util, /if \(api\.opi\) api\.opi\(\$\('opi'\)\);/);
+  assert.match(map, /opi: function \(el\) \{/);
+  assert.match(map, /loadScript\('app\/opintel\.js'\)/);
+  assert.match(map, /data-opi="' \+ g\.kind \+ ':' \+ g\.id \+ '"/, 'an Analyze button on local intel groups');
+  assert.ok(!/\bopi\b/.test(read('app/dscan-page.js')), 'the D-scan page (no zKillboard, no login) offers none');
+  assert.ok(webFiles().includes('app/opintel.js'), 'on the desktop list');
+  assert.match(read('.github/workflows/build.yml'), /- 'app\/opintel\.js'/);
+  assert.match(read('.github/workflows/pages.yml'), /'app\/opintel\.js'\)/, 'lazy content tag on the web');
+});

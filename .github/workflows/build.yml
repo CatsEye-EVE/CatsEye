@@ -22,6 +22,7 @@ on:
       - 'app/roomlock.js'
       - 'app/pi.js'
       - 'app/promo.js'
+      - 'app/opintel.js'
       - 'data/items*.js'
       - 'data/sysinfo.js'
       - 'data/gates.js'

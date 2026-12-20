@@ -557,7 +557,8 @@
       '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
       '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
-      '<div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div></div>';
+      '<div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
+      '<div class="opi" id="opi" hidden></div></div>';   // opponent analysis (app/opintel.js), in the full app only
   }
   function build() {
     var el = $('util'), t = api.t;
@@ -584,6 +585,7 @@
     });
     // the moved windows stay open: their summary line is the page title here
     el.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('util-card') && !e.target.open) e.target.open = true; }, true);
+    if (api.opi) api.opi($('opi'));
     // gank check (app/gank.js): its own page, mounted once
     var gk = el.querySelector('.util-page[data-page="gank"]');
     if (root.WCGank && gk) root.WCGank.mount(gk, api);
@@ -725,6 +727,7 @@
     renderScan();
     if (solo) return;
     if (root.WCPI) root.WCPI.setLang();
+    if (root.WCOpIntel && api.opi) root.WCOpIntel.setLang();
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
     if (root.WCFieldRef) root.WCFieldRef.setLang();
