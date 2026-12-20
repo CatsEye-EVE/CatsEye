@@ -3936,7 +3936,11 @@
   function opiCtx() {
     return { t: t, lang: function () { return lang; }, nameLang: nl, num: num, isk: iskB, tzOff: tzOff, when: when, ago: agoText,
       load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips,
-      sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null };
+      sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null,
+      coalOf: function (id) {   // the alliance's coalition on the map (data/coalitions.json and killmails), if any
+        var a = id && alliances.filter(function (x) { return x.id === +id; })[0], c = a && a.coal;
+        return c ? { key: c.key, name: coalName(c), color: c.base || c.color } : null;
+      } };
   }
   function opiGo(btn) {
     var p = String(btn.dataset.opi).split(':'), g = intel.res && intel.res.groups.filter(function (x) { return x.kind === p[0] && x.id === +p[1]; })[0];
@@ -6450,7 +6454,9 @@
       },
       onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
       opi: function (el) {   // opponent analysis (app/opintel.js), loaded with the d-scan & local intel page
-        (window.WCOpIntel ? Promise.resolve() : loadScript('app/opintel.js')).then(function () { window.WCOpIntel.mount(el, opiCtx()); }, function () { /* the page works without it */ });
+        // the multibox and fight-role estimates load beside it; the analysis works without them
+        var mbx = window.WCMbx ? Promise.resolve() : loadScript('app/opmbx.js').catch(function () { /* optional */ });
+        (window.WCOpIntel ? mbx : Promise.all([mbx, loadScript('app/opintel.js')])).then(function () { window.WCOpIntel.mount(el, opiCtx()); }, function () { /* the page works without it */ });
       },
       typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)
         return esiPost('/universe/names', ids).then(function (r) {

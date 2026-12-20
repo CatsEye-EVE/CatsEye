@@ -223,7 +223,7 @@ jobs:
           # tags for scripts loaded on demand (system info, market items, the 3D fight replay, the UI text of each
           # language, the admin panel)
           lazy = {k: v for k, v in tag.items() if (k.startswith('data/') and k.endswith('.js'))
-                  or k in ('app/pvp3d.js', 'app/admin.js', 'app/opintel.js') or re.fullmatch(r'app/i18n-[a-z]{2}\.js', k)}
+                  or k in ('app/pvp3d.js', 'app/admin.js', 'app/opintel.js', 'app/opmbx.js') or re.fullmatch(r'app/i18n-[a-z]{2}\.js', k)}
           page = page.replace('<!-- head -->', '<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>', 1)
           page = csp(page)
           for name in ('map.html', 'index.html'):

@@ -23,6 +23,7 @@ on:
       - 'app/pi.js'
       - 'app/promo.js'
       - 'app/opintel.js'
+      - 'app/opmbx.js'
       - 'data/items*.js'
       - 'data/sysinfo.js'
       - 'data/gates.js'

@@ -1,0 +1,124 @@
+// multibox and fight-role estimates (app/opmbx.js) on synthetic killmails only: made-up ids and names, no real pilots.
+// The same generator and expectations as the private research model this was ported from.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const vm = require('vm');
+const { read, webFiles } = require('./helpers');
+
+function load() {
+  const ctx = { console };
+  ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('app/opmbx.js'), ctx);
+  return ctx.WCMbx;
+}
+const M = load();
+const j = (x) => JSON.parse(JSON.stringify(x));
+
+// A 6-client multiboxer (5 Vexors + a Scimitar, corp 100), 4 friends who often fly apart, a 3-client box joining the
+// friends' fights, 15 big fleet fights with the multiboxer in them and 600 random small gangs.
+function synth(seed0) {
+  let seed = seed0 || 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const kms = []; let id = 1; const t0 = Date.parse('2026-11-01T12:00:00Z');
+  const att = (c, corp, ship, weapon, dmg) => ({ character_id: c, corporation_id: corp, ship_type_id: ship, weapon_type_id: weapon, damage_done: dmg });
+  const randoms = Array.from({ length: 400 }, (_, i) => 5000 + i);
+  const km = (time, sys, attackers, victim) => kms.push({ killmail_id: id++, killmail_time: new Date(time).toISOString(), solar_system_id: sys, attackers,
+    victim: victim || { character_id: pick(randoms), corporation_id: 9, ship_type_id: 587 } });
+  for (let d = 0; d < 20; d++) for (let e = 0; e < 3; e++) {
+    const time = t0 + d * 864e5 + e * 900e3 + rnd() * 6e5, sys = 30000000 + Math.floor(rnd() * 10);
+    const box = [1001, 1002, 1003, 1004, 1005].map((c) => att(c, 100, 626, 2185, 900 + rnd() * 100)).concat([att(1006, 100, 11978, 0, 0)]);
+    const extra = Array.from({ length: Math.floor(rnd() * 6) }, () => att(pick(randoms), 7, 621, 0, 500));
+    km(time, sys, box.filter(() => rnd() > 0.05).concat(extra));
+  }
+  km(t0 + 21 * 864e5, 30000003, [att(pick(randoms), 7, 621, 0, 1)], { character_id: 1001, corporation_id: 100, ship_type_id: 626 });
+  km(t0 + 21 * 864e5 + 20e3, 30000003, [att(pick(randoms), 7, 621, 0, 1)], { character_id: 1002, corporation_id: 100, ship_type_id: 626 });
+  for (let d = 0; d < 20; d++) for (let e = 0; e < 4; e++) {
+    const time = t0 + d * 864e5 + 3600e3 * 5 + e * 1200e3;
+    const fr = [2001, 2002, 2003, 2004].filter(() => rnd() > 0.45);
+    if (fr.length >= 2 && rnd() < 0.7) km(time, 30000020 + Math.floor(rnd() * 5), fr.map((c) => att(c, 200 + (c % 2), pick([621, 627, 17843]), pick([0, 1, 2]), rnd() * 3000)));
+    else for (const c of fr) km(time + rnd() * 60e3, 30000030 + Math.floor(rnd() * 20), [att(c, 200 + (c % 2), pick([621, 627]), 0, 1000), att(pick(randoms), 7, 621, 0, 400)]);
+  }
+  for (let d = 0; d < 12; d++) {
+    const time = t0 + d * 864e5 + 7200e3, sys = 30000050 + (d % 4);
+    km(time, sys, [3001, 3002, 3003].map((c) => att(c, 300, 22456, 2929, 2000 + rnd() * 200)).concat([att(2001, 200, 621, 0, 400)]));
+  }
+  for (let f = 0; f < 15; f++) {
+    const time = t0 + f * 864e5 + 1e7, fleet = randoms.slice(0, 150).filter(() => rnd() > 0.3).map((c) => att(c, 7, 621, 0, 200));
+    km(time, 30000100, fleet.concat([att(1001, 100, 626, 2185, 900), att(1002, 100, 626, 2185, 900)]));
+  }
+  for (let r = 0; r < 600; r++) km(t0 + rnd() * 20 * 864e5, 30000200 + Math.floor(rnd() * 40), Array.from({ length: 1 + Math.floor(rnd() * 5) }, () => att(pick(randoms), 7, 621, 0, 300)));
+  return kms;
+}
+
+test('the 6-client box is high, the 3-client box med; friends and random pilots never reach med or high', () => {
+  for (const seed of [7, 11, 101, 2024, 31337]) {
+    const rep = M.report(synth(seed), {});
+    const big = rep.players.find((p) => p.chars.includes(1001));
+    assert.ok(big, 'seed ' + seed + ': the multiboxer is found');
+    assert.deepStrictEqual(j(big.chars).sort(), [1001, 1002, 1003, 1004, 1005, 1006], 'seed ' + seed + ': all six, nobody else');
+    assert.strictEqual(big.confidence, 'high', 'seed ' + seed);
+    assert.ok(big.clients.seenTogetherMax >= 5 && big.clients.proofKm > 0, 'a hard lower bound with its killmail');
+    assert.ok(big.why.diedTogether, 'they died together');
+    const three = rep.players.find((p) => p.chars.includes(3001));
+    assert.deepStrictEqual(j(three.chars).sort(), [3001, 3002, 3003]);
+    assert.strictEqual(three.confidence, 'med', 'no sign of one owner: med, so the app does not show it');
+    for (const p of rep.players.filter((x) => x.confidence !== 'low')) assert.ok(!p.chars.some((c) => c >= 2001 && c <= 2004 || c >= 5000), 'seed ' + seed + ': no friend or random pilot in a med or high group');
+    assert.strictEqual(M.playerOf(rep, 2001), null);
+    assert.strictEqual(M.playerOf(rep, 1004).chars.length, 6);
+  }
+});
+
+test('a set made together (ids next to each other, one name pattern) becomes one high group; pairChars lists who to name', () => {
+  let id = 1, seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const base = 2123300000, names = {}, kms = [];
+  for (let i = 0; i < 6; i++) names[base + i * 7] = 'Guard ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][i];
+  for (let d = 0; d < 14; d++) for (let e = 0; e < 3; e++) {
+    const who = Object.keys(names).map(Number).filter((c) => c < base + 21 || rnd() > 0.6);
+    kms.push({ killmail_id: id++, killmail_time: new Date(Date.parse('2026-10-01T12:00:00Z') + d * 864e5 + e * 1800e3).toISOString(), solar_system_id: 30001000 + (d % 5),
+      attackers: who.map((c) => ({ character_id: c, corporation_id: 500, ship_type_id: c === base ? 11978 : 24690, weapon_type_id: 3001, damage_done: 1000 + rnd() * 100 })),
+      victim: { character_id: 4000000 + id, corporation_id: 9, ship_type_id: 587 } });
+  }
+  const group = (ty) => ({ 11978: 832, 24690: 419 })[ty] || 0;
+  const ask = j(M.pairChars(kms, { group })).sort();
+  assert.deepStrictEqual(ask, Object.keys(names).map(Number).sort(), 'every candidate is named before scoring');
+  const rep = M.report(kms, { names, group });
+  const g = rep.players.find((p) => p.chars.includes(base));
+  assert.strictEqual(g.confidence, 'high');
+  assert.ok(g.chars.length >= 3 && g.why.madeTogether >= 60);
+  assert.ok(M.similarNames('Guard I', 'Guard IV') && M.similarNames('dein', 'fein') && !M.similarNames('Alpha', 'Omega'));
+  assert.deepStrictEqual(j(M.playersIn(rep, 'corporation', 500).map((p) => p.chars.length)), [g.chars.length], 'the group sits inside its corporation');
+});
+
+test('fight roles: a fitted cyno on a loss is a fact; drops and tackle are estimates with killmail ids', () => {
+  const G = { 22852: 898, 23757: 547, 11963: 833, 12034: 834, 587: 25, 11176: 831, 621: 26 };
+  const group = (t) => G[t] || 0, ME = 7001, kms = [];
+  let id = 1;
+  const add = (attackers, victim) => kms.push({ killmail_id: id++, killmail_time: '2026-11-01T00:00:00Z', solar_system_id: 30002000, attackers, victim: victim || { character_id: 8000 + id, ship_type_id: 587, items: [] } });
+  for (let i = 0; i < 5; i++) add([{ character_id: 9001, ship_type_id: 22852, damage_done: 5000 }, { character_id: ME, ship_type_id: 11963, damage_done: 10 }]);   // covert drops
+  for (let i = 0; i < 4; i++) add([{ character_id: 9002, ship_type_id: 23757, damage_done: 9000 }, { character_id: ME, ship_type_id: 587, damage_done: 5 }]);    // capital drops
+  for (let i = 0; i < 6; i++) add([{ character_id: ME, ship_type_id: 621, damage_done: 0, weapon_type_id: 447 }, { character_id: 9003, ship_type_id: 621, damage_done: 900 }]);   // a scrambler
+  add([{ character_id: 9003, ship_type_id: 621, damage_done: 900 }], { character_id: ME, ship_type_id: 11963, items: [{ item_type_id: 28646, flag: 27 }] });
+  add([{ character_id: 9003, ship_type_id: 621, damage_done: 900 }], { character_id: ME, ship_type_id: 587, items: [{ item_type_id: 21096, flag: 27 }] });
+  const r = M.roles(kms, ME, { group });
+  assert.strictEqual(r.kills, 15);
+  assert.strictEqual(r.losses, 2);
+  const by = Object.fromEntries(j(r.roles).map((x) => [x.role, x]));
+  assert.deepStrictEqual(by.cyno.kinds, ['covert', 'normal']);
+  assert.strictEqual(by.cyno.fact, true);
+  assert.strictEqual(by['drop-covert'].n, 5);
+  assert.strictEqual(by['drop-normal'].n, 4);
+  assert.strictEqual(by.tackle.n, 6);
+  assert.ok(!by['drop-covert'].fact && by['drop-covert'].km.every(Number.isInteger), 'estimates carry killmail ids');
+});
+
+test('rules only: no character names or id lists in the module, and it ships with the analysis', () => {
+  const src = read('app/opmbx.js');
+  assert.ok(!/\b9\d{7}\b|\b21\d{8}\b/.test(src.replace(/NEW_ID = 2100000000/, '')), 'no character ids');
+  assert.ok(!/names\s*=\s*\{\s*\d/.test(src), 'no stored names');
+  assert.ok(webFiles().includes('app/opmbx.js'), 'on the desktop list');
+  assert.match(read('.github/workflows/build.yml'), /- 'app\/opmbx\.js'/);
+  assert.match(read('.github/workflows/pages.yml'), /'app\/opmbx\.js'/, 'lazy content tag on the web');
+  assert.match(read('app/map.js'), /loadScript\('app\/opmbx\.js'\)/);
+});

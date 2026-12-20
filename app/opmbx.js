@@ -1,0 +1,297 @@
+/* Multibox and fight-role estimates for the opponent analysis (app/opintel.js). Rules and weights only: no character
+   names or ids are kept here; everything is computed from the killmails the analysis fetches from zKillboard.
+   Ported from the private research tools (multiboxing model, round 5, and fight roles). Every result is an estimate
+   with killmail evidence, except a cyno fitted on a lost ship, which the killmail itself shows.
+   Left out on purpose: support alts attached by presence (needs far more killmails than one analysis reads) and the
+   first-in / main-body / bait roles (need the other kills of each engagement, not only the pilot's own).
+   window.WCMbx in a page, module.exports in Node. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.WCMbx = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---------- multibox: weights are log-odds points ----------
+  var W = {
+    prior: -4.0,          // two random co-attackers are almost never the same person
+    shared: 1.15,         // per unit of rarity-weighted shared killmails (log scale)
+    coupling: 3.0,        // each is on most of the other's killmails, both ways
+    days: 0.9,            // per log2(distinct shared days)
+    systems: 0.5,         // per log2(distinct shared systems)
+    sameHull: 1.2,        // share of shared kills in the same hull
+    supportPair: 0.6,     // one of them only ever flies logi/booster/ewar next to the other
+    sameCorp: 0.6,        // same corporation on most shared killmails
+    lossSync: 1.4,        // per lost-together event (same system, within LOSS_SYNC seconds), capped at 3
+    split: -1.5,          // per time both fight on different killmails in different systems within SPLIT seconds
+    nameLike: 0.4,        // names share a stem or differ by one letter; never enough alone
+    deathLink: 3.0,       // died together in small fights on DEATH_DAYS+ different days
+    idClose: 1.0,         // character ids within 50 of each other (made minutes apart); new ids only
+    identicalFit: 0.8     // same hull, same weapon, damage within 15% on the same killmail, repeatedly
+  };
+  var GATE = { coupling: 0.5, days: 2 };
+  var DEATH_DAYS = 6, MIN_SHARED = 3, LOSS_SYNC = 120, SPLIT = 90, BIG_FLEET = 60, NEW_ID = 2100000000;
+  var THRESH = { high: 4.0, med: 2.0, low: 0.5 };
+  var SUPPORT_GROUPS = new Set([832, 1527, 1538, 540, 1534, 1972, 833, 906, 893]);   // logi, command, FAX, flag cruiser, recon, ewar
+
+  function lev1(a, b) {   // at most one letter apart
+    if (Math.abs(a.length - b.length) > 1) return false;
+    var i = 0, j = 0, d = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++d > 1) return false;
+      if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+    }
+    return d + (a.length - i) + (b.length - j) <= 1;
+  }
+  function stem(name) { return String(name || '').toLowerCase().replace(/[\s._-]*(\d+|[ivx]+|alt|jr|sr)$/i, '').replace(/[^a-z]/g, ''); }
+  function similarNames(x, y) {
+    if (!x || !y) return false;
+    var a = stem(x), b = stem(y);
+    if (a.length > 2 && a === b) return true;
+    var p = x.toLowerCase().replace(/[^a-z0-9]/g, ''), q = y.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return p.length >= 4 && q.length >= 4 && lev1(p, q);
+  }
+  function eveDay(t) { return new Date((t - 11 * 3600) * 1000).toISOString().slice(0, 10); }   // the EVE day turns at downtime
+  function r2(v) { return Math.round(v * 100) / 100; }
+
+  function build(kms, opts) {
+    var group = (opts && opts.group) || function () { return 0; };
+    var names = (opts && opts.names) || {};
+    var seen = new Set(), on = new Map();
+    var list = (kms || []).filter(function (k) {
+      if (!k || !k.killmail_id || !k.killmail_time || seen.has(k.killmail_id) || (k.zkb && k.zkb.npc)) return false;
+      seen.add(k.killmail_id); return true;
+    });
+    list.forEach(function (k) {
+      var t = Date.parse(k.killmail_time) / 1000, s = k.solar_system_id;
+      var att = (k.attackers || []).filter(function (a) { return a.character_id; }), n = att.length;
+      var put = function (c, row) { if (!on.has(c)) on.set(c, []); on.get(c).push(row); };
+      att.forEach(function (a) { put(a.character_id, { k: k.killmail_id, t: t, s: s, ship: a.ship_type_id, corp: a.corporation_id, ally: a.alliance_id, loss: false, n: n, weapon: a.weapon_type_id, dmg: a.damage_done || 0 }); });
+      var v = k.victim || {};
+      if (v.character_id) put(v.character_id, { k: k.killmail_id, t: t, s: s, ship: v.ship_type_id, corp: v.corporation_id, ally: v.alliance_id, loss: true, n: 1, na: n });
+    });
+    // candidate pairs: together on MIN_SHARED+ killmails that are not big fleet fights
+    var byKm = new Map();
+    on.forEach(function (rows, c) { rows.forEach(function (r) { if (r.n <= BIG_FLEET || r.loss) { if (!byKm.has(r.k)) byKm.set(r.k, []); byKm.get(r.k).push([c, r]); } }); });
+    var pairs = new Map();
+    byKm.forEach(function (members, km) {
+      if (members.length < 2) return;
+      for (var i = 0; i < members.length; i++) for (var j = i + 1; j < members.length; j++) {
+        var a = members[i][0], ra = members[i][1], b = members[j][0], rb = members[j][1];
+        if (a === b) continue;
+        if (a > b) { var x = a; a = b; b = x; var y = ra; ra = rb; rb = y; }
+        var key = a + ':' + b;
+        if (!pairs.has(key)) pairs.set(key, { a: a, b: b, km: [], w: 0, days: new Set(), sys: new Set(), sameHull: 0, sameCorp: 0, fit: 0 });
+        var p = pairs.get(key), n = Math.max(ra.n, rb.n, 2);
+        p.km.push(km);
+        p.w += 1 / Math.log2(1 + n);   // a 2-man kill counts ~1.6x a 4-man kill, ~5x a 50-man kill
+        p.days.add(eveDay(ra.t));
+        p.sys.add(ra.s);
+        if (ra.ship && ra.ship === rb.ship) p.sameHull++;
+        if (ra.corp && ra.corp === rb.corp) p.sameCorp++;
+        if (!ra.loss && !rb.loss && ra.ship === rb.ship && ra.weapon && ra.weapon === rb.weapon && ra.dmg && rb.dmg &&
+          Math.abs(ra.dmg - rb.dmg) / Math.max(ra.dmg, rb.dmg) < 0.15) p.fit++;
+      }
+    });
+    var out = [];
+    pairs.forEach(function (p) {
+      if (p.km.length < MIN_SHARED) return;
+      var A = on.get(p.a), B = on.get(p.b);
+      // coupling only over the time both characters play: a new alt of an old main is on most of the main's kills since
+      var span = function (rows) { return rows.reduce(function (m, r) { return [Math.min(m[0], r.t), Math.max(m[1], r.t)]; }, [Infinity, -Infinity]); };
+      var sa0 = span(A), sb0 = span(B), from = Math.max(sa0[0], sb0[0]) - 3600, to = Math.min(sa0[1], sb0[1]) + 3600;
+      var small = function (rows) { return new Set(rows.filter(function (r) { return (r.n <= BIG_FLEET || r.loss) && r.t >= from && r.t <= to; }).map(function (r) { return r.k; })); };
+      var sa = small(A), sb = small(B), nab = Math.max(1, p.km.filter(function (k) { return sa.has(k) || sb.has(k); }).length);
+      var pba = Math.min(1, nab / Math.max(1, sa.size)), pab = Math.min(1, nab / Math.max(1, sb.size));
+      var split = 0, lossSync = 0, splitKm = [], syncKm = [], syncDays = new Set();
+      var tb = B.slice().sort(function (x, y) { return x.t - y.t; }), win = Math.max(SPLIT, LOSS_SYNC);
+      A.forEach(function (ra) {
+        for (var q = 0; q < tb.length; q++) {
+          var rb = tb[q];
+          if (rb.t < ra.t - win) continue;
+          if (rb.t > ra.t + win) break;
+          // two characters both doing damage in two systems at once: two people (a scout or cyno alt may sit elsewhere)
+          if (ra.k !== rb.k && ra.s !== rb.s && Math.abs(ra.t - rb.t) <= SPLIT && !ra.loss && !rb.loss && ra.dmg > 0 && rb.dmg > 0) { split++; if (splitKm.length < 3) splitKm.push([ra.k, rb.k]); }
+          if (ra.loss && rb.loss && ra.k !== rb.k && ra.s === rb.s && Math.abs(ra.t - rb.t) <= LOSS_SYNC) {
+            lossSync++; if (syncKm.length < 3) syncKm.push([ra.k, rb.k]);
+            if (ra.na <= 20 && rb.na <= 20) syncDays.add(eveDay(ra.t));   // died together in a small fight
+          }
+        }
+      });
+      var support = function (rows) { return rows.length && rows.every(function (r) { return SUPPORT_GROUPS.has(group(r.ship)); }); };
+      var f = {
+        shared: W.shared * Math.log2(1 + p.w),
+        coupling: W.coupling * 2 * (Math.min(pba, pab) - 0.5),   // both ways: a friend of a multiboxer is 100% one way only
+        days: W.days * Math.log2(p.days.size),
+        systems: W.systems * Math.log2(p.sys.size),
+        sameHull: W.sameHull * (p.sameHull / nab),
+        supportPair: (support(A) !== support(B)) ? W.supportPair : 0,
+        sameCorp: W.sameCorp * (p.sameCorp / nab > 0.8 ? 1 : 0),
+        lossSync: W.lossSync * Math.min(lossSync, 3),
+        deathLink: syncDays.size >= DEATH_DAYS ? W.deathLink : 0,
+        split: W.split * Math.min(split, 4),
+        nameLike: similarNames(names[p.a], names[p.b]) ? W.nameLike : 0,
+        idClose: p.a > NEW_ID && Math.abs(p.a - p.b) <= 50 ? W.idClose : 0,
+        identicalFit: W.identicalFit * Math.min(p.fit / 3, 1)
+      };
+      var score = W.prior;
+      Object.keys(f).forEach(function (k) { score += f[k]; });
+      // low coupling blocks a link unless a busy main explains it: died together on many days; the alt is almost never
+      // out without the main and they look made together; or one naming pattern on 20+ shared kills
+      var named = f.nameLike > 0 || f.idClose > 0;   // same corporation alone is not enough: a corp follows its FC too
+      var follows = Math.max(pba, pab) >= 0.85 && p.days.size >= 10 && named;
+      var nameSet = named && nab >= 20 && p.days.size >= 5;
+      var bypass = syncDays.size >= DEATH_DAYS || follows || nameSet;
+      if ((Math.min(pba, pab) < GATE.coupling || p.days.size < GATE.days) && !bypass) score = Math.min(score, THRESH.low - 0.01);
+      if ((follows || nameSet) && !(syncDays.size >= DEATH_DAYS)) score = Math.max(score, THRESH.med + 0.5);
+      if (syncDays.size >= DEATH_DAYS) score = Math.max(score, THRESH.med + 0.5);
+      var fr = {}; Object.keys(f).forEach(function (k) { fr[k] = r2(f[k]); });
+      out.push({ a: p.a, b: p.b, score: r2(score), shared: nab, together: [Math.round(pba * 100), Math.round(pab * 100)],
+        days: p.days.size, systems: p.sys.size, split: split, lossSync: lossSync, syncDays: syncDays.size, follows: follows, nameSet: nameSet, f: fr,
+        km: p.km.slice(-5), splitKm: splitKm, syncKm: syncKm });
+    });
+    out.sort(function (x, y) { return y.score - x.score; });
+    return { pairs: out, on: on, byKm: byKm };
+  }
+
+  // pairs to players: near-complete linkage, so one strong group does not pull its friends in through a single link
+  function cluster(pairs, min) {
+    var edge = new Map(); pairs.forEach(function (p) { edge.set(p.a + ':' + p.b, p.score); });
+    var sc = function (a, b) { return edge.get(a < b ? a + ':' + b : b + ':' + a); };
+    var of = new Map(), groups = [];
+    for (var n = 0; n < pairs.length; n++) {
+      var p = pairs[n];
+      if (p.score < min) break;
+      var ga = of.get(p.a), gb = of.get(p.b);
+      if (ga && ga === gb) continue;
+      var A = ga ? ga.m : [p.a], B = gb ? gb.m : [p.b];
+      var lo = Infinity, missing = 0;
+      A.forEach(function (x) { B.forEach(function (y) { var v = sc(x, y); if (v == null) missing++; else lo = Math.min(lo, v); }); });
+      if (missing > (A.length * B.length) * 0.25 || lo < min) continue;
+      var g = ga || gb || { m: [] };
+      if (!ga && !gb) { g.m = [p.a, p.b]; groups.push(g); }
+      else if (ga && gb) { Array.prototype.push.apply(ga.m, gb.m); groups.splice(groups.indexOf(gb), 1); gb.m.forEach(function (x) { of.set(x, ga); }); }
+      else g.m.push(ga ? p.b : p.a);
+      g.m.forEach(function (x) { of.set(x, g); });
+    }
+    return groups.map(function (g) { return g.m; });
+  }
+  // two groups plainly made as one set (ids next to each other, one naming pattern) and linked by a kill: one player
+  function mergeMade(groups, pairs, names) {
+    var edge = new Map(); pairs.forEach(function (p) { edge.set(p.a + ':' + p.b, p.score); });
+    var sc = function (a, b) { return edge.get(a < b ? a + ':' + b : b + ':' + a); };
+    var made = function (a, b) { return (a > NEW_ID && Math.abs(a - b) <= 50) || similarNames(names[a], names[b]); };
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (var i = 0; i < groups.length && !changed; i++) for (var j = i + 1; j < groups.length && !changed; j++) {
+        var A = groups[i], B = groups[j], n = 0, m = 0, linked = false;
+        A.forEach(function (x) { B.forEach(function (y) { n++; if (made(x, y)) m++; var v = sc(x, y); if (v != null && v >= THRESH.low) linked = true; }); });
+        if (m / n >= 0.8 && linked) { Array.prototype.push.apply(A, B); groups.splice(j, 1); changed = true; }
+      }
+    }
+    return groups;
+  }
+
+  function report(kms, opts) {
+    var b = build(kms, opts), pairs = b.pairs, byKm = b.byKm;
+    var groups = mergeMade(cluster(pairs, THRESH.low), pairs, (opts && opts.names) || {});
+    var edge = new Map(pairs.map(function (p) { return [p.a + ':' + p.b, p]; }));
+    var players = groups.map(function (m) {
+      var links = [];
+      for (var i = 0; i < m.length; i++) for (var j = i + 1; j < m.length; j++) {
+        var p = edge.get(Math.min(m[i], m[j]) + ':' + Math.max(m[i], m[j])); if (p) links.push(p);
+      }
+      var ls = links.map(function (p) { return p.score; }).sort(function (x, y) { return x - y; }), mean = ls[Math.floor(ls.length * 0.25)];   // the weak links decide
+      var best = 0, bestKm = 0, set = new Set(m);   // hard lower bound: most members on one killmail
+      byKm.forEach(function (members, km) {
+        var u = new Set(members.filter(function (x) { return set.has(x[0]); }).map(function (x) { return x[0]; })).size;
+        if (u > best) { best = u; bestKm = km; }
+      });
+      var conf = mean >= THRESH.high ? 'high' : mean >= THRESH.med ? 'med' : 'low';
+      var hard = links.some(function (p) { return p.f.identicalFit > 0 || p.lossSync > 0; });   // a duo always together looks like a 2-box
+      var made = links.filter(function (p) { return p.f.idClose > 0 || p.f.nameLike > 0; }).length / Math.max(1, links.length);
+      var longRun = ls.length && links.map(function (p) { return p.days; }).sort(function (x, y) { return x - y; })[Math.floor(links.length / 2)] >= 8;
+      var died = links.some(function (p) { return p.lossSync > 0; });
+      var owner = made >= 0.3 || died || longRun, strong = made >= 0.3 || died;
+      var confidence = m.length === 2 && !hard && conf === 'high' ? 'med' : conf;
+      if (confidence === 'high' && !owner) confidence = 'med';
+      if (confidence === 'high' && !strong) confidence = 'med';
+      if (confidence === 'med' && m.length >= 3 && made >= 0.6) confidence = 'high';   // a set made together and fighting together
+      if (m.length === 2 && !owner && confidence === 'med') confidence = 'low';
+      return { chars: m, clients: { estimate: m.length, seenTogetherMax: best, proofKm: bestKm }, confidence: confidence,
+        why: { madeTogether: Math.round(made * 100), diedTogether: died, manyDays: !!longRun }, score: r2(mean),
+        evidence: links.sort(function (x, y) { return y.score - x.score; }).slice(0, 6), estimate: true };
+    }).sort(function (x, y) { return y.clients.estimate - x.clients.estimate || y.score - x.score; });
+    return { players: players, pairs: pairs, on: b.on, killmails: byKm.size };
+  }
+  // characters worth naming before scoring (names feed the "made together" signs): everyone in a candidate pair
+  function pairChars(kms, opts) {
+    var ids = new Set();
+    build(kms, opts).pairs.forEach(function (p) { if (p.score >= THRESH.low - 1) { ids.add(p.a); ids.add(p.b); } });
+    return Array.from(ids);
+  }
+  // the player a character belongs to, or the players inside a corporation / alliance (most of their rows in it)
+  function playerOf(rep, id) { return rep.players.filter(function (p) { return p.chars.indexOf(id) >= 0; })[0] || null; }
+  function playersIn(rep, kind, id) {
+    var field = kind === 'alliance' ? 'ally' : 'corp';
+    return rep.players.filter(function (p) {
+      var rows = [].concat.apply([], p.chars.map(function (c) { return rep.on.get(c) || []; }));
+      return rows.length && rows.filter(function (r) { return r[field] === id; }).length / rows.length >= 0.5;
+    });
+  }
+
+  // ---------- fight roles of one pilot from their own killmails ----------
+  var DROP_GROUPS = new Set([30, 659, 547, 485, 1538, 4594, 883]);   // titan, super, carrier, dread, FAX, lancer, rorqual
+  var BLOPS = 898, DROP_MAX = 40;
+  var CYNO_HULLS = new Set([833, 830, 834, 898, 25, 28, 237]);       // force recon, covert ops, bomber, black ops, T1 frigate, T1 industrial, corvette
+  var TACKLE_HULLS = new Set([831, 541, 894]);                       // interceptor, interdictor, heavy interdictor
+  var CYNO = { 21096: 'normal', 28646: 'covert', 52694: 'industrial' };
+  var TACKLE_MODS = new Set([   // warp scramblers and disruptors (group 52), stasis webs (group 65), from ESI
+    447, 448, 3242, 3244, 5399, 5401, 5403, 5405, 5439, 5441, 5443, 5445, 14242, 14244, 14246, 14248, 14250, 14252, 14254, 14256, 14258,
+    14260, 14656, 14658, 14660, 14662, 14664, 14666, 14668, 14670, 15431, 15433, 15887, 15889, 15891, 15893, 16140, 21510, 21512, 22476,
+    28516, 28518, 32459, 40730, 40731, 40732, 40733, 40734, 40736, 40737, 40750, 40752, 40754, 40756, 40758, 40762, 40764, 41061, 41062,
+    47732, 47736, 56303, 56304, 97956, 97957,
+    526, 527, 4025, 4027, 4029, 4031, 14262, 14264, 14266, 14268, 14270, 14648, 14650, 14652, 14654, 15419, 17500, 17559, 28514, 30328,
+    41038, 47702, 97955, 98712, 98845]);
+
+  function roles(kms, id, opts) {
+    var g = (opts && opts.group) || function () { return 0; };
+    var seen = new Set(), p = { kills: 0, losses: 0, cynoFit: [], drop: { normal: [], covert: [] }, tackle: [] };
+    (kms || []).forEach(function (k) {
+      if (!k || !k.killmail_id || seen.has(k.killmail_id) || (k.zkb && k.zkb.npc)) return;
+      seen.add(k.killmail_id);
+      var all = k.attackers || [], att = all.filter(function (a) { return a.character_id; }), v = k.victim || {};
+      var total = att.reduce(function (s, a) { return s + (a.damage_done || 0); }, 0) || 1;
+      var small = all.length <= DROP_MAX;
+      var caps = small && all.some(function (a) { return DROP_GROUPS.has(g(a.ship_type_id)); });
+      var blops = small && !caps && all.some(function (a) { return g(a.ship_type_id) === BLOPS; });
+      att.forEach(function (a) {
+        if (a.character_id !== id) return;
+        p.kills++;
+        var hull = g(a.ship_type_id), low = (a.damage_done || 0) / total < 0.03;
+        if ((caps || blops) && low && CYNO_HULLS.has(hull) && !DROP_GROUPS.has(hull)) p.drop[caps ? 'normal' : 'covert'].push(k.killmail_id);
+        if (TACKLE_HULLS.has(hull) || TACKLE_MODS.has(a.weapon_type_id)) p.tackle.push(k.killmail_id);
+      });
+      if (v.character_id === id) {
+        p.losses++;
+        for (var i = 0; i < (v.items || []).length; i++) { var c = CYNO[v.items[i].item_type_id]; if (c) { p.cynoFit.push([k.killmail_id, c]); break; } }
+      }
+    });
+    var out = [], share = function (x) { return p.kills ? x / p.kills : 0; };
+    var conf = function (n, s) { return n >= 10 && s >= 0.3 ? 'high' : n >= 4 && s >= 0.15 ? 'med' : 'low'; };
+    if (p.cynoFit.length) {
+      var kinds = Array.from(new Set(p.cynoFit.map(function (x) { return x[1]; }))).sort();
+      out.push({ role: 'cyno', kinds: kinds, fact: true, n: p.cynoFit.length, confidence: 'high', km: p.cynoFit.slice(-3).map(function (x) { return x[0]; }) });
+    }
+    ['normal', 'covert'].forEach(function (kind) {
+      var list = p.drop[kind];
+      if (list.length >= 2) out.push({ role: 'drop-' + kind, n: list.length, share: Math.round(share(list.length) * 100), confidence: conf(list.length, share(list.length)), km: list.slice(-3) });
+    });
+    if (p.tackle.length >= 3) out.push({ role: 'tackle', n: p.tackle.length, share: Math.round(share(p.tackle.length) * 100), confidence: conf(p.tackle.length, share(p.tackle.length)), km: p.tackle.slice(-3) });
+    return { kills: p.kills, losses: p.losses, roles: out };
+  }
+
+  return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
+    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames };
+});

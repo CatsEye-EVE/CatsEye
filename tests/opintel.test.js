@@ -161,10 +161,11 @@ test('every analysis text is in all seven languages with the same placeholders',
   const src = read('app/i18n.js'), js = read('app/opintel.js') + read('app/map.js');
   const rows = {};
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) rows[m[1]] = m[2];
-  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.tier'];
+  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
-  const dyn = { 'opi.s.': ['skill', 'hours', 'style', 'ships', 'with', 'fleet', 'recent', 'known'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
+  const dyn = { 'opi.s.': ['skill', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'fleet', 'recent', 'known'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
+    'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
     'opi.f.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.v.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.kind.': ['character', 'corporation', 'alliance'],
     'opi.st.': ['solo', 'small', 'mid', 'blob', 'cap', 'gank', 'wh', 'fw', 'aby', 'awox'], 'opi.sp.': ['highsec', 'lowsec', 'nullsec', 'w-space', 'pochven', 'abyssal'],
     'opi.r.': ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'other'] };
@@ -188,5 +189,53 @@ test('wired into the d-scan & local intel card of the full app only, and shipped
   assert.ok(!/\bopi\b/.test(read('app/dscan-page.js')), 'the D-scan page (no zKillboard, no login) offers none');
   assert.ok(webFiles().includes('app/opintel.js'), 'on the desktop list');
   assert.match(read('.github/workflows/build.yml'), /- 'app\/opintel\.js'/);
-  assert.match(read('.github/workflows/pages.yml'), /'app\/opintel\.js'\)/, 'lazy content tag on the web');
+  assert.match(read('.github/workflows/pages.yml'), /'app\/opintel\.js'[,)]/, 'lazy content tag on the web');
 });
+
+test('multibox and fight roles: co-attackers\' pages, high groups only, roles from the pilot\'s own kills, coalition in the header', async () => {
+  const ctx = { console };
+  ctx.globalThis = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('app/opmbx.js'), ctx);
+  vm.runInContext(read('app/opintel.js'), ctx);
+  const OI = ctx.WCOpIntel, MB = ctx.WCMbx;
+  // pilot ME flies with 2 and 3 on every kill of 12 days, dies with them, and their ids sit next to each other
+  const A = 2123400000, B = A + 3, C2 = A + 6, list = [];
+  for (let d = 0; d < 12; d++) for (let e = 0; e < 2; e++) {
+    list.push(km(100 + d * 2 + e, new Date(Date.UTC(2026, 10, 1 + d, 18, e * 20)).toISOString(), { character_id: 9000 + d * 2 + e, corporation_id: 90, ship_type_id: 11393 },
+      [A, B, C2].map((c) => ({ character_id: c, corporation_id: 10, alliance_id: 100, ship_type_id: 11393, weapon_type_id: 3001, damage_done: 1000 })), { solar_system_id: 30000100 + (d % 3) }));
+  }
+  for (let d = 0; d < 7; d++) for (const c of [A, B]) list.push(km(400 + d * 2 + (c === A ? 0 : 1), new Date(Date.UTC(2026, 10, 1 + d, 22, 0, c === A ? 0 : 30)).toISOString(),
+    { character_id: c, corporation_id: 10, alliance_id: 100, ship_type_id: 11393, items: c === A && d === 0 ? [{ item_type_id: 21096, flag: 27 }] : [] },
+    [{ character_id: 7, corporation_id: 70, ship_type_id: 11393 }], { solar_system_id: 30000300 }));
+  const r = OI.analyze('character', A, STATS, list, NOW, ships, 0);
+  const asked = [];
+  const c = { zk: (u) => { asked.push(u); return Promise.resolve(list); } };
+  const all = await OI.companions(c, r, list);
+  assert.ok(asked.length >= 1 && asked.length <= 4 && asked.every((u) => /\/api\/characterID\/\d+\/$/.test(u)), 'at most 4 companion pages');
+  assert.strictEqual(all.length, list.length * (asked.length + 1));
+  OI.estimate(MB, r, all, list, { group: ships.group, names: {} });
+  assert.ok(r.mbx.player, 'a high group');
+  assert.deepStrictEqual(j(r.mbx.player.chars).sort(), [A, B, C2].sort());
+  assert.ok(r.mbx.player.proofKm > 0 && r.mbx.player.proven === 3);
+  assert.deepStrictEqual(j(r.fight.roles.map((x) => x.role)), ['cyno'], 'a fitted cyno on a loss');
+  const t = (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : '');
+  const cx = { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '', coalOf: (id) => id === 100 ? { key: 'imperium', name: 'Imperium', color: '#e3b341' } : null };
+  const html = OI.render(r, cx);
+  assert.ok(html.includes('opi-s-alts') && html.includes('opi-s-fight'));
+  assert.ok(html.includes('opi.alts(3)') && html.includes('opi.altsProven(3)') && html.includes('opi.est'));
+  assert.ok(html.includes('opi.fr.cyno(opi.fr.normal,1)') && html.includes('opi.fact'));
+  assert.ok(html.includes('opi.coal(Imperium)') && html.includes('--coal:#e3b341'), 'coalition from the map');
+  // two old, unrelated characters who always fly together look the same as a 2-box: not shown
+  const X = 91000001, Y = 95000002, duo = [];
+  for (let d = 0; d < 4; d++) for (let e = 0; e < 2; e++) duo.push(km(700 + d * 2 + e, new Date(Date.UTC(2026, 10, 1 + d, 19, e * 20)).toISOString(), { character_id: 9500 + d * 2 + e, corporation_id: 90, ship_type_id: 11393 },
+    [X, Y].map((c) => ({ character_id: c, corporation_id: c === X ? 11 : 12, ship_type_id: 11393, damage_done: 1000 }))));
+  const r2 = OI.analyze('character', X, STATS, duo, NOW, ships, 0);
+  OI.estimate(MB, r2, duo, duo, { group: ships.group, names: {} });
+  assert.strictEqual(r2.mbx.player, null);
+  assert.ok(OI.render(r2, cx).includes('opi.alts0'));
+  // a report saved before these sections existed still draws
+  const old = OI.analyze('character', ME, STATS, KMS, NOW, ships, 0);
+  assert.ok(!OI.render(old, cx).includes('opi-s-alts'));
+});
+
