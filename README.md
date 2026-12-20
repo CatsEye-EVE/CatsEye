@@ -7,12 +7,13 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.5.0 · Trades kept past 30 days, backups, a since-last-visit summary and Jita valuation](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.0)**
+**[4.7.2 · Sleeper sites, a way around insurgency bubbles and a nine-step gank check](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
 
-- Transactions and My assets keep every trade and fee on your device, past the 30 days ESI keeps, with 90-day, 1-year and By month views. Net worth history is kept for years.
-- My records saves everything to a backup file you can load on another device or browser, and exports trades and month totals as CSV.
-- My assets opens with what changed since your last visit, and net worth can be valued at CCP's average, Jita buy or Jita sell, with each number's source and age shown.
-- Updates now come once a week; urgent fixes still ship right away.
+- The wormhole reference has a Sleeper sites tab: every C1–C6 combat, relic and data site plus the gas and ore sites, with waves, triggers, blue loot and resource value, and the capital escalations. It comes from the community Wormhole Site Guide sheet, credited in the tab.
+- Routes can stay out of lowsec where a pirate insurgency has reached corruption stage 5 and bubbles and bombs work. The list follows the live insurgency data.
+- The gank risk calculator rates a fit in nine glowing steps, from Autopilot OK to Juicy prey; the criteria fold under a "?".
+- My assets keeps trades, fees and net worth on your device for up to 3 years. Thera and Turnur rows show S, M, L or XL, bookmarks have 17 colours, and Chain selects everything from a right click on empty space.
+- Desktop apps from 4.6.0 on take this update inside the app; there is nothing to reinstall.
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
 
@@ -31,19 +32,22 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 ## What you can do
 
-- **[Plan a route](https://catseye-eve.github.io/CatsEye/guide-en.html#route)**: shortest and safer routes side by side, up to 20 stops in the best order, an avoid list, and Thera and Turnur shortcuts with the signatures to warp to.
+- **[Plan a route](https://catseye-eve.github.io/CatsEye/guide-en.html#route)**: shortest and safer routes side by side, up to 20 stops in the best order, an avoid list, and Thera and Turnur shortcuts with the signatures to warp to. Insurgency lowsec (bubbles) keeps routes out of lowsec where bubbles and bombs work.
 - **[Spot gate camps and ganks](https://catseye-eve.github.io/CatsEye/guide-en.html#camps)**: zKillboard's live feed marks camped gates in low and null and ganks in highsec, on the map and on your route.
 - **[Follow live kills and fights](https://catseye-eve.github.io/CatsEye/guide-en.html#live)**: every player kill of the last hour on the map, fights with both sides, and roaming gangs drawn along their path.
 - **[Plan capital jumps](https://catseye-eve.github.io/CatsEye/guide-en.html#jump)**: range for every class and skill level, and jump routes that stop where you can dock.
 - **[Trade and haul](https://catseye-eve.github.io/CatsEye/guide-en.html#market)**: the five hubs side by side, order books, margins after fees and profit per jump.
 - **[Find agents](https://catseye-eve.github.io/CatsEye/guide-en.html#agents)**: by level, faction and division, nearest first.
 - **[Map a wormhole chain](https://catseye-eve.github.io/CatsEye/guide-en.html#chain)**: (alpha) recorded from your jumps, with signatures, statics, mass and time left. A Nexum map backup (JSON) can be imported onto the chain too.
+- **[Look up wormhole sites](https://catseye-eve.github.io/CatsEye/guide-en.html#whref)**: system effects, statics, wormhole types, jump distance by mass, and every C1–C6 sleeper site with its waves, triggers and blue loot.
 - **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart, or break down a fight from your game logs or killmails and replay it in 3D.
 - **[Draw together](https://catseye-eve.github.io/CatsEye/guide-en.html#draw)**: draw on the map and share it with your fleet in an encrypted room.
-- **[See your assets](https://catseye-eve.github.io/CatsEye/guide-en.html#assets)**: with login, net worth, assets, orders and transactions in one place.
-- **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: gank risk calculator, wormhole reference, PI profit and frequently asked questions in one tab.
+- **[See your assets](https://catseye-eve.github.io/CatsEye/guide-en.html#assets)**: with login, net worth, assets, orders and transactions in one place. Trades, fees and net worth stay on your device for up to 3 years.
+- **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: gank risk calculator, wormhole reference, PI profit and frequently asked questions in one tab. The gank check rates a fit from Autopilot OK to Juicy prey.
 
-<p><img src="assets/guide/route-en.webp" width="260" alt="Route from Jita to Amamake through Thera"> <img src="assets/guide/kills-en.webp" width="260" alt="When kills happen in a system"> <img src="assets/guide/market-en.webp" width="260" alt="The five trade hubs side by side"></p>
+<p><img src="assets/guide/route-en.webp" width="260" alt="Route from Jita to Amamake around insurgency lowsec"> <img src="assets/guide/kills-en.webp" width="260" alt="When kills happen in a system"> <img src="assets/guide/market-en.webp" width="260" alt="The five trade hubs side by side"></p>
+
+<p><img src="assets/guide/whsites-en.webp" width="400" alt="Sleeper sites in the wormhole reference"> <img src="assets/guide/gank-en.webp" width="400" alt="Gank risk calculator rating a hauler as Juicy prey"></p>
 
 Every part is explained step by step, with real examples, in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html). The **?** button at the top of the map opens it too.
 
@@ -102,6 +106,7 @@ Cat's Eye has no server of its own and collects no usage data. Apart from reques
 | GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
 | This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |
 | This site (GitHub Pages) | A request for the market heatmap file | When the Market tab opens |
+| This site (GitHub Pages) | A request for the sleeper sites file | When Sleeper sites opens in the wormhole reference |
 | ESI (Fenris) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
@@ -141,6 +146,7 @@ Using Cat's Eye on stream or in a video? The logos, a Twitch panel, OBS overlays
 | Electus Matari's Pochven entry manual | C729 exit candidates |
 | EVE University wiki | Pochven traits |
 | anoik.is | Wormhole statics |
+| Wormhole Site Guide (Google sheet by Rykki Atruin, Karr and Grubu Niminenson) | Sleeper sites: waves, triggers, blue loot, gas and ore values |
 | verite.space (StarFleetCommander) | Coalition map the core alliances are matched to every day |
 
 Thanks to all of them.

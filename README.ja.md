@@ -6,12 +6,13 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.5.0 · 30日を超えて残る取引台帳、バックアップ、前回の訪問以降のまとめ、ジタ相場での評価](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.0)**
+**[4.7.2 · スリーパーサイト表、反乱バブルのローセク回避、9段階のガンク危険度](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
 
-- 取引履歴と自分の資産が取引と手数料を端末に蓄え、ESIの30日を過ぎても残ります。90日・1年・月別で見られ、総資産の推移は数年分保管します。
-- 「記録の保管」ですべての記録をバックアップファイルに保存して別の端末やブラウザで読み込み、取引と月別合計をCSVで書き出せます。
-- 自分の資産が前回の訪問以降の変化から表示し、総資産をCCP平均価格・ジタ買い・ジタ売りで評価して、各数値の出典と時刻を示します。
-- 今後のアップデートは週に1回で、緊急の修正はすぐに配布します。
+- ワームホール参考表に「スリーパーサイト」タブができました。C1〜C6の戦闘・レリック・データサイトとガス・鉱石サイトのウェーブ、トリガー、ブルールート、資源の価値、キャピタルエスカレを見られます。コミュニティのシートWormhole Site Guideから移し、タブに出典を記しています。
+- 海賊の反乱で腐敗が最高段階(5)に達し、バブルと爆弾が使えるローセクをルートが避けられます。リストはリアルタイムの反乱状況に従います。
+- ガンク危険度計算機が「オートパイロットOK」から「おいしい獲物」まで光る9段階で判定し、判定の基準は「?」の下にたたみました。
+- 自分の資産が取引・手数料・総資産の記録をこの端末に最大3年保管します。テーラ・ターナー接続にS・M・L・XLが付き、ブックマークの色が17色に増え、チェーンで空いた所を右クリックするとすべて選択できます。
+- 4.6.0以降のデスクトップアプリはこのアップデートをアプリ内で受け取ります。入れ直す必要はありません。
 
 Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。ブラウザでもデスクトップアプリでも使えます。ルートを引くと、その道のゲートキャンプやローミングギャングが一緒に表示されます。キャピタルのジャンプルートはドックできるシステムを優先し、テーラやターナーを通る近道があれば知らせ、運送の前には5つのハブの相場を並べて比べられます。
 
@@ -30,19 +31,22 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 
 ## できること
 
-- **[ルートを作る](https://catseye-eve.github.io/CatsEye/guide-ja.html#route)**: 最短ルートと安全ルートを並べて表示。経由地は20か所まで入れられ、ジャンプが最も少ない順に並べ替えます。避けるシステムの指定や、テーラ・ターナーの近道(ワープ先のシグネチャ付き)も使えます。
+- **[ルートを作る](https://catseye-eve.github.io/CatsEye/guide-ja.html#route)**: 最短ルートと安全ルートを並べて表示。経由地は20か所まで入れられ、ジャンプが最も少ない順に並べ替えます。避けるシステムの指定や、テーラ・ターナーの近道(ワープ先のシグネチャ付き)も使えます。「反乱ローセク(バブル)」をオンにすると、バブルと爆弾が使えるローセクを避けます。
 - **[ゲートキャンプとガンク](https://catseye-eve.github.io/CatsEye/guide-ja.html#camps)**: zKillboard のライブキルフィードから、ロー・ヌルのゲートキャンプとハイセクのガンクをマップと自分のルートに表示します。
 - **[ライブキルと戦闘](https://catseye-eve.github.io/CatsEye/guide-ja.html#live)**: 直近1時間のプレイヤーキルをすべて地図に表示。進行中の戦闘は双方の陣営まで、ローミングギャングは通った道まで描きます。
 - **[キャピタルのジャンプルート](https://catseye-eve.github.io/CatsEye/guide-ja.html#jump)**: 艦種とスキルに合わせて射程を計算し、ドックできる所を優先してジャンプルートを組みます。
 - **[相場と運送](https://catseye-eve.github.io/CatsEye/guide-ja.html#market)**: 5つのハブの相場を並べて比較。板、手数料を引いたマージン、ジャンプあたり利益も計算します。
 - **[エージェントを探す](https://catseye-eve.github.io/CatsEye/guide-ja.html#agents)**: レベル・勢力・部門を選ぶと、近い順に探します。
 - **[ワームホールチェーン](https://catseye-eve.github.io/CatsEye/guide-ja.html#chain)**: (アルファ版) 自分のジャンプからチェーンを記録し、シグネチャ、スタティック、質量、残り時間を表示します。 Nexum のマップバックアップ（JSON）もチェーンに取り込めます。
+- **[ワームホール参考表](https://catseye-eve.github.io/CatsEye/guide-ja.html#whref)**: ワームホール効果、スタティック、ワームホールの種類、質量別ジャンプ距離と、C1〜C6のスリーパーサイトのウェーブ、トリガー、ブルールートを調べられます。
 - **[偵察](https://catseye-eve.github.io/CatsEye/guide-ja.html#intel)**: Dスキャンやローカル名簿を一つの欄に貼れば自動で見分けてまとめ、ゲームログやキルメールから戦闘を分析して3Dで再生します。
 - **[描画と共有ルーム](https://catseye-eve.github.io/CatsEye/guide-ja.html#draw)**: マップに作戦を描き、暗号化されたルームでフリートと共有します。
-- **[自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets)**: ログインすると、総資産、資産一覧、注文、取引履歴をまとめて見られます。
-- **[ユーティリティ](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: ガンク危険度計算機、ワームホール参考表、PI収益計算、よくある質問を一つのタブにまとめました。
+- **[自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets)**: ログインすると、総資産、資産一覧、注文、取引履歴をまとめて見られます。取引・手数料・総資産の記録はこの端末に最大3年残ります。
+- **[ユーティリティ](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: ガンク危険度計算機、ワームホール参考表、PI収益計算、よくある質問を一つのタブにまとめました。ガンク計算機は「オートパイロットOK」から「おいしい獲物」まで判定します。
 
-<p><img src="assets/guide/route-en.webp" width="260" alt="テーラ経由でジタからアマメイクへのルート"> <img src="assets/guide/kills-en.webp" width="260" alt="システムでキルが起きる時間帯"> <img src="assets/guide/market-en.webp" width="260" alt="5つのハブの相場比較"></p>
+<p><img src="assets/guide/route-en.webp" width="260" alt="反乱ローセクを避けたジタからアマメイクへのルート"> <img src="assets/guide/kills-en.webp" width="260" alt="システムでキルが起きる時間帯"> <img src="assets/guide/market-en.webp" width="260" alt="5つのハブの相場比較"></p>
+
+<p><img src="assets/guide/whsites-en.webp" width="400" alt="ワームホール参考表のスリーパーサイト"> <img src="assets/guide/gank-en.webp" width="400" alt="輸送艦を「おいしい獲物」と判定したガンク危険度計算機"></p>
 
 各機能は実例つきで[ガイド](https://catseye-eve.github.io/CatsEye/guide-ja.html)で順に説明しています。マップ上部の **?** ボタンからも開けます。
 
@@ -101,6 +105,7 @@ Cat's Eye には自前のサーバーがなく、利用状況も集めません�
 | GitHub（raw.githubusercontent.com）、だめならこのサイト | バナーとお知らせの一覧と画像の取得 | 開いたときと15分ごと |
 | このサイト（GitHub Pages） | パッチノートのファイルの取得 | パッチノートを初めて開いたとき |
 | このサイト（GitHub Pages） | 相場ヒートマップのファイルの取得 | 相場タブを開いたとき |
+| このサイト（GitHub Pages） | スリーパーサイトのファイルの取得 | ワームホール参考表でスリーパーサイトを開いたとき |
 | ESI (Fenris) | 追跡に入れた名前(IDを調べるため) | 追跡を押したときだけ |
 | 自分の Discord ウェブフック | 通知の文面(タイトル、システム、リンク) | 自分のウェブフックURLを入れた後、ページかアプリを開いている間だけ |
 | Web3Forms（api.web3forms.com）経由で evecatseye@gmail.com | 報告の本文と種類、キャラクター名とID、Cat's Eyeのバージョン、画面の言語、ウェブかアプリか、ブラウザ | 不具合報告で送信を押したときだけ |
@@ -139,6 +144,7 @@ Cat's Eye には自前のサーバーがなく、利用状況も集めません�
 | Electus Matari のポクヴェン入場マニュアル | C729 出口の候補 |
 | EVE University wiki | ポクヴェンの特徴 |
 | anoik.is | ワームホールのスタティック |
+| Wormhole Site Guide（Rykki Atruin、Karr、Grubu NiminensonによるGoogleシート） | スリーパーサイト: ウェーブ、トリガー、ブルールート、ガス・鉱石の価値 |
 | verite.space（StarFleetCommander 作成） | 中核アライアンスを毎日合わせる連合マップ |
 
 皆さんに感謝します。

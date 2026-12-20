@@ -6,12 +6,13 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.5.0 · Transactions conservées au-delà de 30 jours, sauvegardes, résumé depuis votre dernière visite et évaluation aux prix de Jita](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.0)**
+**[4.7.2 · Sites dormeurs, contournement des bulles d’insurrection et risque de gank en neuf niveaux](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
 
-- Transactions et Mes biens conservent chaque transaction et frais sur votre appareil au-delà des 30 jours d'ESI, avec des vues sur 90 jours, 1 an et par mois. L'historique de la valeur nette est gardé des années.
-- Mes archives enregistre tout dans un fichier de sauvegarde à charger sur un autre appareil ou navigateur, et exporte les transactions et les totaux mensuels en CSV.
-- Mes biens s'ouvre sur ce qui a changé depuis votre dernière visite, et la valeur nette peut être évaluée à la moyenne CCP, à l'achat ou à la vente à Jita, avec la source et l'âge de chaque chiffre.
-- Les mises à jour sortent désormais une fois par semaine ; les correctifs urgents sortent toujours immédiatement.
+- La référence des trous de ver gagne un onglet « Sites dormeurs » : chaque site de combat, de reliques et de données de C1 à C6, plus les sites de gaz et de minerai, avec vagues, déclencheurs, butin bleu et valeur des ressources, ainsi que les escalades capitales. Les données viennent de la feuille communautaire Wormhole Site Guide, citée dans l’onglet.
+- Les itinéraires peuvent éviter le lowsec où une insurrection pirate a atteint le stade 5 de corruption et où bulles et bombes fonctionnent. La liste suit les données d’insurrection en direct.
+- Le calculateur de risque de gank note un fit en neuf niveaux lumineux, de « Pilote auto OK » à « Proie juteuse » ; les critères se replient sous un « ? ».
+- Mes biens garde transactions, frais et valeur nette sur votre appareil jusqu’à 3 ans. Les lignes de Thera et Turnur affichent S, M, L ou XL, les signets ont 17 couleurs et, dans la Chaîne, un clic droit dans le vide sélectionne tout.
+- Les applications de bureau à partir de 4.6.0 reçoivent cette mise à jour dans l’application ; rien à réinstaller.
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
 
@@ -30,19 +31,22 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 ## Ce qu’on peut faire
 
-- **[Préparer un itinéraire](https://catseye-eve.github.io/CatsEye/guide-fr.html#route)** : le plus court et le plus sûr côte à côte, jusqu’à 20 étapes dans le meilleur ordre, une liste de systèmes à éviter et des raccourcis par Thera et Turnur avec les signatures où warper.
+- **[Préparer un itinéraire](https://catseye-eve.github.io/CatsEye/guide-fr.html#route)** : le plus court et le plus sûr côte à côte, jusqu’à 20 étapes dans le meilleur ordre, une liste de systèmes à éviter et des raccourcis par Thera et Turnur avec les signatures où warper. « Lowsec d’insurrection (bulles) » tient les itinéraires hors du lowsec où bulles et bombes fonctionnent.
 - **[Gatecamps et ganks](https://catseye-eve.github.io/CatsEye/guide-fr.html#camps)** : le flux en direct de zKillboard signale les portails campés en low et null et les ganks en highsec, sur la carte et sur votre itinéraire.
 - **[Kills et combats en direct](https://catseye-eve.github.io/CatsEye/guide-fr.html#live)** : chaque kill de joueur de la dernière heure sur la carte, les combats avec les deux camps et les gangs en roaming avec leur trajet.
 - **[Sauts de capitaux](https://catseye-eve.github.io/CatsEye/guide-fr.html#jump)** : la portée de chaque classe et niveau de compétence, et des trajets de sauts qui s’arrêtent là où l’on peut docker.
 - **[Marché et transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#market)** : les cinq hubs côte à côte, carnet d’ordres, marge après frais et profit par saut.
 - **[Trouver des agents](https://catseye-eve.github.io/CatsEye/guide-fr.html#agents)** : par niveau, faction et division, les plus proches d’abord.
 - **[Chaîne de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#chain)** : (alpha) enregistrée à partir de vos sauts, avec signatures, statics, masse et temps restant. Une sauvegarde de carte Nexum (JSON) peut aussi être importée dans la chaîne.
+- **[Consulter les sites de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#whref)** : effets de système, statiques, types de trous de ver, distance de saut selon la masse et chaque site dormeur de C1 à C6 avec ses vagues, déclencheurs et butin bleu.
 - **[Renseignement](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls ; analysez un combat depuis vos logs ou killmails et revoyez-le en 3D.
 - **[Dessin et salons partagés](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw)** : dessinez sur la carte et partagez-le avec votre flotte dans un salon chiffré.
-- **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit.
-- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : calculateur de risque de gank, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet.
+- **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit. Transactions, frais et valeur nette restent sur votre appareil jusqu’à 3 ans.
+- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : calculateur de risque de gank, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Pilote auto OK » à « Proie juteuse ».
 
-<p><img src="assets/guide/route-en.webp" width="260" alt="Itinéraire de Jita à Amamake par Thera"> <img src="assets/guide/kills-en.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-en.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
+<p><img src="assets/guide/route-en.webp" width="260" alt="Itinéraire de Jita à Amamake en évitant le lowsec d’insurrection"> <img src="assets/guide/kills-en.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-en.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
+
+<p><img src="assets/guide/whsites-en.webp" width="400" alt="Sites dormeurs dans la référence des trous de ver"> <img src="assets/guide/gank-en.webp" width="400" alt="Le calculateur de risque de gank note un transporteur comme proie juteuse"></p>
 
 Chaque partie est expliquée pas à pas, avec des exemples, dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html). Le bouton **?** en haut de la carte l’ouvre aussi.
 
@@ -101,6 +105,7 @@ Cat's Eye n’a pas de serveur à lui et ne collecte aucune donnée d’usage. �
 | GitHub (raw.githubusercontent.com), ou ce site en cas d’échec | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 15 minutes |
 | Ce site (GitHub Pages) | Une requête pour le fichier des notes de mise à jour | À la première ouverture des notes de mise à jour |
 | Ce site (GitHub Pages) | Une requête pour le fichier de la carte de chaleur du marché | À l’ouverture de l’onglet Marché |
+| Ce site (GitHub Pages) | Une requête pour le fichier des sites dormeurs | À l’ouverture des Sites dormeurs dans la référence des trous de ver |
 | ESI (Fenris) | Noms saisis dans Suivi, pour trouver leur ID | Seulement quand vous appuyez sur Suivre |
 | Votre webhook Discord | Texte de l’alerte : titre, système et lien | Seulement après avoir collé votre propre URL de webhook, tant que la page ou l’app est ouverte |
 | Web3Forms (api.web3forms.com), par mail à evecatseye@gmail.com | Votre message et son type, nom et ID du personnage, version de Cat's Eye, langue de la page, web ou app, navigateur | Seulement quand vous appuyez sur Envoyer sous Signaler un bug |
@@ -140,6 +145,7 @@ Vous utilisez Cat's Eye en stream ou en vidéo ? Les logos, un panneau Twitch, d
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |
 | Wiki d’EVE University | Particularités de Pochven |
 | anoik.is | Statics des trous de ver |
+| Wormhole Site Guide (feuille Google de Rykki Atruin, Karr et Grubu Niminenson) | Sites dormeurs : vagues, déclencheurs, butin bleu, valeur du gaz et du minerai |
 | verite.space (StarFleetCommander) | Carte des coalitions sur laquelle les alliances principales sont recalées chaque jour |
 
 Merci à eux tous.
