@@ -6978,7 +6978,8 @@
   }
   function meChanged() {
     var c = meChar();
-    if (!c || c.id !== me.id) meReset(c ? c.id : 0);
+    var access = c && ['loc', 'ship', 'skill', 'fat'].map(function (k) { return +sso().enabled(k, c.id); }).join('');
+    if (!c || c.id !== me.id || me.access !== access) { meReset(c ? c.id : 0); me.access = access; }
     else if (!sso().has(KM_SCOPE, c.id)) { km = { id: c.id, list: null, busy: false, err: '', at: 0 }; kmBodies = {}; }
     if (c) me.name = c.name;
     renderSso(); renderMeUi(); renderKm(); draw();
@@ -6990,33 +6991,41 @@
     if (!c || document.hidden) return;   // visibilitychange starts it again
     var base = '/characters/' + c.id + '/';
     if (Date.now() - me.slowAt > ME_SLOW_MS) { me.slowAt = Date.now(); meSlow(A, base); }
-    A.esi(base + 'online/').then(function (r) {
-      if (me.id !== c.id) return;
-      me.online = !!(r.body && r.body.online);
-      if (!me.online) { renderSso(); meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, r.expires - Date.now() + 500)); return; }
-      return Promise.all([A.esi(base + 'location/'), A.esi(base + 'ship/')]).then(function (x) {
-        if (me.id !== c.id) return;
+    var loc = A.enabled('loc', c.id), ship = A.enabled('ship', c.id), owner = me;
+    var opt = { char: c.id };
+    if (!loc && !ship) {
+      if (A.enabled('skill', c.id) || A.enabled('fat', c.id)) meTimer = setTimeout(mePoll, ME_SLOW_MS + 1);
+      return;
+    }
+    var empty = { body: {}, expires: Infinity };
+    (loc ? A.esi(base + 'online/', opt) : Promise.resolve(empty)).then(function (r) {
+      if (me !== owner) return;
+      me.online = loc ? !!(r.body && r.body.online) : null;
+      if (loc && !me.online) { renderSso(); meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, r.expires - Date.now() + 500)); return; }
+      return Promise.all([loc ? A.esi(base + 'location/', opt) : empty, ship ? A.esi(base + 'ship/', opt) : empty]).then(function (x) {
+        if (me !== owner) return;
         meSet(x[0].body || {}, x[1].body || {});
         meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, Math.min(x[0].expires, x[1].expires) - Date.now() + 500));
       });
     }).catch(function (e) {
+      if (me !== owner) return;
       meErr = ssoFail(e); renderSso();
       meTimer = setTimeout(mePoll, 60000);
     });
   }
   // skills and fatigue change slowly: read with the first poll and every ME_SLOW_MS after
   function meSlow(A, base) {
-    var id = me.id;
-    A.esi(base + 'skills/').then(function (r) {
+    var id = me.id, owner = me;
+    if (A.enabled('skill', id)) A.esi(base + 'skills/', { char: id }).then(function (r) {
       var sk = ((r.body && r.body.skills) || []).filter(function (s) { return s.skill_id === JDC_SKILL; })[0];
       var lv = sk ? sk.active_skill_level : 0;
-      if (me.id !== id || lv === me.jdc) return;
+      if (me !== owner || lv === me.jdc) return;
       me.jdc = lv;
       if (state.jdc !== lv) { state.jdc = lv; save('jdc', lv); $('jdc').value = String(lv); recompute(); renderInfo(); }
       renderMeUi();
     }, function () { /* the line stays empty */ });
-    A.esi(base + 'fatigue/').then(function (r) {
-      if (me.id !== id) return;
+    if (A.enabled('fat', id)) A.esi(base + 'fatigue/', { char: id }).then(function (r) {
+      if (me !== owner) return;
       var end = Date.parse((r.body && r.body.jump_fatigue_expire_date) || '') || 0;
       me.fat = end;
       setFatigue(end > Date.now() ? end : 0);
@@ -7041,6 +7050,7 @@
     });
   }
   function meStatus() {
+    if (!sso().enabled('loc', me.id)) return me.ship ? typeName(me.ship) : '';
     if (me.online == null) return t('sso.reading');
     if (!me.online) return t('sso.off');
     return [t('sso.on'), me.sys >= 0 ? nm(S[me.sys]) : t('sso.noSys'), me.ship ? typeName(me.ship) : ''].filter(Boolean).join(' · ');
@@ -7161,13 +7171,22 @@
   var wpBusy = false;
   function sendWaypoints(list, btn) {
     var A = sso();
-    if (!A || wpBusy || !list.length) return;
+    var pilot = meChar();
+    if (!A || !pilot || wpBusy || !list.length) return;
+    // A new consent must never send a route automatically, especially after switching characters.
+    if (!A.enabled('wp', pilot.id)) {
+      if (window.confirm(t('sso.wpAsk', pilot.name))) {
+        A.login(A.featureScopes(['wp']), false, pilot.id).catch(function (e) { meErr = ssoFail(e); renderSso(); });
+      }
+      return;
+    }
     wpBusy = true;
     var n = 0, label = btn ? btn.textContent : '';
     var step = function () {
       if (n >= list.length) return Promise.resolve();
+      if (!meChar() || meChar().id !== pilot.id || !A.enabled('wp', pilot.id)) return Promise.reject(new Error('login'));
       if (btn) btn.textContent = t('wp.sending', n + 1, list.length);
-      return A.esi('/ui/autopilot/waypoint/?add_to_beginning=false&clear_other_waypoints=' + (n === 0) + '&destination_id=' + S[list[n]].id, { method: 'POST' })
+      return A.esi('/ui/autopilot/waypoint/?add_to_beginning=false&clear_other_waypoints=' + (n === 0) + '&destination_id=' + S[list[n]].id, { method: 'POST', char: pilot.id })
         .then(function () { n++; return step(); });
     };
     step().then(function () {
@@ -7228,7 +7247,7 @@
     if (fb) fb.hidden = meSys() < 0;
     if (cw) cw.hidden = !c;
     if (hb) { hb.hidden = !c; hb.title = myHome() ? t('home.to', sysLabel(myHome())) : t('home.need'); }
-    if (zm) { zm.hidden = !c; zm.setAttribute('aria-pressed', String(!!(c && meFollow))); zm.title = t('sso.follow') + '\n' + t(c && meFollow ? 'zme.on' : 'zme.off'); zm.setAttribute('aria-label', t('sso.follow')); }
+    if (zm) { zm.hidden = !c || !sso().enabled('loc', c.id); zm.setAttribute('aria-pressed', String(!!(c && meFollow))); zm.title = t('sso.follow') + '\n' + t(c && meFollow ? 'zme.on' : 'zme.off'); zm.setAttribute('aria-label', t('sso.follow')); }
     if (j) {
       var parts = [];
       if (c && me.ship) parts.push(t('me.ship', typeName(me.ship)));
@@ -7289,12 +7308,20 @@
     if (pop.hidden) return;
     var fo = document.activeElement;
     if (homeEdit && fo && fo.closest && fo.closest('.sso-hform')) return;   // the location poll must not wipe a name being typed
+    var checked = Array.from(pop.querySelectorAll('[data-permission]:checked:not(:disabled)')).map(function (x) { return x.dataset.permission; });
+    if (pop.dataset.pilot !== String(c ? c.id : 0)) checked = [];
+    pop.dataset.pilot = String(c ? c.id : 0);
+    var choices = '<div class="sso-list">' + ['loc','ship','skill','fat','wp'].map(function (key) {
+      var active = c && A.enabled(key, c.id);
+      return '<label class="check"><input type="checkbox" data-permission="' + key + '"' +
+        (active ? ' checked disabled' : checked.indexOf(key) >= 0 ? ' checked' : '') + '><span>' + esc(t('sso.f.' + key)) + '</span></label>';
+    }).join('') + '</div>';
     var feats = '<ul class="sso-list">' + SSO_FEATS.map(function (k) {
       return '<li><b>' + esc(t('sso.f.' + k)) + '</b><span>' + esc(t('sso.m.' + k)) + '</span></li>';
     }).join('') + '</ul>';
     var h = c ? '<h3>' + esc(t('sso.chars')) + '</h3>' : '<h3>' + esc(t('sso.btn')) + '</h3><p class="sso-opt">' + esc(t('sso.opt')) + '</p>';
     if (!c) {
-      h += '<p class="note">' + esc(t('sso.what')) + '</p>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p>' +
+      h += '<p class="note">' + esc(t('sso.what')) + '</p>' + choices + '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '</details>' + '<p class="note">' + esc(t('sso.store')) + '</p>' +
         '<div class="sso-acts"><button type="button" class="sso-go" data-sso="login">' + esc(t('sso.go')) + '</button>' +
         '<button type="button" data-sso="skip">' + esc(t('sso.skip')) + '</button>' + adminBtn() + '</div>';
     } else {
@@ -7305,7 +7332,8 @@
           (cur || x.bad ? '' : '<button type="button" class="link" data-sso-use="' + (+x.id) + '">' + esc(t('sso.use')) + '</button>') +
           '<button type="button" class="link" data-sso-out="' + (+x.id) + '">' + esc(t('sso.out')) + '</button></li>';
       }).join('') + '</ul>' +
-        '<label class="check"><input type="checkbox" id="meFollow"' + (meFollow ? ' checked' : '') + '> <span>' + esc(t('sso.follow')) + '</span></label>' +
+        choices + '<div class="sso-acts"><button type="button" data-sso="grant"' + (c.bad || checked.length ? '' : ' disabled') + '>' + esc(t('sso.grant', c.name)) + '</button></div>' +
+        '<label class="check"' + (A.enabled('loc', c.id) ? '' : ' hidden') + '><input type="checkbox" id="meFollow"' + (meFollow ? ' checked' : '') + '> <span>' + esc(t('sso.follow')) + '</span></label>' +
         '<div class="sso-acts"><button type="button" data-sso="login">' + esc(c.bad ? t('sso.again') : t('sso.add')) + '</button>' +
         adminBtn() + '</div>' +
         '<button type="button" class="link" data-sso="outAll">' + esc(t('sso.outAll')) + '</button>' +
@@ -7361,9 +7389,19 @@
       if (a.getAttribute('data-sso') === 'admin') { closeSso(); window.WCAdmin.open(); return; }
       meErr = '';
       var current = A.current();
-      A.login([], false, current && current.bad ? current.id : 0).then(function () { renderSso(); }, function (err) { meErr = ssoFail(err); renderSso(); });
+      var grant = a.getAttribute('data-sso') === 'grant';
+      var want = current && (current.bad || grant) ? current.id : 0;
+      var selected = !current || want ? Array.from(pop.querySelectorAll('[data-permission]:checked:not(:disabled)')).map(function (x) { return x.dataset.permission; }) : [];
+      if (grant && (!current || (!selected.length && !current.bad))) return;
+      A.login(A.featureScopes(selected), false, want).then(function () { renderSso(); }, function (err) { meErr = ssoFail(err); renderSso(); });
     });
-    pop.addEventListener('change', function (e) { if (e.target.id === 'meFollow') setFollow(e.target.checked); });
+    pop.addEventListener('change', function (e) {
+      if (e.target.id === 'meFollow') setFollow(e.target.checked);
+      if (e.target.hasAttribute('data-permission')) {
+        var b = pop.querySelector('[data-sso="grant"]'), c = A.current();
+        if (b) b.disabled = !c || (!c.bad && !pop.querySelector('[data-permission]:checked:not(:disabled)'));
+      }
+    });
     pop.addEventListener('input', function (e) {
       if (e.target.id !== 'ssoHomeIn') return;
       $('ssoHomeList').innerHTML = homeSuggest(e.target.value).map(function (id) { return '<option value="' + esc(sysLabel(id)) + '"></option>'; }).join('');

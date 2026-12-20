@@ -227,8 +227,7 @@
       p: ['La carte, les itinéraires, les prix publics et les calculateurs sont accessibles sans connexion. Les biens personnels, les transactions du portefeuille et les contrats nécessitent EVE SSO et les autorisations correspondantes.'],
       steps: [
         'Appuyez sur <b>Connexion EVE (facultative)</b> en haut. La fenêtre montre ce qui est lu et comment faire pareil sans connexion. <b>Se connecter avec EVE Online</b> ouvre la page de connexion de Fenris.',
-        'Choisissez le personnage sur la page de Fenris et approuvez les six autorisations ; vous revenez à la carte. Le bouton affiche alors le nom du personnage.',
-        "Six autorisations de base couvrent position, connexion, vaisseau, compétences, fatigue et points de passage. Autorisez les rapports personnels dans l’analyse du combat et les ordres dans Mes ordres.",
+        "Sans sélection, seule votre identité est vérifiée. Ajoutez des droits depuis le menu du personnage. Autorisez les rapports de combat et les ordres dans les outils correspondants.",
         'La même fenêtre ajoute ou change de personnage. <b>Déconnexion</b> retire un personnage et révoque son jeton chez Fenris.'
       ],
       list: [

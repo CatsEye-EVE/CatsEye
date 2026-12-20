@@ -451,6 +451,8 @@
     if (!cfg.char) {
       var tip = s && s.available() ? (s.chars().length ? t('pi.skPick') : t('pi.loginTip')) : '';
       el.innerHTML = tip ? '<span class="pi-skh">' + esc(tip) + '</span>' : '';
+    } else if (s && !s.enabled('skill', cfg.char)) {
+      el.innerHTML = '<button type="button" class="link" data-pigrant>' + esc(t('sso.skillGrant')) + '</button>';
     } else if (skillState === 'ok') {
       el.innerHTML = (changed ? '<span class="pi-skh pi-skc">✎ ' + esc(t('pi.skChanged')) + '</span>' : '<span class="pi-skh pi-sko">✓ ' + esc(t('pi.skAuto')) + '</span>') + lv +
         (changed ? '<button type="button" class="link" data-pireset="1">' + esc(t('pi.skReset')) + '</button>' : '');
@@ -459,7 +461,7 @@
   // skills of the chosen character from ESI; the selects stay editable afterwards
   function loadSkills() {
     var s = sso(), id = cfg.char;
-    if (!id || !s) return;
+    if (!id || !s || !s.enabled('skill', id)) return;
     skillState = 'wait'; skillChar = id; skillMsg();
     s.esi('/characters/' + id + '/skills/', { char: id }).then(function (r) {
       if (cfg.char !== id) return;
@@ -552,6 +554,13 @@
     setTimeout(function () { tr.classList.remove('pi-hit'); }, 1600);
   }
   function onClick(e) {
+    if (e.target.closest('[data-pigrant]')) {
+      var s = sso(), id = cfg.char;
+      if (s && id) s.login(s.featureScopes(['skill']), false, id).then(function () {
+        if (cfg.char === id) loadSkills();
+      }, function () { skillMsg(); });
+      return;
+    }
     var b = e.target.closest('[data-pitier],[data-pisort],[data-pigo],[data-pimore],[data-pitb],[data-pifrom],[data-pireset],#piRefresh');
     if (!b) return;
     if (b.dataset.pireset) {

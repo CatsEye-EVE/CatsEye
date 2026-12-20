@@ -14,11 +14,26 @@
   var CALLBACK = 'https://catseye-eve.github.io/CatsEye/';
   var LOGIN = 'https://login.eveonline.com/v2/oauth/';
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/live.js
-  var SCOPES = ['esi-location.read_location.v1', 'esi-location.read_online.v1', 'esi-location.read_ship_type.v1',
-    'esi-skills.read_skills.v1', 'esi-characters.read_fatigue.v1', 'esi-ui.write_waypoint.v1'];
-  var EXTRA = ['esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1',
+  // Identity-only login unless the pilot explicitly selects a feature.
+  var SCOPES = ['publicData'];
+  var FEATURES = {
+    loc: ['esi-location.read_location.v1', 'esi-location.read_online.v1'],
+    ship: ['esi-location.read_ship_type.v1'],
+    skill: ['esi-skills.read_skills.v1'],
+    fat: ['esi-characters.read_fatigue.v1'],
+    wp: ['esi-ui.write_waypoint.v1']
+  };
+  function featureScopes(keys) {
+    return keys.reduce(function (all, k) {
+      return Object.prototype.hasOwnProperty.call(FEATURES, k) ? all.concat(FEATURES[k]) : all;
+    }, []);
+  }
+  function enabled(k, id) {
+    return Object.prototype.hasOwnProperty.call(FEATURES, k) && FEATURES[k].every(function (scope) { return has(scope, id); });
+  }
+  var EXTRA = featureScopes(Object.keys(FEATURES)).concat(['esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1',
     'esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
-    'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1'];
+    'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1']);
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData';
   var LAST = 'wcmap:ssoLast', LAST_MS = 30 * 60e3;   // the last login made for one character: who was meant, who came back
   var TIMEOUT_MS = 20000;
@@ -122,7 +137,8 @@
     want = +want || 0;
     var epoch = loginEpoch, prior = want && charOf(want);
     var before = lastLogin(), fresh = !!(want && before && before.want === want && before.got !== want);
-    var v = rand(32), state = rand(16), add = extras(more), ask = pass ? [PASS_SCOPE] : SCOPES.concat(extras(extras(prior && prior.scp || []).concat(add)));
+    var v = rand(32), state = rand(16), add = extras(more), ask = pass ? [PASS_SCOPE] : extras(extras(prior && prior.scp || []).concat(add));
+    if (!ask.length) ask = SCOPES;
     busy = challenge(v).then(function (c) {
       if (epoch !== loginEpoch) throw new Error('state');
       var url = LOGIN + 'authorize?response_type=code&redirect_uri=' + encodeURIComponent(CALLBACK) + '&client_id=' + CLIENT_ID +
@@ -380,6 +396,8 @@
   });   // another tab logged in or out
 
   window.WCSSO = {
+    featureScopes: featureScopes,
+    enabled: enabled,
     SCOPES: SCOPES,
     EXTRA: EXTRA,
     has: has,

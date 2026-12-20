@@ -17,6 +17,9 @@ function fixture() {
   const lang = params.get('lang');
   localStorage.setItem('wcmap:lang', JSON.stringify(lang));
   localStorage.setItem('wcmap:noCount', 'true');
+  if (params.has('return')) localStorage.setItem('wcmap:sso',JSON.stringify({
+    cur: 12345678, chars: [{id:12345678, name:'Test Pilot', scp:['publicData']}]
+  }));
   function finish(value) { parent.document.getElementById('result').textContent = 'MAP_RESULT ' + value; }
   function check(value,label) { if (!value) throw Error(label); }
   const q = selector => document.querySelector(selector);
@@ -30,6 +33,17 @@ function fixture() {
       check(!errors.length,errors.join(', '));
       check(document.documentElement.lang === lang,'language');
       check(q('#map').width > 0,'canvas');
+      check(!window.reads.length,'unexpected personal data read ' + window.reads[0]);
+      click('#ssoBtn');
+      check(document.querySelectorAll('[data-permission]').length === 5,'permission options');
+      check(!q('[data-permission]:checked'),'permissions must start clear');
+      const returning = params.has('return');
+      if (returning) check(q('[data-sso="grant"]').disabled,'empty grant');
+      click('[data-permission="loc"]');
+      click(returning ? '[data-sso="grant"]' : '[data-sso="login"]');
+      check(window.asked[0].join(',') === 'esi-location.read_location.v1,esi-location.read_online.v1','location only');
+      check(window.asked[2] === (returning ? 12345678 : 0),'pilot target');
+      click('#ssoBtn');
       click('#look');
       if (!params.has('return')) {
         for (const role of ['pvp','capital','wormhole','industry','trade','simple','all','haul']) {
@@ -73,8 +87,15 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
       const size = file === 'ko' ? 'width="1440" height="900"' : 'width="390" height="844"';
       return send('text/html','<!doctype html><output id="result"></output><iframe ' + size + ' src="/map.html?lang=' + file + '"></iframe>');
     }
+    if (file === 'mock-login.js') return send('application/javascript', `
+      window.reads = [];
+      WCSSO.available = () => true;
+      WCSSO.login = async (...args) => { window.asked = args; };
+      WCSSO.esi = async path => { window.reads.push(path); throw Error('unexpected ESI read'); };
+    `);
     if (file === 'fixture.js') return send('application/javascript','(' + fixture.toString() + ')()');
     if (file === 'map.html') return send('text/html; charset=utf-8',read('map.html')
+      .replace('<script src="app/sso.js"></script>', '$&<script src="mock-login.js"></script>')
       .replace(/connect-src [^;]+;/,"connect-src 'self';").replace('img-src \'self\' data: blob: https:',"img-src 'self' data: blob:")
       .replace('<script src="app/theme.js">','<script src="fixture.js"></script><script src="app/theme.js">'));
     if (/^(app|data)\/[\w.-]+\.(js|css)$/.test(file) && file !== 'app/sw.js' && fs.existsSync(path.join(ROOT,file)))

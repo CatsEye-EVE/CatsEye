@@ -7,12 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[4.8.0 · Profils de carte et indications de risque plus précises](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.8.0)**
+**[5.0.0 · Profils de carte et indications de risque plus précises](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
 - Choisissez un profil pour le transport, le PvP, les capitaux, les trous de ver, l’industrie ou le commerce. Limitez la carte à 30 ou 15 FPS sans ralentir les alertes.
 - La route indique quand un interdicteur ou HIC a participé à une destruction. La bulle reste à confirmer. Si les prix ou le montage sont incomplets, l’évaluation du gank est suspendue.
 - Les nouveaux pilotes ne demandent plus les autorisations supplémentaires des autres. Déconnectez tous les pilotes sur cet appareil ou effacez le webhook Discord.
-- La connexion demande six autorisations au lieu de huit. Activez les rapports dans l’analyse du combat et les ordres dans Mes ordres. Une erreur de lecture des ordres ne déclenche plus de boucle.
+- Connectez-vous avec votre identité seule ou choisissez la position et le statut en ligne, le vaisseau, les compétences, la fatigue et les étapes. Rapports et ordres se valident séparément. Les échecs de lecture des ordres ne déclenchent plus de boucle.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

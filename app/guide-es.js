@@ -227,8 +227,7 @@
       p: ['El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin iniciar sesión. Los activos personales, las transacciones de la cartera y los contratos requieren EVE SSO y los permisos correspondientes.'],
       steps: [
         'Pulsa <b>Acceso EVE (opcional)</b> arriba. La ventana muestra qué se lee y cómo hacer lo mismo sin sesión. <b>Acceder con EVE Online</b> abre la página de inicio de sesión de Fenris.',
-        'Elige el personaje en la página de Fenris y aprueba los seis permisos; vuelves al mapa. El botón muestra ahora el nombre del personaje.',
-        "Seis permisos básicos para ubicación, conexión, nave, habilidades, fatiga y puntos de ruta. Autoriza las bajas en el análisis de combate y las órdenes en Mis órdenes.",
+        "Sin marcar casillas solo se verifica tu identidad. Puedes añadir permisos en el menú del personaje. Autoriza los informes de bajas y las órdenes en sus respectivas herramientas.",
         'En la misma ventana puedes añadir o cambiar de personaje. <b>Salir</b> quita un personaje y revoca su token en Fenris.'
       ],
       list: [

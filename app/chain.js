@@ -603,7 +603,7 @@
     clearTimeout(pollTimer);
     var A = sso();
     if (!A || !autoOn) { chars = {}; renderBar(); return; }
-    var list = A.chars().filter(function (c) { return !c.bad; });
+    var list = A.chars().filter(function (c) { return !c.bad && A.enabled('loc', c.id); });
     if (!list.length) { chars = {}; renderBar(); return; }
     Object.keys(chars).forEach(function (id) { if (!list.some(function (c) { return String(c.id) === id; })) delete chars[id]; });
     Promise.all(list.map(function (c) { return pollChar(A, c); })).then(function () {
@@ -619,7 +619,7 @@
       st.name = c.name;
       st.online = !!(r.body && r.body.online);
       if (!st.online) { st.sys = 0; return; }
-      return Promise.all([A.esi(base + 'location/', o), A.esi(base + 'ship/', o)]).then(function (x) {
+      return Promise.all([A.esi(base + 'location/', o), A.enabled('ship', c.id) ? A.esi(base + 'ship/', o) : { body: {} }]).then(function (x) {
         var loc = x[0].body || {}, sh = x[1].body || {};
         var cur = { sys: loc.solar_system_id || 0, ship: sh.ship_type_id || 0, docked: !!(loc.station_id || loc.structure_id), at: now() };
         var prev = st.sys ? { sys: st.sys, ship: st.ship, at: st.at } : null;
@@ -889,7 +889,7 @@
     btn.setAttribute('aria-pressed', String(autoOn));
     btn.classList.toggle('on', autoOn);
     var on = Object.keys(chars).filter(function (k) { return chars[k].online; }).length;
-    st.textContent = !autoOn ? t('ch.autoOff') : !A || !A.chars().length ? t('ch.autoLogin') : t('ch.autoOn', on);
+    st.textContent = !autoOn ? t('ch.autoOff') : !A || !A.chars().length ? t('ch.autoLogin') : !A.chars().some(function (c) { return A.enabled('loc', c.id); }) ? t('sso.locHint') : t('ch.autoOn', on);
     $('chLinkTo').disabled = !(sel && sel.k === 'n');
     var live = roomLive(), sb = $('chShare');
     if (share.on && !inRoom()) stopShare();

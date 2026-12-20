@@ -8,12 +8,12 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[4.8.0 · Map presets and clearer risk estimates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.8.0)**
+**[5.0.0 · Map presets and clearer risk estimates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
 - Choose a map layout for hauling, PvP, capitals, wormholes, industry or trading in Settings. Limit map rendering to 30 or 15 FPS without slowing alert checks.
 - Routes show when a dictor or HIC was last involved in a kill. Bubble deployment is unconfirmed. Incomplete fits or prices no longer get a gank rating.
 - New pilots no longer inherit requests for extra permissions from other pilots. Sign out all pilots on this device or clear a saved Discord webhook.
-- Initial login now requests six permissions instead of eight. Enable personal killmails in Fight analysis and orders in My orders. Failed order reads no longer trigger a retry loop.
+- Sign in with identity only or choose location and online status, ship, skills, jump fatigue and waypoint access. Killmails and orders require separate consent. Failed order reads no longer retry in a loop.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

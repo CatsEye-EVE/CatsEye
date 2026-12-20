@@ -151,6 +151,11 @@
   function feeSkills(force) {
     var s = mineSso();
     if (!s || feeSkState === 'busy' || (!force && feeCfg.man)) return;
+    if (!s.A.enabled('skill', s.c.id)) {
+      if (force) s.A.login(s.A.featureScopes(['skill']), false, s.c.id).catch(function () { feeSkState = 'fail'; renderFeeSk(); });
+      else feeStandings();
+      return;
+    }
     feeSkState = 'busy'; renderFeeSk();
     s.A.esi('/characters/' + s.c.id + '/skills/').then(function (r) {
       var all = (r.body && r.body.skills) || [];
@@ -191,7 +196,7 @@
     var s = mineSso();
     if (!s) return;
     if (stGranted(s)) { feeStandings(true); return; }
-    s.A.login([ST_SCOPE], false, s.c.id).then(function () { feeSkills(true); }, function () { feeStState = 'fail'; renderFeeSk(); });
+    s.A.login([ST_SCOPE], false, s.c.id).then(function () { feeStandings(true); }, function () { feeStState = 'fail'; renderFeeSk(); });
   }
   function renderFeeSk() {
     var el = $('feeSk');

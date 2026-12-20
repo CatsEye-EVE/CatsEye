@@ -232,10 +232,24 @@ test('a new login omits killmails and orders, then requests only the selected fe
   await S.login();
   await S.login([kills], false, 5);
   await S.login([orders], false, 5);
-  assert.equal(requests[0].length,6);
-  assert.ok(!requests[0].includes(kills) && !requests[0].includes(orders));
-  assert.deepEqual(requests[1],requests[0].concat(kills));
-  assert.deepEqual(requests[2],requests[0].concat(orders));
+  assert.deepEqual(requests, [['publicData'],[kills],[orders]]);
+});
+
+test('feature grants are explicit and scoped to the selected pilot', async () => {
+  const {ctx, S} = loadLogin(() => 5, {desktop:true});
+  const requests = [];
+  ctx.wcDesktop.login = async url => { requests.push(new URL(url).searchParams.get('scope').split(' ')); };
+  const loc = 'esi-location.read_location.v1', online = 'esi-location.read_online.v1';
+  const ship = 'esi-location.read_ship_type.v1', wp = 'esi-ui.write_waypoint.v1';
+  ctx.localStorage.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5,scp:[loc,online,wp]},{id:7,scp:[loc]}]}));
+  assert.ok(S.enabled('loc',5) && S.enabled('wp',5));
+  assert.ok(!S.enabled('loc',7) && !S.enabled('wp',7) && !S.enabled('constructor',5));
+  await S.login(S.featureScopes(['loc','ship','loc','constructor','unknown']));
+  await S.login(S.featureScopes(['ship']),false,7);
+  await S.login(S.featureScopes(['ship']),false,5);
+  assert.deepEqual(requests[0],[loc,online,ship]);
+  assert.deepEqual(requests[1],[loc,ship]);
+  assert.deepEqual(requests[2],[loc,online,wp,ship]);
 });
 
 test('expired login state is rejected before exchanging a code', async () => {
