@@ -66,11 +66,12 @@ test('the page picks the language as the full app does and writes times the same
   assert.strictEqual(page('de-DE').when(ms), '12/20 09:05', 'others in EVE time');
   assert.strictEqual(page('en-US').t('dp.lcGo'), 'Open this list there');
   assert.strictEqual(page('ko-KR').t('linkCopy'), '링크 복사');
+  assert.strictEqual(page('ko-KR').t('dp.name'), '디스캔', 'the page\'s own name for its tab and bookmarks');
 });
 
 test('the page\'s own texts are in all seven languages', () => {
   const T = require('../app/i18n.js');
-  ['dp.full', 'dp.lc', 'dp.lcGo'].forEach((k) => {
+  ['dp.name', 'dp.full', 'dp.lc', 'dp.lcGo'].forEach((k) => {
     assert.strictEqual(T[k].length, 7, k);
     assert.ok(T[k].every((s) => typeof s === 'string' && s.trim()), k);
   });

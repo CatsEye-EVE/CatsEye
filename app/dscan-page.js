@@ -17,7 +17,7 @@
   var BASE = new URL(me ? me.replace(/app\/dscan-page\.js(\?.*)?$/, '') : '/CatsEye/', location.href).href;
   var PAGE = location.origin + location.pathname;
   // the text this page adds, in English, for the minutes a cached i18n file may be older than this script
-  var OWN = { 'dp.full': "Open full Cat's Eye", 'dp.lc': "Local checks run in the full Cat's Eye.", 'dp.lcGo': 'Open this list there' };
+  var OWN = { 'dp.name': 'D-scan', 'dp.full': "Open full Cat's Eye", 'dp.lc': "Local checks run in the full Cat's Eye.", 'dp.lcGo': 'Open this list there' };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -126,9 +126,9 @@
   }
   function setLang() {
     document.documentElement.lang = lang;
-    document.title = t('util.dscan') + " · Cat's Eye";
+    document.title = t('dp.name') + " · Cat's Eye";   // the name a bookmark gets: the page's own, not the full app's
     $('dpLang').value = lang;
-    $('dpSub').textContent = t('util.dscan');
+    $('dpSub').textContent = t('dp.name');
     $('dpFull').textContent = t('dp.full');
     $('dpFan').textContent = t('fan');
     $('dpAbout').textContent = t('aboutLink');
