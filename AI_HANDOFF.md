@@ -692,4 +692,5 @@ Owner: Enso Mighty.
   - At 1366 (248 px), 1–2 long names are still cut in Sovereignty/Coalitions; hover shows them, and the grip widens the panel.
   - The minified desktop page (prepare-web.js with tools/ terser) had the same default and drag, with no errors.
 - Not checked: touch dragging on a real tablet, and Electron. The grip uses the same pointer code as the tool panel's grip.
+- Branch CI, tests run 50574805564 on f775b4a: unit, desktop ubuntu and desktop windows all passed.
 - No version bump or patch notes yet. This waits for the weekly release, or ships sooner if the owner decides. For the release, add a 7-language data/patches.json entry (patch step, 4.6.2) and credit the bug report in the text without the player's name.
