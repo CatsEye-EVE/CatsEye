@@ -6,7 +6,8 @@
    like one) double the wait up to 15 min. Waits get up to 40% random extra and the first start up to 1.5 s, so pages
    behind one IP (home Wi-Fi, carrier NAT) do not retry together; each 429 within 15 min halves the pace again.
    Row: [sequence, killmail id, time ms, system id, stargate id, x, y, z (m, null when unknown),
-         attacker character ids (up to 40), flags (1 = an interdictor or heavy interdictor attacked, 2 = pod)].
+         attacker character ids (up to 40), flags (1 = an interdictor or heavy interdictor attacked, 2 = pod,
+         4 = an attacker's weapon was a smartbomb)].
    Highsec row (keepHs systems, any location): [sequence, killmail id, time ms, system id, location id,
          victim ship type id, total value ISK, character ids (up to 40), flags (1 = zKillboard 'ganked' label,
          4 = a CONCORD kill: the ids are the victim's)]; ganks() picks the ganks out of them.
@@ -54,6 +55,10 @@
   var RESUME_MS = 180000;       // hidden longer than this: start again from the newest
   var BUBBLERS = { 22456: 1, 22464: 1, 22452: 1, 22460: 1, 12013: 1, 11995: 1, 12017: 1, 12021: 1 };
   var PODS = { 670: 1, 33328: 1 };
+  // every type in the Smart Bomb group (72), from ESI /universe/groups/72/ (2026-12-20); a gate kill by one of these
+  // is a smartbomb camp, which kills pods and shuttles before they can warp
+  var SMARTBOMBS = {};
+  [1547,1549,1551,1553,1557,1559,1563,1565,3897,3899,3901,3903,3907,3909,3913,3915,3937,3939,3941,3943,3947,3949,3953,3955,3977,3979,3981,3983,3987,3989,3993,3995,9668,9670,9678,9680,9702,9706,9728,9734,9744,9750,9762,9772,9784,9790,9800,9808,14188,14190,14192,14194,14196,14198,14200,14202,14204,14206,14208,14210,14212,14214,14218,14220,14222,14224,14226,14228,14544,14546,14548,14550,14692,14694,14696,14698,14784,14786,14788,14790,14792,14794,14796,14798,15152,15154,15156,15158,15405,15925,15927,15929,15931,15933,15935,15937,15939,15941,15943,15945,15947,15949,15951,15953,15955,15957,15959,15961,15963,21532,21534,21536,21538,23864,23866,23868,28545,28550,28557,84434,84435,84436,84437,84438,84439,84440,84441,84442,84443,84444,84445,84495,84496,84497,84498,84499,84500,84740].forEach(function (id) { SMARTBOMBS[id] = 1; });
   var CONCORD = 1000125;        // corporation id
   var GANK_PAIR_MS = 300000;    // a CONCORD kill this close to a kill in the same system pairs with it
   var MILITIA = { 500001: 1, 500002: 1, 500003: 1, 500004: 1, 500010: 1, 500011: 1 };   // four empires, Guristas, Angel Cartel
@@ -73,6 +78,7 @@
     (e.attackers || []).forEach(function (a) {
       if (a.character_id && att.length < 40) att.push(a.character_id);
       if (BUBBLERS[a.ship_type_id]) fl |= 1;
+      if (SMARTBOMBS[a.weapon_type_id]) fl |= 4;
     });
     if (PODS[v.ship_type_id]) fl |= 2;
     return [d.sequence_id, d.killmail_id, Date.parse(e.killmail_time) || 0, e.solar_system_id, loc,

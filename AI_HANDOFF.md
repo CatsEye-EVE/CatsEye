@@ -850,3 +850,15 @@ Owner: Enso Mighty.
   - D at.js: AT XVIII–XXII results typed in from the official wrap-up posts, resolved to 70 alliances. Rosters are not public, so this tags alliances only.
   - merge.js: data/notable.json, 932 characters with tags and confidence (fc high/med/low by Monitor days), 70 alliances.
 - Next: Twitch samples at other hours over several days, YouTube channels, more forum phrases and languages, older Monitor months, small-gang strength (layer E), then hook notable.json into the analysis's "known" section. Proxy note: Node fetch needs NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt in the cloud session.
+### 2026-12-20 — Claude — Smartbomb and bubble camp warnings on routes (branch claude/amazing-carson-lyuoks only, not released)
+- Owner: "경로에 스마트밤 여러개로 죽이는거 셔틀로 가다가도 아바존같은데서 캡슐 다 갈릴수도 있거든? / 이거 맛밤게캠 이라고 부르는데 경로 딱 찍었는데 이게 있으면 버블게캠있다고 알려주는 뭔가 그런게 있으면 좋을거같은데".
+- app/killfeed.js: gate rows get flag 4 when an attacker's weapon_type_id is in the Smart Bomb group (72; 138 type ids from ESI /latest/universe/groups/72/, listed in SMARTBOMBS). Old stored rows simply lack the flag.
+- app/map.js:
+  - gateSummary counts smartbomb kills (sb, sbLast); one smartbomb gate kill makes that gate a camp (red) for 30 min.
+  - campOf adds sb (newest smartbomb gate kill this hour) and bubble (a red camp with an interdictor/HIC on its kills).
+  - routeCamps adds a "스마트밤 게캠" line (any smartbomb gate kill this hour on a route system, with its age and a note to go around) and a "버블 게캠" line (red camps with bubbles). The camp list tags each system (스마트밤/버블).
+  - The same words appear in the route squares' tooltip, copied route text, the system card's gate lines and the map tag ("게캠 · 스마트밤").
+- app/i18n.js: gc.sb, gc.sbRoute, gc.sbNote, gc.bubbleRoute, gc.bubbleNote (7 languages). app/map.css: .gc-tag, .gc-kind. Guides (7 languages): a "Smartbombs and bubbles" bullet in Gate camps and ganks.
+- Tests: tests/smartbomb-camp.test.js (flag from a fake R2Z2 file, the 30-minute rule, route texts in 7 languages); full suite 562/562. Chromium check with a fake feed on Hykkota → Shera (2 jumps through Ahbazon): both lines and tags shown in ko/en, no page errors.
+- Release: not yet. Needs the owner's go-ahead (weekly release, a version step with 7-language patch notes).
+

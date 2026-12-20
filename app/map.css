@@ -682,6 +682,9 @@ select { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radiu
 .gc-sum.usual.low { color: var(--muted); }
 .gc-sum.usual.low::before { background: var(--dim); }
 .gc-sum.usual a { color: inherit; }
+.gc-sum.gc-kind .note { font-weight: 400; color: var(--text); }
+.gc-tag { display: inline-block; padding: 0 5px; border: 1px solid currentColor; border-radius: 3px; font-size: calc(11px * var(--fz)); font-weight: 600; line-height: 1.4; }
+.gc-tag.sb, .gc-line .gc-sb { color: var(--alarm); }
 .wh-leg { display: inline-block; margin-top: 2px; }
 .gc-yours { display: inline-block; padding: 0 4px; border: 1px solid var(--bad); color: var(--bad); font-size: calc(11px * var(--fz)); letter-spacing: calc(0.04em * var(--track)); }
 .gc-line { font-size: calc(12px * var(--fz)); color: var(--text); }
