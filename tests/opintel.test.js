@@ -122,20 +122,25 @@ test('names: exact ESI names, tickers from zKillboard search, groups first for a
   assert.strictEqual(O.candidates('jita', {}, auto.slice(2)).length, 0, 'systems are not targets');
 });
 
-test('once a day per logged-in character, in EVE days', () => {
+test('once per character between two downtimes (11:00 EVE time), with no exceptions', () => {
   const store = {};
   const c = (who) => ({ sso: { current: () => who }, load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); } });
   const a = { id: 1, name: 'A' }, b = { id: 2, name: 'B' };
+  assert.strictEqual(O.day(Date.UTC(2026, 11, 20, 10, 59)), '2026-12-19', 'before downtime: still the day before');
+  assert.strictEqual(O.day(Date.UTC(2026, 11, 20, 11, 0)), '2026-12-20', 'the day turns at downtime');
   deq(O.gate(c(null), NOW), { ok: false, why: 'login' });
   assert.strictEqual(O.gate(c(a), NOW).ok, true);
-  O.spend(c(a), a, NOW);
+  O.spend(c(a), a, NOW);   // 08:00 EVE time
   assert.strictEqual(O.gate(c(a), NOW).why, 'used');
+  assert.strictEqual(O.gate(c(a), Date.UTC(2026, 11, 20, 10, 59)).why, 'used', 'still used just before downtime');
   assert.strictEqual(O.gate(c(b), NOW).ok, true, 'another character has its own');
-  const tomorrow = Date.UTC(2026, 11, 21, 0, 1);
-  assert.strictEqual(O.gate(c(a), tomorrow).ok, true, 'a new EVE day');
-  O.spend(c(b), b, tomorrow);
-  deq(JSON.parse(store.opiUsed), { 2: '2026-12-21' }, 'old days are dropped');
-  assert.strictEqual(O.untilReset(Date.UTC(2026, 11, 20, 23, 30)), 30 * 60000);
+  const after = Date.UTC(2026, 11, 20, 11, 1);
+  assert.strictEqual(O.gate(c(a), after).ok, true, 'open again after downtime');
+  O.spend(c(b), b, after);
+  deq(JSON.parse(store.opiUsed), { 2: '2026-12-20' }, 'old days are dropped');
+  assert.strictEqual(O.untilReset(Date.UTC(2026, 11, 20, 10, 30)), 30 * 60000);
+  assert.strictEqual(O.untilReset(Date.UTC(2026, 11, 20, 11, 30)), 23.5 * 3600000);
+  assert.ok(!/admin/i.test(read('app/opintel.js').replace(/the\s+admin included/, '')), 'no admin exemption');
 });
 
 test('the report draws every section and escapes names from the records', () => {

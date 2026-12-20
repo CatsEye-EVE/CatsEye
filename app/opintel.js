@@ -1,7 +1,8 @@
 /* Opponent analysis: what a pilot, corporation or alliance usually does, read from zKillboard's public records
    (the all-time stats and the latest 200 killmails): when they play, who they fly with, how they fight, what they fly,
    how their fleets are made up, what they did lately, and an estimate of their skill, always shown with its evidence.
-   For logged-in pilots, once per EVE day (UTC) per character. The count is kept on this device, so it is a soft limit:
+   For logged-in pilots, once a day per character, the day turning at downtime (11:00 EVE time). No exceptions, the
+   admin included; a run that fails or finds nothing does not count. The count is kept on this device, so it is a soft limit:
    a real limit for a promotion needs a server. Loaded by app/map.js when the d-scan & local intel page opens. */
 (function (root) {
   'use strict';
@@ -36,7 +37,8 @@
   function sum(a) { return a.reduce(function (s, x) { return s + x; }, 0); }
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (p, q) { return p - q; }), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); }
   function ratio(v) { return v >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10); }
-  function day(ms) { return new Date(ms).toISOString().slice(0, 10); }   // the EVE day (UTC)
+  var DT = 11 * 3600000;   // daily downtime, 11:00 EVE time (UTC): the analysis day turns there
+  function day(ms) { return new Date(ms - DT).toISOString().slice(0, 10); }   // the day since the last downtime
 
   // ---------- skill: four or five scored signals, each shown with its value and points ----------
   // small-gang kill/loss (4 or fewer attackers on the killmail) weighs most: blob kills inflate the plain kill/loss
@@ -183,7 +185,7 @@
     return Object.keys(ids).map(Number).filter(Boolean).slice(0, 1000);
   }
 
-  // ---------- who may run it: a logged-in pilot, once per EVE day ----------
+  // ---------- who may run it: a logged-in pilot, once between two downtimes ----------
   function gate(c, now) {
     var who = c.sso && c.sso.current && c.sso.current();
     if (!who) return { ok: false, why: 'login' };
@@ -196,7 +198,7 @@
     used[who.id] = today;
     c.save('opiUsed', used);
   }
-  function untilReset(now) { var next = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1); return next - now; }
+  function untilReset(now) { var d = new Date(now - DT); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) + DT - now; }
 
   // ---------- names to search: exact names first (ESI), then zKillboard's search, which knows tickers ----------
   function clean(q) { return String(q || '').trim().replace(/^[<[]\s*|\s*[>\]]$/g, '').replace(/\s+/g, ' ').slice(0, 50); }
