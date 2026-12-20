@@ -1,0 +1,96 @@
+// Exercise the actual map in Chrome on the Linux CI runner. No accounts or remote feeds.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const os = require('node:os');
+const exec = require('node:util').promisify(require('node:child_process').execFile);
+const {read, ROOT} = require('./helpers');
+const chrome = ['/usr/bin/google-chrome', '/opt/google/chrome/chrome'].find(f => fs.existsSync(f));
+
+function fixture() {
+  const errors = [];
+  window.addEventListener('error', e => errors.push(e.message));
+  const params = new URLSearchParams(location.search);
+  const lang = params.get('lang');
+  localStorage.setItem('wcmap:lang', JSON.stringify(lang));
+  localStorage.setItem('wcmap:noCount', 'true');
+  function finish(value) { parent.document.getElementById('result').textContent = 'MAP_RESULT ' + value; }
+  function check(value,label) { if (!value) throw Error(label); }
+  const q = selector => document.querySelector(selector);
+  const click = selector => {
+    const el = q(selector);
+    check(el && el.getClientRects().length, 'hidden control ' + selector);
+    el.click();
+  };
+  window.addEventListener('load', () => setTimeout(() => {
+    try {
+      check(!errors.length,errors.join(', '));
+      check(document.documentElement.lang === lang,'language');
+      check(q('#map').width > 0,'canvas');
+      click('#look');
+      if (!params.has('return')) {
+        for (const role of ['pvp','capital','wormhole','industry','trade','simple','all','haul']) {
+          const key = '[data-ui-preset="' + role + '"]';
+          click(key);
+          check(q(key).getAttribute('aria-pressed') === 'true',role);
+        }
+        for (const n of [30,0,15]) click('[data-map-fps="' + n + '"]');
+        check(!errors.length,errors.join(', '));
+        location.replace(location.href + '&return=1');
+        return;
+      }
+      check(q('[data-map-fps="15"]').getAttribute('aria-pressed') === 'true','fps after reload');
+      check(q('[data-ui-preset="haul"]').getAttribute('aria-pressed') === 'true','preset after reload');
+      const pop = q('#lookPop').getBoundingClientRect();
+      check(pop.width > 0 && pop.right <= innerWidth+1 && pop.left >= -1,'settings overflow ' + pop.left + '/' + pop.right);
+      click('#look');
+      if (q('#routeWh').checked) q('#routeWh').click();
+      for (const [sel,name] of [['#startIn','Jita'],['#goalIn','Amarr']]) {
+        const input = q(sel);
+        input.value = name;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+      }
+      const route = q('#measureNums').textContent;
+      check(route.includes('11') && route.includes('34'),'Jita to Amarr ' + route.slice(0,140));
+      check(!errors.length,errors.join(', '));
+      finish('PASS ' + lang + ' ' + innerWidth);
+    } catch (e) { finish('FAIL ' + e.message + ' ' + errors.join(', ')); }
+  }, 150));
+}
+
+test('map in Chrome at desktop and phone widths, including reload and gate routing', {
+  skip: !chrome && !process.env.GITHUB_ACTIONS ? 'needs Chrome on the Linux runner' : false, timeout: 90000
+}, async t => {
+  assert.ok(chrome,'Chrome not installed');
+  const server = http.createServer((req,res) => {
+    const file = new URL(req.url,'http://localhost').pathname.slice(1);
+    function send(type,data) { res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'}); res.end(data); }
+    if (file === 'ko' || file === 'en') {
+      const size = file === 'ko' ? 'width="1440" height="900"' : 'width="390" height="844"';
+      return send('text/html','<!doctype html><output id="result"></output><iframe ' + size + ' src="/map.html?lang=' + file + '"></iframe>');
+    }
+    if (file === 'fixture.js') return send('application/javascript','(' + fixture.toString() + ')()');
+    if (file === 'map.html') return send('text/html; charset=utf-8',read('map.html')
+      .replace(/connect-src [^;]+;/,"connect-src 'self';").replace('img-src \'self\' data: blob: https:',"img-src 'self' data: blob:")
+      .replace('<script src="app/theme.js">','<script src="fixture.js"></script><script src="app/theme.js">'));
+    if (/^(app|data)\/[\w.-]+\.(js|css)$/.test(file) && file !== 'app/sw.js' && fs.existsSync(path.join(ROOT,file)))
+      return send(file.endsWith('.js')?'application/javascript; charset=utf-8':'text/css',read(file));
+    res.writeHead(404); res.end();
+  });
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  for (const [width,height,lang] of [[1440,900,'ko'],[390,844,'en']]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(),'catseye-browser-'));
+    t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+    const {stdout} = await exec(chrome, ['--headless','--disable-background-networking','--no-first-run',
+      '--user-data-dir='+dir,'--window-size='+width+','+height,'--virtual-time-budget=4500','--dump-dom',
+      'http://127.0.0.1:'+server.address().port+'/'+lang], {timeout:35000,maxBuffer:4000000});
+    const result = stdout.match(/MAP_RESULT ([^<]+)/);
+    assert.ok(result,'missing test result '+stdout.slice(-260));
+    assert.match(result[1], new RegExp('^PASS '+lang+' '+width+'$'));
+  }
+});
