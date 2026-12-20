@@ -191,3 +191,35 @@ test('desktop app: a fresh login clears the EVE sign-in of the login window firs
   assert.match(main, /if \(fresh === true\) \{ try \{ await ses\.clearStorageData\(\)/);
   assert.match(pre, /invoke\('sso:login', url, !!\(opt && opt\.fresh\)\)/);
 });
+
+test('adding a pilot never requests another pilot’s extra grants', async () => {
+  const {ctx, S} = loadLogin(() => 5, {desktop: true});
+  const asked = [];
+  ctx.wcDesktop.login = async url => { asked.push(new URL(url).searchParams.get('scope').split(' ')); };
+  ctx.localStorage.setItem('wcmap:sso', JSON.stringify({cur: 5, chars: [{id: 5, scp: [WALLET]}], extra: [WALLET]}));
+  await S.login();
+  await S.login([ASSETS], false, 5);
+  assert.ok(!asked[0].includes(WALLET));
+  assert.ok(asked[1].includes(ASSETS) && asked[1].includes(WALLET));
+});
+
+test('sign out all clears pending and room logins without deleting routes, even offline', async () => {
+  const {ctx, S} = loadLogin(() => 5, {desktop: true});
+  const ls = ctx.localStorage;
+  ls.setItem('wcmap:ssoRoom', JSON.stringify({cur: 5, chars: [{id: 5, rt: 'room'}]}));
+  ls.setItem('wcmap:ssoPending', '{}');
+  ls.setItem('wcmap:ssoLast', '{}');
+  ls.setItem('wcmap:routes', '[1]');
+  let resolve;
+  ctx.fetch = url => url.endsWith('/revoke') ? Promise.reject(Error('offline')) : new Promise(r => { resolve = r; });
+  const refresh = S.pass.token();
+  S.logoutAll();
+  resolve(fakeResponse(200, {access_token: jwt(5, [], 1), refresh_token: 'new'}));
+  await assert.rejects(refresh, /login/);
+  assert.equal(S.pass.current(), null);
+  assert.equal(S.current(), null);
+  assert.equal(S.chars().length, 0);
+  assert.equal(ls.getItem('wcmap:ssoPending'), null);
+  assert.equal(ls.getItem('wcmap:ssoLast'), null);
+  assert.equal(ls.getItem('wcmap:routes'), '[1]');
+});

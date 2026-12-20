@@ -7,13 +7,13 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.7.2 · Sleeper sites, a way around insurgency bubbles and a nine-step gank check](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
+<!-- release:start -->
+**[4.8.0 · Map presets and clearer risk estimates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.8.0)**
 
-- The wormhole reference has a Sleeper sites tab: every C1–C6 combat, relic and data site plus the gas and ore sites, with waves, triggers, blue loot and resource value, and the capital escalations. It comes from the community Wormhole Site Guide sheet, credited in the tab.
-- Routes can stay out of lowsec where a pirate insurgency has reached corruption stage 5 and bubbles and bombs work. The list follows the live insurgency data.
-- The gank risk calculator rates a fit in nine glowing steps, from Autopilot OK to Juicy prey; the criteria fold under a "?".
-- My assets keeps trades, fees and net worth on your device for up to 3 years. Thera and Turnur rows show S, M, L or XL, bookmarks have 17 colours, and Chain selects everything from a right click on empty space.
-- Desktop apps from 4.6.0 on take this update inside the app; there is nothing to reinstall.
+- Choose a map layout for hauling, PvP, capitals, wormholes, industry or trading in Settings. Limit map rendering to 30 or 15 FPS without slowing alert checks.
+- Routes show when a dictor or HIC was last involved in a kill. Bubble deployment is unconfirmed. Incomplete fits or prices no longer get a gank rating.
+- New pilots no longer inherit requests for extra permissions from other pilots. Sign out all pilots on this device or clear a saved Discord webhook.
+<!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
 
@@ -43,7 +43,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 - **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart, or break down a fight from your game logs or killmails and replay it in 3D.
 - **[Draw together](https://catseye-eve.github.io/CatsEye/guide-en.html#draw)**: draw on the map and share it with your fleet in an encrypted room.
 - **[See your assets](https://catseye-eve.github.io/CatsEye/guide-en.html#assets)**: with login, net worth, assets, orders and transactions in one place. Trades, fees and net worth stay on your device for up to 3 years.
-- **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: gank risk calculator, wormhole reference, PI profit and frequently asked questions in one tab. The gank check rates a fit from Autopilot OK to Juicy prey.
+- **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: gank risk calculator, wormhole reference, PI profit and frequently asked questions in one tab. The gank check rates a fit from Minimal incentive to Juicy prey.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route from Jita to Amamake around insurgency lowsec"> <img src="assets/guide/kills-en.webp" width="260" alt="When kills happen in a system"> <img src="assets/guide/market-en.webp" width="260" alt="The five trade hubs side by side"></p>
 
@@ -88,7 +88,7 @@ There is no server of mine in between. The token stays on your device and goes o
 
 ## Privacy
 
-Cat's Eye has no server of its own and collects no usage data. Apart from requests for public game data, something leaves your device only when you use the feature that needs it.
+Character records stay on your device. By default the online counter sends a temporary ID, language, version and web/app type to a public MQTT relay. Click the counter to opt out.
 
 <details>
 <summary>Everything that is sent, and where</summary>

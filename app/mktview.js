@@ -191,7 +191,7 @@
     var s = mineSso();
     if (!s) return;
     if (stGranted(s)) { feeStandings(true); return; }
-    s.A.login([ST_SCOPE]).then(function () { feeSkills(true); }, function () { feeStState = 'fail'; renderFeeSk(); });
+    s.A.login([ST_SCOPE], false, s.c.id).then(function () { feeSkills(true); }, function () { feeStState = 'fail'; renderFeeSk(); });
   }
   function renderFeeSk() {
     var el = $('feeSk');

@@ -36,7 +36,7 @@ The trailer records the decision. The person making the commit must obtain the a
 
 1. Commit the app changes together with the synchronized version files and a new first entry in
    `data/patches.json`. Keep older entries. Include the date, exact tag URL, and titles and text
-   in ko/en/ru/ja/de/es/fr. Match any patch notice to this version.
+   in ko/en/ru/ja/de/es/fr. Run `node tools/sync-readmes.js` to update all seven README files. Match any patch notice to this version.
 2. With tags fetched, run `python3 tools/bump_version.py --check`, `node --test 'tests/*.test.js'`
    and, after committing, `node tools/check-release.js`. The last command compares HEAD with the
    latest stable tag. Deployment checks run on scheduled builds too.

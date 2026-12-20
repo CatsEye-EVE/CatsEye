@@ -70,3 +70,13 @@ test('the route summary names smartbomb and bubble camps, with texts in every la
   }
   for (const l of ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr']) assert.match(read('app/guide-' + l + '.js'), /HIC/, l + ' guide explains bubble camps');
 });
+
+test('a later unrelated kill must not change the last dictor sighting', () => {
+  const now = Date.now();
+  const gate = summary()({sg: 1, list: [
+    {t: now, att: [11]}, {t: now - 120000, att: [12], bubble: true},
+    {t: now - 180000, att: [13], bubble: true}
+  ]});
+  assert.equal(gate.last, now);
+  assert.equal(gate.bubbleLast, now - 120000);
+});

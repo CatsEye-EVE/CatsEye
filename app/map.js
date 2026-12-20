@@ -1368,6 +1368,7 @@
   function resize() {
     var rect = canvas.getBoundingClientRect();
     dpr = window.devicePixelRatio || 1;
+    if (fpsLimit) dpr = Math.min(dpr, fpsLimit === 15 ? 1 : 1.5);
     var fresh = !W;
     W = rect.width; H = rect.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -1505,9 +1506,22 @@
     });
     ctx.restore();
   }
-  function draw() { if (!raf) raf = requestAnimationFrame(paint); camSoon(); }
+  // Throttle only the 2D canvas. Intel, alerts and controls keep their own clocks.
+  var fpsLimit = load('mapFps', 0), lastPaint = -Infinity, paintTimer = 0;
+  if (fpsLimit !== 15 && fpsLimit !== 30) fpsLimit = 0;
+  function draw() {
+    camSoon();
+    if (raf || paintTimer || document.hidden || curView !== 'map') return;
+    var wait = fpsLimit ? 1000 / fpsLimit - (performance.now() - lastPaint) : 0;
+    if (wait > 0) {
+      paintTimer = setTimeout(function () { paintTimer = 0; draw(); }, Math.ceil(wait));
+    } else raf = requestAnimationFrame(paint);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) draw(); });
   function paint() {
     raf = 0;
+    if (document.hidden || curView !== 'map') return;
+    lastPaint = performance.now();
     clearBtn();
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2751,7 +2765,7 @@
   // A smartbomb kill on a gate counts as a camp for 30 min on its own: nobody smartbombs a gate by chance, and pods and
   // shuttles die there before they can warp.
   function gateSummary(g) {   // counts only kills near the gate once its position is known
-    var info = sgInfo[g.sg], now = Date.now(), chars = {}, out = { sg: g.sg, n: 0, last: 0, att: 0, bubble: false, pods: 0, sb: 0, sbLast: 0, hot: false };
+    var info = sgInfo[g.sg], now = Date.now(), chars = {}, out = { sg: g.sg, n: 0, last: 0, att: 0, bubble: false, bubbleLast: 0, pods: 0, sb: 0, sbLast: 0, hot: false };
     g.list.forEach(function (k) {
       if (info && info[1] != null && k.p) {
         var dx = k.p[0] - info[1], dy = k.p[1] - info[2], dz = k.p[2] - info[3];
@@ -2759,7 +2773,7 @@
       }
       out.n++; out.last = Math.max(out.last, k.t);
       k.att.forEach(function (c) { chars[c] = 1; });
-      if (k.bubble) out.bubble = true;
+      if (k.bubble) { out.bubble = true; out.bubbleLast = Math.max(out.bubbleLast, k.t); }
       if (k.pod) out.pods++;
       if (k.sb) { out.sb++; out.sbLast = Math.max(out.sbLast, k.t); }
     });
@@ -3748,6 +3762,7 @@
     if (dcBusy || !dcQueue.length) return;
     dcBusy = true;
     var m = dcQueue.shift();
+    if (m.hook !== dcHook()) { dcBusy = false; dcPump(); return; }
     window.WCNet.fetch(m.hook, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: "Cat's Eye", content: m.text.slice(0, 1900), allowed_mentions: { parse: [] } }) })
       .then(function (r) { if (m.cb) m.cb(r.ok ? 'dc.ok' : 'dc.fail', r.status); }, function (e) { if (m.cb) m.cb('dc.fail', String((e && e.message) || e)); })
@@ -3758,15 +3773,27 @@
     if (!inp) return;
     inp.value = dcHook();
     var say = function (k, v) { msg.textContent = k ? t(k, v) : ''; msg.hidden = !k; };
+    function storeHook(v) {
+      try {
+        if (v) localStorage.setItem('wcmap:dcHook', JSON.stringify(v));
+        else localStorage.removeItem('wcmap:dcHook');
+      } catch (e) { say('dc.storeFail'); return false; }
+      dcQueue = dcQueue.filter(function (m) { return m.hook === v; });
+      return true;
+    }
+    $('dcClear').addEventListener('click', function () {
+      if (storeHook('')) { inp.value = ''; say('dc.removed'); }
+    });
     inp.addEventListener('change', function () {
       var v = inp.value.trim();
       if (v && !DC_RE.test(v)) { say('dc.bad'); return; }
-      save('dcHook', v); say(v ? 'dc.saved' : '');
+      if (storeHook(v)) say(v ? 'dc.saved' : 'dc.removed');
     });
     $('dcTest').addEventListener('click', function () {
       var v = inp.value.trim();
       if (!DC_RE.test(v)) { say('dc.bad'); return; }
-      save('dcHook', v); say('loadingShort');
+      if (!storeHook(v)) return;
+      say('loadingShort');
       dcSend("Cat's Eye", t('dc.testMsg'), '', function (k, v2) { say(k, v2); });
     });
   }
@@ -5256,25 +5283,29 @@
   }
   function routeCamps(r) {
     var path = r.path.filter(function (i) { return i < S.length; }), f = feedState(), cover = feedCover();
-    var hot = [], gk = [], sb = [], bub = [], out = [];
+    var hot = [], gk = [], sb = [], bub = [], out = [], seen = new Set();
     path.forEach(function (i, j) {
-      if (path.indexOf(i) < j) return;   // a route through stops can pass a system twice
+      if (seen.has(i)) return;   // a route through stops can pass a system twice
+      seen.add(i);
       var c = campOf(i), g = gankOf(i);
       if (c && c.status === 'camp') hot.push([i, campOnPath(path, j), c]);
       if (c && c.sb) sb.push([i, c.sb]);   // smartbombs: any gate kill this hour, a camp like that stays put
-      if (c && c.status === 'camp' && c.bubble) bub.push(i);
+      if (c && c.status === 'camp' && c.bubble) bub.push([i, c.gates.reduce(function (last, gate) { return gate.hot ? Math.max(last, gate.bubbleLast) : last; }, 0)]);
       if (g && g.status) gk.push([i, g]);
     });
     if (sb.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.sbRoute')) + ': ' + sb.map(function (x) {
       return link(x[0]) + ' <span class="note">' + esc(agoText(x[1])) + '</span>';
     }).join(', ') + '<br><span class="note">' + esc(t('gc.sbNote')) + '</span></span>');
-    if (bub.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.bubbleRoute')) + ': ' + bub.map(function (i) { return link(i); }).join(', ') +
+    if (bub.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.bubbleRoute')) + ': ' + bub.map(function (x) {
+      return link(x[0]) + ' <span class="note">' + esc(agoText(x[1])) + '</span>';
+    }).join(', ') +
       '<br><span class="note">' + esc(t('gc.bubbleNote')) + '</span></span>');
     if (hot.length) out.push('<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
       return link(h[0]) + campKinds(h[2]) + (h[1] ? ' <span class="gc-yours">' + esc(t('gc.yours')) + '</span>' : '');
     }).join(', ') + '</span>');
     if (gk.length) out.push('<span class="gc-sum ' + (gk.some(function (x) { return x[1].status === 'gank'; }) ? 'bad' : 'usual') + '">' +
       esc(t('gk.row')) + ': ' + gk.map(function (x) { return link(x[0]) + ' ' + esc(t('gk.n', x[1].list.length)); }).join(', ') + '</span>');
+    if (out.length && f.err) out.push('<span class="gc-sum">' + esc(feedErr(f, hhmmLocal)) + '</span>');
     if (!out.length) {
       var lo = path.some(function (i) { return campable(S[i]); }), hi = path.some(function (i) { return gankable(S[i]); });
       if (f.err) out.push('<span class="gc-sum">' + esc(feedErr(f, hhmmLocal)) + '</span>');
@@ -6849,19 +6880,36 @@
     if (on && /^(mode:(fw|coal|sov)|layer:(thera|turnur)|card:wh)$/.test(key)) lightRefresh();
     renderLookPop();
   }
+  // Presets affect map controls only. Preserve routes, alerts, login and the other tabs.
+  var ROLES = {
+    haul: 'mode:sec mode:h mode:fw layer:gatecamp layer:kills layer:thera layer:turnur layer:chain card:follow card:wh',
+    pvp: 'mode:sec mode:sov mode:coal mode:h mode:k7 mode:k90 mode:fw layer:gatecamp layer:kills layer:camp layer:inc card:live card:follow card:intel card:fw card:pvp',
+    capital: 'mode:sec mode:sov mode:coal mode:k7 mode:fw layer:gatecamp layer:kills layer:camp card:jump card:follow card:intel',
+    wormhole: 'mode:sec mode:k7 mode:h layer:gatecamp layer:kills layer:chain layer:thera layer:turnur layer:poch card:wh card:intel card:live',
+    industry: 'mode:sec mode:sov mode:k90 layer:gatecamp layer:inc card:agents card:jump',
+    trade: 'mode:sec mode:h layer:gatecamp layer:kills layer:thera layer:turnur card:follow'
+  };
+  function presetHidden(p) {
+    if (p === 'all') return [];
+    var on = p === 'simple' ? SIMPLE_ON : ROLES[p].split(' ').concat(['mode:bm', 'card:measure', 'card:legend', 'card:bm']);
+    return uiKeys().filter(function (k) { return on.indexOf(k) < 0; });
+  }
   function uiPreset() {
     if (!uiOff.size) return 'all';
-    var off = uiKeys().filter(function (k) { return SIMPLE_ON.indexOf(k) < 0; });
-    return off.length === uiOff.size && off.every(function (k) { return uiOff.has(k); }) ? 'simple' : '';
+    return ['simple'].concat(Object.keys(ROLES)).find(function (p) {
+      var off = presetHidden(p);
+      return off.length === uiOff.size && off.every(function (k) { return uiOff.has(k); });
+    }) || '';
   }
   function setPreset(p) {
-    uiOff = new Set(p === 'simple' ? uiKeys().filter(function (k) { return SIMPLE_ON.indexOf(k) < 0; }) : []);
+    if (p !== 'all' && p !== 'simple' && !Object.prototype.hasOwnProperty.call(ROLES, p)) return;
+    uiOff = new Set(presetHidden(p));
     save('hideUi', Array.from(uiOff));
     applyUi();
-    UI_LAYERS.forEach(function (l) { var want = p === 'all' && !!LAYER_DEFAULT[l]; if (!!state.layers[l] !== want) setLayer(l, want); });
+    UI_LAYERS.forEach(function (l) { var want = !uiOff.has('layer:' + l) && !!LAYER_DEFAULT[l]; if (!!state.layers[l] !== want) setLayer(l, want); });
     if (uiOff.has('mode:' + state.mode)) setMode(firstMode());
     gcRun(); alertCheck(); renderInfo();
-    if (p === 'all') lightRefresh();
+    if (p !== 'simple') lightRefresh();
     renderLookPop();
   }
   function uiHtml() {
@@ -6874,6 +6922,13 @@
     return '<h3>' + esc(t('ui.title')) + '</h3><div class="ui-presets">' +
       '<button type="button" data-ui-preset="simple" aria-pressed="' + (pre === 'simple') + '">' + esc(t('ui.simple')) + '</button>' +
       '<button type="button" data-ui-preset="all" aria-pressed="' + (pre === 'all') + '">' + esc(t('ui.all')) + '</button>' +
+      Object.keys(ROLES).map(function (key) {
+        return '<button type="button" data-ui-preset="' + key + '" aria-pressed="' + (pre === key) + '">' + esc(t('ui.' + key)) + '</button>';
+      }).join('') + '</div><h4>' + esc(t('ui.fps')) + '</h4><div class="ui-presets">' +
+      [0, 30, 15].map(function (n) {
+        return '<button type="button" data-map-fps="' + n + '" aria-pressed="' + (fpsLimit === n) + '">' +
+          esc(t(n === 15 ? 'ui.multi' : n === 30 ? 'ui.light' : 'ui.native')) + '</button>';
+      }).join('') +
       '<button type="button" id="denseUi" aria-pressed="' + document.documentElement.classList.contains('ui-dense') +
       '" title="' + esc(t('ui.denseTip')) + '">' + esc(t('ui.dense')) + '</button></div>' +
       '<p class="note">' + esc(t('ui.note')) + '</p>' +
@@ -7240,9 +7295,11 @@
         '<label class="check"><input type="checkbox" id="meFollow"' + (meFollow ? ' checked' : '') + '> <span>' + esc(t('sso.follow')) + '</span></label>' +
         '<div class="sso-acts"><button type="button" data-sso="login">' + esc(c.bad ? t('sso.again') : t('sso.add')) + '</button>' +
         adminBtn() + '</div>' +
+        '<button type="button" class="link" data-sso="outAll">' + esc(t('sso.outAll')) + '</button>' +
         '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p></details>' +
         '<p class="note"><a href="' + SSO_APPS + '" target="_blank" rel="noopener">' + esc(t('sso.revoke')) + '</a></p>';
     }
+    if (!c && A.pass.current()) h += '<button type="button" class="link" data-sso="outAll">' + esc(t('sso.outAll')) + '</button>';
     if (meErr) h += '<p class="note sso-err">' + esc(meErr) + '</p>';
     pop.innerHTML = h;
   }
@@ -7283,10 +7340,15 @@
       if (!a) return;
       if (a.hasAttribute('data-sso-use')) { A.use(+a.getAttribute('data-sso-use')); return; }
       if (a.hasAttribute('data-sso-out')) { A.logout(+a.getAttribute('data-sso-out')); return; }
+      if (a.getAttribute('data-sso') === 'outAll') {
+        if (window.confirm(t('sso.confirmOut'))) A.logoutAll();
+        return;
+      }
       if (a.getAttribute('data-sso') === 'skip') { closeSso(); return; }
       if (a.getAttribute('data-sso') === 'admin') { closeSso(); window.WCAdmin.open(); return; }
       meErr = '';
-      A.login().then(function () { renderSso(); }, function (err) { meErr = ssoFail(err); renderSso(); });
+      var current = A.current();
+      A.login([], false, current && current.bad ? current.id : 0).then(function () { renderSso(); }, function (err) { meErr = ssoFail(err); renderSso(); });
     });
     pop.addEventListener('change', function (e) { if (e.target.id === 'meFollow') setFollow(e.target.checked); });
     pop.addEventListener('input', function (e) {
@@ -7350,6 +7412,14 @@
     pop.addEventListener('click', function (e) {
       e.stopPropagation();   // the window is redrawn below, so the target is gone by the time a document handler looks
       var u = e.target.closest('[data-ui]'), pr = e.target.closest('[data-ui-preset]');
+      var limit = e.target.closest('[data-map-fps]');
+      if (limit) {
+        fpsLimit = +limit.dataset.mapFps;
+        save('mapFps', fpsLimit);
+        pop.querySelectorAll('[data-map-fps]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.mapFps === fpsLimit)); });
+        resize();
+        return;
+      }
       if (e.target.closest('#denseUi')) {
         var dense = !document.documentElement.classList.contains('ui-dense');
         save('dense', dense); setDense(dense);

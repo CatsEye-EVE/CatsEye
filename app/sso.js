@@ -3,7 +3,7 @@
    from this device to login.eveonline.com and esi.evetech.net only. window.WCSSO.
    Web: the page goes to the login page and comes back to CALLBACK with ?code&state (resume()).
    Desktop app: wcDesktop.login(url) opens the login page in its own window and returns the callback URL.
-   Scopes in EXTRA are asked only when a feature needs them (login(more)); once granted they are asked again on later logins.
+   Scopes in EXTRA are asked only when a feature needs them (login(more)); retain prior grants only for the intended character.
    Stored: { cur: character id, chars: [{ id, name, rt, bad, scp }], extra: [scope] } (bad: the refresh token was refused).
    Room pass (WCSSO.pass): a second, separate login with the scope publicData only, kept in wcmap:ssoRoom. Its fresh
    access token proves who you are to a member of a locked room (app/roomlock.js); it reads nothing private, so handing
@@ -94,6 +94,7 @@
   }
   // pending logins by state, kept in localStorage so a second click, a retry or a tab that comes back
   // through another window still finds its own verifier; old ones expire
+  var loginEpoch = 0;
   var PEND_MS = 30 * 60 * 1000, PEND_MAX = 5, busy = null;
   function pendings() {
     try { var v = JSON.parse(localStorage.getItem(PENDING) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) return v; } catch (e) { /* none */ }
@@ -110,7 +111,7 @@
     try { var x = JSON.parse(localStorage.getItem(LAST) || 'null'); if (x && x.want && Date.now() - x.at < LAST_MS) return x; } catch (e) { /* none */ }
     return null;
   }
-  // more: scopes from EXTRA to ask for this time (the ones granted before are asked again anyway)
+  // more: scopes from EXTRA to ask for this time (never inherit another character’s grants)
   // pass: the room pass login (scope publicData only, stored apart)
   // want: the character this login is for. CCP's login page cannot be told which character to pick, so the one that
   // comes back is checked against it (lastLogin()). In the desktop app, a second try after the wrong character came
@@ -119,13 +120,15 @@
     if (!available()) return Promise.reject(new Error('unavailable'));
     if (busy) return busy;
     want = +want || 0;
+    var epoch = loginEpoch, prior = want && charOf(want);
     var before = lastLogin(), fresh = !!(want && before && before.want === want && before.got !== want);
-    var v = rand(32), state = rand(16), add = extras(more), ask = pass ? [PASS_SCOPE] : SCOPES.concat(extras(extras(read().extra).concat(add)));
+    var v = rand(32), state = rand(16), add = extras(more), ask = pass ? [PASS_SCOPE] : SCOPES.concat(extras(extras(prior && prior.scp || []).concat(add)));
     busy = challenge(v).then(function (c) {
+      if (epoch !== loginEpoch) throw new Error('state');
       var url = LOGIN + 'authorize?response_type=code&redirect_uri=' + encodeURIComponent(CALLBACK) + '&client_id=' + CLIENT_ID +
         '&scope=' + encodeURIComponent(ask.join(' ')) + '&code_challenge=' + c + '&code_challenge_method=S256&state=' + state;
       if (desktop) {
-        return window.wcDesktop.login(url, { fresh: fresh }).then(function (back) { return back ? finish(back, state, v, pass, want) : null; });
+        return window.wcDesktop.login(url, { fresh: fresh }).then(function (back) { return back && epoch === loginEpoch ? finish(back, state, v, pass, want) : null; });
       }
       try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now(), pass: pass ? 1 : 0, want: want }; keepPending(all); } catch (e) { throw new Error('storage'); }
       location.assign(url);
@@ -136,10 +139,12 @@
     return busy;
   }
   function finish(back, state, v, pass, want) {
+    var epoch = loginEpoch;
     var u = new URL(back), code = u.searchParams.get('code');
     if (u.searchParams.get('state') !== state || !code) return Promise.reject(new Error(u.searchParams.get('error') || 'state'));
     return post('token', { grant_type: 'authorization_code', code: code, client_id: CLIENT_ID, code_verifier: v })
       .then(function (j) {
+        if (epoch !== loginEpoch) throw new Error('state');
         if (pass) { var pc = passTake(j); emit(); return { id: pc.id, name: pc.name, pass: true }; }
         var meant = want ? charOf(want) : null, c = take(j, true), x = read();
         x.extra = extras(extras(x.extra).concat(c.scp));
@@ -154,7 +159,7 @@
   function resume() {
     var q = new URLSearchParams(location.search), state = q.get('state');
     if (!state || (!q.has('code') && !q.has('error'))) return Promise.resolve(null);
-    var all = pendings(), p = all[state] || null;
+    var all = pendings(), p = Object.prototype.hasOwnProperty.call(all, state) ? all[state] : null;
     delete all[state];
     try { keepPending(all); } catch (e) { /* storage off */ }
     try {
@@ -164,7 +169,7 @@
     } catch (e) { /* none */ }
     var here = location.href;
     try { history.replaceState(history.state, '', location.pathname + ((p && p.h) || '')); } catch (e) { /* file */ }
-    if (!p) return Promise.reject(new Error('state'));
+    if (!p || !p.v || !(Date.now() - p.t >= 0 && Date.now() - p.t < PEND_MS)) return Promise.reject(new Error('state'));
     return finish(here, state, p.v, !!p.pass, +p.want || 0);
   }
 
@@ -308,20 +313,42 @@
     var v = passRead(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0];
     if (!c || !c.rt) return Promise.reject(new Error('login'));
     passBusy = post('token', { grant_type: 'refresh_token', refresh_token: c.rt, client_id: CLIENT_ID }).then(function (j) {
+      var active = passRead();
+      if (active.cur !== c.id || !active.chars.some(function (x) { return x.id === c.id && x.rt === c.rt; })) throw new Error('login');
       passTake(j); return j.access_token;
     }, function (e) {
-      if (e.status === 400 || e.status === 401) { var x = passRead(); x.chars = x.chars.filter(function (y) { return y.id !== c.id; }); if (x.cur === c.id) x.cur = 0; passWrite(x); emit(); }
+      if (e.status === 400 || e.status === 401) { var x = passRead();
+        if (!x.chars.some(function (y) { return y.id === c.id && y.rt === c.rt; })) throw e;
+        x.chars = x.chars.filter(function (y) { return y.id !== c.id; }); if (x.cur === c.id) x.cur = 0; passWrite(x); emit(); }
       throw e;
     });
-    passBusy.then(function () { passBusy = null; }, function () { passBusy = null; });
+    var job = passBusy;
+    function done() { if (passBusy === job) passBusy = null; }
+    job.then(done, done);
     return passBusy;
   }
   function passLogout() {
+    passBusy = null;
     var v = passRead();
     v.chars.forEach(function (c) { if (c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ }); });
     passWrite({ cur: 0, chars: [] }); emit();
   }
 
+  // Drop local credentials immediately. Remote revocation is best-effort, including when offline.
+  function logoutAll() {
+    loginEpoch++;
+    var chars = read().chars;
+    chars.forEach(function (c) {
+      discardReads(c.id);
+      if (c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () {});
+    });
+    tok = {};
+    cache = {};
+    write({ cur: 0, chars: [], extra: [] });
+    [LAST, PENDING].forEach(function (key) { try { localStorage.removeItem(key); } catch (e) { /* storage off */ } });
+    try { sessionStorage.removeItem(PENDING); } catch (e) { /* storage off */ }
+    passLogout();
+  }
   function logout(id) {
     var c = charOf(id);
     if (c && c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
@@ -344,6 +371,7 @@
 
   window.addEventListener('storage', function (e) {
     if (e.key === KEY || e.key === null) {
+      if (!read().chars.length) loginEpoch++;
       var live = read().chars.map(function (c) { return String(c.id); });
       var known = new Set(Object.keys(tok).concat(Object.keys(refreshing), Object.keys(cache).map(function (k) { return k.split(' ')[0]; })));
       known.forEach(function (id) { if (live.indexOf(id) < 0) { delete tok[id]; discardReads(id); } });
@@ -360,6 +388,7 @@
     lastLogin: lastLogin,
     resume: resume,
     logout: logout,
+    logoutAll: logoutAll,
     use: use,
     esi: esi,
     renew: renew,

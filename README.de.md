@@ -6,13 +6,13 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.7.2 · Sleeper-Seiten, ein Weg um Aufstands-Bubbles und eine neunstufige Gank-Prüfung](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
+<!-- release:start -->
+**[4.8.0 · Kartenprofile und präzisere Risikohinweise](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.8.0)**
 
-- Das Wurmloch-Nachschlagewerk hat einen Tab „Sleeper-Seiten“: jede Kampf-, Relikt- und Datenseite von C1 bis C6 sowie die Gas- und Erzseiten mit Wellen, Triggern, Blue Loot und Rohstoffwert, dazu die Capital-Eskalationen. Die Daten stammen aus dem Community-Sheet Wormhole Site Guide, das im Tab als Quelle genannt wird.
-- Routen können Lowsec meiden, in dem ein Piratenaufstand Korruptionsstufe 5 erreicht hat und Bubbles und Bomben funktionieren. Die Liste folgt den aktuellen Aufstandsdaten.
-- Der Gank-Risikorechner bewertet ein Fitting in neun leuchtenden Stufen von „Autopilot okay“ bis „Leckere Beute“; die Kriterien sind unter einem „?“ eingeklappt.
-- Meine Assets bewahrt Transaktionen, Gebühren und Vermögen bis zu 3 Jahre auf deinem Gerät auf. Thera- und Turnur-Zeilen zeigen S, M, L oder XL, Lesezeichen haben 17 Farben, und in der Kette wählt ein Rechtsklick auf eine freie Stelle alles aus.
-- Desktop-Apps ab 4.6.0 holen dieses Update in der App; neu installieren ist nicht nötig.
+- In den Einstellungen gibt es Kartenprofile für Transport, PvP, Großkampfschiffe, Wurmlöcher, Industrie und Handel. 30 oder 15 FPS begrenzen nur die Karte, Warnungen laufen weiter.
+- Die Route zeigt die letzte Killbeteiligung eines Dictors oder HIC. Eine Bubble ist damit nicht bestätigt. Bei fehlenden Preisen oder Fittingdaten entfällt die Gank-Einstufung.
+- Neue Piloten übernehmen keine Zusatzanfragen anderer Piloten. Alle lokal abmelden oder den Discord-Webhook löschen.
+<!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
 
@@ -42,7 +42,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 - **[Aufklärung](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: D-Scan oder Local-Liste in ein Feld einfügen, beides wird selbst erkannt; Kämpfe aus Gamelogs oder Killmails auswerten und in 3D abspielen.
 - **[Zeichnen und geteilte Räume](https://catseye-eve.github.io/CatsEye/guide-de.html#draw)**: auf der Karte zeichnen und es in einem verschlüsselten Raum mit der Flotte teilen.
 - **[Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets)**: mit Login Gesamtwert, Assets, Orders und Transaktionen an einem Ort. Transaktionen, Gebühren und Vermögen bleiben bis zu 3 Jahre auf deinem Gerät.
-- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Gank-Risikorechner, Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Autopilot okay“ bis „Leckere Beute“ ein.
+- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Gank-Risikorechner, Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route von Jita nach Amamake um Aufstands-Lowsec herum"> <img src="assets/guide/kills-en.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-en.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>
 
@@ -87,7 +87,7 @@ Dazwischen steht kein eigener Server. Das Token bleibt auf dem eigenen Gerät un
 
 ## Datenschutz
 
-Cat's Eye hat keinen eigenen Server und sammelt keine Nutzungsdaten. Außer den Abfragen öffentlicher Spieldaten verlässt nur dann etwas das Gerät, wenn man die Funktion benutzt, die es braucht.
+Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig eine temporäre ID, Sprache, Version und Clienttyp an einen öffentlichen MQTT-Relay. Zum Abschalten auf den Zähler klicken.
 
 <details>
 <summary>Alles, was wohin geht</summary>

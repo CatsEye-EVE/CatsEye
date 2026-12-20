@@ -238,7 +238,7 @@
     return Math.max(0, 1 - below);
   }
   // verdict in nine steps from the ISK sides: half of what can drop (the hull never drops) over the gankers' cost,
-  // from v1 "autopilot OK" (under 0.05) to v9 "juicy prey" (3 or more).
+  // from v1 "minimal incentive" (under 0.05) to v9 "juicy prey" (3 or more).
   // A gank under 50M ISK is cheap enough to be done for fun, so it is never below caution (v5).
   var CHEAP = 50e6, STEPS = [[3, 'v9'], [2, 'v8'], [1, 'v7'], [0.7, 'v6'], [0.5, 'v5'], [0.3, 'v4'], [0.15, 'v3'], [0.05, 'v2']];
   var VERDICTS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'];
@@ -339,7 +339,7 @@
   // ISK of a parsed fit: {fit, cargo, unpriced}; hull, fitted modules and loaded charges; cargo and drones
   function worth(p, price, T) {
     var r = { hull: 0, mods: 0, cargo: 0, unpriced: 0, aby: 0 };
-    function pr(type) { var x = price(type); if (x == null) r.unpriced++; return x || 0; }
+    function pr(type) { var x = price(type); if (Number.isFinite(x) && x > 0) return x; r.unpriced++; return 0; }
     r.hull = p.ship ? pr(p.ship) : 0;
     p.mods.forEach(function (m) {
       var row = T && index(T).t[m.type];
@@ -358,7 +358,7 @@
   function assess(T, p, gankers, price, extraCargo, sec, boost) {
     var c = calc(T, p);
     if (!c) return null;
-    var w = worth(p, price, T), cargo = w.cargo + (extraCargo || 0), priced = price(p.ship) != null || w.mods > 0 || cargo > 0;
+    var w = worth(p, price, T), cargo = w.cargo + (extraCargo || 0), priced = !w.unpriced && !w.aby && !(p.unknown || []).length;
     var loot = (w.mods + cargo) / 2;
     var gk = gankers.map(function (g) {
       var v = (g.variants || [g]).map(function (x) {
@@ -379,7 +379,7 @@
       });
       var best = opts.slice().sort(function (a, b) { return (a.cost == null ? Infinity : a.cost) - (b.cost == null ? Infinity : b.cost) || a.n - b.n; })[0];
       var low = opts.reduce(function (m, o) { var x = o.lucky != null ? o.lucky : o.cost; return x != null && (m == null || x < m) ? x : m; }, null);
-      return { k: s.k, t: s.t, loss: sec ? secLoss(sec.start, sv) : 0, opts: opts, best: best, verdict: priced ? verdict(low, loot) : null };
+      return { k: s.k, t: s.t, loss: sec ? secLoss(sec.start, sv) : 0, opts: opts, best: best, verdict: priced && opts.every(function (o) { return Number.isFinite(o.cost) && o.cost > 0; }) ? verdict(low, loot) : null };
     });
     return { tank: c.tank, repairs: c.repairs, ehp: ehp(c.tank, [1, 1, 1, 1]), worth: w, cargo: cargo, loot: priced ? loot : null, gankers: gk, bands: bands,
       target: !!TARGET_GRP[c.ship.grp], grp: c.ship.grp };
@@ -473,7 +473,7 @@
   function draw(p, out) {
     var T = root.WC_TANK;
     gankers.forEach(function (g) {
-      (g.variants || [g]).forEach(function (x) { var w = worth(x.parsed, price); x.cost = w.unpriced > 2 ? null : w.hull + w.mods; });
+      (g.variants || [g]).forEach(function (x) { var w = worth(x.parsed, price); x.cost = w.unpriced || w.aby || x.parsed.unknown.length ? null : w.hull + w.mods; });
       g.cost = (g.variants || [g])[0].cost;
     });
     // no Jita price for the tag (yet): the bands go without the repair rather than without a cost
@@ -487,7 +487,7 @@
       '<div><b class="gk-name">' + esc(typeName(p.ship)) + '</b><span class="gk-val">' + esc(t('gr.val', isk(r.worth.hull + r.worth.mods), isk(r.cargo), r.loot == null ? '–' : isk(r.loot))) + '</span></div></div>';
     // the headline: the worst band
     var worst = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'high'; }), mid = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'mid'; });
-    if (r.loot == null) h += '<p class="note">' + esc(t('gr.noPrice')) + '</p>';
+    if (r.loot == null || r.bands.some(function (b) { return !b.verdict; })) h += '<p class="note">' + esc(t('gr.noPrice')) + '</p>';
     else if (worst.length) h += '<p class="gk-say gk-high">' + esc(t('gr.say.high', span(worst), isk(worst[0].best.cost), isk(r.loot))) + '</p>';
     else if (mid.length) h += '<p class="gk-say gk-mid">' + esc(t('gr.say.mid', span(mid), shipsTxt(mid[0].best), isk(mid[0].best.cost))) + '</p>';
     else h += '<p class="gk-say gk-low">' + esc(t('gr.say.low', isk(r.bands[0].best && r.bands[0].best.cost), isk(r.loot))) + '</p>';

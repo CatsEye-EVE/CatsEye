@@ -6,13 +6,13 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.7.2 · Sites dormeurs, contournement des bulles d’insurrection et risque de gank en neuf niveaux](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
+<!-- release:start -->
+**[4.8.0 · Profils de carte et indications de risque plus précises](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.8.0)**
 
-- La référence des trous de ver gagne un onglet « Sites dormeurs » : chaque site de combat, de reliques et de données de C1 à C6, plus les sites de gaz et de minerai, avec vagues, déclencheurs, butin bleu et valeur des ressources, ainsi que les escalades capitales. Les données viennent de la feuille communautaire Wormhole Site Guide, citée dans l’onglet.
-- Les itinéraires peuvent éviter le lowsec où une insurrection pirate a atteint le stade 5 de corruption et où bulles et bombes fonctionnent. La liste suit les données d’insurrection en direct.
-- Le calculateur de risque de gank note un fit en neuf niveaux lumineux, de « Pilote auto OK » à « Proie juteuse » ; les critères se replient sous un « ? ».
-- Mes biens garde transactions, frais et valeur nette sur votre appareil jusqu’à 3 ans. Les lignes de Thera et Turnur affichent S, M, L ou XL, les signets ont 17 couleurs et, dans la Chaîne, un clic droit dans le vide sélectionne tout.
-- Les applications de bureau à partir de 4.6.0 reçoivent cette mise à jour dans l’application ; rien à réinstaller.
+- Choisissez un profil pour le transport, le PvP, les capitaux, les trous de ver, l’industrie ou le commerce. Limitez la carte à 30 ou 15 FPS sans ralentir les alertes.
+- La route indique quand un interdicteur ou HIC a participé à une destruction. La bulle reste à confirmer. Si les prix ou le montage sont incomplets, l’évaluation du gank est suspendue.
+- Les nouveaux pilotes ne demandent plus les autorisations supplémentaires des autres. Déconnectez tous les pilotes sur cet appareil ou effacez le webhook Discord.
+<!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
 
@@ -42,7 +42,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Renseignement](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls ; analysez un combat depuis vos logs ou killmails et revoyez-le en 3D.
 - **[Dessin et salons partagés](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw)** : dessinez sur la carte et partagez-le avec votre flotte dans un salon chiffré.
 - **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit. Transactions, frais et valeur nette restent sur votre appareil jusqu’à 3 ans.
-- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : calculateur de risque de gank, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Pilote auto OK » à « Proie juteuse ».
+- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : calculateur de risque de gank, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Incitation minime » à « Proie juteuse ».
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Itinéraire de Jita à Amamake en évitant le lowsec d’insurrection"> <img src="assets/guide/kills-en.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-en.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
 
@@ -87,7 +87,7 @@ Aucun serveur à moi au milieu. Le jeton reste sur votre appareil et ne va qu’
 
 ## Confidentialité
 
-Cat's Eye n’a pas de serveur à lui et ne collecte aucune donnée d’usage. À part les requêtes de données publiques du jeu, rien ne quitte votre appareil sauf quand vous utilisez la fonction qui en a besoin.
+Les données des personnages restent sur votre appareil. Par défaut, le compteur transmet un identifiant temporaire, la langue, la version et le type de client à un relais MQTT public. Cliquez sur le compteur pour le désactiver.
 
 <details>
 <summary>Tout ce qui est envoyé, et où</summary>

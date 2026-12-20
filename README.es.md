@@ -6,13 +6,13 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.7.2 · Sitios de durmientes, rodeo de las burbujas de insurgencia y riesgo de gank en nueve pasos](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
+<!-- release:start -->
+**[4.8.0 · Perfiles de mapa y avisos de riesgo más claros](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.8.0)**
 
-- La referencia de agujeros de gusano tiene una pestaña «Sitios de durmientes»: todos los sitios de combate, reliquias y datos de C1 a C6 y los de gas y mineral, con oleadas, disparadores, botín azul y valor de recursos, además de las escaladas de capitales. Vienen de la hoja comunitaria Wormhole Site Guide, citada en la pestaña.
-- Las rutas pueden evitar el lowsec donde una insurgencia pirata ha llegado a la etapa 5 de corrupción y funcionan burbujas y bombas. La lista sigue los datos de insurgencia en vivo.
-- La calculadora de riesgo de gankeo valora un ajuste en nueve pasos luminosos, de «Piloto automático OK» a «Presa jugosa»; los criterios se pliegan bajo un «?».
-- Mis activos guarda operaciones, comisiones y patrimonio en tu dispositivo hasta 3 años. Las filas de Thera y Turnur muestran S, M, L o XL, los marcadores tienen 17 colores y en la Cadena un clic derecho en un espacio vacío lo selecciona todo.
-- Las apps de escritorio desde la 4.6.0 reciben esta actualización dentro de la app; no hay que reinstalar nada.
+- Elige un perfil de transporte, PvP, capitales, agujeros de gusano, industria o comercio. Limita el mapa a 30 o 15 FPS sin ralentizar las alertas.
+- La ruta muestra cuándo participó un dictor o HIC. No se confirma el despliegue de burbujas. Si faltan precios o datos del equipamiento se suspende la valoración de gankeo.
+- Los pilotos nuevos no solicitan permisos adicionales de otros pilotos. Puedes cerrar todas las sesiones locales y borrar el webhook de Discord.
+<!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
 
@@ -42,7 +42,7 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 - **[Inteligencia](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo; analiza un combate desde tus logs o killmails y míralo en 3D.
 - **[Dibujo y salas compartidas](https://catseye-eve.github.io/CatsEye/guide-es.html#draw)**: dibuja en el mapa y compártelo con tu flota en una sala cifrada.
 - **[Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets)**: con sesión iniciada, patrimonio, activos, órdenes y transacciones en un solo lugar. Operaciones, comisiones y patrimonio se quedan en tu dispositivo hasta 3 años.
-- **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: calculadora de riesgo de gankeo, referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña. La comprobación de gankeo valora un ajuste de «Piloto automático OK» a «Presa jugosa».
+- **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: calculadora de riesgo de gankeo, referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña. La comprobación de gankeo valora un ajuste de «Incentivo mínimo» a «Presa jugosa».
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Ruta de Jita a Amamake rodeando el lowsec de insurgencia"> <img src="assets/guide/kills-en.webp" width="260" alt="Cuándo hay muertes en un sistema"> <img src="assets/guide/market-en.webp" width="260" alt="Los cinco hubs comerciales lado a lado"></p>
 
@@ -87,7 +87,7 @@ No hay ningún servidor propio en medio. El token se guarda solo en tu dispositi
 
 ## Privacidad
 
-Cat's Eye no tiene servidor propio ni recoge datos de uso. Aparte de pedir datos públicos del juego, algo sale de tu dispositivo solo cuando usas la función que lo necesita.
+Los registros de personajes se guardan en el dispositivo. Por defecto el contador envía un ID temporal, idioma, versión y tipo de cliente a un servidor MQTT público. Pulsa el contador para desactivarlo.
 
 <details>
 <summary>Todo lo que se envía y adónde</summary>
