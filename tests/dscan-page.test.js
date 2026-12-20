@@ -71,6 +71,40 @@ test('the page picks the language as the full app does and writes times the same
   assert.strictEqual(page('ko-KR').t('dp.name'), '디스캔', 'the page\'s own name for its tab and bookmarks');
 });
 
+test('ship names follow the page language unless the full app\'s name language is set (owner, after 4.7.2)', () => {
+  // 4.7.2 passed nameLang '' to util.js, which then fell back to the English column for every language
+  assert.strictEqual(page('ko-KR').nameLang(), 'ko');
+  assert.strictEqual(page('ja-JP').nameLang(), 'ja');
+  assert.strictEqual(page('en-US').nameLang(), 'en');
+  const set = (lang, nl) => {
+    const store = new Map([['wcmap:nameLang', JSON.stringify(nl)]]);
+    const ctx = {
+      document: { currentScript: { src: 'https://catseye-eve.github.io/CatsEye/app/dscan-page.js' } },
+      location: { href: 'https://catseye-eve.github.io/d/', origin: 'https://catseye-eve.github.io', pathname: '/d/', hash: '' },
+      navigator: { language: lang },
+      localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
+      URL, Intl, Promise, setTimeout, clearTimeout, WCText: require('../app/i18n.js')
+    };
+    ctx.window = ctx;
+    vm.createContext(ctx);
+    vm.runInContext(read('app/dscan-page.js'), ctx);
+    return ctx.WCDscanPage.api.nameLang();
+  };
+  assert.strictEqual(set('ko-KR', 'en'), 'en', 'names in English when the full app was set to English names');
+  assert.strictEqual(set('en-US', 'de'), 'de');
+  assert.strictEqual(set('ko-KR', 'xx'), 'ko', 'an unknown saved value follows the page');
+  // util.js typeName reads row[2 + LI[nameLang()]] and falls back to row[3] (English): with '' every language got English
+  const box = { window: {} };
+  vm.createContext(box);
+  vm.runInContext(read('data/ships.js'), box);
+  const LI = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
+  const loki = box.window.WC_SHIPS.t.find((r) => r[0] === 29990);
+  const name = (nl) => loki[2 + LI[nl]] || loki[3];
+  assert.strictEqual(name(''), 'Loki', 'the 4.7.2 page: English whatever the language');
+  assert.strictEqual(name(page('ko-KR').nameLang()), '로키');
+  assert.notStrictEqual(name(page('ja-JP').nameLang()), 'Loki');
+});
+
 test('the page\'s own texts are in all seven languages', () => {
   const T = require('../app/i18n.js');
   ['dp.name', 'dp.open', 'dp.openTip', 'dp.full', 'dp.lc', 'dp.lcGo'].forEach((k) => {

@@ -29,7 +29,7 @@
     var s = load('lang', null), b = (navigator.language || 'en').toLowerCase().slice(0, 2);
     return LI[s] != null ? s : LI[b] != null ? b : 'en';
   }
-  var lang = firstLang(), nameLang = load('nameLang', '');
+  var lang = firstLang(), nameLang = load('nameLang', '');   // '' follows the page's language, as map.js nl()
   if (LI[nameLang] == null) nameLang = '';
 
   function TX() { return window.WCText || {}; }
@@ -99,7 +99,7 @@
   function clearLocal() { lcJob++; var box = $('dsLocal'); if (box) box.innerHTML = ''; }
 
   var api = {
-    t: t, lang: function () { return lang; }, nameLang: function () { return nameLang; }, num: num, load: load, save: save, loadScript: loadScript,
+    t: t, lang: function () { return lang; }, nameLang: function () { return nameLang || lang; }, num: num, load: load, save: save, loadScript: loadScript,
     typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return false; },
     shareBase: function () { return PAGE; }, copyLink: copyLink, when: when, ago: ago, cards: [],
     // d-scans open here again; local lists in the full app
