@@ -756,3 +756,13 @@ Owner: Enso Mighty.
 - Owner decision, 2026-12-20 ("주간 배포 때 함께"): the map panel fix, short d-scan links and this page ship together as 4.6.2 with the weekly release, not sooner. Until then nothing goes to main in either repository. At release: bump_version patch, a 7-language patches.json entry (credit the bug report without the player's name; say apps older than 4.6.2 cannot open the new b links), merge the root repo's d/ to its main first, then release CatsEye.
 - Owner, after that: the page should feel like a sub-site of its own that people bookmark separately ("디스캔 인텔 페이지는 별도 북마크 지정도 가능하도록 별도 하위사이트 느낌"). It already has its own address and opens straight there. Added its own name, dp.name (디스캔 / D-scan / …): the tab and bookmark title is now "디스캔 · Cat's Eye" (was "디스캔ㆍ로컬 인텔 · Cat's Eye", the full app's card title), and the header shows "Cat's Eye | 디스캔" with the name beside the brand instead of a dim subtitle. The static title in d/index.html ("D-scan · Cat's Eye") already matched. Browser check rerun on the site copy: all passed, including the Korean title after a reload.
 - Deploy order when released: merge the root repo's d/ to its main first (it falls back to the full app until the CatsEye release is live), then the CatsEye release. In the other order, links copied from the new full app would point to a /d/ page that does not exist yet. Both main merges need the owner's go-ahead.
+
+### 2026-12-20 — Claude — 4.7.0: D-scan page, short d-scan links, resizable map panel (branch claude/amazing-carson-lyuoks → main)
+- Owner changed the timing: "Archer Reid 라는 유저가 제보해준 메일이었어 아까 / 이거 그냥 바로 패치하자". Asked two questions. The owner chose "세 가지 모두 지금" (map panel, short links and the D-scan page, released now) and "이름 넣어 감사 표시" (credit the reporter by name in the public notes).
+- This is an owner exception to the weekly cadence, as with 4.5.1, not an urgent fix. It replaces the "4.6.2 at the weekly release" decision above.
+- Version 4.7.0, a minor step: the D-scan page and the new link format are a medium change. Earlier entries said 4.6.2; read them as 4.7.0.
+- The patch notes credit Archer Reid by name in all 7 languages, by the owner's choice. The earlier entries keep the name out because they were written before that choice.
+- Contents: f775b4a (map panel), a6933b2 (short links), bf31134 and 5992b25 (D-scan page), plus this version commit (app/version.js, desktop-map/package.json and lock, data/patches.json).
+- The shell sum still matches, so 4.6.x desktop apps take 4.7.0 as a web pack.
+- Deploy order: the root repo's d/ (43b9007) goes to its main first, then CatsEye main.
+- Not changed: the READMEs still lead with 4.5.0. Mentioning the D-scan page there is public content for GPT to consider.
