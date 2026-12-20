@@ -35,7 +35,10 @@
   // colours of the current theme (app/theme.js), set by applyPalette()
   var P = {}, HUB = { turnur: {}, thera: {}, chain: {} }, ROUTE = {}, POCH, POCH_FILL, CAMP, INC, AVOID, SEC, HEAT, NPC, EMPIRE, OFF, NEUTRAL;
   var HOME = ['Niarja', 'Archee', 'Kino'], BORDER = ['Senda', 'Ahtila', 'Arvasaras', 'Sakenta', 'Urhinichi', 'Otanuomi'];
-  var BM_PALETTE = ['#ff6b6b', '#ff9f43', '#f2c14e', '#9fd65a', '#3ecf8e', '#22d3ee', '#4aa8ff', '#9a86ff', '#f472b6', '#e4e8f5'];
+  // bookmark colours, in rainbow order (owner, 4.7.2: seven more). Saved bookmarks keep their colour as a hex value,
+  // so an older copy of the app still paints the new ones; a station bookmark starts yellow (BM_STATION)
+  var BM_PALETTE = ['#ff6b6b', '#e11d48', '#ff9f43', '#b7794a', '#f2c14e', '#9fd65a', '#3ecf8e', '#14b8a6', '#22d3ee', '#4aa8ff',
+    '#6366f1', '#9a86ff', '#d946ef', '#f472b6', '#ffb4a2', '#8b93a7', '#e4e8f5'], BM_STATION = '#f2c14e';
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
   var CARD_DEFAULT = { info: true, measure: true, jump: true, bm: true, agents: false, wh: false, fw: false, legend: true, source: false };
   var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'fw', 'bm'];
@@ -172,6 +175,10 @@
   function range() { return ship().base * (1 + 0.2 * state.jdc); }
   function secClass(s) { return s.ds >= 0.5 ? 'H' : s.ds > 0 ? 'L' : 'N'; }
   function sizeName(n) { return TX.sizes[LI[lang]][n] || TX.sizes[1][n]; }
+  // the letter players use for a hole (owner, 4.7.2: "L hole", "XL hole"), as the wormhole reference sorts jump mass:
+  // S frigate holes, M up to battlecruisers, L up to battleships, XL freighters and capitals (1,000,000 t and more)
+  var SIZE_TAG = ['S', 'M', 'L', 'XL', 'XL'];
+  function holeSize(n) { return (SIZE_TAG[n] || 'M') + ' ' + t('upTo', sizeName(n)); }
   function coalName(c) { return (c.names && c.names[lang]) || c.name; }
   function curated() {   // newer of the two coalition lists
     if (!window.WCCoal) return null;
@@ -270,6 +277,7 @@
     });
     fwClasses();
     insPrep();
+    if (state.avoidArea && state.avoidArea.indexOf('ins') >= 0) areaRebuild();   // the insurgency moved on: so do the avoided systems
     fwSnapNote();
     var cl = curated();
     coalColors = (cl && cl.colors) || {};
@@ -903,7 +911,7 @@
       setView('util'); window.WCUtil.go('field', entry[1]); return true;
     }
     if (utilOn && hash === '#util') { setView('util'); return true; }
-    var utility = /^#utab-(dscan|gank|pi|pvp|field|wh)(?:-(st|list|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|gank|pi|pvp|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       setView('util');
       window.WCUtil.go(utility[1] === 'wh' && !utility[2] ? 'whhome' : utility[1], utility[2]);
@@ -1011,7 +1019,7 @@
       var why = nx.reason(l, size, now);
       if (!l.reason && l.until > now) next = Math.min(next, l.until);
       return (l.left || '?') + ' ↔ ' + (l.right || '?') + ' · ' +
-        (why ? t('nx.' + why) : t('upTo', sizeName(l.z)) + ' · ' + new Date(l.until).toISOString().slice(5, 16).replace('T', ' ') + ' UTC');
+        (why ? t('nx.' + why) : holeSize(l.z) + ' · ' + new Date(l.until).toISOString().slice(5, 16).replace('T', ' ') + ' UTC');
     }
     if (nxDraft) {
       line(preview, new Date(nxDraft.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC · ' +
@@ -1278,7 +1286,7 @@
   }
   function bmStToggle(stId, sysId) {
     if (bm.items[stId]) delete bm.items[stId];
-    else { var sys = bm.items[sysId]; bm.items[stId] = { c: sys && !sys.y ? sys.c : BM_PALETTE[2], n: '', t: Date.now(), d: 0, y: +sysId }; }
+    else { var sys = bm.items[sysId]; bm.items[stId] = { c: sys && !sys.y ? sys.c : BM_STATION, n: '', t: Date.now(), d: 0, y: +sysId }; }
     bmChanged();
   }
   function bmStColor(stId) {
@@ -1299,7 +1307,7 @@
   function avoided(id) { return state.avoid.has(id) || state.avoidLink.has(id) || areaIds.has(id); }
   var avoidArm = 0;   // until this time the clear-all button asks for a second click
   // memo key of everything avoided: systems, link systems, areas
-  function avoidKey() { return Array.from(state.avoid).join('.') + '|' + Array.from(state.avoidLink).join('.') + '|' + state.avoidArea.join('.'); }
+  function avoidKey() { return Array.from(state.avoid).join('.') + '|' + Array.from(state.avoidLink).join('.') + '|' + state.avoidArea.join('.') + '|' + areaGen; }
   var avoidMemo = { key: null, set: null };
   function avoidAll() {
     if (!state.avoidLink.size && !areaIds.size) return state.avoid;
@@ -1311,10 +1319,13 @@
     avoidMemo = { key: key, set: all };
     return all;
   }
-  // ---------- avoided areas: 'r<region id>', 'c<constellation id>', 'low' (0.1-0.4), 'null' (0.0 and below, not Pochven) ----------
-  var areaIds = new Set();
+  // ---------- avoided areas: 'r<region id>', 'c<constellation id>', 'low' (0.1-0.4), 'null' (0.0 and below, not Pochven),
+  // 'ins' (lowsec at the top corruption stage of a running pirate insurgency, where bubbles and bombs work: owner, 4.7.2) ----------
+  var areaIds = new Set(), areaGen = 0;   // areaGen moves when the systems behind the areas change (the insurgency list does)
+  function insBubble(s) { return !!(s.ins && s.ins.cs >= 5 && s.ds > 0 && s.ds < 0.5); }
   function areaTest(key) {
     if (key === 'low') return function (s) { return s.ds > 0 && s.ds < 0.5; };
+    if (key === 'ins') return insBubble;
     if (key === 'null') return function (s) { return s.ds <= 0 && !s.poch; };
     var id = +key.slice(1), list = key[0] === 'r' ? regions : cons, k = -1;
     for (var n = 0; n < list.length; n++) if (list[n].id === id) k = n;
@@ -1322,16 +1333,17 @@
     return key[0] === 'r' ? function (s) { return s.r === k; } : function (s) { return s.c === k; };
   }
   function areaName(key) {
-    if (key === 'low' || key === 'null') return t('area.' + key);
+    if (key === 'low' || key === 'null' || key === 'ins') return t('area.' + key);
     var id = +key.slice(1), list = key[0] === 'r' ? regions : cons;
     for (var n = 0; n < list.length; n++) if (list[n].id === id) return nm(list[n]);
     return key;
   }
   function areaRebuild() {
     state.avoidArea = state.avoidArea.filter(function (k, n, a) { return a.indexOf(k) === n && !!areaTest(k); });
-    var tests = state.avoidArea.map(areaTest);
-    areaIds = new Set();
-    if (tests.length) S.forEach(function (s) { if (tests.some(function (f) { return f(s); })) areaIds.add(s.id); });
+    var tests = state.avoidArea.map(areaTest), next = new Set();
+    if (tests.length) S.forEach(function (s) { if (tests.some(function (f) { return f(s); })) next.add(s.id); });
+    if (next.size !== areaIds.size || Array.from(next).some(function (id) { return !areaIds.has(id); })) areaGen++;
+    areaIds = next;
   }
   function toggleArea(key) {
     var n = state.avoidArea.indexOf(key);
@@ -2612,7 +2624,8 @@
       b += '<div class="dist ins-prog"><span>' + esc(t('ins.corrDone')) + '</span><span class="dbar" style="background:' + INS_CORR + ';width:' + Math.min(100, Math.max(3, 100 * c.corr / (c.cth || 1))) + '%"></span><span class="v">' + c.corr + ' / ' + c.cth + '</span>' +
         '<span>' + esc(t('ins.suppDone')) + '</span><span class="dbar" style="background:' + INS_SUPP + ';width:' + Math.min(100, Math.max(3, 100 * c.supp / (c.sth || 1))) + '%"></span><span class="v">' + c.supp + ' / ' + c.sth + '</span></div>';
       b += '<ol class="top-list ins-sys">' + c.sys.map(function (x) {
-        return '<li>' + link(x.i) + (x.i === c.origin ? ' <span class="chip">' + esc(t('ins.fobShort')) + '</span>' : '') + '<span class="v ins-v" title="' + esc(insStageText(x)) + '">' + esc(t('ins.stageShort', x.cs, x.ss)) + '</span></li>';
+        return '<li>' + link(x.i) + (x.i === c.origin ? ' <span class="chip">' + esc(t('ins.fobShort')) + '</span>' : '') +
+          (insBubble(S[x.i]) ? ' <span class="chip ins-bchip" title="' + esc(t('ins.bubble')) + '">' + esc(t('ins.bubbleShort')) + '</span>' : '') + '<span class="v ins-v" title="' + esc(insStageText(x)) + '">' + esc(t('ins.stageShort', x.cs, x.ss)) + '</span></li>';
       }).join('') + '</ol>';
       h += '<div class="ins-camp">' + foldHtml('ins-' + c.f + '-' + c.start, head, b) + '</div>';
     });
@@ -5302,7 +5315,7 @@
     if (!w) return '<dt>' + esc(t(label)) + '</dt><dd>' + esc(t('theraNone')) + '</dd>';
     return '<dt>' + esc(t(label)) + '</dt><dd>' + link(e) + ' ' + secBadge(S[e].ds) +
       (w.sig ? ' <b class="wh-sig">' + esc(w.sig) + '</b>' : '') + '<br><span class="note">' +
-      esc([w.type, t('upTo', sizeName(w.size)), leftText(hoursLeft(w.exp))].filter(Boolean).join(' · ')) +
+      esc([w.type, holeSize(w.size), leftText(hoursLeft(w.exp))].filter(Boolean).join(' · ')) +
       (w.hubSig ? ' · ' + esc(t('theraBack', w.hubSig)) : '') + '</span></dd>';
   }
   function theraOutRow(r, label) {
@@ -5310,7 +5323,7 @@
     if (!w) return '<dt>' + esc(t(label)) + '</dt><dd>' + esc(t('theraOutNone')) + '</dd>';
     return '<dt>' + esc(t(label)) + '</dt><dd>' + (w.hubSig ? '<b class="wh-sig">' + esc(t('theraBack', w.hubSig)) + '</b> → ' : '') +
       link(e) + ' ' + secBadge(S[e].ds) + (w.sig ? ' <b class="wh-sig">' + esc(w.sig) + '</b>' : '') + '<br><span class="note">' +
-      esc([w.type, t('upTo', sizeName(w.size)), leftText(hoursLeft(w.exp))].filter(Boolean).join(' · ')) + '</span></dd>';
+      esc([w.type, holeSize(w.size), leftText(hoursLeft(w.exp))].filter(Boolean).join(' · ')) + '</span></dd>';
   }
   function hhmmLocal(ms) { return when(new Date(ms).toISOString()).replace(/^\d+\/\d+ /, ''); }
   function renderMeasure(cp) {
@@ -5373,7 +5386,8 @@
     $('measureSum').textContent = sum;
     renderJf(); renderCyno();
     var av = Array.from(state.avoid).map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
-    var ar = state.avoidArea, places = ar.filter(function (k) { return k !== 'low' && k !== 'null'; });
+    var ar = state.avoidArea, places = ar.filter(function (k) { return k !== 'low' && k !== 'null' && k !== 'ins'; });
+    var insN = S.filter(insBubble).length;
     var excluded = avoidAll().size;
     $('avoidCount').textContent = excluded ? ' (' + num(excluded) + ')' : '';
     $('avoidBox').innerHTML = '<div class="avoid-head">' + esc(t('avoidTitle')) + (av.length ? ' <span>' + av.length + '</span>' : '') +
@@ -5381,8 +5395,11 @@
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
         return '<span class="avoid-chip">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
       }).join('') + '</div>' : tipHtml(t('avoidNone'))) +
-      '<div class="avoid-list avoid-areas"><span class="avoid-sub">' + esc(t('areaTitle')) + '</span>' + ['low', 'null'].map(function (k) {
-        return '<button type="button" class="area-tog" data-area="' + k + '" aria-pressed="' + (ar.indexOf(k) >= 0) + '">' + esc(t('area.' + k)) + '</button>';
+      '<div class="avoid-list avoid-areas"><span class="avoid-sub">' + esc(t('areaTitle')) + '</span>' + ['low', 'null', 'ins'].map(function (k) {
+        var ins = k === 'ins';
+        return '<button type="button" class="area-tog' + (ins ? ' area-ins' : '') + '" data-area="' + k + '" aria-pressed="' + (ar.indexOf(k) >= 0) + '"' +
+          (ins ? ' title="' + esc(t(L.ins ? 'area.insTip' : 'area.insOff')) + '"' : '') + '>' + esc(t('area.' + k)) +
+          (ins ? ' <span class="area-n">' + (L.ins ? num(insN) : '–') + '</span>' : '') + '</button>';
       }).join('') + places.map(function (k) {
         return '<span class="avoid-chip">' + esc(areaName(k)) + ' <span class="note">' + esc(t(k[0] === 'r' ? 'area.r' : 'area.c')) + '</span>' +
           '<button type="button" class="bm-x" data-area="' + esc(k) + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
@@ -5959,7 +5976,8 @@
         (s.fwx[1] && s.fwx[1] !== s.fwx[0] ? '<br><span class="note">' + esc(t('fwOwner', factionName(s.fwx[1]))) + '</span>' : '') : '') + '</dd>';
     if (s.fwx && fwOn() && canRefresh()) h += '<dt>' + esc(t('fw.fightRow')) + '</dt><dd>' + fightHtml(fightOf(s.i)) + '</dd>';
     if (s.ins && fwOn()) h += '<dt>' + esc(t('ins.row')) + '</dt><dd><span class="sw-inline" style="background:' + INS_CORR + '"></span>' + esc(factionName(s.ins.c.f)) +
-      (s.ins.c.origin === s.i ? ' <span class="chip">' + esc(t('ins.fob')) + '</span>' : '') + '<br><span class="note">' + esc(insStageText(s.ins)) + '</span></dd>';
+      (s.ins.c.origin === s.i ? ' <span class="chip">' + esc(t('ins.fob')) + '</span>' : '') + '<br><span class="note">' + esc(insStageText(s.ins)) + '</span>' +
+      (insBubble(s) ? '<br><span class="ins-bubble">' + esc(t('ins.bubble')) + '</span>' : '') + '</dd>';
     if (state.layers.gatecamp && canRefresh() && campable(s)) {
       var gcs = campOf(s.i);
       var un = usualNow(s.id);
@@ -5988,7 +6006,7 @@
     }
     var here = activeWh().filter(function (w) { return w.i === s.i; });
     if (here.length) h += '<dt>' + esc(t('wh')) + '</dt><dd>' + here.map(function (w) {
-      return '<span style="color:' + HUB[w.hub].color + '">' + esc(t('whLink', t('layer.' + w.hub))) + '</span> · ' + esc(t('upTo', sizeName(w.size))) + ' · ' + esc(leftText(hoursLeft(w.exp)));
+      return '<span style="color:' + HUB[w.hub].color + '">' + esc(t('whLink', t('layer.' + w.hub))) + '</span> · ' + esc(holeSize(w.size)) + ' · ' + esc(leftText(hoursLeft(w.exp)));
     }).join('<br>') + '</dd>';
     if (s.h[0] || s.h[1] || s.h[2] || s.h[3]) h += '<dt>' + esc(t('lastHour')) + '</dt><dd>' + esc(t('hourText', s.h[0], s.h[1], num(s.h[2]), num(s.h[3]))) + '</dd>';
     if (!s.poch) {
@@ -6091,7 +6109,7 @@
         var place = w.i != null
           ? link(w.i) + ' ' + secBadge(S[w.i].ds) + ' <span class="wh-meta">' + esc(nm(regions[S[w.i].r])) + '</span>'
           : '<span class="jname">' + esc(w.name) + '</span> <span class="wh-meta">' + esc(String(w.cls).toUpperCase()) + '</span>';
-        return '<li class="' + (w.size < state.whSize ? 'small' : '') + '"><span>' + place + (w.sig ? ' <span class="wh-sig" title="' + esc(t('whSigTip', w.hubSig || '-')) + '">' + esc(w.sig) + '</span>' : '') + '</span><span class="wh-size">' + esc(t('upTo', sizeName(w.size))) + ' · ' + esc(leftText(hoursLeft(w.exp))) + '</span></li>';
+        return '<li class="' + (w.size < state.whSize ? 'small' : '') + '"><span>' + place + (w.sig ? ' <span class="wh-sig" title="' + esc(t('whSigTip', w.hubSig || '-')) + '">' + esc(w.sig) + '</span>' : '') + '</span><span class="wh-size"><b class="wh-sz">' + (SIZE_TAG[w.size] || 'M') + '</b> ' + esc(t('upTo', sizeName(w.size))) + ' · ' + esc(leftText(hoursLeft(w.exp))) + '</span></li>';
       }).join('') + '</ul>', 'wh-hub' + (off ? ' off' : ''));
     });
     $('whList').innerHTML = h;
@@ -6281,7 +6299,7 @@
     var shipSel = $('ship'), jdc = $('jdc'), whSize = $('routeSize');
     shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', lyTxt(s.base))) + ')</option>'; }).join('');
     jdc.innerHTML = [5, 4, 3, 2, 1, 0].map(function (n) { return '<option value="' + n + '">' + esc(t('level', n)) + '</option>'; }).join('');
-    whSize.innerHTML = [0, 1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + esc(sizeName(n)) + '</option>'; }).join('');
+    whSize.innerHTML = [0, 1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + SIZE_TAG[n] + ' · ' + esc(sizeName(n)) + '</option>'; }).join('');
     routeWhText();
     shipSel.value = state.ship; jdc.value = String(state.jdc); whSize.value = String(state.whSize);
     $('sheetToggle').textContent = $('side').classList.contains('collapsed') ? t('sheet.open') : t('sheet.fold');

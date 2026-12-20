@@ -31,7 +31,7 @@
   }
   // shown size of each picture (natural size, phone shots scaled to the 700 px max-height) so the page keeps its
   // layout while pictures load; test/guide.test.js checks it against the files
-  var PIC_SIZE = { kills: [380, 589], route: [380, 589], system: [380, 589], phone: [315, 700], compact: [315, 700] }, PIC_DEF = [1280, 720];
+  var PIC_SIZE = { kills: [380, 589], route: [380, 700], system: [380, 589], phone: [315, 700], compact: [315, 700] }, PIC_DEF = [1280, 720];
   function pic(key, lang, alt) {
     var src = 'assets/guide/' + key + '-' + (lang === 'ko' ? 'ko' : 'en') + '.webp', wh = PIC_SIZE[key] || PIC_DEF;
     return '<a class="g-pic" href="' + src + '" target="_blank" rel="noopener"><img src="' + src + '" alt="' + alt + '" width="' + wh[0] + '" height="' + wh[1] + '" loading="lazy" decoding="async"></a>';
@@ -61,7 +61,7 @@
   // sections by topic, in this order in the contents and the page; a section not listed joins the last group
   var GROUPS = [
     ['basics', ['start', 'modes', 'system', 'login', 'save'], ['시작하기', 'Getting started', 'Начало', 'はじめに', 'Erste Schritte', 'Primeros pasos', 'Premiers pas']],
-    ['routes', ['route', 'camps', 'jump', 'agents', 'chain'], ['길 찾기', 'Routes', 'Маршруты', 'ルート', 'Routen', 'Rutas', 'Itinéraires']],
+    ['routes', ['route', 'camps', 'jump', 'agents', 'chain', 'whref'], ['길 찾기', 'Routes', 'Маршруты', 'ルート', 'Routen', 'Rutas', 'Itinéraires']],
     ['intel', ['live', 'track', 'discord', 'intel', 'dscan', 'pvp'], ['인텔과 전투', 'Intel and fights', 'Разведка и бои', 'インテルと戦闘', 'Intel und Kämpfe', 'Intel y combates', 'Intel et combats']],
     ['market', ['market', 'haul', 'assets'], ['시세와 자산', 'Market and assets', 'Рынок и имущество', '相場と資産', 'Markt und Assets', 'Mercado y activos', 'Marché et biens']],
     ['more', ['draw', 'faq'], ['함께 쓰기와 도움말', 'Sharing and help', 'Совместная работа и помощь', '共有とヘルプ', 'Teilen und Hilfe', 'Compartir y ayuda', 'Partage et aide']]

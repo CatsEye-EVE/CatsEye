@@ -6,12 +6,13 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.5.0 · Transaktionen über 30 Tage hinaus, Sicherungen, Zusammenfassung seit dem letzten Besuch und Bewertung zu Jita-Preisen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.0)**
+**[4.7.2 · Sleeper-Seiten, ein Weg um Aufstands-Bubbles und eine neunstufige Gank-Prüfung](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
 
-- Transaktionen und Meine Assets speichern jede Transaktion und Gebühr auf deinem Gerät über die 30 Tage von ESI hinaus, mit Ansichten für 90 Tage, 1 Jahr und nach Monat. Der Vermögensverlauf bleibt jahrelang erhalten.
-- Meine Aufzeichnungen speichert alles in eine Sicherungsdatei, die du auf einem anderen Gerät oder Browser laden kannst, und exportiert Transaktionen und Monatssummen als CSV.
-- Meine Assets beginnt mit den Änderungen seit deinem letzten Besuch, und das Vermögen lässt sich zum CCP-Durchschnitt, Jita-Kauf oder Jita-Verkauf bewerten, mit Quelle und Alter jeder Zahl.
-- Updates erscheinen jetzt einmal pro Woche; dringende Korrekturen kommen weiterhin sofort.
+- Das Wurmloch-Nachschlagewerk hat einen Tab „Sleeper-Seiten“: jede Kampf-, Relikt- und Datenseite von C1 bis C6 sowie die Gas- und Erzseiten mit Wellen, Triggern, Blue Loot und Rohstoffwert, dazu die Capital-Eskalationen. Die Daten stammen aus dem Community-Sheet Wormhole Site Guide, das im Tab als Quelle genannt wird.
+- Routen können Lowsec meiden, in dem ein Piratenaufstand Korruptionsstufe 5 erreicht hat und Bubbles und Bomben funktionieren. Die Liste folgt den aktuellen Aufstandsdaten.
+- Der Gank-Risikorechner bewertet ein Fitting in neun leuchtenden Stufen von „Autopilot okay“ bis „Leckere Beute“; die Kriterien sind unter einem „?“ eingeklappt.
+- Meine Assets bewahrt Transaktionen, Gebühren und Vermögen bis zu 3 Jahre auf deinem Gerät auf. Thera- und Turnur-Zeilen zeigen S, M, L oder XL, Lesezeichen haben 17 Farben, und in der Kette wählt ein Rechtsklick auf eine freie Stelle alles aus.
+- Desktop-Apps ab 4.6.0 holen dieses Update in der App; neu installieren ist nicht nötig.
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
 
@@ -30,19 +31,22 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 ## Was es kann
 
-- **[Route planen](https://catseye-eve.github.io/CatsEye/guide-de.html#route)**: kürzeste und sicherere Route nebeneinander, bis zu 20 Zwischenstopps in der besten Reihenfolge, eine Meideliste und Abkürzungen über Thera und Turnur mit den Signaturen zum Warpen.
+- **[Route planen](https://catseye-eve.github.io/CatsEye/guide-de.html#route)**: kürzeste und sicherere Route nebeneinander, bis zu 20 Zwischenstopps in der besten Reihenfolge, eine Meideliste und Abkürzungen über Thera und Turnur mit den Signaturen zum Warpen. „Aufstands-Lowsec (Bubbles)“ hält Routen aus Lowsec heraus, in dem Bubbles und Bomben funktionieren.
 - **[Gatecamps und Ganks](https://catseye-eve.github.io/CatsEye/guide-de.html#camps)**: der Live-Feed von zKillboard markiert gecampte Gates in Low- und Nullsec und Ganks im Highsec, auf der Karte und auf der eigenen Route.
 - **[Live-Kills und Kämpfe](https://catseye-eve.github.io/CatsEye/guide-de.html#live)**: jeder Spieler-Kill der letzten Stunde auf der Karte, Kämpfe mit beiden Seiten und Roaming-Gangs entlang ihres Wegs.
 - **[Sprungrouten für Capitals](https://catseye-eve.github.io/CatsEye/guide-de.html#jump)**: Reichweite für jede Klasse und Skillstufe, Sprungwege mit Halt dort, wo man andocken kann.
 - **[Markt und Transport](https://catseye-eve.github.io/CatsEye/guide-de.html#market)**: die fünf Hubs nebeneinander, Orderbuch, Marge nach Gebühren und Gewinn pro Sprung.
 - **[Agenten finden](https://catseye-eve.github.io/CatsEye/guide-de.html#agents)**: nach Stufe, Fraktion und Abteilung, die nächsten zuerst.
 - **[Wurmloch-Kette](https://catseye-eve.github.io/CatsEye/guide-de.html#chain)**: (Alpha) aus den eigenen Sprüngen aufgezeichnet, mit Signaturen, Statics, Masse und Restzeit. Auch ein Nexum-Karten-Backup (JSON) lässt sich in die Kette importieren.
+- **[Wurmloch-Seiten nachschlagen](https://catseye-eve.github.io/CatsEye/guide-de.html#whref)**: Systemeffekte, Statics, Wurmlochtypen, Sprungabstand nach Masse und jede Sleeper-Seite von C1 bis C6 mit Wellen, Triggern und Blue Loot.
 - **[Aufklärung](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: D-Scan oder Local-Liste in ein Feld einfügen, beides wird selbst erkannt; Kämpfe aus Gamelogs oder Killmails auswerten und in 3D abspielen.
 - **[Zeichnen und geteilte Räume](https://catseye-eve.github.io/CatsEye/guide-de.html#draw)**: auf der Karte zeichnen und es in einem verschlüsselten Raum mit der Flotte teilen.
-- **[Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets)**: mit Login Gesamtwert, Assets, Orders und Transaktionen an einem Ort.
-- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Gank-Risikorechner, Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab.
+- **[Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets)**: mit Login Gesamtwert, Assets, Orders und Transaktionen an einem Ort. Transaktionen, Gebühren und Vermögen bleiben bis zu 3 Jahre auf deinem Gerät.
+- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Gank-Risikorechner, Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Autopilot okay“ bis „Leckere Beute“ ein.
 
-<p><img src="assets/guide/route-en.webp" width="260" alt="Route von Jita nach Amamake über Thera"> <img src="assets/guide/kills-en.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-en.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>
+<p><img src="assets/guide/route-en.webp" width="260" alt="Route von Jita nach Amamake um Aufstands-Lowsec herum"> <img src="assets/guide/kills-en.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-en.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>
+
+<p><img src="assets/guide/whsites-en.webp" width="400" alt="Sleeper-Seiten im Wurmloch-Nachschlagewerk"> <img src="assets/guide/gank-en.webp" width="400" alt="Der Gank-Risikorechner stuft einen Transporter als leckere Beute ein"></p>
 
 Jeder Teil wird in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html) Schritt für Schritt mit Beispielen erklärt. Der **?**-Knopf oben auf der Karte öffnet sie auch.
 
@@ -101,6 +105,7 @@ Cat's Eye hat keinen eigenen Server und sammelt keine Nutzungsdaten. Außer den 
 | GitHub (raw.githubusercontent.com), bei Fehler diese Seite | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 15 Minuten |
 | Diese Seite (GitHub Pages) | Abfrage der Patchnotes-Datei | Beim ersten Öffnen der Patchnotes |
 | Diese Seite (GitHub Pages) | Abfrage der Datei für die Markt-Heatmap | Beim Öffnen des Markt-Tabs |
+| Diese Seite (GitHub Pages) | Abfrage der Datei mit den Sleeper-Seiten | Beim Öffnen der Sleeper-Seiten im Wurmloch-Nachschlagewerk |
 | ESI (Fenris) | Namen aus der Verfolgung, um ihre ID zu finden | Nur beim Druck auf Verfolgen |
 | Der eigene Discord-Webhook | Text der Meldung: Titel, System und Link | Nur nach dem Einfügen der eigenen Webhook-URL und solange Seite oder App offen sind |
 | Web3Forms (api.web3forms.com), per Mail an evecatseye@gmail.com | Meldungstext und Art, Charaktername und ID, Cat's-Eye-Version, Seitensprache, Web oder App, Browser | Nur beim Klick auf Senden unter Fehler melden |
@@ -140,6 +145,7 @@ Nutzt du Cat's Eye im Stream oder im Video? Logos, ein Twitch-Panel, OBS-Overlay
 | Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |
 | EVE-University-Wiki | Pochven-Eigenschaften |
 | anoik.is | Statics der Wurmlöcher |
+| Wormhole Site Guide (Google-Sheet von Rykki Atruin, Karr und Grubu Niminenson) | Sleeper-Seiten: Wellen, Trigger, Blue Loot, Gas- und Erzwerte |
 | verite.space (StarFleetCommander) | Koalitionskarte, mit der die Kernallianzen täglich abgeglichen werden |
 
 Danke an alle.

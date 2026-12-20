@@ -95,3 +95,13 @@ test('the full app offers the D-scan page on the card and beside the menu item, 
   assert.match(src, /dpa\.hidden = !dp;\n\s+if \(dp\) \{ dpa\.href = dp; dpa\.textContent = t\('dp\.open'\) \+ ' ↗'; dpa\.title = t\('dp\.openTip'\); \}/);
   assert.strictEqual(page().dsPage, undefined, 'the page gives util.js no D-scan page to link to');
 });
+
+test('the paste box sits beside the result from 720 px of content and stays tall when stacked (owner, 4.7.2)', () => {
+  const css = read('app/map.css');
+  const mid = /@container \(min-width: 720px\) \{([\s\S]*?)\n\}/.exec(css);
+  assert.ok(mid, 'a 720 px container rule');
+  assert.match(mid[1], /\.ds-wrap \{ display: grid; grid-template-columns: minmax\(250px, 300px\) minmax\(0, 1fr\)/);
+  assert.match(mid[1], /\.ds-inp \.intel-in \{ height: clamp\(260px/);
+  // stacked: never the 72 px strip of the plain intel box
+  assert.match(css, /\n\.ds-inp \.intel-in \{ height: clamp\(150px, 32vh, 280px\); \}/);
+});

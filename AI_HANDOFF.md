@@ -860,5 +860,64 @@ Owner: Enso Mighty.
   - The same words appear in the route squares' tooltip, copied route text, the system card's gate lines and the map tag ("게캠 · 스마트밤").
 - app/i18n.js: gc.sb, gc.sbRoute, gc.sbNote, gc.bubbleRoute, gc.bubbleNote (7 languages). app/map.css: .gc-tag, .gc-kind. Guides (7 languages): a "Smartbombs and bubbles" bullet in Gate camps and ganks.
 - Tests: tests/smartbomb-camp.test.js (flag from a fake R2Z2 file, the 30-minute rule, route texts in 7 languages); full suite 562/562. Chromium check with a fake feed on Hykkota → Shera (2 jumps through Ahbazon): both lines and tags shown in ko/en, no page errors.
-- Release: not yet. Needs the owner's go-ahead (weekly release, a version step with 7-language patch notes).
+- Release: the owner chose "Ship this week"; shipped as 4.7.3 (see the 4.7.3 entries below). The branch got main back by a merge afterwards.
 
+### 2026-12-20 — Claude — 4.7.2: sleeper sites, insurgency bubble avoidance, nine-step gank check and smaller fixes (branch claude/vibrant-clarke-r2y14p → main)
+- Owner asked for one batch shipped as 4.7.2, an owner exception to the weekly cadence like 4.5.1, 4.7.0 and 4.7.1 ("이상의 내용 전부 반영해서 4.7.2로 업데이트 배포해주고"). The requests, in the owner's numbering:
+  1. Chain: right-click on empty space offers Select all.
+  2. Market → My assets: keep data on each user's device for up to about 3 years ("불가능하면 말해줘").
+  3–4. Gank risk calculator: nine verdicts instead of seven, from "오토파일럿 가능" to "맛좋은 먹잇감", with a neon/highlight look; the criteria fold under a "?".
+  5. Wormhole reference: import the community Wormhole Site Guide Google sheet. Keep the raw data in the repository, show it in a friendly form, credit the source.
+  6. D-scan card: at middle window widths the paste box went wide and short; keep it tall.
+  7. More bookmark colours. 9. The 경유 (Via) tag was spaced differently from 출발/도착. 10. S/M/L/XL before the ship size on Thera/Turnur rows.
+  12. (added later) A route button that avoids lowsec where an insurgency allows bubbles.
+- 1e8c363 (features) and 474f299 (version 4.7.2, 7-language patches.json entry dated 2026-12-20):
+  - app/chain.js: `boardItems` adds `pickall` (ch.selAll, with the count) when not everything is picked.
+  - app/ledger.js: KEEP_DAYS 1096 for trades, fees and net worth; `protect()` asks navigator.storage.persist once a visit; `stats()` reports keepDays and safe. app/mktview.js shows rec.keep / rec.safe / rec.unsafe and a 3-year wallet range.
+  - app/gank.js: STEPS v2–v9 on expected drop ÷ gank cost (3, 2, 1, 0.7, 0.5, 0.3, 0.15, 0.05), a floor of v5 under 50M ISK, `tone()`; the criteria sit in `details#gkWhy` with a legend. map.css: glowing `.gk-v` badges per step, reduced motion and the light theme handled.
+  - Sleeper sites: tools/build_whsites.py (`--fetch`, `--raw`, `--out`) turns the 17 raw tabs in tools/whsites/raw/*.csv into data/whsites.js (69 sites, 33 sleepers, 3 capital escalations). tools/whsites/README.md has the source, credits (Rykki Atruin, Karr, Grubu Niminenson), file table, refresh command and the download date. app/whref.js has a `sites` tab (TABS fx, st, list, sites, jump) loading data/whsites.js on demand; 63 `ws.*` keys in 7 languages; `.ws-*` styles. The sheet is not fetched by pages.yml: a refresh is a reviewed commit.
+  - Route avoid area `ins`: `insBubble(s)` = running insurgency at corruption stage 5 in lowsec (0 < sec < 0.5). Source: EVE University wiki Corruption_and_Suppression and the EVE news article on pirate insurgencies (stage 5 in lowsec allows unscripted warp disruption field generators, interdiction sphere launchers, bombs). areaGen bumps the avoid cache key when the set changes; prepLive rebuilds it after insPrep. The system card and the insurgency list mark those systems ("버블").
+  - map.js: 17 bookmark colours (BM_PALETTE, BM_STATION for station bookmarks), `SIZE_TAG` S/M/L/XL/XL in holeSize and the wh list, size select options with the letter. map.css: `.stop-list > .stop` instead of `.stop` (the bare rule also hit `.end-tag.stop`), `.wh-sz`, the D-scan layout from 720 px of content (box left, sticky, clamp heights).
+  - New file data/whsites.js is listed in desktop-map/scripts/prepare-web.js and build.yml paths.
+  - Tests: tests/whsites.test.js (8) and additions to conflicts, dscan-page, gank, ledger and chain-controls tests. 564 pass.
+- Checked before shipping: check-release, bump_version --check, discord-release tests, the English announcement preview; Chromium on the source and on a site build (split text, minified, check_site.py) for the sleeper tab, the gank badges, the D-scan box at 900/1274/2000 px and on a phone, the context menu and route tags, Thera/Turnur letters with fresh EVE-Scout data, and the insurgency button (Ohide → Oyeman went from 4 to 6 jumps).
+- Shipped: main fast-forwarded 643a3b3 → 474f299.
+  - Runs on 474f299 all succeeded: desktop 50617781785 (windows, mac, linux, site-notice, discord: "Discord announcement sent for v4.7.2", once), web 50617781851 and the site-notice rebuild 50618252936, tests 50617781825 and 50617779016.
+  - Release v4.7.2 has 14 assets (same set as 4.7.1, web pack and signatures included).
+  - Pages serves version.js 4.7.2, patches.json starts with 4.7.2, data/whsites.js answers 200. `node tools/live-check.js`: every source ok.
+  - The real updater in Node, posing as a 4.7.1 Windows portable app (shell api 1), against the live release: newer true, pack true, auto true, signed, 7856833 bytes. The shell is unchanged (shell-sum matches), so 4.6.x–4.7.1 apps take it in the app.
+- Answers for the owner: 3 years on the device works; a browser can still clear site data under storage pressure unless it grants persistence (now asked for), so backups stay advised; the desktop app keeps its own storage. Telling the sheet's maintainer (Grubu Niminenson in game) that the data is reused with credit would be courteous.
+- Live insurgency data at release time: the button counted 8 lowsec systems at first and 6 a few hours later; the list follows CCP Frontlines.
+
+### 2026-12-20 — Claude — Guides, About, feature pages, READMEs and pictures brought up to 4.7.2 (on main, no version bump)
+- Owner asked, after the release: refresh About, tool pages, the GitHub front page and every other material we can, pictures and text ("이미지 포함해서 글 내용까지"). Documentation and pictures only; check-release excludes app/guide*.js and app/about.js.
+- app/guide-*.js (7 languages, same layout per line):
+  - New section `whref` (Wormhole reference: five tabs, sleeper sites, capital escalations, jump distance; tip credits the sheet), in the Routes group of the contents (app/guide.js GROUPS), picture whsites.
+  - Route: the avoid step names the insurgency button; the tip explains S/M/L/XL. Camps: the gank line rewritten for any EFT fit and the nine steps (Bastion and EHP/s kept, tests/guide-review.test.js needs them), picture gank. D-scan: picture dscan. System: 17 bookmark colours. Chain: Select all. Assets: trend ranges (7, 30, 90 days, 1 year, all), wallet ranges up to 3 years, the 30-day ESI note replaced by the ledger, and a tip on 3-year keeping, the persistence request and backups.
+- Pictures from the live 4.7.2 site in Chromium (1280×720, notice folded; panel crops 380 wide): new assets/guide/whsites, gank (Iteron Mark V with skill injectors: Juicy prey, criteria open), dscan (the /d/ page) in ko/en; refreshed screen, intel (in-app D-scan, new layout), route (Jita → Amamake with Insurgency lowsec on, 380×700, PIC_SIZE updated), system (bookmark colours open). assets/demo*.webp (7 languages, 4 frames, 2 s: map, Jita, Jita → Amamake, 7d kills) retaken on the live site. demo-market*.webp and demo-jump*.webp stay as they were (not linked).
+- about.html / app/about.js: four more tiles (whref, gank → guide #camps, dscan, system), 16 in all; related release link v4.7.2 in about.html and guide.html.
+- tools/feature_pages.js: new page tools/wormhole-sites/ (7 languages, from the whref section, picture whsites); dscan and wormhole-mapper pages now show the dscan and chain pictures. Sitemap 107 entries.
+- README*.md (7): 4.7.2 news instead of 4.5.0, the route and assets bullets extended, a new wormhole sites bullet, the utility bullet mentions the nine steps, a second picture row (whsites, gank), the sheet in Data sources, the sleeper file in the privacy table.
+- Checked: node --test 'tests/*.test.js' 564 pass; check-release passes; a Pages build from the working tree (pages.yml Site step) passed check_site.py; in Chromium the built About shows 16 tiles with no broken pictures in ko and en, the guide shows the new section and pictures, the feature pages build (their pictures use the live URL, so they appear after deploy).
+- Seen, not changed (app code, would need a release): on the D-scan page (/d/) ship names stay in English in every language, while the in-app card shows them in the screen language (로키, プロテウス). The guide's D-scan tip says names follow the screen language.
+- The root site repository (catseye-eve.github.io) has no version-specific text; nothing changed there.
+
+### 2026-12-20 — Claude — 4.7.3: smartbomb and bubble camp warnings on routes (branch claude/amazing-carson-lyuoks → main)
+- Owner: "경로에 스마트밤 여러개로 죽이는거 셔틀로 가다가도 아바존같은데서 캡슐 다 갈릴수도 있거든? / 이거 맛밤게캠 이라고 부르는데 경로 딱 찍었는데 이게 있으면 버블게캠있다고 알려주는 뭔가 그런게 있으면 좋을거같은데". Asked whether to ship it this week; owner chose "Ship this week". 4.7.2 had gone out the same day, so this is an owner exception to the weekly cadence like 4.7.0–4.7.2.
+- Only this change ships. The opponent analysis prototype (app/opintel.js, d-scan/local intel "분석") stays on the branch claude/amazing-carson-lyuoks, unreleased; the feature commit was cherry-picked onto main without it.
+- app/killfeed.js: gate rows get flag 4 when an attacker's weapon_type_id is in the Smart Bomb group (72; the 138 type ids from ESI /latest/universe/groups/72/ in SMARTBOMBS). Rows stored before have no flag 4.
+- app/map.js:
+  - gateSummary counts smartbomb kills (sb, sbLast); one smartbomb gate kill makes that gate red for 30 min.
+  - campOf adds sb (newest smartbomb gate kill in the hour) and bubble (a red camp with an interdictor/HIC on its kills).
+  - routeCamps: a "스마트밤 게캠" line (route systems with a smartbomb gate kill in the hour, with its age, and a note to go around) and a "버블 게캠" line (red camps with bubbles); the camp list tags systems 스마트밤/버블 (campKinds).
+  - The same words in the route squares' tooltips, copied route text, the system card's gate lines and the map tag ("게캠 · 스마트밤").
+- app/i18n.js: gc.sb, gc.sbRoute, gc.sbNote, gc.bubbleRoute, gc.bubbleNote (7 languages). app/map.css: .gc-tag, .gc-kind. Guides (7 languages): a "Smartbombs and bubbles" bullet in Gate camps and ganks, after Amber.
+- tests/smartbomb-camp.test.js: the flag from a fake R2Z2 file, the 30-minute rule, route texts in 7 languages.
+- Version 4.7.3 (patch) with 7-language notes. Shell unchanged, so 4.6.x–4.7.2 apps get a web pack.
+- Checked before shipping: node --test 'tests/*.test.js' 567 pass; bump_version --check (4.7.3 everywhere); check-release passes; discord-release, version, release-notes, release-policy and pack tests 30 pass; the English announcement preview; a Pages build of the Site step (split text, minified, check_site.py with 107 sitemap entries); Chromium on that build with a fake gate feed through Ahbazon (Hykkota → Shera) in ko and en: both camp lines with notes, the camp list tags, the route square tooltip, no page errors.
+- Shipped: main fast-forwarded f66343f → 5ec6e27 at about 18:51 UTC.
+  - Runs on 5ec6e27 all succeeded: desktop 50665713215 (windows, mac, linux, site-notice, discord: "Discord announcement sent for v4.7.3", once), web 50665713074 and the site-notice rebuild 50666241229, tests 50665713054.
+  - Release v4.7.3, published 18:56:14 UTC, has 14 assets (installers, web pack/json/sig, SHA256SUMS and signatures; same set as 4.7.2).
+  - Pages serves version.js 4.7.3 and patches.json starts with 4.7.3. `node tools/live-check.js`: every source ok.
+  - The real updater in Node, posing as a 4.7.2 Windows portable app (shell api 1), against the live release: newer true, pack true, auto true, 7858627 bytes. 4.6.x–4.7.2 apps take it in the app.
+- Opponent analysis and the notable-pilot research stay off main (the research is in the private repository CatsEye-EVE/catseye-research).

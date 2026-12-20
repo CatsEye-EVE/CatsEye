@@ -10,6 +10,9 @@
      Distance after Wormhole Jumps": a base distance that grows with ship mass (to about 14 km for the heaviest ships), a
      random shift either way of up to 2 km on a fresh hole and up to 5 km on a heavily used one, never closer than 2.5 km,
      and the 5 km jump range; JUMP holds the example ships the blog lists with their base distance
+   - sleeper sites (anomalies, relic, data, gas and ore sites of C1-C6, and the capital escalations): data/whsites.js, from the
+     public Google sheet "Wormhole Site Guide" (Rykki Atruin, Karr, Grubu Niminenson) through tools/build_whsites.py; the
+     raw tabs are kept in tools/whsites/raw. The page names the sheet and links to it.
    Nothing is fetched or sent. window.WCWhRef in a page, module.exports in Node (the pure parts, for the tests). */
 (function (root) {
   'use strict';
@@ -144,7 +147,9 @@
   var api = null, el = null, built = false, shown = false, W = null, M = null, FX = null, req = null;
   var onTab = null;
   var tab = 'fx', pick = 0, q = '', sortKey = 'code', sortDir = 1;
-  var TABS = ['fx', 'st', 'list', 'jump'];
+  var TABS = ['fx', 'st', 'list', 'sites', 'jump'];
+  // sleeper sites: the class or kind picked (1-6, gas, ore, cap), the site kind, the search, the order and the open sites
+  var S = null, sReq = null, ws = { c: '1', k: '', q: '', by: 'loot' }, wsOpen = {};
   function t() { return api.t.apply(null, arguments); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(id) { return document.getElementById(id); }
@@ -193,13 +198,26 @@
       var c = e.target.closest('[data-wrcode]');
       if (c) { q = c.dataset.wrcode; go('list'); return; }
       var s = e.target.closest('[data-wrsort]');
-      if (s) { var k = s.dataset.wrsort; sortDir = k === sortKey ? -sortDir : 1; sortKey = k; render(); }
+      if (s) { var k = s.dataset.wrsort; sortDir = k === sortKey ? -sortDir : 1; sortKey = k; render(); return; }
+      var w = e.target.closest('[data-ws]');
+      if (w) {
+        var kv = w.dataset.ws.split(':'), was = /^(gas|ore)$/.test(ws.c);
+        ws[kv[0]] = kv[1];
+        // a new class clears the kind; going between the gas/ore and the combat lists brings back that list's first order
+        if (kv[0] === 'c') { ws.k = ''; if (was !== /^(gas|ore)$/.test(ws.c)) ws.by = ''; }
+        api.save('whsites', ws); renderSites();
+      }
     });
     $('wrOut').addEventListener('input', function (e) {
+      if (e.target.id === 'wsQ') { ws.q = e.target.value; renderSites(true); return; }
       if (e.target.id !== 'wrQ') return;
       q = e.target.value;
       renderList(true);
     });
+    // a site opened or closed stays so when the list is drawn again
+    $('wrOut').addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.site) { if (d.open) wsOpen[d.dataset.site] = 1; else delete wsOpen[d.dataset.site]; } }, true);
+    var sv = api.load('whsites', null);
+    if (sv && typeof sv === 'object') ['c', 'k', 'by'].forEach(function (k) { if (typeof sv[k] === 'string') ws[k] = sv[k]; });
     tab = TABS.indexOf(String(api.load('whrefTab', 'fx'))) >= 0 ? String(api.load('whrefTab', 'fx')) : 'fx';
     pick = +api.load('whrefPick', 0) || 0;
     built = true;
@@ -225,6 +243,7 @@
     if (tab === 'fx') renderFx();
     else if (tab === 'st') renderSt();
     else if (tab === 'list') renderList();
+    else if (tab === 'sites') renderSites();
     else renderJump();
   }
   function sign(v) { return v == null ? '' : (v > 0 ? '+' : '') + v + '%'; }
@@ -331,6 +350,125 @@
     $('wrOut').innerHTML = h;
   }
 
+  // ---------- sleeper sites (data/whsites.js) ----------
+  var WS_PICKS = ['1', '2', '3', '4', '5', '6', 'gas', 'ore', 'cap'], WS_KINDS = ['anom', 'relic', 'data'];
+  function loadSites() {
+    if (!sReq) sReq = (root.WC_WHSITES ? Promise.resolve() : api.loadScript('data/whsites.js')).then(function () { S = root.WC_WHSITES || null; if (!S) throw new Error('none'); });
+    return sReq;
+  }
+  function isk(v) {
+    if (v == null || !isFinite(v)) return '–';
+    var a = Math.abs(v);
+    return a >= 1e9 ? nf(v / 1e9, 2) + 'B' : a >= 1e6 ? nf(v / 1e6, 1) + 'M' : a >= 1e3 ? nf(v / 1e3, 0) + 'K' : nf(v, 0);
+  }
+  // what a site asks of the ship that runs it: the heaviest wave's DPS and which effects any wave brings
+  function siteSum(st) {
+    var out = { dps: 0, ehp: 0, scram: 0, web: 0, neut: 0, rr: 0 };
+    st.waves.forEach(function (w) {
+      var tot = w[2] || [];
+      out.dps = Math.max(out.dps, tot[4] || 0); out.ehp += tot[6] || 0;
+      w[1].forEach(function (n) {
+        var x = S.npc[n[1]] || [];
+        if (x[1]) out.scram = 1; if (x[2]) out.web = 1; if (x[3]) out.neut = 1; if (x[4]) out.rr = 1;
+      });
+    });
+    return out;
+  }
+  // the order in use: gas and ore sites go by resource value first, the others by blue loot
+  function wsBy(res) { var ok = res ? ['val', 'loot', 'name'] : ['loot', 'ie', 'name']; return ok.indexOf(ws.by) >= 0 ? ws.by : ok[0]; }
+  function wsSites() {
+    var c = ws.c, list = S.sites.filter(function (st) { return String(st.c) === c && (!ws.k || st.k === ws.k); }), qq = ws.q.trim().toLowerCase();
+    if (qq) list = list.filter(function (st) { return st.n.toLowerCase().indexOf(qq) >= 0 || st.waves.some(function (w) { return w[1].some(function (n) { return n[1].toLowerCase().indexOf(qq) >= 0; }); }); });
+    var by = wsBy(c === 'gas' || c === 'ore'), key = by === 'name' ? null : by;
+    return list.slice().sort(function (a, b) { return key ? (b[key] || 0) - (a[key] || 0) || a.n.localeCompare(b.n) : a.n.localeCompare(b.n); });
+  }
+  function chip(k, on, label, extra) { return '<button type="button" data-ws="' + k + '" aria-pressed="' + on + '"' + (extra || '') + '>' + label + '</button>'; }
+  function renderSites(keepInput) {
+    if (!S) {
+      $('wrOut').innerHTML = '<p class="note">' + esc(t('wr.loading')) + '</p>';
+      loadSites().then(function () { if (tab === 'sites') renderSites(); }, function () { sReq = null; if (tab === 'sites') $('wrOut').innerHTML = '<p class="note">' + esc(t('wr.fail')) + '</p>'; });
+      return;
+    }
+    if (WS_PICKS.indexOf(ws.c) < 0) ws.c = '1';
+    var res = ws.c === 'gas' || ws.c === 'ore', cap = ws.c === 'cap';
+    var body = cap ? capHtml() : sitesHtml(res);
+    if (keepInput && $('wsList')) { $('wsList').innerHTML = body; return; }
+    var h = srcHtml() +
+      '<div class="wr-pick ws-pick" role="group" aria-label="' + esc(t('wr.pick')) + '"><span>' + esc(t('wr.pick')) + '</span>' + WS_PICKS.map(function (c) {
+        var lab = /^\d$/.test(c) ? 'C' + c : t('ws.' + c);
+        return chip('c:' + c, ws.c === c, esc(lab), /^\d$/.test(c) ? ' class="ch-cls ch-c' + c + '"' : ' class="wr-all"');
+      }).join('') + '</div>';
+    if (!cap) {
+      h += '<div class="wr-find ws-find">' + (res ? '' : '<div class="wr-pick" role="group" aria-label="' + esc(t('ws.kind')) + '">' + chip('k:', !ws.k, esc(t('wr.all')), ' class="wr-all"') +
+        WS_KINDS.map(function (k) { return chip('k:' + k, ws.k === k, '<i class="ws-kd ws-' + k + '"></i>' + esc(t('ws.k.' + k))); }).join('') + '</div>') +
+        '<input id="wsQ" type="search" autocomplete="off" spellcheck="false" placeholder="' + esc(t('ws.search')) + '" aria-label="' + esc(t('ws.search')) + '" value="' + esc(ws.q) + '">' +
+        '<div class="wr-pick" role="group" aria-label="' + esc(t('ws.sort')) + '"><span>' + esc(t('ws.sort')) + '</span>' +
+        (res ? [['val', 'ws.val'], ['loot', 'ws.loot'], ['name', 'ws.byName']] : [['loot', 'ws.loot'], ['ie', 'ws.ie'], ['name', 'ws.byName']]).map(function (x) {
+          return chip('by:' + x[0], wsBy(res) === x[0], esc(t(x[1])), ' class="wr-all"');
+        }).join('') + '</div></div>';
+      if (ws.c === '5' || ws.c === '6') h += '<p class="note ws-cnote">' + esc(t('ws.dtaNote')) + '</p>';
+    }
+    h += '<div id="wsList" class="ws-list">' + body + '</div>' + (cap ? '' : '<p class="note">' + esc(t(res ? 'ws.priceNote' : 'ws.sumNote')) + '</p>') + srcFoot();
+    $('wrOut').innerHTML = h;
+  }
+  function srcHtml() {
+    return '<p class="ws-src">' + esc(t('ws.src', S.src.at || '–')) + ' <a href="' + esc(S.src.url) + '" target="_blank" rel="noopener">' + esc(t('ws.srcOpen')) + ' ↗</a></p>';
+  }
+  function srcFoot() { return '<p class="note">' + esc(t('ws.thanks')) + '</p>'; }
+  function flag(on, k) { return on ? '<span class="ws-fx ws-fx-' + k + '" title="' + esc(t('ws.' + k)) + '">' + esc(t('ws.' + k)) + '</span>' : ''; }
+  function sitesHtml(res) {
+    var list = wsSites();
+    if (!list.length) return '<p class="note">' + esc(t('ws.none')) + '</p>';
+    return '<p class="note ws-count">' + esc(t('ws.count', list.length)) + '</p>' + list.map(function (st) {
+      var sm = siteSum(st), id = st.c + ':' + st.n;
+      var head = '<summary><span class="ws-kind ws-' + st.k + '">' + esc(t('ws.k.' + st.k)) + '</span><b class="ws-name">' + esc(st.n) + '</b>' +
+        '<span class="ws-money">' + (res ? '<span class="ws-val" title="' + esc(t('ws.val')) + '">' + esc(t('ws.valV', isk(st.val || null))) + '</span>' : '') +
+        '<span class="ws-loot" title="' + esc(t('ws.loot')) + '">' + esc(t('ws.lootV', isk(st.loot))) + '</span></span>' +
+        '<span class="ws-meta">' + esc(t('ws.meta', nf(st.ie), nf(sm.dps), st.waves.length)) + '</span>' +
+        '<span class="ws-fxs">' + flag(sm.scram, 'scram') + flag(sm.web, 'web') + flag(sm.neut, 'neut') + flag(sm.rr, 'rr') + '</span></summary>';
+      return '<details class="ws-site" data-site="' + esc(id) + '"' + (wsOpen[id] ? ' open' : '') + '>' + head + '<div class="ws-body">' + wavesHtml(st) + (res ? resHtml(st) : '') +
+        (st.note ? '<p class="note ws-memo"><b>' + esc(t('ws.memo')) + '</b> ' + esc(st.note) + '</p>' : '') + '</div></details>';
+    }).join('');
+  }
+  function wavesHtml(st) {
+    var cols = [['ws.qty', 'num'], ['ws.npc', ''], ['ws.size', ''], ['ws.scram', 'num'], ['ws.web', 'num'], ['ws.neut', 'num'], ['ws.rr', 'num'], ['ws.sig', 'num'], ['ws.orbit', 'num'], ['ws.dps', 'num'], ['ws.ehp', 'num']];
+    var n0 = function (v) { return v ? nf(Math.abs(v)) : ''; };   // neut is a drain the sheet writes as a negative number
+    return '<div class="wr-scroll"><table class="ds-t wr-t ws-t"><thead><tr>' + cols.map(function (c) { return '<th class="' + c[1] + '">' + esc(t(c[0])) + '</th>'; }).join('') + '</tr></thead>' +
+      st.waves.map(function (w) {
+        var tot = w[2] || [], label = /^Wave (\d+)$/.exec(w[0]);
+        return '<tbody><tr class="ws-wave"><th colspan="3">' + esc(label ? t('ws.wave', label[1]) : t('ws.def')) + '</th><td class="num">' + n0(tot[0]) + '</td><td class="num">' + n0(tot[1]) + '</td><td class="num">' + n0(tot[2]) +
+          '</td><td class="num">' + n0(tot[3]) + '</td><td></td><td></td><td class="num">' + n0(tot[4]) + '</td><td class="num">' + n0(tot[6]) + '</td></tr>' + w[1].map(function (n) {
+            var x = S.npc[n[1]] || [];
+            return '<tr class="ws-npc' + (n[2] ? ' ws-tag-' + n[2] : '') + '"><td class="num">' + nf(n[0]) + '</td><td class="ws-nn">' + esc(n[1]) +
+              (n[2] ? ' <span class="ws-tag ws-tag-' + n[2] + '" title="' + esc(t('ws.tip.' + n[2])) + '">' + esc(t('ws.t.' + n[2])) + '</span>' : '') + '</td>' +
+              '<td class="ws-sz" title="' + esc(t('ws.sz.' + x[0])) + '">' + esc(t('ws.sz.' + x[0])) + '</td><td class="num">' + n0(x[1]) + '</td><td class="num">' + n0(x[2]) + '</td><td class="num">' + n0(x[3]) +
+              '</td><td class="num">' + n0(x[4]) + '</td><td class="num">' + n0(x[5]) + '</td><td class="num">' + (x[7] ? nf(x[7] / 1000, 1) + ' km' : '') + '</td><td class="num">' + n0(x[9]) + '</td><td class="num">' + n0(x[11]) + '</td></tr>';
+          }).join('') + '</tbody>';
+      }).join('') + '</table></div>';
+  }
+  function resHtml(st) {
+    if (!st.res || !st.res.length) return '';
+    return '<div class="wr-scroll"><table class="ds-t wr-t ws-res"><thead><tr><th>' + esc(t('ws.res')) + '</th><th class="num">' + esc(t('ws.units')) + '</th><th class="num">m³</th><th class="num">' + esc(t('ws.isk')) + '</th></tr></thead><tbody>' +
+      st.res.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + nf(r[1]) + '</td><td class="num">' + nf(r[2]) + '</td><td class="num">' + esc(isk(r[3])) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><th>' + esc(t('ws.val')) + '</th><td></td><td class="num">' + nf(st.res.reduce(function (a, r) { return a + r[2]; }, 0)) + '</td><td class="num"><b>' + esc(isk(st.val)) + '</b></td></tr></tfoot></table></div>';
+  }
+  // the capital escalations: the Drifter battleships and the Upgraded Avenger
+  function capHtml() {
+    var rows = [['ws.scram', 1], ['ws.web', 2], ['ws.neut', 3], ['ws.sig', 5], ['ws.speed', 6], ['ws.orbit', 7], ['ws.vel', 8], ['ws.dps', 9]];
+    return S.caps.map(function (c) {
+      var x = c.npc;
+      return '<section class="ws-cap"><h3 class="gk-h">' + esc(c.n) + ' <span class="ws-loot">' + esc(t('ws.lootV', isk(c.loot))) + '</span></h3>' +
+        '<p class="note">' + esc(t('ws.cap.' + (c.kind === 'avenger' ? 'avenger' : /Recon/.test(c.n) ? 'recon' : 'response'))) + '</p>' +
+        '<div class="ws-capg"><dl class="ws-capd">' + rows.map(function (r) {
+          var v = x[r[1]];
+          return '<div><dt>' + esc(t(r[0])) + '</dt><dd>' + (r[0] === 'ws.orbit' ? nf(v / 1000, 1) + ' km' : r[0] === 'ws.vel' || r[0] === 'ws.speed' ? nf(v) + ' m/s' : nf(Math.abs(v))) + '</dd></div>';
+        }).join('') + '<div><dt>EHP</dt><dd>' + nf(c.ehp[0]) + ' ~ ' + nf(c.ehp[1]) + '</dd></div></dl>' +
+        '<div class="wr-scroll"><table class="ds-t wr-t ws-res"><thead><tr><th></th><th class="num">HP</th><th class="num">EM</th><th class="num">' + esc(t('gr.ex')) + '</th><th class="num">' + esc(t('gr.ki')) + '</th><th class="num">' + esc(t('gr.th')) + '</th></tr></thead><tbody>' +
+        c.hp.map(function (h) { return '<tr><th>' + esc(t('pvp.layer.' + (h[0] === 'structure' ? 'hull' : h[0]))) + '</th><td class="num">' + nf(h[1]) + '</td>' + h[2].map(function (v) { return '<td class="num">' + nf(v) + '%</td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table></div></div></section>';
+    }).join('') + '<p class="note">' + esc(t('ws.capNote')) + '</p>';
+  }
+
   // opt: the utility tab's api ({t, lang, load, save, loadScript})
   function mount(section, opt, onChange) { onTab=onChange; api = opt; build(section); setLang(); }
   function setLang() {
@@ -347,6 +485,6 @@
   }
 
   root.WCWhRef = { tabKey:function(){return tab;}, mount: mount, setLang: setLang, show: show, open: open, model: model, effects: effects, fxName: fxName, FXN: FXN, sizeOf: sizeOf, toRange: toRange,
-    matches: matches, sorted: sorted, SRC: SRC, JUMP: JUMP };
+    matches: matches, sorted: sorted, SRC: SRC, JUMP: JUMP, TABS: TABS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCWhRef;
 })(typeof window !== 'undefined' ? window : globalThis);

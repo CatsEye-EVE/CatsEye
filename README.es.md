@@ -6,12 +6,13 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.5.0 · Operaciones guardadas más allá de 30 días, copias de seguridad, resumen desde tu última visita y valoración a precios de Jita](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.0)**
+**[4.7.2 · Sitios de durmientes, rodeo de las burbujas de insurgencia y riesgo de gank en nueve pasos](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
 
-- Transacciones y Mis activos guardan cada operación y comisión en tu dispositivo más allá de los 30 días de ESI, con vistas de 90 días, 1 año y por mes. El historial del patrimonio se guarda durante años.
-- Mis registros guarda todo en un archivo de copia de seguridad que puedes cargar en otro dispositivo o navegador, y exporta operaciones y totales por mes en CSV.
-- Mis activos empieza con lo que cambió desde tu última visita, y el patrimonio puede valorarse a la media de CCP, a compra o a venta en Jita, con el origen y la antigüedad de cada cifra.
-- Las actualizaciones salen ahora una vez por semana; las correcciones urgentes siguen saliendo de inmediato.
+- La referencia de agujeros de gusano tiene una pestaña «Sitios de durmientes»: todos los sitios de combate, reliquias y datos de C1 a C6 y los de gas y mineral, con oleadas, disparadores, botín azul y valor de recursos, además de las escaladas de capitales. Vienen de la hoja comunitaria Wormhole Site Guide, citada en la pestaña.
+- Las rutas pueden evitar el lowsec donde una insurgencia pirata ha llegado a la etapa 5 de corrupción y funcionan burbujas y bombas. La lista sigue los datos de insurgencia en vivo.
+- La calculadora de riesgo de gankeo valora un ajuste en nueve pasos luminosos, de «Piloto automático OK» a «Presa jugosa»; los criterios se pliegan bajo un «?».
+- Mis activos guarda operaciones, comisiones y patrimonio en tu dispositivo hasta 3 años. Las filas de Thera y Turnur muestran S, M, L o XL, los marcadores tienen 17 colores y en la Cadena un clic derecho en un espacio vacío lo selecciona todo.
+- Las apps de escritorio desde la 4.6.0 reciben esta actualización dentro de la app; no hay que reinstalar nada.
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
 
@@ -30,19 +31,22 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 
 ## Qué puedes hacer
 
-- **[Planear una ruta](https://catseye-eve.github.io/CatsEye/guide-es.html#route)**: ruta más corta y más segura lado a lado, hasta 20 paradas en el mejor orden, lista de sistemas a evitar y atajos por Thera y Turnur con las firmas a las que hacer warp.
+- **[Planear una ruta](https://catseye-eve.github.io/CatsEye/guide-es.html#route)**: ruta más corta y más segura lado a lado, hasta 20 paradas en el mejor orden, lista de sistemas a evitar y atajos por Thera y Turnur con las firmas a las que hacer warp. «Lowsec de insurgencia (burbujas)» mantiene las rutas fuera del lowsec donde funcionan burbujas y bombas.
 - **[Gatecamps y ganks](https://catseye-eve.github.io/CatsEye/guide-es.html#camps)**: el feed en vivo de zKillboard marca los portales acampados en low y null y los ganks en highsec, en el mapa y en tu ruta.
 - **[Muertes y combates en vivo](https://catseye-eve.github.io/CatsEye/guide-es.html#live)**: cada kill de jugador de la última hora en el mapa, combates con ambos bandos y gangs en roaming con su recorrido.
 - **[Saltos de capitales](https://catseye-eve.github.io/CatsEye/guide-es.html#jump)**: alcance para cada clase y nivel de habilidad, y rutas de salto que paran donde puedes atracar.
 - **[Mercado y transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#market)**: los cinco hubs lado a lado, libro de órdenes, margen tras comisiones y beneficio por salto.
 - **[Buscar agentes](https://catseye-eve.github.io/CatsEye/guide-es.html#agents)**: por nivel, facción y división, los más cercanos primero.
 - **[Cadena de agujeros de gusano](https://catseye-eve.github.io/CatsEye/guide-es.html#chain)**: (alfa) registrada a partir de tus saltos, con firmas, statics, masa y tiempo restante. También puedes importar a la cadena una copia del mapa de Nexum (JSON).
+- **[Consultar sitios de agujero de gusano](https://catseye-eve.github.io/CatsEye/guide-es.html#whref)**: efectos de sistema, estáticos, tipos de agujero, distancia de salto por masa y cada sitio de durmientes de C1 a C6 con sus oleadas, disparadores y botín azul.
 - **[Inteligencia](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo; analiza un combate desde tus logs o killmails y míralo en 3D.
 - **[Dibujo y salas compartidas](https://catseye-eve.github.io/CatsEye/guide-es.html#draw)**: dibuja en el mapa y compártelo con tu flota en una sala cifrada.
-- **[Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets)**: con sesión iniciada, patrimonio, activos, órdenes y transacciones en un solo lugar.
-- **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: calculadora de riesgo de gankeo, referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña.
+- **[Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets)**: con sesión iniciada, patrimonio, activos, órdenes y transacciones en un solo lugar. Operaciones, comisiones y patrimonio se quedan en tu dispositivo hasta 3 años.
+- **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: calculadora de riesgo de gankeo, referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña. La comprobación de gankeo valora un ajuste de «Piloto automático OK» a «Presa jugosa».
 
-<p><img src="assets/guide/route-en.webp" width="260" alt="Ruta de Jita a Amamake por Thera"> <img src="assets/guide/kills-en.webp" width="260" alt="Cuándo hay muertes en un sistema"> <img src="assets/guide/market-en.webp" width="260" alt="Los cinco hubs comerciales lado a lado"></p>
+<p><img src="assets/guide/route-en.webp" width="260" alt="Ruta de Jita a Amamake rodeando el lowsec de insurgencia"> <img src="assets/guide/kills-en.webp" width="260" alt="Cuándo hay muertes en un sistema"> <img src="assets/guide/market-en.webp" width="260" alt="Los cinco hubs comerciales lado a lado"></p>
+
+<p><img src="assets/guide/whsites-en.webp" width="400" alt="Sitios de durmientes en la referencia de agujeros de gusano"> <img src="assets/guide/gank-en.webp" width="400" alt="La calculadora de riesgo de gankeo valora un transporte como presa jugosa"></p>
 
 Cada parte se explica paso a paso, con ejemplos, en la [guía](https://catseye-eve.github.io/CatsEye/guide-es.html). El botón **?** arriba del mapa también la abre.
 
@@ -101,6 +105,7 @@ Cat's Eye no tiene servidor propio ni recoge datos de uso. Aparte de pedir datos
 | GitHub (raw.githubusercontent.com), o este sitio si falla | Una petición de la lista de banners y avisos y de sus imágenes | Al abrir y cada 15 minutos |
 | Este sitio (GitHub Pages) | Una petición del archivo de notas del parche | La primera vez que abres Notas del parche |
 | Este sitio (GitHub Pages) | Una petición del archivo del mapa de calor del mercado | Al abrir la pestaña Mercado |
+| Este sitio (GitHub Pages) | Una petición del archivo de sitios de durmientes | Al abrir Sitios de durmientes en la referencia de agujeros de gusano |
 | ESI (Fenris) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
 | Tu webhook de Discord | Texto del aviso: título, sistema y un enlace | Solo después de pegar tu propia URL de webhook, mientras la página o la app están abiertas |
 | Web3Forms (api.web3forms.com), por correo a evecatseye@gmail.com | Tu informe y su tipo, nombre e ID del personaje, versión de Cat's Eye, idioma de la página, web o app, navegador | Solo al pulsar Enviar en Informar de un error |
@@ -140,6 +145,7 @@ página abre sin conexión.
 | Manual de entrada a Pochven de Electus Matari | Candidatos a salida C729 |
 | Wiki de EVE University | Rasgos de Pochven |
 | anoik.is | Estáticos de agujeros de gusano |
+| Wormhole Site Guide (hoja de Google de Rykki Atruin, Karr y Grubu Niminenson) | Sitios de durmientes: oleadas, disparadores, botín azul, valor del gas y el mineral |
 | verite.space (StarFleetCommander) | Mapa de coaliciones al que se ajustan cada día las alianzas principales |
 
 Gracias a todos.

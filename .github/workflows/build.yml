@@ -42,6 +42,7 @@ on:
       - 'app/whref.js'
       - 'app/fieldref.js'
       - 'data/tank.js'
+      - 'data/whsites.js'
       - 'app/route.js'
       - 'app/nexum.js'
       - 'app/net.js'

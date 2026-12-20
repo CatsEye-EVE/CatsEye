@@ -6,12 +6,13 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.5.0 · 30일 넘게 남는 거래 장부, 백업, 지난 방문 이후 요약, 지타 시세 평가](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.5.0)**
+**[4.7.2 · 슬리퍼 사이트 표, 반란 버블 로섹 우회, 9단계 퍽치기 위험도](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
 
-- 거래 내역과 내 자산이 거래와 수수료를 기기에 쌓아 ESI의 30일이 지나도 남고, 90일·1년·월별로 볼 수 있습니다. 총 자산 추이는 몇 년씩 보관합니다.
-- '내 기록 보관'에서 모든 기록을 백업 파일로 저장해 다른 기기나 브라우저에서 불러오고, 거래와 월별 합계를 CSV로 내보냅니다.
-- 내 자산이 지난 방문 이후 바뀐 것부터 보여 주고, 총 자산을 CCP 평균가·지타 바이·지타 셀로 평가하며 숫자마다 출처와 시각을 적습니다.
-- 앞으로 업데이트는 1주일에 한 번 나오고, 긴급 수정은 바로 배포합니다.
+- 웜홀 참고표에 '슬리퍼 사이트' 탭이 생겼습니다. C1~C6 전투·유물·데이터 사이트와 가스·광석 사이트의 웨이브, 트리거, 블루 룻, 자원 가치, 캐피탈 에스컬을 봅니다. 커뮤니티 시트 Wormhole Site Guide에서 가져왔고 탭에 출처를 적었습니다.
+- 해적 반란의 부패가 최고 단계(5)에 이르러 버블과 폭탄을 쓸 수 있는 로섹을 경로가 피해 갈 수 있습니다. 목록은 실시간 반란 상황을 따라갑니다.
+- 퍽치기 위험도 계산기가 '오토파일럿 가능'부터 '맛좋은 먹잇감'까지 빛나는 9단계로 판단하고, 판단 기준은 '?' 아래로 접었습니다.
+- 내 자산이 거래·수수료·총 자산 기록을 이 기기에 최대 3년 보관합니다. 테라·터너 연결에 S·M·L·XL이 붙고, 즐겨찾기 색이 17가지로 늘었고, 체인에서 빈 곳을 우클릭하면 전체 선택이 됩니다.
+- 4.6.0 이후 데스크톱 앱은 이 업데이트를 앱 안에서 받습니다. 다시 설치할 필요가 없습니다.
 
 이브 온라인(EVE Online)용 무료 지도입니다. 브라우저에서 바로 쓰거나 데스크톱 앱으로 받아 쓸 수 있습니다. 경로를 찍으면 가는 길에 있는 게캠과 로밍 갱이 같이 표시되고, 캡 점프 경로는 도킹할 수 있는 항성계 위주로 잡아 줍니다. 테라나 터너를 거치는 지름길이 있으면 알려 주고, 운송 전에는 5대 허브 시세를 나란히 놓고 비교할 수 있습니다.
 
@@ -30,19 +31,22 @@
 
 ## 주요 기능
 
-- **[경로 짜기](https://catseye-eve.github.io/CatsEye/guide-ko.html#route)**: 최단 경로와 안전 경로를 나란히 보여 줍니다. 경유지는 20곳까지 넣을 수 있고, 점프가 가장 적은 순서로 다시 정렬해 줍니다. 피할 항성계를 정해 두거나 테라·터너 지름길을 시그 번호까지 받아 쓸 수 있습니다.
+- **[경로 짜기](https://catseye-eve.github.io/CatsEye/guide-ko.html#route)**: 최단 경로와 안전 경로를 나란히 보여 줍니다. 경유지는 20곳까지 넣을 수 있고, 점프가 가장 적은 순서로 다시 정렬해 줍니다. 피할 항성계를 정해 두거나 테라·터너 지름길을 시그 번호까지 받아 쓸 수 있습니다. '반란 버블 로섹'을 켜면 버블과 폭탄을 쓸 수 있는 로섹을 피합니다.
 - **[게캠·퍽치기 확인](https://catseye-eve.github.io/CatsEye/guide-ko.html#camps)**: zKillboard 실시간 킬 피드로 로섹·널의 게캠과 하이섹 퍽치기를 지도와 내 경로 위에 표시합니다.
 - **[실시간 킬·교전](https://catseye-eve.github.io/CatsEye/guide-ko.html#live)**: 최근 1시간 동안 난 킬을 전부 지도에 찍습니다. 진행 중인 교전은 양쪽 편까지, 로밍 갱은 지나온 길까지 그려 줍니다.
 - **[캡 점프 경로](https://catseye-eve.github.io/CatsEye/guide-ko.html#jump)**: 함급과 스킬에 맞춰 사거리를 계산하고, 도킹할 수 있는 곳 위주로 점프 경로를 잡습니다.
 - **[시세·운송](https://catseye-eve.github.io/CatsEye/guide-ko.html#market)**: 5대 허브 시세를 나란히 비교합니다. 호가창, 수수료를 뺀 마진, 점프당 수익까지 계산해 줍니다.
 - **[에이전트 찾기](https://catseye-eve.github.io/CatsEye/guide-ko.html#agents)**: 레벨, 팩션, 분야를 고르면 가까운 순서대로 찾아 줍니다.
 - **[웜홀 체인](https://catseye-eve.github.io/CatsEye/guide-ko.html#chain)**: (알파) 내가 점프한 기록으로 체인을 그리고 시그, 스태틱, 질량, 남은 시간을 표시합니다. Nexum 지도 백업(JSON)도 가져와 체인에 그릴 수 있습니다.
+- **[웜홀 참고표](https://catseye-eve.github.io/CatsEye/guide-ko.html#whref)**: 웜홀 이펙트, 스태틱, 웜홀 종류, 질량별 점프 거리와 C1~C6 슬리퍼 사이트의 웨이브, 트리거, 블루 룻을 찾아봅니다.
 - **[인텔](https://catseye-eve.github.io/CatsEye/guide-ko.html#intel)**: 디스캔 결과나 로컬 명단을 한 칸에 붙여 넣으면 알아서 구분해 정리해 주고, 내 게임로그나 킬메일로 전투를 분석하고 3D로 다시 봅니다.
 - **[지도 그리기·공유 방](https://catseye-eve.github.io/CatsEye/guide-ko.html#draw)**: 지도에 작전을 그리고, 암호화된 방에서 플릿원들과 같이 봅니다.
-- **[내 자산](https://catseye-eve.github.io/CatsEye/guide-ko.html#assets)**: 로그인하면 총 자산, 자산 목록, 오더, 거래 내역을 한곳에서 봅니다.
-- **[유틸리티](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: 퍽치기 위험도 계산기, 웜홀 참고표, PI 수익 계산, 자주 묻는 질문을 탭 하나에 모았습니다.
+- **[내 자산](https://catseye-eve.github.io/CatsEye/guide-ko.html#assets)**: 로그인하면 총 자산, 자산 목록, 오더, 거래 내역을 한곳에서 봅니다. 거래·수수료·총 자산 기록은 이 기기에 최대 3년 남습니다.
+- **[유틸리티](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: 퍽치기 위험도 계산기, 웜홀 참고표, PI 수익 계산, 자주 묻는 질문을 탭 하나에 모았습니다. 퍽치기 계산기는 '오토파일럿 가능'부터 '맛좋은 먹잇감'까지 판단합니다.
 
-<p><img src="assets/guide/route-ko.webp" width="260" alt="테라를 거쳐 지타에서 아마마케로 가는 경로"> <img src="assets/guide/kills-ko.webp" width="260" alt="항성계별 킬이 나는 시간대"> <img src="assets/guide/market-ko.webp" width="260" alt="5대 허브 시세 비교"></p>
+<p><img src="assets/guide/route-ko.webp" width="260" alt="반란 로섹을 피해 지타에서 아마마케로 가는 경로"> <img src="assets/guide/kills-ko.webp" width="260" alt="항성계별 킬이 나는 시간대"> <img src="assets/guide/market-ko.webp" width="260" alt="5대 허브 시세 비교"></p>
+
+<p><img src="assets/guide/whsites-ko.webp" width="400" alt="웜홀 참고표의 슬리퍼 사이트"> <img src="assets/guide/gank-ko.webp" width="400" alt="운송선을 맛좋은 먹잇감으로 판단한 퍽치기 위험도 계산기"></p>
 
 기능마다 실제 예시를 들어 [가이드](https://catseye-eve.github.io/CatsEye/guide-ko.html)에 차근차근 정리해 두었습니다. 지도 위쪽 **?** 버튼으로도 열 수 있습니다.
 
@@ -101,6 +105,7 @@ Cat's Eye는 자체 서버가 없고 사용 기록도 모으지 않습니다. �
 | GitHub(raw.githubusercontent.com), 안 되면 이 사이트 | 배너·공지 목록과 그림 요청 | 열 때와 15분마다 |
 | 이 사이트(GitHub Pages) | 패치노트 파일 요청 | 패치노트 기록을 처음 열 때 |
 | 이 사이트(GitHub Pages) | 시세 히트맵 파일 요청 | 시세 탭을 열 때 |
+| 이 사이트(GitHub Pages) | 슬리퍼 사이트 파일 요청 | 웜홀 참고표에서 슬리퍼 사이트를 열 때 |
 | ESI (Fenris) | 추적 창에 넣은 이름(ID를 찾으려고) | 추적을 누를 때만 |
 | 본인의 디스코드 웹후크 | 알림 문구(제목, 항성계, 링크) | 본인 웹후크 주소를 넣은 뒤, 페이지나 앱이 열려 있는 동안만 |
 | Web3Forms(api.web3forms.com)를 거쳐 evecatseye@gmail.com | 리포트 내용과 종류, 캐릭터 이름과 ID, Cat's Eye 버전, 화면 언어, 웹/앱 구분, 브라우저 | 버그 리포트에서 보내기를 누를 때만 |
@@ -137,6 +142,7 @@ Cat's Eye는 자체 서버가 없고 사용 기록도 모으지 않습니다. �
 | EVE-Scout | 터너·테라 연결과 시그(허가를 받아 사용) |
 | Fuzzwork | 허브 시세 요약 |
 | anoik.is | 웜홀 스태틱 |
+| Wormhole Site Guide (Rykki Atruin, Karr, Grubu Niminenson의 Google 시트) | 슬리퍼 사이트: 웨이브, 트리거, 블루 룻, 가스·광석 가치 |
 | Electus Matari의 포치벤 진입 안내 | C729 출구 후보 |
 | EVE University 위키 | 포치벤 특성 |
 | verite.space(StarFleetCommander 정리) | 핵심 얼라를 매일 맞추는 코얼리전 지도 |
