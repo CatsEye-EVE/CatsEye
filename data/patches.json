@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.7.1",
+   "date": "2026-12-20",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.1",
+   "title": {
+    "ko": "디스캔 전용 페이지로 바로 가는 버튼",
+    "en": "A button straight to the D-scan page",
+    "ru": "Кнопка прямо на страницу д-скана",
+    "ja": "Dスキャン専用ページを直接開くボタン",
+    "de": "Eine Schaltfläche direkt zur D-Scan-Seite",
+    "es": "Un botón directo a la página de d-scan",
+    "fr": "Un bouton direct vers la page D-scan"
+   },
+   "text": {
+    "ko": "· 유틸리티의 ‘디스캔ㆍ로컬 인텔’ 카드 위에 ‘디스캔 전용 페이지 ↗’ 버튼이 생겼고, 메뉴 항목 옆에도 ↗가 붙었습니다. 둘 다 디스캔만 있는 가벼운 페이지(catseye-eve.github.io/d/)를 따로 엽니다. 즐겨찾기해 두고 바로 쓰세요.\n· 4.6.x와 4.7.0 데스크톱 앱은 앱 안 업데이트로 받습니다. 데스크톱 앱에서는 이 페이지가 브라우저로 열립니다.",
+    "en": "· The ‘D-scan & local intel’ card in Utility has a ‘D-scan page ↗’ button at the top, and its menu item has a ↗ beside it. Both open the light D-scan page (catseye-eve.github.io/d/) on its own, so you can bookmark it and go straight there.\n· On 4.6.x and 4.7.0 the desktop app gets this as an in-app update. In the desktop app the page opens in your browser.",
+    "ru": "· На карточке «Д-скан и локал» в разделе «Утилиты» появилась кнопка «Страница д-скана ↗», а рядом с пунктом меню — значок ↗. Оба открывают отдельно лёгкую страницу д-скана (catseye-eve.github.io/d/): добавьте её в закладки и открывайте сразу.\n· В версиях 4.6.x и 4.7.0 настольное приложение получает это как обновление внутри приложения. В настольном приложении страница открывается в браузере.",
+    "ja": "· ユーティリティの「Dスキャン・ローカル分析」カード上部に「Dスキャン専用ページ ↗」ボタンができ、メニュー項目の横にも ↗ が付きました。どちらもDスキャンだけの軽いページ（catseye-eve.github.io/d/）を別に開きます。ブックマークしておけばすぐ使えます。\n· 4.6.xと4.7.0のデスクトップアプリはアプリ内アップデートで届きます。デスクトップアプリでは、このページはブラウザで開きます。",
+    "de": "· Die Karte „D-Scan & Lokal-Intel“ unter „Werkzeuge“ hat oben eine Schaltfläche „D-Scan-Seite ↗“, und ihr Menüpunkt hat ein ↗ daneben. Beide öffnen die leichte D-Scan-Seite (catseye-eve.github.io/d/) für sich, damit du ein Lesezeichen setzen und direkt dorthin kannst.\n· Mit 4.6.x und 4.7.0 kommt das als Update in der App. In der Desktop-App öffnet sich die Seite im Browser.",
+    "es": "· La tarjeta «D-scan e intel local» de Utilidades tiene arriba un botón «Página de d-scan ↗», y su entrada del menú una ↗ al lado. Ambos abren aparte la página ligera de d-scan (catseye-eve.github.io/d/), para que la guardes en marcadores y vayas directo.\n· Con la 4.6.x y la 4.7.0 llega como actualización dentro de la app. En la app de escritorio la página se abre en tu navegador.",
+    "fr": "· La carte « D-scan et intel locale » des Utilitaires a en haut un bouton « Page D-scan ↗ », et son entrée du menu un ↗ à côté. Les deux ouvrent à part la page D-scan légère (catseye-eve.github.io/d/), pour l’ajouter à vos favoris et y aller directement.\n· En 4.6.x et 4.7.0, l’application de bureau le reçoit comme mise à jour intégrée. Dans l’application de bureau, la page s’ouvre dans votre navigateur."
+   }
+  },
+  {
    "v": "4.7.0",
    "date": "2026-12-20",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.0",

@@ -777,3 +777,20 @@ Owner: Enso Mighty.
   - Opening it sent one POST /universe/names, showed English object names and loaded the ship pictures.
   - The full app (WC_VERSION 4.7.0) copied the same /d/ link.
 - Not checked live: Windows and macOS packaged apps applying this pack, and a phone browser on the real site (checked on the site copy).
+
+### 2026-12-20 — Claude — 4.7.1: a button straight to the D-scan page (branch claude/amazing-carson-lyuoks → main)
+- Owner, after 4.7.0: "어 유틸리티에서 디스캔인텔 누르면 별도창으로 간느게 아니네? 이러면 사람들이 이걸 북마크 못하지 바로". From the full app there was no way to reach /d/ to bookmark it.
+- Asked two questions. Owner chose "카드에 '전용 페이지' 버튼 (추천)" over "메뉴 누르면 바로 새 탭". The menu item keeps opening the in-app card, where local lookups work. Owner also chose "바로 4.7.1로 배포", an owner exception to the weekly cadence like 4.5.1 and 4.7.0.
+- 997fae7:
+  - app/util.js: the d-scan card's title row has an `a#dsPage.mbtn.ds-page` (target _blank, rel noopener) reading "디스캔 전용 페이지 ↗", with a tip (dp.openTip).
+  - The menu item for D-scan sits in `.unav-row` with an `a.unav-ext` "↗" (aria-label dp.open, the same tip). The click handler still keys on [data-upage], so the ↗ only opens the page.
+  - Both come from `dsPage()`: map.js returns DS_PAGE only when pageBase starts with OFFICIAL_SITE (the official site and the desktop app; linkFor uses the same helper now). The D-scan page gives no dsPage, so it shows neither.
+  - Desktop: target _blank goes through setWindowOpenHandler to the browser.
+  - app/map.css: .ds-head, .unav-row, .unav-ext (44 px on narrow screens), focus outline for links in the menu.
+  - app/i18n.js: dp.open and dp.openTip (7 languages). The guides' D-scan page step names the button and the ↗.
+  - tests/dscan-page.test.js: 8 tests now; the new one checks the markup, solo mode and the page api.
+- Checked in Chromium on a site copy (split text, minified), with no page errors:
+  - Official address, Korean: the button and the ↗ point to /d/, with Korean text and tip. Each opens /d/ in a new tab. The menu item still opens the card in place. Switching to English changes both.
+  - /d/ itself and a copy at another address (fork.example) show neither.
+  - iPhone 13: the ↗ is 44×44 and there is no sideways scroll. Screenshots at 1366 and on the phone looked right.
+- Version 4.7.1 (patch), with 7-language notes. The shell is unchanged, so 4.6.x and 4.7.0 apps get it as a web pack.
