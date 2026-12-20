@@ -854,3 +854,10 @@ Owner: Enso Mighty.
 - app/i18n.js: gc.sb, gc.sbRoute, gc.sbNote, gc.bubbleRoute, gc.bubbleNote (7 languages). app/map.css: .gc-tag, .gc-kind. Guides (7 languages): a "Smartbombs and bubbles" bullet in Gate camps and ganks, after Amber.
 - tests/smartbomb-camp.test.js: the flag from a fake R2Z2 file, the 30-minute rule, route texts in 7 languages.
 - Version 4.7.3 (patch) with 7-language notes. Shell unchanged, so 4.6.x–4.7.2 apps get a web pack.
+- Checked before shipping: node --test 'tests/*.test.js' 567 pass; bump_version --check (4.7.3 everywhere); check-release passes; discord-release, version, release-notes, release-policy and pack tests 30 pass; the English announcement preview; a Pages build of the Site step (split text, minified, check_site.py with 107 sitemap entries); Chromium on that build with a fake gate feed through Ahbazon (Hykkota → Shera) in ko and en: both camp lines with notes, the camp list tags, the route square tooltip, no page errors.
+- Shipped: main fast-forwarded f66343f → 5ec6e27 at about 18:51 UTC.
+  - Runs on 5ec6e27 all succeeded: desktop 50665713215 (windows, mac, linux, site-notice, discord: "Discord announcement sent for v4.7.3", once), web 50665713074 and the site-notice rebuild 50666241229, tests 50665713054.
+  - Release v4.7.3, published 18:56:14 UTC, has 14 assets (installers, web pack/json/sig, SHA256SUMS and signatures; same set as 4.7.2).
+  - Pages serves version.js 4.7.3 and patches.json starts with 4.7.3. `node tools/live-check.js`: every source ok.
+  - The real updater in Node, posing as a 4.7.2 Windows portable app (shell api 1), against the live release: newer true, pack true, auto true, 7858627 bytes. 4.6.x–4.7.2 apps take it in the app.
+- Opponent analysis and the notable-pilot research stay off main (the research is in the private repository CatsEye-EVE/catseye-research).
