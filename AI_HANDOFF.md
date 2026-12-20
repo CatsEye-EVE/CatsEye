@@ -766,3 +766,14 @@ Owner: Enso Mighty.
 - The shell sum still matches, so 4.6.x desktop apps take 4.7.0 as a web pack.
 - Deploy order: the root repo's d/ (43b9007) goes to its main first, then CatsEye main.
 - Not changed: the READMEs still lead with 4.5.0. Mentioning the D-scan page there is public content for GPT to consider.
+- Shipped: the root repo's main fast-forwarded to 43b9007 (d/ shell) first. With 4.6.1 still live, /d/#ds=… went to /CatsEye/#ds=… as intended. Then CatsEye main fast-forwarded to 6e648db (from dce2a28).
+  - Runs on 6e648db all succeeded: desktop 50593482663 (windows, mac, linux, site-notice, discord: "Discord announcement sent for v4.7.0", once), web 50593482677 and the site-notice rebuild 50593926566, tests 50593482652.
+  - Release v4.7.0, published 06:58:55 UTC, has 14 assets including CatsEye-4.7.0-web.pack/.json/.sig. The manifest says shell 1.
+  - Pages serves app/version.js 4.7.0, app/dscan-page.js and .css, and patches.json and release.json starting with 4.7.0. The credit to Archer Reid is in the text.
+  - The real updater in Node, posing as a 4.6.1 Windows portable app with shell api 1, against the live release: newer true, pack true, auto true, 7833580 bytes. 4.6.x apps get the in-app update.
+- Live check in Chromium on the real site, with real ESI and no page errors:
+  - /d/ stays on the page, titled "디스캔 · Cat's Eye" in Korean.
+  - Paste and Copy link gave https://catseye-eve.github.io/d/#b… (76 characters).
+  - Opening it sent one POST /universe/names, showed English object names and loaded the ship pictures.
+  - The full app (WC_VERSION 4.7.0) copied the same /d/ link.
+- Not checked live: Windows and macOS packaged apps applying this pack, and a phone browser on the real site (checked on the site copy).
