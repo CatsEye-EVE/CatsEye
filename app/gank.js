@@ -237,17 +237,26 @@
     for (var i = 0; i < k; i++) { below += q; q = q * (N - i) / (i + 1) * WRECK / (1 - WRECK); }
     return Math.max(0, 1 - below);
   }
-  // verdict in seven steps from the ISK sides: half of what can drop (the hull never drops) over the gankers' cost.
-  // A gank under 50M ISK is cheap enough to be done for fun, so it is never below caution (v4).
-  var CHEAP = 50e6, STEPS = [[2, 'v7'], [1, 'v6'], [0.7, 'v5'], [0.5, 'v4'], [0.3, 'v3'], [0.15, 'v2']];
+  // verdict in nine steps from the ISK sides: half of what can drop (the hull never drops) over the gankers' cost,
+  // from v1 "autopilot OK" (under 0.05) to v9 "juicy prey" (3 or more).
+  // A gank under 50M ISK is cheap enough to be done for fun, so it is never below caution (v5).
+  var CHEAP = 50e6, STEPS = [[3, 'v9'], [2, 'v8'], [1, 'v7'], [0.7, 'v6'], [0.5, 'v5'], [0.3, 'v4'], [0.15, 'v3'], [0.05, 'v2']];
+  var VERDICTS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'];
   function verdict(cost, loot) {
     if (cost == null || loot == null) return null;
     var r = cost > 0 ? loot / cost : Infinity, v = 'v1';
     for (var i = 0; i < STEPS.length; i++) if (r >= STEPS[i][0]) { v = STEPS[i][1]; break; }
-    return cost < CHEAP && v < 'v4' ? 'v4' : v;
+    return cost < CHEAP && v < 'v5' ? 'v5' : v;
   }
-  // three colours for the seven steps
-  function tone(v) { return v >= 'v6' ? 'high' : v >= 'v4' ? 'mid' : 'low'; }
+  // three tones for the headline (each step has its own colour in the table)
+  function tone(v) { return v >= 'v7' ? 'high' : v >= 'v5' ? 'mid' : 'low'; }
+  // the nine steps with the ratio each starts at, for the legend under "?"
+  function legend() {
+    return '<div class="gk-legend">' + VERDICTS.map(function (v, i) {
+      var from = i ? STEPS[STEPS.length - i][0] : 0;
+      return '<span class="gk-li"><span class="gk-v gk-' + tone(v) + ' gk-' + v + '">' + esc(t('gr.v.' + v)) + '</span><span class="gk-lr">' + (i ? '≥ ' + nf(from, 2) : '< ' + nf(STEPS[STEPS.length - 1][0], 2)) + '</span></span>';
+    }).join('') + '</div>';
+  }
 
   // gank ships as fits, worked out by the same engine (T2 guns, faction or T2 ammo, damage mods, no implants).
   // ammo: charges the ship can load instead (same size); the one that kills the target in fewest volleys is used,
@@ -390,7 +399,7 @@
   }
 
   // ---------- page ----------
-  var api = null, el = null, built = false, shown = false, timer = 0, ready = null, names = {}, namesFor = '', priceMap = {}, priceReq = {}, gankers = null;
+  var api = null, el = null, built = false, shown = false, timer = 0, ready = null, names = {}, namesFor = '', priceMap = {}, priceReq = {}, gankers = null, whyOpen = false;
   var LI = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
   var LOCALE = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR' };
   var JITA_STATION = 60003760;
@@ -517,11 +526,16 @@
           (withSec ? '<td class="num">' + isk(o && o.ships) + '</td><td class="num" title="' + esc(t('gr.secEach', nf(b.loss, 2))) + '">' + isk(o && o.sec) + '</td>' : '') + '<td class="num">' + isk(o && o.cost) +
           '</td><td>' + (b.verdict ? '<span class="gk-v gk-' + tone(b.verdict) + ' gk-' + b.verdict + '">' + esc(t('gr.v.' + b.verdict)) + '</span>' : '–') + '</td></tr>';
       }).join('') + '</tbody></table>';
-    h += '<p class="note">' + esc(t('gr.vNote')) + '</p><p class="note">' + esc(t('gr.boost.' + lvl)) + '</p>';
-    if (withSec) h += '<p class="note">' + esc(t('gr.secNote', typeName(tag.type), isk(price(tag.type)), nf(st, 1))) + '</p>';
+    // how the verdict is reached, folded under "?" (it stays open across repaints once opened)
+    h += '<details class="tip gk-why" id="gkWhy"' + (whyOpen ? ' open' : '') + '><summary>' + esc(t('gr.why')) + '</summary>' + legend() +
+      '<p class="note">' + esc(t('gr.vNote')) + '</p><p class="note">' + esc(t('gr.boost.' + lvl)) + '</p>' +
+      (withSec ? '<p class="note">' + esc(t('gr.secNote', typeName(tag.type), isk(price(tag.type)), nf(st, 1))) + '</p>' : '') +
+      '<p class="note">' + esc(t('gr.note')) + '</p></details>';
     h += '</section></div>';
-    h += '<p class="note">' + esc(t('gr.note')) + '</p><p class="note"><a href="https://zkillboard.com/ship/' + p.ship + '/losses/ganked/" target="_blank" rel="noopener">' + esc(t('gr.zkill')) + '</a></p>';
+    h += '<p class="note"><a href="https://zkillboard.com/ship/' + p.ship + '/losses/ganked/" target="_blank" rel="noopener">' + esc(t('gr.zkill')) + '</a></p>';
     out.innerHTML = h;
+    var why = $('gkWhy');
+    if (why) why.addEventListener('toggle', function () { whyOpen = why.open; });
   }
   // bands in a row: "0.5~0.7" (the last band also stands for 1.0)
   function span(bs) { var a = bs[0].k, z = bs[bs.length - 1].k === '0.9' ? '1.0' : bs[bs.length - 1].k; return bs.length > 1 ? a + '~' + z : a === '0.9' ? '0.9 · 1.0' : a; }
@@ -579,6 +593,6 @@
   function show() { if (built && !shown) { shown = true; render(); } }
 
   root.WCGank = { mount: mount, setLang: setLang, show: show, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
-    verdict: verdict, tone: tone, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, TAGS: TAGS, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
+    verdict: verdict, tone: tone, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, TAGS: TAGS, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);

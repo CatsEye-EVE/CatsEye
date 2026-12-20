@@ -1,0 +1,113 @@
+,,,,,,,,,,,,,,,,,,
+,Gas Signatures,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,Barren Perimeter Reservoir,,,,,,,,,,,,,,,,,
+,Gas Signature,,,,Effect(s),,,,,,Orbit,,,,,,Blue Loot,"$2,000,000"
+,,Qty,Sleeper,Class,Scram,Web,Neut,RRep,Sig,Speed,Distance,Velocity,DPS,Alpha,EHP,,ISK/EHP,$154
+,Defenders,,,,,,-6,,,,,,74,535,"13,000",,,
+,,3,Emergent Patroller,F,0,0,0,0,35,"1,750","8,000",250,16,115,"3,000",,Gas Value,"$121,284,960"
+,,2,Emergent Watchman,F,0,0,-3,0,35,"1,925","5,000",275,12,95,"2,000",,,
+,,,,Units,m3,ISK/m3,ISK,,,,,,,,,,,
+,Gas,,,,,,,,,,,,,,,,,
+,,,Fullerite-C50,"12,000","12,000","$7,107","$85,284,600",,,,,,,,,,,
+,,,Fullerite-C60,"6,000","6,000","$6,000","$36,000,360",,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,Bountiful Frontier Reservoir,,,,,,,,,,,,,,,,,
+,Gas Signature,,,,Effect(s),,,,,,Orbit,,,,,,Blue Loot,"$20,000,000"
+,,Qty,Sleeper,Class,Scram,Web,Neut,RRep,Sig,Speed,Distance,Velocity,DPS,Alpha,EHP,,ISK/EHP,$151
+,Defenders,,,,,6,,,,,,,373,"3,385","132,533",,,
+,,6,Emergent Defender,F,0,1,0,0,35,"2,160","6,500",270,23,161,"4,200",,Gas Value,"$310,026,560"
+,,4,Awakened Defender,C,0,0,0,0,150,"1,480","15,000",185,59,605,"26,833",,,
+,,,,Units,m3,ISK/m3,ISK,,,,,,,,,,,
+,Gas,,,,,,,,,,,,,,,,,
+,,,Fullerite-C28,"20,000","40,000","$5,744","$229,767,400",,,,,,,,,,,
+,,,Fullerite-C32,"4,000","20,000","$4,013","$80,259,160",,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,Instrumental Core Reservoir,,,,,,,,,,,,,,,,,
+,Gas Signature,,,,Effect(s),,,,,,Orbit,,,,,,Blue Loot,"$63,600,000"
+,,Qty,Sleeper,Class,Scram,Web,Neut,RRep,Sig,Speed,Distance,Velocity,DPS,Alpha,EHP,,ISK/EHP,$108
+,Defenders,,,,4,4,-72,,,,,,"1,859","22,982","590,857",,,
+,,4,Sleepless Sentinel,B,1,1,-18,0,400,"1,125","19,000",125,465,"5,746","147,714",,Gas Value,"$949,687,440"
+,,,,Units,m3,ISK/m3,ISK,,,,,,,,,,,
+,Gas,,,,,,,,,,,,,,,,,
+,,,Fullerite-C320,"24,000","120,000","$7,084","$850,126,080",,,,,,,,,,,
+,,,Fullerite-C540,2000,"20,000","$4,978","$99,561,360",,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,Minor Perimeter Reservoir,,,,,,,,,,,,,,,,,
+,Gas Signature,,,,Effect(s),,,,,,Orbit,,,,,,Blue Loot,"$2,000,000"
+,,Qty,Sleeper,Class,Scram,Web,Neut,RRep,Sig,Speed,Distance,Velocity,DPS,Alpha,EHP,,ISK/EHP,$52
+,Defenders,,,,,,,,,,,,84,864,"38,333",,,
+,,2,Awakened Patroller,C,0,0,0,0,150,"1,190","15,000",170,42,432,"19,167",,Gas Value,"$147,587,400"
+,,,,Units,m3,ISK/m3,ISK,,,,,,,,,,,
+,Gas,,,,,,,,,,,,,,,,,
+,,,Fullerite-C70,"12,000","12,000","$9,205","$110,455,560",,,,,,,,,,,
+,,,Fullerite-C72,"6,000","12,000","$3,094","$37,131,840",,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,Ordinary Perimeter Reservoir,,,,,,,,,,,,,,,,,
+,Gas Signature,,,,Effect(s),,,,,,Orbit,,,,,,Blue Loot,"$2,400,000"
+,,Qty,Sleeper,Class,Scram,Web,Neut,RRep,Sig,Speed,Distance,Velocity,DPS,Alpha,EHP,,ISK/EHP,$160
+,Defenders,,,,,,-9,,,,,,86,630,"15,000",,,
+,,3,Emergent Patroller,F,0,0,0,0,35,"1,750","8,000",250,16,115,"3,000",,Gas Value,"$126,141,180"
+,,3,Emergent Watchman,F,0,0,-3,0,35,"1,925","5,000",275,12,95,"2,000",,,
+,,,,Units,m3,ISK/m3,ISK,,,,,,,,,,,
+,Gas,,,,,,,,,,,,,,,,,
+,,,Fullerite-C72,"12,000","24,000","$3,094","$74,263,680",,,,,,,,,,,
+,,,Fullerite-C84,"6,000","12,000","$4,323","$51,877,500",,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,Sizeable Perimeter Reservoir,,,,,,,,,,,,,,,,,
+,Gas Signature,,,,Effect(s),,,,,,Orbit,,,,,,Blue Loot,"$2,400,000"
+,,Qty,Sleeper,Class,Scram,Web,Neut,RRep,Sig,Speed,Distance,Velocity,DPS,Alpha,EHP,,ISK/EHP,$160
+,Defenders,,,,,,-9,,,,,,86,630,"15,000",,,
+,,3,Emergent Patroller,F,0,0,0,0,35,"1,750","8,000",250,16,115,"3,000",,Gas Value,"$146,397,300"
+,,3,Emergent Watchman,F,0,0,-3,0,35,"1,925","5,000",275,12,95,"2,000",,,
+,,,,Units,m3,ISK/m3,ISK,,,,,,,,,,,
+,Gas,,,,,,,,,,,,,,,,,
+,,,Fullerite-C50,"6,000","6,000","$7,107","$42,642,300",,,,,,,,,,,
+,,,Fullerite-C84,"12,000","24,000","$4,323","$103,755,000",,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,Token Perimeter Reservoir,,,,,,,,,,,,,,,,,
+,Gas Signature,,,,Effect(s),,,,,,Orbit,,,,,,Blue Loot,"$1,800,000"
+,,Qty,Sleeper,Class,Scram,Web,Neut,RRep,Sig,Speed,Distance,Velocity,DPS,Alpha,EHP,,ISK/EHP,$159
+,Defenders,,,,,2,-6,,,,,,76,591,"11,350",,,
+,,2,Emergent Escort,F,0,1,0,0,35,"2,100","5,000",300,23,163,"1,300",,Gas Value,"$127,228,500"
+,,1,Awakened Watchman,C,0,0,-6,0,150,"1,400","30,000",200,31,266,"8,750",,,
+,,,,Units,m3,ISK/m3,ISK,,,,,,,,,,,
+,Gas,,,,,,,,,,,,,,,,,
+,,,Fullerite-C60,"12,000","12,000","$6,000","$72,000,720",,,,,,,,,,,
+,,,Fullerite-C70,"6,000","6,000","$9,205","$55,227,780",,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,Vast Frontier Reservoir,,,,,,,,,,,,,,,,,
+,Gas Signature,,,,Effect(s),,,,,,Orbit,,,,,,Blue Loot,"$23,200,000"
+,,Qty,Sleeper,Class,Scram,Web,Neut,RRep,Sig,Speed,Distance,Velocity,DPS,Alpha,EHP,,ISK/EHP,$148
+,Defenders,,,,,4,-24,,,,,,410,"3,909","156,333",,,
+,,4,Awakened Defender,C,0,0,0,0,150,"1,480","15,000",185,59,605,"26,833",,Gas Value,"$447,249,280"
+,,4,Awakened Upholder,C,0,1,-6,0,150,"1,728","30,000",216,43,372,"12,250",,,
+,,,,Units,m3,ISK/m3,ISK,,,,,,,,,,,
+,Gas,,,,,,,,,,,,,,,,,
+,,,Fullerite-C28,"4,000","8,000","$5,744","$45,953,480",,,,,,,,,,,
+,,,Fullerite-C32,"20,000","100,000","$4,013","$401,295,800",,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,Vital Core Reservoir,,,,,,,,,,,,,,,,,
+,Gas Signature,,,,Effect(s),,,,,,Orbit,,,,,,Blue Loot,"$74,800,000"
+,,Qty,Sleeper,Class,Scram,Web,Neut,RRep,Sig,Speed,Distance,Velocity,DPS,Alpha,EHP,,ISK/EHP,$201
+,Defenders,,,,,,-60,104,,,,,"2,348","15,890","372,114",,,
+,,4,Emergent Keeper,F,0,0,-3,26,35,"2,880","5,000",320,22,171,"4,400",,Gas Value,"$1,265,580,160"
+,,4,Sleepless Keeper,B,0,0,-12,0,400,945,"65,000",105,565,"3,802","88,629",,,
+,,,,Units,m3,ISK/m3,ISK,,,,,,,,,,,
+,Gas,,,,,,,,,,,,,,,,,
+,,,Fullerite-C320,2000,"10,000","$7,084","$70,843,840",,,,,,,,,,,
+,,,Fullerite-C540,"24,000","240,000","$4,978","$1,194,736,320",,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,`,,,,,,,,,,,,,

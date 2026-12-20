@@ -87,17 +87,33 @@ test('ships needed before CONCORD, and the verdict', () => {
   assert.strictEqual(G.shipsNeeded(25, gun, 19), 3);
   assert.strictEqual(G.shipsNeeded(25, gun, 6), 7);    // 4 volleys each
   // seven steps by drop / cost
-  assert.strictEqual(G.verdict(100e6, 250e6), 'v7');
-  assert.strictEqual(G.verdict(100e6, 150e6), 'v6');
-  assert.strictEqual(G.verdict(100e6, 80e6), 'v5');
-  assert.strictEqual(G.verdict(400e6, 250e6), 'v4');
-  assert.strictEqual(G.verdict(100e6, 35e6), 'v3');
-  assert.strictEqual(G.verdict(100e6, 20e6), 'v2');
-  assert.strictEqual(G.verdict(400e6, 10e6), 'v1');
-  assert.strictEqual(G.verdict(30e6, 1e6), 'v4');     // a cheap gank is never below caution
-  assert.strictEqual(G.verdict(30e6, 70e6), 'v7');
+  // nine steps: drop over cost
+  assert.strictEqual(G.verdict(100e6, 400e6), 'v9');   // 4x: juicy prey
+  assert.strictEqual(G.verdict(100e6, 300e6), 'v9');
+  assert.strictEqual(G.verdict(100e6, 250e6), 'v8');
+  assert.strictEqual(G.verdict(100e6, 150e6), 'v7');
+  assert.strictEqual(G.verdict(100e6, 80e6), 'v6');
+  assert.strictEqual(G.verdict(400e6, 250e6), 'v5');
+  assert.strictEqual(G.verdict(100e6, 35e6), 'v4');
+  assert.strictEqual(G.verdict(100e6, 20e6), 'v3');
+  assert.strictEqual(G.verdict(400e6, 30e6), 'v2');
+  assert.strictEqual(G.verdict(400e6, 10e6), 'v1');   // 0.025: autopilot OK
+  assert.strictEqual(G.verdict(30e6, 1e6), 'v5');     // a cheap gank is never below caution
+  assert.strictEqual(G.verdict(30e6, 70e6), 'v8');
   assert.strictEqual(G.verdict(null, 1), null);
-  assert.deepStrictEqual(['v1', 'v3', 'v4', 'v5', 'v6', 'v7'].map(G.tone), ['low', 'low', 'mid', 'mid', 'high', 'high']);
+  assert.deepStrictEqual(G.VERDICTS.map(G.tone), ['low', 'low', 'low', 'low', 'mid', 'mid', 'high', 'high', 'high']);
+  // every step has its text in seven languages and its own colour
+  const T7 = require('../app/i18n.js');
+  const css = read('app/map.css');
+  G.VERDICTS.forEach((v) => {
+    const row = T7['gr.v.' + v];
+    assert.ok(Array.isArray(row) && row.length === 7 && row.every(Boolean), v);
+    assert.match(css, new RegExp('\\.gk-v\\.gk-' + v + ' \\{'));
+  });
+  assert.strictEqual(T7['gr.v.v1'][0], '오토파일럿 가능');
+  assert.strictEqual(T7['gr.v.v9'][0], '맛좋은 먹잇감');
+  // the explanation is folded under "?"
+  assert.match(read('app/gank.js'), /<details class="tip gk-why" id="gkWhy"/);
 });
 
 test('wrecking shots: the chance that one ship fewer is enough', () => {

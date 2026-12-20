@@ -1132,7 +1132,7 @@
       head = '<div class="ch-mh">' + esc(t('ch.addHere')) + '</div><form class="ch-madd" id="chMenuAdd">' +
         '<input id="chMenuIn" list="chMenuList" autocomplete="off" spellcheck="false" placeholder="' + esc(t('ch.addPh')) + '" aria-label="' + esc(t('ch.addPh')) + '">' +
         '<datalist id="chMenuList"></datalist><button type="submit">' + esc(t('ch.add')) + '</button></form>';
-      items = boardItems(picked().map(node).filter(Boolean), multi.length > 1, t);   // with systems picked: delete them from here too
+      items = boardItems(picked().map(node).filter(Boolean), multi.length > 1, t, ch.n.length);   // with systems picked: delete them from here too
     } else {
       var l = link(what.id);
       if (!l) return;
@@ -1152,9 +1152,11 @@
     m.style.top = bd.scrollTop + Math.max(4, Math.min(y - b.top, bd.clientHeight - h - 4)) + 'px';
     (what.k === 'b' ? $('chMenuIn') : m.querySelector('button')).focus({ preventScroll: true });
   }
-  // the empty-board menu's lines under the add box: "Delete 7" for the picked systems (locked ones are not counted), and unpick
-  function boardItems(list, several, t) {
+  // the empty-board menu's lines under the add box: "Select all (12)" while some systems are not picked (as Ctrl+A),
+  // "Delete 7" for the picked systems (locked ones are not counted), and unpick
+  function boardItems(list, several, t, total) {
     var free = list.filter(function (o) { return !o.lk; }).length, out = [];
+    if (total > 1 && list.length < total) out.push(['pickall', t('ch.selAll', total)]);
     if (free) out.push(['delpick', t('ch.delSel', free)]);
     if (several) out.push(['unpick', t('ch.unpick')]);
     return out.length ? [0].concat(out) : [];
@@ -1196,6 +1198,7 @@
     if (a === 'lockall' || a === 'unlockall') { multi.map(node).forEach(function (o) { if (o) o.lk = a === 'lockall' ? 1 : 0; }); store(); render(); return; }
     if (a === 'delsel') { removeMany(multi); return; }
     if (a === 'delpick') { removeMany(picked()); return; }
+    if (a === 'pickall') { pickMany(ch.n.map(function (o) { return o.s; })); return; }
     what = what || sel;
     if (!what) return;
     var n = what.k === 'n' ? node(what.id) : null, l = what.k === 'l' ? link(what.id) : null;

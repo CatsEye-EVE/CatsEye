@@ -1440,6 +1440,7 @@
     var line = !s ? t('mkt.loading') : t('rec.line', nf(s.tx, 0), s.first ? recDay(s.first) : '–', nf(s.days, 0));
     return '<details class="rec" id="recBox" data-keep="rec"' + (csv ? ' data-csv="1"' : '') + (keepOpen.rec ? ' open' : '') + '><summary><b>' + esc(t('rec.title')) + '</b> <span>' + esc(line) + '</span></summary>' +
       (s && !s.kept ? '<p class="mnote mfail">' + esc(t('rec.noKeep')) + '</p>' : '') +
+      (s && s.kept ? '<p class="mnote' + (s.safe === false ? ' mfail' : '') + '">' + esc(t(s.safe === false ? 'rec.unsafe' : s.safe ? 'rec.safe' : 'rec.keep')) + '</p>' : '') +
       '<p class="note">' + esc(t('rec.note')) + '</p>' +
       '<div class="rec-acts"><button type="button" class="mbtn" data-act="recSave">' + esc(t('rec.save')) + '</button>' +
       '<button type="button" class="mbtn" data-act="recLoad">' + esc(t('rec.load')) + '</button><input type="file" id="recFile" accept="application/json,.json" hidden>' +
@@ -1726,7 +1727,7 @@
       (trades.length ? wlTrades(trades, who, many, false, wlF.limit) : '<p class="mnote">' + esc(t('wl.empty')) + '</p>');
     main.innerHTML = asHead(t('wl.title'), ok.length ? t('wl.sub', isk(bal), asTime(w.at)) : '', '<button type="button" class="mbtn" data-act="wlRefresh">' + esc(t('as.refresh')) + '</button>') +
       asGrantHtml(w.chars) + asChips(w.chars, function (c) { return isk(c.balance) + ' ISK'; }, function (c) { return +c.balance || 0; }) +
-      '<div class="as-filter wl-bar">' + seg('wlDays', wlF.from ? 0 : wlF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')], [365, t('as.d365')]]) +
+      '<div class="as-filter wl-bar">' + seg('wlDays', wlF.from ? 0 : wlF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')], [365, t('as.d365')], [1096, t('as.d3y')]]) +
       '<label>' + esc(t('wl.from')) + ' <input id="wlFrom" type="date" min="' + earliest + '" max="' + today + '" value="' + wlDate(S.day[0].at) + '"></label>' +
       '<label>' + esc(t('wl.to')) + ' <input id="wlTo" type="date" min="' + earliest + '" max="' + today + '" value="' + wlDate(S.day[S.day.length - 1].at) + '"></label>' +
       (wlF.type ? '<button type="button" class="mbtn on" data-act="wlClear">' + esc(typeLabel(wlF.type)) + ' ×</button>' : '') +
@@ -1910,7 +1911,7 @@
       return true;
     }
     if (a === 'wlMore') { wlF.limit += WL_ROWS; paintWallet(); return true; }
-    if (a === 'wlDays') { wlF.from = wlF.to = ''; wlF.limit = WL_ROWS; wlF.days = [7, 90, 365].indexOf(+el.dataset.v) >= 0 ? +el.dataset.v : 30; wlF.day = 0; paintWallet(); return true; }
+    if (a === 'wlDays') { wlF.from = wlF.to = ''; wlF.limit = WL_ROWS; wlF.days = [7, 90, 365, 1096].indexOf(+el.dataset.v) >= 0 ? +el.dataset.v : 30; wlF.day = 0; paintWallet(); return true; }
     if (a === 'recSave') { recSave(); return true; }
     if (a === 'recLoad') { var rf = $('recFile'); if (rf) rf.click(); return true; }
     if (a === 'recCsv') { if (wlView) recCsvTx(wlView.list, wlView.who); return true; }

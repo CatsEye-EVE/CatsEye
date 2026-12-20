@@ -7,6 +7,10 @@
    (one day short of ESI's 30, to claim nothing ESI may already have dropped), or from its oldest row when ESI sent a
    full page (TX_PAGE rows). The holes between spans are what was lost while the page stayed closed for over a month.
    A backup file carries all of it plus the lists and settings in LOCAL; reading one back merges, never replaces.
+   Everything is kept for three years (KEEP_DAYS): older trades, fees, net worth days and covered spans are dropped
+   when the next read is merged. Once something is kept, the browser is asked once a visit not to clear this site's
+   storage when space runs low (navigator.storage.persist; Firefox asks the player, Chrome decides by itself);
+   stats().safe says what it answered.
    Without IndexedDB (some private windows) everything still works for the session, and nothing is kept. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -14,7 +18,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var DB = 'catseye-ledger', STORE = 'kv', DAY = 864e5, SPAN = 29 * DAY, TX_PAGE = 2500, NW_KEEP = 3660;
+  var DB = 'catseye-ledger', STORE = 'kv', DAY = 864e5, SPAN = 29 * DAY, TX_PAGE = 2500;
+  var KEEP_DAYS = 1096, KEEP_MS = KEEP_DAYS * DAY, NW_KEEP = KEEP_DAYS;   // three years, a leap day included
   var KIND = "Cat's Eye backup", BACKUP_V = 1, FILE_MAX = 64 * 1024 * 1024;
   // lists merged with what this device has; settings taken only when this device has none
   var LOCAL = { lists: ['mktWatch', 'mktMine', 'routes', 'follows'], sets: ['mktFees', 'mktHaul', 'homes', 'tickers', 'pi', 'gankFit', 'gankCargo', 'jdc', 'ship'] };
@@ -51,8 +56,9 @@
       put: function (k, v) { return run('readwrite', function (s) { s.put(v, k); }); }
     };
   }
-  var store = null, readyP = null, meta = { chars: {} }, nwMem = null, chain = Promise.resolve();
-  function use(s) { store = s; readyP = null; meta = { chars: {} }; nwMem = null; chain = Promise.resolve(); }
+  var store = null, readyP = null, meta = { chars: {} }, nwMem = null, chain = Promise.resolve(), clock = Date.now, safe = null, safeP = null;
+  // clock: the time the three years are counted back from (tests pass a fixed one)
+  function use(s, now) { store = s; readyP = null; meta = { chars: {} }; nwMem = null; chain = Promise.resolve(); clock = now || Date.now; safe = null; safeP = null; }
   function ready() {
     if (readyP) return readyP;
     if (!store) {
@@ -104,6 +110,26 @@
     for (var i = 1; i < s.length; i++) out.push([s[i - 1][1], s[i][0]]);
     return out;
   }
+  // ---------- three years kept ----------
+  function dayNum(ms) { var d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function cutRows(rows, now) { var from = now - KEEP_MS; return (rows || []).filter(function (r) { return r.at >= from; }); }
+  function cutSpans(spans, now) {
+    var from = now - KEEP_MS;
+    return (spans || []).filter(function (x) { return x[1] >= from; }).map(function (x) { return [Math.max(x[0], from), x[1]]; });
+  }
+  function cutNw(list, now) { var from = dayNum(now - KEEP_MS); return (list || []).filter(function (e) { return e && e.d >= from; }).slice(-NW_KEEP); }
+  // asks the browser once a visit to keep this site's storage (only when there is something kept); true, false, or
+  // null where the browser has no such question (the desktop app's storage is never cleared by itself)
+  function protect() {
+    if (safeP) return safeP;
+    var sm = null;
+    try { sm = typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist ? navigator.storage : null; } catch (e) { sm = null; }
+    if (!sm || !store || !store.kept) return Promise.resolve(safe);
+    safeP = Promise.resolve().then(function () { return sm.persisted ? sm.persisted() : false; })
+      .then(function (p) { return p || sm.persist(); })
+      .then(function (p) { safe = !!p; return safe; }, function () { safe = false; return safe; });
+    return safeP;
+  }
   // net worth days merged: a day this side has keeps its numbers, a character it lacks comes from the other side
   function mergeNw(mine, other) {
     var by = {};
@@ -135,17 +161,22 @@
             var m = meta.chars[c.id] || (meta.chars[c.id] = { cover: [], fcover: [] });
             m.name = c.name;
             var mine = (w.tx || []).filter(function (x) { return x.char === c.id; }).map(txRow);
-            var t = mergeRows(old[i][0], mine);
-            m.cover = joinSpans((m.cover || []).concat([spanOf(w.at, mine, mine.length >= TX_PAGE)]));
+            var t = mergeRows(old[i][0], mine), tn = t.rows.length;
+            t.rows = cutRows(t.rows, w.at);
+            m.cover = cutSpans(joinSpans((m.cover || []).concat([spanOf(w.at, mine, mine.length >= TX_PAGE)])), w.at);
             m.n = t.rows.length;
-            if (t.added || !old[i][0]) writes.push(store.put('tx:' + c.id, t.rows));
-            var f = { rows: old[i][1] || [] };
+            if (t.added || !old[i][0] || t.rows.length < tn) writes.push(store.put('tx:' + c.id, t.rows));
+            var f = { rows: old[i][1] || [] }, feeNew = false;
             if (w.feeOk && w.feeOk[c.id]) {
               var got = (w.fees || []).filter(function (x) { return x.char === c.id && goodFee(x); }).map(feeRow);
               f = mergeRows(old[i][1], got);
+              feeNew = f.added || !old[i][1];
               m.fcover = joinSpans((m.fcover || []).concat([spanOf(w.at, got, false)]));
-              if (f.added || !old[i][1]) writes.push(store.put('fee:' + c.id, f.rows));
             }
+            var fn = f.rows.length;
+            f.rows = cutRows(f.rows, w.at);
+            m.fcover = cutSpans(m.fcover || [], w.at);
+            if (feeNew || f.rows.length < fn) writes.push(store.put('fee:' + c.id, f.rows));
             t.rows.forEach(function (r) { var x = Object.assign({}, r); x.char = c.id; tx.push(x); });
             f.rows.forEach(function (r) { var x = Object.assign({}, r); x.char = c.id; fees.push(x); });
             info[c.id] = { first: m.cover.length ? m.cover[0][0] : w.at, cover: m.cover, fcover: m.fcover || [], gaps: holes(m.cover) };
@@ -153,6 +184,7 @@
           writes.push(store.put('meta', meta));
           tx.sort(function (a, b) { return b.at - a.at || b.id - a.id; });
           return Promise.all(writes).catch(function () { /* kept for the session */ }).then(function () {
+            if (ok.length) protect();
             return { tx: tx, fees: fees, chars: info, kept: store.kept };
           });
         });
@@ -163,14 +195,14 @@
   // ---------- net worth days ----------
   function nw() { return nwMem; }   // null until ready()
   function putNw(list) {
-    nwMem = (list || []).slice(-NW_KEEP);
+    nwMem = cutNw(list, clock());
     var v = nwMem;
     return ready().then(function () { return serial(function () { return store.put('nw', v).catch(function () {}); }); });
   }
   // the days this device had before 4.5.0 (localStorage, 120 days) join the kept ones once
   function adoptNw(local) {
     return ready().then(function () {
-      var m = mergeNw(nwMem, local);
+      var m = cutNw(mergeNw(nwMem, local), clock());
       if (m.length === nwMem.length) return nwMem;
       return putNw(m).then(function () { return nwMem; });
     });
@@ -185,7 +217,7 @@
         n += +m.n || 0;
         if (c.length && (!first || c[0][0] < first)) first = c[0][0];
       });
-      return { tx: n, first: first, days: (nwMem || []).length, chars: ids.length, kept: store.kept };
+      return { tx: n, first: first, days: (nwMem || []).length, chars: ids.length, kept: store.kept, keepDays: KEEP_DAYS, safe: safe };
     });
   }
 
@@ -228,15 +260,16 @@
           ids.forEach(function (id, i) {
             var c = doc.ledger.chars[id], m = meta.chars[id] || (meta.chars[id] = { cover: [], fcover: [] });
             if (!m.name && typeof c.name === 'string') m.name = c.name.slice(0, 64);
-            var t = mergeRows(old[i][0], c.tx.filter(goodTx).map(txRow)), f = mergeRows(old[i][1], c.fees.filter(goodFee).map(feeRow));
+            var now = clock(), t = mergeRows(old[i][0], cutRows(c.tx.filter(goodTx).map(txRow), now)), f = mergeRows(old[i][1], cutRows(c.fees.filter(goodFee).map(feeRow), now));
+            t.rows = cutRows(t.rows, now); f.rows = cutRows(f.rows, now);
             got.tx += t.added; got.fees += f.added; m.n = t.rows.length;
-            m.cover = joinSpans((m.cover || []).concat(c.cover || []));
-            m.fcover = joinSpans((m.fcover || []).concat(c.fcover || []));
+            m.cover = cutSpans(joinSpans((m.cover || []).concat(c.cover || [])), now);
+            m.fcover = cutSpans(joinSpans((m.fcover || []).concat(c.fcover || [])), now);
             writes.push(store.put('tx:' + id, t.rows), store.put('fee:' + id, f.rows));
           });
           writes.push(store.put('meta', meta));
           var before = (nwMem || []).length;
-          nwMem = mergeNw(nwMem, doc.nw || []);
+          nwMem = cutNw(mergeNw(nwMem, doc.nw || []), clock());
           got.days = nwMem.length - before;
           writes.push(store.put('nw', nwMem));
           var L = doc.local || {};
@@ -251,7 +284,7 @@
             var cur = local(k);
             if (L[k] !== undefined && L[k] !== null && (cur === undefined || cur === null)) { local(k, L[k]); got.local++; }
           });
-          return Promise.all(writes).then(function () { return got; });
+          return Promise.all(writes).then(function () { protect(); return got; });
         });
       });
     });
@@ -270,8 +303,8 @@
   var api = {
     ready: ready, use: use, memStore: memStore, mergeWallet: mergeWallet, nw: nw, putNw: putNw, adoptNw: adoptNw, stats: stats,
     backup: backup, restore: restore, check: check, csv: csv, csvCell: csvCell,
-    mergeRows: mergeRows, joinSpans: joinSpans, spanOf: spanOf, holes: holes, mergeNw: mergeNw,
-    LOCAL: LOCAL, KIND: KIND, SPAN: SPAN, TX_PAGE: TX_PAGE, FILE_MAX: FILE_MAX, NW_KEEP: NW_KEEP,
+    mergeRows: mergeRows, joinSpans: joinSpans, spanOf: spanOf, holes: holes, mergeNw: mergeNw, cutRows: cutRows, cutSpans: cutSpans, cutNw: cutNw, protect: protect,
+    LOCAL: LOCAL, KIND: KIND, SPAN: SPAN, TX_PAGE: TX_PAGE, FILE_MAX: FILE_MAX, NW_KEEP: NW_KEEP, KEEP_DAYS: KEEP_DAYS,
     kept: function () { return !!(store && store.kept); }
   };
   return api;

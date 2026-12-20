@@ -23,7 +23,7 @@
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
   var PAGES = ['field', 'dscan', 'pvp', 'gank', 'wh', 'whhome', 'pi'];
-  var MENU = ['dscan', 'gank', 'wh', 'pi', 'pvp', 'field'], WH_TABS = ['st', 'list', 'fx', 'jump'];
+  var MENU = ['dscan', 'gank', 'wh', 'pi', 'pvp', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

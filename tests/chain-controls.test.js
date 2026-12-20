@@ -64,8 +64,15 @@ test('the empty-board menu offers "Delete N" for the picked systems, counting on
   assert.deepStrictEqual(chain.boardItems([sys(9)], false, ko), [0, ['delpick', '1곳 삭제']], 'one system selected');
   assert.deepStrictEqual(chain.boardItems([sys(1, true), sys(2, true)], true, ko), [0, ['unpick', '선택 풀기']], 'all locked: no delete');
   assert.deepStrictEqual(chain.boardItems(seven, true, tIn(1))[1], ['delpick', 'Delete 7']);
+  // with the whole chain's count: "Select all" first while not every system is picked
+  assert.deepStrictEqual(chain.boardItems([], false, ko, 12), [0, ['pickall', '전체 선택 (12)']], 'nothing picked: select all');
+  assert.deepStrictEqual(chain.boardItems(seven, true, ko, 12).slice(0, 3), [0, ['pickall', '전체 선택 (12)'], ['delpick', '7곳 삭제']]);
+  assert.deepStrictEqual(chain.boardItems(seven, true, ko, 7), [0, ['delpick', '7곳 삭제'], ['unpick', '선택 풀기']], 'all picked: no select all');
+  assert.deepStrictEqual(chain.boardItems([], false, ko, 1), [], 'one system: nothing to pick together');
+  assert.deepStrictEqual(chain.boardItems([], false, tIn(1), 3)[1], ['pickall', 'Select all (3)']);
   const src = read('app/chain.js');
-  assert.match(src, /items = boardItems\(picked\(\)\.map\(node\)\.filter\(Boolean\), multi\.length > 1, t\)/);
+  assert.match(src, /items = boardItems\(picked\(\)\.map\(node\)\.filter\(Boolean\), multi\.length > 1, t, ch\.n\.length\)/);
+  assert.match(src, /if \(a === 'pickall'\) \{ pickMany\(ch\.n\.map\(function \(o\) \{ return o\.s; \}\)\); return; \}/);
   assert.match(src, /if \(a === 'delpick'\) \{ removeMany\(picked\(\)\); return; \}/);
 });
 

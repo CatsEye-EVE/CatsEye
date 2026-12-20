@@ -13,7 +13,7 @@ function tx(id, at, more) { return Object.assign({ id, char: 7, at, type: 34, qt
 function read(at, rows, extra) {
   return Object.assign({ at, chars: [{ id: 7, name: 'Pilot', state: 'ok' }], tx: rows, fees: [], feeOk: {} }, extra);
 }
-function fresh() { L.use(L.memStore()); return L.ready(); }
+function fresh() { L.use(L.memStore(), () => T0); return L.ready(); }
 
 test('a second read adds only new rows, keeps old ones and sees the hole between reads', async () => {
   await fresh();
@@ -60,20 +60,63 @@ test('net worth days: this device wins a day it has, the other side fills charac
   const m = L.mergeNw([{ d: 10, c: { 1: [5, 1] } }], [{ d: 10, c: { 1: [9, 9], 2: [3, 0] } }, { d: 9, c: { 1: [4, 0] } }, { d: 0, c: {} }, null]);
   assert.deepEqual(m, [{ d: 9, c: { 1: [4, 0] } }, { d: 10, c: { 1: [5, 1], 2: [3, 0] } }]);
   await fresh();
-  const got = await L.adoptNw([{ d: 1, c: { 1: [1, 0] } }, { d: 2, c: { 1: [2, 0] } }]);
+  const got = await L.adoptNw([{ d: 20261217, c: { 1: [1, 0] } }, { d: 20261218, c: { 1: [2, 0] } }]);
   assert.equal(got.length, 2);
   assert.equal(L.nw().length, 2);
-  // years of days are kept, not 120
-  const long = Array.from({ length: 4000 }, (_, i) => ({ d: i + 1, c: { 1: [i, 0] } }));
+  // three years of days are kept, not 120: 4000 days up to T0 leave the last three years
+  const ymd = (ms) => { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const long = Array.from({ length: 4000 }, (_, i) => ({ d: ymd(T0 - (3999 - i) * DAY), c: { 1: [i, 0] } }));
   await L.putNw(long);
-  assert.equal(L.nw().length, L.NW_KEEP);
-  assert.equal(L.nw()[0].d, 4000 - L.NW_KEEP + 1);
+  assert.equal(L.KEEP_DAYS, 1096);
+  assert.equal(L.nw().length, L.KEEP_DAYS);
+  assert.equal(L.nw()[0].d, ymd(T0 - (L.KEEP_DAYS - 1) * DAY));
+  assert.equal(L.nw()[L.nw().length - 1].d, ymd(T0));
+  // with days missing, the date decides: nothing older than three years stays
+  await L.putNw(long.filter((_, i) => i % 2 === 0));
+  assert.ok(L.nw()[0].d >= ymd(T0 - L.KEEP_DAYS * DAY));
+});
+
+test('trades, fees and covered spans older than three years are dropped on the next read', async () => {
+  await fresh();
+  const old = T0 - 1200 * DAY, edge = T0 - 1000 * DAY;
+  await L.restore({ kind: L.KIND, v: 1, ledger: { chars: { 7: { tx: [tx(1, old), tx(2, edge)], fees: [{ id: 3, at: old, kind: 'tax', v: 1 }, { id: 4, at: edge, kind: 'tax', v: 2 }],
+    cover: [[old - L.SPAN, old], [edge - L.SPAN, edge]], fcover: [[old - L.SPAN, old]] } } } }, () => undefined);
+  const w = await L.mergeWallet(read(T0, [tx(5, T0 - DAY)], { fees: [{ id: 6, char: 7, at: T0 - DAY, kind: 'broker', v: 3 }], feeOk: { 7: 1 } }));
+  assert.deepEqual(w.tx.map((x) => x.id), [5, 2]);
+  assert.deepEqual(w.fees.map((x) => x.id).sort(), [4, 6]);
+  const from = T0 - L.KEEP_DAYS * DAY;
+  assert.ok(w.chars[7].cover.every((x) => x[0] >= from), JSON.stringify(w.chars[7].cover));
+  assert.ok(w.chars[7].fcover.every((x) => x[0] >= from));
+  assert.equal((await L.stats()).keepDays, 1096);
+  // pure helpers
+  assert.deepEqual(L.cutRows([{ at: from - 1 }, { at: from }], T0), [{ at: from }]);
+  assert.deepEqual(L.cutSpans([[from - 10, from - 5], [from - 10, from + 5]], T0), [[from, from + 5]]);
+});
+
+test('the browser is asked once a visit to keep the records, only once something is kept', async () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  let asked = 0;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { storage: { persisted: () => Promise.resolve(false), persist: () => { asked++; return Promise.resolve(true); } } } });
+  try {
+    await fresh();                         // memory only: nothing to protect
+    assert.equal(await L.protect(), null);
+    assert.equal(asked, 0);
+    const kept = Object.assign(L.memStore(), { kept: true });
+    L.use(kept, () => T0); await L.ready();
+    await L.mergeWallet(read(T0, [tx(1, T0 - DAY)]));
+    assert.equal(await L.protect(), true);
+    await L.protect();
+    assert.equal(asked, 1);
+    assert.equal((await L.stats()).safe, true);
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'navigator', had); else delete globalThis.navigator;
+  }
 });
 
 test('a backup restores on another device: rows, days and lists merge, settings fill only what is missing', async () => {
   await fresh();
   await L.mergeWallet(read(T0, [tx(1, T0 - DAY), tx(2, T0 - 2 * DAY)], { fees: [{ id: 5, char: 7, at: T0, kind: 'broker', v: 3 }], feeOk: { 7: 1 } }));
-  await L.putNw([{ d: 100, c: { 7: [10, 2] } }]);
+  await L.putNw([{ d: 20261218, c: { 7: [10, 2] } }]);
   const here = { mktWatch: [34, 35], mktFees: { tax: 3.6 }, routes: [{ a: 1 }] };
   const doc = await L.backup((k) => here[k], '4.5.0');
   assert.equal(doc.kind, L.KIND);
@@ -89,7 +132,7 @@ test('a backup restores on another device: rows, days and lists merge, settings 
   const there = { mktWatch: [35, 36], mktFees: { tax: 1 } };
   const io = function (k, v) { if (arguments.length > 1) there[k] = v; return there[k]; };
   const got = await L.restore(file, io);
-  assert.deepEqual(got, { tx: 1, fees: 1, days: 1, local: 2 });   // row 1, the broker fee, day 100, watch 34 and routes
+  assert.deepEqual(got, { tx: 1, fees: 1, days: 1, local: 2 });   // row 1, the broker fee, one day, watch 34 and routes
   assert.deepEqual(there.mktWatch, [35, 36, 34]);
   assert.deepEqual(there.mktFees, { tax: 1 });                     // this device's setting stays
   assert.deepEqual(there.routes, [{ a: 1 }]);
@@ -115,7 +158,7 @@ test('a wrong file is refused whole before anything changes', async () => {
   await assert.rejects(L.restore({ kind: 'x' }, () => undefined), /kind/);
   assert.equal((await L.stats()).tx, 0);
   // bad rows inside a good file are skipped, not stored
-  const got = await L.restore({ kind: L.KIND, v: 1, ledger: { chars: { 7: { tx: [{ id: -1, at: 1, type: 1 }, { id: 4, at: 5, type: 34 }], fees: [{ id: 1, at: 1, kind: 'gift' }] } } } }, () => undefined);
+  const got = await L.restore({ kind: L.KIND, v: 1, ledger: { chars: { 7: { tx: [{ id: -1, at: 1, type: 1 }, { id: 4, at: T0 - DAY, type: 34 }], fees: [{ id: 1, at: 1, kind: 'gift' }] } } } }, () => undefined);
   assert.equal(got.tx, 1);
   assert.equal(got.fees, 0);
 });
