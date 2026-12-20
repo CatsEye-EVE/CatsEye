@@ -752,4 +752,5 @@ Owner: Enso Mighty.
   - Fallbacks: with app/dscan-page.js missing, /d/#token went to /CatsEye/#ds=token and showed the scan. With a util.js lacking initDscan, /d/ went to /CatsEye/. A first-time visitor then gets the existing about.html welcome.
   - iPhone 13 (Korean): no sideways scroll. Screenshots at 1366 and on the phone looked right.
 - Not checked: the real site (needs both deploys), live ESI from the page, Electron.
+- Branch CI, tests run 50589929872 on bf31134: unit, desktop ubuntu and desktop windows all passed. The root repo change is 43b9007 on its branch (that repo has no CI; Pages serves its main).
 - Deploy order when released: merge the root repo's d/ to its main first (it falls back to the full app until the CatsEye release is live), then the CatsEye release. In the other order, links copied from the new full app would point to a /d/ page that does not exist yet. Both main merges need the owner's go-ahead.
