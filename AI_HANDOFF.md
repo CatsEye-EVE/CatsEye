@@ -794,3 +794,10 @@ Owner: Enso Mighty.
   - /d/ itself and a copy at another address (fork.example) show neither.
   - iPhone 13: the ↗ is 44×44 and there is no sideways scroll. Screenshots at 1366 and on the phone looked right.
 - Version 4.7.1 (patch), with 7-language notes. The shell is unchanged, so 4.6.x and 4.7.0 apps get it as a web pack.
+- Shipped: main fast-forwarded to 0618862 (from 40e0204: 997fae7, 0618862).
+  - Runs on 0618862 all succeeded: desktop 50595814101 (windows, mac, linux, site-notice, discord: "Discord announcement sent for v4.7.1", once), web 50595814134 and the site-notice rebuild 50596274406, tests 50595814162.
+  - Release v4.7.1, published 07:24:56 UTC, has 14 assets.
+  - Pages serves version.js 4.7.1, and patches.json starts with 4.7.1.
+  - Live check in Chromium with no page errors: on the real site (WC_VERSION 4.7.1), the card button and the menu ↗ point to /d/. The button opened the live D-scan page ("디스캔 · Cat's Eye") in a new tab.
+  - The real updater posing as a 4.7.0 Windows portable app (shell api 1) gets newer true, pack true, auto true, 7834746 bytes.
+- Note for the next release: run `git fetch --tags` before `node tools/check-release.js`. Without the fresh v4.7.0 tag it compared against v4.6.1 and refused 4.7.1.
