@@ -26,6 +26,7 @@ on:
       - 'app/opmbx.js'
       - 'app/oprisk.js'
       - 'app/opcombat.js'
+      - 'app/opinsight.js'
       - 'data/combat.js'
       - 'data/items*.js'
       - 'data/sysinfo.js'

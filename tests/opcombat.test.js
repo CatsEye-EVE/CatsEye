@@ -79,22 +79,24 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   const ships = { rows: { 587: 1, 19720: 1 }, group: (ty) => GROUP[ty] || 0, name: (ty) => ({ 587: '리프터', 19720: '레벨레이션' })[ty] || '', groupName: (g) => ({ 485: '드레드노트', 898: '블랙옵스' })[g] || '' };
   const kms = [km(1, '2026-12-10T10:00:00Z', 31000005, { character_id: 9, corporation_id: 9, ship_type_id: 587 }, [{ character_id: 1, corporation_id: 10, alliance_id: 100, ship_type_id: 19720 }])];
   const r = O.analyze('character', 1, { info: { name: 'Pilot', corporationID: 10, allianceID: 100 } }, kms, Date.parse('2026-12-21'), ships, 540);
-  const c = { t, lang: () => 'ko', nameLang: () => 'ko', num: String, esiPost: () => Promise.resolve([{ id: 10, name: 'Test Corp' }, { id: 100, name: 'Test Alliance' }]), esiGet: () => Promise.resolve({ ticker: 'TC' }), loadScript: () => Promise.resolve() };
+  const asked = [];
+  const c = { t, lang: () => 'ko', nameLang: () => 'ko', num: String, esiPost: (_, l) => (asked.push(l), Promise.resolve([{ id: 10, name: 'Test Corp' }, { id: 100, name: 'Test Alliance' }])), esiGet: () => Promise.resolve({ ticker: 'TC' }), loadScript: () => Promise.resolve() };
   await O.deepen(c, r, kms, {}, ships);
+  asked.forEach((l) => assert.strictEqual(new Set(l).size, l.length, 'no id twice in one name request (ESI refuses the whole list)'));
   Object.assign(r.names, { 587: '리프터', 19720: '레벨레이션' });   // the ship table is not loaded here
   assert.ok(r.duet && r.duet.cap.capital && r.duet.drop && r.duet.docs.length === 1);
   const html = O.render(r, Object.assign({ ago: () => '', sysLink: () => '' }, c));
   assert.ok(html.includes('[TEST] Test Alliance'), 'the group with its ticker');
   assert.ok(/캐피탈 \d+\/100/.test(html), 'the capital score out of 100');
-  assert.ok(html.includes('2026-12-20') && html.includes('2026-12-10'), 'dates carry the year');
+  assert.ok(html.includes('2026년 12월 20일') && html.includes('2026년 12월 10일') && !/\d{4}-\d\d-\d\d/.test(html), 'dates carry the year, the Korean way');
   assert.ok(html.includes('opi-s-cap') && html.includes('opi-s-group') && html.includes('opi-s-holes'));
   assert.ok(html.includes('opi-s-rel') && html.includes('[BLUE] Blue Friends') && html.includes('[RED] Red Enemy'), 'friends and enemies with tickers');
   assert.ok(!html.includes('/alliance/400/'), 'a group with 189 shared kills is not called an enemy');
   assert.ok(html.includes('레벨레이션 독트린') && html.includes('리프터 피팅:'), 'a doctrine is named after its common hull, its fit after the hull it is of');
   assert.ok(html.includes('거점 추정') && html.includes('킬메일 12건'), 'uses are killmails, with the estimated base');
   assert.ok(html.includes('그 전 4주: 적'), 'a change from the 4 weeks before is shown');
-  assert.ok(html.includes('교전 7회 · 1승 5패 1무 · ISK 효율 10% · 마지막 2026-12-18'), 'the fight record is seen from the pilot\'s group');
-  assert.ok(html.includes('가장 큰 교전 2026-11-02'), 'the biggest fight with its year');
+  assert.ok(html.includes('1승 1무 5패 (교전 7번) · ISK 효율 10%'), 'the fight record is seen from the pilot\'s group');
+  assert.ok(html.includes('<summary>상대별 가장 큰 교전</summary>') && html.includes('2026년 11월 2일'), 'the biggest fight with its year, folded');
   assert.ok(!/이빅션|먼저 잡|잘 들어감/.test(html), 'facts only');
   assert.ok(!/AI/.test(html), 'a trained model is called that');
 });
@@ -152,10 +154,15 @@ test('old losses give fits, not sorties, and a weak first guess is not shown as 
   await O.deepen(c, r, kms, {}, ships);
   assert.deepStrictEqual(j(r.duet.sortie.hulls.map((x) => [x.hull, x.sorties])), [[587, 12]], 'no sorties from losses of two years ago');
   assert.deepStrictEqual(j(r.duet.fits.fits.map((x) => x.hull)), [19720], 'their fits still count');
-  const html = O.render(r, c), next = html.slice(html.indexOf('opi-s-next'));
-  assert.ok(next.includes('하나로 꼽기 어려워요 (1순위가 맞을 확률 약 9%)'), 'a 9% guess is not named');
+  const html = O.render(r, c), next = html.slice(html.indexOf('opi-s-insight'), html.indexOf('opi-grid'));
+  assert.ok(next.includes('뚜렷하지 않음') && !next.includes('>9%<'), 'a 9% guess is not named');
   assert.ok(next.includes('더 포지'), 'a likely one is');
-  assert.ok(!html.includes('가장 최근 손실 그대로'), 'the latest fit is not repeated when it equals the usual one');
+  // the fit as the round window: a slot per module, named on hover or tap, nothing dashed when the loss is the usual fit
+  assert.deepStrictEqual(j(r.duet.fits.fits[0].latest.rack), { high: [2889], mid: [448], low: [], rig: [], sub: [], bay: [] });
+  const ring = html.slice(html.indexOf('opi-ring'), html.indexOf('opi-mod-name'));
+  assert.ok(/types\/19720\/render/.test(ring) && ring.split('data-opi-mod').length === 3 && !ring.includes(' odd"'));
+  r.duet.fits.fits[0].slots = [3, 1, 0, 0];
+  assert.strictEqual(O.render(r, c).split(' none" data-opi-mod').length - 1, 2, 'the empty high slots');
 });
 
 test('role from a lost fit and role shares over sorties', () => {

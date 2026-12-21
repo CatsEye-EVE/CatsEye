@@ -3953,6 +3953,12 @@
       esiGet: function (path) { return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE); },
       // an item's name in the client's language (abyssal modules are in no table here); this ESI call has no dated route
       typeName: function (id, l) { return window.WCNet.publicJson(ESI_INTEL + '/latest/universe/types/' + (+id) + '/?datasource=tranquility&language=' + l).then(function (x) { return x && x.name; }); },
+      // how many slots a hull has: [high, mid, low, rig] (ESI dogma attributes)
+      typeSlots: function (id) {
+        return window.WCNet.publicJson(ESI_INTEL + '/latest/universe/types/' + (+id) + '/?datasource=tranquility').then(function (x) {
+          return [14, 13, 12, 1137].map(function (a) { var v = ((x && x.dogma_attributes) || []).filter(function (y) { return y.attribute_id === a; })[0]; return v ? Math.round(v.value) : 0; });
+        });
+      },
       sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null,
       sysRegion: function (id) { var i = byId[id]; return i != null && regions[S[i].r] ? regions[S[i].r].id : 0; },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
@@ -6477,7 +6483,7 @@
         // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them
         var skip = function () { /* optional */ };
         var mbx = Promise.all([window.WCMbx || loadScript('app/opmbx.js').catch(skip), window.WCRisk || loadScript('app/oprisk.js').catch(skip),
-          window.WCCombat || loadScript('app/opcombat.js').catch(skip)]);
+          window.WCCombat || loadScript('app/opcombat.js').catch(skip), window.WCInsight || loadScript('app/opinsight.js').catch(skip)]);
         (window.WCOpIntel ? mbx : Promise.all([mbx, loadScript('app/opintel.js')])).then(function () { window.WCOpIntel.mount(el, opiCtx()); }, function () { /* the page works without it */ });
       },
       typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)

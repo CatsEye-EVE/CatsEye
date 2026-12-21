@@ -154,6 +154,19 @@
     });
     return o;
   }
+  /* a loss as the fitting window shows it: one module per slot in slot order, subsystems, drones and fighters with how many */
+  var SUB0 = 125, SUB1 = 132;
+  function rackOf(items, types) {
+    var o = { high: [], mid: [], low: [], rig: [], sub: [], bay: [] }, bay = {};
+    (items || []).slice().sort(function (a, b) { return a.flag - b.flag; }).forEach(function (it) {
+      var ty = it.item_type_id, s = it.flag >= SUB0 && it.flag <= SUB1 ? 'sub' : slotOf(it.flag);
+      if (!s || types.cat(ty) === 8) return;
+      if (s === 'drone' || s === 'fighter') bay[ty] = (bay[ty] || 0) + (it.quantity_destroyed || 0) + (it.quantity_dropped || 0);
+      else o[s].push(ty);
+    });
+    o.bay = Object.keys(bay).map(function (ty) { return [+ty, bay[ty]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    return o;
+  }
   function flagsOf(o, types) {
     var f = {};
     ['high', 'mid', 'low'].forEach(function (s) { Object.keys(o[s]).forEach(function (ty) {
@@ -177,7 +190,7 @@
       var vg = types.group(v.ship_type_id);
       if (v.character_id !== charId || !v.items || vg === 29 || vg === 31 || vg === 237) return;   /* not pods, shuttles or rookie ships */
       var o = slots(v.items, types); n++;
-      (by[v.ship_type_id] = by[v.ship_type_id] || []).push({ id: k.killmail_id, t: Date.parse(k.killmail_time || 0) || 0, o: o });
+      (by[v.ship_type_id] = by[v.ship_type_id] || []).push({ id: k.killmail_id, t: Date.parse(k.killmail_time || 0) || 0, o: o, items: v.items });
       flagsOf(o, types).forEach(function (f) { flagN[f] = (flagN[f] || 0) + 1; });
     });
     var rank = {}; Object.keys(by).forEach(function (t) { rank[t] = by[t].reduce(function (x, y) { return x + (now ? Math.exp(-Math.max(0, now - y.t / 1000) / (90 * 86400)) : 1); }, 0); });
@@ -189,7 +202,7 @@
       /* the latest loss of the hull as is: closer to the next one than the usual fit (77-79% vs 75-78% module overlap) */
       var last = list.slice().sort(function (a, b) { return b.t - a.t; })[0], lm = [];
       ['high', 'mid', 'low', 'rig'].forEach(function (s) { Object.keys(last.o[s]).forEach(function (ty) { lm.push([s, +ty]); }); });
-      return { hull: +t, losses: list.length, modules: mods, tank: tank, latest: { id: last.id, modules: lm },
+      return { hull: +t, losses: list.length, modules: mods, tank: tank, latest: { id: last.id, modules: lm, rack: rackOf(last.items, types) },
         confidence: list.length >= 10 ? 'high' : list.length >= 4 ? 'medium' : 'low', kills: list.slice(-3).map(function (x) { return x.id; }) };
     });
     fits = fits.filter(function (f) { return f.modules.length || f.latest.modules.length; });
