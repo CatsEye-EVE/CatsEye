@@ -298,26 +298,48 @@
   // a 429: wait as told, else SLOW doubled per 429 in a row; read slower for EASY_MS afterwards.
   // Requests still in flight when the first 429 arrives count as the same one.
   function busy(after) {
-    if (st.err === 'busy' && st.until > now()) return;
+    if (st.err === 'busy' && st.until > now()) {
+      if (after && now() + after > st.until) halt(after, 'busy');
+      return;
+    }
     busyN++;
     easySlow = now() < easyUntil ? Math.min(EASY_SLOW_MAX, easySlow * 2) : 3;
     easyUntil = now() + EASY_MS;
     halt(spread(after || Math.min(SLOW_MAX, SLOW * Math.pow(2, busyN - 1))), 'busy');
   }
-  // the page's fetch with a time limit (app/net.js) when it is loaded, so a stalled request cannot hold the feed
-  function netFetch(u, x) { var N = typeof window !== 'undefined' && window.WCNet; return N ? N.fetch(u, x) : fetch(u, x); }
-  function get(seq) {
-    return (o.fetch || netFetch)(BASE + seq + '.json').then(function (r) {
-      if (r.status === 404) return { miss: true };
-      if (r.status === 403) return { status: 403 };
-      if (r.status === 429) return { status: 429, after: retryAfter(r) };
-      if (!r.ok) return { status: r.status };
-      return r.json().then(function (d) {
-        if (!d || +d.sequence_id !== seq || !(d.killmail_id > 0) || !(d.uploaded_at > 0) ||
-            !d.esi || !isFinite(Date.parse(d.esi.killmail_time))) return { status: 502 };
-        return { d: d };
-      });
+  // Keep the timeout running while JSON is being read. A stalled body used to
+  // hold booting or a forward slot indefinitely, even after the tab reopened.
+  function readFile(name) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer;
+    var deadline = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        reject(new Error('feed timeout'));
+        if (ctl) ctl.abort();
+      }, 20000);
     });
+    var read = Promise.resolve().then(function () {
+      return (o.fetch || fetch)(BASE + name + '.json', ctl ? { signal: ctl.signal } : {});
+    }).then(function (r) {
+      if (!r.ok) return { status: r.status || 502, after: retryAfter(r) };
+      return r.json().then(function (d) { return { d: d }; });
+    });
+    return Promise.race([read, deadline]).finally(function () { clearTimeout(timer); });
+  }
+  function get(seq) {
+    return readFile(seq).then(function (res) {
+      if (res.status === 404) return { miss: true };
+      if (res.status) return res;
+      var d = res.d, e = d && d.esi;
+      if (!e || +d.sequence_id !== seq || !(d.killmail_id > 0) || !(d.uploaded_at > 0) ||
+          !isFinite(Date.parse(e.killmail_time)) || (e.attackers != null &&
+          (!Array.isArray(e.attackers) || e.attackers.some(function (a) { return !a || typeof a !== 'object'; })))) return { status: 502 };
+      return res;
+    });
+  }
+  function handleError(res) {
+    if (res.status === 403) halt(BLOCKED, 'blocked');
+    else if (res.status === 429 || (res.status === 503 && res.after)) busy(res.after);
+    else fail();
   }
   // no requests until now + ms, then start again from the newest (boot)
   function halt(ms, err) {
@@ -366,9 +388,7 @@
     var current = st;
     get(job.seq).then(function (res) {
       if (!leader || current !== st) return;
-      if (res.status === 403) return halt(BLOCKED, 'blocked');
-      if (res.status === 429) return busy(res.after);
-      if (res.status) return fail();
+      if (res.status) return handleError(res);
       st.at = now();
       if (!(st.until > st.at)) { st.err = ''; st.until = 0; fails = 0; busyN = 0; }
       if (job.up) {
@@ -390,7 +410,7 @@
       var hit = take(job.seq, res.d);
       if (job.g.until && (+res.d.uploaded_at || 0) * 1000 < job.g.until) job.g.next = job.g.lo - 1;   // far enough back
       if (hit) changed(); else store();
-    }, function () { if (leader && current === st) fail(); }).then(function () {
+    }).catch(function () { if (leader && current === st) fail(); }).finally(function () {
       inflight--;
       if (job.up) fwdBusy = false;
       pump();
@@ -405,15 +425,11 @@
     if (wait > 0) { bootTimer = setTimeout(boot, Math.min(wait + 50, 2147483647)); return; }
     var snapshot = st;
     booting = true;
-    (o.fetch || netFetch)(BASE + 'sequence.json').then(function (r) {
-      if (!leader || snapshot !== st) return null;
-      if (r.status === 403) { halt(BLOCKED, 'blocked'); return null; }
-      if (r.status === 429) { busy(retryAfter(r)); return null; }
-      return r.ok ? r.json() : null;
-    }).then(function (j) {
+    readFile('sequence').then(function (res) {
       if (!leader || snapshot !== st) return;
-      var top = j && +j.sequence;
-      if (!top) { fail(); return; }
+      if (res.status) return handleError(res);
+      var top = res.d && +res.d.sequence;
+      if (!Number.isSafeInteger(top) || top < 1) { fail(); return; }
       var t = now();
       var recent = st.done.length && t - st.at < KEEP_MS && top - st.done[0][1] <= BACK_MAX;
       if (!recent) {
@@ -423,7 +439,7 @@
       fwd = head + 1; fwdAt = st.headRetry || 0; backCount = 0; misses = 0;
       gaps = gapsBelow(st.done, top, t - FILL_MS);
       st.until = 0;   // err and fails clear on the first file read
-    }, function () { if (leader && snapshot === st) fail(); }).then(function () {
+    }).catch(function () { if (leader && snapshot === st) fail(); }).finally(function () {
       booting = false;
       if (leader && snapshot !== st && !fwd) { boot(); return; }
       pump();

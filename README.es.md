@@ -11,6 +11,7 @@
 
 - Elige un perfil de transporte, PvP, capitales, agujeros de gusano, industria o comercio. Limita el mapa a 30 o 15 FPS sin ralentizar las alertas. La calculadora de PI se inicia al abrirla y permite reintentar la carga si falla. El mercado y el análisis de registros de combate se cargan al usarlos. Los avisos de órdenes siguen activos con el mercado cerrado.
 - La ruta muestra cuándo participó un dictor o HIC. No se confirma el despliegue de burbujas. Si faltan precios o datos del equipamiento se suspende la valoración de gankeo. Si falla EVE-Scout, se muestra la última actualización. Las conexiones caducadas se excluyen de las rutas.
+- El mapa indica qué capas de ESI no se actualizaron. Si la recepción del registro de bajas se bloquea, se reintenta tras una pausa.
 - Los pilotos nuevos no solicitan permisos adicionales de otros pilotos. Puedes cerrar todas las sesiones locales y borrar el webhook de Discord.
 - Inicia sesión solo con tu identidad o elige ubicación y conexión, nave, habilidades, fatiga y destinos. Las bajas y órdenes se autorizan por separado. Se corrigió el bucle de reintentos al consultar órdenes. Las órdenes y el historial de precios se actualizan en la siguiente consulta tras caducar la caché del proveedor.
 - Cadena: una firma de agujero de gusano se marca «Cerrada» 48 horas después de verla por primera vez, y las de una conexión cuando esta se cierra; siguen en la lista. Las firmas de más de 24 horas aparecen atenuadas y se pueden borrar de una vez.

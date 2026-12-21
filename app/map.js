@@ -6305,7 +6305,7 @@
       sum = t('mode.bm');
       h = qTip(t('bmLegend'));
     } else {
-      var act = actInfo(), note = crabOn() ? t('crab.note', (L.kills || [])[2] || '-', (L.kills || [])[1] || '-') : state.mode === 'h' ? t('hourNote', when(L.hAt || L.generated)) : t('killNote');
+      var act = actInfo(), note = crabOn() ? t('crab.note', (L.kills || [])[2] || '-', (L.kills || [])[1] || '-') : state.mode === 'h' ? t('hourNote', when(hourStamp()) || '—') : t('killNote');
       sum = actTitle();
       var top = S.filter(function (x) { return act.v(x) > 0; }).sort(function (a, b) { return act.v(b) - act.v(a); }).slice(0, 8);
       h = scaleHtml(act) + qTip(note) +
@@ -6362,6 +6362,7 @@
       (c.members.length > held.length ? '<div class="note">' + esc(t('coalNoSov', c.members.length - held.length)) + '</div>' : '') +
       '<button type="button" class="link" data-coal="' + k + '">' + esc(t('coalShow')) + '</button></div></details>';
   }
+  function hourStamp() { return state.hour === 'jump' && L.jumpAt != null ? L.jumpAt : L.hAt; }
   function actTitle() { return crabOn() ? t('crab.title') : state.mode === 'h' ? t('hourTitle', t('hour.' + state.hour)) : t('killTitle', state.mode === 'k7' ? t('d7') : t('d90')); }
   // Colour bar with real values at its ends and middle, and circle sizes for four steps of the same scale.
   function scaleHtml(act) {
@@ -6378,7 +6379,7 @@
     box.classList.toggle('folded', !!state.legendFold);
     box.setAttribute('aria-expanded', String(!state.legendFold));
     box.innerHTML = '<div class="ml-title">' + esc(actTitle()) + '</div>' + scaleHtml(act) +
-      '<div class="ml-note">' + esc(t('sizeNote')) + (crabOn() ? ' · ' + esc(t('crab.ml')) : state.mode === 'h' && L.hAt ? ' · ' + esc(t('ml.hourAt', when(L.hAt), hm(Date.parse(L.hAt) + 3600000))) : '') + '</div>';
+      '<div class="ml-note">' + esc(t('sizeNote')) + (crabOn() ? ' · ' + esc(t('crab.ml')) : state.mode === 'h' && hourStamp() ? ' · ' + esc(t('ml.hourAt', when(hourStamp()), hm(Date.parse(hourStamp()) + 3600000))) : '') + '</div>';
     box.hidden = false;
   }
 
@@ -7913,9 +7914,16 @@
   // ---------- refresh ----------
   var busy = false, rfMsg = null;   // [key, args...], translated on render
   function canRefresh() { return isDesktop || (!onClaude && !!window.WCLive && !!window.fetch); }
+  function partialSources() {
+    var keys = { sov: 'mode.sov', camp: 'layer.camp', fw: 'mode.fw', kills: 'fr.kills', jumps: 'hour.jump', names: 'fr.names' };
+    return L && Array.isArray(L.partial) ? L.partial.filter(function (k) {
+      return Object.prototype.hasOwnProperty.call(keys, k);
+    }).map(function (k) { return t(keys[k]); }).join(', ') : '';
+  }
   function showRefreshState() {
     $('refreshBox').hidden = !canRefresh();
-    $('refreshStatus').textContent = rfMsg ? t.apply(null, rfMsg) : '';
+    var missing = partialSources();
+    $('refreshStatus').textContent = rfMsg ? t.apply(null, rfMsg) : missing ? t('rf.partial', missing) : '';
     $('refreshStatus').title = $('refreshStatus').textContent;   // cut short with … in a narrow bar
     renderFresh();
   }
@@ -7927,7 +7935,12 @@
     el.hidden = false;
     el.className = 'fresh ' + (m < 15 ? 'live' : m < 180 ? 'recent' : 'old');
     el.textContent = m < 15 ? t('fresh.live') : m < 60 ? t('ago.m', m) : h < 48 ? t('ago.h', h) : t('ago.d', Math.floor(h / 24));
-    el.title = t('fr.title');
+    var missing = partialSources();
+    if (missing) {
+      el.className = 'fresh recent';
+      el.textContent = t('fr.partial');
+    }
+    el.title = missing ? t('rf.partial', missing) : t('fr.title');
     renderBrandSub();
     if (!$('freshPop').hidden) renderFreshPop();
   }
@@ -7973,7 +7986,11 @@
     }
     h += '<dl>';
     var net = canRefresh();
-    if (!isNaN(hAt)) h += row('fr.hour', t('fr.hourVal', hm(hAt), hm(hAt + 3600000)), net && 'fr.hourHow');
+    var missing = partialSources(), jumpAt = L && L.jumpAt != null ? L.jumpAt : L && L.hAt;
+    if (missing) h += row('fr.partial', t('rf.partial', missing));
+    if (missing || (L && jumpAt !== L.hAt)) {
+      h += row('fr.kills', when(L.hAt) || '—') + row('hour.jump', when(jumpAt) || '—', net && 'fr.hourHow');
+    } else if (!isNaN(hAt)) h += row('fr.hour', t('fr.hourVal', hm(hAt), hm(hAt + 3600000)), net && 'fr.hourHow');
     if (!isNaN(whAt)) h += row('fr.wh', t('fr.whVal', hm(whAt)), net && 'fr.whHow');
     if (net) h += row('fr.feed', !state.layers.gatecamp ? t('fr.feedOff') :
       f.err ? feedErr(f, hm) + (f.at ? ' · ' + t('fr.feedVal', hm(f.at, true), feedCover()) : '') :
