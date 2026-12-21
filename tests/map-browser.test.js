@@ -207,8 +207,10 @@ function fixture() {
       sessionStorage.setItem('wcmap:sso', JSON.stringify({cur:12000001,chars:[
         {id:12000001,name:'First',scp:locScopes},{id:12000002,name:'Second',scp:locScopes}
       ]}));
+      const pilotReads=[];
       let release;
       WCSSO.esi=async (path,opts)=>{
+        pilotReads.push(path);
         const first=opts.char===12000001;
         if (path.endsWith('/online/')) return {body:{online:first},expires:Date.now()+60000};
         if (first && path.endsWith('/location/')) return new Promise(done=>{release=done;});
@@ -222,8 +224,10 @@ function fixture() {
       await new Promise(resolve=>setTimeout(resolve,10));
       check(status.textContent.includes(lang==='ko'?'일시 중지':'paused') && q('#meFromBtn').hidden,'offline pilot inherited old location');
       WCSSO.esi=originalRead;
-      WCSSO.logout(12000001);
-      WCSSO.logout(12000002);
+      check(pilotReads.join(',')==='/characters/12000001/online/,/characters/12000001/location/,/characters/12000002/online/',
+        'unexpected pilot read '+pilotReads.join(','));
+      // Removing just the first login would ask the still-active second pilot to refresh.
+      WCSSO.logoutAll();
       check(status.textContent===originText,'missing route fallback after logout');
       near.click();
       check(status.hidden && !status.textContent,'stale reference after disabling nearby alerts');
@@ -241,7 +245,7 @@ function fixture() {
       check(!sessionStorage.getItem('wcmap:sso') && !sessionStorage.getItem('wcmap:ssoRoom'),'idle tab retained credentials');
       check(localStorage.getItem('wcmap:noCount')==='true','idle cleanup erased other settings');
       check(q('#measureNums').textContent.includes('34'),'route after idle sign-out');
-      check(!window.reads.length,'unexpected personal data request');
+      check(!window.reads.length,'unexpected personal data request '+window.reads.join(','));
       check(!errors.length,errors.join(', '));
       finish('PASS ' + lang + ' ' + innerWidth);
     } catch (e) { finish('FAIL ' + e.message + ' ' + errors.join(', ')); }
