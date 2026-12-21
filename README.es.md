@@ -9,7 +9,7 @@
 <!-- release:start -->
 **[5.0.0 · Perfiles de mapa y avisos de riesgo más claros](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- Elige un perfil de transporte, PvP, capitales, agujeros de gusano, industria o comercio. Limita el mapa a 30 o 15 FPS sin ralentizar las alertas. La calculadora de PI se inicia al abrirla y permite reintentar la carga si falla.
+- Elige un perfil de transporte, PvP, capitales, agujeros de gusano, industria o comercio. Limita el mapa a 30 o 15 FPS sin ralentizar las alertas. La calculadora de PI se inicia al abrirla y permite reintentar la carga si falla. El mercado y el análisis de registros de combate se cargan al usarlos. Los avisos de órdenes siguen activos con el mercado cerrado.
 - La ruta muestra cuándo participó un dictor o HIC. No se confirma el despliegue de burbujas. Si faltan precios o datos del equipamiento se suspende la valoración de gankeo.
 - Los pilotos nuevos no solicitan permisos adicionales de otros pilotos. Puedes cerrar todas las sesiones locales y borrar el webhook de Discord.
 - Inicia sesión solo con tu identidad o elige ubicación y conexión, nave, habilidades, fatiga y destinos. Las bajas y órdenes se autorizan por separado. Se corrigió el bucle de reintentos al consultar órdenes.

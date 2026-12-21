@@ -108,6 +108,34 @@ function fixture() {
       q('#utab-pi').click();
       check(document.querySelectorAll('head script[src*="app/pi.js"]').length===2,'one PI retry and no duplicate loads');
       check(!errors.length,errors.join(', '));
+      check(!window.WCMktView && !window.WCPvp && !window.WCPvpView,'unexpected initial feature load');
+      location.hash = '#rp=30000142-1700000000-1700000300';
+      await until('#pvpOut .pvp-shared');
+      check(!window.WCPvp && !window.WCPvpView,'report link started the log reader');
+      q('#pvpOut [data-rp-unshare]').click();
+      const drop = new DataTransfer();
+      drop.items.add(new File(['Listener: Test Pilot'], 'sample.txt', {type:'text/plain'}));
+      q('#pvpFile').files = drop.files;
+      q('#pvpFile').dispatchEvent(new Event('change'));
+      await until('#pvpOut [role=alert] button');
+      q('#pvpOut [role=alert] button').click();
+      await until('#pvpOut .pvp-head');
+      check(document.querySelectorAll('head script[src*="app/pvpview.js"]').length===1,'duplicate fight UI');
+      q('[data-view="mkt"]').click();
+      q('[data-view="mkt"]').click();
+      await until('#mkt [role=alert] button');
+      q('#mkt [role=alert] button').click();
+      q('[data-view="map"]').click();
+      for (let i=0;i<80 && !window.WCMktView;i++) await new Promise(resolve=>setTimeout(resolve,20));
+      check(window.WCMktView && !q('#mmain'), 'market opened after leaving');
+      check(q('#mkt').hidden,'late response changed view');
+      q('#asGo').click();
+      await until('#mmain [role=alert] + button');
+      check(WCMktView.pageKey()==='b:assets','pending asset shortcut');
+      q('#mmain [role=alert] + button').click();
+      await until('#mnav button');
+      check(WCMktView.pageKey()==='b:assets','asset shortcut after retry');
+      check(!errors.length,errors.join(', '));
       finish('PASS ' + lang + ' ' + innerWidth);
     } catch (e) { finish('FAIL ' + e.message + ' ' + errors.join(', ')); }
   }, 150));
@@ -117,7 +145,7 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
   skip: !chrome && !process.env.GITHUB_ACTIONS ? 'needs Chrome on the Linux runner' : false, timeout: 90000
 }, async t => {
   assert.ok(chrome,'Chrome not installed');
-  let piRequests = 0;
+  let piRequests, marketRequests, logRequests, itemRequests;
   const server = http.createServer((req,res) => {
     const file = new URL(req.url,'http://localhost').pathname.slice(1);
     function send(type,data) { res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'}); res.end(data); }
@@ -131,7 +159,10 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
       WCSSO.login = async (...args) => { window.asked = args; };
       WCSSO.esi = async path => { window.reads.push(path); throw Error('unexpected ESI read'); };
     `);
-    if (file === 'app/pi.js' && ++piRequests === 1) { res.writeHead(503,{'Cache-Control':'no-store'}); return res.end(); }
+    if ((file === 'app/pi.js' && ++piRequests === 1) ||
+        (file === 'app/mktview.js' && ++marketRequests === 1) ||
+        (file === 'data/items.js' && ++itemRequests === 1) ||
+        (file === 'app/pvplog.js' && ++logRequests === 1)) { res.writeHead(503,{'Cache-Control':'no-store'}); return res.end(); }
     if (file === 'fixture.js') return send('application/javascript','(' + fixture.toString() + ')()');
     if (file === 'map.html') return send('text/html; charset=utf-8',read('map.html')
       .replace('<script src="app/sso.js"></script>', '$&<script src="mock-login.js"></script>')
@@ -144,7 +175,7 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   t.after(()=>server.close());
   for (const [width,height,lang] of [[1440,900,'ko'],[390,844,'en']]) {
-    piRequests = 0;
+    piRequests = marketRequests = logRequests = itemRequests = 0;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(),'catseye-browser-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
     const {stdout} = await exec(chrome, ['--headless','--disable-background-networking','--no-first-run',
@@ -152,7 +183,7 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
       'http://127.0.0.1:'+server.address().port+'/'+lang], {timeout:35000,maxBuffer:4000000});
     const result = stdout.match(/MAP_RESULT ([^<]+)/);
     assert.ok(result,'missing test result '+stdout.slice(-260));
-    assert.equal(piRequests,2,result[1]);
+    assert.deepEqual([piRequests,marketRequests,logRequests,itemRequests],[2,2,2,2],result[1]);
     assert.match(result[1], new RegExp('^PASS '+lang+' '+width+'$'));
   }
 });

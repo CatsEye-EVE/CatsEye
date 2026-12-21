@@ -4092,12 +4092,22 @@
     var i = sysByName[String(name).toLowerCase()];
     return i == null ? -1 : i;
   }
+  var pvpHooked = false;
   function pvpRead(files) {
     files = Array.prototype.slice.call(files || []).filter(function (f) { return /\.txt$/i.test(f.name) || !f.type || f.type === 'text/plain'; });
-    if (!files.length || !window.WCPvp) return;
+    if (!files.length || pvp.busy) return;
     pvp.busy = true; renderPvp();
+    Promise.all([featureScript('pvpLogSource', 'WCPvp'), featureScript('pvpViewSource', 'WCPvpView')]).then(function () {
+      if (!pvpHooked) { window.WCPvpView.hook(document, pvpApi); pvpHooked = true; }
+      return parsePvpFiles(files);
+    }).catch(function () {
+      pvp.busy = false; renderPvp();
+      featureRetry($('pvpOut'), 'util.pvp', function () { pvpRead(files); });
+    });
+  }
+  function parsePvpFiles(files) {
     var skipped = [];
-    Promise.all(files.map(function (f) {
+    return Promise.all(files.map(function (f) {
       if (f.size > PVP_MAX) { skipped.push(f.name); return null; }
       return f.arrayBuffer().then(function (buf) { return window.WCPvp.parse(window.WCPvp.decode(buf), f.name); }, function () { skipped.push(f.name); return null; });
     })).then(function (logs) {
@@ -4947,7 +4957,7 @@
   }
   function initPvp() {
     var card = $('pvpCard');
-    if (!window.WCPvp || !window.WCPvpView || !window.TextDecoder || !window.Promise) { card.hidden = true; return; }
+    if (!$('pvpLogSource') || !$('pvpViewSource') || !window.TextDecoder || !window.Promise) { card.hidden = true; return; }
     var input = $('pvpFile'), drop = $('pvpDrop');
     // the whole box opens the file picker, not just the button
     drop.addEventListener('click', function (e) { if (e.target !== input && !pvp.busy) input.click(); });
@@ -4986,7 +4996,6 @@
       var row = $('pvpOut').querySelector('[data-pvp="' + k + '"]');
       if (row && pvp.open === k) row.scrollIntoView({ block: 'nearest' });
     });
-    if (window.WCPvpView) window.WCPvpView.hook(document, pvpApi);
     if (window.ResizeObserver) {
       var lastW = 0, rt = 0;
       new ResizeObserver(function () {
@@ -5613,6 +5622,27 @@
       el.src = v ? src + '?v=' + v : src; el.onload = function () { ok(); }; el.onerror = function () { no(new Error(src)); };
       document.head.appendChild(el);
     });
+  }
+  // Pages tags scripts inside these templates. Share in-flight loads, including
+  // when just one member of a pair needs a retry.
+  var featureLoads = {};
+  function featureScript(id, name) {
+    if (featureLoads[id]) return featureLoads[id];
+    if (window[name]) return Promise.resolve(window[name]);
+    var src = $(id).content.querySelector('script').getAttribute('src');
+    featureLoads[id] = loadScript(src).then(function () {
+      if (!window[name]) throw new Error(src);
+      return window[name];
+    }).catch(function (e) { delete featureLoads[id]; throw e; });
+    return featureLoads[id];
+  }
+  function featureRetry(box, label, retry) {
+    var message = document.createElement('p'), button = document.createElement('button');
+    message.className = 'note'; message.setAttribute('role', 'alert');
+    message.appendChild(document.createTextNode(t('mkt.fail', t(label)) + ' '));
+    button.type = 'button'; button.className = 'mbtn'; button.textContent = t('room.retry');
+    button.addEventListener('click', retry);
+    message.appendChild(button); box.appendChild(message);
   }
   function loadSysInfo() {
     if (sysInfo) return Promise.resolve(sysInfo);
@@ -6391,7 +6421,7 @@
     nameLang = LANGS.indexOf(l) >= 0 ? l : '';
     save('nameLang', nameLang);
     renderAll(); draw();
-    if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
+    if (marketView) marketView.setLang();
     if (utilOn) window.WCUtil.setLang();
     if (chainOn) window.WCChain.setLang();
   }
@@ -6421,7 +6451,7 @@
     applyStaticText();
     renderAll();
     renderVersion();
-    if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
+    if (marketView) marketView.setLang();
     if (utilOn) window.WCUtil.setLang();
     if (chainOn) window.WCChain.setLang();
     if (adminOn && window.WCAdmin) window.WCAdmin.setLang();
@@ -6462,8 +6492,8 @@
     window.WCAssets.load(force).then(function (sum) {
       if (!state.layers.assets) return;
       // nobody has given the asset scope yet: the Market tab's asset page asks for it
-      if (sum && sum.chars.length && sum.chars.every(function (c) { return c.state !== 'ok'; }) && window.WCMktView && !$('views').hidden && !force) {
-        setView('mkt'); window.WCMktView.goPage('b:assets');
+      if (sum && sum.chars.length && sum.chars.every(function (c) { return c.state !== 'ok'; }) && !$('views').hidden && !force) {
+        setView('mkt', { page: 'b:assets' });
       }
       asTake(sum);
     }, function () { /* keep what is drawn */ });
@@ -6476,8 +6506,8 @@
   }
   // header shortcut: straight to the asset page of the market tab (before login that page explains it)
   function goAssets() {
-    if (!window.WCMktView || $('views').hidden) return;
-    setView('mkt'); window.WCMktView.openAssets(0);
+    if ($('views').hidden) return;
+    setView('mkt', { page: 'b:assets', sys: 0 });
     asAskLogin();
   }
   function initAssets() {
@@ -6563,8 +6593,55 @@
     });
     chainChanged();
   }
+  var marketApi, marketView, marketLoading, marketTarget, orderRetry;
+  function loadMarket() {
+    if (!marketLoading) marketLoading = featureScript('mktSource', 'WCMktView').then(function (view) {
+      view.init(marketApi);
+      marketView = view;
+      clearTimeout(orderRetry);
+      return view;
+    }).catch(function (e) { marketLoading = null; throw e; });
+    return marketLoading;
+  }
+  // Order monitoring also runs for manual entries without a login.
+  function watchOrders() {
+    if (marketView || !marketApi) return;
+    var a = sso(), c = a && a.current(), manual = load('mktMine', []);
+    if (!(Array.isArray(manual) && manual.length) &&
+        !(c && !c.bad && a.has('esi-markets.read_character_orders.v1', c.id))) return;
+    loadMarket().catch(function () {
+      clearTimeout(orderRetry);
+      orderRetry = setTimeout(watchOrders, 60000);
+    });
+  }
+  function marketPage() {
+    if (marketTarget) return marketTarget.page;
+    if (marketView) return marketView.pageKey();
+    var saved = load('mkt', {}), p = saved && saved.page;
+    return p && p.type != null ? 'i:' + p.type : 'b:' + (p && p.board || 'heat');
+  }
+  function showMarket(target) {
+    marketTarget = target || { page: marketPage() };
+    var request = marketTarget, box = $('mkt');
+    function show(view) {
+      if (curView !== 'mkt' || marketTarget !== request) return;
+      marketTarget = null;
+      view.show();
+      if (request.sys != null) view.openAssets(request.sys);
+      else view.goPage(request.page);
+      placePromo();
+    }
+    if (marketView) { show(marketView); return; }
+    box.textContent = t('mkt.loading');
+    loadMarket().then(show, function () {
+      if (curView !== 'mkt' || marketTarget !== request) return;
+      box.textContent = '';
+      featureRetry(box, 'view.mkt', function () { showMarket(request); });
+      placePromo();
+    });
+  }
   function initViews() {
-    var ok = !onClaude && !!window.WCMktView && !!window.WCMkt && !!window.fetch;
+    var ok = !onClaude && !!$('mktSource') && !!window.WCMkt && !!window.fetch;
     $('views').hidden = !ok;
     if (!ok) return;
     initUtil();
@@ -6575,7 +6652,7 @@
       var p = btn.dataset.toolPage, card = $(p + 'Card');
       btn.hidden = !utilOn || (p === 'wh' ? !window.WCWhRef : !!(card && card.hidden));
     });
-    window.WCMktView.init({
+    marketApi = {
       openAssetMap: function (id) {
         setView('map');
         if (!state.layers.assets) setLayer('assets', true);
@@ -6590,7 +6667,9 @@
       sysRegion: function (id) { var i = byId[id]; return i != null ? nm(regions[S[i].r]) : ''; },
       heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso, stations: stations,
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
-    });
+    };
+    if (window.WCSSO) window.WCSSO.on(watchOrders);
+    watchOrders();
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
     setView(load('view', 'map'));
   }
@@ -6602,7 +6681,7 @@
     var p = promoEl || (promoEl = $('promo')), host = curView !== 'map' && tabMode() ? $(curView) : $('app');
     if (p && host && p.parentNode !== host) host.appendChild(p);
   }
-  function setView(v) {
+  function setView(v, target) {
     curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : v === 'chain' && chainOn ? 'chain' : 'map';
     save('view', curView);
     $('app').classList.toggle('v-page', curView !== 'map');
@@ -6615,8 +6694,8 @@
     $('chain').hidden = curView !== 'chain';
     pageMode();
     barSoon();   // the bar holds other controls on each view; a view change neither resizes nor mutates the bar
-    if (curView === 'mkt') window.WCMktView.show();
-    else if (window.WCMktView) window.WCMktView.hide();
+    if (curView === 'mkt') showMarket(target);
+    else { marketTarget = null; if (marketView) marketView.hide(); }
     if (curView === 'util') window.WCUtil.show();
     if (curView === 'chain') window.WCChain.show();
     else if (chainOn) window.WCChain.hide();
@@ -6642,8 +6721,7 @@
     return '';
   }
   function navSnap() {
-    var mv = window.WCMktView;
-    return { v: curView, pg: curView === 'util' && utilOn ? window.WCUtil.pageKey() : mv && mv.pageKey ? mv.pageKey() : '', sel: state.sel >= 0 ? S[state.sel].id : 0,
+    return { v: curView, pg: curView === 'util' && utilOn ? window.WCUtil.pageKey() : marketPage(), sel: state.sel >= 0 ? S[state.sel].id : 0,
       sh: phoneSheet() && !$('side').classList.contains('collapsed') ? 1 : 0, ov: openOverlay() };
   }
   function sameSnap(a, b) { return !!a && !!b && a.v === b.v && a.pg === b.pg && a.sel === b.sel && a.sh === b.sh && a.ov === b.ov; }
@@ -6687,8 +6765,11 @@
     try {
       var ov = openOverlay();
       if (ov && ov !== s.ov) closeOverlay(ov);
-      if (s.v !== curView) setView(s.v);
-      if (curView === 'mkt' && window.WCMktView && window.WCMktView.goPage) window.WCMktView.goPage(s.pg);
+      if (s.v !== curView) setView(s.v, { page: s.pg });
+      else if (curView === 'mkt') {
+        if (marketView) marketView.goPage(s.pg);
+        else showMarket({ page: s.pg });
+      }
       if (curView === 'util' && utilOn && s.pg !== window.WCUtil.pageKey()) window.WCUtil.go(s.pg);
       var i = s.sel && byId[s.sel] != null ? byId[s.sel] : -1;
       if (i !== state.sel) select(i);
@@ -7583,7 +7664,7 @@
     window.WCTheme.on(function () {
       applyPalette(); fontName = null;
       renderAll(); draw();
-      if (window.WCMktView && curView === 'mkt') window.WCMktView.setTheme();
+      if (marketView && curView === 'mkt') marketView.setTheme();
       renderLookPop();
     });
     renderLookPop();
@@ -7628,9 +7709,11 @@
     if (!window.WC_HASH || !('serviceWorker' in navigator) || !(location.protocol === 'https:' || (location.protocol === 'http:' && local))) return;
     navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
       var urls = [].slice.call(document.querySelectorAll('script[src*="?v="], link[href*="?v="], img[src*="?v="]')).map(function (el) { return el.src || el.href; });
-      // Warm the tagged calculator for offline visits without executing it on map startup.
-      var pi = $('piSource'), script = pi && pi.content.querySelector('script');
-      if (script) urls.push(new URL(script.getAttribute('src'), location.href).href);
+      // Keep optional features available offline without executing them on map startup.
+      document.querySelectorAll('template[id$="Source"]').forEach(function (source) {
+        var script = source.content.querySelector('script[src]');
+        if (script) urls.push(new URL(script.getAttribute('src'), location.href).href);
+      });
       if (reg.active) reg.active.postMessage({ warm: urls, page: location.href.split('#')[0] });
     }).catch(function () { /* no worker: the browser cache still applies */ });
   }
@@ -8264,7 +8347,7 @@
       var go = e.target.closest('[data-go]');
       if (go) { var i = +go.dataset.go; if (curView !== 'map') setView('map'); centerOn(i, 6); select(i); return; }
       var aso = e.target.closest('[data-as-open]');
-      if (aso && window.WCMktView && !$('views').hidden) { setView('mkt'); window.WCMktView.openAssets(+aso.dataset.asOpen); return; }
+      if (aso && !$('views').hidden) { setView('mkt', { page: 'b:assets', sys: +aso.dataset.asOpen }); return; }
       var act = e.target.closest('[data-act]');
       if (act && state.sel >= 0) {
         if (act.dataset.act === 'constellation') {

@@ -85,9 +85,14 @@
   }
   var shipsLoad = null;
   function ensureData() {
-    if (!itemsLoad) itemsLoad = (window.WC_ITEMS ? Promise.resolve() : loadScript('data/items.js')).then(prep);
+    if (!itemsLoad) itemsLoad = (window.WC_ITEMS ? Promise.resolve() : loadScript('data/items.js')).then(prep).catch(function (e) { itemsLoad = null; throw e; });
     var N = window.WC_ITEMS_N || {};
-    var names = [lang(), nlang()].map(function (l) { var src = langSrc(l); return src && !N[l] ? (langLoad[l] = langLoad[l] || loadScript(src)) : Promise.resolve(); });
+    var names = [lang(), nlang()].map(function (l) {
+      var src = langSrc(l);
+      if (!src || N[l]) return Promise.resolve();
+      if (!langLoad[l]) langLoad[l] = loadScript(src).catch(function (e) { delete langLoad[l]; throw e; });
+      return langLoad[l];
+    });
     // ships.js tells which ships carry a Tech II / faction mark; the market still opens if it fails
     if (!shipsLoad) shipsLoad = window.WC_SHIPS ? Promise.resolve() : loadScript('data/ships.js').catch(function () { shipsLoad = null; });
     return Promise.all([itemsLoad, shipsLoad].concat(names)).then(function () { searchIdx = null; });
@@ -3067,9 +3072,13 @@
     return ensureData().then(function () {
       if (st.saved !== undefined) { st.page = restorePage(st.saved); delete st.saved; }
       renderNav(); renderPage();
-    }, function (e) {
-      $('mmain').innerHTML = '<p class="mnote mfail">' + esc(t('mkt.fail', e.message)) + '</p>';
-    });
+    }, dataFailed);
+  }
+  function dataFailed(e) {
+    var main = $('mmain');
+    main.innerHTML = '<p class="mnote mfail" role="alert">' + esc(t('mkt.fail', e.message)) + '</p>' +
+      '<button type="button" class="mbtn">' + esc(t('room.retry')) + '</button>';
+    main.querySelector('button').addEventListener('click', show);
   }
   function hide() { shown = false; }
   function applyText() {
@@ -3084,11 +3093,11 @@
     if (!inited) return;
     applyText();
     if (!shown) { searchIdx = null; return; }
-    ensureData().then(function () { renderHubs(); renderNav(); renderPage(); });
+    show();
   }
   function setTheme() {
     applyTheme();
-    if (inited && shown) ensureData().then(function () { renderHubs(); renderNav(); renderPage(); });
+    if (inited && shown) show();
   }
   window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage, openAssets: openAssets };
 })();

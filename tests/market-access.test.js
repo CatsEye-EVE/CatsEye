@@ -57,3 +57,43 @@ test('overlapping gank calculations share pending prices and expire both hits an
   assert.equal(ctx.price(2),3);
   assert.equal(calls,2);
 });
+
+function lazyMarket() {
+  let granted=false, starts=0, loads=0, opens=0, ready;
+  const settings={mkt:{page:{type:34}}};
+  const ctx={load:k=>settings[k], sso:()=>({current:()=>({id:7}), has:(scope,id)=>
+    granted && scope==='esi-markets.read_character_orders.v1' && id===7}),
+    featureScript:()=>{ loads++; return new Promise(resolve=>{ready=resolve;}); },
+    $:()=>({}), t:k=>k, clearTimeout, placePromo:()=>{}, curView:'map'};
+  vm.runInNewContext(part(read('app/map.js'),'  var marketApi,','  function initViews()'),ctx);
+  ctx.marketApi={};
+  return {ctx,settings,grant:()=>{granted=true;},counts:()=>[loads,starts,opens],
+    async finish() {
+      ready({init:()=>starts++,show:()=>opens++,openAssets:id=>{ctx.assets=id;},goPage:k=>{ctx.page=k;}});
+      await ctx.marketLoading;
+    }};
+}
+test('manual and authorized order monitors can start without opening Market', async()=>{
+  for (const manual of [true,false]) {
+    const m=lazyMarket();
+    m.ctx.watchOrders();
+    assert.deepEqual(m.counts(),[0,0,0]);
+    if (manual) m.settings.mktMine=[{type:34,hub:'jita',price:3}];
+    else m.grant();
+    m.ctx.watchOrders(); m.ctx.watchOrders();
+    await m.finish();
+    assert.deepEqual(m.counts(),[1,1,0]);
+  }
+});
+test('the last market destination wins while loading, including a filtered asset shortcut',async()=>{
+  const m=lazyMarket();
+  assert.equal(m.ctx.marketPage(),'i:34');
+  m.ctx.curView='mkt';
+  m.ctx.showMarket();
+  m.ctx.showMarket({page:'b:assets',sys:30000142});
+  assert.equal(m.ctx.marketPage(),'b:assets');
+  await m.finish();
+  assert.deepEqual(m.counts(),[1,1,1]);
+  assert.equal(m.ctx.assets,30000142);
+  assert.equal(m.ctx.page,undefined);
+});
