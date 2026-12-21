@@ -527,7 +527,14 @@
     var m = maxV || Math.max.apply(null, list.map(function (x) { return x[1]; }).concat([1]));
     return '<ul class="opi-rows">' + list.map(function (x) { return '<li><span class="opi-k">' + label(x) + '</span>' + bar(x[1] / m) + '<span class="num">' + fmtN(x[1]) + '</span></li>'; }).join('') + '</ul>';
   }
-  function sec(key, body) { return '<section class="opi-sec opi-s-' + key + '"><h4>' + esc(T('opi.s.' + key)) + '</h4>' + body + '</section>'; }
+  // what kind of answer each section gives: ai = a model trained and tested on killmails, est = rules checked on a
+  // later period, rec = records (zKillboard and the killmails, counted and arranged); the badge and colour say which
+  var KIND = { risk: 'ai', alts: 'ai', next: 'ai', cap: 'est', fight: 'est', group: 'est', rel: 'est', holes: 'est',
+    skill: 'rec', hours: 'rec', style: 'rec', ships: 'rec', with: 'rec', fleet: 'rec', fits: 'rec', recent: 'rec', known: 'rec' };
+  function sec(key, body) {
+    var k = KIND[key] || 'rec';
+    return '<section class="opi-sec opi-s-' + key + ' opi-k-' + k + '"><h4><span>' + esc(T('opi.s.' + key)) + '</span><i class="opi-kb">' + esc(T('opi.kind.' + k)) + '</i></h4>' + body + '</section>';
+  }
   function none() { return '<p class="note">' + esc(T('opi.empty')) + '</p>'; }
   function weekday(d) {
     var l = LOCALE[S.c.lang()] || 'en-US';
@@ -633,7 +640,7 @@
     var dr = r.duet && r.duet.roles;
     if (dr && dr.shares.length) {
       var rtst = r.duet.roleTest || {};
-      h += '<div class="fac-sub">' + esc(T('opi.rolesAi', fmtN(dr.sorties))) + ' <span class="opi-tag">' + esc(T('opi.ai')) + '</span></div><div class="opi-tags">' +
+      h += '<div class="fac-sub">' + esc(T('opi.rolesAi', fmtN(dr.sorties))) + ' <span class="opi-tag opi-ai">' + esc(T('opi.ai')) + '</span></div><div class="opi-tags">' +
         dr.shares.slice(0, 6).map(function (x) { return '<span class="opi-tag">' + esc(T('opi.r.' + x.role)) + ' <b>' + pct(x.share) + '</b></span>'; }).join('') + '</div>' +
         '<p class="note">' + esc(T('opi.rolesTest', fmtN(dr.ownFit), rtst.hullPilot ? pct(rtst.hullPilot.acc) : '—', rtst.static ? pct(rtst.static.acc) : '—')) + '</p>';
     } else if (r.roles.length) {
@@ -664,7 +671,7 @@
         return '<li>' + label(y) + (i === 0 && x.chance ? ' <span class="note">' + esc(T('opi.nextChance', pct(x.chance))) + '</span>' : '') + '</li>';
       }).join('') + '</ol>';
     };
-    var h = '<p class="opi-peak"><span class="opi-tag">' + esc(T('opi.ai')) + '</span></p>';
+    var h = '';
     h += part('opi.nextShip', N.hull, function (y) { return icon(+y.key, 18) + esc(shipName(ships, +y.key)); });
     h += part('opi.nextRegion', N.region, function (y) { return esc(y.key.slice(0, 2) === 'wh' ? T('opi.whCls', y.key.slice(2)) : (r.names['r' + y.key] || y.key)); });
     h += part('opi.nextTime', N.block, function (y) { var b = +y.key * 3; return esc(hh(b + sh) + '–' + hh(b + 3 + sh) + ' (' + tzLabel(r.off) + ')'); });

@@ -2502,6 +2502,19 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-ships .num { color: var(--muted); font-variant-numeric: tabular-nums; }
 .opi-ic { flex: none; vertical-align: middle; border-radius: 2px; }
 .opi-src { margin-top: 10px; }
+/* section kind: AI estimate (model, tested), estimate (rules, tested), record; a coloured top edge and a badge */
+.opi-sec { --kc: var(--line2); border-top: 2px solid var(--kc); }
+.opi-k-ai { --kc: #7aa7ff; } .opi-k-est { --kc: var(--amber); } .opi-k-rec { --kc: var(--line2); }
+.opi-sec h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: calc(14px * var(--fz)); }
+.opi-kb { font-style: normal; font-weight: 500; font-size: calc(11px * var(--fz)); padding: 1px 7px; border: 1px solid var(--kc); color: var(--kc); white-space: nowrap; }
+.opi-k-rec .opi-kb { color: var(--muted); }
+.opi-k-ai { background: color-mix(in srgb, #7aa7ff 5%, var(--sunk)); }
+.opi-tag.opi-ai { border-color: #7aa7ff; color: #7aa7ff; }
+/* easier to read: numbers and shares brighter, sub-heads stand out, bars a little thicker */
+.opi-sec .fac-sub { color: var(--ink2); font-weight: 600; }
+.opi-rows .num, .opi-ships .num, .opi-ev .num { color: var(--ink2); }
+.opi-tag b { color: var(--ink); font-weight: 600; }
+.opi-bar { height: 6px; }
 .intel-name .opi-go { margin-left: 6px; font-size: calc(11px * var(--fz)); }
 @media (max-width: 560px) {
   .opi-top { flex-wrap: wrap; }

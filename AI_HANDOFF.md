@@ -1046,3 +1046,6 @@ Owner: Enso Mighty.
 - Play-style groups (research `ml-style.js`, k-means, 12 groups, 23 features: space, fight size, role shares, kills per sortie, loss share, hour concentration): predicting the next period's space / fight size / role shares, the group's centre was worse than the pilot's own past (total variation 0.27 vs 0.18 for space; also for pilots with 15 or fewer sorties), and pulling toward the group did not help. Not shipped in the app; kept in the research repository.
 - Tests 602/602. No release, no main merge.
 
+### 2026-12-21 — Claude — Section kind badges and easier reading in pilot analysis (branch claude/duet-analysis)
+- Owner wanted the result easier to read and share in parts. Each section now says what kind of answer it is: AI estimate (a model trained and tested on killmails: risk, alts, next sortie), estimate (rules checked on a later period: capital, fight roles, group, relations, wormholes) or record (counted from zKillboard and the killmails). A badge in the heading and a coloured top edge (blue, amber, grey); AI sections get a faint blue ground. Sub-heads, numbers and tag shares are brighter, bars 6 px. `opi.kind.ai/est/rec` in seven languages. Tests 602/602.
+
