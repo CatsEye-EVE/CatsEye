@@ -124,3 +124,20 @@ test('contribution, sorties and the next sortie', () => {
   assert.strictEqual(x.top[0].key, '587', 'the hull with most sorties first');
   assert.ok(x.chance === 0.3 || x.chance === 0.1);
 });
+
+test('role from a lost fit and role shares over sorties', () => {
+  const C = load(['app/opcombat.js']).WCCombat;
+  // groups: Rifter 25 (frigate), Warp Scrambler 52 (448), 200mm AutoCannon 55 (2889), Covert Cyno 658 (28646)
+  const it = (flag, ty) => ({ flag, item_type_id: ty });
+  assert.strictEqual(C.fitRole([it(27, 2889), it(19, 448)], 25, types), 'tackle', 'a point on a frigate');
+  assert.strictEqual(C.fitRole([it(27, 2889), it(28, 28646)], 25, types), 'cyno');
+  assert.strictEqual(C.fitRole([it(27, 2889)], 25, types), 'dps');
+  assert.strictEqual(C.fitRole([], 25, types), null, 'no fit, no answer');
+  const model = { roles: ['dps', 'tackle', 'cyno'], hull: { 587: [0.6, 0.3, 0.1] }, group: {} };
+  const S = [{ hull: 587 }, { hull: 587 }];
+  const a = j(C.pilotRoles([], 1, S, types, model));
+  assert.deepStrictEqual(a.shares.map((x) => x.role), ['dps', 'tackle', 'cyno'], 'the hull model when the pilot never lost the hull');
+  const loss = km(9, '2026-12-01T10:00:00Z', 30000142, { character_id: 1, ship_type_id: 587, items: [it(27, 2889), it(28, 28646)] }, []);
+  const b = j(C.pilotRoles([loss], 1, S, types, model));
+  assert.deepStrictEqual([b.shares[0].role, b.ownFit], ['cyno', 2], 'the pilot\'s own fit wins');
+});

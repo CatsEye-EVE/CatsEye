@@ -1040,3 +1040,9 @@ Owner: Enso Mighty.
 - Tests 601/601 (`tests/opcombat.test.js`: contribution, sorties, next sortie). App and research scoring checked to give the same top pick on 200 pilots.
 - Not done yet: role classification, play-style clusters, owner-level (multibox) profiles, small-fight outcome on the large data set (the risk model in `app/oprisk.js` is unchanged). No release, no main merge.
 
+### 2026-12-21 — Claude — Role model from real fits; play-style groups tested and left out (branch claude/duet-analysis)
+- Owner asked for role classification and play-style groups on the same year of killmails.
+- Role (`app/opcombat.js fitRole`, `pilotRoles`; research `ml-role.js`): the truth is each lost ship's fit (cyno, 2+ remote repairers, command burst, 2+ e-war, probe launcher or cloak with at most one gun, tackle on a small hull, else damage; capitals, bombers, shuttles and industrials by hull). 5,075,648 losses with a fit; trained before 2026-11-15, tested on 397,161 losses after. Combat hulls right: fixed hull table (the app's `ROLE`) 61.5%, role shares per hull 82.0%, plus the pilot's own last fit of that hull 88.7%; macro F1 0.578 → 0.824 → 0.891. The style section now shows role shares over the pilot's sorties ("AI estimate") with that test beside it; new role `cyno`. `data/combat.js` carries `role` (357 hulls with 20+ losses, the rest by hull group).
+- Play-style groups (research `ml-style.js`, k-means, 12 groups, 23 features: space, fight size, role shares, kills per sortie, loss share, hour concentration): predicting the next period's space / fight size / role shares, the group's centre was worse than the pilot's own past (total variation 0.27 vs 0.18 for space; also for pilots with 15 or fewer sorties), and pulling toward the group did not help. Not shipped in the app; kept in the research repository.
+- Tests 602/602. No release, no main merge.
+

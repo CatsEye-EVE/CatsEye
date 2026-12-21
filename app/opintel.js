@@ -409,6 +409,7 @@
         // sorties (one trip in one hull) and the next sortie, from the pilot's own records
         var recs = CB.records(mine, r.id, types), S = CB.sorties(recs), now = Date.now() / 1000;
         d.sortie = { n: S.length, hulls: CB.sortieHulls(S).slice(0, 8), kills: recs.filter(function (e) { return !e.loss; }).length, from: recs.length ? recs[0].t : 0 };
+        if (P && P.role) d.roles = CB.pilotRoles(mine, r.id, S, types, P.role), d.roleTest = P.role.test;
         if (P && P.next && recs.length >= 10) d.nextReady = { recs: recs, now: now };
         d.cap = CB.capitalProfile(mine, r.id, types, Date.now() / 1000);
         var f = CB.pilotFits(mine, r.id, types);
@@ -629,7 +630,13 @@
     if (gt) h += '<div class="fac-sub">' + esc(T('opi.gang')) + '</div>' + rows(g.map(function (v, i) { return [i, v]; }), function (x) { return esc(x[0] ? GANG_TXT[x[0]] : T('opi.solo1')); });
     var sp = r.space.filter(function (x) { return x[1]; });
     if (sp.length) h += '<div class="fac-sub">' + esc(T('opi.space')) + '</div>' + rows(sp.sort(function (a, b) { return b[1] - a[1]; }), function (x) { return esc(T('opi.sp.' + x[0])); });
-    if (r.roles.length) {
+    var dr = r.duet && r.duet.roles;
+    if (dr && dr.shares.length) {
+      var rtst = r.duet.roleTest || {};
+      h += '<div class="fac-sub">' + esc(T('opi.rolesAi', fmtN(dr.sorties))) + ' <span class="opi-tag">' + esc(T('opi.ai')) + '</span></div><div class="opi-tags">' +
+        dr.shares.slice(0, 6).map(function (x) { return '<span class="opi-tag">' + esc(T('opi.r.' + x.role)) + ' <b>' + pct(x.share) + '</b></span>'; }).join('') + '</div>' +
+        '<p class="note">' + esc(T('opi.rolesTest', fmtN(dr.ownFit), rtst.hullPilot ? pct(rtst.hullPilot.acc) : '—', rtst.static ? pct(rtst.static.acc) : '—')) + '</p>';
+    } else if (r.roles.length) {
       var rt = sum(r.roles.map(function (x) { return x[1]; }));
       h += '<div class="fac-sub">' + esc(T('opi.roles', fmtN(r.kills))) + '</div><div class="opi-tags">' + r.roles.map(function (x) { return '<span class="opi-tag">' + esc(T('opi.r.' + x[0])) + ' <b>' + pct(x[1] / rt) + '</b></span>'; }).join('') + '</div>';
     }

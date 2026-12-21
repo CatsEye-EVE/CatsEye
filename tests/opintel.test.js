@@ -193,7 +193,7 @@ test('every analysis text is in all seven languages with the same placeholders',
     'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
     'opi.f.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.v.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.kind.': ['character', 'corporation', 'alliance'],
     'opi.st.': ['solo', 'small', 'mid', 'blob', 'cap', 'gank', 'wh', 'fw', 'aby', 'awox'], 'opi.sp.': ['highsec', 'lowsec', 'nullsec', 'w-space', 'pochven', 'abyssal'],
-    'opi.r.': ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'other'],
+    'opi.r.': ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'cyno', 'other'],
     'opi.rw.': ['sgShare', 'allKD'], 'opi.rel.': ['high', 'med', 'low'], 'opi.rb': ['1', '2', '3', '4', '5'] };
   Object.keys(dyn).forEach((p) => dyn[p].forEach((k) => assert.ok(rows[p + k], p + k)));
   for (const [k, row] of Object.entries(rows)) {

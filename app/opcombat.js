@@ -326,6 +326,56 @@
     return { top: sc.slice(0, 3), chance: cal, sorties: S.length };
   }
 
-  return { prior: prior, regionKey: regionKey, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
+  /* ---- role per sortie (research ml-role.js) ----
+     The truth is each lost ship's fit: a cyno, 2+ remote repairers, a command burst, 2+ e-war modules, a probe
+     launcher or cloak with at most one gun, tackle on a small hull, else damage; capitals, bombers, shuttles and
+     industrials by hull. The model is how often each hull carried each role in 5M losses (WC_COMBAT.role); the
+     pilot's own last fit of that hull wins when they lost one. On losses after the split, combat hulls: fixed hull
+     table 61.5%, hull model 82.0%, with the pilot's own fits 88.7%. */
+  var R_CAP = { 485: 1, 4594: 1, 547: 1, 659: 1, 30: 1 }, R_OTHER = { 29: 1, 31: 1, 28: 1, 380: 1, 1202: 1, 513: 1, 902: 1, 463: 1, 543: 1, 883: 1, 941: 1, 1022: 1, 5087: 1, 4902: 1, 1283: 1 };
+  var R_WEAPON = { 53: 1, 55: 1, 74: 1, 506: 1, 507: 1, 508: 1, 509: 1, 510: 1, 511: 1, 771: 1, 524: 1, 1245: 1, 1673: 1, 1674: 1, 1986: 1, 4060: 1, 72: 1, 862: 1 };
+  var R_REMOTE = { 325: 1, 41: 1, 1697: 1, 1698: 1, 2018: 1, 585: 1 }, R_EWAR = { 201: 1, 208: 1, 291: 1, 379: 1 }, R_TACKLE = { 52: 1, 589: 1, 899: 1 };
+  var R_SMALL = { 25: 1, 831: 1, 324: 1, 420: 1, 1305: 1, 541: 1, 894: 1, 893: 1, 1534: 1, 830: 1, 834: 1 };
+  function fitRole(items, hg, types) {
+    if (R_CAP[hg]) return 'capital';
+    if (R_OTHER[hg]) return 'other';
+    if (hg === 834) return 'bomber';
+    var w = 0, rem = 0, cmd = 0, ew = 0, tk = 0, cyno = 0, probe = 0, cloak = 0, mods = 0;
+    (items || []).forEach(function (it) {
+      if (!(it.flag >= 11 && it.flag <= 34)) return;
+      var g = types.group(it.item_type_id); mods++;
+      if (R_WEAPON[g]) w++; if (R_REMOTE[g]) rem++; if (g === 1770) cmd++; if (R_EWAR[g]) ew++; if (R_TACKLE[g]) tk++;
+      if (g === 658) cyno++; if (g === 481) probe++; if (g === 330) cloak++;
+    });
+    if (!mods) return null;
+    if (cyno) return 'cyno';
+    if (rem >= 2) return 'logi';
+    if (cmd) return 'command';
+    if (ew >= 2) return 'ewar';
+    if ((probe || cloak) && w <= 1) return 'covert';
+    if (tk && R_SMALL[hg]) return 'tackle';
+    return 'dps';
+  }
+  /* role shares over the pilot's sorties: [{role, share}], plus how many sorties used the pilot's own fit */
+  function pilotRoles(kms, charId, S, types, model) {
+    if (!model || !S || !S.length) return null;
+    var own = {}, last = {};
+    (kms || []).forEach(function (k) {
+      var v = k.victim || {}; if (v.character_id !== charId || !v.ship_type_id) return;
+      var t = Date.parse(k.killmail_time), r = fitRole(v.items, types.group(v.ship_type_id), types);
+      if (r && !(last[v.ship_type_id] > t)) { own[v.ship_type_id] = r; last[v.ship_type_id] = t; }
+    });
+    var R = model.roles, sum = R.map(function () { return 0; }), byOwn = 0;
+    S.forEach(function (s) {
+      var p;
+      if (own[s.hull]) { p = R.map(function (r) { return r === own[s.hull] ? 1 : 0; }); byOwn++; }
+      else p = model.hull[s.hull] || model.group[types.group(s.hull)] || R.map(function (r) { return r === 'dps' ? 1 : 0; });
+      p.forEach(function (x, i) { sum[i] += x / S.length; });
+    });
+    return { shares: R.map(function (r, i) { return { role: r, share: Math.round(sum[i] * 1000) / 1000 }; }).filter(function (x) { return x.share >= 0.01; })
+      .sort(function (a, b) { return b.share - a.share; }), sorties: S.length, ownFit: byOwn };
+  }
+
+  return { prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
     M: M, TH: TH };
 });
