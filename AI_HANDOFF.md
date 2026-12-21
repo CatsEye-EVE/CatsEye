@@ -966,3 +966,13 @@ Owner: Enso Mighty.
   - `app/map.js` loads `app/oprisk.js` beside `app/opmbx.js`; added to `pages.yml` (lazy tag), `build.yml` and `prepare-web.js`. Seven-language text (`opi.risk*`, `opi.rel*`, `opi.rw.*`, `opi.hoursFew`) and styles in `map.css`.
 - Tests: `tests/oprisk.test.js` (synthetic pilots: signs, levels, reliability, small-fight counting, shipping lists) and a render test in `tests/opintel.test.js`. `node --test tests/*.test.js` 590/590 pass; minified copies load. Chromium (ko, ja, en): the risk line draws, 0 page errors.
 - Open: forward test of the fixed estimates after 2027-01-10 (research repository); owner decision on the release with 5.0.0.
+
+### 2026-12-21 — Claude — Risk wording; the analyzer is parked for 5.0.0 (branch claude/amazing-carson-lyuoks only)
+- Owner: show the risk as plain chances to win and to lose ("승리 확률 · 패배 확률"), not "being on the killing side". A small fight (9 attackers or fewer) on the killing side counts as a win, as the victim as a loss. `opi.riskP` takes both numbers, `opi.riskRec` reads "{0} won · {1} lost", the evidence reads "small-fight win rate". Seven languages; tests 590/590; Chromium ko/en checked.
+- Owner: keep this work as it is; it is attached after GPT finishes 5.0.0. Until then the analyzer stays on this branch only and is not merged or released.
+- What to attach later (every change of this branch against main at fba1c05 is the analyzer, apart from this log):
+  - New modules: `app/opintel.js` (analysis and drawing), `app/opmbx.js` (multibox and fight roles), `app/oprisk.js` (risk); tests `tests/opintel.test.js`, `tests/opmbx.test.js`, `tests/oprisk.test.js`.
+  - Hooks: `app/util.js` (the `#opi` box on the d-scan & local intel page, `api.opi`), `app/map.js` (`opiCtx`, `opiGo`, the Analyze button on local intel rows, the lazy loader of the three scripts), `opi.*` text in `app/i18n.js`, `.opi*` styles in `app/map.css`, shipping lists (`pages.yml` lazy tag, `build.yml`, `desktop-map/scripts/prepare-web.js`), `tests/dscan-page.test.js` (the D-scan page has no analysis).
+  - Rules carried with it: one analysis per logged-in user per day, reset at downtime 11:00 EVE time; multibox shown at high confidence only; every estimate labelled with its evidence; no character names or id lists in this repository.
+  - Open for that integration: whether the old skill grade gives way to the risk level.
+- A second copy (one patch against fba1c05 plus the module files and a checklist) is kept in the private research repository.

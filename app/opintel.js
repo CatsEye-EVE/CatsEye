@@ -363,14 +363,15 @@
       (r.to ? '<div class="opi-sub">' + esc(T('opi.last', ago(r.to))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + '</div>' +
       '<div class="opi-grade opi-t' + s.tier + '"><b>' + esc(T('opi.tier' + s.tier)) + '</b>' + (s.tier ? '<span>' + esc(T('opi.score', s.score)) + '</span>' : '') + '</div></header>';
   }
-  // the risk estimate: level, the chance it stands for, how reliable it is and how far off it was in testing
+  // the risk estimate: level, the chance to win and to lose a small fight (a killmail on the killing side counts as a
+  // win, as the victim as a loss), how reliable it is and how far off it was in testing
   function riskHtml(r) {
     var k = r.risk;
     if (!k) return '';
     var why = k.why.map(function (x) { return T('opi.rw.' + x.k) + (x.up ? ' ↑' : ' ↓'); });
     return '<div class="opi-risk opi-rk' + k.level + '"><div class="opi-risk-h"><b>' + esc(T('opi.risk', T('opi.risk' + k.level))) + '</b>' +
       '<span class="opi-rel opi-rel-' + k.rel + '">' + esc(T('opi.rel', T('opi.rel.' + k.rel))) + '</span></div>' +
-      '<p>' + esc(T('opi.riskP', pct(k.p))) + '</p>' +
+      '<p>' + esc(T('opi.riskP', pct(k.p), pct(1 - k.p))) + '</p>' +
       '<p class="note">' + esc(T('opi.riskRec', fmtN(k.sk), fmtN(k.sl)) + (why.length ? ' · ' + T('opi.riskWhy', why.join(', ')) : '')) + '</p>' +
       '<p class="note">' + esc(T('opi.relWhy', fmtN(k.n), r.to ? ago(r.to) : '—') + ' · ' + T('opi.riskNote', Math.round(k.err * 100))) + '</p></div>';
   }

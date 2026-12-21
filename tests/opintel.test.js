@@ -277,6 +277,7 @@ test('risk: the estimate from app/oprisk.js on the skill card, with its reliabil
   const html = OI.render(r, cx);
   assert.ok(html.includes('opi-risk opi-rk' + r.risk.level));
   assert.ok(html.includes('opi.risk(opi.risk' + r.risk.level + ')') && html.includes('opi.rel(opi.rel.med)'));
+  assert.ok(html.includes('opi.riskP(' + Math.round(r.risk.p * 100) + '%,' + (100 - Math.round(r.risk.p * 100)) + '%)'), 'chance to win and to lose');
   assert.ok(html.includes('opi.riskRec(12,2)') && html.includes('opi.riskNote(' + Math.round(r.risk.err * 100) + ')'));
   assert.ok(html.indexOf('opi-risk') < html.indexOf('opi-ev'), 'above the old score evidence');
   assert.ok(!html.includes('opi.hoursFew'), '14 killmails read');
