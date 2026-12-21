@@ -24,6 +24,7 @@
     lossSync: 1.4,        // per lost-together event (same system, within LOSS_SYNC seconds), capped at 3
     split: -1.5,          // per time both fight on different killmails in different systems within SPLIT seconds
     nameLike: 0.4,        // names share a stem or differ by one letter; never enough alone
+    nameInside: 0.3,      // one name inside the other (nameInside); a little less sure than nameLike, never enough alone
     deathLink: 3.0,       // died together in small fights on DEATH_DAYS+ different days
     idClose: 1.0,         // character ids within 50 of each other (made minutes apart); new ids only
     identicalFit: 0.8,    // same hull, same weapon, damage within 15% on the same killmail, repeatedly
@@ -59,6 +60,26 @@
     if (a.length > 2 && a === b) return true;
     var p = x.toLowerCase().replace(/[^a-z0-9]/g, ''), q = y.toLowerCase().replace(/[^a-z0-9]/g, '');
     return p.length >= 4 && q.length >= 4 && lev1(p, q);
+  }
+  // one name inside the other: the shorter (6+ letters and digits) is the longer with one run of 1 to 6 taken out,
+  // or the longer adds one or two whole words ("The X", "X Alt Two"). On 54k co-attacker pairs of the review checks:
+  // 60% of such pairs carry an ESI owner sign (birth, corp join or portrait), against 0% of pairs with unlike names and
+  // 90% of the pairs similarNames finds; none of 331 review-set friends matched.
+  function nameInside(x, y) {
+    if (!x || !y) return false;
+    var s = String(x).toLowerCase().replace(/[^a-z0-9]/g, ''), l = String(y).toLowerCase().replace(/[^a-z0-9]/g, ''), t;
+    if (s.length > l.length) { t = s; s = l; l = t; }
+    var d = l.length - s.length, p = 0, q = 0;
+    if (s.length >= 6 && d >= 1 && d <= 6) {
+      while (p < s.length && s[p] === l[p]) p++;
+      while (q < s.length && s[s.length - 1 - q] === l[l.length - 1 - q]) q++;
+      if (p + q >= s.length) return true;
+    }
+    var a = String(x).toLowerCase().split(/[\s._-]+/).filter(Boolean), b = String(y).toLowerCase().split(/[\s._-]+/).filter(Boolean), i = 0;
+    if (a.length > b.length) { t = a; a = b; b = t; }
+    if (a.join('').length < 5 || b.length - a.length < 1 || b.length - a.length > 2) return false;
+    b.forEach(function (w) { if (i < a.length && w === a[i]) i++; });
+    return i === a.length;
   }
   function nameStyle(n) { return String(n || '').replace(/[0-9]+/g, '9').replace(/[a-z]+/g, 'a').replace(/[A-Z]+/g, 'A'); }
   function sameStyle(x, y) { var a = nameStyle(x); return !!x && !!y && a === nameStyle(y) && !COMMON_STYLES.has(a); }
@@ -200,6 +221,7 @@
         deathLink: syncDays.size >= DEATH_DAYS ? W.deathLink : 0,
         split: W.split * Math.min(split, 4),
         nameLike: similarNames(names[p.a], names[p.b]) ? W.nameLike : 0,
+        nameInside: !similarNames(names[p.a], names[p.b]) && nameInside(names[p.a], names[p.b]) ? W.nameInside : 0,
         idClose: p.a > NEW_ID && Math.abs(p.a - p.b) <= 50 && born > OWNER.bornHour ? W.idClose : 0,   // the same fact as bornClose
         identicalFit: W.identicalFit * Math.min(p.fit / 3, 1),
         bornClose: born <= OWNER.born ? W.bornClose : born <= OWNER.bornHour ? W.bornClose / 2 : 0,
@@ -212,7 +234,7 @@
       Object.keys(f).forEach(function (k) { score += f[k]; });
       // low coupling blocks a link unless a busy main explains it: died together on many days; the alt is almost never
       // out without the main and they look made together; or one naming pattern on 20+ shared kills
-      var named = f.nameLike > 0 || f.idClose > 0 || f.bornClose > 0 || f.joinSync > 0 || f.portrait > 0;   // same corporation alone is not enough: a corp follows its FC too
+      var named = f.nameLike > 0 || f.nameInside > 0 || f.idClose > 0 || f.bornClose > 0 || f.joinSync > 0 || f.portrait > 0;   // same corporation alone is not enough: a corp follows its FC too
       var follows = Math.max(pba, pab) >= 0.85 && p.days.size >= 10 && named;
       var nameSet = named && nab >= 20 && p.days.size >= 5;
       var bypass = syncDays.size >= DEATH_DAYS || follows || nameSet;
@@ -281,7 +303,7 @@
   // together (ids next to each other, one naming pattern, born minutes apart), joined a corp in the same minutes, share
   // a portrait, fit the same hull and weapon for the same damage again and again, or sit in one corporation (weak: a
   // corp follows its FC too, but a logi or booster alt often has nothing else)
-  function owned(p) { return p.lossSync > 0 || p.f.idClose > 0 || p.f.nameLike > 0 || p.f.identicalFit >= W.identicalFit || p.f.sameCorp > 0 || p.f.bornClose > 0 || p.f.joinSync > 0 || p.f.portrait > 0; }
+  function owned(p) { return p.lossSync > 0 || p.f.idClose > 0 || p.f.nameLike > 0 || p.f.nameInside > 0 || p.f.identicalFit >= W.identicalFit || p.f.sameCorp > 0 || p.f.bornClose > 0 || p.f.joinSync > 0 || p.f.portrait > 0; }
   // in a group of 3+, a member with no such sign towards anyone in it is a wingman of the player, not one of their
   // characters: a friend who flies with a multiboxer every day is on most of their kills, both ways, but never dies
   // with them, was not made with them, flies their own hull and sits in another corp
@@ -337,7 +359,7 @@
       var conf = mean >= THRESH.high ? 'high' : mean >= THRESH.med ? 'med' : 'low';
       var hard = links.some(function (p) { return p.f.identicalFit > 0 || p.lossSync > 0; });   // a duo always together looks like a 2-box
       var share = function (ok) { return links.filter(ok).length / Math.max(1, links.length); };
-      var made = share(function (p) { return p.f.idClose > 0 || p.f.nameLike > 0 || p.f.bornClose > 0; });
+      var made = share(function (p) { return p.f.idClose > 0 || p.f.nameLike > 0 || p.f.nameInside > 0 || p.f.bornClose > 0; });
       var joined = share(function (p) { return p.f.joinSync > 0; }), faces = share(function (p) { return p.f.portrait > 0; });
       var longRun = ls.length && links.map(function (p) { return p.days; }).sort(function (x, y) { return x - y; })[Math.floor(links.length / 2)] >= 8;
       var died = links.some(function (p) { return p.lossSync > 0; });
@@ -454,7 +476,7 @@
       for (var i = 0; i < rest.length; i++) for (var j = i + 1; j < rest.length; j++) {
         var a = rest[i], b = rest[j], corp = a.corp >= 98e6 && a.corp === b.corp, day = a.id > NEW_ID && b.id > NEW_ID && Math.abs(a.id - b.id) <= DAY_IDS;
         // one stem was judged above (Nyx II and Nyx 89: two numbering styles, two players)
-        if ((corp || day) && a.s !== b.s && similarNames(a.name, b.name)) { var ra = find(a.id), rb = find(b.id); link[ra] = ra; if (ra !== rb) link[rb] = ra; }
+        if ((corp || day) && a.s !== b.s && (similarNames(a.name, b.name) || nameInside(a.name, b.name))) { var ra = find(a.id), rb = find(b.id); link[ra] = ra; if (ra !== rb) link[rb] = ra; }
       }
       var sets = {};
       rest.forEach(function (x) { if (link[x.id] === undefined) return; var r = find(x.id); (sets[r] = sets[r] || []).push(x); });
@@ -469,5 +491,5 @@
   }
 
   return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
-    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, nameGroups: nameGroups };
+    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, nameGroups: nameGroups };
 });

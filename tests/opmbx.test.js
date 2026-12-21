@@ -229,6 +229,20 @@ test('look-alike names in a local: one name plus numbers, or one letter apart wi
   assert.deepStrictEqual(j(M.nameGroups([{ id: 1, name: 'Solo' }])), []);
 });
 
+test('one name inside the other is a small name sign; short names, long insertions and unlike words are not', () => {
+  const yes = [['redfox moon', 'redfoxtail moon'], ['Kilo Starling', 'The Kilo Starling'], ['Quarry Dig', 'QUARRYDIG PI1'], ['Mira Sol', 'Mira Vex Sol']];
+  const no = [['Mark', 'Markus'], ['Bravo Team', 'Bravo Teammate Long'], ['Hollowpine', 'Hollowpine Bright Water River'], ['Delta One', 'Echo Two'], ['Ab Cd', 'Ab Cd Ef']];
+  yes.forEach(([a, b]) => assert.ok(M.nameInside(a, b) && M.nameInside(b, a), a + ' / ' + b));
+  no.forEach(([a, b]) => assert.ok(!M.nameInside(a, b), a + ' / ' + b));
+  assert.strictEqual(M.W.nameInside, 0.3);
+  assert.ok(M.W.nameInside < M.W.nameLike);
+  // in a local: only with a corporation or same-day sign, like one letter apart
+  const N = M.NEW_ID, P = 98e6 + 300;
+  const g = j(M.nameGroups([{ id: N + 1, name: 'redfox moon', corp: P }, { id: N + 9e5, name: 'redfoxtail moon', corp: P }, { id: 3e6, name: 'Kilo Starling' }, { id: 4e6, name: 'The Kilo Starling' }]));
+  assert.deepStrictEqual(g.map((x) => x.names), [['redfox moon', 'redfoxtail moon']]);
+  assert.deepStrictEqual(g[0].why, { sameDay: false, sameCorp: true });
+});
+
 test('rules only: no character names or id lists in the module, and it ships with the analysis', () => {
   const src = read('app/opmbx.js');
   assert.ok(!/\b9\d{7}\b|\b21\d{8}\b/.test(src.replace(/NEW_ID = 2100000000/, '')), 'no character ids');
