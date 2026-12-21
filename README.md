@@ -10,7 +10,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 <!-- release:start -->
 **[5.0.0 · Map presets and clearer risk estimates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- Choose a map layout for hauling, PvP, capitals, wormholes, industry or trading in Settings. Limit map rendering to 30 or 15 FPS without slowing alert checks. The PI calculator starts on first use and offers a retry if loading fails. Market and combat log analysis load on demand. Existing order alerts still run with Market closed.
+- Choose a map layout for hauling, PvP, capitals, wormholes, industry or trading in Settings. Limit map rendering to 30 or 15 FPS without slowing alert checks. The PI calculator starts on first use and offers a retry if loading fails. Market and combat log analysis load on demand. Existing order alerts still run with Market closed. While the map stays still, gate lines are reused and alerts and risk levels keep updating.
 - Routes show when a dictor or HIC was last involved in a kill. Bubble deployment is unconfirmed. Incomplete fits or prices no longer get a gank rating. If EVE-Scout is unavailable, the list shows its last update. Expired connections drop out of routes.
 - The map identifies ESI layers that did not update. If the kill feed stalls mid-response, it retries after a pause.
 - New pilots no longer inherit requests for extra permissions from other pilots. Sign out all pilots on this device or clear a saved Discord webhook. Settings now offers optional sign-out after 30, 60 or 90 days of inactivity. It is off by default.

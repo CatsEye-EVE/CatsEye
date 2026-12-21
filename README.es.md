@@ -9,7 +9,7 @@
 <!-- release:start -->
 **[5.0.0 · Perfiles de mapa y avisos de riesgo más claros](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- Elige un perfil de transporte, PvP, capitales, agujeros de gusano, industria o comercio. Limita el mapa a 30 o 15 FPS sin ralentizar las alertas. La calculadora de PI se inicia al abrirla y permite reintentar la carga si falla. El mercado y el análisis de registros de combate se cargan al usarlos. Los avisos de órdenes siguen activos con el mercado cerrado.
+- Elige un perfil de transporte, PvP, capitales, agujeros de gusano, industria o comercio. Limita el mapa a 30 o 15 FPS sin ralentizar las alertas. La calculadora de PI se inicia al abrirla y permite reintentar la carga si falla. El mercado y el análisis de registros de combate se cargan al usarlos. Los avisos de órdenes siguen activos con el mercado cerrado. Si la vista no cambia, se reutilizan las líneas entre puertas y se siguen actualizando las alertas y los niveles de riesgo.
 - La ruta muestra cuándo participó un dictor o HIC. No se confirma el despliegue de burbujas. Si faltan precios o datos del equipamiento se suspende la valoración de gankeo. Si falla EVE-Scout, se muestra la última actualización. Las conexiones caducadas se excluyen de las rutas.
 - El mapa indica qué capas de ESI no se actualizaron. Si la recepción del registro de bajas se bloquea, se reintenta tras una pausa.
 - Los pilotos nuevos no solicitan permisos adicionales de otros pilotos. Puedes cerrar todas las sesiones locales y borrar el webhook de Discord. En Ajustes puedes activar el cierre de sesión tras 30, 60 o 90 días de inactividad. Está desactivado por defecto.

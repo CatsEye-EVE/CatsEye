@@ -36,6 +36,23 @@ function fixture() {
       check(!errors.length,errors.join(', '));
       check(document.documentElement.lang === lang,'language');
       check(q('#map').width > 0,'canvas');
+      // Exercise the native Path2D on a separate canvas in both browser layouts.
+      const surface = document.createElement('canvas').getContext('2d');
+      const map = WCViewport.create([{i:0,x:2,y:6},{i:1,x:18,y:6}],[0,1]);
+      const view = {k:1,ox:0,oy:0};
+      for (const dpr of [1,2]) {
+        surface.setTransform(dpr,0,0,dpr,0,0);
+        surface.clearRect(0,0,60,60);
+        surface.lineWidth = 2;
+        surface.strokeStyle = dpr === 1 ? '#ff0000' : '#00ff00';
+        map.project(view,60,60).strokeGates(surface);
+        check(surface.getImageData(10*dpr,6*dpr,1,1).data[dpr-1] === 255,'gate DPR or style');
+      }
+      view.oy = 10;
+      surface.clearRect(0,0,60,60);
+      map.project(view,60,60).strokeGates(surface);
+      check(surface.getImageData(20,12,1,1).data[3] === 0 &&
+        surface.getImageData(20,32,1,1).data[3] === 255,'stale gate after pan');
       check(!window.reads.length,'unexpected personal data read ' + window.reads[0]);
       click('#ssoBtn');
       check(document.querySelectorAll('[data-permission]').length === 5,'permission options');

@@ -52,7 +52,7 @@
   var INS_CORR = '#a35bd0', INS_SUPP = '#8fcbee';
   var FW_HOT_MS = 15 * 60000, FW_BASE_MAX = 3.5 * 3600000;   // fight "now"; oldest snapshot a VP change is measured against
 
-  var M, L, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [], incs = [];
+  var M, L, viewport, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [], incs = [];
   var coal = { list: [], of: {}, held: [], cl: null }, coalColors = {}, coalSpots = [];
   var AUTO_REFRESH_MS = 30 * 60000, LIGHT_MS = 5 * 60000;   // app: full refresh with killmails; everywhere: ESI and EVE-Scout
   var lang = 'ko', nameLang = '';   // nameLang: language of system, region and type names ('' follows lang)
@@ -249,6 +249,8 @@
     regionsBySize = regions.slice().sort(function (a, b) { return b.n - a.n; });
     adj = S.map(function () { return []; });
     for (var k = 0; k < M.g.length; k += 2) { adj[M.g[k]].push(M.g[k + 1]); adj[M.g[k + 1]].push(M.g[k]); }
+    viewport = window.WCViewport.create(S, M.g);
+    placed = window.WCViewport.labels();
     THERA = S.length;   // Thera, off the map
     prepLive();
     (M.p || []).forEach(function (p) { S[p[0]].pochCands = p[1]; p[1].forEach(function (c) { S[c].pochFrom.push(p[0]); }); });
@@ -1388,7 +1390,9 @@
     if (fpsLimit) dpr = Math.min(dpr, fpsLimit === 15 ? 1 : 1.5);
     var fresh = !W;
     W = rect.width; H = rect.height;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    var width = Math.round(W * dpr), height = Math.round(H * dpr);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     if (fresh && W && camBack()) draw();
     else if (fresh) fit(); else draw();
   }
@@ -1543,8 +1547,8 @@
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    var k = view.k, pad = 40;
-    var vis = function (s) { var x = sx(s), y = sy(s); return x > -pad && x < W + pad && y > -pad && y < H + pad; };
+    var k = view.k, frame = viewport.project(view, W, H);
+    var visible = frame.visible, vis = frame.vis;
     var rad = Math.max(1.3, Math.min(5, k * 1.05));
     var sel = state.sel >= 0 ? S[state.sel] : null;
 
@@ -1552,9 +1556,9 @@
     if (state.mode === 'coal') {
       var gr = Math.max(6, 6 * k);
       ctx.save();
-      for (var q = 0; q < S.length; q++) {
-        var cs = S[q];
-        if (!cs.sov || !cs.sov.a || !vis(cs) || colorHidden(cs)) continue;
+      for (var q = 0; q < visible.length; q++) {
+        var cs = visible[q];
+        if (!cs.sov || !cs.sov.a || colorHidden(cs)) continue;
         ctx.globalAlpha = cs.sov.a.coal ? P.land[0] : P.land[1];
         ctx.fillStyle = cs.sov.a.coal ? cs.sov.a.coal.color : NEUTRAL;
         ctx.beginPath(); ctx.arc(sx(cs), sy(cs), gr, 0, Math.PI * 2); ctx.fill();
@@ -1568,19 +1572,13 @@
     // gates
     ctx.lineWidth = k > 6 ? 1.1 : k > 2 ? 0.8 : 0.5;
     ctx.strokeStyle = 'rgba(' + P.gate + ', ' + (k > 6 ? P.gateA[0] : P.gateA[1]) + ')';
-    ctx.beginPath();
-    for (var g = 0; g < M.g.length; g += 2) {
-      var a = S[M.g[g]], b = S[M.g[g + 1]];
-      if (!vis(a) && !vis(b)) continue;
-      ctx.moveTo(sx(a), sy(a)); ctx.lineTo(sx(b), sy(b));
-    }
-    ctx.stroke();
+    frame.strokeGates(ctx);
 
     // Pochven exits
     ctx.save();
     if (state.layers.poch) {
-      S.forEach(function (s) {
-        if (!s.pochChance || s.poch || !vis(s)) return;
+      visible.forEach(function (s) {
+        if (!s.pochChance || s.poch) return;
         var q = s.pochChance / pochMax;
         ctx.strokeStyle = alpha(POCH, 0.3 + 0.7 * q); ctx.lineWidth = 1 + 2 * q;
         ctx.beginPath(); ctx.arc(sx(s), sy(s), rad + 3 + 4 * q, 0, Math.PI * 2); ctx.stroke();
@@ -1748,9 +1746,8 @@
     var outline = state.mode === 'sov' && rad >= 2.6;
     var bmMode = state.mode === 'bm', fwMode = state.mode === 'fw', insView = fwMode && state.fwView === 'ins';
     var act = actInfo(), busy = [];
-    for (var i = 0; i < S.length; i++) {
-      var s = S[i];
-      if (!vis(s)) continue;
+    for (var vi = 0; vi < visible.length; vi++) {
+      var s = visible[vi], i = s.i;
       if (act) { var av = act.v(s); if (av > 0) { busy.push([av, i]); continue; } }
       var mark = bmMode && bm.items[s.id];
       ctx.globalAlpha = dimmed && !state.inRange.has(i) && i !== state.sel ? 0.16 : 1;
@@ -1769,7 +1766,7 @@
       if (q > 0.45) { ctx.strokeStyle = q > 0.7 ? 'rgba(255, 196, 186, 0.6)' : alpha(P.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
     });
     ctx.globalAlpha = 1;
-    if (fwMode) fwOverlay(rad, vis);
+    if (fwMode) fwOverlay(rad, visible);
     var liveTags = [];
     if (liveOn()) liveOverlay(rad, vis, k, liveTags);
     meOverlay(rad, vis, liveTags);
@@ -1828,7 +1825,7 @@
     }
 
     // labels: bookmarks first, then region → constellation → system by zoom; overlapping ones are skipped
-    placed = []; plates = [];
+    placed.reset(); plates = [];
     var fk = window.WCTheme ? window.WCTheme.scale() : 1;   // text size setting
     function lf(w, n) { return w + ' ' + Math.round(n * fk) + 'px ' + uiFont(); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1894,9 +1891,8 @@
       });
     } else {
       ctx.font = lf(500, 11);
-      for (var j = 0; j < S.length; j++) {
-        var x2 = S[j];
-        if (!vis(x2)) continue;
+      for (var vj = 0; vj < visible.length; vj++) {
+        var x2 = visible[vj], j = x2.i;
         if (dimmed && !state.inRange.has(j) && j !== state.sel) continue;
         label(nm(x2), sx(x2), sy(x2) + rad + 8 * fk, x2.ds >= 0.5 ? P.sysHi : P.sysLo, 13 * fk);
       }
@@ -1939,17 +1935,13 @@
     ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), r, 0, Math.PI * 2);
     ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
   }
-  var placed = [];
+  var placed;
   function label(text, x, y, color, h) {   // h: line height; '\n' starts another line, the block centred on y
     var lines = String(text).split('\n'), w = 0, top = y - h * lines.length / 2;
     lines.forEach(function (l) { w = Math.max(w, ctx.measureText(l).width); });
     w = w / 2 + 3;
     var r = [x - w, top, x + w, top + h * lines.length];
-    for (var n = 0; n < placed.length; n++) {
-      var p = placed[n];
-      if (r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]) return;
-    }
-    placed.push(r);
+    if (!placed.place(r)) return;
     lines.forEach(function (l, k) { halo(l, x, top + h * (k + 0.5), color); });
   }
   // wormhole and Thera assets have no place on the map: a list in the empty Jove area (map units)
@@ -1970,7 +1962,7 @@
     var padX = 8 * fk, h = 17 * fk, gap = 16 * fk, head = h + 3 * fk, n = rows.length + (more > 0 ? 1 : 0);
     var w = Math.ceil(Math.max(ctx.measureText(title).width, nw + gap + vw) + padX * 2), ht = Math.ceil(head + h * n + 6 * fk);
     var x0 = Math.round(JOVE_X * view.k + view.ox - w / 2), y0 = Math.round(JOVE_Y * view.k + view.oy - ht / 2);
-    placed.push([x0, y0, x0 + w, y0 + ht]);
+    placed.reserve([x0, y0, x0 + w, y0 + ht]);
     ctx.fillStyle = alpha(P.bg, 0.92); ctx.fillRect(x0, y0, w, ht);
     ctx.fillStyle = alpha(P.amber, 0.14); ctx.fillRect(x0, y0, w, head);
     ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
@@ -2001,7 +1993,7 @@
       // Keep only the + hit box, offset from the system and the old summary.
       var left = Math.round(x + 6), top = Math.round(bottom - closeSize);
       var box = [left, top, left + closeSize, top + closeSize];
-      placed.push(box);
+      placed.reserve(box);
       plates.push({ r: box, i: tg.i, fight: tg.fight, closeSize: closeSize });
       ctx.fillStyle = P.bg; ctx.fillRect(left, top, closeSize, closeSize);
       ctx.strokeStyle = tg.gold ? P.amber : P.bad; ctx.lineWidth = 1;
@@ -2020,11 +2012,8 @@
     var gw = tg.tag ? ctx.measureText(tg.tag).width + gap : 0, sw = tg.sub ? ctx.measureText(tg.sub.text).width + gap : 0;
     var w = Math.ceil(Math.max(sum + gap * (cols.length - 1), tw + sw + gw + closeSize) + padX * 2), ht = Math.ceil(closeSize + h * rows.length + padY);
     var x0 = Math.round(x - w / 2), y0 = Math.round(bottom - ht), r = [x0, y0, x0 + w, y0 + ht];
-    for (var n = 0; n < placed.length; n++) {
-      var p = placed[n];
-      if (r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]) return;
-    }
-    placed.push(r); plates.push({ r: r, i: tg.i, fight: tg.fight, closeSize: closeSize });
+    if (!placed.place(r)) return;
+    plates.push({ r: r, i: tg.i, fight: tg.fight, closeSize: closeSize });
     ctx.fillStyle = alpha(P.bg, 0.9); ctx.fillRect(x0, y0, w, ht);
     ctx.fillStyle = alpha(P.bad, 0.16); ctx.fillRect(x0, y0, w, closeSize);
     ctx.strokeStyle = tg.gold ? P.amber : alpha(P.bad, 0.85); ctx.lineWidth = tg.gold ? 1.5 : 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
@@ -2061,12 +2050,7 @@
   // ---------- interaction ----------
   var pointers = new Map(), downAt = null, pinch = null, pressTimer = 0;
   function pick(px, py) {
-    var best = -1, bd = 16 * 16;
-    for (var i = 0; i < S.length; i++) {
-      var dx = sx(S[i]) - px, dy = sy(S[i]) - py, d = dx * dx + dy * dy;
-      if (d < bd) { bd = d; best = i; }
-    }
-    return best;
+    return viewport ? viewport.pick(view, px, py) : -1;
   }
   function plateAt(x, y) {
     for (var n = plates.length - 1; n >= 0; n--) { var r = plates[n].r; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return plates[n]; }
@@ -2684,10 +2668,9 @@
       (tab === 'ins' ? insPanel() : fwPanel()));
   }
   // FW mode marks: militia fights (red ring now, dashed amber within the hour), VP change, insurgency suppression and FOB
-  function fwOverlay(rad, vis) {
+  function fwOverlay(rad, visible) {
     var insV = state.fwView === 'ins', side = insV ? PIRATES : FW_ORDER;
-    S.forEach(function (s) {
-      if (!vis(s)) return;
+    visible.forEach(function (s) {
       var x = sx(s), y = sy(s), r0 = insV ? (s.ins ? rad * (1 + 0.2 * s.ins.cs) : rad * 0.75) : s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75;
       if (insV && s.ins) {
         if (s.ins.ss > 0) {

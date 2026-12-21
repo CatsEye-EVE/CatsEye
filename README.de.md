@@ -9,7 +9,7 @@
 <!-- release:start -->
 **[5.0.0 · Kartenprofile und präzisere Risikohinweise](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- In den Einstellungen gibt es Kartenprofile für Transport, PvP, Großkampfschiffe, Wurmlöcher, Industrie und Handel. 30 oder 15 FPS begrenzen nur die Karte, Warnungen laufen weiter. Der PI-Rechner startet beim ersten Aufruf. Bei Ladefehlern kann man es erneut versuchen. Markt und Kampfloganalyse laden bei Bedarf. Auftragswarnungen bleiben auch bei geschlossenem Markttab aktiv.
+- In den Einstellungen gibt es Kartenprofile für Transport, PvP, Großkampfschiffe, Wurmlöcher, Industrie und Handel. 30 oder 15 FPS begrenzen nur die Karte, Warnungen laufen weiter. Der PI-Rechner startet beim ersten Aufruf. Bei Ladefehlern kann man es erneut versuchen. Markt und Kampfloganalyse laden bei Bedarf. Auftragswarnungen bleiben auch bei geschlossenem Markttab aktiv. Bei unveränderter Kartenansicht werden Torverbindungen wiederverwendet. Warnungen und Risikostufen bleiben aktuell.
 - Die Route zeigt die letzte Killbeteiligung eines Dictors oder HIC. Eine Bubble ist damit nicht bestätigt. Bei fehlenden Preisen oder Fittingdaten entfällt die Gank-Einstufung. Bei Ausfall von EVE-Scout wird der letzte Stand angezeigt. Abgelaufene Verbindungen entfallen aus Routen.
 - Die Karte zeigt, welche ESI-Ebenen nicht aktualisiert wurden. Stockt der Killfeed beim Empfang, verbindet er sich nach einer Pause erneut.
 - Neue Piloten übernehmen keine Zusatzanfragen anderer Piloten. Alle lokal abmelden oder den Discord-Webhook löschen. Die automatische Abmeldung nach 30, 60 oder 90 Tagen Inaktivität ist in den Einstellungen verfügbar und standardmäßig aus.
