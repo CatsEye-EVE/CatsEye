@@ -1,6 +1,6 @@
 // Cat's Eye for Windows: the map page, and Refresh rebuilds live data from ESI, EVE-Scout and EVE Ref killmails.
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, net, session } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, net, session, safeStorage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { fileURLToPath } = require('url');
@@ -144,6 +144,24 @@ function fromPage(e) {
   const f = e.senderFrame;
   return !!(win && e.sender === win.webContents && f && !f.parent && inWeb(f.url));
 }
+const credentials = require('./credentials').createStore({
+  dir: path.join(app.getPath('userData'), 'private-v1'), safeStorage
+});
+function fromMap(e) {
+  if (!fromPage(e)) return false;
+  try { return path.relative(path.join(WEB, 'map.html'), fileURLToPath(e.senderFrame.url)) === ''; }
+  catch { return false; }
+}
+ipcMain.handle('private:open', (e, legacy) => fromMap(e) ? credentials.open(legacy) : null);
+ipcMain.handle('private:save', (e, slot, raw) => fromMap(e) ? credentials.save(slot, raw) : null);
+let draining = false;
+app.on('before-quit', e => {
+  if (!credentials.busy()) return;
+  e.preventDefault();
+  if (draining) return;
+  draining = true;
+  credentials.idle().then(() => { draining = false; app.quit(); });
+});
 ipcMain.handle('live:get', (e) => (fromPage(e) ? cachedLive() : null));
 ipcMain.handle('live:refresh', (e, skip) => {
   if (!fromPage(e)) throw new Error('refused');
@@ -307,6 +325,22 @@ if (SMOKE) {
     try {
       const shown = await win.webContents.executeJavaScript("document.getElementById('brandSub').textContent");
       if (!shown) return fail('page did not render');
+      const mode = await win.webContents.executeJavaScript('window.wcDesktop.credentials.status().mode');
+      if (!['protected','memory'].includes(mode)) return fail('credential bridge not ready');
+      // Only an isolated, disposable test profile. Never write fixtures into a real pilot's records.
+      const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'catseye-check-'));
+      try {
+        const openTest = () => require('./credentials').createStore({dir,safeStorage});
+        const check = openTest(), sample = JSON.stringify({cur:1,chars:[{id:1,rt:'fixture-only'}]});
+        await check.open();
+        const saved = await check.save('sso',sample);
+        if (process.platform === 'win32' && saved.mode !== 'protected') return fail('Windows protected storage unavailable');
+        const restored = openTest(), result = await restored.open();
+        if (saved.mode === 'protected' ? result.values.sso !== sample : fs.readdirSync(dir).length) return fail('credential restore');
+        await restored.save('sso',null);
+        if (fs.readdirSync(dir).length) return fail('credential delete');
+        console.log('Credential storage check OK (' + saved.mode + ')');
+      } finally { fs.rmSync(dir,{recursive:true,force:true}); }
       const r = await refresh(2);
       const sov = Object.keys(r.live.sov).length;
       console.log(`SMOKE OK: sov ${sov}, alliances ${r.live.a.length}, wormholes ${r.live.wh.list.length}, killmails ${JSON.stringify(r.live.kills)}`);

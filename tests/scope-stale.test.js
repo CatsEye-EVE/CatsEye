@@ -126,7 +126,7 @@ function loadLogin(got, opt) {
     crypto: globalThis.crypto, TextEncoder, TextDecoder, atob, btoa, URL, URLSearchParams, setTimeout, clearTimeout, Promise, JSON, fetch
   };
   if (opt.desktop) {
-    ctx.wcDesktop = { login: (url, o) => { seen.desk.push(o); const st = new URL(url).searchParams.get('state'); return Promise.resolve('https://catseye-eve.github.io/CatsEye/?code=c&state=' + st); } };
+    ctx.wcDesktop = { credentials: ctx.localStorage, login: (url, o) => { seen.desk.push(o); const st = new URL(url).searchParams.get('state'); return Promise.resolve('https://catseye-eve.github.io/CatsEye/?code=c&state=' + st); } };
   }
   ctx.window = ctx;
   vm.createContext(ctx);

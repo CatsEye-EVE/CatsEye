@@ -15,6 +15,7 @@
 - Connectez-vous avec votre identité seule ou choisissez la position et le statut en ligne, le vaisseau, les compétences, la fatigue et les étapes. Rapports et ordres se valident séparément. Les échecs de lecture des ordres ne déclenchent plus de boucle.
 - Chaîne : une signature de trou de ver est marquée « Fermée » 48 heures après avoir été vue la première fois, et celles d’une connexion quand elle se ferme ; elles restent dans la liste. Les signatures de plus de 24 heures sont pâlies et s’effacent d’un coup.
 - Gérez la confidentialité et le compteur dans les paramètres. Confirmez le partage de la chaîne et des positions à chaque entrée dans un salon. Les nouvelles connexions web sont conservées dans la session de l’onglet. Déconnectez tous les comptes existants pour basculer.
+- Le passage à la version 5.0.0 nécessite le téléchargement de l’application complète. Les connexions et webhooks Discord sont protégés par le système ou gardés uniquement en mémoire.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

@@ -15,6 +15,7 @@
 - Inicia sesión solo con tu identidad o elige ubicación y conexión, nave, habilidades, fatiga y destinos. Las bajas y órdenes se autorizan por separado. Se corrigió el bucle de reintentos al consultar órdenes.
 - Cadena: una firma de agujero de gusano se marca «Cerrada» 48 horas después de verla por primera vez, y las de una conexión cuando esta se cierra; siguen en la lista. Las firmas de más de 24 horas aparecen atenuadas y se pueden borrar de una vez.
 - Gestiona la privacidad y el contador en Ajustes. Confirma cada vez que entres en una sala si quieres compartir la cadena y las posiciones de tus pilotos. Las nuevas sesiones web se guardan en la pestaña. Cierra todas las sesiones anteriores para cambiar.
+- La actualización a 5.0.0 requiere descargar la aplicación completa. Los accesos y webhooks de Discord se protegen con el sistema operativo o se mantienen solo en memoria.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

@@ -3750,7 +3750,19 @@
 
   // ---- Discord webhook: the alerts above, posted from this device while the page is open ----
   var dcQueue = [], dcBusy = false, DC_RE = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
-  function dcHook() { var h = load('dcHook', ''); return typeof h === 'string' && DC_RE.test(h) ? h : ''; }
+  function deviceStore() { return typeof window !== 'undefined' && window.wcDesktop ? window.wcDesktop.credentials : null; }
+  function dcStore() { return typeof window !== 'undefined' && window.wcDesktop ? deviceStore() : localStorage; }
+  function dcHook() {
+    try {
+      var h = JSON.parse(dcStore().getItem('wcmap:dcHook') || 'null');
+      return typeof h === 'string' && DC_RE.test(h) ? h : '';
+    } catch (e) { return ''; }
+  }
+  function deviceStatus() { return deviceStore() ? deviceStore().status() : { mode: 'memory', locked: [] }; }
+  function deviceNote() {
+    var mode = deviceStatus().mode;
+    return t(mode === 'protected' ? 'sso.device' : mode === 'locked' ? 'sso.locked' : mode === 'memory' ? 'sso.memory' : 'sso.storeError');
+  }
   function dcSend(title, body, url, cb) {
     var hook = dcHook();
     if (!hook) { if (cb) cb('dc.bad'); return; }
@@ -3769,7 +3781,7 @@
       .then(function () { setTimeout(function () { dcBusy = false; dcPump(); }, 2500); });
   }
   function forgetHook() {
-    try { localStorage.removeItem('wcmap:dcHook'); } catch (e) { return false; }
+    try { dcStore().removeItem('wcmap:dcHook'); } catch (e) { return false; }
     dcQueue = [];
     if ($('dcHook')) $('dcHook').value = '';
     return true;
@@ -3779,21 +3791,29 @@
     if (!inp) return;
     inp.value = dcHook();
     var say = function (k, v) { msg.textContent = k ? t(k, v) : ''; msg.hidden = !k; };
+    function saved(k) {
+      if (!deviceStore()) { say(k); return; }
+      deviceStore().flushed().then(function (status) {
+        if (status.mode === 'error') say('sso.storeError');
+        else if (status.mode === 'locked') say('sso.locked');
+        else say(status.mode === 'memory' && k === 'dc.saved' ? 'sso.memory' : k);
+      });
+    }
     function storeHook(v) {
       try {
-        if (v) localStorage.setItem('wcmap:dcHook', JSON.stringify(v));
-        else localStorage.removeItem('wcmap:dcHook');
+        if (v) dcStore().setItem('wcmap:dcHook', JSON.stringify(v));
+        else dcStore().removeItem('wcmap:dcHook');
       } catch (e) { say('dc.storeFail'); return false; }
       dcQueue = dcQueue.filter(function (m) { return m.hook === v; });
       return true;
     }
     $('dcClear').addEventListener('click', function () {
-      say(forgetHook() ? 'dc.removed' : 'dc.storeFail');
+      saved(forgetHook() ? 'dc.removed' : 'dc.storeFail');
     });
     inp.addEventListener('change', function () {
       var v = inp.value.trim();
       if (v && !DC_RE.test(v)) { say('dc.bad'); return; }
-      if (storeHook(v)) say(v ? 'dc.saved' : 'dc.removed');
+      if (storeHook(v)) saved(v ? 'dc.saved' : 'dc.removed');
     });
     $('dcTest').addEventListener('click', function () {
       var v = inp.value.trim();
@@ -6970,7 +6990,7 @@
   var KEY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 14 2M11.5 4.5l1.8 1.8M9.8 6.2l1.4 1.4"/></svg>';
   // login failures in words a player can act on; '' when the page simply stayed
   function storageNotice(A) {
-    return t(A.sessionOnly() ? 'sso.tab' : isDesktop ? 'sso.device' : 'sso.migrate') + ' ' + t('sso.store');
+    return (isDesktop ? deviceNote() : t(A.sessionOnly() ? 'sso.tab' : 'sso.migrate')) + ' ' + t('sso.store');
   }
   function ssoFail(e) {
     var m = String((e && e.message) || e || '');
@@ -7479,10 +7499,11 @@
     }
     var counter = setCounterOff ? '<label class="check"><input type="checkbox" id="privacyCounter"' +
       (onlineOff ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>' + section('privacy.relay', note(t('online.note'))) : '';
+    var locked = deviceStatus().locked;
     var auth = A ? note(t('sso.chars') + ' · ' + pilots) +
-      ((pilots || A.pass.current()) ? '<button type="button" class="mbtn" id="privacyOut">' + esc(t('sso.outAll')) + '</button>' : '') +
+      ((pilots || A.pass.current() || locked.includes('sso') || locked.includes('ssoRoom')) ? '<button type="button" class="mbtn" id="privacyOut">' + esc(t('sso.outAll')) + '</button>' : '') +
       note(storageNotice(A)) : '';
-    var hook = dcHook() ? '<button type="button" class="mbtn" id="privacyHook">' + esc(t('privacy.hook')) + '</button>' : '';
+    var hook = dcHook() || locked.includes('dcHook') ? '<button type="button" class="mbtn" id="privacyHook">' + esc(t('privacy.hook')) + '</button>' : '';
     return '<details class="tip" id="privacySettings"><summary>' + esc(t('privacy.title')) + '</summary>' +
       counter + auth + hook + '<p class="note" role="status" id="privacyResult"></p>' +
       section('room.title', note(t('room.note', relay)) + note(t('ch.shareTip'))) +
@@ -7503,13 +7524,19 @@
         var auth = sso();
         if (auth && window.confirm(t('sso.confirmOut'))) {
           auth.logoutAll(); renderLookPop(); $('privacySettings').open = true;
+          if (deviceStore()) deviceStore().flushed().then(function () { renderLookPop(); });
         }
         return;
       }
       if (e.target.id === 'privacyHook') {
         var removed = forgetHook();
         if (removed) e.target.hidden = true;
-        $('privacyResult').textContent = t(removed ? 'dc.removed' : 'dc.storeFail');
+        function hookResult(ok) {
+          if ($('privacyResult')) $('privacyResult').textContent = t(ok ? 'dc.removed' : 'dc.storeFail');
+          if (!ok && $('privacyHook')) $('privacyHook').hidden = false;
+        }
+        if (removed && deviceStore()) deviceStore().flushed().then(function (x) { hookResult(x.mode !== 'error'); });
+        else hookResult(removed);
         return;
       }
       var u = e.target.closest('[data-ui]'), pr = e.target.closest('[data-ui-preset]');

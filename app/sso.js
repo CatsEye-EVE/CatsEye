@@ -45,7 +45,14 @@
   // Keep an upgrade's active logins and in-flight redirects together until sign-out.
   // A blocked tab store must never silently switch new credentials to persistent storage.
   var SIGNED_OUT = 'wcmap:ssoEnd', tabOnly = !desktop && !hasLegacyLogin();
-  function authStore() { return tabOnly ? sessionStorage : localStorage; }
+  // A shell without the protected bridge cannot persist new credentials.
+  var volatileData = new Map();
+  var device = desktop && (window.wcDesktop.credentials || {
+    getItem: function (k) { return volatileData.get(k) || null; },
+    setItem: function (k,v) { volatileData.set(k,v); },
+    removeItem: function (k) { volatileData.delete(k); }
+  });
+  function authStore() { return desktop ? device : tabOnly ? sessionStorage : localStorage; }
   function hasLegacyLogin() {
     try {
       return [KEY, PASS].some(function (key) {
@@ -397,6 +404,7 @@
     tok = {};
     cache = {};
     passLogout(true);
+    if (desktop) clearCredentials(device);
     try { clearCredentials(localStorage); } catch (e) { /* storage off */ }
     try { clearCredentials(sessionStorage); } catch (e) { /* storage off */ }
     if (!desktop) {
@@ -437,7 +445,7 @@
       tabOnly = true;
       syncSignOut(); emit(); return;
     }
-    if (tabOnly) return;
+    if (desktop || tabOnly) return;
     if (e.key === KEY || e.key === null) {
       if (!read().chars.length) loginEpoch++;
       var live = read().chars.map(function (c) { return String(c.id); });

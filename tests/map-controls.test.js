@@ -58,7 +58,7 @@ test('clearing a webhook discards unsent messages and removes the saved URL', ()
   const handlers={}, store={}, elements={dcHook:{},dcClear:{},dcTest:{},dcMsg:{}};
   for(const el of Object.values(elements)) el.addEventListener=(key,cb)=>{handlers[Object.keys(elements).find(k=>elements[k]===el)+key]=cb;};
   const ctx={$:id=>elements[id], t:k=>k, load:k=>JSON.parse(store['wcmap:'+k]||'null'),
-    localStorage:{setItem:(k,v)=>{store[k]=v;},removeItem:k=>{delete store[k];}}};
+    localStorage:{getItem:k=>store[k] || null,setItem:(k,v)=>{store[k]=v;},removeItem:k=>{delete store[k];}}};
   vm.runInNewContext(part('  var dcQueue =','  function liveInit()'),ctx);
   ctx.dcInit();
   elements.dcHook.value='https://discord.com/api/webhooks/123/test';
