@@ -24,6 +24,7 @@
   };
   var ROLES = ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'other'];
   var FLAG_CRUISER = 1972, LOW_DATA = 20, DAY = 864e5;
+  var SMALL_FIGHT = 9;   // attackers on a killmail: the small fight the risk estimate counts too (app/oprisk.js SMALL)
   var LI = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
   var LOCALE = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR' };
 
@@ -114,16 +115,18 @@
     var groupKey = function (p) { return p.alliance_id ? 'a' + p.alliance_id : p.corporation_id ? 'c' + p.corporation_id : ''; };
     var kills = [], losses = [];
     kms.forEach(function (k) { if (mine(k.victim)) losses.push(k); else if ((k.attackers || []).some(mine)) kills.push(k); });
-    var flown = {}, roles = {}, lost = {}, withC = {}, withG = {}, cls = {}, types = {}, sizes = [], sys = {};
+    // own hulls by fight size: a pilot picks their own ship for a small fight, while a big fleet often hands one out
+    // (a doctrine hull flown with F1 for a fleet's kills), so the two are counted apart
+    var flown = {}, fleetFlown = {}, roles = {}, lost = {}, withC = {}, withG = {}, cls = {}, types = {}, sizes = [], sys = {}, flag = 0;
     var group = function (ty) { return (ships && ships.group(ty)) || 0; };
     kills.forEach(function (k) {
-      var pilots = (k.attackers || []).filter(function (a) { return a.character_id; });
+      var pilots = (k.attackers || []).filter(function (a) { return a.character_id; }), small = (k.attackers || []).length <= SMALL_FIGHT;
       sizes.push(pilots.length);
       pilots.forEach(function (a) {
         var ty = a.ship_type_id;
         if (ty) { add(types, ty); add(cls, group(ty)); }
         if (mine(a)) {
-          if (ty) { add(flown, ty); add(roles, ROLE[group(ty)] || 'dps'); }
+          if (ty) { add(small ? flown : fleetFlown, ty); add(roles, ROLE[group(ty)] || 'dps'); if (group(ty) === FLAG_CRUISER) flag++; }
           if (kind !== 'character') add(withC, a.character_id);
         } else {
           if (kind === 'character') add(withC, a.character_id);
@@ -144,8 +147,7 @@
       .slice(0, 6).map(function (v) { return [v.shipTypeID, v.kills]; });
     var ap = st.activepvp || {};
     var rolesTop = top(roles, ROLES.length), mineN = sum(rolesTop.map(function (x) { return x[1]; }));
-    var cmd = roles.command || 0, flag = 0;
-    Object.keys(flown).forEach(function (ty) { if (group(+ty) === FLAG_CRUISER) flag += flown[ty]; });
+    var cmd = roles.command || 0;
     return {
       v: 1, kind: kind, id: id, at: now, off: off || 0,
       name: info.name || '', ticker: info.ticker || '', corp: info.corporationID || 0, ally: info.allianceID || 0,
@@ -159,7 +161,7 @@
       tz: TZS.map(function (x, i) { return [x[1], tzD[i] + tzL[i]]; }), gang: gangOf(st, 'shipsDestroyed'),
       space: SPACE.map(function (s, i) { return [s, spD[i]]; }),
       roles: rolesTop, fc: kind === 'character' && mineN >= 5 && (cmd / mineN >= 0.25 || flag >= 3),
-      flown: top(flown, 8).map(function (x) { return [+x[0], x[1]]; }), allTime: allTime,
+      flown: top(flown, 8).map(function (x) { return [+x[0], x[1]]; }), fleetFlown: top(fleetFlown, 6).map(function (x) { return [+x[0], x[1]]; }), allTime: allTime,
       lost: top(lost, 5).map(function (x) { return [+x[0], x[1]]; }),
       withC: top(withC, 8).map(function (x) { return [+x[0], x[1]]; }), withG: top(withG, 6),
       fleet: { med: median(sizes), max: sizes.length ? Math.max.apply(null, sizes) : 0, pilots: sum(sizes),
@@ -183,7 +185,7 @@
     r.withG.forEach(function (x) { ids[+x[0].slice(1)] = 1; });
     if (r.corp) ids[r.corp] = 1;
     if (r.ally) ids[r.ally] = 1;
-    [].concat(r.flown, r.allTime, r.lost, r.fleet.types).forEach(function (x) { if (x[0] && !isShip(x[0])) ids[x[0]] = 1; });
+    [].concat(r.flown, r.fleetFlown || [], r.allTime, r.lost, r.fleet.types).forEach(function (x) { if (x[0] && !isShip(x[0])) ids[x[0]] = 1; });
     r.events.forEach(function (e) { [e.ship, e.vs].forEach(function (ty) { if (ty && !isShip(ty)) ids[ty] = 1; }); sys(e.sys); });
     sys(r.lastSys);
     (r.systems || []).forEach(function (x) { sys(x[0]); });
@@ -447,6 +449,7 @@
   function shipsHtml(r, ships) {
     var h = '';
     if (r.flown.length) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.flown' : 'opi.flownG')) + '</div>' + shipList(r.flown, ships);
+    if (r.fleetFlown && r.fleetFlown.length) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.fleetFlown' : 'opi.fleetFlownG')) + '</div>' + shipList(r.fleetFlown, ships);
     if (r.allTime.length) h += '<div class="fac-sub">' + esc(T('opi.allTime')) + '</div>' + shipList(r.allTime, ships);
     if (r.lost.length) h += '<div class="fac-sub">' + esc(T('opi.lost')) + '</div>' + shipList(r.lost, ships);
     return sec('ships', h || none());

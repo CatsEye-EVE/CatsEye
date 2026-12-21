@@ -75,6 +75,19 @@ test('a pilot report: kills and losses, own ships and roles, companions, fleets 
   assert.ok(html.includes('href="https://zkillboard.com/system/30000142/"') && html.includes('>J123456</a>') && !html.includes('#30000142'), 'named and linked to zKillboard');
 });
 
+test('own ships are counted apart by fight size: a big fleet\'s handed-out hull is not the pilot\'s main ship', () => {
+  const fleet = (n, t) => km(100 + n, t, { character_id: 6, corporation_id: 60, ship_type_id: 11393 },
+    [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 17738 }].concat(Array.from({ length: 40 }, (_, i) => ({ character_id: 500 + i, corporation_id: 50, ship_type_id: 17738 }))));
+  const r = O.analyze('character', ME, STATS, KMS.concat([fleet(1, '2026-12-16T10:00:00Z'), fleet(2, '2026-12-15T10:00:00Z'), fleet(3, '2026-12-14T10:00:00Z')]), NOW, ships, 0);
+  deq(r.flown, [[22466, 2]], 'fights of 9 or fewer only');
+  deq(r.fleetFlown, [[17738, 3]], 'the fleet hull on its own line');
+  const t = (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : '');
+  const html = O.render(r, { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' });
+  assert.ok(html.indexOf('opi.flown') < html.indexOf('opi.fleetFlown'), 'small fights first, then fleets');
+  delete r.fleetFlown;
+  assert.ok(!O.render(r, { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' }).includes('opi.fleetFlown'), 'a report saved before the split still shows');
+});
+
 test('a group report counts its members, and outside groups only', () => {
   const r = O.analyze('alliance', 100, STATS, KMS, NOW, ships, 0);
   deq(r.withC, [[1001, 2], [2, 2]], 'members on the kills');
