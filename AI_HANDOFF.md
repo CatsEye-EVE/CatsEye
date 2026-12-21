@@ -1079,3 +1079,9 @@ Owner: Enso Mighty.
 - Does not need the pilot analysis: this commit can go to main on its own. Not released, waiting for the owner.
 - Tests: `tests/localintel.test.js`, `tests/dscan-page.test.js`. Checked in Chromium with live data: paste, check, copy, open the copied link, phone width.
 
+### 2026-12-22 — Claude — Help tips say what they explain (branch claude/amazing-carson-lyuoks)
+- Owner's request: a "?" with only 도움말 beside it does not say what it is about. `tip.how` is gone; each tip has its own short label (`tip.cyno`, `tip.same`, `tip.risk`, `tip.avoid`, `tip.follow`, `tip.alert`, `tip.local`). `tipHtml(text, label)` in `app/map.js` needs a label now. Do not bring back a generic help label.
+- Still generic, left for the 5.0.0 rework: `qTip(text)` calls without a label show `q.how` (설명 / About this) in `app/map.js` and `app/mktview.js`.
+- `intel.where` reads 주요 활동 성계 (main systems), the owner's wording.
+- Can go to main without the pilot analysis.
+

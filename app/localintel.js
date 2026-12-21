@@ -148,7 +148,7 @@
     }
 
     function link(kind, id, text) { return '<a class="zk" href="https://zkillboard.com/' + kind + '/' + (+id) + '/" target="_blank" rel="noopener" title="zKillboard">' + esc(text) + '</a>'; }
-    function tip(s) { return '<details class="tip"><summary>' + esc(t('tip.how')) + '</summary><p class="note">' + esc(s) + '</p></details>'; }
+    function tip(s) { return '<details class="tip"><summary>' + esc(t('tip.local')) + '</summary><p class="note">' + esc(s) + '</p></details>'; }
     function note(s) { return '<p class="note">' + esc(s) + '</p>'; }
     function whereHtml(w) {
       if (!w) return '';

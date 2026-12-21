@@ -742,11 +742,11 @@
   }
   // every system on the gate routes measured against the jump range from the cyno system
   // a help line folded behind a "?" until asked for
-  function tipHtml(s) { return '<details class="tip"><summary>' + esc(t('tip.how')) + '</summary><p class="note">' + esc(s) + '</p></details>'; }
+  function tipHtml(s, label) { return '<details class="tip"><summary>' + esc(label) + '</summary><p class="note">' + esc(s) + '</p></details>'; }
   function renderCyno() {
     var out = $('cynoOut'), inp = $('cynoIn'), c = state.cyno;
     if (document.activeElement !== inp) inp.value = endName('cyno');
-    if (c < 0) { out.innerHTML = tipHtml(t('cyno.note')); return; }
+    if (c < 0) { out.innerHTML = tipHtml(t('cyno.note'), t('tip.cyno')); return; }
     if (!S[c].canJump) { out.innerHTML = '<p class="note cyno-bad">' + esc(t('cyno.bad', nm(S[c]))) + '</p>'; return; }
     var r = range(), seen = {}, rows = [];
     ['short', 'safe'].forEach(function (k) {
@@ -3934,7 +3934,7 @@
       return '<div>' + g.chars.map(function (id, k) { return zk('character', id, g.names[k]); }).join(' · ') +
         ' <span class="note">(' + esc(t('intel.same.n', g.chars.length)) + ' · ' + tags.map(esc).join(', ') + ')</span></div>';
     }).join('') + (list.length > SAME_MAX ? '<p class="note">' + esc(t('gc.more', list.length - SAME_MAX)) + '</p>' : '') +
-      tipHtml(t('intel.same.note')) + '</div>';
+      tipHtml(t('intel.same.note'), t('tip.same')) + '</div>';
   }
   function intelWhere(g) {   // zKillboard stats: top systems of the group lately
     var job = intel;
@@ -4027,7 +4027,7 @@
             ' <span class="risk-km note">' + esc(t('risk.km')) + ' ' + x.jfk.map(function (k, n) { return kmLink(k, String(n + 1)); }).join(' · ') + '</span>' :
             '<span class="lz-tag">' + esc(t('risk.jf', num(x.jf))) + '</span>') : '') + '</div>';
       }).join('') + (risk.err ? '<p class="note">' + esc(t('intel.err', risk.err)) + '</p>' : '');
-    return h + tipHtml(t('risk.note', RISK_MAX)) + '</div>';
+    return h + tipHtml(t('risk.note', RISK_MAX), t('tip.risk')) + '</div>';
   }
   function renderIntel() {
     var out = $('intelOut'), r = intel.res;
@@ -5418,7 +5418,7 @@
       (av.length || ar.length ? ' <button type="button" class="link avoid-clear" data-avoid-clear>' + esc(t(Date.now() < avoidArm ? 'avoidClearSure' : 'avoidClear')) + '</button>' : '') + '</div>' +
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
         return '<span class="avoid-chip">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
-      }).join('') + '</div>' : tipHtml(t('avoidNone'))) +
+      }).join('') + '</div>' : tipHtml(t('avoidNone'), t('tip.avoid'))) +
       '<div class="avoid-list avoid-areas"><span class="avoid-sub">' + esc(t('areaTitle')) + '</span>' + ['low', 'null', 'ins'].map(function (k) {
         var ins = k === 'ins';
         return '<button type="button" class="area-tog' + (ins ? ' area-ins' : '') + '" data-area="' + k + '" aria-pressed="' + (ar.indexOf(k) >= 0) + '"' +
