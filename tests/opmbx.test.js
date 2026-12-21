@@ -91,6 +91,54 @@ test('a set made together (ids next to each other, one name pattern) becomes one
   assert.deepStrictEqual(j(M.playersIn(rep, 'corporation', 500).map((p) => p.chars.length)), [g.chars.length], 'the group sits inside its corporation');
 });
 
+// a made-up portrait: a soft gradient with one bright block, as RGBA bytes
+function face(w, h, bx, tint, flip) {
+  const px = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, v = ((flip ? w - x : x) * 3 + y) % 200 + (x >= bx && x < bx + 30 && y > 40 && y < 90 ? 55 : 0);
+    px[i] = Math.min(255, v + tint); px[i + 1] = v; px[i + 2] = Math.max(0, v - tint); px[i + 3] = 255;
+  }
+  return px;
+}
+
+test('portrait signs: one face hashes alike, another apart; the edge colours compare on their own', () => {
+  const a = M.portraitSig(face(128, 128, 20, 0), 128, 128), b = M.portraitSig(face(128, 128, 20, 6), 128, 128), c = M.portraitSig(face(128, 128, 80, 0, true), 128, 128);
+  assert.match(a.ph, /^[0-9a-f]{16}$/);
+  assert.match(a.bg, /^[0-9a-f]{72}$/);
+  assert.ok(M.hamming(a.ph, b.ph) <= M.OWNER.portrait, 'a little tint is the same face');
+  assert.ok(M.hamming(a.ph, c.ph) > M.OWNER.portrait, 'mirrored light and the block moved: another face');
+  assert.ok(M.bgDist(a.bg, b.bg) <= M.OWNER.bg && M.bgDist(a.bg, a.bg) === 0);
+  assert.strictEqual(M.hamming('ffff', '0000'), 16);
+  assert.strictEqual(M.hamming('', 'ab'), 64, 'nothing to compare is no sign');
+  assert.strictEqual(M.nameStyle('MEWGA Test7'), 'A Aa9');
+});
+
+test('owner signs from ESI and portraits: two halves of one set merge, and the merged set stays high', () => {
+  // two made-up 4-client boxes (old ids far apart, different names) that fight apart, plus 3 kills together
+  let id = 1, seed = 13; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const t0 = Date.parse('2026-10-01T12:00:00Z'), kms = [], A = [7001, 7202, 7403, 7604], B = [7805, 8006, 8207, 8408];
+  const att = (c, corp) => ({ character_id: c, corporation_id: corp, ship_type_id: 24690, weapon_type_id: 3001, damage_done: 1000 + rnd() * 100 });
+  const km = (t, who, corp) => kms.push({ killmail_id: id++, killmail_time: new Date(t).toISOString(), solar_system_id: 30001000 + (id % 6),
+    attackers: who.map((c) => att(c, corp)), victim: { character_id: 4100000 + id, corporation_id: 9, ship_type_id: 587 } });
+  for (let d = 0; d < 16; d++) for (let e = 0; e < 3; e++) { km(t0 + d * 864e5 + e * 1800e3, A, 600); km(t0 + d * 864e5 + 6 * 3600e3 + e * 1800e3, B, 601); }
+  for (let k = 0; k < 3; k++) km(t0 + 20 * 864e5 + k * 3600e3, A.concat(B), 600);
+  for (let k = 0; k < 3; k++) for (const c of A.slice(0, 2)) kms.push({ killmail_id: id++, killmail_time: new Date(t0 + (21 + k) * 864e5 + (c % 7) * 9e3).toISOString(), solar_system_id: 30001001,
+    attackers: [{ character_id: 9001, corporation_id: 9, ship_type_id: 621 }], victim: { character_id: c, corporation_id: 600, ship_type_id: 24690 } });
+  for (let k = 0; k < 3; k++) for (const c of B.slice(0, 2)) kms.push({ killmail_id: id++, killmail_time: new Date(t0 + (25 + k) * 864e5 + (c % 7) * 9e3).toISOString(), solar_system_id: 30001002,
+    attackers: [{ character_id: 9001, corporation_id: 9, ship_type_id: 621 }], victim: { character_id: c, corporation_id: 601, ship_type_id: 24690 } });
+  const without = M.report(kms, {});
+  assert.notDeepStrictEqual(j(M.playerOf(without, 7001).chars).sort(), A.concat(B).sort(), 'killmails alone keep the halves apart');
+  const sig = M.portraitSig(face(128, 128, 20, 0), 128, 128), owners = {};
+  A.concat(B).forEach((c, i) => { owners[c] = { born: 1.6e9 + i * 60, joins: [[1000167, 1.6e9 + i * 60], [98123456, 1.7e9 + i * 30]], ph: sig.ph, bg: sig.bg }; });
+  const rep = M.report(kms, { owners });
+  const g = M.playerOf(rep, 7001);
+  assert.deepStrictEqual(j(g.chars).sort(), A.concat(B).sort(), 'one player of 8');
+  assert.strictEqual(g.confidence, 'high', 'each half scored by its own links');
+  assert.ok(g.why.sameFace >= 30 && g.why.joinedTogether >= 30 && g.why.madeTogether >= 30);
+  const p = rep.pairs.find((x) => x.a === 7001 && x.b === 7202);
+  assert.ok(p.f.bornClose > 0 && p.f.joinSync > 0 && p.f.portrait > 0 && p.f.idClose === 0, 'an NPC starter corp is no join sign');
+});
+
 test('loss pages only feed the died-together sign: two old characters who die together on 7 days link, coupling unchanged', () => {
   // made-up old ids far apart, different corporations and names: nothing says "made together"
   const X = 91000001, Y = 95000003, kms = [], lossOnly = [], t0 = Date.parse('2026-11-01T18:00:00Z');

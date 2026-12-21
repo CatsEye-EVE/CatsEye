@@ -259,20 +259,85 @@
       if ((!st || !st.info) && !(Array.isArray(kms) && kms.length)) throw new Error(c.t('opi.noData'));
       var r = analyze(target.kind, target.id, st, kms, Date.now(), ships, c.tzOff ? c.tzOff() : 0);
       if (!r.name) r.name = target.name || String(target.id);
-      return companions(c, r, kms).then(function (got) {
-        var all = got.all, M = root.WCMbx, opts = { group: function (ty) { return (ships && ships.group(ty)) || 0; } };
-        if (r.kind === 'character') r.risk = risk(r.id, kms, got.losses, st, opts);
-        var ids = wanted(r, function (ty) { return !!ships.rows[ty]; }, function (id) { return !!(c.sysLink && c.sysLink(id)); });
-        var pc = M ? M.pairChars(all, opts) : [], seen = {};
-        ids = ids.concat(pc).filter(function (x) { return !seen[x] && (seen[x] = 1); }).slice(0, 1000);
-        var named = ids.length ? c.esiPost('/universe/names', ids).then(function (list) {
-          (Array.isArray(list) ? list : []).forEach(function (x) { r.names[x.id] = x.name; });
-        }, function () { /* names are optional */ }) : Promise.resolve();
-        return named.then(function () {
-          if (M) { opts.names = r.names; opts.lossOnly = got.losses; estimate(M, r, all, kms, opts); }
-          return r;
-        });
+      return deepen(c, r, kms, st, ships);
+    });
+  }
+  // after the pilot's own pages: companions' pages, risk, names, the same-owner signs and the multibox estimate
+  // (also what the private research check runs, with its own zk, esiPost, esiGet and portrait)
+  function deepen(c, r, kms, st, ships) {
+    var M = root.WCMbx, opts = { group: function (ty) { return (ships && ships.group(ty)) || 0; } };
+    var first = r.kind === 'character' && M ? named(c, r, r.withC.slice(0, 8).map(function (x) { return x[0]; })) : Promise.resolve();
+    return first.then(function () { return companions(c, r, kms); }).then(function (got) {
+      var all = got.all;
+      if (r.kind === 'character') r.risk = risk(r.id, kms, got.losses, st, opts);
+      var ids = wanted(r, function (ty) { return !!ships.rows[ty]; }, function (id) { return !!(c.sysLink && c.sysLink(id)); });
+      var pc = M ? M.pairChars(all, opts) : [], seen = {};
+      ids = ids.concat(pc).filter(function (x) { return !seen[x] && (seen[x] = 1); }).slice(0, 1000);
+      opts.names = r.names; opts.lossOnly = got.losses;
+      var own = r.kind === 'character' && M ? owners(c, ownerIds(M, all, opts, r.id)) : Promise.resolve(null);
+      return Promise.all([named(c, r, ids), own]).then(function (g) {
+        if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, kms, opts); if (c.debug) c.debug(all, opts); }
+        return r;
       });
+    });
+  }
+  function named(c, r, ids) {
+    ids = ids.filter(function (x) { return !r.names[x]; });
+    return ids.length ? Promise.resolve(c.esiPost('/universe/names', ids)).then(function (list) {
+      (Array.isArray(list) ? list : []).forEach(function (x) { r.names[x.id] = x.name; });
+    }, function () { /* names are optional */ }) : Promise.resolve();
+  }
+  // Same-owner signs from ESI and the portrait, for the characters the estimate is about: the pilot, their group so far
+  // and their strongest pairs, up to MBX_OWN. Born minutes apart, joining a player corp in the same minutes and a
+  // look-alike portrait were 51%, 69% and 69% of pairs inside the review sets and 0% of 705 pairs across them.
+  var MBX_OWN = 24, MBX_NEAR = 16;
+  function ownerIds(M, all, opts, id) {
+    var rep = M.report(all, opts), out = [id], seen = {};
+    seen[id] = 1;
+    var push = function (x) { if (!seen[x] && out.length < MBX_OWN) { seen[x] = 1; out.push(x); } };
+    var mine = M.playerOf(rep, id), core = mine ? mine.chars : [id], touch = {};
+    var near = rep.pairs.filter(function (p) { return p.a === id || p.b === id; }).slice(0, MBX_NEAR).map(function (p) { return p.a === id ? p.b : p.a; });
+    core.forEach(push);
+    // then other groups linked to the pilot's (the other half of a set split in two), then the pilot's next pairs
+    rep.pairs.forEach(function (p) { var ia = core.indexOf(p.a) >= 0, ib = core.indexOf(p.b) >= 0; if (ia !== ib) { var x = ia ? p.b : p.a; touch[x] = (touch[x] || 0) + 1; } });
+    var links = function (g) { return g.chars.reduce(function (n, x) { return n + (touch[x] || 0); }, 0) / g.chars.length; };
+    rep.players.filter(function (g) { return g.confidence !== 'low' && links(g) > 0 && g.chars.indexOf(id) < 0; })
+      .sort(function (x, y) { return links(y) - links(x); }).forEach(function (g) { g.chars.forEach(push); });
+    near.forEach(push);
+    return out;
+  }
+  function owners(c, ids) {
+    var out = {}, nil = function () { return null; };
+    if (!c.esiGet || !ids.length) return Promise.resolve(null);
+    return Promise.all(ids.map(function (id) {
+      return Promise.all([
+        Promise.resolve(c.esiGet('/characters/' + id + '/')).catch(nil),
+        Promise.resolve(c.esiGet('/characters/' + id + '/corporationhistory/')).catch(nil),
+        Promise.resolve((c.portrait || portrait)(id)).catch(nil)
+      ]).then(function (g) {
+        var o = {}, born = g[0] && Date.parse(g[0].birthday);
+        if (born) o.born = born / 1000;
+        if (Array.isArray(g[1])) o.joins = g[1].map(function (h) { return [h.corporation_id, Date.parse(h.start_date) / 1000]; }).filter(function (x) { return x[0] && x[1]; });
+        if (g[2]) { o.ph = g[2].ph; o.bg = g[2].bg; }
+        if (o.born || o.joins || o.ph) out[id] = o;
+      });
+    })).then(function () { return out; });
+  }
+  // the portrait drawn on a canvas (images.evetech.net allows it), reduced to what WCMbx.portraitSig keeps
+  function portrait(id) {
+    return new Promise(function (ok, no) {
+      if (typeof Image === 'undefined' || typeof document === 'undefined' || !root.WCMbx) return no(new Error('no canvas'));
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        try {
+          var cv = document.createElement('canvas'); cv.width = cv.height = 128;
+          var g = cv.getContext('2d'); g.drawImage(img, 0, 0, 128, 128);
+          ok(root.WCMbx.portraitSig(g.getImageData(0, 0, 128, 128).data, 128, 128));
+        } catch (e) { no(e); }
+      };
+      img.onerror = function () { no(new Error('portrait')); };
+      img.src = 'https://images.evetech.net/characters/' + (+id) + '/portrait?size=128';
     });
   }
   // The multibox estimate needs each candidate's own killmails too (is the pilot on most of theirs, both ways), so a
@@ -281,11 +346,15 @@
   // of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
   // MBX_LOSS 2: from one pilot of a known pair the alt was the second companion, and its deaths with the pilot were
   // only on its own loss page; reading two found the pair from either side and changed no other review set (9 requests)
-  var MBX_PAGES = 4, MBX_MIN = 3, MBX_LOSS = 2, HOURS_MIN = 10;
+  // MBX_MADE: up to 2 more pages for companions past the first MBX_PAGES whose names look made with the pilot's (one
+  // stem, or one letter apart) or whose ids sit next to it; from one member of a known trio its mates ranked 8th
+  var MBX_PAGES = 4, MBX_MIN = 3, MBX_LOSS = 2, MBX_MADE = 2, HOURS_MIN = 10;
   function companions(c, r, kms) {
-    var mine = Array.isArray(kms) ? kms : [];
-    if (r.kind !== 'character' || !root.WCMbx) return Promise.resolve({ all: mine, losses: [] });
-    var ids = r.withC.filter(function (x) { return x[1] >= MBX_MIN; }).slice(0, MBX_PAGES).map(function (x) { return x[0]; });
+    var mine = Array.isArray(kms) ? kms : [], M = root.WCMbx;
+    if (r.kind !== 'character' || !M) return Promise.resolve({ all: mine, losses: [] });
+    var often = r.withC.filter(function (x) { return x[1] >= MBX_MIN; }).map(function (x) { return x[0]; });
+    var madeLike = function (id) { return M.similarNames(r.name, r.names[id]) || (r.id > M.NEW_ID && Math.abs(id - r.id) <= 50); };
+    var ids = often.slice(0, MBX_PAGES).concat(often.slice(MBX_PAGES).filter(madeLike).slice(0, MBX_MADE));
     var lossOf = [r.id].concat(ids.slice(0, MBX_LOSS));
     var page = function (u) { return Promise.resolve(c.zk(u)).then(function (list) { return Array.isArray(list) ? list : []; }, function () { return []; }); };
     r.mbxPages = ids.length + lossOf.length;
@@ -494,6 +563,8 @@
     if (w.madeTogether >= 30) t.push(T('opi.why.made'));
     if (w.diedTogether) t.push(T('opi.why.died'));
     if (w.manyDays) t.push(T('opi.why.days'));
+    if (w.joinedTogether >= 30) t.push(T('opi.why.joined'));
+    if (w.sameFace >= 30) t.push(T('opi.why.face'));
     return t.length ? '<div class="opi-tags">' + t.map(function (x) { return '<span class="opi-tag">' + esc(x) + '</span>'; }).join('') + '</div>' : '';
   }
   function kmLink(km, text) { return '<a class="zk" href="' + ZK + '/kill/' + (+km) + '/" target="_blank" rel="noopener">' + esc(text) + '</a>'; }
@@ -618,6 +689,6 @@
     return run(target);
   }
 
-  root.WCOpIntel = { mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, companions: companions, risk: risk, skill: skill, hours: hours, styles: styles,
+  root.WCOpIntel = { mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, companions: companions, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, clean: clean, gate: gate, spend: spend, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

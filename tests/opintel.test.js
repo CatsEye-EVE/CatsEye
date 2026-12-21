@@ -213,6 +213,32 @@ test('wired into the d-scan & local intel card of the full app only, and shipped
   assert.match(read('.github/workflows/pages.yml'), /'app\/opintel\.js'[,)]/, 'lazy content tag on the web');
 });
 
+test('same-owner signs: ESI birth and corp history and the portrait for the candidates; a look-alike name past the top four is read too', async () => {
+  const ctx = { console };
+  ctx.globalThis = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('app/opmbx.js'), ctx);
+  vm.runInContext(read('app/opintel.js'), ctx);
+  const OI = ctx.WCOpIntel, asked = [];
+  const c = {
+    esiGet: (p) => { asked.push(p); if (p.includes('/11/')) return Promise.reject(new Error('down'));
+      return Promise.resolve(/corporationhistory/.test(p) ? [{ corporation_id: 98000001 + 1, start_date: '2021-03-04T05:06:07Z' }] : { birthday: '2020-01-01T00:00:00Z' }); },
+    portrait: (id) => Promise.resolve(id === 12 ? null : { ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36) })
+  };
+  const out = await OI.owners(c, [10, 11, 12]);
+  deq(out[10], { born: 1577836800, joins: [[98000002, 1614834367]], ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36) });
+  assert.ok(!out[11] || !out[11].born, 'a failed call is no data, not an error');
+  deq(out[12], { born: 1577836800, joins: [[98000002, 1614834367]] }, 'a blank portrait gives no portrait sign');
+  assert.ok(asked.includes('/characters/10/') && asked.includes('/characters/10/corporationhistory/'));
+  assert.strictEqual(await OI.owners({}, [10]), null, 'no ESI route: no signs');
+  // companions: the first four by kills together, plus a fifth whose name looks made with the pilot's
+  const r = { kind: 'character', id: 500, name: 'Test Pilot', names: { 6: 'Test Pilot II', 7: 'Someone Else' },
+    withC: [[1, 9], [2, 8], [3, 7], [4, 6], [5, 5], [6, 4], [7, 4]] };
+  const pages = [];
+  await OI.companions({ zk: (u) => { pages.push(u); return Promise.resolve([]); } }, r, []);
+  deq(pages.filter((u) => /\/api\/characterID\//.test(u)).map((u) => +/(\d+)\/$/.exec(u)[1]), [1, 2, 3, 4, 6]);
+});
+
 test('multibox and fight roles: co-attackers\' pages and loss pages, high groups only, roles from the pilot\'s own kills, coalition in the header', async () => {
   const ctx = { console };
   ctx.globalThis = ctx; ctx.self = ctx;

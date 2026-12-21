@@ -3936,6 +3936,7 @@
   function opiCtx() {
     return { t: t, lang: function () { return lang; }, nameLang: nl, num: num, isk: iskB, tzOff: tzOff, when: when, ago: agoText,
       load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips,
+      esiGet: function (path) { return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE); },
       sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null,
       coalOf: function (id) {   // the alliance's coalition on the map (data/coalitions.json and killmails), if any
         var a = id && alliances.filter(function (x) { return x.id === +id; })[0], c = a && a.coal;

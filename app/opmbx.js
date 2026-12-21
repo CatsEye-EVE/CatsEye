@@ -26,8 +26,17 @@
     nameLike: 0.4,        // names share a stem or differ by one letter; never enough alone
     deathLink: 3.0,       // died together in small fights on DEATH_DAYS+ different days
     idClose: 1.0,         // character ids within 50 of each other (made minutes apart); new ids only
-    identicalFit: 0.8     // same hull, same weapon, damage within 15% on the same killmail, repeatedly
+    identicalFit: 0.8,    // same hull, same weapon, damage within 15% on the same killmail, repeatedly
+    // signs from ESI and the portrait (opts.owners), measured on the review sets: inside a set / two owners
+    bornClose: 2.0,       // made within OWNER.born seconds of each other (51% / 0%); within an hour half of it
+    joinSync: 1.2,        // per player corporation both joined within OWNER.join seconds (69% / 0%), up to 2
+    portrait: 1.5,        // portraits within OWNER.portrait bits of difference hash (69% / 0%)
+    portraitBg: 0.5,      // only the background and light alike (a preset many pick): a little, never an owner sign
+    nameStyle: 0.3        // names written the same way (capitals, spaces, digits) in a style few names use (60% / 5%)
   };
+  var OWNER = { born: 600, bornHour: 3600, join: 600, portrait: 10, bg: 9, blank: '337161693371c000' };   // blank: no portrait set
+  // styles of 1% or more of 22k pilot names (Aa = a capitalised word, a = lower case, 9 = digits): no sign at all
+  var COMMON_STYLES = new Set(['Aa Aa', 'Aa', 'a', 'AaAa', 'Aa Aa Aa', 'a9', 'Aa9', 'a a', 'Aa A', 'Aa AaAa', 'Aa a', 'a Aa']);
   var GATE = { coupling: 0.5, days: 2 };
   var DEATH_DAYS = 6, MIN_SHARED = 3, LOSS_SYNC = 120, SPLIT = 90, BIG_FLEET = 60, NEW_ID = 2100000000;
   var THRESH = { high: 4.0, med: 2.0, low: 0.5 };
@@ -51,12 +60,60 @@
     var p = x.toLowerCase().replace(/[^a-z0-9]/g, ''), q = y.toLowerCase().replace(/[^a-z0-9]/g, '');
     return p.length >= 4 && q.length >= 4 && lev1(p, q);
   }
+  function nameStyle(n) { return String(n || '').replace(/[0-9]+/g, '9').replace(/[a-z]+/g, 'a').replace(/[A-Z]+/g, 'A'); }
+  function sameStyle(x, y) { var a = nameStyle(x); return !!x && !!y && a === nameStyle(y) && !COMMON_STYLES.has(a); }
+  // a 64-bit difference hash of a portrait (RGBA bytes, as canvas ImageData gives them): grey means of a 9x8 grid,
+  // one bit per neighbour pair, "left is brighter"; 16 hex digits
+  function dhash(px, w, h) {
+    var g = [], out = '';
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 9; c++) {
+      var x0 = Math.floor(c * w / 9), x1 = Math.max(x0 + 1, Math.floor((c + 1) * w / 9)), y0 = Math.floor(r * h / 8), y1 = Math.max(y0 + 1, Math.floor((r + 1) * h / 8)), s = 0;
+      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) { var i = (y * w + x) * 4; s += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; }
+      g.push(s / ((x1 - x0) * (y1 - y0)));
+    }
+    for (var q = 0; q < 8; q++) { var v = 0; for (var k = 0; k < 8; k++) v = v * 2 + (g[q * 9 + k] > g[q * 9 + k + 1] ? 1 : 0); out += (v < 16 ? '0' : '') + v.toString(16); }
+    return out;
+  }
+  // the portrait's edge (12 outer cells of a 4x4 grid, mean R, G, B): the background and light; 72 hex digits
+  function bgSig(px, w, h) {
+    var out = '';
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+      if (r > 0 && r < 3 && c > 0 && c < 3) continue;
+      var x0 = Math.floor(c * w / 4), x1 = Math.floor((c + 1) * w / 4), y0 = Math.floor(r * h / 4), y1 = Math.floor((r + 1) * h / 4), m = [0, 0, 0];
+      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) { var i = (y * w + x) * 4; m[0] += px[i]; m[1] += px[i + 1]; m[2] += px[i + 2]; }
+      m.forEach(function (v) { v = Math.round(v / ((x1 - x0) * (y1 - y0))); out += (v < 16 ? '0' : '') + v.toString(16); });
+    }
+    return out;
+  }
+  function bgDist(a, b) {
+    if (!a || !b || a.length !== b.length) return 255;
+    var d = 0;
+    for (var i = 0; i < a.length; i += 2) d += Math.abs(parseInt(a.substr(i, 2), 16) - parseInt(b.substr(i, 2), 16));
+    return d / (a.length / 2);
+  }
+  // what the analysis keeps of a portrait: its shape hash and its edge colours, or nothing for the blank one
+  function portraitSig(px, w, h) { var ph = dhash(px, w, h); return ph === OWNER.blank ? null : { ph: ph, bg: bgSig(px, w, h) }; }
+  function hamming(a, b) {
+    if (!a || !b || a.length !== b.length) return 64;
+    var d = 0;
+    for (var i = 0; i < a.length; i++) { var x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { d += x & 1; x >>= 1; } }
+    return d;
+  }
+  // player corporations (ids from 98e6 up; NPC corps take every new character) both joined within OWNER.join
+  function joinSync(a, b) {
+    var n = 0, seen = new Set();
+    (a || []).forEach(function (x) {
+      if (x[0] < 98e6 || seen.has(x[0])) return;
+      if ((b || []).some(function (y) { return y[0] === x[0] && Math.abs(y[1] - x[1]) <= OWNER.join; })) { n++; seen.add(x[0]); }
+    });
+    return n;
+  }
   function eveDay(t) { return new Date((t - 11 * 3600) * 1000).toISOString().slice(0, 10); }   // the EVE day turns at downtime
   function r2(v) { return Math.round(v * 100) / 100; }
 
   function build(kms, opts) {
     var group = (opts && opts.group) || function () { return 0; };
-    var names = (opts && opts.names) || {};
+    var names = (opts && opts.names) || {}, owners = (opts && opts.owners) || {};
     var seen = new Set(), on = new Map();
     var list = (kms || []).filter(function (k) {
       if (!k || !k.killmail_id || !k.killmail_time || seen.has(k.killmail_id) || (k.zkb && k.zkb.npc)) return false;
@@ -130,6 +187,7 @@
         }
       });
       var support = function (rows) { return rows.length && rows.every(function (r) { return SUPPORT_GROUPS.has(group(r.ship)); }); };
+      var oa = owners[p.a] || {}, ob = owners[p.b] || {}, born = oa.born && ob.born ? Math.abs(oa.born - ob.born) : Infinity;
       var f = {
         shared: W.shared * Math.log2(1 + p.w),
         coupling: W.coupling * 2 * (Math.min(pba, pab) - 0.5),   // both ways: a friend of a multiboxer is 100% one way only
@@ -142,14 +200,19 @@
         deathLink: syncDays.size >= DEATH_DAYS ? W.deathLink : 0,
         split: W.split * Math.min(split, 4),
         nameLike: similarNames(names[p.a], names[p.b]) ? W.nameLike : 0,
-        idClose: p.a > NEW_ID && Math.abs(p.a - p.b) <= 50 ? W.idClose : 0,
-        identicalFit: W.identicalFit * Math.min(p.fit / 3, 1)
+        idClose: p.a > NEW_ID && Math.abs(p.a - p.b) <= 50 && born > OWNER.bornHour ? W.idClose : 0,   // the same fact as bornClose
+        identicalFit: W.identicalFit * Math.min(p.fit / 3, 1),
+        bornClose: born <= OWNER.born ? W.bornClose : born <= OWNER.bornHour ? W.bornClose / 2 : 0,
+        joinSync: W.joinSync * Math.min(joinSync(oa.joins, ob.joins), 2),
+        portrait: hamming(oa.ph, ob.ph) <= OWNER.portrait ? W.portrait : 0,
+        portraitBg: hamming(oa.ph, ob.ph) > OWNER.portrait && bgDist(oa.bg, ob.bg) <= OWNER.bg ? W.portraitBg : 0,
+        nameStyle: sameStyle(names[p.a], names[p.b]) ? W.nameStyle : 0
       };
       var score = W.prior;
       Object.keys(f).forEach(function (k) { score += f[k]; });
       // low coupling blocks a link unless a busy main explains it: died together on many days; the alt is almost never
       // out without the main and they look made together; or one naming pattern on 20+ shared kills
-      var named = f.nameLike > 0 || f.idClose > 0;   // same corporation alone is not enough: a corp follows its FC too
+      var named = f.nameLike > 0 || f.idClose > 0 || f.bornClose > 0 || f.joinSync > 0 || f.portrait > 0;   // same corporation alone is not enough: a corp follows its FC too
       var follows = Math.max(pba, pab) >= 0.85 && p.days.size >= 10 && named;
       var nameSet = named && nab >= 20 && p.days.size >= 5;
       var bypass = syncDays.size >= DEATH_DAYS || follows || nameSet;
@@ -187,27 +250,38 @@
     }
     return groups.map(function (g) { return g.m; });
   }
-  // two groups plainly made as one set (ids next to each other, one naming pattern) and linked by a kill: one player
-  function mergeMade(groups, pairs, names) {
+  // two groups plainly made as one set (ids next to each other, one naming pattern, born or joining corps in the same
+  // minutes, one portrait) and on 3+ kills together (any scored pair; the gate may hold its score down): one player
+  // (a 12-client set stayed split 9 + 2 until portraits were read)
+  function ownerSign(oa, ob) {
+    if (!oa || !ob) return false;
+    return (oa.born && ob.born && Math.abs(oa.born - ob.born) <= OWNER.bornHour) || joinSync(oa.joins, ob.joins) > 0 || hamming(oa.ph, ob.ph) <= OWNER.portrait;
+  }
+  function mergeMade(groups, pairs, names, owners) {
     var edge = new Map(); pairs.forEach(function (p) { edge.set(p.a + ':' + p.b, p.score); });
     var sc = function (a, b) { return edge.get(a < b ? a + ':' + b : b + ':' + a); };
-    var made = function (a, b) { return (a > NEW_ID && Math.abs(a - b) <= 50) || similarNames(names[a], names[b]); };
+    owners = owners || {};
+    var made = function (a, b) { return (a > NEW_ID && Math.abs(a - b) <= 50) || similarNames(names[a], names[b]) || ownerSign(owners[a], owners[b]); };
     var changed = true;
     while (changed) {
       changed = false;
       for (var i = 0; i < groups.length && !changed; i++) for (var j = i + 1; j < groups.length && !changed; j++) {
         var A = groups[i], B = groups[j], n = 0, m = 0, linked = false;
-        A.forEach(function (x) { B.forEach(function (y) { n++; if (made(x, y)) m++; var v = sc(x, y); if (v != null && v >= THRESH.low) linked = true; }); });
-        if (m / n >= 0.8 && linked) { Array.prototype.push.apply(A, B); groups.splice(j, 1); changed = true; }
+        A.forEach(function (x) { B.forEach(function (y) { n++; if (made(x, y)) m++; if (sc(x, y) != null) linked = true; }); });
+        if (m / n >= 0.8 && linked) {
+          A.parts = (A.parts || [A.slice()]).concat(B.parts || [B.slice()]);   // each part keeps its own strong links
+          Array.prototype.push.apply(A, B); groups.splice(j, 1); changed = true;
+        }
       }
     }
     return groups;
   }
 
   // a sign that two characters may be one owner, not two people who fly together: they died together, look made
-  // together (ids next to each other, one naming pattern), fit the same hull and weapon for the same damage again and
-  // again, or sit in one corporation (weak: a corp follows its FC too, but a logi or booster alt often has nothing else)
-  function owned(p) { return p.lossSync > 0 || p.f.idClose > 0 || p.f.nameLike > 0 || p.f.identicalFit >= W.identicalFit || p.f.sameCorp > 0; }
+  // together (ids next to each other, one naming pattern, born minutes apart), joined a corp in the same minutes, share
+  // a portrait, fit the same hull and weapon for the same damage again and again, or sit in one corporation (weak: a
+  // corp follows its FC too, but a logi or booster alt often has nothing else)
+  function owned(p) { return p.lossSync > 0 || p.f.idClose > 0 || p.f.nameLike > 0 || p.f.identicalFit >= W.identicalFit || p.f.sameCorp > 0 || p.f.bornClose > 0 || p.f.joinSync > 0 || p.f.portrait > 0; }
   // in a group of 3+, a member with no such sign towards anyone in it is a wingman of the player, not one of their
   // characters: a friend who flies with a multiboxer every day is on most of their kills, both ways, but never dies
   // with them, was not made with them, flies their own hull and sits in another corp
@@ -217,20 +291,44 @@
       var keep = m.filter(function (x) {
         return m.some(function (y) { var p = y !== x && edge.get(Math.min(x, y) + ':' + Math.max(x, y)); return p && owned(p); });
       });
-      return keep.length >= 2 ? keep : m;
+      if (keep.length < 2) return m;
+      if (m.parts) keep.parts = m.parts.map(function (q) { return q.filter(function (x) { return keep.indexOf(x) >= 0; }); });
+      return keep;
     });
+  }
+
+  // a character left out of a group only because one of its pairs is weak or unseen (too few shared kills) joins it
+  // when it links strongly to many members, weakly to few, and shows an owner sign towards one of them (from one
+  // member of a 12-character set: 9 links of 4.1 to 8.5 and one held under the gate kept it out of its own set)
+  function attach(groups, pairs, edge) {
+    var inG = new Set(); groups.forEach(function (m) { m.forEach(function (x) { inG.add(x); }); });
+    var loose = new Set(); pairs.forEach(function (p) { if (!inG.has(p.a)) loose.add(p.a); if (!inG.has(p.b)) loose.add(p.b); });
+    loose.forEach(function (x) {
+      var best = null, most = 0;
+      groups.forEach(function (m) {
+        var links = m.map(function (y) { return edge.get(Math.min(x, y) + ':' + Math.max(x, y)); }).filter(Boolean);
+        var strong = links.filter(function (p) { return p.score >= THRESH.high; }).length, weak = links.filter(function (p) { return p.score < THRESH.low; }).length;
+        if (m.length >= 2 && strong >= Math.max(2, Math.ceil(m.length / 3)) && strong > most && weak <= Math.floor(strong / 4) && links.some(owned)) { best = m; most = strong; }
+      });
+      if (best) best.push(x);
+    });
+    return groups;
   }
 
   function report(kms, opts) {
     var b = build(kms, opts), pairs = b.pairs, byKm = b.byKm;
     var edge = new Map(pairs.map(function (p) { return [p.a + ':' + p.b, p]; }));
-    var groups = prune(mergeMade(cluster(pairs, THRESH.low), pairs, (opts && opts.names) || {}), edge);
+    var groups = prune(attach(mergeMade(cluster(pairs, THRESH.low), pairs, (opts && opts.names) || {}, opts && opts.owners), pairs, edge), edge);
     var players = groups.map(function (m) {
       var links = [];
       for (var i = 0; i < m.length; i++) for (var j = i + 1; j < m.length; j++) {
         var p = edge.get(Math.min(m[i], m[j]) + ':' + Math.max(m[i], m[j])); if (p) links.push(p);
       }
-      var ls = links.map(function (p) { return p.score; }).sort(function (x, y) { return x - y; }), mean = ls[Math.floor(ls.length * 0.25)];   // the weak links decide
+      var q25 = function (list) { var v = list.map(function (p) { return p.score; }).sort(function (x, y) { return x - y; }); return v[Math.floor(v.length * 0.25)]; };
+      var ls = links.map(function (p) { return p.score; }), mean = q25(links);   // the weak links decide
+      // a set merged as made together: each part by its own links (the links across are held down by the gate)
+      var parts = (m.parts || []).filter(function (q) { return q.length >= 2; });
+      if (parts.length > 1) mean = Math.min.apply(null, parts.map(function (q) { return q25(links.filter(function (p) { return q.indexOf(p.a) >= 0 && q.indexOf(p.b) >= 0; })); }));
       var best = 0, bestKm = 0, set = new Set(m);   // hard lower bound: most members on one killmail
       byKm.forEach(function (members, km) {
         var u = new Set(members.filter(function (x) { return set.has(x[0]); }).map(function (x) { return x[0]; })).size;
@@ -238,17 +336,19 @@
       });
       var conf = mean >= THRESH.high ? 'high' : mean >= THRESH.med ? 'med' : 'low';
       var hard = links.some(function (p) { return p.f.identicalFit > 0 || p.lossSync > 0; });   // a duo always together looks like a 2-box
-      var made = links.filter(function (p) { return p.f.idClose > 0 || p.f.nameLike > 0; }).length / Math.max(1, links.length);
+      var share = function (ok) { return links.filter(ok).length / Math.max(1, links.length); };
+      var made = share(function (p) { return p.f.idClose > 0 || p.f.nameLike > 0 || p.f.bornClose > 0; });
+      var joined = share(function (p) { return p.f.joinSync > 0; }), faces = share(function (p) { return p.f.portrait > 0; });
       var longRun = ls.length && links.map(function (p) { return p.days; }).sort(function (x, y) { return x - y; })[Math.floor(links.length / 2)] >= 8;
       var died = links.some(function (p) { return p.lossSync > 0; });
-      var owner = made >= 0.3 || died || longRun, strong = made >= 0.3 || died;
+      var strong = made >= 0.3 || died || joined >= 0.3 || faces >= 0.3, owner = strong || longRun;
       var confidence = m.length === 2 && !hard && conf === 'high' ? 'med' : conf;
       if (confidence === 'high' && !owner) confidence = 'med';
       if (confidence === 'high' && !strong) confidence = 'med';
       if (confidence === 'med' && m.length >= 3 && made >= 0.6) confidence = 'high';   // a set made together and fighting together
       if (m.length === 2 && !owner && confidence === 'med') confidence = 'low';
       return { chars: m, clients: { estimate: m.length, seenTogetherMax: best, proofKm: bestKm }, confidence: confidence,
-        why: { madeTogether: Math.round(made * 100), diedTogether: died, manyDays: !!longRun }, score: r2(mean),
+        why: { madeTogether: Math.round(made * 100), diedTogether: died, manyDays: !!longRun, joinedTogether: Math.round(joined * 100), sameFace: Math.round(faces * 100) }, score: r2(mean),
         evidence: links.sort(function (x, y) { return y.score - x.score; }).slice(0, 6), estimate: true };
     }).sort(function (x, y) { return y.clients.estimate - x.clients.estimate || y.score - x.score; });
     return { players: players, pairs: pairs, on: b.on, killmails: byKm.size };
@@ -321,5 +421,5 @@
   }
 
   return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
-    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames };
+    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID };
 });
