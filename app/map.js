@@ -6454,8 +6454,9 @@
       },
       onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
       opi: function (el) {   // opponent analysis (app/opintel.js), loaded with the d-scan & local intel page
-        // the multibox and fight-role estimates load beside it; the analysis works without them
-        var mbx = window.WCMbx ? Promise.resolve() : loadScript('app/opmbx.js').catch(function () { /* optional */ });
+        // the multibox, fight-role and risk estimates load beside it; the analysis works without them
+        var skip = function () { /* optional */ };
+        var mbx = Promise.all([window.WCMbx || loadScript('app/opmbx.js').catch(skip), window.WCRisk || loadScript('app/oprisk.js').catch(skip)]);
         (window.WCOpIntel ? mbx : Promise.all([mbx, loadScript('app/opintel.js')])).then(function () { window.WCOpIntel.mount(el, opiCtx()); }, function () { /* the page works without it */ });
       },
       typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)

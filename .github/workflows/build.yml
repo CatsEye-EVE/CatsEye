@@ -24,6 +24,7 @@ on:
       - 'app/promo.js'
       - 'app/opintel.js'
       - 'app/opmbx.js'
+      - 'app/oprisk.js'
       - 'data/items*.js'
       - 'data/sysinfo.js'
       - 'data/gates.js'

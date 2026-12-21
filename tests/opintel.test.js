@@ -161,14 +161,15 @@ test('every analysis text is in all seven languages with the same placeholders',
   const src = read('app/i18n.js'), js = read('app/opintel.js') + read('app/map.js');
   const rows = {};
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) rows[m[1]] = m[2];
-  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier'];
+  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
   const dyn = { 'opi.s.': ['skill', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'fleet', 'recent', 'known'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
     'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
     'opi.f.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.v.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.kind.': ['character', 'corporation', 'alliance'],
     'opi.st.': ['solo', 'small', 'mid', 'blob', 'cap', 'gank', 'wh', 'fw', 'aby', 'awox'], 'opi.sp.': ['highsec', 'lowsec', 'nullsec', 'w-space', 'pochven', 'abyssal'],
-    'opi.r.': ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'other'] };
+    'opi.r.': ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'other'],
+    'opi.rw.': ['sgShare', 'allKD'], 'opi.rel.': ['high', 'med', 'low'], 'opi.risk': ['1', '2', '3', '4'] };
   Object.keys(dyn).forEach((p) => dyn[p].forEach((k) => assert.ok(rows[p + k], p + k)));
   for (const [k, row] of Object.entries(rows)) {
     const cells = [...row.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
@@ -249,5 +250,37 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   // a report saved before these sections existed still draws
   const old = OI.analyze('character', ME, STATS, KMS, NOW, ships, 0);
   assert.ok(!OI.render(old, cx).includes('opi-s-alts'));
+  assert.ok(!OI.render(old, cx).includes('opi-risk'));
+});
+
+test('risk: the estimate from app/oprisk.js on the skill card, with its reliability and tested error; optional', () => {
+  const ctx = { console };
+  ctx.globalThis = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('app/opintel.js'), ctx);
+  const OI = ctx.WCOpIntel;
+  assert.strictEqual(OI.risk(ME, KMS, [], STATS, { group: ships.group }), null, 'without the module the analysis goes on');
+  vm.runInContext(read('app/oprisk.js'), ctx);
+  // 12 small-fight kills and 2 losses in the last days
+  const list = [];
+  for (let i = 0; i < 14; i++) {
+    const t = new Date(Date.UTC(2026, 11, 19 - (i % 5), 20, i)).toISOString(), lost = i >= 12;
+    list.push(km(900 + i, t, lost ? { character_id: ME, ship_type_id: 11393 } : { character_id: 5000 + i, ship_type_id: 11393 },
+      lost ? [{ character_id: 7, ship_type_id: 11393 }] : [{ character_id: ME, ship_type_id: 11393, damage_done: 100 }]));
+  }
+  const r = OI.analyze('character', ME, STATS, list, NOW, ships, 0);
+  r.risk = OI.risk(ME, list, [], STATS, { group: ships.group });
+  assert.ok(r.risk && r.risk.estimate);
+  assert.deepStrictEqual([r.risk.sk, r.risk.sl, r.risk.n, r.risk.rel], [12, 2, 14, 'med']);
+  const t = (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : '');
+  const cx = { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
+  const html = OI.render(r, cx);
+  assert.ok(html.includes('opi-risk opi-rk' + r.risk.level));
+  assert.ok(html.includes('opi.risk(opi.risk' + r.risk.level + ')') && html.includes('opi.rel(opi.rel.med)'));
+  assert.ok(html.includes('opi.riskRec(12,2)') && html.includes('opi.riskNote(' + Math.round(r.risk.err * 100) + ')'));
+  assert.ok(html.indexOf('opi-risk') < html.indexOf('opi-ev'), 'above the old score evidence');
+  assert.ok(!html.includes('opi.hoursFew'), '14 killmails read');
+  const few = OI.analyze('character', ME, STATS, list.slice(0, 5), NOW, ships, 0);
+  assert.ok(OI.render(few, cx).includes('opi.hoursFew(5)'), 'peak hours from under 10 killmails carry a caution');
 });
 

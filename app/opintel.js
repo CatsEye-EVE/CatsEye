@@ -255,6 +255,7 @@
       if (!r.name) r.name = target.name || String(target.id);
       return companions(c, r, kms).then(function (got) {
         var all = got.all, M = root.WCMbx, opts = { group: function (ty) { return (ships && ships.group(ty)) || 0; } };
+        if (r.kind === 'character') r.risk = risk(r.id, kms, got.losses, st, opts);
         var ids = wanted(r, function (ty) { return !!ships.rows[ty]; });
         var pc = M ? M.pairChars(all, opts) : [], seen = {};
         ids = ids.concat(pc).filter(function (x) { return !seen[x] && (seen[x] = 1); }).slice(0, 1000);
@@ -272,7 +273,7 @@
   // pilot's analysis reads the pages of up to MBX_PAGES frequent companions through the same zKillboard queue, and the
   // loss pages of the pilot and the first MBX_LOSS of them: two characters dying together on many days is the sign
   // of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
-  var MBX_PAGES = 4, MBX_MIN = 3, MBX_LOSS = 1;
+  var MBX_PAGES = 4, MBX_MIN = 3, MBX_LOSS = 1, HOURS_MIN = 10;
   function companions(c, r, kms) {
     var mine = Array.isArray(kms) ? kms : [];
     if (r.kind !== 'character' || !root.WCMbx) return Promise.resolve({ all: mine, losses: [] });
@@ -285,6 +286,12 @@
       .then(function (lists) {
         return { all: [].concat.apply(mine.slice(), lists.slice(0, ids.length)), losses: [].concat.apply([], lists.slice(ids.length)) };
       });
+  }
+  // small-fight risk (app/oprisk.js), from the pilot's page, their loss page and the stats already read; optional
+  function risk(id, kms, losses, st, opts) {
+    var R = root.WCRisk;
+    if (!R) return null;
+    try { return R.assess(id, kms, losses, st, Date.now(), opts); } catch (e) { return null; }
   }
   // Only "high" groups are shown (owner's choice): two pilots who always fly together look like one at "med".
   function estimate(M, r, all, kms, opts) {
@@ -356,9 +363,20 @@
       (r.to ? '<div class="opi-sub">' + esc(T('opi.last', ago(r.to))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + '</div>' +
       '<div class="opi-grade opi-t' + s.tier + '"><b>' + esc(T('opi.tier' + s.tier)) + '</b>' + (s.tier ? '<span>' + esc(T('opi.score', s.score)) + '</span>' : '') + '</div></header>';
   }
+  // the risk estimate: level, the chance it stands for, how reliable it is and how far off it was in testing
+  function riskHtml(r) {
+    var k = r.risk;
+    if (!k) return '';
+    var why = k.why.map(function (x) { return T('opi.rw.' + x.k) + (x.up ? ' ↑' : ' ↓'); });
+    return '<div class="opi-risk opi-rk' + k.level + '"><div class="opi-risk-h"><b>' + esc(T('opi.risk', T('opi.risk' + k.level))) + '</b>' +
+      '<span class="opi-rel opi-rel-' + k.rel + '">' + esc(T('opi.rel', T('opi.rel.' + k.rel))) + '</span></div>' +
+      '<p>' + esc(T('opi.riskP', pct(k.p))) + '</p>' +
+      '<p class="note">' + esc(T('opi.riskRec', fmtN(k.sk), fmtN(k.sl)) + (why.length ? ' · ' + T('opi.riskWhy', why.join(', ')) : '')) + '</p>' +
+      '<p class="note">' + esc(T('opi.relWhy', fmtN(k.n), r.to ? ago(r.to) : '—') + ' · ' + T('opi.riskNote', Math.round(k.err * 100))) + '</p></div>';
+  }
   function skillHtml(r) {
     var s = r.skill;
-    var h = s.tier ? '<div class="opi-meter" role="img" aria-label="' + esc(T('opi.score', s.score)) + '"><i style="left:' + s.score + '%"></i></div>' : '<p class="note">' + esc(T('opi.lowData', fmtN(s.n))) + '</p>';
+    var h = riskHtml(r) + (s.tier ? '<div class="opi-meter" role="img" aria-label="' + esc(T('opi.score', s.score)) + '"><i style="left:' + s.score + '%"></i></div>' : '<p class="note">' + esc(T('opi.lowData', fmtN(s.n))) + '</p>');
     h += '<ul class="opi-ev">' + s.f.map(function (x) {
       return '<li><span>' + esc(T('opi.f.' + x.k)) + '</span><b>' + esc(T.apply(null, ['opi.v.' + x.k].concat(x.v.map(function (v) { return typeof v === 'number' ? fmtN(v) : v; })))) + '</b><span class="num">' + x.p + '/' + x.m + '</span></li>';
     }).join('') + '</ul>';
@@ -373,6 +391,8 @@
     if (!H) return sec('hours', none());
     var m = Math.max.apply(null, H.byH), cells = Math.max.apply(null, H.grid.map(function (row) { return Math.max.apply(null, row); })) || 1;
     var h = '<p class="opi-peak">' + esc(T('opi.peak', hh(H.peak), hh(H.peak + 3), tzLabel(r.off), pct(H.share))) + '</p>';
+    // in the research test, peak hours read from under 10 killmails held about as often as a guess did
+    if (r.n && r.n < HOURS_MIN) h += '<p class="note">' + esc(T('opi.hoursFew', fmtN(r.n))) + '</p>';
     if (r.off) h += '<p class="note">' + esc(T('opi.peakEve', hh(H.peak - H.sh), hh(H.peak + 3 - H.sh))) + '</p>';
     h += '<div class="opi-day">' + H.byH.map(function (v, i) {
       var on = (i - H.peak + 24) % 24 < 3;
@@ -576,6 +596,6 @@
     return run(target);
   }
 
-  root.WCOpIntel = { mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, companions: companions, skill: skill, hours: hours, styles: styles,
+  root.WCOpIntel = { mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, companions: companions, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, clean: clean, gate: gate, spend: spend, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

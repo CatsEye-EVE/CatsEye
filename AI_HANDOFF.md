@@ -952,3 +952,17 @@ Owner: Enso Mighty.
   - Tried and dropped: choosing companions by same hull, weapon and damage. It ranked the known alts first but put a wrong pilot into a closed set.
 - Tests: `tests/opmbx.test.js` adds a synthetic case (two old characters linked only by dying together on 7 days; coupling and shared counts unchanged by the loss pages); `tests/opintel.test.js` checks the 2 loss pages, the `{ all, losses }` result and the loss count. `node --test 'tests/*.test.js'` 583/583 pass; minified copies load.
 - Review sets (private repository, `analysis/tools/app-check.js`, the app's own pipeline): 7 of 8 sets shown as high, no wrong pilot in a closed set. The one left is a main whose alts are rarely on its kills and share no name pattern. Chromium (Korean): the newly found pair shows "died together", 0 page errors.
+
+### 2026-12-21 — Claude — Small-fight risk estimate for the opponent analysis (branch claude/amazing-carson-lyuoks only)
+- Owner: the analyzer ships only after GPT's 5.0.0 overhaul is done. Until then the work is the model: risk from killboard data and how reliable the analysis is. Model code stays UI-free (`app/oprisk.js`, like `app/opmbx.js`) so it moves into 5.0.0 unchanged. No release, no main merge.
+- Backtest (private research repository, `analysis/risk/`): 288 pilots sampled from current killmails in every kind of space; signs taken before a cutoff 30 days back, the next 30 days as the answer, cross-validated by pilot. Target: the share of fights with 9 attackers or fewer in which the pilot is on the killing side.
+  - The existing skill score was the weakest predictor. Two signs (recent small-fight kill share, all-time kills against losses) beat it in every bootstrap resample and did as well as models with 3 to 21 signs.
+  - Levels at 50/70/85% came true as predicted on held-out pilots (37/62/78/91% predicted and happened).
+  - Reliability: high = 100+ recent killmails and active within 30 days (average error 11 points), medium = 10+ and within 30 days (18), else low (21). Pilots idle more than 30 days were off about twice as much.
+  - Report sections: peak hours read from under 10 killmails matched later activity about as often as chance.
+- Change:
+  - `app/oprisk.js` (new, `window.WCRisk`): `signs()` (the same function the research scripts call), the fitted weights, levels, reliability rule and tested error. Weights and rules only, no names or ids.
+  - `app/opintel.js`: for a character, `r.risk` from the pages the analysis already reads (no extra requests). The skill card starts with the risk level, the chance, the reliability label, what moved it and the tested error. The hours card adds a caution under 10 killmails. Without the module the analysis works as before. The old skill grade is unchanged; whether 5.0.0 replaces it with the risk level is open.
+  - `app/map.js` loads `app/oprisk.js` beside `app/opmbx.js`; added to `pages.yml` (lazy tag), `build.yml` and `prepare-web.js`. Seven-language text (`opi.risk*`, `opi.rel*`, `opi.rw.*`, `opi.hoursFew`) and styles in `map.css`.
+- Tests: `tests/oprisk.test.js` (synthetic pilots: signs, levels, reliability, small-fight counting, shipping lists) and a render test in `tests/opintel.test.js`. `node --test tests/*.test.js` 590/590 pass; minified copies load. Chromium (ko, ja, en): the risk line draws, 0 page errors.
+- Open: forward test of the fixed estimates after 2027-01-10 (research repository); owner decision on the release with 5.0.0.
