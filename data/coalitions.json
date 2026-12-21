@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2026-12-18 19:15",
- "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-18 16:13 UTC. Other alliances are placed automatically from killmails.",
+ "updated": "2026-12-21 21:08",
+ "basis": "Coalition names after the null-sec coalition influence map on verite.space (curated by StarFleetCommander); core alliances matched to its map of 2026-12-21 16:13 UTC. Other alliances are placed automatically from killmails.",
  "coalitions": [
   {
    "key": "imperium",
@@ -109,7 +109,6 @@
   "Red Alliance",
   "Rote Kapelle",
   "Rowle Industries",
-  "Sedition.",
   "Siege Green.",
   "Sportmodel",
   "Suddenly An Unpaid Alliance Bill",
@@ -125,7 +124,7 @@
   "ZERG SPAWNER"
  ],
  "auto": {
-  "map": "2026-12-18 16:13",
+  "map": "2026-12-21 16:13",
   "changes": 0
  }
 }
