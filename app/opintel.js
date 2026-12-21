@@ -437,8 +437,17 @@
       '<div class="opi-who"><div class="opi-name">' + zkA(r.kind, r.id, r.name) + (r.ticker ? ' <span class="note">' + esc((r.kind === 'alliance' ? '<' : '[') + r.ticker + (r.kind === 'alliance' ? '>' : ']')) + '</span>' : '') + '</div>' +
       '<div class="opi-sub">' + sub.join(' · ') + '</div>' +
       '<div class="opi-sub">' + esc(T('opi.total', fmtN(r.totals.kd), fmtN(r.totals.kl), isk(r.totals.iskD), isk(r.totals.iskL))) + '</div>' +
-      (r.to ? '<div class="opi-sub">' + esc(T('opi.last', ago(r.to))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + '</div>' +
+      (r.to ? '<div class="opi-sub">' + esc(T('opi.last', ago(r.to))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + altHead(r) + '</div>' +
       gradeHtml(r) + '</header>';
+  }
+  // owner: the names of the likely alts at the top, not only in their section below (high groups only, as there)
+  var ALT_HEAD = 6;
+  function altHead(r) {
+    var p = r.kind === 'character' && r.mbx && r.mbx.player, alts = p ? p.chars.filter(function (id) { return id !== r.id; }) : [];
+    if (!alts.length) return '';
+    return '<div class="opi-sub opi-althead"><span class="opi-tag">' + esc(T('opi.altHead')) + '</span> ' +
+      alts.slice(0, ALT_HEAD).map(function (id) { return zkA('character', id, nameOf(r, id)); }).join(', ') +
+      (alts.length > ALT_HEAD ? ' ' + esc(T('opi.altMore', fmtN(alts.length - ALT_HEAD))) : '') + '</div>';
   }
   // the header box: the risk level out of 10 for a pilot (owner: it replaces the old skill grade), else the old grade
   function gradeHtml(r) {

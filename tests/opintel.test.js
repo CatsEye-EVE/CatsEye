@@ -282,6 +282,9 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   const cx = { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '', coalOf: (id) => id === 100 ? { key: 'imperium', name: 'Imperium', color: '#e3b341' } : null };
   const html = OI.render(r, cx);
   assert.ok(html.includes('opi-s-alts') && html.includes('opi-s-fight'));
+  const head = html.slice(0, html.indexOf('</header>'));
+  assert.ok(head.includes('opi.altHead') && head.includes('/character/' + B + '/') && head.includes('/character/' + C2 + '/'), 'the likely alts named at the top');
+  assert.ok(!head.includes('opi.altMore'), 'two alts fit');
   assert.ok(html.includes('opi.alts(3)') && html.includes('opi.altsProven(3)') && html.includes('opi.est'));
   assert.ok(html.includes('opi.fr.cyno(opi.fr.normal,1)') && html.includes('opi.fact'));
   assert.ok(html.includes('opi.coal(Imperium)') && html.includes('--coal:#e3b341'), 'coalition from the map');

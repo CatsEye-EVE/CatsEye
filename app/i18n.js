@@ -2025,6 +2025,8 @@
     'opi.why.days': ['여러 날 함께', 'together on many days', 'вместе много дней', '何日も一緒', 'an vielen Tagen zusammen', 'juntos muchos días', 'ensemble sur de nombreux jours'],
     'opi.why.joined': ['같은 시각에 콥 가입', 'joined corps together', 'вступали в корпорации вместе', '同時刻にコーポ加入', 'zusammen Corps beigetreten', 'se unieron a corps juntos', 'ont rejoint des corps ensemble'],
     'opi.why.face': ['초상화가 닮음', 'look-alike portraits', 'похожие портреты', '似た肖像', 'ähnliche Porträts', 'retratos parecidos', 'portraits semblables'],
+    'opi.altHead': ['알트 추정', 'Likely alts', 'Вероятные альты', '推定サブキャラ', 'Wahrscheinliche Twinks', 'Alts probables', 'Alts probables'],
+    'opi.altMore': ['외 {0}명', '+{0} more', 'ещё {0}', '他{0}人', '+{0} weitere', '+{0} más', '+{0} autres'],
     'opi.alts0': ['최근 킬에서 뚜렷한 다클라 신호는 없어요.', 'No clear sign of multiboxing on the recent kills.', 'В последних убийствах явных признаков мультибокса нет.', '最近のキルに明確なマルチボックスの兆候はありません。', 'Kein klares Zeichen für Multiboxing in den letzten Kills.', 'No hay señales claras de multiboxing en las muertes recientes.', 'Aucun signe net de multiboxing sur les kills récents.'],
     'opi.alts0g': ['최근 킬에서 다클라로 뚜렷한 묶음은 없어요.', 'No clear multibox groups on the recent kills.', 'Явных групп мультибокса в последних убийствах нет.', '最近のキルに明確なマルチボックスのまとまりはありません。', 'Keine klaren Multibox-Gruppen in den letzten Kills.', 'No hay grupos claros de multiboxing en las muertes recientes.', 'Aucun groupe net de multiboxing sur les kills récents.'],
     'opi.altsIn': ['다클라로 보이는 묶음 {0}개', '{0} groups look multiboxed', 'Похожих на мультибокс групп: {0}', 'マルチボックスらしいまとまり {0}件', '{0} Gruppen wirken gemultiboxt', '{0} grupos parecen multiboxing', '{0} groupes semblent multiboxés'],
