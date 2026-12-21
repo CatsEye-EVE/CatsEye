@@ -15,7 +15,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - New pilots no longer inherit requests for extra permissions from other pilots. Sign out all pilots on this device or clear a saved Discord webhook.
 - Sign in with identity only or choose location and online status, ship, skills, jump fatigue and waypoint access. Killmails and orders require separate consent. Failed order reads no longer retry in a loop.
 - Chain: a wormhole signature is marked Closed 48 hours after it was first seen, and a link’s signatures when the link closes; they stay in the list. Signatures older than 24 hours are dimmed and can be cleared at once.
-- Manage privacy and the online counter in Settings. Sharing your wormhole chain and pilot locations now requires confirmation each time you join a room. New web logins use tab session storage. Sign out all existing connections to switch.
+- Manage privacy and the online counter in Settings. Sharing your wormhole chain and pilot locations now requires confirmation each time you join a room. New web logins use tab session storage. Sign out all existing connections to switch. Opting out stops sending the counter ID immediately.
 - Upgrading to desktop 5.0.0 requires the full app download. Logins and Discord webhooks use OS protection or stay in memory only if unavailable.
 <!-- release:end -->
 

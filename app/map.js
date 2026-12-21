@@ -6827,7 +6827,7 @@
     var away = false, delay = setTimeout(sync, 2000);
     function sync() {
       clearTimeout(delay);
-      if (away || onlineOff) { window.WCDraw.stopOnline(); onOnline(null, false); }
+      if (away || onlineOff) { window.WCDraw.stopOnline(onlineOff); onOnline(null, false); }
       else window.WCDraw.startOnline(onOnline);
       renderOnline(); renderOnlinePop();
       if ($('privacyCounter')) $('privacyCounter').checked = onlineOff;
@@ -7498,7 +7498,7 @@
       return '<details class="tip"><summary>' + esc(t(label)) + '</summary>' + body + '</details>';
     }
     var counter = setCounterOff ? '<label class="check"><input type="checkbox" id="privacyCounter"' +
-      (onlineOff ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>' + section('privacy.relay', note(t('online.note'))) : '';
+      (onlineOff ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>' + section('privacy.relay', note(t('online.note')) + note(t('privacy.window'))) : '';
     var locked = deviceStatus().locked;
     var auth = A ? note(t('sso.chars') + ' · ' + pilots) +
       ((pilots || A.pass.current() || locked.includes('sso') || locked.includes('ssoRoom')) ? '<button type="button" class="mbtn" id="privacyOut">' + esc(t('sso.outAll')) + '</button>' : '') +
@@ -7506,9 +7506,9 @@
     var hook = dcHook() || locked.includes('dcHook') ? '<button type="button" class="mbtn" id="privacyHook">' + esc(t('privacy.hook')) + '</button>' : '';
     return '<details class="tip" id="privacySettings"><summary>' + esc(t('privacy.title')) + '</summary>' +
       counter + auth + hook + '<p class="note" role="status" id="privacyResult"></p>' +
-      section('room.title', note(t('room.note', relay)) + note(t('ch.shareTip'))) +
-      section('card.intel', note(t('intel.privacy')) + note(t('intel.note'))) +
-      section('notice.rep', note(t('notice.repSend') + ' · ' + t('notice.repInfo'))) +
+      section('room.title', note(t('room.note', relay)) + note(t('ch.shareTip')) + note(t('privacy.room'))) +
+      section('card.intel', note(t('intel.privacy')) + note(t('intel.note')) + note(t('privacy.local'))) +
+      section('notice.rep', note(t('notice.repSend') + ' · ' + t('notice.repInfo')) + note(t('privacy.report'))) +
       section('dc.title', note(t('dc.note'))) + note(t('privacy.copy')) + '</details>';
   }
   function initLook() {

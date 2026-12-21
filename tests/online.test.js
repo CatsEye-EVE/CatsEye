@@ -164,3 +164,24 @@ test('high traffic still scales by shard, not by number of relays', () => {
   assert.equal(f.draw._test.online().lv, 1);
   assert.deepEqual(f.last(), [130, true]);
 });
+
+test('opting out while connected sends no further ID, usage report or farewell',()=>{
+  for (const storageWritable of [true,false]) {
+    const prefs={};
+    const f=fixture(prefs), [a,b]=f.sockets;
+    a.connect(); b.connect();
+    const sent=[a.sent.length,b.sent.length];
+    assert.ok(sent[0] > 0);
+    if(storageWritable) {
+      prefs.noCount=true;
+      // Another tab changed the preference before this tab handles the event.
+      f.tick(185000);
+    }
+    f.draw.stopOnline(true);
+    f.tick(210000);
+    assert.deepEqual([a.sent.length,b.sent.length], sent);
+    assert.equal(f.sockets.length,2);
+    assert.equal(a.readyState,3);
+    assert.equal(b.readyState,3);
+  }
+});

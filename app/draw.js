@@ -1260,6 +1260,7 @@
     });
     function resume() {
       if (online !== o || document.hidden) return;
+      if (api.load('noCount', false) === true) { stopOnline(true); return; }
       if (!o.pool.ready().length || Date.now() - o.lastBeat > ONLINE_TTL || (o.hiddenAt && Date.now() - o.hiddenAt > ONLINE_TTL)) {
         o.sender = null; o.lastBeat = Date.now(); o.pool.reconnect();
       } else onlineBeat(o);
@@ -1283,6 +1284,9 @@
     onlineReport();
   }
   function onlineBeat(o) {
+    // A sibling tab may have opted out before the storage event reaches this page.
+    if (online !== o) return;
+    if (api.load('noCount', false) === true) { stopOnline(true); return; }
     o.lastBeat = Date.now();
     if (o.announce) o.announce('here');
     Object.keys(o.peers).forEach(function (k) { if (o.lastBeat - o.peers[k] > ONLINE_TTL) delete o.peers[k]; });
@@ -1338,20 +1342,21 @@
     o.cb(n, approx || ready.length < o.pool.links.length);
   }
   function onlineLeave(o) {
+    if (api.load('noCount', false) === true) return;
     var bye = utf8('-' + o.me);
     o.pool.ready().forEach(function (link) {
       link.mq.pub(bye, ONLINE_SHARD + o.shard.toString(16));
       if (o.statAt) link.mq.pub(bye, STATS_TOPIC);
     });
   }
-  function stopOnline() {
+  function stopOnline(optedOut) {
     var o = online;
     if (!o) return;
     online = null;
     clearInterval(o.timer); clearTimeout(o.soon);
     o.unbind();
     if (o.channel) { o.announce('bye'); o.channel.close(); }
-    if (!Object.keys(o.peers).length || api.load('noCount', false) === true) onlineLeave(o);
+    if (!optedOut && !Object.keys(o.peers).length) onlineLeave(o);
     o.pool.links.forEach(function (link) { clearTimeout(link.warm); });
     o.pool.stop();
   }
