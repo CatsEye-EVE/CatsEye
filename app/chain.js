@@ -690,15 +690,28 @@
   // ---------- automatic record from the characters' locations ----------
   function sso() { return api.sso(); }
   var pollRound = 0;
+  function clearPositions() {
+    var hadPositions = Object.keys(chars).length > 0;
+    chars = {};
+    if (hadPositions) shareWhere();
+    renderBar();
+    if (hadPositions && shown) render();
+  }
   function poll() {
     var round = ++pollRound;
     clearTimeout(pollTimer);
     var A = sso();
-    if (!A || !autoOn) { chars = {}; renderBar(); return; }
+    if (!A || !autoOn) { clearPositions(); return; }
     var list = A.chars().filter(function (c) { return !c.bad && A.enabled('loc', c.id); });
-    if (!list.length) { chars = {}; renderBar(); return; }
-    Object.keys(chars).forEach(function (id) { if (!list.some(function (c) { return String(c.id) === id; })) delete chars[id]; });
-    list.forEach(function (c) { if (chars[c.id] && !A.enabled('ship', c.id)) chars[c.id].ship = 0; });
+    if (!list.length) { clearPositions(); return; }
+    var removed = false;
+    Object.keys(chars).forEach(function (id) {
+      if (!list.some(function (c) { return String(c.id) === id; })) { delete chars[id]; removed = true; }
+    });
+    list.forEach(function (c) {
+      if (chars[c.id] && chars[c.id].ship && !A.enabled('ship', c.id)) { chars[c.id].ship = 0; removed = true; }
+    });
+    if (removed) shareWhere();   // revocations must not wait for unrelated ESI reads
     Promise.all(list.map(function (c) { return pollChar(A, c, round); })).then(function () {
       if (round !== pollRound) return;
       if (expire()) store();
@@ -722,7 +735,10 @@
         moved(prev, cur, c.name);
         st.sys = cur.sys; st.ship = cur.ship; st.at = cur.at;
       });
-    }).catch(function () { /* the next poll tries again */ });
+    }).catch(function () {
+      // A gap in observations is not a wormhole transit. Only this round can invalidate the position.
+      if (round === pollRound) delete chars[c.id];
+    });
   }
   function moved(prev, cur, who) {
     if (!cur.sys) return;
