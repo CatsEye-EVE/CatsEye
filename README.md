@@ -14,6 +14,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - Routes show when a dictor or HIC was last involved in a kill. Bubble deployment is unconfirmed. Incomplete fits or prices no longer get a gank rating.
 - New pilots no longer inherit requests for extra permissions from other pilots. Sign out all pilots on this device or clear a saved Discord webhook.
 - Sign in with identity only or choose location and online status, ship, skills, jump fatigue and waypoint access. Killmails and orders require separate consent. Failed order reads no longer retry in a loop.
+- Chain: a wormhole signature is marked Closed 48 hours after it was first seen, and a link’s signatures when the link closes; they stay in the list. Signatures older than 24 hours are dimmed and can be cleared at once.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

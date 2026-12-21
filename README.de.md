@@ -13,6 +13,7 @@
 - Die Route zeigt die letzte Killbeteiligung eines Dictors oder HIC. Eine Bubble ist damit nicht bestätigt. Bei fehlenden Preisen oder Fittingdaten entfällt die Gank-Einstufung.
 - Neue Piloten übernehmen keine Zusatzanfragen anderer Piloten. Alle lokal abmelden oder den Discord-Webhook löschen.
 - Nur mit Identitätsprüfung anmelden oder Standort und Onlinestatus, Schiff, Skills, Sprungermüdung und Wegpunkte wählen. Killmails und Aufträge separat freigeben. Fehlgeschlagene Auftragsabfragen werden nicht mehr in einer Schleife wiederholt.
+- Kette: Eine Wurmloch-Signatur wird 48 Stunden nach dem ersten Sehen als „Geschlossen“ markiert, die Signaturen einer Verbindung, wenn sie sich schließt; sie bleiben in der Liste. Signaturen älter als 24 Stunden erscheinen blasser und lassen sich auf einmal löschen.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

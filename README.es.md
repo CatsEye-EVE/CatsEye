@@ -13,6 +13,7 @@
 - La ruta muestra cuándo participó un dictor o HIC. No se confirma el despliegue de burbujas. Si faltan precios o datos del equipamiento se suspende la valoración de gankeo.
 - Los pilotos nuevos no solicitan permisos adicionales de otros pilotos. Puedes cerrar todas las sesiones locales y borrar el webhook de Discord.
 - Inicia sesión solo con tu identidad o elige ubicación y conexión, nave, habilidades, fatiga y destinos. Las bajas y órdenes se autorizan por separado. Se corrigió el bucle de reintentos al consultar órdenes.
+- Cadena: una firma de agujero de gusano se marca «Cerrada» 48 horas después de verla por primera vez, y las de una conexión cuando esta se cierra; siguen en la lista. Las firmas de más de 24 horas aparecen atenuadas y se pueden borrar de una vez.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
