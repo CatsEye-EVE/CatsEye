@@ -50,7 +50,8 @@ test('the panel texts say "in this system", not "my characters", in every langua
   assert.ok(!/내 캐릭터/.test(T['ch.chars'][0]));
   assert.ok(T['ch.fromRoom'].every((s) => s.includes('{0}')));
   // the share tip and the guide say that characters and ships go to the room too
-  assert.ok(/배/.test(T['ch.shareTip'][0]) && /ship/.test(T['ch.shareTip'][1]));
+  assert.match(T['ch.shareTip'][0], /이름.*ID.*위치.*함선/);
+  assert.match(T['ch.shareTip'][1], /names.*IDs.*locations.*ships/);
   assert.ok(/현재 상황/.test(read('app/guide-ko.js')) && /Right now/.test(read('app/guide-en.js')));
 });
 

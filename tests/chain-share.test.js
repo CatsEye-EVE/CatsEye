@@ -1,16 +1,17 @@
-// app/chain.js: sharing in a room is on by default (switched off stays off), members' characters show even when
+// app/chain.js: sharing requires consent for each room visit, members' characters show even when
 // their chain brings nothing new, and the refresh button reads everything again and asks the room at once
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
 const { read } = require('./helpers.js');
 
-test('room sharing switches on by itself unless switched off on this device', () => {
-  const src = read('app/chain.js');
-  assert.ok(/function shareWanted\(\) \{ return api\.load\('chainShare', 'on'\) !== 'off'; \}/.test(src));
-  assert.ok(/stopShare\(\); api\.save\('chainShare', 'off'\)/.test(src), 'switching off is kept');
-  assert.ok(/api\.save\('chainShare', 'on'\);\n    startShare\(\);/.test(src), 'switching on is kept');
-  assert.ok(/onRoom\(function \(\) \{ if \(!inRoom\(\)\) stopShare\(\); else autoShare\(\);/.test(src), 'starts when the room goes live');
+test('chain sharing requires a fresh choice even when switching rooms directly', () => {
+  const src = read('app/chain.js'), draw = read('app/draw.js');
+  assert.doesNotMatch(src, /autoShare|['"]chainShare['"]/);
+  assert.ok(src.includes("if (root.confirm(api.t('ch.shareTip')) && roomLive()) startShare();"));
+  assert.ok(src.includes('if (!inRoom()) stopShare();'));
+  assert.ok(draw.includes('if (quiet) emitRoom();'), 'notify even on a direct switch');
+  assert.ok(src.includes('if (share.on) shareNow(true);'), 'refresh respects current consent');
 });
 
 test('members\' characters are drawn even when their chain changes nothing here', () => {
