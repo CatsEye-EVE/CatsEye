@@ -10,7 +10,7 @@
 **[5.0.0 · Kartenprofile und präzisere Risikohinweise](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
 - In den Einstellungen gibt es Kartenprofile für Transport, PvP, Großkampfschiffe, Wurmlöcher, Industrie und Handel. 30 oder 15 FPS begrenzen nur die Karte, Warnungen laufen weiter. Der PI-Rechner startet beim ersten Aufruf. Bei Ladefehlern kann man es erneut versuchen. Markt und Kampfloganalyse laden bei Bedarf. Auftragswarnungen bleiben auch bei geschlossenem Markttab aktiv.
-- Die Route zeigt die letzte Killbeteiligung eines Dictors oder HIC. Eine Bubble ist damit nicht bestätigt. Bei fehlenden Preisen oder Fittingdaten entfällt die Gank-Einstufung.
+- Die Route zeigt die letzte Killbeteiligung eines Dictors oder HIC. Eine Bubble ist damit nicht bestätigt. Bei fehlenden Preisen oder Fittingdaten entfällt die Gank-Einstufung. Bei Ausfall von EVE-Scout wird der letzte Stand angezeigt. Abgelaufene Verbindungen entfallen aus Routen.
 - Neue Piloten übernehmen keine Zusatzanfragen anderer Piloten. Alle lokal abmelden oder den Discord-Webhook löschen.
 - Nur mit Identitätsprüfung anmelden oder Standort und Onlinestatus, Schiff, Skills, Sprungermüdung und Wegpunkte wählen. Killmails und Aufträge separat freigeben. Fehlgeschlagene Auftragsabfragen werden nicht mehr in einer Schleife wiederholt. Aufträge und Preisverläufe werden nach Ablauf der vom Anbieter gesetzten Frist bei der nächsten Abfrage aktualisiert.
 - Kette: Eine Wurmloch-Signatur wird 48 Stunden nach dem ersten Sehen als „Geschlossen“ markiert, die Signaturen einer Verbindung, wenn sie sich schließt; sie bleiben in der Liste. Signaturen älter als 24 Stunden erscheinen blasser und lassen sich auf einmal löschen.

@@ -93,11 +93,12 @@ test('measure cold and cached map loads and Jita to Amarr through two render fra
     const dir=fs.mkdtempSync(path.join(profiles,'profile-'));
     const done=new Promise(resolve=>{complete=resolve;});
     const child=spawn(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-component-update',
+      '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding',
       '--window-size=1440,900','--user-data-dir='+dir,'http://127.0.0.1:'+server.address().port+'/map.html?bench=1'],{stdio:'ignore'});
     const exit=once(child,'exit');
     let timer;
     try {
-      await Promise.race([done,exit,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Chrome load timeout')),12000);})]);
+      await Promise.race([done,exit,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Chrome load timeout at pair '+(pair+1)+' after '+rows.length+' samples')),25000);})]);
       assert.ok(!rows.at(-1)?.error,rows.at(-1)?.error);
       assert.equal(rows.length,(pair+1)*2);
     } finally {

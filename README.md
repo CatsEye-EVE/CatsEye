@@ -11,7 +11,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 **[5.0.0 · Map presets and clearer risk estimates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
 - Choose a map layout for hauling, PvP, capitals, wormholes, industry or trading in Settings. Limit map rendering to 30 or 15 FPS without slowing alert checks. The PI calculator starts on first use and offers a retry if loading fails. Market and combat log analysis load on demand. Existing order alerts still run with Market closed.
-- Routes show when a dictor or HIC was last involved in a kill. Bubble deployment is unconfirmed. Incomplete fits or prices no longer get a gank rating.
+- Routes show when a dictor or HIC was last involved in a kill. Bubble deployment is unconfirmed. Incomplete fits or prices no longer get a gank rating. If EVE-Scout is unavailable, the list shows its last update. Expired connections drop out of routes.
 - New pilots no longer inherit requests for extra permissions from other pilots. Sign out all pilots on this device or clear a saved Discord webhook.
 - Sign in with identity only or choose location and online status, ship, skills, jump fatigue and waypoint access. Killmails and orders require separate consent. Failed order reads no longer retry in a loop. Orders and price history refresh on the next request after the provider’s cache expires.
 - Chain: a wormhole signature is marked Closed 48 hours after it was first seen, and a link’s signatures when the link closes; they stay in the list. Signatures older than 24 hours are dimmed and can be cleared at once.

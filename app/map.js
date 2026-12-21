@@ -257,7 +257,7 @@
     pochDist = pochSummary();
   }
   // Everything that comes from WC_LIVE; run again after a refresh.
-  function prepLive() {
+  function prepLive(refreshed) {
     alliances = (L.a || []).map(function (a) { return { id: a[0], name: a[1], n: 0, coal: null }; });
     killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1, crab: 1 };
     S.forEach(function (s) {
@@ -298,7 +298,7 @@
       var i = byId[c[0]]; if (i == null) return null;
       return { i: i, sys: (c[1] || []).map(function (x) { return byId[x]; }).filter(function (x) { return x != null; }), state: c[2], infl: +c[3] || 0, boss: !!c[4], f: c[5] };
     }).filter(Boolean).sort(function (a, b) { return ((IST[a.state] == null ? 3 : IST[a.state]) - (IST[b.state] == null ? 3 : IST[b.state])) || b.infl - a.infl; });
-    setWh((L.wh && L.wh.list) || [], (L.wh && L.wh.at) || '', !!(L.wh && L.wh.live));
+    setWh((L.wh && L.wh.list) || [], (L.wh && L.wh.at) || '', !!(refreshed && L.wh && L.wh.live));
   }
   // one coalition label per stretch of land, the biggest stretch plus any with 25+ systems
   function coalLabelSpots() {
@@ -352,7 +352,22 @@
   }
   function openWh() { return wh.list.filter(function (w) { return hoursLeft(w.exp) > 0; }); }
   function activeWh() { return openWh().filter(function (w) { return state.layers[w.hub]; }); }
+  // Rebuild when the next known connection expires, even during a provider outage.
+  var whTimer, whDue = Infinity;
+  function expireWh() {
+    if (document.hidden) return;
+    buildWhAdj(); renderWh(); renderInfo(); recompute();
+  }
   function buildWhAdj() {
+    clearTimeout(whTimer);
+    var now = Date.now();
+    whDue = Infinity;
+    wh.list.forEach(function (w) {
+      var end = Date.parse(w.exp);
+      if (end > now && end < whDue) whDue = end;
+    });
+    if (isFinite(whDue)) whTimer = setTimeout(expireWh, Math.min(whDue - now + 1, 2147483647));
+    haulCache.clear();
     whAdj = new Array(S.length + 1);
     for (var n = 0; n <= S.length; n++) whAdj[n] = [];
     activeWh().forEach(function (w) {
@@ -423,6 +438,7 @@
     var a = byId[fromId], b = byId[toId];
     if (a == null || b == null) return null;
     var key = [fromId, toId, kind, size, r, wh.at].join('|');
+    if (kind === 'wh' && Date.now() >= whDue) haulCache.delete(key);
     if (haulCache.has(key)) return haulCache.get(key);
     var out;
     if (kind === 'jf') out = jfRoute(a, b, r);
@@ -430,6 +446,7 @@
       var rt = findRoute(a, b, kind === 'safe', kind === 'wh', null, kind === 'wh' ? whAdjFor(size) : null);
       out = rt ? { jumps: rt.jumps, gates: rt.jumps - rt.whJumps, wh: rt.whJumps, jf: 0 } : null;
     }
+    if (haulCache.size >= 512) haulCache.delete(haulCache.keys().next().value);
     haulCache.set(key, out);
     return out;
   }
@@ -6184,7 +6201,8 @@
     var count = function (hub) { return all.filter(function (w) { return w.hub === hub; }).length; };
     $('whSum').textContent = t('whSum', count('turnur'), count('thera'));
     var age = wh.at ? Math.max(0, Math.round((Date.now() - Date.parse(wh.at)) / 60000)) : null;
-    $('whNote').textContent = wh.live ? t('whLive') : t('whSnap', age == null ? '' : age < 90 ? t('agoMin', age) : t('agoH', Math.round(age / 60)));
+    $('whNote').textContent = !Number.isFinite(age) ? t('whMissing') :
+      wh.live && age < LIGHT_MS / 60000 ? t('whLive') : t('whSnap', age < 90 ? t('agoMin', age) : t('agoH', Math.round(age / 60)));
     var h = '';
     ['turnur', 'thera'].forEach(function (hub) {
       var rows = all.filter(function (w) { return w.hub === hub; }).sort(function (a, b) {
@@ -7997,7 +8015,7 @@
   function applyLive(newL) {
     if (!newL || !newL.sov) return;
     L = newL;
-    prepLive();
+    prepLive(true);
     renderAll();
     gcRun();
     alertCheck();
@@ -8007,7 +8025,7 @@
   function lightRefresh() {
     if (busy || document.hidden || !window.WCLive || !canRefresh()) return;
     var skip = liveSkip(), base = L;   // an answer that arrives after newer data (buildCheck) is dropped
-    window.WCLive.buildLive(M, L, { skip: skip }).then(function (nl) { if (!busy && L === base) { if (!skip.scout) nl.wh.live = true; applyLive(nl); } }, function () { /* next round */ });
+    window.WCLive.buildLive(M, L, { skip: skip }).then(function (nl) { if (!busy && L === base) { applyLive(nl); } }, function () { /* next round */ });
     lightAt = Date.now();
   }
   /* Web build: the site is rebuilt every 3 hours. A newer data/map_live.js (7/90-day killers, blocs, pins) is
@@ -8029,7 +8047,6 @@
         var skip = liveSkip();
         return window.WCLive.buildLive(M, window.WC_LIVE, { skip: skip }).then(function (nl) {
           if (busy) return;
-          if (!skip.scout) nl.wh.live = true;
           applyLive(nl); lightAt = Date.now();
         });
       });
@@ -8058,7 +8075,6 @@
     } else {
       var skip = liveSkip();
       window.WCLive.buildLive(M, L, { skip: skip, onStep: function () { progress('rf.esi'); } }).then(function (nl) {
-        if (!skip.scout) nl.wh.live = true;
         applyLive(nl); finish(null); lightAt = Date.now();
       }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
     }
@@ -8446,9 +8462,17 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontName = null; draw(); });
     // wormhole ages and camp marks move on; a hidden tab skips the redraw and does it once when shown
     var ageDue = false;
-    function ageRedraw() { if (document.hidden) { ageDue = true; return; } ageDue = false; buildWhAdj(); renderWh(); renderCamp(); draw(); }
+    function ageRedraw() {
+      if (document.hidden) { ageDue = true; return; }
+      ageDue = false;
+      renderCamp();
+      if (Date.now() >= whDue) expireWh();
+      else { renderWh(); draw(); }
+    }
     setInterval(ageRedraw, 5 * 60000);
-    document.addEventListener('visibilitychange', function () { if (ageDue && !document.hidden) ageRedraw(); });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && (ageDue || Date.now() >= whDue)) ageRedraw();
+    });
     xsInit();
   }
   // rows that scroll sideways (phones): an arrow on the side with more that scrolls on tap, and the
