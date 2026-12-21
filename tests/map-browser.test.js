@@ -20,6 +20,8 @@ function fixture() {
     localStorage.setItem('wcmap:dcHook', JSON.stringify('https://discord.com/api/webhooks/123/fixture-only'));
     localStorage.setItem('wcmap:noCount', 'false');
   }
+  // Isolate the map's selected pilot. Chain auto-tracking independently reads every permitted pilot.
+  if (params.has('return')) localStorage.setItem('wcmap:chainAuto','false');
   if (params.has('return')) localStorage.setItem('wcmap:sso',JSON.stringify({
     cur: 12345678, chars: [{id:12345678, name:'Test Pilot', scp:['publicData']}]
   }));
