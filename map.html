@@ -246,7 +246,8 @@
         </details>
         <div class="avoid" id="avoidBox" tabindex="-1" data-ta="avoidTitle"></div>
         <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button><button type="button" id="routeLink" data-t="linkCopy">Copy link</button></div>
-        <label class="check near-alert" id="nearBox"><input type="checkbox" id="nearAlert"> <span data-t="near.alert">Alerts within 3 jumps of the start</span></label>
+        <label class="check near-alert" id="nearBox"><input type="checkbox" id="nearAlert" aria-describedby="nearStatus"> <span data-t="near.alert">Alerts within 3 jumps of the start</span></label>
+        <div class="note" id="nearStatus" role="status" hidden></div>
         <div class="saved-routes" id="savedRoutes"></div>
       </div>
     </details>
@@ -422,6 +423,8 @@
 <script src="app/live.js"></script>
 <script src="app/killfeed.js"></script>
 <script src="app/live-intel.js"></script>
+<script src="app/map-layers.js"></script>
+<script src="app/pilot-watch.js"></script>
 <script src="app/livewar.js"></script>
 <template id="pvpLogSource"><script src="app/pvplog.js"></script></template>
 <template id="pvpViewSource"><script src="app/pvpview.js"></script></template>

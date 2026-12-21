@@ -1552,19 +1552,7 @@
     var rad = Math.max(1.3, Math.min(5, k * 1.05));
     var sel = state.sel >= 0 ? S[state.sel] : null;
 
-    // coalition land: a soft disc per held system in its coalition's colour; overlaps read as territory
-    if (state.mode === 'coal') {
-      var gr = Math.max(6, 6 * k);
-      ctx.save();
-      for (var q = 0; q < visible.length; q++) {
-        var cs = visible[q];
-        if (!cs.sov || !cs.sov.a || colorHidden(cs)) continue;
-        ctx.globalAlpha = cs.sov.a.coal ? P.land[0] : P.land[1];
-        ctx.fillStyle = cs.sov.a.coal ? cs.sov.a.coal.color : NEUTRAL;
-        ctx.beginPath(); ctx.arc(sx(cs), sy(cs), gr, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-    }
+    mapLayers.land(state, P, visible, k);
 
     // Decoration only. Gates, routes and intel retain their normal draw order.
     drawConstellation(sel, vis, rad);
@@ -1574,156 +1562,15 @@
     ctx.strokeStyle = 'rgba(' + P.gate + ', ' + (k > 6 ? P.gateA[0] : P.gateA[1]) + ')';
     frame.strokeGates(ctx);
 
-    // Pochven exits
-    ctx.save();
-    if (state.layers.poch) {
-      visible.forEach(function (s) {
-        if (!s.pochChance || s.poch) return;
-        var q = s.pochChance / pochMax;
-        ctx.strokeStyle = alpha(POCH, 0.3 + 0.7 * q); ctx.lineWidth = 1 + 2 * q;
-        ctx.beginPath(); ctx.arc(sx(s), sy(s), rad + 3 + 4 * q, 0, Math.PI * 2); ctx.stroke();
-      });
-    }
-    var pochLines = sel && sel.pochCands ? sel.pochCands.map(function (c) { return [sel.i, c]; })
-      : sel && state.layers.poch && sel.pochFrom.length ? sel.pochFrom.map(function (p) { return [p, sel.i]; }) : [];
-    if (pochLines.length) {
-      ctx.setLineDash([4, 4]); ctx.lineWidth = 1.3; ctx.strokeStyle = alpha(POCH, 0.6);
-      pochLines.forEach(function (l) { ctx.beginPath(); ctx.moveTo(sx(S[l[0]]), sy(S[l[0]])); ctx.lineTo(sx(S[l[1]]), sy(S[l[1]])); ctx.stroke(); });
-      ctx.setLineDash([]); ctx.lineWidth = 2; ctx.strokeStyle = POCH;
-      pochLines.forEach(function (l) { var x = S[l[1]]; ctx.beginPath(); ctx.arc(sx(x), sy(x), rad + 4, 0, Math.PI * 2); ctx.stroke(); });
-    }
-    ctx.restore();
+    mapLayers.activity(state, P, visible, vis, sel, rad, pochMax, camps, incs);
 
-    // sovereignty fights
-    if (state.layers.camp) {
-      ctx.save(); ctx.strokeStyle = CAMP; ctx.lineWidth = 2;
-      camps.forEach(function (c) {
-        var s = S[c.i]; if (!vis(s)) return;
-        var x = sx(s), y = sy(s), r = rad + 6;
-        ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.stroke();
-      });
-      ctx.restore();
-    }
+    var asTags = mapLayers.assets(state, P, vis, rad, asSpots);
 
-    // incursions: a dashed ring on each infested system, a solid one on the staging system
-    if (state.layers.inc && incs.length) {
-      ctx.save(); ctx.strokeStyle = INC;
-      incs.forEach(function (c) {
-        c.sys.forEach(function (i) {
-          var s = S[i]; if (!vis(s)) return;
-          var st = i === c.i;
-          ctx.lineWidth = st ? 2.2 : 1.3; ctx.setLineDash(st ? [] : [3, 2]);
-          ctx.beginPath(); ctx.arc(sx(s), sy(s), rad + (st ? 6 : 4), 0, Math.PI * 2); ctx.stroke();
-        });
-        if (c.sys.indexOf(c.i) < 0 && vis(S[c.i])) { ctx.lineWidth = 2.2; ctx.setLineDash([]); ctx.beginPath(); ctx.arc(sx(S[c.i]), sy(S[c.i]), rad + 6, 0, Math.PI * 2); ctx.stroke(); }
-      });
-      ctx.restore();
-    }
-
-    // my assets: a square per system, larger with more ISK; amber below a billion, its own colour from 1B,
-    // a glowing gold frame with sparkles from 100B, a larger rainbow frame with a neon glow from 1T; values labelled above
-    var asTags = [];
-    if (state.layers.assets && asSpots.length) {
-      ctx.save(); ctx.lineWidth = 1.5;
-      asSpots.forEach(function (a) {
-        var s = S[a.i]; if (!vis(s)) return;
-        var x = sx(s), y = sy(s), r = rad + 3 + Math.min(6, Math.max(0, Math.log10(a.v / 1e6)) * 1.5), tier = iskTier(a.v);
-        if (tier === 't') {
-          var tn = performance.now(), hue = rainbowHue(tn), rb = rainbowFill(x - r, y - r, x + r, y + r, tn);
-          r += 3;
-          ctx.save(); ctx.shadowColor = rainbowCol(hue + 60, 0.95); ctx.shadowBlur = 22;
-          ctx.fillStyle = rainbowCol(hue + 180, 0.2); ctx.strokeStyle = rb; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
-          ctx.shadowColor = rainbowCol(hue + 240, 0.9); ctx.shadowBlur = 14; ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.rect(x - r - 5, y - r - 5, r * 2 + 10, r * 2 + 10); ctx.stroke();
-          ctx.restore();
-          sparkle(x, y, r + 4, tn, P.spark);
-          shineLater();
-        } else if (tier === 'h') {
-          var th = performance.now(), gd = goldFill(x - r, y - r, x + r, y + r);
-          ctx.save(); ctx.shadowColor = P.iskGlow; ctx.shadowBlur = 12;
-          ctx.fillStyle = alpha(P.iskH[1], 0.22); ctx.strokeStyle = gd; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
-          ctx.restore();
-          ctx.strokeStyle = gd; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.rect(x - r - 4, y - r - 4, r * 2 + 8, r * 2 + 8); ctx.stroke();
-          ctx.lineWidth = 1.5;
-          sparkle(x, y, r + 2, th, P.iskH[0]);
-          shineLater();
-        } else {
-          var c = tier === 'b' ? P.iskB : P.amber;
-          ctx.strokeStyle = c; ctx.fillStyle = alpha(c, 0.16);
-          ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
-        }
-        asTags.push(a);
-      });
-      ctx.restore();
-    }
-
-    // wormhole links
-    var links = activeWh(), tur = byId[TURNUR];
-    ctx.save();
-    ctx.setLineDash([5, 4]); ctx.lineWidth = 1.3; ctx.strokeStyle = alpha(HUB.turnur.color, 0.55);
-    links.forEach(function (w) {
-      if (w.i == null || w.hub !== 'turnur' || tur == null) return;
-      ctx.beginPath(); ctx.moveTo(sx(S[tur]), sy(S[tur])); ctx.lineTo(sx(S[w.i]), sy(S[w.i])); ctx.stroke();
-    });
-    ctx.setLineDash([]);
-    links.forEach(function (w) {
-      if (w.i == null || !vis(S[w.i])) return;
-      ctx.strokeStyle = HUB[w.hub].color; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(sx(S[w.i]), sy(S[w.i]), rad + 4, 0, Math.PI * 2); ctx.stroke();
-    });
-    // chain tab: dashed tunnels between k-space systems joined through it, a double ring on its exits
-    if (state.layers.chain && chainX.length) {
-      ctx.setLineDash([2, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = alpha(HUB.chain.color, 0.75);
-      chainT.forEach(function (c) {
-        var a = S[byId[c.a]], b = S[byId[c.b]];
-        if (!vis(a) && !vis(b)) return;
-        ctx.beginPath(); ctx.moveTo(sx(a), sy(a)); ctx.lineTo(sx(b), sy(b)); ctx.stroke();
-      });
-      ctx.setLineDash([]); ctx.strokeStyle = HUB.chain.color;
-      chainX.forEach(function (i) {
-        if (!vis(S[i])) return;
-        ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), rad + 7, 0, Math.PI * 2); ctx.stroke();
-        ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), rad + 10, 0, Math.PI * 2); ctx.stroke();
-      });
-    }
-    ctx.restore();
+    var links = activeWh();
+    mapLayers.wormholes(state, vis, rad, links, byId[TURNUR], chainX, chainT);
 
     routeLayers.drawRoutes(state);
-    // jump drive paths: the other choice faint, the chosen one on top
-    if (state.hopsAlt && state.hopsAlt.length > 1) {
-      ctx.save();
-      ctx.strokeStyle = alpha(P.amber, 0.38); ctx.lineWidth = 1.5; ctx.setLineDash([2, 4]);
-      ctx.beginPath();
-      state.hopsAlt.forEach(function (i, n) { var s = S[i]; if (n) ctx.lineTo(sx(s), sy(s)); else ctx.moveTo(sx(s), sy(s)); });
-      ctx.stroke();
-      ctx.restore();
-    }
-    var gl = state.cp && state.cp.gate ? state.cp.gate.path : null;
-    if (gl && gl.length > 1) {
-      ctx.save();
-      ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
-      ctx.beginPath();
-      gl.forEach(function (i, n) { var s = S[i]; if (n) ctx.lineTo(sx(s), sy(s)); else ctx.moveTo(sx(s), sy(s)); });
-      ctx.stroke();
-      ctx.restore();
-    }
-    if (state.hops && state.hops.length > 1) {
-      ctx.save();
-      ctx.strokeStyle = P.amber; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
-      ctx.beginPath();
-      state.hops.forEach(function (i, n) { var s = S[i]; if (n) ctx.lineTo(sx(s), sy(s)); else ctx.moveTo(sx(s), sy(s)); });
-      ctx.stroke();
-      ctx.setLineDash([]);
-      state.hops.forEach(function (i) {
-        ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), 6, 0, Math.PI * 2);
-        ctx.fillStyle = alpha(P.amber, 0.22); ctx.fill();
-        ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.stroke();
-      });
-      ctx.restore();
-    }
+    mapLayers.jumps(state, P);
 
     // systems
     var dimmed = state.inRange && (state.rangeOn || state.gateN > 0);
@@ -1753,7 +1600,7 @@
     if (fwMode) fwOverlay(rad, visible);
     var liveTags = [];
     if (liveOn()) liveOverlay(rad, vis, k, liveTags);
-    meOverlay(rad, vis, liveTags);
+    mapLayers.pilot(P, rad, vis, liveTags, meSys(), me.name);
 
     // avoided systems
     ctx.save(); ctx.strokeStyle = AVOID; ctx.lineWidth = 2;
@@ -2321,6 +2168,7 @@
     updateRange();
     draw();
     gcRun();
+    if (meNearOn) { renderNear(); if (feedReady) meNearCheck(); }
   }
   // the chosen jump route (fewest jumps, or every stop dockable) feeds the hop list, the map and the copy text
   function pickCap() {
@@ -2752,10 +2600,9 @@
   function gcChanged(i) {
     clearTimeout(gcTimer);
     gcTimer = setTimeout(function () {
-      if (document.hidden) { alertCheck(); meNearCheck(); warUpdate(); gcHidden = true; return; }
+      if (document.hidden) { alertCheck(); warUpdate(); gcHidden = true; return; }
       gcCount();
       alertCheck();
-      meNearCheck();
       warUpdate();
       if (state.mode === 'fw') renderLegend();
       renderFw();
@@ -2860,10 +2707,10 @@
   var NAME_GATHER_MS = 400, NAME_RETRY_MS = 300000;
   var liveTab = 'fights', gangSel = 0, fightOpen = null, gangOpen = 0;   // fightOpen: killmail ids of the unfolded fight
   function liveOn() { return canRefresh() && !!window.WCFeed && !!window.WCWar; }
-  function liveFeed() { return (liveOn() && (state.layers.kills || fightAlert || crabOn())) || followWatch(); }   // runs the feed
-  function liveRows() { return liveOn() && (state.layers.kills || fightAlert || !uiOff.has('card:live') || crabOn()); }   // keeps every kill row
+  function liveFeed() { return nearWatch() || (liveOn() && (state.layers.kills || fightAlert || crabOn())) || followWatch(); }   // runs the feed
+  function liveRows() { return liveOn() && (nearWatch() || state.layers.kills || fightAlert || !uiOff.has('card:live') || crabOn()); }   // keeps every kill row
   function followWatch() { return liveOn() && follows.length > 0; }
-  function liveBackground() { return alertWatch() || (followAlert && followWatch()) || (fightAlert && liveOn()); }
+  function liveBackground() { return nearWatch() || alertWatch() || (followAlert && followWatch()) || (fightAlert && liveOn()); }
 
   // names: alliances from the live data, the rest from ESI /universe/names (cached in wcmap:names)
   function nameFor(id) {
@@ -2994,7 +2841,7 @@
 
   // ---- recompute (from gcChanged, at most once a second) ----
   function warUpdate() {
-    if (!liveOn()) return;
+    if (!liveOn()) { meNearCheck(); return; }
     var wait = warLast + 1000 - Date.now();
     if (wait > 0) { clearTimeout(warTimer); warTimer = setTimeout(warUpdate, wait); return; }
     warLast = Date.now();
@@ -3023,6 +2870,7 @@
     war.fights = fights;
     war.gangs = window.WCWar.gangs(rows, now, war.fights).filter(function (g) { return g.path.every(function (p) { return byId[p.sys] != null; }); });
     war.at = now;
+    meNearCheck();   // include the new gang heads, even on the final update before a disconnect
     war.fights.slice(0, 12).forEach(function (b) { b.sides.forEach(function (s) { s.groups.slice(0, 8).forEach(function (g) { ids.push(g.id); }); }); });
     war.gangs.slice(0, 20).forEach(function (g) { g.groups.forEach(function (x) { ids.push(x[0]); }); });
     war.big.slice(0, 15).forEach(function (r) { ids.push(r[6][2] || r[6][1]); });
@@ -5105,13 +4953,15 @@
     });
   }
   function nameOf(i) { if (i < 0) return ''; var s = S[i]; return nm(s) + (nm(s) !== s.en ? ' (' + s.en + ')' : ''); }
-  var routeView, routeLayers, rsysOpen = {};
+  var routeView, routeLayers, mapLayers, rsysOpen = {};
   function initRouteView() {
     routeView = window.WCRouteView.create({
       S, HUB, ROUTE, sgInfo, rsysOpen, t, esc, nm, link, secColor, secBadge, wpBtn, legHtml,
       campOf, gankOf, campWords, campable, gankable, canRefresh, liveOn, routeGangs,
       feedState, feedCover, feedErr, hhmmLocal, agoText, usualLine
     });
+    mapLayers = window.WCMapLayers.create({ ctx, S, byId, HUB, sx, sy, alpha, colorHidden,
+      iskTier, rainbowHue, rainbowFill, rainbowCol, goldFill, sparkle, shineLater });
     routeLayers = window.WCRouteLayers.create({ ctx, S, HUB, ROUTE, sx, sy, alpha, uiFont, t, campOf, gankOf });
   }
   function campWords(c) {   // the same as plain words, for tooltips and copied text
@@ -6173,6 +6023,7 @@
     nameLang = LANGS.indexOf(l) >= 0 ? l : '';
     save('nameLang', nameLang);
     renderAll(); draw();
+    renderNear();
     if (marketView) marketView.setLang();
     if (utilOn) window.WCUtil.setLang();
     if (chainOn) window.WCChain.setLang();
@@ -6203,6 +6054,7 @@
     applyStaticText();
     renderAll();
     renderVersion();
+    renderNear();
     if (marketView) marketView.setLang();
     if (utilOn) window.WCUtil.setLang();
     if (chainOn) window.WCChain.setLang();
@@ -6835,14 +6687,16 @@
     if ((e && e.name === 'TypeError') || /failed to fetch|networkerror|load failed/i.test(m)) return t('sso.eNet');
     return t('sso.fail', m);
   }
-  var me = { id: 0, name: '', online: null, sys: -1, sid: 0, ship: 0, jdc: null, fat: null, slowAt: 0 }, meTimer = 0, meFollow = true, meErr = '', meNearOn = false, meNearSeen = {};
+  var me = { id: 0, name: '', online: null, sys: -1, sid: 0, ship: 0, jdc: null, fat: null, slowAt: 0 }, meFollow = true, meErr = '', meNearOn = false;
+  var pilotPoller, nearRadar;
   function sso() { var A = window.WCSSO; return A && canRefresh() && A.available() ? A : null; }
   function meChar() { var A = sso(), c = A && A.current(); return c && !c.bad ? c : null; }
-  function meSys() { return meChar() && me.sys >= 0 ? me.sys : -1; }
+  function meSys() { var c = meChar(); return c && c.id === me.id && me.online && me.sys >= 0 ? me.sys : -1; }
   function meReset(id) {
-    clearTimeout(meTimer);
+    pilotPoller.reset();
     me = { id: id || 0, name: '', online: null, sys: -1, sid: 0, ship: 0, jdc: null, fat: null, slowAt: 0 };
-    meNearSeen = {};
+    meErr = '';
+    nearRadar.reset();
     km = { id: id || 0, list: null, busy: false, err: '', at: 0 };
     kmBodies = {};
   }
@@ -6851,36 +6705,30 @@
     var access = c && ['loc', 'ship', 'skill', 'fat'].map(function (k) { return +sso().enabled(k, c.id); }).join('');
     if (!c || c.id !== me.id || me.access !== access) { meReset(c ? c.id : 0); me.access = access; }
     else if (!sso().has(KM_SCOPE, c.id)) { km = { id: c.id, list: null, busy: false, err: '', at: 0 }; kmBodies = {}; }
-    if (c) me.name = c.name;
+    if (c) { me.name = c.name; me.useLocation = sso().enabled('loc', c.id); }
     renderSso(); renderMeUi(); renderKm(); draw();
     if (c) { mePoll(); kmLoad(); }
+    if (feedReady && meNearOn) gcRun();
   }
   function mePoll() {
-    clearTimeout(meTimer);
-    var A = sso(), c = meChar();
-    if (!c || document.hidden) return;   // visibilitychange starts it again
-    var base = '/characters/' + c.id + '/';
-    if (Date.now() - me.slowAt > ME_SLOW_MS) { me.slowAt = Date.now(); meSlow(A, base); }
-    var loc = A.enabled('loc', c.id), ship = A.enabled('ship', c.id), owner = me;
-    var opt = { char: c.id };
-    if (!loc && !ship) {
-      if (A.enabled('skill', c.id) || A.enabled('fat', c.id)) meTimer = setTimeout(mePoll, ME_SLOW_MS + 1);
-      return;
-    }
-    var empty = { body: {}, expires: Infinity };
-    (loc ? A.esi(base + 'online/', opt) : Promise.resolve(empty)).then(function (r) {
-      if (me !== owner) return;
-      me.online = loc ? !!(r.body && r.body.online) : null;
-      if (loc && !me.online) { renderSso(); meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, r.expires - Date.now() + 500)); return; }
-      return Promise.all([loc ? A.esi(base + 'location/', opt) : empty, ship ? A.esi(base + 'ship/', opt) : empty]).then(function (x) {
-        if (me !== owner) return;
-        meSet(x[0].body || {}, x[1].body || {});
-        meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, Math.min(x[0].expires, x[1].expires) - Date.now() + 500));
-      });
-    }).catch(function (e) {
-      if (me !== owner) return;
-      meErr = ssoFail(e); renderSso();
-      meTimer = setTimeout(mePoll, 60000);
+    var c = meChar();
+    if (c && c.id === me.id) return pilotPoller.poll(sso(), me);
+  }
+  function initPilotWatch() {
+    nearRadar = window.WCPilotWatch.createRadar(window.WCLiveIntel.distances, NEAR_JUMPS, ME_NEAR_MS);
+    pilotPoller = window.WCPilotWatch.createPoller({
+      current: function (owner) { var c = meChar(); return owner === me && c && c.id === owner.id; },
+      visible: function () { return !document.hidden; },
+      slow: meSlow, repeat: mePoll, fastMs: ME_LOC_MS, slowMs: ME_SLOW_MS,
+      update: function (online, loc, ship, err) {
+        me.online = online;
+        if (online === false || err) me.ship = 0;
+        meSet(loc, ship, err);
+      },
+      failure: function (e) {
+        me.online = null;
+        meSet({}, {}, e);
+      }
     });
   }
   // skills and fatigue change slowly: read with the first poll and every ME_SLOW_MS after
@@ -6901,19 +6749,22 @@
       setFatigue(end > Date.now() ? end : 0);
     }, function () { /* manual entry stays */ });
   }
-  function meSet(loc, sh) {
+  function meSet(loc, sh, err) {
     var sid = +loc.solar_system_id || 0, i = byId[sid], moved = sid !== me.sid, first = !me.sid;
-    me.sys = i != null ? i : -1; me.sid = sid; meErr = '';
+    me.fixAt = sid ? Date.now() : 0;
+    me.sys = i != null ? i : -1; me.sid = sid; meErr = err ? ssoFail(err) : '';
     if (sh.ship_type_id && sh.ship_type_id !== me.ship) { me.ship = sh.ship_type_id; meShip(); }
     if (moved && sid) {
       if (meFollow && !(first && meLinked)) meGo();   // a page opened from a shared link keeps its view until the first jump
-      if (me.sys >= 0) meNearCheck();
     }
+    if (moved && meNearOn && feedReady) { gcRun(); meNearCheck(); }
     renderSso(); renderMeUi(); draw();
   }
   // a jump-capable hull sets the jump route's ship class; picking another class by hand holds until the next change
   function meShip() {
+    var owner = me, requested = me.ship;
     loadShips().then(function () {
+      if (me !== owner || me.ship !== requested) return;
       var r = shipN && shipN[me.ship], D = window.WC_SHIPS, g = r && D ? D.g[r[1]][0] : 0, k = JUMP_GROUP[g];
       if (k && state.ship !== k) { state.ship = k; save('ship', k); $('ship').value = k; stDefault(); recompute(); renderInfo(); }
       renderSso(); renderMeUi();
@@ -6925,25 +6776,13 @@
     if (!me.online) return t('sso.off');
     return [t('sso.on'), me.sys >= 0 ? nm(S[me.sys]) : t('sso.noSys'), me.ship ? typeName(me.ship) : ''].filter(Boolean).join(' · ');
   }
-  function meOverlay(rad, vis, tags) {
-    var i = meSys();
-    if (i < 0 || !vis(S[i])) return;
-    var x = sx(S[i]), y = sy(S[i]), r = rad + 7;
-    var shape = function () { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); };
-    ctx.save();
-    shape(); ctx.strokeStyle = P.bg; ctx.lineWidth = 5; ctx.stroke();
-    shape(); ctx.strokeStyle = P.accent; ctx.lineWidth = 2.2; ctx.stroke();
-    ctx.restore();
-    tags.push([S[i], me.name, P.accent, -r - 9]);
-  }
-
   // follow my location: the map (and the chain tab, when open) moves to the character's system on each jump
   function meGo() {
     if (me.sys >= 0) centerOn(me.sys, Math.max(view.k, 6));
     if (chainOn && me.sid && window.WCChain.focus) {
-      var sid = me.sid;
+      var sid = me.sid, owner = me;
       window.WCChain.focus(sid);
-      setTimeout(function () { if (meFollow && me.sid === sid) window.WCChain.focus(sid); }, 11000);   // after the chain's own poll has added a new system
+      setTimeout(function () { if (meFollow && me === owner && me.sid === sid) window.WCChain.focus(sid); }, 11000);   // after the chain's own poll has added a new system
     }
   }
   // a phone has no hover, so a press says in words what the crosshair button now does
@@ -7095,6 +6934,7 @@
     $('nearBox').hidden = !canRefresh();
     meNearOn = canRefresh() && load('nearAlert', false) === true;
     $('nearAlert').checked = meNearOn;
+    renderNear();
     $('nearAlert').addEventListener('change', function () { setNear(this.checked); });
     var inp = $('fatigueIn');
     inp.addEventListener('change', function () { readFatigue(inp.value); });
@@ -7113,6 +6953,7 @@
 
   // what the login filled in, under the controls it set
   function renderMeUi() {
+    renderNear();
     var c = meChar(), j = $('meJump'), fb = $('meFromBtn'), cw = $('ctxWp'), hb = $('homeBtn'), zm = $('zme');
     if (fb) fb.hidden = meSys() < 0;
     if (cw) cw.hidden = !c;
@@ -7129,34 +6970,37 @@
 
   // alerts within NEAR_JUMPS of the route start, or of the character's system when logged in: gate camps,
   // gang heads of the last 20 minutes and tracked names; each one once per ME_NEAR_MS
-  function nearCenter() { var i = meSys(); return i >= 0 ? i : state.start; }
-  function nearSet(from) {
-    return window.WCLiveIntel.distances([from], adj, NEAR_JUMPS);
+  function nearCenter() {
+    // A wormhole or an unavailable character location is not a gate route start.
+    if (me.useLocation) return meSys();
+    return state.fromThera ? -1 : state.start;
   }
-  function meNearCheck() {
-    if (!meNearOn || !canRefresh()) return;
+  function renderNear() {
+    var el = $('nearStatus');
+    el.hidden = !meNearOn;
+    if (!meNearOn) { el.textContent = ''; return; }
     var from = nearCenter();
-    if (from == null || from < 0) return;
-    var near = nearSet(from), now = Date.now(), fire = function (key, i, title, body) {
-      if (meNearSeen[key] && now - meNearSeen[key] < ME_NEAR_MS) return;
-      meNearSeen[key] = now;
-      notify({ key: 'near:' + key, i: i, title: title, body: body });
-    };
-    Object.keys(near).forEach(function (k) {
-      var i = +k, c = campOf(i);
-      if (c && c.status === 'camp') fire('camp:' + S[i].id, i, nm(S[i]) + ' · ' + t('gc.camp'), t('near.d', near[k]));
-    });
-    if (liveOn()) war.gangs.forEach(function (g) {
-      if (now - g.last > 20 * 60000) return;
-      var i = byId[g.path[g.path.length - 1].sys];
-      if (i != null && near[i] != null) fire('gang:' + g.id, i, nm(S[i]) + ' · ' + gangLabel(g.pilots), t('near.d', near[i]));
-    });
-    follows.forEach(function (f) {
-      var tr = followTrail(f.id), h = tr[tr.length - 1], i = h ? byId[h.sys] : null;
-      if (i != null && near[i] != null && now - h.t < 20 * 60000) fire('fo:' + f.id + ':' + S[i].id, i, nm(S[i]) + ' · ' + (f.name || nameFor(f.id)), t('near.d', near[i]));
+    el.textContent = from < 0 ? t(me.useLocation ? 'near.noPilot' : 'near.noStart') :
+      me.useLocation ? t('near.pilot', nm(S[from]), hhmmLocal(me.fixAt)) : t('near.start', nm(S[from]));
+  }
+  function nearWatch() { return meNearOn && canRefresh() && nearCenter() >= 0; }
+  function meNearCheck() {
+    if (!nearWatch()) return;
+    nearRadar.scan({ now: Date.now(), from: nearCenter(), adj, byId, systems: S,
+      campOf, gangs: liveOn() ? war.gangs : [], follows, followTrail }).forEach(function (hit) {
+      var x = hit.item, label = hit.kind === 'camp' ? t('gc.camp') :
+        hit.kind === 'gang' ? gangLabel(x.pilots) : x.name || nameFor(x.id);
+      notify({ key: 'near:' + hit.key, i: hit.i, title: nm(S[hit.i]) + ' · ' + label, body: t('near.d', hit.distance) });
     });
   }
-  function setNear(on) { meNearOn = !!on; save('nearAlert', meNearOn); if (meNearOn) { askNotify(); meNearCheck(); } }
+  function setNear(on) {
+    meNearOn = !!on;
+    save('nearAlert', meNearOn);
+    renderNear();
+    if (meNearOn) askNotify();
+    gcRun();
+    meNearCheck();
+  }
 
   // ---- header button and window ----
   function closeSso() { var p = $('ssoPop'); if (p) { p.hidden = true; $('ssoBtn').setAttribute('aria-expanded', 'false'); } }
@@ -8342,6 +8186,7 @@
     initBar();
     initLook();
     initPvp();
+    initPilotWatch();
     initMeManual();
     initSso();
     initOnePop();
