@@ -56,12 +56,16 @@ test('a fight from the live kills is read from the feed when every killmail of i
 test('a fight from logs uses the feed only when the feed read without a gap from before it to well after it', () => {
   const w = { from: T0 - 600000, to: T0 + 600000 };
   const kills = [row(0, T0 - 3000000, 30000100, HASH), row(1, T0, 30000142, HASH, 0, [11, 12]), row(2, T0 + 60000, 30000142, HASH, 12)];
-  const ok = load(kills, { since: T0 - 3600000, at: T0 + 1800000, err: '' });
+  const confirmed = { since: T0 - 3600000, at: T0 + 1800000, checkedAt: T0 + 1200000, err: '' };
+  const ok = load(kills, confirmed);
   assert.strictEqual(ok.repFeed({}, 30000142, w).length, 2);
   assert.strictEqual(ok.repFeedWhere([12, 99], w), 30000142);
   assert.strictEqual(ok.repFeedWhere([99], w), 0);
   // the feed started after the fight began, has not read far enough past it, or stopped on an error
-  [{ since: T0, at: T0 + 1800000 }, { since: T0 - 3600000, at: T0 + 900000 }, { since: T0 - 3600000, at: T0 + 1800000, err: 'x' }]
+  // A recent history response alone cannot extend coverage. Require a confirmed head
+  // at least ten minutes past the end, including after a legacy snapshot is restored.
+  [{ ...confirmed, since: T0 }, { ...confirmed, checkedAt: T0 + 900000 }, { ...confirmed, err: 'x' },
+    { ...confirmed, checkedAt: confirmed.checkedAt - 1 }, { since: confirmed.since, at: confirmed.at }]
     .forEach((st) => {
       const c = load(kills, st);
       assert.strictEqual(c.repFeed({}, 30000142, w), null);
