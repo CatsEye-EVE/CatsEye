@@ -2673,10 +2673,10 @@
   // gate kill = the location is a stargate and the kill is within 300 km of it (positions from data/gates.js)
   // red = 2+ on one gate in 30 min or 4+ attackers in 15 min, shown map-wide; amber = any gate kill this hour,
   // shown from 2.5x zoom, on routes and for the selected system
-  var CAMP_TTL = 5 * 60000, GATE_KM = 300;
+  var CAMP_TTL = 5 * 60000, gateRisk;
   var gateCamp = {}, gcTimer = 0, sgInfo = {}, gatesP = null;
   // ganks, highsec only (WCFeed.ganks): red = one in the last 15 min or 2+ in 30 min, map-wide; amber = any this hour
-  var gankBy = {}, GANK_HOT = 15 * 60000;
+  var gankBy = {};
   function campable(s) { return s.ds < 0.5 && !s.poch; }
   function gankable(s) { return s.ds >= 0.5 && !s.poch; }
   function feedState() { return window.WCFeed ? window.WCFeed.status() : { at: 0, since: 0, filling: false, err: '' }; }
@@ -2722,55 +2722,24 @@
     if (!gatesP) gatesP = (window.WC_GATES ? Promise.resolve() : loadScript('data/gates.js')).then(function () {
       var G = window.WC_GATES, g = (G && G.g) || [], u = (G && G.u) || 10000, id = 0;
       for (var n = 0; n + 4 < g.length; n += 5) { id += g[n]; sgInfo[id] = [30000000 + g[n + 1], g[n + 2] * u, g[n + 3] * u, g[n + 4] * u]; }
-      campMemoOf = null;   // gate positions change what counts as a camp
+      gateRisk = window.WCGateRisk.create(sgInfo);   // loaded positions change which kills count
       gcChanged(-1);
     }, function () { gatesP = null; });
     return gatesP;
   }
-  // A smartbomb kill on a gate counts as a camp for 30 min on its own: nobody smartbombs a gate by chance, and pods and
-  // shuttles die there before they can warp.
-  function gateSummary(g) {   // counts only kills near the gate once its position is known
-    var info = sgInfo[g.sg], now = Date.now(), chars = {}, out = { sg: g.sg, n: 0, last: 0, att: 0, bubble: false, bubbleLast: 0, pods: 0, sb: 0, sbLast: 0, hot: false };
-    g.list.forEach(function (k) {
-      if (info && info[1] != null && k.p) {
-        var dx = k.p[0] - info[1], dy = k.p[1] - info[2], dz = k.p[2] - info[3];
-        if (Math.sqrt(dx * dx + dy * dy + dz * dz) > GATE_KM * 1000) return;
-      }
-      out.n++; out.last = Math.max(out.last, k.t);
-      k.att.forEach(function (c) { chars[c] = 1; });
-      if (k.bubble) { out.bubble = true; out.bubbleLast = Math.max(out.bubbleLast, k.t); }
-      if (k.pod) out.pods++;
-      if (k.sb) { out.sb++; out.sbLast = Math.max(out.sbLast, k.t); }
-    });
-    out.att = Object.keys(chars).length;
-    out.hot = (out.n >= 2 && now - out.last < 30 * 60000) || (out.n >= 1 && now - out.last < 15 * 60000 && out.att >= 4) ||
-      (out.sb > 0 && now - out.sbLast < 30 * 60000);
-    return out;
-  }
-  /* One system's gates, worked out at most every CAMP_MEMO_MS per feed update: the map, the layer count and the
-     cards ask for the same systems many times per redraw, and each answer measures every kill against its gate. */
-  var campMemo = {}, campMemoOf = null, campMemoAt = 0, CAMP_MEMO_MS = 15000;
   function campOf(i) {
     if (!campable(S[i])) return null;
-    var f = feedState(), now = Date.now();
-    if (!f.at && !gateCamp[i]) return null;   // nothing from the feed yet
-    if (campMemoOf !== gateCamp || now - campMemoAt > CAMP_MEMO_MS) { campMemo = {}; campMemoOf = gateCamp; campMemoAt = now; }
-    var m = campMemo[i];
-    if (!m) {
-      var gates = (gateCamp[i] || []).map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
-      m = campMemo[i] = { gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '',
-        sb: gates.reduce(function (t0, g) { return Math.max(t0, g.sbLast); }, 0),   // newest smartbomb gate kill this hour
-        bubble: gates.some(function (g) { return g.hot && g.bubble; }) };
-    }
+    var f = feedState();
+    if (!f.at && !gateCamp[i]) return null;
+    var m = gateRisk.camps(gateCamp[i], Date.now());
     return { at: f.at, gates: m.gates, status: m.status, sb: m.sb, bubble: m.bubble };
   }
   function gankOf(i) {
     if (!gankable(S[i])) return null;
-    var f = feedState(), now = Date.now();
+    var f = feedState();
     if (!f.at && !gankBy[i]) return null;
-    var list = (gankBy[i] || []).filter(function (g) { return now - g.t < 3600000; }).sort(function (p, q) { return q.t - p.t; });
-    var hot = list.length && (now - list[0].t < GANK_HOT || list.filter(function (g) { return now - g.t < 2 * GANK_HOT; }).length >= 2);
-    return { at: f.at, list: list, status: hot ? 'gank' : list.length ? 'recent' : '' };
+    var m = gateRisk.ganks(gankBy[i], Date.now());
+    return { at: f.at, list: m.list, status: m.status };
   }
   // zKillboard load: after 15 min without input the feed waits 30 s at its head instead of 8 s; after an hour, and while
   // the market view is open, it stops until the next input. Alerts that need the feed keep the usual pace.
@@ -4999,7 +4968,7 @@
     var cover = feedCover();
     if (!g.list.length) return esc(feedState().filling && cover < 60 ? t('gk.noneSoFar', cover) : t('gk.none'));
     return g.list.slice(0, 4).map(function (x, n) {
-      var hot = Date.now() - x.t < GANK_HOT;
+      var hot = Date.now() - x.t < window.WCGateRisk.gankHotMs;
       return '<div class="gc-line gk-line' + (hot ? ' hot' : '') + '"><a class="zk" href="https://zkillboard.com/kill/' + (+x.id) + '/" target="_blank" rel="noopener" title="zKillboard">' +
         shipIcon(x.ship) +
         esc(iskShort(x.isk)) + '</a> · ' + esc(t('gk.line', agoText(x.t), x.att)) + '</div>';
@@ -8390,6 +8359,7 @@
     state.show = Object.assign({ short: true, safe: true }, load('show', {}));
     prep();
     canvas = $('map'); ctx = canvas.getContext('2d');
+    gateRisk = window.WCGateRisk.create(sgInfo);
     initRouteView();
     bmInit();
     bindUi(); bindCanvas();

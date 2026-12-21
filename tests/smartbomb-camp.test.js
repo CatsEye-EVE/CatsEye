@@ -40,10 +40,8 @@ test('a gate kill by a smartbomb carries flag 4, a gun kill does not', async () 
 });
 
 function summary() {
-  const src = read('app/map.js'), m = /  function gateSummary\(g\) \{[\s\S]*?\n  \}\n/.exec(src);
-  const ctx = { sgInfo: {}, GATE_KM: 300, Date };
-  vm.runInNewContext(m[0] + '; this.gateSummary = gateSummary;', ctx);
-  return ctx.gateSummary;
+  const risk = require('../app/gate-risk');
+  return g => risk.gateSummary(g, null, Date.now()).gate;
 }
 
 test('one smartbomb kill makes a gate a camp for 30 minutes; a lone gun kill does not', () => {
