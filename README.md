@@ -19,6 +19,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - Manage privacy and the online counter in Settings. Sharing your wormhole chain and pilot locations now requires confirmation each time you join a room. New web logins use tab session storage. Sign out all existing connections to switch. Opting out stops sending the counter ID immediately.
 - Upgrading to desktop 5.0.0 requires the full app download. Logins and Discord webhooks use OS protection or stay in memory only if unavailable.
 - Fewer duplicate alerts across tabs. The map marks cached data while offline and refreshes on reconnect.
+- Invalid map settings reset individually. A warning appears if display settings cannot be saved. Desktop update retries check the release files again.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

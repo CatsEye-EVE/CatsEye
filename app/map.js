@@ -41,7 +41,7 @@
     '#6366f1', '#9a86ff', '#d946ef', '#f472b6', '#ffb4a2', '#8b93a7', '#e4e8f5'], BM_STATION = '#f2c14e';
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
   var CARD_DEFAULT = { info: true, measure: true, jump: true, bm: true, agents: false, wh: false, fw: false, legend: true, source: false };
-  var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'fw', 'bm'];
+  var mapSettings = window.WCMapSettings, MODES = mapSettings.modes;
   // Faction warfare: occupier colours (checked with the dataviz validator, all pairs, on the map background)
   var FWC = { 500003: '#c39327', 500001: '#3f86ea', 500004: '#26a596', 500002: '#c43d2c' };   // Amarr, Caldari, Gallente, Minmatar
   var FW_FOE = { 500001: 500004, 500004: 500001, 500003: 500002, 500002: 500003 };
@@ -79,7 +79,15 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function load(key, def) { try { var v = localStorage.getItem('wcmap:' + key); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
-  function save(key, v) { try { localStorage.setItem('wcmap:' + key, JSON.stringify(v)); } catch (e) { /* storage may be blocked */ } }
+  var unsavedDisplay = new Set();
+  function save(key, v) {
+    var failed = false;
+    try { localStorage.setItem('wcmap:' + key, JSON.stringify(v)); } catch (e) { failed = true; }
+    if (!/^(hideUi|layers|mode|mapFps|dense|menuFold|sheetFold)$/.test(key)) return;
+    if (failed) unsavedDisplay.add(key); else unsavedDisplay.delete(key);
+    var warning = $('mapSaveWarn');
+    if (warning) warning.hidden = !unsavedDisplay.size;
+  }
   function t(key) {
     var row = arguments[1] === 1 && TX[key + '1'] || TX[key];   // "<key>1" is the singular form where a language has one
     var s = row ? (row[LI[lang]] || row[1] || row[0]) : key;
@@ -6414,12 +6422,8 @@
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
   // ---------- screen layout: map modes, layers and side cards turned off by the viewer (wcmap:hideUi) ----------
-  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'fw', 'pvp', 'legend'];
-  var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: false };
-  var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
-  var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
+  var UI_LAYERS = mapSettings.layers, UI_CARDS = mapSettings.cards, NET_UI = mapSettings.net;
   var uiOff = new Set();
-  function uiKeys() { return MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; })); }
   // Folding is only a presentation choice. Never change the active layers or presets.
   function phoneMenu(folded) {
     $('app').classList.toggle('menu-folded', folded);
@@ -6429,22 +6433,16 @@
     document.documentElement.classList.toggle('ui-dense', on);
   }
   function uiLoad() {
-    setDense(load('dense', false) === true);
-    phoneMenu(load('menuFold', load('dense', false)) === true);
-    var ok = uiKeys();
-    var v = load('hideUi', []);
-    uiOff = new Set((Array.isArray(v) ? v : []).filter(function (k) { return ok.indexOf(k) >= 0; }));
-    if (MODES.every(function (m) { return uiOff.has('mode:' + m); })) uiOff.delete('mode:sov');
+    var restored = mapSettings.restore(load, SHIPS);
+    uiOff = restored.off;
+    Object.assign(state, restored.map);
+    setDense(restored.dense);
+    phoneMenu(restored.folded);
   }
   function fwOn() { return !uiOff.has('mode:fw'); }
   // data the viewer has hidden is not requested (WCLive.buildLive opts.skip); Thera links stay while routes use them
-  function liveSkip() {
-    var routeWh = state.whRoute && !uiOff.has('card:measure');
-    return { fw: !fwOn(), coal: uiOff.has('mode:coal') && uiOff.has('mode:sov'),
-      scout: uiOff.has('layer:thera') && uiOff.has('layer:turnur') && uiOff.has('card:wh') && !routeWh,
-      inc: uiOff.has('card:fw') && uiOff.has('layer:inc') };
-  }
-  function firstMode() { return MODES.filter(function (m) { return !uiOff.has('mode:' + m); })[0] || 'sov'; }
+  function liveSkip() { return mapSettings.skip(uiOff, state.whRoute); }
+  function firstMode() { return mapSettings.firstMode(uiOff); }
   function applyUi() {
     if (window.WCFieldRef) window.WCFieldRef.syncFw();
     document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
@@ -6455,8 +6453,7 @@
     toolSync();
   }
   function setUi(key, on) {
-    if (on) uiOff.delete(key);
-    else if (key.indexOf('mode:') !== 0 || MODES.some(function (m) { return m !== key.slice(5) && !uiOff.has('mode:' + m); })) uiOff.add(key);   // one mode stays
+    if (!mapSettings.toggle(uiOff, key, on)) return;
     save('hideUi', Array.from(uiOff));
     applyUi();
     if (uiOff.has('mode:' + state.mode)) setMode(firstMode());
@@ -6467,32 +6464,14 @@
     renderLookPop();
   }
   // Presets affect map controls only. Preserve routes, alerts, login and the other tabs.
-  var ROLES = {
-    haul: 'mode:sec mode:h mode:fw layer:gatecamp layer:kills layer:thera layer:turnur layer:chain card:follow card:wh',
-    pvp: 'mode:sec mode:sov mode:coal mode:h mode:k7 mode:k90 mode:fw layer:gatecamp layer:kills layer:camp layer:inc card:live card:follow card:intel card:fw card:pvp',
-    capital: 'mode:sec mode:sov mode:coal mode:k7 mode:fw layer:gatecamp layer:kills layer:camp card:jump card:follow card:intel',
-    wormhole: 'mode:sec mode:k7 mode:h layer:gatecamp layer:kills layer:chain layer:thera layer:turnur layer:poch card:wh card:intel card:live',
-    industry: 'mode:sec mode:sov mode:k90 layer:gatecamp layer:inc card:agents card:jump',
-    trade: 'mode:sec mode:h layer:gatecamp layer:kills layer:thera layer:turnur card:follow'
-  };
-  function presetHidden(p) {
-    if (p === 'all') return [];
-    var on = p === 'simple' ? SIMPLE_ON : ROLES[p].split(' ').concat(['mode:bm', 'card:measure', 'card:legend', 'card:bm']);
-    return uiKeys().filter(function (k) { return on.indexOf(k) < 0; });
-  }
-  function uiPreset() {
-    if (!uiOff.size) return 'all';
-    return ['simple'].concat(Object.keys(ROLES)).find(function (p) {
-      var off = presetHidden(p);
-      return off.length === uiOff.size && off.every(function (k) { return uiOff.has(k); });
-    }) || '';
-  }
+  function uiPreset() { return mapSettings.identify(uiOff); }
   function setPreset(p) {
-    if (p !== 'all' && p !== 'simple' && !Object.prototype.hasOwnProperty.call(ROLES, p)) return;
-    uiOff = new Set(presetHidden(p));
+    var hidden = mapSettings.preset(p);
+    if (!hidden) return;
+    uiOff = new Set(hidden);
     save('hideUi', Array.from(uiOff));
     applyUi();
-    UI_LAYERS.forEach(function (l) { var want = !uiOff.has('layer:' + l) && !!LAYER_DEFAULT[l]; if (!!state.layers[l] !== want) setLayer(l, want); });
+    UI_LAYERS.forEach(function (l) { var want = !uiOff.has('layer:' + l) && !!mapSettings.defaults[l]; if (!!state.layers[l] !== want) setLayer(l, want); });
     if (uiOff.has('mode:' + state.mode)) setMode(firstMode());
     gcRun(); alertCheck(); renderInfo();
     if (p !== 'simple') lightRefresh();
@@ -6505,10 +6484,11 @@
       }).join('') + '</div>';
     };
     var pre = uiPreset();
-    return '<h3>' + esc(t('ui.title')) + '</h3><div class="ui-presets">' +
+    return '<h3>' + esc(t('ui.title')) + '</h3><p class="note" role="status" id="mapSaveWarn"' +
+      (unsavedDisplay.size ? '' : ' hidden') + '>' + esc(t('ui.unsaved')) + '</p><div class="ui-presets">' +
       '<button type="button" data-ui-preset="simple" aria-pressed="' + (pre === 'simple') + '">' + esc(t('ui.simple')) + '</button>' +
       '<button type="button" data-ui-preset="all" aria-pressed="' + (pre === 'all') + '">' + esc(t('ui.all')) + '</button>' +
-      Object.keys(ROLES).map(function (key) {
+      mapSettings.roles.map(function (key) {
         return '<button type="button" data-ui-preset="' + key + '" aria-pressed="' + (pre === key) + '">' + esc(t('ui.' + key)) + '</button>';
       }).join('') + '</div><h4>' + esc(t('ui.fps')) + '</h4><div class="ui-presets">' +
       [0, 30, 15].map(function (n) {
@@ -7229,7 +7209,7 @@
   }
   function checkUpdate() {
     var repo = window.WCLive && window.WCLive.REPO;
-    if (updApi()) return updCheck(false);
+    if (updApi()) return updates.check(false);
     if (!isDesktop || !repo || !window.WC_VERSION || !window.fetch) return;
     window.WCNet.fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.tag_name) return;
@@ -7238,70 +7218,21 @@
       if (cmpVer(v, window.WC_VERSION) > 0) { newer = { v: v, url: url }; renderVersion(); }
     }).catch(function () { /* offline: no notice */ });
   }
-  /* Desktop updates (desktop-map/updater.js): the version chip checks, the Update button downloads the Release file
-     and checks its SHA256. The Windows exe and the Linux AppImage restart in the new version; the zip, dmg and .deb
-     are saved to Downloads and opened, and the note says what to do with them.
-     A release whose web pack fits this app (desktop-map/pack.js) comes down by itself after a check, a few MB, and
-     the button turns into Apply: the window reloads into it, or the next start does. The Update button, pressed by
-     hand, downloads and applies at once. */
-  var upd = { info: null, st: null, pct: 0, note: null, quiet: false, ready: null }, updTimer = null;
-  var UPD_EVERY = 6 * 3600 * 1000;   // a window left open still finds the weekly release
+  // The shell verifies the download. The controller coordinates retries and progress.
+  var UPD_EVERY = 6 * 3600 * 1000;
   function updApi() { return isDesktop && window.wcDesktop.update ? window.wcDesktop.update : null; }
-  function updSet(st, note) {
-    upd.st = st; upd.note = note === undefined ? upd.note : note;
-    clearTimeout(updTimer);
-    if (st === 'latest' || st === 'checkErr') updTimer = setTimeout(function () { upd.st = null; renderUpd(); }, 5000);
-    renderUpd();
-  }
-  function updBusy() { return upd.st === 'dl' || upd.st === 'restart' || upd.st === 'ready' || upd.st === 'applying'; }
-  function updCheck(manual) {
-    var api = updApi();
-    if (!api || updBusy()) return;
-    if (manual) updSet('checking', null);
-    api.check().then(function (r) {
-      if (!r || r.error) { if (manual) updSet('checkErr'); return; }
-      upd.info = r;
-      newer = r.newer ? { v: r.latest, url: r.page } : null;
-      if (manual || upd.st === 'checking') updSet(r.newer ? null : 'latest');
+  var updates = window.WCUpdateController.create(updApi(), {
+    render: function (s) {
+      var info = s.info;
+      if (s.st === 'dl' && s.pct > 0) return renderUpd();
+      newer = info && info.newer ? { v: info.latest, url: 'https://github.com/' + window.WCLive.REPO + '/releases/latest' } : null;
       renderVersion();
-      if (r.newer && r.pack && !updBusy()) updInstall(true);
-    }, function () { if (manual) updSet('checkErr'); });
-  }
-  var UPD_ERR = { net: 'upd.errNet', notyet: 'upd.errNotYet', hash: 'upd.errHash', sign: 'upd.errSign', none: 'upd.errNone', dev: 'upd.errDev', check: 'upd.errCheck', latest: 'upd.latest', disk: 'upd.errDisk' };
-  // quiet: the download a check starts by itself; it fails without a note (the Update button stays) and ends at Apply
-  function updInstall(quiet) {
-    var api = updApi();
-    if (!api || upd.st === 'dl' || upd.st === 'restart' || upd.st === 'applying') return;
-    if (upd.st === 'ready') return updApply();
-    quiet = quiet === true;
-    upd.pct = 0;
-    upd.quiet = quiet;
-    updSet('dl', null);
-    api.install({ packOnly: quiet }).then(function (r) {
-      if (quiet && (!r || r.error)) return updSet(null, null);
-      if (r && r.how === 'ready') { upd.ready = r.version; return quiet ? updSet('ready', null) : updApply(); }
-      if (!r || r.error) {
-        var code = (r && r.error) || 'net';
-        if (code === 'none' || code === 'dev' || code === 'sign') window.open((upd.info && upd.info.page) || 'https://github.com/' + window.WCLive.REPO + '/releases/latest', '_blank', 'noopener');
-        return updSet(code === 'none' || code === 'dev' || code === 'sign' ? 'page' : 'err', [UPD_ERR[code] || 'upd.errNet']);
-      }
-      if (r.how === 'restart') return updSet('restart', null);
-      var how = r.how === 'saved' ? 'upd.howSaved' : r.kind === 'dmg' ? 'upd.howDmg' : r.kind === 'zip' ? 'upd.howZip' : 'upd.howDeb';
-      updSet('opened', [how, r.file]);
-    }, function () { updSet(quiet ? null : 'err', quiet ? null : ['upd.errNet']); });
-  }
-  // a downloaded web pack: the main process reloads the window into it, so success needs nothing here
-  function updApply() {
-    var api = updApi();
-    if (!api || !api.apply) return;
-    updSet('applying', null);
-    api.apply().then(function (r) {
-      if (r && r.error) updSet('err', [UPD_ERR[r.error] || 'upd.errNet']);
-    }, function () { updSet('err', ['upd.errNet']); });
-  }
-  function updEvent(ev) {
-    if (ev.stage === 'dl' && upd.st === 'dl') { upd.pct = ev.pct || 0; renderUpd(); }
-  }
+    },
+    openRelease: function () {
+      window.open('https://github.com/' + window.WCLive.REPO + '/releases/latest', '_blank', 'noopener');
+    }
+  });
+  var upd = updates.state;
   function renderUpd() {
     var b = $('brandUpd'), box = $('updNote');
     if (!b) return;
@@ -7335,13 +7266,12 @@
     if (!updApi()) return;
     $('brandVer').addEventListener('click', function (e) {   // the app checks here; the release page is behind Update
       e.preventDefault();
-      if (upd.st === 'ready') return updApply();
-      if (newer && !upd.st) return updInstall(false);
-      updCheck(true);
+      if (upd.st === 'ready' || (newer && !upd.st)) return updates.install();
+      updates.check(true);
     });
-    $('brandUpd').addEventListener('click', function () { updInstall(false); });
-    setInterval(function () { updCheck(false); }, UPD_EVERY);
-    $('updNoteX').addEventListener('click', function () { upd.note = null; if (upd.st === 'err' || upd.st === 'page') upd.st = null; renderUpd(); });
+    $('brandUpd').addEventListener('click', updates.install);
+    setInterval(function () { updates.check(false); }, UPD_EVERY);
+    $('updNoteX').addEventListener('click', updates.dismiss);
   }
   function renderAll() {
     renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
@@ -8013,11 +7943,9 @@
     nameLang = load('nameLang', '');
     if (LANGS.indexOf(nameLang) < 0) nameLang = '';
     uiLoad();
-    state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
-    state.layers = Object.assign({}, LAYER_DEFAULT, load('layers', {}));
+    state.legendFold = load('legendFold', false);
     // the Agents layer used to be on by default with nothing to show until a search; it stays on only after one
     if (state.layers.agents && !load('agentFind', null)) state.layers.agents = false;
-    state.whRoute = load('whRoute', true); state.whSize = load('whSize', 0);
     stDefault();
     state.fwView = load('fwView', 'occ') === 'ins' ? 'ins' : 'occ';
     // 4.3.3 merged the Sovereignty fights card into Conflicts: an old pick of that card opens its tab
@@ -8025,10 +7953,7 @@
     state.cfTab = CF_TABS.indexOf(cf) >= 0 ? cf : toolWasCamp ? 'sov' : state.fwView;
     state.fwPer = load('fwPer', 'y') === 'w' ? 'w' : 'y';
     state.noLancer = !!load('noLancer', false);
-    state.dock = new Set(load('dock', []));
-    state.dockCoal = load('dockCoal', '') || '';
     state.zoomInv = !!load('zoomInv', false);
-    state.show = Object.assign({ short: true, safe: true }, load('show', {}));
     prep();
     canvas = $('map'); ctx = canvas.getContext('2d');
     gateRisk = window.WCGateRisk.create(sgInfo);
@@ -8084,7 +8009,7 @@
     setTimeout(checkUpdate, 4000);
     if (isDesktop) {
       window.wcDesktop.onEvent(function (ev) {
-        if (ev.type === 'update') updEvent(ev);
+        if (ev.type === 'update') updates.progress(ev);
         if (ev.type === 'progress') { if (ev.stage === 'km') progress(ev.total ? 'rf.km' : 'rf.kmCount', ev.done, ev.total); else progress('rf.esi'); }
         if (ev.type === 'live') applyLive(ev.live);
       });

@@ -101,7 +101,22 @@ function fixture() {
           click(key);
           check(q(key).getAttribute('aria-pressed') === 'true',role);
         }
+        const write=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(k,v) {
+          if(k==='wcmap:mapFps') throw new DOMException('full','QuotaExceededError');
+          return write.call(this,k,v);
+        };
+        try {
+          click('[data-map-fps="30"]');
+          check(!q('#mapSaveWarn').hidden,'missing preference write warning');
+        } finally { Storage.prototype.setItem=write; }
         for (const n of [30,0,15]) click('[data-map-fps="' + n + '"]');
+        check(q('#mapSaveWarn').hidden,'preference write warning did not clear');
+        // A partially restored older profile must still open the map.
+        localStorage.setItem('wcmap:dock','{}');
+        localStorage.setItem('wcmap:mode','"unknown"');
+        const layers=JSON.parse(localStorage.getItem('wcmap:layers')||'{}');
+        localStorage.setItem('wcmap:layers',JSON.stringify({...layers,camp:true,assets:'false'}));
         check(!errors.length,errors.join(', '));
         location.replace(location.href + '&return=1');
         return;
@@ -109,6 +124,8 @@ function fixture() {
       check(q('#fresh').textContent===(lang==='ko'?'오프라인':'Offline'),'offline reload badge');
       check(q('[data-map-fps="15"]').getAttribute('aria-pressed') === 'true','fps after reload');
       check(q('[data-ui-preset="haul"]').getAttribute('aria-pressed') === 'true','preset after reload');
+      check(q('.mode[data-mode="sec"]').getAttribute('aria-checked')==='true','hidden mode restored');
+      for(const key of ['camp','assets']) check(q('.layer[data-layer="'+key+'"]').getAttribute('aria-pressed')==='false','layer '+key);
       const pop = q('#lookPop').getBoundingClientRect();
       check(pop.width > 0 && pop.right <= innerWidth+1 && pop.left >= -1,'settings overflow ' + pop.left + '/' + pop.right);
       click('#look');

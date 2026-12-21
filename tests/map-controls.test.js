@@ -12,15 +12,14 @@ function part(start, end) {
 
 test('role presets round trip through stored controls, preserving route and the last visible mode', () => {
   const settings = {}, noop = () => {};
-  const ctx = {state: {mode:'sov', layers:{}, route:[1,2]}, save:(k,v)=>{settings[k]=v;},
+  const ctx = {mapSettings:require('../app/map-settings'),state: {mode:'sov', layers:{}, route:[1,2]}, save:(k,v)=>{settings[k]=v;},
     applyUi:noop, setLayer:(l,on)=>{ctx.state.layers[l]=on;}, setMode:m=>{ctx.state.mode=m;},
     gcRun:noop, alertCheck:noop, renderInfo:noop, lightRefresh:noop, renderLookPop:noop};
-  vm.runInNewContext(part('  var MODES =', ';') + ';' +
-    part('  var UI_LAYERS =', '  // Folding') + part('  function firstMode()', '  function applyUi()') +
-    part('  var ROLES =', '  function uiHtml()'), ctx);
+  vm.runInNewContext(part('  var UI_LAYERS =', '  // Folding') + part('  function firstMode()', '  function applyUi()') +
+    part('  function uiPreset()', '  function uiHtml()'), ctx);
   for (const role of ['haul','pvp','wormhole','capital','industry','trade','simple','all']) {
     ctx.setPreset(role);
-    ctx.uiOff = new Set(settings.hideUi);
+    ctx.uiOff = ctx.mapSettings.restore((k,d)=>settings[k] ?? d, []).off;
     assert.equal(ctx.uiPreset(), role);
     assert.ok(!ctx.uiOff.has('mode:' + ctx.state.mode));
     assert.ok(!ctx.uiOff.has('card:measure'));

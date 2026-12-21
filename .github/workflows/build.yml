@@ -31,6 +31,8 @@ on:
       - 'app/intel-alerts.js'
       - 'app/alert-delivery.js'
       - 'app/refresh-schedule.js'
+      - 'app/map-settings.js'
+      - 'app/update-controller.js'
       - 'app/map-layers.js'
       - 'app/pilot-watch.js'
       - 'app/livewar.js'
