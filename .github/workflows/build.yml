@@ -27,6 +27,7 @@ on:
       - 'data/gates.js'
       - 'data/ships.js'
       - 'app/killfeed.js'
+      - 'app/live-intel.js'
       - 'app/livewar.js'
       - 'app/pvplog.js'
       - 'app/pvpview.js'

@@ -2433,20 +2433,6 @@
   }
   // militia kills of the last hour per system index (WCFeed.fwRows): {n, last, isk, lost: {faction: n}, sides: {faction: 1}, kills}
   var fwFight = {};
-  function fwFeed() {
-    fwFight = {};
-    if (!window.WCFeed || !window.WCFeed.fwRows) return;
-    window.WCFeed.fwRows().forEach(function (r) {
-      var i = byId[r[3]];
-      if (i == null) return;
-      var x = fwFight[i] = fwFight[i] || { n: 0, last: 0, isk: 0, lost: {}, sides: {}, kills: [] };
-      x.n++; x.last = Math.max(x.last, r[2]); x.isk += r[7] || 0;
-      if (r[4]) { x.lost[r[4]] = (x.lost[r[4]] || 0) + 1; x.sides[r[4]] = 1; }
-      r[5].forEach(function (f) { x.sides[f] = 1; });
-      x.kills.push({ id: r[1], t: r[2], ship: r[6], isk: r[7], vf: r[4] });
-    });
-    Object.keys(fwFight).forEach(function (k) { fwFight[k].kills.sort(function (a, b) { return b.t - a.t; }); });
-  }
   function fightOf(i) {
     var x = fwFight[i], now = Date.now();
     if (!x || now - x.last > 3600000) return null;
@@ -2689,33 +2675,19 @@
     if (!f.until) return t('gc.err');
     return t(f.err === 'blocked' ? 'gc.blocked' : f.err === 'busy' ? 'gc.busy' : 'gc.errAt', fmt(f.until));
   }
-  function crabFeed() {
-    var cut = Date.now() - 3600000, live = {}, max = 1;
-    if (window.WCFeed && window.WCFeed.kills) window.WCFeed.kills().forEach(function (r) {
-      var i = byId[r[3]];
-      if (r[4] === CRAB && i != null && r[2] >= cut) (live[i] = live[i] || []).push(r);
-    });
-    crabLive = live;
-    S.forEach(function (s) { if (s.cb || live[s.i]) max = Math.max(max, crabValue(s)); });
+  function crabFeed(rows) {
+    if (!rows) rows = window.WCFeed ? window.WCFeed.kills() : [];
+    crabLive = window.WCLiveIntel.beacons(rows, byId, CRAB, Date.now());
+    var max = 1;
+    S.forEach(function (s) { if (s.cb || crabLive[s.i]) max = Math.max(max, crabValue(s)); });
     killMax.crab = max;
   }
-  function gcFeed() {   // feed rows grouped by system, then by gate
-    var by = {};
-    if (window.WCFeed) window.WCFeed.rows().forEach(function (r) {
-      var i = byId[r[3]];
-      if (i == null) return;
-      var c = by[i] = by[i] || {};
-      (c[r[4]] = c[r[4]] || []).push({ t: r[2], p: r[5] != null ? [r[5], r[6], r[7]] : null, att: r[8], bubble: !!(r[9] & 1), pod: !!(r[9] & 2), sb: !!(r[9] & 4) });
-    });
-    crabFeed();
-    gateCamp = {};
-    Object.keys(by).forEach(function (i) { gateCamp[i] = Object.keys(by[i]).map(function (sg) { return { sg: +sg, list: by[i][sg] }; }); });
-    fwFeed();
-    gankBy = {};
-    if (window.WCFeed) window.WCFeed.ganks().forEach(function (r) {
-      var i = byId[r[3]];
-      if (i != null) (gankBy[i] = gankBy[i] || []).push({ id: r[1], t: r[2], ship: r[5], isk: r[6], att: r[7].length });
-    });
+  function gcFeed() {
+    var feed = window.WCFeed.snapshot(), intel = window.WCLiveIntel;
+    gateCamp = intel.gates(feed.rows, byId);
+    gankBy = intel.ganks(feed.ganks, byId);
+    fwFight = intel.militia(feed.fw, byId);
+    crabFeed(feed.kills);
     gcChanged(-1);
   }
   function loadGates() {   // stargate positions and destinations, low/null only
@@ -3335,27 +3307,7 @@
   }
   // gangs seen within NEAR_JUMPS gate jumps of a route: [{g, i (head system), d (jumps)}]
   function gangsNear(path) {
-    var now = Date.now(), on = {}, out = [];
-    path.forEach(function (i) { on[i] = 1; });
-    war.gangs.forEach(function (g) {
-      if (now - g.last > 20 * 60000) return;
-      var head = byId[g.path[g.path.length - 1].sys], d = jumpsTo(head, on, NEAR_JUMPS);
-      if (d >= 0) out.push({ g: g, i: head, d: d });
-    });
-    return out.sort(function (a, b) { return a.d - b.d || b.g.last - a.g.last; });
-  }
-  function jumpsTo(from, goal, max) {   // gate jumps from a system to the nearest goal system, -1 past max
-    var seen = {}, q = [from], d = 0;
-    seen[from] = 1;
-    while (q.length && d <= max) {
-      var next = [];
-      for (var n = 0; n < q.length; n++) {
-        if (goal[q[n]]) return d;
-        adj[q[n]].forEach(function (j) { if (!seen[j]) { seen[j] = 1; next.push(j); } });
-      }
-      q = next; d++;
-    }
-    return -1;
+    return window.WCLiveIntel.nearby(war.gangs, path, byId, adj, NEAR_JUMPS, Date.now());
   }
   function routeGangs(r) {
     var near = gangsNear(r.path.filter(function (i) { return i < S.length; }));
@@ -7179,14 +7131,7 @@
   // gang heads of the last 20 minutes and tracked names; each one once per ME_NEAR_MS
   function nearCenter() { var i = meSys(); return i >= 0 ? i : state.start; }
   function nearSet(from) {
-    var out = {}, q = [from], d = 0;
-    out[from] = 0;
-    while (q.length && d < NEAR_JUMPS) {
-      var next = [];
-      q.forEach(function (i) { adj[i].forEach(function (j) { if (out[j] == null) { out[j] = d + 1; next.push(j); } }); });
-      q = next; d++;
-    }
-    return out;
+    return window.WCLiveIntel.distances([from], adj, NEAR_JUMPS);
   }
   function meNearCheck() {
     if (!meNearOn || !canRefresh()) return;

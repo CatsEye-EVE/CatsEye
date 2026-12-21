@@ -27,7 +27,7 @@
    A hidden tab stops reading unless opt.background() is true (bookmark alerts); browsers then slow its timers.
    The caller can lengthen the head wait (opt.wait) and stop the feed while nobody is using the page.
    Stored as wcmap:kf {v, rows, gk, fw, ak, fh, done: [[from, to, uploaded ms of from], ...], at, headAt, err, until};
-   lease wcmap:kfLease {id, until}. */
+   lease wcmap:kfLease {id, until, headRetry, retry, err}. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.WCFeed = factory();
@@ -187,6 +187,7 @@
   }
 
   var o = null, st = null, me = Math.random().toString(36).slice(2, 12);
+  var generation = 0, suspended = false, pending = new Set(), claiming = false;
   var on = false, leader = false, inflight = 0, lastStart = 0, timer = 0, leaseTimer = 0, saveTimer = 0, bootTimer = 0;
   var fwd = 0, fwdBusy = false, fwdAt = 0, gaps = [], backCount = 0, misses = 0, pausedAt = 0, booting = false, fails = 0, busyN = 0, easyUntil = 0, easySlow = 3;
 
@@ -205,18 +206,24 @@
   function fromStore() {
     var c = o.get('kf'), s = blank();
     if (!c || c.v !== STORE_V || !Array.isArray(c.rows) || !Array.isArray(c.done)) return s;
-    s.rows = c.rows.filter(function (r) { return Array.isArray(r) && r.length === 10; });
+    s.rows = c.rows.filter(function (r) { return Array.isArray(r) && r.length === 10 && Array.isArray(r[8]); });
     s.rows.forEach(function (r) { s.ids[r[1]] = 1; });
     s.gk = (Array.isArray(c.gk) ? c.gk : []).filter(function (r) { return Array.isArray(r) && r.length === 9 && Array.isArray(r[7]); });
     s.gk.forEach(function (r) { s.gids[r[1]] = 1; });
     s.fw = (Array.isArray(c.fw) ? c.fw : []).filter(function (r) { return Array.isArray(r) && r.length === 8 && Array.isArray(r[5]); });
     s.fw.forEach(function (r) { s.fids[r[1]] = 1; });
-    s.ak = (Array.isArray(c.ak) ? c.ak : []).filter(function (r) { return Array.isArray(r) && r.length === 11 && Array.isArray(r[6]) && Array.isArray(r[8]) && Array.isArray(r[9]); });
+    // 11 columns before killmail hashes, then hash, dropped value and location.
+    // Reject malformed nested rows before passing them to battle analysis.
+    s.ak = (Array.isArray(c.ak) ? c.ak : []).filter(function (r) {
+      return Array.isArray(r) && r.length >= 11 && r.length <= 14 && Array.isArray(r[6]) &&
+        Array.isArray(r[8]) && r[8].every(Array.isArray) && Array.isArray(r[9]) && r[9].every(Array.isArray);
+    });
     s.ak.forEach(function (r) { s.aids[r[1]] = 1; });
     s.fh = (Array.isArray(c.fh) ? c.fh : []).filter(function (h) { return Array.isArray(h) && h.length === 8; });
     s.fh.forEach(function (h) { s.hids[hitKey(h)] = 1; });
     s.done = c.done.filter(function (r) { return Array.isArray(r) && r.length === 3; });
     s.headRetry = +c.headRetry || 0; s.at = +c.at || 0; s.headAt = +c.headAt || 0;
+    s.filling = !!c.filling;
     s.err = typeof c.err === 'string' ? c.err : ''; s.until = +c.until || 0;
     return s;
   }
@@ -224,18 +231,35 @@
     if (!saveTimer) return;
     clearTimeout(saveTimer); saveTimer = 0;
     var lease = o.get('kfLease');
-    if (leader && lease && lease.id === me) o.set('kf', { v: STORE_V, rows: st.rows, gk: st.gk, fw: st.fw, ak: st.ak, fh: st.fh, done: st.done, headRetry: st.headRetry || 0, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
+    if (leader && lease && lease.id === me) o.set('kf', { v: STORE_V, filling: gaps.length > 0 || booting, rows: st.rows, gk: st.gk, fw: st.fw, ak: st.ak, fh: st.fh, done: st.done, headRetry: st.headRetry || 0, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
   }
   // wcmap:kf grows to about 1 MB with an hour of kills, and writing it every 2 s came to about 15 MB a minute on disk;
   // other tabs read it through storage events, and the page writes it at once when it is hidden or closed
   function store() {
     if (!saveTimer) saveTimer = setTimeout(flush, SAVE_MS);
   }
+  // The small lease also carries mandatory waits if a tab disappears before
+  // the next large snapshot. Re-read it before issuing or accepting requests.
+  function leaseValue(until) {
+    return { id: me, until: until, headRetry: st.headRetry || 0, retry: st.until || 0, err: st.err || '' };
+  }
+  function current(turn) {
+    if (!leader || turn !== generation) return false;
+    var l = o.get('kfLease');
+    if (!l || l.id === me) return true;   // storage may be unavailable
+    release();
+    return false;
+  }
   function release() {
+    if (!leader) return;
     flush();
     var lease = o.get('kfLease');
-    if (leader && lease && lease.id === me) o.set('kfLease', { id: me, until: 0 });
-    leader = false;
+    leader = false; generation++;
+    clearTimeout(timer); clearTimeout(bootTimer); timer = bootTimer = 0;
+    fwd = inflight = 0; booting = fwdBusy = false; gaps = [];
+    pending.forEach(function (cancel) { cancel(); });
+    pending.clear();
+    if (lease && lease.id === me) o.set('kfLease', leaseValue(0));
   }
   /* kill rows to keep: the last hour, plus older kills chained to it in their system with no lull over CHAIN_GAP,
      so a fight longer than an hour keeps its start; nothing older than HOLD_MS */
@@ -311,19 +335,24 @@
   // hold booting or a forward slot indefinitely, even after the tab reopened.
   function readFile(name) {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer;
+    var cancel;
     var deadline = new Promise(function (_, reject) {
-      timer = setTimeout(function () {
-        reject(new Error('feed timeout'));
+      cancel = function () {
+        clearTimeout(timer);
+        reject(new Error('feed stopped or timed out'));
         if (ctl) ctl.abort();
-      }, 20000);
+      };
+      pending.add(cancel);
+      timer = setTimeout(cancel, 20000);
     });
     var read = Promise.resolve().then(function () {
+      if (!pending.has(cancel)) throw new Error('feed stopped');
       return (o.fetch || fetch)(BASE + name + '.json', ctl ? { signal: ctl.signal } : {});
     }).then(function (r) {
       if (!r.ok) return { status: r.status || 502, after: retryAfter(r) };
       return r.json().then(function (d) { return { d: d }; });
     });
-    return Promise.race([read, deadline]).finally(function () { clearTimeout(timer); });
+    return Promise.race([read, deadline]).finally(function () { pending.delete(cancel); clearTimeout(timer); });
   }
   function get(seq) {
     return readFile(seq).then(function (res) {
@@ -346,9 +375,10 @@
     var t = now();
     if (st.until > t + ms) return;
     st.err = err; st.until = t + ms;
+    o.set('kfLease', leaseValue(t + LEASE_MS));
     fwd = 0; fwdAt = st.until; gaps = [];
     clearTimeout(bootTimer); bootTimer = setTimeout(boot, Math.min(ms + 50, 2147483647));
-    store();
+    store(); flush();
     if (o.onChange) o.onChange();
   }
   function fail() {
@@ -371,10 +401,11 @@
   function headWait() { var w = typeof o.wait === 'function' ? o.wait() : o.wait; return w || WAIT; }
   function pump() {
     clearTimeout(timer); timer = 0;
-    if (!on || !leader || paused()) return;
+    if (!on || !leader || paused() || suspended) return;
     while (inflight < PAR) {
       var wait = lastStart + (o.step || STEP) * (now() < easyUntil ? easySlow : 1) - now();
       if (wait > 0) { timer = setTimeout(pump, wait); return; }
+      if (!current(generation)) return;
       var job = nextJob();
       if (!job) {
         if (!fwdBusy && fwdAt > now()) timer = setTimeout(pump, Math.min(fwdAt - now() + 5, 2147483647));
@@ -385,15 +416,16 @@
     }
   }
   function run(job) {
-    var current = st;
+    var snapshot = st, turn = generation;
     get(job.seq).then(function (res) {
-      if (!leader || current !== st) return;
+      if (!current(turn) || snapshot !== st) return;
       if (res.status) return handleError(res);
       st.at = now();
       if (!(st.until > st.at)) { st.err = ''; st.until = 0; fails = 0; busyN = 0; }
       if (job.up) {
         if (res.miss) {
           st.headRetry = now() + 6000;
+          o.set('kfLease', leaseValue(now() + LEASE_MS));
           fwdAt = Math.max(st.headRetry, now() + headWait());
           store(); return;
         }
@@ -410,7 +442,8 @@
       var hit = take(job.seq, res.d);
       if (job.g.until && (+res.d.uploaded_at || 0) * 1000 < job.g.until) job.g.next = job.g.lo - 1;   // far enough back
       if (hit) changed(); else store();
-    }).catch(function () { if (leader && current === st) fail(); }).finally(function () {
+    }).catch(function () { if (current(turn) && snapshot === st) fail(); }).finally(function () {
+      if (turn !== generation) return;
       inflight--;
       if (job.up) fwdBusy = false;
       pump();
@@ -419,14 +452,14 @@
 
   // newest known sequence, then forward from there and back to the start of the hour
   function boot() {
-    if (booting || !leader) return;
+    if (booting || paused() || suspended || !current(generation)) return;
     clearTimeout(bootTimer); bootTimer = 0;
     var wait = st.until - now();   // a wait set by this tab or, through storage, by another one
     if (wait > 0) { bootTimer = setTimeout(boot, Math.min(wait + 50, 2147483647)); return; }
-    var snapshot = st;
+    var snapshot = st, turn = generation;
     booting = true;
     readFile('sequence').then(function (res) {
-      if (!leader || snapshot !== st) return;
+      if (!current(turn) || snapshot !== st) return;
       if (res.status) return handleError(res);
       var top = res.d && +res.d.sequence;
       if (!Number.isSafeInteger(top) || top < 1) { fail(); return; }
@@ -439,30 +472,74 @@
       fwd = head + 1; fwdAt = st.headRetry || 0; backCount = 0; misses = 0;
       gaps = gapsBelow(st.done, top, t - FILL_MS);
       st.until = 0;   // err and fails clear on the first file read
-    }).catch(function () { if (leader && snapshot === st) fail(); }).finally(function () {
+    }).catch(function () { if (current(turn) && snapshot === st) fail(); }).finally(function () {
+      if (turn !== generation) return;
       booting = false;
       if (leader && snapshot !== st && !fwd) { boot(); return; }
       pump();
     });
   }
 
+  function claim() {
+    if (!on || suspended || paused() || leader) return;
+    var l = o.get('kfLease'), t = now();
+    if (l && l.id !== me && l.until > t) return;
+    var cached = fromStore();
+    if (cached.at >= st.at) st = cached;
+    if (l && l.retry > st.until) { st.until = l.retry; st.err = l.err; }
+    if (l && l.headRetry > (st.headRetry || 0)) st.headRetry = l.headRetry;
+    o.set('kfLease', leaseValue(t + LEASE_MS));
+    var check = o.get('kfLease');
+    if (check && check.id !== me) return;
+    leader = true; generation++; fwd = 0; gaps = [];
+    clearTimeout(bootTimer); bootTimer = setTimeout(boot, Math.floor(Math.random() * START_SPREAD));
+    if (o.onChange) o.onChange();
+  }
   function leaseTick() {
-    if (!on) return;
-    var l = o.get('kfLease'), t = now(), mine = !l || l.id === me || !(l.until > t);
-    if (mine && !paused()) {
-      o.set('kfLease', { id: me, until: t + LEASE_MS });
-      if (!leader) {
-        leader = true; fwd = 0; gaps = []; st = fromStore(); if (o.onChange) o.onChange();
-        clearTimeout(bootTimer); bootTimer = setTimeout(boot, Math.floor(Math.random() * START_SPREAD));
-      }
-    } else if (leader) {
-      leader = false; clearTimeout(timer); timer = 0;
+    if (!on || suspended) return;
+    if (paused()) { release(); return; }
+    var l = o.get('kfLease'), t = now();
+    if (l && l.id !== me) {
+      release();
+      if (l.until > t) return;
     }
+    if (leader) { o.set('kfLease', leaseValue(t + LEASE_MS)); return; }
+    if (claiming) return;
+    // Serialize just the read/check/write, never hold a browser lock during I/O.
+    function acquire() { claiming = false; claim(); }
+    try {
+      var locks = typeof navigator !== 'undefined' && navigator.locks;
+      if (locks && locks.request) {
+        claiming = true;
+        locks.request('wcmap:kfLease', acquire).catch(function () { if (claiming) acquire(); });
+        return;
+      }
+    } catch (e) { /* locked-down browser, use the storage lease */ }
+    acquire();
   }
   function onStorage(e) {
-    if (!on || leader || !e || e.key !== 'wcmap:kf') return;
+    if (!on || suspended || !e) return;
+    if (e.key === 'wcmap:kfLease') {
+      var l = o.get('kfLease');
+      if (leader && l && l.id !== me) release();
+      if (!leader && (!l || l.until <= now())) leaseTick();
+      return;
+    }
+    if (leader || e.key !== 'wcmap:kf') return;
     st = fromStore();
     if (o.onChange) o.onChange();
+  }
+  function onPageHide() {
+    suspended = true;
+    release();
+  }
+  function onPageShow() {
+    if (!suspended) return;
+    suspended = false;
+    if (!on) return;
+    st = fromStore();
+    leaseTick();
+    if (!leader && o.onChange) o.onChange();
   }
   function onVisible() {
     if (!on) return;
@@ -482,7 +559,11 @@
   function init(opt) {
     o = opt;
     st = fromStore();
-    if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('storage', onStorage); window.addEventListener('pagehide', flush); }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('storage', onStorage);
+      window.addEventListener('pagehide', onPageHide);
+      window.addEventListener('pageshow', onPageShow);
+    }
     if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', onVisible);
   }
   function start() {
@@ -511,22 +592,31 @@
   function kills() { if (st) prune(); return st ? st.ak : []; }
   function hits() { if (st) prune(); return st ? st.fh : []; }
   // ganks of the last hour, oldest first
+  function currentGanks() {
+    var cut = now() - KEEP_MS;
+    return gankRows(st.gk).filter(function (r) { return r[2] >= cut; }).sort(function (a, b) { return a[2] - b[2]; });
+  }
   function ganks() {
     if (!st) return [];
     prune();
-    var cut = now() - KEEP_MS;
-    return gankRows(st.gk).filter(function (r) { return r[2] >= cut; }).sort(function (a, b) { return a[2] - b[2]; });
+    return currentGanks();
+  }
+  // All four layers use the same feed revision, pruning its lists only once.
+  function snapshot() {
+    if (!st) return { rows: [], ganks: [], fw: [], kills: [] };
+    prune();
+    return { rows: st.rows, ganks: currentGanks(), fw: st.fw, kills: st.ak };
   }
   /* at: last answer from the feed; since: oldest upload time covered without a gap from the newest;
      filling: still reading the past hour; err: '' | 'offline' | 'busy' | 'blocked'; until: next try (ms) while waiting */
   function status() {
     if (!st) return { at: 0, since: 0, newest: 0, filling: false, err: '', until: 0, on: on, leader: leader };
     var top = st.done[0];
-    return { at: st.at, since: top ? top[2] : 0, newest: st.headAt, filling: leader ? gaps.length > 0 || booting : false,
+    return { at: st.at, since: top ? top[2] : 0, newest: st.headAt, filling: leader ? gaps.length > 0 || booting : !!st.filling,
       err: st.err, until: st.until > now() ? st.until : 0, on: on, leader: leader };
   }
 
-  return { init: init, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, fwRows: fwRows, kills: kills, hits: hits, status: status,
+  return { init: init, snapshot: snapshot, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, fwRows: fwRows, kills: kills, hits: hits, status: status,
     row: row, hsRow: hsRow, fwRow: fwRow, akRow: akRow, followHits: followHits, gankRows: gankRows, addDone: addDone, gapsBelow: gapsBelow,
     keepRows: keepRows, KEEP_MS: KEEP_MS, FOLLOW_MS: FOLLOW_MS, CHAIN_GAP: CHAIN_GAP, HOLD_MS: HOLD_MS };
 });
