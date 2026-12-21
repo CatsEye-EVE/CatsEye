@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.7.4",
+   "date": "2026-12-21",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.4",
+   "title": {
+    "ko": "체인의 오래된 시그니처 정리",
+    "en": "Old signatures cleared from the chain",
+    "ru": "Уборка старых сигнатур в цепочке",
+    "ja": "チェーンの古いシグネチャを整理",
+    "de": "Alte Signaturen in der Kette aufräumen",
+    "es": "Limpieza de firmas antiguas en la cadena",
+    "fr": "Nettoyage des anciennes signatures de la chaîne"
+   },
+   "text": {
+    "ko": "· 웜홀 시그니처는 처음 본 지 48시간이 지나면 체인에서 저절로 지워집니다. 연결에 붙은 시그니처는 그 연결이 닫힐 때(48시간, EOL 4시간, 슈퍼 EOL 1시간) 함께 지워집니다.\n· 연결의 남은 시간은 연결과 거기 붙은 시그니처 중 먼저 본 시각부터 셉니다.\n· 처음 본 지 24시간이 넘었고 어느 연결에도 붙지 않은 시그니처는 흐리게 표시되고 몇 시간 전인지 나옵니다. 위쪽 ‘24시간 지난 시그니처 정리’ 버튼이나 항성계 창의 버튼으로 한꺼번에 지울 수 있고, 되돌리기도 됩니다.\n· 4.6.x~4.7.3 데스크톱 앱은 앱 안 업데이트로 받습니다.",
+    "en": "· A wormhole signature now leaves the chain by itself 48 hours after it was first seen. A link’s signatures go with it when the link closes (48 h, EOL 4 h, super EOL 1 h).\n· A link’s time left counts from when the link or one of its signatures was first seen, whichever was earlier.\n· Signatures first seen over 24 hours ago that no link points at are dimmed and show their age. ‘Clear signatures older than 24 h’ at the top, or the button in the system window, takes them off at once, with an undo.\n· On 4.6.x to 4.7.3 the desktop app gets this as an in-app update.",
+    "ru": "· Сигнатура червоточины теперь сама уходит из цепочки через 48 часов после того, как её заметили. Сигнатуры связи уходят вместе с ней, когда связь закрывается (48 ч, EOL 4 ч, супер-EOL 1 ч).\n· Оставшееся время связи считается от того, что заметили раньше: саму связь или одну из её сигнатур.\n· Сигнатуры, замеченные больше 24 часов назад и не привязанные ни к одной связи, показаны бледнее и с возрастом. Кнопка «Убрать сигнатуры старше 24 ч» вверху или кнопка в окне системы убирает их сразу, с отменой.\n· В версиях 4.6.x–4.7.3 настольное приложение получает это как обновление внутри приложения.",
+    "ja": "· ワームホールのシグネチャは初確認から48時間でチェーンから自動で消えます。リンクにつながったシグネチャは、そのリンクが閉じるとき(48時間、EOL 4時間、スーパーEOL 1時間)に一緒に消えます。\n· リンクの残り時間は、リンクとそのシグネチャのうち先に確認した時刻から数えます。\n· 初確認から24時間以上たち、どのリンクにもつながっていないシグネチャは薄く表示され、何時間前かが出ます。上の「24時間以上前のシグネチャを整理」か星系画面のボタンでまとめて消せ、元に戻すこともできます。\n· 4.6.x〜4.7.3のデスクトップアプリはアプリ内アップデートで受け取れます。",
+    "de": "· Eine Wurmloch-Signatur verlässt die Kette jetzt 48 Stunden nach dem ersten Sehen von selbst. Die Signaturen einer Verbindung gehen mit ihr, wenn sie sich schließt (48 Std., EOL 4 Std., Super-EOL 1 Std.).\n· Die Restzeit einer Verbindung zählt ab dem früheren Zeitpunkt: wann die Verbindung oder eine ihrer Signaturen zuerst gesehen wurde.\n· Signaturen, die vor über 24 Stunden zuerst gesehen wurden und an keiner Verbindung hängen, erscheinen blasser und zeigen ihr Alter. „Signaturen älter als 24 Std. löschen“ oben oder die Schaltfläche im Systemfenster entfernt sie auf einmal, rückgängig machbar.\n· Mit 4.6.x bis 4.7.3 bekommt die Desktop-App das als Update in der App.",
+    "es": "· Una firma de agujero de gusano sale ahora sola de la cadena 48 horas después de verla por primera vez. Las firmas de una conexión se van con ella cuando se cierra (48 h, EOL 4 h, súper EOL 1 h).\n· El tiempo que le queda a una conexión cuenta desde lo que se vio antes: la conexión o una de sus firmas.\n· Las firmas vistas por primera vez hace más de 24 horas que no están unidas a ninguna conexión aparecen atenuadas y muestran su edad. «Borrar firmas de más de 24 h» arriba, o el botón de la ventana del sistema, las quita de una vez y se puede deshacer.\n· De 4.6.x a 4.7.3 la app de escritorio lo recibe como actualización dentro de la app.",
+    "fr": "· Une signature de trou de ver quitte désormais la chaîne d’elle-même 48 heures après avoir été vue la première fois. Les signatures d’une connexion partent avec elle quand elle se ferme (48 h, EOL 4 h, super EOL 1 h).\n· Le temps restant d’une connexion compte depuis ce qui a été vu en premier : la connexion ou l’une de ses signatures.\n· Les signatures vues la première fois il y a plus de 24 heures et reliées à aucune connexion sont pâlies et montrent leur âge. « Effacer les signatures de plus de 24 h » en haut, ou le bouton de la fenêtre du système, les retire d’un coup, avec annulation.\n· De 4.6.x à 4.7.3, l’application de bureau le reçoit comme mise à jour intégrée."
+   }
+  },
+  {
    "v": "4.7.3",
    "date": "2026-12-20",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.3",

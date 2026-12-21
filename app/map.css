@@ -2799,6 +2799,10 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .ch-sigs .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ch-sigs tr.k-wh td:nth-child(2) { color: var(--data); font-weight: 600; }
 .ch-sigs tr.k-none td { color: var(--dim); }
+.ch-sigs tr.old td { opacity: .55; }
+.ch-sig-age { color: var(--amber); font-size: .92em; white-space: nowrap; }
+.ch-sig-old { color: var(--amber); }
+.ch-oldsig button { border-color: color-mix(in srgb, var(--amber) 55%, var(--line)); }
 .ch-x { border: 0; background: transparent; color: var(--dim); padding: 0 4px; font-size: calc(14px * var(--fz)); }
 .ch-x:hover { color: var(--bad); }
 @media (max-width: 860px) {
@@ -2809,6 +2813,7 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
   .ch-tools::-webkit-scrollbar { display: none; }
   .ch-tools .actions { flex: none; flex-wrap: nowrap; }
   .ch-tools .ch-auto-st { white-space: nowrap; }
+  .ch-tools .ch-oldsig { order: -1; }   /* first in the scrolling row, where it is seen */
   /* the panel is a sheet over the lower part of the board while something is selected */
   .ch-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-height: 56svh; border-right: 0; border-top: 1px solid var(--line2);
     box-shadow: 0 -8px 24px rgba(0, 0, 0, calc(0.45 * var(--sh))); padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }

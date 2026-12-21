@@ -9,6 +9,8 @@
            t: first seen, sa, sb: signature ids, u: changed}
    Positions snap to a GRID px grid (Alt while dragging moves freely); a drag on the empty board picks systems in a box.
      signature {i: 'ABC-123', k: kind, n: site name, p: signal %, t: first seen}
+       a wormhole signature goes 48 h after it was first seen, and a link's signatures go with it when it closes;
+       any other first seen 24 h ago or more that no link points at is offered for clearing (it may be gone)
      d keys: 'n' + systemId, 'l' + lowId-highId; kept 48 h so a shared room does not bring removed parts back
    Shared rooms (app/draw.js): members who share send the whole chain; the newer side wins per system, link and signature list.
    window.WCChain. */
@@ -25,6 +27,7 @@
   var BGS = { '': null, gray: ['#34373b', 'rgba(255,255,255,.10)'], dark: ['#222427', 'rgba(255,255,255,.09)'], black: ['#0a0a0b', 'rgba(255,255,255,.09)'], navy: ['#0f1828', 'rgba(255,255,255,.09)'], light: ['#e4e6e9', 'rgba(0,0,0,.12)'] };
   var Z_BASE = 0.68;   // the scale shown as 100 %: systems at the size people found right; zoom itself stays the real scale
   var EOL_MS = 4 * 3600000, EOL2_MS = 3600000, LIFE_DEF_H = 48;   // no wormhole lives past 48 h; EOL goes within 4 h of being marked, super EOL within 1 h
+  var SIG_OLD_MS = 24 * 3600000, SIG_WH_MS = LIFE_DEF_H * 3600000;   // a signature may be gone after 24 h; a wormhole's has closed after 48 h
   var TAGS = ['b', 'g', 'y', 'r', 'p'];   // colour marks: blue safe, green friendly, yellow caution, red danger, violet other
   var CAPSULES = { 670: 1, 33328: 1 };
   var JUMP_HULLS = { 547: 1, 485: 1, 1538: 1, 5120: 1, 4594: 1, 659: 1, 30: 1, 898: 1, 902: 1, 883: 1 };
@@ -108,6 +111,56 @@
     list.forEach(function (s) { keep[s.i] = 1; });
     var gone = (old || []).filter(function (s) { return !keep[s.i]; }).map(function (s) { return s.i; });
     return { list: list.slice(0, MAX_SIGS), added: added, gone: gone };
+  }
+  // a link has been open at least since it, or a signature it points at, was first seen (g: the chain's signatures)
+  function foundAt(l, g) {
+    var t = l.t;
+    [[l.a, l.sa], [l.b, l.sb]].forEach(function (p) {
+      if (p[1]) ((g || {})[p[0]] || []).forEach(function (s) { if (s.i === p[1] && s.t > 0 && s.t < t) t = s.t; });
+    });
+    return t;
+  }
+  // the signature ids links point at, by system
+  function sigsInUse(links) {
+    var u = {};
+    links.forEach(function (l) {
+      if (l.sa) (u[l.a] = u[l.a] || {})[l.sa] = 1;
+      if (l.sb) (u[l.b] = u[l.b] || {})[l.sb] = 1;
+    });
+    return u;
+  }
+  // signatures that have closed by now: wormholes first seen 48 h ago or more, and those the closing links pointed at.
+  // {systemId: [ids]}
+  function closedSigs(g, closing, at) {
+    var out = {}, by = sigsInUse(closing || []);
+    Object.keys(g || {}).forEach(function (k) {
+      var ids = (g[k] || []).filter(function (s) { return (s.k === 'wh' && at - s.t >= SIG_WH_MS) || (by[k] && by[k][s.i]); }).map(function (s) { return s.i; });
+      if (ids.length) out[k] = ids;
+    });
+    return out;
+  }
+  // signatures first seen 24 h ago or more that no link points at: they may be gone, so the board offers to clear them.
+  // {systemId: [ids]}; only: one system
+  function oldSigs(g, links, at, only) {
+    var out = {}, use = sigsInUse(links || []);
+    Object.keys(g || {}).forEach(function (k) {
+      if (only != null && String(only) !== k) return;
+      var ids = (g[k] || []).filter(function (s) { return at - s.t >= SIG_OLD_MS && !(use[k] && use[k][s.i]); }).map(function (s) { return s.i; });
+      if (ids.length) out[k] = ids;
+    });
+    return out;
+  }
+  function countIds(m) { return Object.keys(m).reduce(function (a, k) { return a + m[k].length; }, 0); }
+  // takes the listed signatures out of g and gives the keys whose list changed. A list left empty stays (as []) with its time,
+  // so a shared room does not bring the old list back from a member who has not cleared it.
+  function dropSigs(g, m) {
+    return Object.keys(m).filter(function (k) {
+      if (!g[k]) return false;
+      var rest = g[k].filter(function (s) { return m[k].indexOf(s.i) < 0; });
+      if (rest.length === g[k].length) return false;
+      g[k] = rest;
+      return true;
+    });
   }
   // tree layout from the home system: one column per wormhole jump, leaves one row each, parents centred on their children
   // vert: rows by depth and the leaves side by side, for a board taller than wide (phones)
@@ -583,10 +636,14 @@
     return l.e ? Math.min(at, l.e + eolMs(l)) : at;
   }
   function lifeOf(l) { var tp = whTypes[l.w]; return tp && tp.life ? tp.life : 0; }
+  // counted from when the link or one of its signatures was first seen, whichever was earlier
+  function closeTime(l) { return closesAt({ t: foundAt(l, ch.g), e: l.e, el: l.el }, lifeOf(l)); }
+  // links past their time close, and closed signatures go (48 h wormholes and the closing links' own)
   function expire() {
     var t = now(), gone = [];
-    ch.l.forEach(function (l) { if (t >= closesAt(l, lifeOf(l))) gone.push(l); });
-    if (!gone.length) return false;
+    ch.l.forEach(function (l) { if (t >= closeTime(l)) gone.push(l); });
+    var sigs = pruneSigs(gone, t);
+    if (!gone.length) return sigs;
     var ends = {};
     gone.forEach(function (l) { ends[l.a] = 1; ends[l.b] = 1; });
     ch.l = ch.l.filter(function (l) { return gone.indexOf(l) < 0; });
@@ -595,6 +652,13 @@
     Object.keys(chars).forEach(function (c) { if (chars[c].sys) here[chars[c].sys] = 1; });
     ch.n = ch.n.filter(function (n) { return !ends[n.s] || n.h || n.lk || here[n.s] || linksOf(n.s).length; });
     return true;
+  }
+  // every device closes signatures by the same rule, so this is not a change to send on: the list keeps its time
+  // and a member's newer paste still wins in a shared room
+  function pruneSigs(gone, t) {
+    var keys = dropSigs(ch.g, closedSigs(ch.g, gone, t));
+    if (last) keys.forEach(function (k) { last.g[k] = JSON.stringify(ch.g[k]); });
+    return keys.length > 0;
   }
 
   // ---------- automatic record from the characters' locations ----------
@@ -874,6 +938,24 @@
     $('chain').classList.toggle('has-sel', !!sel || multi.length > 1);
     renderSide();
     renderBar();
+    renderOld();
+  }
+  // the toolbar's offer to clear signatures that may be gone, with their number
+  function renderOld() {
+    var box = $('chOldBox');
+    if (!box) return;
+    var n = countIds(oldSigs(ch.g, ch.l, now())), t = api.t;
+    box.hidden = !n;
+    if (n) { $('chOldSig').textContent = t('ch.sigOldBar', n); $('chOldSig').title = t('ch.sigOldTip'); }
+  }
+  // the player's choice: signatures that may be gone come off, in one system or the whole chain, with an undo
+  function clearOld(only) {
+    var t = api.t, m = oldSigs(ch.g, ch.l, now(), only), n = countIds(m);
+    if (!n) return;
+    keepUndo(t('ch.sigOldBar', n));
+    dropSigs(ch.g, m);
+    store(); render();
+    say(t('ch.sigOldDone', n), true);
   }
   function redrawLinks() {
     var L = linksHtml();
@@ -901,16 +983,22 @@
   function opt(v, label, cur) { return '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(label) + '</option>'; }
   function kindName(k) { return k ? api.t('ch.k.' + k) : api.t('ch.k.none'); }
   function sigTable(id) {
-    var t = api.t, list = ch.g[id] || [];
+    var t = api.t, list = ch.g[id] || [], at = now();
     if (!list.length) return '<p class="note">' + esc(t('ch.sigNone')) + '</p>';
-    var to = {};
+    var to = {}, old = oldSigs(ch.g, ch.l, at, id)[id] || [];
     linksOf(id).forEach(function (l) { var s = l.a === id ? l.sa : l.sb; if (s) to[s] = other(l, id); });
     return '<table class="ch-sigs"><thead><tr><th>ID</th><th>' + esc(t('ch.sigKind')) + '</th><th>' + esc(t('ch.sigName')) + '</th><th>%</th><th></th></tr></thead><tbody>' +
       list.map(function (s) {
-        var dest = to[s.i] ? ' → ' + label(to[s.i]) : '';
-        return '<tr class="k-' + esc(s.k || 'none') + '"><td class="num">' + esc(s.i) + '</td><td>' + esc(kindName(s.k)) + '</td><td>' + esc((s.n || '') + dest) +
-          '</td><td class="num">' + (s.p != null ? esc(String(Math.round(s.p))) : '') + '</td><td><button type="button" class="ch-x" data-delsig="' + esc(s.i) + '" aria-label="' + esc(t('ch.del')) + '">×</button></td></tr>';
+        var dest = to[s.i] ? ' → ' + label(to[s.i]) : '', isOld = old.indexOf(s.i) >= 0;
+        var seen = t('ch.seen', new Date(s.t).toLocaleString(api.lang(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), fmtAge(at - s.t));
+        return '<tr class="k-' + esc(s.k || 'none') + (isOld ? ' old' : '') + '" title="' + esc(seen) + '"><td class="num">' + esc(s.i) + '</td><td>' + esc(kindName(s.k)) + '</td><td>' + esc((s.n || '') + dest) +
+          (isOld ? ' <span class="ch-sig-age">' + esc(t('ch.sigAge', Math.floor((at - s.t) / 3600000))) + '</span>' : '') + '</td><td class="num">' + (s.p != null ? esc(String(Math.round(s.p))) : '') + '</td><td><button type="button" class="ch-x" data-delsig="' + esc(s.i) + '" aria-label="' + esc(t('ch.del')) + '">×</button></td></tr>';
       }).join('') + '</tbody></table>';
+  }
+  function oldSigNote(id) {
+    var n = (oldSigs(ch.g, ch.l, now(), id)[id] || []).length, t = api.t;
+    return n ? '<p class="note ch-sig-old" title="' + esc(t('ch.sigOldTip')) + '">' + esc(t('ch.sigOld', n)) +
+      ' <button type="button" class="link" data-act="clroldsig">' + esc(t('ch.sigOldClr')) + '</button></p>' : '';
   }
   // gate jumps from a k-space system to each trade hub, nearest first
   function hubJumps(id) {
@@ -983,7 +1071,7 @@
       }).join('') + '</ul>' : '') +
       '<h4>' + esc(t('ch.sigs')) + '</h4>' +
       '<textarea id="chSigIn" class="intel-in" rows="3" spellcheck="false" autocomplete="off" placeholder="' + esc(t('ch.sigPh')) + '"></textarea>' +
-      '<p class="note" id="chSigMsg" aria-live="polite"></p>' + sigTable(id) +
+      '<p class="note" id="chSigMsg" aria-live="polite"></p>' + oldSigNote(id) + sigTable(id) +
       ((ch.g[id] || []).length ? '<div class="actions"><button type="button" data-act="clrsig">' + esc(t('ch.sigClear')) + '</button></div>' : '');
   }
   function typeOptions(l) {
@@ -1036,7 +1124,7 @@
     if (tp && tp.mass) facts.push(t('ch.mass') + ': ' + fmtMass(tp.mass));
     if (tp && tp.jump) facts.push(t('ch.jumpMass') + ': ' + fmtMass(tp.jump));
     if (tp && tp.life) facts.push(t('ch.life', tp.life));
-    var left = closesAt(l, lifeOf(l)) - now();
+    var left = closeTime(l) - now();
     return '<div class="ch-p-head"><h3>' + badge(l.a) + esc(label(l.a)) + ' ⇄ ' + badge(l.b) + esc(label(l.b)) + '</h3></div>' +
       '<p class="ch-info">' + esc(t('ch.seen', new Date(l.t).toLocaleString(api.lang(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), fmtAge(age))) +
       (l.by === 'auto' ? ' · ' + esc(t('ch.byAuto')) : '') + (left > 0 ? '<br>' + esc(t('ch.left', fmtAge(left))) : '') + '</p>' +
@@ -1212,6 +1300,7 @@
     if (a === 'connect' && n) { connectFrom = n.s; sel = what; render(); say(api.t('ch.connectHint')); return; }
     if (a === 'delnode' && n && !n.lk) { keepUndo(api.t('ch.delWhat', label(n.s))); removeNode(n.s); say(api.t('ch.deleted'), true); return; }
     if (a === 'clrsig' && n) { delete ch.g[n.s]; store(); render(); return; }
+    if (a === 'clroldsig' && n) { clearOld(n.s); return; }
     if (a === 'dellink' && l) { keepUndo(api.t('ch.delWhat', label(l.a) + ' – ' + label(l.b))); removeLink(l.id); say(api.t('ch.deleted'), true); return; }
     if (/^eol[012]$/.test(a) && l) { setEol(l, +a[3]); store(); render(); return; }
     if (/^m[012]$/.test(a) && l) { l.m = +a[1]; store(); render(); return; }
@@ -1662,7 +1751,8 @@
       '<div class="actions ch-look">' +
       '<button type="button" id="chRefresh"></button><button type="button" id="chGrid" aria-pressed="true"></button><label class="ch-bgsel"><span id="chBgL"></span><select id="chBg"></select></label></div>' +
       '<div class="actions ch-file"><button type="button" id="chExport"></button><button type="button" id="chImportBtn"></button>' +
-      '<input type="file" id="chImport" accept="application/json,.json" hidden><button type="button" id="chClear"></button></div></div>' +
+      '<input type="file" id="chImport" accept="application/json,.json" hidden><button type="button" id="chClear"></button></div>' +
+      '<div class="actions ch-oldsig" id="chOldBox" hidden><button type="button" id="chOldSig"></button></div></div>' +
       '<span class="ch-msg" id="chMsg" role="status"></span></div>' +
       '<div class="ch-board" id="chBoard" tabindex="-1"><div class="ch-sizer" id="chSizer"></div><div class="ch-world" id="chWorld"><svg class="ch-links" id="chLinks" aria-hidden="true"></svg><div id="chNodes"></div><svg class="ch-pull" id="chPull" aria-hidden="true" hidden><line/></svg><div class="ch-box" id="chBox" hidden></div></div>' +
       '<p class="ch-empty note" id="chEmpty"></p><div class="ch-menu" id="chMenu" role="menu" hidden></div><div class="ch-tip" id="chTip" role="tooltip" hidden></div></div>' +
@@ -1744,6 +1834,7 @@
     $('chAdd').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addTyped(e.shiftKey || !!(sel && sel.k === 'n')); } });
     $('chAddBtn').addEventListener('click', function () { addTyped(false); });
     $('chLinkTo').addEventListener('click', function () { addTyped(true); });
+    $('chOldSig').addEventListener('click', function () { clearOld(); });
     $('chLayout').addEventListener('click', function () {
       var pos = layout(ch.n, ch.l, home(), portrait());
       ch.n.forEach(function (n) { if (pos[n.s] && !n.lk) { n.x = pos[n.s].x; n.y = pos[n.s].y; } });
@@ -1993,7 +2084,7 @@
     clearInterval(tickTimer);
     tickTimer = setInterval(function () {
       if (!shown || drag || box || pan) return;
-      if (expire()) { store(); render(); } else if (ch.l.some(function (l) { return l.e; })) redrawLinks();
+      if (expire()) { store(); render(); } else { if (ch.l.some(function (l) { return l.e; })) redrawLinks(); renderOld(); }
     }, 30000);
   }
   function hide() { shown = false; closeMenu(); clearInterval(tickTimer); }
@@ -2018,6 +2109,7 @@
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
     mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     closesAt: closesAt, EOL_MS: EOL_MS, EOL2_MS: EOL2_MS,
+    foundAt: foundAt, closedSigs: closedSigs, oldSigs: oldSigs, dropSigs: dropSigs, countIds: countIds, SIG_OLD_MS: SIG_OLD_MS, SIG_WH_MS: SIG_WH_MS,
     zoomPct: zoomPct, zoomStep: zoomStep, Z_STEPS: Z_STEPS, BGS: BGS, Z_BASE: Z_BASE, Z_MIN: Z_MIN, Z_MAX: Z_MAX,
     NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
   };
