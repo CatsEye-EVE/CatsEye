@@ -151,3 +151,26 @@ test('only the local map main frame in the application window can request creden
   assert.ok(require('../desktop-map/package.json').build.files.includes('credentials.js'));
   assert.ok(require('../desktop-map/scripts/shell-sum').FILES.includes('credentials.js'));
 });
+
+test('expired 4.7.3 connections are cleared after migration and before the first private read',async t=>{
+  const {start}=setup(t);
+  const legacy=new Map([['wcmap:sso',pilot],['wcmap:ssoRoom',pilot],['wcmap:dcHook',hook],
+    ['wcmap:routes','[1]'],['wcmap:ssoIdle',JSON.stringify({days:30,at:Date.now()-31*86400000})]]);
+  const desktop=bridge(start(),legacy);
+  const urls=[];
+  const ctx={wcDesktop:desktop,addEventListener(){},fetch:async url=>{urls.push(url);throw Error('offline');},
+    localStorage:{getItem:k=>legacy.get(k)||null,setItem:(k,v)=>legacy.set(k,v),removeItem:k=>legacy.delete(k)},
+    URLSearchParams,setTimeout,clearTimeout,AbortController};
+  ctx.window=ctx;
+  vm.runInNewContext(read('app/sso.js'),ctx);
+  await desktop.getLive();
+  assert.equal(desktop.credentials.getItem('wcmap:sso'),pilot);
+  ctx.WCSSO.idle.start();
+  await desktop.credentials.flushed();
+  assert.equal(ctx.WCSSO.current(),null);
+  assert.equal(ctx.WCSSO.pass.current(),null);
+  assert.deepEqual((await start().open()).values,{dcHook:hook});
+  assert.equal(legacy.get('wcmap:routes'),'[1]');
+  assert.equal(urls.length,2);
+  assert.ok(urls.every(url=>url.endsWith('/revoke')));
+});

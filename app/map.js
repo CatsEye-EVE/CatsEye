@@ -7600,12 +7600,17 @@
     var counter = setCounterOff ? '<label class="check"><input type="checkbox" id="privacyCounter"' +
       (onlineOff ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>' + section('privacy.relay', note(t('online.note')) + note(t('privacy.window'))) : '';
     var locked = deviceStatus().locked;
+    var idle = A && A.idle ? '<label class="note" for="privacyIdle">' + esc(t('privacy.idle')) +
+      '</label> <select id="privacyIdle">' + A.idle.options.map(function (d) {
+        return '<option value="' + d + '"' + (A.idle.days() === d ? ' selected' : '') + '>' +
+          esc(d ? t('privacy.days', d) : t('off')) + '</option>';
+      }).join('') + '</select>' + note(t('privacy.idleHint')) : '';
     var auth = A ? note(t('sso.chars') + ' · ' + pilots) +
       ((pilots || A.pass.current() || locked.includes('sso') || locked.includes('ssoRoom')) ? '<button type="button" class="mbtn" id="privacyOut">' + esc(t('sso.outAll')) + '</button>' : '') +
       note(storageNotice(A)) : '';
     var hook = dcHook() || locked.includes('dcHook') ? '<button type="button" class="mbtn" id="privacyHook">' + esc(t('privacy.hook')) + '</button>' : '';
     return '<details class="tip" id="privacySettings"><summary>' + esc(t('privacy.title')) + '</summary>' +
-      counter + auth + hook + '<p class="note" role="status" id="privacyResult"></p>' +
+      counter + auth + idle + hook + '<p class="note" role="status" id="privacyResult"></p>' +
       section('room.title', note(t('room.note', relay)) + note(t('ch.shareTip')) + note(t('privacy.room'))) +
       section('card.intel', note(t('intel.privacy')) + note(t('intel.note')) + note(t('privacy.local'))) +
       section('notice.rep', note(t('notice.repSend') + ' · ' + t('notice.repInfo')) + note(t('privacy.report'))) +
@@ -7673,6 +7678,12 @@
       else window.WCTheme.set({ a: x.getAttribute('data-look-a') });
     });
     pop.addEventListener('change', function (e) {
+      if (e.target.id === 'privacyIdle') {
+        var A = sso(), saved = A && A.idle && A.idle.set(+e.target.value);
+        if (!saved && A && A.idle) e.target.value = String(A.idle.days());
+        $('privacyResult').textContent = saved ? '' : t('sso.storeError');
+        return;
+      }
       if (e.target.id === 'privacyCounter' && setCounterOff) setCounterOff(e.target.checked);
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
       if (e.target.id === 'lookZoom') { state.zoomInv = e.target.checked; save('zoomInv', state.zoomInv); }
@@ -8541,6 +8552,7 @@
   }
 
   function start(m, l) {
+    if (window.WCSSO && window.WCSSO.idle) window.WCSSO.idle.start();
     M = m; L = l;
     applyPalette();
     var sl = startLang();

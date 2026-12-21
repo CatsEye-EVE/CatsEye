@@ -183,7 +183,7 @@ test('the ledger is loaded by the page, the desktop build and the Pages build', 
 
 test('backup and restore never transfer sign-in, Discord or room credentials',async()=>{
   await fresh();
-  const blocked=['sso','ssoRoom','ssoLast','ssoPending','dcHook','roomLocks'];
+  const blocked=['sso','ssoRoom','ssoLast','ssoPending','ssoIdle','dcHook','roomLocks'];
   const seen=[];
   const doc=await L.backup(k=>{
     seen.push(k);

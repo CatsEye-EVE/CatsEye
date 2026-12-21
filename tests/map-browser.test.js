@@ -52,6 +52,13 @@ function fixture() {
       check(!q('#privacySettings').innerHTML.includes('fixture-only'),'hook exposed');
       check(q('#privacySettings').textContent.includes('Web3Forms'),'report disclosure');
       check(q('#privacyCounter').checked === returning,'counter setting');
+      const idle = q('#privacyIdle');
+      check(idle.value===(returning?'60':'0'),'idle default and persistence');
+      check(Array.from(idle.options,o=>o.value).join(',')==='0,30,60,90','idle periods');
+      idle.value=returning?'0':'60';
+      idle.dispatchEvent(new Event('change',{bubbles:true}));
+      check(WCSSO.idle.days()===Number(idle.value),'idle setting saved');
+      check(localStorage.getItem('wcmap:ssoIdle')===null ? returning : !returning,'idle marker');
       if (!returning) {
         click('#privacyCounter');
         check(localStorage.getItem('wcmap:noCount') === 'true','counter opt out');

@@ -331,14 +331,27 @@ if (SMOKE) {
       const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'catseye-check-'));
       try {
         const openTest = () => require('./credentials').createStore({dir,safeStorage});
-        const check = openTest(), sample = JSON.stringify({cur:1,chars:[{id:1,rt:'fixture-only'}]});
-        await check.open();
-        const saved = await check.save('sso',sample);
+        // Match the three 4.7.3 localStorage values. Test both the one-time
+        // import and a later reopen without presenting the old values again.
+        const legacy = {
+          sso: JSON.stringify({cur:1,chars:[{id:1,name:'Fixture',rt:'fixture-only',scp:['publicData']},{id:2,name:'Alt',rt:'second-fixture',scp:[]}],extra:[]}),
+          ssoRoom: JSON.stringify({cur:3,chars:[{id:3,name:'Room',rt:'room-fixture'}]}),
+          dcHook: JSON.stringify('https://discord.com/api/webhooks/123/fixture-only')
+        };
+        const check = openTest(), saved = await check.open(legacy);
         if (process.platform === 'win32' && saved.mode !== 'protected') return fail('Windows protected storage unavailable');
         const restored = openTest(), result = await restored.open();
-        if (saved.mode === 'protected' ? result.values.sso !== sample : fs.readdirSync(dir).length) return fail('credential restore');
+        for (const slot of Object.keys(legacy)) {
+          if (saved.values[slot] !== legacy[slot]) return fail('legacy import ' + slot);
+          if (saved.mode === 'protected' ? result.values[slot] !== legacy[slot] : result.values[slot] != null) return fail('credential restore ' + slot);
+        }
         await restored.save('sso',null);
+        await restored.save('ssoRoom',null);
+        const after = await openTest().open();
+        if (after.values.sso || after.values.ssoRoom || after.values.dcHook !== result.values.dcHook) return fail('login removal');
+        await restored.save('dcHook',null);
         if (fs.readdirSync(dir).length) return fail('credential delete');
+        console.log('4.7.3 profile import check OK (' + saved.mode + ')');
         console.log('Credential storage check OK (' + saved.mode + ')');
       } finally { fs.rmSync(dir,{recursive:true,force:true}); }
       const r = await refresh(2);

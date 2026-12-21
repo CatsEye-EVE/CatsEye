@@ -352,3 +352,106 @@ test('restoring a suspended page drops old access and pending reads after logout
   events.storage({key:key+'End',newValue:local.getItem(key+'End')});
   assert.equal(S.current().id,7);
 });
+
+const dayMs=86400000;
+function idleTab(local=tabStore(),tab=tabStore(),now=Date.now()){
+  const x=tabLogin(local,tab);
+  const timers=new Map();
+  let seq=0;
+  x.ctx.Date=class extends Date { static now(){return now;} };
+  x.ctx.setTimeout=(fn,ms)=>{timers.set(++seq,{fn,ms});return seq;};
+  x.ctx.clearTimeout=id=>timers.delete(id);
+  return {...x,local,tab,advance:ms=>{now+=ms;},timers,
+    active:()=>JSON.parse(local.getItem('wcmap:ssoIdle')||'null')};
+}
+
+test('idle expiry is opt-in, survives reload and leaves routes and webhooks alone offline',async()=>{
+  const local=tabStore(), tab=tabStore(), now=Date.now();
+  const pilot=JSON.stringify({cur:5,chars:[{id:5,name:'Old',rt:'fixture'}]});
+  for(const key of ['sso','ssoRoom']) local.setItem('wcmap:'+key,pilot);
+  local.setItem('wcmap:routes','[1]');
+  local.setItem('wcmap:dcHook','fixture');
+  const first=idleTab(local,tab,now);
+  first.S.idle.start();
+  assert.equal(first.S.idle.days(),0);
+  assert.equal(first.timers.size,0);
+  assert.equal(first.S.idle.set(1),false);
+  assert.equal(first.S.idle.set(30),true);
+  const next=idleTab(local,tab,now+30*dayMs);
+  const calls=[];
+  next.ctx.fetch=async url=>{calls.push(url);throw Error('offline');};
+  next.S.idle.start();
+  assert.equal(next.S.current(),null);
+  assert.equal(next.S.pass.current(),null);
+  assert.ok(next.S.sessionOnly());
+  assert.equal(local.getItem('wcmap:sso'),null);
+  assert.equal(local.getItem('wcmap:ssoRoom'),null);
+  assert.equal(local.getItem('wcmap:routes'),'[1]');
+  assert.equal(local.getItem('wcmap:dcHook'),'fixture');
+  assert.equal(next.active().days,30);
+  assert.equal(next.active().at,0);
+  await assert.rejects(next.S.esi('/private',{char:5}),/login/);
+  assert.equal(calls.length,2);
+  assert.ok(calls.every(url=>url.endsWith('/revoke')));
+});
+
+test('refresh and synthetic events do not reset inactivity, trusted input does',async()=>{
+  const x=idleTab();
+  x.tab.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5,rt:'fixture'}]}));
+  x.S.idle.start(); x.S.idle.set(60);
+  const before=x.active().at;
+  x.advance(59*dayMs);
+  await x.S.renew(5);
+  x.events.keydown({isTrusted:false});
+  assert.equal(x.active().at,before);
+  x.events.pointerdown({isTrusted:true});
+  assert.equal(x.active().at,before+59*dayMs);
+  x.advance(dayMs);
+  assert.equal(x.S.current().id,5);
+  assert.ok([...x.timers.values()].every(t=>t.ms<=dayMs));
+  assert.equal(x.S.idle.set(0),true);
+  x.advance(100*dayMs);
+  assert.equal(x.S.current().id,5);
+  assert.equal(x.active(),null);
+  assert.equal(x.timers.size,0);
+});
+
+test('a suspended tab respects more recent activity elsewhere, then expires before first input',()=>{
+  const x=idleTab();
+  x.tab.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5}]}));
+  x.S.idle.start(); x.S.idle.set(90);
+  const other=idleTab(x.local,tabStore(),x.active().at+80*dayMs);
+  other.S.idle.start();
+  other.events.wheel({isTrusted:true});
+  x.advance(91*dayMs);
+  x.events.focus();
+  assert.equal(x.S.current().id,5);
+  x.advance(80*dayMs);
+  x.events.pointerdown({isTrusted:true});
+  assert.equal(x.S.current(),null);
+});
+
+test('a late token reply cannot revive an expired pilot or room pass',async()=>{
+  for (const room of [false,true]) {
+    const x=idleTab();
+    const key=room?'wcmap:ssoRoom':'wcmap:sso';
+    x.tab.setItem(key,JSON.stringify({cur:5,chars:[{id:5,rt:'fixture'}]}));
+    x.S.idle.start(); x.S.idle.set(30);
+    let ready;
+    x.ctx.fetch=url=>url.endsWith('/revoke') ? Promise.resolve(fakeResponse(200,{})) :
+      new Promise(resolve=>{ready=resolve;});
+    const pending=room?x.S.pass.token():x.S.renew(5);
+    x.advance(31*dayMs);
+    ready(fakeResponse(200,{access_token:jwt(5,['publicData'],1),refresh_token:'too-late'}));
+    await assert.rejects(pending,/login/);
+    assert.equal(x.tab.getItem(key),null);
+  }
+});
+
+test('blocked inactivity storage reports failure and keeps the previous choice',()=>{
+  const x=idleTab();
+  x.S.idle.start(); x.S.idle.set(30);
+  x.local.setItem=()=>{throw Error('quota');};
+  assert.equal(x.S.idle.set(60),false);
+  assert.equal(x.S.idle.days(),30);
+});

@@ -78,7 +78,69 @@
   }
   syncSignOut();
 
+  // One opt-in inactivity window per browser profile / desktop profile. Never
+  // extend it on token refresh, page load, timers or background notifications.
+  var IDLE = 'wcmap:ssoIdle', DAY = 86400000, IDLE_OPTIONS = [0, 30, 60, 90];
+  var idleStarted = false, idleDays = 0, idleAt = 0, idleTimer = 0, expiring = false;
+  function readIdle() {
+    try {
+      var v = JSON.parse(localStorage.getItem(IDLE) || 'null');
+      idleDays = v && IDLE_OPTIONS.indexOf(v.days) >= 0 ? v.days : 0;
+      idleAt = idleDays && Number.isFinite(v.at) && v.at > 0 ? v.at : 0;
+    } catch (e) { /* retain the active policy while storage is unavailable */ }
+  }
+  function storeIdle(days, at) {
+    try {
+      if (days) localStorage.setItem(IDLE, JSON.stringify({ days: days, at: at }));
+      else localStorage.removeItem(IDLE);
+    } catch (e) { return false; }
+    idleDays = days; idleAt = at;
+    return true;
+  }
+  function scheduleIdle() {
+    clearTimeout(idleTimer);
+    if (!idleDays || !idleAt) return;
+    var delay = Math.min(DAY, Math.max(1, idleAt + idleDays * DAY - Date.now()));
+    idleTimer = setTimeout(function () { checkIdle(); scheduleIdle(); }, delay);
+  }
+  function checkIdle() {
+    if (expiring || !idleAt || Date.now() < idleAt + idleDays * DAY) return;
+    // Another tab may have recorded activity while this page was suspended.
+    readIdle();
+    if (!idleAt || Date.now() < idleAt + idleDays * DAY) return;
+    expiring = true;
+    try {
+      idleAt = 0;
+      clearTimeout(idleTimer);
+      logoutAll();
+      storeIdle(idleDays, 0);
+    } finally { expiring = false; }
+  }
+  function recordInput(e) {
+    if (!idleDays || !e.isTrusted || (idleAt && Date.now() >= idleAt && Date.now() - idleAt < 60000)) return;
+    checkIdle();
+    if (idleDays && storeIdle(idleDays, Date.now())) scheduleIdle();
+  }
+  function startIdle() {
+    if (idleStarted) return;
+    idleStarted = true;
+    // Called after desktop migration, before any pilot-dependent view starts.
+    readIdle(); checkIdle(); scheduleIdle();
+    ['pointerdown', 'keydown', 'wheel'].forEach(function (name) {
+      window.addEventListener(name, recordInput, { capture: true, passive: true });
+    });
+    window.addEventListener('focus', checkIdle);
+  }
+  function setIdle(days) {
+    if (IDLE_OPTIONS.indexOf(days) < 0) return false;
+    checkIdle();
+    if (!storeIdle(days, days ? Date.now() : 0)) return false;
+    scheduleIdle();
+    return true;
+  }
+
   function read() {
+    checkIdle();
     try { var v = JSON.parse(authStore().getItem(KEY) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
     return { cur: 0, chars: [], extra: [] };
   }
@@ -170,6 +232,7 @@
   // comes back is checked against it (lastLogin()). In the desktop app, a second try after the wrong character came
   // back starts from a signed-out login page, where another EVE account can be entered
   function login(more, pass, want) {
+    checkIdle();
     if (!available()) return Promise.reject(new Error('unavailable'));
     if (busy) return busy;
     want = +want || 0;
@@ -198,7 +261,9 @@
     if (u.searchParams.get('state') !== state || !code) return Promise.reject(new Error(u.searchParams.get('error') || 'state'));
     return post('token', { grant_type: 'authorization_code', code: code, client_id: CLIENT_ID, code_verifier: v })
       .then(function (j) {
+        checkIdle();
         if (epoch !== loginEpoch) throw new Error('state');
+        if (idleDays && storeIdle(idleDays, Date.now())) scheduleIdle();
         if (pass) { var pc = passTake(j); emit(); return { id: pc.id, name: pc.name, pass: true }; }
         var meant = want ? charOf(want) : null, c = take(j, true), x = read();
         x.extra = extras(extras(x.extra).concat(c.scp));
@@ -211,6 +276,7 @@
   }
   // web: on load, a ?code&state from the login page is exchanged and taken out of the address bar
   function resume() {
+    checkIdle();
     var q = new URLSearchParams(location.search), state = q.get('state');
     if (!state || (!q.has('code') && !q.has('error'))) return Promise.resolve(null);
     var all = pendings(), p = Object.prototype.hasOwnProperty.call(all, state) ? all[state] : null;
@@ -258,6 +324,7 @@
   }
   // a new access token now, even if the one in hand still looks good (used when ESI keeps refusing it)
   function renew(id) {
+    checkIdle();
     var x = tok[id];
     if (x && Date.now() - (x.got || 0) < 5e3) return Promise.resolve(x.at);   // just got one
     delete tok[id];
@@ -291,6 +358,7 @@
     Object.keys(cache).forEach(function (k) { if (k.indexOf(id + ' ') === 0) delete cache[k]; });
   }
   function esi(path, opt) {
+    checkIdle();
     opt = opt || {};
     var id = opt.char || read().cur, method = opt.method || 'GET';
     if (!id) return Promise.reject(new Error('login'));
@@ -302,6 +370,7 @@
     var used = '';
     var go = function (again) {
       return token(id).then(function (at) {
+        checkIdle();
         if (gen !== (generations[id] || 0)) throw new Error('login');
         var h = { Authorization: 'Bearer ' + at };
         used = at;
@@ -313,6 +382,7 @@
         if (ac) o.signal = ac.signal;
         return timed(fetch(url, o), opt.timeout, ac);
       }).then(function (r) {
+        checkIdle();
         if (gen !== (generations[id] || 0)) throw new Error('login');
         // a refused token is renewed and the read tried once more, unless a read running alongside has already renewed
         // it. One renewed in the last minute is not renewed again: ESI refused something else, and the caller decides
@@ -336,6 +406,7 @@
         }
         if (r.status === 204) return { body: null, expires: exp, pages: 1, left: left };
         return r.json().then(function (body) {
+          checkIdle();
           if (gen !== (generations[id] || 0)) throw new Error('login');
           if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp, pages: pages };
           return { body: body, expires: exp, pages: pages, left: left };
@@ -350,6 +421,7 @@
 
   // ---------- room pass ----------
   function passRead() {
+    checkIdle();
     try { var v = JSON.parse(authStore().getItem(PASS) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
     return { cur: 0, chars: [] };
   }
@@ -368,6 +440,7 @@
   var passBusy = null;
   // a newly issued access token for the room pass character: a member only takes one issued minutes ago
   function passToken() {
+    checkIdle();
     if (passBusy) return passBusy;
     var v = passRead(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0];
     if (!c || !c.rt) return Promise.reject(new Error('login'));
@@ -453,8 +526,13 @@
   }
   window.addEventListener('pageshow', function (e) {
     if (!desktop && e.persisted) resumeAuth(false);
+    if (idleStarted && e.persisted) { readIdle(); checkIdle(); scheduleIdle(); }
   });
   window.addEventListener('storage', function (e) {
+    if (idleStarted && (e.key === IDLE || e.key === null)) {
+      readIdle(); checkIdle(); scheduleIdle();
+      if (e.key === IDLE) return;
+    }
     if (!desktop && (e.key === SIGNED_OUT || e.key === null)) {
       // Ignore a delayed event already handled during page restoration.
       if (e.key === SIGNED_OUT && e.newValue) {
@@ -473,6 +551,7 @@
   });   // another tab logged in or out
 
   window.WCSSO = {
+    idle: { start: startIdle, days: function () { return idleDays; }, options: IDLE_OPTIONS.slice(), set: setIdle },
     sessionOnly: function () { return tabOnly; },
     featureScopes: featureScopes,
     enabled: enabled,
