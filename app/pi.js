@@ -1,5 +1,5 @@
 /* Utility tab, PI profit page: what each planetary product earns at live hub prices, for one character's skills.
-   Skills come from ESI (esi-skills.read_skills.v1, already in the login's base scopes) or are set by hand.
+   Skills come from ESI (esi-skills.read_skills.v1, optional permission for the selected character) or are set by hand.
    Prices: Fuzzwork station summaries through app/mkt.js (about 30 minutes old). Nothing is sent anywhere else.
    Model (EVE University "Planetary Industry", "Planetary buildings", checked 2026-12-13):
    - factories run without a break: P1 3000 P0 -> 20 in 30 min, P2 40+40 -> 5, P3 10 each -> 3, P4 6 each (+40 P1) -> 1 an hour

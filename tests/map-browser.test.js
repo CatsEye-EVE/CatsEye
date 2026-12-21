@@ -31,7 +31,7 @@ function fixture() {
     check(el && el.getClientRects().length, 'hidden control ' + selector);
     el.click();
   };
-  window.addEventListener('load', () => setTimeout(() => {
+  window.addEventListener('load', () => setTimeout(async () => {
     try {
       check(!errors.length,errors.join(', '));
       check(document.documentElement.lang === lang,'language');
@@ -90,6 +90,24 @@ function fixture() {
       const route = q('#measureNums').textContent;
       check(route.includes('11') && route.includes('34'),'Jita to Amarr ' + route.slice(0,140));
       check(!errors.length,errors.join(', '));
+      check(!window.WCPI && !q('#piH'),'PI must not run at startup');
+      q('[data-view="util"]').click();
+      check(!q('#utab-pi').disabled,'PI option disabled');
+      const until = async selector => {
+        for (let i=0;i<80 && !q(selector);i++) await new Promise(resolve=>setTimeout(resolve,20));
+        check(!!q(selector),'missing '+selector);
+      };
+      q('#utab-pi').click();
+      q('#utab-pi').click();
+      await until('#upage-pi button');
+      check(!window.WCPI && !!q('#upage-pi [role=alert]'),'PI retry prompt');
+      q('#upage-pi button').click();
+      await until('#piH');
+      check(q('#piH').textContent.length > 0,'PI title');
+      q('#utab-dscan').click();
+      q('#utab-pi').click();
+      check(document.querySelectorAll('head script[src*="app/pi.js"]').length===2,'one PI retry and no duplicate loads');
+      check(!errors.length,errors.join(', '));
       finish('PASS ' + lang + ' ' + innerWidth);
     } catch (e) { finish('FAIL ' + e.message + ' ' + errors.join(', ')); }
   }, 150));
@@ -99,6 +117,7 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
   skip: !chrome && !process.env.GITHUB_ACTIONS ? 'needs Chrome on the Linux runner' : false, timeout: 90000
 }, async t => {
   assert.ok(chrome,'Chrome not installed');
+  let piRequests = 0;
   const server = http.createServer((req,res) => {
     const file = new URL(req.url,'http://localhost').pathname.slice(1);
     function send(type,data) { res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'}); res.end(data); }
@@ -112,6 +131,7 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
       WCSSO.login = async (...args) => { window.asked = args; };
       WCSSO.esi = async path => { window.reads.push(path); throw Error('unexpected ESI read'); };
     `);
+    if (file === 'app/pi.js' && ++piRequests === 1) { res.writeHead(503,{'Cache-Control':'no-store'}); return res.end(); }
     if (file === 'fixture.js') return send('application/javascript','(' + fixture.toString() + ')()');
     if (file === 'map.html') return send('text/html; charset=utf-8',read('map.html')
       .replace('<script src="app/sso.js"></script>', '$&<script src="mock-login.js"></script>')
@@ -124,6 +144,7 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   t.after(()=>server.close());
   for (const [width,height,lang] of [[1440,900,'ko'],[390,844,'en']]) {
+    piRequests = 0;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(),'catseye-browser-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
     const {stdout} = await exec(chrome, ['--headless','--disable-background-networking','--no-first-run',
@@ -131,6 +152,7 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
       'http://127.0.0.1:'+server.address().port+'/'+lang], {timeout:35000,maxBuffer:4000000});
     const result = stdout.match(/MAP_RESULT ([^<]+)/);
     assert.ok(result,'missing test result '+stdout.slice(-260));
+    assert.equal(piRequests,2,result[1]);
     assert.match(result[1], new RegExp('^PASS '+lang+' '+width+'$'));
   }
 });

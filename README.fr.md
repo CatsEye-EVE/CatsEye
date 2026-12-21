@@ -9,7 +9,7 @@
 <!-- release:start -->
 **[5.0.0 · Profils de carte et indications de risque plus précises](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- Choisissez un profil pour le transport, le PvP, les capitaux, les trous de ver, l’industrie ou le commerce. Limitez la carte à 30 ou 15 FPS sans ralentir les alertes.
+- Choisissez un profil pour le transport, le PvP, les capitaux, les trous de ver, l’industrie ou le commerce. Limitez la carte à 30 ou 15 FPS sans ralentir les alertes. Le calculateur PI démarre à la première ouverture. En cas d’échec, vous pouvez relancer le chargement.
 - La route indique quand un interdicteur ou HIC a participé à une destruction. La bulle reste à confirmer. Si les prix ou le montage sont incomplets, l’évaluation du gank est suspendue.
 - Les nouveaux pilotes ne demandent plus les autorisations supplémentaires des autres. Déconnectez tous les pilotes sur cet appareil ou effacez le webhook Discord.
 - Connectez-vous avec votre identité seule ou choisissez la position et le statut en ligne, le vaisseau, les compétences, la fatigue et les étapes. Rapports et ordres se valident séparément. Les échecs de lecture des ordres ne déclenchent plus de boucle.

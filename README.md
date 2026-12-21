@@ -10,7 +10,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 <!-- release:start -->
 **[5.0.0 · Map presets and clearer risk estimates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- Choose a map layout for hauling, PvP, capitals, wormholes, industry or trading in Settings. Limit map rendering to 30 or 15 FPS without slowing alert checks.
+- Choose a map layout for hauling, PvP, capitals, wormholes, industry or trading in Settings. Limit map rendering to 30 or 15 FPS without slowing alert checks. The PI calculator starts on first use and offers a retry if loading fails.
 - Routes show when a dictor or HIC was last involved in a kill. Bubble deployment is unconfirmed. Incomplete fits or prices no longer get a gank rating.
 - New pilots no longer inherit requests for extra permissions from other pilots. Sign out all pilots on this device or clear a saved Discord webhook.
 - Sign in with identity only or choose location and online status, ship, skills, jump fatigue and waypoint access. Killmails and orders require separate consent. Failed order reads no longer retry in a loop.

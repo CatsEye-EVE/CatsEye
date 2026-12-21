@@ -2367,6 +2367,7 @@
     'pi.cDay': ['전체 하루', 'All, per day', 'Всего в сутки', '全体・1日', 'Gesamt pro Tag', 'Total al día', 'Total par jour'],
     'pi.cMargin': ['이익률', 'Margin', 'Маржа', '利益率', 'Marge', 'Margen', 'Marge'],
     'pi.noPrice': ['이 거래소엔 시세가 없어요', 'No price at this hub', 'Нет цены в этом хабе', 'この取引所に相場がありません', 'Kein Preis an diesem Hub', 'Sin precio en este centro', 'Pas de prix dans ce hub'],
+    'pi.loadError': ['행성 산업 계산기를 불러오지 못했습니다.', 'Could not load the planetary industry calculator.', 'Не удалось загрузить планетарный калькулятор.', '惑星産業計算機を読み込めませんでした。', 'Der PI-Rechner konnte nicht geladen werden.', 'No se pudo cargar la calculadora de industria planetaria.', 'Impossible de charger le calculateur d’industrie planétaire.'],
     'pi.loading': ['시세 불러오는 중…', 'Loading prices…', 'Загрузка цен…', '相場を読み込み中…', 'Preise werden geladen…', 'Cargando precios…', 'Chargement des prix…'],
     'pi.priceFail': ['시세를 못 불러왔어요. 잠시 뒤에 새로고침해 주세요.', 'Couldn\'t load prices. Try refreshing in a moment.', 'Не удалось загрузить цены. Обновите чуть позже.', '相場を読み込めませんでした。少し待って更新してください。', 'Preise nicht geladen. Gleich noch einmal aktualisieren.', 'No se pudieron cargar los precios. Actualiza en un momento.', 'Prix non chargés. Actualisez dans un instant.'],
     'pi.priceAt': ['{0} 시세 · {1} 받음', '{0} prices · fetched {1}', 'Цены {0} · получены {1}', '{0}の相場 · {1}取得', 'Preise {0} · geladen {1}', 'Precios de {0} · obtenidos {1}', 'Prix de {0} · reçus {1}'],

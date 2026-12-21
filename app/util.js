@@ -568,7 +568,6 @@
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
     });
-    if (root.WCPI) root.WCPI.init(api, el.querySelector('.util-page[data-page="pi"]'));   // PI profit page (app/pi.js)
     // The old map-only editor remains a fallback if Utilities cannot start.
     $('intelIn').remove();
     $('intelRun').parentElement.remove();
@@ -658,6 +657,27 @@
       if ($('utilNav').contains(document.activeElement)) toggle.focus({preventScroll:true});
     }
   }
+  // Pages tags the template's script URL with the same content hash as other scripts.
+  // Keep one in-flight load and start price/skill reads only for an open PI page.
+  var piLoading = null, piReady = false;
+  function showPi() {
+    var box = $('upage-pi');
+    if (!box || piLoading) return;
+    function mount() {
+      if (page !== 'pi' || $('util').hidden) return;
+      if (!root.WCPI) throw new Error('pi');
+      if (!piReady) { root.WCPI.init(api, box); piReady = true; }
+      root.WCPI.show();
+    }
+    if (root.WCPI) { mount(); return; }
+    box.innerHTML = '<p class="note" role="status">' + esc(api.t('loadingShort')) + '</p>';
+    var src = $('piSource').content.querySelector('script').getAttribute('src');
+    piLoading = api.loadScript(src).then(mount).catch(function () {
+      box.innerHTML = '<p class="note" role="alert">' + esc(api.t('pi.loadError')) +
+        '</p><button class="mbtn" type="button">' + esc(api.t('room.retry')) + '</button>';
+      box.querySelector('button').addEventListener('click', showPi);
+    }).finally(function () { piLoading = null; });
+  }
   function go(p, leaf, code) {
     if (solo) return;   // the D-scan page has no other pages
     if (p==='intel') p='dscan'; // saved local-intel pages and older links
@@ -682,7 +702,7 @@
     syncNav();
     if (page==='field' && leaf) revealQuestion(true);
     if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
-    if (page === 'pi' && root.WCPI) root.WCPI.show();
+    if (page === 'pi') showPi();
     if (page === 'gank' && root.WCGank) root.WCGank.show();
     if (page === 'wh' && root.WCWhRef) root.WCWhRef.show();
     if (api.onPage) api.onPage(page);
@@ -690,7 +710,7 @@
   }
   function pageOk(p) {
     if (p === 'dscan') return true;
-    if (p === 'pi') return !!root.WCPI;
+    if (p === 'pi') return !!(root.WCPI || (api.loadScript && $('piSource')));
     if (p === 'gank') return !!root.WCGank;
     if (p === 'wh' || p === 'whhome') return !!root.WCWhRef;
     if (p === 'field') return !!root.WCFieldRef;

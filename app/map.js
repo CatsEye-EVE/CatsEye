@@ -7628,6 +7628,9 @@
     if (!window.WC_HASH || !('serviceWorker' in navigator) || !(location.protocol === 'https:' || (location.protocol === 'http:' && local))) return;
     navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
       var urls = [].slice.call(document.querySelectorAll('script[src*="?v="], link[href*="?v="], img[src*="?v="]')).map(function (el) { return el.src || el.href; });
+      // Warm the tagged calculator for offline visits without executing it on map startup.
+      var pi = $('piSource'), script = pi && pi.content.querySelector('script');
+      if (script) urls.push(new URL(script.getAttribute('src'), location.href).href);
       if (reg.active) reg.active.postMessage({ warm: urls, page: location.href.split('#')[0] });
     }).catch(function () { /* no worker: the browser cache still applies */ });
   }
