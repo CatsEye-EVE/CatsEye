@@ -1,0 +1,141 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const view = require('../app/route-view');
+const layers = require('../app/route-layers');
+const {findRoute} = require('../app/route');
+const {mapGraph} = require('./helpers');
+
+const S = [0.8,0.3,0.2,0.7].map((ds,i) => ({i,ds,id:10+i}));
+const HUB = {thera:{color:'purple'},chain:{color:'blue'},turnur:{color:'orange'}};
+const ROUTE = {short:'white',safe:'green'};
+const t = (k,...args) => [k,...args].join(' ');
+const empty = () => '';
+const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+function route(path,hubs = {}) {
+  const legs = [];
+  for (let n=1;n<path.length;n++) {
+    if (path[n]===S.length) continue;
+    const thera = path[n-1]===S.length;
+    legs.push({a:path[thera && n>1 ? n-2 : n-1],b:path[n],hub:thera?'thera':hubs[n]||null});
+  }
+  return {path,legs,key:path.join(','),jumps:path.length-1,stops:[]};
+}
+const state = (short,safe=null) => ({routes:{short,safe},show:{short:true,safe:true},layers:{gatecamp:true}});
+const camp = {status:'camp',gates:[{sg:42,hot:true,bubbleLast:100}],sb:95,bubble:true};
+function panel(overrides={}) {
+  return view.create({S,HUB,ROUTE,t,esc,sgInfo:{42:[13]},rsysOpen:{},nm:s=>'sys'+s.i,
+    link:i=>'link'+i,secColor:empty,secBadge:empty,wpBtn:empty,legHtml:l=>l.hub,
+    campOf:i=>i===1?camp:null,gankOf:()=>null,campWords:empty,campable:s=>s.ds<0.5,
+    gankable:s=>s.ds>=0.5,canRefresh:()=>true,liveOn:()=>false,routeGangs:empty,
+    feedState:()=>({at:1}),feedCover:()=>60,feedErr:f=>f.err,hhmmLocal:String,agoText:String,
+    usualLine:empty,...overrides});
+}
+test('a gate used on the second visit is marked once, including entry and exit directions',()=>{
+  for (const path of [[0,1,2,1,3],[0,1,2,3,1],[3,1,0],[1,3]]) {
+    const html = panel().rows(state(route(path)));
+    assert.equal((html.match(/gc-yours/g)||[]).length,1);
+    assert.match(html,/gc.route 1/);
+    assert.match(html,/gc.sbRoute.*95/);
+    assert.match(html,/gc.bubbleRoute.*100/);
+  }
+  assert.doesNotMatch(panel({sgInfo:{}}).rows(state(route([1,3]))),/gc-yours/);
+  const partial = {...camp,gates:[{hot:false,sg:42},{hot:true,sg:12,bubbleLast:101}]};
+  assert.doesNotMatch(panel({campOf:()=>partial}).rows(state(route([1,3]))),/gc-yours/);
+});
+test('Thera, Turnur and chain connections keep the system warning without claiming its gate',()=>{
+  for (const r of [route([1,4,3]),route([1,3],{1:'chain'}),route([3,1],{1:'turnur'}),route([1,4]),route([4,1])]) {
+    const html=panel().rows(state(r));
+    assert.match(html,/gc.route 1/);
+    assert.doesNotMatch(html,/gc-yours/);
+    assert.equal((html.match(/rsys-zk/g)||[]).length,r.path.filter(i=>i<4).length);
+  }
+});
+test('folded Thera legs from the real router align with the following gate',()=>{
+  const graph={S,thera:4,adj:[[],[3],[],[1]],whAdj:[[{to:4,hub:'thera'}],[],[],[],[{to:1,hub:'thera'}]]};
+  const r=findRoute(graph,0,3,false,true);
+  assert.deepEqual(r.path,[0,4,1,3]);
+  const html=panel().rows(state(r));
+  assert.match(html,/gc-yours/);
+  assert.match(html,/class="rs camp via" data-go="1"/);
+  assert.doesNotMatch(html,/via" data-go="3"/);
+});
+test('a repeated stop has the wormhole bar only on the actual arrival, and reads fresh risks each render',()=>{
+  const r=route([0,1,2,1,3],{3:'chain'});
+  r.stops=[3];
+  let active=true, camps=0, ganks=0;
+  const ui=panel({campOf:i=>{camps++;return active&&i===1?camp:null;},gankOf:()=>{ganks++;return null;}});
+  const st=state(r,route([0,3]));
+  const html=ui.rows(st);
+  assert.match(html,/class="rs camp" data-go="1"/);
+  assert.match(html,/class="rs camp via stop" data-go="1"/);
+  assert.equal((html.match(/class="rs camp via/g)||[]).length,1);
+  assert.deepEqual([camps,ganks],[4,4]);
+  active=false;
+  assert.doesNotMatch(ui.rows(st),/gc-yours|gc.sbRoute|rs camp/);
+  assert.deepEqual([camps,ganks],[8,8]);
+});
+test('hiding shortest leaves the identical safer route usable, including open details and escaped text',()=>{
+  const r=route([0,1,3]),st=state(r,r);
+  const ui=panel({nm:()=>'<a"b>',rsysOpen:{safe:true}});
+  assert.equal((ui.rows(st).match(/class="rstrip"/g)||[]).length,1);
+  st.show.short=false;
+  const html=ui.rows(st);
+  assert.match(html,/data-rsys="safe" open/);
+  assert.match(html,/&lt;a&quot;b>/);
+  assert.doesNotMatch(html,/data-rsys="short"|<a"b>/);
+  st.show.safe=false;
+  assert.doesNotMatch(ui.rows(st),/gc-yours|class="rstrip"/);
+});
+test('feed errors cannot produce a clear result, and gank reports survive a partial feed',()=>{
+  const st=state(route([0,3]));
+  const feedState=()=>({at:1,err:'<waiting>'});
+  const html=panel({feedState}).rows(st);
+  assert.match(html,/&lt;waiting>/);
+  assert.doesNotMatch(html,/gc-sum ok/);
+  const alert=panel({feedState,gankOf:i=>i===3?{status:'gank',list:[{}]}:null}).rows(st);
+  assert.match(alert,/gk.row.*gk.n 1/);
+  assert.match(alert,/&lt;waiting>/);
+});
+test('Jita to Amarr keeps the original route and gate neighbours for each visit',()=>{
+  const g=mapGraph();
+  for (const safe of [false,true]) {
+    const r=findRoute(g,g.byName('Jita'),g.byName('Amarr'),safe,false);
+    const before=JSON.stringify(r);
+    const m=view.describe(r,g.S,()=>({}));
+    assert.equal(m.visits.length,safe?35:12);
+    for (const [n,v] of m.visits.entries()) {
+      const expected=[r.path[n-1],r.path[n+1]].filter(i=>i!=null).map(i=>g.S[i].id);
+      assert.deepEqual([...v.system.gates],expected);
+    }
+    assert.equal(JSON.stringify(r),before);
+  }
+});
+function canvas() {
+  const ops=[];
+  const ctx=new Proxy({stroke(){ops.push(this.strokeStyle);},setLineDash(a){ops.push(a);}},
+    {get:(obj,key)=>obj[key]||empty});
+  const reads=[];
+  const api=layers.create({ctx,S,HUB,ROUTE,sx:s=>s.i,sy:s=>s.i,alpha:c=>c+'-alpha',uiFont:empty,t,
+    campOf:i=>{reads.push(i);return camp;},gankOf:i=>{reads.push(i);return {status:'gank'};}});
+  return {api,ops,reads};
+}
+test('route layer draws safer first, skips duplicate paths, and uses hub colours',()=>{
+  const {api,ops}=canvas();
+  const r=route([0,1,3],{2:'turnur'});
+  api.drawRoutes(state(r,route([0,3])));
+  assert.deepEqual(ops,['green-alpha','green',[7,5],'white-alpha','white',[7,5],'orange']);
+  ops.length=0;
+  api.drawRoutes(state(r,r));
+  assert.deepEqual(ops,['green-alpha','green',[7,5],'orange']);
+});
+test('offscreen markers cost no risk lookups, while visible alerts follow route visibility',()=>{
+  const {api,reads}=canvas();
+  const st=state(route([0,1,4,3]));
+  const draw=()=>api.drawAlerts(st,{1:1,2:1},{0:1,3:1},s=>s.i===1||s.i===3,3,1,{});
+  assert.deepEqual([...api.routeSet(st)],[0,1,3]);
+  assert.deepEqual(draw().map(x=>x[1]),['gc.camp · gc.sb','gk.tag']);
+  assert.deepEqual(reads,[1,3]);
+  st.show.short=false;
+  assert.deepEqual(draw(),[]);
+});

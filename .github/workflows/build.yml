@@ -43,6 +43,8 @@ on:
       - 'data/tank.js'
       - 'data/whsites.js'
       - 'app/viewport.js'
+      - 'app/route-view.js'
+      - 'app/route-layers.js'
       - 'app/route.js'
       - 'app/nexum.js'
       - 'app/net.js'

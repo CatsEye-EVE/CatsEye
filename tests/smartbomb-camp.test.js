@@ -58,8 +58,8 @@ test('one smartbomb kill makes a gate a camp for 30 minutes; a lone gun kill doe
 });
 
 test('the route summary names smartbomb and bubble camps, with texts in every language', () => {
-  const src = read('app/map.js'), i18n = read('app/i18n.js');
-  const route = /function routeCamps\(r\) \{[\s\S]*?\n  \}\n/.exec(src)[0];
+  const src = read('app/route-view.js'), i18n = read('app/i18n.js');
+  const route = /function routeCamps\(r\) \{[\s\S]*?\n    \}\n/.exec(src)[0];
   assert.match(route, /t\('gc\.sbRoute'\)/);
   assert.match(route, /t\('gc\.sbNote'\)/);
   assert.match(route, /t\('gc\.bubbleRoute'\)/);

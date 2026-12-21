@@ -1691,23 +1691,7 @@
     }
     ctx.restore();
 
-    // routes: safer under shortest; wormhole legs dashed in the hub colour
-    var shown = [];
-    ['safe', 'short'].forEach(function (key) {
-      var r = state.routes[key];
-      if (!r || !state.show[key]) return;
-      if (shown.some(function (o) { return o.key === r.key; })) return;
-      shown.push(r);
-      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      r.legs.forEach(function (l) {
-        if (l.hub) return;
-        ctx.strokeStyle = alpha(ROUTE[key], 0.28); ctx.lineWidth = 7; seg(l); ctx.stroke();
-        ctx.strokeStyle = ROUTE[key]; ctx.lineWidth = 2.4; seg(l); ctx.stroke();
-      });
-      ctx.setLineDash([7, 5]); ctx.lineWidth = 3;
-      r.legs.forEach(function (l) { if (l.hub) { ctx.strokeStyle = HUB[l.hub].color; seg(l); ctx.stroke(); } });
-      ctx.restore();
-    });
+    routeLayers.drawRoutes(state);
     // jump drive paths: the other choice faint, the chosen one on top
     if (state.hopsAlt && state.hopsAlt.length > 1) {
       ctx.save();
@@ -1780,27 +1764,8 @@
     }); });
     ctx.restore();
 
-    // gate camps: red triangle now, amber within the hour; on a route, a ring and a "CAMP" tag
-    var campTags = [];
-    if (state.layers.gatecamp) {
-      var onRoute = routeSet();
-      Object.keys(gateCamp).forEach(function (key) {
-        var i = +key, c = campOf(i), s = S[i];
-        if (!c || !c.status || !vis(s)) return;
-        var mine = onRoute.has(i), hot = c.status === 'camp';
-        if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
-        campMark(sx(s), sy(s), rad, hot, mine, k);
-        if (mine && (hot || c.sb)) campTags.push([s, t('gc.camp') + (c.sb ? ' · ' + t('gc.sb') : '')]);
-      });
-      Object.keys(gankBy).forEach(function (key) {
-        var i = +key, g = gankOf(i), s = S[i];
-        if (!g || !g.status || !vis(s)) return;
-        var mine = onRoute.has(i), hot = g.status === 'gank';
-        if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
-        gankMark(sx(s), sy(s), rad, hot, mine, k);
-        if (mine && hot) campTags.push([s, t('gk.tag')]);
-      });
-    }
+    var campTags = state.layers.gatecamp ?
+      routeLayers.drawAlerts(state, gateCamp, gankBy, vis, rad, k, P) : [];
 
     // bookmarks (other modes): small diamonds
     var marks = bmList();
@@ -1929,7 +1894,7 @@
     placeLivePop();
   }
   function caps(s) { return !P.caps || lang === 'ko' || lang === 'ja' ? s : String(s).toUpperCase(); }
-  function seg(l) { ctx.beginPath(); if (l.a === THERA || l.b === THERA) return; ctx.moveTo(sx(S[l.a]), sy(S[l.a])); ctx.lineTo(sx(S[l.b]), sy(S[l.b])); }
+
   function ring(i, color, r) {
     if (i < 0) return;
     ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), r, 0, Math.PI * 2);
@@ -2707,8 +2672,8 @@
   // ---------- gate camps and ganks (zKillboard's live feed, app/killfeed.js; last hour) ----------
   // gate kill = the location is a stargate and the kill is within 300 km of it (positions from data/gates.js)
   // red = 2+ on one gate in 30 min or 4+ attackers in 15 min, shown map-wide; amber = any gate kill this hour,
-  // shown from AMBER_K zoom, on routes and for the selected system
-  var CAMP_TTL = 5 * 60000, GATE_KM = 300, AMBER_K = 2.5;
+  // shown from 2.5x zoom, on routes and for the selected system
+  var CAMP_TTL = 5 * 60000, GATE_KM = 300;
   var gateCamp = {}, gcTimer = 0, sgInfo = {}, gatesP = null;
   // ganks, highsec only (WCFeed.ganks): red = one in the last 15 min or 2+ in 30 min, map-wide; amber = any this hour
   var gankBy = {}, GANK_HOT = 15 * 60000;
@@ -5006,14 +4971,7 @@
     }
     renderPvp();
   }
-  function routeSet() {
-    var on = new Set();
-    ['short', 'safe'].forEach(function (key) {
-      var r = state.routes[key];
-      if (r && state.show[key]) r.path.forEach(function (i) { if (i < S.length) on.add(i); });
-    });
-    return on;
-  }
+  function routeSet() { return routeLayers.routeSet(state); }
   function gateName(sg) {
     var d = sgInfo[sg] && sgInfo[sg][0], i = d > 0 ? byId[d] : null;
     return i != null ? t('gc.gate', nm(S[i])) : t('gc.someGate');
@@ -5028,15 +4986,6 @@
     var stamp = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
     return '<span title="' + esc(t('brandClock', stamp)) + '">' + esc(agoText(ms)) + '</span>';
   }
-  // Does this camp sit on a gate the route goes through? (the gate toward the previous or next system)
-  function campOnPath(path, j) {
-    var c = campOf(path[j]);
-    if (!c) return false;
-    var near = {};
-    if (j > 0 && path[j - 1] < S.length) near[S[path[j - 1]].id] = 1;
-    if (j + 1 < path.length && path[j + 1] < S.length) near[S[path[j + 1]].id] = 1;
-    return c.gates.some(function (g) { return g.hot && sgInfo[g.sg] && near[sgInfo[g.sg][0]]; });
-  }
   function campHtml(c) {
     var cover = feedCover();
     if (!c.gates.length) return esc(feedState().filling && cover < 60 ? t('gc.noneSoFar', cover) : t('gc.none'));
@@ -5046,25 +4995,6 @@
         (g.bubble ? ' · <b>' + esc(t('gc.bubble')) + '</b>' : '') + (g.pods ? ' · ' + esc(t('gc.pods', g.pods)) : '') + '</div>';
     }).join('');
   }
-  // warning triangle; 1.7x larger with the whole map in view (k <= 1), normal size from k = 5 in
-  function campMark(x, y, rad, hot, onRoute, k) {
-    var z = Math.max(0, Math.min(1, Math.log(Math.max(k, 1)) / Math.log(5))), grow = 1.7 - 0.7 * z;
-    var r = (hot ? 6.5 : 5) * grow * (onRoute ? 1.2 : 1), cx = x + rad + r * 0.5, cy = y - rad - r * 0.55;
-    if (onRoute && hot) {
-      ctx.strokeStyle = alpha(P.alarm, 0.95); ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(x, y, rad + 7, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.95, cy + r * 0.75); ctx.lineTo(cx - r * 0.95, cy + r * 0.75); ctx.closePath();
-    ctx.save();
-    if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6 * grow; }
-    ctx.fillStyle = hot ? P.alarm : P.amber; ctx.fill();
-    ctx.restore();
-    ctx.lineWidth = 1.2 + 0.6 * (grow - 1); ctx.strokeStyle = P.bg; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.max(7, Math.round(r * 1.15)) + 'px ' + uiFont();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('!', cx, cy + r * 0.2);
-  }
-
   function gankHtml(g) {
     var cover = feedCover();
     if (!g.list.length) return esc(feedState().filling && cover < 60 ? t('gk.noneSoFar', cover) : t('gk.none'));
@@ -5075,29 +5005,6 @@
         esc(iskShort(x.isk)) + '</a> · ' + esc(t('gk.line', agoText(x.t), x.att)) + '</div>';
     }).join('') + (g.list.length > 4 ? '<div class="note">' + esc(t('gc.more', g.list.length - 4)) + '</div>' : '');
   }
-  // scope: ring with four ticks, red for a gank in the last 15 min or 2+ in 30 min, amber within the hour
-  function gankMark(x, y, rad, hot, onRoute, k) {
-    var z = Math.max(0, Math.min(1, Math.log(Math.max(k, 1)) / Math.log(5))), grow = 1.7 - 0.7 * z;
-    var r = (hot ? 5.5 : 4.3) * grow * (onRoute ? 1.2 : 1), cx = x + rad + r * 0.6, cy = y - rad - r * 0.6, col = hot ? P.alarm : P.amber;
-    if (onRoute && hot) {
-      ctx.strokeStyle = alpha(P.alarm, 0.95); ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(x, y, rad + 7, 0, Math.PI * 2); ctx.stroke();
-    }
-    var ticks = function () {
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.moveTo(cx, cy - r * 1.55); ctx.lineTo(cx, cy - r * 0.45); ctx.moveTo(cx, cy + r * 0.45); ctx.lineTo(cx, cy + r * 1.55);
-      ctx.moveTo(cx - r * 1.55, cy); ctx.lineTo(cx - r * 0.45, cy); ctx.moveTo(cx + r * 0.45, cy); ctx.lineTo(cx + r * 1.55, cy);
-    };
-    ctx.save();
-    ctx.lineCap = 'round';
-    ticks(); ctx.strokeStyle = P.bg; ctx.lineWidth = (1.9 + 0.6 * (grow - 1)) + 2.2; ctx.stroke();
-    if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6 * grow; }
-    ticks(); ctx.strokeStyle = col; ctx.lineWidth = 1.9 + 0.6 * (grow - 1); ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.2, r * 0.22), 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
-    ctx.restore();
-  }
-
   // ---------- panel ----------
   function openCard(key) { if (tabMode()) { setTool(key); return; } var d = cardOf(key); if (d) d.open = true; }
   // a map mode or layer with a window of its own opens that window when it is switched on
@@ -5277,98 +5184,20 @@
     });
   }
   function nameOf(i) { if (i < 0) return ''; var s = S[i]; return nm(s) + (nm(s) !== s.en ? ' (' + s.en + ')' : ''); }
-  function routeRow(key) {
-    var r = state.routes[key];
-    var head = '<label class="check route-check"><input type="checkbox" data-route="' + key + '"' + (state.show[key] ? ' checked' : '') + '>' +
-      '<span class="dot" style="background:' + ROUTE[key] + '"></span>' + esc(t('route.' + key)) + '</label>';
-    if (!r) return '<dt>' + head + '</dt><dd>' + esc(t('noRoute')) + '</dd>';
-    var same = key === 'safe' && state.routes.short && state.routes.short.key === r.key;
-    var dd = '<b>' + esc(t('jumps', r.jumps)) + '</b> <span class="note">' + esc(r.risky ? t('risky', r.risky) : t('highOnly')) +
-      (r.whJumps ? ' · ' + esc(t('whN', r.whJumps)) : '') + (same ? ' · ' + esc(t('sameShort')) : '') + '</span>';
-    var wb = same ? '' : wpBtn(key);
-    var more = [];
-    var legs = r.legs.filter(function (l) { return l.hub; });
-    if (legs.length && state.show[key]) legs.forEach(function (l) { more.push('<span class="note wh-leg">' + legHtml(l) + '</span>'); });
-    if (state.layers.gatecamp && canRefresh() && state.show[key]) more.push(routeCamps(r));
-    if (liveOn() && state.layers.kills && state.show[key]) { var rg = routeGangs(r); if (rg) more.push(rg); }
-    return '<dt>' + head + '</dt><dd>' + dd + '</dd>' + (wb ? '<dd class="wp-row">' + wb + '</dd>' : '') + (state.show[key] && !same ? '<dd class="rs-row">' + routeStrip(r) + '</dd>' : '') +
-      (more.length ? '<dd class="rd-row">' + more.join('<br>') + '</dd>' : '') +
-      (state.show[key] && !same ? '<dd class="rsys-row">' + routeSystems(r, key) + '</dd>' : '');
-  }
-  // every system on the route with ESI's last-hour ship and capsule kills and its zKillboard page
-  var rsysOpen = {};
-  function routeSystems(r, key) {
-    var stopAt = {}, list = [];
-    (r.stops || []).forEach(function (n, k) { stopAt[n] = k + 1; });
-    r.path.forEach(function (i, n) { if (i < S.length) list.push([i, stopAt[n]]); });
-    return '<details class="rsys" data-rsys="' + key + '"' + (rsysOpen[key] ? ' open' : '') + '><summary>' + esc(t('rsys.title', list.length)) + '</summary><ol>' +
-      list.map(function (x) {
-        var i = x[0], s = S[i], h = s.h, hot = h && h[0] + h[1] > 0;
-        return '<li>' + link(i) + ' ' + secBadge(s.ds) + (x[1] ? ' <span class="pin-tag">' + esc(t('tag.stop') + ' ' + x[1]) + '</span>' : '') + (h ? ' <span class="note' + (hot ? ' rsys-hot' : '') + '">' + esc(t('rsys.h', h[0], h[1])) + '</span>' : '') +
-          ' <a class="zk rsys-zk" href="https://zkillboard.com/system/' + (+s.id) + '/" target="_blank" rel="noopener">zKill</a></li>';
-      }).join('') + '</ol></details>';
-  }
-  // one square per system from start to goal in security colours; a bar in the hole's colour where a wormhole
-  // leads in, a red ring on a camped gate system, Thera as its own square; a square opens the system
-  function routeStrip(r) {
-    var via = {}, stopAt = {};
-    r.legs.forEach(function (l) { if (l.hub) via[l.b] = l.hub; });
-    (r.stops || []).forEach(function (n, k) { stopAt[n] = k + 1; });
-    return '<div class="rstrip">' + r.path.map(function (i, n) {
-      if (i >= S.length) {
-        var th = t('layer.thera');
-        return '<span class="rs" style="--c:' + HUB.thera.color + '" title="' + esc(th) + '" aria-label="' + esc(th) + '"></span>';
-      }
-      var s = S[i], c = campOf(i), g = gankOf(i), camp = c && c.status === 'camp', gank = g && g.status === 'gank', hub = via[i];
-      var kinds = c ? campWords(c) : '';
-      var tip = nm(s) + ' ' + s.ds.toFixed(1) + (camp ? ' · ' + t('gc.camp') : '') + (kinds ? ' · ' + kinds : '') + (gank ? ' · ' + t('gk.tag') : '') + (hub ? ' · ' + t('layer.' + hub) : '') +
-        (stopAt[n] ? ' · ' + t('tag.stop') + ' ' + stopAt[n] : '');
-      camp = camp || gank || !!(c && c.sb);
-      return '<button type="button" class="rs' + (camp ? ' camp' : '') + (hub ? ' via' : '') + (stopAt[n] ? ' stop' : '') + '" data-go="' + i + '" style="--c:' + secColor(s.ds) +
-        (hub ? ';--w:' + HUB[hub].color : '') + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"></button>';
-    }).join('') + '</div>';
-  }
-  function routeCamps(r) {
-    var path = r.path.filter(function (i) { return i < S.length; }), f = feedState(), cover = feedCover();
-    var hot = [], gk = [], sb = [], bub = [], out = [], seen = new Set();
-    path.forEach(function (i, j) {
-      if (seen.has(i)) return;   // a route through stops can pass a system twice
-      seen.add(i);
-      var c = campOf(i), g = gankOf(i);
-      if (c && c.status === 'camp') hot.push([i, campOnPath(path, j), c]);
-      if (c && c.sb) sb.push([i, c.sb]);   // smartbombs: any gate kill this hour, a camp like that stays put
-      if (c && c.status === 'camp' && c.bubble) bub.push([i, c.gates.reduce(function (last, gate) { return gate.hot ? Math.max(last, gate.bubbleLast) : last; }, 0)]);
-      if (g && g.status) gk.push([i, g]);
+  var routeView, routeLayers, rsysOpen = {};
+  function initRouteView() {
+    routeView = window.WCRouteView.create({
+      S, HUB, ROUTE, sgInfo, rsysOpen, t, esc, nm, link, secColor, secBadge, wpBtn, legHtml,
+      campOf, gankOf, campWords, campable, gankable, canRefresh, liveOn, routeGangs,
+      feedState, feedCover, feedErr, hhmmLocal, agoText, usualLine
     });
-    if (sb.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.sbRoute')) + ': ' + sb.map(function (x) {
-      return link(x[0]) + ' <span class="note">' + esc(agoText(x[1])) + '</span>';
-    }).join(', ') + '<br><span class="note">' + esc(t('gc.sbNote')) + '</span></span>');
-    if (bub.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.bubbleRoute')) + ': ' + bub.map(function (x) {
-      return link(x[0]) + ' <span class="note">' + esc(agoText(x[1])) + '</span>';
-    }).join(', ') +
-      '<br><span class="note">' + esc(t('gc.bubbleNote')) + '</span></span>');
-    if (hot.length) out.push('<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
-      return link(h[0]) + campKinds(h[2]) + (h[1] ? ' <span class="gc-yours">' + esc(t('gc.yours')) + '</span>' : '');
-    }).join(', ') + '</span>');
-    if (gk.length) out.push('<span class="gc-sum ' + (gk.some(function (x) { return x[1].status === 'gank'; }) ? 'bad' : 'usual') + '">' +
-      esc(t('gk.row')) + ': ' + gk.map(function (x) { return link(x[0]) + ' ' + esc(t('gk.n', x[1].list.length)); }).join(', ') + '</span>');
-    if (out.length && f.err) out.push('<span class="gc-sum">' + esc(feedErr(f, hhmmLocal)) + '</span>');
-    if (!out.length) {
-      var lo = path.some(function (i) { return campable(S[i]); }), hi = path.some(function (i) { return gankable(S[i]); });
-      if (f.err) out.push('<span class="gc-sum">' + esc(feedErr(f, hhmmLocal)) + '</span>');
-      else if (!f.at || (f.filling && cover < 30)) out.push('<span class="gc-sum">' + esc(f.at ? t('gc.reading', cover) : t('gc.checking')) + '</span>');
-      else out.push('<span class="gc-sum ok">' + esc(t(hi ? (lo ? 'gk.clearAll' : 'gk.clear') : 'gc.clear', hhmmLocal(f.at))) + '</span>');
-    }
-    return out.join('<br>') + usualLine(path);
-  }
-  function campKinds(c) {   // what kind of camp, as small tags after the system name
-    return (c.sb ? ' <span class="gc-tag sb">' + esc(t('gc.sb')) + '</span>' : '') + (c.bubble ? ' <span class="gc-tag">' + esc(t('gc.bubble')) + '</span>' : '');
+    routeLayers = window.WCRouteLayers.create({ ctx, S, HUB, ROUTE, sx, sy, alpha, uiFont, t, campOf, gankOf });
   }
   function campWords(c) {   // the same as plain words, for tooltips and copied text
     return [c.sb ? t('gc.sb') : '', c.bubble ? t('gc.bubble') : ''].filter(Boolean).join(', ');
   }
   function usualLine(path) {   // systems on the path that usually see kills at this hour
-    var busy = path.filter(function (i, j) { return campable(S[i]) && path.indexOf(i) === j; }).map(function (i) { return [i, usualNow(S[i].id)]; })
+    var busy = path.filter(function (i) { return campable(S[i]); }).map(function (i) { return [i, usualNow(S[i].id)]; })
       .filter(function (x) { return x[1] != null && x[1] >= USUAL_MID; }).sort(function (a, b) { return b[1] - a[1]; });
     if (!busy.length) return '';
     var hi = busy[0][1] >= USUAL_HIGH;
@@ -5404,19 +5233,19 @@
     var nums = '', hops = '', sum = t('pickBoth'), jnums = '', jsum = t('rangeText', shipName(), t('ly', lyTxt(range())));
     if (state.start >= 0 && state.toThera) {
       var ts = state.routes.short, tf = state.routes.safe;
-      nums += routeRow('short') + routeRow('safe') + theraRow(ts, 'theraIn');
+      nums += routeView.rows(state) + theraRow(ts, 'theraIn');
       if (tf && theraEntrance(tf) !== theraEntrance(ts)) nums += theraRow(tf, 'theraInSafe');
       sum = ts ? t('sum.thera', ts.jumps) : t('theraNone');
       jnums = '<dd class="howto">' + esc(t('capThera')) + '</dd>';
     } else if (state.fromThera && state.goal >= 0) {
       var os = state.routes.short, of = state.routes.safe;
-      nums += routeRow('short') + routeRow('safe') + theraOutRow(os, 'theraOut');
+      nums += routeView.rows(state) + theraOutRow(os, 'theraOut');
       if (of && theraExit(of) !== theraExit(os)) nums += theraOutRow(of, 'theraOutSafe');
       sum = os ? t('sum.fromThera', os.jumps) : t('theraOutNone');
       jnums = '<dd class="howto">' + esc(t('capTheraFrom')) + '</dd>';
     } else if (state.start >= 0 && state.goal >= 0) {
       var a = S[state.start], b = S[state.goal], rs = state.routes.short, rf = state.routes.safe;
-      nums += routeRow('short') + routeRow('safe');
+      nums += routeView.rows(state);
       jnums += '<dt>' + esc(t('straight')) + '</dt><dd><b>' + esc(t('ly', fmt(ly(a, b), 2))) + '</b></dd>';
       var capText = '';
       if (cp && cp.blocked) capText = esc(cp.stop != null ? t('capBlockedStop', nm(S[cp.stop])) : t('capBlocked'));
@@ -8561,6 +8390,7 @@
     state.show = Object.assign({ short: true, safe: true }, load('show', {}));
     prep();
     canvas = $('map'); ctx = canvas.getContext('2d');
+    initRouteView();
     bmInit();
     bindUi(); bindCanvas();
     $('lang').value = lang;

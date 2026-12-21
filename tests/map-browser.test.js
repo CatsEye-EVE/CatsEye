@@ -116,6 +116,13 @@ function fixture() {
       }
       const route = q('#measureNums').textContent;
       check(route.includes('11') && route.includes('34'),'Jita to Amarr ' + route.slice(0,140));
+      const systems = key => document.querySelectorAll('#measureNums [data-rsys="'+key+'"] li').length;
+      check(systems('short')===12 && systems('safe')===35,'route detail counts');
+      q('#measureNums [data-route="short"]').click();
+      check(!systems('short') && systems('safe')===35,'hide shortest only');
+      q('#measureNums [data-route="short"]').click();
+      check(systems('short')===12 && systems('safe')===35,'restore shortest');
+      check(document.querySelectorAll('#measureNums .rstrip button[data-go]').length===47,'route strip systems');
       check(!errors.length,errors.join(', '));
       check(!window.WCPI && !q('#piH'),'PI must not run at startup');
       q('[data-view="util"]').click();
