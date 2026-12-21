@@ -135,6 +135,10 @@ function fixture() {
       q('#mmain [role=alert] + button').click();
       await until('#mnav button');
       check(WCMktView.pageKey()==='b:assets','asset shortcut after retry');
+      check(q('#promo').parentNode===q(innerWidth >= 861 ? '#mkt' : '#app'),'banner after market retry');
+      q('[data-view="map"]').click();
+      check(q('#promo').parentNode===q('#app'),'banner after leaving market');
+      check(!window.reads.length,'unexpected personal data request');
       check(!errors.length,errors.join(', '));
       finish('PASS ' + lang + ' ' + innerWidth);
     } catch (e) { finish('FAIL ' + e.message + ' ' + errors.join(', ')); }

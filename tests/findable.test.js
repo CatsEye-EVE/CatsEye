@@ -19,7 +19,7 @@ test('the map panel button has a word on it, like Tools, and sits at the top lef
 test('a My assets shortcut sits beside the view tabs and opens the asset page', () => {
   assert.match(html, /<\/div>\n    <button type="button" class="as-go" id="asGo" data-tt="as\.goTip" hidden>[^\n]*<span data-t="as\.go">My assets<\/span><\/button>\n    <div class="search">/);
   assert.match(i18n, /'as\.go': \['내 자산', 'My assets',/);
-  assert.match(js, /function goAssets\(\) \{[^]*?setView\('mkt'\); window\.WCMktView\.openAssets\(0\);[^]*?asAskLogin\(\);/);
+  assert.match(js, /function goAssets\(\) \{[^]*?setView\('mkt', \{ page: 'b:assets', sys: 0 \}\);[^]*?asAskLogin\(\);/);
   assert.match(js, /\$\('asGo'\)\.hidden = !asReady\(\) \|\| \$\('views'\)\.hidden;/);
   assert.match(js, /\$\('asGo'\)\.addEventListener\('click', goAssets\);/);
 });

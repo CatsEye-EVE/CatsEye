@@ -58,7 +58,7 @@ test('map.js runs fitBar at start and when the bar, its content, fonts or the wi
 });
 
 test('switching views refits the bar (web 1280, logged in: My assets -> Asset map pushed settings off screen)', () => {
-  const view = /function setView\(v\) \{[\s\S]*?\n  \}\n/.exec(js)[0];
+  const view = /function setView\(v, target\) \{[\s\S]*?\n  \}\n/.exec(js)[0];
   assert.match(view, /pageMode\(\);\n\s*barSoon\(\);/);
 });
 

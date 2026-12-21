@@ -56,10 +56,13 @@ test('in the left column the banner has no margin or frame and fills the 320px c
 // 3.14.0: placePromo ran before the market and chain tabs built their section with innerHTML on first open, so the
 // banner moved in there was thrown away (no banners on those tabs, then none on the map until a reload)
 test('the banner moves into a page tab only after that tab has built its section', () => {
-  const body = /function setView\(v\) \{([\s\S]*?)\n  \}/.exec(js)[1];
+  const body = /function setView\(v, target\) \{([\s\S]*?)\n  \}/.exec(js)[1];
   const at = (s) => { const i = body.indexOf(s); assert.ok(i >= 0, s); return i; };
   const place = at('placePromo();');
-  assert.ok(place > at("window.WCMktView.show()"), 'after the market tab is built');
+  assert.ok(place > at('showMarket(target)'), 'after starting the market tab');
+  const market = /function showMarket\(target\) \{([\s\S]*?)\n  \}/.exec(js)[1];
+  assert.match(market, /function show\(view\) \{[^]*?view\.show\(\);[^]*?placePromo\(\);\n    \}/, 're-attach after deferred construction');
+  assert.match(market, /loadMarket\(\)\.then\(show,/, 'after the script becomes ready');
   assert.ok(place > at('window.WCChain.show()'), 'after the chain tab is built');
   assert.ok(place > at('window.WCUtil.show()'), 'after the utility tab is shown');
   assert.match(js, /var p = promoEl \|\| \(promoEl = \$\('promo'\)\)/, 'keeps the element so a detached banner is put back');
