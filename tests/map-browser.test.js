@@ -197,6 +197,36 @@ function fixture() {
       await reload();
       check(q('#fresh').textContent==='LIVE' && !q('#refreshStatus').textContent,'recovery badge');
       check(q('#measureNums').textContent.includes('34'),'route after recovery');
+      // Real controls, two temporary identities and local responses only.
+      const near=q('#nearAlert'), status=q('#nearStatus'), originalRead=WCSSO.esi;
+      if (window.Notification) Notification.requestPermission=async()=> 'denied';
+      near.click();
+      const originText=status.textContent;
+      check(near.checked && !status.hidden && originText.includes(lang==='ko'?'출발지':'Route start'),'no start for nearby alerts');
+      const locScopes=['publicData','esi-location.read_location.v1','esi-location.read_online.v1'];
+      sessionStorage.setItem('wcmap:sso', JSON.stringify({cur:12000001,chars:[
+        {id:12000001,name:'First',scp:locScopes},{id:12000002,name:'Second',scp:locScopes}
+      ]}));
+      let release;
+      WCSSO.esi=async (path,opts)=>{
+        const first=opts.char===12000001;
+        if (path.endsWith('/online/')) return {body:{online:first},expires:Date.now()+60000};
+        if (first && path.endsWith('/location/')) return new Promise(done=>{release=done;});
+        return originalRead(path,opts);
+      };
+      WCSSO.use(12000001);
+      await new Promise(resolve=>setTimeout(resolve,10));
+      check(typeof release==='function','missing pilot location request');
+      WCSSO.use(12000002);
+      release({body:{solar_system_id:30000142},expires:Date.now()+60000});
+      await new Promise(resolve=>setTimeout(resolve,10));
+      check(status.textContent.includes(lang==='ko'?'일시 중지':'paused') && q('#meFromBtn').hidden,'offline pilot inherited old location');
+      WCSSO.esi=originalRead;
+      WCSSO.logout(12000001);
+      WCSSO.logout(12000002);
+      check(status.textContent===originText,'missing route fallback after logout');
+      near.click();
+      check(status.hidden && !status.textContent,'stale reference after disabling nearby alerts');
       // A suspended tab resumes after another tab set the inactivity policy.
       const pilot=JSON.stringify({cur:12345678,chars:[{id:12345678,name:'Test Pilot',scp:['publicData']}]});
       sessionStorage.setItem('wcmap:sso',pilot);
