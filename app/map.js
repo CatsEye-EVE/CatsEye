@@ -7890,8 +7890,21 @@
       if (b) goCard(b.dataset.card);
       else if (e.target.closest('[data-fold-all]')) foldAll();
     });
-    if (window.ResizeObserver) new ResizeObserver(syncNav).observe($('sideTools'));
-    if (window.ResizeObserver) new ResizeObserver(pageMode).observe(document.querySelector('.bar'));
+    if (window.ResizeObserver) {
+      // A longer freshness label can wrap the phone bar. Writing grid heights
+      // during size delivery would resize the stage in the same observer pass.
+      var layoutFrame = 0;
+      var layoutObserver = new ResizeObserver(function () {
+        if (layoutFrame) return;
+        layoutFrame = requestAnimationFrame(function () {
+          layoutFrame = 0;
+          syncNav();
+          pageMode();
+        });
+      });
+      layoutObserver.observe($('sideTools'));
+      layoutObserver.observe(document.querySelector('.bar'));
+    }
     initGrip();
     $('agentCard').addEventListener('toggle', function () { renderAgents(); draw(); });
     $('agentBox').addEventListener('change', onAgentBox);
