@@ -9,6 +9,7 @@
   var FEAT = ['route', 'camps', 'live', 'jump', 'market', 'haul', 'agents', 'draw', 'chain', 'intel', 'pvp', 'assets', 'whref', 'gank', 'dscan', 'system'];
   var T = {
     en: {
+      startH: "Try a task", startRoute: "Compare routes from Jita to Amarr", startRisk: "Check for gate camps before hauling", startJump: "Find a capital jump within range",
       title: "About Cat's Eye: free EVE Online map for web and desktop", lang: 'Language', open: 'Open the map', guide: 'Guide',
       sub: 'One map. Every route. Your entire New Eden.',
       intro: 'Cat\'s Eye puts the map, route planning, the risk along the way, capital jump planning, wormhole shortcuts and market data in one place, and they work together. A route shows the gate camps and roaming gangs on it. A jump path prefers systems where you can dock. Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul.',
@@ -21,6 +22,7 @@
       adH: 'Advertise on Cat\'s Eye', adP: 'A 1200×200 banner shows under the map and the market. Send the banner and its link to evecatseye@gmail.com.'
     },
     ko: {
+      startH: "목적별 시작 가이드", startRoute: "지타에서 아마르까지 경로 비교하기", startRisk: "운송 전 게이트캠프 확인하기", startJump: "점프 범위 안의 캐피탈 경유지 찾기",
       title: 'Cat\'s Eye: EVE 온라인 지도와 길찾기', lang: '언어', open: '지도 열기', guide: '가이드',
       sub: '완전히 새로운 뉴에덴, 캣츠아이로 경험하세요.',
       intro: 'EVE Online용 무료 지도입니다. 경로를 찍으면 가는 길에 있는 게캠과 로밍 갱이 같이 표시되고, 캡 점프 경로는 도킹할 수 있는 항성계 위주로 잡아 줍니다. 테라나 터너를 거치는 지름길이 있으면 알려 주고, 운송 전에는 5대 허브 시세를 나란히 놓고 비교할 수 있습니다.',
@@ -33,6 +35,7 @@
       adH: '배너 광고 문의', adP: '지도와 시세 화면 아래에 1200×200 배너가 들어갑니다. 배너 이미지와 연결할 링크를 evecatseye@gmail.com 으로 보내 주세요.'
     },
     ru: {
+      startH: "С чего начать", startRoute: "Сравнить маршруты из Житы в Амарр", startRisk: "Проверить кемпы перед перевозкой", startJump: "Найти систему в радиусе прыжка капитала",
       title: 'Cat\'s Eye: карта и навигатор для EVE Online', lang: 'Язык', open: 'Открыть карту', guide: 'Руководство',
       sub: 'Одна карта. Все маршруты. Весь Новый Эдем.',
       intro: 'Бесплатная карта и навигатор для EVE Online. Карта, прокладка маршрута, риск по пути, планирование прыжков капиталов, короткие пути через вормхолы и рынок связаны в одном окне. На маршруте видны гейткемпы и роумы. Путь прыжков сначала выбирает системы, где можно пристыковаться. Thera и Turnur подсказывают короткую дорогу, если она есть, а пять торговых хабов стоят рядом перед перевозкой.',
@@ -45,6 +48,7 @@
       adH: 'Реклама в Cat\'s Eye', adP: 'Баннер 1200×200 показывается под картой и рынком. Баннер и ссылку присылайте на evecatseye@gmail.com.'
     },
     ja: {
+      startH: "目的別ガイド", startRoute: "ジタからアマーまでの経路を比較", startRisk: "輸送前にゲートキャンプを確認", startJump: "主力艦のジャンプ範囲内で中継地点を探す",
       title: 'Cat\'s Eye：EVE Online のマップとナビ', lang: '言語', open: 'マップを開く', guide: 'ガイド',
       sub: 'ひとつのマップで、すべてのルートを。ニューエデンのすべてを。',
       intro: 'EVE Online のための無料のマップ兼ナビゲーションツールです。マップ、ルート探索、道中の危険度、キャピタルのジャンプ計画、ワームホールの近道、相場が一つの画面でつながっています。ルートを引くとその道のゲートキャンプやローミングギャングも表示されます。ジャンプルートはドックできるシステムを優先します。テーラやターナーを通る近道があれば知らせ、運送の前には5つのハブの相場を並べて比べられます。',
@@ -57,6 +61,7 @@
       adH: 'Cat\'s Eye に広告を出す', adP: 'マップとマーケット画面の下に 1200×200 のバナーが表示されます。画像とリンク先を evecatseye@gmail.com まで。'
     },
     de: {
+      startH: "Einstieg", startRoute: "Routen von Jita nach Amarr vergleichen", startRisk: "Vor dem Transport Gatecamps prüfen", startJump: "Sprungziel in Reichweite des Capitals finden",
       title: 'Cat\'s Eye: Karte und Navigation für EVE Online', lang: 'Sprache', open: 'Karte öffnen', guide: 'Anleitung',
       sub: 'Eine Karte. Jede Route. Ganz New Eden.',
       intro: 'Eine kostenlose Karte und Navigationshilfe für EVE Online. Karte, Routenplanung, das Risiko unterwegs, Sprungplanung für Capitals, Wurmloch-Abkürzungen und Marktdaten hängen in einem Fenster zusammen. Eine Route zeigt die Gatecamps und Roaming-Gangs auf ihr. Ein Sprungweg bevorzugt Systeme, in denen man andocken kann. Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.',
@@ -69,6 +74,7 @@
       adH: 'Werbung auf Cat\'s Eye', adP: 'Ein Banner mit 1200×200 erscheint unter der Karte und dem Markt. Banner und Link an evecatseye@gmail.com.'
     },
     es: {
+      startH: "Primeros pasos", startRoute: "Comparar rutas de Jita a Amarr", startRisk: "Comprobar las emboscadas antes del transporte", startJump: "Buscar un destino al alcance de una nave capital",
       title: 'Cat\'s Eye: mapa y navegación para EVE Online', lang: 'Idioma', open: 'Abrir el mapa', guide: 'Guía',
       sub: 'Un mapa. Todas las rutas. Todo New Eden.',
       intro: 'Un mapa y navegador gratuito para EVE Online. El mapa, la planificación de rutas, el riesgo del camino, los saltos de capitales, los atajos por agujeros de gusano y los datos del mercado están conectados en una sola ventana. Una ruta muestra los gatecamps y gangs en roaming que hay en ella. Un camino de saltos prefiere sistemas donde se puede atracar. Thera y Turnur ofrecen el camino corto cuando lo hay, y los cinco hubs comerciales se comparan lado a lado antes de transportar.',
@@ -81,6 +87,7 @@
       adH: 'Anúnciate en Cat\'s Eye', adP: 'Un banner de 1200×200 aparece bajo el mapa y el mercado. Envía el banner y su enlace a evecatseye@gmail.com.'
     },
     fr: {
+      startH: "Premiers pas", startRoute: "Comparer les routes de Jita à Amarr", startRisk: "Repérer les embuscades avant le transport", startJump: "Trouver un relais à portée de saut du vaisseau capital",
       title: 'Cat\'s Eye : carte et navigation pour EVE Online', lang: 'Langue', open: 'Ouvrir la carte', guide: 'Guide',
       sub: 'Une carte. Chaque itinéraire. Tout New Eden.',
       intro: 'Une carte et un outil de navigation gratuits pour EVE Online. La carte, le calcul d’itinéraire, le risque en chemin, les sauts de capitaux, les raccourcis par trous de ver et les données de marché sont reliés dans une seule fenêtre. Un itinéraire montre les gatecamps et les gangs en roaming sur son chemin. Un trajet de sauts préfère les systèmes où l’on peut docker. Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.',

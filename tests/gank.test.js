@@ -307,3 +307,23 @@ test('incomplete victim or attacker prices and unsupported fits cannot produce a
   gk[0].cost = null;
   noRating(G.assess(T, p, gk, () => 1e6, 0));
 });
+
+test('normal fit is rated, unavailable cargo prices or quantities never imply free cargo', () => {
+  const gk = G.PRESETS.map(p => Object.assign(G.gankerOf(T, p, lookup), {cost:20e6}));
+  const parse = cargo => G.parseFit('[Obelisk, example]\nReinforced Bulkheads II\n\n'+cargo, lookup);
+  const p = parse('Tritanium x1,000');
+  const rated = G.assess(T,p,gk,()=>1000,0);
+  assert.equal(rated.cargo,1e6);
+  assert.ok(rated.bands.every(b=>b.verdict));
+  for (const missing of [null,0,NaN,Infinity,-1]) {
+    const result=G.assess(T,p,gk,id=>id===lookup('Tritanium')?missing:1000,2e9);
+    assert.equal(result.loot,null);
+    assert.ok(result.bands.every(b=>b.verdict===null));
+  }
+  for(const line of ['Abyssal Damage Control x1','Tritanium x0','Tritanium x99999999999999999999']) {
+    const result=G.assess(T,parse(line),gk,()=>1000,0);
+    assert.equal(result.loot,null,line);
+    assert.ok(result.bands.every(b=>b.verdict===null),line);
+  }
+  for(const amount of [-1,NaN,Infinity]) assert.equal(G.assess(T,p,gk,()=>1000,amount).loot,null);
+});

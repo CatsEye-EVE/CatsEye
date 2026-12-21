@@ -65,6 +65,9 @@
   .hero .sub { margin: 0 0 16px; font-size: 19px; color: var(--data); }
   .hero p { color: var(--text); }
   .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .start-links { margin-top: 20px; display: grid; gap: 2px; }
+  .start-links a { display: flex; align-items: center; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--line2); }
+  .start-links a::after { content: "→"; margin-left: auto; padding-left: 12px; }
   .shot { display: block; width: 100%; height: auto; border: 1px solid var(--line2); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); background: #000; }
   h2 { margin: 48px 0 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--line2); padding-bottom: 6px; }
   .feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -112,6 +115,12 @@
       <div class="cta">
         <a class="btn" href="./" data-t="open">Open the map</a>
         <a class="btn sub" href="https://github.com/CatsEye-EVE/CatsEye/releases/latest" data-t="dl">Download the desktop app</a>
+      </div>
+      <div class="start-links">
+        <strong data-t="startH">Try a task</strong>
+        <a href="guide.html#route" data-guide="route" data-t="startRoute">Compare routes from Jita to Amarr</a>
+        <a href="guide.html#camps" data-guide="camps" data-t="startRisk">Check for gate camps before hauling</a>
+        <a href="guide.html#jump" data-guide="jump" data-t="startJump">Find a capital jump within range</a>
       </div>
     </div>
     <img class="shot" src="assets/guide/screen-en.webp" data-shot="screen" alt="" width="1280" height="720">

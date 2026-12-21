@@ -2,6 +2,11 @@
 // every stargate used on arrival or departure, even when the route doubles back.
 (function (root) {
   'use strict';
+  function bubbleAt(c) {
+    return c.gates.reduce(function (last, gate) {
+      return gate.hot && Number.isFinite(gate.bubbleLast) && gate.bubbleLast <= 8640000000000000 ? Math.max(last, gate.bubbleLast) : last;
+    }, 0);
+  }
   function describe(route, S, lookup) {
     var systems = new Map(), stops = [], legIndex = 0;
     (route.stops || []).forEach(function (n, k) { stops[n] = k + 1; });
@@ -98,14 +103,14 @@
         var c = system.camp, g = system.gank;
         if (c && c.status === 'camp') hot.push([i, usesCampedGate(system, sgInfo), c]);
         if (c && c.sb) sb.push([i, c.sb]);   // smartbombs: any gate kill this hour, a camp like that stays put
-        if (c && c.status === 'camp' && c.bubble) bub.push([i, c.gates.reduce(function (last, gate) { return gate.hot ? Math.max(last, gate.bubbleLast) : last; }, 0)]);
+        if (c && c.status === 'camp' && c.bubble) bub.push([i, bubbleAt(c)]);
         if (g && g.status) gk.push([i, g]);
       });
       if (sb.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.sbRoute')) + ': ' + sb.map(function (x) {
-        return link(x[0]) + ' <span class="note">' + esc(agoText(x[1])) + '</span>';
+        return link(x[0]) + ' <span class="note">' + esc(x[1] ? agoText(x[1]) : '–') + '</span>';
       }).join(', ') + '<br><span class="note">' + esc(t('gc.sbNote')) + '</span></span>');
       if (bub.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.bubbleRoute')) + ': ' + bub.map(function (x) {
-        return link(x[0]) + ' <span class="note">' + esc(agoText(x[1])) + '</span>';
+        return link(x[0]) + ' <span class="note">' + esc(x[1] ? agoText(x[1]) : '–') + '</span>';
       }).join(', ') +
         '<br><span class="note">' + esc(t('gc.bubbleNote')) + '</span></span>');
       if (hot.length) out.push('<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
@@ -129,7 +134,7 @@
     return { rows: rows };
   }
 
-  var api = { create: create, describe: describe, usesCampedGate: usesCampedGate };
+  var api = { create: create, bubbleAt: bubbleAt, describe: describe, usesCampedGate: usesCampedGate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WCRouteView = api;
 }(typeof window !== 'undefined' ? window : this));

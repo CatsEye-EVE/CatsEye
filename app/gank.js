@@ -311,11 +311,12 @@
         var q = (cols[1] || '').replace(/[^\d]/g, '');
         n = q ? +q : 1;
       }
+      if ((m || cols.length > 1) && (!Number.isSafeInteger(n) || n <= 0)) { out.unknown.push(line); return; }
       var parts = n ? [line] : line.split(','), type = lookup(parts[0].trim()), aby = false;
       // an abyssal (mutated) module has no market and no fixed stats: worked out as the T2 module of its kind
       if (!type && /^abyssal\s/i.test(parts[0].trim())) { type = lookup(parts[0].trim().replace(/^abyssal\s+/i, '') + ' II'); aby = !!type; }
       if (!type) { out.unknown.push(parts[0].trim()); return; }
-      if (n) { out.cargo.push({ type: type, n: n }); return; }
+      if (n) { out.cargo.push(aby ? { type: type, n: n, aby: true } : { type: type, n: n }); return; }
       if (!out.ship && shipTest && shipTest(type)) { out.ship = type; out.shipName = parts[0].trim(); return; }
       var charge = parts[1] ? lookup(parts[1].trim()) : 0;
       if (parts[1] && !charge) out.unknown.push(parts[1].trim());
@@ -346,7 +347,12 @@
       if (row && row[2] === 20) return; // installed implants and boosters never enter the wreck
       if (m.aby) r.aby++; else r.mods += pr(m.type);
     });
-    p.cargo.forEach(function (c) { r.cargo += pr(c.type) * c.n; });
+    p.cargo.forEach(function (c) {
+      if (c.aby) { r.unpriced++; return; }
+      var unit = pr(c.type);
+      if (!Number.isSafeInteger(c.n) || c.n <= 0 || !Number.isFinite(r.cargo + unit * c.n)) { r.unpriced++; return; }
+      r.cargo += unit * c.n;
+    });
     return r;
   }
 
@@ -358,7 +364,8 @@
   function assess(T, p, gankers, price, extraCargo, sec, boost) {
     var c = calc(T, p);
     if (!c) return null;
-    var w = worth(p, price, T), cargo = w.cargo + (extraCargo || 0), priced = !w.unpriced && !w.aby && !(p.unknown || []).length;
+    var w = worth(p, price, T), cargo = w.cargo + (extraCargo == null ? 0 : extraCargo);
+    var priced = Number.isFinite(cargo) && (extraCargo == null || extraCargo >= 0) && !w.unpriced && !w.aby && !(p.unknown || []).length;
     var loot = (w.mods + cargo) / 2;
     var gk = gankers.map(function (g) {
       var v = (g.variants || [g]).map(function (x) {

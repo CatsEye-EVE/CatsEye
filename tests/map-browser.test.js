@@ -13,6 +13,15 @@ const chrome = ['/usr/bin/google-chrome', '/opt/google/chrome/chrome'].find(f =>
 function fixture() {
   const errors = [];
   window.addEventListener('error', e => errors.push(e.message));
+  let sample=null;
+  document.addEventListener('DOMContentLoaded',()=>{
+    const create=WCGateRisk.create;
+    WCGateRisk.create=info=>{
+      const risk=create(info), camps=risk.camps;
+      risk.camps=(rows,now)=>sample || camps(rows,now);
+      return risk;
+    };
+  });
   const params = new URLSearchParams(location.search);
   const lang = params.get('lang');
   let connected = !params.has('return');
@@ -148,6 +157,29 @@ function fixture() {
       q('#fresh').click();
       WCFeed.status=feedStatus;
       q('#measureNums [data-route="short"]').click();
+      const observed=Date.UTC(2026,11,21,23,47);
+      sample={status:'camp',bubble:true,sb:0,gates:[{hot:true,sg:42,bubbleLast:observed,last:observed+60000}]};
+      const note=WCText['gc.bubbleNote'][lang==='ko'?0:1];
+      let copied='';
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async s=>{copied=s;}}});
+      try {
+        WCFeed.status=()=>stale;
+        for(const zoom of ['#zin','#zout']) {
+          q(zoom).click();
+          q('#measureNums [data-route="safe"]').click();
+          check(q('#measureNums').textContent.includes(note),'missing dictor explanation '+zoom);
+          copied='';
+          q('#routeCopy').click();
+          check(copied.includes(note) && copied.includes('2026-12-21 23:47') &&
+            copied.includes(delayed) && !copied.includes('2026-12-21 23:48'),'copied risk '+zoom);
+        }
+      } finally {
+        delete navigator.clipboard;
+        sample=null;
+        WCFeed.status=feedStatus;
+      }
+      q('#measureNums [data-route="safe"]').click();
+      q('#measureNums [data-route="safe"]').click();
       const route = q('#measureNums').textContent;
       check(route.includes('11') && route.includes('34'),'Jita to Amarr ' + route.slice(0,140));
       const systems = key => document.querySelectorAll('#measureNums [data-rsys="'+key+'"] li').length;

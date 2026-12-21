@@ -19,6 +19,7 @@
 - La actualización a 5.0.0 requiere descargar la aplicación completa. Los accesos y webhooks de Discord se protegen con el sistema operativo o se mantienen solo en memoria.
 - Menos avisos duplicados entre pestañas. El mapa indica que usa datos guardados sin conexión y los actualiza al reconectarse.
 - Los ajustes de mapa no válidos se restablecen por separado. Se muestra un aviso si no se guardan los ajustes de pantalla. Al reintentar la actualización de escritorio, se comprueban de nuevo los archivos.
+- Las rutas copiadas incluyen avisos del registro y horas de avistamiento de dictors y HIC. Sin precio de la carga no se evalúa el riesgo. Hay tres guías de inicio.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

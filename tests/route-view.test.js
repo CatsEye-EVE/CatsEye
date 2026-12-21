@@ -150,3 +150,37 @@ test('a clear route requires a recent confirmed head and 30 contiguous minutes, 
   assert.match(summary(),/gc-sum ok[^>]*>gk.clear 500/);
   assert.doesNotMatch(summary(),/gk.clear 999/);
 });
+
+test('copied risk and on-screen warnings agree in all seven languages, including stale observations',async()=>{
+  const vm=require('node:vm'), src=require('./helpers').read('app/map.js'), TX=require('../app/i18n');
+  const part=(start,end)=>src.slice(src.indexOf('  function '+start+'('),src.indexOf('  function '+end+'('));
+  const at=Date.UTC(2026,11,22,1,23);
+  const active={...camp,sb:0,gates:[{sg:42,hot:true,bubbleLast:at,last:at+60000},
+    {hot:false,bubbleLast:at+120000},{hot:true}]};
+  const r=route([0,1,2,1,3]), f={on:true,at,stale:true,checkedAt:at,cover:40};
+  for(const [index,lang] of ['ko','en','ru','ja','de','es','fr'].entries()) {
+    let copied;
+    const ctx={TX,lang,LI:{[lang]:index},S,window:{WCRouteView:view},nm:s=>'sys'+s.i,
+      state:{...state(r,r),start:0,goal:3},campOf:i=>i===1?active:null,gankOf:()=>null,
+      feedState:()=>f,hhmmLocal:()=> '01:23',when:()=> 'now',stopList:()=>[],
+      shareUrl:empty,theraEntrance:()=>-1,theraExit:()=>-1,$:()=>({}),setTimeout(){},
+      navigator:{clipboard:{writeText:async text=>{copied=text;}}}};
+    vm.runInNewContext(part('t','tr')+part('feedErr','feedEmpty')+part('campWords','usualLine')+
+      part('routeText','avoidLinkHtml')+src.slice(src.indexOf('  function routeCopy()'),src.indexOf('  // keyboard and mouse list')),ctx);
+    ctx.routeCopy();
+    const html=panel({...ctx,agoText:ms=>'seen-'+ms,feedCover:()=>40}).rows(ctx.state);
+    for(const msg of [ctx.t('gc.bubbleRoute'),ctx.t('gc.bubbleNote'),ctx.t('fr.feedStale','01:23')]){
+      assert.ok(copied.includes(msg),lang+' copy '+msg);
+      assert.ok(html.includes(esc(msg)),lang+' screen '+msg);
+      assert.equal(copied.split(msg).length,2);
+    }
+    assert.ok(html.includes('seen-'+at));
+    assert.ok(copied.includes(ctx.t('brandClock','2026-12-22 01:23')));
+    assert.doesNotMatch(copied,/01:24|01:25|undefined|NaN|\{\d\}/);
+    ctx.campOf=()=>({...active,status:'cold',sb:at,bubble:false});
+    ctx.feedState=()=>({on:false});
+    const off=ctx.routeText();
+    assert.ok(off.includes(ctx.t('fr.feedOff')) && off.includes(ctx.t('gc.sbNote')));
+    assert.ok(!off.includes('['+ctx.t('gc.camp')+':') && !off.includes(ctx.t('gc.bubbleNote')));
+  }
+});

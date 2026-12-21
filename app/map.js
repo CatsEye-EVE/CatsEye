@@ -841,11 +841,17 @@
   }
   // route as plain text for notes or chat
   function routeText() {
-    var out = [];
+    var out = [], dictors = new Map(), hasSb = false;
+    function observed(at) {
+      return at ? t('brandClock', new Date(at).toISOString().slice(0, 16).replace('T', ' ')) : '–';
+    }
     var sysTxt = function (i) {
       var s = S[i], c = campOf(i), g = gankOf(i);
+      if (c && c.status === 'camp' && c.bubble) dictors.set(i, window.WCRouteView.bubbleAt(c));
+      if (c && c.sb) hasSb = true;
       var kinds = c ? campWords(c) : '';
-      return nm(s) + ' (' + s.ds.toFixed(1) + ')' + (c && (c.status === 'camp' || c.sb) ? ' [' + t('gc.camp') + (kinds ? ': ' + kinds : '') + ']' : '') +
+      return nm(s) + ' (' + s.ds.toFixed(1) + ')' + (c && c.status === 'camp' ? ' [' + t('gc.camp') + (kinds ? ': ' + kinds : '') + ']' :
+        c && c.sb ? ' [' + t('gc.sb') + ']' : '') +
         (g && g.status === 'gank' ? ' [' + t('gk.tag') + ']' : '');
     };
     var ends = [state.fromThera ? t('layer.thera') : nm(S[state.start])].concat(stopList(state.start, state.goal).map(function (i) { return nm(S[i]); }), [state.toThera ? t('layer.thera') : nm(S[state.goal])]);
@@ -861,6 +867,14 @@
       var x = theraExit(r), wx = x >= 0 ? holeAt('thera', x) : null;
       if (wx) out.push(t('theraOut') + ': ' + (wx.hubSig ? t('theraBack', wx.hubSig) + ' → ' : '') + nm(S[x]) + (wx.sig ? ' ' + wx.sig : ''));
     });
+    var feed = feedState(), warning = feedErr(feed, hhmmLocal);
+    if (warning) out.push(warning);
+    else if ((feed.cover || 0) < 30) out.push(t('gc.reading', feed.cover || 0));
+    dictors.forEach(function (at, i) {
+      out.push(t('gc.bubbleRoute') + ' · ' + nm(S[i]) + ' · ' + observed(at));
+    });
+    if (dictors.size) out.push(t('gc.bubbleNote'));
+    if (hasSb) out.push(t('gc.sbNote'));
     var cp = state.cp;
     if (cp && cp.path) {
       out.push('', t('capJumps') + ' (' + t(state.stOnly ? 'capDock' : 'capFast') + ') · ' + shipName() + ' · JDC ' + state.jdc + ' · ' + t('ly', lyTxt(range())) + ': ' + t('capN', cp.path.length - 1));

@@ -19,6 +19,7 @@
 - Für Desktop 5.0.0 die vollständige App herunterladen. Anmeldedaten und Discord-Webhooks werden vom Betriebssystem geschützt oder nur im Arbeitsspeicher gehalten.
 - Weniger doppelte Warnungen in mehreren Tabs. Die Karte kennzeichnet gespeicherte Daten im Offlinebetrieb und aktualisiert sie bei erneuter Verbindung.
 - Ungültige Karteneinstellungen werden einzeln zurückgesetzt. Bei Speicherfehlern erscheint ein Hinweis. Ein erneuter Updateversuch der Desktop-App prüft die Dateiliste erneut.
+- Kopierte Routen enthalten Feedwarnungen und Sichtungszeiten von Dictors und HICs. Bei fehlenden Frachtpreisen entfällt die Risikowertung. Drei Anleitungen erleichtern den Einstieg.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

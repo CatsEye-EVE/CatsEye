@@ -19,6 +19,7 @@
 - Le passage à la version 5.0.0 nécessite le téléchargement de l’application complète. Les connexions et webhooks Discord sont protégés par le système ou gardés uniquement en mémoire.
 - Moins d’alertes en double entre les onglets. Hors ligne, la carte signale les données en cache et les actualise à la reconnexion.
 - Les réglages de carte invalides sont réinitialisés un par un. Un avertissement indique tout échec d’enregistrement des réglages d’affichage. Les fichiers sont vérifiés à chaque nouvelle tentative de mise à jour de l’application de bureau.
+- Les routes copiées indiquent les alertes du flux et les heures de détection des dictors et HIC. Sans prix du fret, le risque reste indéterminé. Trois guides facilitent la prise en main.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
