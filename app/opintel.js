@@ -1063,10 +1063,11 @@
     var d = r.duet;
     if (!d || !d.holes || !d.holes.length) return '';
     var any = false;
-    var h = '<ul class="opi-alts">' + d.holes.map(function (x) {
-      var res = x.res.slice(0, 3).map(function (y) { any = true; return gLink(r, y[0]) + ' <span class="note">' + esc(T('opi.holeDays', fmtN(y[2]), dayS(y[3]))) + '</span>'; });
-      return '<li>' + sysHtml(x.sys) + (x.cls ? ' <span class="note">' + esc(x.cls) + '</span>' : '') + ' <span class="note">' + fmtN(x.n) + '</span>' +
-        (res.length ? '<br>' + esc(T('opi.holeRes', '\u0001')).replace('\u0001', res.join(' · ')) : '') + '</li>';
+    // a line for the wormhole, then one line for each group that lives there
+    var h = '<ul class="opi-holes">' + d.holes.map(function (x) {
+      var res = x.res.slice(0, 3).map(function (y) { any = true; return '<li>' + gLink(r, y[0]) + ' <span class="note">' + esc(T('opi.holeDays', fmtN(y[2]), dayS(y[3]))) + '</span></li>'; });
+      return '<li><b>' + sysHtml(x.sys) + '</b> <span class="note">' + esc((x.cls ? x.cls + ' · ' : '') + T('opi.holeN', fmtN(x.n))) + '</span>' +
+        (res.length ? '<div class="note">' + esc(T('opi.holeRes')) + '</div><ul>' + res.join('') + '</ul>' : '') + '</li>';
     }).join('') + '</ul>';
     return sec('holes', h + (any ? '' : '<p class="note">' + esc(T('opi.holeNone')) + '</p>'), false, [T('opi.duetNote', dayS(d.pack))]);
   }

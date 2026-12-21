@@ -1101,3 +1101,9 @@ Owner: Enso Mighty.
 - The step that drops a "daily wingman" from a group (`app/opmbx.js prune`) was added for one case, and the owner has confirmed that case was another character of the same player: an account holds three characters, so two sets of one player can fly together. Killmails, birth dates, corporation joins and portraits show no sign between such sets (0 of 108 pairs).
 - With the step off, all 24 labelled analyses still name no wrong pilot. The labelled sets hold no known steady friend, so that test cannot show the step is needless. It stays, and the dropped character is now kept in `near` and shown under its own heading as always with them, one player or a friend unknown. It is never called an alt.
 - Tests 620/620; checked in Chromium.
+
+### 2026-12-22 — Claude — Everything ships together later; wormhole card and two labels tidied (branch claude/amazing-carson-lyuoks)
+- Owner's decision (2026-12-22): nothing from this branch goes out in the weekly release. The local list lookup on `/d/`, the tip labels and the pilot analysis all ship together later. Keep `catseye-eve.github.io` branch `claude/amazing-carson-lyuoks` for the same release. Ask the owner again before merging or releasing.
+- `claude/duet-analysis` (af7fbeb) is fully contained in this branch.
+- Wormhole card: one line per wormhole, one line per group. The fight-role card no longer says there is no tackle at all when the share is only low. The traits heading says the figures are the last 90 days, since the chance next to it is a forecast and differs.
+- Tests 620/620, checked in Chromium.
