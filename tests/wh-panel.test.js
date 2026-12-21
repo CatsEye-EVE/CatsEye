@@ -23,7 +23,18 @@ test('the Route panel holds the wormhole switch and the ship size, with a label 
   T['route.whUse'].forEach((s) => assert.ok(s && s.length > 5));
   assert.match(js, /t\(chainOn \? 'route\.whUse' : 'whRoute'\)/);
   // the saved keys stay the same, so earlier choices carry over
-  assert.match(js, /state\.whRoute = load\('whRoute', true\); state\.whSize = load\('whSize', 0\);/);
+  const settings = require('../app/map-settings');
+  const defaults = settings.restore((key,fallback)=>fallback,[]).map;
+  assert.strictEqual(defaults.whRoute,true);
+  assert.strictEqual(defaults.whSize,0);
+  for (const size of [0,1,2,3,4]) {
+    const saved = {whRoute:false,whSize:size};
+    const restored = settings.restore((key,fallback)=>saved[key] ?? fallback,[]).map;
+    assert.strictEqual(restored.whRoute,false);
+    assert.strictEqual(restored.whSize,size);
+  }
+  assert.ok(js.includes("$('routeWh').checked = state.whRoute;"));
+  assert.ok(js.includes("$('routeSize').value = String(state.whSize);"));
 });
 
 test('Turnur, Thera and Pochven start folded and keep what the viewer opened across redraws', () => {
