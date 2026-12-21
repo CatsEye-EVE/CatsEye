@@ -66,6 +66,9 @@ function fixture() {
         check(!localStorage.getItem('wcmap:dcHook') && !q('#dcHook').value,'clear webhook');
       } else {
         check(!q('#privacyHook') && q('#privacyOut'),'login and hook status');
+        window.confirm = () => false;
+        click('#privacyOut');
+        check(WCSSO.current()?.id===12345678,'cancelled logout lost pilot');
         window.confirm = () => true;
         click('#privacyOut');
         check(!WCSSO.current() && !q('#privacyOut'),'sign out all');
@@ -170,6 +173,20 @@ function fixture() {
       await reload();
       check(q('#fresh').textContent==='LIVE' && !q('#refreshStatus').textContent,'recovery badge');
       check(q('#measureNums').textContent.includes('34'),'route after recovery');
+      // A suspended tab resumes after another tab set the inactivity policy.
+      const pilot=JSON.stringify({cur:12345678,chars:[{id:12345678,name:'Test Pilot',scp:['publicData']}]});
+      sessionStorage.setItem('wcmap:sso',pilot);
+      sessionStorage.setItem('wcmap:ssoRoom',pilot);
+      check(WCSSO.current() && WCSSO.pass.current(),'idle fixture not loaded');
+      localStorage.setItem('wcmap:ssoIdle',JSON.stringify({days:30,at:Date.now()-31*86400000}));
+      let expiredPilotSeen=false;
+      WCSSO.on(()=>{if (WCSSO.current() || WCSSO.pass.current()) expiredPilotSeen=true;});
+      window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+      check(!expiredPilotSeen,'expired pilot briefly restored');
+      check(!WCSSO.current() && !WCSSO.pass.current(),'idle tab retained sign-in');
+      check(!sessionStorage.getItem('wcmap:sso') && !sessionStorage.getItem('wcmap:ssoRoom'),'idle tab retained credentials');
+      check(localStorage.getItem('wcmap:noCount')==='true','idle cleanup erased other settings');
+      check(q('#measureNums').textContent.includes('34'),'route after idle sign-out');
       check(!window.reads.length,'unexpected personal data request');
       check(!errors.length,errors.join(', '));
       finish('PASS ' + lang + ' ' + innerWidth);

@@ -455,3 +455,15 @@ test('blocked inactivity storage reports failure and keeps the previous choice',
   assert.equal(x.S.idle.set(60),false);
   assert.equal(x.S.idle.days(),30);
 });
+
+test('restored pages check a changed policy before notifying any pilot observers',()=>{
+  const x=idleTab();
+  x.tab.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5,name:'Pilot'}]}));
+  x.S.idle.start();
+  const seen=[];
+  x.S.on(()=>seen.push(x.S.current()?.id || 0));
+  x.local.setItem('wcmap:ssoIdle',JSON.stringify({days:30,at:Date.now()-31*dayMs}));
+  x.events.pageshow({persisted:true});
+  assert.ok(seen.length>0);
+  assert.ok(seen.every(id=>id===0));
+});

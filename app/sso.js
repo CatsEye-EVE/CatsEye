@@ -525,8 +525,11 @@
     emit();
   }
   window.addEventListener('pageshow', function (e) {
-    if (!desktop && e.persisted) resumeAuth(false);
-    if (idleStarted && e.persisted) { readIdle(); checkIdle(); scheduleIdle(); }
+    if (!e.persisted) return;
+    // A suspended tab may have missed a policy change. Expire first, before
+    // resumeAuth notifies observers that can start private ESI reads.
+    if (idleStarted) { readIdle(); checkIdle(); scheduleIdle(); }
+    if (!desktop) resumeAuth(false);
   });
   window.addEventListener('storage', function (e) {
     if (idleStarted && (e.key === IDLE || e.key === null)) {
