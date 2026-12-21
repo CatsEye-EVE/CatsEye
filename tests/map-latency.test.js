@@ -83,8 +83,14 @@ test('measure cold and cached map loads and Jita to Amarr through two render fra
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(()=>{server.closeAllConnections();server.close();});
+  const profiles=fs.mkdtempSync(path.join(os.tmpdir(),'ce-latency-'));
+  t.after(async()=>{
+    // Chrome's helper processes can finish writing their profile just after exit.
+    await new Promise(resolve=>setTimeout(resolve,600));
+    await fs.promises.rm(profiles,{recursive:true,force:true,maxRetries:8,retryDelay:200});
+  });
   for(let pair=0;pair<10;pair++) {
-    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ce-latency-'));
+    const dir=fs.mkdtempSync(path.join(profiles,'profile-'));
     const done=new Promise(resolve=>{complete=resolve;});
     const child=spawn(chrome,['--headless','--no-first-run','--disable-background-networking','--disable-component-update',
       '--window-size=1440,900','--user-data-dir='+dir,'http://127.0.0.1:'+server.address().port+'/map.html?bench=1'],{stdio:'ignore'});
@@ -98,7 +104,6 @@ test('measure cold and cached map loads and Jita to Amarr through two render fra
       clearTimeout(timer);
       child.kill();
       await exit;
-      fs.rmSync(dir,{recursive:true,force:true,maxRetries:5});
     }
   }
   const cold=rows.filter(r=>r.warm==='false'),warm=rows.filter(r=>r.warm==='true');

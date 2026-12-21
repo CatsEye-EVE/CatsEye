@@ -329,3 +329,26 @@ test('a room pass never forwards an access token for private scopes or another p
     assert.equal(JSON.parse(tab.getItem('wcmap:ssoRoom')).chars[0].rt,'original');
   }
 });
+
+test('restoring a suspended page drops old access and pending reads after logout elsewhere', async()=>{
+  const local=tabStore(),tab=tabStore();
+  const key='wcmap:sso';
+  tab.setItem(key,JSON.stringify({cur:5,chars:[{id:5,name:'Test',rt:'old',scp:[WALLET]}]}));
+  const {S,ctx,events}=tabLogin(local,tab,'',[WALLET]);
+  await S.renew(5);
+  let finish;
+  ctx.fetch=async()=>new Promise(resolve=>{finish=resolve;});
+  const read=S.esi('/characters/5/wallet/',{char:5});
+  await new Promise(resolve=>setImmediate(resolve));
+  tabLogin(local,tabStore()).S.logoutAll();
+  events.pageshow({persisted:true});
+  finish(fakeResponse(200,{value:1}));
+  await assert.rejects(read,/login/);
+  assert.equal(S.current(),null);
+  assert.ok(!S.has(WALLET,5));
+  await assert.rejects(S.esi('/characters/5/wallet/',{char:5}),/login/);
+  // A storage event queued before pageshow must not erase a new login.
+  tab.setItem(key,JSON.stringify({cur:7,chars:[{id:7,name:'New'}]}));
+  events.storage({key:key+'End',newValue:local.getItem(key+'End')});
+  assert.equal(S.current().id,7);
+});

@@ -180,3 +180,20 @@ test('the ledger is loaded by the page, the desktop build and the Pages build', 
   assert.match(fs.readFileSync(path.join(root, 'desktop-map', 'scripts', 'prepare-web.js'), 'utf8'), /'app\/ledger\.js'/);
   assert.match(fs.readFileSync(path.join(root, '.github', 'workflows', 'build.yml'), 'utf8'), /'app\/ledger\.js'/);
 });
+
+test('backup and restore never transfer sign-in, Discord or room credentials',async()=>{
+  await fresh();
+  const blocked=['sso','ssoRoom','ssoLast','ssoPending','dcHook','roomLocks'];
+  const seen=[];
+  const doc=await L.backup(k=>{
+    seen.push(k);
+    if(blocked.includes(k)) return 'private-fixture';
+    if(k==='routes') return [{a:1,b:2}];
+  },'5.0.0');
+  assert.ok(!seen.some(k=>blocked.includes(k)));
+  assert.ok(!JSON.stringify(doc).includes('private-fixture'));
+  for(const k of blocked) doc.local[k]='private-fixture';
+  const written={};
+  await L.restore(doc,(k,v)=>{if(v!==undefined) written[k]=v; return written[k];});
+  assert.deepEqual(written,{routes:[{a:1,b:2}]});
+});

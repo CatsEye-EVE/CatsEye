@@ -436,14 +436,31 @@
   }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
+  // The back/forward cache can resume a page that missed another tab's logout.
+  // Discard its replies, access tokens and cached private data before notifying the UI.
+  function resumeAuth(reset) {
+    loginEpoch++;
+    var ids = new Set(read().chars.map(function (c) { return String(c.id); })
+      .concat(Object.keys(tok), Object.keys(refreshing), Object.keys(generations)));
+    ids.forEach(discardReads);
+    tok = {}; cache = {}; passBusy = null; busy = null;
+    if (reset) {
+      try { clearCredentials(sessionStorage); } catch (err) { /* storage off */ }
+    }
+    syncSignOut();
+    tabOnly = !hasLegacyLogin();
+    emit();
+  }
+  window.addEventListener('pageshow', function (e) {
+    if (!desktop && e.persisted) resumeAuth(false);
+  });
   window.addEventListener('storage', function (e) {
     if (!desktop && (e.key === SIGNED_OUT || e.key === null)) {
-      loginEpoch++;
-      read().chars.forEach(function (c) { discardReads(c.id); });
-      tok = {}; cache = {}; passBusy = null;
-      try { clearCredentials(sessionStorage); } catch (err) { /* storage off */ }
-      tabOnly = true;
-      syncSignOut(); emit(); return;
+      // Ignore a delayed event already handled during page restoration.
+      if (e.key === SIGNED_OUT && e.newValue) {
+        try { if (sessionStorage.getItem(SIGNED_OUT) === e.newValue) return; } catch (err) { /* blocked */ }
+      }
+      resumeAuth(true); return;
     }
     if (desktop || tabOnly) return;
     if (e.key === KEY || e.key === null) {
