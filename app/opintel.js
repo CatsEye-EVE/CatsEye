@@ -175,14 +175,18 @@
     };
   }
   // ids the report shows by name: companions, groups, the pilot's corporation and alliance, ships not in data/ships.js
-  function wanted(r, isShip) {
-    var ids = {};
+  // ids to name through ESI: pilots, groups, item types missing from the ship table, and systems the map does not
+  // know (wormhole space), so a J-space system reads as its J-code, not as a number
+  function wanted(r, isShip, onMap) {
+    var ids = {}, sys = function (id) { if (id && !(onMap && onMap(id))) ids[id] = 1; };
     r.withC.forEach(function (x) { ids[x[0]] = 1; });
     r.withG.forEach(function (x) { ids[+x[0].slice(1)] = 1; });
     if (r.corp) ids[r.corp] = 1;
     if (r.ally) ids[r.ally] = 1;
     [].concat(r.flown, r.allTime, r.lost, r.fleet.types).forEach(function (x) { if (x[0] && !isShip(x[0])) ids[x[0]] = 1; });
-    r.events.forEach(function (e) { [e.ship, e.vs].forEach(function (ty) { if (ty && !isShip(ty)) ids[ty] = 1; }); });
+    r.events.forEach(function (e) { [e.ship, e.vs].forEach(function (ty) { if (ty && !isShip(ty)) ids[ty] = 1; }); sys(e.sys); });
+    sys(r.lastSys);
+    (r.systems || []).forEach(function (x) { sys(x[0]); });
     return Object.keys(ids).map(Number).filter(Boolean).slice(0, 1000);
   }
 
@@ -256,7 +260,7 @@
       return companions(c, r, kms).then(function (got) {
         var all = got.all, M = root.WCMbx, opts = { group: function (ty) { return (ships && ships.group(ty)) || 0; } };
         if (r.kind === 'character') r.risk = risk(r.id, kms, got.losses, st, opts);
-        var ids = wanted(r, function (ty) { return !!ships.rows[ty]; });
+        var ids = wanted(r, function (ty) { return !!ships.rows[ty]; }, function (id) { return !!(c.sysLink && c.sysLink(id)); });
         var pc = M ? M.pairChars(all, opts) : [], seen = {};
         ids = ids.concat(pc).filter(function (x) { return !seen[x] && (seen[x] = 1); }).slice(0, 1000);
         var named = ids.length ? c.esiPost('/universe/names', ids).then(function (list) {
@@ -273,7 +277,9 @@
   // pilot's analysis reads the pages of up to MBX_PAGES frequent companions through the same zKillboard queue, and the
   // loss pages of the pilot and the first MBX_LOSS of them: two characters dying together on many days is the sign
   // of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
-  var MBX_PAGES = 4, MBX_MIN = 3, MBX_LOSS = 1, HOURS_MIN = 10;
+  // MBX_LOSS 2: from one pilot of a known pair the alt was the second companion, and its deaths with the pilot were
+  // only on its own loss page; reading two found the pair from either side and changed no other review set (9 requests)
+  var MBX_PAGES = 4, MBX_MIN = 3, MBX_LOSS = 2, HOURS_MIN = 10;
   function companions(c, r, kms) {
     var mine = Array.isArray(kms) ? kms : [];
     if (r.kind !== 'character' || !root.WCMbx) return Promise.resolve({ all: mine, losses: [] });
@@ -327,7 +333,8 @@
   function nameOf(r, id) { return (r && r.names[id]) || '#' + id; }
   function shipName(ships, ty) { return ships.name(ty, S.c.nameLang ? S.c.nameLang() : S.c.lang()) || CUR && CUR.names[ty] || '#' + ty; }
   function icon(ty, size) { return ty ? '<img class="opi-ic" src="https://images.evetech.net/types/' + (+ty) + '/icon?size=32" width="' + size + '" height="' + size + '" alt="" loading="lazy">' : ''; }
-  function sysHtml(id) { var h = S.c.sysLink && S.c.sysLink(id); return h || esc(CUR && CUR.names[id] || '#' + id); }
+  // a system on the map links to it; any other (wormhole space) links to its zKillboard page, by name once ESI gave one
+  function sysHtml(id) { var h = S.c.sysLink && S.c.sysLink(id); return h || (id ? zkA('system', id, CUR && CUR.names[id] || '#' + id) : ''); }
   function bar(x) { return '<span class="opi-bar"><i style="width:' + Math.max(2, Math.round(clamp(x, 0, 1) * 100)) + '%"></i></span>'; }
   function rows(list, label, maxV) {
     var m = maxV || Math.max.apply(null, list.map(function (x) { return x[1]; }).concat([1]));

@@ -64,8 +64,15 @@ test('a pilot report: kills and losses, own ships and roles, companions, fleets 
   deq(r.week, { kills: 12, ships: 3, systems: 4 });
   deq([r.name, r.corp, r.ally], ['Test Pilot', 10, 100]);
   // names to ask ESI for: companions, groups, corporation and alliance, ships data/ships.js lacks
-  const ids = O.wanted(r, (ty) => ty in GROUP);
+  const ids = O.wanted(r, (ty) => ty in GROUP, () => true);
   deq(ids.sort((a, b) => a - b), [2, 3, 10, 30, 100]);
+  // systems the map does not know (wormhole space) are named too, so they read as J-codes, not numbers
+  const off = O.wanted(r, (ty) => ty in GROUP, (id) => id !== 30000142);
+  deq(off.sort((a, b) => a - b), [2, 3, 10, 30, 100, 30000142]);
+  const t = (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : '');
+  r.names[30000142] = 'J123456';
+  const html = O.render(r, { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' });
+  assert.ok(html.includes('href="https://zkillboard.com/system/30000142/"') && html.includes('>J123456</a>') && !html.includes('#30000142'), 'named and linked to zKillboard');
 });
 
 test('a group report counts its members, and outside groups only', () => {
@@ -219,8 +226,8 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   const got = await OI.companions(c, r, list);
   const comp = asked.filter((u) => /\/api\/characterID\/\d+\/$/.test(u)), loss = asked.filter((u) => /\/api\/losses\/characterID\/\d+\/$/.test(u));
   assert.ok(comp.length >= 1 && comp.length <= 4, 'at most 4 companion pages');
-  assert.strictEqual(loss.length, 2, 'the loss pages of the pilot and of the first companion');
-  assert.ok(loss[0].endsWith('/characterID/' + A + '/') && comp[0].replace('/api/', '/api/losses/') === loss[1]);
+  assert.strictEqual(loss.length, Math.min(comp.length, 2) + 1, 'the loss pages of the pilot and of the first two companions');
+  assert.ok(loss[0].endsWith('/characterID/' + A + '/') && loss.slice(1).every((u, i) => comp[i].replace('/api/', '/api/losses/') === u));
   assert.strictEqual(comp.length + loss.length, asked.length);
   assert.strictEqual(got.all.length, list.length * (comp.length + 1));
   assert.strictEqual(got.losses.length, 14, '7 losses each');
