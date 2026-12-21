@@ -8,9 +8,10 @@
            m: mass 0 stable, 1 reduced, 2 critical, e: end-of-life mark time or 0, el: 1 EOL (under 4 h), 2 super EOL (under 1 h),
            t: first seen, sa, sb: signature ids, u: changed}
    Positions snap to a GRID px grid (Alt while dragging moves freely); a drag on the empty board picks systems in a box.
-     signature {i: 'ABC-123', k: kind, n: site name, p: signal %, t: first seen}
-       a wormhole signature goes 48 h after it was first seen, and a link's signatures go with it when it closes;
-       any other first seen 24 h ago or more that no link points at is offered for clearing (it may be gone)
+     signature {i: 'ABC-123', k: kind, n: site name, p: signal %, t: first seen, x: closed at (only once closed)}
+       a wormhole signature is closed 48 h after it was first seen, and a link's signatures when the link closes; closed ones
+       stay in the list, marked, so the player still sees what was there. Any first seen 24 h ago or more that no link
+       points at is offered for clearing (it may be gone); clearing is the player's choice
      d keys: 'n' + systemId, 'l' + lowId-highId; kept 48 h so a shared room does not bring removed parts back
    Shared rooms (app/draw.js): members who share send the whole chain; the newer side wins per system, link and signature list.
    window.WCChain. */
@@ -27,7 +28,7 @@
   var BGS = { '': null, gray: ['#34373b', 'rgba(255,255,255,.10)'], dark: ['#222427', 'rgba(255,255,255,.09)'], black: ['#0a0a0b', 'rgba(255,255,255,.09)'], navy: ['#0f1828', 'rgba(255,255,255,.09)'], light: ['#e4e6e9', 'rgba(0,0,0,.12)'] };
   var Z_BASE = 0.68;   // the scale shown as 100 %: systems at the size people found right; zoom itself stays the real scale
   var EOL_MS = 4 * 3600000, EOL2_MS = 3600000, LIFE_DEF_H = 48;   // no wormhole lives past 48 h; EOL goes within 4 h of being marked, super EOL within 1 h
-  var SIG_OLD_MS = 24 * 3600000, SIG_WH_MS = LIFE_DEF_H * 3600000;   // a signature may be gone after 24 h; a wormhole's has closed after 48 h
+  var SIG_OLD_MS = 24 * 3600000, SIG_WH_MS = LIFE_DEF_H * 3600000;   // a signature may be gone after 24 h; a wormhole's is closed after 48 h
   var TAGS = ['b', 'g', 'y', 'r', 'p'];   // colour marks: blue safe, green friendly, yellow caution, red danger, violet other
   var CAPSULES = { 670: 1, 33328: 1 };
   var JUMP_HULLS = { 547: 1, 485: 1, 1538: 1, 5120: 1, 4594: 1, 659: 1, 30: 1, 898: 1, 902: 1, 883: 1 };
@@ -129,23 +130,44 @@
     });
     return u;
   }
-  // signatures that have closed by now: wormholes first seen 48 h ago or more, and those the closing links pointed at.
-  // {systemId: [ids]}
+  // signatures that close now and when: a wormhole's 48 h after it was first seen, and the ones closing links point at,
+  // when the link closed (its x, else at). Ones already closed are left as they are. {systemId: {id: closed at}}
   function closedSigs(g, closing, at) {
-    var out = {}, by = sigsInUse(closing || []);
+    var out = {}, by = {};
+    (closing || []).forEach(function (l) {
+      var x = l.x || at;
+      if (l.sa) (by[l.a] = by[l.a] || {})[l.sa] = x;
+      if (l.sb) (by[l.b] = by[l.b] || {})[l.sb] = x;
+    });
     Object.keys(g || {}).forEach(function (k) {
-      var ids = (g[k] || []).filter(function (s) { return (s.k === 'wh' && at - s.t >= SIG_WH_MS) || (by[k] && by[k][s.i]); }).map(function (s) { return s.i; });
-      if (ids.length) out[k] = ids;
+      (g[k] || []).forEach(function (s) {
+        if (s.x) return;
+        var x = by[k] && by[k][s.i] ? by[k][s.i] : s.k === 'wh' && at - s.t >= SIG_WH_MS ? s.t + SIG_WH_MS : 0;
+        if (x) (out[k] = out[k] || {})[s.i] = x;
+      });
     });
     return out;
   }
-  // signatures first seen 24 h ago or more that no link points at: they may be gone, so the board offers to clear them.
-  // {systemId: [ids]}; only: one system
+  // marks the signatures closed in place (they stay in the list) and gives the keys whose list changed
+  function markClosed(g, m) {
+    return Object.keys(m).filter(function (k) {
+      var hit = false;
+      if (g[k]) g[k] = g[k].map(function (s) {
+        if (s.x || !m[k][s.i]) return s;
+        hit = true;
+        var o = {}; Object.keys(s).forEach(function (f) { o[f] = s[f]; }); o.x = m[k][s.i];
+        return o;
+      });
+      return hit;
+    });
+  }
+  // signatures first seen 24 h ago or more that no link points at and not known to be closed: they may be gone, so the
+  // board offers to clear them (closed ones are kept as history). {systemId: [ids]}; only: one system
   function oldSigs(g, links, at, only) {
     var out = {}, use = sigsInUse(links || []);
     Object.keys(g || {}).forEach(function (k) {
       if (only != null && String(only) !== k) return;
-      var ids = (g[k] || []).filter(function (s) { return at - s.t >= SIG_OLD_MS && !(use[k] && use[k][s.i]); }).map(function (s) { return s.i; });
+      var ids = (g[k] || []).filter(function (s) { return !s.x && at - s.t >= SIG_OLD_MS && !(use[k] && use[k][s.i]); }).map(function (s) { return s.i; });
       if (ids.length) out[k] = ids;
     });
     return out;
@@ -242,7 +264,11 @@
     if (v.g && typeof v.g === 'object') Object.keys(v.g).forEach(function (k) {
       if (!have[k] || !Array.isArray(v.g[k])) return;
       g[k] = v.g[k].filter(function (s) { return s && /^[A-Z]{3}-\d{3}$/.test(s.i); }).slice(0, MAX_SIGS)
-        .map(function (s) { return { i: s.i, k: KINDS.indexOf(s.k) >= 0 ? s.k : '', n: String(s.n || '').slice(0, 60), p: isFinite(s.p) ? +s.p : null, t: +s.t || now() }; });
+        .map(function (s) {
+          var o = { i: s.i, k: KINDS.indexOf(s.k) >= 0 ? s.k : '', n: String(s.n || '').slice(0, 60), p: isFinite(s.p) ? +s.p : null, t: +s.t || now() };
+          if (+s.x > 0) o.x = +s.x;
+          return o;
+        });
     });
     var gt = {}, d = {}, old = now() - TOMB_MS;
     if (v.gt && typeof v.gt === 'object') Object.keys(v.gt).forEach(function (k) { if (g[k] && +v.gt[k] > 0) gt[k] = +v.gt[k]; });
@@ -638,11 +664,11 @@
   function lifeOf(l) { var tp = whTypes[l.w]; return tp && tp.life ? tp.life : 0; }
   // counted from when the link or one of its signatures was first seen, whichever was earlier
   function closeTime(l) { return closesAt({ t: foundAt(l, ch.g), e: l.e, el: l.el }, lifeOf(l)); }
-  // links past their time close, and closed signatures go (48 h wormholes and the closing links' own)
+  // links past their time close; their signatures, and wormhole signatures after 48 h, are marked closed and kept
   function expire() {
     var t = now(), gone = [];
     ch.l.forEach(function (l) { if (t >= closeTime(l)) gone.push(l); });
-    var sigs = pruneSigs(gone, t);
+    var sigs = closeSigs(gone.map(function (l) { return { a: l.a, b: l.b, sa: l.sa, sb: l.sb, x: Math.min(t, closeTime(l)) }; }), t);
     if (!gone.length) return sigs;
     var ends = {};
     gone.forEach(function (l) { ends[l.a] = 1; ends[l.b] = 1; });
@@ -655,8 +681,8 @@
   }
   // every device closes signatures by the same rule, so this is not a change to send on: the list keeps its time
   // and a member's newer paste still wins in a shared room
-  function pruneSigs(gone, t) {
-    var keys = dropSigs(ch.g, closedSigs(ch.g, gone, t));
+  function closeSigs(gone, t) {
+    var keys = markClosed(ch.g, closedSigs(ch.g, gone, t));
     if (last) keys.forEach(function (k) { last.g[k] = JSON.stringify(ch.g[k]); });
     return keys.length > 0;
   }
@@ -986,12 +1012,14 @@
     var t = api.t, list = ch.g[id] || [], at = now();
     if (!list.length) return '<p class="note">' + esc(t('ch.sigNone')) + '</p>';
     var to = {}, old = oldSigs(ch.g, ch.l, at, id)[id] || [];
+    var when = function (ms) { return new Date(ms).toLocaleString(api.lang(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
     linksOf(id).forEach(function (l) { var s = l.a === id ? l.sa : l.sb; if (s) to[s] = other(l, id); });
     return '<table class="ch-sigs"><thead><tr><th>ID</th><th>' + esc(t('ch.sigKind')) + '</th><th>' + esc(t('ch.sigName')) + '</th><th>%</th><th></th></tr></thead><tbody>' +
       list.map(function (s) {
         var dest = to[s.i] ? ' → ' + label(to[s.i]) : '', isOld = old.indexOf(s.i) >= 0;
-        var seen = t('ch.seen', new Date(s.t).toLocaleString(api.lang(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), fmtAge(at - s.t));
-        return '<tr class="k-' + esc(s.k || 'none') + (isOld ? ' old' : '') + '" title="' + esc(seen) + '"><td class="num">' + esc(s.i) + '</td><td>' + esc(kindName(s.k)) + '</td><td>' + esc((s.n || '') + dest) +
+        var seen = t('ch.seen', when(s.t), fmtAge(at - s.t)) + (s.x ? '\n' + t('ch.sigClosedAt', when(s.x)) : '');
+        return '<tr class="k-' + esc(s.k || 'none') + (isOld ? ' old' : '') + (s.x ? ' closed' : '') + '" title="' + esc(seen) + '"><td class="num">' + esc(s.i) + '</td><td>' + esc(kindName(s.k)) + '</td><td>' + esc((s.n || '') + dest) +
+          (s.x ? ' <span class="ch-sig-closed">' + esc(t('ch.sigClosed')) + '</span>' : '') +
           (isOld ? ' <span class="ch-sig-age">' + esc(t('ch.sigAge', Math.floor((at - s.t) / 3600000))) + '</span>' : '') + '</td><td class="num">' + (s.p != null ? esc(String(Math.round(s.p))) : '') + '</td><td><button type="button" class="ch-x" data-delsig="' + esc(s.i) + '" aria-label="' + esc(t('ch.del')) + '">×</button></td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -1117,7 +1145,7 @@
   function linkPanel(l) {
     var t = api.t, tp = whTypes[l.w], age = now() - l.t, ps = passesHtml(l, tp);
     var sigOpt = function (sys, cur) {
-      var list = (ch.g[sys] || []).filter(function (s) { return s.k === 'wh' || !s.k; });
+      var list = (ch.g[sys] || []).filter(function (s) { return (s.k === 'wh' || !s.k) && !s.x; });
       return opt('', '-', cur) + list.map(function (s) { return opt(s.i, s.i + (s.n ? ' · ' + s.n : ''), cur); }).join('') + (cur && !list.some(function (s) { return s.i === cur; }) ? opt(cur, cur, cur) : '');
     };
     var facts = [];
@@ -2109,7 +2137,7 @@
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
     mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     closesAt: closesAt, EOL_MS: EOL_MS, EOL2_MS: EOL2_MS,
-    foundAt: foundAt, closedSigs: closedSigs, oldSigs: oldSigs, dropSigs: dropSigs, countIds: countIds, SIG_OLD_MS: SIG_OLD_MS, SIG_WH_MS: SIG_WH_MS,
+    foundAt: foundAt, closedSigs: closedSigs, markClosed: markClosed, oldSigs: oldSigs, dropSigs: dropSigs, countIds: countIds, SIG_OLD_MS: SIG_OLD_MS, SIG_WH_MS: SIG_WH_MS,
     zoomPct: zoomPct, zoomStep: zoomStep, Z_STEPS: Z_STEPS, BGS: BGS, Z_BASE: Z_BASE, Z_MIN: Z_MIN, Z_MAX: Z_MAX,
     NODE_W: NODE_W, NODE_H: NODE_H, LOD1: LOD1, LOD2: LOD2, ROOM_X: ROOM_X, ROOM_Y: ROOM_Y
   };

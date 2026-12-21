@@ -2802,6 +2802,9 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .ch-sigs tr.old td { opacity: .55; }
 .ch-sig-age { color: var(--amber); font-size: .92em; white-space: nowrap; }
 .ch-sig-old { color: var(--amber); }
+.ch-sigs tr.closed td { opacity: .5; }
+.ch-sigs tr.closed td:first-child { text-decoration: line-through; }
+.ch-sig-closed { color: var(--bad-text); font-size: .92em; font-weight: 600; white-space: nowrap; }
 .ch-oldsig button { border-color: color-mix(in srgb, var(--amber) 55%, var(--line)); }
 .ch-x { border: 0; background: transparent; color: var(--dim); padding: 0 4px; font-size: calc(14px * var(--fz)); }
 .ch-x:hover { color: var(--bad); }
