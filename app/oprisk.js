@@ -117,9 +117,13 @@
     return 1 / (1 + Math.exp(-z));
   }
 
-  // levels of the estimate. Below 50%: 1 (loses more small fights than it wins), 50-70%: 2, 70-85%: 3, 85% and up: 4.
-  // On held-out pilots each level came true as predicted: 37/62/78/91% predicted, 37/62/78/91% happened.
-  var LEVELS = [0.5, 0.7, 0.85];
+  // risk levels 1-10 from the chance to win (owner: as fine as the data allows). Most pilots who fight win most small
+  // fights (median 73%), so the steps are finer at the top. On held-out pilots (research analysis/risk/grain.js) the
+  // levels came true as predicted: 22/36/45/56/65/75/82/87/93/96% predicted, 22/34/49/60/59/78/81/84/94/98% happened.
+  // Levels 4 and 5 (50-70%) could not be told apart in that sample; the forward test checks them again.
+  var LEVELS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95];
+  // five words for the ten levels: 1-2 low, 3-4 moderate, 5-6 high, 7-8 very high, 9-10 extreme
+  function band(level) { return Math.ceil(level / 2); }
   // reliability: [at least n killmails, at most idle days]. A pilot idle for more than 30 days was off by twice as much,
   // so idle alone drops it to low. ERR: average distance between the estimate and what happened, by label (pilots
   // with 10 or more small fights afterwards; part of it is the luck of a few weeks).
@@ -134,15 +138,15 @@
   function assess(id, kms, losses, st, now, opts) {
     var m = (opts && opts.model) || MODEL, f = signs(id, kms, losses, st, now, opts);
     if (!m || !f.n) return null;
-    var p = predict(f, m), level = 1;
+    var p = Math.round(predict(f, m) * 100) / 100, level = 1;   // the level follows the percent shown
     for (var i = 0; i < LEVELS.length; i++) if (p >= LEVELS[i]) level = i + 2;
     var why = m.names.map(function (k, j) { return [k, m.b[j + 1] * (FEATS[k](f) - m.mu[j]) / m.sd[j]]; })
       .filter(function (x) { return Math.abs(x[1]) >= 0.15; })
       .sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }).slice(0, 3)
       .map(function (x) { return { k: x[0], up: x[1] > 0 }; });
     var rel = reliability(f);
-    return { p: Math.round(p * 100) / 100, level: level, rel: rel, err: ERR[rel], n: f.n, idle: f.idle, sk: f.sk, sl: f.sl, k: f.k, l: f.l, why: why, estimate: true };
+    return { p: p, level: level, band: band(level), rel: rel, err: ERR[rel], n: f.n, idle: f.idle, sk: f.sk, sl: f.sl, k: f.k, l: f.l, why: why, estimate: true };
   }
 
-  return { signs: signs, FEATS: FEATS, predict: predict, assess: assess, reliability: reliability, MODEL: MODEL, LEVELS: LEVELS, RELY: RELY, ERR: ERR, SMALL: SMALL, HUNT: HUNT, PVE: PVE };
+  return { signs: signs, FEATS: FEATS, predict: predict, assess: assess, reliability: reliability, band: band, MODEL: MODEL, LEVELS: LEVELS, RELY: RELY, ERR: ERR, SMALL: SMALL, HUNT: HUNT, PVE: PVE };
 });

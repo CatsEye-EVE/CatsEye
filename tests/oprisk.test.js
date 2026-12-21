@@ -86,24 +86,29 @@ function pilot(w, l, ago, kd, kl) {
 test('assess with the shipped model: levels follow the small-fight record, reliability follows data and idle days', () => {
   assert.ok(R.MODEL && R.MODEL.names.every((k) => typeof R.FEATS[k] === 'function'), 'model inputs exist');
   assert.strictEqual(R.MODEL.b.length, R.MODEL.names.length + 1);
+  const few = pilot(4, 1, 1, 10, 2);
+  assert.deepStrictEqual(Array.from(R.LEVELS), [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95], 'ten levels, finer at the top');
   const ace = pilot(140, 10, 1, 3000, 300), A = R.assess(ME, ace.kms, [], ace.st, NOW, { group });
-  assert.strictEqual(A.level, 4);
   assert.ok(A.p >= 0.85 && A.p < 1);
+  assert.ok(A.level >= 8, 'a pilot who wins 14 of 15 small fights is near the top');
+  assert.strictEqual(A.band, Math.ceil(A.level / 2));
   assert.strictEqual(A.rel, 'high');
   assert.strictEqual(A.err, R.ERR.high);
   assert.deepStrictEqual([A.n, A.sk, A.sl], [150, 140, 10]);
   assert.ok(A.estimate);
   assert.ok(A.why.length && A.why[0].k === 'sgShare' && A.why[0].up, 'the small-fight record moved it most');
   const prey = pilot(3, 27, 2, 40, 400), B = R.assess(ME, prey.kms, [], prey.st, NOW, { group });
-  assert.strictEqual(B.level, 1);
+  assert.ok(B.level <= 2 && B.band === 1, 'a pilot who loses most small fights is at the bottom');
   assert.strictEqual(B.rel, 'med', '30 killmails');
   assert.ok(B.why.every((x) => !x.up));
   const mid = pilot(12, 8, 3, 500, 400), M = R.assess(ME, mid.kms, [], mid.st, NOW, { group });
-  assert.ok(M.level === 2 || M.level === 3, 'a middling record lands in the middle');
-  assert.ok(B.p < M.p && M.p < A.p);
+  assert.ok(M.level >= 4 && M.level <= 7, 'a middling record lands in the middle');
+  assert.ok(B.p < M.p && M.p < A.p && B.level < M.level && M.level < A.level);
+  // the level follows the percent shown: every cut point maps to the level above it
+  const lv = (p) => { const m = { names: ['kShare'], mu: [0], sd: [1], b: [Math.log(p / (1 - p)), 0] }; return R.assess(ME, few.kms, [], few.st, NOW, { group, model: m }); };
+  R.LEVELS.forEach((c, i) => { assert.strictEqual(lv(c).level, i + 2, c + ' starts level ' + (i + 2)); assert.strictEqual(lv(c - 0.006).level, i + 1, 'one percent below stays under'); });
   const away = pilot(140, 10, 45, 3000, 300);
   assert.strictEqual(R.assess(ME, away.kms, [], away.st, NOW, { group }).rel, 'low', 'idle over 30 days');
-  const few = pilot(4, 1, 1, 10, 2);
   assert.strictEqual(R.assess(ME, few.kms, [], few.st, NOW, { group }).rel, 'low', 'under 10 killmails');
   assert.strictEqual(R.assess(ME, [], [], {}, NOW, { group }), null, 'no killmails, no estimate');
 });

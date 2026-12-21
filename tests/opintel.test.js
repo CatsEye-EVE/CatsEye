@@ -161,15 +161,15 @@ test('every analysis text is in all seven languages with the same placeholders',
   const src = read('app/i18n.js'), js = read('app/opintel.js') + read('app/map.js');
   const rows = {};
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) rows[m[1]] = m[2];
-  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.'];
+  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
-  const dyn = { 'opi.s.': ['skill', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'fleet', 'recent', 'known'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
+  const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'fleet', 'recent', 'known'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
     'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
     'opi.f.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.v.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.kind.': ['character', 'corporation', 'alliance'],
     'opi.st.': ['solo', 'small', 'mid', 'blob', 'cap', 'gank', 'wh', 'fw', 'aby', 'awox'], 'opi.sp.': ['highsec', 'lowsec', 'nullsec', 'w-space', 'pochven', 'abyssal'],
     'opi.r.': ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'other'],
-    'opi.rw.': ['sgShare', 'allKD'], 'opi.rel.': ['high', 'med', 'low'], 'opi.risk': ['1', '2', '3', '4'] };
+    'opi.rw.': ['sgShare', 'allKD'], 'opi.rel.': ['high', 'med', 'low'], 'opi.rb': ['1', '2', '3', '4', '5'] };
   Object.keys(dyn).forEach((p) => dyn[p].forEach((k) => assert.ok(rows[p + k], p + k)));
   for (const [k, row] of Object.entries(rows)) {
     const cells = [...row.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
@@ -275,11 +275,18 @@ test('risk: the estimate from app/oprisk.js on the skill card, with its reliabil
   const t = (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : '');
   const cx = { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
   const html = OI.render(r, cx);
-  assert.ok(html.includes('opi-risk opi-rk' + r.risk.level));
-  assert.ok(html.includes('opi.risk(opi.risk' + r.risk.level + ')') && html.includes('opi.rel(opi.rel.med)'));
+  assert.ok(r.risk.level >= 1 && r.risk.level <= 10 && r.risk.band === Math.ceil(r.risk.level / 2));
+  assert.ok(html.includes('opi-risk opi-rb' + r.risk.band) && html.includes('opi-s-risk') && !html.includes('opi-s-skill'), 'the risk card replaces the skill card');
+  assert.ok(html.includes('opi.risk(' + r.risk.level + ',opi.rb' + r.risk.band + ')') && html.includes('opi.rel(opi.rel.med)'));
+  assert.strictEqual((html.match(/<i class="on"><\/i>/g) || []).length, r.risk.level, 'one lit step per level');
+  const head = html.slice(0, html.indexOf('</header>'));
+  assert.ok(head.includes('opi-grade opi-rb' + r.risk.band) && head.includes('<b>' + r.risk.level + '<small>/10</small></b>') && !head.includes('opi.tier'), 'the header shows the risk level, not the old grade');
+  assert.ok(html.includes('opi.evid') && html.includes('opi-ev opi-ev2') && !/<span class="num">\d+\/\d+<\/span>/.test(html), 'the record stays, without the old points');
   assert.ok(html.includes('opi.riskP(' + Math.round(r.risk.p * 100) + '%,' + (100 - Math.round(r.risk.p * 100)) + '%)'), 'chance to win and to lose');
   assert.ok(html.includes('opi.riskRec(12,2)') && html.includes('opi.riskNote(' + Math.round(r.risk.err * 100) + ')'));
-  assert.ok(html.indexOf('opi-risk') < html.indexOf('opi-ev'), 'above the old score evidence');
+  assert.ok(html.indexOf('opi-risk') < html.indexOf('opi-ev'), 'above the record');
+  const noRisk = OI.analyze('character', ME, STATS, list, NOW, ships, 0), plain = OI.render(noRisk, cx);
+  assert.ok(plain.includes('opi-s-skill') && plain.includes('opi.tier') && !plain.includes('opi-s-risk'), 'without an estimate the old grade stays');
   assert.ok(!html.includes('opi.hoursFew'), '14 killmails read');
   const few = OI.analyze('character', ME, STATS, list.slice(0, 5), NOW, ships, 0);
   assert.ok(OI.render(few, cx).includes('opi.hoursFew(5)'), 'peak hours from under 10 killmails carry a caution');

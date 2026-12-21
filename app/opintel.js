@@ -355,37 +355,48 @@
     if (co) sub.push('<span class="opi-coal" style="--coal:' + esc(co.color || 'var(--muted)') + '">' + esc(T('opi.coal', co.name)) + '</span>');
     var born = Date.parse(r.born);
     if (!isNaN(born)) sub.push(esc(T(r.kind === 'character' ? 'opi.born' : 'opi.founded', new Date(born).getUTCFullYear())));
-    var s = r.skill;
     return '<header class="opi-top"><img class="opi-face" src="https://images.evetech.net/' + img + '" width="56" height="56" alt="">' +
       '<div class="opi-who"><div class="opi-name">' + zkA(r.kind, r.id, r.name) + (r.ticker ? ' <span class="note">' + esc((r.kind === 'alliance' ? '<' : '[') + r.ticker + (r.kind === 'alliance' ? '>' : ']')) + '</span>' : '') + '</div>' +
       '<div class="opi-sub">' + sub.join(' · ') + '</div>' +
       '<div class="opi-sub">' + esc(T('opi.total', fmtN(r.totals.kd), fmtN(r.totals.kl), isk(r.totals.iskD), isk(r.totals.iskL))) + '</div>' +
       (r.to ? '<div class="opi-sub">' + esc(T('opi.last', ago(r.to))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + '</div>' +
-      '<div class="opi-grade opi-t' + s.tier + '"><b>' + esc(T('opi.tier' + s.tier)) + '</b>' + (s.tier ? '<span>' + esc(T('opi.score', s.score)) + '</span>' : '') + '</div></header>';
+      gradeHtml(r) + '</header>';
+  }
+  // the header box: the risk level out of 10 for a pilot (owner: it replaces the old skill grade), else the old grade
+  function gradeHtml(r) {
+    var k = r.risk, s = r.skill;
+    if (k) return '<div class="opi-grade opi-rb' + k.band + '" title="' + esc(T('opi.riskHelp')) + '"><b>' + k.level + '<small>/10</small></b><span>' + esc(T('opi.riskHead', T('opi.rb' + k.band))) + '</span></div>';
+    return '<div class="opi-grade opi-t' + s.tier + '"><b>' + esc(T('opi.tier' + s.tier)) + '</b>' + (s.tier ? '<span>' + esc(T('opi.score', s.score)) + '</span>' : '') + '</div>';
   }
   // the risk estimate: level, the chance to win and to lose a small fight (a killmail on the killing side counts as a
   // win, as the victim as a loss), how reliable it is and how far off it was in testing
   function riskHtml(r) {
     var k = r.risk;
     if (!k) return '';
-    var why = k.why.map(function (x) { return T('opi.rw.' + x.k) + (x.up ? ' ↑' : ' ↓'); });
-    return '<div class="opi-risk opi-rk' + k.level + '"><div class="opi-risk-h"><b>' + esc(T('opi.risk', T('opi.risk' + k.level))) + '</b>' +
+    var why = k.why.map(function (x) { return T('opi.rw.' + x.k) + (x.up ? ' ↑' : ' ↓'); }), title = T('opi.risk', k.level, T('opi.rb' + k.band)), cells = '';
+    for (var i = 1; i <= 10; i++) cells += '<i class="' + (i <= k.level ? 'on' : '') + '"></i>';
+    return '<div class="opi-risk opi-rb' + k.band + '"><div class="opi-risk-h"><b>' + esc(title) + '</b>' +
       '<span class="opi-rel opi-rel-' + k.rel + '">' + esc(T('opi.rel', T('opi.rel.' + k.rel))) + '</span></div>' +
+      '<div class="opi-steps" role="img" aria-label="' + esc(title) + '">' + cells + '</div>' +
       '<p>' + esc(T('opi.riskP', pct(k.p), pct(1 - k.p))) + '</p>' +
       '<p class="note">' + esc(T('opi.riskRec', fmtN(k.sk), fmtN(k.sl)) + (why.length ? ' · ' + T('opi.riskWhy', why.join(', ')) : '')) + '</p>' +
-      '<p class="note">' + esc(T('opi.relWhy', fmtN(k.n), r.to ? ago(r.to) : '—') + ' · ' + T('opi.riskNote', Math.round(k.err * 100))) + '</p></div>';
+      '<p class="note">' + esc(T('opi.relWhy', fmtN(k.n), r.to ? ago(r.to) : '—') + ' · ' + T('opi.riskNote', Math.round(k.err * 100))) + '</p>' +
+      '<p class="note">' + esc(T('opi.riskHelp')) + '</p></div>';
   }
+  // a pilot with a risk estimate gets the risk card, with the all-time record below it (no points: the old grade is
+  // gone); without one (groups, or the module missing) the old skill grade as before
   function skillHtml(r) {
-    var s = r.skill;
-    var h = riskHtml(r) + (s.tier ? '<div class="opi-meter" role="img" aria-label="' + esc(T('opi.score', s.score)) + '"><i style="left:' + s.score + '%"></i></div>' : '<p class="note">' + esc(T('opi.lowData', fmtN(s.n))) + '</p>');
-    h += '<ul class="opi-ev">' + s.f.map(function (x) {
-      return '<li><span>' + esc(T('opi.f.' + x.k)) + '</span><b>' + esc(T.apply(null, ['opi.v.' + x.k].concat(x.v.map(function (v) { return typeof v === 'number' ? fmtN(v) : v; })))) + '</b><span class="num">' + x.p + '/' + x.m + '</span></li>';
+    var s = r.skill, k = r.risk;
+    var h = k ? riskHtml(r) + '<div class="fac-sub">' + esc(T('opi.evid')) + '</div>' :
+      s.tier ? '<div class="opi-meter" role="img" aria-label="' + esc(T('opi.score', s.score)) + '"><i style="left:' + s.score + '%"></i></div>' : '<p class="note">' + esc(T('opi.lowData', fmtN(s.n))) + '</p>';
+    h += '<ul class="opi-ev' + (k ? ' opi-ev2' : '') + '">' + s.f.map(function (x) {
+      return '<li><span>' + esc(T('opi.f.' + x.k)) + '</span><b>' + esc(T.apply(null, ['opi.v.' + x.k].concat(x.v.map(function (v) { return typeof v === 'number' ? fmtN(v) : v; })))) + '</b>' + (k ? '' : '<span class="num">' + x.p + '/' + x.m + '</span>') + '</li>';
     }).join('') + '</ul>';
     var more = [];
     if (s.danger != null) more.push(T('opi.danger', s.danger));
     if (s.gang) more.push(T('opi.avgGang', s.gang));
     if (more.length) h += '<p class="note">' + esc(more.join(' · ')) + '</p>';
-    return sec('skill', h + '<p class="note">' + esc(T('opi.gradeNote')) + '</p>');
+    return sec(k ? 'risk' : 'skill', h + '<p class="note">' + esc(T('opi.gradeNote')) + '</p>');
   }
   function hoursHtml(r) {
     var H = r.hours;

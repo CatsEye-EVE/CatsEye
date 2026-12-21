@@ -976,3 +976,10 @@ Owner: Enso Mighty.
   - Rules carried with it: one analysis per logged-in user per day, reset at downtime 11:00 EVE time; multibox shown at high confidence only; every estimate labelled with its evidence; no character names or id lists in this repository.
   - Open for that integration: whether the old skill grade gives way to the risk level.
 - A second copy (one patch against fba1c05 plus the module files and a checklist) is kept in the private research repository.
+
+### 2026-12-21 — Claude — Risk in ten levels replaces the skill grade in the analysis (branch claude/amazing-carson-lyuoks only)
+- Owner: it was unclear whose chance the line meant; the risk level should replace the old grade and be as fine as possible.
+- Wording: the subject is always the analysed pilot ("this pilot wins a fight of 9 or fewer: 81% · loses: 19%", "this pilot's recent fights: 56 won · 14 lost"), with a line saying what the level means (higher = more dangerous to engage).
+- Levels: 1-10 from the chance to win, cut at 30/40/50/60/70/80/85/90/95% (finer at the top, where most fighting pilots are; median 73%). On held-out pilots (research `analysis/risk/grain.js`) 22/36/45/56/65/75/82/87/93/96% were predicted and 22/34/49/60/59/78/81/84/94/98% happened; levels 4 and 5 could not be told apart in that sample. Five words for the ten levels (low, moderate, high, very high, extreme). The level follows the shown percent.
+- Drawing: for a pilot with an estimate the header box shows "7/10 · risk very high" instead of the old grade, and the "Skill estimate" card becomes "Risk" (ten steps, chances, record, reliability, tested error) with the all-time zKillboard record below it, without the old points. Corporations, alliances and a missing module keep the old grade.
+- Tests 590/590; Chromium ko/en: 0 page errors.
