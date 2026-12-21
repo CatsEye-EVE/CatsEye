@@ -122,8 +122,11 @@ test('replacement owner observes Retry-After across a crash before a snapshot is
   await f.tick(60);
   const until=a.api.status().until;
   assert.ok(until>=start+40000);
-  delete f.data.kf;
-  a.events.pagehide();
+  assert.equal(f.data.kf,undefined);
+  assert.equal(b.api.status().until,until);
+  // Simulate losing the active tab without a final storage write.
+  f.data.kfLease.until=start;
+  b.events.storage({key:'wcmap:kfLease'});
   await f.tick(100);
   b.api.poke();
   assert.equal(b.api.status().until,until);
@@ -170,4 +173,22 @@ test('disabled Web Locks fall back to the storage lease and a queued claim respe
   t.api.stop();acquire();
   await f.tick(5000);
   assert.equal(f.requests.length,0);
+});
+test('a blocked store cannot erase a pending first-request cooldown on restart',async()=>{
+  const f=fixture(()=>reply(429,null,'40')),a=f.open({blocked:true});
+  await f.tick(100);
+  const until=a.api.status().until;
+  a.api.stop();a.api.start();
+  await f.tick(1000);
+  a.events.pagehide();a.events.pageshow();
+  await f.tick(1000);
+  assert.equal(f.requests.length,1);
+  assert.equal(a.api.status().until,until);
+});
+test('a new follower learns the active cooldown before the large snapshot is saved', async()=>{
+  const f=fixture(()=>reply(503,null,'20')),a=f.open();
+  await f.tick(100);
+  const b=f.open();
+  assert.equal(b.api.status().until,a.api.status().until);
+  assert.equal(b.api.status().err,'busy');
 });

@@ -378,7 +378,7 @@
     o.set('kfLease', leaseValue(t + LEASE_MS));
     fwd = 0; fwdAt = st.until; gaps = [];
     clearTimeout(bootTimer); bootTimer = setTimeout(boot, Math.min(ms + 50, 2147483647));
-    store(); flush();
+    store();   // the lease already carries the wait; keep the large snapshot batched
     if (o.onChange) o.onChange();
   }
   function fail() {
@@ -480,14 +480,24 @@
     });
   }
 
+  function inheritWait(l) {
+    if (!l) return;
+    if (l.retry > st.until && l.retry > now()) { st.until = l.retry; st.err = l.err; }
+    if (l.headRetry > (st.headRetry || 0)) st.headRetry = l.headRetry;
+  }
+  function restore(l) {
+    var previous = st, cached = fromStore();
+    if (!previous || cached.at >= previous.at) st = cached;
+    // A first request may have failed before any response was saved. Even
+    // without storage, stopping or restoring this page must retain the wait.
+    if (previous) inheritWait({ retry: previous.until, err: previous.err, headRetry: previous.headRetry });
+    inheritWait(l);
+  }
   function claim() {
     if (!on || suspended || paused() || leader) return;
     var l = o.get('kfLease'), t = now();
     if (l && l.id !== me && l.until > t) return;
-    var cached = fromStore();
-    if (cached.at >= st.at) st = cached;
-    if (l && l.retry > st.until) { st.until = l.retry; st.err = l.err; }
-    if (l && l.headRetry > (st.headRetry || 0)) st.headRetry = l.headRetry;
+    restore(l);
     o.set('kfLease', leaseValue(t + LEASE_MS));
     var check = o.get('kfLease');
     if (check && check.id !== me) return;
@@ -501,7 +511,7 @@
     var l = o.get('kfLease'), t = now();
     if (l && l.id !== me) {
       release();
-      if (l.until > t) return;
+      if (l.until > t) { inheritWait(l); return; }
     }
     if (leader) { o.set('kfLease', leaseValue(t + LEASE_MS)); return; }
     if (claiming) return;
@@ -522,11 +532,15 @@
     if (e.key === 'wcmap:kfLease') {
       var l = o.get('kfLease');
       if (leader && l && l.id !== me) release();
+      if (!leader && l && l.retry > now() && l.retry > st.until) {
+        inheritWait(l);
+        if (o.onChange) o.onChange();
+      }
       if (!leader && (!l || l.until <= now())) leaseTick();
       return;
     }
     if (leader || e.key !== 'wcmap:kf') return;
-    st = fromStore();
+    restore(o.get('kfLease'));
     if (o.onChange) o.onChange();
   }
   function onPageHide() {
@@ -537,7 +551,7 @@
     if (!suspended) return;
     suspended = false;
     if (!on) return;
-    st = fromStore();
+    restore(o.get('kfLease'));
     leaseTick();
     if (!leader && o.onChange) o.onChange();
   }
@@ -559,6 +573,7 @@
   function init(opt) {
     o = opt;
     st = fromStore();
+    inheritWait(o.get('kfLease'));
     if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('storage', onStorage);
       window.addEventListener('pagehide', onPageHide);
