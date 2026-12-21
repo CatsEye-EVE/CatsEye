@@ -14,6 +14,7 @@
 - Les nouveaux pilotes ne demandent plus les autorisations supplémentaires des autres. Déconnectez tous les pilotes sur cet appareil ou effacez le webhook Discord.
 - Connectez-vous avec votre identité seule ou choisissez la position et le statut en ligne, le vaisseau, les compétences, la fatigue et les étapes. Rapports et ordres se valident séparément. Les échecs de lecture des ordres ne déclenchent plus de boucle.
 - Chaîne : une signature de trou de ver est marquée « Fermée » 48 heures après avoir été vue la première fois, et celles d’une connexion quand elle se ferme ; elles restent dans la liste. Les signatures de plus de 24 heures sont pâlies et s’effacent d’un coup.
+- Gérez la confidentialité et le compteur dans les paramètres. Confirmez le partage de la chaîne et des positions à chaque entrée dans un salon.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -102,7 +103,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
-| Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés | Seulement avec Partager au salon actif dans un salon partagé |
+| Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés · noms, identifiants, positions et vaisseaux des pilotes en ligne | Seulement avec Partager au salon actif dans un salon partagé |
 | Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux et de logos d’alliance et de corporation | Quand Intel D-scan ou Intel du local affiche des résultats |
 | GitHub (raw.githubusercontent.com), ou ce site en cas d’échec | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 15 minutes |
 | Ce site (GitHub Pages) | Une requête pour le fichier des notes de mise à jour | À la première ouverture des notes de mise à jour |

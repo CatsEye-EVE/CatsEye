@@ -687,6 +687,7 @@
     setTimeout(function () { if (mq) mq.close(); }, 400);
     room = null;
     st.mine = [];
+    if (quiet) emitRoom();   // reset sharing before a direct switch to a new room
     if (!quiet) { renderRoom(); renderBar(); api.redraw(); }
   }
 
@@ -1434,6 +1435,7 @@
     clear: askClear, count: function () { return shapes().length; },
     roomLive: function () { return !!room && room.st === 'live' && (!room.lk || !!room.lk.key); },
     inRoom: function () { return !!room; },
+    roomRelay: function () { return host(brokers()[0]); },
     roomSend: function (c) { send({ k: 'ch', c: c }); },
     onRoomMsg: function (f) { msgSubs.push(f); }, onRoom: function (f) { roomSubs.push(f); },
     _state: function () { return { shapes: shapes().length, tool: st.tool, room: room ? { st: room.st, peers: Object.keys(room.peers).length, code: room.code, cursors: Object.keys(room.peers).filter(function (u) { return !!room.peers[u].cur; }).length } : null }; },

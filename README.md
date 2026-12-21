@@ -15,6 +15,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - New pilots no longer inherit requests for extra permissions from other pilots. Sign out all pilots on this device or clear a saved Discord webhook.
 - Sign in with identity only or choose location and online status, ship, skills, jump fatigue and waypoint access. Killmails and orders require separate consent. Failed order reads no longer retry in a loop.
 - Chain: a wormhole signature is marked Closed 48 hours after it was first seen, and a link’s signatures when the link closes; they stay in the list. Signatures older than 24 hours are dimmed and can be cleared at once.
+- Manage privacy and the online counter in Settings. Sharing your wormhole chain and pilot locations now requires confirmation each time you join a room.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -103,7 +104,7 @@ Character records stay on your device. By default the online counter sends a tem
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
-| Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave | Only while Share in room is on in a shared room |
+| Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave · online pilots’ names, IDs, locations and ships | Only while Share in room is on in a shared room |
 | CCP image server (images.evetech.net) | Requests for ship pictures and alliance and corporation logos | When D-scan intel or Local intel shows results |
 | GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
 | This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |

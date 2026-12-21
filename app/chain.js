@@ -689,28 +689,34 @@
 
   // ---------- automatic record from the characters' locations ----------
   function sso() { return api.sso(); }
+  var pollRound = 0;
   function poll() {
+    var round = ++pollRound;
     clearTimeout(pollTimer);
     var A = sso();
     if (!A || !autoOn) { chars = {}; renderBar(); return; }
     var list = A.chars().filter(function (c) { return !c.bad && A.enabled('loc', c.id); });
     if (!list.length) { chars = {}; renderBar(); return; }
     Object.keys(chars).forEach(function (id) { if (!list.some(function (c) { return String(c.id) === id; })) delete chars[id]; });
-    Promise.all(list.map(function (c) { return pollChar(A, c); })).then(function () {
+    list.forEach(function (c) { if (chars[c.id] && !A.enabled('ship', c.id)) chars[c.id].ship = 0; });
+    Promise.all(list.map(function (c) { return pollChar(A, c, round); })).then(function () {
+      if (round !== pollRound) return;
       if (expire()) store();
       shareWhere();
       renderBar(); if (shown) render();
-    }, function () {}).then(function () { pollTimer = setTimeout(poll, POLL_MS); });
+    }, function () {}).then(function () { if (round === pollRound) pollTimer = setTimeout(poll, POLL_MS); });
   }
-  function pollChar(A, c) {
+  function pollChar(A, c, round) {
     var base = '/characters/' + c.id + '/', o = { char: c.id };
     return A.esi(base + 'online/', o).then(function (r) {
+      if (round !== pollRound || !A.enabled('loc', c.id)) return;
       var st = chars[c.id] || (chars[c.id] = { id: c.id, name: c.name, sys: 0, ship: 0, at: 0, online: false });
       st.name = c.name;
       st.online = !!(r.body && r.body.online);
       if (!st.online) { st.sys = 0; return; }
       return Promise.all([A.esi(base + 'location/', o), A.enabled('ship', c.id) ? A.esi(base + 'ship/', o) : { body: {} }]).then(function (x) {
-        var loc = x[0].body || {}, sh = x[1].body || {};
+        if (round !== pollRound || !A.enabled('loc', c.id)) return;
+        var loc = x[0].body || {}, sh = A.enabled('ship', c.id) && x[1].body || {};
         var cur = { sys: loc.solar_system_id || 0, ship: sh.ship_type_id || 0, docked: !!(loc.station_id || loc.structure_id), at: now() };
         var prev = st.sys ? { sys: st.sys, ship: st.ship, at: st.at } : null;
         moved(prev, cur, c.name);
@@ -1984,7 +1990,6 @@
     return true;
   }
   function onRoomChain(c, who, u) {
-    autoShare();
     var w = cleanWhere(c && c.w), at = now();
     if (w && share.on) {
       others[u] = { who: String(who || '?'), at: at, w: w };
@@ -2001,14 +2006,11 @@
     if (!(r && takeIn(r, who)) && w && built && shown && !drag) render();
     if (fresh || (c && c.q === 1)) shareSoon();
   }
-  // on by default in a room: switched off stays off (on this device) until switched on again
-  function shareWanted() { return api.load('chainShare', 'on') !== 'off'; }
-  function autoShare() { if (!share.on && roomLive() && shareWanted()) startShare(); }
+  // Consent belongs to this visit. Never carry a saved preference into a different room.
   function toggleShare() {
+    if (share.on) { stopShare(); renderBar(); return; }
     if (!roomLive()) { say(api.t('ch.shareNeed')); if (api.openRoom) api.openRoom(); return; }
-    if (share.on) { stopShare(); api.save('chainShare', 'off'); renderBar(); return; }
-    api.save('chainShare', 'on');
-    startShare();
+    if (root.confirm(api.t('ch.shareTip')) && roomLive()) startShare();
   }
   function startShare() {
     share.on = true; share.seen = {};
@@ -2036,7 +2038,6 @@
     var need = {};
     ch.l.forEach(function (l) { (l.p || []).forEach(function (x) { if (!x.k && x.s) need[x.s] = 1; }); });
     Object.keys(need).forEach(function (id) { fillMass(+id); });
-    autoShare();
     if (share.on) shareNow(true);
     poll();
     render();
@@ -2093,8 +2094,7 @@
     last = sigsOf(ch);
     if (root.WCDraw && root.WCDraw.onRoomMsg) {
       root.WCDraw.onRoomMsg(onRoomChain);
-      root.WCDraw.onRoom(function () { if (!inRoom()) stopShare(); else autoShare(); renderBar(); });
-      autoShare();
+      root.WCDraw.onRoom(function () { if (!inRoom()) stopShare(); renderBar(); });
     }
     loadWh().then(function () { if (expire()) store(); if (built) render(); }, function () { if (expire()) store(); });
     // links close on time even while the chain is out of sight and nobody is logged in (the map draws them too)

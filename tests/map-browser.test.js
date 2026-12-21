@@ -16,7 +16,10 @@ function fixture() {
   const params = new URLSearchParams(location.search);
   const lang = params.get('lang');
   localStorage.setItem('wcmap:lang', JSON.stringify(lang));
-  localStorage.setItem('wcmap:noCount', 'true');
+  if (!params.has('return')) {
+    localStorage.setItem('wcmap:dcHook', JSON.stringify('https://discord.com/api/webhooks/123/fixture-only'));
+    localStorage.setItem('wcmap:noCount', 'false');
+  }
   if (params.has('return')) localStorage.setItem('wcmap:sso',JSON.stringify({
     cur: 12345678, chars: [{id:12345678, name:'Test Pilot', scp:['publicData']}]
   }));
@@ -45,6 +48,22 @@ function fixture() {
       check(window.asked[2] === (returning ? 12345678 : 0),'pilot target');
       click('#ssoBtn');
       click('#look');
+      click('#privacySettings > summary');
+      check(!q('#privacySettings').innerHTML.includes('fixture-only'),'hook exposed');
+      check(q('#privacySettings').textContent.includes('Web3Forms'),'report disclosure');
+      check(q('#privacyCounter').checked === returning,'counter setting');
+      if (!returning) {
+        click('#privacyCounter');
+        check(localStorage.getItem('wcmap:noCount') === 'true','counter opt out');
+        click('#privacyHook');
+        check(!localStorage.getItem('wcmap:dcHook') && !q('#dcHook').value,'clear webhook');
+      } else {
+        check(!q('#privacyHook') && q('#privacyOut'),'login and hook status');
+        window.confirm = () => true;
+        click('#privacyOut');
+        check(!WCSSO.current() && !q('#privacyOut'),'sign out all');
+      }
+      click('#privacySettings > summary');
       if (!params.has('return')) {
         for (const role of ['pvp','capital','wormhole','industry','trade','simple','all','haul']) {
           const key = '[data-ui-preset="' + role + '"]';

@@ -3768,6 +3768,12 @@
       .then(function (r) { if (m.cb) m.cb(r.ok ? 'dc.ok' : 'dc.fail', r.status); }, function (e) { if (m.cb) m.cb('dc.fail', String((e && e.message) || e)); })
       .then(function () { setTimeout(function () { dcBusy = false; dcPump(); }, 2500); });
   }
+  function forgetHook() {
+    try { localStorage.removeItem('wcmap:dcHook'); } catch (e) { return false; }
+    dcQueue = [];
+    if ($('dcHook')) $('dcHook').value = '';
+    return true;
+  }
   function dcInit() {
     var inp = $('dcHook'), msg = $('dcMsg');
     if (!inp) return;
@@ -3782,7 +3788,7 @@
       return true;
     }
     $('dcClear').addEventListener('click', function () {
-      if (storeHook('')) { inp.value = ''; say('dc.removed'); }
+      say(forgetHook() ? 'dc.removed' : 'dc.storeFail');
     });
     inp.addEventListener('change', function () {
       var v = inp.value.trim();
@@ -6792,6 +6798,7 @@
   var onlineN = null, onlineEst = false, onlineOff = false;
   function onOnline(n, est) { onlineN = n; onlineEst = !!est; renderOnline(); renderOnlinePop(); }
   function onlineText(key) { return t(onlineEst ? key + 'Est' : key, num(onlineN)); }
+  var setCounterOff = null;
   function initOnline() {
     var chip = $('online');
     if (!chip || onClaude || !window.WebSocket) return;
@@ -6803,7 +6810,14 @@
       if (away || onlineOff) { window.WCDraw.stopOnline(); onOnline(null, false); }
       else window.WCDraw.startOnline(onOnline);
       renderOnline(); renderOnlinePop();
+      if ($('privacyCounter')) $('privacyCounter').checked = onlineOff;
     }
+    setCounterOff = function (off) {
+      onlineOff = off;
+      save('noCount', off);
+      sync();
+      if (load('noCount', null) !== off) window.alert(t('dc.storeFail'));
+    };
     window.addEventListener('storage', function (e) {
       if (e.key !== null && e.key !== 'wcmap:noCount') return;
       onlineOff = load('noCount', false) === true;
@@ -6818,8 +6832,7 @@
     chip.addEventListener('click', function (e) { e.stopPropagation(); var pop = $('onlinePop'); pop.hidden = !pop.hidden; if (!pop.hidden) renderOnlinePop(); });
     $('onlinePop').addEventListener('change', function (e) {
       if (e.target.id !== 'noCount') return;
-      onlineOff = e.target.checked;
-      save('noCount', onlineOff); sync();
+      setCounterOff(e.target.checked);
     });
     document.addEventListener('click', function (e) { var pop = $('onlinePop'); if (!pop.hidden && !e.target.closest('.online-box')) pop.hidden = true; });
   }
@@ -7453,6 +7466,26 @@
   // ---------- colour theme: graphite or classic, faction accent, colour-blind mode (app/theme.js) ----------
   var FAC_ACCENT = { amarr: 500003, caldari: 500001, gallente: 500004, minmatar: 500002 };
   function closeLook() { $('lookPop').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }
+  function privacyHtml() {
+    var A = sso(), pilots = A ? A.chars().length : 0, D = window.WCDraw;
+    var relay = D && D.roomRelay ? D.roomRelay() : 'MQTT';
+    function note(text) { return '<p class="note">' + esc(text) + '</p>'; }
+    function section(label, body) {
+      return '<details class="tip"><summary>' + esc(t(label)) + '</summary>' + body + '</details>';
+    }
+    var counter = setCounterOff ? '<label class="check"><input type="checkbox" id="privacyCounter"' +
+      (onlineOff ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>' + section('privacy.relay', note(t('online.note'))) : '';
+    var auth = A ? note(t('sso.chars') + ' · ' + pilots) +
+      ((pilots || A.pass.current()) ? '<button type="button" class="mbtn" id="privacyOut">' + esc(t('sso.outAll')) + '</button>' : '') +
+      note(t('sso.store')) : '';
+    var hook = dcHook() ? '<button type="button" class="mbtn" id="privacyHook">' + esc(t('privacy.hook')) + '</button>' : '';
+    return '<details class="tip" id="privacySettings"><summary>' + esc(t('privacy.title')) + '</summary>' +
+      counter + auth + hook + '<p class="note" role="status" id="privacyResult"></p>' +
+      section('room.title', note(t('room.note', relay)) + note(t('ch.shareTip'))) +
+      section('card.intel', note(t('intel.privacy')) + note(t('intel.note'))) +
+      section('notice.rep', note(t('notice.repSend') + ' · ' + t('notice.repInfo'))) +
+      section('dc.title', note(t('dc.note'))) + note(t('privacy.copy')) + '</details>';
+  }
   function initLook() {
     var b = $('look'), pop = $('lookPop');
     b.addEventListener('click', function (e) {
@@ -7462,6 +7495,19 @@
     });
     pop.addEventListener('click', function (e) {
       e.stopPropagation();   // the window is redrawn below, so the target is gone by the time a document handler looks
+      if (e.target.id === 'privacyOut') {
+        var auth = sso();
+        if (auth && window.confirm(t('sso.confirmOut'))) {
+          auth.logoutAll(); renderLookPop(); $('privacySettings').open = true;
+        }
+        return;
+      }
+      if (e.target.id === 'privacyHook') {
+        var removed = forgetHook();
+        if (removed) e.target.hidden = true;
+        $('privacyResult').textContent = t(removed ? 'dc.removed' : 'dc.storeFail');
+        return;
+      }
       var u = e.target.closest('[data-ui]'), pr = e.target.closest('[data-ui-preset]');
       var limit = e.target.closest('[data-map-fps]');
       if (limit) {
@@ -7496,6 +7542,7 @@
       else window.WCTheme.set({ a: x.getAttribute('data-look-a') });
     });
     pop.addEventListener('change', function (e) {
+      if (e.target.id === 'privacyCounter' && setCounterOff) setCounterOff(e.target.checked);
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
       if (e.target.id === 'lookZoom') { state.zoomInv = e.target.checked; save('zoomInv', state.zoomInv); }
       if (e.target.id === 'lookNames') setNameLang(e.target.value);
@@ -7531,7 +7578,8 @@
     var fs = window.WCTheme.sizes.map(function (k) {
       return '<button type="button" data-look-f="' + k + '" aria-pressed="' + (c.fz === k) + '">' + esc(t('look.fs' + (k || 'n'))) + '</button>';
     }).join('');
-    pop.innerHTML = uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+    var keepPrivacy = $('privacySettings') && $('privacySettings').open;
+    pop.innerHTML = privacyHtml() + uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
       '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
@@ -7541,6 +7589,7 @@
       '<h3>' + esc(t('ctx.map')) + '</h3><label class="check"><input type="checkbox" id="lookZoom"' + (state.zoomInv ? ' checked' : '') + '> ' + esc(t('look.zoomInv')) + '</label>';
     var n = keep && pop.querySelector(keep);
     if (n) n.focus();
+    if (keepPrivacy) $('privacySettings').open = true;
   }
   // web build only (pages.yml sets WC_HASH): a service worker keeps the content-tagged files (app/sw.js)
   function initCache() {
