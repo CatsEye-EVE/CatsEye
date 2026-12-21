@@ -244,6 +244,50 @@ test('one name inside the other is a small name sign; short names, long insertio
   assert.deepStrictEqual(g[0].why, { sameDay: false, sameCorp: true });
 });
 
+test('bio sign: one text of their own is a sign; an empty one, the game\'s own and a stray mark are not', () => {
+  assert.strictEqual(M.bioKey("u'\\uc548\\ub155'"), '\uc548\ub155', 'the escaped form ESI sends');
+  assert.strictEqual(M.bioKey('<font size="13">Fly  <b>SAFE</b></font> '), 'fly safe');
+  assert.strictEqual(M.bioKey(''), ''); assert.strictEqual(M.bioKey(null), ''); assert.strictEqual(M.bioKey('.'), '');
+  assert.strictEqual(M.bioKey("Soldiers who have graduated from the Imperial Academy represent the long and storied lineage of the Amarr Empire's military interests."), '', 'the game\'s text for a new character');
+  assert.strictEqual(M.bioKey('제국 사관학교 출신 군인들은 아마르 제국군의 유서깊은 역사를 잇는 상징적인 존재입니다.'), '', 'in another client language');
+});
+
+test('alts one by one: only out on the main\'s days, bio, join; two reasons are likely, one is possible, a busy commander has no followers', () => {
+  // main 1 is out on 30 of 60 days, always in systems with friend 9 of the same corp, who is out daily. 2 and 3 only
+  // come with the main and never meet each other; 4 comes along on half of its days and is out as often without them
+  const D = 864e5, t0 = Date.parse('2026-09-01T18:00:00Z'), kms = []; let id = 1;
+  const km = (day, sys, who, h) => kms.push({ killmail_id: id++, killmail_time: new Date(t0 + day * D + (h || 0) * 60e3).toISOString(), solar_system_id: sys, zkb: {}, victim: { character_id: 70000 + id, corporation_id: 9, ship_type_id: 587 },
+    attackers: who.map((c) => ({ character_id: c, corporation_id: 100 + c, ship_type_id: 600 + c, weapon_type_id: 700 + c, damage_done: 100 * c })) });
+  for (let d = 0; d < 60; d++) {
+    if (d % 2 === 0) { km(d, 30000001 + d % 5, [1, 9].concat(d % 4 === 0 ? [2] : [3], d % 8 === 0 ? [4] : [])); km(d, 30000001 + d % 5, [1, 9].concat(d % 4 === 0 ? [2] : [3]), 5); km(d, 30000050, [1], 200); }
+    else { km(d, 30000020, [9]); if (d % 8 === 1) km(d, 30000030, [4]); }
+  }
+  const full = { 1: 0, 2: 0, 3: 0, 4: 0, 9: 0 }, names = { 1: 'Ab', 2: 'Cd', 3: 'Ef', 4: 'Gh', 9: 'Ij' };
+  const alts = (o) => j(M.altsOf(M.report(kms, Object.assign({ names }, o)), 1)).map((x) => [x.id, x.level, x.why.join('+')]);
+  assert.deepStrictEqual(alts({}), [], 'without the pages of both nothing is said about their days');
+  assert.deepStrictEqual(alts({ full }), [[2, 'maybe', 'follow'], [3, 'maybe', 'follow']]);
+  const bio = 'see you on the other side', T = 1609068720;
+  assert.deepStrictEqual(alts({ full, owners: { 1: { bio, joins: [[98000009, T]] }, 2: { bio }, 3: { joins: [[98000009, T + 60]] }, 4: { joins: [[98000009, T + 540]] }, 9: { joins: [[98000009, T - 3300]] } } }),
+    [[2, 'high', 'bio+follow'], [3, 'high', 'join+follow']], 'a corp founded that hour: only the one who joined in the same two minutes');
+  const rep = M.report(kms, { names, full }), out = j(M.altsOf(rep, 1))[0].out;
+  assert.deepStrictEqual([out.days, out.both, out.main], [15, 15, false]);
+  assert.strictEqual(j(M.altsOf(rep, 2))[0].out.main, true, 'seen from the alt the other one is the main');
+  // 4's page only reaches back over days with the main: the time before it is not counted as "always together"
+  const f = (x, since) => M.followOf(rep.on.get(1), rep.on.get(x), since);
+  assert.ok(f(2, 0).ok && !f(4, 0).ok);
+  assert.ok(!f(2, t0 / 1000 + 50 * 86400).ok, 'too few days left');
+  assert.ok(!M.followOf(rep.on.get(9), rep.on.get(1), 0).ok, 'out nearly every day: everyone would follow them');
+});
+
+test('one portrait needs the same background when the shapes only look alike', () => {
+  const bg = 'ab'.repeat(36), far = '10'.repeat(36), on = { full: {} };
+  const pair = (a, b) => { const kms = []; for (let i = 0; i < 4; i++) kms.push({ killmail_id: i + 1, killmail_time: '2026-11-0' + (i + 1) + 'T18:00:00Z', solar_system_id: 1, victim: { character_id: 50 + i }, attackers: [1, 2].map((c) => ({ character_id: c })) });
+    return M.build(kms, Object.assign({ owners: { 1: a, 2: b } }, on)).pairs[0].f.portrait > 0; };
+  assert.ok(pair({ ph: '0000000000000000', bg }, { ph: '000000000000001f', bg: far }), '5 bits: the same picture');
+  assert.ok(pair({ ph: '0000000000000000', bg }, { ph: '00000000000000ff', bg }), '8 bits, one background');
+  assert.ok(!pair({ ph: '0000000000000000', bg }, { ph: '00000000000000ff', bg: far }), '8 bits, another background');
+});
+
 test('rules only: no character names or id lists in the module, and it ships with the analysis', () => {
   const src = read('app/opmbx.js');
   assert.ok(!/\b9\d{7}\b|\b21\d{8}\b/.test(src.replace(/NEW_ID = 2100000000/, '')), 'no character ids');

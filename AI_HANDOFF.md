@@ -1107,3 +1107,11 @@ Owner: Enso Mighty.
 - `claude/duet-analysis` (af7fbeb) is fully contained in this branch.
 - Wormhole card: one line per wormhole, one line per group. The fight-role card no longer says there is no tackle at all when the share is only low. The traits heading says the figures are the last 90 days, since the chance next to it is a forecast and differs.
 - Tests 620/620, checked in Chromium.
+
+### 2026-12-22 — Claude — Alts of a pilot named one by one with reasons (branch claude/amazing-carson-lyuoks)
+- Owner's request: a well-known four-client pilot showed "no clear sign", although the same-owner conditions were all there. Cause: only the first four companions' pages were read, by kills, and the alt was not among them.
+- `app/opintel.js companions()`: companions are ordered by days together, a day counting by its smallest fight, support and tackle pilots double. The owner signs of the first 32 are read first, then the pages of 7: signed or like-named ones first, some other player's set last. The pilot's own pages go back 100 days (3 at most). About 14 zKillboard requests instead of 9, so an analysis takes about 30 s instead of 20.
+- `app/opmbx.js`: new signs `sameBio` (a bio of their own, the game's default texts left out) and `follow` (out only on days the main is out). The corporation join window is 2 minutes instead of 10: when a corporation is founded friends join within the hour. The portrait and died-together rules are stricter.
+- `altsOf()`: "likely" needs two reasons or a high group, "possible" one. The card and the header name both, with the reasons. Corporation and alliance reports still show high groups only. Reports saved before still draw.
+- Measured on labelled sets: the follow rule finds 175 of 247 known pairs and 1 of 931 pairs of different people. No stranger is named in the 22 labelled runs.
+- Tests 624/624; checked in Chromium with live data in Korean and English, desktop and 390 px. Still held for the single later release.

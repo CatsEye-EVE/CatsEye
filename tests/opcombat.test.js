@@ -150,7 +150,7 @@ test('old losses give fits, not sorties, and a weak first guess is not shown as 
   const r = O.analyze('character', 1, { info: { name: 'Pilot', corporationID: 10 } }, kms, now, ships, 0);
   const c = { t, lang: () => 'ko', nameLang: () => 'ko', num: String, zk: (u) => Promise.resolve(/losses/.test(u) ? old : []), esiPost: () => Promise.resolve([]), esiGet: () => Promise.resolve({}), sysRegion: () => 10000002, regionName: () => '더 포지', ago: () => '', sysLink: () => 'x' };
   // the loss page is read by the multibox step; hand it over through a stand-in of that module
-  c2.WCMbx = { report: () => ({ killmails: 0, pairs: [], players: [] }), playerOf: () => null, pairChars: () => [], roles: () => ({ roles: [], losses: 0 }), similarNames: () => false, NEW_ID: 98e6 };
+  c2.WCMbx = { report: () => ({ killmails: 0, pairs: [], players: [] }), playerOf: () => null, pairChars: () => [], roles: () => ({ roles: [], losses: 0 }), similarNames: () => false, altsOf: () => [], signsOf: () => 0, bioKey: () => '', supportHull: () => false, NEW_ID: 98e6 };
   await O.deepen(c, r, kms, {}, ships);
   assert.deepStrictEqual(j(r.duet.sortie.hulls.map((x) => [x.hull, x.sorties])), [[587, 12]], 'no sorties from losses of two years ago');
   assert.deepStrictEqual(j(r.duet.fits.fits.map((x) => x.hull)), [19720], 'their fits still count');

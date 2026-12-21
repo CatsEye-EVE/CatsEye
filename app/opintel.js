@@ -363,14 +363,19 @@
     first = first || kms;
     var M = root.WCMbx, opts = { group: function (ty) { return (ships && ships.group(ty)) || 0; } };
     var names = r.kind === 'character' && M ? named(c, r, (r.withM || r.withC).slice(0, 8).map(function (x) { return x[0]; })) : Promise.resolve();
-    return names.then(function () { return companions(c, r, first); }).then(function (got) {
+    return names.then(function () { return companions(c, r, first, kms, opts.group); }).then(function (got) {
       var all = got.all;
+      if (got.full) opts.full = got.full;
       if (r.kind === 'character') r.risk = risk(r.id, kms, got.losses, st, opts);
       var ids = wanted(r, function (ty) { return !!ships.rows[ty]; }, function (id) { return !!(c.sysLink && c.sysLink(id)); });
       var pc = M ? M.pairChars(all, opts) : [], seen = {};
       ids = ids.concat(pc).filter(function (x) { return !seen[x] && (seen[x] = 1); }).slice(0, 1000);
       opts.names = r.names; opts.lossOnly = got.losses;
-      var own = r.kind === 'character' && M ? owners(c, ownerIds(M, all, opts, r.id)) : Promise.resolve(null);
+      var have = got.own || {};
+      if (got.own) opts.owners = have;
+      var own = r.kind === 'character' && M ? owners(c, ownerIds(M, all, opts, r.id).filter(function (x) { return !have[x]; })).then(function (o) {
+        Object.keys(have).forEach(function (x) { o = o || {}; o[x] = have[x]; }); return o;
+      }) : Promise.resolve(null);
       return Promise.all([named(c, r, ids), own]).then(function (g) {
         if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, first, opts); if (c.debug) c.debug(all, opts); }
         return duet(c, r, kms, got.losses, ships);
@@ -380,7 +385,7 @@
   function named(c, r, ids) {
     // each id once: ESI turns a list with a repeated id down as a whole
     ids = ids.filter(function (x, i) { return x && !r.names[x] && ids.indexOf(x) === i; });
-    return ids.length ? Promise.resolve(c.esiPost('/universe/names', ids)).then(function (list) {
+    return ids.length && c.esiPost ? Promise.resolve(c.esiPost('/universe/names', ids)).then(function (list) {
       (Array.isArray(list) ? list : []).forEach(function (x) { r.names[x.id] = x.name; });
     }, function () { /* names are optional */ }) : Promise.resolve();
   }
@@ -416,6 +421,7 @@
         if (born) o.born = born / 1000;
         if (Array.isArray(g[1])) o.joins = g[1].map(function (h) { return [h.corporation_id, Date.parse(h.start_date) / 1000]; }).filter(function (x) { return x[0] && x[1]; });
         if (g[2]) { o.ph = g[2].ph; o.bg = g[2].bg; }
+        if (g[0] && root.WCMbx && root.WCMbx.bioKey) o.bio = root.WCMbx.bioKey(g[0].description);
         if (o.born || o.joins || o.ph) out[id] = o;
       });
     })).then(function () { return out; });
@@ -437,29 +443,82 @@
       img.src = 'https://images.evetech.net/characters/' + (+id) + '/portrait?size=128';
     });
   }
-  // The multibox estimate needs each candidate's own killmails too (is the pilot on most of theirs, both ways), so a
-  // pilot's analysis reads the pages of up to MBX_PAGES frequent companions through the same zKillboard queue, and the
-  // loss pages of the pilot and the first MBX_LOSS of them: two characters dying together on many days is the sign
-  // of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
-  // MBX_LOSS 2: from one pilot of a known pair the alt was the second companion, and its deaths with the pilot were
-  // only on its own loss page; reading two found the pair from either side and changed no other review set (9 requests)
-  // MBX_MADE: up to 2 more pages for companions past the first MBX_PAGES whose names look made with the pilot's (one
-  // stem, or one letter apart) or whose ids sit next to it; from one member of a known trio its mates ranked 8th
-  var MBX_PAGES = 4, MBX_MIN = 3, MBX_LOSS = 2, MBX_MADE = 2, HOURS_MIN = 10;
-  function companions(c, r, kms) {
-    var mine = Array.isArray(kms) ? kms : [], M = root.WCMbx;
-    if (r.kind !== 'character' || !M) return Promise.resolve({ all: mine, losses: [] });
-    var often = (r.withM || r.withC).filter(function (x) { return x[1] >= MBX_MIN; }).map(function (x) { return x[0]; });
-    var madeLike = function (id) { return M.similarNames(r.name, r.names[id]) || (r.id > M.NEW_ID && Math.abs(id - r.id) <= 50); };
-    var ids = often.slice(0, MBX_PAGES).concat(often.slice(MBX_PAGES).filter(madeLike).slice(0, MBX_MADE));
-    var lossOf = [r.id].concat(ids.slice(0, MBX_LOSS));
+  // The multibox estimate needs each candidate's own killmails too (is the pilot on most of theirs, both ways; are they
+  // ever out without the pilot), so a pilot's analysis reads, through the same zKillboard queue:
+  // - the pilot's older pages, up to HIST_PAGES in all or HIST_DAYS days back: a busy pilot's newest page is a few weeks, too
+  //   short to tell a companion who is only out with them (WCMbx.followOf) from one who happened to be;
+  // - the owner signs (ESI birthday, corporation history, bio, portrait) of the MBX_SEEN companions first in onDays;
+  // - the pages of up to MBX_PAGES of them: first those with an owner sign or a name like the pilot's, then by days, where
+  //   a companion who only flies support or tackle hulls (the usual second client) counts double, and last those made
+  //   with another companion;
+  // - the loss pages of the pilot and of the first MBX_LOSS: two characters dying together on many days is the sign
+  //   of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
+  var MBX_PAGES = 7, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
+  function history(c, id, kms) {
+    var list = kms.slice(), seen = {};
+    list.forEach(function (k) { seen[k.killmail_id] = 1; });
+    var step = function (n, last) {
+      if (n > HIST_PAGES || last < PAGE || (Date.now() / 1000 - since(list)) >= HIST_DAYS * 86400) return Promise.resolve(list);
+      return Promise.resolve(c.zk(ZK + '/api/characterID/' + id + '/page/' + n + '/')).then(function (l) {
+        if (!Array.isArray(l) || !l.length) return list;
+        l.forEach(function (k) { if (k && !seen[k.killmail_id]) { seen[k.killmail_id] = 1; list.push(k); } });
+        return step(n + 1, l.length);
+      }, function () { return list; });
+    };
+    return list.length < PAGE ? Promise.resolve(list) : step(Math.ceil(list.length / PAGE) + 1, PAGE);
+  }
+  // since when a character's pages are complete (seconds): a short page is everything there is
+  function since(l) { return l.length < PAGE ? 0 : l.reduce(function (t, k) { return Math.min(t, Date.parse(k.killmail_time) / 1000 || t); }, Infinity); }
+  // who is with the pilot on 3+ killmails that are not big fleet fights, by the number of days; a day counts by its
+  // smallest fight together (three on a kill say more than thirty). Of 139 known alts 128 are among the first 16 this
+  // way, 124 by plain days; 136 and 137 among the first 24 and 32
+  function onDays(kms, id, support) {
+    var by = {};
+    kms.forEach(function (k) {
+      var att = (k.attackers || []).filter(function (a) { return a.character_id; });
+      if (att.length > 60 || !att.some(function (a) { return a.character_id === id; })) return;
+      var day = Math.floor((Date.parse(k.killmail_time) - DT) / DAY_MS);
+      att.forEach(function (a) { if (a.character_id !== id) { var o = by[a.character_id] = by[a.character_id] || { id: a.character_id, n: 0, d: {}, h: 0, s: 0 }; o.n++; o.d[day] = Math.max(o.d[day] || 0, 1 / Math.log2(1 + att.length)); if (a.ship_type_id && a.ship_type_id !== POD) { o.h++; if (support && support(a.ship_type_id)) o.s++; } } });
+    });
+    return Object.keys(by).map(function (k) { 
+      var o = by[k], days = Object.keys(o.d).length;
+      return { id: o.id, n: o.n, days: days, w: Object.keys(o.d).reduce(function (t, d) { return t + o.d[d]; }, 0) * (days >= 4 && o.h && o.s >= 0.8 * o.h ? 2 : 1) };
+    }).filter(function (x) { return x.n >= MBX_MIN; }).sort(function (x, y) { return y.w - x.w || y.n - x.n; });
+  }
+  function companions(c, r, first, kms, group) {
+    var newest = Array.isArray(first) ? first : [], M = root.WCMbx;
+    if (r.kind !== 'character' || !M) return Promise.resolve({ all: newest, losses: [] });
     var page = function (u) { return Promise.resolve(c.zk(u)).then(function (list) { return Array.isArray(list) ? list : []; }, function () { return []; }); };
-    r.mbxPages = ids.length + lossOf.length;
-    return Promise.all(ids.map(function (id) { return page(ZK + '/api/characterID/' + id + '/'); })
-      .concat(lossOf.map(function (id) { return page(ZK + '/api/losses/characterID/' + id + '/'); })))
-      .then(function (lists) {
-        return { all: [].concat.apply(mine.slice(), lists.slice(0, ids.length)), losses: [].concat.apply([], lists.slice(ids.length)) };
+    return history(c, r.id, Array.isArray(kms) && kms.length > newest.length ? kms : newest).then(function (mine) {
+      var often = onDays(mine, r.id, group && function (ty) { return M.supportHull(group(ty)); }), look = often.slice(0, MBX_SEEN).map(function (x) { return x.id; });
+      return named(c, r, look).then(function () { return owners(c, [r.id].concat(look)); }).then(function (own) {
+        own = own || {};
+        var sign = function (id) { return M.signsOf(own[r.id], own[id], r.name, r.names[id]) + (r.id > M.NEW_ID && Math.abs(id - r.id) <= 50 ? 2 : 0); };
+        // made with another companion and not with the pilot: some other player's set, read only when nobody else is left
+        var taken = function (id) { return look.some(function (y) { return y !== id && M.signsOf(own[id], own[y], r.names[id], r.names[y]) >= 2; }); };
+        var ids = look.map(function (id, i) { var v = sign(id); return { id: id, s: v || (taken(id) ? -1 : 0), i: i }; }).sort(function (x, y) { return y.s - x.s || x.i - y.i; }).slice(0, MBX_PAGES).map(function (x) { return x.id; });
+        var lossOf = [r.id].concat(ids.slice(0, MBX_LOSS)), full = {};
+        r.mbxPages = ids.length + lossOf.length;
+        return Promise.all(ids.map(function (id) { return page(ZK + '/api/characterID/' + id + '/'); })
+          .concat(lossOf.map(function (id) { return page(ZK + '/api/losses/characterID/' + id + '/'); })))
+          .then(function (lists) {
+            full[r.id] = since(mine);
+            ids.forEach(function (id, i) { if (lists[i].length) full[id] = since(lists[i]); });
+            // from an alt: its own page reaches months back and its main's a few weeks. The companion out on half or more
+            // of the pilot's days gets the older pages the pilot did not need
+            var days = {}, main = -1;
+            mine.forEach(function (k) { days[Math.floor((Date.parse(k.killmail_time) - DT) / DAY_MS)] = 1; });
+            if (mine.length <= PAGE) ids.forEach(function (id, i) {
+              var o = often.filter(function (x) { return x.id === id; })[0];
+              if (main < 0 && o && full[id] > full[r.id] + 14 * 86400 && o.days >= 0.5 * Object.keys(days).length) main = i;
+            });
+            return Promise.resolve(main < 0 ? null : history(c, ids[main], lists[main])).then(function (more) {
+              if (more) { lists[main] = more; full[ids[main]] = since(more); }
+              return { all: [].concat.apply(mine.slice(), lists.slice(0, ids.length)), losses: [].concat.apply([], lists.slice(ids.length)), own: own, full: full };
+            });
+          });
       });
+    });
   }
   // small-fight risk (app/oprisk.js), from the pilot's page, their loss page and the stats already read; optional
   function risk(id, kms, losses, st, opts) {
@@ -620,6 +679,13 @@
     if (r.kind === 'character') {
       var mine = M.playerOf(rep, r.id);
       r.mbx.player = mine && mine.confidence === 'high' ? pack(mine) : null;
+      r.mbx.alts = M.altsOf(rep, r.id);
+      r.mbx.read = Object.keys(opts.owners || {}).length;
+      // the most of the pilot and these alts on one killmail
+      var set = {}, best = 0, bestKm = 0;
+      [r.id].concat(r.mbx.alts.map(function (x) { return x.id; })).forEach(function (x) { set[x] = 1; });
+      (all || []).forEach(function (k) { var u = {}; (k.attackers || []).forEach(function (a) { if (set[a.character_id]) u[a.character_id] = 1; }); var n = Object.keys(u).length; if (n > best) { best = n; bestKm = k.killmail_id; } });
+      r.mbx.max = best; r.mbx.maxKm = bestKm;
       var lost = (opts.lossOnly || []).filter(function (k) { return k && k.victim && k.victim.character_id === r.id; });
       r.fight = M.roles((kms || []).concat(lost), r.id, opts);
     } else {
@@ -707,13 +773,15 @@
       (r.to ? '<div class="opi-sub">' + esc(T('opi.last', T('opi.lastOn', ago(r.to), ymd(r.to)))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + altHead(r) + '</div>' +
       gradeHtml(r) + '</header>';
   }
-  // owner: the names of the likely alts at the top, not only in their section below (high groups only, as there)
-  var ALT_HEAD = 6;
+  // owner: the names of the likely alts at the top, not only in their section below (as there: the likely ones first)
+  var ALT_HEAD = 6, ALT_LIST = 14;
   function altHead(r) {
     var p = r.kind === 'character' && r.mbx && r.mbx.player, alts = p ? p.chars.filter(function (id) { return id !== r.id; }) : [];
+    var sure = {};
+    if (r.kind === 'character' && r.mbx && r.mbx.alts) { alts = r.mbx.alts.map(function (x) { sure[x.id] = x.level; return x.id; }); }
     if (!alts.length) return '';
     return '<div class="opi-sub opi-althead"><span class="opi-tag">' + esc(T('opi.altHead')) + '</span> ' +
-      alts.slice(0, ALT_HEAD).map(function (id) { return zkA('character', id, nameOf(r, id)); }).join(', ') +
+      alts.slice(0, ALT_HEAD).map(function (id) { return zkA('character', id, nameOf(r, id)) + (sure[id] === 'maybe' ? ' (' + esc(T('opi.alv.maybe')) + ')' : ''); }).join(', ') +
       (alts.length > ALT_HEAD ? ' ' + esc(T('opi.altMore', fmtN(alts.length - ALT_HEAD))) : '') + '</div>';
   }
   // the header box: the risk level out of 10 for a pilot (owner: it replaces the old skill grade), else the old grade
@@ -1072,11 +1140,30 @@
     return sec('holes', h + (any ? '' : '<p class="note">' + esc(T('opi.holeNone')) + '</p>'), false, [T('opi.duetNote', dayS(d.pack))]);
   }
   function face(id) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + (+id) + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">'; }
+  // a pilot's estimated alts one per line, each with how sure and why; the likely ones (2+ reasons) first
+  function altList(r, m) {
+    var likely = m.alts.filter(function (x) { return x.level === 'high'; }).length, n = m.alts.length, near = ((m.player && m.player.near) || []).filter(function (id) { return !m.alts.some(function (x) { return x.id === id; }); });
+    var note = [T('opi.altsNoteC', fmtN(m.n), fmtN(m.read || 0))], h = '';
+    if (!n) return sec('alts', '<p class="note">' + esc(T('opi.altsC0')) + '</p>', true, note);
+    var dash = (HOUR[S.c.lang()] || [])[1] || '–', count = likely === n || !likely ? String(n + 1) : (likely + 1) + dash + (n + 1);
+    h = '<p class="opi-peak"><b>' + esc(T('opi.alts', count)) + '</b>' + (m.max > 1 ? ' · ' + kmLink(m.maxKm, T('opi.altsProven', m.max)) : '') + ' <span class="opi-tag">' + esc(T('opi.est')) + '</span></p>' +
+      '<ul class="opi-alts">' + m.alts.slice(0, ALT_LIST).map(function (x) {
+        var why = x.why.map(function (k) { return k === 'follow' ? T(x.out && x.out.main ? 'opi.why.main' : 'opi.why.follow', x.out ? x.out.days : 0, x.out ? x.out.both : 0) : T('opi.why.' + k); });
+        if (!why.length) why.push(T('opi.why.set'));   // linked through the others: a high group with this pilot in it
+        if (x.days) why.push(T('opi.why.n', x.days));
+        return '<li>' + face(x.id) + zkA('character', x.id, nameOf(r, x.id)) + ' <span class="opi-tag opi-alv-' + x.level + '">' + esc(T('opi.alv.' + x.level)) + '</span>' +
+          '<span class="opi-alt-m note">' + why.map(esc).join(' · ') + '</span></li>';
+      }).join('') + '</ul>' + (n > ALT_LIST ? '<p class="note">' + esc(T('opi.altMore', fmtN(n - ALT_LIST))) + '</p>' : '');
+    if (near.length) note.push(T('opi.altsNearNote'));
+    if (near.length) h += '<div class="fac-sub">' + esc(T('opi.altsNear')) + '</div><ul class="opi-alts">' + near.slice(0, 5).map(function (id) { return '<li>' + face(id) + zkA('character', id, nameOf(r, id)) + '</li>'; }).join('') + '</ul>';
+    return sec('alts', h, false, note);
+  }
   function altsHtml(r) {
     var m = r.mbx;
     if (!m) return '';   // a report saved before this section existed
     var note = [T('opi.altsNote', fmtN(m.n))], h = '';
-    if (r.kind === 'character') {
+    if (r.kind === 'character' && m.alts) return altList(r, m);
+    if (r.kind === 'character') {   // a report saved before the alts were listed one by one
       var p = m.player;
       if (!p) return sec('alts', '<p class="note">' + esc(T('opi.alts0')) + '</p>', true, note);
       h = '<p class="opi-peak"><b>' + esc(T('opi.alts', p.clients)) + '</b> · ' + kmLink(p.proofKm, T('opi.altsProven', p.proven)) + ' <span class="opi-tag">' + esc(T('opi.est')) + '</span></p>' +

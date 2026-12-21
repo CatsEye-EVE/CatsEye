@@ -272,14 +272,15 @@ test('every analysis text is in all seven languages with the same placeholders',
   const twice = [];
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) { if (rows[m[1]]) twice.push(m[1]); rows[m[1]] = m[2]; }
   deq(twice, [], 'no key is defined twice (the later row would win)');
-  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.'];
+  const prefixes = ['opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
   const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
     'opi.q.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fleet', 'group', 'rel', 'holes', 'src', 'limit', 'big', 'doc'],
     'opi.sz': ['0', '1', '2', '3', '4'], 'opi.dir.': ['up', 'down', 'flat'], 'opi.py.': ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'],
     'opi.tr.': ['win', 'solo', 'gang', 'blob', 'grow', 'final', 'dmg', 'dic', 'inty', 'ewar', 'logi', 'boost', 'bomber', 'blops', 't3c', 'cap', 'frig', 'up', 'ind', 'pcap', 'struct', 'pod', 'capup', 'blopsup', 'busy', 'home', 'hulls', 'clock'],
-    'opi.relL.': ['f', 'e', 'm'],
+    'opi.relL.': ['f', 'e', 'm'], 'opi.alv.': ['high', 'maybe'],
+    'opi.why.': ['made', 'join', 'bio', 'face', 'died', 'follow', 'main', 'name', 'fit', 'n', 'days', 'joined', 'set'],
     'opi.slot.': ['high', 'mid', 'low', 'rig'], 'opi.tank.': ['shield', 'armor', 'mixed', 'none'],
     'opi.fl.': ['point', 'scram', 'web', 'neut', 'smartbomb', 'ecm', 'damp', 'disruptor', 'painter', 'cloak', 'covertCloak', 'cyno', 'bubble', 'links', 'mjd', 'mjfg', 'nullifier', 'remoteRep', 'stab', 'drones', 'fighters'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
     'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
@@ -310,7 +311,7 @@ test('wired into the d-scan & local intel card of the full app only, and shipped
   assert.match(read('.github/workflows/pages.yml'), /'app\/opintel\.js'[,)]/, 'lazy content tag on the web');
 });
 
-test('same-owner signs: ESI birth and corp history and the portrait for the candidates; a look-alike name past the top four is read too', async () => {
+test('same-owner signs: ESI birth, corp history, bio and the portrait for the candidates', async () => {
   const ctx = { console };
   ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
@@ -319,21 +320,44 @@ test('same-owner signs: ESI birth and corp history and the portrait for the cand
   const OI = ctx.WCOpIntel, asked = [];
   const c = {
     esiGet: (p) => { asked.push(p); if (p.includes('/11/')) return Promise.reject(new Error('down'));
-      return Promise.resolve(/corporationhistory/.test(p) ? [{ corporation_id: 98000001 + 1, start_date: '2021-03-04T05:06:07Z' }] : { birthday: '2020-01-01T00:00:00Z' }); },
+      return Promise.resolve(/corporationhistory/.test(p) ? [{ corporation_id: 98000001 + 1, start_date: '2021-03-04T05:06:07Z' }] : { birthday: '2020-01-01T00:00:00Z', description: 'My  Own <b>Text</b>' }); },
     portrait: (id) => Promise.resolve(id === 12 ? null : { ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36) })
   };
   const out = await OI.owners(c, [10, 11, 12]);
-  deq(out[10], { born: 1577836800, joins: [[98000002, 1614834367]], ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36) });
+  deq(out[10], { born: 1577836800, joins: [[98000002, 1614834367]], ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36), bio: 'my own text' });
   assert.ok(!out[11] || !out[11].born, 'a failed call is no data, not an error');
-  deq(out[12], { born: 1577836800, joins: [[98000002, 1614834367]] }, 'a blank portrait gives no portrait sign');
+  deq(out[12], { born: 1577836800, joins: [[98000002, 1614834367]], bio: 'my own text' }, 'a blank portrait gives no portrait sign');
   assert.ok(asked.includes('/characters/10/') && asked.includes('/characters/10/corporationhistory/'));
   assert.strictEqual(await OI.owners({}, [10]), null, 'no ESI route: no signs');
-  // companions: the first four by kills together, plus a fifth whose name looks made with the pilot's
-  const r = { kind: 'character', id: 500, name: 'Test Pilot', names: { 6: 'Test Pilot II', 7: 'Someone Else' },
-    withC: [[1, 9], [2, 8], [3, 7], [4, 6], [5, 5], [6, 4], [7, 4]] };
-  const pages = [];
-  await OI.companions({ zk: (u) => { pages.push(u); return Promise.resolve([]); } }, r, []);
-  deq(pages.filter((u) => /\/api\/characterID\//.test(u)).map((u) => +/(\d+)\/$/.exec(u)[1]), [1, 2, 3, 4, 6]);
+});
+
+test('whose pages are read: an owner sign or a like name first, a tackle alt before busier friends, another player\'s set last; older pages for a busy pilot', async () => {
+  const ctx = { console };
+  ctx.globalThis = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('app/opmbx.js'), ctx);
+  vm.runInContext(read('app/opintel.js'), ctx);
+  const OI = ctx.WCOpIntel, now = Date.now(), H = 3600e3, list = [];
+  // companion -> days with the pilot: 1 to 6 friends, 7 only flies a dictor, 8 shares the bio, 9 the name, 10 and 11 were made together, 12 too few
+  const days = { 1: 30, 2: 29, 3: 28, 4: 27, 5: 26, 6: 25, 7: 16, 8: 4, 9: 5, 10: 30, 11: 30, 12: 1 };
+  const kmAt = (id, t, who) => ({ killmail_id: id, killmail_time: new Date(t).toISOString(), solar_system_id: 30000142, zkb: {}, victim: { character_id: 9000 + id, ship_type_id: 587 },
+    attackers: who.map((c) => ({ character_id: c, corporation_id: 5, ship_type_id: c === 7 ? 22456 : 587 })) });
+  for (let d = 0; d < 30; d++) list.push(kmAt(1 + d, now - (d + 1) * 24 * H, [500].concat(Object.keys(days).map(Number).filter((c) => d < days[c]))));
+  for (let i = 0; i < 170; i++) list.push(kmAt(1000 + i, now - 2 * H - i * 1000, [500]));   // a full page of 200 over 30 days
+  const char = { 500: ['Test Pilot', 'see you on the other side'], 8: ['Quiet One', 'see you on the other side'], 9: ['Test Pilot II', ''] };
+  const asked = [], c = {
+    zk: (u) => { asked.push(u.replace('https://zkillboard.com/api/', '')); return Promise.resolve(/page\/2/.test(u) ? [kmAt(5000, now - 60 * 24 * H, [500])] : []); },
+    esiPost: (p, ids) => Promise.resolve(ids.map((id) => ({ id, name: (char[id] || ['Someone ' + 'abcdefghijklmno'[id]])[0] }))),
+    esiGet: (p) => { const id = +/characters\/(\d+)/.exec(p)[1]; return Promise.resolve(/history/.test(p) ? [] : { birthday: id === 10 || id === 11 ? '2020-05-05T10:0' + (id - 10) + ':00Z' : (id === 500 ? 2003 : 2005 + id) + '-01-01T00:00:00Z', description: (char[id] || [])[1] || '' }); },
+    portrait: () => Promise.reject(new Error('none')) };
+  const r = { kind: 'character', id: 500, name: 'Test Pilot', names: {} };
+  const got = await OI.companions(c, r, list, list, (ty) => (ty === 22456 ? 541 : 25));
+  const read1 = asked.filter((u) => /^characterID\/\d+\/$/.test(u)).map((u) => +u.split('/')[1]);
+  deq(read1, [8, 9, 7, 1, 2, 3, 4], 'bio, then name, then the dictor, then by days; 10 and 11 left for last');
+  deq(asked.filter((u) => /page/.test(u)), ['characterID/500/page/2/'], 'one more page: it was the last one');
+  assert.strictEqual(got.all.length, 201);
+  assert.ok(got.full[500] > 0 && !(1 in got.full), 'complete since the oldest killmail; an empty page says nothing');
+  assert.strictEqual(got.own[8].bio, 'see you on the other side');
 });
 
 test('multibox and fight roles: co-attackers\' pages and loss pages, high groups only, roles from the pilot\'s own kills, coalition in the header', async () => {
@@ -361,7 +385,7 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   } };
   const got = await OI.companions(c, r, list);
   const comp = asked.filter((u) => /\/api\/characterID\/\d+\/$/.test(u)), loss = asked.filter((u) => /\/api\/losses\/characterID\/\d+\/$/.test(u));
-  assert.ok(comp.length >= 1 && comp.length <= 4, 'at most 4 companion pages');
+  assert.ok(comp.length >= 1 && comp.length <= 7, 'at most 7 companion pages');
   assert.strictEqual(loss.length, Math.min(comp.length, 2) + 1, 'the loss pages of the pilot and of the first two companions');
   assert.ok(loss[0].endsWith('/characterID/' + A + '/') && loss.slice(1).every((u, i) => comp[i].replace('/api/', '/api/losses/') === u));
   assert.strictEqual(comp.length + loss.length, asked.length);
@@ -383,6 +407,8 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   assert.ok(head.includes('opi.altHead') && head.includes('/character/' + B + '/') && head.includes('/character/' + C2 + '/'), 'the likely alts named at the top');
   assert.ok(!head.includes('opi.altMore'), 'two alts fit');
   assert.ok(html.includes('opi.alts(3)') && html.includes('opi.altsProven(3)') && html.includes('opi.est'));
+  assert.strictEqual(html.split('opi.alv.high').length - 1, 2, 'each alt with how sure');
+  assert.ok(html.includes('opi.why.died') && html.includes('opi.why.made') && html.includes('opi.altsNoteC('), 'and why');
   assert.ok(html.includes('opi.fr.cyno(opi.fr.normal,1)') && html.includes('opi.fact'));
   assert.ok(html.includes('opi.coal(Imperium)') && html.includes('--coal:#e3b341'), 'coalition from the map');
   // two old, unrelated characters who always fly together look the same as a 2-box: not shown
@@ -392,6 +418,17 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   const r2 = OI.analyze('character', X, STATS, duo, NOW, ships, 0);
   OI.estimate(MB, r2, duo, duo, { group: ships.group, names: {} });
   assert.strictEqual(r2.mbx.player, null);
+  deq(r2.mbx.alts, []);
+  assert.ok(OI.render(r2, cx).includes('opi.altsC0'));
+  // one reason only: named, but as possible, in the card and at the top
+  r2.mbx.alts = [{ id: Y, level: 'maybe', why: ['follow'], days: 12, shared: 30, out: { days: 14, both: 13, main: false } }];
+  const may = OI.render(r2, cx);
+  assert.ok(may.includes('opi.alv.maybe') && may.includes('opi.why.follow(14,13)') && may.includes('opi.alts(2)') && !may.includes('opi.alv.high'));
+  assert.ok(may.slice(0, may.indexOf('</header>')).includes('(opi.alv.maybe)'));
+  r2.mbx.alts = [{ id: Y, level: 'high', why: [], days: 5, shared: 9 }];
+  assert.ok(OI.render(r2, cx).includes('opi.why.set · opi.why.n(5)'), 'never a name without a reason');
+  // a report saved when only high groups were kept
+  delete r2.mbx.alts;
   assert.ok(OI.render(r2, cx).includes('opi.alts0'));
   // a report saved before these sections existed still draws
   const old = OI.analyze('character', ME, STATS, KMS, NOW, ships, 0);
