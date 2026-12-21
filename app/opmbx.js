@@ -420,6 +420,54 @@
     return { kills: p.kills, losses: p.losses, roles: out };
   }
 
+  // ---------- look-alike names in a pasted local: A, A-1, A-2 or Name I, Name II as one probable player ----------
+  // From the names alone (plus ids and corporations when known). On 22k pilot names a random 300-name local held about
+  // 0.6 such sets, most made the same day (ids within DAY_IDS), e.g. one stem with I to XVIII a few hundred ids apart.
+  var DAY_IDS = 5000;   // character ids made in about a day (2018 to 2026: some 13M ids)
+  var CITIZEN = /^(Amarr|Caldari|Gallente|Minmatar) Citizen\b/;   // the game's default names, shared by strangers
+  function parseName(n) {
+    var m = /^(.*[^\d\s._-])([\s._-]*)(\d{1,3})$/.exec(n);
+    if (m) return { s: m[1], st: m[2] + '9' };
+    m = /^(.*\S)([\s._-]+)([IVX]{1,5})$/.exec(n);
+    if (m) return { s: m[1], st: m[2] + 'I' };
+    return { s: n, st: '' };
+  }
+  function nameGroups(people) {
+    var by = {}, groups = [], inG = new Set();
+    (people || []).forEach(function (p) {
+      if (!p || !p.id || !p.name) return;
+      var q = parseName(String(p.name));
+      (by[q.s] = by[q.s] || []).push({ id: p.id, name: String(p.name), corp: p.corp || 0, s: q.s, st: q.st });
+    });
+    Object.keys(by).forEach(function (s) {
+      var g = by[s], st = {};
+      g.forEach(function (x) { if (x.st) st[x.st] = 1; });
+      // one numbering style (A-1, A-2 or A 1, A 2, not A-1 and A 2), a real stem, not a default "<race> Citizen" name
+      if (g.length < 2 || Object.keys(st).length !== 1 || s.replace(/[^A-Za-z]/g, '').length < 3 || CITIZEN.test(s)) return;
+      groups.push(g); g.forEach(function (x) { inG.add(x.id); });
+    });
+    // one letter apart ("de In", "fe In") only with a second sign: one player corporation or made the same day
+    var rest = [];
+    Object.keys(by).forEach(function (s) { if (!CITIZEN.test(s)) by[s].forEach(function (x) { if (!inG.has(x.id)) rest.push(x); }); });
+    if (rest.length <= 1000) {
+      var link = {}, find = function (x) { while (link[x] !== undefined && link[x] !== x) x = link[x]; return x; };
+      for (var i = 0; i < rest.length; i++) for (var j = i + 1; j < rest.length; j++) {
+        var a = rest[i], b = rest[j], corp = a.corp >= 98e6 && a.corp === b.corp, day = a.id > NEW_ID && b.id > NEW_ID && Math.abs(a.id - b.id) <= DAY_IDS;
+        // one stem was judged above (Nyx II and Nyx 89: two numbering styles, two players)
+        if ((corp || day) && a.s !== b.s && similarNames(a.name, b.name)) { var ra = find(a.id), rb = find(b.id); link[ra] = ra; if (ra !== rb) link[rb] = ra; }
+      }
+      var sets = {};
+      rest.forEach(function (x) { if (link[x.id] === undefined) return; var r = find(x.id); (sets[r] = sets[r] || []).push(x); });
+      Object.keys(sets).forEach(function (k) { if (sets[k].length >= 2) groups.push(sets[k]); });
+    }
+    return groups.map(function (g) {
+      g.sort(function (x, y) { return x.name.localeCompare(y.name, undefined, { numeric: true }); });
+      var ids = g.map(function (x) { return x.id; }).sort(function (x, y) { return x - y; });
+      return { chars: g.map(function (x) { return x.id; }), names: g.map(function (x) { return x.name; }), estimate: true,
+        why: { sameDay: ids[0] > NEW_ID && ids[ids.length - 1] - ids[0] <= DAY_IDS, sameCorp: g[0].corp >= 98e6 && g.every(function (x) { return x.corp === g[0].corp; }) } };
+    }).sort(function (x, y) { return y.chars.length - x.chars.length || x.names[0].localeCompare(y.names[0]); });
+  }
+
   return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
-    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID };
+    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, nameGroups: nameGroups };
 });

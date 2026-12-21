@@ -3920,7 +3920,21 @@
     var groups = Object.keys(by).map(function (k) { var g = by[k]; g.name = nameOf[g.id] || String(g.id); return g; })
       .sort(function (p, q) { return q.chars.length - p.chars.length || p.name.localeCompare(q.name); });
     return { asked: asked, found: chars.length, groups: groups, corps: Object.keys(corps).length, nameOf: nameOf,
-      allies: groups.filter(function (g) { return g.kind === 'alliance'; }).length, ids: chars.map(function (c) { return c.id; }) };
+      allies: groups.filter(function (g) { return g.kind === 'alliance'; }).length, ids: chars.map(function (c) { return c.id; }),
+      people: chars.map(function (c) { return { id: c.id, name: c.name, corp: aff[c.id] ? aff[c.id].corporation_id : 0 }; }) };
+  }
+  // look-alike names (A, A-1, A-2) as one probable player, from app/opmbx.js when it is loaded; an estimate
+  var SAME_MAX = 12;
+  function sameHtml(r) {
+    if (!r.same && window.WCMbx && window.WCMbx.nameGroups) r.same = window.WCMbx.nameGroups(r.people || []);
+    var list = r.same || [];
+    if (!list.length) return '';
+    return '<div class="intel-same"><div class="fac-sub">' + esc(t('intel.same', list.length)) + '</div>' + list.slice(0, SAME_MAX).map(function (g) {
+      var tags = [t('intel.same.name')].concat(g.why.sameDay ? [t('intel.same.day')] : [], g.why.sameCorp ? [t('intel.same.corp')] : []);
+      return '<div>' + g.chars.map(function (id, k) { return zk('character', id, g.names[k]); }).join(' · ') +
+        ' <span class="note">(' + esc(t('intel.same.n', g.chars.length)) + ' · ' + tags.map(esc).join(', ') + ')</span></div>';
+    }).join('') + (list.length > SAME_MAX ? '<p class="note">' + esc(t('gc.more', list.length - SAME_MAX)) + '</p>' : '') +
+      tipHtml(t('intel.same.note')) + '</div>';
   }
   function intelWhere(g) {   // zKillboard stats: top systems of the group lately
     var job = intel;
@@ -4034,6 +4048,7 @@
         '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + where + '</li>';
     }).join('') + '</ul>';
     if (r.groups.length > 15) h += '<p class="note">' + esc(t('gc.more', r.groups.length - 15)) + '</p>';
+    h += sameHtml(r);
     if (canRefresh()) h += riskHtml(r);
     if (window.WCFeed && (state.layers.gatecamp || alertWatch())) {
       var seen = intelSeen(r.ids), ids = Object.keys(seen);

@@ -1225,6 +1225,7 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .intel-bar i { display: block; height: 100%; background: var(--muted); }
 .intel-row .num { text-align: right; font-variant-numeric: tabular-nums; }
 .intel-where { margin: 2px 0 0 41px; font-size: calc(12px * var(--fz)); }
+.intel-same { margin-top: 10px; font-size: calc(12px * var(--fz)); display: flex; flex-direction: column; gap: 3px; }
 .intel-seen { margin-top: 10px; font-size: calc(12px * var(--fz)); display: flex; flex-direction: column; gap: 3px; }
 /* bookmark alerts on the page */
 .bm-alert { margin-top: 10px; }
@@ -2519,7 +2520,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 #dsStatus { color: var(--accent); font-size: calc(12px * var(--fz)); }
 #dsStatus:empty { display: none; }
 #dsLocal .card-body { padding: 0; }
-#dsLocal summary { display: none; }
+#dsLocal > .card > summary { display: none; }   /* the card title only: tips inside keep theirs */
 #dsLocal, #dsOut, #dsLocal .intel-out { overflow-wrap: anywhere; }
 .ds-out { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .gk-cargo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; color: var(--muted); font-size: calc(12px * var(--fz)); }

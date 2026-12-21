@@ -209,6 +209,26 @@ test('fight roles: a fitted cyno on a loss is a fact; drops and tackle are estim
   assert.ok(!by['drop-covert'].fact && by['drop-covert'].km.every(Number.isInteger), 'estimates carry killmail ids');
 });
 
+test('look-alike names in a local: one name plus numbers, or one letter apart with a corp or day sign, as one estimate', () => {
+  const N = M.NEW_ID, P = 98e6 + 100;   // made-up ids: new characters and a player corporation
+  const g = j(M.nameGroups([
+    { id: N + 10, name: 'Test Name', corp: P }, { id: N + 15, name: 'Test Name-1', corp: P }, { id: N + 19, name: 'Test Name-2', corp: P },
+    { id: 4e6 + 1, name: 'Loner' },
+    { id: N + 300, name: 'de Qx', corp: P + 1 }, { id: N + 4000, name: 'fe Qx', corp: P + 1 },   // one letter apart, one corp
+    { id: N + 9e6, name: 'Kilo One', corp: P + 2 }, { id: N + 2e6, name: 'Kilo Ona', corp: P + 3 },   // one letter apart, nothing else
+    { id: 5e6 + 1, name: 'Nyx II', corp: P + 4 }, { id: 6e6 + 1, name: 'Nyx 89', corp: P + 4 },   // two numbering styles, even in one corp
+    { id: N + 20, name: 'Gallente Citizen 123' }, { id: N + 21, name: 'Gallente Citizen 124' },   // the game's default names
+    { id: 7e6 + 1, name: 'Ab 1' }, { id: 7e6 + 2, name: 'Ab 2' },   // stem too short
+    { id: N + 500, name: 'Wolf I' }, { id: N + 700, name: 'Wolf II' }, { id: N + 900, name: 'Wolf XVIII' }
+  ]));
+  assert.deepStrictEqual(g.map((x) => x.names), [['Test Name', 'Test Name-1', 'Test Name-2'], ['Wolf I', 'Wolf II', 'Wolf XVIII'], ['de Qx', 'fe Qx']]);
+  assert.deepStrictEqual(g[0].why, { sameDay: true, sameCorp: true });
+  assert.deepStrictEqual(g[1].why, { sameDay: true, sameCorp: false });
+  assert.ok(g.every((x) => x.estimate));
+  assert.deepStrictEqual(j(M.nameGroups([])), []);
+  assert.deepStrictEqual(j(M.nameGroups([{ id: 1, name: 'Solo' }])), []);
+});
+
 test('rules only: no character names or id lists in the module, and it ships with the analysis', () => {
   const src = read('app/opmbx.js');
   assert.ok(!/\b9\d{7}\b|\b21\d{8}\b/.test(src.replace(/NEW_ID = 2100000000/, '')), 'no character ids');
