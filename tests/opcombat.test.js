@@ -67,10 +67,11 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   const c2 = load(['app/i18n.js', 'app/opcombat.js', 'app/opintel.js']);
   c2.WC_COMBAT = { made: '2026-12-21T00:00:00Z', items: { 448: [52, 7], 2889: [55, 7], 11578: [330, 7], 28646: [658, 7] }, groups: { a100: ['Test Alliance', 'TEST', ''] },
     drops: [{ g: 'a100', base: 30000142, conf: 'medium', range: 8, drops30: 12, classes: { dread: 5, blops: 2 }, last: '2026-12-20' }],
-    doctrines: [{ id: 'd1', g: 'a100', main: 587, fleets: 9, last: '2026-12-19', pilots: 14, hulls: { 587: 0.8 }, fit: { tank: 'armor', weapon: 2889, rangeKm: 12 }, counter: ['armorHole'] }],
-    wormholes: { holes: { 31000005: { cls: 'C5', residents: [['a100', 2, 6, '2026-12-18']] } } }, counterText: { armorHole: { ko: '장갑 탱킹', en: 'Armor tank' } },
+    doctrines: [{ id: 'd1', g: 'a100', main: 587, fleets: 9, last: '2026-12-19', pilots: 14, hulls: { 587: 0.2, 19720: 0.6 }, fit: { tank: 'armor', weapon: 2889, rangeKm: 12 } }],
+    wormholes: { holes: { 31000005: { cls: 'C5', residents: [['a100', 2, 6, '2026-12-18']] } } },
     relInfo: { from: '2026-06-01' }, battleInfo: { from: '2026-06-01' },
-    relations: [['a100', 'a200', 'f', 'e', 'f', 40, 1, 3, 0, 90, 5, 6, 1], ['a300', 'a100', 'e', 'e', 'e', 0, 12, 0, 4, 2, 50, 0, 9]],
+    relations: [['a100', 'a200', 'f', 'e', 'f', 40, 1, 3, 0, 90, 5, 6, 1], ['a300', 'a100', 'e', 'e', 'e', 0, 12, 0, 4, 2, 50, 0, 9],
+      ['a100', 'a400', 'e', 'e', 'e', 189, 20, 4, 3, 400, 40, 9, 6]],
     battles: [['a300', 'a100', 7, 5, 1, 1, 900e9, 100e9, 50, 10, '2026-12-18', [500e9, 30000142, '2026-11-02T19:10']]] };
   c2.WC_COMBAT.groups.a200 = ['Blue Friends', 'BLUE', '']; c2.WC_COMBAT.groups.a300 = ['Red Enemy', 'RED', ''];
   const O = c2.WCOpIntel, TX = c2.WCText;
@@ -80,6 +81,7 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   const r = O.analyze('character', 1, { info: { name: 'Pilot', corporationID: 10, allianceID: 100 } }, kms, Date.parse('2026-12-21'), ships, 540);
   const c = { t, lang: () => 'ko', nameLang: () => 'ko', num: String, esiPost: () => Promise.resolve([{ id: 10, name: 'Test Corp' }, { id: 100, name: 'Test Alliance' }]), esiGet: () => Promise.resolve({ ticker: 'TC' }), loadScript: () => Promise.resolve() };
   await O.deepen(c, r, kms, {}, ships);
+  Object.assign(r.names, { 587: '리프터', 19720: '레벨레이션' });   // the ship table is not loaded here
   assert.ok(r.duet && r.duet.cap.capital && r.duet.drop && r.duet.docs.length === 1);
   const html = O.render(r, Object.assign({ ago: () => '', sysLink: () => '' }, c));
   assert.ok(html.includes('[TEST] Test Alliance'), 'the group with its ticker');
@@ -87,10 +89,14 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   assert.ok(html.includes('2026-12-20') && html.includes('2026-12-10'), 'dates carry the year');
   assert.ok(html.includes('opi-s-cap') && html.includes('opi-s-group') && html.includes('opi-s-holes'));
   assert.ok(html.includes('opi-s-rel') && html.includes('[BLUE] Blue Friends') && html.includes('[RED] Red Enemy'), 'friends and enemies with tickers');
+  assert.ok(!html.includes('/alliance/400/'), 'a group with 189 shared kills is not called an enemy');
+  assert.ok(html.includes('레벨레이션 독트린') && html.includes('리프터 피팅:'), 'a doctrine is named after its common hull, its fit after the hull it is of');
+  assert.ok(html.includes('거점 추정') && html.includes('킬메일 12건'), 'uses are killmails, with the estimated base');
   assert.ok(html.includes('그 전 4주: 적'), 'a change from the 4 weeks before is shown');
   assert.ok(html.includes('교전 7회 · 1승 5패 1무 · ISK 효율 10% · 마지막 2026-12-18'), 'the fight record is seen from the pilot\'s group');
   assert.ok(html.includes('가장 큰 교전 2026-11-02'), 'the biggest fight with its year');
-  assert.ok(!/이빅션|먼저 잡/.test(html), 'facts only');
+  assert.ok(!/이빅션|먼저 잡|잘 들어감/.test(html), 'facts only');
+  assert.ok(!/AI/.test(html), 'a trained model is called that');
 });
 
 test('contribution, sorties and the next sortie', () => {
@@ -117,12 +123,39 @@ test('contribution, sorties and the next sortie', () => {
   assert.ok(recs[3].w < 0.05, 'the blob kill counts little');
   const H = C.sortieHulls(S);
   assert.deepStrictEqual(j(H.map((x) => [x.hull, x.sorties, x.kills])), [[587, 2, 3]]);
+  // the order: small and recent sorties first, whatever the kill counts
+  const so = (hull, day, n, kills) => ({ hull, start: day * 86400, end: day * 86400, n, small: n <= 9 ? 1 : 0, kills, wk: 0, loss: 0 });
+  const mix = [so(1, 95, 200, 90), so(1, 96, 200, 80), so(1, 97, 200, 70), so(2, 95, 3, 1), so(2, 97, 3, 1), so(3, 1, 3, 1), so(3, 2, 3, 1)];
+  assert.deepStrictEqual(j(C.sortieHulls(mix, 100 * 86400).map((x) => x.hull)), [2, 1, 3], 'small and recent, then big fleets, then long ago');
   // next sortie: only the pilot's own candidates, a top pick with the calibrated chance
   const many = []; for (let d = 1; d <= 12; d++) many.push(km(100 + d, `2026-11-${String(d).padStart(2, '0')}T20:00:00Z`, 30000142, { character_id: 50 + d, ship_type_id: 587, damage_taken: 1 }, [att(1, d % 3 ? 587 : 19720, 1, 1)]));
   const model = { mu: new Array(10).fill(0), sd: new Array(10).fill(1), b: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0], calib: [[0, 0.1], [0.4, 0.3], [0.8, 0.5]] };
   const x = C.nextSortie(C.records(many, 1, types), Date.parse('2026-12-01') / 1000, model, (s) => String(s.hull));
   assert.strictEqual(x.top[0].key, '587', 'the hull with most sorties first');
   assert.ok(x.chance === 0.3 || x.chance === 0.1);
+});
+
+test('old losses give fits, not sorties, and a weak first guess is not shown as one', async () => {
+  const c2 = load(['app/i18n.js', 'app/opcombat.js', 'app/oprisk.js', 'app/opintel.js']);
+  c2.WC_COMBAT = { made: '2026-12-21T00:00:00Z', items: { 448: [52, 7], 2889: [55, 7] }, groups: {}, next: { split: '2026-11-15', fit: '2026-10-01', records: 250, killmails: 1, test: {}, models: {} } };
+  const model = (chance) => ({ mu: new Array(10).fill(0), sd: new Array(10).fill(1), b: new Array(10).fill(0), calib: [[0, chance]] });
+  c2.WC_COMBAT.next.models = { hull: model(0.09), region: model(0.4), block: model(0.5) };
+  const O = c2.WCOpIntel, TX = c2.WCText, t = function (k) { const row = TX[k], a = arguments; return String(row ? row[0] : k).replace(/\{(\d)\}/g, (_, n) => (a[+n + 1] == null ? '' : a[+n + 1])); };
+  const ships = { rows: { 587: 1, 19720: 1 }, group: (ty) => GROUP[ty] || 0, name: (ty) => ({ 587: '리프터', 19720: '레벨레이션' })[ty] || '', groupName: () => '' };
+  const now = Date.now(), iso = (d) => new Date(now - d * 864e5).toISOString(), items = [{ flag: 27, item_type_id: 2889 }, { flag: 19, item_type_id: 448 }];
+  const kms = Array.from({ length: 12 }, (_, i) => km(500 + i, iso(1 + i), 30000142, { character_id: 9, corporation_id: 9, ship_type_id: 587 }, [{ character_id: 1, corporation_id: 10, ship_type_id: 587 }]));
+  const old = [600, 700, 800].map((d, i) => km(700 + i, iso(d), 30000142, { character_id: 1, corporation_id: 10, ship_type_id: 19720, items }, [{ character_id: 9, ship_type_id: 587 }]));
+  const r = O.analyze('character', 1, { info: { name: 'Pilot', corporationID: 10 } }, kms, now, ships, 0);
+  const c = { t, lang: () => 'ko', nameLang: () => 'ko', num: String, zk: (u) => Promise.resolve(/losses/.test(u) ? old : []), esiPost: () => Promise.resolve([]), esiGet: () => Promise.resolve({}), sysRegion: () => 10000002, regionName: () => '더 포지', ago: () => '', sysLink: () => 'x' };
+  // the loss page is read by the multibox step; hand it over through a stand-in of that module
+  c2.WCMbx = { report: () => ({ killmails: 0, pairs: [], players: [] }), playerOf: () => null, pairChars: () => [], roles: () => ({ roles: [], losses: 0 }), similarNames: () => false, NEW_ID: 98e6 };
+  await O.deepen(c, r, kms, {}, ships);
+  assert.deepStrictEqual(j(r.duet.sortie.hulls.map((x) => [x.hull, x.sorties])), [[587, 12]], 'no sorties from losses of two years ago');
+  assert.deepStrictEqual(j(r.duet.fits.fits.map((x) => x.hull)), [19720], 'their fits still count');
+  const html = O.render(r, c), next = html.slice(html.indexOf('opi-s-next'));
+  assert.ok(next.includes('하나로 꼽기 어려워요 (1순위가 맞을 확률 약 9%)'), 'a 9% guess is not named');
+  assert.ok(next.includes('더 포지'), 'a likely one is');
+  assert.ok(!html.includes('가장 최근 손실 그대로'), 'the latest fit is not repeated when it equals the usual one');
 });
 
 test('role from a lost fit and role shares over sorties', () => {

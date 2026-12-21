@@ -1,4 +1,5 @@
-/* Combat context for the analyzer (draft for Cat's Eye 5.x, not wired in): doctrine match for a d-scan, who can
+/* Combat context for the analyzer: a pilot's sorties, roles, next sortie, fits and capital use (shown by
+   app/opintel.js), and drafts no screen uses yet, which need the full research pack: doctrine match for a d-scan, who can
    hot-drop here, who is usually out at this hour, friend/enemy between two groups, a pilot's usual fit and threat
    flags, and whether a pilot flies capitals (which hull, how lately, in which holes) for wormhole evictions.
    Reads the group-level pack built by catseye-research analysis/combat/tools/pack.js (no character ids); the pilot
@@ -138,7 +139,7 @@
   }
 
   /* ---- pilot: usual fit and threat flags from the pilot's own losses (zKillboard killmails) ----
-     types: {group(ty), cat(ty)} from the app's ship/item tables. */
+     types: {group(ty), cat(ty)} from the app's ship/item tables. With now (s), hulls are ordered by recent losses. */
   var SHIELD = { 38: 1, 40: 1, 77: 1, 295: 1, 57: 1, 770: 1, 774: 1, 1156: 1, 1700: 1, 5272: 1, 338: 1, 39: 1 };
   var ARMOR = { 62: 1, 98: 1, 326: 1, 328: 1, 329: 1, 773: 1, 1150: 1, 1199: 1, 1699: 1 };
   var FLAG = { 52: 'point', 65: 'web', 71: 'neut', 72: 'smartbomb', 201: 'ecm', 208: 'damp', 291: 'disruptor', 379: 'painter', 330: 'cloak', 658: 'cyno',
@@ -169,7 +170,7 @@
     return sh > ar ? 'shield' : ar > sh ? 'armor' : sh || ar ? 'mixed' : 'none';
   }
   /* kms: zKillboard killmails; returns the usual fit of each hull lost at least twice, and how often each flag was fitted */
-  function pilotFits(kms, charId, types) {
+  function pilotFits(kms, charId, types, now) {
     var by = {}, flagN = {}, n = 0;
     (kms || []).forEach(function (k) {
       var v = k.victim || {};
@@ -179,7 +180,8 @@
       (by[v.ship_type_id] = by[v.ship_type_id] || []).push({ id: k.killmail_id, t: Date.parse(k.killmail_time || 0) || 0, o: o });
       flagsOf(o, types).forEach(function (f) { flagN[f] = (flagN[f] || 0) + 1; });
     });
-    var fits = Object.keys(by).filter(function (t) { return by[t].length >= 2; }).sort(function (a, b) { return by[b].length - by[a].length; }).slice(0, 3).map(function (t) {
+    var rank = {}; Object.keys(by).forEach(function (t) { rank[t] = by[t].reduce(function (x, y) { return x + (now ? Math.exp(-Math.max(0, now - y.t / 1000) / (90 * 86400)) : 1); }, 0); });
+    var fits = Object.keys(by).filter(function (t) { return by[t].length >= 2; }).sort(function (a, b) { return rank[b] - rank[a]; }).slice(0, 3).map(function (t) {
       var list = by[t], per = {}, tanks = {};
       list.forEach(function (x) { ['high', 'mid', 'low', 'rig'].forEach(function (s) { Object.keys(x.o[s]).forEach(function (ty) { var k = s + ':' + ty; per[k] = (per[k] || 0) + 1; }); }); tanks[tankOf(x.o, types)] = (tanks[tankOf(x.o, types)] || 0) + 1; });
       var mods = Object.keys(per).filter(function (k) { return per[k] / list.length >= 0.5; }).map(function (k) { var p = k.split(':'); return [p[0], +p[1]]; });
@@ -287,17 +289,24 @@
     var open = {}, all = [];
     recs.forEach(function (e) {
       var s = open[e.hull];
-      if (!s || e.t - s.end > GAP) { s = { hull: e.hull, start: e.t, end: e.t, sys: e.sys, kills: 0, wk: 0, loss: 0, small: 0 }; open[e.hull] = s; all.push(s); }
-      s.end = e.t; if (e.n <= SMALL) s.small = 1;
+      if (!s || e.t - s.end > GAP) { s = { hull: e.hull, start: e.t, end: e.t, sys: e.sys, kills: 0, wk: 0, loss: 0, small: 0, n: e.n }; open[e.hull] = s; all.push(s); }
+      s.end = e.t; s.n = Math.min(s.n, e.n); if (e.n <= SMALL) s.small = 1;
       if (e.loss) { s.loss = 1; delete open[e.hull]; } else { s.kills++; s.wk += e.w; }
     });
     return all;
   }
-  /* hulls by sorties: [{hull, sorties, small, kills, losses, last}] */
-  function sortieHulls(S) {
+  /* hulls by sorties: [{hull, sorties, small, kills, losses, last, w}], ordered by w: each sortie by the size of its
+     smallest fight and, with now (s), its age (30 days). Of the later sorties the first three hulls were 38.4% (39.9%
+     of those with a small fight), against 37.3% (38.3%) for plain sortie counts and 34.3% (33.7%) for kills
+     (research analysis/blob/bench-own.js, 3,112 pilots) */
+  function sortieHulls(S, now) {
     var m = {};
-    S.forEach(function (s) { var x = m[s.hull] = m[s.hull] || { hull: s.hull, sorties: 0, small: 0, kills: 0, losses: 0, last: 0 }; x.sorties++; x.small += s.small; x.kills += s.kills; x.losses += s.loss; x.last = Math.max(x.last, s.start); });
-    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.sorties - a.sorties || b.last - a.last; });
+    S.forEach(function (s) {
+      var x = m[s.hull] = m[s.hull] || { hull: s.hull, sorties: 0, small: 0, kills: 0, losses: 0, last: 0, w: 0 };
+      x.sorties++; x.small += s.small; x.kills += s.kills; x.losses += s.loss; x.last = Math.max(x.last, s.end);
+      x.w += (s.n <= SMALL ? 1 : 1 / (1 + (s.n - SMALL) / 10)) * (now ? Math.exp(-Math.max(0, now - s.start) / (30 * DAYS)) : 1);
+    });
+    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.w - a.w || b.last - a.last; });
   }
   /* candidates and scores for one field ('hull', 'region', 'block'); keyOf(sortie) gives the field's key */
   function nextSortie(recs, now, model, keyOf, limit) {

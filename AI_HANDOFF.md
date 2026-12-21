@@ -1060,3 +1060,14 @@ Owner: Enso Mighty.
   5. Take full-page screenshots before (claude/amazing-carson-lyuoks) and after (this branch).
 - Data behind the models: EVE Ref daily killmail dumps 2025-12-01..2026-12-18 (5,487,909 killmails), kept in the private research repository's work folder; the tools are on its branch claude/combat-context. Regenerate `data/combat.js` with `analysis/combat/tools/pack.js --relations`.
 
+### 2026-12-21 — Claude — Pilot analysis counts fights, not killmails (branch claude/amazing-carson-lyuoks)
+- Owner's request: tags in big null-sec battles blur a pilot's indicators. `claude/duet-analysis` (af7fbeb) and main (0df850b) are merged into this branch, and the work goes on here. Still on hold: no main merge and no release without the owner.
+- Unit: a fight = one side's records in one system less than 30 minutes apart (`app/oprisk.js fights()`). Fight size, space, hours, style, companions, groups, fleet mix, systems and the latest list count each fight once; fleet and hull shares are the average fight. With fewer than 10 fights (20 for the hours) zKillboard's all-time counts stand in, and the section says which was used. A pilot whose newest page is mostly battles gets up to 4 pages (until 60 small-fight killmails).
+- Measured on EVE Ref dumps, 2026-06-01 to 12-20, indicators before 11-20 against fights after it. Big-fleet pilots (527): fight-size error 1.27 → 0.83, hull classes 0.65 → 0.53, space 0.28 → 0.22; companions still flying together 18% → 28%. All pilots: companions 44.4% → 50.8%.
+- Risk model refit on fights (12,343 pilots): inputs are the small-fight win rate and kills against losses of the last 6 months; log loss 0.4948 → 0.4921. Reliability now goes by the small fights read (40, 10); tested error 8, 11 and 18 points.
+- Awox tag: zKillboard's label marks anyone's stray fire on the killmail. Counted now only when the pilot shot a ship of its own corporation or alliance in a fight of 9 or fewer.
+- Groups fought beside: a group that lost ships to the pilot's side in the same fight counts against, clear enemies are left out, and one shared fight is not enough.
+- From the review of the merged work: a trained model is called that (not AI), relations only when the evidence is one-sided (with the test figures), no counter advice, a first guess under 15% (20% for the time) is not named, uses of capitals are killmails and not drops, a base is hidden when most uses are in one system, ship names are visible, empty sections come last, module names missing from the table come from ESI in the client's language.
+- `data/combat.js` 2.2 MB → 1.3 MB (`pack.js --relations --app`); `matchDoctrine`, `threats` and `whoAt` in `app/opcombat.js` need the full pack.
+- Tests 608/608. Checked in Chromium on a null-sec fleet pilot and two wormhole pilots, desktop and 390 px, Korean and English: no page errors, raw ids, broken images or sideways scroll.
+

@@ -75,12 +75,38 @@ test('predict: standardised inputs into log-odds', () => {
   assert.ok(Math.abs(R.predict(f, model) - 0.9) < 1e-9, '(8+1)/(8+0+2) = 0.9');
 });
 
-// a pilot with `w` small-fight kills and `l` small-fight losses, the newest `ago` days back, and all-time kd/kl
+test('fights: records of one side in one system under 30 minutes apart; trades and pods', () => {
+  const at = (min, sys, attackers, victim) => ({ killmail_id: kid++, killmail_time: new Date(NOW - 864e5 + min * 6e4).toISOString(), solar_system_id: sys, attackers, victim, zkb: {} });
+  const foe = { character_id: 9001, ship_type_id: 587 };
+  const kms = [
+    at(0, 1, [me(587)], foe), at(20, 1, [me(587)], foe), at(45, 1, [other(1)], { character_id: ME, ship_type_id: 587 }),   // one fight: two kills, then the ship is lost
+    at(46, 1, [other(1)], { character_id: ME, ship_type_id: 670 }),      // and the pod
+    at(50, 2, [me(587)], foe),                                          // another system
+    at(120, 1, [me(587)], foe),                                         // over 30 minutes later
+    at(300, 1, [other(1)], { character_id: ME, ship_type_id: 670 }),     // a pod alone
+    at(400, 1, [other(1)], { character_id: ME, ship_type_id: 587 })      // a loss
+  ];
+  const side = (k) => (k.victim.character_id === ME ? -1 : 1), F = R.fights(kms, side);
+  assert.deepStrictEqual(Array.from(F, (f) => [f.sys, f.kills.length, f.losses.length]), [[1, 2, 2], [2, 1, 0], [1, 1, 0], [1, 0, 1], [1, 0, 1]]);
+  const f = R.signs(ME, kms, [], {}, NOW, { group });
+  assert.deepStrictEqual([f.fw, f.fx, f.fl], [2, 1, 1], 'won, traded, lost; a pod alone is no fight');
+  // 80 killmails of one small brawl are one fight, so a long brawl does not decide the estimate
+  const brawl = Array.from({ length: 80 }, (_, i) => at(i / 4, 3, [me(587), other(1)], foe));
+  assert.strictEqual(R.signs(ME, brawl, [], {}, NOW, { group }).fw, 1);
+});
+
+test('kills against losses count the last six months only', () => {
+  const st = { months: { 202501: { shipsDestroyed: 9000, shipsLost: 1 }, 202606: { shipsDestroyed: 50 }, 202607: { shipsDestroyed: 7, shipsLost: 3 }, 202612: { shipsDestroyed: 1, shipsLost: 1 } } };
+  const f = R.signs(ME, [], [], st, NOW, { group });
+  assert.deepStrictEqual([f.hk, f.hl], [8, 4], 'July to December');
+});
+
+// a pilot with `w` small fights won and `l` lost, an hour or more apart, the newest `ago` days back, and kd/kl this year
 function pilot(w, l, ago, kd, kl) {
   const kms = [];
   for (let i = 0; i < w; i++) kms.push(km(ago + i / 10, [me(587), other(1)], { character_id: 9200 + i, ship_type_id: 587 }));
   for (let i = 0; i < l; i++) kms.push(km(ago + (w + i) / 10, [other(2), other(3)], { character_id: ME, ship_type_id: 587 }));
-  return { kms, st: { months: { 202601: { shipsDestroyed: kd, shipsLost: kl } } } };
+  return { kms, st: { months: { 202611: { shipsDestroyed: kd, shipsLost: kl } } } };
 }
 
 test('assess with the shipped model: levels follow the small-fight record, reliability follows data and idle days', () => {
@@ -94,12 +120,12 @@ test('assess with the shipped model: levels follow the small-fight record, relia
   assert.strictEqual(A.band, Math.ceil(A.level / 2));
   assert.strictEqual(A.rel, 'high');
   assert.strictEqual(A.err, R.ERR.high);
-  assert.deepStrictEqual([A.n, A.sk, A.sl], [150, 140, 10]);
+  assert.deepStrictEqual([A.n, A.w, A.x, A.lo], [150, 140, 0, 10]);
   assert.ok(A.estimate);
-  assert.ok(A.why.length && A.why[0].k === 'sgShare' && A.why[0].up, 'the small-fight record moved it most');
+  assert.ok(A.why.length && A.why[0].k === 'sgFight' && A.why[0].up, 'the small-fight record moved it most');
   const prey = pilot(3, 27, 2, 40, 400), B = R.assess(ME, prey.kms, [], prey.st, NOW, { group });
   assert.ok(B.level <= 2 && B.band === 1, 'a pilot who loses most small fights is at the bottom');
-  assert.strictEqual(B.rel, 'med', '30 killmails');
+  assert.strictEqual(B.rel, 'med', '30 small fights');
   assert.ok(B.why.every((x) => !x.up));
   const mid = pilot(12, 8, 3, 500, 400), M = R.assess(ME, mid.kms, [], mid.st, NOW, { group });
   assert.ok(M.level >= 4 && M.level <= 7, 'a middling record lands in the middle');
@@ -109,14 +135,15 @@ test('assess with the shipped model: levels follow the small-fight record, relia
   R.LEVELS.forEach((c, i) => { assert.strictEqual(lv(c).level, i + 2, c + ' starts level ' + (i + 2)); assert.strictEqual(lv(c - 0.006).level, i + 1, 'one percent below stays under'); });
   const away = pilot(140, 10, 45, 3000, 300);
   assert.strictEqual(R.assess(ME, away.kms, [], away.st, NOW, { group }).rel, 'low', 'idle over 30 days');
-  assert.strictEqual(R.assess(ME, few.kms, [], few.st, NOW, { group }).rel, 'low', 'under 10 killmails');
+  assert.strictEqual(R.assess(ME, few.kms, [], few.st, NOW, { group }).rel, 'low', 'under 10 small fights');
   assert.strictEqual(R.assess(ME, [], [], {}, NOW, { group }), null, 'no killmails, no estimate');
 });
 
 test('assess counts only fights of 9 attackers or fewer as small, and the loss page adds no fights', () => {
   const blob = Array.from({ length: 30 }, (_, i) => km(1 + i / 10, [me(587)].concat(Array.from({ length: 29 }, (_, j) => other(j))), { character_id: 9300 + i, ship_type_id: 587 }));
   const f = R.signs(ME, blob, [], {}, NOW, { group });
-  assert.deepStrictEqual([f.k, f.sk], [30, 0], 'blob kills are not small fights');
+  assert.deepStrictEqual([f.k, f.sk, f.fw], [30, 0, 0], 'blob kills are not small fights');
+  assert.strictEqual(R.reliability(f), 'low', '30 killmails of big battles say little about small fights');
   const lone = pilot(0, 0, 1, 0, 0), lossPage = pilot(0, 20, 1, 0, 0).kms;
   const g = R.signs(ME, lone.kms.concat(blob.slice(0, 5)), lossPage, {}, NOW, { group });
   assert.deepStrictEqual([g.n, g.l, g.lossN], [5, 0, 20], 'loss page feeds what they lose, not the record');

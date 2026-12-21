@@ -3951,6 +3951,8 @@
     return { t: t, lang: function () { return lang; }, nameLang: nl, num: num, isk: iskB, tzOff: tzOff, when: when, ago: agoText,
       load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips, loadScript: loadScript,
       esiGet: function (path) { return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE); },
+      // an item's name in the client's language (abyssal modules are in no table here); this ESI call has no dated route
+      typeName: function (id, l) { return window.WCNet.publicJson(ESI_INTEL + '/latest/universe/types/' + (+id) + '/?datasource=tranquility&language=' + l).then(function (x) { return x && x.name; }); },
       sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null,
       sysRegion: function (id) { var i = byId[id]; return i != null && regions[S[i].r] ? regions[S[i].r].id : 0; },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },

@@ -8,8 +8,9 @@ const { read, webFiles } = require('./helpers');
 
 function load() {
   const ctx = { console };
-  ctx.globalThis = ctx;
+  ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
+  vm.runInContext(read('app/oprisk.js'), ctx);   // fights() lives there
   vm.runInContext(read('app/opintel.js'), ctx);
   return ctx.WCOpIntel;
 }
@@ -56,7 +57,8 @@ test('a pilot report: kills and losses, own ships and roles, companions, fleets 
   deq(r.withC, [[2, 2], [3, 1]], 'companions without the pilot and without NPCs');
   deq(r.withG, [['a100', 2], ['c30', 1]]);
   deq(r.lost, [[11186, 1]]);
-  deq([r.fleet.med, r.fleet.max, r.fleet.pilots], [3, 3, 5]);
+  deq([r.fleet.med, r.fleet.max], [3, 3]);
+  deq(r.fights, { n: 3, kf: 2, by: false, hours: false, big: 0, tag: 0, all: 0 }, 'three fights read: too few, so the all-time counts stand');
   deq(r.events.map((e) => [e.km, e.loss, e.ship, e.vs]), [[2, false, 22466, 11393], [1, false, 22466, 11393], [3, true, 11186, 0]]);
   assert.strictEqual(r.to, Date.parse('2026-12-19T21:00:00Z'));
   deq(r.months.map((m) => m[0]), ['202607', '202608', '202609', '202610', '202611', '202612'], 'the last six months');
@@ -88,9 +90,86 @@ test('own ships are counted apart by fight size: a big fleet\'s handed-out hull 
   assert.ok(!O.render(r, { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' }).includes('opi.fleetFlown'), 'a report saved before the split still shows');
 });
 
+test('one big battle is one fight: 60 tags in it do not outweigh ten small fights', () => {
+  const crowd = (n) => Array.from({ length: n }, (_, i) => ({ character_id: 5000 + i, corporation_id: 50, alliance_id: 500, ship_type_id: 17738, damage_done: 1000 }));
+  const at = (d, h, m) => new Date(Date.UTC(2026, 11, d, h, m)).toISOString();
+  const list = [];
+  // one evening of a 200-pilot battle: 60 killmails with a tag on each, in a handed-out hull, at 03:00
+  for (let i = 0; i < 60; i++) list.push(km(1000 + i, at(18, 3, i % 60), { character_id: 7000 + i, corporation_id: 70, ship_type_id: 17738 },
+    [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 17738, damage_done: 5 }].concat(crowd(199)), { solar_system_id: 30000001, zkb: { totalValue: 1e8, npc: false, labels: ['loc:nullsec', '#:100+'] } }));
+  // ten evenings of small fights with one friend at 20:00
+  for (let d = 1; d <= 10; d++) list.push(km(2000 + d, at(d, 20, 5), { character_id: 8000 + d, corporation_id: 80, ship_type_id: 11393 },
+    [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186, damage_done: 500 }, { character_id: 2, corporation_id: 10, alliance_id: 100, ship_type_id: 11186, damage_done: 500 }],
+    { zkb: { totalValue: 1e7, npc: false, labels: ['loc:lowsec', '#:2+'] } }));
+  const r = O.analyze('character', ME, STATS, list, NOW, ships, 0);
+  deq([r.n, r.fights.n, r.fights.kf, r.fights.by], [70, 11, 11, true]);
+  deq([r.fights.big, r.fights.tag], [60, 60], 'the tags are counted and shown as a fact');
+  assert.strictEqual(r.fleet.med, 2, 'the usual fight is two pilots');
+  assert.strictEqual(r.fleet.max, 200);
+  deq(r.gang, [0, 10, 0, 0, 0, 0, 1], 'fight sizes, not killmails');
+  deq(r.space.filter((x) => x[1]), [['lowsec', 10], ['nullsec', 1]]);
+  deq(r.systems, [[30000142, 10], [30000001, 1]]);
+  deq(r.withC[0], [2, 10], 'the friend first, with the fights together');
+  deq(r.withG[0], ['a100', 10]);
+  deq(r.flown, [[11186, 10]]);
+  deq(r.fleetFlown, [[17738, 1]]);
+  assert.strictEqual(r.fleet.types[0][0], 11186, 'the hull mix is the average fight');
+  assert.ok(r.fleet.types[0][1] > 0.9 && r.fleet.types[1][1] < 0.1);
+  deq(r.styles.map((x) => x[0]), ['small']);
+  assert.strictEqual(r.events.length, 8, 'the latest fights, one row each');
+  deq([r.events[0].sys, r.events[0].k, r.events[0].l], [30000001, 60, 0]);
+  const t = (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : ''), cx = { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
+  const html = O.render(r, cx);
+  assert.ok(html.includes('opi.bigNote(70,60,86%,60)') && html.includes('opi.gangF(11)') && html.includes('opi.spaceF') && html.includes('opi.fightKL(60,0)'));
+  const zkAll = O.analyze('character', ME, Object.assign({}, STATS, { labels: { '#:2+': { shipsDestroyed: 40 }, '#:50+': { shipsDestroyed: 30 }, '#:100+': { shipsDestroyed: 30 } } }), KMS, NOW, ships, 0);
+  assert.ok(O.render(zkAll, cx).includes('opi.bigAll(60%)'), 'the all-time totals say how much of them is big battles');
+  // stray fire of others in a battle is no awoxing; shooting an alliance mate in a small fight is
+  const label = (k, l) => Object.assign({}, k, { zkb: Object.assign({}, k.zkb, { labels: k.zkb.labels.concat(l) }) });
+  const stray = O.analyze('character', ME, STATS, list.map((k, i) => (i < 9 ? label(k, ['a:awox']) : k)).concat(Array.from({ length: 8 }, (_, i) => label(km(4000 + i, at(1 + i, 9, 5), { character_id: 7100 + i, corporation_id: 70, ship_type_id: 17738 }, [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 17738 }].concat(crowd(60)), { zkb: { totalValue: 1e8, npc: false, labels: [] } }), ['awox', 'a:awox']))), NOW, ships, 0);
+  assert.ok(!stray.styles.some((x) => x[0] === 'awox'), JSON.stringify(stray.styles));
+  const own = O.analyze('character', ME, STATS, list.concat([km(4100, at(12, 9, 5), { character_id: 7200, corporation_id: 71, alliance_id: 100, ship_type_id: 11393 }, [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 }])]), NOW, ships, 0);
+  assert.ok(own.styles.some((x) => x[0] === 'awox'));
+  // a brawl of three sides: a group on the same killmails that lost ships to this side is not one fought beside
+  const third = { character_id: 6, corporation_id: 60, alliance_id: 600, ship_type_id: 11393 }, foe = { character_id: 7, corporation_id: 70, alliance_id: 700, ship_type_id: 11393 };
+  const brawl = list.concat([1, 2, 3].map((i) => km(4200 + i, at(12 + i, 9, 5), { character_id: 7300 + i, corporation_id: 72, alliance_id: 720, ship_type_id: 11393 }, [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 }, third, foe])),
+    [1, 2, 3].map((i) => km(4210 + i, at(12 + i, 9, 9), foe, [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 }, third])));
+  const sides = O.analyze('character', ME, STATS, brawl, NOW, ships, 0).withG.map((x) => x[0]);
+  assert.ok(sides.includes('a600') && !sides.includes('a700') && !sides.includes('a720'), JSON.stringify(sides));
+  // peak hours come from fights once there are enough of them
+  const more = list.concat(Array.from({ length: 10 }, (_, i) => km(3000 + i, at(1 + i, 14, 5), { character_id: 8100 + i, corporation_id: 80, ship_type_id: 11393 }, [{ character_id: ME, corporation_id: 10, ship_type_id: 11186 }])));
+  const h = O.analyze('character', ME, STATS, more, NOW, ships, 0);
+  assert.ok(h.fights.hours && h.hours.tot === 21, 'one count per fight in the hours');
+});
+
+test('older pages are read for a pilot whose newest page is mostly big battles, and only then', async () => {
+  const big = (n) => Array.from({ length: n }, (_, i) => ({ character_id: 6000 + i, corporation_id: 60, ship_type_id: 11393 }));
+  const page = (from, att) => Array.from({ length: 200 }, (_, i) => km(from + i, new Date(Date.UTC(2026, 11, 19) - (from + i) * 36e5).toISOString(), { character_id: 9000 + i, corporation_id: 90, ship_type_id: 11393 },
+    [{ character_id: ME, corporation_id: 10, ship_type_id: 11186 }].concat(big(att))));
+  const run = async (pages, kind) => {
+    const asked = [];
+    const c = { t: (k) => k, esiPost: () => Promise.resolve([]), zk: (u) => {
+      asked.push(u);
+      if (/\/api\/stats\//.test(u)) return Promise.resolve(STATS);
+      const m = /\/page\/(\d+)\/$/.exec(u), n = m ? +m[1] : 1;
+      return n > pages.length ? Promise.reject(new Error('down')) : Promise.resolve(pages[n - 1]);
+    } };
+    return { r: await O.fetchReport(c, { kind: kind || 'character', id: ME, name: 'X' }), n: asked.filter((u) => /\/page\//.test(u)).length };
+  };
+  const small = await run([page(0, 1)]);
+  deq([small.r.n, small.n], [200, 0], 'small fights in hand: one page');
+  const fleet = await run([page(0, 60), page(200, 1), page(400, 1)]);
+  deq([fleet.r.n, fleet.n], [400, 1], 'big battles only: the next page, then enough');
+  const line = await run([page(0, 60), page(200, 60), page(400, 60), page(600, 60), page(800, 60)]);
+  deq([line.r.n, line.n], [800, 3], 'at most four pages');
+  const down = await run([page(0, 60)]);
+  deq([down.r.n, down.n], [200, 1], 'a failed page leaves what was read');
+  const corp = await run([page(0, 60), page(200, 1)], 'corporation');
+  assert.strictEqual(corp.n, 0, 'a group keeps its one page');
+});
+
 test('a group report counts its members, and outside groups only', () => {
   const r = O.analyze('alliance', 100, STATS, KMS, NOW, ships, 0);
-  deq(r.withC, [[1001, 2], [2, 2]], 'members on the kills');
+  deq(r.withC, [[1001, 2], [2, 2]], 'members, by the fights they were in');
   deq(r.withG, [['c30', 1]], 'outside groups');
   deq(r.flown, [[11186, 2], [22466, 2]]);
 });
@@ -177,6 +256,16 @@ test('the report draws every section and escapes names from the records', () => 
   assert.ok(/class="opi-grade opi-t[0-5]"><b>opi\.tier[0-5]<\/b>/.test(html), 'the grade');
 });
 
+test('sections with nothing to say come last, so they leave no holes between the full ones', () => {
+  const r = O.analyze('character', ME, STATS, KMS.slice(2, 3), NOW, ships, 0);   // one loss: no kills, no companions
+  const html = O.render(r, { t: (k) => k, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' });
+  const order = [...html.matchAll(/<section class="opi-sec opi-s-(\w+)[^"]*"/g)].map((m) => [m[1], /opi-none/.test(m[0])]);
+  const first = order.findIndex((x) => x[1]);
+  assert.ok(first > 0 && order.slice(first).every((x) => x[1]), JSON.stringify(order));
+  assert.ok(order.some((x) => x[0] === 'fleet' && x[1]) && order.some((x) => x[0] === 'recent' && !x[1]));
+  deq(order.map((x) => x[0]).sort(), ['fleet', 'hours', 'known', 'recent', 'ships', 'skill', 'style', 'with'], 'every section is still there');
+});
+
 test('every analysis text is in all seven languages with the same placeholders', () => {
   const src = read('app/i18n.js'), js = read('app/opintel.js') + read('app/map.js');
   const rows = {};
@@ -194,7 +283,7 @@ test('every analysis text is in all seven languages with the same placeholders',
     'opi.f.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.v.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.kind.': ['character', 'corporation', 'alliance', 'ai', 'est', 'rec'],
     'opi.st.': ['solo', 'small', 'mid', 'blob', 'cap', 'gank', 'wh', 'fw', 'aby', 'awox'], 'opi.sp.': ['highsec', 'lowsec', 'nullsec', 'w-space', 'pochven', 'abyssal'],
     'opi.r.': ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'cyno', 'other'],
-    'opi.rw.': ['sgShare', 'allKD'], 'opi.rel.': ['high', 'med', 'low'], 'opi.rb': ['1', '2', '3', '4', '5'] };
+    'opi.rw.': ['sgFight', 'halfKD'], 'opi.rel.': ['high', 'med', 'low'], 'opi.rb': ['1', '2', '3', '4', '5'] };
   Object.keys(dyn).forEach((p) => dyn[p].forEach((k) => assert.ok(rows[p + k], p + k)));
   for (const [k, row] of Object.entries(rows)) {
     const cells = [...row.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
@@ -315,17 +404,17 @@ test('risk: the estimate from app/oprisk.js on the skill card, with its reliabil
   const OI = ctx.WCOpIntel;
   assert.strictEqual(OI.risk(ME, KMS, [], STATS, { group: ships.group }), null, 'without the module the analysis goes on');
   vm.runInContext(read('app/oprisk.js'), ctx);
-  // 12 small-fight kills and 2 losses in the last days
+  // 12 small fights won and 2 lost in the last days, an hour apart
   const list = [];
   for (let i = 0; i < 14; i++) {
-    const t = new Date(Date.UTC(2026, 11, 19 - (i % 5), 20, i)).toISOString(), lost = i >= 12;
+    const t = new Date(Date.UTC(2026, 11, 19 - (i % 5), 10 + i)).toISOString(), lost = i >= 12;
     list.push(km(900 + i, t, lost ? { character_id: ME, ship_type_id: 11393 } : { character_id: 5000 + i, ship_type_id: 11393 },
       lost ? [{ character_id: 7, ship_type_id: 11393 }] : [{ character_id: ME, ship_type_id: 11393, damage_done: 100 }]));
   }
   const r = OI.analyze('character', ME, STATS, list, NOW, ships, 0);
   r.risk = OI.risk(ME, list, [], STATS, { group: ships.group });
   assert.ok(r.risk && r.risk.estimate);
-  assert.deepStrictEqual([r.risk.sk, r.risk.sl, r.risk.n, r.risk.rel], [12, 2, 14, 'med']);
+  assert.deepStrictEqual([r.risk.w, r.risk.x, r.risk.lo, r.risk.n, r.risk.rel], [12, 0, 2, 14, 'med']);
   const t = (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : '');
   const cx = { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
   const html = OI.render(r, cx);
@@ -337,7 +426,7 @@ test('risk: the estimate from app/oprisk.js on the skill card, with its reliabil
   assert.ok(head.includes('opi-grade opi-rb' + r.risk.band) && head.includes('<b>' + r.risk.level + '<small>/10</small></b>') && !head.includes('opi.tier'), 'the header shows the risk level, not the old grade');
   assert.ok(html.includes('opi.evid') && html.includes('opi-ev opi-ev2') && !/<span class="num">\d+\/\d+<\/span>/.test(html), 'the record stays, without the old points');
   assert.ok(html.includes('opi.riskP(' + Math.round(r.risk.p * 100) + '%,' + (100 - Math.round(r.risk.p * 100)) + '%)'), 'chance to win and to lose');
-  assert.ok(html.includes('opi.riskRec(12,2)') && html.includes('opi.riskNote(' + Math.round(r.risk.err * 100) + ')'));
+  assert.ok(html.includes('opi.riskRec(12,0,2)') && html.includes('opi.riskNote(' + Math.round(r.risk.err * 100) + ')'));
   assert.ok(html.indexOf('opi-risk') < html.indexOf('opi-ev'), 'above the record');
   const noRisk = OI.analyze('character', ME, STATS, list, NOW, ships, 0), plain = OI.render(noRisk, cx);
   assert.ok(plain.includes('opi-s-skill') && plain.includes('opi.tier') && !plain.includes('opi-s-risk'), 'without an estimate the old grade stays');
