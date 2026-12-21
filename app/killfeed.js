@@ -26,7 +26,7 @@
          id's pilots on the killmail, victim ship type id, total value ISK].
    A hidden tab stops reading unless opt.background() is true (bookmark alerts); browsers then slow its timers.
    The caller can lengthen the head wait (opt.wait) and stop the feed while nobody is using the page.
-   Stored as wcmap:kf {v, rows, gk, fw, ak, fh, done: [[from, to, uploaded ms of from], ...], at, headAt, err, until};
+   Stored as wcmap:kf {v, rows, gk, fw, ak, fh, done: [[from, to, uploaded ms of from], ...], at, headAt, checkedAt, checkedSeq, syncing, err, until};
    lease wcmap:kfLease {id, until, headRetry, retry, err}. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -191,10 +191,10 @@
   var on = false, leader = false, inflight = 0, lastStart = 0, timer = 0, leaseTimer = 0, saveTimer = 0, bootTimer = 0;
   var fwd = 0, fwdBusy = false, fwdAt = 0, gaps = [], backCount = 0, misses = 0, pausedAt = 0, booting = false, fails = 0, busyN = 0, easyUntil = 0, easySlow = 3;
 
-  function now() { return o.now ? o.now() : Date.now(); }
+  function now() { return o && o.now ? o.now() : Date.now(); }
   function hidden() { return typeof document !== 'undefined' && document.hidden; }
   function paused() { return hidden() && !(o && o.background && o.background()); }
-  function blank() { return { rows: [], ids: {}, gk: [], gids: {}, fw: [], fids: {}, ak: [], aids: {}, fh: [], hids: {}, done: [], at: 0, headAt: 0, err: '', until: 0 }; }
+  function blank() { return { rows: [], ids: {}, gk: [], gids: {}, fw: [], fids: {}, ak: [], aids: {}, fh: [], hids: {}, done: [], at: 0, headAt: 0, checkedAt: 0, checkedSeq: 0, syncing: true, err: '', until: 0 }; }
   function hitKey(h) { return h[0] + ':' + h[3]; }
   function index(s) {
     s.ids = {}; s.rows.forEach(function (r) { s.ids[r[1]] = 1; });
@@ -223,6 +223,10 @@
     s.fh.forEach(function (h) { s.hids[hitKey(h)] = 1; });
     s.done = c.done.filter(function (r) { return Array.isArray(r) && r.length === 3; });
     s.headRetry = +c.headRetry || 0; s.at = +c.at || 0; s.headAt = +c.headAt || 0;
+    // A legacy snapshot has no proof that the reader reached the head.
+    if (Number.isSafeInteger(c.checkedSeq) && c.checkedSeq > 0 && c.checkedAt > 0 && c.checkedAt <= s.at) {
+      s.checkedAt = +c.checkedAt; s.checkedSeq = c.checkedSeq; s.syncing = !!c.syncing;
+    }
     s.filling = !!c.filling;
     s.err = typeof c.err === 'string' ? c.err : ''; s.until = +c.until || 0;
     return s;
@@ -231,7 +235,7 @@
     if (!saveTimer) return;
     clearTimeout(saveTimer); saveTimer = 0;
     var lease = o.get('kfLease');
-    if (leader && lease && lease.id === me) o.set('kf', { v: STORE_V, filling: gaps.length > 0 || booting, rows: st.rows, gk: st.gk, fw: st.fw, ak: st.ak, fh: st.fh, done: st.done, headRetry: st.headRetry || 0, at: st.at, headAt: st.headAt, err: st.err, until: st.until });
+    if (leader && lease && lease.id === me) o.set('kf', { v: STORE_V, filling: gaps.length > 0 || booting, rows: st.rows, gk: st.gk, fw: st.fw, ak: st.ak, fh: st.fh, done: st.done, headRetry: st.headRetry || 0, at: st.at, headAt: st.headAt, checkedAt: st.checkedAt, checkedSeq: st.checkedSeq, syncing: st.syncing, err: st.err, until: st.until });
   }
   // wcmap:kf grows to about 1 MB with an hour of kills, and writing it every 2 s came to about 15 MB a minute on disk;
   // other tabs read it through storage events, and the page writes it at once when it is hidden or closed
@@ -374,7 +378,7 @@
   function halt(ms, err) {
     var t = now();
     if (st.until > t + ms) return;
-    st.err = err; st.until = t + ms;
+    st.syncing = true; st.err = err; st.until = t + ms;
     o.set('kfLease', leaseValue(t + LEASE_MS));
     fwd = 0; fwdAt = st.until; gaps = [];
     clearTimeout(bootTimer); bootTimer = setTimeout(boot, Math.min(ms + 50, 2147483647));
@@ -421,13 +425,20 @@
       if (!current(turn) || snapshot !== st) return;
       if (res.status) return handleError(res);
       st.at = now();
-      if (!(st.until > st.at)) { st.err = ''; st.until = 0; fails = 0; busyN = 0; }
+      // An older file finishing after a halt must not certify recovery.
+      if (job.up && fwd && !(st.until > st.at)) { st.err = ''; st.until = 0; fails = 0; busyN = 0; }
       if (job.up) {
         if (res.miss) {
+          var resumed = st.syncing;
+          if (fwd) {
+            st.checkedAt = st.at; st.checkedSeq = job.seq - 1; st.syncing = false;
+          }
           st.headRetry = now() + 6000;
           o.set('kfLease', leaseValue(now() + LEASE_MS));
           fwdAt = Math.max(st.headRetry, now() + headWait());
-          store(); return;
+          store();
+          if (resumed && !st.syncing && o.onChange) o.onChange();
+          return;
         }
         st.headRetry = 0;
         if (fwd) fwd = job.seq + 1;   // 0 after a halt: boot sets it again
@@ -457,7 +468,7 @@
     var wait = st.until - now();   // a wait set by this tab or, through storage, by another one
     if (wait > 0) { bootTimer = setTimeout(boot, Math.min(wait + 50, 2147483647)); return; }
     var snapshot = st, turn = generation;
-    booting = true;
+    booting = true; st.syncing = true;
     readFile('sequence').then(function (res) {
       if (!current(turn) || snapshot !== st) return;
       if (res.status) return handleError(res);
@@ -501,7 +512,7 @@
     o.set('kfLease', leaseValue(t + LEASE_MS));
     var check = o.get('kfLease');
     if (check && check.id !== me) return;
-    leader = true; generation++; fwd = 0; gaps = [];
+    leader = true; st.syncing = true; generation++; fwd = 0; gaps = [];
     clearTimeout(bootTimer); bootTimer = setTimeout(boot, Math.floor(Math.random() * START_SPREAD));
     if (o.onChange) o.onChange();
   }
@@ -622,13 +633,18 @@
     prune();
     return { rows: st.rows, ganks: currentGanks(), fw: st.fw, kills: st.ak };
   }
-  /* at: last answer from the feed; since: oldest upload time covered without a gap from the newest;
-     filling: still reading the past hour; err: '' | 'offline' | 'busy' | 'blocked'; until: next try (ms) while waiting */
+  // A backward read can extend the history, never its end. Only a forward
+  // 404 confirms that the feed has been read through checkedSeq. A missing
+  // sequence at the top invalidates coverage even after backfill gives up.
   function status() {
-    if (!st) return { at: 0, since: 0, newest: 0, filling: false, err: '', until: 0, on: on, leader: leader };
-    var top = st.done[0];
-    return { at: st.at, since: top ? top[2] : 0, newest: st.headAt, filling: leader ? gaps.length > 0 || booting : !!st.filling,
-      err: st.err, until: st.until > now() ? st.until : 0, on: on, leader: leader };
+    var t = now(), s = st || blank(), top = s.done[0];
+    var since = top && top[0] <= s.checkedSeq && top[1] >= s.checkedSeq ? top[2] : 0;
+    var cover = since > 0 ? Math.max(0, Math.min(60, Math.floor((s.checkedAt - since) / 60000))) : 0;
+    // Allow a 30 s idle head check, a 30 s shared snapshot and the read timeout.
+    var stale = !!s.checkedAt && (t < s.checkedAt || t - s.checkedAt > 90000);
+    return { at: s.at, since: since, newest: s.headAt, checkedAt: s.checkedAt, cover: cover, stale: stale,
+      syncing: s.syncing || !s.checkedAt || !since, filling: leader ? gaps.length > 0 || booting : !!s.filling,
+      err: s.err, until: s.until > t ? s.until : 0, on: on, leader: leader };
   }
 
   return { init: init, snapshot: snapshot, start: start, stop: stop, poke: poke, rows: rows, ganks: ganks, fwRows: fwRows, kills: kills, hits: hits, status: status,

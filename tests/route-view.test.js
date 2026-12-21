@@ -139,3 +139,14 @@ test('offscreen markers cost no risk lookups, while visible alerts follow route 
   st.show.short=false;
   assert.deepEqual(draw(),[]);
 });
+
+test('a clear route requires a recent confirmed head and 30 contiguous minutes, not a successful history read',()=>{
+  const st=state(route([0,3]));
+  function summary(fields={},cover=30) {
+    return panel({feedState:()=>({on:true,checkedAt:500,at:999,...fields}),feedCover:()=>cover}).rows(st);
+  }
+  for (const x of [{on:false},{syncing:true},{stale:true},{checkedAt:0}]) assert.doesNotMatch(summary(x),/gc-sum ok/);
+  assert.doesNotMatch(summary({},29),/gc-sum ok/);
+  assert.match(summary(),/gc-sum ok[^>]*>gk.clear 500/);
+  assert.doesNotMatch(summary(),/gk.clear 999/);
+});

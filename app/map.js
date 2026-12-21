@@ -1597,9 +1597,9 @@
       if (q > 0.45) { ctx.strokeStyle = q > 0.7 ? 'rgba(255, 196, 186, 0.6)' : alpha(P.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
     });
     ctx.globalAlpha = 1;
-    if (fwMode) fwOverlay(rad, visible);
+    if (fwMode) mapLayers.fwOverlay(P, rad, visible, state, fwFight);
     var liveTags = [];
-    if (liveOn()) liveOverlay(rad, vis, k, liveTags);
+    if (liveOn()) mapLayers.liveOverlay(P, rad, vis, liveTags, state, war, gangSel, flash, follows);
     mapLayers.pilot(P, rad, vis, liveTags, meSys(), me.name);
 
     // avoided systems
@@ -2294,10 +2294,7 @@
     }).join('');
   }
   function fightHtml(x) {
-    if (!x) {
-      var cover = feedCover();
-      return esc(feedState().filling && cover < 60 ? t('fw.noneSoFar', cover) : t('fw.none'));
-    }
+    if (!x) return esc(feedEmpty('fw'));
     var lost = MIL_ORDER.filter(function (f) { return x.lost[f]; }).map(function (f) { return factionName(f) + ' ' + x.lost[f]; }).join(' · ');
     return '<div class="gc-line' + (x.status === 'hot' ? ' hot' : '') + '">' + esc(t('fw.line', x.n, agoText(x.last), iskShort(x.isk))) + '</div>' +
       (lost ? '<div class="note">' + esc(t('fw.lost', lost)) + '</div>' : '') +
@@ -2381,8 +2378,7 @@
     var list = Object.keys(fwFight).map(function (k) { return [+k, fightOf(+k)]; })
       .filter(function (e) { return e[1] && sideOf.some(function (f) { return e[1].sides[f]; }); })
       .sort(function (a, b) { return (b[1].status === 'hot') - (a[1].status === 'hot') || b[1].n - a[1].n || b[1].last - a[1].last; });
-    var cover = feedCover();
-    if (!list.length) return '<p class="note">' + esc(feedState().filling && cover < 60 ? t('fw.noneSoFar', cover) : t('fw.none')) + '</p>';
+    if (!list.length) return '<p class="note">' + esc(feedEmpty('fw')) + '</p>';
     return '<ol class="top-list fw-fights">' + list.slice(0, 8).map(function (e) {
       var x = e[1];
       return '<li' + (x.status === 'hot' ? ' class="hot"' : '') + '>' + sidesHtml(x) + link(e[0]) + ' <span class="note">' + esc(agoText(x.last)) + '</span>' +
@@ -2466,43 +2462,6 @@
       (state.mode !== 'fw' ? '<p class="note"><button type="button" class="link" data-fw-show>' + esc(t('fw.showMap')) + '</button></p>' : '') +
       (tab === 'ins' ? insPanel() : fwPanel()));
   }
-  // FW mode marks: militia fights (red ring now, dashed amber within the hour), VP change, insurgency suppression and FOB
-  function fwOverlay(rad, visible) {
-    var insV = state.fwView === 'ins', side = insV ? PIRATES : FW_ORDER;
-    visible.forEach(function (s) {
-      var x = sx(s), y = sy(s), r0 = insV ? (s.ins ? rad * (1 + 0.2 * s.ins.cs) : rad * 0.75) : s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75;
-      if (insV && s.ins) {
-        if (s.ins.ss > 0) {
-          ctx.strokeStyle = alpha(INS_SUPP, 0.45 + 0.11 * s.ins.ss); ctx.lineWidth = 0.8 + 0.4 * s.ins.ss;
-          ctx.beginPath(); ctx.arc(x, y, r0 + 1.5 + 0.35 * s.ins.ss, 0, Math.PI * 2); ctx.stroke();
-        }
-        if (s.ins.c.origin === s.i) {
-          var d = r0 + 6;
-          ctx.strokeStyle = INS_CORR; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); ctx.stroke();
-        }
-      }
-      if (!insV && s.fwd && Math.abs(s.fwd) >= 10) {   // 0.1 % or more since the previous snapshot
-        var up = s.fwd > 0, c = up ? FWC[FW_FOE[s.fwx[0]]] : FWC[s.fwx[0]], r = Math.max(3.2, Math.min(5, rad * 0.9));
-        var tx = x - r0 - r - 1.5, ty = y - r0 - r * 0.2;
-        ctx.beginPath();
-        if (up) { ctx.moveTo(tx, ty - r); ctx.lineTo(tx + r * 0.9, ty + r * 0.6); ctx.lineTo(tx - r * 0.9, ty + r * 0.6); }
-        else { ctx.moveTo(tx, ty + r); ctx.lineTo(tx + r * 0.9, ty - r * 0.6); ctx.lineTo(tx - r * 0.9, ty - r * 0.6); }
-        ctx.closePath(); ctx.fillStyle = c || P.ink; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = P.bg; ctx.stroke();
-      }
-      var f = fwFight[s.i] && fightOf(s.i);
-      if (f && side.some(function (q) { return f.sides[q]; })) {
-        var hot = f.status === 'hot', rr = r0 + (hot ? 4.5 : 3.5);
-        ctx.save();
-        if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6; }
-        ctx.strokeStyle = hot ? P.alarm : alpha(P.amber, 0.85); ctx.lineWidth = hot ? 2.2 : 1.4;
-        if (!hot) ctx.setLineDash([3, 2]);
-        ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-    });
-  }
-
   // ---------- gate camps and ganks (zKillboard's live feed, app/killfeed.js; last hour) ----------
   // gate kill = the location is a stargate and the kill is within 300 km of it (positions from data/gates.js)
   // red = 2+ on one gate in 30 min or 4+ attackers in 15 min, shown map-wide; amber = any gate kill this hour,
@@ -2514,14 +2473,25 @@
   function campable(s) { return s.ds < 0.5 && !s.poch; }
   function gankable(s) { return s.ds >= 0.5 && !s.poch; }
   function feedState() { return window.WCFeed ? window.WCFeed.status() : { at: 0, since: 0, filling: false, err: '' }; }
-  function feedCover() {   // minutes of the past hour read so far
-    var f = feedState();
-    return f.at && f.since ? Math.max(0, Math.min(60, Math.floor((Date.now() - f.since) / 60000))) : 0;
+  function feedCover() { return feedState().cover || 0; }
+  function feedErr(f, fmt) {
+    if (!f.on) return t('fr.feedOff');
+    if (f.err) {
+      if (!f.until) return t('gc.err');
+      return t(f.err === 'blocked' ? 'gc.blocked' : f.err === 'busy' ? 'gc.busy' : 'gc.errAt', fmt(f.until));
+    }
+    if (f.stale) return t('fr.feedStale', fmt(f.checkedAt));
+    if (f.syncing || !f.checkedAt) return t('fr.feedSync');
+    return '';
   }
-  function feedErr(f, fmt) {   // why the feed is waiting, with the next try
-    if (!f.err) return '';
-    if (!f.until) return t('gc.err');
-    return t(f.err === 'blocked' ? 'gc.blocked' : f.err === 'busy' ? 'gc.busy' : 'gc.errAt', fmt(f.until));
+  function feedEmpty(kind) {
+    var f = feedState(), cover = f.cover || 0;
+    return feedErr(f, hhmmLocal) || (cover < 60 ? t(kind + '.noneSoFar', cover) : t(kind + '.none'));
+  }
+  function feedSummary(f) {
+    var problem = feedErr(f, hm);
+    if (!f.on || !f.checkedAt || f.stale && !f.err) return problem;
+    return (problem ? problem + ' · ' : '') + t('fr.feedVal', hm(f.checkedAt, true), f.cover || 0);
   }
   function crabFeed(rows) {
     if (!rows) rows = window.WCFeed ? window.WCFeed.kills() : [];
@@ -2613,26 +2583,23 @@
   }
   // ---------- bookmark alerts: one notice when a bookmarked system turns red (gate camp or gank) ----------
   // runs the feed for bookmarked systems even with the layer off, and in a hidden tab (WCFeed background option)
-  var alertOn = false, alertHot = {}, alertLog = [], alertTimer = 0;
+  var intelAlerts = window.WCIntelAlerts.create();
+  var alertOn = false, alertLog = [], alertTimer = 0;
   function alertWatch() {
     return alertOn && canRefresh() && bmList().some(function (m) { return campable(S[m.i]) || gankable(S[m.i]) || (fwOn() && !!S[m.i].fwx); });
   }
   // kinds per bookmark: camp or gank, a militia fight in the last 15 min, vulnerable FW system; each new kind alerts once
   function alertCheck() {
-    if (!alertOn) { alertHot = {}; return; }
-    var now = {};
-    bmList().forEach(function (m) {
-      var s = S[m.i], c = campOf(m.i), g = gankOf(m.i), fw = fwOn() && !!s.fwx, f = fw ? fightOf(m.i) : null, kinds = {};
-      if (c && c.status === 'camp') kinds.camp = 1;
-      else if (g && g.status === 'gank') kinds.gank = 1;
-      if (f && f.status === 'hot') kinds.fight = 1;
-      if (fw && s.fwx[2] === 2) kinds.vuln = 1;
-      var list = Object.keys(kinds);
-      if (!list.length) return;
-      now[s.id] = kinds;
-      list.forEach(function (k) { if (!(alertHot[s.id] && alertHot[s.id][k])) alertFire(m.i, k, c, g, f); });
+    if (!alertOn) { intelAlerts.resetBookmarks(); return; }
+    var feed = feedState(), partial = !feed.on || feed.err || feed.stale || feed.syncing || feed.cover < 30;
+    var entries = bmList().map(function (m) {
+      var s = S[m.i], fw = fwOn() && !!s.fwx;
+      return { id: s.id, i: m.i, c: campOf(m.i), g: gankOf(m.i), f: fw ? fightOf(m.i) : null, vulnerable: fw && s.fwx[2] === 2 };
     });
-    alertHot = now;
+    intelAlerts.bookmarks(entries, Date.now(), partial).forEach(function (x) {
+      var e = x.entry;
+      alertFire(e.i, x.kind, e.c, e.g, e.f);
+    });
   }
   function alertBody(kind, c, g, f) {
     if (kind === 'fight') return t('fw.fightRow') + ': ' + t('fw.line', f.n, agoText(f.last), iskShort(f.isk));
@@ -2676,7 +2643,7 @@
     alertOn = !!on; save('bmAlert', alertOn);
     if (alertOn) askNotify();
     else { alertLog = alertLog.filter(function (a) { return a.key.indexOf('bm:') !== 0; }); renderAlerts(); }
-    alertHot = {};
+    intelAlerts.resetBookmarks();
     gcRun(); alertCheck(); renderBm();
   }
   function alertNote() {
@@ -2696,8 +2663,8 @@
     var used = follows.map(function (f) { return f.c; });
     return FOLLOW_PAL.filter(function (c) { return used.indexOf(c) < 0; })[0] || FOLLOW_PAL[follows.length % FOLLOW_PAL.length];
   }
-  var war = { fights: [], gangs: [], bySys: {}, big: [], at: 0 }, warTimer = 0, warLast = 0, seenKm = null, flash = {};
-  var follows = [], followSet = null, followAlert = false, fightAlert = false, fightMin = { s: 30, i: 20e9 }, seenHits = null, fightHot = {}, foCool = {};
+  var war = { fights: [], gangs: [], bySys: {}, big: [], at: 0 }, warTimer = 0, warLast = 0, flash = {};
+  var follows = [], followSet = null, followAlert = false, fightAlert = false, fightMin = { s: 30, i: 20e9 };
   var ISK_UNIT = { ko: [1e8, '억'], ja: [1e8, '億'], ru: [1e9, ' млрд'], de: [1e9, ' Mrd.'], es: [1e6, ' M'], fr: [1e9, ' Md'] };
   function iskAmount(v) {   // threshold label in the language's own unit, without "ISK"
     var u = ISK_UNIT[lang] || [1e9, 'B'];
@@ -2847,22 +2814,20 @@
     warLast = Date.now();
     // fights read every kept kill (a fight longer than an hour keeps its start); the rest shows the last hour
     var now = Date.now(), cut = now - 3600000, all = window.WCFeed.kills(), rows = all.filter(function (r) { return r[2] >= cut; });
-    var f = feedState(), first = seenKm === null, seen = {}, ids = [];
+    var fresh = intelAlerts.arrivals(rows, now, feedState()), ids = [];
     war.bySys = {};
     war.big = [];
     rows.forEach(function (r) {
       var i = byId[r[3]];
-      seen[r[1]] = 1;
       if (i == null) return;
       var b = war.bySys[i] = war.bySys[i] || { n: 0, isk: 0, last: 0 };
       b.n++; b.isk += r[5]; b.last = Math.max(b.last, r[2]);
       if (r[5] >= BIG_LIST) war.big.push(r);
-      if (!first && !seenKm[r[1]] && !f.filling && now - r[2] < 5 * 60000) {
+      if (fresh.delete(r[1])) {
         flash[i] = performance.now();
         if (r[5] >= BIG_KILL && state.layers.kills) bigKillNote(r, i);
       }
     });
-    seenKm = seen;
     war.big.sort(function (a, b) { return b[5] - a[5]; });
     var fights = window.WCWar.battles(all, now).filter(function (b) { return byId[b.sys] != null; });
     keepFolded(war.fights, fights, plates);
@@ -2884,65 +2849,6 @@
   }
 
   // ---- map ----
-  // a gold ring and four glints turning around a fight over HUGE_FIGHT; still when the system asks for less motion
-  function glitter(x, y, r, tnow) {
-    var still = matchMedia('(prefers-reduced-motion: reduce)').matches, ph = still ? 0.125 : (tnow % 2400) / 2400;
-    ctx.strokeStyle = P.amber; ctx.lineWidth = 2;
-    ctx.globalAlpha = still ? 0.9 : 0.55 + 0.45 * Math.sin(ph * Math.PI * 4);
-    ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-    for (var n = 0; n < 4; n++) {
-      var a = (n / 4 + ph / 4) * Math.PI * 2, gx = x + Math.cos(a) * (r + 10), gy = y + Math.sin(a) * (r + 10);
-      var g = still ? 4 : 2.5 + 3 * Math.abs(Math.sin((ph * 2 + n / 4) * Math.PI));
-      ctx.globalAlpha = still ? 0.9 : 0.5 + 0.5 * Math.abs(Math.sin((ph * 2 + n / 4) * Math.PI));
-      ctx.beginPath(); ctx.moveTo(gx - g, gy); ctx.lineTo(gx + g, gy); ctx.moveTo(gx, gy - g); ctx.lineTo(gx, gy + g); ctx.stroke();
-    }
-    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
-  }
-  function liveOverlay(rad, vis, k, tags) {
-    var now = Date.now(), tnow = performance.now(), anim = false, huge = false;
-    ctx.save();
-    if (state.layers.kills) {
-      Object.keys(war.bySys).forEach(function (key) {
-        var i = +key, s = S[i], b = war.bySys[key];
-        if (!vis(s)) return;
-        var age = Math.min(1, (now - b.last) / 3600000), r = Math.max(2, rad * 0.7) + Math.min(8, Math.log(1 + b.isk / 1e7) * 1.1);
-        ctx.globalAlpha = 0.2 + 0.55 * (1 - age);
-        ctx.fillStyle = age < 0.17 ? P.bad : P.amber;
-        ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.globalAlpha = 1;
-      war.fights.forEach(function (b) {
-        var i = byId[b.sys], s = S[i];
-        if (!vis(s)) return;
-        var r = 9 + Math.min(12, Math.log(1 + b.ships) * 3);
-        ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
-        ctx.setLineDash(b.active ? [] : [3, 3]);
-        ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
-        if (hugeFight(b)) { ctx.setLineDash([]); glitter(sx(s), sy(s), r, tnow); huge = true; }
-        if (b.active) tags.push([s, warRows(b, i), P.bad, -r - 4]);
-      });
-      ctx.setLineDash([]);
-      gangsShown().forEach(function (x) { trail(x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
-      Object.keys(flash).forEach(function (key) {
-        var age = tnow - flash[key], s = S[+key];
-        if (age > FLASH_MS) { delete flash[key]; return; }
-        anim = true;
-        if (!vis(s)) return;
-        var q = age / FLASH_MS;
-        ctx.globalAlpha = 1 - q; ctx.strokeStyle = P.alarm; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(sx(s), sy(s), 4 + q * 26, 0, Math.PI * 2); ctx.stroke();
-      });
-      ctx.globalAlpha = 1;
-    } else flash = {};
-    follows.forEach(function (fo) {
-      var tr = followTrail(fo.id);
-      if (tr.length) trail(tr.map(function (h) { return byId[h.sys]; }).slice(-TRAIL_MAX), fo.c || FOLLOWC, false, false, vis, tags, fo.name);
-    });
-    ctx.restore();
-    if (anim) draw();
-    else if (huge && !hugeTimer && !matchMedia('(prefers-reduced-motion: reduce)').matches) hugeTimer = setTimeout(function () { hugeTimer = 0; if (!document.hidden) draw(); }, HUGE_FPS_MS);
-  }
   function gangsShown() {
     var now = Date.now(), out = [];
     war.gangs.forEach(function (g, n) {
@@ -2951,33 +2857,6 @@
     });
     return out;
   }
-  // a path in time order: line, an arrow on the last leg, a dot and a tag at the head
-  function trail(list, color, strong, old, vis, tags, tag) {
-    list = list.filter(function (i, n) { return i != null && (n === 0 || i !== list[n - 1]); });
-    if (!list.length) return;
-    var head = S[list[list.length - 1]];
-    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = strong ? 3 : 1.6; ctx.globalAlpha = old && !strong ? 0.55 : 0.9;
-    ctx.setLineDash(old && !strong ? [4, 4] : []);
-    if (list.length > 1) {
-      ctx.beginPath(); ctx.moveTo(sx(S[list[0]]), sy(S[list[0]]));
-      for (var n = 1; n < list.length; n++) ctx.lineTo(sx(S[list[n]]), sy(S[list[n]]));
-      ctx.stroke();
-      var a = S[list[list.length - 2]], x = sx(head), y = sy(head), ang = Math.atan2(y - sy(a), x - sx(a)), r = strong ? 16 : 13;
-      ctx.setLineDash([]);
-      ctx.beginPath(); ctx.moveTo(x - Math.cos(ang) * 4, y - Math.sin(ang) * 4);
-      ctx.lineTo(x - Math.cos(ang - 0.45) * (r + 4), y - Math.sin(ang - 0.45) * (r + 4));
-      ctx.lineTo(x - Math.cos(ang + 0.45) * (r + 4), y - Math.sin(ang + 0.45) * (r + 4));
-      ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1; ctx.strokeStyle = P.bg; ctx.lineWidth = 1.2; ctx.stroke();   // outline keeps it apart from camp marks
-      ctx.strokeStyle = color;
-    }
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(sx(head), sy(head), strong ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = P.bg; ctx.lineWidth = 1.2; ctx.stroke();
-    if (vis(head) && tag) tags.push([head, tag, color, 13]);
-  }
-
   // ---- fights ----
   // Backfilled kills can move a fight's start. Match by killmail, so a new fight in the same system still shows.
   function keepFolded(previous, fights, visible) {
@@ -3112,16 +2991,16 @@
   }
   function fightAlerts(now) {
     if (!fightAlert) return;
-    war.fights.forEach(function (b) {
-      if (!b.active || (b.ships < fightMin.s && b.isk < fightMin.i) || fightHot[b.sys] > now - 3600000) return;
-      fightHot[b.sys] = now;
-      fightNotify(b, 0);
+    intelAlerts.battles(war.fights, now, fightMin).forEach(function (b) {
+      fightNotify(b, 0, fightEpoch);
     });
   }
+  var fightEpoch = 0;
   // the alert waits up to about four seconds for both teams' tickers, then goes with what it has
-  function fightNotify(b, tries) {
+  function fightNotify(b, tries, epoch) {
+    if (!fightAlert || epoch !== fightEpoch || !intelAlerts.qualifies(b, Date.now(), fightMin)) return;
     var want = b.sides.some(function (sd) { return sd.groups[0] && !sideTick(sd); });
-    if (want && tries < 4) { setTimeout(function () { fightNotify(b, tries + 1); }, 1000); return; }
+    if (want && tries < 4) { setTimeout(function () { fightNotify(b, tries + 1, epoch); }, 1000); return; }
     var i = byId[b.sys];
     notify({ key: 'fight:' + b.sys, i: i, fight: 1, title: nm(S[i]) + ' · ' + t(b.gank ? 'war.gank' : 'war.fightAlert'), tag: fightTag(b),
       body: warTag(b) + '\n' + warSay(b), url: relatedUrl(b) });
@@ -3295,8 +3174,7 @@
     var status = '';
     if (!f.on && !war.at) status = t('live.off');
     else if (!f.on && idleMs() > IDLE_STOP && liveOn()) status = t('live.idle');
-    else if (f.err) status = feedErr(f, hhmmLocal);
-    else if (!f.at || (f.filling && cover < 60)) status = t('live.reading', cover);
+    else status = feedErr(f, hhmmLocal) || (cover < 60 ? t('live.reading', cover) : '');
     if (liveTab === 'fights') {
       h += war.fights.length ? '<ul class="war-list">' + war.fights.slice(0, 15).map(warHtml).join('') + '</ul>' : '<p class="note">' + esc(status || t('war.none')) + '</p>';
       var selS = '<select data-fight-min="s" aria-label="' + esc(t('war.minShips')) + '">' + FIGHT_SHIPS.map(function (v) { return '<option value="' + v + '"' + (v === fightMin.s ? ' selected' : '') + '>' + num(v) + '</option>'; }).join('') + '</select>';
@@ -3348,7 +3226,7 @@
       if (follows.length >= FOLLOW_MAX) { followMsg(t('fo.full', FOLLOW_MAX)); return; }
       follows.push({ id: id, kind: kind, name: esiNames[id] || allyObj(id) ? nameFor(id) : '', c: nextFollowColor() });
       if (!esiNames[id] && !allyObj(id)) needNames([id]);
-      if (seenHits) followTrail(id).forEach(function (h) { seenHits[h.km + ':' + id] = 1; });   // alert on new sightings only
+      intelAlerts.prime(id, followTrail(id));   // alert on new sightings only
       openCard('follow');
     }
     followSave(); renderLive(); renderFollow(); draw();
@@ -3425,23 +3303,13 @@
   }
   function followAlerts(now) {   // one alert per tracked name and FOLLOW_COOL, newest sighting with the count
     if (!follows.length || !window.WCFeed) return;
-    var first = seenHits === null, seen = {};
-    follows.forEach(function (fo) {
-      var fresh = [];
-      followTrail(fo.id).forEach(function (h) {
-        var key = h.km + ':' + fo.id;
-        seen[key] = 1;
-        if (!first && !(seenHits && seenHits[key]) && now - h.t < 15 * 60000) fresh.push(h);
-      });
-      if (!fresh.length || !followAlert || foCool[fo.id] > now - FOLLOW_COOL) return;
-      foCool[fo.id] = now;
-      var h = fresh[fresh.length - 1], i = byId[h.sys];
+    intelAlerts.sightings(follows, followTrail, now, followAlert, FOLLOW_COOL).forEach(function (x) {
+      var fo = x.fo, h = x.last, i = byId[h.sys];
       notify({ key: 'fo:' + fo.id, i: i, title: t('card.follow') + ' · ' + (fo.name || nameFor(fo.id)),
         body: (i != null ? nm(S[i]) + ' · ' : '') + t(h.role === 2 ? 'fo.loss' : 'fo.kill') + ' · ' + typeName(h.ship) + ' · ' + iskShort(h.isk) +
-          (fresh.length > 1 ? ' · ' + t('fo.count', fresh.length) : ''),
+          (x.count > 1 ? ' · ' + t('fo.count', x.count) : ''),
         url: 'https://zkillboard.com/kill/' + h.km + '/' });
     });
-    seenHits = seen;
   }
 
   // ---- alerts: one list for bookmarks, tracking, fights and big kills; system notifications and Discord ----
@@ -3584,7 +3452,7 @@
         return;
       }
       if (e.target.id !== 'fightAlert') return;
-      fightAlert = e.target.checked; save('fightAlert', fightAlert); fightHot = {};
+      fightAlert = e.target.checked; save('fightAlert', fightAlert); fightEpoch++; intelAlerts.resetFights();
       if (fightAlert) { askNotify(); fightAlerts(Date.now()); }
       gcRun();
     });
@@ -3601,7 +3469,7 @@
     $('followGo').addEventListener('click', function () { followAdd($('followIn').value); });
     $('followIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); followAdd($('followIn').value); } });
     $('foAlert').checked = followAlert;
-    $('foAlert').addEventListener('change', function () { followAlert = this.checked; save('foAlert', followAlert); if (followAlert) askNotify(); seenHits = null; followAlerts(Date.now()); gcRun(); });
+    $('foAlert').addEventListener('change', function () { followAlert = this.checked; save('foAlert', followAlert); if (followAlert) askNotify(); intelAlerts.resetTracking(); followAlerts(Date.now()); gcRun(); });
     dcInit();
     needNames(follows.filter(function (f) { return !f.name; }).map(function (f) { return f.id; }));
     renderLive(); renderFollow();
@@ -4174,7 +4042,7 @@
   function repFeedCovers(w) {
     var F = window.WCFeed, f = F && F.status ? F.status() : null, all = F && F.kills ? F.kills() : [];
     var oldest = all.reduce(function (m, r) { return Math.min(m, r[2]); }, Infinity);
-    return !!(f && f.since && !f.err && all.length && w.from >= f.since && w.from >= oldest && w.to <= (f.at || 0) - FEED_LATE);
+    return !!(f && f.since && !f.err && all.length && w.from >= f.since && w.from >= oldest && w.to <= (f.checkedAt || 0) - FEED_LATE);
   }
   // where the log's own pilots killed or died then, from the live feed; null when the feed doesn't cover the fight
   function repFeedWhere(ids, w) {
@@ -4756,8 +4624,7 @@
     return '<span title="' + esc(t('brandClock', stamp)) + '">' + esc(agoText(ms)) + '</span>';
   }
   function campHtml(c) {
-    var cover = feedCover();
-    if (!c.gates.length) return esc(feedState().filling && cover < 60 ? t('gc.noneSoFar', cover) : t('gc.none'));
+    if (!c.gates.length) return esc(feedEmpty('gc'));
     return c.gates.slice(0, 4).map(function (g) {
       return '<div class="gc-line' + (g.hot ? ' hot' : '') + '">' + esc(t('gc.line', gateName(g.sg), g.n, agoText(g.last), g.att)) +
         (g.sb ? ' · <b class="gc-sb">' + esc(t('gc.sb')) + '</b>' : '') +
@@ -4765,8 +4632,7 @@
     }).join('');
   }
   function gankHtml(g) {
-    var cover = feedCover();
-    if (!g.list.length) return esc(feedState().filling && cover < 60 ? t('gk.noneSoFar', cover) : t('gk.none'));
+    if (!g.list.length) return esc(feedEmpty('gk'));
     return g.list.slice(0, 4).map(function (x, n) {
       var hot = Date.now() - x.t < window.WCGateRisk.gankHotMs;
       return '<div class="gc-line gk-line' + (hot ? ' hot' : '') + '"><a class="zk" href="https://zkillboard.com/kill/' + (+x.id) + '/" target="_blank" rel="noopener" title="zKillboard">' +
@@ -4961,7 +4827,9 @@
       feedState, feedCover, feedErr, hhmmLocal, agoText, usualLine
     });
     mapLayers = window.WCMapLayers.create({ ctx, S, byId, HUB, sx, sy, alpha, colorHidden,
-      iskTier, rainbowHue, rainbowFill, rainbowCol, goldFill, sparkle, shineLater });
+      iskTier, rainbowHue, rainbowFill, rainbowCol, goldFill, sparkle, shineLater,
+      PIRATES, FW_ORDER, FWC, FW_FOE, INS_CORR, INS_SUPP, fightOf, hugeFight, warRows, gangsShown,
+      gangLabel, followTrail, FLASH_MS, TRAIL_MAX, FOLLOWC, draw });
     routeLayers = window.WCRouteLayers.create({ ctx, S, HUB, ROUTE, sx, sy, alpha, uiFont, t, campOf, gankOf });
   }
   function campWords(c) {   // the same as plain words, for tooltips and copied text
@@ -5669,12 +5537,12 @@
     if (state.layers.gatecamp && canRefresh() && campable(s)) {
       var gcs = campOf(s.i);
       var un = usualNow(s.id);
-      h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(t('gc.checking'))) +
+      h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(feedEmpty('gc'))) +
         (un != null ? '<br><span class="gc-sum usual' + (un >= USUAL_HIGH ? ' high' : un >= USUAL_MID ? '' : ' low') + '" title="' + esc(t('gc.usualTip')) + '">' + esc(t('gc.usualCard', usualTxt(un))) + '</span>' : '') + '</dd>';
     }
     if (state.layers.gatecamp && canRefresh() && gankable(s)) {
       var gks = gankOf(s.i);
-      h += '<dt>' + esc(t('gk.row')) + '</dt><dd>' + (gks ? gankHtml(gks) : esc(t('gc.checking'))) + '</dd>';
+      h += '<dt>' + esc(t('gk.row')) + '</dt><dd>' + (gks ? gankHtml(gks) : esc(feedEmpty('gk'))) + '</dd>';
     }
     if (L.lzd && s.ds < 0.5) {   // Lancer Dreadnoughts here, killmails of the last 30 days
       h += '<dt>' + esc(t('lzRow')) + '</dt><dd>' + (lzHot(s) ? '<span class="lz-tag">' + esc(t('lzTag', s.lz[0])) + '</span> ' +
@@ -7573,9 +7441,7 @@
       h += row('fr.kills', when(L.hAt) || '—') + row('hour.jump', when(jumpAt) || '—', net && 'fr.hourHow');
     } else if (!isNaN(hAt)) h += row('fr.hour', t('fr.hourVal', hm(hAt), hm(hAt + 3600000)), net && 'fr.hourHow');
     if (!isNaN(whAt)) h += row('fr.wh', t('fr.whVal', hm(whAt)), net && 'fr.whHow');
-    if (net) h += row('fr.feed', !state.layers.gatecamp ? t('fr.feedOff') :
-      f.err ? feedErr(f, hm) + (f.at ? ' · ' + t('fr.feedVal', hm(f.at, true), feedCover()) : '') :
-      f.at ? t('fr.feedVal', hm(f.at, true), feedCover()) : t('gc.checking'), 'fr.feedHow');
+    if (net) h += row('fr.feed', feedSummary(f), 'fr.feedHow');
     if (L && L.kills) h += row('fr.km', t('fr.kmVal', L.kills[1]), net && (isDesktop ? 'fr.kmHowApp' : 'fr.kmHowWeb'));
     if (coal.cl && coal.cl.updated) h += row('fr.coal', t('fr.coalVal', coal.cl.updated), net && 'fr.coalHow');
     if (L && L.generated) h += row('fr.last', hm(Date.parse(L.generated)));
@@ -8243,8 +8109,13 @@
     }
     setInterval(function () { if (!document.hidden) renderFresh(); }, 15000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) renderFresh(); });
-    // relative times ("6 min ago") in the live windows keep moving while no new kill arrives
-    setInterval(function () { if (!document.hidden && liveOn()) { renderLive(); renderFollow(); renderLivePop(); } }, 30000);
+    // Expire cached danger and refresh the route even when there are no more kill events.
+    setInterval(function () {
+      if (document.hidden || !liveOn()) return;
+      var f = feedState();
+      if ((f.on || f.at) && Date.now() - gcFeedAt >= 15000) gcFeedSoon();
+      else { renderLive(); renderFollow(); renderLivePop(); }
+    }, 30000);
   }
 
   function boot() {

@@ -120,3 +120,61 @@ test('malformed attackers do not leave the forward reader locked',async()=>{
   assert.equal(x.api.rows().length,2);
   x.api.stop();
 });
+
+test('a 50-minute outage cannot turn ten minutes of coverage into a complete hour',async()=>{
+  let headReads=0;
+  const x=feed(name=>{
+    if(name==='sequence') return response({sequence:1});
+    if(name==='2') return ++headReads===1?response(null,404):response(null,503,'3600');
+    return response({sequence_id:1,killmail_id:111,uploaded_at:start/1000-600,
+      esi:{killmail_time:new Date(start-600000).toISOString(),solar_system_id:30000142}});
+  });
+  await x.advance(1000);
+  const before=x.api.status();
+  assert.equal(before.cover,10);
+  assert.ok(before.at>before.checkedAt);
+  assert.equal(before.stale,false);
+  await x.advance(50*60000);
+  const after=x.api.status();
+  assert.equal(after.err,'busy');
+  assert.equal(after.cover,10);
+  assert.equal(after.checkedAt,before.checkedAt);
+  assert.equal(after.stale,true);
+  assert.equal(headReads,2);
+  x.api.stop();
+});
+
+test('forward confirmation expires independently of historical responses and survives a tab restart',async()=>{
+  const x=feed(name=>name==='sequence'?response({sequence:1}):name==='2'?response(null,404):kill(1,42));
+  await x.advance(601);
+  const stamp=x.api.status().checkedAt;
+  x.api.stop();
+  await x.advance(90001-(start+601-stamp));
+  assert.equal(x.api.status().stale,true);
+  x.api.start();
+  assert.equal(x.api.status().checkedAt,stamp);
+  assert.equal(x.api.status().syncing,true);
+  await x.advance(600);
+  assert.ok(x.api.status().checkedAt>stamp);
+  assert.equal(x.api.status().stale,false);
+  assert.equal(x.api.status().syncing,false);
+  x.api.stop();
+});
+
+test('missing top file never certifies older ranges as current even after filling ends',async()=>{
+  const x=feed(name=>name==='sequence'?response({sequence:3}):+name>=3?response(null,404):kill(+name,+name));
+  await x.advance(3500);
+  const f=x.api.status();
+  assert.ok(f.checkedAt);
+  assert.equal(f.filling,false);
+  assert.equal(f.cover,0);
+  assert.equal(f.syncing,true);
+  x.api.stop();
+});
+
+test('before initialization the feed reports an unconfirmed position without reading the clock adapter',()=>{
+  const f=require('../app/killfeed').status();
+  assert.equal(f.checkedAt,0);
+  assert.equal(f.on,false);
+  assert.equal(f.cover,0);
+});

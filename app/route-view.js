@@ -113,12 +113,13 @@
       }).join(', ') + '</span>');
       if (gk.length) out.push('<span class="gc-sum ' + (gk.some(function (x) { return x[1].status === 'gank'; }) ? 'bad' : 'usual') + '">' +
         esc(t('gk.row')) + ': ' + gk.map(function (x) { return link(x[0]) + ' ' + esc(t('gk.n', x[1].list.length)); }).join(', ') + '</span>');
-      if (out.length && f.err) out.push('<span class="gc-sum">' + esc(feedErr(f, hhmmLocal)) + '</span>');
+      var warning = feedErr(f, hhmmLocal);
+      if (warning) out.push('<span class="gc-sum">' + esc(warning) + '</span>');
       if (!out.length) {
         var lo = path.some(function (i) { return campable(S[i]); }), hi = path.some(function (i) { return gankable(S[i]); });
-        if (f.err) out.push('<span class="gc-sum">' + esc(feedErr(f, hhmmLocal)) + '</span>');
-        else if (!f.at || (f.filling && cover < 30)) out.push('<span class="gc-sum">' + esc(f.at ? t('gc.reading', cover) : t('gc.checking')) + '</span>');
-        else out.push('<span class="gc-sum ok">' + esc(t(hi ? (lo ? 'gk.clearAll' : 'gk.clear') : 'gc.clear', hhmmLocal(f.at))) + '</span>');
+        if (!f.checkedAt || f.syncing || f.stale || !f.on || f.err || cover < 30)
+          out.push('<span class="gc-sum">' + esc(f.checkedAt ? t('gc.reading', cover) : t('gc.checking')) + '</span>');
+        else out.push('<span class="gc-sum ok">' + esc(t(hi ? (lo ? 'gk.clearAll' : 'gk.clear') : 'gc.clear', hhmmLocal(f.checkedAt))) + '</span>');
       }
       return out.join('<br>') + usualLine(path);
     }

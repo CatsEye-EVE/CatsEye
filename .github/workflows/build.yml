@@ -28,6 +28,7 @@ on:
       - 'data/ships.js'
       - 'app/killfeed.js'
       - 'app/live-intel.js'
+      - 'app/intel-alerts.js'
       - 'app/map-layers.js'
       - 'app/pilot-watch.js'
       - 'app/livewar.js'

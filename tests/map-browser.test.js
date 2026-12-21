@@ -116,6 +116,18 @@ function fixture() {
         input.dispatchEvent(new Event('input',{bubbles:true}));
         input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
       }
+      // A stalled feed cannot produce a green all-clear, even with an hour of cached history.
+      const feedStatus=WCFeed.status;
+      const stale={on:true,at:Date.now(),checkedAt:Date.now()-180000,stale:true,cover:60};
+      WCFeed.status=()=>stale;
+      q('#measureNums [data-route="short"]').click();
+      const delayed=lang==='ko'?'갱신 지연':'Feed delayed';
+      check(q('#measureNums').textContent.includes(delayed) && !q('#measureNums .gc-sum.ok'),'stale route warning');
+      q('#fresh').click();
+      check(q('#freshPop').textContent.includes(delayed),'stale feed timestamp');
+      q('#fresh').click();
+      WCFeed.status=feedStatus;
+      q('#measureNums [data-route="short"]').click();
       const route = q('#measureNums').textContent;
       check(route.includes('11') && route.includes('34'),'Jita to Amarr ' + route.slice(0,140));
       const systems = key => document.querySelectorAll('#measureNums [data-rsys="'+key+'"] li').length;

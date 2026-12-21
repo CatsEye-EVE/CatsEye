@@ -64,6 +64,8 @@
     'fr.whVal': ['{0} · 5분마다 다시 받음', '{0} · reloaded every 5 minutes', '{0} · обновляется каждые 5 минут', '{0} · 5分ごとに再取得', '{0} · alle 5 Minuten neu geladen', '{0} · se recarga cada 5 minutos', '{0} · rechargé toutes les 5 minutes'],
     'fr.feed': ['게캠·퍽치기 (zKillboard 실시간)', 'Gate camps and ganks (zKillboard live)', 'Гейткемпы и ганки (zKillboard, онлайн)', 'ゲートキャンプ・ガンク (zKillboard ライブ)', 'Gatecamps und Ganks (zKillboard live)', 'Gatecamps y ganks (zKillboard en vivo)', 'Gatecamps et ganks (zKillboard en direct)'],
     'fr.feedVal': ['{0} 확인 · 지난 {1}분 읽음', 'checked {0} · last {1} min read', 'проверено {0} · прочитано {1} мин', '{0} 確認 · 直近{1}分を読み込み', 'geprüft {0} · letzte {1} Min. gelesen', 'comprobado {0} · últimos {1} min leídos', 'vérifié {0} · {1} dernières min lues'],
+    'fr.feedSync': ['킬 피드 확인 중…', 'Checking the kill feed…', 'Проверка ленты потерь…', 'キルフィードを確認中…', 'Killfeed wird geprüft…', 'Comprobando el registro de bajas…', 'Vérification du flux de destructions…'],
+    'fr.feedStale': ['갱신 지연 · 마지막 확인 {0}', 'Feed delayed · last checked {0}', 'Данные задержаны · проверено {0}', '更新遅延 · 最終確認 {0}', 'Verzögert · zuletzt geprüft {0}', 'Datos retrasados · última consulta {0}', 'Flux en retard · dernière vérification {0}'],
     'fr.feedOff': ['꺼짐', 'off', 'выключено', 'オフ', 'aus', 'desactivado', 'désactivé'],
     'fr.km': ['킬메일 7·90일 (EVE Ref)', 'Killmails, 7 and 90 days (EVE Ref)', 'Киллмейлы за 7 и 90 дней (EVE Ref)', 'キルメール 7日・90日 (EVE Ref)', 'Killmails, 7 und 90 Tage (EVE Ref)', 'Killmails, 7 y 90 días (EVE Ref)', 'Killmails, 7 et 90 jours (EVE Ref)'],
     'fr.kmVal': ['{0}까지', 'up to {0}', 'по {0}', '{0}まで', 'bis {0}', 'hasta {0}', 'jusqu’au {0}'],

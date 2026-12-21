@@ -3,7 +3,9 @@
   'use strict';
   function create(options) {
     var { ctx, S, byId, HUB, sx, sy, alpha, colorHidden, iskTier, rainbowHue, rainbowFill,
-      rainbowCol, goldFill, sparkle, shineLater } = options;
+      rainbowCol, goldFill, sparkle, shineLater,
+      PIRATES, FW_ORDER, FWC, FW_FOE, INS_CORR, INS_SUPP, fightOf, hugeFight, warRows, gangsShown,
+      gangLabel, followTrail, FLASH_MS, TRAIL_MAX, FOLLOWC, draw } = options;
 
     function land(state, P, visible, k) {
       // coalition land: a soft disc per held system in its coalition's colour; overlaps read as territory
@@ -189,7 +191,132 @@
       ctx.restore();
       tags.push([S[i], name, P.accent, -r - 9]);
     }
-    return { land, activity, assets, wormholes, jumps, pilot };
+
+    // FW mode marks: militia fights (red ring now, dashed amber within the hour), VP change, insurgency suppression and FOB
+    function fwOverlay(P, rad, visible, state, fwFight) {
+      var insV = state.fwView === 'ins', side = insV ? PIRATES : FW_ORDER;
+      visible.forEach(function (s) {
+        var x = sx(s), y = sy(s), r0 = insV ? (s.ins ? rad * (1 + 0.2 * s.ins.cs) : rad * 0.75) : s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75;
+        if (insV && s.ins) {
+          if (s.ins.ss > 0) {
+            ctx.strokeStyle = alpha(INS_SUPP, 0.45 + 0.11 * s.ins.ss); ctx.lineWidth = 0.8 + 0.4 * s.ins.ss;
+            ctx.beginPath(); ctx.arc(x, y, r0 + 1.5 + 0.35 * s.ins.ss, 0, Math.PI * 2); ctx.stroke();
+          }
+          if (s.ins.c.origin === s.i) {
+            var d = r0 + 6;
+            ctx.strokeStyle = INS_CORR; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); ctx.stroke();
+          }
+        }
+        if (!insV && s.fwx && s.fwd && Math.abs(s.fwd) >= 10) {   // 0.1 % or more since the previous snapshot
+          var up = s.fwd > 0, c = up ? FWC[FW_FOE[s.fwx[0]]] : FWC[s.fwx[0]], r = Math.max(3.2, Math.min(5, rad * 0.9));
+          var tx = x - r0 - r - 1.5, ty = y - r0 - r * 0.2;
+          ctx.beginPath();
+          if (up) { ctx.moveTo(tx, ty - r); ctx.lineTo(tx + r * 0.9, ty + r * 0.6); ctx.lineTo(tx - r * 0.9, ty + r * 0.6); }
+          else { ctx.moveTo(tx, ty + r); ctx.lineTo(tx + r * 0.9, ty - r * 0.6); ctx.lineTo(tx - r * 0.9, ty - r * 0.6); }
+          ctx.closePath(); ctx.fillStyle = c || P.ink; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = P.bg; ctx.stroke();
+        }
+        var f = fwFight[s.i] && fightOf(s.i);
+        if (f && side.some(function (q) { return f.sides[q]; })) {
+          var hot = f.status === 'hot', rr = r0 + (hot ? 4.5 : 3.5);
+          ctx.save();
+          if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6; }
+          ctx.strokeStyle = hot ? P.alarm : alpha(P.amber, 0.85); ctx.lineWidth = hot ? 2.2 : 1.4;
+          if (!hot) ctx.setLineDash([3, 2]);
+          ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+
+    // a gold ring and four glints turning around a fight over HUGE_FIGHT; still when the system asks for less motion
+    function glitter(P, x, y, r, tnow) {
+      var still = matchMedia('(prefers-reduced-motion: reduce)').matches, ph = still ? 0.125 : (tnow % 2400) / 2400;
+      ctx.strokeStyle = P.amber; ctx.lineWidth = 2;
+      ctx.globalAlpha = still ? 0.9 : 0.55 + 0.45 * Math.sin(ph * Math.PI * 4);
+      ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      for (var n = 0; n < 4; n++) {
+        var a = (n / 4 + ph / 4) * Math.PI * 2, gx = x + Math.cos(a) * (r + 10), gy = y + Math.sin(a) * (r + 10);
+        var g = still ? 4 : 2.5 + 3 * Math.abs(Math.sin((ph * 2 + n / 4) * Math.PI));
+        ctx.globalAlpha = still ? 0.9 : 0.5 + 0.5 * Math.abs(Math.sin((ph * 2 + n / 4) * Math.PI));
+        ctx.beginPath(); ctx.moveTo(gx - g, gy); ctx.lineTo(gx + g, gy); ctx.moveTo(gx, gy - g); ctx.lineTo(gx, gy + g); ctx.stroke();
+      }
+      ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+    }
+    function liveOverlay(P, rad, vis, tags, state, war, gangSel, flash, follows) {
+      var now = Date.now(), tnow = performance.now(), anim = false, huge = false;
+      ctx.save();
+      if (state.layers.kills) {
+        Object.keys(war.bySys).forEach(function (key) {
+          var i = +key, s = S[i], b = war.bySys[key];
+          if (!vis(s)) return;
+          var age = Math.min(1, (now - b.last) / 3600000), r = Math.max(2, rad * 0.7) + Math.min(8, Math.log(1 + b.isk / 1e7) * 1.1);
+          ctx.globalAlpha = 0.2 + 0.55 * (1 - age);
+          ctx.fillStyle = age < 0.17 ? P.bad : P.amber;
+          ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+        war.fights.forEach(function (b) {
+          var i = byId[b.sys], s = S[i];
+          if (!vis(s)) return;
+          var r = 9 + Math.min(12, Math.log(1 + b.ships) * 3);
+          ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
+          ctx.setLineDash(b.active ? [] : [3, 3]);
+          ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
+          if (hugeFight(b)) { ctx.setLineDash([]); glitter(P, sx(s), sy(s), r, tnow); huge = true; }
+          if (b.active) tags.push([s, warRows(b, i), P.bad, -r - 4]);
+        });
+        ctx.setLineDash([]);
+        gangsShown().forEach(function (x) { trail(P, x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
+        Object.keys(flash).forEach(function (key) {
+          var age = tnow - flash[key], s = S[+key];
+          if (age > FLASH_MS) { delete flash[key]; return; }
+          if (!vis(s)) return;
+          anim = true;
+          var q = age / FLASH_MS;
+          ctx.globalAlpha = 1 - q; ctx.strokeStyle = P.alarm; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sx(s), sy(s), 4 + q * 26, 0, Math.PI * 2); ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+      } else Object.keys(flash).forEach(function (key) { delete flash[key]; });
+      follows.forEach(function (fo) {
+        var tr = followTrail(fo.id);
+        if (tr.length) trail(P, tr.map(function (h) { return byId[h.sys]; }).slice(-TRAIL_MAX), fo.c || FOLLOWC, false, false, vis, tags, fo.name);
+      });
+      ctx.restore();
+      if (anim) draw();
+      else if (huge) shineLater();
+    }
+
+    // a path in time order: line, an arrow on the last leg, a dot and a tag at the head
+    function trail(P, list, color, strong, old, vis, tags, tag) {
+      list = list.filter(function (i, n) { return i != null && (n === 0 || i !== list[n - 1]); });
+      if (!list.length) return;
+      var head = S[list[list.length - 1]];
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = strong ? 3 : 1.6; ctx.globalAlpha = old && !strong ? 0.55 : 0.9;
+      ctx.setLineDash(old && !strong ? [4, 4] : []);
+      if (list.length > 1) {
+        ctx.beginPath(); ctx.moveTo(sx(S[list[0]]), sy(S[list[0]]));
+        for (var n = 1; n < list.length; n++) ctx.lineTo(sx(S[list[n]]), sy(S[list[n]]));
+        ctx.stroke();
+        var a = S[list[list.length - 2]], x = sx(head), y = sy(head), ang = Math.atan2(y - sy(a), x - sx(a)), r = strong ? 16 : 13;
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(x - Math.cos(ang) * 4, y - Math.sin(ang) * 4);
+        ctx.lineTo(x - Math.cos(ang - 0.45) * (r + 4), y - Math.sin(ang - 0.45) * (r + 4));
+        ctx.lineTo(x - Math.cos(ang + 0.45) * (r + 4), y - Math.sin(ang + 0.45) * (r + 4));
+        ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1; ctx.strokeStyle = P.bg; ctx.lineWidth = 1.2; ctx.stroke();   // outline keeps it apart from camp marks
+        ctx.strokeStyle = color;
+      }
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(sx(head), sy(head), strong ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = P.bg; ctx.lineWidth = 1.2; ctx.stroke();
+      if (vis(head) && tag) tags.push([head, tag, color, 13]);
+    }
+
+    return { land, activity, assets, wormholes, jumps, pilot, fwOverlay, liveOverlay };
   }
 
   var api = { create };
