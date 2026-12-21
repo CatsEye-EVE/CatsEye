@@ -204,10 +204,27 @@
     return groups;
   }
 
+  // a sign that two characters may be one owner, not two people who fly together: they died together, look made
+  // together (ids next to each other, one naming pattern), fit the same hull and weapon for the same damage again and
+  // again, or sit in one corporation (weak: a corp follows its FC too, but a logi or booster alt often has nothing else)
+  function owned(p) { return p.lossSync > 0 || p.f.idClose > 0 || p.f.nameLike > 0 || p.f.identicalFit >= W.identicalFit || p.f.sameCorp > 0; }
+  // in a group of 3+, a member with no such sign towards anyone in it is a wingman of the player, not one of their
+  // characters: a friend who flies with a multiboxer every day is on most of their kills, both ways, but never dies
+  // with them, was not made with them, flies their own hull and sits in another corp
+  function prune(groups, edge) {
+    return groups.map(function (m) {
+      if (m.length < 3) return m;
+      var keep = m.filter(function (x) {
+        return m.some(function (y) { var p = y !== x && edge.get(Math.min(x, y) + ':' + Math.max(x, y)); return p && owned(p); });
+      });
+      return keep.length >= 2 ? keep : m;
+    });
+  }
+
   function report(kms, opts) {
     var b = build(kms, opts), pairs = b.pairs, byKm = b.byKm;
-    var groups = mergeMade(cluster(pairs, THRESH.low), pairs, (opts && opts.names) || {});
     var edge = new Map(pairs.map(function (p) { return [p.a + ':' + p.b, p]; }));
+    var groups = prune(mergeMade(cluster(pairs, THRESH.low), pairs, (opts && opts.names) || {}), edge);
     var players = groups.map(function (m) {
       var links = [];
       for (var i = 0; i < m.length; i++) for (var j = i + 1; j < m.length; j++) {

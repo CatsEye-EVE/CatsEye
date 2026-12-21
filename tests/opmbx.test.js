@@ -120,6 +120,25 @@ test('loss pages only feed the died-together sign: two old characters who die to
   assert.strictEqual(mine.clients.seenTogetherMax, 2);
 });
 
+test('a wingman who flies with a box every day, in another corp and hull and never dying with it, stays out of the group', () => {
+  let id = 1, seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const kms = [], t0 = Date.parse('2026-11-01T12:00:00Z');
+  const att = (c, corp, ship, weapon, dmg) => ({ character_id: c, corporation_id: corp, ship_type_id: ship, weapon_type_id: weapon, damage_done: dmg });
+  const km = (time, sys, attackers, victim) => kms.push({ killmail_id: id++, killmail_time: new Date(time).toISOString(), solar_system_id: sys, attackers,
+    victim: victim || { character_id: 6000 + Math.floor(rnd() * 300), corporation_id: 9, ship_type_id: 587 } });
+  for (let d = 0; d < 22; d++) for (let e = 0; e < 3; e++) {
+    const time = t0 + d * 864e5 + e * 900e3 + rnd() * 6e5;
+    const box = [4001, 4002, 4003, 4004].map((c) => att(c, 400, 626, 2185, 900 + rnd() * 100));
+    km(time, 30000000 + Math.floor(rnd() * 10), box.concat(rnd() < 0.85 ? [att(4100, 401, 17843, 3001, 1500 + rnd() * 900)] : []));
+  }
+  for (let k = 0; k < 3; k++) for (const c of [4001, 4002, 4003]) km(t0 + (23 + k) * 864e5 + (c - 4001) * 20e3, 30000003, [att(6001, 9, 621, 0, 1)], { character_id: c, corporation_id: 400, ship_type_id: 626 });
+  const rep = M.report(kms, {});
+  const box = rep.players.find((p) => p.chars.includes(4001));
+  assert.deepStrictEqual(j(box.chars).sort(), [4001, 4002, 4003, 4004], 'the box without its wingman');
+  assert.strictEqual(box.confidence, 'high');
+  assert.strictEqual(M.playerOf(rep, 4100), null, 'the wingman is nobody\'s alt');
+});
+
 test('fight roles: a fitted cyno on a loss is a fact; drops and tackle are estimates with killmail ids', () => {
   const G = { 22852: 898, 23757: 547, 11963: 833, 12034: 834, 587: 25, 11176: 831, 621: 26 };
   const group = (t) => G[t] || 0, ME = 7001, kms = [];
