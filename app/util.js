@@ -740,7 +740,7 @@
     build();
   }
   // Only the d-scan card, for the D-scan page at catseye-eve.github.io/d/ (app/dscan-page.js). opt as for init(),
-  // with cards: []; runLocal hands a local list to the full app there.
+  // with cards: []; runLocal looks a local list up on that page too (app/localintel.js).
   var solo = false;
   function initDscan(opt, el) {
     api = opt; solo = true;

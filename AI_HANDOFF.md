@@ -1071,3 +1071,11 @@ Owner: Enso Mighty.
 - `data/combat.js` 2.2 MB → 1.3 MB (`pack.js --relations --app`); `matchDoctrine`, `threats` and `whoAt` in `app/opcombat.js` need the full pack.
 - Tests 608/608. Checked in Chromium on a null-sec fleet pilot and two wormhole pilots, desktop and 390 px, Korean and English: no page errors, raw ids, broken images or sideways scroll.
 
+### 2026-12-21 — Claude — Local intel runs on the dedicated page too (branch claude/amazing-carson-lyuoks, both repositories)
+- Owner's request: a local list pasted on catseye-eve.github.io/d/ must be checked there, with no jump back to the full app.
+- New `app/localintel.js`, loaded with the first list: alliances and corporations (ESI), where the three largest groups kill most, the optional Lancer and jump freighter check (zKillboard, one request at a time). `app/map.js` keeps its own copy, which adds the camp feed and the analysis button; after the 5.0.0 rework the two can share this module.
+- Links: a local list copied on the page or in the full app is `/d/#lc=<token>`; old `/CatsEye/#lc=` links still open the full app. System names link to the map in a new tab.
+- `catseye-eve.github.io` branch: `d/index.html` allows `https://zkillboard.com` in connect-src (without it the group systems and the pilot check stay empty) and names local in the title. Release it no later than the app files.
+- Does not need the pilot analysis: this commit can go to main on its own. Not released, waiting for the owner.
+- Tests: `tests/localintel.test.js`, `tests/dscan-page.test.js`. Checked in Chromium with live data: paste, check, copy, open the copied link, phone width.
+

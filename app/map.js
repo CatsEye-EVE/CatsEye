@@ -6487,11 +6487,11 @@
           return o;
         });
       },
-      // d-scans open on the light D-scan page of the official site (catseye-eve.github.io/d/, app/dscan-page.js);
-      // local lists, copies elsewhere (a fork, a local server) and the desktop app pointing elsewhere keep this page
+      // d-scans and local lists open on the light D-scan page of the official site (catseye-eve.github.io/d/,
+      // app/dscan-page.js); copies elsewhere (a fork, a local server) and the desktop app pointing elsewhere keep this page
       linkFor: function (kind, tok) {
-        var d = kind === 'ds' && dsPage();
-        return d ? d + '#' + tok : pageBase() + '#' + kind + '=' + tok;
+        var d = dsPage();
+        return d ? d + '#' + (kind === 'ds' ? '' : kind + '=') + tok : pageBase() + '#' + kind + '=' + tok;
       },
       dsPage: dsPage,   // the D-scan page button on the d-scan card and beside its menu item
       shareBase: pageBase, copyLink: copyLink, when: function (ms) { return when(new Date(ms).toISOString()); }, ago: agoText, canLocal: canRefresh, runLocal: intelRun, clearLocal: clearIntel,
