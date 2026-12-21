@@ -15,7 +15,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - New pilots no longer inherit requests for extra permissions from other pilots. Sign out all pilots on this device or clear a saved Discord webhook.
 - Sign in with identity only or choose location and online status, ship, skills, jump fatigue and waypoint access. Killmails and orders require separate consent. Failed order reads no longer retry in a loop.
 - Chain: a wormhole signature is marked Closed 48 hours after it was first seen, and a link’s signatures when the link closes; they stay in the list. Signatures older than 24 hours are dimmed and can be cleared at once.
-- Manage privacy and the online counter in Settings. Sharing your wormhole chain and pilot locations now requires confirmation each time you join a room.
+- Manage privacy and the online counter in Settings. Sharing your wormhole chain and pilot locations now requires confirmation each time you join a room. New web logins use tab session storage. Sign out all existing connections to switch.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -85,9 +85,9 @@ The first run downloads about 220 MB of killmails and takes a few minutes; after
 
 ## Login is optional
 
-Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions. Logging in also fills in what you would otherwise type yourself: your system as the route start, your current ship, your jump skills and jump fatigue, and it sends routes to the in-game autopilot.
+Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions. Leave all boxes clear to sign in with identity only. Add permissions later from the character menu. Grant killmail and order access in their respective tools.
 
-There is no server of mine in between. The token stays on your device and goes only to Fenris. Mail, contacts and corporation access are never asked for. More in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html#login).
+New web logins use tab session storage. Sign out all existing connections to switch. Regular login tokens go only to EVE login and ESI. Joining a locked room sends a separate encrypted publicData token to a member who checks your identity. Mail, contacts and corporation access are never asked for. More in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html#login).
 
 ## Privacy
 

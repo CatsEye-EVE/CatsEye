@@ -260,3 +260,72 @@ test('expired login state is rejected before exchanging a code', async () => {
   await assert.rejects(S.resume(),/state/);
   assert.equal(ctx.localStorage.getItem('wcmap:ssoPending'),'{}');
 });
+
+function tabStore() {
+  const data = new Map();
+  return {getItem:k=>data.get(k) || null, setItem:(k,v)=>data.set(k,String(v)), removeItem:k=>data.delete(k)};
+}
+function tabLogin(localStorage, sessionStorage, search='', scopes=['publicData']) {
+  const events = {};
+  const ctx = {localStorage,sessionStorage,addEventListener:(k,f)=>{events[k]=f;},history:{replaceState(){}},
+    location:{search, href:'https://catseye-eve.github.io/CatsEye/'+search, pathname:'/CatsEye/', hash:'', assign:u=>{ctx.redirect=u;}},
+    crypto:globalThis.crypto, TextEncoder,TextDecoder,atob,btoa,URL,URLSearchParams,Promise,JSON,
+    setTimeout:(fn,ms)=>ms===15000?0:setTimeout(fn,ms),clearTimeout,
+    fetch:async()=>fakeResponse(200,{access_token:jwt(5,scopes,1),refresh_token:'tab-secret'})};
+  ctx.window=ctx;
+  vm.runInNewContext(read('app/sso.js'),ctx);
+  return {S:ctx.WCSSO,ctx,events};
+}
+
+test('new web redirects and refresh tokens stay in one tab, including reload and room pass', async () => {
+  const local=tabStore(), tab=tabStore(), key='wcmap:sso';
+  const start=tabLogin(local,tab);
+  assert.equal(start.S.sessionOnly(),true);
+  start.S.login();
+  for(let i=0;i<50 && !start.ctx.redirect;i++) await new Promise(r=>setTimeout(r,5));
+  const state=new URL(start.ctx.redirect).searchParams.get('state');
+  assert.equal(local.getItem(key+'Pending'),null);
+  const query='?code=fake&state='+state;
+  await assert.rejects(tabLogin(local,tabStore(),query).S.resume(),/state/);
+  const back=tabLogin(local,tab,query);
+  await back.S.resume();
+  assert.equal(tabLogin(local,tab).S.current().id,5);
+  assert.equal(tabLogin(local,tabStore()).S.current(),null);
+  assert.equal(local.getItem(key),null);
+  assert.equal(JSON.parse(tab.getItem(key)).chars[0].rt,'tab-secret');
+  tab.setItem(key+'Pending',JSON.stringify({p:{v:'test',t:Date.now(),pass:1}}));
+  await tabLogin(local,tab,'?code=fake&state=p').S.resume();
+  assert.equal(back.S.pass.current().id,5);
+  assert.equal(local.getItem(key+'Room'),null);
+  const suspended=tabStore();
+  suspended.setItem(key,tab.getItem(key));
+  tabLogin(local,tabStore()).S.logoutAll();
+  back.events.storage({key:key+'End',storageArea:local});
+  assert.equal(back.S.current(),null);
+  assert.equal(back.S.pass.current(),null);
+  assert.equal(tabLogin(local,suspended).S.current(),null);
+});
+
+test('upgrade preserves existing pilots until logout and blocked tab storage never persists login', async () => {
+  const local=tabStore(),tab=tabStore();
+  local.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5,name:'Old',scp:[WALLET]}]}));
+  const {S}=tabLogin(local,tab);
+  assert.equal(S.sessionOnly(),false);
+  assert.ok(S.has(WALLET,5));
+  S.logoutAll();
+  assert.equal(S.sessionOnly(),true);
+  assert.equal(local.getItem('wcmap:sso'),null);
+  tab.setItem=()=>{throw Error('blocked');};
+  await assert.rejects(S.login(), /storage/);
+  assert.equal(local.getItem('wcmap:ssoPending'),null);
+});
+
+test('a room pass never forwards an access token for private scopes or another pilot',async()=>{
+  for(const [id,scopes] of [[5,[WALLET]],[6,['publicData']]]) {
+    const tab=tabStore();
+    tab.setItem('wcmap:ssoRoom',JSON.stringify({cur:id,chars:[{id,rt:'original'}]}));
+    const {S}=tabLogin(tabStore(),tab,'',scopes);
+    await assert.rejects(S.pass.token(),/token/);
+    assert.equal(JSON.parse(tab.getItem('wcmap:ssoRoom')).chars[0].rt,'original');
+  }
+});

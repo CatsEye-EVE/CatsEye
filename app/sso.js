@@ -1,5 +1,5 @@
 /* Optional EVE Online login: OAuth 2 authorization code with PKCE (no client secret, no server of ours).
-   Refresh tokens stay in this browser's localStorage (wcmap:sso), access tokens in memory; requests go
+   New web logins use sessionStorage. Existing persistent logins remain until sign-out. Access tokens stay in memory. Requests go
    from this device to login.eveonline.com and esi.evetech.net only. window.WCSSO.
    Web: the page goes to the login page and comes back to CALLBACK with ?code&state (resume()).
    Desktop app: wcDesktop.login(url) opens the login page in its own window and returns the callback URL.
@@ -42,12 +42,44 @@
   var tok = {}, refreshing = {}, cache = {}, subs = [];
   var desktop = !!(window.wcDesktop && window.wcDesktop.login);
 
+  // Keep an upgrade's active logins and in-flight redirects together until sign-out.
+  // A blocked tab store must never silently switch new credentials to persistent storage.
+  var SIGNED_OUT = 'wcmap:ssoEnd', tabOnly = !desktop && !hasLegacyLogin();
+  function authStore() { return tabOnly ? sessionStorage : localStorage; }
+  function hasLegacyLogin() {
+    try {
+      return [KEY, PASS].some(function (key) {
+        var value = JSON.parse(localStorage.getItem(key) || 'null');
+        return value && Array.isArray(value.chars) && value.chars.length;
+      }) || Object.values(JSON.parse(localStorage.getItem(PENDING) || '{}')).some(function (p) {
+        return p && p.v && Date.now() >= p.t && Date.now() - p.t < 1800000;
+      });
+    } catch (e) { return false; }
+  }
+  function clearCredentials(store) {
+    [KEY, PASS, PENDING, LAST].forEach(function (key) { try { store.removeItem(key); } catch (e) { /* blocked */ } });
+  }
+  function syncSignOut() {
+    if (desktop) return;
+    try {
+      var end = localStorage.getItem(SIGNED_OUT);
+      if (end && sessionStorage.getItem(SIGNED_OUT) !== end) {
+        clearCredentials(sessionStorage);
+        sessionStorage.setItem(SIGNED_OUT, end);
+      }
+    } catch (e) { /* sign-in will report unavailable storage */ }
+  }
+  syncSignOut();
+
   function read() {
-    try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
+    try { var v = JSON.parse(authStore().getItem(KEY) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
     return { cur: 0, chars: [], extra: [] };
   }
   function extras(list) { return [].concat(list || []).filter(function (s, i, a) { return EXTRA.indexOf(s) >= 0 && a.indexOf(s) === i; }); }
-  function write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* storage off */ } }
+  function write(v) {
+    try { authStore().setItem(KEY, JSON.stringify(v)); }
+    catch (e) { if (v.chars.length) throw new Error('storage'); }
+  }
   function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
   function charOf(id) { return read().chars.filter(function (c) { return c.id === id; })[0] || null; }
 
@@ -107,23 +139,22 @@
     if (!window.crypto || !crypto.subtle || !window.TextEncoder) return false;
     return desktop || String(location.href).indexOf(CALLBACK) === 0;
   }
-  // pending logins by state, kept in localStorage so a second click, a retry or a tab that comes back
-  // through another window still finds its own verifier; old ones expire
+  // Pending logins use the same store as their eventual tokens. Old requests expire.
   var loginEpoch = 0;
   var PEND_MS = 30 * 60 * 1000, PEND_MAX = 5, busy = null;
   function pendings() {
-    try { var v = JSON.parse(localStorage.getItem(PENDING) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) return v; } catch (e) { /* none */ }
+    try { var v = JSON.parse(authStore().getItem(PENDING) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) return v; } catch (e) { /* none */ }
     return {};
   }
   function keepPending(all) {
     var now = Date.now(), keys = Object.keys(all).filter(function (k) { return all[k] && now - all[k].t < PEND_MS; })
       .sort(function (a, b) { return all[b].t - all[a].t; }).slice(0, PEND_MAX), out = {};
     keys.forEach(function (k) { out[k] = all[k]; });
-    localStorage.setItem(PENDING, JSON.stringify(out));
+    authStore().setItem(PENDING, JSON.stringify(out));
   }
   // the last login made for one character (want), when it was in the last LAST_MS: { want, wantName, got, gotName, scp, at }
   function lastLogin() {
-    try { var x = JSON.parse(localStorage.getItem(LAST) || 'null'); if (x && x.want && Date.now() - x.at < LAST_MS) return x; } catch (e) { /* none */ }
+    try { var x = JSON.parse(authStore().getItem(LAST) || 'null'); if (x && x.want && Date.now() - x.at < LAST_MS) return x; } catch (e) { /* none */ }
     return null;
   }
   // more: scopes from EXTRA to ask for this time (never inherit another character’s grants)
@@ -166,7 +197,7 @@
         x.extra = extras(extras(x.extra).concat(c.scp));
         write(x);
         if (want) {
-          try { localStorage.setItem(LAST, JSON.stringify({ want: want, wantName: meant ? meant.name : String(want), got: c.id, gotName: c.name, scp: c.scp, at: Date.now() })); } catch (e) { /* storage off */ }
+          try { authStore().setItem(LAST, JSON.stringify({ want: want, wantName: meant ? meant.name : String(want), got: c.id, gotName: c.name, scp: c.scp, at: Date.now() })); } catch (e) { /* storage off */ }
         }
         emit(); return c;
       });
@@ -179,9 +210,10 @@
     delete all[state];
     try { keepPending(all); } catch (e) { /* storage off */ }
     try {
-      var old = JSON.parse(sessionStorage.getItem(PENDING) || 'null');   // a login started before this version
-      sessionStorage.removeItem(PENDING);
-      if (!p && old && old.s === state) p = old;
+      if (!p && !tabOnly) {
+        var old = JSON.parse(sessionStorage.getItem(PENDING) || 'null');
+        if (old && old.s === state) { p = old; sessionStorage.removeItem(PENDING); }
+      }
     } catch (e) { /* none */ }
     var here = location.href;
     try { history.replaceState(history.state, '', location.pathname + ((p && p.h) || '')); } catch (e) { /* file */ }
@@ -311,12 +343,16 @@
 
   // ---------- room pass ----------
   function passRead() {
-    try { var v = JSON.parse(localStorage.getItem(PASS) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
+    try { var v = JSON.parse(authStore().getItem(PASS) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
     return { cur: 0, chars: [] };
   }
-  function passWrite(v) { try { localStorage.setItem(PASS, JSON.stringify(v)); } catch (e) { /* storage off */ } }
-  function passTake(j) {
+  function passWrite(v) {
+    try { authStore().setItem(PASS, JSON.stringify(v)); }
+    catch (e) { if (v.chars.length) throw new Error('storage'); }
+  }
+  function passTake(j, expected) {
     var c = claims(j.access_token), v = passRead();
+    if ((expected && c.id !== expected) || c.scp.some(function (scope) { return scope !== PASS_SCOPE; })) throw new Error('token');
     v.chars = v.chars.filter(function (x) { return x.id !== c.id; }).concat([{ id: c.id, name: c.name, rt: j.refresh_token || '' }]);
     v.cur = c.id;
     passWrite(v);
@@ -331,7 +367,7 @@
     passBusy = post('token', { grant_type: 'refresh_token', refresh_token: c.rt, client_id: CLIENT_ID }).then(function (j) {
       var active = passRead();
       if (active.cur !== c.id || !active.chars.some(function (x) { return x.id === c.id && x.rt === c.rt; })) throw new Error('login');
-      passTake(j); return j.access_token;
+      passTake(j, c.id); return j.access_token;
     }, function (e) {
       if (e.status === 400 || e.status === 401) { var x = passRead();
         if (!x.chars.some(function (y) { return y.id === c.id && y.rt === c.rt; })) throw e;
@@ -343,11 +379,11 @@
     job.then(done, done);
     return passBusy;
   }
-  function passLogout() {
+  function passLogout(silent) {
     passBusy = null;
     var v = passRead();
     v.chars.forEach(function (c) { if (c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ }); });
-    passWrite({ cur: 0, chars: [] }); emit();
+    passWrite({ cur: 0, chars: [] }); if (!silent) { if (!desktop && !hasLegacyLogin()) tabOnly = true; emit(); }
   }
 
   // Drop local credentials immediately. Remote revocation is best-effort, including when offline.
@@ -360,10 +396,15 @@
     });
     tok = {};
     cache = {};
-    write({ cur: 0, chars: [], extra: [] });
-    [LAST, PENDING].forEach(function (key) { try { localStorage.removeItem(key); } catch (e) { /* storage off */ } });
-    try { sessionStorage.removeItem(PENDING); } catch (e) { /* storage off */ }
-    passLogout();
+    passLogout(true);
+    try { clearCredentials(localStorage); } catch (e) { /* storage off */ }
+    try { clearCredentials(sessionStorage); } catch (e) { /* storage off */ }
+    if (!desktop) {
+      tabOnly = true;
+      try { localStorage.setItem(SIGNED_OUT, Date.now() + '-' + Math.random()); } catch (e) { /* storage off */ }
+      syncSignOut();
+    }
+    emit();
   }
   function logout(id) {
     var c = charOf(id);
@@ -373,7 +414,9 @@
     var v = read();
     v.chars = v.chars.filter(function (x) { return x.id !== id; });
     if (v.cur === id) v.cur = v.chars.length ? v.chars[0].id : 0;
-    write(v); emit();
+    write(v);
+    if (!desktop && !hasLegacyLogin()) tabOnly = true;
+    emit();
   }
   // whether a character's token carries a scope (known after a login or a token refresh)
   // The stored scopes come first: a login in another tab writes them there, and the token in memory is renewed with
@@ -386,6 +429,15 @@
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
   window.addEventListener('storage', function (e) {
+    if (!desktop && (e.key === SIGNED_OUT || e.key === null)) {
+      loginEpoch++;
+      read().chars.forEach(function (c) { discardReads(c.id); });
+      tok = {}; cache = {}; passBusy = null;
+      try { clearCredentials(sessionStorage); } catch (err) { /* storage off */ }
+      tabOnly = true;
+      syncSignOut(); emit(); return;
+    }
+    if (tabOnly) return;
     if (e.key === KEY || e.key === null) {
       if (!read().chars.length) loginEpoch++;
       var live = read().chars.map(function (c) { return String(c.id); });
@@ -396,6 +448,7 @@
   });   // another tab logged in or out
 
   window.WCSSO = {
+    sessionOnly: function () { return tabOnly; },
     featureScopes: featureScopes,
     enabled: enabled,
     SCOPES: SCOPES,

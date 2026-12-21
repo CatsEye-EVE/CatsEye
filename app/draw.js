@@ -366,8 +366,8 @@
   var roomSubs = [], msgSubs = [];
   function passLine() {
     var P = pass(), me = P && P.current();
-    return me ? '<p class="note">' + esc(t('lock.pass', me.name)) + ' <button type="button" class="mbtn dr-link" data-ra="passLogin">' + esc(t('lock.change')) + '</button></p>'
-      : '<p class="note">' + esc(t('lock.passNone')) + '</p><button type="button" class="mbtn" data-ra="passLogin">' + esc(t('lock.login')) + '</button>';
+    return '<p class="note">' + esc(t('sso.store')) + '</p>' + (me ? '<p class="note">' + esc(t('lock.pass', me.name)) + ' <button type="button" class="mbtn dr-link" data-ra="passLogin">' + esc(t('lock.change')) + '</button></p>'
+      : '<p class="note">' + esc(t('lock.passNone')) + '</p><button type="button" class="mbtn" data-ra="passLogin">' + esc(t('lock.login')) + '</button>');
   }
   function renderRoom() {
     renderChip();

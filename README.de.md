@@ -14,7 +14,7 @@
 - Neue Piloten übernehmen keine Zusatzanfragen anderer Piloten. Alle lokal abmelden oder den Discord-Webhook löschen.
 - Nur mit Identitätsprüfung anmelden oder Standort und Onlinestatus, Schiff, Skills, Sprungermüdung und Wegpunkte wählen. Killmails und Aufträge separat freigeben. Fehlgeschlagene Auftragsabfragen werden nicht mehr in einer Schleife wiederholt.
 - Kette: Eine Wurmloch-Signatur wird 48 Stunden nach dem ersten Sehen als „Geschlossen“ markiert, die Signaturen einer Verbindung, wenn sie sich schließt; sie bleiben in der Liste. Signaturen älter als 24 Stunden erscheinen blasser und lassen sich auf einmal löschen.
-- Datenschutz und Online-Zähler in den Einstellungen verwalten. Die Freigabe von Kette und Pilotenstandorten bei jedem Raumbeitritt bestätigen.
+- Datenschutz und Online-Zähler in den Einstellungen verwalten. Die Freigabe von Kette und Pilotenstandorten bei jedem Raumbeitritt bestätigen. Neue Webanmeldungen gelten für die Tab-Sitzung. Zum Wechsel alle bisherigen Konten abmelden.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -84,9 +84,9 @@ Der erste Start lädt etwa 220 MB Killmails und dauert ein paar Minuten, danach 
 
 ## Login ist optional
 
-Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Persönliche Assets, Wallet-Transaktionen und Verträge erfordern EVE SSO und die jeweiligen Berechtigungen. Der Login trägt auch ein, was man sonst selbst eingibt: das eigene System als Start der Route, das aktuelle Schiff, die Sprung-Skills und die Sprungmüdigkeit, und er schickt Routen an den Autopiloten im Spiel.
+Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Persönliche Assets, Wallet-Transaktionen und Verträge erfordern EVE SSO und die jeweiligen Berechtigungen. Ohne Auswahl wird nur die Identität bestätigt. Weitere Rechte lassen sich im Charaktermenü hinzufügen. Killmails und Aufträge werden in den jeweiligen Funktionen freigegeben.
 
-Dazwischen steht kein eigener Server. Das Token bleibt auf dem eigenen Gerät und geht nur an Fenris. Rechte für Mail, Kontakte oder Corporation werden nie verlangt. Mehr in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#login).
+Neue Webanmeldungen gelten für die Tab-Sitzung. Zum Wechsel alle bisherigen Konten abmelden. Normale Token gehen nur an EVE und ESI. Beim Betreten eines gesperrten Raums erhält ein prüfendes Mitglied ein separates verschlüsseltes publicData-Token. Rechte für Mail, Kontakte oder Corporation werden nie verlangt. Mehr in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#login).
 
 ## Datenschutz
 

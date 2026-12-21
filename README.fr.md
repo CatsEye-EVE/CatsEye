@@ -14,7 +14,7 @@
 - Les nouveaux pilotes ne demandent plus les autorisations supplémentaires des autres. Déconnectez tous les pilotes sur cet appareil ou effacez le webhook Discord.
 - Connectez-vous avec votre identité seule ou choisissez la position et le statut en ligne, le vaisseau, les compétences, la fatigue et les étapes. Rapports et ordres se valident séparément. Les échecs de lecture des ordres ne déclenchent plus de boucle.
 - Chaîne : une signature de trou de ver est marquée « Fermée » 48 heures après avoir été vue la première fois, et celles d’une connexion quand elle se ferme ; elles restent dans la liste. Les signatures de plus de 24 heures sont pâlies et s’effacent d’un coup.
-- Gérez la confidentialité et le compteur dans les paramètres. Confirmez le partage de la chaîne et des positions à chaque entrée dans un salon.
+- Gérez la confidentialité et le compteur dans les paramètres. Confirmez le partage de la chaîne et des positions à chaque entrée dans un salon. Les nouvelles connexions web sont conservées dans la session de l’onglet. Déconnectez tous les comptes existants pour basculer.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -84,9 +84,9 @@ Le premier lancement télécharge environ 220 Mo de killmails et prend quelques 
 
 ## La connexion est facultative
 
-La carte, les itinéraires, les prix publics et les calculateurs sont accessibles sans connexion. Les biens personnels, les transactions du portefeuille et les contrats nécessitent EVE SSO et les autorisations correspondantes. La connexion remplit aussi ce que vous saisiriez sinon vous-même : votre système comme départ de l’itinéraire, le vaisseau actuel, les compétences de saut et la fatigue de saut, et elle envoie les itinéraires au pilote automatique du jeu.
+La carte, les itinéraires, les prix publics et les calculateurs sont accessibles sans connexion. Les biens personnels, les transactions du portefeuille et les contrats nécessitent EVE SSO et les autorisations correspondantes. Sans sélection, seule votre identité est vérifiée. Ajoutez des droits depuis le menu du personnage. Autorisez les rapports de combat et les ordres dans les outils correspondants.
 
-Aucun serveur à moi au milieu. Le jeton reste sur votre appareil et ne va qu’à Fenris. Les droits sur le courrier, les contacts ou la corporation ne sont jamais demandés. Plus de détails dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html#login).
+Les nouvelles connexions web sont conservées dans la session de l’onglet. Déconnectez tous les comptes existants pour basculer. Les jetons ordinaires ne sont transmis qu’à EVE et ESI. À l’entrée dans un salon verrouillé, un membre reçoit un jeton publicData distinct et chiffré pour vérifier votre identité. Les droits sur le courrier, les contacts ou la corporation ne sont jamais demandés. Plus de détails dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html#login).
 
 ## Confidentialité
 

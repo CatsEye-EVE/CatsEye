@@ -14,7 +14,7 @@
 - Los pilotos nuevos no solicitan permisos adicionales de otros pilotos. Puedes cerrar todas las sesiones locales y borrar el webhook de Discord.
 - Inicia sesión solo con tu identidad o elige ubicación y conexión, nave, habilidades, fatiga y destinos. Las bajas y órdenes se autorizan por separado. Se corrigió el bucle de reintentos al consultar órdenes.
 - Cadena: una firma de agujero de gusano se marca «Cerrada» 48 horas después de verla por primera vez, y las de una conexión cuando esta se cierra; siguen en la lista. Las firmas de más de 24 horas aparecen atenuadas y se pueden borrar de una vez.
-- Gestiona la privacidad y el contador en Ajustes. Confirma cada vez que entres en una sala si quieres compartir la cadena y las posiciones de tus pilotos.
+- Gestiona la privacidad y el contador en Ajustes. Confirma cada vez que entres en una sala si quieres compartir la cadena y las posiciones de tus pilotos. Las nuevas sesiones web se guardan en la pestaña. Cierra todas las sesiones anteriores para cambiar.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
@@ -84,9 +84,9 @@ El primer arranque descarga unos 220 MB de killmails y tarda unos minutos; despu
 
 ## Iniciar sesión es opcional
 
-El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin iniciar sesión. Los activos personales, las transacciones de la cartera y los contratos requieren EVE SSO y los permisos correspondientes. La sesión también rellena lo que de otro modo escribirías tú: tu sistema como inicio de la ruta, la nave actual, las habilidades de salto y la fatiga de salto, y envía rutas al piloto automático del juego.
+El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin iniciar sesión. Los activos personales, las transacciones de la cartera y los contratos requieren EVE SSO y los permisos correspondientes. Sin marcar casillas solo se verifica tu identidad. Puedes añadir permisos en el menú del personaje. Autoriza los informes de bajas y las órdenes en sus respectivas herramientas.
 
-No hay ningún servidor propio en medio. El token se guarda solo en tu dispositivo y solo va a Fenris. Nunca se piden permisos de correo, contactos ni corporación. Más en la [guía](https://catseye-eve.github.io/CatsEye/guide-es.html#login).
+Las nuevas sesiones web se guardan en la pestaña. Cierra todas las sesiones anteriores para cambiar. Los tokens habituales solo se envían a EVE y ESI. Al entrar en una sala cerrada, un miembro verifica tu identidad con un token publicData separado y cifrado. Nunca se piden permisos de correo, contactos ni corporación. Más en la [guía](https://catseye-eve.github.io/CatsEye/guide-es.html#login).
 
 ## Privacidad
 

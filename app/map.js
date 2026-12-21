@@ -6969,9 +6969,13 @@
   var SSO_APPS = 'https://developers.eveonline.com/authorized-apps';
   var KEY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 14 2M11.5 4.5l1.8 1.8M9.8 6.2l1.4 1.4"/></svg>';
   // login failures in words a player can act on; '' when the page simply stayed
+  function storageNotice(A) {
+    return t(A.sessionOnly() ? 'sso.tab' : isDesktop ? 'sso.device' : 'sso.migrate') + ' ' + t('sso.store');
+  }
   function ssoFail(e) {
     var m = String((e && e.message) || e || '');
     if (m === 'stay') return '';
+    if (m === 'storage') return t('dc.storeFail');
     if (m === 'state') return t('sso.eState');
     if (m === 'timeout') return t('sso.eTime');
     if (m === 'access_denied') return t('sso.eDeny');
@@ -7334,7 +7338,7 @@
     }).join('') + '</ul>';
     var h = c ? '<h3>' + esc(t('sso.chars')) + '</h3>' : '<h3>' + esc(t('sso.btn')) + '</h3><p class="sso-opt">' + esc(t('sso.opt')) + '</p>';
     if (!c) {
-      h += '<p class="note">' + esc(t('sso.what')) + '</p>' + choices + '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '</details>' + '<p class="note">' + esc(t('sso.store')) + '</p>' +
+      h += '<p class="note">' + esc(t('sso.what')) + '</p>' + choices + '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '</details>' + '<p class="note">' + esc(storageNotice(A)) + '</p>' +
         '<div class="sso-acts"><button type="button" class="sso-go" data-sso="login">' + esc(t('sso.go')) + '</button>' +
         '<button type="button" data-sso="skip">' + esc(t('sso.skip')) + '</button>' + adminBtn() + '</div>';
     } else {
@@ -7350,7 +7354,7 @@
         '<div class="sso-acts"><button type="button" data-sso="login">' + esc(c.bad ? t('sso.again') : t('sso.add')) + '</button>' +
         adminBtn() + '</div>' +
         '<button type="button" class="link" data-sso="outAll">' + esc(t('sso.outAll')) + '</button>' +
-        '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p></details>' +
+        '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '<p class="note">' + esc(storageNotice(A)) + '</p></details>' +
         '<p class="note"><a href="' + SSO_APPS + '" target="_blank" rel="noopener">' + esc(t('sso.revoke')) + '</a></p>';
     }
     if (!c && A.pass.current()) h += '<button type="button" class="link" data-sso="outAll">' + esc(t('sso.outAll')) + '</button>';
@@ -7477,7 +7481,7 @@
       (onlineOff ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>' + section('privacy.relay', note(t('online.note'))) : '';
     var auth = A ? note(t('sso.chars') + ' · ' + pilots) +
       ((pilots || A.pass.current()) ? '<button type="button" class="mbtn" id="privacyOut">' + esc(t('sso.outAll')) + '</button>' : '') +
-      note(t('sso.store')) : '';
+      note(storageNotice(A)) : '';
     var hook = dcHook() ? '<button type="button" class="mbtn" id="privacyHook">' + esc(t('privacy.hook')) + '</button>' : '';
     return '<details class="tip" id="privacySettings"><summary>' + esc(t('privacy.title')) + '</summary>' +
       counter + auth + hook + '<p class="note" role="status" id="privacyResult"></p>' +
