@@ -349,12 +349,13 @@
       result.appendChild(b);
       count++;
     });
-    if (terms.length && match('industry',api.t('util.gank')+' '+api.t('util.transport')+' gank hauling 퍽치기')) {
-      var calc=node('button','field-table-link',api.t('util.gank'));
-      calc.type='button'; calc.dataset.tool='gank';
-      calc.addEventListener('click',function(){api.openPage('gank');});
+    [['gank',' gank hauling 퍽치기'],['haul',' hauling freight route report 운송 화물 경로']].forEach(function(tool){
+      if (!terms.length || !match('industry',api.t('util.'+tool[0])+' '+api.t('util.transport')+tool[1])) return;
+      var calc=node('button','field-table-link',api.t('util.'+tool[0]));
+      calc.type='button'; calc.dataset.tool=tool[0];
+      calc.addEventListener('click',function(){api.openPage(tool[0]);});
       result.appendChild(calc); count++;
-    }
+    });
     topics.forEach(function (t,i) {
       var id=t[0], row=data[id], title=question(id,row,lang,titles[i]);
       var words=[title,t[2],titles[i],localTitles.ko[i],localTitles.en[i],id==='courier'?api.t('util.transport'):''];

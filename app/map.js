@@ -440,9 +440,9 @@
       for (j = 0; j < n.length; j++) if (prev[n[j]] === -2) { prev[n[j]] = u; how[n[j]] = 1; q.push(n[j]); }
     }
     if (prev[b] === -2) return null;
-    var gates = 0, hops = 0;
-    for (x = b; prev[x] >= 0; x = prev[x]) { if (how[x]) hops++; else gates++; }
-    return { jumps: gates + hops, gates: gates, wh: 0, jf: hops };
+    var gates = 0, hops = 0, path = [b];
+    for (x = b; prev[x] >= 0; x = prev[x]) { if (how[x]) hops++; else gates++; path.unshift(prev[x]); }
+    return { jumps: gates + hops, gates: gates, wh: 0, jf: hops, path: path };
   }
   function haulRoute(fromId, toId, kind, size, r) {
     var a = byId[fromId], b = byId[toId];
@@ -459,6 +459,67 @@
     if (haulCache.size >= 512) haulCache.delete(haulCache.keys().next().value);
     haulCache.set(key, out);
     return out;
+  }
+  // What the hauling report (app/haul-report.js) reads from the map, by system id. Routes follow the map's own choices:
+  // avoided systems and areas, wormholes in routes on or off, and the stops while the ends are the map's ends.
+  function tripApi() {
+    function info(i) {
+      var s = S[i];
+      return { id: s.id, sec: s.ds, camp: campOf(i), gank: gankOf(i), h: s.h || null, hour: hourData[s.id] || null };
+    }
+    function trip(r) {
+      return r && { jumps: r.jumps, wh: r.whJumps || r.wh || 0, jf: r.jf || 0, key: r.path.join(','),
+        systems: r.path.filter(function (i) { return i < S.length; }).map(info) };
+    }
+    return {
+      sys: function (id) { var i = byId[id]; return i == null ? null : { id: +id, name: nm(S[i]), sec: S[i].ds }; },
+      ends: function () {
+        var ok = !state.fromThera && !state.toThera;
+        return { a: ok && state.start >= 0 ? S[state.start].id : 0, b: ok && state.goal >= 0 ? S[state.goal].id : 0 };
+      },
+      picker: function (inp, cur, pick) { picker(inp, cur, function (i) { pick(i >= 0 ? S[i].id : 0); }); },
+      routes: function (from, to, size, r) {
+        var a = byId[from], b = byId[to], av = avoidAll(), wa = state.whRoute ? whAdjFor(size) : null;
+        if (a == null || b == null) return {};
+        var find = a === state.start && b === state.goal && !state.fromThera && !state.toThera ? stopRoute : findRoute;
+        return { short: trip(find(a, b, false, state.whRoute, av, wa)), safe: trip(find(a, b, true, state.whRoute, av, wa)), jump: r ? trip(jfRoute(a, b, r)) : null };
+      },
+      feed: function () {
+        var f = feedState();
+        return { on: canRefresh() && f.on, err: f.err, stale: f.stale, syncing: f.syncing, checkedAt: f.checkedAt, cover: f.cover || 0, text: feedErr(f, hhmmLocal) };
+      },
+      hourAt: function () { return L.hAt ? when(L.hAt) : '–'; },
+      // reads the usual kills by hour of these systems, one at a time behind everything else; tell({left, failed}) after each
+      hours: function (ids, tell) {
+        var list = ids.map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
+        tripHours = { ids: list.map(function (i) { return S[i].id; }), tell: tell };
+        if (canRefresh()) hourRun(list);
+        hourTell();
+      },
+      go: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); },
+      show: function (from, to) {
+        if (byId[from] == null || byId[to] == null) return;
+        setView('map');
+        if (state.start !== byId[from] || state.goal !== byId[to]) { clearRoute(); setEnd('start', byId[from]); setEnd('goal', byId[to]); }
+        openCard('measure'); fitRoute();
+      },
+      copy: function (btn, text) {
+        var label = btn.textContent, done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = label; }, 1500); };
+        var fallback = function () { window.prompt(label, text); };
+        try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+      }
+    };
+  }
+  var tripHours = null;
+  function hourTell() {
+    if (!tripHours) return;
+    var left = 0, failed = 0;
+    tripHours.ids.forEach(function (id) {
+      if (hourQ.indexOf(id) >= 0 || hourBusy === id) left++;
+      else if (!hourData[id]) failed++;
+    });
+    tripHours.tell({ left: left, failed: failed });
+    if (!left) tripHours = null;
   }
   function gateBall(i, n) {   // systems within n gate jumps
     var d = new Map(); d.set(i, 0);
@@ -952,7 +1013,7 @@
       setView('util'); window.WCUtil.go('field', entry[1]); return true;
     }
     if (utilOn && hash === '#util') { setView('util'); return true; }
-    var utility = /^#utab-(dscan|gank|pi|pvp|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|gank|haul|pi|pvp|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       setView('util');
       window.WCUtil.go(utility[1] === 'wh' && !utility[2] ? 'whhome' : utility[1], utility[2]);
@@ -5362,10 +5423,10 @@
   function hourPump() {
     if (hourBusy || !hourQ.length || document.hidden) return;
     var id = hourQ.shift();
-    hourBusy = true;
+    hourBusy = id;
     zkApi(ZK_STATS + id + '/kills/', true)
       .then(function (d) { zst[id] = { at: Date.now(), d: d }; hourKeep(id, hourStats(d)); }, function () { hourFail[id] = Date.now(); })
-      .then(function () { hourBusy = false; gcChanged(-1); hourPump(); });
+      .then(function () { hourBusy = false; gcChanged(-1); hourTell(); hourPump(); });
   }
   function locale() { return LOCALE[lang] || 'en-US'; }
   function dayName(d, long) { return new Date(Date.UTC(2024, 0, 7 + d)).toLocaleDateString(locale(), { weekday: long ? 'long' : 'short', timeZone: 'UTC' }); }   // 2024-01-07 was a Sunday
@@ -6034,7 +6095,7 @@
       },
       dsPage: dsPage,   // the D-scan page button on the d-scan card and beside its menu item
       shareBase: pageBase, copyLink: copyLink, when: function (ms) { return when(new Date(ms).toISOString()); }, ago: agoText, canLocal: canRefresh, runLocal: intelRun, clearLocal: clearIntel,
-      localBusy: function () { return intel.busy; },
+      localBusy: function () { return intel.busy; }, trip: tripApi(),
       cards: [{ page: 'intel', el: $('intelCard') }, { page: 'pvp', el: $('pvpCard') }] });
     UI_CARDS = UI_CARDS.filter(function (k) { return k !== 'intel' && k !== 'pvp'; });
     applyUi();

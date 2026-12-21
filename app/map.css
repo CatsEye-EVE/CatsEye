@@ -2471,7 +2471,7 @@ html[data-theme="light"] .gk-v.gk-v9 { color: #fff; background: var(--gv); text-
    had shrunk to a 72 px strip under a full-width row), and from 720 px of content it sits on the left of the result */
 .ds-inp .intel-in { height: clamp(150px, 32vh, 280px); }
 @container (min-width: 720px) {
-  .util-page[data-page="dscan"], .util-page[data-page="intel"], .util-page[data-page="gank"] { max-width: 1680px; }
+  .util-page[data-page="dscan"], .util-page[data-page="intel"], .util-page[data-page="gank"], .util-page[data-page="haul"] { max-width: 1680px; }
   .ds-wrap { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); align-items: start; gap: 16px; }
   .gk-wrap { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); }
   .ds-inp { position: sticky; top: 0; }
@@ -2491,6 +2491,35 @@ html[data-theme="light"] .gk-v.gk-v9 { color: #fff; background: var(--gv); text-
 .ds-other li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; break-inside: avoid; }
 .ds-other li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); }
 .util-page[data-page="pi"] { max-width: 980px; }
+/* hauling report (app/haul-report.js) */
+.ht-inp { display: flex; flex-direction: column; gap: 6px; }
+.ht-f { color: var(--muted); font-size: calc(12px * var(--fz)); }
+.ht-inp .intel-in, .gk-wrap .ht-inp .intel-in { height: clamp(110px, 20vh, 200px); }
+.ht-inp .end-in { width: 100%; }
+#htRun { font-weight: 700; }
+.ht-scroll { overflow-x: auto; }
+.ht-t { width: 100%; }
+.ht-t th[scope="row"] { min-width: 110px; vertical-align: top; }
+.ht-t td { min-width: 150px; vertical-align: top; }
+.ht-s { font-weight: 700; }
+.ht-danger { color: var(--bad); }
+.ht-watch { color: var(--amber); }
+.ht-quiet { color: var(--good); }
+.ht-unknown { color: var(--muted); }
+.ht-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; margin: 0; font-size: calc(12.5px * var(--fz)); }
+.ht-dl dt { color: var(--muted); }
+.ht-dl dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
+.ht-h { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+.ht-hn { color: var(--ink2); font-size: calc(12px * var(--fz)); font-weight: 600; }
+.ht-bars { display: flex; align-items: flex-end; gap: 2px; height: 44px; max-width: 480px; }
+.ht-bars i { flex: 1; height: var(--v); min-height: 2px; background: color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 1px 1px 0 0; }
+.ht-bars i.now { background: var(--accent); outline: 1px solid var(--ink); }
+.ht-miss { margin: 0; padding-left: 18px; color: var(--text); font-size: calc(12.5px * var(--fz)); }
+.ht-log { margin-top: 12px; }
+@media (max-width: 560px) {
+  .ht-t th[scope="row"] { min-width: 84px; }
+  .ht-t td { min-width: 108px; padding-right: 4px; }
+}
 .pi-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; }
 .pi-f { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: calc(12px * var(--fz)); color: var(--muted); }
 .pi-f input { width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radius); border: 1px solid var(--line2); background: var(--sunk); color: var(--text); font-variant-numeric: tabular-nums; }

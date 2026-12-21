@@ -46,6 +46,7 @@ on:
       - 'app/intelmodel.js'
       - 'app/util.js'
       - 'app/gank.js'
+      - 'app/haul-report.js'
       - 'app/whref.js'
       - 'app/fieldref.js'
       - 'data/tank.js'

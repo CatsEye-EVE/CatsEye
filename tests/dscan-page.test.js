@@ -53,7 +53,7 @@ test('the page gives util.js everything the d-scan card asks of it', () => {
   const api = page();
   const used = new Set([...read('app/util.js').matchAll(/\bapi\.([a-zA-Z]+)/g)].map((m) => m[1]));
   // the other utility pages and the page menu only (not built on the D-scan page), and the link to the page itself
-  ['nav', 'onPage', 'fwAvailable', 'openFwMap', 'dsPage'].forEach((k) => used.delete(k));
+  ['nav', 'onPage', 'fwAvailable', 'openFwMap', 'dsPage', 'trip'].forEach((k) => used.delete(k));
   assert.deepStrictEqual([...used].filter((k) => api[k] == null), []);
   assert.strictEqual(api.cards.length, 0, 'no other cards');
   assert.strictEqual(api.canLocal(), true, 'a local list is offered in the full app');

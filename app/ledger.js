@@ -22,7 +22,7 @@
   var KEEP_DAYS = 1096, KEEP_MS = KEEP_DAYS * DAY, NW_KEEP = KEEP_DAYS;   // three years, a leap day included
   var KIND = "Cat's Eye backup", BACKUP_V = 1, FILE_MAX = 64 * 1024 * 1024;
   // lists merged with what this device has; settings taken only when this device has none
-  var LOCAL = { lists: ['mktWatch', 'mktMine', 'routes', 'follows'], sets: ['mktFees', 'mktHaul', 'homes', 'tickers', 'pi', 'gankFit', 'gankCargo', 'jdc', 'ship'] };
+  var LOCAL = { lists: ['mktWatch', 'mktMine', 'routes', 'follows', 'haulTrips'], sets: ['mktFees', 'mktHaul', 'haulTrip', 'homes', 'tickers', 'pi', 'gankFit', 'gankCargo', 'jdc', 'ship'] };
 
   // ---------- storage: IndexedDB, or a Map for the session (and for tests) ----------
   function memStore() {

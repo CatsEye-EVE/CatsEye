@@ -1,5 +1,5 @@
-/* Utility tab: combined D-scan/local intel, fight analysis, the gank check (app/gank.js) and the wormhole
-   reference (app/whref.js). Open a tool explicitly from the rail or a shortcut.
+/* Utility tab: combined D-scan/local intel, fight analysis, the gank check (app/gank.js), the hauling report
+   (app/haul-report.js) and the wormhole reference (app/whref.js). Open a tool explicitly from the rail or a shortcut.
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
    ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, and other objects by type.
@@ -22,8 +22,8 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['field', 'dscan', 'pvp', 'gank', 'wh', 'whhome', 'pi'];
-  var MENU = ['dscan', 'gank', 'wh', 'pi', 'pvp', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  var PAGES = ['field', 'dscan', 'pvp', 'gank', 'haul', 'wh', 'whhome', 'pi'];
+  var MENU = ['dscan', 'gank', 'haul', 'wh', 'pi', 'pvp', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -563,7 +563,7 @@
     var el = $('util'), t = api.t;
     el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
       '<section class="util-page" data-page="dscan">' + dscanCard() + '</section>' +
-      '<section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
+      '<section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
@@ -658,25 +658,25 @@
     }
   }
   // Pages tags the template's script URL with the same content hash as other scripts.
-  // Keep one in-flight load and start price/skill reads only for an open PI page.
-  var piLoading = null, piReady = false;
-  function showPi() {
-    var box = $('upage-pi');
-    if (!box || piLoading) return;
+  // Keep one in-flight load per tool and start price/skill reads only for an open page.
+  var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' } };
+  function showLazy(p) {
+    var box = $('upage-' + p), tool = LAZY[p];
+    if (!box || tool.loading) return;
     function mount() {
-      if (page !== 'pi' || $('util').hidden) return;
-      if (!root.WCPI) throw new Error('pi');
-      if (!piReady) { root.WCPI.init(api, box); piReady = true; }
-      root.WCPI.show();
+      if (page !== p || $('util').hidden) return;
+      if (!root[tool.mod]) throw new Error(p);
+      if (!tool.ready) { root[tool.mod].init(api, box); tool.ready = true; }
+      root[tool.mod].show();
     }
-    if (root.WCPI) { mount(); return; }
+    if (root[tool.mod]) { mount(); return; }
     box.innerHTML = '<p class="note" role="status">' + esc(api.t('loadingShort')) + '</p>';
-    var src = $('piSource').content.querySelector('script').getAttribute('src');
-    piLoading = api.loadScript(src).then(mount).catch(function () {
-      box.innerHTML = '<p class="note" role="alert">' + esc(api.t('pi.loadError')) +
+    var src = $(tool.src).content.querySelector('script').getAttribute('src');
+    tool.loading = api.loadScript(src).then(mount).catch(function () {
+      box.innerHTML = '<p class="note" role="alert">' + esc(api.t(tool.err)) +
         '</p><button class="mbtn" type="button">' + esc(api.t('room.retry')) + '</button>';
-      box.querySelector('button').addEventListener('click', showPi);
-    }).finally(function () { piLoading = null; });
+      box.querySelector('button').addEventListener('click', function () { showLazy(p); });
+    }).finally(function () { tool.loading = null; });
   }
   function go(p, leaf, code) {
     if (solo) return;   // the D-scan page has no other pages
@@ -702,7 +702,7 @@
     syncNav();
     if (page==='field' && leaf) revealQuestion(true);
     if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
-    if (page === 'pi') showPi();
+    if (LAZY[page]) showLazy(page);
     if (page === 'gank' && root.WCGank) root.WCGank.show();
     if (page === 'wh' && root.WCWhRef) root.WCWhRef.show();
     if (api.onPage) api.onPage(page);
@@ -710,6 +710,7 @@
   }
   function pageOk(p) {
     if (p === 'dscan') return true;
+    if (p === 'haul') return !!(root.WCGank && api.trip && (root.WCHaulReport || (api.loadScript && $('haulSource'))));
     if (p === 'pi') return !!(root.WCPI || (api.loadScript && $('piSource')));
     if (p === 'gank') return !!root.WCGank;
     if (p === 'wh' || p === 'whhome') return !!root.WCWhRef;
@@ -745,6 +746,7 @@
     renderScan();
     if (solo) return;
     if (root.WCPI) root.WCPI.setLang();
+    if (root.WCHaulReport) root.WCHaulReport.setLang();
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
     if (root.WCFieldRef) root.WCFieldRef.setLang();
