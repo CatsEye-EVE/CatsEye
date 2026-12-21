@@ -1021,3 +1021,12 @@ Owner: Enso Mighty.
 - Tests 600/600 (`tests/opcombat.test.js` new: capital profile, fits filter, pack has no character data). No browser here: rendered with the app code in Node and WeasyPrint for before/after images (single column, no remote images).
 - Known differences from the private research: the app sees the pilot's recent kills plus the loss page, so capital losses can be higher than in the research store; the capital score can differ by a point.
 - Open (owner decision): relations between groups and battle history (kept private so far); merge and release.
+
+### 2026-12-21 — Claude — Friends, enemies and fights of the pilot's group (branch claude/duet-analysis)
+- Owner chose (same day) to show group relations and engagement history in the pilot analysis at group level. Group pairs only ([TICKER] groups), no characters.
+- `data/combat.js` regenerated with `pack.js --relations` (2.2 MB, about 530 KB gzip, loaded only when an analysis runs): `relations` (for every group its 8 strongest known friends and 8 enemies: last 4 weeks, 4 weeks before, all time, and shot-together / shot-each-other / same-side / opposite-side counts), `battles` (for every group its 8 most frequent opponents: fights, won/lost/even by share of ISK lost 60%/40%, ISK and ships each way, last date, biggest fight), `relInfo`, `battleInfo`. One row per pair; the app reads it from either side.
+- `app/opintel.js`: new section `opi-s-rel` after the group section: friendly groups, hostile groups (last 4 weeks, else all time, with a note when the 4 weeks before differed) and the 5 groups fought most, seen from the pilot's group, with the biggest fight's date, system and ISK. 16 new `opi.rel*` / `opi.bat*` keys in seven languages.
+- Tests 600/600. `tests/opintel.test.js` now fails when an analysis key is defined twice (found and fixed: a new `opi.rel` row hid the existing reliability text). `tests/opcombat.test.js` checks that relations and battles are group pairs and that the record is flipped to the pilot's side.
+- Screenshots: this session has no browser (download disabled). The owner wants pictures like the real app capture (three columns, portraits, ship icons). To take them: serve the repository, open `map.html` in Chromium (ko), run the pilot analysis for the two test pilots the owner used, and take a full-page screenshot of the analysis panel before (claude/amazing-carson-lyuoks) and after (this branch).
+- Open: owner review; merge and release need the owner's yes.
+

@@ -58,13 +58,21 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   const P = ctx.WC_COMBAT;
   assert.ok(P.v >= 2 && P.doctrines.length && P.drops.length && P.items);
   assert.ok(!/character_id|characterID|"chars"|"pilots":\[/.test(src), 'no character data');
-  assert.deepStrictEqual(j(P.relations), [], 'relations stay out (owner\'s decision)');
+  // relations and battles: group pairs only (owner's choice on 2026-12-21: group level in the app)
+  const gk = /^[ac]\d+$/;
+  assert.ok(P.relations.length && P.relations.every((x) => gk.test(x[0]) && gk.test(x[1]) && x.length === 13), 'relations are group pairs');
+  assert.ok(P.battles.length && P.battles.every((x) => gk.test(x[0]) && gk.test(x[1]) && x.length === 12), 'battles are group pairs');
+  assert.ok(Object.keys(P.groups).every((g) => gk.test(g)), 'only groups are named');
   // the report: run the duet step on a small report and draw it
   const c2 = load(['app/i18n.js', 'app/opcombat.js', 'app/opintel.js']);
   c2.WC_COMBAT = { made: '2026-12-21T00:00:00Z', items: { 448: [52, 7], 2889: [55, 7], 11578: [330, 7], 28646: [658, 7] }, groups: { a100: ['Test Alliance', 'TEST', ''] },
     drops: [{ g: 'a100', base: 30000142, conf: 'medium', range: 8, drops30: 12, classes: { dread: 5, blops: 2 }, last: '2026-12-20' }],
     doctrines: [{ id: 'd1', g: 'a100', main: 587, fleets: 9, last: '2026-12-19', pilots: 14, hulls: { 587: 0.8 }, fit: { tank: 'armor', weapon: 2889, rangeKm: 12 }, counter: ['armorHole'] }],
-    wormholes: { holes: { 31000005: { cls: 'C5', residents: [['a100', 2, 6, '2026-12-18']] } } }, counterText: { armorHole: { ko: '장갑 탱킹', en: 'Armor tank' } } };
+    wormholes: { holes: { 31000005: { cls: 'C5', residents: [['a100', 2, 6, '2026-12-18']] } } }, counterText: { armorHole: { ko: '장갑 탱킹', en: 'Armor tank' } },
+    relInfo: { from: '2026-06-01' }, battleInfo: { from: '2026-06-01' },
+    relations: [['a100', 'a200', 'f', 'e', 'f', 40, 1, 3, 0, 90, 5, 6, 1], ['a300', 'a100', 'e', 'e', 'e', 0, 12, 0, 4, 2, 50, 0, 9]],
+    battles: [['a300', 'a100', 7, 5, 1, 1, 900e9, 100e9, 50, 10, '2026-12-18', [500e9, 30000142, '2026-11-02T19:10']]] };
+  c2.WC_COMBAT.groups.a200 = ['Blue Friends', 'BLUE', '']; c2.WC_COMBAT.groups.a300 = ['Red Enemy', 'RED', ''];
   const O = c2.WCOpIntel, TX = c2.WCText;
   const t = function (k) { const row = TX[k]; const s = row ? row[0] : k; const a = arguments; return String(s).replace(/\{(\d)\}/g, (_, n) => (a[+n + 1] == null ? '' : a[+n + 1])); };
   const ships = { rows: { 587: 1, 19720: 1 }, group: (ty) => GROUP[ty] || 0, name: (ty) => ({ 587: '리프터', 19720: '레벨레이션' })[ty] || '', groupName: (g) => ({ 485: '드레드노트', 898: '블랙옵스' })[g] || '' };
@@ -78,5 +86,9 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   assert.ok(/캐피탈 \d+\/100/.test(html), 'the capital score out of 100');
   assert.ok(html.includes('2026-12-20') && html.includes('2026-12-10'), 'dates carry the year');
   assert.ok(html.includes('opi-s-cap') && html.includes('opi-s-group') && html.includes('opi-s-holes'));
+  assert.ok(html.includes('opi-s-rel') && html.includes('[BLUE] Blue Friends') && html.includes('[RED] Red Enemy'), 'friends and enemies with tickers');
+  assert.ok(html.includes('그 전 4주: 적'), 'a change from the 4 weeks before is shown');
+  assert.ok(html.includes('교전 7회 · 1승 5패 1무 · ISK 효율 10% · 마지막 2026-12-18'), 'the fight record is seen from the pilot\'s group');
+  assert.ok(html.includes('가장 큰 교전 2026-11-02'), 'the biggest fight with its year');
   assert.ok(!/이빅션|먼저 잡/.test(html), 'facts only');
 });

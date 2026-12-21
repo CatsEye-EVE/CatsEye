@@ -180,11 +180,14 @@ test('the report draws every section and escapes names from the records', () => 
 test('every analysis text is in all seven languages with the same placeholders', () => {
   const src = read('app/i18n.js'), js = read('app/opintel.js') + read('app/map.js');
   const rows = {};
-  for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) rows[m[1]] = m[2];
-  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.'];
+  const twice = [];
+  for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) { if (rows[m[1]]) twice.push(m[1]); rows[m[1]] = m[2]; }
+  deq(twice, [], 'no key is defined twice (the later row would win)');
+  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
-  const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'cap', 'fits', 'fleet', 'group', 'holes', 'recent', 'known'],
+  const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'cap', 'fits', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
+    'opi.relL.': ['f', 'e', 'm'],
     'opi.slot.': ['high', 'mid', 'low', 'rig'], 'opi.tank.': ['shield', 'armor', 'mixed', 'none'],
     'opi.fl.': ['point', 'scram', 'web', 'neut', 'smartbomb', 'ecm', 'damp', 'disruptor', 'painter', 'cloak', 'covertCloak', 'cyno', 'bubble', 'links', 'mjd', 'mjfg', 'nullifier', 'remoteRep', 'stab', 'drones', 'fighters'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
     'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
