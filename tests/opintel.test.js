@@ -181,10 +181,12 @@ test('every analysis text is in all seven languages with the same placeholders',
   const src = read('app/i18n.js'), js = read('app/opintel.js') + read('app/map.js');
   const rows = {};
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) rows[m[1]] = m[2];
-  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb'];
+  const prefixes = ['opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
-  const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'fleet', 'recent', 'known'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
+  const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'cap', 'fits', 'fleet', 'group', 'holes', 'recent', 'known'],
+    'opi.slot.': ['high', 'mid', 'low', 'rig'], 'opi.tank.': ['shield', 'armor', 'mixed', 'none'],
+    'opi.fl.': ['point', 'scram', 'web', 'neut', 'smartbomb', 'ecm', 'damp', 'disruptor', 'painter', 'cloak', 'covertCloak', 'cyno', 'bubble', 'links', 'mjd', 'mjfg', 'nullifier', 'remoteRep', 'stab', 'drones', 'fighters'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
     'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
     'opi.f.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.v.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.kind.': ['character', 'corporation', 'alliance'],
     'opi.st.': ['solo', 'small', 'mid', 'blob', 'cap', 'gank', 'wh', 'fw', 'aby', 'awox'], 'opi.sp.': ['highsec', 'lowsec', 'nullsec', 'w-space', 'pochven', 'abyssal'],

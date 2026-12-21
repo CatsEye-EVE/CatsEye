@@ -25,6 +25,8 @@ on:
       - 'app/opintel.js'
       - 'app/opmbx.js'
       - 'app/oprisk.js'
+      - 'app/opcombat.js'
+      - 'data/combat.js'
       - 'data/items*.js'
       - 'data/sysinfo.js'
       - 'data/gates.js'

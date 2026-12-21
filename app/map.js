@@ -3949,7 +3949,7 @@
   // opponent analysis (app/opintel.js): zKillboard through the shared queue, names from ESI, systems as map links
   function opiCtx() {
     return { t: t, lang: function () { return lang; }, nameLang: nl, num: num, isk: iskB, tzOff: tzOff, when: when, ago: agoText,
-      load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips,
+      load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips, loadScript: loadScript,
       esiGet: function (path) { return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE); },
       sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null,
       coalOf: function (id) {   // the alliance's coalition on the map (data/coalitions.json and killmails), if any
@@ -6470,9 +6470,10 @@
       },
       onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
       opi: function (el) {   // opponent analysis (app/opintel.js), loaded with the d-scan & local intel page
-        // the multibox, fight-role and risk estimates load beside it; the analysis works without them
+        // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them
         var skip = function () { /* optional */ };
-        var mbx = Promise.all([window.WCMbx || loadScript('app/opmbx.js').catch(skip), window.WCRisk || loadScript('app/oprisk.js').catch(skip)]);
+        var mbx = Promise.all([window.WCMbx || loadScript('app/opmbx.js').catch(skip), window.WCRisk || loadScript('app/oprisk.js').catch(skip),
+          window.WCCombat || loadScript('app/opcombat.js').catch(skip)]);
         (window.WCOpIntel ? mbx : Promise.all([mbx, loadScript('app/opintel.js')])).then(function () { window.WCOpIntel.mount(el, opiCtx()); }, function () { /* the page works without it */ });
       },
       typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)

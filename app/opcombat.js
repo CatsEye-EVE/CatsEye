@@ -1,0 +1,254 @@
+/* Combat context for the analyzer (draft for Cat's Eye 5.x, not wired in): doctrine match for a d-scan, who can
+   hot-drop here, who is usually out at this hour, friend/enemy between two groups, a pilot's usual fit and threat
+   flags, and whether a pilot flies capitals (which hull, how lately, in which holes) for wormhole evictions.
+   Reads the group-level pack built by catseye-research analysis/combat/tools/pack.js (no character ids); the pilot
+   parts work on killmails the analyzer already downloads from zKillboard.
+   Same rules as the research tools (doctrine.js match, hotdrop.js threats, activity.js regions, fit.js modal/flags,
+   capital.js); tests/opcombat.test.js in the research folder checks both give the same answers.
+   window.WCCombat in a page, module.exports in Node. ES5 like the other app modules.
+   map: {pos(sys) -> {X,Y,Z} | null, region(sys) -> region id, adj(sys) -> [gate neighbours], whClass(sys) -> 1..18 | 0}
+   from the app's star map (data/map.js) and wormhole table (data/wh.js). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.WCCombat = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* settings chosen on the research time split; the pack carries its own copy (pack.match / pack.threat) */
+  var M = { near: 5, floor: 0.03, alpha: 0.25, beta: 0.5, whC: 0.05 };
+  var TH = { actW: 0.1, baseW: 2, clsW: 0.1 };
+  function isWh(s) { return s >= 31000000 && s < 32000000; }
+  function share(c) { var n = 0, k, o = {}; for (k in c) n += c[k]; for (k in c) o[k] = c[k] / (n || 1); return o; }
+  function norm(v) { var s = 0; for (var k in v) s += v[k] * v[k]; return Math.sqrt(s) || 1; }
+  function cos(a, b) { var d = 0; for (var k in a) if (b[k]) d += a[k] * b[k]; return d / (norm(a) * norm(b)); }
+  function set(pack) { var m = pack.match || {}, t = pack.threat || {}, k; for (k in m) M[k] = m[k]; for (k in t) TH[k] = t[k]; }
+  function groupVec(v, groupOf) { var o = {}; for (var t in v) { var g = 'g' + groupOf(+t); o[g] = (o[g] || 0) + v[t]; } return o; }
+
+  /* where groups and doctrines fly: group presence (pack.presence) and doctrine places (d.place), both decayed */
+  function prior(pack, map) {
+    set(pack);
+    var S = {}, SD = {}, WC = {}, g, i, x, seen = {};
+    var addWh = function (s) { if (seen[s] || !isWh(s) || !map || !map.whClass) return; seen[s] = 1; var c = map.whClass(s); if (c) (WC[c] = WC[c] || []).push(s); };
+    for (g in pack.presence || {}) pack.presence[g].forEach(function (p) { (S[p[0]] = S[p[0]] || {})[g] = (S[p[0]][g] || 0) + p[1]; addWh(p[0]); });
+    pack.doctrines.forEach(function (d) { (d.place || []).forEach(function (p) { (SD[p[0]] = SD[p[0]] || {})[d.id] = (SD[p[0]][d.id] || 0) + p[1]; addWh(p[0]); }); });
+    return { S: S, SD: SD, WC: WC, near: {} };
+  }
+  /* k-space: systems within NEAR gate jumps, weight 1/(1+jumps). Wormholes: the hole (1) and holes of its class (whC) */
+  function nearby(sys, map, pr) {
+    var out = {}, d, i, j;
+    if (isWh(sys)) {
+      out[sys] = 1;
+      var c = map.whClass ? map.whClass(sys) : 0;
+      if (c && M.whC) (pr.WC[c] || []).forEach(function (s) { if (s !== sys) out[s] = M.whC; });
+      return out;
+    }
+    var front = [sys]; out[sys] = 1;
+    for (d = 1; d <= M.near; d++) {
+      var nx = [];
+      for (i = 0; i < front.length; i++) { var a = map.adj(front[i]) || []; for (j = 0; j < a.length; j++) if (!(a[j] in out)) { out[a[j]] = 1 / (1 + d); nx.push(a[j]); } }
+      front = nx;
+    }
+    return out;
+  }
+  function presence(pr, sys, map) {
+    if (pr.near[sys]) return pr.near[sys];
+    var G = {}, D = {}, tg = 0, td = 0, s, k, N = nearby(sys, map, pr);
+    for (s in N) {
+      var w = N[s], m = pr.S[s], md = pr.SD[s];
+      if (m) for (k in m) { G[k] = (G[k] || 0) + m[k] * w; tg += m[k] * w; }
+      if (md) for (k in md) { D[k] = (D[k] || 0) + md[k] * w; td += md[k] * w; }
+    }
+    for (k in G) G[k] /= tg; for (k in D) D[k] /= td;
+    return (pr.near[sys] = { G: G, D: D });
+  }
+
+  /* counts: {shipTypeId: n} from the d-scan; opts {sys, groups: ['a99003581', ...] seen in local, map, prior, n,
+     groupOf(typeId) -> ship group id (the app's ship table)}.
+     score = (0.75 hull cosine + 0.25 hull-class cosine) x (floor + 0.5 group presence + 0.5 doctrine presence near sys)
+     confidence from the group's summed share: on held-out data high was right 63%, medium 50%, low 28%. */
+  function matchDoctrine(pack, counts, opts) {
+    opts = opts || {}; set(pack);
+    var v = share(counts), go = opts.groupOf || function (t) { return (pack.hullGroup || {})[t] || 0; }, gv = groupVec(v, go);
+    var pr = opts.sys && opts.map ? (opts.prior || prior(pack, opts.map)) : null, near = pr ? presence(pr, opts.sys, opts.map) : null;
+    var only = null; if (opts.groups) { only = {}; opts.groups.forEach(function (g) { only[g] = 1; }); }
+    var list = pack.doctrines.filter(function (d) { return !only || only[d.g]; }).map(function (d) {
+      var c = (1 - M.alpha) * cos(v, d.hulls) + M.alpha * cos(gv, d.gv || {});
+      var s = near ? c * (M.floor + M.beta * (near.G[d.g] || 0) + (1 - M.beta) * (near.D[d.id] || 0)) : c;
+      return { id: d.id, g: d.g, hull: Math.round(c * 1000) / 1000, s: s, doctrine: d };
+    }).sort(function (a, b) { return b.s - a.s; });
+    var top = list.slice(0, 20), tot = top.reduce(function (a, x) { return a + x.s; }, 0) || 1, gs = {};
+    top.forEach(function (x) { gs[x.g] = (gs[x.g] || 0) + x.s / tot; });
+    return list.slice(0, opts.n || 5).map(function (m) {
+      var p = m.s / tot, gp = gs[m.g] || p;
+      return { id: m.id, g: m.g, hull: m.hull, p: Math.round(p * 1000) / 1000, groupP: Math.round(gp * 1000) / 1000,
+        confidence: gp >= 0.6 ? 'high' : gp >= 0.3 ? 'medium' : 'low', doctrine: m.doctrine };
+    });
+  }
+
+  /* threat score out of 100: 100 x (1 - exp(-score / 2)); a base in range alone (2 points) is 63/100 */
+  function threat100(s) { return Math.round(100 * (1 - Math.exp(-s / 2))); }
+  function ly(a, b) { var dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z; return Math.sqrt(dx * dx + dy * dy + dz * dz); }
+  /* who can drop capitals or black ops on sys.
+     k-space: recent drops within jump range (decayed 14 days) + actW x recent activity in range + baseW if the base reaches.
+     wormhole: capital use in this hole + clsW x in holes of the same class. */
+  function threats(pack, sys, map, n) {
+    set(pack);
+    var out = [];
+    if (isWh(sys)) {
+      var me = map.whClass ? map.whClass(sys) : 0;
+      pack.drops.forEach(function (x) {
+        var s = 0, inHole = false;
+        ((x.w || {}).holes || []).forEach(function (h) { if (h[0] === sys) { s += h[1]; inHole = true; } else if (me && map.whClass && map.whClass(h[0]) === me) s += TH.clsW * h[1]; });
+        if (s > 0) out.push({ g: x.g, score: Math.round(s * 1000) / 1000, score100: threat100(s), inHole: inHole, last: x.last, classes: x.classes });
+      });
+    } else {
+      var here = map.pos(sys); if (!here) return [];
+      pack.drops.forEach(function (x) {
+        var r = x.range, s = 0, near = 0, w = x.w || {};
+        (w.drops || []).forEach(function (d) { var p = map.pos(d[0]); if (p && ly(p, here) <= r) { s += d[1]; near += d[1]; } });
+        (w.act || []).forEach(function (d) { var p = map.pos(d[0]); if (p && ly(p, here) <= r) s += TH.actW * d[1]; });
+        var b = x.base && map.pos(x.base), fromBase = b ? ly(b, here) : Infinity;
+        if (fromBase <= r) s += TH.baseW;
+        if (s > 0) out.push({ g: x.g, score: Math.round(s * 1000) / 1000, score100: threat100(s), baseLy: isFinite(fromBase) ? Math.round(fromBase * 10) / 10 : null, inRangeOfBase: fromBase <= r,
+          dropsNear: Math.round(near * 100) / 100, last: x.last, classes: x.classes, conf: x.conf });
+      });
+    }
+    return out.sort(function (a, b) { return b.score - a.score; }).slice(0, n || 10);
+  }
+
+  /* region key used by the activity table: k-space region id, or 'whc' + class for wormholes */
+  function regionKey(sys, map) { if (isWh(sys)) { var c = map.whClass ? map.whClass(sys) : 0; return c ? 'whc' + c : 'wh'; } return String(map.region(sys)); }
+  /* busiest groups in a region (or wormhole class) in the 3-hour block of hourUtc (EVE time) */
+  function whoAt(pack, region, hourUtc) {
+    var r = pack.regions[region] || pack.regions[String(region)];
+    if (!r) return null;
+    var b = r[Math.floor(((hourUtc % 24) + 24) % 24 / 3)];
+    return { appearances: b[0], top: b[1].map(function (x) { return { g: x[0], share: x[1] }; }) };
+  }
+
+  /* friend / enemy between two groups (only when the pack carries relations; "now" = last 4 weeks, decayed) */
+  var LBL = { f: 'friend', e: 'enemy', m: 'mixed', u: 'unknown' };
+  function relation(pack, a, b) {
+    var rows = pack.relations || [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if ((r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) return { now: LBL[r[2]], before: LBL[r[3]], overall: LBL[r[4]], last4w: { co: r[5], hit: r[6], same: r[7], opp: r[8] } };
+    }
+    return null;
+  }
+
+  /* ---- pilot: usual fit and threat flags from the pilot's own losses (zKillboard killmails) ----
+     types: {group(ty), cat(ty)} from the app's ship/item tables. */
+  var SHIELD = { 38: 1, 40: 1, 77: 1, 295: 1, 57: 1, 770: 1, 774: 1, 1156: 1, 1700: 1, 5272: 1, 338: 1, 39: 1 };
+  var ARMOR = { 62: 1, 98: 1, 326: 1, 328: 1, 329: 1, 773: 1, 1150: 1, 1199: 1, 1699: 1 };
+  var FLAG = { 52: 'point', 65: 'web', 71: 'neut', 72: 'smartbomb', 201: 'ecm', 208: 'damp', 291: 'disruptor', 379: 'painter', 330: 'cloak', 658: 'cyno',
+    899: 'bubble', 589: 'bubble', 1770: 'links', 1189: 'mjd', 1533: 'mjfg', 4117: 'nullifier', 41: 'remoteRep', 325: 'remoteRep', 1697: 'remoteRep', 1698: 'remoteRep', 2018: 'remoteRep', 315: 'stab' };
+  var SCRAM = { 447: 1, 448: 1, 5439: 1, 3244: 1, 5443: 1 }, COVERT_CLOAK = { 11578: 1 };
+  function slotOf(f) { return f >= 27 && f <= 34 ? 'high' : f >= 19 && f <= 26 ? 'mid' : f >= 11 && f <= 18 ? 'low' : f >= 92 && f <= 99 ? 'rig' : f === 87 ? 'drone' : f === 158 ? 'fighter' : ''; }
+  function slots(items, types) {
+    var o = { high: {}, mid: {}, low: {}, rig: {}, drone: {}, fighter: {} };
+    (items || []).forEach(function (it) {
+      var s = slotOf(it.flag); if (!s || types.cat(it.item_type_id) === 8) return;
+      o[s][it.item_type_id] = (o[s][it.item_type_id] || 0) + 1;
+    });
+    return o;
+  }
+  function flagsOf(o, types) {
+    var f = {};
+    ['high', 'mid', 'low'].forEach(function (s) { Object.keys(o[s]).forEach(function (ty) {
+      var name = FLAG[types.group(+ty)];
+      if (name === 'point') f[SCRAM[ty] ? 'scram' : 'point'] = 1; else if (name === 'cloak') f[COVERT_CLOAK[ty] ? 'covertCloak' : 'cloak'] = 1; else if (name) f[name] = 1;
+    }); });
+    if (Object.keys(o.drone).length) f.drones = 1;
+    if (Object.keys(o.fighter).length) f.fighters = 1;
+    return Object.keys(f).sort();
+  }
+  function tankOf(o, types) {
+    var sh = 0, ar = 0;
+    ['mid', 'low', 'rig'].forEach(function (s) { Object.keys(o[s]).forEach(function (ty) { var g = types.group(+ty); if (SHIELD[g]) sh += o[s][ty]; else if (ARMOR[g]) ar += o[s][ty]; }); });
+    return sh > ar ? 'shield' : ar > sh ? 'armor' : sh || ar ? 'mixed' : 'none';
+  }
+  /* kms: zKillboard killmails; returns the usual fit of each hull lost at least twice, and how often each flag was fitted */
+  function pilotFits(kms, charId, types) {
+    var by = {}, flagN = {}, n = 0;
+    (kms || []).forEach(function (k) {
+      var v = k.victim || {};
+      var vg = types.group(v.ship_type_id);
+      if (v.character_id !== charId || !v.items || vg === 29 || vg === 31 || vg === 237) return;   /* not pods, shuttles or rookie ships */
+      var o = slots(v.items, types); n++;
+      (by[v.ship_type_id] = by[v.ship_type_id] || []).push({ id: k.killmail_id, t: Date.parse(k.killmail_time || 0) || 0, o: o });
+      flagsOf(o, types).forEach(function (f) { flagN[f] = (flagN[f] || 0) + 1; });
+    });
+    var fits = Object.keys(by).filter(function (t) { return by[t].length >= 2; }).sort(function (a, b) { return by[b].length - by[a].length; }).slice(0, 3).map(function (t) {
+      var list = by[t], per = {}, tanks = {};
+      list.forEach(function (x) { ['high', 'mid', 'low', 'rig'].forEach(function (s) { Object.keys(x.o[s]).forEach(function (ty) { var k = s + ':' + ty; per[k] = (per[k] || 0) + 1; }); }); tanks[tankOf(x.o, types)] = (tanks[tankOf(x.o, types)] || 0) + 1; });
+      var mods = Object.keys(per).filter(function (k) { return per[k] / list.length >= 0.5; }).map(function (k) { var p = k.split(':'); return [p[0], +p[1]]; });
+      var tank = Object.keys(tanks).sort(function (a, b) { return tanks[b] - tanks[a]; })[0];
+      /* the latest loss of the hull as is: closer to the next one than the usual fit (77-79% vs 75-78% module overlap) */
+      var last = list.slice().sort(function (a, b) { return b.t - a.t; })[0], lm = [];
+      ['high', 'mid', 'low', 'rig'].forEach(function (s) { Object.keys(last.o[s]).forEach(function (ty) { lm.push([s, +ty]); }); });
+      return { hull: +t, losses: list.length, modules: mods, tank: tank, latest: { id: last.id, modules: lm },
+        confidence: list.length >= 10 ? 'high' : list.length >= 4 ? 'medium' : 'low', kills: list.slice(-3).map(function (x) { return x.id; }) };
+    });
+    fits = fits.filter(function (f) { return f.modules.length || f.latest.modules.length; });
+    var flags = {}; Object.keys(flagN).forEach(function (f) { flags[f] = Math.round(flagN[f] / (n || 1) * 100) / 100; });
+    return { losses: n, fits: fits, flags: flags };
+  }
+
+
+  /* ---- capital pilots: who flies capitals, which hull, how lately, in which holes (facts only) ----
+     From the pilot's killmails: attacker rows in a capital hull and capital losses. One count per hull per
+     system-hour, weight exp(-age/30 days) (capital.js, chosen on the time split). On held-out weeks: the main kind
+     (dread/FAX/...) was right for 84-86% of pilots who flew a capital again, the exact hull 67% (top 2: 75%); pilots
+     with score100 >= 63 (score 3) flew a capital again within 2 weeks 48-52% of the time they were seen (any pilot: 5-6%).
+     Show kinds with the client's group names (app ship table, e.g. Korean 드레드노트, 포스 악실리아) and dates with the year.
+     A capital that never lands a hit is not on killmails, so FAX pilots are under-counted (seen mostly when lost). */
+  var CAP = { 30: 'titan', 659: 'super', 547: 'carrier', 485: 'dread', 1538: 'fax', 4594: 'lancer' };
+  var CAP_W = { dread: 3, fax: 3, lancer: 2.5, carrier: 1.5, super: 4, titan: 5 };
+  var CAP_DECAY = 30, CAP_HOLE = 10, CAP_HOLE_DAYS = 180;
+  /* scores shown out of 100: 100 x (1 - exp(-score / 3)) */
+  function to100(s) { return Math.round(100 * (1 - Math.exp(-s / 3))); }
+  function capitalProfile(kms, charId, types, now) {
+    now = now || Date.now() / 1000;
+    var rows = [], all = 0, once = {};
+    (kms || []).forEach(function (k) {
+      var t = Date.parse(k.killmail_time) / 1000, s = k.solar_system_id, v = k.victim || {};
+      if (v.character_id === charId && types.group(v.ship_type_id) !== 29) { all++; if (CAP[types.group(v.ship_type_id)]) rows.push({ t: t, s: s, ty: v.ship_type_id, lost: 1, id: k.killmail_id }); }
+      (k.attackers || []).forEach(function (a) {
+        if (a.character_id !== charId || !a.ship_type_id || types.group(a.ship_type_id) === 29) return;
+        all++; if (CAP[types.group(a.ship_type_id)]) rows.push({ t: t, s: s, ty: a.ship_type_id, lost: 0, id: k.killmail_id, w: a.weapon_type_id });
+      });
+    });
+    if (!rows.length) return { capital: false, appearances: all };
+    var hull = {}, hullN = {}, kinds = {}, kindW = {}, holes = {}, score = 0, last = 0, lost = 0, fights = 0;
+    rows.sort(function (a, b) { return b.t - a.t; }).forEach(function (r) {
+      var key = r.ty + ':' + r.s + ':' + Math.floor(r.t / 3600), kd = CAP[types.group(r.ty)];
+      kinds[kd] = (kinds[kd] || 0) + 1; last = Math.max(last, r.t); if (r.lost) lost++;
+      if (once[key]) return; once[key] = 1; fights++; hullN[r.ty] = (hullN[r.ty] || 0) + 1;
+      var w = Math.exp(-(now - r.t) / (CAP_DECAY * 86400));
+      hull[r.ty] = (hull[r.ty] || 0) + w; kindW[kd] = (kindW[kd] || 0) + w; score += w * CAP_W[kd];
+      if (isWh(r.s) && now - r.t <= CAP_HOLE_DAYS * 86400) holes[r.s] = (holes[r.s] || 0) + w * CAP_W[kd];
+    });
+    var byW = function (m) { return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }); };
+    var mainKind = byW(kindW)[0];
+    return { capital: true, score: Math.round(score * 100) / 100, score100: to100(score), mainKind: mainKind, kinds: kinds,
+      hulls: byW(hull).slice(0, 3).map(function (t) { return { type: +t, kind: CAP[types.group(+t)], n: hullN[t], w: Math.round(hull[t] * 100) / 100 }; }),
+      fights: fights, losses: lost, last: new Date(last * 1000).toISOString().slice(0, 10), daysAgo: Math.floor((now - last) / 86400),
+      share: Math.round(rows.length / (all || 1) * 100) / 100, alt: rows.length / (all || 1) >= 0.8 && rows.length >= 3,
+      holes: byW(holes).slice(0, 5).map(function (h) { return [+h, Math.round(holes[h] * 100) / 100]; }),
+      strength: score >= 3 ? 'strong' : score >= 1 ? 'some' : 'old',   /* score100 >= 63 / >= 28 / below */
+      evidence: rows.slice(0, 5).map(function (r) { return r.id; }) };
+  }
+  /* the capital pilots among charIds (e.g. pilots seen in a hole), listed by score + CAP_HOLE x their capital use in
+     this hole (last 180 days): those with capital records in this hole come first */
+  function holeCapitalPilots(kms, charIds, sys, types, now) {
+    return charIds.map(function (c) {
+      var p = capitalProfile(kms, c, types, now); if (!p.capital) return null;
+      var inHole = 0; p.holes.forEach(function (h) { if (h[0] === sys) inHole = h[1]; });
+      return { id: c, order: Math.round((p.score + CAP_HOLE * inHole) * 100) / 100, inHole: inHole > 0, profile: p };
+    }).filter(Boolean).sort(function (a, b) { return b.order - a.order; });
+  }
+
+  return { prior: prior, regionKey: regionKey, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
+    M: M, TH: TH };
+});

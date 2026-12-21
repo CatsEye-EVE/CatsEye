@@ -1,0 +1,82 @@
+// combat context in the pilot analysis (app/opcombat.js, the duet step and sections of app/opintel.js, data/combat.js):
+// capital use, fits of the pilot's own losses, the group's drops, doctrines and wormhole residents
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const vm = require('vm');
+const { read } = require('./helpers');
+
+function load(files) {
+  const ctx = { console };
+  ctx.globalThis = ctx; ctx.window = ctx;
+  vm.createContext(ctx);
+  files.forEach((f) => vm.runInContext(read(f), ctx, { filename: f }));
+  return ctx;
+}
+const j = (x) => JSON.parse(JSON.stringify(x));
+// ship and item groups: Revelation (dread 485), Naglfar (485), Rifter (frigate 25), Amarr Shuttle (31), Capsule (29),
+// Warp Scrambler II (52), Covert Ops Cloaking Device II (330), Covert Cynosural Field Generator I (658), 200mm AutoCannon II (55)
+const GROUP = { 19720: 485, 19722: 485, 587: 25, 11134: 31, 670: 29, 448: 52, 11578: 330, 28646: 658, 2889: 55 };
+const types = { group: (ty) => GROUP[ty] || 0, cat: (ty) => (GROUP[ty] === 25 || GROUP[ty] === 485 || GROUP[ty] === 31 ? 6 : GROUP[ty] ? 7 : 0) };
+const km = (id, t, sys, victim, attackers) => ({ killmail_id: id, killmail_time: t, solar_system_id: sys, victim, attackers });
+
+test('capital profile: hulls with their fight counts, dates with the year, holes of the last 180 days', () => {
+  const C = load(['app/opcombat.js']).WCCombat;
+  const kms = [
+    km(1, '2026-12-10T10:00:00Z', 31000005, { character_id: 9, ship_type_id: 587 }, [{ character_id: 1, ship_type_id: 19720 }]),
+    km(2, '2026-12-10T10:20:00Z', 31000005, { character_id: 8, ship_type_id: 587 }, [{ character_id: 1, ship_type_id: 19720 }]),   // same fight
+    km(3, '2026-12-12T10:00:00Z', 30000142, { character_id: 1, ship_type_id: 19722 }, [{ character_id: 7, ship_type_id: 587 }]),
+    km(4, '2026-01-02T10:00:00Z', 31000077, { character_id: 6, ship_type_id: 587 }, [{ character_id: 1, ship_type_id: 19720 }])     // old hole
+  ];
+  const p = j(C.capitalProfile(kms, 1, types, Date.parse('2026-12-21') / 1000));
+  assert.ok(p.capital && p.mainKind === 'dread' && p.score100 > 0 && p.score100 <= 100);
+  assert.strictEqual(p.last, '2026-12-12');
+  assert.deepStrictEqual(p.hulls.map((h) => [h.type, h.n]).sort((a, b) => b[1] - a[1]), [[19720, 2], [19722, 1]], 'one count per hull per system-hour');
+  assert.strictEqual(p.losses, 1);
+  assert.deepStrictEqual(p.holes.map((h) => h[0]), [31000005], 'a hole used a year ago is left out');
+});
+
+test('fits skip pods, shuttles and rookie ships, and read the threat modules', () => {
+  const C = load(['app/opcombat.js']).WCCombat;
+  const items = [{ flag: 27, item_type_id: 2889 }, { flag: 28, item_type_id: 11578 }, { flag: 29, item_type_id: 28646 }, { flag: 19, item_type_id: 448 }];
+  const kms = [
+    km(1, '2026-12-01T10:00:00Z', 30000142, { character_id: 1, ship_type_id: 587, items }, []),
+    km(2, '2026-12-02T10:00:00Z', 30000142, { character_id: 1, ship_type_id: 587, items }, []),
+    km(3, '2026-12-03T10:00:00Z', 30000142, { character_id: 1, ship_type_id: 11134, items: [] }, []),
+    km(4, '2026-12-04T10:00:00Z', 30000142, { character_id: 1, ship_type_id: 11134, items: [] }, [])
+  ];
+  const f = j(C.pilotFits(kms, 1, types));
+  assert.strictEqual(f.losses, 2, 'the shuttles are not counted');
+  assert.deepStrictEqual(f.fits.map((x) => x.hull), [587]);
+  assert.strictEqual(f.fits[0].latest.id, 2);
+  for (const k of ['scram', 'covertCloak', 'cyno']) assert.strictEqual(f.flags[k], 1, k);
+});
+
+test('the pack holds group summaries only, and the sections show tickers, years and scores out of 100', async () => {
+  const src = read('data/combat.js');
+  const ctx = load(['data/combat.js']);
+  const P = ctx.WC_COMBAT;
+  assert.ok(P.v >= 2 && P.doctrines.length && P.drops.length && P.items);
+  assert.ok(!/character_id|characterID|"chars"|"pilots":\[/.test(src), 'no character data');
+  assert.deepStrictEqual(j(P.relations), [], 'relations stay out (owner\'s decision)');
+  // the report: run the duet step on a small report and draw it
+  const c2 = load(['app/i18n.js', 'app/opcombat.js', 'app/opintel.js']);
+  c2.WC_COMBAT = { made: '2026-12-21T00:00:00Z', items: { 448: [52, 7], 2889: [55, 7], 11578: [330, 7], 28646: [658, 7] }, groups: { a100: ['Test Alliance', 'TEST', ''] },
+    drops: [{ g: 'a100', base: 30000142, conf: 'medium', range: 8, drops30: 12, classes: { dread: 5, blops: 2 }, last: '2026-12-20' }],
+    doctrines: [{ id: 'd1', g: 'a100', main: 587, fleets: 9, last: '2026-12-19', pilots: 14, hulls: { 587: 0.8 }, fit: { tank: 'armor', weapon: 2889, rangeKm: 12 }, counter: ['armorHole'] }],
+    wormholes: { holes: { 31000005: { cls: 'C5', residents: [['a100', 2, 6, '2026-12-18']] } } }, counterText: { armorHole: { ko: '장갑 탱킹', en: 'Armor tank' } } };
+  const O = c2.WCOpIntel, TX = c2.WCText;
+  const t = function (k) { const row = TX[k]; const s = row ? row[0] : k; const a = arguments; return String(s).replace(/\{(\d)\}/g, (_, n) => (a[+n + 1] == null ? '' : a[+n + 1])); };
+  const ships = { rows: { 587: 1, 19720: 1 }, group: (ty) => GROUP[ty] || 0, name: (ty) => ({ 587: '리프터', 19720: '레벨레이션' })[ty] || '', groupName: (g) => ({ 485: '드레드노트', 898: '블랙옵스' })[g] || '' };
+  const kms = [km(1, '2026-12-10T10:00:00Z', 31000005, { character_id: 9, corporation_id: 9, ship_type_id: 587 }, [{ character_id: 1, corporation_id: 10, alliance_id: 100, ship_type_id: 19720 }])];
+  const r = O.analyze('character', 1, { info: { name: 'Pilot', corporationID: 10, allianceID: 100 } }, kms, Date.parse('2026-12-21'), ships, 540);
+  const c = { t, lang: () => 'ko', nameLang: () => 'ko', num: String, esiPost: () => Promise.resolve([{ id: 10, name: 'Test Corp' }, { id: 100, name: 'Test Alliance' }]), esiGet: () => Promise.resolve({ ticker: 'TC' }), loadScript: () => Promise.resolve() };
+  await O.deepen(c, r, kms, {}, ships);
+  assert.ok(r.duet && r.duet.cap.capital && r.duet.drop && r.duet.docs.length === 1);
+  const html = O.render(r, Object.assign({ ago: () => '', sysLink: () => '' }, c));
+  assert.ok(html.includes('[TEST] Test Alliance'), 'the group with its ticker');
+  assert.ok(/캐피탈 \d+\/100/.test(html), 'the capital score out of 100');
+  assert.ok(html.includes('2026-12-20') && html.includes('2026-12-10'), 'dates carry the year');
+  assert.ok(html.includes('opi-s-cap') && html.includes('opi-s-group') && html.includes('opi-s-holes'));
+  assert.ok(!/이빅션|먼저 잡/.test(html), 'facts only');
+});

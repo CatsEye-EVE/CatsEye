@@ -277,7 +277,7 @@
       var own = r.kind === 'character' && M ? owners(c, ownerIds(M, all, opts, r.id)) : Promise.resolve(null);
       return Promise.all([named(c, r, ids), own]).then(function (g) {
         if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, kms, opts); if (c.debug) c.debug(all, opts); }
-        return r;
+        return duet(c, r, kms, got.losses, ships);
       });
     });
   }
@@ -370,6 +370,84 @@
     if (!R) return null;
     try { return R.assess(id, kms, losses, st, Date.now(), opts); } catch (e) { return null; }
   }
+  // ---------- combat context (research analysis/combat, app/opcombat.js and data/combat.js) ----------
+  // Pilot level, from the killmails already read: capital use (which hull, how lately, in which holes) and the fits of
+  // the pilot's own losses. Group level, from data/combat.js (group summaries only, no characters): the group's
+  // capital and black ops drops, its doctrines, and the estimated residents of the wormholes the pilot shows up in.
+  // Everything here is optional: without the module or the file the report is the same as before.
+  var WH0 = 31000000, WH1 = 32000000;
+  function isWh(s) { return s >= WH0 && s < WH1; }
+  function loadPack(c) {
+    if (root.WC_COMBAT) return Promise.resolve(root.WC_COMBAT);
+    if (!c.loadScript) return Promise.resolve(null);
+    return Promise.resolve(c.loadScript('data/combat.js')).then(function () { return root.WC_COMBAT || null; }, function () { return null; });
+  }
+  // module names: the app's item tables (data/items.js and the language file), loaded when a fit is shown
+  function loadItems(c, lang) {
+    if (!c.loadScript) return Promise.resolve();
+    var N = root.WC_ITEMS_N || {};
+    return Promise.resolve(root.WC_ITEMS ? null : c.loadScript('data/items.js')).then(function () {
+      return lang && lang !== 'en' && !(root.WC_ITEMS_N || {})[lang] ? c.loadScript('data/items_' + lang + '.js') : null;
+    }).catch(function () { /* names are optional */ });
+  }
+  function groupKey(r) { return r.kind === 'character' ? (r.ally ? 'a' + r.ally : r.corp ? 'c' + r.corp : '') : (r.kind === 'alliance' ? 'a' : 'c') + r.id; }
+  function duet(c, r, kms, losses, ships) {
+    var CB = root.WCCombat;
+    if (!CB) return Promise.resolve(r);
+    return loadPack(c).then(function (P) {
+      var items = (P && P.items) || {};
+      var types = { group: function (ty) { var g = ships && ships.group(ty); if (g) return g; var x = items[ty]; return x ? x[0] : 0; },
+        cat: function (ty) { var x = items[ty]; return x ? x[1] : (ships && ships.group(ty) ? 6 : 0); } };
+      var d = r.duet = { g: groupKey(r), pack: P ? String(P.made || '').slice(0, 10) : '' }, seen = {}, mine = [];
+      (Array.isArray(kms) ? kms : []).concat(losses || []).forEach(function (k) { if (k && k.killmail_id && !seen[k.killmail_id]) { seen[k.killmail_id] = 1; mine.push(k); } });
+      if (r.kind === 'character') {
+        d.cap = CB.capitalProfile(mine, r.id, types, Date.now() / 1000);
+        var f = CB.pilotFits(mine, r.id, types);
+        f.fits = f.fits.slice(0, 2);
+        mine.forEach(function (k) { f.fits.forEach(function (x) { if (x.latest && x.latest.id === k.killmail_id) x.latest.at = Date.parse(k.killmail_time); }); });
+        d.fits = f;
+      }
+      var ids = [];
+      if (P && d.g) {
+        var drop = (P.drops || []).filter(function (x) { return x.g === d.g; })[0];
+        if (drop) { d.drop = { base: drop.base, conf: drop.conf, range: drop.range, n: drop.drops30, classes: drop.classes, last: drop.last }; if (drop.base) ids.push(drop.base); }
+        d.docs = (P.doctrines || []).filter(function (x) { return x.g === d.g; }).sort(function (a, b) { return b.fleets - a.fleets; }).slice(0, 3);
+        d.counter = P.counterText || {};
+      }
+      if (P && P.wormholes) {
+        d.holes = r.systems.filter(function (x) { return isWh(x[0]); }).map(function (x) {
+          var h = P.wormholes.holes[x[0]];
+          return { sys: x[0], n: x[1], cls: h ? h.cls : '', res: h ? h.residents : [] };
+        });
+      }
+      // [TICKER] for every group the report names: the pack has most, ESI the rest
+      var tk = r.tk = r.tk || {}, want = {};
+      var gl = function (g) { var x = P && P.groups && P.groups[g]; if (x && x[1]) tk[g] = x[1]; else if (g) want[g] = 1; };
+      if (r.corp) gl('c' + r.corp); if (r.ally) gl('a' + r.ally);
+      if (r.kind !== 'character') gl(groupKey(r));
+      r.withG.forEach(function (x) { gl(x[0]); });
+      (d.holes || []).forEach(function (h) { h.res.forEach(function (x) { if (!tk[x[0]]) gl(x[0]); }); });
+      var esiTk = Object.keys(want).slice(0, 12).map(function (g) {
+        if (!c.esiGet) return null;
+        return Promise.resolve(c.esiGet((g[0] === 'a' ? '/alliances/' : '/corporations/') + g.slice(1) + '/')).then(function (o) {
+          if (o && o.ticker) tk[g] = o.ticker; if (o && o.name && !r.names[g.slice(1)]) r.names[g.slice(1)] = o.name;
+        }, function () { /* tickers are optional */ });
+      });
+      (d.holes || []).forEach(function (h) { h.res.forEach(function (x) { var p = P.groups && P.groups[x[0]]; if (p && !r.names[x[0].slice(1)]) r.names[x[0].slice(1)] = p[0]; }); });
+      var lang = c.nameLang ? c.nameLang() : c.lang ? c.lang() : 'en';
+      var needItems = (d.fits && d.fits.fits.length) || (d.docs && d.docs.length);
+      return Promise.all([named(c, r, ids), needItems ? loadItems(c, lang) : null].concat(esiTk)).then(function () {
+        // modules the item tables do not have (abyssal and other non-market items): their English name from ESI
+        var I = root.WC_ITEMS, miss = [];
+        if (I && !I._k) { I._k = {}; I.t.forEach(function (row, k) { I._k[row[0]] = k; }); }
+        var want = function (ty) { if (ty && !(I && I._k[ty] != null) && !r.names[ty] && miss.indexOf(ty) < 0) miss.push(ty); };
+        ((d.fits && d.fits.fits) || []).forEach(function (x) { x.modules.concat(x.latest ? x.latest.modules : []).forEach(function (m) { want(m[1]); }); });
+        (d.docs || []).forEach(function (x) { if (x.fit) want(x.fit.weapon); });
+        return named(c, r, miss.slice(0, 200));
+      }).then(function () { return r; });
+    }, function () { return r; });
+  }
+
   // Only "high" groups are shown (owner's choice): two pilots who always fly together look like one at "med".
   function estimate(M, r, all, kms, opts) {
     var rep = M.report(all, opts), pack = function (p) {
@@ -423,8 +501,8 @@
     var sub = [esc(T('opi.kind.' + r.kind))];
     var co = S.c.coalOf && S.c.coalOf(r.kind === 'alliance' ? r.id : r.ally);
     if (r.kind === 'character') {
-      if (r.corp) sub.push(zkA('corporation', r.corp, nameOf(r, r.corp)));
-      if (r.ally) sub.push(zkA('alliance', r.ally, nameOf(r, r.ally)));
+      if (r.corp) sub.push(gLink(r, 'c' + r.corp));
+      if (r.ally) sub.push(gLink(r, 'a' + r.ally));
       if (r.sec != null) sub.push(esc(T('opi.secSt', (Math.round(r.sec * 10) / 10).toFixed(1))));
     } else {
       if (r.members) sub.push(esc(T('opi.members', fmtN(r.members))));
@@ -437,7 +515,7 @@
       '<div class="opi-who"><div class="opi-name">' + zkA(r.kind, r.id, r.name) + (r.ticker ? ' <span class="note">' + esc((r.kind === 'alliance' ? '<' : '[') + r.ticker + (r.kind === 'alliance' ? '>' : ']')) + '</span>' : '') + '</div>' +
       '<div class="opi-sub">' + sub.join(' · ') + '</div>' +
       '<div class="opi-sub">' + esc(T('opi.total', fmtN(r.totals.kd), fmtN(r.totals.kl), isk(r.totals.iskD), isk(r.totals.iskL))) + '</div>' +
-      (r.to ? '<div class="opi-sub">' + esc(T('opi.last', ago(r.to))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + altHead(r) + '</div>' +
+      (r.to ? '<div class="opi-sub">' + esc(T('opi.last', T('opi.lastOn', ago(r.to), ymd(r.to)))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + altHead(r) + '</div>' +
       gradeHtml(r) + '</header>';
   }
   // owner: the names of the likely alts at the top, not only in their section below (high groups only, as there)
@@ -537,7 +615,7 @@
     if (r.withC.length) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withC' : 'opi.members2')) + '</div>' +
       rows(r.withC, function (x) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + x[0] + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">' + zkA('character', x[0], nameOf(r, x[0])); });
     if (r.withG.length) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withG' : 'opi.allies')) + '</div>' +
-      rows(r.withG, function (x) { var a = x[0][0] === 'a', id = +x[0].slice(1); return zkA(a ? 'alliance' : 'corporation', id, nameOf(r, id)); });
+      rows(r.withG, function (x) { return gLink(r, x[0]); });
     return sec('with', h ? h + '<p class="note">' + esc(T('opi.withNote', fmtN(r.kills))) + '</p>' : none());
   }
   function fleetHtml(r, ships) {
@@ -562,7 +640,7 @@
       var ty = e.loss ? e.ship : e.vs;
       return '<li><span class="opi-kind ' + (e.loss ? 'l' : 'k') + '">' + esc(T(e.loss ? 'opi.loss' : 'opi.kill')) + '</span>' +
         '<a class="zk" href="' + ZK + '/kill/' + (+e.km) + '/" target="_blank" rel="noopener">' + icon(ty, 20) + esc(shipName(ships, ty)) + '</a>' +
-        '<span class="note">' + sysHtml(e.sys) + ' · ' + esc(ago(e.t)) + ' · ' + esc(isk(e.isk)) + (e.loss ? '' : ' · ' + esc(T('opi.with', fmtN(e.n)))) + '</span></li>';
+        '<span class="note">' + sysHtml(e.sys) + ' · ' + esc(T('opi.lastOn', ago(e.t), ymd(e.t))) + ' · ' + esc(isk(e.isk)) + (e.loss ? '' : ' · ' + esc(T('opi.with', fmtN(e.n)))) + '</span></li>';
     }).join('') + '</ul>';
     if (r.systems.length) h += '<div class="fac-sub">' + esc(T('opi.systems')) + '</div><p>' + r.systems.map(function (x) { return sysHtml(x[0]) + ' <span class="note">' + fmtN(x[1]) + '</span>'; }).join(' · ') + '</p>';
     return sec('recent', h || none());
@@ -577,6 +655,85 @@
     return t.length ? '<div class="opi-tags">' + t.map(function (x) { return '<span class="opi-tag">' + esc(x) + '</span>'; }).join('') + '</div>' : '';
   }
   function kmLink(km, text) { return '<a class="zk" href="' + ZK + '/kill/' + (+km) + '/" target="_blank" rel="noopener">' + esc(text) + '</a>'; }
+  // a date with its year in the page's time zone (2026-12-19), for anything a reader may check later
+  function ymd(ms) { return ms ? new Date(ms + ((CUR && CUR.off) || 0) * 60000).toISOString().slice(0, 10) : ''; }
+  // "[TICK] Name" for a group key ('a99003581' / 'c98000001'), the ticker from data/combat.js or ESI
+  function gName(r, g) { var t = r.tk && r.tk[g], n = nameOf(r, +String(g).slice(1)); return t ? '[' + t + '] ' + n : n; }
+  function gLink(r, g) { return zkA(g[0] === 'a' ? 'alliance' : 'corporation', +g.slice(1), gName(r, g)); }
+  // a module's name from the app's item tables (the client's own names), else what ESI gave, else its number
+  function itemName(ty) {
+    var I = root.WC_ITEMS, N = root.WC_ITEMS_N, l = S.c.nameLang ? S.c.nameLang() : S.c.lang();
+    if (I) { if (!I._k) { I._k = {}; I.t.forEach(function (row, k) { I._k[row[0]] = k; }); } var k = I._k[ty]; if (k != null) return (N && N[l] && N[l][k]) || I.n[k]; }
+    return (CUR && CUR.names[ty]) || '#' + ty;
+  }
+  var CAPG = { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594, blops: 898 };
+  function kindName(ships, k) { var l = S.c.nameLang ? S.c.nameLang() : S.c.lang(); return ships.groupName(CAPG[k], l) || k; }
+  function slotsHtml(mods) {
+    var by = { high: [], mid: [], low: [], rig: [] };
+    mods.forEach(function (m) { if (by[m[0]]) by[m[0]].push(itemName(m[1])); });
+    return ['high', 'mid', 'low', 'rig'].filter(function (s) { return by[s].length; }).map(function (s) {
+      return '<p class="opi-fit"><span class="note">' + esc(T('opi.slot.' + s)) + '</span> ' + esc(by[s].join(' · ')) + '</p>';
+    }).join('');
+  }
+  function capHtml(r, ships) {
+    var d = r.duet, p = d && d.cap;
+    if (r.kind !== 'character' || !p) return '';
+    if (!p.capital) return sec('cap', '<p class="note">' + esc(T('opi.cap0')) + '</p>');
+    var h = '<p class="opi-peak">' + esc(T('opi.capHead', p.score100, kindName(ships, p.mainKind))) + '</p>' +
+      '<p>' + esc(T('opi.capFacts', fmtN(p.fights), fmtN(p.losses), p.last)) + (p.alt ? ' <span class="opi-tag">' + esc(T('opi.capAlt')) + '</span>' : '') + '</p>';
+    h += rows(p.hulls.map(function (x) { return [x.type, x.n]; }), function (x) { return icon(x[0], 18) + esc(shipName(ships, x[0])); });
+    if (p.holes.length) h += '<div class="fac-sub">' + esc(T('opi.capHoles')) + '</div><p>' + p.holes.map(function (x) { return sysHtml(x[0]); }).join(' · ') + '</p>';
+    h += '<p class="note">' + p.evidence.map(function (km, i) { return kmLink(km, String(i + 1)); }).join(' ') + '</p>';
+    return sec('cap', h + '<p class="note">' + esc(T('opi.capNote')) + '</p>');
+  }
+  function fitsHtml(r, ships) {
+    var f = r.duet && r.duet.fits;
+    if (r.kind !== 'character' || !f || !f.losses) return '';
+    var h = f.fits.map(function (x) {
+      var s = '<div class="fac-sub">' + icon(x.hull, 18) + esc(T('opi.fitN', shipName(ships, x.hull), fmtN(x.losses))) + ' · ' + esc(T('opi.tank.' + x.tank)) + '</div>' +
+        '<p class="note">' + esc(T('opi.fitUsual')) + '</p>' + slotsHtml(x.modules);
+      if (x.latest && x.latest.modules.length) s += '<p class="note">' + kmLink(x.latest.id, T('opi.fitLatest', ymd(x.latest.at))) + '</p>' + slotsHtml(x.latest.modules);
+      return s;
+    }).join('');
+    var fl = Object.keys(f.flags).filter(function (k) { return T('opi.fl.' + k) !== 'opi.fl.' + k; }).sort(function (a, b) { return f.flags[b] - f.flags[a]; });
+    if (fl.length) h += '<div class="fac-sub">' + esc(T('opi.flagsHead', fmtN(f.losses))) + '</div><div class="opi-tags">' +
+      fl.map(function (k) { return '<span class="opi-tag">' + esc(T('opi.fl.' + k)) + ' ' + pct(f.flags[k]) + '</span>'; }).join('') + '</div>';
+    return sec('fits', h || none());
+  }
+  function groupHtml(r, ships) {
+    var d = r.duet;
+    if (!d || !d.g || (!d.drop && !(d.docs && d.docs.length))) return '';
+    var l = S.c.lang(), h = '<p class="opi-peak">' + gLink(r, d.g) + '</p>';
+    h += '<div class="fac-sub">' + esc(T('opi.dropHead')) + '</div>';
+    if (d.drop) {
+      h += '<p>' + esc(T('opi.drop', '\u0001', d.drop.range, fmtN(d.drop.n), d.drop.last)).replace('\u0001', d.drop.base ? sysHtml(d.drop.base) : '—') + '</p>';
+      var ks = Object.keys(d.drop.classes || {}).sort(function (a, b) { return d.drop.classes[b] - d.drop.classes[a]; });
+      if (ks.length) h += '<div class="opi-tags">' + ks.map(function (k) { return '<span class="opi-tag">' + esc(kindName(ships, k)) + ' ' + fmtN(d.drop.classes[k]) + '</span>'; }).join('') + '</div>';
+    } else h += '<p class="note">' + esc(T('opi.dropNo')) + '</p>';
+    if (d.docs && d.docs.length) {
+      h += '<div class="fac-sub">' + esc(T('opi.docHead')) + '</div>' + d.docs.map(function (x) {
+        var f = x.fit, mix = Object.keys(x.hulls).sort(function (a, b) { return x.hulls[b] - x.hulls[a]; }).slice(0, 4);
+        var s = '<p>' + icon(x.main, 18) + esc(T('opi.doc', shipName(ships, x.main), fmtN(x.fleets), fmtN(x.pilots), x.last)) + '</p>' +
+          '<p class="note">' + mix.map(function (t) { return esc(shipName(ships, +t)) + ' ' + pct(x.hulls[t]); }).join(' · ') + '</p>';
+        if (f && f.weapon) s += '<p class="note">' + esc(T('opi.docFit', T('opi.tank.' + (f.tank || 'none')), itemName(f.weapon), f.rangeKm != null ? fmtN(Math.round(f.rangeKm)) : '?')) + '</p>';
+        var ct = (x.counter || []).map(function (code) { var c = d.counter[code] || {}; return c[l] || c.en || ''; }).filter(Boolean);
+        if (ct.length) s += '<ul class="opi-alts">' + ct.slice(0, 3).map(function (t) { return '<li class="note">' + esc(t) + '</li>'; }).join('') + '</ul>';
+        return s;
+      }).join('');
+    }
+    return sec('group', h + '<p class="note">' + esc(T('opi.duetNote', d.pack)) + '</p>');
+  }
+  function holesHtml(r) {
+    var d = r.duet;
+    if (!d || !d.holes || !d.holes.length) return '';
+    var any = false;
+    var h = '<ul class="opi-alts">' + d.holes.map(function (x) {
+      var res = x.res.slice(0, 3).map(function (y) { any = true; return gLink(r, y[0]) + ' <span class="note">' + esc(T('opi.holeDays', fmtN(y[2]), y[3])) + '</span>'; });
+      return '<li>' + sysHtml(x.sys) + (x.cls ? ' <span class="note">' + esc(x.cls) + '</span>' : '') + ' <span class="note">' + fmtN(x.n) + '</span>' +
+        (res.length ? '<br>' + esc(T('opi.holeRes', '\u0001')).replace('\u0001', res.join(' · ')) : '') + '</li>';
+    }).join('') + '</ul>';
+    return sec('holes', h + (any ? '' : '<p class="note">' + esc(T('opi.holeNone')) + '</p>') + '<p class="note">' + esc(T('opi.duetNote', d.pack)) + '</p>');
+  }
   function face(id) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + (+id) + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">'; }
   function altsHtml(r) {
     var m = r.mbx;
@@ -621,9 +778,11 @@
   function reportHtml(r) {
     var ships = shipTable();
     CUR = r;
-    var src = r.n ? T('opi.src', fmtN(r.n), S.c.when ? S.c.when(new Date(r.from).toISOString()) : day(r.from), S.c.when ? S.c.when(new Date(r.to).toISOString()) : day(r.to), tzLabel(r.off)) : T('opi.srcStats');
+    // dates with the year (owner: anything a reader may check later carries its year)
+    var at = function (ms) { var w = S.c.when ? S.c.when(new Date(ms).toISOString()) : ''; return ymd(ms) + (w.indexOf(' ') > 0 ? ' ' + w.split(' ')[1] : ''); };
+    var src = r.n ? T('opi.src', fmtN(r.n), at(r.from), at(r.to), tzLabel(r.off)) : T('opi.srcStats');
     return '<article class="opi-rep">' + headHtml(r) + '<div class="opi-grid">' + skillHtml(r) + hoursHtml(r) + styleHtml(r, ships) + shipsHtml(r, ships) +
-      withHtml(r) + altsHtml(r) + fightHtml(r) + fleetHtml(r, ships) + recentHtml(r, ships) + knownHtml(r) + '</div><p class="note opi-src">' + esc(src) + '</p></article>';
+      withHtml(r) + altsHtml(r) + fightHtml(r) + capHtml(r, ships) + fitsHtml(r, ships) + fleetHtml(r, ships) + groupHtml(r, ships) + holesHtml(r) + recentHtml(r, ships) + knownHtml(r) + '</div><p class="note opi-src">' + esc(src) + '</p></article>';
   }
 
   function draw() {
