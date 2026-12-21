@@ -304,9 +304,11 @@
   // a portrait, fit the same hull and weapon for the same damage again and again, or sit in one corporation (weak: a
   // corp follows its FC too, but a logi or booster alt often has nothing else)
   function owned(p) { return p.lossSync > 0 || p.f.idClose > 0 || p.f.nameLike > 0 || p.f.nameInside > 0 || p.f.identicalFit >= W.identicalFit || p.f.sameCorp > 0 || p.f.bornClose > 0 || p.f.joinSync > 0 || p.f.portrait > 0; }
-  // in a group of 3+, a member with no such sign towards anyone in it is a wingman of the player, not one of their
-  // characters: a friend who flies with a multiboxer every day is on most of their kills, both ways, but never dies
-  // with them, was not made with them, flies their own hull and sits in another corp
+  // in a group of 3+, a member with no such sign towards anyone in it may be a wingman (a friend who flies with a
+  // multiboxer every day is on most of their kills, both ways, but never dies with them, was not made with them, flies
+  // their own hull and sits in another corp) or a character from another set of the same owner: an account holds three
+  // characters, and two sets of one owner showed no birth, join or portrait sign across 108 pairs. Killmails cannot tell
+  // the two apart, so the member is not called an alt; it is kept in `near`, always with the group.
   function prune(groups, edge) {
     return groups.map(function (m) {
       if (m.length < 3) return m;
@@ -314,6 +316,7 @@
         return m.some(function (y) { var p = y !== x && edge.get(Math.min(x, y) + ':' + Math.max(x, y)); return p && owned(p); });
       });
       if (keep.length < 2) return m;
+      if (keep.length < m.length) keep.near = m.filter(function (x) { return keep.indexOf(x) < 0; });
       if (m.parts) keep.parts = m.parts.map(function (q) { return q.filter(function (x) { return keep.indexOf(x) >= 0; }); });
       return keep;
     });
@@ -369,7 +372,7 @@
       if (confidence === 'high' && !strong) confidence = 'med';
       if (confidence === 'med' && m.length >= 3 && made >= 0.6) confidence = 'high';   // a set made together and fighting together
       if (m.length === 2 && !owner && confidence === 'med') confidence = 'low';
-      return { chars: m, clients: { estimate: m.length, seenTogetherMax: best, proofKm: bestKm }, confidence: confidence,
+      return { chars: m, near: m.near || [], clients: { estimate: m.length, seenTogetherMax: best, proofKm: bestKm }, confidence: confidence,
         why: { madeTogether: Math.round(made * 100), diedTogether: died, manyDays: !!longRun, joinedTogether: Math.round(joined * 100), sameFace: Math.round(faces * 100) }, score: r2(mean),
         evidence: links.sort(function (x, y) { return y.score - x.score; }).slice(0, 6), estimate: true };
     }).sort(function (x, y) { return y.clients.estimate - x.clients.estimate || y.score - x.score; });

@@ -614,7 +614,7 @@
   // Only "high" groups are shown (owner's choice): two pilots who always fly together look like one at "med".
   function estimate(M, r, all, kms, opts) {
     var rep = M.report(all, opts), pack = function (p) {
-      return { chars: p.chars, clients: p.clients.estimate, proven: p.clients.seenTogetherMax, proofKm: p.clients.proofKm, why: p.why };
+      return { chars: p.chars, near: p.near || [], clients: p.clients.estimate, proven: p.clients.seenTogetherMax, proofKm: p.clients.proofKm, why: p.why };
     };
     r.mbx = { n: rep.killmails, pages: r.mbxPages || 0 };
     if (r.kind === 'character') {
@@ -1082,6 +1082,8 @@
         whyTags(p.why) + '<ul class="opi-alts">' + p.chars.map(function (id) {
           return '<li>' + face(id) + zkA('character', id, nameOf(r, id)) + (id === r.id ? ' <span class="note">' + esc(T('opi.altsSelf')) + '</span>' : '') + '</li>';
         }).join('') + '</ul>';
+      // flew with the group all the time, but nothing says one owner: named apart, never as an alt
+      if (p.near && p.near.length) h += '<div class="fac-sub">' + esc(T('opi.altsNear')) + '</div><ul class="opi-alts">' + p.near.slice(0, 5).map(function (id) { return '<li>' + face(id) + zkA('character', id, nameOf(r, id)) + '</li>'; }).join('') + '</ul>', note.push(T('opi.altsNearNote'));
       return sec('alts', h, false, note);
     }
     if (!m.groups || !m.groups.length) return sec('alts', '<p class="note">' + esc(T('opi.alts0g')) + '</p>', true, note);

@@ -1096,3 +1096,8 @@ Owner: Enso Mighty.
 - Also fixed: one repeated id made ESI refuse a whole name request, which left group and wormhole names as numbers.
 - The new file is listed in `build.yml`, `pages.yml` (on-demand tags) and `prepare-web.js`. The 5.0.0 rework must keep all analyzer files in those three places.
 - Tests 620/620, new `tests/opinsight.test.js`. Checked in Chromium with live data on a null-sec fleet pilot, two wormhole pilots and one alliance, desktop and 390 px, Korean, Japanese and English: no page errors, raw ids, broken images or sideways scroll.
+
+### 2026-12-22 — Claude — A character always with a multibox group is named apart (branch claude/amazing-carson-lyuoks)
+- The step that drops a "daily wingman" from a group (`app/opmbx.js prune`) was added for one case, and the owner has confirmed that case was another character of the same player: an account holds three characters, so two sets of one player can fly together. Killmails, birth dates, corporation joins and portraits show no sign between such sets (0 of 108 pairs).
+- With the step off, all 24 labelled analyses still name no wrong pilot. The labelled sets hold no known steady friend, so that test cannot show the step is needless. It stays, and the dropped character is now kept in `near` and shown under its own heading as always with them, one player or a friend unknown. It is never called an alt.
+- Tests 620/620; checked in Chromium.

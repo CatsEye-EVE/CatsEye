@@ -185,6 +185,7 @@ test('a wingman who flies with a box every day, in another corp and hull and nev
   assert.deepStrictEqual(j(box.chars).sort(), [4001, 4002, 4003, 4004], 'the box without its wingman');
   assert.strictEqual(box.confidence, 'high');
   assert.strictEqual(M.playerOf(rep, 4100), null, 'the wingman is nobody\'s alt');
+  assert.deepStrictEqual(j(box.near), [4100], 'but is kept apart as always with them: it may be another set of the same owner');
 });
 
 test('fight roles: a fitted cyno on a loss is a fact; drops and tackle are estimates with killmail ids', () => {
