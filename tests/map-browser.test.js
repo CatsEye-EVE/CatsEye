@@ -138,6 +138,31 @@ function fixture() {
       check(q('#promo').parentNode===q(innerWidth >= 861 ? '#mkt' : '#app'),'banner after market retry');
       q('[data-view="map"]').click();
       check(q('#promo').parentNode===q('#app'),'banner after leaving market');
+      // Exercise a real refresh, including the popup and recovery, with local ESI fixtures.
+      const refresh=WCLive.buildLive;
+      let offline=true;
+      WCLive.buildLive=(M,L)=>refresh(M,L,{
+        skip:{fw:true,inc:true,scout:true,coal:true},
+        fetch:async url=>{
+          if (offline && url.includes('system_jumps')) throw Error('traffic unavailable');
+          const body=url.includes('sovereignty/systems') ? {solar_systems:[]} : [];
+          return new Response(JSON.stringify(body),{headers:{'Last-Modified':new Date().toUTCString()}});
+        }
+      });
+      const reload=async()=>{
+        await until('#refresh:enabled');
+        q('#refresh').click();
+        await until('#refresh:enabled');
+      };
+      await reload();
+      check(q('#fresh').textContent===(lang==='ko'?'일부 갱신':'Partial'),'missing partial badge');
+      q('#fresh').click();
+      check(q('#freshPop').textContent.includes(lang==='ko'?'점프 (교통량)':'Jumps (traffic)'),'missing stale layer');
+      q('#fresh').click();
+      offline=false;
+      await reload();
+      check(q('#fresh').textContent==='LIVE' && !q('#refreshStatus').textContent,'recovery badge');
+      check(q('#measureNums').textContent.includes('34'),'route after recovery');
       check(!window.reads.length,'unexpected personal data request');
       check(!errors.length,errors.join(', '));
       finish('PASS ' + lang + ' ' + innerWidth);
