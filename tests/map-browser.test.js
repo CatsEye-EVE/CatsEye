@@ -15,6 +15,8 @@ function fixture() {
   window.addEventListener('error', e => errors.push(e.message));
   const params = new URLSearchParams(location.search);
   const lang = params.get('lang');
+  let connected = !params.has('return');
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>connected});
   localStorage.setItem('wcmap:lang', JSON.stringify(lang));
   if (!params.has('return')) {
     localStorage.setItem('wcmap:dcHook', JSON.stringify('https://discord.com/api/webhooks/123/fixture-only'));
@@ -104,6 +106,7 @@ function fixture() {
         location.replace(location.href + '&return=1');
         return;
       }
+      check(q('#fresh').textContent===(lang==='ko'?'오프라인':'Offline'),'offline reload badge');
       check(q('[data-map-fps="15"]').getAttribute('aria-pressed') === 'true','fps after reload');
       check(q('[data-ui-preset="haul"]').getAttribute('aria-pressed') === 'true','preset after reload');
       const pop = q('#lookPop').getBoundingClientRect();
@@ -202,7 +205,10 @@ function fixture() {
         q('#refresh').click();
         await until('#refresh:enabled');
       };
-      await reload();
+      connected=true;
+      window.dispatchEvent(new Event('online'));
+      check(q('#fresh').textContent!=='LIVE','unconfirmed recovery');
+      await until('#refresh:enabled');
       check(q('#fresh').textContent===(lang==='ko'?'일부 갱신':'Partial'),'missing partial badge');
       q('#fresh').click();
       check(q('#freshPop').textContent.includes(lang==='ko'?'점프 (교통량)':'Jumps (traffic)'),'missing stale layer');

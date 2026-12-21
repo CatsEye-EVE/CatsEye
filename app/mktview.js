@@ -637,7 +637,7 @@
             mineCheck(r).then(function (x) {
               if (!n) {   // the group's best price
                 if (x.under && !mineSeen[g.key] && api.notify && mineAlertOn()) {
-                  api.notify({ key: 'ord:' + g.key, title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
+                  api.notify({ key: 'ord:' + g.key, eventId: [x.best, r.price], title: t('mine.alertT', mineName(r.type)), body: t(r.buy ? 'mine.alertB' : 'mine.alertS', fullIsk(x.best), fullIsk(r.price)) });
                 }
                 mineSeen[g.key] = x.under;
               }

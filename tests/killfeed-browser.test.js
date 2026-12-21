@@ -13,6 +13,7 @@ const chrome=['/usr/bin/google-chrome','/opt/google/chrome/chrome'].find(f=>fs.e
 // Same-origin frames have distinct Window objects and native storage events.
 // No public feed traffic, accounts or notifications.
 function reader() {
+  window.delivery = WCAlertDelivery.create(window, ()=>'fixture', title=>parent.alerts.push(title), ()=>{});
   WCFeed.init({
     keep:()=>true,all:()=>true,background:()=>true,
     get:k=>JSON.parse(localStorage.getItem('wcmap:'+k)),
@@ -37,7 +38,7 @@ async function exercise() {
   const report=msg=>fetch('/result?msg='+encodeURIComponent(msg),{method:'POST'});
   try {
     if(!navigator.locks) throw Error('native locks missing');
-    window.requests=[];
+    window.requests=[]; window.alerts=[];
     const frames=Array.from(document.querySelectorAll('iframe'));
     const feeds=frames.map(el=>el.contentWindow.WCFeed);
     feeds.forEach(f=>f.start());
@@ -46,7 +47,14 @@ async function exercise() {
     if(owner<0 || feeds.filter(f=>f.status().leader).length!==1) throw Error('expected one owner');
     if(requests.some(r=>r[0]!==frames[owner].name)) throw Error('concurrent readers');
     const next=feeds[1-owner];
+    const senders=frames.map(el=>el.contentWindow.delivery);
+    const event={key:'bm:151', eventId:'camp', title:'same event'};
+    await Promise.all(senders.map(s=>s.send(event)));
+    if(alerts.length!==1) throw Error('duplicate notification');
     frames[owner].remove();
+    await senders[1-owner].send(event);
+    await senders[1-owner].send({...event,eventId:'fight'});
+    if(alerts.length!==2) throw Error('missing or repeated alert after close');
     await until(()=>next.status().leader && next.kills().length===1,'handoff missing');
     await until(()=>requests.filter(r=>r[1]==='sequence').length===2,'reader stalled');
     const row=next.kills()[0];
@@ -63,9 +71,10 @@ test('Chrome hands off a shared kill feed when its owning frame closes',{skip:!c
   const server=http.createServer((req,res)=>{
     const url=new URL(req.url,'http://127.0.0.1');
     if(url.pathname==='/result' && req.method==='POST') { res.end('ok');finish(url.searchParams.get('msg'));return; }
+    if(url.pathname==='/alert-delivery.js') { res.setHeader('Content-Type','application/javascript');res.end(read('app/alert-delivery.js'));return; }
     if(url.pathname==='/killfeed.js') { res.setHeader('Content-Type','application/javascript');res.end(read('app/killfeed.js'));return; }
     res.setHeader('Content-Type','text/html; charset=utf-8');
-    if(url.pathname==='/frame') return res.end('<script src="/killfeed.js"></script><script>('+reader.toString()+')()</script>');
+    if(url.pathname==='/frame') return res.end('<script src="/killfeed.js"></script><script src="/alert-delivery.js"></script><script>('+reader.toString()+')()</script>');
     if(url.pathname==='/') return res.end('<iframe name="one" src="/frame"></iframe><iframe name="two" src="/frame"></iframe><script>onload='+exercise.toString()+'</script>');
     res.writeHead(404);res.end();
   });

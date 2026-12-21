@@ -54,6 +54,8 @@
     'fr.players': ['현재 접속자 (EVE)', 'Players online (EVE)', 'Игроков онлайн (EVE)', '接続中のプレイヤー (EVE)', 'Spieler online (EVE)', 'Jugadores conectados (EVE)', 'Joueurs connectés (EVE)'],
     'fr.device': ['이 기기 시각 · {0}', 'Local time · {0}', 'Местное время · {0}', 'この端末の時刻 · {0}', 'Ortszeit · {0}', 'Hora local · {0}', 'Heure locale · {0}'],
     'fr.local': ['아래 시각은 {0}입니다.', 'Times below are {0}.', 'Время ниже: {0}.', '以下の時刻は{0}です。', 'Zeiten unten: {0}.', 'Horas abajo: {0}.', 'Heures ci-dessous : {0}.'],
+    'fr.offline': ['오프라인', 'Offline', 'Нет сети', 'オフライン', 'Offline', 'Sin conexión', 'Hors ligne'],
+    'fr.cached': ['저장된 정보', 'Cached', 'Из кэша', '保存データ', 'Gespeichert', 'En caché', 'En cache'],
     'fr.partial': ['일부 갱신', 'Partial', 'Частично', '一部更新', 'Teilweise', 'Parcial', 'Partiel'],
     'rf.partial': ['갱신하지 못한 항목 · {0}', 'Not updated · {0}', 'Не обновлено · {0}', '更新できなかった項目 · {0}', 'Nicht aktualisiert · {0}', 'Sin actualizar · {0}', 'Non actualisé · {0}'],
     'fr.kills': ['시간별 킬', 'Hourly kills', 'Убийства за час', '時間別の撃墜数', 'Abschüsse pro Stunde', 'Bajas por hora', 'Destructions par heure'],

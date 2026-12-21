@@ -18,6 +18,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - Chain: a wormhole signature is marked Closed 48 hours after it was first seen, and a link’s signatures when the link closes; they stay in the list. Signatures older than 24 hours are dimmed and can be cleared at once. Chain removes pilots from the shared location list when automatic tracking stops or a position check fails.
 - Manage privacy and the online counter in Settings. Sharing your wormhole chain and pilot locations now requires confirmation each time you join a room. New web logins use tab session storage. Sign out all existing connections to switch. Opting out stops sending the counter ID immediately.
 - Upgrading to desktop 5.0.0 requires the full app download. Logins and Discord webhooks use OS protection or stay in memory only if unavailable.
+- Fewer duplicate alerts across tabs. The map marks cached data while offline and refreshes on reconnect.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

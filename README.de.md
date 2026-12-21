@@ -17,6 +17,7 @@
 - Kette: Eine Wurmloch-Signatur wird 48 Stunden nach dem ersten Sehen als „Geschlossen“ markiert, die Signaturen einer Verbindung, wenn sie sich schließt; sie bleiben in der Liste. Signaturen älter als 24 Stunden erscheinen blasser und lassen sich auf einmal löschen. Bei deaktivierter automatischer Erfassung oder fehlgeschlagener Positionsabfrage entfernt die Kette die betroffenen Piloten aus der geteilten Standortliste.
 - Datenschutz und Online-Zähler in den Einstellungen verwalten. Die Freigabe von Kette und Pilotenstandorten bei jedem Raumbeitritt bestätigen. Neue Webanmeldungen gelten für die Tab-Sitzung. Zum Wechsel alle bisherigen Konten abmelden. Beim Abschalten des Zählers endet die ID-Übertragung sofort.
 - Für Desktop 5.0.0 die vollständige App herunterladen. Anmeldedaten und Discord-Webhooks werden vom Betriebssystem geschützt oder nur im Arbeitsspeicher gehalten.
+- Weniger doppelte Warnungen in mehreren Tabs. Die Karte kennzeichnet gespeicherte Daten im Offlinebetrieb und aktualisiert sie bei erneuter Verbindung.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

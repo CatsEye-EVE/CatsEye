@@ -2613,7 +2613,7 @@
   function alertFire(i, kind, c, g, f) {
     var title = nm(S[i]) + ' · ' + t({ camp: 'gc.camp', gank: 'gk.row', fight: 'fw.fightRow', vuln: 'fw.vulnAlert' }[kind]),
       body = kind === 'vuln' ? t('fwOcc') + ': ' + factionName(S[i].fwx[0]) + ' · ' + bpText(fwBp(S[i].fwx)) : alertBody(kind, c, g, f);
-    notify({ key: 'bm:' + S[i].id, i: i, title: title, body: body });
+    notify({ key: 'bm:' + S[i].id, eventId: kind, i: i, title: title, body: body });
   }
   function renderAlerts() {
     var box = $('alertBox'), now = Date.now();
@@ -3305,7 +3305,7 @@
     if (!follows.length || !window.WCFeed) return;
     intelAlerts.sightings(follows, followTrail, now, followAlert, FOLLOW_COOL).forEach(function (x) {
       var fo = x.fo, h = x.last, i = byId[h.sys];
-      notify({ key: 'fo:' + fo.id, i: i, title: t('card.follow') + ' · ' + (fo.name || nameFor(fo.id)),
+      notify({ key: 'fo:' + fo.id, eventId: h.km, i: i, title: t('card.follow') + ' · ' + (fo.name || nameFor(fo.id)),
         body: (i != null ? nm(S[i]) + ' · ' : '') + t(h.role === 2 ? 'fo.loss' : 'fo.kill') + ' · ' + typeName(h.ship) + ' · ' + iskShort(h.isk) +
           (x.count > 1 ? ' · ' + t('fo.count', x.count) : ''),
         url: 'https://zkillboard.com/kill/' + h.km + '/' });
@@ -3313,26 +3313,14 @@
   }
 
   // ---- alerts: one list for bookmarks, tracking, fights and big kills; system notifications and Discord ----
+  var delivery;
   function notify(a) {
     a.at = Date.now();
     alertLog = [a].concat(alertLog.filter(function (x) { return x.key !== a.key; })).slice(0, 4);
     renderAlerts();
     if (a.quiet) return;
-    var title = a.title + (a.tag ? ' · ' + a.tag : '');
-    dcSend(title, a.body, a.url);
-    if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('flash');
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    var opt = { body: a.body, tag: 'catseye-' + a.key, icon: 'assets/icon-192.png' };  // the app icon tile: the bar's eye mark is see-through
-    try {
-      var n = new Notification(title, opt);
-      n.onclick = function () {
-        if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('focus'); else window.focus();
-        goAlert(a);
-        n.close();
-      };
-    } catch (e) {   // phones: notifications only through the service worker
-      if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.showNotification(title, opt); }).catch(function () { /* no worker */ });
-    }
+    if (!delivery) delivery = window.WCAlertDelivery.create(window, dcHook, dcSend, goAlert);
+    delivery.send(a);
   }
   // an alert opens what it is about: the map on its system, and for a fight that fight in the live window
   function goAlert(a) {
@@ -5084,9 +5072,9 @@
 
   // ---------- system contents (data/sysinfo.js, loaded once) ----------
   var sysInfo = null, sysInfoP = null, fromJson = false, facOpen = {};
-  function loadScript(src) {
+  function loadScript(src, version) {
     return new Promise(function (ok, no) {
-      var el = document.createElement('script'), v = window.WC_HASH && window.WC_HASH[src];   // web build's content tag (pages.yml)
+      var el = document.createElement('script'), v = version || (window.WC_HASH && window.WC_HASH[src]);   // web build's content tag (pages.yml)
       el.src = v ? src + '?v=' + v : src; el.onload = function () { ok(); }; el.onerror = function () { no(new Error(src)); };
       document.head.appendChild(el);
     });
@@ -7361,7 +7349,7 @@
   }
 
   // ---------- refresh ----------
-  var busy = false, rfMsg = null;   // [key, args...], translated on render
+  var busy = false, refreshPending = navigator.onLine === false, rfMsg = null;   // [key, args...], translated on render
   function canRefresh() { return isDesktop || (!onClaude && !!window.WCLive && !!window.fetch); }
   function partialSources() {
     var keys = { sov: 'mode.sov', camp: 'layer.camp', fw: 'mode.fw', kills: 'fr.kills', jumps: 'hour.jump', names: 'fr.names' };
@@ -7390,6 +7378,12 @@
       el.textContent = t('fr.partial');
     }
     el.title = missing ? t('rf.partial', missing) : t('fr.title');
+    var offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (offline || (typeof refreshPending !== 'undefined' && refreshPending)) {
+      el.className = 'fresh old';
+      el.textContent = t(offline ? 'fr.offline' : 'fr.cached');
+      el.title = el.textContent + ' · ' + el.title;
+    }
     renderBrandSub();
     if (!$('freshPop').hidden) renderFreshPop();
   }
@@ -7485,63 +7479,73 @@
     alertCheck();
   }
   function progress() { rfMsg = Array.prototype.slice.call(arguments); showRefreshState(); }
-  // ESI and EVE-Scout parts as far as their cache headers allow: Thera/Turnur every 5 minutes, ESI's hourly numbers soon after they change
-  function lightRefresh() {
-    if (busy || document.hidden || !window.WCLive || !canRefresh()) return;
-    var skip = liveSkip(), base = L;   // an answer that arrives after newer data (buildCheck) is dropped
-    window.WCLive.buildLive(M, L, { skip: skip }).then(function (nl) { if (!busy && L === base) { applyLive(nl); } }, function () { /* next round */ });
-    lightAt = Date.now();
+  // A new web data pack is usable only with this page's program. Commit the
+  // content tag after the script and ESI merge have both succeeded.
+  var buildStale = false, schedule;
+  async function newPack() {
+    var H = window.WC_HASH, file = 'data/map_live.js';
+    if (!H || !H[file] || buildStale) return;
+    var r = await window.WCNet.fetch(location.pathname, { cache: 'no-store' });
+    if (!r.ok) return;
+    var html = await r.text(), m = /"data\/map_live\.js":"([0-9a-f]{10})"/.exec(html);
+    if (!m || m[1] === H[file]) return;
+    var mine = {};
+    Array.prototype.forEach.call(document.scripts, function (s) { var a = /(app\/[\w.-]+\.js)\?v=(\w+)/.exec(s.src); if (a) mine[a[1]] = a[2]; });
+    var re = /src="(app\/[\w.-]+\.js)\?v=(\w+)"/g, a;
+    while ((a = re.exec(html))) if (mine[a[1]] && mine[a[1]] !== a[2]) { buildStale = true; return; }
+    var old = window.WC_LIVE;
+    await loadScript(file, m[1]);
+    var candidate = window.WC_LIVE;
+    window.WC_LIVE = old;
+    if (candidate && candidate !== old && candidate.sov) return { live: candidate, hash: m[1] };
   }
-  /* Web build: the site is rebuilt every 3 hours. A newer data/map_live.js (7/90-day killers, blocs, pins) is
-     loaded into the open page and merged with fresh ESI data; once the program itself changed, the page keeps its data. */
-  var BUILD_MS = 30 * 60000, lightAt = 0, buildAt = Date.now(), buildStale = false;
-  function buildCheck() {
-    var H = window.WC_HASH, cur = H && H['data/map_live.js'];
-    if (!cur || isDesktop || buildStale || busy || document.hidden || !canRefresh()) return;
-    buildAt = Date.now();
-    window.WCNet.fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
-      var m = /"data\/map_live\.js":"([0-9a-f]{10})"/.exec(html);
-      if (!m || m[1] === H['data/map_live.js']) return;
-      var mine = {};
-      Array.prototype.forEach.call(document.scripts, function (s) { var a = /(app\/[\w.-]+\.js)\?v=(\w+)/.exec(s.src); if (a) mine[a[1]] = a[2]; });
-      var re = /src="(app\/[\w.-]+\.js)\?v=(\w+)"/g, a;
-      while ((a = re.exec(html))) if (mine[a[1]] && mine[a[1]] !== a[2]) { buildStale = true; return; }
-      H['data/map_live.js'] = m[1];
-      return loadScript('data/map_live.js').then(function () {
-        var skip = liveSkip();
-        return window.WCLive.buildLive(M, window.WC_LIVE, { skip: skip }).then(function (nl) {
-          if (busy) return;
-          applyLive(nl); lightAt = Date.now();
-        });
-      });
-    }).catch(function () { /* next round */ });
+  async function fetchRefresh(full, skip, build) {
+    if (isDesktop && full) return window.wcDesktop.refresh(skip);
+    var base = L, pack = build && await newPack().catch(function () { return null; });
+    var live = await window.WCLive.buildLive(M, pack ? pack.live : base, { skip: skip });
+    return { live: live, base: base, pack: pack };
   }
-  // a tab that was hidden catches up when it is shown again
-  function liveVisible() {
-    if (document.hidden) return;
-    if (Date.now() - lightAt >= LIGHT_MS) lightRefresh();
-    if (Date.now() - buildAt >= BUILD_MS) buildCheck();
+  function refreshSchedule() {
+    if (!schedule) schedule = window.WCRefreshSchedule.create({
+      desktop: isDesktop, lightMs: LIGHT_MS, fullMs: AUTO_REFRESH_MS,
+      online: function () { return navigator.onLine !== false; },
+      hidden: function () { return document.hidden; }, settings: liveSkip, fetch: fetchRefresh,
+      begin: function (manual) {
+        if (manual && window.WCFeed && state.layers.gatecamp) window.WCFeed.poke();
+        busy = true; $('refresh').disabled = true; progress('rf.esi');
+      },
+      apply: function (result) {
+        if (!result || !result.live || !result.live.sov || (result.base && L !== result.base)) throw Error('map data');
+        applyLive(result.live);
+        if (result.pack) {
+          window.WC_LIVE = result.pack.live;
+          window.WC_HASH['data/map_live.js'] = result.pack.hash;
+        }
+      },
+      finish: function (full, msg, interrupted) {
+        if (full) { busy = false; $('refresh').disabled = false; }
+        if (!interrupted) refreshPending = !!(msg && msg[0] === 'rf.fail');
+        rfMsg = interrupted ? null : msg;
+        showRefreshState();
+      }
+    });
+    return schedule;
   }
-  function doRefresh() {
-    if (busy) return;
-    if (window.WCFeed && state.layers.gatecamp) window.WCFeed.poke();
-    busy = true; $('refresh').disabled = true; progress('rf.esi');
-    var finish = function (msg) {
-      busy = false; $('refresh').disabled = false;
-      rfMsg = msg;
+  function lightRefresh() { if (canRefresh()) refreshSchedule().request('settings'); }
+  function doRefresh() { if (canRefresh()) refreshSchedule().request('manual'); }
+  function initRefresh() {
+    var tasks = refreshSchedule();
+    function wake() { tasks.request('wake'); }
+    function connection() {
+      if (navigator.onLine === false) refreshPending = true;
+      tasks.request(navigator.onLine === false ? 'offline' : 'online');
       showRefreshState();
-    };
-    if (isDesktop) {
-      window.wcDesktop.refresh(liveSkip()).then(function (r) {
-        if (r && r.live) applyLive(r.live);
-        finish(r && r.kmErr ? ['rf.kmFail'] : null);
-      }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
-    } else {
-      var skip = liveSkip();
-      window.WCLive.buildLive(M, L, { skip: skip, onStep: function () { progress('rf.esi'); } }).then(function (nl) {
-        applyLive(nl); finish(null); lightAt = Date.now();
-      }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
     }
+    window.addEventListener('offline', connection);
+    window.addEventListener('online', connection);
+    document.addEventListener('visibilitychange', wake);
+    setTimeout(wake, 1200);
+    setInterval(wake, 30000);
   }
 
   // ---------- search ----------
@@ -8101,11 +8105,7 @@
       document.addEventListener('visibilitychange', gcRun);
       document.addEventListener('visibilitychange', gcShown);
       ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, feedInput, { passive: true, capture: true }); });
-      setTimeout(doRefresh, 1200);
-      setInterval(lightRefresh, LIGHT_MS);
-      setInterval(buildCheck, BUILD_MS);
-      document.addEventListener('visibilitychange', liveVisible);
-      if (isDesktop) setInterval(function () { if (!busy && !document.hidden) doRefresh(); }, AUTO_REFRESH_MS);
+      initRefresh();
     }
     setInterval(function () { if (!document.hidden) renderFresh(); }, 15000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) renderFresh(); });
