@@ -249,6 +249,83 @@
     }).filter(Boolean).sort(function (a, b) { return b.order - a.order; });
   }
 
-  return { prior: prior, regionKey: regionKey, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
+  /* ---- contribution, sorties and the next sortie (research bench-weight.js, bench-sortie.js, ml-next.js) ----
+     Contribution of one attacker on one killmail: fleet size decay (9 or fewer attackers count in full, then
+     1 / (1 + (n - 9) / 10)) times 0.5 + 0.5 x their part (damage share against an even split of up to 10, or a
+     final blow). A tag of a few percent in a 200-pilot blob counts about 0.03; a solo kill counts 1. On the time
+     split this beat 1 per kill for companions, small-fight win share, hulls and capital use (bench-weight.json).
+     Sortie: one pilot in one hull, each record less than 3 hours after the one before; losing the hull ends it.
+     Pods are left out. Next sortie: a conditional logit over the pilot's own hulls / regions / 3-hour blocks (UTC),
+     trained on one month and tested on the next (WC_COMBAT.next); the top pick's chance is the fit month's hit rate
+     for that raw probability. */
+  var SMALL = 9, GAP = 3 * 3600, DAYS = 86400;
+  function contrib(n, share, fb) {
+    var size = n <= SMALL ? 1 : 1 / (1 + (n - SMALL) / 10);
+    return size * (0.5 + 0.5 * Math.max(Math.min(1, share * Math.min(n, 10)), fb ? 1 : 0));
+  }
+  function weightOf(k, a) {
+    var att = k.attackers || [], tot = (k.victim && k.victim.damage_taken) || 0;
+    if (!tot) att.forEach(function (x) { tot += x.damage_done || 0; });
+    return contrib(att.length, (a.damage_done || 0) / (tot || 1), a.final_blow);
+  }
+  /* the pilot's own records, oldest first: {t (s), hull, sys, loss, n, w}; pods, shuttles and rookie ships are left out */
+  var SKIP_G = { 29: 1, 31: 1, 237: 1 };
+  function records(kms, charId, types) {
+    var out = [], seen = {};
+    (kms || []).forEach(function (k) {
+      if (!k || seen[k.killmail_id]) return; seen[k.killmail_id] = 1;
+      var t = Date.parse(k.killmail_time) / 1000, n = (k.attackers || []).length, v = k.victim || {};
+      if (isNaN(t)) return;
+      if (v.character_id === charId && v.ship_type_id && !SKIP_G[types.group(v.ship_type_id)]) out.push({ t: t, hull: v.ship_type_id, sys: k.solar_system_id, loss: 1, n: n, w: 0 });
+      (k.attackers || []).forEach(function (a) {
+        if (a.character_id === charId && a.ship_type_id && !SKIP_G[types.group(a.ship_type_id)]) out.push({ t: t, hull: a.ship_type_id, sys: k.solar_system_id, loss: 0, n: n, w: weightOf(k, a) });
+      });
+    });
+    return out.sort(function (a, b) { return a.t - b.t; });
+  }
+  function sorties(recs) {
+    var open = {}, all = [];
+    recs.forEach(function (e) {
+      var s = open[e.hull];
+      if (!s || e.t - s.end > GAP) { s = { hull: e.hull, start: e.t, end: e.t, sys: e.sys, kills: 0, wk: 0, loss: 0, small: 0 }; open[e.hull] = s; all.push(s); }
+      s.end = e.t; if (e.n <= SMALL) s.small = 1;
+      if (e.loss) { s.loss = 1; delete open[e.hull]; } else { s.kills++; s.wk += e.w; }
+    });
+    return all;
+  }
+  /* hulls by sorties: [{hull, sorties, small, kills, losses, last}] */
+  function sortieHulls(S) {
+    var m = {};
+    S.forEach(function (s) { var x = m[s.hull] = m[s.hull] || { hull: s.hull, sorties: 0, small: 0, kills: 0, losses: 0, last: 0 }; x.sorties++; x.small += s.small; x.kills += s.kills; x.losses += s.loss; x.last = Math.max(x.last, s.start); });
+    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.sorties - a.sorties || b.last - a.last; });
+  }
+  /* candidates and scores for one field ('hull', 'region', 'block'); keyOf(sortie) gives the field's key */
+  function nextSortie(recs, now, model, keyOf, limit) {
+    var hist = recs.filter(function (e) { return e.t < now; }).slice(-(limit || 250));
+    if (hist.length < 10 || !model) return null;
+    var S = sorties(hist), C = {}, order = [];
+    S.forEach(function (s) {
+      var key = keyOf(s); if (key == null) return;
+      var x = C[key]; if (!x) { x = C[key] = { sorties: 0, r7: 0, r30: 0, kills: 0, wk: 0, losses: 0, small: 0, lastT: 0 }; order.push(key); }
+      var age = (now - s.start) / DAYS;
+      x.sorties++; x.r7 += Math.exp(-age / 7); x.r30 += Math.exp(-age / 30); x.kills += s.kills; x.wk += s.wk; x.losses += s.loss; x.small += s.small; x.lastT = Math.max(x.lastT, s.start);
+    });
+    if (!order.length) return null;
+    var last = S[S.length - 1], lk = keyOf(last);
+    var sc = order.map(function (key) {
+      var x = C[key], v = [Math.log(1 + x.sorties), Math.log(1 + x.r7), Math.log(1 + x.r30), Math.log(1 + x.kills), Math.log(1 + x.wk), Math.log(1 + x.losses),
+        x.small / x.sorties, Math.log(1 + (now - x.lastT) / DAYS), key === lk ? 1 : 0, key === lk && last.loss ? 1 : 0];
+      var z = 0; for (var j = 0; j < v.length; j++) z += (v[j] - model.mu[j]) / model.sd[j] * model.b[j];
+      return { key: key, z: z, sorties: x.sorties, kills: x.kills };
+    });
+    var mx = Math.max.apply(null, sc.map(function (x) { return x.z; })), P = 0;
+    sc.forEach(function (x) { x.p = Math.exp(x.z - mx); P += x.p; });
+    sc.forEach(function (x) { x.p /= P; });
+    sc.sort(function (a, b) { return b.p - a.p; });
+    var cal = 0; (model.calib || []).forEach(function (c) { if (sc[0].p >= c[0]) cal = c[1]; });
+    return { top: sc.slice(0, 3), chance: cal, sorties: S.length };
+  }
+
+  return { prior: prior, regionKey: regionKey, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
     M: M, TH: TH };
 });

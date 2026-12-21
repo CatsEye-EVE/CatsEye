@@ -3952,6 +3952,8 @@
       load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips, loadScript: loadScript,
       esiGet: function (path) { return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE); },
       sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null,
+      sysRegion: function (id) { var i = byId[id]; return i != null && regions[S[i].r] ? regions[S[i].r].id : 0; },
+      regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
       coalOf: function (id) {   // the alliance's coalition on the map (data/coalitions.json and killmails), if any
         var a = id && alliances.filter(function (x) { return x.id === +id; })[0], c = a && a.coal;
         return c ? { key: c.key, name: coalName(c), color: c.base || c.color } : null;

@@ -92,3 +92,35 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   assert.ok(html.includes('가장 큰 교전 2026-11-02'), 'the biggest fight with its year');
   assert.ok(!/이빅션|먼저 잡/.test(html), 'facts only');
 });
+
+test('contribution, sorties and the next sortie', () => {
+  const C = load(['app/opcombat.js']).WCCombat;
+  // a solo kill counts in full; a small tag in a 200-pilot fight counts little
+  assert.strictEqual(C.contrib(1, 1, true), 1);
+  assert.ok(C.contrib(200, 0.002, false) < 0.05, 'a blob tag counts little');
+  assert.ok(C.contrib(5, 0.3, false) > 0.9, 'a real part in a small fight counts almost in full');
+  const att = (c, ty, dmg, fb) => ({ character_id: c, ship_type_id: ty, damage_done: dmg, final_blow: !!fb });
+  const blob = []; for (let i = 0; i < 199; i++) blob.push(att(100 + i, 587, 100));
+  const kms = [
+    // one sortie: two kills an hour apart in a Rifter, then the Rifter is lost
+    km(1, '2026-12-01T10:00:00Z', 30000142, { character_id: 9, ship_type_id: 587, damage_taken: 100 }, [att(1, 587, 100, 1)]),
+    km(2, '2026-12-01T11:00:00Z', 30000142, { character_id: 8, ship_type_id: 587, damage_taken: 100 }, [att(1, 587, 100, 1)]),
+    km(3, '2026-12-01T11:30:00Z', 30000142, { character_id: 1, ship_type_id: 587, damage_taken: 100 }, [att(9, 587, 100, 1)]),
+    // a new sortie in the same hull after the loss; a shuttle loss is no sortie
+    km(4, '2026-12-01T12:00:00Z', 30000142, { character_id: 7, ship_type_id: 587, damage_taken: 20000 }, [att(1, 587, 40)].concat(blob)),
+    km(5, '2026-12-02T12:00:00Z', 30000142, { character_id: 1, ship_type_id: 11134, damage_taken: 10 }, [att(9, 587, 10, 1)])
+  ];
+  const recs = C.records(kms, 1, types), S = C.sorties(recs);
+  assert.strictEqual(recs.length, 4, 'the shuttle loss is left out');
+  assert.strictEqual(S.length, 2, 'two sorties: the loss ends the first');
+  assert.deepStrictEqual(j(S.map((s) => [s.kills, s.loss])), [[2, 1], [1, 0]]);
+  assert.ok(recs[3].w < 0.05, 'the blob kill counts little');
+  const H = C.sortieHulls(S);
+  assert.deepStrictEqual(j(H.map((x) => [x.hull, x.sorties, x.kills])), [[587, 2, 3]]);
+  // next sortie: only the pilot's own candidates, a top pick with the calibrated chance
+  const many = []; for (let d = 1; d <= 12; d++) many.push(km(100 + d, `2026-11-${String(d).padStart(2, '0')}T20:00:00Z`, 30000142, { character_id: 50 + d, ship_type_id: 587, damage_taken: 1 }, [att(1, d % 3 ? 587 : 19720, 1, 1)]));
+  const model = { mu: new Array(10).fill(0), sd: new Array(10).fill(1), b: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0], calib: [[0, 0.1], [0.4, 0.3], [0.8, 0.5]] };
+  const x = C.nextSortie(C.records(many, 1, types), Date.parse('2026-12-01') / 1000, model, (s) => String(s.hull));
+  assert.strictEqual(x.top[0].key, '587', 'the hull with most sorties first');
+  assert.ok(x.chance === 0.3 || x.chance === 0.1);
+});
