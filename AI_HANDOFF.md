@@ -1049,3 +1049,14 @@ Owner: Enso Mighty.
 ### 2026-12-21 — Claude — Section kind badges and easier reading in pilot analysis (branch claude/duet-analysis)
 - Owner wanted the result easier to read and share in parts. Each section now says what kind of answer it is: AI estimate (a model trained and tested on killmails: risk, alts, next sortie), estimate (rules checked on a later period: capital, fight roles, group, relations, wormholes) or record (counted from zKillboard and the killmails). A badge in the heading and a coloured top edge (blue, amber, grey); AI sections get a faint blue ground. Sub-heads, numbers and tag shares are brighter, bars 6 px. `opi.kind.ai/est/rec` in seven languages. Tests 602/602.
 
+### 2026-12-21 — Claude — State of claude/duet-analysis and what to check before merging
+- Owner's decision (2026-12-21): keep this work on the branch claude/duet-analysis only. Do not merge it into main and do not release it yet. After the owner's Claude Code session is back (from 2026-12-24 20:00 KST), check the screen in a real browser, then merge it with a weekly release if the owner says yes.
+- What the branch adds to the pilot analysis (on top of claude/amazing-carson-lyuoks bbb4228): capital, loss fits, the pilot's group (drops, doctrines), friends/enemies/fights of the group, wormhole residents, sorties and contribution counting, next sortie (AI estimate), roles from real fits (AI estimate), kind badges on every section. Details in the entries above.
+- How to check the screen (this session had no browser):
+  1. Serve the repository root over HTTP and open `map.html` in Chromium with the language set to Korean, signed in so the pilot analysis runs.
+  2. Run the pilot analysis for the two test pilots the owner used (one United Cats pilot with capital use, one wormhole small-gang pilot) and for one pilot outside wormholes.
+  3. Look at each new section: badges (AI estimate blue, estimate amber, record grey), ship icons and portraits, system and region names (no `#3000xxxx`), J-space names, dates with the year, scores out of 100, [TICKER] before groups, the 3-column layout on desktop and one column on a phone width.
+  4. Check that `data/combat.js` (about 2.2 MB, 530 KB gzip) loads only when an analysis runs, and that `data/wh.js` loads for wormhole pilots.
+  5. Take full-page screenshots before (claude/amazing-carson-lyuoks) and after (this branch).
+- Data behind the models: EVE Ref daily killmail dumps 2025-12-01..2026-12-18 (5,487,909 killmails), kept in the private research repository's work folder; the tools are on its branch claude/combat-context. Regenerate `data/combat.js` with `analysis/combat/tools/pack.js --relations`.
+
