@@ -7,16 +7,15 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.3 · Análisis de combate en la página de d-scan](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.3)**
+**[5.1.0 · Análisis del rival y planificador de saltos, más fáciles de encontrar](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.0)**
 
-- Inicia sesión con EVE Online en la página de d-scan (catseye-eve.github.io/d/) para usar allí el análisis del rival y el análisis de combate del local. Lo que pegaste sigue ahí después de entrar.
-- El análisis del rival se usa dos veces al día por personaje. Volver a ver el mismo objetivo no cuenta, y los resultados del día se pueden abrir de nuevo hasta el downtime (11:00 hora EVE).
-- Corregido: el informe podía decir que no había alts cuando zKillboard no había entregado todos los registros. Ahora avisa de lo que falta y se puede leer el resto sin gastar otro análisis.
-- Entre los personajes que parecen de un mismo jugador, el informe marca ahora el principal: el creado antes y con claramente más bajas en total. Si no se puede saber, no se llama a nadie principal ni alt.
-- La primera página del análisis del rival desperdicia menos espacio y resume ahora las naves más usadas, la última nave perdida, los roles, los días más activos y los sistemas de combate.
-- Corregido: un análisis del rival guardado mostraba números en lugar de nombres de naves al abrirlo de nuevo.
-- El rol «Booster» lleva ahora el nombre del juego: estallido de mando.
-- La nota sobre un CONCORD alejado en el cálculo de gank da ahora las cifras de la wiki de EVE University.
+- El análisis del rival tiene su propia página en las utilidades. Escribe un nombre para ver a ese piloto o pega toda la lista del local para analizar a todos. La página de d-scan tiene la misma pestaña.
+- Las utilidades se abren con una portada que ordena las herramientas por uso. La lista de inicio de la página Acerca de también lleva directo a cada herramienta.
+- La ruta de salto tiene campos de origen y destino: puedes escribir los sistemas en lugar de buscarlos en el mapa. Primero sale el resultado y los ajustes poco usados quedan plegados. Las esperas y la fatiga tienen cada una su línea.
+- El análisis del rival ahora lee las biografías. Si un personaje está enlazado allí como principal o alt, aparece como «escrito en su propia biografía», aunque no compartan killmails. Lo dice el propio piloto y no se puede comprobar.
+- En el móvil, el botón bajo el mapa dice qué abre, y un enlace de ruta muestra el resultado al momento.
+- En la primera visita, los avisos y las notas del parche salen plegados. Las herramientas poco usadas se cargan al abrirlas, así que la primera página pesa menos.
+- La guía explica el análisis del rival y el del local, con imágenes nuevas.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

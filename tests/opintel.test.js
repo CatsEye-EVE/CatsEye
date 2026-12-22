@@ -606,6 +606,10 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   assert.ok(may.slice(0, may.indexOf('</header>')).includes('(opi.alv.maybe)'));
   r2.mbx.alts = [{ id: Y, level: 'high', why: [], days: 5, shared: 9 }];
   assert.ok(OI.render(r2, cx).includes('opi.why.set · opi.why.n(5)'), 'never a name without a reason');
+  r2.mbx.alts = [{ id: Y, level: 'high', why: ['died'], days: 5, shared: 9 }];
+  assert.ok(OI.render(r2, cx).includes('opi.why.died · opi.why.set · opi.why.n(5)'), 'likely on one sign: the score of their fights is the second');
+  r2.mbx.alts = [{ id: Y, level: 'high', why: ['said'], days: 5, shared: 9 }];
+  assert.ok(!OI.render(r2, cx).includes('opi.why.set'), 'their own words need no second reason');
   // the main of an alt: marks, the chance to come and the ship at the top; interdictors by their class
   r2.marks = ['tackle'];
   r2.mbx.alts = [{ id: Y, level: 'maybe', why: ['follow'], days: 12, shared: 30, out: { days: 14, both: 13, main: true }, marks: ['fc', 'capital'], comes: { fights: 39, came: 22, p: 0.49, hulls: [[11393, 0.3]] } }];

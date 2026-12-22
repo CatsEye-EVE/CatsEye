@@ -1615,7 +1615,8 @@
     h = '<p class="opi-peak"><b>' + esc(n ? T('opi.alts', count) : T('opi.altsSaid', fmtN(apart))) + '</b>' + (m.max > 1 ? ' · ' + kmLink(m.maxKm, T('opi.altsProven', m.max)) : '') + ' <span class="opi-tag">' + esc(T('opi.est')) + '</span></p>' +
       '<ul class="opi-alts">' + m.alts.slice(0, ALT_LIST).map(function (x) {
         var why = x.why.map(function (k) { return k === 'follow' ? T(x.out && x.out.main ? 'opi.why.main' : 'opi.why.follow', x.out ? x.out.days : 0, x.out ? x.out.both : 0) : T('opi.why.' + k); });
-        if (!why.length) why.push(T('opi.why.set'));   // linked through the others: a high group with this pilot in it
+        // likely on one sign or none: the score of all their shared fights (a high group with this pilot in it) is the other reason
+        if (x.level === 'high' && why.length < 2 && x.why[0] !== 'said') why.push(T('opi.why.set'));
         if (x.days) why.push(T('opi.why.n', x.days));
         var f = m.facts && m.facts[x.id];
         if (f && f[0] && f[1] != null) why.push(T('opi.why.facts', new Date(f[0] * 1000).getUTCFullYear(), fmtN(f[1])));

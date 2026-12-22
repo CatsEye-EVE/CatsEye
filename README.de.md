@@ -7,16 +7,15 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.3 · Kampfanalysen auf der D-Scan-Seite](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.3)**
+**[5.1.0 · Gegneranalyse und Sprungplaner leichter zu finden](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.0)**
 
-- Mit der EVE-Online-Anmeldung auf der D-Scan-Seite (catseye-eve.github.io/d/) laufen dort jetzt die Gegneranalyse und die Kampfanalyse eines Locals. Eingefügter Text bleibt nach der Anmeldung erhalten.
-- Die Gegneranalyse geht zweimal am Tag je Charakter. Dasselbe Ziel noch einmal zählt nicht, und die Ergebnisse des Tages lassen sich bis zur Downtime (11:00 EVE-Zeit) wieder öffnen.
-- Behoben: Der Bericht konnte melden, es gebe keine Twinks, obwohl zKillboard nicht alle Aufzeichnungen geliefert hatte. Fehlende werden jetzt genannt, und der Rest lässt sich ohne weitere Analyse nachlesen.
-- Unter Charakteren, die wohl demselben Spieler gehören, zeigt der Bericht jetzt den Hauptcharakter: den zuerst erstellten mit deutlich mehr Kills insgesamt. Lässt sich das nicht sagen, heißt niemand Haupt- oder Twink-Charakter.
-- Die erste Seite der Gegneranalyse verschenkt weniger Platz und fasst jetzt meistgeflogene Schiffe, letzten Verlust, Rollen, aktivste Tage und Kampfsysteme kurz zusammen.
-- Behoben: Eine gespeicherte Gegneranalyse zeigte beim erneuten Öffnen Zahlen statt Schiffsnamen.
-- Die Rolle „Booster“ heißt jetzt wie im Spiel Kommandosalven.
-- Der Hinweis zu weggelocktem CONCORD in der Gank-Prüfung nennt jetzt die Werte aus dem Wiki der EVE University.
+- Die Gegneranalyse hat jetzt eine eigene Seite in den Werkzeugen. Ein Name zeigt diesen Piloten, eine eingefügte Local-Liste alle darin. Die D-Scan-Seite hat denselben Reiter.
+- Die Werkzeuge öffnen mit einer Startseite, die alles nach Zweck ordnet. Auch die Liste auf der Seite „Über Cat's Eye“ führt direkt zum passenden Werkzeug.
+- Die Sprungroute hat Felder für Start und Ziel: Systemnamen lassen sich eintippen, statt sie auf der Karte zu suchen. Das Ergebnis steht zuerst, selten genutzte Einstellungen sind eingeklappt. Wartezeiten und Ermüdung stehen in eigenen Zeilen.
+- Die Gegneranalyse liest jetzt auch die Bio von Charakteren. Wer dort als Main oder Alt verlinkt ist, erscheint mit dem Hinweis „steht in der eigenen Bio“, auch ohne gemeinsame Killmails. Das ist die Angabe des Piloten und lässt sich nicht prüfen.
+- Auf dem Handy sagt der Knopf unter der Karte jetzt, was er öffnet, und ein Routenlink zeigt sofort das Ergebnis.
+- Beim ersten Besuch sind Hinweise und Patchnotes eingeklappt. Selten genutzte Werkzeuge laden erst beim Öffnen, daher ist die erste Seite leichter.
+- Die Anleitung erklärt Gegner- und Local-Analyse und hat neue Bilder.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

@@ -7,16 +7,15 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.3 · Analyses de combat sur la page D-scan](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.3)**
+**[5.1.0 · Analyse de l’adversaire et planificateur de sauts plus faciles à trouver](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.0)**
 
-- Connectez-vous avec EVE Online sur la page D-scan (catseye-eve.github.io/d/) pour y lancer l’analyse de l’adversaire et l’analyse de combat du local. Ce que vous avez collé est toujours là après la connexion.
-- L’analyse de l’adversaire s’utilise deux fois par jour et par personnage. Revoir la même cible ne compte pas, et les résultats du jour se rouvrent jusqu’au downtime (11:00, heure EVE).
-- Corrigé : le rapport pouvait annoncer qu’aucun alt n’avait été trouvé alors que zKillboard n’avait pas fourni toutes les archives. Il signale désormais ce qui manque, et le reste se lit sans utiliser d’analyse de plus.
-- Parmi les personnages qui semblent être au même joueur, le rapport indique maintenant le principal : le plus ancien, avec nettement plus de kills au total. Si ce n’est pas clair, personne n’est appelé principal ni alt.
-- La première page de l’analyse d’adversaire perd moins de place et résume maintenant les vaisseaux les plus pilotés, la dernière perte, les rôles, les jours les plus actifs et les systèmes de combat.
-- Corrigé : une analyse de l’adversaire enregistrée affichait des nombres au lieu des noms de vaisseaux à la réouverture.
-- Le rôle « Booster » porte désormais le nom du jeu : salve commandante.
-- La note sur CONCORD attiré ailleurs, dans le calcul de gank, donne maintenant les chiffres du wiki d’EVE University.
+- L’analyse de l’adversaire a sa propre page dans les utilitaires. Entrez un nom pour ce pilote, ou collez toute la liste du local pour analyser tout le monde. La page D-scan a le même onglet.
+- Les utilitaires s’ouvrent sur un accueil qui classe les outils par usage. La liste de départ de la page À propos mène aussi directement à chaque outil.
+- L’itinéraire de saut a des champs de départ et d’arrivée : tapez les noms des systèmes au lieu de les chercher sur la carte. Le résultat vient d’abord et les réglages rares sont repliés. Les attentes et la fatigue ont chacune leur ligne.
+- L’analyse de l’adversaire lit maintenant les bios. Un personnage qui y est lié comme main ou alt apparaît avec la mention « écrit dans sa propre bio », même sans killmails communs. C’est le pilote qui l’affirme, on ne peut pas le vérifier.
+- Sur téléphone, le bouton sous la carte dit ce qu’il ouvre, et un lien d’itinéraire montre tout de suite son résultat.
+- À la première visite, les annonces et les notes de version sont repliées. Les outils rarement utilisés se chargent à l’ouverture, la première page est donc plus légère.
+- Le guide explique l’analyse de l’adversaire et celle du local, avec de nouvelles images.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

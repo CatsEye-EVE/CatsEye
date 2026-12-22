@@ -8,16 +8,15 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.3 · Combat analyses on the D-scan page](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.3)**
+**[5.1.0 · Opponent analysis and jump planner, easier to find](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.0)**
 
-- Log in with EVE on the D-scan page (catseye-eve.github.io/d/) to run the opponent analysis and the combat analysis of a local there. What you pasted is still there after the login.
-- The opponent analysis works twice a day per character. Looking at the same target again is not counted, and the day’s results can be opened again until downtime (11:00 EVE time).
-- Fixed: the report could say that no alts were found when zKillboard had not handed over all records. It now says when records are missing, and you can read the rest without using another analysis.
-- Among characters that look like one player’s, the report now marks the main: the one made first with clearly more kills in all. When that cannot be told, nobody is called main or alt.
-- The first page of the opponent analysis wastes less space and now sums up the ships flown most, the last ship lost, the roles, the busiest days and the systems fought in.
-- Fixed: a saved opponent analysis showed numbers instead of ship names when it was opened again.
-- The role label “Booster” now uses the in-game name, Command Burst.
-- The note on a pulled CONCORD in the gank check now gives the figures of the EVE University wiki.
+- Opponent analysis has its own page in the utilities. Enter one name for that pilot, or paste a whole local list to analyze everyone in it. The D-scan page has the same tab.
+- The utilities open on a first page that lists the tools by purpose. The start list on the About page also takes you straight to a tool.
+- The jump route has start and goal fields, so you can type system names instead of finding them on the map. Results come first and the rarely used settings are folded. Wait times and fatigue each have their own line.
+- Opponent analysis now reads character bios. A character linked there as main or alt is listed as “written in their own bio”, even without shared killmails. It is the pilot’s own statement and cannot be checked.
+- On phones, the button below the map now says what it opens, and a route link shows its results right away.
+- First-time visitors see the notices and patch notes folded. Rarely used tools load when you open them, so the first page is lighter.
+- The guide explains the opponent and local analyses and has new pictures.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
