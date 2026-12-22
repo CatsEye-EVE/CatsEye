@@ -485,6 +485,6 @@
     return out;
   }
 
-  return { PVE: PVE, pve: pve, comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
+  return { PVE: PVE, pve: pve, comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots, rackOf: rackOf, tankOf: tankOf,
     M: M, TH: TH };
 });

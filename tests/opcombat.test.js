@@ -138,7 +138,7 @@ test('contribution, sorties and the next sortie', () => {
 });
 
 test('old losses give fits, not sorties, and a weak first guess is not shown as one', async () => {
-  const c2 = load(['app/i18n.js', 'app/opcombat.js', 'app/oprisk.js', 'app/opintel.js']);
+  const c2 = load(['app/i18n.js', 'app/opcombat.js', 'app/oprisk.js', 'app/opfit.js', 'app/opintel.js']);
   c2.WC_COMBAT = { made: '2026-12-21T00:00:00Z', items: { 448: [52, 7], 2889: [55, 7] }, groups: {}, next: { split: '2026-11-15', fit: '2026-10-01', records: 250, killmails: 1, test: {}, models: {} } };
   const model = (chance) => ({ mu: new Array(10).fill(0), sd: new Array(10).fill(1), b: new Array(10).fill(0), calib: [[0, chance]] });
   c2.WC_COMBAT.next.models = { hull: model(0.09), region: model(0.4), block: model(0.5) };

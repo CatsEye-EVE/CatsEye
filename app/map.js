@@ -6489,8 +6489,13 @@
         // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them
         var skip = function () { /* optional */ };
         var mbx = Promise.all([window.WCMbx || loadScript('app/opmbx.js').catch(skip), window.WCRisk || loadScript('app/oprisk.js').catch(skip),
-          window.WCCombat || loadScript('app/opcombat.js').catch(skip), window.WCInsight || loadScript('app/opinsight.js').catch(skip)]);
+          window.WCCombat || loadScript('app/opcombat.js').catch(skip), window.WCInsight || loadScript('app/opinsight.js').catch(skip), window.WCFit || loadScript('app/opfit.js').catch(skip)]);
         (window.WCOpIntel ? mbx : Promise.all([mbx, loadScript('app/opintel.js')])).then(function () { window.WCOpIntel.mount(el, opiCtx()); }, function () { /* the page works without it */ });
+      },
+      // the ships of a d-scan and the pilots of a local list put together (app/opfit.js)
+      fit: function () {
+        return Object.assign(opiCtx(), { mine: function () { return window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []; },
+          analyse: function (id, name) { if (window.WCOpIntel) window.WCOpIntel.open({ kind: 'character', id: id, name: name }); } });
       },
       typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)
         return esiPost('/universe/names', ids).then(function (r) {

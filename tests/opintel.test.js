@@ -320,6 +320,26 @@ test('sections with nothing to say come last, so they leave no holes between the
   deq(order.map((x) => x[0]).sort(), ['fleet', 'hours', 'known', 'recent', 'ships', 'skill', 'style', 'with'], 'every section is still there');
 });
 
+test('which corporation and alliance a pilot is in is shown as a record; only what is worked out is marked an estimate', () => {
+  const src = read('app/opintel.js'), kind = /var KIND = \{([^}]*)\}/.exec(src)[1];
+  assert.ok(!/\b(group|holes):/.test(kind), 'membership and wormholes on killmails are records'); assert.ok(/\brel: 'est'/.test(kind) && /\bfly: 'est'/.test(kind));
+  assert.match(src, /T\('opi\.docHead'\)\) \+ ' <span class="opi-tag opi-guess">' \+ esc\(T\('opi\.est'\)\)/, 'the doctrines are');
+  assert.ok(!/'opi\.s\.group': \[[^\]]*(추정|estimate)/.test(read('app/i18n.js')));
+});
+
+test('the report comes as slides of three cards, one shown, each of them a picture of its own', () => {
+  const r = O.analyze('character', ME, STATS, KMS, NOW, ships, 0), c = { t: (k) => k, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
+  const html = O.render(r, c), parts = html.split('<div class="opi-slide"').slice(1), cards = parts.map((x) => x.split('<section class="opi-sec').length - 1);
+  assert.ok(parts.length >= 3);
+  deq(parts.filter((x) => !/^ data-slide="\d+" hidden>/.test(x)).length, 1, 'one slide is open');
+  parts.forEach((x, i) => { if (i < parts.length - 1 || !x.includes(' opi-none')) assert.ok(cards[i] <= 3 && cards[i] > 0, 'slide ' + i + ': ' + cards[i]); });
+  deq((html.match(/data-opi-at="/g) || []).length, parts.length, 'a numbered button for each');
+  assert.ok(html.includes('data-opi-shot="copy"') && html.includes('data-opi-shot="save"'));
+  assert.ok(html.indexOf('opi-top') < html.indexOf('opi-nav') && html.indexOf('opi-nav') < html.indexOf('opi-slide'), 'the pilot stays on top of every slide');
+  // the picture leaves out what cannot be used in it
+  assert.match(read('app/opintel.js'), /querySelectorAll\('details,\.opi-mod-name'\)/);
+});
+
 test('every analysis text is in all seven languages with the same placeholders', () => {
   const src = read('app/i18n.js'), js = read('app/opintel.js') + read('app/map.js');
   const rows = {};
@@ -329,8 +349,8 @@ test('every analysis text is in all seven languages with the same placeholders',
   const prefixes = ['opi.pv.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
-  const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
-    'opi.q.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fleet', 'group', 'rel', 'holes', 'src', 'limit', 'big', 'doc'],
+  const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
+    'opi.q.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'src', 'limit', 'big', 'doc'],
     'opi.sz': ['0', '1', '2', '3', '4'], 'opi.dir.': ['up', 'down', 'flat'], 'opi.py.': ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'],
     'opi.tr.': ['win', 'solo', 'gang', 'blob', 'grow', 'final', 'dmg', 'dic', 'inty', 'ewar', 'logi', 'boost', 'bomber', 'blops', 't3c', 'cap', 'frig', 'up', 'ind', 'pcap', 'struct', 'pod', 'capup', 'blopsup', 'busy', 'home', 'hulls', 'clock'],
     'opi.pl.': ['cap', 'blops', 's', 'a'],
@@ -338,7 +358,7 @@ test('every analysis text is in all seven languages with the same placeholders',
     'opi.pv.': ['rat', 'mine', 'ratL', 'mineL'],
     'opi.relL.': ['f', 'e', 'm'], 'opi.alv.': ['high', 'maybe'],
     'opi.why.': ['made', 'join', 'bio', 'face', 'died', 'follow', 'main', 'name', 'fit', 'n', 'days', 'joined', 'set'],
-    'opi.slot.': ['high', 'mid', 'low', 'rig'], 'opi.tank.': ['shield', 'armor', 'mixed', 'none'],
+    'opi.slot.': ['high', 'mid', 'low', 'rig', 'sub'], 'opi.tank.': ['shield', 'armor', 'mixed', 'none'],
     'opi.fl.': ['point', 'scram', 'web', 'neut', 'smartbomb', 'ecm', 'damp', 'disruptor', 'painter', 'cloak', 'covertCloak', 'cyno', 'bubble', 'links', 'mjd', 'mjfg', 'nullifier', 'remoteRep', 'stab', 'drones', 'fighters'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
     'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
     'opi.f.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.v.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.kind.': ['character', 'corporation', 'alliance', 'ai', 'est', 'rec'],

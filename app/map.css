@@ -2437,8 +2437,34 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-grade.opi-t2 b, .opi-grade.opi-t1 b { color: var(--good); }
 .opi-grade.opi-t1 { border-color: color-mix(in srgb, var(--good) 55%, transparent); }
 .opi-grade.opi-t0 b { color: var(--muted); font-size: calc(14px * var(--fz)); }
-.opi-grid { columns: 3 320px; column-gap: 10px; margin-top: 10px; }   /* cards of very different heights: columns leave no holes */
-.opi-grid > .opi-sec { break-inside: avoid; margin-bottom: 10px; }
+.opi-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 10px; }   /* a slide: three cards */
+.opi-slide > .opi-sec { margin-top: 10px; }
+.opi-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 10px; }
+.opi-pages, .opi-shots { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.opi-page { min-width: 34px; font-variant-numeric: tabular-nums; }
+.opi-page[aria-current] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.opi-nav button:disabled { opacity: 0.4; }
+/* a slide drawn as a picture (app/shot.js) */
+.opi-shot { container-type: inline-size; padding: 16px; background: var(--win); color: var(--text); }
+.opi-shot-foot { margin: 12px 0 0; text-align: right; color: var(--muted); font-size: 12px; }
+.opi-shot a { text-decoration: none; }
+/* who is in which ship (app/opfit.js) */
+.ds-pair { padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--line); border-top: 2px solid #7aa7ff; background: var(--sunk); min-width: 0; overflow-wrap: anywhere; }
+.ds-pair[hidden] { display: none; }
+.ds-pair > p { margin: 6px 0 0; } .ds-pair > .note:only-child { margin: 0; }
+.ds-pair .opi-lead { color: var(--ink); font-size: calc(13px * var(--fz)); }
+.fit-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.fit-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 10px; background: var(--raised); border: 1px solid var(--line); }
+.fit-who { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: start; }
+.fit-blank { width: 32px; height: 32px; background: var(--line-soft); }
+.fit-hull { color: var(--ink); }
+.fit-act { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.fit-act .link { font-size: calc(12px * var(--fz)); color: var(--muted); }
+.fit-alt { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.fit-body { min-width: 0; margin: 0; }
+.fit-one { grid-template-columns: minmax(0, 460px); }
+.opi-fit-src { margin: 0 0 6px; font-size: calc(12.5px * var(--fz)); }
+.opi-fit-src .opi-tag { display: inline-block; white-space: nowrap; }
 .opi-rep > .opi-sec { margin-top: 10px; }
 .opi-sec { border: 1px solid var(--line); background: var(--sunk); padding: 10px 12px; min-width: 0; }
 .opi-sec h4 { margin: 0 0 8px; font-size: calc(13px * var(--fz)); color: var(--ink); letter-spacing: calc(0.02em * var(--track)); }
@@ -2547,7 +2573,7 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-kb { font-style: normal; font-weight: 500; font-size: calc(11px * var(--fz)); padding: 1px 7px; border: 1px solid var(--kc); color: var(--kc); white-space: nowrap; }
 .opi-k-rec .opi-kb { color: var(--muted); }
 .opi-k-ai { background: color-mix(in srgb, #7aa7ff 5%, var(--sunk)); }
-.opi-tag.opi-ai { border-color: #7aa7ff; color: #7aa7ff; }
+.opi-tag.opi-ai { border-color: #7aa7ff; color: #7aa7ff; } .opi-tag.opi-guess { border-color: var(--amber); color: var(--amber); }
 /* easier to read: numbers and shares brighter, sub-heads stand out, bars a little thicker */
 .opi-sec .fac-sub { color: var(--ink2); font-weight: 600; }
 .opi-rows .num, .opi-ships .num, .opi-ev .num { color: var(--ink2); }
@@ -2606,7 +2632,7 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-mod.odd { border-style: dashed; }
 .opi-mod.none { opacity: 0.35; background: transparent; }
 .opi-mod:hover, .opi-mod:focus-visible { z-index: 1; box-shadow: 0 0 0 2px var(--ink); }
-.opi-sec p.opi-mod-name { min-height: 1.5em; margin: 6px 0 0; text-align: center; font-size: calc(12px * var(--fz)); color: var(--muted); }
+.opi-sec p.opi-mod-name, .fit-body p.opi-mod-name { min-height: 1.5em; margin: 6px 0 0; text-align: center; font-size: calc(12px * var(--fz)); color: var(--muted); }
 .opi-mod-name.on { color: var(--ink); }
 .opi-bay { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: calc(12px * var(--fz)); }
 .opi-bay span { display: inline-flex; align-items: center; gap: 4px; }
@@ -2680,6 +2706,7 @@ html[data-theme="light"] .gk-v.gk-v9 { color: #fff; background: var(--gv); text-
    had shrunk to a 72 px strip under a full-width row), and from 720 px of content it sits on the left of the result */
 .ds-inp .intel-in { height: clamp(150px, 32vh, 280px); }
 @container (min-width: 720px) {
+  .opi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .util-page[data-page="dscan"], .util-page[data-page="intel"], .util-page[data-page="gank"] { max-width: 1680px; }
   .ds-wrap { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); align-items: start; gap: 16px; }
   .gk-wrap { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); }
@@ -2688,6 +2715,7 @@ html[data-theme="light"] .gk-v.gk-v9 { color: #fff; background: var(--gv); text-
   .gk-wrap .ds-inp .intel-in { height: clamp(300px, 56vh, 520px); }
 }
 @container (min-width: 1000px) {
+  .opi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ds-wrap { grid-template-columns: 320px minmax(0, 1fr); }
   .gk-wrap { grid-template-columns: 360px minmax(0, 1fr); }
   .ds-bands { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); align-items: start; }

@@ -28,6 +28,8 @@ on:
       - 'app/opcombat.js'
       - 'app/opinsight.js'
       - 'app/opplace.js'
+      - 'app/opfit.js'
+      - 'app/shot.js'
       - 'data/combat.js'
       - 'data/place.js'
       - 'data/items*.js'

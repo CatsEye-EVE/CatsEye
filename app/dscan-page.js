@@ -101,12 +101,32 @@
       if (job === lcJob) local.run(names, from);
     }, function () { lcWait = false; if (job === lcJob) $('dsLocal').innerHTML = '<p class="note">' + esc(t('intel.err', 'localintel.js')) + '</p>'; });
   }
+  // the logged-in characters of the full app, which keeps them in this same browser (app/sso.js): names only
+  function mine() { var v = load('sso', null); return ((v && v.chars) || []).map(function (c) { return String((c && c.name) || ''); }).filter(Boolean); }
+  // what app/opfit.js asks for: zKillboard one request at a time, public ESI
+  var zkq = null, ESI_TYPE = 'https://esi.evetech.net/latest/universe/types/';
+  function fitApi() {
+    var type = function (id, q) { return window.WCNet.publicJson(ESI_TYPE + (+id) + '/?datasource=tranquility' + q); };
+    return { t: t, lang: api.lang, nameLang: api.nameLang, load: load, save: save, loadScript: loadScript, mine: mine,
+      zk: function (url) {
+        return (window.WCLocalIntel ? Promise.resolve() : loadScript('app/localintel.js')).then(function () {
+          zkq = zkq || window.WCLocalIntel.zkQueue(window.WCNet.fetch, 1500);
+          return zkq(url.replace('https://zkillboard.com/api/', ''));
+        });
+      },
+      esiPost: function (path, body) {
+        return window.WCNet.fetch(ESI + path + ESI_DATE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); });
+      },
+      typeName: function (id, l) { return type(id, '&language=' + l).then(function (x) { return x && x.name; }); },
+      typeSlots: function (id) { return type(id, '').then(window.WCFit.slotsOf); } };
+  }
   function clearLocal() { lcJob++; if (local) local.clear(); else if ($('dsLocal')) $('dsLocal').innerHTML = ''; }
 
   var api = {
-    t: t, lang: function () { return lang; }, nameLang: function () { return nameLang; }, num: num, load: load, save: save, loadScript: loadScript,
+    t: t, lang: function () { return lang; }, nameLang: function () { return nameLang || lang; },   // as in the full app: '' follows the page's language
+    num: num, load: load, save: save, loadScript: loadScript,
     typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return lcWait || !!(local && local.busy()); },
-    shareBase: function () { return PAGE; }, copyLink: copyLink, when: when, ago: ago, cards: [],
+    fit: fitApi, shareBase: function () { return PAGE; }, copyLink: copyLink, when: when, ago: ago, cards: [],
     // both kinds open here again; a d-scan's link is the bare token
     linkFor: function (kind, tok) { return PAGE + '#' + (kind === 'ds' ? '' : kind + '=') + tok; }
   };
