@@ -26,7 +26,7 @@
   };
   var ROLES = ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'other'];
   var FLAG_CRUISER = 1972, LOW_DATA = 20, DAY = 864e5;
-  var SMALL_FIGHT = 9;   // attackers on a killmail: the small fight the risk estimate counts too (app/oprisk.js SMALL)
+  var SMALL_FIGHT = 9;   // pilots attacking on a killmail: the small fight the risk estimate counts too (app/oprisk.js SMALL)
   var BIG_FIGHT = 50, TAG = 0.01;   // a big battle, and the share of the damage under which a kill in one is only a tag
   // indicators come from the fights read when there are this many, else from zKillboard's all-time counts
   var MIN_FIGHTS = 10, MIN_HOURS = 20;
@@ -101,29 +101,35 @@
 
   // ---------- fights ----------
   // (app/oprisk.js; without that module every killmail stands alone, as zKillboard counts)
+  // pilots on the attacking side: rats, gate guns and structures join a killmail but are no gang (NPCs sit on 29% of
+  // low-sec killmails; research analysis/insight: the size forecast is better without them, log loss 1.282 -> 1.269)
+  function headcount(k) { return (k.attackers || []).filter(function (a) { return a.character_id; }).length; }
   function fightsOf(kms, side) {
     if (root.WCRisk && root.WCRisk.fights) return root.WCRisk.fights(kms, side);
     return kms.filter(side).map(function (k) {
       var t = Date.parse(k.killmail_time), won = side(k) > 0;
-      return { sys: k.solar_system_id, start: t, end: t, n: (k.attackers || []).length, kills: won ? [k] : [], losses: won ? [] : [k] };
+      return { sys: k.solar_system_id, start: t, end: t, n: headcount(k), kills: won ? [k] : [], losses: won ? [] : [k] };
     }).sort(function (a, b) { return a.start - b.start; });
   }
   function sizeW(n) { return n <= SMALL_FIGHT ? 1 : 1 / (1 + (n - SMALL_FIGHT) / 10); }   // as contrib() in app/opcombat.js
-  function maxAtt(list) { return list.reduce(function (m, k) { return Math.max(m, (k.attackers || []).length); }, 0); }
+  function maxAtt(list) { return list.reduce(function (m, k) { return Math.max(m, headcount(k)); }, 0); }
   // fights in the shape of zKillboard's stats (labels and the weekday x hour grid), so the same code reads either
   // awox labels say a friend was among the shooters of that killmail, which in a big battle is stray fire of anyone's:
   // counted here only when the pilot's own group shot a ship of its own corporation or alliance in a small fight
-  function ownShot(k, mine) {
-    var v = k.victim, at = k.attackers || [], pod = v.ship_type_id === 670 || v.ship_type_id === 33328;
-    return !pod && at.length <= 9 && at.some(function (a) { return mine(a) && ((v.corporation_id >= 98e6 && a.corporation_id === v.corporation_id) || (!!v.alliance_id && a.alliance_id === v.alliance_id)); });
+  // one pilot against one in high sec is a duel, not awoxing: a third of all such kills, 1% of them haulers or miners
+  var UNARMED = { 28: 1, 380: 1, 1202: 1, 513: 1, 902: 1, 463: 1, 543: 1, 1283: 1, 941: 1, 883: 1, 4902: 1 };
+  function ownShot(k, mine, group) {
+    var v = k.victim, at = k.attackers || [], n = headcount(k), pod = v.ship_type_id === 670 || v.ship_type_id === 33328;
+    if (n === 1 && ((k.zkb && k.zkb.labels) || []).indexOf('loc:highsec') >= 0 && !UNARMED[group(v.ship_type_id)]) return false;
+    return !pod && n <= 9 && at.some(function (a) { return mine(a) && ((v.corporation_id >= 98e6 && a.corporation_id === v.corporation_id) || (!!v.alliance_id && a.alliance_id === v.alliance_id)); });
   }
-  function asStats(F, mine) {
+  function asStats(F, mine, group) {
     var st = { shipsDestroyed: 0, shipsLost: 0, labels: {}, activity: {} };
     F.forEach(function (f) {
       var won = f.kills.length > 0, list = won ? f.kills : f.losses, key = won ? 'shipsDestroyed' : 'shipsLost', n = maxAtt(list), L = {}, d = new Date(f.start);
       st[key]++;
       L[n <= 1 ? '#:1' : n <= 4 ? '#:2+' : n <= 9 ? '#:5+' : n <= 24 ? '#:10+' : n <= 49 ? '#:25+' : n <= 99 ? '#:50+' : '#:100+'] = 1;
-      list.forEach(function (k) { ((k.zkb && k.zkb.labels) || []).forEach(function (x) { if (x.charAt(0) !== '#' && !/awox/.test(x)) L[x] = 1; }); if (won && ownShot(k, mine)) L.awox = 1; });
+      list.forEach(function (k) { ((k.zkb && k.zkb.labels) || []).forEach(function (x) { if (x.charAt(0) !== '#' && !/awox/.test(x)) L[x] = 1; }); if (won && ownShot(k, mine, group)) L.awox = 1; });
       Object.keys(L).forEach(function (x) { var o = st.labels[x] = st.labels[x] || {}; o[key] = (o[key] || 0) + 1; });
       var row = st.activity[d.getUTCDay()] = st.activity[d.getUTCDay()] || {}; row[d.getUTCHours()] = (row[d.getUTCHours()] || 0) + 1;
     });
@@ -166,7 +172,7 @@
       var small = {}, seenC = {}, seenG = {}, dead = {}, mix = {}, mixN = 0, pilotsN = 0, w = 0;
       f.kills.forEach(function (k) {
         dead[groupKey(k.victim)] = 1;
-        var n = (k.attackers || []).length, pilots = (k.attackers || []).filter(function (a) { return a.character_id; }), sw = sizeW(n);
+        var pilots = (k.attackers || []).filter(function (a) { return a.character_id; }), n = pilots.length, sw = sizeW(n);
         pilotsN = Math.max(pilotsN, pilots.length); w = Math.max(w, sw);
         pilots.forEach(function (a) {
           var ty = a.ship_type_id;
@@ -190,7 +196,7 @@
       var pilots = (k.attackers || []).filter(function (a) { return a.character_id; }), me = kind === 'character' ? pilots.filter(mine)[0] : null, tot = 0;
       if (me) {
         pilots.forEach(function (a) { if (!mine(a)) add(withM, a.character_id, wOf(k, me) * wOf(k, a)); });
-        if (k.attackers.length >= BIG_FIGHT) {
+        if (pilots.length >= BIG_FIGHT) {
           big++;
           k.attackers.forEach(function (a) { tot += a.damage_done || 0; });
           if (!me.final_blow && (me.damage_done || 0) / (tot || 1) < TAG) tag++;
@@ -202,7 +208,7 @@
     var times = kms.map(function (k) { return Date.parse(k.killmail_time); }).filter(function (v) { return !isNaN(v); });
     var newest = kms.slice().sort(function (p, q) { return Date.parse(q.killmail_time) - Date.parse(p.killmail_time); });
     // what the report counts by: the fights read, or zKillboard's all-time killmails when too few were read
-    var ps = asStats(F, mine), cs = KF.length >= MIN_FIGHTS ? ps : st, hs = F.length >= MIN_HOURS ? ps : st;
+    var ps = asStats(F, mine, group), cs = KF.length >= MIN_FIGHTS ? ps : st, hs = F.length >= MIN_HOURS ? ps : st;
     var share = function (x) { return [+x[0], Math.round(x[1] / (KF.length || 1) * 1000) / 1000]; };
     var info = st.info || {};
     var labs = function (from, list, f) { return list.map(function (k) { return lab(from, k, f); }); };
@@ -246,7 +252,7 @@
         var ship = f.losses.filter(function (k) { return !noShip[group(k.victim.ship_type_id)]; }), k = best(ship) || best(f.kills) || best(f.losses);
         var loss = mine(k.victim), me = loss ? k.victim : (k.attackers || []).filter(mine)[0] || {};
         return { km: k.killmail_id, t: Date.parse(k.killmail_time), loss: loss, ship: me.ship_type_id || 0, vs: loss ? 0 : k.victim.ship_type_id || 0,
-          sys: k.solar_system_id, isk: val(k), n: (k.attackers || []).length, k: f.kills.length, l: f.losses.length };
+          sys: k.solar_system_id, isk: val(k), n: headcount(k), k: f.kills.length, l: f.losses.length };
       }),
       week: { kills: (ap.kills && ap.kills.count) || 0, ships: (ap.ships && ap.ships.count) || 0, systems: (ap.systems && ap.systems.count) || 0 },
       names: {}
@@ -359,7 +365,7 @@
   }
   // a pilot's older pages, one after the other, while the killmails in hand are mostly big battles
   function morePages(c, target, first) {
-    var kms = Array.isArray(first) ? first : [], small = function (l) { return l.filter(function (k) { return k && (k.attackers || []).length <= SMALL_FIGHT; }).length; };
+    var kms = Array.isArray(first) ? first : [], small = function (l) { return l.filter(function (k) { return k && headcount(k) <= SMALL_FIGHT; }).length; };
     var step = function (n, last) {
       if (target.kind !== 'character' || n > PAGES || last < PAGE || small(kms) >= SMALL_WANT) return Promise.resolve(kms);
       return Promise.resolve(c.zk(ZK + '/api/' + KINDS[target.kind] + '/' + target.id + '/page/' + n + '/')).then(function (l) {

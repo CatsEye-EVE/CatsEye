@@ -1144,3 +1144,11 @@ Owner: Enso Mighty.
 - Chances fitted on 90,666 pilots and checked on 89,136 others at a later date: with the mark 38% lost another ship ratting (average 8%) and 27% mining (average 4%). The number of such losses says it, their share of all losses hardly does. Script: private research repository, `analysis/pve/`.
 - `disown()` now keeps the owner of a lost deployable in `k.gear`.
 - Tests 631/631, one new. Checked in Chromium with live data. Not released.
+
+### 2026-12-22 — Claude — Fight sizes count pilots only, and duels are no awoxing (branch claude/amazing-carson-lyuoks)
+- Seen while analysing a pilot: a kill made alone read "2 pilots", because a rat was on the killmail, and one-on-one practice with a corporation mate in Jita read "Awoxing 9%".
+- NPC attackers (rats, gate guns, structures) sit on 29% of low-sec and 14% of null-sec killmails. `app/opintel.js headcount()` and `app/opinsight.js rowsOf()` now count characters. The size, growth and trait numbers in `app/opinsight.js` were refitted on the same killmails; the "when" model does not use sizes and stays.
+- Tested on 1,524 pilots' fights after 2026-11-20: the log loss of the size forecast goes from 1.2820 to 1.2692. For the 80 pilots with NPCs in a fifth or more of their fights it said 17.5% solo, now 36.2%, and 35.9% happened.
+- `app/oprisk.js` still draws its "9 or fewer" line on attackers, as it was fitted; NPCs move only 0.3% of killmails over that line.
+- `ownShot()`: one pilot against one in high sec is a duel unless the victim flew a hauler or a mining ship. A third of all small-fight kills of an own-group ship are such duels, and 1% of them had an unarmed victim. The same shot in low, null or wormhole space still counts.
+- Tests 631/631 (two cases added). Checked in Chromium with live data. Not released.

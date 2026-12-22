@@ -19,7 +19,7 @@ const j = (x) => JSON.parse(JSON.stringify(x));   // arrays made in the vm conte
 const deq = (a, b, m) => assert.deepStrictEqual(j(a), j(b), m);
 const NOW = Date.UTC(2026, 11, 20, 8, 0);
 // a few ship types: Malediction (interceptor 831), Astarte (command ship 540), Retribution (assault frigate 324)
-const GROUP = { 11186: 831, 22466: 540, 11393: 324, 670: 29 };
+const GROUP = { 11186: 831, 22466: 540, 11393: 324, 670: 29, 648: 28 };
 const ships = { group: (ty) => GROUP[ty] || 0 };
 
 const ME = 1001;
@@ -129,6 +129,14 @@ test('one big battle is one fight: 60 tags in it do not outweigh ten small fight
   assert.ok(!stray.styles.some((x) => x[0] === 'awox'), JSON.stringify(stray.styles));
   const own = O.analyze('character', ME, STATS, list.concat([km(4100, at(12, 9, 5), { character_id: 7200, corporation_id: 71, alliance_id: 100, ship_type_id: 11393 }, [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 }])]), NOW, ships, 0);
   assert.ok(own.styles.some((x) => x[0] === 'awox'));
+  // one against one in high sec is a duel; the same shot at a hauler, or in null sec, is awoxing
+  const mate = { character_id: 7200, corporation_id: 71, alliance_id: 100, ship_type_id: 11393 }, meA = { character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 };
+  const duel = (v, l) => O.analyze('character', ME, STATS, list.concat([km(4101, at(12, 9, 5), Object.assign({}, mate, v), [meA], { zkb: { totalValue: 1e7, npc: false, labels: [l] } })]), NOW, ships, 0).styles.some((x) => x[0] === 'awox');
+  deq([duel({}, 'loc:highsec'), duel({ ship_type_id: 648 }, 'loc:highsec'), duel({}, 'loc:nullsec')], [false, true, true]);
+  // rats and guns on the killmail are no gang: alone with four of them is still alone
+  const npcs = [1, 2, 3, 4].map(() => ({ faction_id: 500010, ship_type_id: 11393, damage_done: 5 }));
+  const lone = O.analyze('character', ME, STATS, list.concat([km(4102, at(18, 9, 5), { character_id: 7201, corporation_id: 72, ship_type_id: 11393 }, [meA].concat(npcs))]), NOW, ships, 0);
+  deq([lone.events[0].km, lone.events[0].n], [4102, 1]);
   // a brawl of three sides: a group on the same killmails that lost ships to this side is not one fought beside
   const third = { character_id: 6, corporation_id: 60, alliance_id: 600, ship_type_id: 11393 }, foe = { character_id: 7, corporation_id: 70, alliance_id: 700, ship_type_id: 11393 };
   const brawl = list.concat([1, 2, 3].map((i) => km(4200 + i, at(12 + i, 9, 5), { character_id: 7300 + i, corporation_id: 72, alliance_id: 720, ship_type_id: 11393 }, [{ character_id: ME, corporation_id: 10, alliance_id: 100, ship_type_id: 11186 }, third, foe])),

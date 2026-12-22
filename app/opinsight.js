@@ -8,14 +8,14 @@
      hours they fought.
    - traits: where the pilot stands among all active pilots. Only measures that last are here: the top tenth before the
      cut had to stay in the top quarter in the month after it far more often than chance (25%).
-   Rows: [time, system, own hull, attackers, loss, victim hull, capital on their side, black ops on their side, final blow,
+   Rows: [time, system, own hull, pilots attacking (no NPCs), loss, victim hull, capital on their side, black ops on their side, final blow,
    damage share], one per killmail, as the research tools build them. */
 (function (root) {
   'use strict';
   var CUT = '2026-11-20', TESTED = 1524, ACTIVE = 4938;
   var MIX = {
-    size: {base: [0.0834, 0.209, 0.211, 0.2383, 0.2583], tau: 120, A: 4, own: 1.4285, model: 1.2668},
-    grow: {base: [0.9583, 0.0417], tau: 120, A: 16, own: 0.225, model: 0.1693},
+    size: {base: [0.1099, 0.1963, 0.2042, 0.2327, 0.2569], tau: 120, A: 4, own: 1.4337, model: 1.2692},
+    grow: {base: [0.96, 0.04], tau: 120, A: 8, own: 0.2135, model: 0.1634},
     cap: {base: [0.9353, 0.0647], tau: 0, A: 8, own: 0.2349, model: 0.2162},
     blops: {base: [0.9454, 0.0546], tau: 120, A: 8, own: 0.1915, model: 0.1667},
     prey: {base: [0.0633, 0.277, 0.2638, 0.2176, 0.0332, 0.1209, 0.0242], tau: 120, A: 8, own: 1.6906, model: 1.5305}
@@ -32,13 +32,13 @@
   };
   // key: [mean over all active pilots, values at the 75/90/95/98/99th percentile, share of the top tenth still in the top quarter a month later]
   var TRAITS = {
-    win: [0.6219, [0.7753,0.8666,0.9055,0.9411,0.9595], 0.77],
-    solo: [0.0901, [0.1017,0.2249,0.3389,0.5026,0.61], 0.87],
-    gang: [0.4225, [0.5941,0.7301,0.7956,0.8471,0.8873], 0.78],
-    blob: [0.2579, [0.3877,0.6061,0.7028,0.7762,0.8157], 0.93],
-    grow: [0.0437, [0.0374,0.1257,0.1577,0.1885,0.233], 0.66],
-    final: [0.2508, [0.3131,0.4337,0.5245,0.6258,0.6982], 0.76],
-    dmg: [0.3031, [0.3544,0.4021,0.4336,0.4659,0.4923], 0.66],
+    win: [0.6235, [0.7789,0.8671,0.9059,0.9414,0.9596], 0.76],
+    solo: [0.1219, [0.1366,0.3184,0.4776,0.6517,0.7394], 0.88],
+    gang: [0.3966, [0.5586,0.7112,0.78,0.8461,0.8751], 0.8],
+    blob: [0.2565, [0.3847,0.6048,0.7026,0.7747,0.8156], 0.92],
+    grow: [0.0421, [0.0361,0.1185,0.1565,0.1815,0.2252], 0.67],
+    final: [0.2146, [0.2696,0.359,0.4287,0.5054,0.5753], 0.67],
+    dmg: [0.2876, [0.3354,0.3831,0.4135,0.4487,0.4742], 0.6],
     dic: [0.0531, [0.0199,0.1288,0.2799,0.52,0.6659], 0.85],
     inty: [0.0309, [0.0116,0.0711,0.1517,0.3086,0.4796], 0.68],
     ewar: [0.0329, [0.0124,0.082,0.1533,0.2837,0.4345], 0.71],
@@ -49,7 +49,7 @@
     t3c: [0.0511, [0.0319,0.1434,0.2514,0.4481,0.6185], 0.76],
     cap: [0.0145, [0.0048,0.0247,0.0639,0.1304,0.2215], 0.65],
     frig: [0.3641, [0.5396,0.7589,0.8341,0.897,0.9306], 0.88],
-    up: [0.1647, [0.2209,0.3099,0.3886,0.4756,0.548], 0.67],
+    up: [0.1683, [0.2233,0.3163,0.4003,0.4851,0.5547], 0.68],
     ind: [0.0631, [0.0748,0.1387,0.1974,0.2965,0.4778], 0.73],
     pcap: [0.0321, [0.0373,0.0801,0.1168,0.1629,0.2239], 0.6],
     struct: [0.1188, [0.1505,0.2485,0.3456,0.5125,0.6223], 0.72],
@@ -72,9 +72,9 @@
   function rowsOf(kms, id, group) {
     var out = [];
     (kms || []).forEach(function (k) {
-      var v = k.victim || {}, at = k.attackers || [], t = Date.parse(k.killmail_time) / 1000;
+      var v = k.victim || {}, at = k.attackers || [], t = Date.parse(k.killmail_time) / 1000, n = at.filter(function (a) { return a.character_id; }).length;   // pilots: rats and guns are no gang
       if (!t || (k.zkb && k.zkb.npc)) return;
-      if (v.character_id === id) { out.push([t, k.solar_system_id, v.ship_type_id || 0, at.length, 1, 0, 0, 0, 0, 0]); return; }
+      if (v.character_id === id) { out.push([t, k.solar_system_id, v.ship_type_id || 0, n, 1, 0, 0, 0, 0, 0]); return; }
       var me = at.filter(function (a) { return a.character_id === id; })[0], cap = 0, bl = 0, tot = 0;
       if (!me) return;
       at.forEach(function (a) {
@@ -82,7 +82,7 @@
         var g = group(a.ship_type_id), ours = a.character_id && ((me.alliance_id && a.alliance_id === me.alliance_id) || a.corporation_id === me.corporation_id);
         if (ours && CAP[g]) cap = 1; else if (ours && g === BLOPS) bl = 1;
       });
-      out.push([t, k.solar_system_id, me.ship_type_id || 0, at.length, 0, v.ship_type_id || 0, cap, bl, me.final_blow ? 1 : 0, (me.damage_done || 0) / (tot || 1)]);
+      out.push([t, k.solar_system_id, me.ship_type_id || 0, n, 0, v.ship_type_id || 0, cap, bl, me.final_blow ? 1 : 0, (me.damage_done || 0) / (tot || 1)]);
     });
     return out.sort(function (a, b) { return a[0] - b[0]; });
   }
