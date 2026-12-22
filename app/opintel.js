@@ -423,10 +423,11 @@
       var own = r.kind === 'character' && M ? owners(c, ownerIds(M, all, opts, r.id).filter(function (x) { return !have[x]; })).then(function (o) {
         Object.keys(have).forEach(function (x) { o = o || {}; o[x] = have[x]; }); return o;
       }) : Promise.resolve(null);
-      // who the pilot, or one of the companions, names as their own in the bio: those characters' facts and names too
+      // who the pilot, or one of the companions, names as their own in the bio: those characters' facts and names too, and
+      // whoever the pilot's bio links to, since that character's bio may name the pilot
       own = own.then(function (o) {
         if (!o || !M) return o;
-        var more = (M.saidOf ? M.saidOf(r.id, [], o).ids : []).filter(function (x) { return !o[x]; }).slice(0, SAID_MAX);
+        var more = (M.saidOf ? M.saidOf(r.id, [], o).ids : []).concat((o[r.id] || {}).links || []).filter(function (x, i, l) { return !o[x] && l.indexOf(x) === i; }).slice(0, SAID_MAX);
         return more.length ? Promise.all([owners(c, more), named(c, r, more)]).then(function (g) { Object.keys(g[0] || {}).forEach(function (x) { o[x] = g[0][x]; }); return o; }) : o;
       });
       return Promise.all([named(c, r, ids), own]).then(function (g) {
@@ -537,6 +538,8 @@
         if (g[0] && CHANNEL.test(g[0].description || '')) o.media = 1;
         var said = g[0] && root.WCMbx && root.WCMbx.saidIn ? root.WCMbx.saidIn(g[0].description, id) : [];
         if (said.length) o.said = said;
+        var links = g[0] && root.WCMbx && root.WCMbx.linkedIn ? root.WCMbx.linkedIn(g[0].description, id) : [];
+        if (links.length) o.links = links;
         if (o.born || o.joins || o.ph) out[id] = o;
       });
     })).then(function () { return out; });

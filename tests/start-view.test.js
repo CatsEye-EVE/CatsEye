@@ -107,7 +107,10 @@ test('the utility pages nobody opened yet are filled after the start, or when th
   const u = read('app/util.js');
   const build = u.slice(u.indexOf('  function build() {'), u.indexOf('  function mountRest() {')), rest = u.slice(u.indexOf('  function mountRest() {'), u.indexOf('  function navMarkup() {'));
   assert.doesNotMatch(build, /\.mount\(/);
-  assert.equal((rest.match(/\.mount\(/g) || []).length, 3);
+  assert.equal((rest.match(/\.mount\(/g) || []).length, 2);
+  // the questions (their text is 20 KB on the wire) are read when somebody opens them
+  assert.match(read('map.html'), /<template id="fieldSource"><script src="app\/fieldref\.js"><\/script><\/template>/);
+  assert.match(u, /field: \{ src: 'fieldSource', mod: 'WCFieldRef', err: 'util\.faqError', init: mountFaq, show: showFaq \}/);
   assert.match(build, /requestIdleCallback\(mountRest, \{ timeout: 6000 \}\)/);
   assert.match(u, /function show\(\) \{ if \(built\) \{ mountRest\(\); go\(''\); \} \}/);
   assert.match(u, /if \(p\) mountRest\(\);/);

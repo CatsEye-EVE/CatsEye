@@ -322,6 +322,7 @@ test('characters a pilot links as main or alt in the bio, and only those', () =>
     'Main: <a href="showinfo:2//98000001">Some Corp</a>', 'This long story about how my main once met somebody at a gate in the middle of the night ' + l(5)])
     assert.deepEqual(is(s), [], s);
   assert.deepEqual(M.saidIn("u'Main: " + l(5) + "'", 1).map((x) => x.id), [5], 'the other way ESI sends a bio');
+  assert.deepEqual(M.linkedIn('Friends ' + l(5) + '<br>' + l(6) + l(5) + l(1) + '<a href="showinfo:2//98">Corp</a>', 1), [5, 6], 'every linked character once, no corporation, not the pilot');
 });
 test('one person by what the characters write, both ways and through each other', () => {
   const own = { 1: {}, 2: { said: [{ id: 1, as: 'main' }] }, 3: { said: [{ id: 2, as: '' }] }, 9: { said: [{ id: 8, as: 'main' }] } };

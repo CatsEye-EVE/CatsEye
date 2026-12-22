@@ -685,8 +685,6 @@
       });
       wr.prepend(back);
     }
-    var field = el.querySelector('.util-page[data-page="field"]');
-    if (root.WCFieldRef && field) root.WCFieldRef.mount(field, {t:api.t, lang:api.lang, openPage:go, fwAvailable:api.fwAvailable, openFwMap:api.openFwMap, searchHost:$('utilSearch'), onSearch:function(){ $('utilMain').scrollTop=0; }, scrollTop:function(){ $('utilMain').scrollTop=0; }});
     if ($('utilWhBack')) $('utilWhBack').textContent='← '+api.t('util.whBack');
   }
   // The rail lists tools without categories; individual wormhole tables live in the content pane.
@@ -731,15 +729,28 @@
   }
   // Pages tags the template's script URL with the same content hash as other scripts.
   // Keep one in-flight load per tool and start price/skill reads only for an open page.
-  var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, ap: { src: 'apSource', mod: 'WCAppraisal', err: 'ap.failed' }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' } };
+  var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, ap: { src: 'apSource', mod: 'WCAppraisal', err: 'ap.failed' }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' },
+    field: { src: 'fieldSource', mod: 'WCFieldRef', err: 'util.faqError', init: mountFaq, show: showFaq } };
+  // the questions: the search box sits above the page; faqAt is the question a link asked for
+  var faqAt = null;
+  function mountFaq(box) {
+    box.innerHTML = '';
+    root.WCFieldRef.mount(box, { t: api.t, lang: api.lang, openPage: go, fwAvailable: api.fwAvailable, openFwMap: api.openFwMap, searchHost: $('utilSearch'), onSearch: function () { $('utilMain').scrollTop = 0; }, scrollTop: function () { $('utilMain').scrollTop = 0; } });
+  }
+  function showFaq() {
+    if (faqAt != null) root.WCFieldRef.select(faqAt);
+    root.WCFieldRef.syncFw();
+    if (faqAt) revealQuestion(true);
+    faqAt = null;
+  }
   function showLazy(p) {
     var box = $('upage-' + p), tool = LAZY[p];
     if (!box || tool.loading) return;
     function mount() {
       if (page !== p || $('util').hidden) return;
       if (!root[tool.mod]) throw new Error(p);
-      if (!tool.ready) { root[tool.mod].init(api, box); tool.ready = true; }
-      root[tool.mod].show();
+      if (!tool.ready) { if (tool.init) tool.init(box); else root[tool.mod].init(api, box); tool.ready = true; }
+      if (tool.show) tool.show(); else root[tool.mod].show();
     }
     if (root[tool.mod]) { mount(); return; }
     box.innerHTML = '<p class="note" role="status">' + esc(api.t('loadingShort')) + '</p>';
@@ -803,8 +814,7 @@
     page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : '';
     closeMenu();
     $('utilSearch').hidden = page !== 'field';
-    if (page==='field' && leaf!=null) root.WCFieldRef.select(leaf);
-    if (page==='field') root.WCFieldRef.syncFw();
+    if (page==='field' && leaf!=null) faqAt=leaf;
     if (page==='wh' && leaf) root.WCWhRef.open(leaf,null,code);
     if (oldPage !== page) $('utilMain').scrollTop = 0;
     document.querySelectorAll('#util .util-page').forEach(function (s) {
@@ -817,7 +827,6 @@
       }
     });
     syncNav();
-    if (page==='field' && leaf) revealQuestion(true);
     if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
     if (LAZY[page]) showLazy(page);
     if (page === 'opi') showOpi();
@@ -834,7 +843,7 @@
     if (p === 'pi') return !!(root.WCPI || (api.loadScript && $('piSource')));
     if (p === 'gank') return !!root.WCGank;
     if (p === 'wh' || p === 'whhome') return !!root.WCWhRef;
-    if (p === 'field') return !!root.WCFieldRef;
+    if (p === 'field') return !!(root.WCFieldRef || (api.loadScript && $('fieldSource')));
     var c = api.cards.filter(function (x) { return x.page === p; })[0];
     return !!(c && c.el && !c.el.hidden);
   }

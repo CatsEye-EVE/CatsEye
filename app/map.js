@@ -1070,10 +1070,12 @@
   function applyShare(hash) {
     // Preserve bookmarks to the former wiki menu buttons as FAQ row links.
     var entry = /^#utab-field-([a-z0-9]+)$/.exec(hash);
-    if (utilOn && entry && window.WCFieldRef && window.WCFieldRef.hasTopic(entry[1])) {
+    if (utilOn && entry) {   // an unknown one opens the whole list
       setView('util'); window.WCUtil.go('field', entry[1]); return true;
     }
     if (utilOn && hash === '#util') { setView('util'); return true; }
+    var tab = /^#(mkt|chain)$/.exec(hash), btn = tab && document.querySelector('.view-tab[data-view="' + tab[1] + '"]');
+    if (btn && !btn.hidden) { setView(tab[1]); return true; }
     var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       setView('util');
@@ -5181,7 +5183,7 @@
       if (cp && cp.blocked) capText = esc(cp.stop != null ? t('capBlockedStop', nm(S[cp.stop])) : t('capBlocked'));
       else if (cp && cp.path) {
         var cf = capFatigue(cp);
-        if (cf) jnums += '<dt>' + esc(t('fat.row')) + '</dt><dd>' + esc(fatTotal(cf)) + tipHtml(t('fat.how'), t('tip.fat')) + '</dd>';
+        if (cf) jnums += [['fat.row', cf.wait], ['fat.next', cf.next], ['fat.end', cf.fat]].map(function (x) { return '<dt>' + esc(t(x[0])) + '</dt><dd><b>' + esc(window.WCFatigue.hm(x[1])) + '</b></dd>'; }).join('') + '<dd class="howto">' + tipHtml(t('fat.how'), t('tip.fat')) + '</dd>';
         if (cp.gate) hops += gateHopHtml(cp);
         for (var n = 1; n < cp.path.length; n++) {
           var p = S[cp.path[n]], q = S[cp.path[n - 1]], last = n === cp.path.length - 1, isStop = cp.pinned[n] && hasStop(p.i);

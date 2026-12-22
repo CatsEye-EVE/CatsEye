@@ -197,6 +197,14 @@
     });
     return out;
   }
+  // every character a bio links to, whatever is written beside it: a list of links says nothing alone, but one of them may
+  // name the pilot in turn
+  function linkedIn(desc, self) {
+    var out = [], re = /showinfo:13(?:7[3-9]|8[0-6])\/\/(\d+)/g, m;
+    desc = bioText(desc);
+    while ((m = re.exec(desc))) if (+m[1] !== +self && out.indexOf(+m[1]) < 0) out.push(+m[1]);
+    return out;
+  }
   function said(o, id) { return !!(o && o.said && o.said.some(function (x) { return x.id === id; })); }
   /* The pilot's other characters by what they and those characters write themselves: through owners[id].said, both ways,
      from the pilot and the characters already taken for theirs. main: the one they agree on, 0 when they do not say. */
@@ -694,5 +702,5 @@
 
   return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
     playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, nameGroups: nameGroups,
-    bioKey: bioKey, bioHash: bioHash, saidIn: saidIn, saidOf: saidOf, said: said, followOf: followOf, altsOf: altsOf, signsOf: signsOf, supportHull: supportHull };
+    bioKey: bioKey, bioHash: bioHash, saidIn: saidIn, linkedIn: linkedIn, saidOf: saidOf, said: said, followOf: followOf, altsOf: altsOf, signsOf: signsOf, supportHull: supportHull };
 });

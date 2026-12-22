@@ -1613,7 +1613,7 @@ a.zk:hover .lz-tag { border-color: var(--bad); color: var(--text); }
 @media (pointer: coarse) { .rstrip { gap: 3px; } .rs { width: 15px; height: 15px; } }
 
 /* wormhole signature ids (EVE-Scout) */
-.wh-sig { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: calc(12px * var(--fz)); letter-spacing: calc(0.03em * var(--track)); color: color-mix(in srgb, var(--thera) 55%, var(--ink)); }
+.wh-sig { white-space: nowrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: calc(12px * var(--fz)); letter-spacing: calc(0.03em * var(--track)); color: color-mix(in srgb, var(--thera) 55%, var(--ink)); }
 b.wh-sig { font-size: calc(12.5px * var(--fz)); }
 
 /* keyboard and mouse list (? key) */
@@ -3229,7 +3229,7 @@ html[data-theme="light"] .ch-c13 { color: #5d6670; } html[data-theme="light"] .c
 .ch-lab .lb-eol2 { color: #ff5fa2; animation: chEol 1.4s ease-in-out infinite; }
 html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="light"] .ch-lab .lb-eol2 { color: #c0266d; }
 .ch-lab.eol { border-style: dashed; }
-.ch-empty { position: absolute; left: 24px; top: 24px; max-width: 420px; margin: 0; }
+.ch-empty { position: absolute; left: 24px; right: 20px; top: 24px; max-width: 420px; margin: 0; }
 .ch-menu { position: absolute; z-index: 5; display: flex; flex-direction: column; min-width: 150px; padding: 3px; border: 1px solid var(--line2); background: var(--win); box-shadow: 0 6px 18px rgba(0, 0, 0, calc(0.45 * var(--sh))); }
 .ch-menu button { border: 0; background: transparent; padding: 5px 9px; text-align: left; font-size: calc(12.5px * var(--fz)); }
 .ch-menu button:hover, .ch-menu button:focus-visible { background: var(--accent-dim); color: var(--ink); }
