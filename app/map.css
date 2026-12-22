@@ -2600,8 +2600,6 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-place input, .opi-place select { min-height: 32px; max-width: 100%; }
 .opi-place input { width: 190px; padding: 0 8px; background: var(--sunk); color: var(--ink); border: 1px solid var(--line2); font: inherit; font-size: calc(13px * var(--fz)); }
 .opi-place select { color: var(--ink); }
-.opi-tiles.opi-few { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.7fr); }
-@media (max-width: 700px) { .opi-tiles.opi-few { grid-template-columns: minmax(0, 1fr); } .opi-tiles.opi-few > .opi-tile { grid-column: auto; } }
 .opi-pl-fx { margin: 0 0 10px; color: var(--ink2); font-size: calc(12.5px * var(--fz)); }
 /* who comes along: face, name with marks and ship, the chance on the right */
 .opi-come { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 8px; }
@@ -2655,10 +2653,23 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-tag b { color: var(--ink); font-weight: 600; }
 .opi-bar { height: 6px; }
 /* the board at the top: what the records mean, before the records */
-.opi-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.7fr); gap: 8px; }
+/* the forecast: one row of boxes as high as their content; the records in short form run under it, each as wide as it needs */
+.opi-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.opi-tiles > .opi-tile { flex: 1 1 150px; }
+.opi-tiles > .opi-wide { flex: 2 1 300px; }
+.opi-wide b .opi-ts { font-weight: 400; }
+.opi-facts { margin-top: 8px; }
+.opi-facts ul { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: calc(12.5px * var(--fz)); }
+.opi-facts li { min-width: 0; display: grid; gap: 1px; align-content: start; color: var(--ink); overflow-wrap: anywhere; }
+.opi-facts em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.opi-facts .opi-dot { font-style: normal; color: var(--dim); }
+.opi-facts b { display: inline; min-height: 0; font-size: inherit; }
+.opi-facts .opi-crew { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.opi-fh { white-space: nowrap; }
+.opi-fh img { vertical-align: -4px; margin-right: 4px; }
 .opi-tile { min-width: 0; padding: 8px 10px; background: var(--raised); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; }
 .opi-tn { font-size: calc(11.5px * var(--fz)); color: var(--muted); }
-.opi-tile b { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--ink); font-size: calc(17px * var(--fz)); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.opi-tile b { display: flex; align-items: center; gap: 8px; min-height: 26px; color: var(--ink); font-size: calc(17px * var(--fz)); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .opi-tile.opi-dim b { color: var(--muted); font-size: calc(14px * var(--fz)); }
 .opi-ts { font-size: calc(11.5px * var(--fz)); color: var(--muted); overflow-wrap: anywhere; }
 .opi-ts em { font-style: normal; font-weight: 600; color: #7aa7ff; }
@@ -2737,8 +2748,9 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
   .opi-who { flex: 1 1 calc(100% - 80px); }
   .opi-grade { flex-direction: row; align-items: baseline; gap: 10px; margin-left: 68px; }
   .opi-grid { columns: 1; }
-  .opi-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .opi-tile:first-child, .opi-tile.opi-wide { grid-column: 1 / -1; }
+  .opi-tiles > .opi-tile { flex-basis: 130px; }
+  .opi-tiles > .opi-wide { flex-basis: 100%; }
+  .opi-facts ul { gap: 8px 20px; }
   .opi-cols { grid-template-columns: minmax(0, 1fr); }
 }
 /* a menu item with the same page beside it, opened on its own */

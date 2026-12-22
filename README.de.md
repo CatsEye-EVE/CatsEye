@@ -12,6 +12,8 @@
 - Mit der EVE-Online-Anmeldung auf der D-Scan-Seite (catseye-eve.github.io/d/) laufen dort jetzt die Gegneranalyse und die Kampfanalyse eines Locals. Eingefügter Text bleibt nach der Anmeldung erhalten.
 - Die Gegneranalyse geht zweimal am Tag je Charakter. Dasselbe Ziel noch einmal zählt nicht, und die Ergebnisse des Tages lassen sich bis zur Downtime (11:00 EVE-Zeit) wieder öffnen.
 - Behoben: Der Bericht konnte melden, es gebe keine Twinks, obwohl zKillboard nicht alle Aufzeichnungen geliefert hatte. Fehlende werden jetzt genannt, und der Rest lässt sich ohne weitere Analyse nachlesen.
+- Unter Charakteren, die wohl demselben Spieler gehören, zeigt der Bericht jetzt den Hauptcharakter: den zuerst erstellten mit deutlich mehr Kills insgesamt. Lässt sich das nicht sagen, heißt niemand Haupt- oder Twink-Charakter.
+- Die erste Seite der Gegneranalyse verschenkt weniger Platz und fasst jetzt meistgeflogene Schiffe, letzten Verlust, Rollen, aktivste Tage und Kampfsysteme kurz zusammen.
 - Behoben: Eine gespeicherte Gegneranalyse zeigte beim erneuten Öffnen Zahlen statt Schiffsnamen.
 - Die Rolle „Booster“ heißt jetzt wie im Spiel Kommandosalven.
 - Der Hinweis zu weggelocktem CONCORD in der Gank-Prüfung nennt jetzt die Werte aus dem Wiki der EVE University.

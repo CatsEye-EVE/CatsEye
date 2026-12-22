@@ -581,7 +581,7 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   const html = OI.render(r, cx);
   assert.ok(html.includes('opi-s-alts') && html.includes('opi-s-fight'));
   const head = html.slice(0, html.indexOf('</header>'));
-  assert.ok(head.includes('opi.altHead') && head.includes('/character/' + B + '/') && head.includes('/character/' + C2 + '/'), 'the likely alts named at the top');
+  assert.ok(head.includes('opi.sameHead') && !head.includes('opi.altHead') && head.includes('/character/' + B + '/') && head.includes('/character/' + C2 + '/'), 'the likely alts named at the top');
   assert.ok(!head.includes('opi.altMore'), 'two alts fit');
   assert.ok(html.includes('opi.alts(3)') && html.includes('opi.altsProven(3)') && html.includes('opi.est'));
   assert.strictEqual(html.split('opi.alv.high').length - 1, 2, 'each alt with how sure');
@@ -642,6 +642,60 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   assert.ok(!OI.render(old, cx).includes('opi-risk'));
 });
 
+test('who is the main: the older character with clearly more kills; when the two disagree nobody is called an alt', async () => {
+  const Y = 365 * 86400, a = { id: 1, born: 50 * Y, k: 8000 }, b = { id: 2, born: 53 * Y, k: 3000 };
+  assert.strictEqual(O.mainOf([b, a]), 1);
+  assert.strictEqual(O.mainOf([Object.assign({}, a, { born: 54 * Y }), b]), 0, 'more kills, but the younger one');
+  assert.strictEqual(O.mainOf([Object.assign({}, a, { k: 3500 }), b]), 0, 'about as many kills');
+  assert.strictEqual(O.mainOf([a, b, { id: 3, born: 49 * Y, k: 7000 }]), 0, 'has to stand out from every one of them');
+  assert.strictEqual(O.mainOf([a, b, { id: 3, born: 52 * Y, k: 0 }]), 1);
+  // looked up: the younger one. The other is named the main, the pilot the alt
+  const r = O.analyze('character', ME, STATS, KMS, NOW, ships, 0), OLD = 90000009, asked = [];
+  const alt = (id, more) => Object.assign({ id, level: 'high', why: ['died', 'fit'], days: 84, shared: 208, out: null, marks: ['tackle'], comes: { fights: 37, came: 32, p: 0.84, hulls: [[11393, 0.2]] } }, more);
+  r.marks = ['command']; r.names[OLD] = 'Older One'; r.names[7] = 'Third One';
+  const kd = r.totals.kd, zk = (n) => (u) => { asked.push(u); return n == null ? Promise.reject(new Error('refused')) : Promise.resolve({ info: {}, shipsDestroyed: n }); };
+  const own = { [ME]: { born: 53 * Y }, [OLD]: { born: 50 * Y }, 7: { born: 55 * Y } };
+  const t = (k, ...x) => k + (x.length ? '(' + x.join(',') + ')' : ''), cx = { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '', coalOf: () => null };
+  const draw = () => { const h = O.render(r, cx); return { head: h.slice(0, h.indexOf('</header>')), come: h.slice(h.indexOf('opi-come"'), h.indexOf('</ul>', h.indexOf('opi-come"'))), all: h }; };
+  r.mbx = { n: 10, alts: [alt(OLD)] };
+  await O.mainFacts({ zk: zk(kd * 3 + 10) }, r, own);
+  assert.ok(asked.length === 1 && asked[0].endsWith('/api/stats/characterID/' + OLD + '/kills/'), 'one request for each likely alt');
+  assert.strictEqual(r.mbx.main, OLD);
+  let d = draw();
+  assert.ok(d.head.includes('opi.mainHead') && !d.head.includes('opi.altHead') && d.head.includes('opi.nb.alt(opi.nb.command)'), d.head);
+  assert.ok(d.come.includes('opi-n-main') && d.come.includes('>opi.nb.tackle<') && !d.come.includes('opi.nb.alt('), d.come);
+  assert.ok(d.all.includes('opi.why.facts(2019,' + (kd * 3 + 10) + ')') && d.all.includes('opi.mainNote('), 'and what that rests on');
+  // looked up: the main
+  r.mbx = { n: 10, alts: [alt(OLD)] }; await O.mainFacts({ zk: zk(0) }, r, { [ME]: { born: 50 * Y }, [OLD]: { born: 53 * Y } });
+  assert.strictEqual(r.mbx.main, ME); d = draw();
+  assert.ok(d.head.includes('opi-n-main') && d.head.includes('opi.altHead') && !d.head.includes('opi.nb.alt(') && d.come.includes('opi.nb.alt(opi.nb.tackle)'));
+  // it cannot be told: no word of main or alt
+  r.mbx = { n: 10, alts: [alt(OLD)] }; await O.mainFacts({ zk: zk(0) }, r, own);
+  assert.strictEqual(r.mbx.main, 0); d = draw();
+  assert.ok(d.head.includes('opi.sameHead') && !/opi\.(mainHead|altHead)|opi-n-main|opi\.nb\.alt/.test(d.head + d.come), d.head + d.come);
+  // zKillboard refused: only the sign of who keeps to whose days is left
+  r.mbx = { n: 10, alts: [alt(OLD, { out: { days: 14, both: 13, main: true } })] }; await O.mainFacts({ zk: zk(null) }, r, own);
+  assert.strictEqual(r.mbx.main, undefined); assert.ok(draw().head.includes('opi.mainHead'));
+  // both a main and another alt
+  r.mbx = { n: 10, alts: [alt(7), alt(OLD)], main: OLD }; d = draw();
+  assert.ok(d.head.indexOf('Older One') < d.head.indexOf('opi.altHead') && d.head.indexOf('opi.altHead') < d.head.indexOf('Third One'), d.head);
+  assert.ok(d.come.indexOf('Older One') < d.come.indexOf('Third One'), 'the main first');
+  // a possible alt alone asks nothing
+  asked.length = 0; r.mbx = { n: 10, alts: [alt(OLD, { level: 'maybe' })] }; await O.mainFacts({ zk: zk(0) }, r, own); assert.strictEqual(asked.length, 0);
+});
+test('the first slide: small boxes for the forecast, and the later slides in short form under them', () => {
+  const r = O.analyze('character', ME, STATS, KMS, NOW, ships, 0), t = (k, ...x) => k + (x.length ? '(' + x.join(',') + ')' : '');
+  r.duet = { next: null, sortie: { n: 20, hulls: [{ hull: 11393, sorties: 5 }, { hull: 22456, sorties: 10 }] }, roles: { shares: [{ role: 'other', share: 0.5 }, { role: 'tackle', share: 0.3 }, { role: 'dps', share: 0.02 }] }, cap: { capital: false } };
+  r.mbx = { n: 5, alts: [{ id: 5, level: 'high', why: ['died'], days: 9, shared: 9, comes: { fights: 9, came: 8, p: 0.8, hulls: [] } }] };
+  r.crew = { n: 40, w: 33, alts: 1, people: 6 };
+  const h = O.render(r, { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '', coalOf: () => null }), f = h.slice(h.indexOf('opi-facts'), h.indexOf('opi-slide" data-slide="1"'));
+  assert.ok(f.includes('opi.gl.ships') && f.indexOf('types/22456/') < f.indexOf('types/11393/') && f.includes('50%') && f.includes('25%'), 'the ships by sorties');
+  assert.ok(/opi\.gl\.role<\/span><span>opi\.r\.tackle <em>30%<\/em><\/span>/.test(f), 'only roles that say something: ' + f);
+  assert.ok(f.includes('opi.gl.day') && f.includes('opi.crew.a('), 'the days and the characters who come along');
+  assert.ok(!f.includes('opi.s.cap'), 'no capital, no line about it');
+  const css = read('app/map.css');
+  assert.ok(/\.opi-tiles \{ display: flex; flex-wrap: wrap/.test(css), 'boxes fill their row at any width');
+});
 test('risk: the estimate from app/oprisk.js on the skill card, with its reliability and tested error; optional', () => {
   const ctx = { console };
   ctx.globalThis = ctx; ctx.self = ctx;

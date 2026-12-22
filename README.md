@@ -13,6 +13,8 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - Log in with EVE on the D-scan page (catseye-eve.github.io/d/) to run the opponent analysis and the combat analysis of a local there. What you pasted is still there after the login.
 - The opponent analysis works twice a day per character. Looking at the same target again is not counted, and the day’s results can be opened again until downtime (11:00 EVE time).
 - Fixed: the report could say that no alts were found when zKillboard had not handed over all records. It now says when records are missing, and you can read the rest without using another analysis.
+- Among characters that look like one player’s, the report now marks the main: the one made first with clearly more kills in all. When that cannot be told, nobody is called main or alt.
+- The first page of the opponent analysis wastes less space and now sums up the ships flown most, the last ship lost, the roles, the busiest days and the systems fought in.
 - Fixed: a saved opponent analysis showed numbers instead of ship names when it was opened again.
 - The role label “Booster” now uses the in-game name, Command Burst.
 - The note on a pulled CONCORD in the gank check now gives the figures of the EVE University wiki.

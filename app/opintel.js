@@ -425,7 +425,7 @@
       }) : Promise.resolve(null);
       return Promise.all([named(c, r, ids), own]).then(function (g) {
         if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, first, opts); if (c.debug) c.debug(all, opts); }
-        return altPages(c, r, all, opts.full || {});
+        return Promise.all([altPages(c, r, all, opts.full || {}), mainFacts(c, r, opts.owners || {})]).then(function (y) { return y[0]; });
       }).then(function (x) {
         return duet(c, r, kms, got.losses, ships, { all: x.all, st: st, own: opts.owners || {}, full: x.full });
       });
@@ -440,6 +440,34 @@
       lists.forEach(function (l, i) { if (Array.isArray(l) && l.length) { out.full[need[i].id] = since(l); out.all = out.all.concat(l); } });
       return out;
     });
+  }
+  // Which of one player's characters is the main (owner, 2026-12-22: the pilot looked up was taken for the main and their
+  // main for a tackle alt). The older character with clearly more kills in all; when the two disagree nobody is named, and
+  // the page then speaks of characters of the same person, not of alts. MAIN_TEST: 38 players whose
+  // public bio says which character is the main (2026-12-22, each player once). Age alone was right for 34 of them, the
+  // most kills alone for 32
+  var MAIN = { days: 90, kills: 1.5, read: 5 }, MAIN_TEST = { n: 38, named: 27, right: 27 };
+  function mainOf(list) {
+    var top = list.slice().sort(function (a, b) { return b.k - a.k; })[0];
+    return top && list.every(function (x) { return x === top || (x.born - top.born >= MAIN.days * 86400 && top.k >= MAIN.kills * Math.max(1, x.k)); }) ? top.id : 0;
+  }
+  // the pilot's likely alts with their creation dates (read before) and all-time totals, one zKillboard request each
+  function mainFacts(c, r, own) {
+    var alts = r.kind === 'character' && r.mbx ? r.mbx.alts.filter(function (x) { return x.level === 'high'; }) : [];
+    if (!alts.length || alts.length > MAIN.read) return Promise.resolve();
+    return Promise.all(alts.map(function (x) { return Promise.resolve(c.zk(ZK + '/api/stats/characterID/' + x.id + '/kills/')).catch(function () { return null; }); })).then(function (l) {
+      var all = [{ id: r.id, born: (own[r.id] || {}).born || Date.parse(r.born) / 1000 || 0, k: r.totals.kd }].concat(alts.map(function (x, i) {
+        return { id: x.id, born: (own[x.id] || {}).born || 0, k: l[i] && l[i].info ? l[i].shipsDestroyed || 0 : null };
+      }));
+      if (all.every(function (x) { return x.born && x.k != null; })) r.mbx.main = mainOf(all);   // a refused request decides nothing
+      r.mbx.facts = {}; all.forEach(function (x) { r.mbx.facts[x.id] = [x.born, x.k]; });
+    });
+  }
+  // the main among the pilot and the likely alts: its id, 0 when it cannot be told. A report saved before 5.0.3 has only
+  // the sign of who keeps to whose days
+  function mainId(r) {
+    var m = r.mbx || {}, up = (m.alts || []).filter(function (x) { return x.out && x.out.main; })[0];
+    return m.main != null ? m.main : up ? up.id : 0;
   }
   function named(c, r, ids) {
     // each id once: ESI turns a list with a repeated id down as a whole
@@ -937,7 +965,8 @@
     if (r.kind !== 'character') return '';
     var m = (r.marks || []).slice();
     ((S.c.notable && S.c.notable(r.kind, r.id)) || []).forEach(function (x) { var k = x.tag === 'fc' ? 'fc' : /stream|youtub/.test(x.tag) ? 'media' : ''; if (k && m.indexOf(k) < 0) m.unshift(k); });
-    return neon(m, ((r.mbx && r.mbx.alts) || []).some(function (x) { return x.out && x.out.main; }));
+    var main = mainId(r);
+    return neon(main === r.id ? ['main'].concat(m) : m, main && main !== r.id);
   }
   function headHtml(r) {
     var img = r.kind === 'character' ? 'characters/' + r.id + '/portrait?size=64' : (r.kind === 'corporation' ? 'corporations/' : 'alliances/') + r.id + '/logo?size=64';
@@ -968,11 +997,12 @@
     var sure = {};
     if (r.kind === 'character' && r.mbx && r.mbx.alts) { alts = r.mbx.alts.map(function (x) { sure[x.id] = x.level; return x.id; }); }
     if (!alts.length) return '';
-    // this pilot keeps to somebody else's days: that one is the main
-    var up = (r.mbx.alts || []).filter(function (x) { return x.out && x.out.main; }).map(function (x) { return x.id; });
-    if (up.length) alts = up.concat(alts.filter(function (x) { return up.indexOf(x) < 0; }));
-    return '<div class="opi-sub opi-althead"><span class="opi-tag">' + esc(T(up.length ? 'opi.mainHead' : 'opi.altHead')) + '</span> ' +
-      alts.slice(0, ALT_HEAD).map(function (id) { return zkA('character', id, nameOf(r, id)) + (sure[id] === 'maybe' ? ' (' + esc(T('opi.alv.maybe')) + ')' : ''); }).join(', ') +
+    // "alts" only when it is known who the main is; else characters of the same player
+    var main = mainId(r), up = alts.indexOf(main) >= 0, tag = function (k) { return '<span class="opi-tag">' + esc(T(k)) + '</span> '; };
+    var who = function (id) { return zkA('character', id, nameOf(r, id)) + (sure[id] === 'maybe' ? ' (' + esc(T('opi.alv.maybe')) + ')' : ''); };
+    if (up) alts = alts.filter(function (x) { return x !== main; });
+    return '<div class="opi-sub opi-althead">' + (up ? tag('opi.mainHead') + who(main) + (alts.length ? ' ' : '') : '') +
+      (alts.length ? tag(main ? 'opi.altHead' : 'opi.sameHead') + alts.slice(0, ALT_HEAD).map(who).join(', ') : '') +
       (alts.length > ALT_HEAD ? ' ' + esc(T('opi.altMore', fmtN(alts.length - ALT_HEAD))) : '') + '</div>';
   }
   // the header box: the risk level out of 10 for a pilot (owner: it replaces the old skill grade), else the old grade
@@ -1087,6 +1117,28 @@
     return !w ? '' : '<div class="opi-crew"><span>' + ink(T('opi.crew.a', hue('n', fmtN(w.alts)))) + ' <span class="opi-tag opi-guess">' + esc(T('opi.est')) + '</span></span><span class="opi-ts">' +
       ink(T('opi.crew.n', fmtN(w.n), fmtN(w.w)) + ' · ' + T('opi.crew.p', hue('n', fmtN(w.people)))) + '</span></div>';
   }
+  // what the later slides count, one line each, under the forecast (owner, 2026-12-22: the boxes of the first slide were
+  // bigger than their content; put more of the report there in short form). Records, not forecasts, so under their own
+  // name; the values are the ones those slides show
+  function factsHtml(r, ships) {
+    var d = r.duet || {}, l = [], add = function (k, v) { if (v) l.push('<li><span class="opi-tn">' + esc(T(k)) + '</span><span>' + v + '</span></li>'); };
+    var list = function (a) { return a.join('<i class="opi-dot"> · </i>'); }, hull = function (ty, more) { return '<span class="opi-fh">' + icon(ty, 18) + esc(shipName(ships, ty)) + (more ? ' <em>' + more + '</em>' : '') + '</span>'; };
+    var so = d.sortie && d.sortie.hulls.length ? d.sortie : null;
+    add('opi.gl.ships', list(so ? so.hulls.slice().sort(function (p, q) { return q.sorties - p.sorties; }).slice(0, 3).map(function (x) { return hull(x.hull, pct(x.sorties / so.n)); }) :
+      (r.flown || []).slice(0, 3).map(function (x) { return hull(x[0]); })));
+    var lost = (r.events || []).filter(function (e) { return e.loss; })[0];
+    add('opi.gl.lost', lost ? '<a class="zk" href="' + ZK + '/kill/' + (+lost.km) + '/" target="_blank" rel="noopener">' + hull(lost.ship) + '</a> <span class="note">' + esc(ago(lost.t) + ' · ' + isk(lost.isk)) + '</span>' : '');
+    var ro = d.roles && d.roles.shares.length ? d.roles.shares.map(function (x) { return [x.role, x.share]; }) : (function (a) { var n = sum(a.map(function (x) { return x[1]; })); return a.map(function (x) { return [x[0], x[1] / n]; }); })(r.roles || []);
+    add('opi.gl.role', list(ro.filter(function (x) { return x[0] !== 'other' && x[1] >= 0.05; }).slice(0, 3).map(function (x) { return esc(T('opi.r.' + x[0])) + ' <em>' + pct(x[1]) + '</em>'; })));
+    if (d.cap && d.cap.capital) add('opi.s.cap', esc(T('opi.capHead', d.cap.score100, kindName(ships, d.cap.mainKind))));
+    var w = r.week || {};
+    if (w.kills) add(w.split ? 'opi.gl.week' : 'opi.gl.weekAll', w.split ? ink(hue(w.split[0] ? 'g' : 'm', fmtN(w.split[0])) + ' / ' + hue(w.split[1] ? 'r' : 'm', fmtN(w.split[1]))) : esc(fmtN(w.kills)));
+    add('opi.gl.day', r.hours && r.hours.top.length ? esc(r.hours.top.map(weekday).join(', ')) : '');
+    add('opi.gl.sys', list((r.systems || []).slice(0, 2).map(function (x) { return sysHtml(x[0]) + ' <em>' + fmtN(x[1]) + '</em>'; })));
+    var sg = ((r.skill && r.skill.f) || []).filter(function (x) { return x.k === 'sg'; })[0];
+    if (sg) add('opi.f.sg', esc(String(sg.v[0])));
+    return l.length < 2 && !r.crew ? '' : '<div class="opi-tile opi-facts"><span class="opi-tn">' + esc(T('opi.gl.t')) + '</span><ul>' + l.join('') + '</ul>' + crewHtml(r) + '</div>';
+  }
   function insightHtml(r, ships) {
     var I = root.WCInsight, x = r.ins, N = r.duet && r.duet.next, help = [], h = '';
     if (!I) x = null;   // the sortie model stands on its own
@@ -1108,20 +1160,21 @@
     var t = '';
     if (N || at) {
       if (at && !at.top.length) t += tile('opi-dim', T('opi.nextShip'), esc(T('opi.in.unsure')), esc(T('opi.pl.big')));
-      else t += pick('opi.nextShip', at || (N && N.hull), function (y, small) { return (small ? '' : icon(+y.key, 32)) + esc(shipName(ships, +y.key)); }, NEXT_MIN.hull);
+      else t += pick('opi.nextShip', at || (N && N.hull), function (y, small) { return (small ? '' : icon(+y.key, 24)) + esc(shipName(ships, +y.key)); }, NEXT_MIN.hull);
       if (N) t += pick(null, N.block, function (y) { return esc(hours3(+y.key * 3 + sh)); }, NEXT_MIN.block);
       if (here) t += reachTiles(r, tile);   // the place is given: the region is no question
       else t += pick('opi.nextRegion', N.region, function (y) { return esc(y.key.slice(0, 2) === 'wh' ? T('opi.whCls', y.key.slice(2)) : (r.names['r' + y.key] || y.key)); }, NEXT_MIN.region);
     }
-    var nx = x && x.next, M = I && I.MIX;
+    var nx = x && x.next, M = I && I.MIX, wide = '', facts = factsHtml(r, ships);
     if (nx) {
       var i = nx.size.indexOf(Math.max.apply(null, nx.size));
-      t += '<div class="opi-tile opi-wide"><span class="opi-tn">' + esc(T('opi.in.size')) + '</span><b>' + esc(T('opi.sz' + i)) + '</b><span class="opi-ts"><em>' + pct(nx.size[i]) + '</em> · ' + esc(T('opi.in.avg', pct(M.size.base[i]))) + '</span>' +
+      wide = '<div class="opi-tile opi-wide"><span class="opi-tn">' + esc(T('opi.in.size')) + '</span><b>' + esc(T('opi.sz' + i)) + ' <span class="opi-ts"><em>' + pct(nx.size[i]) + '</em> · ' + esc(T('opi.in.avg', pct(M.size.base[i]))) + '</span></b>' +
         '<div class="opi-stack" role="img" aria-label="' + esc(nx.size.map(function (p, k) { return T('opi.sz' + k) + ' ' + pct(p); }).join(', ')) + '">' + nx.size.map(function (p, k) { return '<i class="z' + k + (k === i ? ' on' : '') + '" style="flex-grow:' + Math.max(1, Math.round(p * 100)) + '" title="' + esc(T('opi.sz' + k) + ' ' + pct(p)) + '"></i>'; }).join('') + '</div>' +
-        '<div class="opi-stack-k">' + nx.size.map(function (p, k) { return '<span class="z' + k + '">' + esc(T('opi.sz' + k)) + ' ' + pct(p) + '</span>'; }).join('') + '</div>' + crewHtml(r) + '</div>';
+        '<div class="opi-stack-k">' + nx.size.map(function (p, k) { return '<span class="z' + k + '">' + esc(T('opi.sz' + k)) + ' ' + pct(p) + '</span>'; }).join('') + '</div></div>';
       if (r.crew) help.push(T('opi.crew.note'));
     }
-    if (t) h += '<div class="fac-sub">' + esc(T(here ? 'opi.pl.next' : 'opi.in.next')) + '</div><div class="opi-tiles' + ((t.match(/class="opi-tile /g) || []).length <= 3 ? ' opi-few' : '') + '">' + t + '</div>';
+    if (t || wide) h += '<div class="fac-sub">' + esc(T(here ? 'opi.pl.next' : 'opi.in.next')) + '</div><div class="opi-tiles">' + t + wide + '</div>';
+    h += facts;
     // chances beside the average pilot: the mark on the bar is the average. One scale for a whole list, so that the
     // bars can be compared with each other.
     var oddsList = function (list) {
@@ -1419,6 +1472,8 @@
       var n = T('opi.nb.' + k); return '<span class="opi-neon opi-n-' + k + '">' + esc(alt && !/^(main|fc|media)$/.test(k) ? T('opi.nb.alt', n) : n) + '</span>';
     }).join('') + '</span>' : '';
   }
+  // the marks of one of the pilot's other characters: "Main", "Tackle alt", or only "Tackle" while the main is not known
+  function altNeon(r, x) { var M = mainId(r); return neon(x.id === M ? ['main'].concat(x.marks || []) : x.marks, M && x.id !== M); }
   // What to expect with this pilot: the main or the alts likely to be in the same fight, and their ship
   var COME_MIN = 0.1;
   // ---- the place of the fight (app/opplace.js): a system, or only the kind of space, the wormhole effect and the
@@ -1492,25 +1547,25 @@
     var list = ((r.mbx && r.mbx.alts) || []).filter(function (x) { return x.level === 'high' && x.comes && x.comes.p < COME_MIN; }).sort(function (a, b) { return b.comes.p - a.comes.p; });
     return !list.length ? '' : '<div class="fac-sub">' + esc(T('opi.come.apart')) + '</div><ul class="opi-come-r opi-come-a">' + list.map(function (x) {
       var H = ((x.fly && x.fly.hulls) || []).slice(0, 2);
-      return '<li>' + face(x.id) + '<span>' + zkA('character', x.id, nameOf(r, x.id)) + neon(x.marks, true) + (H.length ? '<span class="note">' + H.map(function (h) { return '<span>' + icon(h[0], 18) + esc(shipName(ships, h[0])) + '</span>'; }).join('') + '</span>' : '') + '</span>' +
+      return '<li>' + face(x.id) + '<span>' + zkA('character', x.id, nameOf(r, x.id)) + altNeon(r, x) + (H.length ? '<span class="note">' + H.map(function (h) { return '<span>' + icon(h[0], 18) + esc(shipName(ships, h[0])) + '</span>'; }).join('') + '</span>' : '') + '</span>' +
         '<div class="opi-come-p"><b>' + pct(x.comes.p) + '</b><span class="note">' + esc(T('opi.come.p')) + '</span><span class="note">' + esc(T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '</span></div></li>';
     }).join('') + '</ul>';
   }
   function comesHtml(r, ships) {
-    var list = ((r.mbx && r.mbx.alts) || []).filter(function (x) { return x.comes && x.comes.p >= COME_MIN; }).sort(function (a, b) {
-      return (b.out && b.out.main ? 1 : 0) - (a.out && a.out.main ? 1 : 0) || b.comes.p - a.comes.p;
+    var M = mainId(r), list = ((r.mbx && r.mbx.alts) || []).filter(function (x) { return x.comes && x.comes.p >= COME_MIN; }).sort(function (a, b) {
+      return (b.id === M ? 1 : 0) - (a.id === M ? 1 : 0) || b.comes.p - a.comes.p;
     }), rest = list.slice(4);
     if (!list.length) return '';
     // the four likeliest with their ship and record, everybody else below in one short line each
     return '<div class="fac-sub">' + esc(T('opi.come.t')) + '</div><ul class="opi-come">' + list.slice(0, 4).map(function (x) {
-      var main = x.out && x.out.main, H = comeHulls(r, x, ships);
-      return '<li>' + face(x.id) + '<div><div class="opi-come-n">' + zkA('character', x.id, nameOf(r, x.id)) + neon(main ? ['main'].concat(x.marks || []) : x.marks, !main) + '</div>' +
+      var H = comeHulls(r, x, ships);
+      return '<li>' + face(x.id) + '<div><div class="opi-come-n">' + zkA('character', x.id, nameOf(r, x.id)) + altNeon(r, x) + '</div>' +
         (H.length ? '<div class="opi-come-s">' + icon(H[0][0], 24) + '<b>' + esc(shipName(ships, H[0][0])) + '</b> <em>' + pct(H[0][1]) + '</em>' + (H.length > 1 ? '<span class="note"> · ' + esc(T('opi.in.alt', H.slice(1).map(function (h) { return shipName(ships, h[0]); }).join(', '))) + '</span>' : '') + '</div>' :
           placeOn() ? '<div class="opi-come-s note">' + esc(T('opi.pl.big')) + '</div>' : '') +
         '</div><div class="opi-come-p"><b>' + pct(x.comes.p) + '</b><span class="note">' + esc(T('opi.come.p')) + '</span><span class="note">' + esc(T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '</span></div></li>';
     }).join('') + '</ul>' + (!rest.length ? '' : '<div class="opi-come-h">' + esc(T('opi.altMore', fmtN(rest.length))) + '</div><ul class="opi-come-r">' + rest.map(function (x) {
-      var main = x.out && x.out.main, H = comeHulls(r, x, ships)[0];
-      return '<li title="' + esc(T('opi.come.p') + ' ' + pct(x.comes.p) + ' · ' + T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '">' + face(x.id) + '<span>' + zkA('character', x.id, nameOf(r, x.id)) + (main ? neon(['main'], false) : '') +
+      var H = comeHulls(r, x, ships)[0];
+      return '<li title="' + esc(T('opi.come.p') + ' ' + pct(x.comes.p) + ' · ' + T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '">' + face(x.id) + '<span>' + zkA('character', x.id, nameOf(r, x.id)) + (x.id === M ? neon(['main'], false) : '') +
         (H ? '<span class="note">' + icon(H[0], 18) + esc(shipName(ships, H[0])) + ' ' + pct(H[1]) + '</span>' : '') + '</span><b>' + pct(x.comes.p) + '</b></li>';
     }).join('') + '</ul>');
   }
@@ -1524,7 +1579,7 @@
   }
   function altList(r, m) {
     var likely = m.alts.filter(function (x) { return x.level === 'high'; }).length, n = m.alts.length, near = ((m.player && m.player.near) || []).filter(function (id) { return !m.alts.some(function (x) { return x.id === id; }); });
-    var note = [T('opi.altsNoteC', fmtN(m.n), fmtN(m.read || 0))], h = '';
+    var note = [T('opi.altsNoteC', fmtN(m.n), fmtN(m.read || 0)), m.facts && T('opi.mainNote', MAIN.kills.toFixed(1), fmtN(MAIN_TEST.n), fmtN(MAIN_TEST.named), fmtN(MAIN_TEST.right))], h = '';
     if (!n) return sec('alts', '<p class="note">' + esc(T(r.miss ? 'opi.altsMiss' : 'opi.altsC0')) + '</p>', !r.miss, note);
     var dash = (HOUR[S.c.lang()] || [])[1] || '–', count = likely === n || !likely ? String(n + 1) : (likely + 1) + dash + (n + 1);
     h = '<p class="opi-peak"><b>' + esc(T('opi.alts', count)) + '</b>' + (m.max > 1 ? ' · ' + kmLink(m.maxKm, T('opi.altsProven', m.max)) : '') + ' <span class="opi-tag">' + esc(T('opi.est')) + '</span></p>' +
@@ -1532,7 +1587,9 @@
         var why = x.why.map(function (k) { return k === 'follow' ? T(x.out && x.out.main ? 'opi.why.main' : 'opi.why.follow', x.out ? x.out.days : 0, x.out ? x.out.both : 0) : T('opi.why.' + k); });
         if (!why.length) why.push(T('opi.why.set'));   // linked through the others: a high group with this pilot in it
         if (x.days) why.push(T('opi.why.n', x.days));
-        return '<li>' + face(x.id) + zkA('character', x.id, nameOf(r, x.id)) + neon(x.out && x.out.main ? ['main'].concat(x.marks || []) : x.marks, !(x.out && x.out.main)) + ' <span class="opi-tag opi-alv-' + x.level + '">' + esc(T('opi.alv.' + x.level)) + '</span>' +
+        var f = m.facts && m.facts[x.id];
+        if (f && f[0] && f[1] != null) why.push(T('opi.why.facts', new Date(f[0] * 1000).getUTCFullYear(), fmtN(f[1])));
+        return '<li>' + face(x.id) + zkA('character', x.id, nameOf(r, x.id)) + altNeon(r, x) + ' <span class="opi-tag opi-alv-' + x.level + '">' + esc(T('opi.alv.' + x.level)) + '</span>' +
           altFly(x.fly) + '<span class="opi-alt-m note">' + why.map(esc).join(' · ') + '</span></li>';
       }).join('') + '</ul>' + (n > ALT_LIST ? '<p class="note">' + esc(T('opi.altMore', fmtN(n - ALT_LIST))) + '</p>' : '');
     if (near.length) note.push(T('opi.altsNearNote'));
@@ -1833,6 +1890,6 @@
   }
 
   root.WCOpIntel = { shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
-    mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, companions: companions, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+    mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

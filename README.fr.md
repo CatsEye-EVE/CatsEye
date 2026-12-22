@@ -12,6 +12,8 @@
 - Connectez-vous avec EVE Online sur la page D-scan (catseye-eve.github.io/d/) pour y lancer l’analyse de l’adversaire et l’analyse de combat du local. Ce que vous avez collé est toujours là après la connexion.
 - L’analyse de l’adversaire s’utilise deux fois par jour et par personnage. Revoir la même cible ne compte pas, et les résultats du jour se rouvrent jusqu’au downtime (11:00, heure EVE).
 - Corrigé : le rapport pouvait annoncer qu’aucun alt n’avait été trouvé alors que zKillboard n’avait pas fourni toutes les archives. Il signale désormais ce qui manque, et le reste se lit sans utiliser d’analyse de plus.
+- Parmi les personnages qui semblent être au même joueur, le rapport indique maintenant le principal : le plus ancien, avec nettement plus de kills au total. Si ce n’est pas clair, personne n’est appelé principal ni alt.
+- La première page de l’analyse d’adversaire perd moins de place et résume maintenant les vaisseaux les plus pilotés, la dernière perte, les rôles, les jours les plus actifs et les systèmes de combat.
 - Corrigé : une analyse de l’adversaire enregistrée affichait des nombres au lieu des noms de vaisseaux à la réouverture.
 - Le rôle « Booster » porte désormais le nom du jeu : salve commandante.
 - La note sur CONCORD attiré ailleurs, dans le calcul de gank, donne maintenant les chiffres du wiki d’EVE University.
