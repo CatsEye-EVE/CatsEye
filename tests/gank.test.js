@@ -384,7 +384,7 @@ test('CONCORD pulled away first: about 5 s later in every band, never fewer ship
   const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nReinforced Bulkheads II', lookup);
   const wiki = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I });
   const pull = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I, early: -5 });
-  assert.deepStrictEqual(pull.bands.map((b) => b.t), [24, 19, 15, 12, 11]);
+  assert.deepStrictEqual(pull.bands.map((b) => b.t), [24, 19, 15, 12, 11]);   // 24, 19 and 11 are the wiki's own figures
   pull.bands.forEach((b, i) => assert.ok(b.best.n <= wiki.bands[i].best.n, b.k));
   assert.ok(pull.bands.some((b, i) => b.best.n < wiki.bands[i].best.n));
   const g = read('app/gank.js');

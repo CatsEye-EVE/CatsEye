@@ -1495,3 +1495,8 @@ Owner: Enso Mighty.
 - `data/place.js` was not rebuilt: its data ends 2026-12-20 and the private research repository is not part of this session. Rebuild it for a later release.
 - No shell file changed, so apps on 5.0.0 and 5.0.1 take the web pack.
 - `catseye-eve.github.io` main goes first (its `/d/` must allow zkillboard.com before the new page files arrive).
+
+### 2026-12-22 — Claude — Gank check: the note on a pulled CONCORD gives the wiki's figures (branch claude/happy-edison-z3l7qq; not on main, for the next version)
+- Owner, after two Reddit comments on pulling: correct the note. It said nobody has an exact figure; the EVE University wiki has one (CONCORD and Suicide ganking pages): 24 s for 19 in 0.5, 19 for 14 in 0.6, 11 for 6 in 1.0. The tool's +5 s was right, no number changed.
+- Added: one CONCORD spawn answers one ganker, so "Pulled" holds when as many spawns wait as there are gank ships. Seven languages (`gr.note`), and the comment at `EARLY` in `app/gank.js`.
+- Rules, for replies: Lead GM Arcade's post of 2021-12-01 (forum topic 334480, post 54) withdrew the ban in its own update; pulling and defensive spawning are "currently permitted". The official list of known exploits could not be opened from here, so a later change is not ruled out.

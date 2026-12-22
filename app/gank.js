@@ -185,8 +185,9 @@
   // players report a few seconds either way in practice
   var SECS = [{ k: '0.5', t: 19 }, { k: '0.6', t: 14 }, { k: '0.7', t: 10 }, { k: '0.8', t: 7 }, { k: '0.9', t: 6 }];
   // the player may count CONCORD as landing this many seconds before the wiki time (saved as gankConcord);
-  // -5 is CONCORD pulled away beforehand (to another grid in the system), so it lands about 5 s later. Nobody has
-  // published an exact number for a pull: +5 s is a rough figure.
+  // -5 is CONCORD pulled away beforehand (to another grid in the system), so it lands about 5 s later: the
+  // same wiki has 24 s for 19 in 0.5, 19 for 14 in 0.6 and 11 for 6 in 1.0. One spawn answers one ganker, so this holds
+  // when as many spawns wait as there are gank ships.
   var EARLY = [0, 1, 2, -5];
   function earlyKey(k) { return k < 0 ? 'pull' : String(k); }
   function concordSecs(t, early) { return Math.max(1, t - (EARLY.indexOf(+early) >= 0 ? +early : 0)); }
