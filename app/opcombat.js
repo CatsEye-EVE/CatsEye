@@ -436,6 +436,55 @@
       .sort(function (a, b) { return b.share - a.share; }), sorties: S.length, ownFit: byOwn };
   }
 
-  return { comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
+  /* ---- ships lost while ratting or mining (research analysis/pve/) ----
+     Ratting: a rat's faction is on the killmail (pirates, Sleepers, Drifters, rogue drones, Triglavians; not CONCORD, the
+     empires' militias or the two insurgency corporations, who shoot people in fights too), or the pilot lost a tractor
+     unit in that system within an hour. Rats also shoot whoever comes for the ratter, so with rats alone the loss does not
+     count when the ship had a scrambler, disruptor or bubble, or the pilot shot somebody else's ship there within the
+     hour (30-40% of the pilots with tackle did, 1-7% of most without). Hulls that scout, haul, tackle, repair or lead do
+     not rat. Mining: a harvester was fitted; the hull alone says little, since 3 of 4 Ventures lost without one carried a
+     cyno. Abyssal losses are left out: nobody can be caught there.
+     p: how often pilots with that many such losses in 120 days had another in the next 60, fitted on 90,666 pilots at
+     2026-10-01. On 89,136 others at 2026-10-20 every step came out within 0.06 and the log loss fell from 0.279 to 0.245
+     (ratting) and from 0.165 to 0.147 (mining). The share of the losses says far less than their number (20% against 38%). */
+  var PVE = { days: 120, ahead: 60, mark: 3, tested: 89136, steps: [0, 1, 2, 3, 4, 5, 7, 10, 15],
+    rat: { base: 0.082, marked: 0.38, p: [0.043, 0.141, 0.195, 0.277, 0.328, 0.411, 0.508, 0.573, 0.702] },
+    mine: { base: 0.037, marked: 0.27, p: [0.018, 0.077, 0.154, 0.188, 0.231, 0.272, 0.383, 0.53, 0.651] } };
+  var RATS = { 500010: 1, 500011: 1, 500012: 1, 500019: 1, 500020: 1, 500021: 1, 500024: 1, 500025: 1, 500026: 1 }, INSURGENTS = { 1000436: 1, 1000437: 1 };
+  var HARVEST = { 54: 1, 464: 1, 483: 1, 737: 1, 4138: 1 }, TRACTOR = { 33475: 1, 33700: 1, 33702: 1, 56701: 1, 81951: 1 }, NOT_LOST = { 29: 1, 31: 1, 237: 1 }, TACKLE_FIT = { 52: 1, 899: 1, 589: 1 };
+  var NO_RATTER = { 830: 1, 28: 1, 380: 1, 1202: 1, 513: 1, 902: 1, 831: 1, 541: 1, 894: 1, 893: 1, 833: 1, 906: 1, 832: 1, 1527: 1, 1534: 1, 941: 1, 883: 1, 4902: 1, 1283: 1 };
+  // harvesters too rare to be in the module table
+  var HARVEST_T = { 5231: 1, 5233: 1, 5235: 1, 5237: 1, 5241: 1, 5243: 1, 12108: 1, 22921: 1, 25542: 1, 28369: 1, 54658: 1, 74256: 1, 90483: 1, 95895: 1 };
+  /* kms: killmails of the pilot, NPC-only ones too; a lost deployable carries its owner in k.gear (app/opintel.js) */
+  function pve(kms, charId, types, now) {
+    var seen = {}, lost = [], mtu = [], shots = [], out = { rat: null, mine: null };
+    (kms || []).forEach(function (k) {
+      var v = (k && k.victim) || {}, t = k && Date.parse(k.killmail_time) / 1000;
+      if (!t || seen[k.killmail_id] || t > now || t < now - PVE.days * 86400 - 3600) return;
+      seen[k.killmail_id] = 1;
+      if (k.gear === charId) { if (TRACTOR[v.ship_type_id]) mtu.push([t, k.solar_system_id]); return; }
+      if (v.character_id === charId && v.ship_type_id && !NOT_LOST[types.group(v.ship_type_id)] && !(k.solar_system_id >= 32e6) && t >= now - PVE.days * 86400) lost.push([t, k]);
+      else if (v.ship_type_id && types.group(v.ship_type_id) !== 29 && v.character_id && (k.attackers || []).some(function (a) { return a.character_id === charId; })) shots.push([t, k.solar_system_id]);
+    });
+    var near = function (list, t, k) { return list.some(function (m) { return m[1] === k.solar_system_id && Math.abs(m[0] - t) <= 3600; }); };
+    lost.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) {
+      var k = x[1], fit = (k.victim.items || []).filter(function (it) { return it.flag >= 11 && it.flag <= 34; }), has = function (g, t) { return fit.some(function (it) { return g[types.group(it.item_type_id)] || (t && t[it.item_type_id]); }); };
+      var rats = (k.attackers || []).some(function (a) { return !a.character_id && RATS[a.faction_id] && !INSURGENTS[a.corporation_id]; });
+      var kind = has(HARVEST, HARVEST_T) ? 'mine' : NO_RATTER[types.group(k.victim.ship_type_id)] ? '' : near(mtu, x[0], k) || (rats && !has(TACKLE_FIT) && !near(shots, x[0], k)) ? 'rat' : '';
+      if (!kind) return;
+      var o = out[kind] = out[kind] || { n: 0, hulls: {} };
+      o.n++; o.hulls[k.victim.ship_type_id] = (o.hulls[k.victim.ship_type_id] || 0) + 1; o.last = x[0]; o.sys = k.solar_system_id;
+    });
+    ['rat', 'mine'].forEach(function (kind) {
+      var o = out[kind], i = 0;
+      if (!o) return;
+      while (i + 1 < PVE.steps.length && o.n >= PVE.steps[i + 1]) i++;
+      o.p = PVE[kind].p[i];
+      o.hulls = Object.keys(o.hulls).map(function (t) { return [+t, o.hulls[t]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    });
+    return out;
+  }
+
+  return { PVE: PVE, pve: pve, comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
     M: M, TH: TH };
 });

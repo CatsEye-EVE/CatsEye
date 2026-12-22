@@ -333,7 +333,7 @@
     if (Array.isArray(list) && rows && Object.keys(rows).length) list.forEach(function (k) {
       var v = k && k.victim;
       if (!v || !v.character_id || !v.ship_type_id || rows[v.ship_type_id] || (v.items || []).some(fitted)) return;
-      k.gear = 1; v.character_id = v.corporation_id = v.alliance_id = 0;
+      k.gear = v.character_id; v.character_id = v.corporation_id = v.alliance_id = 0;
     });
     return list;
   }
@@ -610,8 +610,9 @@
   // Roles shown as neon marks, the surest first. fc: the Monitor, a hull only fleet commanders fly (all-time record of the
   // pilot, the killmails read for an alt). media: a channel in their own bio. capital: used lately (capitalProfile).
   // cyno: fitted on 2+ losses and 30% of them. One role by lost fits and hulls when it is a third of the sorties.
+  // rat, mine: 3+ ships lost while ratting or mining in the last 120 days (pve in app/opcombat.js).
   var MONITOR = 45534, FLAG = 1972;
-  function marksOf(CB, id, kms, losses, roles, types, more) {
+  function marksOf(CB, id, kms, losses, roles, types, more, pv) {
     var out = [], M = root.WCMbx, every = kms.concat(losses.filter(function (k) { return k && k.victim && k.victim.character_id === id; })), own = more.own[id] || {}, lost = 0, flew = 0;
     if (id === more.id && more.st) {
       lost = ((more.st.groups || {})[FLAG] || {}).shipsLost || 0;
@@ -630,7 +631,7 @@
     if (sh.cyno >= 1 / 3 || f.roles.some(function (x) { return x.role === 'cyno' && x.n >= 2 && x.n >= 0.3 * f.losses; })) out.push('cyno');
     var main = Object.keys(sh).filter(function (k) { return ['dps', 'other', 'capital', 'cyno'].indexOf(k) < 0 && sh[k] >= 1 / 3; }).sort(function (a, b) { return sh[b] - sh[a]; })[0];
     if (main) out.push(main); else if (!out.length && sh.dps >= 0.5) out.push('dps');
-    return out;
+    return out.concat(['rat', 'mine'].filter(function (k) { return pv && pv[k] && pv[k].n >= CB.PVE.mark; }));
   }
   function duet(c, r, kms, losses, ships, more) {
     var CB = root.WCCombat;
@@ -653,12 +654,13 @@
         d.cap = CB.capitalProfile(mine, r.id, types, Date.now() / 1000);
         var alts = (r.mbx && r.mbx.alts) || [];
         more = more || { own: {}, full: {} }; more.id = r.id;
-        r.marks = marksOf(CB, r.id, year, [], d.roles, types, more);
+        d.pve = CB.pve(mine, r.id, types, now);
+        r.marks = marksOf(CB, r.id, year, [], d.roles, types, more, d.pve);
         if (alts.length && more.all) {
           var once = {}, every = more.all.filter(function (k) { return k && k.killmail_id && !(k.zkb && k.zkb.npc) && !once[k.killmail_id] && (once[k.killmail_id] = 1); });
           alts.slice(0, ALT_LIST).forEach(function (x) {
             x.fly = altFlies(CB, P, x.id, every, losses || [], Array.isArray(kms) ? kms : [], r.id, types);
-            x.marks = marksOf(CB, x.id, every, losses || [], x.fly && x.fly.roles, types, more);
+            x.marks = marksOf(CB, x.id, every, losses || [], x.fly && x.fly.roles, types, more, CB.pve(more.all.concat(losses || []), x.id, types, now));
             if (x.fly) delete x.fly.roles;
             // only over the time both own pages cover
             if (more.full[r.id] != null && more.full[x.id] != null) x.recs = CB.records(every, x.id, types), x.comes = CB.comesAlong(every, r.id, x.id, types, now, Math.max(more.full[r.id], more.full[x.id]), P && P.next && P.next.models.hull);
@@ -671,7 +673,7 @@
         mine.forEach(function (k) { f.fits.forEach(function (x) { if (x.latest && x.latest.id === k.killmail_id) x.latest.at = Date.parse(k.killmail_time); }); });
         d.fits = f;
       }
-      var ids = ((d.cap && d.cap.holes) || []).map(function (x) { return x[0]; }).filter(function (id) { return !(c.sysLink && c.sysLink(id)); });
+      var ids = ((d.cap && d.cap.holes) || []).map(function (x) { return x[0]; }).concat(['rat', 'mine'].map(function (k) { return d.pve && d.pve[k] && d.pve[k].sys; }).filter(Boolean)).filter(function (id) { return !(c.sysLink && c.sysLink(id)); });
       if (P && d.g) {
         var drop = (P.drops || []).filter(function (x) { return x.g === d.g; })[0];
         // top: [system, share] when most of the uses were in one system (then a base says nothing); else the estimated
@@ -960,6 +962,15 @@
       var rt = sum(r.roles.map(function (x) { return x[1]; }));
       h += '<div class="fac-sub">' + esc(T('opi.roles', fmtN(F.kf || 0))) + '</div><div class="opi-tags">' + r.roles.map(function (x) { return '<span class="opi-tag">' + esc(T('opi.r.' + x[0])) + ' <b>' + pct(x[1] / rt) + '</b></span>'; }).join('') + '</div>';
     }
+    var pv = r.duet && r.duet.pve, PV = root.WCCombat && root.WCCombat.PVE;
+    if (pv && PV && (pv.rat || pv.mine)) {
+      ['rat', 'mine'].forEach(function (k) {
+        var y = pv[k]; if (!y) return;
+        h += '<div class="fac-sub">' + esc(T('opi.pv.' + k + 'L', fmtN(y.n), PV.days)) + '</div><div class="opi-tags">' +
+          y.hulls.slice(0, 5).map(function (x) { return '<span class="opi-tag">' + esc(shipName(ships, x[0])) + ' <b>' + fmtN(x[1]) + '</b></span>'; }).join('') + '</div><p class="note">' + esc(T('opi.pv.last', dayS(new Date(y.last * 1000).toISOString()))) + ' · ' + sysHtml(y.sys) + '</p>';
+      });
+      help.push(T('opi.pv.note', PV.days, PV.mark, fmtN(PV.tested), PV.ahead, pct(PV.rat.marked), pct(PV.rat.base), pct(PV.mine.marked), pct(PV.mine.base)));
+    }
     if (r.fc) h += '<p class="opi-hint">' + esc(T('opi.fc')) + '</p>';
     return sec('style', h || none(), !h, help);
   }
@@ -1028,6 +1039,9 @@
     var o = [];
     if (x) o.push([T('opi.in.h24'), x.h24, I.WHEN.h24.base], [T('opi.in.h3'), x.h3, I.WHEN.h3.base]);
     if (nx) o.push([T('opi.in.grow'), nx.grow && nx.grow[1], M.grow.base[1]], [T('opi.in.cap'), nx.cap[1], M.cap.base[1]], [T('opi.in.blops'), nx.blops[1], M.blops.base[1]]);
+    // another ship lost while ratting or mining, shown from the second such loss: that is twice the average or more
+    var pv = (r.duet && r.duet.pve) || {}, PV = root.WCCombat && root.WCCombat.PVE;
+    if (PV) ['rat', 'mine'].forEach(function (k) { if (pv[k] && pv[k].n >= 2) o.push([T('opi.pv.' + k, PV.ahead), pv[k].p, PV[k].base]); });
     o = oddsList(o);
     var tr = x && x.traits, c2 = '';
     if (o) c2 += '<div><div class="fac-sub">' + esc(T('opi.in.odds')) + '</div>' + o + '</div>';

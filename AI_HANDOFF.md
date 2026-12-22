@@ -1135,3 +1135,12 @@ Owner: Enso Mighty.
 - The risk weights stay. On 12,229 pilots' small fights after 2026-11-20 the log loss goes from 0.4834 to 0.4808, and from 0.4994 to 0.4676 for the 1,103 pilots with many such losses (said 75%, happened 77%; before 69%). Refitting gave the same (0.4809). Script: private research repository, `analysis/blob/risk-ships.js`.
 - zKillboard's own all-time numbers still include them.
 - Tests 630/630, one new. Checked in Chromium with live data.
+
+### 2026-12-22 — Claude — Ratter and miner marks on a pilot (branch claude/amazing-carson-lyuoks)
+- Owner's request: call it 랫질러 (Ratter), and add a mark for mining. Both stand beside the other role marks, on the pilot and on their likely alts, from 3 such ships lost in the last 120 days.
+- `app/opcombat.js pve()`, data `r.duet.pve`. Ratting: a rat's faction on the killmail, or the pilot's own tractor unit lost there within the hour. Mining: a harvester fitted. The hull alone does not say it: 76% of the Ventures lost without a harvester carried an industrial cyno. Abyssal losses do not count.
+- Whoever hunts ratters has the rats on the killmail too, so a loss with a scrambler, disruptor or bubble fitted, or in a system where the pilot shot somebody else that hour, does not count as ratting; nor do scouting, hauling, tackle and logistics hulls.
+- "한눈에 보는 분석" gives the chance of another such loss within 60 days beside the average, from the second one on. "전투 방식" lists the ships, with the last date and system. The rule and the test are behind its "?".
+- Chances fitted on 90,666 pilots and checked on 89,136 others at a later date: with the mark 38% lost another ship ratting (average 8%) and 27% mining (average 4%). The number of such losses says it, their share of all losses hardly does. Script: private research repository, `analysis/pve/`.
+- `disown()` now keeps the owner of a lost deployable in `k.gear`.
+- Tests 631/631, one new. Checked in Chromium with live data. Not released.
