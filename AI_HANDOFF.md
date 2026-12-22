@@ -1472,7 +1472,7 @@ Owner: Enso Mighty.
 
 ### 2026-12-22 — Claude — Twelve companions are read for the alts, not seven (branch claude/happy-edison-z3l7qq; not on main, not released)
 - Owner: a pilot's alt was missing from the report. It was out on 30 days in the time both pages cover, the pilot on every one of them, 85% of its kills next to the pilot's: a plain `followOf` case. Its page was never read. It stood tenth in `onDays()`, only seven pages were read, and it shows no owner sign that would have moved it up (made five years later, joined the corporation 11 minutes after the pilot, not 2; other name).
-- `MBX_PAGES` 7 -> 12. On 81 days of public killmails 251 of 2,500 busy pilots (10%) had a companion who is only out with them below the seventh place. ESI owner signs (birth, corporation joins) for 150 such pairs each: 63% at places 1 to 7, 65% at 8 to 12, 40% at 13 to 24, 3% for companions who fail the check. So 12, not more.
+- `MBX_PAGES` 7 -> 12. On 81 days of public killmails 251 of 2,500 busy pilots (10%) had a companion who is only out with them below the seventh place; those with an owner sign were moved up and read already, so the pilots helped are fewer. ESI owner signs (birth, corporation joins) for 150 such pairs each: 63% at places 1 to 7, 65% at 8 to 12, 40% at 13 to 24, 3% for companions who fail the check. So 12, not more.
 - The missing alt is now named as "possible": one reason alone is never "likely". Reading up to 24 companions added nobody else for this pilot.
 - The full report takes about 38 s instead of 29 to 31; the first slides still come after five.
 - Joining a corporation within 30 minutes was looked at as a further sign and left out: it adds 0 to 6% of such pairs.
