@@ -290,7 +290,8 @@
   function gate(c, now, k) {
     var who = c.sso && c.sso.current && c.sso.current();
     if (!who) return { ok: false, why: 'login' };
-    if (c.sso.member && c.sso.member()) return { ok: true, who: who, left: LIMIT, free: true };
+    var m = c.sso.member && c.sso.member();
+    if (m) return { ok: true, who: who, left: LIMIT, free: m };
     var l = usedBy(c, who, now), left = Math.max(0, LIMIT - l.length), again = !!k && l.indexOf(k) >= 0;
     return left || again ? { ok: true, who: who, left: left, again: again } : { ok: false, why: 'used', who: who, left: 0 };
   }
@@ -1824,11 +1825,10 @@
     if (!el || !c) return;
     var now = Date.now(), g = gate(c, now), who = g.who || (c.sso && c.sso.current && c.sso.current());
     var focus = document.activeElement && document.activeElement.id === 'opiQ';
-    var h = '<div class="opi-form"><textarea id="opiQ" rows="' + boxRows(S.q) + '" autocomplete="off" spellcheck="false" maxlength="200000" placeholder="' + esc(T('opi.ph')) + '" aria-label="' + esc(T('opi.ph')) + '">' + esc(S.q) + '</textarea>' +
+    var h = (S.from === 'local' ? '<button type="button" class="mbtn opi-back" id="opiBack">← ' + esc(T('opi.closeLocal')) + '</button>' : '') + '<div class="opi-form"><textarea id="opiQ" rows="' + boxRows(S.q) + '" autocomplete="off" spellcheck="false" maxlength="200000" placeholder="' + esc(T('opi.ph')) + '" aria-label="' + esc(T('opi.ph')) + '">' + esc(S.q) + '</textarea>' +
       '<button type="button" id="opiGo"' + (S.busy ? ' disabled' : '') + '>' + esc(goText()) + '</button>' +
       (who || !(c.sso && c.sso.available && c.sso.available()) ? '' : '<button type="button" class="mbtn" id="opiLogin">' + esc(T('opi.loginBtn')) + '</button>') + '</div>';
-    var lists = who && root.WCOpLocal ? root.WCOpLocal.gate(c, '', now).left : LIMIT;
-    var line = !who ? T('opi.login', LIMIT) : g.free ? T('opi.free', who.name) : T('opi.left', who.name, g.left, lists) + (g.left && lists ? '' : ' · ' + T('opi.resetIn', hoursLeft(untilReset(now))));
+    var line = !who ? T('opi.login', LIMIT) : g.free ? freeLine(who, g.free) : T('opi.left', who.name, g.left) + (g.left ? '' : ' · ' + T('opi.resetIn', hoursLeft(untilReset(now))));
     var need = S.err && S.err === line;   // "log in first" is the line itself, only marked
     h += '<div class="opi-limit"><span class="note' + (need ? ' opi-err" role="status' : '') + '">' + esc(line) + '</span>' + (g.free ? '' : tip(T('opi.q.limit'), [T('opi.limitNote', LIMIT, resetAt())])) + '</div>';
     var before = saved(c, who, now).map(function (x) { return x.r; }).filter(function (r) { return !S.rep || targetKey(r) !== targetKey(S.rep); });
@@ -1838,11 +1838,13 @@
     if (S.pick) h += '<div class="opi-pick"><p class="note">' + esc(T(S.pick.length ? 'opi.pick' : 'opi.none', S.q)) + '</p>' + S.pick.map(function (x, i) {
       return '<button type="button" class="mbtn" data-opi-pick="' + i + '">' + esc(T('opi.kind.' + x.kind)) + ' · ' + esc(x.name) + '</button>';
     }).join(' ') + '</div>';
-    if (S.rep) h += '<div class="opi-bar-top"><button type="button" class="link" id="opiClose">' + esc(T(S.view && S.view.state() ? 'opi.closeLocal' : 'opi.close')) + '</button></div>' + reportHtml(S.rep);
+    if (S.rep) h += '<div class="opi-bar-top"><button type="button" class="link" id="opiClose">' + esc(T('opi.close')) + '</button></div>' + reportHtml(S.rep);
     el.innerHTML = h;
     if (focus) { var q = el.querySelector('#opiQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
     needFits();
   }
+  // no daily count: the owner's alliance, or opened by the owner until a day or for good (WCSSO.member)
+  function freeLine(who, m) { return m.until ? T('opi.freeTill', who.name, m.until) : T(m.home ? 'opi.free' : 'opi.freeOpen', who.name); }
   function resetAt() { var o = S.c.tzOff ? S.c.tzOff() : 0; return hour(11 + o / 60) + ' (' + tzLabel(o) + ')'; }   // downtime, 11:00 EVE time
   function hoursLeft(ms) { var m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? T('opi.hm', h, m % 60) : T('opi.m', m); }
 
@@ -1886,32 +1888,14 @@
       return null;
     }).then(function (r) { S.busy = false; draw(); return r; });
   }
-  // ---------- the box takes one name or a whole local list, as copied from the game ----------
+  // ---------- the box takes one name; a pasted local list or d-scan goes to the page that reads those ----------
   function asked(text) { return S.c.asked && /\S\s*\n\s*\S/.test(text) ? S.c.asked(text) : { kind: 'one', names: [] }; }
   function boxRows(text) { return Math.min(10, Math.max(1, String(text || '').replace(/\s+$/, '').split('\n').length)); }
-  function goText() { var a = asked(S.q); return a.kind === 'list' ? T('opl.run', fmtN(a.names.length)) : a.kind === 'scan' ? T('intel.scan') : T('opi.run'); }
-  // a local list: who they are (app/localintel.js), then who is dangerous and who flies together (app/oplocal.js), in the
-  // box under this one. r: a list the d-scan page has looked up already
-  function local(r, names) {
-    var c = S.c, fail = function (e) { S.busy = false; S.err = T('intel.err', String((e && e.message) || e)); draw(); return null; };
-    if (r) S.q = r.people.map(function (p) { return p.name; }).join('\n');
-    S.err = ''; S.pick = null; S.rep = null;
-    if (gate(c, Date.now()).why === 'login') { S.err = T('opi.login', LIMIT); draw(); return Promise.resolve(null); }
-    S.list = S.q; S.busy = true; draw();
-    return Promise.all([r || root.WCLocalIntel ? null : c.loadScript('app/localintel.js'), root.WCOpLocal ? null : c.loadScript('app/oplocal.js')]).then(function () {
-      return r || root.WCLocalIntel.lookup(root.WCNet, names);
-    }).then(function (x) {
-      S.busy = false;
-      if (!x.people.length) { S.err = T('opi.noPilots'); draw(); return null; }
-      if (!S.view) { S.view = root.WCOpLocal.view(c); S.view.mount(S.box); }
-      draw(); S.view.set(x);
-      return S.view.run().then(function () { draw(); });   // the count above has changed
-    }).catch(fail);
-  }
+  function goText() { var a = asked(S.q); return a.kind === 'list' ? T('intel.query') : a.kind === 'scan' ? T('intel.scan') : T('opi.run'); }
   function submit() {
     var a = asked(S.el.querySelector('#opiQ').value);
-    if (a.kind === 'scan') { S.c.scan(S.el.querySelector('#opiQ').value); S.q = ''; draw(); return Promise.resolve(null); }
-    if (a.kind === 'list' && S.box) return local(null, a.names);
+    S.from = '';
+    if (a.kind !== 'one' && S.c.toIntel) { S.c.toIntel(S.el.querySelector('#opiQ').value, a.kind); S.q = ''; S.err = ''; draw(); return Promise.resolve(null); }
     var c = S.c, q = clean(S.el.querySelector('#opiQ').value), g = gate(c, Date.now());
     S.q = q; S.err = ''; S.pick = null;
     if (q.length < 2) { draw(); return Promise.resolve(null); }
@@ -1948,19 +1932,19 @@
   function putBack() {
     try { var x = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); if (x && Date.now() - x.at < BACK_MS) S.q = String(x.q || ''); } catch (e) { /* nothing kept */ }
   }
-  /* box: where the analysis of a whole local goes; without it the box takes single names only */
-  function mount(el, c, box) {
+  function mount(el, c) {
     if (c.sso && c.sso.login) {
       var sso = c.sso, own = Object.create(sso);
       own.login = function () { remember(); return sso.login.apply(sso, arguments); };
       c = Object.assign({}, c, { sso: own });
     }
-    S.el = el; S.c = c; S.box = box || null; el.hidden = false; putBack();
+    S.el = el; S.c = c; el.hidden = false; putBack();
     var last = saved(c, c.sso && c.sso.current && c.sso.current(), Date.now()).pop();   // today's newest report, shown again for free
     el.addEventListener('click', function (e) {
       if (e.target.closest('#opiGo')) submit();
       else if (e.target.closest('#opiLogin') && c.sso && c.sso.login) c.sso.login().catch(function () { /* the login page shows its own error */ });
-      else if (e.target.closest('#opiClose')) { S.rep = null; if (S.view && S.view.state()) S.q = S.list; draw(); }
+      else if (e.target.closest('#opiClose')) { S.rep = null; draw(); }
+      else if (e.target.closest('#opiBack')) { S.from = ''; draw(); c.back(); }
       else if (e.target.closest('[data-opi-at]')) slideTo(+e.target.closest('[data-opi-at]').dataset.opiAt);
       else if (e.target.closest('[data-opi-to]')) slideTo(S.slide + +e.target.closest('[data-opi-to]').dataset.opiTo);
       else if (e.target.closest('[data-opi-web]')) saveWeb();
@@ -1993,16 +1977,16 @@
     draw();
     if (last && !S.q) reopen(targetKey(last.r));
   }
-  // from a local intel group or pilot: fills the box and runs at once
+  // from a local intel group or pilot: fills the box and runs at once. target.from 'local': a button leads back to that list
   function open(target) {
     if (!S.el) return Promise.resolve(null);
     if (S.c.show) S.c.show();
-    S.q = target.name || '';
+    S.q = target.name || ''; S.from = S.c.back ? target.from || '' : '';
     if (S.el.scrollIntoView) S.el.scrollIntoView({ block: 'start', behavior: 'smooth' });
     return run(target);
   }
 
   root.WCOpIntel = { shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
-    mount: mount, open: open, local: local, setLang: function () { draw(); if (S.view) S.view.render(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
-    candidates: candidates, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
+    mount: mount, open: open, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+    candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

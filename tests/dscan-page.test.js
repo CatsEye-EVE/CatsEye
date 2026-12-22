@@ -69,7 +69,7 @@ test('the page picks the language as the full app does and writes times the same
   assert.strictEqual(page('ko-KR').when(ms), '12/20 18:05', 'Korean in KST');
   assert.strictEqual(page('de-DE').when(ms), '12/20 09:05', 'others in EVE time');
   assert.strictEqual(page('ko-KR').t('linkCopy'), '링크 복사');
-  assert.strictEqual(page('ko-KR').t('dp.name'), '디스캔·로컬', 'the page\'s own name for its tab and bookmarks');
+  assert.strictEqual(page('ko-KR').t('dp.name'), '디스캔·로컬 인텔', 'the page\'s own name for its tab and bookmarks');
 });
 
 test('ship names follow the page language unless the full app\'s name language is set (owner, after 4.7.2)', () => {

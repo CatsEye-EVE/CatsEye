@@ -1,5 +1,5 @@
-/* Owner window: notices and banners in the notice repository (banners.json and assets/banners/), written
-   through the GitHub API, plus the anonymous usage lines of the online counter. Opened with #admin.
+/* Owner window: notices, banners and who uses the analyses without the daily count ("unlimited": read by app/sso.js) in
+   the notice repository (banners.json and assets/banners/), written through the GitHub API, plus the anonymous usage lines of the online counter. Opened with #admin.
    Entry is a password: a fine-grained token limited to that repository, sealed with AES-256-GCM under a PBKDF2-SHA256
    key from the password, kept on this device only (wcmap:adminBox). Older versions published the sealed token in the
    public repository as admin.json, where anyone could try passwords offline; setting up deletes that file.
@@ -14,7 +14,7 @@
   var IMG_MAX = 1024 * 1024, TEXT_MAX = 2000, TITLE_MAX = 120, PW_MIN = 12, ITER = 600000, SESSION = 'wcmap:adminToken';
   var S = {
     ko: {
-      title: '관리자', close: '닫기', tNotice: '공지', tBanner: '배너', tStats: '접속 통계', tSet: '설정',
+      title: '관리자', close: '닫기', tNotice: '공지', tBanner: '배너', tFree: '무제한 이용', tStats: '접속 통계', tSet: '설정',
       loading: '불러오는 중입니다.', loadFail: '불러오지 못했습니다: {0}', saving: '저장하는 중입니다.',
       saved: '저장했습니다. 새로 여는 화면에는 5분, 이미 열려 있는 화면에는 15분 안에 뜹니다.',
       saveFail: '저장하지 못했습니다: {0}', conflict: '그사이 다른 곳에서 파일이 바뀌었습니다. 새로 불러왔으니 다시 저장해 주세요.',
@@ -53,13 +53,18 @@
       eDate: '날짜가 맞지 않습니다.', eName: '이름을 넣어 주세요.', eImg: '그림을 골라 주세요.', eImgType: 'PNG·JPG·WebP·GIF 그림만 됩니다.',
       eImgBig: '그림이 1MB를 넘습니다.', wRatio: '그림이 {0}×{1}입니다. 1200×200(6:1)이 아니면 잘리거나 늘어나 보입니다.',
       stHidden: '숨김', stOver: '기간 끝남', stSoon: '시작 전', stOn: '보이는 중', stAll: '모든 언어', stEver: '기간 없음',
+      newFree: '새로 열어 주기', freeWhat: '파일럿·콥·얼라 분석과 로컬 위협 분석의 하루 횟수 제한을 정한 기간 동안 풀어 줍니다. 콥이나 얼라이언스를 고르면 그 소속 캐릭터 모두에게 적용됩니다.',
+      freePublic: '이 목록은 공개 저장소에 저장됩니다. 누구에게 언제까지 열어 줬는지 누구나 볼 수 있습니다.',
+      fWho: '캐릭터·콥·얼라이언스 이름 또는 티커', find: '찾기', finding: '찾는 중입니다.', findNone: '"{0}"에 맞는 캐릭터, 콥, 얼라이언스가 없습니다.', findPick: '열어 줄 대상을 고르세요',
+      kCharacter: '캐릭터', kCorporation: '콥', kAlliance: '얼라이언스', eWho: '이름을 찾은 뒤 대상을 골라 주세요.', eTwice: '{0}은(는) 이미 목록에 있습니다. 그 줄의 기간을 고쳐 주세요.',
+      quick: '기간 바로 정하기', month: '{0}개월', ever: '기한 없음', extend: '1개월 연장', frOn: '이용 중', frEver: '기한 없음', frLeft: '{0}일 남음',
       sHead: '중복을 뺀 접속 세션 {0}개', sCounter: '접속자 수 표시: {0}', sWait: '중계 서버에 붙는 중입니다.',
       sUp: '연결됨', sDown: '재연결 중',
       sNote: '3.4.0 이상에서 집계에 참여한 세션의 최근 200초간 보고입니다. 3분마다 무작위 번호, 언어, 버전, 웹/앱 구분을 받습니다. 서버를 옮긴 세션은 양쪽에 보여도 합계에는 한 번만 들어갑니다.',
       sApp: '웹 / 앱', sLang: '화면 언어', sVer: '버전', web: '웹', app: '앱'
     },
     en: {
-      title: 'Admin', close: 'Close', tNotice: 'Notices', tBanner: 'Banners', tStats: 'Usage', tSet: 'Settings',
+      title: 'Admin', close: 'Close', tNotice: 'Notices', tBanner: 'Banners', tFree: 'Unlimited use', tStats: 'Usage', tSet: 'Settings',
       loading: 'Loading.', loadFail: 'Could not load: {0}', saving: 'Saving.',
       saved: 'Saved. New pages show it within 5 minutes, pages already open within 15 minutes.',
       saveFail: 'Could not save: {0}', conflict: 'The file changed elsewhere in the meantime. It was loaded again; save once more.',
@@ -98,6 +103,11 @@
       eDate: 'The dates do not fit.', eName: 'Enter a name.', eImg: 'Pick a picture.', eImgType: 'Only PNG, JPG, WebP or GIF pictures.',
       eImgBig: 'The picture is over 1 MB.', wRatio: 'The picture is {0}×{1}. Anything but 1200×200 (6:1) is cropped or stretched.',
       stHidden: 'Hidden', stOver: 'Ended', stSoon: 'Not started', stOn: 'Showing', stAll: 'All languages', stEver: 'No dates',
+      newFree: 'Open to someone', freeWhat: 'Lifts the daily limit of the pilot & corp analysis and the local threat check for a period. A corporation or an alliance covers every character in it.',
+      freePublic: 'This list is saved in a public repository: anyone can see who has it and until when.',
+      fWho: 'Name or ticker of a character, corporation or alliance', find: 'Find', finding: 'Searching.', findNone: 'No character, corporation or alliance matches "{0}".', findPick: 'Pick who gets it',
+      kCharacter: 'Character', kCorporation: 'Corporation', kAlliance: 'Alliance', eWho: 'Find a name and pick one first.', eTwice: '{0} is on the list already. Change the dates of that row.',
+      quick: 'Set the period', month: '{0} mo.', ever: 'No end', extend: 'Add 1 month', frOn: 'Active', frEver: 'No end', frLeft: '{0} days left',
       sHead: '{0} distinct sessions', sCounter: 'Online counter: {0}', sWait: 'Connecting to the relay.',
       sUp: 'Connected', sDown: 'Reconnecting',
       sNote: 'Reports from participating sessions on 3.4.0 or later in the last 200 seconds. Random ID, language, version and web or app arrive every 3 minutes. Sessions switching relays count only once in the total.',
@@ -204,6 +214,31 @@
     if (x.until && x.until < day) return 'stOver';
     if (x.from && x.from > day) return 'stSoon';
     return 'stOn';
+  }
+  // ---- unlimited use of the analyses: {kind, id, name, from, until}, both days included, EVE time ----
+  var KINDS = { character: 'kCharacter', corporation: 'kCorporation', alliance: 'kAlliance' };
+  function addDays(day, n) { return eveDay(Date.parse(day + 'T00:00:00Z') + n * 864e5); }
+  // the last day of n months that begin on this day: 23 December and one month -> 22 January; 31 January -> 28 February
+  function monthsEnd(day, n) {
+    var y = +day.slice(0, 4), m = +day.slice(5, 7) - 1 + n, d = +day.slice(8, 10), last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return d > last ? eveDay(Date.UTC(y, m, last)) : addDays(eveDay(Date.UTC(y, m, d)), -1);
+  }
+  // one month more: after the last day, or from today when it is over
+  function extended(x, now) {
+    var day = eveDay(now || Date.now()), o = Object.assign({}, x);
+    if (o.until) { if (o.until < day) o.from = day; o.until = monthsEnd(o.until < day ? day : addDays(o.until, 1), 1); }
+    return o;
+  }
+  function cleanFree(f, list, i, L) {
+    L = L || S.en;
+    var x = f.who, out = {}, from = String(f.from || ''), until = String(f.until || '');
+    if (!x || !KINDS[x.kind] || !(+x.id > 0) || !x.name) return { error: L.eWho };
+    if ((list || []).some(function (y, k) { return k !== i && y.kind === x.kind && y.id === +x.id; })) return { error: L.eTwice.replace('{0}', x.name) };
+    if (!okDay(from) || !okDay(until) || (from && until && from > until)) return { error: L.eDate };
+    out.kind = x.kind; out.id = +x.id; out.name = String(x.name).slice(0, TITLE_MAX);
+    if (from) out.from = from;
+    if (until) out.until = until;
+    return { free: out };
   }
   function tally(rows) {
     var t = { total: rows.length, app: {}, lang: {}, ver: {} };
@@ -386,7 +421,7 @@
 
   // ---------- painting ----------
   function capture() {   // typed values survive a repaint (busy state, errors, picture preview)
-    var el = box.querySelector('[data-adm-form="notice"], [data-adm-form="banner"]');
+    var el = box.querySelector('[data-adm-form="notice"], [data-adm-form="banner"], [data-adm-form="free"]');
     if (el && form) form.draft = readForm(el);
   }
   function paintMsg() {
@@ -395,9 +430,9 @@
   }
   function paint() {
     if (!box || box.hidden) return;
-    capture();
+    if (form && form.fresh) form.fresh = false; else capture();   // fresh: the draft was just changed here, not on the screen
     var T = L(), h = '';
-    var tabs = [['notice', T.tNotice], ['banner', T.tBanner], ['stats', T.tStats], ['set', T.tSet]];
+    var tabs = [['notice', T.tNotice], ['banner', T.tBanner], ['free', T.tFree], ['stats', T.tStats], ['set', T.tSet]];
     box.querySelector('.adm-tabs').innerHTML = ready() ? tabs.map(function (x) {
       return '<button type="button" role="tab" data-adm-tab="' + x[0] + '" aria-selected="' + (tab === x[0]) + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + esc(x[1]) + '</button>';
     }).join('') : '';
@@ -405,8 +440,8 @@
     else if (tab === 'set') h = setHtml();
     else if (tab === 'stats') h = statsHtml();
     else if (!doc) h = '';
-    else if (form) h = form.kind === 'notice' ? noticeForm() : bannerForm();
-    else h = tab === 'notice' ? noticeList() : bannerList();
+    else if (form) h = form.kind === 'notice' ? noticeForm() : form.kind === 'free' ? freeForm() : bannerForm();
+    else h = tab === 'notice' ? noticeList() : tab === 'free' ? freeList() : bannerList();
     var body = box.querySelector('.adm-body');
     body.innerHTML = (oldKey ? '<p class="note bad adm-oldkey">' + esc(L().oldKey) + '</p>' : '') + h;
     body.querySelectorAll('button, input, textarea, select').forEach(function (el) { if (busy && !el.closest('.adm-keep')) el.disabled = true; });
@@ -493,6 +528,30 @@
           '<b>' + esc(b.name) + '</b><span class="note">' + meta(b) + '</span></div>' + rowActs('banner', i, list.length, b) + '</li>';
       }).join('') + '</ul>' : '<p class="note">' + esc(T.none) + '</p>');
   }
+  function who(x) { return L()[KINDS[x.kind]] + ' · ' + x.name; }
+  function freeList() {
+    var T = L(), day = eveDay(Date.now()), rank = { stOn: 0, stSoon: 1, stOver: 2 };
+    var list = (doc.unlimited || []).map(function (x, i) { return { x: x, i: i, st: state(x) }; }).sort(function (a, b) { return rank[a.st] - rank[b.st] || ((a.x.until || '9') < (b.x.until || '9') ? -1 : 1); });
+    return '<p>' + esc(T.freeWhat) + '</p><p class="note">' + esc(T.freePublic) + '</p><div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newFree) + '</button></div>' +
+      (list.length ? '<ul class="adm-list">' + list.map(function (r) {
+        var x = r.x, left = x.until ? Math.round((Date.parse(x.until) - Date.parse(day)) / 864e5) + 1 : 0;
+        return '<li' + (r.st === 'stOver' ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(x.name) + '</b><span class="note"><span class="adm-st ' + r.st + '">' + esc(r.st === 'stOn' ? T.frOn : T[r.st]) + '</span> · ' + esc(T[KINDS[x.kind]] || x.kind) +
+          ' · ' + esc((x.from || '…') + ' ~ ' + (x.until || T.frEver)) + (r.st === 'stOn' && x.until ? ' · ' + esc(f(T.frLeft, left)) : '') + '</span></div><div class="adm-row-acts">' +
+          (x.until ? '<button type="button" data-adm="extend" data-i="' + r.i + '">' + esc(T.extend) + '</button>' : '') + '<button type="button" data-adm="edit" data-i="' + r.i + '">' + esc(T.edit) + '</button>' +
+          '<button type="button" class="bad" data-adm="del" data-i="' + r.i + '">' + esc(T.del) + '</button></div></li>';
+      }).join('') + '</ul>' : '<p class="note">' + esc(T.none) + '</p>');
+  }
+  function freeForm() {
+    var T = L(), old = form.i >= 0 ? doc.unlimited[form.i] : null, x = form.draft || old || { from: eveDay(Date.now()), until: monthsEnd(eveDay(Date.now()), 1) };
+    return '<form class="adm-form" data-adm-form="free">' + (old ? '<p><b>' + esc(who(old)) + '</b></p>' :
+      '<label>' + esc(T.fWho) + '<span class="adm-find"><input type="text" name="q" maxlength="100" value="' + esc(x.q || '') + '" autocomplete="off" spellcheck="false"><button type="button" data-adm="find">' + esc(T.find) + '</button></span></label>' +
+      (form.hits && form.hits.length ? '<fieldset class="adm-langs adm-hits"><legend>' + esc(T.findPick) + '</legend>' + form.hits.map(function (y, i) {
+        return '<label><input type="radio" name="hit" value="' + i + '"' + (String(x.hit) === String(i) ? ' checked' : '') + '> ' + esc(who(y)) + '</label>';
+      }).join('') + '</fieldset>' : '')) + dates(x) +
+      '<div class="adm-acts" role="group" aria-label="' + esc(T.quick) + '">' + [1, 2, 3].map(function (n) { return '<button type="button" data-adm="months" data-n="' + n + '">' + esc(f(T.month, n)) + '</button>'; }).join('') +
+      '<button type="button" data-adm="months" data-n="0">' + esc(T.ever) + '</button></div>' +
+      '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.save) + '</button><button type="button" data-adm="cancel">' + esc(T.cancel) + '</button></div></form>';
+  }
   function langBoxes(sel) {
     return '<fieldset class="adm-langs"><legend>' + esc(L().fLangs) + '</legend>' + LANGS.map(function (l) {
       return '<label><input type="checkbox" name="langs" value="' + l + '"' + (sel && sel.indexOf(l) >= 0 ? ' checked' : '') + '> ' + l + '</label>';
@@ -553,7 +612,7 @@
   function setTab(x) {
     tab = x; form = null; pick = null; msg = '';
     if (tab === 'stats') startStats(); else endStats();
-    if ((tab === 'notice' || tab === 'banner') && !doc && !busy) { load(); return; }
+    if ((tab === 'notice' || tab === 'banner' || tab === 'free') && !doc && !busy) { load(); return; }
     paint();
   }
   function startStats() {
@@ -619,6 +678,7 @@
       var m = /^(title|text)-([a-z]{2})$/.exec(x.name);
       if (m) o[m[1]][m[2]] = x.value;
       else if (x.name === 'langs') { if (x.checked) o.langs.push(x.value); }
+      else if (x.type === 'radio') { if (x.checked) o[x.name] = x.value; }
       else if (x.type === 'checkbox') o[x.name] = x.checked;
       else o[x.name] = x.value;
     });
@@ -647,6 +707,30 @@
     if (old) next.items[form.i] = r.banner; else next.items.push(r.banner);
     commit(next, 'Banner: ' + r.banner.name, extra);
   }
+  // a name or ticker -> the characters, corporations and alliances it may mean (app/map.js: find)
+  function findWho() {
+    var T = L(), q = '';
+    capture(); q = String((form.draft && form.draft.q) || '').trim();
+    if (q.length < 2) return;
+    busy = true; msg = T.finding; msgBad = false; paint();
+    api.find(q).then(function (list) {
+      busy = false; if (!form || form.kind !== 'free') return;
+      capture(); form.hits = list.filter(function (x) { return KINDS[x.kind]; }); form.asked = q;
+      form.draft.hit = form.hits.length === 1 ? '0' : ''; form.fresh = true;
+      msg = form.hits.length ? '' : f(T.findNone, q); msgBad = !form.hits.length; paint();
+    }, function (e) { busy = false; msg = f(T.loadFail, e.message); msgBad = true; paint(); });
+  }
+  function submitFree(el) {
+    var o = readForm(el), old = form.i >= 0 ? doc.unlimited[form.i] : null, list = doc.unlimited || [];
+    if (!old && String(o.q || '').trim() !== (form.asked || '')) { findWho(); return; }   // Enter in the name box, or another name typed
+    o.who = old || (o.hit && form.hits && form.hits[+o.hit]) || null;
+    var r = cleanFree(o, list, form.i, L());
+    if (r.error) { msg = r.error; msgBad = true; paintMsg(); return; }
+    var next = JSON.parse(JSON.stringify(doc));
+    next.unlimited = next.unlimited || [];
+    if (old) next.unlimited[form.i] = r.free; else next.unlimited.push(r.free);
+    commit(next, 'Unlimited use: ' + r.free.name + (r.free.until ? ' until ' + r.free.until : ''));
+  }
   function onFile(input) {
     var T = L(), file = input.files && input.files[0];
     if (pick && pick.url) URL.revokeObjectURL(pick.url);
@@ -672,19 +756,27 @@
     var t = e.target.closest('[data-adm-tab], [data-adm]');
     if (!t || busy) return;
     if (t.hasAttribute('data-adm-tab')) { setTab(t.getAttribute('data-adm-tab')); return; }
-    var a = t.getAttribute('data-adm'), i = +t.getAttribute('data-i'), list = tab === 'banner' ? 'items' : 'notices', next;
+    var a = t.getAttribute('data-adm'), i = +t.getAttribute('data-i'), list = tab === 'banner' ? 'items' : tab === 'free' ? 'unlimited' : 'notices', next;
     if (a === 'close') { close(); return; }
     if (a === 'lock') { lock(); paint(); return; }
     if (a === 'new') { form = { kind: tab, i: -1 }; pick = null; msg = ''; paint(); return; }
     if (a === 'edit') { form = { kind: tab, i: i }; pick = null; msg = ''; paint(); return; }
     if (a === 'cancel') { form = null; pick = null; msg = ''; paint(); return; }
-    if (!doc || !doc[list][i]) return;
+    if (a === 'find') { findWho(); return; }
+    if (a === 'months') {   // the period from the first day in the form, or from today
+      var el = box.querySelector('[data-adm-form="free"]'), n = +t.getAttribute('data-n'), first = el.elements.from;
+      if (!first.value) first.value = eveDay(Date.now());
+      el.elements.until.value = n ? monthsEnd(first.value, n) : '';
+      return;
+    }
+    if (!doc || !doc[list] || !doc[list][i]) return;
     next = JSON.parse(JSON.stringify(doc));
-    var x = next[list][i], name = list === 'items' ? x.name : pickText(x.title) || x.id;
+    var x = next[list][i], name = list === 'notices' ? pickText(x.title) || x.id : x.name;
     if (a === 'up') { next[list] = move(next[list], i, -1); commit(next, (list === 'items' ? 'Banner order: ' : 'Notice order: ') + name); }
     else if (a === 'hide') { next.items[i] = hideBanner(x); commit(next, 'Banner hidden: ' + name); }
     else if (a === 'show') { next.items[i] = showBanner(x); commit(next, 'Banner shown: ' + name); }
-    else if (a === 'del' && root.confirm(f(L().delAsk, name))) { next[list].splice(i, 1); commit(next, (list === 'items' ? 'Banner removed: ' : 'Notice removed: ') + name); }
+    else if (a === 'extend') { next.unlimited[i] = extended(x); commit(next, 'Unlimited use: ' + name + ' until ' + next.unlimited[i].until); }
+    else if (a === 'del' && root.confirm(f(L().delAsk, name))) { next[list].splice(i, 1); commit(next, (list === 'items' ? 'Banner removed: ' : list === 'unlimited' ? 'Unlimited use removed: ' : 'Notice removed: ') + name); }
   }
   function onSubmit(e) {
     var el = e.target.closest('[data-adm-form]');
@@ -697,6 +789,7 @@
     else if (k === 'pw') changePw(el);
     else if (k === 'notice') submitNotice(el);
     else if (k === 'banner') submitBanner(el);
+    else if (k === 'free') submitFree(el);
   }
 
   // ---------- window ----------
@@ -748,7 +841,7 @@
 
   var X = {
     init: init, open: open, close: close, ready: ready, setLang: function () { if (box && !box.hidden) { labels(); paint(); } },
-    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state,
+    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state, cleanFree: cleanFree, monthsEnd: monthsEnd, extended: extended,
     tally: tally, move: move, sniff: sniff, slug: slug, serialize: serialize, utf8b64: utf8b64, b64utf8: b64utf8,
     seal: seal, unseal: unseal, tokenUrl: tokenUrl, oldPatch: oldPatch, S: S
   };

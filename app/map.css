@@ -1258,7 +1258,7 @@ a.mbtn[hidden] { display: none; }
 .intel-same { margin-top: 10px; font-size: calc(12px * var(--fz)); display: flex; flex-direction: column; gap: 3px; }
 .intel-seen { margin-top: 10px; font-size: calc(12px * var(--fz)); display: flex; flex-direction: column; gap: 3px; }
 /* combat analysis of a whole local list (app/oplocal.js): dangerous, active, quiet */
-.opl { --hot: var(--bad); --warn: var(--amber); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: calc(12.5px * var(--fz)); container-type: inline-size; }
+.opl { --hot: var(--bad); --warn: var(--amber); margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: calc(12.5px * var(--fz)); container-type: inline-size; }
 .opl > .note, .opl-bar .note { margin: 6px 0; }
 .opl-bar { margin: 8px 0; }
 .opl-go { padding: 6px 14px; font-size: calc(13px * var(--fz)); font-weight: 600; border-color: var(--accent); color: var(--ink); }
@@ -2485,6 +2485,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-h { margin: 0 6px 0 0; font-size: calc(14px * var(--fz)); color: var(--ink); font-weight: 600; }
 .opi-form textarea { flex: 1 1 260px; min-width: 0; max-width: 560px; min-height: 40px; padding: 9px 10px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--sunk); color: var(--ink); font: inherit; font-size: calc(14px * var(--fz)); line-height: 20px; resize: vertical; }
 .opi-form button { min-height: 40px; }
+.opi-back { margin-bottom: 8px; }
 #opiWhat { margin: 0; max-width: 76ch; }
 /* from a local list to its analysis, above the list */
 .ds-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--raised); }
@@ -3377,6 +3378,8 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 .adm-langs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 6px 8px; border: 1px solid var(--line); }
 .adm-langs legend { padding: 0 4px; color: var(--muted); }
 .adm-langs label { display: flex; align-items: center; gap: 4px; color: var(--text); }
+.adm-find { display: flex; gap: 6px; } .adm-find input { flex: 1; min-width: 0; }
+.adm-hits { display: grid; }
 .adm-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .adm-warn { color: var(--amber); }
 .adm-total { font-size: calc(15px * var(--fz)); color: var(--ink); }

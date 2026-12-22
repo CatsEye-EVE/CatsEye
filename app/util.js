@@ -577,7 +577,7 @@
       readIntel(paste != null ? paste : e.inputType === 'insertFromPaste');
       paste = null;
     });
-    $('dsGo').addEventListener('click', function (e) { if (e.target.closest('button') && lcRes) analyseLocal(lcRes); });
+    $('dsGo').addEventListener('click', function (e) { if (e.target.closest('button') && lcRes) checkLocal(lcRes); });
     $('dsClear').addEventListener('click', function () { inp.value = ''; kept.names = kept.rows = null; pairJob++; if (pairView) pairView.clear(); resetIntel(); inp.focus(); });
     $('dsAsScan').addEventListener('click', function () { readIntel(false, 'ds'); });
     $('dsAsLocal').addEventListener('click', function () { readIntel(false, 'lc'); });
@@ -604,13 +604,13 @@
       '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
       '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
-      '<div><div id="dsGo" class="ds-go" hidden></div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
+      '<div><div id="dsGo" class="ds-go" hidden></div><div class="opl" id="oplBox" hidden></div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
       '</div>';
   }
-  // opponent analysis: one box for a name or a whole local (app/opintel.js, app/oplocal.js). Its own page since 5.1.0:
-  // at the foot of the d-scan card nobody found it (owner, 2026-12-22)
+  // the analysis of a pilot, corporation or alliance (app/opintel.js), its own page since 5.1.0: at the foot of the d-scan
+  // card nobody found it. How dangerous a whole local is belongs to the local list it was read from (owner, 2026-12-22)
   function opiCard() {
-    return '<div class="card util-own"><h2 class="util-h" id="opiH"></h2><p class="note" id="opiWhat"></p><p class="note" id="opiWait" role="status" hidden></p><div class="opi" id="opi" hidden></div><div class="opl" id="oplBox" hidden></div></div>';
+    return '<div class="card util-own"><h2 class="util-h" id="opiH"></h2><p class="note" id="opiWhat"></p><p class="note" id="opiWait" role="status" hidden></p><div class="opi" id="opi" hidden></div></div>';
   }
   function build() {
     var el = $('util'), t = api.t;
@@ -645,7 +645,7 @@
     built = true;
     setLang();
     // back from the EVE login that the analysis asked for: the page it left from (app/opintel.js puts the box back)
-    try { if (sessionStorage.getItem('wcmap:opiBack')) go('opi'); } catch (e) { /* storage off */ }
+    try { if (sessionStorage.getItem('wcmap:opiBack')) { came = true; go('opi'); } else if (sessionStorage.getItem(BACK)) { came = true; go('dscan'); setTimeout(putBack, 0); } } catch (e) { /* storage off */ }
     if (root.requestIdleCallback) root.requestIdleCallback(mountRest, { timeout: 6000 }); else setTimeout(mountRest, 2500);
   }
   // The gank, wormhole and field reference pages are filled once the map is up, or when this tab opens before that:
@@ -761,28 +761,61 @@
       box.querySelector('button').addEventListener('click', function () { showLazy(p); });
     }).finally(function () { tool.loading = null; });
   }
-  // ---------- opponent analysis: its modules are read with the first visit of the page, not with the map ----------
+  // ---------- pilot, corporation and alliance analysis: its modules are read with the first visit of the page, not with the map ----------
   var opiJob = null, lcRes = null;
   function showOpi() {
     if (opiJob) return opiJob;
     var w = $('opiWait');
     w.hidden = false; w.textContent = api.t('loadingShort');
-    opiJob = Promise.resolve(api.opi($('opi'), $('oplBox'))).then(function () { w.hidden = true; var q = $('opiQ'); if (q && !matchMedia('(pointer: coarse)').matches && !document.activeElement.closest('input,textarea')) q.focus({ preventScroll: true }); });
+    opiJob = Promise.resolve(api.opi($('opi'))).then(function () { w.hidden = true; var q = $('opiQ'); if (q && !matchMedia('(pointer: coarse)').matches && !document.activeElement.closest('input,textarea')) q.focus({ preventScroll: true }); });
     opiJob.catch(function () { opiJob = null; w.textContent = api.t('opi.loadFail'); });
     return opiJob;
   }
-  function analyse(target) { go('opi'); return showOpi().then(function () { return root.WCOpIntel.open(target); }).catch(function () { /* the page says so */ }); }
-  function analyseLocal(r) {
-    if (r.people.length === 1) return analyse({ kind: 'character', id: r.people[0].id, name: r.people[0].name });
-    go('opi');
-    return showOpi().then(function () { return root.WCOpIntel.local(r); }).catch(function () { /* the page says so */ });
+  // a group or pilot of the list or scan on screen: the analysis page, which leads back here
+  function analyse(target) { go('opi'); return showOpi().then(function () { return root.WCOpIntel.open(Object.assign({ from: 'local' }, target)); }).catch(function () { /* the page says so */ }); }
+  // ---------- how dangerous the local list on screen is (app/oplocal.js), in place; read with the first click ----------
+  var threat = null, threatJob = null, backTo = false;
+  function threatView() {
+    if (!threatJob) threatJob = Promise.all([api.threat(), root.WCOpLocal || api.loadScript('app/oplocal.js')]).then(function (g) {
+      var c = g[0], own = c.sso && Object.create(c.sso);
+      if (own) own.login = function () { keepText(); return c.sso.login.apply(c.sso, arguments); };
+      threat = root.WCOpLocal.view(Object.assign({}, c, { sso: own, analyse: function (id, name) { return analyse({ kind: 'character', id: id, name: name }); } }));
+      threat.mount($('oplBox'));
+      return threat;
+    });
+    threatJob.catch(function () { threatJob = null; });
+    return threatJob;
   }
-  // the local list on screen has been looked up (null: cleared, or being read): a button leads to its analysis
-  function localReady(r) { lcRes = r && r.people && r.people.length ? r : null; drawGo(); }
+  function checkLocal(r) {
+    if (r.people.length === 1) return analyse({ kind: 'character', id: r.people[0].id, name: r.people[0].name });
+    $('dsGo').innerHTML = '<p class="note" role="status">' + esc(api.t('loadingShort')) + '</p>';
+    return threatView().then(function (v) { drawGo(); return lcRes === r ? v.go(r) : null; }, function () { if (lcRes === r) $('dsGo').innerHTML = '<p class="note opi-err" role="alert">' + esc(api.t('opi.loadFail')) + '</p>'; });
+  }
+  // the local list on screen has been looked up (null: cleared, or being read)
+  function localReady(r) {
+    lcRes = r && r.people && r.people.length ? r : null;
+    if (threat) threat.set(lcRes && r.people.length > 1 ? r : null);
+    else if (backTo && lcRes) threatView().then(function (v) { if (lcRes === r) { v.set(r); drawGo(); } }, function () { /* the button is still there */ });
+    if (lcRes) backTo = false;
+    drawGo();
+  }
+  // The EVE login leaves the page: what was pasted is put back when it returns (this tab only, dropped once read)
+  var BACK = 'wcmap:dsBack', BACK_MS = 30 * 60000, came = false;   // came: this visit began with such a return
+  function keepText() {
+    var v = $('dsIn') ? $('dsIn').value : '';
+    try { if (v.trim() && v.length < 200000) sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), v: v, as: active === 'lc' ? 'lc' : 'ds', th: active === 'lc' && !!threat })); else sessionStorage.removeItem(BACK); } catch (e) { /* pasted again, then */ }
+  }
+  function putBack() {
+    var x = null;
+    try { x = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); } catch (e) { /* nothing kept */ }
+    if (!x || !x.v || !(Date.now() - x.at < BACK_MS) || $('dsIn').value) return;
+    backTo = !!x.th; $('dsIn').value = x.v; readIntel(false, x.as === 'lc' ? 'lc' : 'ds');
+  }
+  // a button until the check has been opened once; after that it stands under the list by itself
   function drawGo() {
     var el = $('dsGo'), n = lcRes ? lcRes.people.length : 0;
     if (!el) return;
-    el.hidden = !n || active !== 'lc' || !pageOk('opi');
+    el.hidden = !n || active !== 'lc' || !(n > 1 ? api.threat && api.canLocal() && !threat : pageOk('opi'));
     el.innerHTML = el.hidden ? '' : '<button type="button" class="mbtn opl-go">' + esc(n > 1 ? api.t('ds.go', api.num(n)) : api.t('ds.go1', lcRes.people[0].name)) + '</button><span class="note">' + esc(api.t(n > 1 ? 'ds.goNote' : 'ds.goNote1')) + '</span>';
   }
   // what was put into the analysis box: one name, a local list ('list') or a d-scan ('scan')
@@ -790,7 +823,7 @@
     var r = detectIntel(text, byName);
     return r.kind === 'ds' ? { kind: 'scan', names: [] } : r.names.length > 1 ? { kind: 'list', names: r.names } : { kind: 'one', names: r.names };
   }
-  function openText(text) { go('dscan'); $('dsIn').value = text; readIntel(true); }
+  function openText(text, kind) { go('dscan'); $('dsIn').value = text; readIntel(false, kind === 'list' ? 'lc' : 'ds'); }
 
   // ---------- the first page of the tab: the tools by what somebody wants to do ----------
   // '@' leads to a panel of the map
@@ -879,6 +912,7 @@
     $('dsLink').title = t('share.tip');
     renderScan();
     if (root.WCOpIntel && opiJob) root.WCOpIntel.setLang();
+    if (threat) threat.render();
     if (solo) return;
     if (root.WCPI) root.WCPI.setLang();
     if (root.WCAppraisal) root.WCAppraisal.setLang();
@@ -894,7 +928,7 @@
     api = opt;
     build();
   }
-  // The d-scan card and the opponent analysis as two tabs, for the D-scan page at catseye-eve.github.io/d/ (app/dscan-page.js). opt as for init(),
+  // The d-scan and local card and the pilot & corporation analysis as two tabs, for the D-scan page at catseye-eve.github.io/d/ (app/dscan-page.js). opt as for init(),
   // with cards: []; runLocal looks a local list up on that page too (app/localintel.js).
   var solo = false;
   function initDscan(opt, el) {
@@ -956,10 +990,10 @@
     api.copyLink(btn, url);
     if (msg) msg.textContent = url.length > 1900 ? api.t('share.long', api.num(url.length)) : api.t('share.done');
   }
-  function show() { if (built) { mountRest(); go(''); } }
+  function show() { if (built) { mountRest(); go(came ? page : ''); came = false; } }   // the first page of the tab, or the one a login came back to
   function pageKey() { return page; }
 
-  root.WCUtil = { analyse: analyse, analyseLocal: analyseLocal, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { analyse: analyse, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;

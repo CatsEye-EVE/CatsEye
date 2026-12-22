@@ -58,10 +58,12 @@ test('the login works on /d/ and nowhere else outside the app, asks EVE for the 
   await assert.rejects(d.S.resume(), /access_denied/); assert.strictEqual(d.ctx.location.shown, '/d/#lc=zabcd', 'the list the login left from is in the address again');
 });
 
-test('the page reads them with the first look at their tab, or when a login comes back', () => {
-  const src = read('app/dscan-page.js');
-  assert.match(src, /opi: fights,/); assert.strictEqual((src.match(/fights\(\)/g) || []).length, 1, 'only its own definition: nothing starts them at once');
-  assert.match(src, /if \(tool === TOOLS\.ds && \/\[\?&\]state=\/\.test\(location\.search\)\) window\.WCUtil\.go\('opi'\);/);
+test('the page reads them with the first use of either, or when a login comes back', () => {
+  const src = read('app/dscan-page.js'), util = read('app/util.js');
+  assert.match(src, /opi: function \(el\) \{ return fights\(\)/); assert.match(src, /threat: function \(\) \{ return fights\(\)/);
+  assert.match(src, /if \(from\) window\.WCUtil\.go\('opi'\); else fights\(\)/, 'a login goes back to the tab it was asked for on');
+  assert.strictEqual((src.match(/fights\(\)/g) || []).length, 4, 'and nothing else starts them');
   assert.match(src, /if \(location\.hash === '#opi'\) \{ window\.WCUtil\.go\('opi'\); return; \}/);
   assert.match(src, /loadScript\('app\/sso\.js'\)/); assert.match(src, /loadScript\('app\/dscan-fight\.js'\)/);
+  assert.ok(util.indexOf('id="oplBox"') > util.indexOf('function dscanCard') && util.indexOf('id="oplBox"') < util.indexOf('function opiCard'), 'the check of a local stands under the local list');
 });

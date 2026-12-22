@@ -96,7 +96,9 @@ test('nothing is read before the button, own group and characters never are, and
 test('without a login only the login line is shown', async () => {
   const p = panel({ c: { sso: { current: () => null, available: () => true } } }); p.v.set(local([who(1)])); await p.v.run();
   p.press('run'); await p.v.run();
-  assert.strictEqual(p.asked.length, 0); assert.match(p.el.html, /Log in with EVE to use it: 3 targets and 3 local lists a day/); assert.ok(!p.el.html.includes('data-opl="run"')); assert.deepStrictEqual(p.store, {});
+  assert.strictEqual(p.asked.length, 0); assert.match(p.el.html, /Log in with EVE to use it: 3 local lists a day/); assert.ok(!p.el.html.includes('data-opl="run"')); assert.deepStrictEqual(p.store, {});
+  let asked = 0; const q = panel({ c: { sso: { current: () => null, available: () => true, login: () => { asked++; return Promise.resolve(); } } } }); q.v.set(local([who(1)]));
+  assert.match(q.el.html, /data-opl="login">Log in with EVE</, 'the way in stands beside it'); q.press('login'); assert.strictEqual(asked, 1);
 });
 
 test('forty pilots at most in one go, then the rest on request; a refusal keeps what was read', async () => {
@@ -107,7 +109,7 @@ test('forty pilots at most in one go, then the rest on request; a refusal keeps 
 });
 
 // ---- the owner's rule: logged in only, three lists a day, the day turns at downtime ----
-const used = (p) => (p.store.oplUsed ? JSON.parse(p.store.oplUsed)[900].l.length : 0);   // what is left stands in the form above (app/opintel.js)
+const used = (p) => (p.store.oplUsed ? JSON.parse(p.store.oplUsed)[900].l.length : 0);
 const T = (s) => Date.parse(s), who1 = { id: 900, name: 'Me' }, box = (w) => { const m = {}; return { m, sso: { current: () => w.now }, load: (k, d) => (k in m ? JSON.parse(m[k]) : d), save: (k, v) => { m[k] = JSON.stringify(v); } }; };
 test('three lists a day per logged-in character, back at 11:00 EVE time and not a second sooner', () => {
   const G = load(FILES).WCOpLocal, w = { now: null }, c = box(w), t = T('2026-12-22T12:00:00Z'), g = (k, at) => { const x = G.gate(c, k, at); return [x.ok, x.why, x.left]; };

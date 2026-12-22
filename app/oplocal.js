@@ -201,7 +201,7 @@
   // Owner: only with an EVE login, LIMIT local lists a day per logged-in character, and the day turns at downtime (11:00
   // EVE time), like the pilot analysis. A list counts once, when its first page has arrived; reading on in the same list
   // is no second analysis. The count is kept in this browser, and in memory where the browser keeps nothing.
-  // Members of the owner's alliance (WCSSO.member) are not counted at all.
+  // Members of the owner's alliance, and those the owner opened it to for a time (WCSSO.member), are not counted at all.
   var LIMIT = 3, DT = 11 * 3600000, DAY_MS = 86400000, kept = {};
   function day(ms) { return new Date(ms - DT).toISOString().slice(0, 10); }
   function untilReset(ms) { return DAY_MS - (((ms - DT) % DAY_MS) + DAY_MS) % DAY_MS; }
@@ -218,7 +218,8 @@
   function gate(c, k, now) {
     var who = c.sso && c.sso.current && c.sso.current();
     if (!who) return { ok: false, why: 'login', left: 0 };
-    if (c.sso.member && c.sso.member()) return { ok: true, why: '', who: who, left: LIMIT, again: false, free: true };
+    var m = c.sso.member && c.sso.member();
+    if (m) return { ok: true, why: '', who: who, left: LIMIT, again: false, free: m };
     var l = usedBy(c, who, now), left = Math.max(0, LIMIT - l.length), again = l.indexOf(k) >= 0;
     return { ok: again || left > 0, why: again || left ? '' : 'used', who: who, left: left, again: again };
   }
@@ -264,18 +265,21 @@
     }
     /* r: a local list looked up by app/localintel.js or app/map.js: {people: [{id, name, corp, ally}], nameOf} */
     function set(r) {
-      if (J && J.r === r) return;
+      if (J && J.r === r) return Promise.resolve();
       if (J) J.stop = true;
-      if (!r || !r.people || !r.people.length) { J = null; render(); return; }
+      if (!r || !r.people || !r.people.length) { J = null; render(); return Promise.resolve(); }
       var s = split(r.people);
       J = { r: r, k: listKey(s.rest.map(function (p) { return p.id; })), S: start(s.rest), rest: s.rest, blue: s.blue, state: 'ready', got: 0, max: 0, err: '', res: null, same: [], open: {} };
-      restore(J); render();
+      var back = restore(J); render();
+      return back;
     }
+    // shown and read at once: the click on the button of the list
+    function go(r) { return set(r).then(function () { return J && J.r === r ? run() : null; }); }
     // a list read to its end today is shown again without reading it a second time
     function restore(j) {
       var w = me(), o = w && (c.load('oplLast', []) || []).filter(function (x) { return x && x.who === w.id && x.k === j.k && x.d === day(Date.now()); })[0];
-      if (!o) return;
-      tools().then(function () {
+      if (!o) return Promise.resolve();
+      return tools().then(function () {
         if (j !== J || j.state !== 'ready') return;
         var by = {}; o.pilots.forEach(function (x) { by[x.id] = x; });
         j.res = { pilots: o.pilots, by: by, gangs: o.gangs, n: o.n }; j.same = o.same; j.got = j.rest.length; j.at = o.at; j.state = 'done';
@@ -367,8 +371,9 @@
     function html() {
       var g = gate(c, J.k, Date.now()), R = J.res, left = J.rest.length - J.got, h = '<h3 class="opi-h">' + esc(t('opl.title')) + ' <span class="opi-tag opi-ai">' + esc(t('opi.est')) + '</span></h3>', say = function (s) { return '<p class="note" role="status">' + esc(s) + '</p>'; };
       if (!J.rest.length) return h + say(t('opl.onlyMine'));
-      if (g.why === 'login') return h + say(t('opi.login', LIMIT));   // logged out meanwhile; the button stands in the form above
-      if (!g.ok) h += say(t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now()))));   // what is left stands at the top of the page (app/opintel.js)
+      if (g.why === 'login') return h + '<div class="opl-bar">' + say(t('opl.login', LIMIT)) + (c.sso && c.sso.login && c.sso.available && c.sso.available() ? '<button type="button" class="mbtn opl-go" data-opl="login">' + esc(t('opi.loginBtn')) + '</button>' : '') + '</div>';
+      if (!g.ok) h += say(t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now()))));
+      else h += '<div class="opi-limit"><span class="note">' + esc(!g.free ? t('opl.left', g.who.name, g.left) : g.free.until ? t('opi.freeTill', g.who.name, g.free.until) : t(g.free.home ? 'opi.free' : 'opi.freeOpen', g.who.name)) + '</span></div>';
       if (J.at) h += say(t('opl.saved', c.ago(J.at)));
       if (J.state === 'busy') h += '<div class="opl-bar"><div class="opi-bar"><i style="width:' + Math.round(100 * J.got / (J.max || 1)) + '%"></i></div>' + say(t('opl.prog', J.got, J.max, c.num(Math.ceil((J.max - J.got) * SECS)))) + '<button type="button" class="link" data-opl="stop">' + esc(t('opl.stop')) + '</button></div>';
       else if (left > 0 && g.ok) {
@@ -401,7 +406,7 @@
         el = box;
         el.addEventListener('click', function (e) {
           var b = e.target.closest('[data-opl]'), a = e.target.closest('[data-opl-an]'), k = b && b.dataset.opl;
-          if (k === 'run') run(); else if (k === 'stop' && J) { J.stop = true; b.disabled = true; }
+          if (k === 'run') run(); else if (k === 'login') c.sso.login().catch(function () { /* the login page shows its own error */ }); else if (k === 'stop' && J) { J.stop = true; b.disabled = true; }
           if (a) c.analyse(+a.dataset.oplAn, J.S.who[a.dataset.oplAn].name);
         });
         el.addEventListener('toggle', function (e) { var f = e.target.dataset && e.target.dataset.oplFold; if (f && J) J.open[f] = e.target.open; }, true);
@@ -409,7 +414,7 @@
         if (c.sso && c.sso.onMember) c.sso.onMember(render);
         render();
       },
-      set: set, run: run, render: render, state: function () { return J; }
+      set: set, go: go, run: run, render: render, state: function () { return J; }
     };
   }
 

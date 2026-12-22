@@ -3802,7 +3802,7 @@
   }
   function fitCtx() {   // also what app/opfit.js gets
     return Object.assign(opiCtx(), { mine: function () { return window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []; },
-      analyse: function (id, name) { if (window.WCOpIntel) window.WCOpIntel.open({ kind: 'character', id: id, name: name }); } });
+      analyse: function (id, name) { window.WCUtil.analyse({ kind: 'character', id: id, name: name }); } });
   }
   // the utilities page offers the analysis of the list once it is looked up (app/util.js)
   function intelDone() { if (utilOn) window.WCUtil.localReady(intel.res); }
@@ -6363,17 +6363,17 @@
         if (phoneSheet()) setSheet(false);
         showCard(k);
       },
-      opi: function (el, box) {   // opponent analysis (app/opintel.js, app/oplocal.js), loaded with the first visit of its page
+      opi: function (el) {   // pilot and corporation analysis (app/opintel.js), loaded with the first visit of its page
         // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them
         var skip = function () { /* optional */ };
         var mbx = Promise.all([window.WCMbx || loadScript('app/opmbx.js').catch(skip), window.WCRisk || loadScript('app/oprisk.js').catch(skip),
-          window.WCCombat || loadScript('app/opcombat.js').catch(skip), window.WCInsight || loadScript('app/opinsight.js').catch(skip), window.WCFit || loadScript('app/opfit.js').catch(skip), window.WCOpLocal || loadScript('app/oplocal.js').catch(skip)]);
+          window.WCCombat || loadScript('app/opcombat.js').catch(skip), window.WCInsight || loadScript('app/opinsight.js').catch(skip), window.WCFit || loadScript('app/opfit.js').catch(skip)]);
         return (window.WCOpIntel ? mbx : Promise.all([mbx, loadScript('app/opintel.js')])).then(function () {
-          window.WCOpIntel.mount(el, Object.assign(fitCtx(), { asked: window.WCUtil.askKind, scan: window.WCUtil.openText, show: function () { if (curView !== 'util') setView('util'); window.WCUtil.go('opi'); } }), box);
+          window.WCOpIntel.mount(el, Object.assign(fitCtx(), { asked: window.WCUtil.askKind, toIntel: window.WCUtil.openText, back: function () { window.WCUtil.go('dscan'); }, show: function () { if (curView !== 'util') setView('util'); window.WCUtil.go('opi'); } }));
         });
       },
-      // the ships of a d-scan and the pilots of a local list put together (app/opfit.js)
-      fit: fitCtx,
+      // the ships of a d-scan and the pilots of a local list put together (app/opfit.js); how dangerous a local is (app/oplocal.js)
+      fit: fitCtx, threat: fitCtx,
       typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)
         return esiPost('/universe/names', ids).then(function (r) {
           var o = {};
@@ -6514,7 +6514,7 @@
     if (window.WCSSO) window.WCSSO.on(watchOrders);
     watchOrders();
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
-    setView(soloTool && $('pvpCard') && !$('pvpCard').hidden ? 'util' : load('view', 'map'));
+    setView((soloTool && $('pvpCard') && !$('pvpCard').hidden) || (utilOn && window.WCUtil.came()) ? 'util' : load('view', 'map'));
     if (soloTool && curView === 'util') {
       window.WCUtil.go(soloTool);
       $('app').classList.add('v-solo');
@@ -7494,6 +7494,15 @@
     if (!adminP) adminP = (window.WCAdmin ? Promise.resolve() : loadScript('app/admin.js')).then(function () {
       window.WCAdmin.init({
         esc: esc, lang: function () { return lang; }, load: load, save: save, repo: window.WCLive.NOTICE,
+        // who a name or a ticker may mean, with the names as the game writes them
+        find: function (q) {
+          return (window.WCOpIntel ? Promise.resolve() : loadScript('app/opintel.js')).then(function () { return window.WCOpIntel.resolve(opiCtx(), q); }).then(function (l) {
+            return !l.length ? l : esiPost('/universe/names', l.map(function (x) { return x.id; })).then(function (r) {
+              var o = {}; r.forEach(function (x) { o[x.id] = x.name; });
+              return l.map(function (x) { return { kind: x.kind, id: x.id, name: o[x.id] || x.name }; });
+            });
+          });
+        },
         draw: window.WCDraw, release: function () { return window.WCPromo && window.WCPromo.current ? window.WCPromo.current() : null; }, online: function () { return onlineN == null ? null : (onlineEst ? '≈' : '') + onlineN; }
       });
     }, function (e) { adminP = null; throw e; });

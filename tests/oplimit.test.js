@@ -31,17 +31,17 @@ function panel(o) {
     load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); },
     loadShips: () => tick(5).then(() => { ctx.WC_SHIPS = SHIPS; }), esiPost: (_p, ids) => Promise.resolve(ids.map((id) => ({ id, name: 'Pilot ' + id }))), portrait: () => Promise.resolve(null),
     zk: (u) => { const p = u.replace('https://zkillboard.com/api/', ''); asked.push(p); if (o.refuse && o.refuse(p)) return Promise.reject(new Error('HTTP 429')); return Promise.resolve(/^stats/.test(p) ? { info: { name: 'Pilot ' + /\d+/.exec(p)[0] } } : PAGES[p] || []); } }, o.c);
-  ctx.WCOpIntel.mount(el, c, o.box);
+  ctx.WCOpIntel.mount(el, c);
   const press = (sel, data) => on.click.forEach((f) => f({ target: { closest: (s) => (s === sel ? { dataset: data || {} } : null) } }));
   return { O: ctx.WCOpIntel, el, asked, store, press, input, go: (id) => ctx.WCOpIntel.open({ kind: 'character', id, name: 'Pilot ' + id }) };
 }
 
 test('three pilots a day; their reports stay for the day, and looking at them again reads and counts nothing', async () => {
   const p = panel({});
-  assert.match(p.el.innerHTML, /left today: targets 3, local lists 3</);
-  await p.go(3004); assert.match(p.el.innerHTML, /left today: targets 2, local lists 3</);
-  await p.go(A); assert.match(p.el.innerHTML, /left today: targets 1, local lists 3</);
-  await p.go(B); assert.match(p.el.innerHTML, /left today: targets 0, local lists 3 · resets in \d+/);
+  assert.match(p.el.innerHTML, /analyses left today: 3</);
+  await p.go(3004); assert.match(p.el.innerHTML, /analyses left today: 2</);
+  await p.go(A); assert.match(p.el.innerHTML, /analyses left today: 1</);
+  await p.go(B); assert.match(p.el.innerHTML, /analyses left today: 0 · resets in \d+/);
   const n = p.asked.length;
   assert.strictEqual(await p.go(3003), null); assert.strictEqual(p.asked.length, n, 'nothing is asked for a fourth pilot');
   assert.match(p.el.innerHTML, new RegExp(`data-opi-old="character${A}"`)); p.press('[data-opi-old]', { opiOld: 'character' + A }); await tick();
@@ -52,10 +52,12 @@ test('three pilots a day; their reports stay for the day, and looking at them ag
   const other = panel({ store: p.store, c: { sso: { current: () => ({ id: 901, name: 'Other' }) } } }); await tick(10); assert.ok(!/opi-rep|data-opi-old/.test(other.el.innerHTML), 'not to another character');
 });
 
-test('members of the alliance are not counted', async () => {
+test('members of the alliance, and whoever it was opened to for a time, are not counted', async () => {
   let home = false; const subs = [], p = panel({ c: { sso: { current: () => WHO, member: () => home, onMember: (f) => subs.push(f) } } });
-  await p.go(A); await p.go(B); await p.go(3003); assert.match(p.el.innerHTML, /left today: targets 0, local lists 3 · resets in \d+/);
-  home = true; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /no daily limit for United Cats/);
+  await p.go(A); await p.go(B); await p.go(3003); assert.match(p.el.innerHTML, /analyses left today: 0 · resets in \d+/);
+  home = { home: true }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /no daily limit for United Cats/);
+  home = { until: '2027-01-22' }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /Reader · no daily limit until 2027-01-22 \(EVE time\)/);
+  home = { until: '' }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /Reader · no daily limit</);
   assert.ok(await p.go(3004)); assert.strictEqual(JSON.parse(p.store.opiUsed)[900].l.length, 3);
 });
 
@@ -63,9 +65,9 @@ test('an alt whose losses zKillboard did not hand over is said to be unchecked, 
   let down = true; const p = panel({ refuse: (u) => down && u === `losses/characterID/${B}/` });
   await p.go(A);
   assert.match(p.el.innerHTML, /did not hand over 1 pages/); assert.match(p.el.innerHTML, /alts could not be checked/); assert.ok(!p.el.innerHTML.includes(t('opi.altsC0')));
-  assert.match(p.el.innerHTML, /left today: targets 2, local lists 3</);
+  assert.match(p.el.innerHTML, /analyses left today: 2</);
   down = false; p.press('[data-opi-more]'); for (let i = 0; i < 50 && /opi-miss/.test(p.el.innerHTML); i++) await tick(5);
-  assert.ok(!/opi-miss|could not be checked/.test(p.el.innerHTML)); assert.match(p.el.innerHTML, /opi-alv-high/); assert.match(p.el.innerHTML, /left today: targets 2, local lists 3</);
+  assert.ok(!/opi-miss|could not be checked/.test(p.el.innerHTML)); assert.match(p.el.innerHTML, /opi-alv-high/); assert.match(p.el.innerHTML, /analyses left today: 2</);
   const clean = panel({}); await clean.go(3003); assert.ok(!/opi-miss/.test(clean.el.innerHTML)); assert.ok(clean.el.innerHTML.includes(t('opi.altsC0')), 'everything read and nobody found: said so');
 });
 
@@ -80,22 +82,39 @@ test('a report opened again after a reload names its ships', async () => {
   assert.match(q.el.innerHTML, /Prospect/); assert.ok(!q.el.innerHTML.includes('#' + HULL), 'no type number');
 });
 
+// WCSSO.member(): the affiliation from ESI and the list the owner keeps in the notice repository
+const asPilot = (answer, open) => {
+  const m = new Map([['wcmap:sso', JSON.stringify({ cur: 51, chars: [{ id: 51, name: 'P', rt: 'x' }], extra: [] })]]), asked = [];
+  const st = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  const ctx = { addEventListener() {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: st, URLSearchParams, setTimeout, clearTimeout, AbortController,
+    fetch: async (u, o) => { asked.push([u, o.body]); return /esi\.evetech/.test(u) ? answer() : open ? open(u) : { ok: false, status: 404 }; } };
+  ctx.window = ctx; vm.runInNewContext(read('app/sso.js'), ctx); return { S: ctx.WCSSO, asked };
+};
+const from = (corp, ally) => () => ({ ok: true, json: async () => [{ character_id: 51, corporation_id: corp, alliance_id: ally }] });
+const plain = (x) => JSON.parse(JSON.stringify(x));
+const ask = async (a, open) => { const x = asPilot(a, open); let n = 0; x.S.onMember(() => n++); const first = x.S.member(); await tick(5); return { first, now: plain(x.S.member()), told: n, esi: x.asked.filter((y) => /esi\./.test(y[0])), lists: x.asked.filter((y) => !/esi\./.test(y[0])).map((y) => y[0]) }; };
+
 test('membership comes from the public affiliation of the current character, and an unanswered question means no', async () => {
-  const make = (answer) => {
-    const m = new Map([['wcmap:sso', JSON.stringify({ cur: 51, chars: [{ id: 51, name: 'P', rt: 'x' }], extra: [] })]]), asked = [];
-    const st = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-    const ctx = { addEventListener() {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: st, URLSearchParams, setTimeout, clearTimeout, AbortController,
-      fetch: async (u, o) => { asked.push([u, o.body]); return answer(); } };
-    ctx.window = ctx; vm.runInNewContext(read('app/sso.js'), ctx); return { S: ctx.WCSSO, asked };
-  };
-  const ok = (ally) => () => ({ ok: true, json: async () => [{ character_id: 51, corporation_id: 1, alliance_id: ally }] });
-  const run = async (a) => { const x = make(a); let n = 0; x.S.onMember(() => n++); const first = x.S.member(); await tick(5); return { first, now: x.S.member(), told: n, asked: x.asked }; };
-  const cat = await run(ok(99012067)); assert.deepStrictEqual([cat.first, cat.now, cat.told, cat.asked.length], [false, true, 1, 1]);
-  assert.match(cat.asked[0][0], /^https:\/\/esi\.evetech\.net\/characters\/affiliation\?/); assert.strictEqual(cat.asked[0][1], '[51]');
-  assert.deepStrictEqual([(await run(ok(99000001))).now, (await run(ok(undefined))).now, (await run(() => { throw new Error('offline'); })).now, (await run(() => ({ ok: false, status: 502 }))).now], [false, false, false, false]);
+  const cat = await ask(from(1, 99012067)); assert.deepStrictEqual([cat.first, cat.now, cat.told, cat.esi.length], [false, { home: true }, 1, 1]);
+  assert.match(cat.esi[0][0], /^https:\/\/esi\.evetech\.net\/characters\/affiliation\?/); assert.strictEqual(cat.esi[0][1], '[51]');
+  assert.deepStrictEqual([(await ask(from(1, 99000001))).now, (await ask(from(1))).now, (await ask(() => { throw new Error('offline'); })).now, (await ask(() => ({ ok: false, status: 502 }))).now], [false, false, false, false]);
 });
 
-// ---- one box for a name and for a whole local (5.1.0) ----
+test('the owner opens the analyses to a pilot, a corporation or an alliance for a time', async () => {
+  const day = (n) => new Date(Date.now() + n * DAY).toISOString().slice(0, 10), list = (unlimited) => () => ({ ok: true, json: async () => ({ v: 1, items: [], notices: [], unlimited }) });
+  const now = async (unlimited) => (await ask(from(98000007, 99000008), list(unlimited))).now;
+  const till = day(30), row = (kind, id, o) => Object.assign({ kind, id, name: 'x', from: day(-1), until: till }, o);
+  assert.deepStrictEqual([await now([row('character', 51)]), await now([row('corporation', 98000007)]), await now([row('alliance', 99000008)])], Array(3).fill({ until: till }));
+  assert.deepStrictEqual(await now([row('corporation', 98000007, { until: undefined })]), { until: '' }, 'no last day');
+  assert.deepStrictEqual(await now([row('character', 51, { until: day(0) })]), { until: day(0) }, 'the last day counts');
+  assert.deepStrictEqual([await now([row('character', 51, { until: day(-1) })]), await now([row('character', 51, { from: day(1) })]), await now([row('character', 52), row('corporation', 51), row('alliance', 99000009)]), await now(undefined)], [false, false, false, false]);
+  assert.deepStrictEqual(await now([row('character', 51, { until: day(3) }), row('alliance', 99000008)]), { until: till }, 'the one that lasts longest');
+  // the repository first, the copy on the site when it does not answer
+  const x = await ask(from(98000007, 0), (u) => (/raw\.githubusercontent\.com/.test(u) ? { ok: false, status: 503 } : list([row('corporation', 98000007)])()));
+  assert.deepStrictEqual([x.now, x.told], [{ until: till }, 1]); assert.deepStrictEqual(x.lists, ['https://raw.githubusercontent.com/catseye-eve/notice/main/banners.json', 'https://catseye-eve.github.io/CatsEye/data/banners.json']);
+});
+
+// ---- the box takes one name; what belongs to the d-scan and local page goes there ----
 const util = require('../app/util.js');
 test('the box tells a name, a local list and a d-scan apart', () => {
   const ask = util.askKind, scan = '33697\tMy ship\tProspect\t12 km\n587\tOther\tRifter\t1,204 km\n';
@@ -104,19 +123,15 @@ test('the box tells a name, a local list and a d-scan apart', () => {
   assert.strictEqual(ask(scan).kind, 'scan');
 });
 
-test('a pasted local goes to the analysis of the whole list, a d-scan to its reader, and nothing is asked without a login', async () => {
-  const seen = [], scans = [], made = { set: (r) => seen.push(['set', r.people.length]), run: () => { seen.push(['run']); return Promise.resolve(); }, mount() {}, render() {}, state: () => null };
-  const people = [{ id: 1, name: 'Pilot One' }, { id: 2, name: 'Pilot Two' }];
-  let who = null;
-  const p = panel({ box: {}, c: { asked: util.askKind, scan: (s) => scans.push(s), sso: { current: () => who }, loadScript: () => Promise.reject(new Error('not needed')) },
-    also: { WCOpLocal: { view: () => made, gate: () => ({ left: 2 }) }, WCLocalIntel: { lookup: (_n, names) => { seen.push(['lookup', names]); return Promise.resolve({ people }); } } } });
+test('a pasted local or d-scan goes to the page that reads those, and the way back from a pilot of a local list', async () => {
+  const sent = []; let back = 0;
+  const p = panel({ c: { asked: util.askKind, toIntel: (s, k) => sent.push([k, s]), back: () => back++ } });
   p.input.value = 'Pilot One\nPilot Two'; p.press('#opiGo'); await tick(5);
-  assert.deepStrictEqual(seen, [], 'no login: not even the names are looked up'); assert.match(p.el.innerHTML, /opi-err" role="status">Log in with EVE/);
-  who = WHO; p.press('#opiGo'); await tick(5);
-  assert.deepStrictEqual(seen, [['lookup', ['Pilot One', 'Pilot Two']], ['set', 2], ['run']]);
   p.input.value = '33697\tMy ship\tProspect\t12 km\n587\tOther\tRifter\t1,204 km'; p.press('#opiGo'); await tick(5);
-  assert.strictEqual(scans.length, 1); assert.strictEqual(seen.length, 3); assert.strictEqual(p.asked.length, 0);
-  await p.O.local({ people }); assert.deepStrictEqual(seen.slice(3), [['set', 2], ['run']], 'a list the reader has looked up is not looked up again');
+  assert.deepStrictEqual(sent.map((x) => x[0]), ['list', 'scan']); assert.strictEqual(sent[0][1], 'Pilot One\nPilot Two'); assert.strictEqual(p.asked.length, 0);
+  assert.ok(!/id="opiBack"/.test(p.el.innerHTML));
+  await p.O.open({ kind: 'character', id: A, name: 'Pilot ' + A, from: 'local' }); assert.match(p.el.innerHTML, /id="opiBack">← Back to the local list</);
+  p.press('#opiBack'); assert.strictEqual(back, 1); assert.ok(!/id="opiBack"/.test(p.el.innerHTML)); assert.match(p.el.innerHTML, /opi-rep/, 'the report stays');
 });
 
 test('zKillboard not answering: the message says when to try again, not "timeout"', async () => {

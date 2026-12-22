@@ -567,26 +567,60 @@
     var x = tok[id], c = charOf(id), l = (c && c.scp) || (x && x.scp);
     return !!(l && l.indexOf(scope) >= 0);
   }
-  // United Cats [CAT], the owner's alliance: its members use the two combat analyses without the daily count (owner,
-  // 2026-12-22). Asked of ESI's public affiliation, once an hour for the current character; until it has answered, or when
-  // it cannot, the count applies. onMember(f): called when the answer changes what member() says
+  // Who uses the two combat analyses without the daily count (owner, 2026-12-22): members of United Cats [CAT], the owner's
+  // alliance, and the pilots, corporations and alliances the owner opened them to for a time in the admin window
+  // ("unlimited" in the notice repository's banners.json: [{kind, id, name, from, until}], days in EVE time, both included).
+  // Asked of ESI's public affiliation, once an hour for the current character, and of that list; until both have answered, or
+  // when they cannot, the count applies. member() -> false, {home: true} or {until: 'YYYY-MM-DD' | ''}.
+  // onMember(f): called when the answers change what member() says
   var HOME_ALLIANCE = 99012067, ALLY_MS = 3600000, ally = {}, allySubs = [];
+  var OPEN_MS = 10 * 60000, openTo = { at: 0, known: false, list: [] };
+  function openSrcs() {
+    var own = null, repo = (window.WCLive && window.WCLive.NOTICE) || 'catseye-eve/notice';
+    try { own = JSON.parse(localStorage.getItem('wcmap:bannerSrc')); } catch (e) { /* local tests only */ }
+    return typeof own === 'string' && own ? [own] : ['https://raw.githubusercontent.com/' + repo + '/main/banners.json', CALLBACK + 'data/banners.json'];
+  }
+  // the entry that covers this pilot on this day: the one that lasts longest. ids: {character, corporation, alliance}
+  function openFor(list, ids, day) {
+    return (Array.isArray(list) ? list : []).filter(function (x) {
+      return x && x.id && ids[x.kind] === x.id && !(x.from && x.from > day) && !(x.until && x.until < day);
+    }).sort(function (a, b) { return !a.until ? -1 : !b.until ? 1 : a.until < b.until ? 1 : -1; })[0] || null;
+  }
+  function freeOf(id, now) {
+    var x = ally[id] || {}, o = x.home ? null : openFor(openTo.list, { character: id, corporation: x.corp || 0, alliance: x.ally || 0 }, new Date(now).toISOString().slice(0, 10));
+    return x.home ? { home: true } : o ? { until: o.until || '' } : false;
+  }
+  function told(id, change) {   // change what is known, and say so when it changes the answer
+    var was = JSON.stringify(freeOf(id, Date.now()));
+    change();
+    if (JSON.stringify(freeOf(id, Date.now())) !== was) allySubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
+  }
+  function askOpen(id, now) {
+    if (now - openTo.at < (openTo.known ? OPEN_MS : 60000)) return;
+    openTo.at = now;
+    var l = openSrcs(), step = function (i) {
+      return timed(fetch(l[i], { cache: 'no-cache' })).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
+        if (!d || !Array.isArray(d.items)) throw new Error('list');
+        return Array.isArray(d.unlimited) ? d.unlimited : [];
+      }).catch(function (e) { if (i + 1 < l.length) return step(i + 1); throw e; });
+    };
+    step(0).then(function (list) { told(id, function () { openTo.known = true; openTo.list = list; }); }).catch(function () { /* asked again in a minute */ });
+  }
   function member() {
     var id = read().cur, now = Date.now(), x = charOf(id) && ally[id];
     if (!charOf(id)) return false;
     if (!x || now - x.at >= (x.known ? ALLY_MS : 60000)) {
-      x = ally[id] = { at: now, known: !!(x && x.known), home: !!(x && x.home) };
+      x = ally[id] = { at: now, known: !!(x && x.known), home: !!(x && x.home), corp: (x && x.corp) || 0, ally: (x && x.ally) || 0 };
       timed(fetch(ESI + '/characters/affiliation?' + DS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([id]) })).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (l) {
-        var a = (Array.isArray(l) ? l : []).filter(function (y) { return y && y.character_id === id; })[0], was = x.home;
-        if (!a) return;
-        x.known = true; x.home = a.alliance_id === HOME_ALLIANCE;
-        if (x.home !== was) allySubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
+        var a = (Array.isArray(l) ? l : []).filter(function (y) { return y && y.character_id === id; })[0];
+        if (a) told(id, function () { x.known = true; x.corp = a.corporation_id || 0; x.ally = a.alliance_id || 0; x.home = a.alliance_id === HOME_ALLIANCE; });
       }).catch(function () { /* asked again in a minute */ });
     }
-    return x.home;
+    askOpen(id, now);
+    return freeOf(id, now);
   }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
@@ -656,6 +690,7 @@
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
     on: function (f) { subs.push(f); },
     member: member,
+    openFor: openFor,
     onMember: function (f) { allySubs.push(f); },
     CLIENT_ID: CLIENT_ID,
     pass: {

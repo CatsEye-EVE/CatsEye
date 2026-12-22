@@ -1,14 +1,14 @@
 /* The two combat analyses on the D-scan page (catseye-eve.github.io/d/; owner, 2026-12-22: "why are the analysers not
-   in this window?"): the opponent analysis (app/opintel.js) and the analysis of a whole local (app/oplocal.js), the same
-   files as in the full app, on a tab of their own. app/dscan-page.js loads this file with app/sso.js when that tab is
-   opened for the first time, so the reader never waits for it. What the full app has and this page does not is made here: the systems of data/map.js (names,
+   in this window?"): the pilot and corporation analysis (app/opintel.js, a tab of its own) and how dangerous a whole local is
+   (app/oplocal.js, under the local list), the same files as in the full app. app/dscan-page.js loads this file with
+   app/sso.js when one of them is first used, so the reader never waits for it. What the full app has and this page does not is made here: the systems of data/map.js (names,
    regions, kind of space, light years) and the EVE login. The daily counts and today's reports are the full app's own
    (localStorage, one origin). Not here: the coalition of an alliance and the reader's own system.
    Login: EVE sends every login back to /CatsEye/, the one registered address; the script at the head of map.html passes
    one that began here on to /d/ in the same tab, and WCSSO.resume() finishes it. window.WCDscanFight. */
 (function () {
   'use strict';
-  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'], BACK = 'wcmap:dsBack', BACK_MS = 30 * 60000;
+  var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -60,7 +60,7 @@
       hereSys: function () { return 0; },
       sizeName: function (n) { var s = window.WCText.sizes; return (s[LANGS.indexOf(api.lang())] || s[1])[n] || s[1][n]; },
       mine: function () { return sso.chars().map(function (c) { return c.name; }); },
-      analyse: function (id, name) { if (window.WCOpIntel) window.WCOpIntel.open({ kind: 'character', id: id, name: name }); }
+      analyse: function (id, name) { window.WCUtil.analyse({ kind: 'character', id: id, name: name }); }
     });
   }
 
@@ -68,9 +68,9 @@
     var A = window.WCSSO, t = api.t, me = document.createElement('span'), msg = document.createElement('p');
     me.className = 'dp-me'; me.hidden = true;
     msg.className = 'note opi-err'; msg.setAttribute('role', 'alert'); msg.hidden = true;
-    var end = document.querySelector('.dp-end'), box = $('opi');
+    var end = document.querySelector('.dp-end'), tabs = $('dsTabs');
     if (end) end.insertBefore(me, end.firstChild);
-    if (box) box.parentNode.insertBefore(msg, box);
+    if (tabs) tabs.parentNode.insertBefore(msg, tabs.nextSibling);   // seen on either tab
 
     function said(e) {
       var m = String((e && e.message) || e || '');
@@ -78,19 +78,8 @@
         (e && e.name === 'TypeError') || /failed to fetch|networkerror|load failed/i.test(m) ? t('sso.eNet') : t('sso.fail', m);
     }
     function say(s) { msg.textContent = s; msg.hidden = !s; }
-    // the login leaves this page: what was pasted is put back when it returns (this tab only, dropped once read)
-    function remember() {
-      var v = $('dsIn') ? $('dsIn').value : '';
-      try { if (v.trim() && v.length < 200000) sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), v: v, as: $('dsLocal').hidden ? 'dsAsScan' : 'dsAsLocal' })); else sessionStorage.removeItem(BACK); } catch (e) { /* pasted again, then */ }
-    }
-    function restore() {
-      var x = null;
-      try { x = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); } catch (e) { /* nothing kept */ }
-      if (!x || !x.v || !(Date.now() - x.at < BACK_MS) || $('dsIn').value) return;
-      $('dsIn').value = x.v; $(x.as === 'dsAsLocal' ? 'dsAsLocal' : 'dsAsScan').click();
-    }
     var sso = Object.create(A);
-    sso.login = function () { say(''); remember(); return A.login().catch(function (e) { say(said(e)); throw e; }); };
+    sso.login = function () { say(''); window.WCUtil.keepText(); return A.login().catch(function (e) { say(said(e)); throw e; }); };
     var c = context(api, net, base, sso);
 
     function who() {
@@ -105,15 +94,13 @@
 
     if (A.idle) A.idle.start();
     var back = /[?&]state=/.test(location.search);
-    return A.resume().catch(function (e) { say(said(e)); }).then(function () {
-      who();
+    function opi(el) {
       var get = function (have, file) { return window[have] ? null : api.loadScript(file).catch(function () { /* that part is left out */ }); };
-      return Promise.all([get('WCMbx', 'app/opmbx.js'), get('WCRisk', 'app/oprisk.js'), get('WCCombat', 'app/opcombat.js'), get('WCInsight', 'app/opinsight.js'), get('WCFit', 'app/opfit.js'), get('WCOpLocal', 'app/oplocal.js'), window.WCOpIntel ? null : api.loadScript('app/opintel.js')]);
-    }).then(function () {
-      window.WCOpIntel.mount(box, Object.assign(c, { asked: window.WCUtil.askKind, scan: window.WCUtil.openText, show: function () { window.WCUtil.go('opi'); } }), $('oplBox'));
-      if (back) restore();
-      return { back: back, setLang: who };
-    });
+      return Promise.all([get('WCMbx', 'app/opmbx.js'), get('WCRisk', 'app/oprisk.js'), get('WCCombat', 'app/opcombat.js'), get('WCInsight', 'app/opinsight.js'), get('WCFit', 'app/opfit.js'), window.WCOpIntel ? null : api.loadScript('app/opintel.js')]).then(function () {
+        window.WCOpIntel.mount(el, Object.assign({}, c, { asked: window.WCUtil.askKind, toIntel: window.WCUtil.openText, back: function () { window.WCUtil.go('dscan'); }, show: function () { window.WCUtil.go('opi'); } }));
+      });
+    }
+    return A.resume().catch(function (e) { say(said(e)); }).then(function () { who(); return { back: back, setLang: who, ctx: c, opi: opi }; });
   }
 
   window.WCDscanFight = { start: start, systems: systems, context: context };

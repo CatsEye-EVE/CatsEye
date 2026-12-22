@@ -146,16 +146,18 @@
   }
   function clearLocal() { lcJob++; if (local) local.clear(); else if ($('dsLocalOut')) $('dsLocalOut').innerHTML = ''; }
 
-  // the opponent analysis and the analysis of a local list (app/dscan-fight.js), with the EVE login: read with the first
-  // look at their tab, and when a login comes back
-  var fight = null;
+  // the two analyses (app/dscan-fight.js) with the EVE login: read with the first use of either, and when a login comes back
+  var fight = null, fightJob = null;
   function fights() {
-    return (window.WCSSO ? Promise.resolve() : loadScript('app/sso.js')).then(function () { return window.WCDscanFight || loadScript('app/dscan-fight.js'); }).then(function () {
+    if (!fightJob) fightJob = (window.WCSSO ? Promise.resolve() : loadScript('app/sso.js')).then(function () { return window.WCDscanFight || loadScript('app/dscan-fight.js'); }).then(function () {
       return window.WCDscanFight.start(api, window.WCNet, BASE);
     }).then(function (f) {
       fight = f; f.setLang();
-      if (f.back) openHash();   // the link the login left from is in the address again
+      if (f.back) { openHash(); window.WCUtil.putBack(); }   // the link the login left from is in the address again
+      return f;
     });
+    fightJob.catch(function () { fightJob = null; });
+    return fightJob;
   }
 
   var api = {
@@ -164,7 +166,7 @@
     typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return lcWait || !!(local && local.busy()); },
     fit: fitApi, queue: queue, tzOff: function () { return TZ_OFF[lang] || 0; },
     esiGet: function (path) { return window.WCNet.publicJson(ESI + path + ESI_DATE); },
-    opi: fights, analyse: function (g) { window.WCUtil.analyse(g); },
+    opi: function (el) { return fights().then(function (f) { return f.opi(el); }); }, threat: function () { return fights().then(function (f) { return f.ctx; }); }, analyse: function (g) { window.WCUtil.analyse(g); },
     localDone: function (r) { window.WCUtil.localReady(r); },   // app/localintel.js: a list has been looked up (null: cleared, or a new one asked for)
     shareBase: function () { return PAGE; }, copyLink: copyLink, when: when, ago: ago, cards: [],
     // a page's own links open here again as the bare token, a local list on the d-scan page as #lc=; the rest in the full app
@@ -223,7 +225,10 @@
     window.addEventListener('hashchange', openHash);
     var box = $('dpCard').querySelector('textarea');
     if (!location.hash && box) box.focus({ preventScroll: true });
-    if (tool === TOOLS.ds && /[?&]state=/.test(location.search)) window.WCUtil.go('opi');
+    if (tool === TOOLS.ds && /[?&]state=/.test(location.search)) {   // back from the EVE login, to the tab it was asked for on
+      var from = ''; try { from = sessionStorage.getItem('wcmap:opiBack'); } catch (e) { /* storage off */ }
+      if (from) window.WCUtil.go('opi'); else fights().catch(function () { /* the button is still there */ });
+    }
   }
 
   window.WCDscanPage = { start: function (kind) { tool = TOOLS[kind] || TOOLS.ds; return textFor(lang).catch(function () { lang = 'en'; return textFor('en'); }).then(start); }, api: api };
