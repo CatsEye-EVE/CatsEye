@@ -2947,7 +2947,7 @@
     'mkt.ovSpikeSub7': ['최근 7일 거래량 ÷ 그 전 3주의 주간 중앙값', 'Units of the last 7 days ÷ median week of the 3 weeks before', 'Объём за 7 дней ÷ медианная неделя из 3 предыдущих', '直近7日の取引量 ÷ その前3週の週中央値', 'Stück der letzten 7 Tage ÷ Median-Woche der 3 Wochen davor', 'Unidades de los últimos 7 días ÷ semana mediana de las 3 anteriores', 'Unités des 7 derniers jours ÷ semaine médiane des 3 précédentes'],
     'mkt.ovUnits7': ['7일 거래량', 'Units, 7 days', 'Объём за 7 дней', '7日の取引量', 'Stück, 7 Tage', 'Unidades, 7 días', 'Unités, 7 jours'],
     'mkt.ovUnits': ['거래량', 'Units', 'Объём', '取引量', 'Stück', 'Unidades', 'Unités'],
-    'mkt.ovUsual': ['평소 대비', 'vs usual', 'К обычному', '平常比', 'Zum Üblichen', 'Vs. habitual', 'Vs habituel'],
+    'mkt.ovUsual': ['평소 대비', 'vs usual', '× нормы', '平常比', '× normal', '× normal', '× normale'],
     'mkt.ovMovers': ['급등·급락', 'Top movers', 'Лидеры роста и падения', '急騰・急落', 'Größte Bewegungen', 'Mayores movimientos', 'Plus fortes variations'],
     'mkt.ovMoversSub': ['하루 5B ISK 이상 거래되는 품목', 'Items trading 5B ISK a day or more', 'Оборот от 5B ISK в день', '1日5B ISK以上取引される品目', 'Ab 5B ISK Umsatz pro Tag', 'Desde 5B ISK negociado al día', 'À partir de 5B ISK échangés par jour'],
     'mkt.ovMoversChk': ['하루 5B ISK 이상 · 체결과 지타 호가로 확인', '5B ISK a day or more · checked against trades and the Jita book', 'От 5B ISK в день · проверено сделками и стаканом Житы', '1日5B ISK以上 · 約定とジタの板で確認', 'Ab 5B ISK pro Tag · geprüft an Abschlüssen und Jita-Orderbuch', 'Desde 5B ISK al día · comprobado con operaciones y el libro de Jita', 'À partir de 5B ISK par jour · vérifié par les échanges et le carnet de Jita'],

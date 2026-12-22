@@ -208,3 +208,30 @@ test('mobile map controls remain native buttons, store both folds and preserve e
   assert.match(css, /\.bar \.views \{[^}]*flex-wrap: wrap/);
   assert.match(css, /\.gk-cols \.gk-ammo \{ white-space: normal/);
 });
+
+test('a link opens and shows what it names on a phone: a system its details, a tool its card', () => {
+  const src = read('app/map.js');
+  assert.match(src, /if \(m\[1\] === 'sys'\) \{ centerOn\(a, 6\); select\(a\); setSheet\(false, true\); return true; \}/);
+  assert.match(src, /if \(phoneSheet\(\)\) setSheet\(false\);\n\s+bringCard\(tool\[1\]\); return true;/);
+  const fn = src.slice(src.indexOf('  function bringCard('), src.indexOf('  function cardOf('));
+  const run = ({ tabs = false, moved = false }) => {
+    const went = [], card = { hidden: false, open: false, getBoundingClientRect: () => ({ top: 400 }) }, win = { scrollY: 0 }, later = [];
+    const bring = new Function('cardOf', 'openCard', 'tabMode', 'scrollToCard', 'navH', 'window', 'setTimeout', fn + ' return bringCard;')(
+      () => card, () => { card.open = true; }, () => tabs, () => went.push(win.scrollY), () => 78, win, (f, ms) => later.push([ms, f]));
+    bring('wh');
+    later.sort((a, b) => a[0] - b[0]).forEach(([ms, f]) => { if (ms > 1000 && moved) win.scrollY = 900; f(); });
+    return went.length;
+  };
+  assert.strictEqual(run({ tabs: true }), 0, 'tabs show one card at a time');
+  assert.strictEqual(run({}), 2, 'once more when the cards above have filled');
+  assert.strictEqual(run({ moved: true }), 1, 'but not under a reader who scrolls');
+});
+
+test('a system name stands clear of the ring around it and is written once', () => {
+  const src = read('app/map.js');
+  const off = new Function('state', src.slice(src.indexOf('  function offRing('), src.indexOf('  var placed;')) + ' return offRing;')({ sel: 1, start: 2, goal: 3, stops: [4] });
+  assert.strictEqual(off(9, 13, 1), 13);
+  assert.ok(off(1, 13, 1) >= 12 + 1 + 6, 'half the line height below the ring of the selected system');
+  [2, 3, 4].forEach((i) => assert.ok(off(i, 13, 1) >= 9 + 1 + 6));
+  assert.match(src, /if \(named\[j\] \|\| /);
+});

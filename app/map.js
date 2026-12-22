@@ -1087,7 +1087,7 @@
     if (tool) {
       if (curView !== 'map') setView('map');
       if (phoneSheet()) setSheet(false);
-      openCard(tool[1]); return true;
+      bringCard(tool[1]); return true;
     }
     // #ds=<token> a d-scan, #lc=<token> a local list, #ap=<token> an appraisal (app/util.js)
     var lk = utilOn && /^#(ds|lc|ap)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
@@ -1103,7 +1103,7 @@
     var a = m ? byId[+m[2]] : null, b = m && m[3] ? byId[+m[3]] : null;
     if (a == null || (m[1] === 'route' && b == null)) return false;
     if (curView !== 'map') setView('map');
-    if (m[1] === 'sys') { centerOn(a, 6); select(a); return true; }
+    if (m[1] === 'sys') { centerOn(a, 6); select(a); setSheet(false, true); return true; }
     var o = {};
     parts.slice(1).forEach(function (p) { var kv = p.split('='); if (kv.length === 2) o[kv[0]] = kv[1]; });
     if (o.s && SHIPS.some(function (x) { return x.id === o.s; })) { state.ship = o.s; save('ship', state.ship); $('ship').value = state.ship; stDefault(); }
@@ -1887,9 +1887,10 @@
         label(caps(coalName(c)), x, y, c.color, (size + 6) * fk);
       });
     }
+    var named = {};   // a favourite has its name in its own colour above it, not once more below
     if (bmMode || k >= 1.4) {
       ctx.font = lf(600, 12);
-      marks.forEach(function (m) { var s = S[m.i]; if (vis(s)) label(nm(s), sx(s), sy(s) - rad - 11 * fk, m.it.c, 14 * fk); });
+      marks.forEach(function (m) { var s = S[m.i]; if (vis(s) && label(nm(s), sx(s), sy(s) - offRing(m.i, rad + 11 * fk, fk), m.it.c, 14 * fk)) named[m.i] = 1; });
     }
     if (k < 2.2) {
       ctx.font = lf(600, k < 1 ? 11 : 12);
@@ -1909,8 +1910,8 @@
       ctx.font = lf(500, 11);
       for (var vj = 0; vj < visible.length; vj++) {
         var x2 = visible[vj], j = x2.i;
-        if (dimmed && !state.inRange.has(j) && j !== state.sel) continue;
-        label(nm(x2), sx(x2), sy(x2) + rad + 8 * fk, x2.ds >= 0.5 ? P.sysHi : P.sysLo, 13 * fk);
+        if (named[j] || (dimmed && !state.inRange.has(j) && j !== state.sel)) continue;
+        label(nm(x2), sx(x2), sy(x2) + offRing(j, rad + 8 * fk, fk), x2.ds >= 0.5 ? P.sysHi : P.sysLo, 13 * fk);
       }
     }
     if (k >= 2.2) {
@@ -1951,14 +1952,20 @@
     ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), r, 0, Math.PI * 2);
     ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
   }
+  // how far from its dot a system's name stands: clear of the ring around the selected system or an end of the route
+  function offRing(i, d, fk) {
+    var r = i === state.sel ? 12 : i === state.start || i === state.goal || state.stops.indexOf(i) >= 0 ? 9 : 0;
+    return r ? Math.max(d, r + 1 + 7 * fk) : d;
+  }
   var placed;
   function label(text, x, y, color, h) {   // h: line height; '\n' starts another line, the block centred on y
     var lines = String(text).split('\n'), w = 0, top = y - h * lines.length / 2;
     lines.forEach(function (l) { w = Math.max(w, ctx.measureText(l).width); });
     w = w / 2 + 3;
     var r = [x - w, top, x + w, top + h * lines.length];
-    if (!placed.place(r)) return;
+    if (!placed.place(r)) return false;
     lines.forEach(function (l, k) { halo(l, x, top + h * (k + 0.5), color); });
+    return true;
   }
   // wormhole and Thera assets have no place on the map: a list in the empty Jove area (map units)
   var JOVE_X = 197, JOVE_Y = -440, WH_ROWS = 8;
@@ -4936,6 +4943,16 @@
     if (tabMode()) { setTool(key); return; }
     d.open = true;
     scrollToCard(d);
+  }
+  // Open a card and go to it, also right after the page has loaded: cards above it are still filling then, so its place
+  // is checked once more, unless the reader has moved on
+  function bringCard(key) {
+    var d = cardOf(key), y;
+    openCard(key);
+    if (!d || d.hidden || tabMode()) return;
+    setTimeout(function () { scrollToCard(d); }, 60);
+    setTimeout(function () { y = window.scrollY; }, 900);
+    setTimeout(function () { if (d.open && Math.abs(window.scrollY - y) < 2 && Math.abs(d.getBoundingClientRect().top - navH()) > 40) scrollToCard(d); }, 1800);
   }
   function cardOf(key) { return document.querySelector('details.card[data-key="' + key + '"]'); }
 
