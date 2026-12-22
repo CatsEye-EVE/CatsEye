@@ -53,7 +53,7 @@ test('the page gives util.js everything the d-scan card asks of it', () => {
   const api = page();
   const used = new Set([...read('app/util.js').matchAll(/\bapi\.([a-zA-Z]+)/g)].map((m) => m[1]));
   // the other utility pages and the page menu only (not built on the D-scan page), and the link to the page itself
-  ['nav', 'onPage', 'fwAvailable', 'openFwMap', 'dsPage', 'trip'].forEach((k) => used.delete(k));
+  ['nav', 'onPage', 'fwAvailable', 'openFwMap', 'dsPage', 'toolPage', 'trip'].forEach((k) => used.delete(k));
   assert.deepStrictEqual([...used].filter((k) => api[k] == null), []);
   assert.strictEqual(api.cards.length, 0, 'no other cards');
   assert.strictEqual(api.canLocal(), true, 'a local list is offered in the full app');
@@ -90,7 +90,8 @@ test('the full app offers the D-scan page on the card and beside the menu item, 
   const src = read('app/util.js');
   assert.match(src, /<a class="mbtn ds-page" id="dsPage" target="_blank" rel="noopener" hidden><\/a>/, 'a button on the card, hidden until there is a page');
   assert.match(src, /function dsPage\(\) \{ return !solo && api\.dsPage \? api\.dsPage\(\) : ''; \}/, 'none on the D-scan page itself');
-  assert.match(src, /p==='dscan'&&dp \? '<div class="unav-row">'\+b\+'<a class="unav-ext" href="'\+esc\(dp\)\+'" target="_blank" rel="noopener"/, 'the menu item');
+  assert.match(src, /var own=pageOk\(p\)\?ownPage\(p\):'', ds=p==='dscan';\n\s+return own \? '<div class="unav-row">'\+b\+'<a class="unav-ext" href="'\+esc\(own\)\+'" target="_blank" rel="noopener"/, 'the menu item');
+  assert.match(src, /function ownPage\(p\) \{ return p === 'dscan' \? dsPage\(\) : /, 'its address is the D-scan page');
   assert.match(src, /dpa\.hidden = !dp;\n\s+if \(dp\) \{ dpa\.href = dp; dpa\.textContent = t\('dp\.open'\) \+ ' ↗'; dpa\.title = t\('dp\.openTip'\); \}/);
   assert.strictEqual(page().dsPage, undefined, 'the page gives util.js no D-scan page to link to');
 });

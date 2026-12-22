@@ -51,12 +51,13 @@ def check(site, base):
         if page.canonical != [url]:
             raise ValueError(f'{url} canonical {page.canonical}')
     langs = {'ko', 'en', 'ja', 'ru', 'de', 'es', 'fr'}
-    required = {base, base + 'about.html', base + 'tools/'} | {base + 'guide-' + l + '.html' for l in langs}
+    single = {base, base + 'about.html', base + 'appraisal.html', base + 'gank.html'}   # one URL for every language
+    required = single | {base + 'tools/'} | {base + 'guide-' + l + '.html' for l in langs}
     required.update(base + p.parent.relative_to(site).as_posix() + '/' for p in (site / 'tools').rglob('index.html'))
     if required - pages.keys():
         raise ValueError(f'Missing from sitemap: {sorted(required - pages.keys())}')
     for url, page in pages.items():
-        if url not in (base, base + 'about.html'):
+        if url not in single:
             if set(page.alt) != langs | {'x-default'} or page.alt.get(page.lang) != url or page.alt['x-default'] != page.alt['en']:
                 raise ValueError(f'Language alternatives for {url}: {page.lang}, {page.alt}')
             for lang in langs:

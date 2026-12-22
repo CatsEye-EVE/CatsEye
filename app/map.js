@@ -1038,6 +1038,29 @@
   // the page a link opens: this page on the web, the web page from the app or a claude.ai preview
   var OFFICIAL_SITE = 'https://catseye-eve.github.io/CatsEye/', DS_PAGE = 'https://catseye-eve.github.io/d/';
   function dsPage() { return pageBase().indexOf(OFFICIAL_SITE) === 0 ? DS_PAGE : ''; }
+  // the pages of single tools beside map.html (app/dscan-page.js runs the first two); '' without one
+  function toolPage(p) {
+    var at = pageBase();
+    return p === 'ap' ? at.replace(/[^/]*$/, 'appraisal.html') : p === 'gank' ? at.replace(/[^/]*$/, 'gank.html') : p === 'pvp' ? at + '?tool=pvp' : '';
+  }
+  // ?tool=pvp: only the fight analysis, in a window of its own. The sign-in page comes back without the parameter, so
+  // the tab remembers it for that one return.
+  var soloTool = (function () {
+    var key = 'wcmap:soloTool', q = new URLSearchParams(location.search), v = q.get('tool') || '';
+    try {
+      if (q.has('state') && (q.has('code') || q.has('error'))) v = sessionStorage.getItem(key) || '';
+      if (v === 'pvp') sessionStorage.setItem(key, v); else sessionStorage.removeItem(key);
+    } catch (e) { /* storage off */ }
+    return v === 'pvp' ? v : '';
+  })();
+  function leaveSolo() {
+    soloTool = '';
+    $('app').classList.remove('v-solo');
+    $('soloBar').hidden = true;
+    try { sessionStorage.removeItem('wcmap:soloTool'); } catch (e) { /* storage off */ }
+    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) { /* file */ }
+    retitle();
+  }
   function pageBase() { return !isDesktop && !onClaude && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : webBase(); }
   function shareUrl(kind) {
     var base = pageBase();
@@ -1062,14 +1085,14 @@
       setView('util'); window.WCUtil.go('field', entry[1]); return true;
     }
     if (utilOn && hash === '#util') { setView('util'); return true; }
-    var utility = /^#utab-(dscan|gank|haul|pi|pvp|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|ap|gank|haul|pi|pvp|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       setView('util');
       window.WCUtil.go(utility[1] === 'wh' && !utility[2] ? 'whhome' : utility[1], utility[2]);
       return true;
     }
-    // #ds=<token> a d-scan, #lc=<token> a local list (app/util.js)
-    var lk = utilOn && /^#(ds|lc)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
+    // #ds=<token> a d-scan, #lc=<token> a local list, #ap=<token> an appraisal (app/util.js)
+    var lk = utilOn && /^#(ds|lc|ap)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
     if (lk) { setView('util'); window.WCUtil.openLink(lk.kind, lk.token); return true; }
     // #rp=<system>-<start>-<end> a fight report (app/pvpreport.js)
     if (/^#rp=/.test(String(hash || ''))) {
@@ -6043,7 +6066,7 @@
     $('refresh').title = t('refresh');
     document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.title = t('brandTip'); });
     buildNav();
-    document.title = isDesktop && window.WC_VERSION ? "Cat's Eye " + window.WC_VERSION : t('docTitle');
+    retitle();
     var shipSel = $('ship'), jdc = $('jdc'), whSize = $('routeSize');
     shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', lyTxt(s.base))) + ')</option>'; }).join('');
     jdc.innerHTML = [5, 4, 3, 2, 1, 0].map(function (n) { return '<option value="' + n + '">' + esc(t('level', n)) + '</option>'; }).join('');
@@ -6055,6 +6078,7 @@
     $('zjita').textContent = j >= 0 ? nm(S[j]) : 'Jita';
     renderHelp();
   }
+  function retitle() { document.title = isDesktop && window.WC_VERSION ? "Cat's Eye " + window.WC_VERSION : soloTool ? t('util.' + soloTool) + " · Cat's Eye" : t('docTitle'); }
   // market heatmap data, built daily with the web version (tools/build_heat.py); the web build reads its own copy
   function heatSrc() {
     var o = load('heatSrc', null);   // local tests only
@@ -6209,8 +6233,14 @@
       // d-scans open on the light D-scan page of the official site (catseye-eve.github.io/d/, app/dscan-page.js);
       // local lists, copies elsewhere (a fork, a local server) and the desktop app pointing elsewhere keep this page
       linkFor: function (kind, tok) {
+        if (kind === 'ap') return toolPage('ap') + '#' + tok;   // appraisals open on their own light page
         var d = kind === 'ds' && dsPage();
         return d ? d + '#' + tok : pageBase() + '#' + kind + '=' + tok;
+      },
+      toolPage: function (p) { return soloTool ? '' : toolPage(p); },
+      openItem: function (type) {   // an item's market page
+        setView('mkt', { page: 'i:' + type });
+        document.querySelector('.view-tab[data-view="mkt"]').focus({ preventScroll: true });
       },
       dsPage: dsPage,   // the D-scan page button on the d-scan card and beside its menu item
       shareBase: pageBase, copyLink: copyLink, when: function (ms) { return when(new Date(ms).toISOString()); }, ago: agoText, canLocal: canRefresh, runLocal: intelRun, clearLocal: clearIntel,
@@ -6333,7 +6363,14 @@
     if (window.WCSSO) window.WCSSO.on(watchOrders);
     watchOrders();
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
-    setView(load('view', 'map'));
+    setView(soloTool && $('pvpCard') && !$('pvpCard').hidden ? 'util' : load('view', 'map'));
+    if (soloTool && curView === 'util') {
+      window.WCUtil.go(soloTool);
+      $('app').classList.add('v-solo');
+      $('soloBar').hidden = false;
+      $('soloFull').addEventListener('click', function () { leaveSolo(); placePromo(); });
+      retitle();
+    } else soloTool = '';
   }
   // the banners sit at the bottom of the screen on the map and on narrow screens; on wide screens the market, chain and
   // utility tabs carry them under their left column (the sections' grid area "ad" in map.css), so the page keeps its height
@@ -6344,8 +6381,9 @@
     if (p && host && p.parentNode !== host) host.appendChild(p);
   }
   function setView(v, target) {
+    if (soloTool && v !== 'util') leaveSolo();   // a system, item or map button needs the whole app
     curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : v === 'chain' && chainOn ? 'chain' : 'map';
-    save('view', curView);
+    if (!soloTool) save('view', curView);
     $('app').classList.toggle('v-page', curView !== 'map');
     $('app').classList.toggle('v-mkt', curView === 'mkt');
     $('app').classList.toggle('v-util', curView === 'util');
@@ -7285,7 +7323,9 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
     document.addEventListener('visibilitychange', function () { pilotsSync(); if (!document.hidden) mePoll(); });
     A.on(meChanged);
-    A.resume().then(function (c) { if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
+    var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
+    if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
+    back.then(function (c) { if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
       function (err) { meErr = ssoFail(err); pop.hidden = false; renderSso(); });
     meChanged();
   }

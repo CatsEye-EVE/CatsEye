@@ -157,7 +157,7 @@ test('every text the report asks for exists in seven languages with the same pla
 test('the report is offered beside the gank check, loads on demand and is part of the backup', () => {
   const util = read('app/util.js'), map = read('app/map.js');
   assert.match(util, /haul: \{ src: 'haulSource', mod: 'WCHaulReport', err: 'trip\.loadError' \}/);
-  assert.match(map, /#utab-\(dscan\|gank\|haul\|/, 'its shortcut link opens it');
+  assert.match(map, /#utab-\(dscan\|ap\|gank\|haul\|/, 'its shortcut link opens it');
   assert.match(read('map.html'), /<template id="haulSource"><script src="app\/haul-report\.js"><\/script><\/template>/);
   const local = require('../app/ledger').LOCAL;
   assert.ok(local.lists.includes('haulTrips'));

@@ -9,6 +9,7 @@
 <!-- release:start -->
 **[5.0.0 · Kartenprofile und präzisere Risikohinweise](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
+- Neue Schätzung unter Werkzeuge. Eine eingefügte Gegenstandsliste ergibt Kauf-, Mittel- und Verkaufswert an fünf Hubs oder nach NPC-Aufträgen, die Ausbeute der Aufbereitung und das günstigste komprimierte Erz für die Mineralien. Teilen per Link. Schätzung, Gank-Risikorechner und Kampfanalyse öffnen sich auch in eigenen Fenstern.
 - Neuer Transportbericht unter Werkzeuge. Er vergleicht kürzeste, sichere und Sprungantriebs-Route nach Sprüngen, aktuellen Gefahrenzeichen, üblichen Kills pro Stunde, Gank-Anreiz und Gewinn pro Sprung. Fehlen Preise oder Kill-Daten, nennt er den Grund und hält die Bewertung zurück. Eingaben und Fahrten bleiben auf dem Gerät.
 - Neues kleines Routenfenster: verbleibende Sprünge, Gefahrenzeichen voraus und die Position deiner Charaktere neben dem Spiel. Verlässt du die Route, lässt sie sich vom aktuellen System neu berechnen. Das Charaktermenü zeigt Status, System, Schiff und Sprungerschöpfung aller Charaktere.
 - Für jede Meldungsart lassen sich Gerät und Discord getrennt schalten. Sicherungen enthalten jetzt Lesezeichen, gemiedene Systeme und Meldungseinstellungen. Ein neuer Charakter blendet den bisherigen Vermögensverlauf nicht mehr aus.
@@ -56,7 +57,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 - **[Aufklärung](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: D-Scan oder Local-Liste in ein Feld einfügen, beides wird selbst erkannt; Kämpfe aus Gamelogs oder Killmails auswerten und in 3D abspielen.
 - **[Zeichnen und geteilte Räume](https://catseye-eve.github.io/CatsEye/guide-de.html#draw)**: auf der Karte zeichnen und es in einem verschlüsselten Raum mit der Flotte teilen.
 - **[Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets)**: mit Login Gesamtwert, Assets, Orders und Transaktionen an einem Ort. Transaktionen, Gebühren und Vermögen bleiben bis zu 3 Jahre auf deinem Gerät.
-- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Gank-Risikorechner, Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
+- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Gegenstandsschätzung, Gank-Risikorechner, Transportbericht, Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route von Jita nach Amamake um Aufstands-Lowsec herum"> <img src="assets/guide/kills-en.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-en.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>
 

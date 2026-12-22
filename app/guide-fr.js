@@ -12,7 +12,7 @@
         '<b>À gauche de la carte</b> : zoom avant et arrière, carte entière, retour à Jita et outils de dessin (crayon).',
         'Le <b>panneau de droite</b> contient des fenêtres comme la fiche du système, l’itinéraire et l’itinéraire de saut. Les boutons en haut du panneau choisissent la fenêtre.',
         'Sur un écran de 861 pixels de large ou plus, les modes de carte et les calques passent dans le <b>panneau de gauche</b> avec la légende et les sources de données, et le panneau de droite montre une fenêtre à la fois. × ferme cette fenêtre et <b>‹</b> sur le panneau de gauche replie le panneau de carte ; des boutons sur la carte les rouvrent.',
-        "La liste à gauche de l’onglet <b>Utilitaires</b> ouvre directement D-scan et intel locale, le calculateur de risque de gank, la référence des trous de ver, le bénéfice PI, l’analyse de combat et les questions fréquentes. La partie droite est vide au départ ; choisissez les questions fréquentes pour afficher la recherche et les réponses."
+        "La liste à gauche de l’onglet <b>Utilitaires</b> ouvre directement D-scan et intel locale, l’estimation, le calculateur de risque de gank, l’analyse de combat, le rapport de transport, la référence des trous de ver, le bénéfice PI et les questions fréquentes. Le ↗ à côté des quatre premiers ouvre l’outil seul dans sa propre fenêtre. La partie droite est vide au départ ; choisissez les questions fréquentes pour afficher la recherche et les réponses."
       ],
       img: ['screen'],
       tip: "Sur mobile, le panneau de droite passe en bas de l’écran, et un appui long sur un système ouvre le menu du clic droit. Sur la carte du téléphone, seule la fiche choisie s’affiche, et le menu du haut passe à une autre à tout moment." },
@@ -192,6 +192,16 @@
       ],
       img: ['heat', 'market', 'book'],
       tip: 'En bas, l’onglet Ordres contient un carnet d’ordres comme en jeu, et Historique des prix un graphique journalier avec un tableau. Appuyez sur ☆ sur les objets que vous regardez souvent pour les garder dans la liste de suivi.' },
+    { id: 'ap', h: 'Estimer des objets',
+      steps: [
+        'Dans <b>Utilitaires</b> → <b>Estimation</b>, collez une liste copiée de l’inventaire, d’un scan de cargaison ou d’un fit, ou écrivez-la, par exemple <b>Tritanium 1000</b>. Les lignes non reconnues sont affichées à part et exclues du total.',
+        'Choisissez Jita, Amarr, Dodixie, Rens, Hek ou les ordres fixes des PNJ, puis l’achat, le prix médian ou la vente. Avec la <b>Moyenne des 5 % les meilleurs</b>, un seul petit ordre ne déplace pas le prix. <b>Pourcentage, note, regroupement</b> permet de fixer une part, comme 90 %, et d’écrire une note.',
+        'Le tableau affiche la quantité, le volume, l’achat, la vente et la variation du prix sur 30 jours. Les ordres d’achat d’autres systèmes comptent si leur portée atteint le hub. Cliquez sur un en-tête pour trier.',
+        '<b>Retraitement</b> montre les matériaux obtenus avec votre rendement et leur valeur, comparés à la vente en l’état.',
+        '<b>Minerai compressé</b> cherche le mélange de minerai compressé le moins cher qui donne les minéraux de la liste. Choisissez les types de minerai, votre rendement et le coût du transport.',
+        '<b>Copier le lien</b> met dans le lien la liste et ses prix à cet instant. Le destinataire voit le même total ; <b>Modifier et réestimer</b> le recalcule aux prix actuels.'
+      ],
+      tip: 'Seuls les ordres de marché publics sont utilisés. Les prix des structures de joueurs qui exigent un droit d’amarrage, comme C-N4OD, ne sont pas inclus. Les carnets d’ordres et la variation sur 30 jours sont lus pour les 100 objets les plus chers ; les autres utilisent les prix résumés du hub.' },
     { id: 'haul', h: 'Profit par saut',
       steps: [
         'Sur la page d’un objet, choisissez le vaisseau et l’itinéraire au-dessus du tableau <b>Acheter à … , vendre dans un autre hub</b>.',

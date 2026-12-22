@@ -1046,3 +1046,15 @@ Owner: Enso Mighty.
 - Every view now fits a phone in all seven languages; the chain bar was too wide. tests/phone-width-browser.test.js checks it.
 - Local run: 809 of 811 passed, no failures, 2 environment skips. All 19 live service checks passed.
 - Open for the owner: whether to ship a 4.7.x fix for the removed ESI routes and the missing align time on the website, approval of the 5.0.0 release, and code signing. Nothing was merged to main, tagged, released or announced. After the release, add its links and checks to the report.
+
+### 2026-12-22 — Appraisal and tool windows
+
+- Owner's request: the features of janice.e-351.com in Utility, in Cat's Eye's own look, and own windows for the appraisal, gank calculator and fight analysis. No code, design or name was taken from Janice, and its API (key required) is not used.
+- app/appraisal.js (WCAppraisal) loads on demand. The upper half is pure and tested: parse(), totals(), reaches(), reprocess(), plan() with cheapest() (dual simplex, then whole batches). Prices are Fuzzwork summaries first, then ESI order books and history for the 100 most valuable items.
+- An item without a price is named and left out; a total with no price at all shows a dash, never 0. Results that arrive late go through later(), which waits while a button is pressed and leaves the form alone. Do not call paint() from a price callback.
+- data/reproc.js comes from tools/build_reproc.py (CCP static data) and data/npc.js from tools/build_npc.py (ESI, about two minutes, once per CCP build in pages.yml). Both keep the committed copy when they fail.
+- MENU in app/util.js lists tools with their own window first. toolPage() in app/map.js gives the addresses: appraisal.html and gank.html (app/dscan-page.js, data-tool) and ?tool=pvp, which hides the rest of the app and does not save the view. The separate /d/ page is unchanged.
+- C-N4OD is not offered: public ESI has no sell orders for that structure. It would need the structure market scope on the CCP application and a pilot with docking access. Ask the owner before adding a scope.
+- Discord release posts are cut at 4,000 characters; tests/discord-release.test.js now fails when the English notes are longer.
+- Owner decision: no Windows signing and no macOS notarisation, because of the cost.
+- Local run: 825 of 827 passed, no failures, 2 environment skips. The site was built with the steps of pages.yml in a scratch copy and its three windows opened in Chrome. Not verified: the desktop app opening the windows in a real browser, and a real sign-in from the fight analysis window. Nothing was merged to main or released. Whether this ships in 4.7.8 or 5.0.0 is open.

@@ -12,7 +12,7 @@
         '<b>A la izquierda del mapa</b>: acercar y alejar, mapa completo, volver a Jita y las herramientas de dibujo (lápiz).',
         'El <b>panel derecho</b> tiene ventanas como la ficha del sistema, la ruta y la ruta de salto. Los botones de arriba del panel eligen la ventana.',
         'En una pantalla de 861 píxeles de ancho o más, los modos del mapa y las capas pasan al <b>panel izquierdo</b> con la leyenda y las fuentes de datos, y el panel derecho muestra una ventana cada vez. × cierra esa ventana y <b>‹</b> en el panel izquierdo pliega el panel del mapa; los botones del mapa traen de vuelta cualquiera de los dos.',
-        "La lista de la izquierda de la pestaña <b>Utilidades</b> abre directamente D-scan e intel local, la calculadora de riesgo de gankeo, la referencia de agujeros de gusano, el beneficio de PI, el análisis de combate y las preguntas frecuentes. La parte derecha empieza vacía; elige las preguntas frecuentes para ver el buscador y las respuestas."
+        "La lista de la izquierda de la pestaña <b>Utilidades</b> abre directamente D-scan e intel local, la tasación, la calculadora de riesgo de gankeo, el análisis de combate, el informe de transporte, la referencia de agujeros de gusano, el beneficio de PI y las preguntas frecuentes. El ↗ junto a las cuatro primeras abre solo esa herramienta en su propia ventana. La parte derecha empieza vacía; elige las preguntas frecuentes para ver el buscador y las respuestas."
       ],
       img: ['screen'],
       tip: "En el móvil el panel derecho baja a la parte inferior de la pantalla, y una pulsación larga sobre un sistema abre el menú del clic derecho. En el mapa del móvil solo se ve la ficha elegida, y el menú de arriba cambia a otra en cualquier momento." },
@@ -192,6 +192,16 @@
       ],
       img: ['heat', 'market', 'book'],
       tip: 'Abajo, la pestaña Órdenes tiene un libro de órdenes como en el juego, y Historial de precios un gráfico diario con tabla. Pulsa ☆ en los objetos que miras a menudo para tenerlos en la lista de seguimiento.' },
+    { id: 'ap', h: 'Tasar objetos',
+      steps: [
+        'En <b>Utilidades</b> → <b>Tasación</b>, pega una lista copiada del inventario, de un escaneo de carga o de un ajuste, o escríbela tú, por ejemplo <b>Tritanium 1000</b>. Las líneas no reconocidas se muestran aparte y no entran en el total.',
+        'Elige Jita, Amarr, Dodixie, Rens, Hek o las órdenes fijas de NPC, y si se cuenta a compra, punto medio o venta. Con la <b>Media del mejor 5 %</b>, una sola orden pequeña no mueve el precio. En <b>Porcentaje, nota, agrupación</b> fijas una parte, como el 90 %, y escribes una nota.',
+        'La tabla muestra cantidad, volumen, compra, venta y el cambio de precio en 30 días de cada objeto. Las órdenes de compra de otros sistemas cuentan si su alcance llega al hub. Pulsa un encabezado para ordenar.',
+        '<b>Reprocesado</b> muestra los materiales que obtendrías con tu eficiencia y su valor, comparado con vender los objetos tal como están.',
+        '<b>Mineral comprimido</b> busca la mezcla más barata de mineral comprimido que da los minerales de la lista. Puedes elegir los tipos de mineral, tu eficiencia y el coste de transporte.',
+        '<b>Copiar enlace</b> guarda en el enlace la lista y sus precios de ese momento. Quien lo abre ve el mismo total; <b>Editar y volver a tasar</b> lo calcula con los precios actuales.'
+      ],
+      tip: 'Solo se usan órdenes de mercado públicas. No se incluyen los precios de estructuras de jugadores que exigen permiso de atraque, como C-N4OD. Los libros de órdenes y el cambio en 30 días se leen para los 100 objetos de más valor; el resto usa los precios resumidos del hub.' },
     { id: 'haul', h: 'Beneficio por salto',
       steps: [
         'En la página de un objeto, elige nave y ruta encima de la tabla <b>Comprar en … y vender en otro hub</b>.',

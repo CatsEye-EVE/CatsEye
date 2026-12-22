@@ -309,7 +309,9 @@
       var x = body[id] || {}, s = x.sell || {}, b = x.buy || {};
       out[id] = {
         sell: +s.orderCount > 0 ? +s.min : null, buy: +b.orderCount > 0 ? +b.max : null,
-        sellVol: +s.volume || 0, buyVol: +b.volume || 0, sellN: +s.orderCount || 0, buyN: +b.orderCount || 0
+        sellVol: +s.volume || 0, buyVol: +b.volume || 0, sellN: +s.orderCount || 0, buyN: +b.orderCount || 0,
+        // the mean price of the best 5% of the units on each side
+        sell5: +s.orderCount > 0 && +s.percentile > 0 ? +s.percentile : null, buy5: +b.orderCount > 0 && +b.percentile > 0 ? +b.percentile : null
       };
     });
     return out;

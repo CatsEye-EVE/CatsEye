@@ -12,7 +12,7 @@
         '<b>Links auf der Karte</b>: hinein- und herauszoomen, ganze Karte, zurück nach Jita und die Zeichenwerkzeuge (Stift).',
         'Im <b>rechten Panel</b> liegen Fenster wie Systemkarte, Route und Sprungroute. Die Knöpfe oben im Panel wählen das Fenster.',
         'Auf einem Bildschirm ab 861 Pixel Breite wandern Kartenmodi und Ebenen mit Legende und Datenquellen ins <b>linke Panel</b>, und das rechte zeigt ein Fenster nach dem anderen. × schließt das Fenster, <b>‹</b> im linken Panel klappt die Kartenleiste weg; Knöpfe auf der Karte holen beide zurück.',
-        "Die Liste links im Tab <b>Werkzeuge</b> öffnet D-Scan & Lokal-Intel, den Gank-Risikorechner, das Wurmloch-Nachschlagewerk, PI-Gewinn, die Kampfanalyse und die häufigen Fragen direkt. Rechts ist es anfangs leer; wähle die häufigen Fragen, dann erscheinen Suchfeld und Antworten."
+        "Die Liste links im Tab <b>Werkzeuge</b> öffnet D-Scan & Lokal-Intel, die Schätzung, den Gank-Risikorechner, die Kampfanalyse, den Transportbericht, das Wurmloch-Nachschlagewerk, PI-Gewinn und die häufigen Fragen direkt. Das ↗ neben den ersten vier öffnet nur dieses Werkzeug in einem eigenen Fenster. Rechts ist es anfangs leer; wähle die häufigen Fragen, dann erscheinen Suchfeld und Antworten."
       ],
       img: ['screen'],
       tip: "Am Handy rutscht das rechte Panel nach unten, und langes Drücken auf ein System öffnet das Rechtsklick-Menü. Auf der Handykarte ist nur die gewählte Karte zu sehen; über das Menü oben wechselst du jederzeit zu einer anderen." },
@@ -192,6 +192,16 @@
       ],
       img: ['heat', 'market', 'book'],
       tip: 'Unten im Tab Aufträge steht ein Orderbuch wie im Spiel, im Tab Preisentwicklung ein Tagesdiagramm mit Tabelle. Häufig genutzte Gegenstände mit ☆ auf die Beobachtungsliste setzen.' },
+    { id: 'ap', h: 'Gegenstände schätzen',
+      steps: [
+        'Unter <b>Werkzeuge</b> → <b>Schätzung</b> eine Liste aus Inventar, Frachtscan oder Fitting einfügen oder selbst schreiben, etwa <b>Tritanium 1000</b>. Nicht erkannte Zeilen werden aufgeführt und zählen nicht zur Summe.',
+        'Wähle Jita, Amarr, Dodixie, Rens, Hek oder die festen NPC-Aufträge und ob Kauf, Mittelwert oder Verkauf zählt. Beim <b>Mittel der besten 5 %</b> verschiebt ein einzelner kleiner Auftrag den Preis nicht. Unter <b>Prozentsatz, Notiz, Zusammenfassen</b> legst du etwa 90 % fest und schreibst eine Notiz.',
+        'Die Tabelle zeigt Menge, Volumen, Kauf, Verkauf und die Preisänderung über 30 Tage. Kaufaufträge aus anderen Systemen zählen mit, wenn ihre Reichweite den Hub erreicht. Ein Klick auf die Überschrift sortiert.',
+        '<b>Aufbereitung</b> zeigt, welche Materialien bei deiner Ausbeute herauskommen und was sie wert sind, im Vergleich zum Verkauf im jetzigen Zustand.',
+        '<b>Als komprimiertes Erz</b> sucht die günstigste Mischung aus komprimiertem Erz, die die Mineralien der Liste ergibt. Erzarten, Ausbeute und Transportkosten sind wählbar.',
+        '<b>Link kopieren</b> legt die Liste und die Preise dieses Moments in den Link. Empfänger sehen dieselbe Summe; <b>Bearbeiten und neu schätzen</b> rechnet mit aktuellen Preisen.'
+      ],
+      tip: 'Verwendet werden nur öffentliche Marktaufträge. Preise in Spielerstrukturen mit Andockrechten, etwa C-N4OD, sind nicht enthalten. Auftragsbücher und 30-Tage-Änderung werden für die 100 wertvollsten Gegenstände gelesen, für den Rest gelten die zusammengefassten Hub-Preise.' },
     { id: 'haul', h: 'Gewinn pro Sprung',
       steps: [
         'Auf der Seite eines Gegenstands über der Tabelle <b>In … kaufen, an einem anderen Hub verkaufen</b> Schiff und Route wählen.',

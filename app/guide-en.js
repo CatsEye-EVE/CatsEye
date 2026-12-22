@@ -12,7 +12,7 @@
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> holds windows such as the system card, the route and the jump route. The buttons at its top pick the window.',
         'On a screen 861 pixels wide or more, the map modes and layers move to the <b>left panel</b> with the legend and data sources, and the right panel shows one window at a time. × closes that window and <b>‹</b> on the left panel folds the map panel away; buttons on the map bring either back.',
-        "The list on the left of the <b>Utility</b> tab opens D-scan & local intel, the gank risk calculator, the wormhole reference, PI profit, fight analysis and the frequently asked questions directly. The right side starts empty; choose the frequently asked questions to get the search box and the answers."
+        "The list on the left of the <b>Utility</b> tab opens D-scan & local intel, the appraisal, the gank risk calculator, fight analysis, the hauling report, the wormhole reference, PI profit and the frequently asked questions directly. The ↗ beside the first four opens that tool alone in its own window. The right side starts empty; choose the frequently asked questions to get the search box and the answers."
       ],
       img: ['screen'],
       tip: "On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu. On the phone map only the card you picked is shown, and the menu at the top switches to another card at any time." },
@@ -192,6 +192,16 @@
       ],
       img: ['heat', 'market', 'book'],
       tip: 'The Orders tab below has an in-game style order book, and Price history has a daily chart and table. Press ☆ on items you check often to keep them in the watchlist.' },
+    { id: 'ap', h: 'Appraising items',
+      steps: [
+        'Under <b>Utility</b> → <b>Appraisal</b>, paste a list copied from your inventory, a cargo scan or a fit, or type one such as <b>Tritanium 1000</b>. Lines it cannot read are listed and left out of the total.',
+        'Pick Jita, Amarr, Dodixie, Rens, Hek or the standing NPC orders, and whether to count at buy, split or sell. <b>Average of the best 5%</b> keeps one small order from moving the price. <b>Percentage, note, merging</b> sets a share such as 90% and holds a note.',
+        'The table shows count, volume, buy, sell and the 30-day price change of each item. Buy orders placed in other systems count when their range reaches the hub. Press a heading to sort.',
+        '<b>Reprocess</b> shows the materials you would get at your own yield and what they are worth, compared with selling the items as they are.',
+        '<b>Buy as compressed ore</b> finds the cheapest mix of compressed ore that gives the minerals in the list. Choose the ore types, your yield and the shipping cost.',
+        '<b>Copy link</b> puts the list and its prices at that moment into the link. Whoever opens it sees the same total; <b>Edit and appraise again</b> prices it anew.'
+      ],
+      tip: 'Only public market orders are used. Prices in player structures that need docking access, such as C-N4OD, are not included. Order books and the 30-day change are read for the 100 most valuable items; the rest use the hub’s summary prices.' },
     { id: 'haul', h: 'Profit per jump',
       steps: [
         'On an item page, pick a ship and a route above the <b>Buy in … sell at another hub</b> table.',

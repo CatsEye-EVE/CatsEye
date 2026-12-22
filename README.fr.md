@@ -9,6 +9,7 @@
 <!-- release:start -->
 **[5.0.0 · Profils de carte et indications de risque plus précises](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
+- Nouvelle estimation dans Utilitaires. Collez une liste d’objets pour obtenir sa valeur d’achat, médiane et de vente dans cinq hubs ou selon les ordres de PNJ, le résultat du retraitement et le minerai compressé le moins cher pour ses minéraux. Partage par lien. L’estimation, le calculateur de gank et l’analyse de combat s’ouvrent aussi dans leur propre fenêtre.
 - Nouveau rapport de transport dans Utilitaires. Il compare les routes la plus courte, sûre et au propulseur : sauts, signes de danger récents, kills habituels par heure, intérêt du gank et profit par saut. S’il manque des prix ou des kills, il en donne la raison et suspend l’évaluation. Saisies et trajets restent sur l’appareil.
 - Nouvelle petite fenêtre de route : sauts restants, signes de danger à venir et position de vos personnages à côté du jeu. Si vous quittez la route, recalculez-la depuis votre système. Le menu des personnages affiche l’état, le système, le vaisseau et l’épuisement de saut de chacun.
 - Choisissez l’appareil ou Discord pour chaque type d’alerte. Les sauvegardes comprennent les signets, les systèmes évités et les réglages d’alerte. Ajouter un personnage ne masque plus l’historique de patrimoine.
@@ -56,7 +57,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Renseignement](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls ; analysez un combat depuis vos logs ou killmails et revoyez-le en 3D.
 - **[Dessin et salons partagés](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw)** : dessinez sur la carte et partagez-le avec votre flotte dans un salon chiffré.
 - **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit. Transactions, frais et valeur nette restent sur votre appareil jusqu’à 3 ans.
-- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : calculateur de risque de gank, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Incitation minime » à « Proie juteuse ».
+- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : estimation d’objets, calculateur de risque de gank, rapport de transport, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Incitation minime » à « Proie juteuse ».
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Itinéraire de Jita à Amamake en évitant le lowsec d’insurrection"> <img src="assets/guide/kills-en.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-en.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
 

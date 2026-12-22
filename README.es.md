@@ -9,6 +9,7 @@
 <!-- release:start -->
 **[5.0.0 · Perfiles de mapa y avisos de riesgo más claros](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
+- Nueva tasación en Utilidades. Pega una lista de objetos y verás su valor de compra, medio y de venta en cinco hubs o según órdenes de NPC, lo que da al reprocesarla y el mineral comprimido más barato para obtener sus minerales. Se comparte con un enlace. La tasación, la calculadora de gankeo y el análisis de combate también se abren en su propia ventana.
 - Nuevo informe de transporte en Utilidades. Compara las rutas más corta, segura y con motor de salto por saltos, señales recientes de peligro, muertes habituales por hora, incentivo de gank y beneficio por salto. Si faltan precios o datos de muertes, indica el motivo y deja la valoración en espera. Los datos y viajes se quedan en tu dispositivo.
 - Nueva ventana pequeña de ruta: saltos restantes, señales de peligro por delante y posición de tus personajes junto al juego. Si te sales de la ruta, puedes recalcularla desde donde estás. El menú de personajes muestra estado, sistema, nave y fatiga de salto de todos.
 - Elige dispositivo o Discord para cada tipo de aviso. Las copias incluyen marcadores, sistemas evitados y ajustes de avisos. Añadir un personaje ya no oculta tu historial de patrimonio anterior.
@@ -56,7 +57,7 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 - **[Inteligencia](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo; analiza un combate desde tus logs o killmails y míralo en 3D.
 - **[Dibujo y salas compartidas](https://catseye-eve.github.io/CatsEye/guide-es.html#draw)**: dibuja en el mapa y compártelo con tu flota en una sala cifrada.
 - **[Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets)**: con sesión iniciada, patrimonio, activos, órdenes y transacciones en un solo lugar. Operaciones, comisiones y patrimonio se quedan en tu dispositivo hasta 3 años.
-- **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: calculadora de riesgo de gankeo, referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña. La comprobación de gankeo valora un ajuste de «Incentivo mínimo» a «Presa jugosa».
+- **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: tasación de objetos, calculadora de riesgo de gankeo, informe de transporte, referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña. La comprobación de gankeo valora un ajuste de «Incentivo mínimo» a «Presa jugosa».
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Ruta de Jita a Amamake rodeando el lowsec de insurgencia"> <img src="assets/guide/kills-en.webp" width="260" alt="Cuándo hay muertes en un sistema"> <img src="assets/guide/market-en.webp" width="260" alt="Los cinco hubs comerciales lado a lado"></p>
 
