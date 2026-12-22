@@ -29,6 +29,7 @@ on:
       - 'app/opinsight.js'
       - 'app/opplace.js'
       - 'app/opfit.js'
+      - 'app/oplocal.js'
       - 'app/shot.js'
       - 'data/combat.js'
       - 'data/place.js'

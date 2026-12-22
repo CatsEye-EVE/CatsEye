@@ -3730,7 +3730,7 @@
   function clearIntel() {
     intel = { busy: false, res: null, err: '', where: {}, from: 0 };
     risk = { busy: false, res: null, ids: [], err: '' };
-    renderIntel();
+    renderIntel(); localFight();
   }
   function intelLink(btn) {
     var names = intelNames($('intelIn').value);
@@ -3771,8 +3771,24 @@
       intel.where = {};
       intel.res.groups.filter(function (g) { return g.kind !== 'npc'; }).slice(0, 3).forEach(intelWhere);
     }).catch(function (e) { job.res = null; job.err = String((e && e.message) || e); }).then(function () {
-      if (job === intel) { intel.busy = false; renderIntel(); }
+      if (job === intel) { intel.busy = false; renderIntel(); localFight(); }
     });
+  }
+  // who in the list is dangerous and who flies together (app/oplocal.js, loaded with the first list); it reads nothing
+  // from zKillboard before its button is pressed
+  var oplView = null;
+  function fitCtx() {   // also what app/opfit.js gets
+    return Object.assign(opiCtx(), { mine: function () { return window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []; },
+      analyse: function (id, name) { if (window.WCOpIntel) window.WCOpIntel.open({ kind: 'character', id: id, name: name }); } });
+  }
+  function localFight() {
+    var r = intel.res;
+    if (oplView) { oplView.set(r); return; }
+    if (!r || !r.people.length || !$('oplBox') || !canRefresh()) return;
+    (window.WCOpLocal ? Promise.resolve() : loadScript('app/oplocal.js')).then(function () {
+      if (!oplView) { oplView = window.WCOpLocal.view(fitCtx()); oplView.mount($('oplBox')); }
+      oplView.set(intel.res);
+    }, function () { /* the list works without it */ });
   }
   function intelGroups(asked, chars, aff, nameOf) {
     var by = {}, corps = {};
@@ -6301,10 +6317,7 @@
         (window.WCOpIntel ? mbx : Promise.all([mbx, loadScript('app/opintel.js')])).then(function () { window.WCOpIntel.mount(el, opiCtx()); }, function () { /* the page works without it */ });
       },
       // the ships of a d-scan and the pilots of a local list put together (app/opfit.js)
-      fit: function () {
-        return Object.assign(opiCtx(), { mine: function () { return window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []; },
-          analyse: function (id, name) { if (window.WCOpIntel) window.WCOpIntel.open({ kind: 'character', id: id, name: name }); } });
-      },
+      fit: fitCtx,
       typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)
         return esiPost('/universe/names', ids).then(function (r) {
           var o = {};
@@ -7721,7 +7734,7 @@
     $('updNoteX').addEventListener('click', updates.dismiss);
   }
   function renderAll() {
-    renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
+    renderSource(); renderWh(); renderBm(); renderIntel(); if (oplView) oplView.render(); renderPvp(); renderLive(); renderFollow(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
     renderSso(); renderMeUi();
   }
 

@@ -346,7 +346,8 @@
     });
     return list;
   }
-  function fetchReport(c0, target) {
+  // early(r): called with a copy as soon as the pilot's own page is read, some 3 seconds in; the rest takes 25 more
+  function fetchReport(c0, target, early) {
     var base = KINDS[target.kind], c = Object.create(c0), rows = null;
     if (!base) return Promise.reject(new Error('kind'));
     c.zk = function (u) { return Promise.resolve(c0.zk(u)).then(function (l) { return disown(l, rows); }); };
@@ -362,7 +363,12 @@
         var r = analyze(target.kind, target.id, st, kms, Date.now(), ships, c.tzOff ? c.tzOff() : 0);
         if (!r.name) r.name = target.name || String(target.id);
         if (target.kind === 'character' && root.WCInsight) r.ins = root.WCInsight.analyse(kms, target.id, ships.group, Date.now() / 1000, kms.length < PAGE);
-        return deepen(c, r, kms, st, ships, first);
+        if (early && target.kind === 'character') {
+          var p = Object.assign({}, r, { part: true, names: Object.assign({}, r.names) }), g = function (ty) { return ships.group(ty) || 0; };
+          p.risk = risk(r.id, kms, [], st, { group: g });
+          named(c, p, wanted(p, function (ty) { return !!ships.rows[ty]; }, function (id) { return !!(c.sysLink && c.sysLink(id)); })).then(function () { if (!r.done) early(p); }, function () { /* the whole report follows */ });
+        }
+        return deepen(c, r, kms, st, ships, first).then(function (x) { r.done = 1; return x; });
       });
     });
   }
@@ -1268,7 +1274,7 @@
   var looking = false;
   function needFits() {
     var r = S.rep, c = S.c, F = root.WCFit;
-    if (!r || looking || !F || !c.zk || !root.WCCombat) return;
+    if (!r || r.part || looking || !F || !c.zk || !root.WCCombat) return;
     var ships = shipTable(), x = likely(r, ships).filter(function (y) { return !S.flyBad[y[0]] && (!r.fly || r.fly[y[0]] === undefined); })[0], lang = c.nameLang ? c.nameLang() : c.lang();
     if (!x) return;
     looking = true;
@@ -1640,7 +1646,7 @@
       (who || !(c.sso && c.sso.available && c.sso.available()) ? '' : '<button type="button" class="mbtn" id="opiLogin">' + esc(T('opi.loginBtn')) + '</button>') + '</div>';
     var line = !who ? T('opi.login') : g.ok ? T('opi.limit', who.name) : T('opi.used', who.name, hoursLeft(untilReset(now)));
     h += '<div class="opi-limit"><span class="note">' + esc(line) + '</span>' + tip(T('opi.q.limit'), [T('opi.limitNote', resetAt())]) + '</div>';
-    if (S.busy) h += '<p class="note" role="status">' + esc(T('opi.busy')) + '</p>';
+    if (S.busy) h += '<p class="note" role="status">' + esc(T(S.rep && S.rep.part ? 'opi.part' : 'opi.busy')) + '</p>';
     if (S.err) h += '<p class="note opi-err" role="status">' + esc(S.err) + '</p>';
     if (S.pick) h += '<div class="opi-pick"><p class="note">' + esc(T(S.pick.length ? 'opi.pick' : 'opi.none', S.q)) + '</p>' + S.pick.map(function (x, i) {
       return '<button type="button" class="mbtn" data-opi-pick="' + i + '">' + esc(T('opi.kind.' + x.kind)) + ' · ' + esc(x.name) + '</button>';
@@ -1658,16 +1664,19 @@
     S.pick = null; S.err = '';
     if (!g.ok) { S.err = g.why === 'login' ? T('opi.login') : T('opi.usedShort'); draw(); return Promise.resolve(null); }
     S.busy = true; S.q = target.name || S.q; draw();
-    return fetchReport(c, target).then(function (r) {
+    var old = S.rep, drop = function () { if (S.rep && S.rep.part) S.rep = old; };
+    return fetchReport(c, target, function (p) { S.rep = p; S.slide = 0; S.flyBad = {}; draw(); }).then(function (r) {
+      delete r.done;
       spend(c, g.who, Date.now());
-      S.rep = r; S.slide = 0; S.flyBad = {}; S.keep = [g.who.id, day(Date.now())];
+      if (!S.rep || !S.rep.part) S.slide = 0;   // the page being read stays open
+      S.rep = r; S.flyBad = {}; S.keep = [g.who.id, day(Date.now())];
       // the user's own system, when it is known and somewhere people fight
       var me = !S.place && r.hist && c.hereSys && c.hereSys(), i = me && root.WCPlace && sysAt(me);
       if (i && i.sp !== 'h') S.place = { sp: i.sp, c: i.c, e: i.e, sys: me, hole: i.sp === 'w' ? root.WCPlace.holeOf(i.c) : null };
       keep(r);
       return r;
     }, function (e) {
-      S.err = T('opi.err', String((e && e.message) || e));
+      drop(); S.err = T('opi.err', String((e && e.message) || e));
       return null;
     }).then(function (r) { S.busy = false; draw(); return r; });
   }
@@ -1742,6 +1751,7 @@
     return run(target);
   }
 
-  root.WCOpIntel = { mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, companions: companions, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+  root.WCOpIntel = { shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
+    mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, companions: companions, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, clean: clean, gate: gate, spend: spend, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);
