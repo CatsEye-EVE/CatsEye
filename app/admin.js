@@ -14,7 +14,7 @@
   var IMG_MAX = 1024 * 1024, TEXT_MAX = 2000, TITLE_MAX = 120, PW_MIN = 12, ITER = 600000, SESSION = 'wcmap:adminToken';
   var S = {
     ko: {
-      title: '관리자', close: '닫기', tNotice: '공지', tBanner: '배너', tFree: '무제한 이용', tStats: '접속 통계', tSet: '설정',
+      title: '관리자', close: '닫기', tNotice: '공지', tBanner: '배너', tFree: '후원자 등급', tStats: '접속 통계', tSet: '설정',
       loading: '불러오는 중입니다.', loadFail: '불러오지 못했습니다: {0}', saving: '저장하는 중입니다.',
       saved: '저장했습니다. 새로 여는 화면에는 5분, 이미 열려 있는 화면에는 15분 안에 뜹니다.',
       saveFail: '저장하지 못했습니다: {0}', conflict: '그사이 다른 곳에서 파일이 바뀌었습니다. 새로 불러왔으니 다시 저장해 주세요.',
@@ -53,18 +53,22 @@
       eDate: '날짜가 맞지 않습니다.', eName: '이름을 넣어 주세요.', eImg: '그림을 골라 주세요.', eImgType: 'PNG·JPG·WebP·GIF 그림만 됩니다.',
       eImgBig: '그림이 1MB를 넘습니다.', wRatio: '그림이 {0}×{1}입니다. 1200×200(6:1)이 아니면 잘리거나 늘어나 보입니다.',
       stHidden: '숨김', stOver: '기간 끝남', stSoon: '시작 전', stOn: '보이는 중', stAll: '모든 언어', stEver: '기간 없음',
-      newFree: '새로 열어 주기', freeWhat: '파일럿·콥·얼라 분석과 로컬 위협 분석의 하루 횟수 제한을 정한 기간 동안 풀어 줍니다. 콥이나 얼라이언스를 고르면 그 소속 캐릭터 모두에게 적용됩니다.',
-      freePublic: '이 목록은 공개 저장소에 저장됩니다. 누구에게 언제까지 열어 줬는지 누구나 볼 수 있습니다.',
-      fWho: '캐릭터·콥·얼라이언스 이름 또는 티커', find: '찾기', finding: '찾는 중입니다.', findNone: '"{0}"에 맞는 캐릭터, 콥, 얼라이언스가 없습니다.', findPick: '열어 줄 대상을 고르세요',
-      kCharacter: '캐릭터', kCorporation: '콥', kAlliance: '얼라이언스', eWho: '이름을 찾은 뒤 대상을 골라 주세요.', eTwice: '{0}은(는) 이미 목록에 있습니다. 그 줄의 기간을 고쳐 주세요.',
-      quick: '기간 바로 정하기', month: '{0}개월', ever: '기한 없음', extend: '1개월 연장', frOn: '이용 중', frEver: '기한 없음', frLeft: '{0}일 남음',
+      newFree: '직접 등록', freeWhat: 'Ruby는 캐릭터 1개, Obsidian은 콥 전체에 적용됩니다. Ruby는 콥·얼라 분석에서 독트린과 FC까지, Obsidian은 피팅과 플릿 단골까지 볼 수 있고 둘 다 분석 횟수가 무제한입니다. 얼라이언스는 직접 등록으로 추가할 수 있습니다.',
+      giftHead: '받은 후원', giftGo: '받은 후원 불러오기', giftWhat: '{0}의 지갑에서 최근 30일 입금 내역을 읽습니다. EVE가 1시간마다 갱신하므로 방금 들어온 ISK는 늦게 보일 수 있습니다. 콥 버튼은 보낸 캐릭터의 콥에 등록하니, 사유의 콥 이름과 같은지 확인하세요.',
+      giftPlan: '{0} · {1} · 1개월당 {2} ISK', giftNone: '최근 30일 입금 내역이 없습니다.', giftDone: '등록함', giftLow: '1개월 가격 미만',
+      giftBtn: '{2} · {0} {1}개월', giftAsk: '{0} "{1}"을(를) {3} 등급으로 {2}까지 등록할까요?', giftNote: '사유: {0}', giftPart: '지갑 기록 일부를 받지 못했습니다. 잠시 뒤 다시 불러와 주세요.',
+      giftLogin: '이 기기에서 {0} 캐릭터로 로그인하고 자산·지갑 읽기를 허용해야 볼 수 있습니다. 로그인하고 돌아오면 관리자 비밀번호를 다시 넣어 주세요.', giftLoginGo: 'EVE 로그인', giftFail: '지갑을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+      freePublic: '이 목록은 공개 저장소에 저장됩니다. 등록한 이름, 등급, 기간은 누구나 볼 수 있습니다.',
+      fTier: '등급', fWho: '캐릭터·콥·얼라이언스 이름 또는 티커', find: '찾기', finding: '찾는 중입니다.', findNone: '"{0}"에 맞는 캐릭터, 콥, 얼라이언스가 없습니다.', findPick: '등록할 대상 선택',
+      kCharacter: '캐릭터', kCorporation: '콥', kAlliance: '얼라이언스', eWho: '이름을 찾은 뒤 대상을 골라 주세요.', eTwice: '{0}은(는) 이미 같은 등급으로 목록에 있습니다. 그 줄에서 기간을 바꾸세요.',
+      quick: '기간 선택', month: '{0}개월', ever: '기한 없음', extend: '1개월 연장', frOn: '이용 중', frEver: '기한 없음', frLeft: '{0}일 남음',
       sHead: '중복을 뺀 접속 세션 {0}개', sCounter: '접속자 수 표시: {0}', sWait: '중계 서버에 붙는 중입니다.',
       sUp: '연결됨', sDown: '재연결 중',
       sNote: '3.4.0 이상에서 집계에 참여한 세션의 최근 200초간 보고입니다. 3분마다 무작위 번호, 언어, 버전, 웹/앱 구분을 받습니다. 서버를 옮긴 세션은 양쪽에 보여도 합계에는 한 번만 들어갑니다.',
       sApp: '웹 / 앱', sLang: '화면 언어', sVer: '버전', web: '웹', app: '앱'
     },
     en: {
-      title: 'Admin', close: 'Close', tNotice: 'Notices', tBanner: 'Banners', tFree: 'Unlimited use', tStats: 'Usage', tSet: 'Settings',
+      title: 'Admin', close: 'Close', tNotice: 'Notices', tBanner: 'Banners', tFree: 'Supporters', tStats: 'Usage', tSet: 'Settings',
       loading: 'Loading.', loadFail: 'Could not load: {0}', saving: 'Saving.',
       saved: 'Saved. New pages show it within 5 minutes, pages already open within 15 minutes.',
       saveFail: 'Could not save: {0}', conflict: 'The file changed elsewhere in the meantime. It was loaded again; save once more.',
@@ -103,10 +107,14 @@
       eDate: 'The dates do not fit.', eName: 'Enter a name.', eImg: 'Pick a picture.', eImgType: 'Only PNG, JPG, WebP or GIF pictures.',
       eImgBig: 'The picture is over 1 MB.', wRatio: 'The picture is {0}×{1}. Anything but 1200×200 (6:1) is cropped or stretched.',
       stHidden: 'Hidden', stOver: 'Ended', stSoon: 'Not started', stOn: 'Showing', stAll: 'All languages', stEver: 'No dates',
-      newFree: 'Open to someone', freeWhat: 'Lifts the daily limit of the pilot & corp analysis and the local threat check for a period. A corporation or an alliance covers every character in it.',
-      freePublic: 'This list is saved in a public repository: anyone can see who has it and until when.',
-      fWho: 'Name or ticker of a character, corporation or alliance', find: 'Find', finding: 'Searching.', findNone: 'No character, corporation or alliance matches "{0}".', findPick: 'Pick who gets it',
-      kCharacter: 'Character', kCorporation: 'Corporation', kAlliance: 'Alliance', eWho: 'Find a name and pick one first.', eTwice: '{0} is on the list already. Change the dates of that row.',
+      newFree: 'Add by hand', freeWhat: 'Ruby is for one character, Obsidian for a whole corporation. Ruby shows doctrines and FCs in the corp and alliance analysis, Obsidian the fits and fleet regulars too; neither has a daily limit. An alliance can be added by hand.',
+      giftHead: 'ISK received', giftGo: 'Load ISK received', giftWhat: 'Reads the ISK others sent to {0} in the last 30 days. EVE refreshes this record once an hour, so a gift sent just now may show late. The corporation button adds the corporation of the sender: check that it is the one named in the reason.',
+      giftPlan: '{0} · {1} · {2} ISK per month', giftNone: 'No ISK received in the last 30 days.', giftDone: 'Added', giftLow: 'Less than one month',
+      giftBtn: '{2} · {0}, {1} mo.', giftAsk: 'Add {0} "{1}" as {3} until {2}?', giftNote: 'Reason: {0}', giftPart: 'Part of the wallet record did not come. Load it again in a moment.',
+      giftLogin: 'Log in on this device as {0} and allow reading assets and wallet. After the login, enter the admin password again.', giftLoginGo: 'Log in with EVE', giftFail: 'The wallet could not be read. Try again in a moment.',
+      freePublic: 'This list is saved in a public repository: anyone can see the names, tiers and dates.',
+      fTier: 'Tier', fWho: 'Name or ticker of a character, corporation or alliance', find: 'Find', finding: 'Searching.', findNone: 'No character, corporation or alliance matches "{0}".', findPick: 'Pick who gets it',
+      kCharacter: 'Character', kCorporation: 'Corporation', kAlliance: 'Alliance', eWho: 'Find a name and pick one first.', eTwice: '{0} is on the list in that tier already. Change the dates of that row.',
       quick: 'Set the period', month: '{0} mo.', ever: 'No end', extend: 'Add 1 month', frOn: 'Active', frEver: 'No end', frLeft: '{0} days left',
       sHead: '{0} distinct sessions', sCounter: 'Online counter: {0}', sWait: 'Connecting to the relay.',
       sUp: 'Connected', sDown: 'Reconnecting',
@@ -216,6 +224,8 @@
     return 'stOn';
   }
   // ---- unlimited use of the analyses: {kind, id, name, from, until}, both days included, EVE time ----
+  var TIERS = ['Ruby', 'Obsidian'];   // the paid tiers of app/opintel.js, as saved in the list
+  function tierOf(x) { return x && x.tier === 'Obsidian' ? 'Obsidian' : 'Ruby'; }
   var KINDS = { character: 'kCharacter', corporation: 'kCorporation', alliance: 'kAlliance' };
   function addDays(day, n) { return eveDay(Date.parse(day + 'T00:00:00Z') + n * 864e5); }
   // the last day of n months that begin on this day: 23 December and one month -> 22 January; 31 January -> 28 February
@@ -229,13 +239,34 @@
     if (o.until) { if (o.until < day) o.from = day; o.until = monthsEnd(o.until < day ? day : addDays(o.until, 1), 1); }
     return o;
   }
+  // ---- ISK received: how many months of a plan it pays, and the list with the giver, their corporation or alliance added ----
+  // what the amount pays for somebody: whole months of the tier that is for pilots or for corporations
+  function giftFor(v, plan, kind) {
+    var y = TIERS.filter(function (x) { return plan.tiers[x].kind === kind; })[0], n = y ? Math.floor(v / plan.tiers[y].isk) : 0;
+    return n ? { tier: y, months: n } : null;
+  }
+  function giftDone(list, ref) { return (list || []).some(function (x) { return Array.isArray(x.pay) && x.pay.indexOf(ref) >= 0; }); }
+  // on the list already: the months go on after its last day. pay: the journal entries that paid for it, so that no device
+  // offers them again (a number only the receiver can look up; no amount and no note, the list is public)
+  // somebody may have a row for each tier; the higher one counts while both run
+  function gifted(list, who, months, ref, now, tier) {
+    tier = tierOf({ tier: tier });
+    var day = eveDay(now || Date.now()), l = (list || []).slice(), i = l.findIndex(function (x) { return x.kind === who.kind && x.id === who.id && tierOf(x) === tier; }), o;
+    if (i < 0) { i = l.length; o = { kind: who.kind, id: who.id, name: String(who.name).slice(0, TITLE_MAX), tier: tier, from: day, until: monthsEnd(day, months) }; }
+    else {
+      o = Object.assign({}, l[i]);
+      if (o.until) { if (o.until < day) o.from = day; o.until = monthsEnd(o.until < day ? day : addDays(o.until, 1), months); }
+    }
+    o.pay = (Array.isArray(o.pay) ? o.pay : []).concat([ref]); l[i] = o;
+    return { list: l, entry: o };
+  }
   function cleanFree(f, list, i, L) {
     L = L || S.en;
     var x = f.who, out = {}, from = String(f.from || ''), until = String(f.until || '');
     if (!x || !KINDS[x.kind] || !(+x.id > 0) || !x.name) return { error: L.eWho };
-    if ((list || []).some(function (y, k) { return k !== i && y.kind === x.kind && y.id === +x.id; })) return { error: L.eTwice.replace('{0}', x.name) };
+    if ((list || []).some(function (y, k) { return k !== i && y.kind === x.kind && y.id === +x.id && tierOf(y) === tierOf(f); })) return { error: L.eTwice.replace('{0}', x.name) };
     if (!okDay(from) || !okDay(until) || (from && until && from > until)) return { error: L.eDate };
-    out.kind = x.kind; out.id = +x.id; out.name = String(x.name).slice(0, TITLE_MAX);
+    out.kind = x.kind; out.id = +x.id; out.name = String(x.name).slice(0, TITLE_MAX); out.tier = tierOf(f);
     if (from) out.from = from;
     if (until) out.until = until;
     return { free: out };
@@ -532,14 +563,49 @@
   function freeList() {
     var T = L(), day = eveDay(Date.now()), rank = { stOn: 0, stSoon: 1, stOver: 2 };
     var list = (doc.unlimited || []).map(function (x, i) { return { x: x, i: i, st: state(x) }; }).sort(function (a, b) { return rank[a.st] - rank[b.st] || ((a.x.until || '9') < (b.x.until || '9') ? -1 : 1); });
-    return '<p>' + esc(T.freeWhat) + '</p><p class="note">' + esc(T.freePublic) + '</p><div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newFree) + '</button></div>' +
+    return '<p>' + esc(T.freeWhat) + '</p><p class="note">' + esc(T.freePublic) + '</p>' + giftBox() + '<div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newFree) + '</button></div>' +
       (list.length ? '<ul class="adm-list">' + list.map(function (r) {
         var x = r.x, left = x.until ? Math.round((Date.parse(x.until) - Date.parse(day)) / 864e5) + 1 : 0;
-        return '<li' + (r.st === 'stOver' ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(x.name) + '</b><span class="note"><span class="adm-st ' + r.st + '">' + esc(r.st === 'stOn' ? T.frOn : T[r.st]) + '</span> · ' + esc(T[KINDS[x.kind]] || x.kind) +
+        return '<li' + (r.st === 'stOver' ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(x.name) + '</b><span class="note"><span class="adm-st ' + r.st + '">' + esc(r.st === 'stOn' ? T.frOn : T[r.st]) + '</span> · <b>' + tierOf(x) + '</b> · ' + esc(T[KINDS[x.kind]] || x.kind) +
           ' · ' + esc((x.from || '…') + ' ~ ' + (x.until || T.frEver)) + (r.st === 'stOn' && x.until ? ' · ' + esc(f(T.frLeft, left)) : '') + '</span></div><div class="adm-row-acts">' +
           (x.until ? '<button type="button" data-adm="extend" data-i="' + r.i + '">' + esc(T.extend) + '</button>' : '') + '<button type="button" data-adm="edit" data-i="' + r.i + '">' + esc(T.edit) + '</button>' +
           '<button type="button" class="bad" data-adm="del" data-i="' + r.i + '">' + esc(T.del) + '</button></div></li>';
       }).join('') + '</ul>' : '<p class="note">' + esc(T.none) + '</p>');
+  }
+  var gifts = null;   // what the wallet gave, for as long as the window is open
+  function mil(v) { return v >= 1e9 ? Math.round(v / 1e7) / 100 + 'B' : Math.round(v / 1e4) / 100 + 'M'; }
+  function giftBox() {
+    var T = L(), P = api.plan, h;
+    if (!P || !api.gifts) return '';
+    h = '<section class="adm-gifts"><h3>' + esc(T.giftHead) + '</h3><p class="note">' + esc(f(T.giftWhat, P.to.name)) + TIERS.map(function (x) { return '<br>' + esc(f(T.giftPlan, x, T[KINDS[P.tiers[x].kind]], mil(P.tiers[x].isk))); }).join('') + '</p>';
+    if (gifts && (gifts.state === 'none' || gifts.state === 'scope' || gifts.state === 'bad')) h += '<p>' + esc(f(T.giftLogin, P.to.name)) + '</p><div class="adm-acts"><button type="button" data-adm="giftlogin">' + esc(T.giftLoginGo) + '</button><button type="button" data-adm="gifts">' + esc(T.giftGo) + '</button></div>';
+    else h += '<div class="adm-acts"><button type="button" data-adm="gifts">' + esc(T.giftGo) + '</button></div>';
+    if (gifts && gifts.state === 'ok') {
+      if (gifts.part) h += '<p class="bad">' + esc(T.giftPart) + '</p>';
+      h += gifts.list.length ? '<ul class="adm-list">' + gifts.list.map(function (g, i) {
+        var done = giftDone(doc.unlimited, g.ref), who = g.who || {}, giver = who.character || who.corporation || { name: '#' + g.from };
+        var side = [who.character && who.corporation, who.alliance].filter(Boolean).map(function (x) { return x.name; }).join(', ');
+        var btn = Object.keys(KINDS).map(function (k) {
+          var y = who[k] && giftFor(g.v, P, k);
+          return y ? '<button type="button" data-adm="gift" data-i="' + i + '" data-kind="' + k + '">' + esc(f(T.giftBtn, T[KINDS[k]], y.months, y.tier)) + '</button>' : '';
+        }).join('');
+        return '<li' + (done ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(giver.name) + ' · ' + mil(g.v) + ' ISK</b><span class="note">' + esc(eveDay(g.at) + (side ? ' · ' + side : '')) + '</span>' + (g.note ? '<span class="note">' + esc(f(T.giftNote, g.note)) + '</span>' : '') + '</div>' +
+          '<div class="adm-row-acts">' + (done ? '<span class="note">' + esc(T.giftDone) + '</span>' : btn || '<span class="note">' + esc(T.giftLow) + '</span>') + '</div></li>';
+      }).join('') + '</ul>' : '<p class="note">' + esc(T.giftNone) + '</p>';
+    } else if (gifts && !/^(none|scope|bad)$/.test(gifts.state)) h += '<p class="bad">' + esc(T.giftFail) + '</p>';
+    return h + '</section>';
+  }
+  function loadGifts() {
+    busy = true; msg = L().loading; msgBad = false; paint();
+    api.gifts().then(function (g) { gifts = g; }, function () { gifts = { state: 'fail', list: [] }; }).then(function () { busy = false; msg = ''; paint(); });
+  }
+  function takeGift(g, kind) {
+    var T = L(), who = g && g.who && g.who[kind], y = who && giftFor(g.v, api.plan, kind), next, r;
+    if (!y || giftDone(doc.unlimited, g.ref)) return;
+    next = JSON.parse(JSON.stringify(doc)); r = gifted(next.unlimited, who, y.months, g.ref, 0, y.tier);
+    if (!root.confirm(f(T.giftAsk, T[KINDS[kind]], who.name, r.entry.until || T.ever, y.tier))) return;
+    next.unlimited = r.list;
+    commit(next, 'Supporter (' + y.tier + '): ' + who.name + (r.entry.until ? ' until ' + r.entry.until : ''));
   }
   function freeForm() {
     var T = L(), old = form.i >= 0 ? doc.unlimited[form.i] : null, x = form.draft || old || { from: eveDay(Date.now()), until: monthsEnd(eveDay(Date.now()), 1) };
@@ -547,7 +613,7 @@
       '<label>' + esc(T.fWho) + '<span class="adm-find"><input type="text" name="q" maxlength="100" value="' + esc(x.q || '') + '" autocomplete="off" spellcheck="false"><button type="button" data-adm="find">' + esc(T.find) + '</button></span></label>' +
       (form.hits && form.hits.length ? '<fieldset class="adm-langs adm-hits"><legend>' + esc(T.findPick) + '</legend>' + form.hits.map(function (y, i) {
         return '<label><input type="radio" name="hit" value="' + i + '"' + (String(x.hit) === String(i) ? ' checked' : '') + '> ' + esc(who(y)) + '</label>';
-      }).join('') + '</fieldset>' : '')) + dates(x) +
+      }).join('') + '</fieldset>' : '')) + '<label>' + esc(T.fTier) + '<select name="tier">' + TIERS.map(function (y) { return '<option' + (tierOf(x) === y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></label>' + dates(x) +
       '<div class="adm-acts" role="group" aria-label="' + esc(T.quick) + '">' + [1, 2, 3].map(function (n) { return '<button type="button" data-adm="months" data-n="' + n + '">' + esc(f(T.month, n)) + '</button>'; }).join('') +
       '<button type="button" data-adm="months" data-n="0">' + esc(T.ever) + '</button></div>' +
       '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.save) + '</button><button type="button" data-adm="cancel">' + esc(T.cancel) + '</button></div></form>';
@@ -728,8 +794,9 @@
     if (r.error) { msg = r.error; msgBad = true; paintMsg(); return; }
     var next = JSON.parse(JSON.stringify(doc));
     next.unlimited = next.unlimited || [];
+    if (old && old.pay) r.free.pay = old.pay;
     if (old) next.unlimited[form.i] = r.free; else next.unlimited.push(r.free);
-    commit(next, 'Unlimited use: ' + r.free.name + (r.free.until ? ' until ' + r.free.until : ''));
+    commit(next, 'Supporter: ' + r.free.name + (r.free.until ? ' until ' + r.free.until : ''));
   }
   function onFile(input) {
     var T = L(), file = input.files && input.files[0];
@@ -763,6 +830,9 @@
     if (a === 'edit') { form = { kind: tab, i: i }; pick = null; msg = ''; paint(); return; }
     if (a === 'cancel') { form = null; pick = null; msg = ''; paint(); return; }
     if (a === 'find') { findWho(); return; }
+    if (a === 'gifts') { loadGifts(); return; }
+    if (a === 'giftlogin') { api.giftLogin().catch(function () { /* the login page shows its own error */ }); return; }
+    if (a === 'gift') { takeGift(gifts && gifts.list[i], t.getAttribute('data-kind')); return; }
     if (a === 'months') {   // the period from the first day in the form, or from today
       var el = box.querySelector('[data-adm-form="free"]'), n = +t.getAttribute('data-n'), first = el.elements.from;
       if (!first.value) first.value = eveDay(Date.now());
@@ -775,8 +845,8 @@
     if (a === 'up') { next[list] = move(next[list], i, -1); commit(next, (list === 'items' ? 'Banner order: ' : 'Notice order: ') + name); }
     else if (a === 'hide') { next.items[i] = hideBanner(x); commit(next, 'Banner hidden: ' + name); }
     else if (a === 'show') { next.items[i] = showBanner(x); commit(next, 'Banner shown: ' + name); }
-    else if (a === 'extend') { next.unlimited[i] = extended(x); commit(next, 'Unlimited use: ' + name + ' until ' + next.unlimited[i].until); }
-    else if (a === 'del' && root.confirm(f(L().delAsk, name))) { next[list].splice(i, 1); commit(next, (list === 'items' ? 'Banner removed: ' : list === 'unlimited' ? 'Unlimited use removed: ' : 'Notice removed: ') + name); }
+    else if (a === 'extend') { next.unlimited[i] = extended(x); commit(next, 'Supporter: ' + name + ' until ' + next.unlimited[i].until); }
+    else if (a === 'del' && root.confirm(f(L().delAsk, name))) { next[list].splice(i, 1); commit(next, (list === 'items' ? 'Banner removed: ' : list === 'unlimited' ? 'Supporter removed: ' : 'Notice removed: ') + name); }
   }
   function onSubmit(e) {
     var el = e.target.closest('[data-adm-form]');
@@ -841,7 +911,7 @@
 
   var X = {
     init: init, open: open, close: close, ready: ready, setLang: function () { if (box && !box.hidden) { labels(); paint(); } },
-    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state, cleanFree: cleanFree, monthsEnd: monthsEnd, extended: extended,
+    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state, cleanFree: cleanFree, monthsEnd: monthsEnd, extended: extended, gifted: gifted, giftFor: giftFor, giftDone: giftDone,
     tally: tally, move: move, sniff: sniff, slug: slug, serialize: serialize, utf8b64: utf8b64, b64utf8: b64utf8,
     seal: seal, unseal: unseal, tokenUrl: tokenUrl, oldPatch: oldPatch, S: S
   };

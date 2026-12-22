@@ -198,7 +198,7 @@
   }
 
   // ---------- who may analyse ----------
-  // Owner: only with an EVE login, LIMIT local lists a day per logged-in character, and the day turns at downtime (11:00
+  // Owner: only with an EVE login, LIMIT local lists a day per device, whichever character is logged in, and the day turns at downtime (11:00
   // EVE time), like the pilot analysis. A list counts once, when its first page has arrived; reading on in the same list
   // is no second analysis. The count is kept in this browser, and in memory where the browser keeps nothing.
   // Members of the owner's alliance, and those the owner opened it to for a time (WCSSO.member), are not counted at all.
@@ -210,9 +210,12 @@
     l.join().split('').forEach(function (x) { h = (h * 33 + x.charCodeAt(0)) >>> 0; });
     return l.length + '.' + h.toString(36);
   }
-  function usedBy(c, who, now) {
-    var get = function (s) { var u = s && s[who.id]; return u && u.d === day(now) && Array.isArray(u.l) ? u.l : []; }, a = get(c.load('oplUsed', {})), b = get(kept);
-    return a.concat(b.filter(function (k) { return a.indexOf(k) < 0; }));
+  function usedBy(c, now) {
+    var d = day(now), out = [];
+    [c.load('oplUsed', {}), kept].forEach(function (s) {
+      Object.keys(s || {}).forEach(function (id) { var u = s[id]; (u && u.d === d && Array.isArray(u.l) ? u.l : []).forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); }); });
+    });
+    return out;
   }
   /* -> {ok, why: 'login' | 'used', who, left, again: this list is already counted today} */
   function gate(c, k, now) {
@@ -220,13 +223,13 @@
     if (!who) return { ok: false, why: 'login', left: 0 };
     var m = c.sso.member && c.sso.member();
     if (m) return { ok: true, why: '', who: who, left: LIMIT, again: false, free: m };
-    var l = usedBy(c, who, now), left = Math.max(0, LIMIT - l.length), again = l.indexOf(k) >= 0;
+    var l = usedBy(c, now), left = Math.max(0, LIMIT - l.length), again = l.indexOf(k) >= 0;
     return { ok: again || left > 0, why: again || left ? '' : 'used', who: who, left: left, again: again };
   }
   function spend(c, k, now) {
     var g = gate(c, k, now), all = c.load('oplUsed', {}) || {}, d = day(now);
     if (!g.ok || g.again || g.free) return g.ok;
-    var l = usedBy(c, g.who, now).concat([k]);
+    var l = usedBy(c, now).concat([k]);
     Object.keys(all).forEach(function (id) { if (!all[id] || all[id].d !== d) delete all[id]; });
     all[g.who.id] = kept[g.who.id] = { d: d, l: l };
     c.save('oplUsed', all);

@@ -607,6 +607,20 @@
     return !!A && A.chars().some(function (c) { return !c.bad && !A.has(SCOPES[0], c.id); });
   }
   // id: the character the login is for (checked against the one CCP's page hands back: WCSSO.lastLogin())
+  // ISK that others sent this character on purpose, from the journal's 30 days (ESI refreshes it once an hour):
+  // {state: 'ok' | 'none' (not logged in here) | 'scope' | 'bad' | ..., list: [{ref, at, v, note, from: character or corporation}]}
+  var GIFT_REF = { player_donation: 1, corporation_account_withdrawal: 1 };
+  function giftRows(rows, me) {
+    return (Array.isArray(rows) ? rows : []).filter(function (x) { return x && GIFT_REF[x.ref_type] && +x.amount > 0; }).map(function (x) {
+      return { ref: +x.id || 0, at: Date.parse(x.date) || 0, v: +x.amount, note: String(x.reason || '').slice(0, 200), from: +(+x.first_party_id === me ? x.second_party_id : x.first_party_id) || 0 };
+    }).filter(function (x) { return x.from && x.ref; }).sort(function (a, b) { return b.at - a.at; });
+  }
+  function gifts(id) {
+    var A = sso(), c = A && A.chars().filter(function (x) { return x.id === id; })[0], state = c ? charState(A, c, SCOPES[1]) : 'none';
+    if (state !== 'ok') return Promise.resolve({ state: state, list: [] });
+    return pages(A, '/characters/' + id + '/wallet/journal/', id).then(function (l) { return { state: 'ok', part: !!l.missed, list: giftRows(l, id) }; }, function (e) { return { state: failState(e), list: [] }; });
+  }
+
   function grant(id) { var A = sso(); return A ? A.login(SCOPES, false, id) : Promise.reject(new Error('unavailable')); }
   function grantContracts(id) { var A = sso(); return A ? A.login([CON_SCOPE], false, id) : Promise.reject(new Error('unavailable')); }
 
@@ -623,7 +637,7 @@
 
   root.WCAssets = {
     SCOPES: SCOPES, CON_SCOPE: CON_SCOPE, PAGES_MAX: PAGES_MAX, init: init, load: load, key: function () { var A = sso(); return A ? idsKey(A) : ''; }, wallet: wallet, names: names, missing: missing, grant: grant,
-    contracts: contracts, contractItems: contractItems, grantContracts: grantContracts,
+    gifts: gifts, giftRows: giftRows, contracts: contracts, contractItems: contractItems, grantContracts: grantContracts,
     progress: function (job) {
       var p = prog[job];
       return p ? { total: p.total, done: p.done, retry: p.retry, late: p.late, ms: Date.now() - p.since, why: p.why || '', wait: Math.max(0, (p.hold || 0) - Date.now()) } : null;

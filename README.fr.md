@@ -7,12 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.0 · Doctrines et FC probables dans l’analyse de corporation et d’alliance](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
+**[5.2.0 · Niveaux Ruby et Obsidian pour l’analyse de corporation et d’alliance](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
 
-- L’analyse d’une corporation ou d’une alliance montre ses doctrines principales avec vaisseaux et fits, la taille de flotte, les FC probables et les habitués. Chaque carte dit ce qui a été lu et combien de fois c’était juste lors des tests.
+- L’analyse de corporation et d’alliance a des niveaux pour les soutiens. Ruby ajoute les doctrines principales et les FC probables ; Obsidian y ajoute le fit de chaque doctrine, les habitués des flottes et un historique plus long. Ruby vaut pour un personnage, Obsidian pour toute la corporation ; aucun n’a de limite quotidienne. Tout ce qui était affiché reste dans le niveau gratuit, Silver. La page d’analyse a un tableau pour les comparer.
 - Des noms plus clairs : Analyse de l’adversaire devient Analyse de pilote et corpo, Analyse du journal de combat devient Mes journaux de combat et Analyse du local devient Analyse des menaces du local.
 - L’analyse des menaces du local se trouve maintenant dans D-scan et intel du local, juste sous la liste vérifiée.
-- Chaque personnage a désormais trois analyses de chaque type par jour au lieu de deux, remises à zéro au downtime (11:00 heure EVE).
+- Les analyses sont désormais comptées par appareil et non par personnage : par jour, trois pilotes, une corporation ou alliance et trois analyses des menaces du local, pour tous vos personnages ensemble. Remise à zéro au downtime (11:00 heure EVE).
 - Les prix de Jita dans l’aperçu du marché sont actualisés plus souvent.
 - La page À propos classe les fonctions par thème : carte et itinéraires, intel et combats, marché et biens, trous de ver.
 <!-- release:end -->
@@ -46,7 +46,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Gatecamps et ganks](https://catseye-eve.github.io/CatsEye/guide-fr.html#camps)** : le flux en direct de zKillboard signale les portails campés en low et null et les ganks en highsec, sur la carte et sur votre itinéraire.
 - **[Kills et combats en direct](https://catseye-eve.github.io/CatsEye/guide-fr.html#live)** : chaque kill de joueur de la dernière heure sur la carte, les combats avec les deux camps et les gangs en roaming avec leur trajet.
 - **[D-scan et intel du local](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls. Avec la connexion EVE, l’analyse des menaces du local, juste en dessous, montre qui est dangereux et qui vole ensemble, trois listes par jour. [Mes journaux de combat](https://catseye-eve.github.io/CatsEye/guide-fr.html#pvp) décortique un combat depuis vos logs ou killmails et le rejoue en 3D.
-- **[Analyse de pilote et corpo](https://catseye-eve.github.io/CatsEye/guide-fr.html#opi)** : connectez-vous avec EVE et saisissez un pilote : danger, heures d’activité, vaisseaux habituels, fits perdus, alts probables et prochain combat. Pour une corporation ou une alliance : doctrines principales, FC probables, taille de flotte et habitués. Trois fois par jour, d’après les killmails publics.
+- **[Analyse de pilote et corpo](https://catseye-eve.github.io/CatsEye/guide-fr.html#opi)** : connectez-vous avec EVE et saisissez un pilote : danger, heures d’activité, vaisseaux habituels, fits perdus, alts probables et prochain combat. Pour une corporation ou une alliance : quand, où et avec quoi elle se bat ; les soutiens voient aussi ses doctrines et FC probables. Par jour, trois pilotes et une corporation ou alliance, d’après les killmails publics.
 
 ### Marché et biens
 

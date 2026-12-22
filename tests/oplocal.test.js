@@ -111,7 +111,7 @@ test('forty pilots at most in one go, then the rest on request; a refusal keeps 
 // ---- the owner's rule: logged in only, three lists a day, the day turns at downtime ----
 const used = (p) => (p.store.oplUsed ? JSON.parse(p.store.oplUsed)[900].l.length : 0);
 const T = (s) => Date.parse(s), who1 = { id: 900, name: 'Me' }, box = (w) => { const m = {}; return { m, sso: { current: () => w.now }, load: (k, d) => (k in m ? JSON.parse(m[k]) : d), save: (k, v) => { m[k] = JSON.stringify(v); } }; };
-test('three lists a day per logged-in character, back at 11:00 EVE time and not a second sooner', () => {
+test('three lists a day per device, back at 11:00 EVE time and not a second sooner', () => {
   const G = load(FILES).WCOpLocal, w = { now: null }, c = box(w), t = T('2026-12-22T12:00:00Z'), g = (k, at) => { const x = G.gate(c, k, at); return [x.ok, x.why, x.left]; };
   assert.strictEqual(G.LIMIT, 3);
   assert.deepStrictEqual(g('a', t), [false, 'login', 0]); assert.strictEqual(G.spend(c, 'a', t), false); assert.deepStrictEqual(c.m, {}, 'nothing without a login');
@@ -122,8 +122,8 @@ test('three lists a day per logged-in character, back at 11:00 EVE time and not 
   assert.deepStrictEqual(g('c', T('2026-12-23T00:00:01Z')), [false, 'used', 0], 'midnight is no reset');
   assert.deepStrictEqual(g('c', T('2026-12-23T10:59:59.999Z')), [false, 'used', 0]); assert.deepStrictEqual(g('c', T('2026-12-23T11:00:00Z')), [true, '', 3]);
   assert.strictEqual(G.untilReset(T('2026-12-23T10:59:00Z')), 60000); assert.strictEqual(G.untilReset(T('2026-12-23T11:00:00Z')), 864e5);
-  w.now = { id: 901, name: 'Other' }; assert.deepStrictEqual(g('c', t), [true, '', 3], 'each character has its own count'); G.spend(c, 'c', t);
-  assert.deepStrictEqual(Object.keys(JSON.parse(c.m.oplUsed)), ['900', '901']); G.spend(c, 'd', T('2026-12-23T12:00:00Z')); assert.deepStrictEqual(Object.keys(JSON.parse(c.m.oplUsed)), ['901'], 'old days are dropped');
+  w.now = { id: 901, name: 'Other' }; assert.deepStrictEqual(g('c', t), [false, 'used', 0], 'another character on the device has no count of its own'); assert.deepStrictEqual(g('a', t), [true, '', 0]);
+  G.spend(c, 'd', T('2026-12-23T12:00:00Z')); assert.deepStrictEqual(Object.keys(JSON.parse(c.m.oplUsed)), ['901'], 'old days are dropped');
 });
 
 test('a browser that keeps nothing still counts, and clearing the storage does not give an analysis back', () => {

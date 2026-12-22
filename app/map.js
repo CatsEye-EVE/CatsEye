@@ -7503,6 +7503,32 @@
             });
           });
         },
+        // ISK sent to the owner's character, with who sent it and the corporation and alliance they are in now
+        plan: window.WCSSO && window.WCSSO.PLAN,
+        giftLogin: function () { return window.WCAssets.grant(); },
+        gifts: function () {
+          return window.WCAssets.gifts(window.WCSSO.PLAN.to.id).then(function (g) {
+            var ids = g.list.map(function (x) { return x.from; }).filter(function (x, i, l) { return l.indexOf(x) === i; }), o = {}, side = {};
+            if (!ids.length) return g;
+            var put = function (r) { r.forEach(function (x) { o[x.id] = x; }); };
+            return esiPost('/universe/names', ids).then(function (r) {
+              put(r);
+              var pilots = r.filter(function (x) { return x.category === 'character'; }).map(function (x) { return x.id; });
+              return pilots.length ? esiPost('/characters/affiliation', pilots) : [];
+            }).then(function (r) {
+              var more = [];
+              r.forEach(function (x) { side[x.character_id] = x; [x.corporation_id, x.alliance_id].forEach(function (y) { if (y && !o[y] && more.indexOf(y) < 0) more.push(y); }); });
+              return more.length ? esiPost('/universe/names', more).then(put) : null;
+            }).then(function () {
+              var as = function (kind, id) { return id && o[id] ? { kind: kind, id: id, name: o[id].name } : null; };
+              g.list.forEach(function (x) {
+                var a = side[x.from] || {}, corp = o[x.from] && o[x.from].category === 'corporation';
+                x.who = { character: corp ? null : as('character', x.from), corporation: as('corporation', corp ? x.from : a.corporation_id), alliance: as('alliance', a.alliance_id) };
+              });
+              return g;
+            });
+          });
+        },
         draw: window.WCDraw, release: function () { return window.WCPromo && window.WCPromo.current ? window.WCPromo.current() : null; }, online: function () { return onlineN == null ? null : (onlineEst ? '≈' : '') + onlineN; }
       });
     }, function (e) { adminP = null; throw e; });

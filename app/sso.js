@@ -580,15 +580,15 @@
     try { own = JSON.parse(localStorage.getItem('wcmap:bannerSrc')); } catch (e) { /* local tests only */ }
     return typeof own === 'string' && own ? [own] : ['https://raw.githubusercontent.com/' + repo + '/main/banners.json', CALLBACK + 'data/banners.json'];
   }
-  // the entry that covers this pilot on this day: the one that lasts longest. ids: {character, corporation, alliance}
+  // the entry that covers this pilot on this day: the highest tier, then the one that lasts longest. ids: {character, corporation, alliance}
   function openFor(list, ids, day) {
     return (Array.isArray(list) ? list : []).filter(function (x) {
       return x && x.id && ids[x.kind] === x.id && !(x.from && x.from > day) && !(x.until && x.until < day);
-    }).sort(function (a, b) { return !a.until ? -1 : !b.until ? 1 : a.until < b.until ? 1 : -1; })[0] || null;
+    }).sort(function (a, b) { return (b.tier === 'Obsidian') - (a.tier === 'Obsidian') || (!a.until ? -1 : !b.until ? 1 : a.until < b.until ? 1 : -1); })[0] || null;
   }
   function freeOf(id, now) {
     var x = ally[id] || {}, o = x.home ? null : openFor(openTo.list, { character: id, corporation: x.corp || 0, alliance: x.ally || 0 }, new Date(now).toISOString().slice(0, 10));
-    return x.home ? { home: true } : o ? { until: o.until || '' } : false;
+    return x.home ? { home: true, tier: 'Obsidian' } : o ? { until: o.until || '', tier: o.tier === 'Obsidian' ? 'Obsidian' : 'Ruby' } : false;
   }
   function told(id, change) {   // change what is known, and say so when it changes the answer
     var was = JSON.stringify(freeOf(id, Date.now()));
@@ -606,6 +606,12 @@
     };
     step(0).then(function (list) { told(id, function () { openTo.known = true; openTo.list = list; }); }).catch(function () { /* asked again in a minute */ });
   }
+  // Who gets the ISK that pays for the supporters' tiers (owner, 2026-12-23: "Enso Mighty 가 후원금을 받게되겠지"), whom a tier
+  // covers and how much a month is. Ruby is for one character, Obsidian for a whole corporation (owner: "옵시디언은 코퍼레이션
+  // 단위", "콥원 전체가 쓸수있게"), so an amount never means two things: 1.5B from a pilot is 15 months of Ruby. 5B was
+  // too much for the owner ("3B 정도로 하자"). Every page and the admin window read the amounts from here.
+  // CCP's Developer License Agreement, 4.4: access may depend on ISK paid to the developer, never on money
+  var PLAN = { to: { id: 2115848793, name: 'Enso Mighty' }, tiers: { Ruby: { kind: 'character', isk: 1e8 }, Obsidian: { kind: 'corporation', isk: 3e9 } } };
   function member() {
     var id = read().cur, now = Date.now(), x = charOf(id) && ally[id];
     if (!charOf(id)) return false;
@@ -690,6 +696,7 @@
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
     on: function (f) { subs.push(f); },
     member: member,
+    PLAN: PLAN,
     openFor: openFor,
     onMember: function (f) { allySubs.push(f); },
     CLIENT_ID: CLIENT_ID,

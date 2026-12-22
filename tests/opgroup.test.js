@@ -76,10 +76,10 @@ const asked = (kms, fail) => {
     esiPost: (p, l) => Promise.resolve(l.map((id) => ({ id, name: 'Name <' + id + '>' }))), loadScript: (f) => { loaded.push(f); return Promise.resolve(); } } };
 };
 
-test('the report of an alliance reads four more pages, and goes on without the ones that do not come', async () => {
+test('the top tier: the report of an alliance reads four more pages, and goes on without the ones that do not come', async () => {
   const kms = [1, 3, 6, 9].map((d) => cerbs(d, 901)).concat([2, 5].map((d) => ravens(d)));
-  const a = asked(kms), r = await O.fetchReport(a.c, { kind: 'alliance', id: US, name: 'Test Alliance' });
-  deq(a.urls.slice(0, 6), ['stats/allianceID/99000100/kills/', 'allianceID/99000100/', 'kills/allianceID/99000100/iskValue/1000000000/', 'allianceID/99000100/groupID/540/', 'allianceID/99000100/groupID/1534/', 'allianceID/99000100/shipTypeID/45534/']);
+  const a = asked(kms), r = await O.fetchReport(a.c, { kind: 'alliance', id: US, name: 'Test Alliance' }, null, 2);
+  assert.strictEqual(r.model, 'Obsidian'); deq(a.urls.slice(0, 6), ['stats/allianceID/99000100/kills/', 'allianceID/99000100/', 'kills/allianceID/99000100/iskValue/1000000000/', 'allianceID/99000100/groupID/540/', 'allianceID/99000100/groupID/1534/', 'allianceID/99000100/shipTypeID/45534/']);
   deq(r.grp.docs.map((d) => d.main), [CERB, RAVEN]);
   assert.ok(r.names[901], 'the commander has a name');
   const h = O.render(r, a.c);
@@ -87,12 +87,29 @@ test('the report of an alliance reads four more pages, and goes on without the o
   assert.ok(h.includes('Name &lt;901&gt;') && !h.includes('Name <901>'), 'names are escaped');
   assert.match(h, /https:\/\/zkillboard\.com\/related\/30000001\/20261219\d\d00\//, 'evidence can be opened');
   assert.strictEqual((h.match(/opi-s-gdoc/g) || []).length, 2, 'a card for each doctrine');
-  const b = asked(kms, /groupID|shipTypeID/), r2 = await O.fetchReport(b.c, { kind: 'alliance', id: US });
+  const b = asked(kms, /groupID|shipTypeID/), r2 = await O.fetchReport(b.c, { kind: 'alliance', id: US }, null, 2);
   assert.strictEqual(r2.grp.docs.length, 2);
   assert.strictEqual(r2.miss, 3, 'and the report says that something is missing');
-  const c = asked(kms), r3 = await O.fetchReport(c.c, { kind: 'corporation', id: CORP });
+  const c = asked(kms), r3 = await O.fetchReport(c.c, { kind: 'corporation', id: CORP }, null, 2);
   assert.strictEqual(r3.grp.fcs[0].id, 901);
   assert.ok(c.urls[2].startsWith('kills/corporationID/98000010/'));
+});
+
+test('the middle tier has doctrines and commanders, and neither fits nor regulars, not even in its data', async () => {
+  const kms = [1, 3, 6, 9].map((d) => cerbs(d, 901)).concat([2, 5].map((d) => ravens(d))), a = asked(kms), r = await O.fetchReport(a.c, { kind: 'alliance', id: US }, null, 1), h = O.render(r, a.c);
+  assert.strictEqual(r.model, 'Ruby'); deq([r.grp.docs.length, r.grp.core, r.grp.roles, !!r.grp.deep], [2, [], {}, false]); assert.ok(r.found.steady > 0);
+  ['opi.s.gsum', 'opi.s.gdoc', 'opi.s.gfc'].forEach((k) => assert.ok(h.includes(k), k)); assert.ok(!/opi\.s\.gcore|data-fly|opi\.r\.logi<\/div>/.test(h));
+  const free = await O.fetchReport(asked(kms).c, { kind: 'alliance', id: US }); assert.strictEqual(free.model, 'Silver'); assert.ok(!free.grp); deq(free.found, r.found);
+});
+
+test('the top tier reads the older pages of each path, each only when the one before was full', async () => {
+  const kms = [cerbs(1, 901)], fill = (n) => Array.from({ length: n }, (_, i) => kill(NOW - (40 + i / 100) * 864e5, 30000001, line(3, CERB))), run = async (level) => {
+    const a = asked(kms), zk = a.c.zk; a.c.zk = (u) => (/groupID\/540\/(page\/2\/)?$/.test(u) ? zk(u).then(() => fill(200)) : zk(u)); await O.fetchReport(a.c, { kind: 'alliance', id: US }, null, level); return a.urls.filter((u) => /page\//.test(u)); };
+  deq(await run(2), ['allianceID/99000100/groupID/540/page/2/', 'allianceID/99000100/groupID/540/page/3/']); deq(await run(1), []); deq(G.DEEP.length, G.paths('x/').length);
+});
+
+test('the comparison table says what the test of the doctrines found', () => {
+  deq(O.WORTH, { groups: G.TEST.groups, fleets: G.TEST.fleets, named: G.TEST.read.map((x) => x.named), mean: G.TEST.read.map((x) => x.mean) });
 });
 
 test('a pilot report asks for none of it', async () => {

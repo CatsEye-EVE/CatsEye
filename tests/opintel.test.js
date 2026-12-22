@@ -287,7 +287,7 @@ test('names: exact ESI names, tickers from zKillboard search, groups first for a
   assert.strictEqual(O.candidates('jita', {}, auto.slice(2)).length, 0, 'systems are not targets');
 });
 
-test('three targets per character between two downtimes (11:00 EVE time)', () => {
+test('three pilots and one corporation or alliance per device between two downtimes (11:00 EVE time)', () => {
   const store = {};
   const c = (who) => ({ sso: { current: () => who }, load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); } });
   const a = { id: 1, name: 'A' }, b = { id: 2, name: 'B' };
@@ -295,25 +295,32 @@ test('three targets per character between two downtimes (11:00 EVE time)', () =>
   assert.strictEqual(O.day(Date.UTC(2026, 11, 20, 11, 0)), '2026-12-20', 'the day turns at downtime');
   deq(O.gate(c(null), NOW), { ok: false, why: 'login' });
   assert.strictEqual(O.gate(c(a), NOW).ok, true);
-  assert.strictEqual(O.LIMIT, 3, 'the number the owner set (2026-12-23)');
+  deq(O.LIMIT, { pilot: 3, group: 1 }, 'the numbers the owner set (2026-12-23)');
+  const left = (x) => { const g = O.gate(c(x), NOW); return [g.pilot, g.group]; };
   assert.ok(O.spend(c(a), a, NOW, 'character7'));   // 08:00 EVE time
-  assert.strictEqual(O.gate(c(a), NOW).left, 2);
+  deq(left(a), [2, 1]);
   assert.ok(O.spend(c(a), a, NOW, 'character7'));
-  assert.strictEqual(O.gate(c(a), NOW).left, 2, 'the same target again is not counted twice');
+  deq(left(a), [2, 1], 'the same target again is not counted twice');
   assert.ok(O.spend(c(a), a, NOW, 'alliance7'));
-  assert.ok(O.spend(c(a), a, NOW, 'corporation7'));
+  deq(left(a), [2, 0], 'corporations and alliances have one between them');
+  assert.strictEqual(O.spend(c(a), a, NOW, 'corporation7'), false);
+  assert.strictEqual(O.gate(c(a), NOW, 'corporation7').ok, false);
+  assert.strictEqual(O.gate(c(a), NOW, 'alliance7').ok, true, 'the counted one may be read again');
+  assert.strictEqual(O.gate(c(a), NOW, 'character9').ok, true, 'and pilots go on');
+  assert.strictEqual(O.gate(c(a), NOW).ok, true);
+  assert.ok(O.spend(c(a), a, NOW, 'character9')); assert.ok(O.spend(c(a), a, NOW, 'character10'));
   assert.strictEqual(O.gate(c(a), NOW).why, 'used');
   assert.strictEqual(O.spend(c(a), a, NOW, 'character8'), false, 'no fourth one, from another tab either');
   assert.strictEqual(O.gate(c(a), NOW, 'character8').ok, false);
   assert.strictEqual(O.gate(c(a), NOW, 'character7').ok, true, 'a counted target may be read again');
   assert.strictEqual(O.gate(c(a), Date.UTC(2026, 11, 20, 10, 59)).why, 'used', 'still used just before downtime');
-  assert.strictEqual(O.gate(c(b), NOW).left, 3, 'another character has its own');
+  deq(left(b), left(a), 'another character on the device goes on with the same count');
   const after = Date.UTC(2026, 11, 20, 11, 1);
-  assert.strictEqual(O.gate(c(a), after).left, 3, 'open again after downtime');
+  deq([O.gate(c(a), after).pilot, O.gate(c(a), after).group], [3, 1], 'open again after downtime');
   O.spend(c(b), b, after, 'character7');
   deq(JSON.parse(store.opiUsed), { 2: { d: '2026-12-20', l: ['character7'] } }, 'old days are dropped');
-  store.opiUsed = JSON.stringify({ 3: '2026-12-20' });   // as 5.0.2 kept it
-  assert.strictEqual(O.gate(c({ id: 3, name: 'C' }), after).left, 2, 'one used before the update is one used');
+  store.opiUsed = JSON.stringify({ 3: '2026-12-21' });   // as 5.0.2 kept it
+  assert.strictEqual(O.gate(c({ id: 3, name: 'C' }), after + 864e5).pilot, 2, 'one used before the update is one used');
   assert.strictEqual(O.untilReset(Date.UTC(2026, 11, 20, 10, 30)), 30 * 60000);
   assert.strictEqual(O.untilReset(Date.UTC(2026, 11, 20, 11, 30)), 23.5 * 3600000);
   assert.ok(!/admin/i.test(read('app/opintel.js')), 'no admin exemption');
@@ -416,7 +423,7 @@ test('the report comes as slides of three cards, one shown, each of them a pictu
   assert.ok(html.includes('data-opi-shot="copy"') && html.includes('data-opi-shot="save"'));
   assert.ok(html.indexOf('opi-top') < html.indexOf('opi-nav') && html.indexOf('opi-nav') < html.indexOf('opi-slide'), 'the pilot stays on top of every slide');
   // the picture leaves out what cannot be used in it
-  assert.match(read('app/opintel.js'), /querySelectorAll\('details,\.opi-mod-name'\)/);
+  assert.match(read('app/opintel.js'), /querySelectorAll\('details,\.opi-mod-name,\.opi-more'\)/);
 });
 
 test('every analysis text is in all seven languages with the same placeholders', () => {

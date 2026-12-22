@@ -85,10 +85,13 @@
     return out;
   }
 
-  // Doctrines worth naming came back on another day. AGAIN: of doctrines seen this often (level 2: 8 fights and more, 1: 4 to 7,
+  // Doctrines worth naming came back on another day. again: of doctrines seen this often (level 2: 8 fights and more, 1: 4 to 7,
   // both on 3 days or more; 0: less), the share seen again in the group's later fleets. FC: of the pilots who flew the
   // commander's cruiser on so many days, the share who flew it again. Both from 44 groups, each cut in time (TEST).
-  var AGAIN = [0.41, 0.5, 0.77], TEST = { groups: 44, fleets: 626, named: 0.51, page: 0.06, other: 0.04, fcFights: 120, fc3: 0.68, fcAgain: [0.29, 0.55, 0.8], cmd: 0.16 };
+  // read: with one page of each path, and with the deeper pages of DEEP. named: later fleets that match one of the doctrines
+  // named, page: with the newest page alone, other: with another group's doctrines, mean: fleet fights read
+  var TEST = { groups: 44, fleets: 626, page: 0.18, fcFights: 120, fc3: 0.68, fcAgain: [0.29, 0.55, 0.8], cmd: 0.16,
+    read: [{ named: 0.56, other: 0.06, mean: 49, again: [0.33, 0.48, 0.78] }, { named: 0.59, other: 0.07, mean: 78, again: [0.31, 0.52, 0.63] }] };
   var LINE = 0.25;   // a hull this common in a fleet is its line, whatever its class: no sign of a special task
   var FADE = 30 * DAY, DOCS = 6, FCS = 6, REGULARS = 8;
   function level(fleets, days) { return days >= 3 && fleets >= 8 ? 2 : days >= 3 && fleets >= 4 ? 1 : 0; }
@@ -165,10 +168,12 @@
   // what zKillboard is asked besides the newest page: the dear kills, and the killmails with the ships only a fleet brings.
   // The newest 200 killmails of a large alliance are a few hours; these reach back days to months
   function paths(base) { return ['kills/' + base + 'iskValue/1000000000/', base + 'groupID/' + COMMAND + '/', base + 'groupID/' + COMMAND_D + '/', base + 'shipTypeID/45534/']; }
+  var DEEP = [2, 3, 2, 1];   // pages of each path for the top tier; more pages of Monitor killmails named no FC better
 
   // ---------- drawing: cards for the report of app/opintel.js, whose helpers come in U ----------
+  // g.deep: the top tier, which also gets the fits and the regulars
   function view(r, ships, U) {
-    var g = r.grp, T = U.T, esc = U.esc, N = U.fmtN, pct = U.pct, sh = (r.hours && r.hours.sh) || 0, mon = U.shipName(ships, 45534);
+    var g = r.grp, T = U.T, esc = U.esc, N = U.fmtN, pct = U.pct, sh = (r.hours && r.hours.sh) || 0, mon = U.shipName(ships, 45534), X = TEST.read[g.deep ? 1 : 0];
     var cnt = function (html, n) { return '<span class="opg-c">' + html + ' <em>' + N(n) + '</em></span>'; };   // the number never stands alone on a line
     var hull = function (ty, size) { return '<span class="opg-p">' + U.icon(ty, size || 18) + '<span>' + esc(U.shipName(ships, ty)) + '</span></span>'; };
     var pilot = function (x) { return '<span class="opg-p">' + U.face(x.id) + U.zkA('character', x.id, U.nameOf(r, x.id)) + '</span>'; };
@@ -191,7 +196,7 @@
     h += '<div class="opi-facts"><ul>' + fact(T('opg.other'), g.docs.slice(1, 5).map(function (x) { return cnt(hull(x.main), x.fleets); }).join(dot)) +
       fact(T('opg.otherFc'), g.fcs.slice(1, 4).map(pilot).join(dot)) + fact(T('opg.steady'), g.steady ? esc(T('opg.steadyV', N(g.steady), N(g.pilots))) : '') + fact(T('opg.caps'), cap.join(dot)) +
       fact(T('opi.gl.sys'), r.systems.slice(0, 3).map(function (x) { return U.sysHtml(x[0]); }).join(dot)) + '</ul></div>';
-    var sum = U.sec('gsum', h, false, [read, T('opg.bias', mon), T('opg.test', N(TEST.groups), pct(TEST.named), pct(TEST.page), pct(TEST.other))]);
+    var sum = U.sec('gsum', h, false, [read, T('opg.bias', mon), T('opg.test', N(TEST.groups), pct(X.named), pct(TEST.page), pct(X.other))]);
 
     // a doctrine: how sure, what it is made of, when and where, whose fit
     var docs = g.docs.map(function (d, i) {
@@ -202,9 +207,9 @@
       s += '<div class="opi-tags">' + Object.keys(d.roles).sort(function (x, y) { return d.roles[y] - d.roles[x]; }).filter(function (k) { return d.roles[k] >= 0.02; }).map(function (k) { return '<span class="opi-tag">' + esc(T(k === 'line' ? 'opg.line' : 'opi.r.' + k)) + ' <b>' + pct(d.roles[k]) + '</b></span>'; }).join('') + '</div>';
       s += '<ul class="opg-facts">' + [when(d.peak) && [T('opg.time'), esc(when(d.peak))], [T('opg.where'), d.sys.map(function (x) { return U.sysHtml(x[0]); }).join(' · ')],
         led.length && [T('opg.led'), led.map(pilot).join(' · ')], [T('opg.ev'), d.ev.map(related).join(' · ')]].filter(Boolean).map(function (x) { return '<li><span class="note">' + esc(x[0]) + '</span><span>' + x[1] + '</span></li>'; }).join('') + '</ul>';
-      var fit = U.fit(d.main);
+      var fit = g.deep ? U.fit(d.main) : '';
       if (fit) s += '<div class="fac-sub">' + esc(T('opg.fit')) + (d.pack && d.pack.range ? ' · ' + esc(T('opg.range', N(d.pack.range))) : '') + '</div>' + fit;
-      return U.sec('gdoc', s, false, [T('opg.again', pct(AGAIN[d.level])), d.pack && T('opg.pack', N(d.pack.fleets), U.dayS(d.pack.last)), fit && T('fit.note')]).replace('<section ', '<section data-doc="' + i + '"' + (fit ? ' data-fly="' + (+d.main) + '"' : '') + ' ');
+      return U.sec('gdoc', s, false, [T('opg.again', pct(X.again[d.level])), d.pack && T('opg.pack', N(d.pack.fleets), U.dayS(d.pack.last)), fit && T('fit.note')]).replace('<section ', '<section data-doc="' + i + '"' + (fit ? ' data-fly="' + (+d.main) + '"' : '') + ' ');
     });
     if (!docs.length) docs = [U.sec('gdoc', '<p class="note">' + esc(T('opg.noDoc')) + '</p>', false, [read])];
 
@@ -216,6 +221,7 @@
     if (g.cmd.length) b += '<div class="fac-sub">' + esc(T('opg.cmd')) + '</div><ul class="opg-who">' + g.cmd.map(function (x) { return '<li><span class="opg-n">' + pilot(x) + '</span><span class="note">' + esc(T('opg.cmdN', N(x.n), N(x.days)) + ' · ' + T('opg.last', U.ymd(x.last))) + '</span></li>'; }).join('') + '</ul>';
     var fc = U.sec('gfc', b, false, [T('opg.fcWhy', mon), g.fcs.length && T('opg.fcTest', mon, N(TEST.fcFights), pct(TEST.fc3), pct(TEST.fcAgain[2]), pct(TEST.fcAgain[1]), pct(TEST.fcAgain[0])), g.cmd.length && T('opg.cmdWhy', mon, pct(TEST.cmd))]);
 
+    if (!g.deep) return { sum: sum, docs: docs, fc: fc, core: '' };
     // who comes
     var e = g.core.length ? U.rows(g.core.map(function (x) { return [x, x.days]; }), function (x) { return pilot(x[0]) + (x[0].hull ? U.icon(x[0].hull, 18) : ''); }, g.days, function (v) { return esc(T('opg.d', N(v))); }) : '<p class="note">' + esc(T('opi.empty')) + '</p>';
     Object.keys(g.roles).forEach(function (k) { e += '<div class="fac-sub">' + esc(T('opi.r.' + k)) + '</div><p>' + g.roles[k].map(function (x) { return cnt(pilot({ id: x[0] }), x[1]); }).join(' · ') + '</p>'; });
@@ -223,6 +229,6 @@
     return { sum: sum, docs: docs, fc: fc, core: core };
   }
 
-  root.WCGroup = { fights: fights, share: share, alike: alike, cluster: cluster, pick: pick, doctrines: doctrines, read: read, ids: ids, paths: paths, view: view, level: level, ROLE: ROLE, FLAG: FLAG, TEST: TEST, AGAIN: AGAIN };
+  root.WCGroup = { fights: fights, share: share, alike: alike, cluster: cluster, pick: pick, doctrines: doctrines, read: read, ids: ids, paths: paths, view: view, level: level, ROLE: ROLE, FLAG: FLAG, TEST: TEST, DEEP: DEEP };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGroup;
 })(typeof window !== 'undefined' ? window : globalThis);

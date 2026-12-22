@@ -1,4 +1,4 @@
-// the opponent analysis as a panel: three targets a day and today's reports, no limit for the owner's alliance
+// the opponent analysis as a panel: three pilots and one group a day, today's reports, no limit for the owner's alliance
 // (WCSSO.member), pages zKillboard did not hand over, and ship names in a report opened again
 'use strict';
 const test = require('node:test');
@@ -33,15 +33,15 @@ function panel(o) {
     zk: (u) => { const p = u.replace('https://zkillboard.com/api/', ''); asked.push(p); if (o.refuse && o.refuse(p)) return Promise.reject(new Error('HTTP 429')); return Promise.resolve(/^stats/.test(p) ? { info: { name: 'Pilot ' + /\d+/.exec(p)[0] } } : PAGES[p] || []); } }, o.c);
   ctx.WCOpIntel.mount(el, c);
   const press = (sel, data) => on.click.forEach((f) => f({ target: { closest: (s) => (s === sel ? { dataset: data || {} } : null) } }));
-  return { O: ctx.WCOpIntel, el, asked, store, press, input, go: (id) => ctx.WCOpIntel.open({ kind: 'character', id, name: 'Pilot ' + id }) };
+  return { ctx, O: ctx.WCOpIntel, el, asked, store, press, input, go: (id) => ctx.WCOpIntel.open({ kind: 'character', id, name: 'Pilot ' + id }) };
 }
 
 test('three pilots a day; their reports stay for the day, and looking at them again reads and counts nothing', async () => {
   const p = panel({});
-  assert.match(p.el.innerHTML, /analyses left today: 3</);
-  await p.go(3004); assert.match(p.el.innerHTML, /analyses left today: 2</);
-  await p.go(A); assert.match(p.el.innerHTML, /analyses left today: 1</);
-  await p.go(B); assert.match(p.el.innerHTML, /analyses left today: 0 · resets in \d+/);
+  assert.match(p.el.innerHTML, /left today on this device: pilots 3, corps &amp; alliances 1</);
+  await p.go(3004); assert.match(p.el.innerHTML, /left today on this device: pilots 2, corps &amp; alliances 1</);
+  await p.go(A); assert.match(p.el.innerHTML, /left today on this device: pilots 1, corps &amp; alliances 1</);
+  await p.go(B); assert.match(p.el.innerHTML, /left today on this device: pilots 0, corps &amp; alliances 1 · resets in \d+/);
   const n = p.asked.length;
   assert.strictEqual(await p.go(3003), null); assert.strictEqual(p.asked.length, n, 'nothing is asked for a fourth pilot');
   assert.match(p.el.innerHTML, new RegExp(`data-opi-old="character${A}"`)); p.press('[data-opi-old]', { opiOld: 'character' + A }); await tick();
@@ -52,9 +52,54 @@ test('three pilots a day; their reports stay for the day, and looking at them ag
   const other = panel({ store: p.store, c: { sso: { current: () => ({ id: 901, name: 'Other' }) } } }); await tick(10); assert.ok(!/opi-rep|data-opi-old/.test(other.el.innerHTML), 'not to another character');
 });
 
+// an alliance whose twelve pilots flew the same fleet on three days, once with a Monitor
+const US = 99000001, FLEET = Array.from({ length: 12 }, (_, i) => 5000 + i), MON = 45534;
+const fleetKm = (d) => ({ killmail_id: 900 + d, killmail_time: at(d), solar_system_id: 30000142, victim: { character_id: 1, corporation_id: 2, ship_type_id: 587 }, zkb: { totalValue: 1e8 },
+  attackers: FLEET.map((c, i) => ({ character_id: c, corporation_id: 98000001, alliance_id: US, ship_type_id: i ? 12005 : MON, damage_done: 5 })) });
+const groupPanel = (free, store, kms) => { require('../app/opgroup.js'); const page = kms || [1, 2, 3].map(fleetKm);
+  return panel({ store, also: {}, c: { sso: { current: () => WHO, member: () => free.on, PLAN: { to: { id: 1, name: 'The Owner' }, tiers: { Ruby: { kind: 'character', isk: 1e8 }, Obsidian: { kind: 'corporation', isk: 3e9 } } } },
+    loadScript: (f) => { if (/opgroup/.test(f)) groupPanel.ctx.WCGroup = require('../app/opgroup.js'); return Promise.resolve(); },
+    zk: (u) => Promise.resolve(/\/stats\//.test(u) ? { info: { name: 'Test Alliance', memberCount: 12 } } : /allianceID\/99000001\/$/.test(u) ? page : []) } }); };
+const openGroup = (p) => { groupPanel.ctx = p.ctx; return p.O.open({ kind: 'alliance', id: US, name: 'Test Alliance' }); };
+
+test('a corporation or alliance: one a day, with only how many doctrines and FCs were found; Ruby shows which, Obsidian who comes too', async () => {
+  const free = { on: false }, store = {}, p = groupPanel(free, store);
+  await openGroup(p); let h = p.el.innerHTML;
+  assert.match(h, /left today on this device: pilots 3, corps &amp; alliances 0 · resets in/);
+  assert.match(h, /Tier: Cat(&#39;|')s Eye Silver/);
+  assert.match(h, /doctrines 1 · likely FCs 1 · fleet regulars 12/);
+  assert.match(h, /Ruby: one character · 100000000 ISK per month<br>Obsidian: the whole corporation · 3000000000 ISK per month/); assert.match(h, /<b>The Owner<\/b>.*1500000000 = Ruby for 15 months/);
+  const kept = JSON.parse(store.opiLast)[0].r;
+  assert.ok(!kept.grp && !/gdoc|gfc|gcore/.test(h), 'no doctrine, FC or regular is drawn'); assert.deepStrictEqual(Object.keys(kept.found).sort(), ['docs', 'fcs', 'steady'], 'nor kept on the device');
+  assert.strictEqual(await p.O.open({ kind: 'corporation', id: 98000002, name: 'Other' }), null); assert.match(p.el.innerHTML, /Today’s cor/);
+  free.on = { until: '', tier: 'Ruby' }; await openGroup(p); h = p.el.innerHTML;
+  assert.match(h, /Tier: Cat(&#39;|')s Eye Ruby/); assert.match(h, /opi-s-gdoc/); assert.match(h, /opi-s-gfc/); assert.ok(!/opi-s-gcore/.test(h)); assert.match(h, /In Obsidian</); assert.ok(!/<b>Ruby<\/b> main/.test(h), 'what they have is not offered again');
+  free.on = { until: '', tier: 'Obsidian' }; await openGroup(p); h = p.el.innerHTML;
+  assert.match(h, /Tier: Cat(&#39;|')s Eye Obsidian/); assert.match(h, /opi-s-gcore/); assert.ok(!/opi-more/.test(h));
+});
+
+test('somebody who became a supporter reads the same group again with one button; a group with nothing to find is told so', async () => {
+  const free = { on: false }, p = groupPanel(free, {});
+  await openGroup(p); assert.ok(!/data-opi-full/.test(p.el.innerHTML));
+  free.on = { until: '', tier: 'Obsidian' }; p.press('nothing'); p.O.redraw && p.O.redraw(); const q = groupPanel(free, p.store); await tick(10);
+  assert.match(q.el.innerHTML, /data-opi-full/); groupPanel.ctx = q.ctx; q.press('[data-opi-full]'); for (let i = 0; i < 80 && !/opi-s-gdoc/.test(q.el.innerHTML); i++) await tick(5);
+  assert.match(q.el.innerHTML, /opi-s-gdoc/);
+  const none = groupPanel({ on: false }, {}, [fleetKm(1)].map((k) => Object.assign({}, k, { attackers: k.attackers.slice(1, 4) }))); await openGroup(none);
+  assert.match(none.el.innerHTML, /Public killmails show no doctrine and no FC/); assert.ok(!/The Owner/.test(none.el.innerHTML.split('id="opiTiers"')[0]) && !/opi-more.*The Owner/.test(none.el.innerHTML), 'nobody is asked for ISK for an empty page');
+});
+
+test('the comparison table: a line for each thing, the reader\'s own tier marked, open when asked for', async () => {
+  const free = { on: false }, p = groupPanel(free, {}), cells = (k) => [...new RegExp('<th scope="row">' + t(k).replace(/[&;()]/g, '.') + '</th>(.*?)</tr>').exec(p.el.innerHTML.replace(/&amp;/g, '&').replace(/&#39;/g, "'"))[1].matchAll(/<td( class="on")?>(.*?)<\/td>/g)].map((m) => (m[1] ? '*' : '') + (/opi-y/.test(m[2]) ? 'yes' : /opi-x/.test(m[2]) ? 'no' : m[2]));
+  assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes']]);
+  assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
+  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 8, 'a cross is read out');
+  const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on">Obsidian<small>yours/);
+  p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/);
+});
+
 test('members of the alliance, and whoever it was opened to for a time, are not counted', async () => {
   let home = false; const subs = [], p = panel({ c: { sso: { current: () => WHO, member: () => home, onMember: (f) => subs.push(f) } } });
-  await p.go(A); await p.go(B); await p.go(3003); assert.match(p.el.innerHTML, /analyses left today: 0 · resets in \d+/);
+  await p.go(A); await p.go(B); await p.go(3003); assert.match(p.el.innerHTML, /left today on this device: pilots 0, corps &amp; alliances 1 · resets in \d+/);
   home = { home: true }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /no daily limit for United Cats/);
   home = { until: '2027-01-22' }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /Reader · no daily limit until 2027-01-22 \(EVE time\)/);
   home = { until: '' }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /Reader · no daily limit</);
@@ -65,9 +110,9 @@ test('an alt whose losses zKillboard did not hand over is said to be unchecked, 
   let down = true; const p = panel({ refuse: (u) => down && u === `losses/characterID/${B}/` });
   await p.go(A);
   assert.match(p.el.innerHTML, /did not hand over 1 pages/); assert.match(p.el.innerHTML, /alts could not be checked/); assert.ok(!p.el.innerHTML.includes(t('opi.altsC0')));
-  assert.match(p.el.innerHTML, /analyses left today: 2</);
+  assert.match(p.el.innerHTML, /left today on this device: pilots 2, corps &amp; alliances 1</);
   down = false; p.press('[data-opi-more]'); for (let i = 0; i < 50 && /opi-miss/.test(p.el.innerHTML); i++) await tick(5);
-  assert.ok(!/opi-miss|could not be checked/.test(p.el.innerHTML)); assert.match(p.el.innerHTML, /opi-alv-high/); assert.match(p.el.innerHTML, /analyses left today: 2</);
+  assert.ok(!/opi-miss|could not be checked/.test(p.el.innerHTML)); assert.match(p.el.innerHTML, /opi-alv-high/); assert.match(p.el.innerHTML, /left today on this device: pilots 2, corps &amp; alliances 1</);
   const clean = panel({}); await clean.go(3003); assert.ok(!/opi-miss/.test(clean.el.innerHTML)); assert.ok(clean.el.innerHTML.includes(t('opi.altsC0')), 'everything read and nobody found: said so');
 });
 
@@ -95,7 +140,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const ask = async (a, open) => { const x = asPilot(a, open); let n = 0; x.S.onMember(() => n++); const first = x.S.member(); await tick(5); return { first, now: plain(x.S.member()), told: n, esi: x.asked.filter((y) => /esi\./.test(y[0])), lists: x.asked.filter((y) => !/esi\./.test(y[0])).map((y) => y[0]) }; };
 
 test('membership comes from the public affiliation of the current character, and an unanswered question means no', async () => {
-  const cat = await ask(from(1, 99012067)); assert.deepStrictEqual([cat.first, cat.now, cat.told, cat.esi.length], [false, { home: true }, 1, 1]);
+  const cat = await ask(from(1, 99012067)); assert.deepStrictEqual([cat.first, cat.now, cat.told, cat.esi.length], [false, { home: true, tier: 'Obsidian' }, 1, 1]);
   assert.match(cat.esi[0][0], /^https:\/\/esi\.evetech\.net\/characters\/affiliation\?/); assert.strictEqual(cat.esi[0][1], '[51]');
   assert.deepStrictEqual([(await ask(from(1, 99000001))).now, (await ask(from(1))).now, (await ask(() => { throw new Error('offline'); })).now, (await ask(() => ({ ok: false, status: 502 }))).now], [false, false, false, false]);
 });
@@ -104,14 +149,15 @@ test('the owner opens the analyses to a pilot, a corporation or an alliance for 
   const day = (n) => new Date(Date.now() + n * DAY).toISOString().slice(0, 10), list = (unlimited) => () => ({ ok: true, json: async () => ({ v: 1, items: [], notices: [], unlimited }) });
   const now = async (unlimited) => (await ask(from(98000007, 99000008), list(unlimited))).now;
   const till = day(30), row = (kind, id, o) => Object.assign({ kind, id, name: 'x', from: day(-1), until: till }, o);
-  assert.deepStrictEqual([await now([row('character', 51)]), await now([row('corporation', 98000007)]), await now([row('alliance', 99000008)])], Array(3).fill({ until: till }));
-  assert.deepStrictEqual(await now([row('corporation', 98000007, { until: undefined })]), { until: '' }, 'no last day');
-  assert.deepStrictEqual(await now([row('character', 51, { until: day(0) })]), { until: day(0) }, 'the last day counts');
+  assert.deepStrictEqual([await now([row('character', 51)]), await now([row('corporation', 98000007)]), await now([row('alliance', 99000008)])], Array(3).fill({ until: till, tier: 'Ruby' }), 'a row without a tier is the lower one');
+  assert.deepStrictEqual(await now([row('corporation', 98000007, { until: undefined })]), { until: '', tier: 'Ruby' }, 'no last day');
+  assert.deepStrictEqual(await now([row('character', 51, { until: day(0) })]), { until: day(0), tier: 'Ruby' }, 'the last day counts');
   assert.deepStrictEqual([await now([row('character', 51, { until: day(-1) })]), await now([row('character', 51, { from: day(1) })]), await now([row('character', 52), row('corporation', 51), row('alliance', 99000009)]), await now(undefined)], [false, false, false, false]);
-  assert.deepStrictEqual(await now([row('character', 51, { until: day(3) }), row('alliance', 99000008)]), { until: till }, 'the one that lasts longest');
+  assert.deepStrictEqual(await now([row('character', 51, { until: day(3) }), row('alliance', 99000008)]), { until: till, tier: 'Ruby' }, 'the one that lasts longest');
+  assert.deepStrictEqual(await now([row('alliance', 99000008), row('character', 51, { until: day(3), tier: 'Obsidian' })]), { until: day(3), tier: 'Obsidian' }, 'the higher tier while it lasts');
   // the repository first, the copy on the site when it does not answer
   const x = await ask(from(98000007, 0), (u) => (/raw\.githubusercontent\.com/.test(u) ? { ok: false, status: 503 } : list([row('corporation', 98000007)])()));
-  assert.deepStrictEqual([x.now, x.told], [{ until: till }, 1]); assert.deepStrictEqual(x.lists, ['https://raw.githubusercontent.com/catseye-eve/notice/main/banners.json', 'https://catseye-eve.github.io/CatsEye/data/banners.json']);
+  assert.deepStrictEqual([x.now, x.told], [{ until: till, tier: 'Ruby' }, 1]); assert.deepStrictEqual(x.lists, ['https://raw.githubusercontent.com/catseye-eve/notice/main/banners.json', 'https://catseye-eve.github.io/CatsEye/data/banners.json']);
 });
 
 // ---- the box takes one name; what belongs to the d-scan and local page goes there ----
