@@ -4,7 +4,7 @@
     python3 tools/build_tank.py --sde SDE.zip [--out data/tank.js]
 
 Reads types.jsonl, groups.jsonl, typeDogma.jsonl, dogmaEffects.jsonl and dogmaAttributes.jsonl and keeps only
-what moves hit points, resistances and turret damage: the attributes those numbers come from (followed back
+what moves hit points, resistances, turret damage and align time (mass, agility): the attributes those numbers come from (followed back
 through every modifier that changes them), the effects that carry such modifiers, and the types that have them.
 app/gank.js applies the modifiers the way the game does (skills at V, stacking penalties), so a balance patch
 reaches the page with the next build of this file, without code changes.
@@ -42,6 +42,7 @@ SEED = ['duration', 'structureDamageAmount', 'armorDamageAmount', 'shieldBonus',
         'armorEmDamageResonance', 'armorExplosiveDamageResonance', 'armorKineticDamageResonance', 'armorThermalDamageResonance',
         'emDamageResonance', 'explosiveDamageResonance', 'kineticDamageResonance', 'thermalDamageResonance',
         'damageMultiplier', 'speed', 'emDamage', 'explosiveDamage', 'kineticDamage', 'thermalDamage',
+        'mass', 'agility',
         'skillLevel', 'requiredSkill1', 'requiredSkill2', 'requiredSkill3', 'requiredSkill4', 'requiredSkill5', 'requiredSkill6']
 # effects the game runs in code: reactive hardeners start with an even split
 REACTIVE = {'adaptiveArmorHardener': 'armor', 'adaptiveShieldHardener': 'shield'}

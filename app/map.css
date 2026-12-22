@@ -2438,6 +2438,9 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .gk-cols .ds-t { width: 100%; }
 .gk-ammo { display: block; color: var(--muted); font-weight: 400; font-size: calc(11px * var(--fz)); white-space: nowrap; }
 .gk-val { color: var(--muted); font-size: calc(12px * var(--fz)); font-variant-numeric: tabular-nums; }
+/* align time under the value line; the insta-warp warning is a plain amber note, weaker than the verdict line */
+.gk-val.gk-align { display: block; }
+.gk-say.gk-insta { font-weight: 400; }
 .gk-say { margin: 0; padding: 6px 10px; border-left: 3px solid var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); color: var(--text); font-weight: 600; }
 .gk-say.gk-mid { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, transparent); }
 .gk-say.gk-high { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }

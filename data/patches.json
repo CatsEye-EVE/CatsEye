@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.7.7",
+   "date": "2026-12-22",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.7",
+   "title": {
+    "ko": "퍽치기 계산기: 정렬 시간과 인스타 워프 경고",
+    "en": "Gank check: align time and insta-warp warning",
+    "ru": "Ганк-калькулятор: разгон до варпа и предупреждение об инста-варпе",
+    "ja": "ガンク計算: アライン時間とインスタワープの注意",
+    "de": "Gank-Prüfung: Ausrichtzeit und Insta-Warp-Hinweis",
+    "es": "Cálculo de gankeo: alineación y aviso de insta-warp",
+    "fr": "Calcul de gank : alignement et alerte insta-warp"
+   },
+   "text": {
+    "ko": "· 넣은 핏의 정렬 시간(스킬 5, 모듈·리그 반영, 프로펄전 끔)을 보여 줍니다.\n· 정렬 2초 이하로 인스타 워프되는 배면, 탱크와 드롭만 보는 계산이라 위험을 크게 잡을 수 있다고 알려 줍니다. 인스타 락 함선, 스마트밤, 범핑은 예외입니다.",
+    "en": "· Shows the pasted fit’s align time (skills at V, modules and rigs, propulsion off).\n· A ship that aligns in 2 s or less insta-warps, and the check now says that a result based only on tank and drop may overstate the danger. Insta-lock ships, smartbombs and bumping are the exception.",
+    "ru": "· Показывает время разгона до варпа для вставленного фита (навыки V, модули и ригги, без двигателей).\n· Для корабля с разгоном 2 с и меньше (инста-варп) расчёт предупреждает, что оценка только по танку и дропу может завышать опасность. Исключения: инста-лок корабли, смартбомбы и бамп.",
+    "ja": "· 貼り付けたフィットのアライン時間(スキルV、モジュール・リグ込み、推進モジュールはオフ)を表示します。\n· アライン2秒以下でインスタワープできる船には、タンクとドロップだけの計算なので危険を高めに出すことがあると表示します。インスタロック艦、スマートボム、バンプは例外です。",
+    "de": "· Zeigt die Ausrichtzeit des eingefügten Fittings (Skills auf V, Module und Rigs, Antrieb aus).\n· Bei Schiffen mit 2 s oder weniger (Insta-Warp) weist die Prüfung darauf hin, dass ein Ergebnis nur aus Tank und Drop die Gefahr überschätzen kann. Ausnahmen: Insta-Lock-Schiffe, Smartbombs und Bumping.",
+    "es": "· Muestra el tiempo de alineación del ajuste pegado (habilidades a V, módulos y rigs, propulsión apagada).\n· Si la nave se alinea en 2 s o menos (insta-warp), el cálculo avisa de que un resultado basado solo en tanque y botín puede exagerar el peligro. Las naves de insta-lock, las smartbombs y el bumping son la excepción.",
+    "fr": "· Affiche le temps d’alignement du fit collé (compétences à V, modules et rigs, propulsion coupée).\n· Pour un vaisseau qui s’aligne en 2 s ou moins (insta-warp), le calcul prévient qu’un résultat fondé sur le tank et le butin seuls peut exagérer le danger. Exceptions : vaisseaux d’insta-lock, smartbombs et bumping."
+   }
+  },
+  {
    "v": "4.7.6",
    "date": "2026-12-22",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.6",

@@ -140,6 +140,24 @@
     return { tank: tank, repairs: repairs, guns: guns, val: val, ship: ship };
   }
 
+  // align time from a dead stop (EVE University "Instant align": the game rounds it up to whole server ticks, and a
+  // ship that aligns in 2.00 s or less warps off before most gate campers can lock and tackle it): ln 4 x mass x
+  // agility / 10^6 s, with skills at V, modules and rigs, propulsion modules (group 46) off.
+  // -> {secs, ticks, insta} or null when the data file has no mass or agility for the hull
+  var PROP_GRP = 46, INSTA = 2;
+  function alignOf(T, fit) {
+    var ix = index(T);
+    var c = calc(T, { ship: fit.ship, mods: (fit.mods || []).map(function (m) {
+      var r = ix.t[m.type];
+      return r && r[1] === PROP_GRP ? { type: m.type, charge: m.charge, off: true } : m;
+    }) });
+    if (!c) return null;
+    var mass = c.val(c.ship, 4), agility = c.val(c.ship, 70);
+    if (!(mass > 0) || !(agility > 0)) return null;
+    var secs = Math.log(4) * mass * agility / 1e6;
+    return { secs: secs, ticks: Math.max(1, Math.ceil(secs - 1e-9)), insta: secs <= INSTA + 1e-9 };
+  }
+
   // damage soaked before the hull goes, for a damage mix (any scale): EHP when the mix sums to 1
   function ehp(tank, mix) {
     var sum = mix.reduce(function (s, x) { return s + x; }, 0) || 1;
@@ -408,7 +426,9 @@
       var low = opts.reduce(function (m, o) { var x = o.lucky != null ? o.lucky : o.cost; return x != null && (m == null || x < m) ? x : m; }, null);
       return { k: s.k, t: s.t, loss: sec ? secLoss(sec.start, sv) : 0, opts: opts, best: best, verdict: priced ? verdict(low, loot) : null };
     });
-    return { tank: c.tank, repairs: c.repairs, ehp: ehp(c.tank, [1, 1, 1, 1]), worth: w, cargo: cargo, loot: priced ? loot : null, gankers: gk, bands: bands,
+    // the verdict stays on tank and drop: insta-lock ships, smartbombs and bumping still catch insta-warp ships,
+    // so a short align only adds a warning on the page
+    return { tank: c.tank, repairs: c.repairs, align: alignOf(T, p), ehp: ehp(c.tank, [1, 1, 1, 1]), worth: w, cargo: cargo, loot: priced ? loot : null, gankers: gk, bands: bands,
       target: !!TARGET_GRP[c.ship.grp], grp: c.ship.grp };
   }
   function gankerOf(T, preset, lookup) {
@@ -512,7 +532,9 @@
     if (!r) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
     var pct = function (x) { return Math.round((1 - x) * 100) + '%'; };
     var h = '<div class="gk-head">' + shipPic(p.ship) +
-      '<div><b class="gk-name">' + esc(typeName(p.ship)) + '</b><span class="gk-val">' + esc(t('gr.val', isk(r.worth.hull + r.worth.mods), isk(r.cargo), r.loot == null ? '–' : isk(r.loot))) + '</span></div></div>';
+      '<div><b class="gk-name">' + esc(typeName(p.ship)) + '</b><span class="gk-val">' + esc(t('gr.val', isk(r.worth.hull + r.worth.mods), isk(r.cargo), r.loot == null ? '–' : isk(r.loot))) + '</span>' +
+      (r.align ? '<span class="gk-val gk-align">' + esc(t('gr.align', nf(r.align.secs, 2), r.align.ticks)) + '</span>' : '') + '</div></div>';
+    if (r.align && r.align.insta) h += '<p class="gk-say gk-mid gk-insta">' + esc(t('gr.insta', nf(r.align.secs, 2))) + '</p>';
     // the headline: the worst band
     var worst = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'high'; }), mid = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'mid'; });
     if (r.loot == null) h += '<p class="note">' + esc(t('gr.noPrice')) + '</p>';
@@ -629,6 +651,6 @@
   function show() { if (built && !shown) { shown = true; render(); } }
 
   root.WCGank = { mount: mount, setLang: setLang, show: show, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
-    verdict: verdict, tone: tone, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, span: span, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
+    verdict: verdict, tone: tone, alignOf: alignOf, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, span: span, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);

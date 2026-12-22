@@ -364,3 +364,41 @@ test('security bands stop at 0.9: no 1.0 row, since nobody can gank in 1.0', () 
   const g = read('app/gank.js');
   assert.ok(!g.includes("'0.9 · 1.0'") && !g.includes("'1.0'"));
 });
+
+test('align time: ln 4 x mass x agility with skills V, nanofibers and rigs; prop modules off; insta-warp at 2 s', () => {
+  const al = (fit) => G.alignOf(T, G.parseFit(fit, lookup));
+  // Atron: 1,050,000 kg, agility 2.8 x 0.75 (Evasive Maneuvering V) x 0.9 (Spaceship Command V)
+  const bare = al('[Atron, x]');
+  close(bare.secs, Math.log(4) * 1050000 * 2.8 * 0.75 * 0.9 / 1e6);
+  assert.strictEqual(bare.ticks, 3);
+  assert.strictEqual(bare.insta, false);
+  const fast = al('[Atron, x]\nNanofiber Internal Structure II\nNanofiber Internal Structure II\nInertial Stabilizers II\n' +
+    'Small Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I');
+  assert.ok(fast.secs < bare.secs && fast.secs <= 2);
+  assert.strictEqual(fast.insta, true);
+  assert.strictEqual(fast.ticks, Math.ceil(fast.secs));
+  // a plate adds mass, a microwarpdrive does not count (it is off while aligning)
+  assert.ok(al('[Rifter, x]\n200mm Steel Plates II').secs > al('[Rifter, x]').secs);
+  close(al('[Atron, x]\n5MN Microwarpdrive II').secs, bare.secs);
+  // freighters stay far from insta-warp
+  assert.ok(al('[Obelisk, x]').secs > 20);
+  // no mass or agility in the data: no align line
+  assert.strictEqual(G.alignOf({ a: [], e: [], t: [[608, 324, 6, [], []]] }, { ship: 608, mods: [] }), null);
+  // the verdict does not move with align: an insta-warp Atron with a fat hold still reads by tank and drop
+  const gk = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const p = G.parseFit('[Atron, x]\nNanofiber Internal Structure II\nNanofiber Internal Structure II\nInertial Stabilizers II\n' +
+    'Small Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I', lookup);
+  const r = G.assess(T, p, gk, () => 1e6, 96e6, null, 'mid', { items: I });
+  assert.strictEqual(r.align.insta, true);
+  assert.strictEqual(G.tone(r.bands[0].verdict), 'high');
+});
+
+test('gank page: the align line and the insta-warp warning have their words in every language', () => {
+  const src = read('app/i18n.js');
+  for (const k of ['gr.align', 'gr.insta']) {
+    const m = new RegExp("'" + k.replace(/\./g, '\\.') + "': \\[([^\\]]*)\\]").exec(src);
+    assert.ok(m, k);
+    assert.strictEqual(m[1].split(/',\s*'/).length, 7, k);
+  }
+  assert.ok(read('tools/build_tank.py').includes("'mass', 'agility'"));
+});
