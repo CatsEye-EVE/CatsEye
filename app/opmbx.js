@@ -539,7 +539,7 @@
   var BLOPS = 898, DROP_MAX = 40;
   var CYNO_HULLS = new Set([833, 830, 834, 898, 25, 28, 237]);       // force recon, covert ops, bomber, black ops, T1 frigate, T1 industrial, corvette
   var TACKLE_HULLS = new Set([831, 541, 894]);                       // interceptor, interdictor, heavy interdictor
-  var CYNO = { 21096: 'normal', 28646: 'covert', 52694: 'industrial' };
+  var CYNO = { 21096: 'normal', 28646: 'covert', 52694: 'industrial' };   // counted in a high slot only: 6% of the losses with one just carried it
   var TACKLE_MODS = new Set([   // warp scramblers and disruptors (group 52), stasis webs (group 65), from ESI
     447, 448, 3242, 3244, 5399, 5401, 5403, 5405, 5439, 5441, 5443, 5445, 14242, 14244, 14246, 14248, 14250, 14252, 14254, 14256, 14258,
     14260, 14656, 14658, 14660, 14662, 14664, 14666, 14668, 14670, 15431, 15433, 15887, 15889, 15891, 15893, 16140, 21510, 21512, 22476,
@@ -568,7 +568,7 @@
       });
       if (v.character_id === id) {
         p.losses++;
-        for (var i = 0; i < (v.items || []).length; i++) { var c = CYNO[v.items[i].item_type_id]; if (c) { p.cynoFit.push([k.killmail_id, c]); break; } }
+        for (var i = 0; i < (v.items || []).length; i++) { var it = v.items[i], c = it.flag >= 27 && it.flag <= 34 && CYNO[it.item_type_id]; if (c) { p.cynoFit.push([k.killmail_id, c]); break; } }
       }
     });
     var out = [], share = function (x) { return p.kills ? x / p.kills : 0; };

@@ -204,6 +204,11 @@ test('fight roles: a fitted cyno on a loss is a fact; drops and tackle are estim
   const by = Object.fromEntries(j(r.roles).map((x) => [x.role, x]));
   assert.deepStrictEqual(by.cyno.kinds, ['covert', 'normal']);
   assert.strictEqual(by.cyno.fact, true);
+  // one carried in the hold (flag 5) or the fleet hangar (155) is no fitted cyno
+  const held = (flag) => ({ killmail_id: 900 + flag, killmail_time: '2026-11-02T00:00:00Z', solar_system_id: 30002000, attackers: [{ character_id: 9003, ship_type_id: 621, damage_done: 900 }], victim: { character_id: ME, ship_type_id: 11176, items: [{ item_type_id: 21096, flag }] } });
+  const has = (list) => j(M.roles(list, ME, { group }).roles).filter((x) => x.role === 'cyno').map((x) => x.n);
+  assert.deepStrictEqual(has([held(5), held(155)]), []);
+  assert.deepStrictEqual(has([held(5), held(28)]), [1], 'only the fitted one counts');
   assert.strictEqual(by['drop-covert'].n, 5);
   assert.strictEqual(by['drop-normal'].n, 4);
   assert.strictEqual(by.tackle.n, 6);

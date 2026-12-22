@@ -1191,3 +1191,8 @@ Owner: Enso Mighty.
 - Owner chose to show them. Before, a likely alt with under 10% chance to come along (`COME_MIN`) was simply missing from the first slide, which looked as if none had been found.
 - `app/opintel.js apartHtml()`: its own row below those who come along, "대체로 따로 다니는 알트", with the chance, the record and the two ships the alt flies most on its own. Only alts rated likely; the "?" note says where the line is.
 - Tests 651/651. Checked live in Chromium: seven languages, light theme, phone width. Not released.
+
+### 2026-12-22 — Claude — A cyno counts only when it was fitted (branch claude/amazing-carson-lyuoks)
+- Fault: `roles()` in `app/opmbx.js` took any cynosural field generator on a loss mail as "fitted", also one in the cargo hold (flag 5) or fleet hangar (155), and the report labels it a fact. On four full days of public killmails (66,937) 70 of 1,140 such losses (6%) only carried it, which marked 67 of 948 pilots (7%) wrongly. Now high slots only (flags 27 to 34). Every other module counter already checked the slot.
+- `opi.fight0` no longer says tackle duty is rare: it could contradict the tackle mark. `opi.dropAt` says that its share covers older records too, since it stands under a 30-day count.
+- Tests 651/651, checked live. Not released.
