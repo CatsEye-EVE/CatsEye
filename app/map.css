@@ -2491,6 +2491,36 @@ html[data-theme="light"] .gk-v.gk-v9 { color: #fff; background: var(--gv); text-
 .ds-other li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; break-inside: avoid; }
 .ds-other li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); }
 .util-page[data-page="pi"] { max-width: 980px; }
+.pl-hot { color: var(--bad); font-weight: 700; }
+.sso-name .note .link { font-size: inherit; }
+.aw-t { width: 100%; border-collapse: collapse; font-size: calc(12px * var(--fz)); }
+.aw-t th { text-align: left; font-weight: 400; color: var(--text); padding: 4px 6px 4px 0; }
+.aw-t thead th { color: var(--muted); }
+.aw-t thead th:not(:first-child), .aw-t td { text-align: center; width: 64px; padding: 4px; }
+/* the small route window (app/compact.js): its own document with this stylesheet */
+html.cw-root, .cw-body { height: auto; min-height: 100%; overflow: auto; background: var(--bg); }
+.cw-body { margin: 0; color: var(--text); font-size: calc(13px * var(--fz)); display: block; }
+#cw { display: block; padding: 10px 12px 14px; }
+#cw p { margin: 6px 0; }
+#cw .note { color: var(--muted); font-size: calc(12px * var(--fz)); }
+#cw button { min-height: 24px; }
+#cw .link { font-size: inherit; padding: 0; }
+.cw-h { margin: 0 0 6px; font-size: calc(14px * var(--fz)); font-weight: 700; color: var(--ink); }
+.cw-h2 { margin: 12px 0 4px; font-size: calc(12px * var(--fz)); font-weight: 600; color: var(--muted); }
+.cw-r { display: flex; gap: 6px; flex-wrap: wrap; }
+.cw-r button, .cw-say button { border: 1px solid var(--line2); background: var(--raised); color: var(--text); padding: 2px 9px; border-radius: var(--radius); font-size: calc(12px * var(--fz)); }
+.cw-r button[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); }
+.cw-left b { font-size: calc(18px * var(--fz)); color: var(--ink); }
+.cw-s { padding: 5px 8px; border-left: 3px solid var(--line2); background: var(--raised); }
+.cw-s.bad { border-color: var(--bad); color: var(--bad); font-weight: 700; }
+.cw-s.watch { border-color: var(--amber); color: var(--amber); }
+.cw-s.ok { border-color: var(--good); }
+.cw-s .link { color: inherit; font-weight: inherit; }
+.cw-l, .cw-p { list-style: none; margin: 6px 0 0; padding: 0; }
+.cw-l li, .cw-p li { padding: 3px 0; border-top: 1px solid var(--line); }
+.cw-l li.here { font-weight: 700; }
+.cw-d { display: inline-block; min-width: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cw-k, .cw-p li.hot b { color: var(--bad); font-weight: 700; }
 /* hauling report (app/haul-report.js) */
 .ht-inp { display: flex; flex-direction: column; gap: 6px; }
 .ht-f { color: var(--muted); font-size: calc(12px * var(--fz)); }

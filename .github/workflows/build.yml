@@ -35,6 +35,8 @@ on:
       - 'app/update-controller.js'
       - 'app/map-layers.js'
       - 'app/pilot-watch.js'
+      - 'app/pilots.js'
+      - 'app/compact.js'
       - 'app/livewar.js'
       - 'app/pvplog.js'
       - 'app/pvpview.js'

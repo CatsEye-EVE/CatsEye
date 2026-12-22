@@ -996,6 +996,19 @@
       return { d: e.d, v: ids.reduce(function (a, id) { return a + (+e.c[id][0] || 0) + (+e.c[id][1] || 0); }, 0) };
     });
   }
+  // A character added lately has no earlier days, and asking for days with everyone would drop the whole past. The latest
+  // starters are left out of the trend while that at least doubles its days; the page names them ({left: [id]}).
+  function asTrend(ids, days) {
+    var first = {}, keep = ids.slice(), left = [];
+    asHist().forEach(function (e) { ids.forEach(function (id) { if (e.c[id] && !first[id]) first[id] = e.d; }); });
+    keep.sort(function (a, b) { return (first[a] || Infinity) - (first[b] || Infinity) || a - b; });
+    var pts = asSeries(keep, days);
+    for (var n = keep.length - 1; n > 0; n--) {
+      var some = keep.slice(0, n), p = asSeries(some, days);
+      if (p.length >= 2 && p.length >= pts.length * 2) { pts = p; left = keep.slice(n); }
+    }
+    return { pts: pts, left: left };
+  }
   // the value axis steps come from niceStep (with the item chart's code below): 1, 2 or 5 times a power of ten
   // an axis tick in the unit of the axis top (T, B, M), with only the decimals its step needs
   function iskTick(v, step, top) {
@@ -1362,7 +1375,7 @@
     if (ok.length) {
       var ids = ok.map(function (c) { return c.id; }), today = asDay(sum.at), prev = null;
       asSeries(ids, 0).forEach(function (p) { if (p.d < today) prev = p; });
-      var chg = prev ? netAvg - prev.v : 0, pts = asSeries(ids, asF.days);
+      var chg = prev ? netAvg - prev.v : 0, tr = asTrend(ids, asF.days), pts = tr.pts;
       var hero = '<div class="as-hero"><span class="as-hero-l">' + esc(t('as.total')) + '</span>' +
         '<span class="as-hero-v" title="' + esc(fullIsk(net) + ' ISK') + '">' + esc(isk(net)) + ' <small>ISK</small></span>' +
         (valued ? '<span class="as-hero-d"><span>' + esc(t('as.valAvgIs', isk(netAvg))) + '</span></span>' :
@@ -1376,7 +1389,7 @@
       var trend = '<figure class="wl-chart as-chart"><figcaption><span class="as-cap"><span>' + esc(t('as.trend')) + (valued ? ' <small>' + esc(t('as.trendAvg')) + '</small>' : '') + '</span>' +
         (pts.length >= 2 ? '<span class="as-rng' + wlTone(rng) + '">' + esc(wlSigned(rng) + ' (' + asPctChg(rng, pts[0].v) + ')') + ' <small>' + esc(t('as.chg', asDate(pts[0].d))) + '</small></span>' : '') + '</span>' +
         asSeg('asDays', asF.days, [[7, t('wl.d7')], [30, t('wl.d30')], [90, t('as.d90')], [365, t('as.d365')], [0, t('as.dAll')]]) + '</figcaption>' +
-        (pts.length >= 2 ? asChart(pts, asF.pt) + asDayTable(pts) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
+        (pts.length >= 2 ? asChart(pts, asF.pt) + (tr.left.length ? '<p class="note">' + esc(t('as.trendLeft', ok.filter(function (c) { return tr.left.indexOf(c.id) >= 0; }).map(function (c) { return c.name; }).join(', '))) + '</p>' : '') + asDayTable(pts) : '<p class="as-histnote">' + esc(t('as.histNote')) + '</p>') + '</figure>';
       var by = asF.by;
       var alloc = '<section class="as-card"><div class="as-cardh"><span>' + esc(t('as.alloc')) + '</span>' +
         asSeg('asBy', by, [['cat', t('as.byCat')], ['place', t('mine.place')], ['char', t('as.who')]]) + '</div>' + asAllocHtml(asAlloc(sum, bal, by)) + '</section>';
@@ -1494,7 +1507,8 @@
     if (!file) return;
     if (file.size > Led.FILE_MAX) { recMsg = t('rec.bad'); recRepaint(); return; }
     file.text().then(function (txt) { return Led.restore(JSON.parse(txt), recLocal); }).then(function (got) {
-      recMsg = t('rec.loaded', nf(got.tx, 0), nf(got.days, 0), nf(got.local, 0)); recStat = null; ledFor = ledGot = null; nwOk = true;
+      recMsg = t('rec.loaded', nf(got.tx, 0), nf(got.days, 0), nf(got.local, 0)) + (got.local ? ' ' + t('rec.reload') : ''); recStat = null;
+      if (got.local && api.restored) api.restored(); ledFor = ledGot = null; nwOk = true;
       feeCfg = loadFees(); loadHaul();
       if (st.page && st.page.board === 'wallet') renderWallet(); else recRepaint();
     }, function () { recMsg = t('rec.bad'); recRepaint(); });

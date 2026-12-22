@@ -99,3 +99,34 @@ test('each map keeps its own history even when a dispatch is suppressed',async()
   assert.equal(s.calls.length,3);
   for(const ctx of [a,b]) assert.deepEqual(Array.from(ctx.alertLog,x=>x.key),['km:1',event.key]);
 });
+test('a kind switched off for one channel still goes out on the other, and nothing is lost when it is switched on',async()=>{
+  const s=setup();
+  let off={os:false};
+  const a=delivery.create(s.env,()=>'test-hook',(...x)=>s.calls.push(x),()=>{},(x,way)=>x.key.startsWith('bm:')?off[way]!==false:true);
+  await a.send(event);
+  assert.equal(s.calls.length,1);
+  assert.equal(s.calls[0][2],'secret');
+  off={dc:false};
+  await a.send(event);
+  assert.deepEqual([s.calls.length,s.calls[1]],[3,'flash']);
+  await a.send({...event,eventId:'later'});
+  assert.equal(s.calls.length,5,'Discord off');
+  await a.send({...event,key:'fight:1'});
+  assert.equal(s.calls.length,8,'another kind is untouched');
+});
+test('the settings list decides per kind and an unknown or damaged setting sends as before',()=>{
+  const src=read('app/map.js'), at=src.indexOf('  var ALERT_KINDS'), end=src.indexOf('  function alertWaysHtml()');
+  const make=(saved)=>new Function('load','save',src.slice(at,end)+src.slice(src.indexOf('  function setAlertWay('),src.indexOf('  // an alert opens'))+'\nreturn {alertAllowed,setAlertWay};')(()=>saved.v,(k,v)=>{saved.v=v;});
+  const saved={v:{}}, f=make(saved);
+  f.setAlertWay('near-dc',false);
+  assert.deepEqual(saved.v,{near:{dc:false}});
+  assert.equal(f.alertAllowed({key:'near:1:camp'},'dc'),false);
+  assert.equal(f.alertAllowed({key:'near:1:camp'},'os'),true);
+  assert.equal(f.alertAllowed({key:'bm:1'},'dc'),true);
+  f.setAlertWay('near-dc',true);
+  assert.equal(f.alertAllowed({key:'near:1'},'dc'),true);
+  f.setAlertWay('other-dc',false); f.setAlertWay('near-mail',false);
+  assert.deepEqual(saved.v,{near:{}});
+  for(const v of [null,[],'x',{near:null}]) assert.equal(make({v}).alertAllowed({key:'near:1'},'os'),true);
+  for(const kind of ['bm','near','fo','fight']) assert.ok(src.includes("key: '"+kind+":'"),kind);
+});

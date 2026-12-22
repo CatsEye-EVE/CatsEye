@@ -1,6 +1,6 @@
 // Cat's Eye for Windows: the map page, and Refresh rebuilds live data from ESI, EVE-Scout and EVE Ref killmails.
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, net, session, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, net, screen, session, safeStorage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { fileURLToPath } = require('url');
@@ -290,9 +290,32 @@ function lockDown(ses) {
   ses.on('will-download', (e) => e.preventDefault());
 }
 
+// The small route window (app/compact.js): an empty window our own page draws into, on top of the game. It is the only
+// window a page may open, it loads nothing, and it closes with the main window. A place saved on a monitor that is no
+// longer there is moved onto the nearest one.
+const ROUTE_WIN = 'catseyeRoute';
+function routeWindow(features) {
+  const n = (key, def) => { const m = new RegExp('(?:^|,)' + key + '=(-?\\d{1,5})(?:,|$)').exec(features || ''); return m ? +m[1] : def; };
+  const size = { width: Math.max(260, n('width', 340)), height: Math.max(240, n('height', 520)) };
+  const x = n('left', null), y = n('top', null);
+  const area = (x == null || y == null ? screen.getPrimaryDisplay() : screen.getDisplayMatching({ x, y, ...size })).workArea;
+  const width = Math.min(size.width, area.width), height = Math.min(size.height, area.height);
+  const place = x == null || y == null ? {} : {
+    x: Math.min(Math.max(x, area.x), area.x + area.width - width), y: Math.min(Math.max(y, area.y), area.y + area.height - height)
+  };
+  return { width, height, ...place, minWidth: 260, minHeight: 240, alwaysOnTop: true, fullscreenable: false, autoHideMenuBar: true,
+    backgroundColor: '#101112', icon: path.join(__dirname, 'build', 'icon.png') };
+}
+function openWindow(wc, { url, frameName, features }) {
+  if (win && wc === win.webContents && frameName === ROUTE_WIN && (url === '' || url === 'about:blank') && inWeb(wc.getURL()))
+    return { action: 'allow', overrideBrowserWindowOptions: routeWindow(features) };
+  openOutside(url);
+  return { action: 'deny' };
+}
+
 app.on('web-contents-created', (_e, wc) => {
   wc.on('will-attach-webview', (e) => e.preventDefault());
-  wc.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
+  wc.setWindowOpenHandler((o) => openWindow(wc, o));
   wc.on('will-navigate', (e, url) => {
     if (inWeb(url) || ssoContents.has(wc.id)) return;   // the login window checks its own
     e.preventDefault();

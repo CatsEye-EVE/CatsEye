@@ -3,7 +3,9 @@
 (function (root) {
   'use strict';
   var STORE = 'wcmap:alertReceipts', TTL = 90000, LIMIT = 256;
-  function create(env, hook, post, open) {
+  // allow(alert, 'os' | 'dc'): the kinds the user wants on that channel; without it everything goes out
+  function create(env, hook, post, open, allow) {
+    function may(a, way) { return !allow || allow(a, way) !== false; }
     var memory = [], local = [];
     function recent(rows, now) {
       return Array.isArray(rows) ? rows.filter(function (r) {
@@ -33,7 +35,7 @@
     }
     async function send(a) {
       if (a.quiet) return;
-      var dest = hook(), desk = env.wcDesktop, os = env.Notification && env.Notification.permission === 'granted';
+      var dest = may(a, 'dc') && hook(), here = may(a, 'os'), desk = here && env.wcDesktop, os = here && env.Notification && env.Notification.permission === 'granted';
       if (!dest && !(desk && desk.window) && !os) return;
       var id = JSON.stringify([a.key, a.eventId]), shared = false;
       try {

@@ -245,7 +245,7 @@
           <div id="nxRoute" aria-live="polite"></div>
         </details>
         <div class="avoid" id="avoidBox" tabindex="-1" data-ta="avoidTitle"></div>
-        <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button><button type="button" id="routeLink" data-t="linkCopy">Copy link</button></div>
+        <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button><button type="button" id="routeLink" data-t="linkCopy">Copy link</button><button type="button" id="routeWin" data-t="cw.open" data-tt="cw.tip" aria-pressed="false" hidden>Small window</button></div>
         <label class="check near-alert" id="nearBox"><input type="checkbox" id="nearAlert" aria-describedby="nearStatus"> <span data-t="near.alert">Alerts within 3 jumps of the start</span></label>
         <div class="note" id="nearStatus" role="status" hidden></div>
         <div class="saved-routes" id="savedRoutes"></div>
@@ -430,6 +430,8 @@
 <script src="app/update-controller.js"></script>
 <script src="app/map-layers.js"></script>
 <script src="app/pilot-watch.js"></script>
+<script src="app/pilots.js"></script>
+<script src="app/compact.js"></script>
 <script src="app/livewar.js"></script>
 <template id="pvpLogSource"><script src="app/pvplog.js"></script></template>
 <template id="pvpViewSource"><script src="app/pvpview.js"></script></template>

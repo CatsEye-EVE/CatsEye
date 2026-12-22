@@ -55,7 +55,7 @@ test('a click on the alert, or on the system notification, goes to that fight', 
     }
   };
   const ctx = {
-    window: browser, alertLog: [], renderAlerts() {}, dcHook: () => '', dcSend() {},
+    window: browser, alertLog: [], renderAlerts() {}, dcHook: () => '', dcSend() {}, load: (k, d) => d,
     curView: 'mkt', setView: v => actions.push(v), setTimeout: fn => fn(),
     centerOn: (i, zoom) => actions.push(['center', i, zoom]), liveAt: () => ({fight: true}),
     select: i => actions.push(['select', i]), showLiveAt: i => actions.push(['fight', i])

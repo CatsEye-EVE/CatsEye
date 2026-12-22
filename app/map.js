@@ -1349,6 +1349,15 @@
       });
     }).catch(function () { bm.mode = 'local'; renderBm(); });
   }
+  // a backup was merged into the saved bookmarks: show them now, so the next edit does not write the old set back
+  function bmRestored() {
+    var saved = load('bm', null);
+    if (!saved || !saved.items) return;
+    bm.items = saved.items;
+    state.avoid = new Set(saved.avoid || []);
+    state.avoidArea = Array.isArray(saved.area) ? saved.area.slice() : [];
+    areaRebuild(); bmChanged(); recompute();
+  }
   function bmWrite() {
     if (!bm.ref) return;
     if (bm.writing) { bm.again = true; return; }
@@ -2249,7 +2258,7 @@
     renderMeasure(cp);
     renderHome();
     updateRange();
-    draw();
+    draw(); compactDraw();
     gcRun();
     if (meNearOn) { renderNear(); if (feedReady) meNearCheck(); }
   }
@@ -2627,7 +2636,7 @@
   }
   function gcRun() {   // the feed runs while the layer is on; usual danger for the route systems
     if (!window.WCFeed) return;
-    if (!(state.layers.gatecamp || alertWatch() || fwWatch() || liveFeed()) || !canRefresh() || feedQuiet()) { window.WCFeed.stop(); return; }
+    if (!(state.layers.gatecamp || alertWatch() || fwWatch() || liveFeed() || compactOn()) || !canRefresh() || feedQuiet()) { window.WCFeed.stop(); return; }
     loadGates();
     window.WCFeed.start();
     if (!document.hidden) hourRun(Array.from(routeSet()).filter(function (i) { return campable(S[i]); }));
@@ -2653,7 +2662,7 @@
   function gcChanged(i) {
     clearTimeout(gcTimer);
     gcTimer = setTimeout(function () {
-      if (document.hidden) { alertCheck(); warUpdate(); gcHidden = true; return; }
+      if (document.hidden) { alertCheck(); warUpdate(); compactDraw(); gcHidden = true; return; }
       gcCount();
       alertCheck();
       warUpdate();
@@ -2661,7 +2670,7 @@
       renderFw();
       renderMeasure(state.cp); renderJf();
       if (i === state.sel || i < 0) renderInfo();
-      draw();
+      draw(); compactDraw();
     }, 150);
   }
   // ---------- bookmark alerts: one notice when a bookmarked system turns red (gate camp or gank) ----------
@@ -2760,7 +2769,7 @@
   function liveFeed() { return nearWatch() || (liveOn() && (state.layers.kills || fightAlert || crabOn())) || followWatch(); }   // runs the feed
   function liveRows() { return liveOn() && (nearWatch() || state.layers.kills || fightAlert || !uiOff.has('card:live') || crabOn()); }   // keeps every kill row
   function followWatch() { return liveOn() && follows.length > 0; }
-  function liveBackground() { return nearWatch() || alertWatch() || (followAlert && followWatch()) || (fightAlert && liveOn()); }
+  function liveBackground() { return compactOn() || nearWatch() || alertWatch() || (followAlert && followWatch()) || (fightAlert && liveOn()); }
 
   // names: alliances from the live data, the rest from ESI /universe/names (cached in wcmap:names)
   function nameFor(id) {
@@ -3402,8 +3411,32 @@
     alertLog = [a].concat(alertLog.filter(function (x) { return x.key !== a.key; })).slice(0, 4);
     renderAlerts();
     if (a.quiet) return;
-    if (!delivery) delivery = window.WCAlertDelivery.create(window, dcHook, dcSend, goAlert);
+    if (!delivery) delivery = window.WCAlertDelivery.create(window, dcHook, dcSend, goAlert, alertAllowed);
     delivery.send(a);
+  }
+  // which kinds of alert leave the page, and how: {kind: {os: false, dc: false}}; anything not switched off is sent
+  var ALERT_KINDS = ['bm', 'near', 'fo', 'fight', 'ord'];
+  function alertWays() { var w = load('alertWays', {}); return w && typeof w === 'object' && !Array.isArray(w) ? w : {}; }
+  function alertAllowed(a, way) {
+    var kind = String(a.key).split(':')[0], w = alertWays();
+    return !Object.prototype.hasOwnProperty.call(w, kind) || !w[kind] || w[kind][way] !== false;
+  }
+  function alertWaysHtml() {
+    if (!canRefresh()) return '';
+    return '<details class="tip" id="alertWays"><summary>' + esc(t('aw.title')) + '</summary><table class="aw-t"><thead><tr><th></th><th scope="col">' + esc(t('aw.os')) + '</th><th scope="col">Discord</th></tr></thead><tbody>' +
+      ALERT_KINDS.map(function (k) {
+        return '<tr><th scope="row">' + esc(t('aw.' + k)) + '</th>' + ['os', 'dc'].map(function (way) {
+          return '<td><input type="checkbox" data-aw="' + k + '-' + way + '"' + (alertAllowed({ key: k }, way) ? ' checked' : '') + ' aria-label="' + esc(t('aw.' + k) + ' · ' + (way === 'dc' ? 'Discord' : t('aw.os'))) + '"></td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table><p class="note">' + esc(t('aw.note')) + '</p></details>';
+  }
+  function setAlertWay(id, on) {
+    var x = id.split('-'), w = alertWays();
+    if (ALERT_KINDS.indexOf(x[0]) < 0 || (x[1] !== 'os' && x[1] !== 'dc')) return;
+    var row = Object.assign({}, w[x[0]]);
+    if (on) delete row[x[1]]; else row[x[1]] = false;
+    w = Object.assign({}, w); w[x[0]] = row;
+    save('alertWays', w);
   }
   // an alert opens what it is about: the map on its system, and for a fight that fight in the live window
   function goAlert(a) {
@@ -6208,7 +6241,7 @@
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
       sysRegion: function (id) { var i = byId[id]; return i != null ? nm(regions[S[i].r]) : ''; },
-      heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso, stations: stations,
+      restored: bmRestored, heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso, stations: stations,
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
     };
     if (window.WCSSO) window.WCSSO.on(watchOrders);
@@ -6617,7 +6650,8 @@
     if (!c || c.id !== me.id || me.access !== access) { meReset(c ? c.id : 0); me.access = access; }
     else if (!sso().has(KM_SCOPE, c.id)) { km = { id: c.id, list: null, busy: false, err: '', at: 0 }; kmBodies = {}; }
     if (c) { me.name = c.name; me.useLocation = sso().enabled('loc', c.id); }
-    renderSso(); renderMeUi(); renderKm(); draw();
+    if (pilots) pilots.reset();
+    renderSso(); renderMeUi(); renderKm(); draw(); compactDraw();
     if (c) { mePoll(); kmLoad(); }
     if (feedReady && meNearOn) gcRun();
   }
@@ -6629,7 +6663,7 @@
     nearRadar = window.WCPilotWatch.createRadar(window.WCLiveIntel.distances, NEAR_JUMPS, ME_NEAR_MS);
     pilotPoller = window.WCPilotWatch.createPoller({
       current: function (owner) { var c = meChar(); return owner === me && c && c.id === owner.id; },
-      visible: function () { return !document.hidden; },
+      visible: function () { return !document.hidden || compactOn(); },
       slow: meSlow, repeat: mePoll, fastMs: ME_LOC_MS, slowMs: ME_SLOW_MS,
       update: function (online, loc, ship, err) {
         me.online = online;
@@ -6669,7 +6703,7 @@
       if (meFollow && !(first && meLinked)) meGo();   // a page opened from a shared link keeps its view until the first jump
     }
     if (moved && meNearOn && feedReady) { gcRun(); meNearCheck(); }
-    renderSso(); renderMeUi(); draw();
+    renderSso(); renderMeUi(); draw(); compactDraw();
   }
   // a jump-capable hull sets the jump route's ship class; picking another class by hand holds until the next change
   function meShip() {
@@ -6913,8 +6947,128 @@
     meNearCheck();
   }
 
+  // ---- every signed-in character (app/pilots.js), and the small route window (app/compact.js) ----
+  var pilots = null, compact = null, compactKey = 'short', compactAt = { key: '', k: 0 };
+  function compactOn() { return !!compact && compact.open(); }
+  function compactDraw() { if (compactOn()) compact.draw(); }
+  // the other characters are read only while something shows them
+  function pilotsSync() {
+    var A = sso(), pop = $('ssoPop');
+    if (!A || !window.WCPilots) return;
+    if (!pilots) pilots = window.WCPilots.create({ sso: sso, changed: function () { renderSso(); compactDraw(); } });
+    if (compactOn() || (!document.hidden && pop && !pop.hidden)) { loadShips(); pilots.start(); } else pilots.stop();
+  }
+  // a row of the overview; the map's own character is read more often (mePoll), so its newer answer is used
+  function pilotRows() {
+    var c = meChar();
+    return pilots ? pilots.list().map(function (p) {
+      if (c && p.id === c.id && me.id === c.id && me.online != null) {
+        p.state = me.online ? 'on' : 'off'; p.old = false;
+        if (me.sid) { p.sys = me.sid; p.at = me.fixAt; }
+        if (me.ship) p.ship = me.ship;
+      }
+      p.i = byId[p.sys];
+      return p;
+    }) : [];
+  }
+  function pilotDanger(p) {   // only what was seen: a system without a sign is never called safe here
+    if (p.state !== 'on' || p.i == null) return '';
+    var c = campOf(p.i), g = gankOf(p.i);
+    return c && (c.status === 'camp' || c.sb) ? t('gc.camp') : g && g.status === 'gank' ? t('gk.tag') : '';
+  }
+  function pilotText(p) {   // [state, ship, fatigue, why the row is incomplete]
+    var words = [];
+    if (p.state === 'bad') return [t('sso.bad')];
+    if (p.state === 'none') return [t('pl.none')];
+    if (p.state === 'reading') return [t('sso.reading')];
+    if (p.state !== 'error' && p.state !== 'part') words.push(t('sso.' + p.state));
+    if (p.ship) words.push(typeName(p.ship));
+    if (p.fat) words.push(t('pl.fat', hmLeft(p.fat - Date.now())));
+    if (p.err === 'auth') words.push(t('pl.auth'));
+    else if (p.err) words.push(t('pl.err', hhmmLocal(p.retry)));
+    return words;
+  }
+  function pilotHtml(id) {
+    var p = pilotRows().filter(function (x) { return x.id === id; })[0];
+    if (!p) return esc(meChar() && meChar().id === id ? meStatus() : '');
+    var hot = pilotDanger(p), where = !p.sys ? '' : p.i == null ? esc(t('sso.noSys')) :
+      '<button type="button" class="link" data-pilot-go="' + p.i + '">' + esc(nm(S[p.i])) + '</button> ' + secBadge(S[p.i].ds);
+    if (where && p.old) where += ' ' + esc(t('pl.old', hhmmLocal(p.at)));
+    return [hot ? '<span class="pl-hot">' + esc(hot) + '</span>' : '', where].concat(pilotText(p).map(esc)).filter(Boolean).join(' · ');
+  }
+  function feedClear() {
+    var f = feedState();
+    return !!f.on && !f.err && !f.stale && !f.syncing && !!f.checkedAt && (f.cover || 0) >= 30;
+  }
+  function compactModel() {
+    var r = state.routes[compactKey] || state.routes.short || state.routes.safe, f = feedState(), here = meSys();
+    if (!r) return { state: 'none' };
+    if (compactAt.key !== r.key) compactAt = { key: r.key, k: 0 };
+    var m = window.WCCompact.model({ path: r.path, here: here, last: compactAt.k,
+      info: function (i) { var s = S[i]; return s ? { name: nm(s), sec: s.ds, camp: campOf(i), gank: gankOf(i), lost: s.h ? (s.h[0] || 0) + (s.h[1] || 0) : null } : null; },
+      feed: { ready: feedClear(), text: feedErr(f, hhmmLocal) || (feedClear() ? '' : t('gc.reading', f.cover || 0)) } });
+    if (m.k >= 0) compactAt.k = m.k;
+    return m;
+  }
+  function compactTags(x) {
+    return x.kinds.map(function (k) { return t({ camp: 'gc.camp', gate: 'trip.gateKill', sb: 'gc.sb', bubble: 'gc.bubble', gank: 'gk.tag' }[k]); }).join(', ');
+  }
+  function compactHtml() {
+    var m = compactModel(), f = feedState(), h = '', A = sso();
+    var sys = function (x) { return '<button type="button" class="link" data-cw="go" data-v="' + x.i + '">' + esc(x.name) + '</button>'; };
+    if (m.state === 'none') h += '<p class="cw-say">' + esc(state.start >= 0 && state.goal >= 0 ? t('noRoute') : t('cw.none')) + '</p>';
+    else {
+      h += '<h1 class="cw-h">' + esc(endName('start') + ' → ' + endName('goal')) + '</h1><div class="cw-r">' + ['short', 'safe'].map(function (k) {
+        var r = state.routes[k];
+        return r ? '<button type="button" data-cw="key" data-v="' + k + '" aria-pressed="' + (compactKey === k) + '">' + esc(t('route.' + k)) + ' ' + r.jumps + '</button>' : '';
+      }).join('') + '</div>';
+      if (m.state !== 'off') h += '<p class="cw-left"><b>' + esc(m.state === 'there' ? t('cw.there') : t('cw.left', m.left)) + '</b>' +
+        (m.state === 'on' ? ' <span class="note">' + esc(nm(S[me.sys]) + ' · ' + hhmmLocal(me.fixAt)) + '</span>' : '') + '</p>';
+      if (m.state === 'off') h += '<p class="cw-say">' + esc(t('cw.off', nm(S[me.sys]))) + ' <button type="button" data-cw="from">' + esc(t('cw.from')) + '</button></p>';
+      var d = m.danger || m.watch;
+      h += '<p class="cw-s ' + (m.danger ? 'bad' : m.watch ? 'watch' : m.calm ? 'ok' : '') + '" role="status">' + (d ? sys(d) + ' · ' + esc(compactTags(d) + ' · ' + (d.d ? t('cw.ahead', d.d) : t('cw.now'))) :
+        esc(m.calm ? t('gk.clearAll', hhmmLocal(f.checkedAt)) : t('trip.state.unknown'))) + '</p>';
+      if (m.feedText) h += '<p class="note">' + esc(m.feedText) + '</p>';
+      h += '<ol class="cw-l">' + m.next.map(function (x, n) {
+        return '<li class="' + (x.hot ? 'hot' : '') + (n === 0 && m.state === 'on' ? ' here' : '') + '"><span class="cw-d">' + x.d + '</span> ' + secBadge(x.sec) + ' ' + sys(x) +
+          (x.kinds.length ? ' <span class="cw-k">' + esc(compactTags(x)) + '</span>' : '') + (x.lost ? ' <span class="note">' + esc(t('cw.lost', x.lost)) + '</span>' : '') + '</li>';
+      }).join('') + '</ol>' + (m.more ? '<p class="note">' + esc(t('gc.more', m.more)) + '</p>' : '');
+    }
+    var list = pilotRows();
+    if (list.length) h += '<h2 class="cw-h2">' + esc(t('sso.chars')) + '</h2><ul class="cw-p">' + list.map(function (p) {
+      var hot = pilotDanger(p);
+      return '<li class="' + (hot ? 'hot' : '') + '"><b>' + esc(p.name) + '</b> ' + (p.i != null ? '<button type="button" class="link" data-cw="go" data-v="' + p.i + '">' + esc(nm(S[p.i])) + '</button> ' + secBadge(S[p.i].ds) : p.sys ? esc(t('sso.noSys')) : '') +
+        (hot ? ' <span class="cw-k">' + esc(hot) + '</span>' : '') + ' <span class="note">' + esc((p.old && p.at ? [t('pl.old', hhmmLocal(p.at))] : []).concat(pilotText(p)).join(' · ')) + '</span></li>';
+    }).join('') + '</ul>';
+    if (m.state === 'plan') h += '<p class="note">' + esc(t(A && A.current() ? 'cw.noLoc' : 'cw.login')) + '</p>';
+    return h;
+  }
+  function initCompact() {
+    var b = $('routeWin');
+    if (!window.WCCompact || !b) return;
+    compactKey = load('compactKey', 'short') === 'safe' ? 'safe' : 'short';
+    compact = window.WCCompact.create({
+      load: load, save: save, html: compactHtml,
+      title: function () { return (endName('goal') ? endName('goal') + ' · ' : '') + "Cat's Eye"; },
+      // a failed read waits for its own timer; the others are answered from the ESI cache until they expire
+      beat: function () { if (!meErr) mePoll(); if (pilots) pilots.tick(); },
+      changed: function (on) { b.setAttribute('aria-pressed', String(on)); pilotsSync(); gcRun(); mePoll(); },
+      act: function (what, v) {
+        if (what === 'key') { compactKey = v === 'safe' ? 'safe' : 'short'; save('compactKey', compactKey); compactDraw(); }
+        if (what === 'from') meFrom();
+        if (what === 'go' && S[+v]) { setView('map'); centerOn(+v, 6); select(+v); }
+      }
+    });
+    // a phone shows one page at a time: a second window would only cover the map
+    b.hidden = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    b.addEventListener('click', function () {
+      if (compactOn()) { compact.close(); return; }
+      compact.show().then(function (ok) { if (!ok) window.alert(t('cw.blocked')); });
+    });
+  }
+
   // ---- header button and window ----
-  function closeSso() { var p = $('ssoPop'); if (p) { p.hidden = true; $('ssoBtn').setAttribute('aria-expanded', 'false'); } }
+  function closeSso() { var p = $('ssoPop'); if (p) { p.hidden = true; $('ssoBtn').setAttribute('aria-expanded', 'false'); pilotsSync(); } }
   function renderSso() {
     var A = sso(), pop = $('ssoPop'), btn = $('ssoBtn');
     if (!A || !pop) return;
@@ -6946,7 +7100,7 @@
       h += '<ul class="sso-chars">' + list.map(function (x) {
         var cur = x.id === c.id;
         return '<li' + (cur ? ' class="cur"' : '') + '><img src="https://images.evetech.net/characters/' + (+x.id) + '/portrait?size=64" width="32" height="32" alt="">' +
-          '<span class="sso-name"><b>' + esc(x.name) + '</b><span class="note">' + esc(x.bad ? t('sso.bad') : cur ? meStatus() : '') + '</span>' + homeRow(x.id) + '</span>' +
+          '<span class="sso-name"><b>' + esc(x.name) + '</b><span class="note">' + pilotHtml(x.id) + '</span>' + homeRow(x.id) + '</span>' +
           (cur || x.bad ? '' : '<button type="button" class="link" data-sso-use="' + (+x.id) + '">' + esc(t('sso.use')) + '</button>') +
           '<button type="button" class="link" data-sso-out="' + (+x.id) + '">' + esc(t('sso.out')) + '</button></li>';
       }).join('') + '</ul>' +
@@ -6987,10 +7141,12 @@
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden));
-      renderSso();
+      pilotsSync(); renderSso();
     });
     pop.addEventListener('click', function (e) {
       e.stopPropagation();
+      var at = e.target.closest('[data-pilot-go]');
+      if (at) { closeSso(); setView('map'); centerOn(+at.dataset.pilotGo, 6); select(+at.dataset.pilotGo); return; }
       var hb = e.target.closest('[data-sso-home]');
       if (hb) { homeEdit = +hb.getAttribute('data-sso-home'); renderSso(); var hi = $('ssoHomeIn'); if (hi) { hi.focus(); hi.select(); } return; }
       var hx = e.target.closest('[data-sso-hclear]');
@@ -7036,9 +7192,9 @@
     });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.sso-box')) closeSso(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) mePoll(); });
+    document.addEventListener('visibilitychange', function () { pilotsSync(); if (!document.hidden) mePoll(); });
     A.on(meChanged);
-    A.resume().then(function (c) { if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); renderSso(); } },
+    A.resume().then(function (c) { if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
       function (err) { meErr = ssoFail(err); pop.hidden = false; renderSso(); });
     meChanged();
   }
@@ -7165,6 +7321,7 @@
         $('privacyResult').textContent = saved ? '' : t('sso.storeError');
         return;
       }
+      if (e.target.dataset.aw) { setAlertWay(e.target.dataset.aw, e.target.checked); return; }
       if (e.target.id === 'privacyCounter' && setCounterOff) setCounterOff(e.target.checked);
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
       if (e.target.id === 'lookZoom') { state.zoomInv = e.target.checked; save('zoomInv', state.zoomInv); }
@@ -7202,7 +7359,8 @@
       return '<button type="button" data-look-f="' + k + '" aria-pressed="' + (c.fz === k) + '">' + esc(t('look.fs' + (k || 'n'))) + '</button>';
     }).join('');
     var keepPrivacy = $('privacySettings') && $('privacySettings').open;
-    pop.innerHTML = privacyHtml() + uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+    var keepWays = $('alertWays') && $('alertWays').open;
+    pop.innerHTML = privacyHtml() + alertWaysHtml() + uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
       '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
@@ -7213,6 +7371,7 @@
     var n = keep && pop.querySelector(keep);
     if (n) n.focus();
     if (keepPrivacy) $('privacySettings').open = true;
+    if (keepWays && $('alertWays')) $('alertWays').open = true;
   }
   // web build only (pages.yml sets WC_HASH): a service worker keeps the content-tagged files (app/sw.js)
   function initCache() {
@@ -7726,6 +7885,7 @@
     $('routeCopy').addEventListener('click', routeCopy);
     $('measureNums').addEventListener('toggle', function (e) { var d = e.target.closest && e.target.closest('[data-rsys]'); if (d) rsysOpen[d.dataset.rsys] = d.open; }, true);
     $('routeLink').addEventListener('click', function () { copyLink($('routeLink'), shareUrl('route')); });
+    initCompact();
     $('bmList').addEventListener('change', function (e) { var m = e.target.closest && e.target.closest('[data-bm-st-memo]'); if (m) bmStMemo(m.dataset.bmStMemo, m.value); });
     ['whList', 'pochBox', 'fwBox', 'agentBox'].forEach(function (id) {
       $(id).addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('wh-fold')) whOpen[d.dataset.fold] = d.open; }, true);

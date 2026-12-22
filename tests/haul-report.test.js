@@ -150,7 +150,7 @@ test('the report is offered beside the gank check, loads on demand and is part o
   assert.match(util, /haul: \{ src: 'haulSource', mod: 'WCHaulReport', err: 'trip\.loadError' \}/);
   assert.match(map, /#utab-\(dscan\|gank\|haul\|/, 'its shortcut link opens it');
   assert.match(read('map.html'), /<template id="haulSource"><script src="app\/haul-report\.js"><\/script><\/template>/);
-  const local = /var LOCAL = (\{.*\});/.exec(read('app/ledger.js'))[1];
-  assert.match(local, /lists: \[[^\]]*'haulTrips'/);
-  assert.match(local, /sets: \[[^\]]*'haulTrip'/);
+  const local = require('../app/ledger').LOCAL;
+  assert.ok(local.lists.includes('haulTrips'));
+  assert.ok(local.sets.includes('haulTrip'));
 });
