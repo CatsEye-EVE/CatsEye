@@ -94,8 +94,8 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   assert.ok(!html.includes('/alliance/400/'), 'a group with 189 shared kills is not called an enemy');
   assert.ok(html.includes('레벨레이션 독트린') && html.includes('리프터 피팅:'), 'a doctrine is named after its common hull, its fit after the hull it is of');
   assert.ok(html.includes('거점 추정') && html.includes('킬메일 12건'), 'uses are killmails, with the estimated base');
-  assert.ok(html.includes('그 전 4주: 적'), 'a change from the 4 weeks before is shown');
-  assert.ok(html.includes('1승 1무 5패 (교전 7번) · ISK 효율 10%'), 'the fight record is seen from the pilot\'s group');
+  assert.ok(html.includes('그 전 4주: <b class="opi-c opi-c-e">적</b>'), 'a change from the 4 weeks before is shown');
+  assert.ok(html.includes('기준 승패') && html.replace(/<[^>]+>/g, '|').includes('|1승||1무||5패|') && html.replace(/<[^>]+>/g, '').includes('교전 7번 · ISK 효율 10%'), 'the fight record is seen from the pilot\'s group');
   assert.ok(html.includes('<summary>상대별 가장 큰 교전</summary>') && html.includes('2026년 11월 2일'), 'the biggest fight with its year, folded');
   assert.ok(!/이빅션|먼저 잡|잘 들어감/.test(html), 'facts only');
   assert.ok(!/AI/.test(html), 'a trained model is called that');

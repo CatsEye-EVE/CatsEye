@@ -23,6 +23,8 @@ const GROUP = { 11186: 831, 22466: 540, 11393: 324, 670: 29, 648: 28 };
 const ships = { group: (ty) => GROUP[ty] || 0 };
 
 const ME = 1001;
+// the text without the colours put on numbers and words
+const plain = (h) => h.replace(/<b class="opi-c opi-c-.">([^<]*)<\/b>/g, '$1');
 function km(id, t, victim, attackers, extra) {
   return Object.assign({ killmail_id: id, killmail_time: t, solar_system_id: 30000142, victim, attackers, zkb: { totalValue: 1e8, npc: false } }, extra || {});
 }
@@ -120,7 +122,7 @@ test('one big battle is one fight: 60 tags in it do not outweigh ten small fight
   deq([r.events[0].sys, r.events[0].k, r.events[0].l], [30000001, 60, 0]);
   const t = (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : ''), cx = { t, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
   const html = O.render(r, cx);
-  assert.ok(html.includes('opi.bigNote(70,60,86%,60)') && html.includes('opi.gangF(11)') && html.includes('opi.spaceF') && html.includes('opi.fightKL(60,0)'));
+  assert.ok(html.includes('opi.bigNote(70,60,86%,60)') && html.includes('opi.gangF(11)') && html.includes('opi.spaceF') && plain(html).includes('opi.fightKL(60,0)'));
   const zkAll = O.analyze('character', ME, Object.assign({}, STATS, { labels: { '#:2+': { shipsDestroyed: 40 }, '#:50+': { shipsDestroyed: 30 }, '#:100+': { shipsDestroyed: 30 } } }), KMS, NOW, ships, 0);
   assert.ok(O.render(zkAll, cx).includes('opi.bigAll(60%)'), 'the all-time totals say how much of them is big battles');
   // stray fire of others in a battle is no awoxing; shooting an alliance mate in a small fight is
@@ -327,6 +329,47 @@ test('which corporation and alliance a pilot is in is shown as a record; only wh
   assert.ok(!/'opi\.s\.group': \[[^\]]*(추정|estimate)/.test(read('app/i18n.js')));
 });
 
+test('friend and enemy, won and lost, killed and lost are told apart by colour as well as by word', () => {
+  const r = O.analyze('character', ME, STATS, KMS, NOW, ships, 0), c = { t: (k, ...a) => a.length ? k + '(' + a.join(',') + ')' : k, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
+  r.duet = { g: 'a100', pack: '20261220', docs: [], tk: {}, side: { a7: 'e', a8: 'f' },
+    rel: { from: '20260601', enemies: [{ g: 'a7', l: 'e', recent: true, was: 'm', co: 1, hit: 125, same: 0, opp: 9 }], friends: [{ g: 'a8', l: 'f', recent: true, was: 'f', co: 239, hit: 0, same: 9, opp: 0 }] },
+    bat: [{ g: 'a7', n: 35, w: 22, d: 6, l: 7, iskK: 69, iskL: 31 }],
+    holes: [{ sys: 31000001, n: 3, cls: 'C2', res: [['a7', 0, 49, '20261220'], ['a100', 0, 16, '20261220'], ['a55', 0, 3, '20261220']] }] };
+  const h = O.render(r, c), at = (x) => { assert.ok(h.includes(x), x); return h.indexOf(x); };
+  // the word itself is coloured in the heading, and its groups stand in a block of the same colour
+  const e = at('<div class="opi-side opi-side-e">'), f = at('<div class="opi-side opi-side-f">');
+  assert.ok(at('opi.relEnemy(<b class="opi-c opi-c-e">opi.relL.e</b>)') > e && at('opi.relFriend(<b class="opi-c opi-c-f">opi.relL.f</b>)') > f);
+  assert.ok(h.slice(e, f).includes('/alliance/7/') && h.slice(e, f).includes('>125<') && !h.slice(e, f).includes('/alliance/8/') && e < f, 'enemies first, each group in its block');
+  at('opi.bat(35,<b class="opi-c opi-c-g">69%</b>)');
+  at('<b class="opi-c opi-c-g">opi.n.w(22)</b><b class="opi-c opi-c-m">opi.n.d(6)</b><b class="opi-c opi-c-r">opi.n.l(7)</b>');
+  // those who live in a wormhole: enemy, own group, and nothing for a group of which nothing is known
+  const res = h.slice(h.indexOf('opi-holes'));
+  assert.match(res, /<li><b class="opi-c opi-c-e">opi\.relL\.e<\/b> <a[^>]*\/alliance\/7\//);
+  assert.match(res, /<li><b class="opi-c opi-c-f">opi\.own<\/b> <a[^>]*\/alliance\/100\//);
+  assert.match(res, /<li><a[^>]*\/alliance\/55\//);
+  assert.match(h, /opi\.total\(<b class="opi-c opi-c-g">600<\/b>,<b class="opi-c opi-c-r">100<\/b>/);
+  assert.ok(!/[\u0002\u0003]/.test(h), 'no mark is left in the text');
+  // a name cannot make a mark of its own
+  r.name = '\u0002e<i>x</i>\u0003'; assert.ok(!O.render(r, c).includes('<i>x</i>'));
+  const css = read('app/map.css'); assert.strictEqual((css.match(/^ {2}--friend: #/gm) || []).length, 3, 'a friend colour in every theme');
+});
+
+test('how many alts fly along and how many people that leaves: likely alts, the fullest killmail of each fight, recent fights', () => {
+  const NOW2 = Date.UTC(2026, 11, 20), A = [2, 3, 4], kill = (i, who, h, extra) => km(500 + i, new Date(NOW2 - i * 864e5 + (h || 0) * 6e4).toISOString(), { character_id: 900 + i, ship_type_id: 11393 }, who.map((x) => ({ character_id: x, ship_type_id: 11393 })).concat({ ship_type_id: 1, corporation_id: 1000125 }), extra);
+  const list = [];
+  for (let i = 1; i <= 6; i++) list.push(kill(i, [ME, 2, 3, 4, 50, 51]), kill(20 + i, [ME, 2], 0));   // four own and two others; then a pair
+  list.push(kill(40, [ME, 60, 61, 62]), kill(41, [ME]));
+  const w = O.crewOf(list, ME, A, NOW2);
+  deq([w.n, w.w, w.alts, w.people], [14, 12, 2, 2]);
+  // a second killmail of the same fight with fewer pilots changes nothing; losses and NPC killmails are no fights won
+  const more = list.concat(Object.assign(kill(1, [ME, 2], 5), { killmail_id: 990 }), km(991, new Date(NOW2 - 9 * 864e5).toISOString(), { character_id: ME, ship_type_id: 11393 }, [{ character_id: 7 }]), kill(12, [ME, 2, 3, 4], 0, { zkb: { npc: true } }));
+  deq(O.crewOf(more, ME, A, NOW2), w);
+  deq(O.crewOf(list, ME, [], NOW2), null, 'no alts, nothing to say');
+  deq(O.crewOf(list.slice(0, 4), ME, A, NOW2), null, 'too few fights');
+  deq(O.crewOf(list, ME, A, NOW2 + 400 * 864e5), null, 'old fights say nothing about now');
+  assert.match(read('app/opintel.js'), /r\.crew = crewOf\(kms, r\.id, r\.mbx\.alts\.filter\(function \(x\) \{ return x\.level === 'high'; \}\)/, 'the likely alts only');
+});
+
 test('the report comes as slides of three cards, one shown, each of them a picture of its own', () => {
   const r = O.analyze('character', ME, STATS, KMS, NOW, ships, 0), c = { t: (k) => k, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
   const html = O.render(r, c), parts = html.split('<div class="opi-slide"').slice(1), cards = parts.map((x) => x.split('<section class="opi-sec').length - 1);
@@ -348,7 +391,7 @@ test('every analysis text is in all seven languages with the same placeholders',
   const twice = [];
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) { if (rows[m[1]]) twice.push(m[1]); rows[m[1]] = m[2]; }
   deq(twice, [], 'no key is defined twice (the later row would win)');
-  const prefixes = ['opi.pv.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.'];
+  const prefixes = ['opi.pv.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
   const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
@@ -358,7 +401,7 @@ test('every analysis text is in all seven languages with the same placeholders',
     'opi.pl.': ['cap', 'blops', 's', 'a'],
     'opi.nb.': ['main', 'fc', 'media', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'alt'],
     'opi.pv.': ['rat', 'mine', 'ratL', 'mineL'],
-    'opi.relL.': ['f', 'e', 'm'], 'opi.alv.': ['high', 'maybe'],
+    'opi.relL.': ['f', 'e', 'm'], 'opi.n.': ['w', 'd', 'l'], 'opi.alv.': ['high', 'maybe'],
     'opi.why.': ['made', 'join', 'bio', 'face', 'died', 'follow', 'main', 'name', 'fit', 'n', 'days', 'joined', 'set'],
     'opi.slot.': ['high', 'mid', 'low', 'rig', 'sub'], 'opi.tank.': ['shield', 'armor', 'mixed', 'none'],
     'opi.fl.': ['point', 'scram', 'web', 'neut', 'smartbomb', 'ecm', 'damp', 'disruptor', 'painter', 'cloak', 'covertCloak', 'cyno', 'bubble', 'links', 'mjd', 'mjfg', 'nullifier', 'remoteRep', 'stab', 'drones', 'fighters'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
@@ -558,11 +601,11 @@ test('risk: the estimate from app/oprisk.js on the skill card, with its reliabil
   const head = html.slice(0, html.indexOf('</header>'));
   assert.ok(head.includes('opi-grade opi-rb' + r.risk.band) && head.includes('<b>' + r.risk.level + '<small>/10</small></b>') && !head.includes('opi.tier'), 'the header shows the risk level, not the old grade');
   assert.ok(html.includes('opi.evid') && html.includes('opi-ev opi-ev2') && !/<span class="num">\d+\/\d+<\/span>/.test(html), 'the record stays, without the old points');
-  assert.ok(html.includes('opi.riskP(' + Math.round(r.risk.p * 100) + '%,' + (100 - Math.round(r.risk.p * 100)) + '%)'), 'chance to win and to lose');
-  assert.ok(html.includes('opi.riskRec(12,0,2)') && html.includes('opi.riskNote(' + Math.round(r.risk.err * 100) + ')'));
+  assert.ok(plain(html).includes('opi.riskP(' + Math.round(r.risk.p * 100) + '%,' + (100 - Math.round(r.risk.p * 100)) + '%)'), 'chance to win and to lose');
+  assert.ok(plain(html).includes('opi.riskRec(12,0,2)') && html.includes('opi.riskNote(' + Math.round(r.risk.err * 100) + ')'));
   assert.ok(html.indexOf('opi-risk') < html.indexOf('opi-ev'), 'above the record');
-  const noRisk = OI.analyze('character', ME, STATS, list, NOW, ships, 0), plain = OI.render(noRisk, cx);
-  assert.ok(plain.includes('opi-s-skill') && plain.includes('opi.tier') && !plain.includes('opi-s-risk'), 'without an estimate the old grade stays');
+  const noRisk = OI.analyze('character', ME, STATS, list, NOW, ships, 0), old = OI.render(noRisk, cx);
+  assert.ok(old.includes('opi-s-skill') && old.includes('opi.tier') && !old.includes('opi-s-risk'), 'without an estimate the old grade stays');
   assert.ok(!html.includes('opi.hoursFew'), '14 killmails read');
   const few = OI.analyze('character', ME, STATS, list.slice(0, 5), NOW, ships, 0);
   assert.ok(OI.render(few, cx).includes('opi.hoursFew(5)'), 'peak hours from under 10 killmails carry a caution');

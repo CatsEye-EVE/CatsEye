@@ -34,6 +34,7 @@
   --bad: #e0675c;
   --bad-text: #e47b70;
   --bad-soft: #e9a29a;
+  --friend: #62aaff;
   --hot: #e0884f;
   --alarm: #d94840;
   --turnur: #58b39f;
@@ -86,6 +87,7 @@ html[data-theme="classic"] {
   --bad: #ff6b6b;
   --bad-text: #ff8a7a;
   --bad-soft: #ffb0a8;
+  --friend: #5cb3ff;
   --hot: #ff8a5c;
   --alarm: #ff3b30;
   --turnur: #2fd1c1;
@@ -138,6 +140,7 @@ html[data-theme="light"] {
   --bad: #c0403a;
   --bad-text: #b13832;
   --bad-soft: #9f443c;
+  --friend: #1d5fb4;
   --hot: #b5561c;
   --alarm: #c42e27;
   --turnur: #1a8272;
@@ -2497,8 +2500,9 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-km li .note { grid-column: 2; }
 .opi-km a { display: inline-flex; align-items: center; gap: 5px; }
 .opi-kind { font-size: calc(11px * var(--fz)); padding: 0 5px; border: 1px solid; line-height: 16px; text-align: center; min-width: 3.4em; }
-.opi-kind.k { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, transparent); }
-.opi-kind.l { color: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 50%, transparent); }
+.opi-kind { font-weight: 600; }
+.opi-kind.k { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, transparent); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.opi-kind.l { color: var(--bad-text); border-color: color-mix(in srgb, var(--bad) 60%, transparent); background: color-mix(in srgb, var(--bad) 16%, transparent); }
 .opi-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: calc(12.5px * var(--fz)); }
 .opi-rows li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) auto; gap: 8px; align-items: center; }
 .opi-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 5px; min-width: 0; }
@@ -2619,6 +2623,25 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-holes, .opi-holes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: calc(12.5px * var(--fz)); }
 .opi-holes { gap: 12px; }
 .opi-holes ul { margin-top: 2px; padding-left: 10px; border-left: 2px solid var(--line2); }
+/* what a word or number means, in colour: friend blue and enemy red as filled words, won or killed green, lost red */
+.opi-rep b.opi-c { font-weight: 600; font-variant-numeric: tabular-nums; }
+.opi-rep b.opi-c-g { color: var(--good); } .opi-rep b.opi-c-r { color: var(--bad-text); } .opi-rep b.opi-c-m { color: var(--muted); } .opi-rep b.opi-c-n { color: var(--ink); }
+.opi-rep b.opi-c-f, .opi-rep b.opi-c-e { display: inline-block; margin: 0 1px; padding: 0 7px; border-radius: 2px; color: #fff; background: #2468c4; }
+.opi-rep b.opi-c-e { background: #c4372f; }
+.opi-side { --sd: var(--friend); --st: var(--friend); margin: 8px 0 0; padding: 8px 10px; border-left: 4px solid var(--sd); background: color-mix(in srgb, var(--sd) 9%, var(--raised)); }
+.opi-side-e { --sd: var(--bad); --st: var(--bad-text); }
+.opi-side-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; color: var(--ink2); font-size: calc(13px * var(--fz)); font-weight: 600; }
+.opi-side-h .note { font-weight: 400; }
+.opi-side ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; font-size: calc(12.5px * var(--fz)); }
+.opi-side li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline; overflow-wrap: anywhere; }
+.opi-side li .zk { color: var(--st); font-weight: 600; }
+.opi-side li .num { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.opi-side li .note { grid-column: 1 / -1; }
+.opi-bat-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; }
+.opi-wdl { display: inline-flex; gap: 6px; white-space: nowrap; }
+.opi-risk .opi-wl { margin: 2px 0 6px; }
+.opi-crew { display: grid; gap: 1px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line-soft); color: var(--ink2); font-size: calc(12.5px * var(--fz)); }
+.opi-tile .opi-crew b { display: inline; min-height: 0; font-size: inherit; }
 /* fights against a group: won, even, lost */
 .opi-bats li { display: grid; gap: 3px; margin-bottom: 4px; }
 .opi-wl { display: flex; gap: 2px; height: 6px; }

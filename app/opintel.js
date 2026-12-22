@@ -29,6 +29,7 @@
   var SMALL_FIGHT = 9;   // pilots attacking on a killmail: the small fight the risk estimate counts too (app/oprisk.js SMALL)
   var BIG_FIGHT = 50, TAG = 0.01;   // a big battle, and the share of the damage under which a kill in one is only a tag
   // indicators come from the fights read when there are this many, else from zKillboard's all-time counts
+  var CREW_DAYS = 180, CREW_FIGHTS = 40;   // the alts beside a pilot change over the years: the latest fights only
   var MIN_FIGHTS = 10, MIN_HOURS = 20;
   // a page of zKillboard is 200 killmails, which can be two evenings of one war: a pilot's older pages are read until
   // SMALL_WANT small-fight killmails are in hand, up to PAGES pages (research analysis/blob: 'more' against 'r200')
@@ -706,6 +707,7 @@
         // a clear enemy is not named among those fought beside, whatever they shot at together
         var foes = {}; rels.forEach(function (x) { if (x.l === 'e' && clear(x)) foes[x.g] = 1; });
         r.withG = r.withG.filter(function (x) { return !foes[x[0]]; });
+        d.side = {}; rels.forEach(function (x) { if ((x.l === 'e' || x.l === 'f') && clear(x)) d.side[x.g] = x.l; });
         if (P.relInfo) d.rel = { from: P.relInfo.from, friends: side('f'), enemies: side('e') };
         d.bat = (P.battles || []).filter(function (x) { return x[0] === d.g || x[1] === d.g; }).map(function (x) {
           var me = x[0] === d.g;
@@ -719,6 +721,8 @@
           var h = P.wormholes.holes[x[0]];
           return { sys: x[0], n: x[1], cls: h ? h.cls : '', res: h ? h.residents : [] };
         });
+        var live = {}; d.holes.forEach(function (h) { h.res.forEach(function (y) { if (d.side && d.side[y[0]]) live[y[0]] = d.side[y[0]]; }); });
+        d.side = live;   // the report is saved: only the groups it names
       }
       // [TICKER] for every group the report names: the pack has most, ESI the rest
       var tk = r.tk = r.tk || {}, want = {};
@@ -772,6 +776,24 @@
     }, function () { return r; });
   }
 
+  // How many alts fly along, and how many people a fight really has: the likely alts only, counted on each fight's fullest
+  // killmail like the fight sizes. alts: ids. Null when there is too little to say.
+  function crewOf(kms, id, alts, now) {
+    var mine = {}, at = function (k) { return (k.attackers || []).some(function (a) { return a.character_id === id; }); };
+    [id].concat(alts || []).forEach(function (x) { mine[x] = 1; });
+    var F = fightsOf((kms || []).filter(function (k) { return k && k.victim && k.victim.character_id !== id && !(k.zkb && k.zkb.npc) && now - Date.parse(k.killmail_time) < CREW_DAYS * DAY; }), function (k) { return at(k) ? 1 : 0; })
+      .filter(function (f) { return f.kills.length; }).slice(-CREW_FIGHTS).map(function (f) {
+        return f.kills.reduce(function (best, k) {
+          var seen = {}, all = 0, own = 0;
+          (k.attackers || []).forEach(function (a) { var x = a.character_id; if (x && !seen[x]) { seen[x] = 1; all++; if (mine[x]) own++; } });
+          return all > best[0] || (all === best[0] && own > best[1]) ? [all, own] : best;
+        }, [0, 0]);
+      });
+    var w = F.filter(function (x) { return x[1] > 1; });
+    if (F.length < 5 || w.length < 3 || w.length < F.length * 0.1) return null;
+    return { n: F.length, w: w.length, alts: median(w.map(function (x) { return x[1] - 1; })), people: median(F.map(function (x) { return x[0] - x[1] + 1; })) };
+  }
+
   // Only "high" groups are shown (owner's choice): two pilots who always fly together look like one at "med".
   function estimate(M, r, all, kms, opts) {
     var rep = M.report(all, opts), pack = function (p) {
@@ -783,6 +805,7 @@
       r.mbx.player = mine && mine.confidence === 'high' ? pack(mine) : null;
       r.mbx.alts = M.altsOf(rep, r.id);
       r.mbx.read = Object.keys(opts.owners || {}).length;
+      r.crew = crewOf(kms, r.id, r.mbx.alts.filter(function (x) { return x.level === 'high'; }).map(function (x) { return x.id; }), r.at || Date.now());
       // the most of the pilot and these alts on one killmail
       var set = {}, best = 0, bestKm = 0;
       [r.id].concat(r.mbx.alts.map(function (x) { return x.id; })).forEach(function (x) { set[x] = 1; });
@@ -846,6 +869,20 @@
     return help.length ? '<details class="tip opi-help"><summary>' + esc(label) + '</summary>' + help.map(function (x) { return '<p class="note">' + (x.html || esc(x)) + '</p>'; }).join('') + '</details>' : '';
   }
   // the finding of a card in one line, above its records
+  // Colours that say what a word or number means (owner: friend blue, enemy red, so that nobody has to read the heading
+  // first). hue() marks it in the text, ink() escapes the text and draws the marks. f friend, e enemy, g won or killed,
+  // r lost, m neither, n just the number that counts
+  function hue(c, v) { return '\u0002' + c + v + '\u0003'; }
+  function ink(t) { return esc(t).replace(/\u0002([fegrmn])([^\u0003]*)\u0003/g, '<b class="opi-c opi-c-$1">$2</b>'); }
+  function wdl(w, d, l) {
+    return '<span class="opi-wdl">' + [['g', 'w', w], ['m', 'd', d], ['r', 'l', l]].map(function (x) { return '<b class="opi-c opi-c-' + (x[2] ? x[0] : 'm') + '">' + esc(T('opi.n.' + x[1], fmtN(x[2]))) + '</b>'; }).join('') + '</span>';
+  }
+  function wlBar(w, d, l) { return '<span class="opi-wl" aria-hidden="true"><i class="w" style="flex-grow:' + w + '"></i>' + (d ? '<i class="d" style="flex-grow:' + d + '"></i>' : '') + '<i class="l" style="flex-grow:' + l + '"></i></span>'; }
+  // friend, enemy or own group, as a small filled word before the group's name
+  function sideTag(r, g) {
+    var own = g === 'c' + r.corp || g === 'a' + r.ally || g === (r.duet && r.duet.g), l = own ? 'o' : r.duet && r.duet.side && r.duet.side[g];
+    return l ? '<b class="opi-c opi-c-' + (l === 'o' ? 'f' : l) + '">' + esc(T(own ? 'opi.own' : 'opi.relL.' + l)) + '</b> ' : '';
+  }
   function lead(s) { return '<p class="opi-lead">' + s + '</p>'; }
   function none() { return '<p class="note">' + esc(T('opi.empty')) + '</p>'; }
   function weekday(d) {
@@ -878,7 +915,7 @@
     return '<header class="opi-top"><img class="opi-face" src="https://images.evetech.net/' + img + '" width="56" height="56" alt="">' +
       '<div class="opi-who"><div class="opi-name">' + zkA(r.kind, r.id, r.name) + (r.ticker ? ' <span class="note">' + esc((r.kind === 'alliance' ? '<' : '[') + r.ticker + (r.kind === 'alliance' ? '>' : ']')) + '</span>' : '') + headMarks(r) + '</div>' +
       '<div class="opi-sub">' + sub.join(' · ') + '</div>' +
-      '<div class="opi-sub">' + esc(T('opi.total', fmtN(r.totals.kd), fmtN(r.totals.kl), isk(r.totals.iskD), isk(r.totals.iskL)) + (r.fights && r.fights.all >= 0.1 ? ' · ' + T('opi.bigAll', pct(r.fights.all)) : '')) + '</div>' +
+      '<div class="opi-sub">' + ink(T('opi.total', hue('g', fmtN(r.totals.kd)), hue('r', fmtN(r.totals.kl)), hue('g', isk(r.totals.iskD)), hue('r', isk(r.totals.iskL))) + (r.fights && r.fights.all >= 0.1 ? ' · ' + T('opi.bigAll', pct(r.fights.all)) : '')) + '</div>' +
       (r.to ? '<div class="opi-sub">' + esc(T('opi.last', T('opi.lastOn', ago(r.to), ymd(r.to)))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + altHead(r) + '</div>' +
       gradeHtml(r) + '</header>';
   }
@@ -912,8 +949,8 @@
     return '<div class="opi-risk opi-rb' + k.band + '"><div class="opi-risk-h"><b>' + esc(title) + '</b>' +
       '<span class="opi-rel opi-rel-' + k.rel + '">' + esc(T('opi.rel', T('opi.rel.' + k.rel))) + '</span></div>' +
       '<div class="opi-steps" role="img" aria-label="' + esc(title) + '">' + cells + '</div>' +
-      '<p>' + esc(T('opi.riskP', pct(k.p), pct(1 - k.p))) + '</p>' +
-      '<p class="note">' + esc(T('opi.riskRec', fmtN(k.w), fmtN(k.x), fmtN(k.lo)) + (why.length ? ' · ' + T('opi.riskWhy', why.join(', ')) : '')) + '</p></div>';
+      '<p>' + ink(T('opi.riskP', hue('g', pct(k.p)), hue('r', pct(1 - k.p)))) + '</p>' + wlBar(Math.round(k.p * 100), 0, Math.round((1 - k.p) * 100)) +
+      '<p class="note">' + ink(T('opi.riskRec', hue(k.w ? 'g' : 'm', fmtN(k.w)), hue('m', fmtN(k.x)), hue(k.lo ? 'r' : 'm', fmtN(k.lo))) + (why.length ? ' · ' + T('opi.riskWhy', why.join(', ')) : '')) + '</p></div>';
   }
   // a pilot with a risk estimate gets the risk card, with the all-time record below it (no points: the old grade is
   // gone); without one (groups, or the module missing) the old skill grade as before
@@ -922,7 +959,7 @@
     var h = k ? riskHtml(r) + '<div class="fac-sub">' + esc(T('opi.evid')) + '</div>' :
       s.tier ? '<div class="opi-meter" role="img" aria-label="' + esc(T('opi.score', s.score)) + '"><i style="left:' + s.score + '%"></i></div>' : '<p class="note">' + esc(T('opi.lowData', fmtN(s.n))) + '</p>';
     h += '<ul class="opi-ev' + (k ? ' opi-ev2' : '') + '">' + s.f.map(function (x) {
-      return '<li><span>' + esc(T('opi.f.' + x.k)) + '</span><b>' + esc(T.apply(null, ['opi.v.' + x.k].concat(x.v.map(function (v) { return typeof v === 'number' ? fmtN(v) : v; })))) + '</b>' + (k ? '' : '<span class="num">' + x.p + '/' + x.m + '</span>') + '</li>';
+      return '<li><span>' + esc(T('opi.f.' + x.k)) + '</span><b>' + ink(T.apply(null, ['opi.v.' + x.k].concat(x.v.map(function (v, i) { var t = typeof v === 'number' ? fmtN(v) : v, at = i - (x.k === 'sg' ? 1 : x.k === 'exp' ? 0 : 9); return at === 0 ? hue('g', t) : at === 1 ? hue('r', t) : t; })))) + '</b>' + (k ? '' : '<span class="num">' + x.p + '/' + x.m + '</span>') + '</li>';
     }).join('') + '</ul>';
     var more = [];
     if (s.danger != null) more.push(T('opi.danger', s.danger));
@@ -1003,6 +1040,11 @@
   // What the records mean, ahead of the records (app/opinsight.js and the sortie model of app/opcombat.js): what the next
   // fight with this pilot looks like, how likely the things worth knowing are beside the average pilot, and what sets
   // them apart. All of it was tested on later fights; the tests are behind the "?".
+  function crewHtml(r) {
+    var w = r.crew;
+    return !w ? '' : '<div class="opi-crew"><span>' + ink(T('opi.crew.a', hue('n', fmtN(w.alts)))) + ' <span class="opi-tag opi-guess">' + esc(T('opi.est')) + '</span></span><span class="opi-ts">' +
+      ink(T('opi.crew.n', fmtN(w.n), fmtN(w.w)) + ' · ' + T('opi.crew.p', hue('n', fmtN(w.people)))) + '</span></div>';
+  }
   function insightHtml(r, ships) {
     var I = root.WCInsight, x = r.ins, N = r.duet && r.duet.next, help = [], h = '';
     if (!I) x = null;   // the sortie model stands on its own
@@ -1033,7 +1075,8 @@
       var i = nx.size.indexOf(Math.max.apply(null, nx.size));
       t += '<div class="opi-tile opi-wide"><span class="opi-tn">' + esc(T('opi.in.size')) + '</span><b>' + esc(T('opi.sz' + i)) + '</b><span class="opi-ts"><em>' + pct(nx.size[i]) + '</em> · ' + esc(T('opi.in.avg', pct(M.size.base[i]))) + '</span>' +
         '<div class="opi-stack" role="img" aria-label="' + esc(nx.size.map(function (p, k) { return T('opi.sz' + k) + ' ' + pct(p); }).join(', ')) + '">' + nx.size.map(function (p, k) { return '<i class="z' + k + (k === i ? ' on' : '') + '" style="flex-grow:' + Math.max(1, Math.round(p * 100)) + '" title="' + esc(T('opi.sz' + k) + ' ' + pct(p)) + '"></i>'; }).join('') + '</div>' +
-        '<div class="opi-stack-k">' + nx.size.map(function (p, k) { return '<span class="z' + k + '">' + esc(T('opi.sz' + k)) + ' ' + pct(p) + '</span>'; }).join('') + '</div></div>';
+        '<div class="opi-stack-k">' + nx.size.map(function (p, k) { return '<span class="z' + k + '">' + esc(T('opi.sz' + k)) + ' ' + pct(p) + '</span>'; }).join('') + '</div>' + crewHtml(r) + '</div>';
+      if (r.crew) help.push(T('opi.crew.note'));
     }
     if (t) h += '<div class="fac-sub">' + esc(T(here ? 'opi.pl.next' : 'opi.in.next')) + '</div><div class="opi-tiles' + ((t.match(/class="opi-tile /g) || []).length <= 3 ? ' opi-few' : '') + '">' + t + '</div>';
     // chances beside the average pilot: the mark on the bar is the average. One scale for a whole list, so that the
@@ -1114,19 +1157,22 @@
   function className(ships, g, l) { return (g === 834 && l === 'ko' ? S.c.t('opi.r.bomber') : ships.groupName(g, l)) || T('opi.r.other'); }
   function recentHtml(r, ships) {
     var h = '', tr = r.ins && r.ins.trend;
-    if (tr && tr.now + tr.was >= 5) h = lead(esc(T('opi.ld.recent', fmtN(tr.now), fmtN(tr.was), T('opi.dir.' + (tr.now >= tr.was * 1.3 + 1 ? 'up' : tr.now * 1.3 + 1 <= tr.was ? 'down' : 'flat')))));
+    if (tr && tr.now + tr.was >= 5) {
+      var dir = tr.now >= tr.was * 1.3 + 1 ? 'up' : tr.now * 1.3 + 1 <= tr.was ? 'down' : 'flat';
+      h = lead('<span>' + ink(T('opi.ld.recent', fmtN(tr.now), fmtN(tr.was), (dir === 'up' ? '▲ ' : dir === 'down' ? '▼ ' : '') + T('opi.dir.' + dir))) + '</span>');
+    }
     if (r.week.kills) h += '<p class="opi-peak">' + esc([T('opi.week', fmtN(r.week.kills))].concat(r.week.ships ? T('opi.weekShips', fmtN(r.week.ships)) : [], r.week.systems ? T('opi.weekSys', fmtN(r.week.systems)) : []).join(' · ')) + '</p>';
     if (r.months.length) {
       var m = Math.max.apply(null, r.months.map(function (x) { return x[1] + x[2]; }).concat([1]));
       h += '<div class="fac-sub">' + esc(T('opi.months')) + '</div><ul class="opi-rows">' + r.months.map(function (x) {
-        return '<li><span class="opi-k">' + esc(monthS(x[0])) + '</span><span class="opi-bar opi-kl"><i style="width:' + Math.round(x[1] / m * 100) + '%"></i><i class="l" style="width:' + Math.round(x[2] / m * 100) + '%"></i></span><span class="num">' + fmtN(x[1]) + ' / ' + fmtN(x[2]) + '</span></li>';
+        return '<li><span class="opi-k">' + esc(monthS(x[0])) + '</span><span class="opi-bar opi-kl"><i style="width:' + Math.round(x[1] / m * 100) + '%"></i><i class="l" style="width:' + Math.round(x[2] / m * 100) + '%"></i></span><span class="num">' + ink(hue(x[1] ? 'g' : 'm', fmtN(x[1])) + ' / ' + hue(x[2] ? 'r' : 'm', fmtN(x[2]))) + '</span></li>';
       }).join('') + '</ul>';
     }
     if (r.events.length) h += '<div class="fac-sub">' + esc(T('opi.events')) + '</div><ul class="opi-ev opi-km">' + r.events.map(function (e) {
       var ty = e.loss ? e.ship : e.vs;
       return '<li><span class="opi-kind ' + (e.loss ? 'l' : 'k') + '">' + esc(T(e.loss ? 'opi.loss' : 'opi.kill')) + '</span>' +
         '<a class="zk" href="' + ZK + '/kill/' + (+e.km) + '/" target="_blank" rel="noopener">' + icon(ty, 20) + esc(shipName(ships, ty)) + '</a>' +
-        '<span class="note">' + sysHtml(e.sys) + ' · ' + esc(T('opi.lastOn', ago(e.t), ymd(e.t))) + ' · ' + esc(isk(e.isk)) + (e.loss ? '' : ' · ' + esc(T('opi.with', fmtN(e.n)))) + (e.k + e.l > 1 ? ' · ' + esc(T('opi.fightKL', fmtN(e.k), fmtN(e.l))) : '') + '</span></li>';
+        '<span class="note">' + sysHtml(e.sys) + ' · ' + esc(T('opi.lastOn', ago(e.t), ymd(e.t))) + ' · ' + esc(isk(e.isk)) + (e.loss ? '' : ' · ' + esc(T('opi.with', fmtN(e.n)))) + (e.k + e.l > 1 ? ' · ' + ink(T('opi.fightKL', hue(e.k ? 'g' : 'm', fmtN(e.k)), hue(e.l ? 'r' : 'm', fmtN(e.l)))) : '') + '</span></li>';
     }).join('') + '</ul>';
     if (r.systems.length) h += '<div class="fac-sub">' + esc(T('opi.systems')) + '</div><p>' + r.systems.map(function (x) { return sysHtml(x[0]) + ' <span class="note">' + fmtN(x[1]) + '</span>'; }).join(' · ') + '</p>';
     return sec('recent', h || none(), !h);
@@ -1280,19 +1326,22 @@
     if (!d || !d.g || (!d.rel && !(d.bat && d.bat.length))) return '';
     var row = function (x) {
       var when = x.recent ? T('opi.relRecent') : T('opi.relAll', dayS(d.rel.from));
-      var was = x.recent && x.was && x.was !== 'u' && x.was !== x.l ? ' · ' + T('opi.relWas', T('opi.relL.' + x.was)) : '';
-      return '<li title="' + esc(when + ' · ' + T('opi.relCo', fmtN(x.co), fmtN(x.hit), fmtN(x.same), fmtN(x.opp))) + '">' + gLink(r, x.g) + ' <span class="note">' + esc(T(x.l === 'e' ? 'opi.relHit' : 'opi.relSame', fmtN(x.l === 'e' ? x.hit : x.co)) + was) + '</span></li>';
+      var was = x.recent && x.was && x.was !== 'u' && x.was !== x.l ? T('opi.relWas', hue(x.was, T('opi.relL.' + x.was))) : '';
+      return '<li title="' + esc(when + ' · ' + T('opi.relCo', fmtN(x.co), fmtN(x.hit), fmtN(x.same), fmtN(x.opp))) + '">' + gLink(r, x.g) + '<span class="num">' + fmtN(x.l === 'e' ? x.hit : x.co) + '</span>' + (was ? '<span class="note">' + ink(was) + '</span>' : '') + '</li>';
+    };
+    var block = function (l, list) {
+      if (!list.length) return '';
+      any = true;
+      return '<div class="opi-side opi-side-' + l + '"><div class="opi-side-h"><span>' + ink(T(l === 'e' ? 'opi.relEnemy' : 'opi.relFriend', hue(l, T('opi.relL.' + l)))) + '</span><span class="note">' + esc(T(l === 'e' ? 'opi.relHit' : 'opi.relSame')) + '</span></div><ul>' + list.map(row).join('') + '</ul></div>';
     };
     var h = '<p class="opi-peak">' + gLink(r, d.g) + '</p>', any = false, big = [];
-    if (d.rel && d.rel.friends.length) { any = true; h += '<div class="fac-sub">' + esc(T('opi.relFriend')) + '</div><ul class="opi-alts">' + d.rel.friends.map(row).join('') + '</ul>'; }
-    if (d.rel && d.rel.enemies.length) { any = true; h += '<div class="fac-sub">' + esc(T('opi.relEnemy')) + '</div><ul class="opi-alts">' + d.rel.enemies.map(row).join('') + '</ul>'; }
+    if (d.rel) h += block('e', d.rel.enemies) + block('f', d.rel.friends);
     if (d.bat && d.bat.length) {
       any = true;
-      h += '<div class="fac-sub">' + esc(T('opi.batHead')) + '</div><ul class="opi-alts opi-bats">' + d.bat.map(function (x) {
-        var eff = x.iskK + x.iskL > 0 ? pct(x.iskK / (x.iskK + x.iskL)) : '—';
+      h += '<div class="fac-sub">' + esc(T('opi.batHead', (r.tk && r.tk[d.g]) || gName(r, d.g))) + '</div><ul class="opi-alts opi-bats">' + d.bat.map(function (x) {
+        var ef = x.iskK + x.iskL > 0 ? x.iskK / (x.iskK + x.iskL) : 0.5, eff = x.iskK + x.iskL > 0 ? pct(ef) : '—';
         if (x.big) big.push({ html: gLink(r, x.g) + ': ' + esc(T('opi.batBig', dayS(String(x.big[2])), '\u0001', isk(x.big[0]))).replace('\u0001', sysHtml(x.big[1])) });
-        return '<li>' + gLink(r, x.g) + '<span class="opi-wl" aria-hidden="true"><i class="w" style="flex-grow:' + x.w + '"></i><i class="d" style="flex-grow:' + x.d + '"></i><i class="l" style="flex-grow:' + x.l + '"></i></span>' +
-          '<span class="note">' + esc(T('opi.bat', fmtN(x.n), fmtN(x.w), fmtN(x.l), fmtN(x.d), eff)) + '</span></li>';
+        return '<li><span class="opi-bat-h">' + gLink(r, x.g) + wdl(x.w, x.d, x.l) + '</span>' + wlBar(x.w, x.d, x.l) + '<span class="note">' + ink(T('opi.bat', fmtN(x.n), hue(ef >= 0.55 ? 'g' : ef <= 0.45 ? 'r' : 'm', eff))) + '</span></li>';
       }).join('') + '</ul>';
     }
     h += tip(T('opi.q.big'), big);
@@ -1306,7 +1355,7 @@
     var any = false;
     // a line for the wormhole, then one line for each group that lives there
     var h = '<ul class="opi-holes">' + d.holes.map(function (x) {
-      var res = x.res.slice(0, 3).map(function (y) { any = true; return '<li>' + gLink(r, y[0]) + ' <span class="note">' + esc(T('opi.holeDays', fmtN(y[2]), dayS(y[3]))) + '</span></li>'; });
+      var res = x.res.slice(0, 3).map(function (y) { any = true; return '<li>' + sideTag(r, y[0]) + gLink(r, y[0]) + ' <span class="note">' + esc(T('opi.holeDays', fmtN(y[2]), dayS(y[3]))) + '</span></li>'; });
       return '<li><b>' + sysHtml(x.sys) + '</b> <span class="note">' + esc((x.cls ? x.cls + ' · ' : '') + T('opi.holeN', fmtN(x.n))) + '</span>' +
         (res.length ? '<div class="note">' + esc(T('opi.holeRes')) + '</div><ul>' + res.join('') + '</ul>' : '') + '</li>';
     }).join('') + '</ul>';
@@ -1663,6 +1712,6 @@
     return run(target);
   }
 
-  root.WCOpIntel = { mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, companions: companions, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+  root.WCOpIntel = { mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, crewOf: crewOf, companions: companions, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, clean: clean, gate: gate, spend: spend, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

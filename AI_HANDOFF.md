@@ -1170,3 +1170,11 @@ Owner: Enso Mighty.
 - So the line in "전투 방식" now carries the estimate mark, and its "?" says such a ship can slip in.
 - `reportHtml()`: cards with nothing to say join the last slide when it has room, instead of taking one of their own.
 - Tests 648/648. Checked in Chromium with live data. Not released.
+
+### 2026-12-22 — Claude — Colours that say friend or enemy, won or lost; alts in the fleet size (branch claude/amazing-carson-lyuoks)
+- Owner: the report is not intuitive enough. Paint "enemy" red and "friend" blue, so that nobody has to read the heading first.
+- **Friends and enemies** (`app/opintel.js relHtml`): the word itself is a filled label in the heading, red for enemy and blue for friend, and its groups stand in a block of the same colour with the count on the right. Estimated residents of a wormhole get the same label (`sideTag`): enemy, friend or own group.
+- **Won, lost, killed**: green and red numbers in the header, the risk card, the monthly kills and losses, each fight and the head-to-head records ("22승 6무 7패"). The head-to-head heading names the group whose results they are. A bar under the risk text shows win against lose.
+- `hue(c, value)` marks a value inside a text and `ink(text)` escapes the text and draws the marks, so all seven languages keep their word order. `--friend` is a new colour in all three themes. Words and signs stay, so nothing depends on colour alone; the colour-blind mode still swaps green for blue.
+- **Alts in the size tile** (`crewOf`, `r.crew`): how many likely alts usually fly along, in how many of the recent fights, and how many people that leaves when alts count as one. Up to 40 fights of the last 180 days, each by its fullest killmail; shown from 3 fights with alts and 10% of all. Marked an estimate. Reports saved before this draw without it.
+- Tests 650/650, two new. Checked in Chromium with live data: three themes, colour-blind mode, seven languages, phone width. Not released.
