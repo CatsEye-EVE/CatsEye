@@ -3728,6 +3728,9 @@ html[data-theme="light"] .ws-tag-dta { color: #1c7a48; }
   .app:not(.v-page) .bar .brand-name { display: none; }
   .app:not(.v-page) .bar { gap: 5px; padding-inline: 8px; }
   .app:not(.v-page) .bar .search { flex-basis: 88px; }
+  /* the box is narrow between the menu and the language: its list may be wider than the box */
+  .bar .search > .suggest { left: auto; right: 0; min-width: min(270px, calc(100vw - 24px)); }
+  .bar .search > .suggest li { padding-block: 9px; }
   .app .bar .views .view-tab { flex: 1 1 auto; padding-inline: 4px; letter-spacing: normal; }
   .bar .views .view-tab svg { display: none; }
   .bar .brand-sub { display: none; }
