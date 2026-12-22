@@ -476,6 +476,27 @@ test('same-owner signs: ESI birth, corp history, bio and the portrait for the ca
   assert.strictEqual(await OI.owners({}, [10]), null, 'no ESI route: no signs');
 });
 
+test('a companion in tenth place who is only out with the pilot is read and named as a possible alt; twelve pages at most', async () => {
+  const ctx = { console };
+  ctx.globalThis = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read('app/opmbx.js'), ctx);
+  vm.runInContext(read('app/opintel.js'), ctx);
+  const OI = ctx.WCOpIntel, MB = ctx.WCMbx, now = Date.now(), DAY = 864e5, page = {}, put = (c, k) => (page[c] = page[c] || []).push(k); let id = 0;
+  const fight = (d, h, who, sys) => { const k = { killmail_id: ++id, killmail_time: new Date(Math.floor(now / DAY) * DAY - d * DAY + h * 36e5).toISOString(), solar_system_id: sys, zkb: {}, victim: { character_id: 9000 + id, ship_type_id: 587 }, attackers: who.map((c) => ({ character_id: c, corporation_id: 5, ship_type_id: 587, damage_done: 10 })) }; who.forEach((c) => put(c, k)); };
+  // 500 is out on every second day. 1 to 9 and 11 to 15 come along often and also fly without 500; 10 comes along less often and never flies without
+  for (let d = 2; d < 60; d += 2) {
+    fight(d, 15, [500].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].filter((c) => d < 58 - c), d < 40 ? [10] : [], [11, 12, 13, 14, 15].filter((c) => d < 38 - c)), 30000142);
+    if (d < 40) fight(d, 15.2, [10], 30000142);
+  }
+  for (let d = 1; d < 60; d += 2) for (const c of [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15]) fight(d, 16, [c], 30000100 + c);
+  const asked = [], c = { zk: (u) => { const m = /\/api\/characterID\/(\d+)\/$/.exec(u); if (m) asked.push(+m[1]); return Promise.resolve(m ? page[m[1]] : []); } };
+  const r = { kind: 'character', id: 500, name: 'Test Pilot', names: {} }, got = await OI.companions(c, r, page[500], page[500]);
+  assert.strictEqual(asked.length, 12); assert.strictEqual(asked.indexOf(10), 9, 'tenth place');
+  const alts = MB.altsOf(MB.report(got.all, { names: {}, full: got.full }), 500);
+  deq(alts.map((x) => [x.id, x.level, x.why]), [[10, 'maybe', ['follow']]]);
+});
+
 test('whose pages are read: an owner sign or a like name first, a tackle alt before busier friends, another player\'s set last; older pages for a busy pilot', async () => {
   const ctx = { console };
   ctx.globalThis = ctx; ctx.self = ctx;
@@ -499,7 +520,8 @@ test('whose pages are read: an owner sign or a like name first, a tackle alt bef
   const got = await OI.companions(c, r, list, list, (ty) => (ty === 22456 ? 541 : 25));
   const read1 = asked.filter((u) => /^characterID\/\d+\/$/.test(u)).map((u) => +u.split('/')[1]);
   deq(read1.slice(0, 3), [8, 9, 7], 'bio, then name, then the dictor');
-  assert.ok(read1.includes(10) && !read1.includes(11), 'one of another player\'s set in its turn, the rest of it last');
+  assert.ok(read1.indexOf(10) < read1.length - 1 && read1[read1.length - 1] === 11, 'one of another player\'s set in its turn, the rest of it last');
+  assert.ok(!read1.includes(12), 'one fight together is no companion');
   deq(asked.filter((u) => /page/.test(u)), ['characterID/500/page/2/'], 'one more page: it was the last one');
   assert.strictEqual(got.all.length, 201);
   assert.ok(got.full[500] > 0 && !(1 in got.full), 'complete since the oldest killmail; an empty page says nothing');
@@ -531,7 +553,7 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   } };
   const got = await OI.companions(c, r, list);
   const comp = asked.filter((u) => /\/api\/characterID\/\d+\/$/.test(u)), loss = asked.filter((u) => /\/api\/losses\/characterID\/\d+\/$/.test(u));
-  assert.ok(comp.length >= 1 && comp.length <= 7, 'at most 7 companion pages');
+  assert.ok(comp.length >= 1 && comp.length <= 12, 'at most 12 companion pages');
   assert.strictEqual(loss.length, Math.min(comp.length, 2) + 1, 'the loss pages of the pilot and of the first two companions');
   assert.ok(loss[0].endsWith('/characterID/' + A + '/') && loss.slice(1).every((u, i) => comp[i].replace('/api/', '/api/losses/') === u));
   assert.strictEqual(comp.length + loss.length, asked.length);

@@ -498,7 +498,9 @@
   //   with another companion;
   // - the loss pages of the pilot and of the first MBX_LOSS: two characters dying together on many days is the sign
   //   of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
-  var MBX_PAGES = 7, ALT_PAGES = 6, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
+  // Why 12: with 7, one of 10 busy pilots (251 of 2,500) had a companion who is only out with them further down, never
+  // read. Those at places 8 to 12 carry an owner sign as often as those above (65% and 63%), from 13 on only 40%
+  var MBX_PAGES = 12, ALT_PAGES = 6, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
   function history(c, id, kms) {
     var list = kms.slice(), seen = {};
     list.forEach(function (k) { seen[k.killmail_id] = 1; });
