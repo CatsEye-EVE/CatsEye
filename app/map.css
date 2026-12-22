@@ -2878,7 +2878,7 @@ html[data-theme="light"] .ch-lab .lb-eol1 { color: #7c3aed; } html[data-theme="l
 @media (max-width: 860px) {
   .chain { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar" "board"; }
   .ch-bar { padding: 6px 8px; gap: 6px; }
-  .ch-add { flex: 1 1 100%; max-width: none; }
+  .ch-add { flex: 1 1 100%; min-width: 0; max-width: none; }   /* min-width: the box gives way to long button texts (German, Russian) */
   .ch-tools { display: flex; flex: 1 1 100%; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 1px; }
   .ch-tools::-webkit-scrollbar { display: none; }
   .ch-tools .actions { flex: none; flex-wrap: nowrap; }

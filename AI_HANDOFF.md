@@ -1039,3 +1039,10 @@ Owner: Enso Mighty.
 - tests/markup-browser.test.js fills every list a backup, chain file or room can supply with markup. A new LOCAL key in app/ledger.js must be added to its stored() list.
 - Electron 45.8.2, recorded with shell-sum --write because api 3 has not been released. Packaging warnings are explained in CONTRIBUTING.md.
 - Checked on Linux: smoke test from source, good and broken web packs, AppImage and deb, and a profile written by the real 4.7.3 code opened by 5.0.0 and back. Local run: 808 of 810 passed, no failures, 2 environment skips. Not verified: Windows and macOS packages, signing, OS key stores, real accounts, a real six-hour run and twelve clients. Next: the final assessment.
+
+### 2026-12-22 — Final assessment
+
+- docs/REPORT_5.0.ko.md holds the final score (82.5, from 77.5) on the original ten items, with evidence and limits for each. Scores that need people or real devices were not raised.
+- Every view now fits a phone in all seven languages; the chain bar was too wide. tests/phone-width-browser.test.js checks it.
+- Local run: 809 of 811 passed, no failures, 2 environment skips. All 19 live service checks passed.
+- Open for the owner: whether to ship a 4.7.x fix for the removed ESI routes and the missing align time on the website, approval of the 5.0.0 release, and code signing. Nothing was merged to main, tagged, released or announced. After the release, add its links and checks to the report.
