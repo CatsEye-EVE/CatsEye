@@ -7,14 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.1 · El mapa y Mis activos se abren más rápido](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.1)**
+**[5.0.2 · Análisis del rival y análisis de combate del local](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.2)**
 
-- El mapa aparece al instante tal como lo dejaste; después llegan los botones y los datos más recientes. En la web, los archivos necesarios ahora se cargan a la vez.
-- Mis activos muestra primero la lista de tu última visita y solo vuelve a leer los personajes que pueden haber cambiado. La primera vez, los personajes aparecen uno a uno. La lista queda solo en tu dispositivo y se borra al cerrar sesión o a los 30 días.
-- La página Acerca de y la guía se abren más rápido.
-- En la web, la referencia de agujeros de gusano y Beneficio de PI se abren en su propia ventana: pulsa ↗ junto al nombre en el menú de utilidades.
-- En el móvil, el mapa ya no baja un poco cada vez que lo abres.
-- La página de D-scan y las ventanas propias muestran los nombres de las naves en tu idioma. El informe de transporte muestra el nombre y la bodega real de la nave que pegas.
+- Análisis del rival: escribe un piloto, una corporación o una alianza para ver peligro, horas de actividad, naves habituales, fits perdidos, posibles alts y qué esperar en el próximo combate. La primera página aparece en unos cinco segundos. Necesita la sesión de EVE Online y se usa una vez al día por personaje.
+- Análisis de combate del local: pega una lista de local para ver quién es peligroso, quién vuela junto y qué naves usa más cada grupo. Necesita la sesión de EVE Online y se usa dos veces al día por personaje. Los dos análisis se reinician en el downtime (11:00 hora EVE).
+- Copia una página del análisis del rival como imagen o, en la web, guárdalas todas en un archivo HTML que se abre sin iniciar sesión.
+- Pega una lista de local y después un d-scan para ver quién va probablemente en qué nave, con el fit probable.
+- La página de d-scan ahora consulta las listas de local por sí misma.
+- Los análisis y pronósticos son estimaciones a partir de killmails públicos y se marcan como estimación o modelo entrenado.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
@@ -103,6 +103,7 @@ Los registros de personajes se guardan en el dispositivo. Por defecto el contado
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, este repositorio | Peticiones de datos públicos del juego | Al abrir y al actualizar |
 | ESI (Fenris) | Nombres de personajes pegados en Intel de local | Al pegar una lista de local (con la consulta automática desactivada, solo al pulsar Consultar local) |
 | zKillboard | ID de personaje de Intel de local, hasta 60 | Solo al pulsar la comprobación de lancers y cargueros de salto |
+| ESI (Fenris), zKillboard | El nombre escrito en Análisis del rival · los ID del piloto y de quienes vuelan con él, los ID de los pilotos de una lista de local | Al pulsar Análisis del rival o Análisis de combate del local (requiere iniciar sesión). Si has pegado una lista de local y un d-scan, hasta 15 pilotos para relacionarlos con las naves |
 | Fenris eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados, y cada 3 minutos el mismo número con el idioma de la página, la versión de Cat's Eye y si es web o app | Mientras la página está abierta; un clic en el contador lo desactiva |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
@@ -146,7 +147,7 @@ página abre sin conexión.
 | Datos estáticos de Fenris | Mapa, nombres, estaciones NPC, agentes |
 | Servidor de imágenes de Fenris | Iconos de objetos |
 | EVE Ref | Archivos diarios de killmails |
-| zKillboard | Gatecamps, ganks, combates de milicia, horas de muertes, dónde matan más los grupos del local, historial de lancers y cargueros de salto de los pilotos del local |
+| zKillboard | Gatecamps, ganks, combates de milicia, horas de muertes, dónde matan más los grupos del local, historial de lancers y cargueros de salto de los pilotos del local, análisis del rival y análisis de combate del local |
 | EVE-Scout | Conexiones de Turnur y Thera y sus señales, con permiso |
 | Fuzzwork | Resúmenes de precios de los hubs |
 | Manual de entrada a Pochven de Electus Matari | Candidatos a salida C729 |

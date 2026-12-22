@@ -8,14 +8,14 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.1 · The map and My assets open faster](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.1)**
+**[5.0.2 · Opponent analysis and combat analysis of a local](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.2)**
 
-- The map you last looked at appears right away, then the buttons and the latest data. On the web, the files it needs now load together.
-- My assets first shows the list from your last visit, then reads only the characters that may have changed. On a first visit, characters appear one by one. The list stays on your device and is erased when you sign out or after 30 days.
-- The About page and the guide open faster.
-- On the web, the wormhole reference and PI profit open in their own windows. Use the ↗ beside their names in the Utility menu.
-- On phones, the map no longer slips down a little each time you reopen it.
-- The D-scan page and the separate tool windows show ship names in your language. The hauling report shows the name and real cargo hold of the ship you paste.
+- Opponent analysis: enter a pilot, corporation or alliance to see danger, active hours, usual ships, lost fits, likely alts and what to expect in the next fight. The first page appears after about five seconds. It needs the EVE login and works once a day per character.
+- Combat analysis of a local: paste a local list to see who is dangerous, who flies together and which ships each gang mostly uses. It needs the EVE login and works twice a day per character. Both analyses reset at downtime (11:00 EVE time).
+- Copy a page of the opponent analysis as an image or, on the web, save all of them as one HTML file that opens without a login.
+- Paste a local list and then a d-scan to see who is probably in which ship, with the likely fit.
+- The D-scan page now looks up local lists itself.
+- The analyses and forecasts are estimates from public killmails and are marked as an estimate or a trained model.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -104,6 +104,7 @@ Character records stay on your device. By default the online counter sends a tem
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
 | ESI (Fenris) | Character names pasted into Local intel | When a local list is pasted (with auto-check off, only when you press Check local) |
 | zKillboard | Character IDs from Local intel, up to 60 | Only when you press the Lancer and jump freighter check |
+| ESI (Fenris), zKillboard | The name typed into Opponent analysis · IDs of the analyzed pilot and the characters flying along, IDs of the pilots in a local list | When you press Opponent analysis or Combat analysis of this local (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
@@ -147,7 +148,7 @@ Using Cat's Eye on stream or in a video? The logos, a Twitch panel, OBS overlays
 | Fenris static data | Map, names, NPC stations, agents |
 | Fenris image server | Item icons, ship pictures, alliance and corporation logos |
 | EVE Ref | Daily killmail archives |
-| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, Lancer and jump freighter history of pilots in local |
+| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, Lancer and jump freighter history of pilots in local, opponent analysis and combat analysis of a local |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |

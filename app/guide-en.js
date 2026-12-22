@@ -54,10 +54,12 @@
         'The three largest groups get the five systems where they killed most lately, from zKillboard\'s stats. A click opens the system on the map.',
         'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.',
         'Below the groups, <b>Check N pilots on zKillboard</b> reads the all-time stats of up to 60 pilots, one every 1.5 seconds, and lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first.',
-        'A tag such as "Jump freighters killed: 1" opens the latest killmail on zKillboard, and the numbers after it open the others. <b>Copy link</b> puts the names in a link: whoever opens it gets the same check on their own screen.'
+        'A tag such as "Jump freighters killed: 1" opens the latest killmail on zKillboard, and the numbers after it open the others. <b>Copy link</b> puts the names in a link: whoever opens it gets the same check on their own screen.',
+        'Below the list, <b>Combat analysis of this local</b> is for pilots logged in with EVE Online. It shows who is dangerous, who flies together and which ships each gang mostly uses. It reads up to 40 pilots in one go, about 1.6 seconds each, and results appear while it reads. You get two lists a day per character, reset at downtime (11:00 EVE time). Reading on in the same list is not counted again.',
+        'Enter a pilot, corporation or alliance name, or a ticker, in <b>Opponent analysis</b> for several pages on danger, active hours, usual ships, lost fits, likely alts and what to expect in the next fight. It needs the EVE login and works once a day per character, reset at the same time. On the web, <b>Save web page</b> puts every page into one HTML file that opens without a login.'
       ],
       img: ['intel'],
-      tip: 'Names go to Fenris\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. Nothing is stored. Alliance and corporation logos come from the CCP image server (images.evetech.net).' },
+      tip: 'Names go to Fenris\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. The two combat analyses also read zKillboard by character ID. The list is not stored; only the latest results of the two analyses and how many you have used stay on this device. Alliance and corporation logos come from the CCP image server (images.evetech.net).' },
     { id: 'pvp', h: 'Fight analysis',
       steps: [
         'The client writes every combat message to a game log. The files are in <b>Documents\\EVE\\logs\\Gamelogs</b>, one per session, named date_time_characterID.txt.',
@@ -80,7 +82,8 @@
         'The default view is <b>By distance</b>: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU, and no distance shown. Each band lists the hull classes with their counts and ship names, and the icon before a class is the class bracket from the game overview. <b>By hull class</b> shows the table with the on-grid column. Each ship name comes with a picture of the ship. On wide windows the paste box moves to the left and the bands spread over several columns.',
         'Capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) get their own warning line at the top.',
         '<b>Copy link</b> packs the summary into a link. Whoever opens it, or pastes it into the d-scan box, sees the same bands and counts with the time the scan was taken. The summary rides in the part of the link after #, which browsers send to no server. Objects other than ships travel as numbers, and their English names come from ESI when the link opens.',
-        "Need only the d-scan reader? Bookmark the <b>D-scan page</b> at catseye-eve.github.io/d/. It loads lighter, and links copied there open there. A local list pasted there is handed to the full Cat's Eye for the lookup. Open it with the <b>D-scan page ↗</b> button at the top of the d-scan card, or the ↗ beside its menu item."
+        "Need only the d-scan reader? Bookmark the <b>D-scan page</b> at catseye-eve.github.io/d/. It loads lighter, and links copied there open there. A local list pasted there is looked up on that page too. Open it with the <b>D-scan page ↗</b> button at the top of the d-scan card, or the ↗ beside its menu item.",
+        'Paste a local list and a d-scan within 20 minutes of each other and <b>Who is in which ship</b> matches them and shows the likely fit. It is an estimate from public killmails.'
       ],
       img: ['dscan'],
       tip: 'Scans passed on through Discord or chat, with the tabs turned into spaces, are read as well; chat prefixes and talk are skipped. The paste is read on this device only and is sent nowhere. Ship names show in the page language. Ship pictures come from the CCP image server (images.evetech.net).' },

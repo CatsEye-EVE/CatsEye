@@ -7,14 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.1 · Karte und Meine Assets öffnen schneller](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.1)**
+**[5.0.2 · Gegneranalyse und Kampfanalyse eines Locals](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.2)**
 
-- Die Karte erscheint sofort so, wie du sie verlassen hast, danach folgen die Schaltflächen und aktuelle Daten. Im Web werden die nötigen Dateien jetzt gleichzeitig geladen.
-- Meine Assets zeigt zuerst die Liste vom letzten Besuch und liest nur Charaktere neu, bei denen sich etwas geändert haben kann. Beim ersten Öffnen erscheinen die Charaktere nacheinander. Die Liste bleibt auf deinem Gerät und wird beim Abmelden oder nach 30 Tagen gelöscht.
-- Die Seite „Über Cat's Eye“ und die Anleitung öffnen schneller.
-- Im Web lassen sich das Wurmloch-Nachschlagewerk und PI-Gewinn in eigenen Fenstern öffnen: auf ↗ neben dem Namen im Werkzeugmenü klicken.
-- Auf Handys rutscht die Karte nicht mehr bei jedem Öffnen ein Stück nach unten.
-- Die D-Scan-Seite und die eigenen Fenster zeigen Schiffsnamen in deiner Sprache. Der Transportbericht zeigt Namen und tatsächlichen Frachtraum des eingefügten Schiffs.
+- Gegneranalyse: Pilot, Corporation oder Allianz eingeben und Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, wahrscheinliche Twinks und eine Einschätzung des nächsten Kampfs sehen. Die erste Seite erscheint nach etwa fünf Sekunden. Sie braucht die EVE-Online-Anmeldung und geht einmal am Tag je Charakter.
+- Kampfanalyse eines Locals: Local-Liste einfügen und sehen, wer gefährlich ist, wer zusammen fliegt und welche Schiffe jede Gruppe meist nutzt. Sie braucht die EVE-Online-Anmeldung und geht zweimal am Tag je Charakter. Beide Analysen werden zur Downtime (11:00 EVE-Zeit) zurückgesetzt.
+- Seiten der Gegneranalyse lassen sich als Bild kopieren, im Web auch alle zusammen als eine HTML-Datei speichern, die sich ohne Anmeldung öffnet.
+- Local-Liste und danach einen D-Scan einfügen, um zu sehen, wer wahrscheinlich in welchem Schiff sitzt, samt wahrscheinlichem Fitting.
+- Die D-Scan-Seite schlägt Local-Listen jetzt selbst nach.
+- Analysen und Vorhersagen sind Schätzungen aus öffentlichen Killmails und als Schätzung oder trainiertes Modell gekennzeichnet.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -103,6 +103,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, dieses Repository | Abfragen öffentlicher Spieldaten | Beim Öffnen und beim Aktualisieren |
 | ESI (Fenris) | In Local-Intel eingefügte Charakternamen | Beim Einfügen einer Local-Liste (bei ausgeschalteter Automatik nur beim Klick auf Lokal prüfen) |
 | zKillboard | Charakter-IDs aus Local-Intel, bis zu 60 | Nur beim Klick auf die Lancer- und Sprung-Frachter-Prüfung |
+| ESI (Fenris), zKillboard | Der in die Gegneranalyse eingegebene Name · IDs des Piloten und seiner Mitflieger, IDs der Piloten in einer Local-Liste | Beim Klick auf Gegneranalyse oder Kampfanalyse dieses Locals (Anmeldung nötig). Sind Local-Liste und D-Scan eingefügt, bis zu 15 Piloten für die Zuordnung zu Schiffen |
 | Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
@@ -146,7 +147,7 @@ Nutzt du Cat's Eye im Stream oder im Video? Logos, ein Twitch-Panel, OBS-Overlay
 | Statische Daten von Fenris | Karte, Namen, NPC-Stationen, Agenten |
 | Fenris-Bildserver | Gegenstandssymbole |
 | EVE Ref | Tägliche Killmail-Archive |
-| zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten, Lancer- und Sprung-Frachter-Geschichte der Piloten im Local |
+| zKillboard | Gatecamps, Ganks, Milizkämpfe, Uhrzeiten der Kills, wo Gruppen aus dem Local am meisten töten, Lancer- und Sprung-Frachter-Geschichte der Piloten im Local, Gegneranalyse und Kampfanalyse eines Locals |
 | EVE-Scout | Turnur- und Thera-Verbindungen und Signaturen, mit Erlaubnis |
 | Fuzzwork | Preisübersichten der Hubs |
 | Pochven-Einstiegshandbuch von Electus Matari | Kandidaten für C729-Ausgänge |

@@ -197,13 +197,46 @@
     return { pilots: S.ids.map(function (id) { return X[id]; }).sort(rank), by: X, gangs: L, n: n };
   }
 
+  // ---------- who may analyse ----------
+  // Owner: only with an EVE login, LIMIT local lists a day per logged-in character, and the day turns at downtime (11:00
+  // EVE time), like the pilot analysis. A list counts once, when its first page has arrived; reading on in the same list
+  // is no second analysis. The count is kept in this browser, and in memory where the browser keeps nothing.
+  var LIMIT = 2, DT = 11 * 3600000, DAY_MS = 86400000, kept = {};
+  function day(ms) { return new Date(ms - DT).toISOString().slice(0, 10); }
+  function untilReset(ms) { return DAY_MS - (((ms - DT) % DAY_MS) + DAY_MS) % DAY_MS; }
+  function listKey(ids) {   // the same pilots in any order
+    var h = 5381, l = ids.slice().sort(function (a, b) { return a - b; });
+    l.join().split('').forEach(function (x) { h = (h * 33 + x.charCodeAt(0)) >>> 0; });
+    return l.length + '.' + h.toString(36);
+  }
+  function usedBy(c, who, now) {
+    var get = function (s) { var u = s && s[who.id]; return u && u.d === day(now) && Array.isArray(u.l) ? u.l : []; }, a = get(c.load('oplUsed', {})), b = get(kept);
+    return a.concat(b.filter(function (k) { return a.indexOf(k) < 0; }));
+  }
+  /* -> {ok, why: 'login' | 'used', who, left, again: this list is already counted today} */
+  function gate(c, k, now) {
+    var who = c.sso && c.sso.current && c.sso.current();
+    if (!who) return { ok: false, why: 'login', left: 0 };
+    var l = usedBy(c, who, now), left = Math.max(0, LIMIT - l.length), again = l.indexOf(k) >= 0;
+    return { ok: again || left > 0, why: again || left ? '' : 'used', who: who, left: left, again: again };
+  }
+  function spend(c, k, now) {
+    var g = gate(c, k, now), all = c.load('oplUsed', {}) || {}, d = day(now);
+    if (!g.ok || g.again) return g.ok;
+    var l = usedBy(c, g.who, now).concat([k]);
+    Object.keys(all).forEach(function (id) { if (!all[id] || all[id].d !== d) delete all[id]; });
+    all[g.who.id] = kept[g.who.id] = { d: d, l: l };
+    c.save('oplUsed', all);
+    return true;
+  }
+
   // ---------- the screen, below the groups of the local list ----------
   var ZK = 'https://zkillboard.com', MAX = 40, SECS = 1.6, SHOW = 12;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /* c: what the analysis gets (opiCtx in app/map.js), with mine() -> names of the user's characters and
      analyse(id, name) -> the full analysis of one pilot */
   function view(c) {
-    var t = c.t, el = null, J = null, kit = null;
+    var t = c.t, el = null, J = null, kit = null, turn = 0;
     var low = function (s) { return String(s).toLowerCase(); };
     function me() { return c.sso && c.sso.current && c.sso.current(); }
     // the analysis modules, loaded once
@@ -233,18 +266,38 @@
       if (J) J.stop = true;
       if (!r || !r.people || !r.people.length) { J = null; render(); return; }
       var s = split(r.people);
-      J = { r: r, S: start(s.rest), rest: s.rest, blue: s.blue, state: 'ready', got: 0, max: 0, err: '', res: null, same: [], open: {} };
-      render();
+      J = { r: r, k: listKey(s.rest.map(function (p) { return p.id; })), S: start(s.rest), rest: s.rest, blue: s.blue, state: 'ready', got: 0, max: 0, err: '', res: null, same: [], open: {} };
+      restore(J); render();
+    }
+    // a list read to its end today is shown again without reading it a second time
+    function restore(j) {
+      var w = me(), o = w && (c.load('oplLast', []) || []).filter(function (x) { return x && x.who === w.id && x.k === j.k && x.d === day(Date.now()); })[0];
+      if (!o) return;
+      tools().then(function () {
+        if (j !== J || j.state !== 'ready') return;
+        var by = {}; o.pilots.forEach(function (x) { by[x.id] = x; });
+        j.res = { pilots: o.pilots, by: by, gangs: o.gangs, n: o.n }; j.same = o.same; j.got = j.rest.length; j.at = o.at; j.state = 'done';
+        render();
+      });
+    }
+    function keep(j) {
+      var w = me(), d = day(Date.now());
+      if (!w || j.got < j.rest.length) return;
+      var l = (c.load('oplLast', []) || []).filter(function (x) { return x && x.d === d && !(x.who === w.id && x.k === j.k); });
+      c.save('oplLast', l.concat([{ who: w.id, k: j.k, d: d, at: Date.now(), pilots: j.res.pilots, gangs: j.res.gangs, n: j.res.n, same: j.same }]).slice(-LIMIT));
     }
     function run() {
       var j = J;
-      if (!j || j.state === 'busy' || !me()) return Promise.resolve();
+      if (!j || j.state === 'busy' || j.got >= j.rest.length) return Promise.resolve();
+      if (!gate(c, j.k, Date.now()).ok) { render(); return Promise.resolve(); }
       j.state = 'busy'; j.stop = false; j.err = ''; j.max = Math.min(j.rest.length, j.got + MAX); render();
       return tools().then(function () {
         var step = function () {
-          var id = j.stop || j !== J || j.got >= j.max ? 0 : next(j.S, Date.now() / 1000);
+          var id = j.stop || j !== J || j.got >= j.max || !gate(c, j.k, Date.now()).ok ? 0 : next(j.S, Date.now() / 1000);
           if (!id) return null;
           return Promise.resolve(c.zk(ZK + '/api/characterID/' + id + '/')).catch(function (e) { if (e && e.stop === false) return []; throw e; }).then(function (l) {
+            // counted now, not at the click: nothing is used up when zKillboard does not answer. Another tab may have taken the last one
+            if (!spend(c, j.k, Date.now())) return null;
             if (kit.O && kit.ships) l = kit.O.disown(l, kit.ships.rows);
             add(j.S, id, l); j.got++;
             if (j === J) { j.res = result(j.S, Date.now() / 1000, kit.h); render(); }
@@ -257,6 +310,7 @@
         if (j.got && kit) {
           try { j.same = players(j.S, kit.M, kit.h.types.group); } catch (e) { j.same = []; }
           j.res = result(j.S, Date.now() / 1000, kit.h);
+          keep(j);
         }
         if (j === J) render();
       });
@@ -307,14 +361,25 @@
     }
     function fold(k, head, body) { return '<details class="opl-fold" data-opl-fold="' + k + '"' + (J.open[k] ? ' open' : '') + '><summary>' + esc(head) + '</summary>' + body + '</details>'; }
     function names(l) { return '<p class="opl-mem">' + l.map(function (p) { return link(p.id, p.name); }).join(' · ') + '</p>'; }
+    function resetAt() {   // downtime in the reader's time
+      var o = c.tzOff ? c.tzOff() : 0, h = 11 + o / 60, l = c.lang();
+      return (l === 'ko' ? h + '시' : l === 'ja' ? h + '時' : h + ':00') + ' (' + t(o === 540 ? (l === 'ja' ? 'opi.jst' : 'opi.kst') : 'opi.eve') + ')';
+    }
+    function wait(ms) { var h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000); return h ? t('opi.hm', h, m) : t('opi.m', m); }
+    function limitHtml(g) {
+      return '<div class="opi-limit"><span class="note" role="status">' + esc(g.left ? t('opl.limit', g.who.name, g.left, LIMIT) : t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now())))) + '</span>' +
+        '<details class="tip" data-opl-fold="limit"' + (J.open.limit ? ' open' : '') + '><summary>' + esc(t('opi.q.limit')) + '</summary><p class="note">' + esc(t('opl.limitNote', LIMIT, resetAt())) + '</p></details></div>';
+    }
     function html() {
-      var R = J.res, left = J.rest.length - J.got, h = '<h3 class="opi-h">' + esc(t('opl.title')) + ' <span class="opi-tag opi-ai">' + esc(t('opi.est')) + '</span></h3>', say = function (s) { return '<p class="note" role="status">' + esc(s) + '</p>'; };
+      var g = gate(c, J.k, Date.now()), R = J.res, left = J.rest.length - J.got, h = '<h3 class="opi-h">' + esc(t('opl.title')) + ' <span class="opi-tag opi-ai">' + esc(t('opi.est')) + '</span></h3>', say = function (s) { return '<p class="note" role="status">' + esc(s) + '</p>'; };
       if (!J.rest.length) return h + say(t('opl.onlyMine'));
-      if (!me()) return h + say(t('opl.login')) + (c.sso && c.sso.available && c.sso.available() ? '<button type="button" class="mbtn" data-opl="login">' + esc(t('opi.loginBtn')) + '</button>' : '');
+      if (g.why === 'login') return h + say(t('opl.login', LIMIT)) + (c.sso && c.sso.available && c.sso.available() ? '<button type="button" class="mbtn" data-opl="login">' + esc(t('opi.loginBtn')) + '</button>' : '');
+      h += limitHtml(g);
+      if (J.at) h += say(t('opl.saved', c.ago(J.at)));
       if (J.state === 'busy') h += '<div class="opl-bar"><div class="opi-bar"><i style="width:' + Math.round(100 * J.got / (J.max || 1)) + '%"></i></div>' + say(t('opl.prog', J.got, J.max, c.num(Math.ceil((J.max - J.got) * SECS)))) + '<button type="button" class="link" data-opl="stop">' + esc(t('opl.stop')) + '</button></div>';
-      else if (left > 0) {
+      else if (left > 0 && g.ok) {
         h += '<div class="opl-bar"><button type="button" class="mbtn opl-go" data-opl="run">' + esc(t(J.got ? 'opl.more' : 'opl.run', c.num(Math.min(MAX, left)))) + '</button>' +
-          say(t('opl.runNote', c.num(Math.ceil(Math.min(MAX, left) * SECS))) + (J.blue.length ? ' ' + t('opl.mine', c.num(J.blue.length)) : '')) + '</div>';
+          say(t('opl.runNote', c.num(Math.ceil(Math.min(MAX, left) * SECS))) + (J.blue.length ? ' ' + t('opl.mine', c.num(J.blue.length)) : '') + (g.again && !J.got ? ' ' + t('opl.again') : '')) + '</div>';
       }
       if (J.err) h += '<p class="note err">' + esc(t('opl.err', c.num(J.got))) + '</p>';
       if (!R) return h;
@@ -331,7 +396,12 @@
       if (J.blue.length) h += fold('blue', t('opl.mineN', c.num(J.blue.length)), names(J.blue));
       return h + '<details class="tip" data-opl-fold="tip"' + (J.open.tip ? ' open' : '') + '><summary>' + esc(t('tip.opl')) + '</summary><p class="note">' + esc(t('opl.help', BAND_TEST.hot, BAND_TEST.warn, BAND_TEST.calm)) + '</p></details>';
     }
-    function render() { if (!el) return; el.hidden = !J; el.innerHTML = J ? html() : ''; }
+    function render() {
+      if (!el) return;
+      el.hidden = !J; el.innerHTML = J ? html() : '';
+      clearTimeout(turn);
+      if (J && me()) { turn = setTimeout(render, untilReset(Date.now()) + 1000); if (turn && turn.unref) turn.unref(); }   // the count starts again at downtime
+    }
     return {
       mount: function (box) {
         el = box;
@@ -341,12 +411,12 @@
           if (a) c.analyse(+a.dataset.oplAn, J.S.who[a.dataset.oplAn].name);
         });
         el.addEventListener('toggle', function (e) { var f = e.target.dataset && e.target.dataset.oplFold; if (f && J) J.open[f] = e.target.open; }, true);
-        if (c.sso && c.sso.on) c.sso.on(function () { if (J && J.state === 'ready') { var r = J.r; J = null; set(r); } });
+        if (c.sso && c.sso.on) c.sso.on(function () { if (J && J.state === 'ready') { var r = J.r; J = null; set(r); } else render(); });
         render();
       },
       set: set, run: run, render: render, state: function () { return J; }
     };
   }
 
-  return { LINK: LINK, MODEL: MODEL, BAND: BAND, BAND_TEST: BAND_TEST, start: start, add: add, ties: ties, next: next, gangs: gangs, groupOf: groupOf, players: players, result: result, view: view };
+  return { LINK: LINK, MODEL: MODEL, BAND: BAND, BAND_TEST: BAND_TEST, start: start, add: add, ties: ties, next: next, gangs: gangs, groupOf: groupOf, players: players, result: result, LIMIT: LIMIT, gate: gate, spend: spend, listKey: listKey, untilReset: untilReset, view: view };
 });

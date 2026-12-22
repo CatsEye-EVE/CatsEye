@@ -1581,7 +1581,8 @@
     return '<nav class="opi-nav" aria-label="' + esc(T('opi.sl.nav')) + '"><div class="opi-pages"><button type="button" class="mbtn" data-opi-to="-1"' + (at ? '' : ' disabled') + '>‹ ' + esc(T('opi.sl.prev')) + '</button>' +
       titles.map(function (x, i) { return '<button type="button" class="mbtn opi-page" data-opi-at="' + i + '"' + (i === at ? ' aria-current="page"' : '') + ' title="' + x + '" aria-label="' + (i + 1) + ': ' + x + '">' + (i + 1) + '</button>'; }).join('') +
       '<button type="button" class="mbtn" data-opi-to="1"' + (at < slides.length - 1 ? '' : ' disabled') + '>' + esc(T('opi.sl.next')) + ' ›</button></div>' +
-      '<div class="opi-shots"><button type="button" class="mbtn" data-opi-shot="copy">' + esc(T('opi.sl.copy')) + '</button>' + (root.wcDesktop ? '' : '<button type="button" class="mbtn" data-opi-shot="save">' + esc(T('opi.sl.save', slides.length)) + '</button>') +
+      '<div class="opi-shots">' + (root.wcDesktop ? '' : '<button type="button" class="mbtn" data-opi-web>' + esc(T('opi.sl.web')) + '</button>') +
+      '<button type="button" class="mbtn" data-opi-shot="copy">' + esc(T('opi.sl.copy')) + '</button>' + (root.wcDesktop ? '' : '<button type="button" class="mbtn" data-opi-shot="save">' + esc(T('opi.sl.save', slides.length)) + '</button>') +
       '<span class="note" id="opiShotMsg" role="status"></span></div></nav>';
   }
   function slideTo(i) {
@@ -1597,16 +1598,9 @@
   // a slide as a picture: the pilot's header, the slide, and a line that says where it is from. Notes and controls are
   // left out; a chosen place is written as text
   function shotNode(i) {
-    var l = S.el.querySelectorAll('.opi-slide'), box = document.createElement('div'), s = l[i].cloneNode(true), pl = s.querySelector('.opi-place'), said = [];
+    var l = S.el.querySelectorAll('.opi-slide'), box = document.createElement('div'), s = l[i].cloneNode(true), pl = s.querySelector('.opi-place');
     box.className = 'opi-rep opi-shot';
-    if (pl) {
-      if (S.place) [].forEach.call(l[i].querySelectorAll('.opi-place label'), function (x) {
-        var f = x.querySelector('input,select'), v = f.tagName === 'SELECT' ? (f.options[f.selectedIndex] || {}).text : f.value;
-        if (v) said.push(x.querySelector('span').textContent + ' ' + v);
-      });
-      var p = document.createElement('p'); p.className = 'opi-pl-fx'; p.textContent = said.join(' · ');
-      pl.replaceWith(p); if (!said.length) p.remove();
-    }
+    placeText(pl, l[i]);
     [].forEach.call(s.querySelectorAll('details,.opi-mod-name'), function (x) { x.remove(); });
     s.hidden = false;
     box.appendChild(S.el.querySelector('.opi-top').cloneNode(true)); box.appendChild(s);
@@ -1614,6 +1608,42 @@
     f.textContent = "Cat's Eye · catseye-eve.github.io/CatsEye · " + ymd(S.rep.at || Date.now()) + ' · ' + (i + 1) + '/' + l.length;
     box.appendChild(f);
     return box;
+  }
+  function placeText(pl, source) {
+    var said = [];
+    if (pl) {
+      if (S.place) [].forEach.call(source.querySelectorAll('.opi-place label'), function (x) {
+        var f = x.querySelector('input,select'), v = f.tagName === 'SELECT' ? (f.options[f.selectedIndex] || {}).text : f.value;
+        if (v) said.push(x.querySelector('span').textContent + ' ' + v);
+      });
+      var p = document.createElement('p'); p.className = 'opi-pl-fx'; p.textContent = said.join(' · ');
+      pl.replaceWith(p); if (!said.length) p.remove();
+    }
+  }
+  // Export all slides in one file. No upload, login details, input drafts or stored character list.
+  function saveWeb() {
+    var r = S.rep, msg = S.el.querySelector('#opiShotMsg'), btn = S.el.querySelector('[data-opi-web]');
+    if (!r || !msg || !btn || btn.disabled) return;
+    var box = document.createElement('div');
+    box.innerHTML = reportHtml(r);
+    var pending = [].some.call(box.querySelectorAll('[data-fly]'), function (b) {
+      var id = b.dataset.fly;
+      return !S.flyBad[id] && (!r.fly || r.fly[id] === undefined);
+    });
+    if (r.part || pending) { msg.textContent = T('opi.sl.wait'); return; }   // still being read: half a report is not handed on
+    box.querySelectorAll('[data-opi-refit]').forEach(function (b) { b.remove(); });
+    placeText(box.querySelector('.opi-place'), box);
+    var opts = { name:r.name, lang:S.c.lang(), date:stamp(r.at), full:T('opi.sl.full'), copy:T('room.copyLink'), copied:T('room.copied') };
+    var filename = shotName(0).replace(/-1\.png$/, '.html');
+    btn.disabled = true; msg.textContent = T('opi.sl.making');
+    return Promise.resolve(root.WCShot || S.c.loadScript('app/shot.js')).then(function () {
+      return root.WCShot.web(box.firstElementChild, opts);
+    }).then(function (blob) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      msg.textContent = T('opi.sl.saved');
+    }).catch(function () { msg.textContent = T('opi.sl.fail'); }).then(function () { btn.disabled = false; });
   }
   function shoot(i) {
     return Promise.resolve(root.WCShot || S.c.loadScript('app/shot.js')).then(function () { return root.WCShot.png(shotNode(i), { in: S.el, width: SHOT_W, scale: 2 }); });
@@ -1721,6 +1751,7 @@
       else if (e.target.closest('#opiClose')) { S.rep = null; draw(); }
       else if (e.target.closest('[data-opi-at]')) slideTo(+e.target.closest('[data-opi-at]').dataset.opiAt);
       else if (e.target.closest('[data-opi-to]')) slideTo(S.slide + +e.target.closest('[data-opi-to]').dataset.opiTo);
+      else if (e.target.closest('[data-opi-web]')) saveWeb();
       else if (e.target.closest('[data-opi-shot]')) shotGo(e.target.closest('[data-opi-shot]').dataset.opiShot);
       else if (e.target.closest('[data-opi-refit]')) { S.flyBad = {}; draw(); }
       else if (root.WCFit && root.WCFit.tap(e)) return;

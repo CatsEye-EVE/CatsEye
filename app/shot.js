@@ -102,6 +102,99 @@
       });
     });
   }
-  root.WCShot = { png: png, ranges: ranges, needs: needs };
+  // Self-contained reader. It travels with the snapshot, without the map, SSO, or the analysis engine.
+  function reader() {
+    var slides = document.querySelectorAll('.opi-slide'), buttons = document.querySelectorAll('[data-opi-at]');
+    var prev = document.querySelector('[data-opi-to="-1"]'), next = document.querySelector('[data-opi-to="1"]');
+    var pos = document.getElementById('deckPos'), full = document.getElementById('deckFull'), at = 0, start;
+    function show(i) {
+      at = Math.max(0, Math.min(i, slides.length - 1));
+      slides.forEach(function (s, n) { s.hidden = n !== at; });
+      buttons.forEach(function (b, n) {
+        if (n === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      pos.textContent = (at + 1) + ' / ' + slides.length + '   ·   ' + buttons[at].title;
+      prev.disabled = at === 0; next.disabled = at === slides.length - 1;
+      document.body.classList.toggle('cover', slides[at].hasAttribute('data-cover'));
+      window.scrollTo(0, 0);
+    }
+    function go(i) {
+      if (i < 0 || i >= slides.length || i === at) return;
+      try { history.replaceState(null, '', '#slide-' + (i + 1)); } catch (e) { location.hash = 'slide-' + (i + 1); }
+      show(i);
+    }
+    function openPage() {
+      var m = /^#slide-(\d+)$/.exec(location.hash);
+      show(m ? +m[1] - 1 : 0);
+    }
+    window.addEventListener('hashchange', openPage);
+    openPage();
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-opi-at')) go(+b.dataset.opiAt);
+      if (b.hasAttribute('data-opi-to')) go(at + +b.dataset.opiTo);
+      if (b.hasAttribute('data-opi-mod')) {
+        var p = b.closest('.opi-ring').nextElementSibling;
+        p.textContent = b.title; p.classList.add('on');
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.matches('input,select,textarea')) return;
+      if (e.key === 'ArrowRight') go(at + 1);
+      if (e.key === 'ArrowLeft') go(at - 1);
+    });
+    document.addEventListener('touchstart', function (e) {
+      start = e.touches.length === 1 && !e.target.closest('button,a,summary,input') ? e.touches[0] : null;
+    }, {passive:true});
+    document.addEventListener('touchend', function (e) {
+      if (!start || e.touches.length) return;
+      var dx = e.changedTouches[0].clientX - start.clientX, dy = e.changedTouches[0].clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > 1.6 * Math.abs(dy)) go(at + (dx < 0 ? 1 : -1));
+    }, {passive:true});
+    full.hidden = !document.fullscreenEnabled;
+    full.onclick = function () {
+      (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(function () { full.hidden = true; });
+    };
+    document.addEventListener('fullscreenchange', function () { full.setAttribute('aria-pressed', String(!!document.fullscreenElement)); });
+    var copy = document.getElementById('deckLink');
+    if (copy && location.protocol === 'https:') {
+      copy.hidden = false;
+      var label = copy.textContent, timer;
+      copy.onclick = async function () {
+        try {
+          await navigator.clipboard.writeText(location.href);
+          copy.textContent = copy.dataset.done;
+          clearTimeout(timer); timer = setTimeout(function () { copy.textContent = label; }, 1800);
+        } catch (e) { window.prompt(label, location.href); }
+      };
+    }
+  }
+
+  // Markup is the app's own freshly rendered, escaped report. Never serialize the surrounding page.
+  function deck(markup, css, o) {
+    var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    return '<!doctype html><html lang="' + esc(o.lang) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">' +
+      '<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; img-src data: &apos;self&apos;; style-src &apos;unsafe-inline&apos;; script-src &apos;unsafe-inline&apos;; base-uri &apos;none&apos;; form-action &apos;none&apos;">' +
+      '<title>' + esc(o.name) + ' · Cat’s Eye</title><style>' + css.replace(/<\/style/gi, '<\\/style') + '</style></head>' +
+      '<body class="wc-deck"><main class="opi"><div class="deck-head"><strong>CAT’S EYE</strong><span>' + esc(o.date) + '</span>' +
+      '<button hidden id="deckLink" data-done="' + esc(o.copied) + '">' + esc(o.copy) + '</button><button id="deckFull" aria-pressed="false">' + esc(o.full) + '</button></div>' +
+      '<div id="deckPos" aria-live="polite"></div>' + markup + '</main><script>(' + reader.toString() + ')();<\/script></body></html>';
+  }
+  function web(report, options) {
+    var sheet = [].find.call(document.styleSheets, function (s) { return s.href && /\/map\.css(?:[?#]|$)/.test(s.href); });
+    if (!sheet) return Promise.reject(new Error('map.css'));
+    report.querySelector('.opi-shots').remove();
+    report.querySelectorAll('[data-go]').forEach(function (b) { b.replaceWith(document.createTextNode(b.textContent)); });
+    var images = [].map.call(report.querySelectorAll('img'), function (img) {
+      return data(img.src).then(function (d) { img.src = d || BLANK; });
+    });
+    return Promise.all([plain(sheet, [].slice.call(sheet.cssRules))].concat(images)).then(function (r) {
+      return new Blob([deck(report.outerHTML, r[0], options)], {type:'text/html;charset=utf-8'});
+    });
+  }
+  root.WCShot = { web: web, deck: deck, png: png, ranges: ranges, needs: needs };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCShot;
 })(typeof window !== 'undefined' ? window : globalThis);

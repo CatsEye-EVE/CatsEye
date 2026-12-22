@@ -2,9 +2,9 @@
 // app/oplocal.js: a whole local list, one zKillboard page a pilot. Made-up pilots only.
 const { test } = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-function load(files) { const ctx = { Date, Math, JSON, Promise, console, Intl, URL, setTimeout }; ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx); files.forEach((f) => vm.runInContext(read(f), ctx, { filename: f })); return ctx; }
+function load(files) { const ctx = { Date, Math, JSON, Promise, console, Intl, URL, setTimeout, clearTimeout }; ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx); files.forEach((f) => vm.runInContext(read(f), ctx, { filename: f })); return ctx; }
 const j = (x) => JSON.parse(JSON.stringify(x));
-const ctx = load(['app/i18n.js', 'app/opmbx.js', 'app/oprisk.js', 'app/opcombat.js', 'app/oplocal.js']), A = ctx.WCOpLocal, TX = ctx.WCText;
+const FILES = ['app/i18n.js', 'app/opmbx.js', 'app/oprisk.js', 'app/opcombat.js', 'app/oplocal.js'], ctx = load(FILES), A = ctx.WCOpLocal, TX = ctx.WCText;
 const NOW = Date.now() / 1000, H = 3600, D = 86400, CORP = 98e6 + 1, types = { group: () => 26, cat: () => 6 }, h = { R: ctx.WCRisk, C: ctx.WCCombat, types };
 let id = 5000;
 const km = (ago, att, vic, o) => Object.assign({ killmail_id: ++id, killmail_time: new Date((NOW - ago) * 1000).toISOString(), solar_system_id: 31000001, zkb: {},
@@ -74,12 +74,13 @@ test('numbered names count as one person', () => {
 
 // ---- the screen ----
 function panel(o) {
+  const V = load(FILES).WCOpLocal, store = o.store || {};   // its own page: nothing remembered from the test before
   const el = { html: '', hidden: true, on: {}, addEventListener(k, f) { this.on[k] = f; }, set innerHTML(v) { this.html = v; }, get innerHTML() { return this.html; } }, asked = [];
   const t = (k, ...a) => { const r = TX[k]; assert.ok(r, k); return r[1].replace(/\{(\d)\}/g, (_, i) => a[i]); };
-  const c = Object.assign({ t, lang: () => 'en', nameLang: () => 'en', num: String, ago: () => 'now', load: (_k, d) => d, loadShips: () => Promise.resolve(), loadScript: () => Promise.reject(new Error('offline')),
+  const c = Object.assign({ t, lang: () => 'en', nameLang: () => 'en', num: String, ago: () => 'now', load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); }, loadShips: () => Promise.resolve(), loadScript: () => Promise.reject(new Error('offline')),
     zk: (u) => { asked.push(+u.match(/characterID\/(\d+)/)[1]); return Promise.resolve((o.pages || {})[asked[asked.length - 1]] || []); }, sso: { current: () => ({ id: 900, name: 'Me' }) }, mine: () => ['Me'] }, o.c);
-  const v = A.view(c); v.mount(el);
-  return { el, v, asked, press: (k) => el.on.click({ target: { closest: (q) => (q === '[data-opl]' ? { dataset: { opl: k } } : null) } }) };
+  const v = V.view(c); v.mount(el);
+  return { el, v, asked, store, V, c, press: (k) => el.on.click({ target: { closest: (q) => (q === '[data-opl]' ? { dataset: { opl: k } } : null) } }) };
 }
 const local = (people) => ({ people, nameOf: { [CORP]: 'Corp <One>' } });
 
@@ -94,7 +95,8 @@ test('nothing is read before the button, own group and characters never are, and
 
 test('without a login only the login line is shown', async () => {
   const p = panel({ c: { sso: { current: () => null, available: () => true } } }); p.v.set(local([who(1)])); await p.v.run();
-  assert.strictEqual(p.asked.length, 0); assert.match(p.el.html, /Log in with EVE Online/); assert.match(p.el.html, /data-opl="login"/);
+  p.press('run'); await p.v.run();
+  assert.strictEqual(p.asked.length, 0); assert.match(p.el.html, /For pilots logged in with EVE Online \(2 times a day/); assert.ok(!p.el.html.includes('data-opl="run"')); assert.deepStrictEqual(p.store, {}); assert.match(p.el.html, /data-opl="login"/);
 });
 
 test('forty pilots at most in one go, then the rest on request; a refusal keeps what was read', async () => {
@@ -102,6 +104,53 @@ test('forty pilots at most in one go, then the rest on request; a refusal keeps 
   assert.strictEqual(p.asked.length, 40); assert.match(p.el.html, /Read 10 more/); await p.v.run(); assert.strictEqual(new Set(p.asked).size, 50);
   let n = 0; const q = panel({ c: { zk: () => (++n > 3 ? Promise.reject(new Error('HTTP 429')) : Promise.resolve([])) } }); q.v.set(local(many)); await q.v.run();
   assert.strictEqual(n, 4); assert.match(q.el.html, /stopped answering after 3 pilots/); assert.match(q.el.html, /Read 40 more/);
+});
+
+// ---- the owner's rule: logged in only, two lists a day, the day turns at downtime ----
+const T = (s) => Date.parse(s), who1 = { id: 900, name: 'Me' }, box = (w) => { const m = {}; return { m, sso: { current: () => w.now }, load: (k, d) => (k in m ? JSON.parse(m[k]) : d), save: (k, v) => { m[k] = JSON.stringify(v); } }; };
+test('two lists a day per logged-in character, back at 11:00 EVE time and not a second sooner', () => {
+  const G = load(FILES).WCOpLocal, w = { now: null }, c = box(w), t = T('2026-12-22T12:00:00Z'), g = (k, at) => { const x = G.gate(c, k, at); return [x.ok, x.why, x.left]; };
+  assert.strictEqual(G.LIMIT, 2);
+  assert.deepStrictEqual(g('a', t), [false, 'login', 0]); assert.strictEqual(G.spend(c, 'a', t), false); assert.deepStrictEqual(c.m, {}, 'nothing without a login');
+  w.now = who1;
+  assert.deepStrictEqual(g('a', t), [true, '', 2]); assert.ok(G.spend(c, 'a', t)); assert.ok(G.spend(c, 'a', t));
+  assert.deepStrictEqual(g('b', t), [true, '', 1], 'the same list counts once'); assert.ok(G.spend(c, 'b', t));
+  assert.deepStrictEqual(g('c', t), [false, 'used', 0]); assert.strictEqual(G.spend(c, 'c', t), false); assert.deepStrictEqual(g('a', t), [true, '', 0], 'reading on in a counted list');
+  assert.deepStrictEqual(g('c', T('2026-12-23T00:00:01Z')), [false, 'used', 0], 'midnight is no reset');
+  assert.deepStrictEqual(g('c', T('2026-12-23T10:59:59.999Z')), [false, 'used', 0]); assert.deepStrictEqual(g('c', T('2026-12-23T11:00:00Z')), [true, '', 2]);
+  assert.strictEqual(G.untilReset(T('2026-12-23T10:59:00Z')), 60000); assert.strictEqual(G.untilReset(T('2026-12-23T11:00:00Z')), 864e5);
+  w.now = { id: 901, name: 'Other' }; assert.deepStrictEqual(g('c', t), [true, '', 2], 'each character has its own count'); G.spend(c, 'c', t);
+  assert.deepStrictEqual(Object.keys(JSON.parse(c.m.oplUsed)), ['900', '901']); G.spend(c, 'd', T('2026-12-23T12:00:00Z')); assert.deepStrictEqual(Object.keys(JSON.parse(c.m.oplUsed)), ['901'], 'old days are dropped');
+});
+
+test('a browser that keeps nothing still counts, and clearing the storage does not give an analysis back', () => {
+  const G = load(FILES).WCOpLocal, c = { sso: { current: () => who1 }, load: (_k, d) => d, save() {} }, t = T('2026-12-22T12:00:00Z');
+  assert.ok(G.spend(c, 'a', t) && G.spend(c, 'b', t)); assert.strictEqual(G.gate(c, 'c', t).why, 'used');
+});
+
+test('the third list is not read; the first two, in any order of names, are still there', async () => {
+  const store = {}, L1 = [who(1), who(2)], L2 = [who(3)], p = panel({ store });
+  p.v.set(local(L1)); assert.match(p.el.html, /2 of 2 analyses left/); await p.v.run(); assert.match(p.el.html, /1 of 2 analyses left/);
+  p.v.set(local(L2)); await p.v.run(); assert.strictEqual(p.asked.length, 3);
+  p.v.set(local([who(4)])); assert.match(p.el.html, /all 2 analyses of today are used/); assert.ok(!p.el.html.includes('data-opl="run"'));
+  p.press('run'); await p.v.run(); assert.strictEqual(p.asked.length, 3, 'no request for a third list');
+  const q = panel({ store }); q.v.set(local(L1.slice().reverse())); await new Promise((ok) => setTimeout(ok, 20));   // the page opened again
+  assert.strictEqual(q.asked.length, 0); assert.match(q.el.html, /Today’s result again/); assert.match(q.el.html, /opl-tile/); assert.ok(!q.el.html.includes('data-opl="run"'));
+  const o = panel({ store, c: { sso: { current: () => null } } }); o.v.set(local(L1)); await new Promise((ok) => setTimeout(ok, 20)); assert.ok(!o.el.html.includes('opl-tile'), 'no saved result without a login');
+});
+
+test('more of the same list is one analysis; no answer from zKillboard uses none; a second tab cannot get a third', async () => {
+  const many = Array.from({ length: 50 }, (_, i) => who(i + 1)), p = panel({}); p.v.set(local(many)); await p.v.run(); await p.v.run();
+  assert.strictEqual(p.asked.length, 50); assert.match(p.el.html, /1 of 2 analyses left/);
+  const down = panel({ c: { zk: () => Promise.reject(new Error('HTTP 503')) } }); down.v.set(local(many)); await down.v.run(); assert.match(down.el.html, /2 of 2 analyses left/);
+  const store = {}, a = panel({ store }), b = panel({ store }), d = panel({ store }), X = [who(1), who(2)], Y = [who(3), who(4)], Z = [who(5), who(6)];
+  a.v.set(local(X)); b.v.set(local(Y)); d.v.set(local(Z)); await Promise.all([a.v.run(), b.v.run(), d.v.run()]);
+  assert.strictEqual(JSON.parse(store.oplUsed)[900].l.length, 2); assert.strictEqual([a, b, d].filter((x) => x.el.html.includes('opl-tile')).length, 2, 'the third tab stops at its first page');
+});
+
+test('signing out while it reads ends the reading', async () => {
+  const w = { now: who1 }; let n = 0; const p = panel({ c: { sso: { current: () => w.now }, zk: () => { if (++n === 2) w.now = null; return Promise.resolve([]); } } });
+  p.v.set(local([who(1), who(2), who(3), who(4)])); await p.v.run(); assert.strictEqual(n, 2); assert.ok(!p.el.html.includes('opl-tile'));
 });
 
 test('a new list ends the reading of the old one', async () => {

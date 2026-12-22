@@ -7,14 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.1 · La carte et Mes biens s’ouvrent plus vite](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.1)**
+**[5.0.2 · Analyse de l’adversaire et analyse de combat du local](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.2)**
 
-- La carte apparaît aussitôt telle que vous l’avez laissée, puis viennent les boutons et les données récentes. Sur le web, les fichiers nécessaires se chargent désormais en même temps.
-- Mes biens affiche d’abord la liste de votre dernière visite et ne relit que les personnages qui ont pu changer. À la première ouverture, les personnages apparaissent un par un. La liste reste sur votre appareil et s’efface à la déconnexion ou après 30 jours.
-- La page À propos et le guide s’ouvrent plus vite.
-- Sur le web, la référence des trous de ver et Bénéfice PI s’ouvrent dans leur propre fenêtre : cliquez sur ↗ à côté du nom dans le menu des outils.
-- Sur téléphone, la carte ne glisse plus un peu vers le bas à chaque ouverture.
-- La page D-scan et les fenêtres à part affichent les noms de vaisseaux dans votre langue. Le rapport de transport affiche le nom et la soute réelle du vaisseau collé.
+- Analyse de l’adversaire : saisissez un pilote, une corporation ou une alliance pour voir le danger, les heures d’activité, les vaisseaux habituels, les fits perdus, les alts probables et ce qu’il faut attendre du prochain combat. La première page apparaît au bout d’environ cinq secondes. Elle demande la connexion EVE Online et s’utilise une fois par jour et par personnage.
+- Analyse de combat du local : collez une liste du local pour voir qui est dangereux, qui vole ensemble et quels vaisseaux chaque groupe utilise le plus. Elle demande la connexion EVE Online et s’utilise deux fois par jour et par personnage. Les deux analyses sont remises à zéro au downtime (11:00 heure EVE).
+- Copiez une page de l’analyse de l’adversaire en image ou, sur le web, enregistrez-les toutes dans un fichier HTML qui s’ouvre sans connexion.
+- Collez une liste du local puis un d-scan pour voir qui est probablement dans quel vaisseau, avec le fit probable.
+- La page D-scan vérifie désormais elle-même les listes du local.
+- Les analyses et prévisions sont des estimations d’après les killmails publics, signalées comme estimation ou modèle entraîné.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -103,6 +103,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement |
 | ESI (Fenris) | Les noms de personnages collés dans Intel du local | Au collage d’une liste du local (vérification automatique désactivée : seulement en appuyant sur Vérifier le local) |
 | zKillboard | Identifiants de personnage d’Intel du local, jusqu’à 60 | Seulement en appuyant sur la vérification des lanciers et des transports de fret hyperspatiaux |
+| ESI (Fenris), zKillboard | Le nom saisi dans Analyse de l’adversaire · les identifiants du pilote et de ceux qui volent avec lui, ceux des pilotes d’une liste du local | En appuyant sur Analyse de l’adversaire ou Analyse de combat du local (connexion requise). Si une liste du local et un d-scan sont collés, jusqu’à 15 pilotes pour les rapprocher des vaisseaux |
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
@@ -146,7 +147,7 @@ Vous utilisez Cat's Eye en stream ou en vidéo ? Les logos, un panneau Twitch, d
 | Données statiques de Fenris | Carte, noms, stations PNJ, agents |
 | Serveur d’images de Fenris | Icônes des objets |
 | EVE Ref | Archives quotidiennes des killmails |
-| zKillboard | Gatecamps, ganks, combats de milice, heures des kills, où les groupes du local tuent le plus, historique de lanciers et de transports de fret hyperspatiaux des pilotes du local |
+| zKillboard | Gatecamps, ganks, combats de milice, heures des kills, où les groupes du local tuent le plus, historique de lanciers et de transports de fret hyperspatiaux des pilotes du local, analyse de l’adversaire et analyse de combat du local |
 | EVE-Scout | Liaisons et signatures de Turnur et Thera, avec autorisation |
 | Fuzzwork | Résumés des prix des hubs |
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |
