@@ -978,7 +978,7 @@
     if (pv && PV && (pv.rat || pv.mine)) {
       ['rat', 'mine'].forEach(function (k) {
         var y = pv[k]; if (!y) return;
-        h += '<div class="fac-sub">' + esc(T('opi.pv.' + k + 'L', fmtN(y.n), PV.days)) + '</div><div class="opi-tags">' +
+        h += '<div class="fac-sub">' + esc(T('opi.pv.' + k + 'L', fmtN(y.n), PV.days)) + (k === 'rat' ? ' <span class="opi-tag opi-guess">' + esc(T('opi.est')) + '</span>' : '') + '</div><div class="opi-tags">' +
           y.hulls.slice(0, 5).map(function (x) { return '<span class="opi-tag">' + esc(shipName(ships, x[0])) + ' <b>' + fmtN(x[1]) + '</b></span>'; }).join('') + '</div><p class="note">' + esc(T('opi.pv.last', dayS(new Date(y.last * 1000).toISOString()))) + ' · ' + sysHtml(y.sys) + '</p>';
       });
       help.push(T('opi.pv.note', PV.days, PV.mark, fmtN(PV.tested), PV.ahead, pct(PV.rat.marked), pct(PV.rat.base), pct(PV.mine.marked), pct(PV.mine.base)));
@@ -1482,6 +1482,7 @@
     var first = insightHtml(r, ships), none = a.concat(b).filter(none1);
     a = full(a); b = full(b);
     while (a.length % ROW && b.length) a.push(b.shift());   // no half-empty row while there is something to put there
+    if (b.length % ROW && b.length % ROW + none.length <= ROW) b = b.concat(none.splice(0));   // the last slide has room for them
     var slides = (first ? [first] : []).concat(row3(a), row3(fly), row3(b), none.length ? ['<div class="opi-grid">' + none.join('') + '</div>'] : []);
     var at = Math.min(S.slide, slides.length - 1);
     return '<article class="opi-rep">' + headHtml(r) + navHtml(slides, at) + slides.map(function (h, i) { return '<div class="opi-slide" data-slide="' + i + '"' + (i === at ? '' : ' hidden') + '>' + h + '</div>'; }).join('') + tip(T('opi.q.src'), [src]) + '</article>';

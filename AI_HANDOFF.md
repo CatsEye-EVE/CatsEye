@@ -1163,3 +1163,10 @@ Owner: Enso Mighty.
 - The group card is called "Corporation and alliance" and marked as a record; only the doctrines in it are marked as an estimate. The wormhole card is a record too (its residents were already marked).
 - Tested on 1.87 million losses and 5 months of killmails: the pilot's own last fit has 74% of the next one's modules, a corporation mate's 55%, an alliance mate's 40%, anybody's 33%. One pilot and four ships: right 68% of the time (26% by chance), 92% when it says 80% or more. Scripts: private research repository, `analysis/fits/`.
 - Tests 648/648, 17 new. Checked in Chromium with live data (desktop and phone width, outage and retry, reopening a saved report). Copying a picture was not tried in Safari or Firefox. Not released.
+
+### 2026-12-22 — Claude — Ratting losses are marked an estimate; the last slide fills up (branch claude/amazing-carson-lyuoks)
+- Seen while analysing a pilot: a Tornado fitted to snipe other pilots (artillery, two sensor boosters, no tank) was listed under "Lost while ratting" as a fact, because an NPC was on the killmail.
+- Tried leaving out ships with a scan resolution script loaded and did not keep it: on 2,018 such losses the pilots lost a tractor unit of their own (30% against 20%) or another ship while ratting (51% against 43%) on another day at least as often as the rest. The rule would drop real ratters.
+- So the line in "전투 방식" now carries the estimate mark, and its "?" says such a ship can slip in.
+- `reportHtml()`: cards with nothing to say join the last slide when it has room, instead of taking one of their own.
+- Tests 648/648. Checked in Chromium with live data. Not released.

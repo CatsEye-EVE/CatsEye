@@ -334,6 +334,8 @@ test('the report comes as slides of three cards, one shown, each of them a pictu
   deq(parts.filter((x) => !/^ data-slide="\d+" hidden>/.test(x)).length, 1, 'one slide is open');
   parts.forEach((x, i) => { if (i < parts.length - 1 || !x.includes(' opi-none')) assert.ok(cards[i] <= 3 && cards[i] > 0, 'slide ' + i + ': ' + cards[i]); });
   deq((html.match(/data-opi-at="/g) || []).length, parts.length, 'a numbered button for each');
+  const none = cards.length && parts[parts.length - 1].split('<section class="opi-sec').slice(1), blank = none.filter((x) => x.slice(0, 80).includes(' opi-none')).length, n = parts.length;
+  if (blank === none.length && n > 2) assert.ok(cards[n - 2] % 3 === 0 || cards[n - 2] + blank > 3, 'cards with nothing to say join the slide before when they fit');
   assert.ok(html.includes('data-opi-shot="copy"') && html.includes('data-opi-shot="save"'));
   assert.ok(html.indexOf('opi-top') < html.indexOf('opi-nav') && html.indexOf('opi-nav') < html.indexOf('opi-slide'), 'the pilot stays on top of every slide');
   // the picture leaves out what cannot be used in it
