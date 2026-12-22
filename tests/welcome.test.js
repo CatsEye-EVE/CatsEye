@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const { read } = require('./helpers');
 
 const page = read('map.html'), inline = /<script>([^]*?)<\/script>/.exec(page)[1];
-function visit(opts = {}, keys = [], desktop = false, blocked = false) {
+function visit(opts = {}, keys = [], desktop = false, blocked = false, tab = {}) {
   const location = { protocol: 'https:', pathname: '/CatsEye/', replace(path) { this.destination = path; }, ...opts };
   const document = { wrote: '', write(s) { this.wrote += s; } };
   const localStorage = { length: keys.length, key: i => keys[i], setItem(k, v) {
@@ -12,7 +12,8 @@ function visit(opts = {}, keys = [], desktop = false, blocked = false) {
     keys.push(k);
     this[k] = v;
   }, getItem(k) { return this[k]; } };
-  vm.runInNewContext(inline, { location, localStorage, document, window: { wcDesktop: desktop } });
+  const sessionStorage = { getItem: k => tab[k] || null };
+  vm.runInNewContext(inline, { location, localStorage, sessionStorage, document, window: { wcDesktop: desktop } });
   // leaving for About stops the page there and then, staying never does
   assert.equal(/^<plaintext /.test(document.wrote), !!location.destination);
   return location.destination;
@@ -36,6 +37,16 @@ test('existing users, direct links, login, desktop and blocked storage stay on t
   assert.equal(visit({}, ['wcmap:lang']), undefined);
   assert.equal(visit({}, [], true), undefined);
   assert.equal(visit({}, [], false, true), undefined);
+});
+
+test('a login that began on the D-scan page goes on to it, any other stays', () => {
+  const search = '?code=c0de&state=ab_C-1', at = to => ({ 'wcmap:ssoPending': JSON.stringify({ 'ab_C-1': { v: 'v', to } }) });
+  assert.equal(visit({ search }, [], false, false, at('d')), '/d/' + search);
+  assert.equal(visit({ search: '?error=access_denied&state=ab_C-1' }, [], false, false, at('d')), '/d/?error=access_denied&state=ab_C-1', 'a cancelled one too');
+  assert.equal(visit({ search }, [], false, false, at(undefined)), undefined);
+  assert.equal(visit({ search }, [], false, false, at('//example.com')), undefined, 'one place only');
+  assert.equal(visit({ search: '?code=c0de&state=other' }, [], false, false, at('d')), undefined);
+  assert.equal(visit({ search }, [], true, false, at('d')), undefined, 'the desktop app has its own login');
 });
 
 test('all seven start guides follow language changes without overwriting map choices',()=>{

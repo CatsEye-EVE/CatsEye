@@ -8,14 +8,14 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.2 · Opponent analysis and combat analysis of a local](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.2)**
+**[5.0.3 · Combat analyses on the D-scan page](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.3)**
 
-- Opponent analysis: enter a pilot, corporation or alliance to see danger, active hours, usual ships, lost fits, likely alts and what to expect in the next fight. The first page appears after about five seconds. It needs the EVE login and works once a day per character.
-- Combat analysis of a local: paste a local list to see who is dangerous, who flies together and which ships each gang mostly uses. It needs the EVE login and works twice a day per character. Both analyses reset at downtime (11:00 EVE time).
-- Copy a page of the opponent analysis as an image or, on the web, save all of them as one HTML file that opens without a login.
-- Paste a local list and then a d-scan to see who is probably in which ship, with the likely fit.
-- The D-scan page now looks up local lists itself.
-- The analyses and forecasts are estimates from public killmails and are marked as an estimate or a trained model.
+- Log in with EVE on the D-scan page (catseye-eve.github.io/d/) to run the opponent analysis and the combat analysis of a local there. What you pasted is still there after the login.
+- The opponent analysis works twice a day per character. Looking at the same target again is not counted, and the day’s results can be opened again until downtime (11:00 EVE time).
+- Fixed: the report could say that no alts were found when zKillboard had not handed over all records. It now says when records are missing, and you can read the rest without using another analysis.
+- Fixed: a saved opponent analysis showed numbers instead of ship names when it was opened again.
+- The role label “Booster” now uses the in-game name, Command Burst.
+- The note on a pulled CONCORD in the gank check now gives the figures of the EVE University wiki.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

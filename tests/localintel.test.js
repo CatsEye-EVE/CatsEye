@@ -61,6 +61,24 @@ test('zKillboard is asked one at a time, a missing record does not stop it, a re
   assert.strictEqual(seen.length, 4, 'the same page once, and nothing after the refusal');
 });
 
+test('a dropped connection or a server error is tried once more; twice in a row stops the queue', async () => {
+  const q = (answers) => { const seen = []; return [seen, L.zkQueue((u) => { seen.push(u); const a = answers.shift(); return a === 'drop' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ ok: a < 400, status: a, json: () => 'x' }); }, 1)]; };
+  let [seen, ask] = q(['drop', 200, 502, 200]);
+  assert.deepStrictEqual([await ask('a/'), await ask('b/'), seen.length], ['x', 'x', 4]);
+  [seen, ask] = q(['drop', 'drop', 200]);
+  await assert.rejects(ask('a/'), /Failed to fetch/); await assert.rejects(ask('b/'), /waiting/); assert.strictEqual(seen.length, 2);
+});
+
+test('the page is told who is in a list once it is looked up, and offers the analysis of each group', async () => {
+  const got = [], a = Object.assign(api('en'), { localDone: (r) => got.push(r) }), v = L.view(a, net(), 'https://catseye-eve.github.io/CatsEye/'), el = box();
+  v.mount(el); v.run(['One', 'Two'], 0); await wait(() => got.some(Boolean));
+  assert.strictEqual(got[0], null, 'the last list is dropped while a new one is read');
+  const r = got.filter(Boolean)[0]; assert.strictEqual(r.people.length, 2); assert.ok(r.people.every((p) => p.id && p.name && p.corp && 'ally' in p));
+  assert.ok(!/data-opi=/.test(el.innerHTML), 'not before the analysis is there');
+  a.analyse = () => {}; v.render(); assert.match(el.innerHTML, /data-opi="alliance:\d+"/);
+  v.clear(); assert.strictEqual(got[got.length - 1], null);
+});
+
 test('the page shows the list itself: groups, where they kill, the pilot check, all without the full app', async () => {
   const v = L.view(api('ja'), net(), 'https://catseye-eve.github.io/CatsEye/'), el = box();
   v.mount(el); v.run(['One', 'Two', 'Three', 'Four', 'Nobody Here'], 1797745260000);

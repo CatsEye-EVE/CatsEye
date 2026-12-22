@@ -7,14 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.2 · Gegneranalyse und Kampfanalyse eines Locals](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.2)**
+**[5.0.3 · Kampfanalysen auf der D-Scan-Seite](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.3)**
 
-- Gegneranalyse: Pilot, Corporation oder Allianz eingeben und Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, wahrscheinliche Twinks und eine Einschätzung des nächsten Kampfs sehen. Die erste Seite erscheint nach etwa fünf Sekunden. Sie braucht die EVE-Online-Anmeldung und geht einmal am Tag je Charakter.
-- Kampfanalyse eines Locals: Local-Liste einfügen und sehen, wer gefährlich ist, wer zusammen fliegt und welche Schiffe jede Gruppe meist nutzt. Sie braucht die EVE-Online-Anmeldung und geht zweimal am Tag je Charakter. Beide Analysen werden zur Downtime (11:00 EVE-Zeit) zurückgesetzt.
-- Seiten der Gegneranalyse lassen sich als Bild kopieren, im Web auch alle zusammen als eine HTML-Datei speichern, die sich ohne Anmeldung öffnet.
-- Local-Liste und danach einen D-Scan einfügen, um zu sehen, wer wahrscheinlich in welchem Schiff sitzt, samt wahrscheinlichem Fitting.
-- Die D-Scan-Seite schlägt Local-Listen jetzt selbst nach.
-- Analysen und Vorhersagen sind Schätzungen aus öffentlichen Killmails und als Schätzung oder trainiertes Modell gekennzeichnet.
+- Mit der EVE-Online-Anmeldung auf der D-Scan-Seite (catseye-eve.github.io/d/) laufen dort jetzt die Gegneranalyse und die Kampfanalyse eines Locals. Eingefügter Text bleibt nach der Anmeldung erhalten.
+- Die Gegneranalyse geht zweimal am Tag je Charakter. Dasselbe Ziel noch einmal zählt nicht, und die Ergebnisse des Tages lassen sich bis zur Downtime (11:00 EVE-Zeit) wieder öffnen.
+- Behoben: Der Bericht konnte melden, es gebe keine Twinks, obwohl zKillboard nicht alle Aufzeichnungen geliefert hatte. Fehlende werden jetzt genannt, und der Rest lässt sich ohne weitere Analyse nachlesen.
+- Behoben: Eine gespeicherte Gegneranalyse zeigte beim erneuten Öffnen Zahlen statt Schiffsnamen.
+- Die Rolle „Booster“ heißt jetzt wie im Spiel Kommandosalven.
+- Der Hinweis zu weggelocktem CONCORD in der Gank-Prüfung nennt jetzt die Werte aus dem Wiki der EVE University.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

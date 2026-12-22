@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.0.3",
+   "date": "2026-12-22",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.3",
+   "title": {
+    "ko": "디스캔 페이지에서도 전투 분석",
+    "en": "Combat analyses on the D-scan page",
+    "ru": "Боевые анализы на странице д-скана",
+    "ja": "Dスキャン専用ページでも戦闘分析",
+    "de": "Kampfanalysen auf der D-Scan-Seite",
+    "es": "Análisis de combate en la página de d-scan",
+    "fr": "Analyses de combat sur la page D-scan"
+   },
+   "text": {
+    "ko": "· 디스캔 전용 페이지(catseye-eve.github.io/d/)에서 EVE로 로그인하면 상대 분석과 로컬 전투 분석을 쓸 수 있습니다. 로그인하고 돌아와도 붙여 넣은 내용이 남아 있습니다.\n· 상대 분석을 캐릭터당 하루 2회 쓸 수 있습니다. 같은 대상을 다시 보는 것은 세지 않고, 그날 본 결과는 다운타임(EVE 11:00, 한국 시간 20시)까지 다시 열 수 있습니다.\n· 함께 다니는 알트를 못 찾았다고 나오던 문제를 고쳤습니다. zKillboard에서 기록을 다 받지 못했을 때 그대로 결과를 내던 것이 원인이었습니다. 이제 못 읽은 기록이 있으면 알려 주고, 횟수를 더 쓰지 않고 이어서 읽을 수 있습니다.\n· 저장된 상대 분석을 다시 열면 함선 이름이 숫자로 나오던 문제를 고쳤습니다.\n· 역할 표시의 ‘부스터’와 ‘지휘·부스트’를 ‘커맨드 버스트’로 바꿨습니다.\n· 퍽치기 계산기의 콩코드 유인 설명을 이브 유니버시티 위키의 수치로 고쳤습니다.",
+    "en": "· Log in with EVE on the D-scan page (catseye-eve.github.io/d/) to run the opponent analysis and the combat analysis of a local there. What you pasted is still there after the login.\n· The opponent analysis works twice a day per character. Looking at the same target again is not counted, and the day’s results can be opened again until downtime (11:00 EVE time).\n· Fixed: the report could say that no alts were found when zKillboard had not handed over all records. It now says when records are missing, and you can read the rest without using another analysis.\n· Fixed: a saved opponent analysis showed numbers instead of ship names when it was opened again.\n· The role label “Booster” now uses the in-game name, Command Burst.\n· The note on a pulled CONCORD in the gank check now gives the figures of the EVE University wiki.",
+    "ru": "· Войдите через EVE на странице д-скана (catseye-eve.github.io/d/), и там заработают анализ противника и боевой анализ локала. Вставленный текст сохраняется после входа.\n· Анализ противника доступен два раза в день на персонажа. Повторный просмотр той же цели не считается, а результаты дня можно открыть снова до даунтайма (11:00 по EVE).\n· Исправлено: отчёт мог сообщить, что альты не найдены, хотя zKillboard отдал не все записи. Теперь об этом говорится прямо, а остальное можно дочитать без нового анализа.\n· Исправлено: сохранённый анализ противника при повторном открытии показывал числа вместо названий кораблей.\n· Роль «Бустер» теперь называется как в игре: импульсные оптимизаторы.\n· Примечание об отвлечённом CONCORD в расчёте ганка теперь даёт цифры из вики EVE University.",
+    "ja": "· Dスキャン専用ページ(catseye-eve.github.io/d/)でEVE Onlineにログインすると、相手分析とローカルの戦闘分析が使えます。貼り付けた内容はログイン後も残ります。\n· 相手分析をキャラクターごとに1日2回使えます。同じ相手をもう一度見ても数えず、その日の結果はダウンタイム(EVE 11:00、日本時間20時)まで開き直せます。\n· zKillboardから記録をすべて受け取れなかったときに、サブキャラが見つからないと表示していた問題を修正しました。読めなかった記録があれば知らせ、回数を使わずに続きを読めます。\n· 保存された相手分析を開き直すと艦船名が数字で表示される問題を修正しました。\n· 役割の「ブースター」を、ゲーム内の名称「コマンドバースト」に変えました。\n· ガンク計算のCONCORD誘導の説明を、EVE Universityのwikiの数値に直しました。",
+    "de": "· Mit der EVE-Online-Anmeldung auf der D-Scan-Seite (catseye-eve.github.io/d/) laufen dort jetzt die Gegneranalyse und die Kampfanalyse eines Locals. Eingefügter Text bleibt nach der Anmeldung erhalten.\n· Die Gegneranalyse geht zweimal am Tag je Charakter. Dasselbe Ziel noch einmal zählt nicht, und die Ergebnisse des Tages lassen sich bis zur Downtime (11:00 EVE-Zeit) wieder öffnen.\n· Behoben: Der Bericht konnte melden, es gebe keine Twinks, obwohl zKillboard nicht alle Aufzeichnungen geliefert hatte. Fehlende werden jetzt genannt, und der Rest lässt sich ohne weitere Analyse nachlesen.\n· Behoben: Eine gespeicherte Gegneranalyse zeigte beim erneuten Öffnen Zahlen statt Schiffsnamen.\n· Die Rolle „Booster“ heißt jetzt wie im Spiel Kommandosalven.\n· Der Hinweis zu weggelocktem CONCORD in der Gank-Prüfung nennt jetzt die Werte aus dem Wiki der EVE University.",
+    "es": "· Inicia sesión con EVE Online en la página de d-scan (catseye-eve.github.io/d/) para usar allí el análisis del rival y el análisis de combate del local. Lo que pegaste sigue ahí después de entrar.\n· El análisis del rival se usa dos veces al día por personaje. Volver a ver el mismo objetivo no cuenta, y los resultados del día se pueden abrir de nuevo hasta el downtime (11:00 hora EVE).\n· Corregido: el informe podía decir que no había alts cuando zKillboard no había entregado todos los registros. Ahora avisa de lo que falta y se puede leer el resto sin gastar otro análisis.\n· Corregido: un análisis del rival guardado mostraba números en lugar de nombres de naves al abrirlo de nuevo.\n· El rol «Booster» lleva ahora el nombre del juego: estallido de mando.\n· La nota sobre un CONCORD alejado en el cálculo de gank da ahora las cifras de la wiki de EVE University.",
+    "fr": "· Connectez-vous avec EVE Online sur la page D-scan (catseye-eve.github.io/d/) pour y lancer l’analyse de l’adversaire et l’analyse de combat du local. Ce que vous avez collé est toujours là après la connexion.\n· L’analyse de l’adversaire s’utilise deux fois par jour et par personnage. Revoir la même cible ne compte pas, et les résultats du jour se rouvrent jusqu’au downtime (11:00, heure EVE).\n· Corrigé : le rapport pouvait annoncer qu’aucun alt n’avait été trouvé alors que zKillboard n’avait pas fourni toutes les archives. Il signale désormais ce qui manque, et le reste se lit sans utiliser d’analyse de plus.\n· Corrigé : une analyse de l’adversaire enregistrée affichait des nombres au lieu des noms de vaisseaux à la réouverture.\n· Le rôle « Booster » porte désormais le nom du jeu : salve commandante.\n· La note sur CONCORD attiré ailleurs, dans le calcul de gank, donne maintenant les chiffres du wiki d’EVE University."
+   }
+  },
+  {
    "v": "5.0.2",
    "date": "2026-12-22",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.2",

@@ -453,14 +453,13 @@ test('every analysis text is in all seven languages with the same placeholders',
   }
 });
 
-test('wired into the d-scan & local intel card of the full app only, and shipped with it', () => {
+test('wired into the d-scan & local intel card, and shipped with it', () => {
   const util = read('app/util.js'), map = read('app/map.js');
   assert.match(util, /<div class="opi" id="opi" hidden><\/div>/);
   assert.match(util, /if \(api\.opi\) api\.opi\(\$\('opi'\)\);/);
   assert.match(map, /opi: function \(el\) \{/);
   assert.match(map, /loadScript\('app\/opintel\.js'\)/);
   assert.match(map, /data-opi="' \+ g\.kind \+ ':' \+ g\.id \+ '"/, 'an Analyze button on local intel groups');
-  assert.ok(!/\bopi\b/.test(read('app/dscan-page.js')), 'the D-scan page (no zKillboard, no login) offers none');
   assert.ok(webFiles().includes('app/opintel.js'), 'on the desktop list');
   assert.match(read('.github/workflows/build.yml'), /- 'app\/opintel\.js'/);
   assert.match(read('.github/workflows/pages.yml'), /'app\/opintel\.js'[,)]/, 'lazy content tag on the web');

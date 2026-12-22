@@ -7,14 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.2 · Analyse de l’adversaire et analyse de combat du local](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.2)**
+**[5.0.3 · Analyses de combat sur la page D-scan](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.3)**
 
-- Analyse de l’adversaire : saisissez un pilote, une corporation ou une alliance pour voir le danger, les heures d’activité, les vaisseaux habituels, les fits perdus, les alts probables et ce qu’il faut attendre du prochain combat. La première page apparaît au bout d’environ cinq secondes. Elle demande la connexion EVE Online et s’utilise une fois par jour et par personnage.
-- Analyse de combat du local : collez une liste du local pour voir qui est dangereux, qui vole ensemble et quels vaisseaux chaque groupe utilise le plus. Elle demande la connexion EVE Online et s’utilise deux fois par jour et par personnage. Les deux analyses sont remises à zéro au downtime (11:00 heure EVE).
-- Copiez une page de l’analyse de l’adversaire en image ou, sur le web, enregistrez-les toutes dans un fichier HTML qui s’ouvre sans connexion.
-- Collez une liste du local puis un d-scan pour voir qui est probablement dans quel vaisseau, avec le fit probable.
-- La page D-scan vérifie désormais elle-même les listes du local.
-- Les analyses et prévisions sont des estimations d’après les killmails publics, signalées comme estimation ou modèle entraîné.
+- Connectez-vous avec EVE Online sur la page D-scan (catseye-eve.github.io/d/) pour y lancer l’analyse de l’adversaire et l’analyse de combat du local. Ce que vous avez collé est toujours là après la connexion.
+- L’analyse de l’adversaire s’utilise deux fois par jour et par personnage. Revoir la même cible ne compte pas, et les résultats du jour se rouvrent jusqu’au downtime (11:00, heure EVE).
+- Corrigé : le rapport pouvait annoncer qu’aucun alt n’avait été trouvé alors que zKillboard n’avait pas fourni toutes les archives. Il signale désormais ce qui manque, et le reste se lit sans utiliser d’analyse de plus.
+- Corrigé : une analyse de l’adversaire enregistrée affichait des nombres au lieu des noms de vaisseaux à la réouverture.
+- Le rôle « Booster » porte désormais le nom du jeu : salve commandante.
+- La note sur CONCORD attiré ailleurs, dans le calcul de gank, donne maintenant les chiffres du wiki d’EVE University.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

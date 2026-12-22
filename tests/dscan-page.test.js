@@ -55,7 +55,7 @@ test('the page gives util.js everything the d-scan card asks of it', () => {
   const api = page();
   const used = new Set([...read('app/util.js').matchAll(/\bapi\.([a-zA-Z]+)/g)].map((m) => m[1]));
   // the other utility pages and the page menu only (not built on the D-scan page), the link to the page itself,
-  // and the opponent analysis (zKillboard and login: the full app only)
+  // and the opponent analysis, which app/dscan-fight.js puts on the card itself
   ['nav', 'onPage', 'fwAvailable', 'openFwMap', 'dsPage', 'toolPage', 'trip', 'opi'].forEach((k) => used.delete(k));
   assert.deepStrictEqual([...used].filter((k) => api[k] == null), []);
   assert.strictEqual(api.cards.length, 0, 'no other cards');

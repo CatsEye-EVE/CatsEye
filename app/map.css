@@ -2475,7 +2475,10 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .opi-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .opi-h { margin: 0 6px 0 0; font-size: calc(14px * var(--fz)); color: var(--ink); font-weight: 600; }
-.opi-form input { flex: 1 1 240px; min-width: 0; max-width: 420px; }
+.opi-form input { flex: 1 1 240px; min-width: 0; max-width: 420px; min-height: 32px; padding: 0 8px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--sunk); color: var(--ink); }
+#opiGo { min-height: 32px; padding: 0 14px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--raised); color: var(--text); }
+#opiGo:hover:not(:disabled) { border-color: var(--accent); color: var(--ink); }
+#opiGo:disabled { opacity: .45; cursor: default; }
 .opi-limit { margin: 6px 0 0; }
 .opi-err { color: var(--bad-text); }
 .opi-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }

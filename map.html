@@ -6,12 +6,20 @@
 <!-- opted out of AI training; robots.txt at the host root says the same -->
 <meta name="robots" content="noai, noimageai">
 <!-- what the page may load and run; pages.yml rewrites the script hashes after adding its own inline script -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3IwNUCJWw2GCdjdRZFG891TrNOvdaQxywTKGiPJghXk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LTP6lkLyWLbPgCI2lnZtFFKl3F1KvBbDWS/ZfgY7bxs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>
 /* First bare visit on the web: the About page, before anything of the map is asked for. Deep links, a login's return,
-   the desktop app and everyone who has been here (any wcmap: entry) stay. <plaintext> makes the browser read the rest
-   of this page as hidden text, so none of its files are fetched while the other page opens. */
+   the desktop app and everyone who has been here (any wcmap: entry) stay. An EVE login that began on the D-scan page
+   goes on to /d/ (app/sso.js marks it to: 'd'). <plaintext> makes the browser read the rest of this page as hidden
+   text, so none of its files are fetched while the other page opens. */
 (function () {
+  function dscan(loc) {
+    var m = /[?&]state=([\w-]+)/.exec(loc.search || '');
+    return !!m && [sessionStorage, localStorage].some(function (s) {
+      var p = (JSON.parse(s.getItem('wcmap:ssoPending') || '{}') || {})[m[1]];
+      return !!p && p.to === 'd';
+    });
+  }
   function welcome(loc, store) {
     if (!/^https?:$/.test(loc.protocol) || !/\/(index\.html)?$/.test(loc.pathname) || loc.search || loc.hash) return false;
     for (var i = 0; i < store.length; i++) if (/^wcmap:/.test(store.key(i))) return false;
@@ -19,8 +27,10 @@
     return store.getItem('wcmap:welcome') === '1';
   }
   try {
-    if (window.wcDesktop || !welcome(location, localStorage)) return;
-    location.replace('about.html');
+    if (window.wcDesktop) return;
+    var to = dscan(location) ? '/d/' + location.search : welcome(location, localStorage) ? 'about.html' : '';
+    if (!to) return;
+    location.replace(to);
     document.write('<plaintext style="display:none">');
   } catch (e) { /* blocked storage: keep the map */ }
 })();

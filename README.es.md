@@ -7,14 +7,14 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.2 · Análisis del rival y análisis de combate del local](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.2)**
+**[5.0.3 · Análisis de combate en la página de d-scan](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.3)**
 
-- Análisis del rival: escribe un piloto, una corporación o una alianza para ver peligro, horas de actividad, naves habituales, fits perdidos, posibles alts y qué esperar en el próximo combate. La primera página aparece en unos cinco segundos. Necesita la sesión de EVE Online y se usa una vez al día por personaje.
-- Análisis de combate del local: pega una lista de local para ver quién es peligroso, quién vuela junto y qué naves usa más cada grupo. Necesita la sesión de EVE Online y se usa dos veces al día por personaje. Los dos análisis se reinician en el downtime (11:00 hora EVE).
-- Copia una página del análisis del rival como imagen o, en la web, guárdalas todas en un archivo HTML que se abre sin iniciar sesión.
-- Pega una lista de local y después un d-scan para ver quién va probablemente en qué nave, con el fit probable.
-- La página de d-scan ahora consulta las listas de local por sí misma.
-- Los análisis y pronósticos son estimaciones a partir de killmails públicos y se marcan como estimación o modelo entrenado.
+- Inicia sesión con EVE Online en la página de d-scan (catseye-eve.github.io/d/) para usar allí el análisis del rival y el análisis de combate del local. Lo que pegaste sigue ahí después de entrar.
+- El análisis del rival se usa dos veces al día por personaje. Volver a ver el mismo objetivo no cuenta, y los resultados del día se pueden abrir de nuevo hasta el downtime (11:00 hora EVE).
+- Corregido: el informe podía decir que no había alts cuando zKillboard no había entregado todos los registros. Ahora avisa de lo que falta y se puede leer el resto sin gastar otro análisis.
+- Corregido: un análisis del rival guardado mostraba números en lugar de nombres de naves al abrirlo de nuevo.
+- El rol «Booster» lleva ahora el nombre del juego: estallido de mando.
+- La nota sobre un CONCORD alejado en el cálculo de gank da ahora las cifras de la wiki de EVE University.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

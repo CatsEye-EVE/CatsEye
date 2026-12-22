@@ -369,8 +369,8 @@
     }
     function wait(ms) { var m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? t('opi.hm', h, m % 60) : t('opi.m', m); }
     function limitHtml(g) {
-      return '<div class="opi-limit"><span class="note" role="status">' + esc(g.free ? t('opi.free', g.who.name) : g.left ? t('opl.limit', g.who.name, g.left, LIMIT) : t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now())))) + '</span>' +
-        '<details class="tip" data-opl-fold="limit"' + (J.open.limit ? ' open' : '') + '><summary>' + esc(t('opi.q.limit')) + '</summary><p class="note">' + esc(t('opl.limitNote', LIMIT, resetAt())) + '</p></details></div>';
+      return '<div class="opi-limit"><span class="note" role="status">' + esc(g.free ? t('opi.free', g.who.name) : g.left ? t('opl.limit', g.who.name, g.left, LIMIT) : t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now())))) + '</span>' + (g.free ? '' :
+        '<details class="tip" data-opl-fold="limit"' + (J.open.limit ? ' open' : '') + '><summary>' + esc(t('opi.q.limit')) + '</summary><p class="note">' + esc(t('opl.limitNote', LIMIT, resetAt())) + '</p></details>') + '</div>';
     }
     function html() {
       var g = gate(c, J.k, Date.now()), R = J.res, left = J.rest.length - J.got, h = '<h3 class="opi-h">' + esc(t('opl.title')) + ' <span class="opi-tag opi-ai">' + esc(t('opi.est')) + '</span></h3>', say = function (s) { return '<p class="note" role="status">' + esc(s) + '</p>'; };

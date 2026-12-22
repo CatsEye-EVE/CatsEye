@@ -603,7 +603,7 @@
       '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
       '<div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
-      '<div class="opi" id="opi" hidden></div></div>';   // opponent analysis (app/opintel.js), in the full app only
+      '<div class="opi" id="opi" hidden></div></div>';   // opponent analysis (app/opintel.js); on the D-scan page app/dscan-fight.js puts it here
   }
   function build() {
     var el = $('util'), t = api.t;

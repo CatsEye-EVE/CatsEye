@@ -209,8 +209,11 @@
 
   function available() {
     if (!window.crypto || !crypto.subtle || !window.TextEncoder) return false;
-    return desktop || String(location.href).indexOf(CALLBACK) === 0;
+    return desktop || String(location.href).indexOf(CALLBACK) === 0 || onDscan();
   }
+  // the D-scan page, on the same host as the app (catseye-eve.github.io/d/). EVE knows one address to come back to, the
+  // app's; a login that began here is marked (to: 'd') and the script at the head of map.html hands its answer on to /d/
+  function onDscan() { return !desktop && String(location.href).split(/[?#]/)[0] === new URL('/d/', CALLBACK).href; }
   // Pending logins use the same store as their eventual tokens. Old requests expire.
   var loginEpoch = 0;
   var PEND_MS = 30 * 60 * 1000, PEND_MAX = 5, busy = null;
@@ -250,7 +253,7 @@
       if (desktop) {
         return window.wcDesktop.login(url, { fresh: fresh }).then(function (back) { return back && epoch === loginEpoch ? finish(back, state, v, pass, want) : null; });
       }
-      try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now(), pass: pass ? 1 : 0, want: want }; keepPending(all); } catch (e) { throw new Error('storage'); }
+      try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now(), pass: pass ? 1 : 0, want: want }; if (onDscan()) all[state].to = 'd'; keepPending(all); } catch (e) { throw new Error('storage'); }
       location.assign(url);
       // the page normally leaves; if the browser stays (blocked, Esc), the button works again after a while
       return new Promise(function (_, no) { setTimeout(function () { no(new Error('stay')); }, 15000); });

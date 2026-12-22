@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   var ESI = 'https://esi.evetech.net', ESI_DATE = '?compatibility_date=2026-11-19';   // as app/map.js
-  var ZK = 'https://zkillboard.com/api/', ZK_GAP = 1500, ZK_WAIT = 120000;
+  var ZK = 'https://zkillboard.com/api/', ZK_GAP = 1500, ZK_WAIT = 120000, ZK_KEEP = 15 * 60000;
   var GROUPS = 15, WHERE = 3, WHERE_N = 5, RISK_MAX = 60, RISK_KM = 5, LANCER = 4594, JUMP_FREIGHTER = 902;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -16,18 +16,24 @@
   // zKillboard, one request at a time and ZK_GAP apart; after a refusal or an outage nothing more is asked for ZK_WAIT
   function zkQueue(fetcher, gap) {
     var last = Promise.resolve(), at = 0, until = 0, kept = {};
+    // a dropped connection or a server error is asked once more before everything stops (as zkPump in app/map.js)
+    function ask(path, again) {
+      var more = function () { return later(gap).then(function () { return ask(path, true); }); };
+      at = Date.now();
+      return fetcher(ZK + path).then(function (r) { return r.status >= 500 && !again ? more() : r; }, function (e) { if (again) throw e; return more(); });
+    }
     return function (path) {
-      if (kept[path]) return kept[path];
+      if (kept[path] && Date.now() - kept[path].at < ZK_KEEP) return kept[path].p;
       var p = last.then(function () {
         if (Date.now() < until) throw new Error('zKillboard: waiting');
         return later(Math.max(0, at + gap - Date.now()));
-      }).then(function () { at = Date.now(); return fetcher(ZK + path); }).then(function (r) {
+      }).then(function () { return ask(path); }).then(function (r) {
         if (r.ok) return r.json();
         var e = new Error('HTTP ' + r.status);
         e.none = r.status !== 429 && r.status !== 403 && r.status < 500;   // nothing on record for this one, the rest go on
         throw e;
-      }).catch(function (e) { delete kept[path]; if (!e.none && !/waiting/.test(e.message)) until = Date.now() + ZK_WAIT; throw e; });
-      kept[path] = p; last = p.catch(function () {});
+      }).catch(function (e) { if (kept[path] && kept[path].p === p) delete kept[path]; if (!e.none && !/waiting/.test(e.message)) until = Date.now() + ZK_WAIT; throw e; });
+      kept[path] = { p: p, at: Date.now() }; last = p.catch(function () {});
       return p;
     };
   }
@@ -69,7 +75,8 @@
     var list = Object.keys(by).map(function (k) { var g = by[k]; g.name = nameOf[g.id] || String(g.id); return g; })
       .sort(function (p, q) { return q.chars.length - p.chars.length || p.name.localeCompare(q.name); });
     return { asked: asked, found: chars.length, groups: list, corps: Object.keys(corps).length, nameOf: nameOf,
-      allies: list.filter(function (g) { return g.kind === 'alliance'; }).length, ids: chars.map(function (c) { return c.id; }) };
+      allies: list.filter(function (g) { return g.kind === 'alliance'; }).length, ids: chars.map(function (c) { return c.id; }),
+      people: chars.map(function (c) { var a = aff[c.id] || {}; return { id: c.id, name: c.name, corp: a.corporation_id || 0, ally: a.alliance_id || 0 }; }) };
   }
   // zKillboard stats of a group -> its top systems lately: [[id, English name]]
   function whereOf(d) {
@@ -87,7 +94,7 @@
 
   // api: {t, num, lang(), nameLang(), when(ms), ago(ms), loadScript(src)}, net: app/net.js, app: the full app's address
   function view(api, net, app) {
-    var t = api.t, box = null, job = null, zk = zkQueue(net.fetch, ZK_GAP), risk = {}, names = null;
+    var t = api.t, box = null, job = null, zk = api.queue ? api.queue() : zkQueue(net.fetch, ZK_GAP), risk = {}, done = function (r) { if (api.localDone) api.localDone(r); }, names = null;
     var shipG = null;
     function ships() {   // type id -> group id, from the ship table the d-scan reader uses
       return (root.WC_SHIPS ? Promise.resolve() : api.loadScript('data/ships.js')).then(function () {
@@ -95,16 +102,16 @@
         D.t.forEach(function (r) { shipG[r[0]] = D.g[r[1]][0]; });
       }, function () { shipG = {}; });
     }
-    function clear() { job = null; if (box) box.innerHTML = ''; }
+    function clear() { job = null; if (box) box.innerHTML = ''; done(null); }
     function run(names, from) {
       if (job && job.busy && job.key === names.join('\n')) return;
       var me = job = { busy: true, key: names.join('\n'), from: from || 0, res: null, err: '', where: {}, risk: null };
-      render();
+      render(); done(null);
       lookup(net, names).then(function (r) {
         me.res = r; me.busy = false;
         if (me !== job) return;
         r.groups.filter(function (g) { return g.kind !== 'npc'; }).slice(0, WHERE).forEach(function (g) { where(me, g); });
-        render();
+        render(); done(r);
       }).catch(function (e) { me.busy = false; me.err = String((e && e.message) || e); if (me === job) render(); });
     }
     function where(me, g) {
@@ -181,7 +188,7 @@
         '<p class="intel-sum">' + esc(t('intel.sum', r.found, r.allies, r.corps)) + (r.asked > r.found ? ' · ' + esc(t('intel.miss', r.asked - r.found)) : '') + '</p>' +
         '<ul class="intel-list">' + r.groups.slice(0, GROUPS).map(function (g) {
           var logo = g.kind === 'npc' ? '<span class="intel-logo"></span>' : '<img class="intel-logo" src="https://images.evetech.net/' + g.kind + 's/' + (+g.id) + '/logo?size=32" width="20" height="20" alt="" loading="lazy">';
-          return '<li><div class="intel-row"><span></span>' + logo + '<span class="intel-name">' + (g.kind === 'npc' ? esc(t('intel.npc')) : link(g.kind, g.id, g.name)) + '</span>' +
+          return '<li><div class="intel-row"><span></span>' + logo + '<span class="intel-name">' + (g.kind === 'npc' ? esc(t('intel.npc')) : link(g.kind, g.id, g.name) + (api.analyse ? ' <button type="button" class="link opi-go" data-opi="' + esc(g.kind + ':' + g.id) + '" title="' + esc(t('opi.goTip')) + '">' + esc(t('opi.run')) + '</button>' : '')) + '</span>' +
             '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + whereHtml(job.where[g.key]) + '</li>';
         }).join('') + '</ul>' + (r.groups.length > GROUPS ? note(t('gc.more', r.groups.length - GROUPS)) : '') +
         (r.ids.length ? riskHtml(r) : '') + tip(t('intel.note') + ' ' + t('risk.note', RISK_MAX));
@@ -193,7 +200,10 @@
       [].forEach.call(box.querySelectorAll('details'), function (d, k) { d.open = !!open[k]; });   // an answer that comes in does not fold an open note
     }
     return {
-      mount: function (el) { box = el; box.addEventListener('click', function (e) { if (e.target.closest('[data-lc-risk]')) riskRun(); }); },
+      mount: function (el) { box = el; box.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-opi]'), g = b && job && job.res && job.res.groups.filter(function (x) { return x.kind + ':' + x.id === b.dataset.opi; })[0];
+        if (e.target.closest('[data-lc-risk]')) riskRun(); else if (g && api.analyse) api.analyse({ kind: g.kind, id: g.id, name: g.name });
+      }); },
       run: run, clear: clear, busy: function () { return !!(job && job.busy); }, render: render
     };
   }
