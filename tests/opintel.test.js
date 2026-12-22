@@ -65,7 +65,12 @@ test('a pilot report: kills and losses, own ships and roles, companions, fleets 
   assert.strictEqual(r.to, Date.parse('2026-12-19T21:00:00Z'));
   deq(r.months.map((m) => m[0]), ['202607', '202608', '202609', '202610', '202611', '202612'], 'the last six months');
   deq(r.allTime, [[22466, 300]]);
-  deq(r.week, { kills: 12, ships: 3, systems: 4 });
+  deq(r.week, { kills: 12, split: null, ships: 3, systems: 4 }, 'not all of the week was read: the sum only');
+  const wk = (n) => O.analyze('character', ME, Object.assign({}, STATS, { activepvp: { kills: { count: n }, ships: { count: 2 }, systems: { count: 1 } } }), KMS, NOW, ships, 540);
+  deq(wk(3).week, { kills: 3, split: [2, 1], ships: 2, systems: 1 }, 'zKillboard counts kills and losses together');
+  const cw = { t: (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : ''), num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
+  assert.ok(plain(O.render(wk(3), cw)).includes('opi.week(2,1)')); assert.ok(O.render(wk(12), cw).includes('opi.weekAll(12)'));
+  const saved = wk(3); delete saved.week.split; assert.ok(O.render(saved, cw).includes('opi.weekAll(3)'), 'a report saved before the split still shows');
   deq([r.name, r.corp, r.ally], ['Test Pilot', 10, 100]);
   // names to ask ESI for: companions, groups, corporation and alliance, ships data/ships.js lacks
   const ids = O.wanted(r, (ty) => ty in GROUP, () => true);

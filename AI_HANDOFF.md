@@ -1196,3 +1196,7 @@ Owner: Enso Mighty.
 - Fault: `roles()` in `app/opmbx.js` took any cynosural field generator on a loss mail as "fitted", also one in the cargo hold (flag 5) or fleet hangar (155), and the report labels it a fact. On four full days of public killmails (66,937) 70 of 1,140 such losses (6%) only carried it, which marked 67 of 948 pilots (7%) wrongly. Now high slots only (flags 27 to 34). Every other module counter already checked the slot.
 - `opi.fight0` no longer says tackle duty is rare: it could contradict the tackle mark. `opi.dropAt` says that its share covers older records too, since it stands under a 30-day count.
 - Tests 651/651, checked live. Not released.
+
+### 2026-12-22 — Claude — The last-7-days line tells kills and losses apart (branch claude/amazing-carson-lyuoks)
+- zKillboard's `activepvp.kills` counts kills and losses together (checked on six pilots, all equal), but the report called the sum kills. `analyze()` now adds `week.split` [kills, losses] when the killmails read add up to that sum; otherwise, and for saved reports without it, the line says it is both together (`opi.weekAll`).
+- Tests 651/651, checked live. Not released.

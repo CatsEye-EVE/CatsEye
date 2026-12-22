@@ -219,7 +219,9 @@
     var months = Object.keys(st.months || {}).sort().slice(-6).map(function (k) { var m = st.months[k]; return [k, +m.shipsDestroyed || 0, +m.shipsLost || 0]; });
     var allTime = (((st.topAllTime || []).filter(function (x) { return x.type === 'ship'; })[0] || {}).data || [])
       .slice(0, 6).map(function (v) { return [v.shipTypeID, v.kills]; });
-    var ap = st.activepvp || {};
+    // zKillboard's count for the last 7 days is kills and losses together; told apart when the killmails read add up to it
+    var ap = st.activepvp || {}, week = [kills, losses].map(function (l) { return l.filter(function (k) { return Date.parse(k.killmail_time) >= now - 7 * 864e5; }).length; });
+    if (week[0] + week[1] !== ((ap.kills && ap.kills.count) || 0)) week = null;
     var rolesTop = top(roles, ROLES.length), mineN = sum(rolesTop.map(function (x) { return x[1]; }));
     var cmd = roles.command || 0;
     return {
@@ -255,7 +257,7 @@
         return { km: k.killmail_id, t: Date.parse(k.killmail_time), loss: loss, ship: me.ship_type_id || 0, vs: loss ? 0 : k.victim.ship_type_id || 0,
           sys: k.solar_system_id, isk: val(k), n: headcount(k), k: f.kills.length, l: f.losses.length };
       }),
-      week: { kills: (ap.kills && ap.kills.count) || 0, ships: (ap.ships && ap.ships.count) || 0, systems: (ap.systems && ap.systems.count) || 0 },
+      week: { kills: (ap.kills && ap.kills.count) || 0, split: week, ships: (ap.ships && ap.ships.count) || 0, systems: (ap.systems && ap.systems.count) || 0 },
       names: {}
     };
   }
@@ -1174,7 +1176,7 @@
       var dir = tr.now >= tr.was * 1.3 + 1 ? 'up' : tr.now * 1.3 + 1 <= tr.was ? 'down' : 'flat';
       h = lead('<span>' + ink(T('opi.ld.recent', fmtN(tr.now), fmtN(tr.was), (dir === 'up' ? '▲ ' : dir === 'down' ? '▼ ' : '') + T('opi.dir.' + dir))) + '</span>');
     }
-    if (r.week.kills) h += '<p class="opi-peak">' + esc([T('opi.week', fmtN(r.week.kills))].concat(r.week.ships ? T('opi.weekShips', fmtN(r.week.ships)) : [], r.week.systems ? T('opi.weekSys', fmtN(r.week.systems)) : []).join(' · ')) + '</p>';
+    if (r.week.kills) h += '<p class="opi-peak">' + ink([r.week.split ? T('opi.week', hue('g', fmtN(r.week.split[0])), hue('r', fmtN(r.week.split[1]))) : T('opi.weekAll', fmtN(r.week.kills))].concat(r.week.ships ? T('opi.weekShips', fmtN(r.week.ships)) : [], r.week.systems ? T('opi.weekSys', fmtN(r.week.systems)) : []).join(' · ')) + '</p>';
     if (r.months.length) {
       var m = Math.max.apply(null, r.months.map(function (x) { return x[1] + x[2]; }).concat([1]));
       h += '<div class="fac-sub">' + esc(T('opi.months')) + '</div><ul class="opi-rows">' + r.months.map(function (x) {
