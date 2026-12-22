@@ -861,3 +861,17 @@ Owner: Enso Mighty.
   - Pages serves version.js 4.7.3 and patches.json starts with 4.7.3. `node tools/live-check.js`: every source ok.
   - The real updater in Node, posing as a 4.7.2 Windows portable app (shell api 1), against the live release: newer true, pack true, auto true, 7858627 bytes. 4.6.x–4.7.2 apps take it in the app.
 - Opponent analysis and the notable-pilot research stay off main (the research is in the private repository CatsEye-EVE/catseye-research).
+
+### 2026-12-22 — Claude — 4.7.4 hotfix: rigs out of the gank drop, CONCORD arrival choice (branch fix/gank-rigs-concord → main)
+- Owner, after a Reddit comment ("'expected drop' including fitted rigs", "CONCORD reaction times were too optimistic"): "리그가 떨어지면안되지", "실제로는 콩코드가 1~2초 정도 일찍 온다는 느낌", then "4.7.4 로 핫픽스 해주고, 작업이력 남겨놔 그래야 5.0.0 지금 작업중인거에서 클로드코드가 발견할 테니까". Owner exception to the weekly cadence; the notes say urgent fix.
+- Release commit c783ad6 on top of main 0df850b (fix + version + patches.json in one commit). Files: app/gank.js, app/i18n.js, tests/gank.test.js, data/patches.json, version files.
+- app/gank.js:
+  - `rigTest(I)`: a type is a rig when any ancestor of its market group in data/items.js (WC_ITEMS.g/t) is 1111 "Rigs" (ship and structure rigs). Cached on `I._rig`. data/tank.js holds only rigs with tank/damage effects, so it cannot tell rigs apart.
+  - `worth(p, price, T, I)` gains `rigs` (ISK of fitted rigs, also still inside `mods`). I defaults to `window.WC_ITEMS`.
+  - `assess(..., boost, opt)` takes `opt = {items, early}`. Loot is now `(mods - rigs + cargo) / 2`. The fit value line (hull + mods) still includes rigs, since the owner loses them. Without `opt.items` (and no window.WC_ITEMS) nothing counts as a rig, as before.
+  - `EARLY = [0, 1, 2]`, `concordSecs(t, early)` = wiki seconds minus 0/1/2 (never below 1). Each band's `t` (CONCORD column, ships needed, wrecking-shot luck, repairs) uses it. SECS keeps the EVE University wiki values.
+  - Page: a "콩코드 도착 / CONCORD arrival" select (`#gkConcord`, options 위키 기준 / 1초 일찍 / 2초 일찍) between security status and boosters. New saved key `gankConcord` ('0' | '1' | '2', default 0), next to gankFit, gankCargo, gankSec, gankBoost.
+  - Exports: rigTest, concordSecs, EARLY.
+- app/i18n.js: new gr.concordL, gr.concordO.0/1/2; gr.val says hull and rigs are left out of the drop; gr.note says rigs never drop and points to the CONCORD choice (7 languages).
+- tests/gank.test.js: three tests (rigs counted in the fit, not in the drop; band times and ships with 2 s early; the new words in 7 languages and the saved key). `node --test 'tests/*.test.js'` 570 pass; bump_version --check 4.7.4 everywhere; check-release passes; discord/version/release/pack tests 38 pass; English announcement previewed. Shell files unchanged, so 4.6.x–4.7.3 apps take the web pack. Not checked in a browser (no browser in that workspace).
+- For 5.0.0: merge or cherry-pick c783ad6 onto the 5.0.0 branch. If gank.js changed there, keep the three pieces: loot subtracts `w.rigs`, bands go through `concordSecs(b.t, opt.early)`, and draw() passes `{ items: root.WC_ITEMS, early: concordEarly() }` to assess. Keep the 4.7.4 entry in data/patches.json below the 5.0.0 entry.
