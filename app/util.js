@@ -147,7 +147,8 @@
         } else if (names.length === 1) suggest = 'lc';
       }
     }
-    return { kind: kind, suggest: suggest, names: names.slice(0, 2000) };
+    // mixed: d-scan rows and names in one paste; nothing is looked up before the user says so
+    return { kind: kind, suggest: suggest, names: names.slice(0, 2000), mixed: !!(scans && names.length && !unknown) };
   }
 
   // ---------- share links ----------
@@ -479,7 +480,40 @@
     $('dsLocal').hidden = true;
     $('dsOut').innerHTML = $('dsLinkMsg').textContent = '';
     $('dsLink').disabled = true;
+    if ($('dsPair')) $('dsPair').hidden = true;
     status('');
+  }
+  // The last local list and the last d-scan are kept side by side (owner, 2026-12-22: with one other pilot on local and
+  // a ship on the scan, that pilot is taken to be in it). Whoever is in which ship, and its fit: app/opfit.js.
+  var PAIR_MS = 20 * 60000, HINT_MAX = 40, kept = { names: null, nt: 0, rows: null, rt: 0 }, pairView = null, pairJob = 0;
+  function keep(what, v, from) { kept[what] = v && v.length && (!from || Date.now() - from < PAIR_MS) ? v : null; kept[what === 'names' ? 'nt' : 'rt'] = from || Date.now(); pairNow(); }
+  // the ships of a scan by type, without pods and shuttles: {type, n, names: [the names players gave them]}
+  function pairShips(rows, of) {
+    var by = {}, out = [];
+    rows.forEach(function (r) {
+      var s = of(r.type);
+      if (!s || s.g === 29 || s.g === 31) return;
+      var x = by[r.type]; if (!x) out.push(x = by[r.type] = { type: r.type, n: 0, names: [] });
+      x.n += r.n || 1; if (r.name && r.name !== r.typeName) x.names.push(r.name);
+    });
+    return out;
+  }
+  function pairNow() {
+    var el = $('dsPair'), now = Date.now(), job = ++pairJob, t = api.t;
+    if (!el || !api.fit || !api.canLocal()) return;
+    if (kept.names && now - kept.nt > PAIR_MS) kept.names = null;
+    if (kept.rows && now - kept.rt > PAIR_MS) kept.rows = null;
+    el.hidden = false;
+    if (!kept.names || !kept.rows) {
+      el.hidden = !(kept.rows || (kept.names && kept.names.length <= HINT_MAX));
+      if (!el.hidden) el.innerHTML = '<p class="note">' + esc(t(kept.names ? 'fit.addScan' : 'fit.addLocal')) + '</p>';
+      return;
+    }
+    loadShips().then(function () { return root.WCFit || api.loadScript('app/opfit.js'); }).then(function () {
+      if (job !== pairJob) return null;
+      if (!pairView) { pairView = root.WCFit.view(Object.assign({}, api.fit(), { hull: function (ty) { return typeName(ty); } })); pairView.mount(el); }
+      return pairView.run({ names: kept.names, ships: pairShips(kept.rows, shipOf) });
+    }).catch(function () { if (job === pairJob) el.hidden = true; });
   }
   function showLocal(names, from, manual) {
     if (!api.canLocal()) { status('intel.offline'); return; }
@@ -490,7 +524,10 @@
     $('dsLink').disabled = false;
     status('intel.detected', names.length);
     api.runLocal(names, from);
+    keep('names', names, from);
   }
+  // a scan that is on screen, for the pairing
+  function scanKept(from) { loadShips().then(function () { if (active === 'ds') keep('rows', scanNow(), from); }, function () { /* the card says so */ }); }
   function readIntel(paste, mode) {
     var text = $('dsIn').value;
     if (paste && openedLink && text.trim().endsWith(openedLink)) { $('dsIn').value = lastText; return; }
@@ -505,9 +542,10 @@
     }
     lastText = text;
     // Manual buttons are one-shot actions, never a persistent lookup mode.
-    if (mode === 'ds') { active = 'ds'; status('intel.scan'); renderScan(); return; }
+    if (mode === 'ds') { active = 'ds'; status('intel.scan'); renderScan(); scanKept(); return; }
     if (mode === 'lc') {
       var candidates = detectIntel(text, byName);
+      if (candidates.mixed) { kept.rows = parse(text, byName, true); kept.rt = Date.now(); }
       showLocal(candidates.names, 0, true);
       return;
     }
@@ -515,8 +553,12 @@
       loadShips().then(function () {
         if (job !== generation) return;
         var r = detectIntel(text, byName);
-        if (r.kind === 'ds') { active = 'ds'; status('intel.scan'); renderScan(); }
+        // a short list of plain names could be anything, unless one of them is the user's own character
+        var own = {}; if (r.suggest === 'lc' && api.fit) { var f = api.fit(); f.mine().concat(f.load('intelMe', [])).forEach(function (n) { own[String(n).toLowerCase()] = 1; }); }
+        if (r.names.length > 1 && r.names.some(function (n) { return own[n.toLowerCase()]; })) r.kind = 'lc';
+        if (r.kind === 'ds') { active = 'ds'; status('intel.scan'); renderScan(); scanKept(); }
         else if (r.kind === 'lc' && paste) showLocal(r.names, 0);
+        else if (r.mixed) status('intel.mixed', r.names.length);
         else status(r.kind === 'lc' || r.suggest === 'lc' ? 'intel.suggestLocal' : 'intel.choose', r.names.length);
       }, function () { if (job === generation) status('ds.fail'); });
     }, 120);
@@ -534,7 +576,7 @@
       readIntel(paste != null ? paste : e.inputType === 'insertFromPaste');
       paste = null;
     });
-    $('dsClear').addEventListener('click', function () { inp.value = ''; resetIntel(); inp.focus(); });
+    $('dsClear').addEventListener('click', function () { inp.value = ''; kept.names = kept.rows = null; pairJob++; if (pairView) pairView.clear(); resetIntel(); inp.focus(); });
     $('dsAsScan').addEventListener('click', function () { readIntel(false, 'ds'); });
     $('dsAsLocal').addEventListener('click', function () { readIntel(false, 'lc'); });
     $('dsLink').addEventListener('click', function () {
@@ -560,7 +602,8 @@
       '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
       '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
-      '<div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div></div>';
+      '<div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
+      '<div class="opi" id="opi" hidden></div></div>';   // opponent analysis (app/opintel.js), in the full app only
   }
   function build() {
     var el = $('util'), t = api.t;
@@ -597,6 +640,8 @@
     if (restOn || !built || solo) return;
     restOn = true;
     var el = $('util');
+    // opponent analysis (app/opintel.js and its modules): read after the start too
+    if (api.opi) api.opi($('opi'));
     // gank check (app/gank.js): its own page, mounted once
     var gk = el.querySelector('.util-page[data-page="gank"]');
     if (root.WCGank && gk) root.WCGank.mount(gk, api);
@@ -747,6 +792,7 @@
     var dp = dsPage(), dpa = $('dsPage');
     dpa.hidden = !dp;
     if (dp) { dpa.href = dp; dpa.textContent = t('dp.open') + ' ↗'; dpa.title = t('dp.openTip'); }
+    if (!$('dsPair').hidden) { if (kept.names && kept.rows && pairView) pairView.render(); else pairNow(); }
     $('dsIn').placeholder = t('intel.input');
     $('dsAsScan').textContent = t('intel.scan');
     $('dsAsLocal').textContent = t('intel.query');
@@ -764,6 +810,7 @@
     if (root.WCPI) root.WCPI.setLang();
     if (root.WCAppraisal) root.WCAppraisal.setLang();
     if (root.WCHaulReport) root.WCHaulReport.setLang();
+    if (root.WCOpIntel && api.opi) root.WCOpIntel.setLang();
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
     if (root.WCFieldRef) root.WCFieldRef.setLang();
@@ -776,7 +823,7 @@
     build();
   }
   // Only the d-scan card, for the D-scan page at catseye-eve.github.io/d/ (app/dscan-page.js). opt as for init(),
-  // with cards: []; runLocal hands a local list to the full app there.
+  // with cards: []; runLocal looks a local list up on that page too (app/localintel.js).
   var solo = false;
   function initDscan(opt, el) {
     api = opt; solo = true;
@@ -805,7 +852,7 @@
         if (!rows.length) throw new Error('empty');
         active = 'ds'; shared = { rows: rows, t: from };
         status('intel.scan');
-        renderScan();
+        renderScan(); scanKept(from);
         loadShips().then(function () { if (job === generation) nameObjects(rows, job); }, function () {});
       } else {
         if (p.k !== 'lc' || !Array.isArray(p.n) || !p.n.length || p.n.length > 2000 ||
@@ -826,7 +873,7 @@
   function pageKey() { return page; }
 
   root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
-    initDscan: initDscan, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
+    initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
 })(typeof window !== 'undefined' ? window : globalThis);

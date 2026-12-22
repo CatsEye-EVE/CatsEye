@@ -34,29 +34,32 @@ test('a link copied on the D-scan page is found in pasted text, as the full app\
   assert.strictEqual(util.findLink('https://example.com/#' + TOK), null, 'a bare #token elsewhere is not ours');
 });
 
-test('the page links d-scans to itself and local lists to the full app', () => {
+test('the page links d-scans and local lists to itself (owner, 2026-12-21: local runs there too)', () => {
   const api = page();
   assert.strictEqual(api.linkFor('ds', TOK), 'https://catseye-eve.github.io/d/#' + TOK);
-  assert.strictEqual(api.linkFor('lc', 'zAbCdEf'), 'https://catseye-eve.github.io/CatsEye/#lc=zAbCdEf');
+  assert.strictEqual(api.linkFor('lc', 'zAbCdEf'), 'https://catseye-eve.github.io/d/#lc=zAbCdEf');
+  assert.deepStrictEqual(util.findLink('https://catseye-eve.github.io/d/#lc=zAbCdEf'), { kind: 'lc', token: 'zAbCdEf' });
+  assert.ok(!/BASE \+ '#lc='|dp\.lcGo/.test(read('app/dscan-page.js')), 'no way out to the full app for a local list');
   assert.ok(('https://catseye-eve.github.io/d/#' + TOK).length < ('https://catseye-eve.github.io/CatsEye/#ds=' + TOK).length);
 });
 
-test('the full app copies d-scan links for the D-scan page only from the official site', () => {
+test('the full app copies d-scan and local links for the D-scan page only from the official site', () => {
   const src = read('app/map.js');
   assert.match(src, /OFFICIAL_SITE = 'https:\/\/catseye-eve\.github\.io\/CatsEye\/', DS_PAGE = 'https:\/\/catseye-eve\.github\.io\/d\/'/);
   assert.match(src, /function dsPage\(\) \{ return pageBase\(\)\.indexOf\(OFFICIAL_SITE\) === 0 \? DS_PAGE : ''; \}/);
-  assert.match(src, /var d = kind === 'ds' && dsPage\(\);\n\s+return d \? d \+ '#' \+ tok : pageBase\(\) \+ '#' \+ kind \+ '=' \+ tok;/);
+  assert.match(src, /var d = dsPage\(\);\n\s+return d \? d \+ '#' \+ \(kind === 'ds' \? '' : kind \+ '='\) \+ tok : pageBase\(\) \+ '#' \+ kind \+ '=' \+ tok;/);
   assert.match(src, /dsPage: dsPage,/);
 });
 
 test('the page gives util.js everything the d-scan card asks of it', () => {
   const api = page();
   const used = new Set([...read('app/util.js').matchAll(/\bapi\.([a-zA-Z]+)/g)].map((m) => m[1]));
-  // the other utility pages and the page menu only (not built on the D-scan page), and the link to the page itself
-  ['nav', 'onPage', 'fwAvailable', 'openFwMap', 'dsPage', 'toolPage', 'trip'].forEach((k) => used.delete(k));
+  // the other utility pages and the page menu only (not built on the D-scan page), the link to the page itself,
+  // and the opponent analysis (zKillboard and login: the full app only)
+  ['nav', 'onPage', 'fwAvailable', 'openFwMap', 'dsPage', 'toolPage', 'trip', 'opi'].forEach((k) => used.delete(k));
   assert.deepStrictEqual([...used].filter((k) => api[k] == null), []);
   assert.strictEqual(api.cards.length, 0, 'no other cards');
-  assert.strictEqual(api.canLocal(), true, 'a local list is offered in the full app');
+  assert.strictEqual(api.canLocal(), true, 'a local list is looked up on the page');
   assert.strictEqual(api.localBusy(), false);
 });
 
@@ -66,9 +69,8 @@ test('the page picks the language as the full app does and writes times the same
   const ms = Date.UTC(2026, 11, 20, 9, 5);
   assert.strictEqual(page('ko-KR').when(ms), '12/20 18:05', 'Korean in KST');
   assert.strictEqual(page('de-DE').when(ms), '12/20 09:05', 'others in EVE time');
-  assert.strictEqual(page('en-US').t('dp.lcGo'), 'Open this list there');
   assert.strictEqual(page('ko-KR').t('linkCopy'), '링크 복사');
-  assert.strictEqual(page('ko-KR').t('dp.name'), '디스캔', 'the page\'s own name for its tab and bookmarks');
+  assert.strictEqual(page('ko-KR').t('dp.name'), '디스캔·로컬', 'the page\'s own name for its tab and bookmarks');
 });
 
 test('ship names follow the page language unless the full app\'s name language is set (owner, after 4.7.2)', () => {
@@ -107,7 +109,7 @@ test('ship names follow the page language unless the full app\'s name language i
 
 test('the page\'s own texts are in all seven languages', () => {
   const T = require('../app/i18n.js');
-  ['dp.name', 'dp.open', 'dp.openTip', 'dp.full', 'dp.lc', 'dp.lcGo'].forEach((k) => {
+  ['dp.name', 'dp.open', 'dp.openTip', 'dp.full'].forEach((k) => {
     assert.strictEqual(T[k].length, 7, k);
     assert.ok(T[k].every((s) => typeof s === 'string' && s.trim()), k);
   });

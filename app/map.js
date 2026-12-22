@@ -864,11 +864,11 @@
   }
   // every system on the gate routes measured against the jump range from the cyno system
   // a help line folded behind a "?" until asked for
-  function tipHtml(s) { return '<details class="tip"><summary>' + esc(t('tip.how')) + '</summary><p class="note">' + esc(s) + '</p></details>'; }
+  function tipHtml(s, label) { return '<details class="tip"><summary>' + esc(label) + '</summary><p class="note">' + esc(s) + '</p></details>'; }
   function renderCyno() {
     var out = $('cynoOut'), inp = $('cynoIn'), c = state.cyno;
     if (document.activeElement !== inp) inp.value = endName('cyno');
-    if (c < 0) { out.innerHTML = tipHtml(t('cyno.note')); return; }
+    if (c < 0) { out.innerHTML = tipHtml(t('cyno.note'), t('tip.cyno')); return; }
     if (!S[c].canJump) { out.innerHTML = '<p class="note cyno-bad">' + esc(t('cyno.bad', nm(S[c]))) + '</p>'; return; }
     var r = range(), seen = {}, rows = [];
     ['short', 'safe'].forEach(function (k) {
@@ -3787,7 +3787,21 @@
     var groups = Object.keys(by).map(function (k) { var g = by[k]; g.name = nameOf[g.id] || String(g.id); return g; })
       .sort(function (p, q) { return q.chars.length - p.chars.length || p.name.localeCompare(q.name); });
     return { asked: asked, found: chars.length, groups: groups, corps: Object.keys(corps).length, nameOf: nameOf,
-      allies: groups.filter(function (g) { return g.kind === 'alliance'; }).length, ids: chars.map(function (c) { return c.id; }) };
+      allies: groups.filter(function (g) { return g.kind === 'alliance'; }).length, ids: chars.map(function (c) { return c.id; }),
+      people: chars.map(function (c) { return { id: c.id, name: c.name, corp: aff[c.id] ? aff[c.id].corporation_id : 0 }; }) };
+  }
+  // look-alike names (A, A-1, A-2) as one probable player, from app/opmbx.js when it is loaded; an estimate
+  var SAME_MAX = 12;
+  function sameHtml(r) {
+    if (!r.same && window.WCMbx && window.WCMbx.nameGroups) r.same = window.WCMbx.nameGroups(r.people || []);
+    var list = r.same || [];
+    if (!list.length) return '';
+    return '<div class="intel-same"><div class="fac-sub">' + esc(t('intel.same', list.length)) + '</div>' + list.slice(0, SAME_MAX).map(function (g) {
+      var tags = [t('intel.same.name')].concat(g.why.sameDay ? [t('intel.same.day')] : [], g.why.sameCorp ? [t('intel.same.corp')] : []);
+      return '<div>' + g.chars.map(function (id, k) { return zk('character', id, g.names[k]); }).join(' · ') +
+        ' <span class="note">(' + esc(t('intel.same.n', g.chars.length)) + ' · ' + tags.map(esc).join(', ') + ')</span></div>';
+    }).join('') + (list.length > SAME_MAX ? '<p class="note">' + esc(t('gc.more', list.length - SAME_MAX)) + '</p>' : '') +
+      tipHtml(t('intel.same.note'), t('tip.same')) + '</div>';
   }
   function intelWhere(g) {   // zKillboard stats: top systems of the group lately
     var job = intel;
@@ -3798,6 +3812,37 @@
         job.where[g.key] = { list: ((top && top.values) || []).map(function (v) { return byId[v.solarSystemID]; }).filter(function (i) { return i != null; }).slice(0, 5) };
       }, function () { job.where[g.key] = { list: [] }; })
       .then(function () { if (job === intel) renderIntel(); });
+  }
+  // opponent analysis (app/opintel.js): zKillboard through the shared queue, names from ESI, systems as map links
+  function opiCtx() {
+    return { t: t, lang: function () { return lang; }, nameLang: nl, num: num, isk: iskB, tzOff: tzOff, when: when, ago: agoText,
+      load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips, loadScript: loadScript,
+      esiGet: function (path) { return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE); },
+      // an item's name in the client's language (abyssal modules are in no table here); this ESI call has no dated route
+      typeName: function (id, l) { return window.WCNet.publicJson(ESI_INTEL + '/latest/universe/types/' + (+id) + '/?datasource=tranquility&language=' + l).then(function (x) { return x && x.name; }); },
+      // how many slots a hull has: [high, mid, low, rig] (ESI dogma attributes)
+      typeSlots: function (id) {
+        return window.WCNet.publicJson(ESI_INTEL + '/latest/universe/types/' + (+id) + '/?datasource=tranquility').then(function (x) {
+          return [14, 13, 12, 1137].map(function (a) { var v = ((x && x.dogma_attributes) || []).filter(function (y) { return y.attribute_id === a; })[0]; return v ? Math.round(v.value) : 0; });
+        });
+      },
+      sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null,
+      sysRegion: function (id) { var i = byId[id]; return i != null && regions[S[i].r] ? regions[S[i].r].id : 0; },
+      // the place of a fight: the kind of space, light years between two systems, a name typed by the user, their own system
+      sysSpace: function (id) { var i = byId[id]; return i != null ? secClass(S[i]).toLowerCase() : ''; },
+      sysLy: function (a, b) { var i = byId[a], j = byId[b]; return i != null && j != null ? ly(S[i], S[j]) : null; },
+      sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : ''; },
+      findSys: function (q) { var i = sysOf(q.trim()), l = i < 0 ? search(q) : [i]; return l.length ? S[l[0]].id : 0; },
+      hereSys: function () { return me.sid || 0; }, sizeName: sizeName,
+      regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
+      coalOf: function (id) {   // the alliance's coalition on the map (data/coalitions.json and killmails), if any
+        var a = id && alliances.filter(function (x) { return x.id === +id; })[0], c = a && a.coal;
+        return c ? { key: c.key, name: coalName(c), color: c.base || c.color } : null;
+      } };
+  }
+  function opiGo(btn) {
+    var p = String(btn.dataset.opi).split(':'), g = intel.res && intel.res.groups.filter(function (x) { return x.kind === p[0] && x.id === +p[1]; })[0];
+    if (window.WCOpIntel && g) window.WCOpIntel.open({ kind: g.kind, id: g.id, name: g.name });
   }
   function intelSeen(ids) {   // character id -> {system id: 1} on camp or gank killmails of the last hour
     var want = {}, out = {};
@@ -3861,7 +3906,7 @@
             ' <span class="risk-km note">' + esc(t('risk.km')) + ' ' + x.jfk.map(function (k, n) { return kmLink(k, String(n + 1)); }).join(' · ') + '</span>' :
             '<span class="lz-tag">' + esc(t('risk.jf', num(x.jf))) + '</span>') : '') + '</div>';
       }).join('') + (risk.err ? '<p class="note">' + esc(t('intel.err', risk.err)) + '</p>' : '');
-    return h + tipHtml(t('risk.note', RISK_MAX)) + '</div>';
+    return h + tipHtml(t('risk.note', RISK_MAX), t('tip.risk')) + '</div>';
   }
   function renderIntel() {
     var out = $('intelOut'), r = intel.res;
@@ -3881,10 +3926,12 @@
       else if (w && w.list.length) where = '<div class="intel-where"><span class="note">' + esc(t('intel.where')) + '</span> ' + w.list.map(function (i) { return link(i); }).join(' · ') + '</div>';
       var coalTip = a && a.coal && !a.coal.solo ? ' title="' + esc(coalName(a.coal)) + '"' : '';
       var logo = g.kind === 'npc' ? '<span class="intel-logo"></span>' : '<img class="intel-logo" src="https://images.evetech.net/' + (g.kind === 'alliance' ? 'alliances/' : 'corporations/') + (+g.id) + '/logo?size=32" width="20" height="20" alt="" loading="lazy">';
-      return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span>' + logo + '<span class="intel-name"' + coalTip + '>' + name + '</span>' +
+      return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span>' + logo + '<span class="intel-name"' + coalTip + '>' + name +
+        (window.WCOpIntel && g.kind !== 'npc' ? ' <button type="button" class="link opi-go" data-opi="' + g.kind + ':' + g.id + '" title="' + esc(t('opi.goTip')) + '">' + esc(t('opi.run')) + '</button>' : '') + '</span>' +
         '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + where + '</li>';
     }).join('') + '</ul>';
     if (r.groups.length > 15) h += '<p class="note">' + esc(t('gc.more', r.groups.length - 15)) + '</p>';
+    h += sameHtml(r);
     if (canRefresh()) h += riskHtml(r);
     if (window.WCFeed && (state.layers.gatecamp || alertWatch())) {
       var seen = intelSeen(r.ids), ids = Object.keys(seen);
@@ -5115,7 +5162,7 @@
       if (cp && cp.blocked) capText = esc(cp.stop != null ? t('capBlockedStop', nm(S[cp.stop])) : t('capBlocked'));
       else if (cp && cp.path) {
         var cf = capFatigue(cp);
-        if (cf) jnums += '<dt>' + esc(t('fat.row')) + '</dt><dd>' + esc(fatTotal(cf)) + tipHtml(t('fat.how')) + '</dd>';
+        if (cf) jnums += '<dt>' + esc(t('fat.row')) + '</dt><dd>' + esc(fatTotal(cf)) + tipHtml(t('fat.how'), t('tip.fat')) + '</dd>';
         if (cp.gate) hops += gateHopHtml(cp);
         for (var n = 1; n < cp.path.length; n++) {
           var p = S[cp.path[n]], q = S[cp.path[n - 1]], last = n === cp.path.length - 1, isStop = cp.pinned[n] && hasStop(p.i);
@@ -5157,7 +5204,7 @@
       (av.length || ar.length ? ' <button type="button" class="link avoid-clear" data-avoid-clear>' + esc(t(Date.now() < avoidArm ? 'avoidClearSure' : 'avoidClear')) + '</button>' : '') + '</div>' +
       (av.length ? '<div class="avoid-list">' + av.map(function (i) {
         return '<span class="avoid-chip">' + link(i) + '<button type="button" class="bm-x" data-avoid-del="' + i + '" aria-label="' + esc(t('unavoid')) + '">×</button></span>';
-      }).join('') + '</div>' : tipHtml(t('avoidNone'))) +
+      }).join('') + '</div>' : tipHtml(t('avoidNone'), t('tip.avoid'))) +
       '<div class="avoid-list avoid-areas"><span class="avoid-sub">' + esc(t('areaTitle')) + '</span>' + ['low', 'null', 'ins'].map(function (k) {
         var ins = k === 'ins';
         return '<button type="button" class="area-tog' + (ins ? ' area-ins' : '') + '" data-area="' + k + '" aria-pressed="' + (ar.indexOf(k) >= 0) + '"' +
@@ -6246,6 +6293,18 @@
         setMode('fw');
       },
       onPage: function (p) { if (p === 'pvp' && curView === 'util') kmLoad(); },
+      opi: function (el) {   // opponent analysis (app/opintel.js), loaded with the d-scan & local intel page
+        // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them
+        var skip = function () { /* optional */ };
+        var mbx = Promise.all([window.WCMbx || loadScript('app/opmbx.js').catch(skip), window.WCRisk || loadScript('app/oprisk.js').catch(skip),
+          window.WCCombat || loadScript('app/opcombat.js').catch(skip), window.WCInsight || loadScript('app/opinsight.js').catch(skip), window.WCFit || loadScript('app/opfit.js').catch(skip)]);
+        (window.WCOpIntel ? mbx : Promise.all([mbx, loadScript('app/opintel.js')])).then(function () { window.WCOpIntel.mount(el, opiCtx()); }, function () { /* the page works without it */ });
+      },
+      // the ships of a d-scan and the pilots of a local list put together (app/opfit.js)
+      fit: function () {
+        return Object.assign(opiCtx(), { mine: function () { return window.WCSSO ? window.WCSSO.chars().map(function (c) { return c.name; }) : []; },
+          analyse: function (id, name) { if (window.WCOpIntel) window.WCOpIntel.open({ kind: 'character', id: id, name: name }); } });
+      },
       typeNames: function (ids) {   // English names of type ids for short d-scan links (POST /universe/names)
         return esiPost('/universe/names', ids).then(function (r) {
           var o = {};
@@ -6253,12 +6312,12 @@
           return o;
         });
       },
-      // d-scans open on the light D-scan page of the official site (catseye-eve.github.io/d/, app/dscan-page.js);
-      // local lists, copies elsewhere (a fork, a local server) and the desktop app pointing elsewhere keep this page
+      // d-scans and local lists open on the light D-scan page of the official site (catseye-eve.github.io/d/,
+      // app/dscan-page.js); copies elsewhere (a fork, a local server) and the desktop app pointing elsewhere keep this page
       linkFor: function (kind, tok) {
         if (kind === 'ap') return toolPage('ap') + '#' + tok;   // appraisals open on their own light page
-        var d = kind === 'ds' && dsPage();
-        return d ? d + '#' + tok : pageBase() + '#' + kind + '=' + tok;
+        var d = dsPage();
+        return d ? d + '#' + (kind === 'ds' ? '' : kind + '=') + tok : pageBase() + '#' + kind + '=' + tok;
       },
       toolPage: function (p) { return soloTool ? '' : toolPage(p); },
       openItem: function (type) {   // an item's market page
@@ -8419,7 +8478,7 @@
         $('intelIn').addEventListener('input', clearIntel);
         $('intelLink').addEventListener('click', function () { intelLink(this); });
       }
-      $('intelOut').addEventListener('click', function (e) { if (e.target.closest('[data-risk-run]')) riskRun(); });
+      $('intelOut').addEventListener('click', function (e) { var o = e.target.closest('[data-opi]'); if (e.target.closest('[data-risk-run]')) riskRun(); else if (o) opiGo(o); });
       $('bmAlert').addEventListener('change', function () { setAlert(this.checked); });
       renderBm();
       if (window.WCFeed) window.WCFeed.init({ keep: function (id) { var i = byId[id]; return i != null && campable(S[i]); },

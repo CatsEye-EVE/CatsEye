@@ -1,8 +1,9 @@
-/* Cat's Eye D-scan page: catseye-eve.github.io/d/, for players who only need the d-scan reader and keep it as a
-   bookmark. The root site's d/index.html loads net.js, intelmodel.js, util.js and this file from /CatsEye/app/
+/* Cat's Eye D-scan page: catseye-eve.github.io/d/, for players who only need the d-scan and local reader and keep it
+   as a bookmark. The root site's d/index.html loads net.js, intelmodel.js, util.js and this file from /CatsEye/app/
    (d/boot.js there; it opens the full app instead when this page cannot start). The page is the d-scan card of
    the utilities page (WCUtil.initDscan) with a header and the fan notice. A copied d-scan link is
-   catseye-eve.github.io/d/#<token>; local lists open in the full app, which looks the pilots up.
+   catseye-eve.github.io/d/#<token>, a local list /d/#lc=<token>. Local lists are looked up on this page too
+   (app/localintel.js, loaded with the first list; owner, 2026-12-21: no jump to the full app for local).
    Settings live in the same localStorage (wcmap:*) as the full app: one origin, so the language, the
    auto-read box and the d-scan view are shared.
    appraisal.html, gank.html, wormholes.html and pi.html beside map.html are the same kind of page for one tool each:
@@ -19,7 +20,7 @@
   var BASE = new URL(me ? me.replace(/app\/dscan-page\.js(\?.*)?$/, '') : '/CatsEye/', location.href).href;
   var PAGE = location.origin + location.pathname;
   // the text this page adds, in English, for the minutes a cached i18n file may be older than this script
-  var OWN = { 'dp.name': 'D-scan', 'dp.full': "Open full Cat's Eye", 'dp.lc': "Local checks run in the full Cat's Eye.", 'dp.lcGo': 'Open this list there',
+  var OWN = { 'dp.name': 'D-scan & local', 'dp.full': "Open full Cat's Eye",
     'util.ap': 'Appraisal', 'util.gank': 'Gank risk calculator', 'util.whReference': 'Wormhole reference', 'util.pi': 'PI profit' };
   // what each page runs: its name, how the card is made, and the module whose texts change with the language
   var TOOLS = {
@@ -99,23 +100,47 @@
       .catch(function () { return loadScript('app/i18n.js'); });
   }
 
-  // a local list: this page has no pilot lookup, so it offers the list in the full app
-  var lcJob = 0;
+  // a local list, looked up and shown here; the module comes with the first list
+  var local = null, lcJob = 0, lcWait = false;
   function runLocal(names, from) {
-    var job = ++lcJob, box = $('dsLocal');
-    window.WCUtil.pack({ k: 'lc', v: 1, n: names, t: Math.round((from || Date.now()) / 1000) }).then(function (tok) {
-      if (job !== lcJob) return;
-      box.innerHTML = '<div class="dp-lc"><p class="note">' + esc(t('dp.lc')) + '</p><a class="mbtn" id="dpLcGo" href="' + esc(BASE + '#lc=' + tok) + '">' + esc(t('dp.lcGo')) + '</a></div>';
-    });
+    var job = ++lcJob;
+    if (local) { local.run(names, from); return; }
+    lcWait = true;
+    $('dsLocal').innerHTML = '<p class="note">' + esc(t('loadingShort')) + '</p>';
+    (window.WCLocalIntel ? Promise.resolve() : loadScript('app/localintel.js')).then(function () {
+      lcWait = false;
+      if (!local) { local = window.WCLocalIntel.view(api, window.WCNet, BASE); local.mount($('dsLocal')); }
+      if (job === lcJob) local.run(names, from);
+    }, function () { lcWait = false; if (job === lcJob) $('dsLocal').innerHTML = '<p class="note">' + esc(t('intel.err', 'localintel.js')) + '</p>'; });
   }
-  function clearLocal() { lcJob++; var box = $('dsLocal'); if (box) box.innerHTML = ''; }
+  // the logged-in characters of the full app, which keeps them in this same browser (app/sso.js): names only
+  function mine() { var v = load('sso', null); return ((v && v.chars) || []).map(function (c) { return String((c && c.name) || ''); }).filter(Boolean); }
+  // what app/opfit.js asks for: zKillboard one request at a time, public ESI
+  var zkq = null, ESI_TYPE = 'https://esi.evetech.net/latest/universe/types/';
+  function fitApi() {
+    var type = function (id, q) { return window.WCNet.publicJson(ESI_TYPE + (+id) + '/?datasource=tranquility' + q); };
+    return { t: t, lang: api.lang, nameLang: api.nameLang, load: load, save: save, loadScript: loadScript, mine: mine,
+      zk: function (url) {
+        return (window.WCLocalIntel ? Promise.resolve() : loadScript('app/localintel.js')).then(function () {
+          zkq = zkq || window.WCLocalIntel.zkQueue(window.WCNet.fetch, 1500);
+          return zkq(url.replace('https://zkillboard.com/api/', ''));
+        });
+      },
+      esiPost: function (path, body) {
+        return window.WCNet.fetch(ESI + path + ESI_DATE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); });
+      },
+      typeName: function (id, l) { return type(id, '&language=' + l).then(function (x) { return x && x.name; }); },
+      typeSlots: function (id) { return type(id, '').then(window.WCFit.slotsOf); } };
+  }
+  function clearLocal() { lcJob++; if (local) local.clear(); else if ($('dsLocal')) $('dsLocal').innerHTML = ''; }
 
   var api = {
-    t: t, lang: function () { return lang; }, nameLang: function () { return nameLang || lang; }, num: num, load: load, save: save, loadScript: loadScript,
-    typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return false; },
-    shareBase: function () { return PAGE; }, copyLink: copyLink, when: when, ago: ago, cards: [],
-    // a page's own links open here again; local lists in the full app
-    linkFor: function (kind, tok) { return TOOLS[kind] === tool ? PAGE + '#' + tok : BASE + '#' + kind + '=' + tok; }
+    t: t, lang: function () { return lang; }, nameLang: function () { return nameLang || lang; },   // as in the full app: '' follows the page's language
+    num: num, load: load, save: save, loadScript: loadScript,
+    typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return lcWait || !!(local && local.busy()); },
+    fit: fitApi, shareBase: function () { return PAGE; }, copyLink: copyLink, when: when, ago: ago, cards: [],
+    // a page's own links open here again as the bare token, a local list on the d-scan page as #lc=; the rest in the full app
+    linkFor: function (kind, tok) { return TOOLS[kind] === tool ? PAGE + '#' + tok : (kind === 'lc' && tool === TOOLS.ds ? PAGE : BASE) + '#' + kind + '=' + tok; }
   };
 
   function chrome() {
@@ -144,8 +169,7 @@
     $('dpFull').textContent = t('dp.full');
     $('dpFan').textContent = t('fan');
     $('dpAbout').textContent = t('aboutLink');
-    var go = $('dpLcGo');
-    if (go) { go.textContent = t('dp.lcGo'); go.previousSibling.textContent = t('dp.lc'); }
+    if (local) local.render();
     window[tool.mod].setLang();
   }
 

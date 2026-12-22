@@ -802,6 +802,66 @@ Owner: Enso Mighty.
   - The real updater posing as a 4.7.0 Windows portable app (shell api 1) gets newer true, pack true, auto true, 7834746 bytes.
 - Note for the next release: run `git fetch --tags` before `node tools/check-release.js`. Without the fresh v4.7.0 tag it compared against v4.6.1 and refused 4.7.1.
 
+### 2026-12-20 — Claude — Opponent analysis prototype (branch claude/amazing-carson-lyuoks only, not released)
+- Owner: "디스캔 인텔이나 로컬인텔에 서 "분석" 기능 같은걸 넣어서 누르면 / 상대 닉네임/ 콥티커 얼라이름 보고 그 상대가 보통 몇시에 누구랑 같이 다니며 어떻게 싸우는지 뭘주로타고 플릿과 인원 구성은어떻게 되는지 상세하게 분석해주는거지 최근에 어떤활동을 했고 이런걸 / 이건 일단 로그인유저가 하루 1회만 가능하게하고 추후 프로모션 프로그램으로 쓰려고하는거니 우선 만들어서 예시로 한번 내게 보여줘". Added mid-way: "얘가 바보인지 고수인지 이런것도 알면 좋을듯".
+- Owner, later: "AT경험이 있는사람의 경우 스커미쉬 고수일 가능성이 있고 고린클레이드 같은 얼라 말이지.. 이런걸 분석하기 전에 아마 빅데이터를 수집하는게 먼저일것같긴해 누가 FC고 유튜버고 스트리머고". Not built yet; see the next steps below.
+- What it is: an "상대 분석" box under the d-scan & local intel card (full app only), plus an "분석" button on each local intel group. It takes a pilot, corporation or alliance name, or a ticker. ESI /universe/ids is tried first; it also resolves corporation tickers. zKillboard /autocomplete/ (CORS *) covers the rest. When several match, the user picks one. A capitalised short word lists groups first.
+- Data, all public, no server: zKillboard /api/stats/{kind}ID/{id}/kills/ (all-time stats) and /api/{kind}ID/{id}/ (the latest 200 killmails with attackers), through map.js zkApi (same queue and cache). Names come from one ESI /universe/names call, and ship names and classes from data/ships.js.
+- The report has 8 sections:
+  - Skill estimate (0–100, tiers 초보/미숙/보통/숙련자/고수, or "판단 보류" under 20 killmails). Points: small-gang (4 or fewer attackers) K/L 35, ISK efficiency 25, solo kills weighted by solo K/L 15, record size 15, character age 10 (pilots only). Every factor is shown with its value and points, together with zKillboard's danger ratio and average gang size. The note warns that blob kills and PvE hunting inflate the numbers.
+  - Active hours: zKillboard's weekday × hour grid moved to the page's time zone (KST/JST for ko/ja, EVE time otherwise). Shows the busiest 3 hours and their share, EVE time, a 24-hour strip, a weekday heatmap, the busiest days and zKillboard's TZ split.
+  - How they fight: style tags (solo, small gang, mid or large fleets, capitals, highsec ganking, wormholes, FW, abyssal, awox), gang-size bars, space, and roles from their hulls on recent kills. "FC or booster (estimate)" appears when command/boost hulls are ≥25% of a pilot's recent kills, or with 3+ Monitor kills.
+  - Main ships: recently flown, all-time top, recently lost.
+  - Who they fly with: companions and groups on recent kills (for groups: most active members and outside groups).
+  - Fleet make-up: median and maximum attackers, hull classes, the most-seen hulls as the likely doctrine.
+  - Recent activity: last 7 days, 6 months of kills/losses, the latest 8 killmails, top systems.
+  - Known about them: an empty hook (`c.notable(kind, id)`, tags fc/streamer/youtuber/at) for a curated list later.
+- Gate: WCSSO.current() must be a character. Once per character between two downtimes (11:00 EVE time = 20:00 KST), no exceptions, admin included (owner: "응 무조건 1회로 하고 DT 기준으로"; commit "Reset the daily opponent analysis at downtime"). Kept in localStorage `wcmap:opiUsed`. A failed or no-data run does not count. Today's report is kept in `wcmap:opiLast` and shown again for free. This is a soft, client-side limit; a promotion needs a server to enforce it. The login button shows only where WCSSO.available().
+- Files:
+  - app/opintel.js (new, loaded lazily by map.js when Utilities builds).
+  - app/map.js: the opi api, opiCtx, a button per local intel group.
+  - app/util.js: the #opi box. Solo mode (/d/) has no opi; that page's CSP allows only ESI.
+  - app/map.css: .opi-*.
+  - app/i18n.js: 121 opi.* keys in 7 languages.
+  - The desktop list, build.yml paths, and pages.yml lazy content tags list app/opintel.js.
+  - tests/opintel.test.js: 10 tests. tests/dscan-page.test.js excludes api.opi.
+- Tests: full suite 559/559.
+- Demo in Chromium on the working tree, with real zKillboard/ESI and login simulated (WCSSO.current stubbed), no page errors:
+  - GORYN: the ticker matched pilot "Goryn" and corp Goryn Clade, listed corp first. Result 93 (고수): small gang 7.3 K/L, solo 3,091, peak 21:00–24:00 KST, last kill 14 days ago.
+  - Amelia Duskspace: 100.
+  - Arthur Hemanseh (FRT, large fleets): 94 in English.
+  - The second run the same day was refused, and the report was still shown after reload. iPhone 13 showed no sideways scroll.
+  - Screenshots are in the session scratchpad only.
+- Facts checked on the way: "Goryn Clade" is a corporation [GORYN] (98567606, 75 members), not an alliance. A web search found nothing on it and the Alliance Tournament. AT matches run on the tournament server, so zKillboard has no AT data.
+- Next steps (owner decisions):
+  - Wording and tiers of the grade. (Daily limit decided: no exceptions, reset at downtime.)
+  - A curated list (FC, YouTuber/streamer, AT rosters) with sources. Possibly GitHub Actions collecting zKillboard data on a schedule, within zKillboard's rate limits.
+  - A server for real limits if the promotion needs it.
+  - Release only after the owner says so: a minor step (4.8.0) with 7-language notes.
+
+### 2026-12-20 — Claude — Notable-pilot research, first pass (branch claude/amazing-carson-lyuoks only)
+- Owner: "응 무조건 1회로 하고 DT 기준으로 EVE 시간 11시인가? / 커뮤니티를 읽고 학습하고, 트위치나 유튜브 검색을통해 유저이름들 수집하고, 대충하자는게아냐 며칠에 걸쳐 아주 상세하게 수집해서 FC가 누구고 이런것까지 다 완전 빅데이터를 쌓고 분석해서 적층시키는거야 뭐 당장 배포 이런게 중요한게아냐지금". Release is not the goal now; collect carefully over several days.
+- Where: the private repository CatsEye-EVE/catseye-research, folder notable/ (README.md = sources, rules, data shapes; PLAN.md = progress and next batches), pushed to its main branch. It was first pushed here under research/notable; at the owner's request ("Move to private repo") it was moved, and this branch's commit was rewritten so the data is no longer in its history. The app does not load it; publishing a trimmed list for the app needs the owner's go-ahead.
+- Rules: public sources only; keep only what a pilot published about their EVE play (character, corp/alliance, channel handles, killmail facts); never real names, faces, ages, places or other contacts; every entry has a source; opt-outs go to data/optout.json.
+- Layers (tools/*.js, data/*.json):
+  - A monitor.js: Monitor (FC-only flag cruiser) pilots from zKillboard month pages. 12 months (2025-12 to 2026-11), 779 pilots, 193 on 10+ days.
+  - B twitch.js: Playwright samples of the live Twitch EVE category plus About pages, names checked with ESI; About text is not stored. 1 sample (14 channels) so far.
+  - C forums.js: first-person claims on forums.eveonline.com (posts are signed by the character): 175 pilots, fc 76, csm 67, streamer 27, youtuber 27. Kept clause is scrubbed of links and contact handles.
+  - D at.js: AT XVIII–XXII results typed in from the official wrap-up posts, resolved to 70 alliances. Rosters are not public, so this tags alliances only.
+  - merge.js: data/notable.json, 932 characters with tags and confidence (fc high/med/low by Monitor days), 70 alliances.
+- Next: Twitch samples at other hours over several days, YouTube channels, more forum phrases and languages, older Monitor months, small-gang strength (layer E), then hook notable.json into the analysis's "known" section. Proxy note: Node fetch needs NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt in the cloud session.
+### 2026-12-20 — Claude — Smartbomb and bubble camp warnings on routes (branch claude/amazing-carson-lyuoks only, not released)
+- Owner: "경로에 스마트밤 여러개로 죽이는거 셔틀로 가다가도 아바존같은데서 캡슐 다 갈릴수도 있거든? / 이거 맛밤게캠 이라고 부르는데 경로 딱 찍었는데 이게 있으면 버블게캠있다고 알려주는 뭔가 그런게 있으면 좋을거같은데".
+- app/killfeed.js: gate rows get flag 4 when an attacker's weapon_type_id is in the Smart Bomb group (72; 138 type ids from ESI /latest/universe/groups/72/, listed in SMARTBOMBS). Old stored rows simply lack the flag.
+- app/map.js:
+  - gateSummary counts smartbomb kills (sb, sbLast); one smartbomb gate kill makes that gate a camp (red) for 30 min.
+  - campOf adds sb (newest smartbomb gate kill this hour) and bubble (a red camp with an interdictor/HIC on its kills).
+  - routeCamps adds a "스마트밤 게캠" line (any smartbomb gate kill this hour on a route system, with its age and a note to go around) and a "버블 게캠" line (red camps with bubbles). The camp list tags each system (스마트밤/버블).
+  - The same words appear in the route squares' tooltip, copied route text, the system card's gate lines and the map tag ("게캠 · 스마트밤").
+- app/i18n.js: gc.sb, gc.sbRoute, gc.sbNote, gc.bubbleRoute, gc.bubbleNote (7 languages). app/map.css: .gc-tag, .gc-kind. Guides (7 languages): a "Smartbombs and bubbles" bullet in Gate camps and ganks.
+- Tests: tests/smartbomb-camp.test.js (flag from a fake R2Z2 file, the 30-minute rule, route texts in 7 languages); full suite 562/562. Chromium check with a fake feed on Hykkota → Shera (2 jumps through Ahbazon): both lines and tags shown in ko/en, no page errors.
+- Release: the owner chose "Ship this week"; shipped as 4.7.3 (see the 4.7.3 entries below). The branch got main back by a merge afterwards.
+
 ### 2026-12-20 — Claude — 4.7.2: sleeper sites, insurgency bubble avoidance, nine-step gank check and smaller fixes (branch claude/vibrant-clarke-r2y14p → main)
 - Owner asked for one batch shipped as 4.7.2, an owner exception to the weekly cadence like 4.5.1, 4.7.0 and 4.7.1 ("이상의 내용 전부 반영해서 4.7.2로 업데이트 배포해주고"). The requests, in the owner's numbering:
   1. Chain: right-click on empty space offers Select all.
@@ -1111,3 +1171,290 @@ Owner: Enso Mighty.
 - The owner approved merging this branch and releasing it as 5.0.1 (website and desktop apps) on December 22, ahead of the weekly date. It ships everything from b7b6d20 to 38a51f8: the loading work, My assets, the two light pages, the ship name and hauling report fixes, and the documents brought up to 5.0.0.
 - Version set with `tools/bump_version.py patch`; a seven-language first entry in data/patches.json; READMEs synced. No desktop shell file changed (shell api 3, sum matches), so apps on 5.0.0 take the web pack. A pack built locally was accepted by `parseManifest` and holds the new files.
 - Check the published tag and files for each platform, the Pages version and notice, and the single automatic announcement before closing the release.
+
+### 2026-12-21 — Claude — Plan for the analysis-boost research (private repo branch claude/analysis-boost; nothing merged, nothing released)
+- Owner: another session put analysis/ on catseye-research branch claude/analysis-boost (coalitions and relations, creator characters, multibox estimates, role estimates). Asked: read analysis/HANDOFF.md and README.md; keep the data in the private repository only (no character name or id lists in this public repository); show a plan for notable/tools/merge.js (coalition membership, creator links) and for moving the multibox and role scoring into app/opintel.js; ask before merging to main or releasing.
+- Checked: the branch's synthetic test reproduces (6-client set high, 3-client set med, friends and random pilots not grouped); its check.js reproduces the 8-case review table in the README.
+- Found before any merge:
+  - HANDOFF names `alliances[id].bloc`, but the politics file keeps `coalitions[key].alliances[]`; 19 of 34 bloc alliances and all 23 creator characters have no id yet (ESI /universe/ids needed).
+  - The app already has coalitions (app/coal.js, data/coalitions.json: 6 coalitions, others placed from killmails; the file is generated, never edited by hand). The research table has 3 blocs with other keys (winterco/winter, initiative/init).
+  - The 8 review cases are the ones the round-5 rules were tuned on, so they are not an independent test; new labelled cases are needed before showing results.
+  - A blog-quoted note on an alliance's nationality and an About quote hinting at age stay out of merged data and the app.
+- Plan (waiting for the owner): merge.js reads analysis/data in place, resolves ids, adds `coalition` per alliance (keys matched to the app's) and creator handles/tags (own forum post or About = med, handle match or 2017 lists = low; corporation/alliance channels go to the alliance, not a character). App: a new pure module for the multibox score (weights and rules only, no names), run per analysis on the target's killmails plus at most 4 co-attackers' pages within the once-a-day run; roles limited to what the target's own killmails show (cyno fitted on a loss as fact; covert/capital drop and tackle as estimates); coalition from the existing WCCoal. Tests use synthetic killmails only; the real review cases stay in the private repository.
+
+### 2026-12-21 — Claude — Multibox and role estimates in opponent analysis (branch claude/amazing-carson-lyuoks; nothing merged, nothing released)
+- Owner approved the plan above as recommended: show only high-confidence multibox groups; coalition relations and events stay in the private repository; work on this branch and on catseye-research claude/analysis-boost. Merging to main and any release still wait for the owner.
+- Private side (catseye-research claude/analysis-boost `ca37441`): ids resolved from ESI, notable/tools/merge.js adds coalition membership and creator links, two personal notes removed from the data. No names or ids from it are in this repository.
+- New `app/opmbx.js` (WCMbx): the research multibox score (weights and rules only, no names or ids), the near-complete grouping and merge of made-together sets, confidence rules and the proof killmail. Left out: support-alt satellites and the first-in / main-body / bait roles. Roles: cyno fitted on a loss (fact), normal/covert drop and tackle (estimates, with killmail links).
+- `app/opintel.js`: for a character, at most 4 extra zKillboard pages for co-attackers with 3 or more shared kills, inside the same once-a-day run; names in one ESI call. New sections "alts (estimate)" (high only; corporation and alliance reports list up to 5 high groups) and "fight roles" (character only). Older saved reports show no new section. Header shows the coalition from the app's own table (`coalOf` in map.js from WCCoal; no new data file).
+- Also: `app/map.js` loads opmbx.js with opintel.js; i18n keys in 7 languages (`opi.s.alts`, `opi.s.fight`, `opi.alts*`, `opi.why.*`, `opi.fr.*`, `opi.fight0`, `opi.fightNote`, `opi.fact`, `opi.est`, `opi.coal`); map.css; pages.yml lazy list, build.yml paths and prepare-web.js list include the new file.
+- Tests: `tests/opmbx.test.js` (synthetic killmails only) and a new opintel integration test; `node --test 'tests/*.test.js'` 582/582 pass. The app port gives the same pair scores, groups, confidence and proof as the research model on 5 synthetic seeds and a named set; roles also identical. Minified files load.
+- Live checks (in the private repository's review cases): 4 of 6 show the right group, 2 show nothing (mains that mostly fly alone need more than 1 + 4 pages); no wrong pilot shown. Chromium: Korean pilot report with a 3-client group and roles, English corporation report, phone width, alliance report with the coalition label; no page errors and no sideways scroll.
+- Owner approved the research merge: catseye-research main fast-forwarded to `ca37441`, then `06052ea` records it. Rerunning merge.js changed only the build time, so the merged file was kept. The six-hourly research batch now includes the analysis data.
+- Open: owner decision on releasing this feature. Possible next steps: more co-attacker pages for recall; new labelled cases not used for tuning.
+
+### 2026-12-21 — Claude — Loss pages for the multibox estimate; analysis release held (branch claude/amazing-carson-lyuoks only)
+- Owner: keep improving the opponent analysis on this branch and release it once, when the feature is complete; it does not go into a weekly release before then. Ask the owner before any release as usual.
+- Why: two review cases showed nothing. More pages of the pilot (up to 3) or more companions (up to 8) did not change that. One case needed the "died together" sign, which a page of mixed kills rarely shows.
+- Change:
+  - `app/opintel.js` companions() also reads the zKillboard loss pages (`/api/losses/characterID/`) of the pilot and of the first companion, and resolves to `{ all, losses }`. One analysis now makes 8 zKillboard requests instead of 6 (about 13 s in Chromium). The pilot's losses also feed the fight roles (more fitted cynos seen).
+  - `app/opmbx.js` build() takes `opts.lossOnly`: those killmails add only the victim's row, marked, for the died-together sign. They count neither as shared killmails nor in the coupling or its time span (mixed in, the main's own losses lowered the coupling and dropped members from a large set). Without the option the results are still identical to the private research model.
+  - Tried and dropped: choosing companions by same hull, weapon and damage. It ranked the known alts first but put a wrong pilot into a closed set.
+- Tests: `tests/opmbx.test.js` adds a synthetic case (two old characters linked only by dying together on 7 days; coupling and shared counts unchanged by the loss pages); `tests/opintel.test.js` checks the 2 loss pages, the `{ all, losses }` result and the loss count. `node --test 'tests/*.test.js'` 583/583 pass; minified copies load.
+- Review sets (private repository, `analysis/tools/app-check.js`, the app's own pipeline): 7 of 8 sets shown as high, no wrong pilot in a closed set. The one left is a main whose alts are rarely on its kills and share no name pattern. Chromium (Korean): the newly found pair shows "died together", 0 page errors.
+
+### 2026-12-21 — Claude — Small-fight risk estimate for the opponent analysis (branch claude/amazing-carson-lyuoks only)
+- Owner: the analyzer ships only after GPT's 5.0.0 overhaul is done. Until then the work is the model: risk from killboard data and how reliable the analysis is. Model code stays UI-free (`app/oprisk.js`, like `app/opmbx.js`) so it moves into 5.0.0 unchanged. No release, no main merge.
+- Backtest (private research repository, `analysis/risk/`): 288 pilots sampled from current killmails in every kind of space; signs taken before a cutoff 30 days back, the next 30 days as the answer, cross-validated by pilot. Target: the share of fights with 9 attackers or fewer in which the pilot is on the killing side.
+  - The existing skill score was the weakest predictor. Two signs (recent small-fight kill share, all-time kills against losses) beat it in every bootstrap resample and did as well as models with 3 to 21 signs.
+  - Levels at 50/70/85% came true as predicted on held-out pilots (37/62/78/91% predicted and happened).
+  - Reliability: high = 100+ recent killmails and active within 30 days (average error 11 points), medium = 10+ and within 30 days (18), else low (21). Pilots idle more than 30 days were off about twice as much.
+  - Report sections: peak hours read from under 10 killmails matched later activity about as often as chance.
+- Change:
+  - `app/oprisk.js` (new, `window.WCRisk`): `signs()` (the same function the research scripts call), the fitted weights, levels, reliability rule and tested error. Weights and rules only, no names or ids.
+  - `app/opintel.js`: for a character, `r.risk` from the pages the analysis already reads (no extra requests). The skill card starts with the risk level, the chance, the reliability label, what moved it and the tested error. The hours card adds a caution under 10 killmails. Without the module the analysis works as before. The old skill grade is unchanged; whether 5.0.0 replaces it with the risk level is open.
+  - `app/map.js` loads `app/oprisk.js` beside `app/opmbx.js`; added to `pages.yml` (lazy tag), `build.yml` and `prepare-web.js`. Seven-language text (`opi.risk*`, `opi.rel*`, `opi.rw.*`, `opi.hoursFew`) and styles in `map.css`.
+- Tests: `tests/oprisk.test.js` (synthetic pilots: signs, levels, reliability, small-fight counting, shipping lists) and a render test in `tests/opintel.test.js`. `node --test tests/*.test.js` 590/590 pass; minified copies load. Chromium (ko, ja, en): the risk line draws, 0 page errors.
+- Open: forward test of the fixed estimates after 2027-01-10 (research repository); owner decision on the release with 5.0.0.
+
+### 2026-12-21 — Claude — Risk wording; the analyzer is parked for 5.0.0 (branch claude/amazing-carson-lyuoks only)
+- Owner: show the risk as plain chances to win and to lose ("승리 확률 · 패배 확률"), not "being on the killing side". A small fight (9 attackers or fewer) on the killing side counts as a win, as the victim as a loss. `opi.riskP` takes both numbers, `opi.riskRec` reads "{0} won · {1} lost", the evidence reads "small-fight win rate". Seven languages; tests 590/590; Chromium ko/en checked.
+- Owner: keep this work as it is; it is attached after GPT finishes 5.0.0. Until then the analyzer stays on this branch only and is not merged or released.
+- What to attach later (every change of this branch against main at fba1c05 is the analyzer, apart from this log):
+  - New modules: `app/opintel.js` (analysis and drawing), `app/opmbx.js` (multibox and fight roles), `app/oprisk.js` (risk); tests `tests/opintel.test.js`, `tests/opmbx.test.js`, `tests/oprisk.test.js`.
+  - Hooks: `app/util.js` (the `#opi` box on the d-scan & local intel page, `api.opi`), `app/map.js` (`opiCtx`, `opiGo`, the Analyze button on local intel rows, the lazy loader of the three scripts), `opi.*` text in `app/i18n.js`, `.opi*` styles in `app/map.css`, shipping lists (`pages.yml` lazy tag, `build.yml`, `desktop-map/scripts/prepare-web.js`), `tests/dscan-page.test.js` (the D-scan page has no analysis).
+  - Rules carried with it: one analysis per logged-in user per day, reset at downtime 11:00 EVE time; multibox shown at high confidence only; every estimate labelled with its evidence; no character names or id lists in this repository.
+  - Open for that integration: whether the old skill grade gives way to the risk level.
+- A second copy (one patch against fba1c05 plus the module files and a checklist) is kept in the private research repository.
+
+### 2026-12-21 — Claude — Risk in ten levels replaces the skill grade in the analysis (branch claude/amazing-carson-lyuoks only)
+- Owner: it was unclear whose chance the line meant; the risk level should replace the old grade and be as fine as possible.
+- Wording: the subject is always the analysed pilot ("this pilot wins a fight of 9 or fewer: 81% · loses: 19%", "this pilot's recent fights: 56 won · 14 lost"), with a line saying what the level means (higher = more dangerous to engage).
+- Levels: 1-10 from the chance to win, cut at 30/40/50/60/70/80/85/90/95% (finer at the top, where most fighting pilots are; median 73%). On held-out pilots (research `analysis/risk/grain.js`) 22/36/45/56/65/75/82/87/93/96% were predicted and 22/34/49/60/59/78/81/84/94/98% happened; levels 4 and 5 could not be told apart in that sample. Five words for the ten levels (low, moderate, high, very high, extreme). The level follows the shown percent.
+- Drawing: for a pilot with an estimate the header box shows "7/10 · risk very high" instead of the old grade, and the "Skill estimate" card becomes "Risk" (ten steps, chances, record, reliability, tested error) with the all-time zKillboard record below it, without the old points. Corporations, alliances and a missing module keep the old grade.
+- Tests 590/590; Chromium ko/en: 0 page errors.
+
+### 2026-12-21 — Claude — Owner's test analysis: multibox from either side, wormhole system names (branch claude/amazing-carson-lyuoks only)
+- Owner asked for a test analysis of one pilot. Two faults showed:
+  - The pilot's known alt (a labelled pair in the private review sets) was not shown from this side, though it is shown from the alt's side. The alt was the second companion, and only the first companion's loss page was read, so their deaths together were not seen. `MBX_LOSS` 1 → 2: the loss pages of the pilot and the first two companions (9 zKillboard requests instead of 8, about 14 s). A new check in the private repository (`analysis/tools/app-sym.js`) runs every review set from up to four of its members: the change found the pair from both sides and changed no other row, no new wrong pilot.
+  - Wormhole systems showed as numbers (#3100xxxx): the map does not hold J-space. `wanted()` now also asks ESI to name systems the map does not know, and such a system links to its zKillboard page under its J-code.
+- Still open from that check (same with either setting): a few members of larger sets see nothing from their side (alt beyond the four companion pages, or little data), and one member of a closed set adds one pilot who is not in it. Not changed yet.
+- Tests 590/590; Chromium (ko): the pair shows as 2 clients from the other side, J-codes in the header and recent kills, 0 page errors.
+
+### 2026-12-21 — Claude — Owner signs for multibox, main ships from small fights, alt names, look-alike names in local (branch claude/amazing-carson-lyuoks only)
+- Owner asked (same day, one conversation): fix the remaining multibox faults; a pilot's "main ship" was a big-fleet handout hull flown for F1 kills; add portrait likeness, corporation join times and character creation times to the multibox score, and a small score for names in the same style (capitals included); list the likely alt names in the result; in local intel, group names like A, A-1, A-2 as one player.
+- `app/opmbx.js`:
+  - Wingman rule (`prune`): in a group of 3 or more, a member with no owner sign to anyone in it (loss sync, close ids, look-alike names, identical fits, one corporation, or the new signs below) is dropped. `attach`: a loose pilot joins a group only with strong links to a third of it, few weak ones, and one owner sign.
+  - New same-owner signs from ESI (`opts.owners`: birthday, corporation history, a 128 px portrait hash): created within 10 min (weight 2.0), joined the same player corporation within 10 min (1.2 per join, at most 2), portrait difference hash within 10 bits (1.5), portrait background alike (0.5), and a rare name style the same (0.3). Measured on the private review sets (705 pairs): inside a set 51% / 69% / 69% / 60%, across sets 0% / 0% / 0% / 5%. The blank portrait is ignored. Close ids count once when the birthdays already say the same.
+  - Made-together sets merge on these signs too; confidence is taken per merged part, so a merge does not lower it.
+  - `nameGroups(people)`: look-alike names in a pasted local (one stem plus a number or roman numeral in one style, at least 3 letters; or one letter apart with one player corporation or made the same day). Default citizen names and mixed numbering styles stay apart. Pure, no names or ids stored.
+- `app/opintel.js`: main ships count only fights of 9 or fewer attackers; big-fleet hulls are listed on their own line ("may be handed-out doctrine ships"). After the companions, `deepen()` reads ESI birthday, corporation history and portraits for up to 24 candidates (the pilot's group first) and runs the estimate again with them. Extra companion pages for look-alike names or ids made the same day. The header lists up to 6 likely alt names.
+- `app/map.js`: `esiGet` in the analysis context; local intel shows "names that look like one player (estimate)" with reasons (name pattern, made the same day, same corporation) and a help tip. `map.css`: `#dsLocal summary` hid every help tip inside local intel on the utility page; it now hides the card title only.
+- Seven-language text: `opi.fleetFlown*`, `opi.why.joined`, `opi.why.face`, `opi.altHead`, `opi.altMore`, `intel.same*`; changed `opi.flown*`, `opi.allTime`.
+- Checks (private repository, `analysis/tools/app-sym.js`, every review set from up to four members): no wrong pilot in any set; most sets now found from the members that saw nothing before. Still not found: three members with little data or no link to their set (left as hard cases). One analysis with owner data: about 9 zKillboard requests, about 48 ESI character requests, 24 portraits, about 16 s.
+- Tests 596/596 (synthetic data only); Chromium (ko): analysis header, fleet-hull line and the local name block render, 0 page errors.
+- Open: the owner was asked whether two labelled review sets belong to one owner (that decides whether one merge seen in the check is right). No release, no main merge.
+
+### 2026-12-21 — Claude — Name inside another name as a small multibox sign (branch claude/amazing-carson-lyuoks only)
+- Owner ran a second test analysis; a companion whose name sits inside the pilot's name was not counted as look-alike. Owner: measure it, then add it as a weak name sign.
+- Measured in the private repository (`analysis/tools/name-inside.js`, `pair-signs.js`) on 54k co-attacker pairs from the review checks: pairs only this rule finds carry an ESI owner sign (birth, corp join or portrait within 10 min / 10 bits) in 12 of 20; pairs with unlike names 0 of 40; pairs the existing stem / one-letter rule finds 36 of 40. None of 331 review-set friends matched; no review-set pair is new.
+- `app/opmbx.js`: `nameInside()` (shorter name of 6+ letters and digits is the longer with one run of 1–6 taken out, or the longer adds one or two whole words), weight 0.3 (`nameLike` is 0.4). Counts as a name sign for the coupling bypass and in `owned()`; not in `mergeMade` (merging whole groups stays on the stronger signs). `nameGroups` uses it with a corporation or same-day sign; `intel.same.note` updated in 7 languages.
+- Checks: every review set from up to four members gives the same table as before (no new wrong pilot). The test pilot's pair gets the sign but stays below the gate (few shared kills, no owner sign), so the analysis still shows no multibox. Tests 597/597 (synthetic names only).
+
+### 2026-12-21 — Claude — Group-level combat context in pilot analysis (branch claude/duet-analysis, from claude/amazing-carson-lyuoks bbb4228)
+- Owner asked that the combat research done in the private repository (doctrines and counters, hot-drop range, capital pilot profile, loss fits, wormhole residents) show up in the app's pilot analysis. This branch adds it on top of the unmerged analysis branch. No release, no main merge, no version bump.
+- `app/opcombat.js` (new, ES5, from the private repository's `analysis/combat/app-port`): `capitalProfile` (score out of 100 = 100×(1−e^(−s/3)), decay 30 days, wormhole capitals weight 10, last 180 days), `pilotFits` (most lost hulls with slots, tank and module flags; skips shuttles, capsules, rookie ships and empty fits), `matchDoctrine`, `threats`, `holeCapitalPilots`. Runs only on killmails the analysis already fetched.
+- `data/combat.js` (new, 1.4 MB, about 320 KB gzip): `window.WC_COMBAT`, made by the private repository's `analysis/combat/tools/pack.js` (pack v2). Group summaries only: doctrines, presence, hot-drop bases and range, activity, wormhole residents by group, item map, counter text in ko/en. No character names or ids (a test checks this). Relations between groups and battle history are not in it.
+- `app/opintel.js`: `deepen()` ends with `duet()`, which loads `data/combat.js` on demand and adds four sections: capital (score out of 100, fights, losses, last date, hulls), loss fits (top 2 hulls with slots and flags), the pilot's group (hot-drop base and range, 30-day drops, dread/black ops counts, top 3 doctrines with counters), and wormholes seen in the pilot's kills with their resident groups. Groups show as [TICKER] Name (pack, then ESI). Dates show the year. Facts only, estimates are labelled.
+- `app/map.js`: `loadScript` in the analysis context, `app/opcombat.js` loaded with the analysis. Workflows and `desktop-map/scripts/prepare-web.js` include the two new files.
+- Seven-language text: 54 new `opi.*` keys (`opi.s.cap/fits/group/holes`, `opi.cap*`, `opi.fit*`, `opi.slot.*`, `opi.tank.*`, `opi.fl.*`, `opi.drop*`, `opi.doc*`, `opi.hole*`, `opi.duetNote`, `opi.lastOn`). Module flag names follow the game client's names per language.
+- Tests 600/600 (`tests/opcombat.test.js` new: capital profile, fits filter, pack has no character data). No browser here: rendered with the app code in Node and WeasyPrint for before/after images (single column, no remote images).
+- Known differences from the private research: the app sees the pilot's recent kills plus the loss page, so capital losses can be higher than in the research store; the capital score can differ by a point.
+- Open (owner decision): relations between groups and battle history (kept private so far); merge and release.
+
+### 2026-12-21 — Claude — Friends, enemies and fights of the pilot's group (branch claude/duet-analysis)
+- Owner chose (same day) to show group relations and engagement history in the pilot analysis at group level. Group pairs only ([TICKER] groups), no characters.
+- `data/combat.js` regenerated with `pack.js --relations` (2.2 MB, about 530 KB gzip, loaded only when an analysis runs): `relations` (for every group its 8 strongest known friends and 8 enemies: last 4 weeks, 4 weeks before, all time, and shot-together / shot-each-other / same-side / opposite-side counts), `battles` (for every group its 8 most frequent opponents: fights, won/lost/even by share of ISK lost 60%/40%, ISK and ships each way, last date, biggest fight), `relInfo`, `battleInfo`. One row per pair; the app reads it from either side.
+- `app/opintel.js`: new section `opi-s-rel` after the group section: friendly groups, hostile groups (last 4 weeks, else all time, with a note when the 4 weeks before differed) and the 5 groups fought most, seen from the pilot's group, with the biggest fight's date, system and ISK. 16 new `opi.rel*` / `opi.bat*` keys in seven languages.
+- Tests 600/600. `tests/opintel.test.js` now fails when an analysis key is defined twice (found and fixed: a new `opi.rel` row hid the existing reliability text). `tests/opcombat.test.js` checks that relations and battles are group pairs and that the record is flipped to the pilot's side.
+- Screenshots: this session has no browser (download disabled). The owner wants pictures like the real app capture (three columns, portraits, ship icons). To take them: serve the repository, open `map.html` in Chromium (ko), run the pilot analysis for the two test pilots the owner used, and take a full-page screenshot of the analysis panel before (claude/amazing-carson-lyuoks) and after (this branch).
+- Open: owner review; merge and release need the owner's yes.
+
+### 2026-12-21 — Claude — Sorties, contribution weights and a learned next-sortie model (branch claude/duet-analysis)
+- Owner's points (same day): a tag on a big fight is not the pilot's own record; "most flown" must count trips, not kills (one trip with 100 kills is not 60 trips); zKillboard counts are records, not analysis; the analysis should be a model that learns from a large data set and beats those counts on a time-split test.
+- Data: EVE Ref daily killmail dumps (data.everef.net, public), 2025-12-01 to 2026-12-18, 384 days, 5,487,909 killmails, reduced to the fields the tools read (private research repository: `analysis/combat/tools/fetch-everef.js`, `lib.js eachDay`). Studies use a 30% sample of characters by id hash.
+- Contribution (`app/opcombat.js contrib`, research `bench-weight.js`): size decay above 9 attackers × (0.5 + 0.5 × damage share against an even split of up to 10, or the final blow). On the time split (train before 2026-11-15, test after), against 1 per kill: next-month companions 31.6% → 35.7%, small-fight hulls top 3 36.7% → 39.5%, small-fight win share rank correlation 0.535 → 0.589, capital use again AUC 0.656 → 0.700. Used for companions, groups and roles in `analyze()`; fleet size and hull mix stay plain counts.
+- Sorties (`records`, `sorties`, `sortieHulls`): one pilot in one hull, records under 3 hours apart, a loss ends it; pods, shuttles and rookie ships left out. "Main ships" now shows sorties and kills per hull ("출격 n회 · 킬 m").
+- Next sortie (`nextSortie`, research `ml-next.js`): conditional logit over the pilot's own hulls / regions (J-space by class, `data/wh.js`) / 3-hour blocks, 10 features per candidate, trained on sorties 2026-10-10..2026-11-15 (19,877 pilots), tested after 2026-11-15 (18,538 pilots, 166,777 sorties), features from the last 250 records as the app sees them. Top pick right: hull 23.0% (zKillboard-style kill count 18.2%, plain sortie count 22.7%), region 45.2% (37.7%, 44.3%), 3-hour block 34.3% (31.5%, 32.8%). The top pick's chance shown is the fit period's hit rate for that raw probability (checked on the test period). New section `opi-s-next` with the test accuracy beside it, labelled AI estimate.
+- `data/combat.js`: `next` (model, calibration, test) and `weight` (test numbers). `map.js` analysis context: `sysRegion`, `regionName`.
+- Tests 601/601 (`tests/opcombat.test.js`: contribution, sorties, next sortie). App and research scoring checked to give the same top pick on 200 pilots.
+- Not done yet: role classification, play-style clusters, owner-level (multibox) profiles, small-fight outcome on the large data set (the risk model in `app/oprisk.js` is unchanged). No release, no main merge.
+
+### 2026-12-21 — Claude — Role model from real fits; play-style groups tested and left out (branch claude/duet-analysis)
+- Owner asked for role classification and play-style groups on the same year of killmails.
+- Role (`app/opcombat.js fitRole`, `pilotRoles`; research `ml-role.js`): the truth is each lost ship's fit (cyno, 2+ remote repairers, command burst, 2+ e-war, probe launcher or cloak with at most one gun, tackle on a small hull, else damage; capitals, bombers, shuttles and industrials by hull). 5,075,648 losses with a fit; trained before 2026-11-15, tested on 397,161 losses after. Combat hulls right: fixed hull table (the app's `ROLE`) 61.5%, role shares per hull 82.0%, plus the pilot's own last fit of that hull 88.7%; macro F1 0.578 → 0.824 → 0.891. The style section now shows role shares over the pilot's sorties ("AI estimate") with that test beside it; new role `cyno`. `data/combat.js` carries `role` (357 hulls with 20+ losses, the rest by hull group).
+- Play-style groups (research `ml-style.js`, k-means, 12 groups, 23 features: space, fight size, role shares, kills per sortie, loss share, hour concentration): predicting the next period's space / fight size / role shares, the group's centre was worse than the pilot's own past (total variation 0.27 vs 0.18 for space; also for pilots with 15 or fewer sorties), and pulling toward the group did not help. Not shipped in the app; kept in the research repository.
+- Tests 602/602. No release, no main merge.
+
+### 2026-12-21 — Claude — Section kind badges and easier reading in pilot analysis (branch claude/duet-analysis)
+- Owner wanted the result easier to read and share in parts. Each section now says what kind of answer it is: AI estimate (a model trained and tested on killmails: risk, alts, next sortie), estimate (rules checked on a later period: capital, fight roles, group, relations, wormholes) or record (counted from zKillboard and the killmails). A badge in the heading and a coloured top edge (blue, amber, grey); AI sections get a faint blue ground. Sub-heads, numbers and tag shares are brighter, bars 6 px. `opi.kind.ai/est/rec` in seven languages. Tests 602/602.
+
+### 2026-12-21 — Claude — State of claude/duet-analysis and what to check before merging
+- Owner's decision (2026-12-21): keep this work on the branch claude/duet-analysis only. Do not merge it into main and do not release it yet. After the owner's Claude Code session is back (from 2026-12-24 20:00 KST), check the screen in a real browser, then merge it with a weekly release if the owner says yes.
+- What the branch adds to the pilot analysis (on top of claude/amazing-carson-lyuoks bbb4228): capital, loss fits, the pilot's group (drops, doctrines), friends/enemies/fights of the group, wormhole residents, sorties and contribution counting, next sortie (AI estimate), roles from real fits (AI estimate), kind badges on every section. Details in the entries above.
+- How to check the screen (this session had no browser):
+  1. Serve the repository root over HTTP and open `map.html` in Chromium with the language set to Korean, signed in so the pilot analysis runs.
+  2. Run the pilot analysis for the two test pilots the owner used (one United Cats pilot with capital use, one wormhole small-gang pilot) and for one pilot outside wormholes.
+  3. Look at each new section: badges (AI estimate blue, estimate amber, record grey), ship icons and portraits, system and region names (no `#3000xxxx`), J-space names, dates with the year, scores out of 100, [TICKER] before groups, the 3-column layout on desktop and one column on a phone width.
+  4. Check that `data/combat.js` (about 2.2 MB, 530 KB gzip) loads only when an analysis runs, and that `data/wh.js` loads for wormhole pilots.
+  5. Take full-page screenshots before (claude/amazing-carson-lyuoks) and after (this branch).
+- Data behind the models: EVE Ref daily killmail dumps 2025-12-01..2026-12-18 (5,487,909 killmails), kept in the private research repository's work folder; the tools are on its branch claude/combat-context. Regenerate `data/combat.js` with `analysis/combat/tools/pack.js --relations`.
+
+### 2026-12-21 — Claude — Pilot analysis counts fights, not killmails (branch claude/amazing-carson-lyuoks)
+- Owner's request: tags in big null-sec battles blur a pilot's indicators. `claude/duet-analysis` (af7fbeb) and main (0df850b) are merged into this branch, and the work goes on here. Still on hold: no main merge and no release without the owner.
+- Unit: a fight = one side's records in one system less than 30 minutes apart (`app/oprisk.js fights()`). Fight size, space, hours, style, companions, groups, fleet mix, systems and the latest list count each fight once; fleet and hull shares are the average fight. With fewer than 10 fights (20 for the hours) zKillboard's all-time counts stand in, and the section says which was used. A pilot whose newest page is mostly battles gets up to 4 pages (until 60 small-fight killmails).
+- Measured on EVE Ref dumps, 2026-06-01 to 12-20, indicators before 11-20 against fights after it. Big-fleet pilots (527): fight-size error 1.27 → 0.83, hull classes 0.65 → 0.53, space 0.28 → 0.22; companions still flying together 18% → 28%. All pilots: companions 44.4% → 50.8%.
+- Risk model refit on fights (12,343 pilots): inputs are the small-fight win rate and kills against losses of the last 6 months; log loss 0.4948 → 0.4921. Reliability now goes by the small fights read (40, 10); tested error 8, 11 and 18 points.
+- Awox tag: zKillboard's label marks anyone's stray fire on the killmail. Counted now only when the pilot shot a ship of its own corporation or alliance in a fight of 9 or fewer.
+- Groups fought beside: a group that lost ships to the pilot's side in the same fight counts against, clear enemies are left out, and one shared fight is not enough.
+- From the review of the merged work: a trained model is called that (not AI), relations only when the evidence is one-sided (with the test figures), no counter advice, a first guess under 15% (20% for the time) is not named, uses of capitals are killmails and not drops, a base is hidden when most uses are in one system, ship names are visible, empty sections come last, module names missing from the table come from ESI in the client's language.
+- `data/combat.js` 2.2 MB → 1.3 MB (`pack.js --relations --app`); `matchDoctrine`, `threats` and `whoAt` in `app/opcombat.js` need the full pack.
+- Tests 608/608. Checked in Chromium on a null-sec fleet pilot and two wormhole pilots, desktop and 390 px, Korean and English: no page errors, raw ids, broken images or sideways scroll.
+
+### 2026-12-21 — Claude — Local intel runs on the dedicated page too (branch claude/amazing-carson-lyuoks, both repositories)
+- Owner's request: a local list pasted on catseye-eve.github.io/d/ must be checked there, with no jump back to the full app.
+- New `app/localintel.js`, loaded with the first list: alliances and corporations (ESI), where the three largest groups kill most, the optional Lancer and jump freighter check (zKillboard, one request at a time). `app/map.js` keeps its own copy, which adds the camp feed and the analysis button; after the 5.0.0 rework the two can share this module.
+- Links: a local list copied on the page or in the full app is `/d/#lc=<token>`; old `/CatsEye/#lc=` links still open the full app. System names link to the map in a new tab.
+- `catseye-eve.github.io` branch: `d/index.html` allows `https://zkillboard.com` in connect-src (without it the group systems and the pilot check stay empty) and names local in the title. Release it no later than the app files.
+- Does not need the pilot analysis: this commit can go to main on its own. Not released, waiting for the owner.
+- Tests: `tests/localintel.test.js`, `tests/dscan-page.test.js`. Checked in Chromium with live data: paste, check, copy, open the copied link, phone width.
+
+### 2026-12-22 — Claude — Help tips say what they explain (branch claude/amazing-carson-lyuoks)
+- Owner's request: a "?" with only 도움말 beside it does not say what it is about. `tip.how` is gone; each tip has its own short label (`tip.cyno`, `tip.same`, `tip.risk`, `tip.avoid`, `tip.follow`, `tip.alert`, `tip.local`). `tipHtml(text, label)` in `app/map.js` needs a label now. Do not bring back a generic help label.
+- Still generic, left for the 5.0.0 rework: `qTip(text)` calls without a label show `q.how` (설명 / About this) in `app/map.js` and `app/mktview.js`.
+- `intel.where` reads 주요 활동 성계 (main systems), the owner's wording.
+- Can go to main without the pilot analysis.
+
+
+### 2026-12-22 — Claude — Pilot analysis: findings first, round fitting window, each language's own times (branch claude/amazing-carson-lyuoks)
+- Owner's requests: listing zKillboard numbers is not analysis, so show what they mean; fold notes behind a "?" and make the result readable at a glance; draw fits as the in-game round window; times and dates in the reader's language; Stealth Bomber is 바머 in Korean. Still on hold: no main merge and no release before 5.0.0 and the owner's yes.
+- New `app/opinsight.js` (`WCInsight`, no UI, loaded with the analysis): chances for the next fight (how many pilots, a small start growing past 10, capitals or black ops on their side, what they shoot), the chance of a fight within 3 and 24 hours, traits as a place among 4,938 active pilots, a 30-day trend. Constants are fitted on 203 days of public killmails; the tools and results are in the private research repository, `analysis/insight/`. To refit, run them and paste the block `app-const.js` prints.
+- Tested on fights after 2026-11-20 by 1,524 pilots not used for the settings; log loss, lower is better, everyone's average / own record alone / model: fight size 1.542 / 1.429 / 1.267; growth 0.178 / 0.225 / 0.169; capitals 0.261 / 0.235 / 0.216; black ops 0.208 / 0.192 / 0.167; targets 1.668 / 1.691 / 1.531. A fight within 24 h: AUC 0.799 (own rate alone 0.762); 3 h: 0.858 (0.768). Traits shown are only those that last: 60% or more of the top tenth stayed in the top quarter the next month (25% by chance).
+- Screen (`app/opintel.js`): the board "At a glance" comes first and takes the old next-sortie card's place. Every card opens with one finding; notes sit behind a "?" whose label says what it explains (`opi.q.*`, no generic help label). Bars of one list share one scale. A guess that is too weak is said to be unclear, with its candidates. Cards flow in columns, so short cards leave no holes.
+- Round fitting window (`ringHtml`): high slots on top, mid right, low bottom, rigs and subsystems left, empty slots faint, a dashed frame for modules on half or fewer of the losses, names on hover or tap and in a folded list. Slot counts come from ESI (`opiCtx().typeSlots`).
+- Times and dates go through `Intl` in the reader's language: Korean shows Korean time, Japanese shows Japan time, the others EVE time, always with the year.
+- Also fixed: one repeated id made ESI refuse a whole name request, which left group and wormhole names as numbers.
+- The new file is listed in `build.yml`, `pages.yml` (on-demand tags) and `prepare-web.js`. The 5.0.0 rework must keep all analyzer files in those three places.
+- Tests 620/620, new `tests/opinsight.test.js`. Checked in Chromium with live data on a null-sec fleet pilot, two wormhole pilots and one alliance, desktop and 390 px, Korean, Japanese and English: no page errors, raw ids, broken images or sideways scroll.
+
+### 2026-12-22 — Claude — A character always with a multibox group is named apart (branch claude/amazing-carson-lyuoks)
+- The step that drops a "daily wingman" from a group (`app/opmbx.js prune`) was added for one case, and the owner has confirmed that case was another character of the same player: an account holds three characters, so two sets of one player can fly together. Killmails, birth dates, corporation joins and portraits show no sign between such sets (0 of 108 pairs).
+- With the step off, all 24 labelled analyses still name no wrong pilot. The labelled sets hold no known steady friend, so that test cannot show the step is needless. It stays, and the dropped character is now kept in `near` and shown under its own heading as always with them, one player or a friend unknown. It is never called an alt.
+- Tests 620/620; checked in Chromium.
+
+### 2026-12-22 — Claude — Everything ships together later; wormhole card and two labels tidied (branch claude/amazing-carson-lyuoks)
+- Owner's decision (2026-12-22): nothing from this branch goes out in the weekly release. The local list lookup on `/d/`, the tip labels and the pilot analysis all ship together later. Keep `catseye-eve.github.io` branch `claude/amazing-carson-lyuoks` for the same release. Ask the owner again before merging or releasing.
+- `claude/duet-analysis` (af7fbeb) is fully contained in this branch.
+- Wormhole card: one line per wormhole, one line per group. The fight-role card no longer says there is no tackle at all when the share is only low. The traits heading says the figures are the last 90 days, since the chance next to it is a forecast and differs.
+- Tests 620/620, checked in Chromium.
+
+### 2026-12-22 — Claude — Alts of a pilot named one by one with reasons (branch claude/amazing-carson-lyuoks)
+- Owner's request: a well-known four-client pilot showed "no clear sign", although the same-owner conditions were all there. Cause: only the first four companions' pages were read, by kills, and the alt was not among them.
+- `app/opintel.js companions()`: companions are ordered by days together, a day counting by its smallest fight, support and tackle pilots double. The owner signs of the first 32 are read first, then the pages of 7: signed or like-named ones first, some other player's set last. The pilot's own pages go back 100 days (3 at most). About 14 zKillboard requests instead of 9, so an analysis takes about 30 s instead of 20.
+- `app/opmbx.js`: new signs `sameBio` (a bio of their own, the game's default texts left out) and `follow` (out only on days the main is out). The corporation join window is 2 minutes instead of 10: when a corporation is founded friends join within the hour. The portrait and died-together rules are stricter.
+- `altsOf()`: "likely" needs two reasons or a high group, "possible" one. The card and the header name both, with the reasons. Corporation and alliance reports still show high groups only. Reports saved before still draw.
+- Measured on labelled sets: the follow rule finds 175 of 247 known pairs and 1 of 931 pairs of different people. No stranger is named in the 22 labelled runs.
+- Tests 624/624; checked in Chromium with live data in Korean and English, desktop and 390 px. Still held for the single later release.
+
+### 2026-12-22 — Claude — Who comes along and in which ship, role marks, the place of the fight (branch claude/amazing-carson-lyuoks)
+- Owner's requests: looking up a tackle alt should predict that the main comes along and in which ship; neon role marks; exact ship names instead of classes; the wormhole effect, the size of the hole on the way, shield or armour, and in null the distance for capitals and black ops all change the ship.
+- `app/opcombat.js comesAlong()`: the chance that the main (or an alt) is in the same fight, from fights of the last 100 days that both characters' pages cover, newer ones heavier, and their ship: half what they flew then, half the next-sortie model. Tested on about 2,100 fights of six known multiboxers, each from earlier records only: said 93% was 93%, 55% was 53%; first ship right 30%, one of three 50%.
+- `app/opintel.js`: `comesHtml` (top of the board), `neon` / `marksOf` (main, FC, streamer, capital, cyno, one fight role; "Tackle alt" for an alt), `altFlies` (exact hulls). FC = the Monitor on their records, streamer = a Twitch or YouTube channel in their own in-game bio; the private creator and FC lists are not used. An alt now also finds its main (`companions`), and a character with an owner sign to somebody outside the set is no longer called this pilot's alt (`altsOf`).
+- New `app/opplace.js` (`WCPlace`, no UI) and `data/place.js` (61 KB, groups only, no characters), loaded with an analysis. The board has a system box and selects for the space, the effect and the hole; everything about the next fight follows. The user's own system is the default when it is known and not in highsec. Reports keep a compact sortie list (`r.hist`); older saved reports draw without the place row.
+  - Learned from 2.84 million public killmails (EVE Ref), 35,605 pilots; tested on 80,977 later sorties: first pick 31.6% to 32.9%, in wormholes with an effect 28.3% to 30.7%, Wolf-Rayet 21.1% to 27.5%. Wormholes have their own weights.
+  - Hulls too big for the hole are left out by the game's rule. C1 medium, C2-C4 large, C5-C6 capital, C13 frigate unless the user picks another size.
+  - Capitals and black ops of the group: its rate over 60 days times the distance from where it uses them. Within 6 ly capitals are about twice as likely, past 7 ly the usual or less, past 20 ly under half; on an untouched period AUC 0.85 against 0.78 for the rate alone.
+  - The distance works on the odds. The first version multiplied the rate and stopped at 50%, so a group with black ops in 62% of its fights showed 50% inside jump range. Capital forecasts above one half came true less often than said, so they stop at one half, or at the group's own rate when that is higher.
+  - `data/place.js` ages: rebuild it with the private research repository's `analysis/place/` before the release.
+- The new files are in `build.yml`, `pages.yml` and `prepare-web.js`; the 5.0.0 rework must keep them there.
+- New `tests/opplace.test.js`. Checked in Chromium with live data, Korean and English, desktop and 390 px, dark and light marks. Still held for the single later release.
+
+### 2026-12-22 — Claude — Lost tractor units and depots no longer count as ships (branch claude/amazing-carson-lyuoks)
+- Seen while analysing a pilot: Mobile Tractor Unit was among the ships they fly. A deployable's killmail names its owner as the victim, though the owner need not be there. 7% of all losses are deployables, and for about one pilot in seven they are 20% or more of the losses.
+- `app/opintel.js disown()`: every killmail page read for a report is checked once. When the victim has an owner, the type is not in `data/ships.js` and nothing is fitted, nobody is its victim. A ship newer than the table still counts, since it has modules fitted. Shooting somebody else's deployable still counts as a kill. Pages keep their length, so paging works as before.
+- The risk weights stay. On 12,229 pilots' small fights after 2026-11-20 the log loss goes from 0.4834 to 0.4808, and from 0.4994 to 0.4676 for the 1,103 pilots with many such losses (said 75%, happened 77%; before 69%). Refitting gave the same (0.4809). Script: private research repository, `analysis/blob/risk-ships.js`.
+- zKillboard's own all-time numbers still include them.
+- Tests 630/630, one new. Checked in Chromium with live data.
+
+### 2026-12-22 — Claude — Ratter and miner marks on a pilot (branch claude/amazing-carson-lyuoks)
+- Owner's request: call it 랫질러 (Ratter), and add a mark for mining. Both stand beside the other role marks, on the pilot and on their likely alts, from 3 such ships lost in the last 120 days.
+- `app/opcombat.js pve()`, data `r.duet.pve`. Ratting: a rat's faction on the killmail, or the pilot's own tractor unit lost there within the hour. Mining: a harvester fitted. The hull alone does not say it: 76% of the Ventures lost without a harvester carried an industrial cyno. Abyssal losses do not count.
+- Whoever hunts ratters has the rats on the killmail too, so a loss with a scrambler, disruptor or bubble fitted, or in a system where the pilot shot somebody else that hour, does not count as ratting; nor do scouting, hauling, tackle and logistics hulls.
+- "한눈에 보는 분석" gives the chance of another such loss within 60 days beside the average, from the second one on. "전투 방식" lists the ships, with the last date and system. The rule and the test are behind its "?".
+- Chances fitted on 90,666 pilots and checked on 89,136 others at a later date: with the mark 38% lost another ship ratting (average 8%) and 27% mining (average 4%). The number of such losses says it, their share of all losses hardly does. Script: private research repository, `analysis/pve/`.
+- `disown()` now keeps the owner of a lost deployable in `k.gear`.
+- Tests 631/631, one new. Checked in Chromium with live data. Not released.
+
+### 2026-12-22 — Claude — Fight sizes count pilots only, and duels are no awoxing (branch claude/amazing-carson-lyuoks)
+- Seen while analysing a pilot: a kill made alone read "2 pilots", because a rat was on the killmail, and one-on-one practice with a corporation mate in Jita read "Awoxing 9%".
+- NPC attackers (rats, gate guns, structures) sit on 29% of low-sec and 14% of null-sec killmails. `app/opintel.js headcount()` and `app/opinsight.js rowsOf()` now count characters. The size, growth and trait numbers in `app/opinsight.js` were refitted on the same killmails; the "when" model does not use sizes and stays.
+- Tested on 1,524 pilots' fights after 2026-11-20: the log loss of the size forecast goes from 1.2820 to 1.2692. For the 80 pilots with NPCs in a fifth or more of their fights it said 17.5% solo, now 36.2%, and 35.9% happened.
+- `app/oprisk.js` still draws its "9 or fewer" line on attackers, as it was fitted; NPCs move only 0.3% of killmails over that line.
+- `ownShot()`: one pilot against one in high sec is a duel unless the victim flew a hauler or a mining ship. A third of all small-fight kills of an own-group ship are such duels, and 1% of them had an unarmed victim. The same shot in low, null or wormhole space still counts.
+- Tests 631/631 (two cases added). Checked in Chromium with live data. Not released.
+
+### 2026-12-22 — Claude — Report as slides with pictures, fits of likely ships, and who is in which ship (branch claude/amazing-carson-lyuoks)
+- Owner: one long picture of the report cannot be pasted anywhere; three cards to a row, on slides. Where is the fit of the ships this pilot probably flies? And with a local list and a d-scan together, take the only other pilot to be in the ship on the scan and find that fit too. Also: which corporation and alliance a pilot is in is public, not an estimate.
+- **Slides** (`app/opintel.js navHtml, slideTo, shotNode`): the pilot stays on top; three cards to a slide, the likely fits on one of their own, cards with nothing to say together on the last. Previous/next, numbers, arrow keys, swipe. "Copy this page as an image" and "Save all" draw each slide 1,240 px wide through `app/shot.js` (`WCShot.png`): the node goes into an SVG `foreignObject` with the style sheets, the needed web fonts and the images inside. The rules are read from the CSS file again, because `cssText` loses `font: … var(--ui)` when another font property follows it.
+- **Fits of likely ships** (`app/opfit.js`, `WCFit`): a fit is public only when a ship is lost, so a hull never lost had none. `find()` takes the pilot's own last loss, else the most typical fit of the corporation, the alliance, then everybody (one loss per pilot, same kind of space first), and says whose it is and what share of the modules to expect right. Up to three likely hulls, looked up after the report is drawn and when the place changes. If zKillboard does not answer, the card says so and offers a retry; that is never saved as "none".
+- **Who is in which ship** (`WCFit.match, view`, `app/util.js pairNow`): the last local list and the last d-scan are kept side by side for 20 minutes, on both the utility card and `/d/`. One other pilot: the fit is shown at once. More: a button each, up to 15 pilots; above that only those whose name a ship carries. Below 35% no ship is named, only candidates, and any candidate can be picked. Own characters are left out (logged-in ones, or "That's me", kept in this browser as `intelMe`).
+- A paste with d-scan rows and names mixed now says so; "Check local" uses both. A short name list with one of the user's own characters in it counts as local at once.
+- `/d/` showed ship names in English under a Korean page: `nameLang` now follows the page's language, as in the full app.
+- The group card is called "Corporation and alliance" and marked as a record; only the doctrines in it are marked as an estimate. The wormhole card is a record too (its residents were already marked).
+- Tested on 1.87 million losses and 5 months of killmails: the pilot's own last fit has 74% of the next one's modules, a corporation mate's 55%, an alliance mate's 40%, anybody's 33%. One pilot and four ships: right 68% of the time (26% by chance), 92% when it says 80% or more. Scripts: private research repository, `analysis/fits/`.
+- Tests 648/648, 17 new. Checked in Chromium with live data (desktop and phone width, outage and retry, reopening a saved report). Copying a picture was not tried in Safari or Firefox. Not released.
+
+### 2026-12-22 — Claude — Ratting losses are marked an estimate; the last slide fills up (branch claude/amazing-carson-lyuoks)
+- Seen while analysing a pilot: a Tornado fitted to snipe other pilots (artillery, two sensor boosters, no tank) was listed under "Lost while ratting" as a fact, because an NPC was on the killmail.
+- Tried leaving out ships with a scan resolution script loaded and did not keep it: on 2,018 such losses the pilots lost a tractor unit of their own (30% against 20%) or another ship while ratting (51% against 43%) on another day at least as often as the rest. The rule would drop real ratters.
+- So the line in "전투 방식" now carries the estimate mark, and its "?" says such a ship can slip in.
+- `reportHtml()`: cards with nothing to say join the last slide when it has room, instead of taking one of their own.
+- Tests 648/648. Checked in Chromium with live data. Not released.
+
+### 2026-12-22 — Claude — Colours that say friend or enemy, won or lost; alts in the fleet size (branch claude/amazing-carson-lyuoks)
+- Owner: the report is not intuitive enough. Paint "enemy" red and "friend" blue, so that nobody has to read the heading first.
+- **Friends and enemies** (`app/opintel.js relHtml`): the word itself is a filled label in the heading, red for enemy and blue for friend, and its groups stand in a block of the same colour with the count on the right. Estimated residents of a wormhole get the same label (`sideTag`): enemy, friend or own group.
+- **Won, lost, killed**: green and red numbers in the header, the risk card, the monthly kills and losses, each fight and the head-to-head records ("22승 6무 7패"). The head-to-head heading names the group whose results they are. A bar under the risk text shows win against lose.
+- `hue(c, value)` marks a value inside a text and `ink(text)` escapes the text and draws the marks, so all seven languages keep their word order. `--friend` is a new colour in all three themes. Words and signs stay, so nothing depends on colour alone; the colour-blind mode still swaps green for blue.
+- **Alts in the size tile** (`crewOf`, `r.crew`): how many likely alts usually fly along, in how many of the recent fights, and how many people that leaves when alts count as one. Up to 40 fights of the last 180 days, each by its fullest killmail; shown from 3 fights with alts and 10% of all. Marked an estimate. Reports saved before this draw without it.
+- Tests 650/650, two new. Checked in Chromium with live data: three themes, colour-blind mode, seven languages, phone width. Not released.
+
+### 2026-12-22 — Claude — A sniper is no ratter; every likely alt gets a chance to come along (branch claude/amazing-carson-lyuoks)
+- Owner: a Tornado listed under "ships lost while ratting" was not ratting. Right: it was a sniping fit without tank, and a rat happened to be on the killmail.
+- The earlier check asked whether the **pilot** rats on other days. The question is whether **this loss** was at a site, so it was measured again loss by loss (own tractor unit lost in the same system within the hour). Cruisers and larger with rats on the killmail: 8.2% with a tank module, 0.5% without, 0.2% without tank and without rats. Frigates and destroyers: 1.3% and 1.1%, no difference.
+- `app/opcombat.js pve()`: a cruiser or larger without one tank module or tank rig no longer counts as ratting on the rats alone (`bare`). An own tractor unit lost there still counts, and nothing is left out when a module is unknown. The chances by count were fitted again (`PVE.rat`); the log loss falls from 0.275 to 0.241 on the test half, and marked pilots still lose another one 38% of the time.
+- **Who is likely to come along** showed four at most. Now the four likeliest keep their cards and everybody else follows in short lines with ship and chance.
+- The chance needs the alt's own killmail page, and only seven companions are read to find the alts. `altPages()` reads the likely alts still missing, six at most, after the alts are named. The estimate of who is an alt does not use them. About 1 to 1.5 seconds each.
+- Tests 651/651. Checked live in Chromium in seven languages and at phone width. Not released.
+
+### 2026-12-22 — Claude — Likely alts who mostly fly apart are named on the first slide (branch claude/amazing-carson-lyuoks)
+- Owner chose to show them. Before, a likely alt with under 10% chance to come along (`COME_MIN`) was simply missing from the first slide, which looked as if none had been found.
+- `app/opintel.js apartHtml()`: its own row below those who come along, "대체로 따로 다니는 알트", with the chance, the record and the two ships the alt flies most on its own. Only alts rated likely; the "?" note says where the line is.
+- Tests 651/651. Checked live in Chromium: seven languages, light theme, phone width. Not released.
+
+### 2026-12-22 — Claude — A cyno counts only when it was fitted (branch claude/amazing-carson-lyuoks)
+- Fault: `roles()` in `app/opmbx.js` took any cynosural field generator on a loss mail as "fitted", also one in the cargo hold (flag 5) or fleet hangar (155), and the report labels it a fact. On four full days of public killmails (66,937) 70 of 1,140 such losses (6%) only carried it, which marked 67 of 948 pilots (7%) wrongly. Now high slots only (flags 27 to 34). Every other module counter already checked the slot.
+- `opi.fight0` no longer says tackle duty is rare: it could contradict the tackle mark. `opi.dropAt` says that its share covers older records too, since it stands under a 30-day count.
+- Tests 651/651, checked live. Not released.
+
+### 2026-12-22 — Claude — The last-7-days line tells kills and losses apart (branch claude/amazing-carson-lyuoks)
+- zKillboard's `activepvp.kills` counts kills and losses together (checked on six pilots, all equal), but the report called the sum kills. `analyze()` now adds `week.split` [kills, losses] when the killmails read add up to that sum; otherwise, and for saved reports without it, the line says it is both together (`opi.weekAll`).
+- Tests 651/651, checked live. Not released.
+
+### 2026-12-22 — Claude — The pilot analysis brought onto 5.0.1 (branch claude/happy-edison-z3l7qq; not on main, not released)
+- Owner: several assistants worked on the analysis side by side; sort it out and combine it. The line to continue is `claude/amazing-carson-lyuoks`: it holds everything of `claude/duet-analysis` and 19 newer commits. **Do not show or build on `claude/duet-analysis`**: it still counts 19 days of kills together with two years of losses, so "ships flown most" were the ships lost most.
+- That line is merged here with main 5.0.1. Where both changed the same place: the light pages and their `TOOLS` list of 5.0.x stay, and the D-scan page answers a local list itself. `api.opi()` is called in the deferred `mountRest()` of `app/util.js`, so the analysis does not slow the start of the map. The word list is the union of both; `dp.lc*` is gone.
+- Faults the merge brought out: the help tip of the jump card would have said "undefined" (new `tip.fat`, seven languages); the check of ESI routes did not know `/characters/{}/corporationhistory`; `opiLast`, `opiUsed` and `intelMe` were not named in the backup test (left out of the backup on purpose).
+- The companion change of catseye-eve.github.io (`d/index.html` allows zkillboard.com, new title) is on the branch of the same name there. It must be live no later than this.
+- Tests 934: 932 passed, 2 skipped, none failed. Checked in Chromium with live data: a full pilot analysis (31 s, seven slides), `/d/` with a local list in Korean and in English at phone width, appraisal, PI, wormhole and map pages without a page error. Not checked: desktop packaging, a real sign-in, Safari, a real phone.
+- The owner's earlier word stands: ask again before merging to main or releasing. A release needs a version and a `data/patches.json` entry.
