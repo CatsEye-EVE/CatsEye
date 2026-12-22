@@ -73,15 +73,16 @@
   var GROUPS = [
     ['basics', ['start', 'modes', 'system', 'login', 'save'], ['시작하기', 'Getting started', 'Начало', 'はじめに', 'Erste Schritte', 'Primeros pasos', 'Premiers pas']],
     ['routes', ['route', 'camps', 'jump', 'agents', 'chain', 'whref'], ['길 찾기', 'Routes', 'Маршруты', 'ルート', 'Routen', 'Rutas', 'Itinéraires']],
-    ['intel', ['live', 'track', 'discord', 'intel', 'dscan', 'pvp'], ['인텔과 전투', 'Intel and fights', 'Разведка и бои', 'インテルと戦闘', 'Intel und Kämpfe', 'Intel y combates', 'Intel et combats']],
+    ['intel', ['live', 'track', 'discord', 'intel', 'opi', 'dscan', 'pvp'], ['인텔과 전투', 'Intel and fights', 'Разведка и бои', 'インテルと戦闘', 'Intel und Kämpfe', 'Intel y combates', 'Intel et combats']],
     ['market', ['market', 'ap', 'haul', 'trip', 'assets'], ['시세와 자산', 'Market and assets', 'Рынок и имущество', '相場と資産', 'Markt und Assets', 'Mercado y activos', 'Marché et biens']],
     ['more', ['draw', 'faq'], ['함께 쓰기와 도움말', 'Sharing and help', 'Совместная работа и помощь', '共有とヘルプ', 'Teilen und Hilfe', 'Compartir y ayuda', 'Partage et aide']]
   ];
   function grouped(G, lang) {
     var li = Math.max(0, LANGS.indexOf(lang)), out = GROUPS.map(function (g) { return { key: g[0], name: g[2][li], secs: [] }; });
-    var at = {};
+    var at = {}, rest = [];   // rest apart: pushed into the last group, the listed ones would take its places
     GROUPS.forEach(function (g, i) { g[1].forEach(function (id, k) { at[id] = [i, k]; }); });
-    G.sections.forEach(function (s) { var p = at[s.id]; if (p) out[p[0]].secs[p[1]] = s; else out[out.length - 1].secs.push(s); });
+    G.sections.forEach(function (s) { var p = at[s.id]; if (p) out[p[0]].secs[p[1]] = s; else rest.push(s); });
+    out[out.length - 1].secs = out[out.length - 1].secs.concat(rest);
     return out.map(function (g) { g.secs = g.secs.filter(Boolean); return g; }).filter(function (g) { return g.secs.length; });
   }
   function tocHtml(G, lang) {

@@ -19,3 +19,19 @@ test('label styles only hit the direct <b>, never bold words inside the sentence
   assert.doesNotMatch(html, /\.g-(ex|tip) b(::before)? \{/);
   assert.doesNotMatch(html, /\.g-(ex|tip) b(::before)?,/);
 });
+
+test('every guide section is on the page and in the contents, in every language, and so is every section a page links to', () => {
+  // a section missing in GROUPS used to vanish: the 5.1.0 web build stopped at a tool page's link to #opi (2026-12-23)
+  const path = require('path'), out = JSON.parse(require('child_process').execFileSync(process.execPath, [path.join(__dirname, '..', 'tools', 'guide_pages.js')], { encoding: 'utf8', maxBuffer: 1 << 26 }));
+  const guides = require('../tools/feature_pages.js').loadGuides(), topics = require('../tools/feature_pages.js').TOPICS;
+  for (const l of Object.keys(out)) {
+    const ids = guides[l].sections.map((s) => s.id);
+    for (const id of ids) {
+      assert.ok(out[l].doc.includes('id="' + id + '"'), l + ' page: ' + id);
+      assert.ok(out[l].toc.includes('href="#' + id + '"'), l + ' contents: ' + id);
+    }
+    for (const t of topics) for (const id of t[1]) assert.ok(ids.includes(id), l + ' ' + t[0] + ' links to #' + id);
+  }
+  // one that nobody listed goes to the end instead of taking the place of another
+  assert.match(js, /rest\.push\(s\)/);
+});
