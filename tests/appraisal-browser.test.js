@@ -158,7 +158,7 @@ function parentPage() {
     await until(() => q('#gkIn'), 'gank page');
     check(d.title.startsWith(T('util.gank')), 'gank page name');
     put('#gkIn', '[Badger, x]\n\nTritanium x1000');
-    await until(() => /Badger|배저|バジャー/i.test(q('#dpCard').textContent) && d.querySelectorAll('#dpCard table').length, 'gank result');
+    await until(() => /Badger|뱃져|バジャー/i.test(q('#dpCard').textContent) && d.querySelectorAll('#dpCard table').length, 'gank result');
     check(d.documentElement.scrollWidth <= innerWidthOf(), 'gank page wider than the screen');
 
     // the full app: menu order, the windows beside it, the tool inside it
@@ -207,7 +207,7 @@ test('the appraisal and the tools in their own windows in Chrome, desktop and ph
   const server = http.createServer((req, res) => {
     const file = new URL(req.url, 'http://localhost').pathname.slice(1);
     const send = (type, data) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(data); };
-    if (file === 'ko' || file === 'ru') return send('text/html', '<!doctype html><output id="result"></output><iframe ' + (file === 'ko' ? 'width="1440" height="900"' : 'width="390" height="844"') +
+    if (file === 'ko' || file === 'ru') return send('text/html; charset=utf-8', '<!doctype html><output id="result"></output><iframe ' + (file === 'ko' ? 'width="1440" height="900"' : 'width="390" height="844"') +
       ' style="border:0"></iframe><script>(' + parentPage.toString() + ')()</script>');
     if (file === 'signin.js') return send('application/javascript', 'WCSSO.available = function () { return true; };');   // a local copy has no sign-in otherwise
     if (['map.html', 'appraisal.html', 'gank.html'].includes(file)) return send('text/html; charset=utf-8', local(read(file))
