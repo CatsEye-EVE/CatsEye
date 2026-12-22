@@ -4553,37 +4553,45 @@
     if (st && st.r && st.r.kms.length) window.WCPvpReport.play(document, repApi(), st.r, repOpts(st));
   }
   // ---- 3D replay (app/pvp3d.js, loaded on the first click): wrecks at their killmail coordinates around the
-  // nearest celestial zKillboard names, the fire from the game logs on a time line. Two to three ESI calls a fight.
+  // nearest celestial zKillboard names, the fire from the game logs on a time line. Two to four static data reads a fight.
   var r3P = null, r3Where = {};
   function load3d() {
     return r3P || (r3P = (window.WCPvp3D ? Promise.resolve() : loadScript('app/pvp3d.js')).then(null, function (e) { r3P = null; throw e; }));
   }
-  function repEsi(path) {
-    return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE);
-  }
+  // {id, kind, name, pos} of the places a fight can be near. ESI's own names for them are kept ("Jita IV - Moon 4",
+  // "Stargate (Perimeter)"): the static data only has the numbers, so they are put together here.
   function repAnchors(sid, kms) {
     if (!sid || !kms.some(function (k) { return k.v && k.v.pos; })) return Promise.resolve([]);
-    var n = {}, loc = 0;
+    var n = {}, loc = 0, sde = window.WCNet.sde;
     kms.forEach(function (k) { if (k.loc) { n[k.loc] = (n[k.loc] || 0) + 1; if (!loc || n[k.loc] > n[loc]) loc = k.loc; } });
     var key = sid + ':' + loc;
     if (r3Where[key]) return r3Where[key];
-    return r3Where[key] = repEsi('/universe/systems/' + sid + '/').then(function (s) {
-      var kind = '';
-      if (loc >= 50000000 && loc < 60000000) kind = 'stargates';
-      else if (loc >= 60000000 && loc < 70000000) kind = 'stations';
-      else if (loc) (s.planets || []).forEach(function (p) {
-        if (p.planet_id === loc) kind = 'planets';
-        else if ((p.moons || []).indexOf(loc) >= 0) kind = 'moons';
-        else if ((p.asteroid_belts || []).indexOf(loc) >= 0) kind = 'asteroid_belts';
-      });
+    function en(rec) { return String(rec && rec.name && rec.name.en || ''); }
+    function sysEn(id) { return byId[id] != null ? Promise.resolve(S[byId[id]].nm[1]) : sde('mapSolarSystems', id).then(en); }
+    function place(kind, id, sysName) {
+      return sde({ stargates: 'mapStargates', stations: 'npcStations', planets: 'mapPlanets', moons: 'mapMoons', asteroid_belts: 'mapAsteroidBelts' }[kind], id).then(function (b) {
+        if (!b || !b.position) return null;
+        var own = String(b.uniqueName && b.uniqueName.en || ''), at = sysName + ' ' + roman(+b.celestialIndex || 0);
+        return (own ? Promise.resolve(own)
+          : kind === 'stargates' ? sysEn(b.destination && b.destination.solarSystemID).then(function (x) { return 'Stargate (' + x + ')'; })
+          : kind === 'stations' ? esiPost('/universe/names', [id]).then(function (r) { return r && r[0] && r[0].name || ''; })
+          : Promise.resolve(kind === 'moons' ? at + ' - Moon ' + b.orbitIndex : kind === 'asteroid_belts' ? at + ' - Asteroid Belt ' + b.orbitIndex : at))
+          .then(null, function () { return ''; }).then(function (x) {
+            return { id: id, kind: kind, name: x || sysName, pos: [b.position.x, b.position.y, b.position.z] };
+          });
+      }).then(null, function () { return null; });
+    }
+    return r3Where[key] = Promise.all([sde('mapSolarSystems', sid), loadSysInfo().then(null, function () { return null; })]).then(function (r) {
+      var s = r[0], list = [], npc = sysInfo && sysInfo.s[sid] ? sysInfo.s[sid][3] : [];
+      if (loc >= 50000000 && loc < 60000000) list = [['stargates', loc]];
+      else if (loc >= 60000000 && loc < 70000000) list = [['stations', loc]];
+      else if ((s.planetIDs || []).indexOf(loc) >= 0) list = [['planets', loc]];
+      // a moon or a belt: the id does not say which, and the other table answers "not found"
+      else if (loc >= 40000000 && loc < 50000000 && loc !== s.starID) list = [['moons', loc], ['asteroid_belts', loc]];
       // zKillboard's nearest celestial when it gave one; otherwise the gates and stations to pick from
-      var list = kind ? [[kind, loc]] : (s.stargates || []).slice(0, 10).map(function (g) { return ['stargates', g]; })
-        .concat((s.stations || []).slice(0, 8).map(function (g) { return ['stations', g]; }));
-      return Promise.all(list.map(function (x) {
-        return repEsi('/universe/' + x[0] + '/' + x[1] + '/').then(function (b) {
-          return b && b.position ? { id: x[1], kind: x[0], name: b.name, pos: [b.position.x, b.position.y, b.position.z] } : null;
-        }, function () { return null; });
-      })).then(function (a) { return a.filter(Boolean); });
+      else list = (s.stargateIDs || []).slice(0, 10).map(function (g) { return ['stargates', g]; })
+        .concat(npc.slice(0, 8).map(function (x) { return ['stations', x[0]]; }));
+      return Promise.all(list.map(function (x) { return place(x[0], x[1], en(s)); })).then(function (a) { return a.filter(Boolean); });
     }).then(function (a) { if (!a.length) delete r3Where[key]; return a; }, function () { delete r3Where[key]; return []; });
   }
   // who shot whom, when and with what, from the fights' own log lines (characters ESI named only)

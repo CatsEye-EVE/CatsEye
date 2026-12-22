@@ -116,6 +116,7 @@ Character records stay on your device. By default the online counter sends a tem
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave · online pilots’ names, IDs, locations and ships | Only while Share in room is on in a shared room |
 | CCP image server (images.evetech.net) | Requests for ship pictures and alliance and corporation logos | When D-scan intel or Local intel shows results |
+| CCP static data (sde.evetech.net) | ID of a ship type, a system or a celestial | When the chain counts the mass of a ship that jumped, My assets lists something in a wormhole, or a 3D replay opens |
 | GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
 | This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |
 | This site (GitHub Pages) | A request for the market heatmap file | When the Market tab opens |

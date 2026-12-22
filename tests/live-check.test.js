@@ -14,11 +14,34 @@ test('the check covers every source and warns only for the one a runner may be r
   const { checks } = require('../tools/live-check.js');
   const names = checks.map((c) => c.name);
   assert.equal(new Set(names).size, names.length);
-  for (const want of [/ESI status/, /market prices/, /market history/, /market orders/, /Fuzzwork/, /R2Z2/, /zKillboard API/, /EVE-Scout/]) {
+  for (const want of [/ESI status/, /market prices/, /market history/, /market orders/, /Fuzzwork/, /R2Z2/, /zKillboard API/, /EVE-Scout/,
+    /ESI routes/, /kills in the last hour/, /jumps in the last hour/, /ESI sovereignty$/, /campaigns/, /warfare systems/, /warfare totals/, /incursions/, /static data/, /Coalition/, /insurgencies/]) {
     assert.ok(names.some((n) => want.test(n)), String(want));
   }
-  assert.deepEqual(checks.filter((c) => c.soft).map((c) => c.name), ['zKillboard API (system stats)']);
+  assert.deepEqual(checks.filter((c) => c.soft).map((c) => c.name), ['Pirate insurgencies (eveonline.com)', 'zKillboard API (system stats)']);
   checks.forEach((c) => assert.equal(typeof c.run, 'function'));
+});
+
+// CCP removes routes by compatibility date, so every route the app calls has to be in the list the check compares
+// with ESI's specification of that date
+test('every ESI route in app/*.js is on the list the daily check compares with the specification', () => {
+  const { ROUTES } = require('../tools/live-check.js');
+  assert.equal(new Set(ROUTES).size, ROUTES.length);
+  const known = ROUTES.map((r) => new RegExp('^' + r.replace(/\{\}/g, '[^/]+') + '$'));
+  const roots = Array.from(new Set(ROUTES.map((r) => r.split('/')[1]))).concat('contracts', 'dogma', 'fleets', 'industry', 'loyalty', 'route', 'wars').join('|');
+  // a path literal and what is added to it: '/markets/' + rid + '/orders/?' -> /markets/X/orders
+  const call = new RegExp("'(/(?:" + roots + ")(?:/[a-z_]+)*/?)(\\?[^']*)?'((?:\\s*\\+\\s*(?:\\([^()]*(?:\\([^()]*\\))?[^()]*\\)|[\\w.\\[\\]]+|'[^']*'))*)", 'g');
+  const dir = path.join(root, 'app'), seen = new Set();
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js') && !/^(guide|i18n|fieldref)/.test(x))) {
+    for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(call)) {
+      const tail = m[2] ? '' : (m[3] || '').replace(/\s*\+\s*('([^']*)'|\([^()]*(?:\([^()]*\))?[^()]*\)|[\w.[\]]+)/g, (a, b, lit) => (lit !== undefined ? lit : 'X'));
+      const p = (m[1] + tail).split('?')[0].replace(/\/$/, '').replace(/([a-z])X$/, '$1').replace(/\/X+$/, '/X');
+      if (known.some((r) => r.test(p.replace(/\/X$/, '')))) { seen.add(p.replace(/\/X$/, '')); continue; }   // '/status/' + ESI_DATE
+      seen.add(p);
+      assert.ok(known.some((r) => r.test(p)), f + ': ' + p);
+    }
+  }
+  assert.ok(seen.size >= 20, 'found only ' + Array.from(seen).join(' '));
 });
 
 test('ESI is asked with the date the app uses, and only GET requests are sent', () => {

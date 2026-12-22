@@ -115,6 +115,7 @@ Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig 
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
 | Öffentliches MQTT-Relay | Die eigene Kette, verschlüsselt: Systeme, Verbindungen, Signaturen und vergebene Namen · Namen, IDs, Standorte und Schiffe aktiver Piloten | Nur wenn in einem geteilten Raum „Im Raum teilen“ an ist |
 | Bildserver von CCP (images.evetech.net) | Abruf von Schiffsbildern und Logos von Allianzen und Corporations | Wenn D-Scan-Intel oder Local-Intel Ergebnisse zeigt |
+| Statische Daten von CCP (sde.evetech.net) | ID eines Schiffstyps, eines Systems oder eines Himmelskörpers | Wenn die Kette die Masse eines gesprungenen Schiffs zählt, Meine Assets ein Wurmloch enthält oder eine 3D-Wiedergabe geöffnet wird |
 | GitHub (raw.githubusercontent.com), bei Fehler diese Seite | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 15 Minuten |
 | Diese Seite (GitHub Pages) | Abfrage der Patchnotes-Datei | Beim ersten Öffnen der Patchnotes |
 | Diese Seite (GitHub Pages) | Abfrage der Datei für die Markt-Heatmap | Beim Öffnen des Markt-Tabs |

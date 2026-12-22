@@ -394,6 +394,7 @@
     h += '<p class="note">' + esc(t('trip.lostNote', api.trip.hourAt())) + '</p>';
     h += hoursHtml(r);
     h += '<h3 class="gk-h">' + esc(t('trip.load')) + '</h3><dl class="ht-dl">' + facts(r).map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>';
+    if (instaText()) h += '<p class="gk-say gk-mid gk-insta">' + esc(instaText()) + '</p>';
     if (r.missing.length) h += '<h3 class="gk-h">' + esc(t('trip.missing')) + '</h3><ul class="ht-miss">' + r.missing.map(function (x) { return '<li>' + esc(missText(x, r)) + '</li>'; }).join('') + '</ul>';
     h += '<p class="note">' + esc(checkedText(r)) + '</p><p class="note">' + esc(t('trip.note')) + '</p>';
     h += '<div class="actions"><button type="button" data-hta="copy">' + esc(t('trip.copy')) + '</button><button type="button" data-hta="save">' + esc(t('trip.save')) + '</button><button type="button" data-hta="map">' + esc(t('trip.toMap')) + '</button></div>';
@@ -403,7 +404,7 @@
   function facts(r) {
     var g = last.gank, out = [];
     out.push([t('trip.space'), nf(r.load.m3, r.load.m3 < 100 ? 2 : 0) + ' / ' + nf(r.load.cap) + ' m³' + (r.load.trips > 1 ? ' · ' + t('trip.trips', r.load.trips) : '')]);
-    if (g.ship) out.push([t('trip.shipValue'), root.WCGank.typeName(g.ship) + ' · ' + isk(r.ship)]);
+    if (g.ship) out.push([t('trip.shipValue'), root.WCGank.typeName(g.ship) + ' · ' + isk(r.ship) + (g.align ? ' · ' + t('gr.align', nf(g.align.secs, 2), g.align.ticks) : '')]);
     out.push([t('trip.cargoValue'), isk(r.cargo)]);
     out.push([t('trip.stake'), r.stake == null ? t('trip.hold') : isk(r.stake)]);
     if (r.trade && r.trade.lines) {
@@ -414,6 +415,8 @@
     if (r.even != null) out.push([t('trip.even'), nf(r.even * 100, 2) + '%']);
     return out;
   }
+  // the gank check's own caveat: a ship that insta-warps is rated on tank and drop alone
+  function instaText() { var a = last.gank.align; return a && a.insta ? t('gr.insta', nf(a.secs, 2)) : ''; }
   function checkedText(r) {
     var x = [t('trip.chkFeed', last.feed.checkedAt ? api.when(last.feed.checkedAt) : '–')], at = [last.gank.priceAt, last.market.at].filter(Boolean);
     x.push(t('trip.chkPrice', at.length ? api.when(Math.min.apply(null, at)) : '–'));
@@ -453,6 +456,7 @@
     });
     out.push('');
     facts(r).forEach(function (x) { out.push(x[0] + ': ' + x[1]); });
+    if (instaText()) out.push(instaText());
     if (r.missing.length) { out.push('', t('trip.missing')); r.missing.forEach(function (x) { out.push('- ' + missText(x, r)); }); }
     out.push('', checkedText(r), t('trip.note'));
     return out.join('\n');

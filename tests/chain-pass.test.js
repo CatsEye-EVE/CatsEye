@@ -43,11 +43,11 @@ test('a stored link keeps its passes, and a shared one adds the room\'s to them'
   assert.ok(!chain.mergeChain(mine, theirs), 'the same ships twice change nothing');
 });
 
-test('a jump records the ship, its mass from ESI and the time on the link, shown when the link is opened', () => {
+test('a jump records the ship, its mass from the static data and the time on the link, shown when the link is opened', () => {
   const src = read('app/chain.js');
   assert.ok(/moved\(prev, cur, c\.name\)/.test(src));
   assert.ok(/notePass\(l, \{ t: cur\.at, f: prev\.sys, s: cur\.ship/.test(src));
-  assert.ok(/'\/universe\/types\/' \+ \(\+id\)/.test(src), 'hull mass from ESI');
+  assert.ok(/WCNet\.sde\('types', id\)/.test(src), 'hull mass from the static data');
   assert.ok(/api\.save\('shipKg', shipKg\)/.test(src), 'kept on the device');
   assert.ok(/ps\.sum/.test(src) && /ps\.list/.test(src), 'summary under the mass buttons, list in the link panel');
   const i18n = read('app/i18n.js');

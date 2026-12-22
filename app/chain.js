@@ -909,11 +909,11 @@
     });
   }
   var shipKg = {}, kgReq = {};
-  // a ship type's hull mass from ESI (public), kept on the device: no modules, no propulsion running
+  // a ship type's hull mass from CCP's static data, kept on the device: no modules, no propulsion running
   function massOf(id) {
     if (shipKg[id]) return Promise.resolve(shipKg[id]);
     if (!root.fetch || !root.WCNet) return Promise.resolve(0);
-    if (!kgReq[id]) kgReq[id] = root.WCNet.fetch(ESI + '/universe/types/' + (+id) + '/' + DS).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
+    if (!kgReq[id]) kgReq[id] = root.WCNet.sde('types', id).then(function (b) {
       var kg = b && +b.mass > 0 ? +b.mass : 0;
       if (kg) { shipKg[id] = kg; api.save('shipKg', shipKg); }
       return kg;

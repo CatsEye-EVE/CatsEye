@@ -77,6 +77,18 @@ function fixture() {
       q('#htRun').click();
       await until(() => document.querySelectorAll('.ht-quiet').length === 2, 'fresh feed');
 
+      // the align time of the fit, and the gank check's caveat only for a ship that insta-warps
+      const alignOf = () => (out().match(new RegExp(T('gr.align', '#', '#').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/#/g, '([\\d.,]+)'))) || [])[1];
+      check(parseFloat(alignOf()) > 2 && !q('.gk-insta'), 'align of a transport ' + alignOf());
+      const fit = q('#htFit').value;
+      put('#htFit', '[Atron, x]\nNanofiber Internal Structure II\nNanofiber Internal Structure II\nInertial Stabilizers II\n\nSmall Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I\n\nTritanium x1000');
+      q('#htRun').click();
+      await until(() => q('.gk-insta'), 'insta-warp caveat');
+      check(parseFloat(alignOf()) <= 2 && q('.gk-insta').textContent.includes(alignOf()), 'insta-warp align ' + alignOf());
+      put('#htFit', fit);
+      q('#htRun').click();
+      await until(() => q('.ht-t') && !q('.gk-insta'), 'transport again');
+
       // save, reload the list, copy, delete
       let copied = '';
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { copied = s; } } });

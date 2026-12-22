@@ -570,7 +570,7 @@
         return { parsed: p, ship: p.ship, group: r ? r.grp : 0, shipValue: w.hull + w.mods, cargoValue: w.cargo + amount,
           unpriced: Array.from(new Set(own.filter(function (id) { return price(id) == null; }).concat(aby))),
           failed: own.some(function (id) { return !(priceUntil[id] > Date.now()); }),
-          complete: !w.unpriced && !w.aby && !p.unknown.length, priceAt: at.length ? Math.min.apply(null, at) : 0,
+          align: r && r.align, complete: !w.unpriced && !w.aby && !p.unknown.length, priceAt: at.length ? Math.min.apply(null, at) : 0,
           rate: r && function (sec) {
             var k = sec >= 0.9 ? '0.9' : sec.toFixed(1), b = r.bands.filter(function (x) { return x.k === k; })[0];
             return b ? b.verdict : null;

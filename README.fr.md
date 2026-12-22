@@ -115,6 +115,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
 | Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés · noms, identifiants, positions et vaisseaux des pilotes en ligne | Seulement avec Partager au salon actif dans un salon partagé |
 | Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux et de logos d’alliance et de corporation | Quand Intel D-scan ou Intel du local affiche des résultats |
+| Données statiques de CCP (sde.evetech.net) | ID d’un type de vaisseau, d’un système ou d’un corps céleste | Quand la chaîne compte la masse d’un vaisseau passé, que Mes biens contient un trou de ver ou qu’un replay 3D s’ouvre |
 | GitHub (raw.githubusercontent.com), ou ce site en cas d’échec | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 15 minutes |
 | Ce site (GitHub Pages) | Une requête pour le fichier des notes de mise à jour | À la première ouverture des notes de mise à jour |
 | Ce site (GitHub Pages) | Une requête pour le fichier de la carte de chaleur du marché | À l’ouverture de l’onglet Marché |

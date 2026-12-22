@@ -5,7 +5,7 @@
    download of a large body. window.WCNet. */
 (function (root) {
   'use strict';
-  var TIMEOUT_MS = 20000;
+  var TIMEOUT_MS = 20000, SDE = 'https://sde.evetech.net';
   function timedFetch(url, opt, ms) {
     if (typeof AbortController !== 'function' || (opt && opt.signal)) return root.fetch(url, opt);
     var ctl = new AbortController(), o = {}, k;
@@ -15,7 +15,7 @@
     return root.fetch(url, o).then(function (r) { clearTimeout(timer); return r; },
       function (e) { clearTimeout(timer); throw e && e.name === 'AbortError' ? new Error('timeout') : e; });
   }
-  // Public ESI reads for the map and fight reports only. Never put authorization headers in this pool.
+  // Public ESI and static data reads for the map and fight reports only. Never put authorization headers in this pool.
   var jobs = [], active = 0, pending = new Map(), cooldown = new Map();
   function defer(bucket, response) {
     var value = response.headers && response.headers.get('retry-after');
@@ -44,13 +44,20 @@
   }
   function publicJson(url) {
     var u = new URL(url);
-    if (u.origin !== 'https://esi.evetech.net' || u.username || u.password) return Promise.reject(new Error('unexpected origin'));
+    if ((u.origin !== 'https://esi.evetech.net' && u.origin !== SDE) || u.username || u.password) return Promise.reject(new Error('unexpected origin'));
     if (pending.has(url)) return pending.get(url);
     var p = new Promise(function (ok, fail) { jobs.push({ url: url, bucket: u.pathname.split('/')[1], ok: ok, fail: fail }); });
     pending.set(url, p);
     drain();
     return p;
   }
-  root.WCNet = { fetch: timedFetch, publicJson: publicJson, TIMEOUT_MS: TIMEOUT_MS };
+  // One record of CCP's static data (https://sde.evetech.net). ESI dropped its static /universe routes (systems, types,
+  // stargates and so on) at compatibility date 2026-11-19, the date the app asks with. The addresses only hold table
+  // names and ids. Rejects like publicJson, also when there is no such record.
+  function sde(table, id) {
+    if (!/^[A-Za-z]+$/.test(table) || !(Number(id) > 0)) return Promise.reject(new Error('unexpected record'));
+    return publicJson(SDE + '/tranquility/latest/' + table + '/' + Number(id) + '.json');
+  }
+  root.WCNet = { fetch: timedFetch, publicJson: publicJson, sde: sde, TIMEOUT_MS: TIMEOUT_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCNet;
 })(typeof window !== 'undefined' ? window : globalThis);

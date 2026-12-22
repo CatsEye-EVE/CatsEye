@@ -6,7 +6,7 @@
    Asset Safety (location 2004, or an outermost item flagged AssetSafety; ESI gives no origin or deadline).
    A structure's owner corporation comes with its name; its ticker, and its alliance's, from the public
    /corporations/{id}/ and /alliances/{id}/ (wcmap:owners, 3 days). Wormhole systems are not in the map data, so
-   their region comes from /universe/systems -> constellations -> regions once (wcmap:whreg, kept).
+   their region comes from CCP's static data (mapSolarSystems, mapRegions) once (wcmap:whreg, kept).
    Value: CCP's average price from /markets/prices/ (else the adjusted price); blueprint copies count 0.
    Wallet: balance and the market transactions ESI keeps (/wallet/transactions/, about 30 days), and the sales tax and
    broker fees the journal shows for the same days (/wallet/journal/, same scope; the wallet comes without them when it fails).
@@ -14,7 +14,7 @@
    Contracts: /characters/{id}/contracts/ (CON_SCOPE, asked on its own from the contracts page): the ones a character
    issued, was assigned or accepted in the last 30 days, one row per contract over every character; what one holds is
    read when it is opened (/contracts/{id}/items/).
-   Requests go to esi.evetech.net only. */
+   Requests go to esi.evetech.net, and to sde.evetech.net for the wormhole regions (no login data there). */
 (function (root) {
   'use strict';
   var SCOPES = ['esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1', 'esi-universe.read_structures.v1'];
@@ -246,17 +246,16 @@
       }), 2);
     }).then(function () {
       jWrite(OW_KEY, o);
-      var conReg = wr._c && typeof wr._c === 'object' ? wr._c : (wr._c = {});
+      var regs = wr._r && typeof wr._r === 'object' ? wr._r : (wr._r = {});
       return pool(Object.keys(whs).slice(0, WR_MAX).map(function (sys) {
         return function () {
-          return pub('/universe/systems/' + sys + '/').then(function (s) {
-            var con = +s.constellation_id || 0;
-            if (!con) return;
-            return (conReg[con] ? Promise.resolve(conReg[con]) : pub('/universe/constellations/' + con + '/').then(function (c) {
-              var rid = +c.region_id || 0;
-              return rid ? pub('/universe/regions/' + rid + '/').then(function (r) { conReg[con] = String(r.name || '').slice(0, 40); return conReg[con]; }) : '';
+          return root.WCNet.sde('mapSolarSystems', sys).then(function (s) {
+            var rid = +s.regionID || 0;
+            if (!rid) return;
+            return (regs[rid] ? Promise.resolve(regs[rid]) : root.WCNet.sde('mapRegions', rid).then(function (r) {
+              regs[rid] = String(r.name && r.name.en || '').slice(0, 40); return regs[rid];
             })).then(function (name) { if (name) { wr[sys] = name; got = true; } });
-          }, function () { /* next time */ });
+          }).then(null, function () { /* next time */ });
         };
       }), 2).then(function () { jWrite(WR_KEY, wr); });
     }).then(function () { if (decoRun === my) decoRun = null; dress(sum); return got; },
