@@ -4,20 +4,6 @@
 (function () {
   'use strict';
 
-  // Pages publishes map.html as index.html. Preserve deep links, SSO and desktop entry points.
-  function welcome(loc, store) {
-    if (!/^https?:$/.test(loc.protocol) || !/\/(index\.html)?$/.test(loc.pathname) || loc.search || loc.hash) return false;
-    for (var i = 0; i < store.length; i++) if (/^wcmap:/.test(store.key(i))) return false;
-    store.setItem('wcmap:welcome', '1');
-    return store.getItem('wcmap:welcome') === '1';
-  }
-  try {
-    if (!window.wcDesktop && welcome(location, localStorage)) {
-      location.replace('about.html');
-      return;
-    }
-  } catch (e) { /* blocked storage: keep the map */ }
-
   var TX = window.WCText;
   // the order of name columns in the data and of i18n entries (tools/build_map.py LANGS)
   var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'], LI = {}, NL = LANGS.length;

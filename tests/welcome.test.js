@@ -3,16 +3,26 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { read } = require('./helpers');
 
+const page = read('map.html'), inline = /<script>([^]*?)<\/script>/.exec(page)[1];
 function visit(opts = {}, keys = [], desktop = false, blocked = false) {
   const location = { protocol: 'https:', pathname: '/CatsEye/', replace(path) { this.destination = path; }, ...opts };
+  const document = { wrote: '', write(s) { this.wrote += s; } };
   const localStorage = { length: keys.length, key: i => keys[i], setItem(k, v) {
     if (blocked) throw new Error('blocked');
     keys.push(k);
     this[k] = v;
   }, getItem(k) { return this[k]; } };
-  vm.runInNewContext(read('app/map.js').split('  var TX =')[0] + '}());', { location, localStorage, window: { wcDesktop: desktop } });
+  vm.runInNewContext(inline, { location, localStorage, document, window: { wcDesktop: desktop } });
+  // leaving for About stops the page there and then, staying never does
+  assert.equal(/^<plaintext /.test(document.wrote), !!location.destination);
   return location.destination;
 }
+test('the choice comes before anything the map asks for, and the policy lets it run', () => {
+  assert.ok(page.indexOf(inline) < page.search(/<link|<script [^>]*src=/));
+  const hash = require('node:crypto').createHash('sha256').update(inline).digest('base64');
+  assert.ok(page.includes("script-src 'self' 'sha256-" + hash + "';"));
+  assert.equal(page.match(/<script>/g).length, 1);
+});
 test('first bare Pages visit opens About exactly once', () => {
   const keys = [];
   assert.equal(visit({}, keys), 'about.html');

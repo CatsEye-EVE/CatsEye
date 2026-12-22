@@ -41,12 +41,12 @@ test('a new kind of entry stops the build instead of being dropped', () => {
 });
 
 test('the page loader picks the language as app/map.js does', () => {
-  assert.equal(read('map.html').split('<script src="app/i18n.js"></script>').length, 2);
+  assert.equal(read('map.html').split('<script defer src="app/i18n.js"></script>').length, 2);
   const out = page(read('map.html'));
   assert.ok(!out.includes('src="app/i18n.js"'));
   assert.equal(out.split(LOADER).length, 2);
-  // it stays before the script that fills the page text and before app/map.js
-  assert.ok(out.indexOf(LOADER) < out.indexOf('language before the map data arrives'));
+  // it stays before the one that fills the page text and before app/map.js
+  assert.ok(out.indexOf(LOADER) < out.indexOf('src="app/page-text.js"'));
   assert.ok(out.indexOf(LOADER) < out.indexOf('src="app/map.js"'));
   assert.throws(() => page(out));
   const js = LOADER.replace(/^<script>|<\/script>$/g, '');
@@ -70,9 +70,9 @@ test('the page loader picks the language as app/map.js does', () => {
   assert.match(read('app/map.js'), /var s = load\('lang', null\), l = LANGS\.indexOf\(s\) >= 0 \? s : defaultLang\(\);/);
   for (const [saved, nav] of [[null, 'ko-KR'], ['"de"', 'ko-KR'], [null, 'pt-BR'], ['"xx"', 'fr-FR'], ['"__proto__"', 'ja'], ['{', 'ru-RU'], [null, undefined], ['"ja"', 'en-US']]) {
     const l = map(saved, nav);
-    assert.equal(pick(saved, nav, {}), '<script src="app/i18n-' + l + '.js"></script>', saved + ' ' + nav);
+    assert.equal(pick(saved, nav, {}), '<script defer src="app/i18n-' + l + '.js"></script>', saved + ' ' + nav);
   }
-  assert.equal(pick('"es"', 'en', { 'app/i18n-es.js': 'abc123def0' }), '<script src="app/i18n-es.js?v=abc123def0"></script>');
+  assert.equal(pick('"es"', 'en', { 'app/i18n-es.js': 'abc123def0' }), '<script defer src="app/i18n-es.js?v=abc123def0"></script>');
 });
 
 test('the Pages build splits the text, tags the files it loads on demand, and the menu waits for the text', () => {

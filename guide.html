@@ -72,6 +72,9 @@
   .g-head h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.2; color: var(--ink); }
   .g-head p { margin: 0 0 22px; color: var(--muted); }
   .g-sec { border: 1px solid var(--line); background: var(--win); padding: 18px 22px 20px; margin-bottom: 18px; }
+  /* sections off the screen are laid out when they come near it; find, print and links to a section still reach them */
+  .g-sec { content-visibility: auto; contain-intrinsic-size: auto 1000px; }
+  .g-all .g-sec { content-visibility: visible; }
   .g-part { margin: 30px 0 10px; font-size: 13px; font-weight: 700; letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); color: var(--accent); border-bottom: 1px solid var(--line2); padding-bottom: 4px; }
   .g-part:first-child { margin-top: 0; }
   .g-sec h2 { margin: 0 0 10px; font-size: 21px; color: var(--ink); }
@@ -126,7 +129,7 @@
   </main>
 </div>
 <footer class="g-foot">EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf. This is a fan-made tool, not affiliated with or endorsed by Fenris Creations (formerly CCP Games).</footer>
-<script src="app/version.js"></script>
-<script src="app/guide.js"></script>
+<script defer src="app/version.js"></script>
+<script defer src="app/guide.js"></script>
 </body>
 </html>

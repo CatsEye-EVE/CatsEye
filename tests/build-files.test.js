@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { read, exists, webFiles } = require('./helpers');
 
 const list = webFiles();
-const pageScripts = [...read('map.html').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+const pageScripts = [...read('map.html').matchAll(/<script(?: defer)? src="([^"]+)"/g)].map((m) => m[1]);
 
 test('every file on the desktop list exists', () => {
   assert.deepStrictEqual(list.filter((f) => !exists(f)), []);
@@ -24,4 +24,16 @@ test('every file on the desktop list starts the desktop build when it changes', 
   const yml = read('.github/workflows/build.yml');
   const paths = [...yml.matchAll(/^\s+- '([^']+)'/gm)].map((m) => glob(m[1]));
   assert.deepStrictEqual(list.filter((f) => !paths.some((re) => re.test(f))), []);
+});
+
+// the policy in a page's <meta> stops the browser from looking ahead for scripts, so a plain tag is asked for only
+// when the one before it has arrived and run: 45 of them queued one by one on the map. With defer they are fetched
+// together and still run in order. theme.js stays plain: the first paint needs it.
+test('page scripts are fetched together, not one after another', () => {
+  for (const f of ['map.html', 'guide.html', 'about.html', 'appraisal.html', 'gank.html']) {
+    const html = read(f).replace(/<template[^]*?<\/template>/g, '');
+    const plain = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepStrictEqual(plain, ['app/theme.js'], f);
+  }
+  assert.match(read('tools/split_i18n.js'), /document\.write\('<script defer src=/);
 });

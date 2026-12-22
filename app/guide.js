@@ -45,6 +45,17 @@
   function watchHash() {
     ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (k) { addEventListener(k, function () { moved = true; }, { once: true, passive: true }); });
     addEventListener('hashchange', function () { moved = false; });
+    // a contents link scrolls past sections that have no layout yet (guide.html, content-visibility), and their real
+    // heights would move its target on the way: lay the whole guide out first, and set the last few pixels right once
+    // the letters of a section shown for the first time are in
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]'), to = a && document.getElementById(a.getAttribute('href').slice(1));
+      if (!to) return;
+      $('gDoc').classList.add('g-all');
+      var left = false, go = function () { left = true; };
+      ['wheel', 'touchmove', 'keydown'].forEach(function (k) { addEventListener(k, go, { once: true, passive: true }); });
+      addEventListener('scrollend', function () { if (!left) to.scrollIntoView({ behavior: 'instant', block: 'start' }); }, { once: true });
+    }, true);
     if (document.readyState === 'complete') setTimeout(toHash, 0); else addEventListener('load', function () { toHash(); });
   }
   function section(s, G, lang) {

@@ -6,7 +6,25 @@
 <!-- opted out of AI training; robots.txt at the host root says the same -->
 <meta name="robots" content="noai, noimageai">
 <!-- what the page may load and run; pages.yml rewrites the script hashes after adding its own inline script -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OmLRuVMZ3IwW75/iF0ls3VA73pAIl/hf5bY1SoVRfB4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3IwNUCJWw2GCdjdRZFG891TrNOvdaQxywTKGiPJghXk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script>
+/* First bare visit on the web: the About page, before anything of the map is asked for. Deep links, a login's return,
+   the desktop app and everyone who has been here (any wcmap: entry) stay. <plaintext> makes the browser read the rest
+   of this page as hidden text, so none of its files are fetched while the other page opens. */
+(function () {
+  function welcome(loc, store) {
+    if (!/^https?:$/.test(loc.protocol) || !/\/(index\.html)?$/.test(loc.pathname) || loc.search || loc.hash) return false;
+    for (var i = 0; i < store.length; i++) if (/^wcmap:/.test(store.key(i))) return false;
+    store.setItem('wcmap:welcome', '1');
+    return store.getItem('wcmap:welcome') === '1';
+  }
+  try {
+    if (window.wcDesktop || !welcome(location, localStorage)) return;
+    location.replace('about.html');
+    document.write('<plaintext style="display:none">');
+  } catch (e) { /* blocked storage: keep the map */ }
+})();
+</script>
 <meta name="theme-color" content="#151618">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -397,73 +415,54 @@
   <section class="promo" id="promo" hidden></section>
 </div>
 <!-- /body -->
-<script src="app/version.js"></script>
-<script src="app/i18n.js"></script>
-<script>
-/* language before the map data arrives: saved pick, else the browser's if we have it, else English */
-(function () {
-  try {
-    var saved = null;
-    try { saved = JSON.parse(localStorage.getItem('wcmap:lang')); } catch (e) { /* storage blocked */ }
-    var n = (navigator.language || 'en').toLowerCase();
-    var K = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 }, b = n.slice(0, 2);
-    var l = K[saved] != null ? saved : K[b] != null ? b : 'en';
-    var k = K[l], T = window.WCText || {};
-    var tx = function (key) { var r = T[key], v = r && (r[k] || r[1]); return v && v.indexOf('{') < 0 ? v : null; };
-    document.documentElement.lang = l;
-    document.querySelectorAll('[data-t]').forEach(function (el) { var v = tx(el.getAttribute('data-t')); if (v) el.textContent = v; });
-    document.querySelectorAll('[data-tp]').forEach(function (el) { var v = tx(el.getAttribute('data-tp')); if (v) el.setAttribute('placeholder', v); });
-    document.querySelectorAll('[data-ta]').forEach(function (el) { var v = tx(el.getAttribute('data-ta')); if (v) el.setAttribute('aria-label', v); });
-    var sel = document.getElementById('lang');
-    if (sel) sel.value = l;
-  } catch (e) { /* app/map.js sets the language anyway */ }
-})();
-</script>
-<script src="app/net.js"></script>
-<script src="data/map.js"></script>
-<script src="data/map_live.js"></script>
-<script src="app/live.js"></script>
-<script src="app/killfeed.js"></script>
-<script src="app/live-intel.js"></script>
-<script src="app/intel-alerts.js"></script>
-<script src="app/alert-delivery.js"></script>
-<script src="app/refresh-schedule.js"></script>
-<script src="app/map-settings.js"></script>
-<script src="app/update-controller.js"></script>
-<script src="app/map-layers.js"></script>
-<script src="app/pilot-watch.js"></script>
-<script src="app/pilots.js"></script>
-<script src="app/compact.js"></script>
-<script src="app/livewar.js"></script>
+<script defer src="app/version.js"></script>
+<script defer src="app/i18n.js"></script>
+<script defer src="app/page-text.js"></script>
+<script defer src="app/net.js"></script>
+<script defer src="data/map.js"></script>
+<script defer src="data/map_live.js"></script>
+<script defer src="app/live.js"></script>
+<script defer src="app/killfeed.js"></script>
+<script defer src="app/live-intel.js"></script>
+<script defer src="app/intel-alerts.js"></script>
+<script defer src="app/alert-delivery.js"></script>
+<script defer src="app/refresh-schedule.js"></script>
+<script defer src="app/map-settings.js"></script>
+<script defer src="app/update-controller.js"></script>
+<script defer src="app/map-layers.js"></script>
+<script defer src="app/pilot-watch.js"></script>
+<script defer src="app/pilots.js"></script>
+<script defer src="app/compact.js"></script>
+<script defer src="app/livewar.js"></script>
 <template id="pvpLogSource"><script src="app/pvplog.js"></script></template>
 <template id="pvpViewSource"><script src="app/pvpview.js"></script></template>
-<script src="app/pvpreport.js"></script>
-<script src="app/sso.js"></script>
-<script src="app/assets.js"></script>
-<script src="app/ledger.js"></script>
+<script defer src="app/pvpreport.js"></script>
+<script defer src="app/sso.js"></script>
+<script defer src="app/assets.js"></script>
+<script defer src="app/ledger.js"></script>
 <template id="piSource"><script src="app/pi.js"></script></template>
 <template id="apSource"><script src="app/appraisal.js"></script></template>
 <template id="haulSource"><script src="app/haul-report.js"></script></template>
-<script src="app/gank.js"></script>
-<script src="app/whref.js"></script>
-<script src="app/fieldref.js"></script>
-<script src="app/intelmodel.js"></script>
-<script src="app/util.js"></script>
-<script src="app/chain.js"></script>
-<script src="app/coal.js"></script>
-<script src="app/mkt.js"></script>
+<script defer src="app/gank.js"></script>
+<script defer src="app/whref.js"></script>
+<script defer src="app/fieldref.js"></script>
+<script defer src="app/intelmodel.js"></script>
+<script defer src="app/util.js"></script>
+<script defer src="app/chain.js"></script>
+<script defer src="app/coal.js"></script>
+<script defer src="app/mkt.js"></script>
 <template id="mktSource"><script src="app/mktview.js"></script></template>
-<script src="app/roomlock.js"></script>
-<script src="app/draw.js"></script>
-<script src="app/promo.js"></script>
-<script src="app/nexum.js"></script>
-<script src="app/viewport.js"></script>
-<script src="app/fatigue.js"></script>
-<script src="app/risk-trend.js"></script>
-<script src="app/gate-risk.js"></script>
-<script src="app/route-view.js"></script>
-<script src="app/route-layers.js"></script>
-<script src="app/route.js"></script>
-<script src="app/map.js"></script>
+<script defer src="app/roomlock.js"></script>
+<script defer src="app/draw.js"></script>
+<script defer src="app/promo.js"></script>
+<script defer src="app/nexum.js"></script>
+<script defer src="app/viewport.js"></script>
+<script defer src="app/fatigue.js"></script>
+<script defer src="app/risk-trend.js"></script>
+<script defer src="app/gate-risk.js"></script>
+<script defer src="app/route-view.js"></script>
+<script defer src="app/route-layers.js"></script>
+<script defer src="app/route.js"></script>
+<script defer src="app/map.js"></script>
 </body>
 </html>

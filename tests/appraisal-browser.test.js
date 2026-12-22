@@ -211,7 +211,7 @@ test('the appraisal and the tools in their own windows in Chrome, desktop and ph
       ' style="border:0"></iframe><script>(' + parentPage.toString() + ')()</script>');
     if (file === 'signin.js') return send('application/javascript', 'WCSSO.available = function () { return true; };');   // a local copy has no sign-in otherwise
     if (['map.html', 'appraisal.html', 'gank.html'].includes(file)) return send('text/html; charset=utf-8', local(read(file))
-      .replace('<script src="app/sso.js"></script>', (s) => s + (req.url.includes('code=') ? '<script src="signin.js"></script>' : '')));
+      .replace('<script defer src="app/sso.js"></script>', (s) => s + (req.url.includes('code=') ? '<script defer src="signin.js"></script>' : '')));
     if (/^(app|data)\/[\w.-]+\.(js|css)$/.test(file) && file !== 'app/sw.js' && fs.existsSync(path.join(ROOT, file)))
       return send(file.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/css', read(file));
     res.writeHead(404); res.end();

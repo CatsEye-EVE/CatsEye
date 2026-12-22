@@ -176,7 +176,7 @@ test('CSV opens in a spreadsheet as text: a BOM, quotes where needed, no formula
 
 test('the ledger is loaded by the page, the desktop build and the Pages build', () => {
   const root = path.join(__dirname, '..');
-  assert.match(fs.readFileSync(path.join(root, 'map.html'), 'utf8'), /<script src="app\/assets\.js"><\/script>\s*<script src="app\/ledger\.js"><\/script>/);
+  assert.match(fs.readFileSync(path.join(root, 'map.html'), 'utf8'), /<script defer src="app\/assets\.js"><\/script>\s*<script defer src="app\/ledger\.js"><\/script>/);
   assert.match(fs.readFileSync(path.join(root, 'desktop-map', 'scripts', 'prepare-web.js'), 'utf8'), /'app\/ledger\.js'/);
   assert.match(fs.readFileSync(path.join(root, '.github', 'workflows', 'build.yml'), 'utf8'), /'app\/ledger\.js'/);
 });

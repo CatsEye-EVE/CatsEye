@@ -56,18 +56,18 @@ function file(T, l) {
     MERGE + '})(typeof self!=="undefined"?self:this);\n';
 }
 
-/* replaces map.html's <script src="app/i18n.js"></script> with a loader for the visitor's language: the same
-   choice as the inline script after it and app/map.js (saved, else the browser's, else English). document.write
-   keeps it a parser-blocking script, so the scripts after it still find window.WCText. The content tag comes from
-   window.WC_HASH, which pages.yml puts in the head. */
+/* replaces map.html's app/i18n.js tag with a loader for the visitor's language: the same
+   choice as app/page-text.js after it and app/map.js (saved, else the browser's, else English). document.write
+   puts it where the tag was, so it runs in its place among the deferred scripts and the ones after it find
+   window.WCText. The content tag comes from window.WC_HASH, which pages.yml puts in the head. */
 const LOADER = '<script>\n/* UI text for this visitor\'s language only (tools/split_i18n.js) */\n(function () {\n' +
   "  var saved = null, L = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'];\n" +
   "  try { saved = JSON.parse(localStorage.getItem('wcmap:lang')); } catch (e) { /* storage blocked */ }\n" +
   "  var b = (navigator.language || 'en').toLowerCase().slice(0, 2), l = L.indexOf(saved) >= 0 ? saved : L.indexOf(b) >= 0 ? b : 'en';\n" +
   "  var f = 'app/i18n-' + l + '.js', v = window.WC_HASH && window.WC_HASH[f];\n" +
-  "  document.write('<script src=\"' + f + (v ? '?v=' + v : '') + '\"><\\/script>');\n" +
+  "  document.write('<script defer src=\"' + f + (v ? '?v=' + v : '') + '\"><\\/script>');\n" +
   '})();\n</script>';
-const TAG = '<script src="app/i18n.js"></script>';
+const TAG = '<script defer src="app/i18n.js"></script>';
 
 function page(html) {
   if (html.split(TAG).length !== 2) throw Error('map.html: expected one ' + TAG);

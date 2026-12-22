@@ -34,3 +34,11 @@ test('every picture and file the page names exists', () => {
   }
   assert.deepStrictEqual(files.filter((f) => !fs.existsSync(path.join(root, f))), []);
 });
+
+test('a picture has one address: the one app/about.js gives it for the language', () => {
+  const page = html.replace(/<noscript>[^]*?<\/noscript>/g, '');
+  const imgs = [...page.matchAll(/<img [^>]*>/g)].map((m) => m[0]).filter((t) => /data-shot|data-kit|aAdImg/.test(t));
+  assert.ok(imgs.length > 20);
+  assert.deepEqual(imgs.filter((t) => / src=/.test(t)), []);
+  assert.match(html, /<noscript>.*assets\/guide\/screen-en\.webp/);
+});

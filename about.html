@@ -68,7 +68,8 @@
   .start-links { margin-top: 20px; display: grid; gap: 2px; }
   .start-links a { display: flex; align-items: center; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--line2); }
   .start-links a::after { content: "→"; margin-left: auto; padding-left: 12px; }
-  .shot { display: block; width: 100%; height: auto; border: 1px solid var(--line2); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); background: #000; }
+  /* a picture gets its address from app/about.js, once, in the visitor's language; its place is kept until then */
+  .shot { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--line2); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); background: #000; }
   h2 { margin: 48px 0 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--line2); padding-bottom: 6px; }
   .feats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .feat { display: block; border: 1px solid var(--line); background: var(--win); text-decoration: none; color: var(--ink); }
@@ -123,29 +124,30 @@
         <a href="guide.html#jump" data-guide="jump" data-t="startJump">Find a capital jump within range</a>
       </div>
     </div>
-    <img class="shot" src="assets/guide/screen-en.webp" data-shot="screen" alt="" width="1280" height="720">
+    <img class="shot" data-shot="screen" alt="" width="1280" height="720">
+    <noscript><style>.shot[data-shot] { display: none; }</style><img class="shot" src="assets/guide/screen-en.webp" alt="" width="1280" height="720"></noscript>
   </section>
 
   <h2 data-t="featH">What it does</h2>
   <div class="feats">
-    <a class="feat" href="guide.html#route" data-guide="route"><img src="assets/guide/route-en.webp" data-shot="route" alt="" loading="lazy"><span data-f="route">Planning a gate route</span></a>
-    <a class="feat" href="guide.html#camps" data-guide="camps"><img src="assets/guide/kills-en.webp" data-shot="kills" alt="" loading="lazy"><span data-f="camps">Gate camps and ganks</span></a>
-    <a class="feat" href="guide.html#live" data-guide="live"><img src="assets/guide/modes-en.webp" data-shot="modes" alt="" loading="lazy"><span data-f="live">Live kills and fights</span></a>
-    <a class="feat" href="guide.html#jump" data-guide="jump"><img src="assets/guide/jump-en.webp" data-shot="jump" alt="" loading="lazy"><span data-f="jump">Capital jump routes</span></a>
-    <a class="feat" href="guide.html#market" data-guide="market"><img src="assets/guide/market-en.webp" data-shot="market" alt="" loading="lazy"><span data-f="market">Reading the market</span></a>
-    <a class="feat" href="guide.html#haul" data-guide="haul"><img src="assets/guide/haul-en.webp" data-shot="haul" alt="" loading="lazy"><span data-f="haul">Profit per jump</span></a>
-    <a class="feat" href="guide.html#ap" data-guide="ap"><img src="assets/guide/ap-en.webp" data-shot="ap" alt="" loading="lazy"><span data-f="ap">Item appraisal</span></a>
-    <a class="feat" href="guide.html#trip" data-guide="trip"><img src="assets/guide/trip-en.webp" data-shot="trip" alt="" loading="lazy"><span data-f="trip">Hauling report</span></a>
-    <a class="feat" href="guide.html#agents" data-guide="agents"><img src="assets/guide/agents-en.webp" data-shot="agents" alt="" loading="lazy"><span data-f="agents">Finding agents</span></a>
-    <a class="feat" href="guide.html#draw" data-guide="draw"><img src="assets/guide/draw-en.webp" data-shot="draw" alt="" loading="lazy"><span data-f="draw">Drawing and shared rooms</span></a>
-    <a class="feat" href="guide.html#chain" data-guide="chain"><img src="assets/guide/chain-en.webp" data-shot="chain" alt="" loading="lazy"><span data-f="chain">Mapping a wormhole chain</span></a>
-    <a class="feat" href="guide.html#intel" data-guide="intel"><img src="assets/guide/intel-en.webp" data-shot="intel" alt="" loading="lazy"><span data-f="intel">D-scan and local intel</span></a>
-    <a class="feat" href="guide.html#pvp" data-guide="pvp"><img src="assets/guide/replay-en.webp" data-shot="replay" alt="" loading="lazy"><span data-f="pvp">Fight reports and 3D replay</span></a>
-    <a class="feat" href="guide.html#assets" data-guide="assets"><img src="assets/guide/assetmap-en.webp" data-shot="assetmap" alt="" loading="lazy"><span data-f="assets">Your assets and wallet</span></a>
-    <a class="feat" href="guide.html#whref" data-guide="whref"><img src="assets/guide/whsites-en.webp" data-shot="whsites" alt="" loading="lazy"><span data-f="whref">Wormhole reference and sleeper sites</span></a>
-    <a class="feat" href="guide.html#camps" data-guide="camps"><img src="assets/guide/gank-en.webp" data-shot="gank" alt="" loading="lazy"><span data-f="gank">Gank risk calculator</span></a>
-    <a class="feat" href="guide.html#dscan" data-guide="dscan"><img src="assets/guide/dscan-en.webp" data-shot="dscan" alt="" loading="lazy"><span data-f="dscan">The D-scan page</span></a>
-    <a class="feat" href="guide.html#system" data-guide="system"><img src="assets/guide/system-en.webp" data-shot="system" alt="" loading="lazy"><span data-f="system">The system card</span></a>
+    <a class="feat" href="guide.html#route" data-guide="route"><img data-shot="route" alt="" loading="lazy"><span data-f="route">Planning a gate route</span></a>
+    <a class="feat" href="guide.html#camps" data-guide="camps"><img data-shot="kills" alt="" loading="lazy"><span data-f="camps">Gate camps and ganks</span></a>
+    <a class="feat" href="guide.html#live" data-guide="live"><img data-shot="modes" alt="" loading="lazy"><span data-f="live">Live kills and fights</span></a>
+    <a class="feat" href="guide.html#jump" data-guide="jump"><img data-shot="jump" alt="" loading="lazy"><span data-f="jump">Capital jump routes</span></a>
+    <a class="feat" href="guide.html#market" data-guide="market"><img data-shot="market" alt="" loading="lazy"><span data-f="market">Reading the market</span></a>
+    <a class="feat" href="guide.html#haul" data-guide="haul"><img data-shot="haul" alt="" loading="lazy"><span data-f="haul">Profit per jump</span></a>
+    <a class="feat" href="guide.html#ap" data-guide="ap"><img data-shot="ap" alt="" loading="lazy"><span data-f="ap">Item appraisal</span></a>
+    <a class="feat" href="guide.html#trip" data-guide="trip"><img data-shot="trip" alt="" loading="lazy"><span data-f="trip">Hauling report</span></a>
+    <a class="feat" href="guide.html#agents" data-guide="agents"><img data-shot="agents" alt="" loading="lazy"><span data-f="agents">Finding agents</span></a>
+    <a class="feat" href="guide.html#draw" data-guide="draw"><img data-shot="draw" alt="" loading="lazy"><span data-f="draw">Drawing and shared rooms</span></a>
+    <a class="feat" href="guide.html#chain" data-guide="chain"><img data-shot="chain" alt="" loading="lazy"><span data-f="chain">Mapping a wormhole chain</span></a>
+    <a class="feat" href="guide.html#intel" data-guide="intel"><img data-shot="intel" alt="" loading="lazy"><span data-f="intel">D-scan and local intel</span></a>
+    <a class="feat" href="guide.html#pvp" data-guide="pvp"><img data-shot="replay" alt="" loading="lazy"><span data-f="pvp">Fight reports and 3D replay</span></a>
+    <a class="feat" href="guide.html#assets" data-guide="assets"><img data-shot="assetmap" alt="" loading="lazy"><span data-f="assets">Your assets and wallet</span></a>
+    <a class="feat" href="guide.html#whref" data-guide="whref"><img data-shot="whsites" alt="" loading="lazy"><span data-f="whref">Wormhole reference and sleeper sites</span></a>
+    <a class="feat" href="guide.html#camps" data-guide="camps"><img data-shot="gank" alt="" loading="lazy"><span data-f="gank">Gank risk calculator</span></a>
+    <a class="feat" href="guide.html#dscan" data-guide="dscan"><img data-shot="dscan" alt="" loading="lazy"><span data-f="dscan">The D-scan page</span></a>
+    <a class="feat" href="guide.html#system" data-guide="system"><img data-shot="system" alt="" loading="lazy"><span data-f="system">The system card</span></a>
   </div>
 
   <nav aria-label="Feature guides"><h2 lang="en">Feature guides · EVE Online tools</h2>
@@ -162,9 +164,9 @@
   <div class="box">
     <p data-t="strP">Using Cat's Eye on stream or in a video? Take the logos, a Twitch panel, OBS overlays, a thumbnail badge and an end card.</p>
     <div class="kit">
-      <img src="assets/brand/streamer-kit/twitch-panel-en.png" data-kit="twitch-panel" alt="" width="320" height="100" loading="lazy">
+      <img data-kit="twitch-panel" alt="" width="320" height="100" loading="lazy">
       <img src="assets/brand/streamer-kit/logo-badge.png" alt="" width="240" height="77" loading="lazy">
-      <img src="assets/brand/streamer-kit/endcard-en.png" data-kit="endcard" alt="" width="320" height="180" loading="lazy">
+      <img data-kit="endcard" alt="" width="320" height="180" loading="lazy">
     </div>
     <div class="cta">
       <a class="btn" href="assets/brand/cats-eye-streamer-kit.zip" download data-t="strDl">Download the kit (zip)</a>
@@ -175,11 +177,11 @@
   <h2 data-t="adH">Advertise on Cat's Eye</h2>
   <div class="box ad">
     <p data-t="adP">A 1200×200 banner shows under the map and the market. Send the banner and its link to evecatseye@gmail.com.</p>
-    <a href="mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner"><img id="aAdImg" src="assets/brand/ad-inquiry/ad-map-en.webp" alt="evecatseye@gmail.com" width="1200" height="200" loading="lazy"></a>
+    <a href="mailto:evecatseye@gmail.com?subject=Cat%27s%20Eye%20banner"><img id="aAdImg" alt="evecatseye@gmail.com" width="1200" height="200" loading="lazy"></a>
   </div>
 </main>
 <footer>EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide. All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all associated logos and designs are the intellectual property of CCP hf. This is a fan-made tool, not affiliated with or endorsed by Fenris Creations (formerly CCP Games).</footer>
-<script src="app/version.js"></script>
-<script src="app/about.js"></script>
+<script defer src="app/version.js"></script>
+<script defer src="app/about.js"></script>
 </body>
 </html>

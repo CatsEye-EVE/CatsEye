@@ -345,7 +345,7 @@ test('map in Chrome at desktop and phone widths, including reload and gate routi
         (file === 'app/pvplog.js' && ++logRequests === 1)) { res.writeHead(503,{'Cache-Control':'no-store'}); return res.end(); }
     if (file === 'fixture.js') return send('application/javascript','(' + fixture.toString() + ')()');
     if (file === 'map.html') return send('text/html; charset=utf-8',read('map.html')
-      .replace('<script src="app/sso.js"></script>', '$&<script src="mock-login.js"></script>')
+      .replace('<script defer src="app/sso.js"></script>', '$&<script defer src="mock-login.js"></script>')
       .replace(/connect-src [^;]+;/,"connect-src 'self';").replace('img-src \'self\' data: blob: https:',"img-src 'self' data: blob:")
       .replace('<script src="app/theme.js">','<script src="fixture.js"></script><script src="app/theme.js">'));
     if (/^(app|data)\/[\w.-]+\.(js|css)$/.test(file) && file !== 'app/sw.js' && fs.existsSync(path.join(ROOT,file)))
