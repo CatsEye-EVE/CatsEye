@@ -365,7 +365,7 @@
       var o = c.tzOff ? c.tzOff() : 0, h = 11 + o / 60, l = c.lang();
       return (l === 'ko' ? h + '시' : l === 'ja' ? h + '時' : h + ':00') + ' (' + t(o === 540 ? (l === 'ja' ? 'opi.jst' : 'opi.kst') : 'opi.eve') + ')';
     }
-    function wait(ms) { var h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000); return h ? t('opi.hm', h, m) : t('opi.m', m); }
+    function wait(ms) { var m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? t('opi.hm', h, m % 60) : t('opi.m', m); }
     function limitHtml(g) {
       return '<div class="opi-limit"><span class="note" role="status">' + esc(g.left ? t('opl.limit', g.who.name, g.left, LIMIT) : t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now())))) + '</span>' +
         '<details class="tip" data-opl-fold="limit"' + (J.open.limit ? ' open' : '') + '><summary>' + esc(t('opi.q.limit')) + '</summary><p class="note">' + esc(t('opl.limitNote', LIMIT, resetAt())) + '</p></details></div>';

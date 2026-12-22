@@ -134,6 +134,8 @@ test('the third list is not read; the first two, in any order of names, are stil
   p.v.set(local(L2)); await p.v.run(); assert.strictEqual(p.asked.length, 3);
   p.v.set(local([who(4)])); assert.match(p.el.html, /all 2 analyses of today are used/); assert.ok(!p.el.html.includes('data-opl="run"'));
   p.press('run'); await p.v.run(); assert.strictEqual(p.asked.length, 3, 'no request for a third list');
+  const real = Date.now, said = (ms) => { Date.now = () => Math.floor(real() / 864e5) * 864e5 + 11 * 36e5 - ms; try { const w = panel({ store: { oplUsed: JSON.stringify({ 900: { d: new Date(Date.now() - 11 * 36e5).toISOString().slice(0, 10), l: ['x', 'y'] } }) } }); w.v.set(local(L1)); return w.el.html.match(/next one opens in ([^.]*)\./)[1]; } finally { Date.now = real; } };
+  assert.deepStrictEqual([said(20 * 36e5 - 1), said(3 * 36e5 + 1), said(59.5 * 6e4)], ['20 h 0 min', '3 h 1 min', '1 h 0 min'], 'never 60 minutes');
   const q = panel({ store }); q.v.set(local(L1.slice().reverse())); await new Promise((ok) => setTimeout(ok, 20));   // the page opened again
   assert.strictEqual(q.asked.length, 0); assert.match(q.el.html, /Today’s result again/); assert.match(q.el.html, /opl-tile/); assert.ok(!q.el.html.includes('data-opl="run"'));
   const o = panel({ store, c: { sso: { current: () => null } } }); o.v.set(local(L1)); await new Promise((ok) => setTimeout(ok, 20)); assert.ok(!o.el.html.includes('opl-tile'), 'no saved result without a login');

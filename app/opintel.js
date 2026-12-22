@@ -1689,7 +1689,7 @@
     needFits();
   }
   function resetAt() { var o = S.c.tzOff ? S.c.tzOff() : 0; return hour(11 + o / 60) + ' (' + tzLabel(o) + ')'; }   // downtime, 11:00 EVE time
-  function hoursLeft(ms) { var h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000); return h ? T('opi.hm', h, m) : T('opi.m', m); }
+  function hoursLeft(ms) { var m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? T('opi.hm', h, m % 60) : T('opi.m', m); }
 
   function run(target) {
     var c = S.c, g = gate(c, Date.now());
