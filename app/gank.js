@@ -166,8 +166,11 @@
   // CONCORD response in seconds as the EVE University wiki gives them ("roughly"; 19 s in 0.5) and the bands shown;
   // players report a few seconds either way in practice
   var SECS = [{ k: '0.5', t: 19 }, { k: '0.6', t: 14 }, { k: '0.7', t: 10 }, { k: '0.8', t: 7 }, { k: '0.9', t: 6 }];
-  // the player may count CONCORD as landing this many seconds before the wiki time (saved as gankConcord)
-  var EARLY = [0, 1, 2];
+  // the player may count CONCORD as landing this many seconds before the wiki time (saved as gankConcord);
+  // -5 is CONCORD pulled away beforehand (to another grid in the system), so it lands about 5 s later. Nobody has
+  // published an exact number for a pull: +5 s is a rough figure.
+  var EARLY = [0, 1, 2, -5];
+  function earlyKey(k) { return k < 0 ? 'pull' : String(k); }
   function concordSecs(t, early) { return Math.max(1, t - (EARLY.indexOf(+early) >= 0 ? +early : 0)); }
   // security status (EVE University "Security status"): an unprovoked attack on a capsuleer's ship costs
   // 2.5 % x system security of the way down to -10, so (10 + status) x 0.025 x security; the victim's own
@@ -615,7 +618,7 @@
     $('gkSecL').textContent = t('gr.secStart');
     $('gkSecNone').textContent = t('gr.secNone');
     $('gkConcordL').textContent = t('gr.concordL');
-    EARLY.forEach(function (k) { $('gkConcord_' + k).textContent = t('gr.concordO.' + k); });
+    EARLY.forEach(function (k) { $('gkConcord_' + k).textContent = t('gr.concordO.' + earlyKey(k)); });
     $('gkBoostL').textContent = t('gr.boostL');
     ['none', 'mid', 'full'].forEach(function (k) { $('gkBoost_' + k).textContent = t('gr.boostO.' + k); });
     $('gkClear').textContent = t('intel.clear');

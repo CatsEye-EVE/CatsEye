@@ -312,7 +312,7 @@ test('fitted rigs count toward the fit but never toward the expected drop', () =
 });
 
 test('CONCORD can be counted 1 or 2 s before the wiki time, and the bands use it', () => {
-  assert.deepStrictEqual(G.EARLY, [0, 1, 2]);
+  assert.deepStrictEqual(G.EARLY, [0, 1, 2, -5]);
   assert.strictEqual(G.concordSecs(19, 0), 19);
   assert.strictEqual(G.concordSecs(19, 2), 17);
   assert.strictEqual(G.concordSecs(6, '1'), 5);
@@ -331,11 +331,26 @@ test('CONCORD can be counted 1 or 2 s before the wiki time, and the bands use it
 
 test('gank page: the CONCORD arrival choice has its words in every language', () => {
   const src = read('app/i18n.js');
-  for (const k of ['gr.concordL', 'gr.concordO.0', 'gr.concordO.1', 'gr.concordO.2']) {
+  for (const k of ['gr.concordL', 'gr.concordO.0', 'gr.concordO.1', 'gr.concordO.2', 'gr.concordO.pull']) {
     const m = new RegExp("'" + k.replace(/\./g, '\\.') + "': \\[([^\\]]*)\\]").exec(src);
     assert.ok(m, k);
     assert.strictEqual(m[1].split(/',\s*'/).length, 7, k);
   }
   const g = read('app/gank.js');
   assert.ok(g.includes("api.save('gankConcord'") && g.includes("api.load('gankConcord'"));
+});
+
+test('CONCORD pulled away first: about 5 s later in every band, never fewer ships', () => {
+  assert.strictEqual(G.concordSecs(19, -5), 24);
+  assert.strictEqual(G.concordSecs(6, '-5'), 11);
+  assert.strictEqual(G.concordSecs(6, -3), 6);
+  const gk = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nReinforced Bulkheads II', lookup);
+  const wiki = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I });
+  const pull = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I, early: -5 });
+  assert.deepStrictEqual(pull.bands.map((b) => b.t), [24, 19, 15, 12, 11]);
+  pull.bands.forEach((b, i) => assert.ok(b.best.n <= wiki.bands[i].best.n, b.k));
+  assert.ok(pull.bands.some((b, i) => b.best.n < wiki.bands[i].best.n));
+  const g = read('app/gank.js');
+  assert.ok(g.includes("'gr.concordO.' + earlyKey(k)"));
 });
