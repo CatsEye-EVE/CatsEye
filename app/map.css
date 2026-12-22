@@ -326,6 +326,8 @@ html[data-start="map"] .stage {
 .win-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .win-x:hover { color: var(--ink); background: var(--raised); }
 .win-x:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+/* text links in a row: a finger needs more height than the text has; the row keeps its place */
+@media (pointer: coarse) { .hop-acts .link, .end-hint .link { position: relative; } .hop-acts .link::after, .end-hint .link::after { content: ''; position: absolute; inset: -9px -5px; } .hop-acts { padding-block: 5px 7px; } }
 @media (pointer: coarse) { .win-x { width: 40px; height: 40px; margin: -9px -6px -9px 0; } .win-x svg { width: 18px; height: 18px; } }
 .lp-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
 .lp-body p { margin: 0; }
