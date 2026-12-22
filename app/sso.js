@@ -5,6 +5,9 @@
    Desktop app: wcDesktop.login(url) opens the login page in its own window and returns the callback URL.
    Scopes in EXTRA are asked only when a feature needs them (login(more)); retain prior grants only for the intended character.
    Stored: { cur: character id, chars: [{ id, name, rt, bad, scp }], extra: [scope] } (bad: the refresh token was refused).
+   Kept lists (WCSSO.keep): the last private list a page read for a character, on this device (IndexedDB 'catseye-kept'),
+   so the next visit can show it at once while ESI is read again. Only a logged-in character's list is handed out, and
+   signing that character out, or everyone, erases it.
    Room pass (WCSSO.pass): a second, separate login with the scope publicData only, kept in wcmap:ssoRoom. Its fresh
    access token proves who you are to a member of a locked room (app/roomlock.js); it reads nothing private, so handing
    it to that member gives them nothing but your character's name. */
@@ -357,6 +360,58 @@
     delete refreshing[id];
     Object.keys(cache).forEach(function (k) { if (k.indexOf(id + ' ') === 0) delete cache[k]; });
   }
+  // ---------- lists kept between visits, one per character and kind ----------
+  // A list is written only while its character is logged in, sign-out drops it before anything else can read it, and
+  // one nobody came back for in KEPT_MS goes too. Without IndexedDB (some private windows) nothing is kept.
+  var KEPT_DB = 'catseye-kept', KEPT_MS = 30 * 864e5, keptP = null;
+  function keptOpen() {
+    if (keptP) return keptP;
+    keptP = new Promise(function (ok, no) {
+      var idb = window.indexedDB;
+      if (!idb) { no(new Error('off')); return; }
+      var r = idb.open(KEPT_DB, 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('kv').createIndex('at', 'at'); };
+      r.onsuccess = function () {
+        var db = r.result;
+        db.onversionchange = function () { db.close(); keptP = null; };
+        ok(db);
+        try {
+          db.transaction('kv', 'readwrite').objectStore('kv').index('at').openKeyCursor(IDBKeyRange.upperBound(Date.now() - KEPT_MS)).onsuccess = function (e) {
+            var c = e.target.result;
+            if (c) { c.source.objectStore.delete(c.primaryKey); c.continue(); }
+          };
+        } catch (e) { /* the next visit tries again */ }
+      };
+      r.onerror = r.onblocked = function () { no(r.error || new Error('blocked')); };
+    });
+    keptP.catch(function () { /* nothing is kept */ });
+    return keptP;
+  }
+  function kept(mode, fn) {
+    return keptOpen().then(function (db) {
+      return new Promise(function (ok, no) {
+        var tr = db.transaction('kv', mode), out = fn(tr.objectStore('kv'));
+        tr.oncomplete = function () { ok(out ? out.result : undefined); };
+        tr.onerror = tr.onabort = function () { no(tr.error || new Error('idb')); };
+      });
+    });
+  }
+  function keptGet(kind, id) {
+    var gen = generations[id] || 0;
+    if (!charOf(id)) return Promise.resolve(null);
+    return kept('readonly', function (s) { return s.get(id + ':' + kind); }).then(function (x) {
+      return x && gen === (generations[id] || 0) && charOf(id) ? x.v : null;
+    }).catch(function () { return null; });
+  }
+  function keptPut(kind, id, v) {
+    if (!charOf(id)) return Promise.resolve(false);
+    return kept('readwrite', function (s) { if (charOf(id)) s.put({ at: Date.now(), v: v }, id + ':' + kind); }).then(function () { return true; }, function () { return false; });
+  }
+  // no id: every character's
+  function keptDrop(id) {
+    return kept('readwrite', function (s) { if (id) s.delete(IDBKeyRange.bound(id + ':', id + ':\uffff')); else s.clear(); }).catch(function () { /* nothing was kept */ });
+  }
+
   function esi(path, opt) {
     checkIdle();
     opt = opt || {};
@@ -476,6 +531,7 @@
     });
     tok = {};
     cache = {};
+    keptDrop();
     passLogout(true);
     if (desktop) clearCredentials(device);
     try { clearCredentials(localStorage); } catch (e) { /* storage off */ }
@@ -492,6 +548,7 @@
     if (c && c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
     delete tok[id];
     discardReads(id);
+    keptDrop(id);
     var v = read();
     v.chars = v.chars.filter(function (x) { return x.id !== id; });
     if (v.cur === id) v.cur = v.chars.length ? v.chars[0].id : 0;
@@ -569,6 +626,7 @@
     logoutAll: logoutAll,
     use: use,
     esi: esi,
+    keep: { get: keptGet, put: keptPut },
     renew: renew,
     chars: function () { return read().chars.map(function (c) { return { id: c.id, name: c.name, bad: !!c.bad }; }); },
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },

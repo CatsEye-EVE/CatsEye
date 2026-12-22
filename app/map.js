@@ -6161,7 +6161,8 @@
     clearInterval(asTimer); asTimer = 0;
     if (!state.layers.assets || !asReady()) { $('asCount').hidden = true; return; }
     asTimer = setInterval(function () { asLoad(true); }, AS_EVERY);
-    window.WCAssets.load(force).then(function (sum) {
+    // what is known so far goes on the map at once, unless a whole list is already on it
+    window.WCAssets.load(force, function (part) { if (state.layers.assets && (!asSum || asSum.part)) asTake(part); }).then(function (sum) {
       if (!state.layers.assets) return;
       // nobody has given the asset scope yet: the Market tab's asset page asks for it
       if (sum && sum.chars.length && sum.chars.every(function (c) { return c.state !== 'ok'; }) && !$('views').hidden && !force) {

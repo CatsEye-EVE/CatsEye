@@ -728,6 +728,8 @@
   function asOk() { return !!(window.WCAssets && api && api.sso && api.sso()); }
   function asChars() { var A = api.sso(); return A ? A.chars() : []; }
   function asTime(ms) { var d = new Date(ms); return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); }
+  // the time a list was read, with the date when that was another day (one kept from the last visit)
+  function asWhen(ms) { return new Date(ms).toDateString() === new Date().toDateString() ? asTime(ms) : new Date(ms).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) + ' ' + asTime(ms); }
   function asHead(title, sub, acts) {
     return '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(title) + '</h2>' + (sub ? '<div class="msub">' + esc(sub) + '</div>' : '') +
       (acts ? '<div class="mactions">' + acts + '</div>' : '') + '</div></div>';
@@ -751,20 +753,20 @@
   function asChip(c, val) {
     // a failure says what ESI answered, and a list read in part says so, with ESI's own words (no tooltip on a phone)
     return '<span class="as-chip' + (c.state === 'ok' ? '' : ' off') + '"' + (c.missed ? ' title="' + esc(t('as.partTip', c.missed, c.pages) + (c.missDetail ? '\n' + c.missWhy + ': ' + c.missDetail : '')) + '"' : '') + '><b>' + esc(c.name) + '</b> ' +
-      esc(c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) + (c.missWhy ? ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy + (c.missDetail ? ': ' + c.missDetail.slice(0, 60) : '')) + ')' : '') : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : '')) + '</span>';
+      esc(c.state === 'wait' ? t('mkt.loading') : c.state === 'ok' ? val(c) + (c.missed ? ' · ' + t('as.part', c.missed) + (c.missWhy ? ' (' + (c.missWhy === 'max' ? t('as.cap', window.WCAssets.PAGES_MAX) : c.missWhy + (c.missDetail ? ': ' + c.missDetail.slice(0, 60) : '')) + ')' : '') : '') : t('as.st.' + c.state) + (c.state === 'err' && c.why ? ' (' + c.why + ')' : '')) + '</span>';
   }
   /* one chip per character; past AS_CHIPS characters the ones read in full fold into one list, largest first (num),
      and the ones that need a look (not read, read in part) stay in view above it. The fold stays as it was left. */
   var AS_CHIPS = 8, keepOpen = {};   // details[data-keep] the viewer opened (see the toggle listener in init)
   function asChips(chars, val, num) {
     if (chars.length <= AS_CHIPS) return '<div class="as-chars">' + chars.map(function (c) { return asChip(c, val); }).join('') + '</div>';
-    var look = chars.filter(function (c) { return c.state !== 'ok' || c.missed; }), fine = chars.filter(function (c) { return c.state === 'ok' && !c.missed; });
+    var calm = function (c) { return c.state === 'wait' || (c.state === 'ok' && !c.missed); }, look = chars.filter(function (c) { return !calm(c); }), fine = chars.filter(calm);
     fine = fine.slice().sort(function (a, b) { return (num ? (num(b) || 0) - (num(a) || 0) : 0) || String(a.name).localeCompare(String(b.name)); });
     return (look.length ? '<div class="as-chars">' + look.map(function (c) { return asChip(c, val); }).join('') + '</div>' : '') +
       '<details class="as-chars-fold" data-keep="chars"' + (keepOpen.chars ? ' open' : '') + '><summary>' + esc(t('as.nChars', nf(chars.length, 0))) +
       (look.length ? ' <span class="as-chars-look">' + esc(t('as.nLook', nf(look.length, 0))) + '</span>' : '') + '</summary>' +
       '<ul class="as-clist">' + fine.map(function (c) {
-        return '<li><span class="as-cn" title="' + esc(c.name) + '">' + esc(c.name) + '</span><span class="as-cv">' + esc(val(c)) + '</span></li>';
+        return '<li><span class="as-cn" title="' + esc(c.name) + '">' + esc(c.name) + '</span><span class="as-cv">' + esc(c.state === 'wait' ? t('mkt.loading') : val(c)) + '</span></li>';
       }).join('') + '</ul></details>';
   }
   function typeLabel(type) {
@@ -813,30 +815,55 @@
   var asWaitT = 0;
   function asClock(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function asLoadingHtml(title) { return asHead(title, t('mkt.loading')) + '<p class="mnote" id="asSlow" hidden>' + esc(t('as.slow')) + '</p><span id="asLoading" hidden></span>'; }
+  function asProg(p) {
+    return t('mkt.loading') + (p && p.total > 1 ? ' · ' + t('as.prog', Math.min(p.done, p.total), p.total) : '') + (p && p.late > 0 ? ' · ' + t('as.late', p.late) : '') +
+      // why it is taking long: ESI asked us to wait (counted down), or ESI's last refusal
+      (p && p.wait > 0 ? ' · ' + t('as.hold', asClock(p.wait)) : p && p.why ? ' · ' + t('as.why', p.why) : '');
+  }
+  function asProgress(job) { return window.WCAssets.progress ? window.WCAssets.progress(job) : null; }
+  function asSlow(p) { return !!p && (p.retry > 0 || p.ms > 15000); }
   function asWait(job) {
     clearInterval(asWaitT);
     var tok = st.token;
     asWaitT = setInterval(function () {
-      var p = window.WCAssets.progress ? window.WCAssets.progress(job) : null, sub = document.querySelector('#mmain .msub'), n = $('asSlow');
-      if (tok !== st.token || !p || !sub || !$('asLoading')) { clearInterval(asWaitT); return; }
-      sub.textContent = t('mkt.loading') + (p.total > 1 ? ' · ' + t('as.prog', Math.min(p.done, p.total), p.total) : '') + (p.late > 0 ? ' · ' + t('as.late', p.late) : '') +
-        // why it is taking long: ESI asked us to wait (counted down), or ESI's last refusal
-        (p.wait > 0 ? ' · ' + t('as.hold', asClock(p.wait)) : p.why ? ' · ' + t('as.why', p.why) : '');
-      if (n) n.hidden = !(p.retry || p.ms > 15000);
+      // a list already on the page has its own line (asBusyHtml); an empty page says it under the title
+      var p = asProgress(job), sub = $('asBusy') || ($('asLoading') && document.querySelector('#mmain .msub')), n = $('asSlow');
+      if (tok !== st.token || !p || !sub) { clearInterval(asWaitT); return; }
+      sub.textContent = asProg(p);
+      if (n) n.hidden = !asSlow(p);
     }, 1000);
   }
-  var asPressed = 0;
+  // over a list that is being read again: how far the reading is
+  function asBusyHtml() {
+    if (!asBusy) return '';
+    var p = asProgress('assets');
+    return '<p class="mnote" id="asBusy" role="status">' + esc(asProg(p)) + '</p><p class="mnote" id="asSlow"' + (asSlow(p) ? '' : ' hidden') + '>' + esc(t('as.slow')) + '</p>';
+  }
+  var asPressed = 0, asBusy = false;
+  // what came in while the page is up: the search box keeps its text cursor
+  function asRepaint() {
+    if (!$('asQ')) return;
+    var q = document.activeElement === $('asQ') ? $('asQ') : null, a = q && q.selectionStart, b = q && q.selectionEnd;
+    paintAssets();
+    if (q && $('asQ')) { $('asQ').focus({ preventScroll: true }); try { $('asQ').setSelectionRange(a, b); } catch (e) { /* search input */ } }
+  }
   function renderAssets(force) {
     var main = $('mmain'), tok = st.token;
     if (!asOk() || !asChars().length) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')) + qTip(t('as.note')); return; }
-    if (!asSum || force) { main.innerHTML = asLoadingHtml(t('as.title')); asWait('assets'); }
-    else paintAssets();
+    asBusy = !!force || !window.WCAssets.last();
+    if (asSum) paintAssets(); else main.innerHTML = asLoadingHtml(t('as.title'));
+    asWait('assets');
     asWalErr = false;
-    window.WCAssets.load(force).then(function (sum) { if (tok !== st.token) return; asSum = sum; asRecord(); paintAssets(); },
-      function (e) { if (tok === st.token) main.innerHTML = asHead(t('as.title')) + '<p class="mnote mfail">' + esc(t('as.fail', e && e.message || e)) + '</p>'; });
+    // the list as far as it is known stands in until the whole one is here; a whole one read before stays up instead
+    window.WCAssets.load(force, function (part) {
+      if (tok !== st.token || (asSum && !asSum.part)) return;
+      asSum = part;
+      if (!$('asQ')) paintAssets(); else if (document.activeElement !== $('asQ')) asRepaint();
+    }).then(function (sum) { if (tok !== st.token) return; asBusy = false; asSum = sum; asRecord(); if ($('asQ')) asRepaint(); else paintAssets(); },
+      function (e) { if (tok !== st.token) return; asBusy = false; main.innerHTML = asHead(t('as.title')) + '<p class="mnote mfail">' + esc(t('as.fail', e && e.message || e)) + '</p>'; });
     // wallet balances join the total once they are in
-    wlLoad(force).then(function (w) { if (tok !== st.token) return; wlSum = w; asRecord(); if ($('asQ')) paintAssets(); },
-      function () { if (tok !== st.token) return; asWalErr = true; if ($('asQ')) paintAssets(); });
+    wlLoad(force).then(function (w) { if (tok !== st.token) return; wlSum = w; asRecord(); asRepaint(); },
+      function () { if (tok !== st.token) return; asWalErr = true; asRepaint(); });
   }
   function asMatch(p) {
     var q = asF.q.trim().toLowerCase();
@@ -858,6 +885,12 @@
     if (w) w.chars.forEach(function (c) { if (c.state === 'ok') b[c.id] = +c.balance || 0; });
     return b;
   }
+  // the balances of the last day on record, until the wallets are read: the total starts where it was left
+  function asBalLast(chars) {
+    var h = asHist(), b = {};
+    chars.forEach(function (c) { for (var i = h.length - 1; i >= 0; i--) { var x = h[i].c[c.id]; if (x) { if (+x[1] > 0) b[c.id] = +x[1]; break; } } });
+    return b;
+  }
   // one total a local day per character, kept on this device only, for the trend line: by app/ledger.js once it is
   // open (nwOk), with the last AS_KEEP days also in wcmap:asHist as before
   function asDay(ms) { var d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
@@ -869,7 +902,7 @@
   }
   function asRecord() {
     var sum = asSum, w = asWal();
-    if (!sum || !sum.priced) return;
+    if (!sum || !sum.priced || sum.part) return;   // a list still being read is no day's total
     var h = asHist(), d = asDay(sum.at), e = h.filter(function (x) { return x.d === d; })[0];
     if (!e) { e = { d: d, c: {} }; h.push(e); h.sort(function (a, b) { return a.d - b.d; }); }
     sum.chars.forEach(function (c) { if (c.state === 'ok') e.c[c.id] = [Math.round(c.value + (c.escrow || 0)), (e.c[c.id] || [])[1] || 0]; });
@@ -942,12 +975,12 @@
       }, function () { /* no kills line */ });
     }
   }
-  function seenHtml(ok, bal) {
+  function seenHtml(ok, bal, part) {
     var base = seenBase(), now = Date.now();
     if (!base) return '<p class="as-since as-since0">' + esc(t('as.sinceFirst')) + '</p>';
-    var rows = [], busy = false;
+    var rows = [], busy = !!part;
     // net worth: the characters in both, items + escrow, and the wallet where both visits had it
-    if (base.v) {
+    if (base.v && !part) {
       var d = 0, from = 0, n = 0;
       ok.forEach(function (c) {
         if (base.v[c.id] == null) return;
@@ -1270,8 +1303,8 @@
   }
   // where the numbers come from and how old they are
   function asSrcLine(sum) {
-    var parts = [t('as.srcEsi', asTime(sum.at))];
-    if (sum.priceAt) parts.push(t('as.srcAvg', asTime(sum.priceAt)));
+    var parts = [t('as.srcEsi', asWhen(sum.at))];
+    if (sum.priceAt) parts.push(t('as.srcAvg', asWhen(sum.priceAt)));
     if (asJita && asJita.for === sum) parts.push(asJita.p ? t('as.srcJita', asTime(asJita.at)) : t('as.srcJitaNo'));
     return parts.join(' · ');
   }
@@ -1369,12 +1402,12 @@
     var main = $('mmain'), base = asSum;
     if (!base) { main.innerHTML = asHead(t('as.title'), t('as.noLogin')); return; }
     var sum = asView(base), far = asFarOf(base), valued = sum !== base;
-    var ok = sum.chars.filter(function (c) { return c.state === 'ok'; }), names = {}, w = asWal(), bal = asBal(w);
+    var ok = sum.chars.filter(function (c) { return c.state === 'ok'; }), names = {}, w = asWal(), bal = w || asWalErr ? asBal(w) : asBalLast(ok);
     var wv = Object.keys(bal).reduce(function (a, id) { return a + bal[id]; }, 0), net = sum.total + (sum.escrow || 0) + wv, netAvg = base.total + (base.escrow || 0) + wv;
     var top = '';
     if (ok.length) {
       var ids = ok.map(function (c) { return c.id; }), today = asDay(sum.at), prev = null;
-      asSeries(ids, 0).forEach(function (p) { if (p.d < today) prev = p; });
+      if (!base.part) asSeries(ids, 0).forEach(function (p) { if (p.d < today) prev = p; });
       var chg = prev ? netAvg - prev.v : 0, tr = asTrend(ids, asF.days), pts = tr.pts;
       var hero = '<div class="as-hero"><span class="as-hero-l">' + esc(t('as.total')) + '</span>' +
         '<span class="as-hero-v" title="' + esc(fullIsk(net) + ' ISK') + '">' + esc(isk(net)) + ' <small>ISK</small></span>' +
@@ -1382,7 +1415,7 @@
           prev ? '<span class="as-hero-d' + wlTone(chg) + '">' + esc(wlSigned(chg) + (prev.v > 0 ? ' (' + asPctChg(chg, prev.v) + ')' : '')) +
           ' <span>' + esc(t('as.chg', asDate(prev.d))) + '</span></span>' : '') +
         '<span class="as-hero-split"><span>' + esc(t('as.items')) + ' <b>' + esc(isk(sum.total)) + '</b></span><span>' + esc(t('wl.bal')) + ' <b>' +
-        esc(w ? isk(wv) : asWalErr ? '–' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span>' +
+        esc(w ? isk(wv) : asWalErr ? '–' : wv > 0 ? isk(wv) + ' …' : '…') + '</b></span>' + (sum.escrow > 0 ? '<span>' + esc(t('as.escrow')) + ' <b>' + esc(isk(sum.escrow)) + '</b></span>' : '') + '</span>' +
         '<div class="as-val"><span>' + esc(t('as.val')) + '</span>' + asSeg('asVal', asF.val, [['avg', t('as.valAvg')], ['buy', t('as.valBuy')], ['sell', t('as.valSell')]]) + '</div>' +
         asFarLine(far, valued, sum) + '<p class="as-src">' + esc(asSrcLine(base)) + '</p></div>';
       var rng = pts.length >= 2 ? pts[pts.length - 1].v - pts[0].v : 0;
@@ -1405,11 +1438,11 @@
       acts += '<button type="button" class="mbtn" data-act="asMap">' + esc(t('as.map')) + '</button>';
     }
     // a refresh inside the hour gets the same list back from ESI: say when the next one comes
-    var same = asPressed && Date.now() - asPressed < 20000 && sum.next > Date.now();
-    main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, asTime(sum.at)) : '', acts) +
-      (same ? '<p class="mnote" role="status">' + esc(t('as.cached', asTime(sum.next))) + '</p>' : '') +
+    var same = !asBusy && asPressed && Date.now() - asPressed < 20000 && sum.next > Date.now();
+    main.innerHTML = asHead(t('as.title'), ok.length ? t('as.sub', ok.length, asWhen(sum.at)) : '', acts) +
+      asBusyHtml() + (same ? '<p class="mnote" role="status">' + esc(t('as.cached', asTime(sum.next))) + '</p>' : '') +
       asGrantHtml(sum.chars) + asChips(sum.chars, function (c) { return isk(c.value + (c.escrow || 0) + (bal[c.id] || 0)); }, function (c) { return c.value + (c.escrow || 0) + (bal[c.id] || 0); }) +
-      (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + (ok.length ? asSafeHtml(sum) : '') + (ok.length && sum.priced ? seenHtml(base.chars.filter(function (c) { return c.state === 'ok'; }), bal) : '') + top +
+      (sum.priced ? '' : '<p class="mnote mfail">' + esc(t('as.noPrice')) + '</p>') + (ok.length ? asSafeHtml(sum) : '') + (ok.length && sum.priced ? seenHtml(base.chars.filter(function (c) { return c.state === 'ok'; }), bal, base.part) : '') + top +
       (ok.length ? '<div class="mtabs" role="tablist">' + [['hold', t('as.tabHold')], ['place', t('as.tabPlace')]].map(function (o) {
         return '<button type="button" role="tab" data-act="asTab" data-v="' + o[0] + '" aria-selected="' + (tab === o[0]) + '">' + esc(o[1]) + '</button>';
       }).join('') + '</div>' : '') +
@@ -1426,8 +1459,9 @@
       var n = $('asQ'); n.focus(); try { n.setSelectionRange(at, at); } catch (e) { /* search input */ }
     });
     asNames(Object.keys(names).map(Number), paintAssets);
-    asDeco(sum);
-    if (ok.length && sum.priced) { seenLoad(); asJitaLoad(base); }
+    // the reads that go with a whole list wait for it
+    if (!base.part) asDeco(sum);
+    if (ok.length && sum.priced && !base.part) { seenLoad(); asJitaLoad(base); }
     if (top && main.querySelector('.as-plot')) asChartBind(); else asPlot = null;
   }
   // owners and wormhole regions come in after the list: paint once more when anything new arrived

@@ -74,7 +74,7 @@ test('many characters fold into one list, and the ones to check stay in view', (
   const chips = fn('asChips');
   assert.match(src, /var AS_CHIPS = 8, keepOpen = \{\}/);
   assert.match(chips, /chars\.length <= AS_CHIPS/);
-  assert.match(chips, /c\.state !== 'ok' \|\| c\.missed/);
+  assert.match(chips, /c\.state === 'wait' \|\| \(c\.state === 'ok' && !c\.missed\)/);   // read in full, or still being read
   assert.match(chips, /num\(b\) \|\| 0\) - \(num\(a\) \|\| 0\)/);   // largest first
   assert.match(chips, /data-keep="chars"/);
   // the fold stays as the viewer left it over repaints (toggle does not bubble: caught on the way down)

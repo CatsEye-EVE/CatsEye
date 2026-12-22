@@ -7,6 +7,9 @@
    A structure's owner corporation comes with its name; its ticker, and its alliance's, from the public
    /corporations/{id}/ and /alliances/{id}/ (wcmap:owners, 3 days). Wormhole systems are not in the map data, so
    their region comes from CCP's static data (mapSolarSystems, mapRegions) once (wcmap:whreg, kept).
+   What was read is kept per character (reads, and on the device through WCSSO.keep until that character signs out). load()
+   hands it to its caller first (step), reads only the characters whose copy at ESI has run out, and hands over the list
+   again as they come in; the names of new structures come last.
    Value: CCP's average price from /markets/prices/ (else the adjusted price); blueprint copies count 0.
    Wallet: balance and the market transactions ESI keeps (/wallet/transactions/, about 30 days), and the sales tax and
    broker fees the journal shows for the same days (/wallet/journal/, same scope; the wallet comes without them when it fails).
@@ -22,10 +25,11 @@
   var CON_SCOPE = 'esi-contracts.read_character_contracts.v1';
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/sso.js
   var TTL = 5 * 60e3, PRICE_TTL = 3600e3, ST_KEY = 'wcmap:structs', ST_OK = 7 * 864e5, ST_BAD = 864e5, ST_MAX = 60, ST_KEEP = 400;
-  var PAGES_MAX = 200, PAR = 3, SAFE_LOC = 2004, SAFE_FLAG = 'AssetSafety', PAGE_MS = 120000, RETRY = [2000, 5000, 10000, 20000, 30000], WAIT_MAX = 65000;
+  var PAGES_MAX = 200, PAR = 3, CHARS = 4, STEP_MS = 800, SAFE_LOC = 2004, SAFE_FLAG = 'AssetSafety', PAGE_MS = 120000, RETRY = [2000, 5000, 10000, 20000, 30000], WAIT_MAX = 65000;
   var RETRY_LATE = [10000, 30000, 60000], LATE_GAP = 5000;
   var api = null, subs = [], last = null, run = null, runKey = '', wal = null, walRun = null, walKey = '';
   var prices = null, pricesAt = 0, priceReq = null, nameOf = {}, nameReq = null, con = null, conRun = null, conKey = '', conItems = {};
+  var reads = {}, steps = [];   // character id -> what was read last (readOne); who wants the list while it fills
   var prog = {};   // job ('assets', 'contracts') -> {total, done, retry, late, since, why, hold}: pages read so far, ESI's last
                    // refusal and until when ESI asked us to wait, for the loading line
 
@@ -153,6 +157,12 @@
   function failState(e) { return e && e.message === 'login' ? 'bad' : 'err'; }
   function failWhy(e) { return e && e.status === 403 && e.detail ? why(e) + ': ' + String(e.detail).slice(0, 60) : why(e); }
 
+  // prices: a day's averages, so the kept ones stand in until today's are here
+  function keptPrices() {
+    var K = keep();
+    if (prices || !K) return Promise.resolve();
+    return keptAny(K, 'prices').then(function (x) { if (!prices && x && x.m && x.at > Date.now() - 7 * 864e5) { prices = x.m; pricesAt = +x.at || 0; } });
+  }
   function loadPrices() {
     if (prices && Date.now() - pricesAt < PRICE_TTL) return Promise.resolve(prices);
     if (!priceReq) {
@@ -161,6 +171,8 @@
           var m = {};
           (Array.isArray(list) ? list : []).forEach(function (x) { var v = +x.average_price || +x.adjusted_price; if (v > 0) m[x.type_id] = v; });
           prices = m; pricesAt = Date.now(); priceReq = null;
+          var K = keep(), A = sso(), c = K && A.chars()[0];
+          if (c) K.put('prices', c.id, { at: pricesAt, m: m });
           return m;
         }, function (e) { priceReq = null; if (prices) return prices; throw e; });
     }
@@ -174,13 +186,16 @@
     try { localStorage.setItem(ST_KEY, JSON.stringify(v)); } catch (e) { /* storage off */ }
   }
   // need: structure id -> character id that has something there; resolves the cache {id: {n, s, at} | {bad, at}}
-  function structures(A, need) {
+  function unnamed(A, need) {
     var c = stRead(), now = Date.now();
-    var todo = Object.keys(need).filter(function (id) {
+    return Object.keys(need).filter(function (id) {
       var x = c[id];
       // entries from before the owner was kept are read again once
       return (!x || (!x.bad && x.o == null) || now - (+x.at || 0) > (x.bad ? ST_BAD : ST_OK)) && A.has(SCOPES[2], need[id]);
     }).slice(0, ST_MAX);
+  }
+  function structures(A, need) {
+    var c = stRead(), todo = unnamed(A, need);
     if (!todo.length) return Promise.resolve(c);
     return pool(todo.map(function (id) {
       return function () {
@@ -189,7 +204,7 @@
           c[id] = { n: String(b.name || '').slice(0, 120), s: +b.solar_system_id || 0, o: +b.owner_id || 0, at: Date.now() };
         }, function (e) { if (e && (e.status === 403 || e.status === 404)) c[id] = { bad: 1, at: Date.now() }; });
       };
-    }), 2).then(function () { stWrite(c); return c; });
+    }), CHARS).then(function () { stWrite(c); return c; });
   }
   // ---------- owners of structures, regions of wormhole systems: public ESI, kept on this device ----------
   var OW_KEY = 'wcmap:owners', OW_TTL = 3 * 864e5, OW_MAX = 30, WR_KEY = 'wcmap:whreg', WR_MAX = 20;
@@ -335,36 +350,129 @@
       return c.id + (c.bad ? 'b' : '') + [SCOPES[0], SCOPES[1], SCOPES[2], ORD_SCOPE, CON_SCOPE].map(function (s, i) { return A.has(s, c.id) ? 'awsoc'[i] : ''; }).join('');
     }).sort().join();
   }
-  function fresh(x) { var A = sso(); return !!x && !!A && Date.now() - x.at <= TTL && idsKey(A) === x.ids; }
+  // until: the asset list's own end, when ESI has a newer copy to give; the others go by TTL
+  function fresh(x) { var A = sso(); return !!x && !!A && Date.now() <= (x.until || x.at + TTL) && idsKey(A) === x.ids; }
 
-  // every logged-in character's assets; resolves null when nobody is logged in
-  function load(force) {
+  // ---------- one character's list, in memory and kept on the device ----------
+  function keep() { var A = sso(); return A && A.keep || null; }
+  // a list every character can stand in for (prices): the first one that has it
+  function keptAny(K, kind) {
+    var A = sso(), ids = A ? A.chars().map(function (c) { return c.id; }) : [];
+    return ids.reduce(function (p, id) { return p.then(function (x) { return x || K.get(kind, id); }); }, Promise.resolve(null));
+  }
+  // rows as numbers, ROW a row: a list of thousands of items is copied and kept in one piece
+  var ROW = 5, BPC = 1, SAFE = 2;
+  function pack(rows) {
+    var f = new Float64Array(rows.length * ROW);
+    rows.forEach(function (x, i) {
+      f.set([+x.item_id || 0, +x.location_id || 0, +x.type_id || 0, +x.quantity || 0, (x.is_blueprint_copy ? BPC : 0) + (x.location_flag === SAFE_FLAG ? SAFE : 0)], i * ROW);
+    });
+    return f;
+  }
+  function unpack(x) {
+    var f = x.f, rows = new Array(Math.floor(f.length / ROW));
+    for (var i = 0, k = 0; i < rows.length; i++, k += ROW) {
+      rows[i] = { item_id: f[k], location_id: f[k + 1], type_id: f[k + 2], quantity: f[k + 3], is_blueprint_copy: !!(f[k + 4] & BPC), location_flag: f[k + 4] & SAFE ? SAFE_FLAG : '' };
+    }
+    rows.missed = x.missed; rows.pages = x.pages; rows.why = x.why; rows.detail = x.detail;
+    return rows;
+  }
+  function keptReads(A) {
+    var K = keep(), todo = K ? A.chars().filter(function (c) { return !reads[c.id] && charState(A, c, SCOPES[0]) === 'ok'; }) : [];
+    return Promise.all(todo.map(function (c) {
+      return K.get('assets', c.id).then(function (x) {
+        if (x && x.v === 1 && x.at > 0 && x.f && x.f.length % ROW === 0 && Array.isArray(x.orders) && !reads[c.id]) reads[c.id] = x;
+      });
+    }));
+  }
+  // until when a read stands: ESI gives the same list until its Expires; one with pages missing is worth another try
+  function until(x) { return x.missed ? x.at + TTL : Math.max(x.next || 0, x.at + TTL); }
+  // reads a character's list, or only the open orders when the list still stands; the answer goes into reads[id]
+  function readOne(A, c, force) {
+    var had = reads[c.id], now = Date.now(), all = force || !had || now > until(had);
+    var ord = !A.has(ORD_SCOPE, c.id) ? Promise.resolve([]) : !all && now <= had.ordNext ? Promise.resolve(null) : A.esi('/characters/' + c.id + '/orders/', { char: c.id })
+      .then(function (r) {
+        return { at: Math.max(r.expires || 0, Date.now() + TTL), rows: (Array.isArray(r.body) ? r.body : []).map(function (o) {
+          return o.is_buy_order ? { is_buy_order: true, escrow: o.escrow } : { location_id: o.location_id, type_id: o.type_id, volume_remain: o.volume_remain };
+        }) };
+      }, function () { return null; });
+    return Promise.all([all ? pages(A, '/characters/' + c.id + '/assets/', c.id, 'assets') : null, ord]).then(function (r) {
+      var rows = r[0], o = r[1], x = Object.assign({ orders: [], ordNext: 0 }, had);
+      if (rows) Object.assign(x, { v: 1, at: Date.now(), next: rows.expires || 0, pages: rows.pages, missed: rows.missed, why: rows.why, detail: rows.detail, f: pack(rows) });
+      if (Array.isArray(o)) { x.orders = o; x.ordNext = Infinity; } else if (o) { x.orders = o.rows; x.ordNext = o.at; }
+      // signed out meanwhile: not kept, in memory or on the device
+      if (!A.chars().some(function (y) { return y.id === c.id; })) throw new Error('login');
+      reads[c.id] = x;
+      var K = keep();
+      if (K && !x.missed) K.put('assets', c.id, x);
+      return x;
+    });
+  }
+
+  // every logged-in character's assets; resolves null when nobody is logged in. step(sum) gets the list as far as it
+  // is known while the rest is read (sum.part): what this device kept, then each character as it comes in ('wait' is
+  // the state of one with nothing yet), then everything but the names of new structures
+  function load(force, step) {
     var A = sso();
     if (!A || !A.chars().length) return Promise.resolve(null);
     var key = idsKey(A);
     if (!force && fresh(last)) return Promise.resolve(last);
-    if (run && runKey === key) return run;   // a read started before a login is not this one
-    var my;
+    if (run && runKey === key) {   // a read started before a login is not this one
+      if (step) { steps.push(step); if (steps.part) step(steps.part); }
+      return run;
+    }
+    var my, mine = steps = step ? [step] : [], chars = A.chars(), res = {}, stSys = null, shownAt = 0;
     runKey = key;
     progNew('assets');
-    my = run = Promise.all([api.stations(), loadPrices().catch(function () { return null; })]).then(function (pre) {
-      return pool(A.chars().map(function (c) {
-        return function () {
-          var stt = charState(A, c, SCOPES[0]);
-          if (stt !== 'ok') return { c: c, state: stt };
-          // open orders: items on sell orders are out of the hangar, buy orders hold ISK in escrow
-          var ord = A.has(ORD_SCOPE, c.id) ? A.esi('/characters/' + c.id + '/orders/', { char: c.id })
-            .then(function (r) { return Array.isArray(r.body) ? r.body : []; }, function () { return []; }) : Promise.resolve([]);
-          return Promise.all([pages(A, '/characters/' + c.id + '/assets/', c.id, 'assets'), ord]).then(function (x) { return { c: c, state: 'ok', rows: x[0], orders: x[1] }; },
-            function (e) { return { c: c, state: failState(e), why: failWhy(e) }; });
-        };
-      }), 2).then(function (res) {
-        var g = gather(res, pre[1]), next = 0;
-        res.forEach(function (r) { if (r.rows && r.rows.expires > next) next = r.rows.expires; });
-        return structures(A, g.need).then(function (sc) { var sum = finish(g, pre[0], sc); sum.next = next; return sum; });
+    function list() {
+      return chars.map(function (c) {
+        var x = res[c.id], stt = charState(A, c, SCOPES[0]), got = reads[c.id];
+        if (stt !== 'ok') return { c: c, state: stt };
+        if (x && x.err) return { c: c, state: failState(x.err), why: failWhy(x.err) };
+        return got ? { c: c, state: 'ok', rows: unpack(got), orders: got.orders } : { c: c, state: 'wait' };
       });
-    }).then(function (sum) { sum.ids = key; if (run === my) run = null; if (key === idsKey(A)) { last = sum; emit(); } return sum; },
-      function (e) { if (run === my) run = null; throw e; });
+    }
+    function sumOf(sc) {
+      var g = gather(list(), prices), sum = finish(g, stSys, sc), at = 0, next = 0, end = Infinity;
+      sum.chars.forEach(function (c) {
+        var x = c.state === 'ok' && reads[c.id];
+        if (!x) { if (c.state === 'err') end = Math.min(end, Date.now() + TTL); return; }
+        at = at ? Math.min(at, x.at) : x.at; next = Math.max(next, x.next || 0); end = Math.min(end, until(x), Math.max(x.ordNext, Date.now() + TTL));
+      });
+      if (at) sum.at = at;
+      sum.next = next; sum.ids = key;
+      sum.until = end < Infinity ? end : 0;
+      return sum;
+    }
+    function show(now) {
+      if (run !== my || !mine.length || (!now && Date.now() - shownAt < STEP_MS) || !chars.some(function (c) { return reads[c.id] && charState(A, c, SCOPES[0]) === 'ok'; })) return;
+      shownAt = Date.now();
+      var sum = sumOf(stRead());
+      sum.part = true; mine.part = sum;
+      mine.forEach(function (f) { try { f(sum); } catch (e) { /* listener */ } });
+    }
+    my = run = Promise.all([api.stations(), keptReads(A), keptPrices()]).then(function (pre) {
+      stSys = pre[0];
+      var due = chars.filter(function (c) {
+        var x = reads[c.id];
+        return charState(A, c, SCOPES[0]) === 'ok' && (force || !x || Date.now() > until(x) || (A.has(ORD_SCOPE, c.id) && Date.now() > x.ordNext));
+      });
+      if (due.length || !prices || Date.now() - pricesAt >= PRICE_TTL) show(true);
+      return Promise.all([loadPrices().catch(function () { return null; }), pool(due.map(function (c) {
+        return function () {
+          return readOne(A, c, force).then(function () { res[c.id] = {}; }, function (e) { res[c.id] = { err: e }; }).then(function () { show(); });
+        };
+      }), CHARS)]);
+    }).then(function () {
+      var need = gather(list(), null).need;
+      if (unnamed(A, need).length) show(true);
+      return structures(A, need);
+    }).then(function (sc) {
+      var sum = sumOf(sc);
+      if (run === my) run = null;
+      if (key === idsKey(A)) { last = sum; emit(); }
+      return sum;
+    }, function (e) { if (run === my) run = null; throw e; });
     return my;
   }
 
@@ -399,7 +507,7 @@
           .then(function (r) { ch.balance = +r[0].body || 0; ch.tx = Array.isArray(r[1].body) ? r[1].body : []; ch.fees = r[2] && r[2].missed ? null : feeRows(r[2]); return ch; },
             function (e) { ch.state = failState(e); ch.why = failWhy(e); return ch; });
       };
-    }), 2).then(function (chars) {
+    }), CHARS).then(function (chars) {
       var tx = [], fees = [], feeOk = {};
       chars.forEach(function (c) {
         if (c.state === 'ok' && c.fees) { feeOk[c.id] = 1; c.fees.forEach(function (f) { f.char = c.id; fees.push(f); }); }
@@ -444,7 +552,7 @@
         return pages(A, '/characters/' + c.id + '/contracts/', c.id, 'contracts').then(function (rows) { ch.rows = rows; ch.missed = rows.missed; ch.missWhy = rows.why; ch.missDetail = rows.detail; ch.pages = rows.pages; return ch; },
           function (e) { ch.state = failState(e); ch.why = failWhy(e); return ch; });
       };
-    }), 2).then(function (chars) {
+    }), CHARS).then(function (chars) {
       var by = {}, list = [], need = {};
       chars.forEach(function (c) {
         (c.rows || []).forEach(function (x) {
@@ -505,7 +613,12 @@
   // opt: {sso: () => WCSSO or null, stations: () => Promise of (station id) => {sys, name} or null}
   function init(opt) {
     api = opt;
-    if (root.WCSSO && root.WCSSO.on) root.WCSSO.on(function () { if (last && !fresh(last)) last = null; if (wal && !fresh(wal)) wal = null; if (con && !fresh(con)) con = null; emit(); });
+    if (root.WCSSO && root.WCSSO.on) root.WCSSO.on(function () {
+      var A = sso(), here = {};
+      if (A) A.chars().forEach(function (c) { here[c.id] = 1; });
+      Object.keys(reads).forEach(function (id) { if (!here[id]) delete reads[id]; });   // signed out
+      if (last && !fresh(last)) last = null; if (wal && !fresh(wal)) wal = null; if (con && !fresh(con)) con = null; emit();
+    });
   }
 
   root.WCAssets = {
