@@ -354,3 +354,13 @@ test('CONCORD pulled away first: about 5 s later in every band, never fewer ship
   const g = read('app/gank.js');
   assert.ok(g.includes("'gr.concordO.' + earlyKey(k)"));
 });
+
+test('security bands stop at 0.9: no 1.0 row, since nobody can gank in 1.0', () => {
+  assert.deepStrictEqual(G.SECS.map((s) => s.k), ['0.5', '0.6', '0.7', '0.8', '0.9']);
+  const b = (...k) => k.map((x) => ({ k: x }));
+  assert.strictEqual(G.span(b('0.9')), '0.9');
+  assert.strictEqual(G.span(b('0.7', '0.8', '0.9')), '0.7~0.9');
+  assert.strictEqual(G.span(b('0.5')), '0.5');
+  const g = read('app/gank.js');
+  assert.ok(!g.includes("'0.9 · 1.0'") && !g.includes("'1.0'"));
+});

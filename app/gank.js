@@ -550,7 +550,7 @@
       '</th>' + (withSec ? '<th class="num">' + esc(t('gr.shipCost')) + '</th><th class="num">' + esc(t('gr.secCost')) + '</th><th class="num">' + esc(t('gr.total')) + '</th>' : '<th class="num">' + esc(t('gr.cost')) + '</th>') +
       '<th>' + esc(t('gr.verdict')) + '</th></tr></thead><tbody>' + r.bands.map(function (b) {
         var all = b.opts.map(function (o) { return typeName(o.ship) + ' ' + t('gr.ships', o.n); }).join(' · '), o = b.best;
-        return '<tr><th>' + esc(b.k === '0.9' ? '0.9 · 1.0' : b.k) + '</th><td class="num">' + esc(t('gr.sec.s', b.t)) + '</td><td title="' + esc(all) + '">' + esc(shipsTxt(o)) + plainTxt(o) + luckTxt(o) + '</td>' +
+        return '<tr><th>' + esc(b.k) + '</th><td class="num">' + esc(t('gr.sec.s', b.t)) + '</td><td title="' + esc(all) + '">' + esc(shipsTxt(o)) + plainTxt(o) + luckTxt(o) + '</td>' +
           (withSec ? '<td class="num">' + isk(o && o.ships) + '</td><td class="num" title="' + esc(t('gr.secEach', nf(b.loss, 2))) + '">' + isk(o && o.sec) + '</td>' : '') + '<td class="num">' + isk(o && o.cost) +
           '</td><td>' + (b.verdict ? '<span class="gk-v gk-' + tone(b.verdict) + ' gk-' + b.verdict + '">' + esc(t('gr.v.' + b.verdict)) + '</span>' : '–') + '</td></tr>';
       }).join('') + '</tbody></table>';
@@ -565,8 +565,9 @@
     var why = $('gkWhy');
     if (why) why.addEventListener('toggle', function () { whyOpen = why.open; });
   }
-  // bands in a row: "0.5~0.7" (the last band also stands for 1.0)
-  function span(bs) { var a = bs[0].k, z = bs[bs.length - 1].k === '0.9' ? '1.0' : bs[bs.length - 1].k; return bs.length > 1 ? a + '~' + z : a === '0.9' ? '0.9 · 1.0' : a; }
+  // bands in a row: "0.5~0.7". The bands stop at 0.9: 1.0 systems today are only where PvP is not allowed, so nobody
+  // can gank there (the old 1.0 New Caldari is why an earlier version showed "0.9 · 1.0")
+  function span(bs) { var a = bs[0].k, z = bs[bs.length - 1].k; return bs.length > 1 ? a + '~' + z : a; }
   // the damage types a volley mostly carries, "EM·열"
   function dmgKinds(v) {
     var sum = v.reduce(function (s, x) { return s + x; }, 0) || 1, keys = ['EM', 'gr.th', 'gr.ki', 'gr.ex'];
@@ -628,6 +629,6 @@
   function show() { if (built && !shown) { shown = true; render(); } }
 
   root.WCGank = { mount: mount, setLang: setLang, show: show, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
-    verdict: verdict, tone: tone, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
+    verdict: verdict, tone: tone, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, span: span, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);

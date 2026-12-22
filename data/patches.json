@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.7.6",
+   "date": "2026-12-22",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.6",
+   "title": {
+    "ko": "퍽치기 계산기: 보안 등급 표는 0.9까지",
+    "en": "Gank check: security bands end at 0.9",
+    "ru": "Ганк-калькулятор: уровни безопасности до 0.9",
+    "ja": "ガンク計算: セキュリティ帯は0.9まで",
+    "de": "Gank-Prüfung: Sicherheitsstufen bis 0.9",
+    "es": "Cálculo de gankeo: niveles de seguridad hasta 0.9",
+    "fr": "Calcul de gank : niveaux de sécurité jusqu’à 0.9"
+   },
+   "text": {
+    "ko": "· 보안 등급 표의 마지막 줄을 ‘0.9 · 1.0’에서 ‘0.9’로 고쳤습니다. 지금 1.0 성계는 PvP가 안 되는 곳뿐이라 퍽치기를 할 수 없습니다.",
+    "en": "· The last security band now reads ‘0.9’ instead of ‘0.9 · 1.0’. Today’s 1.0 systems do not allow PvP, so nobody can gank there.",
+    "ru": "· Последняя строка таблицы уровней безопасности теперь «0.9», а не «0.9 · 1.0». В нынешних системах 1.0 PvP запрещён, ганкать там нельзя.",
+    "ja": "· セキュリティ帯の表の最後の行を「0.9 · 1.0」から「0.9」に直しました。今の1.0星系はPvPができない場所だけなので、ガンクはできません。",
+    "de": "· Die letzte Sicherheitsstufe heißt jetzt „0.9“ statt „0.9 · 1.0“. In den heutigen 1.0-Systemen ist kein PvP erlaubt, dort kann niemand ganken.",
+    "es": "· El último nivel de seguridad ahora dice «0.9» en vez de «0.9 · 1.0». En los sistemas 1.0 actuales no se permite PvP, así que nadie puede gankear allí.",
+    "fr": "· Le dernier niveau de sécurité indique désormais « 0.9 » au lieu de « 0.9 · 1.0 ». Les systèmes 1.0 actuels n’autorisent pas le PvP, personne ne peut y ganker."
+   }
+  },
+  {
    "v": "4.7.5",
    "date": "2026-12-22",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.5",
