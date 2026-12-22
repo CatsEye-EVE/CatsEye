@@ -564,6 +564,27 @@
     var x = tok[id], c = charOf(id), l = (c && c.scp) || (x && x.scp);
     return !!(l && l.indexOf(scope) >= 0);
   }
+  // United Cats [CAT], the owner's alliance: its members use the two combat analyses without the daily count (owner,
+  // 2026-12-22). Asked of ESI's public affiliation, once an hour for the current character; until it has answered, or when
+  // it cannot, the count applies. onMember(f): called when the answer changes what member() says
+  var HOME_ALLIANCE = 99012067, ALLY_MS = 3600000, ally = {}, allySubs = [];
+  function member() {
+    var id = read().cur, now = Date.now(), x = charOf(id) && ally[id];
+    if (!charOf(id)) return false;
+    if (!x || now - x.at >= (x.known ? ALLY_MS : 60000)) {
+      x = ally[id] = { at: now, known: !!(x && x.known), home: !!(x && x.home) };
+      timed(fetch(ESI + '/characters/affiliation?' + DS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([id]) })).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (l) {
+        var a = (Array.isArray(l) ? l : []).filter(function (y) { return y && y.character_id === id; })[0], was = x.home;
+        if (!a) return;
+        x.known = true; x.home = a.alliance_id === HOME_ALLIANCE;
+        if (x.home !== was) allySubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
+      }).catch(function () { /* asked again in a minute */ });
+    }
+    return x.home;
+  }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
   // The back/forward cache can resume a page that missed another tab's logout.
@@ -631,6 +652,8 @@
     chars: function () { return read().chars.map(function (c) { return { id: c.id, name: c.name, bad: !!c.bad }; }); },
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
     on: function (f) { subs.push(f); },
+    member: member,
+    onMember: function (f) { allySubs.push(f); },
     CLIENT_ID: CLIENT_ID,
     pass: {
       login: function () { return login(null, true); },

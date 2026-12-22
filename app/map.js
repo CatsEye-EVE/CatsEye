@@ -5563,6 +5563,8 @@
       throw e;
     }).then(function (d) { zkErrs = 0; job.ok(d); }, function (e) {
       if (e && e.stop === false) { job.no(e); return; }
+      // a dropped connection or a server error is asked once more before the whole queue stops; a refusal stops it at once
+      if (!job.again && !/HTTP (429|403)/.test((e && e.message) || '')) { job.again = true; (bg ? zkbg : zkq).unshift(job); return; }
       zkWhy = e && /HTTP (429|403)/.test(e.message) ? 'limit' : 'busy';
       zkUntil = Date.now() + Math.round(ZK_WAIT[Math.min(zkErrs++, ZK_WAIT.length - 1)] * (1 + Math.random() * 0.4));   // jitter: pages behind one IP retry apart
       var rest = zkq.concat(zkbg); zkq = []; zkbg = [];

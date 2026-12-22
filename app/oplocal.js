@@ -201,6 +201,7 @@
   // Owner: only with an EVE login, LIMIT local lists a day per logged-in character, and the day turns at downtime (11:00
   // EVE time), like the pilot analysis. A list counts once, when its first page has arrived; reading on in the same list
   // is no second analysis. The count is kept in this browser, and in memory where the browser keeps nothing.
+  // Members of the owner's alliance (WCSSO.member) are not counted at all.
   var LIMIT = 2, DT = 11 * 3600000, DAY_MS = 86400000, kept = {};
   function day(ms) { return new Date(ms - DT).toISOString().slice(0, 10); }
   function untilReset(ms) { return DAY_MS - (((ms - DT) % DAY_MS) + DAY_MS) % DAY_MS; }
@@ -217,12 +218,13 @@
   function gate(c, k, now) {
     var who = c.sso && c.sso.current && c.sso.current();
     if (!who) return { ok: false, why: 'login', left: 0 };
+    if (c.sso.member && c.sso.member()) return { ok: true, why: '', who: who, left: LIMIT, again: false, free: true };
     var l = usedBy(c, who, now), left = Math.max(0, LIMIT - l.length), again = l.indexOf(k) >= 0;
     return { ok: again || left > 0, why: again || left ? '' : 'used', who: who, left: left, again: again };
   }
   function spend(c, k, now) {
     var g = gate(c, k, now), all = c.load('oplUsed', {}) || {}, d = day(now);
-    if (!g.ok || g.again) return g.ok;
+    if (!g.ok || g.again || g.free) return g.ok;
     var l = usedBy(c, g.who, now).concat([k]);
     Object.keys(all).forEach(function (id) { if (!all[id] || all[id].d !== d) delete all[id]; });
     all[g.who.id] = kept[g.who.id] = { d: d, l: l };
@@ -367,7 +369,7 @@
     }
     function wait(ms) { var m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? t('opi.hm', h, m % 60) : t('opi.m', m); }
     function limitHtml(g) {
-      return '<div class="opi-limit"><span class="note" role="status">' + esc(g.left ? t('opl.limit', g.who.name, g.left, LIMIT) : t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now())))) + '</span>' +
+      return '<div class="opi-limit"><span class="note" role="status">' + esc(g.free ? t('opi.free', g.who.name) : g.left ? t('opl.limit', g.who.name, g.left, LIMIT) : t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now())))) + '</span>' +
         '<details class="tip" data-opl-fold="limit"' + (J.open.limit ? ' open' : '') + '><summary>' + esc(t('opi.q.limit')) + '</summary><p class="note">' + esc(t('opl.limitNote', LIMIT, resetAt())) + '</p></details></div>';
     }
     function html() {
@@ -412,6 +414,7 @@
         });
         el.addEventListener('toggle', function (e) { var f = e.target.dataset && e.target.dataset.oplFold; if (f && J) J.open[f] = e.target.open; }, true);
         if (c.sso && c.sso.on) c.sso.on(function () { if (J && J.state === 'ready') { var r = J.r; J = null; set(r); } else render(); });
+        if (c.sso && c.sso.onMember) c.sso.onMember(render);
         render();
       },
       set: set, run: run, render: render, state: function () { return J; }

@@ -169,3 +169,9 @@ test('every opl.* text exists in seven languages with the same placeholders, and
   Object.keys(TX).filter((k) => /^opl\./.test(k)).forEach((k) => assert.ok(used.has(k), k + ' is not used'));
   ['.github/workflows/build.yml', '.github/workflows/pages.yml', 'desktop-map/scripts/prepare-web.js'].forEach((f) => assert.ok(read(f).includes('app/oplocal.js'), f));
 });
+
+test('members of the owner\'s alliance read any number of lists, and none is counted', async () => {
+  const store = {}, p = panel({ store, c: { sso: { current: () => who1, member: () => true, onMember() {} } } });
+  for (const l of [[who(1)], [who(2)], [who(3)]]) { p.v.set(local(l)); assert.match(p.el.html, /no daily limit for United Cats/); await p.v.run(); }
+  assert.strictEqual(p.asked.length, 3); assert.strictEqual(store.oplUsed, undefined);
+});

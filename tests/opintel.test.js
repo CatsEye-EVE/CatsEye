@@ -1,5 +1,5 @@
 // opponent analysis (app/opintel.js): the report built from zKillboard stats and killmails, the skill estimate,
-// the hours moved to the page's time zone, the name search, the once-a-day gate, the drawing and the wiring
+// the hours moved to the page's time zone, the name search, the daily limit, the drawing and the wiring
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -287,7 +287,7 @@ test('names: exact ESI names, tickers from zKillboard search, groups first for a
   assert.strictEqual(O.candidates('jita', {}, auto.slice(2)).length, 0, 'systems are not targets');
 });
 
-test('once per character between two downtimes (11:00 EVE time), with no exceptions', () => {
+test('two targets per character between two downtimes (11:00 EVE time)', () => {
   const store = {};
   const c = (who) => ({ sso: { current: () => who }, load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); } });
   const a = { id: 1, name: 'A' }, b = { id: 2, name: 'B' };
@@ -295,17 +295,27 @@ test('once per character between two downtimes (11:00 EVE time), with no excepti
   assert.strictEqual(O.day(Date.UTC(2026, 11, 20, 11, 0)), '2026-12-20', 'the day turns at downtime');
   deq(O.gate(c(null), NOW), { ok: false, why: 'login' });
   assert.strictEqual(O.gate(c(a), NOW).ok, true);
-  O.spend(c(a), a, NOW);   // 08:00 EVE time
+  assert.strictEqual(O.LIMIT, 2, 'the number the owner set (2026-12-22)');
+  assert.ok(O.spend(c(a), a, NOW, 'character7'));   // 08:00 EVE time
+  assert.strictEqual(O.gate(c(a), NOW).left, 1);
+  assert.ok(O.spend(c(a), a, NOW, 'character7'));
+  assert.strictEqual(O.gate(c(a), NOW).left, 1, 'the same target again is not counted twice');
+  assert.ok(O.spend(c(a), a, NOW, 'alliance7'));
   assert.strictEqual(O.gate(c(a), NOW).why, 'used');
+  assert.strictEqual(O.spend(c(a), a, NOW, 'character8'), false, 'no third one, from another tab either');
+  assert.strictEqual(O.gate(c(a), NOW, 'character8').ok, false);
+  assert.strictEqual(O.gate(c(a), NOW, 'character7').ok, true, 'a counted target may be read again');
   assert.strictEqual(O.gate(c(a), Date.UTC(2026, 11, 20, 10, 59)).why, 'used', 'still used just before downtime');
-  assert.strictEqual(O.gate(c(b), NOW).ok, true, 'another character has its own');
+  assert.strictEqual(O.gate(c(b), NOW).left, 2, 'another character has its own');
   const after = Date.UTC(2026, 11, 20, 11, 1);
-  assert.strictEqual(O.gate(c(a), after).ok, true, 'open again after downtime');
-  O.spend(c(b), b, after);
-  deq(JSON.parse(store.opiUsed), { 2: '2026-12-20' }, 'old days are dropped');
+  assert.strictEqual(O.gate(c(a), after).left, 2, 'open again after downtime');
+  O.spend(c(b), b, after, 'character7');
+  deq(JSON.parse(store.opiUsed), { 2: { d: '2026-12-20', l: ['character7'] } }, 'old days are dropped');
+  store.opiUsed = JSON.stringify({ 3: '2026-12-20' });   // as 5.0.2 kept it
+  assert.strictEqual(O.gate(c({ id: 3, name: 'C' }), after).left, 1, 'one used before the update is one used');
   assert.strictEqual(O.untilReset(Date.UTC(2026, 11, 20, 10, 30)), 30 * 60000);
   assert.strictEqual(O.untilReset(Date.UTC(2026, 11, 20, 11, 30)), 23.5 * 3600000);
-  assert.ok(!/admin/i.test(read('app/opintel.js').replace(/the\s+admin included/, '')), 'no admin exemption');
+  assert.ok(!/admin/i.test(read('app/opintel.js')), 'no admin exemption');
 });
 
 test('the report draws every section and escapes names from the records', () => {
