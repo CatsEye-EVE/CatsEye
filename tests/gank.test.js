@@ -327,3 +327,114 @@ test('normal fit is rated, unavailable cargo prices or quantities never imply fr
   }
   for(const amount of [-1,NaN,Infinity]) assert.equal(G.assess(T,p,gk,()=>1000,amount).loot,null);
 });
+
+test('fitted rigs count toward the fit but never toward the expected drop', () => {
+  const rig = G.rigTest(I);
+  for (const n of ['Large Trimark Armor Pump I', 'Medium Core Defense Field Extender II', 'Small Hybrid Collision Accelerator I', 'Large Cargohold Optimization I']) {
+    assert.ok(lookup(n), n);
+    assert.strictEqual(rig(lookup(n)), true, n);
+  }
+  for (const n of ['Damage Control II', 'Reinforced Bulkheads II', 'Large Shield Extender II', 'Void S', 'Tritanium']) assert.strictEqual(rig(lookup(n)), false, n);
+  const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nLarge Cargohold Optimization I\nLarge Cargohold Optimization I\nLarge Cargohold Optimization I\n', lookup);
+  const w = G.worth(p, () => 1e6, T, I);
+  assert.strictEqual(w.mods, 5e6);
+  assert.strictEqual(w.rigs, 3e6);
+  const gk = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const r = G.assess(T, p, gk, () => 1e6, 100e6, null, 'mid', { items: I });
+  // two bulkheads and the 100M cargo, halved; the three rigs are gone with the ship
+  close(r.loot, (2e6 + 100e6) / 2);
+  // with no item data nothing is taken for a rig (the old count)
+  close(G.assess(T, p, gk, () => 1e6, 100e6, null, 'mid').loot, (5e6 + 100e6) / 2);
+});
+
+test('CONCORD can be counted 1 or 2 s before the wiki time, and the bands use it', () => {
+  assert.deepStrictEqual(G.EARLY, [0, 1, 2, -5]);
+  assert.strictEqual(G.concordSecs(19, 0), 19);
+  assert.strictEqual(G.concordSecs(19, 2), 17);
+  assert.strictEqual(G.concordSecs(6, '1'), 5);
+  assert.strictEqual(G.concordSecs(6, 5), 6);
+  assert.strictEqual(G.concordSecs(6), 6);
+  const gk = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nReinforced Bulkheads II', lookup);
+  const wiki = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I });
+  const two = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I, early: 2 });
+  assert.deepStrictEqual(wiki.bands.map((b) => b.t), [19, 14, 10, 7, 6]);
+  assert.deepStrictEqual(two.bands.map((b) => b.t), [17, 12, 8, 5, 4]);
+  // less time before CONCORD lands never takes fewer ships
+  two.bands.forEach((b, i) => assert.ok(b.best.n >= wiki.bands[i].best.n, b.k));
+  assert.ok(two.bands.some((b, i) => b.best.n > wiki.bands[i].best.n));
+});
+
+test('gank page: the CONCORD arrival choice has its words in every language', () => {
+  const src = read('app/i18n.js');
+  for (const k of ['gr.concordL', 'gr.concordO.0', 'gr.concordO.1', 'gr.concordO.2', 'gr.concordO.pull']) {
+    const m = new RegExp("'" + k.replace(/\./g, '\\.') + "': \\[([^\\]]*)\\]").exec(src);
+    assert.ok(m, k);
+    assert.strictEqual(m[1].split(/',\s*'/).length, 7, k);
+  }
+  const g = read('app/gank.js');
+  assert.ok(g.includes("api.save('gankConcord'") && g.includes("api.load('gankConcord'"));
+});
+
+test('CONCORD pulled away first: about 5 s later in every band, never fewer ships', () => {
+  assert.strictEqual(G.concordSecs(19, -5), 24);
+  assert.strictEqual(G.concordSecs(6, '-5'), 11);
+  assert.strictEqual(G.concordSecs(6, -3), 6);
+  const gk = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nReinforced Bulkheads II', lookup);
+  const wiki = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I });
+  const pull = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I, early: -5 });
+  assert.deepStrictEqual(pull.bands.map((b) => b.t), [24, 19, 15, 12, 11]);
+  pull.bands.forEach((b, i) => assert.ok(b.best.n <= wiki.bands[i].best.n, b.k));
+  assert.ok(pull.bands.some((b, i) => b.best.n < wiki.bands[i].best.n));
+  const g = read('app/gank.js');
+  assert.ok(g.includes("'gr.concordO.' + earlyKey(k)"));
+});
+
+test('security bands stop at 0.9: no 1.0 row, since nobody can gank in 1.0', () => {
+  assert.deepStrictEqual(G.SECS.map((s) => s.k), ['0.5', '0.6', '0.7', '0.8', '0.9']);
+  const b = (...k) => k.map((x) => ({ k: x }));
+  assert.strictEqual(G.span(b('0.9')), '0.9');
+  assert.strictEqual(G.span(b('0.7', '0.8', '0.9')), '0.7~0.9');
+  assert.strictEqual(G.span(b('0.5')), '0.5');
+  const g = read('app/gank.js');
+  assert.ok(!g.includes("'0.9 · 1.0'") && !g.includes("'1.0'"));
+});
+
+test('align time: ln 4 x mass x agility with skills V, nanofibers and rigs; prop modules off; insta-warp at 2 s', () => {
+  const al = (fit) => G.alignOf(T, G.parseFit(fit, lookup));
+  // Atron: 1,050,000 kg, agility 2.8 x 0.75 (Evasive Maneuvering V) x 0.9 (Spaceship Command V)
+  const bare = al('[Atron, x]');
+  close(bare.secs, Math.log(4) * 1050000 * 2.8 * 0.75 * 0.9 / 1e6);
+  assert.strictEqual(bare.ticks, 3);
+  assert.strictEqual(bare.insta, false);
+  const fast = al('[Atron, x]\nNanofiber Internal Structure II\nNanofiber Internal Structure II\nInertial Stabilizers II\n' +
+    'Small Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I');
+  assert.ok(fast.secs < bare.secs && fast.secs <= 2);
+  assert.strictEqual(fast.insta, true);
+  assert.strictEqual(fast.ticks, Math.ceil(fast.secs));
+  // a plate adds mass, a microwarpdrive does not count (it is off while aligning)
+  assert.ok(al('[Rifter, x]\n200mm Steel Plates II').secs > al('[Rifter, x]').secs);
+  close(al('[Atron, x]\n5MN Microwarpdrive II').secs, bare.secs);
+  // freighters stay far from insta-warp
+  assert.ok(al('[Obelisk, x]').secs > 20);
+  // no mass or agility in the data: no align line
+  assert.strictEqual(G.alignOf({ a: [], e: [], t: [[608, 324, 6, [], []]] }, { ship: 608, mods: [] }), null);
+  // the verdict does not move with align: an insta-warp Atron with a fat hold still reads by tank and drop
+  const gk = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const p = G.parseFit('[Atron, x]\nNanofiber Internal Structure II\nNanofiber Internal Structure II\nInertial Stabilizers II\n' +
+    'Small Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I\nSmall Low Friction Nozzle Joints I', lookup);
+  const r = G.assess(T, p, gk, () => 1e6, 96e6, null, 'mid', { items: I });
+  assert.strictEqual(r.align.insta, true);
+  assert.strictEqual(G.tone(r.bands[0].verdict), 'high');
+});
+
+test('gank page: the align line and the insta-warp warning have their words in every language', () => {
+  const src = read('app/i18n.js');
+  for (const k of ['gr.align', 'gr.insta']) {
+    const m = new RegExp("'" + k.replace(/\./g, '\\.') + "': \\[([^\\]]*)\\]").exec(src);
+    assert.ok(m, k);
+    assert.strictEqual(m[1].split(/',\s*'/).length, 7, k);
+  }
+  assert.ok(read('tools/build_tank.py').includes("'mass', 'agility'"));
+});

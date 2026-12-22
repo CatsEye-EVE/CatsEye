@@ -862,6 +862,44 @@ Owner: Enso Mighty.
   - The real updater in Node, posing as a 4.7.2 Windows portable app (shell api 1), against the live release: newer true, pack true, auto true, 7858627 bytes. 4.6.x–4.7.2 apps take it in the app.
 - Opponent analysis and the notable-pilot research stay off main (the research is in the private repository CatsEye-EVE/catseye-research).
 
+### 2026-12-22 — Claude — 4.7.4 hotfix: rigs out of the gank drop, CONCORD arrival choice (branch fix/gank-rigs-concord → main)
+- Owner, after a Reddit comment ("'expected drop' including fitted rigs", "CONCORD reaction times were too optimistic"): "리그가 떨어지면안되지", "실제로는 콩코드가 1~2초 정도 일찍 온다는 느낌", then "4.7.4 로 핫픽스 해주고, 작업이력 남겨놔 그래야 5.0.0 지금 작업중인거에서 클로드코드가 발견할 테니까". Owner exception to the weekly cadence; the notes say urgent fix.
+- Release commit c783ad6 on top of main 0df850b (fix + version + patches.json in one commit). Files: app/gank.js, app/i18n.js, tests/gank.test.js, data/patches.json, version files.
+- app/gank.js:
+  - `rigTest(I)`: a type is a rig when any ancestor of its market group in data/items.js (WC_ITEMS.g/t) is 1111 "Rigs" (ship and structure rigs). Cached on `I._rig`. data/tank.js holds only rigs with tank/damage effects, so it cannot tell rigs apart.
+  - `worth(p, price, T, I)` gains `rigs` (ISK of fitted rigs, also still inside `mods`). I defaults to `window.WC_ITEMS`.
+  - `assess(..., boost, opt)` takes `opt = {items, early}`. Loot is now `(mods - rigs + cargo) / 2`. The fit value line (hull + mods) still includes rigs, since the owner loses them. Without `opt.items` (and no window.WC_ITEMS) nothing counts as a rig, as before.
+  - `EARLY = [0, 1, 2]`, `concordSecs(t, early)` = wiki seconds minus 0/1/2 (never below 1). Each band's `t` (CONCORD column, ships needed, wrecking-shot luck, repairs) uses it. SECS keeps the EVE University wiki values.
+  - Page: a "콩코드 도착 / CONCORD arrival" select (`#gkConcord`, options 위키 기준 / 1초 일찍 / 2초 일찍) between security status and boosters. New saved key `gankConcord` ('0' | '1' | '2', default 0), next to gankFit, gankCargo, gankSec, gankBoost.
+  - Exports: rigTest, concordSecs, EARLY.
+- app/i18n.js: new gr.concordL, gr.concordO.0/1/2; gr.val says hull and rigs are left out of the drop; gr.note says rigs never drop and points to the CONCORD choice (7 languages).
+- tests/gank.test.js: three tests (rigs counted in the fit, not in the drop; band times and ships with 2 s early; the new words in 7 languages and the saved key). `node --test 'tests/*.test.js'` 570 pass; bump_version --check 4.7.4 everywhere; check-release passes; discord/version/release/pack tests 38 pass; English announcement previewed. Shell files unchanged, so 4.6.x–4.7.3 apps take the web pack. Not checked in a browser (no browser in that workspace).
+- For 5.0.0: merge or cherry-pick c783ad6 onto the 5.0.0 branch. If gank.js changed there, keep the three pieces: loot subtracts `w.rigs`, bands go through `concordSecs(b.t, opt.early)`, and draw() passes `{ items: root.WC_ITEMS, early: concordEarly() }` to assess. Keep the 4.7.4 entry in data/patches.json below the 5.0.0 entry.
+
+### 2026-12-22 — Claude — 4.7.5: CONCORD pulled choice (+5 s) in the gank check (branch fix/gank-concord-pull → main)
+- Owner: "-1 , -2 초 에 이어 +5초 풀링 기능도 넣어야겠다", then "4.7.5로 내줘". Owner exception to the weekly cadence, right after the 4.7.4 hotfix (main 4404f6e).
+- Release commit e283c67 on main 4404f6e. Files: app/gank.js, app/i18n.js, tests/gank.test.js, data/patches.json, version files.
+- app/gank.js: `EARLY = [0, 1, 2, -5]`; -5 means CONCORD was pulled to another grid in the system first and lands about 5 s later (`concordSecs(t, -5)` = t + 5). `earlyKey(k)` maps -5 to the word key `pull`. Saved key `gankConcord` can now be '-5'; older values still load.
+- +5 s is a rough figure: no exact pull delay is published. gr.concordO.pull ("풀링 +5초 (대략)", "Pulled, about +5 s", 7 languages) and gr.note say so.
+- Tests: one more in tests/gank.test.js (band times 24/19/15/12/11 s, never more ships than the wiki times). 571 pass; bump_version --check 4.7.5; check-release passes; discord/version/release/pack tests pass; English announcement previewed. Shell unchanged (web pack). Not checked in a browser.
+- For 5.0.0: take c783ad6 (4.7.4) and e283c67 (4.7.5) together; keep `earlyKey` in setLang and both entries in data/patches.json below 5.0.0.
+
+### 2026-12-22 — Claude — 4.7.6: gank check security bands end at 0.9 (branch fix/gank-no-1-0 → main)
+- Reddit comment: "it lists 0.9-1.0, but I think 1.0 is only Exordium now where PVP isn't allowed". Owner: the "0.9 · 1.0" label came from the old 1.0 New Caldari; "이것도 고쳐줘". Built on main 54c525c (4.7.5).
+- Release commit a1be9a9. app/gank.js: the band table row shows b.k as is (no "0.9 · 1.0"); `span()` (headline "0.7~0.9", now exported as span) no longer turns 0.9 into 1.0. SECS unchanged (0.5–0.9). No i18n words carried 1.0. Guide pictures (assets/guide gank) still show the old "0.9 · 1.0" row until the next picture refresh.
+- tests/gank.test.js: one test (bands, span, no 1.0 label). 572 pass; bump_version --check 4.7.6; check-release passes. Not checked in a browser.
+- For 5.0.0: take c783ad6, e283c67 and a1be9a9 together.
+
+### 2026-12-22 — Claude — 4.7.7: align time and insta-warp warning in the gank check (branch feat/gank-align → main)
+- Reddit comment (xiangkunwan): a sub-2 s Atron with 96M cargo reads "Juicy prey" in 0.5 but never got caught passing Uedama with 100M+. Owner: "정렬 시간 경고도 넣어줘". Built on main 620b049 (4.7.6).
+- Release commit f479427. app/gank.js: `alignOf(T, fit)` = ln 4 × mass × agility / 10^6 s from the dogma engine (skills V, modules, rigs, implants if pasted), with propulsion modules (group 46) set off. Returns {secs, ticks (rounded up to whole server ticks), insta (secs ≤ 2.00)} or null when the data has no mass/agility. `assess()` adds `align`; draw() shows "정렬 x초 (서버 틱으로 y초)" under the value line and, for insta-warp ships, an amber note (gr.align, gr.insta, 7 languages; map.css .gk-align, .gk-insta).
+- Threshold source: EVE University "Instant align" — align ≤ 2.00 s aligns instantly, align times round up to whole seconds, and lock-and-tackle takes at least two server ticks; the same page says insta-lockers catch insta-warp interceptors at gate camps.
+- Verdict unchanged on purpose: insta-lock ships, smartbombs (4.7.3 camp warnings) and bumping still catch such ships, and the verdict answers "worth it if caught". The note says the result may overstate the danger.
+- Data: tools/build_tank.py SEED gains 'mass', 'agility' (and everything that modifies them). The workspace could not reach developers.eveonline.com (proxy 403), so the committed data/tank.js was extended from ESI instead: tools/sde/esi_mirror.py mirrors categories 6/7/8/16/20/32 from ESI into an SDE-shaped zip; build_tank.py on it reproduced the committed file's 5366 types (all present), and tools/sde/merge_align_esi.py added only the new chain (24 attributes, 47 effects, 35 types) to the committed copy. ESI modifiers have no group/skill ids: plate mass bonuses → group 329, T3 propulsion subsystem skills → 957, Thukker/Christmas implant sets → 300/1730; the interdictor massAddition bonus (8095) and the HIC WDFG bonus (6166) were left out (prop-module/active only). Checked: Atron 1,050,000 kg × 2.8 × 0.75 × 0.9 → 2.75 s; nanofibers + inertial stabilizer + 3 LFNJ → 1.08 s; a 200mm plate adds mass; MWD ignored; Obelisk 41 s.
+- The Pages build reruns build_tank.py on the real SDE (pages.yml) and replaces the site's tank.js with the exact chain. The desktop pack takes the committed copy, so the next time someone can reach the SDE, run `python3 tools/build_tank.py --sde sde.zip` and commit data/tank.js; tools/sde is then only a fallback.
+- Tests: two in tests/gank.test.js (align numbers, insta flag, prop off, no data → null, verdict unchanged; 7-language words, SEED). 574 pass; bump_version --check 4.7.7; check-release passes. A stub-DOM run of the page showed the align line, the warning and the CONCORD labels; not checked in a real browser.
+- For 5.0.0: take f479427 with c783ad6, e283c67, a1be9a9; keep data/tank.js from the newest real-SDE build if 5.0.0 rebuilt it (mass/agility must be in it).
+
 ### 2026-12-21 — Map presets, risk estimates and optional private reads (weekly candidate)
 - Branch work/pilot-safety-20261221 from fba1c05. First batch 75fb41c and the follow-up carrying this entry. No main change, deployment, billing or announcement. 4.8.0 is a candidate. Reconcile with the latest main/tag and update the release date before merging.
 - app/map.js, gank.js, sso.js, mktview.js, assets.js, map.html, i18n and guides: six role presets, 15/30 FPS limits, dictor participation timestamps, incomplete pricing handling, device sign-out, webhook removal, per-pilot extra scopes, optional killmail and market reads, bounded order retries and shared price lookups.

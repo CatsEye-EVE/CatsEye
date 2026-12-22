@@ -25,6 +25,98 @@
    }
   },
   {
+   "v": "4.7.7",
+   "date": "2026-12-22",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.7",
+   "title": {
+    "ko": "퍽치기 계산기: 정렬 시간과 인스타 워프 경고",
+    "en": "Gank check: align time and insta-warp warning",
+    "ru": "Ганк-калькулятор: разгон до варпа и предупреждение об инста-варпе",
+    "ja": "ガンク計算: アライン時間とインスタワープの注意",
+    "de": "Gank-Prüfung: Ausrichtzeit und Insta-Warp-Hinweis",
+    "es": "Cálculo de gankeo: alineación y aviso de insta-warp",
+    "fr": "Calcul de gank : alignement et alerte insta-warp"
+   },
+   "text": {
+    "ko": "· 넣은 핏의 정렬 시간(스킬 5, 모듈·리그 반영, 프로펄전 끔)을 보여 줍니다.\n· 정렬 2초 이하로 인스타 워프되는 배면, 탱크와 드롭만 보는 계산이라 위험을 크게 잡을 수 있다고 알려 줍니다. 인스타 락 함선, 스마트밤, 범핑은 예외입니다.",
+    "en": "· Shows the pasted fit’s align time (skills at V, modules and rigs, propulsion off).\n· A ship that aligns in 2 s or less insta-warps, and the check now says that a result based only on tank and drop may overstate the danger. Insta-lock ships, smartbombs and bumping are the exception.",
+    "ru": "· Показывает время разгона до варпа для вставленного фита (навыки V, модули и ригги, без двигателей).\n· Для корабля с разгоном 2 с и меньше (инста-варп) расчёт предупреждает, что оценка только по танку и дропу может завышать опасность. Исключения: инста-лок корабли, смартбомбы и бамп.",
+    "ja": "· 貼り付けたフィットのアライン時間(スキルV、モジュール・リグ込み、推進モジュールはオフ)を表示します。\n· アライン2秒以下でインスタワープできる船には、タンクとドロップだけの計算なので危険を高めに出すことがあると表示します。インスタロック艦、スマートボム、バンプは例外です。",
+    "de": "· Zeigt die Ausrichtzeit des eingefügten Fittings (Skills auf V, Module und Rigs, Antrieb aus).\n· Bei Schiffen mit 2 s oder weniger (Insta-Warp) weist die Prüfung darauf hin, dass ein Ergebnis nur aus Tank und Drop die Gefahr überschätzen kann. Ausnahmen: Insta-Lock-Schiffe, Smartbombs und Bumping.",
+    "es": "· Muestra el tiempo de alineación del ajuste pegado (habilidades a V, módulos y rigs, propulsión apagada).\n· Si la nave se alinea en 2 s o menos (insta-warp), el cálculo avisa de que un resultado basado solo en tanque y botín puede exagerar el peligro. Las naves de insta-lock, las smartbombs y el bumping son la excepción.",
+    "fr": "· Affiche le temps d’alignement du fit collé (compétences à V, modules et rigs, propulsion coupée).\n· Pour un vaisseau qui s’aligne en 2 s ou moins (insta-warp), le calcul prévient qu’un résultat fondé sur le tank et le butin seuls peut exagérer le danger. Exceptions : vaisseaux d’insta-lock, smartbombs et bumping."
+   }
+  },
+  {
+   "v": "4.7.6",
+   "date": "2026-12-22",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.6",
+   "title": {
+    "ko": "퍽치기 계산기: 보안 등급 표는 0.9까지",
+    "en": "Gank check: security bands end at 0.9",
+    "ru": "Ганк-калькулятор: уровни безопасности до 0.9",
+    "ja": "ガンク計算: セキュリティ帯は0.9まで",
+    "de": "Gank-Prüfung: Sicherheitsstufen bis 0.9",
+    "es": "Cálculo de gankeo: niveles de seguridad hasta 0.9",
+    "fr": "Calcul de gank : niveaux de sécurité jusqu’à 0.9"
+   },
+   "text": {
+    "ko": "· 보안 등급 표의 마지막 줄을 ‘0.9 · 1.0’에서 ‘0.9’로 고쳤습니다. 지금 1.0 성계는 PvP가 안 되는 곳뿐이라 퍽치기를 할 수 없습니다.",
+    "en": "· The last security band now reads ‘0.9’ instead of ‘0.9 · 1.0’. Today’s 1.0 systems do not allow PvP, so nobody can gank there.",
+    "ru": "· Последняя строка таблицы уровней безопасности теперь «0.9», а не «0.9 · 1.0». В нынешних системах 1.0 PvP запрещён, ганкать там нельзя.",
+    "ja": "· セキュリティ帯の表の最後の行を「0.9 · 1.0」から「0.9」に直しました。今の1.0星系はPvPができない場所だけなので、ガンクはできません。",
+    "de": "· Die letzte Sicherheitsstufe heißt jetzt „0.9“ statt „0.9 · 1.0“. In den heutigen 1.0-Systemen ist kein PvP erlaubt, dort kann niemand ganken.",
+    "es": "· El último nivel de seguridad ahora dice «0.9» en vez de «0.9 · 1.0». En los sistemas 1.0 actuales no se permite PvP, así que nadie puede gankear allí.",
+    "fr": "· Le dernier niveau de sécurité indique désormais « 0.9 » au lieu de « 0.9 · 1.0 ». Les systèmes 1.0 actuels n’autorisent pas le PvP, personne ne peut y ganker."
+   }
+  },
+  {
+   "v": "4.7.5",
+   "date": "2026-12-22",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.5",
+   "title": {
+    "ko": "퍽치기 계산기: 콩코드 풀링 +5초",
+    "en": "Gank check: CONCORD pulled, +5 s",
+    "ru": "Ганк-калькулятор: оттянутый CONCORD, +5 с",
+    "ja": "ガンク計算: CONCORDプル +5秒",
+    "de": "Gank-Prüfung: gepulltes CONCORD, +5 s",
+    "es": "Cálculo de gankeo: CONCORD atraído, +5 s",
+    "fr": "Calcul de gank : CONCORD attiré, +5 s"
+   },
+   "text": {
+    "ko": "· ‘콩코드 도착’에 ‘풀링 +5초 (대략)’를 추가했습니다. 콩코드를 같은 성계 다른 곳으로 미리 불러 둔 경우 도착이 늦어지는 걸 계산합니다.\n· 정확한 시간은 알려진 게 없어서 +5초는 대략값입니다.",
+    "en": "· ‘CONCORD arrival’ has a new ‘Pulled, about +5 s’ choice, for when CONCORD was pulled to another grid in the system first and lands later.\n· Nobody has an exact figure for this, so +5 s is a rough guess.",
+    "ru": "· В «Прибытие CONCORD» добавлен вариант «Оттянут, около +5 с» — на случай, когда CONCORD заранее оттянули на другой грид в системе и он прилетает позже.\n· Точного времени никто не знает, поэтому +5 с — примерное значение.",
+    "ja": "· 「CONCORD到着」に「プル済み 約+5秒」を追加しました。CONCORDを同じ星系の別のグリッドへ先に引き付けて到着が遅れる場合を計算します。\n· 正確な時間は知られていないため、+5秒は目安です。",
+    "de": "· „CONCORD-Ankunft“ hat die neue Wahl „Gepullt, etwa +5 s“, wenn CONCORD vorher auf ein anderes Grid im System gezogen wurde und später kommt.\n· Eine genaue Zahl kennt niemand, +5 s ist nur ein Richtwert.",
+    "es": "· «Llegada de CONCORD» tiene la nueva opción «Atraído (pull), unos +5 s», para cuando antes se atrajo a CONCORD a otra grid del sistema y llega más tarde.\n· Nadie tiene una cifra exacta, así que +5 s es aproximado.",
+    "fr": "· « Arrivée de CONCORD » propose « Attiré (pull), environ +5 s », quand CONCORD a d’abord été attiré sur une autre grille du système et arrive plus tard.\n· Personne n’a de chiffre exact, +5 s n’est qu’une approximation."
+   }
+  },
+  {
+   "v": "4.7.4",
+   "date": "2026-12-22",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.4",
+   "title": {
+    "ko": "퍽치기 계산기 빠른 수정: 리그 드롭·콩코드 시간",
+    "en": "Gank check hotfix: rigs and CONCORD timing",
+    "ru": "Срочное исправление ганк-калькулятора: ригги и время CONCORD",
+    "ja": "ガンク計算の緊急修正: リグとCONCORDの時間",
+    "de": "Schnellkorrektur der Gank-Prüfung: Rigs und CONCORD-Zeit",
+    "es": "Corrección urgente del cálculo de gankeo: rigs y tiempo de CONCORD",
+    "fr": "Correctif urgent du calcul de gank : rigs et délai de CONCORD"
+   },
+   "text": {
+    "ko": "· 빠른 수정입니다. 예상 드롭에 장착한 리그까지 들어가던 문제를 고쳤습니다. 리그는 터지면 항상 파괴되니 핏 가치에만 넣고 드롭에서는 뺍니다.\n· ‘콩코드 도착’에서 위키 기준, 1초 일찍, 2초 일찍을 고를 수 있고 보안 등급별 표에도 바로 반영됩니다.",
+    "en": "· Urgent fix: the expected drop no longer counts fitted rigs. Rigs are always destroyed with the ship, so they stay in the fit value only.\n· ‘CONCORD arrival’ lets you pick wiki timing, 1 s sooner or 2 s sooner, and the security band table follows it.",
+    "ru": "· Срочное исправление: ожидаемый дроп больше не учитывает установленные ригги. Ригги всегда уничтожаются вместе с кораблём, поэтому остаются только в стоимости фита.\n· В «Прибытие CONCORD» можно выбрать время по вики, на 1 с или на 2 с раньше, и таблица по уровням безопасности учитывает выбор.",
+    "ja": "· 緊急修正です。予想ドロップに装着済みのリグまで入っていた問題を直しました。リグは撃沈時に必ず壊れるので、フィットの価値にだけ含めます。\n· 「CONCORD到着」でウィキ基準・1秒早く・2秒早くを選べ、セキュリティ帯の表にそのまま反映されます。",
+    "de": "· Schnellkorrektur: Der erwartete Drop zählt eingebaute Rigs nicht mehr. Rigs werden mit dem Schiff immer zerstört und zählen nur noch zum Fitting-Wert.\n· Unter „CONCORD-Ankunft“ wählst du laut Wiki, 1 s früher oder 2 s früher, und die Tabelle der Sicherheitsstufen folgt der Wahl.",
+    "es": "· Corrección urgente: el botín esperado ya no cuenta los rigs montados. Los rigs siempre se destruyen con la nave, así que solo cuentan en el valor del ajuste.\n· En «Llegada de CONCORD» puedes elegir según la wiki, 1 s antes o 2 s antes, y la tabla por nivel de seguridad lo aplica.",
+    "fr": "· Correctif urgent : le butin attendu ne compte plus les rigs montés. Les rigs sont toujours détruits avec le vaisseau, ils ne comptent donc que dans la valeur du fit.\n· « Arrivée de CONCORD » permet de choisir selon le wiki, 1 s plus tôt ou 2 s plus tôt, et le tableau par niveau de sécurité suit ce choix."
+   }
+  },
+  {
    "v": "4.7.3",
    "date": "2026-12-20",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.3",
