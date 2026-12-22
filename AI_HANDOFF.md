@@ -1124,6 +1124,7 @@ Owner: Enso Mighty.
   - Learned from 2.84 million public killmails (EVE Ref), 35,605 pilots; tested on 80,977 later sorties: first pick 31.6% to 32.9%, in wormholes with an effect 28.3% to 30.7%, Wolf-Rayet 21.1% to 27.5%. Wormholes have their own weights.
   - Hulls too big for the hole are left out by the game's rule. C1 medium, C2-C4 large, C5-C6 capital, C13 frigate unless the user picks another size.
   - Capitals and black ops of the group: its rate over 60 days times the distance from where it uses them. Within 6 ly capitals are about twice as likely, past 7 ly the usual or less, past 20 ly under half; on an untouched period AUC 0.85 against 0.78 for the rate alone.
+  - The distance works on the odds. The first version multiplied the rate and stopped at 50%, so a group with black ops in 62% of its fights showed 50% inside jump range. Capital forecasts above one half came true less often than said, so they stop at one half, or at the group's own rate when that is higher.
   - `data/place.js` ages: rebuild it with the private research repository's `analysis/place/` before the release.
 - The new files are in `build.yml`, `pages.yml` and `prepare-web.js`; the 5.0.0 rework must keep them there.
 - New `tests/opplace.test.js`. Checked in Chromium with live data, Korean and English, desktop and 390 px, dark and light marks. Still held for the single later release.

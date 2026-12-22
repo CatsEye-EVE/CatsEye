@@ -60,7 +60,10 @@
       if (!base) return null;
       var d = ly(base, place.sys); if (d == null) return null;
       var i = 0; while (d >= t.to[i]) i++;
-      return { p: Math.min(0.5, n / x[0] * t.x[i]), avg: n / x[0], base: base, ly: d };
+      // on the odds, so a group that nearly always has them stays under 100%; high capital forecasts came true less often
+      // than said, so they stop at one half, or at the group's own rate when that is higher
+      var avg = n / x[0], o = Math.min(0.98, avg) / (1 - Math.min(0.98, avg)) * t.x[i], p = o / (1 + o);
+      return { p: t.max ? Math.min(p, Math.max(t.max, avg)) : p, avg: avg, base: base, ly: d };
     };
     var cap = one(x[1], x[2], D.reach.cap), blops = one(x[3], x[4], D.reach.blops);
     return cap || blops ? { n: x[0], cap: cap, blops: blops } : null;

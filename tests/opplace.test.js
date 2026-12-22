@@ -41,6 +41,11 @@ test('capitals and black ops: the group\'s own rate times the distance, known sy
   assert.ok(r(5, 5).cap.p > 0.09 && r(5, 5).cap.avg === 0.05 && r(5, 5).blops.p > r(5, 25).blops.p);
   assert.ok(r(30, 5).cap.p < 0.03, 'far away: less than half');
   assert.strictEqual(P.reach(fake, 'a2', at, () => 1), null);
+  // a group that nearly always brings them: near its base never below its usual rate, far away below it
+  fake.reach.g.a3 = [100, 90, 30000001, 62, 30000002]; fake.reach.g.a4 = [100, 40, 30000001, 98, 30000002];
+  const q = (g, d) => j(P.reach(fake, g, at, () => d));
+  assert.ok(q('a3', 3).blops.p > 0.62 && q('a3', 3).blops.p < 1 && q('a3', 30).blops.p < 0.62);
+  assert.ok(q('a3', 3).cap.p === 0.9 && q('a4', 3).cap.p === 0.5 && q('a4', 3).blops.p < 1);
   assert.strictEqual(P.reach(fake, 'a1', { sp: 'w', sys: 31000001 }, () => 1), null);
   assert.strictEqual(P.reach(fake, 'a1', { sp: 'n', sys: 0 }, () => 1), null, 'no system, no distance');
   assert.strictEqual(P.reach(fake, 'a1', at, () => null), null);
