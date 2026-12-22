@@ -7,13 +7,16 @@
      link {id, a, b: systemIds, w: type code, ws: 'a'|'b' side the code is seen on, z: size 0-4 or -1,
            m: mass 0 stable, 1 reduced, 2 critical, e: end-of-life mark time or 0, el: 1 EOL (under 4 h), 2 super EOL (under 1 h),
            t: first seen, sa, sb: signature ids, u: changed}
+     node and link f: {group: changed} for the groups of fields (NODE_G, LINK_G) last changed before u, so two members who
+           change different things on the same system or link both keep their change
    Positions snap to a GRID px grid (Alt while dragging moves freely); a drag on the empty board picks systems in a box.
      signature {i: 'ABC-123', k: kind, n: site name, p: signal %, t: first seen, x: closed at (only once closed)}
        a wormhole signature is closed 48 h after it was first seen, and a link's signatures when the link closes; closed ones
        stay in the list, marked, so the player still sees what was there. Any first seen 24 h ago or more that no link
        points at is offered for clearing (it may be gone); clearing is the player's choice
      d keys: 'n' + systemId, 'l' + lowId-highId; kept 48 h so a shared room does not bring removed parts back
-   Shared rooms (app/draw.js): members who share send the whole chain; the newer side wins per system, link and signature list.
+   Shared rooms (app/draw.js): members who share send the whole chain; the newer side wins per group of fields and per
+   signature list. Times are each device's own clock, so a member whose clock is far off is not merged and both are told.
    window.WCChain. */
 (function (root) {
   'use strict';
@@ -29,6 +32,7 @@
   var Z_BASE = 0.68;   // the scale shown as 100 %: systems at the size people found right; zoom itself stays the real scale
   var EOL_MS = 4 * 3600000, EOL2_MS = 3600000, LIFE_DEF_H = 48;   // no wormhole lives past 48 h; EOL goes within 4 h of being marked, super EOL within 1 h
   var SIG_OLD_MS = 24 * 3600000, SIG_WH_MS = LIFE_DEF_H * 3600000;   // a signature may be gone after 24 h; a wormhole's is closed after 48 h
+  var SKEW_MS = 5 * 60000, FILE_MAX = 5e6;   // a room member's clock may be this far off; the largest chain file read
   var TAGS = ['b', 'g', 'y', 'r', 'p'];   // colour marks: blue safe, green friendly, yellow caution, red danger, violet other
   var CAPSULES = { 670: 1, 33328: 1 };
   var JUMP_HULLS = { 547: 1, 485: 1, 1538: 1, 5120: 1, 4594: 1, 659: 1, 30: 1, 898: 1, 902: 1, 883: 1 };
@@ -234,7 +238,7 @@
   var ch = { n: [], l: [], g: {} };
   var sel = null, connectFrom = 0, drag = null, pan = null, lastRight = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = Z_BASE, worldW = 0, worldH = 0;
   var multi = [], box = null, spaceDown = false, undos = [], tickTimer = 0;   // multi: systems picked together (two or more)
-  var share = { on: false, timer: 0, beat: 0, seen: {}, wait: {}, offer: '' };
+  var share = { on: false, timer: 0, beat: 0, seen: {}, wait: {}, skew: {}, offer: '' };
   var look = { grid: true, bg: '' };   // the board: grid dots, background colour
   var others = {}, lastWhere = '', panelTab = 'base';   // others: room members' characters by member, {who, at, w: [{i, n, s, t}]}
   var chars = {}, pollTimer = 0, autoOn = true, kills = { at: 0, k: {}, j: {} }, killReq = null;
@@ -246,26 +250,31 @@
     if (!v || v.v !== 1 || !Array.isArray(v.n) || !Array.isArray(v.l)) return null;
     var have = {}, n = [];
     v.n.forEach(function (x) {
-      if (!x || typeof x.s !== 'number' || have[x.s] || !isFinite(x.x) || !isFinite(x.y)) return;
+      if (!x || typeof x.s !== 'number' || !(x.s > 0) || x.s % 1 || have[x.s] || !isFinite(x.x) || !isFinite(x.y)) return;
       have[x.s] = 1;
       n.push({ s: x.s, x: snap(Math.min(20000, +x.x)), y: snap(Math.min(20000, +x.y)), k: String(x.k || '').slice(0, 24),
         st: String(x.st || '').slice(0, 40), h: x.h ? 1 : 0, lk: x.lk ? 1 : 0, c: TAGS.indexOf(x.c) >= 0 ? x.c : '', t: +x.t || now(), u: +x.u || +x.t || now() });
+      cleanTimes(n[n.length - 1], x.f, NODE_G);
     });
-    var l = [], ids = {};
+    var l = [], ids = {}, pairs = {};
     v.l.forEach(function (x) {
-      if (!x || typeof x.id !== 'string' || ids[x.id] || !have[x.a] || !have[x.b] || x.a === x.b) return;
-      ids[x.id] = 1;
-      l.push({ id: x.id.slice(0, 20), a: x.a, b: x.b, w: /^[A-Z]\d{3}$/.test(x.w) ? x.w : '', ws: x.ws === 'b' ? 'b' : 'a',
+      if (!x || typeof x.id !== 'string' || !have[x.a] || !have[x.b] || x.a === x.b) return;
+      var id = x.id.slice(0, 20), pk = pairKey(x.a, x.b);
+      if (pairs[pk]) { addPasses(pairs[pk], cleanPasses(x.p)); return; }   // two systems have one link between them
+      if (ids[id]) return;
+      ids[id] = 1;
+      l.push(pairs[pk] = { id: id, a: x.a, b: x.b, w: /^[A-Z]\d{3}$/.test(x.w) ? x.w : '', ws: x.ws === 'b' ? 'b' : 'a',
         z: [0, 1, 2, 3, 4].indexOf(x.z) >= 0 ? x.z : -1, m: [0, 1, 2].indexOf(x.m) >= 0 ? x.m : 0, e: +x.e || 0, el: +x.e ? (x.el === 2 ? 2 : 1) : 0, t: +x.t || now(),
         sa: /^[A-Z]{3}-\d{3}$/.test(x.sa) ? x.sa : '', sb: /^[A-Z]{3}-\d{3}$/.test(x.sb) ? x.sb : '', by: x.by === 'auto' ? 'auto' : 'hand',
         ba: x.ba ? 1 : 0, bb: x.bb ? 1 : 0, p: cleanPasses(x.p), u: +x.u || +x.t || now() });
+      cleanTimes(pairs[pk], x.f, LINK_G);
     });
     var g = {};
     if (v.g && typeof v.g === 'object') Object.keys(v.g).forEach(function (k) {
       if (!have[k] || !Array.isArray(v.g[k])) return;
       g[k] = v.g[k].filter(function (s) { return s && /^[A-Z]{3}-\d{3}$/.test(s.i); }).slice(0, MAX_SIGS)
         .map(function (s) {
-          var o = { i: s.i, k: KINDS.indexOf(s.k) >= 0 ? s.k : '', n: String(s.n || '').slice(0, 60), p: isFinite(s.p) ? +s.p : null, t: +s.t || now() };
+          var o = { i: s.i, k: KINDS.indexOf(s.k) >= 0 ? s.k : '', n: String(s.n || '').slice(0, 60), p: typeof s.p === 'number' && isFinite(s.p) ? s.p : null, t: +s.t || now() };
           if (+s.x > 0) o.x = +s.x;
           return o;
         });
@@ -274,6 +283,29 @@
     if (v.gt && typeof v.gt === 'object') Object.keys(v.gt).forEach(function (k) { if (g[k] && +v.gt[k] > 0) gt[k] = +v.gt[k]; });
     if (v.d && typeof v.d === 'object') Object.keys(v.d).slice(0, 4000).forEach(function (k) { if (/^(n\d+|l\d+-\d+)$/.test(k) && +v.d[k] > old) d[k] = +v.d[k]; });
     return { n: n, l: l, g: g, gt: gt, d: d };
+  }
+  // a chain read from a file: at most MAX_NODES systems, and no time later than now, which would keep a link open
+  // for ever and win over every later edit
+  function fromFile(v) {
+    var c = clean(v), t = now();
+    if (!c) return null;
+    c.over = Math.max(0, c.n.length - MAX_NODES);
+    if (c.over) {
+      var keep = {};
+      c.n = c.n.filter(function (n) { return n.h; }).concat(c.n.filter(function (n) { return !n.h; })).slice(0, MAX_NODES);
+      c.n.forEach(function (n) { keep[n.s] = 1; });
+      c.l = c.l.filter(function (l) { return keep[l.a] && keep[l.b]; });
+      Object.keys(c.g).forEach(function (k) { if (!keep[k]) { delete c.g[k]; delete c.gt[k]; } });
+    }
+    return capTimes(c, t);
+  }
+  // no time later than t: a clock that was ahead when the chain was changed
+  function capTimes(c, t) {
+    var cap = function (o, f) { if (o[f] > t) o[f] = t; };
+    c.n.concat(c.l).forEach(function (x) { cap(x, 't'); cap(x, 'u'); if (x.e) cap(x, 'e'); });
+    Object.keys(c.g).forEach(function (k) { c.g[k].forEach(function (x) { cap(x, 't'); if (x.x) cap(x, 'x'); }); if (c.gt[k]) cap(c.gt, k); });
+    Object.keys(c.d).forEach(function (k) { cap(c.d, k); });
+    return c;
   }
   // the ships my characters (or the room's) took through a link: {t: when, f: from system, s: ship type, k: hull mass kg, n: who}
   function cleanPasses(p) {
@@ -307,6 +339,25 @@
     var top = tp.mass * (1 + MASS_VAR);
     return kg >= Math.round(top * 0.9) ? 2 : kg >= Math.round(top * 0.5) ? 1 : 0;
   }
+  // what may be left of a hole: {lo, hi, sure, unseen} in kg, or null when the type is unknown or grows its mass back.
+  // The state seen in space bounds it: over half left, reduced under half, critical under a tenth. sure: what is left even
+  // when others jumped too; unseen: the passes known here cannot explain the state, so others did
+  function massLeft(l, tp) {
+    if (!tp || !tp.mass || tp.regen) return null;
+    var kg = passedKg(l), low = tp.mass * (1 - MASS_VAR), top = tp.mass * (1 + MASS_VAR), floor = low * [0.5, 0.1, 0][l.m || 0];
+    var unseen = l.m === 2 ? kg < low * 0.9 : l.m === 1 ? kg < low * 0.5 : false;
+    var hi = Math.max(0, Math.min(top - kg, top * [1, 0.5, 0.1][l.m || 0]));
+    var lo = Math.min(hi, unseen ? floor : Math.max(0, low - kg));
+    return { lo: lo, hi: hi, sure: Math.min(lo, floor), unseen: unseen };
+  }
+  // a ship of this hull mass against it: 'big' does not fit, 'shut' closes the hole, 'may' may close it, 'back' may close
+  // it on the way back, 'ok' leaves it open there and back, '' not known. Hull mass only: a running propulsion module adds more
+  function shipFit(kg, tp, left) {
+    if (!(kg > 0) || !tp) return '';
+    if (tp.jump && kg > tp.jump) return 'big';
+    if (!left) return '';
+    return kg >= left.hi ? 'shut' : kg >= left.sure ? 'may' : kg * 2 >= left.sure ? 'back' : 'ok';
+  }
   // semi-automatic: the passes only ever move the state up; a hand can set it to anything
   function autoMass(l) {
     var m = massBy(passedKg(l), whTypes[l.w]);
@@ -314,19 +365,69 @@
     return false;
   }
   function empty() { return { n: [], l: [], g: {}, gt: {}, d: {} }; }
-  function load() { return clean(api.load('chain', null)) || empty(); }
+  function load() { return capTimes(clean(api.load('chain', null)) || empty(), now()); }
   // what changed since the last store gets the time now, what went away a removal mark
   function pairKey(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
   // positions stay on each device: a phone arranges top to bottom, a desktop left to right
+  var NODE_G = { k: ['k'], st: ['st'], h: ['h'], lk: ['lk'], c: ['c'] };
+  var LINK_G = { w: ['w', 'ws', 'z'], m: ['m'], e: ['e', 'el'], s: ['sa', 'sb'], b: ['ba', 'bb'] };   // each group is changed together
+  function groupVal(x, G, g) { return G[g].map(function (f) { return x[f] || 0; }).join('|'); }
+  function groupVals(x, G) { var o = {}; Object.keys(G).forEach(function (g) { o[g] = groupVal(x, G, g); }); return o; }
+  function groupTime(x, g) { return (x.f && x.f[g]) || x.u || x.t || 0; }
+  // x's groups with their own times: only the ones older than x.u are written down
+  function setTimes(x, G, u, time) {
+    var f = {}, n = 0;
+    Object.keys(G).forEach(function (g) { var t = time(g); if (t > 0 && t < u) { f[g] = t; n++; } });
+    x.u = u;
+    if (n) x.f = f; else delete x.f;
+  }
+  function cleanTimes(x, f, G) { if (f && typeof f === 'object') setTimes(x, G, x.u, function (g) { return +f[g] || x.u; }); }
+  // x changed at t; was: its groups' values before (undefined: new here)
+  function touch(x, G, was, t) {
+    if (!was) { x.u = t; delete x.f; return; }
+    var old = {}, cur = groupVals(x, G);
+    Object.keys(G).forEach(function (g) { old[g] = cur[g] === was[g] ? groupTime(x, g) : t; });
+    setTimes(x, G, t, function (g) { return old[g]; });
+  }
+  // y's newer groups into x (y as it is seen from x's side); true when a value changed. A tie goes to the larger value,
+  // so two devices that changed the same thing in the same moment still end up the same
+  function takeGroups(x, y, G) {
+    var hit = false, at = {}, u = Math.max(x.u || 0, y.u || 0);
+    Object.keys(G).forEach(function (g) {
+      var a = groupTime(x, g), b = groupTime(y, g), va = groupVal(x, G, g), vb = groupVal(y, G, g);
+      at[g] = Math.max(a, b);
+      if (va === vb || b < a || (b === a && vb < va)) return;
+      G[g].forEach(function (f) { x[f] = y[f]; });
+      hit = true;
+    });
+    setTimes(x, G, u, function (g) { return at[g]; });
+    return hit;
+  }
+  // two members can each pick a home at once: the later pick stays, the same one on every device
+  function oneHome(c) {
+    var hs = c.n.filter(function (n) { return n.h; });
+    if (hs.length < 2) return;
+    hs.sort(function (a, b) { return groupTime(b, 'h') - groupTime(a, 'h') || b.s - a.s; });
+    var at = groupTime(hs[0], 'h');
+    hs.slice(1).forEach(function (n) {
+      var old = {};
+      Object.keys(NODE_G).forEach(function (g) { old[g] = g === 'h' ? at : groupTime(n, g); });
+      n.h = 0;
+      setTimes(n, NODE_G, Math.max(n.u, at), function (g) { return old[g]; });
+    });
+  }
+  function flipped(l) {
+    return { a: l.b, b: l.a, w: l.w, ws: l.ws === 'a' ? 'b' : 'a', z: l.z, m: l.m, e: l.e, el: l.el, sa: l.sb, sb: l.sa, ba: l.bb, bb: l.ba, u: l.u, t: l.t, f: l.f };
+  }
   function nodeSig(n) { return [n.k, n.st, n.h, n.lk, n.c || ''].join('|'); }
   function linkSig(l) {
     var f = l.a < l.b;
     return [l.w, (l.ws === 'a') === f ? 0 : 1, l.z, l.m, l.e, l.el || 0, f ? l.sa : l.sb, f ? l.sb : l.sa, (f ? l.ba : l.bb) ? 1 : 0, (f ? l.bb : l.ba) ? 1 : 0, (l.p || []).length + ':' + ((l.p || []).length ? l.p[l.p.length - 1].t : 0)].join('|');
   }
   function sigsOf(c) {
-    var o = { n: {}, l: {}, g: {} };
-    c.n.forEach(function (n) { o.n[n.s] = nodeSig(n); });
-    c.l.forEach(function (l) { o.l[pairKey(l.a, l.b)] = linkSig(l); });
+    var o = { n: {}, l: {}, g: {}, nv: {}, lv: {} };
+    c.n.forEach(function (n) { o.n[n.s] = nodeSig(n); o.nv[n.s] = groupVals(n, NODE_G); });
+    c.l.forEach(function (l) { var k = pairKey(l.a, l.b); o.l[k] = linkSig(l); o.lv[k] = groupVals(l.a < l.b ? l : flipped(l), LINK_G); });
     Object.keys(c.g).forEach(function (k) { o.g[k] = JSON.stringify(c.g[k]); });
     return o;
   }
@@ -334,14 +435,22 @@
   function stamp() {
     var t = now(), cur = sigsOf(ch);
     if (last) {
-      ch.n.forEach(function (n) { if (last.n[n.s] !== cur.n[n.s]) n.u = t; });
-      ch.l.forEach(function (l) { var k = pairKey(l.a, l.b); if (last.l[k] !== cur.l[k]) l.u = t; });
+      ch.n.forEach(function (n) { if (last.n[n.s] !== cur.n[n.s]) touch(n, NODE_G, last.nv[n.s], t); });
+      ch.l.forEach(function (l) {
+        var k = pairKey(l.a, l.b), was = last.lv[k];
+        if (last.l[k] === cur.l[k]) return;
+        if (l.a < l.b) { touch(l, LINK_G, was, t); return; }
+        var o = flipped(l);
+        touch(o, LINK_G, was, t);
+        l.u = o.u; if (o.f) l.f = o.f; else delete l.f;
+      });
       Object.keys(cur.g).forEach(function (k) { if (last.g[k] !== cur.g[k]) ch.gt[k] = t; });
       Object.keys(last.n).forEach(function (k) { if (!(k in cur.n)) ch.d['n' + k] = t; });
       Object.keys(last.l).forEach(function (k) { if (!(k in cur.l)) ch.d['l' + k] = t; });
     }
     Object.keys(ch.gt).forEach(function (k) { if (!ch.g[k]) delete ch.gt[k]; });
     Object.keys(ch.d).forEach(function (k) { if (ch.d[k] < t - TOMB_MS) delete ch.d[k]; });
+    if (undoOpen) { undoOpen.e = t; undoOpen = null; api.save('chainUndo', undos); }   // when the step just kept took effect
     last = cur;
   }
   // merged: true after taking in a shared chain, which is saved as it is and not sent on again
@@ -360,7 +469,7 @@
       if ((c.d[k] || 0) >= r.d[k]) return;
       c.d[k] = r.d[k];
       var key = k.slice(1), x = k[0] === 'n' ? byN[key] : byL[key];
-      if (!x || x.u >= r.d[k]) return;
+      if (!x || x.u > r.d[k]) return;
       if (k[0] === 'n') { c.n.splice(c.n.indexOf(x), 1); delete byN[key]; delete c.g[key]; delete c.gt[key]; }
       else { c.l.splice(c.l.indexOf(x), 1); delete byL[key]; }
       changed = true;
@@ -371,8 +480,9 @@
       if ((c.d['n' + x.s] || 0) >= x.u) return;
       var n = byN[x.s];
       if (!n) { if (c.n.length >= MAX_NODES) return; n = byN[x.s] = { s: x.s, x: x.x, y: x.y, t: x.t, fresh: 1 }; c.n.push(n); }
-      else if (n.u >= x.u) return;
+      else { if (takeGroups(n, x, NODE_G)) changed = true; n.t = Math.min(n.t, x.t); return; }
       n.k = x.k; n.st = x.st; n.h = x.h; n.lk = x.lk; n.c = x.c || ''; n.u = x.u; n.t = Math.min(n.t, x.t);
+      if (x.f) n.f = x.f;
       changed = true;
     });
     r.l.forEach(function (x) {
@@ -384,25 +494,48 @@
         c.l.push(l);
       } else {
         // the ships through a link add up from everyone, whoever changed the link last
-        if (addPasses(l, x.p)) { autoMass(l); changed = true; }
-        if (l.u >= x.u) return;
+        var more = addPasses(l, x.p);
+        if (takeGroups(l, l.a !== x.a ? flipped(x) : x, LINK_G)) changed = true;
+        if (more) { autoMass(l); changed = true; }
+        l.t = Math.min(l.t, x.t);
+        return;
       }
-      var flip = l.a !== x.a;
-      l.w = x.w; l.ws = flip ? (x.ws === 'a' ? 'b' : 'a') : x.ws; l.z = x.z; l.m = x.m; l.e = x.e; l.el = x.e ? x.el || 1 : 0;
-      l.sa = flip ? x.sb : x.sa; l.sb = flip ? x.sa : x.sb; l.ba = (flip ? x.bb : x.ba) ? 1 : 0; l.bb = (flip ? x.ba : x.bb) ? 1 : 0;
+      l.w = x.w; l.ws = x.ws; l.z = x.z; l.m = x.m; l.e = x.e; l.el = x.e ? x.el || 1 : 0;
+      l.sa = x.sa; l.sb = x.sb; l.ba = x.ba ? 1 : 0; l.bb = x.bb ? 1 : 0;
       if (addPasses(l, x.p)) autoMass(l);
       l.u = x.u; l.t = Math.min(l.t, x.t);
+      if (x.f) l.f = x.f;
       changed = true;
     });
     Object.keys(r.g).forEach(function (k) {
-      if (!byN[k] || (c.gt[k] || 0) >= (r.gt[k] || 0)) return;
-      c.g[k] = r.g[k]; c.gt[k] = r.gt[k];
+      if (!byN[k]) return;
+      var mine = c.g[k] || [], rt = r.gt[k] || 0, ct = c.gt[k] || 0;
+      var newer = rt > ct || (rt === ct && JSON.stringify(r.g[k]) > JSON.stringify(mine));
+      var list = newer ? fillSigs(r.g[k], mine) : fillSigs(mine, r.g[k]);
+      if (newer && rt) c.gt[k] = rt;
+      if (!newer && !c.g[k]) return;
+      if (JSON.stringify(list) === JSON.stringify(mine) && c.g[k]) return;
+      c.g[k] = list;
       changed = true;
     });
+    oneHome(c);
     return changed;
   }
+  // the newer list decides which signatures there are; what it does not know yet about one (kind, name) comes from the other
+  function fillSigs(list, from) {
+    var by = {};
+    from.forEach(function (s) { by[s.i] = s; });
+    return list.map(function (s) {
+      var o = by[s.i];
+      if (!o || s.x || (s.k && s.n) || (s.k && o.k && s.k !== o.k)) return s;
+      var k = s.k || o.k, n = s.n || o.n;
+      if (k === s.k && n === s.n) return s;
+      return Object.assign({}, s, { k: k, n: n, p: s.p == null ? o.p : o.p == null ? s.p : Math.max(s.p, o.p), t: Math.min(s.t, o.t) });
+    });
+  }
   // k-space systems joined through the chain, each pair once: {a, b, n: wormhole jumps, z: smallest size on the way
-  // (-1 when one is unknown), via: wormhole space systems between, sa, sb: signatures to warp to at a and b}.
+  // (-1 when one is unknown), via: wormhole space systems between, sa, sb: signatures to warp to at a and b,
+  // m: worst mass state and e: worst end-of-life state on the way}.
   // A link of unknown size only counts for the smallest ships (minSize 0).
   function tunnelsOf(c, minSize) {
     var out = [], adj = {};
@@ -413,15 +546,16 @@
     c.n.forEach(function (st) {
       if (isJ(st.s) || !adj[st.s]) return;
       var info = {}, q = [st.s];
-      info[st.s] = { n: 0, z: 4, via: [], sa: '' };
+      info[st.s] = { n: 0, z: 4, via: [], sa: '', m: 0, e: 0 };
       for (var h = 0; h < q.length; h++) {
         var u = q[h], iu = info[u];
         adj[u].forEach(function (l) {
           var v = l.a === u ? l.b : l.a;
           if (info[v]) return;
-          var iv = info[v] = { n: iu.n + 1, z: iu.z < 0 || l.z < 0 ? -1 : Math.min(iu.z, l.z), via: iu.via.concat(isJ(v) ? [v] : []), sa: iu.n ? iu.sa : (l.a === u ? l.sa : l.sb) };
+          var iv = info[v] = { n: iu.n + 1, z: iu.z < 0 || l.z < 0 ? -1 : Math.min(iu.z, l.z), via: iu.via.concat(isJ(v) ? [v] : []), sa: iu.n ? iu.sa : (l.a === u ? l.sa : l.sb),
+            m: Math.max(iu.m, l.m || 0), e: Math.max(iu.e, l.e ? l.el || 1 : 0) };
           if (isJ(v)) { if (adj[v]) q.push(v); }
-          else if (v > st.s) out.push({ a: st.s, b: v, n: iv.n, z: iv.z, via: iv.via, sa: iv.sa, sb: l.a === v ? l.sa : l.sb });
+          else if (v > st.s) out.push({ a: st.s, b: v, n: iv.n, z: iv.z, via: iv.via, sa: iv.sa, sb: l.a === v ? l.sa : l.sb, m: iv.m, e: iv.e });
         });
       }
     });
@@ -1149,10 +1283,6 @@
     if (!list.length) return { sum: '', list: '<h4>' + esc(t('ch.passes')) + '</h4><p class="note">' + esc(t('ch.passNone')) + '</p>' };
     list.forEach(function (x) { if (!x.k && x.s) fillMass(x.s); });
     var kg = passedKg(l), sum = t('ch.passSum', fmtT(kg));
-    if (tp && tp.mass && !tp.regen) {
-      var lo = Math.max(0, tp.mass * (1 - MASS_VAR) - kg), hi = Math.max(0, tp.mass * (1 + MASS_VAR) - kg);
-      sum += ' · ' + t('ch.passLeft', fmtT(lo), fmtT(hi));
-    }
     var by = massBy(kg, tp);
     var when = function (ms) { return new Date(ms).toLocaleString(api.lang(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
     return { sum: '<p class="ch-info ch-pass-sum">' + esc(sum) + (by ? '<br>' + esc(t('ch.passBy', t('ch.m' + by))) : '') + '</p>',
@@ -1163,6 +1293,19 @@
           '<span class="ch-dim">' + esc((x.n ? x.n + ' · ' : '') + when(x.t) + ' · → ' + label(to)) + '</span></span>' +
           '<span class="ch-pass-kg">' + esc(x.k ? fmtT(x.k) : '…') + '</span></li>';
       }).join('') + '</ul><p class="note">' + esc(t('ch.passNote')) + '</p>' };
+  }
+  // what may be left, and what each of my ships at either end would do to the hole
+  function leftHtml(l, tp) {
+    var t = api.t, left = massLeft(l, tp), rows = [];
+    if (left) rows.push(esc(left.unseen ? t('ch.massAtMost', fmtT(left.hi)) : t('ch.passLeft', fmtT(left.lo), fmtT(left.hi))));
+    Object.keys(chars).forEach(function (k) {
+      var c = chars[k];
+      if (!c.ship || !tp || (c.sys !== l.a && c.sys !== l.b)) return;
+      if (!shipKg[c.ship]) { massOf(c.ship).then(function (kg) { if (kg && shown) renderSide(); }); return; }
+      var fit = shipFit(shipKg[c.ship], tp, left);
+      if (fit) rows.push('<span class="ch-fit-' + fit + '">' + esc(c.name + ' · ' + (shipName(c.ship) || '?') + ': ' + t('ch.fit.' + fit)) + '</span>');
+    });
+    return rows.length ? '<p class="ch-info ch-left">' + rows.join('<br>') + '</p>' : '';
   }
   function linkPanel(l) {
     var t = api.t, tp = whTypes[l.w], age = now() - l.t, ps = passesHtml(l, tp);
@@ -1185,7 +1328,7 @@
       '<label class="ch-f"><span>' + esc(t('ch.size')) + '</span><select id="chSize">' + opt(-1, t('ch.unknown'), l.z) + [0, 1, 2, 3, 4].map(function (z) { return opt(z, api.sizeName(z), l.z); }).join('') + '</select></label>' +
       '<div class="ch-seg" role="group" aria-label="' + esc(t('ch.massSt')) + '"><span>' + esc(t('ch.massSt')) + '</span>' + [0, 1, 2].map(function (m) {
         return '<button type="button" class="m' + m + '" data-m="' + m + '" aria-pressed="' + (l.m === m) + '" title="' + esc(t('ch.mTip' + m)) + '">' + esc(t('ch.m' + m)) + '</button>';
-      }).join('') + '</div>' + ps.sum +
+      }).join('') + '</div>' + leftHtml(l, tp) + ps.sum +
       '<div class="ch-seg" role="group" aria-label="' + esc(t('ch.lifeSt')) + '"><span>' + esc(t('ch.lifeSt')) + '</span>' + [0, 1, 2].map(function (v) {
         return '<button type="button" class="el' + v + '" data-el="' + v + '" aria-pressed="' + ((l.e ? l.el || 1 : 0) === v) + '">' + esc(t('ch.eol' + v)) + '</button>';
       }).join('') + '</div>' +
@@ -1384,25 +1527,64 @@
     (Array.isArray(list) ? list : []).slice().reverse().some(function (u) {
       if (!u || typeof u.s !== 'string' || !(at - u.t < UNDO_AGE) || u.t > at + 60000) return false;
       if (out.length >= UNDO_MAX || (out.length && size + u.s.length > UNDO_CHARS)) return true;   // the newest step always stays
-      size += u.s.length; out.unshift({ t: u.t, w: String(u.w || '').slice(0, 80), s: u.s });
+      size += u.s.length; var o = { t: u.t, w: String(u.w || '').slice(0, 80), s: u.s };
+      if (u.e > 0) o.e = u.e;
+      if (u.r) o.r = 1;
+      out.unshift(o);
       return false;
     });
     return out;
   }
   // removals can be taken back several steps (Ctrl+Z, or the button beside the message). The steps are saved with the chain,
   // so a reload or an app restart keeps them: the last UNDO_MAX removals from the last UNDO_AGE, within UNDO_CHARS of storage (the newest step is kept even if larger).
-  function keepUndo(what) {
-    undos.push({ t: now(), w: String(what || ''), s: JSON.stringify({ n: ch.n, l: ch.l, g: ch.g, gt: ch.gt }) });
+  // whole: the step replaces the chain (an import), so its layout comes back too
+  var undoOpen = null;
+  function keepUndo(what, whole) {
+    undos.push({ t: now(), w: String(what || ''), s: JSON.stringify({ n: ch.n, l: ch.l, g: ch.g, gt: ch.gt }), r: whole ? 1 : 0 });
     undos = trimUndos(undos, now());
+    undoOpen = undos[undos.length - 1];
     api.save('chainUndo', undos);
+  }
+  // the chain with one step taken back: what the step at time e removed, added or changed goes back to s (the chain before
+  // it), and everything done since stays, by hand, by a jump or by a room member. A step saved before 5.0.0 has no e and
+  // brings s back as it was.
+  function undoInto(c, s, e, whole) {
+    var out = { n: [], l: [], g: {}, gt: {} }, was = {}, have = {}, busy = {};
+    var pick = function (list, before, key, mark, add) {
+      var cur = {}, old = {};
+      list.forEach(function (x) { cur[key(x)] = x; });
+      before.forEach(function (x) {
+        var k = key(x), y = cur[k];
+        old[k] = 1;
+        if (!y) { if (!e || !c.d[mark + k] || c.d[mark + k] === e) add(x); return; }   // removed again since: stays removed
+        if (!e || y.u === e) { add(x); return; }
+        if (whole) { if (mark === 'n') { y.x = x.x; y.y = x.y; } y.t = x.t; }
+        if (mark === 'l') addPasses(y, x.p);
+        add(y);
+      });
+      list.forEach(function (x) { if (!old[key(x)] && e && (x.u !== e || busy[x.s])) add(x); });
+    };
+    s.n.forEach(function (n) { was[n.s] = 1; });
+    c.l.forEach(function (l) { if (e && l.u !== e) { busy[l.a] = 1; busy[l.b] = 1; } });   // a link made since keeps its systems
+    pick(c.n, s.n, function (n) { return n.s; }, 'n', function (n) { out.n.push(n); have[n.s] = 1; });
+    pick(c.l, s.l, function (l) { return pairKey(l.a, l.b); }, 'l', function (l) { if (have[l.a] && have[l.b]) out.l.push(l); });
+    Object.keys(have).forEach(function (k) {
+      var old = !c.g[k] || !e || c.gt[k] === e, g = old && s.g[k] ? s.g[k] : c.g[k];
+      if (!g || (old && !s.g[k] && was[k])) return;
+      out.g[k] = g;
+      var t = g === s.g[k] ? (s.gt || {})[k] : c.gt[k];
+      if (t) out.gt[k] = t;
+    });
+    oneHome(out);
+    return out;
   }
   function undo() {
     undos = trimUndos(undos, now());
     var top = undos.pop();
     api.save('chainUndo', undos);
     if (!top) return;
-    var u = JSON.parse(top.s), had = {}, t = api.t;
-    ch.n.forEach(function (o) { had[o.s] = 1; });
+    var u = undoInto(ch, JSON.parse(top.s), top.e, top.r), t = api.t;
+    undoOpen = null;
     u.n.forEach(function (o) { delete ch.d['n' + o.s]; });
     u.l.forEach(function (l) { delete ch.d['l' + pairKey(l.a, l.b)]; });
     ch.n = u.n; ch.l = u.l; ch.g = u.g; ch.gt = u.gt;
@@ -1727,10 +1909,19 @@
     scrollTo(id);
   }
   var sayTimer = 0;
+  // a question in the message line, answered by its buttons: [[answer, label]]
+  function ask(msg, answers) {
+    var el = $('chMsg');
+    if (!el) return;
+    clearTimeout(sayTimer);
+    el.innerHTML = esc(msg) + answers.map(function (a) { return ' <button type="button" class="link" data-imp="' + a[0] + '">' + esc(a[1]) + '</button>'; }).join('');
+    var b = el.querySelector('button');
+    if (b) b.focus();
+  }
   // withUndo: a button that takes the last removal back
   function say(msg, withUndo) {
     var el = $('chMsg');
-    if (!el) return;
+    if (!el || (incoming && el.querySelector('[data-imp]'))) return;   // a question waiting for its answer stays
     el.innerHTML = esc(msg) + (withUndo && undos.length ? ' <button type="button" class="link" data-undo>' + esc(api.t('ch.undo')) + '</button>' : '');
     clearTimeout(sayTimer);
     sayTimer = setTimeout(function () { el.textContent = ''; }, withUndo ? 12000 : 6000);
@@ -1749,7 +1940,7 @@
     dl.innerHTML = findSys(inp.value).map(function (id) { return '<option value="' + esc(sysName(id)) + '"></option>'; }).join('');
   }
   function exportJson() {
-    var data = JSON.stringify({ kind: 'catseye-chain', v: 1, at: new Date().toISOString(), n: ch.n, l: ch.l, g: ch.g }, null, 1);
+    var data = JSON.stringify({ kind: 'catseye-chain', v: 1, at: new Date().toISOString(), n: ch.n, l: ch.l, g: ch.g, gt: ch.gt }, null, 1);
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     a.download = 'catseye-chain-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -1772,21 +1963,58 @@
       return got;
     });
   }
+  // the file is read first; with a chain already here the player then chooses to merge it in or to replace the chain
+  var incoming = null;
   function importJson(file) {
     var t = api.t;
+    incoming = null;
+    if (file.size > FILE_MAX) { say(t('ch.importBad')); return; }
     file.text().then(function (s) {
       return fromNexum(s).then(function (nx) { return { s: s, nx: nx }; });
     }).then(function (r) {
-      var v = r.nx ? null : JSON.parse(r.s), got = r.nx || (v && v.kind === 'catseye-chain' ? clean(v) : null);
+      var v = r.nx ? null : JSON.parse(r.s), got = r.nx || (v && v.kind === 'catseye-chain' ? fromFile(v) : null);
       if (!got || !got.n.length) throw new Error('kind');
-      if (ch.n.length && !root.confirm(t('ch.importAsk', got.n.length))) return;
-      var had = ch.n.length;
-      if (had) keepUndo(t('ch.import'));   // the chain it replaced can be taken back
-      ch = got; sel = null; connectFrom = 0; multi = [];
-      store(); render();
-      say(t('ch.imported', ch.n.length, ch.l.length) + (got.skipped && (got.skipped.systems || got.skipped.links) ?
-        ' ' + t('ch.importSkip', got.skipped.systems, got.skipped.links) : ''), !!had);
+      if (!ch.n.length) { importAs(got, 'replace'); return; }
+      incoming = got;
+      ask(t('ch.importHow', got.n.length, got.l.length) + (share.on ? ' ' + t('ch.importShared') : ''),
+        [['merge', t('ch.importMerge')], ['replace', t('ch.importReplace')], ['', t('nx.cancel')]]);
     }).catch(function () { say(t('ch.importBad')); });
+  }
+  // how: 'merge' | 'replace'. Both are one step to undo
+  function importAs(got, how) {
+    var t = api.t, had = ch.n.length, was = [ch.n.length, ch.l.length];
+    if (had) keepUndo(t('ch.import'), how === 'replace');
+    if (how === 'merge') {
+      mergeFile(ch, got, now(), home());
+      placeFresh();
+    } else {
+      got.d = Object.assign({}, ch.d, got.d);   // what was removed here stays removed for the room, unless the file has it
+      got.n.forEach(function (n) { delete got.d['n' + n.s]; });
+      got.l.forEach(function (l) { delete got.d['l' + pairKey(l.a, l.b)]; });
+      ch = got;
+    }
+    sel = null; connectFrom = 0; multi = [];
+    if (expire()) { /* closed while the file lay around */ }
+    store(); render();
+    var skip = got.skipped || {}, over = got.over || 0;
+    say((how === 'merge' ? t('ch.importMerged', ch.n.length - was[0], ch.l.length - was[1]) : t('ch.imported', ch.n.length, ch.l.length)) +
+      (skip.systems || skip.links ? ' ' + t('ch.importSkip', skip.systems, skip.links) : '') + (over ? ' ' + t('ch.importOver', over, MAX_NODES) : ''), !!had);
+  }
+  // a file into the chain c: the newer value wins where both know something, and what is only in the file is added even if
+  // it was removed here before, since the player asked for it. The chain keeps its own home.
+  function mergeFile(c, got, t, homeId) {
+    var byN = {}, byL = {};
+    c.n.forEach(function (n) { byN[n.s] = n; });
+    c.l.forEach(function (l) { byL[pairKey(l.a, l.b)] = l; });
+    got.d = {};
+    got.n.forEach(function (x) {
+      var n = byN[x.s];
+      if (homeId) x.h = n ? n.h : 0;
+      if (n) return;
+      x.u = t; delete x.f; delete c.d['n' + x.s];
+    });
+    got.l.forEach(function (x) { var k = pairKey(x.a, x.b); if (!byL[k]) { x.u = t; delete x.f; delete c.d['l' + k]; } });
+    return mergeChain(c, got);
   }
 
   // ---------- build ----------
@@ -1858,7 +2086,13 @@
       if (what && what.k === 'b' && addAt(what, $('chMenuIn').value)) closeMenu();
     });
     $('chMenu').addEventListener('input', function (e) { if (e.target.id === 'chMenuIn') suggest(e.target, $('chMenuList')); });
-    $('chMsg').addEventListener('click', function (e) { if (e.target.closest('[data-undo]')) undo(); });
+    $('chMsg').addEventListener('click', function (e) {
+      if (e.target.closest('[data-undo]')) { undo(); return; }
+      var b = e.target.closest('[data-imp]'), got = incoming;
+      if (!b) return;
+      incoming = null; $('chMsg').textContent = '';
+      if (got && b.dataset.imp) importAs(got, b.dataset.imp);
+    });
     document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('#chMenu')) closeMenu(); }, true);
     document.addEventListener('keydown', function (e) {
       if (!shown) return;
@@ -1975,6 +2209,7 @@
     if (JSON.stringify(s).length > SHARE_MAX) s = { v: 1, n: ch.n, l: ch.l, g: {}, gt: {}, d: ch.d };
     if (JSON.stringify(s).length > SHARE_MAX) return null;
     s.w = myWhere();
+    s.at = now();   // the sender's clock: edits are ordered by it
     return s;
   }
   // ask: the others who share send theirs back at once (the refresh button); an older Cat's Eye ignores it
@@ -1990,7 +2225,14 @@
   function shareSoon() { if (share.on) { clearTimeout(share.timer); share.timer = setTimeout(shareNow, 1200); } }
   function takeIn(r, who) {
     if (!mergeChain(ch, r)) return false;
-    // systems new here go next to a system they link to
+    placeFresh();
+    store(true);
+    if (built) render();
+    say(api.t('ch.shareGot', who, r.n.length));
+    return true;
+  }
+  // systems new here go next to a system they link to
+  function placeFresh() {
     var fresh = ch.n.filter(function (n) { return n.fresh; });
     fresh.forEach(function (n) { delete n.fresh; });
     fresh.forEach(function (n) { n.x = n.y = -9999; });
@@ -2000,10 +2242,6 @@
       var p = spot(nb ? nb.s : 0, n.s);
       n.x = p.x; n.y = p.y;
     });
-    store(true);
-    if (built) render();
-    say(api.t('ch.shareGot', who, r.n.length));
-    return true;
   }
   function onRoomChain(c, who, u) {
     var w = cleanWhere(c && c.w), at = now();
@@ -2011,7 +2249,12 @@
       others[u] = { who: String(who || '?'), at: at, w: w };
       Object.keys(others).forEach(function (k) { if (at - others[k].at > HERE_MS) delete others[k]; });
     }
-    var r = clean(c);
+    var r = clean(c), off = c && +c.at > 0 ? +c.at - at : 0;
+    if (r && Math.abs(off) > SKEW_MS) {   // its edits would wrongly win, or lose, for as long as the clocks differ
+      r = null;
+      if (share.on && !share.skew[u]) say(api.t('ch.shareClock', String(who || '?'), Math.round(Math.abs(off) / 60000)));
+      share.skew[u] = 1;
+    } else if (r) delete share.skew[u];
     if (!share.on) {
       if (r || w) { share.wait[u] = { r: r || (share.wait[u] && share.wait[u].r), who: who, w: w, at: at }; share.offer = who; renderBar(); }
       return;
@@ -2029,7 +2272,7 @@
     if (root.confirm(api.t('ch.shareTip')) && roomLive()) startShare();
   }
   function startShare() {
-    share.on = true; share.seen = {};
+    share.on = true; share.seen = {}; share.skew = {};
     var at = now(), drew = false;
     Object.keys(share.wait).forEach(function (u) {
       var x = share.wait[u];
@@ -2151,7 +2394,8 @@
     cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
     cleanPasses: cleanPasses, addPasses: addPasses, massBy: massBy, autoMass: autoMass, PASS_MAX: PASS_MAX, MASS_VAR: MASS_VAR, shipCounts: shipCounts,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
-    mergeChain: mergeChain, tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
+    mergeChain: mergeChain, mergeFile: mergeFile, fromFile: fromFile, undoInto: undoInto, massLeft: massLeft, shipFit: shipFit, touch: touch, capTimes: capTimes, NODE_G: NODE_G, LINK_G: LINK_G,
+    tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     closesAt: closesAt, EOL_MS: EOL_MS, EOL2_MS: EOL2_MS,
     foundAt: foundAt, closedSigs: closedSigs, markClosed: markClosed, oldSigs: oldSigs, dropSigs: dropSigs, countIds: countIds, SIG_OLD_MS: SIG_OLD_MS, SIG_WH_MS: SIG_WH_MS,
     zoomPct: zoomPct, zoomStep: zoomStep, Z_STEPS: Z_STEPS, BGS: BGS, Z_BASE: Z_BASE, Z_MIN: Z_MIN, Z_MAX: Z_MAX,

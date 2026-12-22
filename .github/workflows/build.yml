@@ -54,6 +54,8 @@ on:
       - 'data/tank.js'
       - 'data/whsites.js'
       - 'app/viewport.js'
+      - 'app/fatigue.js'
+      - 'app/risk-trend.js'
       - 'app/gate-risk.js'
       - 'app/route-view.js'
       - 'app/route-layers.js'

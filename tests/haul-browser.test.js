@@ -60,6 +60,7 @@ function fixture() {
       q('#htRun').click();
       await until(() => q('.ht-t'), 'report');
       const cells = (n) => [...document.querySelectorAll('.ht-t tbody tr')][n].querySelectorAll('td');
+      const named = (key) => [...[...document.querySelectorAll('.ht-t tbody tr')].find((x) => x.querySelector('th').textContent === T(key)).querySelectorAll('td')];
       check(cells(0).length === 2 && cells(0)[0].textContent.startsWith('11') && cells(0)[1].textContent.startsWith('34'), 'route lengths ' + cells(0)[0].textContent + '/' + cells(0)[1].textContent);
       check(!q('.ht-quiet') && document.querySelectorAll('.ht-unknown').length === 2, 'late feed called quiet');
       check(q('.ht-miss'), 'late feed not listed');
@@ -68,7 +69,8 @@ function fixture() {
       // 1,000,000 Tritanium: 0.01 m3 each, bought at 100 and sold to buy orders at 130 less tax
       const fee = WCMkt.fees(null, 'amarr'), profit = 1e6 * (130 * (1 - fee.tax) - 100);
       check(out().includes(new Intl.NumberFormat(lang === 'ko' ? 'ko-KR' : 'en-US', { maximumFractionDigits: 1 }).format(profit / 1e6) + 'M ISK'), 'profit ' + profit);
-      check(out().includes(T('trip.stake')) && !cells(4)[0].textContent.includes(T('trip.hold')), 'complete prices rated');
+      check(out().includes(T('trip.stake')) && !named('trip.gank')[0].textContent.includes(T('trip.hold')), 'complete prices rated');
+      check(named('rk.row').length === 2 && named('rk.row').every((c) => c.textContent === T('trip.hold')), 'region change without earlier hours');
       check(out().includes(T('trip.hoursFew', 0, 12)), 'no hourly records yet');
 
       feed = { on: true, at: Date.now(), checkedAt: Date.now(), stale: false, cover: 60 };

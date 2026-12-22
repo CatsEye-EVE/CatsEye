@@ -479,6 +479,22 @@ test('the battlefield turns and zooms under the mouse and stays the battlefield;
   assert.strictEqual(require('../app/i18n.js')['r3.view'].length, 7, 'the reset label in seven languages');
 });
 
+test('kills on the time line: one mark a side and moment, capsules left out; before and after play from just ahead of a kill', () => {
+  const k = (t, s, isk, pod) => ({ t, s, isk, pod: !!pod });
+  const kills = [k(1000, 0, 5), k(50000, 1, 7), k(50100, 1, 3), k(50100, 0, 1), k(50200, 0, 9, true), k(100000, 1, 2)];
+  assert.deepEqual(D.killMarks(kills, 0, 100000), [
+    { at: 0.01, s: 0, n: 1, isk: 5 }, { at: 0.5, s: 0, n: 1, isk: 1 }, { at: 0.5, s: 1, n: 2, isk: 10 }, { at: 1, s: 1, n: 1, isk: 2 }]);
+  assert.deepEqual(D.killMarks([], 0, 0), []);
+  const go = (now, dir) => D.killStart(kills, 0, now, dir, 2000, 3000);
+  assert.equal(go(0, 1), 48000, 'the first kill already starts at 0');
+  assert.equal(go(48000, 1), 98000, 'kills of the same moment are one stop');
+  assert.equal(go(98000, 1), null, 'none after the last');
+  assert.equal(go(99000, -1), 48100, 'soon after its start: the one before');
+  assert.equal(go(110000, -1), 98000, 'later: the start of this one');
+  assert.equal(go(1000, -1), null);
+  assert.equal(D.killStart([k(5000, 0, 1, true)], 0, 0, 1, 2000, 3000), 3000, 'only capsules: they count');
+});
+
 test('side colours live in one place and only the ships carry them, not the floor', () => {
   const read = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', 'app', f), 'utf8');
   const css = read('map.css'), src = read('pvp3d.js');

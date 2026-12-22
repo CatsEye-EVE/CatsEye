@@ -605,7 +605,7 @@
     '  o = vec4(col, 1.0);\n' +
     '}\n';
   /* a WebGL 2 layer that draws hulls, many of a type in one call. null where WebGL 2 or gzip reading is missing. */
-  function hullLayer(canvas) {
+  function hullLayer(canvas, onLost) {
     if (!root.DecompressionStream || typeof Response === 'undefined') return null;
     var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
     if (!gl) return null;
@@ -623,7 +623,7 @@
     } catch (e) { return null; }
     var uM = gl.getUniformLocation(prog, 'uM'), uEye = gl.getUniformLocation(prog, 'uEye');
     var types = new Map(), lost = false;
-    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; });
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; if (onLost) onLost(); });
     return {
       has: function (type) { return !lost && types.has(type); },
       size: function () { return lost ? 0 : types.size; },
@@ -826,6 +826,27 @@
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
   /* a: {t, esc, name(c), ship(type id), isk(v), clock(ms), dur(s)}; o: {where, start, secs, sides: [name, name]} */
+  // the kills as marks under the time line: [{at: 0..1, s: side, n, isk}], those of a side that would cover one another as one
+  function killMarks(kills, t0, t1) {
+    var by = {}, len = Math.max(1, t1 - t0);
+    kills.forEach(function (k) {
+      if (k.pod || k.t < t0 || k.t > t1) return;
+      var at = Math.round((k.t - t0) / len * 200) / 200, s = k.s === 1 ? 1 : 0, m = by[s + ':' + at] || (by[s + ':' + at] = { at: at, s: s, n: 0, isk: 0 });
+      m.n++; m.isk += k.isk || 0;
+    });
+    return Object.keys(by).map(function (x) { return by[x]; }).sort(function (l, r) { return l.at - r.at || l.s - r.s; });
+  }
+  // where to play from for the kill before (dir -1) or after `now`: `lead` before it. Going back soon after a kill's start
+  // (`back`) means the one before it. null when there is none
+  function killStart(kills, t0, now, dir, lead, back) {
+    var list = kills.filter(function (k) { return !k.pod; }), at = null;
+    (list.length ? list : kills).forEach(function (k) {
+      var s = Math.max(t0, k.t - lead);
+      if (dir < 0 ? s < now - back : at == null && s > now + back / 20) at = s;
+    });
+    return at;
+  }
+
   function open(doc, a, sc, o) {
     var win = doc.defaultView || root, back = doc.activeElement;
     var still = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -856,7 +877,12 @@
       '<div class="r3-foot"><p class="r3-say"></p>' +
       '<div class="r3-bar"><button type="button" class="rp-btn" data-k="play"></button>' +
       '<button type="button" class="rp-btn" data-k="again" aria-label="' + a.esc(a.t('r3.again')) + '">↺</button>' +
-      '<input type="range" class="r3-seek" min="0" max="1000" value="0" aria-label="' + a.esc(a.t('r3.seek')) + '">' +
+      '<button type="button" class="rp-btn" data-k="prev" title="' + a.esc(a.t('r3.prev')) + '" aria-label="' + a.esc(a.t('r3.prev')) + '">|◀</button>' +
+      '<button type="button" class="rp-btn" data-k="next" title="' + a.esc(a.t('r3.next')) + '" aria-label="' + a.esc(a.t('r3.next')) + '">▶|</button>' +
+      '<span class="r3-line"><input type="range" class="r3-seek" min="0" max="1000" value="0" aria-label="' + a.esc(a.t('r3.seek')) + '">' +
+      '<span class="r3-marks" aria-hidden="true">' + killMarks(sc.kills, sc.t0, sc.t1).map(function (m) {
+        return '<i class="s' + m.s + '" style="left:' + (m.at * 100) + '%"></i>';
+      }).join('') + '</span></span>' +
       '<span class="r3-clock"></span>' +
       '<select class="r3-speed" aria-label="' + a.esc(a.t('r3.speed')) + '">' + speeds.map(function (s) { return '<option value="' + s + '"' + (s === 1 ? ' selected' : '') + '>' + s + '×</option>'; }).join('') + '</select>' +
       '<button type="button" class="rp-btn" data-k="hulls" aria-pressed="false">' + a.esc(a.t('r3.classic')) + '</button>' +
@@ -915,7 +941,7 @@
     under.hidden = glc.hidden = true;
     box.insertBefore(under, cv); box.insertBefore(glc, cv);
     var hl = null, hullStop = typeof AbortController === 'function' ? new AbortController() : null;
-    try { hl = hullLayer(glc); } catch (e) { hl = null; }
+    try { hl = hullLayer(glc, function () { wake(); }); } catch (e) { hl = null; }
     if (hl) {
       var hullWant = Object.keys(fieldCount).map(Number).filter(function (id) { return PODS.indexOf(id) < 0; })
         .sort(function (l, r) { return fieldCount[r] - fieldCount[l] || l - r; }).slice(0, Math.min(box.clientWidth, box.clientHeight) < 640 ? 10 : 24);
@@ -1291,6 +1317,21 @@
       feed.innerHTML = ''; card.hidden = true;
       while (nextKill < sc.kills.length && sc.kills[nextKill].t < t) { count(sc.kills[nextKill]); nextKill++; }
       drawScore();
+      // what had been lost by then: the last few in the list, the latest in the caption
+      feed.setAttribute('aria-live', 'off');
+      var past = sc.kills.slice(0, nextKill).filter(function (k) { return !k.pod; });
+      past.slice(-FEED).forEach(feedRow);
+      sayEl.textContent = past.length ? sayKill(past[past.length - 1]) : startText();
+    }
+    var FEED = 8;
+    function startText() { return a.t('r3.start', sc.actors.length, sc.kills.filter(function (k) { return !k.pod; }).length); }
+    function sayKill(k) { return a.clock(k.t) + ' · ' + killText(k) + (k.isk ? ' · ' + a.isk(k.isk) : ''); }
+    function feedRow(k) {
+      var li = doc.createElement('li');
+      li.className = k.s === 1 ? 's1' : 's0';
+      li.textContent = a.clock(k.t) + ' ' + (a.name(k.c) || '?') + ' · ' + a.ship(k.ship);
+      feed.insertBefore(li, feed.firstChild);
+      while (feed.children.length > FEED) feed.removeChild(feed.lastChild);
     }
     function count(k) { var s = k.s === 1 ? 1 : 0; if (!k.pod) lost[s]++; iskLost[s] += k.isk || 0; }
     function drawScore() {
@@ -1318,12 +1359,9 @@
       if (pods.length < 30) pods.push({ p: p, d: unit([hash(k.id) - 0.5, 0.4, hash(k.id * 2) - 0.5]), born: wall });
       labels.push({ p: p, text: (a.name(k.c) || '?') + ' · ' + a.ship(k.ship) + (k.isk ? ' −' + a.isk(k.isk).replace(/ ISK$/, '') : '') +
         (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: wall, s: k.s });
-      sayEl.textContent = a.clock(k.t) + ' · ' + killText(k) + (k.isk ? ' · ' + a.isk(k.isk) : '');
-      var li = doc.createElement('li');
-      li.className = k.s === 1 ? 's1' : 's0';
-      li.textContent = a.clock(k.t) + ' ' + (a.name(k.c) || '?') + ' · ' + a.ship(k.ship);
-      feed.insertBefore(li, feed.firstChild);
-      while (feed.children.length > 8) feed.removeChild(feed.lastChild);
+      sayEl.textContent = sayKill(k);
+      feed.setAttribute('aria-live', 'polite');
+      feedRow(k);
       // the kill card: the ship's render, who flew it, what it cost and what fell out of it
       card.className = 'r3-card s' + (k.s === 1 ? 1 : 0);
       var pic = renders.images.get(k.ship);
@@ -1950,7 +1988,7 @@
       raf = 0;
       if (closed || doc.hidden) return;
       var dt = last ? Math.min(100, wall - last) : 0;
-      if (playing && dt > 0 && dt < (sc.actors.length > 90 ? 30 : 15)) { wake(); return; }
+      if (playing && dt > 0 && dt < Math.max(sc.actors.length > 90 ? 30 : 15, o.fps ? 1000 / o.fps - 3 : 0)) { wake(); return; }
       last = wall;
       overFoot();
       if (playing) fxTime += dt;
@@ -1999,7 +2037,9 @@
       drawLabels(wall);
       if (cardUntil && wall > cardUntil) { card.hidden = true; cardUntil = 0; }
       seek.value = String(Math.round((now - T0) / gameLen * 1000));
-      clockEl.textContent = a.clock(now) + (fast && playing ? ' »' : '');
+      var at = a.clock(now);
+      clockEl.textContent = at + (fast && playing ? ' »' : '');
+      if (seek.getAttribute('aria-valuetext') !== at) seek.setAttribute('aria-valuetext', at);
       if (playing) wake(); else last = 0;
     }
     function label() { playBtn.textContent = a.t(playing ? 'rp.pause' : now >= T1 ? 'r3.again' : 'r3.play'); showResume(); }
@@ -2030,6 +2070,18 @@
     function key(e) {
       if (e.key === 'Escape') { e.preventDefault(); close(); }
       else if (e.key === ' ' && e.target === doc.body) { e.preventDefault(); toggle(); }
+      else if (e.key === 'Tab') {   // the page behind stays out of reach while the replay is open
+        var all = [].filter.call(box.querySelectorAll('button, input, select'), function (x) { return x.offsetParent !== null; }), i = all.indexOf(doc.activeElement);
+        if (i < 0 || i === (e.shiftKey ? 0 : all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT)$/.test(e.target.tagName)) {
+        e.preventDefault(); jump(e.key === 'ArrowLeft' ? -1 : 1);
+      }
+    }
+    // play the kill before or after this moment
+    function jump(dir) {
+      var at = killStart(sc.kills, T0, now, dir, 900 * gk, 1500 * gk);
+      if (at == null) return;
+      track = null; reset(at); playing = true; last = 0; label(); wake();
     }
     function toggle() {
       if (now >= T1) { track = null; reset(T0); }
@@ -2057,17 +2109,38 @@
       } else if (b.dataset.k === 'close') close();
       else if (b.dataset.k === 'play') toggle();
       else if (b.dataset.k === 'resume') resume();
+      else if (b.dataset.k === 'prev' || b.dataset.k === 'next') jump(b.dataset.k === 'prev' ? -1 : 1);
       else if (b.dataset.k === 'again') { track = null; reset(T0); playing = true; last = 0; label(); }
       else if (b.dataset.k === 'cam') { track = null; cam.auto = !cam.auto; cam.top = false; cam.touched = 0; camLabel(); }
       else if (b.dataset.k === 'top') { cam.top = !cam.top; cam.auto = false; track = null; cam.zoomed = false; if (!cam.top) cam.pitch = 0.55; camLabel(); }
     });
-    seek.addEventListener('input', function () { wake(); reset(T0 + +seek.value / 1000 * gameLen); });
+    seek.addEventListener('input', function () { wake(); reset(T0 + +seek.value / 1000 * gameLen); label(); });
     speedSel.addEventListener('change', function () { speed = +speedSel.value || 1; });
     // drag to turn, wheel to zoom: on the battlefield it turns the field and stays there; in the spatial view the
     // viewer takes the camera for a while
-    var drag = null;
-    cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+    var drag = null, held = new Map(), pinch = 0;   // held: every finger or button down on the view
+    function zoom(f) {
+      cam.dist = Math.max(track ? hullSize(track) * 6 : span * 0.15, Math.min(span * 8, cam.dist * f));
+      cam.zoomed = true; hand();
+    }
+    function apart() { var p = Array.from(held.values()); return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+    cv.addEventListener('pointerdown', function (e) {
+      held.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      tip.hidden = true;
+      drag = held.size === 1 ? { x: e.clientX, y: e.clientY, moved: 0 } : null;
+      pinch = held.size === 2 ? apart() : 0;
+      cv.setPointerCapture(e.pointerId);
+    });
     cv.addEventListener('pointermove', function (e) {
+      if (held.has(e.pointerId)) held.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (held.size > 1) {   // two fingers: closer together or further apart zooms
+        if (held.size === 2 && pinch) {
+          var to = Math.max(10, apart()), f = Math.max(0.5, Math.min(2, pinch / to));
+          pinch = to;
+          if (teams) fieldZoom(f); else zoom(f);
+        }
+        return;
+      }
       if (drag) {
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y, moved = drag.moved + Math.abs(dx) + Math.abs(dy);
         if (moved > 3 && teams) fieldTurn(dx, dy);
@@ -2081,13 +2154,21 @@
       }
       hover(e);
     });
-    cv.addEventListener('pointerup', function () { drag = null; });
-    cv.addEventListener('pointerleave', function () { drag = null; tip.hidden = true; });
+    function letGo(e) {
+      var tap = drag && drag.moved <= 3 && held.size === 1 && e.type === 'pointerup' && e.pointerType === 'touch';
+      held.delete(e.pointerId); pinch = 0;
+      // the finger still down goes on turning from where it is; it has moved, so lifting it is no tap
+      var rest = held.size === 1 ? held.values().next().value : null;
+      drag = rest ? { x: rest.x, y: rest.y, moved: 4 } : null;
+      if (tap) hover(e);   // a finger cannot hover: a tap tells what a ship is
+    }
+    cv.addEventListener('pointerup', letGo);
+    cv.addEventListener('pointercancel', letGo);
+    cv.addEventListener('pointerleave', function (e) { letGo(e); if (e.pointerType !== 'touch') tip.hidden = true; });
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
       if (teams) { fieldZoom(e.deltaY > 0 ? 1.1 : 0.9); return; }
-      cam.dist = Math.max(track ? hullSize(track) * 6 : span * 0.15, Math.min(span * 8, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
-      cam.zoomed = true; hand();
+      zoom(e.deltaY > 0 ? 1.1 : 0.9);
     }, { passive: false });
     // The full projected thumbnail is a target, even when zoomed in.
     function shipAt(mx, my, radius) {
@@ -2126,11 +2207,10 @@
     doc.addEventListener('visibilitychange', visibility);
     doc.addEventListener('keydown', key, true);
     reset(T0); label(); camLabel();
-    sayEl.textContent = a.t('r3.start', sc.actors.length, sc.kills.filter(function (k) { return !k.pod; }).length);
     raf = win.requestAnimationFrame(frame);
     playBtn.focus();
     return { close: close };
   }
 
-  return { SIDE: [COL.s0, COL.s1], spreadOut: spreadOut, typesOf: typesOf, camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
+  return { killMarks: killMarks, killStart: killStart, SIDE: [COL.s0, COL.s1], spreadOut: spreadOut, typesOf: typesOf, camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });

@@ -51,7 +51,9 @@
   function routeOf(r, feed) {
     if (!r) return null;
     var list = unique(r.systems), found = signs(list), out = { jumps: r.jumps, wh: r.wh || 0, jf: r.jf || 0, key: r.key,
-      high: 0, low: 0, nul: 0, lowestHigh: null, signs: found, lost: null, busiest: [] };
+      high: 0, low: 0, nul: 0, lowestHigh: null, signs: found, lost: null, busiest: [],
+      // regions losing clearly more ships than before; null while there is nothing to compare with
+      rising: (r.regions || []).some(function (x) { return x.dir === 'up' || x.dir === 'down' || x.dir === 'same'; }) ? r.regions.filter(function (x) { return x.dir === 'up'; }) : null };
     list.forEach(function (s, n) {
       if (s.sec >= 0.5) {
         out.high++;
@@ -385,6 +387,7 @@
       row(t('trip.lost'), function (k, x) {
         return x.lost == null ? esc(t('trip.hold')) : '<b>' + nf(x.lost) + '</b>' + (x.busiest.length ? ' <span class="note">' + x.busiest.slice(0, 3).map(function (s) { return esc(sys(s.id).name + ' ' + nf(s.n)); }).join(', ') + '</span>' : '');
       }) +
+      row(t('rk.row'), function (k, x) { return risingText(x) === '' ? esc(t('trip.hold')) : (x.rising.length ? '<span class="rk-up">' : '<span>') + esc(risingText(x)) + '</span>'; }) +
       row(t('trip.gank'), function (k, x) { return verdictFor(r, k) + (r.rating && x.lowestHigh != null ? ' <span class="note">' + esc(t('trip.at', x.lowestHigh.toFixed(1))) + '</span>' : ''); }) +
       (r.earn === 'none' ? '' : row(t('haul.perJump'), function (k) { return r.per[k] == null ? esc(t('trip.hold')) : '<b class="' + (r.per[k] > 0 ? 'gain' : 'loss') + '">' + esc(isk(r.per[k])) + '</b>'; })) +
       '</tbody></table></div>';
@@ -433,6 +436,9 @@
     return h + '<p class="note">' + esc(t('trip.hoursNote')) + '</p>' + (note ? '<p class="note" role="status">' + esc(note) + '</p>' : '') +
       (short ? '<div class="actions"><button type="button" data-hta="hours">' + esc(t('trip.hoursRead')) + '</button></div>' : '');
   }
+  function risingText(x) {
+    return !x.rising ? '' : !x.rising.length ? t('rk.noneOn') : t('rk.up') + ': ' + x.rising.map(function (r) { return r.name + ' ' + nf(r.n) + ' (' + t('rk.base', nf(Math.round(r.base * 10) / 10)) + ')'; }).join(', ');
+  }
   // the whole report as plain text, with the same holds and reasons as the page
   function text() {
     var r = model(), out = ["Cat's Eye · " + t('util.haul'), sys(last.a).name + ' → ' + sys(last.b).name + ' · ' + t('haul.' + last.ship) + ' · ' + api.when(r.at) + ' (' + t('tz') + ')'];
@@ -440,6 +446,7 @@
       var x = r.routes[k], v = r.rating && r.rating[k];
       out.push('', routeName(k) + ': ' + t('jumps', x.jumps) + (k === 'safe' && r.extra ? ' (' + t('trip.extra', r.extra) + ')' : '') + ' · ' + secText(x));
       out.push(t('trip.signs') + ': ' + t('trip.state.' + x.state) + (x.signs.length ? ' · ' + x.signs.map(function (s) { return sys(s.id).name + ' (' + signText(s) + ')'; }).join(', ') : ''));
+      out.push(t('rk.row') + ': ' + (risingText(x) || t('trip.hold')));
       out.push(t('trip.gank') + ': ' + (r.rating && x.lowestHigh == null ? '–' : v ? t('gr.v.' + v) + ' (' + t('trip.at', x.lowestHigh.toFixed(1)) + ')' : t('trip.hold')));
       out.push(t('trip.hours') + ': ' + hoursText(r.hours[k]));
       if (r.earn !== 'none') out.push(t('haul.perJump') + ': ' + (r.per[k] == null ? t('trip.hold') : isk(r.per[k])));

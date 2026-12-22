@@ -2492,6 +2492,11 @@ html[data-theme="light"] .gk-v.gk-v9 { color: #fff; background: var(--gv); text-
 .ds-other li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); }
 .util-page[data-page="pi"] { max-width: 980px; }
 .pl-hot { color: var(--bad); font-weight: 700; }
+.hop-fat { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+.rk-up { color: var(--bad-text); }
+.rk-down { color: var(--good); }
+.leg-warn, .ch-fit-may, .ch-fit-back { color: var(--amber); }
+.ch-fit-shut, .ch-fit-big { color: var(--bad); }
 .sso-name .note .link { font-size: inherit; }
 .aw-t { width: 100%; border-collapse: collapse; font-size: calc(12px * var(--fz)); }
 .aw-t th { text-align: left; font-weight: 400; color: var(--text); padding: 4px 6px 4px 0; }
@@ -3154,7 +3159,13 @@ html[data-theme="light"] .ws-tag-dta { color: #1c7a48; }
 .r3 .rp-btn:hover { border-color: #e8e3da; }
 .r3 .rp-btn[data-k="hulls"][aria-pressed="true"] { color: #f1ede6; border-color: #e8e3da; }
 .r3 .rp-btn:focus-visible, .r3 select:focus-visible, .r3 input:focus-visible { outline: 2px solid #e8e3da; outline-offset: 3px; }
-.r3-seek { flex: 1 1 180px; accent-color: #d9d3c8; }
+.r3-line { position: relative; flex: 1 1 180px; display: flex; align-items: center; }
+.r3-seek { flex: 1; min-width: 0; width: 100%; margin: 9px 0; accent-color: #d9d3c8; }
+/* kills on the time line: side A's losses above it, side B's below */
+.r3-marks { position: absolute; left: 8px; right: 8px; top: 0; bottom: 0; pointer-events: none; }
+.r3-marks i { position: absolute; width: 3px; height: 6px; margin-left: -1.5px; }
+.r3-marks .s0 { top: 0; background: var(--r3-s0); }
+.r3-marks .s1 { bottom: 0; background: var(--r3-s1); }
 .r3-clock { font-variant-numeric: tabular-nums; color: #8f9aa3; font-size: 12px; min-width: 9ch; }
 .r3 .r3-speed { width: auto; background: rgba(18,18,20,.82); color: #e4e2de; border: 1px solid #34343a; border-radius: var(--radius); padding: 3px 4px; }
 .r3-note { margin: 0; font-size: 11px; color: #8f9aa3; }
@@ -3182,7 +3193,8 @@ html[data-theme="light"] .ws-tag-dta { color: #1c7a48; }
 @media (max-width: 640px) {
   .r3 .r3-foot { padding: 8px 10px max(10px,env(safe-area-inset-bottom)); max-height: 48%; overflow-y: auto; }
   .r3 .r3-bar { gap: 5px; }
-  .r3 .r3-seek { flex: 1 1 100%; order: -1; }
+  .r3 .r3-line { flex: 1 1 100%; order: -1; }
+  .r3 .r3-resume { left: 10px; transform: none; }   /* beside the ISK total, not over it */
   .r3 .r3-bar button { min-height: 32px; font-size: 12px; }
   .r3 .r3-head { right: 12px; left: 12px; }
 }

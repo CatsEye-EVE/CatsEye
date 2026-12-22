@@ -980,3 +980,13 @@ Owner: Enso Mighty.
 - alertWays switches device and Discord delivery off per alert kind; nothing stored means everything is sent. LOCAL in app/ledger.js now covers bookmarks, avoided systems and alert settings. A new save() key must be added to LOCAL or to LEFT_OUT in tests/ledger.test.js.
 - asTrend() in app/mktview.js leaves recently added characters out of the net worth line instead of dropping every earlier day.
 - Local run: 758 of 760 passed, no failures, 2 environment skips. Electron was driven under xvfb and picture-in-picture in headed Chromium with mock characters. Real accounts, Windows and macOS window behaviour and a real monitor change are not verified. Request interception in Playwright holds back a popup's stylesheets, so do not use it when checking this window. Next: wormhole chain, capitals and 3D replay.
+
+### 2026-12-22 — Chain merging, capitals, region risk and the 3D replay
+
+- app/chain.js keeps an edit time per group of fields (f on nodes and links; NODE_G, LINK_G). Merges must give the same result in any order: on equal times the larger value wins, and a deletion beats an edit. load() and imports go through clean() and capTimes(). Rooms more than five minutes apart by clock are not merged.
+- Undo steps carry what they changed and when; undoInto() leaves later edits alone. Steps saved by older versions still restore the whole chain.
+- app/fatigue.js (WCFatigue.plan) is minutes only and has no DOM. The ship share of the distance is SHIPS[].fat in app/map.js. ESI has no jump activation timer, so waitLeft() gives the longest it can still be.
+- supers() in app/map.js: supercarriers and titans dock only where the pilot marked a system. Use dockKind()/dockText() for every docking label.
+- app/risk-trend.js compares ESI's last hour with up to 24 earlier hours this device saw (regHist). It says nothing with fewer than three hours or data older than about two hours. L.k, L.kc and L.kr are distinct pilots over 7 or 90 days and must not be compared as rates.
+- app/pvp3d.js: killMarks() and killStart() are pure. The replay asks catseye-eve.github.io for hulls; tests/replay-browser.test.js blocks that with a CSP and runs in real time, because animation frames and Chrome's virtual time do not keep step.
+- Local run: 786 of 788 passed, no failures, 2 environment skips. Not verified: two real devices sharing a chain, fatigue against a real jump, real touch hardware. Next: performance, security, API and install regression, then the final assessment.

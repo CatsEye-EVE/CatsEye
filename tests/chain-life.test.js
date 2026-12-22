@@ -26,7 +26,7 @@ test('EOL closes 4 hours after it is marked, super EOL after 1 hour, unless the 
 test('the chain is saved on the device at every change and read back at start, and closes on time when out of sight', () => {
   const src = read('app/chain.js');
   assert.ok(/api\.save\('chain', \{ v: 1, n: ch\.n, l: ch\.l/.test(src), 'every change is stored');
-  assert.ok(/function load\(\) \{ return clean\(api\.load\('chain', null\)\)/.test(src), 'read back at start');
+  assert.ok(/function load\(\) \{ return capTimes\(clean\(api\.load\('chain', null\)\)/.test(src), 'read back at start');
   assert.ok(/localStorage\.setItem\('wcmap:' \+ key/.test(read('app/map.js')), 'kept in the browser or app storage');
   assert.ok(/setInterval\(function \(\) \{ if \(!shown && !drag && expire\(\)\) store\(\); \}, 60000\)/.test(src));
   assert.ok(chain.UNDO_CHARS <= 400000, 'undo steps leave room for the chain');

@@ -28,8 +28,9 @@
   var OP_MASK = NL, CO_FA = NL, CO_LP = NL + 1, CO_ID = NL + 2;
   function tzOff() { return TZ_OFF[lang] || 0; }
   // Base jump range in light years (SDE attribute jumpDriveRange); Jump Drive Calibration +20% per level.
+  // fat: the share of the distance that counts for jump fatigue, where it is less than all (SDE attribute jumpFatigueMultiplier)
   var SHIPS = [
-    { id: 'cap', base: 3.5 }, { id: 'cmd', base: 3.75 }, { id: 'lancer', base: 4.0 }, { id: 'super', base: 3.0 }, { id: 'blops', base: 4.0 }, { id: 'jf', base: 5.0 }
+    { id: 'cap', base: 3.5 }, { id: 'cmd', base: 3.75 }, { id: 'lancer', base: 4.0 }, { id: 'super', base: 3.0 }, { id: 'blops', base: 4.0, fat: 0.25 }, { id: 'jf', base: 5.0, fat: 0.1 }
   ];
   var SIZES = ['small', 'medium', 'large', 'xlarge', 'capital'];   // EVE-Scout max_ship_size
   // colours of the current theme (app/theme.js), set by applyPalette()
@@ -289,6 +290,7 @@
     insPrep();
     if (state.avoidArea && state.avoidArea.indexOf('ins') >= 0) areaRebuild();   // the insurgency moved on: so do the avoided systems
     fwSnapNote();
+    if (refreshed) regNote();
     var cl = curated();
     coalColors = (cl && cl.colors) || {};
     coal = window.WCCoal ? window.WCCoal.assign(L, cl) : { list: [], of: {}, held: [] };
@@ -309,6 +311,30 @@
       return { i: i, sys: (c[1] || []).map(function (x) { return byId[x]; }).filter(function (x) { return x != null; }), state: c[2], infl: +c[3] || 0, boss: !!c[4], f: c[5] };
     }).filter(Boolean).sort(function (a, b) { return ((IST[a.state] == null ? 3 : IST[a.state]) - (IST[b.state] == null ? 3 : IST[b.state])) || b.infl - a.infl; });
     setWh((L.wh && L.wh.list) || [], (L.wh && L.wh.at) || '', !!(refreshed && L.wh && L.wh.live));
+  }
+  // ships and capsules lost per region in ESI's last hour, kept by the hour so the next ones have something to compare with
+  var regTot = null, regHist = null;
+  function regSeen() { return regHist || (regHist = load('regHist', [])); }
+  function regTotals() {
+    if (!regTot || regTot.h !== L.h) {
+      regTot = { h: L.h, n: {} };
+      S.forEach(function (s) { var id = regions[s.r].id, k = s.h[0] + s.h[1]; if (k) regTot.n[id] = (regTot.n[id] || 0) + k; });
+    }
+    return regTot.n;
+  }
+  function regNote() {
+    var at = Date.parse(L.hAt || '');
+    if (!at) return;
+    regHist = window.WCRiskTrend.add(regSeen(), at, regTotals(), Date.now());
+    save('regHist', regHist);
+  }
+  function regTrend(r) { return window.WCRiskTrend.of(regSeen(), regions[r].id, Date.parse(L.hAt || '') || 0, regTotals()[regions[r].id], Date.now()); }
+  function regTrendText(x) {
+    return x.dir === 'old' ? t('rk.old') : x.dir === 'few' ? t('rk.few', x.n, x.seen, window.WCRiskTrend.NEED) : t('rk.line', x.n, x.seen, fmt(x.base, 1));
+  }
+  function regTrendHtml(r) {
+    var x = regTrend(r), known = x.dir === 'up' || x.dir === 'down' || x.dir === 'same';
+    return (known ? '<b class="rk-' + x.dir + '">' + esc(t('rk.' + x.dir)) + '</b> ' : '') + '<span class="note">' + esc(regTrendText(x)) + '</span>';
   }
   // one coalition label per stretch of land, the biggest stretch plus any with 25+ systems
   function coalLabelSpots() {
@@ -469,7 +495,14 @@
     }
     function trip(r) {
       return r && { jumps: r.jumps, wh: r.whJumps || r.wh || 0, jf: r.jf || 0, key: r.path.join(','),
-        systems: r.path.filter(function (i) { return i < S.length; }).map(info) };
+        systems: r.path.filter(function (i) { return i < S.length; }).map(info), regions: regionsOn(r.path) };
+    }
+    function regionsOn(path) {
+      var seen = {};
+      return path.filter(function (i) { return i < S.length && !seen[S[i].r] && (seen[S[i].r] = 1); }).map(function (i) {
+        var x = regTrend(S[i].r);
+        return { name: nm(regions[S[i].r]), dir: x.dir, n: x.n, base: x.base, seen: x.seen };
+      });
     }
     return {
       sys: function (id) { var i = byId[id]; return i == null ? null : { id: +id, name: nm(S[i]), sec: S[i].ds }; },
@@ -553,14 +586,29 @@
     }
     return out;
   }
-  // dockable = NPC station, a system the pilot marked, or the picked coalition's sov
+  // dockable = NPC station, a system the pilot marked, or the picked coalition's sov. A supercarrier or titan docks only at
+  // a Keepstar, which neither a station nor sovereignty shows, so for them only the pilot's own marks count
+  function supers() { return state.ship === 'super'; }
   function dockKind(s) {
+    if (supers()) return state.dock.has(s.id) ? 'mine' : '';
     if (s.st > 0) return 'npc';
     if (state.dock.has(s.id)) return 'mine';
     if (state.dockCoal && s.sov && s.sov.a && s.sov.a.coal && s.sov.a.coal.key === state.dockCoal) return 'coal';
     return '';
   }
   function canDock(s) { return !!dockKind(s); }
+  function canMarkDock(s) { return s.canJump && (supers() || state.dock.has(s.id) || !(s.st > 0)); }
+  function dockText(s) {
+    var k = dockKind(s);
+    return k === 'npc' ? t('stN', s.st) : k === 'mine' ? t('dockMine') : k === 'coal' ? t('dockCoal', coalName(s.sov.a.coal)) : t(supers() ? 'dock.noKeep' : 'stNone');
+  }
+  // the waiting and the fatigue along a jump route, from what is left now
+  function capFatigue(cp) {
+    if (!cp || !cp.path || cp.path.length < 2) return null;
+    var legs = cp.path.slice(1).map(function (i, n) { return ly(S[i], S[cp.path[n]]); }), end = fatigueEnd();
+    return window.WCFatigue.plan(legs, { mult: ship().fat || 1, fat: end ? (end - Date.now()) / 60000 : 0,
+      wait: end && meChar() && me.fat === end ? window.WCFatigue.waitLeft(me.jumpAt, end, Date.now()) : 0 });
+  }
   function toggleDock(i) {
     var id = S[i].id;
     if (state.dock.has(id)) state.dock.delete(id); else state.dock.add(id);
@@ -939,12 +987,13 @@
     var cp = state.cp;
     if (cp && cp.path) {
       out.push('', t('capJumps') + ' (' + t(state.stOnly ? 'capDock' : 'capFast') + ') · ' + shipName() + ' · JDC ' + state.jdc + ' · ' + t('ly', lyTxt(range())) + ': ' + t('capN', cp.path.length - 1));
+      var cf = capFatigue(cp);
       if (cp.gate) out.push(t('capGateN', cp.gate.gates) + ': ' + cp.gate.path.map(function (i) { return nm(S[i]); }).join(' → '));
       for (var n = 1; n < cp.path.length; n++) {
-        var p = S[cp.path[n]], q = S[cp.path[n - 1]], k = dockKind(p);
-        out.push(n + '. ' + nm(p) + ' · ' + t('ly', fmt(ly(p, q), 2)) + ' · ' + p.ds.toFixed(1) + ' · ' +
-          (k === 'npc' ? t('stN', p.st) : k === 'mine' ? t('dockMine') : k === 'coal' ? t('dockCoal', coalName(p.sov.a.coal)) : t('stNone')));
+        var p = S[cp.path[n]], q = S[cp.path[n - 1]];
+        out.push(n + '. ' + nm(p) + ' · ' + t('ly', fmt(ly(p, q), 2)) + ' · ' + p.ds.toFixed(1) + ' · ' + dockText(p) + ' · ' + hopWait(cf.steps[n - 1]));
       }
+      out.push(t('fat.row') + ': ' + fatTotal(cf));
     }
     var url = shareUrl('route');
     if (url) out.push('', url);
@@ -1978,7 +2027,7 @@
     $('ctxAvoidC').textContent = t(state.avoidArea.indexOf(ak.c) >= 0 ? 'ctx.unavoidArea' : 'ctx.avoidArea', nm(cons[s.c]));
     $('ctxAvoidR').textContent = t(state.avoidArea.indexOf(ak.r) >= 0 ? 'ctx.unavoidArea' : 'ctx.avoidArea', nm(regions[s.r]));
     $('ctxDock').textContent = state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock');
-    $('ctxDock').hidden = !s.canJump || s.st > 0;
+    $('ctxDock').hidden = !canMarkDock(s);
     $('ctxStopT').textContent = t(hasStop(i) ? 'ctx.unstop' : 'ctx.stop'); $('ctxStop').hidden = !canStop(i);
     $('ctxHome').hidden = !meChar(); $('ctxHome').textContent = t(myHome() === s.id ? 'home.unset' : 'home.set');
     placeMenu(menu, p);
@@ -2237,13 +2286,18 @@
     return '<span style="color:' + HUB[l.hub].color + '">' + legSigs(l).map(function (pt) {
       var name = pt[0] === THERA ? t('layer.thera') : typeof pt[0] === 'string' ? pt[0] : nm(S[pt[0]]);
       return esc(name) + (pt[1] ? ' <b class="wh-sig">' + esc(pt[0] === THERA ? t('whExit', pt[1]) : pt[1]) + '</b>' : '');
-    }).join(' → ') + '</span>';
+    }).join(' → ') + '</span>' + (legState(l) ? ' <span class="leg-warn">' + esc(legState(l)) + '</span>' : '');
+  }
+  // a chain hole that is critical or near its end: the route may not be there when the pilot arrives
+  function legState(l) {
+    var c = l.t;
+    return !c ? '' : [c.m === 2 ? t('ch.ms2') : c.m === 1 ? t('ch.ms1') : '', c.e === 2 ? 'S-EOL' : c.e ? 'EOL' : ''].filter(Boolean).join(' · ');
   }
   function legText(l) {
     return legSigs(l).map(function (pt) {
       var name = pt[0] === THERA ? t('layer.thera') : typeof pt[0] === 'string' ? pt[0] : nm(S[pt[0]]);
       return name + (pt[1] ? ' ' + (pt[0] === THERA ? t('whExit', pt[1]) : pt[1]) : '');
-    }).join(' → ');
+    }).join(' → ') + (legState(l) ? ' (' + legState(l) + ')' : '');
   }
   function recompute() {
     var thera = state.toThera || state.fromThera, start = state.fromThera ? THERA : state.start, goal = state.toThera ? THERA : state.goal;
@@ -2271,6 +2325,8 @@
     state.hopsAlt = alt && alt.path && cp && cp.path && alt.path.join() !== cp.path.join() ? alt.path : null;
     return state.cp;
   }
+  function hopWait(x) { return (x.wait ? t('fat.before', window.WCFatigue.hm(x.wait)) + ' · ' : '') + t('fat.after', window.WCFatigue.hm(x.fat)); }
+  function fatTotal(f) { return t('fat.total', window.WCFatigue.hm(f.wait), window.WCFatigue.hm(f.next), window.WCFatigue.hm(f.fat)); }
   function capStats(cp) {
     var tot = 0, bare = 0;
     for (var n = 1; n < cp.path.length; n++) {
@@ -2291,8 +2347,9 @@
       } else {
         st = capStats(cp);
         val = '<b>' + esc(t('capN', st.n)) + '</b> · ' + esc(t('ly', fmt(st.ly, 1)));
-        note = key === 'dock' && same ? t('capSame') + (st.bare ? ' · ' + t('capBare', st.bare) : '') :
-          !st.bare ? t('capAllDock') : t(key === 'dock' ? 'capBareMin' : 'capBare', st.bare);
+        var bare = supers() ? 'dock.bareKeep' : key === 'dock' && !same ? 'capBareMin' : 'capBare';
+        note = key === 'dock' && same ? t('capSame') + (st.bare ? ' · ' + t(bare, st.bare) : '') : !st.bare ? t('capAllDock') : t(bare, st.bare);
+        if (st.n > 1) note += ' · ' + t('fat.waits', window.WCFatigue.hm(capFatigue(cp).wait));
       }
       return '<button type="button" class="cap-opt' + (on ? ' on' : '') + (st && st.bare ? ' bare' : '') + '" data-cap-opt="' + key + '" role="radio" aria-checked="' + on + '"' +
         (!cp || cp.none ? ' disabled' : '') + ' title="' + esc(t(key === 'dock' ? 'capDockTip' : 'capFastTip')) + '">' +
@@ -4581,7 +4638,7 @@
       st.r3busy = false; renderPvp();
       api.isShip = function (id) { return !!(shipN && shipN[id]); };
       api.loadImage = window.WCPvpReport.loadImage;
-      window.WCPvp3D.open(document, api, sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs, sides: sides,
+      window.WCPvp3D.open(document, api, sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs, sides: sides, fps: fpsLimit,
         groups: [0, 1].map(function (k) { return r.sides[k].groups[0] || null; }) });
     }).then(null, function () { st.r3busy = false; st.r3err = t('r3.fail'); renderPvp(); });
   }
@@ -4993,12 +5050,15 @@
       var capText = '';
       if (cp && cp.blocked) capText = esc(cp.stop != null ? t('capBlockedStop', nm(S[cp.stop])) : t('capBlocked'));
       else if (cp && cp.path) {
+        var cf = capFatigue(cp);
+        if (cf) jnums += '<dt>' + esc(t('fat.row')) + '</dt><dd>' + esc(fatTotal(cf)) + tipHtml(t('fat.how')) + '</dd>';
         if (cp.gate) hops += gateHopHtml(cp);
         for (var n = 1; n < cp.path.length; n++) {
           var p = S[cp.path[n]], q = S[cp.path[n - 1]], last = n === cp.path.length - 1, isStop = cp.pinned[n] && hasStop(p.i);
           hops += '<li class="hop' + (cp.pinned[n] ? ' pinned' : '') + '"><div class="hop-main">' + link(p.i) +
             ' <span class="ly">' + esc(t('ly', fmt(ly(p, q), 2))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' + stTag(p) + lzTag(p) +
             (cp.pinned[n] ? ' <span class="pin-tag">' + esc(t(isStop ? 'tag.stop' : 'capPinned')) + '</span>' : '') + '</div>' +
+            '<div class="hop-fat">' + esc(hopWait(cf.steps[n - 1])) + '</div>' +
             (last ? '' : '<div class="hop-acts"><button type="button" class="link" data-cap-alt="' + n + '" aria-expanded="' + (state.altOpen === n) + '">' + esc(t('capAlt')) + '</button>' +
               (cp.pinned[n] ? '<button type="button" class="link" data-cap-unpin="' + p.i + '">' + esc(t(isStop ? 'stopDel' : 'capUnpin')) + '</button>' : '') +
               '<button type="button" class="link" data-cap-avoid="' + p.i + '">' + esc(t('capAvoid')) + '</button></div>') +
@@ -5520,10 +5580,7 @@
   }
   function stTag(s) {
     var k = dockKind(s);
-    if (k === 'npc') return '<span class="st-tag">' + esc(t('stN', s.st)) + '</span>';
-    if (k === 'mine') return '<span class="st-tag mine">' + esc(t('dockMine')) + '</span>';
-    if (k === 'coal') return '<span class="st-tag mine">' + esc(t('dockCoal', coalName(s.sov.a.coal))) + '</span>';
-    return '<span class="st-tag none">' + esc(t('stNone')) + '</span>';
+    return '<span class="st-tag' + (k === 'npc' ? '' : k ? ' mine' : ' none') + '">' + esc(dockText(s)) + '</span>';
   }
   function fillDockCoal() {
     var sel = $('dockCoal');
@@ -5533,6 +5590,7 @@
       return '<option value="' + esc(c.key) + '">' + esc(coalName(c)) + ' (' + num(c.sys) + ')</option>';
     }).join('');
     if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+    sel.disabled = supers(); $('superNote').hidden = !supers();
     sel.value = list.some(function (c) { return c.key === state.dockCoal; }) ? state.dockCoal : '';
   }
   // first row when the start can't light a jump drive: gates to the launch system, other launch systems on demand
@@ -5606,7 +5664,7 @@
       (canStop(s.i) ? '<button type="button" data-act="stop"' + (hasStop(s.i) ? ' class="on"' : '') + '><span class="end-tag stop">' + esc(t('tag.stop')) + '</span>' + esc(t(hasStop(s.i) ? 'ctx.unstop' : 'toStop')) + '</button>' : '') +
       '<button type="button" data-act="avoid" class="' + (isAvoided ? 'on-bad' : '') + '">' + esc(isAvoided ? t('unavoid') : t('avoid')) + '</button>' +
       '<button type="button" data-act="link">' + esc(t('linkCopy')) + '</button>' +
-      (s.canJump && !(s.st > 0) ? '<button type="button" data-act="dock" class="' + (state.dock.has(s.id) ? 'on' : '') + '">' + esc(state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock')) + '</button>' : '') +
+      (canMarkDock(s) ? '<button type="button" data-act="dock" class="' + (state.dock.has(s.id) ? 'on' : '') + '">' + esc(state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock')) + '</button>' : '') +
       (s.ds <= 0.4 ? '<button type="button" data-act="range" class="' + (state.rangeOn ? 'on' : '') + '">' + esc(state.rangeOn ? t('rangeOff') : t('range')) + '</button>' : '') +
       '<label class="gate-range"><span>' + esc(t('gateRange')) + '</span><select id="gateSel">' + [0, 1, 2, 3, 4, 5, 7, 10].map(function (n) {
         return '<option value="' + n + '"' + (state.gateN === n ? ' selected' : '') + '>' + esc(n ? t('gateN', n) : t('gateOff')) + '</option>';
@@ -5669,6 +5727,7 @@
       return '<span style="color:' + HUB[w.hub].color + '">' + esc(t('whLink', t('layer.' + w.hub))) + '</span> · ' + esc(holeSize(w.size)) + ' · ' + esc(leftText(hoursLeft(w.exp)));
     }).join('<br>') + '</dd>';
     if (s.h[0] || s.h[1] || s.h[2] || s.h[3]) h += '<dt>' + esc(t('lastHour')) + '</dt><dd>' + esc(t('hourText', s.h[0], s.h[1], num(s.h[2]), num(s.h[3]))) + '</dd>';
+    if (canRefresh()) h += '<dt>' + esc(t('rk.row')) + '</dt><dd>' + esc(nm(g)) + ' ' + regTrendHtml(s.r) + '</dd>';
     if (!s.poch) {
       var toJ = findRoute(state.sel, byId[JITA], false, false, null), toA = findRoute(state.sel, byId[AMARR], false, false, null);
       h += '<dt>' + esc(t('hubs')) + '</dt><dd class="num">' + esc(t('hubText', nm(S[byId[JITA]]), toJ ? toJ.jumps : '-', nm(S[byId[AMARR]]), toA ? toA.jumps : '-')) + '</dd>';
@@ -5823,6 +5882,14 @@
       '<div class="camp-meta"><span>' + esc(c.def ? c.def.name : '-') + '</span><span>' + esc(t('score', pct(c.ds), pct(c.as))) + '</span></div></li>';
   }
 
+  // regions losing clearly more ships than in the hours before
+  function risingHtml() {
+    var list = regions.map(function (g, r) { return { r: r, x: regTrend(r) }; }), one = list[0] && list[0].x;
+    var up = list.filter(function (o) { return o.x.dir === 'up'; }).sort(function (a, b) { return (b.x.n - b.x.base) - (a.x.n - a.x.base); }).slice(0, 6);
+    return '<h3>' + esc(t('rk.title')) + '</h3>' + (up.length ? '<ul class="top-list rk-list">' + up.map(function (o) {
+      return '<li>' + esc(nm(regions[o.r])) + ' <span class="note">' + esc(t('rk.base', fmt(o.x.base, 1))) + '</span><span class="v rk-up">' + num(o.x.n) + '</span></li>';
+    }).join('') + '</ul>' : '<p class="note">' + esc(!one || one.dir === 'old' ? t('rk.old') : one.dir === 'few' ? t('rk.wait', one.seen, window.WCRiskTrend.NEED) : t('rk.none', one.seen)) + '</p>');
+  }
   function renderLegend() {
     var el = $('legend'), h = '', sum = '';
     if (state.mode === 'sec') {
@@ -5866,7 +5933,7 @@
       h = scaleHtml(act) + qTip(note) +
         '<h3>' + esc(t('busiest')) + '</h3><ol class="top-list">' + top.map(function (x) {
           return '<li>' + link(x.i) + ' <span class="note" title="' + esc(nm(regions[x.r])) + '">' + esc(nm(regions[x.r])) + '</span><span class="v">' + num(act.v(x)) + '</span></li>';
-        }).join('') + '</ol>';
+        }).join('') + '</ol>' + (state.mode === 'h' && state.hour === 'ship' && !crabOn() && canRefresh() ? risingHtml() : '');
     }
     h += '<h3>' + esc(t('overlays')) + '</h3><div class="legend-rows">' +
       '<div class="legend-row"><span class="sw" style="background:' + ROUTE.short + '"></span>' + esc(t('route.short')) + ' · <span style="color:' + ROUTE.safe + '">' + esc(t('route.safe')) + '</span></div>' +
@@ -6691,6 +6758,7 @@
       if (me !== owner) return;
       var end = Date.parse((r.body && r.body.jump_fatigue_expire_date) || '') || 0;
       me.fat = end;
+      me.jumpAt = Date.parse((r.body && r.body.last_jump_date) || '') || 0;
       setFatigue(end > Date.now() ? end : 0);
     }, function () { /* manual entry stays */ });
   }
@@ -6864,7 +6932,11 @@
   }
 
   // jump fatigue: typed as h:mm or read from the character; kept as the time it ends (wcmap:fatigueEnd)
-  function setFatigue(end) { save('fatigueEnd', end || 0); renderFatigue(); }
+  function setFatigue(end) {
+    var was = fatigueEnd();
+    save('fatigueEnd', end || 0); renderFatigue();
+    if (was !== fatigueEnd() && state.cp && state.cp.path) renderMeasure(state.cp);   // the waits on the way start from it
+  }
   function fatigueEnd() { var e = +load('fatigueEnd', 0) || 0; return e > Date.now() ? e : 0; }
   function hmLeft(ms) { var m = Math.ceil(ms / 60000); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }
   function renderFatigue() {

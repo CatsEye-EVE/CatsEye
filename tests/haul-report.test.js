@@ -57,6 +57,15 @@ test('signs: hot first, newest first, and a system crossed twice counts once', (
   assert.equal(r.routes.short.high + r.routes.short.low, 3);
 });
 
+test('regions on the way: those losing clearly more than before, and nothing while there is too little to compare', () => {
+  const reg = (name, dir) => ({ name, dir, n: 30, base: 10, seen: 5 });
+  const on = (regions) => H.build(input({ routes: { short: route([sys(1, 0.9)], { regions }) } })).routes.short.rising;
+  assert.deepEqual(on([reg('A', 'up'), reg('B', 'same'), reg('C', 'few')]).map((x) => x.name), ['A']);
+  assert.deepEqual(on([reg('B', 'down')]), []);
+  assert.equal(on([reg('A', 'few'), reg('B', 'old')]), null);
+  assert.equal(on(undefined), null);
+});
+
 const grid = (f) => Array.from({ length: 168 }, (_, n) => f(n % 24));
 test('hours: the calmest and busiest three hours, across midnight too', () => {
   const busy = grid((h) => (h === 23 || h < 2 ? 10 : h >= 8 && h < 11 ? 0 : 2));
