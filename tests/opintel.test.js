@@ -346,7 +346,7 @@ test('sections with nothing to say come last, so they leave no holes between the
 test('which corporation and alliance a pilot is in is shown as a record; only what is worked out is marked an estimate', () => {
   const src = read('app/opintel.js'), kind = /var KIND = \{([^}]*)\}/.exec(src)[1];
   assert.ok(!/\b(group|holes):/.test(kind), 'membership and wormholes on killmails are records'); assert.ok(/\brel: 'est'/.test(kind) && /\bfly: 'est'/.test(kind));
-  assert.match(src, /T\('opi\.docHead'\)\) \+ ' <span class="opi-tag opi-guess">' \+ esc\(T\('opi\.est'\)\)/, 'the doctrines are');
+  assert.match(src, /T\(older \? 'opg\.older' : 'opi\.docHead'\)\) \+ ' <span class="opi-tag opi-guess">' \+ esc\(T\('opi\.est'\)\)/, 'the doctrines are');
   assert.ok(!/'opi\.s\.group': \[[^\]]*(추정|estimate)/.test(read('app/i18n.js')));
 });
 

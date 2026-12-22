@@ -7,9 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.1.1 · 상대 분석과 로컬 분석 하루 3회](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.1)**
+**[5.2.0 · 콥·얼라 분석에 독트린과 FC 추가](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
 
-- 상대 분석과 로컬 분석을 캐릭터당 하루 3회씩 쓸 수 있습니다. 전에는 2회씩이었습니다. 매일 다운타임(EVE 11:00, 한국 시간 20시)에 다시 채워집니다.
+- 콥이나 얼라이언스를 분석하면 주요 독트린과 배 구성, 피팅, 플릿 인원, FC로 보이는 파일럿과 단골 파일럿을 보여 줍니다. 무엇을 읽었고 시험에서 얼마나 맞았는지도 카드마다 적었습니다.
+- 헷갈리던 이름을 바꿨습니다. 상대 분석은 '파일럿·콥·얼라 분석', 전투 로그 분석은 '내 전투 로그', 로컬 분석은 '로컬 위협 분석'입니다.
+- 로컬 위협 분석을 디스캔·로컬 인텔 화면으로 옮겼습니다. 명단을 조회하면 바로 아래에서 이어서 분석할 수 있습니다.
+- 두 분석을 캐릭터당 하루 3회씩 쓸 수 있습니다. 전에는 2회씩이었습니다. 매일 다운타임(EVE 11:00, 한국 시간 20시)에 다시 채워집니다.
 - 시장 동향의 지타 시세를 전보다 자주 갱신합니다.
 - 소개 페이지의 주요 기능을 지도와 길 찾기, 인텔과 전투, 시세와 자산, 웜홀로 나눴습니다.
 <!-- release:end -->
@@ -42,8 +45,8 @@
 
 - **[게캠·퍽치기 확인](https://catseye-eve.github.io/CatsEye/guide-ko.html#camps)**: zKillboard 실시간 킬 피드로 로섹·널의 게캠과 하이섹 퍽치기를 지도와 내 경로 위에 표시합니다.
 - **[실시간 킬·교전](https://catseye-eve.github.io/CatsEye/guide-ko.html#live)**: 최근 1시간 동안 난 킬을 전부 지도에 찍습니다. 진행 중인 교전은 양쪽 편까지, 로밍 갱은 지나온 길까지 그려 줍니다.
-- **[디스캔·로컬 조회](https://catseye-eve.github.io/CatsEye/guide-ko.html#intel)**: 디스캔 결과나 로컬 명단을 한 칸에 붙여 넣으면 알아서 구분해 정리합니다. [전투 로그 분석](https://catseye-eve.github.io/CatsEye/guide-ko.html#pvp)은 내 게임로그나 킬메일로 전투를 되짚고 3D로 다시 보여 줍니다.
-- **[상대 분석](https://catseye-eve.github.io/CatsEye/guide-ko.html#opi)**: EVE로 로그인하고 파일럿, 콥, 얼라이언스를 넣으면 위험도, 활동 시간, 자주 타는 배, 잃은 피팅, 알트로 보이는 캐릭터, 다음 교전 예상을 보여 줍니다. 로컬 명단을 통째로 붙여 넣으면 누가 위험하고 누가 함께 다니는지 알려 줍니다. 공개 킬메일 기준이고 각각 하루 3회입니다.
+- **[디스캔·로컬 인텔](https://catseye-eve.github.io/CatsEye/guide-ko.html#intel)**: 디스캔 결과나 로컬 명단을 한 칸에 붙여 넣으면 알아서 구분해 정리합니다. EVE로 로그인하면 그 아래 로컬 위협 분석이 명단에서 누가 위험하고 누가 함께 다니는지 알려 줍니다(하루 3회). [내 전투 로그](https://catseye-eve.github.io/CatsEye/guide-ko.html#pvp)는 내 게임로그나 킬메일로 전투를 되짚고 3D로 다시 보여 줍니다.
+- **[파일럿·콥·얼라 분석](https://catseye-eve.github.io/CatsEye/guide-ko.html#opi)**: EVE로 로그인하고 파일럿을 넣으면 위험도, 활동 시간, 자주 타는 배, 잃은 피팅, 알트로 보이는 캐릭터, 다음 교전 예상을 보여 줍니다. 콥이나 얼라이언스를 넣으면 주요 독트린, FC로 보이는 파일럿, 플릿 인원과 단골 파일럿을 알려 줍니다. 공개 킬메일 기준이고 하루 3회입니다.
 
 ### 시세와 자산
 
@@ -62,7 +65,7 @@
 
 <p><img src="assets/guide/route-ko.webp" width="260" alt="반란 로섹을 피해 지타에서 아마마케로 가는 경로"> <img src="assets/guide/kills-ko.webp" width="260" alt="항성계별 킬이 나는 시간대"> <img src="assets/guide/market-ko.webp" width="260" alt="5대 허브 시세 비교"></p>
 
-<p><img src="assets/guide/opi-ko.webp" width="260" alt="가상 파일럿의 상대 분석"> <img src="assets/guide/jump-ko.webp" width="260" alt="점프 창에 출발과 도착을 넣은 캡 점프 경로"> <img src="assets/guide/home-ko.webp" width="260" alt="하려는 일별로 나눈 도구 목록"></p>
+<p><img src="assets/guide/opi-ko.webp" width="260" alt="가상 파일럿의 분석 결과"> <img src="assets/guide/jump-ko.webp" width="260" alt="점프 창에 출발과 도착을 넣은 캡 점프 경로"> <img src="assets/guide/home-ko.webp" width="260" alt="하려는 일별로 나눈 도구 목록"></p>
 
 <p><img src="assets/guide/whsites-ko.webp" width="400" alt="웜홀 참고표의 슬리퍼 사이트"> <img src="assets/guide/gank-ko.webp" width="400" alt="운송선을 맛좋은 먹잇감으로 판단한 퍽치기 위험도 계산기"></p>
 
@@ -115,14 +118,14 @@
 | 가는 곳 | 내용 | 언제 |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, 이 저장소 | 공개 게임 데이터 요청 | 열 때와 새로고침할 때 |
-| ESI(Fenris) | 디스캔·로컬 조회에 붙여 넣은 캐릭 이름 | 로컬 명단을 붙여 넣었을 때(자동 조회를 끄면 로컬 조회를 누를 때만) |
-| zKillboard | 디스캔·로컬 조회의 캐릭터 ID(60명까지) | 랜서·점프 프레이터 확인을 누를 때만 |
-| ESI(Fenris), zKillboard | 상대 분석에 입력한 이름 · 분석하는 파일럿과 함께 다니거나 자기소개에 적힌 캐릭터의 ID, 로컬 명단에 있는 파일럿의 ID | 상대 분석이나 로컬 분석을 누를 때(로그인 필요). 로컬 명단과 디스캔을 둘 다 붙여 넣으면 배를 맞춰 보려고 15명까지 |
+| ESI(Fenris) | 디스캔·로컬 인텔에 붙여 넣은 캐릭 이름 | 로컬 명단을 붙여 넣었을 때(자동 조회를 끄면 로컬 조회를 누를 때만) |
+| zKillboard | 디스캔·로컬 인텔의 캐릭터 ID(60명까지) | 랜서·점프 프레이터 확인을 누를 때만 |
+| ESI(Fenris), zKillboard | 파일럿·콥·얼라 분석에 입력한 이름 · 분석하는 파일럿과 함께 다니거나 자기소개에 적힌 캐릭터의 ID, 로컬 명단에 있는 파일럿의 ID | 파일럿·콥·얼라 분석이나 로컬 위협 분석을 누를 때(로그인 필요). 로컬 명단과 디스캔을 둘 다 붙여 넣으면 배를 맞춰 보려고 15명까지 |
 | Fenris eveonline.com | 해적 반란 현황 요청 | 데스크톱 앱에서만, 열 때와 새로고침할 때. 웹판은 사이트를 만들 때 받은 값을 씀 |
 | 공개 MQTT 중계 서버 | 접속자 수용 무작위 번호 하나를 30초마다. 3분마다 같은 번호에 화면 언어, Cat's Eye 버전, 웹/앱 구분을 붙여 한 번 더 | 페이지가 열려 있는 동안. 접속자 수를 눌러 끌 수 있음 |
 | 공개 MQTT 중계 서버 | 내 그림(암호화) | 공유 방에 들어가 있을 때만 |
 | 공개 MQTT 중계 서버 | 내 체인(암호화): 항성계, 연결, 시그니처, 내가 붙인 이름 · 접속 중인 캐릭터의 이름·ID·위치·함선 | 공유 방에서 방에 공유를 켰을 때만 |
-| CCP 이미지 서버(images.evetech.net) | 함선 그림, 얼라·콥 마크 요청 | 디스캔·로컬 조회 결과를 보여 줄 때 |
+| CCP 이미지 서버(images.evetech.net) | 함선 그림, 얼라·콥 마크 요청 | 디스캔·로컬 인텔 결과를 보여 줄 때 |
 | CCP 정적 자료(sde.evetech.net) | 함선 종류, 성계, 천체의 ID | 체인에서 통과한 함선의 질량을 셀 때, 내 자산에 웜홀 성계가 나올 때, 3D 전투 재생을 열 때 |
 | GitHub(raw.githubusercontent.com), 안 되면 이 사이트 | 배너·공지 목록과 그림 요청 | 열 때와 15분마다 |
 | 이 사이트(GitHub Pages) | 패치노트 파일 요청 | 패치노트 기록을 처음 열 때 |
@@ -131,7 +134,7 @@
 | ESI (Fenris) | 추적 창에 넣은 이름(ID를 찾으려고) | 추적을 누를 때만 |
 | 본인의 디스코드 웹후크 | 알림 문구(제목, 항성계, 링크) | 본인 웹후크 주소를 넣은 뒤, 페이지나 앱이 열려 있는 동안만 |
 | Web3Forms(api.web3forms.com)를 거쳐 evecatseye@gmail.com | 리포트 내용과 종류, 캐릭터 이름과 ID, Cat's Eye 버전, 화면 언어, 웹/앱 구분, 브라우저 | 버그 리포트에서 보내기를 누를 때만 |
-| 어디에도 보내지 않음 | 전투 로그 분석에서 연 게임로그, 붙여 넣은 디스캔, 내 자산의 하루 합계 기록과 마지막 자산 목록(목록은 로그아웃하면 지움), 거래·수수료 장부와 '내 기록 보관'의 백업 파일, 경로 창에서 연 Nexum 파일 | 이 기기 안에서만 읽고 보관함 |
+| 어디에도 보내지 않음 | 내 전투 로그에서 연 게임로그, 붙여 넣은 디스캔, 내 자산의 하루 합계 기록과 마지막 자산 목록(목록은 로그아웃하면 지움), 거래·수수료 장부와 '내 기록 보관'의 백업 파일, 경로 창에서 연 Nexum 파일 | 이 기기 안에서만 읽고 보관함 |
 | Fenris (login.eveonline.com, esi.evetech.net) | 로그인, 그리고 허락한 캐릭터 정보([로그인](https://catseye-eve.github.io/CatsEye/guide-ko.html#login) 참고) | 로그인한 뒤에만 |
 
 </details>
@@ -160,7 +163,7 @@
 | Fenris 정적 데이터 | 지도, 이름, NPC 정거장, 에이전트 |
 | Fenris 이미지 서버 | 아이템 아이콘, 함선 그림, 얼라·콥 마크 |
 | EVE Ref | 일별 킬메일 묶음 |
-| zKillboard | 게캠, 퍽치기, 팩션워페어 교전, 킬 시간대, 로컬 조회의 최근 킬 장소와 랜서·점프 프레이터 기록, 상대 분석과 로컬 분석 |
+| zKillboard | 게캠, 퍽치기, 팩션워페어 교전, 킬 시간대, 로컬 조회의 최근 킬 장소와 랜서·점프 프레이터 기록, 파일럿·콥·얼라 분석과 로컬 위협 분석 |
 | EVE-Scout | 터너·테라 연결과 시그(허가를 받아 사용) |
 | Fuzzwork | 허브 시세 요약 |
 | anoik.is | 웜홀 스태틱 |

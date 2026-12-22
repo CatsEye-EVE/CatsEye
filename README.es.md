@@ -7,9 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.1.1 · Tres análisis del rival y tres del local al día](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.1)**
+**[5.2.0 · Doctrinas y posibles FC en el análisis de corporaciones y alianzas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
 
-- Cada personaje tiene ahora tres análisis del rival y tres del local al día en lugar de dos, que se reinician en el downtime (11:00 hora EVE).
+- El análisis de una corporación o alianza muestra sus doctrinas principales con naves y fits, el tamaño de flota, los posibles FC y los pilotos habituales. Cada tarjeta dice qué se leyó y con qué frecuencia acertó en las pruebas.
+- Nombres más claros: Análisis del rival es ahora Análisis de piloto y corp, Análisis del registro de combate es Mis registros de combate y Análisis del local es Análisis de amenazas del local.
+- El análisis de amenazas del local está ahora en D-scan e intel de local, justo debajo de la lista consultada.
+- Cada personaje tiene ahora tres análisis de cada tipo al día en lugar de dos, que se reinician en el downtime (11:00 hora EVE).
 - Los precios de Jita en el panorama del mercado se actualizan con más frecuencia.
 - La página Acerca de agrupa las funciones por tema: mapa y rutas, intel y combates, mercado y activos, agujeros de gusano.
 <!-- release:end -->
@@ -42,8 +45,8 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 
 - **[Gatecamps y ganks](https://catseye-eve.github.io/CatsEye/guide-es.html#camps)**: el feed en vivo de zKillboard marca los portales acampados en low y null y los ganks en highsec, en el mapa y en tu ruta.
 - **[Muertes y combates en vivo](https://catseye-eve.github.io/CatsEye/guide-es.html#live)**: cada kill de jugador de la última hora en el mapa, combates con ambos bandos y gangs en roaming con su recorrido.
-- **[D-scan y local](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo. El [análisis del registro de combate](https://catseye-eve.github.io/CatsEye/guide-es.html#pvp) repasa un combate desde tus logs o killmails y lo reproduce en 3D.
-- **[Análisis del rival](https://catseye-eve.github.io/CatsEye/guide-es.html#opi)**: inicia sesión con EVE y escribe un piloto, una corporación o una alianza: peligro, horas de actividad, naves habituales, fits perdidos, posibles alts y el próximo combate. Pega la lista de local entera para ver quién es peligroso y quién vuela junto. Tres veces al día cada uno, con killmails públicos.
+- **[D-scan e intel de local](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo. Con la sesión de EVE, el análisis de amenazas del local que hay debajo muestra quién es peligroso y quién vuela junto, tres listas al día. [Mis registros de combate](https://catseye-eve.github.io/CatsEye/guide-es.html#pvp) repasa un combate desde tus logs o killmails y lo reproduce en 3D.
+- **[Análisis de piloto y corp](https://catseye-eve.github.io/CatsEye/guide-es.html#opi)**: inicia sesión con EVE y escribe un piloto: peligro, horas de actividad, naves habituales, fits perdidos, posibles alts y el próximo combate. De una corporación o alianza muestra sus doctrinas principales, posibles FC, tamaño de flota y habituales. Tres veces al día, con killmails públicos.
 
 ### Mercado y activos
 
@@ -62,7 +65,7 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Ruta de Jita a Amamake rodeando el lowsec de insurgencia"> <img src="assets/guide/kills-en.webp" width="260" alt="Cuándo hay muertes en un sistema"> <img src="assets/guide/market-en.webp" width="260" alt="Los cinco hubs comerciales lado a lado"></p>
 
-<p><img src="assets/guide/opi-en.webp" width="260" alt="Análisis del rival de un piloto ficticio"> <img src="assets/guide/jump-en.webp" width="260" alt="Ruta de salto con inicio y destino en el panel de salto"> <img src="assets/guide/home-en.webp" width="260" alt="Herramientas ordenadas según lo que quieres hacer"></p>
+<p><img src="assets/guide/opi-en.webp" width="260" alt="Análisis de un piloto ficticio"> <img src="assets/guide/jump-en.webp" width="260" alt="Ruta de salto con inicio y destino en el panel de salto"> <img src="assets/guide/home-en.webp" width="260" alt="Herramientas ordenadas según lo que quieres hacer"></p>
 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="Sitios de durmientes en la referencia de agujeros de gusano"> <img src="assets/guide/gank-en.webp" width="400" alt="La calculadora de riesgo de gankeo valora un transporte como presa jugosa"></p>
 
@@ -115,14 +118,14 @@ Los registros de personajes se guardan en el dispositivo. Por defecto el contado
 | Va a | Qué | Cuándo |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, este repositorio | Peticiones de datos públicos del juego | Al abrir y al actualizar |
-| ESI (Fenris) | Nombres de personajes pegados en D-scan y local | Al pegar una lista de local (con la consulta automática desactivada, solo al pulsar Consultar local) |
-| zKillboard | ID de personaje de D-scan y local, hasta 60 | Solo al pulsar la comprobación de lancers y cargueros de salto |
-| ESI (Fenris), zKillboard | El nombre escrito en Análisis del rival · los ID del piloto y de quienes vuelan con él o figuran en una biografía, los ID de los pilotos de una lista de local | Al pulsar Análisis del rival o Análisis del local (requiere iniciar sesión). Si has pegado una lista de local y un d-scan, hasta 15 pilotos para relacionarlos con las naves |
+| ESI (Fenris) | Nombres de personajes pegados en D-scan e intel de local | Al pegar una lista de local (con la consulta automática desactivada, solo al pulsar Consultar local) |
+| zKillboard | ID de personaje de D-scan e intel de local, hasta 60 | Solo al pulsar la comprobación de lancers y cargueros de salto |
+| ESI (Fenris), zKillboard | El nombre escrito en Análisis de piloto y corp · los ID del piloto y de quienes vuelan con él o figuran en una biografía, los ID de los pilotos de una lista de local | Al usar Análisis de piloto y corp o el Análisis de amenazas del local (requiere iniciar sesión). Si has pegado una lista de local y un d-scan, hasta 15 pilotos para relacionarlos con las naves |
 | Fenris eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados, y cada 3 minutos el mismo número con el idioma de la página, la versión de Cat's Eye y si es web o app | Mientras la página está abierta; un clic en el contador lo desactiva |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
 | Relay MQTT público | Tu cadena, cifrada: sistemas, enlaces, firmas y los nombres que pusiste · nombres, ID, posiciones y naves de pilotos conectados | Solo con Compartir en sala activo en una sala compartida |
-| Servidor de imágenes de CCP (images.evetech.net) | Peticiones de imágenes de naves y logotipos de alianzas y corporaciones | Cuando D-scan y local muestra resultados |
+| Servidor de imágenes de CCP (images.evetech.net) | Peticiones de imágenes de naves y logotipos de alianzas y corporaciones | Cuando D-scan e intel de local muestra resultados |
 | Datos estáticos de CCP (sde.evetech.net) | ID de un tipo de nave, un sistema o un cuerpo celeste | Cuando la cadena cuenta la masa de una nave que saltó, Mis activos incluye un agujero de gusano o se abre una repetición 3D |
 | GitHub (raw.githubusercontent.com), o este sitio si falla | Una petición de la lista de banners y avisos y de sus imágenes | Al abrir y cada 15 minutos |
 | Este sitio (GitHub Pages) | Una petición del archivo de notas del parche | La primera vez que abres Notas del parche |
@@ -131,7 +134,7 @@ Los registros de personajes se guardan en el dispositivo. Por defecto el contado
 | ESI (Fenris) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
 | Tu webhook de Discord | Texto del aviso: título, sistema y un enlace | Solo después de pegar tu propia URL de webhook, mientras la página o la app están abiertas |
 | Web3Forms (api.web3forms.com), por correo a evecatseye@gmail.com | Tu informe y su tipo, nombre e ID del personaje, versión de Cat's Eye, idioma de la página, web o app, navegador | Solo al pulsar Enviar en Informar de un error |
-| A ningún sitio | Registros de juego abiertos en Análisis del registro de combate, D-scans pegados, los totales diarios y la última lista de Mis activos (la lista se borra al cerrar sesión), el registro de operaciones y comisiones y las copias de seguridad de Mis registros, archivos de Nexum abiertos en la ruta | Se leen y se guardan solo en tu dispositivo |
+| A ningún sitio | Registros de juego abiertos en Mis registros de combate, D-scans pegados, los totales diarios y la última lista de Mis activos (la lista se borra al cerrar sesión), el registro de operaciones y comisiones y las copias de seguridad de Mis registros, archivos de Nexum abiertos en la ruta | Se leen y se guardan solo en tu dispositivo |
 | Fenris (login.eveonline.com, esi.evetech.net) | Inicio de sesión y los datos del personaje que permitiste: ver [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) | Solo después de iniciar sesión |
 
 </details>
@@ -161,7 +164,7 @@ página abre sin conexión.
 | Datos estáticos de Fenris | Mapa, nombres, estaciones NPC, agentes |
 | Servidor de imágenes de Fenris | Iconos de objetos |
 | EVE Ref | Archivos diarios de killmails |
-| zKillboard | Gatecamps, ganks, combates de milicia, horas de muertes, dónde matan más los grupos del local, historial de lancers y cargueros de salto de los pilotos del local, análisis del rival y análisis del local |
+| zKillboard | Gatecamps, ganks, combates de milicia, horas de muertes, dónde matan más los grupos del local, historial de lancers y cargueros de salto de los pilotos del local, análisis de piloto y corp y análisis de amenazas del local |
 | EVE-Scout | Conexiones de Turnur y Thera y sus señales, con permiso |
 | Fuzzwork | Resúmenes de precios de los hubs |
 | Manual de entrada a Pochven de Electus Matari | Candidatos a salida C729 |

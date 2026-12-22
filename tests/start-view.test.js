@@ -112,6 +112,6 @@ test('the utility pages nobody opened yet are filled after the start, or when th
   assert.match(read('map.html'), /<template id="fieldSource"><script src="app\/fieldref\.js"><\/script><\/template>/);
   assert.match(u, /field: \{ src: 'fieldSource', mod: 'WCFieldRef', err: 'util\.faqError', init: mountFaq, show: showFaq \}/);
   assert.match(build, /requestIdleCallback\(mountRest, \{ timeout: 6000 \}\)/);
-  assert.match(u, /function show\(\) \{ if \(built\) \{ mountRest\(\); go\(''\); \} \}/);
+  assert.match(u, /function show\(\) \{ if \(built\) \{ mountRest\(\); go\(came \? page : ''\); came = false; \} \}/);
   assert.match(u, /if \(p\) mountRest\(\);/);
 });

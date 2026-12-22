@@ -30,6 +30,7 @@ on:
       - 'app/opplace.js'
       - 'app/opfit.js'
       - 'app/oplocal.js'
+      - 'app/opgroup.js'
       - 'app/shot.js'
       - 'data/combat.js'
       - 'data/place.js'

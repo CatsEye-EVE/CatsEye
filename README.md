@@ -8,9 +8,12 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.1.1 · Three opponent and three local analyses a day](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.1)**
+**[5.2.0 · Doctrines and likely FCs in the corp and alliance analysis](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
 
-- Each character now gets three opponent analyses and three local analyses a day instead of two each, refilled at downtime (11:00 EVE time).
+- Analyze a corporation or alliance to see its main doctrines with ships and fits, fleet size, likely FCs and regular pilots. Each card says what was read and how often it was right in tests.
+- Clearer names: Opponent analysis is now Pilot & corp analysis, Combat log analysis is My combat logs, and Local analysis is the Local threat check.
+- The local threat check moved into D-scan & local intel, right under the list you looked up.
+- Each character now gets three of each analysis a day instead of two, refilled at downtime (11:00 EVE time).
 - The Jita prices in the market overview are refreshed more often.
 - The About page lists its features by topic: map and routes, intel and fights, market and assets, wormholes.
 <!-- release:end -->
@@ -43,8 +46,8 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 - **[Spot gate camps and ganks](https://catseye-eve.github.io/CatsEye/guide-en.html#camps)**: zKillboard's live feed marks camped gates in low and null and ganks in highsec, on the map and on your route.
 - **[Follow live kills and fights](https://catseye-eve.github.io/CatsEye/guide-en.html#live)**: every player kill of the last hour on the map, fights with both sides, and roaming gangs drawn along their path.
-- **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart. [Combat log analysis](https://catseye-eve.github.io/CatsEye/guide-en.html#pvp) breaks down a fight from your game logs or killmails and replays it in 3D.
-- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot, corporation or alliance: danger, active hours, usual ships, lost fits, likely alts and the next fight. Paste a whole local list to see who is dangerous and who flies together. Three times a day each, from public killmails.
+- **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart. Log in with EVE and the local threat check below it shows who on the list is dangerous and who flies together, three lists a day. [My combat logs](https://catseye-eve.github.io/CatsEye/guide-en.html#pvp) breaks down a fight from your game logs or killmails and replays it in 3D.
+- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot: danger, active hours, usual ships, lost fits, likely alts and the next fight. A corporation or alliance shows its main doctrines, likely FCs, fleet size and regulars. Three times a day, from public killmails.
 
 ### Market and assets
 
@@ -63,7 +66,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route from Jita to Amamake around insurgency lowsec"> <img src="assets/guide/kills-en.webp" width="260" alt="When kills happen in a system"> <img src="assets/guide/market-en.webp" width="260" alt="The five trade hubs side by side"></p>
 
-<p><img src="assets/guide/opi-en.webp" width="260" alt="Opponent analysis of a demo pilot"> <img src="assets/guide/jump-en.webp" width="260" alt="Capital jump route with start and goal in the jump panel"> <img src="assets/guide/home-en.webp" width="260" alt="Tools sorted by what you want to do"></p>
+<p><img src="assets/guide/opi-en.webp" width="260" alt="Analysis of a demo pilot"> <img src="assets/guide/jump-en.webp" width="260" alt="Capital jump route with start and goal in the jump panel"> <img src="assets/guide/home-en.webp" width="260" alt="Tools sorted by what you want to do"></p>
 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="Sleeper sites in the wormhole reference"> <img src="assets/guide/gank-en.webp" width="400" alt="Gank risk calculator rating a hauler as Juicy prey"></p>
 
@@ -116,14 +119,14 @@ Character records stay on your device. By default the online counter sends a tem
 | Goes to | What | When |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, this repository | Requests for public game data | On open and on refresh |
-| ESI (Fenris) | Character names pasted into D-scan & local | When a local list is pasted (with auto-check off, only when you press Check local) |
-| zKillboard | Character IDs from D-scan & local, up to 60 | Only when you press the Lancer and jump freighter check |
-| ESI (Fenris), zKillboard | The name typed into Opponent analysis · IDs of the analyzed pilot and the characters flying along or named in a bio, IDs of the pilots in a local list | When you press Opponent analysis or Local analysis (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |
+| ESI (Fenris) | Character names pasted into D-scan & local intel | When a local list is pasted (with auto-check off, only when you press Check local) |
+| zKillboard | Character IDs from D-scan & local intel, up to 60 | Only when you press the Lancer and jump freighter check |
+| ESI (Fenris), zKillboard | The name typed into Pilot & corp analysis · IDs of the analyzed pilot and the characters flying along or named in a bio, IDs of the pilots in a local list | When you run Pilot & corp analysis or the local threat check (login needed). With both a local list and a d-scan pasted, up to 15 pilots to match them with ships |
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
 | Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave · online pilots’ names, IDs, locations and ships | Only while Share in room is on in a shared room |
-| CCP image server (images.evetech.net) | Requests for ship pictures and alliance and corporation logos | When D-scan & local shows results |
+| CCP image server (images.evetech.net) | Requests for ship pictures and alliance and corporation logos | When D-scan & local intel shows results |
 | CCP static data (sde.evetech.net) | ID of a ship type, a system or a celestial | When the chain counts the mass of a ship that jumped, My assets lists something in a wormhole, or a 3D replay opens |
 | GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
 | This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |
@@ -132,7 +135,7 @@ Character records stay on your device. By default the online counter sends a tem
 | ESI (Fenris) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
-| Nowhere | Game logs opened in Combat log analysis, d-scan pastes, the daily net worth totals and the last list of My assets (the list is erased when you sign out), the trade and fee ledger and backup files of My records, Nexum files opened in Route | Read and kept on your device only |
+| Nowhere | Game logs opened in My combat logs, d-scan pastes, the daily net worth totals and the last list of My assets (the list is erased when you sign out), the trade and fee ledger and backup files of My records, Nexum files opened in Route | Read and kept on your device only |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](https://catseye-eve.github.io/CatsEye/guide-en.html#login) | Only after you log in |
 
 </details>
@@ -162,7 +165,7 @@ Using Cat's Eye on stream or in a video? The logos, a Twitch panel, OBS overlays
 | Fenris static data | Map, names, NPC stations, agents |
 | Fenris image server | Item icons, ship pictures, alliance and corporation logos |
 | EVE Ref | Daily killmail archives |
-| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, Lancer and jump freighter history of pilots in local, opponent analysis and local analysis |
+| zKillboard | Gate camps, ganks, militia fights, kill times, where groups in local kill most, Lancer and jump freighter history of pilots in local, pilot and corp analysis and the local threat check |
 | EVE-Scout | Turnur and Thera links and signatures, used with permission |
 | Fuzzwork | Hub price summaries |
 | Electus Matari's Pochven entry manual | C729 exit candidates |

@@ -102,7 +102,7 @@
     });
     return by;
   }
-  /* who: {id, corp, ally, space, own: ownFits(), all: true when every loss of the pilot was read}; zk(url) -> killmails.
+  /* who: {id, corp, ally, space, own: ownFits(), all: true when every loss of the pilot was read, near: not from everybody's losses}; zk(url) -> killmails.
      The pilot's own fit when there is one; else the group whose fits tell most, asked in turn until one is good enough. */
   function find(who, hull, zk, types, now) {
     var own = who.own && who.own[hull], best = null;
@@ -119,7 +119,7 @@
     return (who.all ? Promise.resolve([]) : ask('characterID/' + who.id + '/')).then(function (l) {
       l = l.filter(function (x) { return x.who === who.id; });
       if (l.length) return pack(hull, 'own', l[0], l.length, step(SURE.own, (now - l[0].t) / DAY), null, types);
-      return [['corp', who.corp >= 98e6 && 'corporationID/' + who.corp + '/'], ['ally', who.ally && 'allianceID/' + who.ally + '/'], ['all', '']].reduce(function (p, g) {
+      return [['corp', who.corp >= 98e6 && 'corporationID/' + who.corp + '/'], ['ally', who.ally && 'allianceID/' + who.ally + '/']].concat(who.near ? [] : [['all', '']]).reduce(function (p, g) {
         return p.then(function () { return g[1] === '' || g[1] ? (best && best.sure >= ENOUGH ? null : from(g[0], g[1])) : null; });
       }, Promise.resolve()).then(function () { return best; });
     });

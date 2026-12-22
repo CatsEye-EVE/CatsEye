@@ -2666,6 +2666,20 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-ic { flex: none; vertical-align: middle; border-radius: 2px; }
 .opi-src { margin-top: 10px; }
 /* section kind: AI estimate (model, tested), estimate (rules, tested), record; a coloured top edge and a badge */
+/* the fleets of a corporation or alliance (app/opgroup.js) */
+.opg-p { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; vertical-align: bottom; }
+.opg-p > .zk, .opg-p > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.opg-facts, .opg-who { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: calc(12.5px * var(--fz)); color: var(--ink); }
+.opg-facts li { display: grid; grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr); gap: 2px 10px; align-items: baseline; }
+.opg-who { margin-top: 0; }
+.opg-who li { display: grid; gap: 3px; padding: 7px 0; border-top: 1px solid var(--line-soft); }
+.opg-who li:first-child { border-top: 0; padding-top: 0; }
+.opg-n { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+.opg-n .opi-tag, .opi-ts .opi-tag { font-weight: 400; white-space: nowrap; }
+.opg-c { white-space: nowrap; }
+.opi-ships + .opi-tags, .opi-rows + .opi-tags { margin-top: 8px; }
+.opg-c em, .opg-led em, .opi-facts em { font-style: normal; color: var(--muted); }
+.opg-l2 { border-color: var(--data); color: var(--ink); } .opg-l0 { color: var(--muted); }
 .opi-sec { --kc: var(--line2); border-top: 2px solid var(--kc); }
 .opi-k-ai { --kc: #7aa7ff; } .opi-k-est { --kc: var(--amber); } .opi-k-rec { --kc: var(--line2); }
 .opi-sec h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: calc(14px * var(--fz)); }

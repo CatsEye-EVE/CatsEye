@@ -157,6 +157,8 @@
 
   // ---------- the whole report: plain data, so it can be kept for the day and tested without a page ----------
   // ships: { group(type) -> SDE groupID or 0 }
+  var GROUP_HOURS = 500;
+  function acts(st) { var a = st.activity || {}, n = 0; Object.keys(a).forEach(function (d) { Object.keys(a[d] || {}).forEach(function (h) { n += +a[d][h] || 0; }); }); return n; }
   function analyze(kind, id, st, kms, now, ships, off) {
     st = st || {};
     var mine = function (p) { return !!p && (kind === 'character' ? p.character_id === id : kind === 'corporation' ? p.corporation_id === id : p.alliance_id === id); };
@@ -210,6 +212,8 @@
     var newest = kms.slice().sort(function (p, q) { return Date.parse(q.killmail_time) - Date.parse(p.killmail_time); });
     // what the report counts by: the fights read, or zKillboard's all-time killmails when too few were read
     var ps = asStats(F, mine, group), cs = KF.length >= MIN_FIGHTS ? ps : st, hs = F.length >= MIN_HOURS ? ps : st;
+    // a large group's newest page is a few hours, so its clock is zKillboard's own count of late, when that has enough
+    if (kind !== 'character' && acts(st) >= GROUP_HOURS) hs = st;
     var share = function (x) { return [+x[0], Math.round(x[1] / (KF.length || 1) * 1000) / 1000]; };
     var info = st.info || {};
     var labs = function (from, list, f) { return list.map(function (k) { return lab(from, k, f); }); };
@@ -267,6 +271,10 @@
   function wanted(r, isShip, onMap) {
     var ids = {}, sys = function (id) { if (id && !(onMap && onMap(id))) ids[id] = 1; };
     r.withC.forEach(function (x) { ids[x[0]] = 1; });
+    if (r.grp && root.WCGroup) {
+      root.WCGroup.ids(r.grp).forEach(function (id) { ids[id] = 1; });
+      r.grp.docs.forEach(function (d) { d.sys.forEach(function (x) { sys(x[0]); }); d.hulls.forEach(function (x) { if (!isShip(x[0])) ids[x[0]] = 1; }); });
+    }
     r.withG.forEach(function (x) { ids[+x[0].slice(1)] = 1; });
     if (r.corp) ids[r.corp] = 1;
     if (r.ally) ids[r.ally] = 1;
@@ -377,8 +385,9 @@
       var st = got[0], ships = shipTable(), first;
       rows = ships.rows; first = disown(got[1], rows);
       if ((!st || !st.info) && !(Array.isArray(first) && first.length)) throw new Error(c.t('opi.noData'));
-      return morePages(c, target, first).then(function (kms) {
-        var r = analyze(target.kind, target.id, st, kms, Date.now(), ships, c.tzOff ? c.tzOff() : 0);
+      return Promise.all([morePages(c, target, first), target.kind === 'character' ? null : groupPages(c, target)]).then(function (g) {
+        var kms = g[0], off = c.tzOff ? c.tzOff() : 0, r = analyze(target.kind, target.id, st, kms, Date.now(), ships, off);
+        if (g[1]) withFleets(r, st, kms, g[1], ships, off);
         if (!r.name) r.name = target.name || String(target.id);
         if (target.kind === 'character' && root.WCInsight) r.ins = root.WCInsight.analyse(kms, target.id, ships.group, Date.now() / 1000, kms.length < PAGE);
         if (early && target.kind === 'character') {
@@ -407,6 +416,25 @@
   // after the pilot's own pages: companions' pages, risk, names, the same-owner signs and the multibox estimate
   // (also what the private research check runs, with its own zk, esiPost, esiGet and portrait)
   // first: the pilot's newest page alone, which the multibox and fight-role estimates were tuned on
+  // A corporation or alliance: its fleets need more than the newest 200 killmails (app/opgroup.js says which). A page that
+  // does not come is left out; without the module the report is as it was
+  function groupPages(c, target) {
+    return Promise.resolve(root.WCGroup || (c.loadScript ? c.loadScript('app/opgroup.js') : null)).then(function () {
+      if (!root.WCGroup) return null;
+      return Promise.all(root.WCGroup.paths(KINDS[target.kind] + '/' + target.id + '/').map(function (p) {
+        return c.zk(ZK + '/api/' + p).then(function (l) { return Array.isArray(l) ? l : []; }, function () { return []; });
+      })).then(function (l) { return [].concat.apply([], l); });
+    }, function () { return null; });
+  }
+  // doctrines, commanders and regulars from all of it; who they fly with, where and in what too. How large their fights are
+  // stays with the newest page: the others were picked for being big
+  function withFleets(r, st, kms, more, ships, off) {
+    var seen = {}, all = (Array.isArray(kms) ? kms : []).concat(more).filter(function (k) { return k && k.killmail_id && !seen[k.killmail_id] && (seen[k.killmail_id] = 1); });
+    var side = r.kind === 'alliance' ? 'alliance_id' : 'corporation_id', w = analyze(r.kind, r.id, st, all, r.at, ships, off);
+    r.grp = root.WCGroup.read(all, function (p) { return !!p && p[side] === r.id; }, function (ty) { return ships.group(ty) || 0; }, r.at);
+    ['withC', 'withG', 'systems', 'space', 'roles', 'flown', 'fleetFlown', 'lost', 'fleet', 'hours'].forEach(function (k) { r[k] = w[k]; });
+    r.fights.wide = w.fights.n; r.fights.wideK = w.fights.kf; r.fights.hours = w.fights.hours;
+  }
   function deepen(c, r, kms, st, ships, first) {
     first = first || kms;
     var M = root.WCMbx, opts = { group: function (ty) { return (ships && ships.group(ty)) || 0; } };
@@ -830,7 +858,14 @@
           d.drop = { base: base, at: at1, atShare: at1 ? drop.top[1] : 0, range: drop.range, n: drop.drops30, classes: drop.classes, last: drop.last };
           if (base || at1) ids.push(base || at1);
         }
-        d.docs = (P.doctrines || []).filter(function (x) { return x.g === d.g; }).sort(function (a, b) { return b.fleets - a.fleets; }).slice(0, 3);
+        d.docs = (P.doctrines || []).filter(function (x) { return x.g === d.g; }).sort(function (a, b) { return b.fleets - a.fleets; });
+        // a doctrine the fleets just read show as well stands on their card, with what the longer research saw of it
+        if (r.grp) d.docs = d.docs.filter(function (x) {
+          var on = r.grp.docs.filter(function (y) { return y.main === x.main; })[0];
+          if (on && !on.pack) on.pack = { fleets: x.fleets, last: x.last, range: x.fit && x.fit.rangeKm != null ? Math.round(x.fit.rangeKm) : null };
+          return !on;
+        });
+        d.docs = d.docs.slice(0, 3);
         // friends and enemies (group pairs, last 4 weeks first) and the groups they fought most, seen from d.g
         var lab = function (x) { return x[2] !== 'u' ? x[2] : x[4]; }, rels = (P.relations || []).filter(function (x) { return x[0] === d.g || x[1] === d.g; }).map(function (x) {
           return { g: x[0] === d.g ? x[1] : x[0], l: lab(x), recent: x[2] !== 'u', was: x[3], co: x[2] !== 'u' ? x[5] : x[9], hit: x[2] !== 'u' ? x[6] : x[10], same: x[2] !== 'u' ? x[7] : x[11], opp: x[2] !== 'u' ? x[8] : x[12], w: x[5] + x[6] + (x[9] + x[10]) / 100 };
@@ -992,7 +1027,7 @@
   }
   // what kind of answer each section gives: ai = a model trained and tested on killmails, est = hand-set rules checked
   // against known cases or a later period, rec = records (zKillboard and the killmails, counted and arranged); the badge and colour say which
-  var KIND = { insight: 'ai', risk: 'ai', alts: 'est', cap: 'est', fly: 'est', fight: 'est', rel: 'est',
+  var KIND = { gsum: 'est', gdoc: 'est', gfc: 'est', gcore: 'rec', insight: 'ai', risk: 'ai', alts: 'est', cap: 'est', fly: 'est', fight: 'est', rel: 'est',
     skill: 'rec', hours: 'rec', style: 'rec', ships: 'rec', with: 'rec', fleet: 'rec', fits: 'rec', recent: 'rec', known: 'rec' };
   // empty: nothing to say here; reportHtml puts these last, so they leave no holes between the full ones
   // help: how the card was worked out, folded behind a "?" whose label says what it explains (owner: no loose notes)
@@ -1111,7 +1146,7 @@
     var m = Math.max.apply(null, H.byH), cells = Math.max.apply(null, H.grid.map(function (row) { return Math.max.apply(null, row); })) || 1;
     var h = '<p class="opi-peak">' + esc(T('opi.peak', hours3(H.peak), tzLabel(r.off), pct(H.share))) + '</p>', help = [];
     h = h.replace('opi-peak', 'opi-lead');
-    if (r.fights && r.fights.hours) help.push(T('opi.byFights', fmtN(r.fights.n)));
+    if (r.fights && r.fights.hours) help.push(T('opi.byFights', fmtN(r.fights.wide || r.fights.n)));
     // in the research test, peak hours read from under 10 killmails held about as often as a guess did
     if (r.n && r.n < HOURS_MIN) help.push(T('opi.hoursFew', fmtN(r.n)));
     if (r.off) help.push(T('opi.peakEve', hours3(H.peak - H.sh)));
@@ -1298,17 +1333,18 @@
   function withHtml(r) {
     var h = '', kf = (r.fights || {}).kf || 0, c0 = r.withC[0];
     if (r.kind === 'character' && c0 && kf >= MIN_FIGHTS) h = lead(face(c0[0]) + T('opi.ld.with', '\u0001', esc(pct(c0[1] / kf))).replace('\u0001', zkA('character', c0[0], nameOf(r, c0[0]))));
-    if (r.withC.length) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withC' : 'opi.members2')) + '</div>' +
+    if (r.withC.length && !r.grp) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withC' : 'opi.members2')) + '</div>' +
       rows(r.withC, function (x) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + x[0] + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">' + zkA('character', x[0], nameOf(r, x[0])); });
     if (r.withG.length) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withG' : 'opi.allies')) + '</div>' +
       rows(r.withG.slice(0, WITH_G), function (x) { return gLink(r, x[0]); });
     if (!h) return sec('with', none(), true);
-    return sec('with', h, false, [T('opi.withNote', fmtN(kf)), r.kind === 'character' && T('opi.withTest', pct(WITH_TEST[1]), pct(WITH_TEST[0]))]);
+    return sec('with', h, false, [T('opi.withNote', fmtN((r.fights || {}).wideK || kf)), r.kind === 'character' && T('opi.withTest', pct(WITH_TEST[1]), pct(WITH_TEST[0]))]);
   }
   function fleetHtml(r, ships) {
     var F = r.fleet;
+    if (r.grp && r.grp.docs.length) return '';   // the doctrine cards say it, of the group's own pilots
     if (!r.kills) return sec('fleet', none(), true);
-    var kf = fmtN((r.fights || {}).kf || 0);
+    var kf = fmtN((r.fights || {}).wideK || (r.fights || {}).kf || 0);
     var l = S.c.nameLang ? S.c.nameLang() : S.c.lang();
     var h = lead(esc(T('opi.fleetSize', fmtN(F.med), fmtN(F.max), kf)));
     h += '<div class="fac-sub">' + esc(T('opi.classes')) + '</div>' + rows(F.cls.map(function (x) { return [x[0], x[1]]; }), function (x) { return esc(className(ships, x[0], l)); }, F.cls.length ? F.cls[0][1] : 1, pct);
@@ -1397,7 +1433,8 @@
   // everybody uses (WCFit.find), and the card says whose it is.
   var FLY = 3, FLY_MIN = 0.03;
   function likely(r, ships) {
-    var d = r.duet, F = root.WCFit;
+    var d = r.duet, F = root.WCFit, had = {};
+    if (r.grp) return !F || !root.WCGroup ? [] : r.grp.docs.slice(0, FLY).filter(function (x) { return !had[x.main] && (had[x.main] = 1); }).map(function (x) { return [x.main, 0]; });
     if (r.kind !== 'character' || !F || !d || !d.lost) return [];
     var n = nextAt(r, r.id, ships) || (d.next && d.next.hull), l = ((n && n.top) || []).map(function (y) { return [+y.key, y.p]; }).filter(function (x) { return x[1] >= FLY_MIN; });
     if (!l.length && !placeOn()) l = ((d.sortie && d.sortie.hulls) || []).map(function (x) { return [x.hull, 0]; });
@@ -1405,10 +1442,19 @@
   }
   function flyCard(r, ships, x) {
     var f = r.fly && r.fly[x[0]], h = lead(icon(x[0], 24) + ' ' + esc(shipName(ships, x[0])) + (x[1] ? ' <span class="note">' + esc(T('opi.fly.p', pct(x[1]))) + '</span>' : ''));
-    var bad = f == null && S.flyBad[x[0]];   // zKillboard gave no answer: said as it is, and never kept
-    h += f ? root.WCFit.fitHtml(f, fitDraw(ships)) : '<p class="note" role="status">' + esc(T(bad ? 'fit.fail' : f == null ? 'fit.look' : 'fit.none')) + '</p>' +
+    return sec('fly', h + flyFit(r, ships, x[0]), false, f ? [T('fit.note')] : null).replace('<section ', '<section data-fly="' + (+x[0]) + '" ');
+  }
+  function flyFit(r, ships, ty) {
+    var f = r.fly && r.fly[ty], bad = f == null && S.flyBad[ty];   // zKillboard gave no answer: said as it is, and never kept
+    return f ? root.WCFit.fitHtml(f, fitDraw(ships)) : '<p class="note" role="status">' + esc(T(bad ? 'fit.fail' : f == null ? 'fit.look' : r.grp ? 'opg.fitNone' : 'fit.none')) + '</p>' +
       (bad ? '<button type="button" class="mbtn" data-opi-refit>' + esc(T('fit.again')) + '</button>' : '');
-    return sec('fly', h, false, f ? [T('fit.note')] : null).replace('<section ', '<section data-fly="' + (+x[0]) + '" ');
+  }
+  // the cards of a corporation's or alliance's fleets (app/opgroup.js), with the drawing tools of this file
+  function fleetCards(r, ships) {
+    if (!r.grp || !root.WCGroup) return null;
+    var look = {}; likely(r, ships).forEach(function (x) { look[x[0]] = 1; });
+    return root.WCGroup.view(r, ships, { T: T, esc: esc, fmtN: fmtN, pct: pct, icon: icon, shipName: shipName, face: face, zkA: zkA, nameOf: nameOf, hours3: hours3, tzLabel: tzLabel, ymd: ymd, dayS: dayS,
+      sysHtml: sysHtml, kindName: kindName, lead: lead, rows: rows, sec: sec, gLink: gLink, fit: function (ty) { return look[ty] ? flyFit(r, ships, ty) : ''; } });
   }
   // looks the missing ones up, one after the other, and puts each into its card
   var looking = false;
@@ -1421,7 +1467,8 @@
     var set = function (f) { (r.fly = r.fly || {})[x[0]] = f || 0; };
     loadPack(c).then(function (P) {
       var I = (P && P.items) || {}, types = { group: function (ty) { return ships.group(ty) || (I[ty] ? I[ty][0] : 0); }, cat: function (ty) { return I[ty] ? I[ty][1] : 0; } };
-      return F.find({ id: r.id, corp: r.corp, ally: r.ally, space: r.duet.space, own: r.duet.lost, all: r.duet.lostAll }, x[0], c.zk, types, Date.now() / 1000);
+      return F.find(r.grp ? { id: 0, corp: r.kind === 'corporation' ? r.id : 0, ally: r.kind === 'alliance' ? r.id : r.ally, all: true, near: true } :
+        { id: r.id, corp: r.corp, ally: r.ally, space: r.duet.space, own: r.duet.lost, all: r.duet.lostAll }, x[0], c.zk, types, Date.now() / 1000);
     }).then(function (f) {
       if (!f) return set(0);
       return Promise.all([loadItems(c, lang), c.typeSlots ? Promise.resolve(c.typeSlots(x[0])).then(function (n) { if (Array.isArray(n) && n.some(Boolean)) f.slots = n; }, function () { /* drawn without empty slots */ }) : null]).then(function () {
@@ -1433,8 +1480,8 @@
       looking = false;
       if (S.rep !== r) return needFits();
       keep(r); CUR = r;
-      var at = S.el.querySelector('[data-fly="' + x[0] + '"]'), now = likely(r, ships).filter(function (y) { return y[0] === x[0]; })[0];
-      if (at && now) at.outerHTML = flyCard(r, ships, now);
+      var at = S.el.querySelectorAll('[data-fly="' + x[0] + '"]'), now = likely(r, ships).filter(function (y) { return y[0] === x[0]; })[0], cards = r.grp && fleetCards(r, ships);
+      if (now) [].forEach.call(at, function (el) { el.outerHTML = cards ? cards.docs[+el.dataset.doc] : flyCard(r, ships, now); });
       needFits();
     });
   }
@@ -1465,6 +1512,7 @@
   function groupHtml(r, ships) {
     var d = r.duet;
     if (!d || !d.g || (!d.drop && !(d.docs && d.docs.length))) return '';
+    var older = r.grp && r.grp.docs.length;   // the doctrines of the last fleets have cards of their own
     // which corporation and alliance a pilot is in is public (owner: it is no estimate); only the doctrines are worked out
     var at = r.kind === 'character' && r.corp ? ['c' + r.corp].concat(r.ally ? ['a' + r.ally] : []) : [d.g];
     var h = '<p class="opi-peak">' + at.map(function (g) { return gLink(r, g); }).join(' · ') + '</p>';
@@ -1478,7 +1526,7 @@
     } else h += '<p class="note">' + esc(T('opi.dropNo')) + '</p>';
     if (d.docs && d.docs.length) {
       var docFit = [];
-      h += '<div class="fac-sub">' + esc(T('opi.docHead')) + ' <span class="opi-tag opi-guess">' + esc(T('opi.est')) + '</span></div>' + d.docs.map(function (x) {
+      h += '<div class="fac-sub">' + esc(T(older ? 'opg.older' : 'opi.docHead')) + ' <span class="opi-tag opi-guess">' + esc(T('opi.est')) + '</span></div>' + d.docs.map(function (x) {
         var f = x.fit, mix = Object.keys(x.hulls).sort(function (a, b) { return x.hulls[b] - x.hulls[a]; }).slice(0, 4);
         // named after its core hull, unless another hull is at least twice as common in the fleets
         var name = mix.length && x.hulls[mix[0]] >= 2 * (x.hulls[x.main] || 0) ? +mix[0] : x.main;
@@ -1718,11 +1766,12 @@
     // owner: one long picture cannot be pasted anywhere. Three cards to a slide, and each slide is a picture of its own:
     // the findings, the pilot, the likely fits together, then the rest; cards with nothing to say share the last slide
     var row3 = function (l) { var o = []; for (var i = 0; i < l.length; i += ROW) o.push('<div class="opi-grid">' + l.slice(i, i + ROW).join('') + '</div>'); return o; };
-    var first = insightHtml(r, ships), none = a.concat(b).filter(none1);
+    var first = insightHtml(r, ships), none = a.concat(b).filter(none1), G = fleetCards(r, ships);
+    if (G) { first = G.sum; fly = G.docs; a = [G.fc, G.core].concat(a); }
     a = full(a); b = full(b);
     while (a.length % ROW && b.length) a.push(b.shift());   // no half-empty row while there is something to put there
     if (b.length % ROW && b.length % ROW + none.length <= ROW) b = b.concat(none.splice(0));   // the last slide has room for them
-    var slides = (first ? [first] : []).concat(row3(a), row3(fly), row3(b), none.length ? ['<div class="opi-grid">' + none.join('') + '</div>'] : []);
+    var slides = (first ? [first] : []).concat(G ? row3(fly) : [], row3(a), G ? [] : row3(fly), row3(b), none.length ? ['<div class="opi-grid">' + none.join('') + '</div>'] : []);
     var at = Math.min(S.slide, slides.length - 1);
     var gap = r.miss ? '<p class="note opi-miss" role="status">' + esc(T('opi.miss', fmtN(r.miss))) + ' <button type="button" class="mbtn" data-opi-more' + (S.busy ? ' disabled' : '') + '>' + esc(T('opi.missGo')) + '</button></p>' : '';
     return '<article class="opi-rep">' + headHtml(r) + gap + navHtml(slides, at) + slides.map(function (h, i) { return '<div class="opi-slide" data-slide="' + i + '"' + (i === at ? '' : ' hidden') + '>' + h + '</div>'; }).join('') + tip(T('opi.q.src'), [src]) + '</article>';
@@ -1861,6 +1910,7 @@
     // the tables its names come from: after a reload they are not there yet, and it was drawn with type numbers for good
     // (owner, 2026-12-22: "#33697" for a Prospect). The ships first, then the modules when there are fits to name
     var show = function () { if (S.rep === x.r && !S.busy) draw(); }, lang = c.nameLang ? c.nameLang() : c.lang(), fits = x.r.fly || (x.r.duet && x.r.duet.fits && x.r.duet.fits.losses);
+    if (x.r.grp && !root.WCGroup && c.loadScript) Promise.resolve(c.loadScript('app/opgroup.js')).then(show, function () { /* the rest of the report */ });
     if (root.WC_SHIPS) show();
     Promise.resolve(!root.WC_SHIPS && c.loadShips ? c.loadShips().then(show) : null).catch(function () { /* numbers, then */ }).then(function () { return fits ? loadItems(c, lang).then(show) : null; });
     return true;
