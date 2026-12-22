@@ -235,3 +235,15 @@ test('a system name stands clear of the ring around it and is written once', () 
   [2, 3, 4].forEach((i) => assert.ok(off(i, 13, 1) >= 9 + 1 + 6));
   assert.match(src, /if \(named\[j\] \|\| /);
 });
+
+test('the system card says what comes next once one end of a route is set', () => {
+  const src = read('app/map.js');
+  const hint = (state) => new Function('state', 'endName', 'esc', 't', src.slice(src.indexOf('  function endHint('), src.indexOf('  function renderInfo() {')) + ' return endHint;')(
+    state, (k) => (k === 'start' ? (state.fromThera ? 'Thera' : state.start >= 0 ? 'S' + state.start : '') : state.toThera ? 'Thera' : state.goal >= 0 ? 'S' + state.goal : ''), String, (k, ...a) => k + '(' + a.join() + ')');
+  const at = { start: 1, goal: -1, routes: {} };
+  assert.ok(hint(at)(1).includes('end.needGoal(toGoal())') && hint(at)(5) === '');
+  assert.ok(hint({ start: -1, goal: 2, routes: {} })(2).includes('end.needStart(toStart())'));
+  const both = hint({ start: 1, goal: 2, routes: { short: { jumps: 1 } } })(2);
+  assert.ok(both.includes('S1 → S2') && both.includes('jumps1(1)') && both.includes('data-act="route"'));
+  assert.ok(hint({ start: 1, goal: -1, toThera: true, routes: {} })(1).includes('S1 → Thera'));
+});

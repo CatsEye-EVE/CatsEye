@@ -12,6 +12,8 @@
 - El análisis del rival tiene su propia página en las utilidades. Escribe un nombre para ver a ese piloto o pega toda la lista del local para analizar a todos. La página de d-scan tiene la misma pestaña.
 - Las utilidades se abren con una portada que ordena las herramientas por uso. La lista de inicio de la página Acerca de también lleva directo a cada herramienta.
 - La ruta de salto tiene campos de origen y destino: puedes escribir los sistemas en lugar de buscarlos en el mapa. Primero sale el resultado y los ajustes poco usados quedan plegados. Las esperas y la fatiga tienen cada una su línea.
+- Al elegir origen o destino en los datos del sistema, la ficha indica el paso siguiente. Con ambos puestos muestra los saltos y abre la ruta.
+- Corregido: los sistemas favoritos, como Jita, tenían el nombre dos veces en el mapa y el anillo del sistema elegido lo tapaba.
 - El análisis del rival ahora lee las biografías. Si un personaje está enlazado allí como principal o alt, aparece como «escrito en su propia biografía», aunque no compartan killmails. Lo dice el propio piloto y no se puede comprobar.
 - En el móvil, el botón bajo el mapa dice qué abre, y un enlace de ruta muestra el resultado al momento.
 - En la primera visita, los avisos y las notas del parche salen plegados. Las herramientas poco usadas se cargan al abrirlas, así que la primera página pesa menos.

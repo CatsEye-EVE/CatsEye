@@ -5808,6 +5808,13 @@
       }).join('') + (d[3] || d[4] ? '<span class="note">' + esc([d[3] ? t('adm.since', d[3]) : '', d[4] ? t('adm.capital') : ''].filter(Boolean).join(' · ')) + '</span>' : '') +
       '</div></details>';
   }
+  // what comes next once this system is one end of a route: the other end, or the way to the route itself
+  function endHint(i) {
+    if (i !== state.start && i !== state.goal) return '';
+    var a = endName('start'), b = endName('goal'), sr = state.routes.short;
+    if (!a || !b) return '<p class="end-hint" role="status">' + esc(a ? t('end.needGoal', t('toGoal')) : t('end.needStart', t('toStart'))) + '</p>';
+    return '<p class="end-hint" role="status"><b>' + esc(a) + ' → ' + esc(b) + '</b>' + (sr ? ' · ' + esc(t(sr.jumps === 1 ? 'jumps1' : 'jumps', sr.jumps)) : '') + ' <button type="button" class="link" data-act="route">' + esc(t('end.show')) + '</button></p>';
+  }
   function renderInfo() {
     var card = $('infoCard'), side = $('side'), keep = side.scrollTop;   // live updates redraw the card in place
     if (state.sel < 0) { card.hidden = true; toolSync(); return; }
@@ -5821,8 +5828,8 @@
     h += '<div class="actions">' +
       '<button type="button" data-act="constellation" aria-pressed="' + highlightConstellation + '"' +
         (highlightConstellation ? ' class="on"' : '') + '>◎ ' + esc(t('highlightConstellation')) + '</button>' +
-      '<button type="button" data-act="start"><span class="end-tag start">' + esc(t('tag.start')) + '</span>' + esc(t('toStart')) + '</button>' +
-      '<button type="button" data-act="goal"><span class="end-tag goal">' + esc(t('tag.goal')) + '</span>' + esc(t('toGoal')) + '</button>' +
+      '<button type="button" data-act="start"' + (s.i === state.start ? ' class="on"' : '') + ' aria-pressed="' + (s.i === state.start) + '"><span class="end-tag start">' + esc(t('tag.start')) + '</span>' + esc(t('toStart')) + '</button>' +
+      '<button type="button" data-act="goal"' + (s.i === state.goal ? ' class="on"' : '') + ' aria-pressed="' + (s.i === state.goal) + '"><span class="end-tag goal">' + esc(t('tag.goal')) + '</span>' + esc(t('toGoal')) + '</button>' +
       (canStop(s.i) ? '<button type="button" data-act="stop"' + (hasStop(s.i) ? ' class="on"' : '') + '><span class="end-tag stop">' + esc(t('tag.stop')) + '</span>' + esc(t(hasStop(s.i) ? 'ctx.unstop' : 'toStop')) + '</button>' : '') +
       '<button type="button" data-act="avoid" class="' + (isAvoided ? 'on-bad' : '') + '">' + esc(isAvoided ? t('unavoid') : t('avoid')) + '</button>' +
       '<button type="button" data-act="link">' + esc(t('linkCopy')) + '</button>' +
@@ -5830,7 +5837,7 @@
       (s.ds <= 0.4 ? '<button type="button" data-act="range" class="' + (state.rangeOn ? 'on' : '') + '">' + esc(state.rangeOn ? t('rangeOff') : t('range')) + '</button>' : '') +
       '<label class="gate-range"><span>' + esc(t('gateRange')) + '</span><select id="gateSel">' + [0, 1, 2, 3, 4, 5, 7, 10].map(function (n) {
         return '<option value="' + n + '"' + (state.gateN === n ? ' selected' : '') + '>' + esc(n ? t('gateN', n) : t('gateOff')) + '</option>';
-      }).join('') + '</select></label></div>';
+      }).join('') + '</select></label></div>' + endHint(s.i);
     h += '<dl class="kv">';
     if (s.ds <= 0) h += '<dt>' + esc(t('trueSec')) + '</dt><dd class="num">' + s.sec.toFixed(2) + '</dd>';
     h += '<dt>' + esc(t('stations')) + '</dt><dd class="num">' + s.st + '</dd>';
@@ -8076,7 +8083,7 @@
   // scrolls the page just enough to show the first `span` px of el, the bar going first and then the map
   function pageReveal(el, span) {
     if (!document.documentElement.classList.contains('m-page')) return;
-    var r = el.getBoundingClientRect(), need = Math.min(r.top + Math.min(span, r.height) - innerHeight, r.top - innerHeight * 0.45);
+    var r = el.getBoundingClientRect(), need = Math.min(r.top + Math.min(span, r.height + 12) - innerHeight, r.top - innerHeight * 0.45);
     if (need > 0) window.scrollBy({ top: need, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function bindUi() {
@@ -8276,6 +8283,7 @@
           draw();
           return;
         }
+        if (act.dataset.act === 'route') { showCard('measure'); return; }
         if (act.dataset.act === 'start') setEnd('start', state.sel);
         if (act.dataset.act === 'goal') setEnd('goal', state.sel);
         if (act.dataset.act === 'stop') toggleStop(state.sel);
@@ -8284,6 +8292,8 @@
         if (act.dataset.act === 'dock') toggleDock(state.sel);
         if (act.dataset.act === 'range') { state.rangeOn = !state.rangeOn; if (state.rangeOn) state.gateN = 0; updateRange(); draw(); }
         renderInfo();
+        var hint = /^(start|goal)$/.test(act.dataset.act) && $('infoCard').querySelector('.end-hint');
+        if (hint) pageReveal(hint, hint.offsetHeight + 10);
       }
       var li = e.target.closest('#suggest li');
       if (li) choose(+li.dataset.i);

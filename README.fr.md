@@ -12,6 +12,8 @@
 - L’analyse de l’adversaire a sa propre page dans les utilitaires. Entrez un nom pour ce pilote, ou collez toute la liste du local pour analyser tout le monde. La page D-scan a le même onglet.
 - Les utilitaires s’ouvrent sur un accueil qui classe les outils par usage. La liste de départ de la page À propos mène aussi directement à chaque outil.
 - L’itinéraire de saut a des champs de départ et d’arrivée : tapez les noms des systèmes au lieu de les chercher sur la carte. Le résultat vient d’abord et les réglages rares sont repliés. Les attentes et la fatigue ont chacune leur ligne.
+- Quand vous choisissez un départ ou une arrivée dans les détails du système, la fiche indique la suite. Une fois les deux choisis, elle affiche les sauts et ouvre l’itinéraire.
+- Corrigé : les systèmes favoris, comme Jita, portaient leur nom deux fois sur la carte, et l’anneau du système choisi le masquait.
 - L’analyse de l’adversaire lit maintenant les bios. Un personnage qui y est lié comme main ou alt apparaît avec la mention « écrit dans sa propre bio », même sans killmails communs. C’est le pilote qui l’affirme, on ne peut pas le vérifier.
 - Sur téléphone, le bouton sous la carte dit ce qu’il ouvre, et un lien d’itinéraire montre tout de suite son résultat.
 - À la première visite, les annonces et les notes de version sont repliées. Les outils rarement utilisés se chargent à l’ouverture, la première page est donc plus légère.

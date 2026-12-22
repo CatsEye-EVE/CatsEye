@@ -12,6 +12,8 @@
 - Die Gegneranalyse hat jetzt eine eigene Seite in den Werkzeugen. Ein Name zeigt diesen Piloten, eine eingefügte Local-Liste alle darin. Die D-Scan-Seite hat denselben Reiter.
 - Die Werkzeuge öffnen mit einer Startseite, die alles nach Zweck ordnet. Auch die Liste auf der Seite „Über Cat's Eye“ führt direkt zum passenden Werkzeug.
 - Die Sprungroute hat Felder für Start und Ziel: Systemnamen lassen sich eintippen, statt sie auf der Karte zu suchen. Das Ergebnis steht zuerst, selten genutzte Einstellungen sind eingeklappt. Wartezeiten und Ermüdung stehen in eigenen Zeilen.
+- Wer in den Systemdetails Start oder Ziel wählt, erfährt dort den nächsten Schritt. Sind beide gesetzt, stehen die Sprünge da und die Route öffnet sich mit einem Klick.
+- Behoben: Favoriten wie Jita standen auf der Karte doppelt, und der Ring um das gewählte System verdeckte den Namen.
 - Die Gegneranalyse liest jetzt auch die Bio von Charakteren. Wer dort als Main oder Alt verlinkt ist, erscheint mit dem Hinweis „steht in der eigenen Bio“, auch ohne gemeinsame Killmails. Das ist die Angabe des Piloten und lässt sich nicht prüfen.
 - Auf dem Handy sagt der Knopf unter der Karte jetzt, was er öffnet, und ein Routenlink zeigt sofort das Ergebnis.
 - Beim ersten Besuch sind Hinweise und Patchnotes eingeklappt. Selten genutzte Werkzeuge laden erst beim Öffnen, daher ist die erste Seite leichter.
