@@ -46,10 +46,10 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 ## Ce qu’on peut faire
 
-- **[Préparer un itinéraire](https://catseye-eve.github.io/CatsEye/guide-fr.html#route)** : le plus court et le plus sûr côte à côte, jusqu’à 20 étapes dans le meilleur ordre, une liste de systèmes à éviter et des raccourcis par Thera et Turnur avec les signatures où warper. « Lowsec d’insurrection (bulles) » tient les itinéraires hors du lowsec où bulles et bombes fonctionnent.
+- **[Préparer un itinéraire](https://catseye-eve.github.io/CatsEye/guide-fr.html#route)** : le plus court et le plus sûr côte à côte, jusqu’à 20 étapes dans le meilleur ordre, une liste de systèmes à éviter et des raccourcis par Thera et Turnur avec les signatures où warper. « Lowsec d’insurrection (bulles) » tient les itinéraires hors du lowsec où bulles et bombes fonctionnent. Une petite fenêtre garde à côté du jeu les sauts restants et le danger devant vous.
 - **[Gatecamps et ganks](https://catseye-eve.github.io/CatsEye/guide-fr.html#camps)** : le flux en direct de zKillboard signale les portails campés en low et null et les ganks en highsec, sur la carte et sur votre itinéraire.
 - **[Kills et combats en direct](https://catseye-eve.github.io/CatsEye/guide-fr.html#live)** : chaque kill de joueur de la dernière heure sur la carte, les combats avec les deux camps et les gangs en roaming avec leur trajet.
-- **[Sauts de capitaux](https://catseye-eve.github.io/CatsEye/guide-fr.html#jump)** : la portée de chaque classe et niveau de compétence, et des trajets de sauts qui s’arrêtent là où l’on peut docker.
+- **[Sauts de capitaux](https://catseye-eve.github.io/CatsEye/guide-fr.html#jump)** : la portée de chaque classe et niveau de compétence, et des trajets de sauts qui s’arrêtent là où l’on peut docker. Chaque saut indique l’attente avant de sauter et l’épuisement à l’arrivée.
 - **[Marché et transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#market)** : les cinq hubs côte à côte, carnet d’ordres, marge après frais et profit par saut.
 - **[Trouver des agents](https://catseye-eve.github.io/CatsEye/guide-fr.html#agents)** : par niveau, faction et division, les plus proches d’abord.
 - **[Chaîne de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#chain)** : (alpha) enregistrée à partir de vos sauts, avec signatures, statics, masse et temps restant. Une sauvegarde de carte Nexum (JSON) peut aussi être importée dans la chaîne.
@@ -57,11 +57,14 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Renseignement](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls ; analysez un combat depuis vos logs ou killmails et revoyez-le en 3D.
 - **[Dessin et salons partagés](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw)** : dessinez sur la carte et partagez-le avec votre flotte dans un salon chiffré.
 - **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit. Transactions, frais et valeur nette restent sur votre appareil jusqu’à 3 ans.
-- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : estimation d’objets, calculateur de risque de gank, rapport de transport, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Incitation minime » à « Proie juteuse ».
+- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : [estimation d’objets](https://catseye-eve.github.io/CatsEye/guide-fr.html#ap), calculateur de risque de gank, [rapport de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip), référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Incitation minime » à « Proie juteuse ».
+- **[À votre façon](https://catseye-eve.github.io/CatsEye/guide-fr.html#save)** : des profils de carte prêts pour le transport, le PvP, les capitaux, les trous de ver, l’industrie et le commerce, une limite de 30 ou 15 FPS pour plusieurs clients, et pour chaque type d’alerte, l’appareil ou [Discord](https://catseye-eve.github.io/CatsEye/guide-fr.html#discord).
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Itinéraire de Jita à Amamake en évitant le lowsec d’insurrection"> <img src="assets/guide/kills-en.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-en.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="Sites dormeurs dans la référence des trous de ver"> <img src="assets/guide/gank-en.webp" width="400" alt="Le calculateur de risque de gank note un transporteur comme proie juteuse"></p>
+
+<p><img src="assets/guide/ap-en.webp" width="400" alt="Estimation d’objets dans cinq hubs"> <img src="assets/guide/trip-en.webp" width="400" alt="Rapport de transport comparant trois routes"></p>
 
 Chaque partie est expliquée pas à pas, avec des exemples, dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html). Le bouton **?** en haut de la carte l’ouvre aussi.
 
@@ -81,7 +84,7 @@ Ouvrez `CatsEye-<version>-mac.dmg` et glissez CatsEye dans Applications. Fonctio
 
 Ubuntu et Debian : `sudo apt install ./CatsEye-<version>-linux-amd64.deb`, puis `catseye`. Sous Ubuntu 24.04 et plus récent, prenez le .deb : il installe le profil AppArmor dont le bac à sable a besoin. Autres distributions : `CatsEye-<version>-linux-x86_64.AppImage`, `chmod +x`, puis lancez-le.
 
-Le premier lancement télécharge environ 220 Mo de killmails et prend quelques minutes ; ensuite, seuls les nouveaux jours arrivent. Quand une nouvelle version sort, l’app la télécharge d’elle-même et affiche en haut à gauche le bouton Appliquer la mise à jour. Depuis 4.6.0, les versions qui ne changent que la carte, ses données ou ses écrans arrivent en quelques Mo, sans retélécharger le fichier de l’app. Seules les rares versions qui changent l’app elle-même se téléchargent en entier avec le bouton Mettre à jour.
+Le premier lancement télécharge environ 220 Mo de killmails et prend quelques minutes ; ensuite, seuls les nouveaux jours arrivent. Quand une nouvelle version sort, l’app la télécharge d’elle-même et affiche en haut à gauche le bouton Appliquer la mise à jour. Depuis 4.6.0, les versions qui ne changent que la carte, ses données ou ses écrans arrivent en quelques Mo, sans retélécharger le fichier de l’app. Seules les rares versions qui changent l’app elle-même se téléchargent en entier avec le bouton Mettre à jour. La 5.0.0 en fait partie.
 
 <details>
 <summary>Vérifier les fichiers et où sont gardées les données</summary>
@@ -98,7 +101,7 @@ Le premier lancement télécharge environ 220 Mo de killmails et prend quelques 
 
 La carte, les itinéraires, les prix publics et les calculateurs sont accessibles sans connexion. Les biens personnels, les transactions du portefeuille et les contrats nécessitent EVE SSO et les autorisations correspondantes. Sans sélection, seule votre identité est vérifiée. Ajoutez des droits depuis le menu du personnage. Autorisez les rapports de combat et les ordres dans les outils correspondants.
 
-Les nouvelles connexions web sont conservées dans la session de l’onglet. Déconnectez tous les comptes existants pour basculer. Les jetons ordinaires ne sont transmis qu’à EVE et ESI. À l’entrée dans un salon verrouillé, un membre reçoit un jeton publicData distinct et chiffré pour vérifier votre identité. Les droits sur le courrier, les contacts ou la corporation ne sont jamais demandés. Plus de détails dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html#login).
+Une nouvelle connexion sur le site dure jusqu’à la fermeture de l’onglet. L’application de bureau conserve les connexions, chiffrées par le système d’exploitation. Une connexion web antérieure à la 5.0.0 reste active jusqu’à « Tout déconnecter sur cet appareil ». Les jetons ordinaires ne sont transmis qu’à EVE et ESI. À l’entrée dans un salon verrouillé, un membre reçoit un jeton publicData distinct et chiffré pour vérifier votre identité. Les droits sur le courrier, les contacts ou la corporation ne sont jamais demandés. Plus de détails dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html#login).
 
 ## Confidentialité
 

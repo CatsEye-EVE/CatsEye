@@ -46,10 +46,10 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 
 ## できること
 
-- **[ルートを作る](https://catseye-eve.github.io/CatsEye/guide-ja.html#route)**: 最短ルートと安全ルートを並べて表示。経由地は20か所まで入れられ、ジャンプが最も少ない順に並べ替えます。避けるシステムの指定や、テーラ・ターナーの近道(ワープ先のシグネチャ付き)も使えます。「反乱ローセク(バブル)」をオンにすると、バブルと爆弾が使えるローセクを避けます。
+- **[ルートを作る](https://catseye-eve.github.io/CatsEye/guide-ja.html#route)**: 最短ルートと安全ルートを並べて表示。経由地は20か所まで入れられ、ジャンプが最も少ない順に並べ替えます。避けるシステムの指定や、テーラ・ターナーの近道(ワープ先のシグネチャ付き)も使えます。「反乱ローセク(バブル)」をオンにすると、バブルと爆弾が使えるローセクを避けます。残りジャンプとこの先の危険は、小さなウィンドウでゲームの横に置けます。
 - **[ゲートキャンプとガンク](https://catseye-eve.github.io/CatsEye/guide-ja.html#camps)**: zKillboard のライブキルフィードから、ロー・ヌルのゲートキャンプとハイセクのガンクをマップと自分のルートに表示します。
 - **[ライブキルと戦闘](https://catseye-eve.github.io/CatsEye/guide-ja.html#live)**: 直近1時間のプレイヤーキルをすべて地図に表示。進行中の戦闘は双方の陣営まで、ローミングギャングは通った道まで描きます。
-- **[キャピタルのジャンプルート](https://catseye-eve.github.io/CatsEye/guide-ja.html#jump)**: 艦種とスキルに合わせて射程を計算し、ドックできる所を優先してジャンプルートを組みます。
+- **[キャピタルのジャンプルート](https://catseye-eve.github.io/CatsEye/guide-ja.html#jump)**: 艦種とスキルに合わせて射程を計算し、ドックできる所を優先してジャンプルートを組みます。ジャンプごとの待ち時間と到着時の疲労も出ます。
 - **[相場と運送](https://catseye-eve.github.io/CatsEye/guide-ja.html#market)**: 5つのハブの相場を並べて比較。板、手数料を引いたマージン、ジャンプあたり利益も計算します。
 - **[エージェントを探す](https://catseye-eve.github.io/CatsEye/guide-ja.html#agents)**: レベル・勢力・部門を選ぶと、近い順に探します。
 - **[ワームホールチェーン](https://catseye-eve.github.io/CatsEye/guide-ja.html#chain)**: (アルファ版) 自分のジャンプからチェーンを記録し、シグネチャ、スタティック、質量、残り時間を表示します。 Nexum のマップバックアップ（JSON）もチェーンに取り込めます。
@@ -57,11 +57,14 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 - **[偵察](https://catseye-eve.github.io/CatsEye/guide-ja.html#intel)**: Dスキャンやローカル名簿を一つの欄に貼れば自動で見分けてまとめ、ゲームログやキルメールから戦闘を分析して3Dで再生します。
 - **[描画と共有ルーム](https://catseye-eve.github.io/CatsEye/guide-ja.html#draw)**: マップに作戦を描き、暗号化されたルームでフリートと共有します。
 - **[自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets)**: ログインすると、総資産、資産一覧、注文、取引履歴をまとめて見られます。取引・手数料・総資産の記録はこの端末に最大3年残ります。
-- **[ユーティリティ](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: アイテム査定、ガンク危険度計算機、輸送レポート、ワームホール参考表、PI収益計算、よくある質問を一つのタブにまとめました。ガンク計算機は「利益動機は最小」から「おいしい獲物」まで判定します。
+- **[ユーティリティ](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: [アイテム査定](https://catseye-eve.github.io/CatsEye/guide-ja.html#ap)、ガンク危険度計算機、[輸送レポート](https://catseye-eve.github.io/CatsEye/guide-ja.html#trip)、ワームホール参考表、PI収益計算、よくある質問を一つのタブにまとめました。ガンク計算機は「利益動機は最小」から「おいしい獲物」まで判定します。
+- **[自分に合わせて設定](https://catseye-eve.github.io/CatsEye/guide-ja.html#save)**: 輸送、PvP、キャピタル、ワームホール、産業、取引向けのマップ構成をまとめて選べます。複数クライアントの起動中はマップを30または15 FPSに制限できます。通知は種類ごとに端末と[Discord](https://catseye-eve.github.io/CatsEye/guide-ja.html#discord)のどちらで受けるかを選びます。
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="反乱ローセクを避けたジタからアマメイクへのルート"> <img src="assets/guide/kills-en.webp" width="260" alt="システムでキルが起きる時間帯"> <img src="assets/guide/market-en.webp" width="260" alt="5つのハブの相場比較"></p>
 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="ワームホール参考表のスリーパーサイト"> <img src="assets/guide/gank-en.webp" width="400" alt="輸送艦を「おいしい獲物」と判定したガンク危険度計算機"></p>
+
+<p><img src="assets/guide/ap-en.webp" width="400" alt="5大ハブでのアイテム査定"> <img src="assets/guide/trip-en.webp" width="400" alt="3つのルートを比べる輸送レポート"></p>
 
 各機能は実例つきで[ガイド](https://catseye-eve.github.io/CatsEye/guide-ja.html)で順に説明しています。マップ上部の **?** ボタンからも開けます。
 
@@ -81,7 +84,7 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 
 Ubuntu・Debian は `sudo apt install ./CatsEye-<バージョン>-linux-amd64.deb` でインストールし、`catseye` で起動します。Ubuntu 24.04 以降は .deb を使ってください。サンドボックスに必要な AppArmor プロファイルも入ります。その他のディストリビューションは `CatsEye-<バージョン>-linux-x86_64.AppImage` に `chmod +x` で実行権限を付けて起動します。
 
-初回は約220MBのキルメールを読み込むので数分かかり、その後は新しい日の分だけを取ります。新しいバージョンが出るとアプリが自分でダウンロードし、左上に「アップデートを適用」ボタンを出します。4.6.0からは地図・データ・画面だけが変わるリリースを数MBで受け取るので、アプリのファイルを入れ直す必要はありません。アプリ本体が変わるまれなリリースだけ、「アップデート」ボタンで全体をダウンロードします。
+初回は約220MBのキルメールを読み込むので数分かかり、その後は新しい日の分だけを取ります。新しいバージョンが出るとアプリが自分でダウンロードし、左上に「アップデートを適用」ボタンを出します。4.6.0からは地図・データ・画面だけが変わるリリースを数MBで受け取るので、アプリのファイルを入れ直す必要はありません。アプリ本体が変わるまれなリリースだけ、「アップデート」ボタンで全体をダウンロードします。5.0.0はそのリリースです。
 
 <details>
 <summary>ファイルの確認とデータの保存場所</summary>
@@ -98,7 +101,7 @@ Ubuntu・Debian は `sudo apt install ./CatsEye-<バージョン>-linux-amd64.de
 
 マップ、ルート検索、公開価格、計算機はログイン不要です。個人資産、ウォレット取引、契約の表示には EVE SSO でのログインと各権限の承認が必要です。 何も選択しない場合はキャラクターの本人確認のみ行います。ログイン後にキャラクターメニューから権限を追加できます。キルメールと注文は各機能で個別に許可します。
 
-新しいウェブログインはタブのセッションに保存します。従来の接続は全ログアウト後に切り替わります。 通常のトークンは EVE ログインと ESI にのみ送ります。鍵付きルームへの入室時は別の publicData トークンを暗号化して確認担当の参加者に送ります。 メール、連絡先、コーポの権限は求めません。詳しくは[ガイド](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)をご覧ください。
+Web版での新しいログインはタブを閉じると終わります。デスクトップアプリはOSの保護機能で暗号化してログインを保管します。5.0.0より前のWeb版のログインは「この端末ですべてログアウト」を選ぶまで続きます。 通常のトークンは EVE ログインと ESI にのみ送ります。鍵付きルームへの入室時は別の publicData トークンを暗号化して確認担当の参加者に送ります。 メール、連絡先、コーポの権限は求めません。詳しくは[ガイド](https://catseye-eve.github.io/CatsEye/guide-ja.html#login)をご覧ください。
 
 ## プライバシー
 

@@ -46,10 +46,10 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 ## What you can do
 
-- **[Plan a route](https://catseye-eve.github.io/CatsEye/guide-en.html#route)**: shortest and safer routes side by side, up to 20 stops in the best order, an avoid list, and Thera and Turnur shortcuts with the signatures to warp to. Insurgency lowsec (bubbles) keeps routes out of lowsec where bubbles and bombs work.
+- **[Plan a route](https://catseye-eve.github.io/CatsEye/guide-en.html#route)**: shortest and safer routes side by side, up to 20 stops in the best order, an avoid list, and Thera and Turnur shortcuts with the signatures to warp to. Insurgency lowsec (bubbles) keeps routes out of lowsec where bubbles and bombs work. A small window keeps the jumps left and the danger ahead beside the game.
 - **[Spot gate camps and ganks](https://catseye-eve.github.io/CatsEye/guide-en.html#camps)**: zKillboard's live feed marks camped gates in low and null and ganks in highsec, on the map and on your route.
 - **[Follow live kills and fights](https://catseye-eve.github.io/CatsEye/guide-en.html#live)**: every player kill of the last hour on the map, fights with both sides, and roaming gangs drawn along their path.
-- **[Plan capital jumps](https://catseye-eve.github.io/CatsEye/guide-en.html#jump)**: range for every class and skill level, and jump routes that stop where you can dock.
+- **[Plan capital jumps](https://catseye-eve.github.io/CatsEye/guide-en.html#jump)**: range for every class and skill level, and jump routes that stop where you can dock. Each jump shows how long to wait first and your fatigue on arrival.
 - **[Trade and haul](https://catseye-eve.github.io/CatsEye/guide-en.html#market)**: the five hubs side by side, order books, margins after fees and profit per jump.
 - **[Find agents](https://catseye-eve.github.io/CatsEye/guide-en.html#agents)**: by level, faction and division, nearest first.
 - **[Map a wormhole chain](https://catseye-eve.github.io/CatsEye/guide-en.html#chain)**: (alpha) recorded from your jumps, with signatures, statics, mass and time left. A Nexum map backup (JSON) can be imported onto the chain too.
@@ -57,11 +57,14 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 - **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart, or break down a fight from your game logs or killmails and replay it in 3D.
 - **[Draw together](https://catseye-eve.github.io/CatsEye/guide-en.html#draw)**: draw on the map and share it with your fleet in an encrypted room.
 - **[See your assets](https://catseye-eve.github.io/CatsEye/guide-en.html#assets)**: with login, net worth, assets, orders and transactions in one place. Trades, fees and net worth stay on your device for up to 3 years.
-- **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: item appraisal, gank risk calculator, hauling report, wormhole reference, PI profit and frequently asked questions in one tab. The gank check rates a fit from Minimal incentive to Juicy prey.
+- **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: [item appraisal](https://catseye-eve.github.io/CatsEye/guide-en.html#ap), gank risk calculator, [hauling report](https://catseye-eve.github.io/CatsEye/guide-en.html#trip), wormhole reference, PI profit and frequently asked questions in one tab. The gank check rates a fit from Minimal incentive to Juicy prey.
+- **[Set it up your way](https://catseye-eve.github.io/CatsEye/guide-en.html#save)**: ready-made map layouts for hauling, PvP, capitals, wormholes, industry and trading, a 30 or 15 FPS limit for multiboxing, and a choice of device or [Discord](https://catseye-eve.github.io/CatsEye/guide-en.html#discord) for each kind of alert.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route from Jita to Amamake around insurgency lowsec"> <img src="assets/guide/kills-en.webp" width="260" alt="When kills happen in a system"> <img src="assets/guide/market-en.webp" width="260" alt="The five trade hubs side by side"></p>
 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="Sleeper sites in the wormhole reference"> <img src="assets/guide/gank-en.webp" width="400" alt="Gank risk calculator rating a hauler as Juicy prey"></p>
+
+<p><img src="assets/guide/ap-en.webp" width="400" alt="Item appraisal in five trade hubs"> <img src="assets/guide/trip-en.webp" width="400" alt="Hauling report comparing three routes"></p>
 
 Every part is explained step by step, with real examples, in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html). The **?** button at the top of the map opens it too.
 
@@ -81,7 +84,7 @@ Open `CatsEye-<version>-mac.dmg` and drag CatsEye to Applications. It runs on Ap
 
 Ubuntu and Debian: `sudo apt install ./CatsEye-<version>-linux-amd64.deb`, then run `catseye`. On Ubuntu 24.04 and later take the .deb, which installs the AppArmor profile the sandbox needs. Other distributions: `CatsEye-<version>-linux-x86_64.AppImage`, `chmod +x`, then run it.
 
-The first run downloads about 220 MB of killmails and takes a few minutes; after that only new days come in. When a new version is out, the app downloads it by itself and shows an Apply update button in the top left. From 4.6.0 on, releases that change only the map, its data or its screens come down as a few MB, so there is no app file to download again. Only the rare releases that change the app itself take the full download, through the Update button.
+The first run downloads about 220 MB of killmails and takes a few minutes; after that only new days come in. When a new version is out, the app downloads it by itself and shows an Apply update button in the top left. From 4.6.0 on, releases that change only the map, its data or its screens come down as a few MB, so there is no app file to download again. Only the rare releases that change the app itself take the full download, through the Update button. 5.0.0 is one of them.
 
 <details>
 <summary>Checking the files, and where the app keeps its data</summary>
@@ -98,7 +101,7 @@ The first run downloads about 220 MB of killmails and takes a few minutes; after
 
 Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions. Leave all boxes clear to sign in with identity only. Add permissions later from the character menu. Grant killmail and order access in their respective tools.
 
-New web logins use tab session storage. Sign out all existing connections to switch. Regular login tokens go only to EVE login and ESI. Joining a locked room sends a separate encrypted publicData token to a member who checks your identity. Mail, contacts and corporation access are never asked for. More in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html#login).
+A new login on the website lasts until you close the tab. The desktop app keeps logins, encrypted by the operating system. A web login from before 5.0.0 stays until you choose Sign out all on this device. Regular login tokens go only to EVE login and ESI. Joining a locked room sends a separate encrypted publicData token to a member who checks your identity. Mail, contacts and corporation access are never asked for. More in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html#login).
 
 ## Privacy
 

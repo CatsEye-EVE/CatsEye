@@ -46,10 +46,10 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 ## Was es kann
 
-- **[Route planen](https://catseye-eve.github.io/CatsEye/guide-de.html#route)**: kürzeste und sicherere Route nebeneinander, bis zu 20 Zwischenstopps in der besten Reihenfolge, eine Meideliste und Abkürzungen über Thera und Turnur mit den Signaturen zum Warpen. „Aufstands-Lowsec (Bubbles)“ hält Routen aus Lowsec heraus, in dem Bubbles und Bomben funktionieren.
+- **[Route planen](https://catseye-eve.github.io/CatsEye/guide-de.html#route)**: kürzeste und sicherere Route nebeneinander, bis zu 20 Zwischenstopps in der besten Reihenfolge, eine Meideliste und Abkürzungen über Thera und Turnur mit den Signaturen zum Warpen. „Aufstands-Lowsec (Bubbles)“ hält Routen aus Lowsec heraus, in dem Bubbles und Bomben funktionieren. Ein kleines Fenster zeigt neben dem Spiel die verbleibenden Sprünge und die Gefahr voraus.
 - **[Gatecamps und Ganks](https://catseye-eve.github.io/CatsEye/guide-de.html#camps)**: der Live-Feed von zKillboard markiert gecampte Gates in Low- und Nullsec und Ganks im Highsec, auf der Karte und auf der eigenen Route.
 - **[Live-Kills und Kämpfe](https://catseye-eve.github.io/CatsEye/guide-de.html#live)**: jeder Spieler-Kill der letzten Stunde auf der Karte, Kämpfe mit beiden Seiten und Roaming-Gangs entlang ihres Wegs.
-- **[Sprungrouten für Capitals](https://catseye-eve.github.io/CatsEye/guide-de.html#jump)**: Reichweite für jede Klasse und Skillstufe, Sprungwege mit Halt dort, wo man andocken kann.
+- **[Sprungrouten für Capitals](https://catseye-eve.github.io/CatsEye/guide-de.html#jump)**: Reichweite für jede Klasse und Skillstufe, Sprungwege mit Halt dort, wo man andocken kann. Zu jedem Sprung stehen die Wartezeit davor und die Erschöpfung bei Ankunft.
 - **[Markt und Transport](https://catseye-eve.github.io/CatsEye/guide-de.html#market)**: die fünf Hubs nebeneinander, Orderbuch, Marge nach Gebühren und Gewinn pro Sprung.
 - **[Agenten finden](https://catseye-eve.github.io/CatsEye/guide-de.html#agents)**: nach Stufe, Fraktion und Abteilung, die nächsten zuerst.
 - **[Wurmloch-Kette](https://catseye-eve.github.io/CatsEye/guide-de.html#chain)**: (Alpha) aus den eigenen Sprüngen aufgezeichnet, mit Signaturen, Statics, Masse und Restzeit. Auch ein Nexum-Karten-Backup (JSON) lässt sich in die Kette importieren.
@@ -57,11 +57,14 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 - **[Aufklärung](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: D-Scan oder Local-Liste in ein Feld einfügen, beides wird selbst erkannt; Kämpfe aus Gamelogs oder Killmails auswerten und in 3D abspielen.
 - **[Zeichnen und geteilte Räume](https://catseye-eve.github.io/CatsEye/guide-de.html#draw)**: auf der Karte zeichnen und es in einem verschlüsselten Raum mit der Flotte teilen.
 - **[Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets)**: mit Login Gesamtwert, Assets, Orders und Transaktionen an einem Ort. Transaktionen, Gebühren und Vermögen bleiben bis zu 3 Jahre auf deinem Gerät.
-- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Gegenstandsschätzung, Gank-Risikorechner, Transportbericht, Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
+- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: [Gegenstandsschätzung](https://catseye-eve.github.io/CatsEye/guide-de.html#ap), Gank-Risikorechner, [Transportbericht](https://catseye-eve.github.io/CatsEye/guide-de.html#trip), Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
+- **[Nach deinem Geschmack](https://catseye-eve.github.io/CatsEye/guide-de.html#save)**: fertige Kartenprofile für Transport, PvP, Capitals, Wurmlöcher, Industrie und Handel, ein Limit von 30 oder 15 FPS bei mehreren Clients und je Meldungsart die Wahl zwischen Gerät und [Discord](https://catseye-eve.github.io/CatsEye/guide-de.html#discord).
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route von Jita nach Amamake um Aufstands-Lowsec herum"> <img src="assets/guide/kills-en.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-en.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>
 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="Sleeper-Seiten im Wurmloch-Nachschlagewerk"> <img src="assets/guide/gank-en.webp" width="400" alt="Der Gank-Risikorechner stuft einen Transporter als leckere Beute ein"></p>
+
+<p><img src="assets/guide/ap-en.webp" width="400" alt="Gegenstandsschätzung in fünf Handelszentren"> <img src="assets/guide/trip-en.webp" width="400" alt="Transportbericht mit drei Routen im Vergleich"></p>
 
 Jeder Teil wird in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html) Schritt für Schritt mit Beispielen erklärt. Der **?**-Knopf oben auf der Karte öffnet sie auch.
 
@@ -81,7 +84,7 @@ Sprachen: Deutsch, Englisch, Koreanisch, Russisch, Japanisch, Spanisch und Franz
 
 Ubuntu und Debian: `sudo apt install ./CatsEye-<Version>-linux-amd64.deb`, dann `catseye` starten. Unter Ubuntu 24.04 und neuer das .deb nehmen: es installiert das AppArmor-Profil, das die Sandbox braucht. Andere Distributionen: `CatsEye-<Version>-linux-x86_64.AppImage`, `chmod +x`, dann starten.
 
-Der erste Start lädt etwa 220 MB Killmails und dauert ein paar Minuten, danach kommen nur neue Tage dazu. Erscheint eine neue Version, lädt die App sie selbst herunter und zeigt oben links den Knopf „Update anwenden“. Ab 4.6.0 kommen Releases, die nur die Karte, ihre Daten oder die Ansichten ändern, mit wenigen MB, ohne dass die App-Datei neu heruntergeladen werden muss. Nur die seltenen Releases, die die App selbst ändern, kommen als vollständiger Download über den Knopf „Aktualisieren“.
+Der erste Start lädt etwa 220 MB Killmails und dauert ein paar Minuten, danach kommen nur neue Tage dazu. Erscheint eine neue Version, lädt die App sie selbst herunter und zeigt oben links den Knopf „Update anwenden“. Ab 4.6.0 kommen Releases, die nur die Karte, ihre Daten oder die Ansichten ändern, mit wenigen MB, ohne dass die App-Datei neu heruntergeladen werden muss. Nur die seltenen Releases, die die App selbst ändern, kommen als vollständiger Download über den Knopf „Aktualisieren“. 5.0.0 gehört dazu.
 
 <details>
 <summary>Dateien prüfen und wo die Daten liegen</summary>
@@ -98,7 +101,7 @@ Der erste Start lädt etwa 220 MB Killmails und dauert ein paar Minuten, danach 
 
 Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Persönliche Assets, Wallet-Transaktionen und Verträge erfordern EVE SSO und die jeweiligen Berechtigungen. Ohne Auswahl wird nur die Identität bestätigt. Weitere Rechte lassen sich im Charaktermenü hinzufügen. Killmails und Aufträge werden in den jeweiligen Funktionen freigegeben.
 
-Neue Webanmeldungen gelten für die Tab-Sitzung. Zum Wechsel alle bisherigen Konten abmelden. Normale Token gehen nur an EVE und ESI. Beim Betreten eines gesperrten Raums erhält ein prüfendes Mitglied ein separates verschlüsseltes publicData-Token. Rechte für Mail, Kontakte oder Corporation werden nie verlangt. Mehr in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#login).
+Eine neue Anmeldung auf der Website gilt, bis du den Tab schließt. Die Desktop-App behält Anmeldungen, vom Betriebssystem verschlüsselt. Eine Webanmeldung von vor 5.0.0 bleibt, bis du „Auf diesem Gerät alle abmelden“ wählst. Normale Token gehen nur an EVE und ESI. Beim Betreten eines gesperrten Raums erhält ein prüfendes Mitglied ein separates verschlüsseltes publicData-Token. Rechte für Mail, Kontakte oder Corporation werden nie verlangt. Mehr in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#login).
 
 ## Datenschutz
 

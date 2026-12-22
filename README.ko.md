@@ -46,10 +46,10 @@
 
 ## 주요 기능
 
-- **[경로 짜기](https://catseye-eve.github.io/CatsEye/guide-ko.html#route)**: 최단 경로와 안전 경로를 나란히 보여 줍니다. 경유지는 20곳까지 넣을 수 있고, 점프가 가장 적은 순서로 다시 정렬해 줍니다. 피할 항성계를 정해 두거나 테라·터너 지름길을 시그 번호까지 받아 쓸 수 있습니다. '반란 버블 로섹'을 켜면 버블과 폭탄을 쓸 수 있는 로섹을 피합니다.
+- **[경로 짜기](https://catseye-eve.github.io/CatsEye/guide-ko.html#route)**: 최단 경로와 안전 경로를 나란히 보여 줍니다. 경유지는 20곳까지 넣을 수 있고, 점프가 가장 적은 순서로 다시 정렬해 줍니다. 피할 항성계를 정해 두거나 테라·터너 지름길을 시그 번호까지 받아 쓸 수 있습니다. '반란 버블 로섹'을 켜면 버블과 폭탄을 쓸 수 있는 로섹을 피합니다. 남은 점프와 앞쪽 위험은 작은 창으로 게임 옆에 띄워 둘 수 있습니다.
 - **[게캠·퍽치기 확인](https://catseye-eve.github.io/CatsEye/guide-ko.html#camps)**: zKillboard 실시간 킬 피드로 로섹·널의 게캠과 하이섹 퍽치기를 지도와 내 경로 위에 표시합니다.
 - **[실시간 킬·교전](https://catseye-eve.github.io/CatsEye/guide-ko.html#live)**: 최근 1시간 동안 난 킬을 전부 지도에 찍습니다. 진행 중인 교전은 양쪽 편까지, 로밍 갱은 지나온 길까지 그려 줍니다.
-- **[캡 점프 경로](https://catseye-eve.github.io/CatsEye/guide-ko.html#jump)**: 함급과 스킬에 맞춰 사거리를 계산하고, 도킹할 수 있는 곳 위주로 점프 경로를 잡습니다.
+- **[캡 점프 경로](https://catseye-eve.github.io/CatsEye/guide-ko.html#jump)**: 함급과 스킬에 맞춰 사거리를 계산하고, 도킹할 수 있는 곳 위주로 점프 경로를 잡습니다. 점프마다 기다릴 시간과 도착 시 피로도도 나옵니다.
 - **[시세·운송](https://catseye-eve.github.io/CatsEye/guide-ko.html#market)**: 5대 허브 시세를 나란히 비교합니다. 호가창, 수수료를 뺀 마진, 점프당 수익까지 계산해 줍니다.
 - **[에이전트 찾기](https://catseye-eve.github.io/CatsEye/guide-ko.html#agents)**: 레벨, 팩션, 분야를 고르면 가까운 순서대로 찾아 줍니다.
 - **[웜홀 체인](https://catseye-eve.github.io/CatsEye/guide-ko.html#chain)**: (알파) 내가 점프한 기록으로 체인을 그리고 시그, 스태틱, 질량, 남은 시간을 표시합니다. Nexum 지도 백업(JSON)도 가져와 체인에 그릴 수 있습니다.
@@ -57,11 +57,14 @@
 - **[인텔](https://catseye-eve.github.io/CatsEye/guide-ko.html#intel)**: 디스캔 결과나 로컬 명단을 한 칸에 붙여 넣으면 알아서 구분해 정리해 주고, 내 게임로그나 킬메일로 전투를 분석하고 3D로 다시 봅니다.
 - **[지도 그리기·공유 방](https://catseye-eve.github.io/CatsEye/guide-ko.html#draw)**: 지도에 작전을 그리고, 암호화된 방에서 플릿원들과 같이 봅니다.
 - **[내 자산](https://catseye-eve.github.io/CatsEye/guide-ko.html#assets)**: 로그인하면 총 자산, 자산 목록, 오더, 거래 내역을 한곳에서 봅니다. 거래·수수료·총 자산 기록은 이 기기에 최대 3년 남습니다.
-- **[유틸리티](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: 아이템 감정, 퍽치기 위험도 계산기, 운송 보고서, 웜홀 참고표, PI 수익 계산, 자주 묻는 질문을 탭 하나에 모았습니다. 퍽치기 계산기는 '수익 유인 최소'부터 '맛좋은 먹잇감'까지 판단합니다.
+- **[유틸리티](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: [아이템 감정](https://catseye-eve.github.io/CatsEye/guide-ko.html#ap), 퍽치기 위험도 계산기, [운송 보고서](https://catseye-eve.github.io/CatsEye/guide-ko.html#trip), 웜홀 참고표, PI 수익 계산, 자주 묻는 질문을 탭 하나에 모았습니다. 퍽치기 계산기는 '수익 유인 최소'부터 '맛좋은 먹잇감'까지 판단합니다.
+- **[내 방식대로 설정](https://catseye-eve.github.io/CatsEye/guide-ko.html#save)**: 운송, PvP, 캐피탈, 웜홀, 산업, 거래용 지도 구성을 한 번에 고르고, 여러 클라이언트를 띄울 때는 지도를 30 또는 15 FPS로 제한합니다. 알림은 종류마다 기기와 [디스코드](https://catseye-eve.github.io/CatsEye/guide-ko.html#discord) 중 받을 곳을 고릅니다.
 
 <p><img src="assets/guide/route-ko.webp" width="260" alt="반란 로섹을 피해 지타에서 아마마케로 가는 경로"> <img src="assets/guide/kills-ko.webp" width="260" alt="항성계별 킬이 나는 시간대"> <img src="assets/guide/market-ko.webp" width="260" alt="5대 허브 시세 비교"></p>
 
 <p><img src="assets/guide/whsites-ko.webp" width="400" alt="웜홀 참고표의 슬리퍼 사이트"> <img src="assets/guide/gank-ko.webp" width="400" alt="운송선을 맛좋은 먹잇감으로 판단한 퍽치기 위험도 계산기"></p>
+
+<p><img src="assets/guide/ap-ko.webp" width="400" alt="5대 허브 기준 아이템 감정"> <img src="assets/guide/trip-ko.webp" width="400" alt="세 경로를 비교하는 운송 보고서"></p>
 
 기능마다 실제 예시를 들어 [가이드](https://catseye-eve.github.io/CatsEye/guide-ko.html)에 차근차근 정리해 두었습니다. 지도 위쪽 **?** 버튼으로도 열 수 있습니다.
 
@@ -81,7 +84,7 @@
 
 우분투·데비안은 `sudo apt install ./CatsEye-<버전>-linux-amd64.deb`로 설치하고 `catseye`로 실행합니다. 우분투 24.04 이상은 .deb를 쓰세요. 샌드박스에 필요한 AppArmor 프로필이 같이 설치됩니다. 다른 배포판은 `CatsEye-<버전>-linux-x86_64.AppImage`에 `chmod +x`로 실행 권한을 주고 실행하면 됩니다.
 
-처음 실행할 때는 킬메일 약 220MB를 받느라 몇 분 걸리고, 그다음부터는 새로 생긴 날짜만 받습니다. 새 버전이 나오면 앱이 알아서 받아 두고 왼쪽 위에 '새 버전 적용' 버튼을 띄웁니다. 4.6.0부터는 지도·데이터·화면만 바뀐 업데이트를 몇 MB로 받으므로, 실행 파일을 다시 받을 필요가 없습니다. 앱 자체가 바뀌는 드문 업데이트만 '업데이트' 버튼으로 전체를 받습니다.
+처음 실행할 때는 킬메일 약 220MB를 받느라 몇 분 걸리고, 그다음부터는 새로 생긴 날짜만 받습니다. 새 버전이 나오면 앱이 알아서 받아 두고 왼쪽 위에 '새 버전 적용' 버튼을 띄웁니다. 4.6.0부터는 지도·데이터·화면만 바뀐 업데이트를 몇 MB로 받으므로, 실행 파일을 다시 받을 필요가 없습니다. 앱 자체가 바뀌는 드문 업데이트만 '업데이트' 버튼으로 전체를 받습니다. 5.0.0이 그런 업데이트입니다.
 
 <details>
 <summary>받은 파일 확인하기, 데이터 저장 위치</summary>
@@ -98,7 +101,7 @@
 
 지도, 경로 탐색, 공개 시세와 계산기는 로그인 없이 쓸 수 있습니다. 개인 자산, 지갑 거래 내역, 컨트랙트를 읽으려면 EVE SSO로 로그인하고 각 권한을 승인하세요. 선택하지 않으면 캐릭터 신원만 확인합니다. 로그인 후 캐릭터 메뉴에서 필요한 권한을 추가하세요. 킬메일과 주문은 각 기능에서 따로 허용합니다.
 
-새 웹 로그인은 탭 세션에 저장합니다. 기존 연결은 전체 로그아웃 후 전환됩니다. 일반 로그인 토큰은 EVE 로그인과 ESI에만 보냅니다. 잠금 방 입장 시 별도의 publicData 토큰을 암호화해 방 안의 검증자에게 보냅니다. 메일, 연락처, 콥 권한은 받지 않습니다. 자세한 내용은 [가이드](https://catseye-eve.github.io/CatsEye/guide-ko.html#login)에 있습니다.
+웹에서 새로 한 로그인은 탭을 닫으면 끝납니다. 데스크톱 앱은 로그인을 운영체제 보호 기능으로 암호화해 보관합니다. 5.0.0 전에 웹에서 한 로그인은 '이 기기에서 모두 로그아웃'을 누르기 전까지 유지됩니다. 일반 로그인 토큰은 EVE 로그인과 ESI에만 보냅니다. 잠금 방 입장 시 별도의 publicData 토큰을 암호화해 방 안의 검증자에게 보냅니다. 메일, 연락처, 콥 권한은 받지 않습니다. 자세한 내용은 [가이드](https://catseye-eve.github.io/CatsEye/guide-ko.html#login)에 있습니다.
 
 ## 개인 정보
 
