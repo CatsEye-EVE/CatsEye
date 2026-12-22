@@ -1,7 +1,7 @@
 {
   "name": "cats-eye",
   "productName": "CatsEye",
-  "version": "4.7.7",
+  "version": "5.0.0",
   "description": "Cat's Eye: New Eden 2D map with routes, jump ranges, sovereignty, killer counts, wormholes and Pochven",
   "author": "Enso Mighty",
   "homepage": "https://catseye-eve.github.io/CatsEye/",
@@ -16,7 +16,7 @@
     "dist": "npm run prepare-web && electron-builder --win portable zip --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "45.7.0",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "terser": "5.51.4"
   },
@@ -36,7 +36,7 @@
       "onlyLoadAppFromAsar": true
     },
     "directories": { "output": "release", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "updater.js", "pack.js", "shell.json", "killers.js", "killers-worker.js", "web/**/*", "package.json"],
+    "files": ["main.js", "preload.js", "credentials.js", "updater.js", "pack.js", "shell.json", "killers.js", "killers-worker.js", "web/**/*", "package.json"],
     "win": { "target": ["portable", "zip"], "icon": "build/icon.png" },
     "portable": { "artifactName": "CatsEye-${version}.exe" },
     "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "icon": "build/icon.png", "category": "public.app-category.games", "identity": "-" },

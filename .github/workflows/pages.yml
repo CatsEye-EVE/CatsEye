@@ -9,6 +9,8 @@ on:
       - 'map.html'
       - 'guide.html'
       - 'about.html'
+      - 'appraisal.html'
+      - 'gank.html'
       - 'app/**'
       - 'data/coalitions.json'
       - 'data/banners.json'
@@ -19,6 +21,8 @@ on:
       - 'assets/brand/**'
       - 'tools/build_map.py'
       - 'tools/build_tank.py'
+      - 'tools/build_reproc.py'
+      - 'tools/build_npc.py'
       - 'tools/killers.py'
       - 'tools/coal_verite.py'
       - 'tools/build_heat.py'
@@ -121,6 +125,19 @@ jobs:
         run: python3 tools/build_map.py --sde sde.zip --killers km --publish-coalitions
       - name: Tank data for the gank check (the committed copy stays when it fails)
         run: python3 tools/build_tank.py --sde sde.zip || echo "tank data kept from the repository"
+      - name: Reprocessing data for the appraisal (the committed copy stays when it fails)
+        run: python3 tools/build_reproc.py --sde sde.zip || echo "reprocessing data kept from the repository"
+      # NPC orders change with game patches, and reading every region takes about two minutes: once per CCP build
+      - name: NPC order cache
+        uses: actions/cache@v6
+        with:
+          path: npc
+          key: npc-${{ steps.sde.outputs.build }}
+      - name: NPC orders for the appraisal (the committed copy stays when it fails)
+        run: |
+          mkdir -p npc
+          test -s npc/npc.js || python3 tools/build_npc.py --out npc/npc.js || { rm -f npc/npc.js; echo "NPC orders kept from the repository"; }
+          test ! -s npc/npc.js || cp npc/npc.js data/npc.js
       # Someone may push to main while this build runs. The bot's commit is made in a separate worktree on top of
       # the newest main (3 tries), so a push to main in the meantime no longer drops it until the next build, and
       # the files this build made stay as they are. Working copies only need "git pull --rebase" (CONTRIBUTING.md).
@@ -156,7 +173,7 @@ jobs:
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
-          cp -r map.html guide.html about.html app data assets _site/
+          cp -r map.html guide.html about.html appraisal.html gank.html app data assets _site/
           node tools/release-notice.js _site/data "$RUNNER_TEMP/release.json"
           # the streamer kit as one download for the about page (built here, not kept in the repository)
           (cd _site/assets/brand && python3 -m zipfile -c cats-eye-streamer-kit.zip streamer-kit/)
@@ -185,7 +202,7 @@ jobs:
           # file times on every deploy (so ETags change), which is why app/sw.js keeps tagged files in the browser.
           tag = {}
           for f in sorted(site.rglob('*')):
-              if f.is_file() and f.name not in ('map.html', 'guide.html', 'about.html'):
+              if f.is_file() and f.name not in ('map.html', 'guide.html', 'about.html', 'appraisal.html', 'gank.html'):
                   tag[f.relative_to(site).as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
           # Search results show about 155 characters, so the words people search for ("EVE Online map") come first.
           desc = ('Free EVE Online map for the browser and desktop: gate routes with live gate camps and ganks, capital jump '
@@ -285,6 +302,13 @@ jobs:
                    '<meta name="twitter:card" content="summary_large_image">\n')
           about = (site / 'about.html').read_text(encoding='utf-8')
           (site / 'about.html').write_text(csp(tagged(about.replace('<!-- head -->', '<!-- head -->\n' + atags, 1))), encoding='utf-8')
+          # single-tool pages: the same tags, and the ones for the data and texts they load on demand
+          for name in ('appraisal.html', 'gank.html'):
+              own = (site / name).read_text(encoding='utf-8')
+              head = ('<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>\n'
+                      f'<meta property="og:image" content="{base}assets/social.jpg">\n'
+                      f'<link rel="canonical" href="{base}{name}">\n')
+              (site / name).write_text(csp(tagged(own.replace('<!-- head -->', head, 1))), encoding='utf-8')
           # sitemap for search engines (robots.txt at the host root points here)
           # lastmod: the map's data changes with every build; a guide changes only with its commits
           import datetime
@@ -297,6 +321,8 @@ jobs:
           urls = [(base, day)] + [(f'{base}guide-{l}.html', changed('guide.html', 'app/guide.js', f'app/guide-{l}.js', 'assets/guide'))
                                   for l in LANGS]
           urls.append((f'{base}about.html', changed('about.html', 'app/about.js', 'assets/brand')))
+          urls.append((f'{base}appraisal.html', changed('appraisal.html', 'app/appraisal.js')))
+          urls.append((f'{base}gank.html', changed('gank.html', 'app/gank.js')))
           # Localized, static feature guides and tool directories. Preserve the original English URLs.
           feature_urls = json.loads(subprocess.run(
               ['node', 'tools/feature_pages.js', base, str(site)],

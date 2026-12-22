@@ -26,8 +26,11 @@ test('constellation rings follow selection, including index zero, and skip offsc
 });
 
 test('highlight stays behind gates, routes and intel', () => {
-  const paint = source.slice(source.indexOf('  function paint()'));
-  const layer = paint.indexOf('drawConstellation(sel, vis, rad)');
-  assert.ok(layer >= 0);
-  for (const later of ['// gates', '// routes:', 'campMark(']) assert.ok(paint.indexOf(later) > layer);
+  const paint = source.slice(source.indexOf('  function paint()'), source.indexOf('  function ring('));
+  let previous = -1;
+  for (const call of ['drawConstellation(sel, vis, rad)', 'frame.strokeGates(ctx)', 'routeLayers.drawRoutes(state)', 'routeLayers.drawAlerts(']) {
+    const index = paint.indexOf(call);
+    assert.ok(index > previous, 'missing or out of order: ' + call);
+    previous = index;
+  }
 });

@@ -40,3 +40,7 @@ test('patch history starts with the shipping version and is readable in all seve
     previous = parts;
   }
 });
+
+test('all README release summaries match the patch history', () => {
+  require('../tools/sync-readmes').sync(true);
+});

@@ -6,13 +6,28 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.7.2 · Sleeper-Seiten, ein Weg um Aufstands-Bubbles und eine neunstufige Gank-Prüfung](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
+<!-- release:start -->
+**[5.0.0 · Kartenprofile und präzisere Risikohinweise](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- Das Wurmloch-Nachschlagewerk hat einen Tab „Sleeper-Seiten“: jede Kampf-, Relikt- und Datenseite von C1 bis C6 sowie die Gas- und Erzseiten mit Wellen, Triggern, Blue Loot und Rohstoffwert, dazu die Capital-Eskalationen. Die Daten stammen aus dem Community-Sheet Wormhole Site Guide, das im Tab als Quelle genannt wird.
-- Routen können Lowsec meiden, in dem ein Piratenaufstand Korruptionsstufe 5 erreicht hat und Bubbles und Bomben funktionieren. Die Liste folgt den aktuellen Aufstandsdaten.
-- Der Gank-Risikorechner bewertet ein Fitting in neun leuchtenden Stufen von „Autopilot okay“ bis „Leckere Beute“; die Kriterien sind unter einem „?“ eingeklappt.
-- Meine Assets bewahrt Transaktionen, Gebühren und Vermögen bis zu 3 Jahre auf deinem Gerät auf. Thera- und Turnur-Zeilen zeigen S, M, L oder XL, Lesezeichen haben 17 Farben, und in der Kette wählt ein Rechtsklick auf eine freie Stelle alles aus.
-- Desktop-Apps ab 4.6.0 holen dieses Update in der App; neu installieren ist nicht nötig.
+- Neue Schätzung unter Werkzeuge. Eine eingefügte Gegenstandsliste ergibt Kauf-, Mittel- und Verkaufswert an fünf Hubs oder nach NPC-Aufträgen, die Ausbeute der Aufbereitung und das günstigste komprimierte Erz für die Mineralien. Teilen per Link. Schätzung, Gank-Risikorechner und Kampfanalyse öffnen sich auch in eigenen Fenstern.
+- Neuer Transportbericht unter Werkzeuge. Er vergleicht kürzeste, sichere und Sprungantriebs-Route nach Sprüngen, aktuellen Gefahrenzeichen, üblichen Kills pro Stunde, Gank-Anreiz und Gewinn pro Sprung. Fehlen Preise oder Kill-Daten, nennt er den Grund und hält die Bewertung zurück. Eingaben und Fahrten bleiben auf dem Gerät.
+- Neues kleines Routenfenster: verbleibende Sprünge, Gefahrenzeichen voraus und die Position deiner Charaktere neben dem Spiel. Verlässt du die Route, lässt sie sich vom aktuellen System neu berechnen. Das Charaktermenü zeigt Status, System, Schiff und Sprungerschöpfung aller Charaktere.
+- Für jede Meldungsart lassen sich Gerät und Discord getrennt schalten. Sicherungen enthalten jetzt Lesezeichen, gemiedene Systeme und Meldungseinstellungen. Ein neuer Charakter blendet den bisherigen Vermögensverlauf nicht mehr aus.
+- Kette: Mehrere Piloten können sie gleichzeitig bearbeiten, ohne fremde Änderungen zu verlieren. Dateien lassen sich zusammenführen oder ersetzen, Rückgängig behält spätere Änderungen. Verbindungen zeigen die Restmasse und welche deiner Schiffe passen. Routen warnen vor kritischen und auslaufenden Wurmlöchern.
+- Sprungrouten zeigen die Wartezeit vor jedem Sprung und die Erschöpfung bei Ankunft. Für Superträger und Titanen zählen nur von dir markierte Keepstars als andockbar. Regionen mit mehr Verlusten als in früheren Stunden werden angezeigt. In der 3D-Wiedergabe springst du von Kill zu Kill und zoomst mit zwei Fingern.
+- In den Einstellungen gibt es Kartenprofile für Transport, PvP, Großkampfschiffe, Wurmlöcher, Industrie und Handel. 30 oder 15 FPS begrenzen nur die Karte, Warnungen laufen weiter. Der PI-Rechner startet beim ersten Aufruf. Bei Ladefehlern kann man es erneut versuchen. Markt und Kampfloganalyse laden bei Bedarf. Auftragswarnungen bleiben auch bei geschlossenem Markttab aktiv.
+- Die Route zeigt die letzte Killbeteiligung eines Dictors oder HIC. Eine Bubble ist damit nicht bestätigt. Bei fehlenden Preisen oder Fittingdaten entfällt die Gank-Einstufung. Bei Ausfall von EVE-Scout wird der letzte Stand angezeigt. Abgelaufene Verbindungen entfallen aus Routen. Gate-Warnungen berücksichtigen jeden Besuch eines Systems. Wurmlochpassagen zählen dabei nicht als Torsprünge. Ältere Abschüsse und Angreifer aus verschiedenen Abschüssen lösen keine falschen Camp-Warnungen mehr aus.
+- Die Karte zeigt, welche ESI-Ebenen nicht aktualisiert wurden. Stockt der Killfeed beim Empfang, verbindet er sich nach einer Pause erneut. Beim Schließen des Tabs mit dem Killfeed übernimmt ein anderer aktiver Tab die letzten Gefechtsdaten und die Wartezeit bis zur nächsten Anfrage. Umgebungswarnungen funktionieren auch bei ausgeblendeten Abschüssen. Die Karte zeigt das Bezugssystem, die letzte Standortabfrage oder den Grund für eine Pause. Routen zeigen Verzögerungen im Killfeed an. Nach einer Unterbrechung werden Tracking-Meldungen zum selben Kill nicht erneut ausgelöst.
+- Neue Piloten übernehmen keine Zusatzanfragen anderer Piloten. Alle lokal abmelden oder den Discord-Webhook löschen. Die automatische Abmeldung nach 30, 60 oder 90 Tagen Inaktivität ist in den Einstellungen verfügbar und standardmäßig aus.
+- Nur mit Identitätsprüfung anmelden oder Standort und Onlinestatus, Schiff, Skills, Sprungermüdung und Wegpunkte wählen. Killmails und Aufträge separat freigeben. Fehlgeschlagene Auftragsabfragen werden nicht mehr in einer Schleife wiederholt. Aufträge und Preisverläufe werden nach Ablauf der vom Anbieter gesetzten Frist bei der nächsten Abfrage aktualisiert.
+- Kette: Eine Wurmloch-Signatur wird 48 Stunden nach dem ersten Sehen als „Geschlossen“ markiert, die Signaturen einer Verbindung, wenn sie sich schließt; sie bleiben in der Liste. Signaturen älter als 24 Stunden erscheinen blasser und lassen sich auf einmal löschen. Bei deaktivierter automatischer Erfassung oder fehlgeschlagener Positionsabfrage entfernt die Kette die betroffenen Piloten aus der geteilten Standortliste.
+- Datenschutz und Online-Zähler in den Einstellungen verwalten. Die Freigabe von Kette und Pilotenstandorten bei jedem Raumbeitritt bestätigen. Neue Webanmeldungen gelten für die Tab-Sitzung. Zum Wechsel alle bisherigen Konten abmelden. Beim Abschalten des Zählers endet die ID-Übertragung sofort.
+- Für Desktop 5.0.0 die vollständige App herunterladen. Anmeldedaten und Discord-Webhooks werden vom Betriebssystem geschützt oder nur im Arbeitsspeicher gehalten.
+- Weniger doppelte Warnungen in mehreren Tabs. Die Karte kennzeichnet gespeicherte Daten im Offlinebetrieb und aktualisiert sie bei erneuter Verbindung.
+- Ungültige Karteneinstellungen werden einzeln zurückgesetzt. Bei Speicherfehlern erscheint ein Hinweis.
+- Kopierte Routen enthalten Feedwarnungen und Sichtungszeiten von Dictors und HICs. Bei fehlenden Frachtpreisen entfällt die Risikowertung. Drei Anleitungen erleichtern den Einstieg.
+- Nach dem Wegfall einiger ESI-Adressen wieder da: Schiffsmasse in der Kette, Wurmloch-Regionen in „Meine Assets“ und Orte in der 3D-Wiedergabe. Exportierte Ketten enthalten keine Pilotennamen. Läuft die 3D-Wiedergabe langsam, wechselt sie zu den klassischen Schiffsbildern.
+<!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
 
@@ -42,7 +57,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 - **[Aufklärung](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: D-Scan oder Local-Liste in ein Feld einfügen, beides wird selbst erkannt; Kämpfe aus Gamelogs oder Killmails auswerten und in 3D abspielen.
 - **[Zeichnen und geteilte Räume](https://catseye-eve.github.io/CatsEye/guide-de.html#draw)**: auf der Karte zeichnen und es in einem verschlüsselten Raum mit der Flotte teilen.
 - **[Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets)**: mit Login Gesamtwert, Assets, Orders und Transaktionen an einem Ort. Transaktionen, Gebühren und Vermögen bleiben bis zu 3 Jahre auf deinem Gerät.
-- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Gank-Risikorechner, Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Autopilot okay“ bis „Leckere Beute“ ein.
+- **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: Gegenstandsschätzung, Gank-Risikorechner, Transportbericht, Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route von Jita nach Amamake um Aufstands-Lowsec herum"> <img src="assets/guide/kills-en.webp" width="260" alt="Wann in einem System Kills passieren"> <img src="assets/guide/market-en.webp" width="260" alt="Die fünf Handelshubs nebeneinander"></p>
 
@@ -81,13 +96,13 @@ Der erste Start lädt etwa 220 MB Killmails und dauert ein paar Minuten, danach 
 
 ## Login ist optional
 
-Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Persönliche Assets, Wallet-Transaktionen und Verträge erfordern EVE SSO und die jeweiligen Berechtigungen. Der Login trägt auch ein, was man sonst selbst eingibt: das eigene System als Start der Route, das aktuelle Schiff, die Sprung-Skills und die Sprungmüdigkeit, und er schickt Routen an den Autopiloten im Spiel.
+Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Persönliche Assets, Wallet-Transaktionen und Verträge erfordern EVE SSO und die jeweiligen Berechtigungen. Ohne Auswahl wird nur die Identität bestätigt. Weitere Rechte lassen sich im Charaktermenü hinzufügen. Killmails und Aufträge werden in den jeweiligen Funktionen freigegeben.
 
-Dazwischen steht kein eigener Server. Das Token bleibt auf dem eigenen Gerät und geht nur an Fenris. Rechte für Mail, Kontakte oder Corporation werden nie verlangt. Mehr in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#login).
+Neue Webanmeldungen gelten für die Tab-Sitzung. Zum Wechsel alle bisherigen Konten abmelden. Normale Token gehen nur an EVE und ESI. Beim Betreten eines gesperrten Raums erhält ein prüfendes Mitglied ein separates verschlüsseltes publicData-Token. Rechte für Mail, Kontakte oder Corporation werden nie verlangt. Mehr in der [Anleitung](https://catseye-eve.github.io/CatsEye/guide-de.html#login).
 
 ## Datenschutz
 
-Cat's Eye hat keinen eigenen Server und sammelt keine Nutzungsdaten. Außer den Abfragen öffentlicher Spieldaten verlässt nur dann etwas das Gerät, wenn man die Funktion benutzt, die es braucht.
+Charakterdaten bleiben auf dem Gerät. Der Onlinezähler sendet standardmäßig eine temporäre ID, Sprache, Version und Clienttyp an einen öffentlichen MQTT-Relay. Zum Abschalten auf den Zähler klicken.
 
 <details>
 <summary>Alles, was wohin geht</summary>
@@ -100,8 +115,9 @@ Cat's Eye hat keinen eigenen Server und sammelt keine Nutzungsdaten. Außer den 
 | Fenris eveonline.com | Abfrage des Status der Piratenaufstände | Nur Desktop-App, beim Öffnen und Aktualisieren. Die Webversion nutzt die Kopie vom Seitenbau |
 | Öffentliches MQTT-Relay | Eine zufällige Nummer alle 30 Sekunden für den Online-Zähler, alle 3 Minuten dieselbe Nummer mit Seitensprache, Cat's-Eye-Version und Web oder App | Solange die Seite offen ist; ein Klick auf den Zähler schaltet es ab |
 | Öffentliches MQTT-Relay | Die eigenen Zeichnungen, verschlüsselt | Nur in einem geteilten Raum |
-| Öffentliches MQTT-Relay | Die eigene Kette, verschlüsselt: Systeme, Verbindungen, Signaturen und vergebene Namen | Nur wenn in einem geteilten Raum „Im Raum teilen“ an ist |
+| Öffentliches MQTT-Relay | Die eigene Kette, verschlüsselt: Systeme, Verbindungen, Signaturen und vergebene Namen · Namen, IDs, Standorte und Schiffe aktiver Piloten | Nur wenn in einem geteilten Raum „Im Raum teilen“ an ist |
 | Bildserver von CCP (images.evetech.net) | Abruf von Schiffsbildern und Logos von Allianzen und Corporations | Wenn D-Scan-Intel oder Local-Intel Ergebnisse zeigt |
+| Statische Daten von CCP (sde.evetech.net) | ID eines Schiffstyps, eines Systems oder eines Himmelskörpers | Wenn die Kette die Masse eines gesprungenen Schiffs zählt, Meine Assets ein Wurmloch enthält oder eine 3D-Wiedergabe geöffnet wird |
 | GitHub (raw.githubusercontent.com), bei Fehler diese Seite | Abfrage der Liste von Bannern und Hinweisen und ihrer Bilder | Beim Öffnen und alle 15 Minuten |
 | Diese Seite (GitHub Pages) | Abfrage der Patchnotes-Datei | Beim ersten Öffnen der Patchnotes |
 | Diese Seite (GitHub Pages) | Abfrage der Datei für die Markt-Heatmap | Beim Öffnen des Markt-Tabs |

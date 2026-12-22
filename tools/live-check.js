@@ -36,8 +36,36 @@ function need(cond, what) { if (!cond) throw new Error(what); }
 function num(v) { return v !== null && v !== '' && isFinite(+v); }
 function q(p) { return ESI + p + (p.includes('?') ? '&' : '?') + 'compatibility_date=' + DS; }
 
+// every ESI route the app calls (tests/live-check.test.js compares this list with app/*.js). CCP drops routes by
+// compatibility date: the static /universe ones went on 2026-11-19, and every read of them failed from then on.
+const ROUTES = ['/status', '/alliances/{}', '/corporations/{}', '/characters/{}', '/characters/affiliation', '/characters/{}/assets', '/characters/{}/contracts',
+  '/characters/{}/contracts/{}/items', '/characters/{}/fatigue', '/characters/{}/killmails/recent', '/characters/{}/location', '/characters/{}/online',
+  '/characters/{}/orders', '/characters/{}/ship', '/characters/{}/skills', '/characters/{}/standings', '/characters/{}/wallet', '/characters/{}/wallet/journal',
+  '/characters/{}/wallet/transactions', '/fw/leaderboards/corporations', '/fw/stats', '/fw/systems', '/incursions', '/killmails/{}/{}', '/markets/prices',
+  '/markets/{}/history', '/markets/{}/orders', '/sovereignty/campaigns', '/sovereignty/systems', '/ui/autopilot/waypoint', '/universe/ids', '/universe/names',
+  '/universe/structures/{}', '/universe/system_jumps', '/universe/system_kills'];
+const SDE = 'https://sde.evetech.net/tranquility/latest/';
+// a list whose rows carry these fields; min: fewest rows that are plausible (0 where an empty list is a normal answer)
+function rows(url, fields, min, pick) {
+  return async () => {
+    const r = await get(url), list = pick ? r.body && pick(r.body) : r.body;
+    need(r.status === 200 && Array.isArray(list), 'not a list (HTTP ' + r.status + ')');
+    need(list.length >= min, 'only ' + list.length + ' rows');
+    if (list.length) fields.forEach((k) => need(list.some((x) => k.split('.').reduce((v, p) => (v === undefined || v === null ? undefined : v[p]), x) !== undefined), k + ' missing'));
+    return list.length + ' rows';
+  };
+}
+
 // each check: name, soft (warn only), run() -> short note or throws
 const checks = [
+  { name: 'ESI routes', run: async () => {
+    const r = await get(ESI + '/meta/openapi.json?compatibility_date=' + DS);
+    need(r.status === 200 && r.body && r.body.paths, 'no specification (HTTP ' + r.status + ')');
+    const have = new Set(Object.keys(r.body.paths).map((p) => p.replace(/\{[^}]+\}/g, '{}')));
+    const gone = ROUTES.filter((p) => !have.has(p));
+    need(!gone.length, 'gone at ' + DS + ': ' + gone.join(', '));
+    return ROUTES.length + ' routes at ' + DS;
+  } },
   { name: 'ESI status', run: async () => {
     const r = await get(q('/status/'));
     need(r.status === 200, 'HTTP ' + r.status);
@@ -67,6 +95,33 @@ const checks = [
     ['order_id', 'price', 'volume_remain', 'location_id', 'is_buy_order'].forEach((k) => need(r.body[0][k] !== undefined, k + ' missing'));
     need(r.headers.get('x-pages') !== null, 'X-Pages header missing');
     return r.body.length + ' orders';
+  } },
+  { name: 'ESI kills in the last hour', run: rows(q('/universe/system_kills'), ['system_id', 'ship_kills', 'pod_kills', 'npc_kills'], 100) },
+  { name: 'ESI jumps in the last hour', run: rows(q('/universe/system_jumps'), ['system_id', 'ship_jumps'], 100) },
+  { name: 'ESI sovereignty', run: rows(q('/sovereignty/systems'), ['solar_system_id', 'claim.alliance.alliance_id', 'claim.faction.faction_id'], 1000, (b) => b.solar_systems) },
+  { name: 'ESI sovereignty campaigns', run: rows(q('/sovereignty/campaigns'), ['solar_system_id', 'event_type', 'start_time'], 0) },
+  { name: 'ESI faction warfare systems', run: rows(q('/fw/systems'), ['solar_system_id', 'occupier_faction_id', 'owner_faction_id', 'contested'], 50) },
+  { name: 'ESI faction warfare totals', run: rows(q('/fw/stats'), ['faction_id', 'systems_controlled', 'pilots', 'kills.yesterday', 'victory_points.yesterday'], 4) },
+  { name: 'ESI incursions', run: rows(q('/incursions'), ['staging_solar_system_id', 'infested_solar_systems', 'state', 'influence', 'has_boss'], 0) },
+  { name: 'CCP static data (one record)', run: async () => {
+    const t = await get(SDE + 'types/670.json'), s = await get(SDE + 'mapSolarSystems/31002238.json');
+    need(t.status === 200 && t.body && t.body.mass > 0, 'types: no mass (HTTP ' + t.status + ')');
+    need(s.status === 200 && s.body && num(s.body.regionID) && Array.isArray(s.body.planetIDs) && s.body.name && s.body.name.en, 'mapSolarSystems: regionID / planetIDs / name missing (HTTP ' + s.status + ')');
+    const g = await get(SDE + 'mapStargates/50001248.json');
+    need(g.status === 200 && g.body && g.body.position && g.body.destination && num(g.body.destination.solarSystemID), 'mapStargates: position / destination missing (HTTP ' + g.status + ')');
+    return 'ok';
+  } },
+  { name: 'Coalition list', run: async () => {
+    const r = await get('https://raw.githubusercontent.com/CatsEye-EVE/CatsEye/main/data/coalitions.json');
+    need(r.status === 200 && r.body && Array.isArray(r.body.coalitions) && r.body.coalitions.length, 'no coalitions (HTTP ' + r.status + ')');
+    need(r.body.updated, 'updated missing');
+    return r.body.coalitions.length + ' on ' + r.body.updated;
+  } },
+  { name: 'Pirate insurgencies (eveonline.com)', soft: true, run: async () => {
+    const r = await get('https://www.eveonline.com/api/warzone/insurgency', 1);
+    need(r.status === 200 && Array.isArray(r.body), 'not a list (HTTP ' + r.status + ')');
+    if (r.body.length) ['pirateFactionId', 'state', 'originSolarSystem', 'insurgencies'].forEach((k) => need(r.body.some((x) => x[k] !== undefined), k + ' missing'));
+    return r.body.length + ' campaigns';
   } },
   { name: 'Fuzzwork hub summaries', run: async () => {
     const r = await get('https://market.fuzzwork.co.uk/aggregates/?station=60003760&types=34,44992');
@@ -120,4 +175,4 @@ async function main() {
   process.exitCode = bad.length ? 1 : 0;
 }
 if (require.main === module) main().catch((e) => { console.error(e); process.exitCode = 1; });
-module.exports = { checks };
+module.exports = { checks, ROUTES };

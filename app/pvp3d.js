@@ -36,6 +36,14 @@
   function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
   function len(a) { return Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); }
   function unit(a) { var l = len(a); return l ? mul(a, 1 / l) : [1, 0, 0]; }
+  // true once SLOW_RUN frames in a row took longer than SLOW_MS each: a computer that draws WebGL without a graphics
+  // card manages 3 or 4 frames a second with 300 hulls, and the fight then plays in slow motion. A lone hitch, while a
+  // hull is being read, does not count.
+  var SLOW_MS = 140, SLOW_RUN = 10;
+  function pacer() {
+    var n = 0;
+    return function (gap) { n = gap > SLOW_MS ? n + 1 : 0; if (n < SLOW_RUN) return false; n = 0; return true; };
+  }
   function median(list) { var s = list.slice().sort(function (a, b) { return a - b; }); return s.length ? s[Math.floor(s.length / 2)] : 0; }
 
   /* input: {start, end, kms: [{id, t, s (side), isk, v: {c, ship, pos: [x, y, z] metres}, a: [{c, ship, fb, w: weapon type, d: damage}]}],
@@ -605,7 +613,7 @@
     '  o = vec4(col, 1.0);\n' +
     '}\n';
   /* a WebGL 2 layer that draws hulls, many of a type in one call. null where WebGL 2 or gzip reading is missing. */
-  function hullLayer(canvas) {
+  function hullLayer(canvas, onLost) {
     if (!root.DecompressionStream || typeof Response === 'undefined') return null;
     var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
     if (!gl) return null;
@@ -623,7 +631,7 @@
     } catch (e) { return null; }
     var uM = gl.getUniformLocation(prog, 'uM'), uEye = gl.getUniformLocation(prog, 'uEye');
     var types = new Map(), lost = false;
-    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; });
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; if (onLost) onLost(); });
     return {
       has: function (type) { return !lost && types.has(type); },
       size: function () { return lost ? 0 : types.size; },
@@ -780,7 +788,7 @@
       var ids = Array.from(new Set(types)).filter(function (id) { return id && ix.types[id]; }).slice(0, max || 8);
       function next() {
         if (!active() || !ids.length) return;
-        var id = ids.shift(), img = new root.Image(), it = { img: img, ok: false, ix: ix };
+        var id = ids.shift(), img = new root.Image(), it = { id: id, img: img, ok: false, ix: ix };
         images[id] = it;
         img.crossOrigin = 'anonymous';
         img.decoding = 'async';
@@ -826,6 +834,27 @@
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
   /* a: {t, esc, name(c), ship(type id), isk(v), clock(ms), dur(s)}; o: {where, start, secs, sides: [name, name]} */
+  // the kills as marks under the time line: [{at: 0..1, s: side, n, isk}], those of a side that would cover one another as one
+  function killMarks(kills, t0, t1) {
+    var by = {}, len = Math.max(1, t1 - t0);
+    kills.forEach(function (k) {
+      if (k.pod || k.t < t0 || k.t > t1) return;
+      var at = Math.round((k.t - t0) / len * 200) / 200, s = k.s === 1 ? 1 : 0, m = by[s + ':' + at] || (by[s + ':' + at] = { at: at, s: s, n: 0, isk: 0 });
+      m.n++; m.isk += k.isk || 0;
+    });
+    return Object.keys(by).map(function (x) { return by[x]; }).sort(function (l, r) { return l.at - r.at || l.s - r.s; });
+  }
+  // where to play from for the kill before (dir -1) or after `now`: `lead` before it. Going back soon after a kill's start
+  // (`back`) means the one before it. null when there is none
+  function killStart(kills, t0, now, dir, lead, back) {
+    var list = kills.filter(function (k) { return !k.pod; }), at = null;
+    (list.length ? list : kills).forEach(function (k) {
+      var s = Math.max(t0, k.t - lead);
+      if (dir < 0 ? s < now - back : at == null && s > now + back / 20) at = s;
+    });
+    return at;
+  }
+
   function open(doc, a, sc, o) {
     var win = doc.defaultView || root, back = doc.activeElement;
     var still = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -856,7 +885,12 @@
       '<div class="r3-foot"><p class="r3-say"></p>' +
       '<div class="r3-bar"><button type="button" class="rp-btn" data-k="play"></button>' +
       '<button type="button" class="rp-btn" data-k="again" aria-label="' + a.esc(a.t('r3.again')) + '">↺</button>' +
-      '<input type="range" class="r3-seek" min="0" max="1000" value="0" aria-label="' + a.esc(a.t('r3.seek')) + '">' +
+      '<button type="button" class="rp-btn" data-k="prev" title="' + a.esc(a.t('r3.prev')) + '" aria-label="' + a.esc(a.t('r3.prev')) + '">|◀</button>' +
+      '<button type="button" class="rp-btn" data-k="next" title="' + a.esc(a.t('r3.next')) + '" aria-label="' + a.esc(a.t('r3.next')) + '">▶|</button>' +
+      '<span class="r3-line"><input type="range" class="r3-seek" min="0" max="1000" value="0" aria-label="' + a.esc(a.t('r3.seek')) + '">' +
+      '<span class="r3-marks" aria-hidden="true">' + killMarks(sc.kills, sc.t0, sc.t1).map(function (m) {
+        return '<i class="s' + m.s + '" style="left:' + (m.at * 100) + '%"></i>';
+      }).join('') + '</span></span>' +
       '<span class="r3-clock"></span>' +
       '<select class="r3-speed" aria-label="' + a.esc(a.t('r3.speed')) + '">' + speeds.map(function (s) { return '<option value="' + s + '"' + (s === 1 ? ' selected' : '') + '>' + s + '×</option>'; }).join('') + '</select>' +
       '<button type="button" class="rp-btn" data-k="hulls" aria-pressed="false">' + a.esc(a.t('r3.classic')) + '</button>' +
@@ -915,7 +949,7 @@
     under.hidden = glc.hidden = true;
     box.insertBefore(under, cv); box.insertBefore(glc, cv);
     var hl = null, hullStop = typeof AbortController === 'function' ? new AbortController() : null;
-    try { hl = hullLayer(glc); } catch (e) { hl = null; }
+    try { hl = hullLayer(glc, function () { wake(); }); } catch (e) { hl = null; }
     if (hl) {
       var hullWant = Object.keys(fieldCount).map(Number).filter(function (id) { return PODS.indexOf(id) < 0; })
         .sort(function (l, r) { return fieldCount[r] - fieldCount[l] || l - r; }).slice(0, Math.min(box.clientWidth, box.clientHeight) < 640 ? 10 : 24);
@@ -930,14 +964,14 @@
     var playBtn = box.querySelector('[data-k="play"]'), camBtn = box.querySelector('[data-k="cam"]'), topBtn = box.querySelector('[data-k="top"]'), speedSel = box.querySelector('.r3-speed');
     var foot = box.querySelector('.r3-foot'), bigBox = box.querySelector('.r3-big'), resumeBtn = box.querySelector('[data-k="resume"]');
     var viewBtn = box.querySelector('[data-k="view"]');
-    var W = 0, H = 0, dpr = 1;
+    var W = 0, H = 0, dpr = 1, glScale = 1;   // glScale: below 1 once the hulls draw too slowly (eased)
     function size() {
       dpr = Math.min(2, win.devicePixelRatio || 1);
       W = box.clientWidth; H = box.clientHeight;
       if (raf !== undefined) wake();
       sky = null;
       [cv, under, glc].forEach(function (c) {
-        var k = c === glc ? Math.min(dpr, W < 640 ? 1.25 : 1.5) : dpr;
+        var k = c === glc ? Math.min(dpr, W < 640 ? 1.25 : 1.5) * glScale : dpr;
         c.width = Math.round(W * k); c.height = Math.round(H * k);
         c.style.width = W + 'px'; c.style.height = H + 'px';
       });
@@ -1291,6 +1325,21 @@
       feed.innerHTML = ''; card.hidden = true;
       while (nextKill < sc.kills.length && sc.kills[nextKill].t < t) { count(sc.kills[nextKill]); nextKill++; }
       drawScore();
+      // what had been lost by then: the last few in the list, the latest in the caption
+      feed.setAttribute('aria-live', 'off');
+      var past = sc.kills.slice(0, nextKill).filter(function (k) { return !k.pod; });
+      past.slice(-FEED).forEach(feedRow);
+      sayEl.textContent = past.length ? sayKill(past[past.length - 1]) : startText();
+    }
+    var FEED = 8;
+    function startText() { return a.t('r3.start', sc.actors.length, sc.kills.filter(function (k) { return !k.pod; }).length); }
+    function sayKill(k) { return a.clock(k.t) + ' · ' + killText(k) + (k.isk ? ' · ' + a.isk(k.isk) : ''); }
+    function feedRow(k) {
+      var li = doc.createElement('li');
+      li.className = k.s === 1 ? 's1' : 's0';
+      li.textContent = a.clock(k.t) + ' ' + (a.name(k.c) || '?') + ' · ' + a.ship(k.ship);
+      feed.insertBefore(li, feed.firstChild);
+      while (feed.children.length > FEED) feed.removeChild(feed.lastChild);
     }
     function count(k) { var s = k.s === 1 ? 1 : 0; if (!k.pod) lost[s]++; iskLost[s] += k.isk || 0; }
     function drawScore() {
@@ -1318,12 +1367,9 @@
       if (pods.length < 30) pods.push({ p: p, d: unit([hash(k.id) - 0.5, 0.4, hash(k.id * 2) - 0.5]), born: wall });
       labels.push({ p: p, text: (a.name(k.c) || '?') + ' · ' + a.ship(k.ship) + (k.isk ? ' −' + a.isk(k.isk).replace(/ ISK$/, '') : '') +
         (k.km != null && sc.anchor ? ' · ' + fmtKm(k.km) + ' km' : ''), born: wall, s: k.s });
-      sayEl.textContent = a.clock(k.t) + ' · ' + killText(k) + (k.isk ? ' · ' + a.isk(k.isk) : '');
-      var li = doc.createElement('li');
-      li.className = k.s === 1 ? 's1' : 's0';
-      li.textContent = a.clock(k.t) + ' ' + (a.name(k.c) || '?') + ' · ' + a.ship(k.ship);
-      feed.insertBefore(li, feed.firstChild);
-      while (feed.children.length > 8) feed.removeChild(feed.lastChild);
+      sayEl.textContent = sayKill(k);
+      feed.setAttribute('aria-live', 'polite');
+      feedRow(k);
       // the kill card: the ship's render, who flew it, what it cost and what fell out of it
       card.className = 'r3-card s' + (k.s === 1 ? 1 : 0);
       var pic = renders.images.get(k.ship);
@@ -1517,7 +1563,29 @@
     var tmp = doc.createElement('canvas'), tg = tmp.getContext('2d');
     /* one cell of a ship's sprite sheet: washed in its side's colour with a glow of it around the hull,
        or dark grey once it is a wreck */
+    // a ship's picture with its tint, outline and brightness, made once per type, angle, side and size step, then only
+    // copied: the canvas filter and shadow are too slow to run for every ship in every frame (300 ships took 1.4 s a
+    // frame without a graphics card)
+    var baked = new Map(), BAKED_MAX = 400, PAD = 10;
+    function bake(key, size, paint) {
+      var c = baked.get(key);
+      if (c) { baked.delete(key); baked.set(key, c); return c; }   // the ones in use stay the longest
+      c = doc.createElement('canvas'); c.width = c.height = size;
+      paint(c.getContext('2d'));
+      baked.set(key, c);
+      if (baked.size > BAKED_MAX) baked.delete(baked.keys().next().value);
+      return c;
+    }
     function drawSheet(it, cell, q, D, ang, side, dead) {
+      var px = Math.max(32, Math.min(1024, Math.ceil(D * dpr / 32) * 32)), full = px + 2 * PAD;   // PAD: room for the outline
+      var c = bake([it.id, cell.col, cell.row, side, dead ? 1 : 0, px].join(), full, function (b) { paintSheet(b, it, cell, px, side, dead); });
+      var w = D * full / px;
+      g.save();
+      g.translate(q.x, q.y); g.rotate(ang);
+      g.drawImage(c, -w / 2, -w / 2, w, w);
+      g.restore();
+    }
+    function paintSheet(b, it, cell, px, side, dead) {
       var S = it.ix.size;
       if (tmp.width !== S) { tmp.width = S; tmp.height = S; }
       tg.globalCompositeOperation = 'source-over';
@@ -1526,18 +1594,21 @@
       tg.globalCompositeOperation = 'source-atop';
       tg.fillStyle = dead ? 'rgba(44,47,52,0.74)' : 'rgba(' + SIDE_RGB[side].join(',') + ',0.24)';
       tg.fillRect(0, 0, S, S);
-      g.save();
-      g.translate(q.x, q.y); g.rotate(ang);
       if (!dead) {
         // a thin outline of the side's colour, then the hull itself brightened, without a blur over it
-        g.shadowColor = 'rgba(' + SIDE_RGB[side].join(',') + ',0.9)'; g.shadowBlur = Math.max(2, Math.min(6, D * 0.03));
-        g.drawImage(tmp, -D / 2, -D / 2, D, D);
-        g.shadowColor = 'transparent'; g.shadowBlur = 0;
-        g.filter = 'brightness(1.55) contrast(1.3) saturate(1.1)';
+        b.shadowColor = 'rgba(' + SIDE_RGB[side].join(',') + ',0.9)'; b.shadowBlur = Math.max(2, Math.min(6, px / dpr * 0.03));
+        b.drawImage(tmp, PAD, PAD, px, px);
+        b.shadowColor = 'transparent'; b.shadowBlur = 0;
+        b.filter = 'brightness(1.55) contrast(1.3) saturate(1.1)';
       }
-      g.drawImage(tmp, -D / 2, -D / 2, D, D);
-      g.filter = 'none';
-      g.restore();
+      b.drawImage(tmp, PAD, PAD, px, px);
+    }
+    // the fixed-angle render, brightened (a wreck greyed) once per type
+    function litRender(id, pic, dead) {
+      return bake('render,' + id + ',' + (dead ? 1 : 0), 256, function (b) {
+        b.filter = dead ? 'grayscale(1) brightness(0.62)' : 'brightness(1.35) contrast(1.2)';
+        b.drawImage(pic, 0, 0, 256, 256);
+      });
     }
     function shipLabel(x) {
       if (x.ship && a.isShip(x.ship)) return a.ship(x.ship);
@@ -1591,9 +1662,8 @@
             drawSheet(fs, cell, { x: 0, y: 0 }, d * 0.9 / (fs.ix.focal / fs.ix.dist), turn, side, dead);
           } else if (pic) {
             g.globalCompositeOperation = 'screen';
-            g.filter = dead ? 'grayscale(1) brightness(0.62)' : 'brightness(1.35) contrast(1.2)';
-            g.drawImage(pic, -d / 2, -d / 2, d, d);
-            g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+            g.drawImage(litRender(x.ship, pic, dead), -d / 2, -d / 2, d, d);
+            g.globalCompositeOperation = 'source-over';
           } else {
             d = Math.min(18, d);
             g.fillStyle = dead ? '#5d646d' : col;
@@ -1946,11 +2016,27 @@
       if (doc.hidden) { if (raf) win.cancelAnimationFrame(raf); raf = 0; }
       else wake();
     }
+    // CCP's pictures in place of the 3D hulls
+    function setClassic(on) {
+      classic = on; box.querySelector('[data-k="hulls"]').setAttribute('aria-pressed', String(classic));
+      releaseSheets(images); images = {};
+      var batch = images;
+      if (classic) loadSheets(renders.ids, wake, batch,
+        function () { return !closed && classic && images === batch; });
+    }
+    // too slow for the 3D hulls: fewer pixels first, then the pictures. A viewer who pressed the button keeps their choice.
+    var tooSlow = pacer(), picked = false;
+    function ease(gap) {
+      if (picked || !tooSlow(gap)) return;
+      if (glScale === 1) { glScale = 0.6; size(); return; }
+      setClassic(true);
+      sayEl.textContent = a.t('r3.slow');
+    }
     function frame(wall) {
       raf = 0;
       if (closed || doc.hidden) return;
-      var dt = last ? Math.min(100, wall - last) : 0;
-      if (playing && dt > 0 && dt < (sc.actors.length > 90 ? 30 : 15)) { wake(); return; }
+      var gap = last ? wall - last : 0, dt = Math.min(100, gap);
+      if (playing && dt > 0 && dt < Math.max(sc.actors.length > 90 ? 30 : 15, o.fps ? 1000 / o.fps - 3 : 0)) { wake(); return; }
       last = wall;
       overFoot();
       if (playing) fxTime += dt;
@@ -1958,6 +2044,7 @@
       sc.actors.forEach(function (x) { x._w = posAt(sc, x, now); });
       director(dt, wall);
       if (cam.top) topView(dt);
+      if (playing && !glc.hidden) ease(gap);   // glc shows when the frame before drew hulls
       var three = teams && !classic && hl && hl.size() > 0;
       under.hidden = glc.hidden = !three;
       g = three ? gb : gf;   // with hulls in 3D the sky and the ground go under them, the rest over them
@@ -1999,7 +2086,9 @@
       drawLabels(wall);
       if (cardUntil && wall > cardUntil) { card.hidden = true; cardUntil = 0; }
       seek.value = String(Math.round((now - T0) / gameLen * 1000));
-      clockEl.textContent = a.clock(now) + (fast && playing ? ' »' : '');
+      var at = a.clock(now);
+      clockEl.textContent = at + (fast && playing ? ' »' : '');
+      if (seek.getAttribute('aria-valuetext') !== at) seek.setAttribute('aria-valuetext', at);
       if (playing) wake(); else last = 0;
     }
     function label() { playBtn.textContent = a.t(playing ? 'rp.pause' : now >= T1 ? 'r3.again' : 'r3.play'); showResume(); }
@@ -2017,7 +2106,7 @@
       closed = true;
       if (raf) win.cancelAnimationFrame(raf);
       doc.removeEventListener('visibilitychange', visibility);
-      renders.close(); releaseSheets(images); images = {}; releaseSheets(fieldSheets); fieldSheets = {};
+      renders.close(); releaseSheets(images); images = {}; releaseSheets(fieldSheets); fieldSheets = {}; baked.clear();
       if (hullStop) hullStop.abort();
       if (logoStop) logoStop.abort();
       logos.clear();
@@ -2030,6 +2119,18 @@
     function key(e) {
       if (e.key === 'Escape') { e.preventDefault(); close(); }
       else if (e.key === ' ' && e.target === doc.body) { e.preventDefault(); toggle(); }
+      else if (e.key === 'Tab') {   // the page behind stays out of reach while the replay is open
+        var all = [].filter.call(box.querySelectorAll('button, input, select'), function (x) { return x.offsetParent !== null; }), i = all.indexOf(doc.activeElement);
+        if (i < 0 || i === (e.shiftKey ? 0 : all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT)$/.test(e.target.tagName)) {
+        e.preventDefault(); jump(e.key === 'ArrowLeft' ? -1 : 1);
+      }
+    }
+    // play the kill before or after this moment
+    function jump(dir) {
+      var at = killStart(sc.kills, T0, now, dir, 900 * gk, 1500 * gk);
+      if (at == null) return;
+      track = null; reset(at); playing = true; last = 0; label(); wake();
     }
     function toggle() {
       if (now >= T1) { track = null; reset(T0); }
@@ -2048,26 +2149,41 @@
         if (teams) cam.auto = false;
         teams = false; camLabel();
       }
-      if (b.dataset.k === 'hulls') {
-        classic = !classic; b.setAttribute('aria-pressed', String(classic));
-        releaseSheets(images); images = {};
-        var batch = images;
-        if (classic) loadSheets(renders.ids, wake, batch,
-          function () { return !closed && classic && images === batch; });
-      } else if (b.dataset.k === 'close') close();
+      if (b.dataset.k === 'hulls') { picked = true; setClassic(!classic); } else if (b.dataset.k === 'close') close();
       else if (b.dataset.k === 'play') toggle();
       else if (b.dataset.k === 'resume') resume();
+      else if (b.dataset.k === 'prev' || b.dataset.k === 'next') jump(b.dataset.k === 'prev' ? -1 : 1);
       else if (b.dataset.k === 'again') { track = null; reset(T0); playing = true; last = 0; label(); }
       else if (b.dataset.k === 'cam') { track = null; cam.auto = !cam.auto; cam.top = false; cam.touched = 0; camLabel(); }
       else if (b.dataset.k === 'top') { cam.top = !cam.top; cam.auto = false; track = null; cam.zoomed = false; if (!cam.top) cam.pitch = 0.55; camLabel(); }
     });
-    seek.addEventListener('input', function () { wake(); reset(T0 + +seek.value / 1000 * gameLen); });
+    seek.addEventListener('input', function () { wake(); reset(T0 + +seek.value / 1000 * gameLen); label(); });
     speedSel.addEventListener('change', function () { speed = +speedSel.value || 1; });
     // drag to turn, wheel to zoom: on the battlefield it turns the field and stays there; in the spatial view the
     // viewer takes the camera for a while
-    var drag = null;
-    cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+    var drag = null, held = new Map(), pinch = 0;   // held: every finger or button down on the view
+    function zoom(f) {
+      cam.dist = Math.max(track ? hullSize(track) * 6 : span * 0.15, Math.min(span * 8, cam.dist * f));
+      cam.zoomed = true; hand();
+    }
+    function apart() { var p = Array.from(held.values()); return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+    cv.addEventListener('pointerdown', function (e) {
+      held.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      tip.hidden = true;
+      drag = held.size === 1 ? { x: e.clientX, y: e.clientY, moved: 0 } : null;
+      pinch = held.size === 2 ? apart() : 0;
+      cv.setPointerCapture(e.pointerId);
+    });
     cv.addEventListener('pointermove', function (e) {
+      if (held.has(e.pointerId)) held.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (held.size > 1) {   // two fingers: closer together or further apart zooms
+        if (held.size === 2 && pinch) {
+          var to = Math.max(10, apart()), f = Math.max(0.5, Math.min(2, pinch / to));
+          pinch = to;
+          if (teams) fieldZoom(f); else zoom(f);
+        }
+        return;
+      }
       if (drag) {
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y, moved = drag.moved + Math.abs(dx) + Math.abs(dy);
         if (moved > 3 && teams) fieldTurn(dx, dy);
@@ -2081,13 +2197,21 @@
       }
       hover(e);
     });
-    cv.addEventListener('pointerup', function () { drag = null; });
-    cv.addEventListener('pointerleave', function () { drag = null; tip.hidden = true; });
+    function letGo(e) {
+      var tap = drag && drag.moved <= 3 && held.size === 1 && e.type === 'pointerup' && e.pointerType === 'touch';
+      held.delete(e.pointerId); pinch = 0;
+      // the finger still down goes on turning from where it is; it has moved, so lifting it is no tap
+      var rest = held.size === 1 ? held.values().next().value : null;
+      drag = rest ? { x: rest.x, y: rest.y, moved: 4 } : null;
+      if (tap) hover(e);   // a finger cannot hover: a tap tells what a ship is
+    }
+    cv.addEventListener('pointerup', letGo);
+    cv.addEventListener('pointercancel', letGo);
+    cv.addEventListener('pointerleave', function (e) { letGo(e); if (e.pointerType !== 'touch') tip.hidden = true; });
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
       if (teams) { fieldZoom(e.deltaY > 0 ? 1.1 : 0.9); return; }
-      cam.dist = Math.max(track ? hullSize(track) * 6 : span * 0.15, Math.min(span * 8, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
-      cam.zoomed = true; hand();
+      zoom(e.deltaY > 0 ? 1.1 : 0.9);
     }, { passive: false });
     // The full projected thumbnail is a target, even when zoomed in.
     function shipAt(mx, my, radius) {
@@ -2126,11 +2250,10 @@
     doc.addEventListener('visibilitychange', visibility);
     doc.addEventListener('keydown', key, true);
     reset(T0); label(); camLabel();
-    sayEl.textContent = a.t('r3.start', sc.actors.length, sc.kills.filter(function (k) { return !k.pod; }).length);
     raf = win.requestAnimationFrame(frame);
     playBtn.focus();
     return { close: close };
   }
 
-  return { SIDE: [COL.s0, COL.s1], spreadOut: spreadOut, typesOf: typesOf, camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
+  return { pacer: pacer, SLOW_MS: SLOW_MS, SLOW_RUN: SLOW_RUN, killMarks: killMarks, killStart: killStart, SIDE: [COL.s0, COL.s1], spreadOut: spreadOut, typesOf: typesOf, camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });

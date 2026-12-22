@@ -15,7 +15,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const DIR = path.resolve(__dirname, '..');
-const FILES = ['main.js', 'preload.js', 'updater.js', 'pack.js', 'killers.js', 'killers-worker.js', 'package.json'];
+const FILES = ['main.js', 'preload.js', 'credentials.js', 'updater.js', 'pack.js', 'killers.js', 'killers-worker.js', 'package.json'];
 const JSON_FILE = path.join(DIR, 'shell.json');
 
 function sum(dir) {

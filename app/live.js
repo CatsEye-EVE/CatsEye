@@ -51,11 +51,11 @@
   function freshFor(h, now) {
     var cc = (h('cache-control') || '').toLowerCase(), ms = 0;
     if (/no-store|no-cache/.test(cc)) return 0;
-    var ma = /max-age=(\d+)/.exec(cc);
+    var ma = /(?:^|,)\s*max-age\s*=\s*"?(\d+)/.exec(cc);
     if (ma) ms = (+ma[1] - (parseInt(h('age'), 10) || 0)) * 1000;
     else {
       var date = Date.parse(h('date') || ''), ex = Date.parse(h('expires') || '');
-      if (!isNaN(ex)) ms = ex - (isNaN(date) ? now : date);
+      if (!isNaN(ex)) ms = ex - (isNaN(date) ? now : date + (parseInt(h('age'), 10) || 0) * 1000);
     }
     return Math.max(0, Math.min(MAX_FRESH, ms));
   }
@@ -64,7 +64,7 @@
 
   // Node sends a User-Agent; pages send no headers so GETs skip the CORS preflight
   // opt.fetch = Electron net.fetch in the app (system proxy and certificates)
-  var requests = new Map();
+  var requests = new Map(), retryAt = new Map();
   // Coalesce public GETs only. Keep caller-specific metadata and isolate injected transports.
   async function getJson(url, opt) {
     opt = opt || {};
@@ -84,6 +84,10 @@
     var variant = JSON.stringify([url, opt.headers || {}]);
     var post = opt.body !== undefined, now = Date.now(), e = post ? null : entries[variant];
     if (e && now < e.until) return e;
+    if (!post && retryAt.has(variant)) {
+      if (retryAt.get(variant) > now) throw new Error(what + ' cooldown');
+      retryAt.delete(variant);
+    }
     var init = { headers: Object.assign({}, opt.headers || {}) };
     if (post) {
       init.method = 'POST';
@@ -97,11 +101,18 @@
     if (ctl) init.signal = ctl.signal;
     var r = await withTimeout((opt.fetch || fetch)(url, init), TIMEOUT_MS, what, ctl);
     var hdr = function (k) { return r.headers.get(k); };
+    if (!post && (r.status === 420 || r.status === 429 || r.status === 503)) {
+      var wait = hdr('retry-after'), until = /^\d+$/.test(wait || '') ? Date.now() + Number(wait) * 1000 : Date.parse(wait || '');
+      if (isFinite(until) && until > Date.now()) retryAt.set(variant, until);
+      else if (!wait && r.status !== 503) retryAt.set(variant, Date.now() + 60000);
+    }
     if (r.status === 304 && e) {
+      delete e.h.age;
       KEEP.forEach(function (k) { var v = hdr(k); if (v) e.h[k] = v; });
       if (hdr('etag')) e.etag = hdr('etag');
       e.got = now;
       e.until = now + freshFor(function (k) { return e.h[k]; }, now);
+      if (/no-store/i.test(e.h['cache-control'] || '')) delete entries[variant];
       return e;
     }
     if (!r.ok) throw new Error(what + ' ' + r.status);
@@ -110,9 +121,10 @@
     e = entries[variant] = { body: body, at: isoOf(hdr('last-modified')), etag: hdr('etag'), lm: hdr('last-modified'), h: {}, got: now, until: now };
     KEEP.forEach(function (k) { var v = hdr(k); if (v) e.h[k] = v; });
     e.until = now + freshFor(hdr, now);
+    if (/no-store/i.test(hdr('cache-control') || '')) delete entries[variant];
     return e;
   }
-  function clearCache() { memo = {}; requests.clear(); }
+  function clearCache() { memo = {}; requests.clear(); retryAt.clear(); }
 
   function minutesUTC(iso) {
     var t = new Date(iso);
@@ -196,13 +208,29 @@
     var kept = {};
     M.s.forEach(function (s) { kept[s[0]] = true; });
 
+    // Keep each independent observation when a sibling endpoint is unavailable.
+    // A successful empty list clears the layer. A missing or malformed one does not.
+    var errors = {};
+    function core(key, path, id, valid) {
+      return get(ESI + path + Q, { withTime: true }).then(function (r) {
+        var rows = key === 'sov' ? r.body && r.body.solar_systems : r.body;
+        if (!Array.isArray(rows) || !rows.every(function (x) {
+          return x && Number.isSafeInteger(x[id]) && x[id] > 0 && (!valid || valid(x));
+        })) throw new Error('Invalid ESI response for ' + path);
+        return { body: rows, at: r.at };
+      }).catch(function (e) { errors[key] = e; return null; });
+    }
+    function count(n) { return Number.isSafeInteger(n) && n >= 0; }
     step('esi');
     var res = await Promise.all([
-      get(ESI + '/sovereignty/systems' + Q),
-      get(ESI + '/fw/systems' + Q, { withTime: true }),
-      get(ESI + '/sovereignty/campaigns' + Q),
-      get(ESI + '/universe/system_kills' + Q, { withTime: true }),
-      get(ESI + '/universe/system_jumps' + Q, { withTime: true }),
+      core('sov', '/sovereignty/systems', 'solar_system_id'),
+      core('fw', '/fw/systems', 'solar_system_id', function (x) { return x.occupier_faction_id > 0; }),
+      core('camp', '/sovereignty/campaigns', 'solar_system_id'),
+      core('kills', '/universe/system_kills', 'system_id', function (x) {
+        return [x.ship_kills, x.pod_kills, x.npc_kills].some(count) &&
+          [x.ship_kills, x.pod_kills, x.npc_kills].every(function (v) { return v === undefined || count(v); });
+      }),
+      core('jumps', '/universe/system_jumps', 'system_id', function (x) { return count(x.ship_jumps); }),
       skip.scout ? null : get(EVESCOUT, { withTime: true }).catch(function () { return null; }),  // the map works without it
       skip.coal ? null : get(COALITIONS).catch(function () { return null; }),
       skip.fw ? null : get(ESI + '/fw/stats' + Q, { withTime: true }).catch(function () { return null; }),
@@ -211,7 +239,11 @@
       skip.inc ? null : get(ESI + '/incursions' + Q, { withTime: true }).catch(function () { return null; })
     ]);
     // claim per system: {alliance: {alliance_id, sovereignty_hub, development, ...}} | {faction: {faction_id}} (format in build_map.py)
-    var claims = res[0].solar_systems || [], fw = res[1].body, campaigns = res[2], kills = res[3], jumps = res[4], scoutR = res[5], scout = scoutR && scoutR.body;
+    if (res.slice(0, 5).every(function (x) { return !x; })) throw errors.sov;
+    var claims = res[0] ? res[0].body : [], fw = res[1] ? res[1].body : [];
+    var campaigns = res[2] ? res[2].body : [], kills = res[3], jumps = res[4];
+    var scoutR = res[5], scout = scoutR && Array.isArray(scoutR.body) &&
+      scoutR.body.every(function (w) { return w && typeof w.signature_type === 'string'; }) ? scoutR.body : null;
     var fwStats = fwStatsOf(res[7]) || prev.fws || null;
     var fwLb = (await fwBoard(res[8], prev.fwlb, get)) || prev.fwlb || null;
     var ins = insOf(res[9]) || prev.ins || null;
@@ -220,12 +252,19 @@
     if (newCl && Array.isArray(newCl.coalitions) && (!cl || String(newCl.updated || '') >= String(cl.updated || ''))) cl = newCl;
 
     var hour = {};
-    kills.body.forEach(function (o) {
+    if (kills) kills.body.forEach(function (o) {
       if (kept[o.system_id]) hour[o.system_id] = [o.ship_kills || 0, o.pod_kills || 0, o.npc_kills || 0, 0];
     });
-    jumps.body.forEach(function (o) {
+    if (jumps) jumps.body.forEach(function (o) {
       if (!kept[o.system_id]) return;
       (hour[o.system_id] = hour[o.system_id] || [0, 0, 0, 0])[3] = o.ship_jumps || 0;
+    });
+
+    if (!kills || !jumps) Object.keys(prev.h || {}).forEach(function (id) {
+      if (!kept[id]) return;
+      var old = prev.h[id], row = hour[id] = hour[id] || [0, 0, 0, 0];
+      if (!kills) { row[0] = old[0]; row[1] = old[1]; row[2] = old[2]; }
+      if (!jumps) row[3] = old[3];
     });
 
     // killers: fresh from the caller, or the previous snapshot's (re-keyed by alliance id)
@@ -243,6 +282,21 @@
     }
 
     var ids = {};
+    // Alliance positions are local to each snapshot. Resolve retained owners and
+    // defenders to stable IDs before sorting the new list, then re-index below.
+    function oldAlliance(i) {
+      var a = prev.a && prev.a[i];
+      if (a) ids[a[0]] = true;
+      return a && a[0];
+    }
+    var retained = [];
+    if (!res[0]) Object.keys(prev.sov || {}).forEach(function (id) {
+      if (kept[id]) retained.push([id, oldAlliance(prev.sov[id][0])]);
+    });
+    if (!res[2]) campaigns = (prev.camp || []).map(function (c) {
+      return { solar_system_id: c[0], event_type: c[1], defender_id: oldAlliance(c[2]),
+        start_time: c[3], defender_score: c[4], attackers_score: c[5] };
+    });
     claims.forEach(function (o) { var al = o.claim && o.claim.alliance; if (al && al.alliance_id && kept[o.solar_system_id]) ids[al.alliance_id] = true; });
     campaigns.forEach(function (c) { if (c.defender_id) ids[c.defender_id] = true; });
     Object.keys(kaById).forEach(function (a) { if (kaById[a][1] >= 50) ids[a] = true; });
@@ -251,12 +305,13 @@
 
     step('names');
     var names = {};
-    (prev.a || []).forEach(function (a) { names[a[0]] = a[1]; });
+    (prev.a || []).forEach(function (a) { if (a[1] !== String(a[0])) names[a[0]] = a[1]; });
     var unknown = allyIds.filter(function (a) { return !names[a]; });
     for (var n = 0; n < unknown.length; n += 900) {
-      var got = await get(ESI + '/universe/names' + Q, { body: unknown.slice(n, n + 900) });
-      got.forEach(function (x) { names[x.id] = x.name; });
+      var got = await get(ESI + '/universe/names' + Q, { body: unknown.slice(n, n + 900) }).catch(function () { return null; });
+      if (Array.isArray(got)) got.forEach(function (x) { if (x && x.name) names[x.id] = x.name; });
     }
+    if (unknown.some(function (id) { return !names[id]; })) errors.names = true;
     var alliances = allyIds.map(function (a) { return [a, names[a] || String(a)]; });
     var ai = {};
     alliances.forEach(function (a, i) { ai[a[0]] = i; });
@@ -265,6 +320,12 @@
       .map(function (p) { return [ai[p[0]], ai[p[1]], p[2], p[3]]; });
 
     var sov = {}, dev = {};
+    retained.forEach(function (pair) {
+      var id = pair[0], owner = pair[1];
+      sov[id] = prev.sov[id].slice();
+      sov[id][0] = owner != null && ai[owner] != null ? ai[owner] : -1;
+      if (prev.dev && prev.dev[id]) dev[id] = prev.dev[id];
+    });
     claims.forEach(function (o) {
       var s = o.solar_system_id, c = o.claim || {}, fa = c.faction;
       if (!kept[s] || !(c.alliance || fa)) return;
@@ -311,9 +372,10 @@
       f: prev.f || {},
       sov: sov,
       dev: dev,
-      fw: fwOut,
-      fwx: fwx,
-      fwAt: res[1].at || '',
+      partial: ['sov', 'fw', 'camp', 'kills', 'jumps', 'names'].filter(function (k) { return !!errors[k]; }),
+      fw: res[1] ? fwOut : prev.fw || {},
+      fwx: res[1] ? fwx : prev.fwx || {},
+      fwAt: res[1] ? res[1].at || '' : prev.fwAt || '',
       fws: fwStats,
       fwlb: fwLb,
       ins: ins,
@@ -326,13 +388,14 @@
       kr: K ? K.kr : prev.kr || {},
       ka: ka,
       bm: prev.bm || [],
-      wh: { at: scout ? new Date(scoutR.got).toISOString().replace(/\.\d+Z$/, 'Z') : (prev.wh && prev.wh.at) || '', list: whs },
+      wh: { live: !!scout, at: scout ? new Date(scoutR.got).toISOString().replace(/\.\d+Z$/, 'Z') : (prev.wh && prev.wh.at) || '', list: whs },
       camp: campaigns.filter(function (c) { return kept[c.solar_system_id]; }).map(function (c) {
         return [c.solar_system_id, c.event_type || '', c.defender_id != null && ai[c.defender_id] != null ? ai[c.defender_id] : -1,
           c.start_time || '', c.defender_score || 0, c.attackers_score || 0];
       }),
       h: hOut,
-      hAt: kills.at
+      hAt: kills ? kills.at : prev.hAt || '',
+      jumpAt: jumps ? jumps.at : prev.jumpAt != null ? prev.jumpAt : prev.hAt || ''
     };
   }
 

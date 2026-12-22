@@ -180,3 +180,62 @@ test('the ledger is loaded by the page, the desktop build and the Pages build', 
   assert.match(fs.readFileSync(path.join(root, 'desktop-map', 'scripts', 'prepare-web.js'), 'utf8'), /'app\/ledger\.js'/);
   assert.match(fs.readFileSync(path.join(root, '.github', 'workflows', 'build.yml'), 'utf8'), /'app\/ledger\.js'/);
 });
+
+test('backup and restore never transfer sign-in, Discord or room credentials',async()=>{
+  await fresh();
+  const blocked=['sso','ssoRoom','ssoLast','ssoPending','ssoIdle','dcHook','roomLocks'];
+  const seen=[];
+  const doc=await L.backup(k=>{
+    seen.push(k);
+    if(blocked.includes(k)) return 'private-fixture';
+    if(k==='routes') return [{a:1,b:2}];
+  },'5.0.0');
+  assert.ok(!seen.some(k=>blocked.includes(k)));
+  assert.ok(!JSON.stringify(doc).includes('private-fixture'));
+  for(const k of blocked) doc.local[k]='private-fixture';
+  const written={};
+  await L.restore(doc,(k,v)=>{if(v!==undefined) written[k]=v; return written[k];});
+  assert.deepEqual(written,{routes:[{a:1,b:2}]});
+});
+
+test('a backup carries bookmarks and avoided systems, and restoring keeps this device\'s own', async () => {
+  await fresh();
+  const there = { bm: { items: { 30000142: { c: '#d94840', n: 'hub', t: 5, d: 0 }, 60003760: { c: '#5fae7b', n: '', t: 6, d: 0, y: 30000142 } }, avoid: [30002813], area: ['r10000002', 'low'] }, bmAlert: true, nearAlert: true };
+  const doc = JSON.parse(JSON.stringify(await L.backup((k) => there[k], '5.0.0')));
+  assert.deepEqual(doc.local, there);
+  await fresh();
+  const here = { bm: { items: { 30000142: { c: '#ffffff', n: 'mine', t: 1, d: 0 } }, avoid: [30002813, 30002187], area: [] }, nearAlert: false };
+  const local = (k, v) => { if (v !== undefined) here[k] = v; return here[k]; };
+  const got = await L.restore(doc, local);
+  assert.equal(here.bm.items[30000142].n, 'mine');
+  assert.equal(here.bm.items[60003760].y, 30000142);
+  assert.deepEqual(here.bm.avoid, [30002813, 30002187]);
+  assert.deepEqual(here.bm.area, ['r10000002', 'low']);
+  assert.deepEqual([here.bmAlert, here.nearAlert, got.local], [true, false, 4]);
+  assert.equal((await L.restore(doc, local)).local, 0, 'a second time adds nothing');
+});
+
+test('bookmarks from a damaged or edited backup are cleaned', () => {
+  const r = L.mergeMarks(null, { items: { 30000142: { c: '"><img src=x>', n: 'x'.repeat(999), t: 'soon' }, '<b>': { c: '#ffffff' }, 30000144: 7, __proto__: null }, avoid: ['1', -1, 30000144, null], area: ['<i>', 'c20000020', 5] });
+  assert.deepEqual(Object.keys(r.v.items), ['30000142']);
+  assert.match(r.v.items[30000142].c, /^#[0-9a-f]{6}$/);
+  assert.equal(r.v.items[30000142].n.length, 200);
+  assert.deepEqual([r.v.avoid, r.v.area, r.add], [[30000144], ['c20000020'], 3]);
+  for (const bad of [null, [], 'x', { items: [] }]) assert.equal(L.mergeMarks({ items: {}, avoid: [], area: [] }, bad).add, 0);
+});
+
+test('every setting the app saves is either in the backup or named here as left out', () => {
+  // how the screen looks, what was open last, short-lived or shared state, and anything that signs in or posts
+  const LEFT_OUT = ('regHist admin adminBox agentFind asHist asVal cam capVia cfTab chain chainAuto chainLook chainTab chainUndo chainZoom colorHide compact compactKey cyno dense ' +
+    'draw drawBroker drawColor drawLockMake drawName drawOpen dsView ends2 fatigueEnd fwPer fwSnap fwView gankBoost gankConcord hideUi highlightConstellation hour infoFold intelAuto lang ' +
+    'layers legendFold liveTab lpOff mapFps meFollow menuFold mineOpen mkt mktHeat mode nameLang names noCount noLancer noticeClosed noticeOpen open reportLog roomLocks seen ' +
+    'sheetFold show stOnly stops tool view whRoute whSize whrefPick whrefTab zHour zoomInv').split(' ');
+  const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '..', 'app');
+  const used = new Set();
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js')))
+    for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/\bsave\('([\w:]+)'/g)) used.add(m[1]);
+  const kept = [...L.LOCAL.lists, ...L.LOCAL.sets, L.LOCAL.marks];
+  assert.deepEqual([...used].filter((k) => !kept.includes(k) && !LEFT_OUT.includes(k)), [], 'decide whether these belong in the backup');
+  assert.deepEqual(LEFT_OUT.filter((k) => kept.includes(k)), []);
+  assert.ok(kept.every((k) => used.has(k)), 'kept but never saved: ' + kept.filter((k) => !used.has(k)));
+});

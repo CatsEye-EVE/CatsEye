@@ -36,7 +36,7 @@ The trailer records the decision. The person making the commit must obtain the a
 
 1. Commit the app changes together with the synchronized version files and a new first entry in
    `data/patches.json`. Keep older entries. Include the date, exact tag URL, and titles and text
-   in ko/en/ru/ja/de/es/fr. Match any patch notice to this version.
+   in ko/en/ru/ja/de/es/fr. Run `node tools/sync-readmes.js` to update all seven README files. Match any patch notice to this version.
 2. With tags fetched, run `python3 tools/bump_version.py --check`, `node --test 'tests/*.test.js'`
    and, after committing, `node tools/check-release.js`. The last command compares HEAD with the
    latest stable tag. Deployment checks run on scheduled builds too.
@@ -96,11 +96,12 @@ A new `app/*.js` file has to be listed in three places, or the desktop app ships
 
 ## Package warnings
 
-`npm audit` in `desktop-map/` reports 11 moderate warnings. All of them are in the packaging tools, not in the app:
-electron-builder 26 pins `@electron/asar` 3, which needs the old `glob` 7 and `minimatch`. They read only this
-repository's own files during a build, so the advisories (crafted glob patterns, braces in paths) have no way in.
-electron-builder 27 (alpha as of December 2026) moves to `@electron/asar` 4 and clears them; update when it is
-released. Do not run `npm audit fix --force`, which moves electron-builder back to 24.
+`npm audit` in `desktop-map/` reports 9 warnings (5 moderate, 4 high, December 2026). All of them are in the packaging
+tools, not in the app: electron-builder 26 pins older `plist`, `minimatch` and `semver`. They read only this repository's
+own files during a build, so the advisories (crafted property lists, glob patterns and version ranges) have no way in.
+Newer majors of `plist` and `minimatch` would change macOS signing, which only the release workflow can check.
+electron-builder 27 (alpha as of December 2026) moves to newer ones; update when it is released. Do not run
+`npm audit fix --force`, which moves electron-builder back to 24.
 
 `test.yml` fails if the app's own runtime packages or the site's build tools (`tools/`) get a warning.
 

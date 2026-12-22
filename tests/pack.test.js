@@ -295,12 +295,24 @@ test('the app ships pack.js and shell.json, and main.js loads the page and live.
   assert.match(read('desktop-map/preload.js'), /apply: \(\) => ipcRenderer\.invoke\('update:apply'\)/);
 });
 
-test('the page downloads packs by itself, never the full app, and Apply reloads', () => {
-  const js = read('app/map.js');
-  assert.match(js, /if \(r\.newer && r\.pack && !updBusy\(\)\) updInstall\(true\);/);
-  assert.match(js, /api\.install\(\{ packOnly: quiet \}\)/);
-  assert.match(js, /if \(upd\.st === 'ready'\) return updApply\(\);/);
-  assert.match(js, /\$\('brandUpd'\)\.addEventListener\('click', function \(\) \{ updInstall\(false\); \}\);/, 'a click is not a quiet install');
+test('the page downloads packs by itself, never the full app, and Apply reloads', async () => {
+  const {create} = require('../app/update-controller');
+  assert.match(read('app/map.js'), /\$\('brandUpd'\)\.addEventListener\('click', updates\.install\)/);
+  for (const pack of [true,false]) {
+    const actions = [];
+    const controller = create({
+      check: async () => ({newer:true, latest:'5.0.1', pack}),
+      install: async o => {
+        actions.push(o.packOnly);
+        return pack ? {how:'ready',version:'5.0.1'} : {how:'restart'};
+      },
+      apply: async () => { actions.push('apply'); return {version:'5.0.1'}; }
+    }, {render() {}});
+    await controller.check(false);
+    assert.deepEqual(actions, pack ? [true] : []);
+    await controller.install();
+    assert.deepEqual(actions, pack ? [true,'apply'] : [false]);
+  }
   const T = require('../app/i18n.js');
   for (const k of ['upd.goTipPack', 'upd.ready', 'upd.readyTip', 'upd.applying', 'upd.errDisk']) assert.ok(T[k] && T[k].length === 7 && T[k].every(Boolean), k);
 });

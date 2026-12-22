@@ -163,10 +163,26 @@ test('wallet custom range includes both local dates and excludes the following m
   assert.match(mkt,/data-act="wlPick"/);
 });
 
+function restoreDisplay(saved) {
+  const source = read('app/map.js');
+  const ctx = {
+    mapSettings: require('../app/map-settings'), SHIPS: [], state: {},
+    load: (key, fallback) => Object.hasOwn(saved,key) ? saved[key] : fallback,
+    setDense: value => { ctx.dense=value; }, phoneMenu: value => { ctx.folded=value; }
+  };
+  vm.runInNewContext(source.slice(source.indexOf('  function uiLoad()'),source.indexOf('  function fwOn()')),ctx);
+  ctx.uiLoad();
+  return ctx;
+}
+
 test('Compact UI keeps visibility and canvas coordinates independent of density', () => {
   const src = require('fs').readFileSync(require.resolve('../app/map.js'), 'utf8');
   const css = require('fs').readFileSync(require.resolve('../app/map.css'), 'utf8');
-  assert.match(src, /setDense\(load\('dense', false\) === true\)/);
+  assert.strictEqual(restoreDisplay({}).dense,false);
+  assert.strictEqual(restoreDisplay({dense:'true'}).dense,false);
+  const compact=restoreDisplay({dense:true,hideUi:['mode:fw']});
+  assert.strictEqual(compact.dense,true);
+  assert.deepStrictEqual(Array.from(compact.uiOff),['mode:fw']);
   const action = src.slice(src.indexOf("if (e.target.closest('#denseUi'))"), src.indexOf('if (pr) { setPreset'));
   assert.match(action, /save\('dense', dense\)/);
   assert.doesNotMatch(action, /uiOff|hideUi|setPreset/);
@@ -182,7 +198,11 @@ test('mobile map controls remain native buttons, store both folds and preserve e
   }
   for (const key of ['menuFold', 'sheetFold']) {
     assert.ok(src.includes("save('" + key + "', fold)"));
-    assert.ok(src.includes("load('" + key + "'"));
+  }
+  assert.ok(src.includes("load('sheetFold'"));
+  for (const dense of [true,false]) {
+    assert.strictEqual(restoreDisplay({dense}).folded,dense);
+    assert.strictEqual(restoreDisplay({dense,menuFold:!dense}).folded,!dense);
   }
   assert.match(src, /selection && phoneSheet\(\) && load\('sheetFold', false\) === true/);
   assert.match(css, /\.bar \.views \{[^}]*flex-wrap: wrap/);

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- head -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noai, noimageai">
+<!-- one tool of the app on its own (app/dscan-page.js); pages.yml adds content tags and the matching script hashes -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://esi.evetech.net https://market.fuzzwork.co.uk; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#151618">
+<title>Gank risk calculator · Cat's Eye</title>
+<meta name="description" content="Paste an EVE Online fitting and cargo and see how many gank ships it takes in high-sec and whether the loot pays for them. Part of Cat's Eye.">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="app/fonts.css">
+<link rel="stylesheet" href="app/map.css">
+<link rel="stylesheet" href="app/dscan-page.css">
+<script src="app/theme.js"></script>
+</head>
+<body>
+<div id="dp" data-tool="gank"><noscript><p><a href="./">Cat's Eye</a></p></noscript></div>
+<script src="app/net.js"></script>
+<script src="app/mkt.js"></script>
+<script src="app/util.js"></script>
+<script src="app/gank.js"></script>
+<script src="app/dscan-page.js"></script>
+</body>
+</html>

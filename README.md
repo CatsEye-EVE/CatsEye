@@ -7,13 +7,27 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.7.2 · Sleeper sites, a way around insurgency bubbles and a nine-step gank check](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
+<!-- release:start -->
+**[5.0.0 · Map presets and clearer risk estimates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- The wormhole reference has a Sleeper sites tab: every C1–C6 combat, relic and data site plus the gas and ore sites, with waves, triggers, blue loot and resource value, and the capital escalations. It comes from the community Wormhole Site Guide sheet, credited in the tab.
-- Routes can stay out of lowsec where a pirate insurgency has reached corruption stage 5 and bubbles and bombs work. The list follows the live insurgency data.
-- The gank risk calculator rates a fit in nine glowing steps, from Autopilot OK to Juicy prey; the criteria fold under a "?".
-- My assets keeps trades, fees and net worth on your device for up to 3 years. Thera and Turnur rows show S, M, L or XL, bookmarks have 17 colours, and Chain selects everything from a right click on empty space.
-- Desktop apps from 4.6.0 on take this update inside the app; there is nothing to reinstall.
+- New Appraisal in Utility. Paste an item list for its buy, split and sell value in five hubs or from NPC orders, what it reprocesses into, and the cheapest compressed ore for its minerals. Share it as a link. Appraisal, the gank calculator and fight analysis also open in their own windows.
+- New hauling report in Utility. It compares the shortest, safer and jump drive routes by jumps, recent danger signs, usual kills by hour, gank incentive and profit per jump. Without full price and kill data it gives no rating. Input and trips stay on your device.
+- New small route window beside the game: jumps left, danger signs ahead and where your characters are. Off the route, recalculate from where you are. The character menu shows everyone's status, system, ship and jump fatigue.
+- Choose device or Discord delivery for each kind of alert. Backups include bookmarks, avoided systems and alert settings. Adding a character no longer hides earlier net worth history.
+- Chain: pilots can edit one chain at the same time without losing each other's changes. Merge or replace on import; undo keeps later edits. Links show the mass left and which of your ships fit. Routes warn about critical and end-of-life holes.
+- Jump routes show the wait before each jump and your fatigue on arrival. For supercarriers and titans, only Keepstars you marked count as dockable. See which regions lose more ships than in earlier hours. In the 3D replay, skip between kills or pinch to zoom.
+- Pick a map layout for hauling, PvP, capitals, wormholes, industry or trading in Settings. Limit the map to 30 or 15 FPS without slowing alerts. PI, Market and fight analysis load on first use. Order alerts run with Market closed.
+- Routes show when a dictor or HIC was last on a kill; bubbles are unconfirmed. Incomplete fits or prices get no gank rating. If EVE-Scout is down, the list shows its last update. Expired connections leave your routes. Gate warnings cover every visit to a system, not wormhole crossings. Old or unrelated kills no longer trigger them.
+- The map names ESI layers that did not update. A stalled kill feed reconnects after a pause, and another tab takes over if the reading tab closes. Nearby alerts work with the kill layer off and show their system, the last location check or why they paused. Routes flag a late feed. Recovery no longer repeats tracking alerts.
+- New pilots no longer inherit other pilots' permission requests. Sign out all pilots on this device or clear a saved Discord webhook. Sign-out after 30, 60 or 90 idle days is optional.
+- Sign in with identity only or choose location and online status, ship, skills, jump fatigue and waypoints. Killmails and orders need separate consent. Failed order reads no longer loop. Orders and price history refresh when the provider’s cache expires.
+- Chain: wormhole signatures are marked Closed 48 hours after first seen or when their link closes, and stay listed. Signatures older than 24 hours are dimmed and can be cleared at once. Pilots leave the shared location list when automatic tracking stops or a position check fails.
+- Manage privacy and the online counter in Settings. Sharing your chain and pilot locations needs confirmation in each room. New web logins use tab session storage; sign out all connections to switch. Opting out stops sending the counter ID immediately.
+- Desktop 5.0.0 needs the full app download. Logins and Discord webhooks use OS protection or stay in memory only if unavailable.
+- Fewer duplicate alerts across tabs. The map marks cached data while offline and refreshes on reconnect. Invalid map settings reset one by one, with a warning if they cannot be saved.
+- Copied routes include feed warnings and dictor/HIC times. Unpriced cargo gets no risk rating. The welcome page links to three quick guides.
+- Fixed after CCP retired ESI routes: ship mass in Chain, wormhole regions in My assets, places in the 3D replay. Exported chains omit pilot names. Slow 3D replays switch to classic hull images.
+<!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
 
@@ -43,7 +57,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 - **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart, or break down a fight from your game logs or killmails and replay it in 3D.
 - **[Draw together](https://catseye-eve.github.io/CatsEye/guide-en.html#draw)**: draw on the map and share it with your fleet in an encrypted room.
 - **[See your assets](https://catseye-eve.github.io/CatsEye/guide-en.html#assets)**: with login, net worth, assets, orders and transactions in one place. Trades, fees and net worth stay on your device for up to 3 years.
-- **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: gank risk calculator, wormhole reference, PI profit and frequently asked questions in one tab. The gank check rates a fit from Autopilot OK to Juicy prey.
+- **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: item appraisal, gank risk calculator, hauling report, wormhole reference, PI profit and frequently asked questions in one tab. The gank check rates a fit from Minimal incentive to Juicy prey.
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Route from Jita to Amamake around insurgency lowsec"> <img src="assets/guide/kills-en.webp" width="260" alt="When kills happen in a system"> <img src="assets/guide/market-en.webp" width="260" alt="The five trade hubs side by side"></p>
 
@@ -82,13 +96,13 @@ The first run downloads about 220 MB of killmails and takes a few minutes; after
 
 ## Login is optional
 
-Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions. Logging in also fills in what you would otherwise type yourself: your system as the route start, your current ship, your jump skills and jump fatigue, and it sends routes to the in-game autopilot.
+Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions. Leave all boxes clear to sign in with identity only. Add permissions later from the character menu. Grant killmail and order access in their respective tools.
 
-There is no server of mine in between. The token stays on your device and goes only to Fenris. Mail, contacts and corporation access are never asked for. More in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html#login).
+New web logins use tab session storage. Sign out all existing connections to switch. Regular login tokens go only to EVE login and ESI. Joining a locked room sends a separate encrypted publicData token to a member who checks your identity. Mail, contacts and corporation access are never asked for. More in the [guide](https://catseye-eve.github.io/CatsEye/guide-en.html#login).
 
 ## Privacy
 
-Cat's Eye has no server of its own and collects no usage data. Apart from requests for public game data, something leaves your device only when you use the feature that needs it.
+Character records stay on your device. By default the online counter sends a temporary ID, language, version and web/app type to a public MQTT relay. Click the counter to opt out.
 
 <details>
 <summary>Everything that is sent, and where</summary>
@@ -101,8 +115,9 @@ Cat's Eye has no server of its own and collects no usage data. Apart from reques
 | Fenris eveonline.com | Request for the pirate insurgency status | Desktop app only, on open and on refresh. The web version uses the copy taken at site build |
 | Public MQTT relay | One random number every 30 seconds for the online counter, and every 3 minutes the same number with the page language, the Cat's Eye version and web or app | While the page is open; click the counter to switch it off |
 | Public MQTT relay | Your drawings, encrypted | Only while you are in a shared room |
-| Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave | Only while Share in room is on in a shared room |
+| Public MQTT relay | Your chain, encrypted: systems, links, signatures and the names you gave · online pilots’ names, IDs, locations and ships | Only while Share in room is on in a shared room |
 | CCP image server (images.evetech.net) | Requests for ship pictures and alliance and corporation logos | When D-scan intel or Local intel shows results |
+| CCP static data (sde.evetech.net) | ID of a ship type, a system or a celestial | When the chain counts the mass of a ship that jumped, My assets lists something in a wormhole, or a 3D replay opens |
 | GitHub (raw.githubusercontent.com), or this site when that fails | A request for the list of banners and notices, and their pictures | On open and every 15 minutes |
 | This site (GitHub Pages) | A request for the patch notes file | The first time you open Patch notes |
 | This site (GitHub Pages) | A request for the market heatmap file | When the Market tab opens |

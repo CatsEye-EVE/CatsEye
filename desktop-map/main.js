@@ -1,6 +1,6 @@
 // Cat's Eye for Windows: the map page, and Refresh rebuilds live data from ESI, EVE-Scout and EVE Ref killmails.
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, net, session } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, net, screen, session, safeStorage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { fileURLToPath } = require('url');
@@ -144,6 +144,24 @@ function fromPage(e) {
   const f = e.senderFrame;
   return !!(win && e.sender === win.webContents && f && !f.parent && inWeb(f.url));
 }
+const credentials = require('./credentials').createStore({
+  dir: path.join(app.getPath('userData'), 'private-v1'), safeStorage
+});
+function fromMap(e) {
+  if (!fromPage(e)) return false;
+  try { return path.relative(path.join(WEB, 'map.html'), fileURLToPath(e.senderFrame.url)) === ''; }
+  catch { return false; }
+}
+ipcMain.handle('private:open', (e, legacy) => fromMap(e) ? credentials.open(legacy) : null);
+ipcMain.handle('private:save', (e, slot, raw) => fromMap(e) ? credentials.save(slot, raw) : null);
+let draining = false;
+app.on('before-quit', e => {
+  if (!credentials.busy()) return;
+  e.preventDefault();
+  if (draining) return;
+  draining = true;
+  credentials.idle().then(() => { draining = false; app.quit(); });
+});
 ipcMain.handle('live:get', (e) => (fromPage(e) ? cachedLive() : null));
 ipcMain.handle('live:refresh', (e, skip) => {
   if (!fromPage(e)) throw new Error('refused');
@@ -272,9 +290,32 @@ function lockDown(ses) {
   ses.on('will-download', (e) => e.preventDefault());
 }
 
+// The small route window (app/compact.js): an empty window our own page draws into, on top of the game. It is the only
+// window a page may open, it loads nothing, and it closes with the main window. A place saved on a monitor that is no
+// longer there is moved onto the nearest one.
+const ROUTE_WIN = 'catseyeRoute';
+function routeWindow(features) {
+  const n = (key, def) => { const m = new RegExp('(?:^|,)' + key + '=(-?\\d{1,5})(?:,|$)').exec(features || ''); return m ? +m[1] : def; };
+  const size = { width: Math.max(260, n('width', 340)), height: Math.max(240, n('height', 520)) };
+  const x = n('left', null), y = n('top', null);
+  const area = (x == null || y == null ? screen.getPrimaryDisplay() : screen.getDisplayMatching({ x, y, ...size })).workArea;
+  const width = Math.min(size.width, area.width), height = Math.min(size.height, area.height);
+  const place = x == null || y == null ? {} : {
+    x: Math.min(Math.max(x, area.x), area.x + area.width - width), y: Math.min(Math.max(y, area.y), area.y + area.height - height)
+  };
+  return { width, height, ...place, minWidth: 260, minHeight: 240, alwaysOnTop: true, fullscreenable: false, autoHideMenuBar: true,
+    backgroundColor: '#101112', icon: path.join(__dirname, 'build', 'icon.png') };
+}
+function openWindow(wc, { url, frameName, features }) {
+  if (win && wc === win.webContents && frameName === ROUTE_WIN && (url === '' || url === 'about:blank') && inWeb(wc.getURL()))
+    return { action: 'allow', overrideBrowserWindowOptions: routeWindow(features) };
+  openOutside(url);
+  return { action: 'deny' };
+}
+
 app.on('web-contents-created', (_e, wc) => {
   wc.on('will-attach-webview', (e) => e.preventDefault());
-  wc.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
+  wc.setWindowOpenHandler((o) => openWindow(wc, o));
   wc.on('will-navigate', (e, url) => {
     if (inWeb(url) || ssoContents.has(wc.id)) return;   // the login window checks its own
     e.preventDefault();
@@ -307,6 +348,35 @@ if (SMOKE) {
     try {
       const shown = await win.webContents.executeJavaScript("document.getElementById('brandSub').textContent");
       if (!shown) return fail('page did not render');
+      const mode = await win.webContents.executeJavaScript('window.wcDesktop.credentials.status().mode');
+      if (!['protected','memory'].includes(mode)) return fail('credential bridge not ready');
+      // Only an isolated, disposable test profile. Never write fixtures into a real pilot's records.
+      const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'catseye-check-'));
+      try {
+        const openTest = () => require('./credentials').createStore({dir,safeStorage});
+        // Match the three 4.7.3 localStorage values. Test both the one-time
+        // import and a later reopen without presenting the old values again.
+        const legacy = {
+          sso: JSON.stringify({cur:1,chars:[{id:1,name:'Fixture',rt:'fixture-only',scp:['publicData']},{id:2,name:'Alt',rt:'second-fixture',scp:[]}],extra:[]}),
+          ssoRoom: JSON.stringify({cur:3,chars:[{id:3,name:'Room',rt:'room-fixture'}]}),
+          dcHook: JSON.stringify('https://discord.com/api/webhooks/123/fixture-only')
+        };
+        const check = openTest(), saved = await check.open(legacy);
+        if (process.platform === 'win32' && saved.mode !== 'protected') return fail('Windows protected storage unavailable');
+        const restored = openTest(), result = await restored.open();
+        for (const slot of Object.keys(legacy)) {
+          if (saved.values[slot] !== legacy[slot]) return fail('legacy import ' + slot);
+          if (saved.mode === 'protected' ? result.values[slot] !== legacy[slot] : result.values[slot] != null) return fail('credential restore ' + slot);
+        }
+        await restored.save('sso',null);
+        await restored.save('ssoRoom',null);
+        const after = await openTest().open();
+        if (after.values.sso || after.values.ssoRoom || after.values.dcHook !== result.values.dcHook) return fail('login removal');
+        await restored.save('dcHook',null);
+        if (fs.readdirSync(dir).length) return fail('credential delete');
+        console.log('4.7.3 profile import check OK (' + saved.mode + ')');
+        console.log('Credential storage check OK (' + saved.mode + ')');
+      } finally { fs.rmSync(dir,{recursive:true,force:true}); }
       const r = await refresh(2);
       const sov = Object.keys(r.live.sov).length;
       console.log(`SMOKE OK: sov ${sov}, alliances ${r.live.a.length}, wormholes ${r.live.wh.list.length}, killmails ${JSON.stringify(r.live.kills)}`);

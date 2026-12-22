@@ -126,7 +126,7 @@ function loadLogin(got, opt) {
     crypto: globalThis.crypto, TextEncoder, TextDecoder, atob, btoa, URL, URLSearchParams, setTimeout, clearTimeout, Promise, JSON, fetch
   };
   if (opt.desktop) {
-    ctx.wcDesktop = { login: (url, o) => { seen.desk.push(o); const st = new URL(url).searchParams.get('state'); return Promise.resolve('https://catseye-eve.github.io/CatsEye/?code=c&state=' + st); } };
+    ctx.wcDesktop = { credentials: ctx.localStorage, login: (url, o) => { seen.desk.push(o); const st = new URL(url).searchParams.get('state'); return Promise.resolve('https://catseye-eve.github.io/CatsEye/?code=c&state=' + st); } };
   }
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -190,4 +190,280 @@ test('desktop app: a fresh login clears the EVE sign-in of the login window firs
   assert.match(main, /ipcMain\.handle\('sso:login', async \(e, url, fresh\)/);
   assert.match(main, /if \(fresh === true\) \{ try \{ await ses\.clearStorageData\(\)/);
   assert.match(pre, /invoke\('sso:login', url, !!\(opt && opt\.fresh\)\)/);
+});
+
+test('adding a pilot never requests another pilot’s extra grants', async () => {
+  const {ctx, S} = loadLogin(() => 5, {desktop: true});
+  const asked = [];
+  ctx.wcDesktop.login = async url => { asked.push(new URL(url).searchParams.get('scope').split(' ')); };
+  ctx.localStorage.setItem('wcmap:sso', JSON.stringify({cur: 5, chars: [{id: 5, scp: [WALLET]}], extra: [WALLET]}));
+  await S.login();
+  await S.login([ASSETS], false, 5);
+  assert.ok(!asked[0].includes(WALLET));
+  assert.ok(asked[1].includes(ASSETS) && asked[1].includes(WALLET));
+});
+
+test('sign out all clears pending and room logins without deleting routes, even offline', async () => {
+  const {ctx, S} = loadLogin(() => 5, {desktop: true});
+  const ls = ctx.localStorage;
+  ls.setItem('wcmap:ssoRoom', JSON.stringify({cur: 5, chars: [{id: 5, rt: 'room'}]}));
+  ls.setItem('wcmap:ssoPending', '{}');
+  ls.setItem('wcmap:ssoLast', '{}');
+  ls.setItem('wcmap:routes', '[1]');
+  let resolve;
+  ctx.fetch = url => url.endsWith('/revoke') ? Promise.reject(Error('offline')) : new Promise(r => { resolve = r; });
+  const refresh = S.pass.token();
+  S.logoutAll();
+  resolve(fakeResponse(200, {access_token: jwt(5, [], 1), refresh_token: 'new'}));
+  await assert.rejects(refresh, /login/);
+  assert.equal(S.pass.current(), null);
+  assert.equal(S.current(), null);
+  assert.equal(S.chars().length, 0);
+  assert.equal(ls.getItem('wcmap:ssoPending'), null);
+  assert.equal(ls.getItem('wcmap:ssoLast'), null);
+  assert.equal(ls.getItem('wcmap:routes'), '[1]');
+});
+
+test('a new login omits killmails and orders, then requests only the selected feature', async () => {
+  const {ctx, S} = loadLogin(() => 5, {desktop: true});
+  const requests = [];
+  const kills = 'esi-killmails.read_killmails.v1', orders = 'esi-markets.read_character_orders.v1';
+  ctx.wcDesktop.login = async url => { requests.push(new URL(url).searchParams.get('scope').split(' ')); };
+  await S.login();
+  await S.login([kills], false, 5);
+  await S.login([orders], false, 5);
+  assert.deepEqual(requests, [['publicData'],[kills],[orders]]);
+});
+
+test('feature grants are explicit and scoped to the selected pilot', async () => {
+  const {ctx, S} = loadLogin(() => 5, {desktop:true});
+  const requests = [];
+  ctx.wcDesktop.login = async url => { requests.push(new URL(url).searchParams.get('scope').split(' ')); };
+  const loc = 'esi-location.read_location.v1', online = 'esi-location.read_online.v1';
+  const ship = 'esi-location.read_ship_type.v1', wp = 'esi-ui.write_waypoint.v1';
+  ctx.localStorage.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5,scp:[loc,online,wp]},{id:7,scp:[loc]}]}));
+  assert.ok(S.enabled('loc',5) && S.enabled('wp',5));
+  assert.ok(!S.enabled('loc',7) && !S.enabled('wp',7) && !S.enabled('constructor',5));
+  await S.login(S.featureScopes(['loc','ship','loc','constructor','unknown']));
+  await S.login(S.featureScopes(['ship']),false,7);
+  await S.login(S.featureScopes(['ship']),false,5);
+  assert.deepEqual(requests[0],[loc,online,ship]);
+  assert.deepEqual(requests[1],[loc,ship]);
+  assert.deepEqual(requests[2],[loc,online,wp,ship]);
+});
+
+test('expired login state is rejected before exchanging a code', async () => {
+  const {ctx,S} = loadLogin(() => 5);
+  ctx.localStorage.setItem('wcmap:ssoPending',JSON.stringify({expired:{v:'verifier',t:Date.now()-3600000}}));
+  ctx.location.search = '?code=c&state=expired';
+  ctx.location.href += ctx.location.search;
+  await assert.rejects(S.resume(),/state/);
+  assert.equal(ctx.localStorage.getItem('wcmap:ssoPending'),'{}');
+});
+
+function tabStore() {
+  const data = new Map();
+  return {getItem:k=>data.get(k) || null, setItem:(k,v)=>data.set(k,String(v)), removeItem:k=>data.delete(k)};
+}
+function tabLogin(localStorage, sessionStorage, search='', scopes=['publicData']) {
+  const events = {};
+  const ctx = {localStorage,sessionStorage,addEventListener:(k,f)=>{events[k]=f;},history:{replaceState(){}},
+    location:{search, href:'https://catseye-eve.github.io/CatsEye/'+search, pathname:'/CatsEye/', hash:'', assign:u=>{ctx.redirect=u;}},
+    crypto:globalThis.crypto, TextEncoder,TextDecoder,atob,btoa,URL,URLSearchParams,Promise,JSON,
+    setTimeout:(fn,ms)=>ms===15000?0:setTimeout(fn,ms),clearTimeout,
+    fetch:async()=>fakeResponse(200,{access_token:jwt(5,scopes,1),refresh_token:'tab-secret'})};
+  ctx.window=ctx;
+  vm.runInNewContext(read('app/sso.js'),ctx);
+  return {S:ctx.WCSSO,ctx,events};
+}
+
+test('new web redirects and refresh tokens stay in one tab, including reload and room pass', async () => {
+  const local=tabStore(), tab=tabStore(), key='wcmap:sso';
+  const start=tabLogin(local,tab);
+  assert.equal(start.S.sessionOnly(),true);
+  start.S.login();
+  for(let i=0;i<50 && !start.ctx.redirect;i++) await new Promise(r=>setTimeout(r,5));
+  const state=new URL(start.ctx.redirect).searchParams.get('state');
+  assert.equal(local.getItem(key+'Pending'),null);
+  const query='?code=fake&state='+state;
+  await assert.rejects(tabLogin(local,tabStore(),query).S.resume(),/state/);
+  const back=tabLogin(local,tab,query);
+  await back.S.resume();
+  assert.equal(tabLogin(local,tab).S.current().id,5);
+  assert.equal(tabLogin(local,tabStore()).S.current(),null);
+  assert.equal(local.getItem(key),null);
+  assert.equal(JSON.parse(tab.getItem(key)).chars[0].rt,'tab-secret');
+  tab.setItem(key+'Pending',JSON.stringify({p:{v:'test',t:Date.now(),pass:1}}));
+  await tabLogin(local,tab,'?code=fake&state=p').S.resume();
+  assert.equal(back.S.pass.current().id,5);
+  assert.equal(local.getItem(key+'Room'),null);
+  const suspended=tabStore();
+  suspended.setItem(key,tab.getItem(key));
+  tabLogin(local,tabStore()).S.logoutAll();
+  back.events.storage({key:key+'End',storageArea:local});
+  assert.equal(back.S.current(),null);
+  assert.equal(back.S.pass.current(),null);
+  assert.equal(tabLogin(local,suspended).S.current(),null);
+});
+
+test('upgrade preserves existing pilots until logout and blocked tab storage never persists login', async () => {
+  const local=tabStore(),tab=tabStore();
+  local.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5,name:'Old',scp:[WALLET]}]}));
+  const {S}=tabLogin(local,tab);
+  assert.equal(S.sessionOnly(),false);
+  assert.ok(S.has(WALLET,5));
+  S.logoutAll();
+  assert.equal(S.sessionOnly(),true);
+  assert.equal(local.getItem('wcmap:sso'),null);
+  tab.setItem=()=>{throw Error('blocked');};
+  await assert.rejects(S.login(), /storage/);
+  assert.equal(local.getItem('wcmap:ssoPending'),null);
+});
+
+test('a room pass never forwards an access token for private scopes or another pilot',async()=>{
+  for(const [id,scopes] of [[5,[WALLET]],[6,['publicData']]]) {
+    const tab=tabStore();
+    tab.setItem('wcmap:ssoRoom',JSON.stringify({cur:id,chars:[{id,rt:'original'}]}));
+    const {S}=tabLogin(tabStore(),tab,'',scopes);
+    await assert.rejects(S.pass.token(),/token/);
+    assert.equal(JSON.parse(tab.getItem('wcmap:ssoRoom')).chars[0].rt,'original');
+  }
+});
+
+test('restoring a suspended page drops old access and pending reads after logout elsewhere', async()=>{
+  const local=tabStore(),tab=tabStore();
+  const key='wcmap:sso';
+  tab.setItem(key,JSON.stringify({cur:5,chars:[{id:5,name:'Test',rt:'old',scp:[WALLET]}]}));
+  const {S,ctx,events}=tabLogin(local,tab,'',[WALLET]);
+  await S.renew(5);
+  let finish;
+  ctx.fetch=async()=>new Promise(resolve=>{finish=resolve;});
+  const read=S.esi('/characters/5/wallet/',{char:5});
+  await new Promise(resolve=>setImmediate(resolve));
+  tabLogin(local,tabStore()).S.logoutAll();
+  events.pageshow({persisted:true});
+  finish(fakeResponse(200,{value:1}));
+  await assert.rejects(read,/login/);
+  assert.equal(S.current(),null);
+  assert.ok(!S.has(WALLET,5));
+  await assert.rejects(S.esi('/characters/5/wallet/',{char:5}),/login/);
+  // A storage event queued before pageshow must not erase a new login.
+  tab.setItem(key,JSON.stringify({cur:7,chars:[{id:7,name:'New'}]}));
+  events.storage({key:key+'End',newValue:local.getItem(key+'End')});
+  assert.equal(S.current().id,7);
+});
+
+const dayMs=86400000;
+function idleTab(local=tabStore(),tab=tabStore(),now=Date.now()){
+  const x=tabLogin(local,tab);
+  const timers=new Map();
+  let seq=0;
+  x.ctx.Date=class extends Date { static now(){return now;} };
+  x.ctx.setTimeout=(fn,ms)=>{timers.set(++seq,{fn,ms});return seq;};
+  x.ctx.clearTimeout=id=>timers.delete(id);
+  return {...x,local,tab,advance:ms=>{now+=ms;},timers,
+    active:()=>JSON.parse(local.getItem('wcmap:ssoIdle')||'null')};
+}
+
+test('idle expiry is opt-in, survives reload and leaves routes and webhooks alone offline',async()=>{
+  const local=tabStore(), tab=tabStore(), now=Date.now();
+  const pilot=JSON.stringify({cur:5,chars:[{id:5,name:'Old',rt:'fixture'}]});
+  for(const key of ['sso','ssoRoom']) local.setItem('wcmap:'+key,pilot);
+  local.setItem('wcmap:routes','[1]');
+  local.setItem('wcmap:dcHook','fixture');
+  const first=idleTab(local,tab,now);
+  first.S.idle.start();
+  assert.equal(first.S.idle.days(),0);
+  assert.equal(first.timers.size,0);
+  assert.equal(first.S.idle.set(1),false);
+  assert.equal(first.S.idle.set(30),true);
+  const next=idleTab(local,tab,now+30*dayMs);
+  const calls=[];
+  next.ctx.fetch=async url=>{calls.push(url);throw Error('offline');};
+  next.S.idle.start();
+  assert.equal(next.S.current(),null);
+  assert.equal(next.S.pass.current(),null);
+  assert.ok(next.S.sessionOnly());
+  assert.equal(local.getItem('wcmap:sso'),null);
+  assert.equal(local.getItem('wcmap:ssoRoom'),null);
+  assert.equal(local.getItem('wcmap:routes'),'[1]');
+  assert.equal(local.getItem('wcmap:dcHook'),'fixture');
+  assert.equal(next.active().days,30);
+  assert.equal(next.active().at,0);
+  await assert.rejects(next.S.esi('/private',{char:5}),/login/);
+  assert.equal(calls.length,2);
+  assert.ok(calls.every(url=>url.endsWith('/revoke')));
+});
+
+test('refresh and synthetic events do not reset inactivity, trusted input does',async()=>{
+  const x=idleTab();
+  x.tab.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5,rt:'fixture'}]}));
+  x.S.idle.start(); x.S.idle.set(60);
+  const before=x.active().at;
+  x.advance(59*dayMs);
+  await x.S.renew(5);
+  x.events.keydown({isTrusted:false});
+  assert.equal(x.active().at,before);
+  x.events.pointerdown({isTrusted:true});
+  assert.equal(x.active().at,before+59*dayMs);
+  x.advance(dayMs);
+  assert.equal(x.S.current().id,5);
+  assert.ok([...x.timers.values()].every(t=>t.ms<=dayMs));
+  assert.equal(x.S.idle.set(0),true);
+  x.advance(100*dayMs);
+  assert.equal(x.S.current().id,5);
+  assert.equal(x.active(),null);
+  assert.equal(x.timers.size,0);
+});
+
+test('a suspended tab respects more recent activity elsewhere, then expires before first input',()=>{
+  const x=idleTab();
+  x.tab.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5}]}));
+  x.S.idle.start(); x.S.idle.set(90);
+  const other=idleTab(x.local,tabStore(),x.active().at+80*dayMs);
+  other.S.idle.start();
+  other.events.wheel({isTrusted:true});
+  x.advance(91*dayMs);
+  x.events.focus();
+  assert.equal(x.S.current().id,5);
+  x.advance(80*dayMs);
+  x.events.pointerdown({isTrusted:true});
+  assert.equal(x.S.current(),null);
+});
+
+test('a late token reply cannot revive an expired pilot or room pass',async()=>{
+  for (const room of [false,true]) {
+    const x=idleTab();
+    const key=room?'wcmap:ssoRoom':'wcmap:sso';
+    x.tab.setItem(key,JSON.stringify({cur:5,chars:[{id:5,rt:'fixture'}]}));
+    x.S.idle.start(); x.S.idle.set(30);
+    let ready;
+    x.ctx.fetch=url=>url.endsWith('/revoke') ? Promise.resolve(fakeResponse(200,{})) :
+      new Promise(resolve=>{ready=resolve;});
+    const pending=room?x.S.pass.token():x.S.renew(5);
+    x.advance(31*dayMs);
+    ready(fakeResponse(200,{access_token:jwt(5,['publicData'],1),refresh_token:'too-late'}));
+    await assert.rejects(pending,/login/);
+    assert.equal(x.tab.getItem(key),null);
+  }
+});
+
+test('blocked inactivity storage reports failure and keeps the previous choice',()=>{
+  const x=idleTab();
+  x.S.idle.start(); x.S.idle.set(30);
+  x.local.setItem=()=>{throw Error('quota');};
+  assert.equal(x.S.idle.set(60),false);
+  assert.equal(x.S.idle.days(),30);
+});
+
+test('restored pages check a changed policy before notifying any pilot observers',()=>{
+  const x=idleTab();
+  x.tab.setItem('wcmap:sso',JSON.stringify({cur:5,chars:[{id:5,name:'Pilot'}]}));
+  x.S.idle.start();
+  const seen=[];
+  x.S.on(()=>seen.push(x.S.current()?.id || 0));
+  x.local.setItem('wcmap:ssoIdle',JSON.stringify({days:30,at:Date.now()-31*dayMs}));
+  x.events.pageshow({persisted:true});
+  assert.ok(seen.length>0);
+  assert.ok(seen.every(id=>id===0));
 });

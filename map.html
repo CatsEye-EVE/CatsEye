@@ -34,6 +34,7 @@
       <div class="upd-note" id="updNote" role="status" hidden><span id="updNoteT"></span><button type="button" class="upd-x" id="updNoteX" data-ta="close">&times;</button></div>
       <span class="brand-sub" id="brandSub"></span>
     </div>
+    <div class="solo-bar" id="soloBar" hidden><span data-t="util.pvp">Fight analysis</span><button type="button" class="mbtn" id="soloFull" data-t="dp.full">Open full Cat's Eye</button></div>
     <div class="views" id="views" role="tablist" hidden>
       <button type="button" class="view-tab" data-view="map" role="tab" aria-selected="true"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.8 3.8l4-1.6 4.4 1.6 4-1.6v10l-4 1.6-4.4-1.6-4 1.6z"/><path d="M5.8 2.2v10M10.2 3.8v10"/></svg><span data-t="view.map">Map</span></button>
       <button type="button" class="view-tab" data-view="mkt" role="tab" aria-selected="false"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13.5h12"/><path d="M2.5 10.5l3.2-3.6 2.8 2.2 4.8-5.6"/><path d="M10.3 3.5h3v3"/></svg><span data-t="view.mkt">Market</span></button>
@@ -245,8 +246,9 @@
           <div id="nxRoute" aria-live="polite"></div>
         </details>
         <div class="avoid" id="avoidBox" tabindex="-1" data-ta="avoidTitle"></div>
-        <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button><button type="button" id="routeLink" data-t="linkCopy">Copy link</button></div>
-        <label class="check near-alert" id="nearBox"><input type="checkbox" id="nearAlert"> <span data-t="near.alert">Alerts within 3 jumps of the start</span></label>
+        <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button><button type="button" id="routeLink" data-t="linkCopy">Copy link</button><button type="button" id="routeWin" data-t="cw.open" data-tt="cw.tip" aria-pressed="false" hidden>Small window</button></div>
+        <label class="check near-alert" id="nearBox"><input type="checkbox" id="nearAlert" aria-describedby="nearStatus"> <span data-t="near.alert">Alerts within 3 jumps of the start</span></label>
+        <div class="note" id="nearStatus" role="status" hidden></div>
         <div class="saved-routes" id="savedRoutes"></div>
       </div>
     </details>
@@ -268,6 +270,7 @@
           <label class="check st-only"><input type="checkbox" id="noLancer"> <span data-t="noLancer">Skip stops with Lancer Dreadnoughts on killmails (30 days)</span></label>
           <label for="dockCoal" data-t="dockCoalLabel">Count as dockable: sovereignty of</label>
           <select id="dockCoal"></select>
+          <p class="note" id="superNote" data-t="dock.super" hidden>Supercarriers and titans dock only at a Keepstar.</p>
         </div>
         <p class="range" id="rangeText"></p>
         <ol class="hops" id="hops"></ol>
@@ -303,7 +306,7 @@
         <details class="tip"><summary data-t="tip.how">How it works</summary><p class="note" data-t="fo.note"></p></details>
         <details class="tip dc-box">
           <summary data-t="dc.title">Discord alerts</summary>
-          <div class="fo-add actions"><input type="url" id="dcHook" class="end-in" spellcheck="false" autocomplete="off" data-tp="dc.ph" data-ta="dc.title"><button type="button" id="dcTest" data-t="dc.test">Test</button></div>
+          <div class="fo-add actions"><input type="password" id="dcHook" class="end-in" spellcheck="false" autocomplete="off" data-tp="dc.ph" data-ta="dc.title"><button type="button" id="dcTest" data-t="dc.test">Test</button><button type="button" id="dcClear" data-t="clear">Clear</button></div>
           <p class="note" id="dcMsg" role="status" hidden></p>
           <p class="note" data-t="dc.note"></p>
         </details>
@@ -421,14 +424,26 @@
 <script src="data/map_live.js"></script>
 <script src="app/live.js"></script>
 <script src="app/killfeed.js"></script>
+<script src="app/live-intel.js"></script>
+<script src="app/intel-alerts.js"></script>
+<script src="app/alert-delivery.js"></script>
+<script src="app/refresh-schedule.js"></script>
+<script src="app/map-settings.js"></script>
+<script src="app/update-controller.js"></script>
+<script src="app/map-layers.js"></script>
+<script src="app/pilot-watch.js"></script>
+<script src="app/pilots.js"></script>
+<script src="app/compact.js"></script>
 <script src="app/livewar.js"></script>
-<script src="app/pvplog.js"></script>
-<script src="app/pvpview.js"></script>
+<template id="pvpLogSource"><script src="app/pvplog.js"></script></template>
+<template id="pvpViewSource"><script src="app/pvpview.js"></script></template>
 <script src="app/pvpreport.js"></script>
 <script src="app/sso.js"></script>
 <script src="app/assets.js"></script>
 <script src="app/ledger.js"></script>
-<script src="app/pi.js"></script>
+<template id="piSource"><script src="app/pi.js"></script></template>
+<template id="apSource"><script src="app/appraisal.js"></script></template>
+<template id="haulSource"><script src="app/haul-report.js"></script></template>
 <script src="app/gank.js"></script>
 <script src="app/whref.js"></script>
 <script src="app/fieldref.js"></script>
@@ -437,11 +452,17 @@
 <script src="app/chain.js"></script>
 <script src="app/coal.js"></script>
 <script src="app/mkt.js"></script>
-<script src="app/mktview.js"></script>
+<template id="mktSource"><script src="app/mktview.js"></script></template>
 <script src="app/roomlock.js"></script>
 <script src="app/draw.js"></script>
 <script src="app/promo.js"></script>
 <script src="app/nexum.js"></script>
+<script src="app/viewport.js"></script>
+<script src="app/fatigue.js"></script>
+<script src="app/risk-trend.js"></script>
+<script src="app/gate-risk.js"></script>
+<script src="app/route-view.js"></script>
+<script src="app/route-layers.js"></script>
 <script src="app/route.js"></script>
 <script src="app/map.js"></script>
 </body>

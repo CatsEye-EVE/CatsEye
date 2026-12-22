@@ -41,13 +41,31 @@ test('the alert shows the tag on the right of its title and drops the group name
   assert.match(css, /\.alert-go \.al-tag \{ margin-left: auto;/);
 });
 
-test('a click on the alert, or on the system notification, goes to that fight', () => {
+test('a click on the alert, or on the system notification, goes to that fight', async () => {
   assert.match(js, /if \(go\) goAlert\(alertLog\.filter/);
-  assert.match(js, /n\.onclick = function \(\) \{[\s\S]*?goAlert\(a\);/);
-  const g = fn('goAlert');
-  assert.match(g, /setView\('map'\)/);
-  assert.match(g, /centerOn\(i, 6\)/);
-  assert.match(g, /a\.fight && liveAt\(i\)\.fight\) \{ select\(i\); showLiveAt\(i\); \}/);
+  const actions = [];
+  let notification;
+  const browser = {
+    WCAlertDelivery: require('../app/alert-delivery'),
+    focus: () => actions.push('focus'),
+    Notification: class {
+      static permission = 'granted';
+      constructor() { notification = this; }
+      close() { actions.push('close'); }
+    }
+  };
+  const ctx = {
+    window: browser, alertLog: [], renderAlerts() {}, dcHook: () => '', dcSend() {}, load: (k, d) => d,
+    curView: 'mkt', setView: v => actions.push(v), setTimeout: fn => fn(),
+    centerOn: (i, zoom) => actions.push(['center', i, zoom]), liveAt: () => ({fight: true}),
+    select: i => actions.push(['select', i]), showLiveAt: i => actions.push(['fight', i])
+  };
+  require('node:vm').runInNewContext(js.slice(js.indexOf('  var delivery;'), js.indexOf('  function askNotify()')), ctx);
+  ctx.notify({key:'fight:36', title:'Fight', i:36, fight:1});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(notification);
+  notification.onclick();
+  assert.deepStrictEqual(actions, ['focus', 'map', ['center',36,6], ['select',36], ['fight',36], 'close']);
 });
 
 test('map fight plates use the tickers in place of A and B', () => {

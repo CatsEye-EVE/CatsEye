@@ -1,9 +1,9 @@
 /* Optional EVE Online login: OAuth 2 authorization code with PKCE (no client secret, no server of ours).
-   Refresh tokens stay in this browser's localStorage (wcmap:sso), access tokens in memory; requests go
+   New web logins use sessionStorage. Existing persistent logins remain until sign-out. Access tokens stay in memory. Requests go
    from this device to login.eveonline.com and esi.evetech.net only. window.WCSSO.
    Web: the page goes to the login page and comes back to CALLBACK with ?code&state (resume()).
    Desktop app: wcDesktop.login(url) opens the login page in its own window and returns the callback URL.
-   Scopes in EXTRA are asked only when a feature needs them (login(more)); once granted they are asked again on later logins.
+   Scopes in EXTRA are asked only when a feature needs them (login(more)); retain prior grants only for the intended character.
    Stored: { cur: character id, chars: [{ id, name, rt, bad, scp }], extra: [scope] } (bad: the refresh token was refused).
    Room pass (WCSSO.pass): a second, separate login with the scope publicData only, kept in wcmap:ssoRoom. Its fresh
    access token proves who you are to a member of a locked room (app/roomlock.js); it reads nothing private, so handing
@@ -14,11 +14,26 @@
   var CALLBACK = 'https://catseye-eve.github.io/CatsEye/';
   var LOGIN = 'https://login.eveonline.com/v2/oauth/';
   var ESI = 'https://esi.evetech.net', DS = 'compatibility_date=2026-11-19';   // same date as app/live.js
-  var SCOPES = ['esi-location.read_location.v1', 'esi-location.read_online.v1', 'esi-location.read_ship_type.v1',
-    'esi-skills.read_skills.v1', 'esi-characters.read_fatigue.v1', 'esi-ui.write_waypoint.v1',
-    'esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1'];
-  var EXTRA = ['esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
-    'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1'];
+  // Identity-only login unless the pilot explicitly selects a feature.
+  var SCOPES = ['publicData'];
+  var FEATURES = {
+    loc: ['esi-location.read_location.v1', 'esi-location.read_online.v1'],
+    ship: ['esi-location.read_ship_type.v1'],
+    skill: ['esi-skills.read_skills.v1'],
+    fat: ['esi-characters.read_fatigue.v1'],
+    wp: ['esi-ui.write_waypoint.v1']
+  };
+  function featureScopes(keys) {
+    return keys.reduce(function (all, k) {
+      return Object.prototype.hasOwnProperty.call(FEATURES, k) ? all.concat(FEATURES[k]) : all;
+    }, []);
+  }
+  function enabled(k, id) {
+    return Object.prototype.hasOwnProperty.call(FEATURES, k) && FEATURES[k].every(function (scope) { return has(scope, id); });
+  }
+  var EXTRA = featureScopes(Object.keys(FEATURES)).concat(['esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1',
+    'esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
+    'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1']);
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData';
   var LAST = 'wcmap:ssoLast', LAST_MS = 30 * 60e3;   // the last login made for one character: who was meant, who came back
   var TIMEOUT_MS = 20000;
@@ -27,12 +42,113 @@
   var tok = {}, refreshing = {}, cache = {}, subs = [];
   var desktop = !!(window.wcDesktop && window.wcDesktop.login);
 
+  // Keep an upgrade's active logins and in-flight redirects together until sign-out.
+  // A blocked tab store must never silently switch new credentials to persistent storage.
+  var SIGNED_OUT = 'wcmap:ssoEnd', tabOnly = !desktop && !hasLegacyLogin();
+  // A shell without the protected bridge cannot persist new credentials.
+  var volatileData = new Map();
+  var device = desktop && (window.wcDesktop.credentials || {
+    getItem: function (k) { return volatileData.get(k) || null; },
+    setItem: function (k,v) { volatileData.set(k,v); },
+    removeItem: function (k) { volatileData.delete(k); }
+  });
+  function authStore() { return desktop ? device : tabOnly ? sessionStorage : localStorage; }
+  function hasLegacyLogin() {
+    try {
+      return [KEY, PASS].some(function (key) {
+        var value = JSON.parse(localStorage.getItem(key) || 'null');
+        return value && Array.isArray(value.chars) && value.chars.length;
+      }) || Object.values(JSON.parse(localStorage.getItem(PENDING) || '{}')).some(function (p) {
+        return p && p.v && Date.now() >= p.t && Date.now() - p.t < 1800000;
+      });
+    } catch (e) { return false; }
+  }
+  function clearCredentials(store) {
+    [KEY, PASS, PENDING, LAST].forEach(function (key) { try { store.removeItem(key); } catch (e) { /* blocked */ } });
+  }
+  function syncSignOut() {
+    if (desktop) return;
+    try {
+      var end = localStorage.getItem(SIGNED_OUT);
+      if (end && sessionStorage.getItem(SIGNED_OUT) !== end) {
+        clearCredentials(sessionStorage);
+        sessionStorage.setItem(SIGNED_OUT, end);
+      }
+    } catch (e) { /* sign-in will report unavailable storage */ }
+  }
+  syncSignOut();
+
+  // One opt-in inactivity window per browser profile / desktop profile. Never
+  // extend it on token refresh, page load, timers or background notifications.
+  var IDLE = 'wcmap:ssoIdle', DAY = 86400000, IDLE_OPTIONS = [0, 30, 60, 90];
+  var idleStarted = false, idleDays = 0, idleAt = 0, idleTimer = 0, expiring = false;
+  function readIdle() {
+    try {
+      var v = JSON.parse(localStorage.getItem(IDLE) || 'null');
+      idleDays = v && IDLE_OPTIONS.indexOf(v.days) >= 0 ? v.days : 0;
+      idleAt = idleDays && Number.isFinite(v.at) && v.at > 0 ? v.at : 0;
+    } catch (e) { /* retain the active policy while storage is unavailable */ }
+  }
+  function storeIdle(days, at) {
+    try {
+      if (days) localStorage.setItem(IDLE, JSON.stringify({ days: days, at: at }));
+      else localStorage.removeItem(IDLE);
+    } catch (e) { return false; }
+    idleDays = days; idleAt = at;
+    return true;
+  }
+  function scheduleIdle() {
+    clearTimeout(idleTimer);
+    if (!idleDays || !idleAt) return;
+    var delay = Math.min(DAY, Math.max(1, idleAt + idleDays * DAY - Date.now()));
+    idleTimer = setTimeout(function () { checkIdle(); scheduleIdle(); }, delay);
+  }
+  function checkIdle() {
+    if (expiring || !idleAt || Date.now() < idleAt + idleDays * DAY) return;
+    // Another tab may have recorded activity while this page was suspended.
+    readIdle();
+    if (!idleAt || Date.now() < idleAt + idleDays * DAY) return;
+    expiring = true;
+    try {
+      idleAt = 0;
+      clearTimeout(idleTimer);
+      logoutAll();
+      storeIdle(idleDays, 0);
+    } finally { expiring = false; }
+  }
+  function recordInput(e) {
+    if (!idleDays || !e.isTrusted || (idleAt && Date.now() >= idleAt && Date.now() - idleAt < 60000)) return;
+    checkIdle();
+    if (idleDays && storeIdle(idleDays, Date.now())) scheduleIdle();
+  }
+  function startIdle() {
+    if (idleStarted) return;
+    idleStarted = true;
+    // Called after desktop migration, before any pilot-dependent view starts.
+    readIdle(); checkIdle(); scheduleIdle();
+    ['pointerdown', 'keydown', 'wheel'].forEach(function (name) {
+      window.addEventListener(name, recordInput, { capture: true, passive: true });
+    });
+    window.addEventListener('focus', checkIdle);
+  }
+  function setIdle(days) {
+    if (IDLE_OPTIONS.indexOf(days) < 0) return false;
+    checkIdle();
+    if (!storeIdle(days, days ? Date.now() : 0)) return false;
+    scheduleIdle();
+    return true;
+  }
+
   function read() {
-    try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
+    checkIdle();
+    try { var v = JSON.parse(authStore().getItem(KEY) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
     return { cur: 0, chars: [], extra: [] };
   }
   function extras(list) { return [].concat(list || []).filter(function (s, i, a) { return EXTRA.indexOf(s) >= 0 && a.indexOf(s) === i; }); }
-  function write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* storage off */ } }
+  function write(v) {
+    try { authStore().setItem(KEY, JSON.stringify(v)); }
+    catch (e) { if (v.chars.length) throw new Error('storage'); }
+  }
   function emit() { subs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } }); }
   function charOf(id) { return read().chars.filter(function (c) { return c.id === id; })[0] || null; }
 
@@ -92,40 +208,44 @@
     if (!window.crypto || !crypto.subtle || !window.TextEncoder) return false;
     return desktop || String(location.href).indexOf(CALLBACK) === 0;
   }
-  // pending logins by state, kept in localStorage so a second click, a retry or a tab that comes back
-  // through another window still finds its own verifier; old ones expire
+  // Pending logins use the same store as their eventual tokens. Old requests expire.
+  var loginEpoch = 0;
   var PEND_MS = 30 * 60 * 1000, PEND_MAX = 5, busy = null;
   function pendings() {
-    try { var v = JSON.parse(localStorage.getItem(PENDING) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) return v; } catch (e) { /* none */ }
+    try { var v = JSON.parse(authStore().getItem(PENDING) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) return v; } catch (e) { /* none */ }
     return {};
   }
   function keepPending(all) {
     var now = Date.now(), keys = Object.keys(all).filter(function (k) { return all[k] && now - all[k].t < PEND_MS; })
       .sort(function (a, b) { return all[b].t - all[a].t; }).slice(0, PEND_MAX), out = {};
     keys.forEach(function (k) { out[k] = all[k]; });
-    localStorage.setItem(PENDING, JSON.stringify(out));
+    authStore().setItem(PENDING, JSON.stringify(out));
   }
   // the last login made for one character (want), when it was in the last LAST_MS: { want, wantName, got, gotName, scp, at }
   function lastLogin() {
-    try { var x = JSON.parse(localStorage.getItem(LAST) || 'null'); if (x && x.want && Date.now() - x.at < LAST_MS) return x; } catch (e) { /* none */ }
+    try { var x = JSON.parse(authStore().getItem(LAST) || 'null'); if (x && x.want && Date.now() - x.at < LAST_MS) return x; } catch (e) { /* none */ }
     return null;
   }
-  // more: scopes from EXTRA to ask for this time (the ones granted before are asked again anyway)
+  // more: scopes from EXTRA to ask for this time (never inherit another character’s grants)
   // pass: the room pass login (scope publicData only, stored apart)
   // want: the character this login is for. CCP's login page cannot be told which character to pick, so the one that
   // comes back is checked against it (lastLogin()). In the desktop app, a second try after the wrong character came
   // back starts from a signed-out login page, where another EVE account can be entered
   function login(more, pass, want) {
+    checkIdle();
     if (!available()) return Promise.reject(new Error('unavailable'));
     if (busy) return busy;
     want = +want || 0;
+    var epoch = loginEpoch, prior = want && charOf(want);
     var before = lastLogin(), fresh = !!(want && before && before.want === want && before.got !== want);
-    var v = rand(32), state = rand(16), add = extras(more), ask = pass ? [PASS_SCOPE] : SCOPES.concat(extras(extras(read().extra).concat(add)));
+    var v = rand(32), state = rand(16), add = extras(more), ask = pass ? [PASS_SCOPE] : extras(extras(prior && prior.scp || []).concat(add));
+    if (!ask.length) ask = SCOPES;
     busy = challenge(v).then(function (c) {
+      if (epoch !== loginEpoch) throw new Error('state');
       var url = LOGIN + 'authorize?response_type=code&redirect_uri=' + encodeURIComponent(CALLBACK) + '&client_id=' + CLIENT_ID +
         '&scope=' + encodeURIComponent(ask.join(' ')) + '&code_challenge=' + c + '&code_challenge_method=S256&state=' + state;
       if (desktop) {
-        return window.wcDesktop.login(url, { fresh: fresh }).then(function (back) { return back ? finish(back, state, v, pass, want) : null; });
+        return window.wcDesktop.login(url, { fresh: fresh }).then(function (back) { return back && epoch === loginEpoch ? finish(back, state, v, pass, want) : null; });
       }
       try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now(), pass: pass ? 1 : 0, want: want }; keepPending(all); } catch (e) { throw new Error('storage'); }
       location.assign(url);
@@ -136,35 +256,41 @@
     return busy;
   }
   function finish(back, state, v, pass, want) {
+    var epoch = loginEpoch;
     var u = new URL(back), code = u.searchParams.get('code');
     if (u.searchParams.get('state') !== state || !code) return Promise.reject(new Error(u.searchParams.get('error') || 'state'));
     return post('token', { grant_type: 'authorization_code', code: code, client_id: CLIENT_ID, code_verifier: v })
       .then(function (j) {
+        checkIdle();
+        if (epoch !== loginEpoch) throw new Error('state');
+        if (idleDays && storeIdle(idleDays, Date.now())) scheduleIdle();
         if (pass) { var pc = passTake(j); emit(); return { id: pc.id, name: pc.name, pass: true }; }
         var meant = want ? charOf(want) : null, c = take(j, true), x = read();
         x.extra = extras(extras(x.extra).concat(c.scp));
         write(x);
         if (want) {
-          try { localStorage.setItem(LAST, JSON.stringify({ want: want, wantName: meant ? meant.name : String(want), got: c.id, gotName: c.name, scp: c.scp, at: Date.now() })); } catch (e) { /* storage off */ }
+          try { authStore().setItem(LAST, JSON.stringify({ want: want, wantName: meant ? meant.name : String(want), got: c.id, gotName: c.name, scp: c.scp, at: Date.now() })); } catch (e) { /* storage off */ }
         }
         emit(); return c;
       });
   }
   // web: on load, a ?code&state from the login page is exchanged and taken out of the address bar
   function resume() {
+    checkIdle();
     var q = new URLSearchParams(location.search), state = q.get('state');
     if (!state || (!q.has('code') && !q.has('error'))) return Promise.resolve(null);
-    var all = pendings(), p = all[state] || null;
+    var all = pendings(), p = Object.prototype.hasOwnProperty.call(all, state) ? all[state] : null;
     delete all[state];
     try { keepPending(all); } catch (e) { /* storage off */ }
     try {
-      var old = JSON.parse(sessionStorage.getItem(PENDING) || 'null');   // a login started before this version
-      sessionStorage.removeItem(PENDING);
-      if (!p && old && old.s === state) p = old;
+      if (!p && !tabOnly) {
+        var old = JSON.parse(sessionStorage.getItem(PENDING) || 'null');
+        if (old && old.s === state) { p = old; sessionStorage.removeItem(PENDING); }
+      }
     } catch (e) { /* none */ }
     var here = location.href;
     try { history.replaceState(history.state, '', location.pathname + ((p && p.h) || '')); } catch (e) { /* file */ }
-    if (!p) return Promise.reject(new Error('state'));
+    if (!p || !p.v || !(Date.now() - p.t >= 0 && Date.now() - p.t < PEND_MS)) return Promise.reject(new Error('state'));
     return finish(here, state, p.v, !!p.pass, +p.want || 0);
   }
 
@@ -198,6 +324,7 @@
   }
   // a new access token now, even if the one in hand still looks good (used when ESI keeps refusing it)
   function renew(id) {
+    checkIdle();
     var x = tok[id];
     if (x && Date.now() - (x.got || 0) < 5e3) return Promise.resolve(x.at);   // just got one
     delete tok[id];
@@ -231,6 +358,7 @@
     Object.keys(cache).forEach(function (k) { if (k.indexOf(id + ' ') === 0) delete cache[k]; });
   }
   function esi(path, opt) {
+    checkIdle();
     opt = opt || {};
     var id = opt.char || read().cur, method = opt.method || 'GET';
     if (!id) return Promise.reject(new Error('login'));
@@ -242,6 +370,7 @@
     var used = '';
     var go = function (again) {
       return token(id).then(function (at) {
+        checkIdle();
         if (gen !== (generations[id] || 0)) throw new Error('login');
         var h = { Authorization: 'Bearer ' + at };
         used = at;
@@ -253,6 +382,7 @@
         if (ac) o.signal = ac.signal;
         return timed(fetch(url, o), opt.timeout, ac);
       }).then(function (r) {
+        checkIdle();
         if (gen !== (generations[id] || 0)) throw new Error('login');
         // a refused token is renewed and the read tried once more, unless a read running alongside has already renewed
         // it. One renewed in the last minute is not renewed again: ESI refused something else, and the caller decides
@@ -276,6 +406,7 @@
         }
         if (r.status === 204) return { body: null, expires: exp, pages: 1, left: left };
         return r.json().then(function (body) {
+          checkIdle();
           if (gen !== (generations[id] || 0)) throw new Error('login');
           if (method === 'GET') cache[key] = { body: body, etag: r.headers.get('etag'), expires: exp, pages: pages };
           return { body: body, expires: exp, pages: pages, left: left };
@@ -290,12 +421,17 @@
 
   // ---------- room pass ----------
   function passRead() {
-    try { var v = JSON.parse(localStorage.getItem(PASS) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
+    checkIdle();
+    try { var v = JSON.parse(authStore().getItem(PASS) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
     return { cur: 0, chars: [] };
   }
-  function passWrite(v) { try { localStorage.setItem(PASS, JSON.stringify(v)); } catch (e) { /* storage off */ } }
-  function passTake(j) {
+  function passWrite(v) {
+    try { authStore().setItem(PASS, JSON.stringify(v)); }
+    catch (e) { if (v.chars.length) throw new Error('storage'); }
+  }
+  function passTake(j, expected) {
     var c = claims(j.access_token), v = passRead();
+    if ((expected && c.id !== expected) || c.scp.some(function (scope) { return scope !== PASS_SCOPE; })) throw new Error('token');
     v.chars = v.chars.filter(function (x) { return x.id !== c.id; }).concat([{ id: c.id, name: c.name, rt: j.refresh_token || '' }]);
     v.cur = c.id;
     passWrite(v);
@@ -304,24 +440,53 @@
   var passBusy = null;
   // a newly issued access token for the room pass character: a member only takes one issued minutes ago
   function passToken() {
+    checkIdle();
     if (passBusy) return passBusy;
     var v = passRead(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0];
     if (!c || !c.rt) return Promise.reject(new Error('login'));
     passBusy = post('token', { grant_type: 'refresh_token', refresh_token: c.rt, client_id: CLIENT_ID }).then(function (j) {
-      passTake(j); return j.access_token;
+      var active = passRead();
+      if (active.cur !== c.id || !active.chars.some(function (x) { return x.id === c.id && x.rt === c.rt; })) throw new Error('login');
+      passTake(j, c.id); return j.access_token;
     }, function (e) {
-      if (e.status === 400 || e.status === 401) { var x = passRead(); x.chars = x.chars.filter(function (y) { return y.id !== c.id; }); if (x.cur === c.id) x.cur = 0; passWrite(x); emit(); }
+      if (e.status === 400 || e.status === 401) { var x = passRead();
+        if (!x.chars.some(function (y) { return y.id === c.id && y.rt === c.rt; })) throw e;
+        x.chars = x.chars.filter(function (y) { return y.id !== c.id; }); if (x.cur === c.id) x.cur = 0; passWrite(x); emit(); }
       throw e;
     });
-    passBusy.then(function () { passBusy = null; }, function () { passBusy = null; });
+    var job = passBusy;
+    function done() { if (passBusy === job) passBusy = null; }
+    job.then(done, done);
     return passBusy;
   }
-  function passLogout() {
+  function passLogout(silent) {
+    passBusy = null;
     var v = passRead();
     v.chars.forEach(function (c) { if (c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ }); });
-    passWrite({ cur: 0, chars: [] }); emit();
+    passWrite({ cur: 0, chars: [] }); if (!silent) { if (!desktop && !hasLegacyLogin()) tabOnly = true; emit(); }
   }
 
+  // Drop local credentials immediately. Remote revocation is best-effort, including when offline.
+  function logoutAll() {
+    loginEpoch++;
+    var chars = read().chars;
+    chars.forEach(function (c) {
+      discardReads(c.id);
+      if (c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () {});
+    });
+    tok = {};
+    cache = {};
+    passLogout(true);
+    if (desktop) clearCredentials(device);
+    try { clearCredentials(localStorage); } catch (e) { /* storage off */ }
+    try { clearCredentials(sessionStorage); } catch (e) { /* storage off */ }
+    if (!desktop) {
+      tabOnly = true;
+      try { localStorage.setItem(SIGNED_OUT, Date.now() + '-' + Math.random()); } catch (e) { /* storage off */ }
+      syncSignOut();
+    }
+    emit();
+  }
   function logout(id) {
     var c = charOf(id);
     if (c && c.rt) post('revoke', { token_type_hint: 'refresh_token', token: c.rt, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
@@ -330,7 +495,9 @@
     var v = read();
     v.chars = v.chars.filter(function (x) { return x.id !== id; });
     if (v.cur === id) v.cur = v.chars.length ? v.chars[0].id : 0;
-    write(v); emit();
+    write(v);
+    if (!desktop && !hasLegacyLogin()) tabOnly = true;
+    emit();
   }
   // whether a character's token carries a scope (known after a login or a token refresh)
   // The stored scopes come first: a login in another tab writes them there, and the token in memory is renewed with
@@ -342,8 +509,43 @@
   }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
+  // The back/forward cache can resume a page that missed another tab's logout.
+  // Discard its replies, access tokens and cached private data before notifying the UI.
+  function resumeAuth(reset) {
+    loginEpoch++;
+    var ids = new Set(read().chars.map(function (c) { return String(c.id); })
+      .concat(Object.keys(tok), Object.keys(refreshing), Object.keys(generations)));
+    ids.forEach(discardReads);
+    tok = {}; cache = {}; passBusy = null; busy = null;
+    if (reset) {
+      try { clearCredentials(sessionStorage); } catch (err) { /* storage off */ }
+    }
+    syncSignOut();
+    tabOnly = !hasLegacyLogin();
+    emit();
+  }
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    // A suspended tab may have missed a policy change. Expire first, before
+    // resumeAuth notifies observers that can start private ESI reads.
+    if (idleStarted) { readIdle(); checkIdle(); scheduleIdle(); }
+    if (!desktop) resumeAuth(false);
+  });
   window.addEventListener('storage', function (e) {
+    if (idleStarted && (e.key === IDLE || e.key === null)) {
+      readIdle(); checkIdle(); scheduleIdle();
+      if (e.key === IDLE) return;
+    }
+    if (!desktop && (e.key === SIGNED_OUT || e.key === null)) {
+      // Ignore a delayed event already handled during page restoration.
+      if (e.key === SIGNED_OUT && e.newValue) {
+        try { if (sessionStorage.getItem(SIGNED_OUT) === e.newValue) return; } catch (err) { /* blocked */ }
+      }
+      resumeAuth(true); return;
+    }
+    if (desktop || tabOnly) return;
     if (e.key === KEY || e.key === null) {
+      if (!read().chars.length) loginEpoch++;
       var live = read().chars.map(function (c) { return String(c.id); });
       var known = new Set(Object.keys(tok).concat(Object.keys(refreshing), Object.keys(cache).map(function (k) { return k.split(' ')[0]; })));
       known.forEach(function (id) { if (live.indexOf(id) < 0) { delete tok[id]; discardReads(id); } });
@@ -352,6 +554,10 @@
   });   // another tab logged in or out
 
   window.WCSSO = {
+    idle: { start: startIdle, days: function () { return idleDays; }, options: IDLE_OPTIONS.slice(), set: setIdle },
+    sessionOnly: function () { return tabOnly; },
+    featureScopes: featureScopes,
+    enabled: enabled,
     SCOPES: SCOPES,
     EXTRA: EXTRA,
     has: has,
@@ -360,6 +566,7 @@
     lastLogin: lastLogin,
     resume: resume,
     logout: logout,
+    logoutAll: logoutAll,
     use: use,
     esi: esi,
     renew: renew,

@@ -6,13 +6,28 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.7.2 · Sitios de durmientes, rodeo de las burbujas de insurgencia y riesgo de gank en nueve pasos](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
+<!-- release:start -->
+**[5.0.0 · Perfiles de mapa y avisos de riesgo más claros](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- La referencia de agujeros de gusano tiene una pestaña «Sitios de durmientes»: todos los sitios de combate, reliquias y datos de C1 a C6 y los de gas y mineral, con oleadas, disparadores, botín azul y valor de recursos, además de las escaladas de capitales. Vienen de la hoja comunitaria Wormhole Site Guide, citada en la pestaña.
-- Las rutas pueden evitar el lowsec donde una insurgencia pirata ha llegado a la etapa 5 de corrupción y funcionan burbujas y bombas. La lista sigue los datos de insurgencia en vivo.
-- La calculadora de riesgo de gankeo valora un ajuste en nueve pasos luminosos, de «Piloto automático OK» a «Presa jugosa»; los criterios se pliegan bajo un «?».
-- Mis activos guarda operaciones, comisiones y patrimonio en tu dispositivo hasta 3 años. Las filas de Thera y Turnur muestran S, M, L o XL, los marcadores tienen 17 colores y en la Cadena un clic derecho en un espacio vacío lo selecciona todo.
-- Las apps de escritorio desde la 4.6.0 reciben esta actualización dentro de la app; no hay que reinstalar nada.
+- Nueva tasación en Utilidades. Pega una lista de objetos y verás su valor de compra, medio y de venta en cinco hubs o según órdenes de NPC, lo que da al reprocesarla y el mineral comprimido más barato para obtener sus minerales. Se comparte con un enlace. La tasación, la calculadora de gankeo y el análisis de combate también se abren en su propia ventana.
+- Nuevo informe de transporte en Utilidades. Compara las rutas más corta, segura y con motor de salto por saltos, señales recientes de peligro, muertes habituales por hora, incentivo de gank y beneficio por salto. Si faltan precios o datos de muertes, indica el motivo y deja la valoración en espera. Los datos y viajes se quedan en tu dispositivo.
+- Nueva ventana pequeña de ruta: saltos restantes, señales de peligro por delante y posición de tus personajes junto al juego. Si te sales de la ruta, puedes recalcularla desde donde estás. El menú de personajes muestra estado, sistema, nave y fatiga de salto de todos.
+- Elige dispositivo o Discord para cada tipo de aviso. Las copias incluyen marcadores, sistemas evitados y ajustes de avisos. Añadir un personaje ya no oculta tu historial de patrimonio anterior.
+- Cadena: varios pilotos pueden editarla a la vez sin perder los cambios de los demás. Los archivos se combinan o reemplazan, y deshacer conserva las ediciones posteriores. Los enlaces muestran la masa restante y qué naves tuyas caben. Las rutas avisan de agujeros críticos o a punto de cerrarse.
+- Las rutas de salto muestran la espera antes de cada salto y la fatiga al llegar. Para supercargueros y titanes solo cuentan los Keepstar que hayas marcado. Se muestran las regiones con más pérdidas que en horas anteriores. En la repetición 3D puedes ir de baja en baja y acercar con dos dedos.
+- Elige un perfil de transporte, PvP, capitales, agujeros de gusano, industria o comercio. Limita el mapa a 30 o 15 FPS sin ralentizar las alertas. La calculadora de PI se inicia al abrirla y permite reintentar la carga si falla. El mercado y el análisis de registros de combate se cargan al usarlos. Los avisos de órdenes siguen activos con el mercado cerrado.
+- La ruta muestra cuándo participó un dictor o HIC. No se confirma el despliegue de burbujas. Si faltan precios o datos del equipamiento se suspende la valoración de gankeo. Si falla EVE-Scout, se muestra la última actualización. Las conexiones caducadas se excluyen de las rutas. Los avisos de puertas tienen en cuenta cada visita a un sistema y excluyen los cruces por agujeros de gusano. Se corrigieron las falsas alarmas por bajas antiguas o atacantes de bajas distintas.
+- El mapa indica qué capas de ESI no se actualizaron. Si la recepción del registro de bajas se bloquea, se reintenta tras una pausa. Al cerrar la pestaña que recibe las bajas, otra pestaña activa puede continuar con los combates recientes y el tiempo de espera para reintentar. Los avisos de proximidad funcionan sin la capa de bajas. El mapa muestra el sistema de referencia, la hora de la última consulta de ubicación o el motivo de la pausa. Las rutas indican retrasos en el registro de bajas. Tras una reconexión ya no se repiten avisos de seguimiento por la misma baja.
+- Los pilotos nuevos no solicitan permisos adicionales de otros pilotos. Puedes cerrar todas las sesiones locales y borrar el webhook de Discord. En Ajustes puedes activar el cierre de sesión tras 30, 60 o 90 días de inactividad. Está desactivado por defecto.
+- Inicia sesión solo con tu identidad o elige ubicación y conexión, nave, habilidades, fatiga y destinos. Las bajas y órdenes se autorizan por separado. Se corrigió el bucle de reintentos al consultar órdenes. Las órdenes y el historial de precios se actualizan en la siguiente consulta tras caducar la caché del proveedor.
+- Cadena: una firma de agujero de gusano se marca «Cerrada» 48 horas después de verla por primera vez, y las de una conexión cuando esta se cierra; siguen en la lista. Las firmas de más de 24 horas aparecen atenuadas y se pueden borrar de una vez. La cadena retira a los pilotos de la lista de ubicaciones compartidas al desactivar el seguimiento automático o si falla la consulta de posición.
+- Gestiona la privacidad y el contador en Ajustes. Confirma cada vez que entres en una sala si quieres compartir la cadena y las posiciones de tus pilotos. Las nuevas sesiones web se guardan en la pestaña. Cierra todas las sesiones anteriores para cambiar. Al desactivar el contador se deja de enviar el ID de inmediato.
+- La actualización a 5.0.0 requiere descargar la aplicación completa. Los accesos y webhooks de Discord se protegen con el sistema operativo o se mantienen solo en memoria.
+- Menos avisos duplicados entre pestañas. El mapa indica que usa datos guardados sin conexión y los actualiza al reconectarse.
+- Los ajustes de mapa no válidos se restablecen por separado. Se muestra un aviso si no se guardan los ajustes de pantalla.
+- Las rutas copiadas incluyen avisos del registro y horas de avistamiento de dictors y HIC. Sin precio de la carga no se evalúa el riesgo. Hay tres guías de inicio.
+- Tras retirar CCP algunas rutas de ESI, vuelven la masa de las naves en la cadena, las regiones de agujero de gusano en «Mis activos» y los lugares en la repetición 3D. Las cadenas exportadas no incluyen nombres de pilotos. Si la repetición 3D va lenta, pasa a las imágenes clásicas.
+<!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
 
@@ -42,7 +57,7 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 - **[Inteligencia](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo; analiza un combate desde tus logs o killmails y míralo en 3D.
 - **[Dibujo y salas compartidas](https://catseye-eve.github.io/CatsEye/guide-es.html#draw)**: dibuja en el mapa y compártelo con tu flota en una sala cifrada.
 - **[Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets)**: con sesión iniciada, patrimonio, activos, órdenes y transacciones en un solo lugar. Operaciones, comisiones y patrimonio se quedan en tu dispositivo hasta 3 años.
-- **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: calculadora de riesgo de gankeo, referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña. La comprobación de gankeo valora un ajuste de «Piloto automático OK» a «Presa jugosa».
+- **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: tasación de objetos, calculadora de riesgo de gankeo, informe de transporte, referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña. La comprobación de gankeo valora un ajuste de «Incentivo mínimo» a «Presa jugosa».
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Ruta de Jita a Amamake rodeando el lowsec de insurgencia"> <img src="assets/guide/kills-en.webp" width="260" alt="Cuándo hay muertes en un sistema"> <img src="assets/guide/market-en.webp" width="260" alt="Los cinco hubs comerciales lado a lado"></p>
 
@@ -81,13 +96,13 @@ El primer arranque descarga unos 220 MB de killmails y tarda unos minutos; despu
 
 ## Iniciar sesión es opcional
 
-El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin iniciar sesión. Los activos personales, las transacciones de la cartera y los contratos requieren EVE SSO y los permisos correspondientes. La sesión también rellena lo que de otro modo escribirías tú: tu sistema como inicio de la ruta, la nave actual, las habilidades de salto y la fatiga de salto, y envía rutas al piloto automático del juego.
+El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin iniciar sesión. Los activos personales, las transacciones de la cartera y los contratos requieren EVE SSO y los permisos correspondientes. Sin marcar casillas solo se verifica tu identidad. Puedes añadir permisos en el menú del personaje. Autoriza los informes de bajas y las órdenes en sus respectivas herramientas.
 
-No hay ningún servidor propio en medio. El token se guarda solo en tu dispositivo y solo va a Fenris. Nunca se piden permisos de correo, contactos ni corporación. Más en la [guía](https://catseye-eve.github.io/CatsEye/guide-es.html#login).
+Las nuevas sesiones web se guardan en la pestaña. Cierra todas las sesiones anteriores para cambiar. Los tokens habituales solo se envían a EVE y ESI. Al entrar en una sala cerrada, un miembro verifica tu identidad con un token publicData separado y cifrado. Nunca se piden permisos de correo, contactos ni corporación. Más en la [guía](https://catseye-eve.github.io/CatsEye/guide-es.html#login).
 
 ## Privacidad
 
-Cat's Eye no tiene servidor propio ni recoge datos de uso. Aparte de pedir datos públicos del juego, algo sale de tu dispositivo solo cuando usas la función que lo necesita.
+Los registros de personajes se guardan en el dispositivo. Por defecto el contador envía un ID temporal, idioma, versión y tipo de cliente a un servidor MQTT público. Pulsa el contador para desactivarlo.
 
 <details>
 <summary>Todo lo que se envía y adónde</summary>
@@ -100,8 +115,9 @@ Cat's Eye no tiene servidor propio ni recoge datos de uso. Aparte de pedir datos
 | Fenris eveonline.com | Petición del estado de las insurgencias piratas | Solo la app de escritorio, al abrir y al actualizar. La web usa la copia tomada al generar el sitio |
 | Relay MQTT público | Un número aleatorio cada 30 segundos para el contador de conectados, y cada 3 minutos el mismo número con el idioma de la página, la versión de Cat's Eye y si es web o app | Mientras la página está abierta; un clic en el contador lo desactiva |
 | Relay MQTT público | Tus dibujos, cifrados | Solo mientras estás en una sala compartida |
-| Relay MQTT público | Tu cadena, cifrada: sistemas, enlaces, firmas y los nombres que pusiste | Solo con Compartir en sala activo en una sala compartida |
+| Relay MQTT público | Tu cadena, cifrada: sistemas, enlaces, firmas y los nombres que pusiste · nombres, ID, posiciones y naves de pilotos conectados | Solo con Compartir en sala activo en una sala compartida |
 | Servidor de imágenes de CCP (images.evetech.net) | Peticiones de imágenes de naves y logotipos de alianzas y corporaciones | Cuando Intel de D-scan o Intel de local muestran resultados |
+| Datos estáticos de CCP (sde.evetech.net) | ID de un tipo de nave, un sistema o un cuerpo celeste | Cuando la cadena cuenta la masa de una nave que saltó, Mis activos incluye un agujero de gusano o se abre una repetición 3D |
 | GitHub (raw.githubusercontent.com), o este sitio si falla | Una petición de la lista de banners y avisos y de sus imágenes | Al abrir y cada 15 minutos |
 | Este sitio (GitHub Pages) | Una petición del archivo de notas del parche | La primera vez que abres Notas del parche |
 | Este sitio (GitHub Pages) | Una petición del archivo del mapa de calor del mercado | Al abrir la pestaña Mercado |

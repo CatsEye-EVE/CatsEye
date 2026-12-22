@@ -50,7 +50,8 @@
         holds[bucket] = Math.max(holds[bucket] || 0, Date.now() + (wait > 0 ? wait : 60000));
       }
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json().then(function (body) { return { body: body, headers: r.headers }; });
+      var received = Date.now();
+      return r.json().then(function (body) { return { body: body, headers: r.headers, received: received }; });
     });
     var timeout = new Promise(function (_, no) {
       timer = setTimeout(function () { no(new Error('timeout')); if (ac) ac.abort(); }, TIMEOUT_MS);
@@ -58,18 +59,43 @@
     return Promise.race([work, timeout]).finally(function () { clearTimeout(timer); });
   }
 
-  // One promise per key while it is fresh, so two views asking at once share a request.
-  var mem = {};
+  // A provider may shorten the fallback lifetime. Never reuse a response marked
+  // for revalidation without another request, even when it came from a later page.
+  function deadline(r, fallback) {
+    var get = function (k) { return r.headers && r.headers.get ? r.headers.get(k) : null; };
+    var cc = get('cache-control') || '';
+    if (/(?:^|,)\s*(?:no-cache|no-store)\b/i.test(cc)) return 0;
+    var ma = /(?:^|,)\s*max-age\s*=\s*"?(\d+)/i.exec(cc);
+    var age = Math.max(0, Number(get('age')) || 0) * 1000;
+    if (ma) return r.received + Math.max(0, Number(ma[1]) * 1000 - age);
+    var exp = Date.parse(get('expires') || '');
+    if (!isFinite(exp)) return r.received + fallback;
+    var date = Date.parse(get('date') || '');
+    return isFinite(date) ? r.received + Math.max(0, exp - date - age) : exp;
+  }
+
+  // Pending requests are shared independently of the bounded result cache.
+  var mem = new Map(), pending = new Map();
   function cached(key, ttl, make) {
-    var hit = mem[key];
+    if (pending.has(key)) return pending.get(key);
+    var hit = mem.get(key);
     if (hit && hit.until > Date.now()) return hit.p;
-    var p = make();
-    if (Object.keys(mem).length >= 512) {
+    mem.delete(key);
+    var until = Infinity;
+    var p = make(function (exp) { until = Math.min(until, exp); }).then(function (value) {
+      pending.delete(key);
       var now = Date.now();
-      Object.keys(mem).forEach(function (k) { if (mem[k].until <= now) delete mem[k]; });
-    }
-    mem[key] = { p: p, until: Date.now() + ttl };
-    p.catch(function () { if (mem[key] && mem[key].p === p) delete mem[key]; });
+      until = Math.min(until, now + ttl);
+      if (until > now) {
+        if (mem.size >= 512) {
+          mem.forEach(function (entry, k) { if (entry.until <= now) mem.delete(k); });
+          if (mem.size >= 512) mem.delete(mem.keys().next().value);
+        }
+        mem.set(key, { p: p, until: until });
+      }
+      return value;
+    }, function (e) { pending.delete(key); throw e; });
+    pending.set(key, p);
     return p;
   }
 
@@ -105,7 +131,7 @@
   function orders(region, type, opt) {
     var qk = 'o' + region + ':' + type, urgent = !(opt && opt.background);
     if (urgent) esiQueue.promote(qk);
-    return cached(qk, 5 * 60000, function () {
+    return cached(qk, 5 * 60000, function (limit) {
       var url = ESI + '/markets/' + region + '/orders/?' + DS + '&order_type=all&type_id=' + type;
       return esiQueue(function () { return getJson(url + '&page=1', opt); }, urgent, qk).then(function (first) {
         var n = Math.min(+(first.headers.get('x-pages') || 1) || 1, 20), more = [];
@@ -113,6 +139,7 @@
         // when ESI made this copy of the book (Last-Modified), kept on the rows for the age line; not enumerable
         var at = Date.parse(first.headers.get('last-modified') || '');
         return Promise.all(more).then(function (rest) {
+          [first].concat(rest).forEach(function (r) { limit(deadline(r, 300000)); });
           var all = rest.reduce(function (a, r) { return a.concat(r.body); }, Array.isArray(first.body) ? first.body.slice() : first.body);
           if (Array.isArray(all)) Object.defineProperty(all, 'at', { value: isFinite(at) ? at : Date.now(), configurable: true });
           return all;
@@ -282,18 +309,22 @@
       var x = body[id] || {}, s = x.sell || {}, b = x.buy || {};
       out[id] = {
         sell: +s.orderCount > 0 ? +s.min : null, buy: +b.orderCount > 0 ? +b.max : null,
-        sellVol: +s.volume || 0, buyVol: +b.volume || 0, sellN: +s.orderCount || 0, buyN: +b.orderCount || 0
+        sellVol: +s.volume || 0, buyVol: +b.volume || 0, sellN: +s.orderCount || 0, buyN: +b.orderCount || 0,
+        // the mean price of the best 5% of the units on each side
+        sell5: +s.orderCount > 0 && +s.percentile > 0 ? +s.percentile : null, buy5: +b.orderCount > 0 && +b.percentile > 0 ? +b.percentile : null
       };
     });
     return out;
   }
   function stationPrices(station, types, opt) {
     var chunks = [];
+    types = Array.from(new Set(types)).sort(function (a, b) { return a - b; });
     for (var k = 0; k < types.length; k += 200) chunks.push(types.slice(k, k + 200));
     return Promise.all(chunks.map(function (ids) {
       var key = 'f' + station + ':' + ids.join(',');
-      return cached(key, 5 * 60000, function () {
+      return cached(key, 5 * 60000, function (limit) {
         return getJson(FUZZ + '?station=' + station + '&types=' + ids.join(','), opt).then(function (r) {
+          limit(deadline(r, 300000));
           var o = parseAggregates(r.body);
           Object.defineProperty(o, 'at', { value: Date.now(), configurable: true });   // when it came; not enumerable, so never a type
           return o;
@@ -384,14 +415,15 @@
   function history(region, type, opt) {
     var key = LS + region + ':' + type, qk = 'h' + region + ':' + type, urgent = !(opt && opt.background);
     if (urgent) esiQueue.promote(qk);
-    return cached(qk, 30 * 60000, function () {
+    return cached(qk, 30 * 60000, function (limit) {
       var c = lsGet(key);
-      if (c && c.exp > Date.now() && Array.isArray(c.h)) return Promise.resolve(c.h);
+      if (c && c.exp > Date.now() && Array.isArray(c.h)) { limit(c.exp); return Promise.resolve(c.h); }
       return esiQueue(function () { return getJson(ESI + '/markets/' + region + '/history/?' + DS + '&type_id=' + type, opt); }, urgent, qk)
         .then(function (r) {
           var h = compactHistory(r.body).slice(-400);
-          var exp = Date.parse(r.headers.get('expires') || '');
-          lsPut(key, { exp: isFinite(exp) ? exp : Date.now() + 3600000, h: h });
+          var exp = deadline(r, 3600000);
+          limit(exp);
+          if (exp > Date.now()) lsPut(key, { exp: exp, h: h });
           return h;
         });
     });

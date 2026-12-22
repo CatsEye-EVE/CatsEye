@@ -28,8 +28,9 @@
   var OP_MASK = NL, CO_FA = NL, CO_LP = NL + 1, CO_ID = NL + 2;
   function tzOff() { return TZ_OFF[lang] || 0; }
   // Base jump range in light years (SDE attribute jumpDriveRange); Jump Drive Calibration +20% per level.
+  // fat: the share of the distance that counts for jump fatigue, where it is less than all (SDE attribute jumpFatigueMultiplier)
   var SHIPS = [
-    { id: 'cap', base: 3.5 }, { id: 'cmd', base: 3.75 }, { id: 'lancer', base: 4.0 }, { id: 'super', base: 3.0 }, { id: 'blops', base: 4.0 }, { id: 'jf', base: 5.0 }
+    { id: 'cap', base: 3.5 }, { id: 'cmd', base: 3.75 }, { id: 'lancer', base: 4.0 }, { id: 'super', base: 3.0 }, { id: 'blops', base: 4.0, fat: 0.25 }, { id: 'jf', base: 5.0, fat: 0.1 }
   ];
   var SIZES = ['small', 'medium', 'large', 'xlarge', 'capital'];   // EVE-Scout max_ship_size
   // colours of the current theme (app/theme.js), set by applyPalette()
@@ -41,7 +42,7 @@
     '#6366f1', '#9a86ff', '#d946ef', '#f472b6', '#ffb4a2', '#8b93a7', '#e4e8f5'], BM_STATION = '#f2c14e';
   var JITA = 30000142, AMARR = 30002187, TURNUR = 30002086;
   var CARD_DEFAULT = { info: true, measure: true, jump: true, bm: true, agents: false, wh: false, fw: false, legend: true, source: false };
-  var MODES = ['sec', 'sov', 'coal', 'k7', 'k90', 'h', 'fw', 'bm'];
+  var mapSettings = window.WCMapSettings, MODES = mapSettings.modes;
   // Faction warfare: occupier colours (checked with the dataviz validator, all pairs, on the map background)
   var FWC = { 500003: '#c39327', 500001: '#3f86ea', 500004: '#26a596', 500002: '#c43d2c' };   // Amarr, Caldari, Gallente, Minmatar
   var FW_FOE = { 500001: 500004, 500004: 500001, 500003: 500002, 500002: 500003 };
@@ -52,7 +53,7 @@
   var INS_CORR = '#a35bd0', INS_SUPP = '#8fcbee';
   var FW_HOT_MS = 15 * 60000, FW_BASE_MAX = 3.5 * 3600000;   // fight "now"; oldest snapshot a VP change is measured against
 
-  var M, L, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [], incs = [];
+  var M, L, viewport, S = [], adj = [], byId = {}, regions = [], regionsBySize = [], cons = [], alliances = [], camps = [], incs = [];
   var coal = { list: [], of: {}, held: [], cl: null }, coalColors = {}, coalSpots = [];
   var AUTO_REFRESH_MS = 30 * 60000, LIGHT_MS = 5 * 60000;   // app: full refresh with killmails; everywhere: ESI and EVE-Scout
   var lang = 'ko', nameLang = '';   // nameLang: language of system, region and type names ('' follows lang)
@@ -79,7 +80,15 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function load(key, def) { try { var v = localStorage.getItem('wcmap:' + key); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
-  function save(key, v) { try { localStorage.setItem('wcmap:' + key, JSON.stringify(v)); } catch (e) { /* storage may be blocked */ } }
+  var unsavedDisplay = new Set();
+  function save(key, v) {
+    var failed = false;
+    try { localStorage.setItem('wcmap:' + key, JSON.stringify(v)); } catch (e) { failed = true; }
+    if (!/^(hideUi|layers|mode|mapFps|dense|menuFold|sheetFold)$/.test(key)) return;
+    if (failed) unsavedDisplay.add(key); else unsavedDisplay.delete(key);
+    var warning = $('mapSaveWarn');
+    if (warning) warning.hidden = !unsavedDisplay.size;
+  }
   function t(key) {
     var row = arguments[1] === 1 && TX[key + '1'] || TX[key];   // "<key>1" is the singular form where a language has one
     var s = row ? (row[LI[lang]] || row[1] || row[0]) : key;
@@ -249,6 +258,8 @@
     regionsBySize = regions.slice().sort(function (a, b) { return b.n - a.n; });
     adj = S.map(function () { return []; });
     for (var k = 0; k < M.g.length; k += 2) { adj[M.g[k]].push(M.g[k + 1]); adj[M.g[k + 1]].push(M.g[k]); }
+    viewport = window.WCViewport.create(S, M.g);
+    placed = window.WCViewport.labels();
     THERA = S.length;   // Thera, off the map
     prepLive();
     (M.p || []).forEach(function (p) { S[p[0]].pochCands = p[1]; p[1].forEach(function (c) { S[c].pochFrom.push(p[0]); }); });
@@ -257,7 +268,7 @@
     pochDist = pochSummary();
   }
   // Everything that comes from WC_LIVE; run again after a refresh.
-  function prepLive() {
+  function prepLive(refreshed) {
     alliances = (L.a || []).map(function (a) { return { id: a[0], name: a[1], n: 0, coal: null }; });
     killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1, crab: 1 };
     S.forEach(function (s) {
@@ -279,6 +290,7 @@
     insPrep();
     if (state.avoidArea && state.avoidArea.indexOf('ins') >= 0) areaRebuild();   // the insurgency moved on: so do the avoided systems
     fwSnapNote();
+    if (refreshed) regNote();
     var cl = curated();
     coalColors = (cl && cl.colors) || {};
     coal = window.WCCoal ? window.WCCoal.assign(L, cl) : { list: [], of: {}, held: [] };
@@ -298,7 +310,31 @@
       var i = byId[c[0]]; if (i == null) return null;
       return { i: i, sys: (c[1] || []).map(function (x) { return byId[x]; }).filter(function (x) { return x != null; }), state: c[2], infl: +c[3] || 0, boss: !!c[4], f: c[5] };
     }).filter(Boolean).sort(function (a, b) { return ((IST[a.state] == null ? 3 : IST[a.state]) - (IST[b.state] == null ? 3 : IST[b.state])) || b.infl - a.infl; });
-    setWh((L.wh && L.wh.list) || [], (L.wh && L.wh.at) || '', !!(L.wh && L.wh.live));
+    setWh((L.wh && L.wh.list) || [], (L.wh && L.wh.at) || '', !!(refreshed && L.wh && L.wh.live));
+  }
+  // ships and capsules lost per region in ESI's last hour, kept by the hour so the next ones have something to compare with
+  var regTot = null, regHist = null;
+  function regSeen() { return regHist || (regHist = load('regHist', [])); }
+  function regTotals() {
+    if (!regTot || regTot.h !== L.h) {
+      regTot = { h: L.h, n: {} };
+      S.forEach(function (s) { var id = regions[s.r].id, k = s.h[0] + s.h[1]; if (k) regTot.n[id] = (regTot.n[id] || 0) + k; });
+    }
+    return regTot.n;
+  }
+  function regNote() {
+    var at = Date.parse(L.hAt || '');
+    if (!at) return;
+    regHist = window.WCRiskTrend.add(regSeen(), at, regTotals(), Date.now());
+    save('regHist', regHist);
+  }
+  function regTrend(r) { return window.WCRiskTrend.of(regSeen(), regions[r].id, Date.parse(L.hAt || '') || 0, regTotals()[regions[r].id], Date.now()); }
+  function regTrendText(x) {
+    return x.dir === 'old' ? t('rk.old') : x.dir === 'few' ? t('rk.few', x.n, x.seen, window.WCRiskTrend.NEED) : t('rk.line', x.n, x.seen, fmt(x.base, 1));
+  }
+  function regTrendHtml(r) {
+    var x = regTrend(r), known = x.dir === 'up' || x.dir === 'down' || x.dir === 'same';
+    return (known ? '<b class="rk-' + x.dir + '">' + esc(t('rk.' + x.dir)) + '</b> ' : '') + '<span class="note">' + esc(regTrendText(x)) + '</span>';
   }
   // one coalition label per stretch of land, the biggest stretch plus any with 25+ systems
   function coalLabelSpots() {
@@ -352,7 +388,22 @@
   }
   function openWh() { return wh.list.filter(function (w) { return hoursLeft(w.exp) > 0; }); }
   function activeWh() { return openWh().filter(function (w) { return state.layers[w.hub]; }); }
+  // Rebuild when the next known connection expires, even during a provider outage.
+  var whTimer, whDue = Infinity;
+  function expireWh() {
+    if (document.hidden) return;
+    buildWhAdj(); renderWh(); renderInfo(); recompute();
+  }
   function buildWhAdj() {
+    clearTimeout(whTimer);
+    var now = Date.now();
+    whDue = Infinity;
+    wh.list.forEach(function (w) {
+      var end = Date.parse(w.exp);
+      if (end > now && end < whDue) whDue = end;
+    });
+    if (isFinite(whDue)) whTimer = setTimeout(expireWh, Math.min(whDue - now + 1, 2147483647));
+    haulCache.clear();
     whAdj = new Array(S.length + 1);
     for (var n = 0; n <= S.length; n++) whAdj[n] = [];
     activeWh().forEach(function (w) {
@@ -415,14 +466,15 @@
       for (j = 0; j < n.length; j++) if (prev[n[j]] === -2) { prev[n[j]] = u; how[n[j]] = 1; q.push(n[j]); }
     }
     if (prev[b] === -2) return null;
-    var gates = 0, hops = 0;
-    for (x = b; prev[x] >= 0; x = prev[x]) { if (how[x]) hops++; else gates++; }
-    return { jumps: gates + hops, gates: gates, wh: 0, jf: hops };
+    var gates = 0, hops = 0, path = [b];
+    for (x = b; prev[x] >= 0; x = prev[x]) { if (how[x]) hops++; else gates++; path.unshift(prev[x]); }
+    return { jumps: gates + hops, gates: gates, wh: 0, jf: hops, path: path };
   }
   function haulRoute(fromId, toId, kind, size, r) {
     var a = byId[fromId], b = byId[toId];
     if (a == null || b == null) return null;
     var key = [fromId, toId, kind, size, r, wh.at].join('|');
+    if (kind === 'wh' && Date.now() >= whDue) haulCache.delete(key);
     if (haulCache.has(key)) return haulCache.get(key);
     var out;
     if (kind === 'jf') out = jfRoute(a, b, r);
@@ -430,8 +482,77 @@
       var rt = findRoute(a, b, kind === 'safe', kind === 'wh', null, kind === 'wh' ? whAdjFor(size) : null);
       out = rt ? { jumps: rt.jumps, gates: rt.jumps - rt.whJumps, wh: rt.whJumps, jf: 0 } : null;
     }
+    if (haulCache.size >= 512) haulCache.delete(haulCache.keys().next().value);
     haulCache.set(key, out);
     return out;
+  }
+  // What the hauling report (app/haul-report.js) reads from the map, by system id. Routes follow the map's own choices:
+  // avoided systems and areas, wormholes in routes on or off, and the stops while the ends are the map's ends.
+  function tripApi() {
+    function info(i) {
+      var s = S[i];
+      return { id: s.id, sec: s.ds, camp: campOf(i), gank: gankOf(i), h: s.h || null, hour: hourData[s.id] || null };
+    }
+    function trip(r) {
+      return r && { jumps: r.jumps, wh: r.whJumps || r.wh || 0, jf: r.jf || 0, key: r.path.join(','),
+        systems: r.path.filter(function (i) { return i < S.length; }).map(info), regions: regionsOn(r.path) };
+    }
+    function regionsOn(path) {
+      var seen = {};
+      return path.filter(function (i) { return i < S.length && !seen[S[i].r] && (seen[S[i].r] = 1); }).map(function (i) {
+        var x = regTrend(S[i].r);
+        return { name: nm(regions[S[i].r]), dir: x.dir, n: x.n, base: x.base, seen: x.seen };
+      });
+    }
+    return {
+      sys: function (id) { var i = byId[id]; return i == null ? null : { id: +id, name: nm(S[i]), sec: S[i].ds }; },
+      ends: function () {
+        var ok = !state.fromThera && !state.toThera;
+        return { a: ok && state.start >= 0 ? S[state.start].id : 0, b: ok && state.goal >= 0 ? S[state.goal].id : 0 };
+      },
+      picker: function (inp, cur, pick) { picker(inp, cur, function (i) { pick(i >= 0 ? S[i].id : 0); }); },
+      routes: function (from, to, size, r) {
+        var a = byId[from], b = byId[to], av = avoidAll(), wa = state.whRoute ? whAdjFor(size) : null;
+        if (a == null || b == null) return {};
+        var find = a === state.start && b === state.goal && !state.fromThera && !state.toThera ? stopRoute : findRoute;
+        return { short: trip(find(a, b, false, state.whRoute, av, wa)), safe: trip(find(a, b, true, state.whRoute, av, wa)), jump: r ? trip(jfRoute(a, b, r)) : null };
+      },
+      feed: function () {
+        var f = feedState();
+        return { on: canRefresh() && f.on, err: f.err, stale: f.stale, syncing: f.syncing, checkedAt: f.checkedAt, cover: f.cover || 0, text: feedErr(f, hhmmLocal) };
+      },
+      hourAt: function () { return L.hAt ? when(L.hAt) : '–'; },
+      // reads the usual kills by hour of these systems, one at a time behind everything else; tell({left, failed}) after each
+      hours: function (ids, tell) {
+        var list = ids.map(function (id) { return byId[id]; }).filter(function (i) { return i != null; });
+        tripHours = { ids: list.map(function (i) { return S[i].id; }), tell: tell };
+        if (canRefresh()) hourRun(list);
+        hourTell();
+      },
+      go: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); },
+      show: function (from, to) {
+        if (byId[from] == null || byId[to] == null) return;
+        setView('map');
+        if (state.start !== byId[from] || state.goal !== byId[to]) { clearRoute(); setEnd('start', byId[from]); setEnd('goal', byId[to]); }
+        openCard('measure'); fitRoute();
+      },
+      copy: function (btn, text) {
+        var label = btn.textContent, done = function () { btn.textContent = t('copied'); setTimeout(function () { btn.textContent = label; }, 1500); };
+        var fallback = function () { window.prompt(label, text); };
+        try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+      }
+    };
+  }
+  var tripHours = null;
+  function hourTell() {
+    if (!tripHours) return;
+    var left = 0, failed = 0;
+    tripHours.ids.forEach(function (id) {
+      if (hourQ.indexOf(id) >= 0 || hourBusy === id) left++;
+      else if (!hourData[id]) failed++;
+    });
+    tripHours.tell({ left: left, failed: failed });
+    if (!left) tripHours = null;
   }
   function gateBall(i, n) {   // systems within n gate jumps
     var d = new Map(); d.set(i, 0);
@@ -465,14 +586,29 @@
     }
     return out;
   }
-  // dockable = NPC station, a system the pilot marked, or the picked coalition's sov
+  // dockable = NPC station, a system the pilot marked, or the picked coalition's sov. A supercarrier or titan docks only at
+  // a Keepstar, which neither a station nor sovereignty shows, so for them only the pilot's own marks count
+  function supers() { return state.ship === 'super'; }
   function dockKind(s) {
+    if (supers()) return state.dock.has(s.id) ? 'mine' : '';
     if (s.st > 0) return 'npc';
     if (state.dock.has(s.id)) return 'mine';
     if (state.dockCoal && s.sov && s.sov.a && s.sov.a.coal && s.sov.a.coal.key === state.dockCoal) return 'coal';
     return '';
   }
   function canDock(s) { return !!dockKind(s); }
+  function canMarkDock(s) { return s.canJump && (supers() || state.dock.has(s.id) || !(s.st > 0)); }
+  function dockText(s) {
+    var k = dockKind(s);
+    return k === 'npc' ? t('stN', s.st) : k === 'mine' ? t('dockMine') : k === 'coal' ? t('dockCoal', coalName(s.sov.a.coal)) : t(supers() ? 'dock.noKeep' : 'stNone');
+  }
+  // the waiting and the fatigue along a jump route, from what is left now
+  function capFatigue(cp) {
+    if (!cp || !cp.path || cp.path.length < 2) return null;
+    var legs = cp.path.slice(1).map(function (i, n) { return ly(S[i], S[cp.path[n]]); }), end = fatigueEnd();
+    return window.WCFatigue.plan(legs, { mult: ship().fat || 1, fat: end ? (end - Date.now()) / 60000 : 0,
+      wait: end && meChar() && me.fat === end ? window.WCFatigue.waitLeft(me.jumpAt, end, Date.now()) : 0 });
+  }
   function toggleDock(i) {
     var id = S[i].id;
     if (state.dock.has(id)) state.dock.delete(id); else state.dock.add(id);
@@ -814,11 +950,17 @@
   }
   // route as plain text for notes or chat
   function routeText() {
-    var out = [];
+    var out = [], dictors = new Map(), hasSb = false;
+    function observed(at) {
+      return at ? t('brandClock', new Date(at).toISOString().slice(0, 16).replace('T', ' ')) : '–';
+    }
     var sysTxt = function (i) {
       var s = S[i], c = campOf(i), g = gankOf(i);
+      if (c && c.status === 'camp' && c.bubble) dictors.set(i, window.WCRouteView.bubbleAt(c));
+      if (c && c.sb) hasSb = true;
       var kinds = c ? campWords(c) : '';
-      return nm(s) + ' (' + s.ds.toFixed(1) + ')' + (c && (c.status === 'camp' || c.sb) ? ' [' + t('gc.camp') + (kinds ? ': ' + kinds : '') + ']' : '') +
+      return nm(s) + ' (' + s.ds.toFixed(1) + ')' + (c && c.status === 'camp' ? ' [' + t('gc.camp') + (kinds ? ': ' + kinds : '') + ']' :
+        c && c.sb ? ' [' + t('gc.sb') + ']' : '') +
         (g && g.status === 'gank' ? ' [' + t('gk.tag') + ']' : '');
     };
     var ends = [state.fromThera ? t('layer.thera') : nm(S[state.start])].concat(stopList(state.start, state.goal).map(function (i) { return nm(S[i]); }), [state.toThera ? t('layer.thera') : nm(S[state.goal])]);
@@ -834,15 +976,24 @@
       var x = theraExit(r), wx = x >= 0 ? holeAt('thera', x) : null;
       if (wx) out.push(t('theraOut') + ': ' + (wx.hubSig ? t('theraBack', wx.hubSig) + ' → ' : '') + nm(S[x]) + (wx.sig ? ' ' + wx.sig : ''));
     });
+    var feed = feedState(), warning = feedErr(feed, hhmmLocal);
+    if (warning) out.push(warning);
+    else if ((feed.cover || 0) < 30) out.push(t('gc.reading', feed.cover || 0));
+    dictors.forEach(function (at, i) {
+      out.push(t('gc.bubbleRoute') + ' · ' + nm(S[i]) + ' · ' + observed(at));
+    });
+    if (dictors.size) out.push(t('gc.bubbleNote'));
+    if (hasSb) out.push(t('gc.sbNote'));
     var cp = state.cp;
     if (cp && cp.path) {
       out.push('', t('capJumps') + ' (' + t(state.stOnly ? 'capDock' : 'capFast') + ') · ' + shipName() + ' · JDC ' + state.jdc + ' · ' + t('ly', lyTxt(range())) + ': ' + t('capN', cp.path.length - 1));
+      var cf = capFatigue(cp);
       if (cp.gate) out.push(t('capGateN', cp.gate.gates) + ': ' + cp.gate.path.map(function (i) { return nm(S[i]); }).join(' → '));
       for (var n = 1; n < cp.path.length; n++) {
-        var p = S[cp.path[n]], q = S[cp.path[n - 1]], k = dockKind(p);
-        out.push(n + '. ' + nm(p) + ' · ' + t('ly', fmt(ly(p, q), 2)) + ' · ' + p.ds.toFixed(1) + ' · ' +
-          (k === 'npc' ? t('stN', p.st) : k === 'mine' ? t('dockMine') : k === 'coal' ? t('dockCoal', coalName(p.sov.a.coal)) : t('stNone')));
+        var p = S[cp.path[n]], q = S[cp.path[n - 1]];
+        out.push(n + '. ' + nm(p) + ' · ' + t('ly', fmt(ly(p, q), 2)) + ' · ' + p.ds.toFixed(1) + ' · ' + dockText(p) + ' · ' + hopWait(cf.steps[n - 1]));
       }
+      out.push(t('fat.row') + ': ' + fatTotal(cf));
     }
     var url = shareUrl('route');
     if (url) out.push('', url);
@@ -887,6 +1038,29 @@
   // the page a link opens: this page on the web, the web page from the app or a claude.ai preview
   var OFFICIAL_SITE = 'https://catseye-eve.github.io/CatsEye/', DS_PAGE = 'https://catseye-eve.github.io/d/';
   function dsPage() { return pageBase().indexOf(OFFICIAL_SITE) === 0 ? DS_PAGE : ''; }
+  // the pages of single tools beside map.html (app/dscan-page.js runs the first two); '' without one
+  function toolPage(p) {
+    var at = pageBase();
+    return p === 'ap' ? at.replace(/[^/]*$/, 'appraisal.html') : p === 'gank' ? at.replace(/[^/]*$/, 'gank.html') : p === 'pvp' ? at + '?tool=pvp' : '';
+  }
+  // ?tool=pvp: only the fight analysis, in a window of its own. The sign-in page comes back without the parameter, so
+  // the tab remembers it for that one return.
+  var soloTool = (function () {
+    var key = 'wcmap:soloTool', q = new URLSearchParams(location.search), v = q.get('tool') || '';
+    try {
+      if (q.has('state') && (q.has('code') || q.has('error'))) v = sessionStorage.getItem(key) || '';
+      if (v === 'pvp') sessionStorage.setItem(key, v); else sessionStorage.removeItem(key);
+    } catch (e) { /* storage off */ }
+    return v === 'pvp' ? v : '';
+  })();
+  function leaveSolo() {
+    soloTool = '';
+    $('app').classList.remove('v-solo');
+    $('soloBar').hidden = true;
+    try { sessionStorage.removeItem('wcmap:soloTool'); } catch (e) { /* storage off */ }
+    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) { /* file */ }
+    retitle();
+  }
   function pageBase() { return !isDesktop && !onClaude && /^https?:$/.test(location.protocol) ? location.origin + location.pathname : webBase(); }
   function shareUrl(kind) {
     var base = pageBase();
@@ -911,14 +1085,14 @@
       setView('util'); window.WCUtil.go('field', entry[1]); return true;
     }
     if (utilOn && hash === '#util') { setView('util'); return true; }
-    var utility = /^#utab-(dscan|gank|pi|pvp|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|ap|gank|haul|pi|pvp|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       setView('util');
       window.WCUtil.go(utility[1] === 'wh' && !utility[2] ? 'whhome' : utility[1], utility[2]);
       return true;
     }
-    // #ds=<token> a d-scan, #lc=<token> a local list (app/util.js)
-    var lk = utilOn && /^#(ds|lc)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
+    // #ds=<token> a d-scan, #lc=<token> a local list, #ap=<token> an appraisal (app/util.js)
+    var lk = utilOn && /^#(ds|lc|ap)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
     if (lk) { setView('util'); window.WCUtil.openLink(lk.kind, lk.token); return true; }
     // #rp=<system>-<start>-<end> a fight report (app/pvpreport.js)
     if (/^#rp=/.test(String(hash || ''))) {
@@ -1217,9 +1391,19 @@
   function bmDefaults() { var o = {}; (L.bm || []).forEach(function (b, n) { o[b[0]] = { c: b[1], n: '', t: n, d: 1 }; }); return o; }
   function bmOf(i) { return i >= 0 && i < S.length ? bm.items[S[i].id] : null; }
   function bmNote(it, s) { return it.n || (it.d && TX.bmNotes[s.en] ? tr(TX.bmNotes[s.en]) : nm(regions[s.r])); }
+  // stored rows as the page may draw them: a system or station id and a colour, whatever the record says
+  function bmItems(items) {
+    var o = {};
+    Object.keys(items && typeof items === 'object' ? items : {}).forEach(function (id) {
+      var x = items[id];
+      if (!/^\d{1,13}$/.test(id) || !x || typeof x !== 'object') return;
+      o[id] = Object.assign({}, x, { c: /^#[0-9a-f]{3,8}$/i.test(x.c) ? x.c : '#8f8c86', n: String(x.n || '') });
+    });
+    return o;
+  }
   function bmInit() {
     var saved = load('bm', null);
-    bm.items = saved && saved.items ? saved.items : bmDefaults();
+    bm.items = saved && saved.items ? bmItems(saved.items) : bmDefaults();
     state.avoid = new Set(saved && saved.avoid ? saved.avoid : []);
     state.avoidArea = saved && Array.isArray(saved.area) ? saved.area.slice() : [];
     areaRebuild();
@@ -1238,7 +1422,7 @@
           if (bm.early) { bm.early = false; bmWrite(); }
           else if (snap.exists && !bm.writing && !snap.metadata.hasPendingWrites) {
             var d = snap.data();
-            if (d && d.items) bm.items = JSON.parse(JSON.stringify(d.items));
+            if (d && d.items) bm.items = bmItems(d.items);
             if (d && d.avoid) state.avoid = new Set(d.avoid);
             if (d && Array.isArray(d.area)) { state.avoidArea = d.area.slice(); areaRebuild(); }
           }
@@ -1246,6 +1430,15 @@
         }, function () { clearTimeout(timer); bm.ref = null; bm.mode = 'local'; renderBm(); });
       });
     }).catch(function () { bm.mode = 'local'; renderBm(); });
+  }
+  // a backup was merged into the saved bookmarks: show them now, so the next edit does not write the old set back
+  function bmRestored() {
+    var saved = load('bm', null);
+    if (!saved || !saved.items) return;
+    bm.items = bmItems(saved.items);
+    state.avoid = new Set(saved.avoid || []);
+    state.avoidArea = Array.isArray(saved.area) ? saved.area.slice() : [];
+    areaRebuild(); bmChanged(); recompute();
   }
   function bmWrite() {
     if (!bm.ref) return;
@@ -1368,9 +1561,12 @@
   function resize() {
     var rect = canvas.getBoundingClientRect();
     dpr = window.devicePixelRatio || 1;
+    if (fpsLimit) dpr = Math.min(dpr, fpsLimit === 15 ? 1 : 1.5);
     var fresh = !W;
     W = rect.width; H = rect.height;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    var width = Math.round(W * dpr), height = Math.round(H * dpr);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     if (fresh && W && camBack()) draw();
     else if (fresh) fit(); else draw();
   }
@@ -1505,31 +1701,32 @@
     });
     ctx.restore();
   }
-  function draw() { if (!raf) raf = requestAnimationFrame(paint); camSoon(); }
+  // Throttle only the 2D canvas. Intel, alerts and controls keep their own clocks.
+  var fpsLimit = load('mapFps', 0), lastPaint = -Infinity, paintTimer = 0;
+  if (fpsLimit !== 15 && fpsLimit !== 30) fpsLimit = 0;
+  function draw() {
+    camSoon();
+    if (raf || paintTimer || document.hidden || curView !== 'map') return;
+    var wait = fpsLimit ? 1000 / fpsLimit - (performance.now() - lastPaint) : 0;
+    if (wait > 0) {
+      paintTimer = setTimeout(function () { paintTimer = 0; draw(); }, Math.ceil(wait));
+    } else raf = requestAnimationFrame(paint);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) draw(); });
   function paint() {
     raf = 0;
+    if (document.hidden || curView !== 'map') return;
+    lastPaint = performance.now();
     clearBtn();
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    var k = view.k, pad = 40;
-    var vis = function (s) { var x = sx(s), y = sy(s); return x > -pad && x < W + pad && y > -pad && y < H + pad; };
+    var k = view.k, frame = viewport.project(view, W, H);
+    var visible = frame.visible, vis = frame.vis;
     var rad = Math.max(1.3, Math.min(5, k * 1.05));
     var sel = state.sel >= 0 ? S[state.sel] : null;
 
-    // coalition land: a soft disc per held system in its coalition's colour; overlaps read as territory
-    if (state.mode === 'coal') {
-      var gr = Math.max(6, 6 * k);
-      ctx.save();
-      for (var q = 0; q < S.length; q++) {
-        var cs = S[q];
-        if (!cs.sov || !cs.sov.a || !vis(cs) || colorHidden(cs)) continue;
-        ctx.globalAlpha = cs.sov.a.coal ? P.land[0] : P.land[1];
-        ctx.fillStyle = cs.sov.a.coal ? cs.sov.a.coal.color : NEUTRAL;
-        ctx.beginPath(); ctx.arc(sx(cs), sy(cs), gr, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-    }
+    mapLayers.land(state, P, visible, k);
 
     // Decoration only. Gates, routes and intel retain their normal draw order.
     drawConstellation(sel, vis, rad);
@@ -1537,189 +1734,25 @@
     // gates
     ctx.lineWidth = k > 6 ? 1.1 : k > 2 ? 0.8 : 0.5;
     ctx.strokeStyle = 'rgba(' + P.gate + ', ' + (k > 6 ? P.gateA[0] : P.gateA[1]) + ')';
-    ctx.beginPath();
-    for (var g = 0; g < M.g.length; g += 2) {
-      var a = S[M.g[g]], b = S[M.g[g + 1]];
-      if (!vis(a) && !vis(b)) continue;
-      ctx.moveTo(sx(a), sy(a)); ctx.lineTo(sx(b), sy(b));
-    }
-    ctx.stroke();
+    frame.strokeGates(ctx);
 
-    // Pochven exits
-    ctx.save();
-    if (state.layers.poch) {
-      S.forEach(function (s) {
-        if (!s.pochChance || s.poch || !vis(s)) return;
-        var q = s.pochChance / pochMax;
-        ctx.strokeStyle = alpha(POCH, 0.3 + 0.7 * q); ctx.lineWidth = 1 + 2 * q;
-        ctx.beginPath(); ctx.arc(sx(s), sy(s), rad + 3 + 4 * q, 0, Math.PI * 2); ctx.stroke();
-      });
-    }
-    var pochLines = sel && sel.pochCands ? sel.pochCands.map(function (c) { return [sel.i, c]; })
-      : sel && state.layers.poch && sel.pochFrom.length ? sel.pochFrom.map(function (p) { return [p, sel.i]; }) : [];
-    if (pochLines.length) {
-      ctx.setLineDash([4, 4]); ctx.lineWidth = 1.3; ctx.strokeStyle = alpha(POCH, 0.6);
-      pochLines.forEach(function (l) { ctx.beginPath(); ctx.moveTo(sx(S[l[0]]), sy(S[l[0]])); ctx.lineTo(sx(S[l[1]]), sy(S[l[1]])); ctx.stroke(); });
-      ctx.setLineDash([]); ctx.lineWidth = 2; ctx.strokeStyle = POCH;
-      pochLines.forEach(function (l) { var x = S[l[1]]; ctx.beginPath(); ctx.arc(sx(x), sy(x), rad + 4, 0, Math.PI * 2); ctx.stroke(); });
-    }
-    ctx.restore();
+    mapLayers.activity(state, P, visible, vis, sel, rad, pochMax, camps, incs);
 
-    // sovereignty fights
-    if (state.layers.camp) {
-      ctx.save(); ctx.strokeStyle = CAMP; ctx.lineWidth = 2;
-      camps.forEach(function (c) {
-        var s = S[c.i]; if (!vis(s)) return;
-        var x = sx(s), y = sy(s), r = rad + 6;
-        ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.stroke();
-      });
-      ctx.restore();
-    }
+    var asTags = mapLayers.assets(state, P, vis, rad, asSpots);
 
-    // incursions: a dashed ring on each infested system, a solid one on the staging system
-    if (state.layers.inc && incs.length) {
-      ctx.save(); ctx.strokeStyle = INC;
-      incs.forEach(function (c) {
-        c.sys.forEach(function (i) {
-          var s = S[i]; if (!vis(s)) return;
-          var st = i === c.i;
-          ctx.lineWidth = st ? 2.2 : 1.3; ctx.setLineDash(st ? [] : [3, 2]);
-          ctx.beginPath(); ctx.arc(sx(s), sy(s), rad + (st ? 6 : 4), 0, Math.PI * 2); ctx.stroke();
-        });
-        if (c.sys.indexOf(c.i) < 0 && vis(S[c.i])) { ctx.lineWidth = 2.2; ctx.setLineDash([]); ctx.beginPath(); ctx.arc(sx(S[c.i]), sy(S[c.i]), rad + 6, 0, Math.PI * 2); ctx.stroke(); }
-      });
-      ctx.restore();
-    }
+    var links = activeWh();
+    mapLayers.wormholes(state, vis, rad, links, byId[TURNUR], chainX, chainT);
 
-    // my assets: a square per system, larger with more ISK; amber below a billion, its own colour from 1B,
-    // a glowing gold frame with sparkles from 100B, a larger rainbow frame with a neon glow from 1T; values labelled above
-    var asTags = [];
-    if (state.layers.assets && asSpots.length) {
-      ctx.save(); ctx.lineWidth = 1.5;
-      asSpots.forEach(function (a) {
-        var s = S[a.i]; if (!vis(s)) return;
-        var x = sx(s), y = sy(s), r = rad + 3 + Math.min(6, Math.max(0, Math.log10(a.v / 1e6)) * 1.5), tier = iskTier(a.v);
-        if (tier === 't') {
-          var tn = performance.now(), hue = rainbowHue(tn), rb = rainbowFill(x - r, y - r, x + r, y + r, tn);
-          r += 3;
-          ctx.save(); ctx.shadowColor = rainbowCol(hue + 60, 0.95); ctx.shadowBlur = 22;
-          ctx.fillStyle = rainbowCol(hue + 180, 0.2); ctx.strokeStyle = rb; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
-          ctx.shadowColor = rainbowCol(hue + 240, 0.9); ctx.shadowBlur = 14; ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.rect(x - r - 5, y - r - 5, r * 2 + 10, r * 2 + 10); ctx.stroke();
-          ctx.restore();
-          sparkle(x, y, r + 4, tn, P.spark);
-          shineLater();
-        } else if (tier === 'h') {
-          var th = performance.now(), gd = goldFill(x - r, y - r, x + r, y + r);
-          ctx.save(); ctx.shadowColor = P.iskGlow; ctx.shadowBlur = 12;
-          ctx.fillStyle = alpha(P.iskH[1], 0.22); ctx.strokeStyle = gd; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
-          ctx.restore();
-          ctx.strokeStyle = gd; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.rect(x - r - 4, y - r - 4, r * 2 + 8, r * 2 + 8); ctx.stroke();
-          ctx.lineWidth = 1.5;
-          sparkle(x, y, r + 2, th, P.iskH[0]);
-          shineLater();
-        } else {
-          var c = tier === 'b' ? P.iskB : P.amber;
-          ctx.strokeStyle = c; ctx.fillStyle = alpha(c, 0.16);
-          ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
-        }
-        asTags.push(a);
-      });
-      ctx.restore();
-    }
-
-    // wormhole links
-    var links = activeWh(), tur = byId[TURNUR];
-    ctx.save();
-    ctx.setLineDash([5, 4]); ctx.lineWidth = 1.3; ctx.strokeStyle = alpha(HUB.turnur.color, 0.55);
-    links.forEach(function (w) {
-      if (w.i == null || w.hub !== 'turnur' || tur == null) return;
-      ctx.beginPath(); ctx.moveTo(sx(S[tur]), sy(S[tur])); ctx.lineTo(sx(S[w.i]), sy(S[w.i])); ctx.stroke();
-    });
-    ctx.setLineDash([]);
-    links.forEach(function (w) {
-      if (w.i == null || !vis(S[w.i])) return;
-      ctx.strokeStyle = HUB[w.hub].color; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(sx(S[w.i]), sy(S[w.i]), rad + 4, 0, Math.PI * 2); ctx.stroke();
-    });
-    // chain tab: dashed tunnels between k-space systems joined through it, a double ring on its exits
-    if (state.layers.chain && chainX.length) {
-      ctx.setLineDash([2, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = alpha(HUB.chain.color, 0.75);
-      chainT.forEach(function (c) {
-        var a = S[byId[c.a]], b = S[byId[c.b]];
-        if (!vis(a) && !vis(b)) return;
-        ctx.beginPath(); ctx.moveTo(sx(a), sy(a)); ctx.lineTo(sx(b), sy(b)); ctx.stroke();
-      });
-      ctx.setLineDash([]); ctx.strokeStyle = HUB.chain.color;
-      chainX.forEach(function (i) {
-        if (!vis(S[i])) return;
-        ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), rad + 7, 0, Math.PI * 2); ctx.stroke();
-        ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), rad + 10, 0, Math.PI * 2); ctx.stroke();
-      });
-    }
-    ctx.restore();
-
-    // routes: safer under shortest; wormhole legs dashed in the hub colour
-    var shown = [];
-    ['safe', 'short'].forEach(function (key) {
-      var r = state.routes[key];
-      if (!r || !state.show[key]) return;
-      if (shown.some(function (o) { return o.key === r.key; })) return;
-      shown.push(r);
-      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      r.legs.forEach(function (l) {
-        if (l.hub) return;
-        ctx.strokeStyle = alpha(ROUTE[key], 0.28); ctx.lineWidth = 7; seg(l); ctx.stroke();
-        ctx.strokeStyle = ROUTE[key]; ctx.lineWidth = 2.4; seg(l); ctx.stroke();
-      });
-      ctx.setLineDash([7, 5]); ctx.lineWidth = 3;
-      r.legs.forEach(function (l) { if (l.hub) { ctx.strokeStyle = HUB[l.hub].color; seg(l); ctx.stroke(); } });
-      ctx.restore();
-    });
-    // jump drive paths: the other choice faint, the chosen one on top
-    if (state.hopsAlt && state.hopsAlt.length > 1) {
-      ctx.save();
-      ctx.strokeStyle = alpha(P.amber, 0.38); ctx.lineWidth = 1.5; ctx.setLineDash([2, 4]);
-      ctx.beginPath();
-      state.hopsAlt.forEach(function (i, n) { var s = S[i]; if (n) ctx.lineTo(sx(s), sy(s)); else ctx.moveTo(sx(s), sy(s)); });
-      ctx.stroke();
-      ctx.restore();
-    }
-    var gl = state.cp && state.cp.gate ? state.cp.gate.path : null;
-    if (gl && gl.length > 1) {
-      ctx.save();
-      ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
-      ctx.beginPath();
-      gl.forEach(function (i, n) { var s = S[i]; if (n) ctx.lineTo(sx(s), sy(s)); else ctx.moveTo(sx(s), sy(s)); });
-      ctx.stroke();
-      ctx.restore();
-    }
-    if (state.hops && state.hops.length > 1) {
-      ctx.save();
-      ctx.strokeStyle = P.amber; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
-      ctx.beginPath();
-      state.hops.forEach(function (i, n) { var s = S[i]; if (n) ctx.lineTo(sx(s), sy(s)); else ctx.moveTo(sx(s), sy(s)); });
-      ctx.stroke();
-      ctx.setLineDash([]);
-      state.hops.forEach(function (i) {
-        ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), 6, 0, Math.PI * 2);
-        ctx.fillStyle = alpha(P.amber, 0.22); ctx.fill();
-        ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.stroke();
-      });
-      ctx.restore();
-    }
+    routeLayers.drawRoutes(state);
+    mapLayers.jumps(state, P);
 
     // systems
     var dimmed = state.inRange && (state.rangeOn || state.gateN > 0);
     var outline = state.mode === 'sov' && rad >= 2.6;
     var bmMode = state.mode === 'bm', fwMode = state.mode === 'fw', insView = fwMode && state.fwView === 'ins';
     var act = actInfo(), busy = [];
-    for (var i = 0; i < S.length; i++) {
-      var s = S[i];
-      if (!vis(s)) continue;
+    for (var vi = 0; vi < visible.length; vi++) {
+      var s = visible[vi], i = s.i;
       if (act) { var av = act.v(s); if (av > 0) { busy.push([av, i]); continue; } }
       var mark = bmMode && bm.items[s.id];
       ctx.globalAlpha = dimmed && !state.inRange.has(i) && i !== state.sel ? 0.16 : 1;
@@ -1738,10 +1771,10 @@
       if (q > 0.45) { ctx.strokeStyle = q > 0.7 ? 'rgba(255, 196, 186, 0.6)' : alpha(P.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
     });
     ctx.globalAlpha = 1;
-    if (fwMode) fwOverlay(rad, vis);
+    if (fwMode) mapLayers.fwOverlay(P, rad, visible, state, fwFight);
     var liveTags = [];
-    if (liveOn()) liveOverlay(rad, vis, k, liveTags);
-    meOverlay(rad, vis, liveTags);
+    if (liveOn()) mapLayers.liveOverlay(P, rad, vis, liveTags, state, war, gangSel, flash, follows);
+    mapLayers.pilot(P, rad, vis, liveTags, meSys(), me.name);
 
     // avoided systems
     ctx.save(); ctx.strokeStyle = AVOID; ctx.lineWidth = 2;
@@ -1752,27 +1785,8 @@
     }); });
     ctx.restore();
 
-    // gate camps: red triangle now, amber within the hour; on a route, a ring and a "CAMP" tag
-    var campTags = [];
-    if (state.layers.gatecamp) {
-      var onRoute = routeSet();
-      Object.keys(gateCamp).forEach(function (key) {
-        var i = +key, c = campOf(i), s = S[i];
-        if (!c || !c.status || !vis(s)) return;
-        var mine = onRoute.has(i), hot = c.status === 'camp';
-        if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
-        campMark(sx(s), sy(s), rad, hot, mine, k);
-        if (mine && (hot || c.sb)) campTags.push([s, t('gc.camp') + (c.sb ? ' · ' + t('gc.sb') : '')]);
-      });
-      Object.keys(gankBy).forEach(function (key) {
-        var i = +key, g = gankOf(i), s = S[i];
-        if (!g || !g.status || !vis(s)) return;
-        var mine = onRoute.has(i), hot = g.status === 'gank';
-        if (!hot && !mine && i !== state.sel && k < AMBER_K) return;
-        gankMark(sx(s), sy(s), rad, hot, mine, k);
-        if (mine && hot) campTags.push([s, t('gk.tag')]);
-      });
-    }
+    var campTags = state.layers.gatecamp ?
+      routeLayers.drawAlerts(state, gateCamp, gankBy, vis, rad, k, P) : [];
 
     // bookmarks (other modes): small diamonds
     var marks = bmList();
@@ -1797,7 +1811,7 @@
     }
 
     // labels: bookmarks first, then region → constellation → system by zoom; overlapping ones are skipped
-    placed = []; plates = [];
+    placed.reset(); plates = [];
     var fk = window.WCTheme ? window.WCTheme.scale() : 1;   // text size setting
     function lf(w, n) { return w + ' ' + Math.round(n * fk) + 'px ' + uiFont(); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1863,9 +1877,8 @@
       });
     } else {
       ctx.font = lf(500, 11);
-      for (var j = 0; j < S.length; j++) {
-        var x2 = S[j];
-        if (!vis(x2)) continue;
+      for (var vj = 0; vj < visible.length; vj++) {
+        var x2 = visible[vj], j = x2.i;
         if (dimmed && !state.inRange.has(j) && j !== state.sel) continue;
         label(nm(x2), sx(x2), sy(x2) + rad + 8 * fk, x2.ds >= 0.5 ? P.sysHi : P.sysLo, 13 * fk);
       }
@@ -1902,23 +1915,19 @@
     placeLivePop();
   }
   function caps(s) { return !P.caps || lang === 'ko' || lang === 'ja' ? s : String(s).toUpperCase(); }
-  function seg(l) { ctx.beginPath(); if (l.a === THERA || l.b === THERA) return; ctx.moveTo(sx(S[l.a]), sy(S[l.a])); ctx.lineTo(sx(S[l.b]), sy(S[l.b])); }
+
   function ring(i, color, r) {
     if (i < 0) return;
     ctx.beginPath(); ctx.arc(sx(S[i]), sy(S[i]), r, 0, Math.PI * 2);
     ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
   }
-  var placed = [];
+  var placed;
   function label(text, x, y, color, h) {   // h: line height; '\n' starts another line, the block centred on y
     var lines = String(text).split('\n'), w = 0, top = y - h * lines.length / 2;
     lines.forEach(function (l) { w = Math.max(w, ctx.measureText(l).width); });
     w = w / 2 + 3;
     var r = [x - w, top, x + w, top + h * lines.length];
-    for (var n = 0; n < placed.length; n++) {
-      var p = placed[n];
-      if (r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]) return;
-    }
-    placed.push(r);
+    if (!placed.place(r)) return;
     lines.forEach(function (l, k) { halo(l, x, top + h * (k + 0.5), color); });
   }
   // wormhole and Thera assets have no place on the map: a list in the empty Jove area (map units)
@@ -1939,7 +1948,7 @@
     var padX = 8 * fk, h = 17 * fk, gap = 16 * fk, head = h + 3 * fk, n = rows.length + (more > 0 ? 1 : 0);
     var w = Math.ceil(Math.max(ctx.measureText(title).width, nw + gap + vw) + padX * 2), ht = Math.ceil(head + h * n + 6 * fk);
     var x0 = Math.round(JOVE_X * view.k + view.ox - w / 2), y0 = Math.round(JOVE_Y * view.k + view.oy - ht / 2);
-    placed.push([x0, y0, x0 + w, y0 + ht]);
+    placed.reserve([x0, y0, x0 + w, y0 + ht]);
     ctx.fillStyle = alpha(P.bg, 0.92); ctx.fillRect(x0, y0, w, ht);
     ctx.fillStyle = alpha(P.amber, 0.14); ctx.fillRect(x0, y0, w, head);
     ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
@@ -1970,7 +1979,7 @@
       // Keep only the + hit box, offset from the system and the old summary.
       var left = Math.round(x + 6), top = Math.round(bottom - closeSize);
       var box = [left, top, left + closeSize, top + closeSize];
-      placed.push(box);
+      placed.reserve(box);
       plates.push({ r: box, i: tg.i, fight: tg.fight, closeSize: closeSize });
       ctx.fillStyle = P.bg; ctx.fillRect(left, top, closeSize, closeSize);
       ctx.strokeStyle = tg.gold ? P.amber : P.bad; ctx.lineWidth = 1;
@@ -1989,11 +1998,8 @@
     var gw = tg.tag ? ctx.measureText(tg.tag).width + gap : 0, sw = tg.sub ? ctx.measureText(tg.sub.text).width + gap : 0;
     var w = Math.ceil(Math.max(sum + gap * (cols.length - 1), tw + sw + gw + closeSize) + padX * 2), ht = Math.ceil(closeSize + h * rows.length + padY);
     var x0 = Math.round(x - w / 2), y0 = Math.round(bottom - ht), r = [x0, y0, x0 + w, y0 + ht];
-    for (var n = 0; n < placed.length; n++) {
-      var p = placed[n];
-      if (r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]) return;
-    }
-    placed.push(r); plates.push({ r: r, i: tg.i, fight: tg.fight, closeSize: closeSize });
+    if (!placed.place(r)) return;
+    plates.push({ r: r, i: tg.i, fight: tg.fight, closeSize: closeSize });
     ctx.fillStyle = alpha(P.bg, 0.9); ctx.fillRect(x0, y0, w, ht);
     ctx.fillStyle = alpha(P.bad, 0.16); ctx.fillRect(x0, y0, w, closeSize);
     ctx.strokeStyle = tg.gold ? P.amber : alpha(P.bad, 0.85); ctx.lineWidth = tg.gold ? 1.5 : 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, ht - 1);
@@ -2030,12 +2036,7 @@
   // ---------- interaction ----------
   var pointers = new Map(), downAt = null, pinch = null, pressTimer = 0;
   function pick(px, py) {
-    var best = -1, bd = 16 * 16;
-    for (var i = 0; i < S.length; i++) {
-      var dx = sx(S[i]) - px, dy = sy(S[i]) - py, d = dx * dx + dy * dy;
-      if (d < bd) { bd = d; best = i; }
-    }
-    return best;
+    return viewport ? viewport.pick(view, px, py) : -1;
   }
   function plateAt(x, y) {
     for (var n = plates.length - 1; n >= 0; n--) { var r = plates[n].r; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return plates[n]; }
@@ -2059,7 +2060,7 @@
     $('ctxAvoidC').textContent = t(state.avoidArea.indexOf(ak.c) >= 0 ? 'ctx.unavoidArea' : 'ctx.avoidArea', nm(cons[s.c]));
     $('ctxAvoidR').textContent = t(state.avoidArea.indexOf(ak.r) >= 0 ? 'ctx.unavoidArea' : 'ctx.avoidArea', nm(regions[s.r]));
     $('ctxDock').textContent = state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock');
-    $('ctxDock').hidden = !s.canJump || s.st > 0;
+    $('ctxDock').hidden = !canMarkDock(s);
     $('ctxStopT').textContent = t(hasStop(i) ? 'ctx.unstop' : 'ctx.stop'); $('ctxStop').hidden = !canStop(i);
     $('ctxHome').hidden = !meChar(); $('ctxHome').textContent = t(myHome() === s.id ? 'home.unset' : 'home.set');
     placeMenu(menu, p);
@@ -2318,13 +2319,18 @@
     return '<span style="color:' + HUB[l.hub].color + '">' + legSigs(l).map(function (pt) {
       var name = pt[0] === THERA ? t('layer.thera') : typeof pt[0] === 'string' ? pt[0] : nm(S[pt[0]]);
       return esc(name) + (pt[1] ? ' <b class="wh-sig">' + esc(pt[0] === THERA ? t('whExit', pt[1]) : pt[1]) + '</b>' : '');
-    }).join(' → ') + '</span>';
+    }).join(' → ') + '</span>' + (legState(l) ? ' <span class="leg-warn">' + esc(legState(l)) + '</span>' : '');
+  }
+  // a chain hole that is critical or near its end: the route may not be there when the pilot arrives
+  function legState(l) {
+    var c = l.t;
+    return !c ? '' : [c.m === 2 ? t('ch.ms2') : c.m === 1 ? t('ch.ms1') : '', c.e === 2 ? 'S-EOL' : c.e ? 'EOL' : ''].filter(Boolean).join(' · ');
   }
   function legText(l) {
     return legSigs(l).map(function (pt) {
       var name = pt[0] === THERA ? t('layer.thera') : typeof pt[0] === 'string' ? pt[0] : nm(S[pt[0]]);
       return name + (pt[1] ? ' ' + (pt[0] === THERA ? t('whExit', pt[1]) : pt[1]) : '');
-    }).join(' → ');
+    }).join(' → ') + (legState(l) ? ' (' + legState(l) + ')' : '');
   }
   function recompute() {
     var thera = state.toThera || state.fromThera, start = state.fromThera ? THERA : state.start, goal = state.toThera ? THERA : state.goal;
@@ -2339,8 +2345,9 @@
     renderMeasure(cp);
     renderHome();
     updateRange();
-    draw();
+    draw(); compactDraw();
     gcRun();
+    if (meNearOn) { renderNear(); if (feedReady) meNearCheck(); }
   }
   // the chosen jump route (fewest jumps, or every stop dockable) feeds the hop list, the map and the copy text
   function pickCap() {
@@ -2351,6 +2358,8 @@
     state.hopsAlt = alt && alt.path && cp && cp.path && alt.path.join() !== cp.path.join() ? alt.path : null;
     return state.cp;
   }
+  function hopWait(x) { return (x.wait ? t('fat.before', window.WCFatigue.hm(x.wait)) + ' · ' : '') + t('fat.after', window.WCFatigue.hm(x.fat)); }
+  function fatTotal(f) { return t('fat.total', window.WCFatigue.hm(f.wait), window.WCFatigue.hm(f.next), window.WCFatigue.hm(f.fat)); }
   function capStats(cp) {
     var tot = 0, bare = 0;
     for (var n = 1; n < cp.path.length; n++) {
@@ -2371,8 +2380,9 @@
       } else {
         st = capStats(cp);
         val = '<b>' + esc(t('capN', st.n)) + '</b> · ' + esc(t('ly', fmt(st.ly, 1)));
-        note = key === 'dock' && same ? t('capSame') + (st.bare ? ' · ' + t('capBare', st.bare) : '') :
-          !st.bare ? t('capAllDock') : t(key === 'dock' ? 'capBareMin' : 'capBare', st.bare);
+        var bare = supers() ? 'dock.bareKeep' : key === 'dock' && !same ? 'capBareMin' : 'capBare';
+        note = key === 'dock' && same ? t('capSame') + (st.bare ? ' · ' + t(bare, st.bare) : '') : !st.bare ? t('capAllDock') : t(bare, st.bare);
+        if (st.n > 1) note += ' · ' + t('fat.waits', window.WCFatigue.hm(capFatigue(cp).wait));
       }
       return '<button type="button" class="cap-opt' + (on ? ' on' : '') + (st && st.bare ? ' bare' : '') + '" data-cap-opt="' + key + '" role="radio" aria-checked="' + on + '"' +
         (!cp || cp.none ? ' disabled' : '') + ' title="' + esc(t(key === 'dock' ? 'capDockTip' : 'capFastTip')) + '">' +
@@ -2453,20 +2463,6 @@
   }
   // militia kills of the last hour per system index (WCFeed.fwRows): {n, last, isk, lost: {faction: n}, sides: {faction: 1}, kills}
   var fwFight = {};
-  function fwFeed() {
-    fwFight = {};
-    if (!window.WCFeed || !window.WCFeed.fwRows) return;
-    window.WCFeed.fwRows().forEach(function (r) {
-      var i = byId[r[3]];
-      if (i == null) return;
-      var x = fwFight[i] = fwFight[i] || { n: 0, last: 0, isk: 0, lost: {}, sides: {}, kills: [] };
-      x.n++; x.last = Math.max(x.last, r[2]); x.isk += r[7] || 0;
-      if (r[4]) { x.lost[r[4]] = (x.lost[r[4]] || 0) + 1; x.sides[r[4]] = 1; }
-      r[5].forEach(function (f) { x.sides[f] = 1; });
-      x.kills.push({ id: r[1], t: r[2], ship: r[6], isk: r[7], vf: r[4] });
-    });
-    Object.keys(fwFight).forEach(function (k) { fwFight[k].kills.sort(function (a, b) { return b.t - a.t; }); });
-  }
   function fightOf(i) {
     var x = fwFight[i], now = Date.now();
     if (!x || now - x.last > 3600000) return null;
@@ -2480,10 +2476,7 @@
     }).join('');
   }
   function fightHtml(x) {
-    if (!x) {
-      var cover = feedCover();
-      return esc(feedState().filling && cover < 60 ? t('fw.noneSoFar', cover) : t('fw.none'));
-    }
+    if (!x) return esc(feedEmpty('fw'));
     var lost = MIL_ORDER.filter(function (f) { return x.lost[f]; }).map(function (f) { return factionName(f) + ' ' + x.lost[f]; }).join(' · ');
     return '<div class="gc-line' + (x.status === 'hot' ? ' hot' : '') + '">' + esc(t('fw.line', x.n, agoText(x.last), iskShort(x.isk))) + '</div>' +
       (lost ? '<div class="note">' + esc(t('fw.lost', lost)) + '</div>' : '') +
@@ -2567,8 +2560,7 @@
     var list = Object.keys(fwFight).map(function (k) { return [+k, fightOf(+k)]; })
       .filter(function (e) { return e[1] && sideOf.some(function (f) { return e[1].sides[f]; }); })
       .sort(function (a, b) { return (b[1].status === 'hot') - (a[1].status === 'hot') || b[1].n - a[1].n || b[1].last - a[1].last; });
-    var cover = feedCover();
-    if (!list.length) return '<p class="note">' + esc(feedState().filling && cover < 60 ? t('fw.noneSoFar', cover) : t('fw.none')) + '</p>';
+    if (!list.length) return '<p class="note">' + esc(feedEmpty('fw')) + '</p>';
     return '<ol class="top-list fw-fights">' + list.slice(0, 8).map(function (e) {
       var x = e[1];
       return '<li' + (x.status === 'hot' ? ' class="hot"' : '') + '>' + sidesHtml(x) + link(e[0]) + ' <span class="note">' + esc(agoText(x.last)) + '</span>' +
@@ -2652,146 +2644,74 @@
       (state.mode !== 'fw' ? '<p class="note"><button type="button" class="link" data-fw-show>' + esc(t('fw.showMap')) + '</button></p>' : '') +
       (tab === 'ins' ? insPanel() : fwPanel()));
   }
-  // FW mode marks: militia fights (red ring now, dashed amber within the hour), VP change, insurgency suppression and FOB
-  function fwOverlay(rad, vis) {
-    var insV = state.fwView === 'ins', side = insV ? PIRATES : FW_ORDER;
-    S.forEach(function (s) {
-      if (!vis(s)) return;
-      var x = sx(s), y = sy(s), r0 = insV ? (s.ins ? rad * (1 + 0.2 * s.ins.cs) : rad * 0.75) : s.fwx ? rad * (1 + Math.min(1, s.fwx[3] / 100)) : rad * 0.75;
-      if (insV && s.ins) {
-        if (s.ins.ss > 0) {
-          ctx.strokeStyle = alpha(INS_SUPP, 0.45 + 0.11 * s.ins.ss); ctx.lineWidth = 0.8 + 0.4 * s.ins.ss;
-          ctx.beginPath(); ctx.arc(x, y, r0 + 1.5 + 0.35 * s.ins.ss, 0, Math.PI * 2); ctx.stroke();
-        }
-        if (s.ins.c.origin === s.i) {
-          var d = r0 + 6;
-          ctx.strokeStyle = INS_CORR; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); ctx.stroke();
-        }
-      }
-      if (!insV && s.fwd && Math.abs(s.fwd) >= 10) {   // 0.1 % or more since the previous snapshot
-        var up = s.fwd > 0, c = up ? FWC[FW_FOE[s.fwx[0]]] : FWC[s.fwx[0]], r = Math.max(3.2, Math.min(5, rad * 0.9));
-        var tx = x - r0 - r - 1.5, ty = y - r0 - r * 0.2;
-        ctx.beginPath();
-        if (up) { ctx.moveTo(tx, ty - r); ctx.lineTo(tx + r * 0.9, ty + r * 0.6); ctx.lineTo(tx - r * 0.9, ty + r * 0.6); }
-        else { ctx.moveTo(tx, ty + r); ctx.lineTo(tx + r * 0.9, ty - r * 0.6); ctx.lineTo(tx - r * 0.9, ty - r * 0.6); }
-        ctx.closePath(); ctx.fillStyle = c || P.ink; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = P.bg; ctx.stroke();
-      }
-      var f = fwFight[s.i] && fightOf(s.i);
-      if (f && side.some(function (q) { return f.sides[q]; })) {
-        var hot = f.status === 'hot', rr = r0 + (hot ? 4.5 : 3.5);
-        ctx.save();
-        if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6; }
-        ctx.strokeStyle = hot ? P.alarm : alpha(P.amber, 0.85); ctx.lineWidth = hot ? 2.2 : 1.4;
-        if (!hot) ctx.setLineDash([3, 2]);
-        ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-    });
-  }
-
   // ---------- gate camps and ganks (zKillboard's live feed, app/killfeed.js; last hour) ----------
   // gate kill = the location is a stargate and the kill is within 300 km of it (positions from data/gates.js)
   // red = 2+ on one gate in 30 min or 4+ attackers in 15 min, shown map-wide; amber = any gate kill this hour,
-  // shown from AMBER_K zoom, on routes and for the selected system
-  var CAMP_TTL = 5 * 60000, GATE_KM = 300, AMBER_K = 2.5;
+  // shown from 2.5x zoom, on routes and for the selected system
+  var CAMP_TTL = 5 * 60000, gateRisk;
   var gateCamp = {}, gcTimer = 0, sgInfo = {}, gatesP = null;
   // ganks, highsec only (WCFeed.ganks): red = one in the last 15 min or 2+ in 30 min, map-wide; amber = any this hour
-  var gankBy = {}, GANK_HOT = 15 * 60000;
+  var gankBy = {};
   function campable(s) { return s.ds < 0.5 && !s.poch; }
   function gankable(s) { return s.ds >= 0.5 && !s.poch; }
   function feedState() { return window.WCFeed ? window.WCFeed.status() : { at: 0, since: 0, filling: false, err: '' }; }
-  function feedCover() {   // minutes of the past hour read so far
-    var f = feedState();
-    return f.at && f.since ? Math.max(0, Math.min(60, Math.floor((Date.now() - f.since) / 60000))) : 0;
+  function feedCover() { return feedState().cover || 0; }
+  function feedErr(f, fmt) {
+    if (!f.on) return t('fr.feedOff');
+    if (f.err) {
+      if (!f.until) return t('gc.err');
+      return t(f.err === 'blocked' ? 'gc.blocked' : f.err === 'busy' ? 'gc.busy' : 'gc.errAt', fmt(f.until));
+    }
+    if (f.stale) return t('fr.feedStale', fmt(f.checkedAt));
+    if (f.syncing || !f.checkedAt) return t('fr.feedSync');
+    return '';
   }
-  function feedErr(f, fmt) {   // why the feed is waiting, with the next try
-    if (!f.err) return '';
-    if (!f.until) return t('gc.err');
-    return t(f.err === 'blocked' ? 'gc.blocked' : f.err === 'busy' ? 'gc.busy' : 'gc.errAt', fmt(f.until));
+  function feedEmpty(kind) {
+    var f = feedState(), cover = f.cover || 0;
+    return feedErr(f, hhmmLocal) || (cover < 60 ? t(kind + '.noneSoFar', cover) : t(kind + '.none'));
   }
-  function crabFeed() {
-    var cut = Date.now() - 3600000, live = {}, max = 1;
-    if (window.WCFeed && window.WCFeed.kills) window.WCFeed.kills().forEach(function (r) {
-      var i = byId[r[3]];
-      if (r[4] === CRAB && i != null && r[2] >= cut) (live[i] = live[i] || []).push(r);
-    });
-    crabLive = live;
-    S.forEach(function (s) { if (s.cb || live[s.i]) max = Math.max(max, crabValue(s)); });
+  function feedSummary(f) {
+    var problem = feedErr(f, hm);
+    if (!f.on || !f.checkedAt || f.stale && !f.err) return problem;
+    return (problem ? problem + ' · ' : '') + t('fr.feedVal', hm(f.checkedAt, true), f.cover || 0);
+  }
+  function crabFeed(rows) {
+    if (!rows) rows = window.WCFeed ? window.WCFeed.kills() : [];
+    crabLive = window.WCLiveIntel.beacons(rows, byId, CRAB, Date.now());
+    var max = 1;
+    S.forEach(function (s) { if (s.cb || crabLive[s.i]) max = Math.max(max, crabValue(s)); });
     killMax.crab = max;
   }
-  function gcFeed() {   // feed rows grouped by system, then by gate
-    var by = {};
-    if (window.WCFeed) window.WCFeed.rows().forEach(function (r) {
-      var i = byId[r[3]];
-      if (i == null) return;
-      var c = by[i] = by[i] || {};
-      (c[r[4]] = c[r[4]] || []).push({ t: r[2], p: r[5] != null ? [r[5], r[6], r[7]] : null, att: r[8], bubble: !!(r[9] & 1), pod: !!(r[9] & 2), sb: !!(r[9] & 4) });
-    });
-    crabFeed();
-    gateCamp = {};
-    Object.keys(by).forEach(function (i) { gateCamp[i] = Object.keys(by[i]).map(function (sg) { return { sg: +sg, list: by[i][sg] }; }); });
-    fwFeed();
-    gankBy = {};
-    if (window.WCFeed) window.WCFeed.ganks().forEach(function (r) {
-      var i = byId[r[3]];
-      if (i != null) (gankBy[i] = gankBy[i] || []).push({ id: r[1], t: r[2], ship: r[5], isk: r[6], att: r[7].length });
-    });
+  function gcFeed() {
+    var feed = window.WCFeed.snapshot(), intel = window.WCLiveIntel;
+    gateCamp = intel.gates(feed.rows, byId);
+    gankBy = intel.ganks(feed.ganks, byId);
+    fwFight = intel.militia(feed.fw, byId);
+    crabFeed(feed.kills);
     gcChanged(-1);
   }
   function loadGates() {   // stargate positions and destinations, low/null only
     if (!gatesP) gatesP = (window.WC_GATES ? Promise.resolve() : loadScript('data/gates.js')).then(function () {
       var G = window.WC_GATES, g = (G && G.g) || [], u = (G && G.u) || 10000, id = 0;
       for (var n = 0; n + 4 < g.length; n += 5) { id += g[n]; sgInfo[id] = [30000000 + g[n + 1], g[n + 2] * u, g[n + 3] * u, g[n + 4] * u]; }
-      campMemoOf = null;   // gate positions change what counts as a camp
+      gateRisk = window.WCGateRisk.create(sgInfo);   // loaded positions change which kills count
       gcChanged(-1);
     }, function () { gatesP = null; });
     return gatesP;
   }
-  // A smartbomb kill on a gate counts as a camp for 30 min on its own: nobody smartbombs a gate by chance, and pods and
-  // shuttles die there before they can warp.
-  function gateSummary(g) {   // counts only kills near the gate once its position is known
-    var info = sgInfo[g.sg], now = Date.now(), chars = {}, out = { sg: g.sg, n: 0, last: 0, att: 0, bubble: false, pods: 0, sb: 0, sbLast: 0, hot: false };
-    g.list.forEach(function (k) {
-      if (info && info[1] != null && k.p) {
-        var dx = k.p[0] - info[1], dy = k.p[1] - info[2], dz = k.p[2] - info[3];
-        if (Math.sqrt(dx * dx + dy * dy + dz * dz) > GATE_KM * 1000) return;
-      }
-      out.n++; out.last = Math.max(out.last, k.t);
-      k.att.forEach(function (c) { chars[c] = 1; });
-      if (k.bubble) out.bubble = true;
-      if (k.pod) out.pods++;
-      if (k.sb) { out.sb++; out.sbLast = Math.max(out.sbLast, k.t); }
-    });
-    out.att = Object.keys(chars).length;
-    out.hot = (out.n >= 2 && now - out.last < 30 * 60000) || (out.n >= 1 && now - out.last < 15 * 60000 && out.att >= 4) ||
-      (out.sb > 0 && now - out.sbLast < 30 * 60000);
-    return out;
-  }
-  /* One system's gates, worked out at most every CAMP_MEMO_MS per feed update: the map, the layer count and the
-     cards ask for the same systems many times per redraw, and each answer measures every kill against its gate. */
-  var campMemo = {}, campMemoOf = null, campMemoAt = 0, CAMP_MEMO_MS = 15000;
   function campOf(i) {
     if (!campable(S[i])) return null;
-    var f = feedState(), now = Date.now();
-    if (!f.at && !gateCamp[i]) return null;   // nothing from the feed yet
-    if (campMemoOf !== gateCamp || now - campMemoAt > CAMP_MEMO_MS) { campMemo = {}; campMemoOf = gateCamp; campMemoAt = now; }
-    var m = campMemo[i];
-    if (!m) {
-      var gates = (gateCamp[i] || []).map(gateSummary).filter(function (g) { return g.n > 0; }).sort(function (p, q) { return q.last - p.last; });
-      m = campMemo[i] = { gates: gates, status: gates.some(function (g) { return g.hot; }) ? 'camp' : gates.length ? 'recent' : '',
-        sb: gates.reduce(function (t0, g) { return Math.max(t0, g.sbLast); }, 0),   // newest smartbomb gate kill this hour
-        bubble: gates.some(function (g) { return g.hot && g.bubble; }) };
-    }
+    var f = feedState();
+    if (!f.at && !gateCamp[i]) return null;
+    var m = gateRisk.camps(gateCamp[i], Date.now());
     return { at: f.at, gates: m.gates, status: m.status, sb: m.sb, bubble: m.bubble };
   }
   function gankOf(i) {
     if (!gankable(S[i])) return null;
-    var f = feedState(), now = Date.now();
+    var f = feedState();
     if (!f.at && !gankBy[i]) return null;
-    var list = (gankBy[i] || []).filter(function (g) { return now - g.t < 3600000; }).sort(function (p, q) { return q.t - p.t; });
-    var hot = list.length && (now - list[0].t < GANK_HOT || list.filter(function (g) { return now - g.t < 2 * GANK_HOT; }).length >= 2);
-    return { at: f.at, list: list, status: hot ? 'gank' : list.length ? 'recent' : '' };
+    var m = gateRisk.ganks(gankBy[i], Date.now());
+    return { at: f.at, list: m.list, status: m.status };
   }
   // zKillboard load: after 15 min without input the feed waits 30 s at its head instead of 8 s; after an hour, and while
   // the market view is open, it stops until the next input. Alerts that need the feed keep the usual pace.
@@ -2806,7 +2726,7 @@
   }
   function gcRun() {   // the feed runs while the layer is on; usual danger for the route systems
     if (!window.WCFeed) return;
-    if (!(state.layers.gatecamp || alertWatch() || fwWatch() || liveFeed()) || !canRefresh() || feedQuiet()) { window.WCFeed.stop(); return; }
+    if (!(state.layers.gatecamp || alertWatch() || fwWatch() || liveFeed() || compactOn()) || !canRefresh() || feedQuiet()) { window.WCFeed.stop(); return; }
     loadGates();
     window.WCFeed.start();
     if (!document.hidden) hourRun(Array.from(routeSet()).filter(function (i) { return campable(S[i]); }));
@@ -2832,40 +2752,36 @@
   function gcChanged(i) {
     clearTimeout(gcTimer);
     gcTimer = setTimeout(function () {
-      if (document.hidden) { alertCheck(); meNearCheck(); warUpdate(); gcHidden = true; return; }
+      if (document.hidden) { alertCheck(); warUpdate(); compactDraw(); gcHidden = true; return; }
       gcCount();
       alertCheck();
-      meNearCheck();
       warUpdate();
       if (state.mode === 'fw') renderLegend();
       renderFw();
       renderMeasure(state.cp); renderJf();
       if (i === state.sel || i < 0) renderInfo();
-      draw();
+      draw(); compactDraw();
     }, 150);
   }
   // ---------- bookmark alerts: one notice when a bookmarked system turns red (gate camp or gank) ----------
   // runs the feed for bookmarked systems even with the layer off, and in a hidden tab (WCFeed background option)
-  var alertOn = false, alertHot = {}, alertLog = [], alertTimer = 0;
+  var intelAlerts = window.WCIntelAlerts.create();
+  var alertOn = false, alertLog = [], alertTimer = 0;
   function alertWatch() {
     return alertOn && canRefresh() && bmList().some(function (m) { return campable(S[m.i]) || gankable(S[m.i]) || (fwOn() && !!S[m.i].fwx); });
   }
   // kinds per bookmark: camp or gank, a militia fight in the last 15 min, vulnerable FW system; each new kind alerts once
   function alertCheck() {
-    if (!alertOn) { alertHot = {}; return; }
-    var now = {};
-    bmList().forEach(function (m) {
-      var s = S[m.i], c = campOf(m.i), g = gankOf(m.i), fw = fwOn() && !!s.fwx, f = fw ? fightOf(m.i) : null, kinds = {};
-      if (c && c.status === 'camp') kinds.camp = 1;
-      else if (g && g.status === 'gank') kinds.gank = 1;
-      if (f && f.status === 'hot') kinds.fight = 1;
-      if (fw && s.fwx[2] === 2) kinds.vuln = 1;
-      var list = Object.keys(kinds);
-      if (!list.length) return;
-      now[s.id] = kinds;
-      list.forEach(function (k) { if (!(alertHot[s.id] && alertHot[s.id][k])) alertFire(m.i, k, c, g, f); });
+    if (!alertOn) { intelAlerts.resetBookmarks(); return; }
+    var feed = feedState(), partial = !feed.on || feed.err || feed.stale || feed.syncing || feed.cover < 30;
+    var entries = bmList().map(function (m) {
+      var s = S[m.i], fw = fwOn() && !!s.fwx;
+      return { id: s.id, i: m.i, c: campOf(m.i), g: gankOf(m.i), f: fw ? fightOf(m.i) : null, vulnerable: fw && s.fwx[2] === 2 };
     });
-    alertHot = now;
+    intelAlerts.bookmarks(entries, Date.now(), partial).forEach(function (x) {
+      var e = x.entry;
+      alertFire(e.i, x.kind, e.c, e.g, e.f);
+    });
   }
   function alertBody(kind, c, g, f) {
     if (kind === 'fight') return t('fw.fightRow') + ': ' + t('fw.line', f.n, agoText(f.last), iskShort(f.isk));
@@ -2879,7 +2795,7 @@
   function alertFire(i, kind, c, g, f) {
     var title = nm(S[i]) + ' · ' + t({ camp: 'gc.camp', gank: 'gk.row', fight: 'fw.fightRow', vuln: 'fw.vulnAlert' }[kind]),
       body = kind === 'vuln' ? t('fwOcc') + ': ' + factionName(S[i].fwx[0]) + ' · ' + bpText(fwBp(S[i].fwx)) : alertBody(kind, c, g, f);
-    notify({ key: 'bm:' + S[i].id, i: i, title: title, body: body });
+    notify({ key: 'bm:' + S[i].id, eventId: kind, i: i, title: title, body: body });
   }
   function renderAlerts() {
     var box = $('alertBox'), now = Date.now();
@@ -2909,7 +2825,7 @@
     alertOn = !!on; save('bmAlert', alertOn);
     if (alertOn) askNotify();
     else { alertLog = alertLog.filter(function (a) { return a.key.indexOf('bm:') !== 0; }); renderAlerts(); }
-    alertHot = {};
+    intelAlerts.resetBookmarks();
     gcRun(); alertCheck(); renderBm();
   }
   function alertNote() {
@@ -2929,8 +2845,8 @@
     var used = follows.map(function (f) { return f.c; });
     return FOLLOW_PAL.filter(function (c) { return used.indexOf(c) < 0; })[0] || FOLLOW_PAL[follows.length % FOLLOW_PAL.length];
   }
-  var war = { fights: [], gangs: [], bySys: {}, big: [], at: 0 }, warTimer = 0, warLast = 0, seenKm = null, flash = {};
-  var follows = [], followSet = null, followAlert = false, fightAlert = false, fightMin = { s: 30, i: 20e9 }, seenHits = null, fightHot = {}, foCool = {};
+  var war = { fights: [], gangs: [], bySys: {}, big: [], at: 0 }, warTimer = 0, warLast = 0, flash = {};
+  var follows = [], followSet = null, followAlert = false, fightAlert = false, fightMin = { s: 30, i: 20e9 };
   var ISK_UNIT = { ko: [1e8, '억'], ja: [1e8, '億'], ru: [1e9, ' млрд'], de: [1e9, ' Mrd.'], es: [1e6, ' M'], fr: [1e9, ' Md'] };
   function iskAmount(v) {   // threshold label in the language's own unit, without "ISK"
     var u = ISK_UNIT[lang] || [1e9, 'B'];
@@ -2940,10 +2856,10 @@
   var NAME_GATHER_MS = 400, NAME_RETRY_MS = 300000;
   var liveTab = 'fights', gangSel = 0, fightOpen = null, gangOpen = 0;   // fightOpen: killmail ids of the unfolded fight
   function liveOn() { return canRefresh() && !!window.WCFeed && !!window.WCWar; }
-  function liveFeed() { return (liveOn() && (state.layers.kills || fightAlert || crabOn())) || followWatch(); }   // runs the feed
-  function liveRows() { return liveOn() && (state.layers.kills || fightAlert || !uiOff.has('card:live') || crabOn()); }   // keeps every kill row
+  function liveFeed() { return nearWatch() || (liveOn() && (state.layers.kills || fightAlert || crabOn())) || followWatch(); }   // runs the feed
+  function liveRows() { return liveOn() && (nearWatch() || state.layers.kills || fightAlert || !uiOff.has('card:live') || crabOn()); }   // keeps every kill row
   function followWatch() { return liveOn() && follows.length > 0; }
-  function liveBackground() { return alertWatch() || (followAlert && followWatch()) || (fightAlert && liveOn()); }
+  function liveBackground() { return compactOn() || nearWatch() || alertWatch() || (followAlert && followWatch()) || (fightAlert && liveOn()); }
 
   // names: alliances from the live data, the rest from ESI /universe/names (cached in wcmap:names)
   function nameFor(id) {
@@ -3074,28 +2990,26 @@
 
   // ---- recompute (from gcChanged, at most once a second) ----
   function warUpdate() {
-    if (!liveOn()) return;
+    if (!liveOn()) { meNearCheck(); return; }
     var wait = warLast + 1000 - Date.now();
     if (wait > 0) { clearTimeout(warTimer); warTimer = setTimeout(warUpdate, wait); return; }
     warLast = Date.now();
     // fights read every kept kill (a fight longer than an hour keeps its start); the rest shows the last hour
     var now = Date.now(), cut = now - 3600000, all = window.WCFeed.kills(), rows = all.filter(function (r) { return r[2] >= cut; });
-    var f = feedState(), first = seenKm === null, seen = {}, ids = [];
+    var fresh = intelAlerts.arrivals(rows, now, feedState()), ids = [];
     war.bySys = {};
     war.big = [];
     rows.forEach(function (r) {
       var i = byId[r[3]];
-      seen[r[1]] = 1;
       if (i == null) return;
       var b = war.bySys[i] = war.bySys[i] || { n: 0, isk: 0, last: 0 };
       b.n++; b.isk += r[5]; b.last = Math.max(b.last, r[2]);
       if (r[5] >= BIG_LIST) war.big.push(r);
-      if (!first && !seenKm[r[1]] && !f.filling && now - r[2] < 5 * 60000) {
+      if (fresh.delete(r[1])) {
         flash[i] = performance.now();
         if (r[5] >= BIG_KILL && state.layers.kills) bigKillNote(r, i);
       }
     });
-    seenKm = seen;
     war.big.sort(function (a, b) { return b[5] - a[5]; });
     var fights = window.WCWar.battles(all, now).filter(function (b) { return byId[b.sys] != null; });
     keepFolded(war.fights, fights, plates);
@@ -3103,6 +3017,7 @@
     war.fights = fights;
     war.gangs = window.WCWar.gangs(rows, now, war.fights).filter(function (g) { return g.path.every(function (p) { return byId[p.sys] != null; }); });
     war.at = now;
+    meNearCheck();   // include the new gang heads, even on the final update before a disconnect
     war.fights.slice(0, 12).forEach(function (b) { b.sides.forEach(function (s) { s.groups.slice(0, 8).forEach(function (g) { ids.push(g.id); }); }); });
     war.gangs.slice(0, 20).forEach(function (g) { g.groups.forEach(function (x) { ids.push(x[0]); }); });
     war.big.slice(0, 15).forEach(function (r) { ids.push(r[6][2] || r[6][1]); });
@@ -3116,65 +3031,6 @@
   }
 
   // ---- map ----
-  // a gold ring and four glints turning around a fight over HUGE_FIGHT; still when the system asks for less motion
-  function glitter(x, y, r, tnow) {
-    var still = matchMedia('(prefers-reduced-motion: reduce)').matches, ph = still ? 0.125 : (tnow % 2400) / 2400;
-    ctx.strokeStyle = P.amber; ctx.lineWidth = 2;
-    ctx.globalAlpha = still ? 0.9 : 0.55 + 0.45 * Math.sin(ph * Math.PI * 4);
-    ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-    for (var n = 0; n < 4; n++) {
-      var a = (n / 4 + ph / 4) * Math.PI * 2, gx = x + Math.cos(a) * (r + 10), gy = y + Math.sin(a) * (r + 10);
-      var g = still ? 4 : 2.5 + 3 * Math.abs(Math.sin((ph * 2 + n / 4) * Math.PI));
-      ctx.globalAlpha = still ? 0.9 : 0.5 + 0.5 * Math.abs(Math.sin((ph * 2 + n / 4) * Math.PI));
-      ctx.beginPath(); ctx.moveTo(gx - g, gy); ctx.lineTo(gx + g, gy); ctx.moveTo(gx, gy - g); ctx.lineTo(gx, gy + g); ctx.stroke();
-    }
-    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
-  }
-  function liveOverlay(rad, vis, k, tags) {
-    var now = Date.now(), tnow = performance.now(), anim = false, huge = false;
-    ctx.save();
-    if (state.layers.kills) {
-      Object.keys(war.bySys).forEach(function (key) {
-        var i = +key, s = S[i], b = war.bySys[key];
-        if (!vis(s)) return;
-        var age = Math.min(1, (now - b.last) / 3600000), r = Math.max(2, rad * 0.7) + Math.min(8, Math.log(1 + b.isk / 1e7) * 1.1);
-        ctx.globalAlpha = 0.2 + 0.55 * (1 - age);
-        ctx.fillStyle = age < 0.17 ? P.bad : P.amber;
-        ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.globalAlpha = 1;
-      war.fights.forEach(function (b) {
-        var i = byId[b.sys], s = S[i];
-        if (!vis(s)) return;
-        var r = 9 + Math.min(12, Math.log(1 + b.ships) * 3);
-        ctx.strokeStyle = b.active ? P.alarm : alpha(P.bad, 0.55); ctx.lineWidth = b.active ? 2.2 : 1.2;
-        ctx.setLineDash(b.active ? [] : [3, 3]);
-        ctx.beginPath(); ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2); ctx.stroke();
-        if (hugeFight(b)) { ctx.setLineDash([]); glitter(sx(s), sy(s), r, tnow); huge = true; }
-        if (b.active) tags.push([s, warRows(b, i), P.bad, -r - 4]);
-      });
-      ctx.setLineDash([]);
-      gangsShown().forEach(function (x) { trail(x.g.path.map(function (p) { return byId[p.sys]; }), x.color, x.g.id === gangSel, now - x.g.last > 15 * 60000, vis, tags, gangLabel(x.g.pilots)); });
-      Object.keys(flash).forEach(function (key) {
-        var age = tnow - flash[key], s = S[+key];
-        if (age > FLASH_MS) { delete flash[key]; return; }
-        anim = true;
-        if (!vis(s)) return;
-        var q = age / FLASH_MS;
-        ctx.globalAlpha = 1 - q; ctx.strokeStyle = P.alarm; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(sx(s), sy(s), 4 + q * 26, 0, Math.PI * 2); ctx.stroke();
-      });
-      ctx.globalAlpha = 1;
-    } else flash = {};
-    follows.forEach(function (fo) {
-      var tr = followTrail(fo.id);
-      if (tr.length) trail(tr.map(function (h) { return byId[h.sys]; }).slice(-TRAIL_MAX), fo.c || FOLLOWC, false, false, vis, tags, fo.name);
-    });
-    ctx.restore();
-    if (anim) draw();
-    else if (huge && !hugeTimer && !matchMedia('(prefers-reduced-motion: reduce)').matches) hugeTimer = setTimeout(function () { hugeTimer = 0; if (!document.hidden) draw(); }, HUGE_FPS_MS);
-  }
   function gangsShown() {
     var now = Date.now(), out = [];
     war.gangs.forEach(function (g, n) {
@@ -3183,33 +3039,6 @@
     });
     return out;
   }
-  // a path in time order: line, an arrow on the last leg, a dot and a tag at the head
-  function trail(list, color, strong, old, vis, tags, tag) {
-    list = list.filter(function (i, n) { return i != null && (n === 0 || i !== list[n - 1]); });
-    if (!list.length) return;
-    var head = S[list[list.length - 1]];
-    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = strong ? 3 : 1.6; ctx.globalAlpha = old && !strong ? 0.55 : 0.9;
-    ctx.setLineDash(old && !strong ? [4, 4] : []);
-    if (list.length > 1) {
-      ctx.beginPath(); ctx.moveTo(sx(S[list[0]]), sy(S[list[0]]));
-      for (var n = 1; n < list.length; n++) ctx.lineTo(sx(S[list[n]]), sy(S[list[n]]));
-      ctx.stroke();
-      var a = S[list[list.length - 2]], x = sx(head), y = sy(head), ang = Math.atan2(y - sy(a), x - sx(a)), r = strong ? 16 : 13;
-      ctx.setLineDash([]);
-      ctx.beginPath(); ctx.moveTo(x - Math.cos(ang) * 4, y - Math.sin(ang) * 4);
-      ctx.lineTo(x - Math.cos(ang - 0.45) * (r + 4), y - Math.sin(ang - 0.45) * (r + 4));
-      ctx.lineTo(x - Math.cos(ang + 0.45) * (r + 4), y - Math.sin(ang + 0.45) * (r + 4));
-      ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1; ctx.strokeStyle = P.bg; ctx.lineWidth = 1.2; ctx.stroke();   // outline keeps it apart from camp marks
-      ctx.strokeStyle = color;
-    }
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(sx(head), sy(head), strong ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = P.bg; ctx.lineWidth = 1.2; ctx.stroke();
-    if (vis(head) && tag) tags.push([head, tag, color, 13]);
-  }
-
   // ---- fights ----
   // Backfilled kills can move a fight's start. Match by killmail, so a new fight in the same system still shows.
   function keepFolded(previous, fights, visible) {
@@ -3344,16 +3173,16 @@
   }
   function fightAlerts(now) {
     if (!fightAlert) return;
-    war.fights.forEach(function (b) {
-      if (!b.active || (b.ships < fightMin.s && b.isk < fightMin.i) || fightHot[b.sys] > now - 3600000) return;
-      fightHot[b.sys] = now;
-      fightNotify(b, 0);
+    intelAlerts.battles(war.fights, now, fightMin).forEach(function (b) {
+      fightNotify(b, 0, fightEpoch);
     });
   }
+  var fightEpoch = 0;
   // the alert waits up to about four seconds for both teams' tickers, then goes with what it has
-  function fightNotify(b, tries) {
+  function fightNotify(b, tries, epoch) {
+    if (!fightAlert || epoch !== fightEpoch || !intelAlerts.qualifies(b, Date.now(), fightMin)) return;
     var want = b.sides.some(function (sd) { return sd.groups[0] && !sideTick(sd); });
-    if (want && tries < 4) { setTimeout(function () { fightNotify(b, tries + 1); }, 1000); return; }
+    if (want && tries < 4) { setTimeout(function () { fightNotify(b, tries + 1, epoch); }, 1000); return; }
     var i = byId[b.sys];
     notify({ key: 'fight:' + b.sys, i: i, fight: 1, title: nm(S[i]) + ' · ' + t(b.gank ? 'war.gank' : 'war.fightAlert'), tag: fightTag(b),
       body: warTag(b) + '\n' + warSay(b), url: relatedUrl(b) });
@@ -3387,27 +3216,7 @@
   }
   // gangs seen within NEAR_JUMPS gate jumps of a route: [{g, i (head system), d (jumps)}]
   function gangsNear(path) {
-    var now = Date.now(), on = {}, out = [];
-    path.forEach(function (i) { on[i] = 1; });
-    war.gangs.forEach(function (g) {
-      if (now - g.last > 20 * 60000) return;
-      var head = byId[g.path[g.path.length - 1].sys], d = jumpsTo(head, on, NEAR_JUMPS);
-      if (d >= 0) out.push({ g: g, i: head, d: d });
-    });
-    return out.sort(function (a, b) { return a.d - b.d || b.g.last - a.g.last; });
-  }
-  function jumpsTo(from, goal, max) {   // gate jumps from a system to the nearest goal system, -1 past max
-    var seen = {}, q = [from], d = 0;
-    seen[from] = 1;
-    while (q.length && d <= max) {
-      var next = [];
-      for (var n = 0; n < q.length; n++) {
-        if (goal[q[n]]) return d;
-        adj[q[n]].forEach(function (j) { if (!seen[j]) { seen[j] = 1; next.push(j); } });
-      }
-      q = next; d++;
-    }
-    return -1;
+    return window.WCLiveIntel.nearby(war.gangs, path, byId, adj, NEAR_JUMPS, Date.now());
   }
   function routeGangs(r) {
     var near = gangsNear(r.path.filter(function (i) { return i < S.length; }));
@@ -3547,8 +3356,7 @@
     var status = '';
     if (!f.on && !war.at) status = t('live.off');
     else if (!f.on && idleMs() > IDLE_STOP && liveOn()) status = t('live.idle');
-    else if (f.err) status = feedErr(f, hhmmLocal);
-    else if (!f.at || (f.filling && cover < 60)) status = t('live.reading', cover);
+    else status = feedErr(f, hhmmLocal) || (cover < 60 ? t('live.reading', cover) : '');
     if (liveTab === 'fights') {
       h += war.fights.length ? '<ul class="war-list">' + war.fights.slice(0, 15).map(warHtml).join('') + '</ul>' : '<p class="note">' + esc(status || t('war.none')) + '</p>';
       var selS = '<select data-fight-min="s" aria-label="' + esc(t('war.minShips')) + '">' + FIGHT_SHIPS.map(function (v) { return '<option value="' + v + '"' + (v === fightMin.s ? ' selected' : '') + '>' + num(v) + '</option>'; }).join('') + '</select>';
@@ -3600,7 +3408,7 @@
       if (follows.length >= FOLLOW_MAX) { followMsg(t('fo.full', FOLLOW_MAX)); return; }
       follows.push({ id: id, kind: kind, name: esiNames[id] || allyObj(id) ? nameFor(id) : '', c: nextFollowColor() });
       if (!esiNames[id] && !allyObj(id)) needNames([id]);
-      if (seenHits) followTrail(id).forEach(function (h) { seenHits[h.km + ':' + id] = 1; });   // alert on new sightings only
+      intelAlerts.prime(id, followTrail(id));   // alert on new sightings only
       openCard('follow');
     }
     followSave(); renderLive(); renderFollow(); draw();
@@ -3677,46 +3485,48 @@
   }
   function followAlerts(now) {   // one alert per tracked name and FOLLOW_COOL, newest sighting with the count
     if (!follows.length || !window.WCFeed) return;
-    var first = seenHits === null, seen = {};
-    follows.forEach(function (fo) {
-      var fresh = [];
-      followTrail(fo.id).forEach(function (h) {
-        var key = h.km + ':' + fo.id;
-        seen[key] = 1;
-        if (!first && !(seenHits && seenHits[key]) && now - h.t < 15 * 60000) fresh.push(h);
-      });
-      if (!fresh.length || !followAlert || foCool[fo.id] > now - FOLLOW_COOL) return;
-      foCool[fo.id] = now;
-      var h = fresh[fresh.length - 1], i = byId[h.sys];
-      notify({ key: 'fo:' + fo.id, i: i, title: t('card.follow') + ' · ' + (fo.name || nameFor(fo.id)),
+    intelAlerts.sightings(follows, followTrail, now, followAlert, FOLLOW_COOL).forEach(function (x) {
+      var fo = x.fo, h = x.last, i = byId[h.sys];
+      notify({ key: 'fo:' + fo.id, eventId: h.km, i: i, title: t('card.follow') + ' · ' + (fo.name || nameFor(fo.id)),
         body: (i != null ? nm(S[i]) + ' · ' : '') + t(h.role === 2 ? 'fo.loss' : 'fo.kill') + ' · ' + typeName(h.ship) + ' · ' + iskShort(h.isk) +
-          (fresh.length > 1 ? ' · ' + t('fo.count', fresh.length) : ''),
+          (x.count > 1 ? ' · ' + t('fo.count', x.count) : ''),
         url: 'https://zkillboard.com/kill/' + h.km + '/' });
     });
-    seenHits = seen;
   }
 
   // ---- alerts: one list for bookmarks, tracking, fights and big kills; system notifications and Discord ----
+  var delivery;
   function notify(a) {
     a.at = Date.now();
     alertLog = [a].concat(alertLog.filter(function (x) { return x.key !== a.key; })).slice(0, 4);
     renderAlerts();
     if (a.quiet) return;
-    var title = a.title + (a.tag ? ' · ' + a.tag : '');
-    dcSend(title, a.body, a.url);
-    if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('flash');
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    var opt = { body: a.body, tag: 'catseye-' + a.key, icon: 'assets/icon-192.png' };  // the app icon tile: the bar's eye mark is see-through
-    try {
-      var n = new Notification(title, opt);
-      n.onclick = function () {
-        if (window.wcDesktop && window.wcDesktop.window) window.wcDesktop.window('focus'); else window.focus();
-        goAlert(a);
-        n.close();
-      };
-    } catch (e) {   // phones: notifications only through the service worker
-      if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.showNotification(title, opt); }).catch(function () { /* no worker */ });
-    }
+    if (!delivery) delivery = window.WCAlertDelivery.create(window, dcHook, dcSend, goAlert, alertAllowed);
+    delivery.send(a);
+  }
+  // which kinds of alert leave the page, and how: {kind: {os: false, dc: false}}; anything not switched off is sent
+  var ALERT_KINDS = ['bm', 'near', 'fo', 'fight', 'ord'];
+  function alertWays() { var w = load('alertWays', {}); return w && typeof w === 'object' && !Array.isArray(w) ? w : {}; }
+  function alertAllowed(a, way) {
+    var kind = String(a.key).split(':')[0], w = alertWays();
+    return !Object.prototype.hasOwnProperty.call(w, kind) || !w[kind] || w[kind][way] !== false;
+  }
+  function alertWaysHtml() {
+    if (!canRefresh()) return '';
+    return '<details class="tip" id="alertWays"><summary>' + esc(t('aw.title')) + '</summary><table class="aw-t"><thead><tr><th></th><th scope="col">' + esc(t('aw.os')) + '</th><th scope="col">Discord</th></tr></thead><tbody>' +
+      ALERT_KINDS.map(function (k) {
+        return '<tr><th scope="row">' + esc(t('aw.' + k)) + '</th>' + ['os', 'dc'].map(function (way) {
+          return '<td><input type="checkbox" data-aw="' + k + '-' + way + '"' + (alertAllowed({ key: k }, way) ? ' checked' : '') + ' aria-label="' + esc(t('aw.' + k) + ' · ' + (way === 'dc' ? 'Discord' : t('aw.os'))) + '"></td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table><p class="note">' + esc(t('aw.note')) + '</p></details>';
+  }
+  function setAlertWay(id, on) {
+    var x = id.split('-'), w = alertWays();
+    if (ALERT_KINDS.indexOf(x[0]) < 0 || (x[1] !== 'os' && x[1] !== 'dc')) return;
+    var row = Object.assign({}, w[x[0]]);
+    if (on) delete row[x[1]]; else row[x[1]] = false;
+    w = Object.assign({}, w); w[x[0]] = row;
+    save('alertWays', w);
   }
   // an alert opens what it is about: the map on its system, and for a fight that fight in the live window
   function goAlert(a) {
@@ -3736,7 +3546,19 @@
 
   // ---- Discord webhook: the alerts above, posted from this device while the page is open ----
   var dcQueue = [], dcBusy = false, DC_RE = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
-  function dcHook() { var h = load('dcHook', ''); return typeof h === 'string' && DC_RE.test(h) ? h : ''; }
+  function deviceStore() { return typeof window !== 'undefined' && window.wcDesktop ? window.wcDesktop.credentials : null; }
+  function dcStore() { return typeof window !== 'undefined' && window.wcDesktop ? deviceStore() : localStorage; }
+  function dcHook() {
+    try {
+      var h = JSON.parse(dcStore().getItem('wcmap:dcHook') || 'null');
+      return typeof h === 'string' && DC_RE.test(h) ? h : '';
+    } catch (e) { return ''; }
+  }
+  function deviceStatus() { return deviceStore() ? deviceStore().status() : { mode: 'memory', locked: [] }; }
+  function deviceNote() {
+    var mode = deviceStatus().mode;
+    return t(mode === 'protected' ? 'sso.device' : mode === 'locked' ? 'sso.locked' : mode === 'memory' ? 'sso.memory' : 'sso.storeError');
+  }
   function dcSend(title, body, url, cb) {
     var hook = dcHook();
     if (!hook) { if (cb) cb('dc.bad'); return; }
@@ -3748,32 +3570,60 @@
     if (dcBusy || !dcQueue.length) return;
     dcBusy = true;
     var m = dcQueue.shift();
+    if (m.hook !== dcHook()) { dcBusy = false; dcPump(); return; }
     window.WCNet.fetch(m.hook, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: "Cat's Eye", content: m.text.slice(0, 1900), allowed_mentions: { parse: [] } }) })
       .then(function (r) { if (m.cb) m.cb(r.ok ? 'dc.ok' : 'dc.fail', r.status); }, function (e) { if (m.cb) m.cb('dc.fail', String((e && e.message) || e)); })
       .then(function () { setTimeout(function () { dcBusy = false; dcPump(); }, 2500); });
+  }
+  function forgetHook() {
+    try { dcStore().removeItem('wcmap:dcHook'); } catch (e) { return false; }
+    dcQueue = [];
+    if ($('dcHook')) $('dcHook').value = '';
+    return true;
   }
   function dcInit() {
     var inp = $('dcHook'), msg = $('dcMsg');
     if (!inp) return;
     inp.value = dcHook();
     var say = function (k, v) { msg.textContent = k ? t(k, v) : ''; msg.hidden = !k; };
+    function saved(k) {
+      if (!deviceStore()) { say(k); return; }
+      deviceStore().flushed().then(function (status) {
+        if (status.mode === 'error') say('sso.storeError');
+        else if (status.mode === 'locked') say('sso.locked');
+        else say(status.mode === 'memory' && k === 'dc.saved' ? 'sso.memory' : k);
+      });
+    }
+    function storeHook(v) {
+      try {
+        if (v) dcStore().setItem('wcmap:dcHook', JSON.stringify(v));
+        else dcStore().removeItem('wcmap:dcHook');
+      } catch (e) { say('dc.storeFail'); return false; }
+      dcQueue = dcQueue.filter(function (m) { return m.hook === v; });
+      return true;
+    }
+    $('dcClear').addEventListener('click', function () {
+      saved(forgetHook() ? 'dc.removed' : 'dc.storeFail');
+    });
     inp.addEventListener('change', function () {
       var v = inp.value.trim();
       if (v && !DC_RE.test(v)) { say('dc.bad'); return; }
-      save('dcHook', v); say(v ? 'dc.saved' : '');
+      if (storeHook(v)) saved(v ? 'dc.saved' : 'dc.removed');
     });
     $('dcTest').addEventListener('click', function () {
       var v = inp.value.trim();
       if (!DC_RE.test(v)) { say('dc.bad'); return; }
-      save('dcHook', v); say('loadingShort');
+      if (!storeHook(v)) return;
+      say('loadingShort');
       dcSend("Cat's Eye", t('dc.testMsg'), '', function (k, v2) { say(k, v2); });
     });
   }
 
   function liveInit() {
     var n = load('names', {});
-    esiNames = n && typeof n === 'object' ? n : {};
+    esiNames = {};
+    Object.keys(n && typeof n === 'object' ? n : {}).forEach(function (id) { if (n[id] && typeof n[id].n === 'string') esiNames[id] = n[id]; });
     var tk = load('tickers', {});
     tickers = tk && typeof tk === 'object' ? tk : {};
     var fl = load('follows', []);
@@ -3797,7 +3647,7 @@
         return;
       }
       if (e.target.id !== 'fightAlert') return;
-      fightAlert = e.target.checked; save('fightAlert', fightAlert); fightHot = {};
+      fightAlert = e.target.checked; save('fightAlert', fightAlert); fightEpoch++; intelAlerts.resetFights();
       if (fightAlert) { askNotify(); fightAlerts(Date.now()); }
       gcRun();
     });
@@ -3814,7 +3664,7 @@
     $('followGo').addEventListener('click', function () { followAdd($('followIn').value); });
     $('followIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); followAdd($('followIn').value); } });
     $('foAlert').checked = followAlert;
-    $('foAlert').addEventListener('change', function () { followAlert = this.checked; save('foAlert', followAlert); if (followAlert) askNotify(); seenHits = null; followAlerts(Date.now()); gcRun(); });
+    $('foAlert').addEventListener('change', function () { followAlert = this.checked; save('foAlert', followAlert); if (followAlert) askNotify(); intelAlerts.resetTracking(); followAlerts(Date.now()); gcRun(); });
     dcInit();
     needNames(follows.filter(function (f) { return !f.name; }).map(function (f) { return f.id; }));
     renderLive(); renderFollow();
@@ -4039,12 +3889,22 @@
     var i = sysByName[String(name).toLowerCase()];
     return i == null ? -1 : i;
   }
+  var pvpHooked = false;
   function pvpRead(files) {
     files = Array.prototype.slice.call(files || []).filter(function (f) { return /\.txt$/i.test(f.name) || !f.type || f.type === 'text/plain'; });
-    if (!files.length || !window.WCPvp) return;
+    if (!files.length || pvp.busy) return;
     pvp.busy = true; renderPvp();
+    Promise.all([featureScript('pvpLogSource', 'WCPvp'), featureScript('pvpViewSource', 'WCPvpView')]).then(function () {
+      if (!pvpHooked) { window.WCPvpView.hook(document, pvpApi); pvpHooked = true; }
+      return parsePvpFiles(files);
+    }).catch(function () {
+      pvp.busy = false; renderPvp();
+      featureRetry($('pvpOut'), 'util.pvp', function () { pvpRead(files); });
+    });
+  }
+  function parsePvpFiles(files) {
     var skipped = [];
-    Promise.all(files.map(function (f) {
+    return Promise.all(files.map(function (f) {
       if (f.size > PVP_MAX) { skipped.push(f.name); return null; }
       return f.arrayBuffer().then(function (buf) { return window.WCPvp.parse(window.WCPvp.decode(buf), f.name); }, function () { skipped.push(f.name); return null; });
     })).then(function (logs) {
@@ -4165,6 +4025,7 @@
     out.innerHTML = h;
   }
   // ---- recent kills and losses of the logged-in character (esi-killmails), details from the public killmail endpoint ----
+  var KM_SCOPE = 'esi-killmails.read_killmails.v1';
   var KM_MAX = 20, KM_TTL = 300000, km = { id: 0, list: null, busy: false, err: '', at: 0 }, kmBodies = {};
   // the fight analysis window is on screen: open in the side panel, or the page shown in the utility tab
   function pvpOnScreen() {
@@ -4174,7 +4035,7 @@
   }
   function kmLoad() {
     var A = sso(), c = meChar();
-    if (!c || km.busy || ($('pvpCard') && !pvpOnScreen()) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
+    if (!c || !A.has(KM_SCOPE, c.id) || km.busy || ($('pvpCard') && !pvpOnScreen()) || (km.id === c.id && km.list && Date.now() - km.at < KM_TTL)) return;
     if (km.id !== c.id) km.list = null;
     var request = km;
     km.busy = true; km.id = c.id; km.err = ''; renderKm();
@@ -4230,6 +4091,17 @@
     box.hidden = !c;
     if (!c) return;
     var h = '<h3 class="pvp-km-h">' + esc(t('km.title', c.name)) + '</h3>';
+    if (!sso().has(KM_SCOPE, c.id)) {
+      box.innerHTML = h + '<button type="button" data-km-grant>' + esc(t('km.grant')) + '</button>';
+      box.querySelector('[data-km-grant]').onclick = function () {
+        var request = km;
+        sso().login([KM_SCOPE], false, c.id).catch(function (e) {
+          if (request === km) { km.err = ssoFail(e); renderKm(); }
+        });
+      };
+      if (km.err) { var note = document.createElement('p'); note.textContent = km.err; box.appendChild(note); }
+      return;
+    }
     if (km.err) h += '<p class="note">' + esc(km.err) + '</p>';
     else if (!km.list) h += '<p class="note">' + esc(t('sso.reading')) + '</p>';
     else if (!km.list.length) h += '<p class="note">' + esc(t('km.none')) + '</p>';
@@ -4365,7 +4237,7 @@
   function repFeedCovers(w) {
     var F = window.WCFeed, f = F && F.status ? F.status() : null, all = F && F.kills ? F.kills() : [];
     var oldest = all.reduce(function (m, r) { return Math.min(m, r[2]); }, Infinity);
-    return !!(f && f.since && !f.err && all.length && w.from >= f.since && w.from >= oldest && w.to <= (f.at || 0) - FEED_LATE);
+    return !!(f && f.since && !f.err && all.length && w.from >= f.since && w.from >= oldest && w.to <= (f.checkedAt || 0) - FEED_LATE);
   }
   // where the log's own pilots killed or died then, from the live feed; null when the feed doesn't cover the fight
   function repFeedWhere(ids, w) {
@@ -4715,37 +4587,45 @@
     if (st && st.r && st.r.kms.length) window.WCPvpReport.play(document, repApi(), st.r, repOpts(st));
   }
   // ---- 3D replay (app/pvp3d.js, loaded on the first click): wrecks at their killmail coordinates around the
-  // nearest celestial zKillboard names, the fire from the game logs on a time line. Two to three ESI calls a fight.
+  // nearest celestial zKillboard names, the fire from the game logs on a time line. Two to four static data reads a fight.
   var r3P = null, r3Where = {};
   function load3d() {
     return r3P || (r3P = (window.WCPvp3D ? Promise.resolve() : loadScript('app/pvp3d.js')).then(null, function (e) { r3P = null; throw e; }));
   }
-  function repEsi(path) {
-    return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE);
-  }
+  // {id, kind, name, pos} of the places a fight can be near. ESI's own names for them are kept ("Jita IV - Moon 4",
+  // "Stargate (Perimeter)"): the static data only has the numbers, so they are put together here.
   function repAnchors(sid, kms) {
     if (!sid || !kms.some(function (k) { return k.v && k.v.pos; })) return Promise.resolve([]);
-    var n = {}, loc = 0;
+    var n = {}, loc = 0, sde = window.WCNet.sde;
     kms.forEach(function (k) { if (k.loc) { n[k.loc] = (n[k.loc] || 0) + 1; if (!loc || n[k.loc] > n[loc]) loc = k.loc; } });
     var key = sid + ':' + loc;
     if (r3Where[key]) return r3Where[key];
-    return r3Where[key] = repEsi('/universe/systems/' + sid + '/').then(function (s) {
-      var kind = '';
-      if (loc >= 50000000 && loc < 60000000) kind = 'stargates';
-      else if (loc >= 60000000 && loc < 70000000) kind = 'stations';
-      else if (loc) (s.planets || []).forEach(function (p) {
-        if (p.planet_id === loc) kind = 'planets';
-        else if ((p.moons || []).indexOf(loc) >= 0) kind = 'moons';
-        else if ((p.asteroid_belts || []).indexOf(loc) >= 0) kind = 'asteroid_belts';
-      });
+    function en(rec) { return String(rec && rec.name && rec.name.en || ''); }
+    function sysEn(id) { return byId[id] != null ? Promise.resolve(S[byId[id]].nm[1]) : sde('mapSolarSystems', id).then(en); }
+    function place(kind, id, sysName) {
+      return sde({ stargates: 'mapStargates', stations: 'npcStations', planets: 'mapPlanets', moons: 'mapMoons', asteroid_belts: 'mapAsteroidBelts' }[kind], id).then(function (b) {
+        if (!b || !b.position) return null;
+        var own = String(b.uniqueName && b.uniqueName.en || ''), at = sysName + ' ' + roman(+b.celestialIndex || 0);
+        return (own ? Promise.resolve(own)
+          : kind === 'stargates' ? sysEn(b.destination && b.destination.solarSystemID).then(function (x) { return 'Stargate (' + x + ')'; })
+          : kind === 'stations' ? esiPost('/universe/names', [id]).then(function (r) { return r && r[0] && r[0].name || ''; })
+          : Promise.resolve(kind === 'moons' ? at + ' - Moon ' + b.orbitIndex : kind === 'asteroid_belts' ? at + ' - Asteroid Belt ' + b.orbitIndex : at))
+          .then(null, function () { return ''; }).then(function (x) {
+            return { id: id, kind: kind, name: x || sysName, pos: [b.position.x, b.position.y, b.position.z] };
+          });
+      }).then(null, function () { return null; });
+    }
+    return r3Where[key] = Promise.all([sde('mapSolarSystems', sid), loadSysInfo().then(null, function () { return null; })]).then(function (r) {
+      var s = r[0], list = [], npc = sysInfo && sysInfo.s[sid] ? sysInfo.s[sid][3] : [];
+      if (loc >= 50000000 && loc < 60000000) list = [['stargates', loc]];
+      else if (loc >= 60000000 && loc < 70000000) list = [['stations', loc]];
+      else if ((s.planetIDs || []).indexOf(loc) >= 0) list = [['planets', loc]];
+      // a moon or a belt: the id does not say which, and the other table answers "not found"
+      else if (loc >= 40000000 && loc < 50000000 && loc !== s.starID) list = [['moons', loc], ['asteroid_belts', loc]];
       // zKillboard's nearest celestial when it gave one; otherwise the gates and stations to pick from
-      var list = kind ? [[kind, loc]] : (s.stargates || []).slice(0, 10).map(function (g) { return ['stargates', g]; })
-        .concat((s.stations || []).slice(0, 8).map(function (g) { return ['stations', g]; }));
-      return Promise.all(list.map(function (x) {
-        return repEsi('/universe/' + x[0] + '/' + x[1] + '/').then(function (b) {
-          return b && b.position ? { id: x[1], kind: x[0], name: b.name, pos: [b.position.x, b.position.y, b.position.z] } : null;
-        }, function () { return null; });
-      })).then(function (a) { return a.filter(Boolean); });
+      else list = (s.stargateIDs || []).slice(0, 10).map(function (g) { return ['stargates', g]; })
+        .concat(npc.slice(0, 8).map(function (x) { return ['stations', x[0]]; }));
+      return Promise.all(list.map(function (x) { return place(x[0], x[1], en(s)); })).then(function (a) { return a.filter(Boolean); });
     }).then(function (a) { if (!a.length) delete r3Where[key]; return a; }, function () { delete r3Where[key]; return []; });
   }
   // who shot whom, when and with what, from the fights' own log lines (characters ESI named only)
@@ -4800,7 +4680,7 @@
       st.r3busy = false; renderPvp();
       api.isShip = function (id) { return !!(shipN && shipN[id]); };
       api.loadImage = window.WCPvpReport.loadImage;
-      window.WCPvp3D.open(document, api, sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs, sides: sides,
+      window.WCPvp3D.open(document, api, sc, { where: pvpWhere(st.o.sys), start: st.o.start, secs: st.o.secs, sides: sides, fps: fpsLimit,
         groups: [0, 1].map(function (k) { return r.sides[k].groups[0] || null; }) });
     }).then(null, function () { st.r3busy = false; st.r3err = t('r3.fail'); renderPvp(); });
   }
@@ -4882,7 +4762,7 @@
   }
   function initPvp() {
     var card = $('pvpCard');
-    if (!window.WCPvp || !window.WCPvpView || !window.TextDecoder || !window.Promise) { card.hidden = true; return; }
+    if (!$('pvpLogSource') || !$('pvpViewSource') || !window.TextDecoder || !window.Promise) { card.hidden = true; return; }
     var input = $('pvpFile'), drop = $('pvpDrop');
     // the whole box opens the file picker, not just the button
     drop.addEventListener('click', function (e) { if (e.target !== input && !pvp.busy) input.click(); });
@@ -4921,7 +4801,6 @@
       var row = $('pvpOut').querySelector('[data-pvp="' + k + '"]');
       if (row && pvp.open === k) row.scrollIntoView({ block: 'nearest' });
     });
-    if (window.WCPvpView) window.WCPvpView.hook(document, pvpApi);
     if (window.ResizeObserver) {
       var lastW = 0, rt = 0;
       new ResizeObserver(function () {
@@ -4932,14 +4811,7 @@
     }
     renderPvp();
   }
-  function routeSet() {
-    var on = new Set();
-    ['short', 'safe'].forEach(function (key) {
-      var r = state.routes[key];
-      if (r && state.show[key]) r.path.forEach(function (i) { if (i < S.length) on.add(i); });
-    });
-    return on;
-  }
+  function routeSet() { return routeLayers.routeSet(state); }
   function gateName(sg) {
     var d = sgInfo[sg] && sgInfo[sg][0], i = d > 0 ? byId[d] : null;
     return i != null ? t('gc.gate', nm(S[i])) : t('gc.someGate');
@@ -4954,76 +4826,23 @@
     var stamp = d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
     return '<span title="' + esc(t('brandClock', stamp)) + '">' + esc(agoText(ms)) + '</span>';
   }
-  // Does this camp sit on a gate the route goes through? (the gate toward the previous or next system)
-  function campOnPath(path, j) {
-    var c = campOf(path[j]);
-    if (!c) return false;
-    var near = {};
-    if (j > 0 && path[j - 1] < S.length) near[S[path[j - 1]].id] = 1;
-    if (j + 1 < path.length && path[j + 1] < S.length) near[S[path[j + 1]].id] = 1;
-    return c.gates.some(function (g) { return g.hot && sgInfo[g.sg] && near[sgInfo[g.sg][0]]; });
-  }
   function campHtml(c) {
-    var cover = feedCover();
-    if (!c.gates.length) return esc(feedState().filling && cover < 60 ? t('gc.noneSoFar', cover) : t('gc.none'));
+    if (!c.gates.length) return esc(feedEmpty('gc'));
     return c.gates.slice(0, 4).map(function (g) {
       return '<div class="gc-line' + (g.hot ? ' hot' : '') + '">' + esc(t('gc.line', gateName(g.sg), g.n, agoText(g.last), g.att)) +
         (g.sb ? ' · <b class="gc-sb">' + esc(t('gc.sb')) + '</b>' : '') +
         (g.bubble ? ' · <b>' + esc(t('gc.bubble')) + '</b>' : '') + (g.pods ? ' · ' + esc(t('gc.pods', g.pods)) : '') + '</div>';
     }).join('');
   }
-  // warning triangle; 1.7x larger with the whole map in view (k <= 1), normal size from k = 5 in
-  function campMark(x, y, rad, hot, onRoute, k) {
-    var z = Math.max(0, Math.min(1, Math.log(Math.max(k, 1)) / Math.log(5))), grow = 1.7 - 0.7 * z;
-    var r = (hot ? 6.5 : 5) * grow * (onRoute ? 1.2 : 1), cx = x + rad + r * 0.5, cy = y - rad - r * 0.55;
-    if (onRoute && hot) {
-      ctx.strokeStyle = alpha(P.alarm, 0.95); ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(x, y, rad + 7, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.95, cy + r * 0.75); ctx.lineTo(cx - r * 0.95, cy + r * 0.75); ctx.closePath();
-    ctx.save();
-    if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6 * grow; }
-    ctx.fillStyle = hot ? P.alarm : P.amber; ctx.fill();
-    ctx.restore();
-    ctx.lineWidth = 1.2 + 0.6 * (grow - 1); ctx.strokeStyle = P.bg; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.max(7, Math.round(r * 1.15)) + 'px ' + uiFont();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('!', cx, cy + r * 0.2);
-  }
-
   function gankHtml(g) {
-    var cover = feedCover();
-    if (!g.list.length) return esc(feedState().filling && cover < 60 ? t('gk.noneSoFar', cover) : t('gk.none'));
+    if (!g.list.length) return esc(feedEmpty('gk'));
     return g.list.slice(0, 4).map(function (x, n) {
-      var hot = Date.now() - x.t < GANK_HOT;
+      var hot = Date.now() - x.t < window.WCGateRisk.gankHotMs;
       return '<div class="gc-line gk-line' + (hot ? ' hot' : '') + '"><a class="zk" href="https://zkillboard.com/kill/' + (+x.id) + '/" target="_blank" rel="noopener" title="zKillboard">' +
         shipIcon(x.ship) +
         esc(iskShort(x.isk)) + '</a> · ' + esc(t('gk.line', agoText(x.t), x.att)) + '</div>';
     }).join('') + (g.list.length > 4 ? '<div class="note">' + esc(t('gc.more', g.list.length - 4)) + '</div>' : '');
   }
-  // scope: ring with four ticks, red for a gank in the last 15 min or 2+ in 30 min, amber within the hour
-  function gankMark(x, y, rad, hot, onRoute, k) {
-    var z = Math.max(0, Math.min(1, Math.log(Math.max(k, 1)) / Math.log(5))), grow = 1.7 - 0.7 * z;
-    var r = (hot ? 5.5 : 4.3) * grow * (onRoute ? 1.2 : 1), cx = x + rad + r * 0.6, cy = y - rad - r * 0.6, col = hot ? P.alarm : P.amber;
-    if (onRoute && hot) {
-      ctx.strokeStyle = alpha(P.alarm, 0.95); ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(x, y, rad + 7, 0, Math.PI * 2); ctx.stroke();
-    }
-    var ticks = function () {
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.moveTo(cx, cy - r * 1.55); ctx.lineTo(cx, cy - r * 0.45); ctx.moveTo(cx, cy + r * 0.45); ctx.lineTo(cx, cy + r * 1.55);
-      ctx.moveTo(cx - r * 1.55, cy); ctx.lineTo(cx - r * 0.45, cy); ctx.moveTo(cx + r * 0.45, cy); ctx.lineTo(cx + r * 1.55, cy);
-    };
-    ctx.save();
-    ctx.lineCap = 'round';
-    ticks(); ctx.strokeStyle = P.bg; ctx.lineWidth = (1.9 + 0.6 * (grow - 1)) + 2.2; ctx.stroke();
-    if (hot && P.glow) { ctx.shadowColor = alpha(P.alarm, 0.7); ctx.shadowBlur = 6 * grow; }
-    ticks(); ctx.strokeStyle = col; ctx.lineWidth = 1.9 + 0.6 * (grow - 1); ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.2, r * 0.22), 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
-    ctx.restore();
-  }
-
   // ---------- panel ----------
   function openCard(key) { if (tabMode()) { setTool(key); return; } var d = cardOf(key); if (d) d.open = true; }
   // a map mode or layer with a window of its own opens that window when it is switched on
@@ -5203,94 +5022,24 @@
     });
   }
   function nameOf(i) { if (i < 0) return ''; var s = S[i]; return nm(s) + (nm(s) !== s.en ? ' (' + s.en + ')' : ''); }
-  function routeRow(key) {
-    var r = state.routes[key];
-    var head = '<label class="check route-check"><input type="checkbox" data-route="' + key + '"' + (state.show[key] ? ' checked' : '') + '>' +
-      '<span class="dot" style="background:' + ROUTE[key] + '"></span>' + esc(t('route.' + key)) + '</label>';
-    if (!r) return '<dt>' + head + '</dt><dd>' + esc(t('noRoute')) + '</dd>';
-    var same = key === 'safe' && state.routes.short && state.routes.short.key === r.key;
-    var dd = '<b>' + esc(t('jumps', r.jumps)) + '</b> <span class="note">' + esc(r.risky ? t('risky', r.risky) : t('highOnly')) +
-      (r.whJumps ? ' · ' + esc(t('whN', r.whJumps)) : '') + (same ? ' · ' + esc(t('sameShort')) : '') + '</span>';
-    var wb = same ? '' : wpBtn(key);
-    var more = [];
-    var legs = r.legs.filter(function (l) { return l.hub; });
-    if (legs.length && state.show[key]) legs.forEach(function (l) { more.push('<span class="note wh-leg">' + legHtml(l) + '</span>'); });
-    if (state.layers.gatecamp && canRefresh() && state.show[key]) more.push(routeCamps(r));
-    if (liveOn() && state.layers.kills && state.show[key]) { var rg = routeGangs(r); if (rg) more.push(rg); }
-    return '<dt>' + head + '</dt><dd>' + dd + '</dd>' + (wb ? '<dd class="wp-row">' + wb + '</dd>' : '') + (state.show[key] && !same ? '<dd class="rs-row">' + routeStrip(r) + '</dd>' : '') +
-      (more.length ? '<dd class="rd-row">' + more.join('<br>') + '</dd>' : '') +
-      (state.show[key] && !same ? '<dd class="rsys-row">' + routeSystems(r, key) + '</dd>' : '');
-  }
-  // every system on the route with ESI's last-hour ship and capsule kills and its zKillboard page
-  var rsysOpen = {};
-  function routeSystems(r, key) {
-    var stopAt = {}, list = [];
-    (r.stops || []).forEach(function (n, k) { stopAt[n] = k + 1; });
-    r.path.forEach(function (i, n) { if (i < S.length) list.push([i, stopAt[n]]); });
-    return '<details class="rsys" data-rsys="' + key + '"' + (rsysOpen[key] ? ' open' : '') + '><summary>' + esc(t('rsys.title', list.length)) + '</summary><ol>' +
-      list.map(function (x) {
-        var i = x[0], s = S[i], h = s.h, hot = h && h[0] + h[1] > 0;
-        return '<li>' + link(i) + ' ' + secBadge(s.ds) + (x[1] ? ' <span class="pin-tag">' + esc(t('tag.stop') + ' ' + x[1]) + '</span>' : '') + (h ? ' <span class="note' + (hot ? ' rsys-hot' : '') + '">' + esc(t('rsys.h', h[0], h[1])) + '</span>' : '') +
-          ' <a class="zk rsys-zk" href="https://zkillboard.com/system/' + (+s.id) + '/" target="_blank" rel="noopener">zKill</a></li>';
-      }).join('') + '</ol></details>';
-  }
-  // one square per system from start to goal in security colours; a bar in the hole's colour where a wormhole
-  // leads in, a red ring on a camped gate system, Thera as its own square; a square opens the system
-  function routeStrip(r) {
-    var via = {}, stopAt = {};
-    r.legs.forEach(function (l) { if (l.hub) via[l.b] = l.hub; });
-    (r.stops || []).forEach(function (n, k) { stopAt[n] = k + 1; });
-    return '<div class="rstrip">' + r.path.map(function (i, n) {
-      if (i >= S.length) {
-        var th = t('layer.thera');
-        return '<span class="rs" style="--c:' + HUB.thera.color + '" title="' + esc(th) + '" aria-label="' + esc(th) + '"></span>';
-      }
-      var s = S[i], c = campOf(i), g = gankOf(i), camp = c && c.status === 'camp', gank = g && g.status === 'gank', hub = via[i];
-      var kinds = c ? campWords(c) : '';
-      var tip = nm(s) + ' ' + s.ds.toFixed(1) + (camp ? ' · ' + t('gc.camp') : '') + (kinds ? ' · ' + kinds : '') + (gank ? ' · ' + t('gk.tag') : '') + (hub ? ' · ' + t('layer.' + hub) : '') +
-        (stopAt[n] ? ' · ' + t('tag.stop') + ' ' + stopAt[n] : '');
-      camp = camp || gank || !!(c && c.sb);
-      return '<button type="button" class="rs' + (camp ? ' camp' : '') + (hub ? ' via' : '') + (stopAt[n] ? ' stop' : '') + '" data-go="' + i + '" style="--c:' + secColor(s.ds) +
-        (hub ? ';--w:' + HUB[hub].color : '') + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"></button>';
-    }).join('') + '</div>';
-  }
-  function routeCamps(r) {
-    var path = r.path.filter(function (i) { return i < S.length; }), f = feedState(), cover = feedCover();
-    var hot = [], gk = [], sb = [], bub = [], out = [];
-    path.forEach(function (i, j) {
-      if (path.indexOf(i) < j) return;   // a route through stops can pass a system twice
-      var c = campOf(i), g = gankOf(i);
-      if (c && c.status === 'camp') hot.push([i, campOnPath(path, j), c]);
-      if (c && c.sb) sb.push([i, c.sb]);   // smartbombs: any gate kill this hour, a camp like that stays put
-      if (c && c.status === 'camp' && c.bubble) bub.push(i);
-      if (g && g.status) gk.push([i, g]);
+  var routeView, routeLayers, mapLayers, rsysOpen = {};
+  function initRouteView() {
+    routeView = window.WCRouteView.create({
+      S, HUB, ROUTE, sgInfo, rsysOpen, t, esc, nm, link, secColor, secBadge, wpBtn, legHtml,
+      campOf, gankOf, campWords, campable, gankable, canRefresh, liveOn, routeGangs,
+      feedState, feedCover, feedErr, hhmmLocal, agoText, usualLine
     });
-    if (sb.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.sbRoute')) + ': ' + sb.map(function (x) {
-      return link(x[0]) + ' <span class="note">' + esc(agoText(x[1])) + '</span>';
-    }).join(', ') + '<br><span class="note">' + esc(t('gc.sbNote')) + '</span></span>');
-    if (bub.length) out.push('<span class="gc-sum bad gc-kind">' + esc(t('gc.bubbleRoute')) + ': ' + bub.map(function (i) { return link(i); }).join(', ') +
-      '<br><span class="note">' + esc(t('gc.bubbleNote')) + '</span></span>');
-    if (hot.length) out.push('<span class="gc-sum bad">' + esc(t('gc.route', hot.length)) + ': ' + hot.map(function (h) {
-      return link(h[0]) + campKinds(h[2]) + (h[1] ? ' <span class="gc-yours">' + esc(t('gc.yours')) + '</span>' : '');
-    }).join(', ') + '</span>');
-    if (gk.length) out.push('<span class="gc-sum ' + (gk.some(function (x) { return x[1].status === 'gank'; }) ? 'bad' : 'usual') + '">' +
-      esc(t('gk.row')) + ': ' + gk.map(function (x) { return link(x[0]) + ' ' + esc(t('gk.n', x[1].list.length)); }).join(', ') + '</span>');
-    if (!out.length) {
-      var lo = path.some(function (i) { return campable(S[i]); }), hi = path.some(function (i) { return gankable(S[i]); });
-      if (f.err) out.push('<span class="gc-sum">' + esc(feedErr(f, hhmmLocal)) + '</span>');
-      else if (!f.at || (f.filling && cover < 30)) out.push('<span class="gc-sum">' + esc(f.at ? t('gc.reading', cover) : t('gc.checking')) + '</span>');
-      else out.push('<span class="gc-sum ok">' + esc(t(hi ? (lo ? 'gk.clearAll' : 'gk.clear') : 'gc.clear', hhmmLocal(f.at))) + '</span>');
-    }
-    return out.join('<br>') + usualLine(path);
-  }
-  function campKinds(c) {   // what kind of camp, as small tags after the system name
-    return (c.sb ? ' <span class="gc-tag sb">' + esc(t('gc.sb')) + '</span>' : '') + (c.bubble ? ' <span class="gc-tag">' + esc(t('gc.bubble')) + '</span>' : '');
+    mapLayers = window.WCMapLayers.create({ ctx, S, byId, HUB, sx, sy, alpha, colorHidden,
+      iskTier, rainbowHue, rainbowFill, rainbowCol, goldFill, sparkle, shineLater,
+      PIRATES, FW_ORDER, FWC, FW_FOE, INS_CORR, INS_SUPP, fightOf, hugeFight, warRows, gangsShown,
+      gangLabel, followTrail, FLASH_MS, TRAIL_MAX, FOLLOWC, draw });
+    routeLayers = window.WCRouteLayers.create({ ctx, S, HUB, ROUTE, sx, sy, alpha, uiFont, t, campOf, gankOf });
   }
   function campWords(c) {   // the same as plain words, for tooltips and copied text
     return [c.sb ? t('gc.sb') : '', c.bubble ? t('gc.bubble') : ''].filter(Boolean).join(', ');
   }
   function usualLine(path) {   // systems on the path that usually see kills at this hour
-    var busy = path.filter(function (i, j) { return campable(S[i]) && path.indexOf(i) === j; }).map(function (i) { return [i, usualNow(S[i].id)]; })
+    var busy = path.filter(function (i) { return campable(S[i]); }).map(function (i) { return [i, usualNow(S[i].id)]; })
       .filter(function (x) { return x[1] != null && x[1] >= USUAL_MID; }).sort(function (a, b) { return b[1] - a[1]; });
     if (!busy.length) return '';
     var hi = busy[0][1] >= USUAL_HIGH;
@@ -5326,29 +5075,32 @@
     var nums = '', hops = '', sum = t('pickBoth'), jnums = '', jsum = t('rangeText', shipName(), t('ly', lyTxt(range())));
     if (state.start >= 0 && state.toThera) {
       var ts = state.routes.short, tf = state.routes.safe;
-      nums += routeRow('short') + routeRow('safe') + theraRow(ts, 'theraIn');
+      nums += routeView.rows(state) + theraRow(ts, 'theraIn');
       if (tf && theraEntrance(tf) !== theraEntrance(ts)) nums += theraRow(tf, 'theraInSafe');
       sum = ts ? t('sum.thera', ts.jumps) : t('theraNone');
       jnums = '<dd class="howto">' + esc(t('capThera')) + '</dd>';
     } else if (state.fromThera && state.goal >= 0) {
       var os = state.routes.short, of = state.routes.safe;
-      nums += routeRow('short') + routeRow('safe') + theraOutRow(os, 'theraOut');
+      nums += routeView.rows(state) + theraOutRow(os, 'theraOut');
       if (of && theraExit(of) !== theraExit(os)) nums += theraOutRow(of, 'theraOutSafe');
       sum = os ? t('sum.fromThera', os.jumps) : t('theraOutNone');
       jnums = '<dd class="howto">' + esc(t('capTheraFrom')) + '</dd>';
     } else if (state.start >= 0 && state.goal >= 0) {
       var a = S[state.start], b = S[state.goal], rs = state.routes.short, rf = state.routes.safe;
-      nums += routeRow('short') + routeRow('safe');
+      nums += routeView.rows(state);
       jnums += '<dt>' + esc(t('straight')) + '</dt><dd><b>' + esc(t('ly', fmt(ly(a, b), 2))) + '</b></dd>';
       var capText = '';
       if (cp && cp.blocked) capText = esc(cp.stop != null ? t('capBlockedStop', nm(S[cp.stop])) : t('capBlocked'));
       else if (cp && cp.path) {
+        var cf = capFatigue(cp);
+        if (cf) jnums += '<dt>' + esc(t('fat.row')) + '</dt><dd>' + esc(fatTotal(cf)) + tipHtml(t('fat.how')) + '</dd>';
         if (cp.gate) hops += gateHopHtml(cp);
         for (var n = 1; n < cp.path.length; n++) {
           var p = S[cp.path[n]], q = S[cp.path[n - 1]], last = n === cp.path.length - 1, isStop = cp.pinned[n] && hasStop(p.i);
           hops += '<li class="hop' + (cp.pinned[n] ? ' pinned' : '') + '"><div class="hop-main">' + link(p.i) +
             ' <span class="ly">' + esc(t('ly', fmt(ly(p, q), 2))) + ' · ' + esc(nm(regions[p.r])) + ' · ' + p.ds.toFixed(1) + '</span> ' + stTag(p) + lzTag(p) +
             (cp.pinned[n] ? ' <span class="pin-tag">' + esc(t(isStop ? 'tag.stop' : 'capPinned')) + '</span>' : '') + '</div>' +
+            '<div class="hop-fat">' + esc(hopWait(cf.steps[n - 1])) + '</div>' +
             (last ? '' : '<div class="hop-acts"><button type="button" class="link" data-cap-alt="' + n + '" aria-expanded="' + (state.altOpen === n) + '">' + esc(t('capAlt')) + '</button>' +
               (cp.pinned[n] ? '<button type="button" class="link" data-cap-unpin="' + p.i + '">' + esc(t(isStop ? 'stopDel' : 'capUnpin')) + '</button>' : '') +
               '<button type="button" class="link" data-cap-avoid="' + p.i + '">' + esc(t('capAvoid')) + '</button></div>') +
@@ -5538,12 +5290,33 @@
 
   // ---------- system contents (data/sysinfo.js, loaded once) ----------
   var sysInfo = null, sysInfoP = null, fromJson = false, facOpen = {};
-  function loadScript(src) {
+  function loadScript(src, version) {
     return new Promise(function (ok, no) {
-      var el = document.createElement('script'), v = window.WC_HASH && window.WC_HASH[src];   // web build's content tag (pages.yml)
+      var el = document.createElement('script'), v = version || (window.WC_HASH && window.WC_HASH[src]);   // web build's content tag (pages.yml)
       el.src = v ? src + '?v=' + v : src; el.onload = function () { ok(); }; el.onerror = function () { no(new Error(src)); };
       document.head.appendChild(el);
     });
+  }
+  // Pages tags scripts inside these templates. Share in-flight loads, including
+  // when just one member of a pair needs a retry.
+  var featureLoads = {};
+  function featureScript(id, name) {
+    if (featureLoads[id]) return featureLoads[id];
+    if (window[name]) return Promise.resolve(window[name]);
+    var src = $(id).content.querySelector('script').getAttribute('src');
+    featureLoads[id] = loadScript(src).then(function () {
+      if (!window[name]) throw new Error(src);
+      return window[name];
+    }).catch(function (e) { delete featureLoads[id]; throw e; });
+    return featureLoads[id];
+  }
+  function featureRetry(box, label, retry) {
+    var message = document.createElement('p'), button = document.createElement('button');
+    message.className = 'note'; message.setAttribute('role', 'alert');
+    message.appendChild(document.createTextNode(t('mkt.fail', t(label)) + ' '));
+    button.type = 'button'; button.className = 'mbtn'; button.textContent = t('room.retry');
+    button.addEventListener('click', retry);
+    message.appendChild(button); box.appendChild(message);
   }
   function loadSysInfo() {
     if (sysInfo) return Promise.resolve(sysInfo);
@@ -5785,10 +5558,10 @@
   function hourPump() {
     if (hourBusy || !hourQ.length || document.hidden) return;
     var id = hourQ.shift();
-    hourBusy = true;
+    hourBusy = id;
     zkApi(ZK_STATS + id + '/kills/', true)
       .then(function (d) { zst[id] = { at: Date.now(), d: d }; hourKeep(id, hourStats(d)); }, function () { hourFail[id] = Date.now(); })
-      .then(function () { hourBusy = false; gcChanged(-1); hourPump(); });
+      .then(function () { hourBusy = false; gcChanged(-1); hourTell(); hourPump(); });
   }
   function locale() { return LOCALE[lang] || 'en-US'; }
   function dayName(d, long) { return new Date(Date.UTC(2024, 0, 7 + d)).toLocaleDateString(locale(), { weekday: long ? 'long' : 'short', timeZone: 'UTC' }); }   // 2024-01-07 was a Sunday
@@ -5849,10 +5622,7 @@
   }
   function stTag(s) {
     var k = dockKind(s);
-    if (k === 'npc') return '<span class="st-tag">' + esc(t('stN', s.st)) + '</span>';
-    if (k === 'mine') return '<span class="st-tag mine">' + esc(t('dockMine')) + '</span>';
-    if (k === 'coal') return '<span class="st-tag mine">' + esc(t('dockCoal', coalName(s.sov.a.coal))) + '</span>';
-    return '<span class="st-tag none">' + esc(t('stNone')) + '</span>';
+    return '<span class="st-tag' + (k === 'npc' ? '' : k ? ' mine' : ' none') + '">' + esc(dockText(s)) + '</span>';
   }
   function fillDockCoal() {
     var sel = $('dockCoal');
@@ -5862,6 +5632,7 @@
       return '<option value="' + esc(c.key) + '">' + esc(coalName(c)) + ' (' + num(c.sys) + ')</option>';
     }).join('');
     if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+    sel.disabled = supers(); $('superNote').hidden = !supers();
     sel.value = list.some(function (c) { return c.key === state.dockCoal; }) ? state.dockCoal : '';
   }
   // first row when the start can't light a jump drive: gates to the launch system, other launch systems on demand
@@ -5935,7 +5706,7 @@
       (canStop(s.i) ? '<button type="button" data-act="stop"' + (hasStop(s.i) ? ' class="on"' : '') + '><span class="end-tag stop">' + esc(t('tag.stop')) + '</span>' + esc(t(hasStop(s.i) ? 'ctx.unstop' : 'toStop')) + '</button>' : '') +
       '<button type="button" data-act="avoid" class="' + (isAvoided ? 'on-bad' : '') + '">' + esc(isAvoided ? t('unavoid') : t('avoid')) + '</button>' +
       '<button type="button" data-act="link">' + esc(t('linkCopy')) + '</button>' +
-      (s.canJump && !(s.st > 0) ? '<button type="button" data-act="dock" class="' + (state.dock.has(s.id) ? 'on' : '') + '">' + esc(state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock')) + '</button>' : '') +
+      (canMarkDock(s) ? '<button type="button" data-act="dock" class="' + (state.dock.has(s.id) ? 'on' : '') + '">' + esc(state.dock.has(s.id) ? t('ctx.undock') : t('ctx.dock')) + '</button>' : '') +
       (s.ds <= 0.4 ? '<button type="button" data-act="range" class="' + (state.rangeOn ? 'on' : '') + '">' + esc(state.rangeOn ? t('rangeOff') : t('range')) + '</button>' : '') +
       '<label class="gate-range"><span>' + esc(t('gateRange')) + '</span><select id="gateSel">' + [0, 1, 2, 3, 4, 5, 7, 10].map(function (n) {
         return '<option value="' + n + '"' + (state.gateN === n ? ' selected' : '') + '>' + esc(n ? t('gateN', n) : t('gateOff')) + '</option>';
@@ -5970,12 +5741,12 @@
     if (state.layers.gatecamp && canRefresh() && campable(s)) {
       var gcs = campOf(s.i);
       var un = usualNow(s.id);
-      h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(t('gc.checking'))) +
+      h += '<dt>' + esc(t('gc.row')) + '</dt><dd>' + (gcs ? campHtml(gcs) : esc(feedEmpty('gc'))) +
         (un != null ? '<br><span class="gc-sum usual' + (un >= USUAL_HIGH ? ' high' : un >= USUAL_MID ? '' : ' low') + '" title="' + esc(t('gc.usualTip')) + '">' + esc(t('gc.usualCard', usualTxt(un))) + '</span>' : '') + '</dd>';
     }
     if (state.layers.gatecamp && canRefresh() && gankable(s)) {
       var gks = gankOf(s.i);
-      h += '<dt>' + esc(t('gk.row')) + '</dt><dd>' + (gks ? gankHtml(gks) : esc(t('gc.checking'))) + '</dd>';
+      h += '<dt>' + esc(t('gk.row')) + '</dt><dd>' + (gks ? gankHtml(gks) : esc(feedEmpty('gk'))) + '</dd>';
     }
     if (L.lzd && s.ds < 0.5) {   // Lancer Dreadnoughts here, killmails of the last 30 days
       h += '<dt>' + esc(t('lzRow')) + '</dt><dd>' + (lzHot(s) ? '<span class="lz-tag">' + esc(t('lzTag', s.lz[0])) + '</span> ' +
@@ -5998,6 +5769,7 @@
       return '<span style="color:' + HUB[w.hub].color + '">' + esc(t('whLink', t('layer.' + w.hub))) + '</span> · ' + esc(holeSize(w.size)) + ' · ' + esc(leftText(hoursLeft(w.exp)));
     }).join('<br>') + '</dd>';
     if (s.h[0] || s.h[1] || s.h[2] || s.h[3]) h += '<dt>' + esc(t('lastHour')) + '</dt><dd>' + esc(t('hourText', s.h[0], s.h[1], num(s.h[2]), num(s.h[3]))) + '</dd>';
+    if (canRefresh()) h += '<dt>' + esc(t('rk.row')) + '</dt><dd>' + esc(nm(g)) + ' ' + regTrendHtml(s.r) + '</dd>';
     if (!s.poch) {
       var toJ = findRoute(state.sel, byId[JITA], false, false, null), toA = findRoute(state.sel, byId[AMARR], false, false, null);
       h += '<dt>' + esc(t('hubs')) + '</dt><dd class="num">' + esc(t('hubText', nm(S[byId[JITA]]), toJ ? toJ.jumps : '-', nm(S[byId[AMARR]]), toA ? toA.jumps : '-')) + '</dd>';
@@ -6085,7 +5857,8 @@
     var count = function (hub) { return all.filter(function (w) { return w.hub === hub; }).length; };
     $('whSum').textContent = t('whSum', count('turnur'), count('thera'));
     var age = wh.at ? Math.max(0, Math.round((Date.now() - Date.parse(wh.at)) / 60000)) : null;
-    $('whNote').textContent = wh.live ? t('whLive') : t('whSnap', age == null ? '' : age < 90 ? t('agoMin', age) : t('agoH', Math.round(age / 60)));
+    $('whNote').textContent = !Number.isFinite(age) ? t('whMissing') :
+      wh.live && age < LIGHT_MS / 60000 ? t('whLive') : t('whSnap', age < 90 ? t('agoMin', age) : t('agoH', Math.round(age / 60)));
     var h = '';
     ['turnur', 'thera'].forEach(function (hub) {
       var rows = all.filter(function (w) { return w.hub === hub; }).sort(function (a, b) {
@@ -6151,6 +5924,14 @@
       '<div class="camp-meta"><span>' + esc(c.def ? c.def.name : '-') + '</span><span>' + esc(t('score', pct(c.ds), pct(c.as))) + '</span></div></li>';
   }
 
+  // regions losing clearly more ships than in the hours before
+  function risingHtml() {
+    var list = regions.map(function (g, r) { return { r: r, x: regTrend(r) }; }), one = list[0] && list[0].x;
+    var up = list.filter(function (o) { return o.x.dir === 'up'; }).sort(function (a, b) { return (b.x.n - b.x.base) - (a.x.n - a.x.base); }).slice(0, 6);
+    return '<h3>' + esc(t('rk.title')) + '</h3>' + (up.length ? '<ul class="top-list rk-list">' + up.map(function (o) {
+      return '<li>' + esc(nm(regions[o.r])) + ' <span class="note">' + esc(t('rk.base', fmt(o.x.base, 1))) + '</span><span class="v rk-up">' + num(o.x.n) + '</span></li>';
+    }).join('') + '</ul>' : '<p class="note">' + esc(!one || one.dir === 'old' ? t('rk.old') : one.dir === 'few' ? t('rk.wait', one.seen, window.WCRiskTrend.NEED) : t('rk.none', one.seen)) + '</p>');
+  }
   function renderLegend() {
     var el = $('legend'), h = '', sum = '';
     if (state.mode === 'sec') {
@@ -6188,13 +5969,13 @@
       sum = t('mode.bm');
       h = qTip(t('bmLegend'));
     } else {
-      var act = actInfo(), note = crabOn() ? t('crab.note', (L.kills || [])[2] || '-', (L.kills || [])[1] || '-') : state.mode === 'h' ? t('hourNote', when(L.hAt || L.generated)) : t('killNote');
+      var act = actInfo(), note = crabOn() ? t('crab.note', (L.kills || [])[2] || '-', (L.kills || [])[1] || '-') : state.mode === 'h' ? t('hourNote', when(hourStamp()) || '—') : t('killNote');
       sum = actTitle();
       var top = S.filter(function (x) { return act.v(x) > 0; }).sort(function (a, b) { return act.v(b) - act.v(a); }).slice(0, 8);
       h = scaleHtml(act) + qTip(note) +
         '<h3>' + esc(t('busiest')) + '</h3><ol class="top-list">' + top.map(function (x) {
           return '<li>' + link(x.i) + ' <span class="note" title="' + esc(nm(regions[x.r])) + '">' + esc(nm(regions[x.r])) + '</span><span class="v">' + num(act.v(x)) + '</span></li>';
-        }).join('') + '</ol>';
+        }).join('') + '</ol>' + (state.mode === 'h' && state.hour === 'ship' && !crabOn() && canRefresh() ? risingHtml() : '');
     }
     h += '<h3>' + esc(t('overlays')) + '</h3><div class="legend-rows">' +
       '<div class="legend-row"><span class="sw" style="background:' + ROUTE.short + '"></span>' + esc(t('route.short')) + ' · <span style="color:' + ROUTE.safe + '">' + esc(t('route.safe')) + '</span></div>' +
@@ -6245,6 +6026,7 @@
       (c.members.length > held.length ? '<div class="note">' + esc(t('coalNoSov', c.members.length - held.length)) + '</div>' : '') +
       '<button type="button" class="link" data-coal="' + k + '">' + esc(t('coalShow')) + '</button></div></details>';
   }
+  function hourStamp() { return state.hour === 'jump' && L.jumpAt != null ? L.jumpAt : L.hAt; }
   function actTitle() { return crabOn() ? t('crab.title') : state.mode === 'h' ? t('hourTitle', t('hour.' + state.hour)) : t('killTitle', state.mode === 'k7' ? t('d7') : t('d90')); }
   // Colour bar with real values at its ends and middle, and circle sizes for four steps of the same scale.
   function scaleHtml(act) {
@@ -6261,7 +6043,7 @@
     box.classList.toggle('folded', !!state.legendFold);
     box.setAttribute('aria-expanded', String(!state.legendFold));
     box.innerHTML = '<div class="ml-title">' + esc(actTitle()) + '</div>' + scaleHtml(act) +
-      '<div class="ml-note">' + esc(t('sizeNote')) + (crabOn() ? ' · ' + esc(t('crab.ml')) : state.mode === 'h' && L.hAt ? ' · ' + esc(t('ml.hourAt', when(L.hAt), hm(Date.parse(L.hAt) + 3600000))) : '') + '</div>';
+      '<div class="ml-note">' + esc(t('sizeNote')) + (crabOn() ? ' · ' + esc(t('crab.ml')) : state.mode === 'h' && hourStamp() ? ' · ' + esc(t('ml.hourAt', when(hourStamp()), hm(Date.parse(hourStamp()) + 3600000))) : '') + '</div>';
     box.hidden = false;
   }
 
@@ -6284,7 +6066,7 @@
     $('refresh').title = t('refresh');
     document.querySelectorAll('.brand-mark, .brand-name').forEach(function (el) { el.title = t('brandTip'); });
     buildNav();
-    document.title = isDesktop && window.WC_VERSION ? "Cat's Eye " + window.WC_VERSION : t('docTitle');
+    retitle();
     var shipSel = $('ship'), jdc = $('jdc'), whSize = $('routeSize');
     shipSel.innerHTML = SHIPS.map(function (s) { return '<option value="' + s.id + '">' + esc(shipName(s)) + ' (' + esc(t('base', lyTxt(s.base))) + ')</option>'; }).join('');
     jdc.innerHTML = [5, 4, 3, 2, 1, 0].map(function (n) { return '<option value="' + n + '">' + esc(t('level', n)) + '</option>'; }).join('');
@@ -6296,6 +6078,7 @@
     $('zjita').textContent = j >= 0 ? nm(S[j]) : 'Jita';
     renderHelp();
   }
+  function retitle() { document.title = isDesktop && window.WC_VERSION ? "Cat's Eye " + window.WC_VERSION : soloTool ? t('util.' + soloTool) + " · Cat's Eye" : t('docTitle'); }
   // market heatmap data, built daily with the web version (tools/build_heat.py); the web build reads its own copy
   function heatSrc() {
     var o = load('heatSrc', null);   // local tests only
@@ -6322,7 +6105,8 @@
     nameLang = LANGS.indexOf(l) >= 0 ? l : '';
     save('nameLang', nameLang);
     renderAll(); draw();
-    if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
+    renderNear();
+    if (marketView) marketView.setLang();
     if (utilOn) window.WCUtil.setLang();
     if (chainOn) window.WCChain.setLang();
   }
@@ -6352,7 +6136,8 @@
     applyStaticText();
     renderAll();
     renderVersion();
-    if (window.WCMktView && !$('views').hidden) window.WCMktView.setLang();
+    renderNear();
+    if (marketView) marketView.setLang();
     if (utilOn) window.WCUtil.setLang();
     if (chainOn) window.WCChain.setLang();
     if (adminOn && window.WCAdmin) window.WCAdmin.setLang();
@@ -6393,8 +6178,8 @@
     window.WCAssets.load(force).then(function (sum) {
       if (!state.layers.assets) return;
       // nobody has given the asset scope yet: the Market tab's asset page asks for it
-      if (sum && sum.chars.length && sum.chars.every(function (c) { return c.state !== 'ok'; }) && window.WCMktView && !$('views').hidden && !force) {
-        setView('mkt'); window.WCMktView.goPage('b:assets');
+      if (sum && sum.chars.length && sum.chars.every(function (c) { return c.state !== 'ok'; }) && !$('views').hidden && !force) {
+        setView('mkt', { page: 'b:assets' });
       }
       asTake(sum);
     }, function () { /* keep what is drawn */ });
@@ -6407,8 +6192,8 @@
   }
   // header shortcut: straight to the asset page of the market tab (before login that page explains it)
   function goAssets() {
-    if (!window.WCMktView || $('views').hidden) return;
-    setView('mkt'); window.WCMktView.openAssets(0);
+    if ($('views').hidden) return;
+    setView('mkt', { page: 'b:assets', sys: 0 });
     asAskLogin();
   }
   function initAssets() {
@@ -6448,12 +6233,18 @@
       // d-scans open on the light D-scan page of the official site (catseye-eve.github.io/d/, app/dscan-page.js);
       // local lists, copies elsewhere (a fork, a local server) and the desktop app pointing elsewhere keep this page
       linkFor: function (kind, tok) {
+        if (kind === 'ap') return toolPage('ap') + '#' + tok;   // appraisals open on their own light page
         var d = kind === 'ds' && dsPage();
         return d ? d + '#' + tok : pageBase() + '#' + kind + '=' + tok;
       },
+      toolPage: function (p) { return soloTool ? '' : toolPage(p); },
+      openItem: function (type) {   // an item's market page
+        setView('mkt', { page: 'i:' + type });
+        document.querySelector('.view-tab[data-view="mkt"]').focus({ preventScroll: true });
+      },
       dsPage: dsPage,   // the D-scan page button on the d-scan card and beside its menu item
       shareBase: pageBase, copyLink: copyLink, when: function (ms) { return when(new Date(ms).toISOString()); }, ago: agoText, canLocal: canRefresh, runLocal: intelRun, clearLocal: clearIntel,
-      localBusy: function () { return intel.busy; },
+      localBusy: function () { return intel.busy; }, trip: tripApi(),
       cards: [{ page: 'intel', el: $('intelCard') }, { page: 'pvp', el: $('pvpCard') }] });
     UI_CARDS = UI_CARDS.filter(function (k) { return k !== 'intel' && k !== 'pvp'; });
     applyUi();
@@ -6494,8 +6285,55 @@
     });
     chainChanged();
   }
+  var marketApi, marketView, marketLoading, marketTarget, orderRetry;
+  function loadMarket() {
+    if (!marketLoading) marketLoading = featureScript('mktSource', 'WCMktView').then(function (view) {
+      view.init(marketApi);
+      marketView = view;
+      clearTimeout(orderRetry);
+      return view;
+    }).catch(function (e) { marketLoading = null; throw e; });
+    return marketLoading;
+  }
+  // Order monitoring also runs for manual entries without a login.
+  function watchOrders() {
+    if (marketView || !marketApi) return;
+    var a = sso(), c = a && a.current(), manual = load('mktMine', []);
+    if (!(Array.isArray(manual) && manual.length) &&
+        !(c && !c.bad && a.has('esi-markets.read_character_orders.v1', c.id))) return;
+    loadMarket().catch(function () {
+      clearTimeout(orderRetry);
+      orderRetry = setTimeout(watchOrders, 60000);
+    });
+  }
+  function marketPage() {
+    if (marketTarget) return marketTarget.page;
+    if (marketView) return marketView.pageKey();
+    var saved = load('mkt', {}), p = saved && saved.page;
+    return p && p.type != null ? 'i:' + p.type : 'b:' + (p && p.board || 'heat');
+  }
+  function showMarket(target) {
+    marketTarget = target || { page: marketPage() };
+    var request = marketTarget, box = $('mkt');
+    function show(view) {
+      if (curView !== 'mkt' || marketTarget !== request) return;
+      marketTarget = null;
+      view.show();
+      if (request.sys != null) view.openAssets(request.sys);
+      else view.goPage(request.page);
+      placePromo();
+    }
+    if (marketView) { show(marketView); return; }
+    box.textContent = t('mkt.loading');
+    loadMarket().then(show, function () {
+      if (curView !== 'mkt' || marketTarget !== request) return;
+      box.textContent = '';
+      featureRetry(box, 'view.mkt', function () { showMarket(request); });
+      placePromo();
+    });
+  }
   function initViews() {
-    var ok = !onClaude && !!window.WCMktView && !!window.WCMkt && !!window.fetch;
+    var ok = !onClaude && !!$('mktSource') && !!window.WCMkt && !!window.fetch;
     $('views').hidden = !ok;
     if (!ok) return;
     initUtil();
@@ -6506,7 +6344,7 @@
       var p = btn.dataset.toolPage, card = $(p + 'Card');
       btn.hidden = !utilOn || (p === 'wh' ? !window.WCWhRef : !!(card && card.hidden));
     });
-    window.WCMktView.init({
+    marketApi = {
       openAssetMap: function (id) {
         setView('map');
         if (!state.layers.assets) setLayer('assets', true);
@@ -6519,11 +6357,20 @@
       sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : String(id); },
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
       sysRegion: function (id) { var i = byId[id]; return i != null ? nm(regions[S[i].r]) : ''; },
-      heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso, stations: stations,
+      restored: bmRestored, heatSrc: heatSrc(), nav: navLater, notify: notify, sso: sso, stations: stations,
       goSys: function (id) { var i = byId[id]; if (i == null) return; setView('map'); centerOn(i, 6); select(i); }
-    });
+    };
+    if (window.WCSSO) window.WCSSO.on(watchOrders);
+    watchOrders();
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
-    setView(load('view', 'map'));
+    setView(soloTool && $('pvpCard') && !$('pvpCard').hidden ? 'util' : load('view', 'map'));
+    if (soloTool && curView === 'util') {
+      window.WCUtil.go(soloTool);
+      $('app').classList.add('v-solo');
+      $('soloBar').hidden = false;
+      $('soloFull').addEventListener('click', function () { leaveSolo(); placePromo(); });
+      retitle();
+    } else soloTool = '';
   }
   // the banners sit at the bottom of the screen on the map and on narrow screens; on wide screens the market, chain and
   // utility tabs carry them under their left column (the sections' grid area "ad" in map.css), so the page keeps its height
@@ -6533,9 +6380,10 @@
     var p = promoEl || (promoEl = $('promo')), host = curView !== 'map' && tabMode() ? $(curView) : $('app');
     if (p && host && p.parentNode !== host) host.appendChild(p);
   }
-  function setView(v) {
+  function setView(v, target) {
+    if (soloTool && v !== 'util') leaveSolo();   // a system, item or map button needs the whole app
     curView = $('views').hidden ? 'map' : v === 'mkt' ? 'mkt' : v === 'util' && utilOn ? 'util' : v === 'chain' && chainOn ? 'chain' : 'map';
-    save('view', curView);
+    if (!soloTool) save('view', curView);
     $('app').classList.toggle('v-page', curView !== 'map');
     $('app').classList.toggle('v-mkt', curView === 'mkt');
     $('app').classList.toggle('v-util', curView === 'util');
@@ -6546,8 +6394,8 @@
     $('chain').hidden = curView !== 'chain';
     pageMode();
     barSoon();   // the bar holds other controls on each view; a view change neither resizes nor mutates the bar
-    if (curView === 'mkt') window.WCMktView.show();
-    else if (window.WCMktView) window.WCMktView.hide();
+    if (curView === 'mkt') showMarket(target);
+    else { marketTarget = null; if (marketView) marketView.hide(); }
     if (curView === 'util') window.WCUtil.show();
     if (curView === 'chain') window.WCChain.show();
     else if (chainOn) window.WCChain.hide();
@@ -6573,8 +6421,7 @@
     return '';
   }
   function navSnap() {
-    var mv = window.WCMktView;
-    return { v: curView, pg: curView === 'util' && utilOn ? window.WCUtil.pageKey() : mv && mv.pageKey ? mv.pageKey() : '', sel: state.sel >= 0 ? S[state.sel].id : 0,
+    return { v: curView, pg: curView === 'util' && utilOn ? window.WCUtil.pageKey() : marketPage(), sel: state.sel >= 0 ? S[state.sel].id : 0,
       sh: phoneSheet() && !$('side').classList.contains('collapsed') ? 1 : 0, ov: openOverlay() };
   }
   function sameSnap(a, b) { return !!a && !!b && a.v === b.v && a.pg === b.pg && a.sel === b.sel && a.sh === b.sh && a.ov === b.ov; }
@@ -6618,8 +6465,11 @@
     try {
       var ov = openOverlay();
       if (ov && ov !== s.ov) closeOverlay(ov);
-      if (s.v !== curView) setView(s.v);
-      if (curView === 'mkt' && window.WCMktView && window.WCMktView.goPage) window.WCMktView.goPage(s.pg);
+      if (s.v !== curView) setView(s.v, { page: s.pg });
+      else if (curView === 'mkt') {
+        if (marketView) marketView.goPage(s.pg);
+        else showMarket({ page: s.pg });
+      }
       if (curView === 'util' && utilOn && s.pg !== window.WCUtil.pageKey()) window.WCUtil.go(s.pg);
       var i = s.sel && byId[s.sel] != null ? byId[s.sel] : -1;
       if (i !== state.sel) select(i);
@@ -6749,6 +6599,7 @@
   var onlineN = null, onlineEst = false, onlineOff = false;
   function onOnline(n, est) { onlineN = n; onlineEst = !!est; renderOnline(); renderOnlinePop(); }
   function onlineText(key) { return t(onlineEst ? key + 'Est' : key, num(onlineN)); }
+  var setCounterOff = null;
   function initOnline() {
     var chip = $('online');
     if (!chip || onClaude || !window.WebSocket) return;
@@ -6757,10 +6608,17 @@
     var away = false, delay = setTimeout(sync, 2000);
     function sync() {
       clearTimeout(delay);
-      if (away || onlineOff) { window.WCDraw.stopOnline(); onOnline(null, false); }
+      if (away || onlineOff) { window.WCDraw.stopOnline(onlineOff); onOnline(null, false); }
       else window.WCDraw.startOnline(onOnline);
       renderOnline(); renderOnlinePop();
+      if ($('privacyCounter')) $('privacyCounter').checked = onlineOff;
     }
+    setCounterOff = function (off) {
+      onlineOff = off;
+      save('noCount', off);
+      sync();
+      if (load('noCount', null) !== off) window.alert(t('dc.storeFail'));
+    };
     window.addEventListener('storage', function (e) {
       if (e.key !== null && e.key !== 'wcmap:noCount') return;
       onlineOff = load('noCount', false) === true;
@@ -6775,8 +6633,7 @@
     chip.addEventListener('click', function (e) { e.stopPropagation(); var pop = $('onlinePop'); pop.hidden = !pop.hidden; if (!pop.hidden) renderOnlinePop(); });
     $('onlinePop').addEventListener('change', function (e) {
       if (e.target.id !== 'noCount') return;
-      onlineOff = e.target.checked;
-      save('noCount', onlineOff); sync();
+      setCounterOff(e.target.checked);
     });
     document.addEventListener('click', function (e) { var pop = $('onlinePop'); if (!pop.hidden && !e.target.closest('.online-box')) pop.hidden = true; });
   }
@@ -6797,12 +6654,8 @@
       '<label class="check"><input type="checkbox" id="noCount"' + (off ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>';
   }
   // ---------- screen layout: map modes, layers and side cards turned off by the viewer (wcmap:hideUi) ----------
-  var UI_LAYERS = ['gatecamp', 'kills', 'thera', 'turnur', 'chain', 'camp', 'inc', 'poch'], UI_CARDS = ['measure', 'jump', 'live', 'follow', 'bm', 'intel', 'agents', 'wh', 'fw', 'pvp', 'legend'];
-  var LAYER_DEFAULT = { turnur: true, thera: true, chain: true, poch: false, camp: false, inc: false, gatecamp: true, kills: true, agents: false };
-  var SIMPLE_ON = ['mode:sec', 'mode:sov', 'card:measure', 'card:legend'];   // the "Simple" preset keeps only these
-  var NET_UI = { 'layer:gatecamp': 1, 'layer:kills': 1, 'card:intel': 1, 'card:live': 1, 'card:follow': 1 };   // need ESI and zKillboard
+  var UI_LAYERS = mapSettings.layers, UI_CARDS = mapSettings.cards, NET_UI = mapSettings.net;
   var uiOff = new Set();
-  function uiKeys() { return MODES.map(function (m) { return 'mode:' + m; }).concat(UI_LAYERS.map(function (l) { return 'layer:' + l; }), UI_CARDS.map(function (c) { return 'card:' + c; })); }
   // Folding is only a presentation choice. Never change the active layers or presets.
   function phoneMenu(folded) {
     $('app').classList.toggle('menu-folded', folded);
@@ -6812,22 +6665,16 @@
     document.documentElement.classList.toggle('ui-dense', on);
   }
   function uiLoad() {
-    setDense(load('dense', false) === true);
-    phoneMenu(load('menuFold', load('dense', false)) === true);
-    var ok = uiKeys();
-    var v = load('hideUi', []);
-    uiOff = new Set((Array.isArray(v) ? v : []).filter(function (k) { return ok.indexOf(k) >= 0; }));
-    if (MODES.every(function (m) { return uiOff.has('mode:' + m); })) uiOff.delete('mode:sov');
+    var restored = mapSettings.restore(load, SHIPS);
+    uiOff = restored.off;
+    Object.assign(state, restored.map);
+    setDense(restored.dense);
+    phoneMenu(restored.folded);
   }
   function fwOn() { return !uiOff.has('mode:fw'); }
   // data the viewer has hidden is not requested (WCLive.buildLive opts.skip); Thera links stay while routes use them
-  function liveSkip() {
-    var routeWh = state.whRoute && !uiOff.has('card:measure');
-    return { fw: !fwOn(), coal: uiOff.has('mode:coal') && uiOff.has('mode:sov'),
-      scout: uiOff.has('layer:thera') && uiOff.has('layer:turnur') && uiOff.has('card:wh') && !routeWh,
-      inc: uiOff.has('card:fw') && uiOff.has('layer:inc') };
-  }
-  function firstMode() { return MODES.filter(function (m) { return !uiOff.has('mode:' + m); })[0] || 'sov'; }
+  function liveSkip() { return mapSettings.skip(uiOff, state.whRoute); }
+  function firstMode() { return mapSettings.firstMode(uiOff); }
   function applyUi() {
     if (window.WCFieldRef) window.WCFieldRef.syncFw();
     document.querySelectorAll('.mode').forEach(function (b) { b.classList.toggle('ui-off', uiOff.has('mode:' + (b.dataset.mode === 'ins' ? 'fw' : b.dataset.mode))); });
@@ -6838,8 +6685,7 @@
     toolSync();
   }
   function setUi(key, on) {
-    if (on) uiOff.delete(key);
-    else if (key.indexOf('mode:') !== 0 || MODES.some(function (m) { return m !== key.slice(5) && !uiOff.has('mode:' + m); })) uiOff.add(key);   // one mode stays
+    if (!mapSettings.toggle(uiOff, key, on)) return;
     save('hideUi', Array.from(uiOff));
     applyUi();
     if (uiOff.has('mode:' + state.mode)) setMode(firstMode());
@@ -6849,19 +6695,18 @@
     if (on && /^(mode:(fw|coal|sov)|layer:(thera|turnur)|card:wh)$/.test(key)) lightRefresh();
     renderLookPop();
   }
-  function uiPreset() {
-    if (!uiOff.size) return 'all';
-    var off = uiKeys().filter(function (k) { return SIMPLE_ON.indexOf(k) < 0; });
-    return off.length === uiOff.size && off.every(function (k) { return uiOff.has(k); }) ? 'simple' : '';
-  }
+  // Presets affect map controls only. Preserve routes, alerts, login and the other tabs.
+  function uiPreset() { return mapSettings.identify(uiOff); }
   function setPreset(p) {
-    uiOff = new Set(p === 'simple' ? uiKeys().filter(function (k) { return SIMPLE_ON.indexOf(k) < 0; }) : []);
+    var hidden = mapSettings.preset(p);
+    if (!hidden) return;
+    uiOff = new Set(hidden);
     save('hideUi', Array.from(uiOff));
     applyUi();
-    UI_LAYERS.forEach(function (l) { var want = p === 'all' && !!LAYER_DEFAULT[l]; if (!!state.layers[l] !== want) setLayer(l, want); });
+    UI_LAYERS.forEach(function (l) { var want = !uiOff.has('layer:' + l) && !!mapSettings.defaults[l]; if (!!state.layers[l] !== want) setLayer(l, want); });
     if (uiOff.has('mode:' + state.mode)) setMode(firstMode());
     gcRun(); alertCheck(); renderInfo();
-    if (p === 'all') lightRefresh();
+    if (p !== 'simple') lightRefresh();
     renderLookPop();
   }
   function uiHtml() {
@@ -6871,9 +6716,17 @@
       }).join('') + '</div>';
     };
     var pre = uiPreset();
-    return '<h3>' + esc(t('ui.title')) + '</h3><div class="ui-presets">' +
+    return '<h3>' + esc(t('ui.title')) + '</h3><p class="note" role="status" id="mapSaveWarn"' +
+      (unsavedDisplay.size ? '' : ' hidden') + '>' + esc(t('ui.unsaved')) + '</p><div class="ui-presets">' +
       '<button type="button" data-ui-preset="simple" aria-pressed="' + (pre === 'simple') + '">' + esc(t('ui.simple')) + '</button>' +
       '<button type="button" data-ui-preset="all" aria-pressed="' + (pre === 'all') + '">' + esc(t('ui.all')) + '</button>' +
+      mapSettings.roles.map(function (key) {
+        return '<button type="button" data-ui-preset="' + key + '" aria-pressed="' + (pre === key) + '">' + esc(t('ui.' + key)) + '</button>';
+      }).join('') + '</div><h4>' + esc(t('ui.fps')) + '</h4><div class="ui-presets">' +
+      [0, 30, 15].map(function (n) {
+        return '<button type="button" data-map-fps="' + n + '" aria-pressed="' + (fpsLimit === n) + '">' +
+          esc(t(n === 15 ? 'ui.multi' : n === 30 ? 'ui.light' : 'ui.native')) + '</button>';
+      }).join('') +
       '<button type="button" id="denseUi" aria-pressed="' + document.documentElement.classList.contains('ui-dense') +
       '" title="' + esc(t('ui.denseTip')) + '">' + esc(t('ui.dense')) + '</button></div>' +
       '<p class="note">' + esc(t('ui.note')) + '</p>' +
@@ -6889,113 +6742,117 @@
   var SSO_APPS = 'https://developers.eveonline.com/authorized-apps';
   var KEY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 14 2M11.5 4.5l1.8 1.8M9.8 6.2l1.4 1.4"/></svg>';
   // login failures in words a player can act on; '' when the page simply stayed
+  function storageNotice(A) {
+    return (isDesktop ? deviceNote() : t(A.sessionOnly() ? 'sso.tab' : 'sso.migrate')) + ' ' + t('sso.store');
+  }
   function ssoFail(e) {
     var m = String((e && e.message) || e || '');
     if (m === 'stay') return '';
+    if (m === 'storage') return t('dc.storeFail');
     if (m === 'state') return t('sso.eState');
     if (m === 'timeout') return t('sso.eTime');
     if (m === 'access_denied') return t('sso.eDeny');
     if ((e && e.name === 'TypeError') || /failed to fetch|networkerror|load failed/i.test(m)) return t('sso.eNet');
     return t('sso.fail', m);
   }
-  var me = { id: 0, name: '', online: null, sys: -1, sid: 0, ship: 0, jdc: null, fat: null, slowAt: 0 }, meTimer = 0, meFollow = true, meErr = '', meNearOn = false, meNearSeen = {};
+  var me = { id: 0, name: '', online: null, sys: -1, sid: 0, ship: 0, jdc: null, fat: null, slowAt: 0 }, meFollow = true, meErr = '', meNearOn = false;
+  var pilotPoller, nearRadar;
   function sso() { var A = window.WCSSO; return A && canRefresh() && A.available() ? A : null; }
   function meChar() { var A = sso(), c = A && A.current(); return c && !c.bad ? c : null; }
-  function meSys() { return meChar() && me.sys >= 0 ? me.sys : -1; }
+  function meSys() { var c = meChar(); return c && c.id === me.id && me.online && me.sys >= 0 ? me.sys : -1; }
   function meReset(id) {
-    clearTimeout(meTimer);
+    pilotPoller.reset();
     me = { id: id || 0, name: '', online: null, sys: -1, sid: 0, ship: 0, jdc: null, fat: null, slowAt: 0 };
-    meNearSeen = {};
+    meErr = '';
+    nearRadar.reset();
     km = { id: id || 0, list: null, busy: false, err: '', at: 0 };
     kmBodies = {};
   }
   function meChanged() {
     var c = meChar();
-    if (!c || c.id !== me.id) meReset(c ? c.id : 0);
-    if (c) me.name = c.name;
-    renderSso(); renderMeUi(); renderKm(); draw();
+    var access = c && ['loc', 'ship', 'skill', 'fat'].map(function (k) { return +sso().enabled(k, c.id); }).join('');
+    if (!c || c.id !== me.id || me.access !== access) { meReset(c ? c.id : 0); me.access = access; }
+    else if (!sso().has(KM_SCOPE, c.id)) { km = { id: c.id, list: null, busy: false, err: '', at: 0 }; kmBodies = {}; }
+    if (c) { me.name = c.name; me.useLocation = sso().enabled('loc', c.id); }
+    if (pilots) pilots.reset();
+    renderSso(); renderMeUi(); renderKm(); draw(); compactDraw();
     if (c) { mePoll(); kmLoad(); }
+    if (feedReady && meNearOn) gcRun();
   }
   function mePoll() {
-    clearTimeout(meTimer);
-    var A = sso(), c = meChar();
-    if (!c || document.hidden) return;   // visibilitychange starts it again
-    var base = '/characters/' + c.id + '/';
-    if (Date.now() - me.slowAt > ME_SLOW_MS) { me.slowAt = Date.now(); meSlow(A, base); }
-    A.esi(base + 'online/').then(function (r) {
-      if (me.id !== c.id) return;
-      me.online = !!(r.body && r.body.online);
-      if (!me.online) { renderSso(); meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, r.expires - Date.now() + 500)); return; }
-      return Promise.all([A.esi(base + 'location/'), A.esi(base + 'ship/')]).then(function (x) {
-        if (me.id !== c.id) return;
-        meSet(x[0].body || {}, x[1].body || {});
-        meTimer = setTimeout(mePoll, Math.max(ME_LOC_MS, Math.min(x[0].expires, x[1].expires) - Date.now() + 500));
-      });
-    }).catch(function (e) {
-      meErr = ssoFail(e); renderSso();
-      meTimer = setTimeout(mePoll, 60000);
+    var c = meChar();
+    if (c && c.id === me.id) return pilotPoller.poll(sso(), me);
+  }
+  function initPilotWatch() {
+    nearRadar = window.WCPilotWatch.createRadar(window.WCLiveIntel.distances, NEAR_JUMPS, ME_NEAR_MS);
+    pilotPoller = window.WCPilotWatch.createPoller({
+      current: function (owner) { var c = meChar(); return owner === me && c && c.id === owner.id; },
+      visible: function () { return !document.hidden || compactOn(); },
+      slow: meSlow, repeat: mePoll, fastMs: ME_LOC_MS, slowMs: ME_SLOW_MS,
+      update: function (online, loc, ship, err) {
+        me.online = online;
+        if (online === false || err) me.ship = 0;
+        meSet(loc, ship, err);
+      },
+      failure: function (e) {
+        me.online = null;
+        meSet({}, {}, e);
+      }
     });
   }
   // skills and fatigue change slowly: read with the first poll and every ME_SLOW_MS after
   function meSlow(A, base) {
-    var id = me.id;
-    A.esi(base + 'skills/').then(function (r) {
+    var id = me.id, owner = me;
+    if (A.enabled('skill', id)) A.esi(base + 'skills/', { char: id }).then(function (r) {
       var sk = ((r.body && r.body.skills) || []).filter(function (s) { return s.skill_id === JDC_SKILL; })[0];
       var lv = sk ? sk.active_skill_level : 0;
-      if (me.id !== id || lv === me.jdc) return;
+      if (me !== owner || lv === me.jdc) return;
       me.jdc = lv;
       if (state.jdc !== lv) { state.jdc = lv; save('jdc', lv); $('jdc').value = String(lv); recompute(); renderInfo(); }
       renderMeUi();
     }, function () { /* the line stays empty */ });
-    A.esi(base + 'fatigue/').then(function (r) {
-      if (me.id !== id) return;
+    if (A.enabled('fat', id)) A.esi(base + 'fatigue/', { char: id }).then(function (r) {
+      if (me !== owner) return;
       var end = Date.parse((r.body && r.body.jump_fatigue_expire_date) || '') || 0;
       me.fat = end;
+      me.jumpAt = Date.parse((r.body && r.body.last_jump_date) || '') || 0;
       setFatigue(end > Date.now() ? end : 0);
     }, function () { /* manual entry stays */ });
   }
-  function meSet(loc, sh) {
+  function meSet(loc, sh, err) {
     var sid = +loc.solar_system_id || 0, i = byId[sid], moved = sid !== me.sid, first = !me.sid;
-    me.sys = i != null ? i : -1; me.sid = sid; meErr = '';
+    me.fixAt = sid ? Date.now() : 0;
+    me.sys = i != null ? i : -1; me.sid = sid; meErr = err ? ssoFail(err) : '';
     if (sh.ship_type_id && sh.ship_type_id !== me.ship) { me.ship = sh.ship_type_id; meShip(); }
     if (moved && sid) {
       if (meFollow && !(first && meLinked)) meGo();   // a page opened from a shared link keeps its view until the first jump
-      if (me.sys >= 0) meNearCheck();
     }
-    renderSso(); renderMeUi(); draw();
+    if (moved && meNearOn && feedReady) { gcRun(); meNearCheck(); }
+    renderSso(); renderMeUi(); draw(); compactDraw();
   }
   // a jump-capable hull sets the jump route's ship class; picking another class by hand holds until the next change
   function meShip() {
+    var owner = me, requested = me.ship;
     loadShips().then(function () {
+      if (me !== owner || me.ship !== requested) return;
       var r = shipN && shipN[me.ship], D = window.WC_SHIPS, g = r && D ? D.g[r[1]][0] : 0, k = JUMP_GROUP[g];
       if (k && state.ship !== k) { state.ship = k; save('ship', k); $('ship').value = k; stDefault(); recompute(); renderInfo(); }
       renderSso(); renderMeUi();
     });
   }
   function meStatus() {
+    if (!sso().enabled('loc', me.id)) return me.ship ? typeName(me.ship) : '';
     if (me.online == null) return t('sso.reading');
     if (!me.online) return t('sso.off');
     return [t('sso.on'), me.sys >= 0 ? nm(S[me.sys]) : t('sso.noSys'), me.ship ? typeName(me.ship) : ''].filter(Boolean).join(' · ');
   }
-  function meOverlay(rad, vis, tags) {
-    var i = meSys();
-    if (i < 0 || !vis(S[i])) return;
-    var x = sx(S[i]), y = sy(S[i]), r = rad + 7;
-    var shape = function () { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); };
-    ctx.save();
-    shape(); ctx.strokeStyle = P.bg; ctx.lineWidth = 5; ctx.stroke();
-    shape(); ctx.strokeStyle = P.accent; ctx.lineWidth = 2.2; ctx.stroke();
-    ctx.restore();
-    tags.push([S[i], me.name, P.accent, -r - 9]);
-  }
-
   // follow my location: the map (and the chain tab, when open) moves to the character's system on each jump
   function meGo() {
     if (me.sys >= 0) centerOn(me.sys, Math.max(view.k, 6));
     if (chainOn && me.sid && window.WCChain.focus) {
-      var sid = me.sid;
+      var sid = me.sid, owner = me;
       window.WCChain.focus(sid);
-      setTimeout(function () { if (meFollow && me.sid === sid) window.WCChain.focus(sid); }, 11000);   // after the chain's own poll has added a new system
+      setTimeout(function () { if (meFollow && me === owner && me.sid === sid) window.WCChain.focus(sid); }, 11000);   // after the chain's own poll has added a new system
     }
   }
   // a phone has no hover, so a press says in words what the crosshair button now does
@@ -7093,13 +6950,22 @@
   var wpBusy = false;
   function sendWaypoints(list, btn) {
     var A = sso();
-    if (!A || wpBusy || !list.length) return;
+    var pilot = meChar();
+    if (!A || !pilot || wpBusy || !list.length) return;
+    // A new consent must never send a route automatically, especially after switching characters.
+    if (!A.enabled('wp', pilot.id)) {
+      if (window.confirm(t('sso.wpAsk', pilot.name))) {
+        A.login(A.featureScopes(['wp']), false, pilot.id).catch(function (e) { meErr = ssoFail(e); renderSso(); });
+      }
+      return;
+    }
     wpBusy = true;
     var n = 0, label = btn ? btn.textContent : '';
     var step = function () {
       if (n >= list.length) return Promise.resolve();
+      if (!meChar() || meChar().id !== pilot.id || !A.enabled('wp', pilot.id)) return Promise.reject(new Error('login'));
       if (btn) btn.textContent = t('wp.sending', n + 1, list.length);
-      return A.esi('/ui/autopilot/waypoint/?add_to_beginning=false&clear_other_waypoints=' + (n === 0) + '&destination_id=' + S[list[n]].id, { method: 'POST' })
+      return A.esi('/ui/autopilot/waypoint/?add_to_beginning=false&clear_other_waypoints=' + (n === 0) + '&destination_id=' + S[list[n]].id, { method: 'POST', char: pilot.id })
         .then(function () { n++; return step(); });
     };
     step().then(function () {
@@ -7123,7 +6989,11 @@
   }
 
   // jump fatigue: typed as h:mm or read from the character; kept as the time it ends (wcmap:fatigueEnd)
-  function setFatigue(end) { save('fatigueEnd', end || 0); renderFatigue(); }
+  function setFatigue(end) {
+    var was = fatigueEnd();
+    save('fatigueEnd', end || 0); renderFatigue();
+    if (was !== fatigueEnd() && state.cp && state.cp.path) renderMeasure(state.cp);   // the waits on the way start from it
+  }
   function fatigueEnd() { var e = +load('fatigueEnd', 0) || 0; return e > Date.now() ? e : 0; }
   function hmLeft(ms) { var m = Math.ceil(ms / 60000); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }
   function renderFatigue() {
@@ -7138,6 +7008,7 @@
     $('nearBox').hidden = !canRefresh();
     meNearOn = canRefresh() && load('nearAlert', false) === true;
     $('nearAlert').checked = meNearOn;
+    renderNear();
     $('nearAlert').addEventListener('change', function () { setNear(this.checked); });
     var inp = $('fatigueIn');
     inp.addEventListener('change', function () { readFatigue(inp.value); });
@@ -7156,11 +7027,12 @@
 
   // what the login filled in, under the controls it set
   function renderMeUi() {
+    renderNear();
     var c = meChar(), j = $('meJump'), fb = $('meFromBtn'), cw = $('ctxWp'), hb = $('homeBtn'), zm = $('zme');
     if (fb) fb.hidden = meSys() < 0;
     if (cw) cw.hidden = !c;
     if (hb) { hb.hidden = !c; hb.title = myHome() ? t('home.to', sysLabel(myHome())) : t('home.need'); }
-    if (zm) { zm.hidden = !c; zm.setAttribute('aria-pressed', String(!!(c && meFollow))); zm.title = t('sso.follow') + '\n' + t(c && meFollow ? 'zme.on' : 'zme.off'); zm.setAttribute('aria-label', t('sso.follow')); }
+    if (zm) { zm.hidden = !c || !sso().enabled('loc', c.id); zm.setAttribute('aria-pressed', String(!!(c && meFollow))); zm.title = t('sso.follow') + '\n' + t(c && meFollow ? 'zme.on' : 'zme.off'); zm.setAttribute('aria-label', t('sso.follow')); }
     if (j) {
       var parts = [];
       if (c && me.ship) parts.push(t('me.ship', typeName(me.ship)));
@@ -7172,44 +7044,160 @@
 
   // alerts within NEAR_JUMPS of the route start, or of the character's system when logged in: gate camps,
   // gang heads of the last 20 minutes and tracked names; each one once per ME_NEAR_MS
-  function nearCenter() { var i = meSys(); return i >= 0 ? i : state.start; }
-  function nearSet(from) {
-    var out = {}, q = [from], d = 0;
-    out[from] = 0;
-    while (q.length && d < NEAR_JUMPS) {
-      var next = [];
-      q.forEach(function (i) { adj[i].forEach(function (j) { if (out[j] == null) { out[j] = d + 1; next.push(j); } }); });
-      q = next; d++;
-    }
-    return out;
+  function nearCenter() {
+    // A wormhole or an unavailable character location is not a gate route start.
+    if (me.useLocation) return meSys();
+    return state.fromThera ? -1 : state.start;
   }
-  function meNearCheck() {
-    if (!meNearOn || !canRefresh()) return;
+  function renderNear() {
+    var el = $('nearStatus');
+    el.hidden = !meNearOn;
+    if (!meNearOn) { el.textContent = ''; return; }
     var from = nearCenter();
-    if (from == null || from < 0) return;
-    var near = nearSet(from), now = Date.now(), fire = function (key, i, title, body) {
-      if (meNearSeen[key] && now - meNearSeen[key] < ME_NEAR_MS) return;
-      meNearSeen[key] = now;
-      notify({ key: 'near:' + key, i: i, title: title, body: body });
-    };
-    Object.keys(near).forEach(function (k) {
-      var i = +k, c = campOf(i);
-      if (c && c.status === 'camp') fire('camp:' + S[i].id, i, nm(S[i]) + ' · ' + t('gc.camp'), t('near.d', near[k]));
-    });
-    if (liveOn()) war.gangs.forEach(function (g) {
-      if (now - g.last > 20 * 60000) return;
-      var i = byId[g.path[g.path.length - 1].sys];
-      if (i != null && near[i] != null) fire('gang:' + g.id, i, nm(S[i]) + ' · ' + gangLabel(g.pilots), t('near.d', near[i]));
-    });
-    follows.forEach(function (f) {
-      var tr = followTrail(f.id), h = tr[tr.length - 1], i = h ? byId[h.sys] : null;
-      if (i != null && near[i] != null && now - h.t < 20 * 60000) fire('fo:' + f.id + ':' + S[i].id, i, nm(S[i]) + ' · ' + (f.name || nameFor(f.id)), t('near.d', near[i]));
+    el.textContent = from < 0 ? t(me.useLocation ? 'near.noPilot' : 'near.noStart') :
+      me.useLocation ? t('near.pilot', nm(S[from]), hhmmLocal(me.fixAt)) : t('near.start', nm(S[from]));
+  }
+  function nearWatch() { return meNearOn && canRefresh() && nearCenter() >= 0; }
+  function meNearCheck() {
+    if (!nearWatch()) return;
+    nearRadar.scan({ now: Date.now(), from: nearCenter(), adj, byId, systems: S,
+      campOf, gangs: liveOn() ? war.gangs : [], follows, followTrail }).forEach(function (hit) {
+      var x = hit.item, label = hit.kind === 'camp' ? t('gc.camp') :
+        hit.kind === 'gang' ? gangLabel(x.pilots) : x.name || nameFor(x.id);
+      notify({ key: 'near:' + hit.key, i: hit.i, title: nm(S[hit.i]) + ' · ' + label, body: t('near.d', hit.distance) });
     });
   }
-  function setNear(on) { meNearOn = !!on; save('nearAlert', meNearOn); if (meNearOn) { askNotify(); meNearCheck(); } }
+  function setNear(on) {
+    meNearOn = !!on;
+    save('nearAlert', meNearOn);
+    renderNear();
+    if (meNearOn) askNotify();
+    gcRun();
+    meNearCheck();
+  }
+
+  // ---- every signed-in character (app/pilots.js), and the small route window (app/compact.js) ----
+  var pilots = null, compact = null, compactKey = 'short', compactAt = { key: '', k: 0 };
+  function compactOn() { return !!compact && compact.open(); }
+  function compactDraw() { if (compactOn()) compact.draw(); }
+  // the other characters are read only while something shows them
+  function pilotsSync() {
+    var A = sso(), pop = $('ssoPop');
+    if (!A || !window.WCPilots) return;
+    if (!pilots) pilots = window.WCPilots.create({ sso: sso, changed: function () { renderSso(); compactDraw(); } });
+    if (compactOn() || (!document.hidden && pop && !pop.hidden)) { loadShips(); pilots.start(); } else pilots.stop();
+  }
+  // a row of the overview; the map's own character is read more often (mePoll), so its newer answer is used
+  function pilotRows() {
+    var c = meChar();
+    return pilots ? pilots.list().map(function (p) {
+      if (c && p.id === c.id && me.id === c.id && me.online != null) {
+        p.state = me.online ? 'on' : 'off'; p.old = false;
+        if (me.sid) { p.sys = me.sid; p.at = me.fixAt; }
+        if (me.ship) p.ship = me.ship;
+      }
+      p.i = byId[p.sys];
+      return p;
+    }) : [];
+  }
+  function pilotDanger(p) {   // only what was seen: a system without a sign is never called safe here
+    if (p.state !== 'on' || p.i == null) return '';
+    var c = campOf(p.i), g = gankOf(p.i);
+    return c && (c.status === 'camp' || c.sb) ? t('gc.camp') : g && g.status === 'gank' ? t('gk.tag') : '';
+  }
+  function pilotText(p) {   // [state, ship, fatigue, why the row is incomplete]
+    var words = [];
+    if (p.state === 'bad') return [t('sso.bad')];
+    if (p.state === 'none') return [t('pl.none')];
+    if (p.state === 'reading') return [t('sso.reading')];
+    if (p.state !== 'error' && p.state !== 'part') words.push(t('sso.' + p.state));
+    if (p.ship) words.push(typeName(p.ship));
+    if (p.fat) words.push(t('pl.fat', hmLeft(p.fat - Date.now())));
+    if (p.err === 'auth') words.push(t('pl.auth'));
+    else if (p.err) words.push(t('pl.err', hhmmLocal(p.retry)));
+    return words;
+  }
+  function pilotHtml(id) {
+    var p = pilotRows().filter(function (x) { return x.id === id; })[0];
+    if (!p) return esc(meChar() && meChar().id === id ? meStatus() : '');
+    var hot = pilotDanger(p), where = !p.sys ? '' : p.i == null ? esc(t('sso.noSys')) :
+      '<button type="button" class="link" data-pilot-go="' + p.i + '">' + esc(nm(S[p.i])) + '</button> ' + secBadge(S[p.i].ds);
+    if (where && p.old) where += ' ' + esc(t('pl.old', hhmmLocal(p.at)));
+    return [hot ? '<span class="pl-hot">' + esc(hot) + '</span>' : '', where].concat(pilotText(p).map(esc)).filter(Boolean).join(' · ');
+  }
+  function feedClear() {
+    var f = feedState();
+    return !!f.on && !f.err && !f.stale && !f.syncing && !!f.checkedAt && (f.cover || 0) >= 30;
+  }
+  function compactModel() {
+    var r = state.routes[compactKey] || state.routes.short || state.routes.safe, f = feedState(), here = meSys();
+    if (!r) return { state: 'none' };
+    if (compactAt.key !== r.key) compactAt = { key: r.key, k: 0 };
+    var m = window.WCCompact.model({ path: r.path, here: here, last: compactAt.k,
+      info: function (i) { var s = S[i]; return s ? { name: nm(s), sec: s.ds, camp: campOf(i), gank: gankOf(i), lost: s.h ? (s.h[0] || 0) + (s.h[1] || 0) : null } : null; },
+      feed: { ready: feedClear(), text: feedErr(f, hhmmLocal) || (feedClear() ? '' : t('gc.reading', f.cover || 0)) } });
+    if (m.k >= 0) compactAt.k = m.k;
+    return m;
+  }
+  function compactTags(x) {
+    return x.kinds.map(function (k) { return t({ camp: 'gc.camp', gate: 'trip.gateKill', sb: 'gc.sb', bubble: 'gc.bubble', gank: 'gk.tag' }[k]); }).join(', ');
+  }
+  function compactHtml() {
+    var m = compactModel(), f = feedState(), h = '', A = sso();
+    var sys = function (x) { return '<button type="button" class="link" data-cw="go" data-v="' + x.i + '">' + esc(x.name) + '</button>'; };
+    if (m.state === 'none') h += '<p class="cw-say">' + esc(state.start >= 0 && state.goal >= 0 ? t('noRoute') : t('cw.none')) + '</p>';
+    else {
+      h += '<h1 class="cw-h">' + esc(endName('start') + ' → ' + endName('goal')) + '</h1><div class="cw-r">' + ['short', 'safe'].map(function (k) {
+        var r = state.routes[k];
+        return r ? '<button type="button" data-cw="key" data-v="' + k + '" aria-pressed="' + (compactKey === k) + '">' + esc(t('route.' + k)) + ' ' + r.jumps + '</button>' : '';
+      }).join('') + '</div>';
+      if (m.state !== 'off') h += '<p class="cw-left"><b>' + esc(m.state === 'there' ? t('cw.there') : t('cw.left', m.left)) + '</b>' +
+        (m.state === 'on' ? ' <span class="note">' + esc(nm(S[me.sys]) + ' · ' + hhmmLocal(me.fixAt)) + '</span>' : '') + '</p>';
+      if (m.state === 'off') h += '<p class="cw-say">' + esc(t('cw.off', nm(S[me.sys]))) + ' <button type="button" data-cw="from">' + esc(t('cw.from')) + '</button></p>';
+      var d = m.danger || m.watch;
+      h += '<p class="cw-s ' + (m.danger ? 'bad' : m.watch ? 'watch' : m.calm ? 'ok' : '') + '" role="status">' + (d ? sys(d) + ' · ' + esc(compactTags(d) + ' · ' + (d.d ? t('cw.ahead', d.d) : t('cw.now'))) :
+        esc(m.calm ? t('gk.clearAll', hhmmLocal(f.checkedAt)) : t('trip.state.unknown'))) + '</p>';
+      if (m.feedText) h += '<p class="note">' + esc(m.feedText) + '</p>';
+      h += '<ol class="cw-l">' + m.next.map(function (x, n) {
+        return '<li class="' + (x.hot ? 'hot' : '') + (n === 0 && m.state === 'on' ? ' here' : '') + '"><span class="cw-d">' + x.d + '</span> ' + secBadge(x.sec) + ' ' + sys(x) +
+          (x.kinds.length ? ' <span class="cw-k">' + esc(compactTags(x)) + '</span>' : '') + (x.lost ? ' <span class="note">' + esc(t('cw.lost', x.lost)) + '</span>' : '') + '</li>';
+      }).join('') + '</ol>' + (m.more ? '<p class="note">' + esc(t('gc.more', m.more)) + '</p>' : '');
+    }
+    var list = pilotRows();
+    if (list.length) h += '<h2 class="cw-h2">' + esc(t('sso.chars')) + '</h2><ul class="cw-p">' + list.map(function (p) {
+      var hot = pilotDanger(p);
+      return '<li class="' + (hot ? 'hot' : '') + '"><b>' + esc(p.name) + '</b> ' + (p.i != null ? '<button type="button" class="link" data-cw="go" data-v="' + p.i + '">' + esc(nm(S[p.i])) + '</button> ' + secBadge(S[p.i].ds) : p.sys ? esc(t('sso.noSys')) : '') +
+        (hot ? ' <span class="cw-k">' + esc(hot) + '</span>' : '') + ' <span class="note">' + esc((p.old && p.at ? [t('pl.old', hhmmLocal(p.at))] : []).concat(pilotText(p)).join(' · ')) + '</span></li>';
+    }).join('') + '</ul>';
+    if (m.state === 'plan') h += '<p class="note">' + esc(t(A && A.current() ? 'cw.noLoc' : 'cw.login')) + '</p>';
+    return h;
+  }
+  function initCompact() {
+    var b = $('routeWin');
+    if (!window.WCCompact || !b) return;
+    compactKey = load('compactKey', 'short') === 'safe' ? 'safe' : 'short';
+    compact = window.WCCompact.create({
+      load: load, save: save, html: compactHtml,
+      title: function () { return (endName('goal') ? endName('goal') + ' · ' : '') + "Cat's Eye"; },
+      // a failed read waits for its own timer; the others are answered from the ESI cache until they expire
+      beat: function () { if (!meErr) mePoll(); if (pilots) pilots.tick(); },
+      changed: function (on) { b.setAttribute('aria-pressed', String(on)); pilotsSync(); gcRun(); mePoll(); },
+      act: function (what, v) {
+        if (what === 'key') { compactKey = v === 'safe' ? 'safe' : 'short'; save('compactKey', compactKey); compactDraw(); }
+        if (what === 'from') meFrom();
+        if (what === 'go' && S[+v]) { setView('map'); centerOn(+v, 6); select(+v); }
+      }
+    });
+    // a phone shows one page at a time: a second window would only cover the map
+    b.hidden = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    b.addEventListener('click', function () {
+      if (compactOn()) { compact.close(); return; }
+      compact.show().then(function (ok) { if (!ok) window.alert(t('cw.blocked')); });
+    });
+  }
 
   // ---- header button and window ----
-  function closeSso() { var p = $('ssoPop'); if (p) { p.hidden = true; $('ssoBtn').setAttribute('aria-expanded', 'false'); } }
+  function closeSso() { var p = $('ssoPop'); if (p) { p.hidden = true; $('ssoBtn').setAttribute('aria-expanded', 'false'); pilotsSync(); } }
   function renderSso() {
     var A = sso(), pop = $('ssoPop'), btn = $('ssoBtn');
     if (!A || !pop) return;
@@ -7221,28 +7209,39 @@
     if (pop.hidden) return;
     var fo = document.activeElement;
     if (homeEdit && fo && fo.closest && fo.closest('.sso-hform')) return;   // the location poll must not wipe a name being typed
+    var checked = Array.from(pop.querySelectorAll('[data-permission]:checked:not(:disabled)')).map(function (x) { return x.dataset.permission; });
+    if (pop.dataset.pilot !== String(c ? c.id : 0)) checked = [];
+    pop.dataset.pilot = String(c ? c.id : 0);
+    var choices = '<div class="sso-list">' + ['loc','ship','skill','fat','wp'].map(function (key) {
+      var active = c && A.enabled(key, c.id);
+      return '<label class="check"><input type="checkbox" data-permission="' + key + '"' +
+        (active ? ' checked disabled' : checked.indexOf(key) >= 0 ? ' checked' : '') + '><span>' + esc(t('sso.f.' + key)) + '</span></label>';
+    }).join('') + '</div>';
     var feats = '<ul class="sso-list">' + SSO_FEATS.map(function (k) {
       return '<li><b>' + esc(t('sso.f.' + k)) + '</b><span>' + esc(t('sso.m.' + k)) + '</span></li>';
     }).join('') + '</ul>';
     var h = c ? '<h3>' + esc(t('sso.chars')) + '</h3>' : '<h3>' + esc(t('sso.btn')) + '</h3><p class="sso-opt">' + esc(t('sso.opt')) + '</p>';
     if (!c) {
-      h += '<p class="note">' + esc(t('sso.what')) + '</p>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p>' +
+      h += '<p class="note">' + esc(t('sso.what')) + '</p>' + choices + '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '</details>' + '<p class="note">' + esc(storageNotice(A)) + '</p>' +
         '<div class="sso-acts"><button type="button" class="sso-go" data-sso="login">' + esc(t('sso.go')) + '</button>' +
         '<button type="button" data-sso="skip">' + esc(t('sso.skip')) + '</button>' + adminBtn() + '</div>';
     } else {
       h += '<ul class="sso-chars">' + list.map(function (x) {
         var cur = x.id === c.id;
         return '<li' + (cur ? ' class="cur"' : '') + '><img src="https://images.evetech.net/characters/' + (+x.id) + '/portrait?size=64" width="32" height="32" alt="">' +
-          '<span class="sso-name"><b>' + esc(x.name) + '</b><span class="note">' + esc(x.bad ? t('sso.bad') : cur ? meStatus() : '') + '</span>' + homeRow(x.id) + '</span>' +
+          '<span class="sso-name"><b>' + esc(x.name) + '</b><span class="note">' + pilotHtml(x.id) + '</span>' + homeRow(x.id) + '</span>' +
           (cur || x.bad ? '' : '<button type="button" class="link" data-sso-use="' + (+x.id) + '">' + esc(t('sso.use')) + '</button>') +
           '<button type="button" class="link" data-sso-out="' + (+x.id) + '">' + esc(t('sso.out')) + '</button></li>';
       }).join('') + '</ul>' +
-        '<label class="check"><input type="checkbox" id="meFollow"' + (meFollow ? ' checked' : '') + '> <span>' + esc(t('sso.follow')) + '</span></label>' +
+        choices + '<div class="sso-acts"><button type="button" data-sso="grant"' + (c.bad || checked.length ? '' : ' disabled') + '>' + esc(t('sso.grant', c.name)) + '</button></div>' +
+        '<label class="check"' + (A.enabled('loc', c.id) ? '' : ' hidden') + '><input type="checkbox" id="meFollow"' + (meFollow ? ' checked' : '') + '> <span>' + esc(t('sso.follow')) + '</span></label>' +
         '<div class="sso-acts"><button type="button" data-sso="login">' + esc(c.bad ? t('sso.again') : t('sso.add')) + '</button>' +
         adminBtn() + '</div>' +
-        '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '<p class="note">' + esc(t('sso.store')) + '</p></details>' +
+        '<button type="button" class="link" data-sso="outAll">' + esc(t('sso.outAll')) + '</button>' +
+        '<details class="tip"><summary>' + esc(t('sso.scopes')) + '</summary>' + feats + '<p class="note">' + esc(storageNotice(A)) + '</p></details>' +
         '<p class="note"><a href="' + SSO_APPS + '" target="_blank" rel="noopener">' + esc(t('sso.revoke')) + '</a></p>';
     }
+    if (!c && A.pass.current()) h += '<button type="button" class="link" data-sso="outAll">' + esc(t('sso.outAll')) + '</button>';
     if (meErr) h += '<p class="note sso-err">' + esc(meErr) + '</p>';
     pop.innerHTML = h;
   }
@@ -7271,10 +7270,12 @@
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden));
-      renderSso();
+      pilotsSync(); renderSso();
     });
     pop.addEventListener('click', function (e) {
       e.stopPropagation();
+      var at = e.target.closest('[data-pilot-go]');
+      if (at) { closeSso(); setView('map'); centerOn(+at.dataset.pilotGo, 6); select(+at.dataset.pilotGo); return; }
       var hb = e.target.closest('[data-sso-home]');
       if (hb) { homeEdit = +hb.getAttribute('data-sso-home'); renderSso(); var hi = $('ssoHomeIn'); if (hi) { hi.focus(); hi.select(); } return; }
       var hx = e.target.closest('[data-sso-hclear]');
@@ -7283,12 +7284,27 @@
       if (!a) return;
       if (a.hasAttribute('data-sso-use')) { A.use(+a.getAttribute('data-sso-use')); return; }
       if (a.hasAttribute('data-sso-out')) { A.logout(+a.getAttribute('data-sso-out')); return; }
+      if (a.getAttribute('data-sso') === 'outAll') {
+        if (window.confirm(t('sso.confirmOut'))) A.logoutAll();
+        return;
+      }
       if (a.getAttribute('data-sso') === 'skip') { closeSso(); return; }
       if (a.getAttribute('data-sso') === 'admin') { closeSso(); window.WCAdmin.open(); return; }
       meErr = '';
-      A.login().then(function () { renderSso(); }, function (err) { meErr = ssoFail(err); renderSso(); });
+      var current = A.current();
+      var grant = a.getAttribute('data-sso') === 'grant';
+      var want = current && (current.bad || grant) ? current.id : 0;
+      var selected = !current || want ? Array.from(pop.querySelectorAll('[data-permission]:checked:not(:disabled)')).map(function (x) { return x.dataset.permission; }) : [];
+      if (grant && (!current || (!selected.length && !current.bad))) return;
+      A.login(A.featureScopes(selected), false, want).then(function () { renderSso(); }, function (err) { meErr = ssoFail(err); renderSso(); });
     });
-    pop.addEventListener('change', function (e) { if (e.target.id === 'meFollow') setFollow(e.target.checked); });
+    pop.addEventListener('change', function (e) {
+      if (e.target.id === 'meFollow') setFollow(e.target.checked);
+      if (e.target.hasAttribute('data-permission')) {
+        var b = pop.querySelector('[data-sso="grant"]'), c = A.current();
+        if (b) b.disabled = !c || (!c.bad && !pop.querySelector('[data-permission]:checked:not(:disabled)'));
+      }
+    });
     pop.addEventListener('input', function (e) {
       if (e.target.id !== 'ssoHomeIn') return;
       $('ssoHomeList').innerHTML = homeSuggest(e.target.value).map(function (id) { return '<option value="' + esc(sysLabel(id)) + '"></option>'; }).join('');
@@ -7305,9 +7321,11 @@
     });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.sso-box')) closeSso(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) mePoll(); });
+    document.addEventListener('visibilitychange', function () { pilotsSync(); if (!document.hidden) mePoll(); });
     A.on(meChanged);
-    A.resume().then(function (c) { if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); renderSso(); } },
+    var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
+    if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
+    back.then(function (c) { if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
       function (err) { meErr = ssoFail(err); pop.hidden = false; renderSso(); });
     meChanged();
   }
@@ -7340,6 +7358,32 @@
   // ---------- colour theme: graphite or classic, faction accent, colour-blind mode (app/theme.js) ----------
   var FAC_ACCENT = { amarr: 500003, caldari: 500001, gallente: 500004, minmatar: 500002 };
   function closeLook() { $('lookPop').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }
+  function privacyHtml() {
+    var A = sso(), pilots = A ? A.chars().length : 0, D = window.WCDraw;
+    var relay = D && D.roomRelay ? D.roomRelay() : 'MQTT';
+    function note(text) { return '<p class="note">' + esc(text) + '</p>'; }
+    function section(label, body) {
+      return '<details class="tip"><summary>' + esc(t(label)) + '</summary>' + body + '</details>';
+    }
+    var counter = setCounterOff ? '<label class="check"><input type="checkbox" id="privacyCounter"' +
+      (onlineOff ? ' checked' : '') + '> ' + esc(t('online.optout')) + '</label>' + section('privacy.relay', note(t('online.note')) + note(t('privacy.window'))) : '';
+    var locked = deviceStatus().locked;
+    var idle = A && A.idle ? '<label class="note" for="privacyIdle">' + esc(t('privacy.idle')) +
+      '</label> <select id="privacyIdle">' + A.idle.options.map(function (d) {
+        return '<option value="' + d + '"' + (A.idle.days() === d ? ' selected' : '') + '>' +
+          esc(d ? t('privacy.days', d) : t('off')) + '</option>';
+      }).join('') + '</select>' + note(t('privacy.idleHint')) : '';
+    var auth = A ? note(t('sso.chars') + ' · ' + pilots) +
+      ((pilots || A.pass.current() || locked.includes('sso') || locked.includes('ssoRoom')) ? '<button type="button" class="mbtn" id="privacyOut">' + esc(t('sso.outAll')) + '</button>' : '') +
+      note(storageNotice(A)) : '';
+    var hook = dcHook() || locked.includes('dcHook') ? '<button type="button" class="mbtn" id="privacyHook">' + esc(t('privacy.hook')) + '</button>' : '';
+    return '<details class="tip" id="privacySettings"><summary>' + esc(t('privacy.title')) + '</summary>' +
+      counter + auth + idle + hook + '<p class="note" role="status" id="privacyResult"></p>' +
+      section('room.title', note(t('room.note', relay)) + note(t('ch.shareTip')) + note(t('privacy.room'))) +
+      section('card.intel', note(t('intel.privacy')) + note(t('intel.note')) + note(t('privacy.local'))) +
+      section('notice.rep', note(t('notice.repSend') + ' · ' + t('notice.repInfo')) + note(t('privacy.report'))) +
+      section('dc.title', note(t('dc.note'))) + note(t('privacy.copy')) + '</details>';
+  }
   function initLook() {
     var b = $('look'), pop = $('lookPop');
     b.addEventListener('click', function (e) {
@@ -7349,7 +7393,34 @@
     });
     pop.addEventListener('click', function (e) {
       e.stopPropagation();   // the window is redrawn below, so the target is gone by the time a document handler looks
+      if (e.target.id === 'privacyOut') {
+        var auth = sso();
+        if (auth && window.confirm(t('sso.confirmOut'))) {
+          auth.logoutAll(); renderLookPop(); $('privacySettings').open = true;
+          if (deviceStore()) deviceStore().flushed().then(function () { renderLookPop(); });
+        }
+        return;
+      }
+      if (e.target.id === 'privacyHook') {
+        var removed = forgetHook();
+        if (removed) e.target.hidden = true;
+        function hookResult(ok) {
+          if ($('privacyResult')) $('privacyResult').textContent = t(ok ? 'dc.removed' : 'dc.storeFail');
+          if (!ok && $('privacyHook')) $('privacyHook').hidden = false;
+        }
+        if (removed && deviceStore()) deviceStore().flushed().then(function (x) { hookResult(x.mode !== 'error'); });
+        else hookResult(removed);
+        return;
+      }
       var u = e.target.closest('[data-ui]'), pr = e.target.closest('[data-ui-preset]');
+      var limit = e.target.closest('[data-map-fps]');
+      if (limit) {
+        fpsLimit = +limit.dataset.mapFps;
+        save('mapFps', fpsLimit);
+        pop.querySelectorAll('[data-map-fps]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.mapFps === fpsLimit)); });
+        resize();
+        return;
+      }
       if (e.target.closest('#denseUi')) {
         var dense = !document.documentElement.classList.contains('ui-dense');
         save('dense', dense); setDense(dense);
@@ -7375,6 +7446,14 @@
       else window.WCTheme.set({ a: x.getAttribute('data-look-a') });
     });
     pop.addEventListener('change', function (e) {
+      if (e.target.id === 'privacyIdle') {
+        var A = sso(), saved = A && A.idle && A.idle.set(+e.target.value);
+        if (!saved && A && A.idle) e.target.value = String(A.idle.days());
+        $('privacyResult').textContent = saved ? '' : t('sso.storeError');
+        return;
+      }
+      if (e.target.dataset.aw) { setAlertWay(e.target.dataset.aw, e.target.checked); return; }
+      if (e.target.id === 'privacyCounter' && setCounterOff) setCounterOff(e.target.checked);
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
       if (e.target.id === 'lookZoom') { state.zoomInv = e.target.checked; save('zoomInv', state.zoomInv); }
       if (e.target.id === 'lookNames') setNameLang(e.target.value);
@@ -7384,7 +7463,7 @@
     window.WCTheme.on(function () {
       applyPalette(); fontName = null;
       renderAll(); draw();
-      if (window.WCMktView && curView === 'mkt') window.WCMktView.setTheme();
+      if (marketView && curView === 'mkt') marketView.setTheme();
       renderLookPop();
     });
     renderLookPop();
@@ -7410,7 +7489,9 @@
     var fs = window.WCTheme.sizes.map(function (k) {
       return '<button type="button" data-look-f="' + k + '" aria-pressed="' + (c.fz === k) + '">' + esc(t('look.fs' + (k || 'n'))) + '</button>';
     }).join('');
-    pop.innerHTML = uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+    var keepPrivacy = $('privacySettings') && $('privacySettings').open;
+    var keepWays = $('alertWays') && $('alertWays').open;
+    pop.innerHTML = privacyHtml() + alertWaysHtml() + uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
       '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +
@@ -7420,6 +7501,8 @@
       '<h3>' + esc(t('ctx.map')) + '</h3><label class="check"><input type="checkbox" id="lookZoom"' + (state.zoomInv ? ' checked' : '') + '> ' + esc(t('look.zoomInv')) + '</label>';
     var n = keep && pop.querySelector(keep);
     if (n) n.focus();
+    if (keepPrivacy) $('privacySettings').open = true;
+    if (keepWays && $('alertWays')) $('alertWays').open = true;
   }
   // web build only (pages.yml sets WC_HASH): a service worker keeps the content-tagged files (app/sw.js)
   function initCache() {
@@ -7427,6 +7510,11 @@
     if (!window.WC_HASH || !('serviceWorker' in navigator) || !(location.protocol === 'https:' || (location.protocol === 'http:' && local))) return;
     navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
       var urls = [].slice.call(document.querySelectorAll('script[src*="?v="], link[href*="?v="], img[src*="?v="]')).map(function (el) { return el.src || el.href; });
+      // Keep optional features available offline without executing them on map startup.
+      document.querySelectorAll('template[id$="Source"]').forEach(function (source) {
+        var script = source.content.querySelector('script[src]');
+        if (script) urls.push(new URL(script.getAttribute('src'), location.href).href);
+      });
       if (reg.active) reg.active.postMessage({ warm: urls, page: location.href.split('#')[0] });
     }).catch(function () { /* no worker: the browser cache still applies */ });
   }
@@ -7486,7 +7574,7 @@
   }
   function checkUpdate() {
     var repo = window.WCLive && window.WCLive.REPO;
-    if (updApi()) return updCheck(false);
+    if (updApi()) return updates.check(false);
     if (!isDesktop || !repo || !window.WC_VERSION || !window.fetch) return;
     window.WCNet.fetch('https://api.github.com/repos/' + repo + '/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.tag_name) return;
@@ -7495,70 +7583,21 @@
       if (cmpVer(v, window.WC_VERSION) > 0) { newer = { v: v, url: url }; renderVersion(); }
     }).catch(function () { /* offline: no notice */ });
   }
-  /* Desktop updates (desktop-map/updater.js): the version chip checks, the Update button downloads the Release file
-     and checks its SHA256. The Windows exe and the Linux AppImage restart in the new version; the zip, dmg and .deb
-     are saved to Downloads and opened, and the note says what to do with them.
-     A release whose web pack fits this app (desktop-map/pack.js) comes down by itself after a check, a few MB, and
-     the button turns into Apply: the window reloads into it, or the next start does. The Update button, pressed by
-     hand, downloads and applies at once. */
-  var upd = { info: null, st: null, pct: 0, note: null, quiet: false, ready: null }, updTimer = null;
-  var UPD_EVERY = 6 * 3600 * 1000;   // a window left open still finds the weekly release
+  // The shell verifies the download. The controller coordinates retries and progress.
+  var UPD_EVERY = 6 * 3600 * 1000;
   function updApi() { return isDesktop && window.wcDesktop.update ? window.wcDesktop.update : null; }
-  function updSet(st, note) {
-    upd.st = st; upd.note = note === undefined ? upd.note : note;
-    clearTimeout(updTimer);
-    if (st === 'latest' || st === 'checkErr') updTimer = setTimeout(function () { upd.st = null; renderUpd(); }, 5000);
-    renderUpd();
-  }
-  function updBusy() { return upd.st === 'dl' || upd.st === 'restart' || upd.st === 'ready' || upd.st === 'applying'; }
-  function updCheck(manual) {
-    var api = updApi();
-    if (!api || updBusy()) return;
-    if (manual) updSet('checking', null);
-    api.check().then(function (r) {
-      if (!r || r.error) { if (manual) updSet('checkErr'); return; }
-      upd.info = r;
-      newer = r.newer ? { v: r.latest, url: r.page } : null;
-      if (manual || upd.st === 'checking') updSet(r.newer ? null : 'latest');
+  var updates = window.WCUpdateController.create(updApi(), {
+    render: function (s) {
+      var info = s.info;
+      if (s.st === 'dl' && s.pct > 0) return renderUpd();
+      newer = info && info.newer ? { v: info.latest, url: 'https://github.com/' + window.WCLive.REPO + '/releases/latest' } : null;
       renderVersion();
-      if (r.newer && r.pack && !updBusy()) updInstall(true);
-    }, function () { if (manual) updSet('checkErr'); });
-  }
-  var UPD_ERR = { net: 'upd.errNet', notyet: 'upd.errNotYet', hash: 'upd.errHash', sign: 'upd.errSign', none: 'upd.errNone', dev: 'upd.errDev', check: 'upd.errCheck', latest: 'upd.latest', disk: 'upd.errDisk' };
-  // quiet: the download a check starts by itself; it fails without a note (the Update button stays) and ends at Apply
-  function updInstall(quiet) {
-    var api = updApi();
-    if (!api || upd.st === 'dl' || upd.st === 'restart' || upd.st === 'applying') return;
-    if (upd.st === 'ready') return updApply();
-    quiet = quiet === true;
-    upd.pct = 0;
-    upd.quiet = quiet;
-    updSet('dl', null);
-    api.install({ packOnly: quiet }).then(function (r) {
-      if (quiet && (!r || r.error)) return updSet(null, null);
-      if (r && r.how === 'ready') { upd.ready = r.version; return quiet ? updSet('ready', null) : updApply(); }
-      if (!r || r.error) {
-        var code = (r && r.error) || 'net';
-        if (code === 'none' || code === 'dev' || code === 'sign') window.open((upd.info && upd.info.page) || 'https://github.com/' + window.WCLive.REPO + '/releases/latest', '_blank', 'noopener');
-        return updSet(code === 'none' || code === 'dev' || code === 'sign' ? 'page' : 'err', [UPD_ERR[code] || 'upd.errNet']);
-      }
-      if (r.how === 'restart') return updSet('restart', null);
-      var how = r.how === 'saved' ? 'upd.howSaved' : r.kind === 'dmg' ? 'upd.howDmg' : r.kind === 'zip' ? 'upd.howZip' : 'upd.howDeb';
-      updSet('opened', [how, r.file]);
-    }, function () { updSet(quiet ? null : 'err', quiet ? null : ['upd.errNet']); });
-  }
-  // a downloaded web pack: the main process reloads the window into it, so success needs nothing here
-  function updApply() {
-    var api = updApi();
-    if (!api || !api.apply) return;
-    updSet('applying', null);
-    api.apply().then(function (r) {
-      if (r && r.error) updSet('err', [UPD_ERR[r.error] || 'upd.errNet']);
-    }, function () { updSet('err', ['upd.errNet']); });
-  }
-  function updEvent(ev) {
-    if (ev.stage === 'dl' && upd.st === 'dl') { upd.pct = ev.pct || 0; renderUpd(); }
-  }
+    },
+    openRelease: function () {
+      window.open('https://github.com/' + window.WCLive.REPO + '/releases/latest', '_blank', 'noopener');
+    }
+  });
+  var upd = updates.state;
   function renderUpd() {
     var b = $('brandUpd'), box = $('updNote');
     if (!b) return;
@@ -7592,13 +7631,12 @@
     if (!updApi()) return;
     $('brandVer').addEventListener('click', function (e) {   // the app checks here; the release page is behind Update
       e.preventDefault();
-      if (upd.st === 'ready') return updApply();
-      if (newer && !upd.st) return updInstall(false);
-      updCheck(true);
+      if (upd.st === 'ready' || (newer && !upd.st)) return updates.install();
+      updates.check(true);
     });
-    $('brandUpd').addEventListener('click', function () { updInstall(false); });
-    setInterval(function () { updCheck(false); }, UPD_EVERY);
-    $('updNoteX').addEventListener('click', function () { upd.note = null; if (upd.st === 'err' || upd.st === 'page') upd.st = null; renderUpd(); });
+    $('brandUpd').addEventListener('click', updates.install);
+    setInterval(function () { updates.check(false); }, UPD_EVERY);
+    $('updNoteX').addEventListener('click', updates.dismiss);
   }
   function renderAll() {
     renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
@@ -7606,11 +7644,18 @@
   }
 
   // ---------- refresh ----------
-  var busy = false, rfMsg = null;   // [key, args...], translated on render
+  var busy = false, refreshPending = navigator.onLine === false, rfMsg = null;   // [key, args...], translated on render
   function canRefresh() { return isDesktop || (!onClaude && !!window.WCLive && !!window.fetch); }
+  function partialSources() {
+    var keys = { sov: 'mode.sov', camp: 'layer.camp', fw: 'mode.fw', kills: 'fr.kills', jumps: 'hour.jump', names: 'fr.names' };
+    return L && Array.isArray(L.partial) ? L.partial.filter(function (k) {
+      return Object.prototype.hasOwnProperty.call(keys, k);
+    }).map(function (k) { return t(keys[k]); }).join(', ') : '';
+  }
   function showRefreshState() {
     $('refreshBox').hidden = !canRefresh();
-    $('refreshStatus').textContent = rfMsg ? t.apply(null, rfMsg) : '';
+    var missing = partialSources();
+    $('refreshStatus').textContent = rfMsg ? t.apply(null, rfMsg) : missing ? t('rf.partial', missing) : '';
     $('refreshStatus').title = $('refreshStatus').textContent;   // cut short with … in a narrow bar
     renderFresh();
   }
@@ -7622,7 +7667,18 @@
     el.hidden = false;
     el.className = 'fresh ' + (m < 15 ? 'live' : m < 180 ? 'recent' : 'old');
     el.textContent = m < 15 ? t('fresh.live') : m < 60 ? t('ago.m', m) : h < 48 ? t('ago.h', h) : t('ago.d', Math.floor(h / 24));
-    el.title = t('fr.title');
+    var missing = partialSources();
+    if (missing) {
+      el.className = 'fresh recent';
+      el.textContent = t('fr.partial');
+    }
+    el.title = missing ? t('rf.partial', missing) : t('fr.title');
+    var offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (offline || (typeof refreshPending !== 'undefined' && refreshPending)) {
+      el.className = 'fresh old';
+      el.textContent = t(offline ? 'fr.offline' : 'fr.cached');
+      el.title = el.textContent + ' · ' + el.title;
+    }
     renderBrandSub();
     if (!$('freshPop').hidden) renderFreshPop();
   }
@@ -7668,11 +7724,13 @@
     }
     h += '<dl>';
     var net = canRefresh();
-    if (!isNaN(hAt)) h += row('fr.hour', t('fr.hourVal', hm(hAt), hm(hAt + 3600000)), net && 'fr.hourHow');
+    var missing = partialSources(), jumpAt = L && L.jumpAt != null ? L.jumpAt : L && L.hAt;
+    if (missing) h += row('fr.partial', t('rf.partial', missing));
+    if (missing || (L && jumpAt !== L.hAt)) {
+      h += row('fr.kills', when(L.hAt) || '—') + row('hour.jump', when(jumpAt) || '—', net && 'fr.hourHow');
+    } else if (!isNaN(hAt)) h += row('fr.hour', t('fr.hourVal', hm(hAt), hm(hAt + 3600000)), net && 'fr.hourHow');
     if (!isNaN(whAt)) h += row('fr.wh', t('fr.whVal', hm(whAt)), net && 'fr.whHow');
-    if (net) h += row('fr.feed', !state.layers.gatecamp ? t('fr.feedOff') :
-      f.err ? feedErr(f, hm) + (f.at ? ' · ' + t('fr.feedVal', hm(f.at, true), feedCover()) : '') :
-      f.at ? t('fr.feedVal', hm(f.at, true), feedCover()) : t('gc.checking'), 'fr.feedHow');
+    if (net) h += row('fr.feed', feedSummary(f), 'fr.feedHow');
     if (L && L.kills) h += row('fr.km', t('fr.kmVal', L.kills[1]), net && (isDesktop ? 'fr.kmHowApp' : 'fr.kmHowWeb'));
     if (coal.cl && coal.cl.updated) h += row('fr.coal', t('fr.coalVal', coal.cl.updated), net && 'fr.coalHow');
     if (L && L.generated) h += row('fr.last', hm(Date.parse(L.generated)));
@@ -7710,71 +7768,79 @@
   function applyLive(newL) {
     if (!newL || !newL.sov) return;
     L = newL;
-    prepLive();
+    prepLive(true);
     renderAll();
     gcRun();
     alertCheck();
   }
   function progress() { rfMsg = Array.prototype.slice.call(arguments); showRefreshState(); }
-  // ESI and EVE-Scout parts as far as their cache headers allow: Thera/Turnur every 5 minutes, ESI's hourly numbers soon after they change
-  function lightRefresh() {
-    if (busy || document.hidden || !window.WCLive || !canRefresh()) return;
-    var skip = liveSkip(), base = L;   // an answer that arrives after newer data (buildCheck) is dropped
-    window.WCLive.buildLive(M, L, { skip: skip }).then(function (nl) { if (!busy && L === base) { if (!skip.scout) nl.wh.live = true; applyLive(nl); } }, function () { /* next round */ });
-    lightAt = Date.now();
+  // A new web data pack is usable only with this page's program. Commit the
+  // content tag after the script and ESI merge have both succeeded.
+  var buildStale = false, schedule;
+  async function newPack() {
+    var H = window.WC_HASH, file = 'data/map_live.js';
+    if (!H || !H[file] || buildStale) return;
+    var r = await window.WCNet.fetch(location.pathname, { cache: 'no-store' });
+    if (!r.ok) return;
+    var html = await r.text(), m = /"data\/map_live\.js":"([0-9a-f]{10})"/.exec(html);
+    if (!m || m[1] === H[file]) return;
+    var mine = {};
+    Array.prototype.forEach.call(document.scripts, function (s) { var a = /(app\/[\w.-]+\.js)\?v=(\w+)/.exec(s.src); if (a) mine[a[1]] = a[2]; });
+    var re = /src="(app\/[\w.-]+\.js)\?v=(\w+)"/g, a;
+    while ((a = re.exec(html))) if (mine[a[1]] && mine[a[1]] !== a[2]) { buildStale = true; return; }
+    var old = window.WC_LIVE;
+    await loadScript(file, m[1]);
+    var candidate = window.WC_LIVE;
+    window.WC_LIVE = old;
+    if (candidate && candidate !== old && candidate.sov) return { live: candidate, hash: m[1] };
   }
-  /* Web build: the site is rebuilt every 3 hours. A newer data/map_live.js (7/90-day killers, blocs, pins) is
-     loaded into the open page and merged with fresh ESI data; once the program itself changed, the page keeps its data. */
-  var BUILD_MS = 30 * 60000, lightAt = 0, buildAt = Date.now(), buildStale = false;
-  function buildCheck() {
-    var H = window.WC_HASH, cur = H && H['data/map_live.js'];
-    if (!cur || isDesktop || buildStale || busy || document.hidden || !canRefresh()) return;
-    buildAt = Date.now();
-    window.WCNet.fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
-      var m = /"data\/map_live\.js":"([0-9a-f]{10})"/.exec(html);
-      if (!m || m[1] === H['data/map_live.js']) return;
-      var mine = {};
-      Array.prototype.forEach.call(document.scripts, function (s) { var a = /(app\/[\w.-]+\.js)\?v=(\w+)/.exec(s.src); if (a) mine[a[1]] = a[2]; });
-      var re = /src="(app\/[\w.-]+\.js)\?v=(\w+)"/g, a;
-      while ((a = re.exec(html))) if (mine[a[1]] && mine[a[1]] !== a[2]) { buildStale = true; return; }
-      H['data/map_live.js'] = m[1];
-      return loadScript('data/map_live.js').then(function () {
-        var skip = liveSkip();
-        return window.WCLive.buildLive(M, window.WC_LIVE, { skip: skip }).then(function (nl) {
-          if (busy) return;
-          if (!skip.scout) nl.wh.live = true;
-          applyLive(nl); lightAt = Date.now();
-        });
-      });
-    }).catch(function () { /* next round */ });
+  async function fetchRefresh(full, skip, build) {
+    if (isDesktop && full) return window.wcDesktop.refresh(skip);
+    var base = L, pack = build && await newPack().catch(function () { return null; });
+    var live = await window.WCLive.buildLive(M, pack ? pack.live : base, { skip: skip });
+    return { live: live, base: base, pack: pack };
   }
-  // a tab that was hidden catches up when it is shown again
-  function liveVisible() {
-    if (document.hidden) return;
-    if (Date.now() - lightAt >= LIGHT_MS) lightRefresh();
-    if (Date.now() - buildAt >= BUILD_MS) buildCheck();
+  function refreshSchedule() {
+    if (!schedule) schedule = window.WCRefreshSchedule.create({
+      desktop: isDesktop, lightMs: LIGHT_MS, fullMs: AUTO_REFRESH_MS,
+      online: function () { return navigator.onLine !== false; },
+      hidden: function () { return document.hidden; }, settings: liveSkip, fetch: fetchRefresh,
+      begin: function (manual) {
+        if (manual && window.WCFeed && state.layers.gatecamp) window.WCFeed.poke();
+        busy = true; $('refresh').disabled = true; progress('rf.esi');
+      },
+      apply: function (result) {
+        if (!result || !result.live || !result.live.sov || (result.base && L !== result.base)) throw Error('map data');
+        applyLive(result.live);
+        if (result.pack) {
+          window.WC_LIVE = result.pack.live;
+          window.WC_HASH['data/map_live.js'] = result.pack.hash;
+        }
+      },
+      finish: function (full, msg, interrupted) {
+        if (full) { busy = false; $('refresh').disabled = false; }
+        if (!interrupted) refreshPending = !!(msg && msg[0] === 'rf.fail');
+        rfMsg = interrupted ? null : msg;
+        showRefreshState();
+      }
+    });
+    return schedule;
   }
-  function doRefresh() {
-    if (busy) return;
-    if (window.WCFeed && state.layers.gatecamp) window.WCFeed.poke();
-    busy = true; $('refresh').disabled = true; progress('rf.esi');
-    var finish = function (msg) {
-      busy = false; $('refresh').disabled = false;
-      rfMsg = msg;
+  function lightRefresh() { if (canRefresh()) refreshSchedule().request('settings'); }
+  function doRefresh() { if (canRefresh()) refreshSchedule().request('manual'); }
+  function initRefresh() {
+    var tasks = refreshSchedule();
+    function wake() { tasks.request('wake'); }
+    function connection() {
+      if (navigator.onLine === false) refreshPending = true;
+      tasks.request(navigator.onLine === false ? 'offline' : 'online');
       showRefreshState();
-    };
-    if (isDesktop) {
-      window.wcDesktop.refresh(liveSkip()).then(function (r) {
-        if (r && r.live) applyLive(r.live);
-        finish(r && r.kmErr ? ['rf.kmFail'] : null);
-      }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
-    } else {
-      var skip = liveSkip();
-      window.WCLive.buildLive(M, L, { skip: skip, onStep: function () { progress('rf.esi'); } }).then(function (nl) {
-        if (!skip.scout) nl.wh.live = true;
-        applyLive(nl); finish(null); lightAt = Date.now();
-      }, function (e) { finish(['rf.fail', String((e && e.message) || e)]); });
     }
+    window.addEventListener('offline', connection);
+    window.addEventListener('online', connection);
+    document.addEventListener('visibilitychange', wake);
+    setTimeout(wake, 1200);
+    setInterval(wake, 30000);
   }
 
   // ---------- search ----------
@@ -7950,6 +8016,7 @@
     $('routeCopy').addEventListener('click', routeCopy);
     $('measureNums').addEventListener('toggle', function (e) { var d = e.target.closest && e.target.closest('[data-rsys]'); if (d) rsysOpen[d.dataset.rsys] = d.open; }, true);
     $('routeLink').addEventListener('click', function () { copyLink($('routeLink'), shareUrl('route')); });
+    initCompact();
     $('bmList').addEventListener('change', function (e) { var m = e.target.closest && e.target.closest('[data-bm-st-memo]'); if (m) bmStMemo(m.dataset.bmStMemo, m.value); });
     ['whList', 'pochBox', 'fwBox', 'agentBox'].forEach(function (id) {
       $(id).addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('wh-fold')) whOpen[d.dataset.fold] = d.open; }, true);
@@ -8060,7 +8127,7 @@
       var go = e.target.closest('[data-go]');
       if (go) { var i = +go.dataset.go; if (curView !== 'map') setView('map'); centerOn(i, 6); select(i); return; }
       var aso = e.target.closest('[data-as-open]');
-      if (aso && window.WCMktView && !$('views').hidden) { setView('mkt'); window.WCMktView.openAssets(+aso.dataset.asOpen); return; }
+      if (aso && !$('views').hidden) { setView('mkt', { page: 'b:assets', sys: +aso.dataset.asOpen }); return; }
       var act = e.target.closest('[data-act]');
       if (act && state.sel >= 0) {
         if (act.dataset.act === 'constellation') {
@@ -8119,8 +8186,21 @@
       if (b) goCard(b.dataset.card);
       else if (e.target.closest('[data-fold-all]')) foldAll();
     });
-    if (window.ResizeObserver) new ResizeObserver(syncNav).observe($('sideTools'));
-    if (window.ResizeObserver) new ResizeObserver(pageMode).observe(document.querySelector('.bar'));
+    if (window.ResizeObserver) {
+      // A longer freshness label can wrap the phone bar. Writing grid heights
+      // during size delivery would resize the stage in the same observer pass.
+      var layoutFrame = 0;
+      var layoutObserver = new ResizeObserver(function () {
+        if (layoutFrame) return;
+        layoutFrame = requestAnimationFrame(function () {
+          layoutFrame = 0;
+          syncNav();
+          pageMode();
+        });
+      });
+      layoutObserver.observe($('sideTools'));
+      layoutObserver.observe(document.querySelector('.bar'));
+    }
     initGrip();
     $('agentCard').addEventListener('toggle', function () { renderAgents(); draw(); });
     $('agentBox').addEventListener('change', onAgentBox);
@@ -8159,9 +8239,17 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontName = null; draw(); });
     // wormhole ages and camp marks move on; a hidden tab skips the redraw and does it once when shown
     var ageDue = false;
-    function ageRedraw() { if (document.hidden) { ageDue = true; return; } ageDue = false; buildWhAdj(); renderWh(); renderCamp(); draw(); }
+    function ageRedraw() {
+      if (document.hidden) { ageDue = true; return; }
+      ageDue = false;
+      renderCamp();
+      if (Date.now() >= whDue) expireWh();
+      else { renderWh(); draw(); }
+    }
     setInterval(ageRedraw, 5 * 60000);
-    document.addEventListener('visibilitychange', function () { if (ageDue && !document.hidden) ageRedraw(); });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && (ageDue || Date.now() >= whDue)) ageRedraw();
+    });
     xsInit();
   }
   // rows that scroll sideways (phones): an arrow on the side with more that scrolls on tap, and the
@@ -8213,6 +8301,7 @@
   }
 
   function start(m, l) {
+    if (window.WCSSO && window.WCSSO.idle) window.WCSSO.idle.start();
     M = m; L = l;
     applyPalette();
     var sl = startLang();
@@ -8220,11 +8309,9 @@
     nameLang = load('nameLang', '');
     if (LANGS.indexOf(nameLang) < 0) nameLang = '';
     uiLoad();
-    state.mode = load('mode', 'sov'); state.hour = load('hour', 'ship'); state.legendFold = load('legendFold', false); state.ship = load('ship', 'cap'); state.jdc = load('jdc', 5);
-    state.layers = Object.assign({}, LAYER_DEFAULT, load('layers', {}));
+    state.legendFold = load('legendFold', false);
     // the Agents layer used to be on by default with nothing to show until a search; it stays on only after one
     if (state.layers.agents && !load('agentFind', null)) state.layers.agents = false;
-    state.whRoute = load('whRoute', true); state.whSize = load('whSize', 0);
     stDefault();
     state.fwView = load('fwView', 'occ') === 'ins' ? 'ins' : 'occ';
     // 4.3.3 merged the Sovereignty fights card into Conflicts: an old pick of that card opens its tab
@@ -8232,12 +8319,11 @@
     state.cfTab = CF_TABS.indexOf(cf) >= 0 ? cf : toolWasCamp ? 'sov' : state.fwView;
     state.fwPer = load('fwPer', 'y') === 'w' ? 'w' : 'y';
     state.noLancer = !!load('noLancer', false);
-    state.dock = new Set(load('dock', []));
-    state.dockCoal = load('dockCoal', '') || '';
     state.zoomInv = !!load('zoomInv', false);
-    state.show = Object.assign({ short: true, safe: true }, load('show', {}));
     prep();
     canvas = $('map'); ctx = canvas.getContext('2d');
+    gateRisk = window.WCGateRisk.create(sgInfo);
+    initRouteView();
     bmInit();
     bindUi(); bindCanvas();
     $('lang').value = lang;
@@ -8274,6 +8360,7 @@
     initBar();
     initLook();
     initPvp();
+    initPilotWatch();
     initMeManual();
     initSso();
     initOnePop();
@@ -8288,7 +8375,7 @@
     setTimeout(checkUpdate, 4000);
     if (isDesktop) {
       window.wcDesktop.onEvent(function (ev) {
-        if (ev.type === 'update') updEvent(ev);
+        if (ev.type === 'update') updates.progress(ev);
         if (ev.type === 'progress') { if (ev.stage === 'km') progress(ev.total ? 'rf.km' : 'rf.kmCount', ev.done, ev.total); else progress('rf.esi'); }
         if (ev.type === 'live') applyLive(ev.live);
       });
@@ -8322,16 +8409,17 @@
       document.addEventListener('visibilitychange', gcRun);
       document.addEventListener('visibilitychange', gcShown);
       ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, feedInput, { passive: true, capture: true }); });
-      setTimeout(doRefresh, 1200);
-      setInterval(lightRefresh, LIGHT_MS);
-      setInterval(buildCheck, BUILD_MS);
-      document.addEventListener('visibilitychange', liveVisible);
-      if (isDesktop) setInterval(function () { if (!busy && !document.hidden) doRefresh(); }, AUTO_REFRESH_MS);
+      initRefresh();
     }
     setInterval(function () { if (!document.hidden) renderFresh(); }, 15000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) renderFresh(); });
-    // relative times ("6 min ago") in the live windows keep moving while no new kill arrives
-    setInterval(function () { if (!document.hidden && liveOn()) { renderLive(); renderFollow(); renderLivePop(); } }, 30000);
+    // Expire cached danger and refresh the route even when there are no more kill events.
+    setInterval(function () {
+      if (document.hidden || !liveOn()) return;
+      var f = feedState();
+      if ((f.on || f.at) && Date.now() - gcFeedAt >= 15000) gcFeedSoon();
+      else { renderLive(); renderFollow(); renderLivePop(); }
+    }, 30000);
   }
 
   function boot() {

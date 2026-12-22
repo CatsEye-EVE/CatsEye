@@ -100,3 +100,35 @@ test('the new texts are in seven languages', () => {
   }
   assert.ok(T['as.nChars'].every((s) => s.includes('{0}')));
 });
+
+// three years of days for `old` characters; `fresh` ones start `days` days before the end
+function trend(old, fresh, days, total = 1096) {
+  const day = (n) => { const d = new Date(2024, 0, 1 + n); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const hist = Array.from({ length: total }, (_, n) => {
+    const c = {};
+    for (let i = 1; i <= old; i++) if (!(n === 40 && i === 1)) c[i] = [1e9 + n * 1e6, 1e8];   // day 40: one character failed
+    for (let i = 1; i <= fresh; i++) if (n >= total - days) c[100 + i] = [5e9, 0];
+    return { d: day(n), c };
+  });
+  const box = { hist, Date };
+  vm.runInNewContext(fn('asDay') + fn('asSeries') + fn('asTrend') + 'function asHist() { return hist; } this.f = asTrend;', box);   // the last asHist counts
+  const ids = [...Array(fresh).keys()].map((i) => 101 + i).concat([...Array(old).keys()].map((i) => 1 + i));
+  return JSON.parse(JSON.stringify(box.f(ids, 0)));
+}
+test('adding a character keeps the years already recorded and names who is left out', () => {
+  const one = trend(3, 1, 1);
+  assert.equal(one.pts.length, 1095);   // every day but the one with a failed read
+  assert.deepEqual(one.left, [101]);
+  assert.equal(one.pts[0].v, 3 * 1.1e9);
+  const many = trend(4, 8, 20);
+  assert.equal(many.pts.length, 1095);
+  assert.equal(many.left.length, 8);
+});
+test('characters recorded for most of the time all stay in the trend, and a first day has no line', () => {
+  const all = trend(11, 1, 700);
+  assert.deepEqual([all.pts.length, all.left.length], [700, 0]);
+  assert.equal(trend(12, 0, 0).left.length, 0);
+  const first = trend(0, 2, 1, 1);
+  assert.deepEqual([first.pts.length, first.left.length], [1, 0]);
+  assert.match(fn('paintAssets'), /t\('as\.trendLeft'/);
+});

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { read } = require('./helpers');
-const { announcement, send } = require('../tools/discord-release.js');
+const { announcement, patchAnnouncement, send } = require('../tools/discord-release.js');
 
 const repo = 'CatsEye-EVE/CatsEye';
 const hook = 'https://discord.com/api/webhooks/123/test-only';
@@ -89,4 +89,10 @@ test('release workflow renders the exact tag from localized history without send
   }
   assert.throws(()=>patchAnnouncement('v99.0.0',repo,patches), /Missing English/);
   assert.throws(()=>patchAnnouncement('v1.0.1',repo,[{v:'1.0.1',title:{en:'X'},text:{en:' '}}]), /Missing English/);
+});
+
+test('the announcement of the current version carries its whole patch note', () => {
+  const { patches } = JSON.parse(read('data/patches.json'));
+  const [embed] = patchAnnouncement('v' + patches[0].v, repo, patches).embeds;
+  assert.equal(embed.description, patches[0].text.en, patches[0].text.en.length + ' characters, over the 4,000 that are sent');
 });

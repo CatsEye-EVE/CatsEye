@@ -97,7 +97,7 @@ test('ships needed before CONCORD, and the verdict', () => {
   assert.strictEqual(G.verdict(100e6, 35e6), 'v4');
   assert.strictEqual(G.verdict(100e6, 20e6), 'v3');
   assert.strictEqual(G.verdict(400e6, 30e6), 'v2');
-  assert.strictEqual(G.verdict(400e6, 10e6), 'v1');   // 0.025: autopilot OK
+  assert.strictEqual(G.verdict(400e6, 10e6), 'v1');   // 0.025: minimal incentive
   assert.strictEqual(G.verdict(30e6, 1e6), 'v5');     // a cheap gank is never below caution
   assert.strictEqual(G.verdict(30e6, 70e6), 'v8');
   assert.strictEqual(G.verdict(null, 1), null);
@@ -110,7 +110,7 @@ test('ships needed before CONCORD, and the verdict', () => {
     assert.ok(Array.isArray(row) && row.length === 7 && row.every(Boolean), v);
     assert.match(css, new RegExp('\\.gk-v\\.gk-' + v + ' \\{'));
   });
-  assert.strictEqual(T7['gr.v.v1'][0], '오토파일럿 가능');
+  assert.strictEqual(T7['gr.v.v1'][0], '수익 유인 최소');
   assert.strictEqual(T7['gr.v.v9'][0], '맛좋은 먹잇감');
   // the explanation is folded under "?"
   assert.match(read('app/gank.js'), /<details class="tip gk-why" id="gkWhy"/);
@@ -290,6 +290,42 @@ test('floating point rounding does not delay a repair completed exactly on a vol
   const layer = hp=>({hp,res:[1,1,1,1]});
   const c = {tank:{s:layer(10),a:layer(80),h:layer(10)},repairs:[{layer:'a',hp:80,cycle:18000.000000000004}]};
   assert.equal(G.withRepairs(c,2,{cycle:18000,volley:[50,0,0,0]},18),2);
+});
+
+test('incomplete victim or attacker prices and unsupported fits cannot produce a low-risk badge', () => {
+  const gk = G.PRESETS.map(p => Object.assign(G.gankerOf(T, p, lookup), { cost: 20e6 }));
+  const fit = line => G.parseFit('[Obelisk, x]\n' + line, lookup);
+  const p = fit('Reinforced Bulkheads II');
+  const noRating = r => assert.ok(r.bands.every(b => b.verdict === null));
+  for (const missing of [null, 0, NaN, -1, Infinity]) {
+    const result = G.assess(T, p, gk, id => id === p.ship ? 1e6 : missing, 1e9);
+    noRating(result);
+    assert.equal(result.loot, null);
+  }
+  noRating(G.assess(T, fit('Unknown module'), gk, () => 1e6, 0));
+  noRating(G.assess(T, fit('Abyssal Damage Control'), gk, () => 1e6, 0));
+  gk[0].cost = null;
+  noRating(G.assess(T, p, gk, () => 1e6, 0));
+});
+
+test('normal fit is rated, unavailable cargo prices or quantities never imply free cargo', () => {
+  const gk = G.PRESETS.map(p => Object.assign(G.gankerOf(T, p, lookup), {cost:20e6}));
+  const parse = cargo => G.parseFit('[Obelisk, example]\nReinforced Bulkheads II\n\n'+cargo, lookup);
+  const p = parse('Tritanium x1,000');
+  const rated = G.assess(T,p,gk,()=>1000,0);
+  assert.equal(rated.cargo,1e6);
+  assert.ok(rated.bands.every(b=>b.verdict));
+  for (const missing of [null,0,NaN,Infinity,-1]) {
+    const result=G.assess(T,p,gk,id=>id===lookup('Tritanium')?missing:1000,2e9);
+    assert.equal(result.loot,null);
+    assert.ok(result.bands.every(b=>b.verdict===null));
+  }
+  for(const line of ['Abyssal Damage Control x1','Tritanium x0','Tritanium x99999999999999999999']) {
+    const result=G.assess(T,parse(line),gk,()=>1000,0);
+    assert.equal(result.loot,null,line);
+    assert.ok(result.bands.every(b=>b.verdict===null),line);
+  }
+  for(const amount of [-1,NaN,Infinity]) assert.equal(G.assess(T,p,gk,()=>1000,amount).loot,null);
 });
 
 test('fitted rigs count toward the fit but never toward the expected drop', () => {

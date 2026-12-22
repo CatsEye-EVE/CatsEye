@@ -1,5 +1,5 @@
-/* Utility tab: combined D-scan/local intel, fight analysis, the gank check (app/gank.js) and the wormhole
-   reference (app/whref.js). Open a tool explicitly from the rail or a shortcut.
+/* Utility tab: combined D-scan/local intel, fight analysis, the gank check (app/gank.js), the hauling report
+   (app/haul-report.js) and the wormhole reference (app/whref.js). Open a tool explicitly from the rail or a shortcut.
    The two windows keep their own code in app/map.js; init() moves their cards into the tab.
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
    ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, and other objects by type.
@@ -22,8 +22,9 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['field', 'dscan', 'pvp', 'gank', 'wh', 'whhome', 'pi'];
-  var MENU = ['dscan', 'gank', 'wh', 'pi', 'pvp', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  var PAGES = ['field', 'dscan', 'ap', 'pvp', 'gank', 'haul', 'wh', 'whhome', 'pi'];
+  // the tools with a window of their own come first (owner, 5.0.0)
+  var MENU = ['dscan', 'ap', 'gank', 'pvp', 'haul', 'wh', 'pi', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -185,12 +186,14 @@
       return JSON.parse(new TextDecoder().decode(b));
     });
   }
-  // a Cat's Eye link anywhere in pasted text -> {kind: 'ds'|'lc', token}
+  // a Cat's Eye link anywhere in pasted text -> {kind: 'ds'|'lc'|'ap', token}
   function findLink(text) {
-    var s = String(text || ''), m = /#(ds|lc)=([zjb][A-Za-z0-9_-]{4,})/.exec(s);
+    var s = String(text || ''), m = /#(ds|lc|ap)=([zjb][A-Za-z0-9_-]{4,})/.exec(s);
     if (m) return { kind: m[1], token: m[2] };
     m = /\/d\/#([zjb][A-Za-z0-9_-]{4,})/.exec(s);   // the D-scan page: catseye-eve.github.io/d/#<token>
-    return m ? { kind: 'ds', token: m[1] } : null;
+    if (m) return { kind: 'ds', token: m[1] };
+    m = /\/appraisal\.html#([zj][A-Za-z0-9_-]{4,})/.exec(s);   // the appraisal page
+    return m ? { kind: 'ap', token: m[1] } : null;
   }
 
   // Short d-scan links (4.6.2; a player found them too long): 'b' + base64url of bytes, type ids instead of names.
@@ -497,7 +500,7 @@
     var job = generation;
     if (!text.trim()) return;
     var l = findLink(text);
-    if (l && !/[\r\n]/.test(text.trim()) && text.trim().length < l.token.length + 400 && (paste || mode)) {
+    if (l && !(solo && l.kind === 'ap') && !/[\r\n]/.test(text.trim()) && text.trim().length < l.token.length + 400 && (paste || mode)) {
       openLink(l.kind, l.token); return;
     }
     lastText = text;
@@ -563,12 +566,11 @@
     var el = $('util'), t = api.t;
     el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
       '<section class="util-page" data-page="dscan">' + dscanCard() + '</section>' +
-      '<section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
+      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
     });
-    if (root.WCPI) root.WCPI.init(api, el.querySelector('.util-page[data-page="pi"]'));   // PI profit page (app/pi.js)
     // The old map-only editor remains a fallback if Utilities cannot start.
     $('intelIn').remove();
     $('intelRun').parentElement.remove();
@@ -622,15 +624,16 @@
   // The rail lists tools without categories; individual wormhole tables live in the content pane.
   // the address of the D-scan page (catseye-eve.github.io/d/) when this copy links to it; '' on that page itself
   function dsPage() { return !solo && api.dsPage ? api.dsPage() : ''; }
+  function ownPage(p) { return p === 'dscan' ? dsPage() : api.toolPage ? api.toolPage(p) : ''; }
   function navMarkup() {
     var t=api.t, nav=$('utilNav');
     nav.setAttribute('aria-label',t('view.util'));
-    var dp = dsPage();
     nav.innerHTML=MENU.map(function(p){
       var b='<button type="button" class="mnav-btn" id="utab-'+p+'" aria-controls="upage-'+(p==='wh'?'whhome':p)+'" data-upage="'+p+'"'+
         (pageOk(p)?'':' disabled')+'>'+esc(t(p==='field'?'util.faq':p==='wh'?'util.whReference':'util.'+p))+'</button>';
-      // the D-scan page beside its menu item, to open on its own and bookmark (owner, 4.7.1)
-      return p==='dscan'&&dp ? '<div class="unav-row">'+b+'<a class="unav-ext" href="'+esc(dp)+'" target="_blank" rel="noopener" title="'+esc(t('dp.openTip'))+'" aria-label="'+esc(t('dp.open'))+'">↗</a></div>' : b;
+      // a tool's own page beside its menu item, to open on its own and bookmark (owner, 4.7.1 and 5.0.0)
+      var own=pageOk(p)?ownPage(p):'', ds=p==='dscan';
+      return own ? '<div class="unav-row">'+b+'<a class="unav-ext" href="'+esc(own)+'" target="_blank" rel="noopener" title="'+esc(t(ds?'dp.openTip':'dp.ownTip'))+'" aria-label="'+esc(ds?t('dp.open'):t('util.'+p)+' · '+t('dp.own'))+'">↗</a></div>' : b;
     }).join('');
     $('utilWhTitle').textContent=t('util.whReference');
     $('utilWhList').innerHTML=WH_TABS.map(function(k){
@@ -658,6 +661,27 @@
       if ($('utilNav').contains(document.activeElement)) toggle.focus({preventScroll:true});
     }
   }
+  // Pages tags the template's script URL with the same content hash as other scripts.
+  // Keep one in-flight load per tool and start price/skill reads only for an open page.
+  var LAZY = { pi: { src: 'piSource', mod: 'WCPI', err: 'pi.loadError' }, ap: { src: 'apSource', mod: 'WCAppraisal', err: 'ap.failed' }, haul: { src: 'haulSource', mod: 'WCHaulReport', err: 'trip.loadError' } };
+  function showLazy(p) {
+    var box = $('upage-' + p), tool = LAZY[p];
+    if (!box || tool.loading) return;
+    function mount() {
+      if (page !== p || $('util').hidden) return;
+      if (!root[tool.mod]) throw new Error(p);
+      if (!tool.ready) { root[tool.mod].init(api, box); tool.ready = true; }
+      root[tool.mod].show();
+    }
+    if (root[tool.mod]) { mount(); return; }
+    box.innerHTML = '<p class="note" role="status">' + esc(api.t('loadingShort')) + '</p>';
+    var src = $(tool.src).content.querySelector('script').getAttribute('src');
+    tool.loading = api.loadScript(src).then(mount).catch(function () {
+      box.innerHTML = '<p class="note" role="alert">' + esc(api.t(tool.err)) +
+        '</p><button class="mbtn" type="button">' + esc(api.t('room.retry')) + '</button>';
+      box.querySelector('button').addEventListener('click', function () { showLazy(p); });
+    }).finally(function () { tool.loading = null; });
+  }
   function go(p, leaf, code) {
     if (solo) return;   // the D-scan page has no other pages
     if (p==='intel') p='dscan'; // saved local-intel pages and older links
@@ -682,7 +706,7 @@
     syncNav();
     if (page==='field' && leaf) revealQuestion(true);
     if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
-    if (page === 'pi' && root.WCPI) root.WCPI.show();
+    if (LAZY[page]) showLazy(page);
     if (page === 'gank' && root.WCGank) root.WCGank.show();
     if (page === 'wh' && root.WCWhRef) root.WCWhRef.show();
     if (api.onPage) api.onPage(page);
@@ -690,7 +714,9 @@
   }
   function pageOk(p) {
     if (p === 'dscan') return true;
-    if (p === 'pi') return !!root.WCPI;
+    if (p === 'haul') return !!(root.WCGank && api.trip && (root.WCHaulReport || (api.loadScript && $('haulSource'))));
+    if (p === 'ap') return !!(root.WCMkt && (root.WCAppraisal || (api.loadScript && $('apSource'))));
+    if (p === 'pi') return !!(root.WCPI || (api.loadScript && $('piSource')));
     if (p === 'gank') return !!root.WCGank;
     if (p === 'wh' || p === 'whhome') return !!root.WCWhRef;
     if (p === 'field') return !!root.WCFieldRef;
@@ -725,6 +751,8 @@
     renderScan();
     if (solo) return;
     if (root.WCPI) root.WCPI.setLang();
+    if (root.WCAppraisal) root.WCAppraisal.setLang();
+    if (root.WCHaulReport) root.WCHaulReport.setLang();
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
     if (root.WCFieldRef) root.WCFieldRef.setLang();
@@ -749,6 +777,10 @@
   }
   // Opening either legacy link supersedes any pending paste or link decode.
   function openLink(kind, token) {
+    if (kind === 'ap') {   // an appraisal: its page, then the list once the tool is in
+      go('ap');
+      return Promise.resolve(LAZY.ap.loading).then(function () { if (page === 'ap' && root.WCAppraisal) return root.WCAppraisal.open(token); });
+    }
     resetIntel();
     var job = generation;
     $('dsIn').value = '';
@@ -783,7 +815,7 @@
   function pageKey() { return page; }
 
   root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
-    initDscan: initDscan, pack: pack, unpack: unpack, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
+    initDscan: initDscan, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;
 })(typeof window !== 'undefined' ? window : globalThis);

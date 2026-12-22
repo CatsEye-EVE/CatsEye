@@ -262,7 +262,7 @@
     return Math.max(0, 1 - below);
   }
   // verdict in nine steps from the ISK sides: half of what can drop (the hull never drops) over the gankers' cost,
-  // from v1 "autopilot OK" (under 0.05) to v9 "juicy prey" (3 or more).
+  // from v1 "minimal incentive" (under 0.05) to v9 "juicy prey" (3 or more).
   // A gank under 50M ISK is cheap enough to be done for fun, so it is never below caution (v5).
   var CHEAP = 50e6, STEPS = [[3, 'v9'], [2, 'v8'], [1, 'v7'], [0.7, 'v6'], [0.5, 'v5'], [0.3, 'v4'], [0.15, 'v3'], [0.05, 'v2']];
   var VERDICTS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'];
@@ -335,11 +335,12 @@
         var q = (cols[1] || '').replace(/[^\d]/g, '');
         n = q ? +q : 1;
       }
+      if ((m || cols.length > 1) && (!Number.isSafeInteger(n) || n <= 0)) { out.unknown.push(line); return; }
       var parts = n ? [line] : line.split(','), type = lookup(parts[0].trim()), aby = false;
       // an abyssal (mutated) module has no market and no fixed stats: worked out as the T2 module of its kind
       if (!type && /^abyssal\s/i.test(parts[0].trim())) { type = lookup(parts[0].trim().replace(/^abyssal\s+/i, '') + ' II'); aby = !!type; }
       if (!type) { out.unknown.push(parts[0].trim()); return; }
-      if (n) { out.cargo.push({ type: type, n: n }); return; }
+      if (n) { out.cargo.push(aby ? { type: type, n: n, aby: true } : { type: type, n: n }); return; }
       if (!out.ship && shipTest && shipTest(type)) { out.ship = type; out.shipName = parts[0].trim(); return; }
       var charge = parts[1] ? lookup(parts[1].trim()) : 0;
       if (parts[1] && !charge) out.unknown.push(parts[1].trim());
@@ -377,7 +378,7 @@
   // and loaded charges; cargo and drones. I: data/items.js for telling rigs apart (window.WC_ITEMS when left out).
   function worth(p, price, T, I) {
     var r = { hull: 0, mods: 0, rigs: 0, cargo: 0, unpriced: 0, aby: 0 }, rig = rigTest(I || root.WC_ITEMS);
-    function pr(type) { var x = price(type); if (x == null) r.unpriced++; return x || 0; }
+    function pr(type) { var x = price(type); if (Number.isFinite(x) && x > 0) return x; r.unpriced++; return 0; }
     r.hull = p.ship ? pr(p.ship) : 0;
     p.mods.forEach(function (m) {
       var row = T && index(T).t[m.type];
@@ -387,7 +388,12 @@
       r.mods += x;
       if (rig(m.type)) r.rigs += x;
     });
-    p.cargo.forEach(function (c) { r.cargo += pr(c.type) * c.n; });
+    p.cargo.forEach(function (c) {
+      if (c.aby) { r.unpriced++; return; }
+      var unit = pr(c.type);
+      if (!Number.isSafeInteger(c.n) || c.n <= 0 || !Number.isFinite(r.cargo + unit * c.n)) { r.unpriced++; return; }
+      r.cargo += unit * c.n;
+    });
     return r;
   }
 
@@ -401,7 +407,8 @@
     var c = calc(T, p);
     if (!c) return null;
     opt = opt || {};
-    var w = worth(p, price, T, opt.items), cargo = w.cargo + (extraCargo || 0), priced = price(p.ship) != null || w.mods > 0 || cargo > 0;
+    var w = worth(p, price, T, opt.items), cargo = w.cargo + (extraCargo == null ? 0 : extraCargo);
+    var priced = Number.isFinite(cargo) && (extraCargo == null || extraCargo >= 0) && !w.unpriced && !w.aby && !(p.unknown || []).length;
     // rigs never drop; about half of the other modules and of the cargo does
     var loot = (w.mods - w.rigs + cargo) / 2;
     var gk = gankers.map(function (g) {
@@ -424,7 +431,7 @@
       });
       var best = opts.slice().sort(function (a, b) { return (a.cost == null ? Infinity : a.cost) - (b.cost == null ? Infinity : b.cost) || a.n - b.n; })[0];
       var low = opts.reduce(function (m, o) { var x = o.lucky != null ? o.lucky : o.cost; return x != null && (m == null || x < m) ? x : m; }, null);
-      return { k: s.k, t: s.t, loss: sec ? secLoss(sec.start, sv) : 0, opts: opts, best: best, verdict: priced ? verdict(low, loot) : null };
+      return { k: s.k, t: s.t, loss: sec ? secLoss(sec.start, sv) : 0, opts: opts, best: best, verdict: priced && opts.every(function (o) { return Number.isFinite(o.cost) && o.cost > 0; }) ? verdict(low, loot) : null };
     });
     // the verdict stays on tank and drop: insta-lock ships, smartbombs and bumping still catch insta-warp ships,
     // so a short align only adds a warning on the page
@@ -486,15 +493,32 @@
     var k = I._k[type];
     return k == null ? String(type) : (N && N[l] && N[l][k]) || I.n[k];
   }
-  function price(type) { var x = priceMap[type]; return x ? (x.sell != null ? x.sell : x.buy) : null; }
+  // Keep the same five-minute lifetime as stationPrices, including misses.
+  var priceUntil = {}, priceAt = {};
+  function price(type) {
+    var x = priceUntil[type] > Date.now() && priceMap[type];
+    if (!x) return null;
+    return x.sell > 0 ? x.sell : x.buy > 0 ? x.buy : null;
+  }
   function fetchPrices(types) {
-    var Mkt = root.WCMkt, want = types.filter(function (x, i) { return x && !(x in priceMap) && !priceReq[x] && types.indexOf(x) === i; });
-    if (!Mkt || !want.length) return Promise.resolve(false);
-    want.forEach(function (x) { priceReq[x] = 1; });
-    return Mkt.stationPrices(JITA_STATION, want).then(function (r) {
-      want.forEach(function (x) { priceMap[x] = r[x] || null; delete priceReq[x]; });
-      return true;
-    }, function () { want.forEach(function (x) { delete priceReq[x]; }); return false; });
+    var Mkt = root.WCMkt, wait = new Set(), want = [];
+    if (!Mkt) return Promise.resolve(false);
+    new Set(types).forEach(function (id) {
+      if (!id || priceUntil[id] > Date.now()) return;
+      if (priceReq[id]) wait.add(priceReq[id]); else want.push(id);
+    });
+    if (want.length) {
+      var job = Mkt.stationPrices(JITA_STATION, want).then(function (r) {
+        var until = (r.at || Date.now()) + 300000;
+        want.forEach(function (id) { priceMap[id] = r[id] || null; priceUntil[id] = until; priceAt[id] = until - 300000; });
+        return true;
+      }, function () { return false; }).finally(function () {
+        want.forEach(function (id) { delete priceReq[id]; });
+      });
+      want.forEach(function (id) { priceReq[id] = job; });
+      wait.add(job);
+    }
+    return Promise.all(Array.from(wait)).then(function (results) { return results.some(Boolean); });
   }
   function fitTypes(p) {
     var ids = [p.ship];
@@ -508,27 +532,66 @@
     if (!text.trim()) { out.innerHTML = ''; return; }
     out.innerHTML = '<p class="note">' + esc(t('gr.loading')) + '</p>';
     load().then(function () {
+      if ($('gkIn').value !== text) return;
       var T = root.WC_TANK, p = parseFit(text, lookup, function (x) { return isShip(T, x); });
       if (!p.ship || !isShip(T, p.ship)) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
       draw(p, out);
-      var types = fitTypes(p);
-      gankers.forEach(function (g) { (g.variants || [g]).forEach(function (x) { types = types.concat(fitTypes(x.parsed)); }); });
-      TAGS.forEach(function (x) { types.push(x.type); });
-      fetchPrices(types).then(function (got) { if (got && $('gkIn').value === text) draw(p, out); });
-    }, function () { out.innerHTML = '<p class="note">' + esc(t('gr.fail')) + '</p>'; });
+      fetchPrices(allTypes(p)).then(function (got) { if (got && $('gkIn').value === text) draw(p, out); });
+    }, function () { if ($('gkIn').value === text) out.innerHTML = '<p class="note">' + esc(t('gr.fail')) + '</p>'; });
   }
-  function draw(p, out) {
-    var T = root.WC_TANK;
+  // assess() with today's prices and the page's own settings for the gankers (security status, implants and booster)
+  function rated(p, amount) {
     gankers.forEach(function (g) {
-      (g.variants || [g]).forEach(function (x) { var w = worth(x.parsed, price); x.cost = w.unpriced > 2 ? null : w.hull + w.mods; });
+      (g.variants || [g]).forEach(function (x) { var w = worth(x.parsed, price); x.cost = w.unpriced || w.aby || x.parsed.unknown.length ? null : w.hull + w.mods; });
       g.cost = (g.variants || [g])[0].cost;
     });
-    // no Jita price for the tag (yet): the bands go without the repair rather than without a cost
+    // A requested security repair with no price cannot be treated as free.
     var st = secStart(), tag = st == null ? null : tagOf(st);
-    if (tag && price(tag.type) == null) tag = null;
-    var lvl = boostLvl();
-    var r = assess(T, p, gankers, price, parseIsk($('gkCargo').value), tag ? { start: st, tagPrice: price(tag.type) } : null, lvl,
+    return assess(root.WC_TANK, p, gankers, price, amount, tag ? { start: st, tagPrice: price(tag.type) } : null, boostLvl(),
       { items: root.WC_ITEMS, early: concordEarly() });
+  }
+  function allTypes(p) {   // everything rated() needs a price for
+    var types = fitTypes(p);
+    gankers.forEach(function (g) { (g.variants || [g]).forEach(function (x) { types = types.concat(fitTypes(x.parsed)); }); });
+    TAGS.forEach(function (x) { types.push(x.type); });
+    return types;
+  }
+  // The same check for another page (app/haul-report.js): a fit, a cargo list or both, plus a cargo value typed in.
+  // unpriced: type ids without a Jita price; failed: the price request itself failed; rate(sec): the verdict at that
+  // security level, or null while something it needs is missing. rate is null without a ship to rate.
+  function evaluate(text, amount) {
+    return load().then(function () {
+      var T = root.WC_TANK, p = parseFit(text, lookup, function (x) { return isShip(T, x); });
+      if (p.ship && !isShip(T, p.ship)) { p.unknown.push(p.shipName); p.ship = 0; }
+      return fetchPrices(allTypes(p)).then(function () {
+        var own = fitTypes(p).filter(function (id) { var row = id && index(T).t[id]; return id && !(row && row[2] === 20); });
+        var aby = p.mods.concat(p.cargo).filter(function (x) { return x.aby; }).map(function (x) { return x.type; });
+        var w = worth(p, price, T), r = p.ship ? rated(p, amount) : null, at = own.map(function (id) { return priceAt[id]; }).filter(Boolean);
+        return { parsed: p, ship: p.ship, group: r ? r.grp : 0, shipValue: w.hull + w.mods, cargoValue: w.cargo + amount,
+          unpriced: Array.from(new Set(own.filter(function (id) { return price(id) == null; }).concat(aby))),
+          failed: own.some(function (id) { return !(priceUntil[id] > Date.now()); }),
+          align: r && r.align, complete: !w.unpriced && !w.aby && !p.unknown.length, priceAt: at.length ? Math.min.apply(null, at) : 0,
+          rate: r && function (sec) {
+            var k = sec >= 0.9 ? '0.9' : sec.toFixed(1), b = r.bands.filter(function (x) { return x.k === k; })[0];
+            return b ? b.verdict : null;
+          } };
+      });
+    });
+  }
+  function volume(type) {   // packaged m3 of a type, null when the item list has none
+    var I = root.WC_ITEMS;
+    typeName(type);
+    var k = I && I._k[type];
+    return k == null ? null : +I.t[k][2] || null;
+  }
+  function draw(p, out) {
+    var st = secStart(), tag = st == null ? null : tagOf(st), lvl = boostLvl();
+    var rawCargo = $('gkCargo').value.trim(), amount = parseIsk(rawCargo);
+    if (!Number.isFinite(amount) || (!amount && rawCargo && !/^0+(?:[.,]0+)?(?:\s*ISK)?$/i.test(rawCargo))) {
+      out.innerHTML = '<p class="note">' + esc(t('gr.badCargo')) + '</p>';
+      return;
+    }
+    var r = rated(p, amount);
     if (!r) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
     var pct = function (x) { return Math.round((1 - x) * 100) + '%'; };
     var h = '<div class="gk-head">' + shipPic(p.ship) +
@@ -537,7 +600,7 @@
     if (r.align && r.align.insta) h += '<p class="gk-say gk-mid gk-insta">' + esc(t('gr.insta', nf(r.align.secs, 2))) + '</p>';
     // the headline: the worst band
     var worst = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'high'; }), mid = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'mid'; });
-    if (r.loot == null) h += '<p class="note">' + esc(t('gr.noPrice')) + '</p>';
+    if (r.loot == null || r.bands.some(function (b) { return !b.verdict; })) h += '<p class="note">' + esc(t('gr.noPrice')) + '</p>';
     else if (worst.length) h += '<p class="gk-say gk-high">' + esc(t('gr.say.high', span(worst), isk(worst[0].best.cost), isk(r.loot))) + '</p>';
     else if (mid.length) h += '<p class="gk-say gk-mid">' + esc(t('gr.say.mid', span(mid), shipsTxt(mid[0].best), isk(mid[0].best.cost))) + '</p>';
     else h += '<p class="gk-say gk-low">' + esc(t('gr.say.low', isk(r.bands[0].best && r.bands[0].best.cost), isk(r.loot))) + '</p>';
@@ -650,7 +713,7 @@
   // the page came into view: the data files load the first time only
   function show() { if (built && !shown) { shown = true; render(); } }
 
-  root.WCGank = { mount: mount, setLang: setLang, show: show, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
+  root.WCGank = { mount: mount, setLang: setLang, show: show, evaluate: evaluate, volume: volume, typeName: typeName, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
     verdict: verdict, tone: tone, alignOf: alignOf, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, span: span, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);

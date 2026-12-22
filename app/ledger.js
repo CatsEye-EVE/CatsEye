@@ -22,7 +22,28 @@
   var KEEP_DAYS = 1096, KEEP_MS = KEEP_DAYS * DAY, NW_KEEP = KEEP_DAYS;   // three years, a leap day included
   var KIND = "Cat's Eye backup", BACKUP_V = 1, FILE_MAX = 64 * 1024 * 1024;
   // lists merged with what this device has; settings taken only when this device has none
-  var LOCAL = { lists: ['mktWatch', 'mktMine', 'routes', 'follows'], sets: ['mktFees', 'mktHaul', 'homes', 'tickers', 'pi', 'gankFit', 'gankCargo', 'jdc', 'ship'] };
+  var LOCAL = { lists: ['mktWatch', 'mktMine', 'routes', 'follows', 'haulTrips'], sets: ['mktFees', 'mktHaul', 'haulTrip', 'alertWays', 'bmAlert', 'nearAlert', 'foAlert', 'fightAlert', 'fightMin', 'mineAlert',
+    'homes', 'tickers', 'pi', 'gankFit', 'gankCargo', 'gankSec', 'apIn', 'apCfg', 'shipKg', 'dock', 'dockCoal', 'whsites', 'jdc', 'ship'], marks: 'bm' };
+  // bookmarks and avoided systems ({items: {system: row}, avoid: [], area: []}): this device's own rows stay as they are
+  function mergeMarks(mine, other) {
+    var obj = function (x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }, a = obj(mine), b = obj(other);
+    var items = Object.assign({}, obj(a.items)), add = 0;
+    Object.keys(obj(b.items)).forEach(function (id) {
+      var x = b.items[id];
+      if (!/^\d{1,10}$/.test(id) || items[id] || !x || typeof x !== 'object') return;
+      items[id] = { c: /^#[0-9a-f]{3,8}$/i.test(x.c) ? x.c : '#8f8c86', n: String(x.n || '').slice(0, 200), t: +x.t || 0, d: x.d ? 1 : 0 };
+      if (+x.y > 0) items[id].y = +x.y;
+      add++;
+    });
+    var join = function (p, q, ok) {
+      var out = Array.isArray(p) ? p.slice() : [];
+      (Array.isArray(q) ? q : []).forEach(function (v) { if (ok(v) && out.indexOf(v) < 0) { out.push(v); add++; } });
+      return out;
+    };
+    var avoid = join(a.avoid, b.avoid, function (v) { return typeof v === 'number' && v > 0; });
+    var area = join(a.area, b.area, function (v) { return /^(low|null|ins|[cr]\d{1,10})$/.test(v); });
+    return { add: add, v: { items: items, avoid: avoid, area: area } };
+  }
 
   // ---------- storage: IndexedDB, or a Map for the session (and for tests) ----------
   function memStore() {
@@ -232,7 +253,7 @@
           chars[id] = { name: m.name || '', cover: m.cover || [], fcover: m.fcover || [], tx: rows[i][0] || [], fees: rows[i][1] || [] };
         });
         var keep = {};
-        LOCAL.lists.concat(LOCAL.sets).forEach(function (k) { var v = local(k); if (v !== undefined && v !== null) keep[k] = v; });
+        LOCAL.lists.concat(LOCAL.sets, LOCAL.marks).forEach(function (k) { var v = local(k); if (v !== undefined && v !== null) keep[k] = v; });
         return { kind: KIND, v: BACKUP_V, at: new Date().toISOString(), app: version || '', ledger: { chars: chars }, nw: nwMem || [], local: keep };
       });
     });
@@ -284,6 +305,10 @@
             var cur = local(k);
             if (L[k] !== undefined && L[k] !== null && (cur === undefined || cur === null)) { local(k, L[k]); got.local++; }
           });
+          if (L[LOCAL.marks]) {
+            var marks = mergeMarks(local(LOCAL.marks), L[LOCAL.marks]);
+            if (marks.add) { local(LOCAL.marks, marks.v); got.local += marks.add; }
+          }
           return Promise.all(writes).then(function () { protect(); return got; });
         });
       });
@@ -303,7 +328,7 @@
   var api = {
     ready: ready, use: use, memStore: memStore, mergeWallet: mergeWallet, nw: nw, putNw: putNw, adoptNw: adoptNw, stats: stats,
     backup: backup, restore: restore, check: check, csv: csv, csvCell: csvCell,
-    mergeRows: mergeRows, joinSpans: joinSpans, spanOf: spanOf, holes: holes, mergeNw: mergeNw, cutRows: cutRows, cutSpans: cutSpans, cutNw: cutNw, protect: protect,
+    mergeRows: mergeRows, joinSpans: joinSpans, spanOf: spanOf, holes: holes, mergeNw: mergeNw, mergeMarks: mergeMarks, cutRows: cutRows, cutSpans: cutSpans, cutNw: cutNw, protect: protect,
     LOCAL: LOCAL, KIND: KIND, SPAN: SPAN, TX_PAGE: TX_PAGE, FILE_MAX: FILE_MAX, NW_KEEP: NW_KEEP, KEEP_DAYS: KEEP_DAYS,
     kept: function () { return !!(store && store.kept); }
   };

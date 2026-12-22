@@ -4,7 +4,9 @@
    the utilities page (WCUtil.initDscan) with a header and the fan notice. A copied d-scan link is
    catseye-eve.github.io/d/#<token>; local lists open in the full app, which looks the pilots up.
    Settings live in the same localStorage (wcmap:*) as the full app: one origin, so the language, the
-   auto-read box and the d-scan view are shared. */
+   auto-read box and the d-scan view are shared.
+   appraisal.html and gank.html beside map.html are the same kind of page for the appraisal and the gank calculator:
+   their <div id="dp" data-tool="ap|gank"> names the tool, and this file starts it by itself. */
 (function () {
   'use strict';
   var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'], LI = {};
@@ -17,7 +19,14 @@
   var BASE = new URL(me ? me.replace(/app\/dscan-page\.js(\?.*)?$/, '') : '/CatsEye/', location.href).href;
   var PAGE = location.origin + location.pathname;
   // the text this page adds, in English, for the minutes a cached i18n file may be older than this script
-  var OWN = { 'dp.name': 'D-scan', 'dp.full': "Open full Cat's Eye", 'dp.lc': "Local checks run in the full Cat's Eye.", 'dp.lcGo': 'Open this list there' };
+  var OWN = { 'dp.name': 'D-scan', 'dp.full': "Open full Cat's Eye", 'dp.lc': "Local checks run in the full Cat's Eye.", 'dp.lcGo': 'Open this list there',
+    'util.ap': 'Appraisal', 'util.gank': 'Gank risk calculator' };
+  // what each page runs: its name, how the card is made, and the module whose texts change with the language
+  var TOOLS = {
+    ds: { name: 'dp.name', mod: 'WCUtil', make: function (box) { window.WCUtil.initDscan(api, box); } },
+    ap: { name: 'util.ap', mod: 'WCAppraisal', make: function (box) { window.WCAppraisal.init(api, box); window.WCAppraisal.show(); } },
+    gank: { name: 'util.gank', mod: 'WCGank', make: function (box) { window.WCGank.mount(box, api); window.WCGank.show(); } }
+  }, tool = TOOLS.ds;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -53,7 +62,8 @@
   function loadScript(src) {
     return new Promise(function (ok, no) {
       var el = document.createElement('script');
-      el.src = /^(https?:)?\//.test(src) ? src : BASE + src;
+      var v = window.WC_HASH && window.WC_HASH[src];   // the web build's content tag (pages.yml)
+      el.src = /^(https?:)?\//.test(src) ? src : BASE + src + (v ? '?v=' + v : '');
       el.onload = function () { ok(); }; el.onerror = function () { no(new Error(src)); };
       document.head.appendChild(el);
     });
@@ -102,8 +112,8 @@
     t: t, lang: function () { return lang; }, nameLang: function () { return nameLang; }, num: num, load: load, save: save, loadScript: loadScript,
     typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return false; },
     shareBase: function () { return PAGE; }, copyLink: copyLink, when: when, ago: ago, cards: [],
-    // d-scans open here again; local lists in the full app
-    linkFor: function (kind, tok) { return kind === 'ds' ? PAGE + '#' + tok : BASE + '#' + kind + '=' + tok; }
+    // a page's own links open here again; local lists in the full app
+    linkFor: function (kind, tok) { return TOOLS[kind] === tool ? PAGE + '#' + tok : BASE + '#' + kind + '=' + tok; }
   };
 
   function chrome() {
@@ -126,31 +136,43 @@
   }
   function setLang() {
     document.documentElement.lang = lang;
-    document.title = t('dp.name') + " · Cat's Eye";   // the name a bookmark gets: the page's own, not the full app's
+    document.title = t(tool.name) + " · Cat's Eye";   // the name a bookmark gets: the page's own, not the full app's
     $('dpLang').value = lang;
-    $('dpSub').textContent = t('dp.name');
+    $('dpSub').textContent = t(tool.name);
     $('dpFull').textContent = t('dp.full');
     $('dpFan').textContent = t('fan');
     $('dpAbout').textContent = t('aboutLink');
     var go = $('dpLcGo');
     if (go) { go.textContent = t('dp.lcGo'); go.previousSibling.textContent = t('dp.lc'); }
-    window.WCUtil.setLang();
+    window[tool.mod].setLang();
   }
 
   // #<token> (this page's links), #ds=<token> or #lc=<token> (the full app's)
   function openHash() {
+    if (tool === TOOLS.ap) {
+      var a = /^#(?:ap=)?([zj][A-Za-z0-9_-]{4,})$/.exec(location.hash);
+      if (a) window.WCAppraisal.open(a[1]);
+      return;
+    }
+    if (tool !== TOOLS.ds) return;
     var m = /^#(?:(ds|lc)=)?([zjb][A-Za-z0-9_-]{4,})$/.exec(location.hash);
     if (m) window.WCUtil.openLink(m[1] || 'ds', m[2]);
   }
 
   function start() {
     chrome();
-    window.WCUtil.initDscan(api, $('dpCard'));
+    tool.make($('dpCard'));
     setLang();
     openHash();
     window.addEventListener('hashchange', openHash);
-    if (!location.hash) $('dsIn').focus({ preventScroll: true });
+    var box = $('dpCard').querySelector('textarea');
+    if (!location.hash && box) box.focus({ preventScroll: true });
   }
 
-  window.WCDscanPage = { start: function () { return textFor(lang).catch(function () { lang = 'en'; return textFor('en'); }).then(start); }, api: api };
+  window.WCDscanPage = { start: function (kind) { tool = TOOLS[kind] || TOOLS.ds; return textFor(lang).catch(function () { lang = 'en'; return textFor('en'); }).then(start); }, api: api };
+  var host = document.getElementById && $('dp');
+  // a page that names its tool starts by itself; when it cannot, the full app opens with the same link
+  if (host && host.dataset.tool) window.WCDscanPage.start(host.dataset.tool).catch(function () {
+    location.replace(BASE + (host.dataset.tool === 'ap' && location.hash ? '#ap=' + location.hash.replace(/^#(ap=)?/, '') : '#utab-' + host.dataset.tool));
+  });
 })();

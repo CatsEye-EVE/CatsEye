@@ -19,6 +19,12 @@ function page(answers) {
       calls.push(path);
       const b = answers[path];
       return Promise.resolve(b === undefined ? { ok: false, status: 404, json: () => Promise.resolve({}) } : { ok: true, status: 200, json: () => Promise.resolve(b) });
+    },
+    // CCP's static data, one record at a time (app/net.js)
+    sde: (table, id) => {
+      const k = table + '/' + id;
+      calls.push(k);
+      return answers[k] === undefined ? Promise.reject(new Error('ESI 404')) : Promise.resolve(answers[k]);
     }
   };
   vm.createContext(ctx);
@@ -29,9 +35,9 @@ const ANSWERS = {
   '/corporations/98000001/': { ticker: 'CATS', alliance_id: 99000001 },
   '/alliances/99000001/': { ticker: 'MEOW' },
   '/corporations/98000002/': { ticker: 'SOLO' },
-  '/universe/systems/31002238/': { constellation_id: 21000300 },
-  '/universe/constellations/21000300/': { region_id: 11000028 },
-  '/universe/regions/11000028/': { name: 'E-R00028' }
+  'mapSolarSystems/31002238': { solarSystemID: 31002238, regionID: 11000028 },
+  'mapSolarSystems/31002239': { solarSystemID: 31002239, regionID: 11000028 },
+  'mapRegions/11000028': { regionID: 11000028, name: { en: 'E-R00028', ko: 'E-R00028' } }
 };
 function sum() {
   return { places: [
@@ -61,8 +67,12 @@ test('what was read once is not asked again', async () => {
   assert.strictEqual(await A.decorate(s), false);
   assert.strictEqual(calls.length, n);
   assert.strictEqual(s.places[0].own.t, 'MEOW');
-  // a constellation already known needs no second region read
-  assert.strictEqual(calls.filter((c) => c.startsWith('/universe/regions/')).length, 1);
+  // a region already known needs no second read
+  const more = sum();
+  more.places[0].sys = 31002239;
+  await A.decorate(more);
+  assert.strictEqual(more.places[0].reg, 'E-R00028');
+  assert.strictEqual(calls.filter((c) => c.startsWith('mapRegions/')).length, 1);
 });
 
 test('finish keeps the owner corporation of a structure and dresses the list from what is kept', async () => {

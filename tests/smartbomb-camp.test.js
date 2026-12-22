@@ -40,10 +40,8 @@ test('a gate kill by a smartbomb carries flag 4, a gun kill does not', async () 
 });
 
 function summary() {
-  const src = read('app/map.js'), m = /  function gateSummary\(g\) \{[\s\S]*?\n  \}\n/.exec(src);
-  const ctx = { sgInfo: {}, GATE_KM: 300, Date };
-  vm.runInNewContext(m[0] + '; this.gateSummary = gateSummary;', ctx);
-  return ctx.gateSummary;
+  const risk = require('../app/gate-risk');
+  return g => risk.gateSummary(g, null, Date.now()).gate;
 }
 
 test('one smartbomb kill makes a gate a camp for 30 minutes; a lone gun kill does not', () => {
@@ -58,8 +56,8 @@ test('one smartbomb kill makes a gate a camp for 30 minutes; a lone gun kill doe
 });
 
 test('the route summary names smartbomb and bubble camps, with texts in every language', () => {
-  const src = read('app/map.js'), i18n = read('app/i18n.js');
-  const route = /function routeCamps\(r\) \{[\s\S]*?\n  \}\n/.exec(src)[0];
+  const src = read('app/route-view.js'), i18n = read('app/i18n.js');
+  const route = /function routeCamps\(r\) \{[\s\S]*?\n    \}\n/.exec(src)[0];
   assert.match(route, /t\('gc\.sbRoute'\)/);
   assert.match(route, /t\('gc\.sbNote'\)/);
   assert.match(route, /t\('gc\.bubbleRoute'\)/);
@@ -69,4 +67,14 @@ test('the route summary names smartbomb and bubble camps, with texts in every la
     assert.ok(row, k + ' has 7 languages');
   }
   for (const l of ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr']) assert.match(read('app/guide-' + l + '.js'), /HIC/, l + ' guide explains bubble camps');
+});
+
+test('a later unrelated kill must not change the last dictor sighting', () => {
+  const now = Date.now();
+  const gate = summary()({sg: 1, list: [
+    {t: now, att: [11]}, {t: now - 120000, att: [12], bubble: true},
+    {t: now - 180000, att: [13], bubble: true}
+  ]});
+  assert.equal(gate.last, now);
+  assert.equal(gate.bubbleLast, now - 120000);
 });

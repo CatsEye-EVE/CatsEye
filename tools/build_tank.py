@@ -127,7 +127,12 @@ def build(zf):
                 out_e.append([eid, cat_e, [list(m) for m in mods if m[2] in rel]])
             idx.append(e_idx[eid])
         flat = []
-        for x in sorted(d.get('dogmaAttributes') or [], key=lambda x: x['attributeID']):
+        own = list(d.get('dogmaAttributes') or [])
+        # a hull's mass is a field of types.jsonl, not a dogma attribute (ESI lists it as one): without it the page has
+        # no align time
+        if cat == SHIP and o.get('mass') and all(x['attributeID'] != aid['mass'] for x in own):
+            own.append({'attributeID': aid['mass'], 'value': o['mass']})
+        for x in sorted(own, key=lambda x: x['attributeID']):
             if x['attributeID'] in rel:
                 v = x['value']
                 flat += [x['attributeID'], int(v) if float(v).is_integer() else round(v, 6)]

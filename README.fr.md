@@ -6,13 +6,28 @@
 
 ![Cat's Eye](assets/banner.jpg)
 
-**[4.7.2 · Sites dormeurs, contournement des bulles d’insurrection et risque de gank en neuf niveaux](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.2)**
+<!-- release:start -->
+**[5.0.0 · Profils de carte et indications de risque plus précises](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
 
-- La référence des trous de ver gagne un onglet « Sites dormeurs » : chaque site de combat, de reliques et de données de C1 à C6, plus les sites de gaz et de minerai, avec vagues, déclencheurs, butin bleu et valeur des ressources, ainsi que les escalades capitales. Les données viennent de la feuille communautaire Wormhole Site Guide, citée dans l’onglet.
-- Les itinéraires peuvent éviter le lowsec où une insurrection pirate a atteint le stade 5 de corruption et où bulles et bombes fonctionnent. La liste suit les données d’insurrection en direct.
-- Le calculateur de risque de gank note un fit en neuf niveaux lumineux, de « Pilote auto OK » à « Proie juteuse » ; les critères se replient sous un « ? ».
-- Mes biens garde transactions, frais et valeur nette sur votre appareil jusqu’à 3 ans. Les lignes de Thera et Turnur affichent S, M, L ou XL, les signets ont 17 couleurs et, dans la Chaîne, un clic droit dans le vide sélectionne tout.
-- Les applications de bureau à partir de 4.6.0 reçoivent cette mise à jour dans l’application ; rien à réinstaller.
+- Nouvelle estimation dans Utilitaires. Collez une liste d’objets pour obtenir sa valeur d’achat, médiane et de vente dans cinq hubs ou selon les ordres de PNJ, le résultat du retraitement et le minerai compressé le moins cher pour ses minéraux. Partage par lien. L’estimation, le calculateur de gank et l’analyse de combat s’ouvrent aussi dans leur propre fenêtre.
+- Nouveau rapport de transport dans Utilitaires. Il compare les routes la plus courte, sûre et au propulseur : sauts, signes de danger récents, kills habituels par heure, intérêt du gank et profit par saut. S’il manque des prix ou des kills, il en donne la raison et suspend l’évaluation. Saisies et trajets restent sur l’appareil.
+- Nouvelle petite fenêtre de route : sauts restants, signes de danger à venir et position de vos personnages à côté du jeu. Si vous quittez la route, recalculez-la depuis votre système. Le menu des personnages affiche l’état, le système, le vaisseau et l’épuisement de saut de chacun.
+- Choisissez l’appareil ou Discord pour chaque type d’alerte. Les sauvegardes comprennent les signets, les systèmes évités et les réglages d’alerte. Ajouter un personnage ne masque plus l’historique de patrimoine.
+- Chaîne : plusieurs pilotes peuvent la modifier en même temps sans perdre les changements des autres. Un fichier se fusionne ou remplace la chaîne, et annuler conserve les modifications ultérieures. Les liens affichent la masse restante et ceux de vos vaisseaux qui passent. Les routes signalent les trous critiques ou en fin de vie.
+- Les routes de saut affichent l’attente avant chaque saut et la fatigue à l’arrivée. Pour les supercarriers et les titans, seuls les Keepstars que vous avez marqués comptent. Les régions dont les pertes augmentent par rapport aux heures précédentes sont signalées. Dans la relecture 3D, passez d’un kill à l’autre et zoomez à deux doigts.
+- Choisissez un profil pour le transport, le PvP, les capitaux, les trous de ver, l’industrie ou le commerce. Limitez la carte à 30 ou 15 FPS sans ralentir les alertes. Le calculateur PI démarre à la première ouverture. En cas d’échec, vous pouvez relancer le chargement. Le marché et l’analyse des journaux de combat se chargent à la demande. Les alertes sur les ordres restent actives même si le marché est fermé.
+- La route indique quand un interdicteur ou HIC a participé à une destruction. La bulle reste à confirmer. Si les prix ou le montage sont incomplets, l’évaluation du gank est suspendue. Si EVE-Scout est indisponible, la dernière mise à jour est indiquée. Les connexions expirées sont retirées des itinéraires. Les alertes de portail tiennent compte de chaque passage dans un système et excluent les traversées par trou de ver. Les anciennes destructions et les attaquants de combats distincts ne déclenchent plus de fausses alertes de camp.
+- La carte indique les couches ESI non actualisées. Si la réception du flux de destructions se bloque, la connexion reprend après une pause. Si vous fermez l’onglet qui reçoit le flux de destructions, un autre onglet actif reprend les combats récents et le délai avant la prochaine requête. Les alertes de proximité fonctionnent même si le calque des destructions est masqué. La carte affiche le système de référence, la dernière vérification de position ou la raison de la pause. Les routes signalent les retards du flux de destructions. Après une reconnexion, les alertes de suivi pour une même destruction ne se répètent plus.
+- Les nouveaux pilotes ne demandent plus les autorisations supplémentaires des autres. Déconnectez tous les pilotes sur cet appareil ou effacez le webhook Discord. Dans les paramètres, activez la déconnexion après 30, 60 ou 90 jours d’inactivité. Cette option est désactivée par défaut.
+- Connectez-vous avec votre identité seule ou choisissez la position et le statut en ligne, le vaisseau, les compétences, la fatigue et les étapes. Rapports et ordres se valident séparément. Les échecs de lecture des ordres ne déclenchent plus de boucle. Les ordres et l’historique des prix sont actualisés à la première requête après expiration du cache du fournisseur.
+- Chaîne : une signature de trou de ver est marquée « Fermée » 48 heures après avoir été vue la première fois, et celles d’une connexion quand elle se ferme ; elles restent dans la liste. Les signatures de plus de 24 heures sont pâlies et s’effacent d’un coup. La chaîne retire les pilotes de la liste des positions partagées si le suivi automatique est désactivé ou si la vérification de leur position échoue.
+- Gérez la confidentialité et le compteur dans les paramètres. Confirmez le partage de la chaîne et des positions à chaque entrée dans un salon. Les nouvelles connexions web sont conservées dans la session de l’onglet. Déconnectez tous les comptes existants pour basculer. La désactivation du compteur arrête immédiatement l’envoi de l’identifiant.
+- Le passage à la version 5.0.0 nécessite le téléchargement de l’application complète. Les connexions et webhooks Discord sont protégés par le système ou gardés uniquement en mémoire.
+- Moins d’alertes en double entre les onglets. Hors ligne, la carte signale les données en cache et les actualise à la reconnexion.
+- Les réglages de carte invalides sont réinitialisés un par un. Un avertissement indique tout échec d’enregistrement des réglages d’affichage.
+- Les routes copiées indiquent les alertes du flux et les heures de détection des dictors et HIC. Sans prix du fret, le risque reste indéterminé. Trois guides facilitent la prise en main.
+- Après le retrait de certaines routes ESI par CCP, retour de la masse des vaisseaux dans la chaîne, des régions de trou de ver dans « Mes biens » et des lieux dans le replay 3D. Les chaînes exportées ne contiennent aucun nom de pilote. Si le replay 3D est lent, il passe aux images classiques.
+<!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
 
@@ -42,7 +57,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Renseignement](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls ; analysez un combat depuis vos logs ou killmails et revoyez-le en 3D.
 - **[Dessin et salons partagés](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw)** : dessinez sur la carte et partagez-le avec votre flotte dans un salon chiffré.
 - **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit. Transactions, frais et valeur nette restent sur votre appareil jusqu’à 3 ans.
-- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : calculateur de risque de gank, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Pilote auto OK » à « Proie juteuse ».
+- **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : estimation d’objets, calculateur de risque de gank, rapport de transport, référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Incitation minime » à « Proie juteuse ».
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Itinéraire de Jita à Amamake en évitant le lowsec d’insurrection"> <img src="assets/guide/kills-en.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-en.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
 
@@ -81,13 +96,13 @@ Le premier lancement télécharge environ 220 Mo de killmails et prend quelques 
 
 ## La connexion est facultative
 
-La carte, les itinéraires, les prix publics et les calculateurs sont accessibles sans connexion. Les biens personnels, les transactions du portefeuille et les contrats nécessitent EVE SSO et les autorisations correspondantes. La connexion remplit aussi ce que vous saisiriez sinon vous-même : votre système comme départ de l’itinéraire, le vaisseau actuel, les compétences de saut et la fatigue de saut, et elle envoie les itinéraires au pilote automatique du jeu.
+La carte, les itinéraires, les prix publics et les calculateurs sont accessibles sans connexion. Les biens personnels, les transactions du portefeuille et les contrats nécessitent EVE SSO et les autorisations correspondantes. Sans sélection, seule votre identité est vérifiée. Ajoutez des droits depuis le menu du personnage. Autorisez les rapports de combat et les ordres dans les outils correspondants.
 
-Aucun serveur à moi au milieu. Le jeton reste sur votre appareil et ne va qu’à Fenris. Les droits sur le courrier, les contacts ou la corporation ne sont jamais demandés. Plus de détails dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html#login).
+Les nouvelles connexions web sont conservées dans la session de l’onglet. Déconnectez tous les comptes existants pour basculer. Les jetons ordinaires ne sont transmis qu’à EVE et ESI. À l’entrée dans un salon verrouillé, un membre reçoit un jeton publicData distinct et chiffré pour vérifier votre identité. Les droits sur le courrier, les contacts ou la corporation ne sont jamais demandés. Plus de détails dans le [guide](https://catseye-eve.github.io/CatsEye/guide-fr.html#login).
 
 ## Confidentialité
 
-Cat's Eye n’a pas de serveur à lui et ne collecte aucune donnée d’usage. À part les requêtes de données publiques du jeu, rien ne quitte votre appareil sauf quand vous utilisez la fonction qui en a besoin.
+Les données des personnages restent sur votre appareil. Par défaut, le compteur transmet un identifiant temporaire, la langue, la version et le type de client à un relais MQTT public. Cliquez sur le compteur pour le désactiver.
 
 <details>
 <summary>Tout ce qui est envoyé, et où</summary>
@@ -100,8 +115,9 @@ Cat's Eye n’a pas de serveur à lui et ne collecte aucune donnée d’usage. �
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
-| Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés | Seulement avec Partager au salon actif dans un salon partagé |
+| Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés · noms, identifiants, positions et vaisseaux des pilotes en ligne | Seulement avec Partager au salon actif dans un salon partagé |
 | Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux et de logos d’alliance et de corporation | Quand Intel D-scan ou Intel du local affiche des résultats |
+| Données statiques de CCP (sde.evetech.net) | ID d’un type de vaisseau, d’un système ou d’un corps céleste | Quand la chaîne compte la masse d’un vaisseau passé, que Mes biens contient un trou de ver ou qu’un replay 3D s’ouvre |
 | GitHub (raw.githubusercontent.com), ou ce site en cas d’échec | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 15 minutes |
 | Ce site (GitHub Pages) | Une requête pour le fichier des notes de mise à jour | À la première ouverture des notes de mise à jour |
 | Ce site (GitHub Pages) | Une requête pour le fichier de la carte de chaleur du marché | À l’ouverture de l’onglet Marché |
