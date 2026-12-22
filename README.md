@@ -17,6 +17,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - Fixed: favourite systems such as Jita had their name on the map twice, and the ring around the selected system covered it.
 - Opponent analysis now reads character bios. A character linked there as main or alt is listed as “written in their own bio”, even without shared killmails. It is the pilot’s own statement and cannot be checked.
 - Fixed: alliances, corporations and pilots sometimes showed as a number instead of a name in the opponent analysis and the local lookup.
+- The gank risk calculator lets you pick a tactical destroyer’s mode (Defense, Sharpshooter, Propulsion). The resistances of Defense and the align time of Propulsion go into the result.
 - On phones, the button below the map now says what it opens, and a route link shows its results right away.
 - First-time visitors see the notices and patch notes folded. Rarely used tools load when you open them, so the first page is lighter.
 - The guide explains the opponent and local analyses and has new pictures.

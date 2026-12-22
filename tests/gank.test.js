@@ -438,3 +438,39 @@ test('gank page: the align line and the insta-warp warning have their words in e
   }
   assert.ok(read('tools/build_tank.py').includes("'mass', 'agility'"));
 });
+
+test('tactical destroyers: the defense mode cuts the damage taken by a third, the propulsion mode the align time', () => {
+  const HULLS = { Confessor: ['a'], Svipul: ['s', 'a'], Jackdaw: ['s'], Hecate: ['a', 'h'], Skua: ['s'] };
+  assert.strictEqual(T.m.length, 5);
+  for (const [n, layers] of Object.entries(HULLS)) {
+    const p = G.parseFit('[' + n + ', x]\nDamage Control II\nMultispectrum Energized Membrane II\nMultispectrum Shield Hardener II', lookup), M = G.modesOf(T, p.ship);
+    assert.ok(M && M.d && M.p && M.s === 0, n);
+    const plain = G.calc(T, p).tank, def = G.calc(T, Object.assign({ mode: M.d }, p)).tank, run = G.calc(T, Object.assign({ mode: M.p }, p)).tank;
+    for (const L of ['s', 'a', 'h']) {
+      assert.strictEqual(def[L].hp, plain[L].hp);
+      def[L].res.forEach((x, i) => close(x, plain[L].res[i] / (layers.includes(L) ? 1.5 : 1)));   // not stacking-penalized against hardeners
+      run[L].res.forEach((x, i) => close(x, plain[L].res[i]));
+    }
+    const align = (mode) => G.alignOf(T, Object.assign({}, p, { mode })).secs;
+    close(align(M.d), align(0));
+    close(align(M.p), align(0) / (n === 'Confessor' || n === 'Svipul' ? 1.5 : 3));
+  }
+  // the Hecate's armor repairers also cycle faster in defense mode
+  const h = G.parseFit('[Hecate, x]\nSmall Armor Repairer II', lookup), cycle = (mode) => G.calc(T, Object.assign({}, h, { mode })).repairs[0].cycle;
+  close(cycle(G.modesOf(T, h.ship).d), cycle(0) / 1.5);
+  // other hulls have no modes, nor does a data file from before them
+  assert.strictEqual(G.modesOf(T, lookup('Catalyst')), null);
+  assert.strictEqual(G.modesOf(T, lookup('Tengu')), null);
+  assert.strictEqual(G.modesOf({ a: [], e: [], t: [] }, lookup('Hecate')), null);
+});
+
+test('tactical destroyers: more gank ships in defense mode, and the mode never counts as an unpriced item', () => {
+  const p = G.parseFit('[Svipul, x]\nDamage Control II\nGyrostabilizer II\nGyrostabilizer II\nMedium Shield Extender II\nMedium Shield Extender II\nMultispectrum Shield Hardener II', lookup);
+  const gk = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const go = (mode) => G.assess(T, Object.assign({}, p, { mode }), gk, () => 1e6, 0, null, 'none', { items: I });
+  const a = go(0), b = go(G.modesOf(T, p.ship).d), n = (r) => r.bands[0].opts.reduce((s, o) => s + o.n, 0);
+  assert.ok(b.ehp > a.ehp * 1.4 && n(b) > n(a));
+  assert.strictEqual(b.worth.unpriced, 0);
+  assert.strictEqual(b.worth.mods, a.worth.mods);
+  for (const k of ['gr.mode', 'gr.mode.d', 'gr.mode.s', 'gr.mode.p', 'gr.modeNote']) assert.strictEqual(require('../app/i18n.js')[k].length, 7, k);
+});

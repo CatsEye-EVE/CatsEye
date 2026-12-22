@@ -12,13 +12,16 @@ reaches the page with the next build of this file, without code changes.
 WC_TANK  {v, sde,
           a: [[attributeId, stackable 0|1, default value]],
           e: [[effectId, category, [[domain, func, modifiedAttr, modifyingAttr, operation, skill or group id|0], ...]]],
-          t: [[typeId, groupId, categoryId, [effect index into e, ...], [attributeId, value, attributeId, value, ...]]]}
+          t: [[typeId, groupId, categoryId, [effect index into e, ...], [attributeId, value, attributeId, value, ...]]],
+          m: [[shipId, defense mode, propulsion mode]]}
          category: 0 passive, 1 active, 4 online (overload, target and area effects are left out)
          domain: 0 itemID, 1 shipID, 2 charID;  func: 0 ItemModifier, 1 LocationModifier, 2 LocationGroupModifier,
          3 LocationRequiredSkillModifier, 4 OwnerRequiredSkillModifier
          operation (dogma): -1 PreAssign, 0 PreMul, 1 PreDiv, 2 ModAdd, 3 ModSub, 4 PostMul, 5 PostDiv,
          6 PostPercent, 7 PostAssign
 Types: published ships, implants, local repair modules, modules, subsystems and skills with such effects, turrets, and turret charges.
+The modes of the tactical destroyers are unpublished types (group 1306) that only their English names tie to a hull; the
+sharpshooter mode changes nothing kept here and is left out.
 
 The reactive armor and shield hardeners have no modifiers in the SDE (the game runs them in code); they get the
 PreMul modifiers of their 15 % starting split here, which is what they give before they adapt.
@@ -32,6 +35,7 @@ import zipfile
 SHIP, MODULE, CHARGE, SKILL, IMPLANT, SUBSYSTEM = 6, 7, 8, 16, 20, 32
 TURRET_GROUPS = {53, 55, 74}                         # energy, projectile, hybrid weapons
 CHARGE_GROUPS = {83, 85, 86, 372, 373, 374, 375, 376, 377}   # projectile, hybrid, frequency crystals (T1/T2)
+MODE_GROUP, MODES = 1306, (' Defense Mode', ' Propulsion Mode')
 DOMAINS = {'itemID': 0, 'shipID': 1, 'charID': 2}
 FUNCS = {'ItemModifier': 0, 'LocationModifier': 1, 'LocationGroupModifier': 2, 'LocationRequiredSkillModifier': 3,
          'OwnerRequiredSkillModifier': 4}
@@ -102,10 +106,22 @@ def build(zf):
     def cat_of(t):
         return groups.get(types[t].get('groupID'))
 
+    ships = {o['name']['en']: t for t, o in types.items() if o.get('published') and cat_of(t) == SHIP}
+    modes = {}   # ship -> [defense mode, propulsion mode]
+    for t, o in types.items():
+        if o.get('groupID') != MODE_GROUP or t not in dogma:
+            continue
+        for i, end in enumerate(MODES):
+            name = o['name']['en']
+            if name.endswith(end) and name[:-len(end)] in ships:
+                modes.setdefault(ships[name[:-len(end)]], [0, 0])[i] = t
+    modes = {s: m for s, m in modes.items() if all(m)}
+    kept_modes = {t for m in modes.values() for t in m}
+
     out_e, e_idx, out_t = [], {}, []
     for t in sorted(dogma):
         o = types.get(t)
-        if not o or not o.get('published'):
+        if not o or not (o.get('published') or t in kept_modes):
             continue
         cat, grp = cat_of(t), o.get('groupID')
         if cat not in (SHIP, MODULE, CHARGE, SKILL, IMPLANT, SUBSYSTEM):
@@ -145,7 +161,7 @@ def build(zf):
         dv = o.get('defaultValue', 0) or 0
         out_a.append([a, 1 if o.get('stackable', True) else 0, int(dv) if float(dv).is_integer() else dv])
     sde = '%04d-%02d-%02d' % zf.getinfo('types.jsonl').date_time[:3]
-    return {'v': 1, 'sde': sde, 'a': out_a, 'e': out_e, 't': out_t}
+    return {'v': 1, 'sde': sde, 'a': out_a, 'e': out_e, 't': out_t, 'm': [[s] + modes[s] for s in sorted(modes)]}
 
 
 def main(argv=None):

@@ -2798,6 +2798,9 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .gk-cargo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; color: var(--muted); font-size: calc(12px * var(--fz)); }
 .gk-cargo input { flex: 1 1 160px; max-width: 240px; padding: 4px 8px; font: calc(12.5px * var(--fz)) var(--num); color: var(--text); background: var(--sunk); border: 1px solid var(--line); border-radius: var(--radius); }
 .gk-head { display: flex; align-items: center; gap: 10px; }
+.gk-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; color: var(--muted); font-size: calc(12px * var(--fz)); }
+.gk-mode .seg { margin: 0; }
+@media (pointer: coarse) { .gk-mode .seg button { min-height: 40px; padding-inline: 14px; } }
 .gk-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gk-name { color: var(--ink); font-size: calc(14px * var(--fz)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gk-cargo select { padding: 4px 8px; font: calc(12.5px * var(--fz)) var(--num); color: var(--text); background: var(--sunk); border: 1px solid var(--line); border-radius: var(--radius); }

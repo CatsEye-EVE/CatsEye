@@ -34,7 +34,15 @@
   }
   function isShip(T, type) { var r = index(T).t[type]; return !!(r && r[2] === 6); }
 
-  // fit {ship: type id, mods: [{type, charge, off}]} -> {tank: {s|a|h: {hp, res: [4]}}, guns: [{type, volley: [4], cycle}]}
+  // the modes of a tactical destroyer that count here: d defense (resists, the Hecate's repairers), p propulsion (align
+  // time). s, sharpshooter, changes neither and is the plain hull. A fit's text never says which one is on
+  var MODES = ['d', 's', 'p'];
+  function modesOf(T, ship) {
+    var r = (T.m || []).filter(function (x) { return x[0] === ship; })[0];
+    return r ? { d: r[1], s: 0, p: r[2] } : null;
+  }
+
+  // fit {ship: type id, mods: [{type, charge, off}], mode: type id of a destroyer's mode} -> {tank: {s|a|h: {hp, res: [4]}}, guns: [{type, volley: [4], cycle}]}
   function calc(T, fit) {
     var ix = index(T);
     function item(type, kind) {
@@ -58,6 +66,8 @@
       var c = m.charge && item(m.charge, 'charge');
       if (c) { it.charge = c; charges.push(c); }
     });
+    var mode = fit.mode && item(fit.mode, 'mod');
+    if (mode) mods.push(mode);
     var fitted = mods.concat(charges);
     function targets(src, m) {
       var dom = m[0] === 0 ? src : m[0] === 1 ? ship : chr, f = m[1];
@@ -147,7 +157,7 @@
   var PROP_GRP = 46, INSTA = 2;
   function alignOf(T, fit) {
     var ix = index(T);
-    var c = calc(T, { ship: fit.ship, mods: (fit.mods || []).map(function (m) {
+    var c = calc(T, { ship: fit.ship, mode: fit.mode, mods: (fit.mods || []).map(function (m) {
       var r = ix.t[m.type];
       return r && r[1] === PROP_GRP ? { type: m.type, charge: m.charge, off: true } : m;
     }) });
@@ -454,7 +464,7 @@
   }
 
   // ---------- page ----------
-  var api = null, el = null, built = false, shown = false, timer = 0, ready = null, names = {}, namesFor = '', priceMap = {}, priceReq = {}, gankers = null, whyOpen = false;
+  var api = null, el = null, built = false, shown = false, timer = 0, ready = null, names = {}, namesFor = '', priceMap = {}, priceReq = {}, gankers = null, whyOpen = false, drawn = null;
   var LI = { ko: 0, en: 1, ru: 2, ja: 3, de: 4, es: 5, fr: 6 };
   var LOCALE = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR' };
   var JITA_STATION = 60003760;
@@ -530,6 +540,7 @@
 
   function render() {
     var out = $('gkOut'), text = $('gkIn').value;
+    drawn = null;
     if (!text.trim()) { out.innerHTML = ''; return; }
     out.innerHTML = '<p class="note">' + esc(t('gr.loading')) + '</p>';
     load().then(function () {
@@ -592,12 +603,20 @@
       out.innerHTML = '<p class="note">' + esc(t('gr.badCargo')) + '</p>';
       return;
     }
+    var modes = modesOf(root.WC_TANK, p.ship), mode = modePick();
+    p.mode = modes ? modes[mode] : 0;
+    drawn = p;
     var r = rated(p, amount);
     if (!r) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
     var pct = function (x) { return Math.round((1 - x) * 100) + '%'; };
     var h = '<div class="gk-head">' + shipPic(p.ship) +
       '<div><b class="gk-name">' + esc(typeName(p.ship)) + '</b><span class="gk-val">' + esc(t('gr.val', isk(r.worth.hull + r.worth.mods), isk(r.cargo), r.loot == null ? '–' : isk(r.loot))) + '</span>' +
       (r.align ? '<span class="gk-val gk-align">' + esc(t('gr.align', nf(r.align.secs, 2), r.align.ticks)) + '</span>' : '') + '</div></div>';
+    if (modes) {
+      h += '<div class="gk-mode"><span id="gkModeL">' + esc(t('gr.mode')) + '</span><div class="seg" role="radiogroup" aria-labelledby="gkModeL">' + MODES.map(function (k) {
+        return '<button type="button" role="radio" data-gkmode="' + k + '" aria-checked="' + (k === mode) + '" tabindex="' + (k === mode ? 0 : -1) + '">' + esc(t('gr.mode.' + k)) + '</button>';
+      }).join('') + '</div></div><p class="note">' + esc(t('gr.modeNote')) + '</p>';
+    }
     if (r.align && r.align.insta) h += '<p class="gk-say gk-mid gk-insta">' + esc(t('gr.insta', nf(r.align.secs, 2))) + '</p>';
     // the headline: the worst band
     var worst = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'high'; }), mid = r.bands.filter(function (b) { return b.verdict && tone(b.verdict) === 'mid'; });
@@ -665,6 +684,15 @@
   function plainTxt(o) { return o && o.n0 !== o.n ? '<span class="gk-ammo">' + esc(t('gr.plain', o.n0)) + '</span>' : ''; }
   function luckTxt(o) { return o && o.lucky != null ? '<span class="gk-ammo">' + esc(t('gr.luck', o.n - 1, Math.min(99, Math.round(o.luck * 100)))) + '</span>' : ''; }
   function concordEarly() { var v = $('gkConcord') && +$('gkConcord').value; return EARLY.indexOf(v) >= 0 ? v : 0; }
+  // the destroyer's mode chosen on the page; the plain hull until somebody says otherwise, so nothing looks safer than it is
+  function modePick() { var v = String(api.load('gankMode', 's')); return MODES.indexOf(v) >= 0 ? v : 's'; }
+  function setMode(k) {
+    if (!drawn || k === modePick()) return;
+    api.save('gankMode', k);
+    draw(drawn, $('gkOut'));
+    var b = $('gkOut').querySelector('[data-gkmode="' + k + '"]');
+    if (b) b.focus();
+  }
   function boostLvl() { var v = $('gkBoost') && $('gkBoost').value; return BOOST[v] ? v : 'mid'; }
 
   function build(section) {
@@ -689,6 +717,13 @@
     var bv = String(api.load('gankBoost', 'mid'));
     $('gkBoost').value = BOOST[bv] ? bv : 'mid';
     $('gkBoost').addEventListener('change', function () { api.save('gankBoost', $('gkBoost').value); render(); });
+    $('gkOut').addEventListener('click', function (e) { var b = e.target.closest('[data-gkmode]'); if (b) setMode(b.dataset.gkmode); });
+    $('gkOut').addEventListener('keydown', function (e) {
+      var b = e.target.closest('[data-gkmode]'), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: 2, ArrowUp: 2 }[e.key];
+      if (!b || !step) return;
+      e.preventDefault();
+      setMode(MODES[(MODES.indexOf(b.dataset.gkmode) + step) % 3]);
+    });
     $('gkIn').addEventListener('input', again);
     $('gkCargo').addEventListener('input', again);
     $('gkClear').addEventListener('click', function () { $('gkIn').value = ''; $('gkCargo').value = ''; again(); $('gkIn').focus(); });
@@ -715,6 +750,6 @@
   function show() { if (built && !shown) { shown = true; render(); } }
 
   root.WCGank = { mount: mount, setLang: setLang, show: show, evaluate: evaluate, volume: volume, typeName: typeName, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
-    verdict: verdict, tone: tone, alignOf: alignOf, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, span: span, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
+    verdict: verdict, tone: tone, alignOf: alignOf, modesOf: modesOf, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, span: span, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);

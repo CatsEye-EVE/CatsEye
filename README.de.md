@@ -16,6 +16,7 @@
 - Behoben: Favoriten wie Jita standen auf der Karte doppelt, und der Ring um das gewählte System verdeckte den Namen.
 - Die Gegneranalyse liest jetzt auch die Bio von Charakteren. Wer dort als Main oder Alt verlinkt ist, erscheint mit dem Hinweis „steht in der eigenen Bio“, auch ohne gemeinsame Killmails. Das ist die Angabe des Piloten und lässt sich nicht prüfen.
 - Behoben: In der Gegneranalyse und der Local-Abfrage standen statt der Namen von Allianzen, Corporations und Piloten manchmal Zahlen.
+- Im Gank-Risikorechner lässt sich der Modus eines taktischen Zerstörers wählen (Verteidigung, Scharfschütze, Antrieb). Die Resistenzen der Verteidigung und die Ausrichtzeit des Antriebs fließen in das Ergebnis ein.
 - Auf dem Handy sagt der Knopf unter der Karte jetzt, was er öffnet, und ein Routenlink zeigt sofort das Ergebnis.
 - Beim ersten Besuch sind Hinweise und Patchnotes eingeklappt. Selten genutzte Werkzeuge laden erst beim Öffnen, daher ist die erste Seite leichter.
 - Die Anleitung erklärt Gegner- und Local-Analyse und hat neue Bilder.
