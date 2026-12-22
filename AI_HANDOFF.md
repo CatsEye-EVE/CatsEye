@@ -883,3 +883,9 @@ Owner: Enso Mighty.
 - +5 s is a rough figure: no exact pull delay is published. gr.concordO.pull ("풀링 +5초 (대략)", "Pulled, about +5 s", 7 languages) and gr.note say so.
 - Tests: one more in tests/gank.test.js (band times 24/19/15/12/11 s, never more ships than the wiki times). 571 pass; bump_version --check 4.7.5; check-release passes; discord/version/release/pack tests pass; English announcement previewed. Shell unchanged (web pack). Not checked in a browser.
 - For 5.0.0: take c783ad6 (4.7.4) and e283c67 (4.7.5) together; keep `earlyKey` in setLang and both entries in data/patches.json below 5.0.0.
+
+### 2026-12-22 — Claude — 4.7.6: gank check security bands end at 0.9 (branch fix/gank-no-1-0 → main)
+- Reddit comment: "it lists 0.9-1.0, but I think 1.0 is only Exordium now where PVP isn't allowed". Owner: the "0.9 · 1.0" label came from the old 1.0 New Caldari; "이것도 고쳐줘". Built on main 54c525c (4.7.5).
+- Release commit a1be9a9. app/gank.js: the band table row shows b.k as is (no "0.9 · 1.0"); `span()` (headline "0.7~0.9", now exported as span) no longer turns 0.9 into 1.0. SECS unchanged (0.5–0.9). No i18n words carried 1.0. Guide pictures (assets/guide gank) still show the old "0.9 · 1.0" row until the next picture refresh.
+- tests/gank.test.js: one test (bands, span, no 1.0 label). 572 pass; bump_version --check 4.7.6; check-release passes. Not checked in a browser.
+- For 5.0.0: take c783ad6, e283c67 and a1be9a9 together.
