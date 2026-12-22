@@ -99,7 +99,7 @@ test('a reopened map stays where it was left while the header settles, until it 
 
 test('the start state is only on the map page and ends before the layout is measured', () => {
   assert.match(read('map.html'), /<html lang="en" data-start>/);
-  for (const f of ['guide.html', 'about.html', 'appraisal.html', 'gank.html']) assert.doesNotMatch(read(f), /data-start/);
+  for (const f of ['guide.html', 'about.html', 'appraisal.html', 'gank.html', 'wormholes.html', 'pi.html']) assert.doesNotMatch(read(f), /data-start/);
   assert.match(fn('start'), /^  function start\(m, l\) \{\n    if \(window\.WCTheme && window\.WCTheme\.started\) window\.WCTheme\.started\(\);/);
 });
 

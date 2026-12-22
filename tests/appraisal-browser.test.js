@@ -1,4 +1,4 @@
-// The appraisal and the tools' own windows in Chrome: the light pages (appraisal.html, gank.html), the utility menu of
+// The appraisal and the tools' own windows in Chrome: the light pages (appraisal.html, gank.html, wormholes.html, pi.html), the utility menu of
 // the full app and ?tool=pvp. Prices come from local fixtures only.
 'use strict';
 const test = require('node:test');
@@ -161,12 +161,21 @@ function parentPage() {
     await until(() => /Badger|뱃져|バジャー/i.test(q('#dpCard').textContent) && d.querySelectorAll('#dpCard table').length, 'gank result');
     check(d.documentElement.scrollWidth <= innerWidthOf(), 'gank page wider than the screen');
 
+    // the wormhole tables and the planetary calculator on their own
+    for (const [file, name, ready] of [['/wormholes.html', 'util.whReference', () => d.querySelectorAll('#wrOut table').length], ['/pi.html', 'util.pi', () => d.querySelectorAll('#dpCard select').length > 1]]) {
+      await open(file);
+      await until(ready, file);
+      check(d.title.startsWith(T(name)) && q('#dpSub').textContent === T(name), file + ' name');
+      check(d.documentElement.scrollWidth <= innerWidthOf(), file + ' wider than the screen');
+      check(!/undefined|NaN|\{\d\}/.test(d.body.textContent), file + ' text');
+    }
+
     // the full app: menu order, the windows beside it, the tool inside it
     await open('/map.html#utab-ap');
     await until(() => q('#apIn'), 'tool in the app');
-    check([...d.querySelectorAll('#utilNav [data-upage]')].map((b) => b.dataset.upage).join() === 'dscan,ap,gank,pvp,haul,wh,pi,field', 'menu order');
+    check([...d.querySelectorAll('#utilNav [data-upage]')].map((b) => b.dataset.upage).join() === 'dscan,ap,gank,pvp,wh,pi,haul,field', 'menu order');
     const base = location.origin + '/';
-    check([...d.querySelectorAll('#utilNav .unav-ext')].map((a) => a.href.replace(base, '')).join() === 'appraisal.html,gank.html,map.html?tool=pvp', 'own windows');
+    check([...d.querySelectorAll('#utilNav .unav-ext')].map((a) => a.href.replace(base, '')).join() === 'appraisal.html,gank.html,map.html?tool=pvp,wormholes.html,pi.html', 'own windows');
     check(q('#apPage').href === base + 'appraisal.html' && !q('#apPage').hidden, 'button on the card');
     put('#apIn', 'Tritanium 3'); q('#apRun').click();
     await until(() => q('[data-apitem]'), 'item link');
@@ -210,7 +219,7 @@ test('the appraisal and the tools in their own windows in Chrome, desktop and ph
     if (file === 'ko' || file === 'ru') return send('text/html; charset=utf-8', '<!doctype html><output id="result"></output><iframe ' + (file === 'ko' ? 'width="1440" height="900"' : 'width="390" height="844"') +
       ' style="border:0"></iframe><script>(' + parentPage.toString() + ')()</script>');
     if (file === 'signin.js') return send('application/javascript', 'WCSSO.available = function () { return true; };');   // a local copy has no sign-in otherwise
-    if (['map.html', 'appraisal.html', 'gank.html'].includes(file)) return send('text/html; charset=utf-8', local(read(file))
+    if (['map.html', 'appraisal.html', 'gank.html', 'wormholes.html', 'pi.html'].includes(file)) return send('text/html; charset=utf-8', local(read(file))
       .replace('<script defer src="app/sso.js"></script>', (s) => s + (req.url.includes('code=') ? '<script defer src="signin.js"></script>' : '')));
     if (/^(app|data)\/[\w.-]+\.(js|css)$/.test(file) && file !== 'app/sw.js' && fs.existsSync(path.join(ROOT, file)))
       return send(file.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/css', read(file));

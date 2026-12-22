@@ -51,7 +51,7 @@ def check(site, base):
         if page.canonical != [url]:
             raise ValueError(f'{url} canonical {page.canonical}')
     langs = {'ko', 'en', 'ja', 'ru', 'de', 'es', 'fr'}
-    single = {base, base + 'about.html', base + 'appraisal.html', base + 'gank.html'}   # one URL for every language
+    single = {base, base + 'about.html', base + 'appraisal.html', base + 'gank.html', base + 'wormholes.html', base + 'pi.html'}   # one URL for every language
     required = single | {base + 'tools/'} | {base + 'guide-' + l + '.html' for l in langs}
     required.update(base + p.parent.relative_to(site).as_posix() + '/' for p in (site / 'tools').rglob('index.html'))
     if required - pages.keys():

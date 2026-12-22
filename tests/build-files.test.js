@@ -30,7 +30,7 @@ test('every file on the desktop list starts the desktop build when it changes', 
 // when the one before it has arrived and run: 45 of them queued one by one on the map. With defer they are fetched
 // together and still run in order. theme.js stays plain: the first paint needs it.
 test('page scripts are fetched together, not one after another', () => {
-  for (const f of ['map.html', 'guide.html', 'about.html', 'appraisal.html', 'gank.html']) {
+  for (const f of ['map.html', 'guide.html', 'about.html', 'appraisal.html', 'gank.html', 'wormholes.html', 'pi.html']) {
     const html = read(f).replace(/<template[^]*?<\/template>/g, '');
     const plain = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
     assert.deepStrictEqual(plain, ['app/theme.js'], f);

@@ -1024,10 +1024,11 @@
   // the page a link opens: this page on the web, the web page from the app or a claude.ai preview
   var OFFICIAL_SITE = 'https://catseye-eve.github.io/CatsEye/', DS_PAGE = 'https://catseye-eve.github.io/d/';
   function dsPage() { return pageBase().indexOf(OFFICIAL_SITE) === 0 ? DS_PAGE : ''; }
-  // the pages of single tools beside map.html (app/dscan-page.js runs the first two); '' without one
+  // the pages of single tools beside map.html (run by app/dscan-page.js; the fight analysis is this page alone); '' without one
+  var TOOL_PAGE = { ap: 'appraisal.html', gank: 'gank.html', wh: 'wormholes.html', pi: 'pi.html' };
   function toolPage(p) {
     var at = pageBase();
-    return p === 'ap' ? at.replace(/[^/]*$/, 'appraisal.html') : p === 'gank' ? at.replace(/[^/]*$/, 'gank.html') : p === 'pvp' ? at + '?tool=pvp' : '';
+    return TOOL_PAGE[p] ? at.replace(/[^/]*$/, TOOL_PAGE[p]) : p === 'pvp' ? at + '?tool=pvp' : '';
   }
   // ?tool=pvp: only the fight analysis, in a window of its own. The sign-in page comes back without the parameter, so
   // the tab remembers it for that one return.

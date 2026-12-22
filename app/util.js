@@ -24,7 +24,7 @@
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
   var PAGES = ['field', 'dscan', 'ap', 'pvp', 'gank', 'haul', 'wh', 'whhome', 'pi'];
   // the tools with a window of their own come first (owner, 5.0.0)
-  var MENU = ['dscan', 'ap', 'gank', 'pvp', 'haul', 'wh', 'pi', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  var MENU = ['dscan', 'ap', 'gank', 'pvp', 'wh', 'pi', 'haul', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

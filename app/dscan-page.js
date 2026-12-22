@@ -5,8 +5,8 @@
    catseye-eve.github.io/d/#<token>; local lists open in the full app, which looks the pilots up.
    Settings live in the same localStorage (wcmap:*) as the full app: one origin, so the language, the
    auto-read box and the d-scan view are shared.
-   appraisal.html and gank.html beside map.html are the same kind of page for the appraisal and the gank calculator:
-   their <div id="dp" data-tool="ap|gank"> names the tool, and this file starts it by itself. */
+   appraisal.html, gank.html, wormholes.html and pi.html beside map.html are the same kind of page for one tool each:
+   their <div id="dp" data-tool="ap|gank|wh|pi"> names the tool, and this file starts it by itself. */
 (function () {
   'use strict';
   var LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'], LI = {};
@@ -20,12 +20,14 @@
   var PAGE = location.origin + location.pathname;
   // the text this page adds, in English, for the minutes a cached i18n file may be older than this script
   var OWN = { 'dp.name': 'D-scan', 'dp.full': "Open full Cat's Eye", 'dp.lc': "Local checks run in the full Cat's Eye.", 'dp.lcGo': 'Open this list there',
-    'util.ap': 'Appraisal', 'util.gank': 'Gank risk calculator' };
+    'util.ap': 'Appraisal', 'util.gank': 'Gank risk calculator', 'util.whReference': 'Wormhole reference', 'util.pi': 'PI profit' };
   // what each page runs: its name, how the card is made, and the module whose texts change with the language
   var TOOLS = {
     ds: { name: 'dp.name', mod: 'WCUtil', make: function (box) { window.WCUtil.initDscan(api, box); } },
     ap: { name: 'util.ap', mod: 'WCAppraisal', make: function (box) { window.WCAppraisal.init(api, box); window.WCAppraisal.show(); } },
-    gank: { name: 'util.gank', mod: 'WCGank', make: function (box) { window.WCGank.mount(box, api); window.WCGank.show(); } }
+    gank: { name: 'util.gank', mod: 'WCGank', make: function (box) { window.WCGank.mount(box, api); window.WCGank.show(); } },
+    wh: { name: 'util.whReference', mod: 'WCWhRef', make: function (box) { window.WCWhRef.mount(box, api); window.WCWhRef.show(); } },
+    pi: { name: 'util.pi', mod: 'WCPI', make: function (box) { window.WCPI.init(api, box); window.WCPI.show(); } }
   }, tool = TOOLS.ds;
 
   function $(id) { return document.getElementById(id); }

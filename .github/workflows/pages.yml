@@ -11,6 +11,8 @@ on:
       - 'about.html'
       - 'appraisal.html'
       - 'gank.html'
+      - 'wormholes.html'
+      - 'pi.html'
       - 'app/**'
       - 'data/coalitions.json'
       - 'data/banners.json'
@@ -173,7 +175,7 @@ jobs:
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
           base="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site
-          cp -r map.html guide.html about.html appraisal.html gank.html app data assets _site/
+          cp -r map.html guide.html about.html appraisal.html gank.html wormholes.html pi.html app data assets _site/
           node tools/release-notice.js _site/data "$RUNNER_TEMP/release.json"
           # the streamer kit as one download for the about page (built here, not kept in the repository)
           (cd _site/assets/brand && python3 -m zipfile -c cats-eye-streamer-kit.zip streamer-kit/)
@@ -202,7 +204,7 @@ jobs:
           # file times on every deploy (so ETags change), which is why app/sw.js keeps tagged files in the browser.
           tag = {}
           for f in sorted(site.rglob('*')):
-              if f.is_file() and f.name not in ('map.html', 'guide.html', 'about.html', 'appraisal.html', 'gank.html'):
+              if f.is_file() and f.name not in ('map.html', 'guide.html', 'about.html', 'appraisal.html', 'gank.html', 'wormholes.html', 'pi.html'):
                   tag[f.relative_to(site).as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
           # Search results show about 155 characters, so the words people search for ("EVE Online map") come first.
           desc = ('Free EVE Online map for the browser and desktop: gate routes with live gate camps and ganks, capital jump '
@@ -303,7 +305,7 @@ jobs:
           about = (site / 'about.html').read_text(encoding='utf-8')
           (site / 'about.html').write_text(csp(tagged(about.replace('<!-- head -->', '<!-- head -->\n' + atags, 1))), encoding='utf-8')
           # single-tool pages: the same tags, and the ones for the data and texts they load on demand
-          for name in ('appraisal.html', 'gank.html'):
+          for name in ('appraisal.html', 'gank.html', 'wormholes.html', 'pi.html'):
               own = (site / name).read_text(encoding='utf-8')
               head = ('<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>\n'
                       f'<meta property="og:image" content="{base}assets/social.jpg">\n'
@@ -323,6 +325,8 @@ jobs:
           urls.append((f'{base}about.html', changed('about.html', 'app/about.js', 'assets/brand')))
           urls.append((f'{base}appraisal.html', changed('appraisal.html', 'app/appraisal.js')))
           urls.append((f'{base}gank.html', changed('gank.html', 'app/gank.js')))
+          urls.append((f'{base}wormholes.html', changed('wormholes.html', 'app/whref.js')))
+          urls.append((f'{base}pi.html', changed('pi.html', 'app/pi.js')))
           # Localized, static feature guides and tool directories. Preserve the original English URLs.
           feature_urls = json.loads(subprocess.run(
               ['node', 'tools/feature_pages.js', base, str(site)],

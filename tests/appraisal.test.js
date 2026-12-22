@@ -190,20 +190,24 @@ test('the data files hold what the tool reads', () => {
   assert.deepEqual(A.CLASSES, ['null', 'low', 'high', 'trig', 'r4', 'r8', 'r16', 'r32', 'r64', 'ice', 'other']);
 });
 
-test('tools with a window of their own: light pages for two, the app alone for the fight analysis', () => {
+test('tools with a window of their own: light pages for four, the app alone for the fight analysis', () => {
   const map = read('app/map.js'), page = read('app/dscan-page.js'), pages = read('.github/workflows/pages.yml');
-  assert.match(map, /p === 'ap' \? at\.replace\(\/\[\^\/\]\*\$\/, 'appraisal\.html'\) : p === 'gank' \? at\.replace\(\/\[\^\/\]\*\$\/, 'gank\.html'\) : p === 'pvp' \? at \+ '\?tool=pvp' : ''/);
+  assert.match(map, /return TOOL_PAGE\[p\] \? at\.replace\(\/\[\^\/\]\*\$\/, TOOL_PAGE\[p\]\) : p === 'pvp' \? at \+ '\?tool=pvp' : ''/);
+  const own = [['appraisal.html', 'ap'], ['gank.html', 'gank'], ['wormholes.html', 'wh'], ['pi.html', 'pi']];
+  assert.deepEqual(JSON.parse(/TOOL_PAGE = (\{[^}]+\})/.exec(map)[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"')), Object.fromEntries(own.map(([f, k]) => [k, f])));
   assert.match(map, /if \(!soloTool\) save\('view', curView\);/, 'the other window keeps its own view');
-  for (const [file, tool] of [['appraisal.html', 'ap'], ['gank.html', 'gank']]) {
+  for (const [file, tool] of own) {
     const html = read(file);
     assert.ok(html.includes('id="dp" data-tool="' + tool + '"') && html.includes('<!-- head -->'), file);
-    assert.match(html, /script-src 'self';.*connect-src 'self' https:\/\/esi\.evetech\.net https:\/\/market\.fuzzwork\.co\.uk;/);
+    assert.match(html, tool === 'wh' ? /script-src 'self';.*connect-src 'self';/ : /script-src 'self';.*connect-src 'self' https:\/\/esi\.evetech\.net https:\/\/market\.fuzzwork\.co\.uk;/);
     assert.ok(!/<script>/.test(html), 'no inline script in the source page');
     [...html.matchAll(/(?:src|href)="((?:app|assets)\/[^"]+)"/g)].forEach((m) => assert.ok(read(m[1]) != null, m[1]));
     assert.ok(pages.includes("- '" + file + "'") && new RegExp('cp -r map\\.html .*\\b' + file.replace('.', '\\.')).test(pages), file + ' is published');
   }
   assert.match(page, /ap: \{ name: 'util\.ap', mod: 'WCAppraisal'/);
   assert.match(page, /gank: \{ name: 'util\.gank', mod: 'WCGank'/);
+  assert.match(page, /wh: \{ name: 'util\.whReference', mod: 'WCWhRef'/);
+  assert.match(page, /pi: \{ name: 'util\.pi', mod: 'WCPI'/);
 });
 
 test('every text the tool asks for exists in seven languages', () => {
