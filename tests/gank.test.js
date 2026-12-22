@@ -291,3 +291,51 @@ test('floating point rounding does not delay a repair completed exactly on a vol
   const c = {tank:{s:layer(10),a:layer(80),h:layer(10)},repairs:[{layer:'a',hp:80,cycle:18000.000000000004}]};
   assert.equal(G.withRepairs(c,2,{cycle:18000,volley:[50,0,0,0]},18),2);
 });
+
+test('fitted rigs count toward the fit but never toward the expected drop', () => {
+  const rig = G.rigTest(I);
+  for (const n of ['Large Trimark Armor Pump I', 'Medium Core Defense Field Extender II', 'Small Hybrid Collision Accelerator I', 'Large Cargohold Optimization I']) {
+    assert.ok(lookup(n), n);
+    assert.strictEqual(rig(lookup(n)), true, n);
+  }
+  for (const n of ['Damage Control II', 'Reinforced Bulkheads II', 'Large Shield Extender II', 'Void S', 'Tritanium']) assert.strictEqual(rig(lookup(n)), false, n);
+  const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nLarge Cargohold Optimization I\nLarge Cargohold Optimization I\nLarge Cargohold Optimization I\n', lookup);
+  const w = G.worth(p, () => 1e6, T, I);
+  assert.strictEqual(w.mods, 5e6);
+  assert.strictEqual(w.rigs, 3e6);
+  const gk = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const r = G.assess(T, p, gk, () => 1e6, 100e6, null, 'mid', { items: I });
+  // two bulkheads and the 100M cargo, halved; the three rigs are gone with the ship
+  close(r.loot, (2e6 + 100e6) / 2);
+  // with no item data nothing is taken for a rig (the old count)
+  close(G.assess(T, p, gk, () => 1e6, 100e6, null, 'mid').loot, (5e6 + 100e6) / 2);
+});
+
+test('CONCORD can be counted 1 or 2 s before the wiki time, and the bands use it', () => {
+  assert.deepStrictEqual(G.EARLY, [0, 1, 2]);
+  assert.strictEqual(G.concordSecs(19, 0), 19);
+  assert.strictEqual(G.concordSecs(19, 2), 17);
+  assert.strictEqual(G.concordSecs(6, '1'), 5);
+  assert.strictEqual(G.concordSecs(6, 5), 6);
+  assert.strictEqual(G.concordSecs(6), 6);
+  const gk = G.PRESETS.map((pr) => G.gankerOf(T, pr, lookup)).filter(Boolean).map((x) => Object.assign(x, { cost: 10e6 }));
+  const p = G.parseFit('[Obelisk, x]\nReinforced Bulkheads II\nReinforced Bulkheads II\nReinforced Bulkheads II', lookup);
+  const wiki = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I });
+  const two = G.assess(T, p, gk, () => 1e6, 1e9, null, 'mid', { items: I, early: 2 });
+  assert.deepStrictEqual(wiki.bands.map((b) => b.t), [19, 14, 10, 7, 6]);
+  assert.deepStrictEqual(two.bands.map((b) => b.t), [17, 12, 8, 5, 4]);
+  // less time before CONCORD lands never takes fewer ships
+  two.bands.forEach((b, i) => assert.ok(b.best.n >= wiki.bands[i].best.n, b.k));
+  assert.ok(two.bands.some((b, i) => b.best.n > wiki.bands[i].best.n));
+});
+
+test('gank page: the CONCORD arrival choice has its words in every language', () => {
+  const src = read('app/i18n.js');
+  for (const k of ['gr.concordL', 'gr.concordO.0', 'gr.concordO.1', 'gr.concordO.2']) {
+    const m = new RegExp("'" + k.replace(/\./g, '\\.') + "': \\[([^\\]]*)\\]").exec(src);
+    assert.ok(m, k);
+    assert.strictEqual(m[1].split(/',\s*'/).length, 7, k);
+  }
+  const g = read('app/gank.js');
+  assert.ok(g.includes("api.save('gankConcord'") && g.includes("api.load('gankConcord'"));
+});

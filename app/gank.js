@@ -166,6 +166,9 @@
   // CONCORD response in seconds as the EVE University wiki gives them ("roughly"; 19 s in 0.5) and the bands shown;
   // players report a few seconds either way in practice
   var SECS = [{ k: '0.5', t: 19 }, { k: '0.6', t: 14 }, { k: '0.7', t: 10 }, { k: '0.8', t: 7 }, { k: '0.9', t: 6 }];
+  // the player may count CONCORD as landing this many seconds before the wiki time (saved as gankConcord)
+  var EARLY = [0, 1, 2];
+  function concordSecs(t, early) { return Math.max(1, t - (EARLY.indexOf(+early) >= 0 ? +early : 0)); }
   // security status (EVE University "Security status"): an unprovoked attack on a capsuleer's ship costs
   // 2.5 % x system security of the way down to -10, so (10 + status) x 0.025 x security; the victim's own
   // status moves this by a few percent at most and is left out. Clone Soldier tags give +0.5 each, one kind
@@ -336,15 +339,32 @@
     var mul = { k: 1e3, m: 1e6, b: 1e9, t: 1e12, '천': 1e3, '만': 1e4, '억': 1e8, '조': 1e12 }[m[2]] || 1;
     return isFinite(v) ? v * mul : 0;
   }
-  // ISK of a parsed fit: {fit, cargo, unpriced}; hull, fitted modules and loaded charges; cargo and drones
-  function worth(p, price, T) {
-    var r = { hull: 0, mods: 0, cargo: 0, unpriced: 0, aby: 0 };
+  // rigs: every type under the market's "Ship and Module Modifications > Rigs" group (1111) in data/items.js.
+  // A rig is destroyed with the ship every time, so it counts toward the fit's value but never toward the drop.
+  var RIG_MARKET = 1111;
+  function rigTest(I) {
+    if (!I || !I.g || !I.t) return function () { return false; };
+    if (!I._rig) {
+      var g = I.g.map(function () { return false; }), set = {};
+      I.g.forEach(function (r, i) { g[i] = r[0] === RIG_MARKET || (r[1] >= 0 && g[r[1]]); });
+      I.t.forEach(function (r) { if (g[r[1]]) set[r[0]] = 1; });
+      I._rig = set;
+    }
+    return function (type) { return !!I._rig[type]; };
+  }
+  // ISK of a parsed fit: {hull, mods, rigs, cargo, unpriced}; hull, fitted modules (rigs among them, also in rigs)
+  // and loaded charges; cargo and drones. I: data/items.js for telling rigs apart (window.WC_ITEMS when left out).
+  function worth(p, price, T, I) {
+    var r = { hull: 0, mods: 0, rigs: 0, cargo: 0, unpriced: 0, aby: 0 }, rig = rigTest(I || root.WC_ITEMS);
     function pr(type) { var x = price(type); if (x == null) r.unpriced++; return x || 0; }
     r.hull = p.ship ? pr(p.ship) : 0;
     p.mods.forEach(function (m) {
       var row = T && index(T).t[m.type];
       if (row && row[2] === 20) return; // installed implants and boosters never enter the wreck
-      if (m.aby) r.aby++; else r.mods += pr(m.type);
+      if (m.aby) { r.aby++; return; }
+      var x = pr(m.type);
+      r.mods += x;
+      if (rig(m.type)) r.rigs += x;
     });
     p.cargo.forEach(function (c) { r.cargo += pr(c.type) * c.n; });
     return r;
@@ -355,11 +375,14 @@
   // sec: {start, tagPrice} to add the gankers' security status repair to their bill, or null
   // boost: 'none' | 'mid' | 'full' for the gankers' implants and booster, with every turret overheated; left out,
   // the plain fit (no overheat) as before
-  function assess(T, p, gankers, price, extraCargo, sec, boost) {
+  // opt: {items: data/items.js (rigs), early: seconds CONCORD lands before the wiki time, 0 | 1 | 2}
+  function assess(T, p, gankers, price, extraCargo, sec, boost, opt) {
     var c = calc(T, p);
     if (!c) return null;
-    var w = worth(p, price, T), cargo = w.cargo + (extraCargo || 0), priced = price(p.ship) != null || w.mods > 0 || cargo > 0;
-    var loot = (w.mods + cargo) / 2;
+    opt = opt || {};
+    var w = worth(p, price, T, opt.items), cargo = w.cargo + (extraCargo || 0), priced = price(p.ship) != null || w.mods > 0 || cargo > 0;
+    // rigs never drop; about half of the other modules and of the cargo does
+    var loot = (w.mods - w.rigs + cargo) / 2;
     var gk = gankers.map(function (g) {
       var v = (g.variants || [g]).map(function (x) {
           var gun = boost ? pumped(x.gun, g.heat, boost) : x.gun;
@@ -368,7 +391,8 @@
       return { key: g.key, ship: g.ship, ammo: x.ammo || 0, alpha: gun.alpha, dps: gun.dps, cycle: gun.cycle, kill: v.kill, gun: gun, volley: gun.volley,
         kill0: v.kill0, gun0: x.gun, cost: x.cost !== undefined ? x.cost : g.cost };
     });
-    var bands = SECS.map(function (s) {
+    var bands = SECS.map(function (b) {
+      var s = { k: b.k, t: concordSecs(b.t, opt.early) };
       var sv = +s.k, each = sec ? secCost(sec.start, sv, sec.tagPrice) : 0;
       var opts = gk.map(function (g) {
         var n = withRepairs(c, g.kill, g.gun, s.t), ships = g.cost != null ? n * g.cost : null, tags = each == null ? null : n * each;
@@ -480,7 +504,8 @@
     var st = secStart(), tag = st == null ? null : tagOf(st);
     if (tag && price(tag.type) == null) tag = null;
     var lvl = boostLvl();
-    var r = assess(T, p, gankers, price, parseIsk($('gkCargo').value), tag ? { start: st, tagPrice: price(tag.type) } : null, lvl);
+    var r = assess(T, p, gankers, price, parseIsk($('gkCargo').value), tag ? { start: st, tagPrice: price(tag.type) } : null, lvl,
+      { items: root.WC_ITEMS, early: concordEarly() });
     if (!r) { out.innerHTML = '<p class="note">' + esc(t('gr.noShip')) + '</p>'; return; }
     var pct = function (x) { return Math.round((1 - x) * 100) + '%'; };
     var h = '<div class="gk-head">' + shipPic(p.ship) +
@@ -549,6 +574,7 @@
   function shipsTxt(o) { return o ? typeName(o.ship) + ' ' + t('gr.ships', o.n) : '–'; }
   function plainTxt(o) { return o && o.n0 !== o.n ? '<span class="gk-ammo">' + esc(t('gr.plain', o.n0)) + '</span>' : ''; }
   function luckTxt(o) { return o && o.lucky != null ? '<span class="gk-ammo">' + esc(t('gr.luck', o.n - 1, Math.min(99, Math.round(o.luck * 100)))) + '</span>' : ''; }
+  function concordEarly() { var v = $('gkConcord') && +$('gkConcord').value; return EARLY.indexOf(v) >= 0 ? v : 0; }
   function boostLvl() { var v = $('gkBoost') && $('gkBoost').value; return BOOST[v] ? v : 'mid'; }
 
   function build(section) {
@@ -558,6 +584,7 @@
       '<label class="gk-cargo"><span id="gkCargoL"></span><input id="gkCargo" type="text" inputmode="decimal" autocomplete="off"></label>' +
       '<label class="gk-cargo"><span id="gkSecL"></span><select id="gkSec">' + TAGS.map(function (x) { return '<option value="' + x.s + '">' + x.s.toFixed(1) + '</option>'; }).join('') +
       '<option value="none" id="gkSecNone"></option></select></label>' +
+      '<label class="gk-cargo"><span id="gkConcordL"></span><select id="gkConcord">' + EARLY.map(function (k) { return '<option value="' + k + '" id="gkConcord_' + k + '"></option>'; }).join('') + '</select></label>' +
       '<label class="gk-cargo"><span id="gkBoostL"></span><select id="gkBoost">' + ['none', 'mid', 'full'].map(function (k) { return '<option value="' + k + '" id="gkBoost_' + k + '"></option>'; }).join('') + '</select></label>' +
       '<div class="actions intel-btns"><button type="button" id="gkClear"></button></div></div><div id="gkOut" class="ds-out gk-out"></div></div></div>';
     var again = function () { clearTimeout(timer); timer = setTimeout(function () { api.save('gankFit', $('gkIn').value.slice(0, 20000)); api.save('gankCargo', $('gkCargo').value.slice(0, 40)); render(); }, 250); };
@@ -566,6 +593,9 @@
     var sv = String(api.load('gankSec', '0'));
     $('gkSec').value = sv === 'none' || tagOf(+sv) ? sv : '0';
     $('gkSec').addEventListener('change', function () { api.save('gankSec', $('gkSec').value); render(); });
+    var cv = +api.load('gankConcord', 0);
+    $('gkConcord').value = String(EARLY.indexOf(cv) >= 0 ? cv : 0);
+    $('gkConcord').addEventListener('change', function () { api.save('gankConcord', $('gkConcord').value); render(); });
     var bv = String(api.load('gankBoost', 'mid'));
     $('gkBoost').value = BOOST[bv] ? bv : 'mid';
     $('gkBoost').addEventListener('change', function () { api.save('gankBoost', $('gkBoost').value); render(); });
@@ -584,6 +614,8 @@
     $('gkCargoL').textContent = t('gr.cargo');
     $('gkSecL').textContent = t('gr.secStart');
     $('gkSecNone').textContent = t('gr.secNone');
+    $('gkConcordL').textContent = t('gr.concordL');
+    EARLY.forEach(function (k) { $('gkConcord_' + k).textContent = t('gr.concordO.' + k); });
     $('gkBoostL').textContent = t('gr.boostL');
     ['none', 'mid', 'full'].forEach(function (k) { $('gkBoost_' + k).textContent = t('gr.boostO.' + k); });
     $('gkClear').textContent = t('intel.clear');
@@ -593,6 +625,6 @@
   function show() { if (built && !shown) { shown = true; render(); } }
 
   root.WCGank = { mount: mount, setLang: setLang, show: show, calc: calc, ehp: ehp, volleysToKill: volleysToKill, shipGuns: shipGuns, shipsNeeded: shipsNeeded, withRepairs: withRepairs,
-    verdict: verdict, tone: tone, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, TAGS: TAGS, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
+    verdict: verdict, tone: tone, VERDICTS: VERDICTS, STEPS: STEPS, luck: luck, pumped: pumped, BOOST: BOOST, secLoss: secLoss, secCost: secCost, TAGS: TAGS, rigTest: rigTest, concordSecs: concordSecs, EARLY: EARLY, parseFit: parseFit, parseIsk: parseIsk, worth: worth, assess: assess, gankerOf: gankerOf, PRESETS: PRESETS, SECS: SECS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGank;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "4.7.4",
+   "date": "2026-12-22",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.4",
+   "title": {
+    "ko": "퍽치기 계산기 빠른 수정: 리그 드롭·콩코드 시간",
+    "en": "Gank check hotfix: rigs and CONCORD timing",
+    "ru": "Срочное исправление ганк-калькулятора: ригги и время CONCORD",
+    "ja": "ガンク計算の緊急修正: リグとCONCORDの時間",
+    "de": "Schnellkorrektur der Gank-Prüfung: Rigs und CONCORD-Zeit",
+    "es": "Corrección urgente del cálculo de gankeo: rigs y tiempo de CONCORD",
+    "fr": "Correctif urgent du calcul de gank : rigs et délai de CONCORD"
+   },
+   "text": {
+    "ko": "· 빠른 수정입니다. 예상 드롭에 장착한 리그까지 들어가던 문제를 고쳤습니다. 리그는 터지면 항상 파괴되니 핏 가치에만 넣고 드롭에서는 뺍니다.\n· ‘콩코드 도착’에서 위키 기준, 1초 일찍, 2초 일찍을 고를 수 있고 보안 등급별 표에도 바로 반영됩니다.",
+    "en": "· Urgent fix: the expected drop no longer counts fitted rigs. Rigs are always destroyed with the ship, so they stay in the fit value only.\n· ‘CONCORD arrival’ lets you pick wiki timing, 1 s sooner or 2 s sooner, and the security band table follows it.",
+    "ru": "· Срочное исправление: ожидаемый дроп больше не учитывает установленные ригги. Ригги всегда уничтожаются вместе с кораблём, поэтому остаются только в стоимости фита.\n· В «Прибытие CONCORD» можно выбрать время по вики, на 1 с или на 2 с раньше, и таблица по уровням безопасности учитывает выбор.",
+    "ja": "· 緊急修正です。予想ドロップに装着済みのリグまで入っていた問題を直しました。リグは撃沈時に必ず壊れるので、フィットの価値にだけ含めます。\n· 「CONCORD到着」でウィキ基準・1秒早く・2秒早くを選べ、セキュリティ帯の表にそのまま反映されます。",
+    "de": "· Schnellkorrektur: Der erwartete Drop zählt eingebaute Rigs nicht mehr. Rigs werden mit dem Schiff immer zerstört und zählen nur noch zum Fitting-Wert.\n· Unter „CONCORD-Ankunft“ wählst du laut Wiki, 1 s früher oder 2 s früher, und die Tabelle der Sicherheitsstufen folgt der Wahl.",
+    "es": "· Corrección urgente: el botín esperado ya no cuenta los rigs montados. Los rigs siempre se destruyen con la nave, así que solo cuentan en el valor del ajuste.\n· En «Llegada de CONCORD» puedes elegir según la wiki, 1 s antes o 2 s antes, y la tabla por nivel de seguridad lo aplica.",
+    "fr": "· Correctif urgent : le butin attendu ne compte plus les rigs montés. Les rigs sont toujours détruits avec le vaisseau, ils ne comptent donc que dans la valeur du fit.\n· « Arrivée de CONCORD » permet de choisir selon le wiki, 1 s plus tôt ou 2 s plus tôt, et le tableau par niveau de sécurité suit ce choix."
+   }
+  },
+  {
    "v": "4.7.3",
    "date": "2026-12-20",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v4.7.3",
