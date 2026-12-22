@@ -39,18 +39,32 @@
 
 ## 주요 기능
 
+### 지도와 길 찾기
+
 - **[경로 짜기](https://catseye-eve.github.io/CatsEye/guide-ko.html#route)**: 최단 경로와 안전 경로를 나란히 보여 줍니다. 경유지는 20곳까지 넣을 수 있고, 점프가 가장 적은 순서로 다시 정렬해 줍니다. 피할 항성계를 정해 두거나 테라·터너 지름길을 시그 번호까지 받아 쓸 수 있습니다. '반란 버블 로섹'을 켜면 버블과 폭탄을 쓸 수 있는 로섹을 피합니다. 남은 점프와 앞쪽 위험은 작은 창으로 게임 옆에 띄워 둘 수 있습니다.
+- **[캡 점프 경로](https://catseye-eve.github.io/CatsEye/guide-ko.html#jump)**: 점프 창에 출발과 도착을 넣으면 함급과 스킬에 맞춰 사거리를 계산하고, 도킹할 수 있는 곳 위주로 점프 경로를 잡습니다. 점프마다 기다릴 시간과 도착 시 피로도도 나옵니다.
+- **[에이전트 찾기](https://catseye-eve.github.io/CatsEye/guide-ko.html#agents)**: 레벨, 팩션, 분야를 고르면 가까운 순서대로 찾아 줍니다.
+- **[지도 그리기·공유 방](https://catseye-eve.github.io/CatsEye/guide-ko.html#draw)**: 지도에 작전을 그리고, 암호화된 방에서 플릿원들과 같이 봅니다.
+
+### 인텔과 전투
+
 - **[게캠·퍽치기 확인](https://catseye-eve.github.io/CatsEye/guide-ko.html#camps)**: zKillboard 실시간 킬 피드로 로섹·널의 게캠과 하이섹 퍽치기를 지도와 내 경로 위에 표시합니다.
 - **[실시간 킬·교전](https://catseye-eve.github.io/CatsEye/guide-ko.html#live)**: 최근 1시간 동안 난 킬을 전부 지도에 찍습니다. 진행 중인 교전은 양쪽 편까지, 로밍 갱은 지나온 길까지 그려 줍니다.
-- **[캡 점프 경로](https://catseye-eve.github.io/CatsEye/guide-ko.html#jump)**: 점프 창에 출발과 도착을 넣으면 함급과 스킬에 맞춰 사거리를 계산하고, 도킹할 수 있는 곳 위주로 점프 경로를 잡습니다. 점프마다 기다릴 시간과 도착 시 피로도도 나옵니다.
-- **[시세·운송](https://catseye-eve.github.io/CatsEye/guide-ko.html#market)**: 5대 허브 시세를 나란히 비교합니다. 호가창, 수수료를 뺀 마진, 점프당 수익까지 계산해 줍니다.
-- **[에이전트 찾기](https://catseye-eve.github.io/CatsEye/guide-ko.html#agents)**: 레벨, 팩션, 분야를 고르면 가까운 순서대로 찾아 줍니다.
-- **[웜홀 체인](https://catseye-eve.github.io/CatsEye/guide-ko.html#chain)**: (알파) 내가 점프한 기록으로 체인을 그리고 시그, 스태틱, 질량, 남은 시간을 표시합니다. Nexum 지도 백업(JSON)도 가져와 체인에 그릴 수 있습니다.
-- **[웜홀 참고표](https://catseye-eve.github.io/CatsEye/guide-ko.html#whref)**: 웜홀 이펙트, 스태틱, 웜홀 종류, 질량별 점프 거리와 C1~C6 슬리퍼 사이트의 웨이브, 트리거, 블루 룻을 찾아봅니다.
 - **[디스캔·로컬 조회](https://catseye-eve.github.io/CatsEye/guide-ko.html#intel)**: 디스캔 결과나 로컬 명단을 한 칸에 붙여 넣으면 알아서 구분해 정리합니다. [전투 로그 분석](https://catseye-eve.github.io/CatsEye/guide-ko.html#pvp)은 내 게임로그나 킬메일로 전투를 되짚고 3D로 다시 보여 줍니다.
 - **[상대 분석](https://catseye-eve.github.io/CatsEye/guide-ko.html#opi)**: EVE로 로그인하고 파일럿, 콥, 얼라이언스를 넣으면 위험도, 활동 시간, 자주 타는 배, 잃은 피팅, 알트로 보이는 캐릭터, 다음 교전 예상을 보여 줍니다. 로컬 명단을 통째로 붙여 넣으면 누가 위험하고 누가 함께 다니는지 알려 줍니다. 공개 킬메일 기준이고 각각 하루 2회입니다.
-- **[지도 그리기·공유 방](https://catseye-eve.github.io/CatsEye/guide-ko.html#draw)**: 지도에 작전을 그리고, 암호화된 방에서 플릿원들과 같이 봅니다.
+
+### 시세와 자산
+
+- **[시세·운송](https://catseye-eve.github.io/CatsEye/guide-ko.html#market)**: 5대 허브 시세를 나란히 비교합니다. 호가창, 수수료를 뺀 마진, 점프당 수익까지 계산해 줍니다.
 - **[내 자산](https://catseye-eve.github.io/CatsEye/guide-ko.html#assets)**: 로그인하면 총 자산, 자산 목록, 오더, 거래 내역을 한곳에서 봅니다. 거래·수수료·총 자산 기록은 이 기기에 최대 3년 남습니다.
+
+### 웜홀
+
+- **[웜홀 체인](https://catseye-eve.github.io/CatsEye/guide-ko.html#chain)**: (알파) 내가 점프한 기록으로 체인을 그리고 시그, 스태틱, 질량, 남은 시간을 표시합니다. Nexum 지도 백업(JSON)도 가져와 체인에 그릴 수 있습니다.
+- **[웜홀 참고표](https://catseye-eve.github.io/CatsEye/guide-ko.html#whref)**: 웜홀 이펙트, 스태틱, 웜홀 종류, 질량별 점프 거리와 C1~C6 슬리퍼 사이트의 웨이브, 트리거, 블루 룻을 찾아봅니다.
+
+### 도구와 설정
+
 - **[유틸리티](https://catseye-eve.github.io/CatsEye/guide-ko.html#start)**: [아이템 감정](https://catseye-eve.github.io/CatsEye/guide-ko.html#ap), 퍽치기 위험도 계산기, [운송 보고서](https://catseye-eve.github.io/CatsEye/guide-ko.html#trip), 웜홀 참고표, PI 수익 계산, 자주 묻는 질문을 탭 하나에 모았습니다. 퍽치기 계산기는 '수익 유인 최소'부터 '맛좋은 먹잇감'까지 판단합니다.
 - **[내 방식대로 설정](https://catseye-eve.github.io/CatsEye/guide-ko.html#save)**: 운송, PvP, 캐피탈, 웜홀, 산업, 거래용 지도 구성을 한 번에 고르고, 여러 클라이언트를 띄울 때는 지도를 30 또는 15 FPS로 제한합니다. 알림은 종류마다 기기와 [디스코드](https://catseye-eve.github.io/CatsEye/guide-ko.html#discord) 중 받을 곳을 고릅니다.
 

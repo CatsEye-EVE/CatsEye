@@ -43,9 +43,10 @@ on:
       - 'tools/package-lock.json'
       - '.github/workflows/pages.yml'
   schedule:
-    # Scheduled runs are often late or skipped, so they come every 3 hours. 12:23 follows downtime;
-    # 15:23 picks up EVE Ref's market history for the day before (posted at about 13:30 UTC).
-    - cron: '23 */3 * * *'
+    # Hourly, because GitHub starts scheduled runs late and skips many: of the 3-hourly ones about half came, with
+    # gaps of up to 10 hours, and the market overview is as old as the last build. tools/build_heat.py takes windows
+    # from 1 hour on and keeps a price snapshot per half hour, so the comparisons stay the same.
+    - cron: '23 * * * *'
   # The same times are also dispatched from outside through the REST API, since GitHub can skip
   # schedules for long stretches; both count as timed runs below.
   workflow_dispatch:

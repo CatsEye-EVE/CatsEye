@@ -14,6 +14,7 @@
       sub: 'One map. Every route. Your entire New Eden.',
       intro: 'Cat\'s Eye puts the map, route planning, the risk along the way, capital jump planning, wormhole shortcuts and market data in one place, and they work together. A route shows the gate camps and roaming gangs on it. A jump path prefers systems where you can dock. Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Paste a load to appraise it at those hubs, and the hauling report compares three routes for risk and profit per jump.',
       dl: 'Download the desktop app', featH: 'What it does', more: 'Read in the guide',
+      g: ['Map and routes', 'Intel and fights', 'Market and assets', 'Wormholes'],   // the four groups of the features
       f: ['Planning a gate route', 'Gate camps and ganks', 'Live kills and fights', 'Capital jump routes', 'Reading the market', 'Profit per jump', 'Item appraisal', 'Hauling report', 'Finding agents', 'Drawing and shared rooms', 'Mapping a wormhole chain', 'D-scan and local lookup', 'Opponent and local analysis', 'Combat log and 3D replay', 'Your assets and wallet', 'Wormhole reference and sleeper sites', 'Gank risk calculator', 'The D-scan page', 'The system card'],
       getH: 'Web or desktop', web: 'Web', webP: 'Nothing to install. Killmail numbers are rebuilt every 3 hours.',
       desk: 'Desktop app', deskP: 'Windows 10/11, macOS 13+ and Linux x64. Reads 90 days of killmails on your PC and opens offline. After the first sync, the desktop app reuses daily killmail totals and retries missing days.',
@@ -27,6 +28,7 @@
       sub: '완전히 새로운 뉴에덴, 캣츠아이로 경험하세요.',
       intro: 'EVE Online용 무료 지도입니다. 경로를 찍으면 가는 길에 있는 게캠과 로밍 갱이 같이 표시되고, 캡 점프 경로는 도킹할 수 있는 항성계 위주로 잡아 줍니다. 테라나 터너를 거치는 지름길이 있으면 알려 주고, 운송 전에는 5대 허브 시세를 나란히 놓고 비교할 수 있습니다. 화물 목록을 붙여 넣으면 허브 시세로 감정하고, 운송 보고서가 세 경로의 위험과 점프당 수익을 비교해 줍니다.',
       dl: '데스크톱 앱 받기', featH: '주요 기능', more: '자세히 보기',
+      g: ['지도와 길 찾기', '인텔과 전투', '시세와 자산', '웜홀'],
       f: ['게이트 경로 짜기', '게캠·퍽치기 확인', '실시간 킬·교전', '캡 점프 경로', '시세 보기', '점프당 수익', '아이템 감정', '운송 보고서', '에이전트 찾기', '지도 그리기·공유 방', '웜홀 체인', '디스캔·로컬 조회', '상대 분석·로컬 분석', '전투 로그 분석·3D 재생', '내 자산과 거래 내역', '웜홀 참고표·슬리퍼 사이트', '퍽치기 위험도 계산기', '디스캔 전용 페이지', '항성계 정보'],
       getH: '웹 버전과 데스크톱 앱', web: '웹 버전', webP: '설치 없이 바로 씁니다. 킬메일 통계는 3시간마다 갱신됩니다.',
       desk: '데스크톱 앱', deskP: '윈도우 10/11, macOS 13 이상, 리눅스(x64)를 지원합니다. 최근 90일 킬메일을 PC에서 직접 받아 오고, 인터넷이 끊겨도 실행됩니다. 데스크톱 앱은 첫 동기화 이후 날짜별 킬메일 집계를 재사용하고 누락된 날짜를 다시 불러옵니다.',
@@ -40,6 +42,7 @@
       sub: 'Одна карта. Все маршруты. Весь Новый Эдем.',
       intro: 'Бесплатная карта и навигатор для EVE Online. Карта, прокладка маршрута, риск по пути, планирование прыжков капиталов, короткие пути через вормхолы и рынок связаны в одном окне. На маршруте видны гейткемпы и роумы. Путь прыжков сначала выбирает системы, где можно пристыковаться. Thera и Turnur подсказывают короткую дорогу, если она есть, а пять торговых хабов стоят рядом перед перевозкой. Вставьте список груза, чтобы оценить его по ценам этих хабов, а отчёт о перевозке сравнит риск и прибыль за прыжок на трёх маршрутах.',
       dl: 'Скачать приложение', featH: 'Что умеет', more: 'Подробнее в руководстве',
+      g: ['Карта и маршруты', 'Разведка и бои', 'Рынок и имущество', 'Червоточины'],
       f: ['Маршрут по гейтам', 'Гейткемпы и ганки', 'Киллы и бои онлайн', 'Прыжковые маршруты капиталов', 'Рынок', 'Прибыль за прыжок', 'Оценка предметов', 'Отчёт о перевозке', 'Поиск агентов', 'Рисование и общие комнаты', 'Цепочка вормхолов', 'D-scan и поиск по локалу', 'Анализ противника и локала', 'Анализ боевого лога и 3D-повтор', 'Имущество и кошелёк', 'Справочник по червоточинам и сайты слиперов', 'Калькулятор риска ганка', 'Страница д-скана', 'Карточка системы'],
       getH: 'Веб или ПК', web: 'Веб-версия', webP: 'Ничего не нужно устанавливать. Статистика по киллмейлам пересобирается каждые 3 часа.',
       desk: 'Приложение для ПК', deskP: 'Windows 10/11, macOS 13+ и Linux x64. Само читает киллмейлы за 90 дней и открывается без интернета. После первой синхронизации приложение использует сохранённые суточные сводки киллмейлов и повторно запрашивает пропущенные дни.',
@@ -53,6 +56,7 @@
       sub: 'ひとつのマップで、すべてのルートを。ニューエデンのすべてを。',
       intro: 'EVE Online のための無料のマップ兼ナビゲーションツールです。マップ、ルート探索、道中の危険度、キャピタルのジャンプ計画、ワームホールの近道、相場が一つの画面でつながっています。ルートを引くとその道のゲートキャンプやローミングギャングも表示されます。ジャンプルートはドックできるシステムを優先します。テーラやターナーを通る近道があれば知らせ、運送の前には5つのハブの相場を並べて比べられます。積荷のリストを貼り付けるとハブの相場で査定でき、輸送レポートが3つのルートの危険度とジャンプあたりの利益を比べます。',
       dl: 'デスクトップアプリを入手', featH: 'できること', more: 'ガイドで見る',
+      g: ['マップとルート', 'インテルと戦闘', '相場と資産', 'ワームホール'],
       f: ['ゲートルートを作る', 'ゲートキャンプとガンクを確認する', 'ライブキルと戦闘', 'キャピタルのジャンプルート', '相場を見る', 'ジャンプあたり利益', 'アイテム査定', '輸送レポート', 'エージェントを探す', '描画と共有ルーム', 'ワームホールチェーン', 'Dスキャン・ローカル照会', '相手分析・ローカル分析', '戦闘ログ分析と3Dリプレイ', '自分の資産と取引履歴', 'ワームホール参考表・スリーパーサイト', 'ガンク危険度計算機', 'Dスキャン専用ページ', 'ソーラーシステム情報'],
       getH: 'Web版とデスクトップアプリ', web: 'Web版', webP: 'インストール不要。キルメールの集計は3時間ごとに作り直します。',
       desk: 'デスクトップアプリ', deskP: 'Windows 10/11、macOS 13以降、Linux x64。90日分のキルメールを PC で読み込み、オフラインでも開けます。 デスクトップ版は初回の同期後、日ごとのキルメール集計を再利用し、抜けている日を再取得します。',
@@ -66,6 +70,7 @@
       sub: 'Eine Karte. Jede Route. Ganz New Eden.',
       intro: 'Eine kostenlose Karte und Navigationshilfe für EVE Online. Karte, Routenplanung, das Risiko unterwegs, Sprungplanung für Capitals, Wurmloch-Abkürzungen und Marktdaten hängen in einem Fenster zusammen. Eine Route zeigt die Gatecamps und Roaming-Gangs auf ihr. Ein Sprungweg bevorzugt Systeme, in denen man andocken kann. Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander. Füge eine Ladung ein, um sie zu den Preisen dieser Zentren zu schätzen; der Transportbericht vergleicht Risiko und Gewinn pro Sprung auf drei Routen.',
       dl: 'Desktop-App herunterladen', featH: 'Was es kann', more: 'In der Anleitung lesen',
+      g: ['Karte und Routen', 'Intel und Kämpfe', 'Markt und Assets', 'Wurmlöcher'],
       f: ['Eine Route über Sprungtore planen', 'Gatecamps und Ganks prüfen', 'Live-Kills und Kämpfe', 'Sprungrouten für Capitals', 'Den Markt lesen', 'Gewinn pro Sprung', 'Gegenstandsschätzung', 'Transportbericht', 'Agenten finden', 'Zeichnen und geteilte Räume', 'Wurmloch-Kette', 'D-Scan und Local-Abfrage', 'Gegner- und Local-Analyse', 'Kampflog-Analyse und 3D-Replay', 'Assets und Wallet', 'Wurmloch-Nachschlagewerk und Sleeper-Seiten', 'Gank-Risikorechner', 'Die D-Scan-Seite', 'Die Systemkarte'],
       getH: 'Web oder Desktop', web: 'Web', webP: 'Keine Installation. Die Killmail-Zahlen werden alle 3 Stunden neu berechnet.',
       desk: 'Desktop-App', deskP: 'Windows 10/11, macOS 13+ und Linux x64. Liest 90 Tage Killmails auf dem eigenen PC und startet auch offline. Nach der ersten Synchronisierung verwendet die Desktop-App die Killmail-Tageswerte erneut und lädt fehlende Tage nach.',
@@ -79,6 +84,7 @@
       sub: 'Un mapa. Todas las rutas. Todo New Eden.',
       intro: 'Un mapa y navegador gratuito para EVE Online. El mapa, la planificación de rutas, el riesgo del camino, los saltos de capitales, los atajos por agujeros de gusano y los datos del mercado están conectados en una sola ventana. Una ruta muestra los gatecamps y gangs en roaming que hay en ella. Un camino de saltos prefiere sistemas donde se puede atracar. Thera y Turnur ofrecen el camino corto cuando lo hay, y los cinco hubs comerciales se comparan lado a lado antes de transportar. Pega una carga para tasarla con los precios de esos centros, y el informe de transporte compara el riesgo y la ganancia por salto de tres rutas.',
       dl: 'Descargar la app de escritorio', featH: 'Qué hace', more: 'Leer en la guía',
+      g: ['Mapa y rutas', 'Intel y combates', 'Mercado y activos', 'Agujeros de gusano'],
       f: ['Planear una ruta por portales', 'Comprobar gatecamps y ganks', 'Muertes y combates en vivo', 'Rutas de salto para capitales', 'Leer el mercado', 'Beneficio por salto', 'Tasación de objetos', 'Informe de transporte', 'Buscar agentes', 'Dibujar y salas compartidas', 'Cadena de agujeros de gusano', 'D-scan y consulta de local', 'Análisis de rivales y del local', 'Análisis del registro de combate y 3D', 'Tus activos y cartera', 'Referencia de agujeros de gusano y sitios de durmientes', 'Calculadora de riesgo de gankeo', 'La página de D-scan', 'La ficha del sistema'],
       getH: 'Web o escritorio', web: 'Web', webP: 'Nada que instalar. Las cifras de killmails se recalculan cada 3 horas.',
       desk: 'App de escritorio', deskP: 'Windows 10/11, macOS 13+ y Linux x64. Lee 90 días de killmails en tu PC y abre sin conexión. Tras la primera sincronización, la aplicación reutiliza los totales diarios de bajas y vuelve a descargar los días que faltan.',
@@ -92,6 +98,7 @@
       sub: 'Une carte. Chaque itinéraire. Tout New Eden.',
       intro: 'Une carte et un outil de navigation gratuits pour EVE Online. La carte, le calcul d’itinéraire, le risque en chemin, les sauts de capitaux, les raccourcis par trous de ver et les données de marché sont reliés dans une seule fenêtre. Un itinéraire montre les gatecamps et les gangs en roaming sur son chemin. Un trajet de sauts préfère les systèmes où l’on peut docker. Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport. Collez une cargaison pour l’estimer aux prix de ces hubs, et le rapport de transport compare le risque et le profit par saut de trois routes.',
       dl: 'Télécharger l’app de bureau', featH: 'Ce qu’il fait', more: 'Lire dans le guide',
+      g: ['Carte et itinéraires', 'Intel et combats', 'Marché et biens', 'Trous de ver'],
       f: ['Préparer un itinéraire par portails', 'Repérer les gatecamps et les ganks', 'Kills et combats en direct', 'Itinéraires de saut des capitaux', 'Lire le marché', 'Profit par saut', 'Estimation d’objets', 'Rapport de transport', 'Trouver des agents', 'Dessin et salons partagés', 'Chaîne de trous de ver', 'D-scan et recherche du local', 'Analyse d’adversaire et du local', 'Analyse du journal de combat et 3D', 'Vos biens et portefeuille', 'Référence des trous de ver et sites dormeurs', 'Calculateur de risque de gank', 'La page D-scan', 'La fiche du système'],
       getH: 'Web ou bureau', web: 'Web', webP: 'Rien à installer. Les chiffres des killmails sont recalculés toutes les 3 heures.',
       desk: 'App de bureau', deskP: 'Windows 10/11, macOS 13+ et Linux x64. Lit 90 jours de killmails sur votre PC et s’ouvre hors ligne. Après la première synchronisation, l’application réutilise les bilans journaliers de killmails et récupère les jours manquants.',
@@ -123,6 +130,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function (el) {
       var i = FEAT.indexOf(el.getAttribute('data-f')); if (i >= 0) el.textContent = L.f[i];
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-g]'), function (el) { el.textContent = L.g[+el.getAttribute('data-g')]; });
     Array.prototype.forEach.call(document.querySelectorAll('img[data-shot]'), function (el) {
       el.src = 'assets/guide/' + el.getAttribute('data-shot') + '-' + shot + '.webp';
     });

@@ -39,18 +39,32 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 
 ## Qué puedes hacer
 
+### Mapa y rutas
+
 - **[Planear una ruta](https://catseye-eve.github.io/CatsEye/guide-es.html#route)**: ruta más corta y más segura lado a lado, hasta 20 paradas en el mejor orden, lista de sistemas a evitar y atajos por Thera y Turnur con las firmas a las que hacer warp. «Lowsec de insurgencia (burbujas)» mantiene las rutas fuera del lowsec donde funcionan burbujas y bombas. Una ventana pequeña deja junto al juego los saltos restantes y el peligro por delante.
+- **[Saltos de capitales](https://catseye-eve.github.io/CatsEye/guide-es.html#jump)**: pon inicio y destino en el panel de salto; alcance para cada clase y nivel de habilidad, y rutas de salto que paran donde puedes atracar. Cada salto indica cuánto esperar antes y la fatiga al llegar.
+- **[Buscar agentes](https://catseye-eve.github.io/CatsEye/guide-es.html#agents)**: por nivel, facción y división, los más cercanos primero.
+- **[Dibujo y salas compartidas](https://catseye-eve.github.io/CatsEye/guide-es.html#draw)**: dibuja en el mapa y compártelo con tu flota en una sala cifrada.
+
+### Intel y combates
+
 - **[Gatecamps y ganks](https://catseye-eve.github.io/CatsEye/guide-es.html#camps)**: el feed en vivo de zKillboard marca los portales acampados en low y null y los ganks en highsec, en el mapa y en tu ruta.
 - **[Muertes y combates en vivo](https://catseye-eve.github.io/CatsEye/guide-es.html#live)**: cada kill de jugador de la última hora en el mapa, combates con ambos bandos y gangs en roaming con su recorrido.
-- **[Saltos de capitales](https://catseye-eve.github.io/CatsEye/guide-es.html#jump)**: pon inicio y destino en el panel de salto; alcance para cada clase y nivel de habilidad, y rutas de salto que paran donde puedes atracar. Cada salto indica cuánto esperar antes y la fatiga al llegar.
-- **[Mercado y transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#market)**: los cinco hubs lado a lado, libro de órdenes, margen tras comisiones y beneficio por salto.
-- **[Buscar agentes](https://catseye-eve.github.io/CatsEye/guide-es.html#agents)**: por nivel, facción y división, los más cercanos primero.
-- **[Cadena de agujeros de gusano](https://catseye-eve.github.io/CatsEye/guide-es.html#chain)**: (alfa) registrada a partir de tus saltos, con firmas, statics, masa y tiempo restante. También puedes importar a la cadena una copia del mapa de Nexum (JSON).
-- **[Consultar sitios de agujero de gusano](https://catseye-eve.github.io/CatsEye/guide-es.html#whref)**: efectos de sistema, estáticos, tipos de agujero, distancia de salto por masa y cada sitio de durmientes de C1 a C6 con sus oleadas, disparadores y botín azul.
 - **[D-scan y local](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo. El [análisis del registro de combate](https://catseye-eve.github.io/CatsEye/guide-es.html#pvp) repasa un combate desde tus logs o killmails y lo reproduce en 3D.
 - **[Análisis del rival](https://catseye-eve.github.io/CatsEye/guide-es.html#opi)**: inicia sesión con EVE y escribe un piloto, una corporación o una alianza: peligro, horas de actividad, naves habituales, fits perdidos, posibles alts y el próximo combate. Pega la lista de local entera para ver quién es peligroso y quién vuela junto. Dos veces al día cada uno, con killmails públicos.
-- **[Dibujo y salas compartidas](https://catseye-eve.github.io/CatsEye/guide-es.html#draw)**: dibuja en el mapa y compártelo con tu flota en una sala cifrada.
+
+### Mercado y activos
+
+- **[Mercado y transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#market)**: los cinco hubs lado a lado, libro de órdenes, margen tras comisiones y beneficio por salto.
 - **[Mis activos](https://catseye-eve.github.io/CatsEye/guide-es.html#assets)**: con sesión iniciada, patrimonio, activos, órdenes y transacciones en un solo lugar. Operaciones, comisiones y patrimonio se quedan en tu dispositivo hasta 3 años.
+
+### Agujeros de gusano
+
+- **[Cadena de agujeros de gusano](https://catseye-eve.github.io/CatsEye/guide-es.html#chain)**: (alfa) registrada a partir de tus saltos, con firmas, statics, masa y tiempo restante. También puedes importar a la cadena una copia del mapa de Nexum (JSON).
+- **[Consultar sitios de agujero de gusano](https://catseye-eve.github.io/CatsEye/guide-es.html#whref)**: efectos de sistema, estáticos, tipos de agujero, distancia de salto por masa y cada sitio de durmientes de C1 a C6 con sus oleadas, disparadores y botín azul.
+
+### Herramientas y ajustes
+
 - **[Utilidades](https://catseye-eve.github.io/CatsEye/guide-es.html#start)**: [tasación de objetos](https://catseye-eve.github.io/CatsEye/guide-es.html#ap), calculadora de riesgo de gankeo, [informe de transporte](https://catseye-eve.github.io/CatsEye/guide-es.html#trip), referencia de agujeros de gusano, beneficio de PI y preguntas frecuentes en una pestaña. La comprobación de gankeo valora un ajuste de «Incentivo mínimo» a «Presa jugosa».
 - **[A tu manera](https://catseye-eve.github.io/CatsEye/guide-es.html#save)**: perfiles de mapa listos para transporte, PvP, capitales, agujeros de gusano, industria y comercio, un límite de 30 o 15 FPS si usas varios clientes, y para cada tipo de aviso, el dispositivo o [Discord](https://catseye-eve.github.io/CatsEye/guide-es.html#discord).
 

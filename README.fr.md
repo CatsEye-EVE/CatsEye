@@ -39,18 +39,32 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 ## Ce qu’on peut faire
 
+### Carte et itinéraires
+
 - **[Préparer un itinéraire](https://catseye-eve.github.io/CatsEye/guide-fr.html#route)** : le plus court et le plus sûr côte à côte, jusqu’à 20 étapes dans le meilleur ordre, une liste de systèmes à éviter et des raccourcis par Thera et Turnur avec les signatures où warper. « Lowsec d’insurrection (bulles) » tient les itinéraires hors du lowsec où bulles et bombes fonctionnent. Une petite fenêtre garde à côté du jeu les sauts restants et le danger devant vous.
+- **[Sauts de capitaux](https://catseye-eve.github.io/CatsEye/guide-fr.html#jump)** : saisissez départ et arrivée dans le panneau de saut ; la portée de chaque classe et niveau de compétence, et des trajets de sauts qui s’arrêtent là où l’on peut docker. Chaque saut indique l’attente avant de sauter et l’épuisement à l’arrivée.
+- **[Trouver des agents](https://catseye-eve.github.io/CatsEye/guide-fr.html#agents)** : par niveau, faction et division, les plus proches d’abord.
+- **[Dessin et salons partagés](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw)** : dessinez sur la carte et partagez-le avec votre flotte dans un salon chiffré.
+
+### Intel et combats
+
 - **[Gatecamps et ganks](https://catseye-eve.github.io/CatsEye/guide-fr.html#camps)** : le flux en direct de zKillboard signale les portails campés en low et null et les ganks en highsec, sur la carte et sur votre itinéraire.
 - **[Kills et combats en direct](https://catseye-eve.github.io/CatsEye/guide-fr.html#live)** : chaque kill de joueur de la dernière heure sur la carte, les combats avec les deux camps et les gangs en roaming avec leur trajet.
-- **[Sauts de capitaux](https://catseye-eve.github.io/CatsEye/guide-fr.html#jump)** : saisissez départ et arrivée dans le panneau de saut ; la portée de chaque classe et niveau de compétence, et des trajets de sauts qui s’arrêtent là où l’on peut docker. Chaque saut indique l’attente avant de sauter et l’épuisement à l’arrivée.
-- **[Marché et transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#market)** : les cinq hubs côte à côte, carnet d’ordres, marge après frais et profit par saut.
-- **[Trouver des agents](https://catseye-eve.github.io/CatsEye/guide-fr.html#agents)** : par niveau, faction et division, les plus proches d’abord.
-- **[Chaîne de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#chain)** : (alpha) enregistrée à partir de vos sauts, avec signatures, statics, masse et temps restant. Une sauvegarde de carte Nexum (JSON) peut aussi être importée dans la chaîne.
-- **[Consulter les sites de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#whref)** : effets de système, statiques, types de trous de ver, distance de saut selon la masse et chaque site dormeur de C1 à C6 avec ses vagues, déclencheurs et butin bleu.
 - **[D-scan et local](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls. L’[analyse du journal de combat](https://catseye-eve.github.io/CatsEye/guide-fr.html#pvp) décortique un combat depuis vos logs ou killmails et le rejoue en 3D.
 - **[Analyse de l’adversaire](https://catseye-eve.github.io/CatsEye/guide-fr.html#opi)** : connectez-vous avec EVE et saisissez un pilote, une corporation ou une alliance : danger, heures d’activité, vaisseaux habituels, fits perdus, alts probables et prochain combat. Collez toute la liste du local pour voir qui est dangereux et qui vole ensemble. Deux fois par jour chacune, d’après les killmails publics.
-- **[Dessin et salons partagés](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw)** : dessinez sur la carte et partagez-le avec votre flotte dans un salon chiffré.
+
+### Marché et biens
+
+- **[Marché et transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#market)** : les cinq hubs côte à côte, carnet d’ordres, marge après frais et profit par saut.
 - **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit. Transactions, frais et valeur nette restent sur votre appareil jusqu’à 3 ans.
+
+### Trous de ver
+
+- **[Chaîne de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#chain)** : (alpha) enregistrée à partir de vos sauts, avec signatures, statics, masse et temps restant. Une sauvegarde de carte Nexum (JSON) peut aussi être importée dans la chaîne.
+- **[Consulter les sites de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#whref)** : effets de système, statiques, types de trous de ver, distance de saut selon la masse et chaque site dormeur de C1 à C6 avec ses vagues, déclencheurs et butin bleu.
+
+### Outils et réglages
+
 - **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : [estimation d’objets](https://catseye-eve.github.io/CatsEye/guide-fr.html#ap), calculateur de risque de gank, [rapport de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip), référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Incitation minime » à « Proie juteuse ».
 - **[À votre façon](https://catseye-eve.github.io/CatsEye/guide-fr.html#save)** : des profils de carte prêts pour le transport, le PvP, les capitaux, les trous de ver, l’industrie et le commerce, une limite de 30 ou 15 FPS pour plusieurs clients, et pour chaque type d’alerte, l’appareil ou [Discord](https://catseye-eve.github.io/CatsEye/guide-fr.html#discord).
 

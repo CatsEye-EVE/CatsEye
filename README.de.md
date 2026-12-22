@@ -39,18 +39,32 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 ## Was es kann
 
+### Karte und Routen
+
 - **[Route planen](https://catseye-eve.github.io/CatsEye/guide-de.html#route)**: kürzeste und sicherere Route nebeneinander, bis zu 20 Zwischenstopps in der besten Reihenfolge, eine Meideliste und Abkürzungen über Thera und Turnur mit den Signaturen zum Warpen. „Aufstands-Lowsec (Bubbles)“ hält Routen aus Lowsec heraus, in dem Bubbles und Bomben funktionieren. Ein kleines Fenster zeigt neben dem Spiel die verbleibenden Sprünge und die Gefahr voraus.
+- **[Sprungrouten für Capitals](https://catseye-eve.github.io/CatsEye/guide-de.html#jump)**: Start und Ziel im Sprungfenster eingeben; Reichweite für jede Klasse und Skillstufe, Sprungwege mit Halt dort, wo man andocken kann. Zu jedem Sprung stehen die Wartezeit davor und die Erschöpfung bei Ankunft.
+- **[Agenten finden](https://catseye-eve.github.io/CatsEye/guide-de.html#agents)**: nach Stufe, Fraktion und Abteilung, die nächsten zuerst.
+- **[Zeichnen und geteilte Räume](https://catseye-eve.github.io/CatsEye/guide-de.html#draw)**: auf der Karte zeichnen und es in einem verschlüsselten Raum mit der Flotte teilen.
+
+### Intel und Kämpfe
+
 - **[Gatecamps und Ganks](https://catseye-eve.github.io/CatsEye/guide-de.html#camps)**: der Live-Feed von zKillboard markiert gecampte Gates in Low- und Nullsec und Ganks im Highsec, auf der Karte und auf der eigenen Route.
 - **[Live-Kills und Kämpfe](https://catseye-eve.github.io/CatsEye/guide-de.html#live)**: jeder Spieler-Kill der letzten Stunde auf der Karte, Kämpfe mit beiden Seiten und Roaming-Gangs entlang ihres Wegs.
-- **[Sprungrouten für Capitals](https://catseye-eve.github.io/CatsEye/guide-de.html#jump)**: Start und Ziel im Sprungfenster eingeben; Reichweite für jede Klasse und Skillstufe, Sprungwege mit Halt dort, wo man andocken kann. Zu jedem Sprung stehen die Wartezeit davor und die Erschöpfung bei Ankunft.
-- **[Markt und Transport](https://catseye-eve.github.io/CatsEye/guide-de.html#market)**: die fünf Hubs nebeneinander, Orderbuch, Marge nach Gebühren und Gewinn pro Sprung.
-- **[Agenten finden](https://catseye-eve.github.io/CatsEye/guide-de.html#agents)**: nach Stufe, Fraktion und Abteilung, die nächsten zuerst.
-- **[Wurmloch-Kette](https://catseye-eve.github.io/CatsEye/guide-de.html#chain)**: (Alpha) aus den eigenen Sprüngen aufgezeichnet, mit Signaturen, Statics, Masse und Restzeit. Auch ein Nexum-Karten-Backup (JSON) lässt sich in die Kette importieren.
-- **[Wurmloch-Seiten nachschlagen](https://catseye-eve.github.io/CatsEye/guide-de.html#whref)**: Systemeffekte, Statics, Wurmlochtypen, Sprungabstand nach Masse und jede Sleeper-Seite von C1 bis C6 mit Wellen, Triggern und Blue Loot.
 - **[D-Scan & Lokal](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: D-Scan oder Local-Liste in ein Feld einfügen, beides wird selbst erkannt. Die [Kampflog-Analyse](https://catseye-eve.github.io/CatsEye/guide-de.html#pvp) wertet Kämpfe aus Gamelogs oder Killmails aus und spielt sie in 3D ab.
 - **[Gegneranalyse](https://catseye-eve.github.io/CatsEye/guide-de.html#opi)**: mit EVE anmelden und einen Piloten, eine Corporation oder Allianz eingeben: Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, wahrscheinliche Twinks und der nächste Kampf. Eine ganze Local-Liste einfügen zeigt, wer gefährlich ist und wer zusammen fliegt. Je zweimal am Tag, aus öffentlichen Killmails.
-- **[Zeichnen und geteilte Räume](https://catseye-eve.github.io/CatsEye/guide-de.html#draw)**: auf der Karte zeichnen und es in einem verschlüsselten Raum mit der Flotte teilen.
+
+### Markt und Assets
+
+- **[Markt und Transport](https://catseye-eve.github.io/CatsEye/guide-de.html#market)**: die fünf Hubs nebeneinander, Orderbuch, Marge nach Gebühren und Gewinn pro Sprung.
 - **[Meine Assets](https://catseye-eve.github.io/CatsEye/guide-de.html#assets)**: mit Login Gesamtwert, Assets, Orders und Transaktionen an einem Ort. Transaktionen, Gebühren und Vermögen bleiben bis zu 3 Jahre auf deinem Gerät.
+
+### Wurmlöcher
+
+- **[Wurmloch-Kette](https://catseye-eve.github.io/CatsEye/guide-de.html#chain)**: (Alpha) aus den eigenen Sprüngen aufgezeichnet, mit Signaturen, Statics, Masse und Restzeit. Auch ein Nexum-Karten-Backup (JSON) lässt sich in die Kette importieren.
+- **[Wurmloch-Seiten nachschlagen](https://catseye-eve.github.io/CatsEye/guide-de.html#whref)**: Systemeffekte, Statics, Wurmlochtypen, Sprungabstand nach Masse und jede Sleeper-Seite von C1 bis C6 mit Wellen, Triggern und Blue Loot.
+
+### Werkzeuge und Einstellungen
+
 - **[Werkzeuge](https://catseye-eve.github.io/CatsEye/guide-de.html#start)**: [Gegenstandsschätzung](https://catseye-eve.github.io/CatsEye/guide-de.html#ap), Gank-Risikorechner, [Transportbericht](https://catseye-eve.github.io/CatsEye/guide-de.html#trip), Wurmloch-Nachschlagewerk, PI-Gewinn und häufige Fragen in einem Tab. Die Gank-Prüfung stuft ein Fitting von „Minimaler Anreiz“ bis „Leckere Beute“ ein.
 - **[Nach deinem Geschmack](https://catseye-eve.github.io/CatsEye/guide-de.html#save)**: fertige Kartenprofile für Transport, PvP, Capitals, Wurmlöcher, Industrie und Handel, ein Limit von 30 oder 15 FPS bei mehreren Clients und je Meldungsart die Wahl zwischen Gerät und [Discord](https://catseye-eve.github.io/CatsEye/guide-de.html#discord).
 

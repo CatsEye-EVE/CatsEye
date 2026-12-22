@@ -40,18 +40,32 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 ## What you can do
 
+### Map and routes
+
 - **[Plan a route](https://catseye-eve.github.io/CatsEye/guide-en.html#route)**: shortest and safer routes side by side, up to 20 stops in the best order, an avoid list, and Thera and Turnur shortcuts with the signatures to warp to. Insurgency lowsec (bubbles) keeps routes out of lowsec where bubbles and bombs work. A small window keeps the jumps left and the danger ahead beside the game.
+- **[Plan capital jumps](https://catseye-eve.github.io/CatsEye/guide-en.html#jump)**: enter start and goal in the jump panel for the range of every class and skill level, and jump routes that stop where you can dock. Each jump shows how long to wait first and your fatigue on arrival.
+- **[Find agents](https://catseye-eve.github.io/CatsEye/guide-en.html#agents)**: by level, faction and division, nearest first.
+- **[Draw together](https://catseye-eve.github.io/CatsEye/guide-en.html#draw)**: draw on the map and share it with your fleet in an encrypted room.
+
+### Intel and fights
+
 - **[Spot gate camps and ganks](https://catseye-eve.github.io/CatsEye/guide-en.html#camps)**: zKillboard's live feed marks camped gates in low and null and ganks in highsec, on the map and on your route.
 - **[Follow live kills and fights](https://catseye-eve.github.io/CatsEye/guide-en.html#live)**: every player kill of the last hour on the map, fights with both sides, and roaming gangs drawn along their path.
-- **[Plan capital jumps](https://catseye-eve.github.io/CatsEye/guide-en.html#jump)**: enter start and goal in the jump panel for the range of every class and skill level, and jump routes that stop where you can dock. Each jump shows how long to wait first and your fatigue on arrival.
-- **[Trade and haul](https://catseye-eve.github.io/CatsEye/guide-en.html#market)**: the five hubs side by side, order books, margins after fees and profit per jump.
-- **[Find agents](https://catseye-eve.github.io/CatsEye/guide-en.html#agents)**: by level, faction and division, nearest first.
-- **[Map a wormhole chain](https://catseye-eve.github.io/CatsEye/guide-en.html#chain)**: (alpha) recorded from your jumps, with signatures, statics, mass and time left. A Nexum map backup (JSON) can be imported onto the chain too.
-- **[Look up wormhole sites](https://catseye-eve.github.io/CatsEye/guide-en.html#whref)**: system effects, statics, wormhole types, jump distance by mass, and every C1–C6 sleeper site with its waves, triggers and blue loot.
 - **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart. [Combat log analysis](https://catseye-eve.github.io/CatsEye/guide-en.html#pvp) breaks down a fight from your game logs or killmails and replays it in 3D.
 - **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot, corporation or alliance: danger, active hours, usual ships, lost fits, likely alts and the next fight. Paste a whole local list to see who is dangerous and who flies together. Twice a day each, from public killmails.
-- **[Draw together](https://catseye-eve.github.io/CatsEye/guide-en.html#draw)**: draw on the map and share it with your fleet in an encrypted room.
+
+### Market and assets
+
+- **[Trade and haul](https://catseye-eve.github.io/CatsEye/guide-en.html#market)**: the five hubs side by side, order books, margins after fees and profit per jump.
 - **[See your assets](https://catseye-eve.github.io/CatsEye/guide-en.html#assets)**: with login, net worth, assets, orders and transactions in one place. Trades, fees and net worth stay on your device for up to 3 years.
+
+### Wormholes
+
+- **[Map a wormhole chain](https://catseye-eve.github.io/CatsEye/guide-en.html#chain)**: (alpha) recorded from your jumps, with signatures, statics, mass and time left. A Nexum map backup (JSON) can be imported onto the chain too.
+- **[Look up wormhole sites](https://catseye-eve.github.io/CatsEye/guide-en.html#whref)**: system effects, statics, wormhole types, jump distance by mass, and every C1–C6 sleeper site with its waves, triggers and blue loot.
+
+### Tools and settings
+
 - **[Utility](https://catseye-eve.github.io/CatsEye/guide-en.html#start)**: [item appraisal](https://catseye-eve.github.io/CatsEye/guide-en.html#ap), gank risk calculator, [hauling report](https://catseye-eve.github.io/CatsEye/guide-en.html#trip), wormhole reference, PI profit and frequently asked questions in one tab. The gank check rates a fit from Minimal incentive to Juicy prey.
 - **[Set it up your way](https://catseye-eve.github.io/CatsEye/guide-en.html#save)**: ready-made map layouts for hauling, PvP, capitals, wormholes, industry and trading, a 30 or 15 FPS limit for multiboxing, and a choice of device or [Discord](https://catseye-eve.github.io/CatsEye/guide-en.html#discord) for each kind of alert.
 

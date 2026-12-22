@@ -39,18 +39,32 @@ Cat's Eye は EVE Online の無料マップ兼ルートプランナーです。�
 
 ## できること
 
+### マップとルート
+
 - **[ルートを作る](https://catseye-eve.github.io/CatsEye/guide-ja.html#route)**: 最短ルートと安全ルートを並べて表示。経由地は20か所まで入れられ、ジャンプが最も少ない順に並べ替えます。避けるシステムの指定や、テーラ・ターナーの近道(ワープ先のシグネチャ付き)も使えます。「反乱ローセク(バブル)」をオンにすると、バブルと爆弾が使えるローセクを避けます。残りジャンプとこの先の危険は、小さなウィンドウでゲームの横に置けます。
+- **[キャピタルのジャンプルート](https://catseye-eve.github.io/CatsEye/guide-ja.html#jump)**: ジャンプパネルに出発と到着を入れると、艦種とスキルに合わせて射程を計算し、ドックできる所を優先してジャンプルートを組みます。ジャンプごとの待ち時間と到着時の疲労も出ます。
+- **[エージェントを探す](https://catseye-eve.github.io/CatsEye/guide-ja.html#agents)**: レベル・勢力・部門を選ぶと、近い順に探します。
+- **[描画と共有ルーム](https://catseye-eve.github.io/CatsEye/guide-ja.html#draw)**: マップに作戦を描き、暗号化されたルームでフリートと共有します。
+
+### インテルと戦闘
+
 - **[ゲートキャンプとガンク](https://catseye-eve.github.io/CatsEye/guide-ja.html#camps)**: zKillboard のライブキルフィードから、ロー・ヌルのゲートキャンプとハイセクのガンクをマップと自分のルートに表示します。
 - **[ライブキルと戦闘](https://catseye-eve.github.io/CatsEye/guide-ja.html#live)**: 直近1時間のプレイヤーキルをすべて地図に表示。進行中の戦闘は双方の陣営まで、ローミングギャングは通った道まで描きます。
-- **[キャピタルのジャンプルート](https://catseye-eve.github.io/CatsEye/guide-ja.html#jump)**: ジャンプパネルに出発と到着を入れると、艦種とスキルに合わせて射程を計算し、ドックできる所を優先してジャンプルートを組みます。ジャンプごとの待ち時間と到着時の疲労も出ます。
-- **[相場と運送](https://catseye-eve.github.io/CatsEye/guide-ja.html#market)**: 5つのハブの相場を並べて比較。板、手数料を引いたマージン、ジャンプあたり利益も計算します。
-- **[エージェントを探す](https://catseye-eve.github.io/CatsEye/guide-ja.html#agents)**: レベル・勢力・部門を選ぶと、近い順に探します。
-- **[ワームホールチェーン](https://catseye-eve.github.io/CatsEye/guide-ja.html#chain)**: (アルファ版) 自分のジャンプからチェーンを記録し、シグネチャ、スタティック、質量、残り時間を表示します。 Nexum のマップバックアップ（JSON）もチェーンに取り込めます。
-- **[ワームホール参考表](https://catseye-eve.github.io/CatsEye/guide-ja.html#whref)**: ワームホール効果、スタティック、ワームホールの種類、質量別ジャンプ距離と、C1〜C6のスリーパーサイトのウェーブ、トリガー、ブルールートを調べられます。
 - **[Dスキャン・ローカル](https://catseye-eve.github.io/CatsEye/guide-ja.html#intel)**: Dスキャンやローカルのリストを一つの欄に貼れば自動で見分けてまとめます。[戦闘ログ分析](https://catseye-eve.github.io/CatsEye/guide-ja.html#pvp)はゲームログやキルメールから戦闘を振り返り、3Dで再生します。
 - **[相手分析](https://catseye-eve.github.io/CatsEye/guide-ja.html#opi)**: EVEでログインしてパイロット、コーポ、アライアンスを入れると、危険度、活動時間、よく乗る艦船、失ったフィット、サブと思われるキャラクター、次の交戦の予想を表示します。ローカルのリストを丸ごと貼れば、誰が危険で誰が一緒に動くかがわかります。公開キルメールに基づき、それぞれ1日2回です。
-- **[描画と共有ルーム](https://catseye-eve.github.io/CatsEye/guide-ja.html#draw)**: マップに作戦を描き、暗号化されたルームでフリートと共有します。
+
+### 相場と資産
+
+- **[相場と運送](https://catseye-eve.github.io/CatsEye/guide-ja.html#market)**: 5つのハブの相場を並べて比較。板、手数料を引いたマージン、ジャンプあたり利益も計算します。
 - **[自分の資産](https://catseye-eve.github.io/CatsEye/guide-ja.html#assets)**: ログインすると、総資産、資産一覧、注文、取引履歴をまとめて見られます。取引・手数料・総資産の記録はこの端末に最大3年残ります。
+
+### ワームホール
+
+- **[ワームホールチェーン](https://catseye-eve.github.io/CatsEye/guide-ja.html#chain)**: (アルファ版) 自分のジャンプからチェーンを記録し、シグネチャ、スタティック、質量、残り時間を表示します。 Nexum のマップバックアップ（JSON）もチェーンに取り込めます。
+- **[ワームホール参考表](https://catseye-eve.github.io/CatsEye/guide-ja.html#whref)**: ワームホール効果、スタティック、ワームホールの種類、質量別ジャンプ距離と、C1〜C6のスリーパーサイトのウェーブ、トリガー、ブルールートを調べられます。
+
+### ツールと設定
+
 - **[ユーティリティ](https://catseye-eve.github.io/CatsEye/guide-ja.html#start)**: [アイテム査定](https://catseye-eve.github.io/CatsEye/guide-ja.html#ap)、ガンク危険度計算機、[輸送レポート](https://catseye-eve.github.io/CatsEye/guide-ja.html#trip)、ワームホール参考表、PI収益計算、よくある質問を一つのタブにまとめました。ガンク計算機は「利益動機は最小」から「おいしい獲物」まで判定します。
 - **[自分に合わせて設定](https://catseye-eve.github.io/CatsEye/guide-ja.html#save)**: 輸送、PvP、キャピタル、ワームホール、産業、取引向けのマップ構成をまとめて選べます。複数クライアントの起動中はマップを30または15 FPSに制限できます。通知は種類ごとに端末と[Discord](https://catseye-eve.github.io/CatsEye/guide-ja.html#discord)のどちらで受けるかを選びます。
 
