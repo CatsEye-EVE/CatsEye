@@ -7,7 +7,7 @@ const vm = require('vm');
 const { read, webFiles } = require('./helpers');
 
 function load() {
-  const ctx = { console };
+  const ctx = { console, setTimeout };
   ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
   vm.runInContext(read('app/oprisk.js'), ctx);   // fights() lives there
@@ -739,4 +739,41 @@ test('risk: the estimate from app/oprisk.js on the skill card, with its reliabil
   assert.ok(!html.includes('opi.hoursFew'), '14 killmails read');
   const few = OI.analyze('character', ME, STATS, list.slice(0, 5), NOW, ships, 0);
   assert.ok(OI.render(few, cx).includes('opi.hoursFew(5)'), 'peak hours from under 10 killmails carry a caution');
+});
+
+test('names: one failure is asked once more, one id ESI does not know costs only its own name, an outage is not asked again and again', async () => {
+  const run = async (bad, status, first = 0) => {
+    const r = { names: {} }, ids = Array.from({ length: 60 }, (_, i) => 1000 + i); let n = 0;
+    await O.named({ nameWait: 1, esiPost: (p, l) => { n++; const e = new Error('ESI'); if (status) e.status = status; return n <= first || bad.some((b) => l.includes(b)) ? Promise.reject(e) : Promise.resolve(l.map((id) => ({ id, name: 'N' + id }))); } }, r, ids);
+    return { n, named: Object.keys(r.names).length };
+  };
+  const got = [], stuck = { names: {} };   // it may well be a character: looked up by itself
+  await O.named({ esiGet: (p) => { got.push(p); return Promise.resolve({ name: 'Found' }); }, esiPost: (p, l) => (l.includes(97000001) ? Promise.reject(Object.assign(new Error('ESI'), { status: 404 })) : Promise.resolve(l.map((id) => ({ id, name: 'N' })))) }, stuck, [97000000, 97000001, 97000002]);
+  deq([got, stuck.names], [['/characters/97000001/'], { 97000000: 'N', 97000001: 'Found', 97000002: 'N' }]);
+  const one = await run([1017], 404);
+  assert.strictEqual(one.named, 59);
+  assert.ok(one.n <= 14, one.n + ' questions');
+  assert.deepStrictEqual(await run([1017], 503), { n: 2, named: 0 }, 'an outage: once more, then without names');
+  assert.deepStrictEqual(await run([], 0, 1), { n: 2, named: 60 }, 'one failed request no longer costs every name');
+  assert.deepStrictEqual(await run([1017], 429), { n: 1, named: 0 }, 'ESI asked for a pause');
+  assert.deepStrictEqual(await run([], 0), { n: 1, named: 60 });
+  assert.strictEqual((await run(Array.from({ length: 60 }, (_, i) => 1000 + i), 404)).n, 30, 'never more than that');
+});
+
+test('a companion out of the closest ones is read by the bio alone, and counts only when that names the pilot', async () => {
+  const ctx = { console }; ctx.globalThis = ctx; ctx.self = ctx; vm.createContext(ctx);
+  ['app/oprisk.js', 'app/opmbx.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
+  const OI = ctx.WCOpIntel, H = 3600e3, now = Date.now(), list = [], ids = Array.from({ length: 70 }, (_, i) => 90000100 + i * 1000);
+  // seventy companions, each a little less often around than the one before; 40 and 65 write whose alt they are, 41 names somebody else
+  ids.forEach((id, i) => { for (let d = 0; d < 3; d++) for (let e = 0; e <= (i < 32 ? 1 : 0); e++) list.push(km(1000 + i * 10 + d * 3 + e, new Date(now - (d * 24 + 30 + (i < 32 ? e * 24 * 4 : 0)) * H - i * 60e3).toISOString(),
+    { character_id: 9000 + i, corporation_id: 90, ship_type_id: 11393 }, [ME, id].map((x) => ({ character_id: x, corporation_id: 10, ship_type_id: 11393, damage_done: 1000 })))); });
+  const bio = (x) => 'Alt of <a href="showinfo:1377//' + x + '">somebody</a>', got = [];
+  const c = { t: (k) => k, zk: (u) => Promise.resolve(/characterID\/1001\/$/.test(u) && !/losses/.test(u) ? list : []), esiPost: (p, l) => Promise.resolve(l.map((id) => ({ id, name: 'P' + id }))), portrait: () => Promise.reject(new Error('none')),
+    esiGet: (p) => { const id = +/characters\/(\d+)/.exec(p)[1], at = ids.indexOf(id), hist = /history/.test(p); got.push([at, hist]); return Promise.resolve(hist ? [] : { birthday: '20' + (10 + id % 12) + '-01-0' + (1 + id % 9) + 'T00:00:00Z', description: at === 40 || at === 65 ? bio(ME) : at === 41 ? bio(555) : '' }); } };
+  const r = OI.analyze('character', ME, STATS, list, now, ships, 0);
+  await OI.deepen(c, r, list, {}, { group: ships.group, rows: {} }, list);
+  const alts = r.mbx.alts.map((a) => [ids.indexOf(a.id), a.why.includes('said')]);
+  assert.ok(alts.some(([i, s]) => i === 40 && s), 'found by its bio');
+  assert.ok(!alts.some(([i]) => i === 41 || i === 65), 'not somebody else\'s alt, nor one beyond the reach');
+  assert.ok(got.some(([i, h]) => i === 40 && h) && !got.some(([i, h]) => i === 45 && h), 'the rest is read only for whom it concerns');
 });

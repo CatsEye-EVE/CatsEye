@@ -48,6 +48,12 @@ test('one retry after a server error, none after a refusal; group names are opti
   const again = net((u) => (/universe\/ids/.test(u) && !n++ ? reply({}, 503) : null));
   assert.strictEqual((await L.lookup(again, ['One'])).found, 1);
   await assert.rejects(L.lookup(net((u) => (/universe\/ids/.test(u) ? reply({}, 420) : null)), ['One']), /ESI 420/);
+  let fails = 1;   // a request that fails once
+  assert.strictEqual((await L.lookup(net((u) => (/universe\/names/.test(u) && fails-- > 0 ? Promise.reject(new TypeError('Failed to fetch')) : null)), ['One'])).nameOf[900], 'Big Alliance');
+  // one id ESI does not know: the other groups keep their names
+  const part = await L.lookup(net((u, o) => (/universe\/names/.test(u) && JSON.parse(o.body).includes(98000002) ? reply({}, 404) : null)), ['One', 'Two', 'Three', 'Four']);
+  assert.strictEqual(part.nameOf[900], 'Big Alliance');
+  assert.strictEqual(part.nameOf[98000002], undefined);
   const bare = await L.lookup(net((u) => (/universe\/names/.test(u) ? reply({}, 404) : null)), ['One']);
   assert.strictEqual(bare.groups[0].name, '900');
 });

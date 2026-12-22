@@ -15,6 +15,7 @@
 - Quand vous choisissez un départ ou une arrivée dans les détails du système, la fiche indique la suite. Une fois les deux choisis, elle affiche les sauts et ouvre l’itinéraire.
 - Corrigé : les systèmes favoris, comme Jita, portaient leur nom deux fois sur la carte, et l’anneau du système choisi le masquait.
 - L’analyse de l’adversaire lit maintenant les bios. Un personnage qui y est lié comme main ou alt apparaît avec la mention « écrit dans sa propre bio », même sans killmails communs. C’est le pilote qui l’affirme, on ne peut pas le vérifier.
+- Corrigé : dans l’analyse de l’adversaire et la recherche du local, un numéro remplaçait parfois le nom des alliances, des corporations et des pilotes.
 - Sur téléphone, le bouton sous la carte dit ce qu’il ouvre, et un lien d’itinéraire montre tout de suite son résultat.
 - À la première visite, les annonces et les notes de version sont repliées. Les outils rarement utilisés se chargent à l’ouverture, la première page est donc plus légère.
 - Le guide explique l’analyse de l’adversaire et celle du local, avec de nouvelles images.

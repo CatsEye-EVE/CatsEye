@@ -15,6 +15,7 @@
 - Al elegir origen o destino en los datos del sistema, la ficha indica el paso siguiente. Con ambos puestos muestra los saltos y abre la ruta.
 - Corregido: los sistemas favoritos, como Jita, tenían el nombre dos veces en el mapa y el anillo del sistema elegido lo tapaba.
 - El análisis del rival ahora lee las biografías. Si un personaje está enlazado allí como principal o alt, aparece como «escrito en su propia biografía», aunque no compartan killmails. Lo dice el propio piloto y no se puede comprobar.
+- Corregido: en el análisis del rival y la consulta del local, a veces salía un número en lugar del nombre de alianzas, corporaciones y pilotos.
 - En el móvil, el botón bajo el mapa dice qué abre, y un enlace de ruta muestra el resultado al momento.
 - En la primera visita, los avisos y las notas del parche salen plegados. Las herramientas poco usadas se cargan al abrirlas, así que la primera página pesa menos.
 - La guía explica el análisis del rival y el del local, con imágenes nuevas.

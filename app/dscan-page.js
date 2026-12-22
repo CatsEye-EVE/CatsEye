@@ -139,7 +139,7 @@
         }).catch(function (e) { if (e && e.none) e.stop = false; throw e; });
       },
       esiPost: function (path, body) {
-        return window.WCNet.fetch(ESI + path + ESI_DATE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error('ESI ' + r.status); return r.json(); });
+        return window.WCNet.fetch(ESI + path + ESI_DATE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) { var e = new Error('ESI ' + r.status); e.status = r.status; throw e; } return r.json(); });
       },
       typeName: function (id, l) { return type(id, '&language=' + l).then(function (x) { return x && x.name; }); },
       typeSlots: function (id) { return type(id, '').then(window.WCFit.slotsOf); } };

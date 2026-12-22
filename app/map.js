@@ -3783,7 +3783,13 @@
       list.forEach(function (a) { aff[a.character_id] = a; ids[a.corporation_id] = 1; if (a.alliance_id) ids[a.alliance_id] = 1; });
       alliances.forEach(function (x) { nameOf[x.id] = x.name; });
       // names are optional: groups still show (as ids, linked to zKillboard) when this call fails
-      return Promise.all(chunks(Object.keys(ids).map(Number), 1000).map(function (c) { return esiPost('/universe/names', c, false, job).catch(function () { return []; }); }));
+      return Promise.all(chunks(Object.keys(ids).map(Number), 1000).map(function (c) {
+        var got = [];
+        var each = function (x) { got.push(x); }, failed = null;
+        return namesAsk(c, each, null, function (l) { failed = l; }).then(function () {   // once more after a failure
+          return failed && job === intel ? new Promise(function (ok) { setTimeout(ok, 2000); }).then(function () { return namesAsk(failed, each); }) : null;
+        }).then(function () { return got; });
+      }));
     }).then(function (rs) {
       if (job !== intel) return;
       rs.forEach(function (r) { r.forEach(function (x) { nameOf[x.id] = x.name; }); });

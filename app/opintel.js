@@ -425,9 +425,12 @@
       }) : Promise.resolve(null);
       // who the pilot, or one of the companions, names as their own in the bio: those characters' facts and names too, and
       // whoever the pilot's bio links to, since that character's bio may name the pilot
-      own = own.then(function (o) {
+      own = Promise.all([own, got.far]).then(function (g) {
+        var o = g[0], far = g[1] || {};
         if (!o || !M) return o;
-        var more = (M.saidOf ? M.saidOf(r.id, [], o).ids : []).concat((o[r.id] || {}).links || []).filter(function (x, i, l) { return !o[x] && l.indexOf(x) === i; }).slice(0, SAID_MAX);
+        var told = M.saidOf ? M.saidOf(r.id, [], o).ids : [], ours = [r.id].concat(told);
+        var telling = Object.keys(far).map(Number).filter(function (x) { return far[x].some(function (y) { return ours.indexOf(y) >= 0; }); });
+        var more = told.concat(telling, (o[r.id] || {}).links || []).filter(function (x, i, l) { return !o[x] && l.indexOf(x) === i; }).slice(0, SAID_MAX);
         return more.length ? Promise.all([owners(c, more), named(c, r, more)]).then(function (g) { Object.keys(g[0] || {}).forEach(function (x) { o[x] = g[0][x]; }); return o; }) : o;
       });
       return Promise.all([named(c, r, ids), own]).then(function (g) {
@@ -477,12 +480,32 @@
     var m = r.mbx || {}, up = (m.alts || []).filter(function (x) { return x.out && x.out.main; })[0];
     return m.main != null ? m.main : up ? up.id : 0;
   }
+  var NAME_ASKS = 30;
   function named(c, r, ids) {
     // each id once: ESI turns a list with a repeated id down as a whole
     ids = ids.filter(function (x, i) { return x && !r.names[x] && ids.indexOf(x) === i; });
-    return ids.length && c.esiPost ? Promise.resolve(c.esiPost('/universe/names', ids)).then(function (list) {
-      (Array.isArray(list) ? list : []).forEach(function (x) { r.names[x.id] = x.name; });
-    }, function () { /* names are optional */ }) : Promise.resolve();
+    // One request holds up to a thousand names, those of the alliance and of the possible alts among them, so a failure is
+    // asked once more, but not when ESI asks for a pause. One id ESI does not know turns the whole list down as well (404):
+    // halves until it is alone, within NAME_ASKS questions. That happens to characters that exist, for a while at a time (5
+    // of 63 reports showed numbers after one, 2026-12-23), so such an id is looked up by itself
+    var left = NAME_ASKS;
+    var alone = function (id) {
+      var kind = id >= 98e6 && id < 99e6 ? 'corporations' : id >= 99e6 && id < 1e8 ? 'alliances' : id >= 9e7 ? 'characters' : '';
+      return kind && c.esiGet ? Promise.resolve(c.esiGet('/' + kind + '/' + id + '/')).then(function (x) { if (x && x.name) r.names[id] = x.name; }, function () { /* optional */ }) : null;
+    };
+    var ask = function (list, again) {
+      if (!list.length || left-- <= 0) return Promise.resolve();
+      return Promise.resolve(c.esiPost('/universe/names', list)).then(function (got) {
+        (Array.isArray(got) ? got : []).forEach(function (x) { r.names[x.id] = x.name; });
+      }, function (e) {
+        var st = e && e.status;
+        if (st !== 404) return again || st === 429 || st === 420 ? null : new Promise(function (ok) { setTimeout(ok, c.nameWait || 2500); }).then(function () { return ask(list, true); });
+        if (list.length < 2) return alone(list[0]);
+        var h = Math.ceil(list.length / 2);
+        return ask(list.slice(0, h)).then(function () { return ask(list.slice(h)); });
+      });
+    };
+    return c.esiPost ? ask(ids) : Promise.resolve();
   }
   // Same-owner signs from ESI and the portrait, for the characters the estimate is about: the pilot, their group so far
   // and their strongest pairs, up to MBX_OWN. Born minutes apart, joining a player corp in the same minutes and a
@@ -544,6 +567,18 @@
       });
     })).then(function () { return out; });
   }
+  // Companions beyond the MBX_SEEN looked at in full: only what they write about themselves, one light request each.
+  // -> {id: [characters named as their main or alt]}. An alt on place 40 by days together was found this way (2026-12-23)
+  function farSaid(c, ids) {
+    var M = root.WCMbx, out = {};
+    if (!c.esiGet || !M || !M.saidIn) return Promise.resolve(out);
+    return Promise.all(ids.map(function (id) {
+      return Promise.resolve(c.esiGet('/characters/' + id + '/')).then(function (x) {
+        var l = M.saidIn(x && x.description, id);
+        if (l.length) out[id] = l.map(function (y) { return y.id; });
+      }).catch(function () { /* optional */ });
+    })).then(function () { return out; });
+  }
   // the portrait drawn on a canvas (images.evetech.net allows it), reduced to what WCMbx.portraitSig keeps
   function portrait(id) {
     return new Promise(function (ok, no) {
@@ -573,7 +608,7 @@
   //   of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
   // Why 12: with 7, one of 10 busy pilots (251 of 2,500) had a companion who is only out with them further down,
   // read only when an owner sign moved it up. Those at places 8 to 12 carry an owner sign as often as those above (65% and 63%), from 13 on only 40%
-  var MBX_PAGES = 12, ALT_PAGES = 6, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
+  var MBX_PAGES = 12, ALT_PAGES = 6, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, BIO_MORE = 28, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
   function history(c, id, kms) {
     var list = kms.slice(), seen = {};
     list.forEach(function (k) { seen[k.killmail_id] = 1; });
@@ -611,6 +646,7 @@
     var page = function (u) { return Promise.resolve(c.zk(u)).then(function (list) { return Array.isArray(list) ? list : []; }, function () { return []; }); };
     return history(c, r.id, Array.isArray(kms) && kms.length > newest.length ? kms : newest).then(function (mine) {
       var often = onDays(mine, r.id, group && function (ty) { return M.supportHull(group(ty)); }), look = often.slice(0, MBX_SEEN).map(function (x) { return x.id; });
+      var far = farSaid(c, often.slice(MBX_SEEN, MBX_SEEN + BIO_MORE).map(function (x) { return x.id; }));   // read while zKillboard is asked one by one
       return named(c, r, look).then(function () { return owners(c, [r.id].concat(look)); }).then(function (own) {
         own = own || {};
         var sign = function (id) { return M.signsOf(own[r.id], own[id], r.name, r.names[id]) + (r.id > M.NEW_ID && Math.abs(id - r.id) <= 50 ? 2 : 0); };
@@ -640,7 +676,7 @@
             });
             return Promise.resolve(main < 0 ? null : history(c, ids[main], lists[main])).then(function (more) {
               if (more) { lists[main] = more; full[ids[main]] = since(more); }
-              return { all: [].concat.apply(mine.slice(), lists.slice(0, ids.length)), losses: [].concat.apply([], lists.slice(ids.length)), own: own, full: full };
+              return { all: [].concat.apply(mine.slice(), lists.slice(0, ids.length)), losses: [].concat.apply([], lists.slice(ids.length)), own: own, full: full, far: far };
             });
           });
       });
@@ -1967,6 +2003,6 @@
   }
 
   root.WCOpIntel = { shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
-    mount: mount, open: open, local: local, setLang: function () { draw(); if (S.view) S.view.render(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+    mount: mount, open: open, local: local, setLang: function () { draw(); if (S.view) S.view.render(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

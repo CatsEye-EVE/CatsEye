@@ -46,6 +46,17 @@
       return r.json();
     });
   }
+  // names of ids: a failed request is sent once more (post does that for a 5xx), but not when ESI asks for a pause. One id
+  // ESI does not know turns the whole list down (404), so halves until it is alone, at most left.n requests
+  function named(net, ids, left, again) {
+    if (left.n-- <= 0) return Promise.resolve([]);
+    return post(net, '/universe/names', ids).catch(function (e) {
+      if (!(e && e.status)) return again ? [] : later(1500).then(function () { return named(net, ids, left, true); });
+      if (e.status !== 404 || ids.length < 2) return [];
+      var h = Math.ceil(ids.length / 2);
+      return named(net, ids.slice(0, h), left).then(function (a) { return named(net, ids.slice(h), left).then(function (b) { return a.concat(b); }); });
+    });
+  }
   // who the names are and which groups they belong to -> {asked, found, groups: [{kind, id, name, chars}], corps, allies, ids, nameOf}
   function lookup(net, names) {
     var chars = [], aff = {}, nameOf = {};
@@ -56,7 +67,7 @@
       var ids = {};
       [].concat.apply([], rs).forEach(function (a) { aff[a.character_id] = a; ids[a.corporation_id] = 1; if (a.alliance_id) ids[a.alliance_id] = 1; });
       // names are optional: groups still show (as ids, linked to zKillboard) when this call fails
-      return Promise.all(chunks(Object.keys(ids).map(Number), 1000).map(function (c) { return post(net, '/universe/names', c).catch(function () { return []; }); }));
+      return Promise.all(chunks(Object.keys(ids).map(Number), 1000).map(function (c) { return named(net, c, { n: 20 }); }));
     }).then(function (rs) {
       rs.forEach(function (r) { r.forEach(function (x) { nameOf[x.id] = x.name; }); });
       return groups(names.length, chars, aff, nameOf);
