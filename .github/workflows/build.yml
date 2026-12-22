@@ -1,14 +1,368 @@
-name: "Cat's Eye (macOS 5.0.0)"
+name: "Cat's Eye (desktop)"
+
+# Windows, Linux and macOS builds: package, smoke-test (start + refresh with 2 days of killmails), and publish a
+# Release when desktop-map/package.json carries a new version. The Windows job creates the Release; the Linux and
+# macOS jobs add their files to it. macOS runs on public repositories only (private macOS minutes count tenfold).
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop-map/**'
+      - 'map.html'
+      - 'app/map.js'
+      - 'app/map.css'
+      - 'app/i18n.js'
+      - 'app/live.js'
+      - 'app/winstate.js'
+      - 'app/coal.js'
+      - 'app/version.js'
+      - 'app/mkt.js'
+      - 'app/mktview.js'
+      - 'app/draw.js'
+      - 'app/roomlock.js'
+      - 'app/pi.js'
+      - 'app/promo.js'
+      - 'data/items*.js'
+      - 'data/sysinfo.js'
+      - 'data/gates.js'
+      - 'data/ships.js'
+      - 'app/killfeed.js'
+      - 'app/live-intel.js'
+      - 'app/intel-alerts.js'
+      - 'app/alert-delivery.js'
+      - 'app/refresh-schedule.js'
+      - 'app/map-settings.js'
+      - 'app/update-controller.js'
+      - 'app/map-layers.js'
+      - 'app/pilot-watch.js'
+      - 'app/pilots.js'
+      - 'app/compact.js'
+      - 'app/livewar.js'
+      - 'app/pvplog.js'
+      - 'app/pvpview.js'
+      - 'app/pvpreport.js'
+      - 'app/pvp3d.js'
+      - 'app/sso.js'
+      - 'app/assets.js'
+      - 'app/ledger.js'
+      - 'app/intelmodel.js'
+      - 'app/util.js'
+      - 'app/gank.js'
+      - 'app/haul-report.js'
+      - 'app/appraisal.js'
+      - 'data/reproc.js'
+      - 'data/npc.js'
+      - 'app/whref.js'
+      - 'app/fieldref.js'
+      - 'data/tank.js'
+      - 'data/whsites.js'
+      - 'app/viewport.js'
+      - 'app/fatigue.js'
+      - 'app/risk-trend.js'
+      - 'app/gate-risk.js'
+      - 'app/route-view.js'
+      - 'app/route-layers.js'
+      - 'app/route.js'
+      - 'app/nexum.js'
+      - 'app/net.js'
+      - 'app/theme.js'
+      - 'app/fonts.css'
+      - 'app/enso.webp'
+      - 'app/manifest.webmanifest'
+      - 'assets/favicon-32.png'
+      - 'assets/icon-192.png'
+      - 'app/chain.js'
+      - 'data/wh.js'
+      - 'app/admin.js'
+      - 'app/mark.png'
+      - 'app/bzip2.js'
+      - 'data/map.js'
+      - 'data/map_live.js'
+      - 'tools/minify.js'
+      - 'tools/sign-sums.js'
+      - 'tools/release-notes.js'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
+
 concurrency:
-  group: macos-5.0.0
+  group: map-desktop
   cancel-in-progress: false
-env:
-  RELEASE_SHA: b1d356f7a6add48c0580b63b8fda55d952ac42c1
+
 jobs:
-  source:
-    if: ${{ github.repository == 'CatsEye-EVE/CatsEye' && github.ref == 'refs/heads/ci/macos-5.0.0' && !github.event.repository.private }}
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      published: ${{ steps.release.outputs.published }}
+      tag: ${{ steps.release.outputs.tag }}
+    permissions:
+      contents: write
+      id-token: write      # build provenance (public repository)
+      attestations: write
+    defaults:
+      run:
+        working-directory: desktop-map
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-map/package-lock.json
+      - name: Check version and localized patch history before packaging
+        shell: bash
+        run: |
+          node ../tools/check-release.js
+          node --test ../tests/version.test.js ../tests/release-notes.test.js
+      - name: Add missing highlights to an existing generated release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v$version"
+          notes_dir="$(mktemp -d)"
+          trap 'rm -rf "$notes_dir"' EXIT
+          # New releases get their notes during publication instead.
+          if gh release view "$tag" --json tagName,isDraft,isPrerelease,body > "$notes_dir/existing.json"; then
+            node ../tools/release-notes.js "$version" "$notes_dir/existing.json" > "$notes_dir/notes.md"
+            if [ -s "$notes_dir/notes.md" ]; then
+              gh release edit "$tag" --notes-file "$notes_dir/notes.md"
+              echo "Added patch notes to existing $tag (no new release)" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+      - run: npm ci
+      - run: npm run prepare-web
+      - name: Smoke test from source
+        run: npx electron . --smoke-test
+      - name: Package (portable .exe and zip)
+        run: npx electron-builder --win portable zip --x64 --publish never
+      - name: Smoke test the packaged app
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "release\win-unpacked\CatsEye.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "packaged smoke test failed: exit $($p.ExitCode)" }
+          Get-ChildItem release\*.exe, release\*.zip | Format-Table Name, Length
+      # artifacts share the Actions storage quota; the Release still ships when it is full
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: CatsEye-windows
+          path: |
+            desktop-map/release/*.exe
+            desktop-map/release/*.zip
+          if-no-files-found: error
+          retention-days: 3
+      # the same web/ as in the exe, as one download for apps that already have this shell (pack.js)
+      - name: Web pack
+        run: node scripts/make-pack.js
+      - name: Checksums
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          cd release
+          sha256sum "CatsEye-$version.exe" "CatsEye-$version-win.zip" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      # the app installs an update only when the SHA256 list (or the web pack's manifest) carries a signature made
+      # with this secret
+      - name: Sign the checksums and the web pack
+        shell: bash
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node ../tools/sign-sums.js release/SHA256SUMS.txt "release/CatsEye-$VERSION-web.json"
+      # signed build provenance for the exe and zip; GitHub offers attestations on public repositories only
+      - name: Build provenance
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            desktop-map/release/CatsEye-${{ env.VERSION }}.exe
+            desktop-map/release/CatsEye-${{ env.VERSION }}-win.zip
+            desktop-map/release/CatsEye-${{ env.VERSION }}-web.pack
+      - name: Publish a Release for a new version
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released; bump desktop-map/package.json to publish a new one."
+            exit 0
+          fi
+          cd release
+          sums="$(cat SHA256SUMS.txt)"
+          prov_en=''; prov_ko=''
+          if [ "$PRIVATE" != "true" ]; then
+            prov_en="- Built by GitHub Actions from the source in this repository, with signed build provenance. Check: \`gh attestation verify CatsEye-$VERSION.exe --repo $GH_REPO\`"
+            prov_ko="- 이 저장소의 코드로 GitHub Actions가 빌드했다는 서명된 증명이 붙어 있습니다. 확인: \`gh attestation verify CatsEye-$VERSION.exe --repo $GH_REPO\`"
+          fi
+          node ../../tools/release-notes.js "$VERSION" > notes.md
+          cat >> notes.md <<EOF
+          Windows 10/11, 64-bit. Download \`CatsEye-$VERSION.exe\` and run it, nothing to install. If your antivirus holds the exe, take the zip, unzip it and run \`CatsEye.exe\`.
+
+          macOS 13 or later, Apple Silicon and Intel: \`CatsEye-$VERSION-mac.dmg\`. Open it and drag CatsEye to Applications. The app is not notarized by Apple, so the first launch is blocked: System Settings, Privacy & Security, Open Anyway. Or in Terminal: \`xattr -dr com.apple.quarantine /Applications/CatsEye.app\`.
+
+          Linux x64: \`CatsEye-$VERSION-linux-amd64.deb\` for Ubuntu and Debian (\`sudo apt install ./CatsEye-$VERSION-linux-amd64.deb\`, then run \`catseye\`), the AppImage for other distributions (\`chmod +x\`, then run it). On Ubuntu 24.04 and later take the .deb: it installs the AppArmor profile the sandbox needs.
+
+          The macOS and Linux files are added a few minutes after the Windows ones. Their SHA256 hashes are in \`SHA256SUMS-mac.txt\` and \`SHA256SUMS-linux.txt\`.
+
+          \`CatsEye-$VERSION-web.pack\` and its \`.json\` are the in-app update: the desktop app from 4.6.0 on fetches them by itself (a few MB) when a release changes only the map, its data and its screens. There is no need to download them by hand.
+
+          - Use the map, routes, public prices and calculators without logging in. Personal assets, wallet transactions and contracts require EVE SSO and the corresponding permissions. No server of ours, no personal data. The app talks straight to ESI, EVE-Scout, EVE Ref and zKillboard from your PC. If you log in with EVE Online, the token is kept in the app on your PC and goes only to Fenris (login.eveonline.com, esi.evetech.net). A public MQTT relay gets one random number every 30 seconds for the online counter (click it to switch it off) and, while you are in a shared drawing room, your drawings encrypted with the room code. Discord gets alert text only if you paste your own webhook address into the Tracking window, and only to that webhook.
+          - Not code-signed yet, so Windows may warn the first time: More info, then Run anyway.
+          - To check your download, compare its SHA256 with the list below (PowerShell: \`Get-FileHash CatsEye-$VERSION.exe\`), or upload it to virustotal.com.
+          $prov_en
+
+          윈도우 10/11 64비트용입니다. \`CatsEye-$VERSION.exe\`를 받아 실행하면 되고 설치는 없습니다. 백신이 exe를 막으면 zip을 받아서 풀고 \`CatsEye.exe\`를 실행하면 됩니다.
+
+          맥은 macOS 13 이상(애플 실리콘, 인텔 모두)에서 \`CatsEye-$VERSION-mac.dmg\`를 열고 CatsEye를 응용 프로그램 폴더로 끌어 넣으면 됩니다. 애플 공증을 받지 않은 앱이라 처음 켤 때 막힙니다. 시스템 설정 > 개인정보 보호 및 보안에서 "그래도 열기"를 누르면 됩니다. 터미널에서는 \`xattr -dr com.apple.quarantine /Applications/CatsEye.app\`로 풀 수 있습니다.
+
+          리눅스 x64는 우분투·데비안이면 \`CatsEye-$VERSION-linux-amd64.deb\`를 설치하고(\`sudo apt install ./CatsEye-$VERSION-linux-amd64.deb\`, 실행은 \`catseye\`), 다른 배포판이면 AppImage에 실행 권한을 주고(\`chmod +x\`) 실행하면 됩니다. 우분투 24.04 이상은 샌드박스에 필요한 AppArmor 프로필이 같이 설치되는 .deb를 쓰세요.
+
+          맥과 리눅스 파일은 윈도우 파일보다 몇 분 늦게 올라옵니다. 이 파일들의 SHA256은 \`SHA256SUMS-mac.txt\`, \`SHA256SUMS-linux.txt\`에 있습니다.
+
+          \`CatsEye-$VERSION-web.pack\`과 \`.json\`은 앱 안 업데이트용입니다. 4.6.0부터 데스크톱 앱이 지도·데이터·화면만 바뀐 릴리스를 이 파일로 직접 받습니다(몇 MB). 따로 받을 필요는 없습니다.
+
+          - 지도, 경로 탐색, 공개 시세와 계산기는 로그인 없이 쓸 수 있습니다. 개인 자산, 지갑 거래 내역, 컨트랙트를 읽으려면 EVE SSO로 로그인하고 각 권한을 승인하세요. 따로 도는 서버가 없고 개인 정보도 받지 않습니다. 앱이 각자의 PC에서 ESI, EVE-Scout, EVE Ref, zKillboard에 바로 접속합니다. EVE Online으로 로그인하면 토큰은 PC의 앱에만 저장되고 Fenris(login.eveonline.com, esi.evetech.net)와만 주고받습니다. 공개 MQTT 중계 서버로는 접속자 수를 세는 무작위 번호(30초마다, 눌러서 끌 수 있음)와, 화면 공유 방에 있을 때 방 코드로 암호화한 그림만 갑니다. 디스코드로는 추적 창에 본인 웹후크 주소를 넣었을 때만, 그 웹후크로 알림 문구가 갑니다.
+          - 코드 서명이 아직 없어서 처음 켤 때 윈도우가 경고할 수 있습니다. "추가 정보"를 누르고 "실행"을 누르면 됩니다.
+          - 받은 파일이 맞는지는 아래 SHA256 값과 비교해 보면 됩니다(PowerShell: \`Get-FileHash CatsEye-$VERSION.exe\`). virustotal.com에 올려서 검사해 봐도 됩니다.
+          $prov_ko
+
+          \`\`\`
+          $sums
+          \`\`\`
+          EOF
+          sig=''; [ -f SHA256SUMS.txt.sig ] && sig=SHA256SUMS.txt.sig
+          # the web pack only with its signature: the app takes no other
+          pack=''; [ -f "CatsEye-$VERSION-web.json.sig" ] && pack="CatsEye-$VERSION-web.pack CatsEye-$VERSION-web.json CatsEye-$VERSION-web.json.sig"
+          gh release create "$tag" "CatsEye-$VERSION.exe" "CatsEye-$VERSION-win.zip" SHA256SUMS.txt $sig $pack \
+            --target "$GITHUB_SHA" --title "Cat's Eye $VERSION" --latest --notes-file notes.md
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "published=true" >> "$GITHUB_OUTPUT"
+          echo "Published $tag" >> "$GITHUB_STEP_SUMMARY"
+
+  # GITHUB_TOKEN releases don't trigger a separate release:published run.
+  # Notify once on creation. Linux and macOS upload to the same release independently.
+  discord:
+    needs: windows
+    if: needs.windows.outputs.published == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/catseye-release.yml
+    with:
+      tag: ${{ needs.windows.outputs.tag }}
+    secrets:
+      CATSEYE_RELEASE_WEBHOOK: ${{ secrets.CATSEYE_RELEASE_WEBHOOK }}
+
+  # The in-app patch notice (web and desktop) comes from the site's data/patches.json, which pages.yml cuts at
+  # the latest published release. The push build of the version commit usually reads "latest" before this job
+  # has created the release, so the site kept announcing the previous version until a timed build (every 3 hours,
+  # often skipped). A GITHUB_TOKEN release starts no other workflow, but a dispatch does: rebuild the site now,
+  # then wait until it announces this version, so a stale notice shows up as a failed job instead of going unseen.
+  site-notice:
+    needs: windows
+    if: needs.windows.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      actions: write      # gh workflow run
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.windows.outputs.tag }}
+    steps:
+      - name: Rebuild the site so its notice moves to the new release
+        run: gh workflow run pages.yml --ref main
+      - name: Wait until the site announces the release
+        run: |
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')"
+          url="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/data/patches.json"
+          want="${TAG#v}"
+          for try in $(seq 1 90); do
+            got="$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "$url?release=$want&try=$try" | jq -r '.published // empty' || true)"
+            if [ "$got" = "$want" ]; then
+              echo "The site announces $want" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "try $try: the site announces ${got:-nothing}, waiting for $want"
+            sleep 60
+          done
+          echo "::error::The site still announces ${got:-nothing}, not $want. Check the Pages run, then run pages.yml again."
+          exit 1
+
+  linux:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    defaults:
+      run:
+        working-directory: desktop-map
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-map/package-lock.json
+      - run: npm ci
+      - run: npm run prepare-web
+      # the runner cannot set up Chromium's sandbox for an unpacked build; the .deb installs its AppArmor profile
+      - name: Smoke test from source
+        run: xvfb-run -a npx electron . --smoke-test --no-sandbox
+      - name: Package (AppImage and deb)
+        run: npx electron-builder --linux AppImage deb --x64 --publish never
+      - name: Smoke test the packaged app
+        run: xvfb-run -a release/linux-unpacked/catseye --smoke-test --no-sandbox
+      - name: Checksums
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          cd release
+          sha256sum "CatsEye-$version-linux-x86_64.AppImage" "CatsEye-$version-linux-amd64.deb" > SHA256SUMS-linux.txt
+          cat SHA256SUMS-linux.txt
+      - name: Sign the checksums
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node ../tools/sign-sums.js release/SHA256SUMS-linux.txt
+      - name: Build provenance
+        if: ${{ !github.event.repository.private && needs.windows.outputs.published == 'true' }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            desktop-map/release/CatsEye-${{ env.VERSION }}-linux-x86_64.AppImage
+            desktop-map/release/CatsEye-${{ env.VERSION }}-linux-amd64.deb
+      - name: Add the files to the new Release
+        if: ${{ needs.windows.outputs.published == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="v$VERSION"
+          cd release
+          sig=''; [ -f SHA256SUMS-linux.txt.sig ] && sig=SHA256SUMS-linux.txt.sig
+          gh release upload "$tag" "CatsEye-$VERSION-linux-x86_64.AppImage" "CatsEye-$VERSION-linux-amd64.deb" SHA256SUMS-linux.txt $sig --clobber
+
+  # Source Electron and the packaged app both exercise safeStorage. Give them
+  # independent user profiles and Keychains on separate macOS runners.
+  mac-source:
+    needs: windows
+    if: ${{ !github.event.repository.private }}
     runs-on: macos-latest
     timeout-minutes: 10
     permissions:
@@ -19,33 +373,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: b1d356f7a6add48c0580b63b8fda55d952ac42c1
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop-map/package-lock.json
-      - name: Confirm the published release and exact source
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
-          test "$(node -p "require('./package.json').version")" = 5.0.0
-          test "$(gh api "repos/$GH_REPO/commits/v5.0.0" --jq .sha)" = "$RELEASE_SHA"
-          gh release view v5.0.0 --json isDraft,isPrerelease,targetCommitish,assets | jq -e '
-            .targetCommitish == env.RELEASE_SHA and (.isDraft or .isPrerelease | not) and
-            any(.assets[]; .name == "CatsEye-5.0.0.exe") and
-            all(.assets[]; .name | contains("-mac.") | not)'
       - run: npm ci
       - run: npm run prepare-web
       - name: Smoke test from source
+        timeout-minutes: 6
         run: npx electron . --smoke-test
 
-  # Separate runners keep the two binaries' test credentials and Keychains independent.
   mac:
-    needs: source
+    needs: [windows, mac-source]
     if: ${{ !github.event.repository.private }}
     runs-on: macos-latest
     timeout-minutes: 40
@@ -59,7 +400,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: b1d356f7a6add48c0580b63b8fda55d952ac42c1
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -87,18 +427,17 @@ jobs:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: node ../tools/sign-sums.js release/SHA256SUMS-mac.txt
       - name: Build provenance
+        if: ${{ needs.windows.outputs.published == 'true' }}
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: desktop-map/release/CatsEye-${{ env.VERSION }}-mac.dmg
       - name: Add the files to the new Release
+        if: ${{ needs.windows.outputs.published == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           tag="v$VERSION"
-          test "$tag" = v5.0.0
-          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$RELEASE_SHA"
-          test -s release/SHA256SUMS-mac.txt.sig
           cd release
           sig=''; [ -f SHA256SUMS-mac.txt.sig ] && sig=SHA256SUMS-mac.txt.sig
-          gh release upload "$tag" "CatsEye-$VERSION-mac.dmg" SHA256SUMS-mac.txt $sig
+          gh release upload "$tag" "CatsEye-$VERSION-mac.dmg" SHA256SUMS-mac.txt $sig --clobber
