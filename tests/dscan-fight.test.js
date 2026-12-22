@@ -58,9 +58,10 @@ test('the login works on /d/ and nowhere else outside the app, asks EVE for the 
   await assert.rejects(d.S.resume(), /access_denied/); assert.strictEqual(d.ctx.location.shown, '/d/#lc=zabcd', 'the list the login left from is in the address again');
 });
 
-test('only the d-scan tool of the page starts them, after the reader', () => {
+test('the page reads them with the first look at their tab, or when a login comes back', () => {
   const src = read('app/dscan-page.js');
-  assert.match(src, /if \(tool === TOOLS\.ds\) fights\(\);/);
+  assert.match(src, /opi: fights,/); assert.strictEqual((src.match(/fights\(\)/g) || []).length, 1, 'only its own definition: nothing starts them at once');
+  assert.match(src, /if \(tool === TOOLS\.ds && \/\[\?&\]state=\/\.test\(location\.search\)\) window\.WCUtil\.go\('opi'\);/);
+  assert.match(src, /if \(location\.hash === '#opi'\) \{ window\.WCUtil\.go\('opi'\); return; \}/);
   assert.match(src, /loadScript\('app\/sso\.js'\)/); assert.match(src, /loadScript\('app\/dscan-fight\.js'\)/);
-  assert.match(src, /id="oplBox" class="opl" hidden/);
 });

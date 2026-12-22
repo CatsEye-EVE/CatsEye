@@ -321,7 +321,7 @@ test('two targets per character between two downtimes (11:00 EVE time)', () => {
 test('the report draws every section and escapes names from the records', () => {
   const r = O.analyze('character', ME, Object.assign({}, STATS, { info: Object.assign({}, STATS.info, { name: '<img src=x onerror=alert(1)>' }) }), KMS, NOW, ships, 540);
   r.names[2] = '<b>evil</b>';
-  const text = JSON.parse(read('app/i18n.js').match(/'opi\.title': (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  const text = JSON.parse(read('app/i18n.js').match(/'util\.opi': (\[[^\]]+\])/)[1].replace(/'/g, '"'));
   assert.strictEqual(text.length, 7);
   const c = { t: (k) => k, num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
   const html = O.render(r, c);
@@ -453,11 +453,13 @@ test('every analysis text is in all seven languages with the same placeholders',
   }
 });
 
-test('wired into the d-scan & local intel card, and shipped with it', () => {
+test('a page of its own in the utilities, read with its first visit, and shipped', () => {
   const util = read('app/util.js'), map = read('app/map.js');
   assert.match(util, /<div class="opi" id="opi" hidden><\/div>/);
-  assert.match(util, /if \(api\.opi\) api\.opi\(\$\('opi'\)\);/);
-  assert.match(map, /opi: function \(el\) \{/);
+  assert.match(util, /data-page="opi">' \+ opiCard\(\)/);
+  assert.match(util, /opiJob = Promise\.resolve\(api\.opi\(\$\('opi'\), \$\('oplBox'\)\)\)/);
+  assert.strictEqual((util.match(/api\.opi\(/g) || []).length, 1, 'nothing reads it before the page is opened');
+  assert.match(map, /opi: function \(el, box\) \{/);
   assert.match(map, /loadScript\('app\/opintel\.js'\)/);
   assert.match(map, /data-opi="' \+ g\.kind \+ ':' \+ g\.id \+ '"/, 'an Analyze button on local intel groups');
   assert.ok(webFiles().includes('app/opintel.js'), 'on the desktop list');

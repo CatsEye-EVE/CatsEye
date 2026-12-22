@@ -54,9 +54,8 @@ test('the full app copies d-scan and local links for the D-scan page only from t
 test('the page gives util.js everything the d-scan card asks of it', () => {
   const api = page();
   const used = new Set([...read('app/util.js').matchAll(/\bapi\.([a-zA-Z]+)/g)].map((m) => m[1]));
-  // the other utility pages and the page menu only (not built on the D-scan page), the link to the page itself,
-  // and the opponent analysis, which app/dscan-fight.js puts on the card itself
-  ['nav', 'onPage', 'fwAvailable', 'openFwMap', 'dsPage', 'toolPage', 'trip', 'opi'].forEach((k) => used.delete(k));
+  // the other utility pages and the page menu only (not built on the D-scan page) and the link to the page itself
+  ['nav', 'onPage', 'fwAvailable', 'openFwMap', 'dsPage', 'toolPage', 'trip', 'openMap'].forEach((k) => used.delete(k));
   assert.deepStrictEqual([...used].filter((k) => api[k] == null), []);
   assert.strictEqual(api.cards.length, 0, 'no other cards');
   assert.strictEqual(api.canLocal(), true, 'a local list is looked up on the page');
@@ -118,7 +117,7 @@ test('the page\'s own texts are in all seven languages', () => {
 test('util.js has the D-scan-only mode the page starts', () => {
   assert.strictEqual(typeof util.initDscan, 'function');
   const src = read('app/util.js');
-  assert.match(src, /function go\(p, leaf, code\) \{\n\s+if \(solo\) return;/, 'no other pages to open');
+  assert.match(src, /function go\(p, leaf, code\) \{\n\s+if \(solo\) \{ if \(p==='opi' \|\| p==='dscan'\) soloGo\(p\); return; \}/, 'two tabs, no other pages to open');
 });
 
 // owner, after 4.7.0: from the full app's d-scan card people could not get to the page to bookmark it

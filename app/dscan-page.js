@@ -106,11 +106,11 @@
       .catch(function () { return loadScript('app/i18n.js'); });
   }
 
-  // a local list, looked up and shown here; the module comes with the first list. Under it the analysis of that list
-  var local = null, lcJob = 0, lcWait = false, lcDone = null;
+  // a local list, looked up and shown here; the module comes with the first list
+  var local = null, lcJob = 0, lcWait = false;
   function lcOut() {
     var el = $('dsLocal');
-    if (el && !$('dsLocalOut')) el.innerHTML = '<div id="dsLocalOut"></div><div id="oplBox" class="opl" hidden></div>';
+    if (el && !$('dsLocalOut')) el.innerHTML = '<div id="dsLocalOut"></div>';
     return $('dsLocalOut');
   }
   function runLocal(names, from) {
@@ -146,22 +146,16 @@
   }
   function clearLocal() { lcJob++; if (local) local.clear(); else if ($('dsLocalOut')) $('dsLocalOut').innerHTML = ''; }
 
-  // the opponent analysis and the analysis of a local list (app/dscan-fight.js), with the EVE login. Read once the reader is
-  // up; at once when a login has just come back. The reader works without them
+  // the opponent analysis and the analysis of a local list (app/dscan-fight.js), with the EVE login: read with the first
+  // look at their tab, and when a login comes back
   var fight = null;
   function fights() {
-    var go = function () {
-      (window.WCSSO ? Promise.resolve() : loadScript('app/sso.js')).then(function () { return window.WCDscanFight || loadScript('app/dscan-fight.js'); }).then(function () {
-        return window.WCDscanFight.start(api, window.WCNet, BASE);
-      }).then(function (f) {
-        fight = f; api.analyse = f.analyse;
-        if (local) local.render();
-        if (lcDone) f.local(lcDone);
-        if (f.back) openHash();   // the link the login left from is in the address again
-        f.setLang();
-      }).catch(function () { /* the reader works without them */ });
-    };
-    if (/[?&]state=/.test(location.search) || !window.requestIdleCallback) go(); else window.requestIdleCallback(go, { timeout: 3000 });
+    return (window.WCSSO ? Promise.resolve() : loadScript('app/sso.js')).then(function () { return window.WCDscanFight || loadScript('app/dscan-fight.js'); }).then(function () {
+      return window.WCDscanFight.start(api, window.WCNet, BASE);
+    }).then(function (f) {
+      fight = f; f.setLang();
+      if (f.back) openHash();   // the link the login left from is in the address again
+    });
   }
 
   var api = {
@@ -170,7 +164,8 @@
     typeNames: typeNames, canLocal: function () { return true; }, runLocal: runLocal, clearLocal: clearLocal, localBusy: function () { return lcWait || !!(local && local.busy()); },
     fit: fitApi, queue: queue, tzOff: function () { return TZ_OFF[lang] || 0; },
     esiGet: function (path) { return window.WCNet.publicJson(ESI + path + ESI_DATE); },
-    localDone: function (r) { lcDone = r; if (fight) fight.local(r); },   // app/localintel.js: a list has been looked up (null: cleared, or a new one asked for)
+    opi: fights, analyse: function (g) { window.WCUtil.analyse(g); },
+    localDone: function (r) { window.WCUtil.localReady(r); },   // app/localintel.js: a list has been looked up (null: cleared, or a new one asked for)
     shareBase: function () { return PAGE; }, copyLink: copyLink, when: when, ago: ago, cards: [],
     // a page's own links open here again as the bare token, a local list on the d-scan page as #lc=; the rest in the full app
     linkFor: function (kind, tok) { return TOOLS[kind] === tool ? PAGE + '#' + tok : (kind === 'lc' && tool === TOOLS.ds ? PAGE : BASE) + '#' + kind + '=' + tok; }
@@ -215,6 +210,7 @@
       return;
     }
     if (tool !== TOOLS.ds) return;
+    if (location.hash === '#opi') { window.WCUtil.go('opi'); return; }
     var m = /^#(?:(ds|lc)=)?([zjb][A-Za-z0-9_-]{4,})$/.exec(location.hash);
     if (m) window.WCUtil.openLink(m[1] || 'ds', m[2]);
   }
@@ -227,7 +223,7 @@
     window.addEventListener('hashchange', openHash);
     var box = $('dpCard').querySelector('textarea');
     if (!location.hash && box) box.focus({ preventScroll: true });
-    if (tool === TOOLS.ds) fights();
+    if (tool === TOOLS.ds && /[?&]state=/.test(location.search)) window.WCUtil.go('opi');
   }
 
   window.WCDscanPage = { start: function (kind) { tool = TOOLS[kind] || TOOLS.ds; return textFor(lang).catch(function () { lang = 'en'; return textFor('en'); }).then(start); }, api: api };

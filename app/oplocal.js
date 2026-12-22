@@ -262,7 +262,7 @@
       var blue = people.filter(function (p) { return mine(p) || g[groupOf(p)]; });
       return { blue: blue, rest: people.filter(function (p) { return blue.indexOf(p) < 0; }) };
     }
-    /* r: a local list looked up in app/map.js: {people: [{id, name, corp, ally}], nameOf} */
+    /* r: a local list looked up by app/localintel.js or app/map.js: {people: [{id, name, corp, ally}], nameOf} */
     function set(r) {
       if (J && J.r === r) return;
       if (J) J.stop = true;
@@ -307,7 +307,7 @@
           });
         };
         return step();
-      }).catch(function (e) { j.err = String((e && e.message) || e); }).then(function () {
+      }).catch(function (e) { j.err = String((e && e.message) || e); j.held = (e && e.until) || 0; j.why = e && e.why; }).then(function () {
         j.state = j.got ? 'done' : 'ready';
         if (j.got && kit) {
           try { j.same = players(j.S, kit.M, kit.h.types.group); } catch (e) { j.same = []; }
@@ -363,27 +363,19 @@
     }
     function fold(k, head, body) { return '<details class="opl-fold" data-opl-fold="' + k + '"' + (J.open[k] ? ' open' : '') + '><summary>' + esc(head) + '</summary>' + body + '</details>'; }
     function names(l) { return '<p class="opl-mem">' + l.map(function (p) { return link(p.id, p.name); }).join(' · ') + '</p>'; }
-    function resetAt() {   // downtime in the reader's time
-      var o = c.tzOff ? c.tzOff() : 0, h = 11 + o / 60, l = c.lang();
-      return (l === 'ko' ? h + '시' : l === 'ja' ? h + '時' : h + ':00') + ' (' + t(o === 540 ? (l === 'ja' ? 'opi.jst' : 'opi.kst') : 'opi.eve') + ')';
-    }
     function wait(ms) { var m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? t('opi.hm', h, m % 60) : t('opi.m', m); }
-    function limitHtml(g) {
-      return '<div class="opi-limit"><span class="note" role="status">' + esc(g.free ? t('opi.free', g.who.name) : g.left ? t('opl.limit', g.who.name, g.left, LIMIT) : t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now())))) + '</span>' + (g.free ? '' :
-        '<details class="tip" data-opl-fold="limit"' + (J.open.limit ? ' open' : '') + '><summary>' + esc(t('opi.q.limit')) + '</summary><p class="note">' + esc(t('opl.limitNote', LIMIT, resetAt())) + '</p></details>') + '</div>';
-    }
     function html() {
       var g = gate(c, J.k, Date.now()), R = J.res, left = J.rest.length - J.got, h = '<h3 class="opi-h">' + esc(t('opl.title')) + ' <span class="opi-tag opi-ai">' + esc(t('opi.est')) + '</span></h3>', say = function (s) { return '<p class="note" role="status">' + esc(s) + '</p>'; };
       if (!J.rest.length) return h + say(t('opl.onlyMine'));
-      if (g.why === 'login') return h + say(t('opl.login', LIMIT)) + (c.sso && c.sso.available && c.sso.available() ? '<button type="button" class="mbtn" data-opl="login">' + esc(t('opi.loginBtn')) + '</button>' : '');
-      h += limitHtml(g);
+      if (g.why === 'login') return h + say(t('opi.login', LIMIT));   // logged out meanwhile; the button stands in the form above
+      if (!g.ok) h += say(t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now()))));   // what is left stands at the top of the page (app/opintel.js)
       if (J.at) h += say(t('opl.saved', c.ago(J.at)));
       if (J.state === 'busy') h += '<div class="opl-bar"><div class="opi-bar"><i style="width:' + Math.round(100 * J.got / (J.max || 1)) + '%"></i></div>' + say(t('opl.prog', J.got, J.max, c.num(Math.ceil((J.max - J.got) * SECS)))) + '<button type="button" class="link" data-opl="stop">' + esc(t('opl.stop')) + '</button></div>';
       else if (left > 0 && g.ok) {
         h += '<div class="opl-bar"><button type="button" class="mbtn opl-go" data-opl="run">' + esc(t(J.got ? 'opl.more' : 'opl.run', c.num(Math.min(MAX, left)))) + '</button>' +
           say(t('opl.runNote', c.num(Math.ceil(Math.min(MAX, left) * SECS))) + (J.blue.length ? ' ' + t('opl.mine', c.num(J.blue.length)) : '') + (g.again && !J.got ? ' ' + t('opl.again') : '')) + '</div>';
       }
-      if (J.err) h += '<p class="note err">' + esc(t('opl.err', c.num(J.got))) + '</p>';
+      if (J.err) h += '<p class="note err">' + esc(!J.got && J.held ? t(J.why === 'limit' ? 'rp.zkLimit' : 'rp.zkBusy', c.num(Math.max(1, Math.ceil((J.held - Date.now()) / 60000)))) + ' ' + t('opi.unused') : t('opl.err', c.num(J.got))) + '</p>';
       if (!R) return h;
       var top = R.pilots.filter(function (x) { return x.band === 'hot' || x.band === 'warn'; }), ask = R.pilots.filter(function (x) { return x.band === 'ask'; });
       var rest = R.pilots.filter(function (x) { return x.band === 'calm' || x.band === 'none'; }), more = top.slice(SHOW), L = lead(R);
@@ -409,7 +401,7 @@
         el = box;
         el.addEventListener('click', function (e) {
           var b = e.target.closest('[data-opl]'), a = e.target.closest('[data-opl-an]'), k = b && b.dataset.opl;
-          if (k === 'run') run(); else if (k === 'stop' && J) { J.stop = true; b.disabled = true; } else if (k === 'login') c.sso.login().catch(function () { /* the login page shows its own error */ });
+          if (k === 'run') run(); else if (k === 'stop' && J) { J.stop = true; b.disabled = true; }
           if (a) c.analyse(+a.dataset.oplAn, J.S.who[a.dataset.oplAn].name);
         });
         el.addEventListener('toggle', function (e) { var f = e.target.dataset && e.target.dataset.oplFold; if (f && J) J.open[f] = e.target.open; }, true);

@@ -25,21 +25,22 @@ function panel(o) {
   vm.createContext(ctx);
   ['app/oprisk.js', 'app/opmbx.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
   if (o.ships !== false) ctx.WC_SHIPS = SHIPS;
+  Object.assign(ctx, o.also);
   const el = { innerHTML: '', querySelector: (s) => (s === '#opiQ' ? input : null), querySelectorAll: () => [], addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); } };
   const c = Object.assign({ t, num: String, lang: () => 'en', ago: () => 'now', when: String, sysLink: () => 'x', sso: { current: () => WHO },
     load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); },
     loadShips: () => tick(5).then(() => { ctx.WC_SHIPS = SHIPS; }), esiPost: (_p, ids) => Promise.resolve(ids.map((id) => ({ id, name: 'Pilot ' + id }))), portrait: () => Promise.resolve(null),
     zk: (u) => { const p = u.replace('https://zkillboard.com/api/', ''); asked.push(p); if (o.refuse && o.refuse(p)) return Promise.reject(new Error('HTTP 429')); return Promise.resolve(/^stats/.test(p) ? { info: { name: 'Pilot ' + /\d+/.exec(p)[0] } } : PAGES[p] || []); } }, o.c);
-  ctx.WCOpIntel.mount(el, c);
+  ctx.WCOpIntel.mount(el, c, o.box);
   const press = (sel, data) => on.click.forEach((f) => f({ target: { closest: (s) => (s === sel ? { dataset: data || {} } : null) } }));
   return { O: ctx.WCOpIntel, el, asked, store, press, input, go: (id) => ctx.WCOpIntel.open({ kind: 'character', id, name: 'Pilot ' + id }) };
 }
 
 test('two pilots a day; both reports stay for the day, and looking at them again reads and counts nothing', async () => {
   const p = panel({});
-  assert.match(p.el.innerHTML, /2 of 2 analyses left/);
-  await p.go(A); assert.match(p.el.innerHTML, /1 of 2 analyses left/);
-  await p.go(B); assert.match(p.el.innerHTML, /all 2 analyses of today are used/);
+  assert.match(p.el.innerHTML, /left today: targets 2, local lists 2</);
+  await p.go(A); assert.match(p.el.innerHTML, /left today: targets 1, local lists 2</);
+  await p.go(B); assert.match(p.el.innerHTML, /left today: targets 0, local lists 2 · resets in \d+/);
   const n = p.asked.length;
   assert.strictEqual(await p.go(3003), null); assert.strictEqual(p.asked.length, n, 'nothing is asked for a third pilot');
   assert.match(p.el.innerHTML, new RegExp(`data-opi-old="character${A}"`)); p.press('[data-opi-old]', { opiOld: 'character' + A }); await tick();
@@ -52,7 +53,7 @@ test('two pilots a day; both reports stay for the day, and looking at them again
 
 test('members of the alliance are not counted', async () => {
   let home = false; const subs = [], p = panel({ c: { sso: { current: () => WHO, member: () => home, onMember: (f) => subs.push(f) } } });
-  await p.go(A); await p.go(B); assert.match(p.el.innerHTML, /all 2 analyses of today are used/);
+  await p.go(A); await p.go(B); assert.match(p.el.innerHTML, /left today: targets 0, local lists 2 · resets in \d+/);
   home = true; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /no daily limit for United Cats/);
   assert.ok(await p.go(3003)); assert.ok(await p.go(3004)); assert.strictEqual(JSON.parse(p.store.opiUsed)[900].l.length, 2);
 });
@@ -61,9 +62,9 @@ test('an alt whose losses zKillboard did not hand over is said to be unchecked, 
   let down = true; const p = panel({ refuse: (u) => down && u === `losses/characterID/${B}/` });
   await p.go(A);
   assert.match(p.el.innerHTML, /did not hand over 1 pages/); assert.match(p.el.innerHTML, /alts could not be checked/); assert.ok(!p.el.innerHTML.includes(t('opi.altsC0')));
-  assert.match(p.el.innerHTML, /1 of 2 analyses left/);
+  assert.match(p.el.innerHTML, /left today: targets 1, local lists 2</);
   down = false; p.press('[data-opi-more]'); for (let i = 0; i < 50 && /opi-miss/.test(p.el.innerHTML); i++) await tick(5);
-  assert.ok(!/opi-miss|could not be checked/.test(p.el.innerHTML)); assert.match(p.el.innerHTML, /opi-alv-high/); assert.match(p.el.innerHTML, /1 of 2 analyses left/);
+  assert.ok(!/opi-miss|could not be checked/.test(p.el.innerHTML)); assert.match(p.el.innerHTML, /opi-alv-high/); assert.match(p.el.innerHTML, /left today: targets 1, local lists 2</);
   const clean = panel({}); await clean.go(3003); assert.ok(!/opi-miss/.test(clean.el.innerHTML)); assert.ok(clean.el.innerHTML.includes(t('opi.altsC0')), 'everything read and nobody found: said so');
 });
 
@@ -91,4 +92,35 @@ test('membership comes from the public affiliation of the current character, and
   const cat = await run(ok(99012067)); assert.deepStrictEqual([cat.first, cat.now, cat.told, cat.asked.length], [false, true, 1, 1]);
   assert.match(cat.asked[0][0], /^https:\/\/esi\.evetech\.net\/characters\/affiliation\?/); assert.strictEqual(cat.asked[0][1], '[51]');
   assert.deepStrictEqual([(await run(ok(99000001))).now, (await run(ok(undefined))).now, (await run(() => { throw new Error('offline'); })).now, (await run(() => ({ ok: false, status: 502 }))).now], [false, false, false, false]);
+});
+
+// ---- one box for a name and for a whole local (5.1.0) ----
+const util = require('../app/util.js');
+test('the box tells a name, a local list and a d-scan apart', () => {
+  const ask = util.askKind, scan = '33697\tMy ship\tProspect\t12 km\n587\tOther\tRifter\t1,204 km\n';
+  assert.deepStrictEqual(ask('Pilot One').kind, 'one');
+  assert.deepStrictEqual(ask('Pilot One\nPilot Two\n'), { kind: 'list', names: ['Pilot One', 'Pilot Two'] });
+  assert.strictEqual(ask(scan).kind, 'scan');
+});
+
+test('a pasted local goes to the analysis of the whole list, a d-scan to its reader, and nothing is asked without a login', async () => {
+  const seen = [], scans = [], made = { set: (r) => seen.push(['set', r.people.length]), run: () => { seen.push(['run']); return Promise.resolve(); }, mount() {}, render() {}, state: () => null };
+  const people = [{ id: 1, name: 'Pilot One' }, { id: 2, name: 'Pilot Two' }];
+  let who = null;
+  const p = panel({ box: {}, c: { asked: util.askKind, scan: (s) => scans.push(s), sso: { current: () => who }, loadScript: () => Promise.reject(new Error('not needed')) },
+    also: { WCOpLocal: { view: () => made, gate: () => ({ left: 2 }) }, WCLocalIntel: { lookup: (_n, names) => { seen.push(['lookup', names]); return Promise.resolve({ people }); } } } });
+  p.input.value = 'Pilot One\nPilot Two'; p.press('#opiGo'); await tick(5);
+  assert.deepStrictEqual(seen, [], 'no login: not even the names are looked up'); assert.match(p.el.innerHTML, /opi-err" role="status">Log in with EVE/);
+  who = WHO; p.press('#opiGo'); await tick(5);
+  assert.deepStrictEqual(seen, [['lookup', ['Pilot One', 'Pilot Two']], ['set', 2], ['run']]);
+  p.input.value = '33697\tMy ship\tProspect\t12 km\n587\tOther\tRifter\t1,204 km'; p.press('#opiGo'); await tick(5);
+  assert.strictEqual(scans.length, 1); assert.strictEqual(seen.length, 3); assert.strictEqual(p.asked.length, 0);
+  await p.O.local({ people }); assert.deepStrictEqual(seen.slice(3), [['set', 2], ['run']], 'a list the reader has looked up is not looked up again');
+});
+
+test('zKillboard not answering: the message says when to try again, not "timeout"', async () => {
+  const held = (why) => () => { const e = new Error('timeout'); e.until = Date.now() + 150000; e.why = why; return Promise.reject(e); };
+  const a = panel({ c: { zk: held('busy') } }); await a.go(A);
+  assert.match(a.el.innerHTML, /isn’t answering right now\. Try again in about 3 min\. Today’s analysis was not used\./); assert.ok(!/timeout/.test(a.el.innerHTML)); assert.strictEqual(a.store.opiUsed, undefined);
+  const b = panel({ c: { zk: held('limit') } }); await b.go(A); assert.match(b.el.innerHTML, /paused us for asking too often\. Try again in 3 min/);
 });

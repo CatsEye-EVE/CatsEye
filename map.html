@@ -62,7 +62,7 @@
       <div class="upd-note" id="updNote" role="status" hidden><span id="updNoteT"></span><button type="button" class="upd-x" id="updNoteX" data-ta="close">&times;</button></div>
       <span class="brand-sub" id="brandSub"></span>
     </div>
-    <div class="solo-bar" id="soloBar" hidden><span data-t="util.pvp">Fight analysis</span><button type="button" class="mbtn" id="soloFull" data-t="dp.full">Open full Cat's Eye</button></div>
+    <div class="solo-bar" id="soloBar" hidden><span data-t="util.pvp">Combat log analysis</span><button type="button" class="mbtn" id="soloFull" data-t="dp.full">Open full Cat's Eye</button></div>
     <div class="views" id="views" role="tablist" hidden>
       <button type="button" class="view-tab" data-view="map" role="tab" aria-selected="true"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.8 3.8l4-1.6 4.4 1.6 4-1.6v10l-4 1.6-4.4-1.6-4 1.6z"/><path d="M5.8 2.2v10M10.2 3.8v10"/></svg><span data-t="view.map">Map</span></button>
       <button type="button" class="view-tab" data-view="mkt" role="tab" aria-selected="false"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13.5h12"/><path d="M2.5 10.5l3.2-3.6 2.8 2.2 4.8-5.6"/><path d="M10.3 3.5h3v3"/></svg><span data-t="view.mkt">Market</span></button>
@@ -284,13 +284,20 @@
     <details class="card" id="jumpCard" data-key="jump">
       <summary><span class="card-title" data-t="card.jump">Jump route</span><span class="card-sum" id="jumpSum"></span></summary>
       <div class="card-body">
-        <dl class="nums" id="jumpNums"></dl>
-        <div class="cap-opts" id="capOpts" role="radiogroup" data-ta="capOpts"></div>
+        <div class="ends" id="jumpEnds">
+          <div class="end"><label class="end-tag start" for="jStartIn" data-t="tag.start">Start</label><div class="end-box"><input id="jStartIn" class="end-in" type="text" autocomplete="off" spellcheck="false" data-tp="endPh"><ul class="suggest" role="listbox" hidden></ul></div></div>
+          <div class="end"><label class="end-tag goal" for="jGoalIn" data-t="tag.goal">Goal</label><div class="end-box"><input id="jGoalIn" class="end-in" type="text" autocomplete="off" spellcheck="false" data-tp="endPh"><ul class="suggest" role="listbox" hidden></ul></div></div>
+          <div class="end-actions"><button type="button" id="jSwap" data-t="swap">Swap</button><button type="button" id="jClear" data-t="clear">Clear</button></div>
+        </div>
         <div class="ship">
           <label for="ship" data-t="shipLabel">Ship for jump drive</label>
           <select id="ship"></select>
           <label for="jdc" data-t="jdcLabel">Jump Drive Calibration</label>
           <select id="jdc"></select>
+        </div>
+        <details class="tip jump-more" id="jumpMore">
+          <summary data-t="jump.more">Fatigue, Lancers, docking</summary>
+          <div class="ship">
           <label for="fatigueIn" data-t="fat.label">Jump fatigue left</label>
           <input id="fatigueIn" class="fat-in" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="h:mm">
           <p class="note fat-out" id="fatigueOut"></p>
@@ -298,9 +305,12 @@
           <label class="check st-only"><input type="checkbox" id="noLancer"> <span data-t="noLancer">Skip stops with Lancer Dreadnoughts on killmails (30 days)</span></label>
           <label for="dockCoal" data-t="dockCoalLabel">Count as dockable: sovereignty of</label>
           <select id="dockCoal"></select>
-          <p class="note" id="superNote" data-t="dock.super" hidden>Supercarriers and titans dock only at a Keepstar.</p>
-        </div>
+          </div>
+        </details>
+        <p class="note" id="superNote" data-t="dock.super" hidden>Supercarriers and titans dock only at a Keepstar.</p>
         <p class="range" id="rangeText"></p>
+        <dl class="nums" id="jumpNums"></dl>
+        <div class="cap-opts" id="capOpts" role="radiogroup" data-ta="capOpts"></div>
         <ol class="hops" id="hops"></ol>
         <div class="jf-entry" id="jfEntry" hidden></div>
         <div class="cyno">
@@ -319,7 +329,8 @@
       <summary><span class="card-title" data-t="card.live">Live fights</span><span class="card-sum" id="liveSum"></span></summary>
       <div class="route-tools live-links" id="liveLinks" hidden>
         <button type="button" data-tool-page="dscan" data-t="util.dscan">D-scan &amp; local intel</button>
-        <button type="button" data-tool-page="pvp" data-t="util.pvp">Fight analysis</button>
+        <button type="button" data-tool-page="opi" data-t="util.opi">Opponent analysis</button>
+        <button type="button" data-tool-page="pvp" data-t="util.pvp">Combat log analysis</button>
       </div>
       <div class="card-body" id="liveBox"></div>
     </details>
@@ -357,7 +368,6 @@
         <textarea id="intelIn" class="intel-in" rows="3" spellcheck="false" autocomplete="off" data-tp="intel.ph" data-ta="card.intel"></textarea>
         <div class="actions intel-btns"><button type="button" id="intelRun" data-t="intel.run">Check</button><button type="button" id="intelClear" data-t="intel.clear">Clear</button><button type="button" id="intelLink" data-t="linkCopy" data-tt="share.tip">Copy link</button><span class="note" id="intelLinkMsg" aria-live="polite"></span></div>
         <div id="intelOut" class="intel-out"></div>
-        <div id="oplBox" class="opl" hidden></div>
         <p class="note" data-t="intel.note"></p>
       </div>
     </details>

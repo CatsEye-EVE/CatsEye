@@ -172,6 +172,7 @@
     return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'number' && now - x < 864e5 && x <= now; }) : [];
   }
   function repBlocked() { var l = repSent(); return l.length >= REP_DAY || (l.length > 0 && Date.now() - l[l.length - 1] < REP_GAP); }
+  var KEEP = 4;   // lines of a notice shown at once
   function noticeId(n) { return String(n.id || (n.img || '') + '|' + JSON.stringify(n.title || '') + '|' + JSON.stringify(n.text || '')); }
   function closedIds() { var v = o.load('noticeClosed', []); return Array.isArray(v) ? v : []; }
   function narrow() { return !!(root.matchMedia && root.matchMedia('(max-width: 860px)').matches); }
@@ -214,7 +215,10 @@
       if (kind === 'notice' && b.img == null) {
         var lg = noticeLang(b, o.lang()), d = document.createElement('div'), title = textIn(b.title, lg), text = textIn(b.text, lg);
         d.className = 'notice-slide';
-        d.innerHTML = (title ? '<b>' + esc(title) + '</b>' : '') + (text ? '<p>' + esc(text) + '</p>' : '') +
+        // a long list covered half the map: the first lines, the rest on request
+        var lines = text.split('\n'), rest = lines.length > KEEP + 1 ? lines.splice(KEEP) : [];
+        d.innerHTML = (title ? '<b>' + esc(title) + '</b>' : '') + (text ? '<p>' + esc(lines.join('\n')) + '</p>' : '') +
+          (rest.length ? '<details class="notice-rest"><summary>' + esc(o.t('notice.rest', rest.length)) + '</summary><p>' + esc(rest.join('\n')) + '</p></details>' : '') +
           '<p class="notice-ask">' + esc(o.t('notice.ask')) + ' <a href="mailto:' + MAIL + '">' + MAIL + '</a></p>' +
           (b.url ? '<a class="notice-more" href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer">' + esc(o.t('notice.more')) + '</a>' : '');
         return d;
@@ -295,6 +299,8 @@
       var day = utcDay(), lang = o.lang(), closed = kind === 'notice' ? closedIds() : [];
       var next = kind === 'promo' ? data.items.filter(function (b) { return usable(b, lang, day); })
         : data.notices.filter(function (n) { return noticeOk(n, lang, day); });
+      // somebody on the map for the first time knows no older version: what changed in it stays folded
+      if (kind === 'notice' && o.fresh && next.length) { o.fresh = false; closed = next.map(noticeId); o.save('noticeClosed', closed); }
       // a notice not folded yet opens the panel; otherwise it stays as the reader left it. Phones start folded.
       if (kind === 'notice') s.folded = narrow() ? (s.picked ? s.folded : true)
         : o.load('noticeOpen', false) !== true && !next.some(function (n) { return closed.indexOf(noticeId(n)) < 0; });

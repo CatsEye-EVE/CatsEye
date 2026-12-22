@@ -22,9 +22,9 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['field', 'dscan', 'ap', 'pvp', 'gank', 'haul', 'wh', 'whhome', 'pi'];
+  var PAGES = ['field', 'dscan', 'opi', 'ap', 'pvp', 'gank', 'haul', 'wh', 'whhome', 'pi'];
   // the tools with a window of their own come first (owner, 5.0.0)
-  var MENU = ['dscan', 'ap', 'gank', 'pvp', 'wh', 'pi', 'haul', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  var MENU = ['dscan', 'opi', 'ap', 'gank', 'pvp', 'wh', 'pi', 'haul', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -480,6 +480,7 @@
     $('dsLocal').hidden = true;
     $('dsOut').innerHTML = $('dsLinkMsg').textContent = '';
     $('dsLink').disabled = true;
+    localReady(null);
     if ($('dsPair')) $('dsPair').hidden = true;
     status('');
   }
@@ -576,6 +577,7 @@
       readIntel(paste != null ? paste : e.inputType === 'insertFromPaste');
       paste = null;
     });
+    $('dsGo').addEventListener('click', function (e) { if (e.target.closest('button') && lcRes) analyseLocal(lcRes); });
     $('dsClear').addEventListener('click', function () { inp.value = ''; kept.names = kept.rows = null; pairJob++; if (pairView) pairView.clear(); resetIntel(); inp.focus(); });
     $('dsAsScan').addEventListener('click', function () { readIntel(false, 'ds'); });
     $('dsAsLocal').addEventListener('click', function () { readIntel(false, 'lc'); });
@@ -602,13 +604,19 @@
       '<p class="note" id="dsPrivacy"></p><p id="dsStatus" role="status"></p>' +
       '<div class="actions intel-btns"><button type="button" id="dsAsScan"></button><button type="button" id="dsAsLocal"></button>' +
       '<button type="button" id="dsClear"></button><button type="button" id="dsLink"></button></div><p class="note" id="dsLinkMsg" aria-live="polite"></p></div>' +
-      '<div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
-      '<div class="opi" id="opi" hidden></div></div>';   // opponent analysis (app/opintel.js); on the D-scan page app/dscan-fight.js puts it here
+      '<div><div id="dsGo" class="ds-go" hidden></div><div id="dsPair" class="ds-pair" hidden></div><div id="dsOut" class="ds-out"></div><div id="dsLocal" hidden></div></div></div>' +
+      '</div>';
+  }
+  // opponent analysis: one box for a name or a whole local (app/opintel.js, app/oplocal.js). Its own page since 5.1.0:
+  // at the foot of the d-scan card nobody found it (owner, 2026-12-22)
+  function opiCard() {
+    return '<div class="card util-own"><h2 class="util-h" id="opiH"></h2><p class="note" id="opiWhat"></p><p class="note" id="opiWait" role="status" hidden></p><div class="opi" id="opi" hidden></div><div class="opl" id="oplBox" hidden></div></div>';
   }
   function build() {
     var el = $('util'), t = api.t;
     el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
-      '<section class="util-page" data-page="dscan">' + dscanCard() + '</section>' +
+      '<section class="util-page" data-page="home"><div id="utilHome"></div></section>' +
+      '<section class="util-page" data-page="dscan">' + dscanCard() + '</section><section class="util-page" data-page="opi">' + opiCard() + '</section>' +
       '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
@@ -622,6 +630,11 @@
     $('utilMenuToggle').addEventListener('click',function(){
       this.setAttribute('aria-expanded',String(this.getAttribute('aria-expanded')!=='true'));
     });
+    $('utilHome').addEventListener('click',function(e){
+      var b=e.target.closest('[data-home]'), k=b && b.dataset.home;
+      if (!k) return;
+      if (k[0]==='@') api.openMap(k.slice(1)); else { go(k==='wh' ? 'whhome' : k, k==='field' ? '' : null); $('utilMain').scrollTop=0; }
+    });
     $('utilNav').addEventListener('keydown',function(e){ if(e.key==='Escape') closeMenu(); });
     $('utilNav').addEventListener('click',function(e){
       var b=e.target.closest('[data-upage]');
@@ -631,6 +644,8 @@
     el.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('util-card') && !e.target.open) e.target.open = true; }, true);
     built = true;
     setLang();
+    // back from the EVE login that the analysis asked for: the page it left from (app/opintel.js puts the box back)
+    try { if (sessionStorage.getItem('wcmap:opiBack')) go('opi'); } catch (e) { /* storage off */ }
     if (root.requestIdleCallback) root.requestIdleCallback(mountRest, { timeout: 6000 }); else setTimeout(mountRest, 2500);
   }
   // The gank, wormhole and field reference pages are filled once the map is up, or when this tab opens before that:
@@ -640,8 +655,6 @@
     if (restOn || !built || solo) return;
     restOn = true;
     var el = $('util');
-    // opponent analysis (app/opintel.js and its modules): read after the start too
-    if (api.opi) api.opi($('opi'));
     // gank check (app/gank.js): its own page, mounted once
     var gk = el.querySelector('.util-page[data-page="gank"]');
     if (root.WCGank && gk) root.WCGank.mount(gk, api);
@@ -679,7 +692,7 @@
   // The rail lists tools without categories; individual wormhole tables live in the content pane.
   // the address of the D-scan page (catseye-eve.github.io/d/) when this copy links to it; '' on that page itself
   function dsPage() { return !solo && api.dsPage ? api.dsPage() : ''; }
-  function ownPage(p) { return p === 'dscan' ? dsPage() : api.toolPage ? api.toolPage(p) : ''; }
+  function ownPage(p) { return p === 'dscan' ? dsPage() : p === 'opi' ? dsPage() && dsPage() + '#opi' : api.toolPage ? api.toolPage(p) : ''; }
   function navMarkup() {
     var t=api.t, nav=$('utilNav');
     nav.setAttribute('aria-label',t('view.util'));
@@ -737,21 +750,65 @@
       box.querySelector('button').addEventListener('click', function () { showLazy(p); });
     }).finally(function () { tool.loading = null; });
   }
+  // ---------- opponent analysis: its modules are read with the first visit of the page, not with the map ----------
+  var opiJob = null, lcRes = null;
+  function showOpi() {
+    if (opiJob) return opiJob;
+    var w = $('opiWait');
+    w.hidden = false; w.textContent = api.t('loadingShort');
+    opiJob = Promise.resolve(api.opi($('opi'), $('oplBox'))).then(function () { w.hidden = true; var q = $('opiQ'); if (q && !matchMedia('(pointer: coarse)').matches && !document.activeElement.closest('input,textarea')) q.focus({ preventScroll: true }); });
+    opiJob.catch(function () { opiJob = null; w.textContent = api.t('opi.loadFail'); });
+    return opiJob;
+  }
+  function analyse(target) { go('opi'); return showOpi().then(function () { return root.WCOpIntel.open(target); }).catch(function () { /* the page says so */ }); }
+  function analyseLocal(r) {
+    if (r.people.length === 1) return analyse({ kind: 'character', id: r.people[0].id, name: r.people[0].name });
+    go('opi');
+    return showOpi().then(function () { return root.WCOpIntel.local(r); }).catch(function () { /* the page says so */ });
+  }
+  // the local list on screen has been looked up (null: cleared, or being read): a button leads to its analysis
+  function localReady(r) { lcRes = r && r.people && r.people.length ? r : null; drawGo(); }
+  function drawGo() {
+    var el = $('dsGo'), n = lcRes ? lcRes.people.length : 0;
+    if (!el) return;
+    el.hidden = !n || active !== 'lc' || !pageOk('opi');
+    el.innerHTML = el.hidden ? '' : '<button type="button" class="mbtn opl-go">' + esc(n > 1 ? api.t('ds.go', api.num(n)) : api.t('ds.go1', lcRes.people[0].name)) + '</button><span class="note">' + esc(api.t(n > 1 ? 'ds.goNote' : 'ds.goNote1')) + '</span>';
+  }
+  // what was put into the analysis box: one name, a local list ('list') or a d-scan ('scan')
+  function askKind(text) {
+    var r = detectIntel(text, byName);
+    return r.kind === 'ds' ? { kind: 'scan', names: [] } : r.names.length > 1 ? { kind: 'list', names: r.names } : { kind: 'one', names: r.names };
+  }
+  function openText(text) { go('dscan'); $('dsIn').value = text; readIntel(true); }
+
+  // ---------- the first page of the tab: the tools by what somebody wants to do ----------
+  // '@' leads to a panel of the map
+  var HOME = [['who', ['dscan', 'opi', 'pvp']], ['move', ['@measure', '@jump', 'gank', 'haul']], ['trade', ['ap', '@mkt', 'pi']], ['know', ['wh', 'field']]];
+  function drawHome() {
+    var t = api.t;
+    $('utilHome').innerHTML = '<h2 class="uh-h">' + esc(t('util.home')) + '</h2>' + HOME.map(function (g) {
+      var l = g[1].filter(function (k) { return k[0] === '@' ? !!api.openMap : pageOk(k); });
+      return !l.length ? '' : '<section class="uh-g"><h3>' + esc(t('util.home.' + g[0])) + '</h3><div class="uh-l">' + l.map(function (k) {
+        var id = k.replace('@', 'm.');
+        return '<button type="button" class="uh-c" data-home="' + k + '"><b>' + esc(t(k === '@measure' ? 'card.route' : k === '@jump' ? 'card.jump' : k === '@mkt' ? 'view.mkt' : k === 'field' ? 'util.faq' : k === 'wh' ? 'util.whReference' : 'util.' + k)) + '</b><span>' + esc(t('util.home.' + id)) + '</span></button>';
+      }).join('') + '</div></section>';
+    }).join('');
+  }
+
   function go(p, leaf, code) {
-    if (solo) return;   // the D-scan page has no other pages
+    if (solo) { if (p==='opi' || p==='dscan') soloGo(p); return; }   // the D-scan page has these two
     if (p) mountRest();
     if (p==='intel') p='dscan'; // saved local-intel pages and older links
     var oldPage = page;
     page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : '';
-    if (page) closeMenu();
-    else $('utilMenuToggle').setAttribute('aria-expanded','true');
+    closeMenu();
     $('utilSearch').hidden = page !== 'field';
     if (page==='field' && leaf!=null) root.WCFieldRef.select(leaf);
     if (page==='field') root.WCFieldRef.syncFw();
     if (page==='wh' && leaf) root.WCWhRef.open(leaf,null,code);
     if (oldPage !== page) $('utilMain').scrollTop = 0;
     document.querySelectorAll('#util .util-page').forEach(function (s) {
-      s.hidden = s.dataset.page !== page;
+      s.hidden = s.dataset.page !== (page || 'home');
       s.id = 'upage-' + s.dataset.page;
       var navId = s.dataset.page==='wh' || s.dataset.page==='whhome' ? 'wh' : s.dataset.page;
       if (MENU.indexOf(navId)>=0) {
@@ -763,6 +820,7 @@
     if (page==='field' && leaf) revealQuestion(true);
     if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
     if (LAZY[page]) showLazy(page);
+    if (page === 'opi') showOpi();
     if (page === 'gank' && root.WCGank) root.WCGank.show();
     if (page === 'wh' && root.WCWhRef) root.WCWhRef.show();
     if (api.onPage) api.onPage(page);
@@ -770,6 +828,7 @@
   }
   function pageOk(p) {
     if (p === 'dscan') return true;
+    if (p === 'opi') return !!api.opi && api.canLocal();
     if (p === 'haul') return !!(root.WCGank && api.trip && (root.WCHaulReport || (api.loadScript && $('haulSource'))));
     if (p === 'ap') return !!(root.WCMkt && (root.WCAppraisal || (api.loadScript && $('apSource'))));
     if (p === 'pi') return !!(root.WCPI || (api.loadScript && $('piSource')));
@@ -787,7 +846,11 @@
       $('utilMenuToggle').textContent=t('util.menu');
       $('utilSearch').setAttribute('aria-label',t('util.wikiSearch'));
       if ($('utilWhBack')) $('utilWhBack').textContent='← '+t('util.whBack');
-    }
+      drawHome();
+    } else soloTabs();
+    $('opiH').textContent = t('util.opi');
+    $('opiWhat').textContent = t('opi.what');
+    drawGo();
     $('dsH').textContent = t('util.dscan');
     var dp = dsPage(), dpa = $('dsPage');
     dpa.hidden = !dp;
@@ -806,11 +869,11 @@
     $('dsLink').textContent = t('linkCopy');
     $('dsLink').title = t('share.tip');
     renderScan();
+    if (root.WCOpIntel && opiJob) root.WCOpIntel.setLang();
     if (solo) return;
     if (root.WCPI) root.WCPI.setLang();
     if (root.WCAppraisal) root.WCAppraisal.setLang();
     if (root.WCHaulReport) root.WCHaulReport.setLang();
-    if (root.WCOpIntel && api.opi) root.WCOpIntel.setLang();
     if (root.WCGank) root.WCGank.setLang();
     if (root.WCWhRef) root.WCWhRef.setLang();
     if (root.WCFieldRef) root.WCFieldRef.setLang();
@@ -822,16 +885,31 @@
     api = opt;
     build();
   }
-  // Only the d-scan card, for the D-scan page at catseye-eve.github.io/d/ (app/dscan-page.js). opt as for init(),
+  // The d-scan card and the opponent analysis as two tabs, for the D-scan page at catseye-eve.github.io/d/ (app/dscan-page.js). opt as for init(),
   // with cards: []; runLocal looks a local list up on that page too (app/localintel.js).
   var solo = false;
   function initDscan(opt, el) {
     api = opt; solo = true;
-    el.innerHTML = dscanCard();
+    el.innerHTML = '<div class="mtabs ds-tabs" id="dsTabs" role="tablist"></div><section data-solo="dscan" role="tabpanel">' + dscanCard() + '</section><section data-solo="opi" role="tabpanel" hidden>' + opiCard() + '</section>';
+    $('dsTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-solo-tab]'); if (b) soloGo(b.dataset.soloTab); });
+    page = 'dscan';
     bindIntel();
     resetIntel();
     built = true;
     setLang();
+  }
+  function soloTabs() {
+    $('dsTabs').innerHTML = ['dscan', 'opi'].map(function (p) { return '<button type="button" role="tab" data-solo-tab="' + p + '" aria-selected="' + (p === page) + '"' + (p === page ? ' class="on"' : '') + '>' + esc(api.t('util.' + p)) + '</button>'; }).join('');
+  }
+  function soloGo(p) {
+    if (page !== p) {
+      page = p;
+      document.querySelectorAll('[data-solo]').forEach(function (s) { s.hidden = s.dataset.solo !== p; });
+      soloTabs();
+      // the address names the tab, so a bookmark opens it; a link with a scan in it stays
+      if ((p === 'opi' || location.hash === '#opi') && !/[?&]state=/.test(location.search)) try { history.replaceState(history.state, '', location.pathname + (p === 'opi' ? '#opi' : '')); } catch (e) { /* a file */ }
+    }
+    if (p === 'opi') showOpi();
   }
   // Opening either legacy link supersedes any pending paste or link decode.
   function openLink(kind, token) {
@@ -872,7 +950,7 @@
   function show() { if (built) { mountRest(); go(''); } }
   function pageKey() { return page; }
 
-  root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { analyse: analyse, analyseLocal: analyseLocal, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;

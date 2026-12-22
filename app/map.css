@@ -849,6 +849,10 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
 .notice-slide p { margin: 0; font-size: calc(12.5px * var(--fz)); line-height: 1.5; color: var(--text); white-space: pre-line; }
 .notice-slide p.notice-ask { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--line-soft); font-size: calc(12px * var(--fz)); color: var(--muted); }
 .notice-ask a { color: var(--accent); }
+.notice-rest > summary { display: inline-block; margin-top: 4px; font-size: calc(12px * var(--fz)); color: var(--accent); cursor: pointer; list-style: none; }
+.notice-rest > summary::-webkit-details-marker { display: none; }
+.notice-rest > summary:hover { color: var(--ink); }
+.notice-rest[open] > summary { display: none; }
 .notice-more { display: inline-block; margin-top: 5px; font-size: calc(12px * var(--fz)); color: var(--accent); }
 .notice-more:hover { color: var(--ink); }
 .notice-pic { width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -977,6 +981,8 @@ a.brand-ver[href]:hover { color: var(--accent); border-color: var(--line2); }
 .msub { color: var(--muted); font-size: calc(12px * var(--fz)); }
 .mactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .mbtn { border: 1px solid var(--line2); background: var(--raised); padding: 3px 10px; font-size: calc(12px * var(--fz)); color: var(--text); border-radius: var(--radius); }
+a.mbtn { display: inline-flex; align-items: center; } /* on phones the button is taller than its text */
+a.mbtn[hidden] { display: none; }
 .mbtn:hover { border-color: var(--accent); color: var(--ink); }
 .mbtn.on { border-color: var(--amber); color: var(--amber); }
 /* touch screens: buttons a finger can hit without zooming in */
@@ -2472,11 +2478,27 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .ds-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .ds-head .ds-page { margin-left: auto; text-decoration: none; white-space: nowrap; }
 /* opponent analysis (app/opintel.js): under the d-scan & local intel card */
-.opi { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.opi-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.opi-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; }
 .opi-h { margin: 0 6px 0 0; font-size: calc(14px * var(--fz)); color: var(--ink); font-weight: 600; }
-.opi-form input { flex: 1 1 240px; min-width: 0; max-width: 420px; min-height: 32px; padding: 0 8px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--sunk); color: var(--ink); }
-#opiGo { min-height: 32px; padding: 0 14px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--raised); color: var(--text); }
+.opi-form textarea { flex: 1 1 260px; min-width: 0; max-width: 560px; min-height: 40px; padding: 9px 10px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--sunk); color: var(--ink); font: inherit; font-size: calc(14px * var(--fz)); line-height: 20px; resize: vertical; }
+.opi-form button { min-height: 40px; }
+#opiWhat { margin: 0; max-width: 76ch; }
+/* from a local list to its analysis, above the list */
+.ds-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--raised); }
+.ds-go .note { margin: 0; }
+.ds-tabs { margin: 0 0 10px; }
+/* the first page of the tab: the tools by what somebody wants to do */
+.util-page[data-page="home"] { max-width: 1180px; }
+.uh-h { margin: 4px 0 2px; font-size: calc(18px * var(--fz)); font-weight: 600; color: var(--ink); }
+.uh-g { margin-top: 18px; }
+.uh-g h3 { margin: 0 0 8px; font-size: calc(13px * var(--fz)); font-weight: 600; color: var(--muted); }
+.uh-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+.uh-c { display: grid; align-content: start; gap: 4px; min-height: 84px; padding: 12px 14px; text-align: start; border: 1px solid var(--line); border-radius: var(--radius); background: var(--win); color: var(--text); white-space: normal; cursor: pointer; }
+.uh-c:hover { border-color: var(--line2); background: var(--raised); }
+.uh-c:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.uh-c b { font-size: calc(14.5px * var(--fz)); font-weight: 600; color: var(--ink); }
+.uh-c span { font-size: calc(12.5px * var(--fz)); line-height: 1.5; color: var(--muted); }
+#opiGo { padding: 0 20px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--raised); color: var(--ink); font-weight: 600; }
 #opiGo:hover:not(:disabled) { border-color: var(--accent); color: var(--ink); }
 #opiGo:disabled { opacity: .45; cursor: default; }
 .opi-limit { margin: 6px 0 0; }
@@ -2766,6 +2788,9 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 #dsLocal .card-body { padding: 0; }
 #dsLocal > .card > summary { display: none; }   /* the card title only: tips inside keep theirs */
 #dsLocal, #dsOut, #dsLocal .intel-out { overflow-wrap: anywhere; }
+/* the local result stood flush against its frame */
+#dsLocal .intel-out { padding: 2px 0; }
+#dsLocal > .card { border: 0; background: none; }
 .ds-out { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .gk-cargo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; color: var(--muted); font-size: calc(12px * var(--fz)); }
 .gk-cargo input { flex: 1 1 160px; max-width: 240px; padding: 4px 8px; font: calc(12.5px * var(--fz)) var(--num); color: var(--text); background: var(--sunk); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -2816,7 +2841,7 @@ html[data-theme="light"] .gk-v.gk-v9 { color: #fff; background: var(--gv); text-
 .ds-inp .intel-in { height: clamp(150px, 32vh, 280px); }
 @container (min-width: 720px) {
   .opi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .util-page[data-page="dscan"], .util-page[data-page="intel"], .util-page[data-page="gank"], .util-page[data-page="haul"], .util-page[data-page="ap"] { max-width: 1680px; }
+  .util-page[data-page="dscan"], .util-page[data-page="opi"], .util-page[data-page="gank"], .util-page[data-page="haul"], .util-page[data-page="ap"] { max-width: 1680px; }
   .ds-wrap { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); align-items: start; gap: 16px; }
   .gk-wrap { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); }
   .ds-inp { position: sticky; top: 0; }

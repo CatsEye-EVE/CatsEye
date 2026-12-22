@@ -15,7 +15,7 @@
 
   // zKillboard, one request at a time and ZK_GAP apart; after a refusal or an outage nothing more is asked for ZK_WAIT
   function zkQueue(fetcher, gap) {
-    var last = Promise.resolve(), at = 0, until = 0, kept = {};
+    var last = Promise.resolve(), at = 0, until = 0, why = '', kept = {}, held = function (e) { e.until = until; e.why = why; return e; };   // the one who asked can say when to try again
     // a dropped connection or a server error is asked once more before everything stops (as zkPump in app/map.js)
     function ask(path, again) {
       var more = function () { return later(gap).then(function () { return ask(path, true); }); };
@@ -25,14 +25,14 @@
     return function (path) {
       if (kept[path] && Date.now() - kept[path].at < ZK_KEEP) return kept[path].p;
       var p = last.then(function () {
-        if (Date.now() < until) throw new Error('zKillboard: waiting');
+        if (Date.now() < until) throw held(new Error('zKillboard: waiting'));
         return later(Math.max(0, at + gap - Date.now()));
       }).then(function () { return ask(path); }).then(function (r) {
         if (r.ok) return r.json();
         var e = new Error('HTTP ' + r.status);
         e.none = r.status !== 429 && r.status !== 403 && r.status < 500;   // nothing on record for this one, the rest go on
         throw e;
-      }).catch(function (e) { if (kept[path] && kept[path].p === p) delete kept[path]; if (!e.none && !/waiting/.test(e.message)) until = Date.now() + ZK_WAIT; throw e; });
+      }).catch(function (e) { if (kept[path] && kept[path].p === p) delete kept[path]; if (!e.none && !/waiting/.test(e.message)) { until = Date.now() + ZK_WAIT; why = /HTTP (429|403)/.test(e.message) ? 'limit' : 'busy'; held(e); } throw e; });
       kept[path] = { p: p, at: Date.now() }; last = p.catch(function () {});
       return p;
     };

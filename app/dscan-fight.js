@@ -1,7 +1,7 @@
 /* The two combat analyses on the D-scan page (catseye-eve.github.io/d/; owner, 2026-12-22: "why are the analysers not
    in this window?"): the opponent analysis (app/opintel.js) and the analysis of a whole local (app/oplocal.js), the same
-   files as in the full app. app/dscan-page.js loads this file with app/sso.js once the reader is up, so the reader itself
-   does not wait for it. What the full app has and this page does not is made here: the systems of data/map.js (names,
+   files as in the full app, on a tab of their own. app/dscan-page.js loads this file with app/sso.js when that tab is
+   opened for the first time, so the reader never waits for it. What the full app has and this page does not is made here: the systems of data/map.js (names,
    regions, kind of space, light years) and the EVE login. The daily counts and today's reports are the full app's own
    (localStorage, one origin). Not here: the coalition of an alliance and the reader's own system.
    Login: EVE sends every login back to /CatsEye/, the one registered address; the script at the head of map.html passes
@@ -65,7 +65,7 @@
   }
 
   function start(api, net, base) {
-    var A = window.WCSSO, t = api.t, last = null, view = null, coming = false, me = document.createElement('span'), msg = document.createElement('p');
+    var A = window.WCSSO, t = api.t, me = document.createElement('span'), msg = document.createElement('p');
     me.className = 'dp-me'; me.hidden = true;
     msg.className = 'note opi-err'; msg.setAttribute('role', 'alert'); msg.hidden = true;
     var end = document.querySelector('.dp-end'), box = $('opi');
@@ -103,27 +103,16 @@
     me.addEventListener('click', function (e) { if (e.target.closest('[data-dp-out]') && A.current()) A.logout(A.current().id); });
     A.on(who);
 
-    // the analysis of the local list on screen; r: app/localintel.js groups(), null when it is cleared or being read
-    function local(r) {
-      last = r;
-      if (view) { view.set(r); return; }
-      if (!r || !r.people || !r.people.length || coming || !$('oplBox')) return;
-      coming = true;
-      (window.WCOpLocal ? Promise.resolve() : api.loadScript('app/oplocal.js')).then(function () {
-        view = window.WCOpLocal.view(c); view.mount($('oplBox')); view.set(last);
-      }, function () { coming = false; /* the list works without it */ });
-    }
-
     if (A.idle) A.idle.start();
     var back = /[?&]state=/.test(location.search);
     return A.resume().catch(function (e) { say(said(e)); }).then(function () {
       who();
       var get = function (have, file) { return window[have] ? null : api.loadScript(file).catch(function () { /* that part is left out */ }); };
-      return Promise.all([get('WCMbx', 'app/opmbx.js'), get('WCRisk', 'app/oprisk.js'), get('WCCombat', 'app/opcombat.js'), get('WCInsight', 'app/opinsight.js'), get('WCFit', 'app/opfit.js'), window.WCOpIntel ? null : api.loadScript('app/opintel.js')]);
+      return Promise.all([get('WCMbx', 'app/opmbx.js'), get('WCRisk', 'app/oprisk.js'), get('WCCombat', 'app/opcombat.js'), get('WCInsight', 'app/opinsight.js'), get('WCFit', 'app/opfit.js'), get('WCOpLocal', 'app/oplocal.js'), window.WCOpIntel ? null : api.loadScript('app/opintel.js')]);
     }).then(function () {
-      if (box) window.WCOpIntel.mount(box, c);
+      window.WCOpIntel.mount(box, Object.assign(c, { asked: window.WCUtil.askKind, scan: window.WCUtil.openText, show: function () { window.WCUtil.go('opi'); } }), $('oplBox'));
       if (back) restore();
-      return { local: local, back: back, analyse: function (g) { window.WCOpIntel.open(g); }, setLang: function () { who(); window.WCOpIntel.setLang(); if (view) view.render(); } };
+      return { back: back, setLang: who };
     });
   }
 
