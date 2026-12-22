@@ -197,10 +197,10 @@ test('a lost tractor unit or depot is not a ship flown and not a fight lost', as
 test('ships lost while ratting or mining are told apart, and three put a mark on the pilot', async () => {
   const ctx = { console }; ctx.globalThis = ctx; ctx.self = ctx; vm.createContext(ctx);
   ['app/oprisk.js', 'app/opcombat.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
-  const g = { 22456: 541, 28665: 900, 22544: 543, 32880: 25, 11186: 831, 33475: 1250, 670: 29 }, mod = { 448: 52, 17482: 464, 25266: 737, 52694: 658, 2873: 55 };
-  const types = { group: (t) => g[t] || mod[t] || 0 }, now = Date.now() / 1000, at = (d) => new Date((now - d * 86400) * 1000).toISOString(), CB = ctx.WCCombat;
+  const g = { 22456: 541, 28665: 900, 22544: 543, 32880: 25, 11186: 831, 33475: 1250, 670: 29, 4310: 1201, 602: 25 }, mod = { 448: 52, 8427: 38, 26082: 773, 17482: 464, 25266: 737, 52694: 658, 2873: 55 };
+  const types = { group: (t) => g[t] || mod[t] || 0, cat: (t) => (mod[t] ? 7 : 6) }, now = Date.now() / 1000, at = (d) => new Date((now - d * 86400) * 1000).toISOString(), CB = ctx.WCCombat;
   const foe = { character_id: 7, corporation_id: 70, ship_type_id: 11186 }, rat = (f, corp) => ({ corporation_id: corp || 1000127, faction_id: f, ship_type_id: 23000 });
-  const lost = (id, d, ship, items, by, sys) => ({ killmail_id: id, killmail_time: at(d), solar_system_id: sys || 30000142, victim: { character_id: ME, ship_type_id: ship, items: (items || []).map((t) => ({ flag: 27, item_type_id: t })) }, attackers: by || [foe] });
+  const lost = (id, d, ship, items, by, sys, bare) => ({ killmail_id: id, killmail_time: at(d), solar_system_id: sys || 30000142, victim: { character_id: ME, ship_type_id: ship, items: (items || []).map((t) => ({ flag: 27, item_type_id: t })).concat(bare ? [] : { flag: 19, item_type_id: 8427 }) }, attackers: by || [foe] });
   const list = [
     lost(1, 1, 28665, [2873], [foe, rat(500010)]), lost(2, 2, 28665, [2873], [rat(500021)]), lost(2, 2, 28665, [2873], [rat(500021)]),   // read twice
     lost(3, 3, 28665, [2873], [foe], 31000005), Object.assign(lost(4, 3.02, 33475, [], [foe], 31000005), { gear: ME }),                   // own tractor unit half an hour before
@@ -215,6 +215,11 @@ test('ships lost while ratting or mining are told apart, and three put a mark on
   deq([p.rat.n, p.rat.hulls, p.rat.sys, p.rat.p], [3, [[28665, 3]], 30000142, P.rat.p[3]]);
   deq([p.mine.n, p.mine.hulls.map((x) => x[0]).sort(), p.mine.p], [2, [22544, 32880], P.mine.p[2]]);
   deq(CB.pve([], ME, types, now), { rat: null, mine: null });
+  // a sniper without one tank module waits for pilots, not for rats: it counts only with an own tractor unit lost there;
+  // a rig is a tank too, and for a frigate the tank says nothing
+  const bare = (ship, items, sys) => lost(30, 1, ship, items, [foe, rat(500021)], sys, true), n = (l) => (CB.pve(l, ME, types, now).rat || { n: 0 }).n;
+  const rig = bare(4310, [2873]); rig.victim.items.push({ flag: 92, item_type_id: 26082 });
+  deq([n([bare(4310, [2873])]), n([bare(4310, [2873], 31000005), Object.assign(lost(4, 1.02, 33475, [], [foe], 31000005), { gear: ME })]), n([rig]), n([lost(30, 1, 4310, [2873], [foe, rat(500021)])]), n([bare(602, [2873])]), n([lost(31, 1, 4310, [2873, 999999], [foe, rat(500021)], 0, true)]), n([Object.assign(bare(4310, [2873]), { victim: { character_id: ME, ship_type_id: 4310, items: [{ flag: 27, item_type_id: 2873 }, { flag: 19, item_type_id: 999999 }] } })])], [0, 1, 1, 1, 1, 0, 1]);
   for (const k of ['rat', 'mine']) { assert.strictEqual(P[k].p.length, P.steps.length); P[k].p.reduce((a, b) => { assert.ok(b > a); return b; }, 0); assert.ok(P[k].p[2] > 1.9 * P[k].base); }
   // the whole report: the mark, the chance beside the average, the ships
   ctx.WC_SHIPS = { g: [[900], [831]], t: [[28665, 0, 'Vargur', 'Vargur'], [11186, 1, 'Malediction', 'Malediction']] };
@@ -368,6 +373,19 @@ test('how many alts fly along and how many people that leaves: likely alts, the 
   deq(O.crewOf(list.slice(0, 4), ME, A, NOW2), null, 'too few fights');
   deq(O.crewOf(list, ME, A, NOW2 + 400 * 864e5), null, 'old fights say nothing about now');
   assert.match(read('app/opintel.js'), /r\.crew = crewOf\(kms, r\.id, r\.mbx\.alts\.filter\(function \(x\) \{ return x\.level === 'high'; \}\)/, 'the likely alts only');
+});
+
+test('likely alts whose own page was not read yet are read before the chance to come is worked out', async () => {
+  const asked = [], page = [{ killmail_id: 5, killmail_time: '2026-12-01T00:00:00Z' }], old = [{ killmail_id: 1, killmail_time: '2026-11-01T00:00:00Z' }];
+  const c = { zk: (u) => { asked.push(+/characterID\/(\d+)/.exec(u)[1]); return asked.length === 2 ? Promise.reject(new Error('503')) : Promise.resolve(page); } };
+  const alt = (id, level) => ({ id, level }), r = { kind: 'character', id: ME, mbx: { alts: [alt(11, 'high'), alt(12, 'high'), alt(13, 'maybe'), alt(14, 'high'), alt(15, 'high')] } }, full = { [ME]: 1, 11: 1 };
+  const x = await O.altPages(c, r, old, full);
+  deq(asked, [12, 14, 15], 'the likely ones not read so far, nobody twice');
+  deq(x.all.map((k) => k.killmail_id), [1, 5, 5]); deq(Object.keys(x.full).map(Number).sort((a, b) => a - b), [11, 12, 15, ME], 'a page that fails leaves that alt without a chance');
+  deq(Object.keys(full).length, 2, 'the pages the estimate was tuned on stay as they were');
+  asked.length = 0; await O.altPages(c, Object.assign({}, r, { kind: 'corporation' }), old, full); await O.altPages(c, r, old, {}); deq(asked, []);
+  const crowd = { kind: 'character', id: ME, mbx: { alts: Array.from({ length: 12 }, (_, i) => alt(50 + i, 'high')) } };
+  await O.altPages(c, crowd, old, { [ME]: 1 }); assert.strictEqual(asked.length, 6, 'no more than six pages');
 });
 
 test('the report comes as slides of three cards, one shown, each of them a picture of its own', () => {
@@ -558,6 +576,12 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   const come = top.slice(top.indexOf('opi-come'), top.indexOf('</ul>', top.indexOf('opi-come')));
   assert.ok(['opi-n-main', 'opi-n-fc', 'opi-n-capital', '49%', '30%', 'opi.come.n(39,22)'].every((x) => come.includes(x)), come);
   assert.ok(!come.includes('opi.nb.alt('), 'the main is not called an alt');
+  // more than four who come along: the likeliest four as cards, all the others below with their chance; nobody is left out
+  const one = r2.mbx.alts[0], many = Array.from({ length: 10 }, (_, i) => Object.assign({}, one, { id: 700 + i, out: null, marks: [], comes: { fights: 50, came: 40 - i, p: 0.8 - i * 0.05, hulls: [[11393, 0.3]] } }));
+  r2.mbx.alts = many; const crowd = OI.render(r2, cx), more = crowd.slice(crowd.indexOf('opi-come-r'), crowd.indexOf('</ul>', crowd.indexOf('opi-come-r')));
+  assert.ok(crowd.includes('opi-come-h">opi.altMore(6)<') && (more.match(/<li /g) || []).length === 6, more);
+  assert.ok(more.indexOf('<b>60%</b>') > 0 && more.indexOf('<b>60%</b>') < more.indexOf('<b>35%</b>') && !more.includes('<b>65%</b>'), 'likeliest first, the cards not repeated');
+  r2.mbx.alts = [one]; assert.ok(!OI.render(r2, cx).includes('opi-come-r'));
   // the alt list names the ships themselves, one when it is half of the sorties
   r2.mbx.alts[0].fly = { n: 40, hulls: [[22456, 30], [22452, 6], [22460, 4]] };
   const fly1 = OI.render(r2, cx); assert.ok(/opi-alt-fly">(?:(?!<\/span><\/span>).)*75%/.test(fly1) && !/opi-alt-fly">(?:(?!opi-alt-m note).)*15%/.test(fly1), 'only the ship that is most of it');

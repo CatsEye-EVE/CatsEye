@@ -441,20 +441,29 @@
      empires' militias or the two insurgency corporations, who shoot people in fights too), or the pilot lost a tractor
      unit in that system within an hour. Rats also shoot whoever comes for the ratter, so with rats alone the loss does not
      count when the ship had a scrambler, disruptor or bubble, or the pilot shot somebody else's ship there within the
-     hour (30-40% of the pilots with tackle did, 1-7% of most without). Hulls that scout, haul, tackle, repair or lead do
-     not rat. Mining: a harvester was fitted; the hull alone says little, since 3 of 4 Ventures lost without one carried a
+     hour (30-40% of the pilots with tackle did, 1-7% of most without). A cruiser or larger without one tank module does
+     not count on the rats alone either: it waited for other pilots there (an own tractor unit was lost at the same place
+     and hour with 8.2% of the tanked ones, 0.5% of the others and 0.2% where no rats were; 57,400 losses). For frigates and
+     destroyers the tank says nothing. Hulls that scout, haul, tackle, repair or lead do not rat. Mining: a harvester was fitted; the hull alone says little, since 3 of 4 Ventures lost without one carried a
      cyno. Abyssal losses are left out: nobody can be caught there.
      p: how often pilots with that many such losses in 120 days had another in the next 60, fitted on 90,666 pilots at
-     2026-10-01. On 89,136 others at 2026-10-20 every step came out within 0.06 and the log loss fell from 0.279 to 0.245
+     2026-10-01. On 89,136 others at 2026-10-20 every step came out within 0.06 and the log loss fell from 0.275 to 0.241
      (ratting) and from 0.165 to 0.147 (mining). The share of the losses says far less than their number (20% against 38%). */
   var PVE = { days: 120, ahead: 60, mark: 3, tested: 89136, steps: [0, 1, 2, 3, 4, 5, 7, 10, 15],
-    rat: { base: 0.082, marked: 0.38, p: [0.043, 0.141, 0.195, 0.277, 0.328, 0.411, 0.508, 0.573, 0.702] },
+    rat: { base: 0.08, marked: 0.38, p: [0.042, 0.14, 0.194, 0.269, 0.328, 0.407, 0.506, 0.57, 0.7] },
     mine: { base: 0.037, marked: 0.27, p: [0.018, 0.077, 0.154, 0.188, 0.231, 0.272, 0.383, 0.53, 0.651] } };
   var RATS = { 500010: 1, 500011: 1, 500012: 1, 500019: 1, 500020: 1, 500021: 1, 500024: 1, 500025: 1, 500026: 1 }, INSURGENTS = { 1000436: 1, 1000437: 1 };
   var HARVEST = { 54: 1, 464: 1, 483: 1, 737: 1, 4138: 1 }, TRACTOR = { 33475: 1, 33700: 1, 33702: 1, 56701: 1, 81951: 1 }, NOT_LOST = { 29: 1, 31: 1, 237: 1 }, TACKLE_FIT = { 52: 1, 899: 1, 589: 1 };
   var NO_RATTER = { 830: 1, 28: 1, 380: 1, 1202: 1, 513: 1, 902: 1, 831: 1, 541: 1, 894: 1, 893: 1, 833: 1, 906: 1, 832: 1, 1527: 1, 1534: 1, 941: 1, 883: 1, 4902: 1, 1283: 1 };
+  var SMALL_HULL = { 25: 1, 324: 1, 420: 1, 1305: 1, 834: 1 };   // frigate and destroyer size
   // harvesters too rare to be in the module table
   var HARVEST_T = { 5231: 1, 5233: 1, 5235: 1, 5237: 1, 5241: 1, 5243: 1, 12108: 1, 22921: 1, 25542: 1, 28369: 1, 54658: 1, 74256: 1, 90483: 1, 95895: 1 };
+  // a cruiser or larger without one tank module; not said when a module is unknown (the module table did not load)
+  function bare(v, types) {
+    if (SMALL_HULL[types.group(v.ship_type_id)]) return false;
+    var o = slots(v.items, types);
+    return tankOf(o, types) === 'none' && ['mid', 'low', 'rig'].every(function (s) { return Object.keys(o[s]).every(function (ty) { return types.group(+ty); }); });
+  }
   /* kms: killmails of the pilot, NPC-only ones too; a lost deployable carries its owner in k.gear (app/opintel.js) */
   function pve(kms, charId, types, now) {
     var seen = {}, lost = [], mtu = [], shots = [], out = { rat: null, mine: null };
@@ -470,7 +479,7 @@
     lost.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) {
       var k = x[1], fit = (k.victim.items || []).filter(function (it) { return it.flag >= 11 && it.flag <= 34; }), has = function (g, t) { return fit.some(function (it) { return g[types.group(it.item_type_id)] || (t && t[it.item_type_id]); }); };
       var rats = (k.attackers || []).some(function (a) { return !a.character_id && RATS[a.faction_id] && !INSURGENTS[a.corporation_id]; });
-      var kind = has(HARVEST, HARVEST_T) ? 'mine' : NO_RATTER[types.group(k.victim.ship_type_id)] ? '' : near(mtu, x[0], k) || (rats && !has(TACKLE_FIT) && !near(shots, x[0], k)) ? 'rat' : '';
+      var kind = has(HARVEST, HARVEST_T) ? 'mine' : NO_RATTER[types.group(k.victim.ship_type_id)] ? '' : near(mtu, x[0], k) || (rats && !has(TACKLE_FIT) && !near(shots, x[0], k) && !bare(k.victim, types)) ? 'rat' : '';
       if (!kind) return;
       var o = out[kind] = out[kind] || { n: 0, hulls: {} };
       o.n++; o.hulls[k.victim.ship_type_id] = (o.hulls[k.victim.ship_type_id] || 0) + 1; o.last = x[0]; o.sys = k.solar_system_id;

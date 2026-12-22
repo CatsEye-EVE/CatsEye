@@ -400,8 +400,20 @@
       }) : Promise.resolve(null);
       return Promise.all([named(c, r, ids), own]).then(function (g) {
         if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, first, opts); if (c.debug) c.debug(all, opts); }
-        return duet(c, r, kms, got.losses, ships, { all: all, st: st, own: opts.owners || {}, full: opts.full || {} });
+        return altPages(c, r, all, opts.full || {});
+      }).then(function (x) {
+        return duet(c, r, kms, got.losses, ships, { all: x.all, st: st, own: opts.owners || {}, full: x.full });
       });
+    });
+  }
+  // The chance that an alt comes along needs the alt's own page, and only MBX_PAGES companions were read to find the alts:
+  // the likely alts still missing are read now, up to ALT_PAGES. Only for what they fly and when they come; the estimate
+  // of who is an alt stays as it was tuned.
+  function altPages(c, r, all, full) {
+    var need = r.kind === 'character' && r.mbx && full[r.id] != null ? r.mbx.alts.filter(function (x) { return x.level === 'high' && full[x.id] == null; }).slice(0, ALT_PAGES) : [], out = { all: all, full: Object.assign({}, full) };
+    return Promise.all(need.map(function (x) { return Promise.resolve(c.zk(ZK + '/api/characterID/' + x.id + '/')).catch(function () { return []; }); })).then(function (lists) {
+      lists.forEach(function (l, i) { if (Array.isArray(l) && l.length) { out.full[need[i].id] = since(l); out.all = out.all.concat(l); } });
+      return out;
     });
   }
   function named(c, r, ids) {
@@ -478,7 +490,7 @@
   //   with another companion;
   // - the loss pages of the pilot and of the first MBX_LOSS: two characters dying together on many days is the sign
   //   of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
-  var MBX_PAGES = 7, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
+  var MBX_PAGES = 7, ALT_PAGES = 6, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
   function history(c, id, kms) {
     var list = kms.slice(), seen = {};
     list.forEach(function (k) { seen[k.killmail_id] = 1; });
@@ -1440,15 +1452,20 @@
   function comesHtml(r, ships) {
     var list = ((r.mbx && r.mbx.alts) || []).filter(function (x) { return x.comes && x.comes.p >= COME_MIN; }).sort(function (a, b) {
       return (b.out && b.out.main ? 1 : 0) - (a.out && a.out.main ? 1 : 0) || b.comes.p - a.comes.p;
-    }).slice(0, 4);
+    }), rest = list.slice(4);
     if (!list.length) return '';
-    return '<div class="fac-sub">' + esc(T('opi.come.t')) + '</div><ul class="opi-come">' + list.map(function (x) {
+    // the four likeliest with their ship and record, everybody else below in one short line each
+    return '<div class="fac-sub">' + esc(T('opi.come.t')) + '</div><ul class="opi-come">' + list.slice(0, 4).map(function (x) {
       var main = x.out && x.out.main, H = comeHulls(r, x, ships);
       return '<li>' + face(x.id) + '<div><div class="opi-come-n">' + zkA('character', x.id, nameOf(r, x.id)) + neon(main ? ['main'].concat(x.marks || []) : x.marks, !main) + '</div>' +
         (H.length ? '<div class="opi-come-s">' + icon(H[0][0], 24) + '<b>' + esc(shipName(ships, H[0][0])) + '</b> <em>' + pct(H[0][1]) + '</em>' + (H.length > 1 ? '<span class="note"> · ' + esc(T('opi.in.alt', H.slice(1).map(function (h) { return shipName(ships, h[0]); }).join(', '))) + '</span>' : '') + '</div>' :
           placeOn() ? '<div class="opi-come-s note">' + esc(T('opi.pl.big')) + '</div>' : '') +
         '</div><div class="opi-come-p"><b>' + pct(x.comes.p) + '</b><span class="note">' + esc(T('opi.come.p')) + '</span><span class="note">' + esc(T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '</span></div></li>';
-    }).join('') + '</ul>';
+    }).join('') + '</ul>' + (!rest.length ? '' : '<div class="opi-come-h">' + esc(T('opi.altMore', fmtN(rest.length))) + '</div><ul class="opi-come-r">' + rest.map(function (x) {
+      var main = x.out && x.out.main, H = comeHulls(r, x, ships)[0];
+      return '<li title="' + esc(T('opi.come.p') + ' ' + pct(x.comes.p) + ' · ' + T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '">' + face(x.id) + '<span>' + zkA('character', x.id, nameOf(r, x.id)) + (main ? neon(['main'], false) : '') +
+        (H ? '<span class="note">' + icon(H[0], 18) + esc(shipName(ships, H[0])) + ' ' + pct(H[1]) + '</span>' : '') + '</span><b>' + pct(x.comes.p) + '</b></li>';
+    }).join('') + '</ul>');
   }
   function altFly(f) {
     if (!f) return '';
@@ -1712,6 +1729,6 @@
     return run(target);
   }
 
-  root.WCOpIntel = { mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, crewOf: crewOf, companions: companions, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+  root.WCOpIntel = { mount: mount, open: open, setLang: draw, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, companions: companions, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, clean: clean, gate: gate, spend: spend, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);
