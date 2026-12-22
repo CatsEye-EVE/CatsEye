@@ -3961,6 +3961,12 @@
       },
       sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null,
       sysRegion: function (id) { var i = byId[id]; return i != null && regions[S[i].r] ? regions[S[i].r].id : 0; },
+      // the place of a fight: the kind of space, light years between two systems, a name typed by the user, their own system
+      sysSpace: function (id) { var i = byId[id]; return i != null ? secClass(S[i]).toLowerCase() : ''; },
+      sysLy: function (a, b) { var i = byId[a], j = byId[b]; return i != null && j != null ? ly(S[i], S[j]) : null; },
+      sysName: function (id) { var i = byId[id]; return i != null ? nm(S[i]) : ''; },
+      findSys: function (q) { var i = sysOf(q.trim()), l = i < 0 ? search(q) : [i]; return l.length ? S[l[0]].id : 0; },
+      hereSys: function () { return me.sid || 0; }, sizeName: sizeName,
       regionName: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : String(id); },
       coalOf: function (id) {   // the alliance's coalition on the map (data/coalitions.json and killmails), if any
         var a = id && alliances.filter(function (x) { return x.id === +id; })[0], c = a && a.coal;

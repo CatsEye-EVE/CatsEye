@@ -503,6 +503,16 @@
         if (level === 'high' && core.indexOf(y) < 0) { core.push(y); grew = true; }
       });
     }
+    // only keeps to the pilot's days, and has an owner sign with somebody else who is not in this set: that one's alt
+    Object.keys(got).forEach(function (k) {
+      var o = got[k], y = +k;
+      if (o.level !== 'maybe' || o.why[0] !== 'follow' || o.why.indexOf('name') >= 0 || !o.out || o.out.main) return;
+      var other = playerOf(rep, y);
+      if ((other && other.confidence === 'high' && other.chars.indexOf(id) < 0) || (by[y] || []).some(function (p) {
+        var z = p.a === y ? p.b : p.a;
+        return z !== id && !got[z] && reasons(p).hard.some(function (h) { return h !== 'follow' && h !== 'died'; });
+      })) delete got[k];
+    });
     group.forEach(function (y) { if (!got[y]) got[y] = { id: y, level: 'high', why: [], days: 0, shared: 0, out: null }; });
     return Object.keys(got).map(function (k) { return got[k]; }).sort(function (a, b) {
       return (a.level === 'high' ? 0 : 1) - (b.level === 'high' ? 0 : 1) || b.why.length - a.why.length || b.days - a.days;

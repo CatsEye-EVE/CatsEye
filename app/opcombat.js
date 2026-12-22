@@ -348,6 +348,44 @@
     return { top: sc.slice(0, 3), chance: cal, sorties: S.length };
   }
 
+  /* ---- who comes along: when x is out, does y (an alt, or the main) show up in that fight, and in which hull ----
+     Fights of x: killmails in one system no more than half an hour apart, fleet fights over 60 left out; y came when
+     they are on a killmail there within half an hour of it. Chance: the share of x's fights, newer ones heavier (30
+     days). Hull: half the next-sortie model on y's own records, half what y flew when x was there. since: from when both
+     characters' pages are complete. Research analysis/alts/expect.js, about 2,100 fights of six known players, each
+     predicted from what came before it: the chance is right (said 93%: 93%, 55%: 53%, 35%: 41%); the first hull 30%
+     (22% for y's recent sorties alone), one of the first three 50%. */
+  var WITH = { gap: 1800, big: 60, days: 100, min: 10 };
+  function comesAlong(kms, x, y, types, now, since, model) {
+    var from = Math.max(since || 0, now - WITH.days * DAYS), ok = function (k) { return (k.attackers || []).filter(function (a) { return a.character_id; }).length <= WITH.big; };
+    var use = kms.filter(ok), fights = function (id) {
+      var open = {}, all = [];
+      records(use, id, types).forEach(function (e) {
+        if (e.t < from) return;
+        var f = open[e.sys];
+        if (!f || e.t - f.e > WITH.gap) { f = open[e.sys] = { sys: e.sys, s: e.t, e: e.t, h: {} }; all.push(f); }
+        f.e = e.t; f.h[e.hull] = (f.h[e.hull] || 0) + 1;
+      });
+      return all;
+    };
+    var X = fights(x), Y = fights(y), came = 0, w = 0, a = 0, hull = {}, hw = 0;
+    if (X.length < WITH.min) return null;
+    X.forEach(function (f) {
+      var u = Math.exp(-(now - f.s) / (30 * DAYS)), h = {}, hit = Y.filter(function (q) { return q.sys === f.sys && q.s <= f.e + WITH.gap && q.e >= f.s - WITH.gap; });
+      w += u; if (!hit.length) return;
+      came++; a += u;
+      hit.forEach(function (q) { Object.keys(q.h).forEach(function (k) { h[k] = (h[k] || 0) + q.h[k]; }); });
+      var top = Object.keys(h).sort(function (m, n) { return h[n] - h[m]; })[0];
+      hull[top] = (hull[top] || 0) + u; hw += u;
+    });
+    var next = nextSortie(records(use, y, types), now, model, function (s) { return String(s.hull); }), mix = {};
+    Object.keys(hull).forEach(function (k) { mix[k] = (next ? 0.5 : 1) * hull[k] / hw; });
+    if (next) next.top.forEach(function (n) { mix[n.key] = (mix[n.key] || 0) + (hw ? 0.5 : 1) * n.p; });
+    return { fights: X.length, came: came, p: (a + 0.5) / (w + 1),
+      with: Object.keys(hull).sort(function (m, n) { return hull[n] - hull[m]; }).slice(0, 8).map(function (k) { return [+k, Math.round(1000 * hull[k] / hw) / 1000]; }),
+      hulls: Object.keys(mix).sort(function (m, n) { return mix[n] - mix[m]; }).slice(0, 3).map(function (k) { return [+k, Math.round(mix[k] * 1000) / 1000]; }) };
+  }
+
   /* ---- role per sortie (research ml-role.js) ----
      The truth is each lost ship's fit: a cyno, 2+ remote repairers, a command burst, 2+ e-war modules, a probe
      launcher or cloak with at most one gun, tackle on a small hull, else damage; capitals, bombers, shuttles and
@@ -398,6 +436,6 @@
       .sort(function (a, b) { return b.share - a.share; }), sorties: S.length, ownFit: byOwn };
   }
 
-  return { prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
+  return { comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots,
     M: M, TH: TH };
 });

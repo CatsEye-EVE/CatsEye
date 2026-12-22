@@ -269,6 +269,9 @@ test('alts one by one: only out on the main\'s days, bio, join; two reasons are 
   const bio = 'see you on the other side', T = 1609068720;
   assert.deepStrictEqual(alts({ full, owners: { 1: { bio, joins: [[98000009, T]] }, 2: { bio }, 3: { joins: [[98000009, T + 60]] }, 4: { joins: [[98000009, T + 540]] }, 9: { joins: [[98000009, T - 3300]] } } }),
     [[2, 'high', 'bio+follow'], [3, 'high', 'join+follow']], 'a corp founded that hour: only the one who joined in the same two minutes');
+  // 2 keeps to the main's days but shares the portrait of 4, who is not in this set: that player's alt, not named here
+  const face = { ph: '0000000000000000', bg: 'ab'.repeat(36) };
+  assert.deepStrictEqual(alts({ full, owners: { 2: face, 4: face } }), [[3, 'maybe', 'follow']]);
   const rep = M.report(kms, { names, full }), out = j(M.altsOf(rep, 1))[0].out;
   assert.deepStrictEqual([out.days, out.both, out.main], [15, 15, false]);
   assert.strictEqual(j(M.altsOf(rep, 2))[0].out.main, true, 'seen from the alt the other one is the main');

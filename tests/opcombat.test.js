@@ -165,6 +165,24 @@ test('old losses give fits, not sorties, and a weak first guess is not shown as 
   assert.strictEqual(O.render(r, c).split(' none" data-opi-mod').length - 1, 2, 'the empty high slots');
 });
 
+test('who comes along: the share of the pilot\'s fights the other one is in, and the ship flown there', () => {
+  const C = load(['app/opcombat.js']).WCCombat, now = Date.parse('2026-12-21T00:00:00Z') / 1000, kms = []; let id = 1;
+  const at = (days, sys, who, n) => kms.push(km(id++, new Date((now - days * 86400) * 1000).toISOString(), sys, { character_id: 9, ship_type_id: 587 },
+    who.map(([c, h]) => ({ character_id: c, ship_type_id: h })).concat(Array.from({ length: n || 0 }, (_, i) => ({ character_id: 100 + i, ship_type_id: 587 })))));
+  // 20 fights of pilot 1; 2 is in ten of them (once only on a killmail of their own, 20 minutes later) and flies something else alone
+  for (let d = 1; d <= 20; d++) { at(d, 30000100 + d, d % 2 ? [[1, 587]] : d === 2 ? [[1, 587]] : [[1, 587], [2, 19720]]); if (d === 2) at(d - 20 / 1440, 30000100 + d, [[2, 19720]]); at(d + 0.4, 30000500, [[2, 587]]); }
+  for (let d = 1; d <= 20; d++) at(d + 0.2, 30000700, [[1, 587], [2, 587]], 70);   // fleet fights say nothing
+  const r = j(C.comesAlong(kms, 1, 2, types, now, 0, null));
+  assert.deepStrictEqual([r.fights, r.came], [20, 10]);
+  assert.ok(r.p > 0.42 && r.p < 0.58, String(r.p));
+  assert.deepStrictEqual(r.hulls, [[19720, 1]], 'the ship flown with the pilot, not the one flown alone');
+  const model = { mu: new Array(10).fill(0), sd: new Array(10).fill(1), b: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0], calib: [] };
+  const mixed = j(C.comesAlong(kms, 1, 2, types, now, 0, model)).hulls;
+  assert.strictEqual(mixed.length, 2, 'with the model their own records count too');
+  assert.ok(mixed[0][0] === 19720 && Math.abs(mixed[0][1] + mixed[1][1] - 1) < 0.01);
+  assert.strictEqual(C.comesAlong(kms, 1, 2, types, now, now - 6 * 86400, null), null, 'six fights since both pages are complete: too few');
+});
+
 test('role from a lost fit and role shares over sorties', () => {
   const C = load(['app/opcombat.js']).WCCombat;
   // groups: Rifter 25 (frigate), Warp Scrambler 52 (448), 200mm AutoCannon 55 (2889), Covert Cyno 658 (28646)

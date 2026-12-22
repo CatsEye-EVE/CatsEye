@@ -2497,6 +2497,35 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-alts { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 .opi-alts li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .opi-alt-m { flex-basis: 100%; }
+.opi-alt-fly { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.opi-alt-fly > span { display: inline-flex; align-items: center; gap: 4px; }
+/* role marks: one glowing colour a role, the word always there */
+.opi-neons { display: inline-flex; flex-wrap: wrap; gap: 5px; margin: 0 4px; vertical-align: middle; }
+.opi-neon { --n: #cfd6de; padding: 1px 8px; border: 1px solid var(--n); border-radius: 3px; background: color-mix(in srgb, var(--n) 10%, transparent); color: color-mix(in srgb, var(--n) 78%, #fff);
+  font-size: calc(12px * var(--fz)); font-weight: 600; line-height: 1.5; white-space: nowrap; text-shadow: 0 0 7px var(--n); box-shadow: 0 0 8px color-mix(in srgb, var(--n) 55%, transparent), inset 0 0 7px color-mix(in srgb, var(--n) 28%, transparent); }
+.opi-n-main { --n: #ffffff; } .opi-n-fc { --n: #ffd23f; } .opi-n-media { --n: #b48cff; } .opi-n-capital { --n: #ff4d6d; } .opi-n-cyno { --n: #2ff3ff; }
+.opi-n-tackle { --n: #ff9f2e; } .opi-n-logi { --n: #3dffa2; } .opi-n-command { --n: #c6ff3d; } .opi-n-ewar { --n: #5f9dff; } .opi-n-bomber { --n: #ff63d8; } .opi-n-covert { --n: #7fd6c2; }
+html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10151b); border-color: color-mix(in srgb, var(--n) 70%, #10151b); background: color-mix(in srgb, var(--n) 26%, transparent); text-shadow: none; box-shadow: 0 0 7px color-mix(in srgb, var(--n) 60%, transparent); }
+/* the place of the fight */
+.opi-place { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 10px; }
+.opi-place label { display: grid; gap: 2px; min-width: 0; font-size: calc(11.5px * var(--fz)); color: var(--muted); }
+.opi-place input, .opi-place select { min-height: 32px; max-width: 100%; }
+.opi-place input { width: 190px; padding: 0 8px; background: var(--sunk); color: var(--ink); border: 1px solid var(--line2); font: inherit; font-size: calc(13px * var(--fz)); }
+.opi-place select { color: var(--ink); }
+.opi-tiles.opi-few { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.7fr); }
+@media (max-width: 700px) { .opi-tiles.opi-few { grid-template-columns: minmax(0, 1fr); } .opi-tiles.opi-few > .opi-tile { grid-column: auto; } }
+.opi-pl-fx { margin: 0 0 10px; color: var(--ink2); font-size: calc(12.5px * var(--fz)); }
+/* who comes along: face, name with marks and ship, the chance on the right */
+.opi-come { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 8px; }
+.opi-come li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; min-width: 0; padding: 8px 10px; background: var(--raised); border: 1px solid var(--line); }
+.opi-come-n, .opi-come-s { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; overflow-wrap: anywhere; }
+.opi-come .opi-come-s { margin-top: 4px; }
+.opi-come > li > img { width: 40px; height: 40px; }
+.opi-alts li + li { padding-top: 7px; margin-top: 3px; border-top: 1px solid var(--line-soft); }
+.opi-come-s b { color: var(--ink); font-size: calc(15px * var(--fz)); font-weight: 600; }
+.opi-come-s em { color: #7aa7ff; font-style: normal; font-weight: 600; }
+.opi-come-p { display: grid; justify-items: end; text-align: right; }
+.opi-come-p b { color: var(--ink); font-size: calc(20px * var(--fz)); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .opi-tag.opi-alv-high { border-color: var(--accent, #7aa7ff); color: var(--accent, #7aa7ff); }
 .opi-coal { border-left: 3px solid var(--coal); padding-left: 5px; }
 .opi-hint { color: var(--amber); font-size: calc(12px * var(--fz)); }

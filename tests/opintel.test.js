@@ -272,13 +272,15 @@ test('every analysis text is in all seven languages with the same placeholders',
   const twice = [];
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) { if (rows[m[1]]) twice.push(m[1]); rows[m[1]] = m[2]; }
   deq(twice, [], 'no key is defined twice (the later row would win)');
-  const prefixes = ['opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.'];
+  const prefixes = ['opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
   const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
     'opi.q.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fleet', 'group', 'rel', 'holes', 'src', 'limit', 'big', 'doc'],
     'opi.sz': ['0', '1', '2', '3', '4'], 'opi.dir.': ['up', 'down', 'flat'], 'opi.py.': ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'],
     'opi.tr.': ['win', 'solo', 'gang', 'blob', 'grow', 'final', 'dmg', 'dic', 'inty', 'ewar', 'logi', 'boost', 'bomber', 'blops', 't3c', 'cap', 'frig', 'up', 'ind', 'pcap', 'struct', 'pod', 'capup', 'blopsup', 'busy', 'home', 'hulls', 'clock'],
+    'opi.pl.': ['cap', 'blops', 's', 'a'],
+    'opi.nb.': ['main', 'fc', 'media', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'alt'],
     'opi.relL.': ['f', 'e', 'm'], 'opi.alv.': ['high', 'maybe'],
     'opi.why.': ['made', 'join', 'bio', 'face', 'died', 'follow', 'main', 'name', 'fit', 'n', 'days', 'joined', 'set'],
     'opi.slot.': ['high', 'mid', 'low', 'rig'], 'opi.tank.': ['shield', 'armor', 'mixed', 'none'],
@@ -320,13 +322,13 @@ test('same-owner signs: ESI birth, corp history, bio and the portrait for the ca
   const OI = ctx.WCOpIntel, asked = [];
   const c = {
     esiGet: (p) => { asked.push(p); if (p.includes('/11/')) return Promise.reject(new Error('down'));
-      return Promise.resolve(/corporationhistory/.test(p) ? [{ corporation_id: 98000001 + 1, start_date: '2021-03-04T05:06:07Z' }] : { birthday: '2020-01-01T00:00:00Z', description: 'My  Own <b>Text</b>' }); },
+      return Promise.resolve(/corporationhistory/.test(p) ? [{ corporation_id: 98000001 + 1, start_date: '2021-03-04T05:06:07Z' }] : { birthday: '2020-01-01T00:00:00Z', description: 'My  Own <b>Text</b>' + (/\/10\//.test(p) ? ' https://www.twitch.tv/some_pilot' : /\/12\//.test(p) ? ' twitch.tv/videos/123' : '') }); },
     portrait: (id) => Promise.resolve(id === 12 ? null : { ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36) })
   };
   const out = await OI.owners(c, [10, 11, 12]);
-  deq(out[10], { born: 1577836800, joins: [[98000002, 1614834367]], ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36), bio: 'my own text' });
+  deq(out[10], { born: 1577836800, joins: [[98000002, 1614834367]], ph: '00ff00ff00ff00ff', bg: 'ab'.repeat(36), bio: 'my own text https://www.twitch.tv/some_pilot', media: 1 });
   assert.ok(!out[11] || !out[11].born, 'a failed call is no data, not an error');
-  deq(out[12], { born: 1577836800, joins: [[98000002, 1614834367]], bio: 'my own text' }, 'a blank portrait gives no portrait sign');
+  deq(out[12], { born: 1577836800, joins: [[98000002, 1614834367]], bio: 'my own text twitch.tv/videos/123' }, 'a clip is no channel; a blank portrait gives no portrait sign');
   assert.ok(asked.includes('/characters/10/') && asked.includes('/characters/10/corporationhistory/'));
   assert.strictEqual(await OI.owners({}, [10]), null, 'no ESI route: no signs');
 });
@@ -353,7 +355,8 @@ test('whose pages are read: an owner sign or a like name first, a tackle alt bef
   const r = { kind: 'character', id: 500, name: 'Test Pilot', names: {} };
   const got = await OI.companions(c, r, list, list, (ty) => (ty === 22456 ? 541 : 25));
   const read1 = asked.filter((u) => /^characterID\/\d+\/$/.test(u)).map((u) => +u.split('/')[1]);
-  deq(read1, [8, 9, 7, 1, 2, 3, 4], 'bio, then name, then the dictor, then by days; 10 and 11 left for last');
+  deq(read1.slice(0, 3), [8, 9, 7], 'bio, then name, then the dictor');
+  assert.ok(read1.includes(10) && !read1.includes(11), 'one of another player\'s set in its turn, the rest of it last');
   deq(asked.filter((u) => /page/.test(u)), ['characterID/500/page/2/'], 'one more page: it was the last one');
   assert.strictEqual(got.all.length, 201);
   assert.ok(got.full[500] > 0 && !(1 in got.full), 'complete since the oldest killmail; an empty page says nothing');
@@ -427,6 +430,19 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   assert.ok(may.slice(0, may.indexOf('</header>')).includes('(opi.alv.maybe)'));
   r2.mbx.alts = [{ id: Y, level: 'high', why: [], days: 5, shared: 9 }];
   assert.ok(OI.render(r2, cx).includes('opi.why.set · opi.why.n(5)'), 'never a name without a reason');
+  // the main of an alt: marks, the chance to come and the ship at the top; interdictors by their class
+  r2.marks = ['tackle'];
+  r2.mbx.alts = [{ id: Y, level: 'maybe', why: ['follow'], days: 12, shared: 30, out: { days: 14, both: 13, main: true }, marks: ['fc', 'capital'], comes: { fights: 39, came: 22, p: 0.49, hulls: [[11393, 0.3]] } }];
+  const top = OI.render(r2, cx), hd = top.slice(0, top.indexOf('</header>'));
+  assert.ok(hd.includes('opi-n-tackle') && hd.includes('opi.nb.alt(opi.nb.tackle)') && hd.includes('opi.mainHead'), 'the pilot is named as an alt, the other as the main');
+  const come = top.slice(top.indexOf('opi-come'), top.indexOf('</ul>', top.indexOf('opi-come')));
+  assert.ok(['opi-n-main', 'opi-n-fc', 'opi-n-capital', '49%', '30%', 'opi.come.n(39,22)'].every((x) => come.includes(x)), come);
+  assert.ok(!come.includes('opi.nb.alt('), 'the main is not called an alt');
+  // the alt list names the ships themselves, one when it is half of the sorties
+  r2.mbx.alts[0].fly = { n: 40, hulls: [[22456, 30], [22452, 6], [22460, 4]] };
+  const fly1 = OI.render(r2, cx); assert.ok(/opi-alt-fly">(?:(?!<\/span><\/span>).)*75%/.test(fly1) && !/opi-alt-fly">(?:(?!opi-alt-m note).)*15%/.test(fly1), 'only the ship that is most of it');
+  r2.mbx.alts[0].fly.hulls[0][1] = 12;
+  assert.ok(/opi-alt-fly">(?:(?!opi-alt-m note).)*30%(?:(?!opi-alt-m note).)*15%/.test(OI.render(r2, cx)), 'else the first three');
   // a report saved when only high groups were kept
   delete r2.mbx.alts;
   assert.ok(OI.render(r2, cx).includes('opi.alts0'));
