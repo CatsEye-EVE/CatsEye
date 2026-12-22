@@ -76,6 +76,7 @@ on:
       - 'data/wh.js'
       - 'app/admin.js'
       - 'app/mark.png'
+      - 'assets/map-start.webp'
       - 'app/bzip2.js'
       - 'data/map.js'
       - 'data/map_live.js'

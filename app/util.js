@@ -586,6 +586,17 @@
     });
     // the moved windows stay open: their summary line is the page title here
     el.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('util-card') && !e.target.open) e.target.open = true; }, true);
+    built = true;
+    setLang();
+    if (root.requestIdleCallback) root.requestIdleCallback(mountRest, { timeout: 6000 }); else setTimeout(mountRest, 2500);
+  }
+  // The gank, wormhole and field reference pages are filled once the map is up, or when this tab opens before that:
+  // the start does not wait for pages nobody looks at yet.
+  var restOn = false;
+  function mountRest() {
+    if (restOn || !built || solo) return;
+    restOn = true;
+    var el = $('util');
     // gank check (app/gank.js): its own page, mounted once
     var gk = el.querySelector('.util-page[data-page="gank"]');
     if (root.WCGank && gk) root.WCGank.mount(gk, api);
@@ -618,8 +629,7 @@
     }
     var field = el.querySelector('.util-page[data-page="field"]');
     if (root.WCFieldRef && field) root.WCFieldRef.mount(field, {t:api.t, lang:api.lang, openPage:go, fwAvailable:api.fwAvailable, openFwMap:api.openFwMap, searchHost:$('utilSearch'), onSearch:function(){ $('utilMain').scrollTop=0; }, scrollTop:function(){ $('utilMain').scrollTop=0; }});
-    built = true;
-    setLang();
+    if ($('utilWhBack')) $('utilWhBack').textContent='← '+api.t('util.whBack');
   }
   // The rail lists tools without categories; individual wormhole tables live in the content pane.
   // the address of the D-scan page (catseye-eve.github.io/d/) when this copy links to it; '' on that page itself
@@ -684,6 +694,7 @@
   }
   function go(p, leaf, code) {
     if (solo) return;   // the D-scan page has no other pages
+    if (p) mountRest();
     if (p==='intel') p='dscan'; // saved local-intel pages and older links
     var oldPage = page;
     page = PAGES.indexOf(p) >= 0 && pageOk(p) ? p : '';
@@ -811,7 +822,7 @@
     api.copyLink(btn, url);
     if (msg) msg.textContent = url.length > 1900 ? api.t('share.long', api.num(url.length)) : api.t('share.done');
   }
-  function show() { if (built) go(''); }
+  function show() { if (built) { mountRest(); go(''); } }
   function pageKey() { return page; }
 
   root.WCUtil = { init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,

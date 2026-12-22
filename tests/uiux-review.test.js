@@ -137,7 +137,7 @@ test('the flat utility menu labels regions and exposes mobile expanded state', (
   assert.match(util, /setAttribute\('aria-labelledby','utab-'\+navId\)/);
   assert.match(util, /setAttribute\('aria-current','page'\)/);
   assert.match(util, /MENU = \['dscan', 'ap', 'gank', 'pvp', 'haul', 'wh', 'pi', 'field'\]/);
-  assert.match(util, /function show\(\) \{ if \(built\) go\(''\); \}/);
+  assert.match(util, /function show\(\) \{ if \(built\) \{ mountRest\(\); go\(''\); \} \}/);
 });
 
 test('the login button names the character on hover and in its popover', () => {

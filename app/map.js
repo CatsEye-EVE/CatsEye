@@ -1553,9 +1553,17 @@
     var width = Math.round(W * dpr), height = Math.round(H * dpr);
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
-    if (fresh && W && camBack()) draw();
-    else if (fresh) fit(); else draw();
+    if (fresh || stillPlaced()) place(); else draw();
   }
+  // The header and the panels settle in the first moments. Until the map is moved or anything is pressed it follows
+  // them, so it opens where it was left; before, a phone's map came back a little lower on every visit.
+  var placedAt = null;
+  function place() {
+    if (W && camBack()) draw(); else fit();
+    placedAt = W ? [view.k, view.ox, view.oy] : null;
+  }
+  function stillPlaced() { return !!placedAt && placedAt[0] === view.k && placedAt[1] === view.ox && placedAt[2] === view.oy; }
+  ['pointerdown', 'keydown', 'wheel'].forEach(function (ev) { window.addEventListener(ev, function () { placedAt = null; }, { passive: true, capture: true }); });
   // the map opens where it was left: the middle of the screen in map units and the zoom (wcmap:cam), saved shortly
   // after the view stops moving and when the page goes away. A share link opened afterwards still moves it.
   var camAt = null, camT = 0;
@@ -1572,6 +1580,28 @@
     var c = [Math.round((W / 2 - view.ox) / view.k * 100) / 100, Math.round((H / 2 - view.oy) / view.k * 100) / 100, Math.round(view.k * 1e4) / 1e4];
     if (camAt && camAt[0] === c[0] && camAt[1] === c[1] && camAt[2] === c[2]) return;
     camAt = c; save('cam', c);
+  }
+  // The map as it is left, for the next start (app/theme.js shows it until the real one is drawn): systems and gates in
+  // their colours only. Nothing of a login, a chain, a route or intel goes into it.
+  var snapAt = -1;
+  function snapSave() {
+    if (curView !== 'map' || soloTool || !ctx || !W || !H || !P || snapAt === lastPaint) return;
+    snapAt = lastPaint;
+    var q = Math.min(1.5, dpr, 1500 / W), box = document.createElement('canvas'), c = box.getContext('2d'), r = canvas.getBoundingClientRect();
+    if (!c) return;
+    box.width = Math.round(W * q); box.height = Math.round(H * q);
+    c.fillStyle = getComputedStyle($('stage')).getPropertyValue('--map').trim() || P.bg;
+    c.fillRect(0, 0, box.width, box.height);
+    c.setTransform(q, 0, 0, q, 0, 0);
+    var k = view.k, frame = viewport.project(view, W, H), rad = Math.max(1.3, Math.min(5, k * 1.05));
+    c.lineWidth = k > 6 ? 1.1 : k > 2 ? 0.8 : 0.5;
+    c.strokeStyle = 'rgba(' + P.gate + ', ' + (k > 6 ? P.gateA[0] : P.gateA[1]) + ')';
+    frame.strokeGates(c);
+    frame.visible.forEach(function (s) { c.fillStyle = nodeColor(s); c.beginPath(); c.arc(sx(s), sy(s), rad, 0, Math.PI * 2); c.fill(); });
+    var d = box.toDataURL('image/webp', 0.6);
+    if (d.indexOf('data:image/webp') !== 0) d = box.toDataURL('image/jpeg', 0.6);   // Safari
+    if (d.length > 400000) return;
+    save('snap', { vw: innerWidth, vh: innerHeight, r: [r.left, r.top + (phoneSheet() ? window.scrollY : 0), W, H], t: window.WCTheme.get().t, d: d });
   }
   function camSoon() { if (!camT && W) camT = setTimeout(camSave, 1500); }
   function fitTo(list, pad) {
@@ -4873,7 +4903,12 @@
     var fold = nav.querySelector('[data-fold-all]'), lbl = t(tabs ? 'tools.close' : 'nav.foldAll');
     fold.disabled = !any;
     fold.innerHTML = tabs ? CLOSE_ICON : FOLD_ICON; fold.title = lbl; fold.setAttribute('aria-label', lbl);
-    $('side').style.setProperty('--nav-h', navH() + 'px');
+    navHSoon();
+  }
+  // the height is read once before the next frame, however many times the cards change until then
+  var navHT = 0;
+  function navHSoon() {
+    if (!navHT) navHT = requestAnimationFrame(function () { navHT = 0; $('side').style.setProperty('--nav-h', navH() + 'px'); });
   }
   function toolSync() { if (tabMode()) applyTool(); else syncNav(); }
   function navH() { var n = $('sideTools'); return n.offsetParent ? n.offsetHeight : 0; }
@@ -8222,7 +8257,8 @@
     });
     if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe($('stage'));
     else window.addEventListener('resize', resize);
-    window.addEventListener('pagehide', camSave);
+    window.addEventListener('pagehide', function () { camSave(); snapSave(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) snapSave(); });   // phones end a page without pagehide
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontName = null; draw(); });
     // wormhole ages and camp marks move on; a hidden tab skips the redraw and does it once when shown
     var ageDue = false;
@@ -8288,6 +8324,7 @@
   }
 
   function start(m, l) {
+    if (window.WCTheme && window.WCTheme.started) window.WCTheme.started();   // the layout below is measured as it will be
     if (window.WCSSO && window.WCSSO.idle) window.WCSSO.idle.start();
     M = m; L = l;
     applyPalette();
@@ -8419,6 +8456,7 @@
     Promise.all(['map-static.json', 'map-live.json'].map(function (u) {
       return window.WCNet.fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
     })).then(function (d) { fromJson = true; start(d[0], d[1]); }).catch(function (e) {
+      if (window.WCTheme && window.WCTheme.started) window.WCTheme.started();
       lang = startLang().now;
       $('measureNums').innerHTML = '<dd class="howto error">' + esc(t('loadFail', e.message)) + '</dd>';
     });

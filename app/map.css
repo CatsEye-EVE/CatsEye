@@ -264,6 +264,24 @@ html[data-theme="light"] .brand-mark { background: #0e141b; border-radius: 5px; 
 
 /* map */
 .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--map, var(--bg)); }
+/* the page while its scripts are on the way (data-start, app/theme.js): header, the map as it was left (or its plain
+   systems) in its final place, and a running line. Everything else comes with the map. */
+html[data-start] .bar { height: var(--s-y, 53px); overflow: hidden; align-content: flex-start; position: relative; }
+html[data-start] .bar > :not(.brand), html[data-start] .stage > *, html[data-start] .side > *, html[data-start] .side-grip, html[data-start] .promo { visibility: hidden; }
+html[data-start] .bar::after {
+  content: ''; position: absolute; left: 0; bottom: 0; width: 34%; height: 2px; background: var(--accent);
+  animation: start-run 1.1s ease-in-out infinite;
+}
+@keyframes start-run { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+html[data-start="map"] .stage {
+  position: fixed; box-sizing: border-box; left: var(--s-x, 248px); top: var(--s-y, 53px); width: var(--s-w, calc(100vw - 628px)); height: var(--s-h, calc(100vh - 53px));
+  padding: var(--s-pad, 24px); background: var(--s-img, none) center / var(--s-size, contain) no-repeat content-box, var(--map, var(--bg));
+}
+@media (max-width: 860px) {
+  html[data-start] .bar { height: var(--s-y, 171px); }
+  html[data-start="map"] .stage { left: var(--s-x, 0px); top: var(--s-y, 171px); width: var(--s-w, 100vw); height: var(--s-h, calc(100svh - 223px)); }
+}
+@media (prefers-reduced-motion: reduce) { html[data-start] .bar::after { animation: none; width: 100%; opacity: 0.5; } }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #map.dragging { cursor: grabbing; }
 #map.on-plate { cursor: pointer; }

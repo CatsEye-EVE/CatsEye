@@ -135,11 +135,12 @@ test('live.js starts the window state only in the desktop main process, and the 
 
 test('the map opens at its saved zoom and position, saved shortly after it stops moving and on leaving', () => {
   const js = read('app/map.js');
-  assert.match(js, /if \(fresh && W && camBack\(\)\) draw\(\);\s*else if \(fresh\) fit\(\); else draw\(\);/);
+  assert.match(js, /if \(fresh \|\| stillPlaced\(\)\) place\(\); else draw\(\);/);
+  assert.match(js, /if \(W && camBack\(\)\) draw\(\); else fit\(\);/);
   assert.match(js, /function camBack\(\) \{\s*var c = load\('cam', null\);/);
   assert.match(js, /c\[2\] < 0\.3 \|\| c\[2\] > 60\) return false;/);
   assert.match(js, /function draw\(\) \{\s*camSoon\(\);[\s\S]*?raf = requestAnimationFrame\(paint\);/);
-  assert.match(js, /window\.addEventListener\('pagehide', camSave\);/);
+  assert.match(js, /window\.addEventListener\('pagehide', function \(\) \{ camSave\(\); snapSave\(\); \}\);/);
   // the first size comes before share links are read, so a link still moves the map
   assert.ok(js.indexOf("    resize();\n") < js.indexOf('if (applyShare(location.hash) || adminHash()) clearHash();'));
 });

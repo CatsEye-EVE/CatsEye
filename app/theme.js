@@ -108,5 +108,39 @@
 
   function scale() { return SCALE[cur.fz] || 1; }   // for text drawn on canvases
 
-  window.WCTheme = { get: get, set: set, pal: pal, on: on, scale: scale, themes: THEMES.slice(), accents: ACCENTS.slice(), sizes: SIZES.slice() };
+  // The map page while its scripts are on the way (map.html, data-start on <html>; map.css): the map as it was left stands
+  // where the real one will be and a line runs under the header; the tools come with the map, in one go, instead of a
+  // half-made page that jumps. map.js keeps the picture (wcmap:snap) and ends this as it starts.
+  function starting() {
+    if (!root.hasAttribute('data-start')) return;
+    var kept = function (k) { try { return JSON.parse(localStorage.getItem('wcmap:' + k)); } catch (e) { return null; } };
+    var onMap = !/[?&]tool=/.test(location.search) && !location.hash && (kept('view') || 'map') === 'map', s = kept('snap');
+    root.setAttribute('data-start', onMap ? 'map' : 'page');
+    if (s && Array.isArray(s.r) && s.vw === innerWidth && Math.abs(s.vh - innerHeight) < 160 && s.r.every(isFinite)) {
+      var px = function (k, v) { root.style.setProperty('--s-' + k, Math.round(v) + 'px'); };
+      px('x', s.r[0]); px('y', s.r[1]); px('w', s.r[2]); px('h', s.r[3] + innerHeight - s.vh);   // a phone's address bar comes and goes
+      if (onMap && s.t === cur.t && /^data:image\/(webp|jpeg);base64,[\w+/=]+$/.test(s.d)) {
+        root.style.setProperty('--s-img', 'url("' + s.d + '")');
+        root.style.setProperty('--s-size', Math.round(s.r[2]) + 'px ' + Math.round(s.r[3]) + 'px');
+        root.style.setProperty('--s-pad', '0px');
+        onMap = false;
+      }
+    }
+    if (onMap) {   // no picture of their own yet: every system as a plain dot (tools/map_start.js), asked for ahead of the scripts
+      var im = new Image();
+      im.fetchPriority = 'high'; im.src = 'assets/map-start.webp';
+      root.style.setProperty('--s-img', 'url("' + im.src + '")');
+    }
+    // a script that never came must not leave the page without its buttons
+    window.addEventListener('load', function () { setTimeout(started, 5000); });
+    window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') started(); }, true);
+  }
+  function started() {
+    if (!root.hasAttribute('data-start')) return;
+    root.removeAttribute('data-start');
+    ['x', 'y', 'w', 'h', 'img', 'size', 'pad'].forEach(function (k) { root.style.removeProperty('--s-' + k); });
+  }
+  starting();
+
+  window.WCTheme = { started: started, get: get, set: set, pal: pal, on: on, scale: scale, themes: THEMES.slice(), accents: ACCENTS.slice(), sizes: SIZES.slice() };
 })();
