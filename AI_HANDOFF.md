@@ -1106,3 +1106,8 @@ Owner: Enso Mighty.
 - Tests: 850 run in four parts, 848 pass, 0 fail, 2 environment skips. New: assets-kept, sso-keep-browser, start-view. The packaged desktop copy opened from disk in Chromium with a late bridge: no page error.
 - Not checked: the live site, a real phone, a real sign-in with many characters, Safari, the installed desktop apps.
 - For the release: a fresh version and a data/patches.json entry in seven languages, together with the two fixes of the entry above. New files wormholes.html, pi.html and assets/map-start.webp are in pages.yml, build.yml and prepare-web.js as needed.
+
+### 2026-12-22 — 5.0.1 release preparation
+- The owner approved merging this branch and releasing it as 5.0.1 (website and desktop apps) on December 22, ahead of the weekly date. It ships everything from b7b6d20 to 38a51f8: the loading work, My assets, the two light pages, the ship name and hauling report fixes, and the documents brought up to 5.0.0.
+- Version set with `tools/bump_version.py patch`; a seven-language first entry in data/patches.json; READMEs synced. No desktop shell file changed (shell api 3, sum matches), so apps on 5.0.0 take the web pack. A pack built locally was accepted by `parseManifest` and holds the new files.
+- Check the published tag and files for each platform, the Pages version and notice, and the single automatic announcement before closing the release.

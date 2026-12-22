@@ -8,25 +8,14 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.0.0 · Map presets and clearer risk estimates](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0)**
+**[5.0.1 · The map and My assets open faster](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.1)**
 
-- New Appraisal in Utility. Paste an item list for its buy, split and sell value in five hubs or from NPC orders, what it reprocesses into, and the cheapest compressed ore for its minerals. Share it as a link. Appraisal, the gank calculator and fight analysis also open in their own windows.
-- New hauling report in Utility. It compares the shortest, safer and jump drive routes by jumps, recent danger signs, usual kills by hour, gank incentive and profit per jump. Without full price and kill data it gives no rating. Input and trips stay on your device.
-- New small route window beside the game: jumps left, danger signs ahead and where your characters are. Off the route, recalculate from where you are. The character menu shows everyone's status, system, ship and jump fatigue.
-- Choose device or Discord delivery for each kind of alert. Backups include bookmarks, avoided systems and alert settings. Adding a character no longer hides earlier net worth history.
-- Chain: pilots can edit one chain at the same time without losing each other's changes. Merge or replace on import; undo keeps later edits. Links show the mass left and which of your ships fit. Routes warn about critical and end-of-life holes.
-- Jump routes show the wait before each jump and your fatigue on arrival. For supercarriers and titans, only Keepstars you marked count as dockable. See which regions lose more ships than in earlier hours. In the 3D replay, skip between kills or pinch to zoom.
-- Pick a map layout for hauling, PvP, capitals, wormholes, industry or trading in Settings. Limit the map to 30 or 15 FPS without slowing alerts. PI, Market and fight analysis load on first use. Order alerts run with Market closed.
-- Routes show when a dictor or HIC was last on a kill; bubbles are unconfirmed. Incomplete fits or prices get no gank rating. If EVE-Scout is down, the list shows its last update. Expired connections leave your routes. Gate warnings cover every visit to a system, not wormhole crossings. Old or unrelated kills no longer trigger them.
-- The map names ESI layers that did not update. A stalled kill feed reconnects after a pause, and another tab takes over if the reading tab closes. Nearby alerts work with the kill layer off and show their system, the last location check or why they paused. Routes flag a late feed. Recovery no longer repeats tracking alerts.
-- New pilots no longer inherit other pilots' permission requests. Sign out all pilots on this device or clear a saved Discord webhook. Sign-out after 30, 60 or 90 idle days is optional.
-- Sign in with identity only or choose location and online status, ship, skills, jump fatigue and waypoints. Killmails and orders need separate consent. Failed order reads no longer loop. Orders and price history refresh when the provider’s cache expires.
-- Chain: wormhole signatures are marked Closed 48 hours after first seen or when their link closes, and stay listed. Signatures older than 24 hours are dimmed and can be cleared at once. Pilots leave the shared location list when automatic tracking stops or a position check fails.
-- Manage privacy and the online counter in Settings. Sharing your chain and pilot locations needs confirmation in each room. New web logins use tab session storage; sign out all connections to switch. Opting out stops sending the counter ID immediately.
-- Desktop 5.0.0 needs the full app download. Logins and Discord webhooks use OS protection or stay in memory only if unavailable.
-- Fewer duplicate alerts across tabs. The map marks cached data while offline and refreshes on reconnect. Invalid map settings reset one by one, with a warning if they cannot be saved.
-- Copied routes include feed warnings and dictor/HIC times. Unpriced cargo gets no risk rating. The welcome page links to three quick guides.
-- Fixed after CCP retired ESI routes: ship mass in Chain, wormhole regions in My assets, places in the 3D replay. Exported chains omit pilot names. Slow 3D replays switch to classic hull images.
+- The map you last looked at appears right away, then the buttons and the latest data. On the web, the files it needs now load together.
+- My assets first shows the list from your last visit, then reads only the characters that may have changed. On a first visit, characters appear one by one. The list stays on your device and is erased when you sign out or after 30 days.
+- The About page and the guide open faster.
+- On the web, the wormhole reference and PI profit open in their own windows. Use the ↗ beside their names in the Utility menu.
+- On phones, the map no longer slips down a little each time you reopen it.
+- The D-scan page and the separate tool windows show ship names in your language. The hauling report shows the name and real cargo hold of the ship you paste.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

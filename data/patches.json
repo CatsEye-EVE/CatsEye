@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.0.1",
+   "date": "2026-12-22",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.1",
+   "title": {
+    "ko": "더 빨리 열리는 지도와 내 자산",
+    "en": "The map and My assets open faster",
+    "ru": "Карта и «Моё имущество» открываются быстрее",
+    "ja": "マップと自分の資産をより速く表示",
+    "de": "Karte und Meine Assets öffnen schneller",
+    "es": "El mapa y Mis activos se abren más rápido",
+    "fr": "La carte et Mes biens s’ouvrent plus vite"
+   },
+   "text": {
+    "ko": "· 지도를 열면 마지막에 보던 지도가 바로 나타나고, 버튼과 최신 정보가 이어서 표시됩니다. 웹에서는 필요한 파일을 한꺼번에 받아 로딩이 빨라졌습니다.\n· 내 자산은 지난번에 읽은 목록을 먼저 보여 주고, 새로 바뀔 수 있는 캐릭터만 다시 읽습니다. 처음 열 때는 읽은 캐릭터부터 차례로 표시합니다. 이 목록은 기기에만 저장하며 로그아웃하거나 30일이 지나면 지웁니다.\n· 소개 페이지와 사용법 가이드를 더 빨리 엽니다.\n· 웹에서 웜홀 참고표와 PI 수익 계산을 별도 창으로 열 수 있습니다. 유틸리티 메뉴의 이름 옆 ↗를 누르세요.\n· 휴대폰에서 지도를 다시 열 때마다 조금씩 아래로 밀리던 문제를 수정했습니다.\n· 디스캔 페이지와 별도 창에서 함선 이름을 선택한 언어로 표시합니다. 운송 보고서는 붙여 넣은 함선의 이름과 실제 화물창 크기를 표시합니다.",
+    "en": "· The map you last looked at appears right away, then the buttons and the latest data. On the web, the files it needs now load together.\n· My assets first shows the list from your last visit, then reads only the characters that may have changed. On a first visit, characters appear one by one. The list stays on your device and is erased when you sign out or after 30 days.\n· The About page and the guide open faster.\n· On the web, the wormhole reference and PI profit open in their own windows. Use the ↗ beside their names in the Utility menu.\n· On phones, the map no longer slips down a little each time you reopen it.\n· The D-scan page and the separate tool windows show ship names in your language. The hauling report shows the name and real cargo hold of the ship you paste.",
+    "ru": "· Карта сразу открывается такой, какой вы её оставили, затем появляются кнопки и свежие данные. В веб-версии нужные файлы теперь загружаются одновременно.\n· «Моё имущество» сначала показывает список с прошлого раза и заново читает только персонажей, у которых могли быть изменения. При первом открытии персонажи появляются по очереди. Список хранится только на устройстве и удаляется при выходе из аккаунта или через 30 дней.\n· Страница «О Cat's Eye» и руководство открываются быстрее.\n· В веб-версии справочник по червоточинам и доход с ПИ открываются в отдельных окнах: нажмите ↗ рядом с названием в меню «Утилиты».\n· На телефонах карта больше не сползает немного вниз при каждом открытии.\n· Страница D-скана и отдельные окна показывают названия кораблей на выбранном языке. Отчёт о перевозке показывает название и настоящий объём трюма вставленного корабля.",
+    "ja": "· マップを開くと前回見ていたマップがすぐに表示され、続いてボタンと最新情報が表示されます。Web版では必要なファイルを同時に読み込むようにしました。\n· 自分の資産は前回の一覧を先に表示し、変わった可能性のあるキャラクターだけを読み直します。初回は読み込めたキャラクターから順に表示します。一覧はこの端末にだけ保存し、ログアウト時または30日後に消去します。\n· 紹介ページと使い方ガイドがより速く開きます。\n· Web版でワームホール参考表とPI収益計算を別ウィンドウで開けます。ユーティリティメニューの名前の横にある↗を押してください。\n· スマートフォンでマップを開き直すたびに少しずつ下へずれる問題を修正しました。\n· Dスキャンページと別ウィンドウの艦船名を、選択した言語で表示します。輸送レポートは貼り付けた艦船の名前と実際のカーゴ容量を表示します。",
+    "de": "· Die Karte erscheint sofort so, wie du sie verlassen hast, danach folgen die Schaltflächen und aktuelle Daten. Im Web werden die nötigen Dateien jetzt gleichzeitig geladen.\n· Meine Assets zeigt zuerst die Liste vom letzten Besuch und liest nur Charaktere neu, bei denen sich etwas geändert haben kann. Beim ersten Öffnen erscheinen die Charaktere nacheinander. Die Liste bleibt auf deinem Gerät und wird beim Abmelden oder nach 30 Tagen gelöscht.\n· Die Seite „Über Cat's Eye“ und die Anleitung öffnen schneller.\n· Im Web lassen sich das Wurmloch-Nachschlagewerk und PI-Gewinn in eigenen Fenstern öffnen: auf ↗ neben dem Namen im Werkzeugmenü klicken.\n· Auf Handys rutscht die Karte nicht mehr bei jedem Öffnen ein Stück nach unten.\n· Die D-Scan-Seite und die eigenen Fenster zeigen Schiffsnamen in deiner Sprache. Der Transportbericht zeigt Namen und tatsächlichen Frachtraum des eingefügten Schiffs.",
+    "es": "· El mapa aparece al instante tal como lo dejaste; después llegan los botones y los datos más recientes. En la web, los archivos necesarios ahora se cargan a la vez.\n· Mis activos muestra primero la lista de tu última visita y solo vuelve a leer los personajes que pueden haber cambiado. La primera vez, los personajes aparecen uno a uno. La lista queda solo en tu dispositivo y se borra al cerrar sesión o a los 30 días.\n· La página Acerca de y la guía se abren más rápido.\n· En la web, la referencia de agujeros de gusano y Beneficio de PI se abren en su propia ventana: pulsa ↗ junto al nombre en el menú de utilidades.\n· En el móvil, el mapa ya no baja un poco cada vez que lo abres.\n· La página de D-scan y las ventanas propias muestran los nombres de las naves en tu idioma. El informe de transporte muestra el nombre y la bodega real de la nave que pegas.",
+    "fr": "· La carte apparaît aussitôt telle que vous l’avez laissée, puis viennent les boutons et les données récentes. Sur le web, les fichiers nécessaires se chargent désormais en même temps.\n· Mes biens affiche d’abord la liste de votre dernière visite et ne relit que les personnages qui ont pu changer. À la première ouverture, les personnages apparaissent un par un. La liste reste sur votre appareil et s’efface à la déconnexion ou après 30 jours.\n· La page À propos et le guide s’ouvrent plus vite.\n· Sur le web, la référence des trous de ver et Bénéfice PI s’ouvrent dans leur propre fenêtre : cliquez sur ↗ à côté du nom dans le menu des outils.\n· Sur téléphone, la carte ne glisse plus un peu vers le bas à chaque ouverture.\n· La page D-scan et les fenêtres à part affichent les noms de vaisseaux dans votre langue. Le rapport de transport affiche le nom et la soute réelle du vaisseau collé."
+   }
+  },
+  {
    "v": "5.0.0",
    "date": "2026-12-22",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.0.0",
