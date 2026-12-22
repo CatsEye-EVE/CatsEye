@@ -167,6 +167,23 @@ test('older pages are read for a pilot whose newest page is mostly big battles, 
   assert.strictEqual(corp.n, 0, 'a group keeps its one page');
 });
 
+test('a lost tractor unit or depot is not a ship flown and not a fight lost', async () => {
+  const ctx = { console }; ctx.globalThis = ctx; ctx.self = ctx; vm.createContext(ctx);
+  ['app/oprisk.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
+  ctx.WC_SHIPS = { g: [[831], [324]], t: [[11186, 0, 'Malediction', 'Malediction'], [11393, 1, 'Retribution', 'Retribution']] };
+  const at = (d) => new Date(Date.now() - d * 864e5).toISOString(), foe = [{ character_id: 7, corporation_id: 70, ship_type_id: 11393 }], me = { character_id: ME, corporation_id: 10 };
+  const list = [
+    km(1, at(1), Object.assign({ ship_type_id: 33475, items: [{ flag: 5 }] }, me), foe),                         // a tractor unit with loot in it
+    km(2, at(5), Object.assign({ ship_type_id: 11186, items: [{ flag: 27 }] }, me), foe),
+    km(3, at(6), Object.assign({ ship_type_id: 99999, items: [{ flag: 27 }] }, me), foe),                        // a ship newer than data/ships.js: it is fitted
+    km(4, at(7), { character_id: 7, corporation_id: 70, ship_type_id: 33475 }, [Object.assign({ ship_type_id: 11186 }, me)])];   // theirs, shot by the pilot: still a kill
+  const c = { t: (k) => k, esiPost: () => Promise.resolve([]), loadShips: () => Promise.resolve(), zk: (u) => Promise.resolve(/\/stats\//.test(u) ? STATS : list) };
+  const r = await ctx.WCOpIntel.fetchReport(c, { kind: 'character', id: ME, name: 'X' });
+  deq(j(r.lost).map((x) => x[0]).sort(), [11186, 99999]);
+  deq([r.fights.n, r.events.length], [3, 3]);
+  assert.strictEqual(r.events[0].km, 2, 'the newest record is a ship, not the unit');
+});
+
 test('a group report counts its members, and outside groups only', () => {
   const r = O.analyze('alliance', 100, STATS, KMS, NOW, ships, 0);
   deq(r.withC, [[1001, 2], [2, 2]], 'members, by the fights they were in');

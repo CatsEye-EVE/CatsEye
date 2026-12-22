@@ -1128,3 +1128,10 @@ Owner: Enso Mighty.
   - `data/place.js` ages: rebuild it with the private research repository's `analysis/place/` before the release.
 - The new files are in `build.yml`, `pages.yml` and `prepare-web.js`; the 5.0.0 rework must keep them there.
 - New `tests/opplace.test.js`. Checked in Chromium with live data, Korean and English, desktop and 390 px, dark and light marks. Still held for the single later release.
+
+### 2026-12-22 — Claude — Lost tractor units and depots no longer count as ships (branch claude/amazing-carson-lyuoks)
+- Seen while analysing a pilot: Mobile Tractor Unit was among the ships they fly. A deployable's killmail names its owner as the victim, though the owner need not be there. 7% of all losses are deployables, and for about one pilot in seven they are 20% or more of the losses.
+- `app/opintel.js disown()`: every killmail page read for a report is checked once. When the victim has an owner, the type is not in `data/ships.js` and nothing is fitted, nobody is its victim. A ship newer than the table still counts, since it has modules fitted. Shooting somebody else's deployable still counts as a kill. Pages keep their length, so paging works as before.
+- The risk weights stay. On 12,229 pilots' small fights after 2026-11-20 the log loss goes from 0.4834 to 0.4808, and from 0.4994 to 0.4676 for the 1,103 pilots with many such losses (said 75%, happened 77%; before 69%). Refitting gave the same (0.4809). Script: private research repository, `analysis/blob/risk-ships.js`.
+- zKillboard's own all-time numbers still include them.
+- Tests 630/630, one new. Checked in Chromium with live data.

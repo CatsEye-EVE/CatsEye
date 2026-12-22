@@ -152,8 +152,8 @@
   // ships: { group(type) -> SDE groupID or 0 }
   function analyze(kind, id, st, kms, now, ships, off) {
     st = st || {};
-    kms = (Array.isArray(kms) ? kms : []).filter(function (k) { return k && k.victim && k.killmail_time && !(k.zkb && k.zkb.npc); });
     var mine = function (p) { return !!p && (kind === 'character' ? p.character_id === id : kind === 'corporation' ? p.corporation_id === id : p.alliance_id === id); };
+    kms = (Array.isArray(kms) ? kms : []).filter(function (k) { return k && k.victim && k.killmail_time && !(k.zkb && k.zkb.npc) && !(k.gear && !(k.attackers || []).some(mine)); });
     var groupKey = function (p) { return p.alliance_id ? 'a' + p.alliance_id : p.corporation_id ? 'c' + p.corporation_id : ''; };
     var kills = [], losses = [];
     kms.forEach(function (k) { if (mine(k.victim)) losses.push(k); else if ((k.attackers || []).some(mine)) kills.push(k); });
@@ -324,15 +324,30 @@
       groupName: function (gid, l) { var g = D && D.g.filter(function (x) { return x[0] === gid; })[0]; return g ? g[1 + (LI[l] || 0)] || g[2] : ''; }
     };
   }
-  function fetchReport(c, target) {
-    var base = KINDS[target.kind];
+  // Mobile tractor units, depots, bubbles and the like carry their owner as the victim, and the owner need not be there:
+  // 7% of all losses. Counted as ships they were "flown", and fights lost. Left out, the small fights that followed were
+  // called better (research analysis/blob/risk-ships.js: log loss 0.499 -> 0.468 for the 9% of pilots who lose many).
+  // The killmail stays in its page, so page lengths still tell whether there is more, but nobody is its victim.
+  function fitted(it) { var f = it.flag; return (f >= 11 && f <= 34) || (f >= 92 && f <= 99) || (f >= 125 && f <= 132); }
+  function disown(list, rows) {
+    if (Array.isArray(list) && rows && Object.keys(rows).length) list.forEach(function (k) {
+      var v = k && k.victim;
+      if (!v || !v.character_id || !v.ship_type_id || rows[v.ship_type_id] || (v.items || []).some(fitted)) return;
+      k.gear = 1; v.character_id = v.corporation_id = v.alliance_id = 0;
+    });
+    return list;
+  }
+  function fetchReport(c0, target) {
+    var base = KINDS[target.kind], c = Object.create(c0), rows = null;
     if (!base) return Promise.reject(new Error('kind'));
+    c.zk = function (u) { return Promise.resolve(c0.zk(u)).then(function (l) { return disown(l, rows); }); };
     return Promise.all([
       c.zk(ZK + '/api/stats/' + base + '/' + target.id + '/kills/'),
       c.zk(ZK + '/api/' + base + '/' + target.id + '/'),
       c.loadShips ? Promise.resolve(c.loadShips()).catch(function () { return null; }) : null
     ]).then(function (got) {
-      var st = got[0], first = got[1], ships = shipTable();
+      var st = got[0], ships = shipTable(), first;
+      rows = ships.rows; first = disown(got[1], rows);
       if ((!st || !st.info) && !(Array.isArray(first) && first.length)) throw new Error(c.t('opi.noData'));
       return morePages(c, target, first).then(function (kms) {
         var r = analyze(target.kind, target.id, st, kms, Date.now(), ships, c.tzOff ? c.tzOff() : 0);
