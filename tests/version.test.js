@@ -44,3 +44,22 @@ test('patch history starts with the shipping version and is readable in all seve
 test('all README release summaries match the patch history', () => {
   require('../tools/sync-readmes').sync(true);
 });
+
+test('README sync preserves Windows line endings and still detects stale notes', t => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { sync } = require('../tools/sync-readmes');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'catseye-readmes-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const suffix of ['', '.ko', '.ru', '.ja', '.de', '.es', '.fr']) {
+    const name = 'README' + suffix + '.md';
+    fs.writeFileSync(path.join(dir, name), read(name).replace(/\r?\n/g, '\r\n'));
+  }
+  sync(true, dir);
+  const file = path.join(dir, 'README.ko.md');
+  const original = fs.readFileSync(file, 'utf8');
+  fs.writeFileSync(file, original.replace('<!-- release:start -->', '<!-- release:start -->stale'));
+  assert.throws(() => sync(true, dir), /sync-readmes/);
+  sync(false, dir);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), original);
+});

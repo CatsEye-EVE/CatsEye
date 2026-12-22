@@ -1063,3 +1063,7 @@ Owner: Enso Mighty.
 - The owner requested the 5.0.0 release on December 22. Integrated work/pilot-safety-20261221 through 00a591a on top of 4.7.7 (0520321). Updated the first entry date in data/patches.json in 1380c18. No changes to the application code from the tested candidate. Kept the existing scan, local list and combat log tools.
 - Run 50993239036 passed all 827 tests plus Windows and Ubuntu desktop checks. Local run passed 814 with 13 environment skips. Verified version sync, seven README summaries, Python compilation, desktop web packaging and the exact v5.0.0 English announcement (3,997 characters). The desktop shell changes require the full application download.
 - Check the published tag and files for each platform, the Pages notice and the single automatic announcement before closing the release.
+
+### 2026-12-22 — Preserve Windows line endings in the release summary check
+- The Windows job for 7693101 (run 51001735309) stopped before publishing because tools/sync-readmes.js compared the LF summary with the CRLF checkout. Preserve the file's existing line endings when rendering. tests/version.test.js checks all seven CRLF files, rejects a stale section and restores it exactly.
+- All 14 version, release notes and Discord tests passed. No change to the app or the announcement. Dispatch build.yml on the corrected main because release tooling alone does not start the desktop workflow.
