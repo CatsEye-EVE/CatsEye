@@ -55,7 +55,7 @@
         'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.',
         'Below the groups, <b>Check N pilots on zKillboard</b> reads the all-time stats of up to 60 pilots, one every 1.5 seconds, and lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first.',
         'A tag such as "Jump freighters killed: 1" opens the latest killmail on zKillboard, and the numbers after it open the others. <b>Copy link</b> puts the names in a link: whoever opens it gets the same check on their own screen.',
-        "After the look-up, press <b>Analyze N pilots</b> in the <b>Local threat check</b> under the result to see who is dangerous, who flies together and which ships each gang mostly uses. It needs the EVE login, three lists a day per character.",
+        "After the look-up, press <b>Check these N pilots for threats</b> under the result: the local threat check shows who is dangerous, who flies together and which ships each gang mostly uses. It needs the EVE login, three lists a day per character.",
         "It reads up to 40 pilots in one go, about 1.6 seconds each, and results appear while it reads. Reading on in the same list is not counted again. Press a name to go on to that pilot in <b>Pilot & corp analysis</b>."
       ],
       img: ['intel'],
@@ -63,14 +63,14 @@
     { id: 'opi', h: 'Pilot, corporation and alliance analysis',
       p: ["Public killmails tell you a lot about one pilot, or about one corporation or alliance. It needs the EVE login, three analyses a day per character, refilled at downtime (11:00 EVE time). Opening a result you already have that day is not counted."],
       steps: [
-        "Open <b>Pilot & corp analysis</b> on the <b>Utility</b> tab and enter one name or ticker. For a whole local list, use the <b>Local threat check</b> in <b>D-scan & local intel intel</b>.",
+        "Open <b>Pilot & corp analysis</b> on the <b>Utility</b> tab and enter one name or ticker. For a whole local list, use the <b>Local threat check</b> in <b>D-scan & local intel</b>.",
         "<b>A pilot</b>: the first page is the overview. The next ones show danger, active hours, usual ships, lost fits, characters that look like the same person, and what to expect in the next fight.",
         "Mains and alts are estimated from fights together, creation dates, the minute they joined a corporation, portraits, and links the pilot put in a bio. When it is not clear which one is the main, the page says so and names nobody.",
         "<b>A corporation or alliance</b>: the first page names the main doctrine, the likely FC, the fleet size and the active hours. The <b>Main doctrine</b> cards show, for each doctrine, its ships and pilot numbers, the share of each role, where it fought, the fights it was seen in and the fit found on lost ships. Only a make-up seen on two days or more counts as a doctrine.",
         "<b>Likely FCs</b> are found by who flew a Monitor, the ship made for the FC. Where a group does not use one, only pilots often seen in command ships are listed, without calling them an FC. <b>Fleet regulars</b> shows who turns up most and who flies logistics, tackle and EWAR.",
         "On the web, <b>Save web page</b> puts every page of the report into one HTML file that opens without a login."
       ],
-      img: ['opi'],
+      img: ['opi', 'opg', 'opgdoc'],
       tip: "Cards marked as an estimate are worked out from public killmails. The ? on a card says what was read and how often it was right in tests. If zKillboard did not answer for part of it, the result says so, and reading again is not counted. Only the latest results and how many you have used stay on this device." },
     { id: 'pvp', h: 'My combat logs',
       steps: [

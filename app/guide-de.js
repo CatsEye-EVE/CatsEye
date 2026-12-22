@@ -55,7 +55,7 @@
         'Ist <b>Gatecamps &amp; Ganks</b> an, steht dort auch, wie viele davon auf Gatecamp- oder Gank-Killmails der letzten Stunde vorkommen.',
         'Unter den Gruppen liest <b>N Piloten auf zKillboard prüfen</b> die zKillboard-Statistik aller Zeiten für bis zu 60 Piloten, einer alle 1,5 Sekunden, und zeigt, wer einen Lancer-Dreadnought fliegt oder verloren hat und wie viele Sprung-Frachter jeder zerstört hat, Lancer-Piloten zuerst.',
         'Eine Marke wie „Sprung-Frachter zerstört: 1“ öffnet die neueste Killmail auf zKillboard, die Zahlen dahinter die übrigen. <b>Link kopieren</b> packt die Namen in einen Link: Wer ihn öffnet, bekommt dieselbe Prüfung auf dem eigenen Bildschirm.',
-        "Nach der Abfrage unter dem Ergebnis im <b>Local-Bedrohungscheck</b> auf <b>N Piloten analysieren</b> klicken: Er zeigt, wer gefährlich ist, wer zusammen fliegt und welche Schiffe jede Gruppe meist nutzt. Dafür ist die EVE-Anmeldung nötig, drei Listen am Tag je Charakter.",
+        "Nach der Abfrage unter dem Ergebnis auf <b>Diese N Piloten auf Gefahr prüfen</b> klicken: Der Local-Bedrohungscheck zeigt, wer gefährlich ist, wer zusammen fliegt und welche Schiffe jede Gruppe meist nutzt. Dafür ist die EVE-Anmeldung nötig, drei Listen am Tag je Charakter.",
         "Bis zu 40 Piloten werden auf einmal gelesen, etwa 1,6 Sekunden pro Pilot, und Ergebnisse erscheinen schon beim Lesen. Weiterlesen in derselben Liste zählt nicht noch einmal. Ein Klick auf einen Namen öffnet diesen Piloten in der <b>Piloten- & Corp-Analyse</b>."
       ],
       img: ['intel'],
@@ -70,7 +70,7 @@
         "<b>Wahrscheinliche FCs</b> werden daran erkannt, wer einen Monitor flog, das Schiff für den FC. Nutzt eine Gruppe keinen, stehen dort nur Piloten, die oft Kommandoschiffe fliegen, ohne sie FC zu nennen. <b>Stammpiloten</b> zeigt, wer am häufigsten dabei ist und wer Logistik, Tackle und EWAR fliegt.",
         "Im Web legt <b>Webseite speichern</b> alle Seiten des Berichts in eine HTML-Datei, die sich ohne Anmeldung öffnet."
       ],
-      img: ['opi'],
+      img: ['opi', 'opg', 'opgdoc'],
       tip: "Karten mit dem Hinweis Schätzung sind aus öffentlichen Killmails abgeleitet. Das ? auf einer Karte sagt, was gelesen wurde und wie oft es in Tests stimmte. Hat zKillboard einen Teil nicht beantwortet, steht das im Ergebnis, und erneutes Lesen zählt nicht. Auf diesem Gerät bleiben nur die letzten Ergebnisse und wie viele du genutzt hast." },
     { id: 'pvp', h: 'Meine Kampflogs',
       steps: [

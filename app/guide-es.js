@@ -55,7 +55,7 @@
         'Con <b>Gatecamps y ganks</b> activado, también dice cuántos aparecen en killmails de gatecamps o ganks de la última hora.',
         'Bajo los grupos, <b>Comprobar N pilotos en zKillboard</b> lee las estadísticas de siempre de zKillboard de hasta 60 pilotos, uno cada 1,5 segundos, y muestra quién vuela o ha perdido un superacorazado lancer y cuántos cargueros de salto ha destruido cada uno, primero los pilotos de lancer.',
         'Una marca como «Cargueros de salto destruidos: 1» abre el killmail más reciente en zKillboard, y los números que la siguen abren los demás. <b>Copiar enlace</b> mete los nombres en un enlace: quien lo abra obtiene la misma comprobación en su pantalla.',
-        "Tras la consulta, pulsa <b>Analizar N pilotos</b> en <b>Análisis de amenazas del local</b>, debajo del resultado, para ver quién es peligroso, quién vuela junto y qué naves usa más cada grupo. Requiere la sesión de EVE, tres listas al día por personaje.",
+        "Tras la consulta, pulsa <b>Analizar la amenaza de estos N pilotos</b>, debajo del resultado: el análisis de amenazas del local muestra quién es peligroso, quién vuela junto y qué naves usa más cada grupo. Requiere la sesión de EVE, tres listas al día por personaje.",
         "Lee hasta 40 pilotos de una vez, unos 1,6 segundos por piloto, y los resultados aparecen mientras lee. Seguir leyendo la misma lista no cuenta otra vez. Pulsa un nombre para abrir a ese piloto en <b>Análisis de piloto y corp</b>."
       ],
       img: ['intel'],
@@ -70,7 +70,7 @@
         "Los <b>Posibles FC</b> se hallan por quién llevó un Monitor, la nave hecha para el FC. Si un grupo no la usa, solo se listan pilotos que suelen llevar naves de mando, sin llamarlos FC. <b>Habituales de la flota</b> muestra quién aparece más y quién lleva logística, tackle y EWAR.",
         "En la web, <b>Guardar página web</b> reúne todas las páginas del informe en un archivo HTML que se abre sin iniciar sesión."
       ],
-      img: ['opi'],
+      img: ['opi', 'opg', 'opgdoc'],
       tip: "Las tarjetas marcadas como estimación se deducen de killmails públicos. El ? de una tarjeta dice qué se leyó y con qué frecuencia acertó en las pruebas. Si zKillboard no respondió a una parte, el resultado lo indica y volver a leer no cuenta. En este dispositivo solo quedan los últimos resultados y cuántos has usado." },
     { id: 'pvp', h: 'Mis registros de combate',
       steps: [

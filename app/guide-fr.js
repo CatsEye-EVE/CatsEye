@@ -55,7 +55,7 @@
         'Avec <b>Gatecamps et ganks</b> activé, elle indique aussi combien figurent sur des killmails de gatecamps ou de ganks de la dernière heure.',
         'Sous les groupes, <b>Vérifier N pilotes sur zKillboard</b> lit les statistiques de zKillboard depuis toujours pour 60 pilotes au plus, un toutes les 1,5 seconde, et liste qui vole ou a perdu un supercuirassé lancier et combien de transports de fret hyperspatiaux chacun a détruits, les pilotes de lanciers d’abord.',
         'Une étiquette comme « Transports de fret hyperspatiaux détruits : 1 » ouvre le killmail le plus récent sur zKillboard, et les numéros qui la suivent ouvrent les autres. <b>Copier le lien</b> met les noms dans un lien : qui l’ouvre obtient la même vérification sur son écran.',
-        "Après la vérification, appuyez sur <b>Analyser N pilotes</b> dans <b>Analyse des menaces du local</b>, sous le résultat, pour voir qui est dangereux, qui vole ensemble et quels vaisseaux chaque groupe utilise le plus. La connexion EVE est requise, trois listes par jour et par personnage.",
+        "Après la vérification, appuyez sur <b>Évaluer la menace de ces N pilotes</b>, sous le résultat : l’analyse des menaces du local montre qui est dangereux, qui vole ensemble et quels vaisseaux chaque groupe utilise le plus. La connexion EVE est requise, trois listes par jour et par personnage.",
         "Jusqu’à 40 pilotes sont lus à la fois, environ 1,6 seconde chacun, et les résultats apparaissent pendant la lecture. Poursuivre la même liste ne compte pas une seconde fois. Appuyez sur un nom pour ouvrir ce pilote dans <b>Analyse de pilote et corpo</b>."
       ],
       img: ['intel'],
@@ -70,7 +70,7 @@
         "Les <b>FC probables</b> sont trouvés d’après ceux qui ont piloté un Moniteur, le vaisseau conçu pour le FC. Si un groupe n’en utilise pas, seuls les pilotes souvent vus en vaisseau de commandement sont listés, sans être appelés FC. <b>Habitués des flottes</b> montre qui vient le plus et qui vole en logistique, tackle et EWAR.",
         "Sur le web, <b>Enregistrer la page web</b> réunit toutes les pages du rapport dans un fichier HTML qui s’ouvre sans connexion."
       ],
-      img: ['opi'],
+      img: ['opi', 'opg', 'opgdoc'],
       tip: "Les cartes marquées estimation sont déduites des killmails publics. Le ? d’une carte dit ce qui a été lu et combien de fois c’était juste lors des tests. Si zKillboard n’a pas répondu pour une partie, le résultat le dit et relire ne compte pas. Seuls les derniers résultats et le nombre utilisé restent sur cet appareil." },
     { id: 'pvp', h: 'Mes journaux de combat',
       steps: [
