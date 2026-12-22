@@ -875,3 +875,11 @@ Owner: Enso Mighty.
 - app/i18n.js: new gr.concordL, gr.concordO.0/1/2; gr.val says hull and rigs are left out of the drop; gr.note says rigs never drop and points to the CONCORD choice (7 languages).
 - tests/gank.test.js: three tests (rigs counted in the fit, not in the drop; band times and ships with 2 s early; the new words in 7 languages and the saved key). `node --test 'tests/*.test.js'` 570 pass; bump_version --check 4.7.4 everywhere; check-release passes; discord/version/release/pack tests 38 pass; English announcement previewed. Shell files unchanged, so 4.6.x–4.7.3 apps take the web pack. Not checked in a browser (no browser in that workspace).
 - For 5.0.0: merge or cherry-pick c783ad6 onto the 5.0.0 branch. If gank.js changed there, keep the three pieces: loot subtracts `w.rigs`, bands go through `concordSecs(b.t, opt.early)`, and draw() passes `{ items: root.WC_ITEMS, early: concordEarly() }` to assess. Keep the 4.7.4 entry in data/patches.json below the 5.0.0 entry.
+
+### 2026-12-22 — Claude — 4.7.5: CONCORD pulled choice (+5 s) in the gank check (branch fix/gank-concord-pull → main)
+- Owner: "-1 , -2 초 에 이어 +5초 풀링 기능도 넣어야겠다", then "4.7.5로 내줘". Owner exception to the weekly cadence, right after the 4.7.4 hotfix (main 4404f6e).
+- Release commit e283c67 on main 4404f6e. Files: app/gank.js, app/i18n.js, tests/gank.test.js, data/patches.json, version files.
+- app/gank.js: `EARLY = [0, 1, 2, -5]`; -5 means CONCORD was pulled to another grid in the system first and lands about 5 s later (`concordSecs(t, -5)` = t + 5). `earlyKey(k)` maps -5 to the word key `pull`. Saved key `gankConcord` can now be '-5'; older values still load.
+- +5 s is a rough figure: no exact pull delay is published. gr.concordO.pull ("풀링 +5초 (대략)", "Pulled, about +5 s", 7 languages) and gr.note say so.
+- Tests: one more in tests/gank.test.js (band times 24/19/15/12/11 s, never more ships than the wiki times). 571 pass; bump_version --check 4.7.5; check-release passes; discord/version/release/pack tests pass; English announcement previewed. Shell unchanged (web pack). Not checked in a browser.
+- For 5.0.0: take c783ad6 (4.7.4) and e283c67 (4.7.5) together; keep `earlyKey` in setLang and both entries in data/patches.json below 5.0.0.
