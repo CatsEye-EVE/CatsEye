@@ -1172,6 +1172,14 @@ Owner: Enso Mighty.
 - Version set with `tools/bump_version.py patch`; a seven-language first entry in data/patches.json; READMEs synced. No desktop shell file changed (shell api 3, sum matches), so apps on 5.0.0 take the web pack. A pack built locally was accepted by `parseManifest` and holds the new files.
 - Check the published tag and files for each platform, the Pages version and notice, and the single automatic announcement before closing the release.
 
+### 2026-12-22 — 5.0.1 released and checked
+- main fast-forwarded to `66462f9`; tag v5.0.1 points to it. Runs: tests 51051342368, desktop 51051342117 (Windows, Linux, both macOS jobs, one Discord announcement, site notice), Pages 51051342146, all green.
+- Release files: exe, zip, dmg, AppImage, deb, web pack. All five hashes in the SHA256 lists match the published files and the three lists carry a valid signature. The published web pack installs through `desktop-map/pack.js` with the app's own key (shell api 3, the same as 5.0.0) and its page opens from disk without an error.
+- Live site in Chromium: version 5.0.1 with the new notice, first visit, map, guide, wormholes.html and pi.html open without a page error. Desktop size, from a cloud machine: first visit seen at 0.2 s, map 0.5 s and loaded at 1.7 s, second visit 0.2 s and 0.5 s.
+- A 404 from r2z2.zkillboard.com in the console is the kill feed asking for the next kill before there is one, not a fault.
+- Still not checked: a real phone, Safari, a real sign-in with many characters, the update inside an installed desktop app. The delivery of the announcement was confirmed by its job, not by looking at the channel.
+- Next: watch for reports on the start picture and My assets. The next application release follows the weekly cadence.
+
 ### 2026-12-21 — Claude — Plan for the analysis-boost research (private repo branch claude/analysis-boost; nothing merged, nothing released)
 - Owner: another session put analysis/ on catseye-research branch claude/analysis-boost (coalitions and relations, creator characters, multibox estimates, role estimates). Asked: read analysis/HANDOFF.md and README.md; keep the data in the private repository only (no character name or id lists in this public repository); show a plan for notable/tools/merge.js (coalition membership, creator links) and for moving the multibox and role scoring into app/opintel.js; ask before merging to main or releasing.
 - Checked: the branch's synthetic test reproduces (6-client set high, 3-client set med, friends and random pilots not grouped); its check.js reproduces the 8-case review table in the README.
