@@ -2562,6 +2562,11 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-come-r .note { display: flex; align-items: center; gap: 4px; }
 .opi-come-r .note img { width: 18px; height: 18px; }
 .opi-come-r li > b { color: var(--ink); font-size: calc(16px * var(--fz)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.opi-come-a { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+.opi-come-a img { width: 32px; height: 32px; }
+.opi-come-a .note > span { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
+.opi-come-a > li > span > .note { flex-wrap: wrap; }
+.opi-come-a .opi-come-p b { color: var(--ink2); font-size: calc(17px * var(--fz)); }
 .opi-come-p { display: grid; justify-items: end; text-align: right; }
 .opi-come-p b { color: var(--ink); font-size: calc(20px * var(--fz)); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .opi-tag.opi-alv-high { border-color: var(--accent, #7aa7ff); color: var(--accent, #7aa7ff); }

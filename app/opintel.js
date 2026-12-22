@@ -1060,8 +1060,8 @@
   function insightHtml(r, ships) {
     var I = root.WCInsight, x = r.ins, N = r.duet && r.duet.next, help = [], h = '';
     if (!I) x = null;   // the sortie model stands on its own
-    var come = r.kind === 'character' ? comesHtml(r, ships) : '';
-    if (r.kind !== 'character' || !(x || N || come)) return '';
+    var come = r.kind === 'character' ? comesHtml(r, ships) : '', apart = r.kind === 'character' ? apartHtml(r, ships) : '';
+    if (r.kind !== 'character' || !(x || N || come || apart)) return '';
     var tile = function (cls, name, big, sub) { return '<div class="opi-tile ' + cls + '"><span class="opi-tn">' + esc(name) + '</span><b>' + big + '</b><span class="opi-ts">' + sub + '</span></div>'; };
     // the next sortie: ship, time, region, each with how often the top pick is right for pilots this regular
     var sh = (r.hours && r.hours.sh) || 0, pick = function (key, m, label, min) {
@@ -1071,8 +1071,9 @@
       return tile('', key ? T(key) : T('opi.nextTime') + ' (' + tzLabel(r.off) + ')', label(m.top[0]), '<em>' + pct(m.chance) + '</em>' + (rest.length ? ' · ' + T('opi.in.alt', rest.join(', ')) : ''));
     };
     var here = placeOn(), at = here && nextAt(r, r.id, ships);
-    h += placeHtml(r) + come;
-    if (come) help.push(T('opi.come.note'));
+    h += placeHtml(r) + come + apart;
+    if (come || apart) help.push(T('opi.come.note'));
+    if (apart) help.push(T('opi.come.apartN', pct(COME_MIN)));
     if (r.hist) help.push(T('opi.pl.note'));
     var t = '';
     if (N || at) {
@@ -1448,6 +1449,15 @@
       return tile(far ? 'opi-dim' : '', T('opi.pl.' + y[0]), esc(pct(y[1].p)) + (k >= 1.15 ? ' ↑' : k <= 0.87 ? ' ↓' : ''),
         esc(T('opi.pl.avg', pct(y[1].avg))) + ' · ' + T(far ? 'opi.pl.out' : 'opi.pl.in', sysHtml(y[1].base), y[1].ly.toFixed(1), y[2]));
     }).join('');
+  }
+  // the likely alts who hardly ever come along: said as such, with the ships they fly on their own
+  function apartHtml(r, ships) {
+    var list = ((r.mbx && r.mbx.alts) || []).filter(function (x) { return x.level === 'high' && x.comes && x.comes.p < COME_MIN; }).sort(function (a, b) { return b.comes.p - a.comes.p; });
+    return !list.length ? '' : '<div class="fac-sub">' + esc(T('opi.come.apart')) + '</div><ul class="opi-come-r opi-come-a">' + list.map(function (x) {
+      var H = ((x.fly && x.fly.hulls) || []).slice(0, 2);
+      return '<li>' + face(x.id) + '<span>' + zkA('character', x.id, nameOf(r, x.id)) + neon(x.marks, true) + (H.length ? '<span class="note">' + H.map(function (h) { return '<span>' + icon(h[0], 18) + esc(shipName(ships, h[0])) + '</span>'; }).join('') + '</span>' : '') + '</span>' +
+        '<div class="opi-come-p"><b>' + pct(x.comes.p) + '</b><span class="note">' + esc(T('opi.come.p')) + '</span><span class="note">' + esc(T('opi.come.n', fmtN(x.comes.fights), fmtN(x.comes.came))) + '</span></div></li>';
+    }).join('') + '</ul>';
   }
   function comesHtml(r, ships) {
     var list = ((r.mbx && r.mbx.alts) || []).filter(function (x) { return x.comes && x.comes.p >= COME_MIN; }).sort(function (a, b) {

@@ -582,6 +582,16 @@ test('multibox and fight roles: co-attackers\' pages and loss pages, high groups
   assert.ok(crowd.includes('opi-come-h">opi.altMore(6)<') && (more.match(/<li /g) || []).length === 6, more);
   assert.ok(more.indexOf('<b>60%</b>') > 0 && more.indexOf('<b>60%</b>') < more.indexOf('<b>35%</b>') && !more.includes('<b>65%</b>'), 'likeliest first, the cards not repeated');
   r2.mbx.alts = [one]; assert.ok(!OI.render(r2, cx).includes('opi-come-r'));
+  // a likely alt who hardly ever comes along is still named, as one who flies apart, with the ships of their own sorties
+  const low = (id, level, p) => Object.assign({}, one, { id, level, out: null, marks: [], comes: { fights: 39, came: 5, p, hulls: [[11393, 0.3]] }, fly: { n: 55, hulls: [[22456, 7], [22452, 7], [22460, 6]] } });
+  r2.mbx.alts = [low(801, 'high', 0.066), low(802, 'maybe', 0.05)];
+  const alone = OI.render(r2, cx), far = alone.slice(alone.indexOf('opi.come.apart<'), alone.indexOf('</ul>', alone.indexOf('opi-come-a')));
+  assert.ok(far.includes('/character/801/') && far.includes('<b>7%</b>') && far.includes('opi.come.n(39,5)') && !far.includes('/character/802/'), far);
+  assert.ok(far.includes('types/22456/') && far.includes('types/22452/') && !far.includes('types/22460/') && !far.includes('types/11393/'), 'two ships of their own, not the guess for this pilot\'s fight');
+  assert.ok(!alone.includes('>opi.come.t<') && alone.includes('opi.come.apartN(10%)'), 'nobody is said to come along');
+  r2.mbx.alts = many.concat(low(801, 'high', 0.066)); const mix = OI.render(r2, cx);
+  assert.ok(mix.indexOf('>opi.come.t<') > 0 && mix.indexOf('>opi.come.t<') < mix.indexOf('>opi.come.apart<') && mix.includes('opi-come-h">opi.altMore(6)<'), 'after those who come, and not counted among them');
+  r2.mbx.alts = [one]; assert.ok(!OI.render(r2, cx).includes('opi.come.apart'));
   // the alt list names the ships themselves, one when it is half of the sorties
   r2.mbx.alts[0].fly = { n: 40, hulls: [[22456, 30], [22452, 6], [22460, 4]] };
   const fly1 = OI.render(r2, cx); assert.ok(/opi-alt-fly">(?:(?!<\/span><\/span>).)*75%/.test(fly1) && !/opi-alt-fly">(?:(?!opi-alt-m note).)*15%/.test(fly1), 'only the ship that is most of it');

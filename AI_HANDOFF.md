@@ -1186,3 +1186,8 @@ Owner: Enso Mighty.
 - **Who is likely to come along** showed four at most. Now the four likeliest keep their cards and everybody else follows in short lines with ship and chance.
 - The chance needs the alt's own killmail page, and only seven companions are read to find the alts. `altPages()` reads the likely alts still missing, six at most, after the alts are named. The estimate of who is an alt does not use them. About 1 to 1.5 seconds each.
 - Tests 651/651. Checked live in Chromium in seven languages and at phone width. Not released.
+
+### 2026-12-22 — Claude — Likely alts who mostly fly apart are named on the first slide (branch claude/amazing-carson-lyuoks)
+- Owner chose to show them. Before, a likely alt with under 10% chance to come along (`COME_MIN`) was simply missing from the first slide, which looked as if none had been found.
+- `app/opintel.js apartHtml()`: its own row below those who come along, "대체로 따로 다니는 알트", with the chance, the record and the two ships the alt flies most on its own. Only alts rated likely; the "?" note says where the line is.
+- Tests 651/651. Checked live in Chromium: seven languages, light theme, phone width. Not released.
