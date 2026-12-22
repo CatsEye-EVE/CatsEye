@@ -39,18 +39,21 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Préparer un itinéraire](https://catseye-eve.github.io/CatsEye/guide-fr.html#route)** : le plus court et le plus sûr côte à côte, jusqu’à 20 étapes dans le meilleur ordre, une liste de systèmes à éviter et des raccourcis par Thera et Turnur avec les signatures où warper. « Lowsec d’insurrection (bulles) » tient les itinéraires hors du lowsec où bulles et bombes fonctionnent. Une petite fenêtre garde à côté du jeu les sauts restants et le danger devant vous.
 - **[Gatecamps et ganks](https://catseye-eve.github.io/CatsEye/guide-fr.html#camps)** : le flux en direct de zKillboard signale les portails campés en low et null et les ganks en highsec, sur la carte et sur votre itinéraire.
 - **[Kills et combats en direct](https://catseye-eve.github.io/CatsEye/guide-fr.html#live)** : chaque kill de joueur de la dernière heure sur la carte, les combats avec les deux camps et les gangs en roaming avec leur trajet.
-- **[Sauts de capitaux](https://catseye-eve.github.io/CatsEye/guide-fr.html#jump)** : la portée de chaque classe et niveau de compétence, et des trajets de sauts qui s’arrêtent là où l’on peut docker. Chaque saut indique l’attente avant de sauter et l’épuisement à l’arrivée.
+- **[Sauts de capitaux](https://catseye-eve.github.io/CatsEye/guide-fr.html#jump)** : saisissez départ et arrivée dans le panneau de saut ; la portée de chaque classe et niveau de compétence, et des trajets de sauts qui s’arrêtent là où l’on peut docker. Chaque saut indique l’attente avant de sauter et l’épuisement à l’arrivée.
 - **[Marché et transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#market)** : les cinq hubs côte à côte, carnet d’ordres, marge après frais et profit par saut.
 - **[Trouver des agents](https://catseye-eve.github.io/CatsEye/guide-fr.html#agents)** : par niveau, faction et division, les plus proches d’abord.
 - **[Chaîne de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#chain)** : (alpha) enregistrée à partir de vos sauts, avec signatures, statics, masse et temps restant. Une sauvegarde de carte Nexum (JSON) peut aussi être importée dans la chaîne.
 - **[Consulter les sites de trous de ver](https://catseye-eve.github.io/CatsEye/guide-fr.html#whref)** : effets de système, statiques, types de trous de ver, distance de saut selon la masse et chaque site dormeur de C1 à C6 avec ses vagues, déclencheurs et butin bleu.
-- **[Renseignement](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls ; analysez un combat depuis vos logs ou killmails et revoyez-le en 3D.
+- **[D-scan et local](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls. L’[analyse du journal de combat](https://catseye-eve.github.io/CatsEye/guide-fr.html#pvp) décortique un combat depuis vos logs ou killmails et le rejoue en 3D.
+- **[Analyse de l’adversaire](https://catseye-eve.github.io/CatsEye/guide-fr.html#opi)** : connectez-vous avec EVE et saisissez un pilote, une corporation ou une alliance : danger, heures d’activité, vaisseaux habituels, fits perdus, alts probables et prochain combat. Collez toute la liste du local pour voir qui est dangereux et qui vole ensemble. Deux fois par jour chacune, d’après les killmails publics.
 - **[Dessin et salons partagés](https://catseye-eve.github.io/CatsEye/guide-fr.html#draw)** : dessinez sur la carte et partagez-le avec votre flotte dans un salon chiffré.
 - **[Mes biens](https://catseye-eve.github.io/CatsEye/guide-fr.html#assets)** : une fois connecté, valeur nette, biens, ordres et transactions au même endroit. Transactions, frais et valeur nette restent sur votre appareil jusqu’à 3 ans.
 - **[Utilitaires](https://catseye-eve.github.io/CatsEye/guide-fr.html#start)** : [estimation d’objets](https://catseye-eve.github.io/CatsEye/guide-fr.html#ap), calculateur de risque de gank, [rapport de transport](https://catseye-eve.github.io/CatsEye/guide-fr.html#trip), référence des trous de ver, bénéfice PI et questions fréquentes dans un onglet. La vérification de gank note un fit de « Incitation minime » à « Proie juteuse ».
 - **[À votre façon](https://catseye-eve.github.io/CatsEye/guide-fr.html#save)** : des profils de carte prêts pour le transport, le PvP, les capitaux, les trous de ver, l’industrie et le commerce, une limite de 30 ou 15 FPS pour plusieurs clients, et pour chaque type d’alerte, l’appareil ou [Discord](https://catseye-eve.github.io/CatsEye/guide-fr.html#discord).
 
 <p><img src="assets/guide/route-en.webp" width="260" alt="Itinéraire de Jita à Amamake en évitant le lowsec d’insurrection"> <img src="assets/guide/kills-en.webp" width="260" alt="Quand les kills ont lieu dans un système"> <img src="assets/guide/market-en.webp" width="260" alt="Les cinq hubs commerciaux côte à côte"></p>
+
+<p><img src="assets/guide/opi-en.webp" width="260" alt="Analyse d’un pilote fictif"> <img src="assets/guide/jump-en.webp" width="260" alt="Itinéraire de saut avec départ et arrivée dans le panneau de saut"> <img src="assets/guide/home-en.webp" width="260" alt="Outils classés selon ce que vous voulez faire"></p>
 
 <p><img src="assets/guide/whsites-en.webp" width="400" alt="Sites dormeurs dans la référence des trous de ver"> <img src="assets/guide/gank-en.webp" width="400" alt="Le calculateur de risque de gank note un transporteur comme proie juteuse"></p>
 
@@ -103,14 +106,14 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | Va vers | Quoi | Quand |
 |---|---|---|
 | ESI, EVE-Scout, EVE Ref, zKillboard, Fuzzwork, ce dépôt | Requêtes de données de jeu publiques | À l’ouverture et au rafraîchissement |
-| ESI (Fenris) | Les noms de personnages collés dans Intel du local | Au collage d’une liste du local (vérification automatique désactivée : seulement en appuyant sur Vérifier le local) |
-| zKillboard | Identifiants de personnage d’Intel du local, jusqu’à 60 | Seulement en appuyant sur la vérification des lanciers et des transports de fret hyperspatiaux |
-| ESI (Fenris), zKillboard | Le nom saisi dans Analyse de l’adversaire · les identifiants du pilote et de ceux qui volent avec lui, ceux des pilotes d’une liste du local | En appuyant sur Analyse de l’adversaire ou Analyse de combat du local (connexion requise). Si une liste du local et un d-scan sont collés, jusqu’à 15 pilotes pour les rapprocher des vaisseaux |
+| ESI (Fenris) | Les noms de personnages collés dans D-scan et local | Au collage d’une liste du local (vérification automatique désactivée : seulement en appuyant sur Vérifier le local) |
+| zKillboard | Identifiants de personnage de D-scan et local, jusqu’à 60 | Seulement en appuyant sur la vérification des lanciers et des transports de fret hyperspatiaux |
+| ESI (Fenris), zKillboard | Le nom saisi dans Analyse de l’adversaire · les identifiants du pilote et de ceux qui volent avec lui ou sont nommés dans une bio, ceux des pilotes d’une liste du local | En appuyant sur Analyse de l’adversaire ou Analyse du local (connexion requise). Si une liste du local et un d-scan sont collés, jusqu’à 15 pilotes pour les rapprocher des vaisseaux |
 | Fenris eveonline.com | Requête de l’état des insurrections pirates | App de bureau seulement, à l’ouverture et au rafraîchissement. La version web utilise la copie prise à la génération du site |
 | Relais MQTT public | Un nombre aléatoire toutes les 30 secondes pour le compteur de connectés, et toutes les 3 minutes le même nombre avec la langue de la page, la version de Cat's Eye et web ou app | Tant que la page est ouverte ; un clic sur le compteur le coupe |
 | Relais MQTT public | Vos dessins, chiffrés | Seulement dans un salon partagé |
 | Relais MQTT public | Votre chaîne, chiffrée : systèmes, liaisons, signatures et noms donnés · noms, identifiants, positions et vaisseaux des pilotes en ligne | Seulement avec Partager au salon actif dans un salon partagé |
-| Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux et de logos d’alliance et de corporation | Quand Intel D-scan ou Intel du local affiche des résultats |
+| Serveur d’images de CCP (images.evetech.net) | Demandes d’images de vaisseaux et de logos d’alliance et de corporation | Quand D-scan et local affiche des résultats |
 | Données statiques de CCP (sde.evetech.net) | ID d’un type de vaisseau, d’un système ou d’un corps céleste | Quand la chaîne compte la masse d’un vaisseau passé, que Mes biens contient un trou de ver ou qu’un replay 3D s’ouvre |
 | GitHub (raw.githubusercontent.com), ou ce site en cas d’échec | Une requête pour la liste des bannières et avis et leurs images | À l’ouverture et toutes les 15 minutes |
 | Ce site (GitHub Pages) | Une requête pour le fichier des notes de mise à jour | À la première ouverture des notes de mise à jour |
@@ -119,7 +122,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | ESI (Fenris) | Noms saisis dans Suivi, pour trouver leur ID | Seulement quand vous appuyez sur Suivre |
 | Votre webhook Discord | Texte de l’alerte : titre, système et lien | Seulement après avoir collé votre propre URL de webhook, tant que la page ou l’app est ouverte |
 | Web3Forms (api.web3forms.com), par mail à evecatseye@gmail.com | Votre message et son type, nom et ID du personnage, version de Cat's Eye, langue de la page, web ou app, navigateur | Seulement quand vous appuyez sur Envoyer sous Signaler un bug |
-| Nulle part | Journaux de jeu ouverts dans Analyse de combat, D-scans collés, totaux quotidiens et dernière liste de Mes biens (la déconnexion efface la liste), registre des transactions et frais et fichiers de sauvegarde de Mes archives, fichiers Nexum ouverts dans l’itinéraire | Lus et gardés sur votre appareil seulement |
+| Nulle part | Journaux de jeu ouverts dans Analyse du journal de combat, D-scans collés, totaux quotidiens et dernière liste de Mes biens (la déconnexion efface la liste), registre des transactions et frais et fichiers de sauvegarde de Mes archives, fichiers Nexum ouverts dans l’itinéraire | Lus et gardés sur votre appareil seulement |
 | Fenris (login.eveonline.com, esi.evetech.net) | Connexion, puis les données du personnage que vous avez autorisées : voir [Connexion](https://catseye-eve.github.io/CatsEye/guide-fr.html#login) | Seulement après connexion |
 
 </details>
@@ -149,7 +152,7 @@ Vous utilisez Cat's Eye en stream ou en vidéo ? Les logos, un panneau Twitch, d
 | Données statiques de Fenris | Carte, noms, stations PNJ, agents |
 | Serveur d’images de Fenris | Icônes des objets |
 | EVE Ref | Archives quotidiennes des killmails |
-| zKillboard | Gatecamps, ganks, combats de milice, heures des kills, où les groupes du local tuent le plus, historique de lanciers et de transports de fret hyperspatiaux des pilotes du local, analyse de l’adversaire et analyse de combat du local |
+| zKillboard | Gatecamps, ganks, combats de milice, heures des kills, où les groupes du local tuent le plus, historique de lanciers et de transports de fret hyperspatiaux des pilotes du local, analyse de l’adversaire et analyse du local |
 | EVE-Scout | Liaisons et signatures de Turnur et Thera, avec autorisation |
 | Fuzzwork | Résumés des prix des hubs |
 | Manuel d’entrée dans Pochven d’Electus Matari | Candidats de sortie C729 |

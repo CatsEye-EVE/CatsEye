@@ -1080,6 +1080,13 @@
       window.WCUtil.go(utility[1] === 'wh' && !utility[2] ? 'whhome' : utility[1], utility[2]);
       return true;
     }
+    // #tool-<card>: one tool of the map, as About and the guide link it
+    var tool = /^#tool-(measure|jump|wh|live|follow|fw|agents|bm)$/.exec(hash);
+    if (tool) {
+      if (curView !== 'map') setView('map');
+      if (phoneSheet()) setSheet(false);
+      openCard(tool[1]); return true;
+    }
     // #ds=<token> a d-scan, #lc=<token> a local list, #ap=<token> an appraisal (app/util.js)
     var lk = utilOn && /^#(ds|lc|ap)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
     if (lk) { setView('util'); window.WCUtil.openLink(lk.kind, lk.token); return true; }
@@ -1108,7 +1115,9 @@
     state.stops = (o.v || '').split('.').map(function (id) { return byId[+id]; }).filter(function (i) { return i != null && i !== a && i !== b; }).slice(0, MAX_STOPS);
     stopNote = ''; save('stops', stopIds());
     saveEnds(); saveVia();
-    recompute(); fitRoute(); openCard('measure');
+    recompute();
+    if (phoneSheet() && load('sheetFold', null) !== true) setSheet(false);   // the numbers of the route lie in the sheet
+    fitRoute(); openCard('measure');
     return true;
   }
   function clearHash() {   // the link has done its job; a reload should not jump back

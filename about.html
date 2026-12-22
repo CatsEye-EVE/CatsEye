@@ -66,8 +66,12 @@
   .hero p { color: var(--text); }
   .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
   .start-links { margin-top: 20px; display: grid; gap: 2px; }
-  .start-links a { display: flex; align-items: center; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--line2); }
-  .start-links a::after { content: "→"; margin-left: auto; padding-left: 12px; }
+  .start-links p { display: flex; margin: 0; border-bottom: 1px solid var(--line2); }
+  .start-links a { display: flex; align-items: center; min-height: 44px; padding: 6px 0; }
+  .start-links a:not(.g) { flex: 1; min-width: 0; color: var(--ink); text-decoration: none; }
+  .start-links a:not(.g)::before { content: "→"; padding-right: 10px; color: var(--accent); }
+  .start-links a:not(.g):hover { text-decoration: underline; }
+  .start-links a.g { flex: none; padding-left: 14px; font-size: 13px; color: var(--muted); }
   /* a picture gets its address from app/about.js, once, in the visitor's language; its place is kept until then */
   .shot { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--line2); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); background: #000; }
   h2 { margin: 48px 0 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--line2); padding-bottom: 6px; }
@@ -119,9 +123,11 @@
       </div>
       <div class="start-links">
         <strong data-t="startH">Try a task</strong>
-        <a href="guide.html#route" data-guide="route" data-t="startRoute">Compare routes from Jita to Amarr</a>
-        <a href="guide.html#camps" data-guide="camps" data-t="startRisk">Check for gate camps before hauling</a>
-        <a href="guide.html#jump" data-guide="jump" data-t="startJump">Find a capital jump within range</a>
+        <p><a href="./#route=30000142-30002187" data-t="startRoute">Compare routes from Jita to Amarr</a><a class="g" href="guide.html#route" data-guide="route" data-t="guide">Guide</a></p>
+        <p><a href="./#utab-haul" data-t="startRisk">Check for gate camps before hauling</a><a class="g" href="guide.html#trip" data-guide="trip" data-t="guide">Guide</a></p>
+        <p><a href="./#tool-jump" data-t="startJump">Find a capital jump within range</a><a class="g" href="guide.html#jump" data-guide="jump" data-t="guide">Guide</a></p>
+        <p><a href="./#utab-dscan" data-t="startLocal">See who is in local</a><a class="g" href="guide.html#intel" data-guide="intel" data-t="guide">Guide</a></p>
+        <p><a href="./#utab-opi" data-t="startWho">Size up a pilot before a fight</a><a class="g" href="guide.html#opi" data-guide="opi" data-t="guide">Guide</a></p>
       </div>
     </div>
     <img class="shot" data-shot="screen" alt="" width="1280" height="720">
@@ -141,8 +147,9 @@
     <a class="feat" href="guide.html#agents" data-guide="agents"><img data-shot="agents" alt="" loading="lazy"><span data-f="agents">Finding agents</span></a>
     <a class="feat" href="guide.html#draw" data-guide="draw"><img data-shot="draw" alt="" loading="lazy"><span data-f="draw">Drawing and shared rooms</span></a>
     <a class="feat" href="guide.html#chain" data-guide="chain"><img data-shot="chain" alt="" loading="lazy"><span data-f="chain">Mapping a wormhole chain</span></a>
-    <a class="feat" href="guide.html#intel" data-guide="intel"><img data-shot="intel" alt="" loading="lazy"><span data-f="intel">D-scan and local intel</span></a>
-    <a class="feat" href="guide.html#pvp" data-guide="pvp"><img data-shot="replay" alt="" loading="lazy"><span data-f="pvp">Fight reports and 3D replay</span></a>
+    <a class="feat" href="guide.html#intel" data-guide="intel"><img data-shot="intel" alt="" loading="lazy"><span data-f="intel">D-scan and local lookup</span></a>
+    <a class="feat" href="guide.html#opi" data-guide="opi"><img data-shot="opi" alt="" loading="lazy"><span data-f="opi">Opponent and local analysis</span></a>
+    <a class="feat" href="guide.html#pvp" data-guide="pvp"><img data-shot="replay" alt="" loading="lazy"><span data-f="pvp">Combat log and 3D replay</span></a>
     <a class="feat" href="guide.html#assets" data-guide="assets"><img data-shot="assetmap" alt="" loading="lazy"><span data-f="assets">Your assets and wallet</span></a>
     <a class="feat" href="guide.html#whref" data-guide="whref"><img data-shot="whsites" alt="" loading="lazy"><span data-f="whref">Wormhole reference and sleeper sites</span></a>
     <a class="feat" href="guide.html#camps" data-guide="camps"><img data-shot="gank" alt="" loading="lazy"><span data-f="gank">Gank risk calculator</span></a>
@@ -152,7 +159,7 @@
 
   <nav aria-label="Feature guides"><h2 lang="en">Feature guides · EVE Online tools</h2>
     <p><a href="tools/" hreflang="en" lang="en">English</a> · <a href="tools/ko/" hreflang="ko" lang="ko">한국어</a> · <a href="tools/ru/" hreflang="ru" lang="ru">Русский</a> · <a href="tools/ja/" hreflang="ja" lang="ja">日本語</a> · <a href="tools/de/" hreflang="de" lang="de">Deutsch</a> · <a href="tools/es/" hreflang="es" lang="es">Español</a> · <a href="tools/fr/" hreflang="fr" lang="fr">Français</a></p>
-    <ul lang="en"><li><a href="tools/route-planner/" hreflang="en">Route planner</a></li><li><a href="tools/capital-jump-planner/" hreflang="en">Capital jump planner</a></li><li><a href="tools/gate-camp-checker/" hreflang="en">Gate camp checker</a></li><li><a href="tools/thera-turnur/" hreflang="en">Thera and Turnur</a></li><li><a href="tools/market-hauling/" hreflang="en">Market and hauling</a></li><li><a href="tools/wormhole-mapper/" hreflang="en">Wormhole mapper</a></li><li><a href="tools/dscan/" hreflang="en">D-scan analyzer</a></li><li><a href="tools/local-intel/" hreflang="en">Local intel</a></li><li><a href="tools/combat-log-analyzer/" hreflang="en">Combat log analyzer</a></li><li><a href="tools/asset-manager/" hreflang="en">Asset manager</a></li><li><a href="tools/agent-finder/" hreflang="en">Agent finder</a></li><li><a href="tools/sovereignty-map/" hreflang="en">Sovereignty and faction warfare map</a></li></ul></nav>
+    <ul lang="en"><li><a href="tools/route-planner/" hreflang="en">Route planner</a></li><li><a href="tools/capital-jump-planner/" hreflang="en">Capital jump planner</a></li><li><a href="tools/gate-camp-checker/" hreflang="en">Gate camp checker</a></li><li><a href="tools/thera-turnur/" hreflang="en">Thera and Turnur</a></li><li><a href="tools/market-hauling/" hreflang="en">Market and hauling</a></li><li><a href="tools/wormhole-mapper/" hreflang="en">Wormhole mapper</a></li><li><a href="tools/dscan/" hreflang="en">D-scan analyzer</a></li><li><a href="tools/local-intel/" hreflang="en">Local intel</a></li><li><a href="tools/opponent-analysis/" hreflang="en">Opponent analysis</a></li><li><a href="tools/combat-log-analyzer/" hreflang="en">Combat log analyzer</a></li><li><a href="tools/asset-manager/" hreflang="en">Asset manager</a></li><li><a href="tools/agent-finder/" hreflang="en">Agent finder</a></li><li><a href="tools/sovereignty-map/" hreflang="en">Sovereignty and faction warfare map</a></li></ul></nav>
 
   <h2 data-t="getH">Web or desktop</h2>
   <div class="two">

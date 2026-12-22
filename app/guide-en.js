@@ -12,9 +12,9 @@
         'On the <b>left of the map</b>: zoom in and out, the whole map, back to Jita, and the drawing tools (pen).',
         'The <b>right panel</b> holds windows such as the system card, the route and the jump route. The buttons at its top pick the window.',
         'On a screen 861 pixels wide or more, the map modes and layers move to the <b>left panel</b> with the legend and data sources, and the right panel shows one window at a time. × closes that window and <b>‹</b> on the left panel folds the map panel away; buttons on the map bring either back.',
-        "The list on the left of the <b>Utility</b> tab opens D-scan & local intel, the appraisal, the gank risk calculator, fight analysis, the hauling report, the wormhole reference, PI profit and the frequently asked questions directly. The ↗ beside the first four opens that tool alone in its own window. The right side starts empty; choose the frequently asked questions to get the search box and the answers."
+        "The <b>Utility</b> tab sorts the tools by what you want to do. To know who you face: <b>D-scan & local</b>, <b>Opponent analysis</b> and <b>Combat log analysis</b>. To travel and haul: the gate route, the jump route, the gank risk calculator and the hauling report. Appraisal, market, PI profit, the wormhole reference and the frequently asked questions open from here too. The list on the left switches between them, and the ↗ beside a name opens that tool alone in its own window."
       ],
-      img: ['screen'],
+      img: ['screen', 'home'],
       tip: "On a phone the right panel moves to the bottom of the screen, and a long press on a system opens the right-click menu. On the phone map only the card you picked is shown, and the menu at the top switches to another card at any time." },
     { id: 'route', h: 'Planning a gate route',
       steps: [
@@ -46,24 +46,34 @@
       ex: 'Around 23:35 EVE time on Friday 4 December, Amamake usually saw about 64 kills at that hour, the most on the route from Jita. A place like that deserves care even without a red mark.',
       img: ['gank'],
       tip: 'The <b>Camps &amp; ganks</b> layer button shows how many red marks there are.' },
-    { id: 'intel', h: 'Local intel',
+    { id: 'intel', h: 'Local check',
       steps: [
         'In the game, click the local member list and copy all of it with Ctrl+A, Ctrl+C.',
-        "Paste it into <b>D-scan & local intel</b> on the <b>Utility</b> tab. It is the same box as the D-scan, and your device tells a local list from a scan by itself. With <b>Auto-check local on paste</b> on (the default) a clear local list is looked up at once; anything doubtful waits for <b>Check local</b>. Pasting chat works too: the speakers’ names are picked out.",
+        "Paste it into <b>D-scan & local</b> on the <b>Utility</b> tab. It is the same box as the D-scan, and your device tells a local list from a scan by itself. With <b>Auto-check local on paste</b> on (the default) a clear local list is looked up at once; anything doubtful waits for <b>Check local</b>. Pasting chat works too: the speakers’ names are picked out.",
         'Pilots are grouped by alliance, or by corporation when there is none, largest first. NPC corporations share one line. Each line carries the alliance logo, or the corporation logo when there is none.',
         'The three largest groups get the five systems where they killed most lately, from zKillboard\'s stats. A click opens the system on the map.',
         'With <b>Camps &amp; ganks</b> on, it also says how many of them are on camp or gank killmails from the last hour.',
         'Below the groups, <b>Check N pilots on zKillboard</b> reads the all-time stats of up to 60 pilots, one every 1.5 seconds, and lists who flies or has lost a Lancer Dreadnought and how many jump freighters each has destroyed, Lancer pilots first.',
         'A tag such as "Jump freighters killed: 1" opens the latest killmail on zKillboard, and the numbers after it open the others. <b>Copy link</b> puts the names in a link: whoever opens it gets the same check on their own screen.',
-        'Below the list, <b>Combat analysis of this local</b> is for pilots logged in with EVE Online. It shows who is dangerous, who flies together and which ships each gang mostly uses. It reads up to 40 pilots in one go, about 1.6 seconds each, and results appear while it reads. You get two lists a day per character, reset at downtime (11:00 EVE time). Reading on in the same list is not counted again.',
-        'Enter a pilot, corporation or alliance name, or a ticker, in <b>Opponent analysis</b> for several pages on danger, active hours, usual ships, lost fits, likely alts and what to expect in the next fight. It needs the EVE login and works twice a day per character, reset at the same time. On the web, <b>Save web page</b> puts every page into one HTML file that opens without a login.'
+        "After the look-up, press the <b>Local analysis</b> line above the result to go on with the same list. <b>Opponent and local analysis</b> has the details."
       ],
       img: ['intel'],
-      tip: 'Names go to Fenris\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. The two combat analyses also read zKillboard by character ID. The list is not stored; only the latest results of the two analyses and how many you have used stay on this device. Alliance and corporation logos come from the CCP image server (images.evetech.net).' },
-    { id: 'pvp', h: 'Fight analysis',
+      tip: 'Names go to Fenris\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. Local and opponent analysis also read zKillboard by character ID. The list is not stored; only the latest results of the two analyses and how many you have used stay on this device. Alliance and corporation logos come from the CCP image server (images.evetech.net).' },
+    { id: 'opi', h: 'Opponent and local analysis',
+      p: ["Public killmails tell you what kind of pilot you are up against. Both analyses need the EVE login. Each character gets two opponent analyses and two local analyses a day, refilled at downtime (11:00 EVE time). Opening a result you already have that day is not counted."],
+      steps: [
+        "Open <b>Opponent analysis</b> on the <b>Utility</b> tab. There is one box: a single name or ticker analyses that pilot, corporation or alliance, a pasted local list analyses everybody on it.",
+        "The first page of an <b>Opponent analysis</b> is the overview. The next ones show danger, active hours, usual ships, lost fits, characters that look like the same person, and what to expect in the next fight.",
+        "Mains and alts are estimated from fights together, creation dates, the minute they joined a corporation, portraits, and links the pilot put in a bio. When it is not clear which one is the main, the page says so and names nobody.",
+        "<b>Local analysis</b> shows who is dangerous, who flies together and which ships each gang mostly uses. It reads up to 40 pilots in one go, about 1.6 seconds each, and results appear while it reads. Reading on in the same list is not counted again. Press a name to go on to that pilot’s opponent analysis.",
+        "On the web, <b>Save web page</b> puts every page of an opponent analysis into one HTML file that opens without a login."
+      ],
+      img: ['opi'],
+      tip: "All of it is an estimate from public killmails. If zKillboard did not answer for part of it, the result says so, and reading again is not counted. Both analyses read zKillboard by character ID; only the latest results and how many you have used stay on this device." },
+    { id: 'pvp', h: 'Combat log analysis',
       steps: [
         'The client writes every combat message to a game log. The files are in <b>Documents\\EVE\\logs\\Gamelogs</b>, one per session, named date_time_characterID.txt.',
-        'On the <b>Utility</b> tab, open <b>Fight analysis</b>, press <b>Open game logs</b> and pick one or more files, or drop them on the window. Logs from different characters can go in together.',
+        'On the <b>Utility</b> tab, open <b>Combat log analysis</b>, press <b>Open game logs</b> and pick one or more files, or drop them on the window. Logs from different characters can go in together.',
         'A gap of two minutes or more between combat lines starts a new fight. The newest fights come first, and the system is the one of the last jump or undock before the fight. <b>Fights with players only</b> leaves out ratting and missions.',
         'Open a fight for damage dealt and taken, average and peak DPS, the biggest hit and the hit rate. The timeline puts damage dealt above the line and damage taken below, 5 seconds per bar.',
         '<b>Opponents</b> lists each pilot with ticker and ship, damage both ways, and any scram, point, jam, neut or nos between you. <b>My weapons</b> shows hit quality from Wrecks to Grazes and the misses; <b>Weapons on me</b> shows what hit you.',
@@ -75,14 +85,14 @@
       ],
       img: ['replay'],
       tip: 'The files are read on your device only. Nothing is uploaded or saved, and closing the page forgets them. Logs from all seven client languages work.' },
-    { id: 'dscan', h: 'D-scan intel',
+    { id: 'dscan', h: 'D-scan',
       steps: [
         'In the game, click into the d-scan results and copy them all with Ctrl+A, Ctrl+C.',
-        "Paste it into <b>D-scan & local intel</b> on the <b>Utility</b> tab. It is the same box as local intel, and a scan is summarised without pressing anything. If the paste could also be a local list, press <b>Analyze D-scan</b>.",
+        "Paste it into <b>D-scan & local</b> on the <b>Utility</b> tab. It is the same box as the local check, and a scan is summarised without pressing anything. If the paste could also be a local list, press <b>Analyze D-scan</b>.",
         'The default view is <b>By distance</b>: within 500 km, 500–10,000 km (on grid), within 1 AU, 1–5 AU, 5–14.3 AU, and no distance shown. Each band lists the hull classes with their counts and ship names, and the icon before a class is the class bracket from the game overview. <b>By hull class</b> shows the table with the on-grid column. Each ship name comes with a picture of the ship. On wide windows the paste box moves to the left and the bands spread over several columns.',
         'Capitals, bubble ships (dictors, HICs), cyno ships (force recons, black ops) and covert ships (bombers, covert ops) get their own warning line at the top.',
         '<b>Copy link</b> packs the summary into a link. Whoever opens it, or pastes it into the d-scan box, sees the same bands and counts with the time the scan was taken. The summary rides in the part of the link after #, which browsers send to no server. Objects other than ships travel as numbers, and their English names come from ESI when the link opens.',
-        "Need only the d-scan reader? Bookmark the <b>D-scan page</b> at catseye-eve.github.io/d/. It loads lighter, and links copied there open there. A local list pasted there is looked up on that page too. With the EVE login, Opponent analysis and the combat analysis of a local work there as well and share the daily count with the full app. Open it with the <b>D-scan page ↗</b> button at the top of the d-scan card, or the ↗ beside its menu item.",
+        "Need only the d-scan reader? Bookmark the <b>D-scan page</b> at catseye-eve.github.io/d/. It loads lighter, and links copied there open there. A local list pasted there is looked up on that page too. Its <b>Opponent analysis</b> tab holds both analyses once you log in with EVE; the daily count is shared with the full app. Open it with the <b>D-scan page ↗</b> button at the top of the d-scan card, or the ↗ beside its menu item.",
         'Paste a local list and a d-scan within 20 minutes of each other and <b>Who is in which ship</b> matches them and shows the likely fit. It is an estimate from public killmails.'
       ],
       img: ['dscan'],
@@ -90,7 +100,7 @@
     { id: 'live', h: 'Live kills and fights',
       p: ['zKillboard\'s live feed brings in player kills from all of New Eden. Turn on the <b>Live kills</b> layer and the last hour\'s kills show as dots on the map; a new kill sends a ring out from its system. Bigger dots mean more ISK lost. Switching the layer on also opens the <b>Live kills</b> window; <b>Reading the map</b> at its top explains every mark.'],
       list: [
-        'Open D-scan intel, Local intel or Fight analysis straight from Live kills.',
+        'Open D-scan & local or Combat log analysis straight from Live kills.',
         'Press − to fold the fight popup and + to reopen the updated summary. You can still select systems while it is folded.',
         '<b>Card beside a system</b>: click a system with kills in the last hour and a card opens next to it with the fight there, the latest five kills (the victim\'s corporation and the attacker count) and the gangs that passed through. On a phone the card sits at the bottom of the map. A system with a fight or a roaming gang opens the Live kills window at that fight or gang, unfolded; on a phone it goes straight there without the card. <b>Open in Live kills</b> at the bottom of the card does the same.',
         '<b>Fights</b>: six or more ships lost in one system with no gap over 10 minutes, and losses on both sides, make a fight; one-sided losses need 15 ships. A fight longer than an hour still counts from its first kill, up to 6 hours. A fight in progress gets a red ring and, above it, a small table with the system name on top and one row per side, such as "Team A · 34 pilots · 9 lost · 1.4B" over "Team B · 21 pilots · 6 lost · 3.2B"; click the table for the fight details. The rows give the pilots of each side, the ships that side lost and what they were worth. The Live kills window lists each fight on one line with the same numbers; click the line to unfold it. Unfolded, and in the card beside a system, both sides sit next to each other with pilots, ships lost and ISK lost; the bar underneath is the share of ships lost. A line below names the side that destroyed more, such as "Team B: 9 destroyed, 6 lost", so a small side that won reads as such. Open it in the <b>Fights</b> tab of the <b>Live kills</b> window for both sides\' alliances and corporations, pilot counts, ships and ISK lost, and the zKill battle report. Next to the system name the label shows the ticker of the sov holder, or the security status in lowsec. A fight where CONCORD destroyed at least half the ships is labelled Gank instead of Fight, and a fight above 100B destroyed sparkles in a gold border.',
@@ -119,7 +129,7 @@
     { id: 'jump', h: 'Capital jump routes',
       steps: [
         'In the jump route window, pick your ship class (dreadnought, carrier and force auxiliary, jump freighter and others) and your Jump Drive Calibration level.',
-        'Type the start and the destination in the route window, or set them with a right-click. Stops set in the route window apply here too: each leg runs to the next stop.',
+        'Type the start and the destination at the top of this window. A right-click or the route window works too; both windows always show the same pair. The settings you need less often open under <b>Fatigue, Lancers, docking</b>. Stops set in the route window apply here too: each leg runs to the next stop.',
         'Pochven and Zarzakh block jump drives, and so does highsec for every ship except jump freighters: a jump freighter jumps straight out of highsec and only can\'t jump into it. Otherwise the route opens with a <b>launch system</b> to reach by gates: the one with the fewest jumps among those at most 5 gates past the nearest, and <b>Other launch systems</b> lists gates against jumps for the rest. Gate camps and busy low/null systems on the way (100+ characters on killmails in 7 days, or 5+ losses in the last hour) get a warning tag; the pick itself stays as chosen.',
         'Two routes appear side by side. <b>Fewest jumps</b> takes the fewest jumps; <b>Station stops</b> docks at every stop. Until you pick one, a jump freighter gets Station stops and other ships Fewest jumps.',
         '<b>Other systems</b> next to a stop swaps it for another system in range of both neighbours.',
@@ -266,7 +276,7 @@
         '<b>Home</b>: each character keeps one home system. Right-click a system on the map or in the chain and pick <b>Set as my home</b>, or use <b>Change</b> in the character menu at the top. <b>Home</b> in the Route window or the map\'s right-click menu finds the way from where you are to your home. For a wormhole home it uses the Chain tab\'s links: the gate route to the way in, then the wormholes in order with their signatures.',
         '<b>Ship, skills, fatigue</b>: the Jump route window gets the ship class, the Jump Drive Calibration level and the jump fatigue time left. Fees on the Market tab take Accounting and Broker Relations from your skills; <b>Load my skills</b> in Fees reads them again. <b>Load my standings</b> asks for one more permission, then fills in the standings toward each hub owner\'s corporation and faction.',
         '<b>Waypoints</b>: each route gets <b>Send to the in-game autopilot</b>, and <b>Set Destination in game</b> in the right-click menu sends one system. Routes with wormhole legs cannot be sent.',
-        '<b>Killmails</b>: the Fight analysis window lists your recent kills and losses, and the ones that match the chosen fight.',
+        '<b>Killmails</b>: the Combat log analysis window lists your recent kills and losses, and the ones that match the chosen fight.',
         '<b>Market orders</b>: <b>My orders</b> on the Market tab takes in your game orders and checks every 5 minutes whether you are first or undercut. The button at the top of <b>My orders</b> turns undercut alerts off. Orders for the same item at the same place that differ only in price share one row; click it to expand. In the order book your own orders are outlined and tagged <b>Mine</b>. <b>My assets</b> reads the same orders to count items on sell orders and the escrow of buy orders.',
         '<b>Assets and wallet</b>: <b>My assets</b> and <b>Transactions</b> on the Market tab and the <b>My assets</b> layer on the map. This access is approved separately the first time you open one of them, and it also reads the names of structures that hold your assets.'
       ],

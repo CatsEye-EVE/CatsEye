@@ -305,3 +305,29 @@ test('rules only: no character names or id lists in the module, and it ships wit
   assert.match(read('.github/workflows/pages.yml'), /'app\/opmbx\.js'/, 'lazy content tag on the web');
   assert.match(read('app/map.js'), /loadScript\('app\/opmbx\.js'\)/);
 });
+
+test('characters a pilot links as main or alt in the bio, and only those', () => {
+  const l = (id, n = 'Some Pilot') => `<a href="showinfo:1377//${id}">${n}</a>`, is = (s) => M.saidIn(s, 1).map((x) => x.id + (x.as ? ':' + x.as : ''));
+  assert.deepEqual(is('Main: ' + l(5)), ['5:main']);
+  assert.deepEqual(is('<b>Alt of </b>' + l(5) + '<br>o7'), ['5:main']);
+  assert.deepEqual(is(l(5) + "'s alt"), ['5:main']);
+  assert.deepEqual(is('Alts: ' + l(5) + ' ' + l(6) + ', ' + l(7)), ['5:alt', '6:alt', '7:alt']);
+  assert.deepEqual(is(l(5) + ' alt'), ['5'], 'whose alt is not said');
+  assert.deepEqual(is('Old main / alt: ' + l(5)), ['5']);
+  assert.deepEqual(is('\ubcf8\uce90: ' + l(5) + '<br>\ubd80\uce90: ' + l(6)), ['5:main', '6:alt']);
+  assert.deepEqual(is('Main: ' + l(1)), [], 'a link to oneself');
+  // denied, quoted, pasted from a chat, told about others, or no word on it at all
+  for (const s of ['NOT a ' + l(5) + ' alt', 'Not ' + l(5) + ' ALT', '[12:01:02] ' + l(5) + ' > nice alt', l(5) + ' &gt; you need a second alt',
+    '"my main" ' + l(5), 'Ever met an alt of you? ' + l(5), 'RIP ' + l(5), 'Main FC of my corp is ' + l(5), l(5) + ' fly safe',
+    'Main: <a href="showinfo:2//98000001">Some Corp</a>', 'This long story about how my main once met somebody at a gate in the middle of the night ' + l(5)])
+    assert.deepEqual(is(s), [], s);
+  assert.deepEqual(M.saidIn("u'Main: " + l(5) + "'", 1).map((x) => x.id), [5], 'the other way ESI sends a bio');
+});
+test('one person by what the characters write, both ways and through each other', () => {
+  const own = { 1: {}, 2: { said: [{ id: 1, as: 'main' }] }, 3: { said: [{ id: 2, as: '' }] }, 9: { said: [{ id: 8, as: 'main' }] } };
+  assert.deepEqual(M.saidOf(1, [], own), { ids: [2, 3], main: 1 });
+  assert.deepEqual(M.saidOf(3, [], own), { ids: [2, 1], main: 1 });
+  assert.deepEqual(M.saidOf(9, [], own), { ids: [8], main: 8 });
+  assert.deepEqual(M.saidOf(1, [], { 1: { said: [{ id: 2, as: 'main' }] }, 2: { said: [{ id: 1, as: 'main' }] } }), { ids: [2], main: 0 }, 'each calls the other one the main');
+  assert.deepEqual(M.saidOf(4, [], {}), { ids: [], main: 0 });
+});

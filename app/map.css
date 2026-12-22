@@ -2492,7 +2492,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .uh-h { margin: 4px 0 2px; font-size: calc(18px * var(--fz)); font-weight: 600; color: var(--ink); }
 .uh-g { margin-top: 18px; }
 .uh-g h3 { margin: 0 0 8px; font-size: calc(13px * var(--fz)); font-weight: 600; color: var(--muted); }
-.uh-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+.uh-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 212px), 1fr)); gap: 8px; }
 .uh-c { display: grid; align-content: start; gap: 4px; min-height: 84px; padding: 12px 14px; text-align: start; border: 1px solid var(--line); border-radius: var(--radius); background: var(--win); color: var(--text); white-space: normal; cursor: pointer; }
 .uh-c:hover { border-color: var(--line2); background: var(--raised); }
 .uh-c:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -2781,7 +2781,7 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .unav-ext { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; color: var(--muted); text-decoration: none; }
 .unav-ext:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .ds-inp .intel-btns { margin-bottom: 0; }
-#upage-dscan .check { margin-top: 8px; }
+.ds-inp .check { margin-top: 8px; }
 #dsPrivacy, #dsStatus { margin: 6px 0; }
 #dsStatus { color: var(--accent); font-size: calc(12px * var(--fz)); }
 #dsStatus:empty { display: none; }

@@ -423,6 +423,12 @@
       var own = r.kind === 'character' && M ? owners(c, ownerIds(M, all, opts, r.id).filter(function (x) { return !have[x]; })).then(function (o) {
         Object.keys(have).forEach(function (x) { o = o || {}; o[x] = have[x]; }); return o;
       }) : Promise.resolve(null);
+      // who the pilot, or one of the companions, names as their own in the bio: those characters' facts and names too
+      own = own.then(function (o) {
+        if (!o || !M) return o;
+        var more = (M.saidOf ? M.saidOf(r.id, [], o).ids : []).filter(function (x) { return !o[x]; }).slice(0, SAID_MAX);
+        return more.length ? Promise.all([owners(c, more), named(c, r, more)]).then(function (g) { Object.keys(g[0] || {}).forEach(function (x) { o[x] = g[0][x]; }); return o; }) : o;
+      });
       return Promise.all([named(c, r, ids), own]).then(function (g) {
         if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, first, opts); if (c.debug) c.debug(all, opts); }
         return Promise.all([altPages(c, r, all, opts.full || {}), mainFacts(c, r, opts.owners || {})]).then(function (y) { return y[0]; });
@@ -454,12 +460,13 @@
   // the pilot's likely alts with their creation dates (read before) and all-time totals, one zKillboard request each
   function mainFacts(c, r, own) {
     var alts = r.kind === 'character' && r.mbx ? r.mbx.alts.filter(function (x) { return x.level === 'high'; }) : [];
+    if (r.mbx && r.mbx.saidMain) r.mbx.main = r.mbx.saidMain;   // their own words before any estimate
     if (!alts.length || alts.length > MAIN.read) return Promise.resolve();
     return Promise.all(alts.map(function (x) { return Promise.resolve(c.zk(ZK + '/api/stats/characterID/' + x.id + '/kills/')).catch(function () { return null; }); })).then(function (l) {
       var all = [{ id: r.id, born: (own[r.id] || {}).born || Date.parse(r.born) / 1000 || 0, k: r.totals.kd }].concat(alts.map(function (x, i) {
         return { id: x.id, born: (own[x.id] || {}).born || 0, k: l[i] && l[i].info ? l[i].shipsDestroyed || 0 : null };
       }));
-      if (all.every(function (x) { return x.born && x.k != null; })) r.mbx.main = mainOf(all);   // a refused request decides nothing
+      if (!r.mbx.saidMain && all.every(function (x) { return x.born && x.k != null; })) r.mbx.main = mainOf(all);   // a refused request decides nothing
       r.mbx.facts = {}; all.forEach(function (x) { r.mbx.facts[x.id] = [x.born, x.k]; });
     });
   }
@@ -497,6 +504,22 @@
   }
   // a Twitch or YouTube channel in the pilot's own bio: 52 of 151 known creators have one there, 5 of 1,894 other pilots
   var CHANNEL = /twitch\.tv\/(?!videos|directory|clip)\w{3,}|youtube\.com\/(?:@|c\/|channel\/|user\/)[\w%.-]+/i;
+  var SAID_MAX = 8;   // characters named in bios that are read as well
+  // the characters named in the bios join the list: sure, also when no killmail has the two together (apart)
+  function declared(M, r, own) {
+    if (!M.saidOf) return;
+    var m = r.mbx, high = function () { return m.alts.filter(function (x) { return x.level === 'high'; }).map(function (x) { return x.id; }); };
+    var s = M.saidOf(r.id, high(), own);
+    var all = high().concat(s.ids);
+    all.forEach(function (id) {
+      if (s.ids.indexOf(id) < 0 && !all.concat(r.id).some(function (y) { return M.said(own[id], y) || M.said(own[y], id); })) return;
+      var x = m.alts.filter(function (a) { return a.id === id; })[0];
+      if (!x) m.alts.push(x = { id: id, level: 'high', why: [], days: 0, shared: 0, out: null, apart: 1 });
+      x.level = 'high'; x.why = ['said'].concat(x.why);
+    });
+    m.alts.sort(function (a, b) { return (a.level === 'high' ? 0 : 1) - (b.level === 'high' ? 0 : 1) || (a.apart || 0) - (b.apart || 0); });
+    if (s.main) m.saidMain = s.main;
+  }
   function owners(c, ids) {
     var out = {}, nil = function () { return null; };
     if (!c.esiGet || !ids.length) return Promise.resolve(null);
@@ -512,6 +535,8 @@
         if (g[2]) { o.ph = g[2].ph; o.bg = g[2].bg; }
         if (g[0] && root.WCMbx && root.WCMbx.bioKey) o.bio = root.WCMbx.bioKey(g[0].description);
         if (g[0] && CHANNEL.test(g[0].description || '')) o.media = 1;
+        var said = g[0] && root.WCMbx && root.WCMbx.saidIn ? root.WCMbx.saidIn(g[0].description, id) : [];
+        if (said.length) o.said = said;
         if (o.born || o.joins || o.ph) out[id] = o;
       });
     })).then(function () { return out; });
@@ -874,6 +899,7 @@
       var mine = M.playerOf(rep, r.id);
       r.mbx.player = mine && mine.confidence === 'high' ? pack(mine) : null;
       r.mbx.alts = M.altsOf(rep, r.id);
+      declared(M, r, opts.owners || {});
       r.mbx.read = Object.keys(opts.owners || {}).length;
       r.crew = crewOf(kms, r.id, r.mbx.alts.filter(function (x) { return x.level === 'high'; }).map(function (x) { return x.id; }), r.at || Date.now());
       // the most of the pilot and these alts on one killmail
@@ -1578,11 +1604,12 @@
         (f.cap.both >= 2 ? '<span class="note"> · ' + esc(T('opi.altCapBoth', f.cap.days, f.cap.both)) + '</span>' : '') + '</span>' : '');
   }
   function altList(r, m) {
-    var likely = m.alts.filter(function (x) { return x.level === 'high'; }).length, n = m.alts.length, near = ((m.player && m.player.near) || []).filter(function (id) { return !m.alts.some(function (x) { return x.id === id; }); });
+    // those only a bio names were never seen flying along: they are no clients to count
+    var apart = m.alts.filter(function (x) { return x.apart; }).length, likely = m.alts.filter(function (x) { return x.level === 'high' && !x.apart; }).length, n = m.alts.length - apart, near = ((m.player && m.player.near) || []).filter(function (id) { return !m.alts.some(function (x) { return x.id === id; }); });
     var note = [T('opi.altsNoteC', fmtN(m.n), fmtN(m.read || 0)), m.facts && T('opi.mainNote', MAIN.kills.toFixed(1), fmtN(MAIN_TEST.n), fmtN(MAIN_TEST.named), fmtN(MAIN_TEST.right))], h = '';
-    if (!n) return sec('alts', '<p class="note">' + esc(T(r.miss ? 'opi.altsMiss' : 'opi.altsC0')) + '</p>', !r.miss, note);
+    if (!m.alts.length) return sec('alts', '<p class="note">' + esc(T(r.miss ? 'opi.altsMiss' : 'opi.altsC0')) + '</p>', !r.miss, note);
     var dash = (HOUR[S.c.lang()] || [])[1] || '–', count = likely === n || !likely ? String(n + 1) : (likely + 1) + dash + (n + 1);
-    h = '<p class="opi-peak"><b>' + esc(T('opi.alts', count)) + '</b>' + (m.max > 1 ? ' · ' + kmLink(m.maxKm, T('opi.altsProven', m.max)) : '') + ' <span class="opi-tag">' + esc(T('opi.est')) + '</span></p>' +
+    h = '<p class="opi-peak"><b>' + esc(n ? T('opi.alts', count) : T('opi.altsSaid', fmtN(apart))) + '</b>' + (m.max > 1 ? ' · ' + kmLink(m.maxKm, T('opi.altsProven', m.max)) : '') + ' <span class="opi-tag">' + esc(T('opi.est')) + '</span></p>' +
       '<ul class="opi-alts">' + m.alts.slice(0, ALT_LIST).map(function (x) {
         var why = x.why.map(function (k) { return k === 'follow' ? T(x.out && x.out.main ? 'opi.why.main' : 'opi.why.follow', x.out ? x.out.days : 0, x.out ? x.out.both : 0) : T('opi.why.' + k); });
         if (!why.length) why.push(T('opi.why.set'));   // linked through the others: a high group with this pilot in it
@@ -1591,7 +1618,8 @@
         if (f && f[0] && f[1] != null) why.push(T('opi.why.facts', new Date(f[0] * 1000).getUTCFullYear(), fmtN(f[1])));
         return '<li>' + face(x.id) + zkA('character', x.id, nameOf(r, x.id)) + altNeon(r, x) + ' <span class="opi-tag opi-alv-' + x.level + '">' + esc(T('opi.alv.' + x.level)) + '</span>' +
           altFly(x.fly) + '<span class="opi-alt-m note">' + why.map(esc).join(' · ') + '</span></li>';
-      }).join('') + '</ul>' + (n > ALT_LIST ? '<p class="note">' + esc(T('opi.altMore', fmtN(n - ALT_LIST))) + '</p>' : '');
+      }).join('') + '</ul>' + (m.alts.length > ALT_LIST ? '<p class="note">' + esc(T('opi.altMore', fmtN(m.alts.length - ALT_LIST))) + '</p>' : '');
+    if (m.alts.some(function (x) { return x.why.indexOf('said') >= 0; })) note.push(T('opi.saidNote'));
     if (near.length) note.push(T('opi.altsNearNote'));
     if (near.length) h += '<div class="fac-sub">' + esc(T('opi.altsNear')) + '</div><ul class="opi-alts">' + near.slice(0, 5).map(function (id) { return '<li>' + face(id) + zkA('character', id, nameOf(r, id)) + '</li>'; }).join('') + '</ul>';
     return sec('alts', h, false, note);

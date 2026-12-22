@@ -152,13 +152,72 @@
     'z34z4k').split(' '));
   // a bio reduced to what two characters of one player would share, or '' when it says nothing (empty, too short, the
   // game's own). ESI sends some bios as the text u'\\uc548...', which is read back first
-  function bioKey(s) {
+  function bioText(s) {
     s = String(s || '');
     var m = /^u(['"])([\s\S]*)\1$/.exec(s);
     if (m) s = m[2].replace(/\\u([0-9a-f]{4})/gi, function (x, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/\\x([0-9a-f]{2})/gi, function (x, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/\\[nrt]/g, ' ').replace(/\\(['"\\])/g, '$1');
-    s = s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    return s;
+  }
+  function bioKey(s) {
+    s = bioText(s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
     if (s.length < 3 && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]{2}/.test(s)) return '';
     return DEFAULT_BIO.has(bioHash(s)) ? '' : s.slice(0, 600);
+  }
+  /* The characters a pilot names as their own in the bio: "Main: <link>", "Alt of <link>", "<link> is my alt". Links to
+     characters only, since a name written as plain text was somebody else's in 1 of 4 bios looked at. Lines that deny it, quote
+     somebody or paste a chat are left out. as: 'main', 'alt' or '' (one person, which is which not said). */
+  var SAID = { line: 70,   // characters beside the links; longer lines were stories and quotes
+    no: /\b(?:not|no|isn'?t|never|nicht|kein|pas|sold|bought|rip|bro(?:ther)?|friend|corp|ceo|chance)\b|(?:^|\s)не(?=\s)|아님|아니|["“”?]|\d\d:\d\d|\u0002\s*(?:&gt;|>)\s*\S/i,
+    old: /\b(?:old|former|ex|historical|first|alt(?:er|e))\b|옛|예전/i,
+    of: /(?:\balt(?:\s*char(?:acter)?)?\s+(?:of|to|for|von|de|от)\b)[^\u0001\u0002]{0,24}$/i,
+    main: /(?:\bmain\b|\bhaupt(?:char\w*)?\b|\bprincipal\b|основ\S*|본캐|메인|メイン|大号|大號)[^\u0001\u0002]{0,24}$/i,
+    alt: /(?:\b(?:alts?|twink\w*)\b|альт\S*|твин\S*|부캐|알트|サブ|小号|小號)[^\u0001\u0002]{0,24}$/i,
+    altAfter: /^\s*[-(:=]?\s*(?:(?:is|=)\s+(?:my|an?)\s+|my\s+)?(?:[\w-]+\s)?(?:alts?\b|부캐|알트)/i, ofAfter: /^\s*(?:['’]\s*s\s+(?:\w+\s+)?alts?\b|的小[号號]|(?:의\s*)(?:부캐|알트))/i,
+    mainAfter: /^\s*[-(:=]?\s*(?:is\s+my\s+|my\s+)?(?:main\b|본캐|메인)/i };
+  function saidIn(desc, self) {
+    var out = [], seen = {};
+    bioText(desc).replace(/<br\s*\/?>/gi, '\n').split('\n').forEach(function (line) {
+      if (!/showinfo:13\d\d\/\//.test(line)) return;
+      var t = line.replace(/<(?:a\s+href|url)=["']?showinfo:13(?:7[3-9]|8[0-6])\/\/(\d+)["']?>[\s\S]*?<\/(?:a|url)>/gi, '\u0001$1\u0002').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
+      if (SAID.no.test(t) || t.replace(/\u0001\d+\u0002/g, '').trim().length > SAID.line) return;
+      var last = '', re = /\u0001(\d+)\u0002/g, m, end = 0;
+      while ((m = re.exec(t))) {
+        var id = +m[1], pre = t.slice(end, m.index), post = t.slice(re.lastIndex).split('\u0001')[0], as = null;
+        end = re.lastIndex;
+        if (SAID.of.test(pre)) as = 'main';
+        else if (SAID.main.test(pre)) as = SAID.alt.test(pre) || SAID.old.test(pre) ? '' : 'main';
+        else if (SAID.alt.test(pre)) as = 'alt';
+        else if (last === 'alt' && /^[\s,;/&+|·-]*(?:and|und|et|y|и)?[\s,;/&+|·-]*$/i.test(pre)) as = 'alt';   // "Alts: A, B, C"
+        else if (SAID.ofAfter.test(post)) as = 'main';
+        else if (SAID.mainAfter.test(post)) as = SAID.old.test(t) ? '' : 'main';
+        else if (SAID.altAfter.test(post)) as = /^\s*[-(:=]|\bmy\b|\bis\b/i.test(post) ? 'alt' : '';   // "<link> alt": of theirs or of mine
+        last = as;
+        if (as != null && id !== +self && !seen[id]) { seen[id] = 1; out.push({ id: id, as: as }); }
+      }
+    });
+    return out;
+  }
+  function said(o, id) { return !!(o && o.said && o.said.some(function (x) { return x.id === id; })); }
+  /* The pilot's other characters by what they and those characters write themselves: through owners[id].said, both ways,
+     from the pilot and the characters already taken for theirs. main: the one they agree on, 0 when they do not say. */
+  function saidOf(id, mine, owners) {
+    var core = [id].concat(mine), got = [], mains = {}, grew = true;
+    while (grew) {
+      grew = false;
+      Object.keys(owners).concat(core).forEach(function (k) {
+        var x = +k, l = (owners[x] || {}).said || [];
+        l.forEach(function (s) {
+          var a = core.indexOf(x) >= 0, b = core.indexOf(s.id) >= 0, y = a ? s.id : x;
+          if (a === b) return;
+          core.push(y); got.push(y); grew = true;
+        });
+      });
+    }
+    core.forEach(function (x) { ((owners[x] || {}).said || []).forEach(function (s) { if (s.as === 'main') mains[s.id] = 1; else if (s.as === 'alt') mains[x] = 1; }); });
+    // somebody else's alt is no main, whoever calls them one
+    core.forEach(function (x) { ((owners[x] || {}).said || []).forEach(function (s) { if (s.as === 'main') delete mains[x]; else if (s.as === 'alt') delete mains[s.id]; }); });
+    var m = Object.keys(mains);
+    return { ids: got, main: m.length === 1 ? +m[0] : 0 };
   }
   function bioHash(s) {
     var w = s.toLowerCase().replace(/[\s!-/:-@[-`{-~\u2000-\u206f\u3000-\u303f\uff00-\uff20\u00a1-\u00bf]+/g, '').slice(0, 40), h = 5381;
@@ -635,5 +694,5 @@
 
   return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
     playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, nameGroups: nameGroups,
-    bioKey: bioKey, bioHash: bioHash, followOf: followOf, altsOf: altsOf, signsOf: signsOf, supportHull: supportHull };
+    bioKey: bioKey, bioHash: bioHash, saidIn: saidIn, saidOf: saidOf, said: said, followOf: followOf, altsOf: altsOf, signsOf: signsOf, supportHull: supportHull };
 });

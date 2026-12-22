@@ -52,13 +52,19 @@ test('a login that began on the D-scan page goes on to it, any other stays', () 
 test('all seven start guides follow language changes without overwriting map choices',()=>{
   const {T,LANGS}=require('../app/about');
   const html=read('about.html');
-  const links=Array.from(html.matchAll(/href="guide.html#(\w+)" data-guide="\1" data-t="(start\w+)"/g));
-  assert.deepEqual(links.map(m=>m[1]),['route','camps','jump']);
+  // each line opens the tool itself (an address the map page knows) and has its part of the guide beside it
+  const rows=Array.from(html.matchAll(/<p><a href="\.\/(#[^"]+)" data-t="(start\w+)">[^<]+<\/a><a class="g" href="guide\.html#(\w+)" data-guide="\3" data-t="guide">/g));
+  assert.deepEqual(rows.map(m=>m[1]),['#route=30000142-30002187','#utab-haul','#tool-jump','#utab-dscan','#utab-opi']);
+  const ids=new Set(Array.from(read('app/guide-en.js').matchAll(/\{ id: '(\w+)'/g),m=>m[1]));
+  for(const m of rows)assert.ok(ids.has(m[3]),m[3]);
+  const map=read('app/map.js'), known=[/\^#tool-\(([^)]+)\)/,/\^#utab-\(([^)]+)\)/].map(r=>r.exec(map)[1].split('|'));
+  for(const m of rows){const h=/^#(tool|utab)-(\w+)$/.exec(m[1]);if(h)assert.ok(known[h[1]==='tool'?0:1].includes(h[2]),m[1]);}
+  const links=rows.map(m=>[m[0],m[3],m[2]]);
   assert.ok(html.indexOf('href="./" data-t="open"') < html.indexOf('data-t="startH"'));
   const saved={'wcmap:mode':'"sec"','wcmap:ends2':'[11,22]','wcmap:hideUi':'["layer:camp"]','wcmap:lang':'"ko"'};
   const initial={...saved};
   const sel={appendChild(){},addEventListener(_,fn){this.change=fn;}};
-  const nodes=links.map(([,guide,key])=>({getAttribute:k=>k==='data-guide'?guide:key}));
+  const nodes=links.map(([,guide,key])=>({getAttribute:k=>k==='data-guide'?guide:key}));   // one node stands for the pair
   const document={documentElement:{},getElementById:id=>id==='aLang'?sel:null,
     createElement:()=>({}),querySelectorAll:q=>['[data-t]','a[data-guide]'].includes(q)?nodes:[]};
   vm.runInNewContext(read('app/about.js'),{window:{},document,location:{search:''},

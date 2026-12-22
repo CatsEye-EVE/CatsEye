@@ -543,7 +543,7 @@
     }
     lastText = text;
     // Manual buttons are one-shot actions, never a persistent lookup mode.
-    if (mode === 'ds') { active = 'ds'; status('intel.scan'); renderScan(); scanKept(); return; }
+    if (mode === 'ds') { active = 'ds'; status('ds.read'); renderScan(); scanKept(); return; }
     if (mode === 'lc') {
       var candidates = detectIntel(text, byName);
       if (candidates.mixed) { kept.rows = parse(text, byName, true); kept.rt = Date.now(); }
@@ -557,7 +557,7 @@
         // a short list of plain names could be anything, unless one of them is the user's own character
         var own = {}; if (r.suggest === 'lc' && api.fit) { var f = api.fit(); f.mine().concat(f.load('intelMe', [])).forEach(function (n) { own[String(n).toLowerCase()] = 1; }); }
         if (r.names.length > 1 && r.names.some(function (n) { return own[n.toLowerCase()]; })) r.kind = 'lc';
-        if (r.kind === 'ds') { active = 'ds'; status('intel.scan'); renderScan(); scanKept(); }
+        if (r.kind === 'ds') { active = 'ds'; status('ds.read'); renderScan(); scanKept(); }
         else if (r.kind === 'lc' && paste) showLocal(r.names, 0);
         else if (r.mixed) status('intel.mixed', r.names.length);
         else status(r.kind === 'lc' || r.suggest === 'lc' ? 'intel.suggestLocal' : 'intel.choose', r.names.length);
@@ -929,7 +929,7 @@
         var rows = scanRows(p);
         if (!rows.length) throw new Error('empty');
         active = 'ds'; shared = { rows: rows, t: from };
-        status('intel.scan');
+        status('ds.read');
         renderScan(); scanKept(from);
         loadShips().then(function () { if (job === generation) nameObjects(rows, job); }, function () {});
       } else {
