@@ -202,7 +202,7 @@
   // EVE time), like the pilot analysis. A list counts once, when its first page has arrived; reading on in the same list
   // is no second analysis. The count is kept in this browser, and in memory where the browser keeps nothing.
   // Members of the owner's alliance (WCSSO.member) are not counted at all.
-  var LIMIT = 2, DT = 11 * 3600000, DAY_MS = 86400000, kept = {};
+  var LIMIT = 3, DT = 11 * 3600000, DAY_MS = 86400000, kept = {};
   function day(ms) { return new Date(ms - DT).toISOString().slice(0, 10); }
   function untilReset(ms) { return DAY_MS - (((ms - DT) % DAY_MS) + DAY_MS) % DAY_MS; }
   function listKey(ids) {   // the same pilots in any order

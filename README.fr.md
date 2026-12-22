@@ -7,19 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.1.0 · Analyse de l’adversaire et planificateur de sauts plus faciles à trouver](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.0)**
+**[5.1.1 · Trois analyses d’adversaire et trois de local par jour](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.1)**
 
-- L’analyse de l’adversaire a sa propre page dans les utilitaires. Entrez un nom pour ce pilote, ou collez toute la liste du local pour analyser tout le monde. La page D-scan a le même onglet.
-- Les utilitaires s’ouvrent sur un accueil qui classe les outils par usage. La liste de départ de la page À propos mène aussi directement à chaque outil.
-- L’itinéraire de saut a des champs de départ et d’arrivée : tapez les noms des systèmes au lieu de les chercher sur la carte. Le résultat vient d’abord et les réglages rares sont repliés. Les attentes et la fatigue ont chacune leur ligne.
-- Quand vous choisissez un départ ou une arrivée dans les détails du système, la fiche indique la suite. Une fois les deux choisis, elle affiche les sauts et ouvre l’itinéraire.
-- Corrigé : les systèmes favoris, comme Jita, portaient leur nom deux fois sur la carte, et l’anneau du système choisi le masquait.
-- L’analyse de l’adversaire lit maintenant les bios. Un personnage qui y est lié comme main ou alt apparaît avec la mention « écrit dans sa propre bio », même sans killmails communs. C’est le pilote qui l’affirme, on ne peut pas le vérifier.
-- Corrigé : dans l’analyse de l’adversaire et la recherche du local, un numéro remplaçait parfois le nom des alliances, des corporations et des pilotes.
-- Le calculateur de risque de gank permet de choisir le mode d’un destroyer tactique (Défense, Sharpshooter, Propulsion). Le résultat tient compte des résistances de Défense et du temps d’alignement de Propulsion.
-- Sur téléphone, le bouton sous la carte dit ce qu’il ouvre, et un lien d’itinéraire montre tout de suite son résultat.
-- À la première visite, les annonces et les notes de version sont repliées. Les outils rarement utilisés se chargent à l’ouverture, la première page est donc plus légère.
-- Le guide explique l’analyse de l’adversaire et celle du local, avec de nouvelles images.
+- Chaque personnage a désormais trois analyses d’adversaire et trois analyses de local par jour au lieu de deux, remises à zéro au downtime (11:00 heure EVE).
+- Les prix de Jita dans l’aperçu du marché sont actualisés plus souvent.
+- La page À propos classe les fonctions par thème : carte et itinéraires, intel et combats, marché et biens, trous de ver.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -51,7 +43,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Gatecamps et ganks](https://catseye-eve.github.io/CatsEye/guide-fr.html#camps)** : le flux en direct de zKillboard signale les portails campés en low et null et les ganks en highsec, sur la carte et sur votre itinéraire.
 - **[Kills et combats en direct](https://catseye-eve.github.io/CatsEye/guide-fr.html#live)** : chaque kill de joueur de la dernière heure sur la carte, les combats avec les deux camps et les gangs en roaming avec leur trajet.
 - **[D-scan et local](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls. L’[analyse du journal de combat](https://catseye-eve.github.io/CatsEye/guide-fr.html#pvp) décortique un combat depuis vos logs ou killmails et le rejoue en 3D.
-- **[Analyse de l’adversaire](https://catseye-eve.github.io/CatsEye/guide-fr.html#opi)** : connectez-vous avec EVE et saisissez un pilote, une corporation ou une alliance : danger, heures d’activité, vaisseaux habituels, fits perdus, alts probables et prochain combat. Collez toute la liste du local pour voir qui est dangereux et qui vole ensemble. Deux fois par jour chacune, d’après les killmails publics.
+- **[Analyse de l’adversaire](https://catseye-eve.github.io/CatsEye/guide-fr.html#opi)** : connectez-vous avec EVE et saisissez un pilote, une corporation ou une alliance : danger, heures d’activité, vaisseaux habituels, fits perdus, alts probables et prochain combat. Collez toute la liste du local pour voir qui est dangereux et qui vole ensemble. Trois fois par jour chacune, d’après les killmails publics.
 
 ### Marché et biens
 

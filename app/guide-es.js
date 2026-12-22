@@ -60,7 +60,7 @@
       img: ['intel'],
       tip: 'Los nombres se envían al ESI de Fenris para consultar su afiliación; la comprobación de lancers y cargueros de salto envía los ID de personaje a zKillboard. El análisis del local y el del rival también leen zKillboard por ID de personaje. La lista no se guarda; en este dispositivo solo quedan los últimos resultados de los dos análisis y cuántos has usado. Los logotipos de alianzas y corporaciones vienen del servidor de imágenes de CCP (images.evetech.net).' },
     { id: 'opi', h: 'Análisis del rival y del local',
-      p: ["Los killmails públicos muestran qué clase de piloto tienes delante. Los dos análisis necesitan la sesión de EVE. Cada personaje tiene dos análisis del rival y dos del local al día, que se reinician en el downtime (11:00 hora EVE). Volver a abrir un resultado del mismo día no cuenta."],
+      p: ["Los killmails públicos muestran qué clase de piloto tienes delante. Los dos análisis necesitan la sesión de EVE. Cada personaje tiene tres análisis del rival y tres del local al día, que se reinician en el downtime (11:00 hora EVE). Volver a abrir un resultado del mismo día no cuenta."],
       steps: [
         "Abre <b>Análisis del rival</b> en la pestaña <b>Utilidades</b>. Hay un solo cuadro: un nombre o ticker analiza a ese piloto, corporación o alianza; una lista de local pegada analiza a todos.",
         "La primera página del <b>Análisis del rival</b> es el resumen. Las siguientes muestran peligro, horas de actividad, naves habituales, fits perdidos, personajes que parecen la misma persona y qué esperar en el próximo combate.",

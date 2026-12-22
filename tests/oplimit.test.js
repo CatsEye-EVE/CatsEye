@@ -1,4 +1,4 @@
-// the opponent analysis as a panel: two targets a day and today's reports, no limit for the owner's alliance
+// the opponent analysis as a panel: three targets a day and today's reports, no limit for the owner's alliance
 // (WCSSO.member), pages zKillboard did not hand over, and ship names in a report opened again
 'use strict';
 const test = require('node:test');
@@ -36,13 +36,14 @@ function panel(o) {
   return { O: ctx.WCOpIntel, el, asked, store, press, input, go: (id) => ctx.WCOpIntel.open({ kind: 'character', id, name: 'Pilot ' + id }) };
 }
 
-test('two pilots a day; both reports stay for the day, and looking at them again reads and counts nothing', async () => {
+test('three pilots a day; their reports stay for the day, and looking at them again reads and counts nothing', async () => {
   const p = panel({});
-  assert.match(p.el.innerHTML, /left today: targets 2, local lists 2</);
-  await p.go(A); assert.match(p.el.innerHTML, /left today: targets 1, local lists 2</);
-  await p.go(B); assert.match(p.el.innerHTML, /left today: targets 0, local lists 2 · resets in \d+/);
+  assert.match(p.el.innerHTML, /left today: targets 3, local lists 3</);
+  await p.go(3004); assert.match(p.el.innerHTML, /left today: targets 2, local lists 3</);
+  await p.go(A); assert.match(p.el.innerHTML, /left today: targets 1, local lists 3</);
+  await p.go(B); assert.match(p.el.innerHTML, /left today: targets 0, local lists 3 · resets in \d+/);
   const n = p.asked.length;
-  assert.strictEqual(await p.go(3003), null); assert.strictEqual(p.asked.length, n, 'nothing is asked for a third pilot');
+  assert.strictEqual(await p.go(3003), null); assert.strictEqual(p.asked.length, n, 'nothing is asked for a fourth pilot');
   assert.match(p.el.innerHTML, new RegExp(`data-opi-old="character${A}"`)); p.press('[data-opi-old]', { opiOld: 'character' + A }); await tick();
   assert.match(p.el.innerHTML, new RegExp(`data-opi-old="character${B}"`), 'the other one is offered now');
   p.input.value = 'pilot ' + B; p.press('#opiGo'); await tick(); assert.match(p.el.innerHTML, new RegExp(`data-opi-old="character${A}"`), 'typed again: the saved one');
@@ -53,18 +54,18 @@ test('two pilots a day; both reports stay for the day, and looking at them again
 
 test('members of the alliance are not counted', async () => {
   let home = false; const subs = [], p = panel({ c: { sso: { current: () => WHO, member: () => home, onMember: (f) => subs.push(f) } } });
-  await p.go(A); await p.go(B); assert.match(p.el.innerHTML, /left today: targets 0, local lists 2 · resets in \d+/);
+  await p.go(A); await p.go(B); await p.go(3003); assert.match(p.el.innerHTML, /left today: targets 0, local lists 3 · resets in \d+/);
   home = true; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /no daily limit for United Cats/);
-  assert.ok(await p.go(3003)); assert.ok(await p.go(3004)); assert.strictEqual(JSON.parse(p.store.opiUsed)[900].l.length, 2);
+  assert.ok(await p.go(3004)); assert.strictEqual(JSON.parse(p.store.opiUsed)[900].l.length, 3);
 });
 
 test('an alt whose losses zKillboard did not hand over is said to be unchecked, never "none"; reading on is free and finds it', async () => {
   let down = true; const p = panel({ refuse: (u) => down && u === `losses/characterID/${B}/` });
   await p.go(A);
   assert.match(p.el.innerHTML, /did not hand over 1 pages/); assert.match(p.el.innerHTML, /alts could not be checked/); assert.ok(!p.el.innerHTML.includes(t('opi.altsC0')));
-  assert.match(p.el.innerHTML, /left today: targets 1, local lists 2</);
+  assert.match(p.el.innerHTML, /left today: targets 2, local lists 3</);
   down = false; p.press('[data-opi-more]'); for (let i = 0; i < 50 && /opi-miss/.test(p.el.innerHTML); i++) await tick(5);
-  assert.ok(!/opi-miss|could not be checked/.test(p.el.innerHTML)); assert.match(p.el.innerHTML, /opi-alv-high/); assert.match(p.el.innerHTML, /left today: targets 1, local lists 2</);
+  assert.ok(!/opi-miss|could not be checked/.test(p.el.innerHTML)); assert.match(p.el.innerHTML, /opi-alv-high/); assert.match(p.el.innerHTML, /left today: targets 2, local lists 3</);
   const clean = panel({}); await clean.go(3003); assert.ok(!/opi-miss/.test(clean.el.innerHTML)); assert.ok(clean.el.innerHTML.includes(t('opi.altsC0')), 'everything read and nobody found: said so');
 });
 

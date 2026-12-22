@@ -280,7 +280,7 @@
 
   // ---------- who may run it: a logged-in pilot, LIMIT targets between two downtimes ----------
   // opiUsed: {character id: {d: day, l: [target key]}}; up to 5.0.2 a bare day, which counts as one target
-  var LIMIT = 2, KEEP = 6, spent = {};   // spent: the count in memory, where the browser keeps nothing
+  var LIMIT = 3, KEEP = 6, spent = {};   // spent: the count in memory, where the browser keeps nothing
   function targetKey(x) { return x.kind + x.id; }
   function usedBy(c, who, now) {
     var d = day(now), get = function (s) { var u = s && s[who.id]; return u === d ? ['?'] : u && u.d === d && Array.isArray(u.l) ? u.l : []; }, a = get(c.load('opiUsed', {})), b = get(spent);

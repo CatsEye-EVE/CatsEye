@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.1.1",
+   "date": "2026-12-23",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.1",
+   "title": {
+    "ko": "상대 분석과 로컬 분석 하루 3회",
+    "en": "Three opponent and three local analyses a day",
+    "ru": "Три анализа противника и три анализа локала в день",
+    "ja": "相手分析とローカル分析が1日3回に",
+    "de": "Drei Gegner- und drei Local-Analysen am Tag",
+    "es": "Tres análisis del rival y tres del local al día",
+    "fr": "Trois analyses d’adversaire et trois de local par jour"
+   },
+   "text": {
+    "ko": "· 상대 분석과 로컬 분석을 캐릭터당 하루 3회씩 쓸 수 있습니다. 전에는 2회씩이었습니다. 매일 다운타임(EVE 11:00, 한국 시간 20시)에 다시 채워집니다.\n· 시장 동향의 지타 시세를 전보다 자주 갱신합니다.\n· 소개 페이지의 주요 기능을 지도와 길 찾기, 인텔과 전투, 시세와 자산, 웜홀로 나눴습니다.",
+    "en": "· Each character now gets three opponent analyses and three local analyses a day instead of two each, refilled at downtime (11:00 EVE time).\n· The Jita prices in the market overview are refreshed more often.\n· The About page lists its features by topic: map and routes, intel and fights, market and assets, wormholes.",
+    "ru": "· Теперь на персонажа приходится три анализа противника и три анализа локала в день вместо двух. Счёт обновляется в даунтайм (11:00 по EVE).\n· Цены Житы в обзоре рынка обновляются чаще.\n· На странице «О Cat's Eye» функции разделены по темам: карта и маршруты, разведка и бои, рынок и имущество, червоточины.",
+    "ja": "· 相手分析とローカル分析を、キャラクターごとに1日3回ずつ使えます(これまでは2回ずつ)。毎日ダウンタイム(EVE 11:00、日本時間20時)に戻ります。\n· 市場動向のジタ価格を、これまでより頻繁に更新します。\n· 「Cat's Eye について」の機能を、マップとルート、インテルと戦闘、相場と資産、ワームホールに分けました。",
+    "de": "· Je Charakter gibt es jetzt drei Gegneranalysen und drei Local-Analysen am Tag statt je zwei, zurückgesetzt zur Downtime (11:00 EVE-Zeit).\n· Die Jita-Preise im Marktüberblick werden häufiger aktualisiert.\n· Die Seite „Über Cat's Eye“ ordnet die Funktionen nach Themen: Karte und Routen, Intel und Kämpfe, Markt und Assets, Wurmlöcher.",
+    "es": "· Cada personaje tiene ahora tres análisis del rival y tres del local al día en lugar de dos, que se reinician en el downtime (11:00 hora EVE).\n· Los precios de Jita en el panorama del mercado se actualizan con más frecuencia.\n· La página Acerca de agrupa las funciones por tema: mapa y rutas, intel y combates, mercado y activos, agujeros de gusano.",
+    "fr": "· Chaque personnage a désormais trois analyses d’adversaire et trois analyses de local par jour au lieu de deux, remises à zéro au downtime (11:00 heure EVE).\n· Les prix de Jita dans l’aperçu du marché sont actualisés plus souvent.\n· La page À propos classe les fonctions par thème : carte et itinéraires, intel et combats, marché et biens, trous de ver."
+   }
+  },
+  {
    "v": "5.1.0",
    "date": "2026-12-23",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.0",

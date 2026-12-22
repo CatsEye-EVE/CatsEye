@@ -7,19 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.1.0 · Gegneranalyse und Sprungplaner leichter zu finden](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.0)**
+**[5.1.1 · Drei Gegner- und drei Local-Analysen am Tag](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.1)**
 
-- Die Gegneranalyse hat jetzt eine eigene Seite in den Werkzeugen. Ein Name zeigt diesen Piloten, eine eingefügte Local-Liste alle darin. Die D-Scan-Seite hat denselben Reiter.
-- Die Werkzeuge öffnen mit einer Startseite, die alles nach Zweck ordnet. Auch die Liste auf der Seite „Über Cat's Eye“ führt direkt zum passenden Werkzeug.
-- Die Sprungroute hat Felder für Start und Ziel: Systemnamen lassen sich eintippen, statt sie auf der Karte zu suchen. Das Ergebnis steht zuerst, selten genutzte Einstellungen sind eingeklappt. Wartezeiten und Ermüdung stehen in eigenen Zeilen.
-- Wer in den Systemdetails Start oder Ziel wählt, erfährt dort den nächsten Schritt. Sind beide gesetzt, stehen die Sprünge da und die Route öffnet sich mit einem Klick.
-- Behoben: Favoriten wie Jita standen auf der Karte doppelt, und der Ring um das gewählte System verdeckte den Namen.
-- Die Gegneranalyse liest jetzt auch die Bio von Charakteren. Wer dort als Main oder Alt verlinkt ist, erscheint mit dem Hinweis „steht in der eigenen Bio“, auch ohne gemeinsame Killmails. Das ist die Angabe des Piloten und lässt sich nicht prüfen.
-- Behoben: In der Gegneranalyse und der Local-Abfrage standen statt der Namen von Allianzen, Corporations und Piloten manchmal Zahlen.
-- Im Gank-Risikorechner lässt sich der Modus eines taktischen Zerstörers wählen (Verteidigung, Scharfschütze, Antrieb). Die Resistenzen der Verteidigung und die Ausrichtzeit des Antriebs fließen in das Ergebnis ein.
-- Auf dem Handy sagt der Knopf unter der Karte jetzt, was er öffnet, und ein Routenlink zeigt sofort das Ergebnis.
-- Beim ersten Besuch sind Hinweise und Patchnotes eingeklappt. Selten genutzte Werkzeuge laden erst beim Öffnen, daher ist die erste Seite leichter.
-- Die Anleitung erklärt Gegner- und Local-Analyse und hat neue Bilder.
+- Je Charakter gibt es jetzt drei Gegneranalysen und drei Local-Analysen am Tag statt je zwei, zurückgesetzt zur Downtime (11:00 EVE-Zeit).
+- Die Jita-Preise im Marktüberblick werden häufiger aktualisiert.
+- Die Seite „Über Cat's Eye“ ordnet die Funktionen nach Themen: Karte und Routen, Intel und Kämpfe, Markt und Assets, Wurmlöcher.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -51,7 +43,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 - **[Gatecamps und Ganks](https://catseye-eve.github.io/CatsEye/guide-de.html#camps)**: der Live-Feed von zKillboard markiert gecampte Gates in Low- und Nullsec und Ganks im Highsec, auf der Karte und auf der eigenen Route.
 - **[Live-Kills und Kämpfe](https://catseye-eve.github.io/CatsEye/guide-de.html#live)**: jeder Spieler-Kill der letzten Stunde auf der Karte, Kämpfe mit beiden Seiten und Roaming-Gangs entlang ihres Wegs.
 - **[D-Scan & Lokal](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: D-Scan oder Local-Liste in ein Feld einfügen, beides wird selbst erkannt. Die [Kampflog-Analyse](https://catseye-eve.github.io/CatsEye/guide-de.html#pvp) wertet Kämpfe aus Gamelogs oder Killmails aus und spielt sie in 3D ab.
-- **[Gegneranalyse](https://catseye-eve.github.io/CatsEye/guide-de.html#opi)**: mit EVE anmelden und einen Piloten, eine Corporation oder Allianz eingeben: Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, wahrscheinliche Twinks und der nächste Kampf. Eine ganze Local-Liste einfügen zeigt, wer gefährlich ist und wer zusammen fliegt. Je zweimal am Tag, aus öffentlichen Killmails.
+- **[Gegneranalyse](https://catseye-eve.github.io/CatsEye/guide-de.html#opi)**: mit EVE anmelden und einen Piloten, eine Corporation oder Allianz eingeben: Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, wahrscheinliche Twinks und der nächste Kampf. Eine ganze Local-Liste einfügen zeigt, wer gefährlich ist und wer zusammen fliegt. Je dreimal am Tag, aus öffentlichen Killmails.
 
 ### Markt und Assets
 

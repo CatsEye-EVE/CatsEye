@@ -96,7 +96,7 @@ test('nothing is read before the button, own group and characters never are, and
 test('without a login only the login line is shown', async () => {
   const p = panel({ c: { sso: { current: () => null, available: () => true } } }); p.v.set(local([who(1)])); await p.v.run();
   p.press('run'); await p.v.run();
-  assert.strictEqual(p.asked.length, 0); assert.match(p.el.html, /Log in with EVE to use it: 2 targets and 2 local lists a day/); assert.ok(!p.el.html.includes('data-opl="run"')); assert.deepStrictEqual(p.store, {});
+  assert.strictEqual(p.asked.length, 0); assert.match(p.el.html, /Log in with EVE to use it: 3 targets and 3 local lists a day/); assert.ok(!p.el.html.includes('data-opl="run"')); assert.deepStrictEqual(p.store, {});
 });
 
 test('forty pilots at most in one go, then the rest on request; a refusal keeps what was read', async () => {
@@ -106,49 +106,50 @@ test('forty pilots at most in one go, then the rest on request; a refusal keeps 
   assert.strictEqual(n, 4); assert.match(q.el.html, /stopped answering after 3 pilots/); assert.match(q.el.html, /Read 40 more/);
 });
 
-// ---- the owner's rule: logged in only, two lists a day, the day turns at downtime ----
+// ---- the owner's rule: logged in only, three lists a day, the day turns at downtime ----
 const used = (p) => (p.store.oplUsed ? JSON.parse(p.store.oplUsed)[900].l.length : 0);   // what is left stands in the form above (app/opintel.js)
 const T = (s) => Date.parse(s), who1 = { id: 900, name: 'Me' }, box = (w) => { const m = {}; return { m, sso: { current: () => w.now }, load: (k, d) => (k in m ? JSON.parse(m[k]) : d), save: (k, v) => { m[k] = JSON.stringify(v); } }; };
-test('two lists a day per logged-in character, back at 11:00 EVE time and not a second sooner', () => {
+test('three lists a day per logged-in character, back at 11:00 EVE time and not a second sooner', () => {
   const G = load(FILES).WCOpLocal, w = { now: null }, c = box(w), t = T('2026-12-22T12:00:00Z'), g = (k, at) => { const x = G.gate(c, k, at); return [x.ok, x.why, x.left]; };
-  assert.strictEqual(G.LIMIT, 2);
+  assert.strictEqual(G.LIMIT, 3);
   assert.deepStrictEqual(g('a', t), [false, 'login', 0]); assert.strictEqual(G.spend(c, 'a', t), false); assert.deepStrictEqual(c.m, {}, 'nothing without a login');
   w.now = who1;
-  assert.deepStrictEqual(g('a', t), [true, '', 2]); assert.ok(G.spend(c, 'a', t)); assert.ok(G.spend(c, 'a', t));
-  assert.deepStrictEqual(g('b', t), [true, '', 1], 'the same list counts once'); assert.ok(G.spend(c, 'b', t));
+  assert.deepStrictEqual(g('a', t), [true, '', 3]); assert.ok(G.spend(c, 'a', t)); assert.ok(G.spend(c, 'a', t));
+  assert.deepStrictEqual(g('b', t), [true, '', 2], 'the same list counts once'); assert.ok(G.spend(c, 'b', t)); assert.ok(G.spend(c, 'b2', t));
   assert.deepStrictEqual(g('c', t), [false, 'used', 0]); assert.strictEqual(G.spend(c, 'c', t), false); assert.deepStrictEqual(g('a', t), [true, '', 0], 'reading on in a counted list');
   assert.deepStrictEqual(g('c', T('2026-12-23T00:00:01Z')), [false, 'used', 0], 'midnight is no reset');
-  assert.deepStrictEqual(g('c', T('2026-12-23T10:59:59.999Z')), [false, 'used', 0]); assert.deepStrictEqual(g('c', T('2026-12-23T11:00:00Z')), [true, '', 2]);
+  assert.deepStrictEqual(g('c', T('2026-12-23T10:59:59.999Z')), [false, 'used', 0]); assert.deepStrictEqual(g('c', T('2026-12-23T11:00:00Z')), [true, '', 3]);
   assert.strictEqual(G.untilReset(T('2026-12-23T10:59:00Z')), 60000); assert.strictEqual(G.untilReset(T('2026-12-23T11:00:00Z')), 864e5);
-  w.now = { id: 901, name: 'Other' }; assert.deepStrictEqual(g('c', t), [true, '', 2], 'each character has its own count'); G.spend(c, 'c', t);
+  w.now = { id: 901, name: 'Other' }; assert.deepStrictEqual(g('c', t), [true, '', 3], 'each character has its own count'); G.spend(c, 'c', t);
   assert.deepStrictEqual(Object.keys(JSON.parse(c.m.oplUsed)), ['900', '901']); G.spend(c, 'd', T('2026-12-23T12:00:00Z')); assert.deepStrictEqual(Object.keys(JSON.parse(c.m.oplUsed)), ['901'], 'old days are dropped');
 });
 
 test('a browser that keeps nothing still counts, and clearing the storage does not give an analysis back', () => {
   const G = load(FILES).WCOpLocal, c = { sso: { current: () => who1 }, load: (_k, d) => d, save() {} }, t = T('2026-12-22T12:00:00Z');
-  assert.ok(G.spend(c, 'a', t) && G.spend(c, 'b', t)); assert.strictEqual(G.gate(c, 'c', t).why, 'used');
+  assert.ok(G.spend(c, 'a', t) && G.spend(c, 'b', t) && G.spend(c, 'b2', t)); assert.strictEqual(G.gate(c, 'c', t).why, 'used');
 });
 
-test('the third list is not read; the first two, in any order of names, are still there', async () => {
+test('the fourth list is not read; the first ones, in any order of names, are still there', async () => {
   const store = {}, L1 = [who(1), who(2)], L2 = [who(3)], p = panel({ store });
   p.v.set(local(L1)); assert.strictEqual(used(p), 0); await p.v.run(); assert.strictEqual(used(p), 1);
-  p.v.set(local(L2)); await p.v.run(); assert.strictEqual(p.asked.length, 3);
-  p.v.set(local([who(4)])); assert.match(p.el.html, /all 2 analyses of today are used/); assert.ok(!p.el.html.includes('data-opl="run"'));
-  p.press('run'); await p.v.run(); assert.strictEqual(p.asked.length, 3, 'no request for a third list');
-  const real = Date.now, said = (ms) => { Date.now = () => Math.floor(real() / 864e5) * 864e5 + 11 * 36e5 - ms; try { const w = panel({ store: { oplUsed: JSON.stringify({ 900: { d: new Date(Date.now() - 11 * 36e5).toISOString().slice(0, 10), l: ['x', 'y'] } }) } }); w.v.set(local(L1)); return w.el.html.match(/next one opens in ([^.]*)\./)[1]; } finally { Date.now = real; } };
+  p.v.set(local(L2)); await p.v.run(); p.v.set(local([who(5)])); await p.v.run(); assert.strictEqual(p.asked.length, 4); assert.strictEqual(used(p), 3);
+  p.v.set(local([who(4)])); assert.match(p.el.html, /all 3 analyses of today are used/); assert.ok(!p.el.html.includes('data-opl="run"'));
+  p.press('run'); await p.v.run(); assert.strictEqual(p.asked.length, 4, 'no request for a fourth list');
+  const real = Date.now, said = (ms) => { Date.now = () => Math.floor(real() / 864e5) * 864e5 + 11 * 36e5 - ms; try { const w = panel({ store: { oplUsed: JSON.stringify({ 900: { d: new Date(Date.now() - 11 * 36e5).toISOString().slice(0, 10), l: ['x', 'y', 'z'] } }) } }); w.v.set(local(L1)); return w.el.html.match(/next one opens in ([^.]*)\./)[1]; } finally { Date.now = real; } };
   assert.deepStrictEqual([said(20 * 36e5 - 1), said(3 * 36e5 + 1), said(59.5 * 6e4)], ['20 h 0 min', '3 h 1 min', '1 h 0 min'], 'never 60 minutes');
   const q = panel({ store }); q.v.set(local(L1.slice().reverse())); await new Promise((ok) => setTimeout(ok, 20));   // the page opened again
   assert.strictEqual(q.asked.length, 0); assert.match(q.el.html, /Today’s result again/); assert.match(q.el.html, /opl-tile/); assert.ok(!q.el.html.includes('data-opl="run"'));
   const o = panel({ store, c: { sso: { current: () => null } } }); o.v.set(local(L1)); await new Promise((ok) => setTimeout(ok, 20)); assert.ok(!o.el.html.includes('opl-tile'), 'no saved result without a login');
 });
 
-test('more of the same list is one analysis; no answer from zKillboard uses none; a second tab cannot get a third', async () => {
+test('more of the same list is one analysis; no answer from zKillboard uses none; another tab cannot get a fourth', async () => {
   const many = Array.from({ length: 50 }, (_, i) => who(i + 1)), p = panel({}); p.v.set(local(many)); await p.v.run(); await p.v.run();
   assert.strictEqual(p.asked.length, 50); assert.strictEqual(used(p), 1);
   const down = panel({ c: { zk: () => Promise.reject(new Error('HTTP 503')) } }); down.v.set(local(many)); await down.v.run(); assert.strictEqual(used(down), 0);
-  const store = {}, a = panel({ store }), b = panel({ store }), d = panel({ store }), X = [who(1), who(2)], Y = [who(3), who(4)], Z = [who(5), who(6)];
+  const store = {}, a = panel({ store }), b = panel({ store }), d = panel({ store }), X = [who(1), who(2)], W = panel({ store }); W.v.set(local([who(9)])); await W.v.run();
+  const Y = [who(3), who(4)], Z = [who(5), who(6)];
   a.v.set(local(X)); b.v.set(local(Y)); d.v.set(local(Z)); await Promise.all([a.v.run(), b.v.run(), d.v.run()]);
-  assert.strictEqual(JSON.parse(store.oplUsed)[900].l.length, 2); assert.strictEqual([a, b, d].filter((x) => x.el.html.includes('opl-tile')).length, 2, 'the third tab stops at its first page');
+  assert.strictEqual(JSON.parse(store.oplUsed)[900].l.length, 3); assert.strictEqual([a, b, d].filter((x) => x.el.html.includes('opl-tile')).length, 2, 'the last tab stops at its first page');
 });
 
 test('signing out while it reads ends the reading', async () => {

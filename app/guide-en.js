@@ -60,7 +60,7 @@
       img: ['intel'],
       tip: 'Names go to Fenris\'s ESI to look up their affiliation; the Lancer and jump freighter check sends character IDs to zKillboard. Local and opponent analysis also read zKillboard by character ID. The list is not stored; only the latest results of the two analyses and how many you have used stay on this device. Alliance and corporation logos come from the CCP image server (images.evetech.net).' },
     { id: 'opi', h: 'Opponent and local analysis',
-      p: ["Public killmails tell you what kind of pilot you are up against. Both analyses need the EVE login. Each character gets two opponent analyses and two local analyses a day, refilled at downtime (11:00 EVE time). Opening a result you already have that day is not counted."],
+      p: ["Public killmails tell you what kind of pilot you are up against. Both analyses need the EVE login. Each character gets three opponent analyses and three local analyses a day, refilled at downtime (11:00 EVE time). Opening a result you already have that day is not counted."],
       steps: [
         "Open <b>Opponent analysis</b> on the <b>Utility</b> tab. There is one box: a single name or ticker analyses that pilot, corporation or alliance, a pasted local list analyses everybody on it.",
         "The first page of an <b>Opponent analysis</b> is the overview. The next ones show danger, active hours, usual ships, lost fits, characters that look like the same person, and what to expect in the next fight.",

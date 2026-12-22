@@ -8,19 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.1.0 · Opponent analysis and jump planner, easier to find](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.0)**
+**[5.1.1 · Three opponent and three local analyses a day](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.1.1)**
 
-- Opponent analysis has its own page in the utilities. Enter one name for that pilot, or paste a whole local list to analyze everyone in it. The D-scan page has the same tab.
-- The utilities open on a first page that lists the tools by purpose. The start list on the About page also takes you straight to a tool.
-- The jump route has start and goal fields, so you can type system names instead of finding them on the map. Results come first and the rarely used settings are folded. Wait times and fatigue each have their own line.
-- Choose a start or destination in the system details and the card says what to do next. With both set it shows the jumps and opens the route.
-- Fixed: favourite systems such as Jita had their name on the map twice, and the ring around the selected system covered it.
-- Opponent analysis now reads character bios. A character linked there as main or alt is listed as “written in their own bio”, even without shared killmails. It is the pilot’s own statement and cannot be checked.
-- Fixed: alliances, corporations and pilots sometimes showed as a number instead of a name in the opponent analysis and the local lookup.
-- The gank risk calculator lets you pick a tactical destroyer’s mode (Defense, Sharpshooter, Propulsion). The resistances of Defense and the align time of Propulsion go into the result.
-- On phones, the button below the map now says what it opens, and a route link shows its results right away.
-- First-time visitors see the notices and patch notes folded. Rarely used tools load when you open them, so the first page is lighter.
-- The guide explains the opponent and local analyses and has new pictures.
+- Each character now gets three opponent analyses and three local analyses a day instead of two each, refilled at downtime (11:00 EVE time).
+- The Jita prices in the market overview are refreshed more often.
+- The About page lists its features by topic: map and routes, intel and fights, market and assets, wormholes.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -52,7 +44,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 - **[Spot gate camps and ganks](https://catseye-eve.github.io/CatsEye/guide-en.html#camps)**: zKillboard's live feed marks camped gates in low and null and ganks in highsec, on the map and on your route.
 - **[Follow live kills and fights](https://catseye-eve.github.io/CatsEye/guide-en.html#live)**: every player kill of the last hour on the map, fights with both sides, and roaming gangs drawn along their path.
 - **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart. [Combat log analysis](https://catseye-eve.github.io/CatsEye/guide-en.html#pvp) breaks down a fight from your game logs or killmails and replays it in 3D.
-- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot, corporation or alliance: danger, active hours, usual ships, lost fits, likely alts and the next fight. Paste a whole local list to see who is dangerous and who flies together. Twice a day each, from public killmails.
+- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot, corporation or alliance: danger, active hours, usual ships, lost fits, likely alts and the next fight. Paste a whole local list to see who is dangerous and who flies together. Three times a day each, from public killmails.
 
 ### Market and assets
 

@@ -60,7 +60,7 @@
       img: ['intel'],
       tip: 'Les noms partent vers l’ESI de Fenris pour connaître leur affiliation ; la vérification des lanciers et des transports de fret hyperspatiaux envoie les identifiants de personnage à zKillboard. Les analyses du local et de l’adversaire lisent aussi zKillboard par identifiant de personnage. La liste n’est pas enregistrée ; seuls les derniers résultats des deux analyses et le nombre utilisé restent sur cet appareil. Les logos d’alliance et de corporation viennent du serveur d’images de CCP (images.evetech.net).' },
     { id: 'opi', h: 'Analyse de l’adversaire et du local',
-      p: ["Les killmails publics montrent à quel genre de pilote vous avez affaire. Les deux analyses demandent la connexion EVE. Chaque personnage a deux analyses d’adversaire et deux analyses de local par jour, remises à zéro au downtime (11:00 heure EVE). Rouvrir un résultat du même jour ne compte pas."],
+      p: ["Les killmails publics montrent à quel genre de pilote vous avez affaire. Les deux analyses demandent la connexion EVE. Chaque personnage a trois analyses d’adversaire et trois analyses de local par jour, remises à zéro au downtime (11:00 heure EVE). Rouvrir un résultat du même jour ne compte pas."],
       steps: [
         "Ouvrez <b>Analyse de l’adversaire</b> dans l’onglet <b>Utilitaires</b>. Il n’y a qu’une zone : un seul nom ou ticker analyse ce pilote, cette corporation ou cette alliance ; une liste du local collée analyse tout le monde.",
         "La première page de l’<b>Analyse de l’adversaire</b> est la vue d’ensemble. Les suivantes montrent le danger, les heures d’activité, les vaisseaux habituels, les fits perdus, les personnages qui semblent être la même personne et ce qu’il faut attendre du prochain combat.",

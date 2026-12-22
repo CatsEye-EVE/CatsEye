@@ -60,7 +60,7 @@
       img: ['intel'],
       tip: 'Namen gehen an Fenris’ ESI, um die Zugehörigkeit abzufragen; die Lancer- und Sprung-Frachter-Prüfung schickt Charakter-IDs an zKillboard. Auch Local- und Gegneranalyse lesen zKillboard anhand der Charakter-ID. Die Liste wird nicht gespeichert; auf diesem Gerät bleiben nur die letzten Ergebnisse der beiden Analysen und wie viele du genutzt hast. Allianz- und Corporation-Logos kommen vom Bildserver von CCP (images.evetech.net).' },
     { id: 'opi', h: 'Gegner- und Local-Analyse',
-      p: ["Öffentliche Killmails verraten, mit was für einem Piloten du es zu tun hast. Beide Analysen brauchen die EVE-Anmeldung. Je Charakter gibt es zwei Gegneranalysen und zwei Local-Analysen am Tag, zurückgesetzt zur Downtime (11:00 EVE-Zeit). Ein Ergebnis desselben Tages noch einmal zu öffnen zählt nicht."],
+      p: ["Öffentliche Killmails verraten, mit was für einem Piloten du es zu tun hast. Beide Analysen brauchen die EVE-Anmeldung. Je Charakter gibt es drei Gegneranalysen und drei Local-Analysen am Tag, zurückgesetzt zur Downtime (11:00 EVE-Zeit). Ein Ergebnis desselben Tages noch einmal zu öffnen zählt nicht."],
       steps: [
         "Öffne <b>Gegneranalyse</b> im Tab <b>Werkzeuge</b>. Es gibt ein Feld: Ein einzelner Name oder Ticker analysiert diesen Piloten, diese Corporation oder Allianz, eine eingefügte Local-Liste alle darauf.",
         "Die erste Seite der <b>Gegneranalyse</b> ist die Übersicht. Danach folgen Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, Charaktere, die nach derselben Person aussehen, und was im nächsten Kampf zu erwarten ist.",
