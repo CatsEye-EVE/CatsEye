@@ -36,6 +36,14 @@
   function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
   function len(a) { return Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); }
   function unit(a) { var l = len(a); return l ? mul(a, 1 / l) : [1, 0, 0]; }
+  // true once SLOW_RUN frames in a row took longer than SLOW_MS each: a computer that draws WebGL without a graphics
+  // card manages 3 or 4 frames a second with 300 hulls, and the fight then plays in slow motion. A lone hitch, while a
+  // hull is being read, does not count.
+  var SLOW_MS = 140, SLOW_RUN = 10;
+  function pacer() {
+    var n = 0;
+    return function (gap) { n = gap > SLOW_MS ? n + 1 : 0; if (n < SLOW_RUN) return false; n = 0; return true; };
+  }
   function median(list) { var s = list.slice().sort(function (a, b) { return a - b; }); return s.length ? s[Math.floor(s.length / 2)] : 0; }
 
   /* input: {start, end, kms: [{id, t, s (side), isk, v: {c, ship, pos: [x, y, z] metres}, a: [{c, ship, fb, w: weapon type, d: damage}]}],
@@ -780,7 +788,7 @@
       var ids = Array.from(new Set(types)).filter(function (id) { return id && ix.types[id]; }).slice(0, max || 8);
       function next() {
         if (!active() || !ids.length) return;
-        var id = ids.shift(), img = new root.Image(), it = { img: img, ok: false, ix: ix };
+        var id = ids.shift(), img = new root.Image(), it = { id: id, img: img, ok: false, ix: ix };
         images[id] = it;
         img.crossOrigin = 'anonymous';
         img.decoding = 'async';
@@ -956,14 +964,14 @@
     var playBtn = box.querySelector('[data-k="play"]'), camBtn = box.querySelector('[data-k="cam"]'), topBtn = box.querySelector('[data-k="top"]'), speedSel = box.querySelector('.r3-speed');
     var foot = box.querySelector('.r3-foot'), bigBox = box.querySelector('.r3-big'), resumeBtn = box.querySelector('[data-k="resume"]');
     var viewBtn = box.querySelector('[data-k="view"]');
-    var W = 0, H = 0, dpr = 1;
+    var W = 0, H = 0, dpr = 1, glScale = 1;   // glScale: below 1 once the hulls draw too slowly (eased)
     function size() {
       dpr = Math.min(2, win.devicePixelRatio || 1);
       W = box.clientWidth; H = box.clientHeight;
       if (raf !== undefined) wake();
       sky = null;
       [cv, under, glc].forEach(function (c) {
-        var k = c === glc ? Math.min(dpr, W < 640 ? 1.25 : 1.5) : dpr;
+        var k = c === glc ? Math.min(dpr, W < 640 ? 1.25 : 1.5) * glScale : dpr;
         c.width = Math.round(W * k); c.height = Math.round(H * k);
         c.style.width = W + 'px'; c.style.height = H + 'px';
       });
@@ -1555,7 +1563,29 @@
     var tmp = doc.createElement('canvas'), tg = tmp.getContext('2d');
     /* one cell of a ship's sprite sheet: washed in its side's colour with a glow of it around the hull,
        or dark grey once it is a wreck */
+    // a ship's picture with its tint, outline and brightness, made once per type, angle, side and size step, then only
+    // copied: the canvas filter and shadow are too slow to run for every ship in every frame (300 ships took 1.4 s a
+    // frame without a graphics card)
+    var baked = new Map(), BAKED_MAX = 400, PAD = 10;
+    function bake(key, size, paint) {
+      var c = baked.get(key);
+      if (c) { baked.delete(key); baked.set(key, c); return c; }   // the ones in use stay the longest
+      c = doc.createElement('canvas'); c.width = c.height = size;
+      paint(c.getContext('2d'));
+      baked.set(key, c);
+      if (baked.size > BAKED_MAX) baked.delete(baked.keys().next().value);
+      return c;
+    }
     function drawSheet(it, cell, q, D, ang, side, dead) {
+      var px = Math.max(32, Math.min(1024, Math.ceil(D * dpr / 32) * 32)), full = px + 2 * PAD;   // PAD: room for the outline
+      var c = bake([it.id, cell.col, cell.row, side, dead ? 1 : 0, px].join(), full, function (b) { paintSheet(b, it, cell, px, side, dead); });
+      var w = D * full / px;
+      g.save();
+      g.translate(q.x, q.y); g.rotate(ang);
+      g.drawImage(c, -w / 2, -w / 2, w, w);
+      g.restore();
+    }
+    function paintSheet(b, it, cell, px, side, dead) {
       var S = it.ix.size;
       if (tmp.width !== S) { tmp.width = S; tmp.height = S; }
       tg.globalCompositeOperation = 'source-over';
@@ -1564,18 +1594,21 @@
       tg.globalCompositeOperation = 'source-atop';
       tg.fillStyle = dead ? 'rgba(44,47,52,0.74)' : 'rgba(' + SIDE_RGB[side].join(',') + ',0.24)';
       tg.fillRect(0, 0, S, S);
-      g.save();
-      g.translate(q.x, q.y); g.rotate(ang);
       if (!dead) {
         // a thin outline of the side's colour, then the hull itself brightened, without a blur over it
-        g.shadowColor = 'rgba(' + SIDE_RGB[side].join(',') + ',0.9)'; g.shadowBlur = Math.max(2, Math.min(6, D * 0.03));
-        g.drawImage(tmp, -D / 2, -D / 2, D, D);
-        g.shadowColor = 'transparent'; g.shadowBlur = 0;
-        g.filter = 'brightness(1.55) contrast(1.3) saturate(1.1)';
+        b.shadowColor = 'rgba(' + SIDE_RGB[side].join(',') + ',0.9)'; b.shadowBlur = Math.max(2, Math.min(6, px / dpr * 0.03));
+        b.drawImage(tmp, PAD, PAD, px, px);
+        b.shadowColor = 'transparent'; b.shadowBlur = 0;
+        b.filter = 'brightness(1.55) contrast(1.3) saturate(1.1)';
       }
-      g.drawImage(tmp, -D / 2, -D / 2, D, D);
-      g.filter = 'none';
-      g.restore();
+      b.drawImage(tmp, PAD, PAD, px, px);
+    }
+    // the fixed-angle render, brightened (a wreck greyed) once per type
+    function litRender(id, pic, dead) {
+      return bake('render,' + id + ',' + (dead ? 1 : 0), 256, function (b) {
+        b.filter = dead ? 'grayscale(1) brightness(0.62)' : 'brightness(1.35) contrast(1.2)';
+        b.drawImage(pic, 0, 0, 256, 256);
+      });
     }
     function shipLabel(x) {
       if (x.ship && a.isShip(x.ship)) return a.ship(x.ship);
@@ -1629,9 +1662,8 @@
             drawSheet(fs, cell, { x: 0, y: 0 }, d * 0.9 / (fs.ix.focal / fs.ix.dist), turn, side, dead);
           } else if (pic) {
             g.globalCompositeOperation = 'screen';
-            g.filter = dead ? 'grayscale(1) brightness(0.62)' : 'brightness(1.35) contrast(1.2)';
-            g.drawImage(pic, -d / 2, -d / 2, d, d);
-            g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+            g.drawImage(litRender(x.ship, pic, dead), -d / 2, -d / 2, d, d);
+            g.globalCompositeOperation = 'source-over';
           } else {
             d = Math.min(18, d);
             g.fillStyle = dead ? '#5d646d' : col;
@@ -1984,10 +2016,26 @@
       if (doc.hidden) { if (raf) win.cancelAnimationFrame(raf); raf = 0; }
       else wake();
     }
+    // CCP's pictures in place of the 3D hulls
+    function setClassic(on) {
+      classic = on; box.querySelector('[data-k="hulls"]').setAttribute('aria-pressed', String(classic));
+      releaseSheets(images); images = {};
+      var batch = images;
+      if (classic) loadSheets(renders.ids, wake, batch,
+        function () { return !closed && classic && images === batch; });
+    }
+    // too slow for the 3D hulls: fewer pixels first, then the pictures. A viewer who pressed the button keeps their choice.
+    var tooSlow = pacer(), picked = false;
+    function ease(gap) {
+      if (picked || !tooSlow(gap)) return;
+      if (glScale === 1) { glScale = 0.6; size(); return; }
+      setClassic(true);
+      sayEl.textContent = a.t('r3.slow');
+    }
     function frame(wall) {
       raf = 0;
       if (closed || doc.hidden) return;
-      var dt = last ? Math.min(100, wall - last) : 0;
+      var gap = last ? wall - last : 0, dt = Math.min(100, gap);
       if (playing && dt > 0 && dt < Math.max(sc.actors.length > 90 ? 30 : 15, o.fps ? 1000 / o.fps - 3 : 0)) { wake(); return; }
       last = wall;
       overFoot();
@@ -1996,6 +2044,7 @@
       sc.actors.forEach(function (x) { x._w = posAt(sc, x, now); });
       director(dt, wall);
       if (cam.top) topView(dt);
+      if (playing && !glc.hidden) ease(gap);   // glc shows when the frame before drew hulls
       var three = teams && !classic && hl && hl.size() > 0;
       under.hidden = glc.hidden = !three;
       g = three ? gb : gf;   // with hulls in 3D the sky and the ground go under them, the rest over them
@@ -2057,7 +2106,7 @@
       closed = true;
       if (raf) win.cancelAnimationFrame(raf);
       doc.removeEventListener('visibilitychange', visibility);
-      renders.close(); releaseSheets(images); images = {}; releaseSheets(fieldSheets); fieldSheets = {};
+      renders.close(); releaseSheets(images); images = {}; releaseSheets(fieldSheets); fieldSheets = {}; baked.clear();
       if (hullStop) hullStop.abort();
       if (logoStop) logoStop.abort();
       logos.clear();
@@ -2100,13 +2149,7 @@
         if (teams) cam.auto = false;
         teams = false; camLabel();
       }
-      if (b.dataset.k === 'hulls') {
-        classic = !classic; b.setAttribute('aria-pressed', String(classic));
-        releaseSheets(images); images = {};
-        var batch = images;
-        if (classic) loadSheets(renders.ids, wake, batch,
-          function () { return !closed && classic && images === batch; });
-      } else if (b.dataset.k === 'close') close();
+      if (b.dataset.k === 'hulls') { picked = true; setClassic(!classic); } else if (b.dataset.k === 'close') close();
       else if (b.dataset.k === 'play') toggle();
       else if (b.dataset.k === 'resume') resume();
       else if (b.dataset.k === 'prev' || b.dataset.k === 'next') jump(b.dataset.k === 'prev' ? -1 : 1);
@@ -2212,5 +2255,5 @@
     return { close: close };
   }
 
-  return { killMarks: killMarks, killStart: killStart, SIDE: [COL.s0, COL.s1], spreadOut: spreadOut, typesOf: typesOf, camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
+  return { pacer: pacer, SLOW_MS: SLOW_MS, SLOW_RUN: SLOW_RUN, killMarks: killMarks, killStart: killStart, SIDE: [COL.s0, COL.s1], spreadOut: spreadOut, typesOf: typesOf, camProject: camProject, camMatrix: camMatrix, unpackHull: unpackHull, hullLayer: hullLayer, formation: formation, fieldPos: fieldPos, teamFrame: teamFrame, teamBadge: teamBadge, teamPip: teamPip, loadRenders: loadRenders, weaponKind: weaponKind, scene: scene, posAt: posAt, hullClass: hullClass, sheetCell: sheetCell, open: open };
 });

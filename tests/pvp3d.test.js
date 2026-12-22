@@ -508,3 +508,30 @@ test('side colours live in one place and only the ships carry them, not the floo
   assert.equal((src.match(/g\.fillStyle = 'rgba\(0,0,0,0\.5\)';\s*g\.beginPath\(\); g\.ellipse/g) || []).length, 2, 'hull and render shadows are neutral');
   assert.match(src, /var TINT = SIDE_RGB\.map/);
 });
+
+test('only steady slowness swaps the 3D hulls for the pictures, never one long frame', () => {
+  const P = D, slow = P.pacer(), feed = (gap, n) => Array.from({ length: n }, () => slow(gap));
+  assert.ok(feed(33, 100).every((x) => !x), '30 frames a second');
+  assert.ok(feed(67, 100).every((x) => !x), 'the 15 fps limit of the map settings is not slowness');
+  assert.deepStrictEqual([slow(2500), slow(33)], [false, false], 'a hitch while a hull is read');
+  assert.ok(feed(300, P.SLOW_RUN - 1).every((x) => !x));
+  assert.strictEqual(slow(33), false);
+  const run = feed(300, P.SLOW_RUN * 2);
+  assert.deepStrictEqual(run.map((x, i) => (x ? i + 1 : 0)).filter(Boolean), [P.SLOW_RUN, P.SLOW_RUN * 2], 'once a run: fewer pixels, then the pictures');
+  // two replays do not share the count
+  const a = P.pacer(), b = P.pacer();
+  for (let i = 0; i < P.SLOW_RUN - 1; i++) a(300);
+  assert.strictEqual(b(300), false);
+  assert.strictEqual(a(300), true);
+  const src = require('./helpers').read('app/pvp3d.js');
+  assert.match(src, /if \(b\.dataset\.k === 'hulls'\) \{ picked = true; setClassic\(!classic\); \}/, 'a choice made with the button stays');
+});
+
+test('no canvas filter or shadow runs for each ship in each frame: the pictures are prepared once', () => {
+  const src = require('./helpers').read('app/pvp3d.js');
+  assert.ok(!/\bg\.filter\s*=/.test(src), 'the frame canvas has no filter');
+  const sheet = src.slice(src.indexOf('function drawSheet('), src.indexOf('function paintSheet('));
+  assert.ok(/bake\(/.test(sheet) && !/filter|shadow/.test(sheet), 'a ship only copies its prepared picture');
+  assert.match(src, /if \(baked\.size > BAKED_MAX\) baked\.delete/, 'the prepared pictures have a limit');
+  assert.match(src, /fieldSheets = \{\}; baked\.clear\(\);/, 'and go when the replay closes');
+});

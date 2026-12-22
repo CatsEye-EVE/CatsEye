@@ -162,7 +162,7 @@ test('a file from a clock that was ahead, too large or damaged does not harm the
     { id: 'one', a: A, b: B, p: [{ t: 1000, f: A, s: 1, k: 5 }] }, { id: 'two', a: B, b: A, p: [{ t: 2000, f: B, s: 1, k: 5 }] }] });
   assert.deepStrictEqual([two.l.length, two.l[0].p.length], [1, 2]);
   const src = read('app/chain.js');
-  assert.match(src, /n: ch\.n, l: ch\.l, g: ch\.g, gt: ch\.gt \}, null, 1\)/, 'the export keeps the time of each signature list');
+  assert.match(src, /n: ch\.n, l: unnamed\(ch\.l\), g: ch\.g, gt: ch\.gt \}, null, 1\)/, 'the export keeps the time of each signature list');
   assert.match(src, /if \(file\.size > FILE_MAX\)/);
 });
 

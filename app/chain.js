@@ -24,8 +24,8 @@
   var PASS_MAX = 40, MASS_VAR = 0.1;   // ships kept per link; a hole's total mass is its type's within ±10 %
   var UNDO_MAX = 10, UNDO_AGE = 48 * 3600 * 1000, UNDO_CHARS = 400000;   // the size cap leaves the browser's storage room for the chain itself   // undo steps kept: count, age, stored size
   var LOD1 = 0.85, LOD2 = 0.65;   // zoomed out below these: the second line keeps only its marks, then goes
-  var POLL_MS = 10000, GAP_MS = 75000, KILLS_MS = 600000, MAX_NODES = 300, MAX_SIGS = 120;
-  var SHARE_MS = 45000, SHARE_MAX = 120000, HERE_MS = 135000, HERE_MAX = 30, TOMB_MS = 48 * 3600000, Z_MIN = 0.4, Z_MAX = 1.7;
+  var POLL_MS = 10000, GAP_MS = 75000, KILLS_MS = 600000, MAX_NODES = 300, MAX_LINKS = 900, MAX_SIGS = 120;
+  var SHARE_MS = 45000, SHARE_MAX = 120000, HERE_MS = 135000, HERE_MAX = 30, TOMB_MS = 48 * 3600000, TOMB_MAX = 4000, Z_MIN = 0.4, Z_MAX = 1.7;
   var Z_STEPS = [60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 250];   // what the − and + buttons step through, as shown
   // board backgrounds: '' follows the theme; each other one is [colour, dot colour]
   var BGS = { '': null, gray: ['#34373b', 'rgba(255,255,255,.10)'], dark: ['#222427', 'rgba(255,255,255,.09)'], black: ['#0a0a0b', 'rgba(255,255,255,.09)'], navy: ['#0f1828', 'rgba(255,255,255,.09)'], light: ['#e4e6e9', 'rgba(0,0,0,.12)'] };
@@ -261,7 +261,7 @@
       if (!x || typeof x.id !== 'string' || !have[x.a] || !have[x.b] || x.a === x.b) return;
       var id = x.id.slice(0, 20), pk = pairKey(x.a, x.b);
       if (pairs[pk]) { addPasses(pairs[pk], cleanPasses(x.p)); return; }   // two systems have one link between them
-      if (ids[id]) return;
+      if (ids[id] || l.length >= MAX_LINKS) return;
       ids[id] = 1;
       l.push(pairs[pk] = { id: id, a: x.a, b: x.b, w: /^[A-Z]\d{3}$/.test(x.w) ? x.w : '', ws: x.ws === 'b' ? 'b' : 'a',
         z: [0, 1, 2, 3, 4].indexOf(x.z) >= 0 ? x.z : -1, m: [0, 1, 2].indexOf(x.m) >= 0 ? x.m : 0, e: +x.e || 0, el: +x.e ? (x.el === 2 ? 2 : 1) : 0, t: +x.t || now(),
@@ -281,7 +281,7 @@
     });
     var gt = {}, d = {}, old = now() - TOMB_MS;
     if (v.gt && typeof v.gt === 'object') Object.keys(v.gt).forEach(function (k) { if (g[k] && +v.gt[k] > 0) gt[k] = +v.gt[k]; });
-    if (v.d && typeof v.d === 'object') Object.keys(v.d).slice(0, 4000).forEach(function (k) { if (/^(n\d+|l\d+-\d+)$/.test(k) && +v.d[k] > old) d[k] = +v.d[k]; });
+    if (v.d && typeof v.d === 'object') Object.keys(v.d).slice(0, TOMB_MAX).forEach(function (k) { if (/^(n\d+|l\d+-\d+)$/.test(k) && +v.d[k] > old) d[k] = +v.d[k]; });
     return { n: n, l: l, g: g, gt: gt, d: d };
   }
   // a chain read from a file: at most MAX_NODES systems, and no time later than now, which would keep a link open
@@ -302,10 +302,18 @@
   // no time later than t: a clock that was ahead when the chain was changed
   function capTimes(c, t) {
     var cap = function (o, f) { if (o[f] > t) o[f] = t; };
-    c.n.concat(c.l).forEach(function (x) { cap(x, 't'); cap(x, 'u'); if (x.e) cap(x, 'e'); });
+    c.n.concat(c.l).forEach(function (x) { cap(x, 't'); cap(x, 'u'); if (x.e) cap(x, 'e'); if (x.f) Object.keys(x.f).forEach(function (g) { cap(x.f, g); }); });
     Object.keys(c.g).forEach(function (k) { c.g[k].forEach(function (x) { cap(x, 't'); if (x.x) cap(x, 'x'); }); if (c.gt[k]) cap(c.gt, k); });
     Object.keys(c.d).forEach(function (k) { cap(c.d, k); });
     return c;
+  }
+  // a room member's chain: nothing in it may be later than the clocks may differ. An edit or a removal dated years ahead
+  // would win over everyone's for good, and passes dated ahead would push out the real ones
+  function fromRoom(v, at) {
+    var c = clean(v), top = at + SKEW_MS;
+    if (!c) return null;
+    c.l.forEach(function (l) { l.p = l.p.filter(function (x) { return x.t <= top; }); });
+    return capTimes(c, top);
   }
   // the ships my characters (or the room's) took through a link: {t: when, f: from system, s: ship type, k: hull mass kg, n: who}
   function cleanPasses(p) {
@@ -320,16 +328,30 @@
       return { t: +x.t, f: x.f, s: Math.max(0, Math.floor(+x.s) || 0), k: Math.min(1e10, Math.max(0, +x.k || 0)), n: String(x.n || '').slice(0, 40) };
     }).sort(function (a, b) { return a.t - b.t; }).slice(-PASS_MAX);
   }
+  var ANON = /^#\d+$/;
   function passKey(x) { return Math.round(+x.t / 1000) + '|' + x.s + '|' + String(x.n || ''); }
   // another list of passes into the link's own; true when one was new
+  // a pass from an exported file has a number for a name (unnamed): it is the same jump as one here at that second in
+  // that ship, so its mass is not counted twice
   function addPasses(l, more) {
-    var have = {}, add = [];
-    (l.p || []).forEach(function (x) { have[passKey(x)] = 1; });
-    (more || []).forEach(function (x) { if (!have[passKey(x)]) { have[passKey(x)] = 1; add.push(x); } });
+    var mine = l.p || [], keys = {}, add = [];
+    mine.forEach(function (x) { keys[passKey(x)] = 1; });
+    var fresh = (more || []).filter(function (x) { var k = passKey(x); return keys[k] ? false : (keys[k] = 1); });
+    if (!fresh.length) return false;
+    var theirs = {};
+    more.forEach(function (x) { theirs[passKey(x)] = 1; });
+    var open = mine.filter(function (x) { return !theirs[passKey(x)]; });   // mine that nothing of theirs matches by name
+    fresh.forEach(function (x) {
+      for (var i = 0; i < open.length; i++) {
+        if (sameJump(open[i], x) && (ANON.test(x.n) || ANON.test(open[i].n))) { open.splice(i, 1); return; }
+      }
+      add.push(x);
+    });
     if (!add.length) return false;
-    l.p = cleanPasses((l.p || []).concat(add));
+    l.p = cleanPasses(mine.concat(add));
     return true;
   }
+  function sameJump(x, y) { return Math.round(x.t / 1000) === Math.round(y.t / 1000) && x.s === y.s && x.f === y.f; }
   function passedKg(l) { return (l.p || []).reduce(function (a, x) { return a + (x.k || 0); }, 0); }
   // what the passed mass says for certain: a hole's total is its type's ±10 %, so it is reduced (half gone) once the
   // passes reach half of the most it could be, critical once they reach 90 % of that. 0: nothing certain yet.
@@ -462,11 +484,12 @@
   }
   // another member's chain into c (both as clean() gives them); true when c changed
   function mergeChain(c, r) {
-    var changed = false, byN = {}, byL = {};
+    var changed = false, byN = {}, byL = {}, marks = Object.keys(c.d).length;
     c.n.forEach(function (n) { byN[n.s] = n; });
     c.l.forEach(function (l) { byL[pairKey(l.a, l.b)] = l; });
     Object.keys(r.d).forEach(function (k) {
       if ((c.d[k] || 0) >= r.d[k]) return;
+      if (!c.d[k] && ++marks > TOMB_MAX) return;
       c.d[k] = r.d[k];
       var key = k.slice(1), x = k[0] === 'n' ? byN[key] : byL[key];
       if (!x || x.u > r.d[k]) return;
@@ -490,6 +513,7 @@
       if ((c.d['l' + k] || 0) >= x.u || !byN[x.a] || !byN[x.b]) return;
       var l = byL[k];
       if (!l) {
+        if (c.l.length >= MAX_LINKS) return;
         l = byL[k] = { id: c.l.some(function (o) { return o.id === x.id; }) ? rid() : x.id, a: x.a, b: x.b, by: x.by, t: x.t, p: [] };
         c.l.push(l);
       } else {
@@ -1939,8 +1963,21 @@
     inp = inp || $('chAdd'); dl = dl || $('chAddList');
     dl.innerHTML = findSys(inp.value).map(function (id) { return '<option value="' + esc(sysName(id)) + '"></option>'; }).join('');
   }
+  // the links for a file that may be passed on: who jumped becomes a number, the ship, its mass and the time stay
+  function unnamed(links) {
+    var ids = {}, used = {}, k = 0;
+    links.forEach(function (l) { (l.p || []).forEach(function (x) { if (ANON.test(x.n)) used[x.n] = 1; }); });
+    var number = function (n) {
+      if (!n || ANON.test(n)) return n;
+      if (!ids[n]) { do k++; while (used['#' + k]); ids[n] = '#' + k; }
+      return ids[n];
+    };
+    return links.map(function (l) {
+      return Object.assign({}, l, { p: (l.p || []).map(function (x) { return Object.assign({}, x, { n: number(x.n) }); }) });
+    });
+  }
   function exportJson() {
-    var data = JSON.stringify({ kind: 'catseye-chain', v: 1, at: new Date().toISOString(), n: ch.n, l: ch.l, g: ch.g, gt: ch.gt }, null, 1);
+    var data = JSON.stringify({ kind: 'catseye-chain', v: 1, at: new Date().toISOString(), n: ch.n, l: unnamed(ch.l), g: ch.g, gt: ch.gt }, null, 1);
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     a.download = 'catseye-chain-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -2249,7 +2286,7 @@
       others[u] = { who: String(who || '?'), at: at, w: w };
       Object.keys(others).forEach(function (k) { if (at - others[k].at > HERE_MS) delete others[k]; });
     }
-    var r = clean(c), off = c && +c.at > 0 ? +c.at - at : 0;
+    var r = fromRoom(c, at), off = c && +c.at > 0 ? +c.at - at : 0;
     if (r && Math.abs(off) > SKEW_MS) {   // its edits would wrongly win, or lose, for as long as the clocks differ
       r = null;
       if (share.on && !share.skew[u]) say(api.t('ch.shareClock', String(who || '?'), Math.round(Math.abs(off) / 60000)));
@@ -2394,7 +2431,7 @@
     cleanWhere: cleanWhere, hereList: hereList, HERE_MS: HERE_MS, HERE_MAX: HERE_MAX,
     cleanPasses: cleanPasses, addPasses: addPasses, massBy: massBy, autoMass: autoMass, PASS_MAX: PASS_MAX, MASS_VAR: MASS_VAR, shipCounts: shipCounts,
     parseSigs: parseSigs, mergeSigs: mergeSigs, layout: layout, sizeOf: sizeOf, isWormholeMove: isWormholeMove, kindOf: kindOf,
-    mergeChain: mergeChain, mergeFile: mergeFile, fromFile: fromFile, undoInto: undoInto, massLeft: massLeft, shipFit: shipFit, touch: touch, capTimes: capTimes, NODE_G: NODE_G, LINK_G: LINK_G,
+    mergeChain: mergeChain, mergeFile: mergeFile, fromFile: fromFile, fromRoom: fromRoom, unnamed: unnamed, addPasses: addPasses, MAX_LINKS: MAX_LINKS, TOMB_MAX: TOMB_MAX, SKEW_MS: SKEW_MS, undoInto: undoInto, massLeft: massLeft, shipFit: shipFit, touch: touch, capTimes: capTimes, NODE_G: NODE_G, LINK_G: LINK_G,
     tunnelsOf: tunnelsOf, clean: clean, snap: snap, GRID: GRID, spotAt: spotAt, boardCtx: boardCtx, ctlRows: ctlRows, boardItems: boardItems, trimUndos: trimUndos, UNDO_MAX: UNDO_MAX, UNDO_AGE: UNDO_AGE, UNDO_CHARS: UNDO_CHARS,
     closesAt: closesAt, EOL_MS: EOL_MS, EOL2_MS: EOL2_MS,
     foundAt: foundAt, closedSigs: closedSigs, markClosed: markClosed, oldSigs: oldSigs, dropSigs: dropSigs, countIds: countIds, SIG_OLD_MS: SIG_OLD_MS, SIG_WH_MS: SIG_WH_MS,

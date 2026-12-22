@@ -1368,9 +1368,19 @@
   function bmDefaults() { var o = {}; (L.bm || []).forEach(function (b, n) { o[b[0]] = { c: b[1], n: '', t: n, d: 1 }; }); return o; }
   function bmOf(i) { return i >= 0 && i < S.length ? bm.items[S[i].id] : null; }
   function bmNote(it, s) { return it.n || (it.d && TX.bmNotes[s.en] ? tr(TX.bmNotes[s.en]) : nm(regions[s.r])); }
+  // stored rows as the page may draw them: a system or station id and a colour, whatever the record says
+  function bmItems(items) {
+    var o = {};
+    Object.keys(items && typeof items === 'object' ? items : {}).forEach(function (id) {
+      var x = items[id];
+      if (!/^\d{1,13}$/.test(id) || !x || typeof x !== 'object') return;
+      o[id] = Object.assign({}, x, { c: /^#[0-9a-f]{3,8}$/i.test(x.c) ? x.c : '#8f8c86', n: String(x.n || '') });
+    });
+    return o;
+  }
   function bmInit() {
     var saved = load('bm', null);
-    bm.items = saved && saved.items ? saved.items : bmDefaults();
+    bm.items = saved && saved.items ? bmItems(saved.items) : bmDefaults();
     state.avoid = new Set(saved && saved.avoid ? saved.avoid : []);
     state.avoidArea = saved && Array.isArray(saved.area) ? saved.area.slice() : [];
     areaRebuild();
@@ -1389,7 +1399,7 @@
           if (bm.early) { bm.early = false; bmWrite(); }
           else if (snap.exists && !bm.writing && !snap.metadata.hasPendingWrites) {
             var d = snap.data();
-            if (d && d.items) bm.items = JSON.parse(JSON.stringify(d.items));
+            if (d && d.items) bm.items = bmItems(d.items);
             if (d && d.avoid) state.avoid = new Set(d.avoid);
             if (d && Array.isArray(d.area)) { state.avoidArea = d.area.slice(); areaRebuild(); }
           }
@@ -1402,7 +1412,7 @@
   function bmRestored() {
     var saved = load('bm', null);
     if (!saved || !saved.items) return;
-    bm.items = saved.items;
+    bm.items = bmItems(saved.items);
     state.avoid = new Set(saved.avoid || []);
     state.avoidArea = Array.isArray(saved.area) ? saved.area.slice() : [];
     areaRebuild(); bmChanged(); recompute();
@@ -3589,7 +3599,8 @@
 
   function liveInit() {
     var n = load('names', {});
-    esiNames = n && typeof n === 'object' ? n : {};
+    esiNames = {};
+    Object.keys(n && typeof n === 'object' ? n : {}).forEach(function (id) { if (n[id] && typeof n[id].n === 'string') esiNames[id] = n[id]; });
     var tk = load('tickers', {});
     tickers = tk && typeof tk === 'object' ? tk : {};
     var fl = load('follows', []);

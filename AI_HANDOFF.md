@@ -1028,3 +1028,14 @@ Owner: Enso Mighty.
 - app/risk-trend.js compares ESI's last hour with up to 24 earlier hours this device saw (regHist). It says nothing with fewer than three hours or data older than about two hours. L.k, L.kc and L.kr are distinct pilots over 7 or 90 days and must not be compared as rates.
 - app/pvp3d.js: killMarks() and killStart() are pure. The replay asks catseye-eve.github.io for hulls; tests/replay-browser.test.js blocks that with a CSP and runs in real time, because animation frames and Chrome's virtual time do not keep step.
 - Local run: 786 of 788 passed, no failures, 2 environment skips. Not verified: two real devices sharing a chain, fatigue against a real jump, real touch hardware. Next: performance, security, API and install regression, then the final assessment.
+
+### 2026-12-22 — ESI route removal, performance, security and install checks
+
+- Merged main (4.7.4 to 4.7.7) into this branch; main itself is unchanged.
+- ESI dropped its static /universe routes from compatibility date 2026-11-19. WCNet.sde(table, id) in app/net.js reads CCP's sde.evetech.net instead (table name and number only). tools/live-check.js compares every ESI route the app uses with CCP's published list. The public 4.7.7 still calls the old routes: ship mass in Chain, wormhole regions in My assets and places in the 3D replay are missing there.
+- tools/build_tank.py now takes hull mass from types.jsonl. Without it the Pages build drops mass, so the public website shows no align time. Both faults need the owner's decision on a 4.7.x fix; nothing was sent to main.
+- app/pvp3d.js prepares each ship picture once (bake()); never set a canvas filter or shadow per ship per frame. pacer() steps down to fewer pixels, then to the classic images, after ten slow frames in a row. Pressing the images button ends that for the session.
+- app/chain.js: room data goes through fromRoom() (nothing later than now plus SKEW_MS), MAX_LINKS and TOMB_MAX bound a chain, and unnamed() replaces pilot names in exported files. addPasses() treats a numbered pass as the same jump as a named one at that second in that ship.
+- tests/markup-browser.test.js fills every list a backup, chain file or room can supply with markup. A new LOCAL key in app/ledger.js must be added to its stored() list.
+- Electron 45.8.2, recorded with shell-sum --write because api 3 has not been released. Packaging warnings are explained in CONTRIBUTING.md.
+- Checked on Linux: smoke test from source, good and broken web packs, AppImage and deb, and a profile written by the real 4.7.3 code opened by 5.0.0 and back. Local run: 808 of 810 passed, no failures, 2 environment skips. Not verified: Windows and macOS packages, signing, OS key stores, real accounts, a real six-hour run and twelve clients. Next: the final assessment.
