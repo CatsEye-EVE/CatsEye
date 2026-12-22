@@ -85,6 +85,7 @@ function fixture() {
       q('#htRun').click();
       await until(() => q('.gk-insta'), 'insta-warp caveat');
       check(parseFloat(alignOf()) <= 2 && q('.gk-insta').textContent.includes(alignOf()), 'insta-warp align ' + alignOf());
+      check(/Atron|아트론/.test(q('.gk-val').textContent) && !out().includes('60,000') && out().includes(T('trip.miss.cap')), 'a hull outside the hauler classes keeps its own name and an open hold ' + q('.gk-val').textContent);
       put('#htFit', fit);
       q('#htRun').click();
       await until(() => q('.ht-t') && !q('.gk-insta'), 'transport again');

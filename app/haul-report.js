@@ -143,6 +143,7 @@
     KEYS.forEach(function (k) { if (input.routes[k]) r.hours[k] = hours(input.routes[k].systems); });
     r.load = load(input.cargo, input.cap, input.vol);
     if (r.load.unknown.length) miss('volume', r.load.unknown);
+    if (!(input.cap > 0) && input.cargo.length) miss('cap');
 
     // ISK at stake on one trip: the ship with its fit, and the cargo, or on a contract the collateral paid in its place
     var v = input.value || {}, held = input.earn === 'contract' && input.collateral > 0 ? input.collateral : v.cargo || 0;
@@ -319,7 +320,9 @@
       }, function () { return { why: 'marketFail' }; }) : Promise.resolve({ why: hubs[0] && hubs[1] ? 'noCargo' : 'hub' });
       return market.then(function (m) {
         if (id !== job) return;
-        last = { a: a, b: b, gank: g, market: m, extra: extra, reward: reward, coll: coll, cap: cfg.cap || shipOf(cfg.ship).cargo, ship: cfg.ship, earn: cfg.earn, sell: cfg.sell };
+        // a pasted hull outside the four classes has its own name and a hold only the pilot can tell
+        var hull = g.ship && !kind ? g.ship : 0;
+        last = { a: a, b: b, gank: g, market: m, extra: extra, reward: reward, coll: coll, cap: cfg.cap || (hull ? 0 : shipOf(cfg.ship).cargo), ship: cfg.ship, hull: hull, earn: cfg.earn, sell: cfg.sell };
         note = '';
         paint();
       });
@@ -362,6 +365,7 @@
     r.keys = KEYS.filter(function (k) { return r.routes[k] && !(k === 'safe' && r.same); });
     return r;
   }
+  function shipName(x) { return x.hull ? root.WCGank.typeName(x.hull) : t('haul.' + x.ship); }
   function secText(x) { return t('trip.sec', x.high, x.low, x.nul); }
   function verdict(v) { return v ? '<span class="gk-v gk-' + root.WCGank.tone(v) + ' gk-' + v + '">' + esc(t('gr.v.' + v)) + '</span>' : esc(t('trip.hold')); }
   function verdictFor(r, k) {   // no highsec on the way: there is no CONCORD to rate against
@@ -370,7 +374,7 @@
   }
   function paint() {
     var r = model(), box = $('htOut'), sysLink = function (id) { return '<button type="button" class="link" data-sys="' + (+id) + '">' + esc(sys(id).name) + '</button>'; };
-    var head = '<div class="gk-head"><div><b class="gk-name">' + esc(sys(last.a).name + ' → ' + sys(last.b).name) + '</b><span class="gk-val">' + esc(t('haul.' + last.ship) + ' · ' + t('trip.made', api.when(r.at))) + '</span></div></div>';
+    var head = '<div class="gk-head"><div><b class="gk-name">' + esc(sys(last.a).name + ' → ' + sys(last.b).name) + '</b><span class="gk-val">' + esc(shipName(last) + ' · ' + t('trip.made', api.when(r.at))) + '</span></div></div>';
     if (!r.keys.length) { box.innerHTML = head + '<p class="note" role="alert">' + esc(t('noRoute')) + '</p>'; return; }
     var h = head, row = function (label, cell) { return '<tr><th scope="row">' + esc(label) + '</th>' + r.keys.map(function (k) { return '<td>' + cell(k, r.routes[k]) + '</td>'; }).join('') + '</tr>'; };
     h += '<div class="ht-scroll"><table class="ds-t gk-t ht-t"><thead><tr><th></th>' + r.keys.map(function (k) { return '<th scope="col">' + esc(routeName(k)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -403,7 +407,7 @@
   // [label, value] rows shared by the page and the copied text
   function facts(r) {
     var g = last.gank, out = [];
-    out.push([t('trip.space'), nf(r.load.m3, r.load.m3 < 100 ? 2 : 0) + ' / ' + nf(r.load.cap) + ' m³' + (r.load.trips > 1 ? ' · ' + t('trip.trips', r.load.trips) : '')]);
+    out.push([t('trip.space'), nf(r.load.m3, r.load.m3 < 100 ? 2 : 0) + (r.load.cap > 0 ? ' / ' + nf(r.load.cap) : '') + ' m³' + (r.load.trips > 1 ? ' · ' + t('trip.trips', r.load.trips) : '')]);
     if (g.ship) out.push([t('trip.shipValue'), root.WCGank.typeName(g.ship) + ' · ' + isk(r.ship) + (g.align ? ' · ' + t('gr.align', nf(g.align.secs, 2), g.align.ticks) : '')]);
     out.push([t('trip.cargoValue'), isk(r.cargo)]);
     out.push([t('trip.stake'), r.stake == null ? t('trip.hold') : isk(r.stake)]);
@@ -444,7 +448,7 @@
   }
   // the whole report as plain text, with the same holds and reasons as the page
   function text() {
-    var r = model(), out = ["Cat's Eye · " + t('util.haul'), sys(last.a).name + ' → ' + sys(last.b).name + ' · ' + t('haul.' + last.ship) + ' · ' + api.when(r.at) + ' (' + t('tz') + ')'];
+    var r = model(), out = ["Cat's Eye · " + t('util.haul'), sys(last.a).name + ' → ' + sys(last.b).name + ' · ' + shipName(last) + ' · ' + api.when(r.at) + ' (' + t('tz') + ')'];
     r.keys.forEach(function (k) {
       var x = r.routes[k], v = r.rating && r.rating[k];
       out.push('', routeName(k) + ': ' + t('jumps', x.jumps) + (k === 'safe' && r.extra ? ' (' + t('trip.extra', r.extra) + ')' : '') + ' · ' + secText(x));

@@ -141,7 +141,7 @@ test('saved trips: broken rows dropped, newest first, at most 100, totals skip t
 test('every text the report asks for exists in seven languages with the same placeholders', () => {
   const T = require('../app/i18n.js'), src = read('app/haul-report.js');
   const used = new Set([...src.matchAll(/['"]((?:trip|haul|gr|gc|gk|mkt|route|tag|util)\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?)['"]/g)].map((m) => m[1]));
-  ['volume', 'price', 'priceFail', 'names', 'noShip', 'reward', 'hub', 'noCargo', 'marketFail', 'market', 'thin'].forEach((k) => used.add('trip.miss.' + k));
+  ['volume', 'cap', 'price', 'priceFail', 'names', 'noShip', 'reward', 'hub', 'noCargo', 'marketFail', 'market', 'thin'].forEach((k) => used.add('trip.miss.' + k));
   ['danger', 'watch', 'quiet', 'unknown'].forEach((k) => used.add('trip.state.' + k));
   ['trade', 'contract', 'none'].forEach((k) => used.add('trip.earn.' + k));
   assert.ok(used.size > 70, String(used.size));
@@ -162,4 +162,11 @@ test('the report is offered beside the gank check, loads on demand and is part o
   const local = require('../app/ledger').LOCAL;
   assert.ok(local.lists.includes('haulTrips'));
   assert.ok(local.sets.includes('haulTrip'));
+});
+
+test('a hold nobody entered leaves the number of trips open and says so', () => {
+  const r = H.build(input({ cap: 0 })), known = H.build(input());
+  assert.equal(r.load.trips, null);
+  assert.ok(r.missing.some((x) => x.key === 'cap') && !known.missing.some((x) => x.key === 'cap'));
+  assert.ok(!H.build(input({ cap: 0, cargo: [] })).missing.some((x) => x.key === 'cap'), 'nothing to carry: no question');
 });
