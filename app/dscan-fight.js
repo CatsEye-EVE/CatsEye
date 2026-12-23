@@ -43,7 +43,7 @@
     var T = null, ready = null, sys = function () { return T || (T = window.WC_MAP ? systems(window.WC_MAP, api.nameLang) : null); }, ask = function (f, no) { return function (a, b) { var s = sys(); return s ? s[f](a, b) : no; }; };
     var LOC = { ko: 'ko-KR', en: 'en-US', ru: 'ru-RU', ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR' };
     return Object.assign({}, api.fit(), {
-      num: api.num, when: api.when, ago: api.ago, tzOff: api.tzOff, sso: sso,
+      num: api.num, when: api.when, ago: api.ago, sso: sso,
       isk: function (v) {
         var f = new Intl.NumberFormat(LOC[api.lang()] || 'en-US', { maximumFractionDigits: 1 });
         return v >= 1e12 ? f.format(v / 1e12) + 'T' : v >= 1e9 ? f.format(v / 1e9) + 'B' : v >= 1e6 ? f.format(v / 1e6) + 'M' : api.num(Math.round(v / 1e3)) + 'K';

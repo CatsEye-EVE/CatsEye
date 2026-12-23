@@ -7,14 +7,20 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.1 · Datos de la membresía y marcos de retrato](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
+**[5.2.1 · Mejores estimaciones de alts y ajustes, FC y streamers conocidos](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
 
 - Los personajes con Ruby u Obsidian llevan en el retrato un marco del color de su nivel, en la barra superior y en la ventana de personajes de EVE.
 - La ventana de personajes de EVE muestra el nivel de cada personaje y su último día.
 - Los resultados muestran arriba a la derecha la gema de tu nivel (Silver, Ruby u Obsidian), también en las imágenes y páginas guardadas.
+- La estimación de alts encuentra más personajes de los pilotos que usan muchos clientes. Nuevas señales: personajes que siempre cambian juntos a las mismas naves y los que cambiaron de corporación a la vez más de una vez.
 - Los ajustes esperados usan ya las armas y módulos de guerra electrónica vistos en los kills del piloto. En naves que nunca perdió, el acierto en armas subió del 60% al 81% (1070 pérdidas probadas).
+- Los ajustes indican el tipo de tanque: búfer de escudo o blindaje, escudo o blindaje activo, y tanque de casco.
 - Las estructuras como la Fortizar también tienen ajuste esperado, con los cazas y armas vistos en uso.
 - Lo que se sabe muestra las salidas en un Monitor y si eso indica un FC.
+- Lo que se sabe también indica los streamers y youtubers que lo dicen ellos mismos y el resultado de su alianza en el Alliance Tournament.
+- El análisis de amenazas del local muestra los FC, streamers y youtubers conocidos antes de empezar.
+- Los resultados del análisis muestran la hora EVE en todos los idiomas.
+- El índice de la guía lleva los colores de categoría de la página de utilidades.
 - Un botón de membresía junto a los análisis que quedan hoy, y en la ventana de personajes de EVE, abre la tabla que compara los niveles.
 - Corregido: los personajes cambiaban de sitio en la ventana de personajes de EVE.
 - Corregido: los resultados de pilotos indicaban siempre el nivel Silver.

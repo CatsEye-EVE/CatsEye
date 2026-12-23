@@ -3855,7 +3855,7 @@
   }
   // opponent analysis (app/opintel.js): zKillboard through the shared queue, names from ESI, systems as map links
   function opiCtx() {
-    return { t: t, lang: function () { return lang; }, nameLang: nl, num: num, isk: iskB, tzOff: tzOff, when: when, ago: agoText,
+    return { t: t, lang: function () { return lang; }, nameLang: nl, num: num, isk: iskB, when: when, ago: agoText,
       load: load, save: save, zk: zkApi, esiPost: function (path, body) { return esiPost(path, body); }, loadShips: loadShips, loadScript: loadScript,
       esiGet: function (path) { return window.WCNet.publicJson(ESI_INTEL + path + ESI_DATE); },
       // an item's name in the client's language (abyssal modules are in no table here); this ESI call has no dated route

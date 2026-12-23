@@ -18,6 +18,7 @@
 <style>
   /* same themes as the map (app/theme.js sets data-theme / data-accent on <html>) */
   :root {
+    --c-intel: #e47b70; --c-move: #6ea8dc; --c-trade: #d39a45; --c-know: #b08ad8;   /* the utilities page's colours by topic */
     --bg: #101112; --win: #18191b; --win2: #1c1d20; --sunk: #141517; --bar: rgba(22, 23, 25, 0.96); --line: #2c2d30; --line2: #3d3f43;
     --text: #e4e2de; --muted: #a09d97; --dim: #6e6b66; --ink: #f0eeea; --link: #8db7e3; --good: #5fae7b; --amber: #d39a45;
     --accent-base: #e9e6e1; --accent: var(--accent-base); --caps: none; --track: 0;
@@ -25,12 +26,14 @@
     color-scheme: dark;
   }
   html[data-theme="classic"] {
+    --c-intel: #ff8a7a; --c-move: #3fa9c6; --c-trade: #e3a23b; --c-know: #e45fc8;
     --bg: #05070a; --win: #0b1014; --win2: #0d1318; --sunk: #070a0d; --bar: rgba(8, 11, 14, 0.96); --line: #1d2a33; --line2: #2a3a45;
     --text: #d7e2e7; --muted: #8ea3ad; --dim: #66787f; --ink: #eef4f7; --link: var(--accent); --good: #5fca86; --amber: #e3b341;
     --accent-base: #4fb8d4; --caps: uppercase; --track: 1;
     --ui: "Saira Semi Condensed", "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
   }
   html[data-theme="light"] {
+    --c-intel: #b13832; --c-move: #2f6fae; --c-trade: #9a6812; --c-know: #7d4dbd;
     --bg: #eceae5; --win: #f9f8f5; --win2: #f4f3ef; --sunk: #e8e6e1; --bar: rgba(244, 243, 239, 0.96); --line: #d4d1ca; --line2: #bdb9b1;
     --text: #2a2926; --muted: #625e57; --dim: #75716a; --ink: #161513; --link: #2b4d75; --good: #2b8250; --amber: #9a6812;
     --accent-base: #2f2e2b; color-scheme: light;
@@ -65,17 +68,18 @@
   #gToc { counter-reset: t; }
   .g-toc li li { counter-increment: t; }
   .g-grp + .g-grp { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
-  .g-grp > span { display: block; padding: 2px 14px 3px; font-size: 11.5px; font-weight: 700; letter-spacing: calc(0.12em * var(--track)); text-transform: var(--caps); color: var(--accent); }
+  .g-grp > span { display: block; padding: 2px 14px 3px; font-size: 11.5px; font-weight: 700; letter-spacing: calc(0.12em * var(--track)); text-transform: var(--caps); color: color-mix(in srgb, var(--g) 72%, var(--ink)); box-shadow: inset 3px 0 0 var(--g); }
+  .g-c-basics { --g: var(--accent); } .g-c-routes { --g: var(--c-move); } .g-c-intel { --g: var(--c-intel); } .g-c-market { --g: var(--c-trade); } .g-c-more { --g: var(--c-know); }
   .g-toc a { display: block; padding: 3px 14px 3px 20px; color: var(--text); text-decoration: none; font-size: 14px; }
   .g-toc a::before { content: counter(t) ". "; color: var(--dim); }
-  .g-toc a:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--ink); }
+  .g-toc a:hover { background: color-mix(in srgb, var(--g) 10%, transparent); color: var(--ink); }
   .g-head h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.2; color: var(--ink); }
   .g-head p { margin: 0 0 22px; color: var(--muted); }
   .g-sec { border: 1px solid var(--line); background: var(--win); padding: 18px 22px 20px; margin-bottom: 18px; }
   /* sections off the screen are laid out when they come near it; find, print and links to a section still reach them */
   .g-sec { content-visibility: auto; contain-intrinsic-size: auto 1000px; }
   .g-all .g-sec { content-visibility: visible; }
-  .g-part { margin: 30px 0 10px; font-size: 13px; font-weight: 700; letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); color: var(--accent); border-bottom: 1px solid var(--line2); padding-bottom: 4px; }
+  .g-part { margin: 30px 0 10px; font-size: 13px; font-weight: 700; letter-spacing: calc(0.14em * var(--track)); text-transform: var(--caps); color: color-mix(in srgb, var(--g) 72%, var(--ink)); border-bottom: 1px solid color-mix(in srgb, var(--g) 45%, var(--line2)); padding-bottom: 4px; }
   .g-part:first-child { margin-top: 0; }
   .g-sec h2 { margin: 0 0 10px; font-size: 21px; color: var(--ink); }
   .g-sec p { margin: 0 0 10px; }

@@ -39,7 +39,7 @@
   };
   // join: every one of 180 known pairs that joined a corporation together did so within 2 minutes; the pairs 2 to 60
   // minutes apart were other people, a whole corp moving in the hour it was founded
-  var OWNER = { born: 600, bornHour: 3600, join: 120, portrait: 10, bg: 9, blank: '337161693371c000' };   // blank: no portrait set
+  var OWNER = { born: 600, bornHour: 3600, join: 120, portrait: 10, bg: 9, apart: 20 * 86400, part: 0.15, blank: '337161693371c000' };   // blank: no portrait set
   // styles of 1% or more of 22k pilot names (Aa = a capitalised word, a = lower case, 9 = digits): no sign at all
   var COMMON_STYLES = new Set(['Aa Aa', 'Aa', 'a', 'AaAa', 'Aa Aa Aa', 'a9', 'Aa9', 'a a', 'Aa A', 'Aa AaAa', 'Aa a', 'a Aa']);
   var GATE = { coupling: 0.5, days: 2 };
@@ -138,6 +138,23 @@
       if ((b || []).some(function (y) { return y[0] === x[0] && Math.abs(y[1] - x[1]) <= OWNER.join; })) { n++; seen.add(x[0]); }
     });
     return n;
+  }
+  // how often two characters joined a player corporation together, on dates OWNER.apart or more from each other. Of 1,500
+  // pairs of corporation mates in 719 corporations (60 days of killmails) those with two such dates look like one owner's
+  // (names, birthdays) as often as those with three or more, and once is less sure: a recruiter accepts friends together
+  // (often made and moved in one evening). Pilots who change corporations dozens of times meet by chance or with friends:
+  // where the joint joins are under OWNER.part of all joins of the one with fewer, since both exist, not one of 70 such
+  // pairs had names alike (21% of the 3,331 above it), so more than one date says no more than one there
+  function joinTimes(a, b) {
+    var at = [], met = 0, first = function (l) { return l.reduce(function (m, x) { return Math.min(m, x[1]); }, Infinity); };
+    a = a || []; b = b || [];
+    var since = Math.max(first(a), first(b)) - 86400, own = function (l) { return l.filter(function (x) { return x[0] >= 98e6 && x[1] >= since; }); }, A = own(a), B = own(b);
+    A.forEach(function (x) {
+      if (!B.some(function (y) { return y[0] === x[0] && Math.abs(y[1] - x[1]) <= OWNER.join; })) return;
+      met++;
+      if (!at.some(function (t) { return Math.abs(t - x[1]) < OWNER.apart; })) at.push(x[1]);
+    });
+    return at.length > 1 && met / Math.min(A.length, B.length) < OWNER.part ? 1 : at.length;
   }
   // the game's own bio for a new character, one per school and career in every client language (hashes of the texts in
   // the static data): many strangers share those. A text of one's own is a sign, not proof: of 489 such bios 14 texts
@@ -380,7 +397,7 @@
       if (deaths || fol) score = Math.max(score, THRESH.med + 0.5);
       var fr = {}; Object.keys(f).forEach(function (k) { fr[k] = r2(f[k]); });
       out.push({ a: p.a, b: p.b, score: r2(score), shared: nab, together: [Math.round(pba * 100), Math.round(pab * 100)],
-        days: p.days.size, systems: p.sys.size, split: split, lossSync: lossSync, syncDays: syncDays.size, follows: follows, nameSet: nameSet, out: [fa, fb], f: fr,
+        days: p.days.size, systems: p.sys.size, split: split, lossSync: lossSync, syncDays: syncDays.size, follows: follows, nameSet: nameSet, joins: f.joinSync ? joinTimes(oa.joins, ob.joins) : 0, out: [fa, fb], f: fr,
         km: p.km.slice(-5), splitKm: splitKm, syncKm: syncKm });
     });
     out.sort(function (x, y) { return y.score - x.score; });
@@ -513,7 +530,50 @@
         why: { madeTogether: Math.round(made * 100), diedTogether: died, manyDays: !!longRun, joinedTogether: Math.round(joined * 100), sameFace: Math.round(faces * 100) }, score: r2(mean),
         evidence: links.sort(function (x, y) { return y.score - x.score; }).slice(0, 6), estimate: true };
     }).sort(function (x, y) { return y.clients.estimate - x.clients.estimate || y.score - x.score; });
-    return { players: players, pairs: pairs, on: b.on, killmails: byKm.size };
+    return { players: players, pairs: pairs, on: b.on, killmails: byKm.size, box: boxed(players, b.on, byKm, (opts && opts.full) || {}) };
+  }
+  /* Who changes ships together with a multibox set? A set of 3+ clients flies one hull; its owner's other characters fly that
+     very hull with it, day after day and hull after hull, while friends beside it bring their own. Per day and hull of the set:
+     an outsider in the same hull scores by how rare that hull was among the other outsiders (a doctrine fleet scores nothing).
+     Measured on 60 days of killmails of the whole server, 848 sets, without the alliance this was first seen in: of 1,500
+     outsiders 450 pass. Names and corporation joins, which the rule does not look at, match the set's as often for the sure
+     ones as for characters surely of one owner (all of that rate), for the others 72% and 93% of it: so those stay 'maybe'. */
+  var BOX = { set: 3, one: 0.7, days: 3, hulls: 2, same: 0.85, info: 4, out: 0.7, sure: { hulls: 3, info: 5 }, pod: new Set([670, 33328]) };
+  function boxed(players, on, byKm, full) {
+    var out = [];
+    players.forEach(function (g) {
+      if (g.confidence !== 'high' || g.chars.length < BOX.set) return;
+      var set = new Set(g.chars), D = {}, setDays = new Set(), who = {}, first = Infinity;
+      g.chars.forEach(function (c) { (on.get(c) || []).forEach(function (r) { if (!r.so) { setDays.add(eveDay(r.t)); first = Math.min(first, r.t); } }); });
+      byKm.forEach(function (m) {
+        var n = {}, all = 0, top = 0, day = '';
+        m.forEach(function (x) { if (set.has(x[0]) && !x[1].loss && x[1].ship && !BOX.pod.has(x[1].ship)) { all++; n[x[1].ship] = (n[x[1].ship] || 0) + 1; day = eveDay(x[1].t); } });
+        Object.keys(n).forEach(function (h) { if (n[h] > (n[top] || 0)) top = +h; });
+        if (!top || n[top] < 2 || n[top] < BOX.one * all) return;
+        var o = D[day + ':' + top] = D[day + ':' + top] || { day: day, hull: top, by: {} };
+        m.forEach(function (x) { if (!set.has(x[0]) && !x[1].loss && x[1].ship && !BOX.pod.has(x[1].ship)) o.by[x[0]] = o.by[x[0]] || x[1].ship === top; });
+      });
+      Object.keys(D).forEach(function (k) {
+        var o = D[k], ids = Object.keys(o.by), same = ids.filter(function (c) { return o.by[c]; }).length;
+        ids.forEach(function (c) {
+          var w = who[c] = who[c] || { days: new Set(), same: new Set(), hulls: new Set(), info: 0 };
+          w.days.add(o.day);
+          if (o.by[c]) { w.same.add(o.day); w.hulls.add(o.hull); w.info -= Math.log2((same - 1 + 0.3) / ids.length); }
+        });
+      });
+      Object.keys(who).forEach(function (c) {
+        var w = who[c], id = +c, share = w.same.size / w.days.size, mine = new Set(), both = 0;
+        // their own page is needed: of a client seen only on the set's killmails nobody knows the days it is out without it
+        if (full[id] == null || w.same.size < BOX.days || w.hulls.size < BOX.hulls || share < BOX.same || w.info < BOX.info) return;
+        (on.get(id) || []).forEach(function (r) { if (!r.so && r.t >= Math.max(full[id], first)) mine.add(eveDay(r.t)); });
+        mine.forEach(function (d) { if (setDays.has(d)) both++; });
+        var with1 = mine.size ? both / mine.size : 0;
+        if (with1 < BOX.out) return;
+        out.push({ id: id, set: g.chars, days: w.same.size, hulls: w.hulls.size, info: r2(w.info), share: r2(share), with1: r2(with1),
+          sure: w.hulls.size >= BOX.sure.hulls && w.info >= BOX.sure.info });
+      });
+    });
+    return out;
   }
   // characters worth naming before scoring (names feed the "made together" signs): everyone in a candidate pair
   function pairChars(kms, opts) {
@@ -525,8 +585,8 @@
   // needs its members tied to each other; an alt need only be tied to the pilot (a scout or tackle alt and a second
   // fighter may never meet), so every character on 3+ of the pilot's killmails is looked at on its own.
   // Reasons that hardly ever join two people: made (born within 10 minutes, ids next to each other), join, bio, face, died
-  // (together on DEATH_DAYS+ days), follow. 2+ of them, or one and a name made alike,
-  // make it 'high'; one alone 'maybe' (with 3+ days together). One fit for the same damage is only told: a doctrine fleet
+  // (together on DEATH_DAYS+ days), follow, box (changes ships with a multibox set, boxed). 2+ of them, or one and a name
+  // made alike, make it 'high'; joining corporations together on two dates and a sure box count twice; one alone 'maybe' (with 3+ days together). One fit for the same damage is only told: a doctrine fleet
   // has that too. A 'high' alt's own ties count as the pilot's.
   function reasons(p) {
     var f = p.f, hard = [], soft = [];
@@ -538,7 +598,7 @@
     if (f.follow > 0) hard.push('follow');
     if (f.nameLike > 0 || f.nameInside > 0) soft.push('name');
     if (f.identicalFit >= W.identicalFit) soft.push('fit');
-    return { hard: hard, soft: soft };
+    return { hard: hard, soft: soft, twice: p.joins >= 2 ? 'join' : '' };
   }
   function altsOf(rep, id) {
     var g = playerOf(rep, id), group = g && g.confidence === 'high' ? g.chars.filter(function (x) { return x !== id; }) : [];
@@ -549,7 +609,8 @@
       core.forEach(function (x) { (by[x] || []).forEach(function (p) {
         var y = p.a === x ? p.b : p.a;
         if (y === id || (core.indexOf(y) >= 0 && x !== id)) return;
-        var w = reasons(p), o = c[y] = c[y] || { hard: [], soft: [], days: 0, shared: 0, out: null };
+        var w = reasons(p), o = c[y] = c[y] || { hard: [], soft: [], twice: {}, days: 0, shared: 0, out: null };
+        if (w.twice) o.twice[w.twice] = 1;
         w.hard.forEach(function (k) { if (o.hard.indexOf(k) < 0) o.hard.push(k); });
         w.soft.forEach(function (k) { if (o.soft.indexOf(k) < 0) o.soft.push(k); });
         if (x === id || (!o.own && p.days > o.days)) { o.days = p.days; o.shared = p.shared; o.own = x === id; }
@@ -557,16 +618,29 @@
         var alt = y === p.a ? p.out[0] : p.out[1], main = y === p.a ? p.out[1] : p.out[0], out = alt && alt.ok ? alt : main && main.ok ? main : null;
         if (out && (x === id || !o.out)) o.out = { days: out.days, both: out.both, main: out !== alt && x === id };
       }); });
+      // a set the pilot (or an alt of theirs) changes ships with, or somebody who does so with the pilot's own set
+      (rep.box || []).forEach(function (b) {
+        var inside = b.set.some(function (x) { return core.indexOf(x) >= 0; }), it = core.indexOf(b.id) >= 0;
+        if (inside === it) return;
+        (it ? b.set : [b.id]).forEach(function (y) {
+          var o = c[y] = c[y] || { hard: [], soft: [], twice: {}, days: 0, shared: 0, out: null };
+          if (o.hard.indexOf('box') < 0) o.hard.push('box');
+          if (b.sure) o.twice.box = 1;
+          if (!o.own && b.days > o.days) o.days = b.days;
+        });
+      });
       return c;
     };
     for (var turn = 0, grew = true; turn < 3 && grew; turn++) {
       grew = false;
       var c = look();
       Object.keys(c).forEach(function (k) {
-        var o = c[k], y = +k, n = o.hard.length, inG = group.indexOf(y) >= 0;
+        var o = c[k], y = +k, n = o.hard.length + Object.keys(o.twice).length, inG = group.indexOf(y) >= 0;
         var level = inG || n >= 2 || (n && o.soft.indexOf('name') >= 0) ? 'high' : n && o.days >= 3 ? 'maybe' : '';
         if (!level) return;
-        got[y] = { id: y, level: level, why: o.hard.concat(o.soft), days: o.days, shared: o.shared, out: o.out };
+        // one: a sign that is enough by itself, so the report need not look for a second reason to tell
+        got[y] = { id: y, level: level, why: o.hard.map(function (h) { return h === 'join' && o.twice.join ? 'joins' : h; }).concat(o.soft), days: o.days, shared: o.shared, out: o.out };
+        if (Object.keys(o.twice).length) got[y].one = 1;
         if (level === 'high' && core.indexOf(y) < 0) { core.push(y); grew = true; }
       });
     }
@@ -702,5 +776,5 @@
 
   return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
     playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, nameGroups: nameGroups,
-    bioKey: bioKey, bioHash: bioHash, saidIn: saidIn, linkedIn: linkedIn, saidOf: saidOf, said: said, followOf: followOf, altsOf: altsOf, signsOf: signsOf, supportHull: supportHull };
+    bioKey: bioKey, bioHash: bioHash, saidIn: saidIn, linkedIn: linkedIn, saidOf: saidOf, said: said, followOf: followOf, altsOf: altsOf, boxed: boxed, joinTimes: joinTimes, signsOf: signsOf, supportHull: supportHull };
 });
