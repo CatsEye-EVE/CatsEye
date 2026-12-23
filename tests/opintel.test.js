@@ -50,7 +50,7 @@ const STATS = {
 };
 
 test('a pilot report: kills and losses, own ships and roles, companions, fleets and the latest killmails', () => {
-  const r = O.analyze('character', ME, STATS, KMS, NOW, ships, 540);
+  const r = O.analyze('character', ME, STATS, KMS, NOW, ships);
   assert.strictEqual(r.n, 3, 'NPC killmails are left out');
   deq([r.kills, r.losses], [2, 1]);
   deq(r.flown, [[22466, 2]]);
@@ -66,7 +66,7 @@ test('a pilot report: kills and losses, own ships and roles, companions, fleets 
   deq(r.months.map((m) => m[0]), ['202607', '202608', '202609', '202610', '202611', '202612'], 'the last six months');
   deq(r.allTime, [[22466, 300]]);
   deq(r.week, { kills: 12, split: null, ships: 3, systems: 4 }, 'not all of the week was read: the sum only');
-  const wk = (n) => O.analyze('character', ME, Object.assign({}, STATS, { activepvp: { kills: { count: n }, ships: { count: 2 }, systems: { count: 1 } } }), KMS, NOW, ships, 540);
+  const wk = (n) => O.analyze('character', ME, Object.assign({}, STATS, { activepvp: { kills: { count: n }, ships: { count: 2 }, systems: { count: 1 } } }), KMS, NOW, ships);
   deq(wk(3).week, { kills: 3, split: [2, 1], ships: 2, systems: 1 }, 'zKillboard counts kills and losses together');
   const cw = { t: (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : ''), num: String, lang: () => 'en', ago: () => 'now', sysLink: () => '' };
   assert.ok(plain(O.render(wk(3), cw)).includes('opi.week(2,1)')); assert.ok(O.render(wk(12), cw).includes('opi.weekAll(12)'));
@@ -254,7 +254,17 @@ test('skill: small-gang kill/loss, ISK, solo, record and age, with a grade only 
   assert.ok(corp.score >= 0 && corp.score <= 100);
 });
 
-test('active hours move to the page time zone; the busiest three hours and days', () => {
+test('a report is in EVE time in every language, one kept from before 5.2.1 too (owner, 2026-12-23)', () => {
+  const w = { t: (k, ...a) => k + (a.length ? '(' + a.join(',') + ')' : ''), num: String, lang: () => 'ko', ago: () => 'now', sysLink: () => '' };
+  const r = O.analyze('character', ME, STATS, KMS, NOW, ships), kept = Object.assign(JSON.parse(JSON.stringify(r)), { off: 540, hours: JSON.parse(JSON.stringify(O.hours(STATS.activity, 540))) });
+  assert.strictEqual(r.hours.peak, 20, 'Sunday 20 to 23 EVE time');
+  const now = O.render(r, w), then = O.render(kept, w), card = (h) => h.slice(h.indexOf('opi-s-hours'), h.indexOf('opi-s-hours') + 1500);
+  assert.ok(card(now).includes('opi.eve') && !/opi\.kst|opi\.jst/.test(now + then));
+  assert.strictEqual(card(then), card(now), 'the Korean hours of an older version are turned back');
+  O.render(kept, w); assert.strictEqual(kept.hours.peak, 20, 'once, not at every drawing');
+});
+
+test('the grid of active hours can be turned by an offset; the busiest three hours and days', () => {
   const h = O.hours(STATS.activity, 540);   // KST
   // Sunday 20-22 UTC is Monday 05-07 KST; Wednesday 01 UTC is Wednesday 10 KST
   deq([h.grid[1][5], h.grid[1][6], h.grid[1][7], h.grid[3][10]], [10, 30, 20, 5]);
@@ -327,7 +337,7 @@ test('three pilots and one corporation or alliance per device between two downti
 });
 
 test('the report draws every section and escapes names from the records', () => {
-  const r = O.analyze('character', ME, Object.assign({}, STATS, { info: Object.assign({}, STATS.info, { name: '<img src=x onerror=alert(1)>' }) }), KMS, NOW, ships, 540);
+  const r = O.analyze('character', ME, Object.assign({}, STATS, { info: Object.assign({}, STATS.info, { name: '<img src=x onerror=alert(1)>' }) }), KMS, NOW, ships);
   r.names[2] = '<b>evil</b>';
   const text = JSON.parse(read('app/i18n.js').match(/'util\.opi': (\[[^\]]+\])/)[1].replace(/'/g, '"'));
   assert.strictEqual(text.length, 7);
@@ -432,19 +442,19 @@ test('every analysis text is in all seven languages with the same placeholders',
   const twice = [];
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) { if (rows[m[1]]) twice.push(m[1]); rows[m[1]] = m[2]; }
   deq(twice, [], 'no key is defined twice (the later row would win)');
-  const prefixes = ['opi.pv.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.'];
+  const prefixes = ['opi.pv.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.', 'opi.at.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
   const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
     'opi.q.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'src', 'limit', 'big', 'doc'],
     'opi.sz': ['0', '1', '2', '3', '4'], 'opi.dir.': ['up', 'down', 'flat'], 'opi.py.': ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'],
     'opi.tr.': ['win', 'solo', 'gang', 'blob', 'grow', 'final', 'dmg', 'dic', 'inty', 'ewar', 'logi', 'boost', 'bomber', 'blops', 't3c', 'cap', 'frig', 'up', 'ind', 'pcap', 'struct', 'pod', 'capup', 'blopsup', 'busy', 'home', 'hulls', 'clock'],
-    'opi.pl.': ['cap', 'blops', 's', 'a'],
-    'opi.nb.': ['main', 'fc', 'media', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'alt'],
+    'opi.pl.': ['cap', 'blops', 's', 'a'], 'opi.at.': ['1', '2', '3'], 'opi.k.': ['fc', 'streamer', 'youtuber'],
+    'opi.nb.': ['main', 'fc', 'media', 'tube', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'alt'],
     'opi.pv.': ['rat', 'mine', 'ratL', 'mineL'],
     'opi.relL.': ['f', 'e', 'm'], 'opi.n.': ['w', 'd', 'l'], 'opi.alv.': ['high', 'maybe'],
-    'opi.why.': ['made', 'join', 'bio', 'face', 'died', 'follow', 'main', 'name', 'fit', 'n', 'days', 'joined', 'set'],
-    'opi.slot.': ['high', 'mid', 'low', 'rig', 'sub'], 'opi.tank.': ['shield', 'armor', 'mixed', 'none'],
+    'opi.why.': ['made', 'join', 'joins', 'box', 'bio', 'face', 'died', 'follow', 'main', 'name', 'fit', 'n', 'days', 'joined', 'set'],
+    'opi.slot.': ['high', 'mid', 'low', 'rig', 'sub'], 'opi.tank.': ['shield', 'shieldB', 'shieldR', 'shieldBR', 'armor', 'armorB', 'armorR', 'armorBR', 'hull', 'mixed', 'none', 'q'],
     'opi.fl.': ['point', 'scram', 'web', 'neut', 'smartbomb', 'ecm', 'damp', 'disruptor', 'painter', 'cloak', 'covertCloak', 'cyno', 'bubble', 'links', 'mjd', 'mjfg', 'nullifier', 'remoteRep', 'stab', 'drones', 'fighters'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
     'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
     'opi.f.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.v.': ['sg', 'isk', 'solo', 'exp', 'age'], 'opi.kind.': ['character', 'corporation', 'alliance', 'ai', 'est', 'rec'],

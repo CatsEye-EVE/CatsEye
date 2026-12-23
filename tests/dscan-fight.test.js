@@ -25,11 +25,11 @@ test('systems by name, region, kind of space and distance, as the full app gives
 });
 
 test('the analyses get everything they ask of the full app, and the systems are loaded with the ships', async () => {
-  const ctx = load(), files = [], api = { t: (k) => k, lang: () => 'en', nameLang: () => 'en', num: String, when: String, ago: String, tzOff: () => 0, esiGet() {},
+  const ctx = load(), files = [], api = { t: (k) => k, lang: () => 'en', nameLang: () => 'en', num: String, when: String, ago: String, esiGet() {},
     loadScript: (f) => { files.push(f); if (f === 'data/map.js') ctx.WC_MAP = MAP; return Promise.resolve(); },
     fit: () => ({ t: api.t, lang: api.lang, nameLang: api.nameLang, load() {}, save() {}, loadScript: api.loadScript, mine: () => [], zk() {}, esiPost() {}, typeName() {}, typeSlots() {} }) };
   const c = ctx.WCDscanFight.context(api, {}, 'https://catseye-eve.github.io/CatsEye/', { chars: () => [{ id: 1, name: 'Reader' }], current: () => null });
-  const optional = ['debug', 'notable', 'portrait', 'coalOf', 'hull'];   // each is tested for before it is used
+  const optional = ['debug', 'portrait', 'coalOf', 'hull'];   // each is tested for before it is used
   const used = new Set(); ['opintel', 'oplocal', 'opfit'].forEach((f) => { for (const m of read(`app/${f}.js`).matchAll(/(?<![\w.$])(?:S\.c|c)\.([a-zA-Z]+)\(/g)) used.add(m[1]); });
   const full = /function opiCtx\(\) \{([^]*?)\n {2}\}\n/.exec(read('app/map.js'))[1], given = [...used].filter((k) => new RegExp(`\\b${k}: `).test(full));
   assert.ok(given.length > 15, given.join()); assert.deepStrictEqual(given.filter((k) => !optional.includes(k) && typeof c[k] !== 'function'), []);

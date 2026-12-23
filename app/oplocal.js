@@ -117,7 +117,8 @@
     if ((x.idle <= BAND.hotDays && (x.kills || l >= 5)) || (x.idle <= BAND.days && (x.kills >= 3 || l >= 7))) return 'warn';
     return x.read ? 'calm' : 'ask';   // a friend's page can show that somebody is active, never that they are quiet
   }
-  /* h: {R: WCRisk, C: WCCombat, types: {group, cat}, role: pack.role, marks(id, kms, roles, pve) -> [mark]}, each optional */
+  /* h: {R: WCRisk, C: WCCombat, types: {group, cat}, role: pack.role, marks(id, kms, roles, pve) -> [mark],
+     known: WCKnown}, each optional */
   function pilot(S, id, now, kms, h) {
     var x = { id: id, read: S.read[id] != null, last: 0, idle: null, kills: 0, risk: null, hulls: [], marks: [] }, g = (h.types && h.types.group) || function () { return 0; };
     kms.forEach(function (e) {
@@ -133,6 +134,7 @@
       x.hulls = h.C.sortieHulls(so, now).slice(0, 3).map(function (y) { return y.hull; });
       if (h.marks) x.marks = h.marks(id, list, h.role ? h.C.pilotRoles(list, id, so, h.types, h.role) : null, pv);
     }
+    if (h.known) x.marks = h.known.join(id, x.marks);
     x.band = bandOf(x);
     return x;
   }
@@ -249,14 +251,16 @@
     function tools() {
       if (kit) return Promise.resolve(kit);
       var get = function (have, file) { return Promise.resolve(root[have] || c.loadScript(file)).catch(function () { /* that part is left out */ }); };
-      return Promise.all([c.loadShips(), get('WCMbx', 'app/opmbx.js'), get('WCRisk', 'app/oprisk.js'), get('WCCombat', 'app/opcombat.js'), get('WCOpIntel', 'app/opintel.js'), get('WC_COMBAT', 'data/combat.js')]).then(function () {
+      return Promise.all([c.loadShips(), get('WCMbx', 'app/opmbx.js'), get('WCRisk', 'app/oprisk.js'), get('WCCombat', 'app/opcombat.js'), get('WCOpIntel', 'app/opintel.js'), get('WC_COMBAT', 'data/combat.js'), known()]).then(function () {
         var O = root.WCOpIntel, P = root.WC_COMBAT || {}, items = P.items || {}, ships = O ? O.shipTable() : null, sg = function (ty) { return (ships && ships.group(ty)) || 0; };
         var types = { group: function (ty) { return sg(ty) || (items[ty] ? items[ty][0] : 0); }, cat: function (ty) { return items[ty] ? items[ty][1] : sg(ty) ? 6 : 0; } };
-        kit = { O: O, M: root.WCMbx, ships: ships, h: { R: root.WCRisk, C: root.WCCombat, types: types, role: P.role,
+        kit = { O: O, M: root.WCMbx, ships: ships, h: { R: root.WCRisk, C: root.WCCombat, types: types, role: P.role, known: root.WCKnown,
           marks: O && root.WCCombat ? function (id, kms, roles, pv) { return O.marksOf(root.WCCombat, id, kms, [], roles, types, { own: {}, id: 0 }, pv).filter(function (m) { return m !== 'dps'; }); } : null } };
         return kit;
       });
     }
+    // the short list of known commanders and creators (app/opknown.js): small, so it is there before anything is read
+    function known() { return Promise.resolve(root.WCKnown || c.loadScript('app/opknown.js')).then(function () { return root.WCKnown.load(c.loadScript); }).catch(function () { /* without the list */ }); }
     // the user's own characters and everybody in their corporation or alliance are left out
     function split(people) {
       var own = Object.create(null), g = {}, w = me();
@@ -273,7 +277,8 @@
       if (!r || !r.people || !r.people.length) { J = null; render(); return Promise.resolve(); }
       var s = split(r.people);
       J = { r: r, k: listKey(s.rest.map(function (p) { return p.id; })), S: start(s.rest), rest: s.rest, blue: s.blue, state: 'ready', got: 0, max: 0, err: '', res: null, same: [], open: {} };
-      var back = restore(J); render();
+      var back = restore(J), j = J; render();
+      known().then(function () { if (j === J && j.rest.some(function (p) { return root.WCKnown && root.WCKnown.marks(p.id).length; })) render(); });
       return back;
     }
     // shown and read at once: the click on the button of the list
@@ -342,7 +347,7 @@
       return R.n.ask ? '' : t('opl.leadCalm');
     }
     function gangHtml(g, i, R) {
-      var logo = g.groups[0], real = people(g), sub = [], m = Object.keys(g.marks).filter(function (k) { return ['rat', 'mine', 'media'].indexOf(k) < 0; });
+      var logo = g.groups[0], real = people(g), sub = [], m = Object.keys(g.marks).filter(function (k) { return ['rat', 'mine', 'media', 'tube'].indexOf(k) < 0; });
       if (real < g.n) sub.push(t('opl.people', c.num(real)));
       if (g.size) sub.push(t('opl.size', c.num(g.size)));
       sub.push(g.last ? t('opl.last', ago(g.last)) : t('opl.notSeen'));
@@ -378,6 +383,7 @@
       var mbr = c.tiers && !g.free ? '<button type="button" class="mbr" data-opl="tiers">' + esc(t('opi.mbr')) + '</button>' : '';
       if (!g.ok) h += '<div class="opi-limit">' + say(t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now())))) + mbr + '</div>';
       else h += '<div class="opi-limit"><span class="note">' + esc(!g.free ? t('opl.left', g.who.name, g.left) : g.free.until ? t('opi.freeTill', g.who.name, g.free.until) : t('opi.freeOpen', g.who.name)) + '</span>' + mbr + '</div>';
+      h += root.WCKnown ? root.WCKnown.html(J.rest, t, c.num) : '';
       if (J.at) h += say(t('opl.saved', c.ago(J.at)));
       if (J.state === 'busy') h += '<div class="opl-bar"><div class="opi-bar"><i style="width:' + Math.round(100 * J.got / (J.max || 1)) + '%"></i></div>' + say(t('opl.prog', J.got, J.max, c.num(Math.ceil((J.max - J.got) * SECS)))) + '<button type="button" class="link" data-opl="stop">' + esc(t('opl.stop')) + '</button></div>';
       else if (left > 0 && g.ok) {

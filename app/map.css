@@ -1290,7 +1290,7 @@ a.mbtn[hidden] { display: none; }
 .opl-hot.opl-band { color: var(--bad-text); background: color-mix(in srgb, var(--hot) 14%, transparent); }
 .opl-act { display: grid; gap: 4px; justify-items: end; text-align: right; }
 .opl-lv { color: var(--rk); font-weight: 600; white-space: nowrap; } .opl-lv small { display: block; font-size: calc(11px * var(--fz)); font-weight: 400; }
-.opl-few { color: var(--muted); font-weight: 400; } .opl-one { display: inline-block; max-width: 100%; margin-right: 5px; }
+.ds-go .opl-known { flex-basis: 100%; margin: 0; } .opl-known { margin: 6px 0; line-height: 1.7; overflow-wrap: anywhere; } .opl-few { color: var(--muted); font-weight: 400; } .opl-one { display: inline-block; max-width: 100%; margin-right: 5px; }
 .opl-act .link { font-size: calc(12px * var(--fz)); }
 .opl-fold { margin-top: 8px; } .opl-fold > summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
 @container (max-width: 380px) { .opl-row { grid-template-columns: 32px minmax(0, 1fr); } .opl-act { grid-column: 2; display: flex; gap: 12px; } }
@@ -2668,7 +2668,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-neons { display: inline-flex; flex-wrap: wrap; gap: 5px; margin: 0 4px; vertical-align: middle; }
 .opi-neon { --n: #cfd6de; padding: 1px 8px; border: 1px solid var(--n); border-radius: 3px; background: color-mix(in srgb, var(--n) 10%, transparent); color: color-mix(in srgb, var(--n) 78%, #fff);
   font-size: calc(12px * var(--fz)); font-weight: 600; line-height: 1.5; white-space: nowrap; text-shadow: 0 0 7px var(--n); box-shadow: 0 0 8px color-mix(in srgb, var(--n) 55%, transparent), inset 0 0 7px color-mix(in srgb, var(--n) 28%, transparent); }
-.opi-n-main { --n: #ffffff; } .opi-n-fc { --n: #ffd23f; } .opi-n-media { --n: #b48cff; } .opi-n-capital { --n: #ff4d6d; } .opi-n-titan { --n: #ff3b30; } .opi-n-fax { --n: #38e0b8; } .opi-n-hauler { --n: #d9b98a; } .opi-n-cyno { --n: #2ff3ff; }
+.opi-n-main { --n: #ffffff; } .opi-n-fc { --n: #ffd23f; } .opi-n-media, .opi-n-tube { --n: #b48cff; } .opi-n-capital { --n: #ff4d6d; } .opi-n-titan { --n: #ff3b30; } .opi-n-fax { --n: #38e0b8; } .opi-n-hauler { --n: #d9b98a; } .opi-n-cyno { --n: #2ff3ff; }
 .opi-n-tackle { --n: #ff9f2e; } .opi-n-logi { --n: #3dffa2; } .opi-n-command { --n: #c6ff3d; } .opi-n-ewar { --n: #5f9dff; } .opi-n-bomber { --n: #ff63d8; } .opi-n-covert { --n: #7fd6c2; } .opi-n-rat { --n: #ffb59e; } .opi-n-mine { --n: #9fd0ff; }
 html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10151b); border-color: color-mix(in srgb, var(--n) 70%, #10151b); background: color-mix(in srgb, var(--n) 26%, transparent); text-shadow: none; box-shadow: 0 0 7px color-mix(in srgb, var(--n) 60%, transparent); }
 /* the place of the fight */

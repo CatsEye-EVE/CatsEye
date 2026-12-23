@@ -181,11 +181,11 @@
   // ---------- drawing: cards for the report of app/opintel.js, whose helpers come in U ----------
   // g.deep: the top tier, which also gets the fits and the regulars
   function view(r, ships, U) {
-    var g = r.grp, T = U.T, esc = U.esc, N = U.fmtN, pct = U.pct, sh = (r.hours && r.hours.sh) || 0, mon = U.shipName(ships, 45534), X = TEST.read[g.deep ? 1 : 0];
+    var g = r.grp, T = U.T, esc = U.esc, N = U.fmtN, pct = U.pct, mon = U.shipName(ships, 45534), X = TEST.read[g.deep ? 1 : 0];
     var cnt = function (html, n) { return '<span class="opg-c">' + html + ' <em>' + N(n) + '</em></span>'; };   // the number never stands alone on a line
     var hull = function (ty, size) { return '<span class="opg-p">' + U.icon(ty, size || 18) + '<span>' + esc(U.shipName(ships, ty)) + '</span></span>'; };
     var pilot = function (x) { return '<span class="opg-p">' + U.face(x.id) + U.zkA('character', x.id, U.nameOf(r, x.id)) + '</span>'; };
-    var when = function (p) { return p && p[1] >= 0.4 ? T('opg.peak', U.hours3(p[0] + sh), pct(p[1])) : ''; };
+    var when = function (p) { return p && p[1] >= 0.4 ? T('opg.peak', U.hours3(p[0]), pct(p[1])) : ''; };
     var tag = function (l) { return ' <span class="opi-tag opg-l' + l + '">' + esc(T('opg.' + ['lv0', 'lv1', 'lv2'][l])) + '</span>'; };
     var related = function (e) { var d = new Date(e.t).toISOString(); return '<a class="zk" href="https://zkillboard.com/related/' + (+e.sys) + '/' + d.slice(0, 4) + d.slice(5, 7) + d.slice(8, 10) + d.slice(11, 13) + '00/" target="_blank" rel="noopener">' + esc(U.ymd(e.t)) + '</a>'; };
     var read = T('opg.read', N(g.n), N(g.fleets), N(g.min), U.ymd(g.from), U.ymd(g.to));
@@ -197,8 +197,8 @@
     h += a ? tile(T('opg.main'), hull(a.main, 24), esc(T('opg.fleets', N(a.fleets), N(a.days)) + ' · ' + T('opg.last', U.ymd(a.last)))) : tile(T('opg.main'), esc(T('opi.in.unsure')), esc(T('opg.noDoc')));
     h += tile(T('opg.fc'), f ? pilot(f) : esc(T('opg.noFcS')), f ? esc(T('opg.fcN', mon, N(f.n), N(f.days))) + tag(f.level) : '');
     if (g.fleets) h += tile(T('opg.size'), esc(T('opg.people', N(g.med))), esc(T('opg.max', N(g.max))));
-    var p = (r.hours && [r.hours.peak - sh, r.hours.share]) || g.peak;
-    if (p) h += tile(T('opg.time') + ' (' + U.tzLabel(r.off) + ')', esc(U.hours3(p[0] + sh)), esc(T('opg.timeS', pct(p[1]))));
+    var p = (r.hours && [r.hours.peak, r.hours.share]) || g.peak;
+    if (p) h += tile(T('opg.time') + ' (' + T('opi.eve') + ')', esc(U.hours3(p[0])), esc(T('opg.timeS', pct(p[1]))));
     h += '</div>';
     var cap = Object.keys(g.caps).sort(function (x, y) { return g.caps[y].n - g.caps[x].n; }).slice(0, 4).map(function (k) { return cnt(esc(U.kindName(ships, k)), g.caps[k].n); });
     h += '<div class="opi-facts"><ul>' + fact(T('opg.other'), g.docs.slice(1, 5).map(function (x) { return cnt(hull(x.main), x.fleets); }).join(dot)) +

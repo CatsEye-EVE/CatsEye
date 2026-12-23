@@ -287,6 +287,48 @@ test('alts one by one: only out on the main\'s days, bio, join; two reasons are 
   assert.ok(!M.followOf(rep.on.get(9), rep.on.get(1), 0).ok, 'out nearly every day: everyone would follow them');
 });
 
+test('who changes ships together with a multibox set is its owner\'s too; friends with their own ships and a doctrine fleet are not', () => {
+  // four clients made alike fly one hull a day; 20 flies that very hull with them, friends 31 to 34 bring their own
+  const SET = [11, 12, 13, 14], names = { 11: 'Boxer 1', 12: 'Boxer 2', 13: 'Boxer 3', 14: 'Boxer 4', 20: 'Someone', 21: 'Other Half', 31: 'Ann', 32: 'Bert', 33: 'Cid', 34: 'Dee' }, full = {};
+  Object.keys(names).forEach((x) => { full[x] = 0; });
+  const run = (o) => {
+    const kms = []; let id = 1;
+    const km = (d, who, h) => kms.push({ killmail_id: id++, killmail_time: new Date(Date.parse('2026-10-01T18:00:00Z') + d * 864e5 + (h || 0) * 36e5).toISOString(), solar_system_id: 31000001 + d % 4, victim: { character_id: 900 + id, ship_type_id: 587 },
+      attackers: who.map(([c, ship]) => ({ character_id: c, corporation_id: 100 + c, ship_type_id: ship, weapon_type_id: ship, damage_done: 50 + c })) });
+    for (let d = 0; d < 8; d++) {
+      const hull = 700 + d % (o.hulls || 4), friends = [31, 32, 33, 34].map((c) => [c, o.doctrine ? hull : c]);
+      km(d, SET.map((c) => [c, hull]).concat([[20, o.own ? 20 : hull]], friends)); for (let h = 1; h < 5; h++) km(d, SET.map((c) => [c, hull]), h);   // mostly out by themselves, so the pair score does not tie 20 to them
+      if (o.away) km(d + 20, [[20, 20]]), km(d + 40, [[20, 20]]);
+    }
+    return M.report(kms, { names, full: o.full || full, owners: o.owners });
+  };
+  const found = (rep, id) => j(M.altsOf(rep, id)).filter((x) => x.why.includes('box')).map((x) => [x.id, x.level]);
+  const all = run({});
+  assert.deepStrictEqual(j(all.box).map((b) => [b.id, b.hulls, b.sure]), [[20, 4, true]], 'four hulls together, no friend');
+  assert.deepStrictEqual(found(all, 20), SET.map((x) => [x, 'high']), 'from their other character: the whole set');
+  assert.deepStrictEqual(found(all, 11), [[20, 'high']], 'and from the set: the other character');
+  assert.deepStrictEqual(j(run({ hulls: 2 }).box).map((b) => [b.id, b.sure]), [[20, false]], 'two hulls only: possible, not likely');
+  assert.deepStrictEqual(found(run({ hulls: 2 }), 11), [[20, 'maybe']]);
+  assert.strictEqual(run({ hulls: 1 }).box.length, 0, 'one hull says nothing');
+  assert.strictEqual(run({ own: 1 }).box.length, 0, 'a friend in a ship of their own');
+  assert.strictEqual(run({ doctrine: 1 }).box.length, 0, 'everybody in that hull');
+  assert.strictEqual(run({ away: 1 }).box.length, 0, 'out on many days without the set');
+  assert.strictEqual(run({ full: { 11: 0 } }).box.length, 0, 'their own page was not read: how often they are out alone is not known');
+});
+
+test('joining corporations together on two dates is enough, once is not, and one evening counts once', () => {
+  const kms = [], T = 1609068720, D = 86400;
+  for (let i = 0; i < 4; i++) kms.push({ killmail_id: i + 1, killmail_time: '2026-11-0' + (i + 1) + 'T18:00:00Z', solar_system_id: 1 + i, victim: { character_id: 50 + i }, attackers: [1, 2].map((c) => ({ character_id: c, ship_type_id: 600 + c, corporation_id: 100 + c })) });
+  const alts = (a, b) => j(M.altsOf(M.report(kms, { names: { 1: 'Ab', 2: 'Cd' }, owners: { 1: { joins: a }, 2: { joins: b } } }), 1)).map((x) => [x.level, x.why.join('+'), x.one || 0]);
+  const one = [98000001, T], two = [98000002, T + 300 * D], back = [98000001, T + 600 * D], soon = [98000002, T + D];
+  const late = (l) => l.map((x) => [x[0], x[1] + 40]);
+  assert.deepStrictEqual(alts([one], late([one])), [['maybe', 'join', 0]]);
+  assert.deepStrictEqual(alts([one, two], late([one, two])), [['high', 'joins', 1]]);
+  assert.deepStrictEqual(alts([one, back], late([one, back])), [['high', 'joins', 1]], 'the same corporation again, two years later');
+  assert.deepStrictEqual(alts([one, soon], late([one, soon])), [['maybe', 'join', 0]], 'a move by way of another corporation within days is one move');
+  assert.strictEqual(M.joinTimes([[1000001, T], two], [[1000001, T], two]), 1, 'NPC corporations do not count');
+});
+
 test('one portrait needs the same background when the shapes only look alike', () => {
   const bg = 'ab'.repeat(36), far = '10'.repeat(36), on = { full: {} };
   const pair = (a, b) => { const kms = []; for (let i = 0; i < 4; i++) kms.push({ killmail_id: i + 1, killmail_time: '2026-11-0' + (i + 1) + 'T18:00:00Z', solar_system_id: 1, victim: { character_id: 50 + i }, attackers: [1, 2].map((c) => ({ character_id: c })) });

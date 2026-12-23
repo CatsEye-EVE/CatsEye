@@ -816,6 +816,8 @@
     else if (backTo && lcRes) threatView().then(function (v) { if (lcRes === r) { v.set(r); drawGo(); } }, function () { /* the button is still there */ });
     if (lcRes) backTo = false;
     drawGo();
+    // known commanders and creators of the list (app/opknown.js, a few KB) stand beside the button at once
+    if (lcRes && !root.WC_KNOWN && api.canLocal && api.canLocal()) Promise.resolve(root.WCKnown || api.loadScript('app/opknown.js')).then(function () { return root.WCKnown.load(api.loadScript); }).then(drawGo, function () { /* without them */ });
   }
   // The EVE login leaves the page: what was pasted is put back when it returns (this tab only, dropped once read)
   var BACK = 'wcmap:dsBack', BACK_MS = 30 * 60000, came = false;   // came: this visit began with such a return
@@ -834,7 +836,7 @@
     var el = $('dsGo'), n = lcRes ? lcRes.people.length : 0;
     if (!el) return;
     el.hidden = !n || active !== 'lc' || !(n > 1 ? api.threat && api.canLocal() && !threat : pageOk('opi'));
-    el.innerHTML = el.hidden ? '' : '<button type="button" class="mbtn opl-go">' + esc(n > 1 ? api.t('ds.go', api.num(n)) : api.t('ds.go1', lcRes.people[0].name)) + '</button><span class="note">' + esc(api.t(n > 1 ? 'ds.goNote' : 'ds.goNote1')) + '</span>';
+    el.innerHTML = el.hidden ? '' : '<button type="button" class="mbtn opl-go">' + esc(n > 1 ? api.t('ds.go', api.num(n)) : api.t('ds.go1', lcRes.people[0].name)) + '</button><span class="note">' + esc(api.t(n > 1 ? 'ds.goNote' : 'ds.goNote1')) + '</span>' + (root.WCKnown ? root.WCKnown.html(lcRes.people, api.t, api.num) : '');
   }
   // what was put into the analysis box: one name, a local list ('list') or a d-scan ('scan')
   function askKind(text) {

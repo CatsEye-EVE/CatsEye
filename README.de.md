@@ -7,14 +7,20 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.1 · Mitgliedschaft im Überblick und Porträtrahmen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
+**[5.2.1 · Bessere Alt- und Fitting-Schätzungen, bekannte FCs und Streamer](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
 
 - Charaktere mit Ruby oder Obsidian haben einen Porträtrahmen in der Farbe ihrer Stufe, in der oberen Leiste und im Fenster der EVE-Charaktere.
 - Das Fenster der EVE-Charaktere zeigt zu jedem Charakter die Stufe und ihren letzten Tag.
 - Analyseergebnisse zeigen oben rechts den Stein deiner Stufe (Silver, Ruby oder Obsidian), auch in gespeicherten Bildern und Webseiten.
+- Die Alt-Schätzung findet mehr Twinks von Piloten mit vielen Clients. Neue Anzeichen: Charaktere, die immer zusammen auf dieselben Schiffe umsteigen, und solche, die mehrmals im selben Moment die Corporation gewechselt haben.
 - Erwartete Fittings nutzen jetzt Waffen und E-War-Module von den Kills des Piloten. Bei nie verlorenen Schiffen stieg der Anteil richtiger Waffen von 60% auf 81% (an 1.070 Verlusten geprüft).
+- Fittings nennen die Art des Tanks: Schild- oder Panzerungspuffer, aktiver Schild oder aktive Panzerung, Hüllentank.
 - Auch Strukturen wie die Fortizar haben ein erwartetes Fitting, samt gesehener Jäger und Waffen.
 - Bekanntes zeigt Einsätze in einer Monitor und ob der Pilot damit als FC gilt.
+- Bekanntes nennt auch Streamer und YouTuber, die es selbst sagen, und das Ergebnis ihrer Allianz im Alliance Tournament.
+- Der Local-Bedrohungscheck zeigt bekannte FCs, Streamer und YouTuber schon vor dem Start.
+- Analyseergebnisse zeigen in jeder Sprache EVE-Zeit.
+- Das Inhaltsverzeichnis der Anleitung trägt die Kategoriefarben der Werkzeugseite.
 - Eine Schaltfläche zur Mitgliedschaft neben den heute übrigen Analysen und im Fenster der EVE-Charaktere öffnet die Vergleichstabelle.
 - Behoben: Charaktere tauschten im Fenster der EVE-Charaktere die Plätze.
 - Behoben: Pilotenergebnisse nannten immer die Stufe Silver.

@@ -8,14 +8,20 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.1 · Membership details and portrait frames](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
+**[5.2.1 · Better alt and fit estimates, known FCs and streamers](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
 
 - Ruby and Obsidian characters have a frame in the colour of their tier around the portrait, in the top bar and in the EVE characters window.
 - The EVE characters window shows the tier of each character and the day it ends.
 - Analysis results show the stone of your tier (Silver, Ruby or Obsidian) at the top right, also in saved pictures and web pages.
+- The alt estimate finds more alts of pilots who run many clients. New signs: characters that always change to the same ships together, and those that moved corporations at the same moment more than once.
 - Expected ship fits now use the weapons and e-war modules seen on the pilot's kills. For ships they never lost, the share of weapons that is right rose from 60% to 81% (1,070 losses tested).
+- Fits name the kind of tank: shield or armor buffer, active shield or armor, and hull tanks.
 - Structures such as the Fortizar get an expected fit too, with the fighters and weapons seen in use.
 - Known about them: sorties in a Monitor, and whether that makes the pilot an FC.
+- Known about them also names streamers and YouTubers who say so themselves, and how their alliance did in the Alliance Tournament.
+- The local threat check shows known FCs, streamers and YouTubers in the list before you start it.
+- Analysis results show EVE time in every language.
+- The contents of the guide carry the category colours of the utilities page.
 - A Membership button next to the analyses left today, and in the EVE characters window, opens the table that compares the tiers.
 - Fixed: characters changed places in the EVE characters window.
 - Fixed: pilot results always named Silver as your tier.

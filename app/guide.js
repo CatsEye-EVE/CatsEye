@@ -87,12 +87,12 @@
   }
   function tocHtml(G, lang) {
     return grouped(G, lang).map(function (g) {
-      return '<li class="g-grp"><span>' + g.name + '</span><ol>' + g.secs.map(function (s) { return '<li><a href="#' + s.id + '">' + s.h + '</a></li>'; }).join('') + '</ol></li>';
+      return '<li class="g-grp g-c-' + g.key + '"><span>' + g.name + '</span><ol>' + g.secs.map(function (s) { return '<li><a href="#' + s.id + '">' + s.h + '</a></li>'; }).join('') + '</ol></li>';
     }).join('');
   }
   function docHtml(G, lang) {
     return grouped(G, lang).map(function (g) {
-      return '<p class="g-part" id="part-' + g.key + '">' + g.name + '</p>' + g.secs.map(function (s) { return section(s, G, lang); }).join('');
+      return '<p class="g-part g-c-' + g.key + '" id="part-' + g.key + '">' + g.name + '</p>' + g.secs.map(function (s) { return section(s, G, lang); }).join('');
     }).join('');
   }
   function render(lang) {

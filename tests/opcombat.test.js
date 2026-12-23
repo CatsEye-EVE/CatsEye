@@ -78,7 +78,7 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   const t = function (k) { const row = TX[k]; const s = row ? row[0] : k; const a = arguments; return String(s).replace(/\{(\d)\}/g, (_, n) => (a[+n + 1] == null ? '' : a[+n + 1])); };
   const ships = { rows: { 587: 1, 19720: 1 }, group: (ty) => GROUP[ty] || 0, name: (ty) => ({ 587: '리프터', 19720: '레벨레이션' })[ty] || '', groupName: (g) => ({ 485: '드레드노트', 898: '블랙옵스' })[g] || '' };
   const kms = [km(1, '2026-12-10T10:00:00Z', 31000005, { character_id: 9, corporation_id: 9, ship_type_id: 587 }, [{ character_id: 1, corporation_id: 10, alliance_id: 100, ship_type_id: 19720 }])];
-  const r = O.analyze('character', 1, { info: { name: 'Pilot', corporationID: 10, allianceID: 100 } }, kms, Date.parse('2026-12-21'), ships, 540);
+  const r = O.analyze('character', 1, { info: { name: 'Pilot', corporationID: 10, allianceID: 100 } }, kms, Date.parse('2026-12-21'), ships);
   const asked = [];
   const c = { t, lang: () => 'ko', nameLang: () => 'ko', num: String, esiPost: (_, l) => (asked.push(l), Promise.resolve([{ id: 10, name: 'Test Corp' }, { id: 100, name: 'Test Alliance' }])), esiGet: () => Promise.resolve({ ticker: 'TC' }), loadScript: () => Promise.resolve() };
   await O.deepen(c, r, kms, {}, ships);
@@ -237,4 +237,19 @@ test('titans, force auxiliaries and haulers are roles of their own, by the hull;
   const now = Date.parse('2026-12-20T00:00:00Z') / 1000, p = C.capitalProfile([km(1, '2026-12-19T10:00:00Z', 30000142, { character_id: 5, ship_type_id: 587 }, [{ character_id: 1, ship_type_id: 11567 }]),
     km(2, '2026-12-18T10:00:00Z', 30000142, { character_id: 5, ship_type_id: 587 }, [{ character_id: 1, ship_type_id: 37604 }])], 1, ty, now);
   assert.ok(p.kindScore.titan > 4 && p.kindScore.fax > 2 && !p.kindScore.dread);
+});
+
+test('the kind of tank: a buffer, a repair fit, both, or the hull itself (owner, 2026-12-23)', () => {
+  const C = load(['app/opcombat.js']).WCCombat, G = { 1: 38, 2: 40, 3: 77, 4: 329, 5: 62, 6: 328, 7: 78, 8: 60, 9: 59, 33890: 773 }, types = { group: (ty) => G[ty] || 0 };
+  const EXT = 1, BOOST = 2, HARD = 3, PLATE = 4, REP = 5, MEMB = 6, BULK = 7, DC = 8, GUNMOD = 9, HULLRIG = 33890;
+  const kind = (mid, low, rig) => { const n = (l) => (l || []).reduce((o, x) => { o[x] = (o[x] || 0) + 1; return o; }, {}); return C.tankOf({ high: {}, mid: n(mid), low: n(low), rig: n(rig) }, types); };
+  assert.strictEqual(kind([EXT, EXT, HARD], [DC]), 'shieldB');
+  assert.strictEqual(kind([BOOST, HARD, HARD], [DC]), 'shieldR');
+  assert.strictEqual(kind([EXT, BOOST, HARD], []), 'shieldBR');
+  assert.strictEqual(kind([], [PLATE, PLATE, MEMB, DC]), 'armorB');
+  assert.strictEqual(kind([], [REP, REP, MEMB]), 'armorR');
+  assert.strictEqual(kind([], [PLATE, REP, MEMB]), 'armorBR');
+  assert.strictEqual(kind([], [DC, BULK, BULK, BULK, GUNMOD], [HULLRIG, HULLRIG]), 'hull', 'bulkheads and a damage control');
+  assert.strictEqual(kind([], [DC, GUNMOD]), 'none', 'a damage control alone is no tank');
+  assert.strictEqual(kind([EXT], [PLATE]), 'mixed');
 });

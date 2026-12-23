@@ -182,10 +182,23 @@
     if (Object.keys(o.fighter).length) f.fighters = 1;
     return Object.keys(f).sort();
   }
+  /* how a fit holds: 'shield' or 'armor' with B (buffer: extenders, plates, resistances), R (a local booster or repairer) or BR
+     (both), 'hull' (bulkheads, whose resistances come from the damage control), 'mixed' or 'none'. Extenders, plates and
+     repairers count double and bulkheads one and a half: over 29,714 losses without a local repairer, none of them used to
+     choose the rule, the layer named so is the one whose hit points the modules raise most in 99.1% (gank.js computes them;
+     before 5.2.1 the transverse bulkhead rigs made a hull tank an armor tank) */
+  var EXT = 38, PLATE = 329, BULK = 78, BOOST = { 40: 1, 1156: 1 }, REPAIR = { 62: 1, 1199: 1 };
+  var BULK_RIG = {}; [33890, 33892, 33894, 33896, 33898, 33900, 33902, 33904].forEach(function (ty) { BULK_RIG[ty] = 1; });   // transverse bulkheads, in the group of the armor rigs
   function tankOf(o, types) {
-    var sh = 0, ar = 0;
-    ['mid', 'low', 'rig'].forEach(function (s) { Object.keys(o[s]).forEach(function (ty) { var g = types.group(+ty); if (SHIELD[g]) sh += o[s][ty]; else if (ARMOR[g]) ar += o[s][ty]; }); });
-    return sh > ar ? 'shield' : ar > sh ? 'armor' : sh || ar ? 'mixed' : 'none';
+    var w = { shield: 0, armor: 0, hull: 0 }, buf = {}, rep = {};
+    ['mid', 'low', 'rig'].forEach(function (s) { Object.keys(o[s]).forEach(function (ty) {
+      var g = types.group(+ty), n = o[s][ty], L = g === BULK || BULK_RIG[ty] ? 'hull' : SHIELD[g] ? 'shield' : ARMOR[g] ? 'armor' : '';
+      if (!L) return;
+      if (g === EXT || g === PLATE) buf[L] = 1; else if (BOOST[g] || REPAIR[g]) rep[L] = 1;
+      w[L] += n * (L === 'hull' ? 1.5 : g === EXT || g === PLATE || BOOST[g] || REPAIR[g] ? 2 : 1);
+    }); });
+    var by = Object.keys(w).sort(function (a, b) { return w[b] - w[a]; }), L = by[0];
+    return !w[L] ? 'none' : w[L] === w[by[1]] ? 'mixed' : L === 'hull' ? L : L + (rep[L] ? (buf[L] ? 'BR' : 'R') : 'B');
   }
   /* kms: zKillboard killmails; returns the usual fit of each hull lost at least twice, and how often each flag was fitted */
   function pilotFits(kms, charId, types, now) {

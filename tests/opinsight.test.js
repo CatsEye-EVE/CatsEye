@@ -68,12 +68,12 @@ test('the 30-day trend needs records that reach back far enough', () => {
   assert.strictEqual(I.analyse([], ME, group, NOW, true), null);
 });
 
-test('the board: findings first, chances beside the average, notes behind a labelled "?", each language\'s own hours', () => {
+test('the board: findings first, chances beside the average, notes behind a labelled "?", EVE time in every language', () => {
   const ctx = load(['app/i18n.js', 'app/oprisk.js', 'app/opinsight.js', 'app/opintel.js']), O = ctx.WCOpIntel, TX = ctx.WCText;
   const say = (n) => function (k) { const a = arguments; return String(TX[k] ? TX[k][n] : k).replace(/\{(\d)\}/g, (_, i) => (a[+i + 1] == null ? '' : a[+i + 1])); };
   const kms = Array.from({ length: 30 }, (_, i) => kill(at(1 + i), 30000142, 22456, crowd(3)));
   const ships = { group, rows: {}, name: () => '', groupName: () => '' };
-  const r = O.analyze('character', ME, { info: { name: 'Pilot' } }, kms, NOW * 1000, ships, 540);
+  const r = O.analyze('character', ME, { info: { name: 'Pilot' } }, kms, NOW * 1000, ships);
   r.names = {}; r.ins = ctx.WCInsight.analyse(kms, ME, group, NOW, true);
   const page = (l, n) => O.render(r, { t: say(n), lang: () => l, num: String, ago: () => '', sysLink: () => 'Jita' });
   const ko = page('ko', 0), board = ko.slice(ko.indexOf('opi-s-insight'), ko.indexOf('opi-grid'));
@@ -86,8 +86,9 @@ test('the board: findings first, chances beside the average, notes behind a labe
     b.forEach((x) => assert.ok(Math.abs(x[1] / b[0][1] - x[0] / b[0][0]) < 0.12, 'bar ' + x + ' beside ' + b[0]));
   });
   assert.ok(!/<summary>(도움말|설명)<\/summary>/.test(ko), 'every "?" says what it explains');
-  assert.ok(/20시~23시|21시~24시|19시~22시/.test(ko) && ko.includes('한국 시간') && !ko.includes('UTC+9'));
-  assert.ok(/20 Uhr|19–22 Uhr|21–24 Uhr|20–23 Uhr/.test(page('de', 4)) && /2[0-9]:00|19:00/.test(page('en', 1)));
+  // the hours of an analysis are EVE time whatever the language (owner, 2026-12-23); how a language writes them stays its own
+  assert.ok(/11시~14시|10시~13시|12시~15시/.test(ko) && ko.includes(TX['opi.eve'][0]) && !/한국 시간|KST/.test(ko), 'EVE time in Korean');
+  assert.ok(/1[0-3]–1[3-5] Uhr/.test(page('de', 4)) && /1[0-3]:00/.test(page('en', 1)) && !/JST|日本時間/.test(page('ja', 3)));
   assert.ok(page('ja', 3).includes('2026年12月') && page('fr', 6).includes('2026'));
   assert.ok(!O.render(Object.assign({}, r, { ins: null }), { t: say(0), lang: () => 'ko', num: String, ago: () => '', sysLink: () => '' }).includes('opi-s-insight'), 'a report saved before the board still shows');
 });

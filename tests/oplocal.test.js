@@ -179,3 +179,12 @@ test('members of the owner\'s alliance read any number of lists, and none is cou
   for (const l of [[who(1)], [who(2)], [who(3)]]) { p.v.set(local(l)); await p.v.run(); }
   assert.strictEqual(p.asked.length, 3); assert.strictEqual(store.oplUsed, undefined);
 });
+
+test('a known commander is marked before and without a page of their own', () => {
+  const c2 = load(FILES.concat('app/opknown.js')); c2.WC_KNOWN = { v: 1, to: '2026-12-23', tours: 5, fc: [1], media: { 2: [['y', 'https://forums.eveonline.com/t/1/2']] }, at: {} };
+  const L = c2.WCOpLocal, S = L.start([who(1), who(2), who(3)]);
+  L.add(S, 3, [km(D, [2, 3])]);
+  const R = j(L.result(S, NOW, { known: c2.WCKnown, R: c2.WCRisk, C: c2.WCCombat, types })), of = (n) => R.pilots.find((x) => x.id === n);
+  assert.deepStrictEqual([of(1).marks, of(2).marks, of(3).marks], [['fc'], ['tube'], []]);
+  assert.strictEqual(of(1).band, 'ask', 'the mark says nothing about how dangerous they are now');
+});
