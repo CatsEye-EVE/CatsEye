@@ -1653,8 +1653,9 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - *Kill and loss bars* (owner: "젯킬보면 좌우 그래프로 막 이쁘게"): `duel()` in `app/opintel.js`, green from the left, red from the right: ships and ISK in the header, the record rows, the last week, the groups fought most.
 - Not checked: the installed desktop app, Safari, a real phone; and the new alt signs (`kin`, `sync`, `twin`, `via`, neighbouring ids) against the labelled sets that 5.2.1 was measured on. They were measured on pilots drawn at random and on the cases the owner named.
 
-### 2026-12-23 — Claude — The doctrine rate in the tier table (web only, no version bump)
+### 2026-12-23 — Claude — 5.3.1: the doctrine rate in the tier table
 
 - Owner: "독트린 적중률이 형편없는데.. 구독하고싶은 마음이 안들듯 매일 개선작업 한다고 써둬야하나 ㅠ 우선 이거까지해서 배포해". The row with the bare 39% and 45% is gone from the table; the rate stands under it with what was compared, the control and why fleets do not match. The line above says that group data is renewed daily and that the accuracy is being worked on, not that it is improved every day: nobody does that daily.
 - The control in 5.3.0 was wrong (2 and 3%): it drew groups with hardly any doctrine. Against groups with as many doctrines it is 6% and 10%.
 - Tried on the same 129 groups and 5,459 fleets, no gain worth a change: ranking by the last 5, 7 or 14 days instead of 30 (12 named: 45 to 46%), choosing the set that covers most recent fleets (45 to 48%), 20 named (49 to 55%). A fleet matches some single earlier fleet in 65%, so that is about the ceiling. Large fleets (40 and more) match in 47% and 61%, but only 26 groups had three of them (40% and 56% there): not solid enough to print. The main ship alone is easier to foresee: the 6 and 12 main ships of the last weeks cover 47% and 60% of the later fleets, another group's 10% and 17%. That is the next thing to try.
+- Pushed to main first without a version (`d30c278`): the site and desktop builds refuse app changes under a released tag, and the hourly builds would have failed with it. `tools/check-release.js` only sees this when the newest tag is there: `git fetch origin tag vX.Y.Z` before running it.

@@ -7,19 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.0 · 90 Tage jeder Gruppe, Balken für Kills und Verluste, mehr für Mitglieder](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
+**[5.3.1 · Doktrin-Test besser erklärt](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.1)**
 
-- Die Corp- & Allianzanalyse liest alle öffentlichen Killmails der letzten 90 Tage, wenn eine Gruppe in dieser Zeit 1.000 oder mehr hat, sonst die neuesten, bis zu 1.000. Bisher waren es die neuesten 200, bei einer großen Allianz also ein paar Stunden.
-- Kills und Verluste sowie zerstörte und verlorene ISK stehen oben in jeder Analyse als zweiseitige Balken. Solo, kleine Gangs und die letzte Woche nutzen dieselben Balken.
-- Doktrinen: bis zu 6 in Ruby, bis zu 12 in Obsidian.
-- Bei aktiven Piloten werden bis zu 800 statt 200 Killmails gelesen: genauere aktive Zeiten, übliche Schiffe und Mitflieger.
-- Mehr Twinks werden gefunden. Neue Zeichen: ähnliche Namen, gemeinsam verlorene gleiche Fittings, der erste und letzte Kampf eines Tages.
-- Auch Twinks ohne gemeinsame Killmails werden gefunden: Charaktere mit benachbarten IDs, die im selben Moment derselben Corporation beigetreten sind. Wirkt mindestens die Hälfte einer Corporation wie ein einziger Spieler, wird das angezeigt.
-- Der Main wird öfter genannt: mindestens einen Monat früher erstellt und fünfmal so viele Kills.
-- Bei Piloten großer Allianzen steht die Seite viel kürzer still.
-- Nichts Kostenloses fällt weg, Mitglieder bekommen mehr. Bei Piloten zeigt Ruby die häufigsten Gegner, Obsidian dazu Verstärkung und wahrscheinliche Twinks im Detail. In Silver sind diese Karten verdeckt und nennen nur die Anzahl.
-- Auch auf der Karte bekommen Mitglieder mehr: Gefahrenmeldungen bis 10 Sprünge in Ruby und 20 in Obsidian statt 3, 100 oder 200 verfolgte Namen statt 50. Verfolgungsmeldungen lassen sich auf die Nähe begrenzen, und Obsidian nimmt ganze Listen auf und kopiert sie für die Corp.
-- In den Texten zur Mitgliedschaft heißt es jetzt überall ISK-Spende.
+- Die Mitgliedschaftstabelle erklärt jetzt, was die Trefferquote der Doktrinen bedeutet und warum manche Flotten nicht passen.
+- Der Vergleich mit Doktrinen einer anderen Gruppe ist berichtigt: 6 bis 10 %, nicht 2 bis 3 %.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

@@ -7,19 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.0 · 90 días de cada grupo, barras de muertes y pérdidas, más para miembros](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
+**[5.3.1 · Resultados de la prueba de doctrinas explicados](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.1)**
 
-- El análisis de corporaciones y alianzas lee todos los killmails públicos de los últimos 90 días si el grupo tiene 1000 o más en ese tiempo, y hasta 1000 de los más recientes si es menor. Antes leía los 200 últimos: unas horas de una alianza grande.
-- Las muertes y pérdidas, y los ISK destruidos y perdidos, aparecen arriba en cada análisis como barras de dos lados. Solo, grupos pequeños y última semana usan las mismas barras.
-- Doctrinas: hasta 6 en Ruby y hasta 12 en Obsidian.
-- De los pilotos muy activos se leen hasta 800 killmails en lugar de 200: horas de actividad, naves habituales y compañeros más precisos.
-- Se encuentran más alts. Señales nuevas: nombres parecidos, el mismo fit perdido juntos y el primer y el último combate del día.
-- También se encuentran alts que nunca compartieron un killmail: personajes con ID vecinos que entraron en la misma corporación en el mismo momento. Se indica si al menos la mitad de una corporación parece un solo jugador.
-- El personaje principal se nombra más a menudo: creado al menos un mes antes y con cinco veces más bajas.
-- Con pilotos de alianzas grandes la página se queda parada mucho menos tiempo.
-- Nada de lo gratuito desaparece; los miembros reciben más. Sobre un piloto, Ruby añade sus rivales más frecuentes y Obsidian los refuerzos y los alts probables en detalle. En Silver estas tarjetas aparecen tapadas, solo con cantidades.
-- También en el mapa: avisos de peligro hasta 10 saltos en Ruby y 20 en Obsidian en vez de 3, y 100 o 200 nombres seguidos en vez de 50. Los avisos de seguimiento pueden limitarse a lo cercano, y Obsidian añade una lista entera y la copia para la corporación.
-- Los textos sobre la membresía hablan siempre de donación de ISK.
+- La tabla de membresías explica ahora qué significa la tasa de coincidencia de doctrinas y por qué algunas flotas no coinciden.
+- Corregida la comparación con las doctrinas de otro grupo: del 6 al 10 %, no del 2 al 3 %.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

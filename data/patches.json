@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.3.1",
+   "date": "2026-12-23",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.1",
+   "title": {
+    "ko": "독트린 검증 결과 설명 보강",
+    "en": "Doctrine test results explained",
+    "ru": "Пояснение к проверке доктрин",
+    "ja": "ドクトリン検証結果の説明を追加",
+    "de": "Doktrin-Test besser erklärt",
+    "es": "Resultados de la prueba de doctrinas explicados",
+    "fr": "Résultats du test des doctrines expliqués"
+   },
+   "text": {
+    "ko": "· 멤버십 등급 비교표에서 독트린 적중률이 무엇을 뜻하는지, 일치하지 않은 플릿은 왜 그런지 설명합니다.\n· 다른 그룹의 독트린을 대입한 비교 수치를 바로잡았습니다. 2~3%가 아니라 6~10%입니다.",
+    "en": "· The membership table now explains what the doctrine match rate means and why some fleets do not match.\n· Corrected the comparison with another group’s doctrines: 6 to 10%, not 2 to 3%.",
+    "ru": "· Таблица уровней членства теперь объясняет, что означает доля совпадений доктрин и почему часть флотов не совпадает.\n· Исправлено сравнение с доктринами чужой группы: 6–10 %, а не 2–3 %.",
+    "ja": "· メンバーシップ比較表で、ドクトリンの一致率の意味と、一致しないフリートがある理由を説明します。\n· 別グループのドクトリンを当てはめた比較値を訂正しました。2~3%ではなく6~10%です。",
+    "de": "· Die Mitgliedschaftstabelle erklärt jetzt, was die Trefferquote der Doktrinen bedeutet und warum manche Flotten nicht passen.\n· Der Vergleich mit Doktrinen einer anderen Gruppe ist berichtigt: 6 bis 10 %, nicht 2 bis 3 %.",
+    "es": "· La tabla de membresías explica ahora qué significa la tasa de coincidencia de doctrinas y por qué algunas flotas no coinciden.\n· Corregida la comparación con las doctrinas de otro grupo: del 6 al 10 %, no del 2 al 3 %.",
+    "fr": "· Le tableau des adhésions explique maintenant ce que signifie le taux de correspondance des doctrines et pourquoi certaines flottes ne correspondent pas.\n· Comparaison avec les doctrines d’un autre groupe corrigée : 6 à 10 %, et non 2 à 3 %."
+   }
+  },
+  {
    "v": "5.3.0",
    "date": "2026-12-23",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0",
