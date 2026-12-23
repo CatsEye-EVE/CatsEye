@@ -34,12 +34,13 @@ async function exercise() {
     check(await keys() === '12:assets', 'left after one sign-out: ' + await keys());
     // an old one goes when the next page opens the store
     await new Promise((ok) => { const r = indexedDB.open('catseye-kept'); r.onsuccess = () => { const tr = r.result.transaction('kv', 'readwrite'); tr.objectStore('kv').put({ at: Date.now() - 31 * 864e5, v: 1 }, '12:old'); tr.oncomplete = () => { r.result.close(); ok(); }; }; });
-    const s = document.createElement('script'); s.src = '/sso.js?again'; document.head.append(s); await new Promise((ok) => { s.onload = ok; });
-    await WCSSO.keep.get('assets', 12);
+    const f = document.createElement('iframe'); f.src = '/next'; document.body.append(f); await new Promise((ok) => { f.onload = ok; });
+    const next = f.contentWindow.WCSSO;
+    await next.keep.get('assets', 12);
     await new Promise((ok) => setTimeout(ok, 200));
     check(await keys() === '12:assets', 'left after 30 days: ' + await keys());
-    WCSSO.logoutAll();
-    check(await WCSSO.keep.get('assets', 12) === null, 'all signed out');
+    next.logoutAll();
+    check(await next.keep.get('assets', 12) === null, 'all signed out');
     check(await keys() === '', 'left after signing out all: ' + await keys());
     await say('ok');
   } catch (e) { await say(String(e && e.stack || e)); }
@@ -54,7 +55,7 @@ test('kept lists follow the login', { skip: !chrome ? 'requires Chrome' : false,
     if (url.pathname === '/result') { res.end('ok'); finish(url.searchParams.get('msg')); return; }
     if (url.pathname === '/sso.js') { res.setHeader('Content-Type', 'application/javascript'); res.end(read('app/sso.js')); return; }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end('<script>sessionStorage.setItem("wcmap:sso",' + JSON.stringify(JSON.stringify({ cur: 11, chars, extra: [] })) + ')</script><script src="/sso.js"></script><script>onload=' + exercise.toString() + '</script>');
+    res.end('<script>sessionStorage.setItem("wcmap:sso",' + JSON.stringify(JSON.stringify({ cur: 11, chars, extra: [] })) + ')</script><script src="/sso.js"></script>' + (url.pathname === '/next' ? '' : '<script>onload=' + exercise.toString() + '</script>'));
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

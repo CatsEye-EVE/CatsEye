@@ -6650,11 +6650,10 @@
   function initPromo() {
     if (!window.WCPromo || onClaude) return;
     var web = /\.github\.io$/.test(location.hostname) ? '' : webBase();
-    var src = load('bannerSrc', null);   // local tests only
     var notice = window.WCLive && window.WCLive.NOTICE;   // the admin window writes there; the site keeps a copy
     window.WCPromo.init({ fresh: FRESH, el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
-      srcs: typeof src === 'string' && src ? [src] : (notice ? ['https://raw.githubusercontent.com/' + notice + '/main/banners.json'] : []).concat(web + 'data/banners.json'),
-      site: typeof src === 'string' && src ? null : web,
+      srcs: (notice ? ['https://raw.githubusercontent.com/' + notice + '/main/banners.json'] : []).concat(web + 'data/banners.json'),
+      site: web,
       who: function () { var A = sso(); return A ? A.current() : null; },
       login: sso() ? function () { setTimeout(function () { if ($('ssoPop').hidden) $('ssoBtn').click(); }, 0); } : null,
       onWho: function (f) { if (window.WCSSO) window.WCSSO.on(f); } });

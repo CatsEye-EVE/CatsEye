@@ -128,16 +128,19 @@ test('a report opened again after a reload names its ships', async () => {
 });
 
 // WCSSO.member(): the affiliation from ESI and the list the owner keeps in the notice repository
-const asPilot = (answer, open) => {
+const CLIENT = /CLIENT_ID = '([0-9a-f]{32})'/.exec(read('app/sso.js'))[1];
+const jwt = (id) => 'h.' + Buffer.from(JSON.stringify({ sub: 'CHARACTER:EVE:' + id, name: 'P', aud: [CLIENT, 'EVE Online'], iss: 'https://login.eveonline.com', exp: Date.now() / 1000 + 1200, scp: [] })).toString('base64url') + '.s';
+// eve: the character EVE names when the login is renewed; 0: it refuses the login
+const asPilot = (answer, open, eve = 51) => {
   const m = new Map([['wcmap:sso', JSON.stringify({ cur: 51, chars: [{ id: 51, name: 'P', rt: 'x' }], extra: [] })]]), asked = [];
   const st = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-  const ctx = { addEventListener() {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: st, URLSearchParams, setTimeout, clearTimeout, AbortController,
-    fetch: async (u, o) => { asked.push([u, o.body]); return /esi\.evetech/.test(u) ? answer() : open ? open(u) : { ok: false, status: 404 }; } };
-  ctx.window = ctx; vm.runInNewContext(read('app/sso.js'), ctx); return { S: ctx.WCSSO, asked };
+  const ctx = { addEventListener() {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: st, URLSearchParams, setTimeout, clearTimeout, AbortController, atob, btoa, TextDecoder,
+    fetch: async (u, o) => { if (/^https:\/\/login\.eveonline/.test(u)) return eve ? { ok: true, json: async () => ({ access_token: jwt(eve), refresh_token: 'x', expires_in: 1199 }) } : { ok: false, status: 400, json: async () => ({ error: 'invalid_grant' }) }; asked.push([u, o.body]); return /esi\.evetech/.test(u) ? answer() : open ? open(u) : { ok: false, status: 404 }; } };
+  ctx.window = ctx; vm.runInNewContext(read('app/sso.js'), ctx); return { S: ctx.WCSSO, asked, ctx, m };
 };
 const from = (corp, ally) => () => ({ ok: true, json: async () => [{ character_id: 51, corporation_id: corp, alliance_id: ally }] });
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const ask = async (a, open) => { const x = asPilot(a, open); let n = 0; x.S.onMember(() => n++); const first = x.S.member(); await tick(5); return { first, now: plain(x.S.member()), told: n, esi: x.asked.filter((y) => /esi\./.test(y[0])), lists: x.asked.filter((y) => !/esi\./.test(y[0])).map((y) => y[0]) }; };
+const ask = async (a, open, eve) => { const x = asPilot(a, open, eve); let n = 0; x.S.onMember(() => n++); const first = x.S.member(); await tick(5); return { first, now: plain(x.S.member()), told: n, esi: x.asked.filter((y) => /esi\./.test(y[0])), lists: x.asked.filter((y) => !/esi\./.test(y[0])).map((y) => y[0]) }; };
 
 test('membership comes from the public affiliation of the current character, and an unanswered question means no', async () => {
   const cat = await ask(from(1, 99012067)); assert.deepStrictEqual([cat.first, cat.now, cat.told, cat.esi.length], [false, { home: true, tier: 'Obsidian' }, 1, 1]);
@@ -158,6 +161,21 @@ test('the owner opens the analyses to a pilot, a corporation or an alliance for 
   // the repository first, the copy on the site when it does not answer
   const x = await ask(from(98000007, 0), (u) => (/raw\.githubusercontent\.com/.test(u) ? { ok: false, status: 503 } : list([row('corporation', 98000007)])()));
   assert.deepStrictEqual([x.now, x.told], [{ until: till, tier: 'Ruby' }, 1]); assert.deepStrictEqual(x.lists, ['https://raw.githubusercontent.com/catseye-eve/notice/main/banners.json', 'https://catseye-eve.github.io/CatsEye/data/banners.json']);
+});
+
+// reported 2026-12-23: a tier for whoever types another character's id, or an own list, into the browser's storage
+test('a tier needs EVE\'s own word for the character, and only the real list counts', async () => {
+  const home = from(1, 99012067);
+  assert.deepStrictEqual((await ask(home)).now, { home: true, tier: 'Obsidian' });
+  assert.strictEqual((await ask(home, null, 0)).now, false, 'a made-up login: EVE refuses it');
+  assert.strictEqual((await ask(home, null, 52)).now, false, 'another id over an own login: EVE names the real character');
+  const mine = [{ kind: 'character', id: 51, name: 'x', from: '2020-01-01' }], x = asPilot(from(1, 2), (u) => ({ ok: true, json: async () => ({ items: [], unlimited: /evil/.test(u) ? mine : [] }) }));
+  x.ctx.localStorage = { getItem: (k) => (k === 'wcmap:bannerSrc' ? '"https://evil.example/b.json"' : null), setItem() {}, removeItem() {} };
+  x.S.member(); await tick(5); assert.strictEqual(x.S.member(), false); assert.ok(!x.asked.some((y) => /evil/.test(y[0])));
+  for (const f of ['app/sso.js', 'app/map.js']) assert.ok(!read(f).includes('bannerSrc'), f);
+  try { x.S.member = () => ({ home: true }); } catch (e) { /* strict mode says so */ }
+  try { x.ctx.WCSSO = { member: () => ({ home: true }) }; } catch (e) { /* the same */ }
+  assert.strictEqual(x.ctx.WCSSO.member(), false, 'neither the function nor the object can be put in its place');
 });
 
 // ---- the box takes one name; what belongs to the d-scan and local page goes there ----

@@ -206,6 +206,7 @@
     v.chars = v.chars.filter(function (x) { return x.id !== c.id; }).concat([row]);
     if (pick || !v.cur) v.cur = c.id;
     write(v);
+    told(c.id, function () { proven[c.id] = true; });
     return c;
   }
 
@@ -363,7 +364,7 @@
   var pendingReads = new Map(), generations = Object.create(null);
   function discardReads(id) {
     generations[id] = (generations[id] || 0) + 1;
-    delete refreshing[id];
+    delete refreshing[id]; delete proven[id]; delete proofAt[id];
     Object.keys(cache).forEach(function (k) { if (k.indexOf(id + ' ') === 0) delete cache[k]; });
   }
   // ---------- lists kept between visits, one per character and kind ----------
@@ -579,9 +580,8 @@
   var HOME_ALLIANCE = 99012067, ALLY_MS = 3600000, ally = {}, allySubs = [];
   var OPEN_MS = 10 * 60000, openTo = { at: 0, known: false, list: [] };
   function openSrcs() {
-    var own = null, repo = (window.WCLive && window.WCLive.NOTICE) || 'catseye-eve/notice';
-    try { own = JSON.parse(localStorage.getItem('wcmap:bannerSrc')); } catch (e) { /* local tests only */ }
-    return typeof own === 'string' && own ? [own] : ['https://raw.githubusercontent.com/' + repo + '/main/banners.json', CALLBACK + 'data/banners.json'];
+    var repo = (window.WCLive && window.WCLive.NOTICE) || 'catseye-eve/notice';
+    return ['https://raw.githubusercontent.com/' + repo + '/main/banners.json', CALLBACK + 'data/banners.json'];
   }
   // the entry that covers this pilot on this day: the highest tier, then the one that lasts longest. ids: {character, corporation, alliance}
   function openFor(list, ids, day) {
@@ -589,7 +589,16 @@
       return x && x.id && ids[x.kind] === x.id && !(x.from && x.from > day) && !(x.until && x.until < day);
     }).sort(function (a, b) { return (b.tier === 'Obsidian') - (a.tier === 'Obsidian') || (!a.until ? -1 : !b.until ? 1 : a.until < b.until ? 1 : -1); })[0] || null;
   }
+  // The stored list of characters is only text in this browser, and any id can be typed into it (reported 2026-12-23). So a
+  // tier needs EVE's own word for the character: its answer to a login or a renewed one on this page (take()) sets proven[id]
+  var proven = {}, proofAt = {};
+  function prove(id, now) {
+    if (proven[id] || now - (proofAt[id] || 0) < 60000) return;
+    proofAt[id] = now;
+    token(id).catch(function () { /* no answer or not this character: the count applies; asked again in a minute */ });
+  }
   function freeOf(id, now) {
+    if (!proven[id]) return false;
     var x = ally[id] || {}, o = x.home ? null : openFor(openTo.list, { character: id, corporation: x.corp || 0, alliance: x.ally || 0 }, new Date(now).toISOString().slice(0, 10));
     return x.home ? { home: true, tier: 'Obsidian' } : o ? { until: o.until || '', tier: o.tier === 'Obsidian' ? 'Obsidian' : 'Ruby' } : false;
   }
@@ -629,6 +638,7 @@
       }).catch(function () { /* asked again in a minute */ });
     }
     askOpen(id, now);
+    prove(id, now);
     return freeOf(id, now);
   }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
@@ -711,4 +721,7 @@
       current: function () { var v = passRead(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name } : null; }
     }
   };
+  // one line typed into the console no longer gives a tier. It is a hurdle, not a lock: whoever runs a page can change all of it
+  Object.defineProperty(window.WCSSO, 'member', { value: member, enumerable: true, writable: false, configurable: false });
+  Object.defineProperty(window, 'WCSSO', { value: window.WCSSO, enumerable: true, writable: false, configurable: false });
 })();
