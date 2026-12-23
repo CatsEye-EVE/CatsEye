@@ -487,12 +487,12 @@
   // deep: the older pages of those paths too, each only when the one before was full. With the
   // fleets in hand one page of each is enough, for the fits
   function groupPages(c, target, deep, first) {
-    var base = KINDS[target.kind] + '/' + target.id + '/', out = { file: null, pages: [], more: [] };
+    var base = KINDS[target.kind] + '/' + target.id + '/', out = { file: null, pages: [], more: [], region: c.sysRegion };
     var older = function (n, last) {
       if (n > GROUP_PAGES || last.length < PAGE || oldest(last) < Date.now() - GROUP_DAYS * DAY_MS) return Promise.resolve();
       return c.zk(ZK + '/api/' + base + 'page/' + n + '/').then(function (l) { l = Array.isArray(l) ? l : []; out.pages = out.pages.concat(l); return older(n + 1, l); }, function () { /* the pages in hand */ });
     };
-    return Promise.all([Promise.resolve(root.WCGroup || (c.loadScript ? c.loadScript('app/opgroup.js') : null)), groupFile(c, target)]).then(function (g) {
+    return Promise.all([Promise.resolve(root.WCGroup || (c.loadScript ? c.loadScript('app/opgroup.js') : null)), groupFile(c, target), loadCorp(c)]).then(function (g) {
       if (!root.WCGroup) return null;
       out.file = g[1];
       return out.file ? null : older(2, Array.isArray(first) ? first : []);
@@ -510,6 +510,60 @@
         return step(1);
       })).then(function (l) { out.more = [].concat.apply([], l); return out; });
     }, function () { return null; });
+  }
+  // ---------- the members' cards of a group (app/opcorp.js): 30 days, the own corporation against it, the own corporation ----------
+  function loadCorp(c) { return root.WCCorp || !c.loadScript ? Promise.resolve() : Promise.resolve(c.loadScript('app/opcorp.js')).catch(function () { /* the report without them */ }); }
+  // the corporation and alliance of the pilot who is logged in; null for one of an NPC corporation
+  function ownGroup(c) {
+    var who = c.sso && c.sso.current && c.sso.current();
+    return !who || !c.esiPost ? Promise.resolve(null) : Promise.resolve(c.esiPost('/characters/affiliation', [who.id])).then(function (l) {
+      var x = Array.isArray(l) && l[0]; return x && x.corporation_id >= 98e6 ? { key: 'c' + x.corporation_id, ally: x.alliance_id ? 'a' + x.alliance_id : '' } : null;
+    }, function () { return null; });
+  }
+  // Since when a group's pages are complete: a last page that is not full ends the record. A kill that comes in between two
+  // pages stands on both, so a few may be missing from a full one
+  function whole(l) { var x = l.length % PAGE; return l.length && (!x || x > PAGE - 5) ? oldest(l) : 0; }
+  // the tickers of these groups ('a…', 'c…') that are not known yet
+  function tickers(c, r, keys) {
+    var tk = r.tk = r.tk || {};
+    return !c.esiGet ? null : Promise.all(keys.filter(function (g) { return !tk[g]; }).slice(0, 8).map(function (g) {
+      return Promise.resolve(c.esiGet((g[0] === 'a' ? '/alliances/' : '/corporations/') + g.slice(1) + '/')).then(function (o) { if (o && o.ticker) tk[g] = o.ticker; }, function () { /* tickers are optional */ });
+    }));
+  }
+  // the own corporation's 90 days: its file, else its pages; read once a day and kept on this device
+  function ownFacts(c, key) {
+    var had = c.load('opiCorp', null), d = day(Date.now()), id = +key.slice(1), url = ZK + '/api/corporationID/' + id + '/';
+    if (had && had.k === key && had.d === d && had.x) return Promise.resolve(had.x);
+    return groupFile(c, { kind: 'corporation', id: id }).then(function (f) {
+      if (f) return f.x || null;
+      var all = [], step = function (n) {
+        return Promise.resolve(c.zk(url + (n > 1 ? 'page/' + n + '/' : ''))).then(function (l) {
+          l = Array.isArray(l) ? l : []; all = all.concat(l);
+          return n < GROUP_PAGES && l.length >= PAGE && oldest(l) > Date.now() - root.WCCorp.SPAN ? step(n + 1) : null;
+        });
+      };
+      return step(1).then(function () { return root.WCCorp.facts(all, function (p) { return !!p && p.corporation_id === id; }, Date.now(), c.sysRegion, whole(all)); });
+    }).then(function (x) { if (x) c.save('opiCorp', { k: key, d: d, x: x }); return x; }, function () { return null; });
+  }
+  // r.more: what the reader's tier shows. r.cover: of the rest only how much there is
+  function members(c, r, ships, level) {
+    var K = root.WCCorp, t = r.grp && r.grp.turn, x = r.facts, C = {}, D = {};
+    delete r.facts; if (r.grp) delete r.grp.turn;
+    if (r.kind === 'character' || !r.grp || !K) return Promise.resolve(r);
+    var chg = K.change(x, t), k = (r.kind === 'alliance' ? 'a' : 'c') + r.id;
+    if (chg && level >= 1) D.chg = chg; else if (K.news(chg)) C.chg = { n: K.news(chg) };
+    return ownGroup(c).then(function (own) {
+      if (!own) return null;
+      if (own.key === k || own.ally === k) { if (level >= 2) D.self = K.self(x, r.grp); else if (x) C.self = 1; return null; }
+      if (own.ally && r.ally && own.ally === 'a' + r.ally) return null;   // a corporation of the same alliance
+      var they = { key: k };
+      if (level < 2) { var y = K.versus(own, null, x, they).rec; if (y) C.vs = { n: y.k + y.l }; return null; }
+      return ownFacts(c, own.key).then(function (o) { D.vs = K.versus(own, o, x, they); if (!D.vs.rec && !D.vs.all && !D.vs.h) delete D.vs; });
+    }).then(function () {
+      r.more = D; r.cover = C;
+      var l = K.ids(r), onMap = function (id) { return !!(c.sysLink && c.sysLink(id)); };
+      return Promise.all([named(c, r, l.groups.map(function (g) { return +g.slice(1); }).concat(l.sys.filter(function (id) { return id && !onMap(id); }), l.hulls.filter(function (id) { return !ships.rows[id]; }))), tickers(c, r, l.groups)]);
+    }).then(function () { return r; }, function () { return r; });
   }
   // doctrines, commanders and regulars from all of it; who they fly with, where and in what too, for every tier.
   // Silver names the first two doctrines and keeps only how many commanders and regulars it found; Ruby leaves the regulars out
@@ -532,6 +586,7 @@
     r.fights.wide = file ? file.fights : w.fights.n; r.fights.wideK = file ? file.kf : w.fights.kf;
     r.wide = { n: grp.n, from: grp.from, to: Math.max(grp.to, r.to || 0) };
     if (level !== 2) r.found = { docs: grp.named, fcs: grp.fcs.length, steady: grp.steady };
+    if (root.WCCorp) r.facts = file ? file.x : root.WCCorp.facts(read, function (p) { return !!p && p[side] === r.id; }, r.at || Date.now(), got.region, whole(once((Array.isArray(kms) ? kms : []).concat(got.pages))));
     grp.lv = level || 0;
     if (!level) grp.fcs = [];
     if (level === 2) { grp.deep = 1; if (root.WCFit) grp.used = root.WCFit.seen(all, r.id, r.at / 1000, side); } else { grp.core = []; grp.roles = {}; }
@@ -1323,7 +1378,7 @@
     return at;
   }
   function deeper(c, r, kms, x, ships, level) {
-    if (r.kind !== 'character') return Promise.resolve(r);
+    if (r.kind !== 'character') return members(c, r, ships, level);
     var now = r.at || Date.now(), mine = ['a' + r.ally, 'c' + r.corp], F = pilotFights(kms, r.id, now), foes = foesOf(F, mine), help = helpOf(F, r.id), full = (x && x.full) || {}, D = {}, C = {}, ids = [];
     foes.from = F.length ? F[0].start : 0;
     var alts = ((r.mbx && r.mbx.alts) || []).filter(function (a) { return a.level === 'high' && full[a.id] != null; }).map(function (a) {
@@ -1411,7 +1466,7 @@
   // what kind of answer each section gives: ai = a model trained and tested on killmails, est = hand-set rules checked
   // against known cases or a later period, rec = records (zKillboard and the killmails, counted and arranged); the badge and colour say which
   var KIND = { gsum: 'est', gdoc: 'est', gfc: 'est', gcore: 'rec', insight: 'ai', risk: 'ai', alts: 'est', cap: 'est', fly: 'est', fight: 'est', rel: 'est', holes: 'est',
-    skill: 'rec', hours: 'rec', style: 'rec', ships: 'rec', with: 'rec', fleet: 'rec', fits: 'rec', recent: 'rec', known: 'rec' };
+    self: 'rec', chg: 'rec', vs: 'rec', skill: 'rec', hours: 'rec', style: 'rec', ships: 'rec', with: 'rec', fleet: 'rec', fits: 'rec', recent: 'rec', known: 'rec' };
   // empty: nothing to say here; reportHtml puts these last, so they leave no holes between the full ones
   // help: how the card was worked out, folded behind a "?" whose label says what it explains (owner: no loose notes)
   function sec(key, body, empty, help) {
@@ -1868,6 +1923,13 @@
     return root.WCGroup.view(r, ships, { T: T, esc: esc, fmtN: fmtN, pct: pct, icon: icon, shipName: shipName, face: face, zkA: zkA, nameOf: nameOf, hours3: hours3, ymd: ymd, dayS: dayS,
       sysHtml: sysHtml, kindName: kindName, lead: lead, rows: rows, sec: sec, gLink: gLink, fit: function (ty) { return look[ty] ? flyFit(r, ships, ty) : ''; } });
   }
+  // the members' cards of a group (app/opcorp.js)
+  function corpCards(r, ships) {
+    if (r.kind === 'character' || !root.WCCorp || !r.more) return [];
+    return root.WCCorp.view(r, { T: T, esc: esc, fmtN: fmtN, num: S.c.num || String, pct: pct, lead: lead, duel: duel, hours3: hours3, hour: hour, ymd: ymd, md: function (ms) { return fmtDate(ms, { month: 'short', day: 'numeric' }); }, sysHtml: sysHtml, secT: secT,
+      gLink: function (g) { return sideTag(r, g) + gLink(r, g); }, gName: function (g) { return gName(r, g); }, region: function (id) { return (S.c.regionName && S.c.regionName(id)) || '#' + id; },
+      hull: function (ty) { return '<span class="opg-p">' + icon(ty, 18) + '<span>' + esc(shipName(ships, ty)) + '</span></span>'; } });
+  }
   // looks the missing ones up, one after the other, and puts each into its card
   var looking = false;
   function needFits() {
@@ -2273,13 +2335,15 @@
     // the findings, the pilot, the likely fits together, then the rest; cards with nothing to say share the last slide
     var row3 = function (l, n) { var o = []; n = n || ROW; for (var i = 0; i < l.length; i += n) o.push('<div class="opi-grid">' + l.slice(i, i + n).join('') + '</div>'); return o; };
     var tall = function (x) { return x.slice(0, 90).indexOf(' data-fly=') > 0; };   // a doctrine with its fit; two rows of the others fit on a slide
-    var first = insightHtml(r, ships), none = a.concat(b).filter(none1), G = fleetCards(r, ships);
-    if (G) { first = G.sum; fly = G.docs; a = [G.fc, G.core].filter(Boolean).concat(a); }
+    var first = insightHtml(r, ships), none = a.concat(b).filter(none1), G = fleetCards(r, ships), K = corpCards(r, ships), lead3 = [];
+    // a group's cards for members come right after the summary, with the commanders and regulars beside them
+    if (G) { first = G.sum; fly = G.docs;
+      if (K.length) { lead3 = K.concat(G.fc || [], G.core || []); if (lead3.length % ROW === 1) a = [lead3.pop()].concat(a); } else a = [G.fc, G.core].filter(Boolean).concat(a); }
     a = full(a); b = full(b);
     if (!G) { fly = fly.concat(flyCover(r, ships) || []); while (fly.length % ROW && b.length) fly.push(b.shift()); }   // the covered ones beside them
     while (a.length % ROW && b.length) a.push(b.shift());   // no half-empty row while there is something to put there
     if (b.length % ROW && b.length % ROW + none.length <= ROW) b = b.concat(none.splice(0));   // the last slide has room for them
-    var slides = (first ? [first] : []).concat(G ? row3(fly.filter(tall)).concat(row3(fly.filter(function (x) { return !tall(x); }), 2 * ROW)) : [], row3(a), G ? [] : row3(fly), row3(b), none.length ? ['<div class="opi-grid">' + none.join('') + '</div>'] : []);
+    var slides = (first ? [first] : []).concat(row3(lead3), G ? row3(fly.filter(tall)).concat(row3(fly.filter(function (x) { return !tall(x); }), 2 * ROW)) : [], row3(a), G ? [] : row3(fly), row3(b), none.length ? ['<div class="opi-grid">' + none.join('') + '</div>'] : []);
     if (r.found && slides.length) slides[0] = first ? slides[0] + moreHtml(r) : slides[0].replace(/<\/div>$/, moreHtml(r).replace(/\$/g, '$$$$') + '</div>');   // beside three cards it fills the fourth place
     var hid = slides.map(function (h) { return h.indexOf(' opi-cover ') > 0; }).indexOf(true);
     if (hid > 0) slides[0] += peekHtml(r, hid, flyMore(r, ships).length);
@@ -2473,7 +2537,8 @@
       (who || !(c.sso && c.sso.available && c.sso.available()) ? '' : '<button type="button" class="mbtn" id="opiLogin">' + esc(T('opi.loginBtn')) + '</button>') + '</div>';
     var line = !who ? T('opi.login', LIMIT.pilot, LIMIT.group) : g.free ? freeLine(who, g.free) : T('opi.left', who.name, g.pilot, g.group) + (g.pilot && g.group ? '' : ' · ' + T('opi.resetIn', hoursLeft(untilReset(now))));
     var need = S.err && S.err === line;   // "log in first" is the line itself, only marked
-    h += '<div class="opi-limit"><span class="note' + (need ? ' opi-err" role="status' : '') + '">' + esc(line) + '</span>' + (g.free ? '' : '<button type="button" class="mbr" data-opi-tiers>' + esc(T('opi.mbr')) + '</button>' + tip(T('opi.q.limit'), [T('opi.limitNote', LIMIT.pilot, LIMIT.group, resetAt())])) + '</div>' + tierTable();
+    h += '<div class="opi-limit"><span class="note' + (need ? ' opi-err" role="status' : '') + '">' + esc(line) + '</span>' + (g.free ? '' : '<button type="button" class="mbr" data-opi-tiers>' + esc(T('opi.mbr')) + '</button>' + tip(T('opi.q.limit'), [T('opi.limitNote', LIMIT.pilot, LIMIT.group, resetAt())])) +
+      (who ? '<button type="button" class="mbtn opi-own" data-opi-own' + (S.busy ? ' disabled' : '') + '>' + gem('Obsidian', 14) + esc(T('opc.go')) + '</button>' : '') + '</div>' + tierTable();
     var before = saved(c, who, now).map(function (x) { return x.r; }).filter(function (r) { return !S.rep || targetKey(r) !== targetKey(S.rep); });
     if (before.length && !S.busy) h += '<div class="opi-pick"><span class="note">' + esc(T('opi.today')) + '</span>' + before.map(function (r) { return '<button type="button" class="mbtn" data-opi-old="' + esc(targetKey(r)) + '">' + esc(r.name) + '</button>'; }).join('') + '</div>';
     if (S.busy) h += '<p class="note" role="status">' + esc(T(S.rep && S.rep.part ? 'opi.part' : 'opi.busy')) + '</p>';
@@ -2508,31 +2573,34 @@
     return '<details class="tip opi-help" id="opiTiers"' + (S.tiers ? ' open' : '') + '><summary>' + esc(T('opi.tb.t')) + '</summary>' + (vip(mine) ? '<p class="opi-vip">' + gem('VIP', 24) + '<span>' + esc(T('opi.tb.vip')) + '</span></p>' : '') + '<table class="opi-tt"><thead><tr><td></td>' +
       TIERS.map(function (x, i) { return '<th scope="col"' + (i === now ? ' class="on"' : '') + '>' + gem(x, 36) + x + (i === now ? '<small>' + esc(T('opi.tb.now')) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       head('opi.tb.gPilot') + row('opi.tb.pilot', [1, 1, 1]) + row('opi.tb.fly', FLY.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.foes', [0, 1, 1]) + row('opi.tb.help', [0, 0, 1]) + row('opi.tb.altd', [0, 0, 1]) +
-      head('opi.tb.gGroup') + row('opi.tb.span', [T('opi.tb.days', 90), T('opi.tb.days', 90), T('opi.tb.days', 90)]) + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', WORTH.docs.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) +
+      head('opi.tb.gGroup') + row('opi.tb.span', [T('opi.tb.days', 90), T('opi.tb.days', 90), T('opi.tb.days', 90)]) + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', WORTH.docs.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.chg', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) + row('opi.tb.vs', [0, 0, 1]) + row('opi.tb.self', [0, 0, 1]) +
       head('opi.tb.gMap') + row('opi.tb.near', WORTH.near.map(function (n, i) { return i ? T('opi.tb.upJ', n) : T('jumps', n); })) + row('opi.tb.track', WORTH.track.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.far', [0, 1, 1]) + row('opi.tb.many', [0, 0, 1]) +
+      head('act.title') + row('opi.tb.reg', [0, 1, 1]) +
       head('opi.tb.gUse') + row('opi.tb.gPilot', day(LIMIT.pilot)) + row('opi.tb.gGroup', day(LIMIT.group)) + row('opl.title', day(LOCAL)) +
       (P ? head('opi.how.price') + row('opi.tb.cost', [T('opi.tb.free'), price(P.tiers.Ruby.isk), price(P.tiers.Obsidian.isk)]) + row('opi.tb.whom', [T('opi.tb.wAll'), T('opi.tb.wOne'), T('opi.tb.wCorp')]) : '') +
       '</tbody></table><p>' + esc(T('opi.tb.grow')) + '</p><p class="note">' + esc(T('opi.tb.test', fmtN(WORTH.groups), fmtN(WORTH.fleets), pct(WORTH.named[0]), pct(WORTH.named[1]), pct(WORTH.named[2]), pct(WORTH.other[0]), pct(WORTH.other[1]), pct(WORTH.other[2]))) + '</p><p class="note">' + esc(T('opi.tb.note')) + '</p>' + howTo(0) + '</details>';
   }
   // the doctrines, FCs and regulars found, covered like the cards of a pilot. at: the tier the report is from
-  function groupCovers(f, at) {
+  function groupCovers(f, at, C) {
+    // C: the members' cards (members()); of the report on the own corporation there is nothing to count
     var box = function (need, key, n, face, plus) {
       var l = [], i; for (i = 0; i < Math.min(3, n); i++) l.push(cvRow(i, face));
-      return n > 0 && need > at ? '<div class="opi-cv-' + TIERS[need].toLowerCase() + '"><p>' + gem(TIERS[need], 13) + '<b>' + esc(T(key)) + '</b><span class="num">' + (plus || '') + esc(fmtN(n)) + '</span></p><ul class="opi-cv" aria-hidden="true">' + l.join('') + '</ul></div>' : '';
+      return n > 0 && need > at ? '<div class="opi-cv-' + TIERS[need].toLowerCase() + '"><p>' + gem(TIERS[need], 13) + '<b>' + esc(T(key)) + '</b>' + (plus === null ? '' : '<span class="num">' + (plus || '') + esc(fmtN(n)) + '</span>') + '</p><ul class="opi-cv" aria-hidden="true">' + l.join('') + '</ul></div>' : '';
     };
     var D = WORTH.docs, more = function (lv) { return Math.min(f.docs, D[lv]) - D[lv - 1]; };   // how many more each tier names
-    var h = box(1, 'opi.s.gdoc', more(1), 0, '+') + box(1, 'opi.tb.fcs', f.fcs, 1) + box(2, 'opi.s.gdoc', more(2), 0, '+') + box(2, 'opi.s.gcore', f.steady, 1);
+    var h = box(1, 'opi.s.gdoc', more(1), 0, '+') + box(1, 'opi.tb.fcs', f.fcs, 1) + box(1, 'opi.s.chg', C.chg ? C.chg.n : 0, 0) +
+      box(2, 'opi.s.gdoc', more(2), 0, '+') + box(2, 'opi.s.gcore', f.steady, 1) + box(2, 'opi.s.vs', C.vs ? C.vs.n : 0, 0) + box(2, 'opi.s.self', C.self ? 3 : 0, 0, null);
     return h && '<div class="opi-cvs">' + h + '</div>';
   }
   // what the higher tiers show of this corporation or alliance: how many were found, without a name. Nothing found: said, so
   // that nobody gives ISK for an empty page
   function moreHtml(r) {
-    var f = r.found, at = Math.max(0, TIERS.indexOf(r.model)), up = TIERS.slice(at + 1).join(' · '), has = S.c ? tierOf(gate(S.c, Date.now()).free) : 0, some = f && (f.docs || f.fcs);
+    var f = r.found, C = r.cover || {}, at = Math.max(0, TIERS.indexOf(r.model)), up = TIERS.slice(at + 1).join(' · '), has = S.c ? tierOf(gate(S.c, Date.now()).free) : 0, some = f && (f.docs || f.fcs || C.chg || C.vs || C.self);
     if (!f || !up || (at && !some)) return '';
-    if (!at && some && f.docs <= WORTH.docs[0] && !f.fcs) { at = 1; up = TIERS[2]; }   // Ruby would add nothing here, and is not offered
+    if (!at && some && f.docs <= WORTH.docs[0] && !f.fcs && !C.chg) { at = 1; up = TIERS[2]; }   // Ruby would add nothing here, and is not offered
     var h = '<section class="opi-sec opi-more"><h4><span>' + esc(T('opi.moreHead', up)) + '</span><span class="opi-tag">' + esc(T('opi.moreTag')) + '</span></h4>';
     if (!some) return h + '<p class="note">' + esc(T('opi.moreNone', up)) + '</p></section>';
-    h += '<p>' + esc(T('opi.moreFound', fmtN(f.docs), fmtN(f.fcs), fmtN(f.steady))) + '</p>' + groupCovers(f, at) + '<ul class="opi-moreL">' +
+    h += '<p>' + esc(T('opi.moreFound', fmtN(f.docs), fmtN(f.fcs), fmtN(f.steady))) + '</p>' + groupCovers(f, at, C) + '<ul class="opi-moreL">' +
       [['Ruby', 'opi.moreP'], ['Obsidian', 'opi.moreD']].slice(at).map(function (x) { return '<li><b class="tier-name tier-' + x[0].toLowerCase() + '">' + x[0] + '</b> ' + esc(T(x[1])) + '</li>'; }).join('') + '</ul>';
     return h + (has > at ? '' : howTo(at + 1)) + '<div class="opi-moreB">' + (has > at ? '<button type="button" class="mbtn" data-opi-full>' + esc(T('opi.moreRun', modelName(TIERS[has]))) + '</button>' : '') +
       '<button type="button" class="mbtn" data-opi-tiers>' + esc(T('opi.tb.t')) + '</button></div></section>';
@@ -2555,7 +2623,7 @@
     // the tables its names come from: after a reload they are not there yet, and it was drawn with type numbers for good
     // (owner, 2026-12-22: "#33697" for a Prospect). The ships first, then the modules when there are fits to name
     var show = function () { if (S.rep === x.r && !S.busy) draw(); }, lang = c.nameLang ? c.nameLang() : c.lang(), fits = x.r.fly || (x.r.duet && x.r.duet.fits && x.r.duet.fits.losses);
-    if (x.r.grp && !root.WCGroup && c.loadScript) Promise.resolve(c.loadScript('app/opgroup.js')).then(show, function () { /* the rest of the report */ });
+    if (x.r.grp && !(root.WCGroup && root.WCCorp) && c.loadScript) Promise.all([root.WCGroup || c.loadScript('app/opgroup.js'), loadCorp(c)]).then(show, function () { /* the rest of the report */ });
     if (root.WC_SHIPS) show();
     Promise.resolve(!root.WC_SHIPS && c.loadShips ? c.loadShips().then(show) : null).catch(function () { /* numbers, then */ }).then(function () { return fits ? loadItems(c, lang).then(show) : null; });
     return true;
@@ -2655,6 +2723,7 @@
       else if (e.target.closest('#opiTiers > summary')) S.tiers = !e.target.closest('#opiTiers').open;
       else if (e.target.closest('[data-opi-tiers]')) tiers();
       else if (e.target.closest('[data-opi-full]')) { if (!S.busy && S.rep) run({ kind: S.rep.kind, id: S.rep.id, name: S.rep.name }); }
+      else if (e.target.closest('[data-opi-own]')) ownGo();
       else if (e.target.closest('[data-opi-web]')) saveWeb();
       else if (e.target.closest('[data-opi-old]')) reopen(e.target.closest('[data-opi-old]').dataset.opiOld);
       else if (e.target.closest('[data-opi-more]')) { if (S.rep && !S.busy) run({ kind: S.rep.kind, id: S.rep.id, name: S.rep.name }); }
@@ -2690,6 +2759,20 @@
   function tiers() {   // the membership table, open and in view
     if (!S.el) return;
     S.tiers = true; draw(); var tt = S.el.querySelector('#opiTiers'); if (tt && tt.scrollIntoView) tt.scrollIntoView({ block: 'start' });
+  }
+  // the report on the own corporation: Obsidian; for the others the table that says so
+  function ownGo() {
+    var c = S.c;
+    if (S.busy) return Promise.resolve(null);
+    if (tierOf(gate(c, Date.now()).free) < 2) { tiers(); return Promise.resolve(null); }
+    S.busy = true; S.err = ''; S.pick = null; draw();
+    var x = { names: {} };
+    return ownGroup(c).then(function (own) { x.own = own; return own && named(c, x, [+own.key.slice(1)]); }).then(function () {
+      S.busy = false;
+      if (!x.own) { S.err = T('opc.npc'); draw(); return null; }
+      var id = +x.own.key.slice(1); S.from = '';
+      return run({ kind: 'corporation', id: id, name: x.names[id] || '' });
+    });
   }
   function open(target) {
     if (!S.el) return Promise.resolve(null);

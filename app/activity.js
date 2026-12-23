@@ -1,7 +1,8 @@
 /* Sector activity: ships lost in each sector and in the space of the four empires, and the goods traded around the four
    trade hubs, each now against its average of a year (100). window.WCActivity.
    Loaded after the map, never with it: line() draws one line over the map (PC only), board() the display board on the
-   first page of Utilities, page() the detail page with the chart of a year, the regions and the monthly report.
+   first page of Utilities, page() the detail page with the chart of a year, the regions and the monthly report. Members see
+   who fights in a region and where (grp/regions.json from tools/build_groups.js, 7 KB, read on that page and by them only).
    Data: data/activity.json (0.6 KB) for the line and the board, data/activity-year.json (6 KB) with the page only;
    both from tools/build_activity.py. Every sector, empire and hub keeps one colour everywhere
    (class s-, f-, h- in app/activity.css); hubs wear the colour of their empire. Players online come from ESI through the map page (api.players). */
@@ -11,7 +12,7 @@
   // digits of a display board, 5 x 7 dots
   var FONT = { 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110', 4: '00010001100101010010111110001000010',
     5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000', 8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100', ' ': '00000000000000000000000000000000000' };
-  var api = null, now = null, nowAt = 0, nowP = null, year = null, yearP = null, online = null, pick = 'wh', seen = [];
+  var api = null, now = null, nowAt = 0, nowP = null, year = null, yearP = null, online = null, pick = 'wh', seen = [], regs = null, regsAt = 0, regsP = null, regBad = false, at = 0, named = {}, HOLES = 1;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function tone(v) { return v >= UP ? 'up' : v <= DOWN ? 'down' : 'mid'; }
@@ -43,6 +44,14 @@
       if (!d || !d.sec) throw new Error('activity-year.json');
       return (year = d);
     }).catch(function (e) { if (year) return year; throw e; }).finally(function () { yearP = null; }));
+  }
+  function level() { return api.level ? api.level() : 0; }
+  function loadRegs() {
+    if (regs && Date.now() - regsAt < HOUR) return Promise.resolve(regs);
+    return regsP || (regsP = api.site('grp/regions.json').then(function (d) {
+      if (!d || !d.r) throw new Error('regions.json');
+      regs = d; regsAt = Date.now(); return d;
+    }).catch(function (e) { if (regs) return regs; throw e; }).finally(function () { regsP = null; }));
   }
   function players() { return api.players().then(function (n) { if (n != null) online = n; }, function () { /* the last number stays */ }); }
 
@@ -81,7 +90,7 @@
       one('hub', Object.keys(HUB).map(function (k) { return 'h.' + k; }), api.t('act.hubs'), d.hub ? api.t('act.hubsWhat', fmt(day(d.hub.d), { month: 'short', day: 'numeric' })) : '');
   }
   function ticker(d) {
-    var h = d.reg.map(function (r) { return '<span><i class="ax-dot ' + css(KEY[r[3]]) + '"></i>' + esc(api.region(r[0])) + '<b>' + r[1] + '</b>' + esc(diff(r[1], r[2])) + '</span>'; }).join('');
+    var h = d.reg.map(function (r) { return '<span data-ax-reg="' + (+r[0]) + '"><i class="ax-dot ' + css(KEY[r[3]]) + '"></i>' + esc(api.region(r[0])) + '<b>' + r[1] + '</b>' + esc(diff(r[1], r[2])) + '</span>'; }).join('');
     // the second copy only closes the loop; it is not read out
     return !h ? '' : '<div class="ax-tick"><div class="ax-run"><div>' + h + '</div><div aria-hidden="true">' + h + '</div></div></div>';
   }
@@ -141,11 +150,59 @@
     var hi = year.reg.filter(function (r) { return r[2] >= UP; }).slice(0, 6), lo = year.reg.filter(function (r) { return r[2] <= DOWN; }).slice(-6).reverse();
     function list(l, cls, m) {
       return !l.length ? '<p class="note">' + esc(api.t('act.none')) + '</p>' : '<ul class="ax-reg ' + cls + '">' + l.map(function (r) {
-        return '<li class="' + css(KEY[r[1]]) + '"><span>' + esc(api.region(r[0])) + ' <small>' + esc(name(KEY[r[1]])) + '</small></span><i style="width:' + Math.max(3, Math.min(100, Math.abs(r[2] - 100) / m * 100)).toFixed(0) + '%"></i><b>' + r[2] + '</b></li>';
+        return '<li class="' + css(KEY[r[1]]) + '"><span><button type="button" class="ax-go" data-ax-reg="' + (+r[0]) + '">' + esc(api.region(r[0])) + '</button> <small>' + esc(name(KEY[r[1]])) + '</small></span><i style="width:' + Math.max(3, Math.min(100, Math.abs(r[2] - 100) / m * 100)).toFixed(0) + '%"></i><b>' + r[2] + '</b></li>';
       }).join('') + '</ul>';
     }
     return '<h3>' + esc(api.t('act.regs')) + '</h3><p class="s">' + esc(api.t('act.regsWhat')) + '</p><h4>' + esc(api.t('act.up')) + '</h4>' + list(hi, 'hi', hi.length ? Math.max(1, hi[0][2] - 100) : 1) +
       '<h4>' + esc(api.t('act.down')) + '</h4>' + list(lo, 'lo', 100);
+  }
+  // ---------- one region: who was on most of its killmails of the last 30 days, and where they were ----------
+  // Of the groups of the 90 days before 2026-12-07 the five on most killmails of a region were on 38% of its killmails of the
+  // next two weeks; the five of another region on 9%
+  var TEST = [38, 9], STONE = '<svg class="ax-gem" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="#8c1f39" d="M5 1h6l4 4v6l-4 4H5l-4-4V5z"/><path fill="#e0405f" d="M5 1h6l-1.5 3h-3zM1 5l3 1.5v3L1 11zM6 4.5h4L11.5 6v4L10 11.5H6L4.5 10V6z"/><path fill="#ffd3da" d="M6 4.5h4L6 10z" opacity=".75"/></svg>';
+  function place(id) { return id === HOLES ? api.t('act.s.wh') : api.region(id); }
+  function sectorOf(id) { var r = year.reg.filter(function (x) { return x[0] === id; })[0]; return id === HOLES ? 'wh' : r ? KEY[r[1]] : ''; }
+  function thing(id) { return named[id] || '#' + id; }
+  function covered() {
+    var bar = function (w) { return '<li><i class="f"></i><i class="t" style="width:' + w + '%"></i><i class="v"></i></li>'; };
+    return '<section class="ax-card ax-det ax-shut"><h3>' + esc(api.t('act.reg', place(at))) + '<small>' + STONE + esc(api.t('act.regMem')) + '</small></h3><p class="s">' + esc(api.t('act.regWhat')) + '</p><div class="ax-dt"><ul aria-hidden="true">' + [44, 31, 52, 38].map(bar).join('') + '</ul><ul aria-hidden="true">' + [36, 48, 28, 41].map(bar).join('') + '</ul></div>' +
+      '<button type="button" class="mbtn" data-ax-tiers>' + esc(api.t('opi.tb.t')) + '</button></section>';
+  }
+  function detail() {
+    if (!level()) return covered();
+    var x = regs && regs.r[at], h = '<section class="ax-card ax-det"><h3>' + (sectorOf(at) ? '<i class="ax-dot s-' + sectorOf(at) + '"></i>' : '') + '<span>' + esc(api.t('act.reg', place(at))) + '</span>' + STONE;
+    if (!regs) return h + '</h3><p class="note" role="' + (regBad ? 'alert' : 'status') + '">' + esc(api.t(regBad ? 'act.regFail' : 'loadingShort')) + '</p></section>';
+    var ids = Object.keys(regs.r).map(Number), opts = ids.filter(function (id) { return id !== HOLES; }).sort(function (a, b) { return place(a).localeCompare(place(b), api.locale()); });
+    if (regs.r[HOLES]) opts.unshift(HOLES);
+    if (opts.indexOf(at) < 0) opts.unshift(at);
+    h += '<label class="ax-sel"><span class="sr">' + esc(api.t('act.regPick')) + '</span><select>' + opts.map(function (id) { return '<option value="' + id + '"' + (id === at ? ' selected' : '') + '>' + esc(place(id)) + '</option>'; }).join('') + '</select></label></h3>';
+    if (!x) return h + '<p class="note">' + esc(api.t('act.reg0')) + '</p></section>';
+    var th = function (k, c) { return '<th scope="col"' + (c ? ' class="' + c + '"' : '') + '>' + esc(api.t(k)) + '</th>'; }, top = x.s.length ? x.s[0][1] : 1, pc = function (v) { return Math.min(100, Math.round(v / x.n * 100)) + '%'; };
+    h += '<p class="s">' + esc(api.t('act.regSpan', fmt(new Date(regs.to - 1)), api.num(x.n))) + '</p><div class="ax-dt"><div><h4>' + esc(api.t('act.regWho')) + '</h4>' + (!x.g.length ? '<p class="note">' + esc(api.t('act.reg0')) + '</p>' :
+      '<table><thead><tr><td></td>' + th('act.r.part') + th('act.r.kill') + th('act.r.loss') + th('act.r.pilots', 'w') + th('act.r.last', 'w') + '</tr></thead><tbody>' + x.g.map(function (g) {
+        var corp = g[0] < 0, id = Math.abs(g[0]), kind = corp ? 'corporation' : 'alliance';
+        return '<tr><th scope="row"><div><img src="https://images.evetech.net/' + kind + 's/' + id + '/logo?size=32" width="20" height="20" alt="" loading="lazy"><a href="https://zkillboard.com/' + kind + '/' + id + '/" target="_blank" rel="noopener" title="zKillboard">' + esc(thing(id)) + '</a><button type="button" class="ax-an" data-ax-who="' + kind + ':' + id + '">' + esc(api.t('act.regRun')) + '</button></div></th><td><b>' + pc(g[1] + g[2]) + '</b></td><td>' + api.num(g[1]) + '</td><td>' + api.num(g[2]) + '</td><td class="w">' + api.num(g[3]) + '</td><td class="w">' + esc(fmt(new Date(g[4] * 86400000), { month: 'short', day: 'numeric' })) + '</td></tr>';
+      }).join('') + '</tbody></table>') + '</div><div><h4>' + esc(api.t('act.regSys')) + '</h4><ul class="ax-sy">' + x.s.map(function (y) {
+        return '<li><span>' + (api.sysLink(y[0]) || '<a href="https://zkillboard.com/system/' + (+y[0]) + '/" target="_blank" rel="noopener" title="zKillboard">' + esc(thing(y[0])) + '</a>') + '</span><i style="width:' + Math.max(3, y[1] / top * 100).toFixed(0) + '%"></i><b>' + api.num(y[1]) + '</b></li>';
+      }).join('') + '</ul></div></div><details class="tip"><summary>' + esc(api.t('act.regHow')) + '</summary><p class="note">' + esc(api.t('act.regNote')) + '</p><p class="note">' + esc(api.t('act.regTest', TEST[0] + '%', TEST[1] + '%')) + '</p></details></section>';
+    return h;
+  }
+  // draws the card, and again when its numbers and then the names have come
+  function drawDetail(el) {
+    var box = el.querySelector('.ax-here'), put1 = function () { if (box.isConnected) box.innerHTML = detail(); };
+    if (!box) return Promise.resolve();
+    if (!at) at = year.reg.length ? year.reg[0][0] : 10000002;
+    put1();
+    if (!level()) return Promise.resolve();
+    return loadRegs().then(function (R) {
+      regBad = false; put1();
+      var x = R.r[at], want = !x ? [] : x.g.map(function (g) { return Math.abs(g[0]); }).concat(x.s.map(function (y) { return y[0]; }).filter(function (id) { return !api.sysLink(id); })).filter(function (id) { return !named[id]; });
+      return want.length ? api.names(want).then(function (m) { Object.keys(m).forEach(function (id) { named[id] = m[id]; }); if (Object.keys(m).length) put1(); }) : null;
+    }).catch(function () { if (!regs) { regBad = true; put1(); } });
+  }
+  function toRegion(el, id) {
+    at = id; drawDetail(el);
+    var box = el.querySelector('.ax-here'); if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   // how much moves through each hub: a day on average of the last week, next to the year
   function trade() {
@@ -174,11 +231,12 @@
   function drawPage(el) {
     if (!now || !year) return;
     if (!get(year, pick) || !get(now, pick)) pick = 'wh';
-    el.innerHTML = head(now) + '<div class="ax-board">' + cells(now, pick) + ticker(now) + '</div><div class="ax-two"><section class="ax-card"><div class="ax-ct">' + chartHead(pick) + '</div><div class="ax-ch"></div></section><section class="ax-card">' + regions() + '</section></div>' +
+    el.innerHTML = head(now) + '<div class="ax-board">' + cells(now, pick) + ticker(now) + '</div><div class="ax-two"><section class="ax-card"><div class="ax-ct">' + chartHead(pick) + '</div><div class="ax-ch"></div></section><section class="ax-card">' + regions() + '</section></div><div class="ax-here"></div>' +
       trade() + month() + '<p class="note ax-note">' + esc(api.t('act.note')) + ' ' + esc(api.t('act.note2')) + '</p>';
     var box = el.querySelector('.ax-ch'), size = function () { return box.clientWidth + 'x' + box.clientHeight; }, was;
     if (sized) sized.disconnect();
     chart(box, pick); was = size();
+    drawDetail(el);
     if (root.ResizeObserver) { sized = new ResizeObserver(function () { if (box.clientWidth && size() !== was) { was = size(); chart(box, pick); } }); sized.observe(box); }
   }
   function choose(el, k) {
@@ -195,12 +253,16 @@
       seen.push(p = { el: el, draw: draw });
       el.classList.add('ax');
       el.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-ax],[data-ax-off]');
+        var b = e.target.closest('[data-ax],[data-ax-off],[data-ax-reg],[data-ax-tiers],[data-ax-who]');
         if (!b) return;
         if (b.hasAttribute('data-ax-off')) api.hideLine();
+        else if (b.hasAttribute('data-ax-tiers')) api.tiers();
+        else if (b.dataset.axWho) { var w = b.dataset.axWho.split(':'); api.analyse({ kind: w[0], id: +w[1], name: named[w[1]] || '' }); }
+        else if (b.dataset.axReg) { if (draw === drawPage) toRegion(el, +b.dataset.axReg); else { at = +b.dataset.axReg; api.open(); } }
         else if (draw === drawPage) choose(el, b.dataset.ax);
         else { if (b.dataset.ax) pick = b.dataset.ax; api.open(); }
       });
+      if (draw === drawPage) el.addEventListener('change', function (e) { if (e.target.closest('.ax-sel')) { at = +e.target.value; drawDetail(el).then(function () { var s = el.querySelector('.ax-sel select'); if (s && document.activeElement === document.body) s.focus(); }); } });
     }
     var was = online;
     return Promise.all([load(), need && loadYear()]).then(function () {
@@ -221,6 +283,7 @@
     init: function (a) { api = a; },
     line: function (el) { return put(el, drawLine); }, board: function (el) { return put(el, drawBoard); }, page: function (el) { return put(el, drawPage, true); },
     redraw: redraw, pick: function (k) { pick = k; },
+    who: function () { seen.forEach(function (p) { if (p.draw === drawPage && p.el.isConnected && p.el.innerHTML && year) drawDetail(p.el); }); },   // another character, or a tier has begun or ended
     tone: tone, diff: diff, cells: cells, ticker: ticker, led: led
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCActivity;

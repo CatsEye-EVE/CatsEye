@@ -6,9 +6,10 @@
      node tools/build_groups.js KM_DIR OUT_DIR [--min 1000]
 
    OUT_DIR/index.json   {v, from, to, a: [alliance ids], c: [corporation ids]}
-   OUT_DIR/a<id>.json   {v, from, to (ms), n: killmails, fights, kf, w: the lists of the report, f, p, c, co, h, s: WCGroup.pack}
+   OUT_DIR/a<id>.json   {v, from, to (ms), n: killmails, fights, kf, w: the lists of the report, x: WCCorp.facts, f, p, c, co, h, s: WCGroup.pack}
    OUT_DIR/c<id>.json
    OUT_DIR/holes.json   {v, from, to, h: {system id - 31000000: {l, w, o, m}}}: who lives in a wormhole, see holesOf
+   OUT_DIR/regions.json {v, from, to, r: {region: {n, g, s}}}: who fights where in the last 30 days, see regionsOf
    OUT_DIR is only replaced when all of it was written. Fights and lists come from the page's own code (WCGroup.fights,
    WCOpIntel.analyze), so a file says what the page would say had it read those killmails. Public killmails only. */
 'use strict';
@@ -82,16 +83,39 @@ function holesOf(D, R) {
   });
   return out;
 }
+// The last 30 days of each region, for the activity board (app/activity.js): n killmails; g: the groups on most of them, [alliance,
+// or minus a corporation without one, killmails won, lost, pilots, last day]; s: [system, killmails]. All wormholes are one (WCCorp.HOLES).
+// The five groups on most killmails of a region were on 38% of its killmails of the two weeks after (9% for another region's five)
+const REGION = { days: 30, groups: 8, systems: 6, min: 3 };
+function regionsOf(D, region, holes) {
+  const R = new Map(), { buf, start } = D, from = (D.to - REGION.days * 864e5) / 60000, add = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for (let j = 0; j < start.length; j++) {
+    const o = start[j], sys = buf[o + 2]; if (buf[o + 1] < from) continue;
+    const id = sys >= WH && sys < 32e6 ? holes : region(sys); if (!id) continue;
+    const x = R.get(id) || R.set(id, { n: 0, g: new Map(), s: new Map() }).get(id), day = Math.floor(buf[o + 1] / 1440), seen = new Set(); x.n++; add(x.s, sys);
+    for (let q = -1; q < buf[o + 7]; q++) {
+      const i = q < 0 ? o + 3 : o + HEAD + q * 4, g = buf[i + 2] || (buf[i + 1] >= NPC_CORP ? -buf[i + 1] : 0); if (!g) continue;
+      const y = x.g.get(g) || x.g.set(g, { k: 0, l: 0, p: new Set(), d: 0 }).get(g); if (buf[i]) y.p.add(buf[i]); y.d = Math.max(y.d, day);
+      if (q < 0) y.l++; else if (!seen.has(g)) { seen.add(g); y.k++; }
+    }
+  }
+  const out = {};
+  [...R].sort((a, b) => a[0] - b[0]).forEach(([id, x]) => {
+    out[id] = { n: x.n, g: [...x.g].filter(([, y]) => y.k + y.l >= REGION.min).sort((a, b) => b[1].k + b[1].l - a[1].k - a[1].l || a[0] - b[0]).slice(0, REGION.groups).map(([g, y]) => [g, y.k, y.l, y.p.size, y.d]),
+      s: [...x.s].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, REGION.systems) };
+  });
+  return out;
+}
 function tools() {
   global.window = globalThis;
   require(path.join(ROOT, 'data/ships.js')); globalThis.WCRisk = require(path.join(ROOT, 'app/oprisk.js'));   // puts killmails together into fights
-  require(path.join(ROOT, 'app/opgroup.js')); require(path.join(ROOT, 'app/opintel.js'));
+  require(path.join(ROOT, 'app/opgroup.js')); require(path.join(ROOT, 'app/opcorp.js')); require(path.join(ROOT, 'app/opintel.js'));
   require(path.join(ROOT, 'data/map.js')); require(path.join(ROOT, 'app/dscan-fight.js'));
   const ships = globalThis.WCOpIntel.shipTable(), group = (ty) => ships.group(ty) || 0, sys = globalThis.WCDscanFight.systems(globalThis.WC_MAP, () => 'en');
   // the labels zKillboard gives a killmail, as far as they follow from it: the report reads those
   const loc = (id) => (id >= 32e6 ? 'abyssal' : id >= 31e6 ? 'w-space' : sys.region(id) === POCHVEN ? 'pochven' : { h: 'highsec', l: 'lowsec', n: 'nullsec' }[sys.space(id)]);
   const zkb = (k) => { const l = loc(k.solar_system_id); return { npc: false, labels: (l ? ['loc:' + l] : []).concat(k.attackers.concat(k.victim).some((p) => CAPITAL[group(p.ship_type_id)]) ? ['capinv'] : []) }; };
-  return { G: globalThis.WCGroup, O: globalThis.WCOpIntel, ships, group, zkb };
+  return { G: globalThis.WCGroup, C: globalThis.WCCorp, O: globalThis.WCOpIntel, ships, group, zkb, region: (id) => sys.region(id) || 0 };
 }
 function fileOf(T, kind, id, kms, from, to) {
   kms.forEach((k) => { if (!k.zkb) k.zkb = T.zkb(k); });
@@ -99,7 +123,7 @@ function fileOf(T, kind, id, kms, from, to) {
   kms.forEach((k) => k.attackers.concat(k.victim).forEach((p) => { if (p.character_id && mine(p)) corp[p.character_id] = p.corporation_id; }));
   const F = T.G.fights(kms, mine, T.group), r = T.O.analyze(kind === 'a' ? 'alliance' : 'corporation', id, {}, kms, to, T.ships), w = {};
   LISTS.forEach((k) => { w[k] = r[k]; });
-  return Object.assign({ v: 1, id, from, to, n: kms.length, fights: F.length, kf: r.fights.kf, w }, T.G.pack(F, corp, T.group));
+  return Object.assign({ v: 1, id, from, to, n: kms.length, fights: F.length, kf: r.fights.kf, w, x: T.C.facts(kms, mine, to, T.region, from) }, T.G.pack(F, corp, T.group));
 }
 function work() {
   const { buf, start, groups, out, from, to } = workerData, T = tools();
@@ -131,12 +155,13 @@ async function main() {
     const x = new Worker(__filename, { workerData: { buf: D.buf, start: D.start, groups: all.filter((g, i) => i % N === w), out: tmp, from: D.from, to: D.to } }); let b = 0;
     x.on('message', (m) => { b = m; }); x.on('error', no); x.on('exit', (c) => (c ? no(new Error('worker ' + c)) : ok(b)));
   })));
-  const holes = holesOf(D, tools().O.HOLD), named = Object.values(holes).filter((x) => x.l).length;
+  const T = tools(), holes = holesOf(D, T.O.HOLD), named = Object.values(holes).filter((x) => x.l).length;
   fs.writeFileSync(path.join(tmp, 'holes.json'), JSON.stringify({ v: 1, from: D.from, to: D.to, h: holes }));
+  fs.writeFileSync(path.join(tmp, 'regions.json'), JSON.stringify({ v: 1, from: D.to - REGION.days * 864e5, to: D.to, r: regionsOf(D, T.region, T.C.HOLES) }));
   fs.writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ v: 1, from: D.from, to: D.to, a: A, c: C }));
   fs.rmSync(out, { recursive: true, force: true }); fs.renameSync(tmp, out);
   console.log(D.n + ' killmails of ' + D.days + ' days, ' + A.length + ' alliances and ' + C.length + ' corporations, ' + named + ' wormholes with a landlord, ' + (sum.reduce((a, b) => a + b, 0) / 1e6).toFixed(1) + ' MB, ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }
 if (!isMainThread && workerData && workerData.groups) work();
 else if (require.main === module) main().catch((e) => { console.error(e.stack || e); process.exit(1); });
-module.exports = { load, fileOf, tools, holesOf };
+module.exports = { load, fileOf, tools, holesOf, regionsOf };

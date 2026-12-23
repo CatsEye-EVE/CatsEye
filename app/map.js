@@ -6442,7 +6442,13 @@
         system: function (id) { return byId[id] == null ? '#' + id : nm(S[byId[id]]); },
         players: function () { return tqPlayers().then(function () { return tq.n; }); },
         open: function () { setView('util'); window.WCUtil.go('act'); },
+        // the detail of a region, for members
+        level: function () { var m = window.WCSSO && window.WCSSO.member(); return !m ? 0 : m.tier === 'Ruby' ? 1 : 2; },
+        names: function (ids) { var out = {}; return namesAsk(ids, function (x) { out[x.id] = x.name; }).then(function () { return out; }); },
+        sysLink: function (id) { return byId[id] == null ? '' : link(byId[id]); },
+        tiers: function () { window.WCUtil.tiers(); }, analyse: function (x) { window.WCUtil.analyse(Object.assign({ from: '' }, x)); },
         hideLine: function () { setActLine(false); renderLookPop(); } });
+      if (window.WCSSO) window.WCSSO.on(function () { window.WCActivity.who(); });
       return window.WCActivity;
     });
     actP.catch(function () { actP = null; });

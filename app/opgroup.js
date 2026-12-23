@@ -133,6 +133,17 @@
     for (i = 0; i < 24; i++) { v = h[i] + h[(i + 1) % 24] + h[(i + 2) % 24]; if (v > best) { best = v; at = i; } }
     return list.length >= 4 ? [at, Math.round(best / list.length * 100) / 100] : null;
   }
+  // What is different in the last NEW days from the two months before (owner, 2026-12-23): doctrines first seen in them, and
+  // doctrines flown before and not since. all: every doctrine found, named or not. null: too few fleets on either side to say
+  var NEW = 30 * DAY, TURN = { fleets: 5, add: [3, 2], drop: [4, 3] };
+  function turn(L, all, now) {
+    var cut = now - NEW, since = L.filter(function (f) { return f.start >= cut; }), was = L.filter(function (f) { return f.start < cut && f.start >= cut - 2 * NEW; });
+    if (since.length < TURN.fleets || was.length < TURN.fleets) return null;
+    var row = function (d) { return { main: d.main, fleets: d.fleets, days: d.days, first: d.first, last: d.last, med: d.med }; }, by = function (a, b) { return b.fleets - a.fleets || b.last - a.last; };
+    return { cut: cut, n: [was.length, since.length], med: [was, since].map(function (l) { return median(l.map(function (f) { return f.n; })); }),
+      add: all.filter(function (d) { return d.first >= cut && d.fleets >= TURN.add[0] && d.days >= TURN.add[1]; }).sort(by).slice(0, 4).map(row),
+      drop: all.filter(function (d) { return d.last < cut && d.fleets >= TURN.drop[0] && d.days >= TURN.drop[1]; }).sort(by).slice(0, 4).map(row) };
+  }
   function count(list, key) { var m = {}; list.forEach(function (x) { m[key(x)] = (m[key(x)] || 0) + 1; }); return top(m); }
   function round(v) { return Math.round(v * 1000) / 1000; }
   var SEAT = { 30: 'titan', 485: 'capital', 4594: 'capital', 547: 'capital', 659: 'capital', 1538: 'fax', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler' };
@@ -183,6 +194,7 @@
     var all = doctrines(L, group), w = function (d) { return d.list.reduce(function (s, f) { return s + Math.exp(-Math.max(0, now - f.start) / FADE); }, 0); };
     var docs = all.filter(function (d) { return d.fleets >= 2 && d.days >= 2; }).sort(function (a, b) { return w(b) - w(a) || b.fleets - a.fleets; });
     var rare = L.length - docs.reduce(function (s, d) { return s + d.fleets; }, 0);
+    var turned = turn(L, all, now);
     var named = Math.min(docs.length, DOCS[2]);   // what the top tier names
     docs = docs.slice(0, (opt && opt.docs) || DOCS[2]);
     docs.forEach(function (d, i) { d.list.forEach(function (f) { f.doc = i; }); });
@@ -220,7 +232,7 @@
     var caps = {}; F.forEach(function (f) { var k = {}; Object.keys(f.pilots).forEach(function (id) { var x = CAPS[group(f.pilots[id])]; if (x) k[x] = 1; }); Object.keys(k).forEach(function (x) { var o = caps[x] = caps[x] || { n: 0, last: 0 }; o.n++; o.last = Math.max(o.last, f.start); }); });
     var sizes = L.map(function (f) { return f.n; });
     return {
-      v: 1, n: n, fights: nF, fleets: L.length, min: P.min, days: Object.keys(days).length, rare: rare, named: named,
+      v: 1, n: n, fights: nF, fleets: L.length, min: P.min, days: Object.keys(days).length, rare: rare, named: named, turn: turned,
       from: file ? file.from : F.length ? least(F.map(function (f) { return f.start; })) : 0, to: F.length ? most(F.map(function (f) { return f.end; })) : 0,
       med: median(sizes), max: most(sizes), peak: peak(L), pilots: ids.length, steady: ids.filter(function (id) { return nd(who[id]) >= 3; }).length,
       docs: docs.map(function (d) {

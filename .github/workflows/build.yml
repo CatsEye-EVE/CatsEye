@@ -33,6 +33,7 @@ on:
       - 'app/activity.css'
       - 'app/oplocal.js'
       - 'app/opgroup.js'
+      - 'app/opcorp.js'
       - 'app/opknown.js'
       - 'app/opshare.js'
       - 'app/shot.js'
