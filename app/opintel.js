@@ -339,9 +339,11 @@
     }
     return gem;
   })();
+  var GEM = 16;   // pixels beside a result, here and in app/oplocal.js
   // the reader's tier when the analysis was run. What a report contains is r.model: a pilot's is the same in every tier
   function readerTier(r) { return r.tier || (r.kind === 'character' && S.c ? TIERS[tierOf(gate(S.c, Date.now()).free)] : r.model); }
-  function gemHtml(r) { var x = readerTier(r); return x ? '<div class="gem-box">' + gem(x, 44) + '<span>' + x + '</span></div>' : ''; }
+  // owner, 2026-12-23: "영어로 이름을 적지는 말고 그냥 저 보석만 아주 작게"; the name is there for a pointer and a screen reader
+  function gemHtml(r) { var x = readerTier(r); return x ? '<span class="gem-mark" title="' + x + '">' + gem(x, GEM) + '</span>' : ''; }
   var DISCORD = 'https://discord.gg/vTZBW32BdU';   // the official server, as on the tool pages
   function modelName(v) { return ("Cat's Eye " + (v || '')).trim(); }
 
@@ -1210,7 +1212,7 @@
   var ALT_HEAD = 6, ALT_LIST = 14;
   function altHead(r) {
     var p = r.kind === 'character' && r.mbx && r.mbx.player, alts = p ? p.chars.filter(function (id) { return id !== r.id; }) : [];
-    var sure = {};
+    var sure = {}, gone = r.gone || 0;   // gone: alts left out of a shared summary
     if (r.kind === 'character' && r.mbx && r.mbx.alts) { alts = r.mbx.alts.map(function (x) { sure[x.id] = x.level; return x.id; }); }
     if (!alts.length) return '';
     // "alts" only when it is known who the main is; else characters of the same player
@@ -1219,7 +1221,7 @@
     if (up) alts = alts.filter(function (x) { return x !== main; });
     return '<div class="opi-sub opi-althead">' + (up ? tag('opi.mainHead') + who(main) + (alts.length ? ' ' : '') : '') +
       (alts.length ? tag(main ? 'opi.altHead' : 'opi.sameHead') + alts.slice(0, ALT_HEAD).map(who).join(', ') : '') +
-      (alts.length > ALT_HEAD ? ' ' + esc(T('opi.altMore', fmtN(alts.length - ALT_HEAD))) : '') + '</div>';
+      (alts.length + gone > ALT_HEAD ? ' ' + esc(T('opi.altMore', fmtN(alts.length + gone - Math.min(ALT_HEAD, alts.length)))) : '') + '</div>';
   }
   // the header box: the risk level out of 10 for a pilot (owner: it replaces the old skill grade), else the old grade
   function gradeHtml(r) {
@@ -1427,7 +1429,7 @@
     if (c2) h += '<div class="opi-cols">' + c2 + '</div>';
     if (!h) return '';
     if (nx || tr) help.push(T('opi.in.asof', stamp(r.at)), T('opi.in.note', fmtN(I.TESTED), dayS(I.CUT), fmtN(I.ACTIVE)));
-    if (N) {
+    if (N && N.test) {   // not in a shared summary
       var q = N.test || {}, a = function (f, k) { return q[f] && q[f][k] ? [pct(q[f][k].model), pct(q[f][k].sortieRule)] : ['—', '—']; };
       var hu = a('hull', 'top1'), re = a('region', 'top1'), bl = a('block', 'top1');
       help.push(T('opi.nextTest', dayS(N.split), fmtN((q.hull && q.hull.sorties) || 0), hu[0], hu[1], re[0], re[1], bl[0], bl[1]));
@@ -1903,7 +1905,7 @@
     if (r.found && slides.length) slides[0] = first ? slides[0] + moreHtml(r) : slides[0].replace(/<\/div>$/, moreHtml(r).replace(/\$/g, '$$$$') + '</div>');   // beside three cards it fills the fourth place
     var at = Math.min(S.slide, slides.length - 1);
     var gap = r.miss ? '<p class="note opi-miss" role="status">' + esc(T('opi.miss', fmtN(r.miss))) + ' <button type="button" class="mbtn" data-opi-more' + (S.busy ? ' disabled' : '') + '>' + esc(T('opi.missGo')) + '</button></p>' : '';
-    return '<article class="opi-rep">' + headHtml(r) + gap + navHtml(slides, at) + slides.map(function (h, i) { return '<div class="opi-slide" data-slide="' + i + '"' + (i === at ? '' : ' hidden') + '>' + h + '</div>'; }).join('') + tip(T('opi.q.src'), [src, modelLine(r)]) + '</article>';
+    return '<article class="opi-rep">' + headHtml(r) + gap + navHtml(slides, at) + slides.map(function (h, i) { return '<div class="opi-slide" data-slide="' + i + '"' + (i === at ? '' : ' hidden') + '>' + h + '</div>'; }).join('') + tip(T('opi.q.src'), [src]) + '</article>';
   }
   // ---- slides ----
   var ROW = 3, SHOT_W = 1240;
@@ -1912,7 +1914,7 @@
     return '<nav class="opi-nav" aria-label="' + esc(T('opi.sl.nav')) + '"><div class="opi-pages"><button type="button" class="mbtn" data-opi-to="-1"' + (at ? '' : ' disabled') + '>‹ ' + esc(T('opi.sl.prev')) + '</button>' +
       titles.map(function (x, i) { return '<button type="button" class="mbtn opi-page" data-opi-at="' + i + '"' + (i === at ? ' aria-current="page"' : '') + ' title="' + x + '" aria-label="' + (i + 1) + ': ' + x + '">' + (i + 1) + '</button>'; }).join('') +
       '<button type="button" class="mbtn" data-opi-to="1"' + (at < slides.length - 1 ? '' : ' disabled') + '>' + esc(T('opi.sl.next')) + ' ›</button></div>' +
-      '<div class="opi-shots">' + (root.wcDesktop ? '' : '<button type="button" class="mbtn" data-opi-web>' + esc(T('opi.sl.web')) + '</button>') +
+      '<div class="opi-shots">' + '<button type="button" class="mbtn" data-opi-link>' + esc(T('opi.sh.copy')) + '</button>' + (root.wcDesktop ? '' : '<button type="button" class="mbtn" data-opi-web>' + esc(T('opi.sl.web')) + '</button>') +
       '<button type="button" class="mbtn" data-opi-shot="copy">' + esc(T('opi.sl.copy')) + '</button>' + (root.wcDesktop ? '' : '<button type="button" class="mbtn" data-opi-shot="save">' + esc(T('opi.sl.save', slides.length)) + '</button>') +
       '<span class="note" id="opiShotMsg" role="status"></span></div></nav>';
   }
@@ -1936,7 +1938,7 @@
     s.hidden = false;
     box.appendChild(S.el.querySelector('.opi-top').cloneNode(true)); box.appendChild(s);
     var f = document.createElement('p'); f.className = 'opi-shot-foot';
-    f.textContent = modelName(readerTier(S.rep)) + ' · catseye-eve.github.io/CatsEye · ' + ymd(S.rep.at || Date.now()) + ' · ' + (i + 1) + '/' + l.length;
+    f.textContent = modelName() + ' · catseye-eve.github.io/CatsEye · ' + ymd(S.rep.at || Date.now()) + ' · ' + (i + 1) + '/' + l.length;
     box.appendChild(f);
     return box;
   }
@@ -1998,9 +2000,90 @@
     return step(0).catch(fail);
   }
 
+  // ---------- the first page as a link (app/opshare.js) ----------
+  // The one who opens it sees the page at once, without a login or a count; the button under it runs the whole analysis in
+  // their own browser, with their own tier. What is copied is a short text and the link behind a word of it.
+  var SHARE = 'https://catseye-eve.github.io/d/#op=', MESSAGE = 1950, SHARED_ALTS = [10, 6, 3, 0];   // Discord: 2,000 characters
+  function loadShare(c) { return Promise.resolve(root.WCOpShare || c.loadScript('app/opshare.js')).then(function () { return root.WCOpShare; }); }
+  function md(s) { return String(s).replace(/([\\*_~`|[\]<>])/g, '\\$1'); }   // a name is no formatting
+  function regionName(r, k) { return k.slice(0, 2) === 'wh' ? T('opi.whCls', k.slice(2)) : (S.c.regionName && S.c.regionName(+k)) || r.names['r' + k] || k; }
+  function shareText(r, url) {
+    var ships = shipTable(), N = r.duet && r.duet.next, g = r.grp, f = r.found || {}, l = ['**' + md(r.name) + '**' + (r.ticker ? ' [' + md(r.ticker) + ']' : '') + ' · Cat’s Eye'];
+    var eve = function (h) { return hours3(h) + ' (' + T('opi.eve') + ')'; };
+    if (r.kind === 'character') {
+      if (r.risk) l.push(T('opi.sh.risk', r.risk.level, T('opi.rb' + r.risk.band)));
+      var P = N ? [[N.hull, NEXT_MIN.hull, function (k) { return md(shipName(ships, +k)); }], [N.block, NEXT_MIN.block, function (k) { return eve(+k * 3); }], [N.region, NEXT_MIN.region, function (k) { return md(regionName(r, k)); }]] : [];
+      P = P.filter(function (x) { return x[0] && x[0].top.length && x[0].chance >= x[1]; }).map(function (x) { return x[2](x[0].top[0].key); });
+      if (P.length) l.push(T('opi.in.next') + ': ' + P.join(' · '));
+      var al = ((r.mbx && r.mbx.alts) || []).filter(function (x) { return x.comes && x.comes.p >= COME_MIN; }).sort(function (a, b) { return b.comes.p - a.comes.p; }).slice(0, 3);
+      if (al.length) l.push(T('opi.come.t') + ': ' + al.map(function (x) { var h = x.comes.hulls[0]; return md(nameOf(r, x.id)) + ' ' + pct(x.comes.p) + (h ? ' (' + md(shipName(ships, h[0])) + ')' : ''); }).join(', '));
+    } else {
+      var a = [], docs = g ? g.docs.length : f.docs, fcs = g ? g.fcs.length : f.fcs;
+      if (g && g.med) a.push(T('opg.size') + ' ' + T('opg.people', fmtN(g.med)));
+      if (r.hours) a.push(T('opg.time') + ' ' + eve(r.hours.peak));
+      if (a.length) l.push(a.join(' · '));
+      if (docs || fcs) l.push(T('opg.main') + ' ' + T('opi.sh.docs', fmtN(docs || 0)) + ' · ' + T('opg.fc') + ' ' + T('opi.sh.fcs', fmtN(fcs || 0)));
+    }
+    return l.join('\n') + '\n[' + T('opi.sh.open') + '](<' + url + '>)';
+  }
+  // the text to paste; with very many alts the last ones stay out, so that it fits into one message
+  function shareMessage(r) {
+    return loadShare(S.c).then(function (X) {
+      var turn = function (i) {
+        return root.WCUtil.pack(X.pack(r, { tier: readerTier(r), alts: SHARED_ALTS[i], main: mainId(r), come: COME_MIN })).then(function (tok) {
+          var s = shareText(r, SHARE + tok);
+          return s.length > MESSAGE && i + 1 < SHARED_ALTS.length ? turn(i + 1) : s;
+        });
+      };
+      return turn(0);
+    });
+  }
+  function shareGo() {
+    var r = S.rep, nav = root.navigator && root.navigator.clipboard, say = function (k) { var m = S.el.querySelector('#opiShotMsg'); if (m) m.textContent = T(k); };
+    if (!r) return Promise.resolve();
+    if (r.part) { say('opi.sh.wait'); return Promise.resolve(); }
+    var job = shareMessage(r), plain = function () { return job.then(function (s) { return nav.writeText(s); }); }, put;
+    // Safari only lets a page copy while the click is being handled, so it gets a promise of the text
+    try { put = root.ClipboardItem && nav.write ? nav.write([new root.ClipboardItem({ 'text/plain': job.then(function (s) { return new Blob([s], { type: 'text/plain' }); }) })]).catch(plain) : plain(); } catch (e) { put = plain(); }
+    return put.then(function () { say('opi.sh.done'); }, function () { say('opi.sh.fail'); });
+  }
+  // a: what the token of a link held, null when it could not be read
+  function shared(a) {
+    if (!S.el) return Promise.resolve();
+    var bad = function () { S.share = null; S.err = T('share.bad'); draw(); };
+    if (!a) { bad(); return Promise.resolve(); }
+    return loadShare(S.c).then(function (X) {
+      var r = X.unpack(a);
+      S.share = r; S.token = a; S.rep = null; S.err = ''; S.pick = null; S.q = r.name; S.from = '';
+      return Promise.all([S.c.loadShips && S.c.loadShips(), root.WCKnown && root.WCKnown.load(S.c.loadScript)]).catch(function () { /* numbers for names */ }).then(draw);
+    }).catch(bad);
+  }
+  function sharedHtml(r) {
+    var ships = shipTable(), g = gate(S.c, Date.now()), who = g.who || (S.c.sso && S.c.sso.current && S.c.sso.current()), one = r.kind === 'character', place = S.place, body;
+    CUR = r;
+    if (one) {
+      ((r.duet.next && r.duet.next.region.top) || []).forEach(function (x) { r.names['r' + x.key] = regionName(r, x.key); });
+      S.place = null;   // the place the reader chose for another pilot: the link has no record to work it out from
+      try { body = insightHtml(r, ships); } finally { S.place = place; }
+    } else {
+      var q = r.sum, tile = function (k, b, s) { return '<div class="opi-tile"><span class="opi-tn">' + esc(k) + '</span><b>' + esc(b) + '</b><span class="opi-ts">' + s + '</span></div>'; };
+      var from = '<span class="opi-tag tier-name tier-ruby">' + esc(T('opi.sh.from')) + '</span>', facts = [];
+      if (q.steady) facts.push([T('opg.steady'), esc(T('opg.steadyV', fmtN(q.steady), fmtN(q.pilots)))]);
+      if (r.systems.length) facts.push([T('opi.gl.sys'), r.systems.map(function (x) { return sysHtml(x[0]); }).join('<i class="opi-dot"> · </i>')]);
+      body = sec('gsum', '<div class="opi-tiles">' + tile(T('opg.main'), T('opi.sh.docs', fmtN(q.docs)), q.docs ? from : '') + tile(T('opg.fc'), T('opi.sh.fcs', fmtN(q.fcs)), q.fcs ? from : '') +
+        (q.med ? tile(T('opg.size'), T('opg.people', fmtN(q.med)), esc(T('opg.max', fmtN(q.max)))) : '') + (r.hours ? tile(T('opg.time') + ' (' + T('opi.eve') + ')', hours3(r.hours.peak), esc(T('opg.timeS', pct(r.hours.share)))) : '') + '</div>' +
+        (facts.length ? '<div class="opi-facts"><ul>' + facts.map(function (x) { return '<li><span class="opi-tn">' + esc(x[0]) + '</span><span>' + x[1] + '</span></li>'; }).join('') + '</ul></div>' : ''));
+    }
+    var left = one ? g.pilot : g.group, count = !who ? T('opi.sh.login') : g.free ? T('opi.sh.free') : left ? T(one ? 'opi.sh.left1' : 'opi.sh.left2', left) : T('opi.resetIn', hoursLeft(untilReset(Date.now())));
+    return '<div class="opi-bar-top"><span class="note">' + esc(T('opi.sh.asof', stamp(r.at))) + '</span><button type="button" class="link" id="opiClose">' + esc(T('opi.close')) + '</button></div>' +
+      '<article class="opi-rep">' + headHtml(r) + '<div class="opi-slide">' + body + '</div><section class="opi-sec opi-sh"><h4><span>' + esc(T('opi.sh.more')) + '</span></h4><p>' + esc(T(one ? 'opi.sh.what1' : 'opi.sh.what2')) + '</p>' +
+      '<div class="opi-sh-go"><button type="button" class="mbtn" data-opi-shfull>' + esc(T('opi.sh.go')) + '</button><span class="note">' + esc(count) + '</span></div><p class="note">' + esc(T('opi.sh.note')) + '</p>' +
+      (!one && !g.free ? '<p class="note">' + esc(T('opi.sh.tier')) + '</p>' + tierTable() : '') + '</section></article>';
+  }
   function draw() {
     var el = S.el, c = S.c;
     if (!el || !c) return;
+    if (S.share && !S.busy) { el.innerHTML = sharedHtml(S.share); return; }
     var now = Date.now(), g = gate(c, now), who = g.who || (c.sso && c.sso.current && c.sso.current());
     var focus = document.activeElement && document.activeElement.id === 'opiQ';
     var h = (S.from === 'local' ? '<button type="button" class="mbtn opi-back" id="opiBack">← ' + esc(T('opi.closeLocal')) + '</button>' : '') + '<div class="opi-form"><textarea id="opiQ" rows="' + boxRows(S.q) + '" autocomplete="off" spellcheck="false" maxlength="200000" placeholder="' + esc(T('opi.ph')) + '" aria-label="' + esc(T('opi.ph')) + '">' + esc(S.q) + '</textarea>' +
@@ -2016,13 +2099,12 @@
     if (S.pick) h += '<div class="opi-pick"><p class="note">' + esc(T(S.pick.length ? 'opi.pick' : 'opi.none', S.q)) + '</p>' + S.pick.map(function (x, i) {
       return '<button type="button" class="mbtn" data-opi-pick="' + i + '">' + esc(T('opi.kind.' + x.kind)) + ' · ' + esc(x.name) + '</button>';
     }).join(' ') + '</div>';
-    if (S.rep) h += '<div class="opi-bar-top"><span class="note opi-model">' + esc(modelLine(S.rep)) + '</span><button type="button" class="link" id="opiClose">' + esc(T('opi.close')) + '</button></div>' + reportHtml(S.rep);
+    if (S.rep) h += '<div class="opi-bar-top"><button type="button" class="link" id="opiClose">' + esc(T('opi.close')) + '</button></div>' + reportHtml(S.rep);
     el.innerHTML = h;
     if (focus) { var q = el.querySelector('#opiQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
     needFits();
   }
   // which tier a report is from. Reports kept from before there were tiers say nothing
-  function modelLine(r) { var x = readerTier(r); return x ? T('opi.model', modelName(x)) : ''; }
   function price(v) { return isk(v).replace(/ ISK$/, ''); }   // the line around it says ISK
   function plan() { return S.c && S.c.sso && S.c.sso.PLAN; }
   // how to pay, in the short lines players know from zKillboard's payments page (owner). at: the first tier to price, when the
@@ -2058,7 +2140,7 @@
     var h = '<section class="opi-sec opi-more"><h4><span>' + esc(T('opi.moreHead', up)) + '</span><span class="opi-tag">' + esc(T('opi.moreTag')) + '</span></h4>';
     if (!some) return h + '<p class="note">' + esc(T('opi.moreNone', up)) + '</p></section>';
     h += '<p>' + esc(T('opi.moreFound', fmtN(f.docs), fmtN(f.fcs), fmtN(f.steady))) + '</p><ul class="opi-moreL">' +
-      [['Ruby', 'opi.moreP'], ['Obsidian', 'opi.moreD']].slice(at).map(function (x) { return '<li><b>' + x[0] + '</b> ' + esc(T(x[1])) + '</li>'; }).join('') + '</ul>';
+      [['Ruby', 'opi.moreP'], ['Obsidian', 'opi.moreD']].slice(at).map(function (x) { return '<li><b class="tier-name tier-' + x[0].toLowerCase() + '">' + x[0] + '</b> ' + esc(T(x[1])) + '</li>'; }).join('') + '</ul>';
     return h + (has > at ? '' : howTo(at + 1)) + '<div class="opi-moreB">' + (has > at ? '<button type="button" class="mbtn" data-opi-full>' + esc(T('opi.moreRun', modelName(TIERS[has]))) + '</button>' : '') +
       '<button type="button" class="mbtn" data-opi-tiers>' + esc(T('opi.tb.t')) + '</button></div></section>';
   }
@@ -2076,7 +2158,7 @@
   function reopen(k) {
     var c = S.c, now = Date.now(), who = c.sso && c.sso.current && c.sso.current(), x = saved(c, who, now).filter(function (y) { return targetKey(y.r) === k; })[0];
     if (!x) return false;
-    S.rep = x.r; S.keep = [x.who, x.day]; S.slide = 0; S.flyBad = {}; S.err = ''; S.pick = null; S.q = x.r.name || S.q;
+    S.share = null; S.rep = x.r; S.keep = [x.who, x.day]; S.slide = 0; S.flyBad = {}; S.err = ''; S.pick = null; S.q = x.r.name || S.q;
     // the tables its names come from: after a reload they are not there yet, and it was drawn with type numbers for good
     // (owner, 2026-12-22: "#33697" for a Prospect). The ships first, then the modules when there are fits to name
     var show = function () { if (S.rep === x.r && !S.busy) draw(); }, lang = c.nameLang ? c.nameLang() : c.lang(), fits = x.r.fly || (x.r.duet && x.r.duet.fits && x.r.duet.fits.losses);
@@ -2089,7 +2171,7 @@
   function refused(g, k) { return g.why === 'login' ? T('opi.login', LIMIT.pilot, LIMIT.group) : !k || !(g.pilot || g.group) ? T('opi.usedShort') : pool(k) === 'group' ? T('opi.usedGroup', g.pilot) : T('opi.usedPilot', g.group); }
   function run(target) {
     var c = S.c, k = targetKey(target), g = gate(c, Date.now(), k), had = g.who && saved(c, g.who, Date.now()).filter(function (x) { return targetKey(x.r) === k; })[0];
-    S.pick = null; S.err = '';
+    S.pick = null; S.err = ''; S.share = null;
     if (g.ok && had && !had.r.miss && !g.free) { reopen(k); return Promise.resolve(had.r); }
     if (!g.ok) { S.err = refused(g, k); draw(); return Promise.resolve(null); }
     S.busy = true; S.q = target.name || S.q; draw();
@@ -2115,8 +2197,9 @@
   function boxRows(text) { return Math.min(10, Math.max(1, String(text || '').replace(/\s+$/, '').split('\n').length)); }
   function goText() { var a = asked(S.q); return a.kind === 'list' ? T('intel.query') : a.kind === 'scan' ? T('intel.scan') : T('opi.run'); }
   function submit() {
-    var a = asked(S.el.querySelector('#opiQ').value);
+    var a = asked(S.el.querySelector('#opiQ').value), U = root.WCUtil, lk = U && U.findLink && U.findLink(S.el.querySelector('#opiQ').value);
     S.from = '';
+    if (lk && lk.kind === 'op') return U.unpack(lk.token).then(shared, function () { return shared(null); });   // a link to a summary, pasted here
     if (a.kind !== 'one' && S.c.toIntel) { S.c.toIntel(S.el.querySelector('#opiQ').value, a.kind); S.q = ''; S.err = ''; draw(); return Promise.resolve(null); }
     var c = S.c, q = clean(S.el.querySelector('#opiQ').value), g = gate(c, Date.now());
     S.q = q; S.err = ''; S.pick = null;
@@ -2150,9 +2233,9 @@
   }
   // the login leaves the page: what stood in the box is put back when it returns (this tab, half an hour)
   var BACK = 'wcmap:opiBack', BACK_MS = 30 * 60000;
-  function remember() { try { sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), q: String(S.q || '').slice(0, 200000) })); } catch (e) { /* typed again, then */ } }
+  function remember() { try { sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), q: String(S.q || '').slice(0, 200000), sh: S.share ? S.token : null })); } catch (e) { /* typed again, then */ } }
   function putBack() {
-    try { var x = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); if (x && Date.now() - x.at < BACK_MS) S.q = String(x.q || ''); } catch (e) { /* nothing kept */ }
+    try { var x = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); if (x && Date.now() - x.at < BACK_MS) { S.q = String(x.q || ''); S.token = x.sh || null; } } catch (e) { /* nothing kept */ }
   }
   function mount(el, c) {
     if (c.sso && c.sso.login) {
@@ -2166,7 +2249,13 @@
     el.addEventListener('click', function (e) {
       if (e.target.closest('#opiGo')) submit();
       else if (e.target.closest('#opiLogin') && c.sso && c.sso.login) c.sso.login().catch(function () { /* the login page shows its own error */ });
-      else if (e.target.closest('#opiClose')) { S.rep = null; draw(); }
+      else if (e.target.closest('#opiClose')) { if (S.share) { S.share = null; S.q = ''; } S.rep = null; draw(); }
+      else if (e.target.closest('[data-opi-shfull]')) {
+        // not logged in: the login first; the summary is still there afterwards, with what is left today under the button
+        if (S.share && gate(c, Date.now()).why === 'login' && c.sso && c.sso.login) c.sso.login().catch(function () { /* the login page shows its own error */ });
+        else if (S.share) open({ kind: S.share.kind, id: S.share.id, name: S.share.name });
+      }
+      else if (e.target.closest('[data-opi-link]')) shareGo();
       else if (e.target.closest('#opiBack')) { S.from = ''; draw(); c.back(); }
       else if (e.target.closest('[data-opi-at]')) slideTo(+e.target.closest('[data-opi-at]').dataset.opiAt);
       else if (e.target.closest('[data-opi-to]')) slideTo(S.slide + +e.target.closest('[data-opi-to]').dataset.opiTo);
@@ -2201,7 +2290,8 @@
     if (c.sso && c.sso.on) c.sso.on(function () { if (!S.busy) draw(); });
     if (c.sso && c.sso.onMember) c.sso.onMember(function () { if (!S.busy) draw(); });
     draw();
-    if (last && !S.q) reopen(targetKey(last.r));
+    if (S.token) shared(S.token);
+    else if (last && !S.q) reopen(targetKey(last.r));
   }
   // from a local intel group or pilot: fills the box and runs at once. target.from 'local': a button leads back to that list
   function tiers() {   // the membership table, open and in view
@@ -2217,6 +2307,7 @@
   }
 
   root.WCOpIntel = { shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
-    mount: mount, open: open, tiers: tiers, gem: gem, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
-    candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
+    mount: mount, open: open, tiers: tiers, gem: gem, GEM: GEM, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+    candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, shared: shared, shareMessage: function (r, c) { S.c = S.c || c; return shareMessage(r); },
+    render: function (r, c) { var o = S.c; S.c = c; try { return r.shared ? sharedHtml(r) : reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

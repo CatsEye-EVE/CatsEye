@@ -1543,8 +1543,19 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .gem-star { transform-box: fill-box; transform-origin: center; animation: gem-star 3.2s ease-in-out 4; }
 @keyframes gem-star { 0%, 60%, 100% { transform: scale(1); } 30% { transform: scale(0) rotate(45deg); } }
 @media (prefers-reduced-motion: reduce) { .gem-star { animation: none; } }
-.gem-box { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 62px; color: var(--text); font-size: calc(11px * var(--fz)); }
-.opl > .opi-h .gem { float: right; }
+/* beside a result: the stone alone and small, in the corner of the header (a tier's name is written in the table only) */
+.gem-mark { flex: none; display: block; line-height: 0; }
+.gem-mark .gem { filter: drop-shadow(0 0 2px var(--glow)); --glow: rgba(214, 226, 236, .45); }
+.gem-mark .gem-ruby { --glow: rgba(224, 64, 95, .65); }
+.gem-mark .gem-obsidian { --glow: rgba(122, 95, 208, .8); }
+.opi-top { position: relative; }
+.opi-top > .gem-mark { position: absolute; top: 7px; right: 7px; }
+.opl > .opi-h .gem-mark { float: right; }
+/* a tier named in a text: the colour of its column in the table, lightened or darkened until it reads */
+.tier-name { --tier: #aab2bb; color: color-mix(in srgb, var(--tier) 72%, var(--ink)); }
+.tier-name.tier-ruby { --tier: #c8405a; color: color-mix(in srgb, var(--tier) 80%, var(--ink)); }
+.tier-name.tier-obsidian { --tier: #6d5c94; }
+.opi-tag.tier-name { border-color: var(--tier); font-weight: 500; }
 .opi-tt thead .gem { margin: 0 auto 4px; }
 .mbr { width: auto; padding: 1px 9px; color: #f1ecff; background: linear-gradient(100deg, #8c1f39, #43307d); border: 1px solid #7a5fd0; border-radius: 3px; font-size: calc(12px * var(--fz)); font-weight: 600; line-height: 1.7; cursor: pointer; }
 .mbr:hover { filter: brightness(1.2); }
@@ -2538,6 +2549,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .opi-pick .note { width: 100%; margin: 0; }
 .opi-bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 8px; }
+#opiClose { flex: none; margin-left: auto; }
 .opi-more { margin-top: 10px; border-left: 2px solid var(--amber); }
 .opi-grid > .opi-more { margin-top: 0; }
 .opi-more > p { margin: 6px 0 0; }
@@ -2562,7 +2574,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-x { color: var(--muted); }
 @media (max-width: 480px) { .opi-tt th, .opi-tt td { padding: 6px 4px; } .opi-tt, .opi-tt thead th { font-size: calc(12px * var(--fz)); } }
 .opi-rep { margin-top: 4px; }
-.opi-top { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--raised); border: 1px solid var(--line); }
+.opi-top { display: flex; align-items: center; gap: 12px; padding: 10px 32px 10px 12px; background: var(--raised); border: 1px solid var(--line); }
 .opi-face { width: 56px; height: 56px; border-radius: var(--radius); flex: none; background: var(--line-soft); }
 .opi-who { flex: 1; min-width: 0; }
 .opi-name { font-size: calc(16px * var(--fz)); color: var(--ink); font-weight: 600; }
@@ -2736,7 +2748,6 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-sec h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: calc(14px * var(--fz)); }
 .opi-kb { font-style: normal; font-weight: 500; font-size: calc(11px * var(--fz)); padding: 1px 7px; border: 1px solid var(--kc); color: var(--kc); white-space: nowrap; }
 .opi-k-rec .opi-kb { color: var(--muted); }
-.opi-k-ai { background: color-mix(in srgb, #7aa7ff 5%, var(--sunk)); }
 .opi-tag.opi-ai { border-color: #7aa7ff; color: #7aa7ff; } .opi-tag.opi-guess { border-color: var(--amber); color: var(--amber); }
 /* easier to read: numbers and shares brighter, sub-heads stand out, bars a little thicker */
 .opi-sec .fac-sub { color: var(--ink2); font-weight: 600; }
@@ -3888,25 +3899,27 @@ html[data-theme="light"] .ws-tag-dta { color: #1c7a48; }
 .field-question { display: block; margin-bottom: 5px; }
 .field-title { min-height: 44px; box-sizing: border-box; }
 
-/* Read-only web export of the report. Its controls stay reachable even on tall slides. */
-body.wc-deck { height:auto; min-height:100%; overflow:auto; --fz:1.24; --bg:#090f17; --sunk:#111c29; --raised:#131f2e; --line:#2a3a4e; --line2:#435368; --muted:#aebed0; --text:#e4edf6; --ink:#fff; --data:#6fb5f9; --num:var(--ui); background:radial-gradient(ellipse at 85% 0,#162b42,transparent 55%),var(--bg); }
+/* Read-only web export of the report, in the app's own dark tone whatever theme it was saved from (owner, 2026-12-23: "색상도
+   뒤에가 너무 퍼렇다"). Its controls stay reachable even on tall slides. */
+body.wc-deck { height:auto; min-height:100%; overflow:auto; --fz:1.24; --num:var(--ui); background:var(--bg); }
 .wc-deck .opi { max-width:1540px; margin:0 auto; border:0; padding:0 clamp(12px,3vw,48px) 115px; container-type:inline-size; overflow-wrap:anywhere; }
 .wc-deck .deck-head { display:flex; align-items:center; gap:12px; padding:16px 0; border-bottom:1px solid var(--line); color:var(--muted); font-size:0.9rem; }
-.wc-deck .deck-head strong { letter-spacing:0.12em; color:#91d5ff; font-size:1.05rem; }
+.wc-deck .deck-head strong { letter-spacing:0.12em; color:var(--ink); font-size:1.05rem; }
 .wc-deck .deck-head span { margin-right:auto; }
-.wc-deck #deckPos { color:#b8cce1; padding:14px 0 10px; font-size:1rem; white-space:pre-wrap; }
-.wc-deck .opi-top,.wc-deck .opi-sec { padding:clamp(14px,1.45vw,24px); border-radius:10px; }
+.wc-deck #deckPos { color:var(--muted); padding:14px 0 10px; font-size:1rem; white-space:pre-wrap; }
+.wc-deck .opi-top,.wc-deck .opi-sec { padding:clamp(14px,1.45vw,24px); border-radius:var(--radius); }
+.wc-deck .opi-top { padding-right:clamp(36px,3vw,48px); }
 .wc-deck .opi-grid { gap:16px; margin-top:16px; }
 .wc-deck .opi-sec h4 { font-size:1.2rem; }
 .wc-deck .opi-sec .note,.wc-deck details.tip>summary { font-size:0.9rem; }
 .wc-deck .opi-name { font-size:1.5rem; }
-.wc-deck .opi-face { width:72px; height:72px; border-radius:6px; }
-.wc-deck .opi-nav { position:fixed; bottom:0; left:0; right:0; z-index:20; background:#0d1622f7; border-top:1px solid var(--line); padding:12px 6px calc(12px + env(safe-area-inset-bottom)); justify-content:center; }
+.wc-deck .opi-face { width:72px; height:72px; border-radius:var(--radius); }
+.wc-deck .opi-nav { position:fixed; bottom:0; left:0; right:0; z-index:20; background:var(--win-head); border-top:1px solid var(--line); padding:12px 6px calc(12px + env(safe-area-inset-bottom)); justify-content:center; }
 .wc-deck .opi-pages { justify-content:center; gap:7px; }
-.wc-deck .deck-head button,.wc-deck .opi-pages button,.wc-deck .deck-head a { border-radius:6px; padding:0 14px; min-height:42px; font-size:0.94rem; background:#182738; border:1px solid #334961; color:#ecf6ff; cursor:pointer; }
+.wc-deck .deck-head button,.wc-deck .opi-pages button,.wc-deck .deck-head a { border-radius:var(--radius); padding:0 14px; min-height:42px; font-size:0.94rem; background:var(--panel2); border:1px solid var(--line2); color:var(--ink); cursor:pointer; }
 .wc-deck .deck-head a { display:flex; align-items:center; text-decoration:none; }
-.wc-deck .opi-pages button[aria-current],.wc-deck button#deckFull[aria-pressed=true] { background:#9bd9ff; color:#071423; border-color:#9bd9ff; }
-.wc-deck .opi-pages button:not(:disabled):hover,.wc-deck .deck-head :is(a,button):hover { border-color:#9bd9ff; }
+.wc-deck .opi-pages button[aria-current],.wc-deck button#deckFull[aria-pressed=true] { background:var(--accent); color:var(--bg); border-color:var(--accent); }
+.wc-deck .opi-pages button:not(:disabled):hover,.wc-deck .deck-head :is(a,button):hover { border-color:var(--accent); }
 .wc-deck .opi-pages button:disabled { cursor:default; }
 .wc-deck .opi-slide:not([hidden]) { animation:deck-in .18s ease-out; }
 @keyframes deck-in { from {opacity:.5; transform:translateY(3px);} to {opacity:1; transform:none;} }
@@ -3923,3 +3936,10 @@ body.wc-deck { height:auto; min-height:100%; overflow:auto; --fz:1.24; --bg:#090
   .wc-deck .opi-pages button.opi-page:not([aria-current]) { display:none; }
   .wc-deck .opi-pages button[data-opi-to] { min-width:95px; }
 }
+
+/* The first page of an analysis, opened from a link (app/opshare.js) */
+.opi-sh { margin-top: 12px; }
+.opi-sh p { margin: 6px 0 0; }
+.opi-sh-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; }
+.opi-sh-go .mbtn { width: auto; min-height: 40px; padding: 8px 18px; color: #fff; background: linear-gradient(90deg, #5b3fb8, #7a5be0); border-color: #8d72ea; font-size: calc(14px * var(--fz)); font-weight: 600; }
+.opi-sh-go .mbtn:hover { filter: brightness(1.12); }

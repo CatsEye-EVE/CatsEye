@@ -32,6 +32,7 @@ on:
       - 'app/oplocal.js'
       - 'app/opgroup.js'
       - 'app/opknown.js'
+      - 'app/opshare.js'
       - 'app/shot.js'
       - 'data/combat.js'
       - 'data/place.js'

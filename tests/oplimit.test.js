@@ -66,16 +66,16 @@ test('a corporation or alliance: one a day, with only how many doctrines and FCs
   const free = { on: false }, store = {}, p = groupPanel(free, store);
   await openGroup(p); let h = p.el.innerHTML;
   assert.match(h, /left today on this device: pilots 3, corps &amp; alliances 0 · resets in/);
-  assert.match(h, /Tier: Cat(&#39;|')s Eye Silver/);
+  assert.match(h, /gem-mark" title="Silver"/);
   assert.match(h, /doctrines 1 · likely FCs 1 · fleet regulars 12/);
   assert.match(h, /Ruby: one character · 100000000 ISK per month<br>Obsidian: the whole corporation · 3000000000 ISK per month/); assert.match(h, /<b>The Owner<\/b>.*1500000000 = Ruby for 15 months/);
   const kept = JSON.parse(store.opiLast)[0].r;
   assert.ok(!kept.grp && !/gdoc|gfc|gcore/.test(h), 'no doctrine, FC or regular is drawn'); assert.deepStrictEqual(Object.keys(kept.found).sort(), ['docs', 'fcs', 'steady'], 'nor kept on the device');
   assert.strictEqual(await p.O.open({ kind: 'corporation', id: 98000002, name: 'Other' }), null); assert.match(p.el.innerHTML, /Today’s cor/);
   free.on = { until: '', tier: 'Ruby' }; await openGroup(p); h = p.el.innerHTML;
-  assert.match(h, /Tier: Cat(&#39;|')s Eye Ruby/); assert.match(h, /opi-s-gdoc/); assert.match(h, /opi-s-gfc/); assert.ok(!/opi-s-gcore/.test(h)); assert.match(h, /In Obsidian</); assert.ok(!/<b>Ruby<\/b> main/.test(h), 'what they have is not offered again');
+  assert.match(h, /gem-mark" title="Ruby"/); assert.match(h, /opi-s-gdoc/); assert.match(h, /opi-s-gfc/); assert.ok(!/opi-s-gcore/.test(h)); assert.match(h, /In Obsidian</); assert.ok(!/>Ruby<\/b> main/.test(h), 'what they have is not offered again');
   free.on = { until: '', tier: 'Obsidian' }; await openGroup(p); h = p.el.innerHTML;
-  assert.match(h, /Tier: Cat(&#39;|')s Eye Obsidian/); assert.match(h, /opi-s-gcore/); assert.ok(!/opi-more/.test(h));
+  assert.match(h, /gem-mark" title="Obsidian"/); assert.match(h, /opi-s-gcore/); assert.ok(!/opi-more/.test(h));
 });
 
 test('somebody who became a supporter reads the same group again with one button; a group with nothing to find is told so', async () => {
@@ -209,12 +209,14 @@ test('the count line names the membership and opens its table; a member does not
 });
 
 const plainGem = () => { const src = read('app/opintel.js'), i = src.indexOf('  var gem = (function'); return new Function(src.slice(i, src.indexOf('\n  })();', i) + 9) + '\nreturn gem;')(); };
-// owner, 2026-12-23: a stone at the right end of a result, and "유나이티드캣츠는 왜 실버로 뜨냐": a pilot's result said Silver to everybody
-test('a result shows the stone and the name of the reader’s own tier, a pilot’s too', async () => {
+// owner, 2026-12-23: a stone at the right end of a result, and "유나이티드캣츠는 왜 실버로 뜨냐": a pilot's result said Silver to everybody.
+// Then: "영어로 이름을 적지는 말고 그냥 저 보석만 아주 작게": the stone alone, 16 pixels
+test('a result shows the small stone of the reader’s own tier, without its name, a pilot’s too', async () => {
   for (const [open, tier] of [[false, 'Silver'], [{ until: '2027-01-22', tier: 'Ruby' }, 'Ruby'], [{ until: '2036-12-22', tier: 'Obsidian' }, 'Obsidian']]) {
     const p = panel({ c: { sso: { current: () => WHO, member: () => open, onMember() {} } } }); await p.go(A);
     const head = /<header class="opi-top">.*?<\/header>/.exec(p.el.innerHTML)[0];
-    assert.match(head, new RegExp('<svg class="gem gem-' + tier.toLowerCase() + '"[^]*<span>' + tier + '</span></div></header>$'), tier); assert.match(p.el.innerHTML, new RegExp('opi-model">Tier: Cat(\'|&#39;)s Eye ' + tier + '<'));
+    assert.match(head, new RegExp('<span class="gem-mark" title="' + tier + '"><svg class="gem gem-' + tier.toLowerCase() + '"[^>]*width="16"[^]*</svg></span></header>$'), tier);
+    assert.ok(!new RegExp('>[^<]*(Tier: |Eye )' + tier).test(p.el.innerHTML), 'the name is written nowhere in the result');
   }
   const gem = plainGem(); assert.strictEqual(gem('Gold', 40), ''); assert.ok(!/id=|url\(/.test(gem('Ruby', 40)), 'nothing that could clash between two of them');
 });

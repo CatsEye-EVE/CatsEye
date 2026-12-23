@@ -4,7 +4,7 @@
    D-scan: the lines copied from the game's directional scanner (type id, name, type, distance, tab separated);
    ships by hull group (data/ships.js), on grid within GRID_KM, groups to watch for, and other objects by type.
    D-scan stays local. Only pilot names are submitted for ESI lookup, never chat bodies.
-   #ds=<token> carries type, distance band and count; #lc=<token> carries names. window.WCUtil. */
+   #ds=<token> carries type, distance band and count; #lc=<token> carries names. #op=<token> is the summary of an analysis (app/opshare.js). window.WCUtil. */
 (function (root) {
   'use strict';
   var GRID_KM = 10000;
@@ -204,9 +204,9 @@
       return JSON.parse(new TextDecoder().decode(b));
     });
   }
-  // a Cat's Eye link anywhere in pasted text -> {kind: 'ds'|'lc'|'ap', token}
+  // a Cat's Eye link anywhere in pasted text -> {kind: 'ds'|'lc'|'ap'|'op', token}
   function findLink(text) {
-    var s = String(text || ''), m = /#(ds|lc|ap)=([zjb][A-Za-z0-9_-]{4,})/.exec(s);
+    var s = String(text || ''), m = /#(ds|lc|ap|op)=([zjb][A-Za-z0-9_-]{4,})/.exec(s);
     if (m) return { kind: m[1], token: m[2] };
     m = /\/d\/#([zjb][A-Za-z0-9_-]{4,})/.exec(s);   // the D-scan page: catseye-eve.github.io/d/#<token>
     if (m) return { kind: 'ds', token: m[1] };
@@ -970,7 +970,8 @@
       document.querySelectorAll('[data-solo]').forEach(function (s) { s.hidden = s.dataset.solo !== p; });
       soloTabs();
       // the address names the tab, so a bookmark opens it; a link with a scan in it stays
-      if ((p === 'opi' || location.hash === '#opi') && !/[?&]state=/.test(location.search)) try { history.replaceState(history.state, '', location.pathname + (p === 'opi' ? '#opi' : '')); } catch (e) { /* a file */ }
+      var named = /^#op(i$|=)/.test(location.hash);   // #opi the tab, #op=<token> a shared analysis in it
+      if (named !== (p === 'opi') && !/[?&]state=/.test(location.search)) try { history.replaceState(history.state, '', location.pathname + (p === 'opi' ? '#opi' : '')); } catch (e) { /* a file */ }
     }
     if (p === 'opi') showOpi();
   }
@@ -979,6 +980,10 @@
     if (kind === 'ap') {   // an appraisal: its page, then the list once the tool is in
       go('ap');
       return Promise.resolve(LAZY.ap.loading).then(function () { if (page === 'ap' && root.WCAppraisal) return root.WCAppraisal.open(token); });
+    }
+    if (kind === 'op') {   // the summary of an analysis (app/opshare.js); one that cannot be read is said on its page
+      go('opi');
+      return showOpi().then(function () { return unpack(token).catch(function () { return null; }); }).then(function (a) { return root.WCOpIntel.shared(a); }).catch(function () { /* the page says so */ });
     }
     resetIntel();
     var job = generation;

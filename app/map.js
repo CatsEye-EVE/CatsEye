@@ -1094,8 +1094,8 @@
       if (phoneSheet()) setSheet(false);
       bringCard(tool[1]); return true;
     }
-    // #ds=<token> a d-scan, #lc=<token> a local list, #ap=<token> an appraisal (app/util.js)
-    var lk = utilOn && /^#(ds|lc|ap)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
+    // #ds=<token> a d-scan, #lc=<token> a local list, #ap=<token> an appraisal, #op=<token> an analysis (app/util.js)
+    var lk = utilOn && /^#(ds|lc|ap|op)=/.test(String(hash || '')) ? window.WCUtil.findLink(hash) : null;
     if (lk) { setView('util'); window.WCUtil.openLink(lk.kind, lk.token); return true; }
     // #rp=<system>-<start>-<end> a fight report (app/pvpreport.js)
     if (/^#rp=/.test(String(hash || ''))) {

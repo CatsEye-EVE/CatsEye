@@ -204,7 +204,7 @@
     window[tool.mod].setLang();
   }
 
-  // #<token> (this page's links), #ds=<token> or #lc=<token> (the full app's)
+  // #<token> (this page's links), #ds=<token> or #lc=<token> (the full app's), #op=<token> a shared analysis
   function openHash() {
     if (tool === TOOLS.ap) {
       var a = /^#(?:ap=)?([zj][A-Za-z0-9_-]{4,})$/.exec(location.hash);
@@ -213,7 +213,7 @@
     }
     if (tool !== TOOLS.ds) return;
     if (location.hash === '#opi') { window.WCUtil.go('opi'); return; }
-    var m = /^#(?:(ds|lc)=)?([zjb][A-Za-z0-9_-]{4,})$/.exec(location.hash);
+    var m = /^#(?:(ds|lc|op)=)?([zjb][A-Za-z0-9_-]{4,})$/.exec(location.hash);
     if (m) window.WCUtil.openLink(m[1] || 'ds', m[2]);
   }
 

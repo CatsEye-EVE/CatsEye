@@ -7,23 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.1 · Alts et fits mieux estimés, FC et streamers connus](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
+**[5.2.2 · Partage des analyses par lien](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.2)**
 
-- Le portrait des personnages Ruby ou Obsidian a un cadre de la couleur de leur niveau, dans la barre du haut et dans la fenêtre des personnages EVE.
-- La fenêtre des personnages EVE affiche le niveau de chaque personnage et son dernier jour.
-- Les résultats affichent en haut à droite la pierre de votre niveau (Silver, Ruby ou Obsidian), aussi dans les images et pages enregistrées.
-- L’estimation des alts trouve davantage de personnages chez les pilotes à plusieurs clients. Nouveaux indices : des personnages qui passent toujours ensemble aux mêmes vaisseaux, ou qui ont changé de corporation au même moment plus d’une fois.
-- Les fits attendus tiennent compte des armes et modules de guerre électronique vus sur les kills du pilote. Pour les vaisseaux jamais perdus, la part d’armes justes passe de 60% à 81% (1 070 pertes testées).
-- Les fits indiquent le type de tank : buffer bouclier ou blindage, bouclier ou blindage actif, et tank coque.
-- Les structures comme la Fortizar ont aussi un fit attendu, avec les chasseurs et armes vus en action.
-- Les informations connues indiquent les sorties en Monitor et si le pilote est un FC.
-- Les informations connues indiquent aussi les streamers et youtubeurs qui le disent eux-mêmes, et le résultat de leur alliance à l’Alliance Tournament.
-- L’analyse des menaces du local montre les FC, streamers et youtubeurs connus avant même de commencer.
-- Les résultats d’analyse affichent l’heure EVE dans toutes les langues.
-- Le sommaire du guide reprend les couleurs de catégorie de la page des utilitaires.
-- Un bouton d’adhésion à côté des analyses restantes du jour, et dans la fenêtre des personnages EVE, ouvre le tableau comparatif.
-- Corrigé : les personnages changeaient de place dans la fenêtre des personnages EVE.
-- Corrigé : les résultats de pilotes indiquaient toujours le niveau Silver.
+- Copier le lien Discord : la personne qui ouvre le lien d’une analyse voit aussitôt le résumé, sans connexion, et peut ouvrir l’analyse complète avec son propre niveau. Les liens de corporations et d’alliances ne nomment ni doctrines ni FC.
+- La pierre du niveau sur les résultats est maintenant petite et sans nom.
+- Les pages enregistrées reprennent les couleurs de Cat's Eye.
+- Les noms des niveaux reprennent les couleurs du tableau comparatif.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

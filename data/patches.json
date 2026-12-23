@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.2.2",
+   "date": "2026-12-23",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.2",
+   "title": {
+    "ko": "분석 결과를 디스코드 링크로 공유",
+    "en": "Share analyses by link",
+    "ru": "Анализ по ссылке",
+    "ja": "分析結果をリンクで共有",
+    "de": "Analysen per Link teilen",
+    "es": "Análisis compartidos por enlace",
+    "fr": "Partage des analyses par lien"
+   },
+   "text": {
+    "ko": "· 분석 결과에 디스코드 링크 복사 버튼을 추가했습니다. 받은 사람은 로그인 없이 요약을 바로 보고, 전체 분석 보기를 누르면 본인 등급으로 전체 분석을 볼 수 있습니다. 콥·얼라 링크에는 독트린과 FC의 이름이 들어가지 않습니다.\n· 분석 결과의 등급 보석을 이름 없이 작게 표시합니다.\n· 저장한 웹페이지의 배경을 Cat's Eye의 색상으로 맞췄습니다.\n· 등급 이름을 등급 비교표와 같은 색상으로 표시합니다.",
+    "en": "· Copy Discord link: whoever opens the link of an analysis sees its summary at once, without a login, and can open the full analysis with their own tier. Links of corporations and alliances never name the doctrines or FCs.\n· The stone of your tier on analysis results is small now, without its name.\n· Saved web pages have the colours of Cat's Eye.\n· Tier names have the colours of the table that compares them.",
+    "ru": "· Ссылка для Discord: по ссылке на анализ сразу видна сводка, без входа, а полный анализ открывается с уровнем того, кто его смотрит. В ссылках на корпорации и альянсы доктрины и FC не называются.\n· Камень уровня в результатах анализа теперь маленький и без названия.\n· Сохранённые страницы оформлены в цветах Cat's Eye.\n· Названия уровней выделены теми же цветами, что и в таблице сравнения.",
+    "ja": "· 分析結果に「Discord用リンクをコピー」を追加しました。受け取った人はログインなしで概要をすぐに見られ、「全体の分析を見る」を押すと自分のプランで全体の分析を見られます。コーポ・アライアンスのリンクにドクトリンとFCの名前は入りません。\n· 分析結果のプランの宝石を、名前なしで小さく表示します。\n· 保存したWebページの配色をCat's Eyeに合わせました。\n· プラン名を比較表と同じ色で表示します。",
+    "de": "· Discord-Link kopieren: Wer den Link einer Analyse öffnet, sieht sofort die Kurzfassung, ohne Anmeldung, und kann die vollständige Analyse mit der eigenen Stufe öffnen. Links von Corporations und Allianzen nennen weder Doktrinen noch FCs.\n· Der Stein der Stufe auf Analyseergebnissen ist jetzt klein und steht ohne Namen.\n· Gespeicherte Webseiten tragen die Farben von Cat's Eye.\n· Die Namen der Stufen tragen die Farben der Vergleichstabelle.",
+    "es": "· Copiar enlace para Discord: quien abre el enlace de un análisis ve el resumen al momento, sin iniciar sesión, y puede abrir el análisis completo con su propio nivel. Los enlaces de corporaciones y alianzas no nombran doctrinas ni FC.\n· La gema del nivel en los resultados ahora es pequeña y sin nombre.\n· Las páginas guardadas llevan los colores de Cat's Eye.\n· Los nombres de los niveles llevan los colores de la tabla que los compara.",
+    "fr": "· Copier le lien Discord : la personne qui ouvre le lien d’une analyse voit aussitôt le résumé, sans connexion, et peut ouvrir l’analyse complète avec son propre niveau. Les liens de corporations et d’alliances ne nomment ni doctrines ni FC.\n· La pierre du niveau sur les résultats est maintenant petite et sans nom.\n· Les pages enregistrées reprennent les couleurs de Cat's Eye.\n· Les noms des niveaux reprennent les couleurs du tableau comparatif."
+   }
+  },
+  {
    "v": "5.2.1",
    "date": "2026-12-23",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1",

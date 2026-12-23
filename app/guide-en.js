@@ -70,7 +70,8 @@
         "<b>Membership</b> has two tiers. <b>Ruby</b> adds the doctrines and likely FCs of a corporation or alliance; <b>Obsidian</b> adds the fit of each doctrine, the fleet regulars and a longer record. Ruby is for one character, Obsidian for a whole corporation, and neither has a daily limit. For a whole alliance, contact the admin. <b>Compare membership tiers</b> on the analysis page shows the differences and how to support with ISK.",
         "In Ruby the <b>Main doctrine</b> cards show, for each doctrine, its ships and pilot numbers, the share of each role, where it fought and the fights it was seen in; Obsidian adds the fit from its lossmails. Only a make-up seen on two days or more counts as a doctrine.",
         "In Ruby <b>Likely FCs</b> are found by who flew a Monitor, the ship made for the FC. Command ships do not count: they also run bursts or fly as doctrine DPS. <b>Fleet regulars</b>, in Obsidian, shows who turns up most and who flies LOGI, tackle, EWAR and command bursts.",
-        "On the web, <b>Save web page</b> puts every page of the report into one HTML file that opens without a login."
+        "On the web, <b>Save web page</b> puts every page of the report into one HTML file that opens without a login.",
+        "<b>Copy Discord link</b> copies a short summary with a link. Whoever opens it sees the first page without a login, and <b>Open the full analysis</b> runs the whole analysis with their own tier. Links of corporations and alliances only say how many doctrines and FCs were found."
       ],
       img: ['opi', 'opg', 'opgdoc'],
       tip: "Cards marked as an estimate are worked out from public killmails. The ? on a card says what was read and how often it was right in tests. If zKillboard did not answer for part of it, the result says so, and reading again is not counted. Only the latest results and how many you have used stay on this device." },
