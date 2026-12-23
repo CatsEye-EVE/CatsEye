@@ -354,9 +354,11 @@
   }
   function r2(v) { return Math.round(v * 100) / 100; }
 
-  function build(kms, opts) {
-    var group = (opts && opts.group) || function () { return 0; };
-    var names = (opts && opts.names) || {}, owners = (opts && opts.owners) || {}, full = (opts && opts.full) || {};
+  // who is on which killmail, and who met whom on how many. An analysis needs it twice, before and after the names are
+  // known (pairChars, report): the second time for the same killmails it is the one made before
+  var lastMeet = null;
+  function meet(kms, lossOnly) {
+    if (lastMeet && lastMeet.kms === kms && lastMeet.lossOnly === lossOnly && lastMeet.n === kms.length && lastMeet.nl === (lossOnly || []).length) return lastMeet;
     var seen = new Set(), on = new Map();
     var list = (kms || []).filter(function (k) {
       if (!k || !k.killmail_id || !k.killmail_time || seen.has(k.killmail_id) || (k.zkb && k.zkb.npc)) return false;
@@ -373,7 +375,7 @@
     // opts.lossOnly: loss pages read only for the died-together sign. The victim's row is kept but marked (so), and it
     // counts neither as a shared killmail nor in the coupling: an alt is never on its main's own loss, so these
     // losses would only dilute the coupling of the few characters whose loss pages were read.
-    ((opts && opts.lossOnly) || []).forEach(function (k) {
+    (lossOnly || []).forEach(function (k) {
       var v = (k && k.victim) || {};
       if (!k || !k.killmail_id || !k.killmail_time || !v.character_id || seen.has(k.killmail_id) || (k.zkb && k.zkb.npc)) return;
       seen.add(k.killmail_id);
@@ -412,6 +414,13 @@
           Math.abs(ra.dmg - rb.dmg) / Math.max(ra.dmg, rb.dmg) < 0.15) p.fit++;
       }
     });
+    pairs.forEach(function (p, key) { if (p.km.length < MIN_SHARED) pairs.delete(key); });
+    return (lastMeet = { kms: kms || [], n: (kms || []).length, lossOnly: lossOnly, nl: (lossOnly || []).length, on: on, byKm: byKm, pairs: pairs });
+  }
+  function build(kms, opts) {
+    var group = (opts && opts.group) || function () { return 0; };
+    var names = (opts && opts.names) || {}, owners = (opts && opts.owners) || {}, full = (opts && opts.full) || {};
+    var m = meet(kms, opts && opts.lossOnly), on = m.on, byKm = m.byKm, pairs = m.pairs;
     // what a pair needs of each of its two characters, worked out once for each: first and last time seen, rows by time,
     // the times of their killmails that are not big fleet fights, whether they lost a ship, whether they only fly support
     var facts = new Map(), byTime = function (x, y) { return x.t - y.t; };
@@ -431,7 +440,6 @@
     var self = function (x) { return x; }, timeOf = function (r) { return r.t; };
     var out = [];
     pairs.forEach(function (p) {
-      if (p.km.length < MIN_SHARED) return;
       var A = on.get(p.a), B = on.get(p.b), oA = of(p.a), oB = of(p.b);
       // coupling only over the time both characters play: a new alt of an old main is on most of the main's kills since
       var from = Math.max(oA.from, oB.from) - 3600, to = Math.min(oA.to, oB.to) + 3600;
@@ -594,6 +602,7 @@
 
   function report(kms, opts) {
     var b = build(kms, opts), pairs = b.pairs, byKm = b.byKm;
+    lastMeet = null;   // megabytes, and not needed after the report
     var edge = new Map(pairs.map(function (p) { return [p.a + ':' + p.b, p]; }));
     var groups = prune(attach(mergeMade(cluster(pairs, THRESH.low), pairs, (opts && opts.names) || {}, opts && opts.owners), pairs, edge), edge);
     var players = groups.map(function (m) {

@@ -15,7 +15,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - For busy pilots up to 800 killmails are read instead of 200, for better active hours, usual ships and companions.
 - More alts are found. New signs: like names, the same fit lost together, and the first and last fight of a day.
 - The main is named more often: a character made at least a month earlier with five times the kills counts as the main.
-- The page no longer stands still for seconds on pilots of large alliances.
+- On pilots of large alliances the page stands still for a much shorter time.
 - Membership texts now say ISK donation throughout.
 <!-- release:end -->
 

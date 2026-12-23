@@ -2765,7 +2765,7 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-facts li { min-width: 0; display: grid; gap: 1px; align-content: start; color: var(--ink); overflow-wrap: anywhere; }
 .opi-facts em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
 .opi-facts .opi-dot { font-style: normal; color: var(--dim); }
-.opi-facts b { display: inline; min-height: 0; font-size: inherit; }
+.opi-facts b, .opi-tile.opi-facts b { display: inline; min-height: 0; font-size: inherit; }
 .opi-facts .opi-crew { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .opi-fh { white-space: nowrap; }
 .opi-fh img { vertical-align: -4px; margin-right: 4px; }

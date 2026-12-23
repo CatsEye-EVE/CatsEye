@@ -14,7 +14,7 @@
 - De los pilotos muy activos se leen hasta 800 killmails en lugar de 200: horas de actividad, naves habituales y compañeros más precisos.
 - Se encuentran más alts. Señales nuevas: nombres parecidos, el mismo fit perdido juntos y el primer y el último combate del día.
 - El personaje principal se nombra más a menudo: creado al menos un mes antes y con cinco veces más bajas.
-- La página ya no se queda parada varios segundos con pilotos de alianzas grandes.
+- Con pilotos de alianzas grandes la página se queda parada mucho menos tiempo.
 - Los textos sobre la membresía hablan siempre de donación de ISK.
 <!-- release:end -->
 

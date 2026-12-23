@@ -14,7 +14,7 @@
 - Bei aktiven Piloten werden bis zu 800 statt 200 Killmails gelesen: genauere aktive Zeiten, übliche Schiffe und Mitflieger.
 - Mehr Twinks werden gefunden. Neue Zeichen: ähnliche Namen, gemeinsam verlorene gleiche Fittings, der erste und letzte Kampf eines Tages.
 - Der Main wird öfter genannt: mindestens einen Monat früher erstellt und fünfmal so viele Kills.
-- Bei Piloten großer Allianzen steht die Seite nicht mehr sekundenlang still.
+- Bei Piloten großer Allianzen steht die Seite viel kürzer still.
 - In den Texten zur Mitgliedschaft heißt es jetzt überall ISK-Spende.
 <!-- release:end -->
 

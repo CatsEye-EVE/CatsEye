@@ -14,7 +14,7 @@
 - Pour les pilotes très actifs, jusqu’à 800 killmails sont lus au lieu de 200 : heures d’activité, vaisseaux habituels et compagnons plus précis.
 - Plus d’alts sont trouvés. Nouveaux indices : noms proches, même fit perdu ensemble, premier et dernier combat de la journée.
 - Le main est nommé plus souvent : créé au moins un mois plus tôt, avec cinq fois plus de kills.
-- La page ne se fige plus plusieurs secondes sur les pilotes des grandes alliances.
+- Sur les pilotes des grandes alliances, la page se fige bien moins longtemps.
 - Les textes sur l’adhésion parlent partout de don en ISK.
 <!-- release:end -->
 
