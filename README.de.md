@@ -7,20 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.0 · Stufen Ruby und Obsidian für die Corp- und Allianzanalyse](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
+**[5.2.1 · Mitgliedschaft im Überblick und Porträtrahmen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
 
-- Die Corp- und Allianzanalyse hat Stufen für Unterstützer. Ruby zeigt zusätzlich Hauptdoktrinen und wahrscheinliche FCs, Obsidian dazu das Fitting je Doktrin, Stammpiloten und einen längeren Zeitraum. Ruby gilt für einen Charakter, Obsidian für die ganze Corporation; beide haben kein Tageslimit. Für eine ganze Allianz den Admin kontaktieren. Alles bisher Gezeigte bleibt in der kostenlosen Stufe Silver. Eine Vergleichstabelle steht auf der Analyseseite.
-- Klarere Namen: Die Gegneranalyse heißt jetzt Piloten- & Corp-Analyse und die Local-Analyse Local-Bedrohungscheck.
-- Der Local-Bedrohungscheck steht jetzt in D-Scan & Local-Intel, direkt unter der abgefragten Liste.
-- Analysen zählen jetzt je Gerät statt je Charakter: am Tag drei Piloten, eine Corporation oder Allianz und drei Local-Bedrohungschecks, für alle deine Charaktere zusammen. Zurückgesetzt wird zur Downtime (11:00 EVE-Zeit).
-- Die Jita-Preise im Marktüberblick werden häufiger aktualisiert.
-- Die Seite „Über Cat's Eye“ und die Werkzeuge ordnen ihre Funktionen nach Themen, jedes mit eigener Farbe.
-- Die Analyseseiten nennen die Rollen einheitlich DPS und LOGI, und ihre Texte sind kürzer.
-- Die Kampflog-Analyse zeigte als EVE-Zeit eines Kampfes die aktuelle Zeit; das ist behoben.
-- Die Analyse nennt vier weitere Rollen: Titan, Capital, FAX und Transporter.
-- Ihr letzter gemeinsamer Raum bleibt auf Ihrem Gerät gespeichert, sodass Sie am nächsten Tag zurückkehren können. Ein Einladungslink zeigt jetzt das Beitrittsfenster, auch wenn zuletzt der Tab „Kette“ offen war.
-- Entfernt jemand im gemeinsamen Raum Teile der Kette, lässt sich das rückgängig machen.
-- Dringende Korrektur: Gemeinsame Räume und die Desktop-App sind besser geschützt. Bitte aktualisieren Sie die Desktop-App bald.
+- Charaktere mit Ruby oder Obsidian haben einen Porträtrahmen in der Farbe ihrer Stufe, in der oberen Leiste und im Fenster der EVE-Charaktere.
+- Das Fenster der EVE-Charaktere zeigt zu jedem Charakter die Stufe und ihren letzten Tag.
+- Eine Schaltfläche zur Mitgliedschaft neben den heute übrigen Analysen und im Fenster der EVE-Charaktere öffnet die Vergleichstabelle.
+- Behoben: Charaktere tauschten im Fenster der EVE-Charaktere die Plätze.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

@@ -7355,15 +7355,25 @@
   }
 
   // ---- header button and window ----
+  // Ruby and Obsidian: a ring round the portrait, and in the window the tier with its last day (owner, 2026-12-23). The first
+  // question waits until the page stands (tierOn); the ring turns once in the bar and only goes on turning in the open window
+  var tierOn = false, faceHtml = '';
+  function tierTill(m) { return m.until ? t('sso.till', new Date(m.until + 'T00:00:00Z').toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })) : t('sso.noEnd'); }
+  function pilotFace(id, size, m) {
+    var img = '<img src="https://images.evetech.net/characters/' + (+id) + '/portrait?size=64" width="' + size + '" height="' + size + '" alt="">';
+    // the window is drawn anew at every poll: the ring goes on where the clock says (7 s a turn)
+    return m ? '<span class="tier-ring tier-' + m.tier.toLowerCase() + '"' + (size > 20 ? ' style="--at:-' + Date.now() % 7000 + 'ms"' : '') + '>' + img + '</span>' : img;
+  }
   function closeSso() { var p = $('ssoPop'); if (p) { p.hidden = true; $('ssoBtn').setAttribute('aria-expanded', 'false'); pilotsSync(); } }
   function renderSso() {
     var A = sso(), pop = $('ssoPop'), btn = $('ssoBtn');
     if (!A || !pop) return;
-    var c = A.current(), list = A.chars();
+    var c = A.current(), list = A.chars(), tier = pop.hidden ? {} : A.tiers(), mine = c && tierOn && (tier[c.id] || A.member());
     $('ssoT').textContent = c ? c.name : t('sso.btn');
-    $('ssoFace').innerHTML = c ? '<img src="https://images.evetech.net/characters/' + (+c.id) + '/portrait?size=64" width="20" height="20" alt="">' : KEY_ICON;
+    var face = c ? pilotFace(c.id, 20, mine) : KEY_ICON;
+    if (face !== faceHtml) { faceHtml = face; $('ssoFace').innerHTML = face; }   // not at every poll: the picture would be set anew
     btn.classList.toggle('bad', !!(c && c.bad));
-    btn.title = c ? t('sso.btnIn', c.name) : t('sso.btn');   // logged in: no "(optional)" any more (UI review 3.14.0)
+    btn.title = c ? t('sso.btnIn', c.name) + (mine ? ' · ' + mine.tier + ' · ' + tierTill(mine) : '') : t('sso.btn');   // logged in: no "(optional)" any more (UI review 3.14.0)
     if (pop.hidden) return;
     var fo = document.activeElement;
     if (homeEdit && fo && fo.closest && fo.closest('.sso-hform')) return;   // the location poll must not wipe a name being typed
@@ -7385,12 +7395,13 @@
         '<button type="button" data-sso="skip">' + esc(t('sso.skip')) + '</button>' + adminBtn() + '</div>';
     } else {
       h += '<ul class="sso-chars">' + list.map(function (x) {
-        var cur = x.id === c.id;
-        return '<li' + (cur ? ' class="cur"' : '') + '><img src="https://images.evetech.net/characters/' + (+x.id) + '/portrait?size=64" width="32" height="32" alt="">' +
-          '<span class="sso-name"><b>' + esc(x.name) + '</b><span class="note">' + pilotHtml(x.id) + '</span>' + homeRow(x.id) + '</span>' +
+        var cur = x.id === c.id, m = tier[x.id];
+        return '<li' + (cur ? ' class="cur"' : '') + '>' + pilotFace(x.id, 32, m) +
+          '<span class="sso-name"><b>' + esc(x.name) + (m ? ' <span class="tier-tag tier-' + m.tier.toLowerCase() + '">' + m.tier + '</span>' : '') + '</b>' + (m ? '<span class="sso-tier">' + esc(tierTill(m)) + '</span>' : '') + '<span class="note">' + pilotHtml(x.id) + '</span>' + homeRow(x.id) + '</span>' +
           (cur || x.bad ? '' : '<button type="button" class="link" data-sso-use="' + (+x.id) + '">' + esc(t('sso.use')) + '</button>') +
           '<button type="button" class="link" data-sso-out="' + (+x.id) + '">' + esc(t('sso.out')) + '</button></li>';
       }).join('') + '</ul>' +
+        (utilOn && canRefresh() ? '<button type="button" class="mbr" data-sso="tiers">' + esc(t('sso.mbr')) + '</button>' : '') +
         choices + '<div class="sso-acts"><button type="button" data-sso="grant"' + (c.bad || checked.length ? '' : ' disabled') + '>' + esc(t('sso.grant', c.name)) + '</button></div>' +
         '<label class="check"' + (A.enabled('loc', c.id) ? '' : ' hidden') + '><input type="checkbox" id="meFollow"' + (meFollow ? ' checked' : '') + '> <span>' + esc(t('sso.follow')) + '</span></label>' +
         '<div class="sso-acts"><button type="button" data-sso="login">' + esc(c.bad ? t('sso.again') : t('sso.add')) + '</button>' +
@@ -7447,6 +7458,7 @@
         return;
       }
       if (a.getAttribute('data-sso') === 'skip') { closeSso(); return; }
+      if (a.getAttribute('data-sso') === 'tiers') { closeSso(); setView('util'); window.WCUtil.tiers(); return; }
       if (a.getAttribute('data-sso') === 'admin') { closeSso(); window.WCAdmin.open(); return; }
       meErr = '';
       var current = A.current();
@@ -7481,6 +7493,8 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
     document.addEventListener('visibilitychange', function () { pilotsSync(); if (!document.hidden) mePoll(); });
     A.on(meChanged);
+    A.onMember(renderSso);
+    setTimeout(function () { tierOn = true; renderSso(); }, 3000);
     var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
     if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
     back.then(function (c) { if (c && c.key != null) { adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },

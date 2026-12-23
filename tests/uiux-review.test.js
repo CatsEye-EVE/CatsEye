@@ -141,7 +141,7 @@ test('the flat utility menu labels regions and exposes mobile expanded state', (
 });
 
 test('the login button names the character on hover and in its popover', () => {
-  assert.match(js, /btn\.title = c \? t\('sso\.btnIn', c\.name\) : t\('sso\.btn'\)/);
+  assert.match(js, /btn\.title = c \? t\('sso\.btnIn', c\.name\) \+ \(mine \? .*\) : t\('sso\.btn'\)/);
 });
 
 test('new texts exist in all 7 languages', () => {

@@ -23,15 +23,18 @@ const SCOPE = 'esi-wallet.read_character_wallet.v1', LIST = 'banners.json', STAT
 const ALIVE = 30, HELD = 200;
 const DAY = 864e5, day = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-// who receives, the prices and the home alliance, from the app itself
+// who receives and the prices, from the app itself
 function appSide(root) {
   const store = { getItem: () => null, setItem() {}, removeItem() {} }, read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   const W = { addEventListener() {}, localStorage: store, sessionStorage: store, URLSearchParams, setTimeout, clearTimeout }; W.window = W;
   const src = read('app/sso.js'); vm.runInNewContext(src, W);
   const G = { setTimeout, console }; G.window = G; vm.runInNewContext(read('app/assets.js'), G);
   const plan = JSON.parse(JSON.stringify(W.WCSSO.PLAN)), pick = (re) => { const m = re.exec(src); if (!m) throw new Error('app/sso.js changed: ' + re); return m[1]; };
-  return { plan, home: +pick(/HOME_ALLIANCE = (\d+)/), client: pick(/CLIENT_ID = '([0-9a-f]{32})'/), rows: (l, me) => JSON.parse(JSON.stringify(G.WCAssets.giftRows(l, me))) };
+  return { plan, client: pick(/CLIENT_ID = '([0-9a-f]{32})'/), rows: (l, me) => JSON.parse(JSON.stringify(G.WCAssets.giftRows(l, me))) };
 }
+
+// an alliance with Obsidian on the list today, such as the owner's own
+const covered = (list, ally, today) => !!ally && (list || []).some((x) => x.kind === 'alliance' && x.id === ally && x.tier === 'Obsidian' && !(x.from > today) && !(x.until && x.until < today));
 
 const hash = (s) => crypto.createHash('sha256').update('gift-bot:' + s).digest();
 const mark = (s) => hash('mark:' + s).toString('hex').slice(0, 16);
@@ -123,7 +126,8 @@ async function run(env, opt = {}) {
       if (skip.includes(giver.name.toLowerCase())) { st.held.push(g.ref); continue; }
       const y = await A.judge(g, plan, look);
       if (y.who && skip.includes(y.who.name.toLowerCase())) y.hold = 'skip';
-      if (y.who && y.who.kind === 'character' && a.alliance_id === app.home) y.hold = 'home';   // they have the highest tier anyway, and the list is public
+      const under = !y.who || y.hold ? 0 : y.who.kind === 'character' ? a.alliance_id : ((await look.corp(y.who.id)) || {}).ally;
+      if (covered(list.doc.unlimited, under, day(now))) y.hold = 'covered';   // they have the highest tier anyway, and the list is public
       if (y.hold) st.held.push(g.ref); else picks.push([g, y]);
     }
     st.held = st.held.slice(-HELD);

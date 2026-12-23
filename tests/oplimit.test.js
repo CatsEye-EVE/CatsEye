@@ -97,12 +97,11 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/);
 });
 
-test('members of the alliance, and whoever it was opened to for a time, are not counted', async () => {
-  let home = false; const subs = [], p = panel({ c: { sso: { current: () => WHO, member: () => home, onMember: (f) => subs.push(f) } } });
+test('whoever it was opened to for a time is not counted', async () => {
+  let open = false; const subs = [], p = panel({ c: { sso: { current: () => WHO, member: () => open, onMember: (f) => subs.push(f) } } });
   await p.go(A); await p.go(B); await p.go(3003); assert.match(p.el.innerHTML, /left today on this device: pilots 0, corps &amp; alliances 1 · resets in \d+/);
-  home = { home: true }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /no daily limit for United Cats/);
-  home = { until: '2027-01-22' }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /Reader · no daily limit until 2027-01-22 \(EVE time\)/);
-  home = { until: '' }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /Reader · no daily limit</);
+  open = { until: '2027-01-22' }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /Reader · no daily limit until 2027-01-22 \(EVE time\)/);
+  open = { until: '' }; subs.forEach((f) => f()); assert.match(p.el.innerHTML, /Reader · no daily limit</);
   assert.ok(await p.go(3004)); assert.strictEqual(JSON.parse(p.store.opiUsed)[900].l.length, 3);
 });
 
@@ -140,10 +139,12 @@ const asPilot = (answer, open, eve = 51) => {
 };
 const from = (corp, ally) => () => ({ ok: true, json: async () => [{ character_id: 51, corporation_id: corp, alliance_id: ally }] });
 const plain = (x) => JSON.parse(JSON.stringify(x));
+const CATS = 99012067, cats = () => ({ ok: true, json: async () => ({ items: [], unlimited: [{ kind: 'alliance', id: CATS, name: 'United Cats', tier: 'Obsidian', from: '2020-01-01', until: '2099-12-22' }] }) });
 const ask = async (a, open, eve) => { const x = asPilot(a, open, eve); let n = 0; x.S.onMember(() => n++); const first = x.S.member(); await tick(5); return { first, now: plain(x.S.member()), told: n, esi: x.asked.filter((y) => /esi\./.test(y[0])), lists: x.asked.filter((y) => !/esi\./.test(y[0])).map((y) => y[0]) }; };
 
-test('membership comes from the public affiliation of the current character, and an unanswered question means no', async () => {
-  const cat = await ask(from(1, 99012067)); assert.deepStrictEqual([cat.first, cat.now, cat.told, cat.esi.length], [false, { home: true, tier: 'Obsidian' }, 1, 1]);
+test('the corporation and alliance come from ESI, no alliance has a tier without a row on the list, and an unanswered question means no', async () => {
+  assert.strictEqual((await ask(from(1, CATS))).now, false, 'United Cats is a row like any other (owner, 2026-12-23)');
+  const cat = await ask(from(1, CATS), cats); assert.deepStrictEqual([cat.first, cat.now, cat.told, cat.esi.length], [false, { until: '2099-12-22', tier: 'Obsidian' }, 1, 1]);
   assert.match(cat.esi[0][0], /^https:\/\/esi\.evetech\.net\/characters\/affiliation\?/); assert.strictEqual(cat.esi[0][1], '[51]');
   assert.deepStrictEqual([(await ask(from(1, 99000001))).now, (await ask(from(1))).now, (await ask(() => { throw new Error('offline'); })).now, (await ask(() => ({ ok: false, status: 502 }))).now], [false, false, false, false]);
 });
@@ -165,17 +166,46 @@ test('the owner opens the analyses to a pilot, a corporation or an alliance for 
 
 // reported 2026-12-23: a tier for whoever types another character's id, or an own list, into the browser's storage
 test('a tier needs EVE\'s own word for the character, and only the real list counts', async () => {
-  const home = from(1, 99012067);
-  assert.deepStrictEqual((await ask(home)).now, { home: true, tier: 'Obsidian' });
-  assert.strictEqual((await ask(home, null, 0)).now, false, 'a made-up login: EVE refuses it');
-  assert.strictEqual((await ask(home, null, 52)).now, false, 'another id over an own login: EVE names the real character');
+  const home = from(1, CATS);
+  assert.deepStrictEqual((await ask(home, cats)).now, { until: '2099-12-22', tier: 'Obsidian' });
+  assert.strictEqual((await ask(home, cats, 0)).now, false, 'a made-up login: EVE refuses it');
+  assert.strictEqual((await ask(home, cats, 52)).now, false, 'another id over an own login: EVE names the real character');
   const mine = [{ kind: 'character', id: 51, name: 'x', from: '2020-01-01' }], x = asPilot(from(1, 2), (u) => ({ ok: true, json: async () => ({ items: [], unlimited: /evil/.test(u) ? mine : [] }) }));
   x.ctx.localStorage = { getItem: (k) => (k === 'wcmap:bannerSrc' ? '"https://evil.example/b.json"' : null), setItem() {}, removeItem() {} };
   x.S.member(); await tick(5); assert.strictEqual(x.S.member(), false); assert.ok(!x.asked.some((y) => /evil/.test(y[0])));
   for (const f of ['app/sso.js', 'app/map.js']) assert.ok(!read(f).includes('bannerSrc'), f);
-  try { x.S.member = () => ({ home: true }); } catch (e) { /* strict mode says so */ }
-  try { x.ctx.WCSSO = { member: () => ({ home: true }) }; } catch (e) { /* the same */ }
+  try { x.S.member = () => ({ until: '', tier: 'Obsidian' }); } catch (e) { /* strict mode says so */ }
+  try { x.ctx.WCSSO = { member: () => ({ until: '', tier: 'Obsidian' }) }; } catch (e) { /* the same */ }
   assert.strictEqual(x.ctx.WCSSO.member(), false, 'neither the function nor the object can be put in its place');
+});
+
+// the ring round the portraits and the last day in the character window (owner, 2026-12-23)
+test('the window asks once for all characters, and a character without EVE’s own word shows no tier', async () => {
+  const two = () => ({ ok: true, json: async () => [{ character_id: 51, corporation_id: 1, alliance_id: CATS }, { character_id: 52, corporation_id: 2, alliance_id: CATS }] });
+  const x = asPilot(two, cats); x.m.set('wcmap:sso', JSON.stringify({ cur: 51, chars: [{ id: 51, name: 'P', rt: 'x' }, { id: 52, name: 'Q', rt: 'y' }, { id: 53, name: 'R', rt: 'z', bad: true }], extra: [] }));
+  let n = 0; x.S.onMember(() => n++); assert.deepStrictEqual(plain(x.S.tiers()), { 51: false, 52: false }); await tick(20);
+  // the login of 52 answers with the name of 51: no tier for 52, though the alliance is right
+  assert.deepStrictEqual(plain(x.S.tiers()), { 51: { until: '2099-12-22', tier: 'Obsidian' }, 52: false }); assert.ok(n >= 1);
+  const esi = x.asked.filter((y) => /esi\./.test(y[0])); assert.deepStrictEqual(esi.map((y) => y[1]), ['[51,52]']);
+  x.S.member(); x.S.tiers(); await tick(5); assert.strictEqual(x.asked.filter((y) => /esi\./.test(y[0])).length, 1, 'known for an hour');
+});
+test('the portrait of a supporter has a ring, everybody else’s is as before', () => {
+  const src = read('app/map.js'), i = src.indexOf('  function tierTill('), ctx = { esc: String, locale: () => 'ko-KR', t: (k, a) => (k === 'sso.till' ? a + '까지' : k), Date }; assert.ok(i > 0);
+  vm.runInNewContext(src.slice(i, src.indexOf('  function closeSso(', i)) + '\nthis.f = pilotFace; this.till = tierTill;', ctx);
+  assert.match(ctx.f(7, 20, { tier: 'Obsidian' }), /^<span class="tier-ring tier-obsidian"><img src="https:\/\/images\.evetech\.net\/characters\/7\/portrait\?size=64" width="20"/);
+  assert.match(ctx.f(7, 32, { tier: 'Ruby' }), /tier-ruby" style="--at:-\d+ms">/); assert.match(ctx.f(7, 32, false), /^<img /);
+  assert.deepStrictEqual([ctx.till({ until: '2036-12-22' }), ctx.till({ until: '' })], ['2036년 12월 22일까지', 'sso.noEnd']);
+  const css = read('app/map.css'); assert.match(css, /prefers-reduced-motion: reduce\) \{ \.tier-ring::before/); assert.match(css, /@keyframes tier-turn \{ to \{ transform: rotate\(360deg\); \} \}/);
+});
+
+// owner, 2026-12-23: whoever never opens the table does not learn how to get more than three a day
+test('the count line names the membership and opens its table; a member does not see the button', async () => {
+  let open = false; const subs = [], p = panel({ c: { sso: { current: () => WHO, member: () => open, onMember: (f) => subs.push(f) } } });
+  const line = () => /<div class="opi-limit">(.*?)<\/div>/.exec(p.el.innerHTML)[1];
+  assert.match(line(), /<button type="button" class="mbr" data-opi-tiers>Membership: no daily limit</); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
+  p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/); assert.match(p.el.innerHTML, /More member features are on the way\./);
+  open = { until: '2027-01-22', tier: 'Ruby' }; subs.forEach((f) => f()); assert.ok(!/class="mbr"/.test(line()));
+  for (const [f, re] of [['app/oplocal.js', /c\.tiers && !g\.free \?/], ['app/util.js', /analyse: analyse, tiers: tiers/], ['app/map.js', /data-sso="tiers"/]]) assert.match(read(f), re, f);
 });
 
 // ---- the box takes one name; what belongs to the d-scan and local page goes there ----

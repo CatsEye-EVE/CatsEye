@@ -7,20 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.0 · Niveles Ruby y Obsidian en el análisis de corporaciones y alianzas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
+**[5.2.1 · Datos de la membresía y marcos de retrato](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
 
-- El análisis de corporaciones y alianzas tiene niveles para colaboradores. Ruby añade las doctrinas principales y los posibles FC; Obsidian, además, el ajuste de cada doctrina, los habituales de la flota y un historial más largo. Ruby es para un personaje y Obsidian para toda la corporación; ninguno tiene límite diario. Para una alianza entera, contacta con el administrador. Todo lo que se mostraba sigue en el nivel gratuito, Silver. La página de análisis tiene una tabla para compararlos.
-- Nombres más claros: Análisis del rival es ahora Análisis de piloto y corp y Análisis del local es Análisis de amenazas del local.
-- El análisis de amenazas del local está ahora en D-scan e intel de local, justo debajo de la lista consultada.
-- Los análisis se cuentan ahora por dispositivo y no por personaje: al día, tres pilotos, una corporación o alianza y tres análisis de amenazas del local, entre todos tus personajes. Se reinician en el downtime (11:00 hora EVE).
-- Los precios de Jita en el panorama del mercado se actualizan con más frecuencia.
-- La página Acerca de y la de herramientas agrupan las funciones por tema, cada uno con su color.
-- Las páginas de análisis usan DPS y LOGI en todas partes, con textos más breves.
-- El análisis del registro de combate mostraba la hora actual como hora EVE del combate; corregido.
-- El análisis distingue cuatro funciones más: Titán, Capital, FAX y Transporte.
-- Tu última sala compartida queda guardada en tu dispositivo, así que puedes volver a ella al día siguiente. Un enlace de invitación muestra ahora la ventana para unirse aunque la última pestaña abierta fuera la de la cadena.
-- Si alguien borra parte de la cadena en una sala compartida, puedes deshacerlo.
-- Corrección urgente: las salas compartidas y la aplicación de escritorio son más seguras. Actualiza pronto la aplicación de escritorio.
+- Los personajes con Ruby u Obsidian llevan en el retrato un marco del color de su nivel, en la barra superior y en la ventana de personajes de EVE.
+- La ventana de personajes de EVE muestra el nivel de cada personaje y su último día.
+- Un botón de membresía junto a los análisis que quedan hoy, y en la ventana de personajes de EVE, abre la tabla que compara los niveles.
+- Corregido: los personajes cambiaban de sitio en la ventana de personajes de EVE.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

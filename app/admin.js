@@ -58,10 +58,10 @@
       giftPlan: '{0} · {1} · 1개월당 {2} ISK', giftNone: '최근 30일 입금 내역이 없습니다.', giftDone: '등록함', giftLow: '1개월 가격 미만',
       giftBtn: '{2} · {0} {1}개월', giftAsk: '{0} "{1}"을(를) {3} 등급으로 {2}까지 등록할까요?', giftNote: '사유: {0}', giftPart: '지갑 기록 일부를 받지 못했습니다. 잠시 뒤 다시 불러와 주세요.',
       giftLogin: '이 기기에서 {0} 캐릭터로 로그인하고 자산·지갑 읽기를 허용해야 볼 수 있습니다. 로그인하고 돌아오면 관리자 비밀번호를 다시 넣어 주세요.', giftGuess: '추정 · {2} · {0} {1}개월', giftUnsure: '사유로 콥을 확정하지 못했습니다.', giftAlly: '얼라이언스 단위로 보이는 후원입니다. 직접 상담한 뒤 등록하세요.',
-      autoHead: '자동 등록', autoWhat: 'GitHub 서버가 1시간마다 {0}의 지갑을 확인해 새 후원을 자동으로 등록합니다. EVE의 지갑 기록도 1시간마다 갱신되므로 입금 후 등록까지 보통 1~2시간 걸립니다. 콥을 확정하지 못한 후원과 United Cats 소속 캐릭터의 입금은 등록하지 않고 아래 목록에 남깁니다.',
+      autoHead: '자동 등록', autoWhat: 'GitHub 서버가 1시간마다 {0}의 지갑을 확인해 새 후원을 자동으로 등록합니다. EVE의 지갑 기록도 1시간마다 갱신되므로 입금 후 등록까지 보통 1~2시간 걸립니다. 콥을 확정하지 못한 후원과, 얼라이언스가 이미 Obsidian인 캐릭터와 콥의 입금은 등록하지 않고 아래 목록에 남깁니다.',
       autoOff: '설정 전', autoOn: '작동 중', autoBad: '로그인이 거부되었습니다. 다시 연결해 주세요.', autoFail: '마지막 실행 실패', autoLast: '마지막 확인 {0}', autoHeld: '확인 필요 {0}건', autoGo: '지갑 연결', autoRe: '지갑 다시 연결',
       autoKey: '{0} 지갑 로그인이 준비되었습니다. 지갑 읽기 권한만 있고 이 화면을 닫으면 사라집니다.', autoWrong: '{0} 캐릭터로 로그인했습니다. {1} 캐릭터로 다시 연결해 주세요.', autoDone: '완료',
-      autoSteps: ['[로그인 키 복사]를 누릅니다.', 'GitHub Secrets 화면을 엽니다.', 'Name에 {0}, Secret에 복사한 키를 넣고 Add secret을 누릅니다. 이미 있으면 {0} 옆 연필 버튼으로 값을 바꿉니다.', '다른 콥에 있는 본인 부캐가 ISK를 보낼 일이 있으면 {1}이라는 이름의 Secret을 하나 더 만들고 캐릭터 이름을 한 줄에 하나씩 넣습니다. 그 캐릭터는 공개 목록에 등록되지 않습니다.'],
+      autoSteps: ['[로그인 키 복사]를 누릅니다.', '[GitHub Secrets 화면 열기]를 누릅니다. 목록 화면이 나오면 초록색 New repository secret 버튼을 누릅니다.', '위쪽 Name 칸에 {0}, 아래쪽 Secret 칸에 복사한 키를 넣고 Add secret을 누릅니다. 이미 있으면 {0} 옆 연필 버튼으로 값을 바꿉니다.', '다른 콥에 있는 본인 부캐가 ISK를 보낼 일이 있으면 {1}이라는 이름의 Secret을 하나 더 만들고 캐릭터 이름을 한 줄에 하나씩 넣습니다. 그 캐릭터는 공개 목록에 등록되지 않습니다.'],
       autoCopy: '로그인 키 복사', autoCopied: '복사했습니다', autoOpen: 'GitHub Secrets 화면 열기', giftLoginGo: 'EVE 로그인', giftFail: '지갑을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
       freePublic: '이 목록은 공개 저장소에 저장됩니다. 등록한 이름, 등급, 기간은 누구나 볼 수 있습니다.',
       fTier: '등급', fWho: '캐릭터·콥·얼라이언스 이름 또는 티커', find: '찾기', finding: '찾는 중입니다.', findNone: '"{0}"에 맞는 캐릭터, 콥, 얼라이언스가 없습니다.', findPick: '등록할 대상 선택',
@@ -117,10 +117,10 @@
       giftPlan: '{0} · {1} · {2} ISK per month', giftNone: 'No ISK received in the last 30 days.', giftDone: 'Added', giftLow: 'Less than one month',
       giftBtn: '{2} · {0}, {1} mo.', giftAsk: 'Add {0} "{1}" as {3} until {2}?', giftNote: 'Reason: {0}', giftPart: 'Part of the wallet record did not come. Load it again in a moment.',
       giftLogin: 'Log in on this device as {0} and allow reading assets and wallet. After the login, enter the admin password again.', giftGuess: 'Guess · {2} · {0}, {1} mo.', giftUnsure: 'The reason does not settle which corporation is meant.', giftAlly: 'This looks like a whole alliance. Arrange it with them, then add it by hand.',
-      autoHead: 'Automatic registration', autoWhat: 'GitHub checks the wallet of {0} once an hour and registers new gifts by itself. EVE refreshes the wallet record once an hour too, so a gift is usually registered within one to two hours. Gifts whose corporation is unclear, and ISK from characters in United Cats, are not registered and stay in the list below.',
+      autoHead: 'Automatic registration', autoWhat: 'GitHub checks the wallet of {0} once an hour and registers new gifts by itself. EVE refreshes the wallet record once an hour too, so a gift is usually registered within one to two hours. Gifts whose corporation is unclear, and ISK for characters and corporations whose alliance has Obsidian already, are not registered and stay in the list below.',
       autoOff: 'Not set up', autoOn: 'Running', autoBad: 'The login was refused. Connect again.', autoFail: 'The last run failed', autoLast: 'last check {0}', autoHeld: 'to decide: {0}', autoGo: 'Connect the wallet', autoRe: 'Connect the wallet again',
       autoKey: 'The wallet login of {0} is ready. It can only read the wallet and is gone when this page closes.', autoWrong: 'You logged in as {0}. Connect again as {1}.', autoDone: 'Done',
-      autoSteps: ['Press “Copy the login key”.', 'Open the secrets page on GitHub.', 'Enter {0} as the name, paste the key as the secret and press “Add secret”. If it is there already, change it with the pencil beside {0}.', 'If a character of yours in another corporation may send ISK, add one more secret named {1} with the names of such characters, one per line. They are never put on the public list.'],
+      autoSteps: ['Press “Copy the login key”.', 'Press “Open the secrets page”. If GitHub shows a list, press the green “New repository secret” button.', 'Enter {0} in the Name box at the top, paste the key into the Secret box below it and press “Add secret”. If it is there already, change it with the pencil beside {0}.', 'If a character of yours in another corporation may send ISK, add one more secret named {1} with the names of such characters, one per line. They are never put on the public list.'],
       autoCopy: 'Copy the login key', autoCopied: 'Copied', autoOpen: 'Open the secrets page', giftLoginGo: 'Log in with EVE', giftFail: 'The wallet could not be read. Try again in a moment.',
       freePublic: 'This list is saved in a public repository: anyone can see the names, tiers and dates.',
       fTier: 'Tier', fWho: 'Name or ticker of a character, corporation or alliance', find: 'Find', finding: 'Searching.', findNone: 'No character, corporation or alliance matches "{0}".', findPick: 'Pick who gets it',
@@ -428,7 +428,7 @@
           return (Array.isArray(l) ? l : []).filter(function (x) { return x && x.type === 'corporation' && +x.id >= PLAYER_CORP; }).map(function (x) { var m = /^(.*) \[([^\]]{1,5})\]$/.exec(x.name); return { id: +x.id, name: m ? m[1] : String(x.name), ticker: m ? m[2] : '' }; });
         });
       },
-      corp: function (id) { return get(ESI + '/corporations/' + id + DS).then(function (x) { return x && x.name ? { kind: 'corporation', id: id, name: x.name, ticker: x.ticker || '', members: x.member_count } : null; }); }
+      corp: function (id) { return get(ESI + '/corporations/' + id + DS).then(function (x) { return x && x.name ? { kind: 'corporation', id: id, name: x.name, ticker: x.ticker || '', members: x.member_count, ally: x.alliance_id || 0 } : null; }); }
     };
   }
   function cleanFree(f, list, i, L) {
@@ -765,7 +765,7 @@
       (st && run ? ' <span class="note">' + esc(f(T.autoLast, new Date(run.updated_at).toLocaleString(api.lang()))) + (held ? ' · ' + esc(f(T.autoHeld, held)) : '') + '</span>' : '') + '</p>';
     if (k && k.key) {
       h += '<p>' + esc(f(T.autoKey, k.name)) + '</p><ol class="adm-steps">' + T.autoSteps.map(function (x) { return '<li>' + esc(f(x, x.indexOf('{0}') >= 0 ? SECRET : '', SKIP)) + '</li>'; }).join('') + '</ol><div class="adm-acts"><button type="button" class="adm-go" data-adm="keycopy">' + esc(copied ? T.autoCopied : T.autoCopy) + '</button>' +
-        '<a href="' + esc(page) + '" target="_blank" rel="noopener">' + esc(T.autoOpen) + ' ↗</a><button type="button" data-adm="keydone">' + esc(T.autoDone) + '</button></div>';
+        '<a href="' + esc(page + (st ? '' : '/new')) + '" target="_blank" rel="noopener">' + esc(T.autoOpen) + ' ↗</a><button type="button" data-adm="keydone">' + esc(T.autoDone) + '</button></div>';
     } else h += (k ? '<p class="bad">' + esc(f(T.autoWrong, k.name, P.to.name)) + '</p>' : '') + '<div class="adm-acts"><button type="button" data-adm="walletkey">' + esc(st ? T.autoRe : T.autoGo) + '</button></div>';
     return h + '</section>';
   }
@@ -819,7 +819,7 @@
       (form.hits && form.hits.length ? '<fieldset class="adm-langs adm-hits"><legend>' + esc(T.findPick) + '</legend>' + form.hits.map(function (y, i) {
         return '<label><input type="radio" name="hit" value="' + i + '"' + (String(x.hit) === String(i) ? ' checked' : '') + '> ' + esc(who(y)) + '</label>';
       }).join('') + '</fieldset>' : '')) + '<label>' + esc(T.fTier) + '<select name="tier">' + TIERS.map(function (y) { return '<option' + (tierOf(x) === y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></label>' + dates(x) +
-      '<div class="adm-acts" role="group" aria-label="' + esc(T.quick) + '">' + [1, 2, 3].map(function (n) { return '<button type="button" data-adm="months" data-n="' + n + '">' + esc(f(T.month, n)) + '</button>'; }).join('') +
+      '<div class="adm-acts" role="group" aria-label="' + esc(T.quick) + '">' + [1, 3, 12, 120].map(function (n) { return '<button type="button" data-adm="months" data-n="' + n + '">' + esc(f(T.month, n)) + '</button>'; }).join('') +
       '<button type="button" data-adm="months" data-n="0">' + esc(T.ever) + '</button></div>' +
       '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.save) + '</button><button type="button" data-adm="cancel">' + esc(T.cancel) + '</button></div></form>';
   }

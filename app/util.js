@@ -790,13 +790,14 @@
   }
   // a group or pilot of the list or scan on screen: the analysis page, which leads back here
   function analyse(target) { go('opi'); return showOpi().then(function () { return root.WCOpIntel.open(Object.assign({ from: 'local' }, target)); }).catch(function () { /* the page says so */ }); }
+  function tiers() { go('opi'); return showOpi().then(function () { root.WCOpIntel.tiers(); }).catch(function () { /* the page says so */ }); }
   // ---------- how dangerous the local list on screen is (app/oplocal.js), in place; read with the first click ----------
   var threat = null, threatJob = null, backTo = false;
   function threatView() {
     if (!threatJob) threatJob = Promise.all([api.threat(), root.WCOpLocal || api.loadScript('app/oplocal.js')]).then(function (g) {
       var c = g[0], own = c.sso && Object.create(c.sso);
       if (own) own.login = function () { keepText(); return c.sso.login.apply(c.sso, arguments); };
-      threat = root.WCOpLocal.view(Object.assign({}, c, { sso: own, analyse: function (id, name) { return analyse({ kind: 'character', id: id, name: name }); } }));
+      threat = root.WCOpLocal.view(Object.assign({}, c, { sso: own, tiers: tiers, analyse: function (id, name) { return analyse({ kind: 'character', id: id, name: name }); } }));
       threat.mount($('oplBox'));
       return threat;
     });
@@ -1010,7 +1011,7 @@
   function show() { if (built) { mountRest(); go(came ? page : ''); came = false; } }   // the first page of the tab, or the one a login came back to
   function pageKey() { return page; }
 
-  root.WCUtil = { analyse: analyse, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
+  root.WCUtil = { analyse: analyse, tiers: tiers, checkLocal: checkLocal, putBack: putBack, keepText: keepText, came: function () { return came; }, localReady: localReady, askKind: askKind, openText: openText, init: init, show: show, setLang: setLang, go: go, pageKey: pageKey, detectIntel: detectIntel, parse: parse, summarize: summarize, distKm: distKm,
     initDscan: initDscan, pairShips: pairShips, pack: pack, unpack: unpack, TOKEN_MAX: TOKEN_MAX, packScan: packScan, findLink: findLink, openLink: openLink, linkMade: linkMade, scanPayload: scanPayload, scanRows: scanRows,
     gradeName: gradeName, isNavy: isNavy, metaOf: metaOf, metaTag: metaTag, metaWrap: metaWrap, brkOf: brkOf, brkRank: brkRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCUtil;

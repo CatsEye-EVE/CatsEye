@@ -375,8 +375,9 @@
       var g = gate(c, J.k, Date.now()), R = J.res, left = J.rest.length - J.got, h = '<h3 class="opi-h">' + esc(t('opl.title')) + ' <span class="opi-tag opi-ai">' + esc(t('opi.est')) + '</span></h3>', say = function (s) { return '<p class="note" role="status">' + esc(s) + '</p>'; };
       if (!J.rest.length) return h + say(t('opl.onlyMine'));
       if (g.why === 'login') return h + '<div class="opl-bar">' + say(t('opl.login', LIMIT)) + (c.sso && c.sso.login && c.sso.available && c.sso.available() ? '<button type="button" class="mbtn opl-go" data-opl="login">' + esc(t('opi.loginBtn')) + '</button>' : '') + '</div>';
-      if (!g.ok) h += say(t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now()))));
-      else h += '<div class="opi-limit"><span class="note">' + esc(!g.free ? t('opl.left', g.who.name, g.left) : g.free.until ? t('opi.freeTill', g.who.name, g.free.until) : t(g.free.home ? 'opi.free' : 'opi.freeOpen', g.who.name)) + '</span></div>';
+      var mbr = c.tiers && !g.free ? '<button type="button" class="mbr" data-opl="tiers">' + esc(t('opi.mbr')) + '</button>' : '';
+      if (!g.ok) h += '<div class="opi-limit">' + say(t('opl.used', g.who.name, LIMIT, wait(untilReset(Date.now())))) + mbr + '</div>';
+      else h += '<div class="opi-limit"><span class="note">' + esc(!g.free ? t('opl.left', g.who.name, g.left) : g.free.until ? t('opi.freeTill', g.who.name, g.free.until) : t('opi.freeOpen', g.who.name)) + '</span>' + mbr + '</div>';
       if (J.at) h += say(t('opl.saved', c.ago(J.at)));
       if (J.state === 'busy') h += '<div class="opl-bar"><div class="opi-bar"><i style="width:' + Math.round(100 * J.got / (J.max || 1)) + '%"></i></div>' + say(t('opl.prog', J.got, J.max, c.num(Math.ceil((J.max - J.got) * SECS)))) + '<button type="button" class="link" data-opl="stop">' + esc(t('opl.stop')) + '</button></div>';
       else if (left > 0 && g.ok) {
@@ -409,7 +410,7 @@
         el = box;
         el.addEventListener('click', function (e) {
           var b = e.target.closest('[data-opl]'), a = e.target.closest('[data-opl-an]'), k = b && b.dataset.opl;
-          if (k === 'run') run(); else if (k === 'login') c.sso.login().catch(function () { /* the login page shows its own error */ }); else if (k === 'stop' && J) { J.stop = true; b.disabled = true; }
+          if (k === 'run') run(); else if (k === 'tiers') c.tiers(); else if (k === 'login') c.sso.login().catch(function () { /* the login page shows its own error */ }); else if (k === 'stop' && J) { J.stop = true; b.disabled = true; }
           if (a) c.analyse(+a.dataset.oplAn, J.S.who[a.dataset.oplAn].name);
         });
         el.addEventListener('toggle', function (e) { var f = e.target.dataset && e.target.dataset.oplFold; if (f && J) J.open[f] = e.target.open; }, true);

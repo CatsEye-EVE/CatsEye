@@ -7,20 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.0 · Niveaux Ruby et Obsidian pour l’analyse de corporation et d’alliance](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
+**[5.2.1 · Infos d’adhésion et cadres de portrait](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
 
-- L’analyse de corporation et d’alliance a des niveaux pour les soutiens. Ruby ajoute les doctrines principales et les FC probables ; Obsidian y ajoute le fit de chaque doctrine, les habitués des flottes et un historique plus long. Ruby vaut pour un personnage, Obsidian pour toute la corporation ; aucun n’a de limite quotidienne. Pour une alliance entière, contactez l’administrateur. Tout ce qui était affiché reste dans le niveau gratuit, Silver. La page d’analyse a un tableau pour les comparer.
-- Des noms plus clairs : Analyse de l’adversaire devient Analyse de pilote et corpo et Analyse du local devient Analyse des menaces du local.
-- L’analyse des menaces du local se trouve maintenant dans D-scan et intel du local, juste sous la liste vérifiée.
-- Les analyses sont désormais comptées par appareil et non par personnage : par jour, trois pilotes, une corporation ou alliance et trois analyses des menaces du local, pour tous vos personnages ensemble. Remise à zéro au downtime (11:00 heure EVE).
-- Les prix de Jita dans l’aperçu du marché sont actualisés plus souvent.
-- La page À propos et celle des outils classent les fonctions par thème, chacun avec sa couleur.
-- Les pages d’analyse parlent partout de DPS et de LOGI, avec des textes plus courts.
-- L’analyse du journal de combat affichait l’heure actuelle au lieu de l’heure EVE du combat ; corrigé.
-- L’analyse distingue quatre rôles de plus : Titan, Capital, FAX et Transporteur.
-- Votre dernier salon partagé reste enregistré sur votre appareil : vous pouvez y revenir le lendemain. Un lien d’invitation affiche désormais la fenêtre d’entrée, même si le dernier onglet ouvert était celui de la chaîne.
-- Si quelqu’un supprime une partie de la chaîne dans un salon partagé, vous pouvez l’annuler.
-- Correctif urgent : les salons partagés et l’application de bureau sont mieux protégés. Mettez vite à jour l’application de bureau.
+- Le portrait des personnages Ruby ou Obsidian a un cadre de la couleur de leur niveau, dans la barre du haut et dans la fenêtre des personnages EVE.
+- La fenêtre des personnages EVE affiche le niveau de chaque personnage et son dernier jour.
+- Un bouton d’adhésion à côté des analyses restantes du jour, et dans la fenêtre des personnages EVE, ouvre le tableau comparatif.
+- Corrigé : les personnages changeaient de place dans la fenêtre des personnages EVE.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

@@ -294,7 +294,7 @@
   // public files: it keeps the tiers apart, it does not keep a secret
   // WORTH: what the table says of Ruby and Obsidian, the numbers of WCGroup.TEST (a test compares them)
   var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 44, fleets: 626, named: [0.56, 0.59], mean: [49, 78] }, LOCAL = 3;
-  function tierOf(m) { return !m ? 0 : m.home || m.tier === 'Obsidian' ? 2 : 1; }
+  function tierOf(m) { return !m ? 0 : m.tier === 'Obsidian' ? 2 : 1; }
   var DISCORD = 'https://discord.gg/vTZBW32BdU';   // the official server, as on the tool pages
   function modelName(v) { return ("Cat's Eye " + (v || '')).trim(); }
 
@@ -1922,7 +1922,7 @@
       (who || !(c.sso && c.sso.available && c.sso.available()) ? '' : '<button type="button" class="mbtn" id="opiLogin">' + esc(T('opi.loginBtn')) + '</button>') + '</div>';
     var line = !who ? T('opi.login', LIMIT.pilot, LIMIT.group) : g.free ? freeLine(who, g.free) : T('opi.left', who.name, g.pilot, g.group) + (g.pilot && g.group ? '' : ' · ' + T('opi.resetIn', hoursLeft(untilReset(now))));
     var need = S.err && S.err === line;   // "log in first" is the line itself, only marked
-    h += '<div class="opi-limit"><span class="note' + (need ? ' opi-err" role="status' : '') + '">' + esc(line) + '</span>' + (g.free ? '' : tip(T('opi.q.limit'), [T('opi.limitNote', LIMIT.pilot, LIMIT.group, resetAt())])) + '</div>' + tierTable();
+    h += '<div class="opi-limit"><span class="note' + (need ? ' opi-err" role="status' : '') + '">' + esc(line) + '</span>' + (g.free ? '' : '<button type="button" class="mbr" data-opi-tiers>' + esc(T('opi.mbr')) + '</button>' + tip(T('opi.q.limit'), [T('opi.limitNote', LIMIT.pilot, LIMIT.group, resetAt())])) + '</div>' + tierTable();
     var before = saved(c, who, now).map(function (x) { return x.r; }).filter(function (r) { return !S.rep || targetKey(r) !== targetKey(S.rep); });
     if (before.length && !S.busy) h += '<div class="opi-pick"><span class="note">' + esc(T('opi.today')) + '</span>' + before.map(function (r) { return '<button type="button" class="mbtn" data-opi-old="' + esc(targetKey(r)) + '">' + esc(r.name) + '</button>'; }).join('') + '</div>';
     if (S.busy) h += '<p class="note" role="status">' + esc(T(S.rep && S.rep.part ? 'opi.part' : 'opi.busy')) + '</p>';
@@ -1962,7 +1962,7 @@
       row('opi.tb.mean', [0, fmtN(WORTH.mean[0]), fmtN(WORTH.mean[1])]) + row('opi.tb.hit', [0, pct(WORTH.named[0]), pct(WORTH.named[1])]) +
       head('opi.tb.gUse') + row('opi.tb.gPilot', day(LIMIT.pilot)) + row('opi.tb.gGroup', day(LIMIT.group)) + row('opl.title', day(LOCAL)) +
       (P ? head('opi.how.price') + row('opi.tb.cost', [T('opi.tb.free'), price(P.tiers.Ruby.isk), price(P.tiers.Obsidian.isk)]) + row('opi.tb.whom', [T('opi.tb.wAll'), T('opi.tb.wOne'), T('opi.tb.wCorp')]) : '') +
-      '</tbody></table><p class="note">' + esc(T('opi.tb.note', fmtN(WORTH.groups), fmtN(WORTH.fleets))) + '</p>' + howTo(0) + '</details>';
+      '</tbody></table><p class="note">' + esc(T('opi.tb.note', fmtN(WORTH.groups), fmtN(WORTH.fleets))) + '</p><p>' + esc(T('opi.tb.grow')) + '</p>' + howTo(0) + '</details>';
   }
   // what the higher tiers show of this corporation or alliance: how many were found, without a name. Nothing found: said, so
   // that nobody gives ISK for an empty page
@@ -1977,7 +1977,7 @@
       '<button type="button" class="mbtn" data-opi-tiers>' + esc(T('opi.tb.t')) + '</button></div></section>';
   }
   // no daily count: the owner's alliance, or opened by the owner until a day or for good (WCSSO.member)
-  function freeLine(who, m) { return m.until ? T('opi.freeTill', who.name, m.until) : T(m.home ? 'opi.free' : 'opi.freeOpen', who.name); }
+  function freeLine(who, m) { return m.until ? T('opi.freeTill', who.name, m.until) : T('opi.freeOpen', who.name); }
   function resetAt() { var o = S.c.tzOff ? S.c.tzOff() : 0; return hour(11 + o / 60) + ' (' + tzLabel(o) + ')'; }   // downtime, 11:00 EVE time
   function hoursLeft(ms) { var m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? T('opi.hm', h, m % 60) : T('opi.m', m); }
 
@@ -2084,7 +2084,7 @@
       else if (e.target.closest('[data-opi-at]')) slideTo(+e.target.closest('[data-opi-at]').dataset.opiAt);
       else if (e.target.closest('[data-opi-to]')) slideTo(S.slide + +e.target.closest('[data-opi-to]').dataset.opiTo);
       else if (e.target.closest('#opiTiers > summary')) S.tiers = !e.target.closest('#opiTiers').open;
-      else if (e.target.closest('[data-opi-tiers]')) { S.tiers = true; draw(); var tt = S.el.querySelector('#opiTiers'); if (tt && tt.scrollIntoView) tt.scrollIntoView({ block: 'start' }); }
+      else if (e.target.closest('[data-opi-tiers]')) tiers();
       else if (e.target.closest('[data-opi-full]')) { if (!S.busy && S.rep) run({ kind: S.rep.kind, id: S.rep.id, name: S.rep.name }); }
       else if (e.target.closest('[data-opi-web]')) saveWeb();
       else if (e.target.closest('[data-opi-old]')) reopen(e.target.closest('[data-opi-old]').dataset.opiOld);
@@ -2117,6 +2117,10 @@
     if (last && !S.q) reopen(targetKey(last.r));
   }
   // from a local intel group or pilot: fills the box and runs at once. target.from 'local': a button leads back to that list
+  function tiers() {   // the membership table, open and in view
+    if (!S.el) return;
+    S.tiers = true; draw(); var tt = S.el.querySelector('#opiTiers'); if (tt && tt.scrollIntoView) tt.scrollIntoView({ block: 'start' });
+  }
   function open(target) {
     if (!S.el) return Promise.resolve(null);
     if (S.c.show) S.c.show();
@@ -2126,6 +2130,6 @@
   }
 
   root.WCOpIntel = { shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
-    mount: mount, open: open, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+    mount: mount, open: open, tiers: tiers, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -203,10 +203,11 @@
     if (pick) discardReads(c.id);
     tok[c.id] = { at: j.access_token, exp: Math.min(c.exp || Infinity, Date.now() + (+j.expires_in || 1199) * 1000), scp: c.scp, got: Date.now() };
     var row = { id: c.id, name: c.name, rt: j.refresh_token || (charOf(c.id) || {}).rt, scp: c.scp };
-    v.chars = v.chars.filter(function (x) { return x.id !== c.id; }).concat([row]);
+    var at = v.chars.findIndex(function (x) { return x.id === c.id; });   // a renewed login keeps its place in the list
+    if (at < 0) v.chars.push(row); else v.chars[at] = row;
     if (pick || !v.cur) v.cur = c.id;
     write(v);
-    told(c.id, function () { proven[c.id] = true; });
+    told([c.id], function () { proven[c.id] = true; });
     return c;
   }
 
@@ -571,13 +572,13 @@
     var x = tok[id], c = charOf(id), l = (c && c.scp) || (x && x.scp);
     return !!(l && l.indexOf(scope) >= 0);
   }
-  // Who uses the two combat analyses without the daily count (owner, 2026-12-22): members of United Cats [CAT], the owner's
-  // alliance, and the pilots, corporations and alliances the owner opened them to for a time in the admin window
-  // ("unlimited" in the notice repository's banners.json: [{kind, id, name, from, until}], days in EVE time, both included).
-  // Asked of ESI's public affiliation, once an hour for the current character, and of that list; until both have answered, or
-  // when they cannot, the count applies. member() -> false, {home: true} or {until: 'YYYY-MM-DD' | ''}.
-  // onMember(f): called when the answers change what member() says
-  var HOME_ALLIANCE = 99012067, ALLY_MS = 3600000, ally = {}, allySubs = [];
+  // The supporters' tiers: the pilots, corporations and alliances on the owner's list ("unlimited" in the notice repository's
+  // banners.json: [{kind, id, name, tier, from, until}], days in EVE time, both included). United Cats, the owner's alliance, is
+  // a row like any other: Obsidian for 120 months (owner, 2026-12-23: "얘만 영구무제한 이런식으로 두지말고"). Asked of that list
+  // and of ESI's public affiliation, once an hour; until both have answered, or when they cannot, the daily count applies.
+  // member() -> false or {until: 'YYYY-MM-DD' | '', tier} for the current character; tiers() -> the same for each of them, by id.
+  // onMember(f): called when the answers change
+  var ALLY_MS = 3600000, ally = {}, allySubs = [];
   var OPEN_MS = 10 * 60000, openTo = { at: 0, known: false, list: [] };
   function openSrcs() {
     var repo = (window.WCLive && window.WCLive.NOTICE) || 'catseye-eve/notice';
@@ -599,15 +600,15 @@
   }
   function freeOf(id, now) {
     if (!proven[id]) return false;
-    var x = ally[id] || {}, o = x.home ? null : openFor(openTo.list, { character: id, corporation: x.corp || 0, alliance: x.ally || 0 }, new Date(now).toISOString().slice(0, 10));
-    return x.home ? { home: true, tier: 'Obsidian' } : o ? { until: o.until || '', tier: o.tier === 'Obsidian' ? 'Obsidian' : 'Ruby' } : false;
+    var x = ally[id] || {}, o = openFor(openTo.list, { character: id, corporation: x.corp || 0, alliance: x.ally || 0 }, new Date(now).toISOString().slice(0, 10));
+    return o ? { until: o.until || '', tier: o.tier === 'Obsidian' ? 'Obsidian' : 'Ruby' } : false;
   }
-  function told(id, change) {   // change what is known, and say so when it changes the answer
-    var was = JSON.stringify(freeOf(id, Date.now()));
+  function told(ids, change) {   // change what is known of these characters, and say so when it changes an answer
+    var answers = function () { return JSON.stringify(ids.map(function (id) { return freeOf(id, Date.now()); })); }, was = answers();
     change();
-    if (JSON.stringify(freeOf(id, Date.now())) !== was) allySubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
+    if (answers() !== was) allySubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
   }
-  function askOpen(id, now) {
+  function askOpen(now) {
     if (now - openTo.at < (openTo.known ? OPEN_MS : 60000)) return;
     openTo.at = now;
     var l = openSrcs(), step = function (i) {
@@ -616,7 +617,7 @@
         return Array.isArray(d.unlimited) ? d.unlimited : [];
       }).catch(function (e) { if (i + 1 < l.length) return step(i + 1); throw e; });
     };
-    step(0).then(function (list) { told(id, function () { openTo.known = true; openTo.list = list; }); }).catch(function () { /* asked again in a minute */ });
+    step(0).then(function (list) { told(read().chars.map(function (c) { return c.id; }), function () { openTo.known = true; openTo.list = list; }); }).catch(function () { /* asked again in a minute */ });
   }
   // Who gets the ISK that pays for the supporters' tiers (owner, 2026-12-23: "Enso Mighty 가 후원금을 받게되겠지"), whom a tier
   // covers and how much a month is. Ruby is for one character, Obsidian for a whole corporation (owner: "옵시디언은 코퍼레이션
@@ -624,22 +625,36 @@
   // too much for the owner ("3B 정도로 하자"). Every page and the admin window read the amounts from here.
   // CCP's Developer License Agreement, 4.4: access may depend on ISK paid to the developer, never on money
   var PLAN = { to: { id: 2115848793, name: 'Enso Mighty' }, tiers: { Ruby: { kind: 'character', isk: 1e8 }, Obsidian: { kind: 'corporation', isk: 3e9 } } };
-  function member() {
-    var id = read().cur, now = Date.now(), x = charOf(id) && ally[id];
-    if (!charOf(id)) return false;
-    if (!x || now - x.at >= (x.known ? ALLY_MS : 60000)) {
-      x = ally[id] = { at: now, known: !!(x && x.known), home: !!(x && x.home), corp: (x && x.corp) || 0, ally: (x && x.ally) || 0 };
-      timed(fetch(ESI + '/characters/affiliation?' + DS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([id]) })).then(function (r) {
+  function askTiers(ids) {
+    var now = Date.now(), due = ids.filter(function (id) { var x = ally[id]; return !x || now - x.at >= (x.known ? ALLY_MS : 60000); });
+    if (due.length) {
+      due.forEach(function (id) { var x = ally[id]; ally[id] = { at: now, known: !!(x && x.known), corp: (x && x.corp) || 0, ally: (x && x.ally) || 0 }; });
+      timed(fetch(ESI + '/characters/affiliation?' + DS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(due) })).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (l) {
-        var a = (Array.isArray(l) ? l : []).filter(function (y) { return y && y.character_id === id; })[0];
-        if (a) told(id, function () { x.known = true; x.corp = a.corporation_id || 0; x.ally = a.alliance_id || 0; x.home = a.alliance_id === HOME_ALLIANCE; });
+        told(due, function () {
+          (Array.isArray(l) ? l : []).forEach(function (a) {
+            var x = a && due.indexOf(a.character_id) >= 0 && ally[a.character_id];
+            if (x) { x.known = true; x.corp = a.corporation_id || 0; x.ally = a.alliance_id || 0; }
+          });
+        });
       }).catch(function () { /* asked again in a minute */ });
     }
-    askOpen(id, now);
-    prove(id, now);
-    return freeOf(id, now);
+    askOpen(now);
+    ids.forEach(function (id) { prove(id, now); });
+  }
+  function member() {
+    var id = read().cur;
+    if (!charOf(id)) return false;
+    askTiers([id]);
+    return freeOf(id, Date.now());
+  }
+  function tiers() {
+    var ids = read().chars.filter(function (c) { return !c.bad; }).map(function (c) { return c.id; }), out = {};
+    if (ids.length) askTiers(ids);
+    ids.forEach(function (id) { out[id] = freeOf(id, Date.now()); });
+    return out;
   }
   function use(id) { var v = read(); if (v.chars.some(function (x) { return x.id === id; })) { v.cur = id; write(v); emit(); } }
 
@@ -708,7 +723,7 @@
     chars: function () { return read().chars.map(function (c) { return { id: c.id, name: c.name, bad: !!c.bad }; }); },
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
     on: function (f) { subs.push(f); },
-    member: member,
+    member: member, tiers: tiers,
     PLAN: PLAN,
     key: function () { return login(null, KEY_PASS); },
     openFor: openFor,

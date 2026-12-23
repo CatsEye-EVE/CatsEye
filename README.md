@@ -8,20 +8,12 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.0 · Ruby and Obsidian tiers for the corp and alliance analysis](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
+**[5.2.1 · Membership details and portrait frames](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.1)**
 
-- The corp and alliance analysis has supporter tiers. Ruby adds main doctrines and likely FCs; Obsidian adds the fit of each doctrine, fleet regulars and a longer record. Ruby is for one character, Obsidian for a whole corporation, and neither has a daily limit. For a whole alliance, contact the admin. Everything shown until now stays in the free tier, Silver. The analysis page has a table to compare them.
-- Clearer names: Opponent analysis is now Pilot & corp analysis, and Local analysis is the Local threat check.
-- The local threat check moved into D-scan & local intel, right under the list you looked up.
-- Analyses are now counted per device, not per character: three pilots, one corporation or alliance and three local threat checks a day, shared by all your characters. They refill at downtime (11:00 EVE time).
-- The Jita prices in the market overview are refreshed more often.
-- The About page and the Tools page group their features by topic, each with its own colour.
-- The analysis pages say DPS and LOGI throughout, and their texts are shorter.
-- The combat log analysis showed the present time as a fight's EVE time; fixed.
-- The analysis pages name four more roles: Titan, Capital, FAX and Hauler.
-- Your last shared room is remembered on your device, so you can go back to it the next day. An invite link now shows the Join window even if the Chain tab was open last.
-- If someone in a shared room removes parts of the chain, you can undo it.
-- Urgent fix: shared rooms and the desktop app are more secure. Please update the desktop app soon.
+- Ruby and Obsidian characters have a frame in the colour of their tier around the portrait, in the top bar and in the EVE characters window.
+- The EVE characters window shows the tier of each character and the day it ends.
+- A Membership button next to the analyses left today, and in the EVE characters window, opens the table that compares the tiers.
+- Fixed: characters changed places in the EVE characters window.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

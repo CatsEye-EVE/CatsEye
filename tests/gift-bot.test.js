@@ -6,7 +6,7 @@ const { read } = require('./helpers');
 const A = require('../app/admin.js');
 const B = require('../tools/gift-bot.js');
 
-const { plan: P, home: HOME, client: CLIENT } = B.appSide(require('path').join(__dirname, '..'));
+const { plan: P, client: CLIENT } = B.appSide(require('path').join(__dirname, '..'));
 const pilot = { kind: 'character', id: 90000001, name: 'Test Pilot' };
 const OWN = { kind: 'corporation', id: 98000001, name: 'Lantern for You', ticker: 'LAN4U' }, FAR = { kind: 'corporation', id: 98000002, name: 'Iron Harvest Collective', ticker: 'IHC' };
 const TOWN = [OWN, FAR, { kind: 'corporation', id: 98000003, name: 'Quiet Harbor Inc.', ticker: 'QHBR' }, { kind: 'corporation', id: 98000004, name: 'Lantern for You', ticker: 'GONE', members: 0 }, { kind: 'corporation', id: 98000005, name: 'Harbor', ticker: 'THX' }];
@@ -80,7 +80,7 @@ function world(o = {}) {
     if (u.pathname === '/characters/affiliation') return res(JSON.parse(body).map((id) => Object.assign({ character_id: id, corporation_id: OWN.id }, (o.side || {})[id])));
     if (u.pathname === '/universe/ids') { const l = await look.names(JSON.parse(body)); return res({ corporations: l.filter((x) => !x.kind), alliances: l.filter((x) => x.kind).map((x) => ({ id: x.id, name: x.name })) }); }
     if (u.host === 'zkillboard.com') return res([]);
-    const m = /^\/corporations\/(\d+)$/.exec(u.pathname); if (m) { const c = TOWN.find((x) => x.id === +m[1]); return c ? res({ name: c.name, ticker: c.ticker, member_count: 10 }) : res({}, 404); }
+    const m = /^\/corporations\/(\d+)$/.exec(u.pathname); if (m) { const c = TOWN.find((x) => x.id === +m[1]); return c ? res({ name: c.name, ticker: c.ticker, member_count: 10, alliance_id: (o.corpAlly || {})[c.id] }) : res({}, 404); }
     throw new Error('unexpected ' + url);
   };
   W.run = (env) => B.run(Object.assign({ EVE_WALLET: 'key-1', GITHUB_TOKEN: 't', GITHUB_REPOSITORY: 'X/notice' }, env), { fetch: W.fetch, now: NOW, log: (s) => log.push(s) });
@@ -108,8 +108,17 @@ test('new gifts go to the list once, oldest first, in one commit; nothing change
 });
 
 test('the owner’s own characters stay off the public list', async () => {
-  const w = world({ files: state(), names: { 90000005: 'Second Self' }, side: { 90000004: { alliance_id: HOME } }, journal: [gift(1, 90000004, 1e9, 2, ''), gift(2, 90000005, 1e9, 1, '')] });
-  const r = await w.run({ EVE_SKIP: 'Somebody\nsecond self' }); assert.deepStrictEqual([r.added, r.held], [0, [1, 2]]); assert.ok(!w.files['banners.json'].unlimited);
+  const CATS = 99012067, row = (o) => Object.assign({ kind: 'alliance', id: CATS, name: 'United Cats', tier: 'Obsidian', from: '2026-12-23', until: '2036-12-22' }, o);
+  const go = (list) => { const w = world({ files: Object.assign({ 'banners.json': { v: 1, items: [], notices: [], unlimited: list } }, state()), names: { 90000005: 'Second Self' }, side: { 90000004: { alliance_id: CATS } }, journal: [gift(1, 90000004, 1e9, 2, ''), gift(2, 90000005, 1e9, 1, '')] }); return w.run({ EVE_SKIP: 'Somebody\nsecond self' }).then((r) => [r.added, r.held, w.files['banners.json'].unlimited.length]); };
+  assert.deepStrictEqual(await go([row()]), [0, [1, 2], 1], 'their alliance has the highest tier already');
+  for (const l of [[], [row({ until: '2026-12-22' })], [row({ from: '2026-12-24' })], [row({ tier: 'Ruby' })], [row({ id: 99000001 })], [row({ kind: 'corporation' })]]) assert.deepStrictEqual(await go(l), [1, [2], l.length + 1], JSON.stringify(l));
+});
+
+test('a corporation of such an alliance is not registered again: ship replacement out of its wallet is no gift', async () => {
+  const go = async (list, corpAlly) => { const w = world({ corpAlly, files: Object.assign({ 'banners.json': { v: 1, items: [], notices: [], unlimited: list } }, state()), journal: [gift(1, OWN.id, 4e9, 2, '')] }); const r = await w.run(); return [r.added, r.held, w.files['banners.json'].unlimited.slice(list.length)]; };
+  const row = { kind: 'alliance', id: 99012067, name: 'United Cats', tier: 'Obsidian', from: '2026-12-23', until: '2036-12-22' };
+  assert.deepStrictEqual(await go([row], { [OWN.id]: 99012067 }), [0, [1], []]);
+  assert.deepStrictEqual(await go([row], { [OWN.id]: 99000001 }), [1, [], [{ kind: 'corporation', id: OWN.id, name: OWN.name, tier: 'Obsidian', from: '2026-12-23', until: '2027-01-22', pay: [1] }]], 'one of another alliance is, without a field for the alliance');
 });
 
 test('a refused login fails once a day, a silent service not at all, and a renewed login is kept sealed', async () => {
