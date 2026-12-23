@@ -117,9 +117,11 @@
   // commander's cruiser on so many days, the share who flew it again. Both from 270 groups with a file, chosen at random from
   // four sizes, cut on 2026-12-08: 90 days before it, the two weeks after it (TEST; every group counts the same, and the
   // 126 with three later fleets of ten pilots and more count at all). named: later fleets that match one of the doctrines
-  // named (DOCS), page: with the newest 200 killmails alone, other: with another group's doctrines. Until 2026-12-23 the
-  // reading was the newest page and three choices of dear and big fights: 27% on such groups
-  var TEST = { groups: 126, fleets: 5433, page: 0.08, fcFights: 406, fc3: 0.82, fcAgain: [0.2, 0.3, 0.69], again: [0.23, 0.32, 0.63], read: [{ named: 0.39, other: 0.02 }, { named: 0.45, other: 0.03 }] };
+  // named (DOCS), page: with the newest 200 killmails alone, other: with the doctrines of another group that has as many of
+  // them (5.3.0 said 2 and 3%: groups with hardly any doctrine were drawn too). Of the fleets that match none of the twelve,
+  // 80% have a make-up that was not repeated before. Until 2026-12-23 the reading was the newest page and three choices of
+  // dear and big fights: 27% on such groups
+  var TEST = { groups: 126, fleets: 5433, page: 0.08, fcFights: 406, fc3: 0.82, fcAgain: [0.2, 0.3, 0.69], again: [0.23, 0.32, 0.63], read: [{ named: 0.39, other: 0.06 }, { named: 0.45, other: 0.1 }] };
   var LINE = 0.25;   // a hull this common in a fleet is its line, whatever its class: no sign of a special task
   var FADE = 30 * DAY, DOCS = [6, 12], FCS = 6, REGULARS = 8;   // doctrines named: Ruby, Obsidian
   function level(fleets, days) { return days >= 3 && fleets >= 8 ? 2 : days >= 3 && fleets >= 4 ? 1 : 0; }

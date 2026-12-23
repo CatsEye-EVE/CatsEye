@@ -94,7 +94,9 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'up to 6'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual([cells('opi.tb.span'), cells('opi.tb.most')], [['*all of 90 days', 'all of 90 days', 'all of 90 days'], ['*no', 'up to 6', 'up to 12']]);
   assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
-  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 8 + 5 + 3, 'a cross is read out: 5 for the cards about pilots, 3 for the map');
+  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 7 + 5 + 3, 'a cross is read out: 5 for the cards about pilots, 3 for the map');
+  // the measured rate stands under the table with what it means, beside the control (owner: "독트린 적중률이 형편없는데"), not left out
+  assert.match(p.el.innerHTML, /126 groups against 5,?433 fleets of the next two weeks\. 39% matched the list in Ruby and 45% the list in Obsidian; with another group’s list it was 6% and 10%/);
   assert.deepStrictEqual(['opi.tb.foes', 'opi.tb.help', 'opi.tb.altd', 'opi.tb.far', 'opi.tb.many'].map(cells), [['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual(['opi.tb.track', 'opi.tb.near'].map(cells), [['*up to 50', 'up to 100', 'up to 200'], ['*' + t('jumps', 3), 'up to 10 jumps', 'up to 20 jumps']]);
   const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on"><svg class="gem gem-obsidian"[^]*?<\/svg>Obsidian<small>yours/);
@@ -207,7 +209,7 @@ test('the count line names the membership and opens its table; a member does not
   let open = false; const subs = [], p = panel({ c: { sso: { current: () => WHO, member: () => open, onMember: (f) => subs.push(f) } } });
   const line = () => /<div class="opi-limit">(.*?)<\/div>/.exec(p.el.innerHTML)[1];
   assert.match(line(), /<button type="button" class="mbr" data-opi-tiers>Membership: no daily limit</); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
-  p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/); assert.match(p.el.innerHTML, /More member features are on the way\./);
+  p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/); assert.match(p.el.innerHTML, /Group data is renewed every day, and we keep working on the accuracy/);
   open = { until: '2027-01-22', tier: 'Ruby' }; subs.forEach((f) => f()); assert.ok(!/class="mbr"/.test(line()));
   for (const [f, re] of [['app/oplocal.js', /c\.tiers && !g\.free \?/], ['app/util.js', /analyse: analyse, tiers: tiers/], ['app/map.js', /data-sso="tiers"/]]) assert.match(read(f), re, f);
 });

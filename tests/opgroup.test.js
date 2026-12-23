@@ -172,7 +172,7 @@ test('the build: a file for every group with enough killmails, NPC kills left ou
 
 test('the comparison table says what the test of the doctrines found and what members get on the map', () => {
   const P = require('../app/intel-alerts.js').PERKS;
-  deq(O.WORTH, { groups: G.TEST.groups, fleets: G.TEST.fleets, named: G.TEST.read.map((x) => x.named), docs: G.DOCS, near: P.map((x) => x.near), track: P.map((x) => x.follow) });
+  deq(O.WORTH, { groups: G.TEST.groups, fleets: G.TEST.fleets, named: G.TEST.read.map((x) => x.named), other: G.TEST.read.map((x) => x.other), docs: G.DOCS, near: P.map((x) => x.near), track: P.map((x) => x.follow) });
 });
 
 test('a pilot report asks for none of it', async () => {

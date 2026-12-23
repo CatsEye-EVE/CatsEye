@@ -295,7 +295,7 @@
   // (deeper()). Drawn and checked in the browser, from public files: it keeps the tiers apart, it does not keep a secret
   // WORTH: what the table says of Ruby and Obsidian, the numbers of WCGroup.TEST and DOCS and of PERKS in
   // app/intel-alerts.js (a test compares them)
-  var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 126, fleets: 5433, named: [0.39, 0.45], docs: [6, 12], near: [3, 10, 20], track: [50, 100, 200] }, LOCAL = 3;
+  var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 126, fleets: 5433, named: [0.39, 0.45], other: [0.06, 0.1], docs: [6, 12], near: [3, 10, 20], track: [50, 100, 200] }, LOCAL = 3;
   function tierOf(m) { return !m ? 0 : m.tier === 'Obsidian' ? 2 : 1; }
   // ---------- the stone of each tier (owner, 2026-12-23): Silver a brilliant, Ruby an emerald cut, Obsidian a flaked shard.
   // Polygons in plain colours, no gradient ids that could clash, so it also stands in a saved picture or web page ----------
@@ -2474,11 +2474,11 @@
       TIERS.map(function (x, i) { return '<th scope="col"' + (i === now ? ' class="on"' : '') + '>' + gem(x, 24) + x + (i === now ? '<small>' + esc(T('opi.tb.now')) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       head('opi.tb.gPilot') + row('opi.tb.pilot', [1, 1, 1]) + row('opi.tb.foes', [0, 1, 1]) + row('opi.tb.help', [0, 0, 1]) + row('opi.tb.altd', [0, 0, 1]) +
       head('opi.tb.gGroup') + row('opi.tb.span', [T('opi.tb.days', 90), T('opi.tb.days', 90), T('opi.tb.days', 90)]) + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', [0, 1, 1]) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) +
-      row('opi.tb.most', [0, T('opi.tb.upto', WORTH.docs[0]), T('opi.tb.upto', WORTH.docs[1])]) + row('opi.tb.hit', [0, pct(WORTH.named[0]), pct(WORTH.named[1])]) +
+      row('opi.tb.most', [0, T('opi.tb.upto', WORTH.docs[0]), T('opi.tb.upto', WORTH.docs[1])]) +
       head('opi.tb.gMap') + row('opi.tb.near', WORTH.near.map(function (n, i) { return i ? T('opi.tb.upJ', n) : T('jumps', n); })) + row('opi.tb.track', WORTH.track.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.far', [0, 1, 1]) + row('opi.tb.many', [0, 0, 1]) +
       head('opi.tb.gUse') + row('opi.tb.gPilot', day(LIMIT.pilot)) + row('opi.tb.gGroup', day(LIMIT.group)) + row('opl.title', day(LOCAL)) +
       (P ? head('opi.how.price') + row('opi.tb.cost', [T('opi.tb.free'), price(P.tiers.Ruby.isk), price(P.tiers.Obsidian.isk)]) + row('opi.tb.whom', [T('opi.tb.wAll'), T('opi.tb.wOne'), T('opi.tb.wCorp')]) : '') +
-      '</tbody></table><p class="note">' + esc(T('opi.tb.note', fmtN(WORTH.groups), fmtN(WORTH.fleets))) + '</p><p>' + esc(T('opi.tb.grow')) + '</p>' + howTo(0) + '</details>';
+      '</tbody></table><p>' + esc(T('opi.tb.grow')) + '</p><p class="note">' + esc(T('opi.tb.test', fmtN(WORTH.groups), fmtN(WORTH.fleets), pct(WORTH.named[0]), pct(WORTH.named[1]), pct(WORTH.other[0]), pct(WORTH.other[1]))) + '</p><p class="note">' + esc(T('opi.tb.note')) + '</p>' + howTo(0) + '</details>';
   }
   // the doctrines, FCs and regulars found, covered like the cards of a pilot. at: the tier the report is from
   function groupCovers(f, at) {
