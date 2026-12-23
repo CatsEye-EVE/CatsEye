@@ -13,6 +13,7 @@
 - Doctrines : jusqu’à 6 en Ruby, jusqu’à 12 en Obsidian.
 - Pour les pilotes très actifs, jusqu’à 800 killmails sont lus au lieu de 200 : heures d’activité, vaisseaux habituels et compagnons plus précis.
 - Plus d’alts sont trouvés. Nouveaux indices : noms proches, même fit perdu ensemble, premier et dernier combat de la journée.
+- Les alts sans aucun killmail commun sont trouvés aussi : des personnages aux ID voisins qui ont rejoint la même corporation au même moment. Une corporation dont au moins la moitié des membres semble être un seul joueur est signalée.
 - Le main est nommé plus souvent : créé au moins un mois plus tôt, avec cinq fois plus de kills.
 - Sur les pilotes des grandes alliances, la page se fige bien moins longtemps.
 - Les textes sur l’adhésion parlent partout de don en ISK.

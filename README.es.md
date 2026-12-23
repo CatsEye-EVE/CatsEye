@@ -13,6 +13,7 @@
 - Doctrinas: hasta 6 en Ruby y hasta 12 en Obsidian.
 - De los pilotos muy activos se leen hasta 800 killmails en lugar de 200: horas de actividad, naves habituales y compañeros más precisos.
 - Se encuentran más alts. Señales nuevas: nombres parecidos, el mismo fit perdido juntos y el primer y el último combate del día.
+- También se encuentran alts que nunca compartieron un killmail: personajes con ID vecinos que entraron en la misma corporación en el mismo momento. Se indica si al menos la mitad de una corporación parece un solo jugador.
 - El personaje principal se nombra más a menudo: creado al menos un mes antes y con cinco veces más bajas.
 - Con pilotos de alianzas grandes la página se queda parada mucho menos tiempo.
 - Los textos sobre la membresía hablan siempre de donación de ISK.

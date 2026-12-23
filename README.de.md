@@ -13,6 +13,7 @@
 - Doktrinen: bis zu 6 in Ruby, bis zu 12 in Obsidian.
 - Bei aktiven Piloten werden bis zu 800 statt 200 Killmails gelesen: genauere aktive Zeiten, übliche Schiffe und Mitflieger.
 - Mehr Twinks werden gefunden. Neue Zeichen: ähnliche Namen, gemeinsam verlorene gleiche Fittings, der erste und letzte Kampf eines Tages.
+- Auch Twinks ohne gemeinsame Killmails werden gefunden: Charaktere mit benachbarten IDs, die im selben Moment derselben Corporation beigetreten sind. Wirkt mindestens die Hälfte einer Corporation wie ein einziger Spieler, wird das angezeigt.
 - Der Main wird öfter genannt: mindestens einen Monat früher erstellt und fünfmal so viele Kills.
 - Bei Piloten großer Allianzen steht die Seite viel kürzer still.
 - In den Texten zur Mitgliedschaft heißt es jetzt überall ISK-Spende.

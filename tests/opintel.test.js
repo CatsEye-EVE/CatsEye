@@ -575,6 +575,46 @@ test('a busy pilot: the older pages read for the companions count in the lists t
   deq([q.n, q.withC.map((x) => x[0])], [200, [71]]); deq(r.risk, q.risk, 'the danger goes by the newest page');
 });
 
+test('alts on no killmail: corporation mates with neighbouring ids who joined together, an alt\'s own ones, and a corporation of one player', async () => {
+  const ctx = { console, setTimeout, URL };
+  ctx.globalThis = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  ['app/oprisk.js', 'app/opmbx.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
+  const OI = ctx.WCOpIntel, ME = 2123400000, FAR = 2117000000, MIN = 60e3, T0 = Date.UTC(2026, 0, 24, 15), C = 98000500;
+  // id -> [corporation, minutes after the pilot that they joined it]. FAR is the pilot's own by the bio, FAR + 4 joined with FAR
+  const who = { [ME]: [C, 0], [ME + 3]: [C, 1], [ME - 40]: [C, 300], [ME + 9]: [C, 9000], [ME + 10]: [98000777, 0], [FAR]: [C, 50000], [FAR + 4]: [C, 50001] };
+  const asked = [], ctxOf = (upTo) => ({ t: (k) => k, lang: () => 'en', load: () => null, save: () => {}, loadScript: () => Promise.resolve(), portrait: () => Promise.reject(new Error('none')),
+    zk: (u) => Promise.resolve(/stats/.test(u) ? { info: { name: 'Quiet Pilot', corporationID: C, memberCount: 5, ceoID: ME }, labels: {}, activity: {} } : []),
+    esiPost: (p, ids) => {
+      if (!/affiliation/.test(p)) return Promise.resolve(ids.map((id) => ({ id, name: 'Someone ' + (id % 1000) })));
+      asked.push(ids.length);
+      if (ids.some((x) => x > upTo)) return Promise.reject(Object.assign(new Error('ESI 400'), { status: 400 }));
+      return Promise.resolve(ids.map((id) => ({ character_id: id, corporation_id: who[id] ? who[id][0] : 1000167 })));
+    },
+    esiGet: (p) => {
+      const id = +/characters\/(\d+)/.exec(p)[1], w = who[id];
+      return Promise.resolve(/history/.test(p) ? [{ corporation_id: w[0], start_date: new Date(T0 + w[1] * MIN).toISOString() }] :
+        { birthday: id < ME - 1e6 ? '2019-01-01T00:00:00Z' : '2026-01-24T14:03:10Z', description: id === ME ? 'Main: <a href="showinfo:1377//' + FAR + '">Far One</a>' : '' });
+    } });
+  const r = await OI.fetchReport(ctxOf(Infinity), { kind: 'character', id: ME }), by = {};
+  r.mbx.alts.forEach((x) => { by[x.id] = [x.level, x.why.join('+'), x.via || 0]; });
+  deq(by, { [ME + 3]: ['high', 'made+join', 0], [ME - 40]: ['maybe', 'made', 0], [FAR]: ['high', 'said', 0], [FAR + 4]: ['high', 'via', FAR] });
+  assert.ok(r.mbx.alts.every((x) => r.names[x.id]), 'every one has a name');
+  assert.strictEqual(r.mbx.alts[r.mbx.alts.length - 1].level, 'maybe', 'the possible one last');
+  deq(asked, [241, 241]);
+  // the end of the range: one id nobody has turns the list down, the side below is still read
+  asked.length = 0;
+  deq((await OI.nearOf(ctxOf(ME + 20), ME)).map((x) => [x.id - ME, x.sign]), [[-40, 'day']], 'a mate above is out of reach then');
+  deq(asked, [241, 121, 121]);
+  deq(await OI.nearOf(Object.assign(ctxOf(Infinity), { esiPost: () => Promise.reject(new Error('down')) }), ME), []);
+  // the corporation: the CEO and two who joined with them are three of five
+  who[ME + 5] = [C, 0];
+  const g = await OI.fetchReport(ctxOf(Infinity), { kind: 'corporation', id: C });
+  deq(g.mbx.one, { n: 3, of: 5 });
+  delete who[ME + 5];
+  assert.strictEqual((await OI.fetchReport(ctxOf(Infinity), { kind: 'corporation', id: C })).mbx.one, undefined, 'two of five are no corporation of one player');
+});
+
 test('multibox and fight roles: co-attackers\' pages and loss pages, high groups only, roles from the pilot\'s own kills, coalition in the header', async () => {
   const ctx = { console };
   ctx.globalThis = ctx; ctx.self = ctx;

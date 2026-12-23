@@ -174,6 +174,27 @@
     });
     return at.length > 1 && met / Math.min(A.length, B.length) < OWNER.part ? 1 : at.length;
   }
+  /* Characters one player makes in one sitting have neighbouring ids, and that shows without a single killmail: a scout, a
+     hauler, a client that never fought. ESI's affiliation answers for a whole range of ids at once, so those in the same
+     player corporation are known with one request, and their join dates say the rest. Measured on 2026-12-23 with pilots
+     drawn at random from the public killmails: of 193 corporation mates within 120 ids of 286 pilots 138 joined a
+     corporation in the same two minutes, 167 within a day. Among 697,000 ids 6,000 away (as many pilots, the same
+     corporations) there were 72 mates, 6 within a day and none within two minutes. Beyond 120 ids they thin out, and
+     being in one alliance only says nothing (1 of 337). */
+  var NEAR = { ids: 120, day: 86400 };
+  // ids were counted up from 90,000,000 to 98,000,000 and again from 2,100,000,000; between them there is no neighbour
+  function nearIds(id) {
+    var out = [];
+    if (!(id > 9e7 + NEAR.ids && id < 98e6 - NEAR.ids) && !(id > NEW_ID + NEAR.ids)) return out;
+    for (var x = id - NEAR.ids; x <= id + NEAR.ids; x++) out.push(x);
+    return out;
+  }
+  // how two corporation mates with neighbouring ids joined: 'joins' (together, more than once), 'join', 'day' or ''
+  function nearSign(a, b) {
+    var n = joinTimes(a, b);
+    if (n || joinSync(a, b)) return n > 1 ? 'joins' : 'join';
+    return (a || []).some(function (x) { return x[0] >= 98e6 && (b || []).some(function (y) { return y[0] === x[0] && Math.abs(y[1] - x[1]) <= NEAR.day; }); }) ? 'day' : '';
+  }
   // the game's own bio for a new character, one per school and career in every client language (hashes of the texts in
   // the static data): many strangers share those. A text of one's own is a sign, not proof: of 489 such bios 14 texts
   // were on 2+ characters, 8 of them plainly one player's (names made alike), the rest a corp motto or a copied overview
@@ -908,6 +929,6 @@
   }
 
   return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
-    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, nameKin: nameKin, syncOf: syncOf, twinOf: twinOf, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, nameGroups: nameGroups,
-    bioKey: bioKey, bioHash: bioHash, saidIn: saidIn, linkedIn: linkedIn, saidOf: saidOf, said: said, followOf: followOf, altsOf: altsOf, boxed: boxed, joinTimes: joinTimes, signsOf: signsOf, supportHull: supportHull };
+    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, nameKin: nameKin, syncOf: syncOf, twinOf: twinOf, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, NEAR: NEAR, nameGroups: nameGroups,
+    nearIds: nearIds, nearSign: nearSign, bioKey: bioKey, bioHash: bioHash, saidIn: saidIn, linkedIn: linkedIn, saidOf: saidOf, said: said, followOf: followOf, altsOf: altsOf, boxed: boxed, joinTimes: joinTimes, signsOf: signsOf, supportHull: supportHull };
 });

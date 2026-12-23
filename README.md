@@ -14,6 +14,7 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - Doctrines: up to 6 in Ruby, up to 12 in Obsidian.
 - For busy pilots up to 800 killmails are read instead of 200, for better active hours, usual ships and companions.
 - More alts are found. New signs: like names, the same fit lost together, and the first and last fight of a day.
+- Alts that never shared a killmail are found too: characters with neighbouring IDs who joined the same corporation at the same moment. A corporation is marked when at least half of its members look like one player.
 - The main is named more often: a character made at least a month earlier with five times the kills counts as the main.
 - On pilots of large alliances the page stands still for a much shorter time.
 - Membership texts now say ISK donation throughout.

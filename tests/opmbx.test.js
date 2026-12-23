@@ -423,3 +423,16 @@ test('one person by what the characters write, both ways and through each other'
   assert.deepEqual(M.saidOf(1, [], { 1: { said: [{ id: 2, as: 'main' }] }, 2: { said: [{ id: 1, as: 'main' }] } }), { ids: [2], main: 0 }, 'each calls the other one the main');
   assert.deepEqual(M.saidOf(4, [], {}), { ids: [], main: 0 });
 });
+test('neighbouring ids: only where ids were counted up, and what the join dates of two corporation mates say', () => {
+  const l = j(M.nearIds(2123400000));
+  assert.deepEqual([l.length, l[0], l[240]], [241, 2123399880, 2123400120]);
+  assert.strictEqual(M.nearIds(95000000).length, 241);
+  for (const id of [1000, 500000000, 1999999999, 97999999, 90000001, 2100000001, 0, undefined]) assert.strictEqual(M.nearIds(id).length, 0, 'no neighbours: ' + id);
+  const D = 86400, T = 1.7e9, a = [[1000167, T], [98000001, T + 100], [98000002, T + 90 * D]];
+  assert.strictEqual(M.nearSign(a, [[98000001, T + 160]]), 'join');
+  assert.strictEqual(M.nearSign(a, [[98000001, T + 160], [98000002, T + 90 * D + 60]]), 'joins');
+  assert.strictEqual(M.nearSign(a, [[98000001, T + 5 * 3600]]), 'day');
+  assert.strictEqual(M.nearSign(a, [[98000001, T + 3 * D]]), '');
+  assert.strictEqual(M.nearSign(a, [[1000167, T]]), '', 'the corporation of new characters says nothing');
+  assert.strictEqual(M.nearSign([], null), '');
+});
