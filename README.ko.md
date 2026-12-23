@@ -52,7 +52,7 @@
 - **[게캠·퍽치기 확인](https://catseye-eve.github.io/CatsEye/guide-ko.html#camps)**: zKillboard 실시간 킬 피드로 로섹·널의 게캠과 하이섹 퍽치기를 지도와 내 경로 위에 표시합니다.
 - **[실시간 킬·교전](https://catseye-eve.github.io/CatsEye/guide-ko.html#live)**: 최근 1시간 동안 난 킬을 전부 지도에 찍습니다. 진행 중인 교전은 양쪽 편까지, 로밍 갱은 지나온 길까지 그려 줍니다.
 - **[디스캔·로컬 인텔](https://catseye-eve.github.io/CatsEye/guide-ko.html#intel)**: 디스캔 결과나 로컬 명단을 한 칸에 붙여 넣으면 알아서 구분해 정리합니다. EVE로 로그인하면 그 아래 로컬 위협 분석이 명단에서 누가 위험하고 누가 함께 다니는지 알려 줍니다(하루 3회). [전투 로그 분석](https://catseye-eve.github.io/CatsEye/guide-ko.html#pvp)은 내 게임로그나 킬메일로 피해량, DPS, 명중률, 상대를 정리합니다.
-- **[파일럿·콥·얼라 분석](https://catseye-eve.github.io/CatsEye/guide-ko.html#opi)**: EVE로 로그인하고 파일럿을 넣으면 위험도, 활동 시간, 주력 함선, 피팅, 알트 추정 캐릭터, 다음 교전 예상을 보여 줍니다. 콥이나 얼라이언스를 넣으면 활동 시간, 주요 교전 성계, 주력 함선을 알려 주고, 후원자는 독트린과 유력 FC까지 봅니다. 공개 킬메일 기준이고, 하루에 파일럿 3회와 콥·얼라 1회입니다.
+- **[파일럿·콥·얼라 분석](https://catseye-eve.github.io/CatsEye/guide-ko.html#opi)**: EVE로 로그인하고 파일럿을 넣으면 위험도, 활동 시간, 주력 함선, 피팅, 알트 추정 캐릭터, 다음 교전 예상을 보여 줍니다. 콥이나 얼라이언스를 넣으면 활동 시간, 주요 교전 성계, 주력 함선을 알려 주고, ISK 후원자는 독트린과 유력 FC까지 봅니다. 공개 킬메일 기준이고, 하루에 파일럿 3회와 콥·얼라 1회입니다.
 
 ### 시세와 자산
 
