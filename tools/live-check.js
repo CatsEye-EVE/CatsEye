@@ -124,6 +124,18 @@ const checks = [
     need(iv < 14, 'intraday list is ' + iv.toFixed(1) + ' hours old');
     return 'days to ' + d.date + ', prices ' + h.toFixed(1) + ' h old';
   } },
+  { name: 'Group files on the site', run: async () => {   // analysis of a corporation or alliance, and the region detail
+    const r = await get(SITE + 'grp/index.json'), g = await get(SITE + 'grp/regions.json'), d = r.body, v = g.body;
+    need(r.status === 200 && d && d.a && d.c, 'no list of groups (HTTP ' + r.status + ')');
+    need(d.a.length > 150 && d.c.length > 400, 'only ' + d.a.length + ' alliances and ' + d.c.length + ' corporations');
+    const age = (Date.now() - d.to) / DAY;
+    need(age < 4, 'last killmail day ended ' + age.toFixed(1) + ' days ago');
+    need(g.status === 200 && v && v.r && Object.keys(v.r).length > 40, 'no regions (HTTP ' + g.status + ')');
+    need(v.to === d.to, 'the regions are of another day');
+    const one = await get(SITE + 'grp/a' + d.a[0] + '.json');
+    need(one.status === 200 && one.body && one.body.x, 'group file without the facts for members (HTTP ' + one.status + ')');
+    return d.a.length + ' alliances, ' + d.c.length + ' corporations, ' + Object.keys(v.r).length + ' regions';
+  } },
   { name: 'Sector activity on the site', run: async () => {
     const r = await get(SITE + 'data/activity.json'), y = await get(SITE + 'data/activity-year.json'), d = r.body, K = ['high', 'low', 'null', 'wh', 'pochven'];
     need(r.status === 200 && d && d.sec, 'no board (HTTP ' + r.status + ')');
