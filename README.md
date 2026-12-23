@@ -8,12 +8,15 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.2 · Share analyses by link](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.2)**
+**[5.3.0 · 90 days of every group, and more alts found](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
 
-- Copy Discord link: whoever opens the link of an analysis sees its summary at once, without a login, and can open the full analysis with their own tier. Links of corporations and alliances never name the doctrines or FCs.
-- The stone of your tier on analysis results is small now, without its name.
-- Saved web pages have the colours of Cat's Eye.
-- Tier names have the colours of the table that compares them.
+- The corp and alliance analysis reads all public killmails of the last 90 days for groups with 1,000 or more in that time, and up to 1,000 of the newest for smaller ones. It used to read the newest 200, a few hours of a large alliance.
+- Doctrines: up to 6 in Ruby, up to 12 in Obsidian.
+- For busy pilots up to 800 killmails are read instead of 200, for better active hours, usual ships and companions.
+- More alts are found. New signs: like names, the same fit lost together, and the first and last fight of a day.
+- The main is named more often: a character made at least a month earlier with five times the kills counts as the main.
+- The page no longer stands still for seconds on pilots of large alliances.
+- Membership texts now say ISK donation throughout.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

@@ -7,12 +7,15 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.2 · Análisis compartidos por enlace](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.2)**
+**[5.3.0 · 90 días completos de cada grupo y más alts encontrados](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
 
-- Copiar enlace para Discord: quien abre el enlace de un análisis ve el resumen al momento, sin iniciar sesión, y puede abrir el análisis completo con su propio nivel. Los enlaces de corporaciones y alianzas no nombran doctrinas ni FC.
-- La gema del nivel en los resultados ahora es pequeña y sin nombre.
-- Las páginas guardadas llevan los colores de Cat's Eye.
-- Los nombres de los niveles llevan los colores de la tabla que los compara.
+- El análisis de corporaciones y alianzas lee todos los killmails públicos de los últimos 90 días si el grupo tiene 1000 o más en ese tiempo, y hasta 1000 de los más recientes si es menor. Antes leía los 200 últimos: unas horas de una alianza grande.
+- Doctrinas: hasta 6 en Ruby y hasta 12 en Obsidian.
+- De los pilotos muy activos se leen hasta 800 killmails en lugar de 200: horas de actividad, naves habituales y compañeros más precisos.
+- Se encuentran más alts. Señales nuevas: nombres parecidos, el mismo fit perdido juntos y el primer y el último combate del día.
+- El personaje principal se nombra más a menudo: creado al menos un mes antes y con cinco veces más bajas.
+- La página ya no se queda parada varios segundos con pilotos de alianzas grandes.
+- Los textos sobre la membresía hablan siempre de donación de ISK.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

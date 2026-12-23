@@ -7,12 +7,15 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.2 · Partage des analyses par lien](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.2)**
+**[5.3.0 · 90 jours complets de chaque groupe et plus d’alts trouvés](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
 
-- Copier le lien Discord : la personne qui ouvre le lien d’une analyse voit aussitôt le résumé, sans connexion, et peut ouvrir l’analyse complète avec son propre niveau. Les liens de corporations et d’alliances ne nomment ni doctrines ni FC.
-- La pierre du niveau sur les résultats est maintenant petite et sans nom.
-- Les pages enregistrées reprennent les couleurs de Cat's Eye.
-- Les noms des niveaux reprennent les couleurs du tableau comparatif.
+- L’analyse de corporation et d’alliance lit tous les killmails publics des 90 derniers jours si le groupe en a 1 000 ou plus sur cette période, sinon les plus récents, jusqu’à 1 000. Elle lisait les 200 derniers, soit quelques heures d’une grande alliance.
+- Doctrines : jusqu’à 6 en Ruby, jusqu’à 12 en Obsidian.
+- Pour les pilotes très actifs, jusqu’à 800 killmails sont lus au lieu de 200 : heures d’activité, vaisseaux habituels et compagnons plus précis.
+- Plus d’alts sont trouvés. Nouveaux indices : noms proches, même fit perdu ensemble, premier et dernier combat de la journée.
+- Le main est nommé plus souvent : créé au moins un mois plus tôt, avec cinq fois plus de kills.
+- La page ne se fige plus plusieurs secondes sur les pilotes des grandes alliances.
+- Les textes sur l’adhésion parlent partout de don en ISK.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

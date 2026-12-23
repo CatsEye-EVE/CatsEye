@@ -7,12 +7,15 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.2.2 · Analysen per Link teilen](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.2)**
+**[5.3.0 · 90 Tage jeder Gruppe und mehr gefundene Twinks](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
 
-- Discord-Link kopieren: Wer den Link einer Analyse öffnet, sieht sofort die Kurzfassung, ohne Anmeldung, und kann die vollständige Analyse mit der eigenen Stufe öffnen. Links von Corporations und Allianzen nennen weder Doktrinen noch FCs.
-- Der Stein der Stufe auf Analyseergebnissen ist jetzt klein und steht ohne Namen.
-- Gespeicherte Webseiten tragen die Farben von Cat's Eye.
-- Die Namen der Stufen tragen die Farben der Vergleichstabelle.
+- Die Corp- & Allianzanalyse liest alle öffentlichen Killmails der letzten 90 Tage, wenn eine Gruppe in dieser Zeit 1.000 oder mehr hat, sonst die neuesten, bis zu 1.000. Bisher waren es die neuesten 200, bei einer großen Allianz also ein paar Stunden.
+- Doktrinen: bis zu 6 in Ruby, bis zu 12 in Obsidian.
+- Bei aktiven Piloten werden bis zu 800 statt 200 Killmails gelesen: genauere aktive Zeiten, übliche Schiffe und Mitflieger.
+- Mehr Twinks werden gefunden. Neue Zeichen: ähnliche Namen, gemeinsam verlorene gleiche Fittings, der erste und letzte Kampf eines Tages.
+- Der Main wird öfter genannt: mindestens einen Monat früher erstellt und fünfmal so viele Kills.
+- Bei Piloten großer Allianzen steht die Seite nicht mehr sekundenlang still.
+- In den Texten zur Mitgliedschaft heißt es jetzt überall ISK-Spende.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
