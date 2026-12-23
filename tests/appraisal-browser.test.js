@@ -173,7 +173,7 @@ function parentPage() {
     // the full app: menu order, the windows beside it, the tool inside it
     await open('/map.html#utab-ap');
     await until(() => q('#apIn'), 'tool in the app');
-    check([...d.querySelectorAll('#utilNav [data-upage]')].map((b) => b.dataset.upage).join() === 'dscan,opi,ap,gank,pvp,wh,pi,haul,field', 'menu order');
+    check([...d.querySelectorAll('#utilNav [data-upage]')].map((b) => b.dataset.upage).join() === 'dscan,opi,ap,gank,pvp,wh,pi,haul,act,field', 'menu order');
     const base = location.origin + '/';
     check([...d.querySelectorAll('#utilNav .unav-ext')].map((a) => a.href.replace(base, '')).join() === 'appraisal.html,gank.html,map.html?tool=pvp,wormholes.html,pi.html', 'own windows');
     check(q('#apPage').href === base + 'appraisal.html' && !q('#apPage').hidden, 'button on the card');

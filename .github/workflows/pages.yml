@@ -29,6 +29,7 @@ on:
       - 'tools/build_groups.js'
       - 'tools/coal_verite.py'
       - 'tools/build_heat.py'
+      - 'tools/build_activity.py'
       - 'tools/pull_notice.py'
       - 'tools/release-notice.js'
       - 'tools/guide_pages.js'
@@ -174,6 +175,8 @@ jobs:
         run: git diff --quiet -- data/coalitions.json || echo "list=$(gzip -9nc data/coalitions.json | base64 -w0)" >> "$GITHUB_OUTPUT"
       - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
         run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
+      - name: Sector activity (public killmail archive, starting from the counts that are live; kept when it fails)
+        run: python3 tools/build_activity.py || echo "sector activity kept from the repository"
       - name: Notices and banners from the notice repository (the committed copy stays when it fails)
         run: python3 tools/pull_notice.py || echo "notices kept from the repository"
       - name: Identify the published release
@@ -253,7 +256,7 @@ jobs:
           # tags for scripts loaded on demand (system info, market items, the 3D fight replay, the UI text of each
           # language, the admin panel)
           lazy = {k: v for k, v in tag.items() if (k.startswith('data/') and k.endswith('.js'))
-                  or k in ('app/pvp3d.js', 'app/admin.js', 'app/opintel.js', 'app/opmbx.js', 'app/opgroup.js', 'app/opknown.js', 'app/opshare.js', 'app/oprisk.js', 'app/opcombat.js', 'app/opinsight.js', 'app/opplace.js', 'app/opfit.js', 'app/oplocal.js', 'app/shot.js') or re.fullmatch(r'app/i18n-[a-z]{2}\.js', k)}
+                  or k in ('app/pvp3d.js', 'app/admin.js', 'app/opintel.js', 'app/opmbx.js', 'app/opgroup.js', 'app/opknown.js', 'app/opshare.js', 'app/oprisk.js', 'app/opcombat.js', 'app/opinsight.js', 'app/opplace.js', 'app/opfit.js', 'app/activity.js', 'app/activity.css', 'app/oplocal.js', 'app/shot.js') or re.fullmatch(r'app/i18n-[a-z]{2}\.js', k)}
           page = page.replace('<!-- head -->', '<!-- head -->\n<script>window.WC_HASH = ' + json.dumps(lazy, separators=(',', ':')) + ';</script>', 1)
           page = csp(page)
           for name in ('map.html', 'index.html'):

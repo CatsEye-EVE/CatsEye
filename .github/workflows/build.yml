@@ -29,6 +29,8 @@ on:
       - 'app/opinsight.js'
       - 'app/opplace.js'
       - 'app/opfit.js'
+      - 'app/activity.js'
+      - 'app/activity.css'
       - 'app/oplocal.js'
       - 'app/opgroup.js'
       - 'app/opknown.js'

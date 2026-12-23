@@ -1,0 +1,110 @@
+// sector activity: tools/build_activity.py counts and keeps the days, app/activity.js draws the line, the board and the page
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const root = path.resolve(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+function py(code) {
+  const r = spawnSync('python3', ['-c', 'import json, sys, datetime as D\nsys.path.insert(0, ' + JSON.stringify(path.join(root, 'tools')) + ')\nimport build_activity as A\n' + code], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
+test('the index is 100 on an average week, whatever the day of the week', () => {
+  // twice as many losses on Sundays, all year long; then a week with half of them
+  const out = py(`first = D.date(2025, 12, 16)
+v = [200 if (first + n * A.DAY).weekday() == 6 else 100 for n in range(A.KEEP)]
+avg, week, idx = A.series(v, first)
+w = v[:-7] + [x // 2 for x in v[-7:]]
+_, _, half = A.series(w, first)
+gap = list(v); gap[-3] = None
+_, _, g = A.series(gap, first)
+print(json.dumps([avg, week, idx[0], idx[-1], len(idx), half[-1], half[-8], g[-1]]))`);
+  assert.ok(Math.abs(out[0] - 114.2) < 0.3); assert.deepStrictEqual(out[1], [100, 100, 100, 100, 100, 100, 200]);
+  assert.deepStrictEqual([out[2], out[3], out[4]].map(Math.round), [100, 100, 366]);
+  assert.ok(out[5] > 50 && out[5] < 52, 'half the losses: about 50'); assert.strictEqual(Math.round(out[6]), 101); assert.strictEqual(Math.round(out[7]), 100, 'a day that is not known does not count as quiet');
+});
+
+test('a day is read again at 2, 3 and 7 days, missing ones are filled a few at a time, and nothing is asked for twice', () => {
+  const out = py(`now = D.datetime(2026, 12, 23, 13, tzinfo=D.timezone.utc)
+full = {(now.date() - n * A.DAY).isoformat(): {'a': n, 's': {}, 'r': {}} for n in range(1, 400)}
+one = dict(full); one.pop('2026-06-01')
+f = lambda l: [x.isoformat() for x in l]
+print(json.dumps([f(A.due(full, now)), f(A.due(full, now + D.timedelta(hours=14))), f(A.due(full, now + D.timedelta(days=1))), f(A.due(one, now)), len(A.due({}, now))]))`);
+  assert.deepStrictEqual(out[0], [], 'the next builds of the day read nothing');
+  assert.deepStrictEqual(out[1], ['2026-12-22', '2026-12-21', '2026-12-17'], 'before 06:00 UTC yesterday is not asked for yet');
+  assert.deepStrictEqual(out[2], ['2026-12-23', '2026-12-22', '2026-12-21', '2026-12-17']);
+  assert.deepStrictEqual(out[3], ['2026-06-01']); assert.strictEqual(out[4], 12);
+});
+
+test('the copy that read a day later wins, and the file keeps 372 days', () => {
+  const out = py(`day = lambda a, n: {'a': a, 's': dict.fromkeys(A.SECTORS, n), 'r': {'10000002': n}}
+m = A.merge({'2026-12-20': day(2, 5), '2026-12-21': day(1, 6)}, {'2026-12-20': day(3, 7), '2025-01-01': day(9, 9)})
+p = A.pack(m, D.date(2026, 12, 21), {'2026-11': {}})
+u = A.unpack(json.loads(json.dumps(p)))
+print(json.dumps([m['2026-12-20']['s']['wh'], len(p['age']), p['s0'], sorted(u), u['2026-12-21']['r'], A.unpack({})]))`);
+  assert.deepStrictEqual(out, [7, 372, '2025-12-15', ['2026-12-20', '2026-12-21'], { 10000002: 6 }, {}]);
+});
+
+test('systems and regions get their sector from the map data', () => {
+  const out = py(`s, r, k = A.world()
+print(json.dumps([s(30000142), s(30002813), s(30004759), s(31000005), s(30045328) , s(32000001), r(30000142), k[10000002], k[10000070], k[10000060]]))`);
+  assert.deepStrictEqual(out.slice(0, 4), ['high', 'low', 'null', 'wh']); assert.strictEqual(out[5], null, 'abyssal space belongs to no sector');
+  assert.deepStrictEqual(out.slice(6), [10000002, 'high', 'pochven', 'null']);
+});
+
+test('the committed files fit together, and what the map loads stays small', () => {
+  const small = JSON.parse(read('data/activity.json')), big = JSON.parse(read('data/activity-year.json')), days = JSON.parse(read('data/activity-days.json'));
+  assert.strictEqual(small.d, big.d); assert.strictEqual(days.age.length, 372); assert.ok(days.age.filter((x) => x !== null).length > 360);
+  for (const k of ['high', 'low', 'null', 'wh', 'pochven']) { assert.strictEqual(small.sec[k][0], big.sec[k].i.at(-1)); assert.strictEqual(small.sec[k][1], big.sec[k].i.at(-8)); assert.strictEqual(small.sec[k][4].length, 30); assert.strictEqual(big.sec[k].i.length, 366); assert.strictEqual(big.mer.sec[k].length, 4); }
+  assert.ok(read('data/activity.json').length < 1500, 'the line and the board'); assert.ok(read('data/activity-year.json').length < 12000, 'the detail page');
+});
+
+const A = require('../app/activity.js');
+const TXT = { 'act.vs': 'vs last week', 'act.same': 'no change' };
+function start(over) {
+  A.init(Object.assign({ t: (k, a, b) => (TXT[k] || k) + (a == null ? '' : ' ' + a) + (b == null ? '' : ' ' + b), num: (n) => String(n), locale: () => 'en-US', region: (id) => 'R' + id, players: () => Promise.resolve(23937), open() {}, hideLine() {},
+    site: (p) => Promise.resolve(JSON.parse(read(p))) }, over));
+}
+const el = () => ({ innerHTML: '', listeners: {}, isConnected: true, classList: { add() {} }, addEventListener(k, f) { this.listeners[k] = f; }, get firstChild() { return this.innerHTML ? {} : null; }, querySelector: () => null });
+
+test('110 and more lights up, 90 and less is dimmed, and a change is told in points', () => {
+  assert.deepStrictEqual([109, 110, 254, 91, 90, 0].map(A.tone), ['mid', 'up', 'up', 'mid', 'down', 'down']);
+  start(); assert.deepStrictEqual([A.diff(103, 101), A.diff(71, 76), A.diff(80, 80)], ['▲ 2', '▼ 5', 'no change']);
+  assert.strictEqual((A.led(1234).match(/<circle/g) || []).length, (A.led(999).match(/<circle/g) || []).length, 'never more than three digits');
+});
+
+test('the line and the board show the same numbers; the year is not read for them', async () => {
+  const asked = []; start({ site: (p) => { asked.push(p); return Promise.resolve(JSON.parse(read(p))); } });
+  const line = el(), board = el(), d = JSON.parse(read('data/activity.json')).sec; await A.line(line); await A.board(board);
+  for (const k of Object.keys(d)) { assert.ok(line.innerHTML.includes('act.s.' + k + '<b>' + d[k][0] + '</b>'), k); assert.ok(board.innerHTML.includes('data-ax="' + k + '"')); assert.ok(board.innerHTML.includes('<span class="sr">' + d[k][0] + '</span>')); }
+  assert.deepStrictEqual(asked, ['data/activity.json'], 'one small file for both');
+  assert.match(line.innerHTML, /data-ax-off/); assert.ok(!/aria-pressed/.test(board.innerHTML), 'on the first page a sector leads to its page');
+});
+
+test('without its data nothing is drawn and the caller is told', async () => {
+  const fresh = path.join(root, 'app/activity.js'); delete require.cache[fresh]; const B = require(fresh);
+  B.init({ t: (k) => k, site: () => Promise.reject(new Error('HTTP 404')), players: () => Promise.resolve(null) });
+  const box = el(); await assert.rejects(B.board(box), /404/); assert.strictEqual(box.innerHTML, '');
+});
+
+test('it is loaded after the map, on wide screens only, can be switched off, and has its own page in Utilities', () => {
+  const map = read('app/map.js'), util = read('app/util.js'), css = read('app/map.css');
+  assert.ok(!/activity\.(js|css)/.test(read('map.html')), 'not with the page'); assert.match(read('map.html'), /class="app act-on" id="app"/, 'its place is free from the first paint'); assert.match(map, /activity: canRefresh\(\) && !soloTool \? activity : null/); assert.match(map, /function actWide\(\) \{ return tabMode\(\)/); assert.match(map, /if \(!actUp \|\| !actOn\(\) \|\| !actWide\(\) \|\| document\.hidden/);
+  assert.match(map, /id="lookAct"/); assert.match(map, /save\('actLine', !!on\)/); assert.match(map, /#utab-\(dscan\|opi\|ap\|gank\|haul\|pi\|pvp\|act\|/);
+  assert.match(util, /if \(!api\.activity \|\| \$\('util'\)\.hidden\) return;/, 'a phone that opens the map loads nothing of it'); assert.match(css, /@media \(min-width: 861px\) \{ html:not\(\[data-start\]\) \.app\.act-on:not\(\.v-page\) > \.bar/);
+  assert.match(read('app/activity.css'), /prefers-reduced-motion: reduce/);
+  ['.github/workflows/build.yml', '.github/workflows/pages.yml', 'desktop-map/scripts/prepare-web.js'].forEach((f) => ['app/activity.js', 'app/activity.css'].forEach((x) => assert.ok(read(f).includes(x), f + ' lacks ' + x)));
+  assert.match(read('.github/workflows/pages.yml'), /python3 tools\/build_activity\.py \|\| echo/); assert.match(read('tools/live-check.js'), /Sector activity on the site/);
+});
+
+test('every text of it is there in seven languages', () => {
+  const I = read('app/i18n.js'), used = new Set([...read('app/activity.js').matchAll(/'(act\.[a-zA-Z0-9.]+)'/g)].map((m) => m[1]).filter((k) => k !== 'act.s.'));
+  ['high', 'low', 'null', 'wh', 'pochven'].forEach((k) => used.add('act.s.' + k)); ['act.fail', 'look.act', 'util.act'].forEach((k) => used.add(k));
+  used.forEach((k) => { const m = new RegExp("^    '" + k.replace(/\./g, '\\.') + "': (\\[.*\\]),$", 'm').exec(I); assert.ok(m, k); assert.strictEqual(Function('return ' + m[1])().filter(Boolean).length, 7, k); });
+  assert.ok(used.size > 25);
+});

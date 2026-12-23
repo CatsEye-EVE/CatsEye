@@ -50,7 +50,7 @@
 </head>
 <body>
 <!-- body -->
-<div class="app" id="app">
+<div class="app act-on" id="app"><!-- act-on: keeps the place of #actLine free from the first paint; map.js takes it away when the line is off -->
   <h1 class="sr">Cat's Eye: EVE Online map, gate camp checker and route planner</h1>
   <header class="bar">
     <button type="button" id="mapMenu" aria-expanded="true" aria-controls="views mapTools mapSettings"><span aria-hidden="true">☰</span> <span data-t="phone.menu">Menu</span></button>
@@ -144,6 +144,8 @@
       </div>
     </div>
   </header>
+
+  <div class="act-line ax" id="actLine" hidden></div>
 
   <main class="stage" id="stage">
     <canvas id="map" aria-label="New Eden"></canvas>

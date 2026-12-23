@@ -124,6 +124,17 @@ const checks = [
     need(iv < 14, 'intraday list is ' + iv.toFixed(1) + ' hours old');
     return 'days to ' + d.date + ', prices ' + h.toFixed(1) + ' h old';
   } },
+  { name: 'Sector activity on the site', run: async () => {
+    const r = await get(SITE + 'data/activity.json'), y = await get(SITE + 'data/activity-year.json'), d = r.body, K = ['high', 'low', 'null', 'wh', 'pochven'];
+    need(r.status === 200 && d && d.sec, 'no board (HTTP ' + r.status + ')');
+    need(K.every((k) => Array.isArray(d.sec[k]) && d.sec[k][0] > 0 && d.sec[k][4].length === 30), 'a sector is missing or 0');
+    const age = (Date.now() - Date.parse(d.d + 'T00:00:00Z')) / DAY - 1;   // since the end of the last day counted
+    need(age < 3, 'last day ' + d.d + ' ended ' + age.toFixed(1) + ' days ago');
+    need(y.status === 200 && y.body && y.body.d === d.d && y.body.reg.length > 30 && y.body.mer, 'detail page: another day, or no regions / monthly report');
+    const m = (Date.now() - Date.parse(y.body.mer.m + '-01T00:00:00Z')) / DAY;
+    need(m < 100, 'monthly report of ' + y.body.mer.m);
+    return 'days to ' + d.d + ', report ' + y.body.mer.m;
+  } },
   { name: 'Coalition list', run: async () => {
     const r = await get('https://raw.githubusercontent.com/CatsEye-EVE/CatsEye/main/data/coalitions.json');
     need(r.status === 200 && r.body && Array.isArray(r.body.coalitions) && r.body.coalitions.length, 'no coalitions (HTTP ' + r.status + ')');

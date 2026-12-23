@@ -1081,7 +1081,7 @@
     if (utilOn && hash === '#util') { setView('util'); return true; }
     var tab = /^#(mkt|chain)$/.exec(hash), btn = tab && document.querySelector('.view-tab[data-view="' + tab[1] + '"]');
     if (btn && !btn.hidden) { setView(tab[1]); return true; }
-    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
+    var utility = /^#utab-(dscan|opi|ap|gank|haul|pi|pvp|act|field|wh)(?:-(st|list|sites|fx|jump))?$/.exec(hash);
     if (utilOn && utility && (!utility[2] || utility[1] === 'wh')) {
       setView('util');
       window.WCUtil.go(utility[1] === 'wh' && !utility[2] ? 'whhome' : utility[1], utility[2]);
@@ -5499,6 +5499,13 @@
       document.head.appendChild(el);
     });
   }
+  function loadStyle(href) {
+    return new Promise(function (ok, no) {
+      var el = document.createElement('link'), v = window.WC_HASH && window.WC_HASH[href];
+      el.rel = 'stylesheet'; el.href = v ? href + '?v=' + v : href; el.onload = function () { ok(); }; el.onerror = function () { no(new Error(href)); };
+      document.head.appendChild(el);
+    });
+  }
   // Pages tags scripts inside these templates. Share in-flight loads, including
   // when just one member of a pair needs a retry.
   var featureLoads = {};
@@ -6320,6 +6327,7 @@
     renderNear();
     if (marketView) marketView.setLang();
     if (utilOn) window.WCUtil.setLang();
+    if (window.WCActivity) window.WCActivity.redraw();
     if (chainOn) window.WCChain.setLang();
   }
   /* The web build loads the UI text of the visitor's language only (tools/split_i18n.js puts a loader in map.html
@@ -6351,6 +6359,7 @@
     renderNear();
     if (marketView) marketView.setLang();
     if (utilOn) window.WCUtil.setLang();
+    if (window.WCActivity) window.WCActivity.redraw();
     if (chainOn) window.WCChain.setLang();
     if (adminOn && window.WCAdmin) window.WCAdmin.setLang();
     if (drawReady) window.WCDraw.setLang();
@@ -6422,6 +6431,43 @@
 
   // ---------- views: the map, the price tab, the wormhole chain or the utility tab ----------
   var curView = 'map', utilOn = false, chainOn = false;
+  // ---------- sector activity (app/activity.js): one line over the map on wide screens, a board and a page in Utilities ----------
+  // Nothing of it is read before the map is up; the line's place is kept free from the start, so the map does not move.
+  var actP = null, actUp = false, ACT_MS = 10 * 60000;
+  function activity() {
+    if (!actP) actP = (window.WCActivity ? Promise.resolve() : Promise.all([loadScript('app/activity.js'), loadStyle('app/activity.css')])).then(function () {
+      window.WCActivity.init({ t: t, num: num, locale: locale,
+        site: function (path) { return window.WCNet.fetch((/\.github\.io$/.test(location.hostname) ? '' : webBase()) + path).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); },
+        region: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : '#' + id; },
+        players: function () { return tqPlayers().then(function () { return tq.n; }); },
+        open: function () { setView('util'); window.WCUtil.go('act'); },
+        hideLine: function () { setActLine(false); renderLookPop(); } });
+      return window.WCActivity;
+    });
+    actP.catch(function () { actP = null; });
+    return actP;
+  }
+  function actOn() { return load('actLine', true) !== false; }
+  function actWide() { return tabMode() && !soloTool && canRefresh() && utilOn; }
+  function setActLine(on) { save('actLine', !!on); actPlace(); actDraw(); }
+  function actPlace() {
+    var on = actOn() && actWide() && !actFail;
+    $('actLine').hidden = !on;
+    if ($('app').classList.contains('act-on') === on) return;   // map.html has it from the start
+    $('app').classList.toggle('act-on', on);
+    if (curView === 'map' && canvas) resize();
+  }
+  var actFail = false;
+  function actDraw() {
+    if (!actUp || !actOn() || !actWide() || document.hidden || curView !== 'map') return;
+    activity().then(function (A) { return A.line($('actLine')); }).then(function () { actFail = false; }, function () { if (!$('actLine').firstChild) actFail = true; }).then(actPlace);
+  }
+  function initActivity() {
+    actPlace();
+    (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(function () { setTimeout(function () { actUp = true; actDraw(); }, 600); }, { timeout: 8000 });
+    setInterval(actDraw, ACT_MS);
+    if (window.matchMedia) window.matchMedia('(min-width: 861px)').addEventListener('change', function () { actPlace(); actDraw(); });
+  }
   // d-scan, local intel and fight analysis move from the side panel to the utility tab
   function initUtil() {
     if (!window.WCUtil) return;
@@ -6442,6 +6488,7 @@
         if (phoneSheet()) setSheet(false);
         showCard(k);
       },
+      activity: canRefresh() && !soloTool ? activity : null,   // sector activity (app/activity.js): board and detail page
       opi: function (el) {   // pilot and corporation analysis (app/opintel.js), loaded with the first visit of its page
         // the multibox, fight-role, risk and combat-context estimates load beside it; the analysis works without them
         var skip = function () { /* optional */ };
@@ -6632,7 +6679,7 @@
     // after show(): the market and chain tabs fill their section with innerHTML the first time they open, which would
     // take a banner already moved in there out of the page for good (3.14.0: no banners on those tabs, then none on the map)
     placePromo();
-    if (curView === 'map') { resize(); draw(); }
+    if (curView === 'map') { resize(); draw(); actDraw(); }
     if (feedReady) gcRun();
     navLater();
   }
@@ -7740,6 +7787,7 @@
       if (e.target.id === 'privacyCounter' && setCounterOff) setCounterOff(e.target.checked);
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
       if (e.target.id === 'lookZoom') { state.zoomInv = e.target.checked; save('zoomInv', state.zoomInv); }
+      if (e.target.id === 'lookAct') setActLine(e.target.checked);
       if (e.target.id === 'lookNames') setNameLang(e.target.value);
     });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.look-box')) closeLook(); });
@@ -7782,7 +7830,8 @@
       '<p class="note">' + esc(t('look.cvdNote')) + '</p>' +
       '<h3>' + esc(t('look.names')) + '</h3><select id="lookNames" class="look-sel">' + namesOpts() + '</select>' +
       '<p class="note">' + esc(t('look.namesNote')) + '</p>' +
-      '<h3>' + esc(t('ctx.map')) + '</h3><label class="check"><input type="checkbox" id="lookZoom"' + (state.zoomInv ? ' checked' : '') + '> ' + esc(t('look.zoomInv')) + '</label>';
+      '<h3>' + esc(t('ctx.map')) + '</h3><label class="check"><input type="checkbox" id="lookZoom"' + (state.zoomInv ? ' checked' : '') + '> ' + esc(t('look.zoomInv')) + '</label>' +
+      (canRefresh() ? '<label class="check act-look"><input type="checkbox" id="lookAct"' + (actOn() ? ' checked' : '') + '> ' + esc(t('look.act')) + '</label>' : '');
     var n = keep && pop.querySelector(keep);
     if (n) n.focus();
     if (keepPrivacy) $('privacySettings').open = true;
@@ -7993,14 +8042,15 @@
     name = name.charAt(0).toLocaleUpperCase(locale()) + name.slice(1);
     return [t('fr.device', name || 'UTC' + (off > 0 ? '+' : '−') + hhmm(Math.abs(off)).replace(/:00$/, '')), off];
   }
-  // players online on Tranquility (ESI /status/, cached 30 s there), read while the clock window is open
-  var tq = { n: null, at: 0, busy: false };
+  // players online on Tranquility (ESI /status/, cached 30 s there), read while the clock window is open and with the
+  // sector activity; the promise ends when an answer is in
+  var tq = { n: null, at: 0, busy: null };
   function tqPlayers() {
-    if (!canRefresh() || tq.busy || Date.now() - tq.at < 60000) return;
-    tq.busy = true;
-    window.WCNet.fetch(ESI_INTEL + '/status/' + ESI_DATE).then(function (r) { return r.ok ? r.json() : null; })
+    if (tq.busy) return tq.busy;
+    if (!canRefresh() || Date.now() - tq.at < 60000) return Promise.resolve();
+    return tq.busy = window.WCNet.fetch(ESI_INTEL + '/status/' + ESI_DATE).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { tq.n = j && typeof j.players === 'number' ? j.players : null; }, function () { tq.n = null; })
-      .then(function () { tq.at = Date.now(); tq.busy = false; if (!$('freshPop').hidden) renderFreshPop(); });
+      .then(function () { tq.at = Date.now(); tq.busy = null; if (!$('freshPop').hidden) renderFreshPop(); });
   }
   // what each part of the map is from, next to the server clock
   function renderFreshPop() {
@@ -8667,6 +8717,7 @@
     initOnePop();
     if (isDesktop && window.WC_VERSION) document.title = "Cat's Eye " + window.WC_VERSION;
     initViews();
+    initActivity();
     initAssets();
     initAdmin();
     if (applyShare(location.hash) || adminHash()) clearHash();

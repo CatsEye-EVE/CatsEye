@@ -116,6 +116,15 @@
         '<b>Alerte de gros combat</b> : activez-la dans la fenêtre Kills en direct et choisissez le nombre de vaisseaux (10 à 200) et la valeur en ISK (5 à 300 Md) à partir desquels un combat compte comme gros ; 30 vaisseaux ou 20 Md ISK par défaut.'
       ],
       tip: 'Fonctionne dans la version web et l’app. À la première ouverture, la dernière heure se remplit du kill le plus récent vers les plus anciens.' },
+    { id: 'act', h: 'Activité des secteurs',
+      steps: [
+        'Le tableau de la première page des <b>Utilitaires</b> compare les kills des 7 derniers jours en highsec, lowsec, nullsec, trous de ver et Pochven à la moyenne de l’année écoulée. <b>100</b> correspond à une semaine normale. À partir de 110, le nombre est orange ; jusqu’à 90, il est atténué.',
+        'Sous chaque nombre figurent l’écart avec la semaine passée, l’évolution des 30 derniers jours et le dernier jour seul. La ligne du bas fait défiler les régions les plus éloignées de leur niveau habituel.',
+        'Appuyez sur un secteur pour ouvrir sa page : un graphique sur un an, les régions plus actives ou plus calmes que d’habitude, et les pertes et le minage par secteur d’après le rapport économique mensuel de CCP.',
+        'Sur un écran large, les mêmes nombres tiennent en une ligne au-dessus de la carte. Le <b>×</b> au bout la masque, et <b>Afficher l’activité des secteurs au-dessus de la carte</b>, dans ⚙, la rétablit.'
+      ],
+      img: ['act'],
+      tip: 'Seuls les jours complets sont comptés : les kills d’aujourd’hui apparaissent demain. Les trous de ver comptent environ 1,7 fois plus de kills le dimanche que le mercredi, chaque jour est donc comparé au même jour de la semaine. Les kills non publiés manquent : en highsec, seuls 41 % environ sont comptés.' },
     { id: 'track', h: 'Suivre pilotes, corporations et alliances',
       steps: [
         'Saisissez le nom complet d’un personnage, d’une corporation ou d’une alliance dans la fenêtre <b>Suivi</b> et appuyez sur <b>Suivre</b>. Le bouton <b>Suivre</b> à côté des noms dans les listes de combats et de gangs fait de même. Jusqu’à 50 suivis ; pour les membres, 100 dans Ruby et 200 dans Obsidian.',

@@ -73,7 +73,7 @@
   var GROUPS = [
     ['basics', ['start', 'modes', 'system', 'login', 'save'], ['시작하기', 'Getting started', 'Начало', 'はじめに', 'Erste Schritte', 'Primeros pasos', 'Premiers pas']],
     ['routes', ['route', 'camps', 'jump', 'agents', 'chain', 'whref'], ['길 찾기', 'Routes', 'Маршруты', 'ルート', 'Routen', 'Rutas', 'Itinéraires']],
-    ['intel', ['live', 'track', 'discord', 'intel', 'opi', 'dscan', 'pvp'], ['인텔과 전투', 'Intel and fights', 'Разведка и бои', 'インテルと戦闘', 'Intel und Kämpfe', 'Intel y combates', 'Intel et combats']],
+    ['intel', ['live', 'act', 'track', 'discord', 'intel', 'opi', 'dscan', 'pvp'], ['인텔과 전투', 'Intel and fights', 'Разведка и бои', 'インテルと戦闘', 'Intel und Kämpfe', 'Intel y combates', 'Intel et combats']],
     ['market', ['market', 'ap', 'haul', 'trip', 'assets'], ['시세와 자산', 'Market and assets', 'Рынок и имущество', '相場と資産', 'Markt und Assets', 'Mercado y activos', 'Marché et biens']],
     ['more', ['draw', 'faq'], ['함께 쓰기와 도움말', 'Sharing and help', 'Совместная работа и помощь', '共有とヘルプ', 'Teilen und Hilfe', 'Compartir y ayuda', 'Partage et aide']]
   ];

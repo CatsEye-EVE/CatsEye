@@ -192,6 +192,10 @@ button { cursor: pointer; }
   background: var(--win-head);
   border-bottom: 1px solid var(--line);
 }
+/* sector activity (app/activity.js): its line lies at the bottom of the bar's grid area, below the bar, on the map only */
+.act-line { grid-area: bar; align-self: end; display: none; height: calc(28px * var(--fz)); background: var(--bg2); border-bottom: 1px solid var(--line); overflow: hidden; }
+#actHome { margin: 0 0 20px; }
+#actHome:empty { min-height: 250px; }
 .brand { display: flex; align-items: center; gap: 8px; }
 .brand-mark { width: 38px; height: 26px; display: block; cursor: pointer; }
 /* the eye mark is see-through and pale; on the light bar give it a dark tile so it stays visible */
@@ -285,6 +289,8 @@ html[data-start="map"] .stage {
   html[data-start] .bar { height: var(--s-y, 171px); }
   html[data-start="map"] .stage { left: var(--s-x, 0px); top: var(--s-y, 171px); width: var(--s-w, 100vw); height: var(--s-h, calc(100svh - 223px)); }
 }
+/* the line of the sector activity below the bar: for a first visit its place is part of what is kept free (a kept picture knows its own) */
+@media (min-width: 861px) { html[data-start="map"] .app.act-on > .bar { height: var(--s-y, calc(53px + 28px * var(--fz))); } html[data-start="map"] .app.act-on > .stage { top: var(--s-y, calc(53px + 28px * var(--fz))); height: var(--s-h, calc(100svh - 53px - 28px * var(--fz))); } }
 @media (prefers-reduced-motion: reduce) { html[data-start] .bar::after { animation: none; width: 100%; opacity: 0.5; } }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #map.dragging { cursor: grabbing; }
@@ -867,6 +873,8 @@ details.coal > summary:hover .coal-name { color: var(--accent); }
   .notice-scroll { max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { .notice-slide.fade { animation: none; } }
+@media (min-width: 861px) { html:not([data-start]) .app.act-on:not(.v-page) > .bar { margin-bottom: calc(28px * var(--fz)); } .app.act-on:not(.v-page) > .act-line:not([hidden]) { display: flex; } }
+@media (max-width: 860px) { .act-look { display: none; } }
 @media (min-width: 861px) { .app.v-page > .promo { grid-column: 1 / -1; grid-row: 3; border-left: 0; padding-block: 6px; } .app.v-page > .promo .promo-in { width: min(100%, 480px); } }
 /* wide screens, map tab: the banner sits in the side column, so like the left-column banners it has no margin or frame and fills the column at 6:1.
    The full-width strips (page views, map with both panels off) stay a framed 480px strip in the middle. */
@@ -2536,7 +2544,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .ds-go .note { margin: 0; }
 .ds-tabs { margin: 0 0 10px; }
 /* the first page of the tab: the tools by what somebody wants to do */
-.util-page[data-page="home"] { max-width: 1180px; }
+.util-page[data-page="home"], .util-page[data-page="act"] { max-width: 1180px; }
 .uh-h { margin: 4px 0 2px; font-size: calc(18px * var(--fz)); font-weight: 600; color: var(--ink); }
 /* a colour for each group, the same as the groups of the About page */
 .uh-g { --g: var(--data); margin-top: 20px; } .uh-g.g-who { --g: var(--bad-text); } .uh-g.g-trade { --g: var(--amber); } .uh-g.g-know { --g: var(--thera); }

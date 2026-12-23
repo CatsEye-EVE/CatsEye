@@ -116,6 +116,15 @@
         '<b>Aviso de gran combate</b>: actívalo en la ventana Muertes en vivo y elige el número de naves (10 a 200) y la cifra de ISK (5000 M a 300 000 M) a partir de los que un combate cuenta como grande; por defecto 30 naves o 20 000 M ISK.'
       ],
       tip: 'Funciona en la web y en la app. Al abrir por primera vez, la última hora se llena desde la muerte más reciente hacia atrás.' },
+    { id: 'act', h: 'Actividad por sector',
+      steps: [
+        'El panel de la primera página de <b>Utilidades</b> compara los kills de los últimos 7 días en highsec, lowsec, nullsec, agujeros de gusano y Pochven con la media del último año. <b>100</b> es una semana normal. Desde 110 el número es naranja y hasta 90 aparece atenuado.',
+        'Debajo de cada número están el cambio frente a la semana anterior, la evolución de los últimos 30 días y el último día por separado. En la línea inferior pasan las regiones que más se alejan de lo habitual.',
+        'Pulsa un sector para abrir su página: un gráfico del último año, las regiones más activas o más tranquilas de lo habitual, y las pérdidas y la minería por sector según el informe económico mensual de CCP.',
+        'En pantallas anchas los mismos números aparecen en una línea sobre el mapa. La <b>×</b> del final la oculta y <b>Mostrar la actividad por sector sobre el mapa</b>, en ⚙, la recupera.'
+      ],
+      img: ['act'],
+      tip: 'Se cuentan días completos, así que los kills de hoy aparecen mañana. En los agujeros de gusano hay unas 1,7 veces más kills los domingos que los miércoles, por eso cada día se compara con el mismo día de la semana. Faltan los kills no publicados: en highsec solo se cuenta cerca del 41 %.' },
     { id: 'track', h: 'Seguir pilotos, corporaciones y alianzas',
       steps: [
         'Escribe el nombre completo de un personaje, corporación o alianza en la ventana <b>Seguimiento</b> y pulsa <b>Seguir</b>. El botón <b>Seguir</b> junto a los nombres en las listas de combates y gangs hace lo mismo. Se pueden seguir hasta 50; con membresía, 100 en Ruby y 200 en Obsidian.',

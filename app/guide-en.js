@@ -116,6 +116,15 @@
         '<b>Big fight alert</b>: switch it on in the Live kills window and pick the ship count (10 to 200) and the ISK value (5B to 300B) that count as big; 30 ships or 20B ISK by default.'
       ],
       tip: 'Works in the web version and the app. On first open it fills the last hour from the newest kill backwards.' },
+    { id: 'act', h: 'Sector activity',
+      steps: [
+        'The board on the first page of <b>Utility</b> compares the kills of the last 7 days in highsec, lowsec, nullsec, wormholes and Pochven with the average of the past year. <b>100</b> is a usual week. 110 and more is orange, 90 and less is dimmed.',
+        'Below each number are the change against last week, the course of the last 30 days and the most recent single day. The bottom line runs through the regions furthest from their usual level.',
+        'Press a sector for its page: a chart of the past year, the regions busier or quieter than usual, and losses and mining per sector from CCP’s Monthly Economic Report.',
+        'On wide screens the same numbers stand in one line over the map. <b>×</b> at its end hides it, and <b>Show sector activity over the map</b> under ⚙ brings it back.'
+      ],
+      img: ['act'],
+      tip: 'Days are counted whole, so today’s kills appear tomorrow. Wormholes see about 1.7 times as many kills on Sundays as on Wednesdays, so each day is compared with the same day of the week. Kills nobody reported are missing: in highsec only about 41% are counted.' },
     { id: 'track', h: 'Tracking pilots, corporations and alliances',
       steps: [
         'Type the full name of a character, corporation or alliance into the <b>Tracking</b> window and press <b>Track</b>. The <b>Track</b> button next to names in the fight and gang lists does the same. Up to 50 can be tracked; members get 100 in Ruby and 200 in Obsidian.',

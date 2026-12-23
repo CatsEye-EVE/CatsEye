@@ -22,9 +22,9 @@
   // distance bands, nearest first; ships without a distance last
   var AU_KM = 149597871, NEAR_KM = 500, BANDS = ['near', 'grid', 'au1', 'au5', 'far', 'unk'];
   function bandOf(km) { return km == null ? 'unk' : km <= NEAR_KM ? 'near' : km <= GRID_KM ? 'grid' : km <= AU_KM ? 'au1' : km <= 5 * AU_KM ? 'au5' : 'far'; }
-  var PAGES = ['field', 'dscan', 'opi', 'ap', 'pvp', 'gank', 'haul', 'wh', 'whhome', 'pi'];
+  var PAGES = ['act', 'field', 'dscan', 'opi', 'ap', 'pvp', 'gank', 'haul', 'wh', 'whhome', 'pi'];
   // the tools with a window of their own come first (owner, 5.0.0)
-  var MENU = ['dscan', 'opi', 'ap', 'gank', 'pvp', 'wh', 'pi', 'haul', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
+  var MENU = ['dscan', 'opi', 'ap', 'gank', 'pvp', 'wh', 'pi', 'haul', 'act', 'field'], WH_TABS = ['st', 'list', 'sites', 'fx', 'jump'];
   var api = null, built = false, page = '', ships = null, shipsReq = null, lastText = '', timer = 0, shared = null;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -632,9 +632,9 @@
   function build() {
     var el = $('util'), t = api.t;
     el.innerHTML = '<aside class="util-rail"><button type="button" id="utilMenuToggle" aria-controls="utilNav" aria-expanded="false"></button><nav class="util-nav" id="utilNav"></nav></aside><div class="util-body"><div id="utilSearch" role="search"></div><div class="util-main" id="utilMain">' +
-      '<section class="util-page" data-page="home"><div id="utilHome"></div></section>' +
+      '<section class="util-page" data-page="home"><div id="actHome" hidden></div><div id="utilHome"></div></section>' +
       '<section class="util-page" data-page="dscan">' + dscanCard() + '</section><section class="util-page" data-page="opi">' + opiCard() + '</section>' +
-      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="field"></section></div></div>';
+      '<section class="util-page" data-page="ap"></section><section class="util-page" data-page="pvp"></section><section class="util-page" data-page="pi"></section><section class="util-page" data-page="gank"></section><section class="util-page" data-page="haul"></section><section class="util-page" data-page="whhome"><div class="card util-own"><h2 id="utilWhTitle" class="util-h"></h2><div id="utilWhList"></div></div></section><section class="util-page" data-page="wh"></section><section class="util-page" data-page="act"></section><section class="util-page" data-page="field"></section></div></div>';
     api.cards.forEach(function (c) {
       var box = c.page === 'intel' ? $('dsLocal') : el.querySelector('.util-page[data-page="' + c.page + '"]');
       if (box && c.el) { box.appendChild(c.el); c.el.open = true; c.el.classList.add('util-card'); }
@@ -778,6 +778,17 @@
       box.querySelector('button').addEventListener('click', function () { showLazy(p); });
     }).finally(function () { tool.loading = null; });
   }
+  // ---------- sector activity (app/activity.js): the board on the first page, and its own page ----------
+  function showActivity() {
+    if (!api.activity || $('util').hidden) return;   // the pages are also laid out while the map is on screen
+    var own = page === 'act', box = $(own ? 'upage-act' : 'actHome');
+    if (!box) return;
+    box.hidden = false;
+    if (own && !box.innerHTML) box.innerHTML = '<p class="note" role="status">' + esc(api.t('loadingShort')) + '</p>';
+    api.activity().then(function (A) { return own ? A.page(box) : A.board(box); }).catch(function () {
+      if (own) box.innerHTML = '<p class="note" role="alert">' + esc(api.t('act.fail')) + '</p>'; else if (!box.firstChild) box.hidden = true;   // the tools stand without it
+    });
+  }
   // ---------- pilot, corporation and alliance analysis: its modules are read with the first visit of the page, not with the map ----------
   var opiJob = null, lcRes = null;
   function showOpi() {
@@ -882,6 +893,7 @@
     syncNav();
     if (oldPage !== page && page === 'dscan' && $('dsIn') && !matchMedia('(pointer: coarse)').matches) $('dsIn').focus({ preventScroll: true });
     if (LAZY[page]) showLazy(page);
+    if (!page || page === 'act') showActivity();
     if (page === 'opi') showOpi();
     if (page === 'gank' && root.WCGank) root.WCGank.show();
     if (page === 'wh' && root.WCWhRef) root.WCWhRef.show();
@@ -890,6 +902,7 @@
   }
   function pageOk(p) {
     if (p === 'dscan') return true;
+    if (p === 'act') return !!api.activity;
     if (p === 'opi') return !!api.opi && api.canLocal();
     if (p === 'haul') return !!(root.WCGank && api.trip && (root.WCHaulReport || (api.loadScript && $('haulSource'))));
     if (p === 'ap') return !!(root.WCMkt && (root.WCAppraisal || (api.loadScript && $('apSource'))));

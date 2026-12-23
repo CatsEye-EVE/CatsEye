@@ -116,6 +116,15 @@
         '<b>Großkampf-Benachrichtigung</b>: im Fenster Live-Kills einschalten und Schiffszahl (10 bis 200) und ISK-Summe (5 bis 300 Mrd.) wählen, ab denen ein Kampf groß ist; Standard 30 Schiffe oder 20 Mrd. ISK.'
       ],
       tip: 'Funktioniert in der Web-Version und der App. Beim ersten Öffnen wird die letzte Stunde vom neuesten Kill rückwärts gefüllt.' },
+    { id: 'act', h: 'Sektoraktivität',
+      steps: [
+        'Die Anzeigetafel auf der ersten Seite der <b>Werkzeuge</b> vergleicht die Kills der letzten 7 Tage in Highsec, Lowsec, Nullsec, Wurmlöchern und Pochven mit dem Durchschnitt des letzten Jahres. <b>100</b> ist eine übliche Woche. Ab 110 ist die Zahl orange, bis 90 gedimmt.',
+        'Unter jeder Zahl stehen die Änderung zur Vorwoche, der Verlauf der letzten 30 Tage und der letzte einzelne Tag. In der untersten Zeile laufen die Regionen durch, die am stärksten vom Üblichen abweichen.',
+        'Ein Klick auf einen Sektor öffnet seine Seite: ein Diagramm des letzten Jahres, die Regionen über und unter dem Üblichen sowie Verluste und Bergbau je Sektor aus dem Monthly Economic Report von CCP.',
+        'Auf breiten Bildschirmen stehen dieselben Zahlen in einer Zeile über der Karte. <b>×</b> am Ende blendet sie aus, <b>Sektoraktivität über der Karte anzeigen</b> unter ⚙ holt sie zurück.'
+      ],
+      img: ['act'],
+      tip: 'Gezählt werden ganze Tage, die Kills von heute erscheinen also morgen. In Wurmlöchern gibt es sonntags etwa 1,7-mal so viele Kills wie mittwochs, deshalb wird jeder Tag mit demselben Wochentag verglichen. Nicht gemeldete Kills fehlen: Im Highsec sind nur etwa 41 % erfasst.' },
     { id: 'track', h: 'Piloten, Corporations und Allianzen verfolgen',
       steps: [
         'Den vollen Namen eines Charakters, einer Corporation oder Allianz ins Fenster <b>Verfolgung</b> eingeben und <b>Verfolgen</b> drücken. Der Knopf <b>Verfolgen</b> neben Namen in den Kampf- und Gang-Listen tut dasselbe. Bis zu 50 Einträge sind möglich, für Mitglieder 100 in Ruby und 200 in Obsidian.',
