@@ -1682,7 +1682,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Owner: "루비 옵시디언 외에 내가 지정할 수 있게 VIP 로 해서 황금색으로 ... 그냥 무제한기능을 탑재하면될듯?". `tier: 'VIP'` in the "unlimited" list, picked in the owner window, for a character, corporation or alliance: no daily count, golden stone and ring, otherwise what Silver shows, on the map too. Not in the comparison table (nobody can donate for it) and not in the patch note. A Ruby or Obsidian row goes before it. ISK of a VIP opens the tier it pays for in a row of its own. Versions before 5.3.3 read a VIP row as Ruby.
 - Not checked: the installed desktop app, Safari, a real phone, a VIP row in the real list.
 
-### 2026-12-23 — Claude — 5.3.4: a changed tier reaches open pages, VIP has everything, new gems (branch claude/happy-edison-z3l7qq, not released)
+### 2026-12-23 — Claude — 5.3.4: a changed tier reaches open pages, VIP has everything, new gems (released on the owner's "5.3.4 배포")
 
 - 5.3.3 is out: tests, web and desktop succeeded, 14 files, Discord notice sent, the site shows doctrines 2 / 4 / 6, the donation wording and VIP. The first web build failed: it ran at 11:01 UTC, in EVE's daily downtime, when ESI answers 504. The next one, minutes later, was fine. Do not release between 11:00 and 11:15 UTC.
 - Owner changed his alliance's row from Obsidian to VIP and his own page kept Obsidian: "내 캐릭 United Cats 소속인데 금색으로 안바ㅏ뀌고 기존 옵시디언 10년~ 으로 뜬다". The list was right and a page opened anew was golden. A page that was open asked for the list only when something called `member()`, so without opening the character window or an analysis it kept the old tier for hours, though the owner window promises 15 minutes.
