@@ -8,12 +8,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.3 · Main doctrines for everybody, and better hull tank detection](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3)**
+**[5.3.4 · Membership changes reach open pages](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
-- The corporation and alliance analysis now shows up to two main doctrines in Silver as well. Ruby shows four (six before), Obsidian six with their fits (twelve before).
-- A fit with bulkheads is called a hull tank even when other defence modules weigh as much.
-- When a new version comes out while the page is open, the version beside the logo says so. Click it to reload.
-- The membership page now speaks of donations, not prices, and says where a registration is kept.
+- When a membership is registered or changed, open pages show it within 15 minutes. Before, you had to open the character window or reload.
+- When a membership ends, its mark also goes from pages that are open.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

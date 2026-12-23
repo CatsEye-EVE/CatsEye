@@ -577,12 +577,19 @@
   // a row like any other: Obsidian for 120 months (owner, 2026-12-23: "얘만 영구무제한 이런식으로 두지말고"). Asked of that list
   // and of ESI's public affiliation, once an hour; until both have answered, or when they cannot, the daily count applies.
   // member() -> false or {until: 'YYYY-MM-DD' | '', tier} for the current character; tiers() -> the same for each of them, by id.
-  // onMember(f): called when the answers change
+  // onMember(f): called when the answers change. recheck(): the owner window has saved the list
   var ALLY_MS = 3600000, ally = {}, allySubs = [];
-  var OPEN_MS = 10 * 60000, openTo = { at: 0, known: false, list: [] };
-  function openSrcs() {
-    var repo = (window.WCLive && window.WCLive.NOTICE) || 'catseye-eve/notice';
-    return ['https://raw.githubusercontent.com/' + repo + '/main/banners.json', CALLBACK + 'data/banners.json'];
+  // An open page shows a change within 15 minutes: the list is asked for every 9, GitHub's copy of it is up to 5 old, and
+  // follow() looks once a minute
+  var OPEN_MS = 9 * 60000, openTo = { at: 0, known: false, list: [], n: 0 }, said = 'false';
+  // the owner window has just saved the list: for that time the repository itself is asked, not the copy (this tab only)
+  var SAVED = 'wcmap:listSaved', COPY_MS = 6 * 60000;
+  function openSrcs(now) {
+    var repo = (window.WCLive && window.WCLive.NOTICE) || 'catseye-eve/notice', at = 0;
+    var l = ['https://raw.githubusercontent.com/' + repo + '/main/banners.json', CALLBACK + 'data/banners.json'];
+    try { at = +sessionStorage.getItem(SAVED) || 0; } catch (e) { /* storage off */ }
+    if (at && now - at < COPY_MS) l.unshift('https://api.github.com/repos/' + repo + '/contents/banners.json?ref=main');
+    return l;
   }
   // VIP: put on the list by the owner, without ISK; no daily count, and what is free otherwise (app/opintel.js)
   var RANK = { VIP: 1, Ruby: 2, Obsidian: 3 };
@@ -609,18 +616,22 @@
   function told(ids, change) {   // change what is known of these characters, and say so when it changes an answer
     var answers = function () { return JSON.stringify(ids.map(function (id) { return freeOf(id, Date.now()); })); }, was = answers();
     change();
-    if (answers() !== was) allySubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
+    if (answers() !== was) tell();
+  }
+  function tell() {
+    said = JSON.stringify(freeOf(read().cur, Date.now()));
+    allySubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
   }
   function askOpen(now) {
     if (now - openTo.at < (openTo.known ? OPEN_MS : 60000)) return;
     openTo.at = now;
-    var l = openSrcs(), step = function (i) {
-      return timed(fetch(l[i], { cache: 'no-cache' })).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
+    var n = ++openTo.n, l = openSrcs(now), step = function (i) {
+      return timed(fetch(l[i], /^https:\/\/api\./.test(l[i]) ? { cache: 'no-cache', headers: { Accept: 'application/vnd.github.raw+json' } } : { cache: 'no-cache' })).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
         if (!d || !Array.isArray(d.items)) throw new Error('list');
         return Array.isArray(d.unlimited) ? d.unlimited : [];
       }).catch(function (e) { if (i + 1 < l.length) return step(i + 1); throw e; });
     };
-    step(0).then(function (list) { told(read().chars.map(function (c) { return c.id; }), function () { openTo.known = true; openTo.list = list; }); }).catch(function () { /* asked again in a minute */ });
+    step(0).then(function (list) { if (n === openTo.n) told(read().chars.map(function (c) { return c.id; }), function () { openTo.known = true; openTo.list = list; }); }).catch(function () { /* asked again in a minute */ });
   }
   // Who gets the ISK that pays for the supporters' tiers (owner, 2026-12-23: "Enso Mighty 가 후원금을 받게되겠지"), whom a tier
   // covers and how much a month is. Ruby is for one character, Obsidian for a whole corporation (owner: "옵시디언은 코퍼레이션
@@ -653,6 +664,19 @@
     askTiers([id]);
     return freeOf(id, Date.now());
   }
+  // Nobody may ask for hours on a page that only stays open: after a change of the list it kept the old tier until the window
+  // of the characters was opened (owner, 2026-12-23). Also says when a tier ends or begins with the day
+  function follow() {
+    var c = charOf(read().cur);
+    if (!openTo.at || document.hidden || !c || c.bad) return;
+    if (JSON.stringify(member()) !== said) tell();
+  }
+  function recheck() {
+    try { sessionStorage.setItem(SAVED, String(Date.now())); } catch (e) { /* storage off */ }
+    openTo.at = 0;
+    member();
+  }
+  if (typeof document !== 'undefined' && typeof setInterval === 'function') setInterval(follow, 60000);
   function tiers() {
     var ids = read().chars.filter(function (c) { return !c.bad; }).map(function (c) { return c.id; }), out = {};
     if (ids.length) askTiers(ids);
@@ -726,7 +750,7 @@
     chars: function () { return read().chars.map(function (c) { return { id: c.id, name: c.name, bad: !!c.bad }; }); },
     current: function () { var v = read(), c = v.chars.filter(function (x) { return x.id === v.cur; })[0]; return c ? { id: c.id, name: c.name, bad: !!c.bad } : null; },
     on: function (f) { subs.push(f); },
-    member: member, tiers: tiers,
+    member: member, tiers: tiers, recheck: recheck,
     PLAN: PLAN,
     key: function () { return login(null, KEY_PASS); },
     openFor: openFor,

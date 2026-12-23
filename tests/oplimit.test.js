@@ -148,12 +148,12 @@ test('a report opened again after a reload names its ships', async () => {
 const CLIENT = /CLIENT_ID = '([0-9a-f]{32})'/.exec(read('app/sso.js'))[1];
 const jwt = (id) => 'h.' + Buffer.from(JSON.stringify({ sub: 'CHARACTER:EVE:' + id, name: 'P', aud: [CLIENT, 'EVE Online'], iss: 'https://login.eveonline.com', exp: Date.now() / 1000 + 1200, scp: [] })).toString('base64url') + '.s';
 // eve: the character EVE names when the login is renewed; 0: it refuses the login
-const asPilot = (answer, open, eve = 51) => {
+const asPilot = (answer, open, eve = 51, more = {}) => {
   const m = new Map([['wcmap:sso', JSON.stringify({ cur: 51, chars: [{ id: 51, name: 'P', rt: 'x' }], extra: [] })]]), asked = [];
   const st = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
   const ctx = { addEventListener() {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, sessionStorage: st, URLSearchParams, setTimeout, clearTimeout, AbortController, atob, btoa, TextDecoder,
     fetch: async (u, o) => { if (/^https:\/\/login\.eveonline/.test(u)) return eve ? { ok: true, json: async () => ({ access_token: jwt(eve), refresh_token: 'x', expires_in: 1199 }) } : { ok: false, status: 400, json: async () => ({ error: 'invalid_grant' }) }; asked.push([u, o.body]); return /esi\.evetech/.test(u) ? answer() : open ? open(u) : { ok: false, status: 404 }; } };
-  ctx.window = ctx; vm.runInNewContext(read('app/sso.js'), ctx); return { S: ctx.WCSSO, asked, ctx, m };
+  Object.assign(ctx, more); ctx.window = ctx; vm.runInNewContext(read('app/sso.js'), ctx); return { S: ctx.WCSSO, asked, ctx, m };
 };
 const from = (corp, ally) => () => ({ ok: true, json: async () => [{ character_id: 51, corporation_id: corp, alliance_id: ally }] });
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -197,6 +197,32 @@ test('a tier needs EVE\'s own word for the character, and only the real list cou
   try { x.S.member = () => ({ until: '', tier: 'Obsidian' }); } catch (e) { /* strict mode says so */ }
   try { x.ctx.WCSSO = { member: () => ({ until: '', tier: 'Obsidian' }) }; } catch (e) { /* the same */ }
   assert.strictEqual(x.ctx.WCSSO.member(), false, 'neither the function nor the object can be put in its place');
+});
+
+// owner, 2026-12-23: he changed his alliance's row, and his own open page kept the old tier
+test('a page that stays open follows the list by itself, and a save in the owner window counts at once', async () => {
+  let tier = 'Obsidian', gone = 0, minute = null; const RAW = /^https:\/\/raw\./, API = /^https:\/\/api\.github\.com\/repos\/catseye-eve\/notice\/contents\/banners\.json\?ref=main$/;
+  const list = () => ({ ok: true, json: async () => ({ items: [], unlimited: [{ kind: 'alliance', id: CATS, name: 'x', tier, from: '2020-01-01' }] }) });
+  const Clock = class extends Date { constructor(...a) { super(...(a.length ? a : [Date.now() + gone])); } static now() { return Date.now() + gone; } };
+  const document = { hidden: false }, x = asPilot(from(1, CATS), list, 51, { document, Date: Clock, setInterval: (f, ms) => { if (ms === 60000) minute = f; } });
+  const lists = (re) => x.asked.filter((y) => re.test(y[0])).length, pass = async (n) => { for (let i = 0; i < n; i++) { gone += 60000; minute(); await tick(3); } };
+  let told = 0; x.S.onMember(() => told++);
+  minute(); await tick(3); assert.strictEqual(x.asked.length, 0, 'a page that never needed a tier asks nothing');
+  x.S.member(); await tick(5); assert.deepStrictEqual([x.S.member().tier, told, lists(RAW)], ['Obsidian', 1, 1]);
+  tier = 'VIP'; await pass(8); assert.deepStrictEqual([told, lists(RAW)], [1, 1]);
+  document.hidden = true; await pass(5); assert.strictEqual(lists(RAW), 1, 'nothing while nobody looks'); document.hidden = false;
+  await pass(1); assert.deepStrictEqual([x.S.member().tier, told, lists(RAW)], ['VIP', 2, 2]); await pass(5); assert.strictEqual(told, 2, 'told once');
+  assert.strictEqual(lists(API), 0); tier = 'Ruby'; x.S.recheck(); await tick(5);
+  assert.deepStrictEqual([x.S.member().tier, told, lists(API), lists(RAW)], ['Ruby', 3, 1, 2], 'not the copy, which may be five minutes old');
+  await pass(20); assert.strictEqual(lists(API), 1, 'after that the copy again'); assert.ok(lists(RAW) >= 3);
+  assert.match(read('app/admin.js'), /if \(tiers && root\.WCSSO && root\.WCSSO\.recheck\) root\.WCSSO\.recheck\(\);/);
+});
+test('a tier that ends with the day goes from an open page', async () => {
+  let gone = 0, minute = null, told = 0; const today = new Date().toISOString().slice(0, 10);
+  const Clock = class extends Date { constructor(...a) { super(...(a.length ? a : [Date.now() + gone])); } static now() { return Date.now() + gone; } };
+  const x = asPilot(from(1, CATS), () => ({ ok: true, json: async () => ({ items: [], unlimited: [{ kind: 'character', id: 51, name: 'x', tier: 'Ruby', until: today }] }) }), 51, { document: { hidden: false }, Date: Clock, setInterval: (f, ms) => { if (ms === 60000) minute = f; } });
+  x.S.onMember(() => told++); x.S.member(); await tick(5); assert.strictEqual(told, 1); minute(); assert.strictEqual(told, 1);
+  gone = DAY; minute(); await tick(3); assert.deepStrictEqual([x.S.member(), told], [false, 2]);
 });
 
 // the ring round the portraits and the last day in the character window (owner, 2026-12-23)

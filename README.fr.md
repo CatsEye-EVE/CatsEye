@@ -7,12 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.3 · Doctrines principales pour tous et meilleure détection du tank coque](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3)**
+**[5.3.4 · Les changements d’adhésion arrivent sur les pages ouvertes](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
-- L’analyse de corporation et d’alliance montre maintenant jusqu’à deux doctrines principales dans Silver aussi. Ruby en montre quatre (six auparavant), Obsidian six avec leurs fits (douze auparavant).
-- Un fit avec des bulkheads est considéré comme un tank coque même si d’autres modules défensifs pèsent autant.
-- Si une nouvelle version sort pendant que la page est ouverte, le numéro de version près du logo le signale. Cliquez pour recharger.
-- La page d’adhésion parle maintenant de dons, et non de prix, et indique où l’inscription est conservée.
+- Quand une adhésion est inscrite ou modifiée, les pages ouvertes l’affichent en 15 minutes. Avant, il fallait ouvrir la fenêtre des personnages ou recharger.
+- Quand une adhésion prend fin, sa marque disparaît aussi des pages ouvertes.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

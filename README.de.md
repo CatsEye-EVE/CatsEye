@@ -7,12 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.3 · Hauptdoktrinen für alle und bessere Erkennung von Hüllentanks](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3)**
+**[5.3.4 · Änderungen der Mitgliedschaft kommen auf offenen Seiten an](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
-- Die Corp- und Allianzanalyse zeigt jetzt auch in Silver bis zu zwei Hauptdoktrinen. Ruby zeigt vier (bisher sechs), Obsidian sechs mit Fittings (bisher zwölf).
-- Ein Fitting mit Bulkheads gilt als Hüllentank, auch wenn andere Verteidigungsmodule gleich viel wiegen.
-- Erscheint eine neue Version, während die Seite offen ist, meldet das die Versionsnummer neben dem Logo. Ein Klick lädt die Seite neu.
-- Die Mitgliedschaft spricht jetzt von Spenden statt von Preisen und sagt, wo ein Eintrag gespeichert wird.
+- Wird eine Mitgliedschaft eingetragen oder geändert, zeigen offene Seiten das innerhalb von 15 Minuten. Bisher musste man das Charakterfenster öffnen oder neu laden.
+- Endet eine Mitgliedschaft, verschwindet ihr Zeichen auch von offenen Seiten.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

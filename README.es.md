@@ -7,12 +7,10 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.3 · Doctrinas principales para todos y mejor detección del tanque de casco](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3)**
+**[5.3.4 · Los cambios de membresía llegan a las páginas abiertas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
-- El análisis de corporaciones y alianzas muestra ahora hasta dos doctrinas principales también en Silver. Ruby muestra cuatro (antes seis) y Obsidian seis con sus ajustes (antes doce).
-- Un ajuste con mamparos se considera tanque de casco aunque otros módulos defensivos pesen lo mismo.
-- Si sale una versión nueva con la página abierta, lo indica el número de versión junto al logotipo. Haz clic para recargar.
-- La página de membresía habla ahora de donaciones, no de precios, y dice dónde se guarda el registro.
+- Cuando se registra o cambia una membresía, las páginas abiertas lo muestran en 15 minutos. Antes había que abrir la ventana de personajes o recargar.
+- Cuando una membresía termina, su marca también desaparece de las páginas abiertas.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

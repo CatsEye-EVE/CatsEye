@@ -606,12 +606,13 @@
   // banners.json and an optional picture; refused when the file moved since it was read
   function commit(next, message, extra) {
     busy = true; msg = L().saving; msgBad = false; paint();
-    var entries = [{ path: FILE, text: serialize(next) }];
+    var entries = [{ path: FILE, text: serialize(next) }], tiers = JSON.stringify(next.unlimited || []) !== JSON.stringify((doc && doc.unlimited) || []);
     if (extra) entries.push({ path: extra.path, b64: extra.b64 });
     return push(entries, message, function (base) {
       return readFile(base).then(function (x) { if (x.sha !== sha) { var e = new Error('conflict'); e.conflict = true; throw e; } });
     }).then(function () {
       form = null; pick = null;
+      if (tiers && root.WCSSO && root.WCSSO.recheck) root.WCSSO.recheck();   // the owner's own page shows it at once
       return load().then(function () { msg = L().saved; msgBad = false; paint(); });
     }, function (e) {
       if (expired(e)) return;

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.3.4",
+   "date": "2026-12-23",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4",
+   "title": {
+    "ko": "멤버십 등급 변경을 열린 화면에도 반영",
+    "en": "Membership changes reach open pages",
+    "ru": "Изменения членства видны и на открытых страницах",
+    "ja": "メンバーシップの変更を開いている画面にも反映",
+    "de": "Änderungen der Mitgliedschaft kommen auf offenen Seiten an",
+    "es": "Los cambios de membresía llegan a las páginas abiertas",
+    "fr": "Les changements d’adhésion arrivent sur les pages ouvertes"
+   },
+   "text": {
+    "ko": "· 멤버십 등급이 등록되거나 바뀌면 열어 둔 화면에도 15분 안에 반영됩니다. 이전에는 캐릭터 창을 열거나 새로고침해야 바뀌었습니다.\n· 멤버십 기간이 끝나면 열어 둔 화면에서도 표시가 바로 사라집니다.",
+    "en": "· When a membership is registered or changed, open pages show it within 15 minutes. Before, you had to open the character window or reload.\n· When a membership ends, its mark also goes from pages that are open.",
+    "ru": "· Когда членство оформлено или изменено, открытые страницы показывают это в течение 15 минут. Раньше нужно было открыть окно персонажей или обновить страницу.\n· Когда членство заканчивается, его отметка исчезает и с открытых страниц.",
+    "ja": "· メンバーシップが登録・変更されると、開いている画面にも15分以内に反映されます。以前はキャラクター画面を開くか再読み込みが必要でした。\n· メンバーシップの期間が終わると、開いている画面からも表示が消えます。",
+    "de": "· Wird eine Mitgliedschaft eingetragen oder geändert, zeigen offene Seiten das innerhalb von 15 Minuten. Bisher musste man das Charakterfenster öffnen oder neu laden.\n· Endet eine Mitgliedschaft, verschwindet ihr Zeichen auch von offenen Seiten.",
+    "es": "· Cuando se registra o cambia una membresía, las páginas abiertas lo muestran en 15 minutos. Antes había que abrir la ventana de personajes o recargar.\n· Cuando una membresía termina, su marca también desaparece de las páginas abiertas.",
+    "fr": "· Quand une adhésion est inscrite ou modifiée, les pages ouvertes l’affichent en 15 minutes. Avant, il fallait ouvrir la fenêtre des personnages ou recharger.\n· Quand une adhésion prend fin, sa marque disparaît aussi des pages ouvertes."
+   }
+  },
+  {
    "v": "5.3.3",
    "date": "2026-12-23",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3",
