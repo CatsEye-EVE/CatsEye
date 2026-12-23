@@ -599,7 +599,7 @@
       });
       return Promise.all([named(c, r, ids), own]).then(function (g) {
         if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, first, opts); if (c.debug) c.debug(all, opts); }
-        return neighbours(c, r, st, near, opts);
+        return neighbours(c, r, st, near, opts, all);
       }).then(function () {
         return Promise.all([altPages(c, r, all, opts.full || {}), mainFacts(c, r, opts.owners || {})]).then(function (y) { return y[0]; });
       }).then(function (x) {
@@ -739,19 +739,33 @@
   }
   function altOrder(l) { return l.sort(function (a, b) { return (a.level === 'high' ? 0 : 1) - (b.level === 'high' ? 0 : 1) || (a.apart || 0) - (b.apart || 0); }); }
   // Those mates join the pilot's alts, also when no killmail has the two together (apart); then the mates of the likely alts
-  // whose ids lie elsewhere, since an alt's alt is the pilot's. near: nearOf() of the pilot, asked for at the start
-  function neighbours(c, r, st, near, opts) {
+  // whose ids lie elsewhere, since an alt's alt is the pilot's; of a possible alt's only those who fight beside the pilot too,
+  // and as possible as that one. near: nearOf() of the pilot, asked for at the start
+  function neighbours(c, r, st, near, opts, all) {
     var m = r.mbx, M = root.WCMbx;
     if (!m || !M || !M.nearIds) return Promise.resolve();
     if (r.kind !== 'character') return r.kind === 'corporation' ? onePlayer(c, r, st) : Promise.resolve();
     var by = {}, added = [], asked = [r.id];
     m.alts.forEach(function (x) { by[x.id] = x; });
-    var put = function (seed, list) {
+    // on the pilot's killmails: how many, and on how many days
+    var beside = function (y) {
+      var days = {}, seen = {}, n = 0;
+      (all || []).forEach(function (k) {
+        var a = (k && k.attackers) || [], has = function (z) { return a.some(function (x) { return x.character_id === z; }); };
+        if (!k || seen[k.killmail_id] || !has(y) || !has(r.id)) return;
+        seen[k.killmail_id] = 1; n++; days[String(k.killmail_time).slice(0, 10)] = 1;
+      });
+      return { n: n, days: Object.keys(days).length };
+    };
+    var put = function (seed, list, only) {
       list.forEach(function (n) {
         var x = by[n.id], sure = n.sign !== 'day', own = seed === r.id, why = !own ? ['via'] : sure ? ['made', n.sign] : ['made'];
-        if (n.id === r.id || (!sure && (!own || x))) return;
+        if (n.id === r.id || (!sure && (!own || x)) || (only && x)) return;
         if (!x) {
-          m.alts.push(x = by[n.id] = { id: n.id, level: sure ? 'high' : 'maybe', why: why, days: 0, shared: 0, out: null, apart: 1, one: 1, near: 1 });
+          var b = beside(n.id);
+          if (only && b.days < 3) return;
+          m.alts.push(x = by[n.id] = { id: n.id, level: sure && !only ? 'high' : 'maybe', why: why, days: b.days, shared: b.n, out: null, one: 1, near: 1 });
+          if (!b.n) x.apart = 1;
           if (!own) x.via = seed;
           added.push(n.id);
           return;
@@ -763,11 +777,11 @@
     return Promise.resolve(near).then(function (l) {
       put(r.id, l || []);
       var seeds = [];
-      m.alts.forEach(function (x) {
-        if (x.level !== 'high' || seeds.length >= NEAR_SEEDS || asked.some(function (y) { return Math.abs(y - x.id) <= M.NEAR.ids / 2; })) return;
+      m.alts.filter(function (x) { return x.level === 'high'; }).concat(m.alts.filter(function (x) { return x.level !== 'high'; })).forEach(function (x) {
+        if (seeds.length >= NEAR_SEEDS || asked.some(function (y) { return Math.abs(y - x.id) <= M.NEAR.ids / 2; })) return;
         asked.push(x.id); seeds.push(x.id);
       });
-      return Promise.all(seeds.map(function (x) { return nearOf(c, x); })).then(function (g) { g.forEach(function (l, i) { put(seeds[i], l); }); });
+      return Promise.all(seeds.map(function (x) { return nearOf(c, x); })).then(function (g) { g.forEach(function (l, i) { put(seeds[i], l, by[seeds[i]].level !== 'high'); }); });
     }).then(function () {
       if (!added.length) return;
       altOrder(m.alts);
@@ -1968,7 +1982,7 @@
     var note = [T('opi.altsNoteC', fmtN(m.n), fmtN(m.read || 0)), m.facts && T('opi.mainNote', MAIN.kills.toFixed(1), fmtN(MAIN_TEST.n), fmtN(MAIN_TEST.named), fmtN(MAIN_TEST.right), fmtN(MAIN.soon), fmtN(MAIN.many))], h = '';
     if (!m.alts.length) return sec('alts', '<p class="note">' + esc(T(r.miss ? 'opi.altsMiss' : 'opi.altsC0')) + '</p>', !r.miss, note);
     var dash = (HOUR[S.c.lang()] || [])[1] || '–', count = likely === n || !likely ? String(n + 1) : (likely + 1) + dash + (n + 1);
-    var off = m.alts.filter(function (x) { return x.near; }).length;   // on no killmail with the pilot (neighbours)
+    var off = m.alts.filter(function (x) { return x.near && x.apart; }).length;   // on no killmail with the pilot (neighbours)
     h = '<p class="opi-peak"><b>' + esc(n ? T('opi.alts', count) : off ? T('opi.altsOff', fmtN(off)) : T('opi.altsSaid', fmtN(apart))) + '</b>' + (m.max > 1 ? ' · ' + kmLink(m.maxKm, T('opi.altsProven', m.max)) : '') + (n && off ? ' · ' + esc(T('opi.altsOff', fmtN(off))) : '') + ' <span class="opi-tag">' + esc(T('opi.est')) + '</span></p>' +
       '<ul class="opi-alts">' + m.alts.slice(0, ALT_LIST).map(function (x) {
         var why = x.why.map(function (k) { return k === 'follow' ? T(x.out && x.out.main ? 'opi.why.main' : 'opi.why.follow', x.out ? x.out.days : 0, x.out ? x.out.both : 0) : k === 'via' ? T('opi.why.via', nameOf(r, x.via)) : T('opi.why.' + k); });
@@ -1981,7 +1995,7 @@
           altFly(x.fly) + '<span class="opi-alt-m note">' + why.map(esc).join(' · ') + '</span></li>';
       }).join('') + '</ul>' + (m.alts.length > ALT_LIST ? '<p class="note">' + esc(T('opi.altMore', fmtN(m.alts.length - ALT_LIST))) + '</p>' : '');
     if (m.alts.some(function (x) { return x.why.indexOf('said') >= 0; })) note.push(T('opi.saidNote'));
-    if (off) note.push(T('opi.nearNote'));
+    if (m.alts.some(function (x) { return x.near; })) note.push(T('opi.nearNote'));
     if (near.length) note.push(T('opi.altsNearNote'));
     if (near.length) h += '<div class="fac-sub">' + esc(T('opi.altsNear')) + '</div><ul class="opi-alts">' + near.slice(0, 5).map(function (id) { return '<li>' + face(id) + zkA('character', id, nameOf(r, id)) + '</li>'; }).join('') + '</ul>';
     return sec('alts', h, false, note);
@@ -2465,7 +2479,7 @@
   }
 
   root.WCOpIntel = { shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
-    mount: mount, open: open, tiers: tiers, gem: gem, GEM: GEM, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, nearOf: nearOf, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+    mount: mount, open: open, tiers: tiers, gem: gem, GEM: GEM, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, nearOf: nearOf, neighbours: neighbours, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, shared: shared, shareMessage: function (r, c) { S.c = S.c || c; return shareMessage(r); },
     render: function (r, c) { var o = S.c; S.c = c; try { return r.shared ? sharedHtml(r) : reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -602,6 +602,16 @@ test('alts on no killmail: corporation mates with neighbouring ids who joined to
   assert.ok(r.mbx.alts.every((x) => r.names[x.id]), 'every one has a name');
   assert.strictEqual(r.mbx.alts[r.mbx.alts.length - 1].level, 'maybe', 'the possible one last');
   deq(asked, [241, 241]);
+  deq(r.mbx.alts.map((x) => [x.near || 0, x.apart || 0]).filter((x) => x[0] && !x[1]), [], 'none of them was ever seen with the pilot');
+  // a possible alt's own neighbour is a possible one when it fights beside the pilot, and nobody when it does not
+  const maybe = async (together) => {
+    const q = { kind: 'character', id: ME, name: 'Quiet Pilot', names: {}, mbx: { alts: [{ id: FAR, level: 'maybe', why: ['join'], days: 5, shared: 5 }] } };
+    const kms = Array.from({ length: 4 }, (_, i) => ({ killmail_id: i + 1, killmail_time: new Date(T0 + i * 864e5).toISOString(), victim: { character_id: 1 }, attackers: [ME, FAR].concat(together ? [FAR + 4] : []).map((c) => ({ character_id: c })) }));
+    await OI.neighbours(ctxOf(Infinity), q, {}, [], {}, kms);
+    return q.mbx.alts.map((x) => [x.id - FAR, x.level, x.days, x.apart || 0]);
+  };
+  deq(await maybe(true), [[0, 'maybe', 5, 0], [4, 'maybe', 4, 0]]);
+  deq(await maybe(false), [[0, 'maybe', 5, 0]]);
   // the end of the range: one id nobody has turns the list down, the side below is still read
   asked.length = 0;
   deq((await OI.nearOf(ctxOf(ME + 20), ME)).map((x) => [x.id - ME, x.sign]), [[-40, 'day']], 'a mate above is out of reach then');
