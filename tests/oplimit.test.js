@@ -97,6 +97,7 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 7 + 5 + 3, 'a cross is read out: 5 for the cards about pilots, 3 for the map');
   // the measured rate stands under the table with what it means, beside the control (owner: "독트린 적중률이 형편없는데"), not left out
   assert.match(p.el.innerHTML, /126 groups against 5,?433 fleets of the next two weeks\. 39% matched the list in Ruby and 45% the list in Obsidian; with another group’s list it was 6% and 10%/);
+  assert.deepStrictEqual(cells('opi.tb.fly'), ['*up to 3', 'up to 4', 'up to 5'], 'nobody has fewer than before');
   assert.deepStrictEqual(['opi.tb.foes', 'opi.tb.help', 'opi.tb.altd', 'opi.tb.far', 'opi.tb.many'].map(cells), [['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual(['opi.tb.track', 'opi.tb.near'].map(cells), [['*up to 50', 'up to 100', 'up to 200'], ['*' + t('jumps', 3), 'up to 10 jumps', 'up to 20 jumps']]);
   const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on"><svg class="gem gem-obsidian"[^]*?<\/svg>Obsidian<small>yours/);

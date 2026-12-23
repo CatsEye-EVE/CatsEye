@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.3.2",
+   "date": "2026-12-23",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2",
+   "title": {
+    "ko": "웜홀 집주인 판정과 등급별 예상 피팅",
+    "en": "Who lives in a wormhole, and more likely fits",
+    "ru": "Кто живёт в вормхоле и больше вероятных фитов",
+    "ja": "ワームホールの住人判定と予想フィットの追加",
+    "de": "Wer im Wurmloch wohnt, und mehr wahrscheinliche Fittings",
+    "es": "Quién vive en un agujero de gusano y más ajustes probables",
+    "fr": "Qui vit dans un trou de ver, et plus de fits probables"
+   },
+   "text": {
+    "ko": "· 상대 분석의 웜홀 카드가 웜홀마다 집주인을 한 줄로 알려 줍니다. 최근 90일 킬메일로 판정해 유력, 추정, 불분명으로 나눕니다.\n· 상대의 소속 그룹이 사는 홈 웜홀을 찾으면 첫 장의 기록 요약에도 표시합니다.\n· 예상 함선 피팅은 Silver 3종 그대로이고, Ruby는 4종, Obsidian은 5종까지 보여 줍니다.",
+    "en": "· The wormhole card of the opponent analysis now names who lives in each wormhole in one line, worked out from 90 days of killmails: home, probable home, or unknown.\n· When the home wormhole of the opponent’s own group is found, the overview shows it too.\n· Fits of likely ships: still 3 in Silver, now 4 in Ruby and 5 in Obsidian.",
+    "ru": "· Карточка вормхолов в анализе противника теперь одной строкой называет, кто живёт в каждом вормхоле, по killmail за 90 дней: дом, вероятный дом или неизвестно.\n· Если найден домашний вормхол группы противника, он показан и в обзоре.\n· Фиты вероятных кораблей: в Silver по-прежнему 3, в Ruby теперь 4, в Obsidian — 5.",
+    "ja": "· 対戦相手分析のワームホールカードが、各ワームホールの住人を1行で示します。直近90日のキルメールから有力・推定・不明に分けます。\n· 相手の所属グループの拠点ワームホールが見つかれば、最初のページの要約にも表示します。\n· 予想艦船のフィットは、Silverは3種のまま、Rubyは4種、Obsidianは5種まで表示します。",
+    "de": "· Die Wurmlochkarte der Gegneranalyse nennt jetzt in einer Zeile, wer in jedem Wurmloch wohnt, ermittelt aus Killmails von 90 Tagen: Zuhause, vermutlich oder unklar.\n· Ist das Heimat-Wurmloch der Gruppe des Gegners bekannt, steht es auch in der Übersicht.\n· Fittings der wahrscheinlichen Schiffe: weiterhin 3 in Silver, jetzt 4 in Ruby und 5 in Obsidian.",
+    "es": "· La tarjeta de agujeros de gusano del análisis de rivales dice ahora en una línea quién vive en cada uno, según los killmails de 90 días: hogar, probable o desconocido.\n· Si se encuentra el agujero base del grupo del rival, también aparece en el resumen.\n· Ajustes de las naves probables: siguen siendo 3 en Silver, ahora 4 en Ruby y 5 en Obsidian.",
+    "fr": "· La carte des trous de ver de l’analyse d’adversaire indique maintenant en une ligne qui vit dans chacun, d’après 90 jours de killmails : domicile, probable ou inconnu.\n· Si le trou de ver d’attache du groupe de l’adversaire est trouvé, la vue d’ensemble l’affiche aussi.\n· Fits des vaisseaux probables : toujours 3 dans Silver, maintenant 4 dans Ruby et 5 dans Obsidian."
+   }
+  },
+  {
    "v": "5.3.1",
    "date": "2026-12-23",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.1",

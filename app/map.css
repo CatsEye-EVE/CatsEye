@@ -2843,7 +2843,14 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-limit .opi-help { margin-top: 0; }
 .opi-s-fits .tip + .opi-lead { margin-top: 16px; }
 .opi-rows .num { min-width: 2.8em; } .opi-kl + .num { min-width: 5.2em; }   /* bars of one list end at the same place */
-/* wormholes with the groups that live there */
+/* wormholes with who lives there: one line with the answer, filled when it is as good as certain */
+.opi-lord { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 3px 0 2px; font-size: calc(13.5px * var(--fz)); }
+.opi-lord .opi-tag { flex: none; }
+.opi-lord-2 .opi-tag { background: var(--amber); border-color: var(--amber); color: var(--bg); font-weight: 600; }
+.opi-lord-1 .opi-tag { border-color: var(--amber); color: var(--amber); }
+.opi-lord-0 .opi-tag, .opi-lord-x .opi-tag { color: var(--muted); }
+.opi-hole-m { margin-top: 2px; }
+.opi-home .opi-tag { font-weight: 600; border-color: var(--amber); color: var(--amber); } .opi-home .note { flex-basis: 100%; }
 .opi-holes, .opi-holes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: calc(12.5px * var(--fz)); }
 .opi-holes { gap: 12px; }
 .opi-holes ul { margin-top: 2px; padding-left: 10px; border-left: 2px solid var(--line2); }

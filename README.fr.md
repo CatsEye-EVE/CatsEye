@@ -7,10 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.1 · Résultats du test des doctrines expliqués](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.1)**
+**[5.3.2 · Qui vit dans un trou de ver, et plus de fits probables](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2)**
 
-- Le tableau des adhésions explique maintenant ce que signifie le taux de correspondance des doctrines et pourquoi certaines flottes ne correspondent pas.
-- Comparaison avec les doctrines d’un autre groupe corrigée : 6 à 10 %, et non 2 à 3 %.
+- La carte des trous de ver de l’analyse d’adversaire indique maintenant en une ligne qui vit dans chacun, d’après 90 jours de killmails : domicile, probable ou inconnu.
+- Si le trou de ver d’attache du groupe de l’adversaire est trouvé, la vue d’ensemble l’affiche aussi.
+- Fits des vaisseaux probables : toujours 3 dans Silver, maintenant 4 dans Ruby et 5 dans Obsidian.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

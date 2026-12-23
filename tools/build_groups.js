@@ -8,6 +8,7 @@
    OUT_DIR/index.json   {v, from, to, a: [alliance ids], c: [corporation ids]}
    OUT_DIR/a<id>.json   {v, from, to (ms), n: killmails, fights, kf, w: the lists of the report, f, p, c, co, h, s: WCGroup.pack}
    OUT_DIR/c<id>.json
+   OUT_DIR/holes.json   {v, from, to, h: {system id - 31000000: {l, w, o, m}}}: who lives in a wormhole, see holesOf
    OUT_DIR is only replaced when all of it was written. Fights and lists come from the page's own code (WCGroup.fights,
    WCOpIntel.analyze), so a file says what the page would say had it read those killmails. Public killmails only. */
 'use strict';
@@ -40,6 +41,46 @@ function load(dir) {
   const S = new Uint32Array(new SharedArrayBuffer(n * 4)); S.set(start);
   const day = (f) => Date.parse(f.slice(3, 13) + 'T00:00:00Z');
   return { buf, start: S, n, count, from: files.length ? day(files[0]) : 0, to: files.length ? day(files[files.length - 1]) + 864e5 : 0, days: files.length };
+}
+// Who lives in a wormhole, from the same killmails. A group is taken for its landlord (l) when it was there on `days` days and
+// more, at least `times` as often as in any other wormhole, and not later than `quiet` days ago; alliances and single
+// corporations are both looked at, for the corporations of one alliance can each have a hole of their own. w: a second group
+// of which all this is true too, neither a member nor the alliance of the first. o: who last lost a structure there (upwell
+// before a customs office). m: without a landlord, the groups seen most. How well it holds: WCOpIntel.HOLD.
+// l, w: [group, days there, days in the wormhole it was seen in most after this one, last day, a corporation's alliance]; o: [group, day, 1 upwell |
+// 2 customs office]; m: [[group, days, last day]]; a day is a number since 1970
+const UPWELL = new Set([35832, 35833, 35834, 35825, 35826, 35827, 35835, 35836, 47512, 47513, 47514, 47515, 47516]), CUSTOMS = 2233, WH = 31e6, OPEN = 6;   // Thera and the drifter wormholes: nothing can be anchored
+function holesOf(D, R) {
+  const H = new Map(), G = new Map(), ally = new Map(), own = new Map(), { buf, start } = D, end = Math.floor(D.to / 864e5);
+  for (let j = 0; j < start.length; j++) {
+    const o = start[j], sys = buf[o + 2]; if (sys <= WH + OPEN || sys >= 32e6) continue;
+    const day = Math.floor(buf[o + 1] / 1440), h = H.get(sys) || H.set(sys, new Map()).get(sys), seen = new Set();
+    for (let q = -1; q < buf[o + 7]; q++) {
+      const i = q < 0 ? o + 3 : o + HEAD + q * 4, c = buf[i + 1], a = buf[i + 2];
+      if (a) seen.add('a' + a); if (c >= NPC_CORP) { seen.add('c' + c); ally.set('c' + c, a ? 'a' + a : ''); }
+    }
+    seen.forEach((g) => { let x = h.get(g); if (!x) { h.set(g, x = { n: 0, last: -1 }); (G.get(g) || G.set(g, []).get(g)).push([sys, x]); } if (x.last !== day) { x.n++; x.last = day; } });
+    const ty = buf[o + 6], kind = UPWELL.has(ty) ? 1 : ty === CUSTOMS ? 2 : 0, v = buf[o + 5] ? 'a' + buf[o + 5] : buf[o + 4] >= NPC_CORP ? 'c' + buf[o + 4] : '';
+    if (kind && v) { const p = own.get(sys); if (!p || kind <= p[2]) own.set(sys, [v, day, kind]); }
+  }
+  const out = {};
+  H.forEach((h, sys) => {
+    const live = [], x = {};
+    h.forEach((y, g) => {
+      if (y.n < R.days || end - y.last > R.quiet) return;
+      const next = G.get(g).reduce((m, z) => (z[0] === sys ? m : Math.max(m, z[1].n)), 0);
+      if (y.n >= R.times * next) live.push([g, y.n, next, y.last].concat(ally.get(g) || []));
+    });
+    live.sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1));   // an alliance before its corporation
+    if (live.length) {
+      x.l = live[0]; const w = live.find((y) => y !== x.l && ally.get(y[0]) !== x.l[0] && ally.get(x.l[0]) !== y[0] && y[1] * 2 >= x.l[1]); if (w) x.w = w;
+    } else {
+      const m = [...h].filter(([g, y]) => y.n >= 2 && !(g[0] === 'c' && ally.get(g))).sort((p, q) => q[1].n - p[1].n || q[1].last - p[1].last).slice(0, 2).map(([g, y]) => [g, y.n, y.last]); if (m.length) x.m = m;
+    }
+    if (own.has(sys)) x.o = own.get(sys);
+    if (x.l || x.m || x.o) out[sys - WH] = x;
+  });
+  return out;
 }
 function tools() {
   global.window = globalThis;
@@ -90,10 +131,12 @@ async function main() {
     const x = new Worker(__filename, { workerData: { buf: D.buf, start: D.start, groups: all.filter((g, i) => i % N === w), out: tmp, from: D.from, to: D.to } }); let b = 0;
     x.on('message', (m) => { b = m; }); x.on('error', no); x.on('exit', (c) => (c ? no(new Error('worker ' + c)) : ok(b)));
   })));
+  const holes = holesOf(D, tools().O.HOLD), named = Object.values(holes).filter((x) => x.l).length;
+  fs.writeFileSync(path.join(tmp, 'holes.json'), JSON.stringify({ v: 1, from: D.from, to: D.to, h: holes }));
   fs.writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({ v: 1, from: D.from, to: D.to, a: A, c: C }));
   fs.rmSync(out, { recursive: true, force: true }); fs.renameSync(tmp, out);
-  console.log(D.n + ' killmails of ' + D.days + ' days, ' + A.length + ' alliances and ' + C.length + ' corporations, ' + (sum.reduce((a, b) => a + b, 0) / 1e6).toFixed(1) + ' MB, ' + Math.round((Date.now() - t0) / 1000) + ' s');
+  console.log(D.n + ' killmails of ' + D.days + ' days, ' + A.length + ' alliances and ' + C.length + ' corporations, ' + named + ' wormholes with a landlord, ' + (sum.reduce((a, b) => a + b, 0) / 1e6).toFixed(1) + ' MB, ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }
 if (!isMainThread && workerData && workerData.groups) work();
 else if (require.main === module) main().catch((e) => { console.error(e.stack || e); process.exit(1); });
-module.exports = { load, fileOf, tools };
+module.exports = { load, fileOf, tools, holesOf };

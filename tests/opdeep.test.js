@@ -26,10 +26,10 @@ const PAGES = { [`characterID/${ME}/`]: fights, [`characterID/${ALT}/`]: fights,
 const NAMES = { [ALT]: 'Quiet One', [MATE]: 'Late Friend', [FOE]: 'Red Alliance', [OTHER]: 'Blue Alliance', [US]: 'Own Alliance' };
 const DEEP_ONLY = [String(FOE), String(OTHER), 'Red Alliance', 'Blue Alliance'];
 
-function panel(tier, store) {
+function panel(tier, store, more) {
   const ctx = { console, setTimeout, clearTimeout, URL, document: { activeElement: null }, WC_SHIPS: box.WC_SHIPS }, on = {}, asked = []; store = store || {};
   ctx.globalThis = ctx.self = ctx.window = ctx; vm.createContext(ctx);
-  ['app/oprisk.js', 'app/opmbx.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
+  ['app/oprisk.js', 'app/opmbx.js'].concat(more || [], 'app/opintel.js').forEach((f) => vm.runInContext(read(f), ctx));
   const el = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); } }, now = { tier };
   ctx.WCOpIntel.mount(el, { t, num: String, lang: () => 'en', ago: () => 'now', when: String, sysLink: () => 'x', portrait: () => Promise.resolve(null), loadShips: () => Promise.resolve(),
     sso: { current: () => ({ id: 900, name: 'Reader' }), member: () => (now.tier ? { until: '', tier: now.tier } : false), onMember() {} },
@@ -82,6 +82,18 @@ test('covered cards are in no picture, saved page or shared link', () => {
   assert.match(src, /function shotPages\(\)[^]{0,300}data-cover/); assert.match(src, /reportHtml\(r, true\)/);
   const O = panel(null).O, r = { v: 1, kind: 'character', id: ME, name: 'x' };
   assert.ok(O.shared && O.render, 'both are there to be used'); assert.ok(!/r\.(deep|cover)/.test(/function shared\([^]*?\n {2}\}/.exec(src)[0]), JSON.stringify(r));
+});
+
+// owner, 2026-12-23: "예상 함선 피팅을 ... 차등두면 좋을듯?"; three were free before, and nothing free is taken away
+test('likely ships with a fit: three for Silver, four for Ruby, five for Obsidian, the rest covered without a name', () => {
+  const { O } = panel(null, null, ['app/opfit.js']), HULLS = [587, 24702, 11987, 33697, 17703], P = [0.5, 0.2, 0.12, 0.07, 0.05];
+  const r = (tier, n) => ({ kind: 'character', id: ME, name: 'P', corp: 98001001, ally: US, at: Date.now(), n: 20, from: T0, to: T0, tier, systems: [], names: {}, duet: { lost: [], docs: [], next: { hull: { top: HULLS.slice(0, n).map((x, i) => ({ key: String(x), p: P[i] })), chance: 0.5 } } } });
+  deq(O.FLY, [3, 4, 5]);
+  const s = O.likely(r('Silver', 5)), all = (t0, n) => [O.likely(r(t0, n)).length, O.flyMore(r(t0, n)).length];
+  deq(s.map((x) => x[0]), HULLS.slice(0, 3)); deq([all('Silver', 5), all('Ruby', 5), all('Obsidian', 5), all('Silver', 4), all('Silver', 2), all(undefined, 5)], [[3, 2], [4, 1], [5, 0], [3, 1], [2, 0], [3, 2]]);
+  const c = O.flyCover(r('Silver', 5)), u = O.flyCover(r('Ruby', 5));
+  assert.match(c, /opi-s-fly opi-cover opi-cv-ruby/); assert.match(c, /2 more likely ships found/); assert.match(c, /gem-ruby[^]*7% chance next time[^]*gem-obsidian[^]*5% chance/); assert.ok(!/33697|17703|data-fly/.test(c));
+  assert.match(u, /opi-cv-obsidian/); assert.strictEqual(O.flyCover(r('Obsidian', 5)), ''); assert.strictEqual(O.flyCover(r('Silver', 3)), '');
 });
 
 test('too little to say: no covered card, and a member reads why', () => {

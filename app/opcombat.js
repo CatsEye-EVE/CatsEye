@@ -340,7 +340,7 @@
     return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.w - a.w || b.last - a.last; });
   }
   /* candidates and scores for one field ('hull', 'region', 'block'); keyOf(sortie) gives the field's key */
-  function nextSortie(recs, now, model, keyOf, limit) {
+  function nextSortie(recs, now, model, keyOf, limit, many) {
     var hist = recs.filter(function (e) { return e.t < now; }).slice(-(limit || 250));
     if (hist.length < 10 || !model) return null;
     var S = sorties(hist), C = {}, order = [];
@@ -363,7 +363,7 @@
     sc.forEach(function (x) { x.p /= P; });
     sc.sort(function (a, b) { return b.p - a.p; });
     var cal = 0; (model.calib || []).forEach(function (c) { if (sc[0].p >= c[0]) cal = c[1]; });
-    return { top: sc.slice(0, 3), chance: cal, sorties: S.length };
+    return { top: sc.slice(0, many || 3), chance: cal, sorties: S.length };
   }
 
   /* ---- who comes along: when x is out, does y (an alt, or the main) show up in that fight, and in which hull ----

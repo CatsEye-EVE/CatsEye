@@ -362,7 +362,7 @@ test('sections with nothing to say come last, so they leave no holes between the
 
 test('which corporation and alliance a pilot is in is shown as a record; only what is worked out is marked an estimate', () => {
   const src = read('app/opintel.js'), kind = /var KIND = \{([^}]*)\}/.exec(src)[1];
-  assert.ok(!/\b(group|holes):/.test(kind), 'membership and wormholes on killmails are records'); assert.ok(/\brel: 'est'/.test(kind) && /\bfly: 'est'/.test(kind));
+  assert.ok(!/\bgroup:/.test(kind), 'membership is a record'); assert.ok(/\brel: 'est'/.test(kind) && /\bholes: 'est'/.test(kind) && /\bfly: 'est'/.test(kind));
   assert.match(src, /T\(older \? 'opg\.older' : 'opi\.docHead'\)\) \+ ' <span class="opi-tag opi-guess">' \+ esc\(T\('opi\.est'\)\)/, 'the doctrines are');
   assert.ok(!/'opi\.s\.group': \[[^\]]*(추정|estimate)/.test(read('app/i18n.js')));
 });
@@ -372,7 +372,7 @@ test('friend and enemy, won and lost, killed and lost are told apart by colour a
   r.duet = { g: 'a100', pack: '20261220', docs: [], tk: {}, side: { a7: 'e', a8: 'f' },
     rel: { from: '20260601', enemies: [{ g: 'a7', l: 'e', recent: true, was: 'm', co: 1, hit: 125, same: 0, opp: 9 }], friends: [{ g: 'a8', l: 'f', recent: true, was: 'f', co: 239, hit: 0, same: 9, opp: 0 }] },
     bat: [{ g: 'a7', n: 35, w: 22, d: 6, l: 7, iskK: 69, iskL: 31 }],
-    holes: [{ sys: 31000001, n: 3, cls: 'C2', res: [['a7', 0, 49, '20261220'], ['a100', 0, 16, '20261220'], ['a55', 0, 3, '20261220']] }] };
+    holes: [{ sys: 31000101, n: 3, cls: 'C2', res: [['a7', 0, 49, '20261220'], ['a100', 0, 16, '20261220'], ['a55', 0, 3, '20261220']] }] };
   const h = O.render(r, c), at = (x) => { assert.ok(h.includes(x), x); return h.indexOf(x); };
   // the word itself is coloured in the heading, and its groups stand in a block of the same colour
   const e = at('<div class="opi-side opi-side-e">'), f = at('<div class="opi-side opi-side-f">');
@@ -380,7 +380,7 @@ test('friend and enemy, won and lost, killed and lost are told apart by colour a
   assert.ok(h.slice(e, f).includes('/alliance/7/') && h.slice(e, f).includes('>125<') && !h.slice(e, f).includes('/alliance/8/') && e < f, 'enemies first, each group in its block');
   at('opi.bat(35,<b class="opi-c opi-c-g">69%</b>)');
   at('<b class="opi-c opi-c-g">opi.n.w(22)</b><b class="opi-c opi-c-m">opi.n.d(6)</b><b class="opi-c opi-c-r">opi.n.l(7)</b>');
-  // those who live in a wormhole: enemy, own group, and nothing for a group of which nothing is known
+  // those seen most in a wormhole: enemy, own group, and nothing for a group of which nothing is known
   const res = h.slice(h.indexOf('opi-holes'));
   assert.match(res, /<li><b class="opi-c opi-c-e">opi\.relL\.e<\/b> <a[^>]*\/alliance\/7\//);
   assert.match(res, /<li><b class="opi-c opi-c-f">opi\.own<\/b> <a[^>]*\/alliance\/100\//);
@@ -445,12 +445,12 @@ test('every analysis text is in all seven languages with the same placeholders',
   const twice = [];
   for (const m of src.matchAll(/^ {4}'(opi\.[^']+)': \[(.*)\],$/gm)) { if (rows[m[1]]) twice.push(m[1]); rows[m[1]] = m[2]; }
   deq(twice, [], 'no key is defined twice (the later row would win)');
-  const prefixes = ['opi.pv.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.', 'opi.at.'];
+  const prefixes = ['opi.pv.', 'opi.n.', 'opi.nb.', 'opi.pl.', 'opi.why.', 'opi.alv.', 'opi.s.', 'opi.r.', 'opi.k.', 'opi.v.', 'opi.sp.', 'opi.kind.', 'opi.st.', 'opi.f.', 'opi.fr.', 'opi.lord', 'opi.home', 'opi.tier', 'opi.rw.', 'opi.rel.', 'opi.rb', 'opi.slot.', 'opi.tank.', 'opi.fl.', 'opi.relL.', 'opi.q.', 'opi.sz', 'opi.py.', 'opi.tr.', 'opi.dir.', 'opi.at.'];
   const used = [...js.matchAll(/'(opi\.[A-Za-z0-9.-]+)'/g)].map((m) => m[1]).filter((k) => !prefixes.includes(k));
   deq([...new Set(used)].filter((k) => !rows[k]), [], 'every key used is defined');
   const dyn = { 'opi.s.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'recent', 'known'],
     'opi.q.': ['skill', 'risk', 'hours', 'style', 'ships', 'with', 'alts', 'fight', 'insight', 'cap', 'fits', 'fly', 'fleet', 'group', 'rel', 'holes', 'src', 'limit', 'big', 'doc'],
-    'opi.sz': ['0', '1', '2', '3', '4'], 'opi.dir.': ['up', 'down', 'flat'], 'opi.py.': ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'],
+    'opi.lord': ['0', '1', '2', 'x'], 'opi.home': ['1', '2'], 'opi.sz': ['0', '1', '2', '3', '4'], 'opi.dir.': ['up', 'down', 'flat'], 'opi.py.': ['ind', 'small', 'cruiser', 'big', 'cap', 'struct', 'pod'],
     'opi.tr.': ['win', 'solo', 'gang', 'blob', 'grow', 'final', 'dmg', 'dic', 'inty', 'ewar', 'logi', 'boost', 'bomber', 'blops', 't3c', 'cap', 'frig', 'up', 'ind', 'pcap', 'struct', 'pod', 'capup', 'blopsup', 'busy', 'home', 'hulls', 'clock'],
     'opi.pl.': ['cap', 'blops', 's', 'a'], 'opi.at.': ['1', '2', '3'], 'opi.k.': ['fc', 'streamer', 'youtuber'],
     'opi.nb.': ['main', 'fc', 'media', 'tube', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'alt'],

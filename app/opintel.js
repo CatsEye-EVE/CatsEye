@@ -495,10 +495,14 @@
   var GROUP_PAGES = 5, GROUP_DAYS = 180, GROUP_FEW = 60, FILE_OLD = 14, FILE_WAIT = 20000;
   function groupFile(c, target) {
     var k = target.kind === 'alliance' ? 'a' : 'c';
+    return daily(c, function (x) { return (x[k] || []).indexOf(target.id) >= 0 ? k + target.id : ''; }).then(function (d) { return d && d.id === target.id && Array.isArray(d.f) && d.w ? d : null; });
+  }
+  // a file of the daily build (tools/build_groups.js); null when there is none, it is too old or it does not come in time
+  function daily(c, name) {
     if (!c.site) return Promise.resolve(null);
     var got = Promise.resolve(c.site('grp/index.json')).then(function (x) {
-      return x && x.v === 1 && (x[k] || []).indexOf(target.id) >= 0 ? c.site('grp/' + k + target.id + '.json?v=' + (+x.to)) : null;
-    }).then(function (d) { return d && d.v === 1 && d.id === target.id && Array.isArray(d.f) && d.w && Date.now() - d.to < FILE_OLD * DAY_MS ? d : null; }).catch(function () { return null; });
+      var f = x && x.v === 1 ? name(x) : ''; return f ? c.site('grp/' + f + '.json?v=' + (+x.to)) : null;
+    }).then(function (d) { return d && d.v === 1 && Date.now() - d.to < FILE_OLD * DAY_MS ? d : null; }).catch(function () { return null; });
     return Promise.race([got, new Promise(function (ok) { setTimeout(function () { ok(null); }, c.fileWait || FILE_WAIT); })]);
   }
   function oldest(l) { return l.reduce(function (m, k) { return Math.min(m, Date.parse(k.killmail_time) || Infinity); }, Infinity); }
@@ -973,7 +977,7 @@
   // ---------- combat context (research analysis/combat, app/opcombat.js and data/combat.js) ----------
   // Pilot level, from the killmails already read: capital use (which hull, how lately, in which holes) and the fits of
   // the pilot's own losses. Group level, from data/combat.js (group summaries only, no characters): the group's
-  // capital and black ops drops, its doctrines, and the estimated residents of the wormholes the pilot shows up in.
+  // capital and black ops drops and its doctrines; from the daily build, who lives in the wormholes the pilot shows up in.
   // Everything here is optional: without the module or the file the report is the same as before.
   var WH0 = 31000000, WH1 = 32000000, ONE_SYS = 0.7;
   // friend and enemy labels need this share of the evidence on one side (a shared kill 0.1, a battle side 3, a kill on
@@ -984,6 +988,13 @@
   // the next-sortie model's first pick is shown only when it is likely enough to mean something
   var NEXT_MIN = { hull: 0.15, region: 0.15, block: 0.2 };
   function isWh(s) { return s >= WH0 && s < WH1; }
+  // Who lives in a wormhole (owner, 2026-12-23: "집주인이 누구라는건지 모르겠어"). The three groups seen most said little: the
+  // first of them was there again in the next 30 days in 26% of the wormholes. Now one group is named or none. days, times,
+  // quiet: the rule (tools/build_groups.js holesOf, where it stands in words); sure: with so many days, and no structure of its
+  // own lost there, it is as good as certain. test: of the groups named sure, named with fewer days, and of those seen most
+  // where nobody is named, how many were there again in the 30 days after the 90 that were read (n: of how many wormholes)
+  var HOLD = { days: 5, times: 2, quiet: 30, sure: 15, test: [0.94, 0.65, 0.26], n: [169, 276, 1396] }, WH_OPEN = 6;
+  function lordOf(h) { return !h || !h.l ? 0 : h.l[1] >= HOLD.sure && !(h.o && h.o[2] === 1 && h.o[0] === h.l[0]) ? 2 : 1; }
   function loadPack(c) {
     if (root.WC_COMBAT) return Promise.resolve(root.WC_COMBAT);
     if (!c.loadScript) return Promise.resolve(null);
@@ -1084,11 +1095,18 @@
     if (main) out.push(main); else if (!out.length && sh.dps >= 0.5) out.push('dps');
     return out.concat(['rat', 'mine'].filter(function (k) { return pv && pv[k] && pv[k].n >= CB.PVE.mark; }));
   }
+  // the groups the wormhole card names, those who live there first
+  function holeGroups(d) {
+    var a = [], b = [], hs = (d.holes || []).concat(d.home || []);
+    hs.forEach(function (x) { var h = x.h || {}; if (h.l) a.push(h.l[0]); [h.w, h.o].concat(h.m || [], x.res || []).forEach(function (y) { if (y) b.push(y[0]); }); [h.l, h.w].forEach(function (y) { if (y && y[4]) b.push(y[4]); }); });
+    return a.concat(b).filter(function (g, i, l) { return l.indexOf(g) === i; });
+  }
   function duet(c, r, kms, losses, ships, more) {
     var CB = root.WCCombat;
     if (!CB) return Promise.resolve(r);
-    return loadPack(c).then(function (P) {
-      var items = (P && P.items) || {};
+    var whs = (r.systems || []).some(function (x) { return isWh(x[0]); });
+    return Promise.all([loadPack(c), whs ? daily(c, function () { return 'holes'; }) : null, whs && !root.WC_WH && c.loadScript ? Promise.resolve(c.loadScript('data/wh.js')).catch(function () { /* the class is optional */ }) : null]).then(function (got) {
+      var P = got[0], HF = got[1] && got[1].h, items = (P && P.items) || {};
       var types = { group: function (ty) { var g = ships && ships.group(ty); if (g) return g; var x = items[ty]; return x ? x[0] : 0; },
         cat: function (ty) { var x = items[ty]; return x ? x[1] : (ships && ships.group(ty) ? 6 : 0); } };
       var d = r.duet = { g: groupKey(r), pack: P ? String(P.made || '').slice(0, 10) : '' }, seen = {}, mine = [];
@@ -1168,21 +1186,32 @@
         d.bat.forEach(function (x) { if (x.big) ids.push(x.big[1]); });
         d.batFrom = P.battleInfo ? P.battleInfo.from : '';
       }
-      if (P && P.wormholes) {
+      if (whs) {
+        // without the daily file: the groups the longer research saw most, and no word on who lives there
+        var RES = (P && P.wormholes && P.wormholes.holes) || {}, WHC = {};
+        ((root.WC_WH && root.WC_WH.s) || []).forEach(function (row) { WHC[WH0 + row[0]] = row[2]; });
         d.holes = r.systems.filter(function (x) { return isWh(x[0]); }).map(function (x) {
-          var h = P.wormholes.holes[x[0]];
-          return { sys: x[0], n: x[1], cls: h ? h.cls : '', res: h ? h.residents : [] };
+          var k = WHC[x[0]], o = { sys: x[0], n: x[1], cls: k ? (k <= 6 || k === 13 ? 'C' + k : '') : RES[x[0]] ? RES[x[0]].cls : '' };
+          if (HF) o.h = HF[x[0] - WH0] || {}; else o.res = RES[x[0]] ? RES[x[0]].residents : [];
+          return o;
         });
-        var live = {}; d.holes.forEach(function (h) { h.res.forEach(function (y) { if (d.side && d.side[y[0]]) live[y[0]] = d.side[y[0]]; }); });
-        d.side = live;   // the report is saved: only the groups it names
+        if (HF) {
+          d.holeDays = Math.round((got[1].to - got[1].from) / DAY);
+          // the wormhole their own group lives in, whether or not they were seen there; the corporation's before the alliance's
+          var us = r.kind === 'alliance' ? ['a' + r.id] : ['c' + (r.kind === 'corporation' ? r.id : r.corp), 'a' + r.ally], homes = [];
+          Object.keys(HF).forEach(function (n) { ['l', 'w'].forEach(function (y) { var x = HF[n][y]; if (x && us.indexOf(x[0]) >= 0) homes.push([us.indexOf(x[0]), WH0 + +n, { l: x, o: HF[n].o }]); }); });
+          homes.sort(function (a, b) { return a[0] - b[0] || b[2].l[1] - a[2].l[1]; });
+          if (homes.length) d.home = { sys: homes[0][1], h: homes[0][2] };
+        }
       }
+      if (d.side) { var live = {}; holeGroups(d).forEach(function (g) { if (d.side[g]) live[g] = d.side[g]; }); d.side = live; }   // the report is saved: only the groups it names
       // [TICKER] for every group the report names: the pack has most, ESI the rest
       var tk = r.tk = r.tk || {}, want = {};
       var gl = function (g) { var x = P && P.groups && P.groups[g]; if (x && x[1]) tk[g] = x[1]; else if (g) want[g] = 1; };
       if (r.corp) gl('c' + r.corp); if (r.ally) gl('a' + r.ally);
       if (r.kind !== 'character') gl(groupKey(r));
       r.withG.slice(0, WITH_G).forEach(function (x) { gl(x[0]); });
-      (d.holes || []).forEach(function (h) { h.res.forEach(function (x) { if (!tk[x[0]]) gl(x[0]); }); });
+      holeGroups(d).forEach(function (g) { if (!tk[g]) gl(g); if (P && P.groups && P.groups[g] && !r.names[g.slice(1)]) r.names[g.slice(1)] = P.groups[g][0]; ids.push(+g.slice(1)); });
       ((d.rel && d.rel.friends.concat(d.rel.enemies)) || []).concat(d.bat || []).forEach(function (x) { if (!tk[x.g]) gl(x.g); });
       var esiTk = Object.keys(want).slice(0, 12).map(function (g) {
         if (!c.esiGet) return null;
@@ -1191,7 +1220,6 @@
           if (o && o.ticker) tk[g] = o.ticker; if (o && o.name && !r.names[g.slice(1)]) r.names[g.slice(1)] = o.name;
         }, function () { /* tickers are optional */ });
       });
-      (d.holes || []).forEach(function (h) { h.res.forEach(function (x) { var p = P.groups && P.groups[x[0]]; if (p && !r.names[x[0].slice(1)]) r.names[x[0].slice(1)] = p[0]; }); });
       ((d.rel && d.rel.friends.concat(d.rel.enemies)) || []).concat(d.bat || []).forEach(function (x) { var p = P.groups && P.groups[x.g]; if (p && !r.names[x.g.slice(1)]) r.names[x.g.slice(1)] = p[0]; });
       var lang = c.nameLang ? c.nameLang() : c.lang ? c.lang() : 'en';
       var needItems = (d.fits && d.fits.fits.length) || (d.docs && d.docs.length);
@@ -1206,7 +1234,7 @@
         var regionKey = function (sys) { if (isWh(sys)) return whc[sys] ? 'wh' + whc[sys] : null; var g = c.sysRegion ? c.sysRegion(sys) : null; return g ? String(g) : null; };
         var M = P.next.models, nr = d.nextReady, lim = P.next.records;
         d.next = { test: P.next.test, split: P.next.split, fit: P.next.fit, killmails: P.next.killmails,
-          hull: CB.nextSortie(nr.recs, nr.now, M.hull, function (s) { return String(s.hull); }, lim),
+          hull: CB.nextSortie(nr.recs, nr.now, M.hull, function (s) { return String(s.hull); }, lim, FLY[2]),
           region: CB.nextSortie(nr.recs, nr.now, M.region, function (s) { return regionKey(s.sys); }, lim),
           block: CB.nextSortie(nr.recs, nr.now, M.block, function (s) { return String(Math.floor(new Date(s.start * 1000).getUTCHours() / 3)); }, lim) };
         (d.next.region && d.next.region.top || []).forEach(function (x) { if (x.key.slice(0, 2) !== 'wh' && c.regionName) r.names['r' + x.key] = c.regionName(+x.key); });
@@ -1407,7 +1435,7 @@
   }
   // what kind of answer each section gives: ai = a model trained and tested on killmails, est = hand-set rules checked
   // against known cases or a later period, rec = records (zKillboard and the killmails, counted and arranged); the badge and colour say which
-  var KIND = { gsum: 'est', gdoc: 'est', gfc: 'est', gcore: 'rec', insight: 'ai', risk: 'ai', alts: 'est', cap: 'est', fly: 'est', fight: 'est', rel: 'est',
+  var KIND = { gsum: 'est', gdoc: 'est', gfc: 'est', gcore: 'rec', insight: 'ai', risk: 'ai', alts: 'est', cap: 'est', fly: 'est', fight: 'est', rel: 'est', holes: 'est',
     skill: 'rec', hours: 'rec', style: 'rec', ships: 'rec', with: 'rec', fleet: 'rec', fits: 'rec', recent: 'rec', known: 'rec' };
   // empty: nothing to say here; reportHtml puts these last, so they leave no holes between the full ones
   // help: how the card was worked out, folded behind a "?" whose label says what it explains (owner: no loose notes)
@@ -1430,8 +1458,11 @@
   }
   function wlBar(w, d, l) { return '<span class="opi-wl" aria-hidden="true"><i class="w" style="flex-grow:' + w + '"></i>' + (d ? '<i class="d" style="flex-grow:' + d + '"></i>' : '') + '<i class="l" style="flex-grow:' + l + '"></i></span>'; }
   // friend, enemy or own group, as a small filled word before the group's name
-  function sideTag(r, g) {
-    var own = g === 'c' + r.corp || g === 'a' + r.ally || g === (r.duet && r.duet.g), l = own ? 'o' : r.duet && r.duet.side && r.duet.side[g];
+  // a: the alliance of a corporation, which is what friend and enemy are known of
+  function sideTag(r, g, a) {
+    var own = g === 'c' + r.corp || g === 'a' + r.ally || g === (r.duet && r.duet.g), t = '';
+    if (a && !own && !(r.duet && r.duet.side && r.duet.side[g]) && (t = sideTag(r, a))) return t;
+    var l = own ? 'o' : r.duet && r.duet.side && r.duet.side[g];
     return l ? '<b class="opi-c opi-c-' + (l === 'o' ? 'f' : l) + '">' + esc(T(own ? 'opi.own' : 'opi.relL.' + l)) + '</b> ' : '';
   }
   function lead(s) { return '<p class="opi-lead">' + s + '</p>'; }
@@ -1627,6 +1658,7 @@
     if (w.kills) add(w.split ? 'opi.gl.week' : 'opi.gl.weekAll', w.split ? duel('', w.split[0], w.split[1], fmtN) : esc(fmtN(w.kills)));
     add('opi.gl.day', r.hours && r.hours.top.length ? esc(r.hours.top.map(weekday).join(', ')) : '');
     add('opi.gl.sys', list((r.systems || []).slice(0, 2).map(function (x) { return sysHtml(x[0]) + ' <em>' + fmtN(x[1]) + '</em>'; })));
+    if (d.home) add('opi.home' + lordOf(d.home.h), sysHtml(d.home.sys));
     var sg = ((r.skill && r.skill.f) || []).filter(function (x) { return x.k === 'sg'; })[0];
     if (sg && sg.v[1] + sg.v[2]) add('opi.f.sg', duel('', sg.v[1], sg.v[2], fmtN));
     return l.length < 2 && !r.crew ? '' : '<div class="opi-tile opi-facts"><span class="opi-tn">' + esc(T('opi.gl.t')) + '</span><ul>' + l.join('') + '</ul>' + crewHtml(r) + '</div>';
@@ -1824,14 +1856,25 @@
   // A fit is public only when a ship is lost; for a hull they never lost it is the one their corporation, alliance or
   // everybody uses (WCFit.find), and the card says whose it is.
   // Of a group: a fit for its first FLY_G doctrines, looked up one after the other while the report is read
-  var FLY = 3, FLY_G = 6, FLY_MIN = 0.03;
-  function likely(r, ships) {
+  // FLY: how many of a pilot's likely ships come with a fit, by tier (owner, 2026-12-23: "차등두면 좋을듯"; three were free
+  // before, so three stay free). all: what the top tier would see
+  var FLY = [3, 4, 5], FLY_G = 6, FLY_MIN = 0.03;
+  function flyN(r) { return FLY[Math.max(0, TIERS.indexOf(r.tier))]; }
+  function likely(r, ships, all) {
     var d = r.duet, F = root.WCFit, had = {};
     if (r.grp) return !F || !root.WCGroup || !r.grp.deep ? [] : r.grp.docs.slice(0, FLY_G).filter(function (x) { return !had[x.main] && (had[x.main] = 1); }).map(function (x) { return [x.main, 0]; });
     if (r.kind !== 'character' || !F || !d || !d.lost) return [];
     var n = nextAt(r, r.id, ships) || (d.next && d.next.hull), l = ((n && n.top) || []).map(function (y) { return [+y.key, y.p]; }).filter(function (x) { return x[1] >= FLY_MIN; });
     if (!l.length && !placeOn()) l = ((d.sortie && d.sortie.hulls) || []).map(function (x) { return [x.hull, 0]; });
-    return l.filter(function (x) { return x[0] && !F.POD[ships.group(x[0])]; }).slice(0, FLY);
+    return l.filter(function (x) { return x[0] && !F.POD[ships.group(x[0])]; }).slice(0, all ? FLY[2] : flyN(r));
+  }
+  // the ships after those, covered: how likely each is, and the stone of the tier that shows it
+  function flyMore(r, ships) { return r.grp ? [] : likely(r, ships, true).slice(flyN(r)); }
+  function flyCover(r, ships) {
+    var l = flyMore(r, ships), n = flyN(r); if (!l.length || S.bare) return '';
+    return cover(r, 'fly', n < FLY[1] ? 1 : 2, T('opi.cvFly', fmtN(l.length)), l.map(function (x, i) {
+      return cvRow(i, 0, '<span class="cv-n">' + gem(TIERS[n + i < FLY[1] ? 1 : 2], 13) + '</span><i class="cv-t" style="width:' + CV_W[i][0] + '%"></i>', x[1] ? T('opi.fly.p', pct(x[1])) : '');
+    }));
   }
   function flyCard(r, ships, x) {
     var f = r.fly && r.fly[x[0]], h = lead(icon(x[0], 24) + ' ' + esc(shipName(ships, x[0])) + (x[1] ? ' <span class="note">' + esc(T('opi.fly.p', pct(x[1]))) + '</span>' : ''));
@@ -1960,17 +2003,28 @@
     var shown = d.rel && (d.rel.friends.length || d.rel.enemies.length);
     return sec('rel', h, !any, [shown && T('opi.relTest', pct(REL_HOLD.e), pct(REL_HOLD.f)), T('opi.relNote', dayS(d.batFrom || (d.rel && d.rel.from) || ''))]);
   }
+  // One line that says who lives in the wormhole, or that it cannot be told, and under it what that rests on
+  function lordHtml(lv, body) { return '<div class="opi-lord opi-lord-' + lv + '"><span class="opi-tag">' + esc(T('opi.lord' + lv)) + '</span>' + (body ? ' <b>' + body + '</b>' : '') + '</div>'; }
+  function dayN(n) { return fmtDate(n * DAY, { dateStyle: DATE[S.c.lang()] || 'medium' }); }
   function holesHtml(r) {
     var d = r.duet;
     if (!d || !d.holes || !d.holes.length) return '';
-    var any = false;
-    // a line for the wormhole, then one line for each group that lives there
-    var h = '<ul class="opi-holes">' + d.holes.map(function (x) {
-      var res = x.res.slice(0, 3).map(function (y) { any = true; return '<li>' + sideTag(r, y[0]) + gLink(r, y[0]) + ' <span class="note">' + esc(T('opi.holeDays', fmtN(y[2]), dayS(y[3]))) + '</span></li>'; });
-      return '<li><b>' + sysHtml(x.sys) + '</b> <span class="note">' + esc((x.cls ? x.cls + ' · ' : '') + T('opi.holeN', fmtN(x.n))) + '</span>' +
-        (res.length ? '<div class="note">' + esc(T('opi.holeRes')) + '</div><ul>' + res.join('') + '</ul>' : '') + '</li>';
+    var who = function (y) { return sideTag(r, y[0], y[4]) + gLink(r, y[0]); }, note = function (x) { return '<span class="note">' + x + '</span>'; };
+    var act = function (y) { return note(esc(T('opi.holeAct', fmtN(d.holeDays || 90), fmtN(y[1]), fmtN(y[2]), dayN(y[3])))); }, any = false;
+    var most = function (l, day) { return note(esc(T('opi.holeSeen'))) + '<ul>' + l.map(function (y) { return '<li>' + who([y[0]]) + ' ' + note(esc(T('opi.holeDays', fmtN(day ? y[1] : y[2]), day ? dayN(y[2]) : dayS(y[3])))) + '</li>'; }).join('') + '</ul>'; };
+    // their own home first, unless its line is in the list anyway
+    var H = d.home, h = H && !d.holes.some(function (x) { return x.sys === H.sys; }) ? '<p class="opi-lead opi-home"><span class="opi-tag">' + esc(T('opi.home' + lordOf(H.h))) + '</span><b>' + sysHtml(H.sys) + '</b>' + act(H.h.l) + '</p>' : '';
+    h += '<ul class="opi-holes">' + d.holes.map(function (x) {
+      var y = x.h, lv = lordOf(y), t = '<li><b>' + sysHtml(x.sys) + '</b> ' + note(esc((x.cls ? x.cls + ' · ' : '') + T('opi.holeN', fmtN(x.n))));
+      if (x.sys <= WH0 + WH_OPEN) return t + lordHtml('x') + note(esc(T('opi.holeOpen'))) + '</li>';
+      if (!y) return t + (x.res && x.res.length ? '<div>' + most(x.res.slice(0, 3)) + '</div>' : '') + '</li>';   // the daily file did not come
+      any = true;
+      t += lordHtml(lv, lv ? who(y.l) : '') + (lv ? act(y.l) : y.m ? most(y.m, true) : note(esc(T('opi.holeNo'))));
+      if (lv && y.w) t += '<div class="opi-hole-m">' + note(esc(T('opi.holeCo'))) + ' ' + who(y.w) + '</div>';
+      if (y.o) t += '<div class="opi-hole-m">' + note(esc(T('opi.holeLost'))) + ' ' + who(y.o.slice(0, 1)) + ' ' + note(esc(dayN(y.o[1]))) + '</div>';
+      return t + '</li>';
     }).join('') + '</ul>';
-    return sec('holes', h + (any ? '' : '<p class="note">' + esc(T('opi.holeNone')) + '</p>'), false, [T('opi.duetNote', dayS(d.pack))]);
+    return sec('holes', h, false, any || H ? [T('opi.holeRule', fmtN(d.holeDays || 90), HOLD.days, HOLD.times, HOLD.quiet, HOLD.sure), T('opi.holeTest', pct(HOLD.test[0]), pct(HOLD.test[1]), pct(HOLD.test[2]))] : [T('opi.duetNote', dayS(d.pack))]);
   }
   function face(id) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + (+id) + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">'; }
   // a pilot's estimated alts one per line, each with how sure and why; the likely ones (2+ reasons) first
@@ -2219,9 +2273,9 @@
     }).join('') + '</ul>', false, help);
   }
   // one line under the first page: what stands covered on a later one
-  function peekHtml(r, at) {
-    var C = r.cover || {}, l = [['foes', C.foes && C.foes.rows.length], ['help', C.help && C.help.rows.length], ['altd', C.alts && C.alts.length]].filter(function (x) { return x[1]; });
-    return '<p class="opi-peek">' + gem(C.foes ? 'Ruby' : 'Obsidian', 14) + '<span>' + esc(T('opi.cvPeek')) + ': ' + l.map(function (x) { return '<b>' + esc(T('opi.s.' + x[0])) + '</b>'; }).join(' · ') + '</span><button type="button" class="link" data-opi-at="' + at + '">' + esc(T('opi.cvSee')) + '</button></p>';
+  function peekHtml(r, at, fly) {
+    var C = r.cover || {}, l = [['fly', fly], ['foes', C.foes && C.foes.rows.length], ['help', C.help && C.help.rows.length], ['altd', C.alts && C.alts.length]].filter(function (x) { return x[1]; });
+    return '<p class="opi-peek">' + gem(C.foes || (fly && flyN(r) < FLY[1]) ? 'Ruby' : 'Obsidian', 14) + '<span>' + esc(T('opi.cvPeek')) + ': ' + l.map(function (x) { return '<b>' + esc(T('opi.s.' + x[0])) + '</b>'; }).join(' · ') + '</span><button type="button" class="link" data-opi-at="' + at + '">' + esc(T('opi.cvSee')) + '</button></p>';
   }
   // bare: without the covered cards, for a page that is saved
   function reportHtml(r, bare) {
@@ -2242,12 +2296,13 @@
     var first = insightHtml(r, ships), none = a.concat(b).filter(none1), G = fleetCards(r, ships);
     if (G) { first = G.sum; fly = G.docs; a = [G.fc, G.core].filter(Boolean).concat(a); }
     a = full(a); b = full(b);
+    if (!G) { fly = fly.concat(flyCover(r, ships) || []); while (fly.length % ROW && b.length) fly.push(b.shift()); }   // the covered ones beside them
     while (a.length % ROW && b.length) a.push(b.shift());   // no half-empty row while there is something to put there
     if (b.length % ROW && b.length % ROW + none.length <= ROW) b = b.concat(none.splice(0));   // the last slide has room for them
     var slides = (first ? [first] : []).concat(G ? row3(fly.filter(tall)).concat(row3(fly.filter(function (x) { return !tall(x); }), 2 * ROW)) : [], row3(a), G ? [] : row3(fly), row3(b), none.length ? ['<div class="opi-grid">' + none.join('') + '</div>'] : []);
     if (r.found && slides.length) slides[0] = first ? slides[0] + moreHtml(r) : slides[0].replace(/<\/div>$/, moreHtml(r).replace(/\$/g, '$$$$') + '</div>');   // beside three cards it fills the fourth place
     var hid = slides.map(function (h) { return h.indexOf(' opi-cover ') > 0; }).indexOf(true);
-    if (hid > 0) slides[0] += peekHtml(r, hid);
+    if (hid > 0) slides[0] += peekHtml(r, hid, flyMore(r, ships).length);
     var at = Math.min(S.slide, slides.length - 1);
     var gap = r.miss ? '<p class="note opi-miss" role="status">' + esc(T('opi.miss', fmtN(r.miss))) + ' <button type="button" class="mbtn" data-opi-more' + (S.busy ? ' disabled' : '') + '>' + esc(T('opi.missGo')) + '</button></p>' : '';
     return '<article class="opi-rep">' + headHtml(r) + gap + navHtml(slides, at) + slides.map(function (h, i) { return '<div class="opi-slide" data-slide="' + i + '"' + (onlyCovers(h) ? ' data-cover' : '') + (i === at ? '' : ' hidden') + '>' + h + '</div>'; }).join('') + tip(T('opi.q.src'), [src]) + '</article>';
@@ -2472,7 +2527,7 @@
     var day = function (n) { return [T('opi.tb.day', n), T('opi.tb.any'), T('opi.tb.any')]; };
     return '<details class="tip opi-help" id="opiTiers"' + (S.tiers ? ' open' : '') + '><summary>' + esc(T('opi.tb.t')) + '</summary><table class="opi-tt"><thead><tr><td></td>' +
       TIERS.map(function (x, i) { return '<th scope="col"' + (i === now ? ' class="on"' : '') + '>' + gem(x, 24) + x + (i === now ? '<small>' + esc(T('opi.tb.now')) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      head('opi.tb.gPilot') + row('opi.tb.pilot', [1, 1, 1]) + row('opi.tb.foes', [0, 1, 1]) + row('opi.tb.help', [0, 0, 1]) + row('opi.tb.altd', [0, 0, 1]) +
+      head('opi.tb.gPilot') + row('opi.tb.pilot', [1, 1, 1]) + row('opi.tb.fly', FLY.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.foes', [0, 1, 1]) + row('opi.tb.help', [0, 0, 1]) + row('opi.tb.altd', [0, 0, 1]) +
       head('opi.tb.gGroup') + row('opi.tb.span', [T('opi.tb.days', 90), T('opi.tb.days', 90), T('opi.tb.days', 90)]) + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', [0, 1, 1]) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) +
       row('opi.tb.most', [0, T('opi.tb.upto', WORTH.docs[0]), T('opi.tb.upto', WORTH.docs[1])]) +
       head('opi.tb.gMap') + row('opi.tb.near', WORTH.near.map(function (n, i) { return i ? T('opi.tb.upJ', n) : T('jumps', n); })) + row('opi.tb.track', WORTH.track.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.far', [0, 1, 1]) + row('opi.tb.many', [0, 0, 1]) +
@@ -2663,8 +2718,9 @@
     return run(target);
   }
 
-  root.WCOpIntel = { shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
+  var part = function (f) { return function (r) { var o = S.c; S.c = o || { t: function (k) { return k; }, lang: function () { return 'en'; } }; try { return f(r, shipTable()); } finally { S.c = o; } }; };
+  root.WCOpIntel = { FLY: FLY, likely: part(likely), flyMore: part(flyMore), flyCover: part(flyCover), shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
     mount: mount, open: open, tiers: tiers, gem: gem, GEM: GEM, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, nearOf: nearOf, neighbours: neighbours, mainOf: mainOf, mainFacts: mainFacts, pilotFights: pilotFights, foesOf: foesOf, helpOf: helpOf, DEEP: DEEP, DEEP_TEST: DEEP_TEST, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
-    candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, shared: shared, shareMessage: function (r, c) { S.c = S.c || c; return shareMessage(r); },
+    candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, HOLD: HOLD, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, shared: shared, shareMessage: function (r, c) { S.c = S.c || c; return shareMessage(r); },
     render: function (r, c) { var o = S.c; S.c = c; try { return r.shared ? sharedHtml(r) : reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);

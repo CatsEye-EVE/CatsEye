@@ -7,10 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.1 · Doktrin-Test besser erklärt](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.1)**
+**[5.3.2 · Wer im Wurmloch wohnt, und mehr wahrscheinliche Fittings](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2)**
 
-- Die Mitgliedschaftstabelle erklärt jetzt, was die Trefferquote der Doktrinen bedeutet und warum manche Flotten nicht passen.
-- Der Vergleich mit Doktrinen einer anderen Gruppe ist berichtigt: 6 bis 10 %, nicht 2 bis 3 %.
+- Die Wurmlochkarte der Gegneranalyse nennt jetzt in einer Zeile, wer in jedem Wurmloch wohnt, ermittelt aus Killmails von 90 Tagen: Zuhause, vermutlich oder unklar.
+- Ist das Heimat-Wurmloch der Gruppe des Gegners bekannt, steht es auch in der Übersicht.
+- Fittings der wahrscheinlichen Schiffe: weiterhin 3 in Silver, jetzt 4 in Ruby und 5 in Obsidian.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

@@ -7,7 +7,7 @@ const vm = require('vm');
 const { read } = require('./helpers');
 
 function load(files) {
-  const ctx = { console };
+  const ctx = { console, setTimeout };
   ctx.globalThis = ctx; ctx.window = ctx;
   vm.createContext(ctx);
   files.forEach((f) => vm.runInContext(read(f), ctx, { filename: f }));
@@ -52,6 +52,7 @@ test('fits skip pods, shuttles and rookie ships, and read the threat modules', (
   for (const k of ['scram', 'covertCloak', 'cyno']) assert.strictEqual(f.flags[k], 1, k);
 });
 
+const deqs = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
 test('the pack holds group summaries only, and the sections show tickers, years and scores out of 100', async () => {
   const src = read('data/combat.js');
   const ctx = load(['data/combat.js']);
@@ -99,6 +100,38 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   assert.ok(html.includes('<summary>상대별 최대 교전</summary>') && html.includes('2026년 11월 2일'), 'the biggest fight with its year, folded');
   assert.ok(!/이빅션|먼저 잡|잘 들어감/.test(html), 'facts only');
   assert.ok(!/AI/.test(html), 'a trained model is called that');
+});
+
+// owner, 2026-12-23: "주요 웜홀? 이거 주민 추정 이게 직관성 너무떨어져 그래서 집주인이 누구라는건지 모르겠어"
+test('the wormhole card names one landlord, or says that it cannot be told', async () => {
+  const x = load(['app/i18n.js', 'app/opcombat.js', 'app/opintel.js']), O = x.WCOpIntel, TX = x.WCText, day = Math.floor(Date.now() / 864e5), to = day * 864e5; let left = null;
+  x.WC_COMBAT = { made: '2026-12-21T00:00:00Z', items: {}, groups: { a100: ['Our Alliance', 'OURS'], c98000007: ['Home Corp', 'HOME'] }, doctrines: [], relations: [], battles: [], wormholes: { holes: { 31000201: { cls: 'C5', residents: [['a300', 2, 6, '2026-12-18']] } } } };
+  x.WC_WH = { s: [[5, 'Thera', 12], [201, 'J1', 5], [202, 'J2', 3], [203, 'J3', 13], [204, 'J4', 2]] };
+  const t = function (k) { const a = arguments; return String(TX[k] ? TX[k][1] : k).replace(/\{(\d)\}/g, (_, n) => (a[+n + 1] == null ? '' : a[+n + 1])); };
+  const ships = { rows: { 587: 1 }, group: (ty) => GROUP[ty] || 0, name: () => 'Rifter', groupName: () => '' }, asked = [];
+  const file = { v: 1, from: to - 90 * 864e5, to, h: { 201: { l: ['c98000007', 40, 3, day - 2, 'a200'], w: ['a400', 25, 2, day - 3], o: ['a500', day - 20, 1] }, 202: { l: ['c98000008', 20, 1, day - 1], o: ['c98000008', day - 4, 1] },
+    203: { m: [['a300', 3, day - 9], ['a100', 2, day - 8]] }, 999: { l: ['a100', 18, 4, day - 1] } } };
+  const run = async (site) => {
+    const kms = [201, 202, 203, 204, 5].flatMap((n, i) => Array.from({ length: 6 - i }, (_, q) => km(n * 10 + q, new Date(Date.now() - (q + 1) * 864e5).toISOString(), 31000000 + n, { character_id: 9, corporation_id: 9, ship_type_id: 587 }, [{ character_id: 1, corporation_id: 98000001, alliance_id: 100, ship_type_id: 587 }])));
+    const r = O.analyze('character', 1, { info: { name: 'Pilot', corporationID: 98000001, allianceID: 100 } }, kms, Date.now(), ships);
+    const c = { t, lang: () => 'en', num: String, site, fileWait: 200, esiPost: (_, l) => Promise.resolve(l.map((id) => ({ id, name: 'Group ' + id }))), esiGet: () => Promise.resolve({}), loadScript: () => Promise.resolve() };
+    await O.deepen(c, r, kms, {}, ships); return { r, h: O.render(r, Object.assign({ ago: () => '', sysLink: (id) => 'J' + (id - 31000000) }, c)) };
+  };
+  const card = (h) => /<section class="opi-sec opi-s-holes[^]*?<\/section>/.exec(h)[0], one = (h, n) => card(h).split('<li><b>').find((y) => y.startsWith('J' + n + '<'));
+  let g = await run((p) => (asked.push(p), Promise.resolve(p === 'grp/index.json' ? { v: 1, to, a: [], c: [] } : file))), h = g.h;
+  deqs(asked, ['grp/index.json', 'grp/holes.json?v=' + to]);
+  assert.match(one(h, 201), /C5 · 6 fights[^]*opi-lord-2"><span class="opi-tag">Home of<\/span> <b><a[^>]*corporation\/98000007\/[^>]*>\[HOME\] Home Corp<[^]*Seen on 40 of 90 days · at most 3 in any other wormhole/);
+  assert.match(one(h, 201), /Probably also living there<\/span> <a[^>]*alliance\/400\/[^]*Lost a structure there<\/span> <a[^>]*alliance\/500\//);
+  assert.match(one(h, 202), /opi-lord-1"><span class="opi-tag">Probably home of/, 'twenty days, but it lost its own station there');
+  assert.match(one(h, 203), /C13 · 4 fights[^]*Residents unknown[^]*Seen most[^]*alliance\/300\/[^]*3 days[^]*opi\.own|own<\/b> <a[^>]*alliance\/100\//); assert.ok(!/opi-lord-[12]/.test(one(h, 203)));
+  assert.match(one(h, 204), /Residents unknown[^]*No group was seen there on two days/); assert.match(one(h, 5), /No residents[^]*No structure can be anchored/);
+  assert.match(card(h), /opi-home"><span class="opi-tag">Home wormhole<\/span><b>J999<\/b>/, 'where their own alliance lives, though none of these fights was there');
+  assert.match(card(h), /at least 2 times as often[^]*Tested: within the next 30 days 94% of the groups given as home[^]*65% of the probable ones, and 26%/);
+  file.h[201].l[0] = 'a100'; delete file.h[999]; h = (await run((p) => Promise.resolve(p === 'grp/index.json' ? { v: 1, to, a: [], c: [] } : file))).h;
+  assert.ok(!/opi-home/.test(h), 'their home is in the list already'); assert.match(one(h, 201), /Home of<\/span> <b><b class="opi-c opi-c-f">own<\/b> <a[^>]*alliance\/100\//);
+  // without the daily file: the groups seen most in the longer research, and no word about who lives there
+  g = await run(() => Promise.reject(new Error('offline'))); left = one(g.h, 201);
+  assert.match(left, /Seen most[^]*alliance\/300\//); assert.ok(!/opi-lord/.test(left)); assert.ok(!/opi-home/.test(g.h)); assert.match(one(g.h, 5), /No residents/);
 });
 
 // owner, 2026-12-23: "FC인데 왜 알려진 정보에 FC라고 표기가 안될까? 모니터 타고 몇번 출격했었다 이런게 있어야하지않나"

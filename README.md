@@ -8,10 +8,11 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.1 · Doctrine test results explained](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.1)**
+**[5.3.2 · Who lives in a wormhole, and more likely fits](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2)**
 
-- The membership table now explains what the doctrine match rate means and why some fleets do not match.
-- Corrected the comparison with another group’s doctrines: 6 to 10%, not 2 to 3%.
+- The wormhole card of the opponent analysis now names who lives in each wormhole in one line, worked out from 90 days of killmails: home, probable home, or unknown.
+- When the home wormhole of the opponent’s own group is found, the overview shows it too.
+- Fits of likely ships: still 3 in Silver, now 4 in Ruby and 5 in Obsidian.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

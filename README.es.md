@@ -7,10 +7,11 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.1 · Resultados de la prueba de doctrinas explicados](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.1)**
+**[5.3.2 · Quién vive en un agujero de gusano y más ajustes probables](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2)**
 
-- La tabla de membresías explica ahora qué significa la tasa de coincidencia de doctrinas y por qué algunas flotas no coinciden.
-- Corregida la comparación con las doctrinas de otro grupo: del 6 al 10 %, no del 2 al 3 %.
+- La tarjeta de agujeros de gusano del análisis de rivales dice ahora en una línea quién vive en cada uno, según los killmails de 90 días: hogar, probable o desconocido.
+- Si se encuentra el agujero base del grupo del rival, también aparece en el resumen.
+- Ajustes de las naves probables: siguen siendo 3 en Silver, ahora 4 en Ruby y 5 en Obsidian.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

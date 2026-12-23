@@ -164,10 +164,27 @@ test('the build: a file for every group with enough killmails, NPC kills left ou
   try {
     fs.mkdirSync(km); write(30); assert.throws(run, /only 30 days/); assert.ok(!fs.existsSync(out));
     write(64); run(); const read = (f) => JSON.parse(fs.readFileSync(path.join(out, f))), x = read('index.json'), a = read('a' + US + '.json');
-    deq([x.v, x.a, x.c.sort(), x.from, x.to], [1, [US], [98000010, 98000099], day0, day0 + 64 * DAY]); deq(fs.readdirSync(out).sort(), ['a' + US + '.json', 'c98000010.json', 'c98000099.json', 'index.json']);
+    deq([x.v, x.a, x.c.sort(), x.from, x.to], [1, [US], [98000010, 98000099], day0, day0 + 64 * DAY]); deq(fs.readdirSync(out).sort(), ['a' + US + '.json', 'c98000010.json', 'c98000099.json', 'holes.json', 'index.json']);
     deq([a.n, a.fights, a.kf, a.w.gang, a.w.space.filter((s) => s[1])], [128, 64, 64, [0, 0, 0, 64, 0, 0, 0], [['highsec', 32], ['w-space', 32]]]);
     assert.strictEqual(G.unpack(a).F.length, 64); assert.ok(!JSON.stringify(a).includes('ame'), 'ids only');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('who lives in a wormhole: the group there most days and seldom elsewhere, a corporation inside an alliance too, or nobody', () => {
+  const B = require('../tools/build_groups.js'), end = 20800, rows = [], CAT = [98000001, 99000001], DOG = [98000002, 99000002], OWL = [98000003, 0], ROAM = [98000004, 99000004];
+  const at = (sys, back, atk, vic, ty) => rows.push([(end - back) * 1440 + 60, sys, vic || [98001000 + rows.length, 0], ty || 587, atk]), days = (sys, n, who, from) => { for (let i = 0; i < n; i++) at(sys, (from || 1) + i, [who]); };
+  days(31000100, 16, CAT); days(31000101, 7, CAT);                                   // home, and half as often next door
+  days(31000102, 6, DOG); days(31000103, 5, [98000022, 99000002]);                    // two corporations of one alliance, each with a hole of its own
+  days(31000104, 6, OWL, 31); days(31000105, 4, OWL);                                 // gone for a month; too few days
+  [106, 107, 108].forEach((x) => days(31000000 + x, 9, ROAM));                        // everywhere alike: a roaming fleet
+  days(31000109, 20, [98000005, 0]); at(31000109, 3, [[98000006, 0]], [98000005, 0], 35832); at(31000109, 2, [[98000006, 0]], [98000007, 0], 2233);
+  days(31000110, 12, [98000008, 0]); days(31000110, 8, [98000009, 99000009]); days(31000005, 30, [98000010, 0]); days(30000142, 30, [98000010, 0]);
+  const buf = [], start = []; rows.sort((a, b) => a[0] - b[0]).forEach((k, i) => { start.push(buf.length); buf.push(i + 1, k[0], k[1], 0, k[2][0], k[2][1], k[3], k[4].length, 0); k[4].forEach((p) => buf.push(77, p[0], p[1], 587)); });
+  const h = B.holesOf({ buf, start, to: end * DAY }, O.HOLD), day = (n) => end - n;
+  deq(h[100].l, ['a99000001', 16, 7, day(1)]); assert.ok(!h[101].l); deq(h[101].m, [['a99000001', 7, day(1)]], 'nobody named: who was seen most');
+  deq([h[102].l, h[103].l], [['c98000002', 6, 0, day(1), 'a99000002'], ['c98000022', 5, 0, day(1), 'a99000002']]);
+  assert.ok(!h[104].l && !h[105].l && !h[106].l && !h[107].l); deq(h[109].o, ['c98000005', day(3), 1], 'the station counts, not the later customs office of somebody else');
+  deq([h[110].l[0], h[110].w[0]], ['c98000008', 'a99000009'], 'two who live there together'); assert.ok(!h[5], 'Thera is nobody\'s'); assert.ok(!h[102].w);
 });
 
 test('the comparison table says what the test of the doctrines found and what members get on the map', () => {
