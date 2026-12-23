@@ -238,9 +238,10 @@
   var ch = { n: [], l: [], g: {} };
   var sel = null, connectFrom = 0, drag = null, pan = null, lastRight = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = Z_BASE, worldW = 0, worldH = 0;
   var multi = [], box = null, spaceDown = false, undos = [], tickTimer = 0;   // multi: systems picked together (two or more)
-  var share = { on: false, timer: 0, beat: 0, seen: {}, wait: {}, skew: {}, offer: '' };
+  var dict = function () { return Object.create(null); };   // lists by a room member's id, which comes from outside
+  var share = { on: false, timer: 0, beat: 0, seen: dict(), wait: dict(), skew: dict(), offer: '' };
   var look = { grid: true, bg: '' };   // the board: grid dots, background colour
-  var others = {}, lastWhere = '', panelTab = 'base';   // others: room members' characters by member, {who, at, w: [{i, n, s, t}]}
+  var others = dict(), lastWhere = '', panelTab = 'base';   // others: room members' characters by member, {who, at, w: [{i, n, s, t}]}
   var chars = {}, pollTimer = 0, autoOn = true, kills = { at: 0, k: {}, j: {} }, killReq = null;
   var subs = [];
 
@@ -2309,7 +2310,7 @@
     if (root.confirm(api.t('ch.shareTip')) && roomLive()) startShare();
   }
   function startShare() {
-    share.on = true; share.seen = {}; share.skew = {};
+    share.on = true; share.seen = dict(); share.skew = dict();
     var at = now(), drew = false;
     Object.keys(share.wait).forEach(function (u) {
       var x = share.wait[u];
@@ -2317,7 +2318,7 @@
       // asked back at once below, so no need to count them as seen
       if (x.r && takeIn(x.r, x.who)) drew = true;
     });
-    share.wait = {}; share.offer = '';
+    share.wait = dict(); share.offer = '';
     shareNow(true);
     clearInterval(share.beat);
     share.beat = setInterval(shareNow, SHARE_MS);
@@ -2339,7 +2340,7 @@
     render();
     say(api.t(share.on ? 'ch.refreshedRoom' : 'ch.refreshed'));
   }
-  function stopShare() { others = {}; lastWhere = ''; share.on = false; clearInterval(share.beat); clearTimeout(share.timer); share.wait = {}; share.offer = ''; }
+  function stopShare() { others = dict(); lastWhere = ''; share.on = false; clearInterval(share.beat); clearTimeout(share.timer); share.wait = dict(); share.offer = ''; }
 
   function setLang() {
     if (!built) return;

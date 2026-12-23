@@ -226,7 +226,7 @@
     var t = c.t, el = null, job = null, names = {};
     var low = function (s) { return String(s).toLowerCase(); };
     var draw = { t: t, name: function (ty) { return names[ty] || '#' + ty; }, hull: function (ty) { return c.hull(ty); }, date: function (ms) { return dateOf(ms, c.lang()); } };
-    function mine() { var o = {}; (c.mine ? c.mine() : []).concat(c.load('intelMe', [])).forEach(function (n) { o[low(n)] = 1; }); return o; }
+    function mine() { var o = Object.create(null); (c.mine ? c.mine() : []).concat(c.load('intelMe', [])).forEach(function (n) { o[low(n)] = 1; }); return o; }
     function run(p) {
       var key = p.names.join('\n') + '|' + p.ships.map(function (s) { return s.type + 'x' + s.n + s.names.join(); }).join(), me = mine();
       if (job && job.key === key && !p.again && !job.err) { render(); return Promise.resolve(); }

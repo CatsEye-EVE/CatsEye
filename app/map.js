@@ -3981,7 +3981,7 @@
   var sysByName = null;
   function sysOf(name) {
     if (!name) return -1;
-    if (!sysByName) { sysByName = {}; S.forEach(function (s) { s.search.forEach(function (n) { if (!(n in sysByName)) sysByName[n] = s.i; }); }); }
+    if (!sysByName) { sysByName = Object.create(null); S.forEach(function (s) { s.search.forEach(function (n) { if (!(n in sysByName)) sysByName[n] = s.i; }); }); }
     var i = sysByName[String(name).toLowerCase()];
     return i == null ? -1 : i;
   }
@@ -4019,7 +4019,7 @@
   }
   // names that look like pilots but aren't characters to ESI are NPCs (some NPCs carry brackets in newer logs);
   // asked once per name for the session, and only a lookup that worked changes anything
-  var pvpChars = {}, pvpAsked = {};
+  var pvpChars = Object.create(null), pvpAsked = Object.create(null);
   function pvpCheckNames() {
     var P = window.WCPvp, ask = P.playerNames(pvp.fights, pvp.battles).filter(function (n) { return !pvpAsked[n.toLowerCase()]; });
     function apply() {
@@ -4214,7 +4214,7 @@
   // ---- fight report: the killmails zKillboard lists for the fight's system and time (app/pvpreport.js) ----
   // per fight or battle {o: what to look for, busy, err, r: report, capped}; killmail bodies are kept for the session
   var rep = {}, repBodies = {};
-  function uniqNames(list) { var seen = {}; return list.filter(function (n) { var k = String(n || '').toLowerCase(); if (!k || seen[k]) return false; seen[k] = 1; return true; }); }
+  function uniqNames(list) { var seen = Object.create(null); return list.filter(function (n) { var k = String(n || '').toLowerCase(); if (!k || seen[k]) return false; seen[k] = 1; return true; }); }
   function fxName(fx) { return t('pvp.fx.' + fx); }
   function fightRep(f) {
     var key = 'f:' + f.listener + ':' + f.start;
@@ -4257,14 +4257,14 @@
   // what the uploaded logs add to the report: ewar and neuts, weapons, when each ship came and went; deaths from the killmails
   function repLog(st) {
     if (st.logFor === st.r) return st.log;
-    var W = window.WCPvp, d = W && W.detail ? W.detail(st.o.fights || []) : null, byId = {}, died = {};
+    var W = window.WCPvp, d = W && W.detail ? W.detail(st.o.fights || []) : null, byId = {}, died = Object.create(null);
     Object.keys(st.byName || {}).forEach(function (n) { byId[st.byName[n]] = n; });
     ((st.r && st.r.kms) || []).forEach(function (k) {
       var n = k.v && k.v.c && byId[k.v.c];
       if (n && !(k.v.ship && window.WCPvpReport.isPod(k.v.ship)) && (!died[n] || k.t < died[n])) died[n] = k.t;
     });
     // a character's own log never names their ship: take it from the killmails they are on
-    var flew = {};
+    var flew = Object.create(null);
     ((st.r && st.r.kms) || []).forEach(function (k) {
       [k.v].concat(k.a || []).forEach(function (x) {
         var n = x && x.c && byId[x.c];
@@ -4416,7 +4416,7 @@
   function shipId(name) {
     if (!name || !window.WC_SHIPS) return 0;
     if (!shipByName) {
-      shipByName = {};
+      shipByName = Object.create(null);
       window.WC_SHIPS.t.forEach(function (r) { r.slice(2).forEach(function (n) { if (n) shipByName[String(n).toLowerCase()] = r[0]; }); });
     }
     return shipByName[String(name).toLowerCase()] || 0;
@@ -4525,7 +4525,7 @@
       return repBody(e).then(function (k) { var id = e && e.killmail_id; if (k && id && !st.prog.seen[id]) { st.prog.seen[id] = 1; st.prog.read++; repProg(st); } return k; });
     };
     (ask.length ? esiPost('/universe/ids', ask).then(null, function () { return {}; }) : Promise.resolve({})).then(function (ids) {
-      var byName = {};
+      var byName = Object.create(null);
       ((ids && ids.characters) || []).forEach(function (c) { byName[String(c.name).toLowerCase()] = c.id; });
       st.byName = byName;
       var pick = function (names) { return names.map(function (n) { return byName[n.toLowerCase()]; }).filter(Boolean); };

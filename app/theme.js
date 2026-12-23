@@ -5,6 +5,9 @@
 (function () {
   'use strict';
 
+  // first script of every page: nothing from outside (a link, a paste, a room) may put a value on every object of the page
+  Object.preventExtensions(Object.prototype);
+
   var THEMES = ['graphite', 'classic', 'light'], ACCENTS = ['', 'amarr', 'caldari', 'gallente', 'minmatar'];
   var SIZES = ['', 'l', 'xl'], SCALE = { '': 1, l: 1.125, xl: 1.25 };   // text size: normal, large, larger (matches --fz in map.css)
   var KEY = 'wcmap:theme', root = document.documentElement, subs = [];

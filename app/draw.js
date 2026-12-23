@@ -383,6 +383,7 @@
         '<div class="dr-join"><input id="drCode" maxlength="15" autocomplete="off" spellcheck="false" placeholder="' + esc(t('room.codePh')) + '" value="' + esc(pendingCode) + '">' +
         '<button type="button" class="mbtn" data-ra="join">' + esc(t('room.join')) + '</button></div>' +
         '<p class="dr-msg" id="drMsg"></p>' +
+        (normCode(pendingCode).length === 11 ? '<p class="note dr-warn">' + esc(t('lock.warn')) + '</p>' : '') +
         '<p class="note">' + esc(t('room.note', host(brokers()[0]))) + '</p>' +
         '<details class="dr-adv"' + (pendingRelay || savedRelay() ? ' open' : '') + '><summary>' + esc(t('room.relay')) + '</summary>' +
         '<input id="drRelay" spellcheck="false" autocomplete="off" placeholder="wss://relay.example.com/mqtt" value="' + esc(pendingRelay || savedRelay()) + '">' +
@@ -422,7 +423,7 @@
     if (a === 'create' || a === 'join') {
       var raw = ($('drRelay').value || '').trim(), relay = okRelay(raw);
       if (raw && !relay) { flashMsg(t('room.badRelay')); return; }
-      api.save('drawBroker', relay);
+      if (relay !== pendingRelay) api.save('drawBroker', relay);   // one that came with a link is for that room only
       var lockIt = a === 'create' && $('drLock') && $('drLock').checked;
       if (lockIt) {
         api.save('drawName', String($('drName').value || '').trim().slice(0, 24));
@@ -439,7 +440,7 @@
       if (room && room.lk) passLogin('#room=' + fmtCode(room.code) + (room.relay ? '&relay=' + encodeURIComponent(room.relay) : '') + '&go=1');
       else passLogin(api.load('drawLockMake', false) === true ? '#newlock=1' : '');
     }
-    else if (a === 'reknock' && room && room.lk) { room.lk.tried = {}; room.lk.why = ''; room.lk.st = 'wait'; sendLobby({ k: 'kh' }); knock(room); renderRoom(); }
+    else if (a === 'reknock' && room && room.lk) { room.lk.tried = Object.create(null); room.lk.why = ''; room.lk.st = 'wait'; sendLobby({ k: 'kh' }); knock(room); renderRoom(); }
     else if (a === 'add' && room && room.lk) addEntry(room, $('drKind').value, $('drAdd').value);
     else if (a === 'drop' && room && room.lk) dropEntry(room, b.dataset.k, +b.dataset.id);
     else if (a === 'give' && room && room.lk) give(room, b.dataset.u);
@@ -499,6 +500,7 @@
     return join_([new Uint8Array([head].concat(len)), body]);
   }
   // MQTT 3.1.1 over WebSocket, QoS 0. topics: one filter or a list, subscribed after CONNACK.
+  var PACKET_MAX = 16e6;   // bytes; public relays pass on 1 MB at most, so more comes only from a relay that wants to fill the memory
   function mqtt(url, clientId, topics, onMsg, onState, monitor) {
     var lastRx = Date.now();
     var ws, buf = new Uint8Array(0), ready = false, closed = false, pinger = 0, timer = 0, pid = 0, list = [].concat(topics);
@@ -524,6 +526,7 @@
       while (buf.length >= 2) {
         var mul = 1, len = 0, i = 1, b;
         do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mul; mul *= 128; } while ((b & 128) && i < 5);
+        if (len > PACKET_MAX) { buf = new Uint8Array(0); ws.close(); return; }
         if (buf.length < i + len) return;
         var head = buf[0], type = head >> 4, body = buf.slice(i, i + len);
         buf = buf.slice(i + len);
@@ -557,7 +560,7 @@
     leave(true);
     var me = { u: rnd(10), n: String(name || '').trim().slice(0, 24) || myName(), c: COLORS[Math.floor(Math.random() * COLORS.length)] };
     api.save('drawName', me.n);
-    room = { code: code, me: me, peers: {}, shapes: [], st: 'connecting', bi: 0, mq: null, gotState: false, waiting: {}, url: '', relay: relay || '' };
+    room = { code: code, me: me, peers: Object.create(null), shapes: [], st: 'connecting', bi: 0, mq: null, gotState: false, waiting: Object.create(null), url: '', relay: relay || '' };
     if (code.length === 11) room.lk = lockState(code);
     st.mine = [];
     pendingCode = ''; pendingRelay = '';
@@ -635,7 +638,7 @@
   }
   function handle(m) {
     var r = room;
-    if (!r || !m || typeof m !== 'object' || typeof m.u !== 'string' || m.u === r.me.u || m.u.length > 20) return;
+    if (!r || !okU(m, r)) return;
     var p = r.peers[m.u], fresh = !p;
     if (!p && Object.keys(r.peers).length >= MAX_PEERS) return;
     if (!p) p = r.peers[m.u] = { n: '?', c: '#cccccc', last: 0 };
@@ -702,7 +705,7 @@
   function lockState(code) {
     return { c10: code.slice(1), st: 'need', key: null, rk: '', e: -1, es: null, ch: null, owner: '', list: null, s: null, sg: null, w: null,
       cc: null, ds: '', dsE: -1, knockDp: '',
-      dh: null, beacons: {}, tried: {}, seen: {}, why: '', busy: false, knocks: {}, knockN: 0, knockT: 0, stale: 0, note: '' };
+      dh: null, beacons: Object.create(null), tried: Object.create(null), seen: Object.create(null), why: '', busy: false, knocks: Object.create(null), knockN: 0, knockT: 0, stale: 0, note: '' };
   }
   function locks() { var v = api.load('roomLocks', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
   function lockSave(r) {
@@ -742,7 +745,7 @@
       if (L.list && y[1].v < L.list.v && L.e >= x.e) return false;
       return R.roomKey(x.rk).then(function (key) {
         L.key = key; L.rk = x.rk; L.e = x.e; L.es = x.es; L.ch = x.ch; L.owner = y[0]; L.list = y[1]; L.s = x.s;
-        L.st = 'member'; L.why = ''; L.tried = {}; L.stale = 0;
+        L.st = 'member'; L.why = ''; L.tried = Object.create(null); L.stale = 0;
         return true;
       });
     }).catch(function () { return false; });
@@ -800,7 +803,8 @@
       renderRoom();
     });
   }
-  function okU(m, r) { return m && typeof m === 'object' && typeof m.u === 'string' && m.u.length <= 20 && m.u !== r.me.u; }
+  // a sender's id is a key of our lists: only what join() makes, never a word like __proto__ (it changed every object of the page)
+  function okU(m, r) { return !!m && typeof m === 'object' && typeof m.u === 'string' && /^[a-z0-9]{10}$/.test(m.u) && m.u !== r.me.u; }
   function lobbyMsg(m) {
     var r = room, L = r && r.lk;
     if (!L || !okU(m, r)) return;
@@ -828,7 +832,7 @@
       if (!y[0] || !y[1] || room !== r) return;
       L.beacons[m.u] = { dp: m.dp, e: m.es.e, h: m.ch.length, n: y[1].n, t: Date.now() };
       if (L.key && m.es.e > L.e) {   // the owner changed the key while this browser was away: knock again
-        L.key = null; L.rk = ''; L.st = 'wait'; L.tried = {}; renderRoom(); renderBar();
+        L.key = null; L.rk = ''; L.st = 'wait'; L.tried = Object.create(null); renderRoom(); renderBar();
       }
       if (!L.key && (L.st === 'wait' || L.st === 'refused' && !L.tried[m.u])) knock(r);
     }, function () { /* not a member */ });
@@ -1083,13 +1087,25 @@
   function passLogin(hash) {
     var P = pass();
     if (!P) return;
-    if (hash) { try { history.replaceState(history.state, '', location.pathname + location.search + hash); } catch (e) { location.hash = hash; } }
+    if (hash) {
+      try { sessionStorage.setItem(GO, JSON.stringify({ h: hash, t: Date.now() })); } catch (e) { /* storage off: the join button is there */ }
+      try { history.replaceState(history.state, '', location.pathname + location.search + hash); } catch (e) { location.hash = hash; }
+    }
     P.login().then(function () { goOn(); }, function () { /* the page left, or the login was closed */ });
+  }
+  // The hash alone never joins or makes a room: anyone can write it into a link, and joining a locked room shows this
+  // character's login to a member there. It counts once, in the tab whose own login button wrote it
+  var GO = 'wcmap:roomGo', GO_MS = 30 * 60e3;
+  function asked(h) {
+    var x = null;
+    try { x = JSON.parse(sessionStorage.getItem(GO) || 'null'); } catch (e) { /* none */ }
+    return !!x && x.h === h && Date.now() - x.t >= 0 && Date.now() - x.t < GO_MS;
   }
   // after a room pass login: carry on with what the hash asked (join a locked room, make one)
   function goOn() {
     var P = pass();
-    if (!P || !P.current()) return;
+    if (/[#&](go|newlock)=1/.test(location.hash || '') && !asked(location.hash)) { clearGo(); renderRoom(); return; }
+    if (!P || !P.current()) return;   // still on the way back from the login
     var h = location.hash || '', m = /[#&]room=([A-Za-z0-9-]{10,15})/.exec(h);
     if (/[#&]go=1/.test(h) && m) {
       clearGo();
@@ -1103,6 +1119,7 @@
     else renderRoom();
   }
   function clearGo() {
+    try { sessionStorage.removeItem(GO); } catch (e) { /* none */ }
     var h = (location.hash || '').replace(/[#&](go|newlock)=1/g, '').replace(/^&/, '#');
     try { history.replaceState(history.state, '', location.pathname + location.search + (h === '#' ? '' : h)); } catch (e) { /* file */ }
   }

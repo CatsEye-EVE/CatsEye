@@ -65,8 +65,9 @@ jobs:
         if: steps.need.outputs.any == 'true'
         with:
           node-version: 22
-      - uses: astral-sh/setup-uv@v6
+      - name: Install uv (the converter's Python runner), a fixed version from PyPI
         if: steps.need.outputs.any == 'true'
+        run: pipx install uv==0.14.0
       - id: hulls
         name: Hulls already converted for this build?
         if: steps.need.outputs.any == 'true'

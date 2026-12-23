@@ -281,7 +281,9 @@
   };
 
   var ORDER = ['en', 'ko', 'ru', 'ja', 'de', 'es', 'fr'];
-  var QWORD = {};
+  // a list by a name out of a log: a pilot may be called "constructor"
+  function dict() { return Object.create(null); }
+  var QWORD = dict();
   ORDER.forEach(function (l) { LANG[l].q.forEach(function (w, i) { QWORD[w.toLowerCase()] = i; }); });
 
   var built = {};
@@ -458,7 +460,7 @@
   /* names ESI doesn't know as characters are NPCs: fights' and battles' foes become non-players.
      chars: {lowercased name: 1} from a lookup that worked; names: the names that were asked about. */
   function demote(fights, battles, chars, names) {
-    var asked = {};
+    var asked = dict();
     (names || []).forEach(function (n) { asked[String(n).toLowerCase()] = 1; });
     function fix(x) { var k = String(x.name).toLowerCase(); if (x.player && asked[k] && !chars[k]) x.player = false; }
     (fights || []).forEach(function (f) {
@@ -468,7 +470,7 @@
     (battles || []).forEach(function (b) { b.targets.forEach(fix); b.sources.forEach(fix); });
   }
   function playerNames(fights, battles) {
-    var seen = {}, out = [];
+    var seen = dict(), out = [];
     function add(x) { var k = String(x.name).toLowerCase(); if (x.player && !seen[k]) { seen[k] = 1; out.push(x.name); } }
     (fights || []).forEach(function (f) { f.foes.forEach(add); });
     (battles || []).forEach(function (b) { b.targets.forEach(add); b.sources.forEach(add); });
@@ -484,7 +486,7 @@
       out: { dmg: 0, hits: 0, miss: 0, top: 0, q: [0, 0, 0, 0, 0, 0] }, in: { dmg: 0, hits: 0, miss: 0, top: 0, q: [0, 0, 0, 0, 0, 0] },
       reps: { in: layers(), out: layers() }, cap: { neutIn: 0, neutOut: 0, nosIn: 0, nosOut: 0 }, bins: bins,
       marks: [], events: evs };
-    var foes = {}, weapons = {}, hostile = {}, healers = {}, patients = {}, mates = {}, marked = {};
+    var foes = dict(), weapons = dict(), hostile = dict(), healers = dict(), patients = dict(), mates = dict(), marked = dict();
     function foe(s) {
       var p = who(s), key = p.player ? p.name : s;
       var x = foes[key] || (foes[key] = { name: p.name, tick: p.tick, ships: [], player: p.player, dealt: 0, taken: 0,
@@ -588,12 +590,12 @@
     var up = fs.map(function (_, i) { return i; });
     function root(i) { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }
     var names = fs.map(function (f) {
-      var o = {};
+      var o = dict();
       f.foes.forEach(function (x) { if (x.dealt || x.taken || Object.keys(x.did).length || Object.keys(x.got).length) o[x.name] = 1; });
       return o;
     });
     // corp tickers as other logs see each pilot: two listeners in one corp are friends even when smartbombs hit both
-    var tick = {};
+    var tick = dict();
     function note(s) { var p = who(s); if (p.tick && p.name) tick[p.name] = tick[p.name] || p.tick; }
     fs.forEach(function (f) {
       f.foes.forEach(function (x) { if (x.tick) tick[x.name] = tick[x.name] || x.tick; });
@@ -626,7 +628,7 @@
   function battle(g) {
     var start = Infinity, end = -Infinity, sys = '';
     g.forEach(function (f) { start = Math.min(start, f.start); end = Math.max(end, f.end); sys = sys || f.sys; });
-    var by = {}, pilots = [];
+    var by = dict(), pilots = [];
     g.forEach(function (f) {   // one character may have two fights in the battle (a lull in between)
       var p = by[f.listener];
       if (!p) pilots.push(p = by[f.listener] = { name: f.listener, fights: [], dealt: 0, taken: 0, repOut: 0, repIn: 0, hits: 0, miss: 0 });
@@ -635,9 +637,9 @@
       ['shield', 'armor', 'hull'].forEach(function (l) { p.repOut += f.reps.out[l]; p.repIn += f.reps.in[l]; });
     });
     pilots.sort(function (a, b) { return b.dealt - a.dealt || b.taken - a.taken || a.name.localeCompare(b.name); });
-    var idx = {};
+    var idx = dict();
     pilots.forEach(function (p, i) { idx[p.name] = i; });
-    var nb = Math.floor((end - start) / BIN) + 1, bins = [], targets = {}, sources = {};
+    var nb = Math.floor((end - start) / BIN) + 1, bins = [], targets = dict(), sources = dict();
     for (var i = 0; i < nb; i++) bins.push([start + i * BIN, pilots.map(function () { return 0; }), pilots.map(function () { return 0; })]);
     function row(m, s) {
       var p = who(s), key = p.player ? p.name : s;
@@ -645,7 +647,7 @@
       if (p.ship && x.ships.indexOf(p.ship) < 0) x.ships.push(p.ship);
       return x;
     }
-    var mates = {};
+    var mates = dict();
     pilots.forEach(function (p) { mates[p.name] = 1; });
     g.forEach(function (f) {
       var me = idx[f.listener];
@@ -681,11 +683,11 @@
      else by corporation ticker when only one side has it. held: {our pilot: first time tackled}. Rows: {name, tick, ships, side 'us'|'them', fx: {scram, point},
        on: [names], first, last} */
   function tackle(g, pilots, opp) {
-    var ours = {}, theirs = {}, oursT = {}, theirsT = {};
+    var ours = dict(), theirs = dict(), oursT = dict(), theirsT = dict();
     pilots.forEach(function (p) { ours[p.name] = 1; });
     g.forEach(function (f) { f.mates.forEach(function (n) { ours[n] = 1; }); });
     opp.forEach(function (x) { if (!ours[x.name]) theirs[x.name] = 1; if (x.tick) theirsT[x.tick] = 1; });
-    var seen = {}, rows = {}, evs = [], held = {};
+    var seen = dict(), rows = dict(), evs = [], held = dict();
     g.forEach(function (f) {
       f.events.concat(f.seen || []).forEach(function (e) {
         if (e.k !== 'ewar' || e.fx === 'jam') return;
@@ -729,14 +731,14 @@
      Webs, damps, disruptors, target painters and drone names on others are not written to the game log. */
   function detail(list) {
     var fs = (list || []).filter(function (f) { return f && f.events; });
-    var ours = {}, theirs = {};
+    var ours = dict(), theirs = dict();
     fs.forEach(function (f) {
       ours[f.listener] = 1;
       (f.mates || []).forEach(function (n) { ours[n] = 1; });
     });
     fs.forEach(function (f) { (f.foes || []).forEach(function (x) { if (x.player && (x.dealt || x.taken) && !ours[x.name]) theirs[x.name] = 1; }); });
     function side(n) { return ours[n] ? 'us' : theirs[n] ? 'them' : ''; }
-    var people = {}, guns = {}, ew = {}, once = {};
+    var people = dict(), guns = dict(), ew = dict(), once = dict();
     function person(p, t) {
       if (!p || !p.player || !p.name) return null;
       var x = people[p.name] || (people[p.name] = { name: p.name, tick: p.tick, ship: '', first: t, last: t, logged: false });
@@ -749,7 +751,7 @@
     function self(f) { return { name: f.listener, player: true, tick: '', ship: '' }; }
     function gun(p, w, n, hit) {
       if (!p || !p.player || !w) return;
-      var g = guns[p.name] || (guns[p.name] = { name: p.name, tick: p.tick, ship: p.ship, w: {}, dmg: 0 });
+      var g = guns[p.name] || (guns[p.name] = { name: p.name, tick: p.tick, ship: p.ship, w: dict(), dmg: 0 });
       var x = g.w[w] || (g.w[w] = { name: w, dmg: 0, hits: 0, miss: 0 });
       x.dmg += n; g.dmg += n;
       if (hit) x.hits++; else x.miss++;
@@ -813,7 +815,7 @@
 
   /* the ship each pilot flew, from every line that names them in these fights' logs: {name: ship} */
   function shipsOf(fights) {
-    var out = {};
+    var out = dict();
     (fights || []).forEach(function (f) {
       (f.events || []).forEach(function (e) {
         if (!e.who) return;

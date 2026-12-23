@@ -167,6 +167,23 @@
   function pipe(bytes, stream) {
     return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function (b) { return new Uint8Array(b); });
   }
+  // unpacks a link's text and stops at max bytes: 45 KB can be made to unpack to 46 MB
+  function inflate(bytes, max) {
+    var r = new Blob([bytes]).stream().pipeThrough(new root.DecompressionStream('deflate-raw')).getReader(), parts = [], n = 0;
+    return (function more() {
+      return r.read().then(function (x) {
+        if (x.done) {
+          var out = new Uint8Array(n), at = 0;
+          parts.forEach(function (p) { out.set(p, at); at += p.length; });
+          return out;
+        }
+        n += x.value.length;
+        if (n > max) { r.cancel().catch(function () { /* closed */ }); throw new Error('size'); }
+        parts.push(x.value);
+        return more();
+      });
+    })();
+  }
   function pack(obj) {
     var raw = new TextEncoder().encode(JSON.stringify(obj));
     if (!root.CompressionStream || !root.Response) return Promise.resolve('j' + b64u(raw));
@@ -180,7 +197,7 @@
       if (tok[0] === 'b') { ok(unpackScan(bytes)); return; }
       if (tok[0] === 'j') { ok(bytes); return; }
       if (!root.DecompressionStream || !root.Response) throw new Error('zip');
-      ok(pipe(bytes, new root.DecompressionStream('deflate-raw')));
+      ok(inflate(bytes, JSON_MAX));
     }).then(function (b) {
       if (!(b instanceof Uint8Array)) return b;   // a 'b' link, already read
       if (b.length > JSON_MAX) throw new Error('size');
@@ -302,7 +319,7 @@
 
   // rows + ship table {type id: [group id, names...]} -> summary
   function summarize(rows, shipOf) {
-    var r = { total: rows.length, ships: 0, grid: 0, groups: {}, other: {}, watch: {}, bands: {} };
+    var r = { total: rows.length, ships: 0, grid: 0, groups: {}, other: Object.create(null), watch: {}, bands: {} };   // other: by a name out of the paste or the link
     rows.forEach(function (x) {
       var s = shipOf(x.type), near = x.km != null && x.km <= GRID_KM;
       if (!s) {
@@ -343,7 +360,7 @@
     if (!shipsReq) {
       shipsReq = (root.WC_SHIPS ? Promise.resolve() : api.loadScript('data/ships.js')).then(function () {
         var D = root.WC_SHIPS, t = {};
-        var n = {};
+        var n = Object.create(null);
         if (D) D.t.forEach(function (r) { t[r[0]] = r; for (var i = 2; i < r.length; i++) if (r[i]) n[String(r[i]).toLowerCase()] = r[0]; });
         ships = { D: D, t: t, n: n };
         return ships;
@@ -555,7 +572,7 @@
         if (job !== generation) return;
         var r = detectIntel(text, byName);
         // a short list of plain names could be anything, unless one of them is the user's own character
-        var own = {}; if (r.suggest === 'lc' && api.fit) { var f = api.fit(); f.mine().concat(f.load('intelMe', [])).forEach(function (n) { own[String(n).toLowerCase()] = 1; }); }
+        var own = Object.create(null); if (r.suggest === 'lc' && api.fit) { var f = api.fit(); f.mine().concat(f.load('intelMe', [])).forEach(function (n) { own[String(n).toLowerCase()] = 1; }); }
         if (r.names.length > 1 && r.names.some(function (n) { return own[n.toLowerCase()]; })) r.kind = 'lc';
         if (r.kind === 'ds') { active = 'ds'; status('ds.read'); renderScan(); scanKept(); }
         else if (r.kind === 'lc' && paste) showLocal(r.names, 0);

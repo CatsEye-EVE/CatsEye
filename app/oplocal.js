@@ -259,7 +259,7 @@
     }
     // the user's own characters and everybody in their corporation or alliance are left out
     function split(people) {
-      var own = {}, g = {}, w = me();
+      var own = Object.create(null), g = {}, w = me();
       (c.mine ? c.mine() : []).concat(c.load('intelMe', [])).forEach(function (n) { own[low(n)] = 1; });
       var mine = function (p) { return own[low(p.name)] || (w && p.id === w.id); };
       people.forEach(function (p) { if (mine(p) && groupOf(p)) g[groupOf(p)] = 1; });

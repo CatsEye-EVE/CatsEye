@@ -488,7 +488,7 @@
       return Promise.all(need.filter(function (l) { return !N[l]; }).map(function (l) { return api.loadScript('data/items_' + l + '.js'); }));
     }).then(function () {
       var I = root.WC_ITEMS, N = root.WC_ITEMS_N || {};
-      names = {};
+      names = Object.create(null);
       I.n.forEach(function (n, k) { names[String(n).toLowerCase()] = I.t[k][0]; });
       Object.keys(N).forEach(function (l) { (N[l] || []).forEach(function (n, k) { if (n) names[String(n).toLowerCase()] = I.t[k][0]; }); });
       namesFor = key;
