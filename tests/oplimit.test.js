@@ -105,13 +105,15 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/);
 });
 
-// owner, 2026-12-23: "내가 지정할 수 있게 VIP 로 해서 황금색으로 ... 그냥 무제한기능을 탑재하면될듯"
-test('VIP: golden, no daily count, and otherwise what Silver shows', async () => {
-  const store = {}, p = groupPanel({ on: { until: '2027-03-01', tier: 'VIP' } }, store); await openGroup(p); let h = p.el.innerHTML;
-  assert.match(h, /gem-mark" title="VIP"><svg class="gem gem-vip"/); assert.match(h, /Reader · no daily limit until 2027-03-01/); assert.ok(!store.opiUsed, 'not counted');
-  assert.match(h, /opi-s-gdoc/); assert.ok(!/opi-s-gfc|opi-s-gcore/.test(h)); assert.match(h, /VIP: no daily limit · the information of Silver/); assert.ok(!/<th scope="col" class="on">/.test(h), 'no column of the table is theirs');
-  assert.ok(!/<th scope="col"[^>]*>(?:(?!<\/th>).)*VIP/.test(h), 'and it is no tier to donate for');
-  const q = panel({ c: { sso: { current: () => WHO, member: () => ({ until: '', tier: 'VIP' }) } } }); for (const id of [A, B, 3003, 3004]) assert.ok(await q.go(id)); assert.match(q.el.innerHTML, /gem-mark" title="VIP"/); assert.ok(!q.store.opiUsed);
+// owner, 2026-12-23: "내가 지정할 수 있게 VIP 로 해서 황금색으로", then "VIP는 옵시디언/루비 모든 기능을 다 해제해야지"
+test('VIP: golden, no daily count, and everything Obsidian shows', async () => {
+  const store = {}, p = groupPanel({ on: { until: '2027-03-01', tier: 'VIP' } }, store); await openGroup(p); const h = p.el.innerHTML;
+  assert.match(h, /gem-mark" title="VIP">/); assert.match(h, /Reader · no daily limit until 2027-03-01/); assert.ok(!store.opiUsed, 'not counted');
+  for (const k of ['gdoc', 'gfc', 'gcore']) assert.match(h, new RegExp('opi-s-' + k), k); assert.ok(!/opi-more|opi-cover|From Ruby/.test(h), 'nothing is covered or offered');
+  assert.match(h, /VIP: everything in Obsidian · no daily limit/); assert.ok(!/<th scope="col" class="on">/.test(h)); assert.ok(!/<th scope="col"[^>]*>(?:(?!<\/th>).)*VIP/.test(h), 'no tier to donate for');
+  const as = async (tier) => { const q = panel({ c: { sso: { current: () => WHO, member: () => tier && { until: '', tier } } } }); for (const id of [B, 3003, 3004, A]) await q.go(id); return q; };
+  const [v, o] = [await as('VIP'), await as('Obsidian')], cards = (q) => [...q.el.innerHTML.matchAll(/class="opi-sec opi-s-(\w+)( opi-cover)?/g)].map((m) => m[1] + (m[2] || ''));
+  assert.match(v.el.innerHTML, /gem-mark" title="VIP"/); assert.ok(!v.store.opiUsed); assert.ok(cards(o).length > 5); assert.deepStrictEqual(cards(v), cards(o), 'a pilot\u2019s report has the same cards'); assert.ok(!cards(v).some((x) => /cover/.test(x)));
   const css = read('app/map.css'); assert.match(css, /\.tier-vip \{ --t1: #dca21f;/);
 });
 
@@ -178,7 +180,8 @@ test('the owner opens the analyses to a pilot, a corporation or an alliance for 
   assert.deepStrictEqual(await now([row('character', 51, { until: day(3) }), row('alliance', 99000008)]), { until: till, tier: 'Ruby' }, 'the one that lasts longest');
   assert.deepStrictEqual(await now([row('alliance', 99000008), row('character', 51, { until: day(3), tier: 'Obsidian' })]), { until: day(3), tier: 'Obsidian' }, 'the higher tier while it lasts');
   assert.deepStrictEqual(await now([row('character', 51, { tier: 'VIP' })]), { until: till, tier: 'VIP' });
-  assert.deepStrictEqual(await now([row('character', 51, { tier: 'VIP', until: '' }), row('corporation', 98000007)]), { until: till, tier: 'Ruby' }, 'a tier that shows more goes before VIP');
+  assert.deepStrictEqual(await now([row('character', 51, { tier: 'VIP', until: '' }), row('corporation', 98000007)]), { until: '', tier: 'VIP' }, 'VIP goes before the others: it has everything');
+  assert.strictEqual((await now([row('character', 51, { tier: 'VIP' }), row('corporation', 98000007, { tier: 'Obsidian', until: '' })])).tier, 'VIP');
   // the repository first, the copy on the site when it does not answer
   const x = await ask(from(98000007, 0), (u) => (/raw\.githubusercontent\.com/.test(u) ? { ok: false, status: 503 } : list([row('corporation', 98000007)])()));
   assert.deepStrictEqual([x.now, x.told], [{ until: till, tier: 'Ruby' }, 1]); assert.deepStrictEqual(x.lists, ['https://raw.githubusercontent.com/catseye-eve/notice/main/banners.json', 'https://catseye-eve.github.io/CatsEye/data/banners.json']);
@@ -265,6 +268,10 @@ test('a result shows the small stone of the reader’s own tier, without its nam
     assert.ok(!new RegExp('>[^<]*(Tier: |Eye )' + tier).test(p.el.innerHTML), 'the name is written nowhere in the result');
   }
   const gem = plainGem(); assert.strictEqual(gem('Gold', 40), ''); assert.ok(!/id=|url\(/.test(gem('Ruby', 40)), 'nothing that could clash between two of them');
+  // owner, 2026-12-23: "좀더.. 진짜 보석처럼": pictures from tools/gems/make.py, inside the code so that a saved page has them too
+  const pics = ['Silver', 'Ruby', 'Obsidian', 'VIP'].map((x) => Buffer.from(/href="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/.exec(gem(x, 36))[1], 'base64'));
+  for (const b of pics) { assert.strictEqual(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWEBP'); assert.strictEqual(b.readUInt32LE(4) + 8, b.length, 'whole'); assert.ok(b.length < 4500, 'small'); }
+  assert.strictEqual(new Set(pics.map(String)).size, 4);
 });
 
 // ---- the box takes one name; what belongs to the d-scan and local page goes there ----

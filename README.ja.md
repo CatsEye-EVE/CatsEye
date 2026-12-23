@@ -7,8 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.4 · メンバーシップの変更を開いている画面にも反映](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
+**[5.3.4 · 等級の宝石を一新、変更を開いている画面にも反映](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
+- Silver、Ruby、Obsidianの宝石を、光の屈折と反射を計算した新しい画像に変えました。
 - メンバーシップが登録・変更されると、開いている画面にも15分以内に反映されます。以前はキャラクター画面を開くか再読み込みが必要でした。
 - メンバーシップの期間が終わると、開いている画面からも表示が消えます。
 <!-- release:end -->

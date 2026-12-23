@@ -8,8 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.4 · Membership changes reach open pages](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
+**[5.3.4 · New gems for the tiers, and changes reach open pages](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
+- The gems of Silver, Ruby and Obsidian are new pictures, rendered with real refraction and reflections.
 - When a membership is registered or changed, open pages show it within 15 minutes. Before, you had to open the character window or reload.
 - When a membership ends, its mark also goes from pages that are open.
 <!-- release:end -->

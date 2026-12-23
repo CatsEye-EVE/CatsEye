@@ -7,8 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.4 · Änderungen der Mitgliedschaft kommen auf offenen Seiten an](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
+**[5.3.4 · Neue Edelsteine für die Stufen, Änderungen kommen auf offenen Seiten an](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
+- Die Edelsteine von Silver, Ruby und Obsidian sind neue Bilder mit berechneter Lichtbrechung und Spiegelung.
 - Wird eine Mitgliedschaft eingetragen oder geändert, zeigen offene Seiten das innerhalb von 15 Minuten. Bisher musste man das Charakterfenster öffnen oder neu laden.
 - Endet eine Mitgliedschaft, verschwindet ihr Zeichen auch von offenen Seiten.
 <!-- release:end -->

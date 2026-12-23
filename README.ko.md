@@ -7,8 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.4 · 멤버십 등급 변경을 열린 화면에도 반영](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
+**[5.3.4 · 멤버십 보석 새 그림, 열린 화면에도 등급 반영](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
+- Silver, Ruby, Obsidian 등급의 보석을 빛의 굴절과 반사를 계산해 그린 새 그림으로 바꿨습니다.
 - 멤버십 등급이 등록되거나 바뀌면 열어 둔 화면에도 15분 안에 반영됩니다. 이전에는 캐릭터 창을 열거나 새로고침해야 바뀌었습니다.
 - 멤버십 기간이 끝나면 열어 둔 화면에서도 표시가 바로 사라집니다.
 <!-- release:end -->

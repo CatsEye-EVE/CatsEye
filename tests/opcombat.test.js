@@ -99,7 +99,7 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   assert.ok(html.includes('기준 승패') && html.replace(/<[^>]+>/g, '|').includes('|1승||1무||5패|') && html.replace(/<[^>]+>/g, '').includes('교전 7번 · ISK 효율 10%'), 'the fight record is seen from the pilot\'s group');
   assert.ok(html.includes('<summary>상대별 최대 교전</summary>') && html.includes('2026년 11월 2일'), 'the biggest fight with its year, folded');
   assert.ok(!/이빅션|먼저 잡|잘 들어감/.test(html), 'facts only');
-  assert.ok(!/AI/.test(html), 'a trained model is called that');
+  assert.ok(!/AI/.test(html.replace(/base64,[A-Za-z0-9+/=]+/g, '')), 'a trained model is called that');   // not in the letters of a picture
 });
 
 // owner, 2026-12-23: "주요 웜홀? 이거 주민 추정 이게 직관성 너무떨어져 그래서 집주인이 누구라는건지 모르겠어"

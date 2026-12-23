@@ -591,8 +591,8 @@
     if (at && now - at < COPY_MS) l.unshift('https://api.github.com/repos/' + repo + '/contents/banners.json?ref=main');
     return l;
   }
-  // VIP: put on the list by the owner, without ISK; no daily count, and what is free otherwise (app/opintel.js)
-  var RANK = { VIP: 1, Ruby: 2, Obsidian: 3 };
+  // VIP: put on the list by the owner, without ISK; everything Obsidian has (app/opintel.js), so it goes before the others
+  var RANK = { Ruby: 1, Obsidian: 2, VIP: 3 };
   function tierName(x) { return RANK[x.tier] ? x.tier : 'Ruby'; }
   // the entry that covers this pilot on this day: the highest tier, then the one that lasts longest. ids: {character, corporation, alliance}
   function openFor(list, ids, day) {

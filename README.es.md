@@ -7,8 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.4 · Los cambios de membresía llegan a las páginas abiertas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
+**[5.3.4 · Nuevas gemas para los niveles y cambios en las páginas abiertas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
+- Las gemas de Silver, Ruby y Obsidian son imágenes nuevas, con refracción y reflejos calculados.
 - Cuando se registra o cambia una membresía, las páginas abiertas lo muestran en 15 minutos. Antes había que abrir la ventana de personajes o recargar.
 - Cuando una membresía termina, su marca también desaparece de las páginas abiertas.
 <!-- release:end -->

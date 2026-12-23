@@ -7,8 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.4 · Les changements d’adhésion arrivent sur les pages ouvertes](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
+**[5.3.4 · Nouvelles gemmes pour les niveaux, changements visibles sur les pages ouvertes](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.4)**
 
+- Les gemmes de Silver, Ruby et Obsidian sont de nouvelles images, avec réfraction et reflets calculés.
 - Quand une adhésion est inscrite ou modifiée, les pages ouvertes l’affichent en 15 minutes. Avant, il fallait ouvrir la fenêtre des personnages ou recharger.
 - Quand une adhésion prend fin, sa marque disparaît aussi des pages ouvertes.
 <!-- release:end -->

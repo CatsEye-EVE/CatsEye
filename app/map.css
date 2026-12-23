@@ -1542,9 +1542,6 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .gem-ruby { filter: drop-shadow(0 0 6px rgba(224, 64, 95, .65)); }
 .gem-obsidian { filter: drop-shadow(0 0 6px rgba(122, 95, 208, .8)); }
 .gem-vip { filter: drop-shadow(0 0 6px rgba(236, 178, 44, .65)); }
-.gem-star { transform-box: fill-box; transform-origin: center; animation: gem-star 3.2s ease-in-out 4; }
-@keyframes gem-star { 0%, 60%, 100% { transform: scale(1); } 30% { transform: scale(0) rotate(45deg); } }
-@media (prefers-reduced-motion: reduce) { .gem-star { animation: none; } }
 /* beside a result: the stone alone and small, in the corner of the header (a tier's name is written in the table only) */
 .gem-mark { flex: none; display: block; line-height: 0; }
 .gem-mark .gem { filter: drop-shadow(0 0 2px var(--glow)); --glow: rgba(214, 226, 236, .45); }
