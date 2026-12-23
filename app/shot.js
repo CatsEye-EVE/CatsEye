@@ -138,6 +138,11 @@
         var p = b.closest('.opi-ring').nextElementSibling;
         p.textContent = b.title; p.classList.add('on');
       }
+      if (b.hasAttribute('data-fit-aim')) {
+        var set = b.closest('.fit-set');
+        set.querySelectorAll('[data-fit-aim]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        set.querySelectorAll('[data-aim]').forEach(function (x) { x.hidden = x.dataset.aim !== b.dataset.fitAim; });
+      }
     });
     document.addEventListener('keydown', function (e) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.matches('input,select,textarea')) return;

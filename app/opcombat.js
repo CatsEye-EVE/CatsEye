@@ -144,7 +144,10 @@
   var ARMOR = { 62: 1, 98: 1, 326: 1, 328: 1, 329: 1, 773: 1, 1150: 1, 1199: 1, 1699: 1 };
   var FLAG = { 52: 'point', 65: 'web', 71: 'neut', 72: 'smartbomb', 201: 'ecm', 208: 'damp', 291: 'disruptor', 379: 'painter', 330: 'cloak', 658: 'cyno',
     899: 'bubble', 589: 'bubble', 1770: 'links', 1189: 'mjd', 1533: 'mjfg', 4117: 'nullifier', 41: 'remoteRep', 325: 'remoteRep', 1697: 'remoteRep', 1698: 'remoteRep', 2018: 'remoteRep', 315: 'stab' };
-  var SCRAM = { 447: 1, 448: 1, 5439: 1, 3244: 1, 5443: 1 }, COVERT_CLOAK = { 11578: 1 };
+  // the warp scramblers of group 52 (the client's own names and data, 2026-12); the rest of the group are disruptors.
+  // Until 5.3.4 the Warp Disruptor II counted as a scrambler and most scramblers as disruptors
+  var SCRAM = {}, COVERT_CLOAK = { 11578: 1 };
+  [447, 448, 5439, 5441, 5443, 5445, 14252, 14254, 14256, 14258, 14260, 14664, 14666, 14668, 14670, 15433, 15887, 15893, 16140, 21512, 28518, 40750, 40752, 40754, 40756, 40758, 40762, 40764, 41061, 47732, 56303, 97956].forEach(function (ty) { SCRAM[ty] = 1; });
   function slotOf(f) { return f >= 27 && f <= 34 ? 'high' : f >= 19 && f <= 26 ? 'mid' : f >= 11 && f <= 18 ? 'low' : f >= 92 && f <= 99 ? 'rig' : f === 87 ? 'drone' : f >= 158 && f <= 163 ? 'fighter' : ''; }   // 159-163: the launch tubes
   // ammunition and scripts of structures, which the item table leaves out: loaded, they share a slot with their module
   var LOADED = {}; [37821, 37822, 37823, 37824, 37843, 37844, 37845, 37846, 37847, 37848, 37849, 37850, 37851, 47300, 47301, 47336, 62030, 63195, 80994].forEach(function (ty) { LOADED[ty] = 1; });
@@ -522,6 +525,6 @@
     return out;
   }
 
-  return { PVE: PVE, pve: pve, comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots, rackOf: rackOf, isCharge: isCharge, tankOf: tankOf,
+  return { PVE: PVE, pve: pve, comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots, rackOf: rackOf, isCharge: isCharge, SCRAM: SCRAM, tankOf: tankOf,
     M: M, TH: TH };
 });

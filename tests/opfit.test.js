@@ -27,9 +27,11 @@ test('a pilot\'s own last fit is taken before anybody else\'s, without charges, 
 test('a hull never lost: the corporation\'s typical fit when it agrees, one loss per pilot, the pilot left out', async () => {
   const corp = [loss(2, 1, [1, 2, 3, 4]), loss(2, 2, [6, 7, 8, 9]), loss(3, 3, [1, 2, 3, 5]), loss(4, 4, [1, 2, 3, 4])], C = 'corporationID/' + (98e6 + 1) + '/shipTypeID/587/';
   const zk = answers({ [C]: corp }), f = await F.find({ id: 1, corp: 98e6 + 1, ally: 5, space: 'lowsec', own: {}, all: true }, HULL, zk, types, NOW);
-  assert.strictEqual(f.from, 'corp'); assert.strictEqual(f.n, 3); assert.deepStrictEqual(j(f.rack.low), [1, 2, 3, 4]); assert.ok(f.sure >= 0.5);
-  assert.deepStrictEqual(j(f.share), { 1: 1, 2: 1, 3: 1, 4: 0.67 });
-  assert.deepStrictEqual(zk.asked, [C], 'a good answer ends the search, and a complete loss page is not asked again');
+  assert.strictEqual(f.from, 'corp'); assert.strictEqual(f.n, 3); assert.deepStrictEqual(j(f.rack.low), [1, 2, 3, 4]); assert.ok(f.sure >= 0.4);
+  assert.deepStrictEqual(j(f.share), { 1: 1, 2: 1, 3: 1, 4: 0.67 }); assert.strictEqual(f.p, 1); assert.ok(!f.alts); assert.deepStrictEqual(j(f.of), { corp: 3 });
+  const many = Array.from({ length: 12 }, (_, i) => loss(20 + i, 2, [1, 2, 3, 4])), zk1 = answers({ [C]: many }); await F.find({ id: 1, corp: 98e6 + 1, ally: 5, own: {}, all: true }, HULL, zk1, types, NOW);
+  assert.deepStrictEqual(zk1.asked, [C], 'a dozen pilots end the search, and a complete loss page is not asked again');
+  assert.strictEqual(zk.asked.length, 3, 'three pilots do not');
   const zk2 = answers({ [C]: corp }); await F.find({ id: 1, corp: 98e6 + 1, ally: 0, own: {}, all: false }, HULL, zk2, types, NOW);
   assert.strictEqual(zk2.asked[0], 'characterID/1/shipTypeID/587/', 'first whether the pilot lost one after all');
   const npc = answers({ 'shipTypeID/587/': corp }), g = await F.find({ id: 1, corp: 1000006, ally: 0, own: {}, all: true }, HULL, npc, types, NOW);
@@ -73,11 +75,11 @@ test('a structure: its losses have no pilot, loaded ammunition is no module, ser
   assert.match(h, /most typical of 3 structures the corporation lost/); assert.match(h, /fit-seen"><b>Seen on killmails<\/b>.*M47298 <span class="note">kills: 4/); assert.match(h, /opi-mod m-high seen/); assert.match(h, /m-svc/); assert.ok(!/undefined/.test(h));
 });
 
-test('fits that do not agree lead on to the next group, and the one that tells most wins', async () => {
+test('few losses lead on to the next group, and a closer loss counts more', async () => {
   const C = 'corporationID/' + (98e6 + 1) + '/shipTypeID/587/', A = 'allianceID/5/shipTypeID/587/', E = 'shipTypeID/587/';
-  const zk = answers({ [C]: [loss(2, 1, [1, 2, 3]), loss(3, 2, [4, 5, 6])], [A]: [loss(4, 1, [1, 2, 7]), loss(5, 1, [1, 2, 7])], [E]: [loss(6, 1, [8, 9, 9])] });
+  const zk = answers({ [C]: [loss(2, 1, [1, 2, 3]), loss(3, 2, [4, 5, 6])], [A]: [loss(4, 1, [1, 2, 7]), loss(5, 1, [1, 2, 7])], [E]: [loss(2, 1, [8, 9, 9]), loss(6, 1, [8, 9, 9])] });
   const f = await F.find({ id: 1, corp: 98e6 + 1, ally: 5, own: {}, all: true }, HULL, zk, types, NOW);
-  assert.strictEqual(f.from, 'ally'); assert.deepStrictEqual(zk.asked, [C, A]);
+  assert.strictEqual(f.from, 'corp'); assert.deepStrictEqual(j(f.rack.low), [1, 2, 3], 'the one the alliance is closest to'); assert.deepStrictEqual(zk.asked, [C, A, E]); assert.deepStrictEqual(j(f.of), { corp: 2, ally: 2, all: 1 }, 'a pilot counts once');
   assert.strictEqual(await F.find({ id: 1, corp: 98e6 + 1, ally: 5, own: {}, all: true }, HULL, answers({}), types, NOW), null, 'nobody lost one');
 });
 
@@ -90,9 +92,47 @@ test('no answer from zKillboard is an error, not "no fit"; a fit already found i
   assert.match(src, /\.catch\(function \(\) \{ if \(S\.rep === r\) S\.flyBad\[x\[0\]\] = 1; \}\)/, 'the report does not save a failed look-up as none');
 });
 
-test('the same kind of space counts more in the typical fit', () => {
-  const mk = (who, sp, m) => ({ who, t: NOW, sp, m }), l = [mk(1, 'w-space', [1, 2, 3]), mk(2, 'nullsec', [4, 5, 6]), mk(3, 'nullsec', [4, 5, 6]), mk(4, 'w-space', [1, 2, 3])];
-  assert.deepStrictEqual(j(F.typical(l, 'w-space').loss.m), [1, 2, 3]); assert.deepStrictEqual(j(F.typical(l, 'nullsec').loss.m), [4, 5, 6]);
+// owner, 2026-12-23: "웦스랑 웦디랑 같이 잘 안달거든? 그리고 컨셉에 따라 로키는 투웹을 쓰기도 하고, 뭔가 이런 피팅에는 목적이라는게 있는데"
+// real modules: 447, 448 scramblers, 3242, 3244 disruptors, 526, 527 webs, 2913 an autocannon, 2961 artillery, 3841 a shield extender, 20347 a plate
+const RG = { 447: 52, 448: 52, 3242: 52, 3244: 52, 526: 65, 527: 65, 2913: 55, 2961: 55, 3841: 38, 20347: 329 }, real = { group: (ty) => RG[ty] || 0, cat: () => 7 };
+const fitted = (who, days, high, mid, low, o) => { const k = loss(who, days, [], o); k.victim.items = [[27, high], [19, mid], [11, low]].flatMap(([f, l]) => l.map((ty, i) => ({ flag: f + i, item_type_id: ty }))); return k; };
+const BRAWL = [[2913, 2913], [448, 527, 526, 3841], [1]], KITE = [[2961, 2961], [3244, 3841, 3841], [2]];
+test('losses are sorted by purpose, and each fit shown is one that was really lost', async () => {
+  const C = 'corporationID/' + (98e6 + 1) + '/shipTypeID/587/', l = [2, 3, 4, 5, 6, 7, 8, 9].map((w) => fitted(w, 3, ...BRAWL)).concat([10, 11, 12, 13].map((w) => fitted(w, 3, ...KITE)));
+  const f = await F.find({ id: 1, corp: 98e6 + 1, ally: 0, own: {}, all: true }, HULL, answers({ [C]: l }), real, NOW);
+  assert.deepStrictEqual(j([f.aim, f.tank, f.n, f.p]), [[2, 'scram', 2913, 1, ''], 'shieldB', 8, 0.67]); assert.strictEqual(f.alts.length, 1);
+  assert.deepStrictEqual(j([f.alts[0].aim, f.alts[0].n, f.alts[0].p]), [[0, 'point', 2961, 2, ''], 4, 0.33]);
+  [f, f.alts[0]].forEach((x) => assert.ok([BRAWL, KITE].some((y) => JSON.stringify(y) === JSON.stringify([x.rack.high, x.rack.mid, x.rack.low])), 'no mixture'));
+  assert.ok(Object.values(j(f.share)).every((x) => x === 1), 'a module is told by the losses of the same purpose');
+  // a rare purpose is not named, a pilot seen with the artillery is taken to be a kiter
+  const rare = await F.find({ id: 1, corp: 98e6 + 1, ally: 0, own: {}, all: true }, HULL, answers({ [C]: Array.from({ length: 30 }, (_, i) => fitted(20 + i, 3, ...(i ? BRAWL : KITE))) }), real, NOW); assert.ok(!rare.alts);
+  const kite = await F.find({ id: 1, corp: 98e6 + 1, ally: 0, own: {}, all: true, used: F.seen([shot(1, 1, 2961)], 1, NOW) }, HULL, answers({ [C]: l }), real, NOW); assert.strictEqual(kite.aim[2], 2961); assert.ok(kite.p > 0.6);
+});
+test('own losses for two purposes: the last one first, the other beside it with how many there were', () => {
+  const f = F.ownFits([fitted(1, 2, ...KITE), fitted(1, 9, ...BRAWL), fitted(1, 20, ...BRAWL)], 1, real, NOW)[HULL];
+  assert.deepStrictEqual(j([f.aim[1], f.k, f.of, f.alts.length, f.alts[0].aim[0], f.alts[0].k]), ['point', 1, 3, 1, 2, 2]);
+});
+test('the purposes are written out with their chance, and a click shows the fit of one', async () => {
+  const C = 'corporationID/' + (98e6 + 1) + '/shipTypeID/587/', l = [2, 3, 4].map((w) => fitted(w, 3, ...BRAWL)).concat([10, 11].map((w) => fitted(w, 3, ...KITE)));
+  const f = await F.find({ id: 1, corp: 98e6 + 1, ally: 0, own: {}, all: true }, HULL, answers({ [C]: l }), real, NOW), o = { t: TXT, name: (ty) => 'M' + ty, hull: () => 'H', date: () => 'D' }, h = F.fitHtml(f, o);
+  assert.match(h, /data-fit-aim="0" aria-pressed="true">.*?Scrambler · 2 webs · Shield buffer tank<br><span class="note">M2913 \(close range\)<\/span><\/span><b>60% chance/); assert.match(h, /data-fit-aim="1" aria-pressed="false">.*?Disruptor · Shield buffer tank<br><span class="note">M2961 \(long range\)<\/span><\/span><b>40% chance/);
+  assert.match(h, /data-aim="1" hidden>/); assert.match(h, /3 of 5 losses are fitted like this/); assert.match(h, /corporation 5/); assert.ok(F.typesIn(f).includes(2961), 'the names of the others are looked up too');
+  const btn = [0, 1].map((i) => ({ dataset: { fitAim: String(i) }, setAttribute(k, v) { this[k] = v; } })), box = [0, 1].map((i) => ({ dataset: { aim: String(i) } }));
+  const set = { querySelectorAll: (s) => (s === '[data-aim]' ? box : btn) }; btn[1].closest = (s) => (s === '.fit-set' ? set : null);
+  assert.strictEqual(F.tap({ target: { closest: (s) => (s === '[data-fit-aim]' ? btn[1] : null) } }), true); assert.deepStrictEqual([box[0].hidden, box[1].hidden, btn[0]['aria-pressed'], btn[1]['aria-pressed']], [true, false, 'false', 'true']);
+  assert.match(read('app/shot.js'), /data-fit-aim/, 'the saved web page can switch too');
+});
+test('scramblers and disruptors are told apart: the Warp Disruptor II is no scrambler, faction and compact scramblers are', () => {
+  const S = ctx.WCCombat.SCRAM; [3242, 3244, 5405, 14242, 15889, 41062].forEach((ty) => assert.ok(!S[ty], ty)); [447, 448, 5439, 5443, 5445, 14252, 15893, 41061].forEach((ty) => assert.ok(S[ty], ty));
+  assert.deepStrictEqual(j(ctx.WCCombat.flagsOf(ctx.WCCombat.slots([{ flag: 19, item_type_id: 3244 }], real), real)), ['point']);
+});
+
+test('the same kind of space, a closer group and a newer loss count more', () => {
+  const mk = (who, sp, web, o) => Object.assign({ who, t: NOW, sp, m: web ? [1, 2, 526] : [4, 5, 6], items: (web ? [1, 2, 526] : [4, 5, 6]).map((ty, i) => ({ flag: 11 + i, item_type_id: ty })) }, o);
+  const l = () => [mk(1, 'w-space', 1), mk(2, 'nullsec', 0), mk(3, 'nullsec', 0), mk(4, 'w-space', 1)];
+  assert.deepStrictEqual(j(F.aims(l(), 'w-space', null, real, NOW)[0].loss.m), [1, 2, 526]); assert.deepStrictEqual(j(F.aims(l(), 'nullsec', null, real, NOW)[0].loss.m), [4, 5, 6]);
+  assert.ok(F.aims([mk(1, '', 1, { src: 'corp' }), mk(2, '', 0, { src: 'ally' }), mk(3, '', 0, { src: 'all' })], '', null, real, NOW)[0].aim.web === 1);
+  assert.ok(F.aims([mk(1, '', 1), mk(2, '', 0, { t: NOW - 90 * DAY })], '', null, real, NOW)[0].aim.web === 1);
   assert.strictEqual(F.spaceOf({ solar_system_id: 31000005 }), 'w-space'); assert.strictEqual(F.spaceOf({ solar_system_id: 30000142, zkb: { labels: ['pvp', 'loc:highsec'] } }), 'highsec');
 });
 
@@ -139,7 +179,7 @@ test('one other pilot on local: taken to be in one of the ships, with the fit at
   assert.ok(el.html.includes('Hull 587') && el.html.includes('their own lost fit') && el.html.includes('Module 1'));
   assert.strictEqual(asked.length, 1, 'the pilot\'s page alone was enough');
   await v.show(0, 621);
-  assert.ok(el.html.includes('most typical of 1 corp mates') || el.html.includes('most typical of 1 pilots'), 'the picked ship\'s fit'); assert.ok(el.html.includes('Module 4') && !el.html.includes('Module 1'));
+  assert.ok(el.html.includes('1 of 1 losses are fitted like this'), 'the picked ship\'s fit'); assert.ok(el.html.includes('Module 4') && !el.html.includes('Module 1'));
 });
 test('several pilots: a baseless guess is not named, and "that\'s me" takes a pilot out', async () => {
   const c = base({ zk: (u) => Promise.resolve(/characterID\/11\//.test(u) ? [kill(11, 1, 587), kill(11, 2, 587), kill(11, 3, 587)] : []) }), { el, v } = panel(c), P = { names: ['Alpha One', 'Bravo Two'], ships: [ship(587), ship(621), ship(622), ship(24690)] };
@@ -165,8 +205,8 @@ test('a full local is not read from zKillboard pilot by pilot', async () => {
 
 test('every fit.* text used exists in all seven languages with the same placeholders', () => {
   const used = new Set(), S = ['app/opfit.js', 'app/util.js', 'app/opintel.js'].map(read).join('\n');
-  for (const m of S.matchAll(/'((?:fit|opi\.sl)\.[a-zA-Z]+)'/g)) used.add(m[1]);
-  ['own', 'corp', 'ally', 'all'].forEach((k) => used.add('fit.' + k));
+  for (const m of S.matchAll(/'((?:fit|opi\.sl)\.[a-zA-Z0-9]+(?:\.[a-zA-Z0-9]+)?)'/g)) used.add(m[1]);
+  ['own', 'corp', 'ally', 'all', 'of.corp', 'of.ally', 'of.all', 'a.scram', 'a.point', 'a.bubble', 'a.noGun'].forEach((k) => used.add('fit.' + k));
   assert.ok(used.size > 30);
   used.forEach((k) => {
     const row = TX[k]; assert.ok(row && row.length === 7 && row.every(Boolean), k);

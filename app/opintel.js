@@ -1225,7 +1225,7 @@
         var I = root.WC_ITEMS, miss = [];
         if (I && !I._k) { I._k = {}; I.t.forEach(function (row, k) { I._k[row[0]] = k; }); }
         var want = function (ty) { if (ty && !(I && I._k[ty] != null) && !r.names[ty] && miss.indexOf(ty) < 0) miss.push(ty); };
-        ((d.fits && d.fits.fits) || []).forEach(function (x) { x.modules.concat(x.latest ? x.latest.modules : []).forEach(function (m) { want(m[1]); }); var k = x.latest && x.latest.rack; if (k) { k.sub.forEach(want); k.bay.forEach(function (b) { want(b[0]); }); } });
+        ((d.fits && d.fits.fits) || []).forEach(function (x) { x.modules.concat(x.latest ? x.latest.modules : []).forEach(function (m) { want(m[1]); }); var k = x.latest && x.latest.rack; if (k) { k.sub.forEach(want); k.bay.forEach(function (b) { want(b[0]); }); } if (d.lost && d.lost[x.hull]) root.WCFit.typesIn(d.lost[x.hull]).forEach(want); });
         (d.docs || []).forEach(function (x) { if (x.fit) want(x.fit.weapon); });
         return moduleNames(c, r, miss.slice(0, 40), lang).then(function () { return named(c, r, miss.slice(0, 200)); });
       }).then(function () { return r; });
@@ -1909,8 +1909,12 @@
     var f = r.duet && r.duet.fits;
     if (r.kind !== 'character' || !f || !f.losses) return '';
     var shown = {}; likely(r, ships).forEach(function (x) { shown[x[0]] = 1; });   // a hull with a card of its own
-    var odd = false, tank = false, h = f.fits.filter(function (x) { return !shown[x.hull]; }).map(function (x) {
+    var odd = false, tank = false, aimed = false, h = f.fits.filter(function (x) { return !shown[x.hull]; }).map(function (x) {
       var k = x.latest && x.latest.rack, s = lead(esc(shipName(ships, x.hull)) + ' · ' + esc(T('opi.tank.' + x.tank)) + ' <span class="note">' + esc(T('opi.fit.lost', fmtN(x.losses))) + '</span>');
+      // sorted by purpose, as the likely ships are (app/opfit.js); a report saved before that keeps its latest loss
+      var own = r.duet.lost && r.duet.lost[x.hull];
+      if (own && own.aim && root.WCFit) tank = aimed = true;
+      if (own && own.aim && root.WCFit) return s.replace(' · ' + esc(T('opi.tank.' + x.tank)), '') + root.WCFit.fitHtml(Object.assign({}, own, { slots: x.slots }), fitDraw(ships));
       tank = true;
       if (!k) return s + slotsHtml(x.modules);   // a report saved before the ring
       if (x.losses >= 3) odd = true;
@@ -1920,7 +1924,7 @@
     var fl = Object.keys(f.flags).filter(function (k) { return T('opi.fl.' + k) !== 'opi.fl.' + k; }).sort(function (a, b) { return f.flags[b] - f.flags[a]; }).filter(function (k, i) { return f.flags[k] >= 0.05 && i < 8; });
     if (fl.length) h += '<div class="fac-sub">' + esc(T('opi.flagsHead', fmtN(f.losses))) + '</div><div class="opi-tags">' +
       fl.map(function (k) { return '<span class="opi-tag">' + esc(T('opi.fl.' + k)) + ' ' + pct(f.flags[k]) + '</span>'; }).join('') + '</div>';
-    return sec('fits', h || none(), !h, [odd && T('opi.fit.note'), tank && T('opi.tank.q')]);
+    return sec('fits', h || none(), !h, [odd && T('opi.fit.note'), aimed && T('fit.note'), tank && T('opi.tank.q')]);
   }
   function groupHtml(r, ships) {
     var d = r.duet;
