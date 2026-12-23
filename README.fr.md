@@ -12,6 +12,9 @@
 - Le portrait des personnages Ruby ou Obsidian a un cadre de la couleur de leur niveau, dans la barre du haut et dans la fenêtre des personnages EVE.
 - La fenêtre des personnages EVE affiche le niveau de chaque personnage et son dernier jour.
 - Les résultats affichent en haut à droite la pierre de votre niveau (Silver, Ruby ou Obsidian), aussi dans les images et pages enregistrées.
+- Les fits attendus tiennent compte des armes et modules de guerre électronique vus sur les kills du pilote. Pour les vaisseaux jamais perdus, la part d’armes justes passe de 60% à 81% (1 070 pertes testées).
+- Les structures comme la Fortizar ont aussi un fit attendu, avec les chasseurs et armes vus en action.
+- Les informations connues indiquent les sorties en Monitor et si le pilote est un FC.
 - Un bouton d’adhésion à côté des analyses restantes du jour, et dans la fenêtre des personnages EVE, ouvre le tableau comparatif.
 - Corrigé : les personnages changeaient de place dans la fenêtre des personnages EVE.
 - Corrigé : les résultats de pilotes indiquaient toujours le niveau Silver.

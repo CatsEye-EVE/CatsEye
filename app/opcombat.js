@@ -145,22 +145,27 @@
   var FLAG = { 52: 'point', 65: 'web', 71: 'neut', 72: 'smartbomb', 201: 'ecm', 208: 'damp', 291: 'disruptor', 379: 'painter', 330: 'cloak', 658: 'cyno',
     899: 'bubble', 589: 'bubble', 1770: 'links', 1189: 'mjd', 1533: 'mjfg', 4117: 'nullifier', 41: 'remoteRep', 325: 'remoteRep', 1697: 'remoteRep', 1698: 'remoteRep', 2018: 'remoteRep', 315: 'stab' };
   var SCRAM = { 447: 1, 448: 1, 5439: 1, 3244: 1, 5443: 1 }, COVERT_CLOAK = { 11578: 1 };
-  function slotOf(f) { return f >= 27 && f <= 34 ? 'high' : f >= 19 && f <= 26 ? 'mid' : f >= 11 && f <= 18 ? 'low' : f >= 92 && f <= 99 ? 'rig' : f === 87 ? 'drone' : f === 158 ? 'fighter' : ''; }
+  function slotOf(f) { return f >= 27 && f <= 34 ? 'high' : f >= 19 && f <= 26 ? 'mid' : f >= 11 && f <= 18 ? 'low' : f >= 92 && f <= 99 ? 'rig' : f === 87 ? 'drone' : f >= 158 && f <= 163 ? 'fighter' : ''; }   // 159-163: the launch tubes
+  // ammunition and scripts of structures, which the item table leaves out: loaded, they share a slot with their module
+  var LOADED = {}; [37821, 37822, 37823, 37824, 37843, 37844, 37845, 37846, 37847, 37848, 37849, 37850, 37851, 47300, 47301, 47336, 62030, 63195, 80994].forEach(function (ty) { LOADED[ty] = 1; });
+  function isCharge(ty, types) { return !!LOADED[ty] || types.cat(ty) === 8; }
   function slots(items, types) {
     var o = { high: {}, mid: {}, low: {}, rig: {}, drone: {}, fighter: {} };
     (items || []).forEach(function (it) {
-      var s = slotOf(it.flag); if (!s || types.cat(it.item_type_id) === 8) return;
+      var s = slotOf(it.flag); if (!s || isCharge(it.item_type_id, types)) return;
       o[s][it.item_type_id] = (o[s][it.item_type_id] || 0) + 1;
     });
     return o;
   }
-  /* a loss as the fitting window shows it: one module per slot in slot order, subsystems, drones and fighters with how many */
-  var SUB0 = 125, SUB1 = 132;
+  /* a loss as the fitting window shows it: one module per slot in slot order, subsystems, the service modules of a
+     structure, drones and fighters with how many */
+  var SUB0 = 125, SUB1 = 132, SVC0 = 164, SVC1 = 171;
   function rackOf(items, types) {
     var o = { high: [], mid: [], low: [], rig: [], sub: [], bay: [] }, bay = {};
     (items || []).slice().sort(function (a, b) { return a.flag - b.flag; }).forEach(function (it) {
-      var ty = it.item_type_id, s = it.flag >= SUB0 && it.flag <= SUB1 ? 'sub' : slotOf(it.flag);
-      if (!s || types.cat(ty) === 8) return;
+      var ty = it.item_type_id, s = it.flag >= SUB0 && it.flag <= SUB1 ? 'sub' : it.flag >= SVC0 && it.flag <= SVC1 ? 'svc' : slotOf(it.flag);
+      if (!s || isCharge(ty, types)) return;
+      if (s === 'svc' && !o.svc) o.svc = [];
       if (s === 'drone' || s === 'fighter') bay[ty] = (bay[ty] || 0) + (it.quantity_destroyed || 0) + (it.quantity_dropped || 0);
       else o[s].push(ty);
     });
@@ -503,6 +508,6 @@
     return out;
   }
 
-  return { PVE: PVE, pve: pve, comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots, rackOf: rackOf, tankOf: tankOf,
+  return { PVE: PVE, pve: pve, comesAlong: comesAlong, isCapital: function (g) { return !!CAP[g]; }, prior: prior, regionKey: regionKey, fitRole: fitRole, pilotRoles: pilotRoles, contrib: contrib, weightOf: weightOf, records: records, sorties: sorties, sortieHulls: sortieHulls, nextSortie: nextSortie, capitalProfile: capitalProfile, holeCapitalPilots: holeCapitalPilots, to100: to100, CAP_GROUP: { titan: 30, super: 659, carrier: 547, dread: 485, fax: 1538, lancer: 4594 }, matchDoctrine: matchDoctrine, threats: threats, whoAt: whoAt, relation: relation, pilotFits: pilotFits, flagsOf: flagsOf, slots: slots, rackOf: rackOf, isCharge: isCharge, tankOf: tankOf,
     M: M, TH: TH };
 });

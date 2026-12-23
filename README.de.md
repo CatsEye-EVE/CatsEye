@@ -12,6 +12,9 @@
 - Charaktere mit Ruby oder Obsidian haben einen Porträtrahmen in der Farbe ihrer Stufe, in der oberen Leiste und im Fenster der EVE-Charaktere.
 - Das Fenster der EVE-Charaktere zeigt zu jedem Charakter die Stufe und ihren letzten Tag.
 - Analyseergebnisse zeigen oben rechts den Stein deiner Stufe (Silver, Ruby oder Obsidian), auch in gespeicherten Bildern und Webseiten.
+- Erwartete Fittings nutzen jetzt Waffen und E-War-Module von den Kills des Piloten. Bei nie verlorenen Schiffen stieg der Anteil richtiger Waffen von 60% auf 81% (an 1.070 Verlusten geprüft).
+- Auch Strukturen wie die Fortizar haben ein erwartetes Fitting, samt gesehener Jäger und Waffen.
+- Bekanntes zeigt Einsätze in einer Monitor und ob der Pilot damit als FC gilt.
 - Eine Schaltfläche zur Mitgliedschaft neben den heute übrigen Analysen und im Fenster der EVE-Charaktere öffnet die Vergleichstabelle.
 - Behoben: Charaktere tauschten im Fenster der EVE-Charaktere die Plätze.
 - Behoben: Pilotenergebnisse nannten immer die Stufe Silver.

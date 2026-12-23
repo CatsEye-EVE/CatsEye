@@ -12,6 +12,9 @@
 - Los personajes con Ruby u Obsidian llevan en el retrato un marco del color de su nivel, en la barra superior y en la ventana de personajes de EVE.
 - La ventana de personajes de EVE muestra el nivel de cada personaje y su último día.
 - Los resultados muestran arriba a la derecha la gema de tu nivel (Silver, Ruby u Obsidian), también en las imágenes y páginas guardadas.
+- Los ajustes esperados usan ya las armas y módulos de guerra electrónica vistos en los kills del piloto. En naves que nunca perdió, el acierto en armas subió del 60% al 81% (1070 pérdidas probadas).
+- Las estructuras como la Fortizar también tienen ajuste esperado, con los cazas y armas vistos en uso.
+- Lo que se sabe muestra las salidas en un Monitor y si eso indica un FC.
 - Un botón de membresía junto a los análisis que quedan hoy, y en la ventana de personajes de EVE, abre la tabla que compara los niveles.
 - Corregido: los personajes cambiaban de sitio en la ventana de personajes de EVE.
 - Corregido: los resultados de pilotos indicaban siempre el nivel Silver.

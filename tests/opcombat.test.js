@@ -101,6 +101,30 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   assert.ok(!/AI/.test(html), 'a trained model is called that');
 });
 
+// owner, 2026-12-23: "FC인데 왜 알려진 정보에 FC라고 표기가 안될까? 모니터 타고 몇번 출격했었다 이런게 있어야하지않나"
+test('the record in a Monitor: sorties, kills and losses in the known card, and one loss or three kills make an FC', async () => {
+  const MON = 45534, run = async (rows, fail) => {
+    const x = load(['app/i18n.js', 'app/opcombat.js', 'app/opintel.js']), O = x.WCOpIntel, TX = x.WCText, asked = [];
+    x.WC_COMBAT = { made: '2026-12-21T00:00:00Z', items: {}, groups: {} };
+    const t = function (k) { const a = arguments; return String(TX[k] ? TX[k][1] : k).replace(/\{(\d)\}/g, (_, n) => (a[+n + 1] == null ? '' : a[+n + 1])); };
+    const ships = { rows: { 587: 1 }, group: (ty) => GROUP[ty] || 0, name: (ty) => (ty === 587 ? 'Rifter' : ''), groupName: () => '' };
+    const r = O.analyze('character', 1, { info: { name: 'Pilot', corporationID: 10 } }, [km(1, '2026-12-10T10:00:00Z', 30000142, { character_id: 9, corporation_id: 9, ship_type_id: 587 }, [{ character_id: 1, corporation_id: 10, ship_type_id: 587 }])], Date.parse('2026-12-21'), ships, 0);
+    const c = { t, lang: () => 'en', num: String, esiPost: () => Promise.resolve([]), esiGet: () => Promise.resolve({}), loadScript: () => Promise.resolve(), zk: (u) => { asked.push(u); return /shipTypeID\/45534\/$/.test(u) ? (fail ? Promise.reject(new Error('HTTP 429')) : Promise.resolve(rows)) : Promise.resolve([]); } };
+    await O.deepen(c, r, [], {}, ships);
+    assert.strictEqual(asked.filter((u) => /shipTypeID\/45534/.test(u)).length, 1);
+    return { r: j(r), h: O.render(r, Object.assign({ ago: () => '', sysLink: () => '' }, c)) };
+  };
+  const in1 = (id, t) => km(id, t, 30000142, { character_id: 9, ship_type_id: 587 }, [{ character_id: 1, ship_type_id: MON }]), lost1 = km(20, '2026-08-20T12:00:00Z', 30000142, { character_id: 1, ship_type_id: MON, items: [] }, [{ character_id: 7, ship_type_id: 587 }]);
+  // somebody else in the Monitor, on a killmail the pilot is on in another hull, is not the pilot's record
+  const other = km(30, '2026-11-01T12:00:00Z', 30000142, { character_id: 9, ship_type_id: 587 }, [{ character_id: 2, ship_type_id: MON }, { character_id: 1, ship_type_id: 587 }]);
+  let x = await run([in1(10, '2026-12-01T20:00:00Z'), in1(11, '2026-12-01T20:10:00Z'), lost1, other]);
+  assert.deepStrictEqual([x.r.fcLog.trips, x.r.fcLog.kills, x.r.fcLog.lost, x.r.fcLog.km], [2, 2, 1, [11, 10, 20]], 'two kills in one evening are one sortie');
+  assert.ok(x.r.marks.includes('fc')); assert.match(x.h, /opi-s-known/); assert.match(x.h, /<span class="opi-tag opi-star">FC<\/span>[^]*? sorties: 2/); assert.match(x.h, /kills: 2 · lost: 1 · last Dec 1, 2026/);
+  x = await run([in1(10, '2026-12-01T20:00:00Z')]); assert.ok(!x.r.marks.includes('fc')); assert.match(x.h, /sorties: 1</); assert.ok(!/opi-star">FC/.test(x.h), 'one kill is told, and names nobody an FC');
+  x = await run([]); assert.match(x.h, /No record in a Monitor/);
+  x = await run([], true); assert.ok(!x.r.fcLog, 'no answer is not the same as no record');
+});
+
 test('contribution, sorties and the next sortie', () => {
   const C = load(['app/opcombat.js']).WCCombat;
   // a solo kill counts in full; a small tag in a 200-pilot fight counts little

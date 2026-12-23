@@ -2825,13 +2825,16 @@ html[data-theme="light"] .opi-neon { color: color-mix(in srgb, var(--n) 30%, #10
 .opi-mod { position: absolute; width: 8.6%; height: 8.6%; min-height: 0; padding: 0; transform: translate(-50%, -50%); border: 1px solid var(--line2); border-radius: 3px; background: var(--sunk); display: block; }
 .opi-mod img { display: block; width: 100%; height: 100%; }
 .opi-mod.m-high { border-color: #d98c4a; } .opi-mod.m-mid { border-color: #5fa8d3; } .opi-mod.m-low { border-color: #c9b458; } .opi-mod.m-rig { border-color: #9a86d8; } .opi-mod.m-sub { border-color: #6fbf8f; }
+.opi-mod.m-svc { border-color: #6fbf8f; }
 .opi-mod.odd { border-style: dashed; }
+.opi-mod.seen { box-shadow: 0 0 0 1.5px var(--ink), 0 0 7px 1px rgba(255, 214, 102, .75); }
 .opi-mod.none { opacity: 0.35; background: transparent; }
 .opi-mod:hover, .opi-mod:focus-visible { z-index: 1; box-shadow: 0 0 0 2px var(--ink); }
 .opi-sec p.opi-mod-name, .fit-body p.opi-mod-name { min-height: 1.5em; margin: 6px 0 0; text-align: center; font-size: calc(12px * var(--fz)); color: var(--muted); }
 .opi-mod-name.on { color: var(--ink); }
 .opi-bay { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: calc(12px * var(--fz)); }
-.opi-bay span { display: inline-flex; align-items: center; gap: 4px; }
+.opi-bay span, .fit-seen > span { display: inline-flex; align-items: center; gap: 4px; }
+.fit-seen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px; padding: 6px 8px; background: var(--sunk); font-size: calc(12px * var(--fz)); }
 .opi-fit-of { text-align: center; }
 .intel-name .opi-go { margin-left: 6px; font-size: calc(11px * var(--fz)); }
 @media (max-width: 560px) {

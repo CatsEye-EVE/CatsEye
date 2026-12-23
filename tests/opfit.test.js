@@ -36,6 +36,43 @@ test('a hull never lost: the corporation\'s typical fit when it agrees, one loss
   assert.strictEqual(g.from, 'all'); assert.deepStrictEqual(npc.asked, ['shipTypeID/587/'], 'an NPC corporation is no group');
 });
 
+// owner, 2026-12-23: "해당 포티자로 발생된 킬을 찾아서 어떤 전자전, 무기를 썼는지 파악하면 도움이 될듯? … 다른무기들도 마찬가지로"
+// 101, 102 guns, 201 a launcher, 301 its missile, 401, 402 scramblers, 501 a drone, 601 a fighter
+const G2 = { 101: 55, 102: 55, 201: 510, 301: 385, 401: 52, 402: 52, 501: 100, 601: 1653 }, arms = { group: (ty) => G2[ty] || 0, cat: (ty) => (ty === 301 ? 8 : ty === 501 ? 18 : ty === 601 ? 87 : G2[ty] || ty < 10 ? 7 : 0) };
+const shot = (who, days, w, o) => { const k = kill(who, days, HULL); k.attackers[0].weapon_type_id = w; return Object.assign(k, o); };
+test('the weapon a kill names: counted for each hull, newest use first, the bare hull and old kills left out', () => {
+  const l = [shot(1, 1, 101), shot(1, 2, 101), shot(1, 40, 102), shot(1, 1, HULL), shot(1, 500, 401), shot(2, 1, 402)];
+  const u = j(F.seen(l.concat(l[0]), 1, NOW));
+  assert.deepStrictEqual(u[HULL].map((x) => [x[0], x[1]]), [[101, 2], [102, 1]]); assert.strictEqual(u[HULL][0][2], NOW - DAY);
+  l[0].attackers[0].alliance_id = 5; assert.deepStrictEqual(j(F.seen(l, 5, NOW, 'alliance_id'))[HULL].map((x) => x[0]), [101], 'of a group');
+});
+test('what was seen in use chooses the fit of a hull never lost and is put on it; a newer own fit is left as it is', async () => {
+  const C = 'corporationID/' + (98e6 + 1) + '/shipTypeID/587/', two = [loss(2, 1, [1, 2, 102, 102]), loss(3, 2, [1, 2, 102, 102]), loss(4, 3, [3, 4, 101, 101, 402])];
+  const who = (used) => ({ id: 1, corp: 98e6 + 1, ally: 0, own: {}, all: true, used });
+  assert.deepStrictEqual(j((await F.find(who(), HULL, answers({ [C]: two }), arms, NOW)).rack.low), [1, 2, 102, 102], 'without it: the usual one');
+  const f = await F.find(who(F.seen([shot(1, 1, 101), shot(1, 1, 401)], 1, NOW)), HULL, answers({ [C]: two }), arms, NOW);
+  assert.deepStrictEqual(j(f.rack.low), [3, 4, 101, 101, 401], 'the loss with that gun, and the scrambler seen instead of the other'); assert.deepStrictEqual(j(f.put), { 401: 1 });
+  assert.deepStrictEqual(j(f.seen).map((x) => x[0]).sort(), [101, 401]);
+  const dr = await F.find(who(F.seen([shot(1, 1, 501)], 1, NOW)), HULL, answers({ [C]: two }), arms, NOW); assert.deepStrictEqual(j(dr.rack.bay), [[501, 0]], 'a drone seen in use is in the bay');
+  // missiles are named, not their launcher: the kind the others fired them from
+  const m = await F.find(who(F.seen([shot(1, 1, 301)], 1, NOW)), HULL, answers({ [C]: [loss(2, 1, [1, 2, 102]), loss(3, 2, [1, 2, 102]), loss(4, 3, [7, 8, 9, 6, 201])] }), arms, NOW);
+  assert.ok(j(m.rack.low).includes(201) && !j(m.rack.low).includes(102), JSON.stringify(m.rack.low));
+  const kms = [loss(1, 5, [1, 2, 102])], used = F.seen([shot(1, 9, 101)], 1, NOW), later = F.seen([shot(1, 2, 101)], 1, NOW);
+  assert.deepStrictEqual(j(F.ownFits(kms, 1, arms, NOW, used)[HULL].rack.low), [1, 2, 102], 'used before the loss'); assert.deepStrictEqual(j(F.ownFits(kms, 1, arms, NOW, later)[HULL].rack.low), [1, 2, 101], 'used since');
+  const near = await F.find(Object.assign(who(F.seen([shot(1, 1, 101)], 1, NOW)), { near: true }), HULL, answers({ [C]: two }), arms, NOW);
+  assert.deepStrictEqual(j(near.rack.low), [1, 2, 102, 102], 'a group keeps its typical fit'); assert.strictEqual(near.seen.length, 1);
+  const only = await F.find(who(F.seen([shot(1, 1, 101)], 1, NOW)), HULL, answers({}), arms, NOW);
+  assert.strictEqual(only.from, 'seen'); assert.ok(!only.rack, 'no fit anywhere, but what was used is told');
+});
+test('a structure: its losses have no pilot, loaded ammunition is no module, services and launched fighters are read', async () => {
+  const built = (days, extra) => loss(0, days, [], { victim: { corporation_id: 98e6 + 1, ship_type_id: 35833, items: [[27, 47298], [27, 37846], [19, 47351], [20, 47334], [20, 47336], [92, 37260], [164, 35894], [159, 601]].concat(extra || []).map((x) => ({ flag: x[0], item_type_id: x[1], quantity_destroyed: 1 })) } });
+  const C = 'corporationID/' + (98e6 + 1) + '/shipTypeID/35833/', f = await F.find({ id: 1, corp: 98e6 + 1, ally: 0, own: {}, all: true }, 35833, answers({ [C]: [built(1), built(2), built(3)] }), arms, NOW);
+  assert.deepStrictEqual(j([f.from, f.n, f.built, f.sure, f.tank]), ['corp', 3, 1, 0, ''], 'three losses, and no share is claimed that was not tested');
+  assert.deepStrictEqual(j([f.rack.high, f.rack.mid, f.rack.svc, f.rack.bay]), [[47298], [47351, 47334], [35894], [[601, 1]]]);
+  const h = F.fitHtml(Object.assign(f, { seen: [[47298, 4, NOW]] }), { t: TXT, name: (ty) => 'M' + ty, hull: () => 'Fortizar', date: () => 'D' });
+  assert.match(h, /most typical of 3 structures the corporation lost/); assert.match(h, /fit-seen"><b>Seen on killmails<\/b>.*M47298 <span class="note">kills: 4/); assert.match(h, /opi-mod m-high seen/); assert.match(h, /m-svc/); assert.ok(!/undefined/.test(h));
+});
+
 test('fits that do not agree lead on to the next group, and the one that tells most wins', async () => {
   const C = 'corporationID/' + (98e6 + 1) + '/shipTypeID/587/', A = 'allianceID/5/shipTypeID/587/', E = 'shipTypeID/587/';
   const zk = answers({ [C]: [loss(2, 1, [1, 2, 3]), loss(3, 2, [4, 5, 6])], [A]: [loss(4, 1, [1, 2, 7]), loss(5, 1, [1, 2, 7])], [E]: [loss(6, 1, [8, 9, 9])] });

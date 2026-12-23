@@ -7,7 +7,13 @@
    - share of modules that were the same on the next loss: the pilot's own last fit 74% (82% within two weeks, 65% after
      half a year), a corporation mate's 55%, an alliance mate's 40%, anybody's 33%. A group whose fits agree with each
      other tells more: that is the table SURE;
-   - one pilot and four ships on the scan: right 68% of the time (26% by chance), and 92% when it says 80% or more. */
+   - one pilot and four ships on the scan: right 68% of the time (26% by chance), and 92% when it says 80% or more.
+   A kill names what each attacker used last: a gun, a missile, a drone, a scrambler (seen(), owner 2026-12-23). Tested on
+   losses of December 2026 with everything before them (public archives, 70 days): a gun or a module seen in the last three
+   days was on 9 of 10 of the ships lost next, after a month on 5 to 6 of 10. For a hull never lost, choosing the fit by it
+   and putting it on (dress()) got 81% of the weapons right instead of 60%, and 63% of all modules instead of 56% (1,070
+   losses, this code); on the pilot's own fit of more than two weeks ago 81% of the weapons instead of 76%. The typical fit of a corporation or an alliance did not
+   get better, so there it is only told (near). */
 (function (root) {
   'use strict';
   var DAY = 86400, ZK = 'https://zkillboard.com', POD = { 29: 1, 31: 1 };
@@ -15,6 +21,14 @@
   var SURE = { own: [[14, 0.81], [30, 0.76], [60, 0.72], [120, 0.69], [200, 0.65]],
     corp: [[0.31, 0.34], [0.52, 0.40], [0.69, 0.53], [0.88, 0.66], [2, 0.78]], ally: [[0.33, 0.24], [0.43, 0.32], [0.53, 0.40], [0.69, 0.48], [2, 0.64]],
     all: [[0.29, 0.20], [0.35, 0.26], [0.39, 0.33], [0.43, 0.37], [0.49, 0.40], [2, 0.43]], one: { corp: 0.42, ally: 0.33, all: 0.2 } };
+  // the same for a fit chosen by what the pilot was seen to use (from November 2026, held on December within 0.05)
+  var SURE_SEEN = { corp: [[0.49, 0.52], [0.72, 0.65], [0.88, 0.79], [0.97, 0.90], [2, 0.93]], ally: [[0.45, 0.47], [0.61, 0.56], [0.79, 0.70], [0.93, 0.85], [2, 0.94]],
+    all: [[0.37, 0.40], [0.47, 0.50], [0.55, 0.55], [0.68, 0.65], [2, 0.81]], one: { corp: 0.6, ally: 0.5, all: 0.3 } };
+  // HALF: days in which what was seen fades to a third; PICK, ADD: how much it counts in the choice; TRIED: older than
+  // this it was not tested, and the share of a fit without it is told
+  var SEEN = { HALF: 10, PICK: 4, ADD: 0.5, TRIED: 60, TOP: 8, HULLS: 14 };
+  var GUNS = { 53: 1, 55: 1, 74: 1, 1986: 1 };   // groups of turrets; TAKES: launchers and the groups of missiles they fire
+  var TAKES = { 506: [386, 656, 396], 507: [387, 648], 508: [89, 657], 509: [384, 653, 394], 510: [385, 655, 395], 511: [384, 653, 394], 524: [476, 1678], 771: [772, 654], 862: [90, 863, 864], 1245: [385, 655, 395], 1673: [476, 1678], 1674: [1019, 1677] };
   var ENOUGH = 0.5, YEAR = 365, PEERS = { corp: 40, ally: 40, all: 120 }, ELSE = 0.3;   // ELSE: weight of a loss in another kind of space
   // how often each hull is seen in killmails, per ten thousand (90 days to 2026-11-20)
   var BASE = {
@@ -49,7 +63,7 @@
   // the modules of a loss without charges, drones and cargo, sorted
   function modules(items, types) {
     var o = [];
-    (items || []).forEach(function (it) { if (inSlot(it.flag) && types.cat(it.item_type_id) !== 8) o.push(it.item_type_id); });
+    (items || []).forEach(function (it) { if (inSlot(it.flag) && !root.WCCombat.isCharge(it.item_type_id, types)) o.push(it.item_type_id); });
     return o.sort(function (a, b) { return a - b; });
   }
   // share of modules two fits have in common (both sorted)
@@ -62,10 +76,11 @@
     var s = k.solar_system_id, l = ((k.zkb && k.zkb.labels) || []).filter(function (x) { return x.slice(0, 4) === 'loc:'; })[0];
     return s >= 31000000 && s < 32000000 ? 'w-space' : l ? l.slice(4) : '';
   }
-  // zKillboard killmails -> the losses of a hull that had a fit, newest first
+  // zKillboard killmails -> the losses of a hull that had a fit, newest first. A structure has an owner but no pilot: each
+  // one counts by itself
   function lossesOf(kms, hull, types) {
-    return (Array.isArray(kms) ? kms : []).filter(function (k) { return k && k.victim && k.victim.ship_type_id === hull && k.victim.character_id; }).map(function (k) {
-      return { id: k.killmail_id, t: Date.parse(k.killmail_time) / 1000, who: k.victim.character_id, sp: spaceOf(k), items: k.victim.items, m: modules(k.victim.items, types) };
+    return (Array.isArray(kms) ? kms : []).filter(function (k) { return k && k.victim && k.victim.ship_type_id === hull; }).map(function (k) {
+      return { id: k.killmail_id, t: Date.parse(k.killmail_time) / 1000, who: k.victim.character_id || 'k' + k.killmail_id, sp: spaceOf(k), built: !k.victim.character_id, items: k.victim.items, m: modules(k.victim.items, types) };
     }).filter(function (x) { return x.m.length >= 3 && x.t; }).sort(function (a, b) { return b.t - a.t; });
   }
   // the newest loss of each pilot of the last year, `not` left out
@@ -73,55 +88,133 @@
     var seen = {};
     return list.filter(function (x) { return x.who !== not && now - x.t < YEAR * DAY && !seen[x.who] && (seen[x.who] = 1); }).slice(0, max);
   }
-  // the fit closest to all the others -> {loss, agree: how alike they are, share: {module: share of the losses with it}}
-  function typical(list, space) {
-    var best = null, bs = -1, share = {}, w = list.map(function (x) { return !space || x.sp === space ? 1 : ELSE; });
+  // What a pilot (or, with side, the pilots of a group) was seen to use on kills: {hull: [[type, kills, last (s), weight
+  // now], ...]}, the most telling first. A kill names one weapon for each attacker, the hull itself when there was none.
+  function seen(kms, id, now, side) {
+    var by = {}, once = {}, out = {};
+    (Array.isArray(kms) ? kms : []).forEach(function (k) {
+      if (!k || !k.killmail_time || once[k.killmail_id]) return;
+      once[k.killmail_id] = 1;
+      var t = Date.parse(k.killmail_time) / 1000, had = {}; if (!(now - t < YEAR * DAY)) return;
+      (k.attackers || []).forEach(function (a) {
+        var h = a.ship_type_id, w = a.weapon_type_id;
+        if (a[side || 'character_id'] !== id || !h || !w || w === h || had[h + ':' + w]) return;
+        had[h + ':' + w] = 1;
+        var o = by[h] = by[h] || {}, x = o[w] = o[w] || [w, 0, 0, 0];
+        x[1]++; x[2] = Math.max(x[2], Math.round(t)); x[3] += Math.exp(-Math.max(0, now - t) / DAY / SEEN.HALF);
+      });
+    });
+    var sum = function (l) { return l.reduce(function (s, x) { return s + x[3]; }, 0); };
+    Object.keys(by).forEach(function (h) { by[h] = Object.keys(by[h]).map(function (w) { return by[h][w]; }).sort(function (a, b) { return b[3] - a[3] || b[1] - a[1]; }).slice(0, SEEN.TOP); });
+    Object.keys(by).sort(function (a, b) { return sum(by[b]) - sum(by[a]); }).slice(0, SEEN.HULLS).forEach(function (h) { out[h] = by[h].map(function (x) { return [x[0], x[1], x[2], +x[3].toPrecision(3)]; }); });
+    return out;
+  }
+  function isGun(ty, types) { return !!GUNS[types.group(ty)]; }
+  function isWeapon(ty, types) { return isGun(ty, types) || !!TAKES[types.group(ty)]; }
+  function fires(launcher, missile, types) { return (TAKES[types.group(launcher)] || []).indexOf(types.group(missile)) >= 0; }
+  function inBay(ty, types) { var c = types.cat(ty); return c === 18 || c === 87; }
+  // how much of what was seen a loss has, 0..1; another module of the same kind counts for a part
+  function has(x, us, types) {
+    var s = 0, z = 0;
+    us.forEach(function (u) {
+      var ty = u[0], g = types.group(ty), w = u[3], l = inBay(ty, types) ? (x.items || []).filter(function (i) { return i.flag === 87 || (i.flag >= 158 && i.flag <= 163); }).map(function (i) { return i.item_type_id; }) : x.m;
+      z += w;
+      s += w * (types.cat(ty) === 8 ? (l.some(function (m) { return fires(m, ty, types); }) ? 1 : 0) : l.indexOf(ty) >= 0 ? 1 : l.some(function (m) { return g && types.group(m) === g; }) ? 0.6 : 0);
+    });
+    return z ? s / z : 0;
+  }
+  // the launcher for a missile when none of the losses at hand had one: by the size of the launchers on the ship
+  var SIZE = { 507: 0, 509: 0, 510: 1, 511: 1, 771: 1, 506: 2, 508: 2, 1245: 2 }, USUAL = [[2404, 10631], [1877, 2410, 25715], [33450, 19739, 2420]];
+  function launcherFor(missile, like, types) { return (USUAL[SIZE[types.group(like)]] || []).filter(function (ty) { return fires(ty, missile, types); })[0] || 0; }
+  // Puts what was seen onto a loss that has something else there -> {items, put: {type: 1}}. All guns become the gun seen
+  // last and most; launchers that cannot fire the missile seen become the kind most of `pool` fired it from; a module takes
+  // the place of another of its group
+  function dress(loss, us, pool, types) {
+    var items = (loss.items || []).map(function (it) { return Object.assign({}, it); }), put = {}, m = function () { return items.filter(function (it) { return inSlot(it.flag) && !root.WCCombat.isCharge(it.item_type_id, types); }); };
+    var lead = us.filter(function (u) { return isGun(u[0], types) || (types.cat(u[0]) === 8 && Object.keys(TAKES).some(function (g) { return TAKES[g].indexOf(types.group(u[0])) >= 0; })); })[0];
+    var arm = lead && m().filter(function (it) { return isWeapon(it.item_type_id, types); }), to = 0, n = {};
+    if (arm && arm.length) {
+      if (isGun(lead[0], types)) to = arm.some(function (it) { return it.item_type_id === lead[0]; }) ? 0 : lead[0];
+      else if (!arm.some(function (it) { return fires(it.item_type_id, lead[0], types); })) {
+        pool.forEach(function (x) { x.m.forEach(function (ty) { if (fires(ty, lead[0], types)) n[ty] = (n[ty] || 0) + 1; }); });
+        to = +Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0] || launcherFor(lead[0], arm[0].item_type_id, types);
+      }
+      if (to) { arm.forEach(function (it) { it.item_type_id = to; }); put[to] = 1; }
+    }
+    us.forEach(function (u) {
+      var ty = u[0], g = types.group(ty); if (types.cat(ty) !== 7 || !g || isWeapon(ty, types)) return;
+      var on = m(); if (on.some(function (it) { return it.item_type_id === ty; })) return;
+      var at = on.filter(function (it) { return types.group(it.item_type_id) === g && !us.some(function (v) { return v[0] === it.item_type_id; }); })[0];
+      if (at) { at.item_type_id = ty; put[ty] = 1; }
+    });
+    return { items: items, put: put };
+  }
+  // the fit closest to all the others -> {loss, agree: how alike they are, share: {module: share of the losses with it}}.
+  // With us, what the pilot was seen to use, the losses that have it count more
+  function typical(list, space, us, types) {
+    var best = null, bs = -1, ba = 0, share = {}, a = us ? list.map(function (x) { return has(x, us, types); }) : null;
+    var w = list.map(function (x, i) { return (!space || x.sp === space ? 1 : ELSE) * (a ? Math.exp(SEEN.PICK * (a[i] - 1)) : 1); });
     list.forEach(function (x, i) {
       var s = 0, n = 0, once = {};
       list.forEach(function (y, j) { if (i !== j) { s += w[j] * over(x.m, y.m); n += w[j]; } });
       s /= n || 1;
-      if (s > bs) { bs = s; best = x; }
+      if (s + (a ? SEEN.ADD * a[i] : 0) > bs) { bs = s + (a ? SEEN.ADD * a[i] : 0); ba = s; best = x; }
       x.m.forEach(function (ty) { if (!once[ty]) { once[ty] = 1; share[ty] = (share[ty] || 0) + 1; } });
     });
     Object.keys(share).forEach(function (ty) { share[ty] = Math.round(share[ty] / list.length * 100) / 100; });
-    return best && { loss: best, agree: list.length > 1 ? bs : -1, share: share };
+    return best && { loss: best, agree: list.length > 1 ? ba : -1, share: share };
   }
   function step(table, x) { for (var i = 0; i < table.length; i++) if (x < table[i][0]) return table[i][1]; return 0; }
-  function pack(hull, from, loss, n, sure, share, types) {
-    var CB = root.WCCombat, x = { hull: hull, from: from, id: loss.id, at: loss.t * 1000, n: n, sure: sure, rack: CB.rackOf(loss.items, types), tank: CB.tankOf(CB.slots(loss.items, types), types) };
-    if (share) { x.share = {}; loss.m.forEach(function (ty) { x.share[ty] = share[ty]; }); }
-    return x;
+  // us: what was seen in use; dressed: what of it is put onto the fit
+  function pack(hull, from, loss, n, sure, share, types, us, dressed) {
+    var CB = root.WCCombat, d = dressed && dressed.length ? dress(loss, dressed, dressed.pool || [], types) : null, items = d ? d.items : loss.items;
+    var x = { hull: hull, from: from, id: loss.id, at: loss.t * 1000, n: n, sure: loss.built ? 0 : sure, rack: CB.rackOf(items, types), tank: loss.built ? '' : CB.tankOf(CB.slots(items, types), types) };
+    if (loss.built) x.built = 1;
+    if (share) { x.share = {}; modules(items, types).forEach(function (ty) { if (share[ty]) x.share[ty] = share[ty]; }); }
+    if (d && Object.keys(d.put).length) x.put = d.put;
+    if (d) dressed.forEach(function (u) { if (inBay(u[0], types) && !x.rack.bay.some(function (b) { return b[0] === u[0]; })) x.rack.bay.unshift([u[0], 0]); });
+    return tell(x, us);
+  }
+  function tell(x, us) { if (us && us.length) x.seen = us.map(function (u) { return u.slice(0, 3); }); return x; }
+  // the pilot's last own loss of a hull, with what they were seen to use since
+  function own(hull, l, share, types, now, us) {
+    var since = (us || []).filter(function (u) { return u[2] > l[0].t; }); since.pool = l;
+    return pack(hull, 'own', l[0], l.length, step(SURE.own, (now - l[0].t) / DAY), share, types, us, since);
   }
   // the pilot's own fits from killmails at hand: {hull: fit}
-  function ownFits(kms, id, types, now) {
+  function ownFits(kms, id, types, now, used) {
     var by = {};
     (Array.isArray(kms) ? kms : []).forEach(function (k) { var v = k && k.victim; if (v && v.character_id === id && v.ship_type_id && !by[v.ship_type_id]) by[v.ship_type_id] = 1; });
     Object.keys(by).forEach(function (h) {
       var l = lossesOf(kms, +h, types).filter(function (x) { return x.who === id; });
-      if (l.length) by[h] = pack(+h, 'own', l[0], l.length, step(SURE.own, (now - l[0].t) / DAY), l.length >= 3 ? typical(l.slice(0, 20)).share : null, types); else delete by[h];
+      if (l.length) by[h] = own(+h, l, l.length >= 3 ? typical(l.slice(0, 20)).share : null, types, now, used && used[h]); else delete by[h];
     });
     return by;
   }
-  /* who: {id, corp, ally, space, own: ownFits(), all: true when every loss of the pilot was read, near: not from everybody's losses}; zk(url) -> killmails.
+  /* who: {id, corp, ally, space, own: ownFits(), used: seen(), all: true when every loss of the pilot was read, near: not from everybody's losses}; zk(url) -> killmails.
      The pilot's own fit when there is one; else the group whose fits tell most, asked in turn until one is good enough. */
   function find(who, hull, zk, types, now) {
-    var own = who.own && who.own[hull], best = null;
+    var mine = who.own && who.own[hull], best = null, us = (who.used && who.used[hull]) || [], by = who.near ? [] : us.filter(function (u) { return types.cat(u[0]); });
+    if (!by.length) by = null;
+    var table = by && us.some(function (u) { return now - u[2] < SEEN.TRIED * DAY; }) ? SURE_SEEN : SURE;
     var ask = function (path) { return Promise.resolve(zk(ZK + '/api/losses/' + path + 'shipTypeID/' + hull + '/')).then(function (l) { return lossesOf(l, hull, types); }); };
     var from = function (kind, path) {
       return ask(path).then(function (l) {
-        var p = peers(l, who.id, now, PEERS[kind]), y = p.length && typical(p, who.space);
+        var p = peers(l, who.id, now, PEERS[kind]), y = p.length && typical(p, who.space, by, types);
         if (!y) return;
-        var sure = p.length > 1 ? step(SURE[kind], y.agree) : SURE.one[kind];
-        if (!best || sure > best.sure) best = pack(hull, kind, y.loss, p.length, sure, p.length >= 3 ? y.share : null, types);
+        var sure = p.length > 1 ? step(table[kind], y.agree) : table.one[kind], put = by ? by.slice() : null;
+        if (put) put.pool = l;
+        if (!best || sure > got) got = sure, best = pack(hull, kind, y.loss, p.length, sure, p.length >= 3 ? y.share : null, types, us, put);
       }).catch(function (e) { if (!best) throw e; });   // no answer is not the same as no loss; a fit already found is kept
     };
-    if (own) return Promise.resolve(own);
+    if (mine) return Promise.resolve(mine);
+    var got = 0;
     return (who.all ? Promise.resolve([]) : ask('characterID/' + who.id + '/')).then(function (l) {
       l = l.filter(function (x) { return x.who === who.id; });
-      if (l.length) return pack(hull, 'own', l[0], l.length, step(SURE.own, (now - l[0].t) / DAY), null, types);
+      if (l.length) return own(hull, l, null, types, now, us);
       return [['corp', who.corp >= 98e6 && 'corporationID/' + who.corp + '/'], ['ally', who.ally && 'allianceID/' + who.ally + '/']].concat(who.near ? [] : [['all', '']]).reduce(function (p, g) {
-        return p.then(function () { return g[1] === '' || g[1] ? (best && best.sure >= ENOUGH ? null : from(g[0], g[1])) : null; });
-      }, Promise.resolve()).then(function () { return best; });
+        return p.then(function () { return g[1] === '' || g[1] ? (best && got >= ENOUGH ? null : from(g[0], g[1])) : null; });
+      }, Promise.resolve()).then(function () { return best || (us.length ? tell({ hull: hull, from: 'seen' }, us) : null); });   // no fit anywhere, but it was seen in use
     });
   }
 
@@ -174,16 +267,17 @@
   // o: {t, name(type), hull(type), date(ms)}
   // a loss drawn as the game's fitting window: high slots on top, mid on the right, low at the bottom, rigs and
   // subsystems on the left. A dashed module (x.odd) is on half or fewer of the losses behind the fit.
-  var RING = { high: 0, mid: 90, low: 180, rig: 250, sub: 289 }, STEP = 11.2, RAD = 43.5;
+  // One put on from what was seen on kills, or confirmed by it, has a frame of its own (x.sure1).
+  var RING = { high: 0, mid: 90, low: 180, rig: 250, sub: 289, svc: 292 }, RACKS = ['high', 'mid', 'low', 'rig', 'sub', 'svc'], STEP = 11.2, RAD = 43.5;
   function pct(x) { return Math.round(x * 100) + '%'; }
   function img(ty, size) { return '<img class="opi-ic" src="https://images.evetech.net/types/' + (+ty) + '/icon?size=32" width="' + size + '" height="' + size + '" alt="" loading="lazy">'; }
   function ring(x, o) {
     var k = x.rack, h = '';
-    ['high', 'mid', 'low', 'rig', 'sub'].forEach(function (s, si) {
-      var list = k[s] || [], all = si < 4 && x.slots && !(k.sub || []).length ? Math.max(list.length, x.slots[si] || 0) : list.length;
+    RACKS.forEach(function (s, si) {
+      var list = s === 'svc' ? (k[s] || []).slice(0, 5) : k[s] || [], all = si < 4 && x.slots && !(k.sub || []).length ? Math.max(list.length, x.slots[si] || 0) : list.length;
       for (var i = 0; i < all; i++) {
-        var a = (RING[s] + (i - (all - 1) / 2) * STEP) * Math.PI / 180, ty = list[i], name = ty ? o.name(ty) + (x.share && x.share[ty] ? ' · ' + pct(x.share[ty]) : '') : o.t('opi.fit.empty', o.t('opi.slot.' + s));
-        h += '<button type="button" class="opi-mod m-' + s + (ty ? (x.odd && x.odd[ty] && s !== 'sub' ? ' odd' : '') : ' none') + '" data-opi-mod style="left:' + (50 + RAD * Math.sin(a)).toFixed(2) + '%;top:' + (50 - RAD * Math.cos(a)).toFixed(2) + '%" title="' + esc(name) + '" aria-label="' + esc(o.t('opi.slot.' + s) + ': ' + name) + '">' +
+        var a = (RING[s] + (i - (all - 1) / 2) * STEP) * Math.PI / 180, ty = list[i], name = ty ? o.name(ty) + (x.share && x.share[ty] ? ' · ' + pct(x.share[ty]) : '') + (x.sure1 && x.sure1[ty] ? ' · ' + o.t('fit.seen') : '') : o.t('opi.fit.empty', o.t('opi.slot.' + s));
+        h += '<button type="button" class="opi-mod m-' + s + (ty ? (x.sure1 && x.sure1[ty] ? ' seen' : x.odd && x.odd[ty] && s !== 'sub' ? ' odd' : '') : ' none') + '" data-opi-mod style="left:' + (50 + RAD * Math.sin(a)).toFixed(2) + '%;top:' + (50 - RAD * Math.cos(a)).toFixed(2) + '%" title="' + esc(name) + '" aria-label="' + esc(o.t('opi.slot.' + s) + ': ' + name) + '">' +
           (ty ? '<img src="https://images.evetech.net/types/' + (+ty) + '/icon?size=64" alt="" loading="lazy">' : '') + '</button>';
       }
     });
@@ -202,11 +296,15 @@
   // the source of a fit() result in one line, the ring, and the module names folded
   function fitHtml(x, o) {
     var t = o.t, km = function (s) { return '<a class="zk" href="' + ZK + '/kill/' + (+x.id) + '/" target="_blank" rel="noopener">' + esc(s) + '</a>'; };
-    var y = Object.assign({}, x, { odd: {} });
+    var told = (x.seen || []).slice(0, 6), y = Object.assign({}, x, { odd: {}, sure1: {} });
+    var used = told.length ? '<p class="fit-seen"><b>' + esc(t('fit.seen')) + '</b> ' + told.map(function (u) { return '<span title="' + esc(o.date(u[2] * 1000)) + '">' + img(u[0], 20) + esc(o.name(u[0])) + ' <span class="note">' + esc(t('fit.seenN', u[1])) + '</span></span>'; }).join('') + '</p>' : '';
+    if (!x.rack) return used + '<p class="note">' + esc(t('fit.none')) + '</p>';
+    (x.seen || []).forEach(function (u) { y.sure1[u[0]] = 1; });
+    Object.keys(x.put || {}).forEach(function (ty) { y.sure1[ty] = 1; });
     Object.keys(x.share || {}).forEach(function (ty) { if (x.share[ty] <= 0.5) y.odd[ty] = 1; });
-    return '<p class="opi-fit-src">' + (x.from === 'own' ? '<b>' + km(t('fit.own', o.date(x.at))) + '</b>' : '<b>' + esc(t('fit.' + x.from, x.n)) + '</b> · ' + km(o.date(x.at))) +
-      ' <span class="opi-tag">' + esc(t('opi.tank.' + x.tank)) + '</span>' + (x.sure ? ' <span class="opi-tag opi-ai">' + esc(t('fit.sure', pct(x.sure))) + '</span>' : '') + '</p>' + ring(y, o) +
-      '<details class="tip"><summary>' + esc(t('opi.fit.names')) + '</summary>' + ['high', 'mid', 'low', 'rig', 'sub'].filter(function (s) { return (x.rack[s] || []).length; }).map(function (s) {
+    return '<p class="opi-fit-src">' + (x.from === 'own' ? '<b>' + km(t('fit.own', o.date(x.at))) + '</b>' : '<b>' + esc(t('fit.' + x.from + (x.built ? 'B' : ''), x.n)) + '</b> · ' + km(o.date(x.at))) +
+      (x.tank ? ' <span class="opi-tag">' + esc(t('opi.tank.' + x.tank)) + '</span>' : '') + (x.sure ? ' <span class="opi-tag opi-ai">' + esc(t('fit.sure', pct(x.sure))) + '</span>' : '') + '</p>' + used + ring(y, o) +
+      '<details class="tip"><summary>' + esc(t('opi.fit.names')) + '</summary>' + RACKS.filter(function (s) { return (x.rack[s] || []).length; }).map(function (s) {
         var n = {}, l = x.rack[s].filter(function (ty) { n[ty] = (n[ty] || 0) + 1; return n[ty] === 1; });
         return '<p class="opi-fit"><span class="note">' + esc(t('opi.slot.' + s)) + '</span> ' + esc(l.map(function (ty) { return o.name(ty) + (n[ty] > 1 ? ' ×' + n[ty] : ''); }).join(' · ')) + '</p>';
       }).join('') + '</details>';
@@ -214,7 +312,7 @@
   // ESI's type of a hull -> its slots [high, mid, low, rig]
   function slotsOf(x) { return [14, 13, 12, 1137].map(function (a) { var v = ((x && x.dogma_attributes) || []).filter(function (y) { return y.attribute_id === a; })[0]; return v ? Math.round(v.value) : 0; }); }
   // the module and drone types of a fit
-  function typesIn(x) { var k = x.rack, o = {}; ['high', 'mid', 'low', 'rig', 'sub'].forEach(function (s) { (k[s] || []).forEach(function (ty) { o[ty] = 1; }); }); (k.bay || []).forEach(function (b) { o[b[0]] = 1; }); return Object.keys(o).map(Number); }
+  function typesIn(x) { var k = x.rack || {}, o = {}; (x.seen || []).slice(0, 6).forEach(function (u) { o[u[0]] = 1; }); RACKS.forEach(function (s) { (k[s] || []).forEach(function (ty) { o[ty] = 1; }); }); (k.bay || []).forEach(function (b) { o[b[0]] = 1; }); return Object.keys(o).map(Number); }
   function table() { var I = (root.WC_COMBAT && root.WC_COMBAT.items) || {}; return { group: function (ty) { return I[ty] ? I[ty][0] : 0; }, cat: function (ty) { return I[ty] ? I[ty][1] : 0; } }; }
 
   /* The panel of the d-scan & local intel card for a local list and a d-scan pasted one after the other (app/util.js).
@@ -251,7 +349,7 @@
             return Promise.resolve(c.zk(ZK + '/api/characterID/' + x.id + '/')).then(function (l) {
               l = Array.isArray(l) ? l : [];
               var sp = {}; l.forEach(function (k) { var s = spaceOf(k); if (s) sp[s] = (sp[s] || 0) + 1; });
-              x.fl = flown(l, x.id, now); x.own = ownFits(l, x.id, types, now); x.all = l.length < 200;
+              x.fl = flown(l, x.id, now); x.used = seen(l, x.id, now); x.own = ownFits(l, x.id, types, now, x.used); x.all = l.length < 200;
               x.space = Object.keys(sp).sort(function (a, b) { return sp[b] - sp[a]; })[0] || '';
               J.done++; if (J === job) render();
             });
@@ -344,6 +442,6 @@
     };
   }
 
-  root.WCFit = { SURE: SURE, MATCH: M, modules: modules, over: over, typical: typical, lossesOf: lossesOf, peers: peers, spaceOf: spaceOf, ownFits: ownFits, find: find, flown: flown, match: match, ring: ring, fitHtml: fitHtml, typesIn: typesIn, slotsOf: slotsOf, tap: tap, view: view, POD: POD };
+  root.WCFit = { SURE: SURE, MATCH: M, modules: modules, over: over, typical: typical, lossesOf: lossesOf, peers: peers, spaceOf: spaceOf, ownFits: ownFits, seen: seen, dress: dress, SURE_SEEN: SURE_SEEN, SEEN: SEEN, find: find, flown: flown, match: match, ring: ring, fitHtml: fitHtml, typesIn: typesIn, slotsOf: slotsOf, tap: tap, view: view, POD: POD };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCFit;
 })(typeof window !== 'undefined' ? window : globalThis);

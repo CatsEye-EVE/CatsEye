@@ -512,7 +512,7 @@
     var grp = root.WCGroup.read(all, function (p) { return !!p && p[side] === r.id; }, function (ty) { return ships.group(ty) || 0; }, r.at);
     if (level !== 2) r.found = { docs: grp.docs.length, fcs: grp.fcs.length, steady: grp.steady };
     if (!level) return;
-    if (level === 2) grp.deep = 1; else { grp.core = []; grp.roles = {}; }
+    if (level === 2) { grp.deep = 1; if (root.WCFit) grp.used = root.WCFit.seen(all, r.id, r.at / 1000, side); } else { grp.core = []; grp.roles = {}; }
     r.grp = grp; w = analyze(r.kind, r.id, st, all, r.at, ships, off);
     ['withC', 'withG', 'systems', 'space', 'roles', 'flown', 'fleetFlown', 'lost', 'fleet', 'hours'].forEach(function (k) { r[k] = w[k]; });
     r.fights.wide = w.fights.n; r.fights.wideK = w.fights.kf; r.fights.hours = w.fights.hours;
@@ -520,6 +520,7 @@
   function deepen(c, r, kms, st, ships, first) {
     first = first || kms;
     var M = root.WCMbx, opts = { group: function (ty) { return (ships && ships.group(ty)) || 0; } };
+    var log = monitorLog(c, r);
     var names = r.kind === 'character' && M ? named(c, r, (r.withM || r.withC).slice(0, 8).map(function (x) { return x[0]; })) : Promise.resolve();
     return names.then(function () { return companions(c, r, first, kms, opts.group); }).then(function (got) {
       var all = got.all;
@@ -548,7 +549,7 @@
         if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, first, opts); if (c.debug) c.debug(all, opts); }
         return Promise.all([altPages(c, r, all, opts.full || {}), mainFacts(c, r, opts.owners || {})]).then(function (y) { return y[0]; });
       }).then(function (x) {
-        return duet(c, r, kms, got.losses, ships, { all: x.all, st: st, own: opts.owners || {}, full: x.full });
+        return Promise.all([log, foreignHulls(c, r, ships)]).then(function () { return duet(c, r, kms, got.losses, ships, { all: x.all, st: st, own: opts.owners || {}, full: x.full, fcLog: r.fcLog }); });
       });
     });
   }
@@ -833,6 +834,11 @@
       return Promise.resolve(c.typeName(id, lang)).then(function (n) { if (n) r.names[id] = n; }, function () { /* English is used */ });
     }));
   }
+  // structures are flown too, but the ship table has none: their names in the reader's language, English until then
+  function foreignHulls(c, r, ships) {
+    var ids = [].concat(r.flown, r.fleetFlown || [], r.allTime, r.lost, r.fleet.types).map(function (x) { return x[0]; }).filter(function (ty, i, l) { return ty && !ships.rows[ty] && l.indexOf(ty) === i; }).slice(0, 8);
+    return ids.length && c.typeName ? moduleNames(c, r, ids, c.nameLang ? c.nameLang() : c.lang()) : Promise.resolve();
+  }
   function groupKey(r) { return r.kind === 'character' ? (r.ally ? 'a' + r.ally : r.corp ? 'c' + r.corp : '') : (r.kind === 'alliance' ? 'a' : 'c') + r.id; }
   // what an alt flies, from every page read: its ships by sorties, the main role, and capitals with the days the pilot
   // had one out as well (two capitals of one player). mine: the pilot's own killmails
@@ -864,6 +870,23 @@
   // cyno: fitted on 2+ losses and 30% of them. One role by lost fits and hulls when it is a third of the sorties.
   // rat, mine: 3+ ships lost while ratting or mining in the last 120 days (pve in app/opcombat.js).
   var MONITOR = 45534, FLAG = 1972;
+  // Every killmail of the pilot in or with a Monitor (owner, 2026-12-23: "모니터 타고 몇번 출격했었다 이런게 있어야하지않나"): one
+  // request of a few rows. The pages read otherwise reach back some hundred killmails, the all-time totals name ten hulls.
+  function monitorLog(c, r) {
+    if (r.kind !== 'character' || !c.zk) return Promise.resolve();
+    return Promise.resolve(c.zk(ZK + '/api/characterID/' + r.id + '/shipTypeID/' + MONITOR + '/')).then(function (l) {
+      if (!Array.isArray(l) || !root.WCCombat) return;
+      var o = { trips: 0, kills: 0, lost: 0, last: '', km: [], more: l.length >= PAGE }, in1 = l.filter(function (k) {
+        var v = k && k.victim, mine = v && v.character_id === r.id && v.ship_type_id === MONITOR, by = !mine && k && (k.attackers || []).some(function (a) { return a.character_id === r.id && a.ship_type_id === MONITOR; });
+        if (mine) o.lost++; else if (by) o.kills++;
+        return mine || by;
+      }).sort(function (a, b) { return a.killmail_time < b.killmail_time ? 1 : -1; });
+      if (!in1.length) return void (r.fcLog = o);
+      o.trips = root.WCCombat.sorties(root.WCCombat.records(in1, r.id, { group: function (ty) { return ty === MONITOR ? FLAG : 0; }, cat: function () { return 6; } }).filter(function (e) { return e.hull === MONITOR; })).length;
+      o.last = in1[0].killmail_time; o.km = in1.slice(0, 5).map(function (k) { return k.killmail_id; });
+      r.fcLog = o;
+    }).catch(function () { /* the all-time totals decide */ });
+  }
   function marksOf(CB, id, kms, losses, roles, types, more, pv) {
     var out = [], M = root.WCMbx, every = kms.concat(losses.filter(function (k) { return k && k.victim && k.victim.character_id === id; })), own = more.own[id] || {}, lost = 0, flew = 0;
     if (id === more.id && more.st) {
@@ -874,7 +897,8 @@
       if (k.victim && k.victim.character_id === id && k.victim.ship_type_id === MONITOR) lost = lost || 1;
       if (id !== more.id && (k.attackers || []).some(function (a) { return a.character_id === id && a.ship_type_id === MONITOR; })) flew++;
     });
-    if (lost || flew >= (id === more.id ? 10 : 3)) out.push('fc');
+    var log = id === more.id && more.fcLog;
+    if (log ? log.lost || log.kills >= 3 : lost || flew >= (id === more.id ? 10 : 3)) out.push('fc');
     if (own.media) out.push('media');
     var cap = CB.capitalProfile(every, id, types, Date.now() / 1000);
     if (cap.capital && cap.strength !== 'old') {
@@ -932,7 +956,8 @@
         // for the fits of the ships they are likely to fly next (app/opfit.js): every hull they lost, with its last fit
         if (root.WCFit) {
           var sp = {}; mine.forEach(function (k) { var x = root.WCFit.spaceOf(k); if (x) sp[x] = (sp[x] || 0) + 1; });
-          d.lost = root.WCFit.ownFits(mine, r.id, types, now); d.lostAll = Array.isArray(losses) && losses.length < PAGE;
+          d.used = root.WCFit.seen(mine, r.id, now);
+          d.lost = root.WCFit.ownFits(mine, r.id, types, now, d.used); d.lostAll = Array.isArray(losses) && losses.length < PAGE;
           d.space = Object.keys(sp).sort(function (a, b) { return sp[b] - sp[a]; })[0] || '';
         }
       }
@@ -1514,7 +1539,8 @@
     if (!root.WCFit) return slotsHtml(x.latest.modules);
     x.modules.forEach(function (m) { usual[m[1]] = 1; });
     if (x.losses >= 3) ['high', 'mid', 'low', 'rig'].forEach(function (s) { (k[s] || []).forEach(function (ty) { if (!usual[ty]) odd[ty] = 1; }); });
-    return root.WCFit.ring({ hull: x.hull, rack: k, slots: x.slots, odd: odd }, fitDraw(ships));
+    var used = {}; ((CUR && CUR.duet && CUR.duet.used && CUR.duet.used[x.hull]) || []).forEach(function (u) { used[u[0]] = 1; });
+    return root.WCFit.ring({ hull: x.hull, rack: k, slots: x.slots, odd: odd, sure1: used }, fitDraw(ships));
   }
   // The ships this pilot is most likely to bring (at the chosen place, when there is one): up to three, with a fit each.
   // A fit is public only when a ship is lost; for a hull they never lost it is the one their corporation, alliance or
@@ -1555,8 +1581,8 @@
     var set = function (f) { (r.fly = r.fly || {})[x[0]] = f || 0; };
     loadPack(c).then(function (P) {
       var I = (P && P.items) || {}, types = { group: function (ty) { return ships.group(ty) || (I[ty] ? I[ty][0] : 0); }, cat: function (ty) { return I[ty] ? I[ty][1] : 0; } };
-      return F.find(r.grp ? { id: 0, corp: r.kind === 'corporation' ? r.id : 0, ally: r.kind === 'alliance' ? r.id : r.ally, all: true, near: true } :
-        { id: r.id, corp: r.corp, ally: r.ally, space: r.duet.space, own: r.duet.lost, all: r.duet.lostAll }, x[0], c.zk, types, Date.now() / 1000);
+      return F.find(r.grp ? { id: 0, corp: r.kind === 'corporation' ? r.id : 0, ally: r.kind === 'alliance' ? r.id : r.ally, all: true, near: true, used: r.grp.used } :
+        { id: r.id, corp: r.corp, ally: r.ally, space: r.duet.space, own: r.duet.lost, used: r.duet.used, all: r.duet.lostAll }, x[0], c.zk, types, Date.now() / 1000);
     }).then(function (f) {
       if (!f) return set(0);
       return Promise.all([loadItems(c, lang), c.typeSlots ? Promise.resolve(c.typeSlots(x[0])).then(function (n) { if (Array.isArray(n) && n.some(Boolean)) f.slots = n; }, function () { /* drawn without empty slots */ }) : null]).then(function () {
@@ -1840,9 +1866,17 @@
   }
   function knownHtml(r) {
     var tags = (S.c.notable && S.c.notable(r.kind, r.id)) || [];
-    var h = tags.length ? '<div class="opi-tags">' + tags.map(function (x) { return '<span class="opi-tag opi-star">' + esc(T('opi.k.' + x.tag)) + (x.src ? ' <a class="zk" href="' + esc(x.src) + '" target="_blank" rel="noopener">↗</a>' : '') + '</span>'; }).join('') + '</div>' :
-      '<p class="note">' + esc(T('opi.known0')) + '</p>';
-    return sec('known', h, !tags.length);
+    var ships = shipTable(), g = r.fcLog, fc = (r.marks || []).indexOf('fc') >= 0, log = '', help = [];
+    if (g && g.kills + g.lost) {
+      var mon = shipName(ships, MONITOR);
+      log = '<p>' + (fc ? '<span class="opi-tag opi-star">' + esc(T('opi.k.fc')) + '</span> ' : '') + icon(MONITOR, 20) + ' <b>' + esc(T('opi.fcLog', mon, fmtN(g.trips) + (g.more ? '+' : ''))) + '</b></p>' +
+        '<p class="note">' + esc(T('opi.fcLogN', fmtN(g.kills), fmtN(g.lost), dayS(g.last))) + ' · ' + g.km.map(function (km, i) { return kmLink(km, String(i + 1)); }).join(' ') + '</p>';
+      help = [T('opi.fcLogQ', mon)];
+    } else if (fc) log = '<p><span class="opi-tag opi-star">' + esc(T('opi.k.fc')) + '</span></p>';
+    if ((r.marks || []).indexOf('media') >= 0) log += '<p><span class="opi-tag opi-star">' + esc(T('opi.nb.media')) + '</span> <span class="note">' + esc(T('opi.k.bio')) + '</span></p>';
+    var h = log + (tags.length ? '<div class="opi-tags">' + tags.map(function (x) { return '<span class="opi-tag opi-star">' + esc(T('opi.k.' + x.tag)) + (x.src ? ' <a class="zk" href="' + esc(x.src) + '" target="_blank" rel="noopener">↗</a>' : '') + '</span>'; }).join('') + '</div>' :
+      log ? '' : '<p class="note">' + esc(T('opi.known0')) + '</p>');
+    return sec('known', h, !tags.length && !log, help);
   }
   function reportHtml(r) {
     var ships = shipTable();
