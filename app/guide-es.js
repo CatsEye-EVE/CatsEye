@@ -118,9 +118,10 @@
       tip: 'Funciona en la web y en la app. Al abrir por primera vez, la última hora se llena desde la muerte más reciente hacia atrás.' },
     { id: 'act', h: 'Actividad por sector',
       steps: [
-        'El panel de la primera página de <b>Utilidades</b> compara los kills de los últimos 7 días en highsec, lowsec, nullsec, agujeros de gusano y Pochven con la media del último año. <b>100</b> es una semana normal. Desde 110 el número es naranja y hasta 90 aparece atenuado.',
+        'El panel de la primera página de <b>Utilidades</b> compara los kills de los últimos 7 días en highsec, lowsec, nullsec, agujeros de gusano y Pochven con la media del último año. <b>100</b> es una semana normal. Cada sector tiene su color; desde 110 aparece <b>activo</b> junto al nombre y hasta 90, <b>tranquilo</b>.',
         'Debajo de cada número están el cambio frente a la semana anterior, la evolución de los últimos 30 días y el último día por separado. En la línea inferior pasan las regiones que más se alejan de lo habitual.',
-        'Pulsa un sector para abrir su página: un gráfico del último año, las regiones más activas o más tranquilas de lo habitual, y las pérdidas y la minería por sector según el informe económico mensual de CCP.',
+        'Bajo los sectores, la primera fila muestra las naves perdidas en el espacio de los cuatro <b>imperios</b> y la segunda el <b>volumen de los hubs</b>: los m³ que se venden al día en las regiones de Jita, Amarr, Dodixie y Rens, comparados con su año del mismo modo.',
+        'Pulsa un sector, un imperio o un hub para abrir su página: un gráfico del último año, las regiones más activas o más tranquilas de lo habitual, el volumen y el valor vendidos en cada hub, y las pérdidas y la minería por sector según el informe económico mensual de CCP.',
         'En pantallas anchas los mismos números aparecen en una línea sobre el mapa. La <b>×</b> del final la oculta y <b>Mostrar la actividad por sector sobre el mapa</b>, en ⚙, la recupera.'
       ],
       img: ['act'],

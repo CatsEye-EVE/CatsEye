@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
+const FACS = ['caldari', 'amarr', 'gallente', 'minmatar'], HUBS = ['jita', 'amarr', 'dodixie', 'rens'];
 const root = path.resolve(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 function py(code) {
@@ -61,18 +62,49 @@ test('the committed files fit together, and what the map loads stays small', () 
   const small = JSON.parse(read('data/activity.json')), big = JSON.parse(read('data/activity-year.json')), days = JSON.parse(read('data/activity-days.json'));
   assert.strictEqual(small.d, big.d); assert.strictEqual(days.age.length, 372); assert.ok(days.age.filter((x) => x !== null).length > 360);
   for (const k of ['high', 'low', 'null', 'wh', 'pochven']) { assert.strictEqual(small.sec[k][0], big.sec[k].i.at(-1)); assert.strictEqual(small.sec[k][1], big.sec[k].i.at(-8)); assert.strictEqual(small.sec[k][4].length, 30); assert.strictEqual(big.sec[k].i.length, 366); assert.strictEqual(big.mer.sec[k].length, 4); }
-  assert.ok(read('data/activity.json').length < 1500, 'the line and the board'); assert.ok(read('data/activity-year.json').length < 12000, 'the detail page');
+  assert.ok(read('data/activity.json').length < 1500, 'the line and the board'); assert.ok(read('data/activity-year.json').length < 21000, 'the detail page');
+  for (const [g, keys] of [['fac', FACS], ['hub', HUBS]]) for (const k of keys) { assert.strictEqual(small[g][k][0], big[g][k].i.at(-1), g + k); assert.strictEqual(small[g][k][1], big[g][k].i.at(-8)); assert.strictEqual(big[g][k].i.length, 366); assert.ok(small[g][k][0] > 20 && small[g][k][0] < 400); }
+  assert.strictEqual(small.hub.d, big.hub.d); assert.strictEqual(days.trade.age.length, 372);
+  assert.ok(small.hub.jita[4] > 3 * small.hub.amarr[4] && small.hub.amarr[4] > small.hub.rens[4], 'The Forge trades most by far');
+  small.reg.forEach((r) => assert.ok(r[3] >= 0 && r[3] < 5, 'every region in the bottom line has the colour of its sector'));
+});
+
+test('the empires are made of their own regions, and no region belongs to two', () => {
+  const out = py(`s, r, k = A.world()
+own = [x for v in A.EMPIRES.values() for x in v]
+print(json.dumps([len(own), len(set(own)), sorted({k[x] for x in own}), [A.HUBS[h] in A.EMPIRES[e] for h, e in zip(A.HUBS, A.EMPIRES)], list(A.HUBS), list(A.EMPIRES)]))`);
+  assert.strictEqual(out[0], out[1]); assert.deepStrictEqual(out[2], ['high', 'low']); assert.deepStrictEqual(out[3], [true, true, true, true], 'each hub stands below its own empire');
+  assert.deepStrictEqual(out[4], HUBS); assert.deepStrictEqual(out[5], FACS);
+});
+
+test('trade: a day is summed by hub region, survives the file, and half a file is not taken for a whole day', () => {
+  const out = py(`import bz2
+head = 'average,date,highest,lowest,order_count,volume,http_last_modified,region_id,type_id\\n'
+rows = ['2,x,2,2,5,1000,x,10000002,34', '1e6,x,1,1,1,2000,x,10000002,587', '3,x,3,3,1,900,x,10000001,34', '5,x,5,5,1,400,x,10000043,999999']
+n, h = A.count_trade(bz2.compress((head + '\\n'.join(rows)).encode()), {34: .01, 587: 2500})
+t = {(D.date(2026, 12, 1) + i * A.DAY).isoformat(): {'a': 3, 'n': 50000 + i, 'h': h} for i in range(20)}
+back = A.unpack_trade(json.loads(json.dumps({'trade': A.pack_trade(t)})))
+now = D.datetime(2026, 12, 21, 14, tzinfo=D.timezone.utc)
+full = {k: dict(v, a=(now.date() - D.date.fromisoformat(k)).days) for k, v in t.items()}
+new = [d.isoformat() for d in A.due(full, now + A.DAY, A.TRADE_REREAD, A.TRADE_HOUR)][:3]
+early = [d.isoformat() for d in A.due(full, now + A.DAY - D.timedelta(hours=2), A.TRADE_REREAD, A.TRADE_HOUR)][:2]
+print(json.dumps([n, h['jita'], h['amarr'], h['rens'], back == t, A.unpack_trade({}), A.rows_usual(t, D.date(2026, 12, 21)), new, early, A.hub_boards(t)]))`);
+  assert.deepStrictEqual(out.slice(0, 4), [4, [2, 5000], [0, 0], [0, 0]], 'ISK in billions, thousand m3; an item without a known volume adds none');
+  assert.strictEqual(out[4], true); assert.deepStrictEqual(out[5], {}); assert.ok(out[6] >= 50000);
+  assert.deepStrictEqual(out[7], ['2026-12-21', '2026-12-20', '2026-12-19']); assert.deepStrictEqual(out[8], ['2026-12-20', '2026-12-19'], 'before 13:00 UTC yesterday is not asked for');
+  assert.strictEqual(out[9], null, 'no index from 20 days');
+  assert.match(read('tools/build_activity.py'), /got\[0\] < rows_usual\(trade, d\) \* WHOLE_ROWS/);
 });
 
 const A = require('../app/activity.js');
 const TXT = { 'act.vs': 'vs last week', 'act.same': 'no change' };
 function start(over) {
-  A.init(Object.assign({ t: (k, a, b) => (TXT[k] || k) + (a == null ? '' : ' ' + a) + (b == null ? '' : ' ' + b), num: (n) => String(n), locale: () => 'en-US', region: (id) => 'R' + id, players: () => Promise.resolve(23937), open() {}, hideLine() {},
+  A.init(Object.assign({ t: (k, a, b) => (TXT[k] || k) + (a == null ? '' : ' ' + a) + (b == null ? '' : ' ' + b), num: (n) => String(n), locale: () => 'en-US', region: (id) => 'R' + id, system: (id) => 'S' + id, players: () => Promise.resolve(23937), open() {}, hideLine() {},
     site: (p) => Promise.resolve(JSON.parse(read(p))) }, over));
 }
 const el = () => ({ innerHTML: '', listeners: {}, isConnected: true, classList: { add() {} }, addEventListener(k, f) { this.listeners[k] = f; }, get firstChild() { return this.innerHTML ? {} : null; }, querySelector: () => null });
 
-test('110 and more lights up, 90 and less is dimmed, and a change is told in points', () => {
+test('110 and more is called busy, 90 and less quiet, and a change is told in points', () => {
   assert.deepStrictEqual([109, 110, 254, 91, 90, 0].map(A.tone), ['mid', 'up', 'up', 'mid', 'down', 'down']);
   start(); assert.deepStrictEqual([A.diff(103, 101), A.diff(71, 76), A.diff(80, 80)], ['▲ 2', '▼ 5', 'no change']);
   assert.strictEqual((A.led(1234).match(/<circle/g) || []).length, (A.led(999).match(/<circle/g) || []).length, 'never more than three digits');
@@ -82,8 +114,23 @@ test('the line and the board show the same numbers; the year is not read for the
   const asked = []; start({ site: (p) => { asked.push(p); return Promise.resolve(JSON.parse(read(p))); } });
   const line = el(), board = el(), d = JSON.parse(read('data/activity.json')).sec; await A.line(line); await A.board(board);
   for (const k of Object.keys(d)) { assert.ok(line.innerHTML.includes('act.s.' + k + '<b>' + d[k][0] + '</b>'), k); assert.ok(board.innerHTML.includes('data-ax="' + k + '"')); assert.ok(board.innerHTML.includes('<span class="sr">' + d[k][0] + '</span>')); }
+  FACS.forEach((k) => assert.ok(board.innerHTML.includes('class="ax-c2 f-' + k + '" data-ax="f.' + k + '"'), k)); HUBS.forEach((k) => assert.ok(board.innerHTML.includes('class="ax-c2 h-' + k + '" data-ax="h.' + k + '"'), k));
   assert.deepStrictEqual(asked, ['data/activity.json'], 'one small file for both');
   assert.match(line.innerHTML, /data-ax-off/); assert.ok(!/aria-pressed/.test(board.innerHTML), 'on the first page a sector leads to its page');
+});
+
+test('each sector, empire and hub has its colour in both themes, and hubs wear that of their empire', () => {
+  const css = read('app/activity.css'), dark = /^\.ax, html \.ax-board \{(.*)\}$/m.exec(css)[1], light = /^html\[data-theme="light"\] \.ax \{(.*)\}$/m.exec(css)[1];
+  [dark, light].forEach((t) => { const c = [...t.matchAll(/--([a-z]+): (#[0-9a-f]{6})/g)]; assert.deepStrictEqual(c.map((m) => m[1]), ['high', 'low', 'null', 'wh', 'pochven', ...FACS]); assert.strictEqual(new Set(c.slice(0, 5).map((m) => m[2])).size, 5); });
+  ['high', 'low', 'null', 'wh', 'pochven'].forEach((k) => assert.ok(css.includes('.ax .s-' + k + ' { --c: var(--' + k + '); }')));
+  FACS.forEach((k, i) => assert.ok(css.includes('.ax .f-' + k + ', .ax .h-' + HUBS[i] + ' { --c: var(--' + k + '); }')));
+});
+
+test('without trade data the sectors and the empires still stand', async () => {
+  const fresh = path.join(root, 'app/activity.js'); delete require.cache[fresh]; const B = require(fresh), old = JSON.parse(read('data/activity.json'));
+  delete old.hub;
+  B.init({ t: (k) => k, num: String, locale: () => 'en-US', region: String, system: String, site: () => Promise.resolve(old), players: () => Promise.resolve(null) });
+  const box = el(); await B.board(box); assert.ok(box.innerHTML.includes('data-ax="wh"')); assert.ok(box.innerHTML.includes('data-ax="f.amarr"')); assert.ok(!/h-jita|undefined/.test(box.innerHTML));
 });
 
 test('without its data nothing is drawn and the caller is told', async () => {
@@ -103,8 +150,8 @@ test('it is loaded after the map, on wide screens only, can be switched off, and
 });
 
 test('every text of it is there in seven languages', () => {
-  const I = read('app/i18n.js'), used = new Set([...read('app/activity.js').matchAll(/'(act\.[a-zA-Z0-9.]+)'/g)].map((m) => m[1]).filter((k) => k !== 'act.s.'));
-  ['high', 'low', 'null', 'wh', 'pochven'].forEach((k) => used.add('act.s.' + k)); ['act.fail', 'look.act', 'util.act'].forEach((k) => used.add(k));
+  const I = read('app/i18n.js'), used = new Set([...read('app/activity.js').matchAll(/'(act\.[a-zA-Z0-9.]+)'/g)].map((m) => m[1]).filter((k) => !/\.$/.test(k)));
+  ['high', 'low', 'null', 'wh', 'pochven'].forEach((k) => used.add('act.s.' + k)); FACS.forEach((k) => used.add('act.f.' + k)); ['act.fail', 'look.act', 'util.act'].forEach((k) => used.add(k));
   used.forEach((k) => { const m = new RegExp("^    '" + k.replace(/\./g, '\\.') + "': (\\[.*\\]),$", 'm').exec(I); assert.ok(m, k); assert.strictEqual(Function('return ' + m[1])().filter(Boolean).length, 7, k); });
   assert.ok(used.size > 25);
 });

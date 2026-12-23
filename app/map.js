@@ -6439,6 +6439,7 @@
       window.WCActivity.init({ t: t, num: num, locale: locale,
         site: function (path) { return window.WCNet.fetch((/\.github\.io$/.test(location.hostname) ? '' : webBase()) + path).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); },
         region: function (id) { var r = regions.filter(function (x) { return x.id === id; })[0]; return r ? nm(r) : '#' + id; },
+        system: function (id) { return byId[id] == null ? '#' + id : nm(S[byId[id]]); },
         players: function () { return tqPlayers().then(function () { return tq.n; }); },
         open: function () { setView('util'); window.WCUtil.go('act'); },
         hideLine: function () { setActLine(false); renderLookPop(); } });

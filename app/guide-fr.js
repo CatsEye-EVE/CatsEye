@@ -118,9 +118,10 @@
       tip: 'Fonctionne dans la version web et l’app. À la première ouverture, la dernière heure se remplit du kill le plus récent vers les plus anciens.' },
     { id: 'act', h: 'Activité des secteurs',
       steps: [
-        'Le tableau de la première page des <b>Utilitaires</b> compare les kills des 7 derniers jours en highsec, lowsec, nullsec, trous de ver et Pochven à la moyenne de l’année écoulée. <b>100</b> correspond à une semaine normale. À partir de 110, le nombre est orange ; jusqu’à 90, il est atténué.',
+        'Le tableau de la première page des <b>Utilitaires</b> compare les kills des 7 derniers jours en highsec, lowsec, nullsec, trous de ver et Pochven à la moyenne de l’année écoulée. <b>100</b> correspond à une semaine normale. Chaque secteur a sa couleur ; à partir de 110, le mot <b>animé</b> s’affiche à côté du nom, et jusqu’à 90 <b>calme</b>.',
         'Sous chaque nombre figurent l’écart avec la semaine passée, l’évolution des 30 derniers jours et le dernier jour seul. La ligne du bas fait défiler les régions les plus éloignées de leur niveau habituel.',
-        'Appuyez sur un secteur pour ouvrir sa page : un graphique sur un an, les régions plus actives ou plus calmes que d’habitude, et les pertes et le minage par secteur d’après le rapport économique mensuel de CCP.',
+        'Sous les secteurs, la première ligne montre les vaisseaux perdus dans l’espace des quatre <b>empires</b>, la seconde le <b>volume des hubs</b> : les m³ vendus par jour dans les régions de Jita, Amarr, Dodixie et Rens, comparés à leur année de la même façon.',
+        'Appuyez sur un secteur, un empire ou un hub pour ouvrir sa page : un graphique sur un an, les régions plus actives ou plus calmes que d’habitude, le volume et la valeur vendus dans chaque hub, et les pertes et le minage par secteur d’après le rapport économique mensuel de CCP.',
         'Sur un écran large, les mêmes nombres tiennent en une ligne au-dessus de la carte. Le <b>×</b> au bout la masque, et <b>Afficher l’activité des secteurs au-dessus de la carte</b>, dans ⚙, la rétablit.'
       ],
       img: ['act'],

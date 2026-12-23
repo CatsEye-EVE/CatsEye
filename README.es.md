@@ -10,7 +10,8 @@
 **[5.4.0 · Panel de actividad por sector y ajustes probables según su propósito](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.4.0)**
 
 - Nuevo: actividad por sector. Los kills de los últimos 7 días en highsec, lowsec, nullsec, agujeros de gusano y Pochven frente a la media del último año (100), en un panel en la primera página de Utilidades y en una línea sobre el mapa en pantallas anchas.
-- Pulsa un sector para ver un gráfico del último año, las regiones más activas o tranquilas de lo habitual, y las pérdidas y la minería según el informe económico mensual de CCP.
+- Lo mismo para el espacio de los cuatro imperios y para el volumen vendido en torno a Jita, Amarr, Dodixie y Rens.
+- Pulsa un sector, un imperio o un hub para ver un gráfico del último año, las regiones más activas o tranquilas de lo habitual, y las pérdidas y la minería según el informe económico mensual de CCP.
 - Los ajustes probables son ahora ajustes perdidos reales, ordenados por propósito (tackle, tanque, armas) y con su probabilidad, en lugar de una media de módulos sueltos.
 - Ahora se distinguen bien los warp scramblers de los warp disruptors.
 - Resumen del mercado: la lista intradía ya no queda vacía entre actualizaciones, las órdenes canceladas no cuentan como ventas y desaparecen las caídas que las ventas reales no confirman.
@@ -44,7 +45,7 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 
 - **[Gatecamps y ganks](https://catseye-eve.github.io/CatsEye/guide-es.html#camps)**: el feed en vivo de zKillboard marca los portales acampados en low y null y los ganks en highsec, en el mapa y en tu ruta.
 - **[Muertes y combates en vivo](https://catseye-eve.github.io/CatsEye/guide-es.html#live)**: cada kill de jugador de la última hora en el mapa, combates con ambos bandos y gangs en roaming con su recorrido.
-- **[Actividad por sector](https://catseye-eve.github.io/CatsEye/guide-es.html#act)**: un panel compara los kills de los últimos 7 días en highsec, lowsec, nullsec, agujeros de gusano y Pochven con la media del último año, con gráfico y las regiones que destacan.
+- **[Actividad por sector](https://catseye-eve.github.io/CatsEye/guide-es.html#act)**: un panel compara los kills de los últimos 7 días en highsec, lowsec, nullsec, agujeros de gusano y Pochven con la media del último año, además del espacio de los cuatro imperios y el volumen de los cuatro hubs, con gráfico y las regiones que destacan.
 - **[D-scan e intel de local](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo. Con la sesión de EVE, el análisis de amenazas del local que hay debajo muestra quién es peligroso y quién vuela junto, tres listas al día. [Análisis del registro de combate](https://catseye-eve.github.io/CatsEye/guide-es.html#pvp) repasa un combate desde tus logs o killmails: daño, DPS, aciertos y rivales.
 - **[Análisis de piloto y corp](https://catseye-eve.github.io/CatsEye/guide-es.html#opi)**: inicia sesión con EVE y escribe un piloto: peligro, horas de actividad, naves habituales, fits perdidos, posibles alts y el próximo combate. De una corporación o alianza muestra cuándo, dónde y en qué combate, con sus doctrinas principales; quienes donan ISK ven más doctrinas y los posibles FC. Al día, tres pilotos y una corporación o alianza, con killmails públicos.
 

@@ -131,9 +131,14 @@ const checks = [
     const age = (Date.now() - Date.parse(d.d + 'T00:00:00Z')) / DAY - 1;   // since the end of the last day counted
     need(age < 3, 'last day ' + d.d + ' ended ' + age.toFixed(1) + ' days ago');
     need(y.status === 200 && y.body && y.body.d === d.d && y.body.reg.length > 30 && y.body.mer, 'detail page: another day, or no regions / monthly report');
+    const F = ['caldari', 'amarr', 'gallente', 'minmatar'], H = ['jita', 'amarr', 'dodixie', 'rens'], h = d.hub;
+    need(d.fac && F.every((k) => d.fac[k] && d.fac[k][0] > 0), 'an empire is missing or 0');
+    need(h && H.every((k) => h[k] && h[k][0] > 0 && h[k][4] > 0), 'a trade hub is missing or 0');
+    const hage = (Date.now() - Date.parse(h.d + 'T00:00:00Z')) / DAY - 1;   // the archive has a day of trade about 13 to 24 hours after it ended
+    need(hage < 4, 'last day of trade ' + h.d + ' ended ' + hage.toFixed(1) + ' days ago');
     const m = (Date.now() - Date.parse(y.body.mer.m + '-01T00:00:00Z')) / DAY;
     need(m < 100, 'monthly report of ' + y.body.mer.m);
-    return 'days to ' + d.d + ', report ' + y.body.mer.m;
+    return 'days to ' + d.d + ', trade to ' + h.d + ', report ' + y.body.mer.m;
   } },
   { name: 'Coalition list', run: async () => {
     const r = await get('https://raw.githubusercontent.com/CatsEye-EVE/CatsEye/main/data/coalitions.json');

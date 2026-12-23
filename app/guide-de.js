@@ -118,9 +118,10 @@
       tip: 'Funktioniert in der Web-Version und der App. Beim ersten Öffnen wird die letzte Stunde vom neuesten Kill rückwärts gefüllt.' },
     { id: 'act', h: 'Sektoraktivität',
       steps: [
-        'Die Anzeigetafel auf der ersten Seite der <b>Werkzeuge</b> vergleicht die Kills der letzten 7 Tage in Highsec, Lowsec, Nullsec, Wurmlöchern und Pochven mit dem Durchschnitt des letzten Jahres. <b>100</b> ist eine übliche Woche. Ab 110 ist die Zahl orange, bis 90 gedimmt.',
+        'Die Anzeigetafel auf der ersten Seite der <b>Werkzeuge</b> vergleicht die Kills der letzten 7 Tage in Highsec, Lowsec, Nullsec, Wurmlöchern und Pochven mit dem Durchschnitt des letzten Jahres. <b>100</b> ist eine übliche Woche. Jeder Sektor hat seine eigene Farbe; ab 110 steht <b>rege</b> neben dem Namen, bis 90 <b>ruhig</b>.',
         'Unter jeder Zahl stehen die Änderung zur Vorwoche, der Verlauf der letzten 30 Tage und der letzte einzelne Tag. In der untersten Zeile laufen die Regionen durch, die am stärksten vom Üblichen abweichen.',
-        'Ein Klick auf einen Sektor öffnet seine Seite: ein Diagramm des letzten Jahres, die Regionen über und unter dem Üblichen sowie Verluste und Bergbau je Sektor aus dem Monthly Economic Report von CCP.',
+        'Unter den Sektoren zeigt die erste Zeile die Schiffsverluste im Raum der vier <b>Imperien</b>, die zweite das <b>Handelsvolumen der Hubs</b>: die m³, die in den Regionen von Jita, Amarr, Dodixie und Rens am Tag gehandelt werden, ebenso mit dem Jahr verglichen.',
+        'Ein Klick auf einen Sektor, ein Imperium oder einen Hub öffnet die Seite dazu: ein Diagramm des letzten Jahres, die Regionen über und unter dem Üblichen, Volumen und Wert des Handels je Hub sowie Verluste und Bergbau je Sektor aus dem Monthly Economic Report von CCP.',
         'Auf breiten Bildschirmen stehen dieselben Zahlen in einer Zeile über der Karte. <b>×</b> am Ende blendet sie aus, <b>Sektoraktivität über der Karte anzeigen</b> unter ⚙ holt sie zurück.'
       ],
       img: ['act'],

@@ -118,9 +118,10 @@
       tip: 'Works in the web version and the app. On first open it fills the last hour from the newest kill backwards.' },
     { id: 'act', h: 'Sector activity',
       steps: [
-        'The board on the first page of <b>Utility</b> compares the kills of the last 7 days in highsec, lowsec, nullsec, wormholes and Pochven with the average of the past year. <b>100</b> is a usual week. 110 and more is orange, 90 and less is dimmed.',
+        'The board on the first page of <b>Utility</b> compares the kills of the last 7 days in highsec, lowsec, nullsec, wormholes and Pochven with the average of the past year. <b>100</b> is a usual week. Every sector has its own colour; from 110 the word <b>busy</b> stands beside its name, up to 90 <b>quiet</b>.',
         'Below each number are the change against last week, the course of the last 30 days and the most recent single day. The bottom line runs through the regions furthest from their usual level.',
-        'Press a sector for its page: a chart of the past year, the regions busier or quieter than usual, and losses and mining per sector from CCP’s Monthly Economic Report.',
+        'Below the sectors, the first row shows the ships lost in the space of the four <b>Empires</b>, the second the <b>Trade hub volume</b>: the m³ traded a day in the regions of Jita, Amarr, Dodixie and Rens, compared with their year in the same way.',
+        'Press a sector, an empire or a hub for its page: a chart of the past year, the regions busier or quieter than usual, the volume and value traded around each hub, and losses and mining per sector from CCP’s Monthly Economic Report.',
         'On wide screens the same numbers stand in one line over the map. <b>×</b> at its end hides it, and <b>Show sector activity over the map</b> under ⚙ brings it back.'
       ],
       img: ['act'],
