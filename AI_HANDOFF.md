@@ -1670,7 +1670,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Owner: "예상 함선 피팅을 실버2개 루비3개 옵시디언 4개 이런싣으로 차등두면 좋을듯?". Three were free, and nothing free is taken away (his own rule), so it is 3, 4 and 5 (`FLY`). The ones a tier does not see stand covered beside the others: how likely each is, not which ship. Ships under 3% are left out in every tier, so some pilots have fewer.
 - Not checked: the desktop app reading the file, and the file made on GitHub.
 
-### 2026-12-23 — Claude — 5.3.3: doctrines 2 / 4 / 6, hull tank, donation wording, VIP (branch claude/happy-edison-z3l7qq, not released)
+### 2026-12-23 — Claude — 5.3.3: doctrines 2 / 4 / 6, hull tank, donation wording, VIP (released on the owner's "응 배포해")
 
 - 5.3.2 is out: web, tests and desktop succeeded, 14 files, Discord notice sent. On the live site the wormhole card names residents from `grp/holes.json` (made on GitHub: 2,055 wormholes, 478 with a resident) and the fits are 3 / 4 / 5.
 - Owner: "콥도 주요독트린 6개보여주는거, 2/4/6/ 으로 해줘". `DOCS` in `app/opgroup.js` is `[2, 4, 6]`. Silver now draws two doctrines; Ruby has two fewer than in 5.3.2 and Obsidian six fewer. That is the owner's explicit order and the one exception to the rule that tiers only add; Silver lost nothing (`rich()` in `app/opintel.js` keeps its fleet card and companions). In Silver the commanders and regulars stay out of the data, only their number is known (`r.found`).
