@@ -1721,3 +1721,8 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - Hubs: m3 traded in the hub's region, from EVE Ref's daily market history (`data.everef.net/market-history`, 0.6 MB a day), item volumes from `data/items.js`. m3 and not ISK, because one odd trade moves ISK much more (Sinq Laison went up to 231 in ISK, 140 in m3). A day is asked for from 13:00 UTC on, taken once it has 85% of the usual rows, read again at 2 and 3 days, and filled up 12 days a run when missing. The year up to 2026-12-21 was read once and committed (`trade` in `activity-days.json`).
 - Size: `activity.json` 0.6 KB packed, `activity-year.json` 5.7 KB (page only), script and style 7.8 KB. `tools/live-check.js` also looks at the empires and the last day of trade.
 - Checked on the built site: seven languages at 1440, 1024 and 390 px (no cut or overlapping text), light and colour-blind setting, keyboard, home page to a hub, missing trade data, three missing days filled up again with the same result, archive not answering (last numbers stay with their date).
+
+### 2026-12-23 — Claude — 5.4.0 goes out
+- Owner: "5.4.0 배포". Main moves forward to the branch without a merge commit: activity board (sectors, empires, trade hubs), likely fits by purpose, corrected scrambler list, market overview fixes, hourly web timer.
+- `timer.yml` does nothing until the owner creates the environment `hourly` with a wait timer of 60 minutes (Settings, Environments).
+- Next: check the site, the GitHub release with its files and the Discord post, then `node tools/live-check.js`.
