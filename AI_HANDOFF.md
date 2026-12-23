@@ -1746,3 +1746,9 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - `tools/discord_kit.js` draws all four (Playwright and ffmpeg, about 5 s). The orange eye is redrawn as vectors after the server's icon, which exists only at 206×206; the stars are the real positions of `data/map.js`.
 - The invite page covers the middle third on a PC, so the eye stands left and the name right, inside what a 16:10 window shows; the web page on a phone shows no background. The server name lies over the top of the banner, so the banner keeps its top empty.
 - No app change, no version. The owner uploads the pictures in the server settings; how they look inside Discord is not checked. The kit goes to main with any later release.
+
+### 2026-12-23 — Claude — Stickers for the Discord server (branch claude/wizardly-fermat-ahzoo5, not on main)
+- Owner, from the phone: "스티커만들어보자 실버루비옵시디언브아피 이런것도". `assets/brand/discord/stickers/`: 12 animated stickers (APNG, 320×320, 127 to 497 KB; Discord takes 512 KB). Four tiers, `silver`, `ruby`, `obsidian`, `vip`, with the app's own stones and colours, and eight of a black cat with the eyes of the logo: `o7`, `gf`, `gate-camp`, `hot-drop`, `afk`, `thanks`, `fixed`, `i-see-you`. Level 1 has 15 places, so three stay free.
+- `tools/stickers/make.py` draws them again, byte for byte (about 1.5 minutes; needs gcc, Playwright and imagequant). It takes the stones from `tools/gems` and does not touch `app/opintel.js`. The first frame is a full pose: the still picture of people who turn animations off.
+- Texts are English and EVE words, because the server is for all languages.
+- Checked: decoded in Chromium and Pillow, on dark and white. Not checked: the upload to Discord, which the owner does. No app change, no version.
