@@ -11,8 +11,10 @@
 
 - Le portrait des personnages Ruby ou Obsidian a un cadre de la couleur de leur niveau, dans la barre du haut et dans la fenêtre des personnages EVE.
 - La fenêtre des personnages EVE affiche le niveau de chaque personnage et son dernier jour.
+- Les résultats affichent en haut à droite la pierre de votre niveau (Silver, Ruby ou Obsidian), aussi dans les images et pages enregistrées.
 - Un bouton d’adhésion à côté des analyses restantes du jour, et dans la fenêtre des personnages EVE, ouvre le tableau comparatif.
 - Corrigé : les personnages changeaient de place dans la fenêtre des personnages EVE.
+- Corrigé : les résultats de pilotes indiquaient toujours le niveau Silver.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

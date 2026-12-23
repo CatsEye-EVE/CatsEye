@@ -372,7 +372,7 @@
     function names(l) { return '<p class="opl-mem">' + l.map(function (p) { return link(p.id, p.name); }).join(' · ') + '</p>'; }
     function wait(ms) { var m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? t('opi.hm', h, m % 60) : t('opi.m', m); }
     function html() {
-      var g = gate(c, J.k, Date.now()), R = J.res, left = J.rest.length - J.got, h = '<h3 class="opi-h">' + esc(t('opl.title')) + ' <span class="opi-tag opi-ai">' + esc(t('opi.est')) + '</span></h3>', say = function (s) { return '<p class="note" role="status">' + esc(s) + '</p>'; };
+      var g = gate(c, J.k, Date.now()), R = J.res, left = J.rest.length - J.got, cut = R && root.WCOpIntel && root.WCOpIntel.gem, h = '<h3 class="opi-h">' + esc(t('opl.title')) + ' <span class="opi-tag opi-ai">' + esc(t('opi.est')) + '</span>' + (cut ? cut(g.free ? g.free.tier || 'Ruby' : 'Silver', 30) : '') + '</h3>', say = function (s) { return '<p class="note" role="status">' + esc(s) + '</p>'; };
       if (!J.rest.length) return h + say(t('opl.onlyMine'));
       if (g.why === 'login') return h + '<div class="opl-bar">' + say(t('opl.login', LIMIT)) + (c.sso && c.sso.login && c.sso.available && c.sso.available() ? '<button type="button" class="mbtn opl-go" data-opl="login">' + esc(t('opi.loginBtn')) + '</button>' : '') + '</div>';
       var mbr = c.tiers && !g.free ? '<button type="button" class="mbr" data-opl="tiers">' + esc(t('opi.mbr')) + '</button>' : '';

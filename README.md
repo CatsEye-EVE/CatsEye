@@ -12,8 +12,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 
 - Ruby and Obsidian characters have a frame in the colour of their tier around the portrait, in the top bar and in the EVE characters window.
 - The EVE characters window shows the tier of each character and the day it ends.
+- Analysis results show the stone of your tier (Silver, Ruby or Obsidian) at the top right, also in saved pictures and web pages.
 - A Membership button next to the analyses left today, and in the EVE characters window, opens the table that compares the tiers.
 - Fixed: characters changed places in the EVE characters window.
+- Fixed: pilot results always named Silver as your tier.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

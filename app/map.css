@@ -1536,6 +1536,16 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 @keyframes tier-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .tier-ring::before, .sso-btn:hover .tier-ring::before, .sso-chars .tier-ring::before { animation: none; } }
 .sso-tier { color: var(--text); font-size: calc(12px * var(--fz)); }
+.gem { flex: none; display: block; overflow: visible; }
+.gem-silver { filter: drop-shadow(0 0 5px rgba(214, 226, 236, .45)); }
+.gem-ruby { filter: drop-shadow(0 0 6px rgba(224, 64, 95, .65)); }
+.gem-obsidian { filter: drop-shadow(0 0 6px rgba(122, 95, 208, .8)); }
+.gem-star { transform-box: fill-box; transform-origin: center; animation: gem-star 3.2s ease-in-out 4; }
+@keyframes gem-star { 0%, 60%, 100% { transform: scale(1); } 30% { transform: scale(0) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { .gem-star { animation: none; } }
+.gem-box { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 62px; color: var(--text); font-size: calc(11px * var(--fz)); }
+.opl > .opi-h .gem { float: right; }
+.opi-tt thead .gem { margin: 0 auto 4px; }
 .mbr { width: auto; padding: 1px 9px; color: #f1ecff; background: linear-gradient(100deg, #8c1f39, #43307d); border: 1px solid #7a5fd0; border-radius: 3px; font-size: calc(12px * var(--fz)); font-weight: 600; line-height: 1.7; cursor: pointer; }
 .mbr:hover { filter: brightness(1.2); }
 .sso-pop .mbr { margin: 0 0 8px; }

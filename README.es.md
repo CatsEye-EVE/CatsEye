@@ -11,8 +11,10 @@
 
 - Los personajes con Ruby u Obsidian llevan en el retrato un marco del color de su nivel, en la barra superior y en la ventana de personajes de EVE.
 - La ventana de personajes de EVE muestra el nivel de cada personaje y su último día.
+- Los resultados muestran arriba a la derecha la gema de tu nivel (Silver, Ruby u Obsidian), también en las imágenes y páginas guardadas.
 - Un botón de membresía junto a los análisis que quedan hoy, y en la ventana de personajes de EVE, abre la tabla que compara los niveles.
 - Corregido: los personajes cambiaban de sitio en la ventana de personajes de EVE.
+- Corregido: los resultados de pilotos indicaban siempre el nivel Silver.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

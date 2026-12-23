@@ -93,7 +93,7 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
   assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 8, 'a cross is read out');
-  const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on">Obsidian<small>yours/);
+  const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on"><svg class="gem gem-obsidian"[^]*?<\/svg>Obsidian<small>yours/);
   p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/);
 });
 
@@ -206,6 +206,17 @@ test('the count line names the membership and opens its table; a member does not
   p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/); assert.match(p.el.innerHTML, /More member features are on the way\./);
   open = { until: '2027-01-22', tier: 'Ruby' }; subs.forEach((f) => f()); assert.ok(!/class="mbr"/.test(line()));
   for (const [f, re] of [['app/oplocal.js', /c\.tiers && !g\.free \?/], ['app/util.js', /analyse: analyse, tiers: tiers/], ['app/map.js', /data-sso="tiers"/]]) assert.match(read(f), re, f);
+});
+
+const plainGem = () => { const src = read('app/opintel.js'), i = src.indexOf('  var gem = (function'); return new Function(src.slice(i, src.indexOf('\n  })();', i) + 9) + '\nreturn gem;')(); };
+// owner, 2026-12-23: a stone at the right end of a result, and "유나이티드캣츠는 왜 실버로 뜨냐": a pilot's result said Silver to everybody
+test('a result shows the stone and the name of the reader’s own tier, a pilot’s too', async () => {
+  for (const [open, tier] of [[false, 'Silver'], [{ until: '2027-01-22', tier: 'Ruby' }, 'Ruby'], [{ until: '2036-12-22', tier: 'Obsidian' }, 'Obsidian']]) {
+    const p = panel({ c: { sso: { current: () => WHO, member: () => open, onMember() {} } } }); await p.go(A);
+    const head = /<header class="opi-top">.*?<\/header>/.exec(p.el.innerHTML)[0];
+    assert.match(head, new RegExp('<svg class="gem gem-' + tier.toLowerCase() + '"[^]*<span>' + tier + '</span></div></header>$'), tier); assert.match(p.el.innerHTML, new RegExp('opi-model">Tier: Cat(\'|&#39;)s Eye ' + tier + '<'));
+  }
+  const gem = plainGem(); assert.strictEqual(gem('Gold', 40), ''); assert.ok(!/id=|url\(/.test(gem('Ruby', 40)), 'nothing that could clash between two of them');
 });
 
 // ---- the box takes one name; what belongs to the d-scan and local page goes there ----

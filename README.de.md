@@ -11,8 +11,10 @@
 
 - Charaktere mit Ruby oder Obsidian haben einen Porträtrahmen in der Farbe ihrer Stufe, in der oberen Leiste und im Fenster der EVE-Charaktere.
 - Das Fenster der EVE-Charaktere zeigt zu jedem Charakter die Stufe und ihren letzten Tag.
+- Analyseergebnisse zeigen oben rechts den Stein deiner Stufe (Silver, Ruby oder Obsidian), auch in gespeicherten Bildern und Webseiten.
 - Eine Schaltfläche zur Mitgliedschaft neben den heute übrigen Analysen und im Fenster der EVE-Charaktere öffnet die Vergleichstabelle.
 - Behoben: Charaktere tauschten im Fenster der EVE-Charaktere die Plätze.
+- Behoben: Pilotenergebnisse nannten immer die Stufe Silver.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

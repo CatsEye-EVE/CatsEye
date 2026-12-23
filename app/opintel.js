@@ -295,6 +295,52 @@
   // WORTH: what the table says of Ruby and Obsidian, the numbers of WCGroup.TEST (a test compares them)
   var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 44, fleets: 626, named: [0.56, 0.59], mean: [49, 78] }, LOCAL = 3;
   function tierOf(m) { return !m ? 0 : m.tier === 'Obsidian' ? 2 : 1; }
+  // ---------- the stone of each tier (owner, 2026-12-23): Silver a brilliant, Ruby an emerald cut, Obsidian a flaked shard.
+  // Polygons in plain colours, no gradient ids that could clash, so it also stands in a saved picture or web page ----------
+  var gem = (function () {
+    var f1 = function (v) { return Math.round(v * 10) / 10; };
+    function at(r, deg) { var a = (deg - 90) * Math.PI / 180; return [32 + r * Math.cos(a), 32 + r * Math.sin(a)]; }
+    function mix(l, v) {   // a colour of the list, dark to light, v 0..1
+      v = Math.max(0, Math.min(0.9999, v)) * (l.length - 1);
+      var i = Math.floor(v), k = v - i, a = l[i], b = l[i + 1];
+      return '#' + [1, 3, 5].map(function (p) { var x = parseInt(a.substr(p, 2), 16), y = parseInt(b.substr(p, 2), 16); return Math.round(x + (y - x) * k).toString(16).padStart(2, '0'); }).join('');
+    }
+    function poly(pts, col) { return '<path d="M' + pts.map(function (p) { return f1(p[0]) + ' ' + f1(p[1]); }).join('L') + 'Z" fill="' + col + '" stroke="' + col + '" stroke-width=".4"/>'; }
+    function silver() {
+      var C = ['#46515c', '#7f8c99', '#b7c2cc', '#e6edf2', '#ffffff'], o = '', k, T = [], M = [], O = [];
+      for (k = 0; k < 8; k++) { T.push(at(15.5, 45 * k + 22.5)); M.push(at(21.5, 45 * k)); O.push(at(29.5, 45 * k + 22.5)); }
+      // clockwise from the top: the light comes from the upper left, and neighbours never get the same share of it
+      var kite = [0.62, 0.3, 0.08, 0.34, 0.02, 0.4, 0.78, 1], star = [0.92, 0.5, 0.42, 0.16, 0.3, 0.2, 0.66, 0.74], edge = [0.86, 0.46, 0.22, 0, 0.2, 0.1, 0.56, 0.94];
+      for (k = 0; k < 8; k++) {
+        var q = (k + 7) % 8, r = (k + 1) % 8;
+        o += poly([M[k], O[q], O[k]], mix(C, edge[k])) + poly([T[k], M[k], O[k], M[r]], mix(C, kite[k])) + poly([T[q], T[k], M[k]], mix(C, star[k]));
+      }
+      return o + poly(T, '#c6d0d9') + poly([T[6], T[7], T[0], [36, 29], [18, 41]], '#e9eff3') + poly([T[6], T[7], [29, 17.7], [17.7, 34]], '#ffffff') + poly([T[2], T[3], [34, 36]], '#8c99a5') + poly([T[3], T[4], [34, 36]], '#a5b1bc');
+    }
+    function ruby() {
+      var C = ['#43061a', '#8b0f2e', '#cf2349', '#f4607c', '#ffc3cd'], o = '', ring = function (w, h, c) { return [[32 - w + c, 32 - h], [32 + w - c, 32 - h], [32 + w, 32 - h + c], [32 + w, 32 + h - c], [32 + w - c, 32 + h], [32 - w + c, 32 + h], [32 - w, 32 + h - c], [32 - w, 32 - h + c]]; };
+      var R = [ring(23, 29, 9), ring(18.5, 24, 7.4), ring(13.5, 18.5, 5.6)], up = [0.42, 0.1, -0.12, -0.3, -0.3, -0.08, 0.16, 0.34];
+      for (var s = 0; s < 2; s++) for (var i = 0; i < 8; i++) { var j = (i + 1) % 8; o += poly([R[s][i], R[s][j], R[s + 1][j], R[s + 1][i]], mix(C, 0.44 + up[(i + (s ? 3 : 0)) % 8] * (s ? 0.75 : 1))); }
+      var t = R[2];
+      return o + poly(t, '#c21c42') + poly([t[7], t[0], t[1], [32 + 4, 32 - 3], [32 - 13.5, 32 + 8]], '#e8486a') + poly([t[7], t[0], [32 - 1, 32 - 18.5], [32 - 13.5, 32 - 1]], '#ff9fb0') + poly([t[4], t[5], [32 + 1, 32 + 6]], '#8b0f2e') + poly([t[3], t[4], [32 + 1, 32 + 6]], '#a5153a');
+    }
+    function obsidian() {
+      var p = { a: [35, 2], b: [45, 10], c: [53, 25], d: [51, 40], e: [42, 54], f: [31, 62], g: [19, 52], h: [11, 37], i: [14, 21], j: [24, 9], m: [33, 19], n: [26, 34], o: [37, 38], q: [31, 50] };
+      var F = [['a', 'b', 'm', '#3b2f6b'], ['j', 'a', 'm', '#b9a6ff'], ['i', 'j', 'm', '#5d49b0'], ['i', 'm', 'n', '#1d1735'], ['h', 'i', 'n', '#8d78e6'], ['b', 'c', 'm', '#17122a'], ['m', 'c', 'o', '#0d0a18'], ['m', 'o', 'n', '#080610'], ['c', 'd', 'o', '#2a2150'], ['d', 'e', 'o', '#120e22'], ['o', 'e', 'q', '#3f3280'], ['n', 'o', 'q', '#171128'], ['h', 'n', 'g', '#241c45'], ['g', 'n', 'q', '#0c0916'], ['g', 'q', 'f', '#5b48a6'], ['q', 'e', 'f', '#1a1430']];
+      return F.map(function (x) { return poly([p[x[0]], p[x[1]], p[x[2]]], x[3]); }).join('') + '<path d="M35 2L45 10L53 25L51 40L42 54L31 62L19 52L11 37L14 21L24 9Z" fill="none" stroke="#8f7be0" stroke-width="1.3" stroke-linejoin="round"/><path d="M35 2L33 19L26 34M33 19L53 25M26 34L31 50L42 54" fill="none" stroke="#e9e2ff" stroke-width=".7" stroke-opacity=".7"/>';
+    }
+    var CUT = { Silver: [silver, 46, 15], Ruby: [ruby, 19, 13], Obsidian: [obsidian, 25, 10] }, made = {};
+    function gem(tier, size) {
+      var c = CUT[tier]; if (!c) return '';
+      var g = made[tier] || (made[tier] = c[0]()), x = c[1], y = c[2];
+      return '<svg class="gem gem-' + tier.toLowerCase() + '" viewBox="0 0 64 64" width="' + size + '" height="' + size + '" role="img" aria-label="' + tier + '">' + g +
+        '<path class="gem-star" d="M' + x + ' ' + (y - 7) + 'L' + (x + 1.3) + ' ' + (y - 1.3) + 'L' + (x + 7) + ' ' + y + 'L' + (x + 1.3) + ' ' + (y + 1.3) + 'L' + x + ' ' + (y + 7) + 'L' + (x - 1.3) + ' ' + (y + 1.3) + 'L' + (x - 7) + ' ' + y + 'L' + (x - 1.3) + ' ' + (y - 1.3) + 'Z" fill="#fff"/></svg>';
+    }
+    return gem;
+  })();
+  // the reader's tier when the analysis was run. What a report contains is r.model: a pilot's is the same in every tier
+  function readerTier(r) { return r.tier || (r.kind === 'character' && S.c ? TIERS[tierOf(gate(S.c, Date.now()).free)] : r.model); }
+  function gemHtml(r) { var x = readerTier(r); return x ? '<div class="gem-box">' + gem(x, 44) + '<span>' + x + '</span></div>' : ''; }
   var DISCORD = 'https://discord.gg/vTZBW32BdU';   // the official server, as on the tool pages
   function modelName(v) { return ("Cat's Eye " + (v || '')).trim(); }
 
@@ -410,7 +456,7 @@
       return Promise.all([morePages(c, target, first), target.kind === 'character' ? null : groupPages(c, target, level === 2)]).then(function (g) {
         var kms = g[0], off = c.tzOff ? c.tzOff() : 0, r = analyze(target.kind, target.id, st, kms, Date.now(), ships, off);
         if (g[1]) withFleets(r, st, kms, g[1], ships, off, level);
-        r.model = TIERS[r.grp ? level : 0];
+        r.model = TIERS[r.grp ? level : 0]; r.tier = TIERS[level || 0];
         if (!r.name) r.name = target.name || String(target.id);
         if (target.kind === 'character' && root.WCInsight) r.ins = root.WCInsight.analyse(kms, target.id, ships.group, Date.now() / 1000, kms.length < PAGE);
         if (early && target.kind === 'character') {
@@ -1131,7 +1177,7 @@
       '<div class="opi-sub">' + sub.join(' · ') + '</div>' +
       '<div class="opi-sub">' + ink(T('opi.total', hue('g', fmtN(r.totals.kd)), hue('r', fmtN(r.totals.kl)), hue('g', isk(r.totals.iskD)), hue('r', isk(r.totals.iskL))) + (r.fights && r.fights.all >= 0.1 ? ' · ' + T('opi.bigAll', pct(r.fights.all)) : '')) + '</div>' +
       (r.to ? '<div class="opi-sub">' + esc(T('opi.last', T('opi.lastOn', ago(r.to), ymd(r.to)))) + ' · ' + sysHtml(r.lastSys) + '</div>' : '') + altHead(r) + '</div>' +
-      gradeHtml(r) + '</header>';
+      gradeHtml(r) + gemHtml(r) + '</header>';
   }
   // owner: the names of the likely alts at the top, not only in their section below (as there: the likely ones first)
   var ALT_HEAD = 6, ALT_LIST = 14;
@@ -1850,7 +1896,7 @@
     s.hidden = false;
     box.appendChild(S.el.querySelector('.opi-top').cloneNode(true)); box.appendChild(s);
     var f = document.createElement('p'); f.className = 'opi-shot-foot';
-    f.textContent = modelName(S.rep.model) + ' · catseye-eve.github.io/CatsEye · ' + ymd(S.rep.at || Date.now()) + ' · ' + (i + 1) + '/' + l.length;
+    f.textContent = modelName(readerTier(S.rep)) + ' · catseye-eve.github.io/CatsEye · ' + ymd(S.rep.at || Date.now()) + ' · ' + (i + 1) + '/' + l.length;
     box.appendChild(f);
     return box;
   }
@@ -1936,7 +1982,7 @@
     needFits();
   }
   // which tier a report is from. Reports kept from before there were tiers say nothing
-  function modelLine(r) { return r.model ? T('opi.model', modelName(r.model)) : ''; }
+  function modelLine(r) { var x = readerTier(r); return x ? T('opi.model', modelName(x)) : ''; }
   function price(v) { return isk(v).replace(/ ISK$/, ''); }   // the line around it says ISK
   function plan() { return S.c && S.c.sso && S.c.sso.PLAN; }
   // how to pay, in the short lines players know from zKillboard's payments page (owner). at: the first tier to price, when the
@@ -1956,7 +2002,7 @@
     var row = function (k, v) { return '<tr><th scope="row">' + esc(T(k)) + '</th>' + v.map(function (x, i) { return '<td' + (i === now ? ' class="on"' : '') + '>' + (x === 1 ? yes : x === 0 ? no : esc(x)) + '</td>'; }).join('') + '</tr>'; };
     var day = function (n) { return [T('opi.tb.day', n), T('opi.tb.any'), T('opi.tb.any')]; };
     return '<details class="tip opi-help" id="opiTiers"' + (S.tiers ? ' open' : '') + '><summary>' + esc(T('opi.tb.t')) + '</summary><table class="opi-tt"><thead><tr><td></td>' +
-      TIERS.map(function (x, i) { return '<th scope="col"' + (i === now ? ' class="on"' : '') + '>' + x + (i === now ? '<small>' + esc(T('opi.tb.now')) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      TIERS.map(function (x, i) { return '<th scope="col"' + (i === now ? ' class="on"' : '') + '>' + gem(x, 24) + x + (i === now ? '<small>' + esc(T('opi.tb.now')) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       head('opi.tb.gPilot') + row('opi.tb.pilot', [1, 1, 1]) +
       head('opi.tb.gGroup') + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', [0, 1, 1]) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.fits', [0, 0, 1]) + row('opi.tb.core', [0, 0, 1]) +
       row('opi.tb.mean', [0, fmtN(WORTH.mean[0]), fmtN(WORTH.mean[1])]) + row('opi.tb.hit', [0, pct(WORTH.named[0]), pct(WORTH.named[1])]) +
@@ -2130,6 +2176,6 @@
   }
 
   root.WCOpIntel = { shipTable: shipTable, disown: disown, marksOf: marksOf,   // the analysis of a whole local uses these (app/oplocal.js)
-    mount: mount, open: open, tiers: tiers, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
+    mount: mount, open: open, tiers: tiers, gem: gem, setLang: function () { draw(); }, analyze: analyze, estimate: estimate, crewOf: crewOf, altPages: altPages, named: named, companions: companions, mainOf: mainOf, mainFacts: mainFacts, fetchReport: fetchReport, deepen: deepen, owners: owners, ownerIds: ownerIds, risk: risk, skill: skill, hours: hours, styles: styles,
     candidates: candidates, resolve: resolve, clean: clean, gate: gate, spend: spend, LIMIT: LIMIT, TIERS: TIERS, WORTH: WORTH, LOCAL: LOCAL, wanted: wanted, day: day, untilReset: untilReset, render: function (r, c) { var o = S.c; S.c = c; try { return reportHtml(r); } finally { S.c = o; } } };
 })(typeof window !== 'undefined' ? window : globalThis);
