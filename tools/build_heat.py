@@ -29,16 +29,17 @@ Output
            change vs 7 days before (%)], ...]   the same for weeks (at least SPIKE_MIN_W), from the last 28 days
    "iv": {"t0": epoch s, "t1": epoch s, "h": hours, "min": IV_MIN, "r": [[typeId, filled ISK / usual ISK for that many hours,
           ISK filled, share of it on sell orders, units filled], ...]}   intraday: REGION's order book from ESI against
-          the one the previous build kept in --cache (filled = units an order lost, plus orders gone before expiry
-          that sat at the best price of their side); items trading at least IV_BASE a day with IV_ISK filled over
-          at least IV_ORDERS orders and at least IV_MIN times the usual share, largest ratio first.
+          the one the previous build kept in --cache (what counts as filled: see filled()); items trading at least
+          IV_BASE a day with IV_ISK filled over at least IV_ORDERS orders and at least IV_MIN times the usual share,
+          largest ratio first. A build less than an hour after the last book shows the last list again (kept in --cache).
           Left out without --cache or a usable window
    "now": {"t": epoch s of the order book, "k": [[typeId, sell price now, change vs "ref" (%) or null], ...] KEY items,
            "ref": epoch s of the comparison snapshot, "mv": {"u": [...], "d": [...]} rows [typeId, sell price now,
            change (%), ISK traded a day (7-day mean)] for items trading at least MOVER_ISK a day,
            "p": [[typeId, change (%)], ...] for the items of "t"}   Jita 4-4 sell prices (see quotes; PLEX from the
           global PLEX market) against the --cache snapshot nearest 24 hours back (NOW_REF); "ref", "mv" and "p"
-          only when such a snapshot exists. Left out without --cache
+          only when such a snapshot exists. A move is listed only when it holds from a price that was really traded
+          then (see real_move). Left out without --cache
    "chk": {"mv": true when the order book check ran, "day": rows of REGION in the newest file}
    "s0": "YYYY-MM-DD"   first day of the SERIES-day price series below (the last one is "date")
    "mi": [mineral index, ...]   ISK value of a fixed basket (mean daily units over the window), first day = 100
@@ -107,6 +108,7 @@ IV_BASE = 1e9
 IV_ORDERS = 5
 IV_HOURS = (1, 12)   # windows shorter than this keep the older book; longer ones give no list
 IV_ROWS = 10
+IV_LAST = 'intraday-{r}.json'
 QUOTES = 'quotes-{r}.json.gz'
 NOW_KEEP = 50 * 3600    # quote snapshots kept in --cache
 NOW_GAP = 1800          # at most one snapshot per half hour
@@ -116,7 +118,7 @@ NOW_MIN_ISK = 5e7       # prices are kept for items trading at least this much a
 
 
 def fetch(day, cache, fresh=False):
-    """the day's rows for REGION as {typeId: (average, volume, trades)}, or None when the file is not out yet;
+    """the day's rows for REGION as {typeId: (average, volume, trades, lowest, highest)}, or None when the file is not out yet;
     fresh: the file may still grow, so it is not kept in the cache"""
     name = f'market-history-{day}.csv.bz2'
     path = cache / name if cache else None
@@ -135,7 +137,8 @@ def fetch(day, cache, fresh=False):
     out = {}
     for row in csv.DictReader(io.TextIOWrapper(io.BytesIO(bz2.decompress(raw)), encoding='utf-8')):
         if row['region_id'] == REGION:
-            out[int(row['type_id'])] = (float(row['average']), int(float(row['volume'])), int(row['order_count']))
+            out[int(row['type_id'])] = (float(row['average']), int(float(row['volume'])), int(row['order_count']),
+                                        float(row['lowest']), float(row['highest']))
     return out
 
 
@@ -147,8 +150,8 @@ def esi_history(tid):
 
 
 def region_book():
-    """REGION's whole order book from ESI as ({orderId: [typeId, 1 for buy, price, units left, expiry epoch s, 1 at Jita 4-4]},
-    epoch s of the data); every page has to come from the same ESI update, or orders that moved between pages would look gone"""
+    """REGION's whole order book from ESI as ({orderId: [typeId, 1 for buy, price, units left, expiry epoch s, 1 at Jita 4-4,
+    place id, units when it was placed]}, epoch s of the data); every page has to come from the same ESI update, or orders that moved between pages would look gone"""
     def page(n):
         req = urllib.request.Request(ESI_BOOK.format(r=REGION, p=n), headers={'User-Agent': UA, 'Accept-Encoding': 'gzip'})
         raw, head = read_url(req, 60)
@@ -166,26 +169,47 @@ def region_book():
     for rows in [first] + [r for r, _ in rest]:
         for o in rows:
             exp = dt.datetime.fromisoformat(o['issued'].replace('Z', '+00:00')).timestamp() + o['duration'] * 86400
-            book[o['order_id']] = [o['type_id'], int(o['is_buy_order']), o['price'], o['volume_remain'], round(exp), int(o['location_id'] == JITA)]
+            book[o['order_id']] = [o['type_id'], int(o['is_buy_order']), o['price'], o['volume_remain'], round(exp), int(o['location_id'] == JITA),
+                                   o['location_id'], o['volume_total']]
     return book, round(email.utils.parsedate_to_datetime(mod).timestamp())
 
 
-def filled(prev, cur, now):
-    """{typeId: [ISK filled on sell orders, on buy orders, orders, units]} between two books: units an order lost, and
-    orders gone before expiry that sat within 1% of the best price of their side (a cancel there is counted as a fill)"""
-    best = {}
-    for r in prev.values():
+def filled(prev, cur, now, day_units):
+    """{typeId: [ISK filled on sell orders, on buy orders, orders, units]} between two books.
+
+    Units an order lost were traded. An order that is gone before it expired and sat within 1% of the best price of its
+    side was either filled or taken off, which the book does not say. It counts as filled unless something speaks for the
+    second: a better order of the same place is still there (trades take the best first), the same place has a new order of
+    the same kind and size (put up again, as whole price lists are after downtime), or it held more than a usual day's
+    trade (day_units(typeId)). Measured on the hourly books of 2026-12-22 against the units really traded that day: this
+    finds 83% of them in the median (92% without the three conditions), and no listed item had more units than its day."""
+    best, stayed, new = {}, {}, {}
+    def better(k, p, seen):
+        return k not in seen or (p > seen[k] if k[1] else p < seen[k])
+    for oid, r in prev.items():
         t, b, p = r[0], r[1], r[2]
-        k = (t, b)
-        if k not in best or (p > best[k] if b else p < best[k]):
-            best[k] = p
+        if better((t, b), p, best):
+            best[(t, b)] = p
+        n = cur.get(oid)
+        if n and n[2] == p and better((t, b, r[6]), p, stayed):
+            stayed[(t, b, r[6])] = p
+    for oid, r in cur.items():
+        if oid not in prev:
+            new.setdefault((r[0], r[1], r[6]), []).append(r)
     out = {}
     for oid, r in prev.items():
-        t, b, p, left, exp = r[:5]
+        t, b, p, left, exp, _, place, total = r[:8]
         n = cur.get(oid)
         if n:
             d = left - n[3]
         elif exp > now and (p >= best[(t, b)] * 0.99 if b else p <= best[(t, b)] * 1.01):
+            k = (t, b, place)
+            if k in stayed and (stayed[k] > p if b else stayed[k] < p):
+                continue
+            if any(x[3] >= left / 2 and x[7] <= total * 2 for x in new.get(k, ())):
+                continue
+            if left > max(1, day_units(t)):
+                continue
             d = left
         else:
             continue
@@ -198,29 +222,37 @@ def filled(prev, cur, now):
 
 
 def intraday(days, sec, cache, book, at):
-    """the "iv" part; None keeps the previous file's, {} leaves it out"""
-    path = cache / BOOK.format(r=REGION)
+    """the "iv" part, or {} to leave it out"""
+    path, kept = cache / BOOK.format(r=REGION), cache / IV_LAST.format(r=REGION)
     try:
         old = json.loads(gzip.decompress(path.read_bytes()))
     except (OSError, ValueError):
         old = None
     hours = (at - old['at']) / 3600 if old else 0
-    if old and hours < IV_HOURS[0]:
-        return None
+    if old and hours < IV_HOURS[0]:   # too short to compare: the last list, unless it has grown old
+        try:
+            last = json.loads(kept.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            return {}
+        return last if at - last['t1'] <= IV_HOURS[1] * 3600 else {}
     path.write_bytes(gzip.compress(json.dumps({'at': at, 'o': [[k] + v for k, v in book.items()]}, separators=(',', ':')).encode()))
-    if not old or hours > IV_HOURS[1] or len(book) < 0.9 * len(old['o']):
+    # a book without the place and size of its orders is from before 5.4.0
+    if not old or hours > IV_HOURS[1] or len(book) < 0.9 * len(old['o']) or len(old['o'][0]) < 9:
         return {}
     rows = []
-    for t, (s, b, n, units) in filled({r[0]: r[1:] for r in old['o']}, book, at).items():
+    units = lambda t: sum(days[d][t][1] for d in range(7) if t in days[d]) / 7
+    for t, (s, b, n, sold) in filled({r[0]: r[1:] for r in old['o']}, book, at, units).items():
         usual = usual_isk(days, t)
         if t not in sec or usual < IV_BASE or s + b < IV_ISK or n < IV_ORDERS:
             continue
         x = (s + b) / (usual * hours / 24)
         if x >= IV_MIN:
-            rows.append([t, round(x, 1), round(s + b), round(s / (s + b), 2), units])
+            rows.append([t, round(x, 1), round(s + b), round(s / (s + b), 2), sold])
     rows.sort(key=lambda r: -r[1])
     print('intraday', round(hours, 2), 'h,', len(book), 'orders,', len(rows), 'items')
-    return {'t0': old['at'], 't1': at, 'h': round(hours, 2), 'min': IV_MIN, 'r': rows[:IV_ROWS]}
+    out = {'t0': old['at'], 't1': at, 'h': round(hours, 2), 'min': IV_MIN, 'r': rows[:IV_ROWS]}
+    kept.write_text(json.dumps(out, separators=(',', ':')), encoding='utf-8')
+    return out
 
 
 def usual_isk(days, tid):
@@ -263,6 +295,18 @@ def plex_ask():
     return best
 
 
+def real_move(days, tid, was, price):
+    """Whether a price change since 24 hours ago also holds from a price that was really traded: a sell price nobody paid
+    (the last cheap order gone for some hours) counts as the nearest price traded on the last two days known, and at
+    least a third of the move has to be left. Otherwise its return to normal reads as a crash."""
+    seen = [days[d][tid] for d in (0, 1) if tid in days[d]]
+    if not seen:
+        return False
+    base = min(max(was, min(x[3] for x in seen)), max(x[4] for x in seen))
+    c, left = price / was - 1, price / base - 1
+    return c * left > 0 and abs(left) >= abs(c) / 3
+
+
 def now_part(cache, at, cur, days, top):
     """the "now" part: Jita 4-4 sell prices at this build against the snapshot nearest 24 hours back (see Output)"""
     try:
@@ -285,7 +329,8 @@ def now_part(cache, at, cur, days, top):
     out = {'t': at, 'k': [[t, cur[t], chg.get(t)] for t, _ in KEY if cur.get(t)]}
     if not ref:
         return out
-    rows = [[t, cur[t], c, round(usual_isk(days, t))] for t, c in chg.items() if usual_isk(days, t) >= MOVER_ISK]
+    rows = [[t, cur[t], c, round(usual_isk(days, t))] for t, c in chg.items()
+            if usual_isk(days, t) >= MOVER_ISK and real_move(days, t, ref[str(t)], cur[t])]
     rows.sort(key=lambda r: r[2])
     out.update({'ref': pick['at'],
                 'mv': {'u': [r for r in rows[::-1] if r[2] > 0][:MOVERS], 'd': [r for r in rows if r[2] < 0][:MOVERS]},
@@ -294,7 +339,7 @@ def now_part(cache, at, cur, days, top):
 
 
 def esi_days(types, first, last):
-    """{date: {typeId: (average, volume, trades)}} for first..last (ISO dates) from ESI market history;
+    """{date: {typeId: (average, volume, trades, lowest, highest)}} for first..last (ISO dates) from ESI market history;
     None when more than FILL_FAIL of the requests fail"""
     out, failed = {}, 0
     def one(tid):
@@ -309,7 +354,8 @@ def esi_days(types, first, last):
                 continue
             for r in hist:
                 if first <= r['date'] <= last:
-                    out.setdefault(r['date'], {})[tid] = (float(r['average']), int(r['volume']), int(r['order_count']))
+                    out.setdefault(r['date'], {})[tid] = (float(r['average']), int(r['volume']), int(r['order_count']),
+                                                          float(r['lowest']), float(r['highest']))
     if failed > FILL_FAIL * len(types):
         print('ESI history:', failed, 'of', len(types), 'requests failed')
         return None
@@ -362,7 +408,7 @@ def checked_movers(days, sec, book=jita_mid):
     """movers that real trades carry; returns (lists, whether the order book was read)"""
     med = lambda xs: statistics.median(xs)
     cand = {'1': [], '7': []}
-    for tid, (avg, _, trades) in days[0].items():
+    for tid, (avg, _, trades, *_) in days[0].items():
         if tid not in sec or not all(tid in days[b] for b in range(8)):
             continue
         if med(days[b][tid][0] * days[b][tid][1] for b in range(7)) < MOVER_ISK:
@@ -415,7 +461,7 @@ def checked_movers(days, sec, book=jita_mid):
 
 def spikes(days, sec):
     rows = []
-    for tid, (avg, units, trades) in days[0].items():
+    for tid, (avg, units, trades, *_) in days[0].items():
         if tid not in sec or not all(tid in days[b] for b in range(1, 8)):
             continue
         if trades < MIN_TRADES or trades < SPIKE_MIN * statistics.median(days[b][tid][2] for b in range(1, 8)):
@@ -435,7 +481,7 @@ def spikes_week(days, sec):
     if any(not any(d) for d in weeks[-1]):
         return []
     rows = []
-    for tid, (avg, _, _) in days[0].items():
+    for tid, (avg, *_) in days[0].items():
         if tid not in sec or any(sum(tid in d for d in wk) < 5 for wk in weeks):
             continue
         units = [sum(d[tid][1] for d in wk if tid in d) for wk in weeks]
@@ -595,7 +641,7 @@ def main():
         for back, got in zip(older, ex.map(lambda b: fetch((newest - dt.timedelta(days=b)).isoformat(), cache), older)):
             days[back] = got or {}
     out = []
-    for tid, (avg, vol, _) in days[0].items():
+    for tid, (avg, vol, *_) in days[0].items():
         if tid not in sec or avg <= 0:
             continue
         seen = {days[b][tid][0] for b in range(8) if tid in days[b]}
@@ -625,14 +671,12 @@ def main():
             try:
                 iv = intraday(days, sec, cache, book, at)
             except Exception as e:
-                print('intraday kept from the previous file -', e)
+                print('intraday left out -', e)
             try:
                 doc['now'] = now_part(cache, at, quotes(book, days, sec), days, [r[0] for r in out])
                 print('now: quotes', len(doc['now'].get('p', [])), 'heatmap items vs', doc['now'].get('ref'))
             except Exception as e:
                 print('now part left out -', e)
-        if iv is None and 'iv' in old:
-            iv = old['iv']
         if iv:
             doc['iv'] = iv
     for part, keys in ((lambda: series(newest), ('s0', 'mi', 'mn', 'k')), (lambda: {'mer': mer(today)}, ('mer',))):

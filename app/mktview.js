@@ -2071,7 +2071,7 @@
     C = p.chart; HEAT_UP = p.heatUp; HEAT_DOWN = p.heatDown; HEAT_MID = p.heatMid; HEAT_NONE = p.heatNone;
   }
   applyTheme();
-  // read again after HEAT_TTL (the site rebuilds it every 3 hours); the last copy stays when that fails
+  // read again after HEAT_TTL (the site rebuilds it about every hour); the last copy stays when that fails
   var HEAT_TTL = 60 * 60000, heatAt = 0;
   function loadHeat() {
     if (heat && Date.now() - heatAt < HEAT_TTL) return Promise.resolve(heat);

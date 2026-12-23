@@ -15,6 +15,7 @@ const root = path.resolve(__dirname, '..');
 const DS = (fs.readFileSync(path.join(root, 'app', 'live.js'), 'utf8').match(/compatibility_date=(\d{4}-\d{2}-\d{2})/) || [])[1];
 const ESI = 'https://esi.evetech.net';
 const UA = "Cat's Eye live check (+https://github.com/CatsEye-EVE/CatsEye)";
+const SITE = 'https://catseye-eve.github.io/CatsEye/';
 const DAY = 864e5;
 
 async function get(url, tries = 3) {
@@ -110,6 +111,18 @@ const checks = [
     const g = await get(SDE + 'mapStargates/50001248.json');
     need(g.status === 200 && g.body && g.body.position && g.body.destination && num(g.body.destination.solarSystemID), 'mapStargates: position / destination missing (HTTP ' + g.status + ')');
     return 'ok';
+  } },
+  { name: 'Market overview on the site', run: async () => {
+    const r = await get(SITE + 'data/heat.json'), d = r.body;
+    need(r.status === 200 && d && Array.isArray(d.t), 'no overview (HTTP ' + r.status + ')');
+    need(d.t.length >= 300, 'only ' + d.t.length + ' items');
+    ['mv', 'vs', 'vs7', 'mi', 'mn', 'k', 'mer', 'now', 'iv'].forEach((k) => need(d[k], k + ' missing'));
+    const age = (Date.now() - Date.parse(d.date + 'T00:00:00Z')) / DAY, h = (Date.now() / 1000 - d.now.t) / 3600, iv = (Date.now() / 1000 - d.iv.t1) / 3600;
+    need(age < 4, 'newest day ' + d.date + ' is ' + age.toFixed(1) + ' days old');
+    need(h < 14, 'Jita prices are ' + h.toFixed(1) + ' hours old');
+    need(d.now.ref && d.now.mv, 'no prices from 24 hours before');
+    need(iv < 14, 'intraday list is ' + iv.toFixed(1) + ' hours old');
+    return 'days to ' + d.date + ', prices ' + h.toFixed(1) + ' h old';
   } },
   { name: 'Coalition list', run: async () => {
     const r = await get('https://raw.githubusercontent.com/CatsEye-EVE/CatsEye/main/data/coalitions.json');

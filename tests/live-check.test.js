@@ -15,7 +15,7 @@ test('the check covers every source and warns only for the one a runner may be r
   const names = checks.map((c) => c.name);
   assert.equal(new Set(names).size, names.length);
   for (const want of [/ESI status/, /market prices/, /market history/, /market orders/, /Fuzzwork/, /R2Z2/, /zKillboard API/, /EVE-Scout/,
-    /ESI routes/, /kills in the last hour/, /jumps in the last hour/, /ESI sovereignty$/, /campaigns/, /warfare systems/, /warfare totals/, /incursions/, /static data/, /Coalition/, /insurgencies/]) {
+    /ESI routes/, /kills in the last hour/, /jumps in the last hour/, /ESI sovereignty$/, /campaigns/, /warfare systems/, /warfare totals/, /incursions/, /static data/, /Market overview/, /Coalition/, /insurgencies/]) {
     assert.ok(names.some((n) => want.test(n)), String(want));
   }
   assert.deepEqual(checks.filter((c) => c.soft).map((c) => c.name), ['Pirate insurgencies (eveonline.com)', 'zKillboard API (system stats)']);

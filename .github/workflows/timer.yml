@@ -1,0 +1,32 @@
+name: Hourly web timer
+
+# Waits an hour, then starts pages.yml, which starts this timer again. GitHub skips most scheduled runs (2 to 5 of 24 a day
+# in December 2026), and the market overview is as old as the last build. The waiting is done by GitHub, not by a machine:
+# the environment "hourly" (Settings, Environments) has a wait timer of 60 minutes, and the job only begins after it.
+# Without that timer the job begins at once. It then starts nothing, so it can never run in circles.
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write   # gh workflow run
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: hourly
+    steps:
+      - name: Start the next web build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          began=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          waited=$(( ($(date +%s) - $(date -d "$began" +%s)) / 60 ))
+          if [ "$waited" -lt 30 ]; then
+            echo "::warning::Waited $waited minutes only. Give the environment \"hourly\" a wait timer of 60 minutes."
+            exit 0
+          fi
+          # a build in between (a push or the schedule) started a timer of its own: only the newest one goes on
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/timer.yml/runs?per_page=1" --jq '.workflow_runs[0].id')
+          if [ "$newest" != "$GITHUB_RUN_ID" ]; then echo "A newer timer is waiting."; exit 0; fi
+          gh workflow run pages.yml --ref main -R "$GITHUB_REPOSITORY"

@@ -1,6 +1,6 @@
 name: "Cat's Eye web"
 
-# Web version on GitHub Pages, rebuilt every 3 hours (sov, killers over 90 days, co-attacks, coalitions matched to verite.space).
+# Web version on GitHub Pages, rebuilt about every hour (sov, killers over 90 days, co-attacks, coalitions matched to verite.space).
 # The page refreshes the live parts itself. Pages source: GitHub Actions.
 on:
   push:
@@ -48,8 +48,7 @@ on:
     # gaps of up to 10 hours, and the market overview is as old as the last build. tools/build_heat.py takes windows
     # from 1 hour on and keeps a price snapshot per half hour, so the comparisons stay the same.
     - cron: '23 * * * *'
-  # The same times are also dispatched from outside through the REST API, since GitHub can skip
-  # schedules for long stretches; both count as timed runs below.
+  # timer.yml dispatches this workflow an hour after the last build; the schedule gets a stopped chain going again.
   workflow_dispatch:
   # New ship sprite sheets (ships.yml) go on the site right away instead of waiting for the next timed run.
   workflow_run:
@@ -464,6 +463,20 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/enable"
+
+  # The next build an hour from now (see timer.yml), also after a failed one.
+  next:
+    needs: [build, deploy]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the timer for the next build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run timer.yml --ref main -R "$GITHUB_REPOSITORY"
 
   # A failed scheduled build opens one issue (later failures comment on it); the next good build closes it.
   alert:
