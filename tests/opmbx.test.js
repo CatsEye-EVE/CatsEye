@@ -327,6 +327,12 @@ test('joining corporations together on two dates is enough, once is not, and one
   assert.deepStrictEqual(alts([one, back], late([one, back])), [['high', 'joins', 1]], 'the same corporation again, two years later');
   assert.deepStrictEqual(alts([one, soon], late([one, soon])), [['maybe', 'join', 0]], 'a move by way of another corporation within days is one move');
   assert.strictEqual(M.joinTimes([[1000001, T], two], [[1000001, T], two]), 1, 'NPC corporations do not count');
+  // pilots who change corporations every month: two meetings among twenty joins are chance or friends, four are not
+  const hop = (off, meet) => Array.from({ length: 20 }, (_, i) => (i % Math.round(20 / meet) === 0 ? [98100000 + i, T + i * 30 * D + off] : [98200000 + i + off * 100, T + i * 30 * D + off * 200]));
+  assert.strictEqual(M.joinTimes(hop(0, 2), hop(40, 2)), 1);
+  assert.strictEqual(M.joinTimes(hop(0, 4), hop(40, 4)), 4);
+  // what one of them did before the other was made is left out of the count
+  assert.strictEqual(M.joinTimes(hop(0, 1).slice(1).map((x) => [x[0], x[1] - 900 * D]).concat([one, two]), [[1000001, T], one, two]), 2);
 });
 
 test('one portrait needs the same background when the shapes only look alike', () => {

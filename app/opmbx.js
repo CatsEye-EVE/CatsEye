@@ -39,7 +39,7 @@
   };
   // join: every one of 180 known pairs that joined a corporation together did so within 2 minutes; the pairs 2 to 60
   // minutes apart were other people, a whole corp moving in the hour it was founded
-  var OWNER = { born: 600, bornHour: 3600, join: 120, portrait: 10, bg: 9, apart: 20 * 86400, blank: '337161693371c000' };   // blank: no portrait set
+  var OWNER = { born: 600, bornHour: 3600, join: 120, portrait: 10, bg: 9, apart: 20 * 86400, part: 0.15, blank: '337161693371c000' };   // blank: no portrait set
   // styles of 1% or more of 22k pilot names (Aa = a capitalised word, a = lower case, 9 = digits): no sign at all
   var COMMON_STYLES = new Set(['Aa Aa', 'Aa', 'a', 'AaAa', 'Aa Aa Aa', 'a9', 'Aa9', 'a a', 'Aa A', 'Aa AaAa', 'Aa a', 'a Aa']);
   var GATE = { coupling: 0.5, days: 2 };
@@ -142,13 +142,19 @@
   // how often two characters joined a player corporation together, on dates OWNER.apart or more from each other. Of 1,500
   // pairs of corporation mates in 719 corporations (60 days of killmails) those with two such dates look like one owner's
   // (names, birthdays) as often as those with three or more, and once is less sure: a recruiter accepts friends together
+  // (often made and moved in one evening). Pilots who change corporations dozens of times meet by chance or with friends:
+  // where the joint joins are under OWNER.part of all joins of the one with fewer, since both exist, not one of 70 such
+  // pairs had names alike (21% of the 3,331 above it), so more than one date says no more than one there
   function joinTimes(a, b) {
-    var at = [];
-    (a || []).forEach(function (x) {
-      if (x[0] < 98e6 || at.some(function (t) { return Math.abs(t - x[1]) < OWNER.apart; })) return;
-      if ((b || []).some(function (y) { return y[0] === x[0] && Math.abs(y[1] - x[1]) <= OWNER.join; })) at.push(x[1]);
+    var at = [], met = 0, first = function (l) { return l.reduce(function (m, x) { return Math.min(m, x[1]); }, Infinity); };
+    a = a || []; b = b || [];
+    var since = Math.max(first(a), first(b)) - 86400, own = function (l) { return l.filter(function (x) { return x[0] >= 98e6 && x[1] >= since; }); }, A = own(a), B = own(b);
+    A.forEach(function (x) {
+      if (!B.some(function (y) { return y[0] === x[0] && Math.abs(y[1] - x[1]) <= OWNER.join; })) return;
+      met++;
+      if (!at.some(function (t) { return Math.abs(t - x[1]) < OWNER.apart; })) at.push(x[1]);
     });
-    return at.length;
+    return at.length > 1 && met / Math.min(A.length, B.length) < OWNER.part ? 1 : at.length;
   }
   // the game's own bio for a new character, one per school and career in every client language (hashes of the texts in
   // the static data): many strangers share those. A text of one's own is a sign, not proof: of 489 such bios 14 texts
