@@ -6522,7 +6522,7 @@
     if (window.WCSSO) window.WCSSO.on(watchOrders);
     watchOrders();
     document.querySelectorAll('.view-tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
-    setView((soloTool && $('pvpCard') && !$('pvpCard').hidden) || (utilOn && window.WCUtil.came()) ? 'util' : load('view', 'map'));
+    setView((soloTool && $('pvpCard') && !$('pvpCard').hidden) || (utilOn && window.WCUtil.came()) ? 'util' : drawReady && window.WCDraw.invited() ? 'map' : load('view', 'map'));   // an invitation shows the room window
     if (soloTool && curView === 'util') {
       window.WCUtil.go(soloTool);
       $('app').classList.add('v-solo');
@@ -6748,7 +6748,7 @@
       stage: $('stage'), canvas: canvas, toolbarHost: document.querySelector('.zoom'),
       canNet: !onClaude && !!window.WebSocket && !!(window.crypto && window.crypto.subtle),
       stat: function () { return lang + ' ' + (window.WC_VERSION || '0.0.0') + ' ' + (isDesktop ? 'app' : 'web'); },
-      webUrl: webBase()
+      show: function () { if (curView !== 'map') setView('map'); }, webUrl: webBase()
     });
     drawReady = true;
     initOnline();

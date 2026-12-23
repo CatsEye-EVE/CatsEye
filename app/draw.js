@@ -319,6 +319,7 @@
   function openRoom() {
     if (!api.canNet) return;
     if (!st.open) { st.open = true; api.save('drawOpen', true); renderBar(); }
+    if (api.show) api.show();   // the window lies on the map tab
     var box = $('drawRoom');
     box.hidden = false;
     renderRoom();
@@ -354,6 +355,11 @@
 
   // ---------- room panel ----------
   function myName() { var n = api.load('drawName', ''); return typeof n === 'string' && n ? n : t('room.pilot') + ' ' + rnd(3, '0123456789'); }
+  // The room of last time, to come back to: no relay keeps a room, but its code stays good. Only on this device
+  function lastRoom() {
+    var v = api.load('lastRoom', null), c = v && typeof v === 'object' ? normCode(v.c) : '';
+    return okCode(c) && (c.length === 10 || canLock()) ? { c: c, r: okRelay(v.r) } : null;
+  }
   // open rooms: 10 characters; locked rooms: L and 10 characters (older versions refuse those, so they never talk in the lobby)
   function fmtCode(c) { return c.length === 11 ? 'L-' + c.slice(1, 6) + '-' + c.slice(6) : c.slice(0, 5) + '-' + c.slice(5); }
   function normCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
@@ -374,14 +380,16 @@
     roomSubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
     var box = $('drawRoom');
     if (!box || box.hidden) return;
+    var last = !room && !pendingCode && lastRoom();
     var h = '<div class="dr-head"><span>' + esc(t('room.title')) + '</span><button type="button" class="win-x" data-ra="close" aria-label="' + esc(t('close')) + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>';
     if (!room) {
       h += '<label class="dr-field"><span>' + esc(t('room.name')) + '</span><input id="drName" maxlength="24" value="' + esc(myName()) + '"></label>' +
         (canLock() ? '<label class="dr-check"><input type="checkbox" id="drLock"' + (api.load('drawLockMake', false) === true ? ' checked' : '') + '> ' + esc(t('lock.make')) + '</label>' +
           (api.load('drawLockMake', false) === true ? passLine() : '') : '') +
         '<button type="button" class="mbtn dr-main" data-ra="create">' + esc(t('room.create')) + '</button>' +
-        '<div class="dr-join"><input id="drCode" maxlength="15" autocomplete="off" spellcheck="false" placeholder="' + esc(t('room.codePh')) + '" value="' + esc(pendingCode) + '">' +
+        '<div class="dr-join"><input id="drCode" maxlength="15" autocomplete="off" spellcheck="false" placeholder="' + esc(t('room.codePh')) + '" value="' + esc(pendingCode || (last ? fmtCode(last.c) : '')) + '">' +
         '<button type="button" class="mbtn" data-ra="join">' + esc(t('room.join')) + '</button></div>' +
+        (last ? '<p class="note">' + esc(t('room.last')) + '</p>' : '') +
         '<p class="dr-msg" id="drMsg"></p>' +
         (normCode(pendingCode).length === 11 ? '<p class="note dr-warn">' + esc(t('lock.warn')) + '</p>' : '') +
         '<p class="note">' + esc(t('room.note', host(brokers()[0]))) + '</p>' +
@@ -435,7 +443,8 @@
       var code = a === 'create' ? rnd(10, CODE_CHARS) : normCode($('drCode').value);
       if (!okCode(code)) { flashMsg(t('room.bad')); return; }
       if (code.length === 11 && !canLock()) { flashMsg(t('lock.cant')); return; }
-      join(code, $('drName').value, relay);
+      var back = !pendingCode && lastRoom();   // a room on a relay of its own is found there only
+      join(code, $('drName').value, relay || (back && back.c === code ? back.r : ''));
     }
     else if (a === 'passLogin') {
       if (room && room.lk) passLogin('#room=' + fmtCode(room.code) + (room.relay ? '&relay=' + encodeURIComponent(room.relay) : '') + '&go=1');
@@ -559,6 +568,7 @@
   // ---------- room: session ----------
   function join(code, name, relay) {
     leave(true);
+    api.save('lastRoom', relay ? { c: code, r: relay } : { c: code });
     var me = { u: rnd(10), n: String(name || '').trim().slice(0, 24) || myName(), c: COLORS[Math.floor(Math.random() * COLORS.length)] };
     api.save('drawName', me.n);
     room = { code: code, me: me, peers: Object.create(null), shapes: [], st: 'connecting', bi: 0, mq: null, gotState: false, waiting: Object.create(null), url: '', relay: relay || '', q: 0, nums: Object.create(null), numN: 0 };
@@ -1509,25 +1519,28 @@
     if (window.WCSSO) window.WCSSO.on(function () { goOn(); });
     document.addEventListener('keydown', onKey);
     var chip = $('roomChip');
-    if (chip && api.canNet) chip.addEventListener('click', function () { if ($('drawRoom').hidden) openRoom(); else $('drawRoom').hidden = true; });
+    if (chip && api.canNet) chip.addEventListener('click', function () { if ($('drawRoom').hidden || !box.getClientRects().length) openRoom(); else $('drawRoom').hidden = true; });
     window.addEventListener('beforeunload', function () { leave(true); });
     setInterval(function () { if (online) onlineReport(); }, 15000);
-    var m = /[#&]room=([A-Za-z0-9-]{10,15})/.exec(location.hash || ''), rl = /[#&]relay=([^&]+)/.exec(location.hash || '');
     if (/[#&]newlock=1/.test(location.hash || '') && api.canNet) { st.open = true; box.hidden = false; setTimeout(goOn, 0); }
-    if (m && api.canNet) {
-      pendingCode = fmtCode(normCode(m[1]));
-      try { pendingRelay = rl ? okRelay(decodeURIComponent(rl[1])) : ''; } catch (e) { pendingRelay = ''; }
-      st.open = true; box.hidden = false;
-      if (/[#&]go=1/.test(location.hash || '')) setTimeout(goOn, 0);
-    }
+    if (invited()) { st.open = true; box.hidden = false; if (/[#&]go=1/.test(location.hash || '')) setTimeout(goOn, 0); }
+    window.addEventListener('hashchange', function () { if (!room && !/[#&]go=1/.test(location.hash || '') && invited()) openRoom(); });
     renderBar(); renderRoom();
+  }
+  // an invitation in the address: the code goes into the window, joining stays a press of the button
+  function invited() {
+    var m = /[#&]room=([A-Za-z0-9-]{10,15})/.exec(location.hash || ''), rl = /[#&]relay=([^&]+)/.exec(location.hash || '');
+    if (!m || !api.canNet) return false;
+    pendingCode = fmtCode(normCode(m[1]));
+    try { pendingRelay = rl ? okRelay(decodeURIComponent(rl[1])) : ''; } catch (e) { pendingRelay = ''; }
+    return true;
   }
   function setLang() { renderBar(); renderRoom(); }
   window.WCDraw = { init: init, active: active, down: down, move: move, up: up, hover: hover, paint: paint, setLang: setLang,
     startOnline: startOnline, stopOnline: stopOnline, watchStats: watchStats, statsWindow: STATS_MS, openRoom: openRoom, canRoom: function () { return !!(api && api.canNet); },
     clear: askClear, count: function () { return shapes().length; },
     roomLive: function () { return !!room && room.st === 'live' && (!room.lk || !!room.lk.key); },
-    inRoom: function () { return !!room; },
+    inRoom: function () { return !!room; }, invited: function () { return !!pendingCode; },
     roomRelay: function () { return host(brokers()[0]); },
     roomSend: function (c) { send({ k: 'ch', c: c }); },
     onRoomMsg: function (f) { msgSubs.push(f); }, onRoom: function (f) { roomSubs.push(f); },

@@ -17,6 +17,10 @@
 - La página Acerca de y la de herramientas agrupan las funciones por tema, cada uno con su color.
 - Las páginas de análisis usan DPS y LOGI en todas partes, con textos más breves.
 - El análisis del registro de combate mostraba la hora actual como hora EVE del combate; corregido.
+- El análisis distingue cuatro funciones más: Titán, Capital, FAX y Transporte.
+- Tu última sala compartida queda guardada en tu dispositivo, así que puedes volver a ella al día siguiente. Un enlace de invitación muestra ahora la ventana para unirse aunque la última pestaña abierta fuera la de la cadena.
+- Si alguien borra parte de la cadena en una sala compartida, puedes deshacerlo.
+- Las salas compartidas y la aplicación de escritorio son más seguras.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

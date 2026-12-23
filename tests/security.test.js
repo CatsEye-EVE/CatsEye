@@ -21,7 +21,7 @@ function rooms(hash, o = {}) {
   const put = (s, a, b) => { assert.ok(s.includes(a), a); return s.replace(a, b); };
   let s = put(src, '  function join(code, name, relay) {\n', '  function join(code, name, relay) {\n    noted.push(["join", code, relay]); return;\n');
   s = put(s, '  function createLocked(', '  function createLocked() { noted.push(["make"]); return Promise.resolve(); }\n  function createLockedReal(');
-  s = put(s, '  window.WCDraw = {', '  window.T = { okU: okU, handle: handle, goOn: goOn, lockState: lockState, setApi: function (a) { api = a; }, setRoom: function (r) { room = r; } };\n  window.WCDraw = {');
+  s = put(s, '  window.WCDraw = {', '  window.T = { okU: okU, handle: handle, goOn: goOn, lockState: lockState, invited: invited, lastRoom: lastRoom, pending: function () { return [pendingCode, pendingRelay]; }, setApi: function (a) { api = a; }, setRoom: function (r) { room = r; } };\n  window.WCDraw = {');
   vm.runInNewContext(s, ctx);
   ctx.T.setApi({ load: (_k, d) => d, save: (k, v) => { saved[k] = v; }, redraw() {}, canNet: true, t: (k) => k });
   return { T: ctx.T, asked: noted, location, kept, ctx, saved };
@@ -53,6 +53,16 @@ test('a link alone neither joins a room nor makes one, only the way back from th
     x.location.hash = h; x.T.goOn(); assert.equal(x.asked.length, 1, 'not a second time');
   }
   assert.match(read('app/draw.js'), /if \(relay !== pendingRelay\) api\.save\('drawBroker', relay\)/, 'the relay of a link is not kept for later rooms');
+});
+
+test('the last room is offered again on this device only as a code, and an invitation comes before it', () => {
+  const x = rooms('#room=ABCDE-FGHJK&relay=wss%3A%2F%2Frelay.example%2Fmqtt'), kept = (v) => { x.T.setApi({ load: (k, d) => (k === 'lastRoom' ? v : d), save() {}, redraw() {}, canNet: true, t: (k) => k }); const r = x.T.lastRoom(); return r && [r.c, r.r]; };
+  assert.equal(x.T.invited(), true); assert.deepEqual(Array.from(x.T.pending()), ['ABCDE-FGHJK', 'wss://relay.example/mqtt']); assert.equal(x.asked.length, 0, 'joining stays a press of the button');
+  assert.deepEqual(kept({ c: 'ABCDEFGHJK' }), ['ABCDEFGHJK', '']); assert.deepEqual(kept({ c: 'ABCDEFGHJK', r: 'wss://relay.example/mqtt' }), ['ABCDEFGHJK', 'wss://relay.example/mqtt']);
+  for (const v of [null, 5, 'x', [], {}, { c: '"><b>' }, { c: 'ABC' }, { c: null }]) assert.equal(kept(v), null, JSON.stringify(v));
+  assert.deepEqual(kept({ c: 'ABCDEFGHJK', r: 'javascript:1' }), ['ABCDEFGHJK', '']);
+  const d = read('app/draw.js'), m = read('app/map.js');
+  assert.match(d, /if \(api\.show\) api\.show\(\);/); assert.match(m, /window\.WCDraw\.invited\(\) \? 'map'/, 'the window is on the map tab, whichever tab was open last');
 });
 
 test('a name out of a paste, a link or a log cannot change the page either', async () => {

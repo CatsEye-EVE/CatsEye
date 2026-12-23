@@ -7,7 +7,7 @@
   var FLAG = 1972, COMMAND = 540, COMMAND_D = 1534;         // ship groups: flag cruiser (Monitor), command ship, command destroyer
   var NO_SHIP = { 29: 1, 31: 1, 237: 1 };                   // capsule, shuttle, corvette
   // what a hull does when it is not there to deal the damage; these say less about which doctrine it is
-  var ROLE = { 831: 'tackle', 541: 'tackle', 894: 'tackle', 832: 'logi', 1527: 'logi', 1538: 'logi', 540: 'command', 1534: 'command', 1972: 'command',
+  var ROLE = { 831: 'tackle', 541: 'tackle', 894: 'tackle', 832: 'logi', 1527: 'logi', 1538: 'fax', 540: 'command', 1534: 'command', 1972: 'command',
     833: 'ewar', 906: 'ewar', 893: 'ewar', 830: 'tackle', 324: '' };
   var SUPPORT = 0.4, SAME = 0.45;                           // the weight of a support hull, and the likeness that makes two fleets one doctrine
   var PILOTS = 10, FEW = 5, ENOUGH = 8;                     // a fleet: 10 of the group's own pilots; 5 when there are fewer than 8 such fleets
@@ -105,6 +105,7 @@
   }
   function count(list, key) { var m = {}; list.forEach(function (x) { m[key(x)] = (m[key(x)] || 0) + 1; }); return top(m); }
   function round(v) { return Math.round(v * 1000) / 1000; }
+  var SEAT = { 30: 'titan', 485: 'capital', 4594: 'capital', 547: 'capital', 659: 'capital', 1538: 'fax', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler' };
   var CAPS = { 485: 'dread', 4594: 'lancer', 547: 'carrier', 659: 'super', 30: 'titan', 1538: 'fax', 898: 'blops' };
 
   /* kms: the group's killmails (doubles are left out); mine(party): one of the group. Plain data, small enough to keep */
@@ -137,8 +138,16 @@
     var core = ids.filter(function (id) { return nd(who[id]) >= 2; }).sort(function (a, b) { return nd(who[b]) - nd(who[a]) || who[b].n - who[a].n; });
     var row = function (id) { var o = who[id], h = top(o.hull)[0]; return { id: +id, corp: corp[id] || 0, n: o.n, days: nd(o), last: o.last, hull: h ? h[0] : 0 }; };
     // command ships are a task like the others: they run bursts, or are the damage of a doctrine, so they name no FC (owner, 2026-12-23)
-    var roles = {}; ['logi', 'tackle', 'ewar', 'command'].forEach(function (k) {
+    var roles = {}; ['logi', 'tackle', 'ewar', 'command'].forEach(function (k) {   // the others follow below
       var l = ids.filter(function (id) { return (who[id].role[k] || 0) >= 3; }).sort(function (a, b) { return who[b].role[k] - who[a].role[k]; }).slice(0, 3).map(function (id) { return [+id, who[id].role[k]]; });
+      if (l.length) roles[k] = l;
+    });
+    // who flies the titans, other capitals and force auxiliaries, and who hauls: seldom in a fleet of the list above, so
+    // every fight counts. Whoever was in a capital once has one; a hauler takes two
+    var seat = { titan: {}, capital: {}, fax: {}, hauler: {} };
+    F.forEach(function (f) { Object.keys(f.pilots).forEach(function (id) { var k = SEAT[group(f.pilots[id])]; if (k) seat[k][id] = (seat[k][id] || 0) + 1; }); });
+    Object.keys(seat).forEach(function (k) {
+      var l = top(seat[k]).filter(function (x) { return x[1] >= (k === 'hauler' ? 2 : 1); }).slice(0, 3);
       if (l.length) roles[k] = l;
     });
     var caps = {}; F.forEach(function (f) { var k = {}; Object.keys(f.pilots).forEach(function (id) { var x = CAPS[group(f.pilots[id])]; if (x) k[x] = 1; }); Object.keys(k).forEach(function (x) { var o = caps[x] = caps[x] || { n: 0, last: 0 }; o.n++; o.last = Math.max(o.last, f.start); }); });
@@ -148,7 +157,7 @@
       from: F.length ? Math.min.apply(null, F.map(function (f) { return f.start; })) : 0, to: F.length ? Math.max.apply(null, F.map(function (f) { return f.end; })) : 0,
       med: median(sizes), max: sizes.length ? Math.max.apply(null, sizes) : 0, peak: peak(L), pilots: ids.length, steady: ids.filter(function (id) { return nd(who[id]) >= 3; }).length,
       docs: docs.map(function (d) {
-        var roles = {}; d.hulls.forEach(function (x) { var k = ROLE[group(x[0])] || 'dps'; if (k !== 'logi' && (x[0] === d.main || x[1] >= LINE)) k = 'dps';   // command ships are the damage of some doctrines
+        var roles = {}; d.hulls.forEach(function (x) { var k = ROLE[group(x[0])] || 'dps'; if (k !== 'logi' && k !== 'fax' && (x[0] === d.main || x[1] >= LINE)) k = 'dps';   // command ships are the damage of some doctrines
           roles[k] = round((roles[k] || 0) + x[1]); });
         return { main: d.main, share: round(d.mainShare), fleets: d.fleets, days: d.days, first: d.first, last: d.last, med: d.med, max: d.max, level: level(d.fleets, d.days), peak: peak(d.list),
           hulls: d.hulls.filter(function (x) { return x[1] >= 0.015; }).slice(0, 8).map(function (x) { return [x[0], round(x[1]), round(x[2])]; }), roles: roles,

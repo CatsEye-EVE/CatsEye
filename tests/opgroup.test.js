@@ -140,3 +140,14 @@ test('texts in seven languages with the same placeholders, no pilot in the code,
   assert.match(read('.github/workflows/build.yml'), /- 'app\/opgroup\.js'/);
   assert.match(read('.github/workflows/pages.yml'), /'app\/opgroup\.js',/);
 });
+
+test('who flies the titans, other capitals and force auxiliaries, and who hauls', () => {
+  const TITAN = 11567, DREAD = 19720, FAX = 37604, BADGER = 648, own = { [TITAN]: 30, [DREAD]: 485, [FAX]: 1538, [BADGER]: 28 }, g = (ty) => own[ty] || group(ty);
+  const lost = (ago, id, ty) => kill(NOW - ago * DAY, 30000009, [{ character_id: 9001, corporation_id: 98000099, ship_type_id: 587, damage_done: 1 }], { victim: man(id, ty) });
+  const kms = [cerbs(1), cerbs(3), kill(NOW - 2 * DAY, 30000005, [man(701, TITAN), man(702, DREAD), man(703, FAX)]), kill(NOW - 6 * DAY, 30000006, [man(702, DREAD)]), lost(4, 704, BADGER), lost(8, 704, BADGER), lost(9, 705, BADGER)];
+  const r = j(G.read(kms, mine, g, NOW)).roles;
+  assert.deepStrictEqual([r.titan, r.capital, r.fax, r.hauler], [[[701, 1]], [[702, 2]], [[703, 1]], [[704, 2]]], 'one lost hauler makes no hauler');
+  assert.ok(!r.logi || !r.logi.some((x) => x[0] === 703));
+  ['titan', 'capital', 'fax', 'hauler'].forEach((k) => assert.ok(new RegExp(`'opi\\.r\\.${k}': `).test(read('app/i18n.js')) && new RegExp(`'opi\\.nb\\.${k}': `).test(read('app/i18n.js')) && read('app/map.css').includes('.opi-n-' + k + ' '), k));
+  assert.match(read('app/i18n.js'), /'opi\.nb\.hauler': \['운송', 'Hauler', /);   // owner, 2026-12-23
+});

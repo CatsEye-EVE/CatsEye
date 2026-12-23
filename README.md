@@ -18,6 +18,10 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - The About page and the Tools page group their features by topic, each with its own colour.
 - The analysis pages say DPS and LOGI throughout, and their texts are shorter.
 - The combat log analysis showed the present time as a fight's EVE time; fixed.
+- The analysis pages name four more roles: Titan, Capital, FAX and Hauler.
+- Your last shared room is remembered on your device, so you can go back to it the next day. An invite link now shows the Join window even if the Chain tab was open last.
+- If someone in a shared room removes parts of the chain, you can undo it.
+- Shared rooms and the desktop app are more secure.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

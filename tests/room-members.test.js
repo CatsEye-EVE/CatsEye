@@ -30,9 +30,10 @@ test('a handover keeps everyone in: the new owner signs the list again, and the 
 }));
 
 test('a former owner cannot take the room back with the shorter record', inWorld(async (w) => {
-  const [o, a, b] = await party(w, 'Owner', 'Ada', 'Bo'), R = w.R, L = o.lk(), sg = L.sg, c10 = L.c10, old = JSON.parse(JSON.stringify({ ch: L.ch, s: L.s }));
+  const [o, a, b] = await party(w, 'Owner', 'Ada', 'Bo'), R = w.R, L = o.lk(), sg = L.sg, c10 = L.c10, old = JSON.parse(JSON.stringify({ ch: L.ch, s: L.s })), e0 = L.e;
   o.T.give(o.room(), o.peer('Ada').u);
-  await w.until(() => b.lk().owner === a.lk().sg.pub && b.inside() && b.lk().e === a.lk().e, 'Bo follows Ada', 12000);
+  // until the new key is with everyone: a member may be outside for the few seconds in between
+  await w.until(() => a.lk().e > e0 && b.lk().owner === a.lk().sg.pub && b.inside() && b.lk().e === a.lk().e, 'Bo follows Ada', 12000);
   const rk = R.newRoomKey(), rid = await R.keyId(rk), e = 50, es = { e, rid, sig: await R.sign(sg, { room: c10, e, rid }) };
   const cert = await R.issue(sg, c10, e, b.lk().sg.pub, { id: 90000003, name: 'Bo', corp: 98000001, ally: 0 });
   o.T.sendLobby({ k: 'rk', to: b.room().me.u, dp: o.lk().dh.pub, box: await R.box(o.lk().dh, b.lk().dh.pub, { rk, e, es, ch: old.ch, s: old.s, cc: [cert] }) });

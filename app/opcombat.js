@@ -235,18 +235,18 @@
       });
     });
     if (!rows.length) return { capital: false, appearances: all };
-    var hull = {}, hullN = {}, kinds = {}, kindW = {}, holes = {}, score = 0, last = 0, lost = 0, fights = 0;
+    var hull = {}, hullN = {}, kinds = {}, kindW = {}, kindS = {}, holes = {}, score = 0, last = 0, lost = 0, fights = 0;
     rows.sort(function (a, b) { return b.t - a.t; }).forEach(function (r) {
       var key = r.ty + ':' + r.s + ':' + Math.floor(r.t / 3600), kd = CAP[types.group(r.ty)];
       kinds[kd] = (kinds[kd] || 0) + 1; last = Math.max(last, r.t); if (r.lost) lost++;
       if (once[key]) return; once[key] = 1; fights++; hullN[r.ty] = (hullN[r.ty] || 0) + 1;
       var w = Math.exp(-(now - r.t) / (CAP_DECAY * 86400));
-      hull[r.ty] = (hull[r.ty] || 0) + w; kindW[kd] = (kindW[kd] || 0) + w; score += w * CAP_W[kd];
+      hull[r.ty] = (hull[r.ty] || 0) + w; kindW[kd] = (kindW[kd] || 0) + w; kindS[kd] = (kindS[kd] || 0) + w * CAP_W[kd]; score += w * CAP_W[kd];
       if (isWh(r.s) && now - r.t <= CAP_HOLE_DAYS * 86400) holes[r.s] = (holes[r.s] || 0) + w * CAP_W[kd];
     });
     var byW = function (m) { return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }); };
     var mainKind = byW(kindW)[0];
-    return { capital: true, score: Math.round(score * 100) / 100, score100: to100(score), mainKind: mainKind, kinds: kinds,
+    return { capital: true, score: Math.round(score * 100) / 100, score100: to100(score), mainKind: mainKind, kinds: kinds, kindScore: kindS,
       hulls: byW(hull).slice(0, 3).map(function (t) { return { type: +t, kind: CAP[types.group(+t)], n: hullN[t], w: Math.round(hull[t] * 100) / 100 }; }),
       fights: fights, losses: lost, last: new Date(last * 1000).toISOString().slice(0, 10), daysAgo: Math.floor((now - last) / 86400),
       share: Math.round(rows.length / (all || 1) * 100) / 100, alt: rows.length / (all || 1) >= 0.8 && rows.length >= 3,
@@ -416,23 +416,32 @@
     if (tk && R_SMALL[hg]) return 'tackle';
     return 'dps';
   }
+  // titans, force auxiliaries and haulers go by the hull, over the model, which has them under capital, logi and other
+  // (owner, 2026-12-23). A hauler lost with a cyno fitted was there to light it
+  var BY_HULL = { 30: 'titan', 1538: 'fax', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler' };
+  function hullRole(v, types) {
+    var r = BY_HULL[types.group(v.ship_type_id)];
+    return r === 'hauler' && (v.items || []).some(function (it) { return it.flag >= 11 && it.flag <= 34 && types.group(it.item_type_id) === 658; }) ? 'cyno' : r;
+  }
   /* role shares over the pilot's sorties: [{role, share}], plus how many sorties used the pilot's own fit */
   function pilotRoles(kms, charId, S, types, model) {
     if (!model || !S || !S.length) return null;
     var own = {}, last = {};
     (kms || []).forEach(function (k) {
       var v = k.victim || {}; if (v.character_id !== charId || !v.ship_type_id) return;
-      var t = Date.parse(k.killmail_time), r = fitRole(v.items, types.group(v.ship_type_id), types);
+      var t = Date.parse(k.killmail_time), r = hullRole(v, types) || fitRole(v.items, types.group(v.ship_type_id), types);
       if (r && !(last[v.ship_type_id] > t)) { own[v.ship_type_id] = r; last[v.ship_type_id] = t; }
     });
-    var R = model.roles, sum = R.map(function () { return 0; }), byOwn = 0;
+    var R = model.roles, sum = R.map(function () { return 0; }), byOwn = 0, more = {};
     S.forEach(function (s) {
-      var p;
+      var p, h = own[s.hull] || BY_HULL[types.group(s.hull)];
+      if (h && R.indexOf(h) < 0) { more[h] = (more[h] || 0) + 1 / S.length; if (own[s.hull]) byOwn++; return; }
       if (own[s.hull]) { p = R.map(function (r) { return r === own[s.hull] ? 1 : 0; }); byOwn++; }
       else p = model.hull[s.hull] || model.group[types.group(s.hull)] || R.map(function (r) { return r === 'dps' ? 1 : 0; });
       p.forEach(function (x, i) { sum[i] += x / S.length; });
     });
-    return { shares: R.map(function (r, i) { return { role: r, share: Math.round(sum[i] * 1000) / 1000 }; }).filter(function (x) { return x.share >= 0.01; })
+    return { shares: R.map(function (r, i) { return { role: r, share: Math.round(sum[i] * 1000) / 1000 }; })
+      .concat(Object.keys(more).map(function (r) { return { role: r, share: Math.round(more[r] * 1000) / 1000 }; })).filter(function (x) { return x.share >= 0.01; })
       .sort(function (a, b) { return b.share - a.share; }), sorties: S.length, ownFit: byOwn };
   }
 

@@ -18,13 +18,13 @@
   var TZS = [['tz:eu', 'EU'], ['tz:ru', 'RU'], ['tz:au', 'AU'], ['tz:use', 'US East'], ['tz:usw', 'US West']];
   // ship group (SDE groupID, as data/ships.js has it) -> what that hull does in a fleet; anything else deals damage
   var ROLE = {
-    831: 'tackle', 541: 'tackle', 894: 'tackle', 832: 'logi', 1527: 'logi', 1538: 'logi',
+    831: 'tackle', 541: 'tackle', 894: 'tackle', 832: 'logi', 1527: 'logi', 1538: 'fax',
     540: 'command', 1534: 'command', 1972: 'command', 5120: 'command', 833: 'ewar', 906: 'ewar', 893: 'ewar', 834: 'bomber',
-    485: 'capital', 4594: 'capital', 547: 'capital', 659: 'capital', 30: 'capital', 830: 'covert', 898: 'covert',
-    29: 'other', 31: 'other', 28: 'other', 380: 'other', 1202: 'other', 513: 'other', 902: 'other', 463: 'other', 543: 'other',
+    485: 'capital', 4594: 'capital', 547: 'capital', 659: 'capital', 30: 'titan', 830: 'covert', 898: 'covert',
+    29: 'other', 31: 'other', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler', 463: 'other', 543: 'other',
     883: 'other', 941: 'other', 1022: 'other', 5087: 'other', 4902: 'other', 1283: 'other'
   };
-  var ROLES = ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'covert', 'other'];
+  var ROLES = ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'titan', 'fax', 'covert', 'hauler', 'other'];
   var FLAG_CRUISER = 1972, LOW_DATA = 20, DAY = 864e5;
   var SMALL_FIGHT = 9;   // pilots attacking on a killmail: the small fight the risk estimate counts too (app/oprisk.js SMALL)
   var BIG_FIGHT = 50, TAG = 0.01;   // a big battle, and the share of the damage under which a kill in one is only a tag
@@ -813,7 +813,8 @@
     return out;
   }
   // Roles shown as neon marks, the surest first. fc: the Monitor, a hull only fleet commanders fly (all-time record of the
-  // pilot, the killmails read for an alt). media: a channel in their own bio. capital: used lately (capitalProfile).
+  // pilot, the killmails read for an alt). media: a channel in their own bio. titan, capital, fax: used lately, each on its
+  // own (capitalProfile). hauler, like the other roles, when it is a third of the sorties.
   // cyno: fitted on 2+ losses and 30% of them. One role by lost fits and hulls when it is a third of the sorties.
   // rat, mine: 3+ ships lost while ratting or mining in the last 120 days (pve in app/opcombat.js).
   var MONITOR = 45534, FLAG = 1972;
@@ -830,11 +831,16 @@
     if (lost || flew >= (id === more.id ? 10 : 3)) out.push('fc');
     if (own.media) out.push('media');
     var cap = CB.capitalProfile(every, id, types, Date.now() / 1000);
-    if (cap.capital && cap.strength !== 'old') out.push('capital');
+    if (cap.capital && cap.strength !== 'old') {
+      var K = { titan: 0, capital: 0, fax: 0 }, seen = Object.keys(K);
+      Object.keys(cap.kindScore).forEach(function (k) { K[K[k] == null ? 'capital' : k] += cap.kindScore[k]; });
+      var clear = seen.filter(function (k) { return K[k] >= 1; });   // the least that counts as lately; when only all of them together do, the one used most
+      out = out.concat(clear.length ? clear : seen.sort(function (a, b) { return K[b] - K[a]; }).slice(0, 1));
+    }
     var f = M && M.roles ? M.roles(every, id, { group: types.group }) : { roles: [], losses: 0 }, sh = {};
     ((roles && roles.shares) || []).forEach(function (x) { sh[x.role] = x.share; });
     if (sh.cyno >= 1 / 3 || f.roles.some(function (x) { return x.role === 'cyno' && x.n >= 2 && x.n >= 0.3 * f.losses; })) out.push('cyno');
-    var main = Object.keys(sh).filter(function (k) { return ['dps', 'other', 'capital', 'cyno'].indexOf(k) < 0 && sh[k] >= 1 / 3; }).sort(function (a, b) { return sh[b] - sh[a]; })[0];
+    var main = Object.keys(sh).filter(function (k) { return ['dps', 'other', 'capital', 'titan', 'fax', 'cyno'].indexOf(k) < 0 && sh[k] >= 1 / 3; }).sort(function (a, b) { return sh[b] - sh[a]; })[0];
     if (main) out.push(main); else if (!out.length && sh.dps >= 0.5) out.push('dps');
     return out.concat(['rat', 'mine'].filter(function (k) { return pv && pv[k] && pv[k].n >= CB.PVE.mark; }));
   }

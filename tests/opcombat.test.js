@@ -199,3 +199,18 @@ test('role from a lost fit and role shares over sorties', () => {
   const b = j(C.pilotRoles([loss], 1, S, types, model));
   assert.deepStrictEqual([b.shares[0].role, b.ownFit], ['cyno', 2], 'the pilot\'s own fit wins');
 });
+
+test('titans, force auxiliaries and haulers are roles of their own, by the hull; a hauler lost with a cyno lit it', () => {
+  const C = load(['app/opcombat.js']).WCCombat, G = { 11567: 30, 37604: 1538, 648: 28, 20185: 513, 12729: 1202, 19720: 485, 28646: 658, 587: 25 };
+  const ty = { group: (t) => G[t] || 0, cat: () => 6 }, S = (l) => l.map((hull) => ({ hull }));
+  const model = { roles: ['dps', 'logi', 'capital', 'cyno', 'other'], hull: { 37604: [0, 1, 0, 0, 0] }, group: { 485: [0, 0, 1, 0, 0], 30: [0, 0, 1, 0, 0], 28: [0, 0, 0, 0, 1] } };
+  const shares = (l, k = []) => Object.fromEntries(j(C.pilotRoles(k, 1, S(l), ty, model).shares).map((x) => [x.role, x.share]));
+  assert.deepStrictEqual(shares([11567, 37604, 648, 19720]), { capital: 0.25, titan: 0.25, fax: 0.25, hauler: 0.25 });
+  assert.deepStrictEqual(shares([20185, 12729, 587, 587]), { dps: 0.5, hauler: 0.5 });
+  const lost = (hull, items) => km(77, '2026-12-01T10:00:00Z', 30000142, { character_id: 1, ship_type_id: hull, items }, []);
+  assert.deepStrictEqual(shares([648, 648], [lost(648, [{ flag: 27, item_type_id: 28646 }])]), { cyno: 1 }, 'fitted');
+  assert.deepStrictEqual(shares([648, 648], [lost(648, [{ flag: 5, item_type_id: 28646 }])]), { hauler: 1 }, 'in the hold it is cargo');
+  const now = Date.parse('2026-12-20T00:00:00Z') / 1000, p = C.capitalProfile([km(1, '2026-12-19T10:00:00Z', 30000142, { character_id: 5, ship_type_id: 587 }, [{ character_id: 1, ship_type_id: 11567 }]),
+    km(2, '2026-12-18T10:00:00Z', 30000142, { character_id: 5, ship_type_id: 587 }, [{ character_id: 1, ship_type_id: 37604 }])], 1, ty, now);
+  assert.ok(p.kindScore.titan > 4 && p.kindScore.fax > 2 && !p.kindScore.dread);
+});
