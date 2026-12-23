@@ -8,6 +8,8 @@ const { read, webFiles } = require('./helpers');
 const TX = require('../app/i18n.js'), util = require('../app/util.js');
 
 const LANGS = ['ko', 'en', 'ru', 'ja', 'de', 'es', 'fr'], tick = (ms) => new Promise((ok) => setTimeout(ok, ms || 0));
+// waits for what a click leads to, however busy the machine is
+const until = async (done) => { for (let i = 0; i < 1000 && !done(); i++) await tick(10); };
 const say = (l) => (k, ...a) => String((TX[k] || [])[LANGS.indexOf(l)] || k).replace(/\{(\d)\}/g, (_, n) => (a[+n] == null ? '' : a[+n]));
 const box = {}; box.window = box; vm.runInNewContext(read('data/ships.js'), box);
 const ME = 2100000001, ALT = 2100000002, US = 99000001, NAMES = { [ME]: 'Made *Up*', [ALT]: 'Second One', 98000001: 'Corp [One]', [US]: 'Test Alliance' }, DAY = 864e5, WHO = { id: 900, name: 'Reader' };
@@ -42,7 +44,7 @@ function app(o) {
 const pilot = { kind: 'character', id: ME, name: NAMES[ME] }, alliance = { kind: 'alliance', id: US, name: NAMES[US] }, OBS = { until: '2036-12-22', tier: 'Obsidian' };
 const text = (h) => h.replace(/<details[^]*?<\/details>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), token = (s) => /#op=([\w-]+)/.exec(s)[1];
 // the sender's result and what the button copied
-async function sent(what, o) { const p = app(o); await p.O.open(what); await tick(5); p.press('[data-opi-link]'); await tick(40); assert.strictEqual(p.copied.length, 1, p.msg.textContent); return Object.assign(p, { said: p.copied[0], tok: token(p.copied[0]) }); }
+async function sent(what, o) { const p = app(o); await p.O.open(what); p.press('[data-opi-link]'); await until(() => p.msg.textContent); assert.strictEqual(p.copied.length, 1, p.msg.textContent); return Object.assign(p, { said: p.copied[0], tok: token(p.copied[0]) }); }
 const head = (h) => text(/<header class="opi-top">[^]*?<\/header>/.exec(h)[0]), page1 = (h) => text((/data-slide="0">([^]*?)<\/div><div class="opi-slide"/.exec(h) || /<div class="opi-slide">([^]*?)<section class="opi-sec opi-sh"/.exec(h))[1].replace(/<div class="opi-place">[^]*?<\/select><\/label>(<\/div>)?/g, ''));
 
 test('the button copies a short message whose link shows the same first page, without a login, a count or a request', async () => {
@@ -76,12 +78,12 @@ test('a link of a corporation or alliance holds how many doctrines and FCs were 
 
 test('the full analysis runs in the reader’s own browser with their own tier and count; the login keeps the summary', async () => {
   const p = await sent(alliance, { tier: OBS }), a = await util.unpack(p.tok), q = app({});
-  await q.O.shared(a); q.press('[data-opi-shfull]'); await tick(40);
+  await q.O.shared(a); q.press('[data-opi-shfull]'); await until(() => /class="opi-nav"/.test(q.el.innerHTML) && !/role="status">(Still|Read)/.test(q.el.innerHTML) && /alliances 0/.test(q.el.innerHTML));
   assert.match(q.el.innerHTML, /class="opi-nav"/); assert.match(q.el.innerHTML, /gem-mark" title="Silver"/); assert.ok(!/opi-s-gdoc|opi-s-gfc/.test(q.el.innerHTML)); assert.match(q.el.innerHTML, /corps &amp; alliances 0/);
   const session = {}, out = app({ who: null, session }); await out.O.shared(a); out.press('[data-opi-shfull]'); assert.strictEqual(out.logins.length, 1); assert.match(out.el.innerHTML, /data-opi-shfull/);
-  const back = app({ session }); await tick(20); assert.match(back.el.innerHTML, /Uses 1 of the 1 corp/, 'after the login the summary is back'); assert.ok(!Object.keys(session).length);
+  const back = app({ session }); await until(() => /data-opi-shfull/.test(back.el.innerHTML)); assert.match(back.el.innerHTML, /Uses 1 of the 1 corp/, 'after the login the summary is back'); assert.ok(!Object.keys(session).length);
   back.press('#opiClose'); assert.match(back.el.innerHTML, /id="opiQ"/); assert.ok(!/opi-sh/.test(back.el.innerHTML));
-  const paste = app({}); paste.input.value = p.said; paste.press('#opiGo'); await tick(40); assert.match(paste.el.innerHTML, /data-opi-shfull/, 'pasted into the box');
+  const paste = app({}); paste.input.value = p.said; paste.press('#opiGo'); await until(() => /data-opi-shfull/.test(paste.el.innerHTML)); assert.match(paste.el.innerHTML, /data-opi-shfull/, 'pasted into the box');
 });
 
 test('what somebody else wrote into a link is never markup, never a request and never breaks the page', async () => {
