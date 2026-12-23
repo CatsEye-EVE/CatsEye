@@ -8,13 +8,9 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.0 · Four new benefits for members](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.0)**
+**[5.5.1 · Corporation and alliance analysis back to 90 days](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.1)**
 
-- Ruby: region detail in sector activity. Press a region for the groups most active there in the last 30 days and the systems with the most fights.
-- Ruby: changes in the last 30 days in the analysis of a corporation or alliance: a move of the main region, and doctrines that are new or no longer flown.
-- Obsidian: head to head. The record against your corporation, both activity patterns by hour, and the hours when the other side is thin.
-- Obsidian: a report on your own corporation with one button: the doctrines opponents can see, your thin hours, and who attacks you most.
-- Everything in Silver stays as it was. Of the new information it shows how much there is.
+- The analysis of corporations and alliances used killmails older than the 90 days it names. Main doctrines, active hours and fights now come from the last 90 days.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

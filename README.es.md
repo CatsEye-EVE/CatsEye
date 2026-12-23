@@ -7,13 +7,9 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.5.0 · Cuatro ventajas nuevas para miembros](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.0)**
+**[5.5.1 · El análisis de corporaciones y alianzas vuelve a 90 días](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.1)**
 
-- Ruby: detalle de cada región en la actividad por sector. Pulsa una región para ver los grupos más activos de los últimos 30 días y los sistemas con más combates.
-- Ruby: cambios de los últimos 30 días en el análisis de una corporación o alianza: cambio de región principal y doctrinas nuevas o en desuso.
-- Obsidian: cara a cara. El balance contra tu corporación, la actividad de ambos por hora y las horas débiles del rival.
-- Obsidian: informe de tu propia corporación con un botón: las doctrinas que un rival puede ver, tus horas débiles y quién más os ataca.
-- En Silver todo sigue igual. De la información nueva muestra cuánta hay.
+- El análisis de corporaciones y alianzas usaba killmails de más de los 90 días indicados. Las doctrinas principales, las horas de actividad y los combates salen ahora de los últimos 90 días.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
