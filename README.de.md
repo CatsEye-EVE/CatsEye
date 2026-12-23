@@ -20,7 +20,7 @@
 - Die Analyse nennt vier weitere Rollen: Titan, Capital, FAX und Transporter.
 - Ihr letzter gemeinsamer Raum bleibt auf Ihrem Gerät gespeichert, sodass Sie am nächsten Tag zurückkehren können. Ein Einladungslink zeigt jetzt das Beitrittsfenster, auch wenn zuletzt der Tab „Kette“ offen war.
 - Entfernt jemand im gemeinsamen Raum Teile der Kette, lässt sich das rückgängig machen.
-- Gemeinsame Räume und die Desktop-App sind besser geschützt.
+- Dringende Korrektur: Gemeinsame Räume und die Desktop-App sind besser geschützt. Bitte aktualisieren Sie die Desktop-App bald.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

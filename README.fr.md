@@ -20,7 +20,7 @@
 - L’analyse distingue quatre rôles de plus : Titan, Capital, FAX et Transporteur.
 - Votre dernier salon partagé reste enregistré sur votre appareil : vous pouvez y revenir le lendemain. Un lien d’invitation affiche désormais la fenêtre d’entrée, même si le dernier onglet ouvert était celui de la chaîne.
 - Si quelqu’un supprime une partie de la chaîne dans un salon partagé, vous pouvez l’annuler.
-- Les salons partagés et l’application de bureau sont mieux protégés.
+- Correctif urgent : les salons partagés et l’application de bureau sont mieux protégés. Mettez vite à jour l’application de bureau.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
