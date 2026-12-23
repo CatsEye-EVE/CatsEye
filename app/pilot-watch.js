@@ -64,12 +64,15 @@
 
   // Gate topology is fixed for the lifetime of a loaded map. Cache only distances,
   // never observations. Re-evaluate timestamps and threats on every feed change.
+  // jumps: a number, or a function that gives the range now
   function createRadar(distances, jumps, cooldown) {
-    var seen = new Map(), center, graph, near;
+    var seen = new Map(), center, graph, near, reach;
     function scan({ now, from, adj, byId, systems, campOf, gangs, follows, followTrail }) {
       if (from == null || from < 0 || !adj[from]) return [];
-      if (from !== center || graph !== adj) {
-        near = distances([from], adj, jumps);
+      var range = typeof jumps === 'function' ? jumps() : jumps;
+      if (from !== center || graph !== adj || range !== reach) {
+        near = distances([from], adj, range);
+        reach = range;
         center = from;
         graph = adj;
       }

@@ -94,7 +94,9 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'up to 6'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual([cells('opi.tb.span'), cells('opi.tb.most')], [['*all of 90 days', 'all of 90 days', 'all of 90 days'], ['*no', 'up to 6', 'up to 12']]);
   assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
-  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 8, 'a cross is read out');
+  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 8 + 5 + 3, 'a cross is read out: 5 for the cards about pilots, 3 for the map');
+  assert.deepStrictEqual(['opi.tb.foes', 'opi.tb.help', 'opi.tb.altd', 'opi.tb.far', 'opi.tb.many'].map(cells), [['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes']]);
+  assert.deepStrictEqual(['opi.tb.track', 'opi.tb.near'].map(cells), [['*up to 50', 'up to 100', 'up to 200'], ['*' + t('jumps', 3), 'up to 10 jumps', 'up to 20 jumps']]);
   const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on"><svg class="gem gem-obsidian"[^]*?<\/svg>Obsidian<small>yours/);
   p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/);
 });
@@ -217,7 +219,7 @@ test('a result shows the small stone of the reader’s own tier, without its nam
   for (const [open, tier] of [[false, 'Silver'], [{ until: '2027-01-22', tier: 'Ruby' }, 'Ruby'], [{ until: '2036-12-22', tier: 'Obsidian' }, 'Obsidian']]) {
     const p = panel({ c: { sso: { current: () => WHO, member: () => open, onMember() {} } } }); await p.go(A);
     const head = /<header class="opi-top">.*?<\/header>/.exec(p.el.innerHTML)[0];
-    assert.match(head, new RegExp('<span class="gem-mark" title="' + tier + '"><svg class="gem gem-' + tier.toLowerCase() + '"[^>]*width="16"[^]*</svg></span></header>$'), tier);
+    assert.match(head, new RegExp('<span class="gem-mark" title="' + tier + '"><svg class="gem gem-' + tier.toLowerCase() + '"[^>]*width="16"[^]*?</svg></span><div class="opi-duels">'), tier);
     assert.ok(!new RegExp('>[^<]*(Tier: |Eye )' + tier).test(p.el.innerHTML), 'the name is written nowhere in the result');
   }
   const gem = plainGem(); assert.strictEqual(gem('Gold', 40), ''); assert.ok(!/id=|url\(/.test(gem('Ruby', 40)), 'nothing that could clash between two of them');

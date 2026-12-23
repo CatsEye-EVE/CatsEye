@@ -275,7 +275,8 @@
         </details>
         <div class="avoid" id="avoidBox" tabindex="-1" data-ta="avoidTitle"></div>
         <div class="route-tools"><button type="button" id="routeSave" data-t="routeSave">Save route</button><button type="button" id="routeCopy" data-t="routeCopy">Copy as text</button><button type="button" id="routeLink" data-t="linkCopy">Copy link</button><button type="button" id="routeWin" data-t="cw.open" data-tt="cw.tip" aria-pressed="false" hidden>Small window</button></div>
-        <label class="check near-alert" id="nearBox"><input type="checkbox" id="nearAlert" aria-describedby="nearStatus"> <span data-t="near.alert">Alerts within 3 jumps of the start</span></label>
+        <label class="check near-alert" id="nearBox"><input type="checkbox" id="nearAlert" aria-describedby="nearStatus"> <span data-t="near.alert">Alerts for gate camps, gangs and tracked names near you</span></label>
+        <label class="near-range" id="nearRangeBox" hidden><span data-t="near.range">Alert range</span> <select id="nearRange"></select></label>
         <div class="note" id="nearStatus" role="status" hidden></div>
         <div class="saved-routes" id="savedRoutes"></div>
       </div>
@@ -342,6 +343,14 @@
         <p class="note fo-msg" id="followMsg" role="status" hidden></p>
         <ul class="fo-list" id="followList"></ul>
         <label class="check"><input type="checkbox" id="foAlert"> <span data-t="fo.alert">Alert me when they show up on a killmail</span></label>
+        <label class="near-range"><span data-t="fo.range">Tracking alert range</span> <select id="foRange"></select></label>
+        <details class="tip" id="foMany">
+          <summary data-t="fo.many">Add or share a whole list</summary>
+          <textarea id="foManyIn" rows="4" spellcheck="false" autocomplete="off" maxlength="20000" data-tp="fo.manyPh" data-ta="fo.many"></textarea>
+          <div class="actions"><button type="button" id="foManyGo" data-t="fo.manyGo">Track all</button><button type="button" id="foManyCopy" data-t="fo.manyCopy">Copy my list</button></div>
+          <p class="note" id="foManyMsg" role="status" hidden></p>
+          <p class="note" id="foManyNote"><span data-t="fo.manyNote">Available with Obsidian.</span> <button type="button" class="mbr" id="foManyTiers" data-t="opi.tb.t">Compare membership tiers</button></p>
+        </details>
         <details class="tip"><summary data-t="tip.follow">Where the data comes from and stays</summary><p class="note" data-t="fo.note"></p></details>
         <details class="tip dc-box">
           <summary data-t="dc.title">Discord alerts</summary>

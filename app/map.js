@@ -2881,7 +2881,7 @@
   // Layer: every player kill of the last hour as one dot per system (size by ISK, red while fresh), a ring on new
   // arrivals, fights ringed with their ship count, gang trails in time order. Tracked names draw whatever the layer.
   var BIG_KILL = 20e9, BIG_LIST = 1e9, FIGHT_SHIPS = [10, 20, 30, 50, 100, 200], FIGHT_ISK = [5e9, 10e9, 20e9, 50e9, 100e9, 300e9], GANG_SHOW = 10, GANG_RECENT = 30 * 60000, NEAR_JUMPS = 3;
-  var FOLLOW_MAX = 50, FOLLOW_COOL = 5 * 60000, FLASH_MS = 1600, TRAIL_MAX = 8;
+  var FOLLOW_ALL = 200, FOLLOW_COOL = 5 * 60000, FLASH_MS = 1600, TRAIL_MAX = 8;
   var HUGE_FIGHT = 100e9, HUGE_FPS_MS = 125, hugeTimer = 0;   // fights over 100B ISK glitter (redrawn 8 times a second)
   var GANGC = ['#4fc3f7', '#ffb74d', '#ce93d8', '#81c784', '#f48fb1', '#fff176', '#4db6ac', '#9fa8da', '#ff8a65', '#c5e1a5'];
   var FOLLOWC = '#59c3ff', FOLLOW_PAL = ['#59c3ff', '#ffb74d', '#81c784', '#f48fb1', '#fff176', '#ce93d8', '#4db6ac', '#ff8a65'];
@@ -2914,6 +2914,25 @@
     return a ? a.name : '#' + id;
   }
   var FO_KINDS = ['character', 'corporation', 'alliance'];
+  // members: a wider range, more names, tracking alerts kept to a range (app/intel-alerts.js). What was saved counts only up
+  // to what the reader has now, and names already tracked stay when a membership ends
+  var nearRange = 3, foRange = 0;
+  function perks() { var A = window.WCSSO; return window.WCIntelAlerts.perks(A && A.member && canRefresh() ? A.member() : false); }
+  function nearJumps() { return Math.min(nearRange, perks().near); }
+  function followRange() { var P = perks(); return P.far && foRange ? Math.min(foRange, P.near) : 0; }
+  function rangeOptions(el, cur, any, most) {
+    if (!el || document.activeElement === el) return;
+    el.innerHTML = (any ? '<option value="0"' + (cur ? '' : ' selected') + '>' + esc(t('near.any')) + '</option>' : '') + window.WCIntelAlerts.RANGES.map(function (n) {
+      return '<option value="' + n + '"' + (n === cur ? ' selected' : '') + (n <= most ? '>' + esc(t('near.in', n)) : ' disabled>' + esc(t('near.in', n) + ' · ' + (n <= window.WCIntelAlerts.PERKS[1].near ? 'Ruby' : 'Obsidian'))) + '</option>';
+    }).join('');
+  }
+  function renderPerks() {
+    var P = perks();
+    rangeOptions($('nearRange'), nearJumps(), false, P.near);
+    rangeOptions($('foRange'), followRange(), true, P.far ? P.near : 0);
+    ['foManyIn', 'foManyGo', 'foManyCopy'].forEach(function (id) { if ($(id)) $(id).disabled = !P.many; });
+    if ($('foManyNote')) $('foManyNote').hidden = P.many;
+  }
   function kindOf(id) {
     var c = esiNames[id] && esiNames[id].c;
     return FO_KINDS.indexOf(c) >= 0 ? c : allyObj(id) ? 'alliance' : '';
@@ -3450,7 +3469,7 @@
     if (!(id > 0) || FO_KINDS.indexOf(kind) < 0) return;
     if (followSet && followSet[id]) follows = follows.filter(function (f) { return f.id !== id; });
     else {
-      if (follows.length >= FOLLOW_MAX) { followMsg(t('fo.full', FOLLOW_MAX)); return; }
+      if (follows.length >= perks().follow) { followFull(); return; }
       follows.push({ id: id, kind: kind, name: esiNames[id] || allyObj(id) ? nameFor(id) : '', c: nextFollowColor() });
       if (!esiNames[id] && !allyObj(id)) needNames([id]);
       intelAlerts.prime(id, followTrail(id));   // alert on new sightings only
@@ -3466,6 +3485,11 @@
     return false;
   }
   function followMsg(s) { var m = $('followMsg'); if (m) { m.textContent = s || ''; m.hidden = !s; } }
+  // as many as the reader's tier holds; where a higher one holds more, the way to the comparison table
+  function followFull() {
+    followMsg(t('fo.full', perks().follow));
+    if (perks().follow < FOLLOW_ALL) $('followMsg').insertAdjacentHTML('beforeend', ' <button type="button" class="mbr" data-fo-tiers>' + esc(t('opi.tb.t')) + '</button>');
+  }
   function followAdd(text) {
     var n = String(text || '').trim().replace(/\s+/g, ' ');
     if (!n) return;
@@ -3489,11 +3513,46 @@
       }).join(' · ');
     }, function (e) { followMsg(t('intel.err', String((e && e.message) || e))); });
   }
+  // a whole list at once. A name that fits several kinds is taken as a group before a pilot
+  function followMany(text) {
+    var want = window.WCIntelAlerts.names(text), say = function (s) { $('foManyMsg').textContent = s; $('foManyMsg').hidden = !s; }, max = perks().follow;
+    if (!perks().many || !want.length) return Promise.resolve();
+    say(t('loadingShort'));
+    return esiPost('/universe/ids', want.slice(0, 500).map(function (x) { return x.name; }).filter(function (n, i, l) { return l.indexOf(n) === i; })).then(function (r) {
+      var by = {}, miss = [], ids = [], full = false;
+      [['alliances', 'alliance'], ['corporations', 'corporation'], ['characters', 'character']].forEach(function (k) {
+        ((r && r[k[0]]) || []).forEach(function (x) { esiNames[x.id] = { n: x.name, c: k[1] }; var n = x.name.toLowerCase(); by[k[1] + ':' + n] = x.id; if (!by[':' + n]) { by[':' + n] = x.id; by['k:' + n] = k[1]; } });
+      });
+      want.forEach(function (x) {
+        var n = x.name.toLowerCase(), id = by[x.kind + ':' + n], kind = x.kind || by['k:' + n];
+        if (!id) { miss.push(x.name); return; }
+        if (followSet && followSet[id] || ids.indexOf(id) >= 0) return;
+        if (follows.length >= max) { full = true; return; }
+        follows.push({ id: id, kind: kind, name: nameFor(id), c: nextFollowColor() }); ids.push(id);
+      });
+      ids.forEach(function (id) { intelAlerts.prime(id, followTrail(id)); });
+      if (ids.length) { followSave(); renderLive(); renderFollow(); draw(); $('foManyIn').value = ''; }
+      say([t('fo.manyDone', ids.length), full && t('fo.full', max), miss.length && t('fo.manyMiss', miss.slice(0, 10).join(', ') + (miss.length > 10 ? ' …' : ''))].filter(Boolean).join(' '));
+    }, function (e) { say(t('intel.err', String((e && e.message) || e))); });
+  }
+  function followCopy() {
+    var s = follows.filter(function (f) { return f.name; }).map(function (f) { return f.kind + ': ' + f.name; }).join('\n'), m = $('foManyMsg');
+    if (!perks().many || !s) return;
+    var hand = function () { $('foManyIn').value = s; $('foManyIn').select(); };   // copying refused: ready to copy by hand
+    try { navigator.clipboard.writeText(s).then(function () { m.textContent = t('fo.manyCopied'); m.hidden = false; }, hand); } catch (e) { hand(); }
+  }
   /* where a tracked id was seen: follow hits (every attacker checked, 24 h) plus the kept kill rows
      (top attackers only), oldest first: [{km, t, sys, role, n, ship, isk}] */
   function followTrail(id) {
-    var out = {}, add = function (km, tm, sys, role, n, ship, isk) { if (!out[km]) out[km] = { km: km, t: tm, sys: sys, role: role, n: n, ship: ship, isk: isk }; };
     if (!window.WCFeed) return [];
+    var H = window.WCFeed.hits(), K = window.WCFeed.kills(), last = function (l, i) { return l.length ? l[0][i] + '/' + l[l.length - 1][i] : ''; };
+    var key = [H.length, last(H, 0), K.length, last(K, 1)].join(' ');
+    if (key !== trails.key) trails = { key: key, by: {} };   // read once for each state of the feed, however many are tracked
+    return trails.by[id] || (trails.by[id] = readTrail(id));
+  }
+  var trails = { key: null, by: {} };
+  function readTrail(id) {
+    var out = {}, add = function (km, tm, sys, role, n, ship, isk) { if (!out[km]) out[km] = { km: km, t: tm, sys: sys, role: role, n: n, ship: ship, isk: isk }; };
     window.WCFeed.hits().forEach(function (h) { if (h[3] === id) add(h[0], h[1], h[2], h[4], h[5], h[6], h[7]); });
     window.WCFeed.kills().forEach(function (r) {
       if (r[6].indexOf(id) >= 0) add(r[1], r[2], r[3], 2, 1, r[4], r[5]);
@@ -3530,10 +3589,12 @@
   }
   function followAlerts(now) {   // one alert per tracked name and FOLLOW_COOL, newest sighting with the count
     if (!follows.length || !window.WCFeed) return;
-    intelAlerts.sightings(follows, followTrail, now, followAlert, FOLLOW_COOL).forEach(function (x) {
+    // a member can keep them to the systems around the pilot or the start; without a place on the gate network all are sent
+    var from = nearCenter(), far = followRange(), dist = followAlert && perks().far && from >= 0 ? window.WCLiveIntel.distances([from], adj, far || 40) : null;
+    intelAlerts.sightings(follows, !far || !dist ? followTrail : function (id) { return followTrail(id).filter(function (h) { return dist[byId[h.sys]] != null; }); }, now, followAlert, FOLLOW_COOL).forEach(function (x) {
       var fo = x.fo, h = x.last, i = byId[h.sys];
       notify({ key: 'fo:' + fo.id, eventId: h.km, i: i, title: t('card.follow') + ' · ' + (fo.name || nameFor(fo.id)),
-        body: (i != null ? nm(S[i]) + ' · ' : '') + t(h.role === 2 ? 'fo.loss' : 'fo.kill') + ' · ' + typeName(h.ship) + ' · ' + iskShort(h.isk) +
+        body: (i != null ? nm(S[i]) + ' · ' : '') + (dist && dist[i] != null ? t('near.d', dist[i]) + ' · ' : '') + t(h.role === 2 ? 'fo.loss' : 'fo.kill') + ' · ' + typeName(h.ship) + ' · ' + iskShort(h.isk) +
           (x.count > 1 ? ' · ' + t('fo.count', x.count) : ''),
         url: 'https://zkillboard.com/kill/' + h.km + '/' });
     });
@@ -3672,7 +3733,7 @@
     var tk = load('tickers', {});
     tickers = tk && typeof tk === 'object' ? tk : {};
     var fl = load('follows', []);
-    follows = (Array.isArray(fl) ? fl : []).filter(function (f) { return f && f.id > 0 && FO_KINDS.indexOf(f.kind) >= 0; }).slice(0, FOLLOW_MAX)
+    follows = (Array.isArray(fl) ? fl : []).filter(function (f) { return f && f.id > 0 && FO_KINDS.indexOf(f.kind) >= 0; }).slice(0, FOLLOW_ALL)
       .map(function (f, n) { return { id: +f.id, kind: f.kind, name: String(f.name || ''), c: hexColor(f.c) || FOLLOW_PAL[n % FOLLOW_PAL.length] }; });
     followSet = null;
     if (follows.length) { followSet = {}; follows.forEach(function (f) { followSet[f.id] = 1; }); }
@@ -3708,6 +3769,14 @@
     });
     $('followGo').addEventListener('click', function () { followAdd($('followIn').value); });
     $('followIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); followAdd($('followIn').value); } });
+    var picked = function (k, d) { var n = +load(k, d); return window.WCIntelAlerts.RANGES.indexOf(n) >= 0 ? n : d; };
+    foRange = picked('foRange', 0); nearRange = picked('nearRange', 3);
+    $('foRange').addEventListener('change', function () { foRange = +this.value; save('foRange', foRange); });
+    $('foManyGo').addEventListener('click', function () { followMany($('foManyIn').value); });
+    $('foManyCopy').addEventListener('click', followCopy);
+    $('foManyTiers').addEventListener('click', showTiers);
+    $('followMsg').addEventListener('click', function (e) { if (e.target.closest('[data-fo-tiers]')) showTiers(); });
+    renderPerks();
     $('foAlert').checked = followAlert;
     $('foAlert').addEventListener('change', function () { followAlert = this.checked; save('foAlert', followAlert); if (followAlert) askNotify(); intelAlerts.resetTracking(); followAlerts(Date.now()); gcRun(); });
     dcInit();
@@ -6944,7 +7013,7 @@
     if (c && c.id === me.id) return pilotPoller.poll(sso(), me);
   }
   function initPilotWatch() {
-    nearRadar = window.WCPilotWatch.createRadar(window.WCLiveIntel.distances, NEAR_JUMPS, ME_NEAR_MS);
+    nearRadar = window.WCPilotWatch.createRadar(window.WCLiveIntel.distances, nearJumps, ME_NEAR_MS);
     pilotPoller = window.WCPilotWatch.createPoller({
       current: function (owner) { var c = meChar(); return owner === me && c && c.id === owner.id; },
       visible: function () { return !document.hidden || compactOn(); },
@@ -7170,6 +7239,7 @@
     $('nearAlert').checked = meNearOn;
     renderNear();
     $('nearAlert').addEventListener('change', function () { setNear(this.checked); });
+    $('nearRange').addEventListener('change', function () { nearRange = +this.value; save('nearRange', nearRange); meNearCheck(); });
     var inp = $('fatigueIn');
     inp.addEventListener('change', function () { readFatigue(inp.value); });
     $('meFromBtn').addEventListener('click', meFrom);
@@ -7202,8 +7272,9 @@
     renderFatigue();
   }
 
-  // alerts within NEAR_JUMPS of the route start, or of the character's system when logged in: gate camps,
+  // alerts within nearJumps() of the route start, or of the character's system when logged in: gate camps,
   // gang heads of the last 20 minutes and tracked names; each one once per ME_NEAR_MS
+  function showTiers() { setView('util'); window.WCUtil.tiers(); }
   function nearCenter() {
     // A wormhole or an unavailable character location is not a gate route start.
     if (me.useLocation) return meSys();
@@ -7211,7 +7282,8 @@
   }
   function renderNear() {
     var el = $('nearStatus');
-    el.hidden = !meNearOn;
+    el.hidden = $('nearRangeBox').hidden = !meNearOn;
+    renderPerks();
     if (!meNearOn) { el.textContent = ''; return; }
     var from = nearCenter();
     el.textContent = from < 0 ? t(me.useLocation ? 'near.noPilot' : 'near.noStart') :
@@ -7460,7 +7532,7 @@
         return;
       }
       if (a.getAttribute('data-sso') === 'skip') { closeSso(); return; }
-      if (a.getAttribute('data-sso') === 'tiers') { closeSso(); setView('util'); window.WCUtil.tiers(); return; }
+      if (a.getAttribute('data-sso') === 'tiers') { closeSso(); showTiers(); return; }
       if (a.getAttribute('data-sso') === 'admin') { closeSso(); window.WCAdmin.open(); return; }
       meErr = '';
       var current = A.current();
@@ -7495,7 +7567,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
     document.addEventListener('visibilitychange', function () { pilotsSync(); if (!document.hidden) mePoll(); });
     A.on(meChanged);
-    A.onMember(renderSso);
+    A.onMember(renderSso); A.onMember(renderNear);
     setTimeout(function () { tierOn = true; renderSso(); }, 3000);
     var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
     if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
@@ -7851,7 +7923,7 @@
     $('updNoteX').addEventListener('click', updates.dismiss);
   }
   function renderAll() {
-    renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
+    renderSource(); renderWh(); renderBm(); renderIntel(); renderPvp(); renderLive(); renderFollow(); renderPerks(); renderCamp(); renderFw(); renderLegend(); renderInfo(); recompute(); showRefreshState();
     renderSso(); renderMeUi();
   }
 

@@ -8,15 +8,18 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.0 · 90 days of every group, and more alts found](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
+**[5.3.0 · 90 days of every group, kill and loss bars, more for members](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
 
 - The corp and alliance analysis reads all public killmails of the last 90 days for groups with 1,000 or more in that time, and up to 1,000 of the newest for smaller ones. It used to read the newest 200, a few hours of a large alliance.
+- Kills and losses, and ISK destroyed and lost, stand at the top of every analysis as left/right bars. Solo, small-gang and last-week records use the same bars.
 - Doctrines: up to 6 in Ruby, up to 12 in Obsidian.
 - For busy pilots up to 800 killmails are read instead of 200, for better active hours, usual ships and companions.
 - More alts are found. New signs: like names, the same fit lost together, and the first and last fight of a day.
 - Alts that never shared a killmail are found too: characters with neighbouring IDs who joined the same corporation at the same moment. A corporation is marked when at least half of its members look like one player.
 - The main is named more often: a character made at least a month earlier with five times the kills counts as the main.
 - On pilots of large alliances the page stands still for a much shorter time.
+- Nothing free was taken away; members get more. On a pilot, Ruby adds the groups they fight most, Obsidian adds reinforcements and likely alts in detail. Silver shows these cards covered, with counts only.
+- Members get more on the map too: danger alerts within up to 10 jumps in Ruby and 20 in Obsidian instead of 3, and 100 or 200 tracked names instead of 50. Tracking alerts can be limited to nearby sightings, and Obsidian can add a whole list at once and copy it for corp mates.
 - Membership texts now say ISK donation throughout.
 <!-- release:end -->
 

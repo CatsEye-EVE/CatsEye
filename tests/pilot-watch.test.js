@@ -26,7 +26,7 @@ function fixture() {
   };
   vm.runInNewContext(read('app/pilot-watch.js'),c);
   const status = c.status = {};
-  c.$=()=>status; c.hhmmLocal=()=> '12:30';
+  c.$=()=>status; c.hhmmLocal=()=> '12:30'; c.jumps=3; c.nearJumps=()=>c.jumps; c.renderPerks=()=>{};
   c.renderMeUi=()=>c.renderNear();
   c.api = c.window.WCSSO = {
     available:()=>true, current:()=>c.character, enabled:k=>k==='loc', has:()=>false,

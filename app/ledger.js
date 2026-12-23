@@ -22,7 +22,7 @@
   var KEEP_DAYS = 1096, KEEP_MS = KEEP_DAYS * DAY, NW_KEEP = KEEP_DAYS;   // three years, a leap day included
   var KIND = "Cat's Eye backup", BACKUP_V = 1, FILE_MAX = 64 * 1024 * 1024;
   // lists merged with what this device has; settings taken only when this device has none
-  var LOCAL = { lists: ['mktWatch', 'mktMine', 'routes', 'follows', 'haulTrips'], sets: ['mktFees', 'mktHaul', 'haulTrip', 'alertWays', 'bmAlert', 'nearAlert', 'foAlert', 'fightAlert', 'fightMin', 'mineAlert',
+  var LOCAL = { lists: ['mktWatch', 'mktMine', 'routes', 'follows', 'haulTrips'], sets: ['mktFees', 'mktHaul', 'haulTrip', 'alertWays', 'bmAlert', 'nearAlert', 'nearRange', 'foAlert', 'foRange', 'fightAlert', 'fightMin', 'mineAlert',
     'homes', 'tickers', 'pi', 'gankFit', 'gankCargo', 'gankSec', 'apIn', 'apCfg', 'shipKg', 'dock', 'dockCoal', 'whsites', 'jdc', 'ship'], marks: 'bm' };
   // bookmarks and avoided systems ({items: {system: row}, avoid: [], area: []}): this device's own rows stay as they are
   function mergeMarks(mine, other) {

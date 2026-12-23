@@ -7,15 +7,18 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.0 · 90 jours complets de chaque groupe et plus d’alts trouvés](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
+**[5.3.0 · 90 jours de chaque groupe, barres kills et pertes, plus pour les membres](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.0)**
 
 - L’analyse de corporation et d’alliance lit tous les killmails publics des 90 derniers jours si le groupe en a 1 000 ou plus sur cette période, sinon les plus récents, jusqu’à 1 000. Elle lisait les 200 derniers, soit quelques heures d’une grande alliance.
+- Kills et pertes, ISK détruits et perdus figurent en haut de chaque analyse sous forme de barres à deux côtés. Solo, petits groupes et dernière semaine utilisent les mêmes barres.
 - Doctrines : jusqu’à 6 en Ruby, jusqu’à 12 en Obsidian.
 - Pour les pilotes très actifs, jusqu’à 800 killmails sont lus au lieu de 200 : heures d’activité, vaisseaux habituels et compagnons plus précis.
 - Plus d’alts sont trouvés. Nouveaux indices : noms proches, même fit perdu ensemble, premier et dernier combat de la journée.
 - Les alts sans aucun killmail commun sont trouvés aussi : des personnages aux ID voisins qui ont rejoint la même corporation au même moment. Une corporation dont au moins la moitié des membres semble être un seul joueur est signalée.
 - Le main est nommé plus souvent : créé au moins un mois plus tôt, avec cinq fois plus de kills.
 - Sur les pilotes des grandes alliances, la page se fige bien moins longtemps.
+- Rien de gratuit ne disparaît ; les membres reçoivent plus. Sur un pilote, Ruby ajoute ses adversaires les plus fréquents, Obsidian les renforts et les alts probables en détail. Dans Silver, ces cartes sont masquées, avec les nombres seulement.
+- Sur la carte aussi : alertes de danger jusqu’à 10 sauts dans Ruby et 20 dans Obsidian au lieu de 3, et 100 ou 200 noms suivis au lieu de 50. Les alertes de suivi peuvent se limiter aux environs, et Obsidian ajoute une liste entière et la copie pour la corporation.
 - Les textes sur l’adhésion parlent partout de don en ISK.
 <!-- release:end -->
 

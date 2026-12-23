@@ -3,6 +3,21 @@
 (function (root) {
   'use strict';
   var MIN = 60000;
+  // What members get on top of what is free (owner, 2026-12-23: "분석외에도 추가혜택", and nothing free is cut for it): near is
+  // the widest range of the alerts around the pilot in jumps, follow the tracked names, far whether tracking alerts can be
+  // kept to a range, many whether a whole list can be added and handed on. 3 jumps and 50 names were there for everybody
+  var PERKS = [{ near: 3, follow: 50, far: false, many: false }, { near: 10, follow: 100, far: true, many: false }, { near: 20, follow: 200, far: true, many: true }];
+  var RANGES = [3, 5, 7, 10, 15, 20];
+  // m: WCSSO.member()
+  function perks(m) { return PERKS[!m ? 0 : m.tier === 'Obsidian' ? 2 : 1]; }
+  // names from a pasted list, one per line; a copied list says the kind before the name
+  function names(text) {
+    var seen = {};
+    return String(text || '').split(/\r?\n/).map(function (l) {
+      var m = /^\s*(?:(character|corporation|alliance)\s*:)?\s*(.*?)\s*$/i.exec(l);
+      return { kind: (m[1] || '').toLowerCase(), name: m[2].replace(/\s+/g, ' ').slice(0, 60) };
+    }).filter(function (x) { var k = x.kind + ':' + x.name.toLowerCase(); return x.name && !seen[k] && (seen[k] = 1); });
+  }
   function expire(map, now) {
     map.forEach(function (until, key) { if (until <= now) map.delete(key); });
   }
@@ -81,6 +96,6 @@
       resetFights: function () { fights.clear(); },
       resetTracking: function () { tracking = false; hits.clear(); followUntil.clear(); } };
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { create };
-  else root.WCIntelAlerts = { create };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { create, perks, names, PERKS, RANGES };
+  else root.WCIntelAlerts = { create, perks, names, PERKS, RANGES };
 }(typeof window !== 'undefined' ? window : this));

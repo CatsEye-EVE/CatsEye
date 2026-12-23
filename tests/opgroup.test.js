@@ -101,7 +101,8 @@ test('the top tier: the report of an alliance reads four other lists, and goes o
 test('the middle tier has doctrines and commanders, and neither fits nor regulars, not even in its data', async () => {
   const kms = [1, 3, 6, 9].map((d) => cerbs(d, 901)).concat([2, 5].map((d) => ravens(d))), a = asked(kms), r = await O.fetchReport(a.c, { kind: 'alliance', id: US }, null, 1), h = O.render(r, a.c);
   assert.strictEqual(r.model, 'Ruby'); deq([r.grp.docs.length, r.grp.core, r.grp.roles, !!r.grp.deep], [2, [], {}, false]); assert.ok(r.found.steady > 0);
-  ['opi.s.gsum', 'opi.s.gdoc', 'opi.s.gfc'].forEach((k) => assert.ok(h.includes(k), k)); assert.ok(!/opi\.s\.gcore|data-fly|opi\.r\.logi<\/div>/.test(h));
+  ['opi.s.gsum', 'opi.s.gdoc', 'opi.s.gfc'].forEach((k) => assert.ok(h.includes(k), k)); assert.ok(!/opi-s-gcore|data-fly|opi\.r\.logi<\/div>/.test(h));
+  const said = /<div class="opi-cvs">([^]*?<\/ul><\/div>)<\/div>/.exec(h)[1]; assert.match(said, /^<div class="opi-cv-obsidian"><p><svg[^]*<\/svg><b>opi\.s\.gcore<\/b><span class="num">\d+<\/span><\/p><ul class="opi-cv" aria-hidden="true">/); assert.ok(!/zkillboard|images\.evetech/.test(said), 'how many regulars, and nobody by name');
   const free = await O.fetchReport(asked(kms).c, { kind: 'alliance', id: US }); assert.strictEqual(free.model, 'Silver'); assert.ok(!free.grp); deq(free.found, r.found);
 });
 
@@ -169,8 +170,9 @@ test('the build: a file for every group with enough killmails, NPC kills left ou
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('the comparison table says what the test of the doctrines found', () => {
-  deq(O.WORTH, { groups: G.TEST.groups, fleets: G.TEST.fleets, named: G.TEST.read.map((x) => x.named), docs: G.DOCS });
+test('the comparison table says what the test of the doctrines found and what members get on the map', () => {
+  const P = require('../app/intel-alerts.js').PERKS;
+  deq(O.WORTH, { groups: G.TEST.groups, fleets: G.TEST.fleets, named: G.TEST.read.map((x) => x.named), docs: G.DOCS, near: P.map((x) => x.near), track: P.map((x) => x.follow) });
 });
 
 test('a pilot report asks for none of it', async () => {

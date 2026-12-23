@@ -385,7 +385,10 @@ test('friend and enemy, won and lost, killed and lost are told apart by colour a
   assert.match(res, /<li><b class="opi-c opi-c-e">opi\.relL\.e<\/b> <a[^>]*\/alliance\/7\//);
   assert.match(res, /<li><b class="opi-c opi-c-f">opi\.own<\/b> <a[^>]*\/alliance\/100\//);
   assert.match(res, /<li><a[^>]*\/alliance\/55\//);
-  assert.match(h, /opi\.total\(<b class="opi-c opi-c-g">600<\/b>,<b class="opi-c opi-c-r">100<\/b>/);
+  // ships and ISK as one bar each, what was destroyed from the left and what was lost from the right
+  const head = h.split('</header>')[0];
+  assert.match(head, /opi\.du\.ships<\/span><b>86%<\/b><\/div><div class="opi-du-r"><b class="opi-c opi-c-g">600<\/b><span class="opi-du-b" aria-hidden="true"><i class="w" style="flex-grow:0\.857"><\/i><i class="l" style="flex-grow:0\.143"><\/i><\/span><b class="opi-c opi-c-r">100<\/b>/);
+  assert.match(head, /opi\.du\.isk<\/span><b>90%<\/b>/);
   assert.ok(!/[\u0002\u0003]/.test(h), 'no mark is left in the text');
   // a name cannot make a mark of its own
   r.name = '\u0002e<i>x</i>\u0003'; assert.ok(!O.render(r, c).includes('<i>x</i>'));
@@ -433,7 +436,7 @@ test('the report comes as slides of three cards, one shown, each of them a pictu
   assert.ok(html.includes('data-opi-shot="copy"') && html.includes('data-opi-shot="save"'));
   assert.ok(html.indexOf('opi-top') < html.indexOf('opi-nav') && html.indexOf('opi-nav') < html.indexOf('opi-slide'), 'the pilot stays on top of every slide');
   // the picture leaves out what cannot be used in it
-  assert.match(read('app/opintel.js'), /querySelectorAll\('details,\.opi-mod-name,\.opi-more'\)/);
+  assert.match(read('app/opintel.js'), /querySelectorAll\('details,\.opi-mod-name,\.opi-more,\.opi-peek,\.opi-cover button'\)/);
 });
 
 test('every analysis text is in all seven languages with the same placeholders', () => {

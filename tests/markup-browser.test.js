@@ -23,7 +23,7 @@ function stored(X, now) {
     routes: [{ id: X, a: J, b: A, stops: [X], ship: X, jdc: X, at: X, via: [X], launch: X }, { id: 'ok1', a: J, b: A, stops: [], ship: 'jf', jdc: 5, at: '2026-12-01T00:00:00Z' }],
     haulTrips: [{ at: now, a: J, b: A, ship: X, jumps: X, value: X, profit: X }, { at: now - 1, a: J, b: A, ship: X, jumps: 5, value: 1e9, profit: 1e7 }],
     mktWatch: [X, 34, { id: X }], mktMine: [X, { id: X, q: X, p: X }, { id: 34, q: X, p: X, n: X }], mktFees: { broker: X, tax: X }, mktHaul: { m3: X, isk: X, from: X, to: X },
-    haulTrip: { a: J, b: A, ship: X, cargo: X, reward: X, coll: X, sell: X }, alertWays: { [X]: X }, bmAlert: X, nearAlert: X, foAlert: X, fightAlert: X, fightMin: { s: X, i: X }, mineAlert: X,
+    haulTrip: { a: J, b: A, ship: X, cargo: X, reward: X, coll: X, sell: X }, alertWays: { [X]: X }, bmAlert: X, nearAlert: X, nearRange: X, foAlert: X, foRange: X, fightAlert: X, fightMin: { s: X, i: X }, mineAlert: X,
     homes: { [X]: X, 90000001: X }, pi: { sys: X, plan: X, level: X }, gankFit: '[Badger, ' + X + ']\n' + X, gankCargo: X, gankSec: X, apIn: 'Tritanium 5\n' + X, apCfg: { hub: X, kind: X, side: X, way: X, pct: X, ore: X, gas: X, scrap: X, pay: X, ship: X, coll: X, cls: [X], grd: X, min: X }, shipKg: { [X]: X, 587: X },
     dock: [X, 99000001], dockCoal: X, whsites: { [X]: X, q: X }, jdc: X, ship: X,
     bm: { items: { [J]: { c: X, n: X, t: now, d: 1 }, [A]: { c: '#ff0000', n: X, t: now }, 60003760: { c: X, n: X, y: J, t: now }, [X]: { c: X, n: X } }, avoid: [X, A], area: [X] },
