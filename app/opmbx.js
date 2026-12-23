@@ -347,7 +347,11 @@
     }); });
     return { days: d.size, n: n, same: same, ok: d.size >= TWIN.days && same >= TWIN.share * n && d.size >= TWIN.part * Math.min(days(X), days(Y)) };
   }
-  function eveDay(t) { return new Date((t - 11 * 3600) * 1000).toISOString().slice(0, 10); }   // the EVE day turns at downtime
+  var DAY_NAME = {};
+  function eveDay(t) {   // the EVE day turns at downtime
+    var d = Math.floor((t - 39600) / 86400);
+    return DAY_NAME[d] || (DAY_NAME[d] = new Date(d * 864e5).toISOString().slice(0, 10));
+  }
   function r2(v) { return Math.round(v * 100) / 100; }
 
   function build(kms, opts) {
@@ -380,14 +384,22 @@
     // candidate pairs: together on MIN_SHARED+ killmails that are not big fleet fights
     var byKm = new Map();
     on.forEach(function (rows, c) { rows.forEach(function (r) { if (!r.so && (r.n <= BIG_FLEET || r.loss)) { if (!byKm.has(r.k)) byKm.set(r.k, []); byKm.get(r.k).push([c, r]); } }); });
-    var pairs = new Map();
-    byKm.forEach(function (members, km) {
+    // whoever is on fewer than MIN_SHARED of them is in no pair: a pilot of a large alliance meets thousands of them, and
+    // pairing them all up took most of the time (up to seven seconds in which the page stood still, 2026-12-23)
+    var times = new Map(), nth = new Map(), pairs = new Map();
+    byKm.forEach(function (members) {
+      var twice = new Set(members.map(function (m) { return m[0]; })).size < members.length;   // on their own loss as well
+      members.forEach(function (m) { times.set(m[0], (times.get(m[0]) || 0) + (twice ? MIN_SHARED : 1)); });
+    });
+    times.forEach(function (n, c) { if (n >= MIN_SHARED) nth.set(c, nth.size); });
+    byKm.forEach(function (all, km) {
+      var members = all.filter(function (m) { return nth.has(m[0]); });
       if (members.length < 2) return;
       for (var i = 0; i < members.length; i++) for (var j = i + 1; j < members.length; j++) {
         var a = members[i][0], ra = members[i][1], b = members[j][0], rb = members[j][1];
         if (a === b) continue;
         if (a > b) { var x = a; a = b; b = x; var y = ra; ra = rb; rb = y; }
-        var key = a + ':' + b;
+        var key = nth.get(a) * nth.size + nth.get(b);
         if (!pairs.has(key)) pairs.set(key, { a: a, b: b, km: [], w: 0, days: new Set(), sys: new Set(), sameHull: 0, sameCorp: 0, fit: 0 });
         var p = pairs.get(key), n = Math.max(ra.n, rb.n, 2);
         p.km.push(km);
@@ -400,22 +412,36 @@
           Math.abs(ra.dmg - rb.dmg) / Math.max(ra.dmg, rb.dmg) < 0.15) p.fit++;
       }
     });
+    // what a pair needs of each of its two characters, worked out once for each: first and last time seen, rows by time,
+    // the times of their killmails that are not big fleet fights, whether they lost a ship, whether they only fly support
+    var facts = new Map(), byTime = function (x, y) { return x.t - y.t; };
+    var of = function (c) {
+      var o = facts.get(c), rows = on.get(c), once = new Set(); if (o) return o;
+      facts.set(c, o = { from: Infinity, to: -Infinity, rows: rows.slice().sort(byTime), small: [], lost: false, support: rows.length > 0 && rows.every(function (r) { return SUPPORT_GROUPS.has(group(r.ship)); }) });
+      o.rows.forEach(function (r) {
+        if (r.loss) o.lost = true;
+        if (r.so) return;
+        o.from = Math.min(o.from, r.t); o.to = Math.max(o.to, r.t);
+        if ((r.n <= BIG_FLEET || r.loss) && !once.has(r.k)) { once.add(r.k); o.small.push(r.t); }
+      });
+      return o;
+    };
+    // the place of the first one at t or later, in a list ordered by time
+    var place = function (l, t, at) { var lo = 0, hi = l.length; while (lo < hi) { var m = (lo + hi) >> 1; if (at(l[m]) < t) lo = m + 1; else hi = m; } return lo; };
+    var self = function (x) { return x; }, timeOf = function (r) { return r.t; };
     var out = [];
     pairs.forEach(function (p) {
       if (p.km.length < MIN_SHARED) return;
-      var A = on.get(p.a), B = on.get(p.b);
+      var A = on.get(p.a), B = on.get(p.b), oA = of(p.a), oB = of(p.b);
       // coupling only over the time both characters play: a new alt of an old main is on most of the main's kills since
-      var span = function (rows) { return rows.reduce(function (m, r) { return r.so ? m : [Math.min(m[0], r.t), Math.max(m[1], r.t)]; }, [Infinity, -Infinity]); };
-      var sa0 = span(A), sb0 = span(B), from = Math.max(sa0[0], sb0[0]) - 3600, to = Math.min(sa0[1], sb0[1]) + 3600;
-      var small = function (rows) { return new Set(rows.filter(function (r) { return !r.so && (r.n <= BIG_FLEET || r.loss) && r.t >= from && r.t <= to; }).map(function (r) { return r.k; })); };
-      var sa = small(A), sb = small(B), nab = Math.max(1, p.km.filter(function (k) { return sa.has(k) || sb.has(k); }).length);
-      var pba = Math.min(1, nab / Math.max(1, sa.size)), pab = Math.min(1, nab / Math.max(1, sb.size));
+      var from = Math.max(oA.from, oB.from) - 3600, to = Math.min(oA.to, oB.to) + 3600;
+      var count = function (l) { return place(l, to + 1e-6, self) - place(l, from, self); }, nA = count(oA.small), nB = count(oB.small), nab = p.km.length;
+      var pba = Math.min(1, nab / Math.max(1, nA)), pab = Math.min(1, nab / Math.max(1, nB));
       var split = 0, lossSync = 0, splitKm = [], syncKm = [], syncDays = new Set();
-      var tb = B.slice().sort(function (x, y) { return x.t - y.t; }), win = Math.max(SPLIT, LOSS_SYNC);
+      var tb = oB.rows, win = Math.max(SPLIT, LOSS_SYNC);
       A.forEach(function (ra) {
-        for (var q = 0; q < tb.length; q++) {
+        for (var q = place(tb, ra.t - win, timeOf); q < tb.length; q++) {
           var rb = tb[q];
-          if (rb.t < ra.t - win) continue;
           if (rb.t > ra.t + win) break;
           // two characters both doing damage in two systems at once: two people (a scout or cyno alt may sit elsewhere)
           if (ra.k !== rb.k && ra.s !== rb.s && Math.abs(ra.t - rb.t) <= SPLIT && !ra.loss && !rb.loss && ra.dmg > 0 && rb.dmg > 0) { split++; if (splitKm.length < 3) splitKm.push([ra.k, rb.k]); }
@@ -428,7 +454,6 @@
       // on DEATH_DAYS+ days, and on a fair share of the days either lost a ship: two friends of six years reach six days
       var lossDays = function (rows) { return new Set(rows.filter(function (r) { return r.loss && r.na <= 20; }).map(function (r) { return eveDay(r.t); })).size; };
       var deaths = syncDays.size >= DEATH_DAYS && syncDays.size >= DEATH_SHARE * Math.min(lossDays(A), lossDays(B));
-      var support = function (rows) { return rows.length && rows.every(function (r) { return SUPPORT_GROUPS.has(group(r.ship)); }); };
       var oa = owners[p.a] || {}, ob = owners[p.b] || {}, born = oa.born && ob.born ? Math.abs(oa.born - ob.born) : Infinity;
       var fa = null, fb = null, sync = null;   // fa: a is out only when b is; fb: the other way round
       if (full[p.a] != null && full[p.b] != null) { var since = Math.max(full[p.a], full[p.b]); fa = followOf(B, A, since); fb = followOf(A, B, since); sync = syncOf(A, B, since); }
@@ -439,7 +464,7 @@
         days: W.days * Math.log2(p.days.size),
         systems: W.systems * Math.log2(p.sys.size),
         sameHull: W.sameHull * (p.sameHull / nab),
-        supportPair: (support(A) !== support(B)) ? W.supportPair : 0,
+        supportPair: oA.support !== oB.support ? W.supportPair : 0,
         sameCorp: W.sameCorp * (p.sameCorp / nab > 0.8 ? 1 : 0),
         lossSync: W.lossSync * Math.min(lossSync, 3),
         deathLink: deaths ? W.deathLink : 0,
@@ -470,7 +495,7 @@
       var fr = {}; Object.keys(f).forEach(function (k) { fr[k] = r2(f[k]); });
       out.push({ a: p.a, b: p.b, score: r2(score), shared: nab, together: [Math.round(pba * 100), Math.round(pab * 100)],
         days: p.days.size, systems: p.sys.size, split: split, lossSync: lossSync, syncDays: syncDays.size, follows: follows, nameSet: nameSet, joins: f.joinSync ? joinTimes(oa.joins, ob.joins) : 0, out: [fa, fb], f: fr,
-        sync: sync, twin: twinOf(A, B), kin: nameKin(names[p.a], names[p.b]),   // for altsOf only: the score and the groups are as they were tuned
+        sync: sync, twin: oA.lost && oB.lost ? twinOf(A, B) : { days: 0, n: 0, same: 0, ok: false }, kin: nameKin(names[p.a], names[p.b]),   // for altsOf only: the score and the groups are as they were tuned
         km: p.km.slice(-5), splitKm: splitKm, syncKm: syncKm });
     });
     out.sort(function (x, y) { return y.score - x.score; });
