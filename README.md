@@ -45,7 +45,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 - **[Spot gate camps and ganks](https://catseye-eve.github.io/CatsEye/guide-en.html#camps)**: zKillboard's live feed marks camped gates in low and null and ganks in highsec, on the map and on your route.
 - **[Follow live kills and fights](https://catseye-eve.github.io/CatsEye/guide-en.html#live)**: every player kill of the last hour on the map, fights with both sides, and roaming gangs drawn along their path.
 - **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart. Log in with EVE and the local threat check below it shows who on the list is dangerous and who flies together, three lists a day. [Combat log analysis](https://catseye-eve.github.io/CatsEye/guide-en.html#pvp) breaks down a fight from your game logs or killmails: damage, DPS, hit rate and opponents.
-- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot: danger, active hours, usual ships, lost fits, likely alts and the next fight. A corporation or alliance shows when, where and in what it fights; supporters also see its doctrines and likely FCs. Three pilots and one corporation or alliance a day, from public killmails.
+- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot: danger, active hours, usual ships, lost fits, likely alts and the next fight. A corporation or alliance shows when, where and in what it fights; ISK donors also see its doctrines and likely FCs. Three pilots and one corporation or alliance a day, from public killmails.
 
 ### Market and assets
 
