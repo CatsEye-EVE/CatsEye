@@ -14,7 +14,8 @@
 - L’analyse des menaces du local se trouve maintenant dans D-scan et intel du local, juste sous la liste vérifiée.
 - Les analyses sont désormais comptées par appareil et non par personnage : par jour, trois pilotes, une corporation ou alliance et trois analyses des menaces du local, pour tous vos personnages ensemble. Remise à zéro au downtime (11:00 heure EVE).
 - Les prix de Jita dans l’aperçu du marché sont actualisés plus souvent.
-- La page À propos classe les fonctions par thème : carte et itinéraires, intel et combats, marché et biens, trous de ver.
+- La page À propos et celle des outils classent les fonctions par thème, chacun avec sa couleur.
+- Les pages d’analyse parlent partout de DPS et de LOGI, avec des textes plus courts.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.

@@ -14,7 +14,8 @@
 - El análisis de amenazas del local está ahora en D-scan e intel de local, justo debajo de la lista consultada.
 - Los análisis se cuentan ahora por dispositivo y no por personaje: al día, tres pilotos, una corporación o alianza y tres análisis de amenazas del local, entre todos tus personajes. Se reinician en el downtime (11:00 hora EVE).
 - Los precios de Jita en el panorama del mercado se actualizan con más frecuencia.
-- La página Acerca de agrupa las funciones por tema: mapa y rutas, intel y combates, mercado y activos, agujeros de gusano.
+- La página Acerca de y la de herramientas agrupan las funciones por tema, cada uno con su color.
+- Las páginas de análisis usan DPS y LOGI en todas partes, con textos más breves.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.

@@ -832,7 +832,7 @@
     var t = api.t;
     $('utilHome').innerHTML = '<h2 class="uh-h">' + esc(t('util.home')) + '</h2>' + HOME.map(function (g) {
       var l = g[1].filter(function (k) { return k[0] === '@' ? !!api.openMap : pageOk(k); });
-      return !l.length ? '' : '<section class="uh-g"><h3>' + esc(t('util.home.' + g[0])) + '</h3><div class="uh-l">' + l.map(function (k) {
+      return !l.length ? '' : '<section class="uh-g g-' + g[0] + '"><h3>' + esc(t('util.home.' + g[0])) + '</h3><div class="uh-l">' + l.map(function (k) {
         var id = k.replace('@', 'm.');
         return '<button type="button" class="uh-c" data-home="' + k + '"><b>' + esc(t(k === '@measure' ? 'card.route' : k === '@jump' ? 'card.jump' : k === '@mkt' ? 'view.mkt' : k === 'field' ? 'util.faq' : k === 'wh' ? 'util.whReference' : 'util.' + k)) + '</b><span>' + esc(t('util.home.' + id)) + '</span></button>';
       }).join('') + '</div></section>';

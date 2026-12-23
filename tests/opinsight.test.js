@@ -78,8 +78,8 @@ test('the board: findings first, chances beside the average, notes behind a labe
   const page = (l, n) => O.render(r, { t: say(n), lang: () => l, num: String, ago: () => '', sysLink: () => 'Jita' });
   const ko = page('ko', 0), board = ko.slice(ko.indexOf('opi-s-insight'), ko.indexOf('opi-grid'));
   assert.ok(ko.indexOf('opi-s-insight') < ko.indexOf('opi-s-hours'), 'ahead of the records');
-  assert.ok(board.includes('2~4명') && board.includes('인터딕터') && board.includes('상위 1%') && board.includes('24시간 안에 전투') && /평균 \d+%/.test(board));
-  assert.ok(board.includes('<details class="tip opi-help"><summary>예상을 계산한 방법</summary>') && !/undefined|NaN|opi\./.test(board));
+  assert.ok(board.includes('2~4명') && board.includes('인터딕터') && board.includes('상위 1%') && board.includes('24시간 내 교전') && /평균 \d+%/.test(board));
+  assert.ok(board.includes('<details class="tip opi-help"><summary>예측 방법</summary>') && !/undefined|NaN|opi\./.test(board));
   // bars of one list share a scale: the lengths stand to each other as the numbers do
   board.split('<ul class="opi-odds">').slice(1).forEach((part) => {
     const b = [...part.split('</ul>')[0].matchAll(/<b>(\d+)%<\/b><span class="opi-odd"><i style="width:([\d.]+)%/g)].map((m) => [+m[1], +m[2]]).filter((x) => x[0] >= 5);

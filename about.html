@@ -19,7 +19,7 @@
   /* same themes as the map and the guide (app/theme.js sets data-theme / data-accent on <html>) */
   :root {
     --bg: #101112; --win: #18191b; --win2: #1c1d20; --sunk: #141517; --bar: rgba(22, 23, 25, 0.96); --line: #2c2d30; --line2: #3d3f43;
-    --text: #e4e2de; --muted: #a09d97; --dim: #6e6b66; --ink: #f0eeea; --link: #8db7e3; --data: #6ea8dc; --amber: #d39a45;
+    --text: #e4e2de; --muted: #a09d97; --dim: #6e6b66; --ink: #f0eeea; --link: #8db7e3; --data: #6ea8dc; --amber: #d39a45; --bad: #e0675c; --thera: #b08ad8;
     --accent-base: #e9e6e1; --accent: var(--accent-base); --caps: none; --track: 0;
     --ui: "IBM Plex Sans", "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
     --wide: "Saira Semi Condensed", "IBM Plex Sans KR", system-ui, sans-serif;
@@ -27,11 +27,11 @@
   }
   html[data-theme="classic"] {
     --bg: #05070a; --win: #0b1014; --win2: #0d1318; --sunk: #070a0d; --bar: rgba(8, 11, 14, 0.96); --line: #1d2a33; --line2: #2a3a45;
-    --text: #d7e2e7; --muted: #8ea3ad; --dim: #66787f; --ink: #eef4f7; --link: var(--accent); --accent-base: #4fb8d4; --caps: uppercase; --track: 1;
+    --text: #d7e2e7; --muted: #8ea3ad; --dim: #66787f; --ink: #eef4f7; --link: var(--accent); --data: #3fa9c6; --amber: #e3a23b; --bad: #ff6b6b; --thera: #e45fc8; --accent-base: #4fb8d4; --caps: uppercase; --track: 1;
   }
   html[data-theme="light"] {
     --bg: #eceae5; --win: #f9f8f5; --win2: #f4f3ef; --sunk: #e8e6e1; --bar: rgba(244, 243, 239, 0.96); --line: #d4d1ca; --line2: #bdb9b1;
-    --text: #2a2926; --muted: #625e57; --dim: #75716a; --ink: #161513; --link: #2b4d75; --data: #2d69b0; --amber: #9a6812;
+    --text: #2a2926; --muted: #625e57; --dim: #75716a; --ink: #161513; --link: #2b4d75; --data: #2d69b0; --amber: #9a6812; --bad: #c0403a; --thera: #7d4dbd;
     --accent-base: #2f2e2b; color-scheme: light;
   }
   html[data-accent="amarr"] { --accent: #d2a64c; }
@@ -82,9 +82,11 @@
   .fgroup.f-wh { grid-column: span 1; }
   .fgroup.f-market .feats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fgroup.f-wh .feats { grid-template-columns: minmax(0, 1fr); }
-  .fgroup h3 { margin: 0 0 10px; font-size: 17px; line-height: 1.35; color: var(--ink); }
-  .feat { display: block; border: 1px solid var(--line); background: var(--win); text-decoration: none; color: var(--ink); }
-  .feat:hover { border-color: var(--accent); }
+  /* a colour for each group, on its heading and along its cards; the first page of the tools has the same four (app/map.css, .uh-g) */
+  .fgroup { --g: var(--data); } .fgroup.f-intel { --g: var(--bad); } .fgroup.f-market { --g: var(--amber); } .fgroup.f-wh { --g: var(--thera); }
+  .fgroup h3 { margin: 0 0 12px; padding: 8px 14px; font-size: 20px; line-height: 1.3; color: color-mix(in srgb, var(--g) 72%, var(--ink)); border-left: 4px solid var(--g); background: color-mix(in srgb, var(--g) 12%, var(--bg)); }
+  .feat { display: block; border: 1px solid var(--line); border-top: 2px solid var(--g); background: var(--win); text-decoration: none; color: var(--ink); }
+  .feat:hover { border-color: var(--g); }
   .feat img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border-bottom: 1px solid var(--line); background: #000; }
   .feat span { display: block; padding: 10px 12px 12px; font-weight: 600; font-size: 15px; line-height: 1.35; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }

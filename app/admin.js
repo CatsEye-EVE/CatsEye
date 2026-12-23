@@ -53,11 +53,16 @@
       eDate: '날짜가 맞지 않습니다.', eName: '이름을 넣어 주세요.', eImg: '그림을 골라 주세요.', eImgType: 'PNG·JPG·WebP·GIF 그림만 됩니다.',
       eImgBig: '그림이 1MB를 넘습니다.', wRatio: '그림이 {0}×{1}입니다. 1200×200(6:1)이 아니면 잘리거나 늘어나 보입니다.',
       stHidden: '숨김', stOver: '기간 끝남', stSoon: '시작 전', stOn: '보이는 중', stAll: '모든 언어', stEver: '기간 없음',
-      newFree: '직접 등록', freeWhat: 'Ruby는 캐릭터 1개, Obsidian은 콥 전체에 적용됩니다. Ruby는 콥·얼라 분석에서 독트린과 FC까지, Obsidian은 피팅과 플릿 단골까지 볼 수 있고 둘 다 분석 횟수가 무제한입니다. 얼라이언스는 직접 등록으로 추가할 수 있습니다.',
+      newFree: '직접 등록', freeWhat: 'Ruby는 캐릭터 1개, Obsidian은 콥 전체에 적용됩니다. Ruby는 콥·얼라 분석에서 독트린과 FC까지, Obsidian은 피팅과 플릿 주축 파일럿까지 볼 수 있고 둘 다 분석 횟수가 무제한입니다. 얼라이언스는 직접 등록으로 추가할 수 있습니다.',
       giftHead: '받은 후원', giftGo: '받은 후원 불러오기', giftWhat: '{0}의 지갑에서 최근 30일 입금 내역을 읽습니다. EVE가 1시간마다 갱신하므로 방금 들어온 ISK는 늦게 보일 수 있습니다. 콥 버튼은 보낸 캐릭터의 콥에 등록하니, 사유의 콥 이름과 같은지 확인하세요.',
       giftPlan: '{0} · {1} · 1개월당 {2} ISK', giftNone: '최근 30일 입금 내역이 없습니다.', giftDone: '등록함', giftLow: '1개월 가격 미만',
       giftBtn: '{2} · {0} {1}개월', giftAsk: '{0} "{1}"을(를) {3} 등급으로 {2}까지 등록할까요?', giftNote: '사유: {0}', giftPart: '지갑 기록 일부를 받지 못했습니다. 잠시 뒤 다시 불러와 주세요.',
-      giftLogin: '이 기기에서 {0} 캐릭터로 로그인하고 자산·지갑 읽기를 허용해야 볼 수 있습니다. 로그인하고 돌아오면 관리자 비밀번호를 다시 넣어 주세요.', giftLoginGo: 'EVE 로그인', giftFail: '지갑을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+      giftLogin: '이 기기에서 {0} 캐릭터로 로그인하고 자산·지갑 읽기를 허용해야 볼 수 있습니다. 로그인하고 돌아오면 관리자 비밀번호를 다시 넣어 주세요.', giftGuess: '추정 · {2} · {0} {1}개월', giftUnsure: '사유로 콥을 확정하지 못했습니다.',
+      autoHead: '자동 등록', autoWhat: 'GitHub이 5분마다 {0}의 지갑을 확인해 새 후원을 스스로 등록합니다. EVE가 지갑 기록을 1시간마다 갱신하므로 입금 후 등록까지 보통 1시간 안팎입니다. 콥을 확정하지 못한 후원과 United Cats 소속 캐릭터의 입금은 등록하지 않고 아래 목록에 남깁니다.',
+      autoOff: '설정 전', autoOn: '작동 중', autoBad: '로그인이 거부되었습니다. 다시 연결해 주세요.', autoFail: '마지막 실행 실패', autoLast: '마지막 확인 {0}', autoHeld: '확인 필요 {0}건', autoGo: '지갑 연결', autoRe: '지갑 다시 연결',
+      autoKey: '{0} 지갑 로그인이 준비되었습니다. 지갑 읽기 권한만 있고 이 화면을 닫으면 사라집니다.', autoWrong: '{0} 캐릭터로 로그인했습니다. {1} 캐릭터로 다시 연결해 주세요.', autoDone: '완료',
+      autoSteps: ['[로그인 키 복사]를 누릅니다.', 'GitHub Secrets 화면을 엽니다.', 'Name에 {0}, Secret에 복사한 키를 넣고 Add secret을 누릅니다. 이미 있으면 {0} 옆 연필 버튼으로 값을 바꿉니다.', '다른 콥에 있는 본인 부캐가 ISK를 보낼 일이 있으면 {1}이라는 이름의 Secret을 하나 더 만들고 캐릭터 이름을 한 줄에 하나씩 넣습니다. 그 캐릭터는 공개 목록에 등록되지 않습니다.'],
+      autoCopy: '로그인 키 복사', autoCopied: '복사했습니다', autoOpen: 'GitHub Secrets 화면 열기', giftLoginGo: 'EVE 로그인', giftFail: '지갑을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
       freePublic: '이 목록은 공개 저장소에 저장됩니다. 등록한 이름, 등급, 기간은 누구나 볼 수 있습니다.',
       fTier: '등급', fWho: '캐릭터·콥·얼라이언스 이름 또는 티커', find: '찾기', finding: '찾는 중입니다.', findNone: '"{0}"에 맞는 캐릭터, 콥, 얼라이언스가 없습니다.', findPick: '등록할 대상 선택',
       kCharacter: '캐릭터', kCorporation: '콥', kAlliance: '얼라이언스', eWho: '이름을 찾은 뒤 대상을 골라 주세요.', eTwice: '{0}은(는) 이미 같은 등급으로 목록에 있습니다. 그 줄에서 기간을 바꾸세요.',
@@ -111,7 +116,12 @@
       giftHead: 'ISK received', giftGo: 'Load ISK received', giftWhat: 'Reads the ISK others sent to {0} in the last 30 days. EVE refreshes this record once an hour, so a gift sent just now may show late. The corporation button adds the corporation of the sender: check that it is the one named in the reason.',
       giftPlan: '{0} · {1} · {2} ISK per month', giftNone: 'No ISK received in the last 30 days.', giftDone: 'Added', giftLow: 'Less than one month',
       giftBtn: '{2} · {0}, {1} mo.', giftAsk: 'Add {0} "{1}" as {3} until {2}?', giftNote: 'Reason: {0}', giftPart: 'Part of the wallet record did not come. Load it again in a moment.',
-      giftLogin: 'Log in on this device as {0} and allow reading assets and wallet. After the login, enter the admin password again.', giftLoginGo: 'Log in with EVE', giftFail: 'The wallet could not be read. Try again in a moment.',
+      giftLogin: 'Log in on this device as {0} and allow reading assets and wallet. After the login, enter the admin password again.', giftGuess: 'Guess · {2} · {0}, {1} mo.', giftUnsure: 'The reason does not settle which corporation is meant.',
+      autoHead: 'Automatic registration', autoWhat: 'GitHub checks the wallet of {0} every 5 minutes and registers new gifts by itself. EVE refreshes the wallet record once an hour, so a gift is usually registered within about an hour. Gifts whose corporation is unclear, and ISK from characters in United Cats, are not registered and stay in the list below.',
+      autoOff: 'Not set up', autoOn: 'Running', autoBad: 'The login was refused. Connect again.', autoFail: 'The last run failed', autoLast: 'last check {0}', autoHeld: 'to decide: {0}', autoGo: 'Connect the wallet', autoRe: 'Connect the wallet again',
+      autoKey: 'The wallet login of {0} is ready. It can only read the wallet and is gone when this page closes.', autoWrong: 'You logged in as {0}. Connect again as {1}.', autoDone: 'Done',
+      autoSteps: ['Press “Copy the login key”.', 'Open the secrets page on GitHub.', 'Enter {0} as the name, paste the key as the secret and press “Add secret”. If it is there already, change it with the pencil beside {0}.', 'If a character of yours in another corporation may send ISK, add one more secret named {1} with the names of such characters, one per line. They are never put on the public list.'],
+      autoCopy: 'Copy the login key', autoCopied: 'Copied', autoOpen: 'Open the secrets page', giftLoginGo: 'Log in with EVE', giftFail: 'The wallet could not be read. Try again in a moment.',
       freePublic: 'This list is saved in a public repository: anyone can see the names, tiers and dates.',
       fTier: 'Tier', fWho: 'Name or ticker of a character, corporation or alliance', find: 'Find', finding: 'Searching.', findNone: 'No character, corporation or alliance matches "{0}".', findPick: 'Pick who gets it',
       kCharacter: 'Character', kCorporation: 'Corporation', kAlliance: 'Alliance', eWho: 'Find a name and pick one first.', eTwice: '{0} is on the list in that tier already. Change the dates of that row.',
@@ -259,6 +269,162 @@
     }
     o.pay = (Array.isArray(o.pay) ? o.pay : []).concat([ref]); l[i] = o;
     return { list: l, entry: o };
+  }
+  // ---- whom a gift is for (owner, 2026-12-23): below the price of Obsidian, or without a reason, it is Ruby for the sender.
+  // With a reason the corporation is guessed from free text: "Cat4u 입니다", "for Catalyst for you", "캣포유 콥". The sender's own
+  // corporation is compared loosely, any other one only by its whole name or ticker. Used here and by tools/gift-bot.js ----
+  var PLAYER_CORP = 2000000;   // ids below are the game's own corporations
+  var SAID = { 4: 'for', 2: 'to', u: 'you', r: 'are', '&': 'and' };
+  var RUBY = /ruby|루비|рубин|ルビー/i;
+  var OWN_CORP = /corp|콥|코퍼|obsidian|옵시디언|오브시디언|흑요석|корп|обсидиан|コープ|オブシディアン/i;
+  var HANGUL = /[가-힣]/;
+  var FILLER = ('a an the this is its it i am im we are my our for from to by of hi hello hey dear please pls thanks thank thx ty you guys corp corps corporation corporations inc ltd llc obsidian tier plan sub ' +
+    'subscription month months mo days isk bil billion b donation donate support supporter payment pay catseye name ticker gift love good great nice app tool o7 und für danke gracias merci').split(' ');
+  var FILLER_KO = /^(안녕|안녕하세요|안녕하십니까|감사|감사합니다|감사해요|고맙습니다|고마워요|후원|후원금|후원합니다|콥|콥이름|콥명|코퍼레이션|코프|저희|우리|저는|이름|이름은|티커|옵시디언|개월|달|한달|한|두|세|부탁|부탁드립니다|드립니다|드려요|보냅니다|보내요|신청|신청합니다|등록|잘|쓰겠습니다|쓸게요|쓰고|있습니다|입니다|이에요|예요|이요|요|수고|수고하세요|화이팅|캣츠아이)$/;
+  var ENDING = /(이라고|입니다|합니다|이에요|이예요|예요|에요|이요|코퍼레이션|코프|콥|소속|앞으로|에서|으로|로|을|를|은|는|이|가|의|요|용|님)$/;
+  // words of a text: Latin letters, Hangul and digits each on their own, accents dropped
+  function words(s) {
+    return (String(s || '').normalize('NFKC').toLowerCase().replace(/[\u00c0-\u024f]/g, function (c) { return c.normalize('NFD').charAt(0); }).replace(/['’`´]/g, '')
+      .match(new RegExp('[가-힣]+|\\d+|&|(?:(?![가-힣])\\p{L})+', 'gu')) || []);
+  }
+  function canon(l, gap) { return l.map(function (w) { return Object.prototype.hasOwnProperty.call(SAID, w) ? SAID[w] : w; }).join(gap || ''); }
+  function far(a, b) {   // edit distance
+    var p = [], i, j, q;
+    for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) { q = [i]; for (j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; }
+    return p[b.length];
+  }
+  function alike(a, b) { var n = Math.max(a.length, b.length); return n ? 1 - far(a, b) / n : 0; }
+  // the consonants of a word, Hangul or Latin, in one alphabet: 카탈리스트 포 유 and "catalyst for you" are both KTLSTP
+  var LEAD = 'KKNTTLMPPSS-JJJKTP-', TAIL = '-KKKNNNTLKMLLLPLMPPTTNTTKTP-';
+  function bones(s) {
+    var o = '', i, c, n, t;
+    for (i = 0; i < s.length; i++) {
+      c = s.charCodeAt(i) - 0xac00;
+      if (c >= 0 && c < 11172) { o += LEAD[Math.floor(c / 588)] + TAIL[c % 28]; continue; }
+      c = s[i]; n = s[i + 1] || '';
+      if (c === 'c') { t = n === 'h' ? 'J' : /[eiy]/.test(n) ? 'S' : 'K'; } else if (c === 'x') t = 'KS';
+      else if (c === 'p') t = 'P'; else if (c === 'r') t = /[aeiouy]/.test(n) ? 'L' : ''; else t = { k: 'K', q: 'K', g: 'K', d: 'T', t: 'T', b: 'P', f: 'P', v: 'P', s: 'S', z: 'J', j: 'J', l: 'L', m: 'M', n: 'N' }[c] || '';
+      o += t;
+    }
+    return o.replace(/-/g, '').replace(/(.)\1+/g, '$1');
+  }
+  function filler(w) {
+    if (FILLER.indexOf(w) >= 0 || /^\d+$/.test(w)) return true;
+    for (var k = HANGUL.test(w) ? w : ''; k; k = k.replace(ENDING, '') === k ? '' : k.replace(ENDING, '')) if (FILLER_KO.test(k) || !k.replace(ENDING, '')) return true;
+    return false;
+  }
+  function cleanNote(s) { return String(s || '').replace(/^\s*DESC:\s*/i, '').replace(/cat['’]?s\s*eye|캣츠\s*아이/gi, ' ').trim(); }
+  // how well a text names this corporation: 2 its whole name or ticker, 1 close to it, 0 not at all
+  function named(note, corp) {
+    if (!corp || !corp.name) return 0;
+    var all = words(corp.name), w = core(all), l = words(note), best = 0, corpWord = /콥|코퍼|corp/i.test(note), i, j, c, k, raw, sure = '\n' + String(note).toLowerCase() + '\n';
+    var name = canon(all), short = canon(w), tick = canon(words(corp.ticker)), init = w.map(function (x) { return x[0]; }).join(''), first, whole = canon(l), bn = [all, w, words(corp.ticker)].map(function (x) { return bones(canon(x, ' ')); });
+    if (corp.ticker && sure.replace(/[[({<]\s*/g, '[').replace(/\s*[\])}>]/g, ']').indexOf('[' + String(corp.ticker).toLowerCase() + ']') >= 0) return 2;
+    for (i = 0; i < l.length; i++) for (j = i + 1; j <= Math.min(l.length, i + 9); j++) {
+      raw = l.slice(i, j); c = canon(raw);
+      if (c === name || (c === short && (w.length > 1 || c.length > 3)) || (tick && c === tick && (c.length > 2 || c === whole))) return 2;
+      if (raw.every(filler)) continue;
+      if (c.length > 4 && (alike(c, name) >= 0.75 || alike(c, short) >= 0.75)) best = 1;
+      else if (c.length > (corpWord ? 2 : 3) && name.length > 5 && (name.indexOf(c) === 0 || short.indexOf(c) === 0)) best = 1;
+      else if (raw.length === 1 && ((c.length > 4 && w.indexOf(c) >= 0) || (c.length > 2 && c === init))) best = 1;
+      else if (HANGUL.test(c)) {
+        for (k = canon(raw, ' '); k; k = k.replace(ENDING, '') === k ? '' : k.replace(ENDING, '')) {
+          first = bones(k);
+          if (bn.some(function (b) { return b.length > 2 && (first === b || (b.length > 4 && alike(first, b) >= 0.8)); })) { best = 1; break; }
+        }
+      }
+    }
+    return best;
+  }
+  // the pieces of a reason that may be the name of another corporation: [{text, sure}], with and without the words around
+  // it ("for", "thanks", 입니다). sure: written like a ticker
+  function pieces(note) {
+    var out = [], seen = {}, add = function (s, sure) {
+      s = s.replace(/^["'“”‘’\s]+|["'“”‘’\s.!?~]+$/g, '');
+      var k = s.toLowerCase(); if (s.length < 2 || s.length > 50 || seen[k]) return;
+      seen[k] = 1; out.push({ text: s, sure: !!sure || (!/\s/.test(s) && !HANGUL.test(s) && (/\d/.test(s) || s === s.toUpperCase())) });
+    };
+    var tick = /콥|corp|ticker|티커/i.test(note), cut = function (s) {
+      var l = s.replace(new RegExp('([^가-힣\\s])([가-힣])', 'g'), '$1 $2').trim().split(/\s+/).filter(Boolean), all = function (w) { return words(w).every(filler); }, a = 0, b = l.length, i, j;
+      while (a < b && all(l[a])) a++;
+      while (b > a && all(l[b - 1])) b--;
+      if (a === b) return;
+      for (i = a; i >= 0; i--) for (j = b; j <= l.length; j++) if (i === a || j === b) { var x = l.slice(i, j), y = canon(words(x.join(' ')), ' '); add(x.join(' '), tick && x.length === 1); if (y !== words(x.join(' ')).join(' ')) add(y); }
+    };
+    note.replace(/[[({<]([^\])}>]{1,50})[\])}>]/g, function (m, s) { add(s, true); return m; });
+    note.split(/[\n,;:/|()[\]{}<>"“”]+|\s-\s|[.!?](?:\s|$)/).forEach(cut);
+    return out.slice(0, 12);
+  }
+  function core(l) { var w = l.filter(function (x) { return !/^(the|corp|corporation|inc|incorporated|ltd|limited|llc|co)$/.test(x); }); return w.length ? w : l; }
+  // look: {names(texts) -> [{id, name}] (ESI: whole names and tickers), search(text) -> [{id, name, ticker}] (zKillboard),
+  // corp(id) -> {kind, id, name, ticker, members}}. Gives the best fitting open corporations: 4 the name letter by letter, 3 written another way, 2 without
+  // "Inc." or a ticker, 1 a spelling mistake away. One word alone counts only when it is written like a ticker or the
+  // reason speaks of a corporation; the rest is for the owner to decide
+  function other(note, look) {
+    var p = pieces(note), hit = {}, corpWord = /콥|코퍼|corp/i.test(note), seen = function (id, n) { hit[id] = Math.max(hit[id] || 0, n); };
+    p.forEach(function (x) { x.w = words(x.text); x.c = canon(x.w); x.ok = x.w.length > 1 || x.sure || corpWord; });
+    p = p.filter(function (x) { return x.c.length > 1; });
+    if (!p.length) return Promise.resolve([]);
+    return look.names(p.map(function (x) { return x.text; })).then(function (l) {
+      l.forEach(function (y) {
+        var n = canon(words(y.name)), same = p.filter(function (x) { return x.c === n; });
+        if (same.length ? same.some(function (x) { return x.ok; }) : p.some(function (x) { return x.sure; })) seen(y.id, !same.length ? 2 : same.some(function (x) { return x.text.toLowerCase() === y.name.toLowerCase(); }) ? 4 : 3);
+      });
+      // zKillboard is asked one after the other: the pieces like a ticker, then the shortest and the longest wording
+      var some = p.slice().sort(function (a, b) { return b.sure - a.sure || a.text.length - b.text.length; });
+      some = some.length > 4 ? some.slice(0, 2).concat(some.slice(-2)) : some;
+      return some.reduce(function (q, x) {
+        return q.then(function () { return look.search(x.text); }).then(function (r) {
+          (r || []).forEach(function (y) {
+            var w = words(y.name), n = canon(w), k = canon(core(w));
+            p.forEach(function (z) {
+              if (z.ok && n === z.c) seen(y.id, 3);
+              else if (z.ok && k === z.c && k.length > 3) seen(y.id, 2);
+              else if (z.sure && y.ticker && canon(words(y.ticker)) === z.c) seen(y.id, 2);
+              else if (z.c.length > 8 && Math.max(alike(n, z.c), alike(k, z.c)) >= 0.85) seen(y.id, 1);
+            });
+          });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      var ids = Object.keys(hit), best = function (n) {
+        var l = ids.filter(function (k) { return hit[k] === n; });
+        return !n ? [] : !l.length ? best(n - 1) : Promise.all(l.slice(0, 5).map(function (k) { return look.corp(+k); })).then(function (x) { x = x.filter(function (y) { return y && y.members !== 0; }); return x.length ? x : best(n - 1); });
+      };
+      return best(4);
+    });
+  }
+  // -> {who, tier, months, how} or {hold: 'low' (less than a month) | 'corp' (ISK of a corporation, less than Obsidian) | 'unsure'}
+  function judge(g, plan, look) {
+    var note = cleanNote(g.note), w = g.who || {}, corp = w.corporation && w.corporation.id >= PLAYER_CORP ? w.corporation : null;
+    var ruby = giftFor(g.v, plan, 'character'), obs = giftFor(g.v, plan, 'corporation'), as = function (who, y, how) { return { who: { kind: who.kind || 'corporation', id: who.id, name: who.name }, tier: y.tier, months: y.months, how: how }; };
+    if (!ruby && !obs) return Promise.resolve({ hold: 'low' });
+    if (w.character && (!obs || !note || RUBY.test(note))) return Promise.resolve(as(w.character, ruby, 'sender'));
+    if (!obs) return Promise.resolve({ hold: 'corp' });
+    var own = named(note, corp);
+    if (corp && (own === 2 || !note)) return Promise.resolve(as(corp, obs, 'own'));
+    return other(note, look).then(function (l) {
+      var full = l.filter(function (x) { return words(x.name).length > 1 && canon(words(note)).indexOf(canon(words(x.name))) >= 0; });   // the whole name of another one
+      if (own && (full.length !== 1 || full[0].id === corp.id)) return as(corp, obs, 'own');
+      if (full.length === 1) return as(full[0], obs, 'named');
+      if (l.length === 1) return as(l[0], obs, 'named');
+      if (!l.length && corp && OWN_CORP.test(note) && !pieces(note).length) return as(corp, obs, 'own');
+      return { hold: 'unsure' };
+    });
+  }
+  // the searches of judge(): get(url) and post(url, body) give parsed JSON
+  function finder(get, post) {
+    var ESI = 'https://esi.evetech.net', DS = '?compatibility_date=2026-11-19';
+    return {
+      names: function (l) { return post(ESI + '/universe/ids' + DS, l).then(function (r) { return (r && r.corporations) || []; }); },
+      search: function (q) {
+        return get('https://zkillboard.com/autocomplete/' + encodeURIComponent(q) + '/').then(function (l) {
+          return (Array.isArray(l) ? l : []).filter(function (x) { return x && x.type === 'corporation' && +x.id >= PLAYER_CORP; }).map(function (x) { var m = /^(.*) \[([^\]]{1,5})\]$/.exec(x.name); return { id: +x.id, name: m ? m[1] : String(x.name), ticker: m ? m[2] : '' }; });
+        });
+      },
+      corp: function (id) { return get(ESI + '/corporations/' + id + DS).then(function (x) { return x && x.name ? { kind: 'corporation', id: id, name: x.name, ticker: x.ticker || '', members: x.member_count } : null; }); }
+    };
   }
   function cleanFree(f, list, i, L) {
     L = L || S.en;
@@ -563,7 +729,7 @@
   function freeList() {
     var T = L(), day = eveDay(Date.now()), rank = { stOn: 0, stSoon: 1, stOver: 2 };
     var list = (doc.unlimited || []).map(function (x, i) { return { x: x, i: i, st: state(x) }; }).sort(function (a, b) { return rank[a.st] - rank[b.st] || ((a.x.until || '9') < (b.x.until || '9') ? -1 : 1); });
-    return '<p>' + esc(T.freeWhat) + '</p><p class="note">' + esc(T.freePublic) + '</p>' + giftBox() + '<div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newFree) + '</button></div>' +
+    return '<p>' + esc(T.freeWhat) + '</p><p class="note">' + esc(T.freePublic) + '</p>' + autoBox() + giftBox() + '<div class="adm-acts"><button type="button" class="adm-go" data-adm="new">' + esc(T.newFree) + '</button></div>' +
       (list.length ? '<ul class="adm-list">' + list.map(function (r) {
         var x = r.x, left = x.until ? Math.round((Date.parse(x.until) - Date.parse(day)) / 864e5) + 1 : 0;
         return '<li' + (r.st === 'stOver' ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(x.name) + '</b><span class="note"><span class="adm-st ' + r.st + '">' + esc(r.st === 'stOn' ? T.frOn : T[r.st]) + '</span> · <b>' + tierOf(x) + '</b> · ' + esc(T[KINDS[x.kind]] || x.kind) +
@@ -574,6 +740,30 @@
   }
   var gifts = null;   // what the wallet gave, for as long as the window is open
   function mil(v) { return v >= 1e9 ? Math.round(v / 1e7) / 100 + 'B' : Math.round(v / 1e4) / 100 + 'M'; }
+  // the automatic registration (tools/gift-bot.js, run by the notice repository): how it is doing, and the login it needs
+  var auto = null, copied = false, SECRET = 'EVE_WALLET', SKIP = 'EVE_SKIP', FLOW = 'gifts.yml';
+  function autoLoad() {
+    if (auto) return;
+    auto = {};
+    gh(repo() + '/contents/gifts.json?ref=main').then(function (j) { return JSON.parse(b64utf8(j.content)); }, function (e) { if (e.status === 404) return null; throw e; }).then(function (st) {
+      auto.st = st;
+      return gh(repo() + '/actions/workflows/' + FLOW + '/runs?per_page=1&status=completed', { anon: true }).then(function (r) { return r.workflow_runs && r.workflow_runs[0]; }, function () { return null; });
+    }).then(function (r) { auto.run = r; auto.ok = true; paint(); }, function () { auto.ok = false; paint(); });
+  }
+  function autoBox() {
+    var T = L(), P = api.plan, k = api.key && api.key(), st = auto && auto.st, run = auto && auto.run, page = 'https://github.com/' + repo().replace(/^\/repos\//, '') + '/settings/secrets/actions', h;
+    if (!api.walletKey) return '';
+    autoLoad();
+    var held = st && gifts && gifts.state === 'ok' ? gifts.list.filter(function (g) { return (st.held || []).indexOf(g.ref) >= 0 && !giftDone(doc.unlimited, g.ref); }).length : 0;
+    h = '<section class="adm-gifts"><h3>' + esc(T.autoHead) + '</h3><p class="note">' + esc(f(T.autoWhat, P.to.name)) + '</p>';
+    if (auto && auto.ok) h += '<p><b class="' + (st && !st.bad && !(run && run.conclusion === 'failure') ? 'adm-st stOn' : 'bad') + '">' + esc(!st ? T.autoOff : st.bad ? T.autoBad : run && run.conclusion === 'failure' ? T.autoFail : T.autoOn) + '</b>' +
+      (st && run ? ' <span class="note">' + esc(f(T.autoLast, new Date(run.updated_at).toLocaleString(api.lang()))) + (held ? ' · ' + esc(f(T.autoHeld, held)) : '') + '</span>' : '') + '</p>';
+    if (k && k.key) {
+      h += '<p>' + esc(f(T.autoKey, k.name)) + '</p><ol class="adm-steps">' + T.autoSteps.map(function (x) { return '<li>' + esc(f(x, x.indexOf('{0}') >= 0 ? SECRET : '', SKIP)) + '</li>'; }).join('') + '</ol><div class="adm-acts"><button type="button" class="adm-go" data-adm="keycopy">' + esc(copied ? T.autoCopied : T.autoCopy) + '</button>' +
+        '<a href="' + esc(page) + '" target="_blank" rel="noopener">' + esc(T.autoOpen) + ' ↗</a><button type="button" data-adm="keydone">' + esc(T.autoDone) + '</button></div>';
+    } else h += (k ? '<p class="bad">' + esc(f(T.autoWrong, k.name, P.to.name)) + '</p>' : '') + '<div class="adm-acts"><button type="button" data-adm="walletkey">' + esc(st ? T.autoRe : T.autoGo) + '</button></div>';
+    return h + '</section>';
+  }
   function giftBox() {
     var T = L(), P = api.plan, h;
     if (!P || !api.gifts) return '';
@@ -589,7 +779,9 @@
           var y = who[k] && giftFor(g.v, P, k);
           return y ? '<button type="button" data-adm="gift" data-i="' + i + '" data-kind="' + k + '">' + esc(f(T.giftBtn, T[KINDS[k]], y.months, y.tier)) + '</button>' : '';
         }).join('');
-        return '<li' + (done ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(giver.name) + ' · ' + mil(g.v) + ' ISK</b><span class="note">' + esc(eveDay(g.at) + (side ? ' · ' + side : '')) + '</span>' + (g.note ? '<span class="note">' + esc(f(T.giftNote, g.note)) + '</span>' : '') + '</div>' +
+        var gs = g.guess, y = gs && gs.who;
+        if (y && !Object.keys(KINDS).some(function (k) { return who[k] && who[k].id === y.id; })) btn = '<button type="button" class="adm-go" data-adm="gift" data-i="' + i + '" data-kind="guess">' + esc(f(T.giftGuess, y.name, gs.months, gs.tier)) + '</button>' + btn;
+        return '<li' + (done ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(giver.name) + ' · ' + mil(g.v) + ' ISK</b><span class="note">' + esc(eveDay(g.at) + (side ? ' · ' + side : '')) + '</span>' + (g.note ? '<span class="note">' + esc(f(T.giftNote, g.note)) + '</span>' : '') + (!done && gs && gs.hold === 'unsure' ? '<span class="note">' + esc(T.giftUnsure) + '</span>' : '') + '</div>' +
           '<div class="adm-row-acts">' + (done ? '<span class="note">' + esc(T.giftDone) + '</span>' : btn || '<span class="note">' + esc(T.giftLow) + '</span>') + '</div></li>';
       }).join('') + '</ul>' : '<p class="note">' + esc(T.giftNone) + '</p>';
     } else if (gifts && !/^(none|scope|bad)$/.test(gifts.state)) h += '<p class="bad">' + esc(T.giftFail) + '</p>';
@@ -597,10 +789,18 @@
   }
   function loadGifts() {
     busy = true; msg = L().loading; msgBad = false; paint();
-    api.gifts().then(function (g) { gifts = g; }, function () { gifts = { state: 'fail', list: [] }; }).then(function () { busy = false; msg = ''; paint(); });
+    api.gifts().then(function (g) { gifts = g; }, function () { gifts = { state: 'fail', list: [] }; }).then(function () { busy = false; msg = ''; paint(); guess(gifts); });
+  }
+  // what the rules make of the gifts that are not on the list yet, one after the other
+  function guess(g) {
+    if (!api.look || !g || g.state !== 'ok') return;
+    g.list.filter(function (x) { return x.note && !giftDone(doc.unlimited, x.ref); }).slice(0, 20).reduce(function (p, x) {
+      return p.then(function () { return judge(x, api.plan, api.look); }).then(function (r) { x.guess = r; if (gifts === g && !form && tab === 'free' && (r.hold === 'unsure' || r.how === 'named')) paint(); }, function () { /* no guess */ });
+    }, Promise.resolve());
   }
   function takeGift(g, kind) {
-    var T = L(), who = g && g.who && g.who[kind], y = who && giftFor(g.v, api.plan, kind), next, r;
+    var own = kind !== 'guess', T = L(), who = g && (own ? g.who && g.who[kind] : g.guess && g.guess.who), y = who && (own ? giftFor(g.v, api.plan, kind) : g.guess), next, r;
+    if (who) kind = who.kind;
     if (!y || giftDone(doc.unlimited, g.ref)) return;
     next = JSON.parse(JSON.stringify(doc)); r = gifted(next.unlimited, who, y.months, g.ref, 0, y.tier);
     if (!root.confirm(f(T.giftAsk, T[KINDS[kind]], who.name, r.entry.until || T.ever, y.tier))) return;
@@ -708,7 +908,7 @@
       keep(tok);
       return dropOldKey(tok).catch(function () { return false; });
     }).then(function (dropped) {
-      busy = false; tab = 'notice';
+      busy = false; tab = api.key && api.key() ? 'free' : 'notice';
       return load().then(function () { msg = T.setupDone + (dropped ? ' ' + T.oldGone : ''); msgBad = false; paint(); });
     }, function (x) {
       busy = false;
@@ -724,7 +924,7 @@
       // a token sealed before this check is held to it too; only a clear answer refuses it
       return narrow(tok).catch(function (x) { if (x.message === T.wideCheck) return true; throw x; }).then(function () {
         keep(tok);
-        busy = false; msg = ''; tab = 'notice';
+        busy = false; msg = ''; tab = api.key && api.key() ? 'free' : 'notice';
         load();
       }, function (x) { busy = false; msg = x.message; msgBad = true; paint(); });
     }, function () { busy = false; msg = T.pwBad; msgBad = true; paint(); });
@@ -832,6 +1032,9 @@
     if (a === 'find') { findWho(); return; }
     if (a === 'gifts') { loadGifts(); return; }
     if (a === 'giftlogin') { api.giftLogin().catch(function () { /* the login page shows its own error */ }); return; }
+    if (a === 'walletkey') { api.walletKey().then(function (c) { if (c) { copied = false; paint(); } }, function () { /* the login page shows its own error */ }); return; }
+    if (a === 'keycopy') { navigator.clipboard.writeText(api.key().key).then(function () { copied = true; paint(); }, function () { root.prompt(L().autoCopy, api.key().key); }); return; }
+    if (a === 'keydone') { api.key(true); copied = false; auto = null; paint(); return; }
     if (a === 'gift') { takeGift(gifts && gifts.list[i], t.getAttribute('data-kind')); return; }
     if (a === 'months') {   // the period from the first day in the form, or from today
       var el = box.querySelector('[data-adm-form="free"]'), n = +t.getAttribute('data-n'), first = el.elements.from;
@@ -911,7 +1114,7 @@
 
   var X = {
     init: init, open: open, close: close, ready: ready, setLang: function () { if (box && !box.hidden) { labels(); paint(); } },
-    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state, cleanFree: cleanFree, monthsEnd: monthsEnd, extended: extended, gifted: gifted, giftFor: giftFor, giftDone: giftDone,
+    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state, cleanFree: cleanFree, monthsEnd: monthsEnd, extended: extended, gifted: gifted, giftFor: giftFor, giftDone: giftDone, judge: judge, named: named, pieces: pieces, finder: finder,
     tally: tally, move: move, sniff: sniff, slug: slug, serialize: serialize, utf8b64: utf8b64, b64utf8: b64utf8,
     seal: seal, unseal: unseal, tokenUrl: tokenUrl, oldPatch: oldPatch, S: S
   };

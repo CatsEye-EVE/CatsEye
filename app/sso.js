@@ -10,7 +10,9 @@
    signing that character out, or everyone, erases it.
    Room pass (WCSSO.pass): a second, separate login with the scope publicData only, kept in wcmap:ssoRoom. Its fresh
    access token proves who you are to a member of a locked room (app/roomlock.js); it reads nothing private, so handing
-   it to that member gives them nothing but your character's name. */
+   it to that member gives them nothing but your character's name.
+   Wallet key (WCSSO.key): a login of the owner's own character for reading its wallet and nothing else. Its refresh token is
+   handed to the owner window once (app/admin.js, for tools/gift-bot.js) and never stored here. */
 (function () {
   'use strict';
   var CLIENT_ID = 'ba0bf39e7e7245c2a1ebd19695489560';
@@ -37,7 +39,7 @@
   var EXTRA = featureScopes(Object.keys(FEATURES)).concat(['esi-killmails.read_killmails.v1', 'esi-markets.read_character_orders.v1',
     'esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
     'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1']);
-  var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData';
+  var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData', KEY_PASS = 2, KEY_SCOPE = 'esi-wallet.read_character_wallet.v1';
   var LAST = 'wcmap:ssoLast', LAST_MS = 30 * 60e3;   // the last login made for one character: who was meant, who came back
   var TIMEOUT_MS = 20000;
   var FRESH_MS = 5 * 60e3;   // a token is renewed this long before it runs out: a slow ESI page can take minutes
@@ -233,7 +235,7 @@
     return null;
   }
   // more: scopes from EXTRA to ask for this time (never inherit another character’s grants)
-  // pass: the room pass login (scope publicData only, stored apart)
+  // pass: the room pass login (scope publicData only, stored apart), or KEY_PASS
   // want: the character this login is for. CCP's login page cannot be told which character to pick, so the one that
   // comes back is checked against it (lastLogin()). In the desktop app, a second try after the wrong character came
   // back starts from a signed-out login page, where another EVE account can be entered
@@ -244,7 +246,7 @@
     want = +want || 0;
     var epoch = loginEpoch, prior = want && charOf(want);
     var before = lastLogin(), fresh = !!(want && before && before.want === want && before.got !== want);
-    var v = rand(32), state = rand(16), add = extras(more), ask = pass ? [PASS_SCOPE] : extras(extras(prior && prior.scp || []).concat(add));
+    var v = rand(32), state = rand(16), add = extras(more), ask = pass === KEY_PASS ? [KEY_SCOPE] : pass ? [PASS_SCOPE] : extras(extras(prior && prior.scp || []).concat(add));
     if (!ask.length) ask = SCOPES;
     busy = challenge(v).then(function (c) {
       if (epoch !== loginEpoch) throw new Error('state');
@@ -253,7 +255,7 @@
       if (desktop) {
         return window.wcDesktop.login(url, { fresh: fresh }).then(function (back) { return back && epoch === loginEpoch ? finish(back, state, v, pass, want) : null; });
       }
-      try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now(), pass: pass ? 1 : 0, want: want }; if (onDscan()) all[state].to = 'd'; keepPending(all); } catch (e) { throw new Error('storage'); }
+      try { var all = pendings(); all[state] = { v: v, h: location.hash, t: Date.now(), pass: +pass || 0, want: want }; if (onDscan()) all[state].to = 'd'; keepPending(all); } catch (e) { throw new Error('storage'); }
       location.assign(url);
       // the page normally leaves; if the browser stays (blocked, Esc), the button works again after a while
       return new Promise(function (_, no) { setTimeout(function () { no(new Error('stay')); }, 15000); });
@@ -269,6 +271,7 @@
       .then(function (j) {
         checkIdle();
         if (epoch !== loginEpoch) throw new Error('state');
+        if (pass === KEY_PASS) { var kc = claims(j.access_token); return { id: kc.id, name: kc.name, pass: true, key: kc.id === PLAN.to.id && covers(kc.scp, KEY_SCOPE) ? j.refresh_token || '' : '' }; }
         if (idleDays && storeIdle(idleDays, Date.now())) scheduleIdle();
         if (pass) { var pc = passTake(j); emit(); return { id: pc.id, name: pc.name, pass: true }; }
         var meant = want ? charOf(want) : null, c = take(j, true), x = read();
@@ -297,7 +300,7 @@
     var here = location.href;
     try { history.replaceState(history.state, '', location.pathname + ((p && p.h) || '')); } catch (e) { /* file */ }
     if (!p || !p.v || !(Date.now() - p.t >= 0 && Date.now() - p.t < PEND_MS)) return Promise.reject(new Error('state'));
-    return finish(here, state, p.v, !!p.pass, +p.want || 0);
+    return finish(here, state, p.v, +p.pass || 0, +p.want || 0);
   }
 
   function refresh(id) {
@@ -697,6 +700,7 @@
     on: function (f) { subs.push(f); },
     member: member,
     PLAN: PLAN,
+    key: function () { return login(null, KEY_PASS); },
     openFor: openFor,
     onMember: function (f) { allySubs.push(f); },
     CLIENT_ID: CLIENT_ID,

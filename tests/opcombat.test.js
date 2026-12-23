@@ -96,7 +96,7 @@ test('the pack holds group summaries only, and the sections show tickers, years 
   assert.ok(html.includes('거점 추정') && html.includes('킬메일 12건'), 'uses are killmails, with the estimated base');
   assert.ok(html.includes('그 전 4주: <b class="opi-c opi-c-e">적</b>'), 'a change from the 4 weeks before is shown');
   assert.ok(html.includes('기준 승패') && html.replace(/<[^>]+>/g, '|').includes('|1승||1무||5패|') && html.replace(/<[^>]+>/g, '').includes('교전 7번 · ISK 효율 10%'), 'the fight record is seen from the pilot\'s group');
-  assert.ok(html.includes('<summary>상대별 가장 큰 교전</summary>') && html.includes('2026년 11월 2일'), 'the biggest fight with its year, folded');
+  assert.ok(html.includes('<summary>상대별 최대 교전</summary>') && html.includes('2026년 11월 2일'), 'the biggest fight with its year, folded');
   assert.ok(!/이빅션|먼저 잡|잘 들어감/.test(html), 'facts only');
   assert.ok(!/AI/.test(html), 'a trained model is called that');
 });
@@ -155,7 +155,7 @@ test('old losses give fits, not sorties, and a weak first guess is not shown as 
   assert.deepStrictEqual(j(r.duet.sortie.hulls.map((x) => [x.hull, x.sorties])), [[587, 12]], 'no sorties from losses of two years ago');
   assert.deepStrictEqual(j(r.duet.fits.fits.map((x) => x.hull)), [19720], 'their fits still count');
   const html = O.render(r, c), next = html.slice(html.indexOf('opi-s-insight'), html.indexOf('opi-grid'));
-  assert.ok(next.includes('뚜렷하지 않음') && !next.includes('>9%<'), 'a 9% guess is not named');
+  assert.ok(next.includes('불분명') && !next.includes('>9%<'), 'a 9% guess is not named');
   assert.ok(next.includes('더 포지'), 'a likely one is');
   // the fit as the round window: a slot per module, named on hover or tap, nothing dashed when the loss is the usual fit
   assert.deepStrictEqual(j(r.duet.fits.fits[0].latest.rack), { high: [2889], mid: [448], low: [], rig: [], sub: [], bay: [] });

@@ -1940,7 +1940,7 @@
     if (!P) return '';
     return '<div class="opi-how"><b>' + esc(T('opi.moreHow')) + '</b><ul class="opg-facts">' +
       (at ? li('opi.how.price', TIERS.slice(at).map(function (x) { return esc(T('opi.how.price' + x, price(P.tiers[x].isk))); }).join('<br>')) : '') +
-      li('opi.how.to', '<b>' + esc(P.to.name) + '</b>') + (at < 2 ? li('opi.how.amount', esc(T('opi.how.amountV', price(P.tiers.Ruby.isk * 15), 15))) : '') + li('opi.how.note', esc(T('opi.how.noteV'))) +
+      li('opi.how.to', '<b>' + esc(P.to.name) + '</b>') + (at < 2 ? li('opi.how.amount', esc(T('opi.how.amountV', price(P.tiers.Ruby.isk * 15), 15))) : '') + li('opi.how.note', esc(T('opi.how.noteV'))) + li('opi.how.when', esc(T('opi.how.whenV'))) +
       '</ul><a href="' + DISCORD + '" target="_blank" rel="noopener">' + esc(T('opi.moreAsk')) + '</a></div>';
   }
   // the three tiers side by side, a line for each thing they show (owner: "모델을 각각 비교하는 표 한장으로")

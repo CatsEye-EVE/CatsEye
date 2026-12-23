@@ -42,7 +42,7 @@ test('fleets of the same ships on several days are a doctrine, with its usual ma
   deq(g.docs.map((d) => [d.main, d.fleets, d.days, d.med]), [[CERB, 4, 4, 15], [RAVEN, 2, 2, 15]]);
   assert.strictEqual(g.rare, 1, 'the fleet of one day');
   deq(g.docs[0].hulls.map((x) => x[0]), [CERB, BASI, CLAYMORE]);
-  deq(g.docs[0].roles, { line: 0.8, logi: 0.133, command: 0.067 });
+  deq(g.docs[0].roles, { dps: 0.8, logi: 0.133, command: 0.067 });
   deq(g.docs.map((d) => d.level), [1, 0], 'how often it was seen says how sure it is');
   assert.strictEqual(G.level(8, 3), 2);
   assert.strictEqual(G.level(20, 2), 0, 'many fights of one weekend are still few signs');
@@ -54,18 +54,18 @@ test('small groups: five pilots make a fleet when there are few of ten', () => {
   deq([g.min, g.fleets, g.docs.length], [5, 3, 1]);
 });
 
-test('likely commanders: who flew the flag cruiser, on how many days and how lately; others may only be regulars in command ships', () => {
+test('likely commanders: who flew the flag cruiser, on how many days and how lately; a command ship is a task, not a sign of an FC', () => {
   const kms = [1, 3, 6, 9].map((d) => cerbs(d, 901)).concat([2].map((d) => cerbs(d, 902)), [40, 44, 48, 52].map((d) => cerbs(d, 903)));
   const g = G.read(kms, mine, group, NOW);
   deq(g.fcs.map((x) => [x.id, x.n, x.days, x.level, x.corp]), [[901, 4, 4, 2, CORP], [903, 4, 4, 1, CORP], [902, 1, 1, 0, CORP]]);
   deq(g.fcs[0].led, [[0, 4]], 'the doctrine they were seen with');
-  deq(g.cmd.map((x) => [x.id, x.n]), [[160, 9]]);
-  assert.ok(!g.cmd.some((x) => g.fcs.some((y) => y.id === x.id)));
+  deq(g.roles.command.map((x) => [x[0], x[1]]), [[160, 9]]);
+  assert.ok(!('cmd' in g) && !g.fcs.some((x) => x.id === 160));
   deq(g.roles.logi.map((x) => x[1]), [9, 9]);
-  // a fleet whose line is a command ship: nobody in it stands out
+  // a doctrine whose damage is a command ship: its pilots are DPS
   const same = G.read([1, 2, 3, 4].map((d) => kill(NOW - d * DAY, 5, line(12, CLAYMORE))), mine, group, NOW);
-  deq(same.cmd, []);
-  deq(same.docs[0].roles, { line: 1 });
+  deq(same.fcs, []); assert.ok(!same.roles.command);
+  deq(same.docs[0].roles, { dps: 1 });
 });
 
 const STATS = { info: { name: 'Test Alliance', memberCount: 300 }, shipsDestroyed: 900, shipsLost: 300, labels: {}, activity: {} };
@@ -128,7 +128,7 @@ test('the clock of a group is zKillboard\'s own count when there is enough of it
 test('texts in seven languages with the same placeholders, no pilot in the code, and shipped', () => {
   const src = read('app/i18n.js'), js = read('app/opgroup.js'), rows = {};
   for (const m of src.matchAll(/^ {4}'(op[gi]\.[^']+)': \[(.*)\],$/gm)) { assert.ok(!rows[m[1]], m[1] + ' twice'); rows[m[1]] = m[2]; }
-  const used = [...(js + read('app/opintel.js')).matchAll(/'(opg\.[A-Za-z0-9]+)'/g)].map((m) => m[1]).concat(['dl0', 'dl1', 'dl2', 'fcl0', 'fcl1', 'fcl2'].map((k) => 'opg.' + k), ['gsum', 'gdoc', 'gfc', 'gcore'].flatMap((k) => ['opi.s.' + k, 'opi.q.' + k]));
+  const used = [...(js + read('app/opintel.js')).matchAll(/'(opg\.[A-Za-z0-9]+)'/g)].map((m) => m[1]).concat(['lv0', 'lv1', 'lv2'].map((k) => 'opg.' + k), ['gsum', 'gdoc', 'gfc', 'gcore'].flatMap((k) => ['opi.s.' + k, 'opi.q.' + k]));
   deq([...new Set(used)].filter((k) => !rows[k]), []);
   deq(Object.keys(rows).filter((k) => k.startsWith('opg.') && !used.includes(k)), [], 'and every text is used');
   used.forEach((k) => {

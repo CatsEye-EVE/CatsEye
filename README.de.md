@@ -14,7 +14,8 @@
 - Der Local-Bedrohungscheck steht jetzt in D-Scan & Local-Intel, direkt unter der abgefragten Liste.
 - Analysen zählen jetzt je Gerät statt je Charakter: am Tag drei Piloten, eine Corporation oder Allianz und drei Local-Bedrohungschecks, für alle deine Charaktere zusammen. Zurückgesetzt wird zur Downtime (11:00 EVE-Zeit).
 - Die Jita-Preise im Marktüberblick werden häufiger aktualisiert.
-- Die Seite „Über Cat's Eye“ ordnet die Funktionen nach Themen: Karte und Routen, Intel und Kämpfe, Markt und Assets, Wurmlöcher.
+- Die Seite „Über Cat's Eye“ und die Werkzeuge ordnen ihre Funktionen nach Themen, jedes mit eigener Farbe.
+- Die Analyseseiten nennen die Rollen einheitlich DPS und LOGI, und ihre Texte sind kürzer.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.

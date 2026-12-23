@@ -7476,14 +7476,14 @@
     A.on(meChanged);
     var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
     if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
-    back.then(function (c) { if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
+    back.then(function (c) { if (c && c.key != null) { adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
       function (err) { meErr = ssoFail(err); pop.hidden = false; renderSso(); });
     meChanged();
   }
 
   // ---------- owner window (app/admin.js): opened with #admin; the login window shows it while unlocked ----------
   // app/admin.js is loaded only when the owner opens the window: nobody else needs its 30 KB
-  var adminOn = false, adminP = null;
+  var adminOn = false, adminP = null, adminKey = null;   // adminKey: the wallet login just made for the automatic registration
   function initAdmin() {
     if (onClaude || !window.fetch || !window.WCLive || !(window.crypto && window.crypto.subtle)) return;
     adminOn = true;
@@ -7506,6 +7506,9 @@
         // ISK sent to the owner's character, with who sent it and the corporation and alliance they are in now
         plan: window.WCSSO && window.WCSSO.PLAN,
         giftLogin: function () { return window.WCAssets.grant(); },
+        walletKey: function () { return window.WCSSO.key().then(function (c) { adminKey = c; return c; }); },   // the web page leaves for the login and comes back with it
+        key: function (done) { var k = adminKey; if (done) adminKey = null; return k; },
+        look: window.WCAdmin.finder(function (u) { return /zkillboard/.test(u) ? zkApi(u) : window.WCNet.publicJson(u); }, function (u, b) { return esiPost(u.replace(/^https:\/\/[^/]+|\?.*$/g, ''), b); }),
         gifts: function () {
           return window.WCAssets.gifts(window.WCSSO.PLAN.to.id).then(function (g) {
             var ids = g.list.map(function (x) { return x.from; }).filter(function (x, i, l) { return l.indexOf(x) === i; }), o = {}, side = {};

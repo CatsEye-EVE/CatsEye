@@ -15,7 +15,8 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - The local threat check moved into D-scan & local intel, right under the list you looked up.
 - Analyses are now counted per device, not per character: three pilots, one corporation or alliance and three local threat checks a day, shared by all your characters. They refill at downtime (11:00 EVE time).
 - The Jita prices in the market overview are refreshed more often.
-- The About page lists its features by topic: map and routes, intel and fights, market and assets, wormholes.
+- The About page and the Tools page group their features by topic, each with its own colour.
+- The analysis pages say DPS and LOGI throughout, and their texts are shorter.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
