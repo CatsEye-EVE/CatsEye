@@ -144,12 +144,12 @@
   }
   /* a fight's time: the language's clock, with EVE time beside it where the two differ (ko, ja), so a time in
      the list can be matched against the logs, zKillboard and the charts, which all use EVE time */
-  function eveClock(ms) { var d = new Date(ms); return 'EVE ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
-  function fightWhen(ms) { var local = when(new Date(ms).toISOString()); return tzOff() ? local + ' · ' + eveClock(ms) : local + ' EVE'; }
+  function eveAt(ms) { var d = new Date(ms); return 'EVE ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
+  function fightWhen(ms) { var local = when(new Date(ms).toISOString()); return tzOff() ? local + ' · ' + eveAt(ms) : local + ' EVE'; }
   // a row in the fight list: the date in .pvp-when ("10/18 15:35", or "10/18 06:35 EVE" where the two clocks are
   // the same), and EVE time at the start of the row's second line where they differ
   function rowWhen(ms) { return tzOff() ? when(new Date(ms).toISOString()) : fightWhen(ms); }
-  function rowEve(ms) { return tzOff() ? eveClock(ms) + ' · ' : ''; }
+  function rowEve(ms) { return tzOff() ? eveAt(ms) + ' · ' : ''; }
   function when(iso) {   // "11/29 18:41" in the language's time zone
     var ms = Date.parse(iso); if (isNaN(ms)) return '';
     var d = new Date(ms + tzOff() * 60000);

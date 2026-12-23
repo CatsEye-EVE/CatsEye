@@ -9,13 +9,14 @@
 <!-- release:start -->
 **[5.2.0 · Niveles Ruby y Obsidian en el análisis de corporaciones y alianzas](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
 
-- El análisis de corporaciones y alianzas tiene niveles para colaboradores. Ruby añade las doctrinas principales y los posibles FC; Obsidian, además, el ajuste de cada doctrina, los habituales de la flota y un historial más largo. Ruby es para un personaje y Obsidian para toda la corporación; ninguno tiene límite diario. Todo lo que se mostraba sigue en el nivel gratuito, Silver. La página de análisis tiene una tabla para compararlos.
-- Nombres más claros: Análisis del rival es ahora Análisis de piloto y corp, Análisis del registro de combate es Mis registros de combate y Análisis del local es Análisis de amenazas del local.
+- El análisis de corporaciones y alianzas tiene niveles para colaboradores. Ruby añade las doctrinas principales y los posibles FC; Obsidian, además, el ajuste de cada doctrina, los habituales de la flota y un historial más largo. Ruby es para un personaje y Obsidian para toda la corporación; ninguno tiene límite diario. Para una alianza entera, contacta con el administrador. Todo lo que se mostraba sigue en el nivel gratuito, Silver. La página de análisis tiene una tabla para compararlos.
+- Nombres más claros: Análisis del rival es ahora Análisis de piloto y corp y Análisis del local es Análisis de amenazas del local.
 - El análisis de amenazas del local está ahora en D-scan e intel de local, justo debajo de la lista consultada.
 - Los análisis se cuentan ahora por dispositivo y no por personaje: al día, tres pilotos, una corporación o alianza y tres análisis de amenazas del local, entre todos tus personajes. Se reinician en el downtime (11:00 hora EVE).
 - Los precios de Jita en el panorama del mercado se actualizan con más frecuencia.
 - La página Acerca de y la de herramientas agrupan las funciones por tema, cada uno con su color.
 - Las páginas de análisis usan DPS y LOGI en todas partes, con textos más breves.
+- El análisis del registro de combate mostraba la hora actual como hora EVE del combate; corregido.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
@@ -46,7 +47,7 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 
 - **[Gatecamps y ganks](https://catseye-eve.github.io/CatsEye/guide-es.html#camps)**: el feed en vivo de zKillboard marca los portales acampados en low y null y los ganks en highsec, en el mapa y en tu ruta.
 - **[Muertes y combates en vivo](https://catseye-eve.github.io/CatsEye/guide-es.html#live)**: cada kill de jugador de la última hora en el mapa, combates con ambos bandos y gangs en roaming con su recorrido.
-- **[D-scan e intel de local](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo. Con la sesión de EVE, el análisis de amenazas del local que hay debajo muestra quién es peligroso y quién vuela junto, tres listas al día. [Mis registros de combate](https://catseye-eve.github.io/CatsEye/guide-es.html#pvp) repasa un combate desde tus logs o killmails y lo reproduce en 3D.
+- **[D-scan e intel de local](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo. Con la sesión de EVE, el análisis de amenazas del local que hay debajo muestra quién es peligroso y quién vuela junto, tres listas al día. [Análisis del registro de combate](https://catseye-eve.github.io/CatsEye/guide-es.html#pvp) repasa un combate desde tus logs o killmails: daño, DPS, aciertos y rivales.
 - **[Análisis de piloto y corp](https://catseye-eve.github.io/CatsEye/guide-es.html#opi)**: inicia sesión con EVE y escribe un piloto: peligro, horas de actividad, naves habituales, fits perdidos, posibles alts y el próximo combate. De una corporación o alianza muestra cuándo, dónde y en qué combate; los colaboradores ven también sus doctrinas y posibles FC. Al día, tres pilotos y una corporación o alianza, con killmails públicos.
 
 ### Mercado y activos
@@ -135,7 +136,7 @@ Los registros de personajes se guardan en el dispositivo. Por defecto el contado
 | ESI (Fenris) | Nombres escritos en Seguimiento, para buscar su ID | Solo al pulsar Seguir |
 | Tu webhook de Discord | Texto del aviso: título, sistema y un enlace | Solo después de pegar tu propia URL de webhook, mientras la página o la app están abiertas |
 | Web3Forms (api.web3forms.com), por correo a evecatseye@gmail.com | Tu informe y su tipo, nombre e ID del personaje, versión de Cat's Eye, idioma de la página, web o app, navegador | Solo al pulsar Enviar en Informar de un error |
-| A ningún sitio | Registros de juego abiertos en Mis registros de combate, D-scans pegados, los totales diarios y la última lista de Mis activos (la lista se borra al cerrar sesión), el registro de operaciones y comisiones y las copias de seguridad de Mis registros, archivos de Nexum abiertos en la ruta | Se leen y se guardan solo en tu dispositivo |
+| A ningún sitio | Registros de juego abiertos en Análisis del registro de combate, D-scans pegados, los totales diarios y la última lista de Mis activos (la lista se borra al cerrar sesión), el registro de operaciones y comisiones y las copias de seguridad de Mis registros, archivos de Nexum abiertos en la ruta | Se leen y se guardan solo en tu dispositivo |
 | Fenris (login.eveonline.com, esi.evetech.net) | Inicio de sesión y los datos del personaje que permitiste: ver [Inicio de sesión](https://catseye-eve.github.io/CatsEye/guide-es.html#login) | Solo después de iniciar sesión |
 
 </details>

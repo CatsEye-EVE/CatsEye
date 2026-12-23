@@ -10,13 +10,14 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 <!-- release:start -->
 **[5.2.0 · Ruby and Obsidian tiers for the corp and alliance analysis](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
 
-- The corp and alliance analysis has supporter tiers. Ruby adds main doctrines and likely FCs; Obsidian adds the fit of each doctrine, fleet regulars and a longer record. Ruby is for one character, Obsidian for a whole corporation, and neither has a daily limit. Everything shown until now stays in the free tier, Silver. The analysis page has a table to compare them.
-- Clearer names: Opponent analysis is now Pilot & corp analysis, Combat log analysis is My combat logs, and Local analysis is the Local threat check.
+- The corp and alliance analysis has supporter tiers. Ruby adds main doctrines and likely FCs; Obsidian adds the fit of each doctrine, fleet regulars and a longer record. Ruby is for one character, Obsidian for a whole corporation, and neither has a daily limit. For a whole alliance, contact the admin. Everything shown until now stays in the free tier, Silver. The analysis page has a table to compare them.
+- Clearer names: Opponent analysis is now Pilot & corp analysis, and Local analysis is the Local threat check.
 - The local threat check moved into D-scan & local intel, right under the list you looked up.
 - Analyses are now counted per device, not per character: three pilots, one corporation or alliance and three local threat checks a day, shared by all your characters. They refill at downtime (11:00 EVE time).
 - The Jita prices in the market overview are refreshed more often.
 - The About page and the Tools page group their features by topic, each with its own colour.
 - The analysis pages say DPS and LOGI throughout, and their texts are shorter.
+- The combat log analysis showed the present time as a fight's EVE time; fixed.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -47,7 +48,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 - **[Spot gate camps and ganks](https://catseye-eve.github.io/CatsEye/guide-en.html#camps)**: zKillboard's live feed marks camped gates in low and null and ganks in highsec, on the map and on your route.
 - **[Follow live kills and fights](https://catseye-eve.github.io/CatsEye/guide-en.html#live)**: every player kill of the last hour on the map, fights with both sides, and roaming gangs drawn along their path.
-- **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart. Log in with EVE and the local threat check below it shows who on the list is dangerous and who flies together, three lists a day. [My combat logs](https://catseye-eve.github.io/CatsEye/guide-en.html#pvp) breaks down a fight from your game logs or killmails and replays it in 3D.
+- **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart. Log in with EVE and the local threat check below it shows who on the list is dangerous and who flies together, three lists a day. [Combat log analysis](https://catseye-eve.github.io/CatsEye/guide-en.html#pvp) breaks down a fight from your game logs or killmails: damage, DPS, hit rate and opponents.
 - **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot: danger, active hours, usual ships, lost fits, likely alts and the next fight. A corporation or alliance shows when, where and in what it fights; supporters also see its doctrines and likely FCs. Three pilots and one corporation or alliance a day, from public killmails.
 
 ### Market and assets
@@ -136,7 +137,7 @@ Character records stay on your device. By default the online counter sends a tem
 | ESI (Fenris) | Names typed into Tracking, to look up their ID | Only when you press Track |
 | Your Discord webhook | Alert text: title, system and a link | Only after you paste your own webhook URL, while the page or app is open |
 | Web3Forms (api.web3forms.com), mailed to evecatseye@gmail.com | Your report, its type, character name and ID, Cat's Eye version, page language, web or app, browser | Only when you press Send under Report a bug |
-| Nowhere | Game logs opened in My combat logs, d-scan pastes, the daily net worth totals and the last list of My assets (the list is erased when you sign out), the trade and fee ledger and backup files of My records, Nexum files opened in Route | Read and kept on your device only |
+| Nowhere | Game logs opened in Combat log analysis, d-scan pastes, the daily net worth totals and the last list of My assets (the list is erased when you sign out), the trade and fee ledger and backup files of My records, Nexum files opened in Route | Read and kept on your device only |
 | Fenris (login.eveonline.com, esi.evetech.net) | Login, then the character data you allowed: see [Login](https://catseye-eve.github.io/CatsEye/guide-en.html#login) | Only after you log in |
 
 </details>

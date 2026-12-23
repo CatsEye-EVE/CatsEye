@@ -9,13 +9,14 @@
 <!-- release:start -->
 **[5.2.0 · Niveaux Ruby et Obsidian pour l’analyse de corporation et d’alliance](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.2.0)**
 
-- L’analyse de corporation et d’alliance a des niveaux pour les soutiens. Ruby ajoute les doctrines principales et les FC probables ; Obsidian y ajoute le fit de chaque doctrine, les habitués des flottes et un historique plus long. Ruby vaut pour un personnage, Obsidian pour toute la corporation ; aucun n’a de limite quotidienne. Tout ce qui était affiché reste dans le niveau gratuit, Silver. La page d’analyse a un tableau pour les comparer.
-- Des noms plus clairs : Analyse de l’adversaire devient Analyse de pilote et corpo, Analyse du journal de combat devient Mes journaux de combat et Analyse du local devient Analyse des menaces du local.
+- L’analyse de corporation et d’alliance a des niveaux pour les soutiens. Ruby ajoute les doctrines principales et les FC probables ; Obsidian y ajoute le fit de chaque doctrine, les habitués des flottes et un historique plus long. Ruby vaut pour un personnage, Obsidian pour toute la corporation ; aucun n’a de limite quotidienne. Pour une alliance entière, contactez l’administrateur. Tout ce qui était affiché reste dans le niveau gratuit, Silver. La page d’analyse a un tableau pour les comparer.
+- Des noms plus clairs : Analyse de l’adversaire devient Analyse de pilote et corpo et Analyse du local devient Analyse des menaces du local.
 - L’analyse des menaces du local se trouve maintenant dans D-scan et intel du local, juste sous la liste vérifiée.
 - Les analyses sont désormais comptées par appareil et non par personnage : par jour, trois pilotes, une corporation ou alliance et trois analyses des menaces du local, pour tous vos personnages ensemble. Remise à zéro au downtime (11:00 heure EVE).
 - Les prix de Jita dans l’aperçu du marché sont actualisés plus souvent.
 - La page À propos et celle des outils classent les fonctions par thème, chacun avec sa couleur.
 - Les pages d’analyse parlent partout de DPS et de LOGI, avec des textes plus courts.
+- L’analyse du journal de combat affichait l’heure actuelle au lieu de l’heure EVE du combat ; corrigé.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -46,7 +47,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 
 - **[Gatecamps et ganks](https://catseye-eve.github.io/CatsEye/guide-fr.html#camps)** : le flux en direct de zKillboard signale les portails campés en low et null et les ganks en highsec, sur la carte et sur votre itinéraire.
 - **[Kills et combats en direct](https://catseye-eve.github.io/CatsEye/guide-fr.html#live)** : chaque kill de joueur de la dernière heure sur la carte, les combats avec les deux camps et les gangs en roaming avec leur trajet.
-- **[D-scan et intel du local](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls. Avec la connexion EVE, l’analyse des menaces du local, juste en dessous, montre qui est dangereux et qui vole ensemble, trois listes par jour. [Mes journaux de combat](https://catseye-eve.github.io/CatsEye/guide-fr.html#pvp) décortique un combat depuis vos logs ou killmails et le rejoue en 3D.
+- **[D-scan et intel du local](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls. Avec la connexion EVE, l’analyse des menaces du local, juste en dessous, montre qui est dangereux et qui vole ensemble, trois listes par jour. [Analyse du journal de combat](https://catseye-eve.github.io/CatsEye/guide-fr.html#pvp) décortique un combat depuis vos logs ou killmails : dégâts, DPS, taux de réussite et adversaires.
 - **[Analyse de pilote et corpo](https://catseye-eve.github.io/CatsEye/guide-fr.html#opi)** : connectez-vous avec EVE et saisissez un pilote : danger, heures d’activité, vaisseaux habituels, fits perdus, alts probables et prochain combat. Pour une corporation ou une alliance : quand, où et avec quoi elle se bat ; les soutiens voient aussi ses doctrines et FC probables. Par jour, trois pilotes et une corporation ou alliance, d’après les killmails publics.
 
 ### Marché et biens
@@ -135,7 +136,7 @@ Les données des personnages restent sur votre appareil. Par défaut, le compteu
 | ESI (Fenris) | Noms saisis dans Suivi, pour trouver leur ID | Seulement quand vous appuyez sur Suivre |
 | Votre webhook Discord | Texte de l’alerte : titre, système et lien | Seulement après avoir collé votre propre URL de webhook, tant que la page ou l’app est ouverte |
 | Web3Forms (api.web3forms.com), par mail à evecatseye@gmail.com | Votre message et son type, nom et ID du personnage, version de Cat's Eye, langue de la page, web ou app, navigateur | Seulement quand vous appuyez sur Envoyer sous Signaler un bug |
-| Nulle part | Journaux de jeu ouverts dans Mes journaux de combat, D-scans collés, totaux quotidiens et dernière liste de Mes biens (la déconnexion efface la liste), registre des transactions et frais et fichiers de sauvegarde de Mes archives, fichiers Nexum ouverts dans l’itinéraire | Lus et gardés sur votre appareil seulement |
+| Nulle part | Journaux de jeu ouverts dans Analyse du journal de combat, D-scans collés, totaux quotidiens et dernière liste de Mes biens (la déconnexion efface la liste), registre des transactions et frais et fichiers de sauvegarde de Mes archives, fichiers Nexum ouverts dans l’itinéraire | Lus et gardés sur votre appareil seulement |
 | Fenris (login.eveonline.com, esi.evetech.net) | Connexion, puis les données du personnage que vous avez autorisées : voir [Connexion](https://catseye-eve.github.io/CatsEye/guide-fr.html#login) | Seulement après connexion |
 
 </details>

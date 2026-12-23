@@ -10,13 +10,14 @@ const { plan: P, home: HOME, client: CLIENT } = B.appSide(require('path').join(_
 const pilot = { kind: 'character', id: 90000001, name: 'Test Pilot' };
 const OWN = { kind: 'corporation', id: 98000001, name: 'Lantern for You', ticker: 'LAN4U' }, FAR = { kind: 'corporation', id: 98000002, name: 'Iron Harvest Collective', ticker: 'IHC' };
 const TOWN = [OWN, FAR, { kind: 'corporation', id: 98000003, name: 'Quiet Harbor Inc.', ticker: 'QHBR' }, { kind: 'corporation', id: 98000004, name: 'Lantern for You', ticker: 'GONE', members: 0 }, { kind: 'corporation', id: 98000005, name: 'Harbor', ticker: 'THX' }];
+const SIDES = [{ id: 99000001, name: 'Lamplight Union', ticker: 'LAMP' }, { id: 99000002, name: 'Quiet Harbor', ticker: 'QUIET' }];
 const low = (s) => s.toLowerCase();
 const look = {
-  names: async (l) => TOWN.filter((c) => l.some((x) => low(x) === low(c.name) || low(x) === low(c.ticker))).map((c) => ({ id: c.id, name: c.name })),
+  names: async (l) => SIDES.filter((c) => l.some((x) => low(x) === low(c.name) || low(x) === low(c.ticker))).map((c) => ({ id: c.id, name: c.name, kind: 'alliance' })).concat(TOWN.filter((c) => l.some((x) => low(x) === low(c.name) || low(x) === low(c.ticker))).map((c) => ({ id: c.id, name: c.name }))),
   search: async (q) => TOWN.filter((c) => low(c.name).startsWith(low(q))).map((c) => ({ id: c.id, name: c.name, ticker: '' })),
   corp: async (id) => Object.assign({ members: 10 }, TOWN.find((c) => c.id === id))
 };
-const say = async (note, v = 3e9, corporation = OWN, character = pilot) => { const r = await A.judge({ v, note, who: { character, corporation } }, P, look); return r.hold || [r.tier, r.who.name, r.months].join(' '); };
+const say = async (note, v = 3e9, corporation = OWN, character = pilot, alliance = null) => { const r = await A.judge({ v, note, who: { character, corporation, alliance } }, P, look); return r.hold || [r.tier, r.who.name, r.months].join(' '); };
 
 test('without a reason, or below the price of Obsidian, a gift is Ruby for the sender', async () => {
   assert.strictEqual(await say('', 1e8), 'Ruby Test Pilot 1');
@@ -32,13 +33,22 @@ test('the corporation in the reason is found by name, ticker, spelling mistakes 
   for (const n of ['Lan4u 입니다', 'Lantern for you 입니다.', 'LAN4U', 'lan 4 u', 'lantren for you', 'Lantern 4 U!!', '[LAN4U] thanks', 'DESC: Lan4u', 'for the corp lantern for you please, thx', '랜턴 포 유', '랜포유 콥입니다', '랜턴포유로 부탁드려요', '저희 콥이름은 LAN4U입니다 감사합니다', 'LFY', 'lantern', 'for my corp', '우리 콥이요', '옵시디언 1개월 부탁드립니다'])
     assert.strictEqual(await say(n), 'Obsidian Lantern for You 1', n);
   for (const n of ['Iron Harvest Collective', 'IHC 콥', 'for iron harvest collective, thanks!', '[ihc]']) assert.strictEqual(await say(n), 'Obsidian Iron Harvest Collective 1', n);
-  assert.strictEqual(await say('Quiet Harbor'), 'Obsidian Quiet Harbor Inc. 1', 'without its “Inc.”');
+  assert.strictEqual(await say('Quiet Harbor 콥'), 'Obsidian Quiet Harbor Inc. 1', 'without its “Inc.”');
   assert.strictEqual(await say('LAN4U', 3e9, FAR), 'Obsidian Lantern for You 1', 'an alt outside may pay for it');
   assert.strictEqual(await say('Lantern for you 입니다', 3e9, { kind: 'corporation', id: 1000001, name: 'Lantern School' }), 'Obsidian Lantern for You 1', 'closed corporations and the game’s own do not count');
 });
 
 test('what the reason does not settle is left for the owner', async () => {
-  for (const n of ['thanks', '감사합니다', '3 months', 'Harbor', 'my whole alliance', 'Somebody Else Entirely', '얼라이언스 전체요', '캣츠아이 잘 쓰고 있습니다', "Cat's Eye rocks"]) assert.strictEqual(await say(n, 3e9, FAR), 'unsure', n);
+  for (const n of ['thanks', '감사합니다', '3 months', 'Harbor', 'Somebody Else Entirely', '캣츠아이 잘 쓰고 있습니다', "Cat's Eye rocks"]) assert.strictEqual(await say(n, 3e9, FAR), 'unsure', n);
+});
+
+test('a whole alliance is never registered by a guess: the owner arranges it', async () => {
+  const lamp = { kind: 'alliance', id: 99000001, name: 'Lamplight Union' };
+  for (const n of ['my whole alliance', '얼라이언스 전체요', '우리 얼라 단위로 부탁드립니다', 'Lan4u 얼라 전체', 'Lamplight Union', 'LAMP', 'Quiet Harbor']) assert.strictEqual(await say(n, 9e9, FAR), 'ally', n);
+  assert.strictEqual(await say('Lamplight Union 입니다', 3e9, OWN, pilot, lamp), 'ally', 'the alliance of the sender');
+  assert.strictEqual(await say('Lan4u 콥, Lamplight Union 얼라', 3e9, OWN, pilot, lamp), 'Obsidian Lantern for You 1', 'the corporation is named as well');
+  assert.strictEqual(await say('Lan4u', 3e9, OWN, pilot, lamp), 'Obsidian Lantern for You 1');
+  assert.strictEqual(await say('', 1e8, OWN, pilot, lamp), 'Ruby Test Pilot 1');
 });
 
 // ---- the program, against made-up services ----
@@ -68,7 +78,7 @@ function world(o = {}) {
     if (u.pathname.includes('/wallet/journal')) return res(o.journal || []);
     if (u.pathname === '/universe/names') return res(JSON.parse(body).map((id) => ({ id, name: (o.names || {})[id] || 'Pilot ' + id, category: id >= 98e6 && id < 99e6 ? 'corporation' : 'character' })));
     if (u.pathname === '/characters/affiliation') return res(JSON.parse(body).map((id) => Object.assign({ character_id: id, corporation_id: OWN.id }, (o.side || {})[id])));
-    if (u.pathname === '/universe/ids') return res({ corporations: await look.names(JSON.parse(body)) });
+    if (u.pathname === '/universe/ids') { const l = await look.names(JSON.parse(body)); return res({ corporations: l.filter((x) => !x.kind), alliances: l.filter((x) => x.kind).map((x) => ({ id: x.id, name: x.name })) }); }
     if (u.host === 'zkillboard.com') return res([]);
     const m = /^\/corporations\/(\d+)$/.exec(u.pathname); if (m) { const c = TOWN.find((x) => x.id === +m[1]); return c ? res({ name: c.name, ticker: c.ticker, member_count: 10 }) : res({}, 404); }
     throw new Error('unexpected ' + url);

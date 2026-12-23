@@ -1864,7 +1864,7 @@ b.wh-sig { font-size: calc(12.5px * var(--fz)); }
 .pv-spark .out { stroke: var(--data); } .pv-spark .in { stroke: var(--bad); opacity: 0.85; }
 .pv1 { --pv: var(--as-c1); } .pv2 { --pv: var(--as-c2); } .pv3 { --pv: var(--as-c3); } .pv4 { --pv: var(--as-c4); }
 .pv5 { --pv: var(--as-c5); } .pv6 { --pv: var(--as-c6); } .pv7 { --pv: var(--as-c7); } .pv8 { --pv: var(--as-c8); } .pv0 { --pv: var(--dim); }
-.pv-bar i[class^="pv"], .pv-key i[class^="pv"], .pv-dot { background: var(--pv); }
+.pv-bar i[class^="pv"], .pv-key i[class^="pv"]:not(.pv-sq), .pv-dot { background: var(--pv); }
 rect.pv-swatch { fill: var(--pv); }
 .pvp-links { margin-top: 8px; }
 /* fight report from killmails (app/pvpreport.js): side 0 blue, side 1 red, as in the live fights list */

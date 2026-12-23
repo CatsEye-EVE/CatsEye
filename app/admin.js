@@ -53,11 +53,11 @@
       eDate: '날짜가 맞지 않습니다.', eName: '이름을 넣어 주세요.', eImg: '그림을 골라 주세요.', eImgType: 'PNG·JPG·WebP·GIF 그림만 됩니다.',
       eImgBig: '그림이 1MB를 넘습니다.', wRatio: '그림이 {0}×{1}입니다. 1200×200(6:1)이 아니면 잘리거나 늘어나 보입니다.',
       stHidden: '숨김', stOver: '기간 끝남', stSoon: '시작 전', stOn: '보이는 중', stAll: '모든 언어', stEver: '기간 없음',
-      newFree: '직접 등록', freeWhat: 'Ruby는 캐릭터 1개, Obsidian은 콥 전체에 적용됩니다. Ruby는 콥·얼라 분석에서 독트린과 FC까지, Obsidian은 피팅과 플릿 주축 파일럿까지 볼 수 있고 둘 다 분석 횟수가 무제한입니다. 얼라이언스는 직접 등록으로 추가할 수 있습니다.',
+      newFree: '직접 등록', freeWhat: 'Ruby는 캐릭터 1개, Obsidian은 콥 전체에 적용됩니다. Ruby는 콥·얼라 분석에서 독트린과 FC까지, Obsidian은 피팅과 플릿 주축 파일럿까지 볼 수 있고 둘 다 분석 횟수가 무제한입니다. 얼라이언스 단위는 자동 등록하지 않습니다. 직접 상담한 뒤 [직접 등록]으로 추가하세요.',
       giftHead: '받은 후원', giftGo: '받은 후원 불러오기', giftWhat: '{0}의 지갑에서 최근 30일 입금 내역을 읽습니다. EVE가 1시간마다 갱신하므로 방금 들어온 ISK는 늦게 보일 수 있습니다. 콥 버튼은 보낸 캐릭터의 콥에 등록하니, 사유의 콥 이름과 같은지 확인하세요.',
       giftPlan: '{0} · {1} · 1개월당 {2} ISK', giftNone: '최근 30일 입금 내역이 없습니다.', giftDone: '등록함', giftLow: '1개월 가격 미만',
       giftBtn: '{2} · {0} {1}개월', giftAsk: '{0} "{1}"을(를) {3} 등급으로 {2}까지 등록할까요?', giftNote: '사유: {0}', giftPart: '지갑 기록 일부를 받지 못했습니다. 잠시 뒤 다시 불러와 주세요.',
-      giftLogin: '이 기기에서 {0} 캐릭터로 로그인하고 자산·지갑 읽기를 허용해야 볼 수 있습니다. 로그인하고 돌아오면 관리자 비밀번호를 다시 넣어 주세요.', giftGuess: '추정 · {2} · {0} {1}개월', giftUnsure: '사유로 콥을 확정하지 못했습니다.',
+      giftLogin: '이 기기에서 {0} 캐릭터로 로그인하고 자산·지갑 읽기를 허용해야 볼 수 있습니다. 로그인하고 돌아오면 관리자 비밀번호를 다시 넣어 주세요.', giftGuess: '추정 · {2} · {0} {1}개월', giftUnsure: '사유로 콥을 확정하지 못했습니다.', giftAlly: '얼라이언스 단위로 보이는 후원입니다. 직접 상담한 뒤 등록하세요.',
       autoHead: '자동 등록', autoWhat: 'GitHub이 5분마다 {0}의 지갑을 확인해 새 후원을 스스로 등록합니다. EVE가 지갑 기록을 1시간마다 갱신하므로 입금 후 등록까지 보통 1시간 안팎입니다. 콥을 확정하지 못한 후원과 United Cats 소속 캐릭터의 입금은 등록하지 않고 아래 목록에 남깁니다.',
       autoOff: '설정 전', autoOn: '작동 중', autoBad: '로그인이 거부되었습니다. 다시 연결해 주세요.', autoFail: '마지막 실행 실패', autoLast: '마지막 확인 {0}', autoHeld: '확인 필요 {0}건', autoGo: '지갑 연결', autoRe: '지갑 다시 연결',
       autoKey: '{0} 지갑 로그인이 준비되었습니다. 지갑 읽기 권한만 있고 이 화면을 닫으면 사라집니다.', autoWrong: '{0} 캐릭터로 로그인했습니다. {1} 캐릭터로 다시 연결해 주세요.', autoDone: '완료',
@@ -112,11 +112,11 @@
       eDate: 'The dates do not fit.', eName: 'Enter a name.', eImg: 'Pick a picture.', eImgType: 'Only PNG, JPG, WebP or GIF pictures.',
       eImgBig: 'The picture is over 1 MB.', wRatio: 'The picture is {0}×{1}. Anything but 1200×200 (6:1) is cropped or stretched.',
       stHidden: 'Hidden', stOver: 'Ended', stSoon: 'Not started', stOn: 'Showing', stAll: 'All languages', stEver: 'No dates',
-      newFree: 'Add by hand', freeWhat: 'Ruby is for one character, Obsidian for a whole corporation. Ruby shows doctrines and FCs in the corp and alliance analysis, Obsidian the fits and fleet regulars too; neither has a daily limit. An alliance can be added by hand.',
+      newFree: 'Add by hand', freeWhat: 'Ruby is for one character, Obsidian for a whole corporation. Ruby shows doctrines and FCs in the corp and alliance analysis, Obsidian the fits and fleet regulars too; neither has a daily limit. A whole alliance is never registered by itself: arrange it with them, then add it by hand.',
       giftHead: 'ISK received', giftGo: 'Load ISK received', giftWhat: 'Reads the ISK others sent to {0} in the last 30 days. EVE refreshes this record once an hour, so a gift sent just now may show late. The corporation button adds the corporation of the sender: check that it is the one named in the reason.',
       giftPlan: '{0} · {1} · {2} ISK per month', giftNone: 'No ISK received in the last 30 days.', giftDone: 'Added', giftLow: 'Less than one month',
       giftBtn: '{2} · {0}, {1} mo.', giftAsk: 'Add {0} "{1}" as {3} until {2}?', giftNote: 'Reason: {0}', giftPart: 'Part of the wallet record did not come. Load it again in a moment.',
-      giftLogin: 'Log in on this device as {0} and allow reading assets and wallet. After the login, enter the admin password again.', giftGuess: 'Guess · {2} · {0}, {1} mo.', giftUnsure: 'The reason does not settle which corporation is meant.',
+      giftLogin: 'Log in on this device as {0} and allow reading assets and wallet. After the login, enter the admin password again.', giftGuess: 'Guess · {2} · {0}, {1} mo.', giftUnsure: 'The reason does not settle which corporation is meant.', giftAlly: 'This looks like a whole alliance. Arrange it with them, then add it by hand.',
       autoHead: 'Automatic registration', autoWhat: 'GitHub checks the wallet of {0} every 5 minutes and registers new gifts by itself. EVE refreshes the wallet record once an hour, so a gift is usually registered within about an hour. Gifts whose corporation is unclear, and ISK from characters in United Cats, are not registered and stay in the list below.',
       autoOff: 'Not set up', autoOn: 'Running', autoBad: 'The login was refused. Connect again.', autoFail: 'The last run failed', autoLast: 'last check {0}', autoHeld: 'to decide: {0}', autoGo: 'Connect the wallet', autoRe: 'Connect the wallet again',
       autoKey: 'The wallet login of {0} is ready. It can only read the wallet and is gone when this page closes.', autoWrong: 'You logged in as {0}. Connect again as {1}.', autoDone: 'Done',
@@ -277,6 +277,7 @@
   var SAID = { 4: 'for', 2: 'to', u: 'you', r: 'are', '&': 'and' };
   var RUBY = /ruby|루비|рубин|ルビー/i;
   var OWN_CORP = /corp|콥|코퍼|obsidian|옵시디언|오브시디언|흑요석|корп|обсидиан|コープ|オブシディアン/i;
+  var ALLY = /얼라|allianc|allianz|alianza|альянс|アライアンス/i;   // a whole alliance is arranged with the owner, never registered by a guess
   var HANGUL = /[가-힣]/;
   var FILLER = ('a an the this is its it i am im we are my our for from to by of hi hello hey dear please pls thanks thank thx ty you guys corp corps corporation corporations inc ltd llc obsidian tier plan sub ' +
     'subscription month months mo days isk bil billion b donation donate support supporter payment pay catseye name ticker gift love good great nice app tool o7 und für danke gracias merci').split(' ');
@@ -357,19 +358,21 @@
     return out.slice(0, 12);
   }
   function core(l) { var w = l.filter(function (x) { return !/^(the|corp|corporation|inc|incorporated|ltd|limited|llc|co)$/.test(x); }); return w.length ? w : l; }
-  // look: {names(texts) -> [{id, name}] (ESI: whole names and tickers), search(text) -> [{id, name, ticker}] (zKillboard),
+  // look: {names(texts) -> [{id, name, kind}] (ESI: whole names and tickers; kind 'alliance' for those), search(text) -> [{id, name, ticker}] (zKillboard),
   // corp(id) -> {kind, id, name, ticker, members}}. Gives the best fitting open corporations: 4 the name letter by letter, 3 written another way, 2 without
   // "Inc." or a ticker, 1 a spelling mistake away. One word alone counts only when it is written like a ticker or the
-  // reason speaks of a corporation; the rest is for the owner to decide
+  // reason speaks of a corporation; the rest is for the owner to decide. The list has .ally when the text is the name or
+  // ticker of an alliance and speaks of no corporation
   function other(note, look) {
-    var p = pieces(note), hit = {}, corpWord = /콥|코퍼|corp/i.test(note), seen = function (id, n) { hit[id] = Math.max(hit[id] || 0, n); };
+    var p = pieces(note), hit = {}, ally = false, corpWord = /콥|코퍼|corp/i.test(note), seen = function (id, n) { hit[id] = Math.max(hit[id] || 0, n); };
     p.forEach(function (x) { x.w = words(x.text); x.c = canon(x.w); x.ok = x.w.length > 1 || x.sure || corpWord; });
     p = p.filter(function (x) { return x.c.length > 1; });
     if (!p.length) return Promise.resolve([]);
     return look.names(p.map(function (x) { return x.text; })).then(function (l) {
       l.forEach(function (y) {
         var n = canon(words(y.name)), same = p.filter(function (x) { return x.c === n; });
-        if (same.length ? same.some(function (x) { return x.ok; }) : p.some(function (x) { return x.sure; })) seen(y.id, !same.length ? 2 : same.some(function (x) { return x.text.toLowerCase() === y.name.toLowerCase(); }) ? 4 : 3);
+        if (!(same.length ? same.some(function (x) { return x.ok; }) : p.some(function (x) { return x.sure; }))) return;
+        if (y.kind === 'alliance') ally = ally || !corpWord; else seen(y.id, !same.length ? 2 : same.some(function (x) { return x.text.toLowerCase() === y.name.toLowerCase(); }) ? 4 : 3);
       });
       // zKillboard is asked one after the other: the pieces like a ticker, then the shortest and the longest wording
       var some = p.slice().sort(function (a, b) { return b.sure - a.sure || a.text.length - b.text.length; });
@@ -393,21 +396,23 @@
         return !n ? [] : !l.length ? best(n - 1) : Promise.all(l.slice(0, 5).map(function (k) { return look.corp(+k); })).then(function (x) { x = x.filter(function (y) { return y && y.members !== 0; }); return x.length ? x : best(n - 1); });
       };
       return best(4);
-    });
+    }).then(function (l) { l.ally = ally; return l; });
   }
-  // -> {who, tier, months, how} or {hold: 'low' (less than a month) | 'corp' (ISK of a corporation, less than Obsidian) | 'unsure'}
+  // -> {who, tier, months, how} or {hold: 'low' (less than a month) | 'corp' (ISK of a corporation, less than Obsidian) | 'ally' (a whole alliance: the owner arranges that) | 'unsure'}
   function judge(g, plan, look) {
     var note = cleanNote(g.note), w = g.who || {}, corp = w.corporation && w.corporation.id >= PLAYER_CORP ? w.corporation : null;
     var ruby = giftFor(g.v, plan, 'character'), obs = giftFor(g.v, plan, 'corporation'), as = function (who, y, how) { return { who: { kind: who.kind || 'corporation', id: who.id, name: who.name }, tier: y.tier, months: y.months, how: how }; };
     if (!ruby && !obs) return Promise.resolve({ hold: 'low' });
     if (w.character && (!obs || !note || RUBY.test(note))) return Promise.resolve(as(w.character, ruby, 'sender'));
     if (!obs) return Promise.resolve({ hold: 'corp' });
-    var own = named(note, corp);
-    if (corp && (own === 2 || !note)) return Promise.resolve(as(corp, obs, 'own'));
+    var own = named(note, corp), corpWord = /콥|코퍼|corp/i.test(note), ally = ALLY.test(note) && !(own === 2 && (corpWord || ALLY.test(corp.name)));
+    if (corp && (own === 2 || !note) && !ally) return Promise.resolve(as(corp, obs, 'own'));
+    if (ally || (!corpWord && named(note, w.alliance) === 2)) return Promise.resolve({ hold: 'ally' });
     return other(note, look).then(function (l) {
       var full = l.filter(function (x) { return words(x.name).length > 1 && canon(words(note)).indexOf(canon(words(x.name))) >= 0; });   // the whole name of another one
       if (own && (full.length !== 1 || full[0].id === corp.id)) return as(corp, obs, 'own');
       if (full.length === 1) return as(full[0], obs, 'named');
+      if (l.ally) return { hold: 'ally' };
       if (l.length === 1) return as(l[0], obs, 'named');
       if (!l.length && corp && OWN_CORP.test(note) && !pieces(note).length) return as(corp, obs, 'own');
       return { hold: 'unsure' };
@@ -417,7 +422,7 @@
   function finder(get, post) {
     var ESI = 'https://esi.evetech.net', DS = '?compatibility_date=2026-11-19';
     return {
-      names: function (l) { return post(ESI + '/universe/ids' + DS, l).then(function (r) { return (r && r.corporations) || []; }); },
+      names: function (l) { return post(ESI + '/universe/ids' + DS, l).then(function (r) { return ((r && r.corporations) || []).concat(((r && r.alliances) || []).map(function (x) { return { id: x.id, name: x.name, kind: 'alliance' }; })); }); },
       search: function (q) {
         return get('https://zkillboard.com/autocomplete/' + encodeURIComponent(q) + '/').then(function (l) {
           return (Array.isArray(l) ? l : []).filter(function (x) { return x && x.type === 'corporation' && +x.id >= PLAYER_CORP; }).map(function (x) { var m = /^(.*) \[([^\]]{1,5})\]$/.exec(x.name); return { id: +x.id, name: m ? m[1] : String(x.name), ticker: m ? m[2] : '' }; });
@@ -781,7 +786,7 @@
         }).join('');
         var gs = g.guess, y = gs && gs.who;
         if (y && !Object.keys(KINDS).some(function (k) { return who[k] && who[k].id === y.id; })) btn = '<button type="button" class="adm-go" data-adm="gift" data-i="' + i + '" data-kind="guess">' + esc(f(T.giftGuess, y.name, gs.months, gs.tier)) + '</button>' + btn;
-        return '<li' + (done ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(giver.name) + ' · ' + mil(g.v) + ' ISK</b><span class="note">' + esc(eveDay(g.at) + (side ? ' · ' + side : '')) + '</span>' + (g.note ? '<span class="note">' + esc(f(T.giftNote, g.note)) + '</span>' : '') + (!done && gs && gs.hold === 'unsure' ? '<span class="note">' + esc(T.giftUnsure) + '</span>' : '') + '</div>' +
+        return '<li' + (done ? ' class="off"' : '') + '><div class="adm-row-main"><b>' + esc(giver.name) + ' · ' + mil(g.v) + ' ISK</b><span class="note">' + esc(eveDay(g.at) + (side ? ' · ' + side : '')) + '</span>' + (g.note ? '<span class="note">' + esc(f(T.giftNote, g.note)) + '</span>' : '') + (!done && gs && /^(unsure|ally)$/.test(gs.hold) ? '<span class="note">' + esc(gs.hold === 'ally' ? T.giftAlly : T.giftUnsure) + '</span>' : '') + '</div>' +
           '<div class="adm-row-acts">' + (done ? '<span class="note">' + esc(T.giftDone) + '</span>' : btn || '<span class="note">' + esc(T.giftLow) + '</span>') + '</div></li>';
       }).join('') + '</ul>' : '<p class="note">' + esc(T.giftNone) + '</p>';
     } else if (gifts && !/^(none|scope|bad)$/.test(gifts.state)) h += '<p class="bad">' + esc(T.giftFail) + '</p>';
@@ -795,7 +800,7 @@
   function guess(g) {
     if (!api.look || !g || g.state !== 'ok') return;
     g.list.filter(function (x) { return x.note && !giftDone(doc.unlimited, x.ref); }).slice(0, 20).reduce(function (p, x) {
-      return p.then(function () { return judge(x, api.plan, api.look); }).then(function (r) { x.guess = r; if (gifts === g && !form && tab === 'free' && (r.hold === 'unsure' || r.how === 'named')) paint(); }, function () { /* no guess */ });
+      return p.then(function () { return judge(x, api.plan, api.look); }).then(function (r) { x.guess = r; if (gifts === g && !form && tab === 'free' && (/^(unsure|ally)$/.test(r.hold) || r.how === 'named')) paint(); }, function () { /* no guess */ });
     }, Promise.resolve());
   }
   function takeGift(g, kind) {

@@ -114,11 +114,12 @@ async function run(env, opt = {}) {
     await name(ids);
     const pilots = ids.filter((id) => (names[id] || {}).category === 'character');
     if (pilots.length) (await post(ESI + '/characters/affiliation?' + DS, pilots)).forEach((x) => { side[x.character_id] = x; });
+    await name([...new Set(Object.values(side).map((x) => x.alliance_id).filter(Boolean))]);
     const skip = String(env.EVE_SKIP || '').split(/[\n,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
     for (const g of todo) {
       const giver = names[g.from], isCorp = giver && giver.category === 'corporation', a = side[g.from] || {}, corp = isCorp ? g.from : a.corporation_id;
       if (!giver) continue;   // the next run may know them
-      g.who = { character: isCorp ? null : { kind: 'character', id: g.from, name: giver.name }, corporation: corp ? await look.corp(corp) : null };
+      g.who = { character: isCorp ? null : { kind: 'character', id: g.from, name: giver.name }, corporation: corp ? await look.corp(corp) : null, alliance: names[a.alliance_id] ? { kind: 'alliance', id: a.alliance_id, name: names[a.alliance_id].name } : null };
       if (skip.includes(giver.name.toLowerCase())) { st.held.push(g.ref); continue; }
       const y = await A.judge(g, plan, look);
       if (y.who && skip.includes(y.who.name.toLowerCase())) y.hold = 'skip';
