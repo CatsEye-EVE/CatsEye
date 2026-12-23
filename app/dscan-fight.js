@@ -49,6 +49,7 @@
         return v >= 1e12 ? f.format(v / 1e12) + 'T' : v >= 1e9 ? f.format(v / 1e9) + 'B' : v >= 1e6 ? f.format(v / 1e6) + 'M' : api.num(Math.round(v / 1e3)) + 'K';
       },
       esiGet: api.esiGet,
+      site: function (path) { return net.fetch(base + path).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); },   // as in app/map.js
       // the ship table, and the systems with it: every analysis waits for this first, and a saved report before it is drawn
       loadShips: function () {
         if (!ready) ready = Promise.all([window.WC_SHIPS ? null : api.loadScript('data/ships.js'), window.WC_MAP ? null : api.loadScript('data/map.js').catch(function () { /* systems stay links to zKillboard */ })]);

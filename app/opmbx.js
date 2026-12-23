@@ -85,6 +85,24 @@
     b.forEach(function (w) { if (i < a.length && w === a[i]) i++; });
     return i === a.length;
   }
+  // Two names that begin with the same five letters or digits and more (one family of names, as "Coppercup" and
+  // "Copperpot"), when the two rules above do not find them alike. In 90 days of public killmails 51% of such pairs who
+  // fly together carry an ESI owner sign, 67% of those who keep to each other's days, against 6% and 24% of pairs with
+  // unlike names and 66% and 75% by the rules above (2,599 pairs, one vote for each beginning). Common first words are no worse.
+  var START = 5;
+  function nameStart(x, y) {
+    var a = String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''), b = String(y || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return a.length > START && b.length > START && a.slice(0, START) === b.slice(0, START) && !similarNames(x, y) && !nameInside(x, y);
+  }
+  // ... or one whole word of four letters and more in both, wherever it stands: 52% of 607 such pairs who fly together
+  // (one vote for each word). Words on 30 and more of 38,000 fighting pilots are left out: 35%, whoever wears them.
+  var COMMON = new Set(('citizen lord alex john dark captain hawk black jack shadow dragon minmatar star king zero gallente mining agent team ' +
+    'miss white maximus morgan knight amarr little mercenary nova killer caldari jove capsuleer').split(' '));
+  function nameWord(x, y) {
+    var w = function (s) { return String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(function (v) { return v.length >= 4 && !/^\d+$/.test(v) && !COMMON.has(v); }); }, b = w(y);
+    return w(x).some(function (v) { return b.indexOf(v) >= 0; }) && !similarNames(x, y) && !nameInside(x, y);
+  }
+  function nameKin(x, y) { return nameStart(x, y) || nameWord(x, y); }
   function nameStyle(n) { return String(n || '').replace(/[0-9]+/g, '9').replace(/[a-z]+/g, 'a').replace(/[A-Z]+/g, 'A'); }
   function sameStyle(x, y) { var a = nameStyle(x); return !!x && !!y && a === nameStyle(y) && !COMMON_STYLES.has(a); }
   // a 64-bit difference hash of a portrait (RGBA bytes, as canvas ImageData gives them): grey means of a 9x8 grid,
@@ -275,6 +293,60 @@
     o.ok = o.days >= FOLLOW.days && both / o.days >= FOLLOW.in && o.share >= FOLLOW.with && o.base <= FOLLOW.base;
     return o;
   }
+  // Do two characters log in and out together? (owner, 2026-12-23: "교전을 시작한 시각? 같은전투에 같은피팅의 같은배?") On the EVE days
+  // both are seen: the share on which the first killmails of the two are within five minutes of each other, and the last
+  // ones too; hull: in the fights they share, how often in the same ship, day by day. Of 2,392 pairs with unlike names who
+  // keep to each other's days 17% carry an ESI owner sign: 2% of those with an hour of play a day and less than a tenth of
+  // such days, 66% of those that pass here. A pair the name rules find alike reaches 75% to 90%, so that is about the most there is to see.
+  var SYNC = { days: 8, all: 0.6, ends: 0.6, hull: 0.6, near: 300, fights: 5 }, NO_HULL = { 670: 1, 33328: 1 };   // pods
+  function syncOf(A, B, since) {
+    var by = function (l) {
+      var m = new Map();
+      l.forEach(function (r) {
+        if (r.so || r.t < (since || 0)) return;
+        var d = Math.floor((r.t - 39600) / 86400), o = m.get(d); if (!o) m.set(d, o = { f: r.t, l: r.t, k: {} });
+        o.f = Math.min(o.f, r.t); o.l = Math.max(o.l, r.t); if (!r.loss && r.ship && !NO_HULL[r.ship]) o.k[r.k] = r.ship;
+      });
+      return m;
+    };
+    var X = by(A), Y = by(B), o = { days: 0, ends: 0, hull: 0, fights: 0 };
+    X.forEach(function (p, d) {
+      var q = Y.get(d), n = 0, h = 0; if (!q) return;
+      o.days++; if (Math.abs(p.f - q.f) <= SYNC.near && Math.abs(p.l - q.l) <= SYNC.near) o.ends++;
+      Object.keys(p.k).forEach(function (k) { if (q.k[k]) { n++; if (q.k[k] === p.k[k]) h++; } });
+      if (n) { o.fights++; o.hull += h / n; }
+    });
+    o.hull = o.fights ? o.hull / o.fights : 0;
+    // a day with one fight starts and ends together by itself: so the days they share must be most of all days
+    // either is out: 66% of 384 such pairs, 30% of 33 below that
+    o.ok = o.days >= SYNC.days && o.days >= SYNC.all * (X.size + Y.size - o.days) && o.ends >= SYNC.ends * o.days && o.fights >= SYNC.fights && o.hull >= SYNC.hull;
+    return o;
+  }
+  // Do two characters lose the same ship with the same fit side by side? Both losses in one system within 15 minutes, nine
+  // of ten modules alike, on two EVE days and more in fights with at most 20 attackers, on SHARE of such double losses and on
+  // a third of the days either lost a ship: 57% of 671 such pairs carry an ESI owner sign, 7% of corporation mates who lost
+  // the same ship together with another fit (44 days of all public losses). In a big fleet all fits are the doctrine's.
+  var TWIN = { days: 2, like: 0.9, share: 0.7, near: 900, att: 20, part: 0.3 };
+  function fitOf(items) {
+    var slot = {}, out = {}, n = 0;
+    (items || []).forEach(function (i) { var f = i.flag; if ((f >= 11 && f <= 34) || (f >= 92 && f <= 99) || (f >= 125 && f <= 132)) (slot[f] = slot[f] || []).push(i.item_type_id); });
+    Object.keys(slot).forEach(function (f) { slot[f].forEach(function (t) { out[t] = (out[t] || 0) + 1; n++; }); });
+    return Object.keys(slot).length >= 5 ? { n: n, m: out } : null;
+  }
+  function twinOf(A, B) {
+    // only the time both are seen: a pilot of ten years has lost ships on hundreds of days before the other was made
+    var first = function (l) { return l.reduce(function (m, r) { return Math.min(m, r.t); }, Infinity); }, from = Math.max(first(A), first(B)) - TWIN.near;
+    var dead = function (l) { return l.filter(function (r) { return r.loss && r.t >= from && r.ship && !NO_HULL[r.ship]; }); }, X = dead(A), Y = dead(B), n = 0, same = 0, d = new Set();
+    var days = function (l) { return new Set(l.map(function (r) { return eveDay(r.t); })).size; };
+    X.forEach(function (x) { Y.forEach(function (y) {
+      if (x.ship !== y.ship || x.s !== y.s || x.k === y.k || Math.abs(x.t - y.t) > TWIN.near) return;
+      var f = fitOf(x.items), g = fitOf(y.items), c = 0; if (!f || !g) return;
+      Object.keys(f.m).forEach(function (t) { c += Math.min(f.m[t], g.m[t] || 0); });
+      n++; if (c < TWIN.like * Math.max(f.n, g.n)) return;
+      same++; if (x.na <= TWIN.att && y.na <= TWIN.att) d.add(eveDay(x.t));
+    }); });
+    return { days: d.size, n: n, same: same, ok: d.size >= TWIN.days && same >= TWIN.share * n && d.size >= TWIN.part * Math.min(days(X), days(Y)) };
+  }
   function eveDay(t) { return new Date((t - 11 * 3600) * 1000).toISOString().slice(0, 10); }   // the EVE day turns at downtime
   function r2(v) { return Math.round(v * 100) / 100; }
 
@@ -292,7 +364,7 @@
       var put = function (c, row) { if (!on.has(c)) on.set(c, []); on.get(c).push(row); };
       att.forEach(function (a) { put(a.character_id, { k: k.killmail_id, t: t, s: s, ship: a.ship_type_id, corp: a.corporation_id, ally: a.alliance_id, loss: false, n: n, weapon: a.weapon_type_id, dmg: a.damage_done || 0 }); });
       var v = k.victim || {};
-      if (v.character_id) put(v.character_id, { k: k.killmail_id, t: t, s: s, ship: v.ship_type_id, corp: v.corporation_id, ally: v.alliance_id, loss: true, n: 1, na: n });
+      if (v.character_id) put(v.character_id, { k: k.killmail_id, t: t, s: s, ship: v.ship_type_id, corp: v.corporation_id, ally: v.alliance_id, loss: true, n: 1, na: n, items: v.items });
     });
     // opts.lossOnly: loss pages read only for the died-together sign. The victim's row is kept but marked (so), and it
     // counts neither as a shared killmail nor in the coupling: an alt is never on its main's own loss, so these
@@ -303,7 +375,7 @@
       seen.add(k.killmail_id);
       if (!on.has(v.character_id)) on.set(v.character_id, []);
       on.get(v.character_id).push({ k: k.killmail_id, t: Date.parse(k.killmail_time) / 1000, s: k.solar_system_id, ship: v.ship_type_id, corp: v.corporation_id,
-        ally: v.alliance_id, loss: true, n: 1, na: (k.attackers || []).filter(function (a) { return a.character_id; }).length, so: true });
+        ally: v.alliance_id, loss: true, n: 1, na: (k.attackers || []).filter(function (a) { return a.character_id; }).length, so: true, items: v.items });
     });
     // candidate pairs: together on MIN_SHARED+ killmails that are not big fleet fights
     var byKm = new Map();
@@ -358,8 +430,8 @@
       var deaths = syncDays.size >= DEATH_DAYS && syncDays.size >= DEATH_SHARE * Math.min(lossDays(A), lossDays(B));
       var support = function (rows) { return rows.length && rows.every(function (r) { return SUPPORT_GROUPS.has(group(r.ship)); }); };
       var oa = owners[p.a] || {}, ob = owners[p.b] || {}, born = oa.born && ob.born ? Math.abs(oa.born - ob.born) : Infinity;
-      var fa = null, fb = null;   // fa: a is out only when b is; fb: the other way round
-      if (full[p.a] != null && full[p.b] != null) { var since = Math.max(full[p.a], full[p.b]); fa = followOf(B, A, since); fb = followOf(A, B, since); }
+      var fa = null, fb = null, sync = null;   // fa: a is out only when b is; fb: the other way round
+      if (full[p.a] != null && full[p.b] != null) { var since = Math.max(full[p.a], full[p.b]); fa = followOf(B, A, since); fb = followOf(A, B, since); sync = syncOf(A, B, since); }
       var fol = (fa && fa.ok) || (fb && fb.ok);
       var f = {
         shared: W.shared * Math.log2(1 + p.w),
@@ -398,6 +470,7 @@
       var fr = {}; Object.keys(f).forEach(function (k) { fr[k] = r2(f[k]); });
       out.push({ a: p.a, b: p.b, score: r2(score), shared: nab, together: [Math.round(pba * 100), Math.round(pab * 100)],
         days: p.days.size, systems: p.sys.size, split: split, lossSync: lossSync, syncDays: syncDays.size, follows: follows, nameSet: nameSet, joins: f.joinSync ? joinTimes(oa.joins, ob.joins) : 0, out: [fa, fb], f: fr,
+        sync: sync, twin: twinOf(A, B), kin: nameKin(names[p.a], names[p.b]),   // for altsOf only: the score and the groups are as they were tuned
         km: p.km.slice(-5), splitKm: splitKm, syncKm: syncKm });
     });
     out.sort(function (x, y) { return y.score - x.score; });
@@ -588,17 +661,31 @@
   // (together on DEATH_DAYS+ days), follow, box (changes ships with a multibox set, boxed). 2+ of them, or one and a name
   // made alike, make it 'high'; joining corporations together on two dates and a sure box count twice; one alone 'maybe' (with 3+ days together). One fit for the same damage is only told: a doctrine fleet
   // has that too. A 'high' alt's own ties count as the pilot's.
+  // sync (they log in and out together, in the same ship) and twin (they lose the same ship with the same fit side by side)
+  // are two more, but the same habits as follow and died: each two count once. A name with the same beginning or a word in
+  // common (kin) is as good as one made alike beside another reason. A name by itself makes it 'maybe' when the two are
+  // together on NAME_DAYS+ days and never fought in two places at once: 52% of such pairs carry an ESI owner sign, 72% of
+  // those with names made alike, 6% of pairs with unlike names. A main who plays every day has no other sign (2026-12-23).
+  var NAME_DAYS = 5;
   function reasons(p) {
     var f = p.f, hard = [], soft = [];
-    if (f.bornClose >= W.bornClose || f.idClose > 0) hard.push('made');
+    if (f.bornClose >= W.bornClose || f.idClose > 0 || (f.bornClose > 0 && p.a > NEW_ID && Math.abs(p.a - p.b) <= 50)) hard.push('made');
     if (f.joinSync > 0) hard.push('join');
     if (f.sameBio > 0) hard.push('bio');
     if (f.portrait > 0) hard.push('face');
     if (f.deathLink > 0) hard.push('died');
     if (f.follow > 0) hard.push('follow');
+    if (p.sync && p.sync.ok) hard.push('sync');
     if (f.nameLike > 0 || f.nameInside > 0) soft.push('name');
+    if (p.twin && p.twin.ok) hard.push('twin');
+    if (p.kin) soft.push('kin');
     if (f.identicalFit >= W.identicalFit) soft.push('fit');
     return { hard: hard, soft: soft, twice: p.joins >= 2 ? 'join' : '' };
+  }
+  // how many reasons of their own: two that tell one habit count once
+  function signs(o) {
+    var has = function (w) { return o.hard.indexOf(w) >= 0; };
+    return o.hard.length + (typeof o.twice === 'string' ? (o.twice ? 1 : 0) : Object.keys(o.twice).length) - (has('sync') && has('follow') ? 1 : 0) - (has('twin') && has('died') ? 1 : 0);
   }
   function altsOf(rep, id) {
     var g = playerOf(rep, id), group = g && g.confidence === 'high' ? g.chars.filter(function (x) { return x !== id; }) : [];
@@ -611,6 +698,7 @@
         if (y === id || (core.indexOf(y) >= 0 && x !== id)) return;
         var w = reasons(p), o = c[y] = c[y] || { hard: [], soft: [], twice: {}, days: 0, shared: 0, out: null };
         if (w.twice) o.twice[w.twice] = 1;
+        if (p.split) o.split = 1;
         w.hard.forEach(function (k) { if (o.hard.indexOf(k) < 0) o.hard.push(k); });
         w.soft.forEach(function (k) { if (o.soft.indexOf(k) < 0) o.soft.push(k); });
         if (x === id || (!o.own && p.days > o.days)) { o.days = p.days; o.shared = p.shared; o.own = x === id; }
@@ -635,15 +723,26 @@
       grew = false;
       var c = look();
       Object.keys(c).forEach(function (k) {
-        var o = c[k], y = +k, n = o.hard.length + Object.keys(o.twice).length, inG = group.indexOf(y) >= 0;
-        var level = inG || n >= 2 || (n && o.soft.indexOf('name') >= 0) ? 'high' : n && o.days >= 3 ? 'maybe' : '';
-        if (!level) return;
+        var o = c[k], y = +k, soft = function (w) { return o.soft.indexOf(w) >= 0; };
+        var like = soft('name') || soft('kin'), n = signs(o), inG = group.indexOf(y) >= 0;
+        var level = inG || n >= 2 || (n && like) ? 'high' : (n && o.days >= 3) || (like && o.days >= NAME_DAYS && !o.split) ? 'maybe' : '';
+        // one found through another alt has fewer ties to the pilot alone, and the next turn looks at those only
+        if (!level || (got[y] && got[y].level === 'high' && level !== 'high')) return;
         // one: a sign that is enough by itself, so the report need not look for a second reason to tell
-        got[y] = { id: y, level: level, why: o.hard.map(function (h) { return h === 'join' && o.twice.join ? 'joins' : h; }).concat(o.soft), days: o.days, shared: o.shared, out: o.out };
+        got[y] = { id: y, level: level, why: o.hard.map(function (h) { return h === 'join' && o.twice.join ? 'joins' : h; }).concat(o.soft.filter(function (w) { return w !== 'kin' || !soft('name'); })), days: o.days, shared: o.shared, out: o.out };
         if (Object.keys(o.twice).length) got[y].one = 1;
         if (level === 'high' && core.indexOf(y) < 0) { core.push(y); grew = true; }
       });
     }
+    // the same set as a possible one (two signs with it, or one and a like name) and also out with the pilot: as possible as that one
+    Object.keys(got).forEach(function (k) {
+      if (got[k].level !== 'maybe') return;
+      (by[k] || []).forEach(function (p) {
+        var z = p.a === +k ? p.b : p.a, w = reasons(p), n = signs(w), mine = (by[id] || []).filter(function (q) { return q.a === z || q.b === z; })[0];
+        if (z === id || got[z] || !mine || mine.days < 3 || mine.split || !(n >= 2 || (n && (w.soft.indexOf('name') >= 0 || w.soft.indexOf('kin') >= 0)))) return;
+        got[z] = { id: z, level: 'maybe', why: ['via'], via: +k, days: mine.days, shared: mine.shared, out: null };
+      });
+    });
     // only keeps to the pilot's days, and has an owner sign with somebody else who is not in this set: that one's alt
     Object.keys(got).forEach(function (k) {
       var o = got[k], y = +k;
@@ -663,7 +762,7 @@
   function supportHull(g) { return SUPPORT_GROUPS.has(g) || TACKLE_HULLS.has(g); }
   // two characters' owner signs alone, before any page is read (whose pages are worth reading)
   function signsOf(oa, ob, na, nb) {
-    return (ownerSign(oa, ob) || (oa && ob && oa.bio && oa.bio === ob.bio) ? 2 : 0) + (similarNames(na, nb) || nameInside(na, nb) ? 1 : 0);
+    return (ownerSign(oa, ob) || (oa && ob && oa.bio && oa.bio === ob.bio) ? 2 : 0) + (similarNames(na, nb) || nameInside(na, nb) || nameKin(na, nb) ? 1 : 0);
   }
   // the player a character belongs to, or the players inside a corporation / alliance (most of their rows in it)
   function playerOf(rep, id) { return rep.players.filter(function (p) { return p.chars.indexOf(id) >= 0; })[0] || null; }
@@ -775,6 +874,6 @@
   }
 
   return { W: W, THRESH: THRESH, build: build, cluster: cluster, mergeMade: mergeMade, report: report, pairChars: pairChars,
-    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, nameGroups: nameGroups,
+    playerOf: playerOf, playersIn: playersIn, roles: roles, similarNames: similarNames, nameInside: nameInside, nameKin: nameKin, syncOf: syncOf, twinOf: twinOf, dhash: dhash, bgSig: bgSig, bgDist: bgDist, portraitSig: portraitSig, hamming: hamming, nameStyle: nameStyle, OWNER: OWNER, NEW_ID: NEW_ID, nameGroups: nameGroups,
     bioKey: bioKey, bioHash: bioHash, saidIn: saidIn, linkedIn: linkedIn, saidOf: saidOf, said: said, followOf: followOf, altsOf: altsOf, boxed: boxed, joinTimes: joinTimes, signsOf: signsOf, supportHull: supportHull };
 });

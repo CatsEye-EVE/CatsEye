@@ -12,9 +12,10 @@ const DAY = 864e5, WHO = { id: 900, name: 'Reader' }, A = 1001, B = 2002;
 const box = {}; box.window = box; vm.runInNewContext(read('data/ships.js'), box);
 const SHIPS = box.WC_SHIPS, HULL = 33697;   // a Prospect
 const at = (d, s) => new Date(Date.now() - d * DAY - 36e5 + (s || 0) * 1000).toISOString();
-const km = (id, time, victim, att) => ({ killmail_id: id, killmail_time: time, solar_system_id: 30000142, victim, attackers: att.map((c) => ({ character_id: c, corporation_id: c, ship_type_id: HULL, damage_done: 5 })), zkb: { totalValue: 1e8 } });
+const km = (id, time, victim, att) => ({ killmail_id: id, killmail_time: time, solar_system_id: 30000142, victim, attackers: att.map((c) => ({ character_id: c, corporation_id: c, ship_type_id: c === B ? 587 : HULL, damage_done: 5 })), zkb: { totalValue: 1e8 } });
 const lost = (c) => ({ character_id: c, corporation_id: c, ship_type_id: HULL });
-// A and B fly together on ten days and die together on eight, in other corporations and with unlike names
+// A and B fly together on ten days, in unlike ships, and die together on eight, in other corporations and with unlike names:
+// only the losses tell
 const kills = Array.from({ length: 10 }, (_, i) => km(100 + i, at(i + 1), lost(50 + i), [A, B, 60 + i]));
 const losses = (c, n) => Array.from({ length: 8 }, (_, i) => km(n + i, at(i + 1, 600 + n / 100), lost(c), [70 + i]));
 const PAGES = { [`characterID/${A}/`]: kills, [`characterID/${B}/`]: kills, [`losses/characterID/${A}/`]: losses(A, 300), [`losses/characterID/${B}/`]: losses(B, 400) };
@@ -29,7 +30,7 @@ function panel(o) {
   const el = { innerHTML: '', querySelector: (s) => (s === '#opiQ' ? input : null), querySelectorAll: () => [], addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); } };
   const c = Object.assign({ t, num: String, lang: () => 'en', ago: () => 'now', when: String, sysLink: () => 'x', sso: { current: () => WHO },
     load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); },
-    loadShips: () => tick(5).then(() => { ctx.WC_SHIPS = SHIPS; }), esiPost: (_p, ids) => Promise.resolve(ids.map((id) => ({ id, name: 'Pilot ' + id }))), portrait: () => Promise.resolve(null),
+    loadShips: () => tick(5).then(() => { ctx.WC_SHIPS = SHIPS; }), esiPost: (_p, ids) => Promise.resolve(ids.map((id) => ({ id, name: id === B ? 'Quiet One' : 'Pilot ' + id }))), portrait: () => Promise.resolve(null),
     zk: (u) => { const p = u.replace('https://zkillboard.com/api/', ''); asked.push(p); if (o.refuse && o.refuse(p)) return Promise.reject(new Error('HTTP 429')); return Promise.resolve(/^stats/.test(p) ? { info: { name: 'Pilot ' + /\d+/.exec(p)[0] } } : PAGES[p] || []); } }, o.c);
   ctx.WCOpIntel.mount(el, c);
   const press = (sel, data) => on.click.forEach((f) => f({ target: { closest: (s) => (s === sel ? { dataset: data || {} } : null) } }));
@@ -90,7 +91,8 @@ test('somebody who became a supporter reads the same group again with one button
 
 test('the comparison table: a line for each thing, the reader\'s own tier marked, open when asked for', async () => {
   const free = { on: false }, p = groupPanel(free, {}), cells = (k) => [...new RegExp('<th scope="row">' + t(k).replace(/[&;()]/g, '.') + '</th>(.*?)</tr>').exec(p.el.innerHTML.replace(/&amp;/g, '&').replace(/&#39;/g, "'"))[1].matchAll(/<td( class="on")?>(.*?)<\/td>/g)].map((m) => (m[1] ? '*' : '') + (/opi-y/.test(m[2]) ? 'yes' : /opi-x/.test(m[2]) ? 'no' : m[2]));
-  assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes']]);
+  assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'up to 6'], ['*no', 'no', 'yes']]);
+  assert.deepStrictEqual([cells('opi.tb.span'), cells('opi.tb.most')], [['*all of 90 days', 'all of 90 days', 'all of 90 days'], ['*no', 'up to 6', 'up to 12']]);
   assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
   assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 8, 'a cross is read out');
   const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on"><svg class="gem gem-obsidian"[^]*?<\/svg>Obsidian<small>yours/);

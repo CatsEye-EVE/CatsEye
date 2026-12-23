@@ -26,6 +26,7 @@ on:
       - 'tools/build_reproc.py'
       - 'tools/build_npc.py'
       - 'tools/killers.py'
+      - 'tools/build_groups.js'
       - 'tools/coal_verite.py'
       - 'tools/build_heat.py'
       - 'tools/pull_notice.py'
@@ -128,6 +129,29 @@ jobs:
         run: python3 tools/killers.py fetch km 90
       - name: Map data (coalitions matched to the verite.space map; the list file stays when it fails)
         run: python3 tools/build_map.py --sde sde.zip --killers km --publish-coalitions
+      # All killmails of 90 days for each large corporation and alliance (opponent analysis). Made once per archive day and
+      # version of the code, in about a minute; when it fails the last ones stay, and the page reads zKillboard without them.
+      - name: Newest killmail day
+        id: km
+        run: echo "day=$(ls km | grep '^km-' | sort | tail -1 | cut -c4-13)" >> "$GITHUB_OUTPUT"
+      - name: Group files (the last ones made)
+        id: grpcache
+        uses: actions/cache/restore@v6
+        with:
+          path: grp
+          key: grp-${{ steps.km.outputs.day }}-${{ hashFiles('tools/build_groups.js', 'app/opgroup.js', 'app/opintel.js', 'app/oprisk.js', 'data/ships.js') }}
+          restore-keys: grp-
+      - name: Group files for the opponent analysis
+        id: grp
+        if: steps.grpcache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: node tools/build_groups.js km grp
+      - name: Keep the group files
+        if: steps.grp.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: grp
+          key: ${{ steps.grpcache.outputs.cache-primary-key }}
       - name: Tank data for the gank check (the committed copy stays when it fails)
         run: python3 tools/build_tank.py --sde sde.zip || echo "tank data kept from the repository"
       - name: Reprocessing data for the appraisal (the committed copy stays when it fails)
@@ -368,6 +392,13 @@ jobs:
             echo "hull meshes: $(ls _site/ships/3d/hulls | wc -l) files, $(du -sh _site/ships/3d | cut -f1)"
           else
             echo "no hull meshes yet; the battlefield draws CCP's renders"
+          fi
+      - name: Group files onto the site
+        run: |
+          if [ -s grp/index.json ]; then
+            cp -r grp _site/grp && echo "group files: $(ls _site/grp | wc -l) files, $(du -sh _site/grp | cut -f1)"
+          else
+            echo "no group files; the analysis reads zKillboard page by page"
           fi
       - id: pages-artifact
         run: echo "name=github-pages-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"

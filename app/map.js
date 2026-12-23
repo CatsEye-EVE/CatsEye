@@ -3866,6 +3866,8 @@
           return [14, 13, 12, 1137].map(function (a) { var v = ((x && x.dogma_attributes) || []).filter(function (y) { return y.attribute_id === a; })[0]; return v ? Math.round(v.value) : 0; });
         });
       },
+      // the killmails of large groups, written with the web build (tools/build_groups.js)
+      site: function (path) { return window.WCNet.fetch((/\.github\.io$/.test(location.hostname) ? '' : webBase()) + path).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); },
       sysLink: function (id) { var i = byId[id]; return i != null ? link(i) : ''; }, sso: window.WCSSO || null,
       sysRegion: function (id) { var i = byId[id]; return i != null && regions[S[i].r] ? regions[S[i].r].id : 0; },
       // the place of a fight: the kind of space, light years between two systems, a name typed by the user, their own system

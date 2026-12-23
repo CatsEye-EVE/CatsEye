@@ -13,6 +13,9 @@
   var PILOTS = 10, FEW = 5, ENOUGH = 8;                     // a fleet: 10 of the group's own pilots; 5 when there are fewer than 8 such fleets
 
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (p, q) { return p - q; }), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); }
+  // a year of fights is too long a list for Math.max.apply
+  function most(a) { return a.reduce(function (m, v) { return Math.max(m, v); }, 0); }
+  function least(a) { return a.reduce(function (m, v) { return Math.min(m, v); }, Infinity); }
   function top(map) { return Object.keys(map).map(function (k) { return [+k, map[k]]; }).sort(function (a, b) { return b[1] - a[1] || a[0] - b[0]; }); }
   function day(t) { return Math.floor(t / DAY); }
 
@@ -55,10 +58,16 @@
     Object.keys(b).forEach(function (ty) { all += weight(ty, group) * b[ty]; });
     return all ? 2 * same / all : 0;
   }
+  // the same for many: every mix as a row of weighted shares, one column for each hull
+  function rows(S, group) {
+    var at = {}, n = 0; S.forEach(function (m) { Object.keys(m).forEach(function (ty) { if (at[ty] == null) at[ty] = n++; }); });
+    return S.map(function (m) { var v = new Float64Array(n + 1); Object.keys(m).forEach(function (ty) { var x = weight(ty, group) * m[ty]; v[at[ty]] = x; v[n] += x; }); return v; });
+  }
+  function near(a, b) { var n = a.length - 1, s = 0, i; for (i = 0; i < n; i++) s += a[i] < b[i] ? a[i] : b[i]; return a[n] + b[n] ? 2 * s / (a[n] + b[n]) : 0; }
   // fleets put together by likeness, average link: [[index, …], …]
   function cluster(S, group, cut) {
-    var C = S.map(function (x, i) { return [i]; }), D = S.map(function (a, i) { return S.map(function (b, j) { return i === j ? -1 : j < i ? 0 : alike(a, b, group); }); }), i, j, bi, bj, best;
-    for (i = 0; i < S.length; i++) for (j = 0; j < i; j++) D[i][j] = D[j][i];
+    var V = rows(S, group), C = S.map(function (x, i) { return [i]; }), D = S.map(function () { return new Float64Array(S.length); }), i, j, bi, bj, best;
+    for (i = 0; i < S.length; i++) { D[i][i] = -1; for (j = 0; j < i; j++) D[i][j] = D[j][i] = near(V[j], V[i]); }
     for (;;) {
       best = cut; bi = -1;
       for (i = 0; i < C.length; i++) if (C[i]) for (j = i + 1; j < C.length; j++) if (C[j] && D[i][j] >= best) { best = D[i][j]; bi = i; bj = j; }
@@ -71,9 +80,27 @@
     var big = F.filter(function (f) { return f.n >= PILOTS; });
     return big.length >= ENOUGH ? { min: PILOTS, list: big } : { min: FEW, list: F.filter(function (f) { return f.n >= FEW; }) };
   }
+  // Putting fleets together costs the cube of their number, so of more than MANY only as many, spread evenly over the time,
+  // are compared with each other, and each of the others goes to the doctrine it is most like, or to none
+  var MANY = 300;
+  function sorted(S, group, cut) {
+    if (S.length <= MANY) return cluster(S, group, cut);
+    var step = S.length / MANY, pickd = [], on = {}, i;
+    for (i = 0; i < MANY; i++) { var k = Math.floor(i * step); pickd.push(k); on[k] = 1; }
+    var C = cluster(pickd.map(function (k) { return S[k]; }), group, cut).map(function (c) { return c.map(function (x) { return pickd[x]; }); });
+    var mid = C.map(function (c) { var m = {}; c.forEach(function (x) { Object.keys(S[x]).forEach(function (ty) { m[ty] = (m[ty] || 0) + S[x][ty] / c.length; }); }); return c.length > 1 ? m : null; });
+    var V = rows(S.concat(mid.map(function (m) { return m || {}; })), group);
+    S.forEach(function (x, n) {
+      if (on[n]) return;
+      var best = cut, at = -1; mid.forEach(function (m, j) { var a = m ? near(V[n], V[S.length + j]) : 0; if (a >= best) { best = a; at = j; } });
+      if (at >= 0) C[at].push(n);
+    });
+    return C;
+  }
   function doctrines(list, group, opt) {
+    list = list.slice().sort(function (a, b) { return a.start - b.start; });
     var S = list.map(share), out = [];
-    cluster(S, group, (opt && opt.same) || SAME).forEach(function (c) {
+    sorted(S, group, (opt && opt.same) || SAME).forEach(function (c) {
       var sum = {}, seen = {}, days = {}, fl = c.map(function (i) { return list[i]; });
       c.forEach(function (i) { Object.keys(S[i]).forEach(function (ty) { sum[ty] = (sum[ty] || 0) + S[i][ty] / c.length; seen[ty] = (seen[ty] || 0) + 1; }); days[day(list[i].start)] = 1; });
       var hulls = top(sum), line = hulls.filter(function (x) { return !ROLE[group(x[0])]; }), main = line.length && line[0][1] >= 0.1 ? line[0] : hulls[0];
@@ -87,13 +114,14 @@
 
   // Doctrines worth naming came back on another day. again: of doctrines seen this often (level 2: 8 fights and more, 1: 4 to 7,
   // both on 3 days or more; 0: less), the share seen again in the group's later fleets. FC: of the pilots who flew the
-  // commander's cruiser on so many days, the share who flew it again. Both from 44 groups, each cut in time (TEST).
-  // read: with one page of each path, and with the deeper pages of DEEP. named: later fleets that match one of the doctrines
-  // named, page: with the newest page alone, other: with another group's doctrines, mean: fleet fights read
-  var TEST = { groups: 44, fleets: 626, page: 0.18, fcFights: 120, fc3: 0.68, fcAgain: [0.29, 0.55, 0.8],
-    read: [{ named: 0.56, other: 0.06, mean: 49, again: [0.33, 0.48, 0.78] }, { named: 0.59, other: 0.07, mean: 78, again: [0.31, 0.52, 0.63] }] };
+  // commander's cruiser on so many days, the share who flew it again. Both from 270 groups with a file, chosen at random from
+  // four sizes, cut on 2026-12-08: 90 days before it, the two weeks after it (TEST; every group counts the same, and the
+  // 126 with three later fleets of ten pilots and more count at all). named: later fleets that match one of the doctrines
+  // named (DOCS), page: with the newest 200 killmails alone, other: with another group's doctrines. Until 2026-12-23 the
+  // reading was the newest page and three choices of dear and big fights: 27% on such groups
+  var TEST = { groups: 126, fleets: 5433, page: 0.08, fcFights: 406, fc3: 0.82, fcAgain: [0.2, 0.3, 0.69], again: [0.23, 0.32, 0.63], read: [{ named: 0.39, other: 0.02 }, { named: 0.45, other: 0.03 }] };
   var LINE = 0.25;   // a hull this common in a fleet is its line, whatever its class: no sign of a special task
-  var FADE = 30 * DAY, DOCS = 6, FCS = 6, REGULARS = 8;
+  var FADE = 30 * DAY, DOCS = [6, 12], FCS = 6, REGULARS = 8;   // doctrines named: Ruby, Obsidian
   function level(fleets, days) { return days >= 3 && fleets >= 8 ? 2 : days >= 3 && fleets >= 4 ? 1 : 0; }
   // the three hours most of these fights began in: [hour, share], when there are enough fights to say so
   function peak(list) {
@@ -108,24 +136,61 @@
   var SEAT = { 30: 'titan', 485: 'capital', 4594: 'capital', 547: 'capital', 659: 'capital', 1538: 'fax', 28: 'hauler', 380: 'hauler', 1202: 'hauler', 513: 'hauler', 902: 'hauler' };
   var CAPS = { 485: 'dread', 4594: 'lancer', 547: 'carrier', 659: 'super', 30: 'titan', 1538: 'fax', 898: 'blops' };
 
-  /* kms: the group's killmails (doubles are left out); mine(party): one of the group. Plain data, small enough to keep */
-  function read(kms, mine, group, now) {
-    var F = fights(kms, mine, group), P = pick(F), L = P.list, corp = {}, seen = {}, days = {}, n = 0;
-    (kms || []).slice().sort(function (a, b) { return a.killmail_time < b.killmail_time ? -1 : 1; }).forEach(function (k) {
-      if (!seen[k.killmail_id]) { seen[k.killmail_id] = 1; n++; }
-      (k.attackers || []).concat(k.victim).forEach(function (a) { if (a && a.character_id && mine(a)) corp[a.character_id] = a.corporation_id; });
+  // ---------- the site's own files: every killmail of a large group in the last 90 days ----------
+  // zKillboard hands out 200 killmails at a time, a few hours of a large alliance. The site build (tools/build_groups.js)
+  // has 90 days of all public killmails, so it writes one small file for each group with 1,000 of them and more: the fights
+  // with the group's own pilots and ships, as fights() finds them. Doctrines, commanders and regulars are worked out here,
+  // on the page. Kept: five of the group's pilots, or a ship that counts in a fight of any size
+  function worth(f, group) { return f.n >= FEW || f.flag.length > 0 || Object.keys(f.pilots).some(function (id) { var g = group(f.pilots[id]); return !!(SEAT[g] || CAPS[g]); }); }
+  function pack(F, corp, group) {
+    var idx = function () { var l = [], at = {}; return { l: l, of: function (x) { x = +x || 0; if (at[x] == null) { at[x] = l.length; l.push(x); } return at[x]; } }; };
+    var p = idx(), h = idx(), s = idx(), c = idx(), last = 0;
+    var f = F.filter(function (x) { return worth(x, group); }).sort(function (a, b) { return a.start - b.start; }).map(function (x) {
+      var m = Math.round(x.start / 60000), row = [m - last, Math.round((x.end - x.start) / 60000), s.of(x.sys), x.flag.map(p.of)]; last = m;
+      Object.keys(x.pilots).forEach(function (id) { row.push(p.of(id), h.of(x.pilots[id])); });
+      return row;
+    });
+    return { f: f, p: p.l, c: p.l.map(function (id) { return c.of(corp[id]); }), co: c.l, h: h.l, s: s.l };
+  }
+  function unpack(d) {
+    var t = 0, corp = {};
+    d.p.forEach(function (id, i) { corp[id] = d.co[d.c[i]] || 0; });
+    return { corp: corp, F: d.f.map(function (x) {
+      t += x[0]; var o = { sys: d.s[x[2]], start: t * 60000, end: (t + x[1]) * 60000, n: 0, km: 0, pilots: {}, flag: x[3].map(function (i) { return String(d.p[i]); }) };
+      for (var i = 4; i < x.length; i += 2) { var ty = d.h[x[i + 1]]; o.pilots[d.p[x[i]]] = ty; if (ty) o.n++; }
+      return o;
+    }) };
+  }
+
+  /* kms: the group's killmails (doubles are left out); mine(party): one of the group. Plain data, small enough to keep
+     opt.file: the site's file of the group, when there is one: then only later killmails count besides it. opt.more: other
+     killmails, of which only fights from before all that with a commander's cruiser count, for who commands. opt.docs: how
+     many doctrines are named */
+  function read(kms, mine, group, now, opt) {
+    var file = opt && opt.file, more = (opt && opt.more) || [], old = file ? unpack(file) : null, when = function (k) { return Date.parse(k.killmail_time); };
+    var fresh = old ? (kms || []).filter(function (k) { return when(k) >= file.to; }) : kms || [];
+    var from = file ? file.from : least((kms || []).map(when)), past = more.filter(function (k) { return when(k) < from; });
+    var before = fights(past, mine, group).filter(function (f) { return f.flag.length; });
+    var F = fights(fresh, mine, group), nF = F.length + (file ? file.fights : 0); if (old) F = old.F.concat(F);
+    var P = pick(F), L = P.list, corp = old ? old.corp : {}, seen = {}, days = {}, n = file ? file.n : 0;
+    fresh.concat(past).sort(function (a, b) { return a.killmail_time < b.killmail_time ? -1 : 1; }).forEach(function (k) {
+      if (!seen[k.killmail_id]) { seen[k.killmail_id] = 1; if (when(k) >= from) n++; }
+      (k.attackers || []).concat(k.victim).forEach(function (a) { if (a && a.character_id && mine(a) && !(corp[a.character_id] && when(k) < from)) corp[a.character_id] = a.corporation_id; });
     });
     L.forEach(function (f) { days[day(f.start)] = 1; });
     var all = doctrines(L, group), w = function (d) { return d.list.reduce(function (s, f) { return s + Math.exp(-Math.max(0, now - f.start) / FADE); }, 0); };
     var docs = all.filter(function (d) { return d.fleets >= 2 && d.days >= 2; }).sort(function (a, b) { return w(b) - w(a) || b.fleets - a.fleets; });
     var rare = L.length - docs.reduce(function (s, d) { return s + d.fleets; }, 0);
-    docs = docs.slice(0, DOCS);
+    var named = Math.min(docs.length, DOCS[1]);   // what the top tier would name
+    docs = docs.slice(0, (opt && opt.docs) || DOCS[0]);
+    docs.forEach(function (d, i) { d.list.forEach(function (f) { f.doc = i; }); });
     // who flew the commander's cruiser, in a fight of any size
-    var fc = {}; F.forEach(function (f) { f.flag.forEach(function (id) { var o = fc[id] = fc[id] || { list: [], w: 0, d: {} }; o.list.push(f); o.d[day(f.start)] = 1; o.w += Math.exp(-Math.max(0, now - f.start) / (45 * DAY)); }); });
+    var fc = {}; F.concat(before).forEach(function (f) { f.flag.forEach(function (id) { var o = fc[id] = fc[id] || { list: [], w: 0, d: {} }; o.list.push(f); o.d[day(f.start)] = 1; o.w += Math.exp(-Math.max(0, now - f.start) / (45 * DAY)); }); });
     var fcs = Object.keys(fc).sort(function (a, b) { return fc[b].w - fc[a].w; }).slice(0, FCS).map(function (id) {
       var o = fc[id], d = Object.keys(o.d).length, last = Math.max.apply(null, o.list.map(function (f) { return f.start; })), fresh = now - last < 30 * DAY, led = {};
-      docs.forEach(function (x, i) { x.list.forEach(function (f) { if (o.list.indexOf(f) >= 0) led[i] = (led[i] || 0) + 1; }); });
-      return { id: +id, corp: corp[id] || 0, n: o.list.length, days: d, last: last, level: d >= 4 && fresh ? 2 : d >= 3 ? 1 : 0, peak: peak(o.list), led: top(led).slice(0, 3) };
+      o.list.forEach(function (f) { if (f.doc != null) led[f.doc] = (led[f.doc] || 0) + 1; });
+      return { id: +id, corp: corp[id] || 0, n: o.list.length, days: d, last: last, level: now - last > 180 * DAY ? 0 : d >= 4 && fresh ? 2 : d >= 3 ? 1 : 0,   // half a year without it says little about today
+        peak: peak(o.list), led: top(led).slice(0, 3) };
     }).sort(function (a, b) { return b.level - a.level; });   // the surest first, the latest first among equals
     // who comes to the fleets, in what, and who flies the ships that are not there for the damage
     var who = {}; L.forEach(function (f) { var S = share(f); Object.keys(f.pilots).forEach(function (id) {
@@ -153,9 +218,9 @@
     var caps = {}; F.forEach(function (f) { var k = {}; Object.keys(f.pilots).forEach(function (id) { var x = CAPS[group(f.pilots[id])]; if (x) k[x] = 1; }); Object.keys(k).forEach(function (x) { var o = caps[x] = caps[x] || { n: 0, last: 0 }; o.n++; o.last = Math.max(o.last, f.start); }); });
     var sizes = L.map(function (f) { return f.n; });
     return {
-      v: 1, n: n, fights: F.length, fleets: L.length, min: P.min, days: Object.keys(days).length, rare: rare,
-      from: F.length ? Math.min.apply(null, F.map(function (f) { return f.start; })) : 0, to: F.length ? Math.max.apply(null, F.map(function (f) { return f.end; })) : 0,
-      med: median(sizes), max: sizes.length ? Math.max.apply(null, sizes) : 0, peak: peak(L), pilots: ids.length, steady: ids.filter(function (id) { return nd(who[id]) >= 3; }).length,
+      v: 1, n: n, fights: nF, fleets: L.length, min: P.min, days: Object.keys(days).length, rare: rare, named: named,
+      from: file ? file.from : F.length ? least(F.map(function (f) { return f.start; })) : 0, to: F.length ? most(F.map(function (f) { return f.end; })) : 0,
+      med: median(sizes), max: most(sizes), peak: peak(L), pilots: ids.length, steady: ids.filter(function (id) { return nd(who[id]) >= 3; }).length,
       docs: docs.map(function (d) {
         var roles = {}; d.hulls.forEach(function (x) { var k = ROLE[group(x[0])] || 'dps'; if (k !== 'logi' && k !== 'fax' && (x[0] === d.main || x[1] >= LINE)) k = 'dps';   // command ships are the damage of some doctrines
           roles[k] = round((roles[k] || 0) + x[1]); });
@@ -204,7 +269,7 @@
     h += '<div class="opi-facts"><ul>' + fact(T('opg.other'), g.docs.slice(1, 5).map(function (x) { return cnt(hull(x.main), x.fleets); }).join(dot)) +
       fact(T('opg.otherFc'), g.fcs.slice(1, 4).map(pilot).join(dot)) + fact(T('opg.steady'), g.steady ? esc(T('opg.steadyV', N(g.steady), N(g.pilots))) : '') + fact(T('opg.caps'), cap.join(dot)) +
       fact(T('opi.gl.sys'), r.systems.slice(0, 3).map(function (x) { return U.sysHtml(x[0]); }).join(dot)) + '</ul></div>';
-    var sum = U.sec('gsum', h, false, [read, T('opg.bias', mon), T('opg.test', N(TEST.groups), pct(X.named), pct(TEST.page), pct(X.other))]);
+    var sum = U.sec('gsum', h, false, [read, T(g.src === 'file' ? 'opg.all' : g.src === 'pages' ? 'opg.pages' : 'opg.bias', mon), T('opg.test', N(TEST.groups), pct(X.named), pct(TEST.page), pct(X.other))]);
 
     // a doctrine: how sure, what it is made of, when and where, whose fit
     var docs = g.docs.map(function (d, i) {
@@ -217,7 +282,7 @@
         led.length && [T('opg.led'), led.map(pilot).join(' · ')], [T('opg.ev'), d.ev.map(related).join(' · ')]].filter(Boolean).map(function (x) { return '<li><span class="note">' + esc(x[0]) + '</span><span>' + x[1] + '</span></li>'; }).join('') + '</ul>';
       var fit = g.deep ? U.fit(d.main) : '';
       if (fit) s += '<div class="fac-sub">' + esc(T('opg.fit')) + (d.pack && d.pack.range ? ' · ' + esc(T('opg.range', N(d.pack.range))) : '') + '</div>' + fit;
-      return U.sec('gdoc', s, false, [T('opg.again', pct(X.again[d.level])), d.pack && T('opg.pack', N(d.pack.fleets), U.dayS(d.pack.last)), fit && T('fit.note')]).replace('<section ', '<section data-doc="' + i + '"' + (fit ? ' data-fly="' + (+d.main) + '"' : '') + ' ');
+      return U.sec('gdoc', s, false, [T('opg.again', pct(TEST.again[d.level])), d.pack && T('opg.pack', N(d.pack.fleets), U.dayS(d.pack.last)), fit && T('fit.note')]).replace('<section ', '<section data-doc="' + i + '"' + (fit ? ' data-fly="' + (+d.main) + '"' : '') + ' ');
     });
     if (!docs.length) docs = [U.sec('gdoc', '<p class="note">' + esc(T('opg.noDoc')) + '</p>', false, [read])];
 
@@ -236,6 +301,6 @@
     return { sum: sum, docs: docs, fc: fc, core: core };
   }
 
-  root.WCGroup = { fights: fights, share: share, alike: alike, cluster: cluster, pick: pick, doctrines: doctrines, read: read, ids: ids, paths: paths, view: view, level: level, ROLE: ROLE, FLAG: FLAG, TEST: TEST, DEEP: DEEP };
+  root.WCGroup = { fights: fights, share: share, alike: alike, cluster: cluster, pick: pick, doctrines: doctrines, pack: pack, unpack: unpack, read: read, ids: ids, paths: paths, view: view, level: level, ROLE: ROLE, FLAG: FLAG, TEST: TEST, DEEP: DEEP, DOCS: DOCS, MONITOR: 3 };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.WCGroup;
 })(typeof window !== 'undefined' ? window : globalThis);

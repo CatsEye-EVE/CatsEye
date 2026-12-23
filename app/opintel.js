@@ -293,8 +293,8 @@
   // alliance's doctrines and likely FCs too (app/opgroup.js). Obsidian: also the fits and the regulars, from a longer record.
   // Ruby and Obsidian go by WCSSO.member(). A pilot's report is the same for all. Drawn and checked in the browser, from
   // public files: it keeps the tiers apart, it does not keep a secret
-  // WORTH: what the table says of Ruby and Obsidian, the numbers of WCGroup.TEST (a test compares them)
-  var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 44, fleets: 626, named: [0.56, 0.59], mean: [49, 78] }, LOCAL = 3;
+  // WORTH: what the table says of Ruby and Obsidian, the numbers of WCGroup.TEST and DOCS (a test compares them)
+  var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 126, fleets: 5433, named: [0.39, 0.45], docs: [6, 12] }, LOCAL = 3;
   function tierOf(m) { return !m ? 0 : m.tier === 'Obsidian' ? 2 : 1; }
   // ---------- the stone of each tier (owner, 2026-12-23): Silver a brilliant, Ruby an emerald cut, Obsidian a flaked shard.
   // Polygons in plain colours, no gradient ids that could clash, so it also stands in a saved picture or web page ----------
@@ -456,7 +456,7 @@
       var st = got[0], ships = shipTable(), first;
       rows = ships.rows; first = disown(got[1], rows);
       if ((!st || !st.info) && !(Array.isArray(first) && first.length)) throw new Error(c.t('opi.noData'));
-      return Promise.all([morePages(c, target, first), target.kind === 'character' ? null : groupPages(c, target, level === 2)]).then(function (g) {
+      return Promise.all([morePages(c, target, first), target.kind === 'character' ? null : groupPages(c, target, level === 2, first)]).then(function (g) {
         var kms = g[0], r = analyze(target.kind, target.id, st, kms, Date.now(), ships);
         if (g[1]) withFleets(r, st, kms, g[1], ships, level);
         r.model = TIERS[r.grp ? level : 0]; r.tier = TIERS[level || 0];
@@ -488,37 +488,85 @@
   // after the pilot's own pages: companions' pages, risk, names, the same-owner signs and the multibox estimate
   // (also what the private research check runs, with its own zk, esiPost, esiGet and portrait)
   // first: the pilot's newest page alone, which the multibox and fight-role estimates were tuned on
-  // A corporation or alliance: its fleets need more than the newest 200 killmails (app/opgroup.js says which). A page that
-  // does not come is left out; without the module the report is as it was
-  // deep: the older pages of those paths too, each only when the one before was full
-  function groupPages(c, target, deep) {
-    return Promise.resolve(root.WCGroup || (c.loadScript ? c.loadScript('app/opgroup.js') : null)).then(function () {
+  // A corporation or alliance needs far more than the newest 200 killmails, by its size (owner, 2026-12-23: "한 1천건씩은
+  // 분석해야 제대로된 분석이 아닐까", "규모에 따라 재야"). With 1,000 and more in 90 days it has a file on the site with all of
+  // them (tools/build_groups.js); any other one is read page by page, up to GROUP_PAGES or half a year back
+  var GROUP_PAGES = 5, GROUP_DAYS = 180, GROUP_FEW = 60, FILE_OLD = 14, FILE_WAIT = 20000;
+  function groupFile(c, target) {
+    var k = target.kind === 'alliance' ? 'a' : 'c';
+    if (!c.site) return Promise.resolve(null);
+    var got = Promise.resolve(c.site('grp/index.json')).then(function (x) {
+      return x && x.v === 1 && (x[k] || []).indexOf(target.id) >= 0 ? c.site('grp/' + k + target.id + '.json?v=' + (+x.to)) : null;
+    }).then(function (d) { return d && d.v === 1 && d.id === target.id && Array.isArray(d.f) && d.w && Date.now() - d.to < FILE_OLD * DAY_MS ? d : null; }).catch(function () { return null; });
+    return Promise.race([got, new Promise(function (ok) { setTimeout(function () { ok(null); }, c.fileWait || FILE_WAIT); })]);
+  }
+  function oldest(l) { return l.reduce(function (m, k) { return Math.min(m, Date.parse(k.killmail_time) || Infinity); }, Infinity); }
+  // -> {file, pages: the older pages, more: the pages of WCGroup.paths}. The Monitor's page is read for every group: who
+  // commands is seldom seen, and it reaches back further. The other paths are a choice of dear and big fights: for the fits
+  // of the top tier, and for a group whose pages do not even reach back GROUP_FEW days. A page that does not come is left
+  // out; without the module the report is as it was
+  // deep: the older pages of those paths too, each only when the one before was full. With the
+  // fleets in hand one page of each is enough, for the fits
+  function groupPages(c, target, deep, first) {
+    var base = KINDS[target.kind] + '/' + target.id + '/', out = { file: null, pages: [], more: [] };
+    var older = function (n, last) {
+      if (n > GROUP_PAGES || last.length < PAGE || oldest(last) < Date.now() - GROUP_DAYS * DAY_MS) return Promise.resolve();
+      return c.zk(ZK + '/api/' + base + 'page/' + n + '/').then(function (l) { l = Array.isArray(l) ? l : []; out.pages = out.pages.concat(l); return older(n + 1, l); }, function () { /* the pages in hand */ });
+    };
+    return Promise.all([Promise.resolve(root.WCGroup || (c.loadScript ? c.loadScript('app/opgroup.js') : null)), groupFile(c, target)]).then(function (g) {
       if (!root.WCGroup) return null;
-      return Promise.all(root.WCGroup.paths(KINDS[target.kind] + '/' + target.id + '/').map(function (p, i) {
+      out.file = g[1];
+      return out.file ? null : older(2, Array.isArray(first) ? first : []);
+    }).then(function () {
+      if (!root.WCGroup) return null;
+      var own = (Array.isArray(first) ? first : []).concat(out.pages); out.few = !out.file && own.length >= PAGE * GROUP_PAGES && oldest(own) > Date.now() - GROUP_FEW * DAY_MS;
+      return Promise.all(root.WCGroup.paths(base).map(function (p, i) {
+        if (!deep && !out.few && i !== root.WCGroup.MONITOR) return [];
         var all = [], step = function (n) {
           return c.zk(ZK + '/api/' + p + (n > 1 ? 'page/' + n + '/' : '')).then(function (l) {
             all = all.concat(Array.isArray(l) ? l : []);
-            return deep && n < root.WCGroup.DEEP[i] && Array.isArray(l) && l.length >= PAGE ? step(n + 1) : all;
+            return deep && (out.few || i === root.WCGroup.MONITOR) && n < root.WCGroup.DEEP[i] && Array.isArray(l) && l.length >= PAGE ? step(n + 1) : all;
           }, function () { return all; });
         };
         return step(1);
-      })).then(function (l) { return [].concat.apply([], l); });
+      })).then(function (l) { out.more = [].concat.apply([], l); return out; });
     }, function () { return null; });
   }
-  // doctrines, commanders and regulars from all of it; who they fly with, where and in what too. How large their fights are
-  // stays with the newest page: the others were picked for being big
-  // Silver keeps only how many it found, no name and no ship, and the rest of the report stays as it was; Ruby leaves the
-  // regulars out, by name as well
-  function withFleets(r, st, kms, more, ships, level) {
-    var seen = {}, all = (Array.isArray(kms) ? kms : []).concat(more).filter(function (k) { return k && k.killmail_id && !seen[k.killmail_id] && (seen[k.killmail_id] = 1); });
+  // doctrines, commanders and regulars from all of it; who they fly with, where and in what too, for every tier.
+  // Silver keeps only how many it found, no name and no ship; Ruby leaves the regulars out, by name as well
+  function withFleets(r, st, kms, got, ships, level) {
+    var once = function (l) { var seen = {}; return l.filter(function (k) { return k && k.killmail_id && !seen[k.killmail_id] && (seen[k.killmail_id] = 1); }); };
+    var read = once((Array.isArray(kms) ? kms : []).concat(got.pages, got.few ? got.more : [])), all = once(read.concat(got.more)), file = got.file;
     var side = r.kind === 'alliance' ? 'alliance_id' : 'corporation_id', w;
-    var grp = root.WCGroup.read(all, function (p) { return !!p && p[side] === r.id; }, function (ty) { return ships.group(ty) || 0; }, r.at);
-    if (level !== 2) r.found = { docs: grp.docs.length, fcs: grp.fcs.length, steady: grp.steady };
+    var grp = root.WCGroup.read(read, function (p) { return !!p && p[side] === r.id; }, function (ty) { return ships.group(ty) || 0; }, r.at, { file: file, more: got.more, docs: root.WCGroup.DOCS[level === 2 ? 1 : 0] });
+    grp.src = file ? 'file' : got.few ? 'few' : 'pages';
+    // what the lists below go by: the file's own, made by analyze() from all its killmails, or the pages just read
+    w = file ? file.w : analyze(r.kind, r.id, st, read, r.at, ships);
+    ['withC', 'withG', 'systems', 'space', 'roles', 'flown', 'fleetFlown', 'lost', 'fleet'].forEach(function (k) { if (w[k]) r[k] = w[k]; });
+    // sizes and style: of zKillboard's labels the archive cannot give the ganks and the faction war, those stay the page's
+    if (file ? file.kf >= MIN_FIGHTS : w.fights.by) {
+      var page = (r.styles || []).filter(function (x) { return file && (x[0] === 'gank' || x[0] === 'fw'); });
+      r.gang = w.gang; r.styles = w.styles.concat(page); r.fights.by = true;
+    }
+    // the clock is zKillboard's own count when that has enough (analyze)
+    if (!file) { r.hours = w.hours; r.fights.hours = w.fights.hours; } else if (r.fights.hours && w.hours) r.hours = w.hours;
+    r.fights.wide = file ? file.fights : w.fights.n; r.fights.wideK = file ? file.kf : w.fights.kf;
+    r.wide = { n: grp.n, from: grp.from, to: Math.max(grp.to, r.to || 0) };
+    if (level !== 2) r.found = { docs: grp.named, fcs: grp.fcs.length, steady: grp.steady };
     if (!level) return;
     if (level === 2) { grp.deep = 1; if (root.WCFit) grp.used = root.WCFit.seen(all, r.id, r.at / 1000, side); } else { grp.core = []; grp.roles = {}; }
-    r.grp = grp; w = analyze(r.kind, r.id, st, all, r.at, ships);
-    ['withC', 'withG', 'systems', 'space', 'roles', 'flown', 'fleetFlown', 'lost', 'fleet', 'hours'].forEach(function (k) { r[k] = w[k]; });
-    r.fights.wide = w.fights.n; r.fights.wideK = w.fights.kf; r.fights.hours = w.fights.hours;
+    r.grp = grp;
+  }
+  // A busy pilot's newest page is two weeks. The older pages read for the companions (history(), up to 600 killmails) go into
+  // the lists as well. Checked on 520 pilots with 400 killmails and more in 76 days against the two weeks after them
+  // (2026-12-23): of the companions named 66% came again with 200 killmails, 68.5% with 600 and 68% with 1,000; fights in
+  // the active hours 41, 43 and 42%; whose 200 were under two weeks 77 to 80% and 40 to 44%. So 600 is where it stops.
+  // The danger and the next ship go by the newest page, as they were tuned
+  function widen(r, st, kms, mine, ships) {
+    if (r.kind !== 'character' || !mine || mine.length <= kms.length) return;
+    var w = analyze(r.kind, r.id, st, mine, r.at, ships);
+    ['n', 'kills', 'losses', 'from', 'to', 'fights', 'hours', 'styles', 'tz', 'gang', 'space', 'roles', 'fc', 'flown', 'fleetFlown', 'lost', 'withC', 'withG', 'fleet', 'systems'].forEach(function (k) { r[k] = w[k]; });
+    r.older = mine;
   }
   function deepen(c, r, kms, st, ships, first) {
     first = first || kms;
@@ -527,6 +575,7 @@
     var names = r.kind === 'character' && M ? named(c, r, (r.withM || r.withC).slice(0, 8).map(function (x) { return x[0]; })) : Promise.resolve();
     return names.then(function () { return companions(c, r, first, kms, opts.group); }).then(function (got) {
       var all = got.all;
+      widen(r, st, kms, got.mine, ships);
       if (got.full) opts.full = got.full;
       if (r.kind === 'character') r.risk = risk(r.id, kms, got.losses, st, opts);
       var ids = wanted(r, function (ty) { return !!ships.rows[ty]; }, function (id) { return !!(c.sysLink && c.sysLink(id)); });
@@ -552,8 +601,8 @@
         if (M) { if (g[1]) { opts.owners = g[1]; r.mbxOwn = Object.keys(g[1]).length; } estimate(M, r, all, first, opts); if (c.debug) c.debug(all, opts); }
         return Promise.all([altPages(c, r, all, opts.full || {}), mainFacts(c, r, opts.owners || {})]).then(function (y) { return y[0]; });
       }).then(function (x) {
-        return Promise.all([log, foreignHulls(c, r, ships)]).then(function () { return duet(c, r, kms, got.losses, ships, { all: x.all, st: st, own: opts.owners || {}, full: x.full, fcLog: r.fcLog }); });
-      });
+        return Promise.all([log, foreignHulls(c, r, ships)]).then(function () { return duet(c, r, kms, got.losses, ships, { all: x.all, st: st, own: opts.owners || {}, full: x.full, fcLog: r.fcLog, older: r.older }); });
+      }).then(function (x) { delete r.older; return x; });
     });
   }
   // The chance that an alt comes along needs the alt's own page, and only MBX_PAGES companions were read to find the alts:
@@ -568,13 +617,15 @@
   }
   // Which of one player's characters is the main (owner, 2026-12-22: the pilot looked up was taken for the main and their
   // main for a tackle alt). The older character with clearly more kills in all; when the two disagree nobody is named, and
-  // the page then speaks of characters of the same person, not of alts. MAIN_TEST: 38 players whose
-  // public bio says which character is the main (2026-12-22, each player once). Age alone was right for 34 of them, the
-  // most kills alone for 32
-  var MAIN = { days: 90, kills: 1.5, read: 5 }, MAIN_TEST = { n: 38, named: 27, right: 27 };
+  // the page then speaks of characters of the same person, not of alts. A month is enough when the
+  // kills are many times as many (a main of 3,000 kills stayed unnamed beside an alt made 83 days later). MAIN_TEST: 40
+  // players whose public bio says which character is the main (2026-12-23, each player once); with most kills alone,
+  // whatever the age, three were wrong instead of one
+  var MAIN = { days: 90, kills: 1.5, soon: 30, many: 5, read: 5 }, MAIN_TEST = { n: 40, named: 31, right: 30 };
   function mainOf(list) {
     var top = list.slice().sort(function (a, b) { return b.k - a.k; })[0];
-    return top && list.every(function (x) { return x === top || (x.born - top.born >= MAIN.days * 86400 && top.k >= MAIN.kills * Math.max(1, x.k)); }) ? top.id : 0;
+    var over = function (x, days, times) { return x.born - top.born >= days * 86400 && top.k >= times * Math.max(1, x.k); };
+    return top && list.every(function (x) { return x === top || over(x, MAIN.days, MAIN.kills) || over(x, MAIN.soon, MAIN.many); }) ? top.id : 0;
   }
   // the pilot's likely alts with their creation dates (read before) and all-time totals, one zKillboard request each
   function mainFacts(c, r, own) {
@@ -723,7 +774,7 @@
   //   of one player that a page of mixed kills rarely shows. The pilot's losses also show more fitted cynos.
   // Why 12: with 7, one of 10 busy pilots (251 of 2,500) had a companion who is only out with them further down,
   // read only when an owner sign moved it up. Those at places 8 to 12 carry an owner sign as often as those above (65% and 63%), from 13 on only 40%
-  var MBX_PAGES = 12, ALT_PAGES = 6, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, BIO_MORE = 28, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
+  var MBX_PAGES = 12, ALT_PAGES = 6, MBX_MIN = 3, MBX_LOSS = 2, MBX_SEEN = 32, BIO_MORE = 28, KIN_NAMES = 600, KIN_MORE = 8, HIST_PAGES = 3, HIST_DAYS = 100, HOURS_MIN = 10, DAY_MS = 86400000, POD = 670;
   function history(c, id, kms) {
     var list = kms.slice(), seen = {};
     list.forEach(function (k) { seen[k.killmail_id] = 1; });
@@ -760,9 +811,16 @@
     if (r.kind !== 'character' || !M) return Promise.resolve({ all: newest, losses: [] });
     var page = function (u) { return Promise.resolve(c.zk(u)).then(function (list) { return Array.isArray(list) ? list : []; }, function () { return []; }); };
     return history(c, r.id, Array.isArray(kms) && kms.length > newest.length ? kms : newest).then(function (mine) {
-      var often = onDays(mine, r.id, group && function (ty) { return M.supportHull(group(ty)); }), look = often.slice(0, MBX_SEEN).map(function (x) { return x.id; });
-      var far = farSaid(c, often.slice(MBX_SEEN, MBX_SEEN + BIO_MORE).map(function (x) { return x.id; }));   // read while zKillboard is asked one by one
-      return named(c, r, look).then(function () { return owners(c, [r.id].concat(look)); }).then(function (own) {
+      var often = onDays(mine, r.id, group && function (ty) { return M.supportHull(group(ty)); }), look = often.slice(0, MBX_SEEN).map(function (x) { return x.id; }), far;
+      // A main who flies with hundreds has alts far down that list (place 40 and more, one of them on two days of the last
+      // weeks): the names of up to KIN_NAMES companions come in one request, and those like the pilot's are looked at as well
+      var more = often.slice(MBX_SEEN, KIN_NAMES).map(function (x) { return x.id; }), only = more.filter(function (id) { return !r.names[id]; });
+      return Promise.all([named(c, r, look), named(c, r, more)]).then(function () {
+        var kin = more.filter(function (id) { return r.names[id] && M.signsOf(null, null, r.name, r.names[id]); }).slice(0, KIN_MORE);
+        look = look.concat(kin);
+        far = farSaid(c, more.slice(0, BIO_MORE).filter(function (id) { return kin.indexOf(id) < 0; }));   // read while zKillboard is asked one by one
+        only.forEach(function (id) { if (kin.indexOf(id) < 0) delete r.names[id]; });   // a report keeps only the names it shows
+        return owners(c, [r.id].concat(look)); }).then(function (own) {
         own = own || {};
         var sign = function (id) { return M.signsOf(own[r.id], own[id], r.name, r.names[id]) + (r.id > M.NEW_ID && Math.abs(id - r.id) <= 50 ? 2 : 0); };
         // No sign with the pilot but one with a companion: an alt of the pilot's alt goes right after those; of some other
@@ -791,7 +849,7 @@
             });
             return Promise.resolve(main < 0 ? null : history(c, ids[main], lists[main])).then(function (more) {
               if (more) { lists[main] = more; full[ids[main]] = since(more); }
-              return { all: [].concat.apply(mine.slice(), lists.slice(0, ids.length)), losses: [].concat.apply([], lists.slice(ids.length)), own: own, full: full, far: far };
+              return { all: [].concat.apply(mine.slice(), lists.slice(0, ids.length)), losses: [].concat.apply([], lists.slice(ids.length)), own: own, full: full, far: far, mine: mine };
             });
           });
       });
@@ -925,7 +983,7 @@
       var types = { group: function (ty) { var g = ships && ships.group(ty); if (g) return g; var x = items[ty]; return x ? x[0] : 0; },
         cat: function (ty) { var x = items[ty]; return x ? x[1] : (ships && ships.group(ty) ? 6 : 0); } };
       var d = r.duet = { g: groupKey(r), pack: P ? String(P.made || '').slice(0, 10) : '' }, seen = {}, mine = [];
-      (Array.isArray(kms) ? kms : []).concat(losses || []).forEach(function (k) { if (k && k.killmail_id && !seen[k.killmail_id]) { seen[k.killmail_id] = 1; mine.push(k); } });
+      (Array.isArray(kms) ? kms : []).concat((more && more.older) || [], losses || []).forEach(function (k) { if (k && k.killmail_id && !seen[k.killmail_id]) { seen[k.killmail_id] = 1; mine.push(k); } });
       if (r.kind === 'character') {
         // sorties (one trip in one hull) and the next sortie, from the pilot's own records. Only the killmail pages
         // count here: the loss page reaches years further back, and its losses alone would look like sorties without
@@ -1285,7 +1343,7 @@
     var h = r.styles.length ? '<div class="opi-tags">' + r.styles.map(function (x) { return '<span class="opi-tag">' + esc(T('opi.st.' + x[0])) + ' <b>' + pct(x[1]) + '</b></span>'; }).join('') + '</div>' : '';
     var g = r.gang, gt = sum(g), F = r.fights || {}, help = [], sz = r.ins && r.ins.next && r.ins.next.size, r0 = r.duet && r.duet.roles && r.duet.roles.shares[0];
     if (sz && r0) h = lead(esc(T('opi.ld.style', T('opi.r.' + r0.role), pct(r0.share), T('opi.sz' + sz.indexOf(Math.max.apply(null, sz)))))) + h;
-    if (gt) h += '<div class="fac-sub">' + esc(F.by ? T('opi.gangF', fmtN(F.kf)) : T('opi.gang')) + '</div>' + rows(g.map(function (v, i) { return [i, v]; }), function (x) { return esc(x[0] ? GANG_TXT[x[0]] : T('opi.solo1')); });
+    if (gt) h += '<div class="fac-sub">' + esc(F.by ? T('opi.gangF', fmtN(F.wideK || F.kf)) : T('opi.gang')) + '</div>' + rows(g.map(function (v, i) { return [i, v]; }), function (x) { return esc(x[0] ? GANG_TXT[x[0]] : T('opi.solo1')); });
     // how much of what was read are kills in big battles, and only tags: a fact the reader can weigh
     if (r.kind === 'character' && F.big && F.big / (r.kills || 1) >= 0.1) help.push(T('opi.bigNote', fmtN(r.kills), fmtN(F.big), pct(F.big / r.kills), fmtN(F.tag)));
     var sp = r.space.filter(function (x) { return x[1]; });
@@ -1298,7 +1356,7 @@
         dr.shares.slice(0, 6).map(function (x) { return '<span class="opi-tag">' + esc(T('opi.r.' + x.role)) + ' <b>' + pct(x.share) + '</b></span>'; }).join('') + '</div>';
     } else if (r.roles.length) {
       var rt = sum(r.roles.map(function (x) { return x[1]; }));
-      h += '<div class="fac-sub">' + esc(T('opi.roles', fmtN(F.kf || 0))) + '</div><div class="opi-tags">' + r.roles.map(function (x) { return '<span class="opi-tag">' + esc(T('opi.r.' + x[0])) + ' <b>' + pct(x[1] / rt) + '</b></span>'; }).join('') + '</div>';
+      h += '<div class="fac-sub">' + esc(T('opi.roles', fmtN(F.wideK || F.kf || 0))) + '</div><div class="opi-tags">' + r.roles.map(function (x) { return '<span class="opi-tag">' + esc(T('opi.r.' + x[0])) + ' <b>' + pct(x[1] / rt) + '</b></span>'; }).join('') + '</div>';
     }
     var pv = r.duet && r.duet.pve, PV = root.WCCombat && root.WCCombat.PVE;
     if (pv && PV && (pv.rat || pv.mine)) {
@@ -1548,10 +1606,11 @@
   // The ships this pilot is most likely to bring (at the chosen place, when there is one): up to three, with a fit each.
   // A fit is public only when a ship is lost; for a hull they never lost it is the one their corporation, alliance or
   // everybody uses (WCFit.find), and the card says whose it is.
-  var FLY = 3, FLY_MIN = 0.03;
+  // Of a group: a fit for its first FLY_G doctrines, looked up one after the other while the report is read
+  var FLY = 3, FLY_G = 6, FLY_MIN = 0.03;
   function likely(r, ships) {
     var d = r.duet, F = root.WCFit, had = {};
-    if (r.grp) return !F || !root.WCGroup || !r.grp.deep ? [] : r.grp.docs.slice(0, FLY).filter(function (x) { return !had[x.main] && (had[x.main] = 1); }).map(function (x) { return [x.main, 0]; });
+    if (r.grp) return !F || !root.WCGroup || !r.grp.deep ? [] : r.grp.docs.slice(0, FLY_G).filter(function (x) { return !had[x.main] && (had[x.main] = 1); }).map(function (x) { return [x.main, 0]; });
     if (r.kind !== 'character' || !F || !d || !d.lost) return [];
     var n = nextAt(r, r.id, ships) || (d.next && d.next.hull), l = ((n && n.top) || []).map(function (y) { return [+y.key, y.p]; }).filter(function (x) { return x[1] >= FLY_MIN; });
     if (!l.length && !placeOn()) l = ((d.sortie && d.sortie.hulls) || []).map(function (x) { return [x.hull, 0]; });
@@ -1812,12 +1871,12 @@
   function altList(r, m) {
     // those only a bio names were never seen flying along: they are no clients to count
     var apart = m.alts.filter(function (x) { return x.apart; }).length, likely = m.alts.filter(function (x) { return x.level === 'high' && !x.apart; }).length, n = m.alts.length - apart, near = ((m.player && m.player.near) || []).filter(function (id) { return !m.alts.some(function (x) { return x.id === id; }); });
-    var note = [T('opi.altsNoteC', fmtN(m.n), fmtN(m.read || 0)), m.facts && T('opi.mainNote', MAIN.kills.toFixed(1), fmtN(MAIN_TEST.n), fmtN(MAIN_TEST.named), fmtN(MAIN_TEST.right))], h = '';
+    var note = [T('opi.altsNoteC', fmtN(m.n), fmtN(m.read || 0)), m.facts && T('opi.mainNote', MAIN.kills.toFixed(1), fmtN(MAIN_TEST.n), fmtN(MAIN_TEST.named), fmtN(MAIN_TEST.right), fmtN(MAIN.soon), fmtN(MAIN.many))], h = '';
     if (!m.alts.length) return sec('alts', '<p class="note">' + esc(T(r.miss ? 'opi.altsMiss' : 'opi.altsC0')) + '</p>', !r.miss, note);
     var dash = (HOUR[S.c.lang()] || [])[1] || '–', count = likely === n || !likely ? String(n + 1) : (likely + 1) + dash + (n + 1);
     h = '<p class="opi-peak"><b>' + esc(n ? T('opi.alts', count) : T('opi.altsSaid', fmtN(apart))) + '</b>' + (m.max > 1 ? ' · ' + kmLink(m.maxKm, T('opi.altsProven', m.max)) : '') + ' <span class="opi-tag">' + esc(T('opi.est')) + '</span></p>' +
       '<ul class="opi-alts">' + m.alts.slice(0, ALT_LIST).map(function (x) {
-        var why = x.why.map(function (k) { return k === 'follow' ? T(x.out && x.out.main ? 'opi.why.main' : 'opi.why.follow', x.out ? x.out.days : 0, x.out ? x.out.both : 0) : T('opi.why.' + k); });
+        var why = x.why.map(function (k) { return k === 'follow' ? T(x.out && x.out.main ? 'opi.why.main' : 'opi.why.follow', x.out ? x.out.days : 0, x.out ? x.out.both : 0) : k === 'via' ? T('opi.why.via', nameOf(r, x.via)) : T('opi.why.' + k); });
         // likely on one sign or none: the score of all their shared fights (a high group with this pilot in it) is the other reason
         if (x.level === 'high' && why.length < 2 && x.why[0] !== 'said' && !x.one) why.push(T('opi.why.set'));
         if (x.days) why.push(T('opi.why.n', x.days));
@@ -1889,19 +1948,20 @@
   function reportHtml(r) {
     var ships = shipTable();
     CUR = r; eveTime(r);
-    var src = r.n ? T('opi.src', fmtN(r.n), stamp(r.from), stamp(r.to), T('opi.eve')) : T('opi.srcStats');
+    var W = r.wide || r, src = r.n ? T('opi.src', fmtN(W.n), stamp(W.from), stamp(W.to), T('opi.eve')) : T('opi.srcStats');
     var none1 = function (x) { return x.slice(0, 90).indexOf(' opi-none') > 0; }, full = function (l) { return l.filter(Boolean).filter(function (x) { return !none1(x); }); };
     var a = [skillHtml(r), hoursHtml(r), styleHtml(r, ships), shipsHtml(r, ships), withHtml(r), altsHtml(r)], fly = likely(r, ships).map(function (x) { return flyCard(r, ships, x); }),
       b = [fightHtml(r), capHtml(r, ships), fitsHtml(r, ships), fleetHtml(r, ships), groupHtml(r, ships), relHtml(r), holesHtml(r), recentHtml(r, ships), knownHtml(r)];
     // owner: one long picture cannot be pasted anywhere. Three cards to a slide, and each slide is a picture of its own:
     // the findings, the pilot, the likely fits together, then the rest; cards with nothing to say share the last slide
-    var row3 = function (l) { var o = []; for (var i = 0; i < l.length; i += ROW) o.push('<div class="opi-grid">' + l.slice(i, i + ROW).join('') + '</div>'); return o; };
+    var row3 = function (l, n) { var o = []; n = n || ROW; for (var i = 0; i < l.length; i += n) o.push('<div class="opi-grid">' + l.slice(i, i + n).join('') + '</div>'); return o; };
+    var tall = function (x) { return x.slice(0, 90).indexOf(' data-fly=') > 0; };   // a doctrine with its fit; two rows of the others fit on a slide
     var first = insightHtml(r, ships), none = a.concat(b).filter(none1), G = fleetCards(r, ships);
     if (G) { first = G.sum; fly = G.docs; a = [G.fc, G.core].filter(Boolean).concat(a); }
     a = full(a); b = full(b);
     while (a.length % ROW && b.length) a.push(b.shift());   // no half-empty row while there is something to put there
     if (b.length % ROW && b.length % ROW + none.length <= ROW) b = b.concat(none.splice(0));   // the last slide has room for them
-    var slides = (first ? [first] : []).concat(G ? row3(fly) : [], row3(a), G ? [] : row3(fly), row3(b), none.length ? ['<div class="opi-grid">' + none.join('') + '</div>'] : []);
+    var slides = (first ? [first] : []).concat(G ? row3(fly.filter(tall)).concat(row3(fly.filter(function (x) { return !tall(x); }), 2 * ROW)) : [], row3(a), G ? [] : row3(fly), row3(b), none.length ? ['<div class="opi-grid">' + none.join('') + '</div>'] : []);
     if (r.found && slides.length) slides[0] = first ? slides[0] + moreHtml(r) : slides[0].replace(/<\/div>$/, moreHtml(r).replace(/\$/g, '$$$$') + '</div>');   // beside three cards it fills the fourth place
     var at = Math.min(S.slide, slides.length - 1);
     var gap = r.miss ? '<p class="note opi-miss" role="status">' + esc(T('opi.miss', fmtN(r.miss))) + ' <button type="button" class="mbtn" data-opi-more' + (S.busy ? ' disabled' : '') + '>' + esc(T('opi.missGo')) + '</button></p>' : '';
@@ -2126,8 +2186,8 @@
     return '<details class="tip opi-help" id="opiTiers"' + (S.tiers ? ' open' : '') + '><summary>' + esc(T('opi.tb.t')) + '</summary><table class="opi-tt"><thead><tr><td></td>' +
       TIERS.map(function (x, i) { return '<th scope="col"' + (i === now ? ' class="on"' : '') + '>' + gem(x, 24) + x + (i === now ? '<small>' + esc(T('opi.tb.now')) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       head('opi.tb.gPilot') + row('opi.tb.pilot', [1, 1, 1]) +
-      head('opi.tb.gGroup') + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', [0, 1, 1]) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.fits', [0, 0, 1]) + row('opi.tb.core', [0, 0, 1]) +
-      row('opi.tb.mean', [0, fmtN(WORTH.mean[0]), fmtN(WORTH.mean[1])]) + row('opi.tb.hit', [0, pct(WORTH.named[0]), pct(WORTH.named[1])]) +
+      head('opi.tb.gGroup') + row('opi.tb.span', [T('opi.tb.days', 90), T('opi.tb.days', 90), T('opi.tb.days', 90)]) + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', [0, 1, 1]) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) +
+      row('opi.tb.most', [0, T('opi.tb.upto', WORTH.docs[0]), T('opi.tb.upto', WORTH.docs[1])]) + row('opi.tb.hit', [0, pct(WORTH.named[0]), pct(WORTH.named[1])]) +
       head('opi.tb.gUse') + row('opi.tb.gPilot', day(LIMIT.pilot)) + row('opi.tb.gGroup', day(LIMIT.group)) + row('opl.title', day(LOCAL)) +
       (P ? head('opi.how.price') + row('opi.tb.cost', [T('opi.tb.free'), price(P.tiers.Ruby.isk), price(P.tiers.Obsidian.isk)]) + row('opi.tb.whom', [T('opi.tb.wAll'), T('opi.tb.wOne'), T('opi.tb.wCorp')]) : '') +
       '</tbody></table><p class="note">' + esc(T('opi.tb.note', fmtN(WORTH.groups), fmtN(WORTH.fleets))) + '</p><p>' + esc(T('opi.tb.grow')) + '</p>' + howTo(0) + '</details>';

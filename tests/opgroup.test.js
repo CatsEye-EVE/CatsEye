@@ -62,6 +62,7 @@ test('likely commanders: who flew the flag cruiser, on how many days and how lat
   deq(g.roles.command.map((x) => [x[0], x[1]]), [[160, 9]]);
   assert.ok(!('cmd' in g) && !g.fcs.some((x) => x.id === 160));
   deq(g.roles.logi.map((x) => x[1]), [9, 9]);
+  const gone = G.read([200, 204, 208, 212].map((d) => cerbs(d, 904)), mine, group, NOW); deq(gone.fcs.map((x) => [x.id, x.days, x.level]), [[904, 4, 0]], 'half a year without it says little about today');
   // a doctrine whose damage is a command ship: its pilots are DPS
   const same = G.read([1, 2, 3, 4].map((d) => kill(NOW - d * DAY, 5, line(12, CLAYMORE))), mine, group, NOW);
   deq(same.fcs, []); assert.ok(!same.roles.command);
@@ -69,14 +70,16 @@ test('likely commanders: who flew the flag cruiser, on how many days and how lat
 });
 
 const STATS = { info: { name: 'Test Alliance', memberCount: 300 }, shipsDestroyed: 900, shipsLost: 300, labels: {}, activity: {} };
-const asked = (kms, fail) => {
+// first: the newest page and the older ones as zKillboard would give them; site: the files of the web build
+const asked = (kms, fail, first, site) => {
   const urls = [], loaded = [];
   return { urls, loaded, c: { t: (k, ...a) => k + (a.length ? '(' + a.join('|') + ')' : ''), lang: () => 'en', load: () => null, save: () => {},
-    zk: (u) => { urls.push(u.replace('https://zkillboard.com/api/', '')); return /stats/.test(u) ? Promise.resolve(STATS) : fail && fail.test(u) ? Promise.reject(new Error('busy')) : Promise.resolve(/iskValue/.test(u) ? kms : [kms[0]]); },
+    zk: (u) => { urls.push(u.replace('https://zkillboard.com/api/', '')); return /stats/.test(u) ? Promise.resolve(STATS) : fail && fail.test(u) ? Promise.reject(new Error('busy')) : Promise.resolve(first && !/iskValue|groupID|shipTypeID/.test(u) ? first((/page\/(\d)/.exec(u) || [0, 1])[1] - 1) : /iskValue/.test(u) ? kms : /shipTypeID/.test(u) ? kms.slice(0, 1) : kms); },
+    site: site && ((p) => { urls.push(p); return site(p); }),
     esiPost: (p, l) => Promise.resolve(l.map((id) => ({ id, name: 'Name <' + id + '>' }))), loadScript: (f) => { loaded.push(f); return Promise.resolve(); } } };
 };
 
-test('the top tier: the report of an alliance reads four more pages, and goes on without the ones that do not come', async () => {
+test('the top tier: the report of an alliance reads four other lists, and goes on without the ones that do not come', async () => {
   const kms = [1, 3, 6, 9].map((d) => cerbs(d, 901)).concat([2, 5].map((d) => ravens(d)));
   const a = asked(kms), r = await O.fetchReport(a.c, { kind: 'alliance', id: US, name: 'Test Alliance' }, null, 2);
   assert.strictEqual(r.model, 'Obsidian'); deq(a.urls.slice(0, 6), ['stats/allianceID/99000100/kills/', 'allianceID/99000100/', 'kills/allianceID/99000100/iskValue/1000000000/', 'allianceID/99000100/groupID/540/', 'allianceID/99000100/groupID/1534/', 'allianceID/99000100/shipTypeID/45534/']);
@@ -102,14 +105,72 @@ test('the middle tier has doctrines and commanders, and neither fits nor regular
   const free = await O.fetchReport(asked(kms).c, { kind: 'alliance', id: US }); assert.strictEqual(free.model, 'Silver'); assert.ok(!free.grp); deq(free.found, r.found);
 });
 
-test('the top tier reads the older pages of each path, each only when the one before was full', async () => {
-  const kms = [cerbs(1, 901)], fill = (n) => Array.from({ length: n }, (_, i) => kill(NOW - (40 + i / 100) * 864e5, 30000001, line(3, CERB))), run = async (level) => {
-    const a = asked(kms), zk = a.c.zk; a.c.zk = (u) => (/groupID\/540\/(page\/2\/)?$/.test(u) ? zk(u).then(() => fill(200)) : zk(u)); await O.fetchReport(a.c, { kind: 'alliance', id: US }, null, level); return a.urls.filter((u) => /page\//.test(u)); };
-  deq(await run(2), ['allianceID/99000100/groupID/540/page/2/', 'allianceID/99000100/groupID/540/page/3/']); deq(await run(1), []); deq(G.DEEP.length, G.paths('x/').length);
+test('without a file a busy group\'s older pages of each path are read for the top tier, each only when the one before was full; a quiet one needs them no more', async () => {
+  const kms = [cerbs(1, 901)], fill = (n, step) => (i) => Array.from({ length: n }, (_, k) => kill(Date.now() - (i * n + k) * step, 30000001, line(3, CERB))), run = async (level, step) => {
+    const a = asked(kms, null, fill(200, step)), zk = a.c.zk; a.c.zk = (u) => (/groupID\/540\/(page\/2\/)?$/.test(u) ? zk(u).then(() => fill(200, step)(0)) : zk(u));
+    await O.fetchReport(a.c, { kind: 'alliance', id: US }, null, level); return a.urls.filter((u) => /D\/\d+\/page\/[2-9]\/$/.test(u) && /(group|Type)ID/.test(u)); };
+  deq(await run(2, 60000), ['allianceID/99000100/groupID/540/page/2/', 'allianceID/99000100/groupID/540/page/3/']); deq(await run(1, 60000), []); deq(await run(2, 0.15 * DAY), []); deq(G.DEEP.length, G.paths('x/').length);
+});
+
+test('the site\'s file: what pack() writes comes back the same, and later killmails count besides it', () => {
+  const old = [10, 12, 15, 20, 26].map((d) => cerbs(d, 901)).concat([11, 14].map((d) => ravens(d)), [kill(NOW - 13 * DAY, 9, line(2, SABRE))]), to = NOW - 5 * DAY, from = NOW - 90 * DAY;
+  const F = G.fights(old, mine, group), corp = {}; old.forEach((k) => k.attackers.forEach((a) => { corp[a.character_id] = a.corporation_id; }));
+  const file = j(Object.assign({ v: 1, id: US, from, to, n: old.length, fights: F.length }, G.pack(F, corp, group))), back = G.unpack(file);
+  assert.strictEqual(back.F.length, 7, 'a pair in two interdictors is not worth its place');
+  deq(back.F.map((f) => [f.sys, f.start, f.n, f.flag, f.pilots]), F.filter((f) => f.n > 2).sort((a, b) => a.start - b.start).map((f) => [f.sys, Math.round(f.start / 60000) * 60000, f.n, f.flag, f.pilots]));
+  const cut = G.read(old, mine, group, NOW), all = G.read([old[0], cerbs(2, 902), cerbs(3, 901)], mine, group, NOW, { file, more: [cerbs(100, 903), cerbs(101, 903), cerbs(12, 904)] });
+  deq([cut.fleets, all.fleets, all.n, all.fights], [7, 9, old.length + 2, F.length + 2], 'a killmail from the time of the file is in it already');
+  deq(all.docs.map((d) => [d.main, d.fleets]), [[CERB, 7], [RAVEN, 2]]);
+  deq(all.fcs.map((x) => [x.id, x.n, x.corp]).sort((a, b) => a[0] - b[0]), [[901, 6, CORP], [902, 1, CORP], [903, 2, CORP]], 'who commanded before the file; what is missing in its time never was');
+  assert.strictEqual(all.from, from);
+  const one = G.read(old, mine, group, NOW, { docs: 1 }); deq([one.docs.length, one.named], [1, 2], 'how many there are is said, whatever is shown');
+});
+
+test('hundreds of fleets: some are put together, the others go to the doctrine they are most like', () => {
+  const list = []; for (let i = 0; i < 700; i++) list.push(i % 7 === 6 ? kill(NOW - (i % 80 + i / 1000) * DAY, 40000000 + i, line(12, SABRE).concat(line(3 + i % 5, CLAYMORE, 30))) : (i % 2 ? cerbs : ravens)(i % 80 + i / 1000, 0, 40000000 + i));
+  const g = G.read(list, mine, group, NOW, { docs: 12 });
+  assert.strictEqual(g.fleets, 700); deq(g.docs.map((d) => [d.main, d.fleets]), [[RAVEN, 300], [CERB, 300], [SABRE, 100]].sort((a, b) => b[1] - a[1] || g.docs.findIndex((d) => d.main === a[0]) - g.docs.findIndex((d) => d.main === b[0])));
+});
+
+const report = (a, level, kind) => O.fetchReport(Object.assign(a.c, { fileWait: 200 }), { kind: kind || 'alliance', id: kind ? CORP : US }, null, level);
+test('a large group is read from the site\'s file with one other list, for every tier; without the file, or with an old one, page by page', async () => {
+  const at = Date.now(), ago = (d) => (NOW - at) / DAY + d, old = [4, 5, 7, 9, 10, 11, 12, 13].map((d) => cerbs(ago(d), 901)).concat([6, 8].map((d) => ravens(ago(d)))), T = require('../tools/build_groups.js').tools();
+  const day = at - at % DAY, file = j(T.O && require('../tools/build_groups.js').fileOf(Object.assign({}, T, { G, O, ships: O.shipTable(), group }), 'a', US, old, day - 90 * DAY, day - DAY));
+  const site = (age) => (p) => (p === 'grp/index.json' ? Promise.resolve({ v: 1, to: file.to, a: [US], c: [] }) : p.startsWith('grp/a' + US + '.json?v=') ? Promise.resolve(Object.assign({}, file, { to: file.to - age * DAY })) : Promise.reject(new Error(p)));
+  const fresh = [cerbs(ago(0), 902)], few = (n) => (n ? [] : fresh);
+  for (const level of [0, 1, 2]) {
+    const a = asked([cerbs(ago(200), 903)], null, few, site(0)), r = await report(a, level);
+    deq(a.urls.filter((u) => /page|iskValue/.test(u)), level === 2 ? ['kills/allianceID/99000100/iskValue/1000000000/'] : []); assert.ok(a.urls.includes('allianceID/99000100/shipTypeID/45534/'));
+    deq([r.wide.n, r.wide.from, r.fights.wide], [11, file.from, 10]); deq(r.fleetFlown.filter((x) => x[0] === CERB || x[0] === RAVEN), [[CERB, 8], [RAVEN, 2]], 'the lists are of 90 days'); deq(r.gang, [0, 0, 0, 10, 0, 0, 0]); deq(r.styles, [['mid', 1]]); deq(r.space.filter((x) => x[1]), []);
+    if (!level) { assert.ok(!r.grp); deq(r.found, { docs: 2, fcs: 3, steady: r.found.steady }); continue; }
+    deq([r.grp.src, r.grp.docs.map((d) => [d.main, d.fleets]), r.grp.fcs.map((x) => x.id).sort()], ['file', [[CERB, 9], [RAVEN, 2]], [901, 902, 903]]);
+    const h = O.render(r, a.c); assert.ok(h.includes('opg.all(') && !h.includes('opg.bias(')); assert.ok(h.includes('opi.src(11|'), 'the source line has the real number');
+  }
+  const full = (n) => (n < 4 ? Array.from({ length: 200 }, (_, i) => (i % 40 ? kill(at - (n * 30 + i / 8) * DAY, 30000009, line(3, CERB)) : cerbs(ago(n * 30 + i / 8)))) : [cerbs(ago(150))]);
+  const b = asked([cerbs(ago(170), 901)], null, full, site(20)), r = await report(b, 1);
+  deq(b.urls.filter((u) => /page/.test(u)).map((u) => u.slice(-7)), ['page/2/', 'page/3/', 'page/4/', 'page/5/']); assert.ok(!b.urls.some((u) => /iskValue|groupID/.test(u)));
+  deq([r.grp.src, r.wide.n, r.grp.fcs[0].id], ['pages', 801, 901]);
+  const c = asked([cerbs(ago(170), 901)], null, (n) => Array.from({ length: 200 }, (_, i) => kill(at - (n * 200 + i) * 60000, 30000009, line(3, CERB))), () => new Promise(() => {})), r3 = await report(c, 1);
+  assert.strictEqual(r3.grp.src, 'few', 'a busy group whose file does not come: dear and big fights as well'); assert.ok(c.urls.some((u) => /iskValue/.test(u)));
+});
+
+test('the build: a file for every group with enough killmails, NPC kills left out, the kind of space told; too few days, nothing written', () => {
+  const fs = require('fs'), path = require('path'), zlib = require('zlib'), os = require('os'), { execFileSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grp-')), km = path.join(dir, 'km'), out = path.join(dir, 'out'), run = () => execFileSync(process.execPath, [path.join(__dirname, '../tools/build_groups.js'), km, out, '--min', '50'], { encoding: 'utf8', stdio: 'pipe' });
+  const p = (id, ty, us) => (us ? [id, CORP, US, ty] : [id, 98000099, null, ty]), day0 = Date.UTC(2026, 8, 20), write = (n) => { for (let d = 0; d < n; d++) {
+    const t = new Date(day0 + d * DAY), rows = [[1e8 + d, t.toISOString().replace('T00:00', 'T20:00'), d % 2 ? 30000142 : 31000005, p(7000 + d, 587), Array.from({ length: 12 }, (_, i) => p(100 + i, CERB, 1))], [3e8 + d, t.toISOString().replace('T00:00', 'T20:10'), d % 2 ? 30000142 : 31000005, p(7100 + d, 587), [p(100, CERB, 1)]], [2e8 + d, t.toISOString(), 30000142, p(100, 587, 1), []]];
+    fs.writeFileSync(path.join(km, 'km-' + t.toISOString().slice(0, 10) + '.jsonl.gz'), zlib.gzipSync(rows.map((x) => JSON.stringify(x)).join('\n') + '\n')); } };
+  try {
+    fs.mkdirSync(km); write(30); assert.throws(run, /only 30 days/); assert.ok(!fs.existsSync(out));
+    write(64); run(); const read = (f) => JSON.parse(fs.readFileSync(path.join(out, f))), x = read('index.json'), a = read('a' + US + '.json');
+    deq([x.v, x.a, x.c.sort(), x.from, x.to], [1, [US], [98000010, 98000099], day0, day0 + 64 * DAY]); deq(fs.readdirSync(out).sort(), ['a' + US + '.json', 'c98000010.json', 'c98000099.json', 'index.json']);
+    deq([a.n, a.fights, a.kf, a.w.gang, a.w.space.filter((s) => s[1])], [128, 64, 64, [0, 0, 0, 64, 0, 0, 0], [['highsec', 32], ['w-space', 32]]]);
+    assert.strictEqual(G.unpack(a).F.length, 64); assert.ok(!JSON.stringify(a).includes('ame'), 'ids only');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('the comparison table says what the test of the doctrines found', () => {
-  deq(O.WORTH, { groups: G.TEST.groups, fleets: G.TEST.fleets, named: G.TEST.read.map((x) => x.named), mean: G.TEST.read.map((x) => x.mean) });
+  deq(O.WORTH, { groups: G.TEST.groups, fleets: G.TEST.fleets, named: G.TEST.read.map((x) => x.named), docs: G.DOCS });
 });
 
 test('a pilot report asks for none of it', async () => {

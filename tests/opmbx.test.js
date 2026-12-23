@@ -287,6 +287,49 @@ test('alts one by one: only out on the main\'s days, bio, join; two reasons are 
   assert.ok(!M.followOf(rep.on.get(9), rep.on.get(1), 0).ok, 'out nearly every day: everyone would follow them');
 });
 
+test('names that share their beginning or a whole word are a small sign; short or common ones and those already alike are not', () => {
+  const yes = [['Coppercup', 'CopperPot Jane'], ['Lena Marwick', 'Oldest marwick'], ['Tarn Velloso', 'Velloso Q']];
+  const no = [['Coppercup', 'Copse'], ['Bray Captain', 'Orlo the Captain'], ['Ann Lee', 'Lee Bo'], ['Rook 2024', 'Pawn 2024'], ['Wolf I', 'Wolf II'], ['Kilo Starling', 'The Kilo Starling']];
+  yes.forEach(([a, b]) => assert.ok(M.nameKin(a, b) && M.nameKin(b, a), a + ' / ' + b));
+  no.forEach(([a, b]) => assert.ok(!M.nameKin(a, b), a + ' / ' + b));
+  assert.strictEqual(M.signsOf(null, null, 'Coppercup', 'CopperPot Jane'), 1);
+});
+
+test('in and out together in one ship, and the same fit lost side by side; friends on half of the days and doctrine fleets are not', () => {
+  const D = 86400, T = Date.parse('2026-09-01T18:00:00Z') / 1000, row = (k, t, o) => Object.assign({ k, t, s: 30000001, ship: 600, n: 5, na: 5, loss: false }, o);
+  const days = (n, f) => [].concat(...Array.from({ length: n }, (_, d) => f(d)));
+  const main = days(12, (d) => [row(d * 10, T + d * D), row(d * 10 + 1, T + d * D + 7200)]);
+  const twin = days(12, (d) => [row(d * 10, T + d * D + 60), row(d * 10 + 1, T + d * D + 7100)]);
+  assert.ok(M.syncOf(main, twin, 0).ok);
+  assert.ok(!M.syncOf(main, twin.map((r) => Object.assign({}, r, { ship: 601 })), 0).ok, 'each in a ship of their own');
+  assert.ok(!M.syncOf(main, twin.map((r) => r.k % 10 ? Object.assign({}, r, { t: r.t - 3600 }) : r), 0).ok, 'leaves an hour earlier');
+  const alone = (h) => days(12, (d) => [row(500 + d * 10 + h, T + (d + 20) * D)]);
+  assert.ok(!M.syncOf(main.concat(alone(1)), twin.concat(alone(2).map((r) => Object.assign(r, { t: r.t + 20 * D }))), 0).ok, 'half of the days without each other');
+  const fit = (x) => Array.from({ length: 12 }, (_, i) => ({ flag: 11 + i, item_type_id: i === 11 && x ? x : 2000 + i })).concat([{ flag: 5, item_type_id: x || 1 }]);
+  const lost = (n, o, x) => days(n, (d) => [row(900 + d * 10 + (o.who || 0), T + d * D + (o.who || 0) * 300, Object.assign({ loss: true, items: fit(x) }, o))]);
+  assert.ok(M.twinOf(lost(3, {}), lost(3, { who: 1 }, 77)).ok, 'one module of twelve may differ, the cargo does not count');
+  assert.ok(!M.twinOf(lost(1, {}), lost(1, { who: 1 })).ok, 'one day is chance');
+  assert.ok(!M.twinOf(lost(3, { na: 60 }), lost(3, { who: 1, na: 60 })).ok, 'a big fleet has one fit for all');
+  assert.ok(!M.twinOf(lost(3, {}), lost(3, { who: 1, ship: 601 })).ok);
+  assert.ok(!M.twinOf(lost(3, {}), lost(3, { who: 1, items: fit().map((i) => ({ flag: i.flag, item_type_id: i.item_type_id + 100 })) })).ok, 'another fit');
+});
+
+test('a like name alone is possible after five days together, unless they were ever in two places at once; a possible one brings its own set', () => {
+  // 1 is out every day; 2 has a name of the same family, 3 only knows 2 (made in the same minutes, joined with them), 4 has nothing
+  const kms = []; let id = 1;
+  const km = (d, h, sys, who) => kms.push({ killmail_id: id++, killmail_time: new Date(Date.parse('2026-09-01T18:00:00Z') + d * 864e5 + h * 60e3).toISOString(), solar_system_id: sys, zkb: {}, victim: { character_id: 70000 + id, ship_type_id: 587 },
+    attackers: who.map((c) => ({ character_id: c, corporation_id: 100 + c, ship_type_id: 600 + c, weapon_type_id: 700 + c, damage_done: 100 * c })) });
+  for (let d = 0; d < 30; d++) { km(d, 0, 30000001 + d % 5, [1, 8, 9].concat(d % 4 === 0 ? [2, 3, 4] : [])); km(d, 40, 30000050, [1, 9]); if (d % 4 === 1) km(d, 300, 30000070, [2, 3, 5]); }
+  const T = 1609068720, names = { 1: 'Coppercup', 2: 'CopperPot Jane', 3: 'Nobody Else', 4: 'Quite Unlike', 8: 'Hanger On', 9: 'Best Friend' }, owners = { 2: { born: T, joins: [[98000009, T + 9e5]] }, 3: { born: T + 60, joins: [[98000009, T + 9e5]] } };
+  const alts = (o) => j(M.altsOf(M.report(kms, Object.assign({ names, owners }, o)), 1)).map((x) => [x.id, x.level, x.why.join('+'), x.via || 0]);
+  assert.deepStrictEqual(alts({}), [[2, 'maybe', 'kin', 0], [3, 'maybe', 'via', 2]]);
+  assert.deepStrictEqual(alts({ owners: {} }), [[2, 'maybe', 'kin', 0]]);
+  assert.deepStrictEqual(alts({ owners: { 1: { joins: [[98000009, T + 9e5]] }, 2: owners[2] } }), [[2, 'high', 'join+kin', 0]], 'with a sign of one owner it is likely');
+  assert.deepStrictEqual(alts({ owners: {}, names: { 1: 'Coppercup', 2: 'Jane' } }), []);
+  km(13, 1, 30000090, [2, 5]); km(13, 0, 30000080, [1, 9]); km(13, 1, 30000090, [2, 5]);
+  assert.deepStrictEqual(alts({ owners: {} }), [], 'both doing damage in two systems within the same minutes');
+});
+
 test('who changes ships together with a multibox set is its owner\'s too; friends with their own ships and a doctrine fleet are not', () => {
   // four clients made alike fly one hull a day; 20 flies that very hull with them, friends 31 to 34 bring their own
   const SET = [11, 12, 13, 14], names = { 11: 'Boxer 1', 12: 'Boxer 2', 13: 'Boxer 3', 14: 'Boxer 4', 20: 'Someone', 21: 'Other Half', 31: 'Ann', 32: 'Bert', 33: 'Cid', 34: 'Dee' }, full = {};

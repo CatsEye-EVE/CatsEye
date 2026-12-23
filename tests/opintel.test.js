@@ -453,7 +453,7 @@ test('every analysis text is in all seven languages with the same placeholders',
     'opi.nb.': ['main', 'fc', 'media', 'tube', 'capital', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine', 'alt'],
     'opi.pv.': ['rat', 'mine', 'ratL', 'mineL'],
     'opi.relL.': ['f', 'e', 'm'], 'opi.n.': ['w', 'd', 'l'], 'opi.alv.': ['high', 'maybe'],
-    'opi.why.': ['made', 'join', 'joins', 'box', 'bio', 'face', 'died', 'follow', 'main', 'name', 'fit', 'n', 'days', 'joined', 'set'],
+    'opi.why.': ['made', 'join', 'joins', 'box', 'bio', 'face', 'died', 'follow', 'main', 'name', 'kin', 'sync', 'twin', 'via', 'fit', 'n', 'days', 'joined', 'set'],
     'opi.slot.': ['high', 'mid', 'low', 'rig', 'sub'], 'opi.tank.': ['shield', 'shieldB', 'shieldR', 'shieldBR', 'armor', 'armorB', 'armorR', 'armorBR', 'hull', 'mixed', 'none', 'q'],
     'opi.fl.': ['point', 'scram', 'web', 'neut', 'smartbomb', 'ecm', 'damp', 'disruptor', 'painter', 'cloak', 'covertCloak', 'cyno', 'bubble', 'links', 'mjd', 'mjfg', 'nullifier', 'remoteRep', 'stab', 'drones', 'fighters'], 'opi.tier': ['0', '1', '2', '3', '4', '5'],
     'opi.fr.': ['cyno', 'normal', 'covert', 'industrial', 'drop-normal', 'drop-covert', 'tackle'],
@@ -555,6 +555,24 @@ test('whose pages are read: an owner sign or a like name first, a tackle alt bef
   assert.strictEqual(got.all.length, 201);
   assert.ok(got.full[500] > 0 && !(1 in got.full), 'complete since the oldest killmail; an empty page says nothing');
   assert.strictEqual(got.own[8].bio, 'see you on the other side');
+});
+
+test('a busy pilot: the older pages read for the companions count in the lists too, not in the danger; a quiet one is as before', async () => {
+  const ctx = { console, setTimeout, URL };
+  ctx.globalThis = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  ['app/oprisk.js', 'app/opmbx.js', 'app/opintel.js'].forEach((f) => vm.runInContext(read(f), ctx));
+  const OI = ctx.WCOpIntel;
+  const H = 3600e3, km = (id, t, sys, ty, mate) => ({ killmail_id: id, killmail_time: new Date(t).toISOString(), solar_system_id: sys, zkb: {}, victim: { character_id: 90000 + id, corporation_id: 98000099, ship_type_id: 587 },
+    attackers: [{ character_id: 500, corporation_id: 5, ship_type_id: ty, damage_done: 5 }, { character_id: mate, corporation_id: 5, ship_type_id: 587, damage_done: 5 }] });
+  // 200 killmails of ten days in a dictor, 150 of the month before in another hull, elsewhere, with somebody else
+  const at = Date.now(), one = Array.from({ length: 200 }, (_, i) => km(1000 + i, at - 2 * H - i * 1.2 * H, 30000142, 22456, 71)), two = Array.from({ length: 150 }, (_, i) => km(3000 + i, at - 11 * 24 * H - i * 4 * H, 30002187, 11999, 72));
+  const run = (second) => OI.fetchReport({ t: (k) => k, lang: () => 'en', load: () => null, save: () => {}, zk: (u) => Promise.resolve(/stats/.test(u) ? { info: { name: 'Busy Pilot' }, labels: {}, activity: {} } : /characterID\/500\/$/.test(u) && !/losses/.test(u) ? one : /page\/2/.test(u) ? second : []),
+    esiPost: (p, ids) => Promise.resolve(ids.map((id) => ({ id, name: 'Someone ' + id }))), esiGet: () => Promise.reject(new Error('none')), loadScript: () => Promise.resolve() }, { kind: 'character', id: 500 });
+  const r = await run(two), q = await run([]);
+  deq([r.n, r.kills, r.withC.map((x) => x[0]).sort(), r.systems.map((x) => x[0]).sort()], [350, 350, [71, 72], [30000142, 30002187]]);
+  assert.ok(r.from < at - 30 * 24 * H && r.to === q.to && !('older' in r), 'the source line tells the longer time; the killmails are not kept');
+  deq([q.n, q.withC.map((x) => x[0])], [200, [71]]); deq(r.risk, q.risk, 'the danger goes by the newest page');
 });
 
 test('multibox and fight roles: co-attackers\' pages and loss pages, high groups only, roles from the pilot\'s own kills, coalition in the header', async () => {
@@ -673,6 +691,7 @@ test('who is the main: the older character with clearly more kills; when the two
   assert.strictEqual(O.mainOf([Object.assign({}, a, { k: 3500 }), b]), 0, 'about as many kills');
   assert.strictEqual(O.mainOf([a, b, { id: 3, born: 49 * Y, k: 7000 }]), 0, 'has to stand out from every one of them');
   assert.strictEqual(O.mainOf([a, b, { id: 3, born: 52 * Y, k: 0 }]), 1);
+  const D = 86400, m = { id: 1, born: 50 * Y, k: 3000 }; deq([[80, 150], [80, 700], [20, 150]].map((x) => O.mainOf([m, { id: 2, born: 50 * Y + x[0] * D, k: x[1] }])), [1, 0, 0], 'a month is enough with five times the kills');
   // looked up: the younger one. The other is named the main, the pilot the alt
   const r = O.analyze('character', ME, STATS, KMS, NOW, ships, 0), OLD = 90000009, asked = [];
   const alt = (id, more) => Object.assign({ id, level: 'high', why: ['died', 'fit'], days: 84, shared: 208, out: null, marks: ['tackle'], comes: { fights: 37, came: 32, p: 0.84, hulls: [[11393, 0.2]] } }, more);
