@@ -186,7 +186,8 @@
      (both), 'hull' (bulkheads, whose resistances come from the damage control), 'mixed' or 'none'. Extenders, plates and
      repairers count double and bulkheads one and a half: over 29,714 losses without a local repairer, none of them used to
      choose the rule, the layer named so is the one whose hit points the modules raise most in 99.1% (gank.js computes them;
-     before 5.2.1 the transverse bulkhead rigs made a hull tank an armor tank) */
+     before 5.2.1 the transverse bulkhead rigs made a hull tank an armor tank). As many points for the hull as for another
+     layer: hull (owner, 2026-12-23: "벌크헤드 끼면 헐탱"); of 50 such losses the bulkheads raised the hull most in 43 */
   var EXT = 38, PLATE = 329, BULK = 78, BOOST = { 40: 1, 1156: 1 }, REPAIR = { 62: 1, 1199: 1 };
   var BULK_RIG = {}; [33890, 33892, 33894, 33896, 33898, 33900, 33902, 33904].forEach(function (ty) { BULK_RIG[ty] = 1; });   // transverse bulkheads, in the group of the armor rigs
   function tankOf(o, types) {
@@ -198,7 +199,7 @@
       w[L] += n * (L === 'hull' ? 1.5 : g === EXT || g === PLATE || BOOST[g] || REPAIR[g] ? 2 : 1);
     }); });
     var by = Object.keys(w).sort(function (a, b) { return w[b] - w[a]; }), L = by[0];
-    return !w[L] ? 'none' : w[L] === w[by[1]] ? 'mixed' : L === 'hull' ? L : L + (rep[L] ? (buf[L] ? 'BR' : 'R') : 'B');
+    return !w[L] ? 'none' : w[L] === w[by[1]] ? (w.hull === w[L] ? 'hull' : 'mixed') : L === 'hull' ? L : L + (rep[L] ? (buf[L] ? 'BR' : 'R') : 'B');
   }
   /* kms: zKillboard killmails; returns the usual fit of each hull lost at least twice, and how often each flag was fitted */
   function pilotFits(kms, charId, types, now) {

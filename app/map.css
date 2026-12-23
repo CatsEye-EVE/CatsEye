@@ -1528,6 +1528,7 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 /* supporters: a ring round the portrait. Only the gradient behind the picture moves (transform), so it costs no layout or paint */
 .tier-ruby { --t1: #e0405f; --t2: #6d1024; --t3: #ffd3da; }
 .tier-obsidian { --t1: #7a5fd0; --t2: #14101f; --t3: #d8ccff; }
+.tier-vip { --t1: #dca21f; --t2: #3d2703; --t3: #fff0b8; }
 .tier-ring { position: relative; display: inline-flex; flex: none; padding: 2px; overflow: hidden; box-shadow: 0 0 7px var(--t1); }
 .tier-ring::before { content: ""; position: absolute; inset: -30%; background: conic-gradient(var(--t2), var(--t1) 18%, var(--t3) 25%, var(--t1) 32%, var(--t2) 50%, var(--t1) 68%, var(--t3) 75%, var(--t1) 82%, var(--t2)); animation: tier-turn 2.4s ease-out 1; }
 .sso-btn:hover .tier-ring::before { animation: tier-turn 4s linear infinite; }
@@ -1540,6 +1541,7 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .gem-silver { filter: drop-shadow(0 0 5px rgba(214, 226, 236, .45)); }
 .gem-ruby { filter: drop-shadow(0 0 6px rgba(224, 64, 95, .65)); }
 .gem-obsidian { filter: drop-shadow(0 0 6px rgba(122, 95, 208, .8)); }
+.gem-vip { filter: drop-shadow(0 0 6px rgba(236, 178, 44, .65)); }
 .gem-star { transform-box: fill-box; transform-origin: center; animation: gem-star 3.2s ease-in-out 4; }
 @keyframes gem-star { 0%, 60%, 100% { transform: scale(1); } 30% { transform: scale(0) rotate(45deg); } }
 @media (prefers-reduced-motion: reduce) { .gem-star { animation: none; } }
@@ -1548,6 +1550,7 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .gem-mark .gem { filter: drop-shadow(0 0 2px var(--glow)); --glow: rgba(214, 226, 236, .45); }
 .gem-mark .gem-ruby { --glow: rgba(224, 64, 95, .65); }
 .gem-mark .gem-obsidian { --glow: rgba(122, 95, 208, .8); }
+.gem-mark .gem-vip { --glow: rgba(236, 178, 44, .65); }
 .opi-top { position: relative; }
 .opi-top > .gem-mark { position: absolute; top: 7px; right: 7px; }
 .opl > .opi-h .gem-mark { float: right; }
@@ -1764,7 +1767,7 @@ b.wh-sig { font-size: calc(12.5px * var(--fz)); }
   .bar.fit-2 .look-btn, .bar.fit-2 .sso-btn { padding: 0; width: 28px; justify-content: center; }
   .bar.fit-2 .as-go { padding: 0 8px; }
   .bar.fit-2 .bar-end { gap: 7px; }
-  .bar.fit-3 .refresh-status, .bar.fit-3 .brand-ver, .bar.fit-3 .tab-alpha { display: none; }
+  .bar.fit-3 .refresh-status, .bar.fit-3 .brand-ver:not(.new), .bar.fit-3 .tab-alpha { display: none; }
   .bar.fit-3 .view-tab { padding-inline: 9px; gap: 5px; letter-spacing: calc(0.04em * var(--track)); }
   .bar.fit-3 { column-gap: 10px; }
   /* the language list shrinks to its globe; the list itself still opens on a click (it lies over the globe, see-through) */
@@ -2573,6 +2576,7 @@ html[data-theme="light"] { --as-c1: #257de0; --as-c2: #f47230; --as-c3: #00b894;
 .opi-tt .opi-tt-g th { padding-top: 12px; text-align: left; color: var(--muted); font-size: calc(12px * var(--fz)); }
 .opi-tt .on { background: var(--panel2); }
 .opi-tt thead th { border-top: 3px solid var(--tier); }
+.opi-vip { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--raised); border: 1px solid var(--line); border-left: 3px solid #dca21f; }
 .opi-tt thead th:nth-of-type(1) { --tier: #aab2bb; }
 .opi-tt thead th:nth-of-type(2) { --tier: #c8405a; }
 .opi-tt thead th:nth-of-type(3) { --tier: #6d5c94; }

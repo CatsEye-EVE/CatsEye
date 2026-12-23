@@ -79,7 +79,7 @@ test('a link of a corporation or alliance holds how many doctrines and FCs were 
 test('the full analysis runs in the reader’s own browser with their own tier and count; the login keeps the summary', async () => {
   const p = await sent(alliance, { tier: OBS }), a = await util.unpack(p.tok), q = app({});
   await q.O.shared(a); q.press('[data-opi-shfull]'); await until(() => /class="opi-nav"/.test(q.el.innerHTML) && !/role="status">(Still|Read)/.test(q.el.innerHTML) && /alliances 0/.test(q.el.innerHTML));
-  assert.match(q.el.innerHTML, /class="opi-nav"/); assert.match(q.el.innerHTML, /gem-mark" title="Silver"/); assert.ok(!/opi-s-gdoc|opi-s-gfc/.test(q.el.innerHTML)); assert.match(q.el.innerHTML, /corps &amp; alliances 0/);
+  assert.match(q.el.innerHTML, /class="opi-nav"/); assert.match(q.el.innerHTML, /gem-mark" title="Silver"/); assert.match(q.el.innerHTML, /opi-s-gdoc/); assert.ok(!/opi-s-gfc/.test(q.el.innerHTML)); assert.match(q.el.innerHTML, /corps &amp; alliances 0/);
   const session = {}, out = app({ who: null, session }); await out.O.shared(a); out.press('[data-opi-shfull]'); assert.strictEqual(out.logins.length, 1); assert.match(out.el.innerHTML, /data-opi-shfull/);
   const back = app({ session }); await until(() => /data-opi-shfull/.test(back.el.innerHTML)); assert.match(back.el.innerHTML, /Uses 1 of the 1 corp/, 'after the login the summary is back'); assert.ok(!Object.keys(session).length);
   back.press('#opiClose'); assert.match(back.el.innerHTML, /id="opiQ"/); assert.ok(!/opi-sh/.test(back.el.innerHTML));

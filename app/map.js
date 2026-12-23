@@ -6732,7 +6732,7 @@
     var notice = window.WCLive && window.WCLive.NOTICE;   // the admin window writes there; the site keeps a copy
     window.WCPromo.init({ fresh: FRESH, el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
       srcs: (notice ? ['https://raw.githubusercontent.com/' + notice + '/main/banners.json'] : []).concat(web + 'data/banners.json'),
-      site: web,
+      site: web, onVersion: pageOld,
       who: function () { var A = sso(); return A ? A.current() : null; },
       login: sso() ? function () { setTimeout(function () { if ($('ssoPop').hidden) $('ssoBtn').click(); }, 0); } : null,
       onWho: function (f) { if (window.WCSSO) window.WCSSO.on(f); } });
@@ -7846,15 +7846,23 @@
     a.hidden = !v;
     if (!v) return;
     a.textContent = 'v' + v + (newer ? ' → ' + newer.v : '');
-    a.title = newer ? t(updApi() ? 'upd.newTip' : 'ver.new', newer.v) : t(updApi() ? 'upd.checkTip' : 'ver.title', v);
+    a.title = newer ? t(newer.page ? 'ver.reload' : updApi() ? 'upd.newTip' : 'ver.new', newer.v) : t(updApi() ? 'upd.checkTip' : 'ver.title', v);
     a.classList.toggle('new', !!newer);
-    if (newer) a.href = newer.url; else if (repo) a.href = 'https://github.com/' + repo + '/releases'; else a.removeAttribute('href');
+    if (newer && !newer.page) a.href = newer.url; else if (repo) a.href = 'https://github.com/' + repo + '/releases'; else a.removeAttribute('href');
     renderUpd();
   }
   function cmpVer(a, b) {
     a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
     for (var i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0);
     return 0;
+  }
+  // An open web page stays the version it was opened with, for days when the tab is never closed (reported 2026-12-23: the
+  // words of 5.1 while 5.3 was out). app/promo.js reads the newest version every few minutes; the version beside the name
+  // then says so, and a click on it loads the page anew
+  function pageOld(v) {
+    if (isDesktop || onClaude || !window.WC_VERSION || !/^\d+\.\d+\.\d+$/.test(v) || cmpVer(v, window.WC_VERSION) <= 0) return;
+    if (newer && newer.v === v) return;
+    newer = { v: v, page: true }; renderVersion();
   }
   function checkUpdate() {
     var repo = window.WCLive && window.WCLive.REPO;
@@ -7912,6 +7920,7 @@
     }
   }
   function initUpd() {
+    if (!isDesktop) $('brandVer').addEventListener('click', function (e) { if (newer && newer.page && !e.ctrlKey && !e.metaKey) { e.preventDefault(); location.reload(); } });
     if (!updApi()) return;
     $('brandVer').addEventListener('click', function (e) {   // the app checks here; the release page is behind Update
       e.preventDefault();

@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.2 · Quién vive en un agujero de gusano y más ajustes probables](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2)**
+**[5.3.3 · Doctrinas principales para todos y mejor detección del tanque de casco](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3)**
 
-- La tarjeta de agujeros de gusano del análisis de rivales dice ahora en una línea quién vive en cada uno, según los killmails de 90 días: hogar, probable o desconocido.
-- Si se encuentra el agujero base del grupo del rival, también aparece en el resumen.
-- Ajustes de las naves probables: siguen siendo 3 en Silver, ahora 4 en Ruby y 5 en Obsidian.
+- El análisis de corporaciones y alianzas muestra ahora hasta dos doctrinas principales también en Silver. Ruby muestra cuatro (antes seis) y Obsidian seis con sus ajustes (antes doce).
+- Un ajuste con mamparos se considera tanque de casco aunque otros módulos defensivos pesen lo mismo.
+- Si sale una versión nueva con la página abierta, lo indica el número de versión junto al logotipo. Haz clic para recargar.
+- La página de membresía habla ahora de donaciones, no de precios, y dice dónde se guarda el registro.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
@@ -43,7 +44,7 @@ El mapa, las rutas, los precios públicos y las calculadoras se pueden usar sin 
 - **[Gatecamps y ganks](https://catseye-eve.github.io/CatsEye/guide-es.html#camps)**: el feed en vivo de zKillboard marca los portales acampados en low y null y los ganks en highsec, en el mapa y en tu ruta.
 - **[Muertes y combates en vivo](https://catseye-eve.github.io/CatsEye/guide-es.html#live)**: cada kill de jugador de la última hora en el mapa, combates con ambos bandos y gangs en roaming con su recorrido.
 - **[D-scan e intel de local](https://catseye-eve.github.io/CatsEye/guide-es.html#intel)**: pega un d-scan o una lista de local en un solo cuadro y los distingue solo. Con la sesión de EVE, el análisis de amenazas del local que hay debajo muestra quién es peligroso y quién vuela junto, tres listas al día. [Análisis del registro de combate](https://catseye-eve.github.io/CatsEye/guide-es.html#pvp) repasa un combate desde tus logs o killmails: daño, DPS, aciertos y rivales.
-- **[Análisis de piloto y corp](https://catseye-eve.github.io/CatsEye/guide-es.html#opi)**: inicia sesión con EVE y escribe un piloto: peligro, horas de actividad, naves habituales, fits perdidos, posibles alts y el próximo combate. De una corporación o alianza muestra cuándo, dónde y en qué combate; quienes donan ISK ven también sus doctrinas y posibles FC. Al día, tres pilotos y una corporación o alianza, con killmails públicos.
+- **[Análisis de piloto y corp](https://catseye-eve.github.io/CatsEye/guide-es.html#opi)**: inicia sesión con EVE y escribe un piloto: peligro, horas de actividad, naves habituales, fits perdidos, posibles alts y el próximo combate. De una corporación o alianza muestra cuándo, dónde y en qué combate, con sus doctrinas principales; quienes donan ISK ven más doctrinas y los posibles FC. Al día, tres pilotos y una corporación o alianza, con killmails públicos.
 
 ### Mercado y activos
 

@@ -285,4 +285,6 @@ test('the kind of tank: a buffer, a repair fit, both, or the hull itself (owner,
   assert.strictEqual(kind([], [DC, BULK, BULK, BULK, GUNMOD], [HULLRIG, HULLRIG]), 'hull', 'bulkheads and a damage control');
   assert.strictEqual(kind([], [DC, GUNMOD]), 'none', 'a damage control alone is no tank');
   assert.strictEqual(kind([EXT], [PLATE]), 'mixed');
+  assert.strictEqual(kind([], [DC, BULK, BULK, BULK, BULK, GUNMOD, GUNMOD], [33890, 33890, 6]), 'hull', 'an armor rig among them changes nothing');
+  assert.deepStrictEqual([kind([HARD, EXT], [BULK, BULK]), kind([], [BULK, BULK, MEMB, PLATE]), kind([EXT, EXT, HARD], [BULK])], ['hull', 'hull', 'shieldB'], 'as many points for the hull as for the other layer: hull');
 });

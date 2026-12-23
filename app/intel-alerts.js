@@ -8,8 +8,8 @@
   // kept to a range, many whether a whole list can be added and handed on. 3 jumps and 50 names were there for everybody
   var PERKS = [{ near: 3, follow: 50, far: false, many: false }, { near: 10, follow: 100, far: true, many: false }, { near: 20, follow: 200, far: true, many: true }];
   var RANGES = [3, 5, 7, 10, 15, 20];
-  // m: WCSSO.member()
-  function perks(m) { return PERKS[!m ? 0 : m.tier === 'Obsidian' ? 2 : 1]; }
+  // m: WCSSO.member(). VIP is about the daily count of the analysis alone
+  function perks(m) { return PERKS[!m || m.tier === 'VIP' ? 0 : m.tier === 'Obsidian' ? 2 : 1]; }
   // names from a pasted list, one per line; a copied list says the kind before the name
   function names(text) {
     var seen = {};

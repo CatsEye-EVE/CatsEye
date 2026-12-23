@@ -289,14 +289,17 @@
 
   // ---------- the tiers ----------
   // Named like jewellery, not numbered (owner, 2026-12-23: "3단계로 나눠서 하나는 진짜 최상위 유저들을 위한 모델", "기본등급은 실버
-  // 중간등급은 루비 최상위는 흑요석"). Silver: what the website of 5.1.0 showed, for everybody. Ruby: a corporation's or
-  // alliance's doctrines and likely FCs too (app/opgroup.js). Obsidian: also the fits and the regulars, from a longer record.
+  // 중간등급은 루비 최상위는 흑요석"). Silver: what the website of 5.1.0 showed, for everybody, and two doctrines of a corporation
+  // or alliance. Ruby: four doctrines and the likely FCs (app/opgroup.js). Obsidian: six, their fits and the regulars.
   // Ruby and Obsidian go by WCSSO.member(). A pilot's report: everything it had is for all, Ruby and Obsidian add to it
   // (deeper()). Drawn and checked in the browser, from public files: it keeps the tiers apart, it does not keep a secret
-  // WORTH: what the table says of Ruby and Obsidian, the numbers of WCGroup.TEST and DOCS and of PERKS in
+  // WORTH: what the table says of the three, the numbers of WCGroup.TEST and DOCS and of PERKS in
   // app/intel-alerts.js (a test compares them)
-  var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 126, fleets: 5433, named: [0.39, 0.45], other: [0.06, 0.1], docs: [6, 12], near: [3, 10, 20], track: [50, 100, 200] }, LOCAL = 3;
-  function tierOf(m) { return !m ? 0 : m.tier === 'Obsidian' ? 2 : 1; }
+  var TIERS = ['Silver', 'Ruby', 'Obsidian'], WORTH = { groups: 126, fleets: 5433, named: [0.22, 0.33, 0.39], other: [0.02, 0.04, 0.07], docs: [2, 4, 6], near: [3, 10, 20], track: [50, 100, 200] }, LOCAL = 3;
+  // VIP: whom the owner puts on the list by hand, without ISK: no daily count, and what Silver shows (owner, 2026-12-23: "내가
+  // 지정할 수 있게 VIP 로 해서 황금색으로 ... 그냥 무제한기능"). A mark (r.vip), not a tier of the table
+  function vip(m) { return !!m && m.tier === 'VIP'; }
+  function tierOf(m) { return !m || vip(m) ? 0 : m.tier === 'Obsidian' ? 2 : 1; }
   // ---------- the stone of each tier (owner, 2026-12-23): Silver a brilliant, Ruby an emerald cut, Obsidian a flaked shard.
   // Polygons in plain colours, no gradient ids that could clash, so it also stands in a saved picture or web page ----------
   var gem = (function () {
@@ -331,7 +334,14 @@
       var F = [['a', 'b', 'm', '#3b2f6b'], ['j', 'a', 'm', '#b9a6ff'], ['i', 'j', 'm', '#5d49b0'], ['i', 'm', 'n', '#1d1735'], ['h', 'i', 'n', '#8d78e6'], ['b', 'c', 'm', '#17122a'], ['m', 'c', 'o', '#0d0a18'], ['m', 'o', 'n', '#080610'], ['c', 'd', 'o', '#2a2150'], ['d', 'e', 'o', '#120e22'], ['o', 'e', 'q', '#3f3280'], ['n', 'o', 'q', '#171128'], ['h', 'n', 'g', '#241c45'], ['g', 'n', 'q', '#0c0916'], ['g', 'q', 'f', '#5b48a6'], ['q', 'e', 'f', '#1a1430']];
       return F.map(function (x) { return poly([p[x[0]], p[x[1]], p[x[2]]], x[3]); }).join('') + '<path d="M35 2L45 10L53 25L51 40L42 54L31 62L19 52L11 37L14 21L24 9Z" fill="none" stroke="#8f7be0" stroke-width="1.3" stroke-linejoin="round"/><path d="M35 2L33 19L26 34M33 19L53 25M26 34L31 50L42 54" fill="none" stroke="#e9e2ff" stroke-width=".7" stroke-opacity=".7"/>';
     }
-    var CUT = { Silver: [silver, 46, 15], Ruby: [ruby, 19, 13], Obsidian: [obsidian, 25, 10] }, made = {};
+    function gold() {   // VIP: a hexagon
+      var C = ['#4a2f04', '#9a6a0c', '#dca21f', '#f9d566', '#fff4c8'], o = '', k, ring = function (r) { var l = []; for (var i = 0; i < 6; i++) l.push(at(r, 60 * i)); return l; };
+      var R = [ring(30), ring(23.5), ring(15)], up = [[0.62, 0.22, 0.1, 0.02, 0.44, 0.92], [0.8, 0.4, 0.3, 0.14, 0.52, 0.98]];
+      for (var s = 0; s < 2; s++) for (k = 0; k < 6; k++) { var j = (k + 1) % 6; o += poly([R[s][k], R[s][j], R[s + 1][j], R[s + 1][k]], mix(C, up[s][k])); }
+      var t = R[2];
+      return o + poly(t, '#e3ab2b') + poly([t[4], t[5], t[0], [32, 32]], '#fbdc7a') + poly([t[4], t[5], [27, 28]], '#fff1bd') + poly([t[1], t[2], t[3], [32, 32]], '#b57e12');
+    }
+    var CUT = { Silver: [silver, 46, 15], Ruby: [ruby, 19, 13], Obsidian: [obsidian, 25, 10], VIP: [gold, 21, 14] }, made = {};
     function gem(tier, size) {
       var c = CUT[tier]; if (!c) return '';
       var g = made[tier] || (made[tier] = c[0]()), x = c[1], y = c[2];
@@ -342,7 +352,7 @@
   })();
   var GEM = 16;   // pixels beside a result, here and in app/oplocal.js
   // the reader's tier when the analysis was run. What a report contains is r.model
-  function readerTier(r) { return r.tier || (r.kind === 'character' && S.c ? TIERS[tierOf(gate(S.c, Date.now()).free)] : r.model); }
+  function readerTier(r) { return r.vip ? 'VIP' : r.tier || (r.kind === 'character' && S.c ? TIERS[tierOf(gate(S.c, Date.now()).free)] : r.model); }
   // owner, 2026-12-23: "영어로 이름을 적지는 말고 그냥 저 보석만 아주 작게"; the name is there for a pointer and a screen reader
   function gemHtml(r) { var x = readerTier(r); return x ? '<span class="gem-mark" title="' + x + '">' + gem(x, GEM) + '</span>' : ''; }
   var DISCORD = 'https://discord.gg/vTZBW32BdU';   // the official server, as on the tool pages
@@ -538,12 +548,12 @@
     }, function () { return null; });
   }
   // doctrines, commanders and regulars from all of it; who they fly with, where and in what too, for every tier.
-  // Silver keeps only how many it found, no name and no ship; Ruby leaves the regulars out, by name as well
+  // Silver names the first two doctrines and keeps only how many commanders and regulars it found; Ruby leaves the regulars out
   function withFleets(r, st, kms, got, ships, level) {
     var once = function (l) { var seen = {}; return l.filter(function (k) { return k && k.killmail_id && !seen[k.killmail_id] && (seen[k.killmail_id] = 1); }); };
     var read = once((Array.isArray(kms) ? kms : []).concat(got.pages, got.few ? got.more : [])), all = once(read.concat(got.more)), file = got.file;
     var side = r.kind === 'alliance' ? 'alliance_id' : 'corporation_id', w;
-    var grp = root.WCGroup.read(read, function (p) { return !!p && p[side] === r.id; }, function (ty) { return ships.group(ty) || 0; }, r.at, { file: file, more: got.more, docs: root.WCGroup.DOCS[level === 2 ? 1 : 0] });
+    var grp = root.WCGroup.read(read, function (p) { return !!p && p[side] === r.id; }, function (ty) { return ships.group(ty) || 0; }, r.at, { file: file, more: got.more, docs: root.WCGroup.DOCS[level || 0] });
     grp.src = file ? 'file' : got.few ? 'few' : 'pages';
     // what the lists below go by: the file's own, made by analyze() from all its killmails, or the pages just read
     w = file ? file.w : analyze(r.kind, r.id, st, read, r.at, ships);
@@ -558,7 +568,8 @@
     r.fights.wide = file ? file.fights : w.fights.n; r.fights.wideK = file ? file.kf : w.fights.kf;
     r.wide = { n: grp.n, from: grp.from, to: Math.max(grp.to, r.to || 0) };
     if (level !== 2) r.found = { docs: grp.named, fcs: grp.fcs.length, steady: grp.steady };
-    if (!level) return;
+    grp.lv = level || 0;
+    if (!level) grp.fcs = [];
     if (level === 2) { grp.deep = 1; if (root.WCFit) grp.used = root.WCFit.seen(all, r.id, r.at / 1000, side); } else { grp.core = []; grp.roles = {}; }
     r.grp = grp;
   }
@@ -1753,10 +1764,11 @@
     if (r.lost.length) h += '<div class="fac-sub">' + esc(T('opi.lost')) + '</div>' + shipList(r.lost, ships);
     return sec('ships', h || none(), !h, [so && T('opi.sortieNote', fmtN(r.duet.sortie.n), ymd(r.duet.sortie.from * 1000))]);
   }
+  function rich(r) { return !!r.grp && r.grp.lv !== 0; }   // a group's report of Ruby or Obsidian
   function withHtml(r) {
     var h = '', kf = (r.fights || {}).kf || 0, c0 = r.withC[0];
     if (r.kind === 'character' && c0 && kf >= MIN_FIGHTS) h = lead(face(c0[0]) + T('opi.ld.with', '\u0001', esc(pct(c0[1] / kf))).replace('\u0001', zkA('character', c0[0], nameOf(r, c0[0]))));
-    if (r.withC.length && !r.grp) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withC' : 'opi.members2')) + '</div>' +
+    if (r.withC.length && !rich(r)) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withC' : 'opi.members2')) + '</div>' +
       rows(r.withC, function (x) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + (+x[0]) + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">' + zkA('character', x[0], nameOf(r, x[0])); });
     if (r.withG.length) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withG' : 'opi.allies')) + '</div>' +
       rows(r.withG.slice(0, WITH_G), function (x) { return gLink(r, x[0]); });
@@ -1765,7 +1777,7 @@
   }
   function fleetHtml(r, ships) {
     var F = r.fleet;
-    if (r.grp && r.grp.docs.length) return '';   // the doctrine cards say it, of the group's own pilots
+    if (rich(r) && r.grp.docs.length) return '';   // the doctrine cards say it, of the group's own pilots; Silver has two of them and keeps this one
     if (!r.kills) return sec('fleet', none(), true);
     var kf = fmtN((r.fights || {}).wideK || (r.fights || {}).kf || 0);
     var l = S.c.nameLang ? S.c.nameLang() : S.c.lang();
@@ -2420,7 +2432,7 @@
       var al = ((r.mbx && r.mbx.alts) || []).filter(function (x) { return x.comes && x.comes.p >= COME_MIN; }).sort(function (a, b) { return b.comes.p - a.comes.p; }).slice(0, 3);
       if (al.length) l.push(T('opi.come.t') + ': ' + al.map(function (x) { var h = x.comes.hulls[0]; return md(nameOf(r, x.id)) + ' ' + pct(x.comes.p) + (h ? ' (' + md(shipName(ships, h[0])) + ')' : ''); }).join(', '));
     } else {
-      var a = [], docs = g ? g.docs.length : f.docs, fcs = g ? g.fcs.length : f.fcs;
+      var a = [], docs = f.docs || (g && g.docs.length), fcs = f.fcs || (g && g.fcs.length);
       if (g && g.med) a.push(T('opg.size') + ' ' + T('opg.people', fmtN(g.med)));
       if (r.hours) a.push(T('opg.time') + ' ' + eve(r.hours.peak));
       if (a.length) l.push(a.join(' · '));
@@ -2472,7 +2484,7 @@
       var from = '<span class="opi-tag tier-name tier-ruby">' + esc(T('opi.sh.from')) + '</span>', facts = [];
       if (q.steady) facts.push([T('opg.steady'), esc(T('opg.steadyV', fmtN(q.steady), fmtN(q.pilots)))]);
       if (r.systems.length) facts.push([T('opi.gl.sys'), r.systems.map(function (x) { return sysHtml(x[0]); }).join('<i class="opi-dot"> · </i>')]);
-      body = sec('gsum', '<div class="opi-tiles">' + tile(T('opg.main'), T('opi.sh.docs', fmtN(q.docs)), q.docs ? from : '') + tile(T('opg.fc'), T('opi.sh.fcs', fmtN(q.fcs)), q.fcs ? from : '') +
+      body = sec('gsum', '<div class="opi-tiles">' + tile(T('opg.main'), T('opi.sh.docs', fmtN(q.docs)), '') + tile(T('opg.fc'), T('opi.sh.fcs', fmtN(q.fcs)), q.fcs ? from : '') +
         (q.med ? tile(T('opg.size'), T('opg.people', fmtN(q.med)), esc(T('opg.max', fmtN(q.max)))) : '') + (r.hours ? tile(T('opg.time') + ' (' + T('opi.eve') + ')', hours3(r.hours.peak), esc(T('opg.timeS', pct(r.hours.share)))) : '') + '</div>' +
         (facts.length ? '<div class="opi-facts"><ul>' + facts.map(function (x) { return '<li><span class="opi-tn">' + esc(x[0]) + '</span><span>' + x[1] + '</span></li>'; }).join('') + '</ul></div>' : ''));
     }
@@ -2521,27 +2533,27 @@
   }
   // the three tiers side by side, a line for each thing they show (owner: "모델을 각각 비교하는 표 한장으로")
   function tierTable() {
-    var P = plan(), yes = '<span class="opi-y" role="img" aria-label="' + esc(T('opi.tb.yes')) + '">✓</span>', no = '<span class="opi-x" role="img" aria-label="' + esc(T('opi.tb.no')) + '">✕</span>', now = S.c ? tierOf(gate(S.c, Date.now()).free) : 0;
+    var P = plan(), yes = '<span class="opi-y" role="img" aria-label="' + esc(T('opi.tb.yes')) + '">✓</span>', no = '<span class="opi-x" role="img" aria-label="' + esc(T('opi.tb.no')) + '">✕</span>', mine = S.c ? gate(S.c, Date.now()).free : false, now = vip(mine) ? -1 : tierOf(mine);
     var head = function (k) { return '<tr class="opi-tt-g"><th colspan="4" scope="colgroup">' + esc(T(k)) + '</th></tr>'; };
     var row = function (k, v) { return '<tr><th scope="row">' + esc(T(k)) + '</th>' + v.map(function (x, i) { return '<td' + (i === now ? ' class="on"' : '') + '>' + (x === 1 ? yes : x === 0 ? no : esc(x)) + '</td>'; }).join('') + '</tr>'; };
     var day = function (n) { return [T('opi.tb.day', n), T('opi.tb.any'), T('opi.tb.any')]; };
-    return '<details class="tip opi-help" id="opiTiers"' + (S.tiers ? ' open' : '') + '><summary>' + esc(T('opi.tb.t')) + '</summary><table class="opi-tt"><thead><tr><td></td>' +
+    return '<details class="tip opi-help" id="opiTiers"' + (S.tiers ? ' open' : '') + '><summary>' + esc(T('opi.tb.t')) + '</summary>' + (vip(mine) ? '<p class="opi-vip">' + gem('VIP', 18) + '<span>' + esc(T('opi.tb.vip')) + '</span></p>' : '') + '<table class="opi-tt"><thead><tr><td></td>' +
       TIERS.map(function (x, i) { return '<th scope="col"' + (i === now ? ' class="on"' : '') + '>' + gem(x, 24) + x + (i === now ? '<small>' + esc(T('opi.tb.now')) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       head('opi.tb.gPilot') + row('opi.tb.pilot', [1, 1, 1]) + row('opi.tb.fly', FLY.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.foes', [0, 1, 1]) + row('opi.tb.help', [0, 0, 1]) + row('opi.tb.altd', [0, 0, 1]) +
-      head('opi.tb.gGroup') + row('opi.tb.span', [T('opi.tb.days', 90), T('opi.tb.days', 90), T('opi.tb.days', 90)]) + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', [0, 1, 1]) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) +
-      row('opi.tb.most', [0, T('opi.tb.upto', WORTH.docs[0]), T('opi.tb.upto', WORTH.docs[1])]) +
+      head('opi.tb.gGroup') + row('opi.tb.span', [T('opi.tb.days', 90), T('opi.tb.days', 90), T('opi.tb.days', 90)]) + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', WORTH.docs.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) +
       head('opi.tb.gMap') + row('opi.tb.near', WORTH.near.map(function (n, i) { return i ? T('opi.tb.upJ', n) : T('jumps', n); })) + row('opi.tb.track', WORTH.track.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.far', [0, 1, 1]) + row('opi.tb.many', [0, 0, 1]) +
       head('opi.tb.gUse') + row('opi.tb.gPilot', day(LIMIT.pilot)) + row('opi.tb.gGroup', day(LIMIT.group)) + row('opl.title', day(LOCAL)) +
       (P ? head('opi.how.price') + row('opi.tb.cost', [T('opi.tb.free'), price(P.tiers.Ruby.isk), price(P.tiers.Obsidian.isk)]) + row('opi.tb.whom', [T('opi.tb.wAll'), T('opi.tb.wOne'), T('opi.tb.wCorp')]) : '') +
-      '</tbody></table><p>' + esc(T('opi.tb.grow')) + '</p><p class="note">' + esc(T('opi.tb.test', fmtN(WORTH.groups), fmtN(WORTH.fleets), pct(WORTH.named[0]), pct(WORTH.named[1]), pct(WORTH.other[0]), pct(WORTH.other[1]))) + '</p><p class="note">' + esc(T('opi.tb.note')) + '</p>' + howTo(0) + '</details>';
+      '</tbody></table><p>' + esc(T('opi.tb.grow')) + '</p><p class="note">' + esc(T('opi.tb.test', fmtN(WORTH.groups), fmtN(WORTH.fleets), pct(WORTH.named[0]), pct(WORTH.named[1]), pct(WORTH.named[2]), pct(WORTH.other[0]), pct(WORTH.other[1]), pct(WORTH.other[2]))) + '</p><p class="note">' + esc(T('opi.tb.note')) + '</p>' + howTo(0) + '</details>';
   }
   // the doctrines, FCs and regulars found, covered like the cards of a pilot. at: the tier the report is from
   function groupCovers(f, at) {
-    var box = function (need, key, n, face) {
+    var box = function (need, key, n, face, plus) {
       var l = [], i; for (i = 0; i < Math.min(3, n); i++) l.push(cvRow(i, face));
-      return n && need > at ? '<div class="opi-cv-' + TIERS[need].toLowerCase() + '"><p>' + gem(TIERS[need], 13) + '<b>' + esc(T(key)) + '</b><span class="num">' + esc(fmtN(n)) + '</span></p><ul class="opi-cv" aria-hidden="true">' + l.join('') + '</ul></div>' : '';
+      return n > 0 && need > at ? '<div class="opi-cv-' + TIERS[need].toLowerCase() + '"><p>' + gem(TIERS[need], 13) + '<b>' + esc(T(key)) + '</b><span class="num">' + (plus || '') + esc(fmtN(n)) + '</span></p><ul class="opi-cv" aria-hidden="true">' + l.join('') + '</ul></div>' : '';
     };
-    var h = box(1, 'opi.s.gdoc', f.docs) + box(1, 'opi.tb.fcs', f.fcs, 1) + box(2, 'opi.s.gcore', f.steady, 1);
+    var D = WORTH.docs, more = function (lv) { return Math.min(f.docs, D[lv]) - D[lv - 1]; };   // how many more each tier names
+    var h = box(1, 'opi.s.gdoc', more(1), 0, '+') + box(1, 'opi.tb.fcs', f.fcs, 1) + box(2, 'opi.s.gdoc', more(2), 0, '+') + box(2, 'opi.s.gcore', f.steady, 1);
     return h && '<div class="opi-cvs">' + h + '</div>';
   }
   // what the higher tiers show of this corporation or alliance: how many were found, without a name. Nothing found: said, so
@@ -2549,6 +2561,7 @@
   function moreHtml(r) {
     var f = r.found, at = Math.max(0, TIERS.indexOf(r.model)), up = TIERS.slice(at + 1).join(' · '), has = S.c ? tierOf(gate(S.c, Date.now()).free) : 0, some = f && (f.docs || f.fcs);
     if (!f || !up || (at && !some)) return '';
+    if (!at && some && f.docs <= WORTH.docs[0] && !f.fcs) { at = 1; up = TIERS[2]; }   // Ruby would add nothing here, and is not offered
     var h = '<section class="opi-sec opi-more"><h4><span>' + esc(T('opi.moreHead', up)) + '</span><span class="opi-tag">' + esc(T('opi.moreTag')) + '</span></h4>';
     if (!some) return h + '<p class="note">' + esc(T('opi.moreNone', up)) + '</p></section>';
     h += '<p>' + esc(T('opi.moreFound', fmtN(f.docs), fmtN(f.fcs), fmtN(f.steady))) + '</p>' + groupCovers(f, at) + '<ul class="opi-moreL">' +
@@ -2588,8 +2601,8 @@
     if (!g.ok) { S.err = refused(g, k); draw(); return Promise.resolve(null); }
     S.busy = true; S.q = target.name || S.q; draw();
     var old = S.rep, drop = function () { if (S.rep && S.rep.part) S.rep = old; };
-    return fetchReport(c, target, function (p) { S.rep = p; S.slide = 0; S.flyBad = {}; draw(); }, tierOf(g.free)).then(function (r) {
-      delete r.done;
+    return fetchReport(c, target, function (p) { if (vip(g.free)) p.vip = 1; S.rep = p; S.slide = 0; S.flyBad = {}; draw(); }, tierOf(g.free)).then(function (r) {
+      delete r.done; if (vip(g.free)) r.vip = 1;
       if (!g.free && !spend(c, g.who, Date.now(), k)) { drop(); S.err = refused(gate(c, Date.now(), k), k); return null; }
       if (had && had.r.miss && r.miss > had.r.miss && !(r.grp && !had.r.grp)) r = had.r;   // the second try got less than the first
       if (!S.rep || !S.rep.part) S.slide = 0;   // the page being read stays open

@@ -11,7 +11,7 @@
    - The lists only grow at their end: a word's place in them is what is in the links people have shared. */
 (function (root) {
   'use strict';
-  var VERSION = 1, KIND = ['character', 'corporation', 'alliance'], TIER = ['Silver', 'Ruby', 'Obsidian'], LEVEL = ['maybe', 'likely', 'high'];
+  var VERSION = 1, KIND = ['character', 'corporation', 'alliance'], TIER = ['Silver', 'Ruby', 'Obsidian', 'VIP'], LEVEL = ['maybe', 'likely', 'high'];
   var MARK = ['main', 'fc', 'media', 'tube', 'capital', 'titan', 'fax', 'hauler', 'cyno', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'covert', 'dps', 'rat', 'mine'];
   var ROLE = ['dps', 'tackle', 'logi', 'command', 'ewar', 'bomber', 'capital', 'titan', 'fax', 'hauler', 'covert', 'cyno'];
   var CAP = ['titan', 'super', 'carrier', 'dread', 'fax', 'lancer', 'blops'];
@@ -40,7 +40,7 @@
     if (!one) {
       var g = r.grp, f = r.found || {}, H = r.hours;
       return head.concat([r.ticker || '', r.members || 0, r.corps || 0, H ? [H.peak, share(H.share)] : 0,
-        g ? [g.docs.length, g.fcs.length, g.steady || 0, g.pilots || 0, g.med || 0, g.max || 0] : [f.docs || 0, f.fcs || 0, 0, 0, 0, 0]]);
+        g ? [f.docs || g.docs.length, f.fcs || g.fcs.length, g.steady || 0, g.pilots || 0, g.med || 0, g.max || 0] : [f.docs || 0, f.fcs || 0, 0, 0, 0, 0]]);
     }
     var d = r.duet || {}, N = d.next, x = r.ins, nx = x && x.next, tr = x && x.traits, w = r.week || {}, so = d.sortie && d.sortie.hulls.length ? d.sortie : null, pv = d.pve || {};
     var lost = (r.events || []).filter(function (e) { return e.loss; })[0], sg = ((r.skill && r.skill.f) || []).filter(function (y) { return y.k === 'sg'; })[0], all = (r.roles || []).reduce(function (n, y) { return n + y[1]; }, 0);

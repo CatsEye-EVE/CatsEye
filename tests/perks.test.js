@@ -11,7 +11,7 @@ test('nothing free is taken away, and each tier holds all of the one below', () 
   const [silver, ruby, obsidian] = A.PERKS;
   assert.deepEqual(silver, { near: 3, follow: 50, far: false, many: false }, 'what everybody had before 5.3.0');
   for (const k of ['near', 'follow', 'far', 'many']) assert.ok(+silver[k] <= +ruby[k] && +ruby[k] <= +obsidian[k], k);
-  assert.equal(A.perks(false), silver); assert.equal(A.perks({ until: '', tier: 'Ruby' }), ruby); assert.equal(A.perks({ until: '2036-12-22', tier: 'Obsidian' }), obsidian);
+  assert.equal(A.perks(false), silver); assert.equal(A.perks({ until: '', tier: 'VIP' }), silver, 'VIP is about the daily count alone'); assert.equal(A.perks({ until: '', tier: 'Ruby' }), ruby); assert.equal(A.perks({ until: '2036-12-22', tier: 'Obsidian' }), obsidian);
   assert.ok(A.RANGES.includes(silver.near) && A.RANGES.includes(ruby.near) && A.RANGES.at(-1) === obsidian.near, 'every limit can be picked');
 });
 

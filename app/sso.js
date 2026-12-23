@@ -584,11 +584,14 @@
     var repo = (window.WCLive && window.WCLive.NOTICE) || 'catseye-eve/notice';
     return ['https://raw.githubusercontent.com/' + repo + '/main/banners.json', CALLBACK + 'data/banners.json'];
   }
+  // VIP: put on the list by the owner, without ISK; no daily count, and what is free otherwise (app/opintel.js)
+  var RANK = { VIP: 1, Ruby: 2, Obsidian: 3 };
+  function tierName(x) { return RANK[x.tier] ? x.tier : 'Ruby'; }
   // the entry that covers this pilot on this day: the highest tier, then the one that lasts longest. ids: {character, corporation, alliance}
   function openFor(list, ids, day) {
     return (Array.isArray(list) ? list : []).filter(function (x) {
       return x && x.id && ids[x.kind] === x.id && !(x.from && x.from > day) && !(x.until && x.until < day);
-    }).sort(function (a, b) { return (b.tier === 'Obsidian') - (a.tier === 'Obsidian') || (!a.until ? -1 : !b.until ? 1 : a.until < b.until ? 1 : -1); })[0] || null;
+    }).sort(function (a, b) { return RANK[tierName(b)] - RANK[tierName(a)] || (!a.until ? -1 : !b.until ? 1 : a.until < b.until ? 1 : -1); })[0] || null;
   }
   // The stored list of characters is only text in this browser, and any id can be typed into it (reported 2026-12-23). So a
   // tier needs EVE's own word for the character: its answer to a login or a renewed one on this page (take()) sets proven[id]
@@ -601,7 +604,7 @@
   function freeOf(id, now) {
     if (!proven[id]) return false;
     var x = ally[id] || {}, o = openFor(openTo.list, { character: id, corporation: x.corp || 0, alliance: x.ally || 0 }, new Date(now).toISOString().slice(0, 10));
-    return o ? { until: o.until || '', tier: o.tier === 'Obsidian' ? 'Obsidian' : 'Ruby' } : false;
+    return o ? { until: o.until || '', tier: tierName(o) } : false;
   }
   function told(ids, change) {   // change what is known of these characters, and say so when it changes an answer
     var answers = function () { return JSON.stringify(ids.map(function (id) { return freeOf(id, Date.now()); })); }, was = answers();

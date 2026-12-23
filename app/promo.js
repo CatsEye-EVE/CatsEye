@@ -135,6 +135,7 @@
       .then(function (j) {
         var p = j && Array.isArray(j.patches) && j.patches[0];
         relV = p && p.v || relV;
+        if (relV && o && o.onVersion) o.onVersion(relV);
         useRelease(releaseNotice(j));
       }, function () { return refreshPatches(); })
       .finally(function () { relReq = null; });
@@ -481,7 +482,7 @@
   }
 
   // opt: {el, notice, below, t, lang: () => code, load, save, srcs: banners.json addresses tried in order (pictures resolve beside the one read), site: base for data/patches.json,
-  //   who: () => logged-in character {id, name} or null, login: () => open the login, onWho: (f) => call f when who changes}
+  //   onVersion: (v) => the newest version, at every look (about every RECHECK), who: () => logged-in character {id, name} or null, login: () => open the login, onWho: (f) => call f when who changes}
   function init(opt) {
     o = opt;
     if (!opt.el || typeof fetch !== 'function') return;

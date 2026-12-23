@@ -98,12 +98,13 @@ test('the top tier: the report of an alliance reads four other lists, and goes o
   assert.ok(c.urls[2].startsWith('kills/corporationID/98000010/'));
 });
 
-test('the middle tier has doctrines and commanders, and neither fits nor regulars, not even in its data', async () => {
+test('the doctrines named are two, four and six; the middle tier has doctrines and commanders, and neither fits nor regulars, not even in its data', async () => {
   const kms = [1, 3, 6, 9].map((d) => cerbs(d, 901)).concat([2, 5].map((d) => ravens(d))), a = asked(kms), r = await O.fetchReport(a.c, { kind: 'alliance', id: US }, null, 1), h = O.render(r, a.c);
   assert.strictEqual(r.model, 'Ruby'); deq([r.grp.docs.length, r.grp.core, r.grp.roles, !!r.grp.deep], [2, [], {}, false]); assert.ok(r.found.steady > 0);
   ['opi.s.gsum', 'opi.s.gdoc', 'opi.s.gfc'].forEach((k) => assert.ok(h.includes(k), k)); assert.ok(!/opi-s-gcore|data-fly|opi\.r\.logi<\/div>/.test(h));
   const said = /<div class="opi-cvs">([^]*?<\/ul><\/div>)<\/div>/.exec(h)[1]; assert.match(said, /^<div class="opi-cv-obsidian"><p><svg[^]*<\/svg><b>opi\.s\.gcore<\/b><span class="num">\d+<\/span><\/p><ul class="opi-cv" aria-hidden="true">/); assert.ok(!/zkillboard|images\.evetech/.test(said), 'how many regulars, and nobody by name');
-  const free = await O.fetchReport(asked(kms).c, { kind: 'alliance', id: US }); assert.strictEqual(free.model, 'Silver'); assert.ok(!free.grp); deq(free.found, r.found);
+  const free = await O.fetchReport(asked(kms).c, { kind: 'alliance', id: US }); assert.strictEqual(free.model, 'Silver'); deq([free.grp.docs.length, free.grp.fcs, free.grp.core, free.grp.roles, !!free.grp.deep], [2, [], [], {}, false]); deq(free.found, r.found); deq(G.DOCS, [2, 4, 6]);
+  const f = O.render(free, a.c), first = f.slice(0, f.indexOf('opi-s-gdoc')); assert.ok(f.includes('opi.s.gdoc') && !/opi-s-gfc|opi-s-gcore/.test(f)); assert.match(first, /opi\.sh\.fcs\(1\)/); assert.match(first, /tier-ruby">opi\.sh\.from</); assert.ok(!f.includes('/901/'), 'how many commanders, and nobody by name');
 });
 
 test('without a file a busy group\'s older pages of each path are read for the top tier, each only when the one before was full; a quiet one needs them no more', async () => {
@@ -143,8 +144,8 @@ test('a large group is read from the site\'s file with one other list, for every
     const a = asked([cerbs(ago(200), 903)], null, few, site(0)), r = await report(a, level);
     deq(a.urls.filter((u) => /page|iskValue/.test(u)), level === 2 ? ['kills/allianceID/99000100/iskValue/1000000000/'] : []); assert.ok(a.urls.includes('allianceID/99000100/shipTypeID/45534/'));
     deq([r.wide.n, r.wide.from, r.fights.wide], [11, file.from, 10]); deq(r.fleetFlown.filter((x) => x[0] === CERB || x[0] === RAVEN), [[CERB, 8], [RAVEN, 2]], 'the lists are of 90 days'); deq(r.gang, [0, 0, 0, 10, 0, 0, 0]); deq(r.styles, [['mid', 1]]); deq(r.space.filter((x) => x[1]), []);
-    if (!level) { assert.ok(!r.grp); deq(r.found, { docs: 2, fcs: 3, steady: r.found.steady }); continue; }
-    deq([r.grp.src, r.grp.docs.map((d) => [d.main, d.fleets]), r.grp.fcs.map((x) => x.id).sort()], ['file', [[CERB, 9], [RAVEN, 2]], [901, 902, 903]]);
+    if (level < 2) deq(r.found, { docs: 2, fcs: 3, steady: r.found.steady });
+    deq([r.grp.src, r.grp.docs.map((d) => [d.main, d.fleets]), r.grp.fcs.map((x) => x.id).sort()], ['file', [[CERB, 9], [RAVEN, 2]], level ? [901, 902, 903] : []]);
     const h = O.render(r, a.c); assert.ok(h.includes('opg.all(') && !h.includes('opg.bias(')); assert.ok(h.includes('opi.src(11|'), 'the source line has the real number');
   }
   const full = (n) => (n < 4 ? Array.from({ length: 200 }, (_, i) => (i % 40 ? kill(at - (n * 30 + i / 8) * DAY, 30000009, line(3, CERB)) : cerbs(ago(n * 30 + i / 8)))) : [cerbs(ago(150))]);

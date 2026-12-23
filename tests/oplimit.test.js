@@ -63,7 +63,7 @@ const groupPanel = (free, store, kms) => { require('../app/opgroup.js'); const p
     zk: (u) => Promise.resolve(/\/stats\//.test(u) ? { info: { name: 'Test Alliance', memberCount: 12 } } : /allianceID\/99000001\/$/.test(u) ? page : []) } }); };
 const openGroup = (p) => { groupPanel.ctx = p.ctx; return p.O.open({ kind: 'alliance', id: US, name: 'Test Alliance' }); };
 
-test('a corporation or alliance: one a day, with only how many doctrines and FCs were found; Ruby shows which, Obsidian who comes too', async () => {
+test('a corporation or alliance: one a day, with the two main doctrines and how many FCs were found; Ruby names those, Obsidian who comes too', async () => {
   const free = { on: false }, store = {}, p = groupPanel(free, store);
   await openGroup(p); let h = p.el.innerHTML;
   assert.match(h, /left today on this device: pilots 3, corps &amp; alliances 0 · resets in/);
@@ -71,7 +71,8 @@ test('a corporation or alliance: one a day, with only how many doctrines and FCs
   assert.match(h, /doctrines 1 · likely FCs 1 · fleet regulars 12/);
   assert.match(h, /Ruby: one character · 100000000 ISK per month<br>Obsidian: the whole corporation · 3000000000 ISK per month/); assert.match(h, /<b>The Owner<\/b>.*1500000000 = Ruby for 15 months/);
   const kept = JSON.parse(store.opiLast)[0].r;
-  assert.ok(!kept.grp && !/gdoc|gfc|gcore/.test(h), 'no doctrine, FC or regular is drawn'); assert.deepStrictEqual(Object.keys(kept.found).sort(), ['docs', 'fcs', 'steady'], 'nor kept on the device');
+  assert.match(h, /opi-s-gdoc/); assert.ok(!/opi-s-gfc|opi-s-gcore/.test(h), 'no FC or regular is drawn'); assert.match(h, /1 found/); assert.ok(!/Pilot 5\d\d\d/.test(h.split('opi-s-gdoc')[0]), 'nor named on the first page');
+  assert.deepStrictEqual([kept.grp.docs.length, kept.grp.fcs, kept.grp.core, kept.grp.roles], [1, [], [], {}], 'nor kept on the device'); assert.deepStrictEqual(Object.keys(kept.found).sort(), ['docs', 'fcs', 'steady']);
   assert.strictEqual(await p.O.open({ kind: 'corporation', id: 98000002, name: 'Other' }), null); assert.match(p.el.innerHTML, /Today’s cor/);
   free.on = { until: '', tier: 'Ruby' }; await openGroup(p); h = p.el.innerHTML;
   assert.match(h, /gem-mark" title="Ruby"/); assert.match(h, /opi-s-gdoc/); assert.match(h, /opi-s-gfc/); assert.ok(!/opi-s-gcore/.test(h)); assert.match(h, /In Obsidian</); assert.ok(!/>Ruby<\/b> main/.test(h), 'what they have is not offered again');
@@ -91,17 +92,27 @@ test('somebody who became a supporter reads the same group again with one button
 
 test('the comparison table: a line for each thing, the reader\'s own tier marked, open when asked for', async () => {
   const free = { on: false }, p = groupPanel(free, {}), cells = (k) => [...new RegExp('<th scope="row">' + t(k).replace(/[&;()]/g, '.') + '</th>(.*?)</tr>').exec(p.el.innerHTML.replace(/&amp;/g, '&').replace(/&#39;/g, "'"))[1].matchAll(/<td( class="on")?>(.*?)<\/td>/g)].map((m) => (m[1] ? '*' : '') + (/opi-y/.test(m[2]) ? 'yes' : /opi-x/.test(m[2]) ? 'no' : m[2]));
-  assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'up to 6'], ['*no', 'no', 'yes']]);
-  assert.deepStrictEqual([cells('opi.tb.span'), cells('opi.tb.most')], [['*all of 90 days', 'all of 90 days', 'all of 90 days'], ['*no', 'up to 6', 'up to 12']]);
+  assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*up to 2', 'up to 4', 'up to 6'], ['*no', 'yes', 'yes'], ['*no', 'no', 'up to 6'], ['*no', 'no', 'yes']]);
+  assert.deepStrictEqual(cells('opi.tb.span'), ['*all of 90 days', 'all of 90 days', 'all of 90 days']);
   assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
-  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 7 + 5 + 3, 'a cross is read out: 5 for the cards about pilots, 3 for the map');
+  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 5 + 5 + 3, 'a cross is read out: 5 for the cards about pilots, 3 for the map');
   // the measured rate stands under the table with what it means, beside the control (owner: "독트린 적중률이 형편없는데"), not left out
-  assert.match(p.el.innerHTML, /126 groups against 5,?433 fleets of the next two weeks\. 39% matched the list in Ruby and 45% the list in Obsidian; with another group’s list it was 6% and 10%/);
+  assert.match(p.el.innerHTML, /126 groups against 5,?433 fleets of the next two weeks\. 22% matched the list in Silver, 33% the list in Ruby and 39% the list in Obsidian; with another group’s list it was 2%, 4% and 7%/);
   assert.deepStrictEqual(cells('opi.tb.fly'), ['*up to 3', 'up to 4', 'up to 5'], 'nobody has fewer than before');
   assert.deepStrictEqual(['opi.tb.foes', 'opi.tb.help', 'opi.tb.altd', 'opi.tb.far', 'opi.tb.many'].map(cells), [['*no', 'yes', 'yes'], ['*no', 'no', 'yes'], ['*no', 'no', 'yes'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual(['opi.tb.track', 'opi.tb.near'].map(cells), [['*up to 50', 'up to 100', 'up to 200'], ['*' + t('jumps', 3), 'up to 10 jumps', 'up to 20 jumps']]);
   const q = groupPanel({ on: { until: '', tier: 'Obsidian' } }, {}); assert.match(q.el.innerHTML, /<th scope="col" class="on"><svg class="gem gem-obsidian"[^]*?<\/svg>Obsidian<small>yours/);
   p.press('[data-opi-tiers]'); assert.match(p.el.innerHTML, /id="opiTiers" open/);
+});
+
+// owner, 2026-12-23: "내가 지정할 수 있게 VIP 로 해서 황금색으로 ... 그냥 무제한기능을 탑재하면될듯"
+test('VIP: golden, no daily count, and otherwise what Silver shows', async () => {
+  const store = {}, p = groupPanel({ on: { until: '2027-03-01', tier: 'VIP' } }, store); await openGroup(p); let h = p.el.innerHTML;
+  assert.match(h, /gem-mark" title="VIP"><svg class="gem gem-vip"/); assert.match(h, /Reader · no daily limit until 2027-03-01/); assert.ok(!store.opiUsed, 'not counted');
+  assert.match(h, /opi-s-gdoc/); assert.ok(!/opi-s-gfc|opi-s-gcore/.test(h)); assert.match(h, /VIP: no daily limit · the information of Silver/); assert.ok(!/<th scope="col" class="on">/.test(h), 'no column of the table is theirs');
+  assert.ok(!/<th scope="col"[^>]*>(?:(?!<\/th>).)*VIP/.test(h), 'and it is no tier to donate for');
+  const q = panel({ c: { sso: { current: () => WHO, member: () => ({ until: '', tier: 'VIP' }) } } }); for (const id of [A, B, 3003, 3004]) assert.ok(await q.go(id)); assert.match(q.el.innerHTML, /gem-mark" title="VIP"/); assert.ok(!q.store.opiUsed);
+  const css = read('app/map.css'); assert.match(css, /\.tier-vip \{ --t1: #dca21f;/);
 });
 
 test('whoever it was opened to for a time is not counted', async () => {
@@ -166,6 +177,8 @@ test('the owner opens the analyses to a pilot, a corporation or an alliance for 
   assert.deepStrictEqual([await now([row('character', 51, { until: day(-1) })]), await now([row('character', 51, { from: day(1) })]), await now([row('character', 52), row('corporation', 51), row('alliance', 99000009)]), await now(undefined)], [false, false, false, false]);
   assert.deepStrictEqual(await now([row('character', 51, { until: day(3) }), row('alliance', 99000008)]), { until: till, tier: 'Ruby' }, 'the one that lasts longest');
   assert.deepStrictEqual(await now([row('alliance', 99000008), row('character', 51, { until: day(3), tier: 'Obsidian' })]), { until: day(3), tier: 'Obsidian' }, 'the higher tier while it lasts');
+  assert.deepStrictEqual(await now([row('character', 51, { tier: 'VIP' })]), { until: till, tier: 'VIP' });
+  assert.deepStrictEqual(await now([row('character', 51, { tier: 'VIP', until: '' }), row('corporation', 98000007)]), { until: till, tier: 'Ruby' }, 'a tier that shows more goes before VIP');
   // the repository first, the copy on the site when it does not answer
   const x = await ask(from(98000007, 0), (u) => (/raw\.githubusercontent\.com/.test(u) ? { ok: false, status: 503 } : list([row('corporation', 98000007)])()));
   assert.deepStrictEqual([x.now, x.told], [{ until: till, tier: 'Ruby' }, 1]); assert.deepStrictEqual(x.lists, ['https://raw.githubusercontent.com/catseye-eve/notice/main/banners.json', 'https://catseye-eve.github.io/CatsEye/data/banners.json']);
@@ -200,7 +213,7 @@ test('the portrait of a supporter has a ring, everybody else’s is as before', 
   const src = read('app/map.js'), i = src.indexOf('  function tierTill('), ctx = { esc: String, locale: () => 'ko-KR', t: (k, a) => (k === 'sso.till' ? a + '까지' : k), Date }; assert.ok(i > 0);
   vm.runInNewContext(src.slice(i, src.indexOf('  function closeSso(', i)) + '\nthis.f = pilotFace; this.till = tierTill;', ctx);
   assert.match(ctx.f(7, 20, { tier: 'Obsidian' }), /^<span class="tier-ring tier-obsidian"><img src="https:\/\/images\.evetech\.net\/characters\/7\/portrait\?size=64" width="20"/);
-  assert.match(ctx.f(7, 32, { tier: 'Ruby' }), /tier-ruby" style="--at:-\d+ms">/); assert.match(ctx.f(7, 32, false), /^<img /);
+  assert.match(ctx.f(7, 32, { tier: 'VIP' }), /^<span class="tier-ring tier-vip"/); assert.match(ctx.f(7, 32, { tier: 'Ruby' }), /tier-ruby" style="--at:-\d+ms">/); assert.match(ctx.f(7, 32, false), /^<img /);
   assert.deepStrictEqual([ctx.till({ until: '2036-12-22' }), ctx.till({ until: '' })], ['2036년 12월 22일까지', 'sso.noEnd']);
   const css = read('app/map.css'); assert.match(css, /prefers-reduced-motion: reduce\) \{ \.tier-ring::before/); assert.match(css, /@keyframes tier-turn \{ to \{ transform: rotate\(360deg\); \} \}/);
 });

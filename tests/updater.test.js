@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const vm = require('vm');
 const U = require('../desktop-map/updater.js');
 const { read } = require('./helpers');
 
@@ -256,4 +257,17 @@ test('the desktop app ships updater.js and the page has the Update button', () =
   assert.ok(pkg.build.files.includes('updater.js'));
   assert.match(read('desktop-map/preload.js'), /update:check/);
   assert.match(read('map.html'), /id="brandUpd"/);
+});
+
+// reported 2026-12-23: a tab open for days showed the words of 5.1 while 5.3 was out, and nothing on the page said so
+test('an open web page says when a newer version is out, and a click loads it', () => {
+  const src = read('app/map.js'), cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i > 0 && j > i, a); return src.slice(i, j); };
+  const page = (o) => { const el = { classList: { on: {}, toggle(k, v) { this.on[k] = v; } }, removeAttribute() { delete this.href; }, on: {}, addEventListener(k, f) { this.on[k] = f; } }, loaded = [];
+    const ctx = Object.assign({ isDesktop: false, onClaude: false, newer: null, window: { WC_VERSION: '5.3.2', WCLive: { REPO: 'o/r' } }, $: () => el, t: (k, v) => k + ':' + v, updApi: () => null, renderUpd() {}, location: { reload: () => loaded.push(1) } }, o);
+    vm.runInNewContext(cut('  function renderVersion(', '  function checkUpdate(') + cut('  function initUpd(', '  function renderAll(') + '\nrenderVersion(); initUpd(); this.say = pageOld;', ctx); return { el, ctx, loaded }; };
+  const p = page(), click = (e) => p.el.on.click(Object.assign({ preventDefault() { this.no = 1; } }, e));
+  for (const v of ['5.3.2', '5.3.1', '', 'x', '6']) { p.ctx.say(v); assert.equal(p.el.textContent, 'v5.3.2', v); } click({}); assert.equal(p.loaded.length, 0, 'the release page, as before');
+  p.ctx.say('5.3.10'); assert.equal(p.el.textContent, 'v5.3.2 → 5.3.10'); assert.equal(p.el.title, 'ver.reload:5.3.10'); assert.ok(p.el.classList.on.new); click({}); assert.equal(p.loaded.length, 1);
+  const d = page({ isDesktop: true }); d.ctx.say('5.3.10'); assert.equal(d.el.textContent, 'v5.3.2', 'the app has its own updater');
+  assert.match(src, /onVersion: pageOld/); assert.match(read('app/promo.js'), /if \(relV && o && o\.onVersion\) o\.onVersion\(relV\);/);
 });

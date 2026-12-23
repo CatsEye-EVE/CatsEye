@@ -28,6 +28,7 @@ test('an entry needs somebody found by name, fitting dates and a place of its ow
   assert.strictEqual(A.cleanFree({ who: corp, from: '2027-01-22', until: '2026-12-23' }, [], -1, T).error, T.eDate);
   assert.match(A.cleanFree({ who: corp }, [corp], -1, T).error, /^Test Corp is on the list in that tier already/);
   assert.strictEqual(A.cleanFree({ who: corp, tier: 'Obsidian' }, [corp], -1, T).free.tier, 'Obsidian', 'a row of the other tier may stand beside it');
+  assert.strictEqual(A.cleanFree({ who: corp, tier: 'VIP' }, [corp], -1, T).free.tier, 'VIP', 'given by the owner, not for ISK'); assert.ok(A.cleanFree({ who: corp, tier: 'VIP' }, [Object.assign({ tier: 'VIP' }, corp)], -1, T).error); assert.strictEqual(A.cleanFree({ who: corp, tier: 'Gold' }, [], -1, T).free.tier, 'Ruby');
   assert.ok(A.cleanFree({ who: corp, until: '2027-01-22' }, [corp], 0, T).free, 'its own row may change');
 });
 
@@ -45,6 +46,7 @@ test('ISK received: the months go on after the last day, and one gift never coun
   const two = A.gifted(one.list, corp, 2, 72, now); assert.strictEqual(two.list.length, 1); assert.strictEqual(two.entry.until, '2027-03-22'); assert.deepStrictEqual(two.entry.pay, [71, 72]);
   assert.strictEqual(one.entry.until, '2027-01-22', 'the list before stays as it was');
   const up = A.gifted(two.list, corp, 1, 74, now, 'Obsidian'); assert.deepStrictEqual(up.list.map((x) => [x.tier, x.until]), [['Ruby', '2027-03-22'], ['Obsidian', '2027-01-22']], 'the higher tier does not eat the months of the lower');
+  const v = A.gifted([Object.assign({ tier: 'VIP', from: '2026-12-01', until: '2027-06-01' }, corp)], corp, 1, 75, now, 'Obsidian'); assert.deepStrictEqual(v.list.map((x) => [x.tier, x.until, x.pay]), [['VIP', '2027-06-01', undefined], ['Obsidian', '2027-01-22', [75]]], 'ISK of a VIP opens the tier it is for');
   assert.deepStrictEqual([A.giftDone(two.list, 72), A.giftDone(two.list, 73), A.giftDone(undefined, 72)], [true, false, false]);
   const ever = A.gifted([Object.assign({}, corp)], corp, 1, 73, now).entry; assert.ok(!ever.until, 'without a last day it stays so');
   assert.ok(!/amount|note/.test(JSON.stringify(two.list)), 'no amount and no note goes to the public list');

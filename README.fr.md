@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.2 · Qui vit dans un trou de ver, et plus de fits probables](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2)**
+**[5.3.3 · Doctrines principales pour tous et meilleure détection du tank coque](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3)**
 
-- La carte des trous de ver de l’analyse d’adversaire indique maintenant en une ligne qui vit dans chacun, d’après 90 jours de killmails : domicile, probable ou inconnu.
-- Si le trou de ver d’attache du groupe de l’adversaire est trouvé, la vue d’ensemble l’affiche aussi.
-- Fits des vaisseaux probables : toujours 3 dans Silver, maintenant 4 dans Ruby et 5 dans Obsidian.
+- L’analyse de corporation et d’alliance montre maintenant jusqu’à deux doctrines principales dans Silver aussi. Ruby en montre quatre (six auparavant), Obsidian six avec leurs fits (douze auparavant).
+- Un fit avec des bulkheads est considéré comme un tank coque même si d’autres modules défensifs pèsent autant.
+- Si une nouvelle version sort pendant que la page est ouverte, le numéro de version près du logo le signale. Cliquez pour recharger.
+- La page d’adhésion parle maintenant de dons, et non de prix, et indique où l’inscription est conservée.
 <!-- release:end -->
 
 Carte et planificateur d’itinéraires gratuits pour EVE Online, dans le navigateur ou en app de bureau. Un itinéraire montre tout de suite les gatecamps et les gangs en roaming sur son chemin. Les sauts de capitaux s’arrêtent là où l’on peut docker, Thera et Turnur proposent le chemin court quand il existe, et les cinq hubs commerciaux se comparent côte à côte avant un transport.
@@ -43,7 +44,7 @@ La carte, les itinéraires, les prix publics et les calculateurs sont accessible
 - **[Gatecamps et ganks](https://catseye-eve.github.io/CatsEye/guide-fr.html#camps)** : le flux en direct de zKillboard signale les portails campés en low et null et les ganks en highsec, sur la carte et sur votre itinéraire.
 - **[Kills et combats en direct](https://catseye-eve.github.io/CatsEye/guide-fr.html#live)** : chaque kill de joueur de la dernière heure sur la carte, les combats avec les deux camps et les gangs en roaming avec leur trajet.
 - **[D-scan et intel du local](https://catseye-eve.github.io/CatsEye/guide-fr.html#intel)** : collez un d-scan ou une liste du local dans une seule zone, ils sont reconnus seuls. Avec la connexion EVE, l’analyse des menaces du local, juste en dessous, montre qui est dangereux et qui vole ensemble, trois listes par jour. [Analyse du journal de combat](https://catseye-eve.github.io/CatsEye/guide-fr.html#pvp) décortique un combat depuis vos logs ou killmails : dégâts, DPS, taux de réussite et adversaires.
-- **[Analyse de pilote et corpo](https://catseye-eve.github.io/CatsEye/guide-fr.html#opi)** : connectez-vous avec EVE et saisissez un pilote : danger, heures d’activité, vaisseaux habituels, fits perdus, alts probables et prochain combat. Pour une corporation ou une alliance : quand, où et avec quoi elle se bat ; les donateurs d’ISK voient aussi ses doctrines et FC probables. Par jour, trois pilotes et une corporation ou alliance, d’après les killmails publics.
+- **[Analyse de pilote et corpo](https://catseye-eve.github.io/CatsEye/guide-fr.html#opi)** : connectez-vous avec EVE et saisissez un pilote : danger, heures d’activité, vaisseaux habituels, fits perdus, alts probables et prochain combat. Pour une corporation ou une alliance : quand, où et avec quoi elle se bat, avec ses doctrines principales ; les donateurs d’ISK voient plus de doctrines et les FC probables. Par jour, trois pilotes et une corporation ou alliance, d’après les killmails publics.
 
 ### Marché et biens
 

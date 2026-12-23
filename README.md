@@ -8,11 +8,12 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.2 · Who lives in a wormhole, and more likely fits](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2)**
+**[5.3.3 · Main doctrines for everybody, and better hull tank detection](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3)**
 
-- The wormhole card of the opponent analysis now names who lives in each wormhole in one line, worked out from 90 days of killmails: home, probable home, or unknown.
-- When the home wormhole of the opponent’s own group is found, the overview shows it too.
-- Fits of likely ships: still 3 in Silver, now 4 in Ruby and 5 in Obsidian.
+- The corporation and alliance analysis now shows up to two main doctrines in Silver as well. Ruby shows four (six before), Obsidian six with their fits (twelve before).
+- A fit with bulkheads is called a hull tank even when other defence modules weigh as much.
+- When a new version comes out while the page is open, the version beside the logo says so. Click it to reload.
+- The membership page now speaks of donations, not prices, and says where a registration is kept.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -44,7 +45,7 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 - **[Spot gate camps and ganks](https://catseye-eve.github.io/CatsEye/guide-en.html#camps)**: zKillboard's live feed marks camped gates in low and null and ganks in highsec, on the map and on your route.
 - **[Follow live kills and fights](https://catseye-eve.github.io/CatsEye/guide-en.html#live)**: every player kill of the last hour on the map, fights with both sides, and roaming gangs drawn along their path.
 - **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart. Log in with EVE and the local threat check below it shows who on the list is dangerous and who flies together, three lists a day. [Combat log analysis](https://catseye-eve.github.io/CatsEye/guide-en.html#pvp) breaks down a fight from your game logs or killmails: damage, DPS, hit rate and opponents.
-- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot: danger, active hours, usual ships, lost fits, likely alts and the next fight. A corporation or alliance shows when, where and in what it fights; ISK donors also see its doctrines and likely FCs. Three pilots and one corporation or alliance a day, from public killmails.
+- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot: danger, active hours, usual ships, lost fits, likely alts and the next fight. A corporation or alliance shows when, where and in what it fights, with its main doctrines; ISK donors see more doctrines and the likely FCs. Three pilots and one corporation or alliance a day, from public killmails.
 
 ### Market and assets
 

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.3.3",
+   "date": "2026-12-23",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3",
+   "title": {
+    "ko": "모두에게 주요 독트린 공개, 헐 탱킹 판정 개선",
+    "en": "Main doctrines for everybody, and better hull tank detection",
+    "ru": "Основные доктрины для всех и точнее определяется танк в корпус",
+    "ja": "主要ドクトリンを全員に公開、ハルタンク判定を改善",
+    "de": "Hauptdoktrinen für alle und bessere Erkennung von Hüllentanks",
+    "es": "Doctrinas principales para todos y mejor detección del tanque de casco",
+    "fr": "Doctrines principales pour tous et meilleure détection du tank coque"
+   },
+   "text": {
+    "ko": "· 콥·얼라 분석의 주요 독트린을 이제 Silver에서도 2개까지 볼 수 있습니다. Ruby는 4개(이전 6개), Obsidian은 피팅과 함께 6개(이전 12개)까지 보여 줍니다.\n· 벌크헤드를 넣은 피팅은 다른 방어 모듈과 비중이 같아도 헐 탱킹으로 표시합니다.\n· 웹페이지를 열어 둔 사이 새 버전이 나오면 로고 옆 버전 표시가 알려 줍니다. 누르면 새로고침해 적용합니다.\n· 멤버십 안내의 가격 표현을 후원 금액으로 고치고, 등록 정보가 저장되는 곳을 분명히 적었습니다.",
+    "en": "· The corporation and alliance analysis now shows up to two main doctrines in Silver as well. Ruby shows four (six before), Obsidian six with their fits (twelve before).\n· A fit with bulkheads is called a hull tank even when other defence modules weigh as much.\n· When a new version comes out while the page is open, the version beside the logo says so. Click it to reload.\n· The membership page now speaks of donations, not prices, and says where a registration is kept.",
+    "ru": "· Анализ корпораций и альянсов теперь и в Silver показывает до двух основных доктрин. Ruby — четыре (было шесть), Obsidian — шесть с фитами (было двенадцать).\n· Фит с переборками (bulkheads) считается танком в корпус, даже если другие защитные модули весят столько же.\n· Если новая версия вышла, пока страница открыта, об этом скажет номер версии рядом с логотипом. Нажмите его, чтобы обновить страницу.\n· В описании членства теперь говорится о пожертвовании, а не о цене, и указано, где хранится запись.",
+    "ja": "· コーポ・アライアンス分析の主要ドクトリンを、Silverでも2件まで見られるようになりました。Rubyは4件(以前は6件)、Obsidianはフィット付きで6件(以前は12件)までです。\n· バルクヘッドを積んだフィットは、ほかの防御モジュールと同じ比重でもハルタンクと表示します。\n· ページを開いている間に新しいバージョンが出ると、ロゴ横のバージョン表示でお知らせします。クリックすると再読み込みします。\n· メンバーシップの案内を「価格」から「寄付額」に改め、登録情報の保存先を明記しました。",
+    "de": "· Die Corp- und Allianzanalyse zeigt jetzt auch in Silver bis zu zwei Hauptdoktrinen. Ruby zeigt vier (bisher sechs), Obsidian sechs mit Fittings (bisher zwölf).\n· Ein Fitting mit Bulkheads gilt als Hüllentank, auch wenn andere Verteidigungsmodule gleich viel wiegen.\n· Erscheint eine neue Version, während die Seite offen ist, meldet das die Versionsnummer neben dem Logo. Ein Klick lädt die Seite neu.\n· Die Mitgliedschaft spricht jetzt von Spenden statt von Preisen und sagt, wo ein Eintrag gespeichert wird.",
+    "es": "· El análisis de corporaciones y alianzas muestra ahora hasta dos doctrinas principales también en Silver. Ruby muestra cuatro (antes seis) y Obsidian seis con sus ajustes (antes doce).\n· Un ajuste con mamparos se considera tanque de casco aunque otros módulos defensivos pesen lo mismo.\n· Si sale una versión nueva con la página abierta, lo indica el número de versión junto al logotipo. Haz clic para recargar.\n· La página de membresía habla ahora de donaciones, no de precios, y dice dónde se guarda el registro.",
+    "fr": "· L’analyse de corporation et d’alliance montre maintenant jusqu’à deux doctrines principales dans Silver aussi. Ruby en montre quatre (six auparavant), Obsidian six avec leurs fits (douze auparavant).\n· Un fit avec des bulkheads est considéré comme un tank coque même si d’autres modules défensifs pèsent autant.\n· Si une nouvelle version sort pendant que la page est ouverte, le numéro de version près du logo le signale. Cliquez pour recharger.\n· La page d’adhésion parle maintenant de dons, et non de prix, et indique où l’inscription est conservée."
+   }
+  },
+  {
    "v": "5.3.2",
    "date": "2026-12-23",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2",

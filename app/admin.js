@@ -53,9 +53,9 @@
       eDate: '날짜가 맞지 않습니다.', eName: '이름을 넣어 주세요.', eImg: '그림을 골라 주세요.', eImgType: 'PNG·JPG·WebP·GIF 그림만 됩니다.',
       eImgBig: '그림이 1MB를 넘습니다.', wRatio: '그림이 {0}×{1}입니다. 1200×200(6:1)이 아니면 잘리거나 늘어나 보입니다.',
       stHidden: '숨김', stOver: '기간 끝남', stSoon: '시작 전', stOn: '보이는 중', stAll: '모든 언어', stEver: '기간 없음',
-      newFree: '직접 등록', freeWhat: 'Ruby는 캐릭터 1개, Obsidian은 콥 전체에 적용됩니다. Ruby는 콥·얼라 분석에서 독트린과 FC까지, Obsidian은 피팅과 플릿 주축 파일럿까지 볼 수 있고 둘 다 분석 횟수가 무제한입니다. 얼라이언스 단위는 자동 등록하지 않습니다. 직접 상담한 뒤 [직접 등록]으로 추가하세요.',
+      newFree: '직접 등록', freeWhat: 'Ruby는 캐릭터 1개, Obsidian은 콥 전체에 적용됩니다. Ruby는 콥·얼라 분석에서 독트린 4개와 FC까지, Obsidian은 독트린 6개와 피팅, 플릿 주축 파일럿까지 볼 수 있고 둘 다 분석 횟수가 무제한입니다. VIP는 후원과 관계없이 직접 지정하는 등급으로, 분석 횟수만 무제한이고 보이는 정보는 Silver와 같습니다. 캐릭터, 콥, 얼라이언스 모두 지정할 수 있습니다. 얼라이언스 단위 후원은 자동 등록하지 않습니다. 직접 상담한 뒤 [직접 등록]으로 추가하세요.',
       giftHead: '받은 후원', giftGo: '받은 후원 불러오기', giftWhat: '{0}의 지갑에서 최근 30일 입금 내역을 읽습니다. EVE가 1시간마다 갱신하므로 방금 들어온 ISK는 늦게 보일 수 있습니다. 콥 버튼은 보낸 캐릭터의 콥에 등록하니, 사유의 콥 이름과 같은지 확인하세요.',
-      giftPlan: '{0} · {1} · 1개월당 {2} ISK', giftNone: '최근 30일 입금 내역이 없습니다.', giftDone: '등록함', giftLow: '1개월 가격 미만',
+      giftPlan: '{0} · {1} · 1개월당 {2} ISK', giftNone: '최근 30일 입금 내역이 없습니다.', giftDone: '등록함', giftLow: '1개월 금액 미만',
       giftBtn: '{2} · {0} {1}개월', giftAsk: '{0} "{1}"을(를) {3} 등급으로 {2}까지 등록할까요?', giftNote: '사유: {0}', giftPart: '지갑 기록 일부를 받지 못했습니다. 잠시 뒤 다시 불러와 주세요.',
       giftLogin: '이 기기에서 {0} 캐릭터로 로그인하고 자산·지갑 읽기를 허용해야 볼 수 있습니다. 로그인하고 돌아오면 관리자 비밀번호를 다시 넣어 주세요.', giftGuess: '추정 · {2} · {0} {1}개월', giftUnsure: '사유로 콥을 확정하지 못했습니다.', giftAlly: '얼라이언스 단위로 보이는 후원입니다. 직접 상담한 뒤 등록하세요.',
       autoHead: '자동 등록', autoWhat: 'GitHub 서버가 1시간마다 {0}의 지갑을 확인해 새 후원을 자동으로 등록합니다. EVE의 지갑 기록도 1시간마다 갱신되므로 입금 후 등록까지 보통 1~2시간 걸립니다. 콥을 확정하지 못한 후원과, 얼라이언스가 이미 Obsidian인 캐릭터와 콥의 입금은 등록하지 않고 아래 목록에 남깁니다.',
@@ -112,7 +112,7 @@
       eDate: 'The dates do not fit.', eName: 'Enter a name.', eImg: 'Pick a picture.', eImgType: 'Only PNG, JPG, WebP or GIF pictures.',
       eImgBig: 'The picture is over 1 MB.', wRatio: 'The picture is {0}×{1}. Anything but 1200×200 (6:1) is cropped or stretched.',
       stHidden: 'Hidden', stOver: 'Ended', stSoon: 'Not started', stOn: 'Showing', stAll: 'All languages', stEver: 'No dates',
-      newFree: 'Add by hand', freeWhat: 'Ruby is for one character, Obsidian for a whole corporation. Ruby shows doctrines and FCs in the corp and alliance analysis, Obsidian the fits and fleet regulars too; neither has a daily limit. A whole alliance is never registered by itself: arrange it with them, then add it by hand.',
+      newFree: 'Add by hand', freeWhat: 'Ruby is for one character, Obsidian for a whole corporation. Ruby shows four doctrines and the FCs in the corp and alliance analysis, Obsidian six doctrines with their fits and the fleet regulars; neither has a daily limit. VIP is yours to give, without ISK: no daily limit, and the information of Silver, for a character, a corporation or an alliance. A gift for a whole alliance is never registered by itself: arrange it with them, then add it by hand.',
       giftHead: 'ISK received', giftGo: 'Load ISK received', giftWhat: 'Reads the ISK others sent to {0} in the last 30 days. EVE refreshes this record once an hour, so a gift sent just now may show late. The corporation button adds the corporation of the sender: check that it is the one named in the reason.',
       giftPlan: '{0} · {1} · {2} ISK per month', giftNone: 'No ISK received in the last 30 days.', giftDone: 'Added', giftLow: 'Less than one month',
       giftBtn: '{2} · {0}, {1} mo.', giftAsk: 'Add {0} "{1}" as {3} until {2}?', giftNote: 'Reason: {0}', giftPart: 'Part of the wallet record did not come. Load it again in a moment.',
@@ -234,8 +234,8 @@
     return 'stOn';
   }
   // ---- unlimited use of the analyses: {kind, id, name, from, until}, both days included, EVE time ----
-  var TIERS = ['Ruby', 'Obsidian'];   // the paid tiers of app/opintel.js, as saved in the list
-  function tierOf(x) { return x && x.tier === 'Obsidian' ? 'Obsidian' : 'Ruby'; }
+  var TIERS = ['Ruby', 'Obsidian'], PICK = TIERS.concat('VIP');   // the tiers ISK pays for, as saved in the list; VIP is given by hand alone
+  function tierOf(x) { return x && PICK.indexOf(x.tier) >= 0 ? x.tier : 'Ruby'; }
   var KINDS = { character: 'kCharacter', corporation: 'kCorporation', alliance: 'kAlliance' };
   function addDays(day, n) { return eveDay(Date.parse(day + 'T00:00:00Z') + n * 864e5); }
   // the last day of n months that begin on this day: 23 December and one month -> 22 January; 31 January -> 28 February
@@ -823,7 +823,7 @@
       '<label>' + esc(T.fWho) + '<span class="adm-find"><input type="text" name="q" maxlength="100" value="' + esc(x.q || '') + '" autocomplete="off" spellcheck="false"><button type="button" data-adm="find">' + esc(T.find) + '</button></span></label>' +
       (form.hits && form.hits.length ? '<fieldset class="adm-langs adm-hits"><legend>' + esc(T.findPick) + '</legend>' + form.hits.map(function (y, i) {
         return '<label><input type="radio" name="hit" value="' + i + '"' + (String(x.hit) === String(i) ? ' checked' : '') + '> ' + esc(who(y)) + '</label>';
-      }).join('') + '</fieldset>' : '')) + '<label>' + esc(T.fTier) + '<select name="tier">' + TIERS.map(function (y) { return '<option' + (tierOf(x) === y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></label>' + dates(x) +
+      }).join('') + '</fieldset>' : '')) + '<label>' + esc(T.fTier) + '<select name="tier">' + PICK.map(function (y) { return '<option' + (tierOf(x) === y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></label>' + dates(x) +
       '<div class="adm-acts" role="group" aria-label="' + esc(T.quick) + '">' + [1, 3, 12, 120].map(function (n) { return '<button type="button" data-adm="months" data-n="' + n + '">' + esc(f(T.month, n)) + '</button>'; }).join('') +
       '<button type="button" data-adm="months" data-n="0">' + esc(T.ever) + '</button></div>' +
       '<div class="adm-acts"><button type="submit" class="adm-go">' + esc(T.save) + '</button><button type="button" data-adm="cancel">' + esc(T.cancel) + '</button></div></form>';

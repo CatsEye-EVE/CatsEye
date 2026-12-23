@@ -7,11 +7,12 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.3.2 · Wer im Wurmloch wohnt, und mehr wahrscheinliche Fittings](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.2)**
+**[5.3.3 · Hauptdoktrinen für alle und bessere Erkennung von Hüllentanks](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.3.3)**
 
-- Die Wurmlochkarte der Gegneranalyse nennt jetzt in einer Zeile, wer in jedem Wurmloch wohnt, ermittelt aus Killmails von 90 Tagen: Zuhause, vermutlich oder unklar.
-- Ist das Heimat-Wurmloch der Gruppe des Gegners bekannt, steht es auch in der Übersicht.
-- Fittings der wahrscheinlichen Schiffe: weiterhin 3 in Silver, jetzt 4 in Ruby und 5 in Obsidian.
+- Die Corp- und Allianzanalyse zeigt jetzt auch in Silver bis zu zwei Hauptdoktrinen. Ruby zeigt vier (bisher sechs), Obsidian sechs mit Fittings (bisher zwölf).
+- Ein Fitting mit Bulkheads gilt als Hüllentank, auch wenn andere Verteidigungsmodule gleich viel wiegen.
+- Erscheint eine neue Version, während die Seite offen ist, meldet das die Versionsnummer neben dem Logo. Ein Klick lädt die Seite neu.
+- Die Mitgliedschaft spricht jetzt von Spenden statt von Preisen und sagt, wo ein Eintrag gespeichert wird.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -43,7 +44,7 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 - **[Gatecamps und Ganks](https://catseye-eve.github.io/CatsEye/guide-de.html#camps)**: der Live-Feed von zKillboard markiert gecampte Gates in Low- und Nullsec und Ganks im Highsec, auf der Karte und auf der eigenen Route.
 - **[Live-Kills und Kämpfe](https://catseye-eve.github.io/CatsEye/guide-de.html#live)**: jeder Spieler-Kill der letzten Stunde auf der Karte, Kämpfe mit beiden Seiten und Roaming-Gangs entlang ihres Wegs.
 - **[D-Scan & Local-Intel](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: D-Scan oder Local-Liste in ein Feld einfügen, beides wird selbst erkannt. Mit EVE-Anmeldung zeigt der Local-Bedrohungscheck darunter, wer gefährlich ist und wer zusammen fliegt, drei Listen am Tag. Die [Kampflog-Analyse](https://catseye-eve.github.io/CatsEye/guide-de.html#pvp) wertet Kämpfe aus Gamelogs oder Killmails aus: Schaden, DPS, Trefferquote und Gegner.
-- **[Piloten- & Corp-Analyse](https://catseye-eve.github.io/CatsEye/guide-de.html#opi)**: mit EVE anmelden und einen Piloten eingeben: Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, wahrscheinliche Twinks und der nächste Kampf. Zu einer Corporation oder Allianz zeigt sie, wann, wo und womit sie kämpft; ISK-Spender sehen auch Doktrinen und wahrscheinliche FCs. Am Tag drei Piloten und eine Corporation oder Allianz, aus öffentlichen Killmails.
+- **[Piloten- & Corp-Analyse](https://catseye-eve.github.io/CatsEye/guide-de.html#opi)**: mit EVE anmelden und einen Piloten eingeben: Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, wahrscheinliche Twinks und der nächste Kampf. Zu einer Corporation oder Allianz zeigt sie, wann, wo und womit sie kämpft, samt den Hauptdoktrinen; ISK-Spender sehen mehr Doktrinen und wahrscheinliche FCs. Am Tag drei Piloten und eine Corporation oder Allianz, aus öffentlichen Killmails.
 
 ### Markt und Assets
 

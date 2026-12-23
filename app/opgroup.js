@@ -117,13 +117,13 @@
   // commander's cruiser on so many days, the share who flew it again. Both from 270 groups with a file, chosen at random from
   // four sizes, cut on 2026-12-08: 90 days before it, the two weeks after it (TEST; every group counts the same, and the
   // 126 with three later fleets of ten pilots and more count at all). named: later fleets that match one of the doctrines
-  // named (DOCS), page: with the newest 200 killmails alone, other: with the doctrines of another group that has as many of
-  // them (5.3.0 said 2 and 3%: groups with hardly any doctrine were drawn too). Of the fleets that match none of the twelve,
-  // 80% have a make-up that was not repeated before. Until 2026-12-23 the reading was the newest page and three choices of
+  // named (DOCS, one figure for each tier), page: with the newest 200 killmails alone, other: with the doctrines of another
+  // group that has as many of them (5.3.0 said 2 and 3%: groups with hardly any doctrine were drawn too). With twelve named
+  // it was 45%, another group's 11%. Of the fleets that match none of the twelve, 80% have a make-up that was not repeated before. Until 2026-12-23 the reading was the newest page and three choices of
   // dear and big fights: 27% on such groups
-  var TEST = { groups: 126, fleets: 5433, page: 0.08, fcFights: 406, fc3: 0.82, fcAgain: [0.2, 0.3, 0.69], again: [0.23, 0.32, 0.63], read: [{ named: 0.39, other: 0.06 }, { named: 0.45, other: 0.1 }] };
+  var TEST = { groups: 126, fleets: 5433, page: 0.08, fcFights: 406, fc3: 0.82, fcAgain: [0.2, 0.3, 0.69], again: [0.23, 0.32, 0.63], read: [{ named: 0.22, other: 0.02 }, { named: 0.33, other: 0.04 }, { named: 0.39, other: 0.07 }] };
   var LINE = 0.25;   // a hull this common in a fleet is its line, whatever its class: no sign of a special task
-  var FADE = 30 * DAY, DOCS = [6, 12], FCS = 6, REGULARS = 8;   // doctrines named: Ruby, Obsidian
+  var FADE = 30 * DAY, DOCS = [2, 4, 6], FCS = 6, REGULARS = 8;   // doctrines named: Silver, Ruby, Obsidian (owner, 2026-12-23: "2/4/6 으로")
   function level(fleets, days) { return days >= 3 && fleets >= 8 ? 2 : days >= 3 && fleets >= 4 ? 1 : 0; }
   // the three hours most of these fights began in: [hour, share], when there are enough fights to say so
   function peak(list) {
@@ -183,8 +183,8 @@
     var all = doctrines(L, group), w = function (d) { return d.list.reduce(function (s, f) { return s + Math.exp(-Math.max(0, now - f.start) / FADE); }, 0); };
     var docs = all.filter(function (d) { return d.fleets >= 2 && d.days >= 2; }).sort(function (a, b) { return w(b) - w(a) || b.fleets - a.fleets; });
     var rare = L.length - docs.reduce(function (s, d) { return s + d.fleets; }, 0);
-    var named = Math.min(docs.length, DOCS[1]);   // what the top tier would name
-    docs = docs.slice(0, (opt && opt.docs) || DOCS[0]);
+    var named = Math.min(docs.length, DOCS[2]);   // what the top tier names
+    docs = docs.slice(0, (opt && opt.docs) || DOCS[2]);
     docs.forEach(function (d, i) { d.list.forEach(function (f) { f.doc = i; }); });
     // who flew the commander's cruiser, in a fight of any size
     var fc = {}; F.concat(before).forEach(function (f) { f.flag.forEach(function (id) { var o = fc[id] = fc[id] || { list: [], w: 0, d: {} }; o.list.push(f); o.d[day(f.start)] = 1; o.w += Math.exp(-Math.max(0, now - f.start) / (45 * DAY)); }); });
@@ -246,9 +246,9 @@
   var DEEP = [2, 3, 2, 1];   // pages of each path for the top tier; more pages of Monitor killmails named no FC better
 
   // ---------- drawing: cards for the report of app/opintel.js, whose helpers come in U ----------
-  // g.deep: the top tier, which also gets the fits and the regulars
+  // g.lv: the tier; g.deep: the top one, which also gets the fits and the regulars
   function view(r, ships, U) {
-    var g = r.grp, T = U.T, esc = U.esc, N = U.fmtN, pct = U.pct, mon = U.shipName(ships, 45534), X = TEST.read[g.deep ? 1 : 0];
+    var g = r.grp, T = U.T, esc = U.esc, N = U.fmtN, pct = U.pct, mon = U.shipName(ships, 45534), X = TEST.read[g.lv == null ? 2 : g.lv], free = g.lv === 0;   // free: no commander by name, how many were found stands in r.found
     var cnt = function (html, n) { return '<span class="opg-c">' + html + ' <em>' + N(n) + '</em></span>'; };   // the number never stands alone on a line
     var hull = function (ty, size) { return '<span class="opg-p">' + U.icon(ty, size || 18) + '<span>' + esc(U.shipName(ships, ty)) + '</span></span>'; };
     var pilot = function (x) { return '<span class="opg-p">' + U.face(x.id) + U.zkA('character', x.id, U.nameOf(r, x.id)) + '</span>'; };
@@ -262,7 +262,7 @@
     // the group in one look
     var a = g.docs[0], f = g.fcs[0], h = '<div class="opi-tiles">';
     h += a ? tile(T('opg.main'), hull(a.main, 24), esc(T('opg.fleets', N(a.fleets), N(a.days)) + ' · ' + T('opg.last', U.ymd(a.last)))) : tile(T('opg.main'), esc(T('opi.in.unsure')), esc(T('opg.noDoc')));
-    h += tile(T('opg.fc'), f ? pilot(f) : esc(T('opg.noFcS')), f ? esc(T('opg.fcN', mon, N(f.n), N(f.days))) + tag(f.level) : '');
+    h += free && r.found && r.found.fcs ? tile(T('opg.fc'), esc(T('opi.sh.fcs', N(r.found.fcs))), '<span class="opi-tag tier-name tier-ruby">' + esc(T('opi.sh.from')) + '</span>') : tile(T('opg.fc'), f ? pilot(f) : esc(T('opg.noFcS')), f ? esc(T('opg.fcN', mon, N(f.n), N(f.days))) + tag(f.level) : '');
     if (g.fleets) h += tile(T('opg.size'), esc(T('opg.people', N(g.med))), esc(T('opg.max', N(g.max))));
     var p = (r.hours && [r.hours.peak, r.hours.share]) || g.peak;
     if (p) h += tile(T('opg.time') + ' (' + T('opi.eve') + ')', esc(U.hours3(p[0])), esc(T('opg.timeS', pct(p[1]))));
@@ -295,7 +295,7 @@
     }).join('') + '</ul>' : '<p class="note">' + esc(T('opg.noFc', mon)) + '</p>';
     var fc = U.sec('gfc', b, false, [T('opg.fcWhy', mon), g.fcs.length && T('opg.fcTest', mon, N(TEST.fcFights), pct(TEST.fc3), pct(TEST.fcAgain[2]), pct(TEST.fcAgain[1]), pct(TEST.fcAgain[0]))]);
 
-    if (!g.deep) return { sum: sum, docs: docs, fc: fc, core: '' };
+    if (!g.deep) return { sum: sum, docs: docs, fc: free ? '' : fc, core: '' };
     // who comes
     var e = g.core.length ? U.rows(g.core.map(function (x) { return [x, x.days]; }), function (x) { return pilot(x[0]) + (x[0].hull ? U.icon(x[0].hull, 18) : ''); }, g.days, function (v) { return esc(T('opg.d', N(v))); }) : '<p class="note">' + esc(T('opi.empty')) + '</p>';
     Object.keys(g.roles).forEach(function (k) { e += '<div class="fac-sub">' + esc(T('opi.r.' + k)) + '</div><p>' + g.roles[k].map(function (x) { return cnt(pilot({ id: x[0] }), x[1]); }).join(' · ') + '</p>'; });
