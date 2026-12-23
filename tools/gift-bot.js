@@ -1,7 +1,7 @@
 /* Registers supporters by themselves: reads the ISK sent to the owner's character (its own wallet journal, scope
    esi-wallet.read_character_wallet.v1 only) and adds the giver, or the corporation named in the reason, to the public list
-   "unlimited" of banners.json in the notice repository. Run every 5 minutes by .github/workflows/gifts.yml there; EVE itself
-   refreshes the journal once an hour, so a gift shows up within about an hour. The rules are those of the owner window
+   "unlimited" of banners.json in the notice repository. Run once an hour by .github/workflows/gifts.yml there; EVE itself
+   refreshes the journal once an hour too, so a gift shows up within one to two hours. The rules are those of the owner window
    (app/admin.js, judge): what they cannot tell apart is held for the owner, who sees it there.
    Environment: EVE_WALLET   the login the owner window makes for this (a refresh token of the wallet scope alone)
                 EVE_SKIP     optional: names of characters or corporations never to register, one per line (the owner's own)
