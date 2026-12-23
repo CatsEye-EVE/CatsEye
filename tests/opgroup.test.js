@@ -232,3 +232,20 @@ test('who flies the titans, other capitals and force auxiliaries, and who hauls'
   ['titan', 'capital', 'fax', 'hauler'].forEach((k) => assert.ok(new RegExp(`'opi\\.r\\.${k}': `).test(read('app/i18n.js')) && new RegExp(`'opi\\.nb\\.${k}': `).test(read('app/i18n.js')) && read('app/map.css').includes('.opi-n-' + k + ' '), k));
   assert.match(read('app/i18n.js'), /'opi\.nb\.hauler': \['운송', 'Hauler', /);   // owner, 2026-12-23
 });
+
+// The site's killmail folder is a cache that never drops a day; the group files grew with it (owner's release 5.5.0, 2026-12-23)
+test('the group files read the last 90 days of the folder, however many it holds', () => {
+  const fs = require('fs'), path = require('path'), zlib = require('zlib'), os = require('os'), { load } = require('../tools/build_groups.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'km-')), end = Date.parse('2026-12-21T00:00:00Z');
+  try {
+    for (let d = 0; d < 114; d++) {
+      const day = new Date(end - d * 864e5).toISOString().slice(0, 10);
+      fs.writeFileSync(path.join(dir, 'km-' + day + '.jsonl.gz'), zlib.gzipSync(JSON.stringify([1000 + d, day + 'T12:00:00Z', 30000142, [1, 98000001, 0, 587], [[2, 98000002, 0, 587]]]) + '\n'));
+    }
+    const D = load(dir);
+    assert.equal(D.days, 90); assert.equal(D.n, 90);
+    assert.equal((D.to - D.from) / 864e5, 90); assert.equal(new Date(D.to).toISOString().slice(0, 10), '2026-12-22');
+    fs.readdirSync(dir).sort().slice(-30, -10).forEach((f) => fs.rmSync(path.join(dir, f)));   // days that are missing are not made up with older ones
+    assert.equal(load(dir).days, 70);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

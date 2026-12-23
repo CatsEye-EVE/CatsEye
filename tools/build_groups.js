@@ -19,9 +19,12 @@ const ROOT = path.join(__dirname, '..'), HEAD = 9, NPC_CORP = 98e6;   // a playe
 const LISTS = ['withC', 'withG', 'systems', 'space', 'gang', 'styles', 'roles', 'flown', 'fleetFlown', 'lost', 'fleet', 'hours'];
 const POCHVEN = 10000070, CAPITAL = { 485: 1, 4594: 1, 547: 1, 659: 1, 30: 1, 1538: 1, 883: 1, 513: 1, 902: 1 };   // freighters too, as zKillboard has it
 
-// all killmails in one array of numbers: [id, minute, system, victim 4, attackers, 0, then 4 each]; a million fit in 300 MB
+// all killmails in one array of numbers: [id, minute, system, victim 4, attackers, 0, then 4 each]; a million fit in 300 MB.
+// The folder keeps older days (114 on 2026-12-23, one more every day): only the last 90 count, as the page says
+const DAYS = 90;
 function load(dir) {
-  const files = fs.readdirSync(dir).filter((f) => /^km-\d{4}-\d\d-\d\d\.jsonl\.gz$/.test(f)).sort();
+  const day = (f) => Date.parse(f.slice(3, 13) + 'T00:00:00Z'), all = fs.readdirSync(dir).filter((f) => /^km-\d{4}-\d\d-\d\d\.jsonl\.gz$/.test(f)).sort();
+  const files = all.filter((f) => day(f) > day(all[all.length - 1]) - DAYS * 864e5);
   let buf = new Uint32Array(new SharedArrayBuffer(1 << 28)), at = 0, n = 0;
   const count = { a: new Map(), c: new Map() }, start = [];
   const put = (p) => { buf[at++] = p[0] || 0; buf[at++] = p[1] || 0; buf[at++] = p[2] || 0; buf[at++] = p[3] || 0; };
@@ -40,7 +43,6 @@ function load(dir) {
     }
   }
   const S = new Uint32Array(new SharedArrayBuffer(n * 4)); S.set(start);
-  const day = (f) => Date.parse(f.slice(3, 13) + 'T00:00:00Z');
   return { buf, start: S, n, count, from: files.length ? day(files[0]) : 0, to: files.length ? day(files[files.length - 1]) + 864e5 : 0, days: files.length };
 }
 // Who lives in a wormhole, from the same killmails. A group is taken for its landlord (l) when it was there on `days` days and

@@ -1735,3 +1735,7 @@ Owner, 16:18 Korean time, with a picture of the owner window: "이거 왜 마지
 - A shared Discord link carries the fixed list of `app/opshare.js`, so nothing for members gets into it; a saved web page or picture leaves the covered boxes out.
 - `tools/live-check.js` has a new check, "Group files on the site".
 - Checked in Chromium with real group files: 1440, 1100, 820 and 390 px, seven languages, light theme, a small corporation, a member in an NPC corporation, files of the older build, saving the page as Silver, Ruby and Obsidian. Not checked: Safari, a real phone, the installed desktop app, a real EVE login.
+
+### 2026-12-23 — Claude — 5.5.0 is out; group files kept to 90 days (on the branch, next release)
+- 5.5.0 went out at 15:30 UTC: web build, tests, desktop release and Discord post done; the four benefits and `tools/live-check.js` checked on the live site. The hourly timer started its first build at 15:35 UTC and "iv" of the market overview is filled.
+- Found while checking: the killmail cache of `pages.yml` never drops a day (114 days by now), and `tools/build_groups.js` read all of them, so the group files covered more than the 90 days the page names and grew every day (88 s and 368 + 1,159 groups on the server, 58 s and 325 + 982 with 90 days). `load()` now takes the last 90 days, as `tools/build_map.py` does. Not on `main` yet; it needs the owner's release word.
