@@ -59,7 +59,7 @@
       giftBtn: '{2} · {0} {1}개월', giftAsk: '{0} "{1}"을(를) {3} 등급으로 {2}까지 등록할까요?', giftNote: '사유: {0}', giftPart: '지갑 기록 일부를 받지 못했습니다. 잠시 뒤 다시 불러와 주세요.',
       giftLogin: '이 기기에서 {0} 캐릭터로 로그인하고 자산·지갑 읽기를 허용해야 볼 수 있습니다. 로그인하고 돌아오면 관리자 비밀번호를 다시 넣어 주세요.', giftGuess: '추정 · {2} · {0} {1}개월', giftUnsure: '사유로 콥을 확정하지 못했습니다.', giftAlly: '얼라이언스 단위로 보이는 후원입니다. 직접 상담한 뒤 등록하세요.',
       autoHead: '자동 등록', autoWhat: 'GitHub 서버가 1시간마다 {0}의 지갑을 확인해 새 후원을 자동으로 등록합니다. EVE의 지갑 기록도 1시간마다 갱신되므로 입금 후 등록까지 보통 1~2시간 걸립니다. 콥을 확정하지 못한 후원과, 얼라이언스가 이미 Obsidian인 캐릭터와 콥의 입금은 등록하지 않고 아래 목록에 남깁니다.',
-      autoOff: '설정 전', autoOn: '작동 중', autoBad: '로그인이 거부되었습니다. 다시 연결해 주세요.', autoFail: '마지막 실행 실패', autoLast: '마지막 확인 {0}', autoHeld: '확인 필요 {0}건', autoGo: '지갑 연결', autoRe: '지갑 다시 연결',
+      autoOff: '설정 전', autoOn: '작동 중', autoLate: '확인 지연', autoBad: '로그인이 거부되었습니다. 다시 연결해 주세요.', autoFail: '마지막 실행 실패', autoLast: '마지막 확인 {0}', autoHeld: '확인 필요 {0}건', autoGo: '지갑 연결', autoRe: '지갑 다시 연결',
       autoKey: '{0} 지갑 로그인이 준비되었습니다. 지갑 읽기 권한만 있고 이 화면을 닫으면 사라집니다.', autoWrong: '{0} 캐릭터로 로그인했습니다. {1} 캐릭터로 다시 연결해 주세요.', autoDone: '완료',
       autoSteps: ['[로그인 키 복사]를 누릅니다.', '[GitHub Secrets 화면 열기]를 누릅니다. 목록 화면이 나오면 초록색 New repository secret 버튼을 누릅니다.', '위쪽 Name 칸에 {0}, 아래쪽 Secret 칸에 복사한 키를 넣고 Add secret을 누릅니다. 이미 있으면 {0} 옆 연필 버튼으로 값을 바꿉니다.', '다른 콥에 있는 본인 부캐가 ISK를 보낼 일이 있으면 {1}이라는 이름의 Secret을 하나 더 만들고 캐릭터 이름을 한 줄에 하나씩 넣습니다. 그 캐릭터는 공개 목록에 등록되지 않습니다.'],
       autoCopy: '로그인 키 복사', autoCopied: '복사했습니다', autoOpen: 'GitHub Secrets 화면 열기', giftLoginGo: 'EVE 로그인', giftFail: '지갑을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
@@ -118,7 +118,7 @@
       giftBtn: '{2} · {0}, {1} mo.', giftAsk: 'Add {0} "{1}" as {3} until {2}?', giftNote: 'Reason: {0}', giftPart: 'Part of the wallet record did not come. Load it again in a moment.',
       giftLogin: 'Log in on this device as {0} and allow reading assets and wallet. After the login, enter the admin password again.', giftGuess: 'Guess · {2} · {0}, {1} mo.', giftUnsure: 'The reason does not settle which corporation is meant.', giftAlly: 'This looks like a whole alliance. Arrange it with them, then add it by hand.',
       autoHead: 'Automatic registration', autoWhat: 'GitHub checks the wallet of {0} once an hour and registers new gifts by itself. EVE refreshes the wallet record once an hour too, so a gift is usually registered within one to two hours. Gifts whose corporation is unclear, and ISK for characters and corporations whose alliance has Obsidian already, are not registered and stay in the list below.',
-      autoOff: 'Not set up', autoOn: 'Running', autoBad: 'The login was refused. Connect again.', autoFail: 'The last run failed', autoLast: 'last check {0}', autoHeld: 'to decide: {0}', autoGo: 'Connect the wallet', autoRe: 'Connect the wallet again',
+      autoOff: 'Not set up', autoOn: 'Running', autoLate: 'Late', autoBad: 'The login was refused. Connect again.', autoFail: 'The last run failed', autoLast: 'last check {0}', autoHeld: 'to decide: {0}', autoGo: 'Connect the wallet', autoRe: 'Connect the wallet again',
       autoKey: 'The wallet login of {0} is ready. It can only read the wallet and is gone when this page closes.', autoWrong: 'You logged in as {0}. Connect again as {1}.', autoDone: 'Done',
       autoSteps: ['Press “Copy the login key”.', 'Press “Open the secrets page”. If GitHub shows a list, press the green “New repository secret” button.', 'Enter {0} in the Name box at the top, paste the key into the Secret box below it and press “Add secret”. If it is there already, change it with the pencil beside {0}.', 'If a character of yours in another corporation may send ISK, add one more secret named {1} with the names of such characters, one per line. They are never put on the public list.'],
       autoCopy: 'Copy the login key', autoCopied: 'Copied', autoOpen: 'Open the secrets page', giftLoginGo: 'Log in with EVE', giftFail: 'The wallet could not be read. Try again in a moment.',
@@ -747,6 +747,10 @@
   function mil(v) { return v >= 1e9 ? Math.round(v / 1e7) / 100 + 'B' : Math.round(v / 1e4) / 100 + 'M'; }
   // the automatic registration (tools/gift-bot.js, run by the notice repository): how it is doing, and the login it needs
   var auto = null, copied = false, SECRET = 'EVE_WALLET', SKIP = 'EVE_SKIP', FLOW = 'gifts.yml';
+  // a check is due every hour; GitHub starts scheduled ones late or not at all, so "running" is only said of a recent one
+  function autoState(st, run, now) {
+    return !st ? 'autoOff' : st.bad ? 'autoBad' : run && run.conclusion === 'failure' ? 'autoFail' : run && now - Date.parse(run.updated_at) > 3 * 36e5 ? 'autoLate' : 'autoOn';
+  }
   function autoLoad() {
     if (auto) return;
     auto = {};
@@ -761,7 +765,8 @@
     autoLoad();
     var held = st && gifts && gifts.state === 'ok' ? gifts.list.filter(function (g) { return (st.held || []).indexOf(g.ref) >= 0 && !giftDone(doc.unlimited, g.ref); }).length : 0;
     h = '<section class="adm-gifts"><h3>' + esc(T.autoHead) + '</h3><p class="note">' + esc(f(T.autoWhat, P.to.name)) + '</p>';
-    if (auto && auto.ok) h += '<p><b class="' + (st && !st.bad && !(run && run.conclusion === 'failure') ? 'adm-st stOn' : 'bad') + '">' + esc(!st ? T.autoOff : st.bad ? T.autoBad : run && run.conclusion === 'failure' ? T.autoFail : T.autoOn) + '</b>' +
+    var s = autoState(st, run, Date.now());
+    if (auto && auto.ok) h += '<p><b class="' + (s === 'autoOn' ? 'adm-st stOn' : s === 'autoLate' ? 'adm-st stSoon' : 'bad') + '">' + esc(T[s]) + '</b>' +
       (st && run ? ' <span class="note">' + esc(f(T.autoLast, new Date(run.updated_at).toLocaleString(api.lang()))) + (held ? ' · ' + esc(f(T.autoHeld, held)) : '') + '</span>' : '') + '</p>';
     if (k && k.key) {
       h += '<p>' + esc(f(T.autoKey, k.name)) + '</p><ol class="adm-steps">' + T.autoSteps.map(function (x) { return '<li>' + esc(f(x, x.indexOf('{0}') >= 0 ? SECRET : '', SKIP)) + '</li>'; }).join('') + '</ol><div class="adm-acts"><button type="button" class="adm-go" data-adm="keycopy">' + esc(copied ? T.autoCopied : T.autoCopy) + '</button>' +
@@ -1119,7 +1124,7 @@
 
   var X = {
     init: init, open: open, close: close, ready: ready, setLang: function () { if (box && !box.hidden) { labels(); paint(); } },
-    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state, cleanFree: cleanFree, monthsEnd: monthsEnd, extended: extended, gifted: gifted, giftFor: giftFor, giftDone: giftDone, judge: judge, named: named, pieces: pieces, finder: finder,
+    cleanNotice: cleanNotice, cleanBanner: cleanBanner, hideBanner: hideBanner, showBanner: showBanner, state: state, cleanFree: cleanFree, monthsEnd: monthsEnd, extended: extended, gifted: gifted, giftFor: giftFor, giftDone: giftDone, judge: judge, autoState: autoState, named: named, pieces: pieces, finder: finder,
     tally: tally, move: move, sniff: sniff, slug: slug, serialize: serialize, utf8b64: utf8b64, b64utf8: b64utf8,
     seal: seal, unseal: unseal, tokenUrl: tokenUrl, oldPatch: oldPatch, S: S
   };

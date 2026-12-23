@@ -65,3 +65,12 @@ test('both label sets have the tab, and the list survives the other tabs and the
   // app/sso.js reads the same name of the list
   assert.match(read('app/sso.js'), /d\.unlimited/); assert.match(read('app/admin.js'), /next\.unlimited\.push/);
 });
+
+test('the hourly wallet check is only called running after a recent one', () => {
+  const now = Date.UTC(2026, 11, 23, 7), st = {}, run = (h, conclusion) => ({ updated_at: new Date(now - h * 36e5).toISOString(), conclusion: conclusion || 'success' });
+  assert.deepStrictEqual([[null, null], [{ bad: 'x' }, run(1)], [st, run(1, 'failure')], [st, run(1)], [st, run(2.9)], [st, run(3.3)]].map((x) => A.autoState(x[0], x[1], now)),
+    ['autoOff', 'autoBad', 'autoFail', 'autoOn', 'autoOn', 'autoLate']);
+  assert.strictEqual(A.autoState(st, null, now), 'autoOn', 'GitHub did not say when: nothing is claimed about the time');
+  const src = read('app/admin.js');
+  ['autoOff', 'autoOn', 'autoLate', 'autoBad', 'autoFail'].forEach((k) => assert.strictEqual(src.split(k + ": '").length, 3, k + ' in Korean and English'));
+});
