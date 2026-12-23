@@ -160,10 +160,14 @@
     var h = '<ul class="opg-facts">' + fact(U, 'opc.seen', esc(s.docs ? T('opc.seenV', N(s.docs), U.pct(s.read)) : T('opg.noDoc'))) + fact(U, 'opg.fc', esc(s.fcs ? T('opi.sh.fcs', N(s.fcs)) : T('opg.noFcS'))) +
       fact(U, 'opc.gap', s.quiet && '<b>' + esc(U.hours3(s.quiet[0], QUIET)) + '</b> <span class="note">' + esc(T('opc.gapV', U.pct(s.quiet[1]))) + '</span>') + fact(U, 'opc.lost', s.lost && '<b>' + esc(U.hours3(s.lost[0])) + '</b> <span class="note">' + esc(T('opc.lostV', U.pct(s.lost[1]), U.pct(s.lost[2]))) + '</span>') + '</ul>';
     if (s.h) h += '<div class="fac-sub">' + esc(T('opc.hours')) + '</div>' + twin(U, s.h, s.l, T('opc.pilots'), T('opc.losses'), 'opc-loss');
-    h += '<div class="fac-sub">' + esc(T('opc.foes')) + '</div>' + (s.foes.length ? '<ul class="opi-alts opi-bats">' + s.foes.map(function (x) { return '<li><span class="opi-bat-h"><span>' + U.gLink(x.g) + '</span>' + lastSeen(U, x) + '</span>' + U.duel('', x.k, x.l, N) + '</li>'; }).join('') + '</ul>' : '<p class="note">' + esc(T('opi.empty')) + '</p>');
     return U.secT('self', 2, h, false, [T('opc.selfHow'), T('opc.quietTest', U.pct(TEST.quiet[0]), U.pct(TEST.quiet[1]))]);
   }
-  function view(r, U) { return [selfCard(r, U), changeCard(r, U), versusCard(r, U)].filter(Boolean); }
+  // the second card of the same report: the groups on most of the corporation's losses
+  function attackCard(r, U) {
+    var s = r.more && r.more.self;
+    return !s || !s.foes.length ? '' : U.secT('atk', 2, '<ul class="opi-alts opi-bats">' + s.foes.map(function (x) { return '<li><span class="opi-bat-h"><span>' + U.gLink(x.g) + '</span>' + lastSeen(U, x) + '</span>' + U.duel('', x.k, x.l, U.fmtN) + '</li>'; }).join('') + '</ul>', false, [U.T('opc.atkHow')]);
+  }
+  function view(r, U) { return [selfCard(r, U), attackCard(r, U), changeCard(r, U), versusCard(r, U)].filter(Boolean); }
   // what is to be named: groups by their keys ('a…', 'c…'), systems and hulls
   function ids(r) {
     var m = r.more || {}, g = [], sys = [], hulls = [], k = function (x) { if (x && g.indexOf(x) < 0) g.push(x); };

@@ -2,6 +2,29 @@
  "v": 1,
  "patches": [
   {
+   "v": "5.5.0",
+   "date": "2026-12-23",
+   "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.0",
+   "title": {
+    "ko": "멤버십 혜택 네 가지 추가",
+    "en": "Four new benefits for members",
+    "ru": "Четыре новых возможности для участников",
+    "ja": "メンバー向けの新機能4つ",
+    "de": "Vier neue Vorteile für Mitglieder",
+    "es": "Cuatro ventajas nuevas para miembros",
+    "fr": "Quatre nouveaux avantages pour les membres"
+   },
+   "text": {
+    "ko": "· Ruby: 섹터 활동지수에 지역 상세를 추가했습니다. 지역을 누르면 최근 30일간의 주요 활동 단체와 교전이 많은 성계가 나옵니다.\n· Ruby: 콥·얼라 분석에 최근 30일 변화를 추가했습니다. 주 활동 지역 이동과 새로 운용하거나 최근 운용하지 않은 독트린을 보여 줍니다.\n· Obsidian: 맞대결 분석을 추가했습니다. 우리 콥과의 교전 기록, 시간대별 활동 비교, 상대 취약 시간대를 보여 줍니다.\n· Obsidian: 우리 콥 리포트를 추가했습니다. 상대에게 노출된 독트린, 취약 시간대, 주요 공격 단체를 버튼 하나로 확인합니다.\n· Silver에서 쓰던 기능은 모두 그대로입니다. 새 정보는 건수만 미리 볼 수 있습니다.",
+    "en": "· Ruby: region detail in sector activity. Press a region for the groups most active there in the last 30 days and the systems with the most fights.\n· Ruby: changes in the last 30 days in the analysis of a corporation or alliance: a move of the main region, and doctrines that are new or no longer flown.\n· Obsidian: head to head. The record against your corporation, both activity patterns by hour, and the hours when the other side is thin.\n· Obsidian: a report on your own corporation with one button: the doctrines opponents can see, your thin hours, and who attacks you most.\n· Everything in Silver stays as it was. Of the new information it shows how much there is.",
+    "ru": "· Ruby: подробности региона в активности секторов. Нажмите на регион, чтобы увидеть самые активные там группы за 30 дней и системы с наибольшим числом боёв.\n· Ruby: изменения за 30 дней в анализе корпорации или альянса: смена основного региона, новые доктрины и те, на которых давно не летали.\n· Obsidian: один на один. Счёт против вашей корпорации, активность обеих сторон по часам и слабые часы противника.\n· Obsidian: отчёт о своей корпорации одной кнопкой: какие доктрины видны противнику, ваши слабые часы и кто нападает чаще.\n· В Silver всё осталось как было. О новых данных там видно, сколько их.",
+    "ja": "· Ruby: セクター活動指数にリージョン詳細を追加しました。リージョンを押すと、直近30日の主な活動組織と交戦の多い星系が表示されます。\n· Ruby: コープ・アライアンス分析に直近30日の変化を追加しました。主な活動リージョンの移動、新しいドクトリンと最近運用していないドクトリンを表示します。\n· Obsidian: 直接対決の分析を追加しました。自コープとの交戦記録、時間帯別の活動の比較、相手が手薄な時間帯を表示します。\n· Obsidian: 自コープのレポートを追加しました。相手に見えているドクトリン、手薄な時間帯、主な攻撃組織をボタン1つで確認できます。\n· Silverで使えていた機能はすべてそのままです。新しい情報は件数だけ確認できます。",
+    "de": "· Ruby: Regionen im Detail in der Sektoraktivität. Ein Klick auf eine Region zeigt die aktivsten Gruppen der letzten 30 Tage und die Systeme mit den meisten Kämpfen.\n· Ruby: Änderungen der letzten 30 Tage in der Analyse einer Corporation oder Allianz: Wechsel der Hauptregion, neue und nicht mehr geflogene Doktrinen.\n· Obsidian: direkter Vergleich. Die Bilanz gegen eure Corporation, die Aktivität beider nach Stunde und die schwachen Stunden des Gegners.\n· Obsidian: Bericht zur eigenen Corporation mit einem Knopf: Doktrinen, die Gegner sehen können, schwache Stunden und häufigste Angreifer.\n· In Silver bleibt alles wie bisher. Von den neuen Angaben steht dort, wie viele es sind.",
+    "es": "· Ruby: detalle de cada región en la actividad por sector. Pulsa una región para ver los grupos más activos de los últimos 30 días y los sistemas con más combates.\n· Ruby: cambios de los últimos 30 días en el análisis de una corporación o alianza: cambio de región principal y doctrinas nuevas o en desuso.\n· Obsidian: cara a cara. El balance contra tu corporación, la actividad de ambos por hora y las horas débiles del rival.\n· Obsidian: informe de tu propia corporación con un botón: las doctrinas que un rival puede ver, tus horas débiles y quién más os ataca.\n· En Silver todo sigue igual. De la información nueva muestra cuánta hay.",
+    "fr": "· Ruby : détail des régions dans l’activité des secteurs. Appuyez sur une région pour voir les groupes les plus actifs des 30 derniers jours et les systèmes les plus disputés.\n· Ruby : évolution sur 30 jours dans l’analyse d’une corporation ou d’une alliance : changement de région principale, doctrines nouvelles ou délaissées.\n· Obsidian : face-à-face. Le bilan contre votre corporation, l’activité des deux camps par heure et les heures creuses de l’adversaire.\n· Obsidian : rapport sur votre propre corporation en un bouton : les doctrines visibles par un adversaire, vos heures creuses et vos principaux agresseurs.\n· Dans Silver, rien ne change. Des nouvelles informations, il indique la quantité."
+   }
+  },
+  {
    "v": "5.4.0",
    "date": "2026-12-23",
    "url": "https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.4.0",

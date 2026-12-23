@@ -7,14 +7,13 @@
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.4.0 · Anzeigetafel für Sektoraktivität und wahrscheinliche Fittings nach Zweck](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.4.0)**
+**[5.5.0 · Vier neue Vorteile für Mitglieder](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.0)**
 
-- Neu: Sektoraktivität. Die Kills der letzten 7 Tage in Highsec, Lowsec, Nullsec, Wurmlöchern und Pochven im Vergleich zum Jahresdurchschnitt (100), auf einer Anzeigetafel auf der ersten Seite der Werkzeuge und auf breiten Bildschirmen in einer Zeile über der Karte.
-- Ebenso für den Raum der vier Imperien und das Handelsvolumen um Jita, Amarr, Dodixie und Rens.
-- Ein Klick auf einen Sektor, ein Imperium oder einen Hub zeigt ein Diagramm des letzten Jahres, Regionen über und unter dem Üblichen sowie Verluste und Bergbau aus dem Monthly Economic Report von CCP.
-- Wahrscheinliche Fittings sind jetzt echte verlorene Fittings, nach Zweck sortiert (Tackle, Tank, Waffen) und mit Wahrscheinlichkeit, statt eines Durchschnitts einzelner Module.
-- Warp Scrambler und Warp Disruptoren werden jetzt richtig unterschieden.
-- Marktüberblick: Die Tagesliste ist zwischen den Aktualisierungen nicht mehr leer, stornierte Aufträge zählen nicht als Handel, und Kursstürze ohne echte Verkäufe sind weg.
+- Ruby: Regionen im Detail in der Sektoraktivität. Ein Klick auf eine Region zeigt die aktivsten Gruppen der letzten 30 Tage und die Systeme mit den meisten Kämpfen.
+- Ruby: Änderungen der letzten 30 Tage in der Analyse einer Corporation oder Allianz: Wechsel der Hauptregion, neue und nicht mehr geflogene Doktrinen.
+- Obsidian: direkter Vergleich. Die Bilanz gegen eure Corporation, die Aktivität beider nach Stunde und die schwachen Stunden des Gegners.
+- Obsidian: Bericht zur eigenen Corporation mit einem Knopf: Doktrinen, die Gegner sehen können, schwache Stunden und häufigste Angreifer.
+- In Silver bleibt alles wie bisher. Von den neuen Angaben steht dort, wie viele es sind.
 <!-- release:end -->
 
 Kostenlose Karte und Routenplaner für EVE Online, im Browser oder als Desktop-App. Eine Route zeigt gleich die Gatecamps und Roaming-Gangs auf ihr. Sprungwege für Capitals halten dort, wo man andocken kann, Thera und Turnur bieten den kürzeren Weg, wenn es einen gibt, und vor dem Transport stehen die fünf Handelshubs nebeneinander.
@@ -45,9 +44,9 @@ Karte, Routen, öffentliche Preise und Rechner funktionieren ohne Anmeldung. Per
 
 - **[Gatecamps und Ganks](https://catseye-eve.github.io/CatsEye/guide-de.html#camps)**: der Live-Feed von zKillboard markiert gecampte Gates in Low- und Nullsec und Ganks im Highsec, auf der Karte und auf der eigenen Route.
 - **[Live-Kills und Kämpfe](https://catseye-eve.github.io/CatsEye/guide-de.html#live)**: jeder Spieler-Kill der letzten Stunde auf der Karte, Kämpfe mit beiden Seiten und Roaming-Gangs entlang ihres Wegs.
-- **[Sektoraktivität](https://catseye-eve.github.io/CatsEye/guide-de.html#act)**: Eine Anzeigetafel vergleicht die Kills der letzten 7 Tage in Highsec, Lowsec, Nullsec, Wurmlöchern und Pochven mit dem Jahresdurchschnitt, dazu den Raum der vier Imperien und das Handelsvolumen der vier Hubs, samt Diagramm und auffälligen Regionen.
+- **[Sektoraktivität](https://catseye-eve.github.io/CatsEye/guide-de.html#act)**: Eine Anzeigetafel vergleicht die Kills der letzten 7 Tage in Highsec, Lowsec, Nullsec, Wurmlöchern und Pochven mit dem Jahresdurchschnitt, dazu den Raum der vier Imperien und das Handelsvolumen der vier Hubs, samt Diagramm und auffälligen Regionen. ISK-Spender sehen auch, wer in jeder Region aktiv ist und wo gekämpft wird.
 - **[D-Scan & Local-Intel](https://catseye-eve.github.io/CatsEye/guide-de.html#intel)**: D-Scan oder Local-Liste in ein Feld einfügen, beides wird selbst erkannt. Mit EVE-Anmeldung zeigt der Local-Bedrohungscheck darunter, wer gefährlich ist und wer zusammen fliegt, drei Listen am Tag. Die [Kampflog-Analyse](https://catseye-eve.github.io/CatsEye/guide-de.html#pvp) wertet Kämpfe aus Gamelogs oder Killmails aus: Schaden, DPS, Trefferquote und Gegner.
-- **[Piloten- & Corp-Analyse](https://catseye-eve.github.io/CatsEye/guide-de.html#opi)**: mit EVE anmelden und einen Piloten eingeben: Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, wahrscheinliche Twinks und der nächste Kampf. Zu einer Corporation oder Allianz zeigt sie, wann, wo und womit sie kämpft, samt den Hauptdoktrinen; ISK-Spender sehen mehr Doktrinen und wahrscheinliche FCs. Am Tag drei Piloten und eine Corporation oder Allianz, aus öffentlichen Killmails.
+- **[Piloten- & Corp-Analyse](https://catseye-eve.github.io/CatsEye/guide-de.html#opi)**: mit EVE anmelden und einen Piloten eingeben: Gefahr, aktive Zeiten, übliche Schiffe, verlorene Fittings, wahrscheinliche Twinks und der nächste Kampf. Zu einer Corporation oder Allianz zeigt sie, wann, wo und womit sie kämpft, samt den Hauptdoktrinen; ISK-Spender sehen mehr Doktrinen, wahrscheinliche FCs, Änderungen der letzten 30 Tage und die Bilanz gegen die eigene Corporation. Am Tag drei Piloten und eine Corporation oder Allianz, aus öffentlichen Killmails.
 
 ### Markt und Assets
 

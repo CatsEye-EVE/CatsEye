@@ -8,14 +8,13 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 ![Cat's Eye](assets/banner.jpg)
 
 <!-- release:start -->
-**[5.4.0 · A sector activity board, and likely fits by purpose](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.4.0)**
+**[5.5.0 · Four new benefits for members](https://github.com/CatsEye-EVE/CatsEye/releases/tag/v5.5.0)**
 
-- New: sector activity. The kills of the last 7 days in highsec, lowsec, nullsec, wormholes and Pochven against the average of the past year (100), on a board on the first page of Utility and in one line over the map on wide screens.
-- The same for the space of the four empires, and for the volume traded around Jita, Amarr, Dodixie and Rens.
-- Press a sector, an empire or a hub for a chart of the past year, the regions busier or quieter than usual, and losses and mining from CCP’s Monthly Economic Report.
-- Fits of likely ships are now real lost fits sorted by purpose (tackle, tank, weapons), each with its chance, instead of an average of single modules.
-- Warp scramblers and warp disruptors are told apart correctly now.
-- Market overview: the intraday list no longer comes up empty between builds, cancelled orders are not counted as trades, and drops that real trades do not confirm are gone.
+- Ruby: region detail in sector activity. Press a region for the groups most active there in the last 30 days and the systems with the most fights.
+- Ruby: changes in the last 30 days in the analysis of a corporation or alliance: a move of the main region, and doctrines that are new or no longer flown.
+- Obsidian: head to head. The record against your corporation, both activity patterns by hour, and the hours when the other side is thin.
+- Obsidian: a report on your own corporation with one button: the doctrines opponents can see, your thin hours, and who attacks you most.
+- Everything in Silver stays as it was. Of the new information it shows how much there is.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.
@@ -46,9 +45,9 @@ Use the map, routes, public prices and calculators without logging in. Personal 
 
 - **[Spot gate camps and ganks](https://catseye-eve.github.io/CatsEye/guide-en.html#camps)**: zKillboard's live feed marks camped gates in low and null and ganks in highsec, on the map and on your route.
 - **[Follow live kills and fights](https://catseye-eve.github.io/CatsEye/guide-en.html#live)**: every player kill of the last hour on the map, fights with both sides, and roaming gangs drawn along their path.
-- **[See which space is busy](https://catseye-eve.github.io/CatsEye/guide-en.html#act)**: a board compares the kills of the last 7 days in highsec, lowsec, nullsec, wormholes and Pochven with the average of the past year, next to the space of the four empires and the volume traded around the four hubs, with a chart and the regions that stand out.
+- **[See which space is busy](https://catseye-eve.github.io/CatsEye/guide-en.html#act)**: a board compares the kills of the last 7 days in highsec, lowsec, nullsec, wormholes and Pochven with the average of the past year, next to the space of the four empires and the volume traded around the four hubs, with a chart and the regions that stand out. ISK donors also see who is active in each region and where the fights are.
 - **[Read intel](https://catseye-eve.github.io/CatsEye/guide-en.html#intel)**: paste a d-scan or a local list into one box and it tells them apart. Log in with EVE and the local threat check below it shows who on the list is dangerous and who flies together, three lists a day. [Combat log analysis](https://catseye-eve.github.io/CatsEye/guide-en.html#pvp) breaks down a fight from your game logs or killmails: damage, DPS, hit rate and opponents.
-- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot: danger, active hours, usual ships, lost fits, likely alts and the next fight. A corporation or alliance shows when, where and in what it fights, with its main doctrines; ISK donors see more doctrines and the likely FCs. Three pilots and one corporation or alliance a day, from public killmails.
+- **[Know who you face](https://catseye-eve.github.io/CatsEye/guide-en.html#opi)**: log in with EVE and look up a pilot: danger, active hours, usual ships, lost fits, likely alts and the next fight. A corporation or alliance shows when, where and in what it fights, with its main doctrines; ISK donors see more doctrines, the likely FCs, what changed in the last 30 days and the record against their own corporation. Three pilots and one corporation or alliance a day, from public killmails.
 
 ### Market and assets
 

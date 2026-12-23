@@ -527,7 +527,8 @@
   function tickers(c, r, keys) {
     var tk = r.tk = r.tk || {};
     return !c.esiGet ? null : Promise.all(keys.filter(function (g) { return !tk[g]; }).slice(0, 8).map(function (g) {
-      return Promise.resolve(c.esiGet((g[0] === 'a' ? '/alliances/' : '/corporations/') + g.slice(1) + '/')).then(function (o) { if (o && o.ticker) tk[g] = o.ticker; }, function () { /* tickers are optional */ });
+      var id = g.slice(1);
+      return Promise.resolve(c.esiGet(g[0] === 'a' ? '/alliances/' + id + '/' : '/corporations/' + id + '/')).then(function (o) { if (o && o.ticker) tk[g] = o.ticker; }, function () { /* tickers are optional */ });
     }));
   }
   // the own corporation's 90 days: its file, else its pages; read once a day and kept on this device
@@ -1466,7 +1467,7 @@
   // what kind of answer each section gives: ai = a model trained and tested on killmails, est = hand-set rules checked
   // against known cases or a later period, rec = records (zKillboard and the killmails, counted and arranged); the badge and colour say which
   var KIND = { gsum: 'est', gdoc: 'est', gfc: 'est', gcore: 'rec', insight: 'ai', risk: 'ai', alts: 'est', cap: 'est', fly: 'est', fight: 'est', rel: 'est', holes: 'est',
-    self: 'rec', chg: 'rec', vs: 'rec', skill: 'rec', hours: 'rec', style: 'rec', ships: 'rec', with: 'rec', fleet: 'rec', fits: 'rec', recent: 'rec', known: 'rec' };
+    self: 'rec', atk: 'rec', chg: 'rec', vs: 'rec', skill: 'rec', hours: 'rec', style: 'rec', ships: 'rec', with: 'rec', fleet: 'rec', fits: 'rec', recent: 'rec', known: 'rec' };
   // empty: nothing to say here; reportHtml puts these last, so they leave no holes between the full ones
   // help: how the card was worked out, folded behind a "?" whose label says what it explains (owner: no loose notes)
   function sec(key, body, empty, help) {
@@ -2338,8 +2339,9 @@
     var first = insightHtml(r, ships), none = a.concat(b).filter(none1), G = fleetCards(r, ships), K = corpCards(r, ships), lead3 = [];
     // a group's cards for members come right after the summary, with the commanders and regulars beside them
     if (G) { first = G.sum; fly = G.docs;
-      if (K.length) { lead3 = K.concat(G.fc || [], G.core || []); if (lead3.length % ROW === 1) a = [lead3.pop()].concat(a); } else a = [G.fc, G.core].filter(Boolean).concat(a); }
+      if (K.length) lead3 = K.concat(G.fc || [], G.core || []); else a = [G.fc, G.core].filter(Boolean).concat(a); }
     a = full(a); b = full(b);
+    while (lead3.length % ROW && a.length) lead3.push(a.shift());
     if (!G) { fly = fly.concat(flyCover(r, ships) || []); while (fly.length % ROW && b.length) fly.push(b.shift()); }   // the covered ones beside them
     while (a.length % ROW && b.length) a.push(b.shift());   // no half-empty row while there is something to put there
     if (b.length % ROW && b.length % ROW + none.length <= ROW) b = b.concat(none.splice(0));   // the last slide has room for them

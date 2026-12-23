@@ -165,7 +165,7 @@ test('the build: a file for every group with enough killmails, NPC kills left ou
   try {
     fs.mkdirSync(km); write(30); assert.throws(run, /only 30 days/); assert.ok(!fs.existsSync(out));
     write(64); run(); const read = (f) => JSON.parse(fs.readFileSync(path.join(out, f))), x = read('index.json'), a = read('a' + US + '.json');
-    deq([x.v, x.a, x.c.sort(), x.from, x.to], [1, [US], [98000010, 98000099], day0, day0 + 64 * DAY]); deq(fs.readdirSync(out).sort(), ['a' + US + '.json', 'c98000010.json', 'c98000099.json', 'holes.json', 'index.json']);
+    deq([x.v, x.a, x.c.sort(), x.from, x.to], [1, [US], [98000010, 98000099], day0, day0 + 64 * DAY]); deq(fs.readdirSync(out).sort(), ['a' + US + '.json', 'c98000010.json', 'c98000099.json', 'holes.json', 'index.json', 'regions.json']);
     deq([a.n, a.fights, a.kf, a.w.gang, a.w.space.filter((s) => s[1])], [128, 64, 64, [0, 0, 0, 64, 0, 0, 0], [['highsec', 32], ['w-space', 32]]]);
     assert.strictEqual(G.unpack(a).F.length, 64); assert.ok(!JSON.stringify(a).includes('ame'), 'ids only');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
