@@ -147,7 +147,8 @@
     if (!w || typeof sp !== 'string') return Promise.reject(new Error('cert'));
     return sign(signer, certBody(code, e, sp, w)).then(function (sig) { return { e: e, sp: sp, w: w, sig: sig }; });
   }
-  // resolves {sp, w, n} for the last key of a chain that starts at the owner, or null
+  // resolves {sp, w, n, by} for the last key of a chain that starts at the owner, or null; by: the member who vouches
+  // for the character ('' when the owner does): any member can sign any name, so the list shows whose word it is
   function checkCerts(code, owner, e, cc) {
     if (!Array.isArray(cc) || !cc.length || cc.length > MAX_CERTS || typeof owner !== 'string') return Promise.resolve(null);
     var p = Promise.resolve(true);
@@ -159,15 +160,19 @@
         return verify(i ? cc[i - 1].sp : owner, certBody(code, e, c.sp, w), c.sig);
       });
     });
-    return p.then(function (ok) { var last = cc[cc.length - 1]; return ok ? { sp: last.sp, w: cleanW(last.w), n: cc.length } : null; });
+    return p.then(function (ok) {
+      if (!ok) return null;
+      var last = cc[cc.length - 1], up = cc[cc.length - 2], w = up && up.sp !== owner ? cleanW(up.w) : null;
+      return { sp: last.sp, w: cleanW(last.w), n: cc.length, by: w ? w.name || String(w.id) : '' };
+    });
   }
   function signDp(signer, code, e, dp) { return sign(signer, { k: 'dp', room: code, e: e, dp: dp }); }
-  // a beacon or hello: the chain checks, its last key is sp and sp signed this box key; resolves {w, n} or null
+  // a beacon or hello: the chain checks, its last key is sp and sp signed this box key; resolves {w, n, by} or null
   function checkMember(code, owner, e, cc, sp, dp, ds) {
     if (typeof sp !== 'string' || typeof dp !== 'string' || dp.length > 200 || typeof ds !== 'string') return Promise.resolve(null);
     return checkCerts(code, owner, e, cc).then(function (leaf) {
       if (!leaf || leaf.sp !== sp) return null;
-      return verify(sp, { k: 'dp', room: code, e: e, dp: dp }, ds).then(function (ok) { return ok ? { w: leaf.w, n: leaf.n } : null; });
+      return verify(sp, { k: 'dp', room: code, e: e, dp: dp }, ds).then(function (ok) { return ok ? { w: leaf.w, n: leaf.n, by: leaf.by } : null; });
     });
   }
 

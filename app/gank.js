@@ -665,7 +665,7 @@
       (withSec ? '<p class="note">' + esc(t('gr.secNote', typeName(tag.type), isk(price(tag.type)), nf(st, 1))) + '</p>' : '') +
       '<p class="note">' + esc(t('gr.note')) + '</p></details>';
     h += '</section></div>';
-    h += '<p class="note"><a href="https://zkillboard.com/ship/' + p.ship + '/losses/ganked/" target="_blank" rel="noopener">' + esc(t('gr.zkill')) + '</a></p>';
+    h += '<p class="note"><a href="https://zkillboard.com/ship/' + (+p.ship) + '/losses/ganked/" target="_blank" rel="noopener">' + esc(t('gr.zkill')) + '</a></p>';
     out.innerHTML = h;
     var why = $('gkWhy');
     if (why) why.addEventListener('toggle', function () { whyOpen = why.open; });

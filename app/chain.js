@@ -239,7 +239,7 @@
   var sel = null, connectFrom = 0, drag = null, pan = null, lastRight = null, press = 0, menuFor = null, pts = {}, pinch = null, zoom = Z_BASE, worldW = 0, worldH = 0;
   var multi = [], box = null, spaceDown = false, undos = [], tickTimer = 0;   // multi: systems picked together (two or more)
   var dict = function () { return Object.create(null); };   // lists by a room member's id, which comes from outside
-  var share = { on: false, timer: 0, beat: 0, seen: dict(), wait: dict(), skew: dict(), offer: '' };
+  var share = { on: false, timer: 0, beat: 0, seen: dict(), wait: dict(), skew: dict(), cut: dict(), offer: '' };
   var look = { grid: true, bg: '' };   // the board: grid dots, background colour
   var others = dict(), lastWhere = '', panelTab = 'base';   // others: room members' characters by member, {who, at, w: [{i, n, s, t}]}
   var chars = {}, pollTimer = 0, autoOn = true, kills = { at: 0, k: {}, j: {} }, killReq = null;
@@ -1555,6 +1555,8 @@
       size += u.s.length; var o = { t: u.t, w: String(u.w || '').slice(0, 80), s: u.s };
       if (u.e > 0) o.e = u.e;
       if (u.r) o.r = 1;
+      if (u.m) o.m = 1;
+      if (u.b) o.b = 1;
       out.unshift(o);
       return false;
     });
@@ -1569,6 +1571,27 @@
     undos = trimUndos(undos, now());
     undoOpen = undos[undos.length - 1];
     api.save('chainUndo', undos);
+  }
+  // a step the room caused. m: what a member removed (undoing brings back what is missing and leaves the rest);
+  // b: the chain from before sharing was switched on, marks of removed systems included (undoing goes back to it whole)
+  function keepRoomUndo(what, s, kind) {
+    var u = { t: now(), w: String(what || ''), s: s };
+    u[kind] = 1;
+    undos.push(u); undos = trimUndos(undos, now());
+    api.save('chainUndo', undos);
+  }
+  function undoLost(c, s) {
+    var out = { n: c.n.slice(), l: c.l.slice(), g: Object.assign({}, c.g), gt: Object.assign({}, c.gt) }, have = {}, links = {};
+    out.n.forEach(function (n) { have[n.s] = 1; });
+    out.l.forEach(function (l) { links[pairKey(l.a, l.b)] = 1; });
+    s.n.forEach(function (n) {
+      if (have[n.s] || out.n.length >= MAX_NODES) return;
+      have[n.s] = 1; out.n.push(n);
+      if (s.g[n.s] && !out.g[n.s]) { out.g[n.s] = s.g[n.s]; if ((s.gt || {})[n.s]) out.gt[n.s] = s.gt[n.s]; }
+    });
+    s.l.forEach(function (l) { if (!links[pairKey(l.a, l.b)] && have[l.a] && have[l.b] && out.l.length < MAX_LINKS) out.l.push(l); });
+    oneHome(out);
+    return out;
   }
   // the chain with one step taken back: what the step at time e removed, added or changed goes back to s (the chain before
   // it), and everything done since stays, by hand, by a jump or by a room member. A step saved before 5.0.0 has no e and
@@ -1605,11 +1628,22 @@
   }
   function undo() {
     undos = trimUndos(undos, now());
-    var top = undos.pop();
+    var top = undos.pop(), t = api.t;
+    if (top && top.b && !root.confirm(t('ch.shareBack'))) { undos.push(top); return; }
     api.save('chainUndo', undos);
     if (!top) return;
-    var u = undoInto(ch, JSON.parse(top.s), top.e, top.r), t = api.t;
     undoOpen = null;
+    var old = JSON.parse(top.s);
+    if (top.b) {   // not told to the room: sharing goes off first, and nothing is marked as removed
+      if (share.on) stopShare();
+      ch.n = old.n; ch.l = old.l; ch.g = old.g; ch.gt = old.gt; ch.d = old.d || {};
+      multi = []; sel = null;
+      store(true); renderBar(); render();
+      say(t('ch.undoneWhat', top.w), false);
+      return;
+    }
+    if (top.m) share.cut = dict();   // the next removals count anew
+    var u = top.m ? undoLost(ch, old) : undoInto(ch, old, top.e, top.r);
     u.n.forEach(function (o) { delete ch.d['n' + o.s]; });
     u.l.forEach(function (l) { delete ch.d['l' + pairKey(l.a, l.b)]; });
     ch.n = u.n; ch.l = u.l; ch.g = u.g; ch.gt = u.gt;
@@ -2261,13 +2295,28 @@
     roomApi().roomSend(s);
   }
   function shareSoon() { if (share.on) { clearTimeout(share.timer); share.timer = setTimeout(shareNow, 1200); } }
-  function takeIn(r, who) {
+  // Anyone in the room can remove systems for everyone, one by mistake or the whole chain on purpose. From the third
+  // system of one member within CUT_MS on, the chain as it was before the first of them is kept as an undo step.
+  var CUT_MS = 10 * 60000, CUT_N = 3, CUT_STEPS = 3;
+  function takeIn(r, who, u) {
+    var cut = ch.n.filter(function (n) { var d = r.d['n' + n.s] || 0; return d > (ch.d['n' + n.s] || 0) && d >= (n.u || 0); }).length;
+    var was = cut ? JSON.stringify({ n: ch.n, l: ch.l, g: ch.g, gt: ch.gt }) : '';
     if (!mergeChain(ch, r)) return false;
     placeFresh();
     store(true);
     if (built) render();
-    say(api.t('ch.shareGot', who, r.n.length));
+    var gone = cut ? cutBy(u, who, cut, was) : 0;
+    if (gone) say(api.t('ch.cutBy', who, gone), true);
+    else say(api.t('ch.shareGot', who, r.n.length));
     return true;
+  }
+  function cutBy(u, who, n, was) {
+    var at = now(), c = share.cut[u];
+    if (!c || at - c.t > CUT_MS) c = share.cut[u] = { t: at, n: 0, s: was, kept: 0 };
+    c.n += n;
+    if (c.n < CUT_N) return 0;
+    if (!c.kept && undos.filter(function (x) { return x.m; }).length < CUT_STEPS) { c.kept = 1; keepRoomUndo(api.t('ch.cutBy', who, c.n), c.s, 'm'); }
+    return c.kept ? c.n : 0;
   }
   // systems new here go next to a system they link to
   function placeFresh() {
@@ -2300,7 +2349,7 @@
     var fresh = !share.seen[u];
     share.seen[u] = 1;
     // where the members' characters are changes far more often than the chain: draw it even when the chain is the same
-    if (!(r && takeIn(r, who)) && w && built && shown && !drag) render();
+    if (!(r && takeIn(r, who, u)) && w && built && shown && !drag) render();
     if (fresh || (c && c.q === 1)) shareSoon();
   }
   // Consent belongs to this visit. Never carry a saved preference into a different room.
@@ -2310,13 +2359,14 @@
     if (root.confirm(api.t('ch.shareTip')) && roomLive()) startShare();
   }
   function startShare() {
-    share.on = true; share.seen = dict(); share.skew = dict();
+    share.on = true; share.seen = dict(); share.skew = dict(); share.cut = dict();
+    if (ch.n.length) keepRoomUndo(api.t('ch.shareBase'), JSON.stringify({ n: ch.n, l: ch.l, g: ch.g, gt: ch.gt, d: ch.d }), 'b');
     var at = now(), drew = false;
     Object.keys(share.wait).forEach(function (u) {
       var x = share.wait[u];
       if (x.w && at - x.at <= HERE_MS) others[u] = { who: String(x.who || '?'), at: x.at, w: x.w };
       // asked back at once below, so no need to count them as seen
-      if (x.r && takeIn(x.r, x.who)) drew = true;
+      if (x.r && takeIn(x.r, x.who, u)) drew = true;
     });
     share.wait = dict(); share.offer = '';
     shareNow(true);

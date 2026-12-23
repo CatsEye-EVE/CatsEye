@@ -289,7 +289,7 @@
     }
     function row(x, i, one) {
       var m = x.m, hull = m ? seat(x, one) : 0, fl = x.fl, f = hull && x.open && x.fits ? x.fits[hull] : undefined, body = '', p = 0;
-      var h = '<li class="fit-row"><div class="fit-who">' + (hull ? img(hull, 32) : '<span class="fit-blank"></span>') + '<div><div><b><a class="zk" href="' + ZK + '/character/' + x.id + '/" target="_blank" rel="noopener">' + esc(x.name) + '</a></b>';
+      var h = '<li class="fit-row"><div class="fit-who">' + (hull ? img(hull, 32) : '<span class="fit-blank"></span>') + '<div><div><b><a class="zk" href="' + ZK + '/character/' + (+x.id) + '/" target="_blank" rel="noopener">' + esc(x.name) + '</a></b>';
       if (m) {
         m.top.forEach(function (y) { if (y[0] === hull) p = y[1]; });
         h += ' <span class="fit-arrow" aria-hidden="true">→</span> <b class="fit-hull">' + esc(hull ? c.hull(hull) : t('opi.in.unsure')) + '</b>' +

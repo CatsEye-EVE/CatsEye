@@ -131,13 +131,20 @@
     return t.getUTCHours() * 60 + t.getUTCMinutes();
   }
 
+  /* What the services answer goes into the page's markup and its lists. Names are escaped where they are drawn; what
+     should be a number or one of a service's fixed words is made one here, so an answer that was tampered with cannot
+     bring markup in through a field nobody expects text in. */
+  function numOf(v) { v = +v; return isFinite(v) ? v : 0; }
+  function wordOf(v) { return typeof v === 'string' && /^[a-z_]{1,40}$/.test(v) ? v : ''; }
+  function stampOf(v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\d[T ][\d:.]{4,18}(?:Z|\+00:?00)?$/.test(v) ? v : ''; }
+
   // /fw/stats -> {at, f: {factionId: [systems, pilots, kills yesterday, kills last week, VP yesterday, VP last week]}}
   function fwStatsOf(r) {
     if (!r || !Array.isArray(r.body)) return null;
     var f = {};
     r.body.forEach(function (o) {
       var k = o.kills || {}, v = o.victory_points || {};
-      if (o.faction_id) f[o.faction_id] = [o.systems_controlled || 0, o.pilots || 0, k.yesterday || 0, k.last_week || 0, v.yesterday || 0, v.last_week || 0];
+      if (+o.faction_id > 0) f[+o.faction_id] = [o.systems_controlled, o.pilots, k.yesterday, k.last_week, v.yesterday, v.last_week].map(numOf);
     });
     return { at: r.at || '', f: f };
   }
@@ -152,18 +159,18 @@
     ((prev && prev.c) || []).forEach(function (c) { known[c[0]] = c; });
     var lists = { ky: r.body.kills.yesterday, kw: r.body.kills.last_week, vy: (r.body.victory_points || {}).yesterday, vw: (r.body.victory_points || {}).last_week };
     var ids = {};
-    Object.keys(lists).forEach(function (k) { (lists[k] || []).forEach(function (x) { if (x.corporation_id) ids[x.corporation_id] = 1; }); });
+    Object.keys(lists).forEach(function (k) { (lists[k] || []).forEach(function (x) { if (x && +x.corporation_id > 0) ids[+x.corporation_id] = 1; }); });
     var all = Object.keys(ids).map(Number);
     await Promise.all(all.filter(function (id) { return !known[id]; }).map(function (id) {
-      return get(ESI + '/corporations/' + id + Q).then(function (c) { known[id] = [id, String(c.name || id), c.enlisted_faction_id || c.faction_id || 0]; },
+      return get(ESI + '/corporations/' + id + Q).then(function (c) { known[id] = [id, String(c.name || id), numOf(c.enlisted_faction_id || c.faction_id)]; },
         function () { known[id] = [id, String(id), 0]; });
     }));
     var c = all.map(function (id) { return known[id]; }), ci = {};
     c.forEach(function (x, i) { ci[x[0]] = i; });
     var out = { at: r.at || '', c: c };
     Object.keys(lists).forEach(function (k) {
-      out[k] = (lists[k] || []).filter(function (x) { return ci[x.corporation_id] != null; }).slice(0, 10)
-        .map(function (x) { return [ci[x.corporation_id], x.amount || 0]; });
+      out[k] = (lists[k] || []).filter(function (x) { return x && ci[x.corporation_id] != null; }).slice(0, 10)
+        .map(function (x) { return [ci[x.corporation_id], numOf(x.amount)]; });
     });
     return out;
   }
@@ -194,8 +201,8 @@
     return {
       at: r.at || new Date(r.got || Date.now()).toISOString().replace(/\.\d+Z$/, 'Z'),
       list: r.body.filter(function (c) { return c && kept[c.staging_solar_system_id]; }).map(function (c) {
-        return [c.staging_solar_system_id, (c.infested_solar_systems || []).filter(function (i) { return kept[i]; }), c.state || '',
-          Math.round((+c.influence || 0) * 1000) / 1000, c.has_boss ? 1 : 0, c.faction_id || 0, c.constellation_id || 0];
+        return [c.staging_solar_system_id, (c.infested_solar_systems || []).filter(function (i) { return kept[i]; }).map(Number), wordOf(c.state),
+          Math.round((+c.influence || 0) * 1000) / 1000, c.has_boss ? 1 : 0, numOf(c.faction_id), numOf(c.constellation_id)];
       })
     };
   }
@@ -297,8 +304,8 @@
       return { solar_system_id: c[0], event_type: c[1], defender_id: oldAlliance(c[2]),
         start_time: c[3], defender_score: c[4], attackers_score: c[5] };
     });
-    claims.forEach(function (o) { var al = o.claim && o.claim.alliance; if (al && al.alliance_id && kept[o.solar_system_id]) ids[al.alliance_id] = true; });
-    campaigns.forEach(function (c) { if (c.defender_id) ids[c.defender_id] = true; });
+    claims.forEach(function (o) { var al = o.claim && o.claim.alliance; if (al && +al.alliance_id > 0 && kept[o.solar_system_id]) ids[+al.alliance_id] = true; });
+    campaigns.forEach(function (c) { if (+c.defender_id > 0) ids[+c.defender_id] = true; });
     Object.keys(kaById).forEach(function (a) { if (kaById[a][1] >= 50) ids[a] = true; });
     coP.forEach(function (p) { ids[p[0]] = true; ids[p[1]] = true; });
     var allyIds = Object.keys(ids).map(Number).sort(function (a, b) { return a - b; });
@@ -309,7 +316,7 @@
     var unknown = allyIds.filter(function (a) { return !names[a]; });
     for (var n = 0; n < unknown.length; n += 900) {
       var got = await get(ESI + '/universe/names' + Q, { body: unknown.slice(n, n + 900) }).catch(function () { return null; });
-      if (Array.isArray(got)) got.forEach(function (x) { if (x && x.name) names[x.id] = x.name; });
+      if (Array.isArray(got)) got.forEach(function (x) { if (x && x.name) names[x.id] = String(x.name); });
     }
     if (unknown.some(function (id) { return !names[id]; })) errors.names = true;
     var alliances = allyIds.map(function (a) { return [a, names[a] || String(a)]; });
@@ -331,10 +338,10 @@
       if (!kept[s] || !(c.alliance || fa)) return;
       var al = c.alliance || {}, hub = al.sovereignty_hub, d = al.development, w = (hub && hub.vulnerability_window) || {};
       var timed = w.start && w.end;  // a fresh hub has no window yet
-      sov[s] = [al.alliance_id != null && ai[al.alliance_id] != null ? ai[al.alliance_id] : -1, (fa && fa.faction_id) || 0,
-        hub && d ? d.activity_defense_multiplier || 0 : 0,
+      sov[s] = [al.alliance_id != null && ai[al.alliance_id] != null ? ai[al.alliance_id] : -1, numOf(fa && fa.faction_id),
+        hub && d ? numOf(d.activity_defense_multiplier) : 0,
         timed ? minutesUTC(w.start) : -1, timed ? minutesUTC(w.end) : -1];
-      if (d) dev[s] = [d.military_level || 0, d.industrial_level || 0, d.strategic_level || 0,
+      if (d) dev[s] = [numOf(d.military_level), numOf(d.industrial_level), numOf(d.strategic_level),
         String(al.claimed_since || '').slice(0, 10), al.is_capital_system ? 1 : 0];
     });
     var whs = prev.wh && !scout ? prev.wh.list : [];
@@ -342,8 +349,8 @@
       whs = [];
       scout.forEach(function (w) {
         if (w.signature_type !== 'wormhole' || (w.out_system_name !== 'Thera' && w.out_system_name !== 'Turnur')) return;
-        whs.push([w.out_system_name === 'Thera' ? 'thera' : 'turnur', kept[w.in_system_id] ? w.in_system_id : 0, w.in_system_name || '',
-          w.in_system_class || '', w.max_ship_size || 'medium', w.expires_at || '', w.wh_type || '', w.in_signature || '', w.out_signature || '']);
+        whs.push([w.out_system_name === 'Thera' ? 'thera' : 'turnur', kept[w.in_system_id] ? +w.in_system_id : 0, String(w.in_system_name || ''),
+          String(w.in_system_class || ''), wordOf(w.max_ship_size) || 'medium', stampOf(w.expires_at), String(w.wh_type || ''), String(w.in_signature || ''), String(w.out_signature || '')]);
       });
     }
 
@@ -352,10 +359,10 @@
     var fwOut = {}, fwx = {}, CONTEST = { uncontested: 0, contested: 1, vulnerable: 2, captured: 3 };
     fw.forEach(function (o) {
       if (!kept[o.solar_system_id]) return;
-      fwOut[o.solar_system_id] = o.occupier_faction_id;
-      var th = o.victory_points_threshold || 0;
-      fwx[o.solar_system_id] = [o.occupier_faction_id, o.owner_faction_id, CONTEST[o.contested] || 0,
-        th ? Math.round(100 * (o.victory_points || 0) / th) : 0, th ? Math.round(10000 * (o.victory_points || 0) / th) : 0];
+      fwOut[o.solar_system_id] = +o.occupier_faction_id;
+      var th = numOf(o.victory_points_threshold);
+      fwx[o.solar_system_id] = [+o.occupier_faction_id, numOf(o.owner_faction_id), CONTEST[o.contested] || 0,
+        th ? Math.round(100 * numOf(o.victory_points) / th) : 0, th ? Math.round(10000 * numOf(o.victory_points) / th) : 0];
     });
     var hOut = {};
     Object.keys(hour).forEach(function (s) { var v = hour[s]; if (v[0] || v[1] || v[2] || v[3]) hOut[s] = v; });
@@ -390,8 +397,8 @@
       bm: prev.bm || [],
       wh: { live: !!scout, at: scout ? new Date(scoutR.got).toISOString().replace(/\.\d+Z$/, 'Z') : (prev.wh && prev.wh.at) || '', list: whs },
       camp: campaigns.filter(function (c) { return kept[c.solar_system_id]; }).map(function (c) {
-        return [c.solar_system_id, c.event_type || '', c.defender_id != null && ai[c.defender_id] != null ? ai[c.defender_id] : -1,
-          c.start_time || '', c.defender_score || 0, c.attackers_score || 0];
+        return [c.solar_system_id, wordOf(c.event_type), c.defender_id != null && ai[c.defender_id] != null ? ai[c.defender_id] : -1,
+          stampOf(c.start_time), numOf(c.defender_score), numOf(c.attackers_score)];
       }),
       h: hOut,
       hAt: kills ? kills.at : prev.hAt || '',

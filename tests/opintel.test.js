@@ -469,7 +469,7 @@ test('a page of its own in the utilities, read with its first visit, and shipped
   assert.strictEqual((util.match(/api\.opi\(/g) || []).length, 1, 'nothing reads it before the page is opened');
   assert.match(map, /opi: function \(el\) \{/);
   assert.match(map, /loadScript\('app\/opintel\.js'\)/);
-  assert.match(map, /data-opi="' \+ g\.kind \+ ':' \+ g\.id \+ '"/, 'an Analyze button on local intel groups');
+  assert.match(map, /data-opi="' \+ esc\(g\.kind \+ ':' \+ g\.id\) \+ '"/, 'an Analyze button on local intel groups');
   assert.ok(webFiles().includes('app/opintel.js'), 'on the desktop list');
   assert.match(read('.github/workflows/build.yml'), /- 'app\/opintel\.js'/);
   assert.match(read('.github/workflows/pages.yml'), /'app\/opintel\.js'[,)]/, 'lazy content tag on the web');

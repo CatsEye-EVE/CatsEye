@@ -39,7 +39,7 @@ test('the Route panel holds the wormhole switch and the ship size, with a label 
 
 test('Turnur, Thera and Pochven start folded and keep what the viewer opened across redraws', () => {
   assert.match(js, /var whOpen = \{\};/);
-  assert.match(js, /'<details class="wh-fold" data-fold="' \+ key \+ '"' \+ \(whOpen\[key\] \? ' open' : ''\)/);
+  assert.match(js, /'<details class="wh-fold" data-fold="' \+ esc\(key\) \+ '"' \+ \(whOpen\[key\] \? ' open' : ''\)/);
   assert.match(js, /h \+= foldHtml\(hub, head, '<ul class="wh-list'/);
   assert.match(js, /\$\('pochBox'\)\.innerHTML = foldHtml\('poch'/);
   assert.match(js, /whOpen\[d\.dataset\.fold\] = d\.open/);

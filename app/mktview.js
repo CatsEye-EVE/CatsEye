@@ -1728,7 +1728,7 @@
       '</th><th class="cnum">' + esc(t('wl.avgSell')) + '</th><th class="cnum">' + esc(t('wl.real')) + '</th><th class="cnum">' + esc(t('wl.vol')) + '</th></tr></thead><tbody>' +
       rows.slice(0, AS_ROWS).map(function (it) {
         var k = byType[it.type];
-        return '<tr data-act="wlPick" data-v="' + it.type + '"><td class="cname"><button type="button" class="link icl">' +
+        return '<tr data-act="wlPick" data-v="' + (+it.type) + '"><td class="cname"><button type="button" class="link icl">' +
           (k != null ? icon(k, 32) : '') + '<span class="icl-t">' + esc(typeLabel(it.type)) + ' ›</span></button></td>' + cell(it.ab, it.bq, 'wl.avgBuy') + cell(it.as, it.sq, 'wl.avgSell') +
           '<td class="cnum' + wlTone(it.real) + '" data-l="' + esc(t('wl.real')) + '">' + wlSigned(it.real) + '</td><td class="cnum" data-l="' + esc(t('wl.vol')) + '">' + isk(it.vol) + '</td></tr>';
       }).join('') + '</tbody></table></div>' + (rows.length > AS_ROWS ? '<p class="mnote">' + esc(t('as.more', rows.length - AS_ROWS)) + '</p>' : '');
@@ -1928,7 +1928,7 @@
       var side = ctSide(c, mine), other = ctOther(c, side), open = !!ctOpen[c.id], due = ctDue(c);
       var name = other ? (mine[other] ? who[other] : xName[other] || '#' + other) : t('ct.public');
       var what = c.title || (c.type === 'courier' ? t('ct.vol', nf(c.volume, 0)) : '');
-      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr class="as-ph ct-row" data-act="ctOpen" data-k="' + c.id + '">' +
+      rows += '<tbody class="as-place' + (open ? ' open' : '') + '"><tr class="as-ph ct-row" data-act="ctOpen" data-k="' + (+c.id) + '">' +
         '<td class="ct-k"><span class="tarrow">' + (open ? '▾' : '▸') + '</span><span class="ct-type">' + esc(t('ct.type.' + (CT_TYPES.indexOf(c.type) >= 0 || c.type === 'loan' ? c.type : 'unknown'))) + '</span></td>' +
         '<td class="cname ct-what">' + esc(what || '–') + (many ? '<small>' + esc(c.mine.map(function (id) { return who[id]; }).join(', ')) + '</small>' : '') + '</td>' +
         '<td class="ct-s"><span class="ct-st s-' + c.st + '">' + esc(t('ct.st.' + c.st)) + '</span></td>' +
@@ -2184,7 +2184,7 @@
       box.innerHTML = '<table class="mtable"><thead><tr><th class="cname">' + esc(t('mkt.item')) + '</th><th>' + esc(t('mkt.heatSec')) + '</th><th class="num">' +
         esc(t('mkt.heatPrice')) + '</th><th class="num">' + esc(d1Label()) + '</th><th class="num">' + esc(t('mkt.heatD7')) + '</th><th class="num">' + esc(t('mkt.heatIsk')) + '</th></tr></thead><tbody>' +
         all.map(function (r) {
-          return '<tr data-item="' + r.k + '"><td class="cname">' + esc(itemName(r.k)) + '</td><td>' + esc(heatSecName(r.sec)) + '</td><td class="num">' + fullIsk(r.p) +
+          return '<tr data-item="' + (+r.k) + '"><td class="cname">' + esc(itemName(r.k)) + '</td><td>' + esc(heatSecName(r.sec)) + '</td><td class="num">' + fullIsk(r.p) +
             '</td><td class="num">' + esc(signPct(r.h24 !== undefined ? r.h24 : r.d1)) + '</td><td class="num">' + esc(signPct(r.d7)) + '</td><td class="num">' + isk(r.v) + '</td></tr>';
         }).join('') + '</tbody></table>';
       return;
@@ -2216,7 +2216,7 @@
         var fs = Math.max(9.5, Math.min(22, Math.sqrt(area) / 6.5)), lh = fs * 1.15;
         var showName = R.w >= 44 && R.h >= lh + 6, showPct = showName && R.w >= 64 && R.h >= lh * 2.9 + 6;
         var lines = showName ? Math.max(1, Math.min(3, Math.floor((R.h - 6 - (showPct ? lh : 0)) / lh))) : 0;
-        html += '<button type="button" class="hm-t" data-item="' + r.k + '" aria-label="' + esc(name + ' ' + signPct(c)) + '" style="left:' + px(R.x) + ';top:' + px(R.y) +
+        html += '<button type="button" class="hm-t" data-item="' + (+r.k) + '" aria-label="' + esc(name + ' ' + signPct(c)) + '" style="left:' + px(R.x) + ';top:' + px(R.y) +
           ';width:' + px(R.w) + ';height:' + px(R.h) + ';background:' + heatColor(c) + ';font-size:' + px(fs) + ';--l:' + lines + '">' +
           (showName ? '<span class="hm-n">' + esc(name) + '</span>' : '') + (showPct ? '<span class="hm-p">' + esc(signPct(c)) + '</span>' : '') + '</button>';
       });

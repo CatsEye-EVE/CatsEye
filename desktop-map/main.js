@@ -288,6 +288,10 @@ function lockDown(ses) {
   ses.setPermissionRequestHandler((wc, permission, done) => done(ALLOWED_PERMISSIONS.has(permission)));
   ses.setPermissionCheckHandler((wc, permission) => ALLOWED_PERMISSIONS.has(permission));
   ses.on('will-download', (e) => e.preventDefault());
+  // For a page on file:// every file on the computer, and every network share, is "its own" origin, so its content
+  // policy lets a script from there run. Only the page's own folder is read (navigation is checked again below).
+  // The default session's file: requests come from pages only; the main process reads files with fs.
+  ses.webRequest.onBeforeRequest((d, done) => done({ cancel: /^file:/i.test(d.url) && !inWeb(d.url) }));
 }
 
 // The small route window (app/compact.js): an empty window our own page draws into, on top of the game. It is the only

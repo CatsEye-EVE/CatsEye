@@ -385,7 +385,11 @@ test('the hull meshes go on the site from the Actions cache and are never commit
   assert.match(ships, /key: hull3d-\$\{\{ steps\.build\.outputs\.client \}\}-07ce35c/);
   assert.match(pages, /restore-keys: hull3d-/);
   assert.match(pages, /cp ship-3d\/ships\.json _site\/ships\/3d\/ && cp -r ship-3d\/hulls _site\/ships\/3d\//);
-  assert.doesNotMatch(ships + pages, /git (add|commit|push)/);
+  // the one job of the site build that commits does so with the coalition list alone, and never sees a hull
+  const i = pages.indexOf('\n  coalitions:\n'), j = pages.indexOf('\n  deploy:\n', i), coal = pages.slice(i, j);
+  assert.ok(i > 0 && j > i);
+  assert.match(coal, /commit -q -m '[^']+' -- data\/coalitions\.json\n/); assert.doesNotMatch(coal, /hull|ship-3d|ship-sheets|git add/);
+  assert.doesNotMatch(ships + pages.slice(0, i) + pages.slice(j), /git (add|commit|push)/);
   const tracked = require('child_process').execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' });
   assert.doesNotMatch(tracked, /\.hull$/m, 'no hull file in the repository');
 });

@@ -1370,7 +1370,7 @@
     var h = '', kf = (r.fights || {}).kf || 0, c0 = r.withC[0];
     if (r.kind === 'character' && c0 && kf >= MIN_FIGHTS) h = lead(face(c0[0]) + T('opi.ld.with', '\u0001', esc(pct(c0[1] / kf))).replace('\u0001', zkA('character', c0[0], nameOf(r, c0[0]))));
     if (r.withC.length && !r.grp) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withC' : 'opi.members2')) + '</div>' +
-      rows(r.withC, function (x) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + x[0] + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">' + zkA('character', x[0], nameOf(r, x[0])); });
+      rows(r.withC, function (x) { return '<img class="opi-ic" src="https://images.evetech.net/characters/' + (+x[0]) + '/portrait?size=32" width="18" height="18" alt="" loading="lazy">' + zkA('character', x[0], nameOf(r, x[0])); });
     if (r.withG.length) h += '<div class="fac-sub">' + esc(T(r.kind === 'character' ? 'opi.withG' : 'opi.allies')) + '</div>' +
       rows(r.withG.slice(0, WITH_G), function (x) { return gLink(r, x[0]); });
     if (!h) return sec('with', none(), true);

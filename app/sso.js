@@ -146,7 +146,7 @@
 
   function read() {
     checkIdle();
-    try { var v = JSON.parse(authStore().getItem(KEY) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
+    try { var v = JSON.parse(authStore().getItem(KEY) || 'null'); if (v && Array.isArray(v.chars)) { v.chars = v.chars.filter(function (c) { return c && c.id > 0; }); return v; } } catch (e) { /* none */ }
     return { cur: 0, chars: [], extra: [] };
   }
   function extras(list) { return [].concat(list || []).filter(function (s, i, a) { return EXTRA.indexOf(s) >= 0 && a.indexOf(s) === i; }); }
@@ -484,7 +484,7 @@
   // ---------- room pass ----------
   function passRead() {
     checkIdle();
-    try { var v = JSON.parse(authStore().getItem(PASS) || 'null'); if (v && Array.isArray(v.chars)) return v; } catch (e) { /* none */ }
+    try { var v = JSON.parse(authStore().getItem(PASS) || 'null'); if (v && Array.isArray(v.chars)) { v.chars = v.chars.filter(function (c) { return c && c.id > 0; }); return v; } } catch (e) { /* none */ }
     return { cur: 0, chars: [] };
   }
   function passWrite(v) {

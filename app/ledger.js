@@ -298,7 +298,7 @@
             if (!Array.isArray(L[k])) return;
             var mine = local(k), have = {}, out = Array.isArray(mine) ? mine.slice() : [];
             out.forEach(function (x) { have[JSON.stringify(x)] = 1; });
-            L[k].forEach(function (x) { var s = JSON.stringify(x); if (!have[s]) { have[s] = 1; out.push(x); got.local++; } });
+            L[k].forEach(function (x) { if (x === null || x === undefined) return; var s = JSON.stringify(x); if (!have[s]) { have[s] = 1; out.push(x); got.local++; } });
             local(k, out);
           });
           LOCAL.sets.forEach(function (k) {

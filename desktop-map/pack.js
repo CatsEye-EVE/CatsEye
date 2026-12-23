@@ -134,6 +134,9 @@ function checkDir(vdir, o) {
     try { b = o.fs.readFileSync(path.join(vdir, 'web', ...f.path.split('/'))); } catch (e) { return null; }
     if (b.length !== f.size || sha(b) !== f.sha256) return null;
   }
+  // nothing that could run lies beside them (other files, such as a thumbnail list of the system's, do no harm)
+  const known = new Set(man.files.map((f) => f.path));
+  try { if (listFiles(path.join(vdir, 'web'), o.fs).some((f) => /\.(?:[cm]?js|html?|svg|wasm|css)$/i.test(f) && !known.has(f))) return null; } catch (e) { return null; }
   return man;
 }
 

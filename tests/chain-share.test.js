@@ -17,7 +17,7 @@ test('chain sharing requires a fresh choice even when switching rooms directly',
 test('members\' characters are drawn even when their chain changes nothing here', () => {
   const src = read('app/chain.js');
   assert.ok(/if \(!mergeChain\(ch, r\)\) return false;/.test(src));
-  assert.ok(/if \(!\(r && takeIn\(r, who\)\) && w && built && shown && !drag\) render\(\);/.test(src));
+  assert.ok(/if \(!\(r && takeIn\(r, who, u\)\) && w && built && shown && !drag\) render\(\);/.test(src));
   assert.ok(/share\.wait\[u\] = \{ r: r \|\| \(share\.wait\[u\] && share\.wait\[u\]\.r\), who: who, w: w, at: at \}/.test(src), 'kept while sharing is off');
   assert.ok(/if \(x\.w && at - x\.at <= HERE_MS\) others\[u\] = /.test(src), 'shown as soon as sharing goes on');
 });

@@ -115,6 +115,12 @@ test('the start uses the newest intact pack for this shell that is newer than th
   // one changed byte on disk and that pack is passed over
   fs.appendFileSync(path.join(dir, '4.6.3', 'web', 'app', 'live.js'), ' ');
   assert.strictEqual(P.choose(opts(dir)).version, '4.6.1');
+  // a script, page or style that is not on the list, put beside them later: not used either; a thumbnail list does no harm
+  for (const f of ['extra.js', 'app/extra.mjs', 'x.html', 'assets/x.svg']) {
+    const x = path.join(dir, '4.6.1', 'web', ...f.split('/'));
+    fs.writeFileSync(x, 'x'); assert.strictEqual(P.choose(opts(dir)), null, f); fs.unlinkSync(x);
+  }
+  fs.writeFileSync(path.join(dir, '4.6.1', 'web', 'Thumbs.db'), 'x'); assert.strictEqual(P.choose(opts(dir)).version, '4.6.1');
   fs.unlinkSync(path.join(dir, '4.6.1', 'web', 'map.html'));
   assert.strictEqual(P.choose(opts(dir)), null);
   assert.strictEqual(P.choose(opts(path.join(dir, 'nothing-here'))), null);

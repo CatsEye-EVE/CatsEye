@@ -68,13 +68,15 @@ jobs:
     # Keep rerun artifacts distinct and pass the actual name to the deploy job.
     outputs:
       pages_artifact: ${{ steps.pages-artifact.outputs.name }}
+      coalitions: ${{ steps.coal.outputs.list }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
-      contents: write     # data/coalitions.json, the list the apps fetch
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0        # history for the sitemap dates (commits and trees only, no old file contents)
           filter: blob:none
       - uses: actions/setup-python@v7
@@ -141,27 +143,12 @@ jobs:
           mkdir -p npc
           test -s npc/npc.js || python3 tools/build_npc.py --out npc/npc.js || { rm -f npc/npc.js; echo "NPC orders kept from the repository"; }
           test ! -s npc/npc.js || cp npc/npc.js data/npc.js
-      # Someone may push to main while this build runs. The bot's commit is made in a separate worktree on top of
-      # the newest main (3 tries), so a push to main in the meantime no longer drops it until the next build, and
-      # the files this build made stay as they are. Working copies only need "git pull --rebase" (CONTRIBUTING.md).
-      - name: Coalition list for the apps (one commit per verite map at most, on top of the newest main)
+      # This job reads the repository only: it runs packages and takes in data from outside. The coalition list goes to
+      # the small job "coalitions" below, which alone may write.
+      - name: Coalition list for the apps
+        id: coal
         if: github.ref == 'refs/heads/main'
-        run: |
-          git diff --quiet -- data/coalitions.json && exit 0
-          new="$RUNNER_TEMP/coalitions.json"; cp data/coalitions.json "$new"
-          for try in 1 2 3; do
-            git fetch -q origin main || { sleep $((try * 5)); continue; }
-            rm -rf "$RUNNER_TEMP/coal"; git worktree prune
-            git worktree add -q --detach "$RUNNER_TEMP/coal" origin/main
-            cp "$new" "$RUNNER_TEMP/coal/data/coalitions.json"
-            if git -C "$RUNNER_TEMP/coal" diff --quiet -- data/coalitions.json; then echo "main already has this list"; exit 0; fi
-            git -C "$RUNNER_TEMP/coal" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -q -m 'Coalition list matched to the verite.space map' -- data/coalitions.json
-            git -C "$RUNNER_TEMP/coal" push -q origin HEAD:main && exit 0
-            echo "main moved (try $try); trying again on top of it"
-            sleep $((try * 5))
-          done
-          echo "coalition list not pushed; the next build tries again"
+        run: git diff --quiet -- data/coalitions.json || echo "list=$(gzip -9nc data/coalitions.json | base64 -w0)" >> "$GITHUB_OUTPUT"
       - name: Market heatmap (EVE Ref daily history; the committed copy stays when it fails)
         run: python3 tools/build_heat.py --cache mh || echo "heatmap kept from the repository"
       - name: Notices and banners from the notice repository (the committed copy stays when it fails)
@@ -388,6 +375,38 @@ jobs:
         with:
           name: ${{ steps.pages-artifact.outputs.name }}
           path: _site
+
+  # The coalition list the apps fetch from main, one commit per verite map at most. Someone may push to main while the
+  # build runs: the commit is made on top of the newest main (3 tries). Working copies only need "git pull --rebase"
+  # (CONTRIBUTING.md). Nothing from outside runs here; the list is checked before it is kept.
+  coalitions:
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.coalitions != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Coalition list for the apps
+        env:
+          LIST: ${{ needs.build.outputs.coalitions }}
+        run: |
+          new="$RUNNER_TEMP/coalitions.json"
+          printf '%s' "$LIST" | base64 -d | gzip -dc | head -c 1000000 > "$new"
+          python3 -I -c "import json,sys; assert isinstance(json.load(open(sys.argv[1], encoding='utf-8'))['coalitions'], list)" "$new"
+          for try in 1 2 3; do
+            git fetch -q origin main && git checkout -q --detach FETCH_HEAD || { sleep $((try * 5)); continue; }
+            cp "$new" data/coalitions.json
+            if git diff --quiet -- data/coalitions.json; then echo "main already has this list"; exit 0; fi
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m 'Coalition list matched to the verite.space map' -- data/coalitions.json
+            git push -q origin HEAD:main && exit 0
+            echo "main moved (try $try); trying again on top of it"
+            git reset -q --hard
+            sleep $((try * 5))
+          done
+          echo "coalition list not pushed; the next build tries again"
 
   deploy:
     needs: build

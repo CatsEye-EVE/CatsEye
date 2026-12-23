@@ -366,7 +366,7 @@
         '<div class="opl-who"><div>' + band(x.band) + ' <b>' + link(x.id, p.name) + '</b>' + neon(x.marks) + '</div><div class="note">' + why.map(esc).join(' · ') + '</div>' +
         (x.hulls.length ? '<div class="opl-hulls">' + hulls(x.hulls) + '</div>' : '') + '</div>' +
         '<div class="opl-act">' + (x.risk ? '<span class="opl-lv ' + (x.risk.rel === 'low' ? 'opl-few' : 'opi-rb' + x.risk.band) + '" title="' + esc(t('opi.riskHelp')) + '">' + esc(t('opl.lv', x.risk.level)) + (x.risk.rel === 'low' ? '<small>' + esc(t('opl.few')) + '</small>' : '') + '</span>' : '') +
-        (c.analyse ? '<button type="button" class="link" data-opl-an="' + x.id + '">' + esc(t('opl.full')) + '</button>' : '') + '</div></li>';
+        (c.analyse ? '<button type="button" class="link" data-opl-an="' + (+x.id) + '">' + esc(t('opl.full')) + '</button>' : '') + '</div></li>';
     }
     function fold(k, head, body) { return '<details class="opl-fold" data-opl-fold="' + k + '"' + (J.open[k] ? ' open' : '') + '><summary>' + esc(head) + '</summary>' + body + '</details>'; }
     function names(l) { return '<p class="opl-mem">' + l.map(function (p) { return link(p.id, p.name); }).join(' · ') + '</p>'; }

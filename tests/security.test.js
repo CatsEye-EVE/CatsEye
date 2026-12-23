@@ -127,3 +127,54 @@ test('the desktop app keeps pages away from the computer, and installs only sign
   assert.deepEqual([fuses.runAsNode, fuses.enableNodeOptionsEnvironmentVariable, fuses.enableNodeCliInspectArguments, fuses.onlyLoadAppFromAsar], [false, false, false, true]);
   assert.match(up, /if \(!verifySums\(text, sigText, pub\)\) throw fail\('sign'\)/);
 });
+
+// a function out of a page script, with what it needs around it
+const part = (file, name, env) => { const s = read(file), i = s.indexOf('  function ' + name + '('), j = s.indexOf('\n  }\n', i), one = s.slice(i, s.indexOf('\n', i)); assert.ok(i > 0, name);
+  return vm.runInNewContext((/\}\s*(\/\/.*)?$/.test(one) ? one : s.slice(i, j + 4)) + '\n' + name, env || {}); };
+
+test('numbers, words and times from other services stay numbers, words and times', () => {
+  const html = '"><img src=x onerror=alert(1)>', num = part('app/live.js', 'numOf', { isFinite }), word = part('app/live.js', 'wordOf'), stamp = part('app/live.js', 'stampOf');
+  assert.deepEqual([num('12'), num(1.5), num(html), num(NaN), num(undefined), num(Infinity), num({})], [12, 1.5, 0, 0, 0, 0, 0]);
+  assert.deepEqual([word('ihub_defense'), word('TCU'), word(html), word('__proto__ x'), word(5), word(null)], ['ihub_defense', '', '', '', '', '']);
+  assert.deepEqual([stamp('2026-12-23T10:00:00Z'), stamp('2026-12-23T10:00:00.000Z'), stamp(html), stamp('2026-12-23T10:00:00Z' + html), stamp(1)], ['2026-12-23T10:00:00Z', '2026-12-23T10:00:00.000Z', '', '', '']);
+  assert.match(read('app/live.js'), /wordOf\(\w+\.event_type\)/);
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), zk = part('app/map.js', 'zk', { esc }), fold = part('app/map.js', 'foldHtml', { esc, whOpen: {} });
+  assert.equal(zk('character', html, 'Pilot One'), 'Pilot One', 'no link for what is no id');
+  assert.match(zk('character', '90000001', html), /^<a class="zk" href="https:\/\/zkillboard\.com\/character\/90000001\/"[^<>]*>[^<>]*<\/a>$/);
+  assert.ok(!/<img/.test(fold(html, 'head', 'body')));
+});
+
+test('a damaged backup or setting leaves the map working', () => {
+  const odd = [null, undefined, 5, 'x', {}, [null], [{}], [{ id: 1 }], { length: 3 }, [[[]]]], good = { id: 'r1', a: 30000142, b: 30002187, stops: [30000144], via: [] };
+  for (const v of odd) assert.deepEqual(Array.from(part('app/map.js', 'savedList', { load: () => v })()), [], JSON.stringify(v));
+  const list = part('app/map.js', 'savedList', { load: () => [null, good, { id: 2, a: 1, b: 2, stops: 'x', via: 7 }, 'y'] })();
+  assert.equal(list.length, 2); assert.equal(list[0], good); assert.deepEqual([list[1].stops.length, list[1].via.length], [0, 0]);
+  for (const v of odd) { const state = {}; part('app/map.js', 'bmAvoid', { state })({ avoid: v, area: v }); assert.equal(state.avoid.size, 0); assert.ok(state.avoidArea.every((k) => typeof k === 'string')); }
+  const state = {}; part('app/map.js', 'bmAvoid', { state })({ avoid: [30000142, null, 'x'], area: ['low', null, 5] });
+  assert.deepEqual([Array.from(state.avoid), Array.from(state.avoidArea)], [[30000142], ['low']]);
+  const kept = new Map([['catseye.sso.v1', '{"cur":1,"chars":[null,{"id":0},{"id":1,"name":"Pilot One"},5]}']]);
+  const chars = part('app/sso.js', 'read', { checkIdle() {}, KEY: 'catseye.sso.v1', authStore: () => ({ getItem: (k) => kept.get(k) || null }) })().chars;
+  assert.deepEqual(Array.from(chars, (c) => c.id), [1]);
+});
+
+test('the desktop page reads no file outside its own folder', () => {
+  const m = read('desktop-map/main.js'), nodePath = require('node:path'), url = require('node:url');
+  assert.equal(m.match(/onBeforeRequest\(/g).length, 1, 'a second one would take the place of this one');
+  const rule = /ses\.webRequest\.onBeforeRequest\((\(d, done\) => .+)\);\n/.exec(m), inWeb = /function inWeb\(u\) \{[\s\S]+?\n\}/.exec(m); assert.ok(rule && inWeb);
+  for (const [plat, p, web, own, foreign] of [
+    ['linux', nodePath.posix, '/opt/app/web', ['file:///opt/app/web/map.html', 'file:///opt/app/web/app/map.js?v=1#x'], ['file:///etc/passwd', 'file:///opt/app/web/../x.js', 'file:///opt/app/web/%2e%2e/x.js', 'file:///opt/app/webx/a.js', 'FILE:///tmp/x.js']],
+    ['win32', nodePath.win32, 'C:\\App\\web', ['file:///C:/App/web/map.html', 'file:///c:/app/web/app/map.js'], ['file://server/share/x.js', 'file://server/share/x.png', 'file:///C:/Windows/win.ini', 'file:////server/share/x.js']]]) {
+    const f = vm.runInNewContext(`var WEB = ${JSON.stringify(web)};${inWeb[0]};${rule[1]}`, { path: p, process: { platform: plat }, fileURLToPath: (u) => url.fileURLToPath(u, { windows: plat === 'win32' }) });
+    const stopped = (u) => { let r; f({ url: u }, (x) => { r = x.cancel; }); return r; };
+    own.forEach((u) => assert.equal(stopped(u), false, u)); foreign.forEach((u) => assert.equal(stopped(u), true, u));
+    ['https://esi.evetech.net/latest/', 'blob:file:///x', 'data:image/png;base64,AA'].forEach((u) => assert.equal(stopped(u), false, u));
+  }
+});
+
+test('in the build of the site only small jobs may write, and they run nothing from outside', () => {
+  const y = read('.github/workflows/pages.yml'), jobs = y.slice(y.indexOf('\njobs:\n')).split(/\n  (?=[a-z-]+:\n)/).slice(1);
+  assert.ok(jobs.length >= 5);
+  for (const j of jobs.filter((x) => /contents: write/.test(x))) assert.ok(!/npm |npx |pip|setup-node|setup-python|tools\/[a-z_-]+\.(js|py)/.test(j), j.split('\n')[0]);
+  const build = jobs.find((j) => j.startsWith('build:\n')); assert.match(build, /permissions:\n      contents: read\n/); assert.match(build, /persist-credentials: false/); assert.ok(!/git push/.test(build));
+  for (const f of fs.readdirSync(path.join(ROOT, '.github', 'workflows'))) for (const m of read('.github/workflows/' + f).matchAll(/\bnpm (?:i|install) [^\n]*/g)) assert.match(m[0], /@\d+\.\d+\.\d+(\s|$)/, f + ': an exact version, ' + m[0]);
+});

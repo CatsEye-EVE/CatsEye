@@ -95,7 +95,7 @@ jobs:
           BUILD: ${{ steps.build.outputs.client }}
         run: |
           node tools/ships/bare.mjs holo/dist/scene.js
-          npm i --prefix tools/ships --no-save --no-audit --no-fund puppeteer-core@24
+          npm i --prefix tools/ships --no-save --no-audit --no-fund puppeteer-core@24.43.1
           node tools/ships/sprites.mjs holo/dist hulls ship-sheets
           du -sh ship-sheets
       - name: Keep the sheets for the web site build

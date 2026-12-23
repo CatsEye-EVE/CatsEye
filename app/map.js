@@ -54,7 +54,7 @@
   // lists in the wormhole, sovereignty fights and faction warfare cards start folded; what the viewer opens stays open while the app runs
   var whOpen = {};
   function foldHtml(key, head, body, cls) {
-    return '<details class="wh-fold" data-fold="' + key + '"' + (whOpen[key] ? ' open' : '') + '><summary><h3' + (cls ? ' class="' + cls + '"' : '') + '>' + head + '</h3></summary>' + body + '</details>';
+    return '<details class="wh-fold" data-fold="' + esc(key) + '"' + (whOpen[key] ? ' open' : '') + '><summary><h3' + (cls ? ' class="' + cls + '"' : '') + '>' + head + '</h3></summary>' + body + '</details>';
   }
   var view = { k: 1, ox: 0, oy: 0 }, W = 0, H = 0, dpr = 1, canvas, ctx, raf = 0;
   var killMax = { k7: 1, k90: 1, ship: 1, npc: 1, jump: 1, crab: 1 };
@@ -207,8 +207,8 @@
   }
   // a name that opens its zKillboard page (alliance, corporation, location, system)
   function zk(kind, id, text) {
-    if (!id) return esc(text);
-    return '<a class="zk" href="https://zkillboard.com/' + kind + '/' + id + '/" target="_blank" rel="noopener" title="zKillboard">' + esc(text) + '</a>';
+    if (!(+id > 0)) return esc(text);
+    return '<a class="zk" href="https://zkillboard.com/' + kind + '/' + (+id) + '/" target="_blank" rel="noopener" title="zKillboard">' + esc(text) + '</a>';
   }
   // the same place or group on other community tools (Dotlan takes English names with underscores)
   function ext(href, text) { return '<a class="link ext" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(text) + '</a>'; }
@@ -899,7 +899,12 @@
   }
 
   // ---------- saved routes (localStorage) ----------
-  function savedList() { var l = load('routes', []); return Array.isArray(l) ? l : []; }
+  function savedList() {   // a backup file may hold anything: only what looks like a saved route
+    var l = load('routes', []);
+    return (Array.isArray(l) ? l : []).filter(function (r) { return r && typeof r === 'object' && r.id != null && r.a > 0 && r.b > 0; }).map(function (r) {
+      return Array.isArray(r.stops || []) && Array.isArray(r.via || []) ? r : Object.assign({}, r, { stops: [], via: [] });
+    });
+  }
   function routeSave() {
     if (state.start < 0 || state.goal < 0) return;
     var list = savedList(), a = S[state.start], b = S[state.goal];
@@ -1401,11 +1406,14 @@
     });
     return o;
   }
+  function bmAvoid(saved) {
+    state.avoid = new Set((Array.isArray(saved.avoid) ? saved.avoid : []).filter(function (id) { return id > 0; }));
+    state.avoidArea = (Array.isArray(saved.area) ? saved.area : []).filter(function (k) { return typeof k === 'string'; });
+  }
   function bmInit() {
     var saved = load('bm', null);
     bm.items = saved && saved.items ? bmItems(saved.items) : bmDefaults();
-    state.avoid = new Set(saved && saved.avoid ? saved.avoid : []);
-    state.avoidArea = saved && Array.isArray(saved.area) ? saved.area.slice() : [];
+    bmAvoid(saved || {});
     areaRebuild();
     bm.mode = isDesktop ? 'desktop' : 'local';
     if (isDesktop || !(window.claude && typeof window.claude.use === 'function')) return;
@@ -1423,7 +1431,7 @@
           else if (snap.exists && !bm.writing && !snap.metadata.hasPendingWrites) {
             var d = snap.data();
             if (d && d.items) bm.items = bmItems(d.items);
-            if (d && d.avoid) state.avoid = new Set(d.avoid);
+            if (d && Array.isArray(d.avoid)) state.avoid = new Set(d.avoid);
             if (d && Array.isArray(d.area)) { state.avoidArea = d.area.slice(); areaRebuild(); }
           }
           bm.mode = 'sync'; renderBm(); renderInfo(); renderLegend(); recompute();
@@ -1436,8 +1444,7 @@
     var saved = load('bm', null);
     if (!saved || !saved.items) return;
     bm.items = bmItems(saved.items);
-    state.avoid = new Set(saved.avoid || []);
-    state.avoidArea = Array.isArray(saved.area) ? saved.area.slice() : [];
+    bmAvoid(saved);
     areaRebuild(); bmChanged(); recompute();
   }
   function bmWrite() {
@@ -1517,6 +1524,7 @@
   var areaIds = new Set(), areaGen = 0;   // areaGen moves when the systems behind the areas change (the insurgency list does)
   function insBubble(s) { return !!(s.ins && s.ins.cs >= 5 && s.ds > 0 && s.ds < 0.5); }
   function areaTest(key) {
+    if (typeof key !== 'string') return null;
     if (key === 'low') return function (s) { return s.ds > 0 && s.ds < 0.5; };
     if (key === 'ins') return insBubble;
     if (key === 'null') return function (s) { return s.ds <= 0 && !s.poch; };
@@ -3240,8 +3248,8 @@
       '<span class="war-state">' + esc(gangLabel(g.pilots) + ' · ' + agoText(g.last)) + '</span></div>' +
       '<div class="gang-path">' + (g.path.length > 6 ? '<span class="note">… </span>' : '') + path + '</div>' +
       '<div class="note">' + esc(t('gang.line', g.kills, iskShort(g.isk))) + (g.ships.length ? ' · ' + g.ships.slice(0, 3).map(function (x) { return esc(typeName(x[0]) + ' ' + x[1]); }).join(', ') : '') + '</div>' +
-      '<div class="war-acts"><button type="button" class="link" data-gang-show="' + g.id + '" aria-pressed="' + sel + '">' + esc(t('gang.show')) + '</button>' +
-      '<button type="button" class="link" data-gang-open="' + g.id + '">' + esc(t(open ? 'war.less' : 'gang.pilots')) + '</button>' +
+      '<div class="war-acts"><button type="button" class="link" data-gang-show="' + esc(g.id) + '" aria-pressed="' + sel + '">' + esc(t('gang.show')) + '</button>' +
+      '<button type="button" class="link" data-gang-open="' + esc(g.id) + '">' + esc(t(open ? 'war.less' : 'gang.pilots')) + '</button>' +
       (main ? followBtn(main[0], kindOf(main[0])) : '') + '</div>';
     if (open) {
       needNames(g.chars.slice(0, 40));
@@ -3326,7 +3334,7 @@
         var n = war.gangs.indexOf(g), main = g.groups[0];
         return '<li><span class="sw-inline" style="background:' + GANGC[n % GANGC.length] + '"></span>' + (main ? entLink(main[0]) + ' ' : '') +
           '<span class="note">' + esc(gangLabel(g.pilots) + ' · ' + agoText(g.last)) + '</span> ' +
-          '<button type="button" class="link" data-gang-show="' + g.id + '" aria-pressed="' + (gangSel === g.id) + '">' + esc(t('gang.show')) + '</button></li>';
+          '<button type="button" class="link" data-gang-show="' + esc(g.id) + '" aria-pressed="' + (gangSel === g.id) + '">' + esc(t('gang.show')) + '</button></li>';
       }).join('') + '</ul>';
     }
     h += '</div><div class="lp-foot"><button type="button" class="link" data-lp-more>' + esc(t('lp.more')) + '</button></div>';
@@ -3477,7 +3485,7 @@
       var m = $('followMsg');
       m.hidden = false;
       m.innerHTML = esc(t('fo.pick')) + ' ' + found.map(function (x) {
-        return '<button type="button" class="link" data-fo="' + x.id + '" data-fo-kind="' + x.kind + '">' + esc(x.name) + ' (' + esc(t('fo.k.' + x.kind)) + ')</button>';
+        return '<button type="button" class="link" data-fo="' + (+x.id) + '" data-fo-kind="' + esc(x.kind) + '">' + esc(x.name) + ' (' + esc(t('fo.k.' + x.kind)) + ')</button>';
       }).join(' · ');
     }, function (e) { followMsg(t('intel.err', String((e && e.message) || e))); });
   }
@@ -3513,9 +3521,9 @@
         var sys = tr.map(function (h) { return byId[h.sys]; }).filter(function (i, n, a) { return i != null && (n === 0 || i !== a[n - 1]); }).slice(-5);
         path = '<div class="gang-path">' + sys.map(function (i) { return link(i); }).join(' <span class="note">→</span> ') + '</div>';
       }
-      return '<li class="fo-item"><div class="war-head"><input type="color" class="fo-color" data-fo-color="' + fo.id + '" value="' + (fo.c || FOLLOWC) + '" aria-label="' + esc(t('fo.color')) + '" title="' + esc(t('fo.color')) + '">' + zk(fo.kind, fo.id, fo.kind === 'character' ? fo.name || '#' + fo.id : (tickerOf(fo.id, fo.kind) ? '[' + tickers[fo.id] + '] ' : '') + (fo.name || '#' + fo.id)) +
+      return '<li class="fo-item"><div class="war-head"><input type="color" class="fo-color" data-fo-color="' + (+fo.id) + '" value="' + esc(fo.c || FOLLOWC) + '" aria-label="' + esc(t('fo.color')) + '" title="' + esc(t('fo.color')) + '">' + zk(fo.kind, fo.id, fo.kind === 'character' ? fo.name || '#' + fo.id : (tickerOf(fo.id, fo.kind) ? '[' + tickers[fo.id] + '] ' : '') + (fo.name || '#' + fo.id)) +
         ' <span class="chip">' + esc(t('fo.k.' + fo.kind)) + '</span>' + (tr.length ? '<span class="war-state">' + esc(t('fo.count', tr.length)) + '</span>' : '') +
-        '<button type="button" class="alert-x fo-x" data-fo="' + fo.id + '" data-fo-kind="' + esc(fo.kind) + '" aria-label="' + esc(t('fo.unfollow')) + '" title="' + esc(t('fo.unfollow')) + '">×</button></div>' +
+        '<button type="button" class="alert-x fo-x" data-fo="' + (+fo.id) + '" data-fo-kind="' + esc(fo.kind) + '" aria-label="' + esc(t('fo.unfollow')) + '" title="' + esc(t('fo.unfollow')) + '">×</button></div>' +
         seen + path + '</li>';
     }).join('');
     if (renamed) save('follows', follows);
@@ -3959,7 +3967,7 @@
       var coalTip = a && a.coal && !a.coal.solo ? ' title="' + esc(coalName(a.coal)) + '"' : '';
       var logo = g.kind === 'npc' ? '<span class="intel-logo"></span>' : '<img class="intel-logo" src="https://images.evetech.net/' + (g.kind === 'alliance' ? 'alliances/' : 'corporations/') + (+g.id) + '/logo?size=32" width="20" height="20" alt="" loading="lazy">';
       return '<li><div class="intel-row"><span class="sw-inline" style="background:' + color + '"' + coalTip + '></span>' + logo + '<span class="intel-name"' + coalTip + '>' + name +
-        (utilOn && g.kind !== 'npc' ? ' <button type="button" class="link opi-go" data-opi="' + g.kind + ':' + g.id + '" title="' + esc(t('opi.goTip')) + '">' + esc(t('opi.run')) + '</button>' : '') + '</span>' +
+        (utilOn && g.kind !== 'npc' ? ' <button type="button" class="link opi-go" data-opi="' + esc(g.kind + ':' + g.id) + '" title="' + esc(t('opi.goTip')) + '">' + esc(t('opi.run')) + '</button>' : '') + '</span>' +
         '<span class="intel-bar"><i style="width:' + Math.max(4, Math.round(g.chars.length / max * 100)) + '%"></i></span><span class="num">' + g.chars.length + '</span></div>' + where + '</li>';
     }).join('') + '</ul>';
     if (r.groups.length > 15) h += '<p class="note">' + esc(t('gc.more', r.groups.length - 15)) + '</p>';
@@ -8352,7 +8360,8 @@
       if (sh) { e.preventDefault(); toggleSec(sh.dataset.sec); }
     });
     var defaults = phoneSheet() ? { info: true } : CARD_DEFAULT;
-    var open = load('open', null) || Object.assign({}, defaults);
+    var open = load('open', null);
+    if (!open || typeof open !== 'object') open = Object.assign({}, defaults);
     if ('camp' in open && !('fw' in open)) open.fw = open.camp;
     document.querySelectorAll('details[data-key]').forEach(function (d) {
       var k = d.dataset.key;
