@@ -12,7 +12,7 @@ const exec = require('node:util').promisify(require('node:child_process').execFi
 const { read, exists } = require('./helpers');
 const { sqlite, setup } = require('./reports-setup');
 const chrome = ['/usr/bin/google-chrome', '/opt/google/chrome/chrome'].find((f) => fs.existsSync(f));
-const FILES = ['app/i18n.js', 'data/ships.js', 'app/opmbx.js', 'app/opcombat.js', 'app/oprisk.js', 'app/opintel.js', 'app/opknown.js', 'app/optell.js', 'app/admin-reports.js'];
+const FILES = ['app/i18n.js', 'data/ships.js', 'app/opmbx.js', 'app/opcombat.js', 'app/oprisk.js', 'app/opintel.js', 'app/opknown.js', 'app/admin-reports.js'];
 
 function page() {
   const out = document.getElementById('result'), wait = (ms) => new Promise((r) => setTimeout(r, ms)), q = (s, e) => (e || document).querySelector(s), stop = new URLSearchParams(location.search).get('stop'), KO = document.documentElement.lang === 'ko';
@@ -22,7 +22,7 @@ function page() {
   const who = (c, ship) => ({ character_id: c, corporation_id: 98000001, ship_type_id: ship || HULL, damage_done: 100 }), km = (id, ms, sys, victim, attackers) => ({ killmail_id: id, killmail_time: new Date(ms).toISOString(), solar_system_id: sys, victim, attackers, zkb: { totalValue: 1e8 } });
   const kills = Array.from({ length: 24 }, (_, d) => km(100 + d, T0 - d * DAY, 30000142, who(3000 + d, 587), [who(ME), who(MATE, 587)])), duels = [1, 2, 3, 4].map((d) => km(500 + d, T0 - d * DAY - 36e5, 30000142, who(FOE, 587), [who(ME)]));
   const T = (k, ...a) => String((WCText[k] || [k, k])[KO ? 0 : 1]).replace(/\{(\d)\}/g, (_, n) => (a[+n] == null ? '' : a[+n])), store = {}, token = (id, mine) => fetch('/token?id=' + id + (mine ? '&mine=1' : '')).then((r) => r.text());
-  const C = { t: T, num: String, isk: (v) => Math.round(v / 1e6) + 'M', lang: () => (KO ? 'ko' : 'en'), ago: () => (KO ? '1시간 전' : '1 h ago'), when: String, sysLink: () => 'Jita', portrait: () => Promise.resolve(null), loadShips: () => Promise.resolve(), loadScript: () => Promise.resolve(),
+  const C = { t: T, num: String, isk: (v) => Math.round(v / 1e6) + 'M', lang: () => (KO ? 'ko' : 'en'), ago: () => (KO ? '1시간 전' : '1 h ago'), when: String, sysLink: () => 'Jita', portrait: () => Promise.resolve(null), loadShips: () => Promise.resolve(), loadScript: (f) => new Promise((r) => { if (f !== 'app/optell.js' || window.WCTell) return r(); const e = document.createElement('script'); e.src = f; e.onload = () => { WCTell.store = location.origin + '/store'; r(); }; document.head.append(e); }),
     sso: { current: () => ({ id: READER, name: NAMES[READER] }), member: () => false, onMember() {}, on() {}, login() {}, plain: () => ({ id: READER, name: NAMES[READER] }), proof: () => token(READER), pass: { login() {} } },
     load: (k, d) => (k in store ? JSON.parse(store[k]) : d), save: (k, v) => { store[k] = JSON.stringify(v); },
     esiGet: (p) => Promise.resolve(/corporationhistory/.test(p) ? (p.includes(ME) || p.includes(ALT) ? [{ corporation_id: 98000001, start_date: '2026-02-01T10:00:30Z' }, { corporation_id: 98000002, start_date: '2026-06-01T10:00:30Z' }] : []) : { birthday: p.includes(ALT) || p.includes(ME) ? '2025-01-01T00:01:00Z' : '2024-05-0' + (p.length % 9 + 1) + 'T00:00:00Z', description: '' }),
@@ -30,7 +30,6 @@ function page() {
     zk: (u) => Promise.resolve(/\/stats\//.test(u) ? { shipsDestroyed: 420, shipsLost: 61, iskDestroyed: 9e10, iskLost: 1e10, groups: {}, info: { name: NAMES[ME], corporationID: 98000001 } } : u.includes(FOE) ? duels : /shipTypeID|losses/.test(u) || u.includes(ALT) ? [] : kills.concat(duels)) };
   const fits = (el, what) => check(el.scrollWidth <= el.clientWidth + 1, what + ' is wider than the window: ' + el.scrollWidth + ' ' + el.clientWidth);
   (async () => {
-    WCTell.store = location.origin + '/store';
     WCOpIntel.mount(q('#opi'), C); await WCOpIntel.open({ kind: 'character', id: ME, name: NAMES[ME] });
     await until(() => q('[data-tell="open"]'), 'the form'); q('[data-tell="open"]').click();
     check(document.activeElement === q('#opiTellA'), 'the cursor stands in the box');
