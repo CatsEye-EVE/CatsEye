@@ -667,7 +667,7 @@
     $('utilNav').addEventListener('click',function(e){
       var b=e.target.closest('[data-upage],[data-wh-tab],[data-prices],[data-panel]'), d=b && b.dataset;
       if (!b) return;
-      if (d.upage) { go(d.upage, d.upage === 'field' ? '' : null); return; }
+      if (d.upage) { if ($('util').hidden) api.openTool(d.upage); else go(d.upage, d.upage === 'field' ? '' : null); return; }   // hidden: the menu stands beside a price list
       if (d.whTab) { go('wh', d.whTab); return; }
       closeMenu();
       if (d.prices) api.openPrices(d.prices); else api.openMap(d.panel);
@@ -714,8 +714,8 @@
     }
     var wh=pageOk('wh') ? ownPage('wh') : '';
     nav.innerHTML=Object.keys(RAIL).map(function(tab) {
-      return '<div class="unav-sec" data-sec="'+tab+'">'+RAIL[tab].map(function(g) { return '<div class="mnav-h">'+esc(t(g[0]))+'</div>'+g[1].map(entry).join(''); }).join('')+'</div>';
-    }).join('')+'<div class="unav-sec" data-sec="map">'+WH_TABS.map(function(k) {
+      return '<div class="unav-sec" data-rail="'+tab+'">'+RAIL[tab].map(function(g) { return '<div class="mnav-h">'+esc(t(g[0]))+'</div>'+g[1].map(entry).join(''); }).join('')+'</div>';
+    }).join('')+'<div class="unav-sec" data-rail="map">'+WH_TABS.map(function(k) {
       return '<button type="button" class="mnav-btn" id="utab-wh-'+k+'" data-wh-tab="'+k+'" aria-controls="upage-wh">'+esc(t('wr.tab.'+k))+'</button>';
     }).join('')+(wh ? '<a class="mnav-btn unav-own" href="'+esc(wh)+'" target="_blank" rel="noopener" title="'+esc(t('dp.ownTip'))+'">'+esc(t('dp.own'))+' ↗</a>' : '')+'</div>';
   }
@@ -727,8 +727,8 @@
     var box=$('utilNav').parentNode, nav=$('utilNav');
     if (box.parentNode !== host) host.insertBefore(box, host.firstChild);
     nav.setAttribute('aria-label', api.t(tab==='map' ? 'util.whReference' : 'view.'+tab));
-    nav.dataset.tab=tab;
-    nav.querySelectorAll('.unav-sec').forEach(function(s) { s.hidden=s.dataset.sec!==tab; });
+    nav.dataset.rail=tab;
+    nav.querySelectorAll('.unav-sec').forEach(function(s) { s.hidden=s.dataset.rail!==tab; });
     var active=$(prices ? 'utab-price-'+prices : page==='wh' ? 'utab-wh-'+(root.WCWhRef && root.WCWhRef.tabKey()) : 'utab-'+page);
     nav.querySelectorAll('button').forEach(function(b) {
       b.classList.toggle('on',b===active);
