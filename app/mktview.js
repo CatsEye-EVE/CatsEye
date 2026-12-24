@@ -504,6 +504,9 @@
 
   // ---------- left: lists and the market tree ----------
   function quickName(q) { return q.label ? t(q.label) : q.mg && gOf[q.mg[0]] != null ? groupName(gOf[q.mg[0]]) : q.key; }
+  // mockup: what players look for first
+  var FIRST = ['함선', '함선 장비', '탄약 및 차지', '드론', '함선 및 모듈 개조', '임플란트 및 부스터', '제조 및 연구', '블루프린트 및 반응식', '스킬', '무역 상품', '구조물', '구조물 모듈', '구조물 리그', '행성 인프라시설', '파일럿 서비스', '함선 SKIN', '의류', '개인화'];
+  function topsSorted() { return I.tops.slice().sort(function (a, b) { var x = FIRST.indexOf(groupName(a)), y = FIRST.indexOf(groupName(b)); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); }); }
   function renderNav() {
     if (!I) return;
     var cur = st.page && st.page.board;
@@ -519,7 +522,7 @@
         return '<button type="button" class="mnav-btn' + (cur === 'q:' + q.key ? ' on' : '') + '" data-board="q:' + q.key + '">' + esc(quickName(q)) + '</button>';
       }).join('') + '</div></div>' +
       '<details class="mnav-tree" id="mtreeBox"' + (matchMedia('(max-width: 860px)').matches ? '' : ' open') + '><summary class="mnav-h">전체 분류</summary><div class="tree" id="mtree">' +
-      I.tops.map(treeNode).join('') + '</div></details>';
+      topsSorted().map(treeNode).join('') + '</div></details>';
     $('mnav').innerHTML = h;
     $('mtreeBox').addEventListener('toggle', function () { st.treeOpen = this.open; });
     markNav();
@@ -2193,7 +2196,7 @@
     var main = $('mmain'), tok = st.token;
     heatW = 0;
     main.innerHTML = '<div class="mhead"><div class="mhead-txt"><h2 class="mtitle">' + esc(t('mkt.ov')) + '</h2><div class="msub" id="hmSub"></div></div></div>' +
-      '<div class="mcats"><h3>분류로 찾기</h3>' + I.tops.map(function (g) { return '<button type="button" data-g="' + g + '">' + esc(groupName(g)) + '<span class="ct">' + I.count[g] + '</span></button>'; }).join('') + '</div>' +
+      '<div class="mcats"><h3>분류로 찾기</h3>' + topsSorted().map(function (g) { return '<button type="button" data-g="' + g + '">' + esc(groupName(g)) + '<span class="ct">' + I.count[g] + '</span></button>'; }).join('') + '</div>' +
       '<div class="hm-bar"><div class="modes hm-span" role="radiogroup">' + [1, 7].map(function (d) {
         return '<button type="button" class="mode" role="radio" data-act="hspan" data-d="' + d + '" aria-checked="' + (heatSpan === d) + '">' + esc(t('mkt.heatD' + d)) + '</button>';
       }).join('') + '</div><button type="button" class="mbtn" data-act="htable">' + esc(t(heatTable ? 'mkt.heatMap' : 'mkt.heatTable')) + '</button></div>' +
