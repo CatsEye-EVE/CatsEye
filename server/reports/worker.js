@@ -121,7 +121,7 @@ async function pilot(req, now, get) {
   if (!scp.length || scp.some((s) => s !== PLAIN && s !== MINE)) throw new Refuse(403, 'scope');
   const k = await ccpKeys(head.kid, now, get);
   if (!k || (k.alg && k.alg !== head.alg)) throw new Refuse(401, 'login');
-  const jwk = {}; for (const f of ['kty', 'n', 'e', 'crv', 'x', 'y']) if (k[f] != null) jwk[f] = k[f];
+  const jwk = { kty: '' }; for (const f of ['kty', 'n', 'e', 'crv', 'x', 'y']) if (k[f] != null) jwk[f] = k[f];
   const key = await crypto.subtle.importKey('jwk', jwk, alg, false, ['verify']);
   if (!await crypto.subtle.verify(alg.name === 'ECDSA' ? { name: 'ECDSA', hash: 'SHA-256' } : alg, key, b64(p[2]), new TextEncoder().encode(p[0] + '.' + p[1]))) throw new Refuse(401, 'login');
   return { id: +id[1], owner: +id[1] === OWNER && scp.includes(MINE) };
@@ -245,7 +245,9 @@ async function handle(req, env, now, get) {
     return say(503, { error: 'store' });   // the daily limit of the free plan among them: the page says to try again later
   }
 }
-export default {
-  fetch: (req, env) => handle(req, env, Date.now(), (u) => fetch(u, { cf: { cacheTtl: 3600 } })),
-  parts: { handle, sort, clean, trust, counts, MUTED, LIMIT, CLASH, OWNER, MINE, PLAIN, CLIENT, dayOf, reset() { keys = { at: 0, list: [] }; fame = { at: 0, set: new Set() }; } }   // for the tests and the tool
+const worker = {
+  fetch: (req, env) => handle(req, env, Date.now(), (u) => fetch(u, { cf: { cacheTtl: 3600 } }))
 };
+// for the tests. Not listed among what the Worker offers, so that Cloudflare sees fetch and nothing else
+Object.defineProperty(worker, 'parts', { value: { handle, sort, clean, trust, counts, MUTED, LIMIT, CLASH, OWNER, MINE, PLAIN, CLIENT, dayOf, reset() { keys = { at: 0, list: [] }; fame = { at: 0, set: new Set() }; } } });
+export default worker;
