@@ -6862,7 +6862,7 @@
     if (!window.WCPromo || onClaude) return;
     var web = /\.github\.io$/.test(location.hostname) ? '' : webBase();
     var notice = window.WCLive && window.WCLive.NOTICE;   // the admin window writes there; the site keeps a copy
-    window.WCPromo.init({ fresh: FRESH, el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
+    window.WCPromo.init({ fresh: FRESH, off: function () { return promoOff && window.WCTheme.level() > 0; }, el: $('promo'), notice: $('notice'), below: $('mapLegend'), t: t, lang: function () { return lang; }, load: load, save: save,
       srcs: (notice ? ['https://raw.githubusercontent.com/' + notice + '/main/banners.json'] : []).concat(web + 'data/banners.json'),
       site: web, onVersion: pageOld,
       who: function () { var A = sso(); return A ? A.current() : null; },
@@ -7699,8 +7699,9 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { closeSso(); btn.focus(); } });
     document.addEventListener('visibilitychange', function () { pilotsSync(); if (!document.hidden) mePoll(); });
     A.on(meChanged);
-    A.onMember(renderSso); A.onMember(renderNear);
-    setTimeout(function () { tierOn = true; renderSso(); }, 3000);
+    A.onMember(renderSso); A.onMember(renderNear); A.onMember(wear);
+    setTimeout(function () { tierOn = true; renderSso(); wear(); }, 3000);
+    setInterval(wear, 3600e3);   // a page left open keeps the pass of app/theme.js fresh
     var back = A.resume();   // takes ?code&state out of the address; a reload should still find the window of one tool
     if (soloTool && !/[?&]tool=/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname + '?tool=' + soloTool + location.hash); } catch (e) { /* file */ } }
     back.then(function (c) { if (c && (c.key != null || c.mine != null)) { if (c.mine != null) adminMine = c; else adminKey = c; adminLoad().then(function () { window.WCAdmin.open(); }, function () { /* offline */ }); } if (c && !c.pass) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); pilotsSync(); renderSso(); } },
@@ -7773,6 +7774,30 @@
     return true;
   }
 
+  // ---------- what a membership adds to the looks: themes, no banners, a mark beside the name in a locked room ----------
+  // The theme and the banners go by any character logged in on this device, not by the current one: changing to another
+  // character must not change the colours of the screen. app/theme.js keeps the answer for the next start (wcmap:lookPass)
+  var promoOff = load('promoOff', false) === true;
+  function wear() {
+    var A = sso(), T = window.WCTheme;
+    if (!A || !A.best || !canRefresh()) return;
+    var x = A.best(!!T.get().m || promoOff || T.level() > 0), was = T.level();
+    if (x === null) return;   // not known: what the last answer allowed stays, for a week at most
+    T.member(x);
+    if (T.level() !== was && window.WCPromo) window.WCPromo.refresh();
+  }
+  function lookMemberHtml(c) {
+    var T = window.WCTheme, lvl = T.level();
+    if (!lvl && !(sso() && canRefresh() && utilOn)) return '';
+    return '<h3>' + esc(t('look.member')) + '</h3><div class="look-mem">' + Object.keys(T.looks).map(function (k) {
+      var need = T.looks[k], ok = lvl >= need, tier = need === 1 ? 'Ruby' : 'Obsidian';
+      return '<button type="button" data-look-m="' + k + '" aria-pressed="' + (c.t === k) + '"' + (ok ? '' : ' class="locked" title="' + esc(t('look.from', tier)) + '"') + '>' +
+        '<i class="lm-' + k + '" aria-hidden="true"></i><span>' + esc(t('look.m.' + k)) + '</span>' +
+        (ok ? '' : '<img src="assets/gems/' + tier.toLowerCase() + '.webp" width="16" height="16" alt="' + esc(t('look.from', tier)) + '">') + '</button>';
+    }).join('') + '</div>' + (lvl ?
+      '<label class="check"><input type="checkbox" id="lookPromo"' + (promoOff ? ' checked' : '') + '> ' + esc(t('look.promo')) + '</label><p class="note">' + esc(t('look.promoNote')) + '</p>' +
+      (window.WCDraw && window.WCDraw.canRoom() ? '<label class="check"><input type="checkbox" id="lookMark"' + (window.WCDraw.plain() ? '' : ' checked') + '> ' + esc(t('look.mark')) + '</label><p class="note">' + esc(t('look.markNote')) + '</p>' : '') : '');
+  }
   // ---------- colour theme: graphite or classic, faction accent, colour-blind mode (app/theme.js) ----------
   var FAC_ACCENT = { amarr: 500003, caldari: 500001, gallente: 500004, minmatar: 500002 };
   function closeLook() { $('lookPop').hidden = true; $('look').setAttribute('aria-expanded', 'false'); }
@@ -7857,8 +7882,10 @@
       }
       if (pr) { setPreset(pr.getAttribute('data-ui-preset')); return; }
       if (u) { setUi(u.getAttribute('data-ui'), u.getAttribute('aria-pressed') !== 'true'); return; }
-      var x = e.target.closest('[data-look-t], [data-look-a], [data-look-f]');
+      var x = e.target.closest('[data-look-t], [data-look-a], [data-look-f], [data-look-m]');
       if (!x) return;
+      if (x.classList.contains('locked')) { closeLook(); showTiers(); return; }
+      if (x.hasAttribute('data-look-m')) { window.WCTheme.set({ m: x.getAttribute('data-look-m') }); return; }
       if (x.hasAttribute('data-look-f')) window.WCTheme.set({ fz: x.getAttribute('data-look-f') });
       else if (x.hasAttribute('data-look-t')) window.WCTheme.set({ t: x.getAttribute('data-look-t') });
       else window.WCTheme.set({ a: x.getAttribute('data-look-a') });
@@ -7875,6 +7902,8 @@
       if (e.target.id === 'lookCvd') window.WCTheme.set({ cvd: e.target.checked });
       if (e.target.id === 'lookZoom') { state.zoomInv = e.target.checked; save('zoomInv', state.zoomInv); }
       if (e.target.id === 'lookAct') setActLine(e.target.checked);
+      if (e.target.id === 'lookPromo') { promoOff = e.target.checked; save('promoOff', promoOff); window.WCPromo.refresh(); }
+      if (e.target.id === 'lookMark') window.WCDraw.plain(!e.target.checked);
       if (e.target.id === 'lookNames') setNameLang(e.target.value);
     });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.look-box')) closeLook(); });
@@ -7897,7 +7926,7 @@
     b.title = t('look.btn');
     if (pop.hidden) return;
     var c = window.WCTheme.get(), f = document.activeElement, keep = '';
-    if (f && pop.contains(f)) keep = f.id ? '#' + f.id : f.hasAttribute('data-look-f') ? '[data-look-f="' + f.getAttribute('data-look-f') + '"]' : f.hasAttribute('data-look-t') ? '[data-look-t="' + f.getAttribute('data-look-t') + '"]' : f.hasAttribute('data-look-a') ? '[data-look-a="' + f.getAttribute('data-look-a') + '"]' : f.hasAttribute('data-ui') ? '[data-ui="' + f.getAttribute('data-ui') + '"]' : f.hasAttribute('data-ui-preset') ? '[data-ui-preset="' + f.getAttribute('data-ui-preset') + '"]' : '';
+    if (f && pop.contains(f)) keep = f.id ? '#' + f.id : f.hasAttribute('data-look-f') ? '[data-look-f="' + f.getAttribute('data-look-f') + '"]' : f.hasAttribute('data-look-t') ? '[data-look-t="' + f.getAttribute('data-look-t') + '"]' : f.hasAttribute('data-look-m') ? '[data-look-m="' + f.getAttribute('data-look-m') + '"]' : f.hasAttribute('data-look-a') ? '[data-look-a="' + f.getAttribute('data-look-a') + '"]' : f.hasAttribute('data-ui') ? '[data-ui="' + f.getAttribute('data-ui') + '"]' : f.hasAttribute('data-ui-preset') ? '[data-ui-preset="' + f.getAttribute('data-ui-preset') + '"]' : '';
     var seg = window.WCTheme.themes.map(function (k) {
       return '<button type="button" data-look-t="' + k + '" aria-pressed="' + (c.t === k) + '">' + esc(t('look.' + k)) + '</button>';
     }).join('');
@@ -7910,7 +7939,7 @@
     }).join('');
     var keepPrivacy = $('privacySettings') && $('privacySettings').open;
     var keepWays = $('alertWays') && $('alertWays').open;
-    pop.innerHTML = privacyHtml() + alertWaysHtml() + uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' +
+    pop.innerHTML = privacyHtml() + alertWaysHtml() + uiHtml() + '<h3 class="look-sep">' + esc(t('look.title')) + '</h3><div class="look-seg">' + seg + '</div>' + lookMemberHtml(c) +
       '<h3>' + esc(t('look.fs')) + '</h3><div class="look-seg">' + fs + '</div>' +
       '<h3>' + esc(t('look.accent')) + '</h3><div class="look-acc">' + acc + '</div>' +
       '<label class="check"><input type="checkbox" id="lookCvd"' + (c.cvd ? ' checked' : '') + '> ' + esc(t('look.cvd')) + '</label>' +

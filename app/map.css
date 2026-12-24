@@ -1,5 +1,5 @@
 /* Cat's Eye, styled after EVE's own windows: dark panels, hairline borders, square corners. */
-/* themes: graphite (default, no attribute needed), classic and light; data-accent swaps the selection colour, data-cvd the good/bad pair */
+/* themes: graphite (default, no attribute needed), classic, light and the member themes ruby, nebula and obsidian; data-accent swaps the selection colour, data-cvd the good/bad pair */
 :root {
   --bg: #101112;
   --bg2: #151618;
@@ -152,6 +152,29 @@ html[data-theme="light"] {
   --hm-edge: #a6a29a;
   --sh: 0.3;
   color-scheme: light;
+}
+/* member themes (app/theme.js, MEMBER): dark like Graphite, whose other values they keep. A light veil lies on the map
+   ground, further down with the classic theme. Contrast is checked in tests/member-looks.test.js */
+html[data-theme="ruby"] {
+  --bg: #120c0e; --bg2: #181013; --sunk: #150e11; --raised: #1b1216; --raised2: #1d1317; --win: rgba(29, 19, 23, 0.97); --win-head: #24171c; --card-head: #322027;
+  --panel2: #291a20; --hover: #2e1d24; --line: #3a252d; --line2: #553641; --line-soft: #281a20; --text: #eadfe0; --muted: #b39da2; --dim: #9c868c;
+  --ink: #f8eeee; --ink2: #f1e4e5; --link: #ecd0d4; --accent-base: #f0b9b4; --data: #7eb0de; --amber: #dba24e; --good: #62b582; --bad: #ff7263;
+  --bad-text: #ff8f80; --bad-soft: #ffb4a8; --friend: #6cb0ff; --hot: #f0925a; --alarm: #f2483c; --turnur: #5fc0aa; --chain: #e8aa4a; --thera: #b994e2;
+  --poch: #de6a76; --camp: #e48c34; --inc: #98cb52; --hm-edge: #6b4a54;
+}
+html[data-theme="nebula"] {
+  --bg: #0a0c18; --bg2: #0f1222; --sunk: #0c0f1d; --raised: #111528; --raised2: #13172b; --win: rgba(19, 23, 43, 0.97); --win-head: #191e38; --card-head: #222949;
+  --panel2: #1b2140; --hover: #1f2547; --line: #283056; --line2: #3f4a7c; --line-soft: #1a1f3a; --text: #dde1f2; --muted: #9ba4c8; --dim: #8790b6;
+  --ink: #f0f2fd; --ink2: #e5e8f8; --link: #cdd6fb; --accent-base: #a9b8ff; --data: #62b6ea; --amber: #dda650; --good: #5cc08d; --bad: #f2706c;
+  --bad-text: #ff8d86; --bad-soft: #ffb3ad; --friend: #68b0ff; --hot: #f0905a; --alarm: #f04a44; --turnur: #4fcbb8; --chain: #eab04c; --thera: #c58cf0;
+  --poch: #e2667a; --camp: #e68f38; --inc: #9cd054; --hm-edge: #545f92;
+}
+html[data-theme="obsidian"] {
+  --bg: #050507; --bg2: #0a0a0d; --sunk: #070709; --raised: #0d0d11; --raised2: #0f0f13; --win: rgba(13, 13, 17, 0.97); --win-head: #15151b; --card-head: #1d1c26;
+  --panel2: #18171f; --hover: #1c1b25; --line: #26252f; --line2: #3d3b4b; --line-soft: #17161d; --text: #e3e2ea; --muted: #a09ead; --dim: #8b8999;
+  --ink: #f6f5fb; --ink2: #ebeaf2; --link: #d9d3ee; --accent-base: #cbbcff; --data: #74b2e8; --amber: #dba44b; --good: #63bb86; --bad: #ee6b60;
+  --bad-text: #fa8a7e; --bad-soft: #f4aea6; --friend: #66aeff; --hot: #ec8c54; --alarm: #ea463d; --turnur: #5dc4b0; --chain: #e8ab47; --thera: #c08cf0;
+  --poch: #dc6672; --camp: #e48a30; --inc: #97cc50; --hm-edge: #514f5e;
 }
 html[data-accent="amarr"] { --accent: var(--fac-amarr); }
 html[data-accent="caldari"] { --accent: var(--fac-caldari); }
@@ -1482,6 +1505,9 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .draw-room .dr-check input { width: auto; }
 .draw-room .dr-badge { padding: 0 6px; border: 1px solid var(--line2); border-radius: var(--radius); font-size: calc(11px * var(--fz)); color: var(--muted); }
 .draw-room .dr-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.draw-room .dr-nm:has(+ .dr-gem) { flex: 0 1 auto; }
+.draw-room .dr-gem { flex: none; margin-inline-start: -3px; }
+.draw-room .dr-gem + :not(.dr-gem) { margin-inline-start: auto; }
 .draw-room .dr-kind { flex: none; font-size: calc(11px * var(--fz)); color: var(--muted); }
 .draw-room .dr-x, .draw-room .dr-give { padding: 0 6px; font-size: calc(12px * var(--fz)); }
 .draw-room .dr-link { padding: 0 4px; border: 0; background: none; color: var(--accent); text-decoration: underline; }
@@ -1607,6 +1633,15 @@ details.coal.off .coal-name { color: var(--dim); text-decoration: line-through; 
 .look-acc button:first-child { grid-column: 1 / -1; }
 .look-acc button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .look-acc button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); color: var(--ink); }
+.look-mem { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.look-mem button { position: relative; display: grid; gap: 4px; min-width: 0; padding: 4px 4px 5px; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: var(--radius); font-size: calc(12px * var(--fz)); text-align: center; overflow-wrap: anywhere; }
+.look-mem button:hover { border-color: var(--line2); }
+.look-mem button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); color: var(--ink); }
+.look-mem i { display: block; height: 34px; border: 1px solid var(--line2); border-radius: 2px; }
+.look-mem img { position: absolute; right: 7px; top: 7px; }
+.lm-ruby { background: linear-gradient(90deg, #f0b9b4 3px, transparent 0), radial-gradient(60% 120% at 40% 30%, #6d2437, transparent), #120c0e; }
+.lm-nebula { background: linear-gradient(90deg, #a9b8ff 3px, transparent 0), radial-gradient(55% 120% at 30% 25%, #4a37a0, transparent), radial-gradient(55% 120% at 85% 90%, #1d6b92, transparent), #0a0c18; }
+.lm-obsidian { background: linear-gradient(90deg, #cbbcff 3px, transparent 0), linear-gradient(118deg, transparent 34%, #3b3750 46%, #16151d 58%, transparent 70%), #050507; }
 .look-acc i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-base); }
 .look-acc i.amarr { background: var(--fac-amarr); }
 .look-acc i.caldari { background: var(--fac-caldari); }
@@ -2100,6 +2135,13 @@ rect.pv-swatch { fill: var(--pv); }
   .rp-in, .rp-ship.boom { animation: none; }
   .rp-m { transition: none; }
 }
+
+/* member themes: a glow on the map ground, a gradient in the header and an edge in the theme's colour on the open windows */
+html[data-theme="ruby"] .stage { background: radial-gradient(1000px 640px at 30% 30%, rgba(176, 44, 74, 0.17), transparent 68%), radial-gradient(900px 620px at 82% 84%, rgba(150, 80, 52, 0.12), transparent 66%), var(--bg); }
+html[data-theme="nebula"] .stage { background: radial-gradient(980px 640px at 24% 26%, rgba(104, 72, 214, 0.22), transparent 68%), radial-gradient(980px 660px at 80% 78%, rgba(28, 128, 178, 0.18), transparent 66%), var(--bg); }
+html[data-theme="obsidian"] .stage { background: radial-gradient(1200px 520px at 18% -6%, rgba(158, 144, 226, 0.13), transparent 70%), radial-gradient(900px 520px at 88% 104%, rgba(96, 88, 150, 0.12), transparent 70%), var(--bg); }
+html:is([data-theme="ruby"], [data-theme="nebula"], [data-theme="obsidian"]) .bar { background: linear-gradient(180deg, var(--card-head), var(--bg2) 72%); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 22%, transparent); }
+html:is([data-theme="ruby"], [data-theme="nebula"], [data-theme="obsidian"]) details.card[open] > summary { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
 
 /* classic theme: the cyan EVE-window look with its glows, gradients and boxed tags */
 html[data-theme="classic"] .bar { background: linear-gradient(180deg, var(--raised2), var(--bg2)); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 8%, transparent); }

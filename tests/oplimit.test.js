@@ -95,7 +95,8 @@ test('the comparison table: a line for each thing, the reader\'s own tier marked
   assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*up to 2', 'up to 4', 'up to 6'], ['*no', 'yes', 'yes'], ['*no', 'no', 'up to 6'], ['*no', 'no', 'yes']]);
   assert.deepStrictEqual(cells('opi.tb.span'), ['*all of 90 days', 'all of 90 days', 'all of 90 days']);
   assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
-  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 5 + 5 + 3 + 6, 'a cross is read out: 5 for the cards about pilots, 3 for the map, 6 for what 5.5.0 added');
+  assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 5 + 5 + 3 + 6 + 5, 'a cross is read out: 5 for the cards about pilots, 3 for the map, 6 for what 5.5.0 added, 5 for the looks');
+  assert.deepStrictEqual(['opi.tb.promo', 'opi.tb.theme', 'opi.tb.gem', 'opi.tb.logo'].map(cells), [['*no', 'yes', 'yes'], ['*no', '2', '3'], ['*no', 'yes', 'yes'], ['*no', 'no', 'yes']]);
   // the measured rate stands under the table with what it means, beside the control (owner: "독트린 적중률이 형편없는데"), not left out
   assert.match(p.el.innerHTML, /126 groups against 5,?433 fleets of the next two weeks\. 22% matched the list in Silver, 33% the list in Ruby and 39% the list in Obsidian; with another group’s list it was 2%, 4% and 7%/);
   assert.deepStrictEqual(cells('opi.tb.fly'), ['*up to 3', 'up to 4', 'up to 5'], 'nobody has fewer than before');
@@ -227,6 +228,22 @@ test('a tier that ends with the day goes from an open page', async () => {
   const x = asPilot(from(1, CATS), () => ({ ok: true, json: async () => ({ items: [], unlimited: [{ kind: 'character', id: 51, name: 'x', tier: 'Ruby', until: today }] }) }), 51, { document: { hidden: false }, Date: Clock, setInterval: (f, ms) => { if (ms === 60000) minute = f; } });
   x.S.onMember(() => told++); x.S.member(); await tick(5); assert.strictEqual(told, 1); minute(); assert.strictEqual(told, 1);
   gone = DAY; minute(); await tick(3); assert.deepStrictEqual([x.S.member(), told], [false, 2]);
+});
+
+// what the looks of a member go by (app/map.js wear()): "no" only when everybody has answered
+test('best() tells a pilot without a tier from one nobody could ask about, and tierFor() reads the list for others', async () => {
+  const go = async (a, open, eve, more) => { const x = asPilot(a, open, eve); if (more) x.m.set('wcmap:sso', JSON.stringify(more)); x.S.best(true); await tick(8); return plain(x.S.best(true)); };
+  const none = () => ({ ok: true, json: async () => ({ items: [], unlimited: [] }) }), off = () => { throw new Error('offline'); };
+  assert.deepStrictEqual(await go(from(1, CATS), cats), { until: '2099-12-22', tier: 'Obsidian' });
+  assert.deepStrictEqual([await go(from(1, 2), none), await go(off, none), await go(from(1, 2), off), await go(from(1, 2), none, 0), await go(from(1, 2), none, 51, { cur: 0, chars: [] })], [false, null, null, null, null]);
+  // another character of this device has the tier: the screen keeps its colours
+  const two = () => ({ ok: true, json: async () => [{ character_id: 51, corporation_id: 1 }, { character_id: 52, corporation_id: 2, alliance_id: CATS }] });
+  const y = asPilot(two, cats, 52); y.m.set('wcmap:sso', JSON.stringify({ cur: 51, chars: [{ id: 51, name: 'P', rt: 'x' }, { id: 52, name: 'Q', rt: 'y' }], extra: [] }));
+  y.S.best(true); await tick(8); assert.strictEqual(y.S.member(), false); assert.strictEqual(plain(y.S.best(true)).tier, 'Obsidian');
+  let told = 0; const z = asPilot(from(98000005, CATS), cats); z.S.onMember(() => told++);
+  assert.deepStrictEqual(plain(z.S.tierFor([51])), { 51: false }); await tick(5);
+  assert.deepStrictEqual([plain(z.S.tierFor([51])), told > 0, z.S.member()], [{ 51: { tier: 'Obsidian', corp: 98000005 } }, true, false], 'being on the list proves nothing for a login here');
+  assert.strictEqual(z.asked.filter((q) => /esi\./.test(q[0])).length, 1, 'asked once');
 });
 
 // the ring round the portraits and the last day in the character window (owner, 2026-12-23)

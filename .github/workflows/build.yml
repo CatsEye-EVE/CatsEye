@@ -97,6 +97,7 @@ on:
       - 'app/admin.js'
       - 'app/mark.png'
       - 'assets/map-start.webp'
+      - 'assets/gems/**'
       - 'app/bzip2.js'
       - 'data/map.js'
       - 'data/map_live.js'

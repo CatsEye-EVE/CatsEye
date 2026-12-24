@@ -98,6 +98,44 @@
   }
   function undo() { while (st.mine.length) if (delShape(st.mine.pop())) return; }
 
+  // ---------- the stone and the corporation's logo beside a name ----------
+  // Only in a locked room, and only where the room owner's own word stands behind the character: there an EVE login was
+  // checked. In an open room a name is whatever somebody typed, so nothing is shown; nor for whom another member vouches
+  // (that member could sign any name) until the owner has seen the login too (vouch()). The tier itself is never taken from
+  // a message: every browser looks it up on the public list. The logo comes with Obsidian and VIP.
+  // It is as good as the owner's word: an owner with a changed program could sign false names, as for the whole room.
+  function marks() {
+    var r = room, A = window.WCSSO, L = r && r.lk, who = [];
+    if (!L || !A || !A.tierFor) return;
+    if (L.w && !L.by) who.push(L.w.id);
+    Object.keys(r.peers).forEach(function (u) { var p = r.peers[u]; if (p.w && !p.by && !p.plain) who.push(p.w.id); });
+    var x = A.tierFor(who), of = function (id) {
+      var m = x[id];
+      return m ? { tier: m.tier, corp: m.tier !== 'Ruby' && m.corp >= 98e6 ? m.corp : 0 } : null;   // a player corporation
+    };
+    r.mk = L.w && !L.by && !plainMe() ? of(L.w.id) : null;
+    Object.keys(r.peers).forEach(function (u) { var p = r.peers[u]; p.mk = p.w && !p.by && !p.plain ? of(p.w.id) : null; });
+  }
+  function plainMe() { return api.load('roomPlain', false) === true; }
+  function gemSrc(tier) { return 'assets/gems/' + tier.toLowerCase() + '.webp'; }
+  function logoSrc(corp) { return 'https://images.evetech.net/corporations/' + (+corp) + '/logo?size=64'; }
+  function markHtml(k) {
+    if (!k) return '';
+    return '<img class="dr-gem" src="' + esc(gemSrc(k.tier)) + '" width="16" height="16" alt="' + esc(k.tier) + '" title="' + esc(k.tier) + '">' +
+      (k.corp ? '<img class="dr-gem" src="' + logoSrc(k.corp) + '" width="16" height="16" alt="">' : '');
+  }
+  var pics = {};
+  function pic(src) {   // a picture for the canvas, once it is here. Asked for with CORS, so that the map can still be saved as a picture
+    var im = pics[src];
+    if (!im) {
+      im = pics[src] = new Image();
+      if (/^https:/.test(src)) im.crossOrigin = 'anonymous';
+      im.onload = function () { api.redraw(); };
+      im.src = src;
+    }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+
   // ---------- painting ----------
   function textWidth(s) {
     if (!measure) measure = document.createElement('canvas').getContext('2d');
@@ -152,6 +190,12 @@
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + 2.5, a.y + 14); ctx.lineTo(a.x + 6.5, a.y + 9.5); ctx.lineTo(a.x + 12.5, a.y + 9);
       ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.lineWidth = 3; ctx.strokeText(p.n, a.x + 12, a.y + 12); ctx.fillText(p.n, a.x + 12, a.y + 12);
+      if (!p.mk) return;
+      var x = a.x + 15 + ctx.measureText(p.n).width;
+      [gemSrc(p.mk.tier), p.mk.corp ? logoSrc(p.mk.corp) : ''].forEach(function (src) {
+        var im = src && pic(src);
+        if (im) { ctx.drawImage(im, x, a.y + 10, 15, 15); x += 17; }
+      });
     });
   }
   function paint(ctx) {
@@ -376,6 +420,7 @@
       : '<p class="note">' + esc(t('lock.passNone')) + '</p><button type="button" class="mbtn" data-ra="passLogin">' + esc(t('lock.login')) + '</button>');
   }
   function renderRoom() {
+    marks();
     renderChip();
     roomSubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
     var box = $('drawRoom');
@@ -398,9 +443,9 @@
         '<p class="note">' + esc(t('room.relayNote')) + '</p></details>';
     } else {
       var L = room.lk, mine = L && L.w ? L.w.name + ' · ' + room.me.n : room.me.n;
-      var people = [{ n: mine + ' (' + t('room.you') + ')', c: room.me.c, own: L && isOwner(L) }].concat(Object.keys(room.peers).map(function (u) {
+      var people = [{ n: mine + ' (' + t('room.you') + ')', c: room.me.c, mk: room.mk, own: L && isOwner(L) }].concat(Object.keys(room.peers).map(function (u) {
         var p = room.peers[u];
-        return { u: u, n: p.w ? p.w.name + ' · ' + p.n : p.n, c: p.c, own: L && p.sp && p.sp === L.owner, by: L && p.w && p.by || '', give: L && isOwner(L) && p.sp && p.w };
+        return { u: u, n: p.w ? p.w.name + ' · ' + p.n : p.n, c: p.c, mk: p.mk, own: L && p.sp && p.sp === L.owner, by: L && p.w && p.by || '', give: L && isOwner(L) && p.sp && p.w };
       }));
       h += '<div class="dr-code"><span>' + esc(t('room.code')) + '</span><b>' + esc(fmtCode(room.code)) + '</b>' + (L ? '<span class="dr-badge">' + esc(t('lock.badge')) + '</span>' : '') + '</div>' +
         '<div class="dr-row"><button type="button" class="mbtn" data-ra="copyCode">' + esc(t('room.copyCode')) + '</button>' +
@@ -409,11 +454,12 @@
         (room.st === 'fail' ? '<button type="button" class="mbtn" data-ra="retry">' + esc(t('room.retry')) + '</button>' : '') +
         (L && room.st === 'live' ? lockHtml(room) : '') + (L ? '<p class="dr-msg" id="drMsg"></p>' : '') +
         '<div class="dr-sub">' + esc(t('room.people', people.length)) + '</div><ul class="dr-people">' + people.map(function (p) {
-          return '<li><span class="dr-dot" style="background:' + esc(p.c) + '"></span><span class="dr-nm">' + esc(p.n) + '</span>' +
+          return '<li><span class="dr-dot" style="background:' + esc(p.c) + '"></span><span class="dr-nm">' + esc(p.n) + '</span>' + markHtml(p.mk) +
             (p.own ? '<span class="dr-badge">' + esc(t('lock.owner')) + '</span>' : '') +
             (p.by ? '<span class="dr-badge">' + esc(t('lock.by', p.by)) + '</span>' : '') +
             (p.give ? '<button type="button" class="mbtn dr-give" data-ra="give" data-u="' + esc(p.u) + '">' + esc(t('lock.give')) + '</button>' : '') + '</li>';
         }).join('') + '</ul>' +
+        (!L && window.WCTheme && window.WCTheme.level && window.WCTheme.level() ? '<p class="note">' + esc(t('room.mark')) + '</p>' : '') +
         '<p class="note">' + esc(t(L ? 'lock.note' : 'room.board')) + '</p>' +
         '<button type="button" class="mbtn" data-ra="leave">' + esc(t('room.leave')) + '</button>';
     }
@@ -623,6 +669,7 @@
     var now = Date.now(), gone = false;
     Object.keys(r.peers).forEach(function (u) { if (now - r.peers[u].last > PEER_TTL) { delete r.peers[u]; gone = true; } });
     if (gone) { renderRoom(); renderBar(); api.redraw(); }
+    else if (r.lk) marks();
   }
   // parting: the bye still goes out after room is cleared
   // a locked room's messages go under the room key, and nowhere before this browser has it
@@ -664,6 +711,7 @@
   function hiMsg(r, first) {
     var m = { k: 'hi', n: r.me.n, c: r.me.c };
     if (first) m.first = true;
+    if (r.lk && plainMe()) m.plain = 1;   // no stone beside this name, by its own wish
     var L = r.lk;
     if (L && L.key) { m.dp = L.dh.pub; m.sp = L.sg ? L.sg.pub : ''; if (L.dsE === L.e && L.cc) { m.cc = L.cc; m.ds = L.ds; } }
     return m;
@@ -683,6 +731,7 @@
     if (m.k === 'hi') {
       p.n = String(m.n || '?').replace(/[\u0000-\u001f]/g, '').slice(0, 24) || '?';
       p.c = okColor(m.c) || p.c;
+      p.plain = m.plain === 1;
       if (r.lk) lockPeer(r, p, m);
       if (m.first) offerState(m.u);
       // answer a newcomer right away so their list fills
@@ -741,7 +790,7 @@
   function canLock() { return !!(RL() && pass()); }
   function lockState(code) {
     return { c10: code.slice(1), st: 'need', key: null, rk: '', e: -1, es: null, ch: null, owner: '', list: null, s: null, sg: null, w: null,
-      cc: null, ds: '', dsE: -1, knockDp: '', by: '', vouch: '', vouchDp: '',
+      cc: null, ds: '', dsE: -1, knockDp: '', by: '', vouch: '', vouchN: 0, vouchT: 0, vouchDp: '',
       dh: null, beacons: Object.create(null), tried: Object.create(null), seen: Object.create(null), why: '', busy: false, knocks: Object.create(null), knockN: 0, knockT: 0, stale: 0, note: '' };
   }
   function locks() { var v = api.load('roomLocks', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
@@ -863,7 +912,12 @@
     if (typeof m.dp !== 'string' || m.dp.length > 200 || !m.es || typeof m.es.e !== 'number' || !Array.isArray(m.ch)) return;
     if (typeof m.sp !== 'string' || typeof m.ds !== 'string' || !Array.isArray(m.cc)) return;
     var b = L.beacons[m.u];
-    if (b && b.dp === m.dp && b.e === m.es.e) { b.t = Date.now(); return; }
+    if (b && b.dp === m.dp && b.e === m.es.e) {
+      b.t = Date.now();
+      // the owner was here already when another member opened the door: ask the owner now (b.sp and b.dp were checked)
+      if (L.key && b.sp === L.owner && b.e === L.e) vouch(r, { u: m.u, dp: b.dp });
+      return;
+    }
     R.checkChain(L.c10, m.ch).then(function (owner) {
       return Promise.all([R.verify(owner, { room: L.c10, e: m.es.e, rid: m.es.rid }, m.es.sig),
         R.checkMember(L.c10, owner, m.es.e, m.cc, m.sp, m.dp, m.ds)]);
@@ -871,7 +925,7 @@
       if (!y[0] || !y[1] || room !== r) return;
       if (L.ch && !R.extends(L.ch, m.ch)) { delete L.beacons[m.u]; return; }   // from before a handover this browser knows of
       var handed = L.ch && m.ch.length > L.ch.length;
-      L.beacons[m.u] = { dp: m.dp, e: m.es.e, h: m.ch.length, n: y[1].n, t: Date.now() };
+      L.beacons[m.u] = { dp: m.dp, sp: m.sp, e: m.es.e, h: m.ch.length, n: y[1].n, t: Date.now() };
       if (L.key && (handed || m.es.e > L.e)) {   // the owner changed the key while this browser was away: knock again
         L.key = null; L.rk = ''; L.st = 'wait'; L.tried = Object.create(null); renderRoom(); renderBar();
       }
@@ -880,11 +934,13 @@
     }, function () { /* not a member */ });
   }
   // Let in by a member, not by the owner: with the owner here now, this browser shows the owner its login too, so that the
-  // owner's own word stands behind the name (a key change keeps only those). Once per owner session and epoch.
+  // owner's own word stands behind the name (a key change keeps only those, and only those get a stone, marks()). Up to three
+  // times per owner session and epoch: an answer can get lost.
   function vouch(r, m) {
     var L = r.lk, P = pass(), id = m.dp + '|' + L.e;
-    if (isOwner(L) || !L.sg || L.dsE !== L.e || !L.by || L.vouch === id || L.busy || !P || !P.current() || !L.w || P.current().id !== L.w.id) return;
-    L.vouch = id;
+    if (isOwner(L) || !L.sg || L.dsE !== L.e || !L.by || (L.vouch === id && (L.vouchN >= 3 || Date.now() - L.vouchT < 20000)) || L.busy || !P || !P.current() || !L.w || P.current().id !== L.w.id) return;
+    L.vouchN = L.vouch === id ? L.vouchN + 1 : 1;
+    L.vouch = id; L.vouchT = Date.now();
     P.token().then(function (jwt) { return RL().box(L.dh, m.dp, { jwt: jwt, sp: L.sg.pub }); }).then(function (bx) {
       if (room !== r || !L.key) return;
       L.vouchDp = m.dp;
@@ -1517,6 +1573,7 @@
       if (e.target.id === 'drLock') { api.save('drawLockMake', e.target.checked); api.save('drawName', String($('drName').value || '').trim().slice(0, 24)); renderRoom(); }
     });
     if (window.WCSSO) window.WCSSO.on(function () { goOn(); });
+    if (window.WCSSO && window.WCSSO.onMember) window.WCSSO.onMember(function () { if (room && room.lk) { renderRoom(); api.redraw(); } });
     document.addEventListener('keydown', onKey);
     var chip = $('roomChip');
     if (chip && api.canNet) chip.addEventListener('click', function () { if ($('drawRoom').hidden || !box.getClientRects().length) openRoom(); else $('drawRoom').hidden = true; });
@@ -1540,7 +1597,8 @@
     startOnline: startOnline, stopOnline: stopOnline, watchStats: watchStats, statsWindow: STATS_MS, openRoom: openRoom, canRoom: function () { return !!(api && api.canNet); },
     clear: askClear, count: function () { return shapes().length; },
     roomLive: function () { return !!room && room.st === 'live' && (!room.lk || !!room.lk.key); },
-    inRoom: function () { return !!room; }, invited: function () { return !!pendingCode; },
+    inRoom: function () { return !!room; },
+    plain: function (v) { if (v == null) return plainMe(); api.save('roomPlain', !!v); if (room && room.lk) { send(hiMsg(room)); renderRoom(); } }, invited: function () { return !!pendingCode; },
     roomRelay: function () { return host(brokers()[0]); },
     roomSend: function (c) { send({ k: 'ch', c: c }); },
     onRoomMsg: function (f) { msgSubs.push(f); }, onRoom: function (f) { roomSubs.push(f); },

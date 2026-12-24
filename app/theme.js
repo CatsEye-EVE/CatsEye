@@ -1,7 +1,11 @@
 /* Display settings: theme (graphite, the default, classic or light), selection colour by faction, colour-blind mode and text size.
    Stored in localStorage wcmap:theme as {t, a, cvd, fz} and set on <html> as data-theme / data-accent / data-cvd / data-fs
    while the head loads, so the first paint already has them. pal() gives the colours drawn outside CSS
-   (map canvas, market charts); map.js and mktview.js read it again after on() fires. */
+   (map canvas, market charts); map.js and mktview.js read it again after on() fires.
+   Member themes (Ruby and up): kept as m beside t, the free theme underneath, so t is what shows when a membership ends
+   and nothing has to be set again. This script runs before anybody is logged in, so it goes by wcmap:lookPass, {l: 1 Ruby,
+   2 Obsidian and VIP, d: the last day it holds}: the map writes it when the tier is confirmed (member()). It holds for
+   GRACE days without a new answer (no network, EVE's login down) and never past the end of the membership. */
 (function () {
   'use strict';
 
@@ -10,6 +14,7 @@
 
   var THEMES = ['graphite', 'classic', 'light'], ACCENTS = ['', 'amarr', 'caldari', 'gallente', 'minmatar'];
   var SIZES = ['', 'l', 'xl'], SCALE = { '': 1, l: 1.125, xl: 1.25 };   // text size: normal, large, larger (matches --fz in map.css)
+  var MEMBER = { ruby: 1, nebula: 1, obsidian: 2 }, PASS = 'wcmap:lookPass', GRACE = 7;   // the level each member theme needs
   var KEY = 'wcmap:theme', root = document.documentElement, subs = [];
 
   // In-game security colours, 0.0 and below .. 1.0; the colour-blind set keeps highsec blue, lowsec orange, null purple.
@@ -66,6 +71,35 @@
       heatMid: '#55534f', heatNone: '#6e6b66'
     }
   };
+  // member themes are dark: Graphite with their own ground, lines and map greys (same names as in app/map.css)
+  function dark(o) { return Object.assign({}, PAL.graphite, o); }
+  PAL.ruby = dark({
+    bg: '#120c0e', ink: '#f8eeee', good: '#62b582', bad: '#ff7263', alarm: '#f2483c', amber: '#dba24e',
+    hub: { turnur: '#5fc0aa', thera: '#b994e2', chain: '#e8aa4a' }, route: { short: '#7eb0de', safe: '#62b582' },
+    poch: '#de6a76', camp: '#e48c34', inc: '#98cb52', avoid: '#ff7263', npc: '#6e5d62', empire: '#33252a', off: '#2a1e22', neutral: '#9b8a8e',
+    gate: '172, 134, 142', gateA: [0.42, 0.26], region: 'rgba(238, 218, 220, 0.58)', cons: 'rgba(190, 160, 166, 0.85)',
+    sysHi: 'rgba(214, 192, 196, 0.88)', sysLo: 'rgba(244, 230, 232, 0.95)', halo: 'rgba(18, 12, 14, 0.9)',
+    chart: { line: '#7eb0de', band: 'rgba(126, 176, 222, 0.12)', vol: '#4a6d92', volOn: '#7eb0de', grid: '#2f2026', surface: '#1d1317', cross: '#9b8a8e' },
+    heatMid: '#33262b', heatNone: '#20161a'
+  });
+  PAL.nebula = dark({
+    bg: '#0a0c18', ink: '#f0f2fd', good: '#5cc08d', bad: '#f2706c', alarm: '#f04a44', amber: '#dda650',
+    hub: { turnur: '#4fcbb8', thera: '#c58cf0', chain: '#eab04c' }, route: { short: '#62b6ea', safe: '#5cc08d' },
+    poch: '#e2667a', camp: '#e68f38', inc: '#9cd054', avoid: '#f2706c', npc: '#5d6488', empire: '#262c48', off: '#1e233c', neutral: '#8a92b4',
+    gate: '128, 142, 205', gateA: [0.42, 0.26], region: 'rgba(214, 220, 246, 0.62)', cons: 'rgba(158, 168, 210, 0.85)',
+    sysHi: 'rgba(190, 198, 228, 0.88)', sysLo: 'rgba(230, 234, 250, 0.95)', halo: 'rgba(10, 12, 24, 0.9)', soften: 0.12, indieSat: 50,
+    chart: { line: '#62b6ea', band: 'rgba(98, 182, 234, 0.12)', vol: '#2f6f9c', volOn: '#62b6ea', grid: '#1e2442', surface: '#13172b', cross: '#8a92b4' },
+    heatMid: '#262b45', heatNone: '#171b30'
+  });
+  PAL.obsidian = dark({
+    bg: '#050507', ink: '#f6f5fb', good: '#63bb86', bad: '#ee6b60', alarm: '#ea463d', amber: '#dba44b',
+    hub: { turnur: '#5dc4b0', thera: '#c08cf0', chain: '#e8ab47' }, route: { short: '#74b2e8', safe: '#63bb86' },
+    poch: '#dc6672', camp: '#e48a30', inc: '#97cc50', avoid: '#ee6b60', npc: '#5f5d69', empire: '#25242d', off: '#1d1c24', neutral: '#8b8996',
+    gate: '146, 142, 168', gateA: [0.42, 0.25], region: 'rgba(226, 224, 238, 0.6)', cons: 'rgba(168, 165, 184, 0.85)',
+    sysHi: 'rgba(200, 198, 212, 0.88)', sysLo: 'rgba(238, 236, 246, 0.95)', halo: 'rgba(5, 5, 7, 0.92)', soften: 0.18, indieSat: 48,
+    chart: { line: '#74b2e8', band: 'rgba(116, 178, 232, 0.12)', vol: '#3a678f', volOn: '#74b2e8', grid: '#1d1c25', surface: '#0f0f13', cross: '#8b8996' },
+    heatMid: '#26252e', heatNone: '#15141a'
+  });
   // colour-blind mode: good becomes blue, so good/bad and gains/losses differ in hue for every type of colour blindness
   var CVD = { good: '#5b9bd5', heatUp: ['#1f4a78', '#245d96', '#2a70b3', '#3384cc'] };
 
@@ -73,31 +107,54 @@
     var v = null;
     try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* storage blocked */ }
     v = v && typeof v === 'object' ? v : {};
-    return { t: THEMES.indexOf(v.t) >= 0 ? v.t : 'graphite', a: ACCENTS.indexOf(v.a) >= 0 ? v.a : '', cvd: v.cvd === true, fz: SIZES.indexOf(v.fz) >= 0 ? v.fz : '' };
+    return { t: THEMES.indexOf(v.t) >= 0 ? v.t : 'graphite', m: need(v.m) ? v.m : '', a: ACCENTS.indexOf(v.a) >= 0 ? v.a : '', cvd: v.cvd === true, fz: SIZES.indexOf(v.fz) >= 0 ? v.fz : '' };
   }
-  var cur = read();
+  function need(m) { return typeof m === 'string' && Object.prototype.hasOwnProperty.call(MEMBER, m) ? MEMBER[m] : 0; }
+  function day(n) { return new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); }   // EVE's day, like the dates of the list
+  // 0, 1 or 2 from the pass. A day further off than member() ever writes is not one of its own
+  function readPass() {
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem(PASS)); } catch (e) { /* storage blocked */ }
+    return v && (v.l === 1 || v.l === 2) && typeof v.d === 'string' && v.d >= day(0) && v.d <= day(GRACE + 1) ? v.l : 0;
+  }
+  var cur = read(), lvl = readPass();
+  function worn() { return cur.m && lvl >= need(cur.m) ? cur.m : cur.t; }   // the theme on the page
+  // The map's word on the tier: {tier, until} of WCSSO, or false once it is known that nobody here has one. Never called
+  // while that is not known
+  function member(x) {
+    var was = worn(), l = !x ? 0 : x.tier === 'Ruby' ? 1 : 2, end = day(GRACE);
+    if (l && x.until && x.until < end) end = x.until;
+    try { if (l) localStorage.setItem(PASS, JSON.stringify({ l: l, d: end })); else localStorage.removeItem(PASS); } catch (e) { /* storage blocked: this page only */ }
+    var other = l !== lvl;
+    lvl = l;
+    if (worn() !== was) apply();
+    if (other) notify();
+  }
 
   function apply() {
-    root.setAttribute('data-theme', cur.t);
+    var w = worn();
+    root.setAttribute('data-theme', w);
     if (cur.a) root.setAttribute('data-accent', cur.a); else root.removeAttribute('data-accent');
     if (cur.cvd) root.setAttribute('data-cvd', ''); else root.removeAttribute('data-cvd');
     if (cur.fz) root.setAttribute('data-fs', cur.fz); else root.removeAttribute('data-fs');
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', cur.t === 'classic' ? '#0a0e12' : cur.t === 'light' ? '#f4f3ef' : '#151618');
+    if (m) m.setAttribute('content', { classic: '#0a0e12', light: '#f4f3ef', ruby: '#181013', nebula: '#0f1222', obsidian: '#0a0a0d' }[w] || '#151618');
   }
   function notify() { subs.forEach(function (fn) { try { fn(get()); } catch (e) { /* one listener must not stop the rest */ } }); }
-  function get() { return { t: cur.t, a: cur.a, cvd: cur.cvd, fz: cur.fz }; }
+  function get() { return { t: worn(), a: cur.a, cvd: cur.cvd, fz: cur.fz }; }
+  // t: a free theme, which takes a member theme off; m: a member theme over the free one
   function set(o) {
-    var next = { t: o.t != null ? o.t : cur.t, a: o.a != null ? o.a : cur.a, cvd: o.cvd != null ? !!o.cvd : cur.cvd, fz: o.fz != null ? o.fz : cur.fz };
+    if (o.m && (!need(o.m) || lvl < need(o.m))) return;
+    var next = { t: o.t != null ? o.t : cur.t, m: o.m != null ? o.m : o.t != null ? '' : cur.m, a: o.a != null ? o.a : cur.a, cvd: o.cvd != null ? !!o.cvd : cur.cvd, fz: o.fz != null ? o.fz : cur.fz };
     if (THEMES.indexOf(next.t) < 0 || ACCENTS.indexOf(next.a) < 0 || SIZES.indexOf(next.fz) < 0) return;
     cur = next;
     try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch (e) { /* storage blocked: this page only */ }
     apply(); notify();
   }
   function pal() {
-    var b = PAL[cur.t], p = {}, k;
+    var b = PAL[worn()], p = {}, k;
     for (k in b) p[k] = b[k];
-    var lt = cur.t === 'light';
+    var lt = worn() === 'light';
     p.sec = lt ? SEC_LIGHT : SEC;
     if (cur.cvd) { p.good = lt ? '#2f6fb0' : CVD.good; p.heatUp = CVD.heatUp; p.sec = lt ? SEC_LIGHT_CVD : SEC_CVD; }
     p.accent = (getComputedStyle(root).getPropertyValue('--accent') || '').trim() || p.ink;
@@ -107,7 +164,13 @@
 
   apply();
   // another tab changed the setting
-  window.addEventListener('storage', function (e) { if (e.key === KEY) { cur = read(); apply(); notify(); } });
+  window.addEventListener('storage', function (e) { 
+    if (e.key !== KEY && e.key !== PASS && e.key !== null) return;
+    var l = lvl;
+    lvl = readPass();
+    if (e.key === PASS && l === lvl) return;   // only its last day moved on
+    cur = read(); apply(); notify();
+  });
 
   function scale() { return SCALE[cur.fz] || 1; }   // for text drawn on canvases
 
@@ -122,7 +185,7 @@
     if (s && Array.isArray(s.r) && s.vw === innerWidth && Math.abs(s.vh - innerHeight) < 160 && s.r.every(isFinite)) {
       var px = function (k, v) { root.style.setProperty('--s-' + k, Math.round(v) + 'px'); };
       px('x', s.r[0]); px('y', s.r[1]); px('w', s.r[2]); px('h', s.r[3] + innerHeight - s.vh);   // a phone's address bar comes and goes
-      if (onMap && s.t === cur.t && /^data:image\/(webp|jpeg);base64,[\w+/=]+$/.test(s.d)) {
+      if (onMap && s.t === worn() && /^data:image\/(webp|jpeg);base64,[\w+/=]+$/.test(s.d)) {
         root.style.setProperty('--s-img', 'url("' + s.d + '")');
         root.style.setProperty('--s-size', Math.round(s.r[2]) + 'px ' + Math.round(s.r[3]) + 'px');
         root.style.setProperty('--s-pad', '0px');
@@ -145,5 +208,5 @@
   }
   starting();
 
-  window.WCTheme = { started: started, get: get, set: set, pal: pal, on: on, scale: scale, themes: THEMES.slice(), accents: ACCENTS.slice(), sizes: SIZES.slice() };
+  window.WCTheme = { started: started, get: get, set: set, pal: pal, on: on, scale: scale, member: member, level: function () { return lvl; }, looks: Object.assign({}, MEMBER), themes: THEMES.slice(), accents: ACCENTS.slice(), sizes: SIZES.slice() };
 })();
