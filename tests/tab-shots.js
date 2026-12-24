@@ -66,7 +66,7 @@ function login() {   // invented characters; nobody's ids, so EVE's grey portrai
     // anything wider than the screen, or a tab or switch whose text does not fit
     const chk = await cdp('Runtime.evaluate', { returnByValue: true, expression: "JSON.stringify({over: document.documentElement.scrollWidth - innerWidth, bar: document.querySelector('.bar').className + ' ' + document.querySelector('.bar').offsetHeight, cut: [...document.querySelectorAll('.bar button, .util-nav button, #mnav button, .mcats button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim().slice(0, 30))})" });
     console.log('CHECK ' + name + ' ' + (chk.result && chk.result.value));
-    const v = (await cdp('Page.captureScreenshot', Object.assign({ format: 'webp', quality: 80 }, clip && { clip: { x: clip[0], y: clip[1], width: clip[2], height: clip[3], scale: 1 } }))).data; ws.close(); kid.kill();
+    const v = (await cdp('Page.captureScreenshot', Object.assign({ format: 'webp', quality: 92 }, clip && { clip: { x: clip[0], y: clip[1], width: clip[2], height: clip[3], scale: 1 } }))).data; ws.close(); kid.kill();
     for (let i = 0; i * 3000 < v.length; i++) { console.log('SHOT ' + name + ' ' + i + ' ' + v.slice(i * 3000, i * 3000 + 3000) + ' END'); if (i % 4 === 0) await nap(15); }
     console.log('LEN ' + name + ' ' + v.length);
   };
