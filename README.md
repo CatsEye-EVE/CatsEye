@@ -13,7 +13,6 @@ English · [한국어](README.ko.md) · [日本語](README.ja.md) · [Русск
 - Use the same bookmarks and settings on PC, laptop and phone (Ruby and up). Turn on Sync between devices in the character menu. Your settings are locked before they are stored, so not even we can read them.
 - Members from Ruby up can hide banners in Settings, and the membership table now starts with the price.
 - The session count no longer drops out when you come back from another window.
-- The pilot analysis and local intel now mark pilots who flew in the Alliance Tournament (AT), read from the public killmails of its matches.
 <!-- release:end -->
 
 Cat's Eye is a free EVE Online map and route planner, in your browser or as a desktop app. Plot a route and the gate camps and roaming gangs on it show up with it. Capital jumps stop where you can dock, Thera and Turnur offer the shorter way when there is one, and the five trade hubs sit side by side before you haul. Built by a capsuleer, for capsuleers.

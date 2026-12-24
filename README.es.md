@@ -12,7 +12,6 @@
 - Los mismos marcadores y ajustes en PC, portátil y móvil (desde Ruby). Activa «Sincronizar dispositivos» en el menú del personaje. Los ajustes se guardan cifrados: ni siquiera nosotros podemos leerlos.
 - Desde Ruby puedes ocultar los banners en Ajustes, y la tabla de membresías empieza ahora por el precio.
 - El número de sesiones ya no se pierde al volver de otra ventana.
-- El análisis de pilotos y la intel de local señalan a quienes participaron en el Alliance Tournament (AT), según las killmails públicas de los combates.
 <!-- release:end -->
 
 Mapa y planificador de rutas gratuito para EVE Online, en el navegador o como app de escritorio. Al trazar una ruta ves los gatecamps y gangs en roaming que hay en ella. Los saltos de capitales paran donde puedes atracar, Thera y Turnur ofrecen el camino corto cuando lo hay, y antes de transportar comparas los cinco hubs comerciales lado a lado.
