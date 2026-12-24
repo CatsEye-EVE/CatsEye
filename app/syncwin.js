@@ -81,7 +81,7 @@
   function time(ms) { return new Date(ms).toLocaleString(E.locale(), new Date(ms).toDateString() === new Date().toDateString() ? { hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   function why(e) {   // what went wrong, in the player's words
     var m = e && e.message;
-    return m === 'tier' ? (st.me ? T('eTierNew', st.me.name) : T('eTier', day((e.body && e.body.until) || Date.now()))) : m === 'code' ? T('eCode') : m === 'day' ? T('eDay') : m === 'form' ? T('eForm') : m === 'closed' ? T('eClosed') : m === 'version' ? T('eVersion') :
+    return m === 'tier' ? (st.me && !(e.body && e.body.until) ? T('eTierNew', st.me.name) : T('eTier', day((e.body && e.body.until) || Date.now()))) : m === 'code' ? T('eCode') : m === 'day' ? T('eDay') : m === 'form' ? T('eForm') : m === 'closed' ? T('eClosed') : m === 'version' ? T('eVersion') :
       m === 'many' ? T('eMany') : ['login', 'old', 'scope', 'owner', 'state', 'token'].indexOf(m) >= 0 ? T('eLogin') : T('eNet');
   }
   function btn(act, text, cls, more) { return '<button type="button" data-sy="' + act + '"' + (cls ? ' class="' + cls + '"' : '') + (more || '') + '>' + E.esc(text) + '</button>'; }

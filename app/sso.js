@@ -15,6 +15,8 @@
    handed to the owner window once (app/admin.js, for tools/gift-bot.js) and never stored here.
    Proof (WCSSO.proof): an access token that says who somebody is and opens nothing else, for the store of player reports
    (app/optell.js, server/reports). The token of a login with other permissions is never sent there.
+   Name (WCSSO.who): the same once, for joining a device or a character to the sync (app/sync.js, server/sync). The access token
+   is handed to that window and the refresh token is not kept, so the room pass and the logins stay as they were.
    Owner's list (WCSSO.mine): a login of the owner's own character for reading those reports. Only its access token is kept,
    in the memory of the page; the refresh token is given back at once. */
 (function () {
@@ -44,7 +46,7 @@
     'esi-characters.read_standings.v1', 'esi-assets.read_assets.v1', 'esi-wallet.read_character_wallet.v1',
     'esi-universe.read_structures.v1', 'esi-contracts.read_character_contracts.v1']);
   var KEY = 'wcmap:sso', PENDING = 'wcmap:ssoPending', PASS = 'wcmap:ssoRoom', PASS_SCOPE = 'publicData', KEY_PASS = 2, KEY_SCOPE = 'esi-wallet.read_character_wallet.v1',
-    MINE_PASS = 3, MINE_SCOPE = 'esi-ui.write_waypoint.v1';   // a scope no room pass has: see server/reports/worker.js
+    WHO_PASS = 4, MINE_PASS = 3, MINE_SCOPE = 'esi-ui.write_waypoint.v1';   // a scope no room pass has: see server/reports/worker.js
   var LAST = 'wcmap:ssoLast', LAST_MS = 30 * 60e3;   // the last login made for one character: who was meant, who came back
   var TIMEOUT_MS = 20000;
   var FRESH_MS = 5 * 60e3;   // a token is renewed this long before it runs out: a slow ESI page can take minutes
@@ -284,6 +286,7 @@
           if (j.refresh_token) post('revoke', { token_type_hint: 'refresh_token', token: j.refresh_token, client_id: CLIENT_ID }).catch(function () { /* best effort */ });
           return { id: mc.id, name: mc.name, pass: true, mine: mc.id === PLAN.to.id ? j.access_token : '', exp: mc.exp || Date.now() + 1199e3 };
         }
+        if (pass === WHO_PASS) { var wc = claims(j.access_token); return { id: wc.id, name: wc.name, pass: true, who: j.access_token }; }
         if (idleDays && storeIdle(idleDays, Date.now())) scheduleIdle();
         if (pass) { var pc = passTake(j); emit(); return { id: pc.id, name: pc.name, pass: true }; }
         var meant = want ? charOf(want) : null, c = take(j, true), x = read();
@@ -557,8 +560,10 @@
     });
   }
 
+  var outSubs = [];   // onOut(f): everybody is being signed out of this device
   // Drop local credentials immediately. Remote revocation is best-effort, including when offline.
   function logoutAll() {
+    outSubs.forEach(function (f) { try { f(); } catch (e) { /* listener */ } });
     loginEpoch++;
     var chars = read().chars;
     chars.forEach(function (c) {
@@ -782,6 +787,8 @@
     PLAN: PLAN,
     key: function () { return login(null, KEY_PASS); },
     mine: function () { return login(null, MINE_PASS); },
+    who: function () { return login(null, WHO_PASS); },
+    onOut: function (f) { outSubs.push(f); },
     plain: plain, proof: proof,
     openFor: openFor,
     onMember: function (f) { allySubs.push(f); },

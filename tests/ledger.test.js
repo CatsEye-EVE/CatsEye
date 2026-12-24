@@ -229,7 +229,7 @@ test('every setting the app saves is either in the backup or named here as left 
   const LEFT_OUT = ('regHist actLine admin adminBox agentFind asHist asVal cam capVia cfTab chain chainAuto chainLook chainTab chainUndo chainZoom colorHide compact compactKey cyno dense ' +
     'draw drawBroker drawColor drawLockMake drawName drawOpen dsView ends2 fatigueEnd fwPer fwSnap fwView gankBoost gankConcord gankMode hideUi highlightConstellation hour infoFold intelAuto intelMe lang ' +
     'lastRoom layers legendFold liveTab lpOff mapFps meFollow menuFold mineOpen mkt mktHeat mode nameLang names noCount noLancer noticeClosed noticeOpen open opiCorp opiLast opiUsed oplLast oplUsed reportLog roomLocks seen ' +
-    'sheetFold show snap stOnly stops tool view whRoute whSize whrefPick whrefTab zHour zoomInv').split(' ');
+    'sheetFold show snap stOnly stops sync syncDoc syncUndo tool view whRoute whSize whrefPick whrefTab zHour zoomInv').split(' ');
   const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '..', 'app');
   const used = new Set();
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js')))

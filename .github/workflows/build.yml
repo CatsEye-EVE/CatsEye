@@ -37,6 +37,8 @@ on:
       - 'app/opknown.js'
       - 'app/optell.js'
       - 'app/admin-reports.js'
+      - 'app/sync.js'
+      - 'app/syncwin.js'
       - 'app/opshare.js'
       - 'app/shot.js'
       - 'data/combat.js'

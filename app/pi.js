@@ -609,7 +609,8 @@
     taxRate: taxRate, planets: planets, factories: factories, perPlanet: perPlanet, row: row, rows: rows,
     fromFor: fromFor, planetHours: planetHours, unitsPerDay: unitsPerDay,
     skillLevels: skillLevels, allTypes: allTypes, readCfg: readCfg, VOL: VOL, tree: tree, totals: totals, treeQty: treeQty,
-    init: init, show: show, setLang: setLang
+    init: init, show: show, setLang: setLang,
+    reload: function () { if (!api) return; cfg = readCfg(api.load('pi', null)); if (built) { form(); out(); } }   // the sync wrote them
   };
   if (typeof module === 'object' && module.exports) module.exports = WCPI;
   else root.WCPI = WCPI;

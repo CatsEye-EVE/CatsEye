@@ -3195,9 +3195,10 @@
     if (!shown) { searchIdx = null; return; }
     show();
   }
+  function reload() { if (inited) { feeCfg = loadFees(); loadHaul(); markNav(); setLang(); } }   // the sync wrote fees, hauling or lists
   function setTheme() {
     applyTheme();
     if (inited && shown) show();
   }
-  window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage, openAssets: openAssets };
+  window.WCMktView = { init: init, show: show, hide: hide, setLang: setLang, setTheme: setTheme, pageKey: pageKey, goPage: goPage, openAssets: openAssets, reload: reload };
 })();
