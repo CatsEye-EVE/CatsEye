@@ -6,7 +6,7 @@ const { start } = require('./asset-page');
 const { read } = require('./helpers');
 
 function mock() {
-  const S = window.WCSSO, R = window.WCRoomLock, real = window.fetch.bind(window), ME = { id: 90000001, name: 'Olga Sample' };
+  const S = window.WCSSO, real = window.fetch.bind(window), ME = { id: 90000001, name: 'Olga Sample' };
   const PEOPLE = [ME, { id: 90000002, name: 'Ada Sample' }, { id: 90000003, name: 'Bo Sample' }, { id: 90000004, name: 'Vi Sample' }, { id: 90000005, name: 'Cyn Sample' }], CORP = 98000001;
   const b64 = (o) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const row = (kind, id, tier) => ({ kind, id, name: 'Sample', tier, from: '2020-01-01' });
@@ -27,13 +27,13 @@ function mock() {
   const until = async (f, what) => { for (let i = 0; i < 400; i++) { if (f()) return; await wait(); await new Promise((ok) => setTimeout(ok, 15)); } throw Error('waited for ' + what); };
   // a relay that answers and keeps silent
   window.wire = (topic, on, state) => { setTimeout(() => state('live'), 1); return { pub() {}, sub() {}, unsub() {}, close() {} }; };
-  R.jwks = async () => ({ keys: [] }); R.checkToken = async () => ME; R.names = async () => [];
-  R.affiliation = async (l) => l.map((id) => ({ character_id: id, corporation_id: CORP }));
   window.looks = {
     until, rows(tier) { mine = tier; S.recheck(); },
     async room() {
       S.pass.current = () => ME; S.pass.token = async () => 'x';
-      const T = window.T;
+      const T = window.T, R = window.WCRoomLock;
+      R.jwks = async () => ({ keys: [] }); R.checkToken = async () => ME; R.names = async () => [];
+      R.affiliation = async (l) => l.map((id) => ({ character_id: id, corporation_id: CORP }));
       window.WCDraw.openRoom(); await T.createLocked('Olga', ''); await until(() => T.room() && T.room().lk.dsE === 0 && T.room().st === 'live', 'the room');
       const L = T.room().lk; let q = Date.now();
       const COLOR = ['#ffb02e', '#5fca86', '#4fb8d4', '#b48cff'], AT = [[0.36, 0.42], [0.6, 0.3], [0.52, 0.62], [0.72, 0.52]], c = document.getElementById('map').getBoundingClientRect();
@@ -60,7 +60,7 @@ const drawJs = () => {
 function open(before, pages) {
   const js = (body) => ({ type: 'application/javascript; charset=utf-8', body });
   const login = "localStorage.setItem('wcmap:sso', JSON.stringify({ cur: 90000001, chars: [{ id: 90000001, name: 'Olga Sample', rt: 'x' }], extra: [] }));";
-  return start(Object.assign({ 'mock-assets.js': js('addEventListener("DOMContentLoaded", ' + mock.toString() + ', { once: true, capture: true })'), 'app/draw.js': js(drawJs()), 'login.js': js(login), 'before.js': js('(' + before.toString() + ')()'),
+  return start(Object.assign({ 'mock-assets.js': js('(' + mock.toString() + ')()'), 'app/draw.js': js(drawJs()), 'login.js': js(login), 'before.js': js('(' + before.toString() + ')()'),
     tick: { type: 'text/plain', body: '.' } }, pages), ['login.js', 'before.js']);
 }
 module.exports = { open };
