@@ -46,7 +46,7 @@ function mock() {
         const at = T.toMap(c.width * AT[i][0], c.height * AT[i][1]);
         T.handle({ k: 'cur', u, x: at.x, y: at.y, q: ++q });
       }
-      await until(() => Object.values(T.room().peers).filter((p) => p.w).length === 4 && Object.values(T.room().peers).filter((p) => p.mk).length === 2, 'the marks');
+      await until(() => Object.values(T.room().peers).filter((p) => p.w).length === 4 && Object.values(T.room().peers).filter((p) => p.mk).length === 2 && document.querySelectorAll('.dr-people .dr-gem').length === 5, 'the marks');
     }
   };
 }
