@@ -433,7 +433,9 @@
       if ((!st || !st.info) && !(Array.isArray(first) && first.length)) throw new Error(c.t('opi.noData'));
       return Promise.all([morePages(c, target, first), target.kind === 'character' ? null : groupPages(c, target, level === 2, first)]).then(function (g) {
         var kms = g[0], r = analyze(target.kind, target.id, st, kms, Date.now(), ships);
-        if (g[1]) withFleets(r, st, kms, g[1], ships, level);
+        return Promise.resolve(g[1] ? withFleets(c, r, st, kms, g[1], ships, level) : null).then(function () { return { kms: kms, r: r }; });
+      }).then(function (g) {
+        var kms = g.kms, r = g.r;
         r.model = TIERS[r.grp || target.kind === 'character' ? level || 0 : 0]; r.tier = TIERS[level || 0];
         if (!r.name) r.name = target.name || String(target.id);
         if (target.kind === 'character' && root.WCInsight) r.ins = root.WCInsight.analyse(kms, target.id, ships.group, Date.now() / 1000, kms.length < PAGE);
@@ -568,11 +570,11 @@
   }
   // doctrines, commanders and regulars from all of it; who they fly with, where and in what too, for every tier.
   // Silver names the first two doctrines and keeps only how many commanders and regulars it found; Ruby leaves the regulars out
-  function withFleets(r, st, kms, got, ships, level) {
+  function withFleets(c, r, st, kms, got, ships, level) {
     var once = function (l) { var seen = {}; return l.filter(function (k) { return k && k.killmail_id && !seen[k.killmail_id] && (seen[k.killmail_id] = 1); }); };
     var read = once((Array.isArray(kms) ? kms : []).concat(got.pages, got.few ? got.more : [])), all = once(read.concat(got.more)), file = got.file;
     var side = r.kind === 'alliance' ? 'alliance_id' : 'corporation_id', w;
-    var grp = root.WCGroup.read(read, function (p) { return !!p && p[side] === r.id; }, function (ty) { return ships.group(ty) || 0; }, r.at, { file: file, more: got.more, docs: root.WCGroup.DOCS[level || 0] });
+    var grp = root.WCGroup.read(read, function (p) { return !!p && p[side] === r.id; }, function (ty) { return ships.group(ty) || 0; }, r.at, { file: file, more: got.more, docs: root.WCGroup.DOCS[level || 0], pool: true });
     grp.src = file ? 'file' : got.few ? 'few' : 'pages';
     // what the lists below go by: the file's own, made by analyze() from all its killmails, or the pages just read
     w = file ? file.w : analyze(r.kind, r.id, st, read, r.at, ships);
@@ -586,12 +588,26 @@
     if (!file) { r.hours = w.hours; r.fights.hours = w.fights.hours; } else if (r.fights.hours && w.hours) r.hours = w.hours;
     r.fights.wide = file ? file.fights : w.fights.n; r.fights.wideK = file ? file.kf : w.fights.kf;
     r.wide = { n: grp.n, from: grp.from, to: Math.max(grp.to, r.to || 0) };
-    if (level !== 2) r.found = { docs: grp.named, fcs: grp.fcs.length, steady: grp.steady };
     if (root.WCCorp) r.facts = file ? file.x : root.WCCorp.facts(read, function (p) { return !!p && p[side] === r.id; }, r.at || Date.now(), got.region, whole(once((Array.isArray(kms) ? kms : []).concat(got.pages))));
     grp.lv = level || 0;
-    if (!level) grp.fcs = [];
-    if (level === 2) { grp.deep = 1; if (root.WCFit) grp.used = root.WCFit.seen(all, r.id, r.at / 1000, side); } else { grp.core = []; grp.roles = {}; }
-    r.grp = grp;
+    return stayed(c, r, grp, side).then(function () {
+      if (level !== 2) r.found = { docs: grp.named, fcs: grp.fcs.length, steady: grp.steady };
+      if (!level) grp.fcs = [];
+      if (level === 2) { grp.deep = 1; if (root.WCFit) grp.used = root.WCFit.seen(all, r.id, r.at / 1000, side); } else { grp.core = []; grp.roles = {}; }
+      r.grp = grp;
+    });
+  }
+  // Killmails keep the corporation of their day, and the Monitor's page reaches back years: whoever has left since is not
+  // named. ESI's affiliation says where everybody is now. Without its word a likely FC is named only when the last fight
+  // in the Monitor is under STAY old; the fleets are of the last 90 days, so the regulars stay
+  var STAY = 30 * 864e5;
+  function stayed(c, r, grp, side) {
+    var l = root.WCGroup.ids(grp, true), now = {};
+    return Promise.resolve(l.length && c.esiPost ? c.esiPost('/characters/affiliation', l.slice(0, 1000)) : []).catch(function () { return []; }).then(function (a) {
+      (Array.isArray(a) ? a : []).forEach(function (x) { if (x && x.character_id && x.corporation_id) now[x.character_id] = x; });
+      root.WCGroup.trim(grp, function (id, last) { return now[id] ? now[id][side] === r.id : !last || r.at - last < STAY; });
+      grp.fcs.concat(grp.core).forEach(function (x) { if (now[x.id]) x.corp = now[x.id].corporation_id; });
+    });
   }
   // A busy pilot's newest page is two weeks. The older pages read for the companions (history(), up to 600 killmails) go into
   // the lists as well. Checked on 520 pilots with 400 killmails and more in 76 days against the two weeks after them
