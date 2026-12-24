@@ -99,7 +99,7 @@
     }
     var err = Y.state.err, dis = Y.state.busy ? ' disabled' : '', hid = hiddenN();
     if (err) h += p(err === 'tier' ? T('eTier', day(Y.state.until || Date.now())) : err === 'code' ? T('eOpen') : why({ message: err }), 'sy-warn') + (err === 'tier' ? '<div class="adm-acts">' + btn('tiers', T('tiers')) + '</div>' : '');
-    h += '<div class="sy-row"><b role="status">' + E.esc(Y.state.busy ? T('wait') : T(err && err !== 'net' ? 'holdAt' : 'onAt', time(c.at))) + '</b>' + btn('now', T('now'), '', dis) + '</div>';
+    h += '<div class="sy-row"><b role="status">' + E.esc(Y.state.busy ? T('wait') : err && err !== 'net' ? T('holdAt', time(c.at)) : T('onAt', time(c.at))) + '</b>' + btn('now', T('now'), '', dis) + '</div>';
     if (hid) h += p(T('more', hid), 'note');
     h += '<section><h3>' + E.esc(T('code')) + '</h3>' + (st.code ? codeBox() : '<div class="adm-acts">' + btn('show', T('show')) + '</div>') + '</section>';
     h += '<section><h3>' + E.esc(T('chars')) + '</h3>' + p(T('charsV'), 'note') + '<ul class="adm-list sy-chars">' + (c.chars || []).map(function (id) {
