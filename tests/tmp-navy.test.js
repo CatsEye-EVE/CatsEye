@@ -31,7 +31,7 @@ function gallery() {
     row('킬 피드 16', (id) => wrap(img(id, 'icon', 32, 16, 'gk-ship'), id, 16, 'gk')) + row('디스캔 20', (id) => wrap(img(id, 'icon', 64, 20, 'ds-img'), id, 20)) +
     row('체인 22', (id) => wrap(img(id, 'render', 64, 22, 'ch-ship'), id, 22)) + row('디스캔 28', (id) => wrap(img(id, 'icon', 64, 28, 'ds-img'), id, 28)) +
     row('마켓 32', (id) => wrap(img(id, 'icon', 32, 32, 'micon'), id, 32)) + row('갱크 40', (id) => wrap(img(id, 'icon', 64, 40, 'ds-img'), id, 40)) + row('마켓 64', (id) => wrap(img(id, 'icon', 64, 64, 'micon'), id, 64)) + '<div style="max-width:560px">' + grid + '</div><div id="card"></div>';
-  if (!before) WCPvpReport.picture(document, a, r, { where: 'Jita', start: T0, secs: 240 }).then((c) => { c.style.cssText = 'width:900px;display:block'; document.getElementById('card').append(c); }, (e) => { document.getElementById('card').textContent = 'CARD ' + e.message; });
+  if (p.get('card')) WCPvpReport.picture(document, a, r, { where: 'Jita', start: T0, secs: 240 }).then((c) => { c.style.cssText = 'width:900px;display:block'; document.getElementById('card').append(c); }, (e) => { document.getElementById('card').textContent = 'CARD ' + e.message; });
 }
 function probe() {
   const D = WC_SHIPS, U = WCUtil, out = [], rows = D.t.filter((r) => U.metaOf(r[0]));
@@ -47,11 +47,11 @@ function real() {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), q = (s) => document.querySelector(s);
   addEventListener('load', () => setTimeout(async () => {
     if (p.get('v') === 'market') {
-      q('[data-view="market"]').click(); await wait(1500);
+      q('[data-view="mkt"]').click(); await wait(1500);
       WCMktView.goPage('i:17634'); await wait(1500);
     } else {
       q('[data-view="util"]').click(); await wait(500);
-      const b = [...document.querySelectorAll('[data-page="dscan"],[data-util="dscan"]')].find((x) => x.tagName === 'BUTTON' || x.tagName === 'A'); if (b) b.click(); await wait(400);
+      const b = q('[data-upage="dscan"]'); if (b) b.click(); await wait(400);
       const D = WC_SHIPS;
       q('#dsIn').value = [17634, 17634, 17843, 17709, 29344, 33153, 17812, 17715, 621].map((id, i) => id + '\tShip ' + i + '\t' + D.t.find((r) => r[0] === id)[3] + '\t' + (i * 7 + 3) + ' km').join('\n');
       q('#dsIn').dispatchEvent(new Event('input', { bubbles: true })); q('#dsIn').dispatchEvent(new Event('paste', { bubbles: true })); await wait(1500);
@@ -62,17 +62,17 @@ function real() {
 const js = (f) => ({ type: 'application/javascript', body: '(' + f.toString() + ')()' });
 test('pictures', { skip: !chrome, timeout: 400000 }, async (t) => {
   const libs = ['data/ships.js', 'app/i18n.js', 'app/util.js', 'app/pvpreport.js'].map((f) => '<script src="' + f + '"></script>').join('');
-  const g = (css) => ({ type: 'text/html; charset=utf-8', body: '<!doctype html><html><head><link rel="stylesheet" href="' + css + '"></head><body>' + libs + '<script src="gallery.js"></script></body></html>' });
+  const g = (css) => ({ type: 'text/html; charset=utf-8', body: '<!doctype html><html><head><link rel="stylesheet" href="app/fonts.css"><link rel="stylesheet" href="' + css + '"></head><body>' + libs + '<script src="gallery.js"></script></body></html>' });
   const pages = { 'gallery.js': js(gallery), 'probe.js': js(probe), 'real.js': js(real), 'before.css': { type: 'text/css', body: read('tests/tmp-before.css') }, 'g1': g('before.css'), 'g0': g('app/map.css'),
     'probe': { type: 'text/html', body: '<!doctype html><body>' + libs + '<script src="probe.js"></script>' } };
-  for (const th of ['graphite', 'light']) pages['pair-' + th] = { type: 'text/html', body: '<!doctype html><body style="margin:0;display:flex">' + [1, 0].map((b) => '<iframe style="border:0;width:600px;height:1500px" src="/g' + b + '?b=' + b + '&th=' + th + '"></iframe>').join('') };
+  for (const th of ['graphite', 'light']) pages['pair-' + th] = { type: 'text/html', body: '<!doctype html><body style="margin:0;display:flex">' + [1, 0].map((b) => '<iframe style="border:0;width:600px;height:770px" src="/g' + b + '?b=' + b + '&th=' + th + '"></iframe>').join('') };
   for (const w of [1280, 390]) pages['w' + w] = { type: 'text/html', body: '<!doctype html><body style="margin:0"><script>document.write(\'<iframe style="border:0" width="' + w + '" height="844" src="/map.html\' + location.search + \'"></iframe>\')</script>' };
   const server = await start(pages, ['real.js']); t.after(() => server.close());
   const run = async (url, size, extra) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'navy-')); const r = await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--user-data-dir=' + dir, '--window-size=' + size, ...extra(dir), 'http://127.0.0.1:' + server.address().port + '/' + url], { timeout: 90000, maxBuffer: 2e7 }); return [r.stdout, dir]; };
   const jobs = [];
   jobs.push(run('probe', '800,600', () => ['--virtual-time-budget=60000', '--dump-dom']).then(([o]) => { const s = (/PROBE ([^]*?) ENDPROBE/.exec(o) || [0, 'none ' + o.slice(-300)])[1].split(';;'); return ['PROBE', s]; }));
   const shot = (name, url, size, scale) => jobs.push(run(url, size, (d) => ['--force-device-scale-factor=' + scale, '--virtual-time-budget=20000', '--screenshot=' + path.join(d, 'x.png')]).then(([, d]) => [name, fs.readFileSync(path.join(d, 'x.png')).toString('base64')]));
-  shot('pairdark', 'pair-graphite', '1200,1500', 1.5); shot('pairlight', 'pair-light', '1200,1500', 1.5);
+  shot('pairdark', 'pair-graphite', '1200,770', 1.5); shot('pairlight', 'pair-light', '1200,770', 1);
   for (const w of [1280, 390]) for (const v of ['dscan', 'market']) for (const th of w === 390 ? ['graphite'] : ['graphite', 'light']) shot('r' + w + v + th, 'w' + w + '?v=' + v + '&th=' + th, Math.max(w, 500) + ',844', w === 390 ? 2 : 1.25);
   for (const j of await Promise.allSettled(jobs)) {
     if (j.status !== 'fulfilled') { console.log('JOBFAIL ' + String(j.reason).slice(0, 300)); continue; }
