@@ -92,8 +92,12 @@ test('somebody who became a supporter reads the same group again with one button
 
 test('the comparison table: a line for each thing, the reader\'s own tier marked, open when asked for', async () => {
   const free = { on: false }, p = groupPanel(free, {}), cells = (k) => [...new RegExp('<th scope="row">' + t(k).replace(/[&;()]/g, '.') + '</th>(.*?)</tr>').exec(p.el.innerHTML.replace(/&amp;/g, '&').replace(/&#39;/g, "'"))[1].matchAll(/<td( class="on")?>(.*?)<\/td>/g)].map((m) => (m[1] ? '*' : '') + (/opi-y/.test(m[2]) ? 'yes' : /opi-x/.test(m[2]) ? 'no' : m[2]));
-  assert.deepStrictEqual(['opi.tb.base', 'opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*yes', 'yes', 'yes'], ['*up to 2', 'up to 4', 'up to 6'], ['*no', 'yes', 'yes'], ['*no', 'no', 'up to 6'], ['*no', 'no', 'yes']]);
-  assert.deepStrictEqual(cells('opi.tb.span'), ['*all of 90 days', 'all of 90 days', 'all of 90 days']);
+  assert.deepStrictEqual(['opi.tb.docs', 'opi.tb.fcs', 'opi.tb.fits', 'opi.tb.core'].map(cells), [['*up to 2', 'up to 4', 'up to 6'], ['*no', 'yes', 'yes'], ['*no', 'no', 'up to 6'], ['*no', 'no', 'yes']]);
+  // the price first, then how often, then what every tier has on one line, then the ring (owner, 2026-12-24: "응 좋아")
+  const rows = [...p.el.innerHTML.split('class="opi-tt"')[1].matchAll(/<tr(?: class="([\w-]+)")?><th[^>]*>([^<]*)/g)].map((m) => m[2]);
+  assert.deepStrictEqual(rows.slice(0, 8).map((x) => x.replace('&amp;', '&')), ['opi.tb.cost', 'opi.tb.whom', 'opi.tb.gUse', 'opi.tb.gPilot', 'opi.tb.gGroup', 'opl.title', 'opi.tb.all', 'opi.tb.gLook'].map((k) => t(k)));
+  const both = /<tr class="opi-tt-a">(.*?)<\/tr>/.exec(p.el.innerHTML)[1].replace(/&amp;/g, '&');
+  assert.strictEqual((both.match(/aria-label="included"/g) || []).length, 3); for (const k of ['opi.tb.pilot', 'opi.tb.base', 'opi.tb.count', 'opi.tb.span']) assert.ok(both.includes(t(k)), k + ' is still named'); assert.ok(both.includes('all of 90 days'));
   assert.deepStrictEqual([cells('opi.tb.cost'), cells('opi.tb.whom')], [['*free', '100000000', '3000000000'], ['*everybody', 'one character', 'whole corporation']]); assert.ok(!/id="opiTiers" open/.test(p.el.innerHTML));
   assert.strictEqual((p.el.innerHTML.match(/aria-label="not included"/g) || []).length, 5 + 5 + 3 + 6 + 2, 'a cross is read out: 5 for the cards about pilots, 3 for the map, 6 for what 5.5.0 added, 2 for the looks');
   // the ring as it turns, on the reader's own portrait (owner, 2026-12-24: "테두리 효과를 등급비교표에 넣어주면 좋을거같고")

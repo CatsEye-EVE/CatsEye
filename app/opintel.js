@@ -2636,6 +2636,8 @@
     var P = plan(), yes = '<span class="opi-y" role="img" aria-label="' + esc(T('opi.tb.yes')) + '">✓</span>', no = '<span class="opi-x" role="img" aria-label="' + esc(T('opi.tb.no')) + '">✕</span>', mine = S.c ? gate(S.c, Date.now()).free : false, now = vip(mine) ? -1 : tierOf(mine);
     var head = function (k) { return '<tr class="opi-tt-g"><th colspan="4" scope="colgroup">' + esc(T(k)) + '</th></tr>'; };
     var row = function (k, v) { return '<tr><th scope="row">' + esc(T(k)) + '</th>' + v.map(function (x, i) { return '<td' + (i === now ? ' class="on"' : '') + '>' + (x === 1 ? yes : x === 0 ? no : esc(x)) + '</td>'; }).join('') + '</tr>'; };
+    // what every tier has, on one line (owner, 2026-12-24, on "가격을 맨 위로, 이용 횟수도 위로, 똑같은 줄 합치기": "응 좋아")
+    var all = [['opi.tb.gPilot', T('opi.tb.pilot')], ['opi.tb.gGroup', T('opi.tb.base') + ', ' + T('opi.tb.count')], ['opi.tb.span', T('opi.tb.days', 90)]].map(function (x) { return '<small><b>' + esc(T(x[0])) + ':</b> ' + esc(x[1]) + '</small>'; }).join('');
     // the ring round the portrait as it turns, on the reader's own portrait; a plain figure without a login or a network
     // (owner, 2026-12-24: "테두리 효과를 등급비교표에 넣어주면 좋을거같고")
     var me = S.c && S.c.sso && S.c.sso.current && S.c.sso.current();
@@ -2646,13 +2648,14 @@
     var day = function (n) { return [T('opi.tb.day', n), T('opi.tb.any'), T('opi.tb.any')]; };
     return '<details class="tip opi-help" id="opiTiers"' + (S.tiers ? ' open' : '') + '><summary>' + esc(T('opi.tb.t')) + '</summary>' + (vip(mine) ? '<p class="opi-vip">' + gem('VIP', 24) + '<span>' + esc(T('opi.tb.vip')) + '</span></p>' : '') + '<table class="opi-tt"><thead><tr><td></td>' +
       TIERS.map(function (x, i) { return '<th scope="col"' + (i === now ? ' class="on"' : '') + '>' + gem(x, 36) + x + (i === now ? '<small>' + esc(T('opi.tb.now')) + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (P ? row('opi.tb.cost', [T('opi.tb.free'), price(P.tiers.Ruby.isk), price(P.tiers.Obsidian.isk)]).replace('<tr>', '<tr class="opi-tt-p">') + row('opi.tb.whom', [T('opi.tb.wAll'), T('opi.tb.wOne'), T('opi.tb.wCorp')]) : '') +
+      head('opi.tb.gUse') + row('opi.tb.gPilot', day(LIMIT.pilot)) + row('opi.tb.gGroup', day(LIMIT.group)) + row('opl.title', day(LOCAL)) +
+      '<tr class="opi-tt-a"><th scope="row">' + esc(T('opi.tb.all')) + all + '</th>' + TIERS.map(function (x, i) { return '<td' + (i === now ? ' class="on"' : '') + '>' + yes + '</td>'; }).join('') + '</tr>' +
       head('opi.tb.gLook') + ring + row('opi.tb.promo', [0, 1, 1]) +
-      head('opi.tb.gPilot') + row('opi.tb.pilot', [1, 1, 1]) + row('opi.tb.fly', FLY.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.foes', [0, 1, 1]) + row('opi.tb.help', [0, 0, 1]) + row('opi.tb.altd', [0, 0, 1]) +
-      head('opi.tb.gGroup') + row('opi.tb.span', [T('opi.tb.days', 90), T('opi.tb.days', 90), T('opi.tb.days', 90)]) + row('opi.tb.base', [1, 1, 1]) + row('opi.tb.count', [1, 1, 1]) + row('opi.tb.docs', WORTH.docs.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.chg', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) + row('opi.tb.vs', [0, 0, 1]) + row('opi.tb.self', [0, 0, 1]) +
+      head('opi.tb.gPilot') + row('opi.tb.fly', FLY.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.foes', [0, 1, 1]) + row('opi.tb.help', [0, 0, 1]) + row('opi.tb.altd', [0, 0, 1]) +
+      head('opi.tb.gGroup') + row('opi.tb.docs', WORTH.docs.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.fcs', [0, 1, 1]) + row('opi.tb.chg', [0, 1, 1]) + row('opi.tb.fits', [0, 0, T('opi.tb.upto', FLY_G)]) + row('opi.tb.core', [0, 0, 1]) + row('opi.tb.vs', [0, 0, 1]) + row('opi.tb.self', [0, 0, 1]) +
       head('opi.tb.gMap') + row('opi.tb.near', WORTH.near.map(function (n, i) { return i ? T('opi.tb.upJ', n) : T('jumps', n); })) + row('opi.tb.track', WORTH.track.map(function (n) { return T('opi.tb.upto', n); })) + row('opi.tb.far', [0, 1, 1]) + row('opi.tb.many', [0, 0, 1]) +
       head('act.title') + row('opi.tb.reg', [0, 1, 1]) +
-      head('opi.tb.gUse') + row('opi.tb.gPilot', day(LIMIT.pilot)) + row('opi.tb.gGroup', day(LIMIT.group)) + row('opl.title', day(LOCAL)) +
-      (P ? head('opi.how.price') + row('opi.tb.cost', [T('opi.tb.free'), price(P.tiers.Ruby.isk), price(P.tiers.Obsidian.isk)]) + row('opi.tb.whom', [T('opi.tb.wAll'), T('opi.tb.wOne'), T('opi.tb.wCorp')]) : '') +
       '</tbody></table><p>' + esc(T('opi.tb.grow')) + '</p><p class="note">' + esc(T('opi.tb.test', fmtN(WORTH.groups), fmtN(WORTH.fleets), pct(WORTH.named[0]), pct(WORTH.named[1]), pct(WORTH.named[2]), pct(WORTH.other[0]), pct(WORTH.other[1]), pct(WORTH.other[2]))) + '</p><p class="note">' + esc(T('opi.tb.note')) + '</p>' + howTo(0) + '</details>';
   }
   // the doctrines, FCs and regulars found, covered like the cards of a pilot. at: the tier the report is from
