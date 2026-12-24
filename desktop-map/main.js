@@ -10,6 +10,8 @@ const { makeUpdater, PUBKEY } = require('./updater');
 const Pack = require('./pack');
 const SHELL = require('./shell.json');   // api: which web packs this shell can run (pack.js)
 
+// TEST BUILD: a name and a profile folder of its own, no updates. Never merge.
+app.setName('CatsEye Test'); app.setPath('userData', path.join(app.getPath('appData'), 'CatsEye Test'));
 const SMOKE = process.argv.includes('--smoke-test');
 const START = process.argv.includes('--start-test');   // CI: the page starts (from a pack when one is installed), then exit
 const EXPECT_WEB = (process.argv.find((a) => a.startsWith('--expect-web=')) || '').slice(13);   // with it: 'pack' or 'built-in'
@@ -17,7 +19,7 @@ const BUILTIN = path.join(__dirname, 'web');
 const BUILTIN_VERSION = app.getVersion();
 // Web packs (pack.js): a packaged app takes those signed with the release key. Run from source it takes none,
 // unless CATSEYE_PACK_TEST_KEY names a test key (tests and local checks); a packaged app ignores that variable.
-const PACK_PUB = app.isPackaged ? PUBKEY : (process.env.CATSEYE_PACK_TEST_KEY || '');
+const PACK_PUB = '';
 const PACKS = path.join(app.getPath('userData'), 'pack');
 const packOpts = () => ({ dir: PACKS, fs, pub: PACK_PUB, api: SHELL.api, builtin: BUILTIN_VERSION });
 // the page in use: the built-in web/ or an installed pack's web/ folder, and its version
@@ -183,7 +185,7 @@ function getUpdater() {
 const updError = (e) => ({ error: (e && e.code) || 'net' });
 ipcMain.handle('update:check', (e) => {
   if (!fromPage(e)) throw new Error('refused');
-  return getUpdater().check().catch(updError);
+  return { error: 'net' };
 });
 ipcMain.handle('update:install', (e, packOnly) => {
   if (!fromPage(e)) throw new Error('refused');
@@ -337,6 +339,7 @@ function createWindow() {
       webSecurity: true, allowRunningInsecureContent: false, webviewTag: false, spellcheck: false
     }
   });
+  win.on('page-title-updated', (e) => { e.preventDefault(); win.setTitle('Cat\'s Eye 5.9.0 TEST'); });
   win.once('ready-to-show', () => { if (!SMOKE && !START) win.show(); });
   win.on('focus', () => win.flashFrame(false));
   win.webContents.on('render-process-gone', () => packFailed('page crashed'));
@@ -407,7 +410,7 @@ if (START) {
   });
 }
 
-if (process.platform === 'win32') app.setAppUserModelId('site.wormholecats.catseye');   // Windows notifications name the app
+if (process.platform === 'win32') app.setAppUserModelId('site.wormholecats.catseye.test');   // Windows notifications name the app
 
 app.whenReady().then(() => {
   // macOS keeps copy, paste and quit shortcuts in the application menu; elsewhere the window has none

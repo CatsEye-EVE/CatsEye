@@ -1,6 +1,6 @@
 {
   "name": "cats-eye",
-  "productName": "CatsEye",
+  "productName": "CatsEye Test",
   "version": "5.9.0",
   "description": "Cat's Eye: New Eden 2D map with routes, jump ranges, sovereignty, killer counts, wormholes and Pochven",
   "author": "Enso Mighty",
@@ -24,10 +24,18 @@
     "tar": "^8.1.7"
   },
   "build": {
-    "appId": "site.wormholecats.catseye",
-    "productName": "CatsEye",
+    "appId": "site.wormholecats.catseye.test",
+    "productName": "CatsEye Test",
     "asar": true,
-    "electronLanguages": ["en", "ko", "ru", "ja", "de", "es", "fr"],
+    "electronLanguages": [
+      "en",
+      "ko",
+      "ru",
+      "ja",
+      "de",
+      "es",
+      "fr"
+    ],
     "electronFuses": {
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
@@ -35,13 +43,60 @@
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true
     },
-    "directories": { "output": "release", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "credentials.js", "updater.js", "pack.js", "shell.json", "killers.js", "killers-worker.js", "web/**/*", "package.json"],
-    "win": { "target": ["portable", "zip"], "icon": "build/icon.png" },
-    "portable": { "artifactName": "CatsEye-${version}.exe" },
-    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "icon": "build/icon.png", "category": "public.app-category.games", "identity": "-" },
-    "dmg": { "artifactName": "CatsEye-${version}-mac.${ext}" },
-    "linux": { "target": ["AppImage", "deb"], "icon": "build/icon.png", "executableName": "catseye", "syncDesktopName": true, "category": "Game", "maintainer": "Enso Mighty <evecatseye@gmail.com>", "artifactName": "CatsEye-${version}-linux-${arch}.${ext}" },
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "credentials.js",
+      "updater.js",
+      "pack.js",
+      "shell.json",
+      "killers.js",
+      "killers-worker.js",
+      "web/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "zip"
+      ],
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "CatsEye-5.9.0-TEST.exe"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.games",
+      "identity": "-"
+    },
+    "dmg": {
+      "artifactName": "CatsEye-${version}-mac.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "executableName": "catseye",
+      "syncDesktopName": true,
+      "category": "Game",
+      "maintainer": "Enso Mighty <evecatseye@gmail.com>",
+      "artifactName": "CatsEye-${version}-linux-${arch}.${ext}"
+    },
     "artifactName": "CatsEye-${version}-win.${ext}",
     "npmRebuild": false,
     "publish": null
