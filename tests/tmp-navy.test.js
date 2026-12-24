@@ -52,9 +52,9 @@ function real() {
     } else {
       q('[data-view="util"]').click(); await wait(500);
       const b = q('[data-upage="dscan"]'); if (b) b.click(); await wait(400);
-      const D = WC_SHIPS;
-      q('#dsIn').value = [17634, 17634, 17843, 17709, 29344, 33153, 17812, 17715, 621].map((id, i) => id + '\tShip ' + i + '\t' + D.t.find((r) => r[0] === id)[3] + '\t' + (i * 7 + 3) + ' km').join('\n');
-      q('#dsIn').dispatchEvent(new Event('input', { bubbles: true })); q('#dsIn').dispatchEvent(new Event('paste', { bubbles: true })); await wait(1500);
+      const N = { 17634: 'Caracal Navy Issue', 17843: 'Vexor Navy Issue', 17709: 'Omen Navy Issue', 29344: 'Exequror Navy Issue', 33153: 'Drake Navy Issue', 17812: 'Republic Fleet Firetail', 17715: 'Gila', 621: 'Caracal' };
+      q('#dsIn').value = [17634, 17634, 17843, 17709, 29344, 33153, 17812, 17715, 621].map((id, i) => id + '\tShip ' + i + '\t' + N[id] + '\t' + (i * 7 + 3) + ' km').join('\n');
+      q('#dsIn').dispatchEvent(new Event('input', { bubbles: true })); q('#dsIn').dispatchEvent(new Event('paste', { bubbles: true })); await wait(300); [...document.querySelectorAll('#util button')].find((x) => x.textContent.trim() === '디스캔 분석').click(); await wait(2500);
       const o = q('#dsOut'); if (o) o.scrollIntoView();
     }
   }, 600));
@@ -70,11 +70,12 @@ test('pictures', { skip: !chrome, timeout: 400000 }, async (t) => {
   const server = await start(pages, ['real.js']); t.after(() => server.close());
   const run = async (url, size, extra) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'navy-')); const r = await exec(chrome, ['--headless', '--no-first-run', '--hide-scrollbars', '--user-data-dir=' + dir, '--window-size=' + size, ...extra(dir), 'http://127.0.0.1:' + server.address().port + '/' + url], { timeout: 90000, maxBuffer: 2e7 }); return [r.stdout, dir]; };
   const jobs = [];
-  jobs.push(run('probe', '800,600', () => ['--virtual-time-budget=60000', '--dump-dom']).then(([o]) => { const s = (/PROBE ([^]*?) ENDPROBE/.exec(o) || [0, 'none ' + o.slice(-300)])[1].split(';;'); return ['PROBE', s]; }));
+  if (0) jobs.push(run('probe', '800,600', () => ['--virtual-time-budget=60000', '--dump-dom']).then(([o]) => { const s = (/PROBE ([^]*?) ENDPROBE/.exec(o) || [0, 'none ' + o.slice(-300)])[1].split(';;'); return ['PROBE', s]; }));
   const shot = (name, url, size, scale) => jobs.push(run(url, size, (d) => ['--force-device-scale-factor=' + scale, '--virtual-time-budget=20000', '--screenshot=' + path.join(d, 'x.png')]).then(([, d]) => [name, fs.readFileSync(path.join(d, 'x.png')).toString('base64')]));
   shot('pairdark', 'pair-graphite', '1200,770', 1.5); shot('pairlight', 'pair-light', '1200,770', 1);
-  for (const w of [1280, 390]) for (const v of ['dscan', 'market']) for (const th of w === 390 ? ['graphite'] : ['graphite', 'light']) shot('r' + w + v + th, 'w' + w + '?v=' + v + '&th=' + th, Math.max(w, 500) + ',844', w === 390 ? 2 : 1.25);
-  for (const j of await Promise.allSettled(jobs)) {
+  for (const w of [1280, 390]) for (const v of ['dscan']) for (const th of w === 390 ? ['graphite'] : ['graphite', 'light']) shot('r' + w + v + th, 'w' + w + '?v=' + v + '&th=' + th, Math.max(w, 500) + ',844', w === 390 ? 2 : 1.25);
+  const done = await Promise.allSettled(jobs); console.log('start'); await new Promise((r) => setTimeout(r, 300));
+  for (const j of done) {
     if (j.status !== 'fulfilled') { console.log('JOBFAIL ' + String(j.reason).slice(0, 300)); continue; }
     const [n, v] = j.value;
     if (n === 'PROBE') { for (const l of v) console.log('PROBE ' + l); continue; }
