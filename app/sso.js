@@ -644,7 +644,7 @@
   // EVE, ESI and the list have all answered for this character: only then does "no tier" mean that there is none
   function settled(id) { return !!(proven[id] && ally[id] && ally[id].known && openTo.known); }
   function told(ids, change) {   // change what is known of these characters, and say so when it changes an answer
-    var answers = function () { return JSON.stringify(ids.map(function (id) { return [rowOf(id, Date.now()), settled(id)]; })); }, was = answers();
+    var answers = function () { return JSON.stringify(ids.map(function (id) { var x = rowOf(id, Date.now()); return [x, settled(id), x && ally[id] && ally[id].corp]; })); }, was = answers();
     change();
     if (answers() !== was) tell();
   }

@@ -44,7 +44,7 @@ function exercise() {
       // a locked room
       if (innerWidth > 860) {
         await window.looks.room();
-        const rows = all('.dr-people li').map((li) => li.querySelector('.dr-nm').textContent.replace(/ .*/, '') + ':' + [...li.querySelectorAll('.dr-gem')].map((g) => (/gems\/(\w+)/.exec(g.src) || [0, 'logo'])[1]).join('+'));
+        const rows = [...all('.dr-people').pop().children].map((li) => li.querySelector('.dr-nm').textContent.replace(/ .*/, '') + ':' + [...li.querySelectorAll('.dr-gem')].map((g) => (/gems\/(\w+)/.exec(g.src) || [0, 'logo'])[1]).join('+'));
         check(rows.join(' ') === 'Olga:obsidian+logo Ada:ruby Bo: Vi:vip+logo Cyn:', 'the list: ' + rows.join(' '));
         check(q('#drawRoom').scrollWidth <= q('#drawRoom').clientWidth + 1, 'the room window');
       }
